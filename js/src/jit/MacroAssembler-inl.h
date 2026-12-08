@@ -895,19 +895,8 @@ void MacroAssembler::branchTestNeedsMarkingBarrier(Condition cond,
     CompileZone* zone = realm()->zone();
     AbsoluteAddress zoneAddr(zone->addressOfNeedsMarkingBarrier());
     Label copySet, mismatch, ok;
-    // Compare the zone pointers 32 bits at a time, because a 64-bit immediate
-    // can need a second scratch register.
-    size_t zoneOffset = JSContext::offsetOfZone();
-    uint64_t zoneBits = uintptr_t(zone);
-#  ifdef JS_64BIT
-    size_t lowOffset = std::endian::native == std::endian::little ? 0 : 4;
-    branch32(NotEqual, contextField(zoneOffset + (4 - lowOffset)),
-             Imm32(int32_t(zoneBits >> 32)), &mismatch);
-#  else
-    size_t lowOffset = 0;
-#  endif
-    branch32(NotEqual, contextField(zoneOffset + lowOffset),
-             Imm32(int32_t(zoneBits)), &mismatch);
+    branchPtr(NotEqual, contextField(JSContext::offsetOfZone()),
+              ImmWord(uintptr_t(zone)), &mismatch);
     branchTest32(NonZero, needsBarrierAddr, Imm32(0x1), &copySet);
     branchTest32(Zero, zoneAddr, Imm32(0x1), &ok);
     jump(&mismatch);
