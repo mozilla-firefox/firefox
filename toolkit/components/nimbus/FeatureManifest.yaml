@@ -4110,6 +4110,20 @@ networkingDenyIpAddrAny:
         branch: default
         pref: network.socket.ip_addr_any.disabled
 
+happyEyeballsUpgrade:
+  description: Use Happy Eyeballs to establish connections for HTTP upgrades
+  owner: kershaw@mozilla.com
+  hasExposure: false
+  variables:
+    enabled:
+      description: >-
+        Whether Happy Eyeballs is used for requests that carry an HTTP upgrade
+        (WebSocket and WebTransport).
+      type: boolean
+      setPref:
+        branch: default
+        pref: network.http.happy_eyeballs_upgrade_enabled
+
 compressionDictionaries:
   description: HTTP Compression Dictionaries
   owner: rjesup@mozilla.com
