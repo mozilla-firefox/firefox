@@ -2,6 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import json
 import os
 import sys
 
@@ -101,6 +102,39 @@ class Repackage(BaseScript):
                 halt_on_failure=True,
                 env=self.query_env(),
             )
+
+        if config.get("perfherder_installer_path"):
+            self._report_installer_size(config["perfherder_installer_path"])
+
+    def _report_installer_size(self, installer):
+        dirs = self.query_abs_dirs()
+        installer_size = self.query_filesize(
+            os.path.join(dirs["abs_output_dir"], installer)
+        )
+        suite = {
+            "name": "installer.exe size",
+            "value": installer_size,
+            "shouldAlert": False,
+            "subtests": [],
+        }
+        extra_options = os.environ.get("PERFHERDER_EXTRA_OPTIONS", "").split()
+        if self.config.get("nightly_build"):
+            extra_options.insert(0, "nightly")
+        if extra_options:
+            suite["extraOptions"] = extra_options
+        perfherder_data = {
+            "framework": {"name": "build_metrics"},
+            "suites": [suite],
+        }
+        self.info(f"PERFHERDER_DATA: {json.dumps(perfherder_data)}")
+        perfherder_dir = os.path.join(dirs["abs_work_dir"], "perfherder")
+        self.mkdir_p(perfherder_dir)
+        with open(
+            os.path.join(perfherder_dir, "perfherder-data-repackage.json"),
+            "w",
+            encoding="utf-8",
+        ) as f:
+            json.dump(perfherder_data, f)
 
     def _run_tooltool(self):
         config = self.config

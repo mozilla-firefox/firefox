@@ -732,6 +732,16 @@ def make_job_description(config, jobs):
             },
             "run-as-root": run.get("run-as-root", False),
         })
+        report_installer_size = (
+            build_platform.startswith("win")
+            and not locale
+            and "installer" in package_formats
+        )
+        if report_installer_size:
+            run["extra-config"].update({
+                "perfherder_installer_path": PACKAGE_FORMATS["installer"]["output"],
+                "nightly_build": bool(attributes.get("shippable")),
+            })
 
         worker = job.get("worker", {})
         worker.update({
@@ -754,6 +764,15 @@ def make_job_description(config, jobs):
         attributes["release_artifacts"] = [
             artifact["name"] for artifact in worker["artifacts"]
         ]
+        if report_installer_size:
+            worker["artifacts"].append(
+                _generate_perfherder_output_file(
+                    dep_job,
+                    worker_type_implementation(
+                        config.graph_config, config.params, worker_type
+                    ),
+                )
+            )
         if config.kind == "repackage-rpm":
             artifact_prefix = get_artifact_prefix(dep_job)
             for loc in langpack_locales:
@@ -859,20 +878,32 @@ def _generate_download_config(
     raise NotImplementedError(f'Unsupported build_platform: "{build_platform}"')
 
 
+def _local_workspace_prefix(worker_implementation):
+    if worker_implementation == ("docker-worker", "linux"):
+        return "/builds/worker/workspace/"
+    if worker_implementation == ("generic-worker", "windows"):
+        return "workspace/"
+    raise NotImplementedError(
+        f'Unsupported worker implementation: "{worker_implementation}"'
+    )
+
+
+def _generate_perfherder_output_file(task, worker_implementation):
+    local_prefix = _local_workspace_prefix(worker_implementation)
+    artifact_prefix = get_artifact_prefix(task)
+    return {
+        "type": "file",
+        "path": f"{local_prefix}perfherder/perfherder-data-repackage.json",
+        "name": f"{artifact_prefix}/perfherder-data-repackage.json",
+    }
+
+
 def _generate_task_output_files(
     task, worker_implementation, repackage_config, locale=None
 ):
     locale_output_path = f"{locale}/" if locale else ""
     artifact_prefix = get_artifact_prefix(task)
-
-    if worker_implementation == ("docker-worker", "linux"):
-        local_prefix = "/builds/worker/workspace/"
-    elif worker_implementation == ("generic-worker", "windows"):
-        local_prefix = "workspace/"
-    else:
-        raise NotImplementedError(
-            f'Unsupported worker implementation: "{worker_implementation}"'
-        )
+    local_prefix = _local_workspace_prefix(worker_implementation)
 
     output_files = []
     for config in repackage_config:
