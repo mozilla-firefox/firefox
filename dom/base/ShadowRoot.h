@@ -127,6 +127,8 @@ class ShadowRoot final : public DocumentFragment, public DocumentOrShadowRoot {
   // Called when an element is inserted as a direct child of our host. Tries to
   // slot the child in one of our slots.
   void MaybeSlotHostChild(nsIContent&);
+  // Returns the slot for a host child, or null.
+  HTMLSlotElement* SlotFor(const nsIContent&) const;
   // Called when a direct child of our host is removed. Tries to un-slot the
   // child from the currently-assigned slot, if any.
   void MaybeUnslotHostChild(nsIContent&);

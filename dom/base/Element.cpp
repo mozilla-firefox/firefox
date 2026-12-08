@@ -53,6 +53,7 @@
 #include "mozilla/RefPtr.h"
 #include "mozilla/ReflowOutput.h"
 #include "mozilla/RelativeTo.h"
+#include "mozilla/RestyleManager.h"
 #include "mozilla/ScrollContainerFrame.h"
 #include "mozilla/ScrollTypes.h"
 #include "mozilla/ServoStyleConsts.h"
@@ -3022,7 +3023,7 @@ nsresult Element::BindToTree(BindContext& aContext, nsINode& aParent) {
     if (HasID()) {
       AddToIdTable(DoGetID());
     }
-    HandleShadowDOMRelatedInsertionSteps(hadParent);
+    HandleShadowDOMRelatedInsertionSteps(hadParent, aContext.IsMove());
   }
 
   if (MayHaveStyle()) {
@@ -5846,6 +5847,14 @@ void Element::GetCustomInterface(nsGetterAddRefs<T> aResult) {
     if (NS_SUCCEEDED(CallQueryInterface(iface, static_cast<T**>(aResult)))) {
       return;
     }
+  }
+}
+
+void Element::ClearServoDataIfParentIsUnstyled(
+    const Element* aFlattenedTreeParent) {
+  if (!aFlattenedTreeParent || !aFlattenedTreeParent->HasServoData() ||
+      Servo_Element_IsDisplayNone(aFlattenedTreeParent)) {
+    RestyleManager::ClearServoDataFromSubtree(this);
   }
 }
 

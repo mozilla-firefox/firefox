@@ -213,13 +213,22 @@ inline void nsIContent::HandleInsertionToOrRemovalFromSlot() {
   }
 }
 
-inline void nsIContent::HandleShadowDOMRelatedInsertionSteps(bool aHadParent) {
+inline void nsIContent::HandleShadowDOMRelatedInsertionSteps(bool aHadParent,
+                                                             bool aIsMove) {
   using mozilla::dom::Element;
   using mozilla::dom::ShadowRoot;
 
   if (!aHadParent) {
     if (Element* parentElement = Element::FromNode(mParent)) {
-      if (ShadowRoot* shadow = parentElement->GetShadowRoot()) {
+      ShadowRoot* shadow = parentElement->GetShadowRoot();
+      if (aIsMove && IsElement() && AsElement()->HasServoData()) {
+        // A move can keep style data. Check it before slotting can notify.
+        AsElement()->ClearServoDataIfParentIsUnstyled(
+            shadow ? shadow->SlotFor(*this)
+                   : Element::FromNodeOrNull(
+                         GetFlattenedTreeParentNodeForStyle()));
+      }
+      if (shadow) {
         shadow->MaybeSlotHostChild(*this);
       }
       HandleInsertionToOrRemovalFromSlot();

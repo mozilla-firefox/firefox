@@ -618,6 +618,7 @@ class Element : public FragmentOrElement {
 
   void ClearServoData() { ClearServoData(GetComposedDoc()); }
   void ClearServoData(Document* aDocument);
+  void ClearServoDataIfParentIsUnstyled(const Element* aFlattenedTreeParent);
 
   PopoverData* GetPopoverData() const {
     const nsExtendedDOMSlots* slots = GetExistingExtendedDOMSlots();

@@ -663,30 +663,33 @@ void ShadowRoot::GetSlotNameFor(const nsIContent& aContent,
   }
 }
 
+HTMLSlotElement* ShadowRoot::SlotFor(const nsIContent& aContent) const {
+  if (SlotAssignment() == SlotAssignmentMode::Manual) {
+    HTMLSlotElement* slot = aContent.GetManualSlotAssignment();
+    if (!slot || slot->GetContainingShadow() != this) {
+      return nullptr;
+    }
+    return slot;
+  }
+  if (!HasSlots()) {
+    return nullptr;
+  }
+  nsAutoString slotName;
+  GetSlotNameFor(aContent, slotName);
+
+  SlotArray* slots = mSlotMap.Get(slotName);
+  if (!slots) {
+    return nullptr;
+  }
+  return (*slots).ElementAt(0);
+}
+
 ShadowRoot::SlotInsertionPoint ShadowRoot::SlotInsertionPointFor(
     nsIContent& aContent) {
-  HTMLSlotElement* slot = nullptr;
-
-  if (SlotAssignment() == SlotAssignmentMode::Manual) {
-    slot = aContent.GetManualSlotAssignment();
-    if (!slot || slot->GetContainingShadow() != this) {
-      return {};
-    }
-  } else {
-    if (!HasSlots()) {
-      return {};
-    }
-    nsAutoString slotName;
-    GetSlotNameFor(aContent, slotName);
-
-    SlotArray* slots = mSlotMap.Get(slotName);
-    if (!slots) {
-      return {};
-    }
-    slot = (*slots).ElementAt(0);
+  HTMLSlotElement* slot = SlotFor(aContent);
+  if (!slot) {
+    return {};
   }
-
-  MOZ_ASSERT(slot);
 
   if (SlotAssignment() == SlotAssignmentMode::Named) {
     if (!aContent.GetNextSibling()) {
