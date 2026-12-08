@@ -1,0 +1,4 @@
+[DEFAULT]
+prefs = ["network.ai-scheme.enabled=true"]
+
+["test_AIStorage.js"]

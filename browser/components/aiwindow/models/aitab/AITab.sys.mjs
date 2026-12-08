@@ -29,6 +29,7 @@ import {
 
 const lazy = XPCOMUtils.declareLazy({
   A2UI: "moz-src:///browser/components/aiwindow/ui/modules/A2UI.sys.mjs",
+  AIStorage: "moz-src:///toolkit/components/ai/AIStorage.sys.mjs",
   AIWindow:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
   AITabStore:
@@ -204,6 +205,15 @@ export class AITab {
     } catch (error) {
       lazy.console.error(
         "Deleted an AI Tab page but could not remove it from history",
+        error
+      );
+    }
+
+    try {
+      await lazy.AIStorage.clear(page.slug);
+    } catch (error) {
+      lazy.console.error(
+        "Deleted an AI Tab page but could not clear its ai: origin",
         error
       );
     }
