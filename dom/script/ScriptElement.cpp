@@ -264,7 +264,12 @@ bool ScriptElement::MaybeProcessScript(const nsAString& aSourceText) {
   nsAutoString type;
   bool hasType = GetScriptType(type);
   if (!type.IsEmpty()) {
-    if (!nsContentUtils::IsJavascriptMIMEType(type) &&
+    // https://html.spec.whatwg.org/#prepare-the-script-element
+    // Only the JavaScript MIME type check ignores leading and trailing ASCII
+    // whitespace. See step 11.
+    nsAutoString trimmedType(type);
+    trimmedType.Trim("\t\n\f\r ");
+    if (!nsContentUtils::IsJavascriptMIMEType(trimmedType) &&
         !type.LowerCaseEqualsASCII("module") &&
         !type.LowerCaseEqualsASCII("importmap") &&
         !(StaticPrefs::dom_speculation_rules_enabled() &&
@@ -323,29 +328,7 @@ bool ScriptElement::MaybeProcessScript(const nsAString& aSourceText) {
 }
 
 bool ScriptElement::GetScriptType(nsAString& aType) {
-  Element* element = GetAsContent()->AsElement();
-
-  nsAutoString type;
-  if (!element->GetAttr(nsGkAtoms::type, type)) {
-    return false;
-  }
-
-  // ASCII whitespace https://infra.spec.whatwg.org/#ascii-whitespace:
-  // U+0009 TAB, U+000A LF, U+000C FF, U+000D CR, or U+0020 SPACE.
-  static const char kASCIIWhitespace[] = "\t\n\f\r ";
-
-  const bool wasEmptyBeforeTrim = type.IsEmpty();
-  type.Trim(kASCIIWhitespace);
-
-  // If the value before trim was not empty and the value is now empty, do not
-  // trim as we want to retain pure whitespace (by restoring original value)
-  // because we need to treat "" and " " (etc) differently.
-  if (!wasEmptyBeforeTrim && type.IsEmpty()) {
-    return element->GetAttr(nsGkAtoms::type, aType);
-  }
-
-  aType.Assign(type);
-  return true;
+  return GetAsContent()->AsElement()->GetAttr(nsGkAtoms::type, aType);
 }
 
 void ScriptElement::UpdateTrustWorthiness(

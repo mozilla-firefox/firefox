@@ -5727,16 +5727,17 @@ void ScriptLoader::PreloadURI(
 
   ScriptKind scriptKind = ScriptKind::eClassic;
 
-  static const char kASCIIWhitespace[] = "\t\n\f\r ";
-
-  nsAutoString type(aType);
-  type.Trim(kASCIIWhitespace);
-  if (type.LowerCaseEqualsASCII("module")) {
+  if (aType.LowerCaseEqualsASCII("module")) {
     scriptKind = ScriptKind::eModule;
   }
 
+  // https://html.spec.whatwg.org/#prepare-the-script-element
+  // Only the JavaScript MIME type check ignores leading and trailing ASCII
+  // whitespace. See step 11.
+  nsAutoString trimmedType(aType);
+  trimmedType.Trim("\t\n\f\r ");
   if (scriptKind == ScriptKind::eClassic && !aType.IsEmpty() &&
-      !nsContentUtils::IsJavascriptMIMEType(aType)) {
+      !nsContentUtils::IsJavascriptMIMEType(trimmedType)) {
     // Unknown type.  Don't load it.
     return;
   }

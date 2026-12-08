@@ -445,19 +445,6 @@ nsHtml5TreeBuilder::~nsHtml5TreeBuilder() {
   mOpQueue.Clear();
 }
 
-static void getTypeString(nsHtml5String& aType, nsAString& aTypeString) {
-  aType.ToString(aTypeString);
-
-  // Since `typeString` after trimming and lowercasing is only checked
-  // for "module" and " importmap", we don't need to remember
-  // pre-trimming emptiness here.
-
-  // ASCII whitespace https://infra.spec.whatwg.org/#ascii-whitespace:
-  // U+0009 TAB, U+000A LF, U+000C FF, U+000D CR, or U+0020 SPACE.
-  static const char kASCIIWhitespace[] = "\t\n\f\r ";
-  aTypeString.Trim(kASCIIWhitespace);
-}
-
 nsIContentHandle* nsHtml5TreeBuilder::createElement(
     int32_t aNamespace, nsAtom* aName, nsHtml5HtmlAttributes* aAttributes,
     nsIContentHandle* aIntendedParent, nsHtml5ContentCreatorFunction aCreator) {
@@ -606,7 +593,7 @@ nsIContentHandle* nsHtml5TreeBuilder::createElementWithoutBuilder(
           nsHtml5String type =
               aAttributes->getValue(nsHtml5AttributeName::ATTR_TYPE);
           nsAutoString typeString;
-          getTypeString(type, typeString);
+          type.ToString(typeString);
 
           bool isModule = typeString.LowerCaseEqualsASCII("module");
           bool importmap = typeString.LowerCaseEqualsASCII("importmap");
@@ -947,7 +934,7 @@ nsIContentHandle* nsHtml5TreeBuilder::createElementWithoutBuilder(
           nsHtml5String type =
               aAttributes->getValue(nsHtml5AttributeName::ATTR_TYPE);
           nsAutoString typeString;
-          getTypeString(type, typeString);
+          type.ToString(typeString);
 
           bool isModule = typeString.LowerCaseEqualsASCII("module");
           bool importmap = typeString.LowerCaseEqualsASCII("importmap");
@@ -1054,7 +1041,7 @@ nsIContentHandle* nsHtml5TreeBuilder::createElementWithoutBuilder(
         nsHtml5String type =
             aAttributes->getValue(nsHtml5AttributeName::ATTR_TYPE);
         nsAutoString typeString;
-        getTypeString(type, typeString);
+        type.ToString(typeString);
 
         mCurrentHtmlScriptCannotDocumentWriteOrBlock =
             typeString.LowerCaseEqualsASCII("module") ||
