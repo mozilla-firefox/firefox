@@ -92,6 +92,20 @@ class ContentLengthMismatch(Exception):
     pass
 
 
+@contextmanager
+def resource_marker(script, name, text):
+    """Record the time the block takes as a marker, if the script's resource
+    monitor is running."""
+    start = time.monotonic()
+    try:
+        yield
+    finally:
+        if monitor := getattr(script, "_resource_monitor", None):
+            monitor.record_marker(
+                name, start, time.monotonic(), {"type": "Text", "text": text}
+            )
+
+
 def _validate_tar_member(member, path, real_path=None):
     real_directory = real_path or os.path.realpath(path)
 
@@ -836,15 +850,17 @@ class ScriptMixin(PlatformMixin):
             error_message=f"Can't download from {url}",
             error_level=FATAL,
         )
-        compressed_file = self.retry(
-            self.fetch_url_into_memory, kwargs={"url": url}, **retry_args
-        )
+        with resource_marker(self, "download", url):
+            compressed_file = self.retry(
+                self.fetch_url_into_memory, kwargs={"url": url}, **retry_args
+            )
 
         # 2) We're guaranteed to have download the file with error_level=FATAL
         #    Let's unpack the file
         function, kwargs = _determine_extraction_method_and_kwargs(url)
         try:
-            function(**kwargs)
+            with resource_marker(self, "extract", url):
+                function(**kwargs)
         except zipfile.BadZipfile:
             # Dump the exception and exit
             self.exception(level=FATAL)
@@ -906,12 +922,13 @@ class ScriptMixin(PlatformMixin):
             if create_parent_dir:
                 self.mkdir_p(parent_dir, error_level=error_level)
         self.info(f"Downloading {url} to {file_name}")
-        status = self._retry_download(
-            url=url,
-            error_level=error_level,
-            file_name=file_name,
-            retry_config=retry_config,
-        )
+        with resource_marker(self, "download", url):
+            status = self._retry_download(
+                url=url,
+                error_level=error_level,
+                file_name=file_name,
+                retry_config=retry_config,
+            )
         if status == file_name:
             self.info(f"Downloaded {os.path.getsize(file_name)} bytes.")
         return status
@@ -1964,55 +1981,60 @@ class ScriptMixin(PlatformMixin):
         if not os.path.isfile(filename):
             raise OSError(f"Could not find file to extract: {filename}")
 
-        if zipfile.is_zipfile(filename):
-            try:
-                self.info(f"Using ZipFile to extract {filename} to {extract_to}")
-                with zipfile.ZipFile(filename) as bundle:
-                    for entry in self._filter_entries(bundle.namelist(), extract_dirs):
-                        if verbose:
-                            self.info(f" {entry}")
-                        bundle.extract(entry, path=extract_to)
+        with resource_marker(self, "extract", filename):
+            if zipfile.is_zipfile(filename):
+                try:
+                    self.info(f"Using ZipFile to extract {filename} to {extract_to}")
+                    with zipfile.ZipFile(filename) as bundle:
+                        for entry in self._filter_entries(
+                            bundle.namelist(), extract_dirs
+                        ):
+                            if verbose:
+                                self.info(f" {entry}")
+                            bundle.extract(entry, path=extract_to)
 
-                        # ZipFile doesn't preserve permissions during extraction:
-                        # http://bugs.python.org/issue15795
-                        fname = os.path.realpath(os.path.join(extract_to, entry))
-                        mode = bundle.getinfo(entry).external_attr >> 16 & 0x1FF
-                        # Only set permissions if attributes are available. Otherwise all
-                        # permissions will be removed eg. on Windows.
-                        if mode:
-                            os.chmod(fname, mode)
-            except zipfile.BadZipfile as e:
+                            # ZipFile doesn't preserve permissions during extraction:
+                            # http://bugs.python.org/issue15795
+                            fname = os.path.realpath(os.path.join(extract_to, entry))
+                            mode = bundle.getinfo(entry).external_attr >> 16 & 0x1FF
+                            # Only set permissions if attributes are available. Otherwise all
+                            # permissions will be removed eg. on Windows.
+                            if mode:
+                                os.chmod(fname, mode)
+                except zipfile.BadZipfile as e:
+                    self.log(
+                        f"{e} ({filename})",
+                        level=error_level,
+                        exit_code=fatal_exit_code,
+                    )
+
+            # Bug 1211882 - is_tarfile cannot be trusted for dmg files
+            elif tarfile.is_tarfile(filename) and not filename.lower().endswith(".dmg"):
+                try:
+                    self.info(f"Using TarFile to extract {filename} to {extract_to}")
+                    with tarfile.open(filename) as bundle:
+                        real_extract_to = os.path.realpath(extract_to)
+                        for entry in self._filter_entries(
+                            bundle.getnames(), extract_dirs
+                        ):
+                            _validate_tar_member(
+                                bundle.getmember(entry), extract_to, real_extract_to
+                            )
+                            if verbose:
+                                self.info(f" {entry}")
+                            bundle.extract(entry, path=extract_to)
+                except tarfile.TarError as e:
+                    self.log(
+                        f"{e} ({filename})",
+                        level=error_level,
+                        exit_code=fatal_exit_code,
+                    )
+            else:
                 self.log(
-                    f"{e} ({filename})",
+                    f"No extraction method found for: {filename}",
                     level=error_level,
                     exit_code=fatal_exit_code,
                 )
-
-        # Bug 1211882 - is_tarfile cannot be trusted for dmg files
-        elif tarfile.is_tarfile(filename) and not filename.lower().endswith(".dmg"):
-            try:
-                self.info(f"Using TarFile to extract {filename} to {extract_to}")
-                with tarfile.open(filename) as bundle:
-                    real_extract_to = os.path.realpath(extract_to)
-                    for entry in self._filter_entries(bundle.getnames(), extract_dirs):
-                        _validate_tar_member(
-                            bundle.getmember(entry), extract_to, real_extract_to
-                        )
-                        if verbose:
-                            self.info(f" {entry}")
-                        bundle.extract(entry, path=extract_to)
-            except tarfile.TarError as e:
-                self.log(
-                    f"{e} ({filename})",
-                    level=error_level,
-                    exit_code=fatal_exit_code,
-                )
-        else:
-            self.log(
-                f"No extraction method found for: {filename}",
-                level=error_level,
-                exit_code=fatal_exit_code,
-            )
 
     def is_taskcluster(self):
         """Returns boolean indicating if we're running in TaskCluster."""
