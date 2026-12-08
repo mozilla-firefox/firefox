@@ -708,8 +708,13 @@ void nsWindowWaylandPopupGtk::UpdateWaylandPopupHierarchy() {
 
 #ifdef MOZ_LOGGING
   LogPopupHierarchy(firstPopup);
-  auto printPopupHierarchy =
-      MakeScopeExit([&] { LogPopupHierarchy(firstPopup); });
+  auto printPopupHierarchy = MakeScopeExit([&] {
+    if (firstPopup) {
+      LogPopupHierarchy(firstPopup);
+    } else {
+      LOG("  Popup hierarchy is empty");
+    }
+  });
 #endif
 
   // Hide all tooltips without the last one. Tooltip can't be popup parent.
