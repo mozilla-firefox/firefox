@@ -78,6 +78,8 @@ struct ImportValues;
                         HandleObject importObj,
                         MutableHandle<WasmInstanceObject*> instanceObj);
 
+struct ImportValues;
+
 // Extracts the various imports from the given import object into the given
 // ImportValues structure while checking the imports against the given module.
 // The resulting structure can be passed to WasmModule::instantiate.
@@ -207,7 +209,6 @@ class WasmGlobalObject : public NativeObject {
   wasm::ValType type() const;
   const wasm::HeapPtrVal& val() const;
   void setVal(wasm::HandleVal value);
-  const wasm::Val::Cell& cell() const;
   void* addressOfCell() const;
 };
 
@@ -589,7 +590,6 @@ JSObject* MaybeUnwrapSuspendingObject(JSObject* wrapper);
 // objects.
 class WasmComponentInstanceObject : public NativeObject {
   JS_DEFINE_TYPED_SLOT(0, INSTANCE_SLOT, Private, Undefined);
-  JS_DEFINE_TYPED_SLOT(1, EXPORTS_SLOT, Object, Undefined);
 
   static const JSClassOps classOps_;
   static const ClassSpec classSpec_;
@@ -597,11 +597,8 @@ class WasmComponentInstanceObject : public NativeObject {
   static void finalize(JS::GCContext* gcx, JSObject* obj);
   static void trace(JSTracer* trc, JSObject* obj);
 
-  static bool exportsGetterImpl(JSContext* cx, const CallArgs& args);
-  static bool exportsGetter(JSContext* cx, unsigned argc, Value* vp);
-
  public:
-  static const unsigned RESERVED_SLOTS = 2;
+  static const unsigned RESERVED_SLOTS = 1;
   static const JSClass class_;
   static const JSClass& protoClass_;
   static const JSPropertySpec properties[];
@@ -611,7 +608,7 @@ class WasmComponentInstanceObject : public NativeObject {
 
   static WasmComponentInstanceObject* create(
       JSContext* cx, HandleObject proto,
-      const RefPtr<const wasm::Component> component, HandleObject importObj);
+      const RefPtr<const wasm::Component> component);
 
   wasm::ComponentInstance& instance() const;
 };

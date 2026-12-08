@@ -919,12 +919,12 @@ bool ModuleGenerator::finishCodeBlock(CodeBlockResult* result) {
     return false;
   }
 
-  for (CallFarJump farJump : callFarJumps_) {
-    if (funcIsCompiledInBlock(farJump.targetFuncIndex)) {
-      masm_->patchFarJump(jit::CodeOffset(farJump.jumpOffset),
-                          funcCodeRangeInBlock(farJump.targetFuncIndex)
-                              .funcUncheckedCallEntry());
-    } else if (!linkData_->callFarJumps.append(farJump)) {
+  for (CallFarJump far : callFarJumps_) {
+    if (funcIsCompiledInBlock(far.targetFuncIndex)) {
+      masm_->patchFarJump(
+          jit::CodeOffset(far.jumpOffset),
+          funcCodeRangeInBlock(far.targetFuncIndex).funcUncheckedCallEntry());
+    } else if (!linkData_->callFarJumps.append(far)) {
       return false;
     }
   }

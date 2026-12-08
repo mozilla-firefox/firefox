@@ -187,10 +187,6 @@ class AnyRef {
   static bool fromJSValue(JSContext* cx, JS::HandleValue value,
                           JS::MutableHandle<AnyRef> result);
 
-  // Given a JS value, turn it into an AnyRef, or return AnyRef::invalid if
-  // boxing the value failed due to an OOM.
-  static AnyRef fromJSValueOrInvalid(JSContext* cx, JS::HandleValue value);
-
   // fromUint32Truncate will produce an i31 from an int32 by truncating the
   // highest bit. For values in the 31-bit range, this losslessly preserves the
   // value. For values outside the 31-bit range, this performs 31-bit
