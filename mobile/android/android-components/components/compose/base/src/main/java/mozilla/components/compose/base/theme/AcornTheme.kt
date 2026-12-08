@@ -60,6 +60,43 @@ fun AcornTheme(
     }
 }
 
+/**
+ * A top-level Composable wrapper used to access Acorn Theming tokens for a given [Theme].
+ *
+ * @param theme The [Theme] whose colors, color scheme and gradients are applied.
+ * @param content The children composables to be laid out.
+ */
+@Composable
+fun AcornTheme(
+    theme: Theme,
+    content: @Composable () -> Unit,
+) {
+    AcornTheme(
+        colors =
+            when (theme) {
+                Theme.Light -> lightColorPalette
+                Theme.Dark -> darkColorPalette
+                Theme.Oled -> oledColorPalette
+                Theme.Private -> privateColorPalette
+            },
+        colorScheme =
+            when (theme) {
+                Theme.Light -> acornLightColorScheme()
+                Theme.Dark -> acornDarkColorScheme()
+                Theme.Oled -> acornOledColorScheme()
+                Theme.Private -> acornPrivateColorScheme()
+            },
+        gradients =
+            when (theme) {
+                Theme.Light -> lightAcornGradientScheme
+                Theme.Dark -> darkAcornGradientScheme
+                Theme.Oled -> oledAcornGradientScheme
+                Theme.Private -> privateAcornGradientScheme
+            },
+        content = content,
+    )
+}
+
 @Composable
 @ReadOnlyComposable
 private fun getAcornColors() =
