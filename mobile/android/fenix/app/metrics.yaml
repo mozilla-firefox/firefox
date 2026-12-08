@@ -18266,6 +18266,24 @@ football_widget:
     notification_emails:
       - android-probes@mozilla.com
     expires: never
+  full_calendar_clicked:
+    type: event
+    description: |
+      Triggered when the user taps on the full calendar button on the sports widget.
+    extra_keys:
+      club:
+        type: string
+        description: |
+          Identifier of the football club shown by the widget. Possible values: wrexham
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102575
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D350208
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
 
 referrals:
   code:

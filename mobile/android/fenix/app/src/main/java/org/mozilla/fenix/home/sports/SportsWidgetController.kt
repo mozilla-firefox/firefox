@@ -138,6 +138,7 @@ class SportsWidgetController(
 
     /** Handles the user pressing the full calendar button on the sports widget. */
     fun handleSportsWidgetFullCalendarClicked() {
+        FootballWidget.fullCalendarClicked.record(FootballWidget.FullCalendarClickedExtra(FootballClub.WREXHAM.value))
         navController.openToBrowser()
         fenixBrowserUseCases.loadUrlOrSearch(
             searchTermOrURL = WREXHAM_FULL_CALENDAR_URL,

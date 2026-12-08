@@ -297,6 +297,17 @@ class SportsWidgetControllerTest {
     }
 
     @Test
+    fun `WHEN handleSportsWidgetFullCalendarClicked is called THEN record a full calendar clicked event`() {
+        assertNull(FootballWidget.fullCalendarClicked.testGetValue())
+
+        controller.handleSportsWidgetFullCalendarClicked()
+
+        val events = FootballWidget.fullCalendarClicked.testGetValue()!!
+        assertEquals(1, events.size)
+        assertEquals(FootballClub.WREXHAM.value, events.single().extra?.get("club"))
+    }
+
+    @Test
     fun `WHEN handleSportsWidgetMatchesAndResultsClicked is called THEN record a menu item clicked event`() {
         assertNull(FootballWidget.menuItemClicked.testGetValue())
 
