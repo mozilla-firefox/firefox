@@ -293,6 +293,48 @@ add_task(async function testURLWidgets() {
   });
 });
 
+add_task(async function testFaviconArrivingWhileOpen() {
+  ensureReportBrokenSitePreffedOn();
+  const firstIcon = "chrome://global/skin/icons/defaultFavicon.svg";
+  const secondIcon = "chrome://global/skin/icons/info.svg";
+  await withNewTab(REPORTABLE_PAGE_URL, async (win, tab) => {
+    win.gBrowser.setIcon(tab, null);
+    const rbs = await AppMenu(win).openReportBrokenSite();
+    const { urlComponent } = rbs;
+    is(urlComponent.favicon, "", "no favicon while the tab has none");
+
+    win.gBrowser.setIcon(tab, firstIcon);
+    await TestUtils.waitForCondition(
+      () => urlComponent.favicon,
+      "the favicon appears once the tab gets one"
+    );
+    is(
+      urlComponent.favicon,
+      getMozRemoteImageURL(firstIcon, { size: 16 }),
+      "the URL widget has the tab's new favicon"
+    );
+
+    urlComponent.dispatchEvent(
+      new win.CustomEvent("popuphidden", { bubbles: true })
+    );
+    win.gBrowser.setIcon(tab, secondIcon);
+    await TestUtils.waitForCondition(
+      () =>
+        urlComponent.favicon == getMozRemoteImageURL(secondIcon, { size: 16 }),
+      "a popup closing inside the panel does not stop the favicon tracking"
+    );
+    await rbs.close();
+
+    const faviconOnClose = urlComponent.favicon;
+    win.gBrowser.setIcon(tab, firstIcon);
+    is(
+      urlComponent.favicon,
+      faviconOnClose,
+      "a closed panel no longer follows the tab's favicon"
+    );
+  });
+});
+
 async function checkFaviconOnOpen(menu, expectedFavicon) {
   const view = PanelMultiView.getViewNode(
     menu.win.document,
