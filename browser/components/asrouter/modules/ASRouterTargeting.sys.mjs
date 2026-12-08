@@ -828,6 +828,9 @@ const TargetingGetters = {
   get profileAgeReset() {
     return lazy.ProfileAge().then(times => times.reset);
   },
+  get profileSource() {
+    return lazy.ProfileAge().then(times => times.source);
+  },
   get profileLastUse() {
     // The lock file records when the profile was last used, but it can be
     // unreliable, e.g. on NFS or when the previous session ran for a very long

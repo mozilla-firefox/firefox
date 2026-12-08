@@ -296,6 +296,39 @@ add_task(async function checkProfileAgeReset() {
   );
 });
 
+add_task(async function checkProfileSource() {
+  let profileAccessor = await ProfileAge();
+  let originalSource = profileAccessor._times.source;
+
+  try {
+    profileAccessor._times.source = "backup";
+    is(
+      await ASRouterTargeting.Environment.profileSource,
+      "backup",
+      "should return correct profile source"
+    );
+
+    const message = {
+      id: "foo",
+      targeting: "profileSource == 'backup'",
+    };
+    is(
+      await ASRouterTargeting.findMatchingMessage({ messages: [message] }),
+      message,
+      "should select message based on profile source == backup"
+    );
+
+    delete profileAccessor._times.source;
+    is(
+      await ASRouterTargeting.Environment.profileSource,
+      undefined,
+      "should be undefined for profiles created before source was recorded"
+    );
+  } finally {
+    profileAccessor._times.source = originalSource;
+  }
+});
+
 add_task(async function checkCurrentDate() {
   let message = {
     id: "foo",

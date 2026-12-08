@@ -629,6 +629,26 @@ declare const profileLastUse: UnixEpochNumber;
 type UnixEpochNumber = number;
 ```
 
+### `profileSource`
+
+How the profile was created, as recorded in `times.json`. See the `profiles.source` metric in `toolkit/profile/metrics.yaml` for the full list.
+
+#### Examples
+* Was the profile created by restoring a profile from backup copy?
+```js
+profileSource == 'backup'
+```
+* Was the profile created from the selectable profiles UI?
+```js
+profileSource in ['copy', 'replace-last', 'selector-startup', 'selector-runtime', 'profiles-panel', 'main-menu']
+```
+
+#### Definition
+```ts
+// profileSource can be undefined for profiles created before source was recorded
+declare const profileSource: undefined | string;
+```
+
 ### `providerCohorts`
 
 Information about cohort settings (from prefs, including shield studies) for each provider.
