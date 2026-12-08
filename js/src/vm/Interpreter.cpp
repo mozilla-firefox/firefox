@@ -525,6 +525,9 @@ MOZ_ALWAYS_INLINE bool CallJSNative(JSContext* cx, Native native,
   if (switchToCalleeRealm) {
     MOZ_ASSERT(!args.callee().is<BoundFunctionObject>());
     ar.emplace(cx, &args.callee());
+
+    // Interrupt handlers must not call natives in the current realm.
+    MOZ_RELEASE_ASSERT(!cx->realm()->handlingInterrupt());
   }
 
   bool ok = native(cx, args.length(), args.base());
