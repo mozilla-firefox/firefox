@@ -38,7 +38,7 @@
 
 #editBookmarkPanel > #editBookmarkHeaderSeparator {
   margin-bottom: 0;
-  margin-inline: 16px;
+  margin-inline: var(--panel-padding);
 }
 
 #editBookmarkPanel {
@@ -81,7 +81,7 @@
 }
 
 #editBookmarkPanel_showForNewBookmarks > .checkbox-label-box > .checkbox-label {
-  opacity: 0.7;
+  color: var(--text-color-deemphasized);
 }
 
 #editBookmarkPanel .expander-up > .button-box > .button-text,
@@ -96,8 +96,8 @@
   fill: currentColor;
   margin: 0;
   margin-inline-start: 4px;
-  min-width: 32px;
-  min-height: 32px;
+  min-width: var(--button-size-icon);
+  min-height: var(--button-size-icon);
   color: var(--button-text-color);
   background-color: var(--button-background-color);
   border: var(--button-border);

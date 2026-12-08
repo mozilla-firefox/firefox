@@ -11,8 +11,8 @@ treechildren::-moz-tree-image(title) {
   list-style-image: url("chrome://global/skin/icons/defaultFavicon.svg");
   padding-inline-end: 2px;
   margin: 0 2px;
-  width: 16px;
-  height: 16px;
+  width: var(--icon-size);
+  height: var(--icon-size);
 }
 
 treechildren::-moz-tree-image(title, container),
@@ -73,7 +73,7 @@ treechildren::-moz-tree-image(title, query, folder) {
 }
 
 treechildren::-moz-tree-cell-text(title, separator) {
-  color: ThreeDShadow;
+  color: var(--text-color-deemphasized);
   margin: 0 5px;
 }
 
