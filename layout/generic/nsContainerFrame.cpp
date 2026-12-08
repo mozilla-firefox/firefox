@@ -2453,7 +2453,7 @@ bool nsContainerFrame::CanBreakBefore(const ReflowInput& aReflowInput) const {
   if (aReflowInput.mFlags.mIsTopOfPage) {
     return false;
   }
-  if (IsAbsolutelyPositioned(aReflowInput.mStyleDisplay)) {
+  if (IsAbsolutelyPositioned()) {
     return false;
   }
   if (GetPrevInFlow()) {

@@ -1517,8 +1517,7 @@ class nsIFrame : public nsQueryFrame {
   bool ShouldBreakAfter(const BreakType aBreakType) const;
 
  private:
-  bool ShouldBreakBetween(const nsStyleDisplay* aDisplay,
-                          const mozilla::StyleBreakBetween aBreakBetween,
+  bool ShouldBreakBetween(const mozilla::StyleBreakBetween aBreakBetween,
                           const BreakType aBreakType) const;
 
   mozilla::LogicalSize SizeReducedBy(mozilla::WritingMode aWritingMode,
@@ -4969,8 +4968,7 @@ class nsIFrame : public nsQueryFrame {
   inline bool IsRelativelyPositioned() const;
   inline bool IsStickyPositioned() const;
 
-  inline bool IsAbsolutelyPositioned(
-      const nsStyleDisplay* aStyleDisplay = nullptr) const;
+  inline bool IsAbsolutelyPositioned() const;
   inline bool IsTrueOverflowContainer() const;
 
   // Does this frame have "column-span: all" style.

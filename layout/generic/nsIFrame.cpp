@@ -4550,7 +4550,7 @@ void nsIFrame::BuildDisplayListForChild(nsDisplayListBuilder* aBuilder,
 #endif
     const ActiveScrolledRoot* asr =
         savedOutOfFlowData->mContainingBlockActiveScrolledRoot;
-    if (child->IsAbsolutelyPositioned(disp)) {
+    if (child->IsAbsolutelyPositioned()) {
       asr = DisplayPortUtils::GetASRForAbsPosFrame(child, asr, aBuilder);
     }
 
@@ -9178,7 +9178,7 @@ nsIFrame* nsIFrame::GetContainingBlock(
   // still be in-flow.  So we have to check to make sure that the frame
   // is really out-of-flow too.
   nsIFrame* f;
-  if (IsAbsolutelyPositioned(aStyleDisplay)) {
+  if (IsAbsolutelyPositioned()) {
     f = GetParent();  // the parent is always the containing block
   } else {
     f = GetNearestBlockContainer(GetParent());
@@ -12868,18 +12868,15 @@ bool nsIFrame::HasUnreflowedContainerQueryAncestor() const {
 }
 
 bool nsIFrame::ShouldBreakBefore(const BreakType aBreakType) const {
-  const auto* display = StyleDisplay();
-  return ShouldBreakBetween(display, display->mBreakBefore, aBreakType) &&
+  return ShouldBreakBetween(StyleDisplay()->mBreakBefore, aBreakType) &&
          !GetPrevInFlow();
 }
 
 bool nsIFrame::ShouldBreakAfter(const BreakType aBreakType) const {
-  const auto* display = StyleDisplay();
-  return ShouldBreakBetween(display, display->mBreakAfter, aBreakType);
+  return ShouldBreakBetween(StyleDisplay()->mBreakAfter, aBreakType);
 }
 
-bool nsIFrame::ShouldBreakBetween(const nsStyleDisplay* aDisplay,
-                                  const StyleBreakBetween aBreakBetween,
+bool nsIFrame::ShouldBreakBetween(const StyleBreakBetween aBreakBetween,
                                   const BreakType aBreakType) const {
   const bool shouldBreakBetween = [&] {
     switch (aBreakBetween) {
@@ -12900,7 +12897,7 @@ bool nsIFrame::ShouldBreakBetween(const nsStyleDisplay* aDisplay,
   if (!shouldBreakBetween) {
     return false;
   }
-  if (IsAbsolutelyPositioned(aDisplay)) {
+  if (IsAbsolutelyPositioned()) {
     // 'break-before' and 'break-after' properties does not apply to
     // absolutely-positioned boxes.
     return false;

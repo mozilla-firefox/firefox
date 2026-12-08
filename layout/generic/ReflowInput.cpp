@@ -597,10 +597,9 @@ void ReflowInput::Init(nsPresContext* aPresContext,
 }
 
 static bool MightBeContainingBlockFor(nsIFrame* aMaybeContainingBlock,
-                                      nsIFrame* aFrame,
-                                      const nsStyleDisplay* aStyleDisplay) {
+                                      nsIFrame* aFrame) {
   // Keep this in sync with nsIFrame::GetContainingBlock.
-  if (aFrame->IsAbsolutelyPositioned(aStyleDisplay) &&
+  if (aFrame->IsAbsolutelyPositioned() &&
       aMaybeContainingBlock == aFrame->GetParent()) {
     return true;
   }
@@ -614,8 +613,7 @@ void ReflowInput::InitCBReflowInput() {
   }
   // To avoid a long walk up the frame tree check if the parent frame can be a
   // containing block for mFrame.
-  if (MightBeContainingBlockFor(mCBReflowInput->mFrame, mFrame,
-                                mStyleDisplay) &&
+  if (MightBeContainingBlockFor(mCBReflowInput->mFrame, mFrame) &&
       mCBReflowInput->mFrame == mFrame->GetContainingBlock(0, mStyleDisplay)) {
     // Inner table frames need to use the containing block of the outer
     // table frame.
@@ -644,7 +642,7 @@ static bool IsQuirkContainingBlockHeight(const ReflowInput* rs,
     // Note: This next condition could change due to a style change,
     // but that would cause a style reflow anyway, which means we're ok.
     if (NS_UNCONSTRAINEDSIZE == rs->ComputedHeight()) {
-      if (!rs->mFrame->IsAbsolutelyPositioned(rs->mStyleDisplay)) {
+      if (!rs->mFrame->IsAbsolutelyPositioned()) {
         return false;
       }
     }
@@ -901,8 +899,7 @@ void ReflowInput::InitResizeFlags(nsPresContext* aPresContext,
   // size is final, and that code checks FrameDependsOnContainer() itself when
   // the containing block's size changes. So their block-size dependency
   // doesn't need to be recorded on the containing block or its ancestors.
-  if (dependsOnCBBSize && mCBReflowInput &&
-      !mFrame->IsAbsolutelyPositioned(mStyleDisplay)) {
+  if (dependsOnCBBSize && mCBReflowInput && !mFrame->IsAbsolutelyPositioned()) {
     const ReflowInput* rs = this;
     bool hitCBReflowInput = false;
     do {
@@ -1648,7 +1645,7 @@ void ReflowInput::InitAbsoluteConstraints(const ReflowInput* aCBReflowInput,
   NS_ASSERTION(!mFrame->IsTableFrame(),
                "InitAbsoluteConstraints should not be called on table frames");
   MOZ_ASSERT(
-      mFrame->IsAbsolutelyPositioned(mStyleDisplay),
+      mFrame->IsAbsolutelyPositioned(),
       "InitAbsoluteConstraints should be called on abspos or fixedpos frames!");
 
   const auto anchorResolutionParams =
@@ -1931,7 +1928,7 @@ static nscoord CalcQuirkContainingBlockHeight(
       // positioned.
       if (ri->ComputedHeight() == NS_UNCONSTRAINEDSIZE ||
           ri->mFlags.mTreatBSizeAsIndefinite) {
-        if (ri->mFrame->IsAbsolutelyPositioned(ri->mStyleDisplay)) {
+        if (ri->mFrame->IsAbsolutelyPositioned()) {
           break;
         } else {
           continue;
@@ -2207,7 +2204,7 @@ void ReflowInput::InitConstraints(
       mComputedMinSize.SizeTo(mWritingMode, 0, 0);
       mComputedMaxSize.SizeTo(mWritingMode, NS_UNCONSTRAINEDSIZE,
                               NS_UNCONSTRAINEDSIZE);
-    } else if (mFrame->IsAbsolutelyPositioned(mStyleDisplay) &&
+    } else if (mFrame->IsAbsolutelyPositioned() &&
                // The absolute constraints are needed only for abspos
                // first-in-flow, not continuations.
                !mFrame->GetPrevInFlow()) {
