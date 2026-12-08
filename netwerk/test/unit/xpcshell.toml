@@ -79,6 +79,8 @@ prefs = ["network.xhr.block_sync_system_requests=false"] # Bug 721336
 
 ["test_addr_in_use_error.js"]
 
+["test_ai_protocol.js"]
+
 ["test_alt-data_closeWithStatus.js"]
 
 ["test_alt-data_failed_write.js"]
