@@ -1358,6 +1358,8 @@ skip-if = [
 
 ["test_http_408_retry.js"]
 
+["test_http_challenge_parser.js"]
+
 ["test_http_headers.js"]
 
 ["test_http_server_timing.js"]

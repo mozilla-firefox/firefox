@@ -14,15 +14,27 @@ add_task(async function test_single_scheme() {
       params: [{ name: "realm", value: "test" }],
     },
     {
-      // single quote
+      // single quotes are not a valid quoting mechanism (RFC 9110)
       header: "Basic realm='test'",
+      params: [{ name: "realm", value: "'test'" }],
+    },
+    {
+      // escaped characters in a quoted string
+      header: String.raw`Basic realm="a \"b, c\\d"`,
+      params: [{ name: "realm", value: String.raw`a "b, c\d` }],
+    },
+    {
+      // whitespace around the equals sign and tab after the scheme
+      header: 'Basic\trealm = "test"',
       params: [{ name: "realm", value: "test" }],
     },
     {
-      // multiline
-      header: `Basic
-       realm='test'`,
-      params: [{ name: "realm", value: "test" }],
+      // an unfolded obs-fold header keeps the whitespace of continuation lines
+      header: 'Basic    realm="test",\t charset="UTF-8"',
+      params: [
+        { name: "realm", value: "test" },
+        { name: "charset", value: "UTF-8" },
+      ],
     },
     {
       // with additional parameter.
@@ -41,6 +53,26 @@ add_task(async function test_single_scheme() {
   }
 });
 
+add_task(async function test_case_preserved() {
+  // Scheme and parameter names are case-insensitive (RFC 9110, section 11)
+  // and are returned as sent.
+  const challenges = parseChallengeHeader('bASIC REALM="Test"');
+  equal(challenges.length, 1);
+  equal(challenges[0].scheme, "bASIC");
+  deepEqual(challenges[0].params, [{ name: "REALM", value: "Test" }]);
+});
+
+add_task(async function test_no_scheme() {
+  deepEqual(parseChallengeHeader('"foo"'), []);
+});
+
+add_task(async function test_token68() {
+  const challenges = parseChallengeHeader("Negotiate YII/Bhg==");
+  equal(challenges.length, 1);
+  equal(challenges[0].scheme, "Negotiate");
+  deepEqual(challenges[0].params, []);
+});
+
 add_task(async function test_realmless_scheme() {
   const TEST_HEADERS = [
     {
@@ -50,7 +82,7 @@ add_task(async function test_realmless_scheme() {
     },
     {
       // one non-realm parameter
-      header: "Custom charset='UTF-8'",
+      header: `Custom charset="UTF-8"`,
       params: [{ name: "charset", value: "UTF-8" }],
     },
   ];
@@ -83,14 +115,22 @@ add_task(async function test_multiple_schemes() {
       ],
     },
     {
-      header: `Scheme1 realm="foo",
-                       charset="UTF-8",
+      // Necko joins repeated authenticate headers with a newline, so a newline
+      // always separates challenges.
+      header: `Scheme1 realm="foo", charset="UTF-8"
                Scheme2 realm="bar"`,
       params: [
         [
           { name: "realm", value: "foo" },
           { name: "charset", value: "UTF-8" },
         ],
+        [{ name: "realm", value: "bar" }],
+      ],
+    },
+    {
+      header: String.raw`Scheme1 realm="a \"b, c", Scheme2 realm="bar"`,
+      params: [
+        [{ name: "realm", value: `a "b, c` }],
         [{ name: "realm", value: "bar" }],
       ],
     },
@@ -106,35 +146,25 @@ add_task(async function test_multiple_schemes() {
 });
 
 add_task(async function test_digest_scheme() {
-  const header = `Digest
-    realm="http-auth@example.org",
-    qop="auth, auth-int",
-    algorithm=SHA-256,
-    nonce="7ypf/xlj9XXwfDPEoM4URrv/xwf94BcCAzFZH4GiTo0v",
-    opaque="FQhe/qaU925kfnzjCev0ciny7QMkPqMAFRtzCUYo5tdS"`;
+  // A newline separates challenges, so the parameters can't be split across
+  // multiple lines of a template string.
+  const header = [
+    `Digest realm="http-auth@example.org"`,
+    `qop="auth, auth-int"`,
+    `algorithm=SHA-256`,
+    `nonce="7ypf/xlj9XXwfDPEoM4URrv/xwf94BcCAzFZH4GiTo0v"`,
+    `opaque="FQhe/qaU925kfnzjCev0ciny7QMkPqMAFRtzCUYo5tdS"`,
+  ].join(", ");
 
   const challenges = parseChallengeHeader(header);
   equal(challenges.length, 1);
   equal(challenges[0].scheme, "Digest");
 
-  // Note: we are not doing a deepEqual check here, because one of the params
-  // actually contains a `,` inside quotes for its value, which will not be
-  // handled properly by the current ChallengeHeaderParser. See Bug 1857847.
-  const realmParam = challenges[0].params.find(param => param.name === "realm");
-  ok(realmParam);
-  equal(realmParam.value, "http-auth@example.org");
-
-  // Once Bug 1857847 is addressed, this should start failing and can be
-  // switched to deepEqual.
-  notDeepEqual(
-    challenges[0].params,
-    [
-      { name: "realm", value: "http-auth@example.org" },
-      { name: "qop", value: "auth, auth-int" },
-      { name: "algorithm", value: "SHA-256" },
-      { name: "nonce", value: "7ypf/xlj9XXwfDPEoM4URrv/xwf94BcCAzFZH4GiTo0v" },
-      { name: "opaque", value: "FQhe/qaU925kfnzjCev0ciny7QMkPqMAFRtzCUYo5tdS" },
-    ],
-    "notDeepEqual should be changed to deepEqual when Bug 1857847 is fixed"
-  );
+  deepEqual(challenges[0].params, [
+    { name: "realm", value: "http-auth@example.org" },
+    { name: "qop", value: "auth, auth-int" },
+    { name: "algorithm", value: "SHA-256" },
+    { name: "nonce", value: "7ypf/xlj9XXwfDPEoM4URrv/xwf94BcCAzFZH4GiTo0v" },
+    { name: "opaque", value: "FQhe/qaU925kfnzjCev0ciny7QMkPqMAFRtzCUYo5tdS" },
+  ]);
 });

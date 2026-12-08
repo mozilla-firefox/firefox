@@ -2092,8 +2092,9 @@ class NetworkModule extends RootBiDiModule {
         // A single header can contain several challenges.
         const headerChallenges = lazy.parseChallengeHeader(value);
         for (const headerChallenge of headerChallenges) {
+          // Auth-param names are case-insensitive (RFC 9110, section 11.2).
           const realmParam = headerChallenge.params.find(
-            param => param.name == "realm"
+            param => param.name.toLowerCase() == "realm"
           );
           const realm = realmParam ? realmParam.value : undefined;
           const challenge = {

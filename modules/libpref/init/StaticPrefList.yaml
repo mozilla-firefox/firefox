@@ -15161,6 +15161,16 @@
   value: false
   mirror: always
 
+# When true, WWW-Authenticate / Proxy-Authenticate challenges are parsed
+# following RFC 9110: quoted-pairs are honoured, auth-param names may use any
+# token character, unquoted values end at a comma, and a token68 or bare word
+# ends the parameter list. When false, the previous, more lenient parser is
+# used for HTTP authentication.
+- name: network.auth.use_rfc9110_challenge_parser
+  type: RelaxedAtomicBool
+  value: true
+  mirror: always
+
 # Default to using the SSPI instead of GSSAPI on Windows.
 #if defined(XP_WIN)
 - name: network.auth.use-sspi

@@ -1118,7 +1118,20 @@ add_task(async function test_large_domain() {
   await openAndListen(chan);
 });
 
+const RFC9110_CHALLENGE_PARSER_PREF =
+  "network.auth.use_rfc9110_challenge_parser";
+
+// testcase.legacy runs the case with the RFC 9110 challenge parser disabled.
 async function add_parse_realm_testcase(testcase) {
+  Services.prefs.setBoolPref(RFC9110_CHALLENGE_PARSER_PREF, !testcase.legacy);
+  try {
+    await run_parse_realm_testcase(testcase);
+  } finally {
+    Services.prefs.clearUserPref(RFC9110_CHALLENGE_PARSER_PREF);
+  }
+}
+
+async function run_parse_realm_testcase(testcase) {
   httpserv.registerPathHandler("/parse_realm", (metadata, response) => {
     response.setStatusLine(metadata.httpVersion, 401, "Unauthorized");
     response.setHeader("WWW-Authenticate", testcase.input, false);
@@ -1168,11 +1181,19 @@ add_task(async function simplebasictok() {
   });
 });
 
+add_task(async function simplebasictokcomma() {
+  await add_parse_realm_testcase({
+    input: `Basic realm=foo, charset="UTF-8"`,
+    scheme: `Basic`,
+    realm: `foo`,
+  });
+});
+
 add_task(async function simplebasictokbs() {
   await add_parse_realm_testcase({
     input: `Basic realm=\\f\\o\\o`,
     scheme: `Basic`,
-    realm: `\\foo`,
+    realm: `\\f\\o\\o`,
   });
 });
 
@@ -1383,6 +1404,14 @@ add_task(async function disguisedrealm() {
   });
 });
 
+add_task(async function disguisedrealm3() {
+  await add_parse_realm_testcase({
+    input: `Basic x-realm="nottherealm", realm="basic"`,
+    scheme: `Basic`,
+    realm: `basic`,
+  });
+});
+
 add_task(async function disguisedrealm2() {
   await add_parse_realm_testcase({
     input: `Basic nottherealm="nottherealm", realm="basic"`,
@@ -1396,5 +1425,84 @@ add_task(async function missingquote() {
     input: `Basic realm="basic`,
     scheme: `Basic`,
     realm: `basic`,
+  });
+});
+
+add_task(async function simplebasicrealmsqcbs() {
+  await add_parse_realm_testcase({
+    input: `Basic realm="a\\\\b"`,
+    scheme: `Basic`,
+    realm: `a\\b`,
+  });
+});
+
+add_task(async function bareword() {
+  await add_parse_realm_testcase({
+    input: `Basic foo, realm="basic"`,
+    scheme: `Basic`,
+    realm: ``,
+  });
+});
+
+add_task(async function escapedquotesplit() {
+  await add_parse_realm_testcase({
+    input: `Newauth realm="a \\"b, c", Basic realm="basic"`,
+    scheme: `Basic`,
+    realm: `basic`,
+  });
+});
+
+// The legacy (pre-RFC 9110) challenge parser, for each behaviour that differs.
+add_task(async function legacy_simplebasictokcomma() {
+  await add_parse_realm_testcase({
+    input: `Basic realm=foo, charset="UTF-8"`,
+    scheme: `Basic`,
+    realm: `foo,`,
+    legacy: true,
+  });
+});
+
+add_task(async function legacy_simplebasictokbs() {
+  await add_parse_realm_testcase({
+    input: `Basic realm=\\f\\o\\o`,
+    scheme: `Basic`,
+    realm: `\\foo`,
+    legacy: true,
+  });
+});
+
+add_task(async function legacy_simplebasicrealmsqcbs() {
+  await add_parse_realm_testcase({
+    input: `Basic realm="a\\\\b"`,
+    scheme: `Basic`,
+    realm: `ab`,
+    legacy: true,
+  });
+});
+
+add_task(async function legacy_disguisedrealm3() {
+  await add_parse_realm_testcase({
+    input: `Basic x-realm="nottherealm", realm="basic"`,
+    scheme: `Basic`,
+    realm: ``,
+    legacy: true,
+  });
+});
+
+add_task(async function legacy_bareword() {
+  await add_parse_realm_testcase({
+    input: `Basic foo, realm="basic"`,
+    scheme: `Basic`,
+    realm: `basic`,
+    legacy: true,
+  });
+});
+
+add_task(async function legacy_escapedquotesplit() {
+  await add_parse_realm_testcase({
+    input: `Newauth realm="a \\"b, c", Basic realm="basic"`,
+    scheme: `Basic`,
+    realm: ``,
+    legacy: true,
   });
 });

@@ -1,0 +1,81 @@
+/* -*- Mode: IDL; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+#include "nsISupports.idl"
+
+/**
+ * A single auth-param (RFC 9110 section 11.2) of an authentication challenge.
+ */
+[scriptable, builtinclass, uuid(bb780a68-dbf7-4fbc-b7ce-0e40966f3947)]
+interface nsIHttpChallengeParam : nsISupports
+{
+    /**
+     * The parameter name as sent by the server. Parameter names are
+     * case-insensitive (RFC 9110 section 11.2), so compare them
+     * case-insensitively.
+     */
+    readonly attribute ACString name;
+
+    /**
+     * The parameter value, with the quotes and escapes of a quoted-string
+     * removed.
+     */
+    readonly attribute ACString value;
+};
+
+/**
+ * A single authentication challenge from a WWW-Authenticate or
+ * Proxy-Authenticate header.
+ */
+[scriptable, builtinclass, uuid(8948b8a1-8cac-43e1-bb86-23d98cff0391)]
+interface nsIHttpChallenge : nsISupports
+{
+    /**
+     * The unparsed challenge (e.g. "Digest realm=\"x\", qop=\"auth\"").
+     */
+    readonly attribute ACString challenge;
+
+    /**
+     * The auth-scheme as sent by the server. Schemes are case-insensitive
+     * (RFC 9110 section 11.1).
+     */
+    readonly attribute ACString scheme;
+
+    /**
+     * The auth-params in header order, including duplicates. Empty when the
+     * challenge has no parameters or carries a token68 instead.
+     */
+    readonly attribute Array<nsIHttpChallengeParam> params;
+};
+
+/**
+ * nsIHttpChallengeParser
+ *
+ * Provides a utility method to parse HTTP authentication challenge headers
+ * (WWW-Authenticate / Proxy-Authenticate) into individual challenges.
+ *
+ * A single header value may contain multiple challenges separated by commas,
+ * but commas can also appear within a single challenge (e.g. inside quoted
+ * strings or between parameters). This parser correctly handles that
+ * ambiguity, reusing the same logic as nsHttpChannelAuthProvider.
+ */
+[scriptable, builtinclass, uuid(4c868610-2072-4db6-9009-7e8bee830467)]
+interface nsIHttpChallengeParser : nsISupports
+{
+    /**
+     * Parse an authentication challenge header value into individual
+     * challenges.
+     *
+     * @param aHeader
+     *     The raw value of a WWW-Authenticate or Proxy-Authenticate header.
+     *     Newlines, as used by Necko to join repeated headers, always
+     *     separate challenges.
+     *
+     * @returns The challenges in header order. Challenges that don't start
+     *     with an auth-scheme are skipped.
+     */
+    Array<nsIHttpChallenge> parseChallengeHeader(in ACString aHeader);
+};
