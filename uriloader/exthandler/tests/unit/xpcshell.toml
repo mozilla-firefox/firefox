@@ -1,6 +1,5 @@
 [DEFAULT]
 head = "head.js"
-run-sequentially = ["true"] # Bug 912235 - Intermittent failures
 firefox-appdir = "browser"
 tags = "os_integration"
 
