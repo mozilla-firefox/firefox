@@ -39,7 +39,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_security_ssl_title),
                     message = context.getString(R.string.mozac_browser_errorpages_security_ssl_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_lock),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_peek),
                 )
 
             ErrorType.ERROR_SECURITY_BAD_CERT ->
@@ -47,7 +47,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_security_bad_cert_title),
                     message = context.getString(R.string.mozac_browser_errorpages_security_bad_cert_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_lock),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_peek),
                 )
 
             ErrorType.ERROR_NET_INTERRUPT ->
@@ -55,7 +55,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_net_interrupt_title),
                     message = context.getString(R.string.mozac_browser_errorpages_net_interrupt_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_eye_roll),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_plug),
                 )
 
             ErrorType.ERROR_NET_TIMEOUT ->
@@ -63,7 +63,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_net_timeout_title),
                     message = context.getString(R.string.mozac_browser_errorpages_net_timeout_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_asleep),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_plug),
                 )
 
             ErrorType.ERROR_CONNECTION_REFUSED ->
@@ -71,7 +71,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_connection_failure_title),
                     message = context.getString(R.string.mozac_browser_errorpages_connection_failure_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_confused),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_plug),
                 )
 
             ErrorType.ERROR_LOCAL_NETWORK_ACCESS_DENIED ->
@@ -79,7 +79,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_connection_failure_title),
                     message = context.getString(R.string.mozac_browser_errorpages_connection_failure_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_confused),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_plug),
                 )
 
             ErrorType.ERROR_UNKNOWN_SOCKET_TYPE ->
@@ -87,7 +87,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_unknown_socket_type_title),
                     message = context.getString(R.string.mozac_browser_errorpages_unknown_socket_type_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_confused),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_head_tilt),
                 )
 
             ErrorType.ERROR_REDIRECT_LOOP ->
@@ -95,7 +95,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_redirect_loop_title),
                     message = context.getString(R.string.mozac_browser_errorpages_redirect_loop_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_surprised),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_head_tilt),
                 )
 
             ErrorType.ERROR_OFFLINE ->
@@ -103,7 +103,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_offline_title),
                     message = context.getString(R.string.mozac_browser_errorpages_offline_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_no_internet),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_plug),
                 )
 
             ErrorType.ERROR_PORT_BLOCKED ->
@@ -111,7 +111,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_port_blocked_title),
                     message = context.getString(R.string.mozac_browser_errorpages_port_blocked_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_lock),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_peek),
                 )
 
             ErrorType.ERROR_NET_RESET ->
@@ -119,7 +119,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_net_reset_title),
                     message = context.getString(R.string.mozac_browser_errorpages_net_reset_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_unplugged),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_plug),
                 )
 
             ErrorType.ERROR_UNSAFE_CONTENT_TYPE ->
@@ -127,7 +127,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_unsafe_content_type_title),
                     message = context.getString(R.string.mozac_browser_errorpages_unsafe_content_type_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_inspect),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_head_tilt),
                 )
 
             ErrorType.ERROR_CORRUPTED_CONTENT ->
@@ -135,7 +135,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_corrupted_content_title),
                     message = context.getString(R.string.mozac_browser_errorpages_corrupted_content_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_shred_file),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_head_tilt),
                 )
 
             ErrorType.ERROR_CONTENT_CRASHED ->
@@ -143,7 +143,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_content_crashed_title),
                     message = context.getString(R.string.mozac_browser_errorpages_content_crashed_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_surprised),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_head_tilt),
                 )
 
             ErrorType.ERROR_INVALID_CONTENT_ENCODING ->
@@ -151,7 +151,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_invalid_content_encoding_title),
                     message = context.getString(R.string.mozac_browser_errorpages_invalid_content_encoding_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_surprised),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_head_tilt),
                 )
 
             ErrorType.ERROR_UNKNOWN_HOST ->
@@ -159,7 +159,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_unknown_host_title),
                     message = context.getString(R.string.mozac_browser_errorpages_unknown_host_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_confused),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_plug),
                 )
 
             ErrorType.ERROR_NO_INTERNET ->
@@ -167,7 +167,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_no_internet_title_2),
                     message = context.getString(R.string.mozac_browser_errorpages_no_internet_message_2),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_no_internet_refresh_button),
-                    imageName = context.getString(iconsR.string.mozac_error_no_internet_connection),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_plug),
                     errorCode = context.getString(R.string.mozac_browser_errorpages_no_internet_error_code),
                 )
 
@@ -176,7 +176,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_malformed_uri_title),
                     message = context.getString(R.string.mozac_browser_errorpages_malformed_uri_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_confused),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_head_tilt),
                 )
 
             ErrorType.ERROR_UNKNOWN_PROTOCOL ->
@@ -184,7 +184,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_unknown_protocol_title),
                     message = context.getString(R.string.mozac_browser_errorpages_unknown_protocol_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_confused),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_head_tilt),
                 )
 
             ErrorType.ERROR_FILE_NOT_FOUND ->
@@ -192,7 +192,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_file_not_found_title),
                     message = context.getString(R.string.mozac_browser_errorpages_file_not_found_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_confused),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_head_tilt),
                 )
 
             ErrorType.ERROR_FILE_ACCESS_DENIED ->
@@ -200,7 +200,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_file_access_denied_title),
                     message = context.getString(R.string.mozac_browser_errorpages_file_access_denied_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_question_file),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_head_tilt),
                 )
 
             ErrorType.ERROR_PROXY_CONNECTION_REFUSED ->
@@ -208,7 +208,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_proxy_connection_refused_title),
                     message = context.getString(R.string.mozac_browser_errorpages_proxy_connection_refused_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_confused),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_head_tilt),
                 )
 
             ErrorType.ERROR_UNKNOWN_PROXY_HOST ->
@@ -216,7 +216,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_unknown_proxy_host_title),
                     message = context.getString(R.string.mozac_browser_errorpages_unknown_proxy_host_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_unplugged),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_head_tilt),
                 )
 
             ErrorType.ERROR_SAFEBROWSING_MALWARE_URI ->
@@ -267,7 +267,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_httpsonly_title),
                     message = context.getString(R.string.mozac_browser_errorpages_httpsonly_message, uri),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_lock),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_peek),
                 )
 
             ErrorType.ERROR_BAD_HSTS_CERT ->
@@ -275,7 +275,7 @@ open class DefaultErrorStringsProvider : ErrorStringsProvider {
                     title = context.getString(R.string.mozac_browser_errorpages_security_bad_hsts_cert_title),
                     message = context.getString(R.string.mozac_browser_errorpages_security_bad_hsts_cert_message),
                     refreshButton = context.getString(R.string.mozac_browser_errorpages_page_refresh),
-                    imageName = context.getString(iconsR.string.mozac_error_lock),
+                    imageName = context.getString(iconsR.string.mozac_error_kit_peek),
                 )
         }
 

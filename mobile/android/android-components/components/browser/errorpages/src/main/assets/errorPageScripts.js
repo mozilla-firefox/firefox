@@ -41,7 +41,7 @@ function injectValues(queryMap) {
   document.getElementById("advancedPanelAcceptButton").s =
     queryMap.badCertAcceptTemporary;
 
-  // If no image is passed in, remove the element so as not to leave an empty iframe
+  // If no image is passed in, remove the element so as not to leave a broken image
   const errorImage = document.getElementById("errorImage");
   if (!queryMap.image) {
     errorImage.remove();

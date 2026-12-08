@@ -36,6 +36,21 @@ ul {
   list-style: round outside none;
 }
 
+#errorImage {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+}
+
+/* Landscape phones and split-screen: shrink the illustration so the actions stay visible. */
+@media (max-height: 480px) {
+  #errorImage {
+    max-height: 96px;
+    width: auto;
+  }
+}
+
 #errorShortDesc,
 li:not(:last-of-type) {
   /* Margins between the li and buttons below it won't be collapsed. Remove the bottom margin here. */
@@ -95,12 +110,12 @@ button {
    * This number should be kept in sync with the media query for tablets below */
   max-width: 550px;
   margin: 0 auto;
-  transform: translateY(var(--moz-background-height));
-  padding-bottom: var(--moz-vertical-spacing);
-
-  min-height: calc(100% - var(--moz-background-height) - var(--moz-vertical-spacing));
+  padding: var(--moz-vertical-spacing) 0;
+  box-sizing: border-box;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
+  justify-content: center;
 }
 
 /* On large screen devices (hopefully a 7+ inch tablet, we already center content (see #errorPageContainer above).
@@ -109,14 +124,6 @@ button {
   button {
     min-width: 160px;
     width: auto;
-  }
-
-  /* If the tablet is tall as well, add some padding to make content feel a bit more centered */
-  @media (min-height: 550px) {
-    #errorPageContainer {
-      padding-top: 64px;
-      min-height: calc(100% - 64px);
-    }
   }
 }
 

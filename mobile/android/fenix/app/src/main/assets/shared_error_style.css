@@ -155,6 +155,21 @@ hr {
   justify-content: center;
 }
 
+#errorImage {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+}
+
+/* Landscape phones and split-screen: shrink the illustration so the actions stay visible. */
+@media (max-height: 480px) {
+  #errorImage {
+    max-height: 96px;
+    width: auto;
+  }
+}
+
 #errorLongContent {
   margin: 16px 0;
 }

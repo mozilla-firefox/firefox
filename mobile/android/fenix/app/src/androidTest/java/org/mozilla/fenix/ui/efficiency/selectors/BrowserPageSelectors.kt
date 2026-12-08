@@ -81,15 +81,6 @@ object BrowserPageSelectors : SelectorContainer {
             description = "Connection failure error page title",
         )
 
-    // The error page's illustration, a raw (unprefixed) DOM id on <iframe id="errorImage">.
-    val ERROR_PAGE_IMAGE =
-        Selector(
-            strategy = SelectorStrategy.UIAUTOMATOR_WITH_RAW_RES_ID,
-            value = "errorImage",
-            description = "Error page illustration image",
-            groups = setOf(Group.ERROR_PAGE),
-        )
-
     // The Play control on the media test pages (video's custom <button>Play</button> and audio's native
     // <audio controls>). Two deliberate choices, both learned from failing runs:
     //  - EXACT text (By.text), not contains: the audio page's "Page content: audio player" paragraph also

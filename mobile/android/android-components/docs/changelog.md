@@ -5,6 +5,13 @@ permalink: /changelog/
 ---
 
 # 164.0 (In Development)
+* **ui-icons**
+  * ⚠️ **Breaking change**: Removed the error page illustrations `mozac_error_asleep`, `mozac_error_confused`, `mozac_error_eye_roll`, `mozac_error_hourglass`, `mozac_error_inspect`, `mozac_error_lock`, `mozac_error_no_internet`, `mozac_error_no_internet_connection`, `mozac_error_question_file`, `mozac_error_shred_file`, `mozac_error_surprised` and `mozac_error_unplugged`, both their string resources and their SVG assets. A custom `ErrorStringsProvider` using them should switch to the new illustrations. [Bug 2067810](https://bugzilla.mozilla.org/show_bug.cgi?id=2067810)
+  * 🆕 Added the Kit error page illustrations `mozac_error_kit_head_tilt`, `mozac_error_kit_peek` and `mozac_error_kit_plug`, as string resources naming their SVG assets. [Bug 2067810](https://bugzilla.mozilla.org/show_bug.cgi?id=2067810)
+* **browser-errorpages**
+  * `DefaultErrorStringsProvider` now uses the Kit illustrations: `mozac_error_kit_plug` for connectivity errors (including `ERROR_LOCAL_NETWORK_ACCESS_DENIED`, but not the two proxy errors), `mozac_error_kit_peek` for security errors and `mozac_error_kit_head_tilt` for the other errors that have an illustration. `UNKNOWN`, the `ERROR_SAFEBROWSING_*` types and `ERROR_HARMFULADDON_URI` still have no `imageName`. [Bug 2067810](https://bugzilla.mozilla.org/show_bug.cgi?id=2067810)
+  * `error_style.css` no longer offsets `#errorPageContainer` with `translateY(var(--moz-background-height))` or the extra `padding-top` on tall tablets. The container now fills the viewport (`min-height: 100%` with `box-sizing: border-box`) and centers its content vertically, and the illustration shrinks to at most 96px tall when the viewport is 480px tall or less. [Bug 2067810](https://bugzilla.mozilla.org/show_bug.cgi?id=2067810)
+  * ⚠️ **Breaking change**: `error_page_js.html` now shows the illustration in an `<img id="errorImage">` instead of an `<iframe>`. Apps that ship their own `error_style.css` for this page should check their `#errorImage` rules, which now apply to an `<img>`. [Bug 2067810](https://bugzilla.mozilla.org/show_bug.cgi?id=2067810)
 * **compose-base**
   * 🆕 Added an `AcornTheme` overload that takes a `Theme` and applies its colors, color scheme and gradients. [Bug 2101359](https://bugzilla.mozilla.org/show_bug.cgi?id=2101359)
 * **feature-prompts**
