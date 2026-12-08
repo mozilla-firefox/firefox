@@ -1847,13 +1847,11 @@ bool nsIFrame::HasOpacityInternal(float aThreshold,
 
 bool nsIFrame::DoGetParentSVGTransforms(gfx::Matrix*) const { return false; }
 
-bool nsIFrame::Extend3DContext(const nsStyleDisplay* aStyleDisplay,
-                               const nsStyleEffects* aStyleEffects,
-                               mozilla::EffectSet* aEffectSetForOpacity) const {
+bool nsIFrame::Extend3DContext(mozilla::EffectSet* aEffectSetForOpacity) const {
   if (!HasAnyStateBits(NS_FRAME_MAY_BE_TRANSFORMED)) {
     return false;
   }
-  const nsStyleDisplay* disp = StyleDisplayWithOptionalParam(aStyleDisplay);
+  const nsStyleDisplay* disp = StyleDisplay();
   if (disp->mTransformStyle != StyleTransformStyle::Preserve3d ||
       !SupportsCSSTransforms()) {
     return false;
@@ -1865,7 +1863,7 @@ bool nsIFrame::Extend3DContext(const nsStyleDisplay* aStyleDisplay,
     return false;
   }
 
-  const nsStyleEffects* effects = StyleEffectsWithOptionalParam(aStyleEffects);
+  const nsStyleEffects* effects = StyleEffects();
   if (HasOpacity(disp, effects, aEffectSetForOpacity)) {
     return false;
   }
@@ -3267,8 +3265,7 @@ void nsIFrame::BuildDisplayListForStackingContext(
 
   const bool isTransformed = IsTransformed();
   const bool hasPerspective = isTransformed && HasPerspective();
-  const bool extend3DContext =
-      Extend3DContext(disp, effects, effectSetForOpacity);
+  const bool extend3DContext = Extend3DContext(effectSetForOpacity);
   const bool combines3DTransformWithAncestors =
       (extend3DContext || isTransformed) && Combines3DTransformWithAncestors();
 
@@ -11494,7 +11491,7 @@ bool nsIFrame::FinishAndStoreOverflow(OverflowAreas& aOverflowAreas,
        * the code above set their overflow area to empty. Manually collect these
        * overflow areas now.
        */
-      if (Extend3DContext(disp, effects)) {
+      if (Extend3DContext()) {
         ComputePreserve3DChildrenOverflow(aOverflowAreas);
       }
     }
