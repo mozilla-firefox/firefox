@@ -97,6 +97,8 @@ skip-if = [
 
 ["TestIntegerRange"]
 
+["TestIntrusiveRedBlackTree"]
+
 ["TestJSONWriter"]
 
 ["TestLauncherRegistryInfo"]
