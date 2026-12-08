@@ -316,15 +316,16 @@ class WebIDLCollection(ContextDerived):
 
     @property
     def unified_source_mapping(self):
-        # Bindings are compiled in unified mode to speed up compilation and
-        # to reduce linker memory size. Note that test bindings are separated
-        # from regular ones so tests bindings aren't shipped.
+        # Unless unified builds are disabled, bindings are compiled in unified
+        # mode to speed up compilation and reduce linker memory size. Test
+        # bindings are kept separate so they aren't shipped.
+        unified_build = self.config.substs.get("ENABLE_UNIFIED_BUILD")
         return list(
             group_unified_files(
                 sorted(self.all_regular_cpp_basenames()),
                 unified_prefix="UnifiedBindings",
                 unified_suffix="cpp",
-                files_per_unified_file=32,
+                files_per_unified_file=32 if unified_build else 1,
             )
         )
 

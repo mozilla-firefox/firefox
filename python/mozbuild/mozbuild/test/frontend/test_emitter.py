@@ -44,6 +44,7 @@ from mozbuild.frontend.data import (
     UnifiedSources,
     VariablePassthru,
     WasmSources,
+    WebIDLCollection,
 )
 from mozbuild.frontend.emitter import TreeMetadataEmitter
 from mozbuild.frontend.l10n_manifest import L10nManifestContext
@@ -1356,6 +1357,31 @@ class TestEmitterBasic(unittest.TestCase):
         )
         expected = set(["bar/bar1.ipdl", "foo/foo1.ipdl"])
         self.assertEqual(pp_ipdls, expected)
+
+    def test_webidl_unified_source_mapping(self):
+        """Bindings are unified only when unified builds are enabled."""
+        for substs, expected in (
+            (
+                {"ENABLE_UNIFIED_BUILD": True},
+                [("UnifiedBindings0.cpp", ["BarBinding.cpp", "FooBinding.cpp"])],
+            ),
+            (
+                {},
+                [
+                    ("UnifiedBindings0.cpp", ["BarBinding.cpp"]),
+                    ("UnifiedBindings1.cpp", ["FooBinding.cpp"]),
+                ],
+            ),
+        ):
+            reader = self.reader(
+                "webidl",
+                extra_substs=dict(
+                    substs, WEBIDL_ROOT=mozpath.abspath("/path/to/topobjdir")
+                ),
+            )
+            objs = self.read_topsrcdir(reader)
+            [webidls] = [o for o in objs if isinstance(o, WebIDLCollection)]
+            self.assertEqual(webidls.unified_source_mapping, expected)
 
     def test_local_includes(self):
         """Test that LOCAL_INCLUDES is emitted correctly."""
