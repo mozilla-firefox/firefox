@@ -12,9 +12,11 @@ The file goes in a `distribution` directory in the Firefox install directory, no
 | Linux | `<install directory>/distribution/distribution.ini` |
 | macOS | `Firefox.app/Contents/Resources/distribution/distribution.ini` |
 
+On macOS, adding or changing files in an installed `Firefox.app` breaks its code signature, and macOS can then refuse to open Firefox. The `distribution` directory is part of the signed app bundle, so partner builds get their distribution content through a repack that is signed again.
+
 In code, this directory is the `XREAppDist` directory service key, which resolves to `distribution` inside the GRE directory.
 
-The same directory can also contain other distribution content, such as add-ons in `distribution/extensions/` (see [Extensions](#extensions)) and an enterprise `policies.json` (see {doc}`/browser/components/enterprisepolicies/docs/index`).
+The same directory can also contain other distribution content, such as add-ons in `distribution/extensions/` (see [Extensions](#extensions)) and, on Windows and Linux, an enterprise `policies.json` (see {doc}`/browser/components/enterprisepolicies/docs/index`). On macOS, for the same code signing reason, enterprise policies should be deployed with a configuration profile instead, as described in the [Firefox Admin Documentation](https://firefox-admin-docs.mozilla.org/guides/policies-configuration/).
 
 Firefox caches whether the file exists in the `distribution.iniFile.exists.value` and `distribution.iniFile.exists.appversion` prefs. The cached value is trusted while the application version stays the same and the startup cache is present. If you add or remove `distribution.ini` for an existing install and profile, reset those two prefs (or use a new profile) so that Firefox checks for the file again.
 

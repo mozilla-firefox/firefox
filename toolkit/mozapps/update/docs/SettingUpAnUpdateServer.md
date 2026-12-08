@@ -144,10 +144,6 @@ Windows/Linux:
 
 `<install dir>/distribution/policies.json`
 
-macOS:
-
-`<install dir>/Contents/Resources/distribution/policies.json`
-
 Create the
 
 `distribution`
@@ -164,6 +160,22 @@ Create the
     "AppUpdateURL": "http://127.0.0.1:8000/update.xml"
   }
 }
+```
+
+macOS:
+
+Adding a file to the app bundle breaks its code signature, so set the policy with `defaults` instead. Use the bundle identifier of the Firefox that you are testing, which `defaults read "<install dir>/Contents/Info" CFBundleIdentifier` prints, for example `org.mozilla.firefox`:
+
+```
+sudo defaults write /Library/Preferences/<bundle id> EnterprisePoliciesEnabled -bool TRUE
+sudo defaults write /Library/Preferences/<bundle id> AppUpdateURL -string "http://127.0.0.1:8000/update.xml"
+```
+
+When you are done, remove both again:
+
+```
+sudo defaults delete /Library/Preferences/<bundle id> AppUpdateURL
+sudo defaults delete /Library/Preferences/<bundle id> EnterprisePoliciesEnabled
 ```
 
 Now you are ready to update! Launch Firefox out of its installation
