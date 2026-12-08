@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.feature.ipprotection.store.IPProtectionStore
 import mozilla.components.feature.ipprotection.store.state.IPProtectionState
 import mozilla.components.feature.ipprotection.store.state.UsageQuota
@@ -40,8 +41,10 @@ class IPProtectionMenuBinding(
 }
 
 /** Maps this [IPProtectionState] to the [IPProtectionMenuState] used to configure the menu item. */
+@OptIn(ExperimentalAndroidComponentsApi::class) // currentAuthProvider
 internal fun IPProtectionState.toMenuState() =
     IPProtectionMenuState(
         status = ipProtectionStatus,
         dataLimit = (usageQuota as? UsageQuota.Metered)?.max,
+        currentAuthProvider = currentAuthProvider,
     )
