@@ -311,9 +311,7 @@ enum {
   CUBEB_ERROR_NOT_SUPPORTED =
       -4, /**< Optional function not implemented in current backend. */
   CUBEB_ERROR_DEVICE_UNAVAILABLE =
-      -5, /**< Device specified by #cubeb_devid not available. */
-  CUBEB_ERROR_PERMISSION_DENIED =
-      -6 /**< Permission to capture audio was denied. */
+      -5 /**< Device specified by #cubeb_devid not available. */
 };
 
 /**
@@ -587,9 +585,8 @@ cubeb_destroy(cubeb * context);
                                 NULL if this stream is input only. When input
                                 and output stream parameters are supplied, their
                                 rate has to be the same.
-    @param latency_frames Requested stream latency in frames. Valid range is
-                          [1, 96000]. The actual latency may differ depending
-                          on the backend, platform, and hardware.
+    @param latency_frames Stream latency in frames.  Valid range
+                          is [1, 96000].
     @param data_callback Will be called to preroll data before playback is
                          started by cubeb_stream_start.
     @param state_callback A pointer to a state callback.
@@ -598,10 +595,7 @@ cubeb_destroy(cubeb * context);
     @retval CUBEB_OK
     @retval CUBEB_ERROR
     @retval CUBEB_ERROR_INVALID_FORMAT
-    @retval CUBEB_ERROR_DEVICE_UNAVAILABLE
-    @retval CUBEB_ERROR_PERMISSION_DENIED if the backend detects that
-            permission to capture audio was denied for an input-only or
-            duplex stream */
+    @retval CUBEB_ERROR_DEVICE_UNAVAILABLE */
 CUBEB_EXPORT int
 cubeb_stream_init(cubeb * context, cubeb_stream ** stream,
                   char const * stream_name, cubeb_devid input_device,

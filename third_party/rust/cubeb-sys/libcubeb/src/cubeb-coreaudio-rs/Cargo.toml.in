@@ -11,7 +11,7 @@ crate-type = ["staticlib", "rlib"]
 atomic = "0.4"
 bitflags = "2"
 coreaudio-sys-utils = { path = "coreaudio-sys-utils" }
-cubeb-backend = "0.34.1"
+cubeb-backend = "0.32"
 float-cmp = "0.6"
 libc = "0.2"
 mach2 = "0.4"
@@ -28,8 +28,6 @@ itertools = "0.11"
 audio-dump = []
 vpio-forcelist = []
 gecko-in-tree = ["cubeb-backend/gecko-in-tree"]
-tsan-annotations = []
-no-private-apis = ["coreaudio-sys-utils/no-private-apis"]
 
 # Workaround for https://github.com/rust-lang/cargo/issues/6745 to allow this
 # Cargo.toml file to appear under a subdirectory of a workspace without being in

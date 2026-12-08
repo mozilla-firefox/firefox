@@ -9,7 +9,7 @@ jobs:
       BUILD_TYPE: ${{ matrix.type }}
     strategy:
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-15, macos-15-intel]
+        os: [ubuntu-24.04, windows-2025, macos-13, macos-14]
         type: [Release, Debug]
 
     steps:
@@ -25,18 +25,8 @@ jobs:
       run: pulseaudio -D --start --exit-idle-time=-1
       if: matrix.os == 'ubuntu-24.04'
 
-    - name: Cache VB-CABLE package (Windows)
-      uses: actions/cache@v4
-      with:
-        path: ${{ runner.temp }}\vbcable-cache
-        key: vbcable-driver-pack43-${{ runner.os }}-66fd0a4d9f4896ff41632b7e3d53892c085c4561f53e8ae8d0f0bc10eedd1cdd
-      if: ${{ matrix.os == 'windows-2025' }}
-
     - name: Install virtual audio devices (Windows)
-      shell: pwsh
-      env:
-        VBCABLE_CACHE_DIR: ${{ runner.temp }}\vbcable-cache
-      run: .\.github\scripts\setup_windows_audio.ps1
+      run: git clone https://github.com/LABSN/sound-ci-helpers && powershell sound-ci-helpers/windows/setup_sound.ps1
       if: ${{ matrix.os == 'windows-2025' }}
 
     - name: Allow microphone access to all apps (Windows)
@@ -47,7 +37,7 @@ jobs:
       if: ${{ matrix.os == 'windows-2025' }}
 
     - name: Install virtual audio devices (macOS)
-      if: ${{ matrix.os == 'macos-15' || matrix.os == 'macos-15-intel' }}
+      if: ${{ matrix.os == 'macos-13' || matrix.os == 'macos-14' }}
       run: |
         brew install switchaudio-osx
         brew install blackhole-2ch
@@ -55,6 +45,12 @@ jobs:
         sleep 10
         SwitchAudioSource -s "BlackHole 2ch" -t input
         SwitchAudioSource -s "BlackHole 2ch" -t output
+
+    - name: Allow microphone access to all apps (macOS)
+      if: ${{ matrix.os == 'macos-13' || matrix.os == 'macos-14' }}
+      env:
+        tcc_extra_columns: ${{ matrix.os == 'macos-14' && ',NULL,NULL,''UNUSED'',1687786159' || '' }}
+      run: sqlite3 $HOME/Library/Application\ Support/com.apple.TCC/TCC.db "INSERT OR IGNORE INTO access VALUES ('kTCCServiceMicrophone','/usr/local/opt/runner/provisioner/provisioner',1,2,4,1,NULL,NULL,0,'UNUSED',NULL,0,1687786159${{ env.tcc_extra_columns }});"
 
     - name: Configure CMake
       shell: bash
@@ -103,12 +99,13 @@ jobs:
         submodules: true
 
     - name: Install Dependencies (Linux)
-      run: sudo apt-get update && sudo apt-get install clang-format-18
+      run: sudo apt-get update && sudo apt-get install clang-format-15
 
     - name: Configure CMake
       shell: bash
-      run: cmake -S . -B build -DCLANG_FORMAT_BINARY=clang-format-18
+      run: cmake -S . -B build -DCLANG_FORMAT_BINARY=clang-format-15
 
     - name: Check format
       shell: bash
       run: cmake --build build --target clang-format-check
+

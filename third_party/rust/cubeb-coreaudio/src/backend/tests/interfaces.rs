@@ -3,9 +3,9 @@ extern crate itertools;
 use self::itertools::iproduct;
 use super::utils::{
     draining_data_callback, get_devices_info_in_scope, noop_data_callback, state_tracking_cb,
-    test_device_channels_in_scope, test_get_default_device, test_get_devices_in_scope,
-    test_object_id_to_devid, test_ops_context_operation, test_ops_stream_operation,
-    test_ops_stream_operation_on_context, Scope, StateCallbackData,
+    test_device_channels_in_scope, test_get_default_device, test_object_id_to_devid,
+    test_ops_context_operation, test_ops_stream_operation, test_ops_stream_operation_on_context,
+    Scope, StateCallbackData,
 };
 use super::*;
 use std::mem::ManuallyDrop;
@@ -511,68 +511,6 @@ fn test_ops_context_stream_init_no_stream_params() {
             ffi::CUBEB_ERROR_INVALID_PARAMETER
         );
         assert!(stream.is_null());
-    });
-}
-
-#[cfg(target_os = "macos")]
-#[test]
-#[ignore = "requires an app with a denied microphone TCC decision"]
-fn test_ops_context_stream_init_permission_denied() {
-    use objc2_av_foundation::{AVAuthorizationStatus, AVCaptureDevice, AVMediaTypeAudio};
-
-    let status =
-        unsafe { AVCaptureDevice::authorizationStatusForMediaType(AVMediaTypeAudio.unwrap()) };
-    assert_eq!(
-        status,
-        AVAuthorizationStatus::Denied,
-        "the test app needs a denied microphone TCC decision"
-    );
-
-    const NAME: &str = "context: denied microphone permission";
-    test_ops_context_operation(NAME, |context_ptr| {
-        let mut input = ffi::cubeb_stream_params {
-            format: ffi::CUBEB_SAMPLE_FLOAT32NE,
-            rate: 44100,
-            channels: 1,
-            ..Default::default()
-        };
-        let mut output = ffi::cubeb_stream_params {
-            channels: 2,
-            ..input
-        };
-        let name = CString::new(NAME).unwrap();
-
-        for (output, mode) in [(ptr::null_mut(), "input-only"), (&mut output, "duplex")] {
-            let mut stream = ptr::null_mut();
-            let result = unsafe {
-                OPS.stream_init.unwrap()(
-                    context_ptr,
-                    &mut stream,
-                    name.as_ptr(),
-                    ptr::null_mut(),
-                    &mut input,
-                    ptr::null_mut(),
-                    output,
-                    4096,
-                    Some(noop_data_callback),
-                    None,
-                    ptr::null_mut(),
-                )
-            };
-            assert_eq!(result, ffi::CUBEB_ERROR_PERMISSION_DENIED, "{mode}");
-            assert!(stream.is_null(), "{}", mode);
-        }
-
-        assert!(
-            test_get_default_device(Scope::Output).is_some(),
-            "the test requires a default output device"
-        );
-        test_default_output_stream_operation_on_context_with_callback(
-            "output-only stream with denied microphone permission",
-            context_ptr,
-            Some(noop_data_callback),
-            |_| {},
-        );
     });
 }
 
@@ -1344,346 +1282,6 @@ fn test_ops_stereo_input_duplex_stream_init_and_destroy() {
     );
 }
 
-#[ignore]
-#[test]
-fn test_duplex_aggregate_playback_reaches_only_output_device() {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    const RATE: u32 = 48_000;
-    // The tone starts after half a second of silence, so both loopback captures are running.
-    const SILENT_FRAMES: usize = RATE as usize / 2;
-    const TONE_AMPLITUDE: f32 = 0.1;
-    // Each stream must deliver at least 1 second of frames. Sanitizer builds can run the
-    // callbacks slower than real time, so wait for the frames rather than a fixed duration.
-    const MIN_FRAMES: usize = RATE as usize;
-    const TIMEOUT: Duration = Duration::from_secs(30);
-    let find_device = |scope: Scope, devtype: DeviceType, name: &str| {
-        test_get_devices_in_scope(scope)
-            .into_iter()
-            .find(|&device| {
-                run_serially(|| get_device_name(device, devtype))
-                    .map(|device_name| device_name.into_string() == name)
-                    .unwrap_or(false)
-            })
-    };
-    let (input_device, output_device) = match (
-        find_device(Scope::Input, DeviceType::INPUT, "BlackHole 2ch"),
-        find_device(Scope::Output, DeviceType::OUTPUT, "BlackHole 16ch"),
-    ) {
-        (Some(input_device), Some(output_device)) => (input_device, output_device),
-        _ => {
-            println!("Need BlackHole 2ch and BlackHole 16ch to check the output routing.");
-            return;
-        }
-    };
-    assert_eq!(
-        run_serially(|| get_channel_count(input_device, DeviceType::OUTPUT)).unwrap(),
-        2
-    );
-    assert_eq!(
-        run_serially(|| get_channel_count(output_device, DeviceType::OUTPUT)).unwrap(),
-        16
-    );
-
-    struct RoutingProbe {
-        output_frames: AtomicUsize,
-        input_frames: AtomicUsize,
-        input_peak: f32,
-    }
-
-    struct CaptureProbe {
-        input_frames: AtomicUsize,
-        input_peak: f32,
-    }
-
-    extern "C" fn routing_callback(
-        _stream: *mut ffi::cubeb_stream,
-        user_ptr: *mut c_void,
-        input_buffer: *const c_void,
-        output_buffer: *mut c_void,
-        nframes: i64,
-    ) -> i64 {
-        let probe = unsafe { &mut *(user_ptr as *mut RoutingProbe) };
-        let frames = nframes as usize;
-        if !input_buffer.is_null() {
-            let input = unsafe { slice::from_raw_parts(input_buffer as *const f32, frames * 2) };
-            probe.input_peak = input
-                .iter()
-                .fold(probe.input_peak, |peak, sample| peak.max(sample.abs()));
-            probe.input_frames.fetch_add(frames, Ordering::SeqCst);
-        }
-        if !output_buffer.is_null() {
-            let output =
-                unsafe { slice::from_raw_parts_mut(output_buffer as *mut f32, frames * 2) };
-            let mut output_frames = probe.output_frames.load(Ordering::SeqCst);
-            for pair in output.chunks_exact_mut(2) {
-                let sample = if output_frames >= SILENT_FRAMES {
-                    (2.0 * std::f32::consts::PI * 440.0 * output_frames as f32 / RATE as f32).sin()
-                        * TONE_AMPLITUDE
-                } else {
-                    0.0
-                };
-                pair[0] = sample;
-                pair[1] = sample;
-                output_frames += 1;
-            }
-            probe.output_frames.store(output_frames, Ordering::SeqCst);
-        }
-        nframes
-    }
-
-    extern "C" fn capture_callback(
-        _stream: *mut ffi::cubeb_stream,
-        user_ptr: *mut c_void,
-        input_buffer: *const c_void,
-        _output_buffer: *mut c_void,
-        nframes: i64,
-    ) -> i64 {
-        let probe = unsafe { &mut *(user_ptr as *mut CaptureProbe) };
-        if !input_buffer.is_null() {
-            let input =
-                unsafe { slice::from_raw_parts(input_buffer as *const f32, nframes as usize * 2) };
-            probe.input_peak = input
-                .iter()
-                .fold(probe.input_peak, |peak, sample| peak.max(sample.abs()));
-            probe
-                .input_frames
-                .fetch_add(nframes as usize, Ordering::SeqCst);
-        }
-        nframes
-    }
-
-    extern "C" fn ignore_state_callback(
-        _stream: *mut ffi::cubeb_stream,
-        _user_ptr: *mut c_void,
-        _state: ffi::cubeb_state,
-    ) {
-    }
-
-    let mut input_params = cubeb_backend::ffi::cubeb_stream_params {
-        format: ffi::CUBEB_SAMPLE_FLOAT32NE,
-        rate: RATE,
-        channels: 2,
-        layout: ffi::CUBEB_LAYOUT_STEREO,
-        ..Default::default()
-    };
-
-    let mut capture_params = input_params;
-
-    let mut output_params = cubeb_backend::ffi::cubeb_stream_params {
-        format: ffi::CUBEB_SAMPLE_FLOAT32NE,
-        rate: RATE,
-        channels: 2,
-        layout: ffi::CUBEB_LAYOUT_STEREO,
-        ..Default::default()
-    };
-
-    let mut probe = RoutingProbe {
-        output_frames: AtomicUsize::new(0),
-        input_frames: AtomicUsize::new(0),
-        input_peak: 0.0,
-    };
-
-    let mut capture = CaptureProbe {
-        input_frames: AtomicUsize::new(0),
-        input_peak: 0.0,
-    };
-
-    test_ops_stream_operation(
-        "capture intended output device",
-        output_device as ffi::cubeb_devid,
-        &mut capture_params,
-        ptr::null_mut(),
-        ptr::null_mut(),
-        4096,
-        Some(capture_callback),
-        Some(ignore_state_callback),
-        &mut capture as *mut CaptureProbe as *mut c_void,
-        |capture_stream| {
-            assert_eq!(
-                unsafe { OPS.stream_start.unwrap()(capture_stream) },
-                ffi::CUBEB_OK
-            );
-            test_ops_stream_operation(
-                "duplex aggregate output routing",
-                input_device as ffi::cubeb_devid,
-                &mut input_params,
-                output_device as ffi::cubeb_devid,
-                &mut output_params,
-                4096,
-                Some(routing_callback),
-                Some(ignore_state_callback),
-                &mut probe as *mut RoutingProbe as *mut c_void,
-                |stream| {
-                    let stm = unsafe { &mut *(stream as *mut AudioUnitStream) };
-                    assert!(stm.core_stream_data.aggregate_device.is_some());
-                    assert_eq!(unsafe { OPS.stream_start.unwrap()(stream) }, ffi::CUBEB_OK);
-                    let start = std::time::Instant::now();
-                    while [
-                        &probe.output_frames,
-                        &probe.input_frames,
-                        &capture.input_frames,
-                    ]
-                    .iter()
-                    .any(|frames| frames.load(Ordering::SeqCst) < MIN_FRAMES)
-                        && start.elapsed() < TIMEOUT
-                    {
-                        thread::sleep(Duration::from_millis(10));
-                    }
-                    assert_eq!(unsafe { OPS.stream_stop.unwrap()(stream) }, ffi::CUBEB_OK);
-                },
-            );
-            assert_eq!(
-                unsafe { OPS.stream_stop.unwrap()(capture_stream) },
-                ffi::CUBEB_OK
-            );
-        },
-    );
-    assert!(
-        probe.output_frames.load(Ordering::SeqCst) >= MIN_FRAMES,
-        "No tone was played"
-    );
-    assert!(
-        probe.input_frames.load(Ordering::SeqCst) >= MIN_FRAMES,
-        "No input loopback was captured"
-    );
-    assert!(
-        capture.input_frames.load(Ordering::SeqCst) >= MIN_FRAMES,
-        "No output loopback was captured"
-    );
-    assert!(
-        probe.input_peak < TONE_AMPLITUDE / 10.0,
-        "Tone reached the input device's output: peak {}",
-        probe.input_peak
-    );
-    assert!(
-        capture.input_peak > TONE_AMPLITUDE / 5.0,
-        "Tone did not reach the selected output device: peak {}",
-        capture.input_peak
-    );
-}
-
-#[test]
-fn test_duplex_aggregate_skips_input_device_output_channels() {
-    let is_aggregate = |device: AudioObjectID, devtype: DeviceType| {
-        run_serially(|| get_device_transport_type(device, devtype)).unwrap_or(0)
-            == kAudioDeviceTransportTypeAggregate
-    };
-    let output_devices: Vec<AudioObjectID> = test_get_devices_in_scope(Scope::Output)
-        .into_iter()
-        .filter(|&device| !is_aggregate(device, DeviceType::OUTPUT))
-        .collect();
-    let devices = test_get_devices_in_scope(Scope::Input)
-        .into_iter()
-        .filter(|&device| {
-            !is_aggregate(device, DeviceType::INPUT)
-                && run_serially(|| get_channel_count(device, DeviceType::OUTPUT)).unwrap_or(0) > 0
-        })
-        .find_map(|input_device| {
-            output_devices
-                .iter()
-                .find(|&&output_device| output_device != input_device)
-                .map(|&output_device| (input_device, output_device))
-        });
-    let (input_device, output_device) = match devices {
-        Some(devices) => devices,
-        None => {
-            println!("Need an input device with output channels, and another output device.");
-            return;
-        }
-    };
-
-    let mut input_params = ffi::cubeb_stream_params {
-        format: ffi::CUBEB_SAMPLE_FLOAT32NE,
-        rate: 48000,
-        channels: 1,
-        layout: ffi::CUBEB_LAYOUT_MONO,
-        ..Default::default()
-    };
-    let mut output_params = ffi::cubeb_stream_params {
-        format: ffi::CUBEB_SAMPLE_FLOAT32NE,
-        rate: 48000,
-        channels: 2,
-        layout: ffi::CUBEB_LAYOUT_STEREO,
-        ..Default::default()
-    };
-
-    test_ops_stream_operation(
-        "duplex aggregate: skip the input device's output channels",
-        input_device as ffi::cubeb_devid,
-        &mut input_params,
-        output_device as ffi::cubeb_devid,
-        &mut output_params,
-        4096,
-        Some(noop_data_callback),
-        None,
-        ptr::null_mut(),
-        |stream| {
-            let stm = unsafe { &mut *(stream as *mut AudioUnitStream) };
-            let core_stream_data = &mut stm.core_stream_data;
-            let aggregate_device = core_stream_data
-                .aggregate_device
-                .as_ref()
-                .expect("Duplex stream on different devices should use an aggregate device");
-
-            // Count the output channels before the output device's, in the order the aggregate
-            // device actually has.
-            let aggregate_device_id = aggregate_device.get_device_id();
-            let skipped_channels = run_serially(|| {
-                let output_sub_devices =
-                    AggregateDevice::get_sub_devices_or_self(output_device).unwrap();
-                AggregateDevice::get_sub_devices(aggregate_device_id)
-                    .unwrap()
-                    .into_iter()
-                    .take_while(|device| !output_sub_devices.contains(device))
-                    .map(|device| get_channel_count(device, DeviceType::OUTPUT).unwrap())
-                    .sum::<u32>()
-            });
-            assert!(
-                skipped_channels > 0,
-                "The input device should come before the output device"
-            );
-            assert_eq!(
-                skipped_channels,
-                aggregate_device.get_input_device_output_channels()
-            );
-
-            // Mix a stereo frame as the output callback would.
-            let channels = core_stream_data.output_dev_desc.mChannelsPerFrame as usize;
-            let mixer = core_stream_data
-                .mixer
-                .as_mut()
-                .expect("Stereo output into the aggregate device should need a mixer");
-            let input = [0.25_f32, 0.75];
-            mixer.update_buffer_size(1);
-            unsafe {
-                ptr::copy_nonoverlapping(
-                    input.as_ptr() as *const u8,
-                    mixer.get_buffer_mut_ptr(),
-                    mem::size_of_val(&input),
-                );
-            }
-            let mut output = vec![1.0_f32; channels];
-            mixer.mix(
-                1,
-                output.as_mut_ptr() as *mut c_void,
-                output.len() * mem::size_of::<f32>(),
-            );
-            let (skipped, played) = output.split_at(skipped_channels as usize);
-            assert!(
-                skipped.iter().all(|sample| *sample == 0.0),
-                "Playback reached the input device's output channels: {:?}",
-                output
-            );
-            assert!(
-                played.iter().any(|sample| *sample != 0.0),
-                "Playback did not reach the output device's channels: {:?}",
-                output
-            );
-        },
-    );
-}
-
 #[test]
 fn test_ops_stereo_input_duplex_stream_start() {
     test_stereo_input_duplex_stream_operation("stereo-input duplex stream: start", |stream| {
@@ -1804,8 +1402,17 @@ fn test_ops_timing_sensitive_multiple_voice_stream_init_and_destroy() {
         // We disable VPIO on Monterey.
         return;
     }
-    let mut units = Vec::new();
-    let mut reused_units = Vec::new();
+    let start = Instant::now();
+    let mut t1 = start;
+    let mut t2 = start;
+    let mut t3 = start;
+    let mut t4 = start;
+    let mut t5 = start;
+    let mut t6 = start;
+    let mut t7 = start;
+    let mut t8 = start;
+    let mut t9 = start;
+    let mut t10 = start;
     test_ops_context_operation("multiple duplex voice streams", |context_ptr| {
         // First stream uses vpio, creates the shared vpio unit.
         test_default_duplex_voice_stream_operation_on_context(
@@ -1814,7 +1421,6 @@ fn test_ops_timing_sensitive_multiple_voice_stream_init_and_destroy() {
             |stream| {
                 let stm = unsafe { &mut *(stream as *mut AudioUnitStream) };
                 assert!(stm.core_stream_data.using_voice_processing_unit());
-                units.push(stm.core_stream_data.input_unit);
 
                 // Two concurrent vpio streams are supported.
                 test_default_input_voice_stream_operation_on_context(
@@ -1823,7 +1429,6 @@ fn test_ops_timing_sensitive_multiple_voice_stream_init_and_destroy() {
                     |stream| {
                         let stm = unsafe { &mut *(stream as *mut AudioUnitStream) };
                         assert!(stm.core_stream_data.using_voice_processing_unit());
-                        units.push(stm.core_stream_data.input_unit);
 
                         // Three concurrent vpio streams are supported.
                         test_default_duplex_voice_stream_operation_on_context(
@@ -1832,14 +1437,13 @@ fn test_ops_timing_sensitive_multiple_voice_stream_init_and_destroy() {
                             |stream| {
                                 let stm = unsafe { &mut *(stream as *mut AudioUnitStream) };
                                 assert!(stm.core_stream_data.using_voice_processing_unit());
-                                units.push(stm.core_stream_data.input_unit);
                             },
                         );
                     },
                 );
             },
         );
-
+        t1 = Instant::now();
         // Fourth stream uses vpio, allows reuse of one already created.
         test_default_duplex_voice_stream_operation_on_context(
             "multiple voice streams: stream 4, duplex",
@@ -1847,12 +1451,7 @@ fn test_ops_timing_sensitive_multiple_voice_stream_init_and_destroy() {
             |stream| {
                 let stm = unsafe { &mut *(stream as *mut AudioUnitStream) };
                 assert!(stm.core_stream_data.using_voice_processing_unit());
-                let unit = stm.core_stream_data.input_unit;
-                let index = units
-                    .iter()
-                    .position(|&u| u == unit)
-                    .expect("expected a reused voice unit");
-                reused_units.push(units.remove(index));
+                t2 = Instant::now();
 
                 // Fifth stream uses vpio, allows reuse of one already created.
                 test_default_duplex_voice_stream_operation_on_context(
@@ -1861,12 +1460,7 @@ fn test_ops_timing_sensitive_multiple_voice_stream_init_and_destroy() {
                     |stream| {
                         let stm = unsafe { &mut *(stream as *mut AudioUnitStream) };
                         assert!(stm.core_stream_data.using_voice_processing_unit());
-                        let unit = stm.core_stream_data.input_unit;
-                        let index = units
-                            .iter()
-                            .position(|&u| u == unit)
-                            .expect("expected a reused voice unit");
-                        reused_units.push(units.remove(index));
+                        t3 = Instant::now();
 
                         // Sixth stream uses vpio, allows reuse of one already created.
                         test_default_input_voice_stream_operation_on_context(
@@ -1875,12 +1469,7 @@ fn test_ops_timing_sensitive_multiple_voice_stream_init_and_destroy() {
                             |stream| {
                                 let stm = unsafe { &mut *(stream as *mut AudioUnitStream) };
                                 assert!(stm.core_stream_data.using_voice_processing_unit());
-                                let unit = stm.core_stream_data.input_unit;
-                                let index = units
-                                    .iter()
-                                    .position(|&u| u == unit)
-                                    .expect("expected a reused voice unit");
-                                reused_units.push(units.remove(index));
+                                t4 = Instant::now();
 
                                 // Seventh stream uses vpio, but is created anew.
                                 test_default_input_voice_stream_operation_on_context(
@@ -1889,17 +1478,74 @@ fn test_ops_timing_sensitive_multiple_voice_stream_init_and_destroy() {
                                     |stream| {
                                         let stm = unsafe { &mut *(stream as *mut AudioUnitStream) };
                                         assert!(stm.core_stream_data.using_voice_processing_unit());
-                                        assert!(!reused_units
-                                            .contains(&stm.core_stream_data.input_unit));
+                                        t5 = Instant::now();
                                     },
                                 );
+                                t6 = Instant::now();
                             },
                         );
+                        t7 = Instant::now();
                     },
                 );
+                t8 = Instant::now();
             },
         );
+        t9 = Instant::now();
     });
+    t10 = Instant::now();
+
+    let reuse_vpio_1 = t2 - t1;
+    let reuse_vpio_2 = t3 - t2;
+    let reuse_vpio_3 = t4 - t3;
+    let create_standalone_vpio = t5 - t4;
+    assert!(
+        create_standalone_vpio > reuse_vpio_1 * 2,
+        "Failed create_standalone_vpio={}s > reuse_vpio_1={}s * 2",
+        create_standalone_vpio.as_secs_f32(),
+        reuse_vpio_1.as_secs_f32()
+    );
+    assert!(
+        create_standalone_vpio > reuse_vpio_2 * 2,
+        "Failed create_standalone_vpio={}s > reuse_vpio_2={}s * 2",
+        create_standalone_vpio.as_secs_f32(),
+        reuse_vpio_2.as_secs_f32()
+    );
+    assert!(
+        create_standalone_vpio > reuse_vpio_3 * 2,
+        "Failed create_standalone_vpio={}s > reuse_vpio_3={}s * 2",
+        create_standalone_vpio.as_secs_f32(),
+        reuse_vpio_3.as_secs_f32()
+    );
+
+    let recycle_vpio_1 = t6 - t5;
+    let recycle_vpio_2 = t7 - t6;
+    let recycle_vpio_3 = t8 - t7;
+    let recycle_vpio_4 = t9 - t8;
+    let dispose_vpios = t10 - t9;
+    assert!(
+        dispose_vpios > recycle_vpio_1 * 2,
+        "Failed dispose_vpios={}s > recycle_vpio_1 ={}s * 2",
+        dispose_vpios.as_secs_f32(),
+        recycle_vpio_1.as_secs_f32()
+    );
+    assert!(
+        dispose_vpios > recycle_vpio_2 * 2,
+        "Failed dispose_vpios={}s > recycle_vpio_2 ={}s * 2",
+        dispose_vpios.as_secs_f32(),
+        recycle_vpio_2.as_secs_f32()
+    );
+    assert!(
+        dispose_vpios > recycle_vpio_3 * 2,
+        "Failed dispose_vpios={}s > recycle_vpio_3 ={}s * 2",
+        dispose_vpios.as_secs_f32(),
+        recycle_vpio_3.as_secs_f32()
+    );
+    assert!(
+        dispose_vpios > recycle_vpio_4 * 2,
+        "Failed dispose_vpios={}s > recycle_vpio_4 ={}s * 2",
+        dispose_vpios.as_secs_f32(),
+        recycle_vpio_4.as_secs_f32()
+    );
 }
 
 #[test]
@@ -1910,7 +1556,7 @@ fn test_ops_timing_sensitive_multiple_duplex_voice_stream_start() {
         return;
     }
     test_ops_context_operation("multiple duplex voice streams", |context_ptr| {
-        let mut first_unit = std::ptr::null_mut();
+        let start = Instant::now();
         // First stream uses vpio, creates the shared vpio unit.
         test_default_duplex_voice_stream_operation_on_context(
             "multiple duplex voice streams: stream 1",
@@ -1918,11 +1564,10 @@ fn test_ops_timing_sensitive_multiple_duplex_voice_stream_start() {
             |stream| {
                 let stm = unsafe { &mut *(stream as *mut AudioUnitStream) };
                 assert!(stm.core_stream_data.using_voice_processing_unit());
-                first_unit = stm.core_stream_data.input_unit;
                 assert_eq!(unsafe { OPS.stream_start.unwrap()(stream) }, ffi::CUBEB_OK);
             },
         );
-
+        let d1 = start.elapsed();
         // Second stream uses vpio, allows reuse of the one already created.
         test_default_duplex_voice_stream_operation_on_context(
             "multiple duplex voice streams: stream 2",
@@ -1930,9 +1575,16 @@ fn test_ops_timing_sensitive_multiple_duplex_voice_stream_start() {
             |stream| {
                 let stm = unsafe { &mut *(stream as *mut AudioUnitStream) };
                 assert!(stm.core_stream_data.using_voice_processing_unit());
-                assert_eq!(first_unit, stm.core_stream_data.input_unit);
                 assert_eq!(unsafe { OPS.stream_start.unwrap()(stream) }, ffi::CUBEB_OK);
             },
+        );
+        let d2 = start.elapsed() - d1;
+        // d1 being significantly longer than d2 is proof we reuse vpio.
+        assert!(
+            d1 > d2 * 2,
+            "Failed d1={}s > d2={}s * s",
+            d1.as_secs_f32(),
+            d2.as_secs_f32()
         );
     });
 }
@@ -1945,7 +1597,7 @@ fn test_ops_timing_sensitive_multiple_duplex_voice_stream_params() {
         return;
     }
     test_ops_context_operation("multiple duplex voice streams with params", |context_ptr| {
-        let mut first_unit = std::ptr::null_mut();
+        let start = Instant::now();
         // First stream uses vpio, creates the shared vpio unit.
         test_default_duplex_voice_stream_operation_on_context(
             "multiple duplex voice streams: stream 1",
@@ -1953,7 +1605,6 @@ fn test_ops_timing_sensitive_multiple_duplex_voice_stream_params() {
             |stream| {
                 let stm = unsafe { &mut *(stream as *mut AudioUnitStream) };
                 assert!(stm.core_stream_data.using_voice_processing_unit());
-                first_unit = stm.core_stream_data.input_unit;
                 assert_eq!(
                     unsafe {
                         OPS.stream_set_input_processing_params.unwrap()(
@@ -1970,7 +1621,7 @@ fn test_ops_timing_sensitive_multiple_duplex_voice_stream_params() {
                 );
             },
         );
-
+        let d1 = start.elapsed();
         // Second stream uses vpio, allows reuse of the one already created.
         test_default_duplex_voice_stream_operation_on_context(
             "multiple duplex voice streams: stream 2",
@@ -1978,7 +1629,6 @@ fn test_ops_timing_sensitive_multiple_duplex_voice_stream_params() {
             |stream| {
                 let stm = unsafe { &mut *(stream as *mut AudioUnitStream) };
                 assert!(stm.core_stream_data.using_voice_processing_unit());
-                assert_eq!(first_unit, stm.core_stream_data.input_unit);
                 assert_eq!(unsafe { OPS.stream_start.unwrap()(stream) }, ffi::CUBEB_OK);
                 let queue = stm.queue.clone();
                 // Test that input processing params does not carry over when reusing vpio.
@@ -2015,6 +1665,14 @@ fn test_ops_timing_sensitive_multiple_duplex_voice_stream_params() {
                 assert_eq!(r, NO_ERR);
                 assert_eq!(mute, 0);
             },
+        );
+        let d2 = start.elapsed() - d1;
+        // d1 being significantly longer than d2 is proof we reuse vpio.
+        assert!(
+            d1 > d2 * 2,
+            "Failed d1={}s > d2={}s * 2",
+            d1.as_secs_f32(),
+            d2.as_secs_f32()
         );
     });
 }

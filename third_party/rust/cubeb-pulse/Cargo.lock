@@ -40,18 +40,18 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "cubeb-backend"
-version = "0.39.0"
+version = "0.34.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "184d265d739a11a8a1f5dee5d1f43fe34d1fa61766a1a637773863e7f9a9bdee"
+checksum = "7a4142b6c7b9cc47f0b5f6b8c4d0f07a1b4083460a748e4a10da5f68514409c9"
 dependencies = [
  "cubeb-core",
 ]
 
 [[package]]
 name = "cubeb-core"
-version = "0.39.0"
+version = "0.34.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7eb2da58ba31c93967271d309da2d7d79b22ff1f9dfb9803ac617217c8b07618"
+checksum = "c4a73f927bd4fa1a316b1364e7b09b3e240de7b66414a2da9a5d025b37e8ca5e"
 dependencies = [
  "bitflags 1.3.2",
  "cc",
@@ -71,9 +71,9 @@ dependencies = [
 
 [[package]]
 name = "cubeb-sys"
-version = "0.39.0"
+version = "0.34.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7a4a35e3d82be21965b7bff55f7b271f1129d1e4bfd4c1fd42d08b890bd18363"
+checksum = "ab47a6096fa88b4235602514a44441b855d6803bcb9a5987480a4ca18722d078"
 dependencies = [
  "cmake",
  "pkg-config",

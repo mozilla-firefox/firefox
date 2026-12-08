@@ -8,15 +8,10 @@
 #if !defined(CUBEB_UTILS)
 #define CUBEB_UTILS
 
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-
 #include "cubeb/cubeb.h"
 
 #ifdef __cplusplus
 
-#include <algorithm>
 #include <assert.h>
 #include <mutex>
 #include <stdint.h>
@@ -58,7 +53,7 @@ PodZero(T * destination, size_t count)
   memset(destination, 0, count * sizeof(T));
 }
 
-namespace detail {
+namespace {
 template <typename T, typename Trait>
 void
 Copy(T * destination, const T * source, size_t count, Trait)
@@ -74,7 +69,7 @@ Copy(T * destination, const T * source, size_t count, std::true_type)
 {
   PodCopy(destination, source, count);
 }
-} // namespace detail
+} // namespace
 
 /**
  * This allows copying a number of elements from a `source` pointer to a
@@ -86,10 +81,10 @@ void
 Copy(T * destination, const T * source, size_t count)
 {
   assert(destination && source);
-  detail::Copy(destination, source, count, typename std::is_trivial<T>::type());
+  Copy(destination, source, count, typename std::is_trivial<T>::type());
 }
 
-namespace detail {
+namespace {
 template <typename T, typename Trait>
 void
 ConstructDefault(T * destination, size_t count, Trait)
@@ -105,7 +100,7 @@ ConstructDefault(T * destination, size_t count, std::true_type)
 {
   PodZero(destination, count);
 }
-} // namespace detail
+} // namespace
 
 /**
  * This allows zeroing (using memset) or default-constructing a number of
@@ -116,8 +111,7 @@ void
 ConstructDefault(T * destination, size_t count)
 {
   assert(destination);
-  detail::ConstructDefault(destination, count,
-                           typename std::is_arithmetic<T>::type());
+  ConstructDefault(destination, count, typename std::is_arithmetic<T>::type());
 }
 
 template <typename T> class auto_array {
@@ -129,11 +123,6 @@ public:
   }
 
   ~auto_array() { delete[] data_; }
-
-  auto_array(const auto_array &) = delete;
-  auto_array & operator=(const auto_array &) = delete;
-  auto_array(auto_array &&) = delete;
-  auto_array & operator=(auto_array &&) = delete;
 
   /** Get a constant pointer to the underlying data. */
   T * data() const { return data_; }
@@ -161,13 +150,16 @@ public:
   /** Keeps the storage, but removes all the elements from the array. */
   void clear() { length_ = 0; }
 
-  /** Ensure the storage can hold at least `new_capacity` elements, reallocating
-   * if needed. Never shrinks.
+  /** Change the storage of this auto array, copying the elements to the new
+   * storage.
+   * @returns true in case of success
+   * @returns false if the new capacity is not big enough to accomodate for the
+   *                elements in the array.
    */
-  void reserve(size_t new_capacity)
+  bool reserve(size_t new_capacity)
   {
-    if (new_capacity <= capacity_) {
-      return;
+    if (new_capacity < length_) {
+      return false;
     }
     T * new_data = new T[new_capacity];
     if (data_ && length_) {
@@ -176,6 +168,8 @@ public:
     capacity_ = new_capacity;
     delete[] data_;
     data_ = new_data;
+
+    return true;
   }
 
   /** Append `length` elements to the end of the array, resizing the array if
@@ -186,7 +180,7 @@ public:
   void push(const T * elements, size_t length)
   {
     if (length_ + length > capacity_) {
-      reserve(std::max(length_ + length, capacity_ * 2));
+      reserve(length_ + length);
     }
     if (data_) {
       PodCopy(data_ + length_, elements, length);
@@ -201,7 +195,7 @@ public:
   void push_silence(size_t length)
   {
     if (length_ + length > capacity_) {
-      reserve(std::max(length_ + length, capacity_ * 2));
+      reserve(length + length_);
     }
     if (data_) {
       PodZero(data_ + length_, length);
@@ -216,7 +210,7 @@ public:
   void push_front_silence(size_t length)
   {
     if (length_ + length > capacity_) {
-      reserve(std::max(length_ + length, capacity_ * 2));
+      reserve(length + length_);
     }
     if (data_) {
       PodMove(data_ + length, data_, length_);
@@ -275,7 +269,7 @@ struct auto_array_wrapper {
   virtual void * data() = 0;
   virtual void * end() = 0;
   virtual void clear() = 0;
-  virtual void reserve(size_t capacity) = 0;
+  virtual bool reserve(size_t capacity) = 0;
   virtual void set_length(size_t length) = 0;
   virtual ~auto_array_wrapper() {}
 };
@@ -303,7 +297,7 @@ struct auto_array_wrapper_impl : public auto_array_wrapper {
 
   void clear() override { ar.clear(); }
 
-  void reserve(size_t capacity) override { ar.reserve(capacity); }
+  bool reserve(size_t capacity) override { return ar.reserve(capacity); }
 
   void set_length(size_t length) override { ar.set_length(length); }
 

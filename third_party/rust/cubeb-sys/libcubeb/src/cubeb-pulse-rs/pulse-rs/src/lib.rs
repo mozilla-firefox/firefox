@@ -32,10 +32,10 @@ pub use ffi::pa_volume_t as Volume;
 pub use ffi::timeval as TimeVal;
 pub use mainloop_api::MainloopApi;
 pub use operation::Operation;
-pub use proplist::{OwnedProplist, Proplist};
+pub use proplist::Proplist;
 use std::os::raw::{c_char, c_uint};
 pub use stream::Stream;
-pub use threaded_mainloop::{MainloopLockGuard, ThreadedMainloop};
+pub use threaded_mainloop::ThreadedMainloop;
 
 #[allow(non_camel_case_types)]
 #[repr(i32)]

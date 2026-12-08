@@ -10,8 +10,8 @@ origin:
   url: https://github.com/mozilla/cubeb
   license: ISC
   license-file: LICENSE
-  release: 711ef3fa122829e9532b16e96c316c1b42142d4e (2026-12-08T07:33:32Z).
-  revision: 711ef3fa122829e9532b16e96c316c1b42142d4e
+  release: 0f20bf772686988f1504888b63e4ce8e9ce8c970 (2026-12-02T20:31:43Z).
+  revision: 0f20bf772686988f1504888b63e4ce8e9ce8c970
 
 vendoring:
   url: https://github.com/mozilla/cubeb

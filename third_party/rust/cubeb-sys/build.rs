@@ -45,14 +45,6 @@ fn main() {
 
     env::remove_var("DESTDIR");
 
-    // When this build script runs under `cargo clippy`, these variables leak
-    // into the nested cargo invocation that builds the vendored rust backends
-    // (via cmake), running clippy over code we don't control. Scrub them so
-    // the nested build is a plain `cargo build`.
-    env::remove_var("RUSTC_WRAPPER");
-    env::remove_var("RUSTC_WORKSPACE_WRAPPER");
-    env::remove_var("CLIPPY_ARGS");
-
     // Copy libcubeb to the output directory.
     let libcubeb_path = format!("{out_dir}/libcubeb");
 
@@ -112,14 +104,6 @@ fn main() {
     let android = target.contains("android");
     let mut cfg = cmake::Config::new(&libcubeb_path);
 
-    // Pin the nested Rust backend cargo builds (cubeb-pulse-rs / cubeb-coreaudio-rs,
-    // invoked by CMake ExternalProject as plain `cargo build`) to a target dir we
-    // control. Without this they inherit an ambient CARGO_TARGET_DIR or a
-    // `target-dir` set in the user's cargo config, which relocates the produced
-    // static libs away from the rustc-link-search paths emitted below and breaks
-    // linking with "could not find native static library `cubeb_pulse`".
-    let rust_target_dir = format!("{out_dir}/rust-backend-target");
-
     if darwin {
         let cmake_osx_arch = if target.contains("aarch64") {
             // Apple Silicon
@@ -130,8 +114,6 @@ fn main() {
         };
         cfg.define("CMAKE_OSX_ARCHITECTURES", cmake_osx_arch);
     }
-
-    let no_private_apis_in_coreaudio = cfg!(feature = "no-private-apis-in-coreaudio");
 
     // Do not build the rust backends for tests: doing so causes duplicate
     // symbol definitions.
@@ -145,18 +127,9 @@ fn main() {
             if build_rust_libs { "ON" } else { "OFF" },
         )
         .define("USE_STATIC_MSVC_RUNTIME", "ON")
-        .define(
-            "NO_PRIVATE_APIS_IN_COREAUDIO",
-            if no_private_apis_in_coreaudio {
-                "ON"
-            } else {
-                "OFF"
-            },
-        )
         // Force rust libs to include target triple when outputting,
         // for easier linking when cross-compiling.
         .env("CARGO_BUILD_TARGET", &target)
-        .env("CARGO_TARGET_DIR", &rust_target_dir)
         .build();
 
     let debug = env::var("PROFILE").unwrap() == "debug";
@@ -174,23 +147,23 @@ fn main() {
         }
     } else if darwin {
         println!("cargo:rustc-link-lib=framework=AudioUnit");
-        println!("cargo:rustc-link-lib=framework=AVFoundation");
         println!("cargo:rustc-link-lib=framework=CoreAudio");
         println!("cargo:rustc-link-lib=framework=CoreServices");
-        println!("cargo:rustc-link-lib=framework=Foundation");
         println!("cargo:rustc-link-lib=dylib=c++");
-        println!("cargo:rustc-link-lib=dylib=objc");
 
         // Do not link the rust backends for tests: doing so causes duplicate
         // symbol definitions.
         if build_rust_libs {
             println!("cargo:rustc-link-lib=static=cubeb_coreaudio");
-            // The nested build's profile subdir (debug vs release) follows the
-            // CMake build type, which is derived from opt-level and can differ
-            // from this crate's PROFILE; search both so either one lands the lib.
-            for profile in ["debug", "release"] {
-                println!("cargo:rustc-link-search=native={rust_target_dir}/{target}/{profile}");
+            let mut search_path = std::env::current_dir().unwrap();
+            search_path.push(&(libcubeb_path + "/src/cubeb-coreaudio-rs/target"));
+            search_path.push(&target);
+            if debug {
+                search_path.push("debug");
+            } else {
+                search_path.push("release");
             }
+            println!("cargo:rustc-link-search=native={}", search_path.display());
         }
 
         println!("cargo:rustc-link-search=native={}/lib", dst.display());
@@ -211,15 +184,16 @@ fn main() {
             // symbol definitions.
             if build_rust_libs {
                 println!("cargo:rustc-link-lib=static=cubeb_pulse");
-                // The nested build's profile subdir (debug vs release) follows the
-                // CMake build type, which is derived from opt-level and can differ
-                // from this crate's PROFILE; search both so either one lands the lib.
-                for profile in ["debug", "release"] {
-                    println!("cargo:rustc-link-search=native={rust_target_dir}/{target}/{profile}");
+                let mut search_path = std::env::current_dir().unwrap();
+                search_path.push(&(libcubeb_path + "/src/cubeb-pulse-rs/target"));
+                search_path.push(&target);
+                if debug {
+                    search_path.push("debug");
+                } else {
+                    search_path.push("release");
                 }
+                println!("cargo:rustc-link-search=native={}", search_path.display());
             }
-        } else if env::var("LIBCUBEB_SYS_REQUIRE_PULSE").is_ok() {
-            println!("cargo::error=Build is configured to require libpulse but it was not found");
         }
         let _ = pkg_config::find_library("jack");
         let _ = pkg_config::find_library("speexdsp");

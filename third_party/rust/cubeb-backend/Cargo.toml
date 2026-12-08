@@ -10,9 +10,8 @@
 # See Cargo.toml.orig for the original contents.
 
 [package]
-edition = "2021"
 name = "cubeb-backend"
-version = "0.39.0"
+version = "0.34.1"
 authors = ["Dan Glastonbury <dglastonbury@mozilla.com>"]
 build = false
 autolib = false
@@ -29,13 +28,13 @@ keywords = ["cubeb"]
 categories = ["api-bindings"]
 license = "ISC"
 repository = "https://github.com/mozilla/cubeb-rs"
+resolver = "2"
 
 [badges.circle-ci]
 repository = "mozilla/cubeb-rs"
 
 [features]
 gecko-in-tree = ["cubeb-core/gecko-in-tree"]
-no-private-apis-in-coreaudio = ["cubeb-core/no-private-apis-in-coreaudio"]
 
 [lib]
 name = "cubeb_backend"
@@ -46,7 +45,7 @@ name = "test_capi"
 path = "tests/test_capi.rs"
 
 [dependencies.cubeb-core]
-version = "0.39.0"
+version = "0.34.1"
 
 [dev-dependencies.regex]
 version = "1.11"

@@ -1,8 +1,7 @@
 [package]
 name = "cubeb-core"
-version = "0.39.0"
+version = "0.34.1"
 authors = ["Dan Glastonbury <dglastonbury@mozilla.com>"]
-edition = "2021"
 license = "ISC"
 keywords = ["cubeb"]
 repository = "https://github.com/mozilla/cubeb-rs"
@@ -17,11 +16,10 @@ circle-ci = { repository = "mozilla/cubeb-rs" }
 
 [features]
 gecko-in-tree = ["cubeb-sys/gecko-in-tree"]
-no-private-apis-in-coreaudio = ["cubeb-sys/no-private-apis-in-coreaudio"]
 
 [dependencies]
 bitflags = "1.2.0"
-cubeb-sys = { path = "../cubeb-sys", version = "0.39" }
+cubeb-sys = { path = "../cubeb-sys", version = "0.34" }
 
 [build-dependencies]
 cc = "1.1.30"

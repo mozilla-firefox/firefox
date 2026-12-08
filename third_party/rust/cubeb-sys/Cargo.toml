@@ -10,9 +10,8 @@
 # See Cargo.toml.orig for the original contents.
 
 [package]
-edition = "2021"
 name = "cubeb-sys"
-version = "0.39.0"
+version = "0.34.1"
 authors = ["Dan Glastonbury <dglastonbury@mozilla.com>"]
 build = "build.rs"
 links = "cubeb"
@@ -26,13 +25,13 @@ description = "Native bindings to the cubeb library"
 readme = false
 license = "ISC"
 repository = "https://github.com/mozilla/cubeb-rs"
+resolver = "2"
 
 [badges.circle-ci]
 repository = "mozilla/cubeb-rs"
 
 [features]
 gecko-in-tree = []
-no-private-apis-in-coreaudio = []
 unittest-build = []
 
 [lib]
