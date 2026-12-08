@@ -604,6 +604,7 @@ class ProjectPlugin : Plugin<Project> {
             with(android.lint) {
                 warningsAsErrors = true
                 abortOnError = false
+                checkTestSources = true
             }
         }
         project.pluginManager.withPlugin("com.android.library", action)

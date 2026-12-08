@@ -112,4 +112,15 @@
     <issue id="IconXmlAndPng">
         <ignore regexp="ic_logo_wordmark_normal" />
     </issue>
+    <!-- Rules for shipped code only: log calls are stripped from release builds, the clock is injected so
+         tests can control it, and user-visible text is localized. Test code needs none of these. -->
+    <issue id="LogConditional,NoSystemCurrentTimeMillis,SetTextI18n">
+        <ignore path="**/src/test/**" />
+        <ignore path="**/src/androidTest/**" />
+    </issue>
+    <!-- Robolectric runs unit tests at the SDK pinned in robolectric.properties or @Config, which lint can't
+         see, so it compares API use against minSdk instead. Instrumented tests stay checked. -->
+    <issue id="InlinedApi,NewApi">
+        <ignore path="**/src/test/**" />
+    </issue>
 </lint>
