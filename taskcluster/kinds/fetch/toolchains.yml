@@ -255,7 +255,7 @@ libdmg-hfsplus:
     fetch:
         type: git
         repo: https://github.com/mozilla/libdmg-hfsplus/
-        revision: e18579b391950589b9ed16ee630c54ce4319bb29
+        revision: fa1f1561cad074f5bd75811d3914a4d6191679e1
 
 hfsplus-tools:
     description: hfstools-plus source code
