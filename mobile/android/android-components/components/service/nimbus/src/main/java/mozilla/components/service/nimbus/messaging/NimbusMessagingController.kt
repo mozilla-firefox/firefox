@@ -49,10 +49,7 @@ open class NimbusMessagingController(
     }
 
     override fun getIntentForMessageAction(messageId: String, messageAction: MessageAction) =
-        Intent(
-            Intent.ACTION_VIEW,
-            processMessageActionToUri(messageId, messageAction),
-        )
+        processMessageActionToUri(messageId, messageAction)?.let { Intent(Intent.ACTION_VIEW, it) }
 
     override suspend fun getMessage(id: String): Message? {
         return messagingStorage.getMessage(id)
@@ -64,10 +61,17 @@ open class NimbusMessagingController(
      *
      * We call this `process` as it has a side effect of logging a Glean event while it creates a URI string for the
      * message action.
+     *
+     * If the action of the [messageAction] is unknown, this reports the message as malformed and returns null.
      */
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
-    fun processMessageActionToUri(messageId: String, messageAction: MessageAction): Uri {
-        val (uuid, action) = messagingStorage.generateUuidAndFormatAction(messageAction)
+    fun processMessageActionToUri(messageId: String, messageAction: MessageAction): Uri? {
+        val (uuid, action) =
+            messagingStorage.generateUuidAndFormatAction(messageAction)
+                ?: run {
+                    messagingStorage.reportMalformedMessage(messageId)
+                    return null
+                }
         sendClickedMessageTelemetry(messageId, uuid)
 
         return convertActionIntoDeepLinkSchemeUri(action)

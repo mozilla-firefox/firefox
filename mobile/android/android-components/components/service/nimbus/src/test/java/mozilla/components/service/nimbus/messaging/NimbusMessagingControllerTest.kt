@@ -223,9 +223,20 @@ class NimbusMessagingControllerTest {
         assertEquals(message.id, event.single().extra!!["message_key"])
 
         // The processed Intent data
-        assertEquals(Intent.ACTION_VIEW, actualIntent.action)
+        assertEquals(Intent.ACTION_VIEW, actualIntent!!.action)
         val expectedUri = message.action.toUri()
         assertEquals(expectedUri, actualIntent.data)
+    }
+
+    @Test
+    fun `GIVEN an unknown action WHEN calling getIntentForMessage THEN report a malformed message and return null`() {
+        val message = createMessage("id-1")
+        `when`(storage.generateUuidAndFormatAction(any())).thenReturn(null)
+
+        assertNull(controller.getIntentForMessage(message))
+
+        assertNull(GleanMessaging.messageClicked.testGetValue())
+        verify(storage).reportMalformedMessage("id-1")
     }
 
     @Test

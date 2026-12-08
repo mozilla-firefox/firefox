@@ -130,7 +130,7 @@ class NimbusMessagingStorage(
         )
     }
 
-    @VisibleForTesting(otherwise = PRIVATE)
+    /** Records that the message with the given [key] is malformed. */
     internal fun reportMalformedMessage(key: String) {
         messagingFeature.recordMalformedConfiguration(key)
         onMalformedMessage(key)
@@ -279,7 +279,10 @@ class NimbusMessagingStorage(
     }
 
     /**
-     * Returns a pair of uuid and valid action for the provided [messageAction].
+     * Returns a pair of uuid and valid action for the provided [messageAction], or null if its action is not one of the
+     * actions of the [messagingFeature].
+     *
+     * The action is first resolved to its URI using the actions of the [messagingFeature].
      *
      * The action-params are appended as query parameters to the action URI, URI encoding the values as it goes.
      *
@@ -292,7 +295,7 @@ class NimbusMessagingStorage(
      *
      * The fully resolved (with all substitutions) action is returned as the second value of the [Pair].
      */
-    internal fun generateUuidAndFormatAction(messageAction: MessageAction): Pair<String?, String> =
+    internal fun generateUuidAndFormatAction(messageAction: MessageAction): Pair<String?, String>? =
         createMessagingHelper().use { helper ->
             generateUuidAndFormatAction(messageAction, helper)
         }
@@ -301,7 +304,9 @@ class NimbusMessagingStorage(
     internal fun generateUuidAndFormatAction(
         messageAction: MessageAction,
         helper: NimbusMessagingHelperInterface,
-    ): Pair<String?, String> {
+    ): Pair<String?, String>? {
+        val unformattedAction = sanitizeAction(messageAction.action, messagingFeature.value().actions) ?: return null
+
         // The message action is part or all of a valid URL, likely to be a deeplink.
         // If it's an internal deeplink, we don't yet know the scheme, so
         // we'll prepend it later: these should just have a :// prefix right now.
@@ -324,7 +329,7 @@ class NimbusMessagingStorage(
 
         // We also want to do any string substitutions e.g. locale
         // or UUID for the action.
-        val action = formatWithUuid(messageAction.action)
+        val action = formatWithUuid(unformattedAction)
 
         // Now we use a string builder to add the actionParams as query params to the URL.
         val sb = StringBuilder(action)
