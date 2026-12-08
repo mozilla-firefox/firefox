@@ -1,0 +1,17 @@
+{
+  "label": "www.fdj.fr",
+  "bugs": {
+    "2052223": {
+      "issue": "broken-login",
+      "matches": ["*://www.fdj.fr/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "content_scripts": {
+        "js": ["bug2052223-www.fdj.fr-load-signin-widget-in-order.js"]
+      }
+    }
+  ]
+}
