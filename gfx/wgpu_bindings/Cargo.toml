@@ -17,7 +17,7 @@ default = []
 [dependencies.wgc]
 package = "wgpu-core"
 git = "https://github.com/gfx-rs/wgpu"
-rev = "25694526f6df41d29011d5a8fd77bce11b49c3c3"
+rev = "562a1e76d97f1810f45ea623907189734b9db753"
 features = ["serde", "trace", "strict_asserts", "wgsl", "api_log_info"]
 
 # We want the wgpu-core Metal backend on macOS and iOS.
@@ -25,32 +25,32 @@ features = ["serde", "trace", "strict_asserts", "wgsl", "api_log_info"]
 [target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies.wgc]
 package = "wgpu-core"
 git = "https://github.com/gfx-rs/wgpu"
-rev = "25694526f6df41d29011d5a8fd77bce11b49c3c3"
+rev = "562a1e76d97f1810f45ea623907189734b9db753"
 features = ["metal"]
 
 # We want the wgpu-core Direct3D backends on Windows.
 [target.'cfg(windows)'.dependencies.wgc]
 package = "wgpu-core"
 git = "https://github.com/gfx-rs/wgpu"
-rev = "25694526f6df41d29011d5a8fd77bce11b49c3c3"
+rev = "562a1e76d97f1810f45ea623907189734b9db753"
 features = ["dx12"]
 
 # We want the wgpu-core Vulkan backend on Linux and Windows.
 [target.'cfg(any(windows, all(unix, not(any(target_os = "macos", target_os = "ios")))))'.dependencies.wgc]
 package = "wgpu-core"
 git = "https://github.com/gfx-rs/wgpu"
-rev = "25694526f6df41d29011d5a8fd77bce11b49c3c3"
+rev = "562a1e76d97f1810f45ea623907189734b9db753"
 features = ["vulkan"]
 
 [dependencies.wgt]
 package = "wgpu-types"
 git = "https://github.com/gfx-rs/wgpu"
-rev = "25694526f6df41d29011d5a8fd77bce11b49c3c3"
+rev = "562a1e76d97f1810f45ea623907189734b9db753"
 
 [dependencies.wgh]
 package = "wgpu-hal"
 git = "https://github.com/gfx-rs/wgpu"
-rev = "25694526f6df41d29011d5a8fd77bce11b49c3c3"
+rev = "562a1e76d97f1810f45ea623907189734b9db753"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", default-features = false, features = [
