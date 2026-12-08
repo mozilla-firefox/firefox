@@ -150,20 +150,20 @@ class TestDefaultRunif(unittest.TestCase):
     def test_single_default_scheduling(self):
         """The [DEFAULT] run-if is no longer overridden by a per-test run-if."""
         self.assertEqual(
-            self.active("default-runif.toml", os="linux", condprof=False),
+            self.active("default-runif.toml", os="linux", os_integration=False),
             {"test7", "test8", "test9", "test10"},
         )
         self.assertEqual(
-            self.active("default-runif.toml", os="linux", condprof=True),
+            self.active("default-runif.toml", os="linux", os_integration=True),
             {"test7", "test9", "test10"},
         )
         self.assertEqual(
-            self.active("default-runif.toml", os="mac", condprof=False),
+            self.active("default-runif.toml", os="mac", os_integration=False),
             {"test7", "test8", "test9"},
         )
         # test8 and test10 would run here if the default were overridden.
         self.assertEqual(
-            self.active("default-runif.toml", os="android", condprof=False), set()
+            self.active("default-runif.toml", os="android", os_integration=False), set()
         )
 
     def test_multi_default_scheduling(self):
