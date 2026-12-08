@@ -519,6 +519,42 @@ class IceTestPeer : public sigslot::has_slots<> {
     return count;
   }
 
+  // How many candidates on the streams' sockets are not among the candidates
+  // of the socket's component.
+  void SocketCandidatesNotInComponentCount_s(size_t* count) {
+    *count = 0;
+    nr_ice_media_stream* stream;
+    STAILQ_FOREACH(stream, &ice_ctx_->ctx()->streams, entry) {
+      nr_ice_component* comp;
+      STAILQ_FOREACH(comp, &stream->components, entry) {
+        nr_ice_socket* isock;
+        STAILQ_FOREACH(isock, &comp->sockets, entry) {
+          nr_ice_candidate* sock_cand;
+          TAILQ_FOREACH(sock_cand, &isock->candidates, entry_sock) {
+            bool found = false;
+            nr_ice_candidate* comp_cand;
+            TAILQ_FOREACH(comp_cand, &comp->candidates, entry_comp) {
+              if (comp_cand == sock_cand) {
+                found = true;
+                break;
+              }
+            }
+            if (!found) {
+              ++*count;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  size_t SocketCandidatesNotInComponentCount() {
+    size_t count = 0;
+    test_utils_->SyncDispatchToSTS(WrapRunnable(
+        this, &IceTestPeer::SocketCandidatesNotInComponentCount_s, &count));
+    return count;
+  }
+
   std::pair<int, int> UninitializedCandidateCounts() {
     std::pair<int, int> counts;
     test_utils_->SyncDispatchToSTS(WrapRunnable(
@@ -2957,6 +2993,32 @@ TEST_F(WebRtcIceGatherTest, TestCandidatePoolKeepsRelayAfterPolicyRelay) {
       0U, peer_->LocalCandidateCount(0, NrIceCandidate::ICE_SERVER_REFLEXIVE));
   ASSERT_FALSE(StreamHasMatchingCandidate(0, "typ host"));
   ASSERT_FALSE(StreamHasMatchingCandidate(0, "typ srflx"));
+}
+
+// The pooled relay candidate keeps its socket, which the dropped host and
+// server reflexive candidates were also on. The socket must not list them.
+TEST_F(WebRtcIceGatherTest,
+       TestCandidatePoolKeptSocketListsOnlyKeptCandidates) {
+  NrIceCtx::GlobalConfig config;
+  config.mTcpEnabled = false;
+  // The TURN server is really a STUN server, so make its allocations fail
+  // quickly enough for gathering to complete.
+  config.mStunClientMaxTransmits = 3;
+  NrIceCtx::InitializeGlobals(config);
+  EnsurePeer();
+  peer_->SetTurnServer(TestStunServer::GetInstance(AF_INET)->addr(),
+                       TestStunServer::GetInstance(AF_INET)->port(), "user",
+                       "pass", IceTransport::Udp);
+  ASSERT_EQ(NS_OK, peer_->ResizeCandidatePool(1));
+  ASSERT_EQ(1, peer_->CandidatePoolSize());
+
+  ASSERT_EQ(NS_OK, peer_->SetIceConfig(NrIceCtx::Config{
+                       .mPolicy = NrIceCtx::ICE_POLICY_RELAY}));
+  peer_->AddStream(1);
+  Gather();
+
+  ASSERT_EQ(0, peer_->CandidatePoolSize());
+  ASSERT_EQ(0U, peer_->SocketCandidatesNotInComponentCount());
 }
 
 // Host candidates pooled under "all" are not signaled once host candidates are
