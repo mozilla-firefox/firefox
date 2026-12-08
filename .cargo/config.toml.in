@@ -65,9 +65,9 @@ git = "https://github.com/martinthomson/ohttp"
 rev = "600931b5a1e947776cbaad931ed78f1e89005352"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/mozilla/audioipc?rev=ef46a7bd05032d1577208ff048d444cc7412c7b8"]
+[source."git+https://github.com/mozilla/audioipc?rev=4cdfa4137f26f1fe4f61985bc2b4636aafac930d"]
 git = "https://github.com/mozilla/audioipc"
-rev = "ef46a7bd05032d1577208ff048d444cc7412c7b8"
+rev = "4cdfa4137f26f1fe4f61985bc2b4636aafac930d"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/mozilla/cubeb-coreaudio-rs?rev=fea0321b47deec3d28a025336f379949d07b9945"]
