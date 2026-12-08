@@ -3,7 +3,7 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 
 package org.mozilla.geckoview.test
 
-import androidx.annotation.AnyThread
+import androidx.annotation.UiThread
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import org.junit.Before
@@ -20,7 +20,7 @@ import org.mozilla.geckoview.test.rule.GeckoSessionTestRule.IgnoreCrash
 class ContentDelegateMultipleSessionsTest : BaseSessionTest() {
     val contentProcNameRegex = ".*:tab\\d+$".toRegex()
 
-    @AnyThread
+    @UiThread
     fun killAllContentProcesses() {
         val contentProcessPids = sessionRule.getAllSessionPids()
         for (pid in contentProcessPids) {

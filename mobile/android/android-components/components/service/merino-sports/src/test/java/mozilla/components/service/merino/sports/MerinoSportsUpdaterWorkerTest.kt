@@ -4,7 +4,6 @@
 
 package mozilla.components.service.merino.sports
 
-import androidx.concurrent.futures.await
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.ListenableWorker
 import androidx.work.testing.TestListenableWorkerBuilder
@@ -41,7 +40,7 @@ class MerinoSportsUpdaterWorkerTest {
 
         whenever(provider.getMatches()).thenReturn(matches)
 
-        val result = worker.startWork().await()
+        val result = worker.doWork()
 
         assertEquals(ListenableWorker.Result.success(), result)
         assertEquals(matches, storage.matches.first())
@@ -56,7 +55,7 @@ class MerinoSportsUpdaterWorkerTest {
 
         whenever(provider.getMatches()).thenReturn(null)
 
-        val result = worker.startWork().await()
+        val result = worker.doWork()
 
         assertEquals(ListenableWorker.Result.retry(), result)
     }
@@ -73,7 +72,7 @@ class MerinoSportsUpdaterWorkerTest {
 
         whenever(provider.getMatches()).thenReturn(null)
 
-        assertEquals(ListenableWorker.Result.retry(), worker.startWork().await())
+        assertEquals(ListenableWorker.Result.retry(), worker.doWork())
     }
 
     @Test
@@ -88,7 +87,7 @@ class MerinoSportsUpdaterWorkerTest {
 
         whenever(provider.getMatches()).thenReturn(null)
 
-        assertEquals(ListenableWorker.Result.failure(), worker.startWork().await())
+        assertEquals(ListenableWorker.Result.failure(), worker.doWork())
     }
 
     @Test
@@ -101,14 +100,14 @@ class MerinoSportsUpdaterWorkerTest {
 
             whenever(provider.getMatches()).thenAnswer { throw CancellationException("stopped") }
 
-            assertFailsWith<CancellationException> { worker.startWork().await() }
+            assertFailsWith<CancellationException> { worker.doWork() }
         }
 
     @Test
     fun `GIVEN the dependencies are not initialized WHEN worker runs THEN return a failure result`() = runTest {
         val worker = TestListenableWorkerBuilder<MerinoSportsUpdaterWorker>(testContext).build()
 
-        val result = worker.startWork().await()
+        val result = worker.doWork()
 
         assertEquals(ListenableWorker.Result.failure(), result)
     }
