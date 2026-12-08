@@ -192,7 +192,13 @@ export class PictureOfTheDayFeed {
     const result = await this.merino.fetchPictureOfTheDay({
       source: "newtab",
       endpointUrl,
-      acceptLanguage: Services.locale.appLocaleAsBCP47,
+      /**
+       * @backward-compat { version 164 }
+       * Bug 2098563 renamed Services.locale.appLocaleAsBCP47 as .appLocale
+       */
+      acceptLanguage:
+        // @ts-expect-error
+        Services.locale.appLocale ?? Services.locale.appLocaleAsBCP47,
       timeoutMs: this.merinoTimeoutMs,
     });
     const { data, error } = result;

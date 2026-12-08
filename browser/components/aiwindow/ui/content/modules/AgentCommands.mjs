@@ -149,7 +149,7 @@ function mapKeywordsToCommands(keywordsByCommand) {
  * @returns {AgentCommandKeywords}
  */
 function getKeywords() {
-  const locale = Services.locale.appLocaleAsBCP47;
+  const locale = Services.locale.appLocale;
   if (keywordsCache?.locale === locale) {
     return keywordsCache;
   }

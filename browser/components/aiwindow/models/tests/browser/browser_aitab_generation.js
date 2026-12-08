@@ -253,7 +253,7 @@ add_task(async function test_generateAITab_renders_environment_placeholders() {
     });
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const todayDate = lazy.getLocalIsoTime().split("T")[0];
-    const expected = `Write the page in ${Services.locale.appLocaleAsBCP47} for ${timezone} on ${todayDate}.`;
+    const expected = `Write the page in ${Services.locale.appLocale} for ${timezone} on ${todayDate}.`;
     for (const role of ["system", "user"]) {
       const content = request.args.find(m => m.role === role)?.content ?? "";
       Assert.ok(

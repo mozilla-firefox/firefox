@@ -125,7 +125,12 @@ export class FramedWidgetsFeed {
     const result = await this.merino.fetchFramedWidgets({
       source: "newtab",
       endpointUrl,
-      locale: Services.locale.appLocaleAsBCP47,
+      /**
+       * @backward-compat { version 164 }
+       * Bug 2098563 renamed Services.locale.appLocaleAsBCP47 as .appLocale
+       */
+      // @ts-expect-error
+      locale: Services.locale.appLocale ?? Services.locale.appLocaleAsBCP47,
       timeoutMs: this.merinoTimeoutMs,
     });
     const { data, error } = result;

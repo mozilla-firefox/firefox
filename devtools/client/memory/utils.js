@@ -25,7 +25,7 @@ const {
 function lazyFormat(IntlFormat, options) {
   let format;
   return () => {
-    format ??= new IntlFormat(Services.locale.appLocalesAsBCP47, options);
+    format ??= new IntlFormat(Services.locale.appLocales, options);
     return format;
   };
 }

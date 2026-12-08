@@ -130,7 +130,7 @@ export const AutoTabGroupingSuggestions = {
   },
 
   get isEnglishLocale() {
-    return Services.locale.appLocaleAsBCP47.startsWith("en");
+    return Services.locale.appLocale.startsWith("en");
   },
 
   /**
@@ -371,7 +371,7 @@ export const AutoTabGroupingSuggestions = {
       ]);
     conversation.setSystemMessage(
       lazy.renderPrompt(systemPrompt, {
-        locale: Services.locale.appLocaleAsBCP47,
+        locale: Services.locale.appLocale,
       })
     );
     conversation.addUserMessage(lazy.renderPrompt(userTemplate, { titles }));

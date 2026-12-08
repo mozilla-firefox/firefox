@@ -114,7 +114,7 @@ export class RegionLocaleAvailability {
   isRegionSupported(key) {
     return this.#getMap(key).matches(
       lazy.Region.home,
-      Services.locale.appLocaleAsBCP47
+      Services.locale.appLocale
     );
   }
 

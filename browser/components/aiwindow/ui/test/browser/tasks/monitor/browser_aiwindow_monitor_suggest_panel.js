@@ -86,7 +86,7 @@ describe("Write it for me in the toolbar panel's create form", () => {
         !first.user.includes("My own name"),
         "What the user typed is not sent"
       );
-      const language = describeLanguage(Services.locale.appLocaleAsBCP47);
+      const language = describeLanguage(Services.locale.appLocale);
       Assert.ok(
         first.system.includes(language) &&
           first.user.trimEnd().split("\n").at(-1).includes(language),

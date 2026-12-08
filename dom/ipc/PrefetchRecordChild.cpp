@@ -37,7 +37,7 @@ static nsAutoString FormatSize(uint32_t aBytes) {
   options.mFractionDigits = Some(std::make_pair(0, 1));
 
   nsAutoCString locale;
-  intl::LocaleService::GetInstance()->GetAppLocaleAsBCP47(locale);
+  intl::LocaleService::GetInstance()->GetAppLocale(locale);
   nsAutoString result;
   auto formatter = intl::NumberFormat::TryCreate(locale, options);
   if (formatter.isOk()) {

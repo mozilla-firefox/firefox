@@ -761,7 +761,7 @@ export class AITab {
         await AITab.#resolvePromptSet(priorConversation);
       const isoTimestamp = lazy.getLocalIsoTime() ?? "";
       const promptEnv = {
-        locale: Services.locale.appLocaleAsBCP47,
+        locale: Services.locale.appLocale,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         todayDate: isoTimestamp.split("T")[0],
       };
