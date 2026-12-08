@@ -273,6 +273,13 @@ void gfxPlatformGtk::InitHDRConfig() {
 
 #ifdef MOZ_WAYLAND
   if (featureHDR.IsEnabled()) {
+    if (gfxVars::UseSoftwareWebRender()) {
+      featureHDR.ForceDisable(FeatureStatus::Unavailable,
+                              "Requires hardware WebRender",
+                              "FEATURE_FAILURE_REQUIRES_HW_WEBRENDER"_ns);
+      return;
+    }
+
     bool displaySupport = WaylandDisplayGet()->IsHDREnabled() &&
                           WaylandDisplayGet()->GetFractionalScaleManager();
     if (!displaySupport) {
