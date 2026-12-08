@@ -437,23 +437,23 @@ win64-ninja:
         add-prefix: ninja/bin/
 
 macosx64-cmake:
-    description: cmake 4.4.3
+    description: cmake 4.5.1
     fetch:
         type: static-url
-        url: https://github.com/Kitware/CMake/releases/download/v4.4.3/cmake-4.4.3-macos-universal.tar.gz
-        sha256: 0c5d65251c14cc884bfa16bdbed3c263ce5bffe2e21c0d0d00962cb0610464fa
-        size: 89445170
+        url: https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-macos-universal.tar.gz
+        sha256: e1fb288543e4eb2a410e385ecebc64323bda51f0205782f2b094ccd5d572ca2d
+        size: 92792874
         artifact-name: cmake.tar.zst
         strip-components: 3
         add-prefix: cmake/
 
 cmake:
-    description: cmake 4.4.3 source code
+    description: cmake 4.5.1 source code
     fetch:
         type: static-url
-        url: https://github.com/Kitware/CMake/releases/download/v4.4.3/cmake-4.4.3.tar.gz
-        sha256: c46400618b4f1f2b43507f24fb22f3ae830c3416cf23b776e16e1d413aa892f0
-        size: 13288228
+        url: https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1.tar.gz
+        sha256: a79bf33cbe05686fdf79c2bbbcfe5e8e62ad16d3d540fa737cbedfeed41fb69e
+        size: 13897760
         artifact-name: cmake.tar.zst
         strip-components: 1
         add-prefix: cmake/

@@ -10,18 +10,17 @@ cd $MOZ_FETCHES_DIR/cmake
 # Work around https://gitlab.kitware.com/cmake/cmake/-/issues/26031
 patch -p1 <<'EOF'
 diff --git a/Source/bindexplib.cxx b/Source/bindexplib.cxx
-index bbcb0bccc9..f5d80dd784 100644
 --- a/Source/bindexplib.cxx
 +++ b/Source/bindexplib.cxx
-@@ -414,7 +414,7 @@ static bool DumpFile(std::string const& nmPath, char const* filename,
-                      std::set<std::string>& symbols,
-                      std::set<std::string>& dataSymbols)
+@@ -609,7 +609,7 @@ static DumpFileResult DumpFile(std::string const& filename,
+                                std::set<std::string>& symbols,
+                                std::set<std::string>& dataSymbols)
  {
 -#ifndef _WIN32
 +#if 1
-   return DumpFileWithLlvmNm(nmPath, filename, symbols, dataSymbols);
- #else
-   HANDLE hFile;
+   static_cast<void>(filename);
+   static_cast<void>(symbols);
+   static_cast<void>(dataSymbols);
 EOF
 
 # Work around https://github.com/llvm/llvm-project/issues/94563
