@@ -18660,10 +18660,18 @@ vpn:
     type: event
     description:
       Triggered when the user hits a VPN bandwidth limit error.
+    extra_keys:
+      auth_provider:
+        description: >
+          Authentication provider in the store when the error happened.
+          One of "unknown", "fxa", "gpi".
+        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2031198
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2101053
     data_reviews:
       - https://phabricator.services.mozilla.com/D293774
+      - https://phabricator.services.mozilla.com/D349714
     data_sensitivity:
       - technical
     notification_emails:

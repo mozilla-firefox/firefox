@@ -13,6 +13,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import mozilla.components.ExperimentalAndroidComponentsApi
+import mozilla.components.concept.engine.ipprotection.CurrentAuthProvider
 import mozilla.components.concept.engine.ipprotection.ServiceState
 import mozilla.components.feature.ipprotection.store.IPProtectionAction
 import mozilla.components.feature.ipprotection.store.IPProtectionStore
@@ -164,7 +165,9 @@ class IPProtectionInfoPrompterTest {
 
             assertIs<SnackbarState.IPProtectionShowActionSettingsSnackbar>(appStore.state.snackbarState)
             assertEquals(NEXT_CYCLE_RESET_TIME, repository.lastDataLimitNoticeCycleResetTime)
-            assertNotNull(Vpn.bandwidthLimitError.testGetValue())
+            val gleanEvent = Vpn.bandwidthLimitError.testGetValue()?.firstOrNull()
+            assertNotNull(gleanEvent)
+            assertEquals("fxa", gleanEvent.extra?.get("auth_provider"))
         }
 
     @Test
@@ -220,6 +223,7 @@ class IPProtectionInfoPrompterTest {
                     eligibilityStatus = eligibilityStatus,
                     proxyStatus = proxyStatus,
                     serviceStatus = ServiceState.Ready,
+                    currentAuthProvider = CurrentAuthProvider.Fxa,
                     usageQuota = usageQuota,
                 )
         )

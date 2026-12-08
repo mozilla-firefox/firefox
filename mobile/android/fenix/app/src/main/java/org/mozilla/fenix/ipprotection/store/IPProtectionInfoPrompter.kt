@@ -8,12 +8,14 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.feature.ipprotection.store.IPProtectionStore
 import mozilla.components.feature.ipprotection.store.state.Authorized
 import mozilla.components.feature.ipprotection.store.state.EligibilityStatus
 import mozilla.components.feature.ipprotection.store.state.IPProtectionState
 import mozilla.components.feature.ipprotection.store.state.gigabytes
 import mozilla.components.lib.state.helpers.AbstractBinding
+import mozilla.components.support.ktx.kotlin.toSnakeCase
 import org.mozilla.fenix.GleanMetrics.Vpn
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.AppStore
@@ -47,6 +49,7 @@ class IPProtectionInfoPrompter(
             }
     }
 
+    @OptIn(ExperimentalAndroidComponentsApi::class)
     private fun processStateForSnackbar(state: IPProtectionState) {
         if (state.eligibilityStatus == EligibilityStatus.Eligible && state.proxyStatus == Authorized.DataLimitReached) {
             val maxData = state.usageQuota?.max ?: return
@@ -55,7 +58,9 @@ class IPProtectionInfoPrompter(
             if (resetTime != null && repository.lastDataLimitNoticeCycleResetTime != resetTime) {
                 repository.lastDataLimitNoticeCycleResetTime = resetTime
 
-                Vpn.bandwidthLimitError.record()
+                Vpn.bandwidthLimitError.record(
+                    Vpn.BandwidthLimitErrorExtra(authProvider = state.currentAuthProvider.name.toSnakeCase())
+                )
                 appStore.dispatch(
                     action =
                         AppAction.IPProtectionSnackbarAction.ShowActionSettingsSnackbar(
