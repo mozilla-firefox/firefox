@@ -1025,6 +1025,13 @@ option(
     help="Base directories sccache rewrites to relative paths for cache keys",
 )
 
+option(
+    env="SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS",
+    nargs=1,
+    help="Environment variables sccache keeps verbatim in Rust cache keys "
+    "despite SCCACHE_BASEDIRS",
+)
+
 
 @depends("--with-compiler-wrapper", ccache)
 @imports(_from="mozshellutil", _import="split", _as="shell_split")
@@ -1384,6 +1391,20 @@ def sccache_basedirs(basedirs, default_basedirs, using_sccache):
     return basedirs[0] if basedirs else default_basedirs
 
 
+@depends("SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS", sccache_basedirs, using_sccache)
+def sccache_basedirs_verbatim_env_deps(value, basedirs, using_sccache):
+    if not using_sccache:
+        return
+    if value.origin != "default":
+        return value[0] if value else None
+    # sccache strips the base directories from the values of environment
+    # variables a crate reads with env!, so without this, a crate embedding
+    # its own path would be reused from another checkout with that
+    # checkout's path in it.
+    if basedirs:
+        return "CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH"
+
+
 @template
 def compiler_cache_config(**kwargs):
     """Set the given configuration items, and return a @depends function that
@@ -1406,6 +1427,7 @@ def compiler_cache_config(**kwargs):
 
 compiler_cache_environment = compiler_cache_config(
     SCCACHE_BASEDIRS=sccache_basedirs,
+    SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS=sccache_basedirs_verbatim_env_deps,
     SCCACHE_CLIENT_SIDE=sccache_client_side,
     SCCACHE_DIR=sccache_dir,
     SCCACHE_MAX_FRAME_LENGTH=sccache_max_frame_length,

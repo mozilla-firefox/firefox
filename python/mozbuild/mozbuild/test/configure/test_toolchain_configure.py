@@ -2290,28 +2290,48 @@ class CompilerCacheDirTest(BaseConfigureTest):
 
 
 class SccacheBasedirsTest(BaseConfigureTest):
-    def get_basedirs(self, version, environ={}):
+    def get_sccache_config(self, version, environ={}, name="SCCACHE_BASEDIRS"):
         paths = {"/usr/bin/sccache": gen_invoke_compiler_cache(f"sccache {version}\n")}
         environ = dict(environ, PATH=mozpath.abspath("/usr/bin"))
         sandbox = self.get_sandbox(
             paths, {}, ["--disable-bootstrap", "--with-ccache=sccache"], environ
         )
-        return sandbox.get_config("SCCACHE_BASEDIRS")
+        return sandbox.get_config(name)
 
     def test_old_sccache(self):
-        self.assertIsNone(self.get_basedirs("0.19.0"))
+        self.assertIsNone(self.get_sccache_config("0.19.0"))
 
     def test_fixed_sccache(self):
         self.assertEqual(
-            self.get_basedirs("0.20.0").split(os.pathsep)[:2],
+            self.get_sccache_config("0.20.0").split(os.pathsep)[:2],
             [topobjdir, topsrcdir],
         )
 
     def test_explicit(self):
         for version in ("0.19.0", "0.20.0"):
             self.assertEqual(
-                self.get_basedirs(version, {"SCCACHE_BASEDIRS": "/custom"}), "/custom"
+                self.get_sccache_config(version, {"SCCACHE_BASEDIRS": "/custom"}),
+                "/custom",
             )
+
+    def test_verbatim_env_deps(self):
+        name = "SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS"
+        default = "CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH"
+        self.assertIsNone(self.get_sccache_config("0.19.0", name=name))
+        self.assertEqual(self.get_sccache_config("0.20.0", name=name), default)
+        self.assertEqual(
+            self.get_sccache_config(
+                "0.19.0", {"SCCACHE_BASEDIRS": "/custom"}, name=name
+            ),
+            default,
+        )
+        self.assertEqual(
+            self.get_sccache_config("0.20.0", {name: "OUT_DIR"}, name=name), "OUT_DIR"
+        )
+        self.assertIsNone(self.get_sccache_config("0.20.0", {name: ""}, name=name))
+        self.assertEqual(
+            self.get_sccache_config("0.19.0", {name: "OUT_DIR"}, name=name), "OUT_DIR"
+        )
 
 
 if __name__ == "__main__":
