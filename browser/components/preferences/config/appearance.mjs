@@ -172,7 +172,6 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "uiDensity",
   deps: ["uiDensityPref"],
-  visible: () => Services.prefs.getBoolPref("browser.nova.enabled", false),
   // Map the browser.uidensity pref to one of the radio options. When the pref
   // has no user value, gUIDensity (see browser.js) chooses the density
   // automatically: small windows are auto-compacted based on

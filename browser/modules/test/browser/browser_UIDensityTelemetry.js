@@ -11,7 +11,6 @@
 
 const PREF_UI_DENSITY = "browser.uidensity";
 const PREF_AUTO_TOUCH_MODE = "browser.touchmode.auto";
-const PREF_NOVA = "browser.nova.enabled";
 const PREF_COMPACT_THRESHOLD = "browser.compactmode.auto.threshold";
 
 // A threshold high enough that AUTO_COMPACT_REFERENCE_* / window size never
@@ -109,10 +108,7 @@ add_setup(async function () {
   window.gUIDensity._inTabletMode = () => false;
 
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [PREF_NOVA, true],
-      [PREF_COMPACT_THRESHOLD, THRESHOLD_NEVER_COMPACT],
-    ],
+    set: [[PREF_COMPACT_THRESHOLD, THRESHOLD_NEVER_COMPACT]],
   });
   Services.prefs.setBoolPref(PREF_AUTO_TOUCH_MODE, false);
   Services.prefs.clearUserPref(PREF_UI_DENSITY);
@@ -294,10 +290,9 @@ add_task(async function test_effective_density_is_tracked_per_window() {
   let extra = await restartTelemetry();
   Assert.equal(extra.effective, "compact", "This window resolved to compact.");
 
-  // A second window, large enough that "Automatic" resolves to standard for
-  // it. A real one can't be used here: this file sets browser.nova.enabled,
-  // and LightweightThemeConsumer keeps a pref observer on it that throws once
-  // the window it belongs to has been closed.
+  // A second window that resolves "Automatic" to standard while this one
+  // resolves to compact. A real window can't be used here: the auto-compact
+  // threshold is a global pref, so both windows would resolve the same way.
   let secondWindow = secondWindowStandingIn(window.gUIDensity.MODE_NORMAL);
   await UIDensityTelemetry.init(secondWindow);
   Assert.deepEqual(

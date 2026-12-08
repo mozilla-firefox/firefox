@@ -5,7 +5,7 @@
 "use strict";
 
 // Tests the dynamic auto-compact behavior of gUIDensity, which overrides the
-// uidensity to "compact" in small windows under nova, based on the
+// uidensity to "compact" in small windows, based on the
 // browser.compactmode.auto.threshold pref (Bug 2044082).
 
 const PREF_UI_DENSITY = "browser.uidensity";

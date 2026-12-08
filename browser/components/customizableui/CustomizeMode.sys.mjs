@@ -1943,10 +1943,9 @@ export class CustomizeMode {
   }
 
   /**
-   * Updates the visible state of the UI density controls. When Nova is enabled,
-   * a link to the Window Density section of about:preferences is shown instead
-   * of the density dropdown, regardless of the compact mode pref. Otherwise the
-   * dropdown is shown following the legacy compact mode visibility rules.
+   * Updates the visible state of the UI density controls. A link to the Window
+   * Density section of about:preferences is shown instead of the density
+   * dropdown, regardless of the compact mode pref.
    */
   #updateDensityMenu() {
     let button = this.#document.getElementById(
@@ -1954,24 +1953,8 @@ export class CustomizeMode {
     );
     let link = this.#document.getElementById("customization-uidensity-link");
 
-    if (this.#window.gUIDensity.novaEnabled) {
-      button.hidden = true;
-      link.hidden = false;
-      return;
-    }
-
-    link.hidden = true;
-
-    // If we're entering Customize Mode, and we're using compact mode,
-    // then show the button after that.
-    let gUIDensity = this.#window.gUIDensity;
-    if (gUIDensity.getCurrentDensity().mode == gUIDensity.MODE_COMPACT) {
-      Services.prefs.setBoolPref(kCompactModeShowPref, true);
-    }
-
-    button.hidden =
-      !Services.prefs.getBoolPref(kCompactModeShowPref) &&
-      !button.querySelector("#customization-uidensity-menuitem-touch");
+    button.hidden = true;
+    link.hidden = false;
   }
 
   /**

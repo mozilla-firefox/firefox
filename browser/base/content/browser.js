@@ -3284,15 +3284,11 @@ var gUIDensity = {
   handleEvent(event) {
     if (event.type == "resize") {
       // Window size only affects the resolved density through auto-compact,
-      // which applies only under nova when the user hasn't explicitly chosen a
-      // uidensity value. When it can't apply, a resize can't change the
-      // density, so skip update() entirely: this listener runs on every resize
-      // event, and doing per-resize work there regressed tresize (bug
-      // 2049353).
-      if (
-        !this.novaEnabled ||
-        Services.prefs.prefHasUserValue(this.uiDensityPref)
-      ) {
+      // which applies only when the user hasn't explicitly chosen a uidensity
+      // value. When it can't apply, a resize can't change the density, so skip
+      // update() entirely: this listener runs on every resize event, and doing
+      // per-resize work there regressed tresize (bug 2049353).
+      if (Services.prefs.prefHasUserValue(this.uiDensityPref)) {
         return;
       }
       this.update();
@@ -3412,16 +3408,13 @@ var gUIDensity = {
 
   getCurrentDensity() {
     // Automatically override the uidensity to touch in tablet mode. This
-    // happens when the density is automatic (the nova "Automatic" option, i.e.
-    // no explicit uidensity value) regardless of the browser.touchmode.auto
-    // pref, or when browser.touchmode.auto is set and the configured density is
-    // normal. The pref is the standard density's "use touch spacing for tablet
-    // mode" checkbox, so it must not override an explicit compact or touch
-    // choice.
+    // happens when the density is automatic (i.e. no explicit uidensity value)
+    // regardless of the browser.touchmode.auto pref, or when
+    // browser.touchmode.auto is set and the configured density is normal. The
+    // pref is the standard density's "use touch spacing for tablet mode"
+    // checkbox, so it must not override an explicit compact or touch choice.
     if (this._inTabletMode()) {
-      const isAutomatic =
-        this.novaEnabled &&
-        !Services.prefs.prefHasUserValue(this.uiDensityPref);
+      const isAutomatic = !Services.prefs.prefHasUserValue(this.uiDensityPref);
       const normalWithAutoTouch =
         Services.prefs.getIntPref(this.uiDensityPref) == this.MODE_NORMAL &&
         Services.prefs.getBoolPref(this.autoTouchModePref);
@@ -3429,10 +3422,9 @@ var gUIDensity = {
         return { mode: this.MODE_TOUCH, overridden: true };
       }
     }
-    // Under nova, auto-compact in small windows, but only when the user
-    // hasn't explicitly chosen a uidensity value.
+    // Auto-compact in small windows, but only when the user hasn't explicitly
+    // chosen a uidensity value.
     if (
-      this.novaEnabled &&
       !Services.prefs.prefHasUserValue(this.uiDensityPref) &&
       this._shouldAutoCompact()
     ) {
@@ -3507,13 +3499,6 @@ var gUIDensity = {
     }
   },
 };
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  gUIDensity,
-  "novaEnabled",
-  "browser.nova.enabled",
-  false
-);
 
 const DynamicShortcutTooltip = {
   nodeToTooltipMap: {
