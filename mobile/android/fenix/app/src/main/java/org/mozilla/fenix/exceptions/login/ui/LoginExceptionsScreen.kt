@@ -23,12 +23,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import mozilla.components.compose.base.button.DestructiveButton
+import mozilla.components.compose.base.list.FaviconListItem
 import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
 import mozilla.components.feature.logins.exceptions.LoginException
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
-import org.mozilla.fenix.compose.list.FaviconListItem
 import org.mozilla.fenix.exceptions.login.ExceptionsFragmentState
 import org.mozilla.fenix.exceptions.login.LoginExceptionsInteractor
 import org.mozilla.fenix.exceptions.login.fakes.FakeLoginException

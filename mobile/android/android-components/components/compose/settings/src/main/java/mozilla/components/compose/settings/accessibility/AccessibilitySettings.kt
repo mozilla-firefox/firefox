@@ -17,9 +17,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import mozilla.components.compose.base.list.SwitchListItem
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.settings.R
-import mozilla.components.compose.settings.SwitchListItem
 import mozilla.components.concept.engine.Settings
 
 private const val PERCENT = 100f

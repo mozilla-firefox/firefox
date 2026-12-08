@@ -27,12 +27,12 @@ import mozilla.components.compose.base.LinkText
 import mozilla.components.compose.base.LinkTextState
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import mozilla.components.compose.base.button.OutlinedButton
+import mozilla.components.compose.base.list.FaviconListItem
 import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionException
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
-import org.mozilla.fenix.compose.list.FaviconListItem
 import org.mozilla.fenix.exceptions.trackingprotection.ExceptionsFragmentState
 import org.mozilla.fenix.exceptions.trackingprotection.TrackingProtectionExceptionsInteractor
 import org.mozilla.fenix.exceptions.trackingprotection.fakes.FakeTrackingProtectionException

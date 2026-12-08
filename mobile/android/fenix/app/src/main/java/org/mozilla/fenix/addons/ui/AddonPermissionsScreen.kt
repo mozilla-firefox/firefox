@@ -21,7 +21,8 @@ import mozilla.components.compose.base.InfoCard
 import mozilla.components.compose.base.InfoType
 import mozilla.components.compose.base.LinkText
 import mozilla.components.compose.base.LinkTextState
-import mozilla.components.compose.settings.SwitchListItem
+import mozilla.components.compose.base.list.SwitchListItem
+import mozilla.components.compose.base.list.TextListItem
 import mozilla.components.feature.addons.Addon
 import mozilla.components.feature.addons.Addon.Companion.isAllURLsPermission
 import mozilla.components.feature.addons.Addon.Permission
@@ -29,7 +30,6 @@ import mozilla.components.feature.addons.R as addonsR
 import mozilla.components.feature.addons.ui.PendingExtensionUpdateBanner
 import org.mozilla.fenix.R
 import org.mozilla.fenix.addons.AddonPermissionsUpdateRequest
-import org.mozilla.fenix.compose.list.TextListItem
 import org.mozilla.fenix.compose.settings.SettingsSectionHeader
 import org.mozilla.fenix.theme.FirefoxTheme
 

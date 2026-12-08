@@ -29,7 +29,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.LinkText
 import mozilla.components.compose.base.LinkTextState
-import mozilla.components.compose.settings.SwitchListItem
+import mozilla.components.compose.base.list.SwitchListItem
 import mozilla.components.lib.state.Store
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R

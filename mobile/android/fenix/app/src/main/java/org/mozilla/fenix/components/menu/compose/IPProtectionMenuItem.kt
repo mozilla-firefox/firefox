@@ -36,6 +36,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToLong
 import mozilla.components.ExperimentalAndroidComponentsApi
+import mozilla.components.compose.base.list.IconListItem
 import mozilla.components.compose.base.modifier.thenConditional
 import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
@@ -45,7 +46,6 @@ import mozilla.components.feature.ipprotection.store.state.gigabytes
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.menu.store.IPProtectionMenuState
-import org.mozilla.fenix.compose.list.IconListItem
 import org.mozilla.fenix.theme.FirefoxTheme
 
 private val MENU_ITEM_MIN_HEIGHT = 52.dp

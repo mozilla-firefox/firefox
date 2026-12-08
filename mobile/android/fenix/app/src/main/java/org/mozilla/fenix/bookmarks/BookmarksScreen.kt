@@ -91,6 +91,9 @@ import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.button.OutlinedButton
 import mozilla.components.compose.base.button.TextButton
 import mozilla.components.compose.base.favicon.Favicon
+import mozilla.components.compose.base.list.FaviconListItem
+import mozilla.components.compose.base.list.SelectableFaviconListItem
+import mozilla.components.compose.base.list.SelectableIconListItem
 import mozilla.components.compose.base.menu.DropdownMenu
 import mozilla.components.compose.base.menu.MenuItem
 import mozilla.components.compose.base.searchbar.TopSearchBar
@@ -113,9 +116,6 @@ import org.mozilla.fenix.bookmarks.ui.EditFolderScreen
 import org.mozilla.fenix.bookmarks.ui.SelectFolderScreen
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.components
-import org.mozilla.fenix.compose.list.FaviconListItem
-import org.mozilla.fenix.compose.list.SelectableFaviconListItem
-import org.mozilla.fenix.compose.list.SelectableIconListItem
 import org.mozilla.fenix.tabstray.ui.tabpage.EmptyTabPage
 import org.mozilla.fenix.theme.FirefoxTheme
 
