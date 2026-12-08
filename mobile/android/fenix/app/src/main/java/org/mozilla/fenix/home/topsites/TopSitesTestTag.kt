@@ -16,6 +16,11 @@ internal object TopSitesTestTag {
 
     const val ADD_WEBSITE = "$TOP_SITES.add_website"
 
+    const val SHORTCUT_DIALOG = "$TOP_SITES.shortcut_dialog"
+    const val SHORTCUT_DIALOG_URL = "$SHORTCUT_DIALOG.url"
+    const val SHORTCUT_DIALOG_NAME = "$SHORTCUT_DIALOG.name"
+    const val SHORTCUT_DIALOG_SAVE = "$SHORTCUT_DIALOG.save"
+
     const val EXPAND_TOGGLE = "$TOP_SITES.expand_toggle"
 
     // Contextual/DropDown menu

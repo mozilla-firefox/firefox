@@ -246,6 +246,15 @@ class SessionControlInteractorTest {
     }
 
     @Test
+    fun `WHEN save top site is called THEN handle the save action in the controller`() {
+        val topSite = TopSite.Pinned(id = 1L, title = "Mozilla", url = "mozilla.org", createdAt = 0L)
+
+        interactor.onSaveTopSite(topSite = topSite, title = "Firefox", url = "firefox.com")
+
+        verify { topSiteController.handleSaveTopSite(topSite = topSite, title = "Firefox", url = "firefox.com") }
+    }
+
+    @Test
     fun `WHEN save shortcut is called THEN handle the save action in the controller`() {
         interactor.onSaveShortcut(
             title = "Firefox",

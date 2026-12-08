@@ -88,6 +88,7 @@ internal const val TOP_SITES_FAVICON_SIZE = 36
  * @param interactor The interactor which handles user actions with the widget.
  * @param onTopSitesItemBound Invoked during the composition of a top site item.
  * @param onAddShortcutClicked Invoked when the user clicks on the "Add shortcut" tile.
+ * @param onEditTopSiteClicked Invoked when the user clicks on the "Edit" menu item of a top site.
  */
 @Composable
 internal fun TopSites(
@@ -95,6 +96,7 @@ internal fun TopSites(
     interactor: TopSiteInteractor,
     onTopSitesItemBound: () -> Unit,
     onAddShortcutClicked: () -> Unit,
+    onEditTopSiteClicked: (topSite: TopSite) -> Unit,
 ) {
     // Deliberately not persisted: every new homepage starts collapsed.
     var isExpanded by remember { mutableStateOf(false) }
@@ -111,7 +113,7 @@ internal fun TopSites(
         onTopSiteLongClick = interactor::onTopSiteLongClicked,
         onTopSiteImpression = interactor::onTopSiteImpression,
         onOpenInPrivateTabClicked = interactor::onOpenInPrivateTabClicked,
-        onEditTopSiteClicked = interactor::onEditTopSiteClicked,
+        onEditTopSiteClicked = onEditTopSiteClicked,
         onRemoveTopSiteClicked = interactor::onRemoveTopSiteClicked,
         onSettingsClicked = interactor::onSettingsClicked,
         onSponsorPrivacyClicked = interactor::onSponsorPrivacyClicked,

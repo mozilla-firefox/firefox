@@ -38,6 +38,13 @@ sealed class ShortcutsAction : Action {
     /** [ShortcutsAction] dispatched to show the dialog for adding a new shortcut. */
     data object ShowAddShortcutDialog : ShortcutsAction()
 
+    /**
+     * [ShortcutsAction] dispatched to show the dialog for editing an existing shortcut.
+     *
+     * @property topSite The [TopSite] to edit.
+     */
+    data class ShowEditShortcutDialog(val topSite: TopSite) : ShortcutsAction()
+
     /** [ShortcutsAction] dispatched to close the current dialog. */
     data object CloseDialog : ShortcutsAction()
 

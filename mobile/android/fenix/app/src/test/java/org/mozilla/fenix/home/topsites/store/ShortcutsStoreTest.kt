@@ -82,6 +82,16 @@ class ShortcutsStoreTest {
     }
 
     @Test
+    fun `WHEN ShowEditShortcutDialog action is dispatched THEN dialogState is updated with the top site`() = runTest {
+        val topSite = TopSite.Pinned(id = 1L, title = "Mozilla", url = "https://mozilla.org", createdAt = 0L)
+        val store = ShortcutsStore(initialState = ShortcutsState.INITIAL)
+
+        store.dispatch(ShortcutsAction.ShowEditShortcutDialog(topSite))
+
+        assertEquals(DialogState.EditShortcut(topSite = topSite), store.state.dialogState)
+    }
+
+    @Test
     fun `WHEN CloseDialog action is dispatched THEN dialogState is updated`() = runTest {
         val store = ShortcutsStore(initialState = ShortcutsState.INITIAL.copy(dialogState = DialogState.AddShortcut))
 

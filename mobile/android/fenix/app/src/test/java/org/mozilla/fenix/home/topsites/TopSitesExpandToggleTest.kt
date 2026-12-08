@@ -196,6 +196,7 @@ class TopSitesExpandToggleTest {
                             interactor = FakeHomepagePreview.topSitesInteractor,
                             onTopSitesItemBound = {},
                             onAddShortcutClicked = {},
+                            onEditTopSiteClicked = {},
                         )
                     }
                 }

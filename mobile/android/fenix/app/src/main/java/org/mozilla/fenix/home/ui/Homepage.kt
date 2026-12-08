@@ -117,6 +117,7 @@ import org.mozilla.fenix.home.topsites.store.PopularSite
 import org.mozilla.fenix.home.topsites.store.toPopularSite
 import org.mozilla.fenix.home.topsites.ui.AddShortcutBottomSheet
 import org.mozilla.fenix.home.topsites.ui.AddShortcutDialog
+import org.mozilla.fenix.home.topsites.ui.EditShortcutDialog
 import org.mozilla.fenix.home.ui.HomepageTestTag.HOMEPAGE
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.trackingprotection.TrackersBlockedCard
@@ -264,6 +265,9 @@ internal fun Homepage(
                                         )
                                         shortcutsDialogState = DialogState.AddShortcutBottomSheet
                                     },
+                                    onEditTopSiteClicked = { topSite ->
+                                        shortcutsDialogState = DialogState.EditShortcut(topSite = topSite)
+                                    },
                                 )
                             }
 
@@ -352,7 +356,7 @@ internal fun Homepage(
 
                             val popularSites = observePopularSites(topSites = topSiteState?.topSites)
 
-                            when (shortcutsDialogState) {
+                            when (val dialogState = shortcutsDialogState) {
                                 DialogState.AddShortcutBottomSheet -> {
                                     AddShortcutBottomSheet(
                                         popularSites = popularSites,
@@ -382,6 +386,21 @@ internal fun Homepage(
                                                 url = url,
                                                 source = AddShortcutSource.MANUAL,
                                                 entryPoint = AddShortcutEntryPoint.HOMEPAGE,
+                                            )
+                                            shortcutsDialogState = DialogState.Closed
+                                        },
+                                    )
+                                }
+
+                                is DialogState.EditShortcut -> {
+                                    EditShortcutDialog(
+                                        topSite = dialogState.topSite,
+                                        onDismiss = { shortcutsDialogState = DialogState.Closed },
+                                        onConfirm = { title, url ->
+                                            interactor.onSaveTopSite(
+                                                topSite = dialogState.topSite,
+                                                title = title,
+                                                url = url,
                                             )
                                             shortcutsDialogState = DialogState.Closed
                                         },
@@ -500,12 +519,14 @@ private fun TopSitesSection(
     interactor: TopSiteInteractor,
     onTopSitesItemBound: () -> Unit,
     onAddShortcutClicked: () -> Unit,
+    onEditTopSiteClicked: (topSite: TopSite) -> Unit,
 ) {
     TopSites(
         state = state,
         interactor = interactor,
         onTopSitesItemBound = onTopSitesItemBound,
         onAddShortcutClicked = onAddShortcutClicked,
+        onEditTopSiteClicked = onEditTopSiteClicked,
     )
 }
 

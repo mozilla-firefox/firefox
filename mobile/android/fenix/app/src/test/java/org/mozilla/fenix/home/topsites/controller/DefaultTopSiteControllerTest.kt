@@ -1344,6 +1344,26 @@ class DefaultTopSiteControllerTest {
     }
 
     @Test
+    fun `WHEN an existing shortcut is saved THEN update the top site in storage`() = runTest {
+        val topSite =
+            TopSite.Pinned(
+                id = 1L,
+                title = "Mozilla",
+                url = "mozilla.org",
+                createdAt = 0,
+            )
+
+        val controller = createController(this)
+        val title = "Firefox"
+        val url = "firefox.com"
+
+        controller.handleSaveTopSite(topSite = topSite, title = title, url = url)
+        testScheduler.advanceUntilIdle()
+
+        coVerify { topSitesUseCases.updateTopSites(topSite = topSite, title = title, url = url) }
+    }
+
+    @Test
     fun `WHEN a new shortcut is saved THEN add the shortcut as a pinned top site`() = runTest {
         val controller = createController(this)
         val title = "Firefox"

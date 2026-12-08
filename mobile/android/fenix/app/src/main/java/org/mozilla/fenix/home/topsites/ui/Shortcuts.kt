@@ -252,7 +252,7 @@ private fun ShortcutsPreview(@PreviewParameter(ShortcutsPreviewParameterProvider
                     getMenuItems(
                         topSite = topSite,
                         onOpenInPrivateTabClicked = interactor::onOpenInPrivateTabClicked,
-                        onEditTopSiteClicked = interactor::onEditTopSiteClicked,
+                        onEditTopSiteClicked = {},
                         onRemoveTopSiteClicked = interactor::onRemoveTopSiteClicked,
                         onSettingsClicked = interactor::onSettingsClicked,
                         onSponsorPrivacyClicked = interactor::onSponsorPrivacyClicked,

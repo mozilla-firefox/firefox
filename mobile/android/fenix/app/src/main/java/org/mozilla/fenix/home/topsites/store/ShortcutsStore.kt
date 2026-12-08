@@ -35,6 +35,9 @@ private fun reducer(state: ShortcutsState, action: ShortcutsAction): ShortcutsSt
 
         is ShortcutsAction.ShowAddShortcutDialog -> state.copy(dialogState = DialogState.AddShortcut)
 
+        is ShortcutsAction.ShowEditShortcutDialog ->
+            state.copy(dialogState = DialogState.EditShortcut(topSite = action.topSite))
+
         is ShortcutsAction.CloseDialog -> state.copy(dialogState = DialogState.Closed)
     }
 }

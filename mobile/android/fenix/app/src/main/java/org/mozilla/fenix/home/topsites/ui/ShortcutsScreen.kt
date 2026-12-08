@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.utils.BackInvokedHandler
+import mozilla.components.feature.top.sites.TopSite
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.home.fake.FakeHomepagePreview
@@ -97,6 +98,7 @@ fun ShortcutsScreen(
             paddingValues = paddingValues,
             interactor = interactor,
             onAddShortcutClicked = { store.dispatch(ShortcutsAction.ShowAddShortcutBottomSheet) },
+            onEditTopSiteClicked = { topSite -> store.dispatch(ShortcutsAction.ShowEditShortcutDialog(topSite)) },
         )
     }
 
@@ -123,6 +125,10 @@ fun ShortcutsScreen(
                 )
             )
         },
+        onUpdateShortcut = { topSite, title, url ->
+            interactor.onSaveTopSite(topSite = topSite, title = title, url = url)
+            store.dispatch(ShortcutsAction.CloseDialog)
+        },
     )
 }
 
@@ -132,6 +138,7 @@ private fun ShortcutsScreenContent(
     paddingValues: PaddingValues,
     interactor: TopSiteInteractor,
     onAddShortcutClicked: () -> Unit,
+    onEditTopSiteClicked: (topSite: TopSite) -> Unit,
 ) {
     Column(
         modifier = Modifier.padding(paddingValues).imePadding(),
@@ -146,7 +153,7 @@ private fun ShortcutsScreenContent(
                 getMenuItems(
                     topSite = topSite,
                     onOpenInPrivateTabClicked = interactor::onOpenInPrivateTabClicked,
-                    onEditTopSiteClicked = interactor::onEditTopSiteClicked,
+                    onEditTopSiteClicked = onEditTopSiteClicked,
                     onRemoveTopSiteClicked = interactor::onRemoveTopSiteClicked,
                     onSettingsClicked = interactor::onSettingsClicked,
                     onSponsorPrivacyClicked = interactor::onSponsorPrivacyClicked,
@@ -172,6 +179,7 @@ private fun ShortcutsDialog(
     onAddWebsiteClicked: () -> Unit,
     onSaveShortcut: (title: String, url: String) -> Unit,
     onAddPopularSiteClick: (PopularSite) -> Unit,
+    onUpdateShortcut: (topSite: TopSite, title: String, url: String) -> Unit,
 ) {
     when (dialogState) {
         DialogState.AddShortcutBottomSheet -> {
@@ -187,6 +195,14 @@ private fun ShortcutsDialog(
             AddShortcutDialog(
                 onDismiss = onDismiss,
                 onConfirm = onSaveShortcut,
+            )
+        }
+
+        is DialogState.EditShortcut -> {
+            EditShortcutDialog(
+                topSite = dialogState.topSite,
+                onDismiss = onDismiss,
+                onConfirm = { title, url -> onUpdateShortcut(dialogState.topSite, title, url) },
             )
         }
 

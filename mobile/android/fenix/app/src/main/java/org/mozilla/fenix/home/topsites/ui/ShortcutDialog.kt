@@ -20,24 +20,81 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
 import mozilla.components.compose.base.button.TextButton
 import mozilla.components.compose.base.textfield.TextField
+import mozilla.components.feature.top.sites.TopSite
 import mozilla.components.support.ktx.kotlin.isUrl
 import mozilla.components.support.ktx.kotlin.toNormalizedUrl
 import org.mozilla.fenix.R
+import org.mozilla.fenix.home.topsites.TopSitesTestTag
 import org.mozilla.fenix.theme.FirefoxTheme
 
+/**
+ * Dialog for adding a new shortcut.
+ *
+ * @param onDismiss Invoked when the user dismisses the dialog.
+ * @param onConfirm Invoked when the user clicks on "Save" with a valid URL.
+ */
 @Composable
 internal fun AddShortcutDialog(
     onDismiss: () -> Unit,
     onConfirm: (title: String, url: String) -> Unit,
 ) {
-    var url by remember { mutableStateOf("") }
-    var shortcutName by remember { mutableStateOf("") }
+    ShortcutDialog(
+        title = stringResource(R.string.homepage_shortcuts_add_website_title),
+        initialUrl = "",
+        initialName = "",
+        onDismiss = onDismiss,
+        onConfirm = onConfirm,
+    )
+}
+
+/**
+ * Dialog for editing the title and URL of an existing shortcut.
+ *
+ * @param topSite The [TopSite] being edited.
+ * @param onDismiss Invoked when the user dismisses the dialog.
+ * @param onConfirm Invoked when the user clicks on "Save" with a valid URL.
+ */
+@Composable
+internal fun EditShortcutDialog(
+    topSite: TopSite,
+    onDismiss: () -> Unit,
+    onConfirm: (title: String, url: String) -> Unit,
+) {
+    ShortcutDialog(
+        title = stringResource(R.string.top_sites_edit_dialog_title),
+        initialUrl = topSite.url,
+        initialName = topSite.title.orEmpty(),
+        onDismiss = onDismiss,
+        onConfirm = onConfirm,
+    )
+}
+
+/**
+ * Dialog used for adding and editing a shortcut.
+ *
+ * @param title The title of the dialog.
+ * @param initialUrl The initial value of the URL field.
+ * @param initialName The initial value of the name field.
+ * @param onDismiss Invoked when the user dismisses the dialog.
+ * @param onConfirm Invoked when the user clicks on "Save" with a valid URL.
+ */
+@Composable
+private fun ShortcutDialog(
+    title: String,
+    initialUrl: String,
+    initialName: String,
+    onDismiss: () -> Unit,
+    onConfirm: (title: String, url: String) -> Unit,
+) {
+    var url by remember { mutableStateOf(initialUrl) }
+    var shortcutName by remember { mutableStateOf(initialName) }
     var urlError by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
 
@@ -49,12 +106,12 @@ internal fun AddShortcutDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = stringResource(R.string.homepage_shortcuts_add_website_title),
+                text = title,
                 style = FirefoxTheme.typography.headline5,
             )
         },
         text = {
-            AddShortcutDialogContent(
+            ShortcutDialogContent(
                 url = url,
                 urlError = urlError,
                 shortcutName = shortcutName,
@@ -76,7 +133,8 @@ internal fun AddShortcutDialog(
                         urlError = true
                     }
                 },
-                enabled = url.isNotBlank() && shortcutName.isNotBlank(),
+                enabled = url.isNotBlank(),
+                modifier = Modifier.testTag(TopSitesTestTag.SHORTCUT_DIALOG_SAVE),
             )
         },
         dismissButton = {
@@ -89,7 +147,7 @@ internal fun AddShortcutDialog(
 }
 
 @Composable
-private fun AddShortcutDialogContent(
+private fun ShortcutDialogContent(
     url: String,
     urlError: Boolean,
     shortcutName: String,
@@ -106,7 +164,7 @@ private fun AddShortcutDialogContent(
             label = stringResource(R.string.top_sites_edit_dialog_url_title),
             isError = urlError,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            modifier = Modifier.focusRequester(focusRequester),
+            modifier = Modifier.focusRequester(focusRequester).testTag(TopSitesTestTag.SHORTCUT_DIALOG_URL),
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -117,6 +175,7 @@ private fun AddShortcutDialogContent(
             placeholder = "",
             errorText = "",
             label = stringResource(R.string.shortcut_name_hint),
+            modifier = Modifier.testTag(TopSitesTestTag.SHORTCUT_DIALOG_NAME),
         )
     }
 }
@@ -127,6 +186,26 @@ private fun AddShortcutDialogPreview() {
     FirefoxTheme {
         Surface {
             AddShortcutDialog(
+                onDismiss = {},
+                onConfirm = { _, _ -> },
+            )
+        }
+    }
+}
+
+@Composable
+@FlexibleWindowLightDarkPreview
+private fun EditShortcutDialogPreview() {
+    FirefoxTheme {
+        Surface {
+            EditShortcutDialog(
+                topSite =
+                    TopSite.Pinned(
+                        id = 1L,
+                        title = "Mozilla",
+                        url = "https://www.mozilla.org",
+                        createdAt = 0L,
+                    ),
                 onDismiss = {},
                 onConfirm = { _, _ -> },
             )

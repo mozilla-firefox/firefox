@@ -202,7 +202,7 @@ class TopSitesTest {
                 verifyTopSiteContextMenuItems()
             }
             .editTopSite(newPageTitle, "gl") {
-                verifyTopSiteContextMenuUrlErrorMessage()
+                verifyInvalidUrlError()
             }
     }
 

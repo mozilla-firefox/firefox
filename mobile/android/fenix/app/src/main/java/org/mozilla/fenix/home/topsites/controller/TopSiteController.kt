@@ -5,18 +5,9 @@
 package org.mozilla.fenix.home.topsites.controller
 
 import android.app.Activity
-import android.content.res.ColorStateList
-import android.view.LayoutInflater
-import android.widget.EditText
 import androidx.annotation.VisibleForTesting
-import androidx.appcompat.R as appcompatR
-import androidx.appcompat.app.AlertDialog
 import androidx.core.net.toUri
-import androidx.core.widget.addTextChangedListener
 import androidx.navigation.NavController
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.textfield.TextInputLayout
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -32,12 +23,6 @@ import mozilla.components.feature.top.sites.DefaultTopSitesProvider
 import mozilla.components.feature.top.sites.TopSite
 import mozilla.components.feature.top.sites.TopSitesUseCases
 import mozilla.components.service.mars.MozAdsUseCases
-import mozilla.components.support.ktx.android.content.getColorFromAttr
-import mozilla.components.support.ktx.android.view.showKeyboard
-import mozilla.components.support.ktx.kotlin.isUrl
-import mozilla.components.support.ktx.kotlin.toNormalizedUrl
-import mozilla.components.ui.icons.R as iconsR
-import mozilla.components.ui.widgets.withCenterAlignedButtons
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.Pings
 import org.mozilla.fenix.GleanMetrics.ShortcutsLibrary
@@ -72,8 +57,8 @@ interface TopSiteController {
     /** @see [TopSiteInteractor.onOpenInPrivateTabClicked] */
     fun handleOpenInPrivateTabClicked(topSite: TopSite)
 
-    /** @see [TopSiteInteractor.onEditTopSiteClicked] */
-    fun handleEditTopSiteClicked(topSite: TopSite)
+    /** @see [TopSiteInteractor.onSaveTopSite] */
+    fun handleSaveTopSite(topSite: TopSite, title: String, url: String)
 
     /** @see [TopSiteInteractor.onRemoveTopSiteClicked] */
     fun handleRemoveTopSiteClicked(topSite: TopSite)
@@ -154,62 +139,13 @@ class DefaultTopSiteController(
         )
     }
 
-    override fun handleEditTopSiteClicked(topSite: TopSite) {
-        activity.let {
-            val customLayout = LayoutInflater.from(it).inflate(R.layout.top_sites_edit_dialog, null)
-            val titleEditText = customLayout.findViewById<EditText>(R.id.top_site_title)
-            val urlEditText = customLayout.findViewById<TextInputEditText>(R.id.top_site_url)
-            val urlLayout = customLayout.findViewById<TextInputLayout>(R.id.top_site_url_layout)
-
-            titleEditText.setText(topSite.title)
-            urlEditText.setText(topSite.url)
-
-            MaterialAlertDialogBuilder(it)
-                .apply {
-                    setTitle(R.string.top_sites_edit_dialog_title)
-                    setView(customLayout)
-                    setPositiveButton(R.string.top_sites_edit_dialog_save) { _, _ -> }
-                    setNegativeButton(R.string.top_sites_rename_dialog_cancel) { dialog, _ ->
-                        dialog.cancel()
-                    }
-                }
-                .show()
-                .withCenterAlignedButtons()
-                .also { dialog ->
-                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                        val urlText = urlEditText.text.toString()
-
-                        if (urlText.isUrl()) {
-                            viewLifecycleScope.launch {
-                                updateTopSite(
-                                    topSite = topSite,
-                                    title = titleEditText.text.toString(),
-                                    url = urlText.toNormalizedUrl(),
-                                )
-                            }
-
-                            dialog.dismiss()
-                        } else {
-                            val criticalColor =
-                                ColorStateList.valueOf(activity.getColorFromAttr(appcompatR.attr.colorError))
-                            urlLayout.setErrorIconTintList(criticalColor)
-                            urlLayout.setErrorTextColor(criticalColor)
-                            urlLayout.boxStrokeErrorColor = criticalColor
-
-                            urlLayout.error = activity.resources.getString(R.string.top_sites_edit_dialog_url_error)
-
-                            urlLayout.setErrorIconDrawable(iconsR.drawable.mozac_ic_warning_fill_24)
-                        }
-                    }
-
-                    urlEditText.addTextChangedListener {
-                        urlLayout.error = null
-                        urlLayout.errorIconDrawable = null
-                    }
-
-                    titleEditText.setSelection(0, titleEditText.text.length)
-                    titleEditText.showKeyboard()
-                }
+    override fun handleSaveTopSite(topSite: TopSite, title: String, url: String) {
+        viewLifecycleScope.launch {
+            updateTopSite(
+                topSite = topSite,
+                title = title,
+                url = url,
+            )
         }
     }
 

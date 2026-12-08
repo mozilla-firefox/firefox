@@ -3295,12 +3295,8 @@
     <string name="top_sites_toggle_top_recent_sites_4">Shortcuts</string>
     <!-- Label for the preference to show frequently visited sites as shortcuts on the browser homepage -->
     <string name="top_sites_toggle_frequently_visited_sites">Frequently visited sites</string>
-    <!-- Title text displayed in the rename top site dialog. -->
-    <string name="top_sites_rename_dialog_title">Name</string>
     <!-- Hint for renaming title of a shortcut -->
     <string name="shortcut_name_hint">Shortcut name</string>
-    <!-- Hint for editing URL of a shortcut. -->
-    <string name="shortcut_url_hint">Shortcut URL</string>
     <!-- Dialog button text for canceling the rename top site prompt. -->
     <string name="top_sites_rename_dialog_cancel">Cancel</string>
     <!-- Text for the menu button to open the homepage settings. -->

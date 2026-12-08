@@ -58,10 +58,8 @@ import org.mozilla.fenix.helpers.MatcherHelper.itemWithClassNameAndIndex
 import org.mozilla.fenix.helpers.MatcherHelper.itemWithDescription
 import org.mozilla.fenix.helpers.MatcherHelper.itemWithResId
 import org.mozilla.fenix.helpers.MatcherHelper.itemWithResIdAndIndex
-import org.mozilla.fenix.helpers.MatcherHelper.itemWithResIdContainingText
 import org.mozilla.fenix.helpers.TestAssetHelper.waitingTime
 import org.mozilla.fenix.helpers.TestAssetHelper.waitingTimeLong
-import org.mozilla.fenix.helpers.TestAssetHelper.waitingTimeShort
 import org.mozilla.fenix.helpers.TestHelper.appName
 import org.mozilla.fenix.helpers.TestHelper.mDevice
 import org.mozilla.fenix.helpers.TestHelper.openMainMenuAndAwaitBottomSheet
@@ -292,10 +290,6 @@ class HomeScreenRobot(private val composeTestRule: ComposeTestRule) {
         Log.i(TAG, "verifyTopSiteContextMenuRemoveButton: Trying to verify that the \"Remove\" menu button exists")
         this@HomeScreenRobot.composeTestRule.contextMenuItemRemove().assertExists()
         Log.i(TAG, "verifyTopSiteContextMenuRemoveButton: Verified that the \"Remove\" menu button exists")
-    }
-
-    fun verifyTopSiteContextMenuUrlErrorMessage() {
-        assertUIObjectExists(itemContainingText(getStringResource(R.string.top_sites_edit_dialog_url_error)))
     }
 
     fun verifyContinueSectionIsDisplayed() {
@@ -969,24 +963,14 @@ class HomeScreenRobot(private val composeTestRule: ComposeTestRule) {
             Log.i(TAG, "editTopSite: Trying to click the \"Edit\" menu button")
             composeTestRule.contextMenuItemEdit().performClick()
             Log.i(TAG, "editTopSite: Clicked the \"Edit\" menu button")
-            itemWithResId("$packageName:id/top_site_title").also {
-                Log.i(TAG, "editTopSite: Waiting for $waitingTimeShort ms for top site name text box to exist")
-                it.waitForExists(waitingTimeShort)
-                Log.i(TAG, "editTopSite: Waited for $waitingTimeShort ms for top site name text box to exist")
-                Log.i(TAG, "editTopSite: Trying to set top site name text box text to: $title")
-                it.setText(title)
-                Log.i(TAG, "editTopSite: Top site name text box text was set to: $title")
-            }
-            itemWithResId("$packageName:id/top_site_url").also {
-                Log.i(TAG, "editTopSite: Waiting for $waitingTimeShort ms for top site url text box to exist")
-                it.waitForExists(waitingTimeShort)
-                Log.i(TAG, "editTopSite: Waited for $waitingTimeShort ms for top site url text box to exist")
-                Log.i(TAG, "editTopSite: Trying to set top site url text box text to: $url")
-                it.setText(url)
-                Log.i(TAG, "editTopSite: Top site url text box text was set to: $url")
-            }
+            Log.i(TAG, "editTopSite: Trying to set top site name text box text to: $title")
+            composeTestRule.onNodeWithTag(TopSitesTestTag.SHORTCUT_DIALOG_NAME).performTextReplacement(title)
+            Log.i(TAG, "editTopSite: Top site name text box text was set to: $title")
+            Log.i(TAG, "editTopSite: Trying to set top site url text box text to: $url")
+            composeTestRule.onNodeWithTag(TopSitesTestTag.SHORTCUT_DIALOG_URL).performTextReplacement(url)
+            Log.i(TAG, "editTopSite: Top site url text box text was set to: $url")
             Log.i(TAG, "editTopSite: Trying to click the \"Save\" dialog button")
-            itemWithResIdContainingText("android:id/button1", "Save").click()
+            composeTestRule.onNodeWithTag(TopSitesTestTag.SHORTCUT_DIALOG_SAVE).performClick()
             Log.i(TAG, "editTopSite: Clicked the \"Save\" dialog button")
 
             HomeScreenRobot(composeTestRule).interact()
