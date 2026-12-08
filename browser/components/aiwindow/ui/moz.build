@@ -55,6 +55,7 @@ MOZ_SRC_FILES += [
     "modules/AgentPageDetector.sys.mjs",
     "modules/AgentUI.sys.mjs",
     "modules/AITabConstants.sys.mjs",
+    "modules/AITabCreationNotification.sys.mjs",
     "modules/AITabHeadingFont.sys.mjs",
     "modules/AITabMigrations.sys.mjs",
     "modules/AITabPageTypes.sys.mjs",
