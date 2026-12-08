@@ -50,6 +50,9 @@ APZBridgeChild::APZBridgeChild(const uint64_t& aProcessToken)
 APZBridgeChild::~APZBridgeChild() = default;
 
 void APZBridgeChild::SetCompositorSession(RemoteCompositorSession* aSession) {
+  // Exactly one of mCompositorSession and aSession must be null (i.e. either
+  // we're setting mCompositorSession or we're clearing it).
+  MOZ_RELEASE_ASSERT(!mCompositorSession ^ !aSession);
   mCompositorSession = aSession;
 }
 

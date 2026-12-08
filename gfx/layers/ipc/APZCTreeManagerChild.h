@@ -58,7 +58,6 @@ class APZCTreeManagerChild final : public IAPZCTreeManager,
   virtual ~APZCTreeManagerChild();
 
  private:
-  MOZ_NON_OWNING_REF RemoteCompositorSession* mCompositorSession;
   RefPtr<APZBridgeChild> mBridge;
 };
 
