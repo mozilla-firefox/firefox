@@ -167,6 +167,13 @@ abstract class EngineSession(private val delegate: Observable<Observer> = Observ
         fun onEnterPictureInPicture(session: EngineSession, videoDetails: PictureInPictureVideoDetails) = Unit
 
         /**
+         * The video shown in the picture-in-picture window changed size.
+         *
+         * @param videoDetails details of the video at its new size.
+         */
+        fun onPictureInPictureResized(videoDetails: PictureInPictureVideoDetails) = Unit
+
+        /**
          * The engine is done with a [requestPictureInPicture] call, whether the window is showing the video by then or
          * the request was ignored or failed.
          */

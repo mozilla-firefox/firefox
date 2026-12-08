@@ -161,6 +161,20 @@ class PictureInPictureStateReducerTest {
     }
 
     @Test
+    fun `GIVEN a window renders a session WHEN UpdateDetailsAction is dispatched THEN only the details of its tab are updated`() {
+        val state = BrowserState(pictureInPictureWindow = PictureInPictureWindowState(session = session))
+        val resized = PictureInPictureVideoDetails(videoWidth = 1080, videoHeight = 1920)
+
+        val otherTabResult =
+            PictureInPictureStateReducer.reduce(state, PictureInPictureAction.UpdateDetailsAction("other", resized))
+        val sameTabResult =
+            PictureInPictureStateReducer.reduce(state, PictureInPictureAction.UpdateDetailsAction("tab", resized))
+
+        assertEquals(session, otherTabResult.pictureInPictureWindow.session)
+        assertEquals(session.copy(videoDetails = resized), sameTabResult.pictureInPictureWindow.session)
+    }
+
+    @Test
     fun `GIVEN the window is up WHEN CloseWindowAction is dispatched THEN the window state is cleared`() {
         val state = BrowserState(pictureInPictureWindow = PictureInPictureWindowState(session = session))
 

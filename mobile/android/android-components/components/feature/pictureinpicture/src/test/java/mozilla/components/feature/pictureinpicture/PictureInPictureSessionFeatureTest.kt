@@ -50,6 +50,7 @@ class PictureInPictureSessionFeatureTest {
     private var videoGoneCount = 0
     private val returnedTabIds = mutableListOf<String>()
     private var isAppInForeground = false
+    private var changedParamsCount = 0
     private val feature =
         PictureInPictureSessionFeature(
             store = store,
@@ -59,6 +60,7 @@ class PictureInPictureSessionFeatureTest {
             onReturnToTab = { returnedTabIds.add(it) },
             pictureInPictureUseCases = PictureInPictureUseCases(store),
             isAppInForeground = { isAppInForeground },
+            onPictureInPictureParamsChanged = { changedParamsCount++ },
         )
 
     @Test
@@ -255,6 +257,44 @@ class PictureInPictureSessionFeatureTest {
         }
     }
 
+    @Test
+    fun `GIVEN the window is in picture-in-picture mode WHEN the video is resized THEN the params are updated without rendering again`() {
+        val engineSession: EngineSession = mock()
+        request("tab")
+        enter("tab", engineSession)
+        feature.onPictureInPictureModeChanged(true)
+        changedParamsCount = 0
+
+        resize("tab", PictureInPictureVideoDetails(videoWidth = 1080, videoHeight = 1920))
+
+        assertEquals(1, changedParamsCount)
+        verify(engineView, times(1)).render(engineSession)
+    }
+
+    @Test
+    fun `GIVEN the window is in picture-in-picture mode WHEN another session with a different size replaces the shown one THEN the params are updated`() {
+        request("tab")
+        enter("tab", mock())
+        feature.onPictureInPictureModeChanged(true)
+        changedParamsCount = 0
+
+        enter("other", mock(), PictureInPictureVideoDetails(videoWidth = 640, videoHeight = 480))
+
+        assertEquals(1, changedParamsCount)
+    }
+
+    @Test
+    fun `GIVEN the window is in picture-in-picture mode WHEN another session with the same size replaces the shown one THEN the params are not updated`() {
+        request("tab")
+        enter("tab", mock())
+        feature.onPictureInPictureModeChanged(true)
+        changedParamsCount = 0
+
+        enter("other", mock())
+
+        assertEquals(0, changedParamsCount)
+    }
+
     private fun request(tabId: String) {
         store.dispatch(PictureInPictureAction.RequestAction(tabId))
         feature.start()
@@ -284,14 +324,18 @@ class PictureInPictureSessionFeatureTest {
         assertEquals(Rational(100, 239), aspectRatioFor(1000, 4000))
     }
 
-    private fun enter(tabId: String, engineSession: EngineSession) {
-        store.dispatch(
-            PictureInPictureAction.EnterAction(
-                tabId,
-                engineSession,
-                PictureInPictureVideoDetails(videoWidth = 1920, videoHeight = 1080),
-            )
-        )
+    private fun enter(
+        tabId: String,
+        engineSession: EngineSession,
+        videoDetails: PictureInPictureVideoDetails =
+            PictureInPictureVideoDetails(videoWidth = 1920, videoHeight = 1080),
+    ) {
+        store.dispatch(PictureInPictureAction.EnterAction(tabId, engineSession, videoDetails))
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    private fun resize(tabId: String, videoDetails: PictureInPictureVideoDetails) {
+        store.dispatch(PictureInPictureAction.UpdateDetailsAction(tabId, videoDetails))
         testDispatcher.scheduler.advanceUntilIdle()
     }
 }

@@ -1875,6 +1875,14 @@ class GeckoEngineSession(
             override fun onPictureInPictureAvailable(session: GeckoSession) {
                 notifyObservers { onPictureInPictureAvailable() }
             }
+
+            override fun onPictureInPictureResized(
+                session: GeckoSession,
+                videoDetails: PictureInPictureController.VideoDetails,
+            ) {
+                val details = PictureInPictureVideoDetails(videoDetails.videoWidth, videoDetails.videoHeight)
+                notifyObservers { onPictureInPictureResized(details) }
+            }
         }
 
     /**

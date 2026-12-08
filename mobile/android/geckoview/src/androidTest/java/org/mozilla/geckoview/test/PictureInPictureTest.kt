@@ -7,6 +7,7 @@ import androidx.annotation.OptIn
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.not
 import org.hamcrest.Matchers.nullValue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -607,6 +608,35 @@ class PictureInPictureTest : BaseSessionTest() {
 
     @WithDisplay(width = 100, height = 100)
     @Test
+    fun resizingTheVideoInTheWindowNotifiesDelegate() {
+        val delegate = registerDelegate()
+        val source = startPictureInPicture(delegate).source
+        val originalWidth = source.videoDimension("videoWidth")
+        val originalHeight = source.videoDimension("videoHeight")
+
+        source.evaluateJS("document.querySelector('video').src = 'videos/short.mp4'")
+        source.playVideo()
+        val resizedWidth = source.videoDimension("videoWidth")
+        val resizedHeight = source.videoDimension("videoHeight")
+        assertThat(
+            "The replacement video must have another size for this test to mean anything",
+            resizedWidth to resizedHeight,
+            not(equalTo(originalWidth to originalHeight)),
+        )
+
+        UiThreadUtils.waitForCondition(
+            { delegate.resizedDetails.isNotEmpty() },
+            sessionRule.env.defaultTimeoutMillis,
+        )
+        val details = delegate.resizedDetails.last()
+        assertThat("The new video width should be provided", details.videoWidth, equalTo(resizedWidth))
+        assertThat("The new video height should be provided", details.videoHeight, equalTo(resizedHeight))
+
+        sessionRule.waitForResult(source.sessionPictureInPicture.exit())
+    }
+
+    @WithDisplay(width = 100, height = 100)
+    @Test
     fun aRequestFromAnotherTabReplacesTheOpenWindow() {
         val delegate = registerDelegate()
 
@@ -762,6 +792,7 @@ class PictureInPictureTest : BaseSessionTest() {
         var enterCount = 0
         var exitCount = 0
         var placementToken = ""
+        val resizedDetails = mutableListOf<PictureInPictureController.VideoDetails>()
 
         override fun onEnterPictureInPicture(
             session: GeckoSession,
@@ -774,6 +805,13 @@ class PictureInPictureTest : BaseSessionTest() {
 
         override fun onExitPictureInPicture(session: GeckoSession) {
             exitCount++
+        }
+
+        override fun onPictureInPictureResized(
+            session: GeckoSession,
+            videoDetails: PictureInPictureController.VideoDetails,
+        ) {
+            resizedDetails.add(videoDetails)
         }
     }
 
@@ -857,6 +895,9 @@ class PictureInPictureTest : BaseSessionTest() {
         this.evaluateJS("document.querySelector('video').loop = true; document.querySelector('video').play()")
         playing.value
     }
+
+    private fun GeckoSession.videoDimension(name: String) =
+        (evaluateJS("document.querySelector('video').$name") as Double).toInt()
 
     private fun GeckoSession.pauseVideo() {
         val paused =

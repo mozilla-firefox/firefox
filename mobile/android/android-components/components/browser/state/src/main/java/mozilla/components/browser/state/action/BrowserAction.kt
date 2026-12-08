@@ -1553,6 +1553,16 @@ sealed class PictureInPictureAction : BrowserAction() {
         val videoDetails: PictureInPictureVideoDetails,
     ) : PictureInPictureAction(), ActionWithTab
 
+    /**
+     * The video of the tab with the given [tabId] shown in the picture-in-picture window changed size.
+     *
+     * @property videoDetails Details of the video at its new size.
+     */
+    data class UpdateDetailsAction(
+        override val tabId: String,
+        val videoDetails: PictureInPictureVideoDetails,
+    ) : PictureInPictureAction(), ActionWithTab
+
     /** The engine takes the video of the tab with the given [tabId] out of picture-in-picture. */
     data class ExitAction(override val tabId: String) : PictureInPictureAction(), ActionWithTab
 

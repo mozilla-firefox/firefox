@@ -2611,6 +2611,7 @@ package org.mozilla.geckoview {
     method @UiThread default public void onEnterPictureInPicture(@NonNull GeckoSession, @NonNull String, @NonNull PictureInPictureController.VideoDetails);
     method @UiThread default public void onExitPictureInPicture(@NonNull GeckoSession);
     method @UiThread default public void onPictureInPictureAvailable(@NonNull GeckoSession);
+    method @UiThread default public void onPictureInPictureResized(@NonNull GeckoSession, @NonNull PictureInPictureController.VideoDetails);
   }
 
   public static class PictureInPictureController.VideoDetails {

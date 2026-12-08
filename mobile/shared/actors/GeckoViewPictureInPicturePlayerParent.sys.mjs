@@ -26,6 +26,13 @@ export class GeckoViewPictureInPicturePlayerParent extends GeckoViewActorParent 
           this.browser
         );
       }
+      case "PictureInPicture:Resize": {
+        lazy.GeckoViewPictureInPictureController.onResized(
+          this.browser,
+          msg.data
+        );
+        return null;
+      }
       default: {
         debug`ignoring player message ${msg.name}`;
         return null;

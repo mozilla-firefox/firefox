@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.pictureinpicture
 
+import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -72,6 +73,7 @@ abstract class AbstractPictureInPictureActivity : AppCompatActivity() {
                 onReturnToTab = ::onReturnToTab,
                 pictureInPictureUseCases = pictureInPictureUseCases,
                 isAppInForeground = ::isAppInForeground,
+                onPictureInPictureParamsChanged = ::updatePictureInPictureParams,
             ),
             owner = this,
             view = engineView.asView(),
@@ -102,6 +104,15 @@ abstract class AbstractPictureInPictureActivity : AppCompatActivity() {
             logger.warn("Aspect ratio refused, not entering picture-in-picture mode", e)
             crashReporter?.submitCaughtException(e)
             false
+        }
+    }
+
+    private fun updatePictureInPictureParams(params: PictureInPictureParams) {
+        try {
+            setPictureInPictureParams(params)
+        } catch (e: IllegalArgumentException) {
+            logger.warn("Aspect ratio refused, keeping the current picture-in-picture parameters", e)
+            crashReporter?.submitCaughtException(e)
         }
     }
 

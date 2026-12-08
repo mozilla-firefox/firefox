@@ -33,6 +33,8 @@ import mozilla.components.support.base.feature.LifecycleAwareFeature
  * @param mainDispatcher Dispatcher the browser state is observed on.
  * @param onVideoGone Invoked once the engine says the video being shown is gone.
  * @param onReturnToTab Invoked with the ID of the tab the video comes from when the user expands the window.
+ * @param onPictureInPictureParamsChanged Invoked with the new parameters of the window when the size of the video shown
+ *   changes.
  */
 class PictureInPictureSessionFeature(
     private val store: BrowserStore,
@@ -42,6 +44,7 @@ class PictureInPictureSessionFeature(
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
     private val onVideoGone: () -> Unit,
     private val onReturnToTab: (tabId: String) -> Unit = {},
+    private val onPictureInPictureParamsChanged: (PictureInPictureParams) -> Unit = {},
 ) : LifecycleAwareFeature {
     private var scope: CoroutineScope? = null
     private var renderedSession: PictureInPictureSession? = null
@@ -100,7 +103,8 @@ class PictureInPictureSessionFeature(
     private fun update(window: PictureInPictureWindowState) {
         val session = window.session
         val isWindowClosed = session == null && window.requestedTabId == null
-        val hasNewSession = session != null && session != renderedSession
+        val previousSession = renderedSession
+        val hasNewSession = session != null && session.engineSession != previousSession?.engineSession
         when {
             isWindowClosed -> {
                 renderedSession = null
@@ -111,7 +115,12 @@ class PictureInPictureSessionFeature(
                 engineView.render(session.engineSession)
                 session.engineSession.onPipModeChanged(isInPictureInPictureMode)
             }
+            session != null -> renderedSession = session
             else -> Unit
+        }
+        val hasNewVideoDetails = session != null && session.videoDetails != previousSession?.videoDetails
+        if (hasNewVideoDetails) {
+            onPictureInPictureParamsChanged(buildPictureInPictureParams())
         }
     }
 

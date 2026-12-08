@@ -159,6 +159,22 @@ export const GeckoViewPictureInPictureController = {
     return Promise.resolve();
   },
 
+  // Called when the video the window `playerBrowser` clones changes size, as when a page
+  // plays another video in the same element. Tells the embedder so it can fit the window to it.
+  onResized(playerBrowser, { videoWidth, videoHeight }) {
+    if (
+      gPiP?.state !== "active" ||
+      gPiP.playerBrowser !== playerBrowser ||
+      videoWidth <= 0 ||
+      videoHeight <= 0
+    ) {
+      return;
+    }
+    gPiP.sourceDispatcher.sendRequest("GeckoView:PictureInPicture:Resize", {
+      videoDetails: { videoWidth, videoHeight },
+    });
+  },
+
   // Drops the state of the window `playerBrowser` hosts. A player that is not the active one
   // belongs to a window that was already replaced, so it leaves the state alone. Returns the
   // source session's dispatcher, or null if there was nothing to drop.
