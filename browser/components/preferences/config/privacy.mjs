@@ -7,16 +7,12 @@
 import { ADDITIONAL_LOCATIONS_AVAILABLE } from "chrome://browser/content/ipprotection/ipprotection-constants.mjs";
 import { DefaultBrowserHelper } from "chrome://browser/content/preferences/DefaultBrowserHelper.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
+import { SAVE_PASSWORDS } from "chrome://browser/content/preferences/settings/passwords.mjs";
+import {
+  POPUP_POLICY,
+  WARN_ADDON_INSTALL,
+} from "chrome://browser/content/preferences/settings/permissions.mjs";
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
-
-// These register preferences and settings that privacy settings depend on,
-// such as savePasswords and the prefs behind the configuration warnings.
-for (let uri of [
-  "chrome://browser/content/preferences/config/permissions-data.mjs",
-  "chrome://browser/content/preferences/config/passwords-autofill.mjs",
-]) {
-  ChromeUtils.importESModule(uri, { global: "current" });
-}
 
 const XPCOMUtils = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
@@ -1491,9 +1487,10 @@ class WarningSettingConfig {
    *
    * @param {string} id - The unique setting ID for the setting created by this config
    * @param {{[key: string]: string}} prefMapping - A map from member name (to be used in the
-   * `problematic` arg's arg) to pref string, containing all of the preferences this Setting
-   * relies upon. On setup, this object will create properties for each entry here, where the
-   * value is the result of Preferences.get(key).
+   * `problematic` arg's arg) to pref string or setting ID, containing all of the preferences
+   * this Setting relies upon. On setup, this object will create properties for each entry
+   * here, where the value is the Preference of that setting if the entry is a registered
+   * setting ID, or the result of Preferences.get(key) otherwise.
    * @param {problematicCallback} problematic - How we determine whether or not to show this
    * setting initially
    * @param {boolean} isDismissable - A boolean indicating whether or not we should support dismissing
@@ -1560,8 +1557,10 @@ class WarningSettingConfig {
    * @returns {() => any} a function that cleans up the state from this Setting, namely pref change listeners.
    */
   setup(emitChange) {
-    for (let [getter, prefId] of Object.entries(this.prefMapping)) {
-      this[getter] = Preferences.get(prefId);
+    for (let [getter, prefOrSettingId] of Object.entries(this.prefMapping)) {
+      this[getter] =
+        Preferences.getSetting(prefOrSettingId)?.pref ??
+        Preferences.get(prefOrSettingId);
       this[getter].on("change", emitChange);
     }
 
@@ -1667,7 +1666,7 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
     new WarningSettingConfig(
       "warningPasswordManager",
       {
-        enabled: "signon.rememberSignons",
+        enabled: SAVE_PASSWORDS,
       },
       ({ enabled }) => !enabled.value && !enabled.locked,
       true,
@@ -1679,7 +1678,7 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
     new WarningSettingConfig(
       "warningPopupBlocker",
       {
-        enabled: "dom.disable_open_during_load",
+        enabled: POPUP_POLICY,
       },
       ({ enabled }) => !enabled.value && !enabled.locked,
       true
@@ -1690,7 +1689,7 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
     new WarningSettingConfig(
       "warningExtensionInstall",
       {
-        blockInstalls: "xpinstall.whitelist.required",
+        blockInstalls: WARN_ADDON_INSTALL,
       },
       ({ blockInstalls }) => !blockInstalls.value && !blockInstalls.locked,
       true
@@ -2483,7 +2482,7 @@ Preferences.addSetting({
 });
 Preferences.addSetting({
   id: "relayIntegration",
-  deps: ["savePasswords", "relayFeature"],
+  deps: [SAVE_PASSWORDS, "relayFeature"],
   visible: () => {
     return lazy.FirefoxRelay.isAvailable;
   },

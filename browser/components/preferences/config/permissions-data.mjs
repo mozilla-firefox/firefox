@@ -8,6 +8,10 @@ import {
   getNotificationPermissions,
   isNotificationChange,
 } from "chrome://browser/content/preferences/config/notification-permissions.mjs";
+import {
+  POPUP_POLICY,
+  WARN_ADDON_INSTALL,
+} from "chrome://browser/content/preferences/settings/permissions.mjs";
 
 const XPCOMUtils = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
@@ -54,11 +58,9 @@ Preferences.addAll([
   { id: "permissions.default.register-protocol-handler", type: "int" },
 
   // Popups
-  { id: "dom.disable_open_during_load", type: "bool" },
   { id: "dom.security.framebusting_intervention.enabled", type: "bool" },
 
   // Add-ons, malware, phishing
-  { id: "xpinstall.whitelist.required", type: "bool" },
   { id: PRIVACY_SEGMENTATION_PREF, type: "bool" },
   { id: BACKUP_ENABLED_ON_PROFILES_PREF_NAME, type: "string" },
 
@@ -222,10 +224,6 @@ Preferences.addSetting({
     showPermissionExceptions({ permissionType: "register-protocol-handler" }),
 });
 Preferences.addSetting({
-  id: "popupPolicy",
-  pref: "dom.disable_open_during_load",
-});
-Preferences.addSetting({
   id: "redirectPolicy",
   pref: "dom.security.framebusting_intervention.enabled",
 });
@@ -237,7 +235,7 @@ Preferences.addSetting({
 // other pref.
 Preferences.addSetting({
   id: "popupAndRedirectPolicy",
-  deps: ["popupPolicy", "redirectPolicy"],
+  deps: [POPUP_POLICY, "redirectPolicy"],
   get: (_val, deps) => {
     if (deps.popupPolicy.locked && !deps.redirectPolicy.locked) {
       return deps.redirectPolicy.value;
@@ -264,7 +262,7 @@ Preferences.addSetting({
  */
 Preferences.addSetting({
   id: "popupAndRedirectPolicyButton",
-  deps: ["popupPolicy", "redirectPolicy"],
+  deps: [POPUP_POLICY, "redirectPolicy"],
   onUserClick: () =>
     showPermissionExceptions({
       permissionType: "popup",
@@ -275,16 +273,12 @@ Preferences.addSetting({
     !redirectPolicy.value ||
     (popupPolicy.locked && redirectPolicy.locked),
 });
-Preferences.addSetting({
-  id: "warnAddonInstall",
-  pref: "xpinstall.whitelist.required",
-});
 /**
  * Displays the exceptions lists for add-on installation warnings.
  */
 Preferences.addSetting({
   id: "addonExceptions",
-  deps: ["warnAddonInstall"],
+  deps: [WARN_ADDON_INSTALL],
   onUserClick: () =>
     showPermissionExceptions({
       permissionType: "install",

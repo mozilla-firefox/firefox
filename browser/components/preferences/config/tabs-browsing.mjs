@@ -4,6 +4,13 @@
 
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
+import {
+  AI_CONTROL_DEFAULT,
+  AI_CONTROL_LINK_PREVIEWS,
+  AI_CONTROL_SIDEBAR_CHATBOT,
+  AI_CONTROL_SMART_TAB_GROUPS,
+  CHATBOT_PROVIDER,
+} from "chrome://browser/content/preferences/settings/aiFeatures.mjs";
 
 const XPCOMUtils = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
@@ -266,8 +273,8 @@ Preferences.addSetting({
   deps: [
     "tabGroups",
     "smartTabGroups",
-    "aiControlDefault",
-    "aiControlSmartTabGroups",
+    AI_CONTROL_DEFAULT,
+    AI_CONTROL_SMART_TAB_GROUPS,
   ],
   visible: ({
     smartTabGroups,
@@ -462,7 +469,7 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "linkPreviewKeyPoints",
   pref: "browser.ml.linkPreview.optin",
-  deps: ["aiControlDefault", "aiControlLinkPreviews"],
+  deps: [AI_CONTROL_DEFAULT, AI_CONTROL_LINK_PREVIEWS],
   visible: ({ aiControlDefault, aiControlLinkPreviews }) => {
     return (
       window.canShowAiFeature(aiControlLinkPreviews, aiControlDefault) &&
@@ -536,7 +543,7 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "highlightToSearchAskChatbot",
   pref: "browser.ml.chat.shortcuts",
-  deps: ["aiControlDefault", "aiControlSidebarChatbot", "chatbotProvider"],
+  deps: [AI_CONTROL_DEFAULT, AI_CONTROL_SIDEBAR_CHATBOT, CHATBOT_PROVIDER],
   visible: ({ aiControlDefault, aiControlSidebarChatbot }) =>
     window.canShowAiFeature(aiControlSidebarChatbot, aiControlDefault) &&
     lazy.GenAI.canOfferChatbot,

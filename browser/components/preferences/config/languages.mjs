@@ -4,6 +4,10 @@
 
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
+import {
+  AI_CONTROL_DEFAULT,
+  AI_CONTROL_TRANSLATIONS,
+} from "chrome://browser/content/preferences/settings/aiFeatures.mjs";
 
 const {
   LangPackMatcher, // preferences.js
@@ -827,7 +831,7 @@ Preferences.addSetting(
 Preferences.addSetting({
   id: "offerTranslations",
   pref: "browser.translations.automaticallyPopup",
-  deps: ["aiControlDefault", "aiControlTranslations"],
+  deps: [AI_CONTROL_DEFAULT, AI_CONTROL_TRANSLATIONS],
   visible: ({ aiControlDefault, aiControlTranslations }) =>
     canShowAiFeature(aiControlTranslations, aiControlDefault),
 });
@@ -849,7 +853,7 @@ Preferences.addSetting({
 
 Preferences.addSetting({
   id: "translationsManageButton",
-  deps: ["aiControlDefault", "aiControlTranslations"],
+  deps: [AI_CONTROL_DEFAULT, AI_CONTROL_TRANSLATIONS],
   onUserClick(e) {
     e.preventDefault();
     gotoPref("paneTranslations");

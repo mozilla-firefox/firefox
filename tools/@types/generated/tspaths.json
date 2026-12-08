@@ -376,6 +376,15 @@
       "chrome://browser/content/preferences/config/notification-permissions.mjs": [
         "../../../browser/components/preferences/config/notification-permissions.mjs"
       ],
+      "chrome://browser/content/preferences/settings/aiFeatures.mjs": [
+        "../../../browser/components/preferences/settings/aiFeatures.mjs"
+      ],
+      "chrome://browser/content/preferences/settings/passwords.mjs": [
+        "../../../browser/components/preferences/settings/passwords.mjs"
+      ],
+      "chrome://browser/content/preferences/settings/permissions.mjs": [
+        "../../../browser/components/preferences/settings/permissions.mjs"
+      ],
       "chrome://browser/content/preferences/widgets/nav-notice.mjs": [
         "../../../browser/components/preferences/widgets/nav-notice/nav-notice.mjs"
       ],

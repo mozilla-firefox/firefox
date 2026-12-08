@@ -22,6 +22,10 @@ Preferences.addAll([
     id: "browser.link.force_default_user_context_id_for_external_opens",
     type: "bool",
   },
+  {
+    id: "privacy.userContext.newTabContainerOnLeftClick.enabled",
+    type: "bool",
+  },
 ]);
 
 const IDENTITY_CHANGE_TOPICS = [

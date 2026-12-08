@@ -6,6 +6,7 @@
 
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
+import { SAVE_PASSWORDS } from "chrome://browser/content/preferences/settings/passwords.mjs";
 
 const XPCOMUtils = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
@@ -278,11 +279,9 @@ Preferences.addAll([
   { id: "network.http.windows-sso.enabled", type: "bool" },
 
   // Passwords
-  { id: "signon.rememberSignons", type: "bool" },
   { id: "signon.generation.enabled", type: "bool" },
   { id: "signon.autofillForms", type: "bool" },
   { id: "signon.management.page.breach-alerts.enabled", type: "bool" },
-  { id: "signon.firefoxRelay.feature", type: "string" },
 ]);
 
 Preferences.addSetting({
@@ -723,15 +722,6 @@ Preferences.addSetting(
 );
 
 Preferences.addSetting({
-  id: "savePasswords",
-  pref: "signon.rememberSignons",
-  controllingExtensionInfo: {
-    storeId: "services.passwordSavingEnabled",
-    l10nId: "extension-controlling-password-saving-noicon",
-  },
-});
-
-Preferences.addSetting({
   id: "managePasswordExceptions",
   disabled: () =>
     Services.prefs.prefIsLocked(
@@ -885,7 +875,7 @@ SettingGroupManager.registerGroups({
     headingLevel: 2,
     items: [
       {
-        id: "savePasswords",
+        id: SAVE_PASSWORDS,
         l10nId: "forms-ask-to-save-passwords",
         items: [
           {
