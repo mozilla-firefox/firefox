@@ -260,6 +260,10 @@ already_AddRefed<AudioData> AudioData::Constructor(const GlobalObject& aGlobal,
     transferBuffer.emplace(aGlobal.Context(),
                            JS_GetArrayBufferViewBuffer(
                                aGlobal.Context(), *transferView, &isShared));
+    if (!*transferBuffer) {
+      aRv.NoteJSContextException(aGlobal.Context());
+      return nullptr;
+    }
     if (transferSet.Contains(*transferBuffer)) {
       transferOffset = JS_GetArrayBufferViewByteOffset(*transferView);
       transferLen = JS_GetArrayBufferViewByteLength(*transferView);
@@ -290,6 +294,7 @@ already_AddRefed<AudioData> AudioData::Constructor(const GlobalObject& aGlobal,
     aRv.Throw(NS_ERROR_OUT_OF_MEMORY);
     return nullptr;
   }
+  RefPtr<AudioDataResource> resourceOwner = resource.unwrap();
 
   // 9.2.2.3. For each transferable in init.transfer:
   // 9.2.2.3.1. Perform DetachArrayBuffer on transferable
@@ -299,9 +304,12 @@ already_AddRefed<AudioData> AudioData::Constructor(const GlobalObject& aGlobal,
       aRv.NoteJSContextException(aGlobal.Context());
       return nullptr;
     }
-    JS::DetachArrayBuffer(aGlobal.Context(), obj);
+    if (!JS::DetachArrayBuffer(aGlobal.Context(), obj)) {
+      aRv.NoteJSContextException(aGlobal.Context());
+      return nullptr;
+    }
   }
-  return MakeAndAddRef<AudioData>(global, resource.unwrap(), aInit);
+  return MakeAndAddRef<AudioData>(global, resourceOwner.forget(), aInit);
 }
 
 // https://w3c.github.io/webcodecs/#dom-audiodata-format

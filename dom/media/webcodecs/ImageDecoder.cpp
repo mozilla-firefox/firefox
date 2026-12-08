@@ -534,12 +534,16 @@ void ImageDecoder::CheckOutstandingDecodes() {
   // 10.2.2.19.1. Perform DetachArrayBuffer on transferable
   for (const auto& buffer : aInit.mTransfer) {
     JS::Rooted<JSObject*> obj(aGlobal.Context(), buffer.Obj());
-    if (!JS_WrapObject(aGlobal.Context(), &obj)) {
+    if (!JS_WrapObject(aGlobal.Context(), &obj) ||
+        !JS::DetachArrayBuffer(aGlobal.Context(), obj)) {
       aRv.MightThrowJSException();
       aRv.StealExceptionFromJSContext(aGlobal.Context());
+      (void)imageDecoder->mCompletePromise->SetAnyPromiseIsHandled();
+      (void)imageDecoder->mTracks->Ready()->SetAnyPromiseIsHandled();
+      imageDecoder->Close(MediaResult(NS_ERROR_DOM_ABORT_ERR,
+                                      "ImageDecoder construction failed"_ns));
       return nullptr;
     }
-    JS::DetachArrayBuffer(aGlobal.Context(), obj);
   }
 
   // 10.2.2.20. return d.
@@ -668,6 +672,11 @@ void ImageDecoder::Initialize(const GlobalObject& aGlobal,
     JS::Rooted<JSObject*> viewObj(aGlobal.Context(), view.Obj());
     JSObject* arrayBuffer =
         JS_GetArrayBufferViewBuffer(aGlobal.Context(), viewObj, &isShared);
+    if (!arrayBuffer) {
+      aRv.MightThrowJSException();
+      aRv.StealExceptionFromJSContext(aGlobal.Context());
+      return;
+    }
     bool inTransferList = false;
     for (const auto& transferBuffer : aInit.mTransfer) {
       if (arrayBuffer == transferBuffer.Obj()) {
