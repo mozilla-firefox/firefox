@@ -181,67 +181,40 @@ let propNameAllowlist = [
 
   // These variables define accent colors for tab group chrome
   // and are used in JS in tabgroup.mjs
-  { propName: "--tab-group-blue", isFromDevTools: false },
   { propName: "--tab-group-blue-invert", isFromDevTools: false },
   { propName: "--tab-group-blue-pale", isFromDevTools: false },
-  { propName: "--tab-group-blue-hover", isFromDevTools: false },
-  { propName: "--tab-group-blue-text", isFromDevTools: false },
   { propName: "--tab-group-blue-text-invert", isFromDevTools: false },
 
-  { propName: "--tab-group-purple", isFromDevTools: false },
   { propName: "--tab-group-purple-invert", isFromDevTools: false },
   { propName: "--tab-group-purple-pale", isFromDevTools: false },
-  { propName: "--tab-group-purple-hover", isFromDevTools: false },
-  { propName: "--tab-group-purple-text", isFromDevTools: false },
   { propName: "--tab-group-purple-text-invert", isFromDevTools: false },
 
-  { propName: "--tab-group-cyan", isFromDevTools: false },
   { propName: "--tab-group-cyan-invert", isFromDevTools: false },
   { propName: "--tab-group-cyan-pale", isFromDevTools: false },
-  { propName: "--tab-group-cyan-hover", isFromDevTools: false },
-  { propName: "--tab-group-cyan-text", isFromDevTools: false },
   { propName: "--tab-group-cyan-text-invert", isFromDevTools: false },
 
-  { propName: "--tab-group-orange", isFromDevTools: false },
   { propName: "--tab-group-orange-invert", isFromDevTools: false },
   { propName: "--tab-group-orange-pale", isFromDevTools: false },
-  { propName: "--tab-group-orange-hover", isFromDevTools: false },
-  { propName: "--tab-group-orange-text", isFromDevTools: false },
   { propName: "--tab-group-orange-text-invert", isFromDevTools: false },
 
-  { propName: "--tab-group-yellow", isFromDevTools: false },
   { propName: "--tab-group-yellow-invert", isFromDevTools: false },
   { propName: "--tab-group-yellow-pale", isFromDevTools: false },
-  { propName: "--tab-group-yellow-hover", isFromDevTools: false },
-  { propName: "--tab-group-yellow-text", isFromDevTools: false },
   { propName: "--tab-group-yellow-text-invert", isFromDevTools: false },
 
-  { propName: "--tab-group-pink", isFromDevTools: false },
   { propName: "--tab-group-pink-invert", isFromDevTools: false },
   { propName: "--tab-group-pink-pale", isFromDevTools: false },
-  { propName: "--tab-group-pink-hover", isFromDevTools: false },
-  { propName: "--tab-group-pink-text", isFromDevTools: false },
   { propName: "--tab-group-pink-text-invert", isFromDevTools: false },
 
-  { propName: "--tab-group-green", isFromDevTools: false },
   { propName: "--tab-group-green-invert", isFromDevTools: false },
   { propName: "--tab-group-green-pale", isFromDevTools: false },
-  { propName: "--tab-group-green-hover", isFromDevTools: false },
-  { propName: "--tab-group-green-text", isFromDevTools: false },
   { propName: "--tab-group-green-text-invert", isFromDevTools: false },
 
-  { propName: "--tab-group-red", isFromDevTools: false },
   { propName: "--tab-group-red-invert", isFromDevTools: false },
   { propName: "--tab-group-red-pale", isFromDevTools: false },
-  { propName: "--tab-group-red-hover", isFromDevTools: false },
-  { propName: "--tab-group-red-text", isFromDevTools: false },
   { propName: "--tab-group-red-text-invert", isFromDevTools: false },
 
-  { propName: "--tab-group-gray", isFromDevTools: false },
   { propName: "--tab-group-gray-invert", isFromDevTools: false },
   { propName: "--tab-group-gray-pale", isFromDevTools: false },
-  { propName: "--tab-group-gray-hover", isFromDevTools: false },
-  { propName: "--tab-group-gray-text", isFromDevTools: false },
   { propName: "--tab-group-gray-text-invert", isFromDevTools: false },
 
   /* Allow design tokens in devtools without all variables being used there */
