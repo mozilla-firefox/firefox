@@ -163,12 +163,6 @@ export class AsyncTabSwitcher {
         tabIsLoaded ? this.STATE_LOADED : this.STATE_LOADING
       );
     }
-
-    for (let ppBrowser of this.tabbrowser._printPreviewBrowsers) {
-      let ppTab = this.tabbrowser.getTabForBrowser(ppBrowser);
-      let state = ppBrowser.hasLayers ? this.STATE_LOADED : this.STATE_LOADING;
-      this.setTabState(ppTab, state);
-    }
   }
 
   destroy() {
@@ -933,15 +927,14 @@ export class AsyncTabSwitcher {
   }
 
   /**
-   * Check if the browser should be deactivated. If the browser is a print preview or
-   * split view or PiP browser then we won't deactivate it.
+   * Check if the browser should be deactivated. If the browser is a split view
+   * or PiP browser then we won't deactivate it.
    *
    * @param browser The browser to check if it should be deactivated
-   * @returns false if a print preview or PiP browser else true
+   * @returns false if a split view or PiP browser else true
    */
   shouldDeactivateDocShell(browser) {
     return !(
-      this.tabbrowser._printPreviewBrowsers.has(browser) ||
       this.tabbrowser.splitViewBrowsers.includes(browser) ||
       lazy.PictureInPicture.isOriginatingBrowser(browser)
     );
@@ -951,17 +944,6 @@ export class AsyncTabSwitcher {
     let tab = this.tabbrowser.getTabForBrowser(browser);
     let state = this.getTabState(tab);
     return state == this.STATE_LOADING || state == this.STATE_LOADED;
-  }
-
-  activateBrowserForPrintPreview(browser) {
-    let tab = this.tabbrowser.getTabForBrowser(browser);
-    let state = this.getTabState(tab);
-    if (state != this.STATE_LOADING && state != this.STATE_LOADED) {
-      this.setTabState(tab, this.STATE_LOADING);
-      this.logState(
-        "Activated browser " + this.tinfo(tab) + " for print preview"
-      );
-    }
   }
 
   canWarmTab(tab) {

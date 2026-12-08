@@ -38,8 +38,6 @@ From here forward, "contents of a tab" will be referred to as that tab's *layers
 
   Setting a docShell to be active causes the tab's visibilitychange event to fire to indicate that the tab has become visible. Media that was waiting to be played until the tab is selected will also begin to play.
 
-  An active docShell is also required in order to generate a print preview of the loaded document.
-
 ## Requirements
 
 There are a number of requirements that the tab switcher must satisfy. In no particular order, they are:
@@ -49,10 +47,9 @@ There are a number of requirements that the tab switcher must satisfy. In no par
 3. Only one tab should appear to be selected in the tab strip at any given time
 4. We want to avoid switching keyboard focus to a selected tab until the layers for the tab are ready - but only if the user doesn’t change focus between the start and end of the async tab switch
 5. If the layers for a tab are not available after a certain amount of time, we should “complete” the tab switch by displaying the “tab switch spinner” - an animated spinner against a white background. This way, we at least show the user some activity, despite the fact that we don’t have the layers of the tab to show them
-6. The printing UI uses tabs to show print preview, which requires that the print-previewed tab is in the background and yet also have its docShell be "active" - a state that's usually reserved for the selected tab. See {ref}`async-tab-switcher-useful-properties`
-7. `<xul:tab>`'s and `<xul:browser>`'s might be created or destroyed at any time during an async tab switch
-8. It should be possible to render layers for a tab, despite it not having been set as active (this is used for {ref}`async-tab-switcher-warming`)
-9. A `<xul:browser>`'s frameloader may be replaced at any time during an async tab switch, by a process switch or by a page restored from the bfcache. The switcher relies on the replacement carrying the old frameloader's layer state over and dispatching `MozLayerTreeCleared` or `MozLayerTreeReady` on the browser when the browser's layers change across the swap, so that it learns when a tab it is waiting on has gained or lost its layers
+6. `<xul:tab>`'s and `<xul:browser>`'s might be created or destroyed at any time during an async tab switch
+7. It should be possible to render layers for a tab, despite it not having been set as active (this is used for {ref}`async-tab-switcher-warming`)
+8. A `<xul:browser>`'s frameloader may be replaced at any time during an async tab switch, by a process switch or by a page restored from the bfcache. The switcher relies on the replacement carrying the old frameloader's layer state over and dispatching `MozLayerTreeCleared` or `MozLayerTreeReady` on the browser when the browser's layers change across the swap, so that it learns when a tab it is waiting on has gained or lost its layers
 
 ## Switcher lifecycle
 

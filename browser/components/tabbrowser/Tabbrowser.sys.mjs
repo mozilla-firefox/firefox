@@ -557,12 +557,6 @@ export class Tabbrowser {
     },
   });
 
-  /**
-   * List of browsers whose docshells must be active in order for print preview
-   * to work.
-   */
-  _printPreviewBrowsers = new Set();
-
   /** @type {MozTabSplitViewWrapper} */
   #activeSplitView = null;
 
@@ -9764,22 +9758,6 @@ export class Tabbrowser {
     }
   }
 
-  activateBrowserForPrintPreview(aBrowser) {
-    this._printPreviewBrowsers.add(aBrowser);
-    if (this._switcher) {
-      this._switcher.activateBrowserForPrintPreview(aBrowser);
-    }
-    aBrowser.docShellIsActive = true;
-  }
-
-  deactivatePrintPreviewBrowsers() {
-    let browsers = this._printPreviewBrowsers;
-    this._printPreviewBrowsers = new Set();
-    for (let browser of browsers) {
-      browser.docShellIsActive = this.shouldActivateDocShell(browser);
-    }
-  }
-
   /**
    * Returns true if a given browser's docshell should be active.
    *
@@ -9791,7 +9769,6 @@ export class Tabbrowser {
     }
     return (
       (aBrowser == this.selectedBrowser && !this.document.hidden) ||
-      this._printPreviewBrowsers.has(aBrowser) ||
       lazy.PictureInPicture.isOriginatingBrowser(aBrowser) ||
       this.splitViewBrowsers.includes(aBrowser)
     );

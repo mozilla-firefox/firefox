@@ -20,5 +20,5 @@ Code holding a particular tab should use the same member on its
 
 ```{js:autoclass} Tabbrowser
 :members:
-:exclude-members: Tabbrowser, _findTabToBlurTo, _getTabsToTheEndFrom, _getTabsToTheStartFrom, _printPreviewBrowsers
+:exclude-members: Tabbrowser, _findTabToBlurTo, _getTabsToTheEndFrom, _getTabsToTheStartFrom
 ```
