@@ -118,6 +118,14 @@ already_AddRefed<PAPZParent> ContentCompositorBridgeParent::AllocPAPZParent(
         // tree whose previous controller is still registered.
         previousController = std::move(state.mController);
         state.mController = controller;
+
+        // PAPZCTreeManager is always constructed before the PAPZ actor is;
+        // see BrowserChild::InitAPZState(). But AllocPAPZCTreeManagerParent
+        // does not record the actor in the layer tree state when it returns a
+        // dummy actor, so it can still be null here.
+        if (state.mApzcTreeManagerParent) {
+          controller->SetAPZCTreeManagerParent(state.mApzcTreeManagerParent);
+        }
       });
 
   if (previousController) {

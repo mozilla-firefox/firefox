@@ -8,6 +8,7 @@
 #include "mozilla/dom/BrowserParent.h"          // for BrowserParent
 #include "mozilla/layers/APZBridgeChild.h"      // for APZBridgeChild
 #include "mozilla/layers/APZCCallbackHelper.h"  // for APZCCallbackHelper
+#include "mozilla/layers/APZChild.h"            // for APZChild
 #include "mozilla/layers/DoubleTapToZoom.h"     // for DoubleTapToZoomMetrics
 #include "mozilla/layers/GeckoContentController.h"  // for GeckoContentController
 #ifdef MOZ_WIDGET_ANDROID
@@ -97,6 +98,14 @@ RefPtr<APZBridge> APZCTreeManagerChild::Bridge() {
   MOZ_RELEASE_ASSERT(mBridge);
 
   return mBridge;
+}
+
+void APZCTreeManagerChild::ActorDestroy(ActorDestroyReason aWhy) {
+  mAPZChild = nullptr;
+}
+
+void APZCTreeManagerChild::SetAPZChild(APZChild* aAPZChild) {
+  mAPZChild = aAPZChild;
 }
 
 }  // namespace layers

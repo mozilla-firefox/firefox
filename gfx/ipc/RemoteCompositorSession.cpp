@@ -58,9 +58,12 @@ CompositorBridgeParent* RemoteCompositorSession::GetInProcessBridge() const {
 
 void RemoteCompositorSession::SetContentController(
     GeckoContentController* aController) {
+  MOZ_ASSERT(mAPZ);
+
   mContentController = aController;
-  mCompositorBridgeChild->SendPAPZConstructor(new APZChild(aController),
-                                              LayersId{0});
+  auto apzChild = MakeRefPtr<APZChild>(aController);
+  mAPZ->SetAPZChild(apzChild);
+  mCompositorBridgeChild->SendPAPZConstructor(apzChild, LayersId{0});
 }
 
 GeckoContentController* RemoteCompositorSession::GetContentController() {

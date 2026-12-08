@@ -3287,6 +3287,7 @@ void BrowserChild::InitAPZState() {
   // during destruction.
   auto contentController = MakeRefPtr<ContentProcessController>(this);
   auto apzChild = MakeRefPtr<APZChild>(contentController);
+  treeManager->SetAPZChild(apzChild);
   cbc->SendPAPZConstructor(apzChild, mLayersId);
 }
 

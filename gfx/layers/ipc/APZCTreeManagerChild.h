@@ -12,6 +12,7 @@
 namespace mozilla {
 namespace layers {
 
+class APZChild;
 class APZBridgeChild;
 class RemoteCompositorSession;
 
@@ -52,6 +53,10 @@ class APZCTreeManagerChild final : public IAPZCTreeManager,
 
   void NotifyApzAwareListenerAdded(const ScrollableLayerGuid& aGuid) override;
 
+  void ActorDestroy(ActorDestroyReason aWhy) override;
+
+  void SetAPZChild(APZChild* aAPZChild);
+
   RefPtr<APZBridge> Bridge() override;
 
  protected:
@@ -59,6 +64,8 @@ class APZCTreeManagerChild final : public IAPZCTreeManager,
 
  private:
   RefPtr<APZBridgeChild> mBridge;
+  // Cleared in ActorDestroy() to break the reference cycle.
+  RefPtr<APZChild> mAPZChild;
 };
 
 }  // namespace layers

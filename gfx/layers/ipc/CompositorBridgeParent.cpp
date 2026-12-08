@@ -674,6 +674,13 @@ already_AddRefed<PAPZParent> CompositorBridgeParent::AllocPAPZParent(
   MOZ_RELEASE_ASSERT(!state.mController);
   state.mController = controller;
 
+  // PAPZCTreeManager is always constructed before the PAPZ actor is: the UI
+  // process sends PAPZCTreeManagerConstructor from
+  // GPUProcessManager::CreateRemoteSession, and PAPZConstructor only later,
+  // from RemoteCompositorSession::SetContentController.
+  MOZ_ASSERT(state.mApzcTreeManagerParent);
+  controller->SetAPZCTreeManagerParent(state.mApzcTreeManagerParent);
+
   return controller.forget();
 }
 
