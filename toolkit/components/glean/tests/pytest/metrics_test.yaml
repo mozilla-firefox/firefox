@@ -499,6 +499,13 @@ test.nested:
             type: number
           CamelCasedParameter:
             type: number
+          dashed-parameter:
+            type: string
+          nested.object:
+            type: object
+            properties:
+              inner.dashed-field:
+                type: boolean
 
   a_dual_labeled_counter:
     type: dual_labeled_counter

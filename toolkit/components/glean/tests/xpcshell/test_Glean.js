@@ -778,6 +778,17 @@ add_task(async function test_fog_complex_object_works() {
   );
 });
 
+add_task(function test_fog_object_preserves_property_names() {
+  const value = {
+    "foo.bar-baz": "value",
+    CamelCase: 42,
+    "nested-object": { "inner.field": false },
+    "item-list": [{ "inner-value": 17 }],
+  };
+  Glean.testOnly.objectPropertyNames.set(value);
+  Assert.deepEqual(value, Glean.testOnly.objectPropertyNames.testGetValue());
+});
+
 add_task(
   // FIXME(1898464): ride-along pings are not handled correctly in artifact builds.
   {

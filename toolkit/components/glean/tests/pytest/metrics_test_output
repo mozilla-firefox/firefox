@@ -156,12 +156,30 @@ pub mod test_nested {
     #[allow(non_snake_case)]
     #[serde(deny_unknown_fields)]
     pub struct AnObjectObjectItem {
+          #[serde(rename = "colour")]
           #[serde(skip_serializing_if = "Option::is_none")]
           pub colour: Option<String>,
+          #[serde(rename = "diameter")]
           #[serde(skip_serializing_if = "Option::is_none")]
           pub diameter: Option<i64>,
+          #[serde(rename = "CamelCasedParameter")]
           #[serde(skip_serializing_if = "Option::is_none")]
           pub CamelCasedParameter: Option<i64>,
+          #[serde(rename = "dashed-parameter")]
+          #[serde(skip_serializing_if = "Option::is_none")]
+          pub dashed_parameter: Option<String>,
+          #[serde(rename = "nested.object")]
+          #[serde(skip_serializing_if = "Option::is_none")]
+          pub nested_object: Option<AnObjectObjectItemItemNestedObjectObject>,
+    }
+
+            #[derive(Debug, Hash, Eq, PartialEq, Clone, ::glean::traits::__serde::Serialize, ::glean::traits::__serde::Deserialize)]
+    #[allow(non_snake_case)]
+    #[serde(deny_unknown_fields)]
+    pub struct AnObjectObjectItemItemNestedObjectObject {
+          #[serde(rename = "inner.dashed-field")]
+          #[serde(skip_serializing_if = "Option::is_none")]
+          pub inner_dashed_field: Option<bool>,
     }
 
 #[allow(non_upper_case_globals)]
@@ -440,10 +458,13 @@ pub mod test2_nested {
     #[allow(non_snake_case)]
     #[serde(deny_unknown_fields)]
     pub struct AnObjectObjectItem {
+          #[serde(rename = "colour")]
           #[serde(skip_serializing_if = "Option::is_none")]
           pub colour: Option<String>,
+          #[serde(rename = "diameter")]
           #[serde(skip_serializing_if = "Option::is_none")]
           pub diameter: Option<i64>,
+          #[serde(rename = "CamelCasedParameter")]
           #[serde(skip_serializing_if = "Option::is_none")]
           pub CamelCasedParameter: Option<i64>,
     }

@@ -173,10 +173,17 @@ namespace test_nested {
    * generated from test.nested.an_object
    */
 
+  struct AnObjectObjectItemNestedObject {
+    Maybe<bool> inner_dashed_field;
+  };
+
+
   struct AnObjectObjectItem {
     Maybe<nsCString> colour;
     Maybe<int64_t> diameter;
     Maybe<int64_t> CamelCasedParameter;
+    Maybe<nsCString> dashed_parameter;
+    Maybe<AnObjectObjectItemNestedObject> nested_object;
   };
 
   using AnObjectObject = nsTArray<AnObjectObjectItem>;
@@ -335,6 +342,16 @@ inline void impl::ObjectMetric<test_nested::AnObjectObject, test_nested::AnObjec
         }
         if (aobjItem.CamelCasedParameter.isSome()) {
           writer.IntProperty("CamelCasedParameter", *(aobjItem.CamelCasedParameter));
+        }
+        if (aobjItem.dashed_parameter.isSome()) {
+          writer.StringProperty("dashed-parameter", *(aobjItem.dashed_parameter));
+        }
+        if (aobjItem.nested_object.isSome()) {
+          writer.StartObjectProperty("nested.object");
+          if (aobjItem.nested_object->inner_dashed_field.isSome()) {
+            writer.BoolProperty("inner.dashed-field", *(aobjItem.nested_object->inner_dashed_field));
+          }
+          writer.EndObject();
         }
       }
       writer.EndObject();

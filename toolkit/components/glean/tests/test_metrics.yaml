@@ -541,6 +541,37 @@ test_only:
               end_addr:
                 type: string
 
+  object_property_names:
+    type: object
+    description: >
+      An object with dotted, hyphenated, and mixed-case property names.
+    bugs:
+      - https://bugzilla.mozilla.org/1929903
+    data_reviews:
+      - https://example.com/reviews
+    notification_emails:
+      - glean-team@mozilla.com
+    expires: never
+    structure:
+      type: object
+      properties:
+        foo.bar-baz:
+          type: string
+        CamelCase:
+          type: number
+        nested-object:
+          type: object
+          properties:
+            inner.field:
+              type: boolean
+        item-list:
+          type: array
+          items:
+            type: object
+            properties:
+              inner-value:
+                type: number
+
   main_only:
     type: quantity
     unit: test value

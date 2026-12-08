@@ -43,7 +43,7 @@ writer.EndArray();
 if ({{value}}.isSome()) {
   writer.StartObjectProperty("{{property_name}}");
 {% for propname, val in struct.properties.items() %}
-  {{ structure_to_json(val, propname, value ~ "->" ~ propname)|indent(2) }}
+  {{ structure_to_json(val, propname, value ~ "->" ~ propname|snake_case)|indent(2) }}
 {%- endfor %}
   writer.EndObject();
 }
@@ -51,7 +51,7 @@ if ({{value}}.isSome()) {
 writer.StartObjectElement();
 {
 {% for propname, val in struct.properties.items() %}
-  {{ structure_to_json(val, propname, value ~ "." ~ propname)|indent(2) }}
+  {{ structure_to_json(val, propname, value ~ "." ~ propname|snake_case)|indent(2) }}
 {%- endfor %}
 }
 writer.EndObject();
@@ -82,9 +82,9 @@ writer.{{struct.type|jsonwriter_prefix}}Element({{value}});
   struct {{ name }} {
   {% for itemname, val in struct.properties.items() %}
   {% if val.type not in ("array", "object") %}
-    Maybe<{{val.type|structure_type_name}}> {{ itemname }};
+    Maybe<{{val.type|structure_type_name}}> {{ itemname|snake_case }};
   {% else %}
-    Maybe<{{name ~ itemname|Camelize}}> {{ itemname }};
+    Maybe<{{name ~ itemname|Camelize}}> {{ itemname|snake_case }};
   {% endif %}
   {% endfor %}
   };
