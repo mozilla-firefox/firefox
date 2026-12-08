@@ -191,13 +191,17 @@ class imgMemoryReporter final : public nsIMemoryReporter {
         // measurement is secondary -- the result doesn't go in the "explicit"
         // tree -- so we use moz_malloc_size_of instead of ImagesMallocSizeOf to
         // prevent DMD from seeing it reported twice.
-        SizeOfState state(moz_malloc_size_of);
-        ImageMemoryCounter counter(req, image, state, /* aIsUsed = */ true,
-                                   /* aAnonymize = */ true);
-
-        n += counter.Values().DecodedHeap();
-        n += counter.Values().DecodedNonHeap();
-        n += counter.Values().DecodedUnknown();
+        //
+        // Only the decoded surfaces are counted, so collect just those rather
+        // than a full ImageMemoryCounter, whose source measurement walks the
+        // whole SVG document of every vector image.
+        nsTArray<SurfaceMemoryCounter> surfaces;
+        image->CollectSizeOfSurfaces(surfaces, moz_malloc_size_of);
+        for (const SurfaceMemoryCounter& surface : surfaces) {
+          n += surface.Values().DecodedHeap();
+          n += surface.Values().DecodedNonHeap();
+          n += surface.Values().DecodedUnknown();
+        }
       }
     }
     return n;
