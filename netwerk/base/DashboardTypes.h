@@ -122,7 +122,9 @@ struct SSLTokensCacheRecordInfo {
 // │    each: key, expiration, …,
 // │          succeededHashes = [hash(L), hash(I), hash(R)],
 // │          handshakeHashes = [hash(L), hash(I)],
-// │          compressedPayload = token + ev, ct, overridable, builtin_root
+// │          compressedPayload = optional offset of DER(L), token without
+// │                              its first DER(L), ev, ct, overridable,
+// │                              builtin_root
 // └─ certs: {hash(L) → DER(L), hash(I) → DER(I), hash(R) → DER(R)}
 // TODO: Measure whether Brotli compression of records still pays off now that
 // the certificates are stored separately.
