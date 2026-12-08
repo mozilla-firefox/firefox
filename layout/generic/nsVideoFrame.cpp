@@ -743,7 +743,7 @@ void nsVideoFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
   const bool shouldDisplayPoster = ShouldDisplayPoster();
 
   DisplayListClipState::AutoSaveRestore clipState(aBuilder);
-  auto clipAxes = ShouldApplyOverflowClipping(StyleDisplay());
+  auto clipAxes = ShouldApplyOverflowClipping();
   if (!clipAxes.isEmpty()) {
     nsRect clipRect;
     nsRectCornerRadii radii;

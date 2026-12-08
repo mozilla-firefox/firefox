@@ -3336,8 +3336,7 @@ class nsIFrame : public nsQueryFrame {
                               bool aAllowNegative = true) const;
 
   // Returns the axes on which this frame should apply overflow clipping.
-  mozilla::PhysicalAxes ShouldApplyOverflowClipping(
-      const nsStyleDisplay* aDisp) const;
+  mozilla::PhysicalAxes ShouldApplyOverflowClipping() const;
 
   // Returns whether this frame is a block that was supposed to be a
   // scrollframe, but that was suppressed for print.

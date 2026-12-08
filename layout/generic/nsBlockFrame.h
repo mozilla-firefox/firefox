@@ -511,8 +511,7 @@ class nsBlockFrame : public nsContainerFrame {
    * Helper method for Reflow(). Computes the overflow areas created by our
    * children, and includes them into aOverflowAreas.
    */
-  void ComputeOverflowAreas(mozilla::OverflowAreas& aOverflowAreas,
-                            const nsStyleDisplay* aDisplay) const;
+  void ComputeOverflowAreas(mozilla::OverflowAreas& aOverflowAreas) const;
 
   /**
    * Add the frames in aFrameList to this block after aPrevSibling.

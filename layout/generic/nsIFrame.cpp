@@ -1864,7 +1864,7 @@ bool nsIFrame::Extend3DContext(mozilla::EffectSet* aEffectSetForOpacity) const {
     return false;
   }
 
-  return ShouldApplyOverflowClipping(disp).isEmpty() &&
+  return ShouldApplyOverflowClipping().isEmpty() &&
          !GetClipPropClipRect(disp, effects, GetSize()) &&
          !SVGIntegrationUtils::UsingEffectsForFrame(this) &&
          !effects->HasMixBlendMode() &&
@@ -2909,7 +2909,7 @@ bool nsIFrame::ComputeOverflowClipRectRelativeToSelf(
   // We allow 'clip' to apply to any kind of frame. This is required by
   // comboboxes which make their display text (an inline frame) have clipping.
   MOZ_ASSERT(!aClipAxes.isEmpty());
-  MOZ_ASSERT(ShouldApplyOverflowClipping(StyleDisplay()) == aClipAxes);
+  MOZ_ASSERT(ShouldApplyOverflowClipping() == aClipAxes);
   auto boxMargin = OverflowClipMargin(aClipAxes, /* aAllowNegative = */ true);
   boxMargin.ApplySkipSides(GetSkipSides() | ToSkipSides(aClipAxes));
   aOutInset = -boxMargin;
@@ -4376,9 +4376,7 @@ void nsIFrame::BuildDisplayListForChild(nsDisplayListBuilder* aBuilder,
   }
 
   nsIFrame* parent = childOrOutOfFlow->GetParent();
-  const auto* parentDisplay = parent->StyleDisplay();
-  const auto overflowClipAxes =
-      parent->ShouldApplyOverflowClipping(parentDisplay);
+  const auto overflowClipAxes = parent->ShouldApplyOverflowClipping();
 
   const bool isPaintingToWindow = aBuilder->IsPaintingToWindow();
   const bool doingShortcut =
@@ -11159,7 +11157,7 @@ static nsRect ComputeOutlineInnerRect(
     return u;
   }
 
-  auto overflowClipAxes = aFrame->ShouldApplyOverflowClipping(disp);
+  auto overflowClipAxes = aFrame->ShouldApplyOverflowClipping();
   auto overflowClipMargin = aFrame->OverflowClipMargin(
       overflowClipAxes, /* aAllowNegative = */ false);
   if (overflowClipAxes == kPhysicalAxesBoth && overflowClipMargin.IsAllZero()) {
@@ -11378,7 +11376,7 @@ bool nsIFrame::FinishAndStoreOverflow(OverflowAreas& aOverflowAreas,
     UnionChildOverflow(aOverflowAreas);
   }
 
-  const auto overflowClipAxes = ShouldApplyOverflowClipping(disp);
+  const auto overflowClipAxes = ShouldApplyOverflowClipping();
 
   // This is now called FinishAndStoreOverflow() instead of
   // StoreOverflow() because frame-generic ways of adding overflow
@@ -12731,24 +12729,22 @@ void nsIFrame::UpdateVisibleDescendantsState() {
   }
 }
 
-PhysicalAxes nsIFrame::ShouldApplyOverflowClipping(
-    const nsStyleDisplay* aDisp) const {
-  MOZ_ASSERT(aDisp == StyleDisplay(), "Wrong display struct");
-
+PhysicalAxes nsIFrame::ShouldApplyOverflowClipping() const {
   if (IsScrollContainerOrSubclass()) {
     // Scrollers deal with overflow on their own.
     return {};
   }
 
+  const nsStyleDisplay* disp = StyleDisplay();
   // 'contain:paint', which we handle as 'overflow:clip' here. 'contain:paint'
   // should prevent all means of escaping that clipping (e.g. because it forms a
   // fixed-pos containing block).
-  if (aDisp->IsContainPaint() && SupportsContainLayoutAndPaint()) {
+  if (disp->IsContainPaint() && SupportsContainLayoutAndPaint()) {
     return kPhysicalAxesBoth;
   }
 
   // and overflow: scrollable that we should interpret as clip
-  if (aDisp->IsScrollableOverflow()) {
+  if (disp->IsScrollableOverflow()) {
     // REVIEW: these are the frame types that set up clipping.
     LayoutFrameType type = Type();
     switch (type) {
@@ -12772,8 +12768,8 @@ PhysicalAxes nsIFrame::ShouldApplyOverflowClipping(
         // computed-value time, see bug 1918789) interoperable css2-era
         // behavior. We might be able to change this, but not today.
         // See layout/reftests/table-overflow/bug785684-x.html
-        return aDisp->mOverflowX == StyleOverflow::Hidden &&
-                       aDisp->mOverflowY == StyleOverflow::Hidden
+        return disp->mOverflowX == StyleOverflow::Hidden &&
+                       disp->mOverflowY == StyleOverflow::Hidden
                    ? kPhysicalAxesBoth
                    : PhysicalAxes();
       case LayoutFrameType::TextInput:
@@ -12787,18 +12783,18 @@ PhysicalAxes nsIFrame::ShouldApplyOverflowClipping(
     }
   }
 
-  if (aDisp->mOverflowX == StyleOverflow::Clip ||
-      aDisp->mOverflowY == StyleOverflow::Clip) {
+  if (disp->mOverflowX == StyleOverflow::Clip ||
+      disp->mOverflowY == StyleOverflow::Clip) {
     // FIXME: we could use GetViewportScrollStylesOverrideElement() here instead
     // if that worked correctly in a print context. (see bug 1654667)
     const auto* element = Element::FromNodeOrNull(GetContent());
     if (!element ||
         !PresContext()->ElementWouldPropagateScrollStyles(*element)) {
       PhysicalAxes axes;
-      if (aDisp->mOverflowX == StyleOverflow::Clip) {
+      if (disp->mOverflowX == StyleOverflow::Clip) {
         axes += PhysicalAxis::Horizontal;
       }
-      if (aDisp->mOverflowY == StyleOverflow::Clip) {
+      if (disp->mOverflowY == StyleOverflow::Clip) {
         axes += PhysicalAxis::Vertical;
       }
       return axes;

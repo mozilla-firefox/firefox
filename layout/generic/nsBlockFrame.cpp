@@ -1920,8 +1920,8 @@ void nsBlockFrame::Reflow(nsPresContext* aPresContext, ReflowOutput& aMetrics,
   // make sure our kids fit too.
   if (aReflowInput.AvailableBSize() != NS_UNCONSTRAINEDSIZE &&
       aReflowInput.ComputedBSize() != NS_UNCONSTRAINEDSIZE &&
-      ShouldApplyOverflowClipping(aReflowInput.mStyleDisplay)
-          .contains(wm.PhysicalAxis(LogicalAxis::Block))) {
+      ShouldApplyOverflowClipping().contains(
+          wm.PhysicalAxis(LogicalAxis::Block))) {
     LogicalMargin blockDirExtras =
         aReflowInput.ComputedLogicalBorderPadding(wm);
     if (GetLogicalSkipSides().BStart()) {
@@ -2250,7 +2250,7 @@ void nsBlockFrame::Reflow(nsPresContext* aPresContext, ReflowOutput& aMetrics,
   }
 
   aMetrics.SetOverflowAreasToDesiredBounds();
-  ComputeOverflowAreas(aMetrics.mOverflowAreas, aReflowInput.mStyleDisplay);
+  ComputeOverflowAreas(aMetrics.mOverflowAreas);
   // Factor overflow container child bounds into the overflow area
   aMetrics.mOverflowAreas.UnionWith(trialState.mOcBounds);
   // Factor pushed float child bounds into the overflow area
@@ -3211,11 +3211,10 @@ void nsBlockFrame::AlignContent(BlockReflowState& aState,
   }
 }
 
-void nsBlockFrame::ComputeOverflowAreas(OverflowAreas& aOverflowAreas,
-                                        const nsStyleDisplay* aDisplay) const {
+void nsBlockFrame::ComputeOverflowAreas(OverflowAreas& aOverflowAreas) const {
   // XXX_perf: This can be done incrementally.  It is currently one of
   // the things that makes incremental reflow O(N^2).
-  auto overflowClipAxes = ShouldApplyOverflowClipping(aDisplay);
+  auto overflowClipAxes = ShouldApplyOverflowClipping();
   auto overflowClipMargin =
       OverflowClipMargin(overflowClipAxes, /* aAllowNegative = */ false);
   if (overflowClipAxes == kPhysicalAxesBoth && overflowClipMargin.IsAllZero()) {
@@ -3243,10 +3242,11 @@ void nsBlockFrame::ComputeOverflowAreas(OverflowAreas& aOverflowAreas,
   // and their union does not get inflated by the scroll container's padding.
   auto inFlowScrollableOverflow = frameContentBounds;
 
+  const bool isContainLayout = StyleDisplay()->IsContainLayout();
   for (const auto& line : Lines()) {
     aOverflowAreas.InkOverflow() =
         aOverflowAreas.InkOverflow().Union(line.InkOverflowRect());
-    if (aDisplay->IsContainLayout()) {
+    if (isContainLayout) {
       // If we have layout containment, we should only consider our child's
       // ink overflow, leaving the scrollable regions of the parent
       // unaffected.

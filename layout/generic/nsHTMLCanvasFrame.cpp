@@ -454,7 +454,7 @@ void nsHTMLCanvasFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
   }
 
   DisplayListClipState::AutoSaveRestore clipState(aBuilder);
-  auto clipAxes = ShouldApplyOverflowClipping(StyleDisplay());
+  auto clipAxes = ShouldApplyOverflowClipping();
   if (!clipAxes.isEmpty()) {
     nsRect clipRect;
     nsRectCornerRadii radii;
