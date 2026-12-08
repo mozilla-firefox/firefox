@@ -414,8 +414,8 @@ void RemoteTextureMap::PushTexture(
     while (!owner->mUsingTextureDataHolders.empty()) {
       auto& front = owner->mUsingTextureDataHolders.front();
       MOZ_ASSERT(front->mTextureHost);
-      // Stop at the first holder that WebRender is still using. Its compositable
-      // ref count becomes 0 once WebRender is done with it.
+      // Stop at the first holder that WebRender is still using. Its
+      // compositable ref count becomes 0 once WebRender is done with it.
       if (front->mTextureHost->NumCompositableRefs() != 0) {
         break;
       }
@@ -1072,7 +1072,7 @@ void RemoteTextureMap::GetRemoteTexture(
 
     if (owner->mLatestTextureHost &&
         (owner->mLatestTextureHost->GetFlags() & TextureFlags::DUMMY_TEXTURE)) {
-      // Remote texture allocation was failed.
+      // Remote texture allocation failed.
       return;
     }
 
@@ -1262,8 +1262,8 @@ bool RemoteTextureMap::CheckRemoteTextureReady(
   auto* owner = GetTextureOwner(lock, aInfo.mOwnerId, aInfo.mForChildID);
   if (aInfo.mWaitForRemoteTextureOwner && !owner &&
       !IsTextureOwnerGone(lock, aInfo.mOwnerId, aInfo.mForChildID)) {
-    // Remote texture owner is not registered yet. Waiting for remote texture
-    // owner
+    // Remote texture owner is not registered yet. Wait for it to be
+    // registered.
 
     auto& waitingOwner =
         mWaitingTextureOwners
