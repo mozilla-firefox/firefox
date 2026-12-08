@@ -21,10 +21,10 @@ const {
 loadHelperScript("helper_html_tooltip.js");
 
 add_task(async function () {
-  // Force the toolbox to be 400px tall (and account for the toolbox border in Nova) so
+  // Force the toolbox to be 400px tall (and account for the toolbox border) so
   // each box is 50px.
-  const toolboxHeight =
-    400 + (Services.prefs.getBoolPref("browser.nova.enabled") ? 2 : 0);
+  const toolboxBorder = 2;
+  const toolboxHeight = 400 + toolboxBorder;
   await pushPref("devtools.toolbox.footer.height", toolboxHeight);
 
   await addTab("about:blank");

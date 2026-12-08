@@ -8,9 +8,7 @@
 "use strict";
 
 add_task(async function testHorizontalScrolling() {
-  const toolboxBorderWidth = Services.prefs.getBoolPref("browser.nova.enabled")
-    ? 2
-    : 0;
+  const toolboxBorderWidth = 2;
   // Ensure having the default fixed height, as it can impact the number of displayed lines
   await pushPref("devtools.toolbox.footer.height", 250 + toolboxBorderWidth);
 

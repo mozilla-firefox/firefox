@@ -21,9 +21,9 @@ const TOOLTIP_HEIGHT = 200;
 const TOOLTIP_WIDTH = 200;
 
 add_task(async function () {
-  // Force the toolbox to be 200px tall and account for the toolbox border in Nova
-  const toolboxHeight =
-    200 + (Services.prefs.getBoolPref("browser.nova.enabled") ? 2 : 0);
+  // Force the toolbox to be 200px tall and account for the toolbox border
+  const toolboxBorder = 2;
+  const toolboxHeight = 200 + toolboxBorder;
   await pushPref("devtools.toolbox.footer.height", toolboxHeight);
   await addTab("about:blank");
   const { doc } = await createHost("bottom", TEST_URI);

@@ -89,11 +89,9 @@ body,
   width: 100%;
   user-select: none;
 
-  /* Add some inline padding in Nova so the close icon isn't clipped by
-     the browser  container border radius */
-  @media -moz-pref("browser.nova.enabled") {
-    padding-inline: 8px;
-  }
+  /* Add some inline padding so the close icon isn't clipped by
+     the browser container border radius */
+  padding-inline: 8px;
 }
 
 #toolbar :is(select, button):focus-visible {
@@ -326,13 +324,11 @@ body,
   fill: var(--theme-icon-dimmed-color);
 }
 
-@media -moz-pref("browser.nova.enabled") {
-  /* In Nova, remove the inline-end padding and margin so the close button aligns with
-     the ones in .notificationBox */
-  #toolbar #exit-button {
-    margin-inline-end: 0;
-    padding-inline-end: 0;
-  }
+/* Remove the inline-end padding and margin so the close button aligns with
+   the ones in .notificationBox */
+#toolbar #exit-button {
+  margin-inline-end: 0;
+  padding-inline-end: 0;
 }
 
 /**

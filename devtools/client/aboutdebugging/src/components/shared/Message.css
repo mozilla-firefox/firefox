@@ -28,7 +28,7 @@
  */
 .message {
   background-color: var(--message-background-color);
-  border-radius: var(--border-radius-medium);
+  border-radius: var(--border-radius-large);
   color: var(--text-color);
   display: grid;
   grid-column-gap: var(--base-unit);
@@ -38,10 +38,6 @@
   margin: calc(var(--base-unit) * 2) 0;
   padding: var(--base-unit);
   -moz-context-properties: fill;
-
-  @media -moz-pref("browser.nova.enabled") {
-    border-radius: var(--border-radius-large);
-  }
 
   &:focus-visible {
     outline: var(--focus-outline);
