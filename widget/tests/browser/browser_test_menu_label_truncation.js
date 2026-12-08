@@ -31,9 +31,9 @@ add_task(async function test_label_cut_to_max_width() {
   addMenuItem("test-uncapped-item", null);
 
   // The menupopup creates the shadow DOM its items are slotted into, and
-  // without which they have no style, on popupshowing. Opening a native menu
-  // fires that before building the items, but forceUpdateNativeMenuAt doesn't.
-  document.getElementById("menu_EditPopup").ensureInitialized();
+  // without which they have no style, on popupshowing. Opening the Edit menu,
+  // the second one in the menubar, fires that on its popup.
+  window.windowUtils.forceUpdateNativeMenuAt("1");
   is(getComputedStyle(capped).maxWidth, "120px", "max-width applies");
 
   // Items inserted into a closed menu are only built when it next opens.
