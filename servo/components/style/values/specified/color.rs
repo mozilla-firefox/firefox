@@ -14,7 +14,7 @@ use crate::values::computed::{
     Color as ComputedColor, Context, Percentage as ComputedPercentage, ToComputedValue,
 };
 use crate::values::generics::color::{
-    ColorMixFlags, GenericCaretColor, GenericColorMix, GenericColorMixItem, GenericColorOrAuto,
+    ColorMixKind, GenericCaretColor, GenericColorMix, GenericColorMixItem, GenericColorOrAuto,
     GenericLightDark,
 };
 use crate::values::specified::percentage::ToPercentage;
@@ -136,13 +136,12 @@ impl ColorMix {
                 return Err(input.new_custom_error(StyleParseErrorKind::UnspecifiedError));
             }
 
-            // Pass RESULT_IN_MODERN_SYNTAX here, because the result of the color-mix() function
-            // should always be in the modern color syntax to allow for out of gamut results and
-            // to preserve floating point precision.
+            // CSS color-mix() always produces modern syntax to preserve out-of-gamut
+            // results and floating-point precision.
             Ok(ColorMix {
                 interpolation,
                 items: OwnedSlice::from_slice(&finalized),
-                flags: ColorMixFlags::NORMALIZE_WEIGHTS | ColorMixFlags::RESULT_IN_MODERN_SYNTAX,
+                kind: ColorMixKind::Css,
             })
         })
     }
@@ -768,7 +767,7 @@ impl Color {
                     ))
                 }
 
-                Ok(mix::mix_many(mix.interpolation, items, mix.flags))
+                Ok(mix::mix_many(mix.interpolation, items, mix.kind))
             },
             _ => Err(()),
         }
@@ -926,7 +925,7 @@ impl Color {
                 ComputedColor::from_color_mix(GenericColorMix {
                     interpolation: mix.interpolation,
                     items: OwnedSlice::from_slice(items.as_slice()),
-                    flags: mix.flags,
+                    kind: mix.kind,
                 })
             },
             Color::ContrastColor(ref c) => {

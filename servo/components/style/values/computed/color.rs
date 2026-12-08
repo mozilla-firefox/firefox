@@ -83,7 +83,7 @@ impl Color {
                             item.percentage.0,
                         )
                     }),
-                    mix.flags,
+                    mix.kind,
                 )
             },
             Self::ContrastColor(ref c) => {
