@@ -7,6 +7,7 @@ package mozilla.components.service.mars
 import androidx.concurrent.futures.await
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.Configuration
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
@@ -37,6 +38,7 @@ class MacTopSitesUpdaterTest {
     @After
     fun tearDown() {
         WorkManager.getInstance(testContext).cancelUniqueWork(PERIODIC_WORK_TAG)
+        WorkManagerTestInitHelper.closeWorkDatabase()
     }
 
     @Test
@@ -88,8 +90,14 @@ class MacTopSitesUpdaterTest {
     fun `WHEN period work request is created THEN it contains the correct constraints`() {
         val updater = MacTopSitesUpdater(testContext, provider = mock())
         val workRequest = updater.createPeriodicWorkRequest()
+        val workManager = WorkManager.getInstance(testContext)
+        workManager
+            .enqueueUniquePeriodicWork(PERIODIC_WORK_TAG, ExistingPeriodicWorkPolicy.KEEP, workRequest)
+            .result
+            .get()
+        val workInfo = workManager.getWorkInfoById(workRequest.id).get()!!
 
         assertTrue(workRequest.tags.contains(PERIODIC_WORK_TAG))
-        assertEquals(updater.getWorkerConstraints(), workRequest.workSpec.constraints)
+        assertEquals(updater.getWorkerConstraints(), workInfo.constraints)
     }
 }

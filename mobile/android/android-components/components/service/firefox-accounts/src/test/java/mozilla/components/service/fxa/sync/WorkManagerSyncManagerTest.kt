@@ -9,9 +9,8 @@ import androidx.work.Configuration
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkQuery
-import androidx.work.WorkerParameters
-import androidx.work.impl.utils.taskexecutor.TaskExecutor
 import androidx.work.testing.SynchronousExecutor
+import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -56,15 +55,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.verify
-import org.mockito.Mockito.`when`
 
 @OptIn(ExperimentalCoroutinesApi::class) // TestScope.runCurrent
 @RunWith(AndroidJUnit4::class)
 class WorkManagerSyncManagerTest {
-    private lateinit var mockParam: WorkerParameters
-    private lateinit var mockTags: Set<String>
-    private lateinit var mockTaskExecutor: TaskExecutor
-
     private val defaultSyncConfig =
         SyncConfig(
             supportedEngines = setOf(SyncEngine.Tabs),
@@ -82,13 +76,6 @@ class WorkManagerSyncManagerTest {
 
     @Before
     fun setUp() {
-        mockParam = mock()
-        mockTags = mock()
-        mockTaskExecutor = mock()
-        `when`(mockParam.taskExecutor).thenReturn(mockTaskExecutor)
-        `when`(mockTaskExecutor.serialTaskExecutor).thenReturn(mock())
-        `when`(mockParam.tags).thenReturn(mockTags)
-
         GlobalAccountManager.setInstance(accountManager)
 
         WorkManagerTestInitHelper.initializeTestWorkManager(
@@ -102,14 +89,15 @@ class WorkManagerSyncManagerTest {
         WorkManagerTestInitHelper.closeWorkDatabase()
     }
 
+    private fun createSyncWorker(vararg tags: String) =
+        TestListenableWorkerBuilder<WorkManagerSyncWorker>(testContext).setTags(tags.toList()).build()
+
     @Test
     fun `GIVEN work is not set to be debounced THEN it is not considered to be synced within the buffer`() {
-        `when`(mockTags.contains(SyncWorkerTag.Debounce.name)).thenReturn(false)
-
         engineSyncTimestamp["test"] = System.currentTimeMillis() - SYNC_STAGGER_BUFFER_MS - 100L
         engineSyncTimestamp["test2"] = System.currentTimeMillis()
 
-        val workerManagerSyncWorker = WorkManagerSyncWorker(testContext, mockParam)
+        val workerManagerSyncWorker = createSyncWorker()
 
         assertFalse(workerManagerSyncWorker.isDebounced())
         assertFalse(workerManagerSyncWorker.lastSyncedWithinStaggerBuffer("test"))
@@ -118,12 +106,10 @@ class WorkManagerSyncManagerTest {
 
     @Test
     fun `GIVEN work is set to be debounced THEN last synced timestamp is compared to buffer`() {
-        `when`(mockTags.contains(SyncWorkerTag.Debounce.name)).thenReturn(true)
-
         engineSyncTimestamp["test"] = System.currentTimeMillis() - SYNC_STAGGER_BUFFER_MS - 100L
         engineSyncTimestamp["test2"] = System.currentTimeMillis()
 
-        val workerManagerSyncWorker = WorkManagerSyncWorker(testContext, mockParam)
+        val workerManagerSyncWorker = createSyncWorker(SyncWorkerTag.Debounce.name)
 
         assert(workerManagerSyncWorker.isDebounced())
         assertFalse(workerManagerSyncWorker.lastSyncedWithinStaggerBuffer("test"))
@@ -139,9 +125,7 @@ class WorkManagerSyncManagerTest {
 
     @Test
     fun `GIVEN work is set to be debounced WHEN there is not a saved time stamp THEN work will not be debounced`() {
-        `when`(mockTags.contains(SyncWorkerTag.Debounce.name)).thenReturn(true)
-
-        val workerManagerSyncWorker = WorkManagerSyncWorker(testContext, mockParam)
+        val workerManagerSyncWorker = createSyncWorker(SyncWorkerTag.Debounce.name)
 
         assert(workerManagerSyncWorker.isDebounced())
         assertFalse(workerManagerSyncWorker.lastSyncedWithinStaggerBuffer("test"))

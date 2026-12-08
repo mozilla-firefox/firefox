@@ -128,7 +128,7 @@ class SitePermissionsDetailsExceptionsFragmentTest {
 
         assertEquals(label, preference.summary)
 
-        preference.performClick()
+        preference.onPreferenceClickListener?.onPreferenceClick(preference)
 
         verify {
             fragment.navigateToPhoneFeature(feature)
@@ -148,7 +148,7 @@ class SitePermissionsDetailsExceptionsFragmentTest {
 
         assertEquals(label, preference.summary)
 
-        preference.performClick()
+        preference.onPreferenceClickListener?.onPreferenceClick(preference)
 
         verify {
             fragment.navigateToPhoneFeature(PhoneFeature.AUTOPLAY)

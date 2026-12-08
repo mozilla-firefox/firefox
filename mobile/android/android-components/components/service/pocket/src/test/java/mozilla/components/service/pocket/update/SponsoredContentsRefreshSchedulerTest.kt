@@ -4,14 +4,18 @@
 
 package mozilla.components.service.pocket.update
 
+import android.annotation.SuppressLint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.BackoffPolicy
+import androidx.work.Configuration
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.PeriodicWorkRequest
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.testing.WorkManagerTestInitHelper
 import java.util.concurrent.TimeUnit
 import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient
 import mozilla.components.service.pocket.PocketStoriesConfig
@@ -21,8 +25,10 @@ import mozilla.components.support.base.worker.Frequency
 import mozilla.components.support.test.any
 import mozilla.components.support.test.mock
 import mozilla.components.support.test.robolectric.testContext
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,6 +39,11 @@ import org.mockito.Mockito.verify
 
 @RunWith(AndroidJUnit4::class)
 class SponsoredContentsRefreshSchedulerTest {
+
+    @After
+    fun tearDown() {
+        WorkManagerTestInitHelper.closeWorkDatabase()
+    }
 
     @Test
     fun `WHEN periodic refresh work is started THEN work is queued`() {
@@ -79,15 +90,16 @@ class SponsoredContentsRefreshSchedulerTest {
         val scheduler = spy(SponsoredContentsRefreshScheduler(mock()))
 
         val result = scheduler.createPeriodicRefreshWorkRequest(frequency = Frequency(1, TimeUnit.HOURS))
+        val workInfo = enqueue(result)
 
         verify(scheduler).getWorkerConstraints()
-        assertTrue(result.workSpec.intervalDuration == TimeUnit.HOURS.toMillis(1))
-        assertFalse(result.workSpec.constraints.requiresBatteryNotLow())
-        assertFalse(result.workSpec.constraints.requiresCharging())
-        assertFalse(result.workSpec.constraints.hasContentUriTriggers())
-        assertFalse(result.workSpec.constraints.requiresStorageNotLow())
-        assertFalse(result.workSpec.constraints.requiresDeviceIdle())
-        assertTrue(result.workSpec.constraints.requiredNetworkType == NetworkType.CONNECTED)
+        assertTrue(workInfo.periodicityInfo?.repeatIntervalMillis == TimeUnit.HOURS.toMillis(1))
+        assertFalse(workInfo.constraints.requiresBatteryNotLow())
+        assertFalse(workInfo.constraints.requiresCharging())
+        assertTrue(workInfo.constraints.contentUriTriggers.isEmpty())
+        assertFalse(workInfo.constraints.requiresStorageNotLow())
+        assertFalse(workInfo.constraints.requiresDeviceIdle())
+        assertTrue(workInfo.constraints.requiredNetworkType == NetworkType.CONNECTED)
         assertTrue(result.tags.contains(REFRESH_WORK_TAG))
     }
 
@@ -136,18 +148,21 @@ class SponsoredContentsRefreshSchedulerTest {
         val scheduler = spy(SponsoredContentsRefreshScheduler(mock()))
 
         val result = scheduler.createOneTimeDeleteUserWorkerRequest()
+        val workInfo = enqueue(result)
 
         verify(scheduler).getWorkerConstraints()
 
-        assertEquals(0, result.workSpec.intervalDuration)
-        assertEquals(0, result.workSpec.initialDelay)
-        assertEquals(BackoffPolicy.EXPONENTIAL, result.workSpec.backoffPolicy)
-        assertFalse(result.workSpec.constraints.requiresBatteryNotLow())
-        assertFalse(result.workSpec.constraints.requiresCharging())
-        assertFalse(result.workSpec.constraints.hasContentUriTriggers())
-        assertFalse(result.workSpec.constraints.requiresStorageNotLow())
-        assertFalse(result.workSpec.constraints.requiresDeviceIdle())
-        assertTrue(result.workSpec.constraints.requiredNetworkType == NetworkType.CONNECTED)
+        assertNull(workInfo.periodicityInfo)
+        assertEquals(0, workInfo.initialDelayMillis)
+        // No public API exposes a WorkRequest's backoff policy.
+        @SuppressLint("RestrictedApi") val backoffPolicy = result.workSpec.backoffPolicy
+        assertEquals(BackoffPolicy.EXPONENTIAL, backoffPolicy)
+        assertFalse(workInfo.constraints.requiresBatteryNotLow())
+        assertFalse(workInfo.constraints.requiresCharging())
+        assertTrue(workInfo.constraints.contentUriTriggers.isEmpty())
+        assertFalse(workInfo.constraints.requiresStorageNotLow())
+        assertFalse(workInfo.constraints.requiresDeviceIdle())
+        assertTrue(workInfo.constraints.requiredNetworkType == NetworkType.CONNECTED)
         assertTrue(result.tags.contains(DELETE_USER_WORK_TAG))
     }
 
@@ -159,9 +174,29 @@ class SponsoredContentsRefreshSchedulerTest {
 
         assertFalse(result.requiresBatteryNotLow())
         assertFalse(result.requiresCharging())
-        assertFalse(result.hasContentUriTriggers())
+        assertTrue(result.contentUriTriggers.isEmpty())
         assertFalse(result.requiresStorageNotLow())
         assertFalse(result.requiresDeviceIdle())
         assertTrue(result.requiredNetworkType == NetworkType.CONNECTED)
+    }
+
+    private fun enqueue(workRequest: PeriodicWorkRequest): WorkInfo {
+        val workManager = initWorkManager()
+        workManager
+            .enqueueUniquePeriodicWork(REFRESH_WORK_TAG, ExistingPeriodicWorkPolicy.KEEP, workRequest)
+            .result
+            .get()
+        return workManager.getWorkInfoById(workRequest.id).get()!!
+    }
+
+    private fun enqueue(workRequest: OneTimeWorkRequest): WorkInfo {
+        val workManager = initWorkManager()
+        workManager.enqueue(workRequest).result.get()
+        return workManager.getWorkInfoById(workRequest.id).get()!!
+    }
+
+    private fun initWorkManager(): WorkManager {
+        WorkManagerTestInitHelper.initializeTestWorkManager(testContext, Configuration.Builder().build())
+        return WorkManager.getInstance(testContext)
     }
 }

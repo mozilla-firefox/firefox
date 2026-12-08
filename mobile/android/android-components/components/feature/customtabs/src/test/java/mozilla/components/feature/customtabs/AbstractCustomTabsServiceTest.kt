@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.customtabs
 
+import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.IBinder
@@ -32,6 +33,8 @@ import org.mockito.Mockito.verify
 class AbstractCustomTabsServiceTest {
 
     @Test
+    // No public API replaces calling the ICustomTabsService.Stub that onBind returns.
+    @SuppressLint("RestrictedApi")
     fun customTabService() = runTest {
         val customTabsService =
             object : MockCustomTabsService(this) {
@@ -78,6 +81,8 @@ class AbstractCustomTabsServiceTest {
     }
 
     @Test
+    // No public API replaces calling the ICustomTabsService.Stub that onBind returns.
+    @SuppressLint("RestrictedApi")
     fun `Warmup will access engine instance`() = runTest {
         var engineAccessed = false
 
@@ -99,6 +104,8 @@ class AbstractCustomTabsServiceTest {
     }
 
     @Test
+    // No public API replaces calling the ICustomTabsService.Stub that onBind returns.
+    @SuppressLint("RestrictedApi")
     fun `mayLaunchUrl opens a speculative connection for most likely URL`() = runTest {
         val engine: Engine = mock()
 

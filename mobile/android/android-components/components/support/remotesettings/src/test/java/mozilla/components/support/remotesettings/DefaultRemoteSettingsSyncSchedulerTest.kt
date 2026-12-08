@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import mozilla.components.support.base.worker.Frequency
 import mozilla.components.support.remotesettings.RemoteSettingsSyncWorker.Companion.REMOTE_SETTINGS_SYNC_WORKER_TAG
 import mozilla.components.support.test.robolectric.testContext
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +30,11 @@ class DefaultRemoteSettingsSyncSchedulerTest {
     fun setUp() {
         val configuration = Configuration.Builder().build()
         WorkManagerTestInitHelper.initializeTestWorkManager(testContext, configuration)
+    }
+
+    @After
+    fun tearDown() {
+        WorkManagerTestInitHelper.closeWorkDatabase()
     }
 
     @Test

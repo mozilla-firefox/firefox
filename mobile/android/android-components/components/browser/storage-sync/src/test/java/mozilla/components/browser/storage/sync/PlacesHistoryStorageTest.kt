@@ -7,6 +7,7 @@ package mozilla.components.browser.storage.sync
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.Configuration
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
@@ -64,6 +65,7 @@ class PlacesHistoryStorageTest {
     @Suppress("DEPRECATION")
     fun cleanup() = runTest {
         history.cleanup()
+        WorkManagerTestInitHelper.closeWorkDatabase()
     }
 
     @Test
@@ -650,6 +652,8 @@ class PlacesHistoryStorageTest {
     @Test
     @Config(sdk = [Build.VERSION_CODES.O])
     fun `When periodicStorageWorkRequest is called, worker with input specs is created`() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(testContext, Configuration.Builder().build())
+
         val request =
             history.periodicStorageWorkRequest<PlacesHistoryStorageWorker>(
                 tag = PlacesHistoryStorageWorker.UNIQUE_NAME
@@ -660,13 +664,20 @@ class PlacesHistoryStorageTest {
                 }
             }
 
-        assertEquals(request.workSpec.isPeriodic, true)
+        val workManager = WorkManager.getInstance(testContext)
+        workManager
+            .enqueueUniquePeriodicWork(PlacesHistoryStorageWorker.UNIQUE_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+            .result
+            .get()
+        val workInfo = workManager.getWorkInfoById(request.id).get()!!
+
+        assertNotNull(workInfo.periodicityInfo)
         assertEquals(
-            request.workSpec.intervalDuration,
+            workInfo.periodicityInfo?.repeatIntervalMillis,
             TimeUnit.HOURS.toMillis(StorageMaintenanceWorker.WORKER_PERIOD_IN_HOURS),
         )
-        assertEquals(request.workSpec.constraints.requiresBatteryNotLow(), true)
-        assertEquals(request.workSpec.constraints.requiresDeviceIdle(), true)
+        assertEquals(workInfo.constraints.requiresBatteryNotLow(), true)
+        assertEquals(workInfo.constraints.requiresDeviceIdle(), true)
     }
 
     @Test

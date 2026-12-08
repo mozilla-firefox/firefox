@@ -7,9 +7,11 @@ package mozilla.components.feature.fxsuggest
 import androidx.concurrent.futures.await
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.Configuration
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
+import kotlin.test.assertNotNull
 import kotlinx.coroutines.test.runTest
 import mozilla.components.support.test.mock
 import mozilla.components.support.test.robolectric.testContext
@@ -40,6 +42,7 @@ class FxSuggestIngestionSchedulerTest {
     @After
     fun tearDown() {
         workManager.cancelAllWork()
+        WorkManagerTestInitHelper.closeWorkDatabase()
         GlobalFxSuggestDependencyProvider.storage = null
     }
 
@@ -72,9 +75,15 @@ class FxSuggestIngestionSchedulerTest {
 
         val workRequest = scheduler.createPeriodicIngestionWorkerRequest()
 
-        assertTrue(workRequest.workSpec.isPeriodic)
+        workManager
+            .enqueueUniquePeriodicWork(FxSuggestIngestionWorker.WORK_TAG, ExistingPeriodicWorkPolicy.KEEP, workRequest)
+            .result
+            .await()
+        val workInfo = workManager.getWorkInfoById(workRequest.id).await()!!
+
+        assertNotNull(workInfo.periodicityInfo)
         assertTrue(workRequest.tags.contains(FxSuggestIngestionWorker.WORK_TAG))
-        assertEquals(1 * 24 * 60 * 60 * 1000, workRequest.workSpec.intervalDuration)
-        assertEquals(scheduler.getWorkerConstrains(), workRequest.workSpec.constraints)
+        assertEquals(1L * 24 * 60 * 60 * 1000, workInfo.periodicityInfo?.repeatIntervalMillis)
+        assertEquals(scheduler.getWorkerConstrains(), workInfo.constraints)
     }
 }

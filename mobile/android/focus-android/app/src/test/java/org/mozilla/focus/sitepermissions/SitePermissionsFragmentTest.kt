@@ -50,7 +50,7 @@ class SitePermissionsFragmentTest {
         doReturn(cameraPreference).`when`(fragment).getPreference(R.string.pref_key_phone_feature_camera)
 
         fragment.initPhoneFeature(SitePermission.CAMERA)
-        cameraPreference.performClick()
+        cameraPreference.onPreferenceClickListener?.onPreferenceClick(cameraPreference)
 
         verify(fragment).navigateToSitePermissionOptionsScreen(SitePermission.CAMERA)
     }

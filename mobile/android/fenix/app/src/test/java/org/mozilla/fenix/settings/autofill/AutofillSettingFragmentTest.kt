@@ -117,7 +117,7 @@ class AutofillSettingFragmentTest {
             assertNotNull(manageCardsPreference?.icon)
             assertEquals(preferenceTitle, manageCardsPreference.title)
 
-            manageCardsPreference.performClick()
+            manageCardsPreference.onPreferenceClickListener?.onPreferenceClick(manageCardsPreference)
 
             verify { navController.navigate(directions) }
         }
@@ -144,7 +144,7 @@ class AutofillSettingFragmentTest {
             assertNull(manageAddressesPreference?.icon)
             assertEquals(preferenceTitle, manageAddressesPreference?.title)
 
-            manageAddressesPreference?.performClick()
+            manageAddressesPreference?.onPreferenceClickListener?.onPreferenceClick(manageAddressesPreference)
 
             verify {
                 navController.navigate(
@@ -173,7 +173,7 @@ class AutofillSettingFragmentTest {
             assertNotNull(manageAddressesPreference?.icon)
             assertEquals(preferenceTitle, manageAddressesPreference.title)
 
-            manageAddressesPreference.performClick()
+            manageAddressesPreference.onPreferenceClickListener?.onPreferenceClick(manageAddressesPreference)
 
             verify {
                 navController.navigate(

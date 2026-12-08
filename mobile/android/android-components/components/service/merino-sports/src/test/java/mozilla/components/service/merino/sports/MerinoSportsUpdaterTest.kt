@@ -7,6 +7,7 @@ package mozilla.components.service.merino.sports
 import androidx.concurrent.futures.await
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.Configuration
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
@@ -36,6 +37,7 @@ class MerinoSportsUpdaterTest {
     @After
     fun tearDown() {
         WorkManager.getInstance(testContext).cancelUniqueWork(PERIODIC_WORK_TAG)
+        WorkManagerTestInitHelper.closeWorkDatabase()
     }
 
     @Test
@@ -78,10 +80,16 @@ class MerinoSportsUpdaterTest {
     fun `WHEN periodic work request is created THEN it contains the correct constraints and interval`() {
         val updater = createUpdater(frequency = Frequency(1, TimeUnit.HOURS))
         val workRequest = updater.createPeriodicWorkRequest()
+        val workManager = WorkManager.getInstance(testContext)
+        workManager
+            .enqueueUniquePeriodicWork(PERIODIC_WORK_TAG, ExistingPeriodicWorkPolicy.KEEP, workRequest)
+            .result
+            .get()
+        val workInfo = workManager.getWorkInfoById(workRequest.id).get()!!
 
         assertTrue(workRequest.tags.contains(PERIODIC_WORK_TAG))
-        assertEquals(updater.getWorkerConstraints(), workRequest.workSpec.constraints)
-        assertEquals(TimeUnit.HOURS.toMillis(1), workRequest.workSpec.intervalDuration)
+        assertEquals(updater.getWorkerConstraints(), workInfo.constraints)
+        assertEquals(TimeUnit.HOURS.toMillis(1), workInfo.periodicityInfo?.repeatIntervalMillis)
     }
 
     private fun createUpdater(frequency: Frequency = Frequency(30, TimeUnit.MINUTES)) =

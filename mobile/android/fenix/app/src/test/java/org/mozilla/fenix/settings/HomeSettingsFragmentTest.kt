@@ -225,7 +225,7 @@ internal class HomeSettingsFragmentTest {
         assertTrue(getWrexhamWidgetPreference().isVisible)
         assertFalse(getWrexhamWidgetPreference().isChecked)
 
-        getWrexhamWidgetPreference().performClick()
+        toggleWrexhamWidgetPreference()
 
         assertTrue(getWrexhamWidgetPreference().isVisible)
         assertTrue(getWrexhamWidgetPreference().isChecked)
@@ -241,7 +241,7 @@ internal class HomeSettingsFragmentTest {
         }
         verify { appStore.dispatch(AppAction.SportsWidgetAction.VisibilityChanged(isVisible = true)) }
 
-        getWrexhamWidgetPreference().performClick()
+        toggleWrexhamWidgetPreference()
 
         assertTrue(getWrexhamWidgetPreference().isVisible)
         assertFalse(getWrexhamWidgetPreference().isChecked)
@@ -302,6 +302,12 @@ internal class HomeSettingsFragmentTest {
         homeSettingsFragment.findPreference(
             homeSettingsFragment.getPreferenceKey(R.string.pref_key_show_homepage_weather_widget)
         )!!
+
+    private fun toggleWrexhamWidgetPreference() =
+        getWrexhamWidgetPreference().run {
+            val newValue = !isChecked
+            if (callChangeListener(newValue)) isChecked = newValue
+        }
 
     private fun getWrexhamWidgetPreference(): SwitchPreferenceCompat =
         homeSettingsFragment.findPreference(
