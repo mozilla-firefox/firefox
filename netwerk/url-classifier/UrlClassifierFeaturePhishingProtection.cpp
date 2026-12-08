@@ -5,6 +5,7 @@
 #include "UrlClassifierFeaturePhishingProtection.h"
 
 #include "mozilla/StaticPrefs_browser.h"
+#include "mozilla/StaticPtr.h"
 #include "nsCOMPtr.h"
 
 namespace mozilla {
@@ -15,13 +16,13 @@ struct UrlClassifierFeaturePhishingProtection::PhishingProtectionFeature {
   const char* mBlocklistPrefTables;
   bool (*mPref)();
 
-  RefPtr<UrlClassifierFeaturePhishingProtection> mFeature;
+  StaticRefPtr<UrlClassifierFeaturePhishingProtection> mFeature;
 };
 
 namespace {
 
-MOZ_RUNINIT struct UrlClassifierFeaturePhishingProtection::
-    PhishingProtectionFeature sPhishingProtectionFeaturesMap[] = {
+struct UrlClassifierFeaturePhishingProtection::PhishingProtectionFeature
+    sPhishingProtectionFeaturesMap[] = {
         {"malware", "urlclassifier.malwareTable",
          StaticPrefs::browser_safebrowsing_malware_enabled},
         {"phishing", "urlclassifier.phishTable",
