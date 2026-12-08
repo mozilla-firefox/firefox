@@ -811,9 +811,13 @@ pub enum ResultMsg {
         trim_upload_buffers: bool,
     },
     PublishPipelineInfo(PipelineInfo),
+    /// The pipeline info is applied when the document replaces the active one,
+    /// so that new epochs are not reported while an older document can still
+    /// be rendered.
     PublishDocument(
         FramePublishId,
         DocumentId,
+        PipelineInfo,
         RenderedDocument,
         ResourceUpdateList,
     ),
