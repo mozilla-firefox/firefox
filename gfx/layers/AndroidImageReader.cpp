@@ -746,6 +746,15 @@ bool AndroidImageWrapper::BindToTexture(gl::GLContext* aGL, GLuint aTexture) {
   return true;
 }
 
+gfx::Matrix4x4 AndroidImageWrapper::GetCropTransform() const {
+  gfx::Matrix4x4 transform;
+  transform._11 = float(mCropRect.width) / mSize.width;
+  transform._22 = float(mCropRect.height) / mSize.height;
+  transform._41 = float(mCropRect.x) / mSize.width;
+  transform._42 = float(mCropRect.y) / mSize.height;
+  return transform;
+}
+
 bool AndroidImageWrapper::ReadTexImage(gl::GLContext* aGL,
                                        gfx::DataSourceSurface* aSurface) {
   if (!aGL->MakeCurrent() || !WaitForWriteFence(aGL)) {
@@ -760,14 +769,9 @@ bool AndroidImageWrapper::ReadTexImage(gl::GLContext* aGL,
                                                       aSurface->GetFormat());
   // Sample the acquired image's crop rectangle and scale it to the
   // destination surface.
-  gfx::Matrix4x4 transform;
-  transform._11 = float(mCropRect.width) / mSize.width;
-  transform._22 = float(mCropRect.height) / mSize.height;
-  transform._41 = float(mCropRect.x) / mSize.width;
-  transform._42 = float(mCropRect.y) / mSize.height;
   const bool success = aGL->ReadTexImageHelper()->ReadTexImage(
       aSurface, tex.Texture(), LOCAL_GL_TEXTURE_EXTERNAL, aSurface->GetSize(),
-      transform, config.mFeatures, /* aYInvert */ false);
+      GetCropTransform(), config.mFeatures, /* aYInvert */ false);
   if (!success) {
     // A failed readback may still have submitted a draw using this image.
     aGL->fFinish();
