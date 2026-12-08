@@ -5,7 +5,14 @@
 #ifndef mozilla_layers_APZCTreeManagerParent_h
 #define mozilla_layers_APZCTreeManagerParent_h
 
+#include "mozilla/Maybe.h"
+#include "mozilla/layers/AsyncDragMetrics.h"
+#include "mozilla/layers/DoubleTapToZoom.h"
+#include "mozilla/layers/LayersTypes.h"
 #include "mozilla/layers/PAPZCTreeManagerParent.h"
+#include "mozilla/layers/ScrollableLayerGuid.h"
+#include "mozilla/layers/ZoomConstraints.h"
+#include "nsTArray.h"
 
 namespace mozilla {
 namespace layers {
@@ -30,28 +37,25 @@ class APZCTreeManagerParent final : public PAPZCTreeManagerParent {
   void ChildAdopted(RefPtr<APZCTreeManager> aAPZCTreeManager,
                     RefPtr<APZUpdater> aAPZUpdater);
 
-  mozilla::ipc::IPCResult RecvZoomToRect(const ScrollableLayerGuid& aGuid,
-                                         const ZoomTarget& aZoomTarget,
-                                         const uint32_t& aFlags);
+  bool RecvZoomToRect(const ScrollableLayerGuid& aGuid,
+                      const ZoomTarget& aZoomTarget, const uint32_t& aFlags);
 
-  mozilla::ipc::IPCResult RecvContentReceivedInputBlock(
-      const uint64_t& aInputBlockId, const bool& aPreventDefault);
+  bool RecvContentReceivedInputBlock(const uint64_t& aInputBlockId,
+                                     const bool& aPreventDefault);
 
-  mozilla::ipc::IPCResult RecvSetTargetAPZC(
-      const uint64_t& aInputBlockId, nsTArray<ScrollableLayerGuid>&& aTargets);
+  bool RecvSetTargetAPZC(const uint64_t& aInputBlockId,
+                         nsTArray<ScrollableLayerGuid>&& aTargets);
 
-  mozilla::ipc::IPCResult RecvUpdateZoomConstraints(
-      const ScrollableLayerGuid& aGuid,
-      const Maybe<ZoomConstraints>& aConstraints);
+  bool RecvUpdateZoomConstraints(const ScrollableLayerGuid& aGuid,
+                                 const Maybe<ZoomConstraints>& aConstraints);
 
-  mozilla::ipc::IPCResult RecvSetAllowedTouchBehavior(
-      const uint64_t& aInputBlockId, nsTArray<TouchBehaviorFlags>&& aValues);
+  bool RecvSetAllowedTouchBehavior(const uint64_t& aInputBlockId,
+                                   nsTArray<TouchBehaviorFlags>&& aValues);
 
-  mozilla::ipc::IPCResult RecvStartScrollbarDrag(
-      const ScrollableLayerGuid& aGuid, const AsyncDragMetrics& aDragMetrics);
+  bool RecvStartScrollbarDrag(const ScrollableLayerGuid& aGuid,
+                              const AsyncDragMetrics& aDragMetrics);
 
-  mozilla::ipc::IPCResult RecvNotifyApzAwareListenerAdded(
-      const ScrollableLayerGuid& aGuid);
+  bool RecvNotifyApzAwareListenerAdded(const ScrollableLayerGuid& aGuid);
 
   void ActorDestroy(ActorDestroyReason aWhy) override;
 

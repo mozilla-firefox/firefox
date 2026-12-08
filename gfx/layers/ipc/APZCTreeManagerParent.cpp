@@ -40,11 +40,11 @@ void APZCTreeManagerParent::ActorDestroy(ActorDestroyReason aWhy) {
   CompositorBridgeParent::DisconnectApzcTreeManager(this);
 }
 
-mozilla::ipc::IPCResult APZCTreeManagerParent::RecvZoomToRect(
-    const ScrollableLayerGuid& aGuid, const ZoomTarget& aZoomTarget,
-    const uint32_t& aFlags) {
+bool APZCTreeManagerParent::RecvZoomToRect(const ScrollableLayerGuid& aGuid,
+                                           const ZoomTarget& aZoomTarget,
+                                           const uint32_t& aFlags) {
   if (!IsGuidValid(aGuid)) {
-    return IPC_FAIL_NO_REASON(this);
+    return false;
   }
 
   mUpdater->RunOnUpdaterThread(
@@ -52,10 +52,10 @@ mozilla::ipc::IPCResult APZCTreeManagerParent::RecvZoomToRect(
       NewRunnableMethod<ScrollableLayerGuid, ZoomTarget, uint32_t>(
           "layers::IAPZCTreeManager::ZoomToRect", mTreeManager,
           &IAPZCTreeManager::ZoomToRect, aGuid, aZoomTarget, aFlags));
-  return IPC_OK();
+  return true;
 }
 
-mozilla::ipc::IPCResult APZCTreeManagerParent::RecvContentReceivedInputBlock(
+bool APZCTreeManagerParent::RecvContentReceivedInputBlock(
     const uint64_t& aInputBlockId, const bool& aPreventDefault) {
   mUpdater->RunOnUpdaterThread(
       mLayersId, NewRunnableMethod<uint64_t, bool>(
@@ -63,14 +63,14 @@ mozilla::ipc::IPCResult APZCTreeManagerParent::RecvContentReceivedInputBlock(
                      mTreeManager, &IAPZCTreeManager::ContentReceivedInputBlock,
                      aInputBlockId, aPreventDefault));
 
-  return IPC_OK();
+  return true;
 }
 
-mozilla::ipc::IPCResult APZCTreeManagerParent::RecvSetTargetAPZC(
+bool APZCTreeManagerParent::RecvSetTargetAPZC(
     const uint64_t& aInputBlockId, nsTArray<ScrollableLayerGuid>&& aTargets) {
   for (const auto& guid : aTargets) {
     if (!IsGuidValid(guid)) {
-      return IPC_FAIL_NO_REASON(this);
+      return false;
     }
   }
 
@@ -82,21 +82,21 @@ mozilla::ipc::IPCResult APZCTreeManagerParent::RecvSetTargetAPZC(
           &IAPZCTreeManager::SetTargetAPZC, aInputBlockId,
           std::move(aTargets)));
 
-  return IPC_OK();
+  return true;
 }
 
-mozilla::ipc::IPCResult APZCTreeManagerParent::RecvUpdateZoomConstraints(
+bool APZCTreeManagerParent::RecvUpdateZoomConstraints(
     const ScrollableLayerGuid& aGuid,
     const Maybe<ZoomConstraints>& aConstraints) {
   if (!IsGuidValid(aGuid)) {
-    return IPC_FAIL_NO_REASON(this);
+    return false;
   }
 
   mTreeManager->UpdateZoomConstraints(aGuid, aConstraints);
-  return IPC_OK();
+  return true;
 }
 
-mozilla::ipc::IPCResult APZCTreeManagerParent::RecvSetAllowedTouchBehavior(
+bool APZCTreeManagerParent::RecvSetAllowedTouchBehavior(
     const uint64_t& aInputBlockId, nsTArray<TouchBehaviorFlags>&& aValues) {
   mUpdater->RunOnUpdaterThread(
       mLayersId,
@@ -106,13 +106,13 @@ mozilla::ipc::IPCResult APZCTreeManagerParent::RecvSetAllowedTouchBehavior(
           &IAPZCTreeManager::SetAllowedTouchBehavior, aInputBlockId,
           std::move(aValues)));
 
-  return IPC_OK();
+  return true;
 }
 
-mozilla::ipc::IPCResult APZCTreeManagerParent::RecvStartScrollbarDrag(
+bool APZCTreeManagerParent::RecvStartScrollbarDrag(
     const ScrollableLayerGuid& aGuid, const AsyncDragMetrics& aDragMetrics) {
   if (!IsGuidValid(aGuid)) {
-    return IPC_FAIL_NO_REASON(this);
+    return false;
   }
 
   mUpdater->RunOnUpdaterThread(
@@ -121,16 +121,16 @@ mozilla::ipc::IPCResult APZCTreeManagerParent::RecvStartScrollbarDrag(
           "layers::IAPZCTreeManager::StartScrollbarDrag", mTreeManager,
           &IAPZCTreeManager::StartScrollbarDrag, aGuid, aDragMetrics));
 
-  return IPC_OK();
+  return true;
 }
 
-mozilla::ipc::IPCResult APZCTreeManagerParent::RecvNotifyApzAwareListenerAdded(
+bool APZCTreeManagerParent::RecvNotifyApzAwareListenerAdded(
     const ScrollableLayerGuid& aGuid) {
   if (!IsGuidValid(aGuid)) {
-    return IPC_FAIL_NO_REASON(this);
+    return false;
   }
   mTreeManager->NotifyApzAwareListenerAdded(aGuid);
-  return IPC_OK();
+  return true;
 }
 
 bool APZCTreeManagerParent::IsGuidValid(const ScrollableLayerGuid& aGuid) {

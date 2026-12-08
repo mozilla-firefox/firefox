@@ -26,6 +26,25 @@ class APZChild final : public PAPZChild {
 
   explicit APZChild(RefPtr<GeckoContentController> aController);
 
+  void ZoomToRect(const ScrollableLayerGuid& aGuid,
+                  const ZoomTarget& aZoomTarget, const uint32_t aFlags);
+
+  void ContentReceivedInputBlock(uint64_t aInputBlockId, bool aPreventDefault);
+
+  void SetTargetAPZC(uint64_t aInputBlockId,
+                     const nsTArray<ScrollableLayerGuid>& aTargets);
+
+  void UpdateZoomConstraints(const ScrollableLayerGuid& aGuid,
+                             const Maybe<ZoomConstraints>& aConstraints);
+
+  void SetAllowedTouchBehavior(uint64_t aInputBlockId,
+                               const nsTArray<TouchBehaviorFlags>& aValues);
+
+  void StartScrollbarDrag(const ScrollableLayerGuid& aGuid,
+                          const AsyncDragMetrics& aDragMetrics);
+
+  void NotifyApzAwareListenerAdded(const ScrollableLayerGuid& aGuid);
+
   mozilla::ipc::IPCResult RecvRequestContentRepaint(
       const RepaintRequest& aRequest);
 

@@ -48,48 +48,51 @@ void APZCTreeManagerChild::Destroy() {
 void APZCTreeManagerChild::ZoomToRect(const ScrollableLayerGuid& aGuid,
                                       const ZoomTarget& aZoomTarget,
                                       const uint32_t aFlags) {
-  MOZ_RELEASE_ASSERT(NS_IsMainThread());
-  SendZoomToRect(aGuid, aZoomTarget, aFlags);
+  if (mAPZChild) {
+    mAPZChild->ZoomToRect(aGuid, aZoomTarget, aFlags);
+  }
 }
 
 void APZCTreeManagerChild::ContentReceivedInputBlock(uint64_t aInputBlockId,
                                                      bool aPreventDefault) {
-  MOZ_RELEASE_ASSERT(NS_IsMainThread());
-  SendContentReceivedInputBlock(aInputBlockId, aPreventDefault);
+  if (mAPZChild) {
+    mAPZChild->ContentReceivedInputBlock(aInputBlockId, aPreventDefault);
+  }
 }
 
 void APZCTreeManagerChild::SetTargetAPZC(
     uint64_t aInputBlockId, const nsTArray<ScrollableLayerGuid>& aTargets) {
-  MOZ_RELEASE_ASSERT(NS_IsMainThread());
-  SendSetTargetAPZC(aInputBlockId, aTargets);
+  if (mAPZChild) {
+    mAPZChild->SetTargetAPZC(aInputBlockId, aTargets);
+  }
 }
 
 void APZCTreeManagerChild::UpdateZoomConstraints(
     const ScrollableLayerGuid& aGuid,
     const Maybe<ZoomConstraints>& aConstraints) {
-  MOZ_RELEASE_ASSERT(NS_IsMainThread());
-  if (CanSend()) {
-    SendUpdateZoomConstraints(aGuid, aConstraints);
+  if (mAPZChild) {
+    mAPZChild->UpdateZoomConstraints(aGuid, aConstraints);
   }
 }
 
 void APZCTreeManagerChild::SetAllowedTouchBehavior(
     uint64_t aInputBlockId, const nsTArray<TouchBehaviorFlags>& aValues) {
-  MOZ_RELEASE_ASSERT(NS_IsMainThread());
-  SendSetAllowedTouchBehavior(aInputBlockId, aValues);
+  if (mAPZChild) {
+    mAPZChild->SetAllowedTouchBehavior(aInputBlockId, aValues);
+  }
 }
 
 void APZCTreeManagerChild::StartScrollbarDrag(
     const ScrollableLayerGuid& aGuid, const AsyncDragMetrics& aDragMetrics) {
-  MOZ_RELEASE_ASSERT(NS_IsMainThread());
-  SendStartScrollbarDrag(aGuid, aDragMetrics);
+  if (mAPZChild) {
+    mAPZChild->StartScrollbarDrag(aGuid, aDragMetrics);
+  }
 }
 
 void APZCTreeManagerChild::NotifyApzAwareListenerAdded(
     const ScrollableLayerGuid& aGuid) {
-  MOZ_RELEASE_ASSERT(NS_IsMainThread());
-  if (CanSend()) {
-    SendNotifyApzAwareListenerAdded(aGuid);
+  if (mAPZChild) {
+    mAPZChild->NotifyApzAwareListenerAdded(aGuid);
   }
 }
 

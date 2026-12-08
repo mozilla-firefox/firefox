@@ -29,6 +29,53 @@ APZChild::~APZChild() {
   }
 }
 
+void APZChild::ZoomToRect(const ScrollableLayerGuid& aGuid,
+                          const ZoomTarget& aZoomTarget,
+                          const uint32_t aFlags) {
+  MOZ_RELEASE_ASSERT(NS_IsMainThread());
+  SendZoomToRect(aGuid, aZoomTarget, aFlags);
+}
+
+void APZChild::ContentReceivedInputBlock(uint64_t aInputBlockId,
+                                         bool aPreventDefault) {
+  MOZ_RELEASE_ASSERT(NS_IsMainThread());
+  SendContentReceivedInputBlock(aInputBlockId, aPreventDefault);
+}
+
+void APZChild::SetTargetAPZC(uint64_t aInputBlockId,
+                             const nsTArray<ScrollableLayerGuid>& aTargets) {
+  MOZ_RELEASE_ASSERT(NS_IsMainThread());
+  SendSetTargetAPZC(aInputBlockId, aTargets);
+}
+
+void APZChild::UpdateZoomConstraints(
+    const ScrollableLayerGuid& aGuid,
+    const Maybe<ZoomConstraints>& aConstraints) {
+  MOZ_RELEASE_ASSERT(NS_IsMainThread());
+  if (CanSend()) {
+    SendUpdateZoomConstraints(aGuid, aConstraints);
+  }
+}
+
+void APZChild::SetAllowedTouchBehavior(
+    uint64_t aInputBlockId, const nsTArray<TouchBehaviorFlags>& aValues) {
+  MOZ_RELEASE_ASSERT(NS_IsMainThread());
+  SendSetAllowedTouchBehavior(aInputBlockId, aValues);
+}
+
+void APZChild::StartScrollbarDrag(const ScrollableLayerGuid& aGuid,
+                                  const AsyncDragMetrics& aDragMetrics) {
+  MOZ_RELEASE_ASSERT(NS_IsMainThread());
+  SendStartScrollbarDrag(aGuid, aDragMetrics);
+}
+
+void APZChild::NotifyApzAwareListenerAdded(const ScrollableLayerGuid& aGuid) {
+  MOZ_RELEASE_ASSERT(NS_IsMainThread());
+  if (CanSend()) {
+    SendNotifyApzAwareListenerAdded(aGuid);
+  }
+}
+
 mozilla::ipc::IPCResult APZChild::RecvRequestContentRepaint(
     const RepaintRequest& aRequest) {
   MOZ_RELEASE_ASSERT(mController->IsRepaintThread());

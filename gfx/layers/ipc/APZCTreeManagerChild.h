@@ -6,6 +6,7 @@
 #define mozilla_layers_APZCTreeManagerChild_h
 
 #include "mozilla/layers/APZBridge.h"
+#include "mozilla/layers/GeckoContentControllerTypes.h"
 #include "mozilla/layers/IAPZCTreeManager.h"
 #include "mozilla/layers/PAPZCTreeManagerChild.h"
 

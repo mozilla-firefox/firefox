@@ -37,6 +37,103 @@ RemoteContentController::RemoteContentController(const LayersId& aLayersId)
 
 RemoteContentController::~RemoteContentController() = default;
 
+mozilla::ipc::IPCResult RemoteContentController::RecvZoomToRect(
+    const ScrollableLayerGuid& aGuid, const ZoomTarget& aZoomTarget,
+    const uint32_t& aFlags) {
+  if (!mAPZCTreeManagerParent) {
+    return IPC_OK();
+  }
+
+  if (!mAPZCTreeManagerParent->RecvZoomToRect(aGuid, aZoomTarget, aFlags)) {
+    return IPC_FAIL_NO_REASON(this);
+  }
+
+  return IPC_OK();
+}
+
+mozilla::ipc::IPCResult RemoteContentController::RecvContentReceivedInputBlock(
+    const uint64_t& aInputBlockId, const bool& aPreventDefault) {
+  if (!mAPZCTreeManagerParent) {
+    return IPC_OK();
+  }
+
+  if (!mAPZCTreeManagerParent->RecvContentReceivedInputBlock(aInputBlockId,
+                                                             aPreventDefault)) {
+    return IPC_FAIL_NO_REASON(this);
+  }
+
+  return IPC_OK();
+}
+
+mozilla::ipc::IPCResult RemoteContentController::RecvSetTargetAPZC(
+    const uint64_t& aInputBlockId, nsTArray<ScrollableLayerGuid>&& aTargets) {
+  if (!mAPZCTreeManagerParent) {
+    return IPC_OK();
+  }
+
+  if (!mAPZCTreeManagerParent->RecvSetTargetAPZC(aInputBlockId,
+                                                 std::move(aTargets))) {
+    return IPC_FAIL_NO_REASON(this);
+  }
+
+  return IPC_OK();
+}
+
+mozilla::ipc::IPCResult RemoteContentController::RecvUpdateZoomConstraints(
+    const ScrollableLayerGuid& aGuid,
+    const Maybe<ZoomConstraints>& aConstraints) {
+  if (!mAPZCTreeManagerParent) {
+    return IPC_OK();
+  }
+
+  if (!mAPZCTreeManagerParent->RecvUpdateZoomConstraints(aGuid, aConstraints)) {
+    return IPC_FAIL_NO_REASON(this);
+  }
+
+  return IPC_OK();
+}
+
+mozilla::ipc::IPCResult RemoteContentController::RecvSetAllowedTouchBehavior(
+    const uint64_t& aInputBlockId, nsTArray<TouchBehaviorFlags>&& aValues) {
+  if (!mAPZCTreeManagerParent) {
+    return IPC_OK();
+  }
+
+  if (!mAPZCTreeManagerParent->RecvSetAllowedTouchBehavior(
+          aInputBlockId, std::move(aValues))) {
+    return IPC_FAIL_NO_REASON(this);
+  }
+
+  return IPC_OK();
+}
+
+mozilla::ipc::IPCResult RemoteContentController::RecvStartScrollbarDrag(
+    const ScrollableLayerGuid& aGuid, const AsyncDragMetrics& aDragMetrics) {
+  if (!mAPZCTreeManagerParent) {
+    return IPC_OK();
+  }
+
+  if (!mAPZCTreeManagerParent->RecvStartScrollbarDrag(aGuid, aDragMetrics)) {
+    return IPC_FAIL_NO_REASON(this);
+  }
+
+  return IPC_OK();
+}
+
+mozilla::ipc::IPCResult
+RemoteContentController::RecvNotifyApzAwareListenerAdded(
+    const ScrollableLayerGuid& aGuid) {
+  if (!mAPZCTreeManagerParent) {
+    return IPC_OK();
+  }
+
+  if (!mAPZCTreeManagerParent->RecvNotifyApzAwareListenerAdded(aGuid)) {
+    return IPC_FAIL_NO_REASON(this);
+  }
+
+  return IPC_OK();
+}
+
 // Note APZBridgeParent is bound to the main thread (See
 // PAPZBridge.ipdl).
 void RemoteContentController::NotifyLayerTransforms(

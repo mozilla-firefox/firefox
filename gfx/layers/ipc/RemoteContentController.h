@@ -6,8 +6,12 @@
 #define mozilla_layers_RemoteContentController_h
 
 #include "mozilla/RefPtr.h"
+#include "mozilla/ipc/ProtocolUtils.h"
+#include "mozilla/layers/AsyncDragMetrics.h"
+#include "mozilla/layers/DoubleTapToZoom.h"
 #include "mozilla/layers/GeckoContentController.h"
 #include "mozilla/layers/PAPZParent.h"
+#include "mozilla/layers/ZoomConstraints.h"
 
 namespace mozilla {
 
@@ -20,8 +24,10 @@ namespace layers {
 class APZCTreeManagerParent;
 struct DoubleTapToZoomMetrics;
 /**
- * RemoteContentController implements PAPZChild and is used to access a
- * GeckoContentController that lives in a different process.
+ * RemoteContentController implements PAPZParent. It is used to access a
+ * GeckoContentController that lives in a different process, and it also
+ * receives the `parent:` messages of PAPZ, through which that process
+ * drives APZ.
  *
  * RemoteContentController lives on the compositor thread. All methods can
  * be called off the compositor thread and will get dispatched to the right
@@ -38,6 +44,29 @@ class RemoteContentController final : public GeckoContentController,
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(RemoteContentController, final);
 
   explicit RemoteContentController(const LayersId& aLayersId);
+
+  mozilla::ipc::IPCResult RecvZoomToRect(const ScrollableLayerGuid& aGuid,
+                                         const ZoomTarget& aZoomTarget,
+                                         const uint32_t& aFlags);
+
+  mozilla::ipc::IPCResult RecvContentReceivedInputBlock(
+      const uint64_t& aInputBlockId, const bool& aPreventDefault);
+
+  mozilla::ipc::IPCResult RecvSetTargetAPZC(
+      const uint64_t& aInputBlockId, nsTArray<ScrollableLayerGuid>&& aTargets);
+
+  mozilla::ipc::IPCResult RecvUpdateZoomConstraints(
+      const ScrollableLayerGuid& aGuid,
+      const Maybe<ZoomConstraints>& aConstraints);
+
+  mozilla::ipc::IPCResult RecvSetAllowedTouchBehavior(
+      const uint64_t& aInputBlockId, nsTArray<TouchBehaviorFlags>&& aValues);
+
+  mozilla::ipc::IPCResult RecvStartScrollbarDrag(
+      const ScrollableLayerGuid& aGuid, const AsyncDragMetrics& aDragMetrics);
+
+  mozilla::ipc::IPCResult RecvNotifyApzAwareListenerAdded(
+      const ScrollableLayerGuid& aGuid);
 
   void NotifyLayerTransforms(nsTArray<MatrixMessage>&& aTransforms) override;
 

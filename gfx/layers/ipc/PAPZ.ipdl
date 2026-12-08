@@ -14,6 +14,9 @@ using struct mozilla::layers::ScrollableLayerGuid from "mozilla/layers/Scrollabl
 using mozilla::layers::ScrollableLayerGuid::ViewID from "mozilla/layers/ScrollableLayerGuid.h";
 using mozilla::layers::GeckoContentController_APZStateChange from "mozilla/layers/GeckoContentControllerTypes.h";
 using mozilla::layers::ScrollDirection from "mozilla/layers/LayersTypes.h";
+using mozilla::layers::ZoomTarget from "mozilla/layers/DoubleTapToZoom.h";
+using mozilla::layers::ZoomConstraints from "mozilla/layers/ZoomConstraints.h";
+using mozilla::layers::TouchBehaviorFlags from "mozilla/layers/LayersTypes.h";
 using mozilla::dom::TabId from "mozilla/dom/ipc/IdType.h";
 using mozilla::dom::ContentParentId from "mozilla/dom/ipc/IdType.h";
 using mozilla::layers::AsyncDragMetrics from "mozilla/layers/AsyncDragMetrics.h";
@@ -24,9 +27,13 @@ namespace layers {
 
 
 /**
- * PAPZ is a protocol for remoting a GeckoContentController. PAPZ lives on the
- * PCompositorBridge protocol which either connects to the compositor thread
- * in the main process, or to the compositor thread in the gpu processs.
+ * PAPZ is a protocol for remoting the interface between APZ and a process that
+ * APZ acts on behalf of. It carries messages both ways: the `child:` messages
+ * remote a GeckoContentController, which is how APZ drives that process, and
+ * the `parent:` messages remote an IAPZCTreeManager, which is how that process
+ * drives APZ. PAPZ lives on the PCompositorBridge protocol which either
+ * connects to the compositor thread in the main process, or to the compositor
+ * thread in the gpu process.
  *
  * PAPZParent lives in the compositor thread, while PAPZChild lives wherever the remoted
  * GeckoContentController lives (generally the main thread of the main or content process).
@@ -35,8 +42,8 @@ namespace layers {
  * PAPZ is always used for ContentProcessController and only used for ChromeProcessController
  * when there is a gpu process, otherwhise ChromeProcessController is used directly on the
  * compositor thread. Only the methods that are used by the [Chrome,Content]ProcessController
- * are implemented. If a new method is needed then PAPZ, APZChild, and RemoteContentController
- * must be updated to handle it.
+ * have a `child:` message. If a new method is needed then PAPZ, APZChild, and
+ * RemoteContentController must be updated to handle it.
  */
 [ParentImpl="mozilla::layers::RemoteContentController"]
 sync protocol PAPZ
@@ -44,6 +51,29 @@ sync protocol PAPZ
   manager PCompositorBridge;
 
 parent:
+  async ZoomToRect(ScrollableLayerGuid aGuid, ZoomTarget aZoomTarget, uint32_t Flags);
+
+  async ContentReceivedInputBlock(uint64_t aInputBlockId, bool PreventDefault);
+
+  async SetTargetAPZC(uint64_t aInputBlockId, ScrollableLayerGuid[] Targets);
+
+  async UpdateZoomConstraints(ScrollableLayerGuid aGuid, ZoomConstraints? aConstraints);
+
+  async SetAllowedTouchBehavior(uint64_t aInputBlockId, TouchBehaviorFlags[] aValues);
+
+  async StartScrollbarDrag(ScrollableLayerGuid aGuid, AsyncDragMetrics aDragMetrics);
+
+  // Fast notification from content that an APZ-aware (non-passive
+  // touchstart/touchmove/touchend/wheel/...) event listener has been
+  // registered. |aGuid| identifies the nearest scroll container ancestor
+  // of the listener target (or the document's root scroll container for
+  // document/window listeners). APZ uses this signal to set
+  // eApzAwareListeners on subsequent hit-test results whose target APZC
+  // matches |aGuid| or descends from it in the APZC tree (within the
+  // same layers id), without waiting for a full paint and WebRender
+  // transaction round-trip.
+  async NotifyApzAwareListenerAdded(ScrollableLayerGuid aGuid);
+
   async __delete__();
 
 child:
