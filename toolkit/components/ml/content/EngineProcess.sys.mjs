@@ -780,20 +780,25 @@ export class PipelineOptions {
    *
    * @param {string} field - The name of the field being validated.
    * @param {string} value - The value of the field to validate.
+   * @param {boolean} [allowMultipleSegments=false] - Whether to accept any number of
+   *   `/`-separated segments, e.g. gateway routes such as `modelservice/modelmaker/modelname`.
+   *   Only for IDs that are never used as a model hub path.
    * @throws {PipelineOptionsValidationError} Throws a validation error if the ID is invalid.
    * @private
    */
-  #validateId(field, value) {
-    // Define a regular expression to match the optional organization and required name
-    // `organization/` part is optional, and both parts should follow the taskName pattern.
-    const validPattern = /^(?:[a-zA-Z0-9_\-\.\:]+\/)?[a-zA-Z0-9_\-\.\:]+$/;
+  #validateId(field, value, allowMultipleSegments = false) {
+    const validPattern = allowMultipleSegments
+      ? /^[a-zA-Z0-9_\-\.\:]+(?:\/[a-zA-Z0-9_\-\.\:]+)*$/
+      : /^(?:[a-zA-Z0-9_\-\.\:]+\/)?[a-zA-Z0-9_\-\.\:]+$/;
 
     // Check if the value matches the pattern
     if (!validPattern.test(value)) {
       throw new PipelineOptionsValidationError(
         field,
         value,
-        "Should follow the format 'organization/name' or 'name', where both parts contain only alphanumeric characters, underscores, dots or dashes."
+        allowMultipleSegments
+          ? "Should be one or more '/'-separated parts, each containing only alphanumeric characters, underscores, dots, colons or dashes."
+          : "Should follow the format 'organization/name' or 'name', where both parts contain only alphanumeric characters, underscores, dots, colons or dashes."
       );
     }
   }
@@ -948,7 +953,12 @@ export class PipelineOptions {
       }
 
       if (["modelId", "tokenizerId", "processorId"].includes(key)) {
-        this.#validateId(key, options[key]);
+        this.#validateId(
+          key,
+          options[key],
+          key === "modelId" &&
+            (options.backend ?? this.backend) === BACKENDS.openai
+        );
       }
 
       if (
