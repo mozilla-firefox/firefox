@@ -7,7 +7,6 @@
 #include "gfxPlatform.h"
 #include "mozilla/VsyncDispatcher.h"
 #include "mozilla/gfx/GPUProcessManager.h"
-#include "mozilla/layers/APZCTreeManagerChild.h"
 #include "mozilla/layers/APZChild.h"
 #include "mozilla/layers/CompositorBridgeChild.h"
 #include "mozilla/layers/GeckoContentController.h"
@@ -24,8 +23,8 @@ using namespace widget;
 
 RemoteCompositorSession::RemoteCompositorSession(
     nsIWidget* aWidget, CompositorBridgeChild* aChild,
-    CompositorWidgetDelegate* aWidgetDelegate,
-    RefPtr<APZCTreeManagerChild>&& aAPZ, const LayersId& aRootLayerTreeId)
+    CompositorWidgetDelegate* aWidgetDelegate, RefPtr<APZChild>&& aAPZ,
+    const LayersId& aRootLayerTreeId)
     : CompositorSession(aWidget, aWidgetDelegate, aChild, aRootLayerTreeId),
       mAPZ(std::move(aAPZ)) {
   GPUProcessManager::Get()->RegisterRemoteProcessSession(this);
@@ -61,9 +60,18 @@ void RemoteCompositorSession::SetContentController(
   MOZ_ASSERT(mAPZ);
 
   mContentController = aController;
-  auto apzChild = MakeRefPtr<APZChild>(aController);
-  mAPZ->SetAPZChild(apzChild);
-  mCompositorBridgeChild->SendPAPZConstructor(apzChild, LayersId{0});
+  mAPZ->SetController(aController);
+
+  // mAPZ is the PAPZ child actor, and stays unconnected up to this point so
+  // that no message can arrive before the controller is set. See the comment
+  // on APZChild in APZChild.h for why the controller cannot be supplied at
+  // creation time.
+  if (!mCompositorBridgeChild->SendPAPZConstructor(mAPZ, LayersId{0})) {
+    // Break the reference cycle formed by SetController() above explicitly,
+    // because the call to APZChild::ActorDestroy() which breaks the cycle will
+    // only happen if SendPAPZConstructor() succeeds.
+    mAPZ->ReleaseController();
+  }
 }
 
 GeckoContentController* RemoteCompositorSession::GetContentController() {

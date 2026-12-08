@@ -18,7 +18,6 @@
 #include "mozilla/gfx/Logging.h"
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/ipc/Endpoint.h"
-#include "mozilla/layers/APZCTreeManagerChild.h"
 #include "mozilla/layers/APZChild.h"
 #include "mozilla/layers/CanvasChild.h"
 #include "mozilla/layers/CompositorBridgeParent.h"
@@ -553,11 +552,6 @@ bool CompositorBridgeChild::DeallocShmem(ipc::Shmem& aShmem) {
     return false;
   }
   return PCompositorBridgeChild::DeallocShmem(aShmem);
-}
-
-already_AddRefed<PAPZCTreeManagerChild>
-CompositorBridgeChild::AllocPAPZCTreeManagerChild(const LayersId& aLayersId) {
-  return MakeAndAddRef<APZCTreeManagerChild>();
 }
 
 already_AddRefed<PAPZChild> CompositorBridgeChild::AllocPAPZChild(

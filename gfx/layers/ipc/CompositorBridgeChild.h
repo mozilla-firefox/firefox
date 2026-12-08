@@ -38,7 +38,6 @@ namespace layers {
 using mozilla::dom::BrowserChild;
 
 class IAPZCTreeManager;
-class APZCTreeManagerChild;
 class CanvasChild;
 class CompositorBridgeParent;
 class CompositorManagerChild;
@@ -166,8 +165,6 @@ class CompositorBridgeChild final : public PCompositorBridgeChild,
   bool AllocShmem(size_t aSize, mozilla::ipc::Shmem* aShmem) override;
   bool DeallocShmem(mozilla::ipc::Shmem& aShmem) override;
 
-  already_AddRefed<PAPZCTreeManagerChild> AllocPAPZCTreeManagerChild(
-      const LayersId& aLayersId);
   already_AddRefed<PAPZChild> AllocPAPZChild(const LayersId& aLayersId);
 
   wr::MaybeExternalImageId GetNextExternalImageId() override;

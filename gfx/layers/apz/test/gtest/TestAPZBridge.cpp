@@ -5,7 +5,7 @@
 #include "gtest/gtest.h"
 #include "mozilla/MouseEvents.h"
 #include "mozilla/layers/APZBridgeChild.h"
-#include "mozilla/layers/APZCTreeManagerChild.h"
+#include "mozilla/layers/APZChild.h"
 #include "mozilla/layers/APZThreadUtils.h"
 #include "nsThreadUtils.h"
 
@@ -16,7 +16,7 @@ namespace {
 
 class DestroyingAPZBridgeChild final : public APZBridgeChild {
  public:
-  DestroyingAPZBridgeChild(APZCTreeManagerChild& aManager, bool& aIsDestroyed)
+  DestroyingAPZBridgeChild(APZChild& aManager, bool& aIsDestroyed)
       : APZBridgeChild(0), mManager(aManager), mIsDestroyed(aIsDestroyed) {}
 
   APZEventResult ReceiveInputEvent(InputData& aEvent,
@@ -30,7 +30,7 @@ class DestroyingAPZBridgeChild final : public APZBridgeChild {
  private:
   ~DestroyingAPZBridgeChild() override { mIsDestroyed = true; }
 
-  APZCTreeManagerChild& mManager;
+  APZChild& mManager;
   bool& mIsDestroyed;
 };
 
@@ -47,7 +47,7 @@ class APZBridgeTester : public ::testing::Test {
 
 TEST_F(APZBridgeTester, DestroyOwnerDuringMouseInput) {
   bool isDestroyed = false;
-  auto manager = MakeRefPtr<APZCTreeManagerChild>();
+  auto manager = MakeRefPtr<APZChild>();
   manager->SetBridge(
       MakeRefPtr<DestroyingAPZBridgeChild>(*manager, isDestroyed));
 

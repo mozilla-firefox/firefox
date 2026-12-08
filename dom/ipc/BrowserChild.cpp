@@ -3277,7 +3277,8 @@ void BrowserChild::InitAPZState() {
   // a reference to the tab, and will be destroyed by the compositor or ipdl
   // during destruction.
   auto contentController = MakeRefPtr<ContentProcessController>(this);
-  auto apzChild = MakeRefPtr<APZChild>(contentController);
+  auto apzChild = MakeRefPtr<APZChild>();
+  apzChild->SetController(contentController);
   cbc->SendPAPZConstructor(apzChild, mLayersId);
 
   // This is a weak reference and apzChild is now owned by IPC.

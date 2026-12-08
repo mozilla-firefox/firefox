@@ -7,49 +7,79 @@
 
 #include "mozilla/WeakPtr.h"
 #include "mozilla/ipc/ProtocolUtils.h"
+#include "mozilla/layers/APZBridge.h"
 #include "mozilla/layers/APZTaskRunnable.h"
+#include "mozilla/layers/IAPZCTreeManager.h"
 #include "mozilla/layers/PAPZChild.h"
 
 namespace mozilla {
 namespace layers {
 
+class APZBridgeChild;
 class GeckoContentController;
+class RemoteCompositorSession;
 
 /**
- * APZChild implements PAPZChild and is used to remote a GeckoContentController
- * that lives in a different process than where APZ lives.
+ * APZChild is this process's end of PAPZ, which carries messages both ways.
+ * Callers in this process drive APZ through the IAPZCTreeManager that
+ * APZChild implements, and APZ drives this process through the
+ * GeckoContentController that APZChild holds.
+ *
+ * SetController() supplies that GeckoContentController, rather than the
+ * constructor, and runs before the actor is connected, because receiving
+ * messages needs the controller. Note that, in the chrome process,
+ * the controller is a ChromeProcessController, and building a
+ * ChromeProcessController needs the IAPZCTreeManager that APZChild implements
+ * (see nsIWidget::ConfigureAPZCTreeManager), so APZChild has to be created
+ * first.
  *
  * In the content process, BrowserChild holds a WeakPtr to APZChild, so it
  * must be destroyed on the main thread. That holds because IPC owns the only
  * strong reference, and PAPZ runs on CompositorBridgeChild's thread, which is
  * the main thread.
  */
-class APZChild final : public PAPZChild, public SupportsWeakPtr {
+class APZChild final : public IAPZCTreeManager,
+                       public PAPZChild,
+                       public SupportsWeakPtr {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(APZChild, final);
 
   using APZStateChange = GeckoContentController_APZStateChange;
 
-  explicit APZChild(RefPtr<GeckoContentController> aController);
+  APZChild();
+
+  void SetController(RefPtr<GeckoContentController> aController);
+  void SetCompositorSession(RemoteCompositorSession* aSession);
+  void SetBridge(RefPtr<APZBridgeChild>&& aBridge);
+  void Destroy();
+  void ReleaseController();
 
   void ZoomToRect(const ScrollableLayerGuid& aGuid,
-                  const ZoomTarget& aZoomTarget, const uint32_t aFlags);
+                  const ZoomTarget& aZoomTarget,
+                  const uint32_t aFlags = DEFAULT_BEHAVIOR) override;
 
-  void ContentReceivedInputBlock(uint64_t aInputBlockId, bool aPreventDefault);
+  void ContentReceivedInputBlock(uint64_t aInputBlockId,
+                                 bool aPreventDefault) override;
 
   void SetTargetAPZC(uint64_t aInputBlockId,
-                     const nsTArray<ScrollableLayerGuid>& aTargets);
+                     const nsTArray<ScrollableLayerGuid>& aTargets) override;
 
-  void UpdateZoomConstraints(const ScrollableLayerGuid& aGuid,
-                             const Maybe<ZoomConstraints>& aConstraints);
+  void UpdateZoomConstraints(
+      const ScrollableLayerGuid& aGuid,
+      const Maybe<ZoomConstraints>& aConstraints) override;
 
-  void SetAllowedTouchBehavior(uint64_t aInputBlockId,
-                               const nsTArray<TouchBehaviorFlags>& aValues);
+  void SetAllowedTouchBehavior(
+      uint64_t aInputBlockId,
+      const nsTArray<TouchBehaviorFlags>& aValues) override;
 
   void StartScrollbarDrag(const ScrollableLayerGuid& aGuid,
-                          const AsyncDragMetrics& aDragMetrics);
+                          const AsyncDragMetrics& aDragMetrics) override;
 
-  void NotifyApzAwareListenerAdded(const ScrollableLayerGuid& aGuid);
+  void NotifyApzAwareListenerAdded(const ScrollableLayerGuid& aGuid) override;
+
+  RefPtr<APZBridge> Bridge() override;
+
+  void ActorDestroy(ActorDestroyReason aWhy) override;
 
   mozilla::ipc::IPCResult RecvRequestContentRepaint(
       const RepaintRequest& aRequest);
@@ -84,10 +114,13 @@ class APZChild final : public PAPZChild, public SupportsWeakPtr {
     }
   }
 
+  // Cleared in ActorDestroy() to break the reference cycle that the chrome
+  // process forms through ChromeProcessController.
   RefPtr<GeckoContentController> mController;
   // A runnable invoked in a nsRefreshDriver's tick to update multiple
   // RepaintRequests and notify a "apz-repaints-flushed" at the same time.
   RefPtr<APZTaskRunnable> mAPZTaskRunnable;
+  RefPtr<APZBridgeChild> mBridge;
 };
 
 }  // namespace layers
