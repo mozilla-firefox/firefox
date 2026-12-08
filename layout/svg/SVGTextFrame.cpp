@@ -2879,7 +2879,7 @@ void SVGTextFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
     // painting.
     return;
   }
-  if (!IsVisibleForPainting() && aBuilder->IsForPainting()) {
+  if (!IsVisibleOrMayHaveVisibleDescendants() && aBuilder->IsForPainting()) {
     return;
   }
   DisplayOutline(aBuilder, aLists);
