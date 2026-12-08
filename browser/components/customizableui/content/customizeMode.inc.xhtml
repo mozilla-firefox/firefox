@@ -29,44 +29,9 @@
 <button id="customization-toolbar-visibility-button" class="footer-button" type="menu" data-l10n-id="customize-mode-toolbars">
   <menupopup id="customization-toolbar-menu"/>
 </button>
-<button id="customization-uidensity-button"
-        data-l10n-id="customize-mode-uidensity"
-        class="footer-button"
-        type="menu"
-        hidden="true">
-  <panel type="arrow" id="customization-uidensity-menu"
-         orient="vertical"
-         position="topleft bottomleft"
-         flip="none"
-         role="menu">
-    <menuitem id="customization-uidensity-menuitem-compact"
-              class="menuitem-iconic customization-uidensity-menuitem"
-              role="menuitemradio"
-              data-l10n-id="customize-mode-uidensity-menu-compact-unsupported"
-              tabindex="0"/>
-    <menuitem id="customization-uidensity-menuitem-normal"
-              class="menuitem-iconic customization-uidensity-menuitem"
-              role="menuitemradio"
-              data-l10n-id="customize-mode-uidensity-menu-normal"
-              tabindex="0"/>
-#ifndef XP_MACOSX
-    <menuitem id="customization-uidensity-menuitem-touch"
-              class="menuitem-iconic customization-uidensity-menuitem"
-              role="menuitemradio"
-              data-l10n-id="customize-mode-uidensity-menu-touch"
-              tabindex="0">
-    </menuitem>
-    <spacer hidden="true" id="customization-uidensity-touch-spacer"/>
-    <checkbox id="customization-uidensity-autotouchmode-checkbox"
-              hidden="true"
-              data-l10n-id="customize-mode-uidensity-auto-touch-mode-checkbox"/>
-#endif
-  </panel>
-</button>
 <label is="text-link"
        id="customization-uidensity-link"
        class="customization-link"
-       hidden="true"
        data-l10n-id="customize-mode-uidensity-link" />
 <label is="text-link"
        id="customization-lwtheme-link"

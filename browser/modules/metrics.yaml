@@ -2012,7 +2012,7 @@ ui_density:
     type: event
     description: >
       The window density the browser is using, both as configured by the user
-      ("Window density" in about:preferences and on the Customize page) and as
+      ("Window density" in about:preferences) and as
       actually resolved for the window. Recorded once at startup, whenever the
       user changes the setting, and whenever the resolved density changes on
       its own, which happens when the setting is "Automatic" (or "Standard"

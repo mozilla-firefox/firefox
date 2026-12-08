@@ -5,7 +5,6 @@ file-whitespace:
         - accessible/tests/crashtests
         - accessible/tests/mochitest
         - browser/extensions/newtab/webext-glue/locales/
-        - browser/locales/en-US/chrome/browser/uiDensity.properties
         - build/pgo/blueprint
         - build/pgo/js-input
         - devtools/client/debugger/test

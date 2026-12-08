@@ -72,7 +72,6 @@ async function withExpandOnHoverWindow(
       [SIDEBAR_VISIBILITY_PREF, "expand-on-hover"],
       [POSITION_SETTING_PREF, !positionEnd],
       [UIDENSITY_PREF, density],
-      ["browser.compactmode.show", true],
       ["sidebar.animation.enabled", false],
       // Keep hovering the splitter from expanding the launcher mid-drag, which
       // would otherwise look like a successful resize.

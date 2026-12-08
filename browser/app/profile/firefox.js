@@ -283,8 +283,6 @@ sticky_pref("browser.touchmode.auto", false);
 // otherwise take up more than 5% of the window's vertical space, or the
 // collapsed sidebar would take up more than 5% of horizontal space.
 pref("browser.compactmode.auto.threshold", "0.05");
-// Whether Firefox will show the Compact Mode UIDensity option.
-pref("browser.compactmode.show", false);
 
 // At startup, check if we're the default browser and prompt user if not.
 pref("browser.shell.checkDefaultBrowser", true);

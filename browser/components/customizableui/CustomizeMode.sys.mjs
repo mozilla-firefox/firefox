@@ -7,7 +7,6 @@ const kPaletteId = "customization-palette";
 const kDragDataTypePrefix = "text/toolbarwrapper-id/";
 const kSkipSourceNodePref = "browser.uiCustomization.skipSourceNodeCheck";
 const kDrawInTitlebarPref = "browser.tabs.inTitlebar";
-const kCompactModeShowPref = "browser.compactmode.show";
 const kBookmarksToolbarPref = "browser.toolbars.bookmarks.visibility";
 const kKeepBroadcastAttributes = "keepbroadcastattributeswhencustomizing";
 
@@ -543,7 +542,6 @@ export class CustomizeMode {
       this.#updateResetButton();
       this.#updateUndoResetButton();
       this.#updateTouchBarButton();
-      this.#updateDensityMenu();
 
       this.#skipSourceNodeCheck =
         Services.prefs.getPrefType(kSkipSourceNodePref) ==
@@ -1943,49 +1941,10 @@ export class CustomizeMode {
   }
 
   /**
-   * Updates the visible state of the UI density controls. A link to the Window
-   * Density section of about:preferences is shown instead of the density
-   * dropdown, regardless of the compact mode pref.
-   */
-  #updateDensityMenu() {
-    let button = this.#document.getElementById(
-      "customization-uidensity-button"
-    );
-    let link = this.#document.getElementById("customization-uidensity-link");
-
-    button.hidden = true;
-    link.hidden = false;
-  }
-
-  /**
    * Opens about:addons in a new tab, showing the themes list.
    */
   #openAddonsManagerThemes() {
     this.#window.BrowserAddonUI.openAddonsMgr("addons://list/theme");
-  }
-
-  /**
-   * Temporarily updates the density of the browser UI to suit the passed in
-   * mode. This is used to preview the density of the browser while the user
-   * hovers the various density options, and is reset when the user stops
-   * hovering the options.
-   *
-   * @param {number|null} mode
-   *   One of the density mode constants from gUIDensity - for example,
-   *   gUIDensity.MODE_TOUCH.
-   */
-  #previewUIDensity(mode) {
-    this.#window.gUIDensity.update(mode);
-    this.#updateOverflowPanelArrowOffset();
-  }
-
-  /**
-   * Resets the current UI density to the currently configured density. This
-   * is used after temporarily previewing a density.
-   */
-  #resetUIDensity() {
-    this.#window.gUIDensity.update();
-    this.#updateOverflowPanelArrowOffset();
   }
 
   /**
@@ -1997,112 +1956,10 @@ export class CustomizeMode {
    */
   setUIDensity(mode) {
     let win = this.#window;
-    let gUIDensity = win.gUIDensity;
-    let panel = win.document.getElementById("customization-uidensity-menu");
-
-    Services.prefs.setIntPref(gUIDensity.uiDensityPref, mode);
+    Services.prefs.setIntPref(win.gUIDensity.uiDensityPref, mode);
 
     this.#onUIChange();
-    panel.hidePopup();
     this.#updateOverflowPanelArrowOffset();
-  }
-
-  /**
-   * Updates the state of the UI density menupopup to correctly reflect the
-   * current configured density and to list the available alternative densities.
-   */
-  #onUIDensityMenuShowing() {
-    let win = this.#window;
-    let doc = win.document;
-    let gUIDensity = win.gUIDensity;
-    let currentDensity = gUIDensity.getCurrentDensity();
-
-    let normalItem = doc.getElementById(
-      "customization-uidensity-menuitem-normal"
-    );
-    normalItem.mode = gUIDensity.MODE_NORMAL;
-
-    let items = [normalItem];
-
-    let compactItem = doc.getElementById(
-      "customization-uidensity-menuitem-compact"
-    );
-    compactItem.mode = gUIDensity.MODE_COMPACT;
-
-    if (Services.prefs.getBoolPref(kCompactModeShowPref)) {
-      compactItem.hidden = false;
-      items.push(compactItem);
-    } else {
-      compactItem.hidden = true;
-    }
-
-    let touchItem = doc.getElementById(
-      "customization-uidensity-menuitem-touch"
-    );
-    // Touch mode can not be enabled in OSX right now.
-    if (touchItem) {
-      touchItem.mode = gUIDensity.MODE_TOUCH;
-      items.push(touchItem);
-    }
-
-    // Mark the active mode menuitem.
-    for (let item of items) {
-      if (item.mode == currentDensity.mode) {
-        item.setAttribute("aria-checked", "true");
-        item.setAttribute("active", "true");
-      } else {
-        item.removeAttribute("aria-checked");
-        item.removeAttribute("active");
-      }
-    }
-
-    // Add menu items for automatically switching to Touch mode in Windows Tablet Mode.
-    if (AppConstants.platform == "win") {
-      let spacer = doc.getElementById("customization-uidensity-touch-spacer");
-      let checkbox = doc.getElementById(
-        "customization-uidensity-autotouchmode-checkbox"
-      );
-      spacer.removeAttribute("hidden");
-      checkbox.removeAttribute("hidden");
-
-      // Show a hint that the UI density was overridden automatically.
-      if (currentDensity.overridden) {
-        let sb = Services.strings.createBundle(
-          "chrome://browser/locale/uiDensity.properties"
-        );
-        touchItem.setAttribute(
-          "acceltext",
-          sb.GetStringFromName("uiDensity.menuitem-touch.acceltext")
-        );
-      } else {
-        touchItem.removeAttribute("acceltext");
-      }
-
-      let autoTouchMode = Services.prefs.getBoolPref(
-        win.gUIDensity.autoTouchModePref
-      );
-      if (autoTouchMode) {
-        checkbox.setAttribute("checked", "true");
-      } else {
-        checkbox.removeAttribute("checked");
-      }
-    }
-  }
-
-  /**
-   * Sets "automatic" touch mode to enabled or disabled. Automatic touch mode
-   * means that touch density is used automatically if the device has switched
-   * into a tablet mode.
-   *
-   * @param {boolean} checked
-   *   True if automatic touch mode should be enabled.
-   */
-  #updateAutoTouchMode(checked) {
-    Services.prefs.setBoolPref("browser.touchmode.auto", checked);
-    // Re-render the menu items since the active mode might have
-    // change because of this.
-    this.#onUIDensityMenuShowing();
-    this.#onUIChange();
   }
 
   /**
@@ -2328,14 +2185,6 @@ export class CustomizeMode {
           //     will already have switched the button's state, so this is correct:
           this.#toggleTitlebar(event.target.checked);
           break;
-        case "customization-uidensity-menuitem-compact":
-        case "customization-uidensity-menuitem-normal":
-        case "customization-uidensity-menuitem-touch":
-          this.setUIDensity(event.target.mode);
-          break;
-        case "customization-uidensity-autotouchmode-checkbox":
-          this.#updateAutoTouchMode(event.target.checked);
-          break;
         case "whimsy-button":
           this.#togglePong(event.target.checked);
           break;
@@ -2366,36 +2215,8 @@ export class CustomizeMode {
         case "customization-toolbar-menu":
           this.#window.ToolbarContextMenu.onViewToolbarsPopupShowing(event);
           break;
-        case "customization-uidensity-menu":
-          this.#onUIDensityMenuShowing();
-          break;
       }
     });
-
-    let updateDensity = event => {
-      switch (event.target.id) {
-        case "customization-uidensity-menuitem-compact":
-        case "customization-uidensity-menuitem-normal":
-        case "customization-uidensity-menuitem-touch":
-          this.#previewUIDensity(event.target.mode);
-      }
-    };
-    let densityMenu = this.#document.getElementById(
-      "customization-uidensity-menu"
-    );
-    densityMenu.addEventListener("focus", updateDensity);
-    densityMenu.addEventListener("mouseover", updateDensity);
-
-    let resetDensity = event => {
-      switch (event.target.id) {
-        case "customization-uidensity-menuitem-compact":
-        case "customization-uidensity-menuitem-normal":
-        case "customization-uidensity-menuitem-touch":
-          this.#resetUIDensity();
-      }
-    };
-    densityMenu.addEventListener("blur", resetDensity);
-    densityMenu.addEventListener("mouseout", resetDensity);
 
     this.$("customization-uidensity-link").addEventListener("click", () => {
       this.#openUIDensityPreferences();
