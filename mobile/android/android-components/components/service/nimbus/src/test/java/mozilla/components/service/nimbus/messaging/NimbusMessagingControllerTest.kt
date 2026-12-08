@@ -22,7 +22,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mozilla.experiments.nimbus.NullVariables
@@ -214,6 +213,7 @@ class NimbusMessagingControllerTest {
         `when`(storage.generateUuidAndFormatAction(any())).thenReturn(Pair(null, message.action))
         assertNull(GleanMessaging.messageClicked.testGetValue())
 
+        @Suppress("DEPRECATION") // Bug 2100814: `getIntentForMessage` is deprecated.
         val actualIntent = controller.getIntentForMessage(message, "action-name")
 
         // Updated telemetry
@@ -233,6 +233,7 @@ class NimbusMessagingControllerTest {
         val message = createMessage("id-1")
         `when`(storage.generateUuidAndFormatAction(any())).thenReturn(null)
 
+        @Suppress("DEPRECATION") // Bug 2100814: `getIntentForMessage` is deprecated.
         assertNull(controller.getIntentForMessage(message, "action-name"))
 
         assertNull(GleanMessaging.messageClicked.testGetValue())

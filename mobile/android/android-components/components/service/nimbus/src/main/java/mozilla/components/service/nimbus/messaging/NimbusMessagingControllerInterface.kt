@@ -60,6 +60,10 @@ interface NimbusMessagingControllerInterface {
      * @param actionName the name of the action, recorded in the telemetry. The app determines the name.
      * @return an [Intent] using the processed [Message], or null if the action of the [Message] is unknown.
      */
+    @Deprecated(
+        "Does not use MessageAction type",
+        ReplaceWith("getIntentForMessageAction(message.id, actionName, message.messageAction)"),
+    )
     fun getIntentForMessage(message: Message, actionName: String): Intent? =
         getIntentForMessageAction(message.id, actionName, message.messageAction)
 
