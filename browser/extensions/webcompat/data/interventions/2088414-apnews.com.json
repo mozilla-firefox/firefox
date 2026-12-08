@@ -1,0 +1,21 @@
+{
+  "label": "apnews.com",
+  "bugs": {
+    "2088414": {
+      "issue": "broken-interactive-elements",
+      "matches": ["*://flo.uri.sh/visualisation/30721923/embed*"]
+    }
+  },
+  "css": {
+    "remove_marker_filters": "#Layer_1 > .clickable-element { filter: none !important; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "css": {
+        "all_frames": true,
+        "which": ["remove_marker_filters"]
+      }
+    }
+  ]
+}

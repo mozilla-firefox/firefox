@@ -176,6 +176,7 @@ preprocessed_intervention_files = [
     "bug2057149-patreon.com.js",
     "bug2058162-the-image-editor.com-allow_body_scrollbar.css",
     "bug2087036-word.cloud.microsoft-show_native_mathml_equations.css",
+    "bug2088414-apnews.com-remove_marker_filters.css",
     "bug2096414-motogp.com-1.js",
     "bug2096414-motogp.com.js",
 ]
