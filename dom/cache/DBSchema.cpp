@@ -400,7 +400,8 @@ static_assert(
         nsIContentPolicy::TYPE_INTERNAL_IMAGE_NOTIFICATION == 64 &&
         nsIContentPolicy::TYPE_TEXT == 65 &&
         nsIContentPolicy::TYPE_INTERNAL_TEXT_PRELOAD == 66 &&
-        nsIContentPolicy::TYPE_INTERNAL_SPECULATION_RULES == 67,
+        nsIContentPolicy::TYPE_INTERNAL_SPECULATION_RULES == 67 &&
+        nsIContentPolicy::TYPE_INTERNAL_IMAGESET_PRELOAD == 68,
     "nsContentPolicyType values are as expected");
 
 namespace {

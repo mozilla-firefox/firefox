@@ -2597,6 +2597,8 @@ declare enum nsIContentPolicy_nsContentPolicyType {
   TYPE_INTERNAL_TEXT_PRELOAD = 66,
   /** <!-- binding_to(idl, const, XPIDL_nsIContentPolicy_nsContentPolicyType_TYPE_INTERNAL_SPECULATION_RULES) --> */
   TYPE_INTERNAL_SPECULATION_RULES = 67,
+  /** <!-- binding_to(idl, const, XPIDL_nsIContentPolicy_nsContentPolicyType_TYPE_INTERNAL_IMAGESET_PRELOAD) --> */
+  TYPE_INTERNAL_IMAGESET_PRELOAD = 68,
 }
 
 declare global {

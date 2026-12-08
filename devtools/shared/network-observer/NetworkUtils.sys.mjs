@@ -231,6 +231,7 @@ function isPreloadRequest(channel) {
     type == Ci.nsIContentPolicy.TYPE_INTERNAL_SCRIPT_PRELOAD ||
     type == Ci.nsIContentPolicy.TYPE_INTERNAL_MODULE_PRELOAD ||
     type == Ci.nsIContentPolicy.TYPE_INTERNAL_IMAGE_PRELOAD ||
+    type == Ci.nsIContentPolicy.TYPE_INTERNAL_IMAGESET_PRELOAD ||
     type == Ci.nsIContentPolicy.TYPE_INTERNAL_STYLESHEET_PRELOAD ||
     type == Ci.nsIContentPolicy.TYPE_INTERNAL_FONT_PRELOAD ||
     type == Ci.nsIContentPolicy.TYPE_INTERNAL_JSON_PRELOAD ||

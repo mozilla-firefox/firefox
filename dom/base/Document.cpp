@@ -13769,7 +13769,7 @@ void Document::PreLoadImage(nsIURI* aUri, const nsAString& aCrossOriginAttr,
                               Element::StringToCORSMode(aCrossOriginAttr));
 
   nsContentPolicyType policyType =
-      aIsImgSet ? nsIContentPolicy::TYPE_IMAGESET
+      aIsImgSet ? nsIContentPolicy::TYPE_INTERNAL_IMAGESET_PRELOAD
                 : nsIContentPolicy::TYPE_INTERNAL_IMAGE_PRELOAD;
 
   nsCOMPtr<nsIReferrerInfo> referrerInfo =

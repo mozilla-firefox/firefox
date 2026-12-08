@@ -490,6 +490,15 @@ interface nsIContentPolicy : nsISupports
      */
     TYPE_INTERNAL_SPECULATION_RULES = 67,
 
+    /**
+     * Indicates an internal constant for *preloaded* <img srcset> or <picture>
+     * requests.
+     *
+     * This will be mapped to TYPE_IMAGESET before being passed
+     * to content policy implementations.
+     */
+    TYPE_INTERNAL_IMAGESET_PRELOAD = 68,
+
     /* When adding new content types, please update
      * nsCSPContext, CSP_ContentTypeToDirective,
      * DoContentSecurityChecks, all nsIContentPolicy implementations, the

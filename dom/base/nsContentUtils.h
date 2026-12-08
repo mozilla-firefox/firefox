@@ -1696,6 +1696,7 @@ class nsContentUtils {
    * Returns true if the content policy type is any of:
    *   * TYPE_INTERNAL_SCRIPT_PRELOAD
    *   * TYPE_INTERNAL_IMAGE_PRELOAD
+   *   * TYPE_INTERNAL_IMAGESET_PRELOAD
    *   * TYPE_INTERNAL_STYLESHEET_PRELOAD
    */
   static bool IsPreloadType(nsContentPolicyType aType);
@@ -4190,6 +4191,9 @@ nsContentUtils::InternalContentPolicyTypeToExternal(nsContentPolicyType aType) {
 
     case nsIContentPolicy::TYPE_INTERNAL_TEXT_PRELOAD:
       return ExtContentPolicy::TYPE_TEXT;
+
+    case nsIContentPolicy::TYPE_INTERNAL_IMAGESET_PRELOAD:
+      return ExtContentPolicy::TYPE_IMAGESET;
 
     case nsIContentPolicy::TYPE_INVALID:
     case nsIContentPolicy::TYPE_OTHER:
