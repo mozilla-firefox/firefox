@@ -5,8 +5,8 @@
 #ifndef frontend_ScriptIndex_h
 #define frontend_ScriptIndex_h
 
-#include "frontend/TypedIndex.h"  // TypedIndex
-#include "js/GCPolicyAPI.h"       // JS::GCPolicy, JS::IgnoreGCPolicy
+#include "ds/TypedIndex.h"   // TypedIndex
+#include "js/GCPolicyAPI.h"  // JS::GCPolicy, JS::IgnoreGCPolicy
 
 namespace js {
 namespace frontend {

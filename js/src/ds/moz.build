@@ -34,4 +34,5 @@ SOURCE_HEADERS += [
     "SlimLinkedList.h",
     "Sort.h",
     "TraceableFifo.h",
+    "TypedIndex.h",
 ]

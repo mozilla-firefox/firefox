@@ -15,12 +15,12 @@
 #include <stdint.h>  // char16_t, uint8_t, uint16_t, uint32_t
 
 #include "builtin/ModuleObject.h"       // ImportPhase
+#include "ds/TypedIndex.h"              // TypedIndex
 #include "frontend/AbstractScopePtr.h"  // AbstractScopePtr, ScopeIndex
 #include "frontend/ObjLiteral.h"        // ObjLiteralStencil
 #include "frontend/ParserAtom.h"        // TaggedParserAtomIndex
 #include "frontend/ScriptIndex.h"       // ScriptIndex
 #include "frontend/TaggedParserAtomIndexHasher.h"  // frontend::TaggedParserAtomIndexHasher
-#include "frontend/TypedIndex.h"                   // TypedIndex
 #include "js/AllocPolicy.h"                        // SystemAllocPolicy
 #include "js/ColumnNumber.h"                       // JS::ColumnNumberOneOrigin
 #include "js/RefCounted.h"                         // AtomicRefCounted
