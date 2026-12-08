@@ -30,11 +30,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.theme.AcornTheme
-import mozilla.components.compose.base.theme.acornPrivateColorScheme
-import mozilla.components.compose.base.theme.privateColorPalette
+import mozilla.components.compose.base.theme.PreviewThemeProvider
+import mozilla.components.compose.base.theme.Theme
 import mozilla.components.ui.icons.R as iconsR
 
 private val RippleRadius = 24.dp
@@ -96,44 +96,10 @@ fun IconButton(
     }
 }
 
-@PreviewLightDark
-@Composable
-private fun IconButtonPreview() {
-    AcornTheme {
-        Surface {
-            Column(
-                modifier = Modifier.padding(all = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                IconButton(
-                    onClick = {},
-                    contentDescription = "test",
-                ) {
-                    Icon(
-                        painter = painterResource(iconsR.drawable.mozac_ic_bookmark_fill_24),
-                        contentDescription = null,
-                    )
-                }
-
-                IconButton(
-                    onClick = {},
-                    contentDescription = "test",
-                    colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                ) {
-                    Text(text = "button")
-                }
-            }
-        }
-    }
-}
-
 @Preview
 @Composable
-private fun IconButtonPrivatePreview() {
-    AcornTheme(
-        colors = privateColorPalette,
-        colorScheme = acornPrivateColorScheme(),
-    ) {
+private fun IconButtonPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         Surface {
             Column(
                 modifier = Modifier.padding(all = 16.dp),

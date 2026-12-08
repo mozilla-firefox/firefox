@@ -27,16 +27,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.R
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.button.TextButton
 import mozilla.components.compose.base.theme.AcornTheme
-import mozilla.components.compose.base.theme.acornPrivateColorScheme
-import mozilla.components.compose.base.theme.privateColorPalette
+import mozilla.components.compose.base.theme.ThemedValue
+import mozilla.components.compose.base.theme.ThemedValueProvider
 import mozilla.components.ui.icons.R as iconsR
 
 private val SnackbarPadding = 12.dp
@@ -219,125 +217,105 @@ private data class SnackbarPreviewState(
     override val duration: SnackbarDuration = SnackbarDuration.Short,
 ) : SnackbarVisuals(message = message)
 
-private class SnackbarParameterProvider : PreviewParameterProvider<SnackbarPreviewState> {
-    override val values: Sequence<SnackbarPreviewState>
-        get() =
-            sequenceOf(
-                SnackbarPreviewState(message = "Regular snackbar"),
-                SnackbarPreviewState(
-                    message = "Regular snackbar",
-                    actionLabel = "Action",
-                    withDismissAction = false,
-                ),
-                SnackbarPreviewState(
-                    message = "Regular snackbar",
-                    subMessage = "",
-                    withDismissAction = false,
-                ),
-                SnackbarPreviewState(
-                    message = "Regular snackbar",
-                    subMessage = "",
-                    actionLabel = "Action",
-                    withDismissAction = false,
-                ),
-                SnackbarPreviewState(
-                    message = "Regular snackbar",
-                    subMessage = "",
-                    actionLabel = "Longer action",
-                    withDismissAction = false,
-                    actionOnNewLine = true,
-                ),
-                SnackbarPreviewState(
-                    message = "Regular snackbar",
-                    withDismissAction = true,
-                ),
-                SnackbarPreviewState(
-                    message = "Regular snackbar",
-                    actionLabel = "Action",
-                    withDismissAction = true,
-                ),
-                SnackbarPreviewState(
-                    message = "Regular snackbar",
-                    subMessage = "",
-                    withDismissAction = true,
-                ),
-                SnackbarPreviewState(
-                    message = "Regular snackbar",
-                    subMessage = "",
-                    actionLabel = "Action",
-                    withDismissAction = true,
-                ),
-                SnackbarPreviewState(
-                    message = "Regular snackbar",
-                    subMessage = "",
-                    actionLabel = "Longer action",
-                    withDismissAction = true,
-                    actionOnNewLine = true,
-                ),
-                SnackbarPreviewState(message = "Regular snackbar with a very very long wrapping message"),
-                SnackbarPreviewState(
-                    message = "Regular snackbar with a very very long wrapping message",
-                    withDismissAction = true,
-                ),
-                SnackbarPreviewState(
-                    message = "Regular snackbar with a very very long wrapping message",
-                    actionLabel = "Action",
-                    withDismissAction = true,
-                ),
-                SnackbarPreviewState(
-                    message = "Regular snackbar with a very very long wrapping message",
-                    actionLabel = "Longer action",
-                    withDismissAction = true,
-                    actionOnNewLine = true,
-                ),
-                SnackbarPreviewState(
-                    message = "Regular snackbar",
-                    subMessage = "Submessage",
-                    actionLabel = "Action",
-                    withDismissAction = true,
-                ),
-                SnackbarPreviewState(
-                    message = "Regular snackbar",
-                    subMessage = "Submessage with a very very long wrapping message",
-                    actionLabel = "Action",
-                    withDismissAction = true,
-                ),
-                SnackbarPreviewState(
-                    message = "Regular snackbar",
-                    subMessage = "Submessage with a very very long wrapping message ellipsized in the middle",
-                    subMessageTextOverflow = TextOverflow.MiddleEllipsis,
-                    actionLabel = "Action",
-                    withDismissAction = true,
-                ),
-            )
-}
-
-@Composable
-@PreviewLightDark
-private fun SnackbarPreview(@PreviewParameter(SnackbarParameterProvider::class) snackbarState: SnackbarPreviewState) {
-    AcornTheme {
-        Snackbar(
-            snackbarData =
-                SnackbarData(
-                    visuals = snackbarState,
-                    dismiss = {},
-                    performAction = {},
-                ),
-            modifier = Modifier,
-            actionOnNewLine = snackbarState.actionOnNewLine,
+private class SnackbarParameterProvider :
+    ThemedValueProvider<SnackbarPreviewState>(
+        sequenceOf(
+            SnackbarPreviewState(message = "Regular snackbar"),
+            SnackbarPreviewState(
+                message = "Regular snackbar",
+                actionLabel = "Action",
+                withDismissAction = false,
+            ),
+            SnackbarPreviewState(
+                message = "Regular snackbar",
+                subMessage = "",
+                withDismissAction = false,
+            ),
+            SnackbarPreviewState(
+                message = "Regular snackbar",
+                subMessage = "",
+                actionLabel = "Action",
+                withDismissAction = false,
+            ),
+            SnackbarPreviewState(
+                message = "Regular snackbar",
+                subMessage = "",
+                actionLabel = "Longer action",
+                withDismissAction = false,
+                actionOnNewLine = true,
+            ),
+            SnackbarPreviewState(
+                message = "Regular snackbar",
+                withDismissAction = true,
+            ),
+            SnackbarPreviewState(
+                message = "Regular snackbar",
+                actionLabel = "Action",
+                withDismissAction = true,
+            ),
+            SnackbarPreviewState(
+                message = "Regular snackbar",
+                subMessage = "",
+                withDismissAction = true,
+            ),
+            SnackbarPreviewState(
+                message = "Regular snackbar",
+                subMessage = "",
+                actionLabel = "Action",
+                withDismissAction = true,
+            ),
+            SnackbarPreviewState(
+                message = "Regular snackbar",
+                subMessage = "",
+                actionLabel = "Longer action",
+                withDismissAction = true,
+                actionOnNewLine = true,
+            ),
+            SnackbarPreviewState(message = "Regular snackbar with a very very long wrapping message"),
+            SnackbarPreviewState(
+                message = "Regular snackbar with a very very long wrapping message",
+                withDismissAction = true,
+            ),
+            SnackbarPreviewState(
+                message = "Regular snackbar with a very very long wrapping message",
+                actionLabel = "Action",
+                withDismissAction = true,
+            ),
+            SnackbarPreviewState(
+                message = "Regular snackbar with a very very long wrapping message",
+                actionLabel = "Longer action",
+                withDismissAction = true,
+                actionOnNewLine = true,
+            ),
+            SnackbarPreviewState(
+                message = "Regular snackbar",
+                subMessage = "Submessage",
+                actionLabel = "Action",
+                withDismissAction = true,
+            ),
+            SnackbarPreviewState(
+                message = "Regular snackbar",
+                subMessage = "Submessage with a very very long wrapping message",
+                actionLabel = "Action",
+                withDismissAction = true,
+            ),
+            SnackbarPreviewState(
+                message = "Regular snackbar",
+                subMessage = "Submessage with a very very long wrapping message ellipsized in the middle",
+                subMessageTextOverflow = TextOverflow.MiddleEllipsis,
+                actionLabel = "Action",
+                withDismissAction = true,
+            ),
         )
-    }
-}
+    )
 
 @Composable
 @Preview
-private fun PrivateSnackbarPreview(
-    @PreviewParameter(SnackbarParameterProvider::class) snackbarState: SnackbarPreviewState
+private fun SnackbarPreview(
+    @PreviewParameter(SnackbarParameterProvider::class) state: ThemedValue<SnackbarPreviewState>
 ) {
-    AcornTheme(
-        colors = privateColorPalette,
-        colorScheme = acornPrivateColorScheme(),
-    ) {
+    val snackbarState = state.value
+    AcornTheme(state.theme) {
         Snackbar(
             snackbarData =
                 SnackbarData(

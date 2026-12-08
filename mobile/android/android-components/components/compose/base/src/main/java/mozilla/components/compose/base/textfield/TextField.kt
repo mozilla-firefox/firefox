@@ -20,9 +20,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.base.theme.ThemedValue
+import mozilla.components.compose.base.theme.ThemedValueProvider
 
 /**
  * UI for a text field.
@@ -101,96 +102,96 @@ private data class TextFieldPreviewState(
     val trailingIcon: @Composable (TrailingIconScope.() -> Unit)? = null,
 )
 
-private class TextFieldParameterProvider : PreviewParameterProvider<TextFieldPreviewState> {
-    override val values: Sequence<TextFieldPreviewState>
-        get() =
-            sequenceOf(
-                TextFieldPreviewState(
-                    initialText = "",
-                    label = "Empty, No error",
-                ),
-                TextFieldPreviewState(
-                    initialText = "",
-                    label = "Empty, Error",
-                    isError = true,
-                ),
-                TextFieldPreviewState(
-                    initialText = "Typed",
-                    label = "Typed, No error",
-                ),
-                TextFieldPreviewState(
-                    initialText = "Typed",
-                    label = "Typed, Error",
-                    isError = true,
-                ),
-                TextFieldPreviewState(
-                    initialText = "",
-                    label = "Empty, No error, Minimum lines is 2",
-                    singleLine = false,
-                    minLines = 2,
-                ),
-                TextFieldPreviewState(
-                    initialText = "",
-                    label = "Empty, Error, Minimum lines is 2",
-                    isError = true,
-                    singleLine = false,
-                    minLines = 2,
-                ),
-                TextFieldPreviewState(
-                    initialText = "",
-                    label = "Empty, No error, Maximum lines is 2",
-                    singleLine = false,
-                    maxLines = 2,
-                ),
-                TextFieldPreviewState(
-                    initialText = "",
-                    label = "Empty, Error, Maximum lines is 2",
-                    isError = true,
-                    singleLine = false,
-                    maxLines = 2,
-                ),
-                TextFieldPreviewState(
-                    initialText = "Typed",
-                    label = "Typed, No error, 1 trailing icon",
-                    trailingIcon = { CrossTextFieldButton {} },
-                ),
-                TextFieldPreviewState(
-                    initialText = "Typed",
-                    label = "Typed, No error, 2 trailing icons",
-                    trailingIcon = {
-                        EyeTextFieldButton {}
-                        CrossTextFieldButton {}
-                    },
-                ),
-                TextFieldPreviewState(
-                    initialText = "Typed",
-                    label = "Typed, Error, 2 trailing icons",
-                    isError = true,
-                    trailingIcon = {
-                        EyeTextFieldButton {}
-                        CrossTextFieldButton {}
-                    },
-                ),
-                TextFieldPreviewState(
-                    initialText = "",
-                    label = "Empty, Supporting text, Maximum lines is 2",
-                    errorText = "Error text",
-                    supportingText = "Supporting text",
-                    isError = false,
-                    singleLine = false,
-                    maxLines = 2,
-                ),
-            )
-}
+private class TextFieldParameterProvider :
+    ThemedValueProvider<TextFieldPreviewState>(
+        sequenceOf(
+            TextFieldPreviewState(
+                initialText = "",
+                label = "Empty, No error",
+            ),
+            TextFieldPreviewState(
+                initialText = "",
+                label = "Empty, Error",
+                isError = true,
+            ),
+            TextFieldPreviewState(
+                initialText = "Typed",
+                label = "Typed, No error",
+            ),
+            TextFieldPreviewState(
+                initialText = "Typed",
+                label = "Typed, Error",
+                isError = true,
+            ),
+            TextFieldPreviewState(
+                initialText = "",
+                label = "Empty, No error, Minimum lines is 2",
+                singleLine = false,
+                minLines = 2,
+            ),
+            TextFieldPreviewState(
+                initialText = "",
+                label = "Empty, Error, Minimum lines is 2",
+                isError = true,
+                singleLine = false,
+                minLines = 2,
+            ),
+            TextFieldPreviewState(
+                initialText = "",
+                label = "Empty, No error, Maximum lines is 2",
+                singleLine = false,
+                maxLines = 2,
+            ),
+            TextFieldPreviewState(
+                initialText = "",
+                label = "Empty, Error, Maximum lines is 2",
+                isError = true,
+                singleLine = false,
+                maxLines = 2,
+            ),
+            TextFieldPreviewState(
+                initialText = "Typed",
+                label = "Typed, No error, 1 trailing icon",
+                trailingIcon = { CrossTextFieldButton {} },
+            ),
+            TextFieldPreviewState(
+                initialText = "Typed",
+                label = "Typed, No error, 2 trailing icons",
+                trailingIcon = {
+                    EyeTextFieldButton {}
+                    CrossTextFieldButton {}
+                },
+            ),
+            TextFieldPreviewState(
+                initialText = "Typed",
+                label = "Typed, Error, 2 trailing icons",
+                isError = true,
+                trailingIcon = {
+                    EyeTextFieldButton {}
+                    CrossTextFieldButton {}
+                },
+            ),
+            TextFieldPreviewState(
+                initialText = "",
+                label = "Empty, Supporting text, Maximum lines is 2",
+                errorText = "Error text",
+                supportingText = "Supporting text",
+                isError = false,
+                singleLine = false,
+                maxLines = 2,
+            ),
+        )
+    )
 
 @Preview
 @Composable
 private fun TextFieldPreview(
-    @PreviewParameter(TextFieldParameterProvider::class) textFieldState: TextFieldPreviewState
+    @PreviewParameter(TextFieldParameterProvider::class) state: ThemedValue<TextFieldPreviewState>
 ) {
+    val textFieldState = state.value
     var text by remember { mutableStateOf(textFieldState.initialText) }
 
-    AcornTheme {
+    AcornTheme(state.theme) {
         Surface(modifier = Modifier.padding(8.dp)) {
             TextField(
                 value = text,

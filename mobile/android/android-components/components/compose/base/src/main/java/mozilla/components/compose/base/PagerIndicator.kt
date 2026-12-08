@@ -24,10 +24,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.base.theme.PreviewThemeProvider
+import mozilla.components.compose.base.theme.Theme
 
 /**
  * An horizontally laid out indicator for a [HorizontalPager] with the ability to leave the trail of indicators to show
@@ -81,10 +84,10 @@ fun PagerIndicator(
     }
 }
 
-@PreviewLightDark
+@Preview
 @Composable
-private fun PagerIndicatorPreview() {
-    AcornTheme {
+private fun PagerIndicatorPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         Surface {
             Column(
                 modifier = Modifier.padding(32.dp),

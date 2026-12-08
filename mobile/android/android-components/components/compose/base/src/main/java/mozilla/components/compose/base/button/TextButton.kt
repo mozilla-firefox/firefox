@@ -22,10 +22,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import mozilla.components.compose.base.theme.AcornTheme
-import mozilla.components.compose.base.theme.acornPrivateColorScheme
-import mozilla.components.compose.base.theme.privateColorPalette
+import mozilla.components.compose.base.theme.PreviewThemeProvider
+import mozilla.components.compose.base.theme.Theme
 import mozilla.components.ui.icons.R as iconsR
 
 /**
@@ -97,9 +97,9 @@ fun TextButton(
 }
 
 @Composable
-@PreviewLightDark
-private fun TextButtonPreview() {
-    AcornTheme {
+@Preview
+private fun TextButtonPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             TextButton(
                 text = "label",
@@ -116,9 +116,9 @@ private fun TextButtonPreview() {
 }
 
 @Composable
-@PreviewLightDark
-private fun TextButtonWithContentPreview() {
-    AcornTheme {
+@Preview
+private fun TextButtonWithContentPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             TextButton(onClick = {}) {
                 Icon(
@@ -134,28 +134,6 @@ private fun TextButtonWithContentPreview() {
                     maxLines = 1,
                 )
             }
-        }
-    }
-}
-
-@Composable
-@Preview
-private fun PrivateTextButtonPreview() {
-    AcornTheme(
-        colors = privateColorPalette,
-        colorScheme = acornPrivateColorScheme(),
-    ) {
-        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
-            TextButton(
-                text = "label",
-                onClick = {},
-            )
-
-            TextButton(
-                text = "disabled",
-                onClick = {},
-                enabled = false,
-            )
         }
     }
 }

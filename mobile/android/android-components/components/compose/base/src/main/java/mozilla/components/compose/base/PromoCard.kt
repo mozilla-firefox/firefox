@@ -26,12 +26,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.button.FilledButton
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.base.theme.PreviewThemeProvider
+import mozilla.components.compose.base.theme.Theme
 import mozilla.components.compose.base.utils.parseHtml
 import mozilla.components.ui.icons.R as iconsR
 
@@ -241,9 +244,9 @@ data class PromoCardColors(
 }
 
 @Composable
-@PreviewLightDark
-private fun PromoCardWithSlotsPreview() {
-    AcornTheme {
+@Preview
+private fun PromoCardWithSlotsPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         PromoCard(
             title = { Text("Title") },
             message = { Text("Description") },
@@ -266,9 +269,9 @@ private fun PromoCardWithSlotsPreview() {
 }
 
 @Composable
-@PreviewLightDark
-private fun PromoCardWithSlotsAndNoCloseButtonPreview() {
-    AcornTheme {
+@Preview
+private fun PromoCardWithSlotsAndNoCloseButtonPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         PromoCard(
             title = { Text("Title") },
             message = { Text("Description") },
@@ -289,9 +292,9 @@ private fun PromoCardWithSlotsAndNoCloseButtonPreview() {
 }
 
 @Composable
-@PreviewLightDark
-private fun PromoCardWithoutTitlePreview() {
-    AcornTheme {
+@Preview
+private fun PromoCardWithoutTitlePreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         PromoCard(
             message = { Text("Description") },
             actions = {
@@ -307,9 +310,9 @@ private fun PromoCardWithoutTitlePreview() {
 }
 
 @Composable
-@PreviewLightDark
-private fun PromoCardFromStringsPreview() {
-    AcornTheme {
+@Preview
+private fun PromoCardFromStringsPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         PromoCard(
             description = "Description",
             closeButtonContentDescription = null,
@@ -333,9 +336,9 @@ private fun PromoCardFromStringsPreview() {
 }
 
 @Composable
-@PreviewLightDark
-private fun PromoCardWithFilledButtonActionPreview() {
-    AcornTheme {
+@Preview
+private fun PromoCardWithFilledButtonActionPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         PromoCard(
             closeButtonContentDescription = null,
             title = { Text("Title") },

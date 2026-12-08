@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 
 internal val AcornShapes =
@@ -35,8 +36,8 @@ internal val AcornShapes =
 
 @Composable
 @Preview
-private fun AcornShapesPreview() {
-    AcornTheme {
+private fun AcornShapesPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         Surface {
             Column(modifier = Modifier.padding(16.dp)) {
                 ShapeItem("None (0dp)", RoundedCornerShape(AcornCorners.none))

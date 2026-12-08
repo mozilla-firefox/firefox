@@ -18,9 +18,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.base.theme.PreviewThemeProvider
+import mozilla.components.compose.base.theme.Theme
 
 private val BottomSheetHandleWidth = 32.dp
 private val BottomSheetHandleHeight = 4.dp
@@ -58,9 +61,9 @@ fun BottomSheetHandle(
 }
 
 @Composable
-@PreviewLightDark
-private fun BottomSheetHandlePreview() {
-    AcornTheme {
+@Preview
+private fun BottomSheetHandlePreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         Surface {
             BottomSheetHandle(
                 onRequestDismiss = {},

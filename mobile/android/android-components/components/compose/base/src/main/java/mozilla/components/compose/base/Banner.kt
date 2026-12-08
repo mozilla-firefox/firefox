@@ -32,13 +32,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.button.TextButton
 import mozilla.components.compose.base.theme.AcornTheme
-import mozilla.components.compose.base.theme.acornPrivateColorScheme
-import mozilla.components.compose.base.theme.privateColorPalette
+import mozilla.components.compose.base.theme.PreviewThemeProvider
+import mozilla.components.compose.base.theme.Theme
 import mozilla.components.compose.base.theme.surfaceDimVariant
 import mozilla.components.ui.icons.R as iconsR
 
@@ -349,9 +349,9 @@ data class BannerColors(
 }
 
 @Composable
-@PreviewLightDark
-private fun SimpleBannerPreview() {
-    AcornTheme {
+@Preview
+private fun SimpleBannerPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         Banner(
             messageText = "Supporting line text lorem ipsum dolor sit amet consectetur.",
             titleText = "Title",
@@ -364,25 +364,8 @@ private fun SimpleBannerPreview() {
 
 @Composable
 @Preview
-private fun SimpleBannerPrivatePreview() {
-    AcornTheme(
-        colors = privateColorPalette,
-        colorScheme = acornPrivateColorScheme(),
-    ) {
-        Banner(
-            messageText = "Supporting line text lorem ipsum dolor sit amet consectetur.",
-            titleText = "Title",
-            positiveButtonText = "Action",
-            negativeButtonText = "Cancel",
-            onCloseButtonClick = {},
-        )
-    }
-}
-
-@Composable
-@PreviewLightDark
-private fun BannerWithSlottedMessagePreview() {
-    AcornTheme {
+private fun BannerWithSlottedMessagePreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         Banner(
             message = {
                 Text(
@@ -425,73 +408,8 @@ private fun BannerWithSlottedMessagePreview() {
 
 @Composable
 @Preview
-private fun BannerWithSlottedMessagePrivatePreview() {
-    AcornTheme(
-        colors = privateColorPalette,
-        colorScheme = acornPrivateColorScheme(),
-    ) {
-        Banner(
-            message = {
-                Text(
-                    buildAnnotatedString {
-                        append("You must accept the ")
-
-                        withStyle(
-                            style =
-                                SpanStyle(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.W500,
-                                )
-                        ) {
-                            append("Terms of Use")
-                        }
-
-                        append(" and the ")
-
-                        withStyle(
-                            style =
-                                SpanStyle(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.W500,
-                                )
-                        ) {
-                            append("Privacy Notice")
-                        }
-
-                        append(" to continue.")
-                    }
-                )
-            },
-            titleText = "Title",
-            positiveButtonText = "Accept",
-            negativeButtonText = "Cancel",
-            onCloseButtonClick = {},
-        )
-    }
-}
-
-@Composable
-@PreviewLightDark
-private fun BannerWithSlottedTitleAndMessagePreview() {
-    AcornTheme {
-        Banner(
-            title = {
-                Text("Title")
-            },
-            message = {
-                Text("Supporting line text lorem ipsum dolor sit amet consectetur.")
-            },
-        )
-    }
-}
-
-@Composable
-@Preview
-private fun BannerWithSlottedTitleAndMessagePrivatePreview() {
-    AcornTheme(
-        colors = privateColorPalette,
-        colorScheme = acornPrivateColorScheme(),
-    ) {
+private fun BannerWithSlottedTitleAndMessagePreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         Banner(
             title = {
                 Text("Title")

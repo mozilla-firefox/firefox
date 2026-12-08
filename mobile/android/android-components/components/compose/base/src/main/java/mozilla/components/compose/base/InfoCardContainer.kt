@@ -35,10 +35,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.base.theme.PreviewThemeProvider
+import mozilla.components.compose.base.theme.Theme
 import mozilla.components.ui.icons.R as iconsR
 
 private val defaultCardElevation = 5.dp
@@ -152,9 +155,9 @@ fun InfoCardContainer(
 }
 
 @Composable
-@PreviewLightDark
-private fun InfoCardContainerPreview() {
-    AcornTheme {
+@Preview
+private fun InfoCardContainerPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         Surface {
             Column(modifier = Modifier.padding(16.dp)) {
                 var isExpanded by remember { mutableStateOf(true) }

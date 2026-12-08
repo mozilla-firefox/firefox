@@ -26,10 +26,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.modifier.animateRotation
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.base.theme.PreviewThemeProvider
+import mozilla.components.compose.base.theme.Theme
 import mozilla.components.ui.icons.R as iconsR
 
 /**
@@ -115,12 +118,12 @@ fun FloatingActionButton(
     }
 }
 
-@PreviewLightDark
+@Preview
 @Composable
-private fun FloatingActionButtonPreview() {
+private fun FloatingActionButtonPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     var label by remember { mutableStateOf<String?>("LABEL") }
 
-    AcornTheme {
+    AcornTheme(theme) {
         Box(Modifier.wrapContentSize()) {
             FloatingActionButton(
                 label = label,
@@ -133,12 +136,12 @@ private fun FloatingActionButtonPreview() {
     }
 }
 
-@PreviewLightDark
+@Preview
 @Composable
-private fun CustomFloatingActionButtonPreview() {
+private fun CustomFloatingActionButtonPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     var label by remember { mutableStateOf<String?>("LABEL") }
 
-    AcornTheme {
+    AcornTheme(theme) {
         Box(Modifier.wrapContentSize()) {
             FloatingActionButton(
                 label = label,
@@ -156,12 +159,12 @@ private fun CustomFloatingActionButtonPreview() {
     }
 }
 
-@PreviewLightDark
+@Preview
 @Composable
-private fun CustomIconFloatingActionButtonPreview() {
+private fun CustomIconFloatingActionButtonPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     var label by remember { mutableStateOf<String?>("ANIMATED") }
 
-    AcornTheme {
+    AcornTheme(theme) {
         Box(Modifier.wrapContentSize()) {
             FloatingActionButton(
                 label = label,

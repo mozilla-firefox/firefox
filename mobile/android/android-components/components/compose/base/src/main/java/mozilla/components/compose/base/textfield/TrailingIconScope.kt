@@ -20,15 +20,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.R
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.base.text.value
 import mozilla.components.compose.base.theme.AcornTheme
-import mozilla.components.compose.base.theme.acornPrivateColorScheme
-import mozilla.components.compose.base.theme.privateColorPalette
+import mozilla.components.compose.base.theme.PreviewThemeProvider
+import mozilla.components.compose.base.theme.Theme
 import mozilla.components.ui.icons.R as iconsR
 
 /** Scope for [TextField] trailing icons. */
@@ -76,12 +76,12 @@ class TrailingIconScope(rowScope: RowScope) : RowScope by rowScope {
     }
 }
 
-@PreviewLightDark
+@Preview
 @Composable
-private fun EyeTextFieldButtonPreview() {
+private fun EyeTextFieldButtonPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     var isPasswordVisible by remember { mutableStateOf(false) }
 
-    AcornTheme {
+    AcornTheme(theme) {
         Surface {
             SecureTextField(
                 state = rememberTextFieldState("password"),
@@ -103,63 +103,10 @@ private fun EyeTextFieldButtonPreview() {
 
 @Preview
 @Composable
-private fun EyeTextFieldButtonPrivatePreview() {
-    var isPasswordVisible by remember { mutableStateOf(false) }
-
-    AcornTheme(
-        colors = privateColorPalette,
-        colorScheme = acornPrivateColorScheme(),
-    ) {
-        Surface {
-            SecureTextField(
-                state = rememberTextFieldState("password"),
-                placeholder = "",
-                errorText = "",
-                modifier = Modifier.fillMaxWidth().padding(8.dp),
-                label = "Eye",
-                trailingIcon = { EyeTextFieldButton { isPasswordVisible = !isPasswordVisible } },
-                textObfuscationMode =
-                    if (isPasswordVisible) {
-                        TextObfuscationMode.Visible
-                    } else {
-                        TextObfuscationMode.System
-                    },
-            )
-        }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun CrossTextFieldButtonPreview() {
+private fun CrossTextFieldButtonPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     var textFieldInput by remember { mutableStateOf("Delete me") }
 
-    AcornTheme {
-        Surface {
-            TextField(
-                value = textFieldInput,
-                onValueChange = {
-                    textFieldInput = it
-                },
-                placeholder = "",
-                errorText = "",
-                modifier = Modifier.fillMaxWidth().padding(8.dp),
-                label = "Cross",
-                trailingIcon = { CrossTextFieldButton { textFieldInput = "" } },
-            )
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun CrossTextFieldButtonPrivatePreview() {
-    var textFieldInput by remember { mutableStateOf("Delete me") }
-
-    AcornTheme(
-        colors = privateColorPalette,
-        colorScheme = acornPrivateColorScheme(),
-    ) {
+    AcornTheme(theme) {
         Surface {
             TextField(
                 value = textFieldInput,

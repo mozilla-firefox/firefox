@@ -20,9 +20,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import mozilla.components.compose.base.theme.AcornTheme
-import mozilla.components.compose.base.theme.acornPrivateColorScheme
+import mozilla.components.compose.base.theme.PreviewThemeProvider
+import mozilla.components.compose.base.theme.Theme
 import mozilla.components.compose.base.theme.information
 import mozilla.components.compose.base.theme.onInformation
 import mozilla.components.compose.base.theme.onSuccess
@@ -96,10 +97,10 @@ fun StatusBadge(
     }
 }
 
-@PreviewLightDark
+@Preview
 @Composable
-private fun StatusBadgePreview() {
-    AcornTheme {
+private fun StatusBadgePreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         Column(
             modifier =
                 Modifier.background(MaterialTheme.colorScheme.background).padding(AcornTheme.layout.space.static200),
@@ -118,29 +119,8 @@ private fun StatusBadgePreview() {
 
 @Preview
 @Composable
-private fun StatusBadgePrivatePreview() {
-    AcornTheme(colorScheme = acornPrivateColorScheme()) {
-        Surface {
-            Column(
-                modifier = Modifier.padding(AcornTheme.layout.space.static200),
-                verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static100),
-            ) {
-                StatusPreviewParameter.values().forEach { param ->
-                    StatusBadge(
-                        containerColor = param.containerColor,
-                        contentColor = param.contentColor,
-                        status = param.status,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun StatusBadgeWithCustomizationsPreview() {
-    AcornTheme {
+private fun StatusBadgeWithCustomizationsPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         Surface {
             Column(
                 modifier = Modifier.padding(AcornTheme.layout.space.static200),

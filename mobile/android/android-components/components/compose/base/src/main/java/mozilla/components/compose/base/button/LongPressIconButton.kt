@@ -29,10 +29,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.modifier.rightClickable
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.base.theme.PreviewThemeProvider
+import mozilla.components.compose.base.theme.Theme
 import mozilla.components.ui.icons.R as iconsR
 
 private val RippleRadius = 24.dp
@@ -113,10 +116,10 @@ fun LongPressIconButton(
     }
 }
 
-@PreviewLightDark
+@Preview
 @Composable
-private fun LongPressIconButtonPreview() {
-    AcornTheme {
+private fun LongPressIconButtonPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         Surface {
             Column {
                 LongPressIconButton(
@@ -146,10 +149,10 @@ private fun LongPressIconButtonPreview() {
     }
 }
 
-@PreviewLightDark
+@Preview
 @Composable
-private fun LongPressTextButtonPreview() {
-    AcornTheme {
+private fun LongPressTextButtonPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         Surface {
             Column {
                 LongPressIconButton(

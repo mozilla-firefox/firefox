@@ -27,10 +27,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.theme.AcornShapes
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.base.theme.PreviewThemeProvider
+import mozilla.components.compose.base.theme.Theme
 
 /** Opacity of a slider that is present but not interactive. */
 private const val DISABLED_ALPHA = 0.38f
@@ -130,11 +133,11 @@ private fun FilledTrack(fraction: Float, isDragInProgress: Boolean) {
 }
 
 // Use this preview for interactive testing.
-@PreviewLightDark
+@Preview
 @Composable
-private fun SliderPreview() {
+private fun SliderPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     val state = rememberSliderState(value = .5f)
-    AcornTheme {
+    AcornTheme(theme) {
         Box(modifier = Modifier.width(300.dp).background(MaterialTheme.colorScheme.surface)) {
             Slider(
                 isEnabled = true,
@@ -145,10 +148,10 @@ private fun SliderPreview() {
     }
 }
 
-@PreviewLightDark
+@Preview
 @Composable
-private fun SliderDisabledPreview() {
-    AcornTheme {
+private fun SliderDisabledPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    AcornTheme(theme) {
         Box(modifier = Modifier.width(300.dp).background(MaterialTheme.colorScheme.surface)) {
             Slider(
                 isEnabled = false,
@@ -159,11 +162,11 @@ private fun SliderDisabledPreview() {
     }
 }
 
-@PreviewLightDark
+@Preview
 @Composable
-private fun SliderDraggingInProgressPreview() {
+private fun SliderDraggingInProgressPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     val interactionSource = remember { MutableInteractionSource() }
-    AcornTheme {
+    AcornTheme(theme) {
         Box(modifier = Modifier.width(300.dp).background(MaterialTheme.colorScheme.surface)) {
             Slider(
                 isEnabled = true,

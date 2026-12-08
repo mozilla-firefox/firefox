@@ -30,10 +30,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import mozilla.components.compose.base.button.TextButton
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.base.theme.PreviewThemeProvider
+import mozilla.components.compose.base.theme.Theme
 import mozilla.components.support.base.log.logger.Logger
 
 /** The tag used for links in the text for annotated strings. */
@@ -222,7 +225,7 @@ private fun buildUrlAnnotatedString(
 
 @Preview
 @Composable
-private fun LinkTextEndPreview() {
+private fun LinkTextEndPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     val state =
         LinkTextState(
             text = "click here",
@@ -230,7 +233,7 @@ private fun LinkTextEndPreview() {
             onClick = {},
         )
 
-    AcornTheme {
+    AcornTheme(theme) {
         Surface {
             LinkText(text = "This is normal text, click here", linkTextStates = listOf(state))
         }
@@ -239,7 +242,7 @@ private fun LinkTextEndPreview() {
 
 @Preview
 @Composable
-private fun LinkTextMiddlePreview() {
+private fun LinkTextMiddlePreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     val state =
         LinkTextState(
             text = "clickable text",
@@ -247,7 +250,7 @@ private fun LinkTextMiddlePreview() {
             onClick = {},
         )
 
-    AcornTheme {
+    AcornTheme(theme) {
         Surface {
             LinkText(text = "This is clickable text, followed by normal text", linkTextStates = listOf(state))
         }
@@ -256,7 +259,7 @@ private fun LinkTextMiddlePreview() {
 
 @Preview
 @Composable
-private fun LinkTextStyledPreview() {
+private fun LinkTextStyledPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     val state =
         LinkTextState(
             text = "clickable text",
@@ -264,7 +267,7 @@ private fun LinkTextStyledPreview() {
             onClick = {},
         )
 
-    AcornTheme {
+    AcornTheme(theme) {
         Surface {
             LinkText(
                 text = "This is clickable text, in a different style",
@@ -277,7 +280,7 @@ private fun LinkTextStyledPreview() {
 
 @Preview
 @Composable
-private fun LinkTextClickStyledPreview() {
+private fun LinkTextClickStyledPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     val state =
         LinkTextState(
             text = "clickable text",
@@ -285,7 +288,7 @@ private fun LinkTextClickStyledPreview() {
             onClick = {},
         )
 
-    AcornTheme {
+    AcornTheme(theme) {
         Surface {
             LinkText(
                 text = "This is clickable text, with underlined text",
@@ -300,7 +303,7 @@ private fun LinkTextClickStyledPreview() {
 
 @Preview
 @Composable
-private fun MultipleLinksPreview() {
+private fun MultipleLinksPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     val state1 =
         LinkTextState(
             text = "clickable text",
@@ -314,7 +317,7 @@ private fun MultipleLinksPreview() {
             onClick = {},
         )
 
-    AcornTheme {
+    AcornTheme(theme) {
         Surface {
             LinkText(
                 text = "This is clickable text, followed by normal text, followed by another clickable text",
@@ -326,7 +329,7 @@ private fun MultipleLinksPreview() {
 
 @Preview
 @Composable
-private fun LinksDialogPreview() {
+private fun LinksDialogPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     val state1 =
         LinkTextState(
             text = "clickable text",
@@ -341,7 +344,7 @@ private fun LinksDialogPreview() {
         )
     val linkTextStateList = listOf(state1, state2)
 
-    AcornTheme {
+    AcornTheme(theme) {
         LinksDialog(
             linkTextStates = linkTextStateList,
             onDismissRequest = {},

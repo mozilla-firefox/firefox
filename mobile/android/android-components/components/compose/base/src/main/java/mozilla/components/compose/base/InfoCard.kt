@@ -31,16 +31,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.theme.AcornTheme
-import mozilla.components.compose.base.theme.acornPrivateColorScheme
+import mozilla.components.compose.base.theme.ThemedValue
+import mozilla.components.compose.base.theme.ThemedValueProvider
 import mozilla.components.compose.base.theme.informationContainer
 import mozilla.components.compose.base.theme.onInformationContainer
 import mozilla.components.compose.base.theme.onWarningContainer
-import mozilla.components.compose.base.theme.privateColorPalette
 import mozilla.components.compose.base.theme.warningContainer
 import mozilla.components.compose.base.utils.parseHtml
 import mozilla.components.ui.icons.R as iconsR
@@ -189,13 +187,11 @@ object InfoCardDefaults {
         }
 }
 
-private class InfoTypeProvider : PreviewParameterProvider<InfoType> {
-    private val types = InfoType.entries
-
-    override val values: Sequence<InfoType> = types.asSequence()
-
-    override fun getDisplayName(index: Int): String = types[index].name
-}
+private class InfoTypeProvider :
+    ThemedValueProvider<InfoType>(
+        baseValues = InfoType.entries.asSequence(),
+        getDisplayName = { _, type -> type.name },
+    )
 
 @Composable
 private fun InfoCardPreviewContent(type: InfoType) {
@@ -227,20 +223,9 @@ private fun InfoCardPreviewContent(type: InfoType) {
 }
 
 @Composable
-@PreviewLightDark
-private fun InfoCardPreview(@PreviewParameter(InfoTypeProvider::class) type: InfoType) {
-    AcornTheme {
-        InfoCardPreviewContent(type = type)
-    }
-}
-
-@Composable
 @Preview
-private fun InfoCardPrivatePreview(@PreviewParameter(InfoTypeProvider::class) type: InfoType) {
-    AcornTheme(
-        colors = privateColorPalette,
-        colorScheme = acornPrivateColorScheme(),
-    ) {
-        InfoCardPreviewContent(type = type)
+private fun InfoCardPreview(@PreviewParameter(InfoTypeProvider::class) state: ThemedValue<InfoType>) {
+    AcornTheme(state.theme) {
+        InfoCardPreviewContent(type = state.value)
     }
 }

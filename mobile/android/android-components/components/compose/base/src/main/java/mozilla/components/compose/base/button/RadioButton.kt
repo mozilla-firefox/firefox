@@ -20,9 +20,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.base.theme.PreviewThemeProvider
+import mozilla.components.compose.base.theme.Theme
 
 /**
  * Radio Button.
@@ -52,12 +55,12 @@ fun RadioButton(
 }
 
 @Composable
-@PreviewLightDark
-private fun RadioButtonPreview() {
+@Preview
+private fun RadioButtonPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     val radioOptions = listOf("One", "Two", "Three")
     val (selectedOption, onOptionSelected) = remember { mutableStateOf(radioOptions[1]) }
 
-    AcornTheme {
+    AcornTheme(theme) {
         Surface {
             Column {
                 radioOptions.forEach { text ->
