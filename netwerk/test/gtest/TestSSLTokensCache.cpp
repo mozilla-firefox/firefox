@@ -513,7 +513,7 @@ TEST(TestTokensCache, PersistenceDropsOldSchema)
   ASSERT_TRUE(conn);
   int32_t version = 0;
   ASSERT_NS_SUCCEEDED(conn->GetSchemaVersion(&version));
-  ASSERT_EQ(version, 3);
+  ASSERT_EQ(version, 4);
   bool indexExists = false;
   ASSERT_NS_SUCCEEDED(conn->IndexExists("ssl_tokens_key"_ns, &indexExists));
   ASSERT_TRUE(indexExists);
@@ -851,9 +851,9 @@ TEST(TestTokensCache, CertBytesRoundTrip)
 TEST(TestTokensCache, WithinRecordCertDedup)
 {
   // createDummySocketControl() stores the same cert DER as the server cert,
-  // three times in the succeeded chain and once in the handshake certs.  The
-  // compressor sees all five copies in one payload and encodes them once, so
-  // the stored record must be well under 2x the raw single-cert size.
+  // three times in the succeeded chain and once in the handshake certs. The
+  // cert store holds it once, so the stored record must be well under 2x the
+  // raw single-cert size.
   mozilla::net::SSLTokensCache::Clear();
 
   putToken("anon:dedup.example.com:443"_ns, 10);
@@ -871,10 +871,8 @@ TEST(TestTokensCache, WithinRecordCertDedup)
   putToken("anon:dedup.example.com:443"_ns, 10);
   uint32_t cacheSize = mozilla::net::SSLTokensCache::CacheSizeForTest();
 
-  // Four identical cert blobs in one compressed payload must store to well
-  // under 2x the raw single-cert size.
   ASSERT_LT(cacheSize, rawCertSize * 2)
-      << "4x identical cert blobs must compress to ~1x; "
+      << "4x identical cert blobs must be stored once; "
          "rawCertSize="
       << rawCertSize << " cacheSize=" << cacheSize;
 }
@@ -1092,8 +1090,8 @@ static nsTArray<nsTArray<uint8_t>> fakeChain(
 }
 
 static nsresult putTokenWithServerCert(
-    const nsACString& aKey, uint32_t aSize, nsTArray<uint8_t>&& aServerCert,
-    nsTArray<nsTArray<uint8_t>>&& aSucceeded,
+    const nsACString& aKey, const nsTArray<uint8_t>& aToken,
+    nsTArray<uint8_t>&& aServerCert, nsTArray<nsTArray<uint8_t>>&& aSucceeded,
     nsTArray<nsTArray<uint8_t>>&& aHandshake,
     PRTime aExpiry = PR_Now() + PRTime(3600) * PR_USEC_PER_SEC,
     nsITransportSecurityInfo::OverridableErrorCategory aError =
@@ -1109,20 +1107,20 @@ static nsresult putTokenWithServerCert(
   }
   sc->SetSucceededCertChain(std::move(aSucceeded));
   sc->SetHandshakeCertificates(std::move(aHandshake));
-  nsTArray<uint8_t> token = MakeTestData(aSize);
   return mozilla::net::SSLTokensCache::Put(
-      aKey, token.Elements(), aSize, sc, aExpiry, /* aPlaintextSecret */ true);
+      aKey, aToken.Elements(), static_cast<uint32_t>(aToken.Length()), sc,
+      aExpiry, /* aPlaintextSecret */ true);
 }
 
 static nsresult putTokenWithChains(
-    const nsACString& aKey, uint32_t aSize,
+    const nsACString& aKey, const nsTArray<uint8_t>& aToken,
     nsTArray<nsTArray<uint8_t>>&& aSucceeded,
     nsTArray<nsTArray<uint8_t>>&& aHandshake,
     PRTime aExpiry = PR_Now() + PRTime(3600) * PR_USEC_PER_SEC,
     nsITransportSecurityInfo::OverridableErrorCategory aError =
         nsITransportSecurityInfo::OverridableErrorCategory::ERROR_UNSET) {
   nsTArray<uint8_t> serverCert = aHandshake[0].Clone();
-  return putTokenWithServerCert(aKey, aSize, std::move(serverCert),
+  return putTokenWithServerCert(aKey, aToken, std::move(serverCert),
                                 std::move(aSucceeded), std::move(aHandshake),
                                 aExpiry, aError);
 }
@@ -1134,19 +1132,20 @@ static void putTokenWithCerts(
     PRTime aExpiry = PR_Now() + PRTime(3600) * PR_USEC_PER_SEC,
     nsITransportSecurityInfo::OverridableErrorCategory aError =
         nsITransportSecurityInfo::OverridableErrorCategory::ERROR_UNSET) {
-  ASSERT_EQ(putTokenWithChains(aKey, aSize, fakeChain(aSucceeded),
+  ASSERT_EQ(putTokenWithChains(aKey, MakeTestData(aSize), fakeChain(aSucceeded),
                                fakeChain(aHandshake), aExpiry, aError),
             NS_OK);
 }
 
-static void getAndCheckCerts(const nsACString& aKey, uint32_t aTokenSize,
+static void getAndCheckCerts(const nsACString& aKey,
+                             const nsTArray<uint8_t>& aToken,
                              std::initializer_list<uint8_t> aSucceeded,
                              std::initializer_list<uint8_t> aHandshake) {
   ASSERT_GT(aHandshake.size(), 0u);
   nsTArray<uint8_t> token;
   mozilla::net::SessionCacheInfo info;
   ASSERT_EQ(mozilla::net::SSLTokensCache::Get(aKey, token, info), NS_OK);
-  ASSERT_EQ(token.Length(), aTokenSize);
+  ASSERT_EQ(token, aToken);
   ASSERT_EQ(info.mServerCertBytes, fakeCert(*aHandshake.begin()));
   if (aSucceeded.size() == 0) {
     ASSERT_TRUE(info.mSucceededCertChainBytes.isNothing());
@@ -1156,6 +1155,12 @@ static void getAndCheckCerts(const nsACString& aKey, uint32_t aTokenSize,
   }
   ASSERT_TRUE(info.mHandshakeCertificatesBytes.isSome());
   ASSERT_EQ(*info.mHandshakeCertificatesBytes, fakeChain(aHandshake));
+}
+
+static void getAndCheckCerts(const nsACString& aKey, uint32_t aTokenSize,
+                             std::initializer_list<uint8_t> aSucceeded,
+                             std::initializer_list<uint8_t> aHandshake) {
+  getAndCheckCerts(aKey, MakeTestData(aTokenSize), aSucceeded, aHandshake);
 }
 
 TEST(TestTokensCache, SnapshotMissingCertDropsRecord)
@@ -1293,8 +1298,9 @@ TEST(TestTokensCache, PutRejectsOversizedCert)
   for (uint32_t certLen : {0xffffu, 0x10000u}) {
     nsTArray<nsTArray<uint8_t>> handshake;
     handshake.AppendElement(fakeCert(1, certLen));
-    nsresult rv = putTokenWithChains("anon:a.example.com:443"_ns, 100, {},
-                                     std::move(handshake));
+    nsresult rv =
+        putTokenWithChains("anon:a.example.com:443"_ns, MakeTestData(100), {},
+                           std::move(handshake));
     ASSERT_EQ(rv, certLen <= 0xffff ? NS_OK : NS_ERROR_FAILURE);
   }
   ASSERT_EQ(mozilla::net::SSLTokensCache::CountForTest(), 1u);
@@ -1306,32 +1312,53 @@ TEST(TestTokensCache, PutRejectsOversizedCert)
   ASSERT_EQ(info.mServerCertBytes, fakeCert(1, 0xffff));
 }
 
-TEST(TestTokensCache, PutRejectsRecordAboveDecodedLimit)
-{
+static constexpr auto kTokenKey = "anon:a.example.com:443"_ns;
+static constexpr uint8_t kServerCertTag = 1;
+
+// Puts aToken with a 0xffff-byte server cert, and a succeeded chain of
+// 0xffff-byte certs aSucceededTags plus a last cert of aMaxLastCertLen bytes,
+// then of one more byte. Only the first fits the decoded record size limit.
+static void checkDecodedLimit(const nsTArray<uint8_t>& aToken,
+                              std::initializer_list<uint8_t> aSucceededTags,
+                              uint32_t aMaxLastCertLen) {
   auto restoreCapacity = setCapacity(1024);
   ClearAll();
-  // 100 token bytes + 9 metadata bytes + 3 x 0xffff reaches 256 KiB with 65430.
-  for (uint32_t lastCertLen : {65430u, 65431u}) {
+  for (uint32_t lastCertLen : {aMaxLastCertLen, aMaxLastCertLen + 1}) {
     nsTArray<nsTArray<uint8_t>> succeeded;
-    succeeded.AppendElement(fakeCert(1, 0xffff));
-    succeeded.AppendElement(fakeCert(2, 0xffff));
+    for (uint8_t tag : aSucceededTags) {
+      succeeded.AppendElement(fakeCert(tag, 0xffff));
+    }
     succeeded.AppendElement(fakeCert(3, lastCertLen));
     nsTArray<nsTArray<uint8_t>> handshake;
-    handshake.AppendElement(fakeCert(1, 0xffff));
-    nsresult rv =
-        putTokenWithChains("anon:a.example.com:443"_ns, 100,
-                           std::move(succeeded), std::move(handshake));
-    ASSERT_EQ(rv, lastCertLen == 65430u ? NS_OK : NS_ERROR_FAILURE);
+    handshake.AppendElement(fakeCert(kServerCertTag, 0xffff));
+    ASSERT_EQ(putTokenWithChains(kTokenKey, aToken, std::move(succeeded),
+                                 std::move(handshake)),
+              lastCertLen == aMaxLastCertLen ? NS_OK : NS_ERROR_FAILURE);
   }
   ASSERT_EQ(mozilla::net::SSLTokensCache::CountForTest(), 1u);
 
   nsTArray<uint8_t> token;
   mozilla::net::SessionCacheInfo info;
-  ASSERT_EQ(mozilla::net::SSLTokensCache::Get("anon:a.example.com:443"_ns,
-                                              token, info),
-            NS_OK);
-  ASSERT_EQ(info.mServerCertBytes, fakeCert(1, 0xffff));
+  ASSERT_EQ(mozilla::net::SSLTokensCache::Get(kTokenKey, token, info), NS_OK);
+  ASSERT_EQ(token, aToken);
+  ASSERT_EQ(info.mServerCertBytes, fakeCert(kServerCertTag, 0xffff));
   ASSERT_EQ(mozilla::net::SSLTokensCache::CacheSizeForTest(), 0u);
+}
+
+TEST(TestTokensCache, PutRejectsRecordAboveDecodedLimit)
+{
+  // 100 token bytes + 10 metadata bytes + 3 x 0xffff reaches 256 KiB with
+  // 65429.
+  checkDecodedLimit(MakeTestData(100), {kServerCertTag, 2}, 65429);
+}
+
+TEST(TestTokensCache, PutRejectsRecordAboveDecodedLimitWithServerCertInToken)
+{
+  nsTArray<uint8_t> token = MakeTestData(100);
+  token.InsertElementsAt(50, fakeCert(kServerCertTag, 0xffff));
+  // 100 token bytes + 14 metadata bytes + 3 x 0xffff (the server cert in the
+  // token and both chains) reaches 256 KiB with 65425.
+  checkDecodedLimit(token, {kServerCertTag}, 65425);
 }
 
 TEST(TestTokensCache, PersistenceRejectsInvalidCerts)
@@ -1380,11 +1407,11 @@ TEST(TestTokensCache, PersistenceRecreatesIncompleteSchema)
     nsLiteralCString sql;
   };
   for (const auto& c : {
-           Case{3,
+           Case{4,
                 "CREATE TABLE ssl_tokens (key TEXT NOT NULL, expiration_time "
                 "INTEGER NOT NULL, overridable_error INTEGER NOT NULL, "
                 "cert_hashes BLOB, payload BLOB NOT NULL)"_ns},
-           Case{3,
+           Case{4,
                 "CREATE TABLE ssl_certs (hash BLOB PRIMARY KEY NOT NULL, der "
                 "BLOB NOT NULL)"_ns},
            Case{1,
@@ -1560,12 +1587,13 @@ TEST(TestTokensCache, PutRejectsServerCertNotFirstHandshakeCert)
   putTokenWithCerts("anon:a.example.com:443"_ns, 100, {1, 2, 3}, {1, 2});
   uint32_t sizeBefore = mozilla::net::SSLTokensCache::CacheSizeForTest();
   // Without handshake certs, or with a server cert that isn't the first one.
-  ASSERT_EQ(putTokenWithServerCert("anon:a.example.com:443"_ns, 100,
-                                   fakeCert(1), {}, {}),
+  ASSERT_EQ(putTokenWithServerCert("anon:a.example.com:443"_ns,
+                                   MakeTestData(100), fakeCert(1), {}, {}),
             NS_ERROR_FAILURE);
-  ASSERT_EQ(putTokenWithServerCert("anon:a.example.com:443"_ns, 100,
-                                   fakeCert(9), {}, fakeChain({1, 2})),
-            NS_ERROR_FAILURE);
+  ASSERT_EQ(
+      putTokenWithServerCert("anon:a.example.com:443"_ns, MakeTestData(100),
+                             fakeCert(9), {}, fakeChain({1, 2})),
+      NS_ERROR_FAILURE);
   ASSERT_EQ(mozilla::net::SSLTokensCache::CountForTest(), 1u);
   ASSERT_EQ(mozilla::net::SSLTokensCache::CacheSizeForTest(), sizeBefore);
   getAndCheckCerts("anon:a.example.com:443"_ns, 100, {1, 2, 3}, {1, 2});
@@ -1648,4 +1676,111 @@ TEST(TestTokensCache, PersistenceSkipsCertsOfFilteredRecords)
     ASSERT_TRUE(hashes.Contains(certHash(fakeCert(tag))))
     << "cert " << int(tag) << " must be persisted";
   }
+}
+
+// A payload whose token had the server cert removed records its offset.
+static constexpr uint32_t kServerCertOffsetSize = sizeof(uint32_t);
+// A server cert other than the one withServerCert() inserts.
+static constexpr uint8_t kOtherCertTag = 9;
+
+// Inserts the kServerCertTag fake cert at aOffset.
+static nsTArray<uint8_t> withServerCert(nsTArray<uint8_t> aToken,
+                                        size_t aOffset) {
+  aToken.InsertElementsAt(aOffset, fakeCert(kServerCertTag));
+  return aToken;
+}
+
+// Stores aToken as the only record, with fake cert aServerCertTag as the
+// server cert, and returns the cache size.
+static uint32_t putOnlyToken(const nsTArray<uint8_t>& aToken,
+                             uint8_t aServerCertTag = kServerCertTag) {
+  ClearAll();
+  EXPECT_EQ(
+      putTokenWithChains(kTokenKey, aToken, fakeChain({aServerCertTag, 2, 3}),
+                         fakeChain({aServerCertTag, 2})),
+      NS_OK);
+  return mozilla::net::SSLTokensCache::CacheSizeForTest();
+}
+
+static void getAndCheckToken(const nsTArray<uint8_t>& aToken) {
+  getAndCheckCerts(kTokenKey, aToken, {kServerCertTag, 2, 3},
+                   {kServerCertTag, 2});
+}
+
+TEST(TestTokensCache, ServerCertRemovedFromStoredToken)
+{
+  // Under another server cert, base is stored whole.
+  const nsTArray<uint8_t> base = MakeTestData(300);
+  const uint32_t baseSize = putOnlyToken(base, kOtherCertTag);
+  for (size_t offset : {size_t(0), size_t(150), base.Length()}) {
+    nsTArray<uint8_t> token = withServerCert(base.Clone(), offset);
+    ASSERT_EQ(putOnlyToken(token), baseSize + kServerCertOffsetSize)
+        << "offset " << offset;
+    getAndCheckToken(token);
+  }
+}
+
+TEST(TestTokensCache, OnlyFirstServerCertCopyRemovedFromToken)
+{
+  nsTArray<uint8_t> remainder = withServerCert(MakeTestData(300), 200);
+  const uint32_t remainderSize = putOnlyToken(remainder, kOtherCertTag);
+  nsTArray<uint8_t> token = withServerCert(std::move(remainder), 100);
+  ASSERT_EQ(putOnlyToken(token), remainderSize + kServerCertOffsetSize);
+  getAndCheckToken(token);
+}
+
+TEST(TestTokensCache, TokenWithPartialServerCertStoredWhole)
+{
+  nsTArray<uint8_t> token = MakeTestData(300);
+  token.AppendElements(fakeCert(kServerCertTag, kFakeCertLen - 1));
+  const uint32_t otherCertSize = putOnlyToken(token, kOtherCertTag);
+  ASSERT_EQ(putOnlyToken(token), otherCertSize);
+  getAndCheckToken(token);
+}
+
+TEST(TestTokensCache, PersistenceRestoresServerCertInToken)
+{
+  nsCString path = GetTempCachePath("test_tls_tc_server_cert_offset.sqlite");
+  nsTArray<uint8_t> token = withServerCert(MakeTestData(300), 150);
+  const uint32_t size = putOnlyToken(token);
+  mozilla::net::SSLTokensCache::TriggerWriteForTest(path);
+  ClearAll();
+  mozilla::net::SSLTokensCache::LoadForTest(path);
+  ASSERT_EQ(mozilla::net::SSLTokensCache::CacheSizeForTest(), size);
+  getAndCheckToken(token);
+}
+
+static void decodeOnlyRecord(nsTArray<uint8_t>& aToken,
+                             uint32_t& aDecompressedLength,
+                             size_t& aCompressedLength) {
+  mozilla::net::SSLTokensCacheSnapshot snapshot = getCacheSnapshot();
+  ASSERT_EQ(snapshot.records.Length(), 1u);
+  mozilla::net::SessionCacheInfo info;
+  ASSERT_TRUE(mozilla::net::SSLTokensCache::DecodeCompressedPayload(
+      snapshot.records[0], snapshot.certs, aToken, info, &aDecompressedLength));
+  aCompressedLength = snapshot.records[0].compressedPayload.Length();
+}
+
+TEST(TestTokensCache, SnapshotRestoresServerCertInToken)
+{
+  // The decompressed length counts the removed server cert; the compressed
+  // length doesn't.
+  const nsTArray<uint8_t> base = MakeTestData(300);
+  putOnlyToken(base, kOtherCertTag);
+  nsTArray<uint8_t> baseToken;
+  uint32_t baseDecompressed = 0;
+  size_t baseCompressed = 0;
+  decodeOnlyRecord(baseToken, baseDecompressed, baseCompressed);
+  ASSERT_EQ(baseToken, base);
+
+  nsTArray<uint8_t> token = withServerCert(base.Clone(), 150);
+  putOnlyToken(token);
+  nsTArray<uint8_t> decoded;
+  uint32_t decompressedLength = 0;
+  size_t compressedLength = 0;
+  decodeOnlyRecord(decoded, decompressedLength, compressedLength);
+  ASSERT_EQ(decoded, token);
+  ASSERT_EQ(decompressedLength,
+            baseDecompressed + kServerCertOffsetSize + kFakeCertLen);
+  ASSERT_EQ(compressedLength, baseCompressed + kServerCertOffsetSize);
 }

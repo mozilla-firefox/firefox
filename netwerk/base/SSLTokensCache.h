@@ -115,8 +115,8 @@ class SSLTokensCache : public nsIMemoryReporter,
   static uint32_t CertSize(Span<const uint8_t> aDER);
 
   // aDecompressedLength, if non-null, receives the size of the decompressed
-  // payload (token + serialized SessionCacheInfo combined), for reporting
-  // the compression ratio against the compressed size.
+  // payload with the full token (token + serialized SessionCacheInfo
+  // combined), for reporting the savings against the compressed size.
   static bool DecodeCompressedPayload(const SSLTokensCacheRecordInfo& aRec,
                                       const CertDERByFingerprint& aCerts,
                                       nsTArray<uint8_t>& aToken,
@@ -342,9 +342,7 @@ class SSLTokensCache : public nsIMemoryReporter,
     PRTime mExpirationTime = 0;
     CertHashChain mSucceededHashes;
     CertHashChain mHandshakeHashes;
-    // Compressed (token || serialized SessionCacheInfo). Storing them together
-    // lets the compressor find redundancies across the NSS token and the cert
-    // chain fields (both carry the same cert DER).
+    // Compressed serialized payload, see SerializePayload().
     nsTArray<uint8_t> mCompressedPayload;
     // Cached separately to allow ShouldPersist() filtering without
     // decompressing the payload.
