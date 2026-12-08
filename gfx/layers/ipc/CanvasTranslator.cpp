@@ -150,9 +150,17 @@ mozilla::ipc::IPCResult CanvasTranslator::RecvInitTranslator(
   mHeader = mHeaderShmem.DataAs<Header>();
 
   mWriterSemaphore.reset(CrossProcessSemaphore::Create(std::move(aWriterSem)));
+  if (!mWriterSemaphore) {
+    Deactivate();
+    return IPC_FAIL(this, "Failed to create canvas writer semaphore.");
+  }
   mWriterSemaphore->CloseHandle();
 
   mReaderSemaphore.reset(CrossProcessSemaphore::Create(std::move(aReaderSem)));
+  if (!mReaderSemaphore) {
+    Deactivate();
+    return IPC_FAIL(this, "Failed to create canvas reader semaphore.");
+  }
   mReaderSemaphore->CloseHandle();
 
   if (!CreateReferenceTexture()) {
