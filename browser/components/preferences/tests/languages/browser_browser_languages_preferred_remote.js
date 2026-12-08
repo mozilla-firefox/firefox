@@ -228,8 +228,16 @@ add_task(
     let sandbox = sinon.createSandbox();
     sandbox
       .stub(LangPackMatcher.mockable, "getAvailableLangpacks")
-      .resolves(["fr"].map(createRemoteLangpack));
-    sandbox.stub(LangPackMatcher.mockable, "installLangPack").resolves(true);
+      .resolves(["da", "de"].map(createRemoteLangpack));
+    let availableLocales = sandbox
+      .stub(LangPackMatcher.mockable, "getAvailableLocalesIncludingFallback")
+      .returns(["en-US"]);
+    sandbox
+      .stub(LangPackMatcher.mockable, "installLangPack")
+      .callsFake(async () => {
+        availableLocales.returns(["en-US", "de"]);
+        return true;
+      });
 
     await SpecialPowers.pushPrefEnv({
       set: [
@@ -247,7 +255,7 @@ add_task(
     assertRestartMessageHidden(doc);
 
     let sc = getSettingControl("browserLanguagePreferred", win);
-    await changeMozSelectValue(sc.controlEl, "fr");
+    await changeMozSelectValue(sc.controlEl, "de");
 
     ok(
       LangPackMatcher.mockable.installLangPack.calledOnce,
@@ -255,11 +263,27 @@ add_task(
     );
     is(
       LangPackMatcher.mockable.installLangPack.firstCall.args[0].target_locale,
-      "fr",
-      "installLangPack was called with the fr langpack"
+      "de",
+      "installLangPack was called with the de langpack"
     );
 
     await waitForRestartMessage(doc);
+    let select = sc.controlEl;
+    await TestUtils.waitForCondition(
+      () =>
+        sc.setting.value === "de" &&
+        !select.inputEl.disabled &&
+        select.firstElementChild?.value === "de",
+      "Deutsch moves into the installed section after download"
+    );
+    await sc.updateComplete;
+    await TestUtils.waitForTick();
+    await select.updateComplete;
+    is(
+      select.inputEl.value,
+      "de",
+      "The picker still shows Deutsch after the language list is rebuilt"
+    );
 
     sandbox.restore();
     BrowserTestUtils.removeTab(gBrowser.selectedTab);

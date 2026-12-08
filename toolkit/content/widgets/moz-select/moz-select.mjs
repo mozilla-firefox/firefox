@@ -112,7 +112,12 @@ export class MozSelect extends MozBaseInputElement {
   update(changedProperties) {
     super.update(changedProperties);
     if (this.hasUpdated && changedProperties.has("options")) {
-      // Match the select's value on initial render or options change.
+      // Lit sets the native select's value before it updates the reused
+      // option nodes, so restore ours while it is still among the options,
+      // then adopt the native value.
+      if (this.options.some(opt => opt.value == this.value)) {
+        this.inputEl.value = this.value;
+      }
       this.value = this.inputEl.value;
     }
   }
