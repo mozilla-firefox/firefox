@@ -42,7 +42,7 @@ const uint32_t kWorkletStackSize = 256 * sizeof(size_t) * 1024;
 
 // Helper functions
 
-void PreserveWrapper(JSContext* aCx, JS::Handle<JSObject*> aObj) {
+void PreserveWrapper(JSContext* aCx, JSObject* aObj) {
   MOZ_ASSERT(aCx);
   MOZ_ASSERT(aObj);
   MOZ_ASSERT(mozilla::dom::IsDOMObject(aObj));

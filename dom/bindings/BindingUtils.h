@@ -1671,9 +1671,9 @@ inline void UpdateWrapper(T* p, void*, JSObject* obj, const JSObject* old) {
 // Preserve the wrapper, if any, for a Paris DOM bindings object. If there is no
 // wrapper to preserve this does nothing, because the object can only be
 // obtained by JS once, or it cannot be meaningfully owned from the native side.
-void TryPreserveWrapper(JS::Handle<JSObject*> obj);
+void TryPreserveWrapper(JSObject* obj);
 
-bool HasReleasedWrapper(JS::Handle<JSObject*> obj);
+bool HasReleasedWrapper(JSObject* obj);
 
 // Can only be called with a DOM JSClass.
 bool InstanceClassHasProtoAtDepth(const JSClass* clasp, uint32_t protoID,

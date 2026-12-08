@@ -190,8 +190,13 @@ extern JS_PUBLIC_API void RunJobs(JSContext* cx);
 
 extern JS_PUBLIC_API JS::Zone* GetRealmZone(JS::Realm* realm);
 
-using PreserveWrapperCallback = void (*)(JSContext*, JS::HandleObject);
-using HasReleasedWrapperCallback = bool (*)(JS::HandleObject);
+/**
+ * Callbacks to preserve the wrapper of a DOM object and to check whether it has
+ * been released. These must not GC, run JS, iterate JS frames on the stack, or
+ * trigger more wrapper preservations.
+ */
+using PreserveWrapperCallback = void (*)(JSContext*, JSObject*);
+using HasReleasedWrapperCallback = bool (*)(JSObject*);
 
 extern JS_PUBLIC_API bool IsSystemRealm(JS::Realm* realm);
 
