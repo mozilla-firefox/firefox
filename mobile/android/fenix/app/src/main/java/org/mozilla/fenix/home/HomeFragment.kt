@@ -634,10 +634,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
      */
     private fun isToolbarSwipeToSwitchTabsEnabled(): Boolean =
         with(requireComponents.settings) {
-            isSwipeToolbarToSwitchTabsEnabled &&
-                !isTabStripEnabled &&
-                !shouldShowTabGroupsStrip &&
-                enableHomepageAsNewTab
+            isSwipeToolbarToSwitchTabsEnabled && !isTabStripEnabled && enableHomepageAsNewTab
         }
 
     @Suppress("ReturnCount")

@@ -206,11 +206,9 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler, SystemIns
     }
 
     private fun setupToolbarSwipeBehavior(settings: Settings, components: Components) {
-        if (
-            !settings.isTabStripEnabled &&
-                !settings.shouldShowTabGroupsStrip &&
-                settings.isSwipeToolbarToSwitchTabsEnabled
-        ) {
+        // The strip is only on screen while the selected tab is in an open group, so the flag alone must not
+        // take the gesture away.
+        if (!settings.isTabStripEnabled && settings.isSwipeToolbarToSwitchTabsEnabled) {
             binding.gestureLayout.addGestureListener(
                 ToolbarHorizontalGesturesHandler(
                     activity = requireActivity(),
