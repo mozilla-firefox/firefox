@@ -533,7 +533,7 @@ enum class RVExtension : uint32_t {
   Zicond,
 };
 
-using RVExtensions = mozilla::EnumSet<RVExtension>;
+using RVExtensions = mozilla::EnumSet<RVExtension, uint16_t>;
 
 // Properties of the system, other than extensions, that generated code depends
 // on.
@@ -565,9 +565,13 @@ class RVFlags final {
     return extensions.contains(RVExtension::Initialized);
   }
 
+  // Includes the system flags, so that cached wasm code using the short li_ptr
+  // is not loaded with a larger address space.
   static uint32_t GetFlags() {
     MOZ_ASSERT(IsInitialized());
-    return extensions.serialize();
+    constexpr uint32_t ExtensionBits = 8 * sizeof(RVExtensions::serializedType);
+    return uint32_t(extensions.serialize()) |
+           (uint32_t(systemFlags.serialize()) << ExtensionBits);
   }
 
   static bool HasZbaExtension() {

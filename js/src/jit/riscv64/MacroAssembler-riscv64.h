@@ -194,11 +194,18 @@ class MacroAssemblerRiscv64 : public Assembler {
   // immediates
   BufferOffset ma_liPatchable(Register dest, Imm32 imm);
   BufferOffset ma_liPatchable(Register dest, ImmPtr imm) {
-    return li_ptr(dest, uintptr_t(imm.value));
+    int64_t value = int64_t(uintptr_t(imm.value));
+    if (RVFlags::HasSmallAddressSpace() && IsShortLiPtrImmediate(value)) {
+      return li_ptr_short(dest, value);
+    }
+    return li_ptr(dest, value);
   }
   // Use the shorter li_ptr when the value fits, as pointers and placeholders
   // such as -1 do. Any value patched in later must fit too.
   BufferOffset ma_liPatchable(Register dest, ImmWord imm) {
+    if (RVFlags::HasSmallAddressSpace() && IsShortLiPtrImmediate(imm.value)) {
+      return li_ptr_short(dest, imm.value);
+    }
     if (IsLiPtrImmediate(imm.value)) {
       return li_ptr(dest, imm.value);
     }

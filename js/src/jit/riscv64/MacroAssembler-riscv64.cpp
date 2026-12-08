@@ -5286,13 +5286,7 @@ void MacroAssemblerRiscv64::patchLi32(CodeOffset offset, Imm32 imm) {
 }
 
 void MacroAssemblerRiscv64::ma_li(Register dest, ImmGCPtr ptr) {
-  int64_t value = int64_t(uintptr_t(ptr.value));
-  BufferOffset offset;
-  if (RVFlags::HasSmallAddressSpace() && IsShortLiPtrImmediate(value)) {
-    offset = li_ptr_short(dest, value);
-  } else {
-    offset = ma_liPatchable(dest, ImmPtr(ptr.value));
-  }
+  BufferOffset offset = ma_liPatchable(dest, ImmPtr(ptr.value));
   writeDataRelocation(ptr, offset);
 }
 void MacroAssemblerRiscv64::ma_li(Register dest, Imm32 imm) {
