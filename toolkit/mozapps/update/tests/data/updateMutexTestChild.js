@@ -12,6 +12,7 @@
 /* global registerCustomDirProvider */
 /* global resetSyncManagerLock */
 /* global EXIT_CODE */
+/* global HOLDS_MUTEX_MESSAGE */
 
 print("child process is running");
 
@@ -26,9 +27,7 @@ if (!updateMutex.tryLock()) {
 }
 
 // Wait for 60 seconds, then exit. We expect that the parent will kill us first.
-print(
-  "child process should now have the update mutex; will exit in 60 seconds"
-);
+print(HOLDS_MUTEX_MESSAGE + "; will exit in 60 seconds");
 simulateNoScriptActivity(60);
 print("child process exiting now");
 

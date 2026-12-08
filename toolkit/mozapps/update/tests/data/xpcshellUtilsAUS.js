@@ -5749,6 +5749,8 @@ class TestUpdateMutexCrossProcess {
     FAILED_TO_ACQUIRE_UPDATE_MUTEX: EXIT_CODE_BASE.LAST_RESERVED + 1,
   };
 
+  static HOLDS_MUTEX_MESSAGE = "child process should now have the update mutex";
+
   static isSuccessExitCode(aExitCode) {
     return aExitCode === TestUpdateMutexCrossProcess.EXIT_CODE.SUCCESS;
   }
@@ -5780,13 +5782,14 @@ class TestUpdateMutexCrossProcess {
       getTestDirFile("updateMutexTestChild.js").path,
       `
 const EXIT_CODE = ${JSON.stringify(TestUpdateMutexCrossProcess.EXIT_CODE)};
+const HOLDS_MUTEX_MESSAGE = ${JSON.stringify(TestUpdateMutexCrossProcess.HOLDS_MUTEX_MESSAGE)};
 `
     );
   }
 
   async expectAcquire() {
-    // Use an in-process update mutex to detect the moment when the child
-    // process acquires the update mutex.
+    // Use an in-process update mutex to check that the update mutex is free
+    // before the child starts, and held once the child says it holds it.
     let updateMutex = Cc["@mozilla.org/updates/update-mutex;1"].createInstance(
       Ci.nsIUpdateMutex
     );
@@ -5816,34 +5819,32 @@ const EXIT_CODE = ${JSON.stringify(TestUpdateMutexCrossProcess.EXIT_CODE)};
 
     this.#proc = await this.runUpdateMutexTestChild();
 
-    // It will take the new xpcshell a little time to start up, but we should
-    // see the effect on the update mutex within at most a few seconds. Our
-    // active checking with updateMutexCanBeAcquired() is inherently racy, so
-    // it can intermitently cause the child process to fail to acquire to
-    // update mutex. We can adjust the interval for checks to lower the
-    // probability that this can happen.
-    await TestUtils.waitForCondition(
-      () => !childIsRunning() || !updateMutexCanBeAcquired(),
-      "waiting for child process to take the " +
-        this.kind +
-        " update mutex or exit",
-      /* interval */ 1000,
-      /* maxTries */ 10
-    );
+    // The child says when it holds the update mutex, and exits if it can't
+    // take it. Wait for that rather than poll the mutex here: whenever both
+    // try at once, the child fails to take it.
+    let output = "";
+    while (!output.includes(TestUpdateMutexCrossProcess.HOLDS_MUTEX_MESSAGE)) {
+      let chunk = await this.#proc.stdout.readString();
+      if (!chunk) {
+        break;
+      }
+      output += chunk;
+    }
 
-    // If the child is not running, it can't be holding the update mutex.
-    if (!childIsRunning()) {
+    if (!output.includes(TestUpdateMutexCrossProcess.HOLDS_MUTEX_MESSAGE)) {
+      let { exitCode } = await this.#proc.wait();
+      info("child process output: " + output);
       Assert.ok(
-        TestUpdateMutexCrossProcess.isExpectedExitCode(this.#proc.exitCode),
+        TestUpdateMutexCrossProcess.isExpectedExitCode(exitCode),
         "child process for the " +
           this.kind +
           " update mutex should have exited with an expected code (got: " +
-          this.#proc.exitCode +
+          exitCode +
           ")"
       );
 
       Assert.ok(
-        !TestUpdateMutexCrossProcess.isSuccessExitCode(this.#proc.exitCode),
+        !TestUpdateMutexCrossProcess.isSuccessExitCode(exitCode),
         "child process for the " +
           this.kind +
           " should not exit normally if it failed to acquire the update mutex"
@@ -5853,6 +5854,13 @@ const EXIT_CODE = ${JSON.stringify(TestUpdateMutexCrossProcess.EXIT_CODE)};
       // caller deal with the failure.
       return false;
     }
+
+    Assert.ok(
+      !updateMutexCanBeAcquired(),
+      "the in-process equivalent of the " +
+        this.kind +
+        " update mutex should not be acquirable while the child holds it"
+    );
 
     return true;
   }
