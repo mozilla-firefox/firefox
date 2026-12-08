@@ -2113,37 +2113,25 @@ class nsIFrame : public nsQueryFrame {
    * Returns true if the frame is translucent or the frame has opacity
    * animations for the purposes of creating a stacking context.
    *
-   * @param aStyleDisplay:  This function needs style display struct.
-   *
-   * @param aStyleEffects:  This function needs style effects struct.
-   *
    * @param aEffectSet: This function may need to look up EffectSet property.
    *   If a caller already have one, pass it in can save property look up
    *   time; otherwise, just leave it as nullptr.
    */
-  bool HasOpacity(const nsStyleDisplay* aStyleDisplay,
-                  const nsStyleEffects* aStyleEffects,
-                  mozilla::EffectSet* aEffectSet = nullptr) const {
-    return HasOpacityInternal(1.0f, aStyleDisplay, aStyleEffects, aEffectSet);
+  bool HasOpacity(mozilla::EffectSet* aEffectSet = nullptr) const {
+    return HasOpacityInternal(1.0f, aEffectSet);
   }
   /**
    * Returns true if the frame is translucent for display purposes.
    *
-   * @param aStyleDisplay:  This function needs style display struct.
-   *
-   * @param aStyleEffects:  This function needs style effects struct.
-   *
    * @param aEffectSet: This function may need to look up EffectSet property.
    *   If a caller already have one, pass it in can save property look up
    *   time; otherwise, just leave it as nullptr.
    */
-  bool HasVisualOpacity(const nsStyleDisplay* aStyleDisplay,
-                        const nsStyleEffects* aStyleEffects,
-                        mozilla::EffectSet* aEffectSet = nullptr) const {
+  bool HasVisualOpacity(mozilla::EffectSet* aEffectSet = nullptr) const {
     // Treat an opacity value of 0.99 and above as opaque.  This is an
     // optimization aimed at Web content which use opacity:0.99 as a hint for
     // creating a stacking context only.
-    return HasOpacityInternal(0.99f, aStyleDisplay, aStyleEffects, aEffectSet);
+    return HasOpacityInternal(0.99f, aEffectSet);
   }
 
   /**
@@ -5758,8 +5746,7 @@ class nsIFrame : public nsQueryFrame {
    */
   bool SetOverflowAreas(const mozilla::OverflowAreas& aOverflowAreas);
 
-  bool HasOpacityInternal(float aThreshold, const nsStyleDisplay* aStyleDisplay,
-                          const nsStyleEffects* aStyleEffects,
+  bool HasOpacityInternal(float aThreshold,
                           mozilla::EffectSet* aEffectSet = nullptr) const;
 
   static constexpr size_t kFrameClassCount =

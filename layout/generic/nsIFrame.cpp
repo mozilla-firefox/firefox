@@ -1829,12 +1829,10 @@ bool nsIFrame::HasAnimationOfOpacity(EffectSet* aEffectSet) const {
 }
 
 bool nsIFrame::HasOpacityInternal(float aThreshold,
-                                  const nsStyleDisplay* aStyleDisplay,
-                                  const nsStyleEffects* aStyleEffects,
                                   EffectSet* aEffectSet) const {
   MOZ_ASSERT(0.0 <= aThreshold && aThreshold <= 1.0, "Invalid argument");
-  if (aStyleEffects->mOpacity < aThreshold ||
-      aStyleDisplay->mWillChange.bits & StyleWillChangeBits::OPACITY) {
+  if (StyleEffects()->mOpacity < aThreshold ||
+      StyleDisplay()->mWillChange.bits & StyleWillChangeBits::OPACITY) {
     return true;
   }
 
@@ -1864,7 +1862,7 @@ bool nsIFrame::Extend3DContext(mozilla::EffectSet* aEffectSetForOpacity) const {
   }
 
   const nsStyleEffects* effects = StyleEffects();
-  if (HasOpacity(disp, effects, aEffectSetForOpacity)) {
+  if (HasOpacity(aEffectSetForOpacity)) {
     return false;
   }
 
@@ -3259,9 +3257,8 @@ void nsIFrame::BuildDisplayListForStackingContext(
   // restore our mechanism to do that (changed in bug 1482403), and we'd
   // need to invalidate the frame if the value that would be return from
   // NeedsActiveLayer was to change, which we don't currently do.
-  const bool useOpacity =
-      HasVisualOpacity(disp, effects, effectSetForOpacity) &&
-      !SVGUtils::CanOptimizeOpacity(this);
+  const bool useOpacity = HasVisualOpacity(effectSetForOpacity) &&
+                          !SVGUtils::CanOptimizeOpacity(this);
 
   const bool isTransformed = IsTransformed();
   const bool hasPerspective = isTransformed && HasPerspective();
@@ -12312,7 +12309,7 @@ bool nsIFrame::IsStackingContext() {
   const nsStyleEffects* effects = StyleEffects();
   // Properties that influence the output of this function should be handled in
   // change_bits_for_longhand as well.
-  if (HasOpacity(disp, effects, nullptr)) {
+  if (HasOpacity()) {
     return true;
   }
   if (IsTransformed()) {
