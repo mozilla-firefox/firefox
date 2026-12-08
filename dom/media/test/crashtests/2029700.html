@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html class="reftest-wait"><body><script>
+function makeMP3() {
+  const FRAME_LEN = 417;
+  const NUM_FRAMES = 12;
+  const buf = new Uint8Array(FRAME_LEN * NUM_FRAMES);
+  for (let i = 0; i < NUM_FRAMES; i++) {
+    const off = i * FRAME_LEN;
+    buf[off+0]=0xFF;buf[off+1]=0xFB;buf[off+2]=0x90;buf[off+3]=0x00;
+  }
+  let p = 36;
+  buf[p++]=0x58;buf[p++]=0x69;buf[p++]=0x6E;buf[p++]=0x67;
+  buf[p++]=0;buf[p++]=0;buf[p++]=0;buf[p++]=0x03;
+  buf[p++]=0;buf[p++]=0;buf[p++]=0;buf[p++]=0x01;
+  buf[p++]=0;buf[p++]=0;buf[p++]=0x75;buf[p++]=0x30;
+  buf[p++]=0x4C;buf[p++]=0x41;buf[p++]=0x4D;buf[p++]=0x45;
+  p+=17;
+  buf[p++]=0xFF;buf[p++]=0xFF;buf[p++]=0xFF;
+  return buf;
+}
+const a = new Audio(URL.createObjectURL(new Blob([makeMP3()], {type:'audio/mpeg'})));
+a.muted = true;
+a.autoplay = true;
+a.mozCaptureStream();
+a.addEventListener('loadedmetadata', () => {
+  a.currentTime = 8500000000000.025;
+});
+a.addEventListener('seeked', () => {
+  a.play().then(() => {
+    setTimeout(() => document.documentElement.removeAttribute("class"), 1000);
+  }).catch(() => {
+    document.documentElement.removeAttribute("class");
+  });
+});
+document.body.appendChild(a);
+</script></body></html>

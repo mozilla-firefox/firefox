@@ -195,6 +195,7 @@ load 1987790.webm
 load 1999307.html
 load 2014845.html
 load dynamics-compressor-extreme-value.html
+pref(media.autoplay.default,0) load 2029700.html
 load 2014832.html
 load 2014824.html
 load 2014827.html
