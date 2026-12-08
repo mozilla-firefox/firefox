@@ -251,8 +251,8 @@ WebRenderCommandsResult nsDisplayTextOverflowMarker::CreateWebRenderCommands(
   }
 
   // Run the rendering algorithm to capture the glyphs and shadows
-  auto textDrawer = MakeRefPtr<TextDrawTarget>(aBuilder, aResources, aSc,
-                                               aManager, this, bounds);
+  auto textDrawer = MakeRefPtr<TextDrawTarget>(
+      aBuilder, aResources, aSc, aManager, mFrame, BackfaceIsHidden(), bounds);
   MOZ_ASSERT(textDrawer->IsValid());
   if (!textDrawer->IsValid()) {
     return Err("text draw target is invalid");

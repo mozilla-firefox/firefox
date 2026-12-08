@@ -3477,7 +3477,8 @@ WebRenderCommandsResult SVGTextFrame::CreateWebRenderCommands(
     bool snap;
     nsRect itemBounds = aItem->GetBounds(aDisplayListBuilder, &snap);
     RefPtr<layout::TextDrawTarget> textDrawer = new layout::TextDrawTarget(
-        aBuilder, aResources, aSc, aManager, aItem, itemBounds,
+        aBuilder, aResources, aSc, aManager, aItem->Frame(),
+        aItem->BackfaceIsHidden(), itemBounds,
         /* aCallerDoesSaveRestore = */ true);
     if (!textDrawer->IsValid()) {
       aBuilder.Restore();

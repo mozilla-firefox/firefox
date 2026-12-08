@@ -424,6 +424,9 @@ class nsTextFrame : public nsIFrame {
    */
   bool IsEntirelyWhitespace() const;
 
+  bool CanPaintWithOpacity();
+  bool PaintsNothing();
+
   ContentOffsets CalcContentOffsetsFromFramePoint(const nsPoint& aPoint) final;
   ContentOffsets GetCharacterOffsetAtFramePoint(const nsPoint& aPoint);
 
@@ -973,6 +976,8 @@ class nsTextFrame : public nsIFrame {
   mozilla::UniquePtr<SelectionDetails> GetSelectionDetails();
   mozilla::UniquePtr<SelectionDetails> GetSelectionDetails(
       int32_t aContentLength);
+
+  bool HasDecorationLines();
 
   // The ::selection, ::target-text or ::highlight() style of this frame for
   // aSelectionType, which must be eNormal, eTargetText or eHighlight.

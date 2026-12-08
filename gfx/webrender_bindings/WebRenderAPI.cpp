@@ -1945,17 +1945,18 @@ DisplayListBuilder::FixedPosScrollTargetTracker::GetSideBitsForASR(
 gfxContext* DisplayListBuilder::GetTextContext(
     wr::IpcResourceUpdateQueue& aResources,
     const layers::StackingContextHelper& aSc,
-    layers::RenderRootStateManager* aManager, nsDisplayItem* aItem,
-    nsRect& aBounds, const gfx::Point& aDeviceOffset) {
+    layers::RenderRootStateManager* aManager, nsIFrame* aFrame,
+    bool aBackfaceHidden, nsRect& aBounds, const gfx::Point& aDeviceOffset) {
   if (!mCachedTextDT) {
-    mCachedTextDT = new layout::TextDrawTarget(*this, aResources, aSc, aManager,
-                                               aItem, aBounds);
+    mCachedTextDT = new layout::TextDrawTarget(
+        *this, aResources, aSc, aManager, aFrame, aBackfaceHidden, aBounds);
     if (mCachedTextDT->IsValid()) {
       mCachedContext =
           std::make_unique<gfxContext>(mCachedTextDT, aDeviceOffset);
     }
   } else {
-    mCachedTextDT->Reinitialize(aResources, aSc, aManager, aItem, aBounds);
+    mCachedTextDT->Reinitialize(aResources, aSc, aManager, aFrame,
+                                aBackfaceHidden, aBounds);
     mCachedContext->SetDeviceOffset(aDeviceOffset);
     mCachedContext->SetMatrix(gfx::Matrix());
   }

@@ -7868,21 +7868,7 @@ nsDisplayText::nsDisplayText(nsDisplayListBuilder* aBuilder,
 
 bool nsDisplayText::CanApplyOpacity(WebRenderLayerManager* aManager,
                                     nsDisplayListBuilder* aBuilder) const {
-  auto* f = static_cast<nsTextFrame*>(mFrame);
-
-  if (f->IsSelected()) {
-    return false;
-  }
-
-  const nsStyleText* textStyle = f->StyleText();
-  if (textStyle->HasTextShadow()) {
-    return false;
-  }
-
-  nsTextFrame::TextDecorations decorations;
-  f->GetTextDecorations(f->PresContext(), nsTextFrame::eResolvedColors,
-                        decorations);
-  return !decorations.HasDecorationLines();
+  return static_cast<nsTextFrame*>(mFrame)->CanPaintWithOpacity();
 }
 
 void nsDisplayText::Paint(nsDisplayListBuilder* aBuilder, gfxContext* aCtx) {
@@ -7905,10 +7891,23 @@ WebRenderCommandsResult nsDisplayText::CreateWebRenderCommands(
     wr::DisplayListBuilder& aBuilder, wr::IpcResourceUpdateQueue& aResources,
     const StackingContextHelper& aSc, RenderRootStateManager* aManager,
     nsDisplayListBuilder* aDisplayListBuilder) {
-  auto* f = static_cast<nsTextFrame*>(mFrame);
-  auto appUnitsPerDevPixel = f->PresContext()->AppUnitsPerDevPixel();
+  return CreateWebRenderCommandsForFrame(
+      static_cast<nsTextFrame*>(mFrame), ToReferenceFrame(), mVisibleRect,
+      mVisIStartEdge, mVisIEndEdge, BackfaceIsHidden(),
+      aDisplayListBuilder->GetImageDecodeFlags(), aBuilder, aResources, aSc,
+      aManager);
+}
 
-  nsRect bounds = f->WebRenderBounds() + ToReferenceFrame();
+/* static */
+WebRenderCommandsResult nsDisplayText::CreateWebRenderCommandsForFrame(
+    nsTextFrame* aFrame, const nsPoint& aToReferenceFrame,
+    const nsRect& aVisibleRect, nscoord aVisIStartEdge, nscoord aVisIEndEdge,
+    bool aBackfaceHidden, uint32_t aImageDecodeFlags,
+    wr::DisplayListBuilder& aBuilder, wr::IpcResourceUpdateQueue& aResources,
+    const StackingContextHelper& aSc, RenderRootStateManager* aManager) {
+  auto appUnitsPerDevPixel = aFrame->PresContext()->AppUnitsPerDevPixel();
+
+  nsRect bounds = aFrame->WebRenderBounds() + aToReferenceFrame;
   // Bug 748228
   bounds.Inflate(appUnitsPerDevPixel);
 
@@ -7930,8 +7929,8 @@ WebRenderCommandsResult nsDisplayText::CreateWebRenderCommands(
   // mean we might sometimes end up with webrender still applying some bitmap
   // scaling, or bail out when we didn't really need to.
   constexpr float kWebRenderFontSizeLimit = 320.0;
-  f->EnsureTextRun(nsTextFrame::eInflated);
-  gfxTextRun* textRun = f->GetTextRun(nsTextFrame::eInflated);
+  aFrame->EnsureTextRun(nsTextFrame::eInflated);
+  gfxTextRun* textRun = aFrame->GetTextRun(nsTextFrame::eInflated);
   if (textRun &&
       textRun->GetFontGroup()->GetStyle()->size > kWebRenderFontSizeLimit) {
     return Err("font size exceeds the WebRender glyph rasterization limit");
@@ -7943,15 +7942,15 @@ WebRenderCommandsResult nsDisplayText::CreateWebRenderCommands(
 
   // Clipping the bounds to the PaintRect (factoring in what's covered by parent
   // frames) lets us early reject a bunch of things.
-  nsRect visible = mVisibleRect;
+  nsRect visible = aVisibleRect;
 
   // Add the "source rect" area from which the given shadows could intersect
-  // with mVisibleRect, and which therefore needs to included in the paint
+  // with aVisibleRect, and which therefore needs to included in the paint
   // operation, to the `visible` rect that we will use to limit the bounds of
   // what we send to the renderer.
   auto addShadowSourceToVisible = [&](Span<const StyleSimpleShadow> aShadows) {
     for (const auto& shadow : aShadows) {
-      nsRect sourceRect = mVisibleRect;
+      nsRect sourceRect = aVisibleRect;
       // Negate the offsets, because we're looking for the "source" rect that
       // could cast a shadow into the visible rect, rather than a "target" area
       // onto which the visible rect would cast a shadow.
@@ -7967,15 +7966,15 @@ WebRenderCommandsResult nsDisplayText::CreateWebRenderCommands(
   // Shadows can translate things back into view, so we enlarge the notional
   // "visible" rect to ensure we don't skip painting relevant parts that might
   // cast a shadow within the visible area.
-  addShadowSourceToVisible(f->StyleText()->mTextShadow.AsSpan());
+  addShadowSourceToVisible(aFrame->StyleText()->mTextShadow.AsSpan());
 
   // Similarly for shadows that may be cast by selection pseudo-elements
   // (::selection, ::target-text) and custom highlights (::highlight()).
-  if (f->IsSelected()) {
-    nsTextPaintStyle textPaint(f);
-    UniquePtr<SelectionDetails> details = f->GetSelectionDetails();
+  if (aFrame->IsSelected()) {
+    nsTextPaintStyle textPaint(aFrame);
+    UniquePtr<SelectionDetails> details = aFrame->GetSelectionDetails();
     for (const auto* sd = details.get(); sd; sd = sd->mNext.get()) {
-      Span<const StyleSimpleShadow> shadows = f->GetSelectionTextShadow(
+      Span<const StyleSimpleShadow> shadows = aFrame->GetSelectionTextShadow(
           sd->mSelectionType, textPaint, sd->mHighlightData.mHighlightName);
       addShadowSourceToVisible(shadows);
     }
@@ -7985,18 +7984,20 @@ WebRenderCommandsResult nsDisplayText::CreateWebRenderCommands(
   visible.Inflate(3 * appUnitsPerDevPixel);
   bounds = bounds.Intersect(visible);
 
-  gfxContext* textDrawer = aBuilder.GetTextContext(aResources, aSc, aManager,
-                                                   this, bounds, deviceOffset);
+  gfxContext* textDrawer = aBuilder.GetTextContext(
+      aResources, aSc, aManager, aFrame, aBackfaceHidden, bounds, deviceOffset);
 
-  nsRect boundsRelativeToSelf = bounds - ToReferenceFrame();
+  nsRect boundsRelativeToSelf = bounds - aToReferenceFrame;
 
-  ContainerTimingHelpers::MaybeProcessPaintForContainer(f->GetContent(), f,
-                                                        boundsRelativeToSelf);
+  ContainerTimingHelpers::MaybeProcessPaintForContainer(
+      aFrame->GetContent(), aFrame, boundsRelativeToSelf);
 
-  LCPTextFrameHelper::MaybeUnionTextFrame(f, boundsRelativeToSelf);
+  LCPTextFrameHelper::MaybeUnionTextFrame(aFrame, boundsRelativeToSelf);
 
-  RenderToContext(textDrawer, aDisplayListBuilder, mVisibleRect,
-                  aBuilder.GetInheritedOpacity(), true);
+  RenderTextFrame(aFrame, textDrawer, aToReferenceFrame, aVisibleRect,
+                  aVisIStartEdge, aVisIEndEdge, aImageDecodeFlags,
+                  /* aForGlyphMask */ false, aBuilder.GetInheritedOpacity(),
+                  true);
   if (!textDrawer->GetTextDrawer()->Finish()) {
     return Err("text drawer could not emit all glyph commands");
   }
@@ -8008,13 +8009,23 @@ void nsDisplayText::RenderToContext(gfxContext* aCtx,
                                     nsDisplayListBuilder* aBuilder,
                                     const nsRect& aVisibleRect, float aOpacity,
                                     bool aIsRecording) {
-  nsTextFrame* f = static_cast<nsTextFrame*>(mFrame);
+  RenderTextFrame(static_cast<nsTextFrame*>(mFrame), aCtx, ToReferenceFrame(),
+                  aVisibleRect, mVisIStartEdge, mVisIEndEdge,
+                  aBuilder->GetImageDecodeFlags(),
+                  aBuilder->IsForGenerateGlyphMask(), aOpacity, aIsRecording);
+}
 
-  // Add 1 pixel of dirty area around mVisibleRect to allow us to paint
+/* static */
+void nsDisplayText::RenderTextFrame(
+    nsTextFrame* aFrame, gfxContext* aCtx, const nsPoint& aToReferenceFrame,
+    const nsRect& aVisibleRect, nscoord aVisIStartEdge, nscoord aVisIEndEdge,
+    uint32_t aImageDecodeFlags, bool aForGlyphMask, float aOpacity,
+    bool aIsRecording) {
+  // Add 1 pixel of dirty area around aVisibleRect to allow us to paint
   // antialiased pixels beyond the measured text extents.
   // This is temporary until we do this in the actual calculation of text
   // extents.
-  auto A2D = mFrame->PresContext()->AppUnitsPerDevPixel();
+  auto A2D = aFrame->PresContext()->AppUnitsPerDevPixel();
   LayoutDeviceRect extraVisible =
       LayoutDeviceRect::FromAppUnits(aVisibleRect, A2D);
   extraVisible.Inflate(1);
@@ -8025,19 +8036,19 @@ void nsDisplayText::RenderToContext(gfxContext* aCtx,
   pixelVisible.RoundOut();
 
   gfxClipAutoSaveRestore autoSaveClip(aCtx);
-  if (!aBuilder->IsForGenerateGlyphMask() && !aIsRecording) {
+  if (!aForGlyphMask && !aIsRecording) {
     autoSaveClip.Clip(pixelVisible);
   }
 
-  NS_ASSERTION(mVisIStartEdge >= 0, "illegal start edge");
-  NS_ASSERTION(mVisIEndEdge >= 0, "illegal end edge");
+  NS_ASSERTION(aVisIStartEdge >= 0, "illegal start edge");
+  NS_ASSERTION(aVisIEndEdge >= 0, "illegal end edge");
 
   gfxContextMatrixAutoSaveRestore matrixSR;
 
-  nsPoint framePt = ToReferenceFrame();
-  if (f->Style()->IsTextCombined()) {
-    auto [offset, scale] = f->GetTextCombineOffsetAndScale();
-    gfxTextRun* textRun = f->GetTextRun(nsTextFrame::eInflated);
+  nsPoint framePt = aToReferenceFrame;
+  if (aFrame->Style()->IsTextCombined()) {
+    auto [offset, scale] = aFrame->GetTextCombineOffsetAndScale();
+    gfxTextRun* textRun = aFrame->GetTextRun(nsTextFrame::eInflated);
     bool rtl = textRun && textRun->IsRightToLeft();
     if (rtl) {
       framePt.x -= offset;
@@ -8056,7 +8067,7 @@ void nsDisplayText::RenderToContext(gfxContext* aCtx,
       // compressed at the same time as text.
       gfxPoint pt = nsLayoutUtils::PointToGfxPoint(framePt, A2D);
       if (rtl) {
-        pt.x += gfxFloat(f->GetSize().width) / A2D;
+        pt.x += gfxFloat(aFrame->GetSize().width) / A2D;
       }
       gfxMatrix mat = aCtx->CurrentMatrixDouble()
                           .PreTranslate(pt)
@@ -8069,15 +8080,15 @@ void nsDisplayText::RenderToContext(gfxContext* aCtx,
   params.framePt = gfx::Point(framePt.x, framePt.y);
   params.dirtyRect = extraVisible;
 
-  if (aBuilder->IsForGenerateGlyphMask()) {
+  if (aForGlyphMask) {
     params.state = nsTextFrame::PaintTextParams::GenerateTextMask;
   } else {
     params.state = nsTextFrame::PaintTextParams::PaintText;
   }
 
-  imgDrawingParams imgParams(aBuilder->GetImageDecodeFlags());
-  f->PaintText(params, mVisIStartEdge, mVisIEndEdge, ToReferenceFrame(),
-               f->IsSelected(), imgParams, aOpacity);
+  imgDrawingParams imgParams(aImageDecodeFlags);
+  aFrame->PaintText(params, aVisIStartEdge, aVisIEndEdge, aToReferenceFrame,
+                    aFrame->IsSelected(), imgParams, aOpacity);
 }
 
 // This could go to nsDisplayListInvalidation.h, but

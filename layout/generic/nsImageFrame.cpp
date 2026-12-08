@@ -2256,7 +2256,8 @@ ImgDrawResult nsImageFrame::DisplayAltFeedbackWithoutLayer(
   // Draw text
   if (!inner.IsEmpty()) {
     auto textDrawer = MakeRefPtr<TextDrawTarget>(
-        aBuilder, aResources, aSc, aManager, aItem, inner,
+        aBuilder, aResources, aSc, aManager, aItem->Frame(),
+        aItem->BackfaceIsHidden(), inner,
         /* aCallerDoesSaveRestore = */ true);
     MOZ_ASSERT(textDrawer->IsValid());
     if (textDrawer->IsValid()) {

@@ -52,10 +52,10 @@ class TextDrawTarget : public DrawTarget {
                           wr::IpcResourceUpdateQueue& aResources,
                           const layers::StackingContextHelper& aSc,
                           layers::RenderRootStateManager* aManager,
-                          nsDisplayItem* aItem, nsRect& aBounds,
-                          bool aCallerDoesSaveRestore = false)
+                          nsIFrame* aFrame, bool aBackfaceHidden,
+                          nsRect& aBounds, bool aCallerDoesSaveRestore = false)
       : mCallerDoesSaveRestore(aCallerDoesSaveRestore), mBuilder(aBuilder) {
-    Reinitialize(aResources, aSc, aManager, aItem, aBounds);
+    Reinitialize(aResources, aSc, aManager, aFrame, aBackfaceHidden, aBounds);
   }
 
   // Prevent this from being copied
@@ -66,8 +66,8 @@ class TextDrawTarget : public DrawTarget {
 
   void Reinitialize(wr::IpcResourceUpdateQueue& aResources,
                     const layers::StackingContextHelper& aSc,
-                    layers::RenderRootStateManager* aManager,
-                    nsDisplayItem* aItem, nsRect& aBounds) {
+                    layers::RenderRootStateManager* aManager, nsIFrame* aFrame,
+                    bool aBackfaceHidden, nsRect& aBounds) {
     mResources = &aResources;
     mSc = &aSc;
     mManager = aManager;
@@ -77,8 +77,7 @@ class TextDrawTarget : public DrawTarget {
     SetPermitSubpixelAA(true);
 
     // Compute clip/bounds
-    auto appUnitsPerDevPixel =
-        aItem->Frame()->PresContext()->AppUnitsPerDevPixel();
+    auto appUnitsPerDevPixel = aFrame->PresContext()->AppUnitsPerDevPixel();
     LayoutDeviceRect layoutBoundsRect =
         LayoutDeviceRect::FromAppUnits(aBounds, appUnitsPerDevPixel);
     LayoutDeviceRect layoutClipRect = layoutBoundsRect;
@@ -91,7 +90,7 @@ class TextDrawTarget : public DrawTarget {
     mClipStack.ClearAndRetainStorage();
     mClipStack.AppendElement(layoutClipRect);
 
-    mBackfaceVisible = !aItem->BackfaceIsHidden();
+    mBackfaceVisible = !aBackfaceHidden;
 
     if (!mCallerDoesSaveRestore) {
       mBuilder.Save();

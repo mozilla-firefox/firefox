@@ -31,6 +31,7 @@
 #include "nsString.h"
 
 class gfxContext;
+class nsIFrame;
 
 #undef None
 
@@ -933,8 +934,8 @@ class DisplayListBuilder final {
   gfxContext* GetTextContext(wr::IpcResourceUpdateQueue& aResources,
                              const layers::StackingContextHelper& aSc,
                              layers::RenderRootStateManager* aManager,
-                             nsDisplayItem* aItem, nsRect& aBounds,
-                             const gfx::Point& aDeviceOffset);
+                             nsIFrame* aFrame, bool aBackfaceHidden,
+                             nsRect& aBounds, const gfx::Point& aDeviceOffset);
 
   // Try to avoid using this when possible.
   wr::WrState* Raw() { return mWrState; }

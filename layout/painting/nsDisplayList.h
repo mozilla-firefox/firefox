@@ -6683,6 +6683,23 @@ class nsDisplayText final : public nsPaintedDisplayItem {
                        const nsRect& aVisibleRect, float aOpacity = 1.0f,
                        bool aIsRecording = false);
 
+  // CreateWebRenderCommands and RenderToContext for aFrame, usable without a
+  // display item. aVisibleRect is relative to the reference frame.
+  static WebRenderCommandsResult CreateWebRenderCommandsForFrame(
+      nsTextFrame* aFrame, const nsPoint& aToReferenceFrame,
+      const nsRect& aVisibleRect, nscoord aVisIStartEdge, nscoord aVisIEndEdge,
+      bool aBackfaceHidden, uint32_t aImageDecodeFlags,
+      mozilla::wr::DisplayListBuilder& aBuilder,
+      mozilla::wr::IpcResourceUpdateQueue& aResources,
+      const StackingContextHelper& aSc,
+      layers::RenderRootStateManager* aManager);
+  static void RenderTextFrame(nsTextFrame* aFrame, gfxContext* aCtx,
+                              const nsPoint& aToReferenceFrame,
+                              const nsRect& aVisibleRect,
+                              nscoord aVisIStartEdge, nscoord aVisIEndEdge,
+                              uint32_t aImageDecodeFlags, bool aForGlyphMask,
+                              float aOpacity, bool aIsRecording);
+
   bool CanApplyOpacity(WebRenderLayerManager* aManager,
                        nsDisplayListBuilder* aBuilder) const final;
 
