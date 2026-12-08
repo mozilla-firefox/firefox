@@ -2184,6 +2184,36 @@ bool Sanitizer::ShouldRemoveAttribute(
                                               aGetValue);
 }
 
+// https://html.spec.whatwg.org/#sanitizer-config-allows-processing-instruction-target
+bool Sanitizer::ShouldAllowProcessingInstruction(nsAtom* aTarget) const {
+  // Step 1. Let pi be «[ "target" → piTarget ]».
+  // (aTarget is the canonicalized target.)
+
+  // The built-in safe default configuration's "processingInstructions" is an
+  // empty list, so Step 2 allows no target at all.
+  if (mIsDefaultConfig) {
+    AssertNoLists();
+    return false;
+  }
+
+  // Step 2. If configuration["processingInstructions"] exists, then return
+  // whether configuration["processingInstructions"] contains pi.
+  if (mProcessingInstructions) {
+    return mProcessingInstructions->Contains(aTarget);
+  }
+
+  // Step 3. If configuration["removeProcessingInstructions"] exists and
+  // configuration["removeProcessingInstructions"] contains pi, then return
+  // false.
+  if (mRemoveProcessingInstructions &&
+      mRemoveProcessingInstructions->Contains(aTarget)) {
+    return false;
+  }
+
+  // Step 4. Return true.
+  return true;
+}
+
 // https://wicg.github.io/sanitizer-api/#sanitize-core
 template <bool IsDefaultConfig>
 void Sanitizer::SanitizeChildren(nsINode* aNode, bool aSafe) const {
@@ -2193,10 +2223,10 @@ void Sanitizer::SanitizeChildren(nsINode* aNode, bool aSafe) const {
        child = next) {
     next = child->GetNextSibling();
 
-    // Step 1.1. Assert: child implements Text, Comment, Element, or
-    // DocumentType.
-    // TODO(bug 2044714): PI
+    // Step 1.1. Assert: child implements Text, Comment, Element,
+    // DocumentType, or ProcessingInstruction.
     MOZ_ASSERT(child->IsText() || child->IsComment() || child->IsElement() ||
+               child->IsProcessingInstruction() ||
                child->NodeType() == nsINode::DOCUMENT_TYPE_NODE);
 
     // Step 1.2. If child is a DocumentType or Text node, then continue.
@@ -2215,9 +2245,16 @@ void Sanitizer::SanitizeChildren(nsINode* aNode, bool aSafe) const {
       continue;
     }
 
-    // Step 1.4. If child is a ProcessingInstruction node:
-    // TODO(bug 2044714): Implement this when the HTML parser can produce PI
-    // nodes.
+    // If child is a ProcessingInstruction node, remove it unless the HTML
+    // Standard's "sanitizer config allows processing instruction target"
+    // holds for its target.
+    if (child->IsProcessingInstruction()) {
+      if (!ShouldAllowProcessingInstruction(
+              child->NodeInfo()->GetExtraName())) {
+        child->Remove();
+      }
+      continue;
+    }
 
     // Step 1.5. Otherwise:
     MOZ_ASSERT(child->IsElement());
