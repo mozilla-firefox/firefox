@@ -25,8 +25,7 @@ HTTP requests in Firefox go through several steps. Each piece of the request mes
      - :searchfox:`nsIChannel <netwerk/base/nsIChannel.idl>`
      -
    * - HTTP request headers
-     - | *http-on-modify-request* observer notification
-       | *http-on-dispatching-transaction* for the final set
+     - *http-on-modify-request* observer notification
      - channel.visitRequestHeaders(visitor)
      - :searchfox:`nsIHttpChannel <netwerk/protocol/http/nsIHttpChannel.idl>`
      -
@@ -108,12 +107,6 @@ channel.visitRequestHeaders(visitor);
 This is also the time to set request headers, if you need to. The method for that on the {searchfox}`nsIHttpChannel <netwerk/protocol/http/nsIHttpChannel.idl>` interface is `channel.setRequestHeader(header, value);`
 
 Most HTTP requests don't have a body, as they are GET requests. POST requests often have them, though. As the {searchfox}`nsIUploadChannel <netwerk/base/nsIUploadChannel.idl>` documentation indicates, the body of most HTTP requests is available via a seekable stream ({searchfox}`nsISeekableStream <xpcom/io/nsISeekableStream.idl>`). So you can simply capture the body stream and its current position, to revisit it later. {searchfox}`network-helper.js <devtools/shared/webconsole/network-helper.js>` has code to read the request body.
-
-## Before Sending: http-on-dispatching-transaction
-
-Some request headers and flags, such as `Pragma` and `Cache-Control` for reloads, `Range` and `If-Match` for resumed requests, or `Upgrade`, are only added after "http-on-modify-request" and "http-on-before-connect". Firefox fires a "http-on-dispatching-transaction" observer notification once the request headers are final, right before the transaction is dispatched to the socket thread. Use it to inspect the full set of headers that will be sent. Headers can still be changed here; they must not be changed once the transaction is dispatched.
-
-The request has not been sent yet at this point. An observer may `suspend()` the channel to hold the request until it calls `resume()`, or `cancel()` it so it is never sent. The notification fires every time a transaction is dispatched, including authentication retries and range requests, but not when the response is served from the cache.
 
 ## The Response: http-on-examine-response
 
@@ -228,13 +221,10 @@ const obs = {
 1. The HTTP channel is constructed.
 2. The "http-on-modify-request" observer service notification fires.
 3. If the request has been canceled, exit at this step.
-4. The "http-on-before-connect" observer service notification fires.
-5. If the response can be served from the cache, the "http-on-examine-cached-response" observer service notification fires instead of the following steps.
-6. The remaining request headers are added and the "http-on-dispatching-transaction" observer service notification fires. If the channel is suspended, the request waits until it is resumed; if it has been canceled, exit at this step.
-7. The HTTP channel's request is submitted to the server. Time passes.
-8. The HTTP channel's response comes in from the server.
-9. The HTTP channel parses the response status and headers.
-10. The "http-on-examine-response" observer service notification fires.
+4. The HTTP channel's request is submitted to the server. Time passes.
+5. The HTTP channel's response comes in from the server.
+6. The HTTP channel parses the response status and headers.
+7. The "http-on-examine-response" observer service notification fires.
 
 ## Useful Code Samples and References
 

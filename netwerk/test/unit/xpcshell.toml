@@ -1595,10 +1595,6 @@ run-if = [
 
 ["test_ohttp.js"]
 
-["test_on_dispatching_transaction_notification.js"]
-
-["test_on_dispatching_transaction_partial_cache.js"]
-
 ["test_orb_empty_header.js"]
 
 ["test_origin.js"]
