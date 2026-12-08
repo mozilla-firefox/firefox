@@ -2,8 +2,11 @@
 * Any copyright is dedicated to the Public Domain.
   http://creativecommons.org/publicdomain/zero/1.0/ */
 
+@file:OptIn(ExperimentalGeckoViewApi::class)
+
 package org.mozilla.geckoview.test
 
+import androidx.annotation.OptIn
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import junit.framework.TestCase.assertEquals
@@ -16,6 +19,7 @@ import org.junit.runner.RunWith
 import org.mozilla.geckoview.AIFeaturesController.AIFeaturesException
 import org.mozilla.geckoview.AIFeaturesController.AIFeaturesException.ERROR_UNKNOWN_FEATURE
 import org.mozilla.geckoview.AIFeaturesController.RuntimeAIFeatures
+import org.mozilla.geckoview.ExperimentalGeckoViewApi
 
 @RunWith(AndroidJUnit4::class)
 @MediumTest

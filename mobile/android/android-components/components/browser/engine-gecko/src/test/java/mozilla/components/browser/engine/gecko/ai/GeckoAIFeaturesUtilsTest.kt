@@ -2,8 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+@file:OptIn(ExperimentalGeckoViewApi::class)
+
 package mozilla.components.browser.engine.gecko.ai
 
+import androidx.annotation.OptIn
 import kotlin.test.assertIs
 import mozilla.components.browser.engine.gecko.ai.GeckoAIFeaturesUtils.intoAIFeaturesError
 import mozilla.components.concept.engine.ai.AIFeaturesError
@@ -15,6 +18,7 @@ import org.mozilla.geckoview.AIFeaturesController.AIFeaturesException.ERROR_COUL
 import org.mozilla.geckoview.AIFeaturesController.AIFeaturesException.ERROR_COULD_NOT_PARSE
 import org.mozilla.geckoview.AIFeaturesController.AIFeaturesException.ERROR_COULD_NOT_SET
 import org.mozilla.geckoview.AIFeaturesController.AIFeaturesException.ERROR_UNKNOWN_FEATURE
+import org.mozilla.geckoview.ExperimentalGeckoViewApi
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)

@@ -1,14 +1,18 @@
 /* Any copyright is dedicated to the Public Domain.
 http://creativecommons.org/publicdomain/zero/1.0/ */
 
+@file:OptIn(ExperimentalGeckoViewApi::class)
+
 package org.mozilla.geckoview.test
 
+import androidx.annotation.OptIn
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import org.hamcrest.Matchers.equalTo
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mozilla.geckoview.ExperimentalGeckoViewApi
 import org.mozilla.geckoview.PdfViewerController.PdfViewerException
 import org.mozilla.geckoview.test.rule.GeckoSessionTestRule.WithDisplay
 

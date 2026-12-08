@@ -1,11 +1,14 @@
 /* Any copyright is dedicated to the Public Domain.
 http://creativecommons.org/publicdomain/zero/1.0/ */
 
+@file:OptIn(ExperimentalGeckoViewApi::class)
+
 package org.mozilla.geckoview.test
 
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
+import androidx.annotation.OptIn
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import junit.framework.TestCase.assertTrue
@@ -27,6 +30,7 @@ import org.mozilla.geckoview.Autocomplete.LoginSelectOption
 import org.mozilla.geckoview.Autocomplete.SelectOption
 import org.mozilla.geckoview.Autocomplete.StorageDelegate
 import org.mozilla.geckoview.Autocomplete.UsedField
+import org.mozilla.geckoview.ExperimentalGeckoViewApi
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSession.PromptDelegate

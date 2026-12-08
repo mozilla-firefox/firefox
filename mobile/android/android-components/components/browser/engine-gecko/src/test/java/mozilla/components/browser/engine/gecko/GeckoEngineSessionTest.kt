@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+@file:OptIn(ExperimentalGeckoViewApi::class)
+
 package mozilla.components.browser.engine.gecko
 
 import android.content.Intent
@@ -5423,7 +5425,6 @@ class GeckoEngineSessionTest {
 
     private val pictureInPictureSettings = DefaultSettings(pictureInPictureWindowAvailable = true)
 
-    @OptIn(ExperimentalGeckoViewApi::class)
     @Test
     fun `notifies observers when a video becomes available for picture-in-picture`() {
         mockSessionPictureInPicture()
@@ -5448,7 +5449,6 @@ class GeckoEngineSessionTest {
         assertTrue(notified)
     }
 
-    @OptIn(ExperimentalGeckoViewApi::class)
     @Test
     fun `source session is kept active while its picture-in-picture window is open`() {
         val sessionPictureInPicture = mockSessionPictureInPicture()
@@ -5465,7 +5465,6 @@ class GeckoEngineSessionTest {
         verify(geckoSession, never()).setActive(anyBoolean())
     }
 
-    @OptIn(ExperimentalGeckoViewApi::class)
     @Test
     fun `source session the view stopped showing is deactivated once Gecko closes its picture-in-picture window`() {
         val sessionPictureInPicture = mockSessionPictureInPicture()
@@ -5484,7 +5483,6 @@ class GeckoEngineSessionTest {
         verify(geckoSession).setActive(false)
     }
 
-    @OptIn(ExperimentalGeckoViewApi::class)
     @Test
     fun `source session the view still shows stays active once Gecko closes its picture-in-picture window`() {
         val sessionPictureInPicture = mockSessionPictureInPicture()
@@ -5503,7 +5501,6 @@ class GeckoEngineSessionTest {
         verify(geckoSession, never()).setActive(anyBoolean())
     }
 
-    @OptIn(ExperimentalGeckoViewApi::class)
     @Test
     fun `source session the view stopped showing is deactivated once the application closes its picture-in-picture window`() {
         val sessionPictureInPicture = mockSessionPictureInPicture()
@@ -5524,7 +5521,6 @@ class GeckoEngineSessionTest {
         verify(geckoSession).setActive(false)
     }
 
-    @OptIn(ExperimentalGeckoViewApi::class)
     @Test
     fun `source session the view still shows stays active once the application closes its picture-in-picture window`() {
         val sessionPictureInPicture = mockSessionPictureInPicture()
@@ -5545,7 +5541,6 @@ class GeckoEngineSessionTest {
         verify(geckoSession, never()).setActive(anyBoolean())
     }
 
-    @OptIn(ExperimentalGeckoViewApi::class)
     @Test
     fun `picture-in-picture request is reported finished once Gecko completes it`() {
         val sessionPictureInPicture = mockSessionPictureInPicture()
@@ -5575,7 +5570,6 @@ class GeckoEngineSessionTest {
         assertTrue(isFinished)
     }
 
-    @OptIn(ExperimentalGeckoViewApi::class)
     @Test
     fun `picture-in-picture request is reported finished once Gecko fails it`() {
         val sessionPictureInPicture = mockSessionPictureInPicture()
@@ -5603,7 +5597,6 @@ class GeckoEngineSessionTest {
         assertTrue(isFinished)
     }
 
-    @OptIn(ExperimentalGeckoViewApi::class)
     @Test
     fun `picture-in-picture session from Gecko is passed on to observers loading a blank page`() {
         val sessionPictureInPicture = mockSessionPictureInPicture()
@@ -5620,7 +5613,6 @@ class GeckoEngineSessionTest {
         verify(sessionPictureInPicture).setKeepActive(true)
     }
 
-    @OptIn(ExperimentalGeckoViewApi::class)
     @Test
     fun `picture-in-picture request from Gecko without a placement token is ignored`() {
         val sessionPictureInPicture = mockSessionPictureInPicture()
@@ -5655,7 +5647,6 @@ class GeckoEngineSessionTest {
         assertEquals("1", settings.contextId)
     }
 
-    @OptIn(ExperimentalGeckoViewApi::class)
     @Test
     fun `picture-in-picture video details from Gecko are passed on to observers`() {
         mockSessionPictureInPicture()
@@ -5686,7 +5677,6 @@ class GeckoEngineSessionTest {
         assertEquals(PictureInPictureVideoDetails(videoWidth = 360, videoHeight = 640), observedDetails)
     }
 
-    @OptIn(ExperimentalGeckoViewApi::class)
     private fun enterPictureInPicture(engineSession: GeckoEngineSession, placementToken: String): EngineSession? {
         val delegate = capturePictureInPictureDelegate()
         var enteredSession: EngineSession? = null
@@ -5704,7 +5694,6 @@ class GeckoEngineSessionTest {
         return enteredSession
     }
 
-    @OptIn(ExperimentalGeckoViewApi::class)
     private fun mockSessionPictureInPicture(): PictureInPictureController.SessionPictureInPicture {
         val sessionPictureInPicture = mock<PictureInPictureController.SessionPictureInPicture>()
         whenever(geckoSession.sessionPictureInPicture).thenReturn(sessionPictureInPicture)
@@ -5712,7 +5701,6 @@ class GeckoEngineSessionTest {
         return sessionPictureInPicture
     }
 
-    @OptIn(ExperimentalGeckoViewApi::class)
     private fun capturePictureInPictureDelegate(): PictureInPictureController.SessionPictureInPicture.Delegate {
         val captor = argumentCaptor<PictureInPictureController.SessionPictureInPicture.Delegate>()
         verify(geckoSession).pictureInPictureDelegate = captor.capture()
