@@ -11,8 +11,6 @@
 #include "CommonSocketControl.h"
 #include "ScopedNSSTypes.h"
 #include "TransportSecurityInfo.h"
-#include "brotli/decode.h"
-#include "brotli/encode.h"
 #include "mozIStorageConnection.h"
 #include "mozIStorageService.h"
 #include "mozIStorageStatement.h"
@@ -53,7 +51,7 @@
 
 #define SSL_TOKENS_CACHE_DB_FILE "ssl_tokens_cache.sqlite"
 
-constexpr int32_t kSSLTokensCacheSchemaVersion = 4;
+constexpr int32_t kSSLTokensCacheSchemaVersion = 5;
 
 // Matches network.cookie.db.flushIntervalMs.
 constexpr uint32_t kDBDeleteFlushDelayMs = 500;
@@ -123,17 +121,14 @@ SessionCacheInfo SessionCacheInfo::Clone() const {
 // NSS tokens contain the server cert DER, which the cert store already holds.
 // The token is stored without its first copy, which was at server_cert_offset.
 //
-// Stored compressed with an LE original-size prefix.
-//
 // cert_hashes DB column layout:
 //   [1: has_succeeded_chain] if 1: [1: count] then count x [32: SHA-256]
 //   [1: has_handshake_certs] if 1: [1: count] then count x [32: SHA-256]
 //
 // The server cert is the first handshake cert.
-static constexpr size_t kOriginalLenSize = sizeof(uint32_t);
 static constexpr size_t kCertHashLen = 32;  // SHA-256
 
-// Sanity bounds on the length fields above.
+// Sanity bounds on the payload and the length fields above.
 static constexpr uint32_t kMaxPayloadSize = 256 * 1024;
 static constexpr uint32_t kMaxTokenSize = 256 * 1024;
 static constexpr uint32_t kMaxCertSize = 0xffff;
@@ -284,70 +279,6 @@ static nsTArray<uint8_t> SerializePayload(
   return buf;
 }
 
-// Records are compressed on the socket thread during the handshake. Quality 1
-// encodes ~3.5x faster than 5 for ~5% larger output, and the cache is bounded
-// in bytes, so that costs cached sessions rather than memory. Quality 2 to 4
-// compress this data worse than 1 for no speed gain.
-static constexpr int kRecordCompressionQuality = 1;
-
-// Returns empty array on failure.
-static nsTArray<uint8_t> CompressRecord(Span<const uint8_t> aPayload) {
-  nsTArray<uint8_t> encoded;
-  if (!encoded.SetLength(BrotliEncoderMaxCompressedSize(aPayload.Length()),
-                         fallible)) {
-    return {};
-  }
-  size_t encodedSize = encoded.Length();
-  if (!BrotliEncoderCompress(kRecordCompressionQuality, BROTLI_DEFAULT_WINDOW,
-                             BROTLI_MODE_GENERIC, aPayload.Length(),
-                             aPayload.Elements(), &encodedSize,
-                             encoded.Elements())) {
-    return {};
-  }
-
-  nsTArray<uint8_t> result;
-  if (!result.SetCapacity(kOriginalLenSize + encodedSize, fallible)) {
-    return {};
-  }
-  AppendLE(result, AssertedCast<uint32_t>(aPayload.Length()));
-  result.AppendElements(encoded.Elements(), encodedSize);
-  return result;
-}
-
-static bool ReadOriginalLen(Span<const uint8_t> aCompressed,
-                            uint32_t& aOriginalLen) {
-  if (aCompressed.Length() < kOriginalLenSize) {
-    return false;
-  }
-  aOriginalLen = LittleEndian::readUint32(aCompressed.Elements());
-  if (aOriginalLen > kMaxPayloadSize) {
-    LOG(("SSLTokensCache: implausible payload originalLen %" PRIu32,
-         aOriginalLen));
-    return false;
-  }
-  return true;
-}
-
-// Returns empty array on failure.
-static nsTArray<uint8_t> DecompressRecord(Span<const uint8_t> aCompressed) {
-  uint32_t originalLen = 0;
-  if (!ReadOriginalLen(aCompressed, originalLen)) {
-    return {};
-  }
-  nsTArray<uint8_t> result;
-  if (!result.SetLength(originalLen, fallible)) {
-    return {};
-  }
-  auto encoded = aCompressed.From(kOriginalLenSize);
-  size_t decodedSize = originalLen;
-  BrotliDecoderResult r = BrotliDecoderDecompress(
-      encoded.Length(), encoded.Elements(), &decodedSize, result.Elements());
-  if (r != BROTLI_DECODER_RESULT_SUCCESS || decodedSize != originalLen) {
-    return {};
-  }
-  return result;
-}
-
 struct PayloadReader {
   Span<const uint8_t> buf;
   size_t pos = 0;
@@ -472,12 +403,12 @@ static size_t DecodedRecordSize(
 using CertLookup =
     FunctionRef<const nsTArray<uint8_t>*(const SSLTokensCacheCertHash&)>;
 
-static bool DeserializeRecord(
+static bool DeserializePayload(
     Span<const uint8_t> aBuf,
     const SSLTokensCache::CertHashChain& aSucceededHashes,
     const SSLTokensCache::CertHashChain& aHandshakeHashes,
-    CertLookup aLookupCert, nsTArray<uint8_t>& aToken, SessionCacheInfo& aInfo,
-    size_t* aRestoredServerCertLen = nullptr) {
+    CertLookup aLookupCert, nsTArray<uint8_t>& aToken,
+    SessionCacheInfo& aInfo) {
   PayloadReader r{aBuf};
 
   Maybe<uint32_t> serverCertOffset;
@@ -569,15 +500,9 @@ static bool DeserializeRecord(
     return true;
   }
   const nsTArray<uint8_t>& serverCert = aInfo.mServerCertBytes;
-  if (*serverCertOffset > aToken.Length() ||
-      aToken.Length() + serverCert.Length() > kMaxTokenSize ||
-      !aToken.InsertElementsAt(*serverCertOffset, serverCert, fallible)) {
-    return false;
-  }
-  if (aRestoredServerCertLen) {
-    *aRestoredServerCertLen = serverCert.Length();
-  }
-  return true;
+  return *serverCertOffset <= aToken.Length() &&
+         aToken.Length() + serverCert.Length() <= kMaxTokenSize &&
+         aToken.InsertElementsAt(*serverCertOffset, serverCert, fallible);
 }
 
 StaticRefPtr<SSLTokensCache> SSLTokensCache::gInstance;
@@ -634,10 +559,10 @@ SSLTokensCache::TokenCacheRecord::~TokenCacheRecord() {
 
 // static
 uint32_t SSLTokensCache::RecordSize(const nsACString& aKey,
-                                    Span<const uint8_t> aCompressedPayload,
+                                    Span<const uint8_t> aPayload,
                                     const CertHashChain& aSucceededHashes,
                                     const CertHashChain& aHandshakeHashes) {
-  const uint32_t size = aKey.Length() + aCompressedPayload.Length();
+  const uint32_t size = aKey.Length() + aPayload.Length();
   if (aHandshakeHashes.isNothing()) {
     return size;
   }
@@ -654,8 +579,7 @@ uint32_t SSLTokensCache::CertSize(Span<const uint8_t> aDER) {
 }
 
 uint32_t SSLTokensCache::TokenCacheRecord::Size() const {
-  return RecordSize(mKey, mCompressedPayload, mSucceededHashes,
-                    mHandshakeHashes);
+  return RecordSize(mKey, mPayload, mSucceededHashes, mHandshakeHashes);
 }
 
 uint32_t SSLTokensCache::CertStoreEntry::Size() const { return CertSize(mDER); }
@@ -885,7 +809,7 @@ void SSLTokensCache::CollectRecordInfosLocked(
       info->id = rec->mId;
       info->succeededHashes = rec->mSucceededHashes;
       info->handshakeHashes = rec->mHandshakeHashes;
-      info->compressedPayload = rec->mCompressedPayload.Clone();
+      info->payload = rec->mPayload.Clone();
 
       // A shared record holds only hashes. After the lock is released, the
       // snapshot's users can't read mCertStore, so the snapshot carries the
@@ -923,14 +847,10 @@ void SSLTokensCache::GetAllRecords(SSLTokensCacheSnapshot& aOut) {
 }
 
 // static
-bool SSLTokensCache::DecodeCompressedPayload(
-    const SSLTokensCacheRecordInfo& aRec, const CertDERByFingerprint& aCerts,
-    nsTArray<uint8_t>& aToken, SessionCacheInfo& aInfo,
-    uint32_t* aDecompressedLength) {
-  nsTArray<uint8_t> payload = DecompressRecord(aRec.compressedPayload);
-  if (payload.IsEmpty()) {
-    return false;
-  }
+bool SSLTokensCache::DecodePayload(const SSLTokensCacheRecordInfo& aRec,
+                                   const CertDERByFingerprint& aCerts,
+                                   nsTArray<uint8_t>& aToken,
+                                   SessionCacheInfo& aInfo) {
   auto lookupCert =
       [&aCerts](
           const SSLTokensCacheCertHash& aHash) -> const nsTArray<uint8_t>* {
@@ -938,15 +858,8 @@ bool SSLTokensCache::DecodeCompressedPayload(
     return entry ? &entry.Data() : nullptr;
   };
 
-  size_t restoredServerCertLen = 0;
-  if (!DeserializeRecord(payload, aRec.succeededHashes, aRec.handshakeHashes,
-                         lookupCert, aToken, aInfo, &restoredServerCertLen)) {
-    return false;
-  }
-  if (aDecompressedLength) {
-    *aDecompressedLength = payload.Length() + restoredServerCertLen;
-  }
-  return true;
+  return DeserializePayload(aRec.payload, aRec.succeededHashes,
+                            aRec.handshakeHashes, lookupCert, aToken, aInfo);
 }
 
 // static
@@ -1250,9 +1163,8 @@ nsresult SSLTokensCache::WriteSnapshotTo(
         EncodeCertHashes(rec.succeededHashes, rec.handshakeHashes);
     rv = aStmtInsert->BindBlobArrayByName("cert_hashes"_ns, certHashes);
     NS_ENSURE_SUCCESS(rv, rv);
-    rv = aStmtInsert->BindBlobByName("payload"_ns,
-                                     rec.compressedPayload.Elements(),
-                                     rec.compressedPayload.Length());
+    rv = aStmtInsert->BindBlobByName("payload"_ns, rec.payload.Elements(),
+                                     rec.payload.Length());
     NS_ENSURE_SUCCESS(rv, rv);
     rv = aStmtInsert->Execute();
     NS_ENSURE_SUCCESS(rv, rv);
@@ -1403,12 +1315,12 @@ uint32_t SSLTokensCache::LoadValidRecordsFrom(mozIStorageConnection* aConn,
     }
     rec.expirationTime = stmt->AsInt64(1);
     rec.overridableError = static_cast<uint8_t>(stmt->AsInt32(2));
-    rec.compressedPayload.AppendElements(blob, len);
-    uint32_t payloadLen = 0;
-    if (!ReadOriginalLen(rec.compressedPayload, payloadLen)) {
+    if (len > kMaxPayloadSize) {
+      LOG(("SSLTokensCache: implausible payload length %" PRIu32, len));
       continue;
     }
-    if (!LoadRecordCerts(certStmt, payloadLen, rec.succeededHashes,
+    rec.payload.AppendElements(blob, len);
+    if (!LoadRecordCerts(certStmt, len, rec.succeededHashes,
                          rec.handshakeHashes, certs, aCorrupted)) {
       continue;
     }
@@ -1569,11 +1481,6 @@ nsresult SSLTokensCache::Put(const nsACString& aKey, const uint8_t* aToken,
     LOG(("SSLTokensCache::Put: serialization failed or record too large"));
     return NS_ERROR_FAILURE;
   }
-  nsTArray<uint8_t> compressed = CompressRecord(payload);
-  if (compressed.IsEmpty()) {
-    LOG(("SSLTokensCache::Put: compression failed"));
-    return NS_ERROR_FAILURE;
-  }
 
   {
     StaticMutexAutoLock lock(sLock);
@@ -1595,7 +1502,7 @@ nsresult SSLTokensCache::Put(const nsACString& aKey, const uint8_t* aToken,
     auto rec = MakeRecord(
         aKey, aExpirationTime, static_cast<uint8_t>(overridableErrorCategory),
         /* aRestored */ false, aPlaintextSecret, std::move(succeededHashes),
-        std::move(handshakeHashes), std::move(compressed));
+        std::move(handshakeHashes), std::move(payload));
     if (StaticPrefs::network_ssl_tokens_cache_persistence() &&
         !aPlaintextSecret && ShouldPersistIgnoringPlaintext(*rec, PR_Now())) {
       mozilla::glean::network::ssl_token_cache_wrapped_not_persisted.Add(1);
@@ -1625,20 +1532,18 @@ nsresult SSLTokensCache::Get(const nsACString& aKey, nsTArray<uint8_t>& aToken,
   }
   while (UniquePtr<TokenCacheRecord> owned =
              gInstance->GetRecordLocked(aKey, aTokenId)) {
-    nsTArray<uint8_t> payload = DecompressRecord(owned->mCompressedPayload);
     // mCertStore keeps these certs until owned is destroyed.
     auto lookupCert =
         [](const SSLTokensCacheCertHash& aHash) -> const nsTArray<uint8_t>* {
-      // Called synchronously by DeserializeRecord while sLock is held.
+      // Called synchronously by DeserializePayload while sLock is held.
       MOZ_PUSH_IGNORE_THREAD_SAFETY
       auto entry = gInstance->mCertStore.Lookup(AsHashKey(aHash));
       MOZ_POP_THREAD_SAFETY
       return entry ? &entry->mDER : nullptr;
     };
-    if (!payload.IsEmpty() &&
-        DeserializeRecord(payload, owned->mSucceededHashes,
-                          owned->mHandshakeHashes, lookupCert, aToken,
-                          aResult)) {
+    if (DeserializePayload(owned->mPayload, owned->mSucceededHashes,
+                           owned->mHandshakeHashes, lookupCert, aToken,
+                           aResult)) {
       mozilla::glean::network::ssl_token_cache_hits.Get("hit"_ns).Add(1);
       if (aRestored) {
         *aRestored = owned->mRestored;
@@ -1843,7 +1748,7 @@ size_t SSLTokensCache::SizeOfIncludingThis(
         n += hash.ShallowSizeOfExcludingThis(mallocSizeOf);
       }
     }
-    n += rec->mCompressedPayload.ShallowSizeOfExcludingThis(mallocSizeOf);
+    n += rec->mPayload.ShallowSizeOfExcludingThis(mallocSizeOf);
   }
 
   n += mCertStore.ShallowSizeOfExcludingThis(mallocSizeOf);
@@ -2022,7 +1927,7 @@ void SSLTokensCache::OnLoadCompleteNotify(uint32_t aCount) {
 UniquePtr<SSLTokensCache::TokenCacheRecord> SSLTokensCache::MakeRecord(
     const nsACString& aKey, PRTime aExpirationTime, uint8_t aOverridableError,
     bool aRestored, bool aPlaintextSecret, CertHashChain&& aSucceededHashes,
-    CertHashChain&& aHandshakeHashes, nsTArray<uint8_t>&& aCompressedPayload) {
+    CertHashChain&& aHandshakeHashes, nsTArray<uint8_t>&& aPayload) {
   auto rec = std::make_unique<TokenCacheRecord>();
   rec->mKey = aKey;
   rec->mExpirationTime = aExpirationTime;
@@ -2031,7 +1936,7 @@ UniquePtr<SSLTokensCache::TokenCacheRecord> SSLTokensCache::MakeRecord(
   rec->mPlaintextSecret = aPlaintextSecret;
   rec->mSucceededHashes = std::move(aSucceededHashes);
   rec->mHandshakeHashes = std::move(aHandshakeHashes);
-  rec->mCompressedPayload = std::move(aCompressedPayload);
+  rec->mPayload = std::move(aPayload);
   return rec;
 }
 
@@ -2050,11 +1955,11 @@ bool SSLTokensCache::PutFromPersisted(const SSLTokensCacheRecordInfo& aRec,
                                            aRec.handshakeHashes, aCerts)) {
     return false;
   }
-  auto rec = MakeRecord(
-      aRec.key, static_cast<PRTime>(aRec.expirationTime), aRec.overridableError,
-      aRestored, /* aPlaintextSecret */ true,
-      CertHashChain(aRec.succeededHashes), CertHashChain(aRec.handshakeHashes),
-      aRec.compressedPayload.Clone());
+  auto rec =
+      MakeRecord(aRec.key, static_cast<PRTime>(aRec.expirationTime),
+                 aRec.overridableError, aRestored, /* aPlaintextSecret */ true,
+                 CertHashChain(aRec.succeededHashes),
+                 CertHashChain(aRec.handshakeHashes), aRec.payload.Clone());
   gInstance->InsertRecordLocked(std::move(rec));
   return true;
 }
@@ -2521,10 +2426,6 @@ void SSLTokensCache::PutForTest(const nsACString& aKey) {
   if (payload.IsEmpty()) {
     return;
   }
-  nsTArray<uint8_t> compressed = CompressRecord(payload);
-  if (compressed.IsEmpty()) {
-    return;
-  }
 
   CertDERByFingerprint certsByFingerprint;
   if (handshakeHashes.isSome()) {
@@ -2536,7 +2437,7 @@ void SSLTokensCache::PutForTest(const nsACString& aKey) {
   rec.key = aKey;
   rec.expirationTime = PR_Now() + 3600LL * PR_USEC_PER_SEC;
   rec.handshakeHashes = std::move(handshakeHashes);
-  rec.compressedPayload = std::move(compressed);
+  rec.payload = std::move(payload);
   PutFromPersisted(rec, certsByFingerprint, gen, /* aRestored */ false);
 }
 
@@ -2553,11 +2454,11 @@ void SSLTokensCache::ReplaceAllRecordsForTest(
             info.succeededHashes, info.handshakeHashes, aSnapshot.certs)) {
       continue;
     }
-    auto rec = MakeRecord(
-        info.key, static_cast<PRTime>(info.expirationTime),
-        info.overridableError, info.restored, /* aPlaintextSecret */ true,
-        std::move(info.succeededHashes), std::move(info.handshakeHashes),
-        std::move(info.compressedPayload));
+    auto rec =
+        MakeRecord(info.key, static_cast<PRTime>(info.expirationTime),
+                   info.overridableError, info.restored,
+                   /* aPlaintextSecret */ true, std::move(info.succeededHashes),
+                   std::move(info.handshakeHashes), std::move(info.payload));
     gInstance->InsertRecordLocked(std::move(rec));
   }
 }

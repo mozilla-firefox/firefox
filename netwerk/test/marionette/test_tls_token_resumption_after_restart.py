@@ -365,6 +365,11 @@ class TLSTokenRestartTests(SSLTokensCacheMixin):
                 self._wait_for_host_rows(True, host),
                 f"ssl_tokens_cache.sqlite must contain a row for {host}",
             )
+        self.assertEqual(
+            self.wait_for_no_server_cert_in_payload(self.cache_file),
+            [],
+            "Stored tokens must not contain their server cert",
+        )
         self.assertTrue(
             self._wait_for_tokens(len(hosts)),
             "Tokens must be reloaded from disk after restart",
