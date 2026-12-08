@@ -36,6 +36,8 @@
 #include <stdarg.h> /* va_list */
 #include <stddef.h> /* offsetof */
 
+#define OPUS_INT32_MAX ((opus_int32)0x7FFFFFFF)
+
 struct OpusRepacketizer {
    unsigned char toc;
    int nb_frames;
@@ -58,6 +60,9 @@ typedef struct OpusExtensionIterator {
    opus_int32 repeat_len;
    opus_int32 src_len;
    opus_int32 trailing_short_len;
+   opus_uint32 curr_short_zeros_seen;
+   opus_uint32 repeat_short_zeros_seen;
+   opus_uint32 future_short_zeros_seen;
    int nb_frames;
    int frame_max;
    int curr_frame;
@@ -66,11 +71,17 @@ typedef struct OpusExtensionIterator {
 } OpusExtensionIterator;
 
 typedef struct {
-   int id;
-   int frame;
-   const unsigned char *data;
+   opus_int16 id;
+   opus_int16 frame;
    opus_int32 len;
+   const unsigned char *data;
 } opus_extension_data;
+
+typedef struct {
+  OpusExtensionIterator iter;
+  int                   frame_min;
+  int                   frame_offs;
+} opus_ext_iterator_range;
 
 void opus_extension_iterator_init(OpusExtensionIterator *iter,
  const unsigned char *data, opus_int32 len, opus_int32 nb_frames);
@@ -213,9 +224,7 @@ int opus_packet_parse_impl(const unsigned char *data, opus_int32 len,
 
 opus_int32 opus_repacketizer_out_range_impl(OpusRepacketizer *rp, int begin, int end,
       unsigned char *data, opus_int32 maxlen, int self_delimited, int pad,
-      const opus_extension_data *extensions, int nb_extensions);
-
-int pad_frame(unsigned char *data, opus_int32 len, opus_int32 new_len);
+      const opus_extension_data *extensions, opus_int32 nb_extensions);
 
 int opus_multistream_encode_native
 (
@@ -255,12 +264,17 @@ opus_int32 opus_packet_extensions_generate(unsigned char *data, opus_int32 len,
  const opus_extension_data *extensions, opus_int32 nb_extensions,
  int nb_frames, int pad);
 
+opus_int32 opus_packet_extensions_generate_from_iterators(unsigned char *data,
+ opus_int32 len, const opus_extension_data *initial_extensions,
+ opus_int32 nb_initial_extensions, opus_ext_iterator_range *iters,
+ int nb_iters, int nb_frames, int pad);
+
 opus_int32 opus_packet_extensions_count(const unsigned char *data,
  opus_int32 len, int nb_frames);
 
 opus_int32 opus_packet_extensions_count_ext(const unsigned char *data,
  opus_int32 len, opus_int32 *nb_frame_exts, int nb_frames);
 
-opus_int32 opus_packet_pad_impl(unsigned char *data, opus_int32 len, opus_int32 new_len, int pad, const opus_extension_data  *extensions, int nb_extensions);
+opus_int32 opus_packet_pad_impl(unsigned char *data, opus_int32 len, opus_int32 new_len, int pad, const opus_extension_data  *extensions, opus_int32 nb_extensions);
 
 #endif /* OPUS_PRIVATE_H */
