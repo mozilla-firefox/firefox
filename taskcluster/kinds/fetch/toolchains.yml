@@ -914,7 +914,7 @@ windowsappsdk-redist:
     description: Windows App SDK Redistributable
     fetch:
         type: static-url
-        url: https://aka.ms/windowsappsdk/2.5/2.5.1/Microsoft.WindowsAppRuntime.Redist.2.5.zip
-        sha256: 3c6d3b4d80a194bb4f9a9a91e00f074b7d539929ab53fb7dde3ef9d8a21ddbb4
-        size: 528498305
+        url: https://aka.ms/windowsappsdk/2.7/2.7.0/Microsoft.WindowsAppRuntime.Redist.2.7.zip
+        sha256: 144d1cf0489e576f841505baed22a866634bd8b8d7c395f7e1a31d42a8cc651a
+        size: 547333668
         artifact-name: Microsoft.WindowsAppRuntime.Redist.tar.zst
