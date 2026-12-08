@@ -72,6 +72,9 @@ support-files = ["dom_localization/file_translateElements_held.sjs"]
 
 ["l10n_mutations/test_disconnectedRoot_webcomponent.html"]
 
+["l10n_mutations/test_flush_before_load_microtasks.html"]
+support-files = ["dom_localization/file_translateElements_held.sjs"]
+
 ["l10n_mutations/test_pause_observing.html"]
 
 ["l10n_mutations/test_refresh_tick_flush.html"]

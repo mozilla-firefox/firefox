@@ -1,0 +1,42 @@
+<!DOCTYPE HTML>
+<meta charset="utf-8">
+<title>L10n mutations flushed before load don't leave pending microtasks</title>
+<script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"></script>
+<link rel="stylesheet" href="chrome://mochikit/content/tests/SimpleTest/test.css">
+<link rel="localization" href="crashreporter/aboutcrashes.ftl">
+<script>
+"use strict";
+SimpleTest.waitForExplicitFinish();
+
+const SJS = "http://mochi.test:8888/chrome/dom/l10n/tests/mochitest/dom_localization/file_translateElements_held.sjs";
+
+(async function () {
+  await document.l10n.ready;
+  const expected = await document.l10n.formatValue("crash-reports-title");
+  isnot(document.readyState, "complete", "The held iframe blocks the load");
+
+  const elem = document.createElement("div");
+  document.l10n.setAttributes(elem, "crash-reports-title");
+  document.body.append(elem);
+
+  // While the load is blocked, the mutations are flushed from a direct task.
+  // This one runs right after it, before anything else gets to perform a
+  // microtask checkpoint.
+  const textAfterFlush = await new Promise(resolve => {
+    SpecialPowers.Services.tm.dispatchDirectTaskToCurrentThread(() =>
+      resolve(elem.textContent)
+    );
+  });
+  is(
+    textAfterFlush,
+    expected,
+    "Translation is applied by the time the flush before load returns"
+  );
+
+  const loaded = new Promise(r => window.addEventListener("load", r, { once: true }));
+  await fetch(`${SJS}?release`);
+  await loaded;
+  SimpleTest.finish();
+})();
+</script>
+<iframe src="http://mochi.test:8888/chrome/dom/l10n/tests/mochitest/dom_localization/file_translateElements_held.sjs?held.ftl"></iframe>
