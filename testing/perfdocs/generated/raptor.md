@@ -1402,11 +1402,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-benchmark-motionmark-1-3-geckoview-motionmark-1-3**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -1420,11 +1415,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - mozilla-release
   - mozilla-beta
 * - **browsertime-benchmark-motionmark-1-3-fenix-motionmark-1-3**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-motionmark-1-3-geckoview-motionmark-1-3**
   - ❌
   - ❌
   - ❌
@@ -1685,11 +1675,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-benchmark-motionmark-1-3-geckoview-motionmark-1-3**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -1703,11 +1688,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - mozilla-release
   - mozilla-beta
 * - **browsertime-benchmark-motionmark-1-3-fenix-motionmark-1-3**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-motionmark-1-3-geckoview-motionmark-1-3**
   - ❌
   - ❌
   - ❌
@@ -1982,11 +1962,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-benchmark-motionmark-1-3-geckoview-motionmark-htmlsuite-1-3**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -2000,11 +1975,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - mozilla-release
   - mozilla-beta
 * - **browsertime-benchmark-motionmark-1-3-fenix-motionmark-htmlsuite-1-3**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-motionmark-1-3-geckoview-motionmark-htmlsuite-1-3**
   - ❌
   - ❌
   - ❌
@@ -2265,11 +2235,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-benchmark-motionmark-1-3-geckoview-motionmark-htmlsuite-1-3**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -2283,11 +2248,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - mozilla-release
   - mozilla-beta
 * - **browsertime-benchmark-motionmark-1-3-fenix-motionmark-htmlsuite-1-3**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-motionmark-1-3-geckoview-motionmark-htmlsuite-1-3**
   - ❌
   - ❌
   - ❌
@@ -2901,11 +2861,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-benchmark-speedometer2-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -2919,11 +2874,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - mozilla-release
   - mozilla-beta
 * - **browsertime-benchmark-speedometer2-mobile-fenix**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer2-mobile-geckoview**
   - ❌
   - ❌
   - ❌
@@ -2955,11 +2905,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-benchmark-speedometer2-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -2983,11 +2928,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
 * - **browsertime-benchmark-speedometer2-mobile-fenix**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer2-mobile-geckoview**
   - ❌
   - ❌
   - ❌
@@ -3240,11 +3180,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-benchmark-speedometer2-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -3258,11 +3193,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - mozilla-release
   - mozilla-beta
 * - **browsertime-benchmark-speedometer2-mobile-fenix**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer2-mobile-geckoview**
   - ❌
   - ❌
   - ❌
@@ -3294,11 +3224,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-benchmark-speedometer2-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -3322,11 +3247,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
 * - **browsertime-benchmark-speedometer2-mobile-fenix**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer2-mobile-geckoview**
   - ❌
   - ❌
   - ❌
@@ -3604,16 +3524,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview-native-profiling**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -3632,16 +3542,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
 * - **browsertime-benchmark-speedometer3-mobile-fenix-native-profiling**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview-native-profiling**
   - ❌
   - ❌
   - ❌
@@ -3678,16 +3578,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ✅
   - ❌
   - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview-native-profiling**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -3710,16 +3600,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview-native-profiling**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -3738,16 +3618,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
 * - **browsertime-benchmark-speedometer3-mobile-fenix-native-profiling**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview-native-profiling**
   - ❌
   - ❌
   - ❌
@@ -3784,16 +3654,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview-native-profiling**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -3812,16 +3672,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
 * - **browsertime-benchmark-speedometer3-mobile-fenix-native-profiling**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview-native-profiling**
   - ❌
   - ❌
   - ❌
@@ -3854,16 +3704,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
 * - **browsertime-benchmark-speedometer3-mobile-fenix-native-profiling**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview-native-profiling**
   - ❌
   - ❌
   - ❌
@@ -4251,16 +4091,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview-native-profiling**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -4279,16 +4109,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
 * - **browsertime-benchmark-speedometer3-mobile-fenix-native-profiling**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview-native-profiling**
   - ❌
   - ❌
   - ❌
@@ -4325,16 +4145,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ✅
   - ❌
   - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview-native-profiling**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -4357,16 +4167,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview-native-profiling**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -4385,16 +4185,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
 * - **browsertime-benchmark-speedometer3-mobile-fenix-native-profiling**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview-native-profiling**
   - ❌
   - ❌
   - ❌
@@ -4431,16 +4221,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview-native-profiling**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -4459,16 +4239,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
 * - **browsertime-benchmark-speedometer3-mobile-fenix-native-profiling**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview-native-profiling**
   - ❌
   - ❌
   - ❌
@@ -4501,16 +4271,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
 * - **browsertime-benchmark-speedometer3-mobile-fenix-native-profiling**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-speedometer3-mobile-geckoview-native-profiling**
   - ❌
   - ❌
   - ❌
@@ -6073,11 +5833,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-benchmark-unity-webgl-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-benchmark-unity-webgl-mobile-refbrow**
   - ❌
   - ❌
@@ -6096,11 +5851,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - mozilla-release
   - mozilla-beta
 * - **browsertime-benchmark-unity-webgl-mobile-fenix**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-unity-webgl-mobile-geckoview**
   - ❌
   - ❌
   - ❌
@@ -6283,11 +6033,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-benchmark-unity-webgl-mobile-geckoview**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-benchmark-unity-webgl-mobile-refbrow**
   - ❌
   - ❌
@@ -6306,11 +6051,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - mozilla-release
   - mozilla-beta
 * - **browsertime-benchmark-unity-webgl-mobile-fenix**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-benchmark-unity-webgl-mobile-geckoview**
   - ❌
   - ❌
   - ❌
@@ -8275,11 +8015,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-power-mobile-geckoview-youtube-playback-h264-720p60**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -8293,11 +8028,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - mozilla-release
   - mozilla-beta
 * - **browsertime-power-mobile-fenix-youtube-playback-h264-720p60**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-power-mobile-geckoview-youtube-playback-h264-720p60**
   - ❌
   - ❌
   - ❌
@@ -8324,11 +8054,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-power-mobile-geckoview-youtube-playback-h264-720p60**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -8347,11 +8072,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
 * - **browsertime-power-mobile-fenix-youtube-playback-h264-720p60**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-power-mobile-geckoview-youtube-playback-h264-720p60**
   - ❌
   - ❌
   - ❌
@@ -8744,11 +8464,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - autoland
   - mozilla-release
   - mozilla-beta
-* - **browsertime-mobile-geckoview-youtube-playback-h264-sfr**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-mobile-refbrow-youtube-playback-h264-sfr**
   - ❌
   - ❌
@@ -8766,11 +8481,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - autoland
   - mozilla-release
   - mozilla-beta
-* - **browsertime-mobile-geckoview-youtube-playback-h264-sfr**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-mobile-refbrow-youtube-playback-h264-sfr**
   - ❌
   - ❌
@@ -8998,11 +8708,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-mobile-geckoview-youtube-playback-hfr**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-mobile-refbrow-youtube-playback-hfr**
   - ❌
   - ❌
@@ -9021,11 +8726,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - mozilla-release
   - mozilla-beta
 * - **browsertime-mobile-fenix-youtube-playback-hfr**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-mobile-geckoview-youtube-playback-hfr**
   - ❌
   - ❌
   - ❌
@@ -9930,11 +9630,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-power-mobile-geckoview-youtube-playback-vp9-720p60**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -9948,11 +9643,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - mozilla-release
   - mozilla-beta
 * - **browsertime-power-mobile-fenix-youtube-playback-vp9-720p60**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-power-mobile-geckoview-youtube-playback-vp9-720p60**
   - ❌
   - ❌
   - ❌
@@ -9979,11 +9669,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
   - ❌
-* - **browsertime-power-mobile-geckoview-youtube-playback-vp9-720p60**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -10002,11 +9687,6 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
   - ❌
   - ❌
 * - **browsertime-power-mobile-fenix-youtube-playback-vp9-720p60**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-power-mobile-geckoview-youtube-playback-vp9-720p60**
   - ❌
   - ❌
   - ❌
@@ -29032,11 +28712,6 @@ Browsertime tests that use a custom pageload test script. These use the pageload
   - ✅
   - ❌
   - ❌
-* - **browsertime-video-playback-latency-mobile-geckoview-vpl-av1**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -29050,11 +28725,6 @@ Browsertime tests that use a custom pageload test script. These use the pageload
   - mozilla-release
   - mozilla-beta
 * - **browsertime-video-playback-latency-mobile-fenix-vpl-av1**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-video-playback-latency-mobile-geckoview-vpl-av1**
   - ❌
   - ❌
   - ❌
@@ -29314,11 +28984,6 @@ Browsertime tests that use a custom pageload test script. These use the pageload
   - ✅
   - ❌
   - ❌
-* - **browsertime-video-playback-latency-mobile-geckoview-vpl-h264**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -29332,11 +28997,6 @@ Browsertime tests that use a custom pageload test script. These use the pageload
   - mozilla-release
   - mozilla-beta
 * - **browsertime-video-playback-latency-mobile-fenix-vpl-h264**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-video-playback-latency-mobile-geckoview-vpl-h264**
   - ❌
   - ❌
   - ❌
@@ -29613,11 +29273,6 @@ Browsertime tests that use a custom pageload test script. These use the pageload
   - ✅
   - ❌
   - ❌
-* - **browsertime-video-playback-latency-mobile-geckoview-vpl-vp9**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -29631,11 +29286,6 @@ Browsertime tests that use a custom pageload test script. These use the pageload
   - mozilla-release
   - mozilla-beta
 * - **browsertime-video-playback-latency-mobile-fenix-vpl-vp9**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-video-playback-latency-mobile-geckoview-vpl-vp9**
   - ❌
   - ❌
   - ❌
@@ -34735,11 +34385,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-live-geckoview-booking-sf**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -34753,11 +34398,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - mozilla-release
   - mozilla-beta
 * - **browsertime-tp6m-live-fenix-booking-sf**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-booking-sf**
   - ❌
   - ❌
   - ❌
@@ -34810,11 +34450,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-live-geckoview-discord**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -34828,11 +34463,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - mozilla-release
   - mozilla-beta
 * - **browsertime-tp6m-live-fenix-discord**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-discord**
   - ❌
   - ❌
   - ❌
@@ -34885,11 +34515,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-live-geckoview-fashionbeans**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -34903,11 +34528,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - mozilla-release
   - mozilla-beta
 * - **browsertime-tp6m-live-fenix-fashionbeans**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-fashionbeans**
   - ❌
   - ❌
   - ❌
@@ -34960,11 +34580,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-live-geckoview-google-accounts**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -34978,11 +34593,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - mozilla-release
   - mozilla-beta
 * - **browsertime-tp6m-live-fenix-google-accounts**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-google-accounts**
   - ❌
   - ❌
   - ❌
@@ -35035,11 +34645,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-live-geckoview-imdb-firefox**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -35053,11 +34658,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - mozilla-release
   - mozilla-beta
 * - **browsertime-tp6m-live-fenix-imdb-firefox**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-imdb-firefox**
   - ❌
   - ❌
   - ❌
@@ -35110,11 +34710,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-live-geckoview-medium-article**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -35128,11 +34723,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - mozilla-release
   - mozilla-beta
 * - **browsertime-tp6m-live-fenix-medium-article**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-medium-article**
   - ❌
   - ❌
   - ❌
@@ -35185,11 +34775,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-live-geckoview-people-article**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -35203,11 +34788,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - mozilla-release
   - mozilla-beta
 * - **browsertime-tp6m-live-fenix-people-article**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-people-article**
   - ❌
   - ❌
   - ❌
@@ -35260,11 +34840,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-live-geckoview-reddit-thread**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -35278,11 +34853,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - mozilla-release
   - mozilla-beta
 * - **browsertime-tp6m-live-fenix-reddit-thread**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-reddit-thread**
   - ❌
   - ❌
   - ❌
@@ -35335,11 +34905,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-live-geckoview-rumble-fox**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -35353,11 +34918,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - mozilla-release
   - mozilla-beta
 * - **browsertime-tp6m-live-fenix-rumble-fox**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-rumble-fox**
   - ❌
   - ❌
   - ❌
@@ -35410,11 +34970,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-live-geckoview-stackoverflow-question**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -35428,11 +34983,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - mozilla-release
   - mozilla-beta
 * - **browsertime-tp6m-live-fenix-stackoverflow-question**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-stackoverflow-question**
   - ❌
   - ❌
   - ❌
@@ -35485,11 +35035,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-live-geckoview-urbandictionary-define**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -35503,11 +35048,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - mozilla-release
   - mozilla-beta
 * - **browsertime-tp6m-live-fenix-urbandictionary-define**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-urbandictionary-define**
   - ❌
   - ❌
   - ❌
@@ -35560,11 +35100,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-live-geckoview-wikia-marvel**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 :::
 
 
@@ -35578,11 +35113,6 @@ A set of test pages that are run as live sites instead of recorded versions. The
   - mozilla-release
   - mozilla-beta
 * - **browsertime-tp6m-live-fenix-wikia-marvel**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-wikia-marvel**
   - ❌
   - ❌
   - ❌
@@ -35661,22 +35191,12 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ✅
   - ❌
   - ❌
-* - **browsertime-tp6m-essential-geckoview-allrecipes**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-essential-refbrow-allrecipes**
   - ❌
   - ❌
   - ❌
   - ❌
 * - **browsertime-tp6m-live-fenix-allrecipes**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-allrecipes**
   - ❌
   - ❌
   - ❌
@@ -35698,22 +35218,12 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-essential-geckoview-allrecipes**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-essential-refbrow-allrecipes**
   - ❌
   - ❌
   - ❌
   - ❌
 * - **browsertime-tp6m-live-fenix-allrecipes**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-allrecipes**
   - ❌
   - ❌
   - ❌
@@ -35787,22 +35297,12 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ✅
   - ❌
   - ❌
-* - **browsertime-tp6m-essential-geckoview-amazon-search**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-essential-refbrow-amazon-search**
   - ❌
   - ❌
   - ❌
   - ❌
 * - **browsertime-tp6m-live-fenix-amazon-search**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-amazon-search**
   - ❌
   - ❌
   - ❌
@@ -35829,22 +35329,12 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-essential-geckoview-amazon-search**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-essential-refbrow-amazon-search**
   - ❌
   - ❌
   - ❌
   - ❌
 * - **browsertime-tp6m-live-fenix-amazon-search**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-amazon-search**
   - ❌
   - ❌
   - ❌
@@ -35906,17 +35396,7 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ✅
   - ❌
   - ❌
-* - **browsertime-tp6m-geckoview-bing**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-live-fenix-bing**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-bing**
   - ❌
   - ❌
   - ❌
@@ -35943,17 +35423,7 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-geckoview-bing**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-live-fenix-bing**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-bing**
   - ❌
   - ❌
   - ❌
@@ -36015,17 +35485,7 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ✅
   - ❌
   - ❌
-* - **browsertime-tp6m-geckoview-bing-search-restaurants**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-live-fenix-bing-search-restaurants**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-bing-search-restaurants**
   - ❌
   - ❌
   - ❌
@@ -36052,17 +35512,7 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-geckoview-bing-search-restaurants**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-live-fenix-bing-search-restaurants**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-bing-search-restaurants**
   - ❌
   - ❌
   - ❌
@@ -36124,17 +35574,7 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ✅
   - ❌
   - ❌
-* - **browsertime-tp6m-geckoview-cnn-ampstories**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-live-fenix-cnn-ampstories**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-cnn-ampstories**
   - ❌
   - ❌
   - ❌
@@ -36161,17 +35601,7 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-geckoview-cnn-ampstories**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-live-fenix-cnn-ampstories**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-cnn-ampstories**
   - ❌
   - ❌
   - ❌
@@ -36233,17 +35663,7 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ✅
   - ❌
   - ❌
-* - **browsertime-tp6m-geckoview-dailymail**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-live-fenix-dailymail**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-dailymail**
   - ❌
   - ❌
   - ❌
@@ -36270,17 +35690,7 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-geckoview-dailymail**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-live-fenix-dailymail**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-dailymail**
   - ❌
   - ❌
   - ❌
@@ -36343,17 +35753,7 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ✅
   - ❌
   - ❌
-* - **browsertime-tp6m-geckoview-google-search-restaurants**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-live-fenix-google-search-restaurants**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-google-search-restaurants**
   - ❌
   - ❌
   - ❌
@@ -36380,17 +35780,7 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-geckoview-google-search-restaurants**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-live-fenix-google-search-restaurants**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-google-search-restaurants**
   - ❌
   - ❌
   - ❌
@@ -36452,17 +35842,7 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ✅
   - ❌
   - ❌
-* - **browsertime-tp6m-geckoview-imdb**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-live-fenix-imdb**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-imdb**
   - ❌
   - ❌
   - ❌
@@ -36489,17 +35869,7 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-geckoview-imdb**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-live-fenix-imdb**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-imdb**
   - ❌
   - ❌
   - ❌
@@ -36561,17 +35931,7 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ✅
   - ❌
   - ❌
-* - **browsertime-tp6m-geckoview-wikipedia**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-live-fenix-wikipedia**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-wikipedia**
   - ❌
   - ❌
   - ❌
@@ -36598,17 +35958,7 @@ Page-load performance test suite on Android. The links direct to the actual webs
   - ❌
   - ❌
   - ❌
-* - **browsertime-tp6m-geckoview-wikipedia**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
 * - **browsertime-tp6m-live-fenix-wikipedia**
-  - ❌
-  - ❌
-  - ❌
-  - ❌
-* - **browsertime-tp6m-live-geckoview-wikipedia**
   - ❌
   - ❌
   - ❌

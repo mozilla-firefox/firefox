@@ -144,16 +144,6 @@ jobs:
           - {weekday: 'Wednesday', hour: 10, minute: 30}
           - {weekday: 'Friday', hour: 10, minute: 30}
 
-    - name: geckoview-perftest
-      job:
-          type: decision-task
-          treeherder-symbol: gve-perftests
-          target-tasks-method: geckoview-perftest
-          include-push-tasks: true
-      run-on-projects:
-          - mozilla-central
-      when: []  # Bug 1961831 - Disabled temporarily during provider transition
-
     - name: custom-car-perf-testing
       job:
           type: decision-task

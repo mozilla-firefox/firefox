@@ -32,19 +32,17 @@ task-defaults:
                     default:
                         index: mobile.v2.reference-browser.raptor.latest.armeabi-v7a
                         name: target.armeabi-v7a.apk
-            default: geckoview_example.apk
+            default: null
     virtualization: hardware
     raptor:
         activity:
             by-app:
                 fenix: org.mozilla.fenix.IntentReceiverActivity
-                geckoview: org.mozilla.geckoview_example.GeckoViewActivity
                 refbrow: org.mozilla.reference.browser.BrowserTestActivity
                 default: None
         binary-path:
             by-app:
                 fenix: org.mozilla.fenix
-                geckoview: org.mozilla.geckoview_example
                 refbrow: org.mozilla.reference.browser.raptor
                 default: None
     mozharness:
@@ -111,25 +109,18 @@ task-defaults:
 browsertime-tp6m:
     <<: &tp6m-defaults
         description: Raptor (browsertime) tp6 page-load tests on android
-        max-run-time:
-            by-subtest:
-                imdb:
-                    by-app:
-                        geckoview: 7200
-                        default: 3600
-                default: 3600
+        max-run-time: 3600
         mozharness:
             extra-options:
                 - --chimera
         tier:
             by-app:
-                geckoview: 1
                 fenix: 1
                 refbrow: 2
                 default: 3
         treeherder-symbol: Btime(tp6m)
     raptor:
-        apps: [geckoview, fenix, refbrow]
+        apps: [fenix, refbrow]
         run-visual-metrics: true
         test: tp6m
         subtests:
@@ -142,7 +133,6 @@ browsertime-tp6m:
             - wikipedia
     run-on-projects:
         by-app:
-            geckoview: []
             fenix:
                 by-test-platform:
                     android-hw-a55.*shippable.*: [autoland]
@@ -157,7 +147,7 @@ browsertime-tp6m-essential:
             default:
                 - android-hw.*
     raptor:
-        apps: [geckoview, fenix, refbrow]
+        apps: [fenix, refbrow]
         run-visual-metrics: true
         test: tp6m
         subtests:
@@ -165,7 +155,6 @@ browsertime-tp6m-essential:
             - [amazon-search, amazon-s]
     run-on-projects:
         by-app:
-            geckoview: []
             fenix:
                 by-test-platform:
                     android-hw-a55.*shippable.*: [autoland]
@@ -176,7 +165,6 @@ browsertime-tp6m-essential:
             android-em-14-arm64.*: 3
             default:
                 by-app:
-                    geckoview: 1
                     fenix: 1
                     refbrow: 2
                     default: 3
@@ -213,7 +201,7 @@ browsertime-youtube-playback-mobile:
             default:
                 - android-hw.*
     raptor:
-        apps: [fenix, geckoview, refbrow]
+        apps: [fenix, refbrow]
         subtests:
             by-app:
                 fenix:
@@ -261,7 +249,6 @@ browsertime-youtube-playback-mobile:
                     android-hw-a55.*shippable.*: [mozilla-central]
                     android-em-14-arm64.*shippable.*: [autoland]
                     default: []
-            geckoview: []
             default: []
     tier:
         by-test-platform:
@@ -282,10 +269,9 @@ browsertime-youtube-playback-power-mobile:
                     # Bug 2017151 - run at tier 2 while stabilizing on LT
                     android-hw-a55.*: 2
                     default: 1
-            geckoview: 2
             default: 3
     raptor:
-        apps: [fenix, geckoview, chrome-m]
+        apps: [fenix, chrome-m]
         subtests:
             - [youtube-playback-h264-720p60, ytp-h264-720]
             - [youtube-playback-vp9-720p60, ytp-vp9-720]
@@ -295,7 +281,6 @@ browsertime-youtube-playback-power-mobile:
                 by-test-platform:
                     android-hw-a55.*shippable.*: []  # Bug 1934169: disabled, intermittent power measurement failure
                     default: []
-            geckoview: []
             default: []
     max-run-time: 1800
     mozharness:
@@ -305,7 +290,7 @@ browsertime-youtube-playback-power-mobile:
 browsertime-tp6m-live:
     <<: *tp6m-defaults
     raptor:
-        apps: [fenix, geckoview]
+        apps: [fenix]
         run-visual-metrics: true
         test: tp6m
         subtests:
@@ -336,13 +321,7 @@ browsertime-tp6m-live:
         extra-options:
             - --live-sites
             - --chimera
-    run-on-projects:
-        by-subtest:
-            cnn-ampstories:
-                by-app:
-                    geckoview: []
-                    default: []
-            default: []
+    run-on-projects: []
     tier:
         by-app:
             fenix: 1
@@ -354,7 +333,7 @@ browsertime-video-playback-latency-mobile:
     description: Browsertime Video Playback Latency on Android
     treeherder-symbol: Btime(vpl)
     raptor:
-        apps: [chrome-m, fenix, geckoview]
+        apps: [chrome-m, fenix]
         run-visual-metrics: true
         test: video-playback-latency
         subtests:
@@ -369,7 +348,6 @@ browsertime-video-playback-latency-mobile:
     run-on-projects:
         by-app:
             chrome-m: []
-            geckoview: []
             default:
                 by-test-platform:
                     android-hw-a55.*shippable.*: [autoland, mozilla-central]
@@ -388,7 +366,7 @@ browsertime-video-playback-latency-mobile:
 browsertime-benchmark-speedometer2-mobile:
     description: Browsertime Speedometer 2 on Android
     raptor:
-        apps: [geckoview, fenix, chrome-m, cstm-car-m]
+        apps: [fenix, chrome-m, cstm-car-m]
     tier:
         by-app:
             fenix: 1
@@ -403,14 +381,13 @@ browsertime-benchmark-speedometer3-mobile:
     description: Browsertime Speedometer 3 on Android
 
     raptor:
-        apps: [geckoview, fenix, chrome-m, cstm-car-m]
+        apps: [fenix, chrome-m, cstm-car-m]
     tier:
         by-app:
             fenix:
                 by-test-platform:
                     android-em-14-arm64.*: 2
                     default: 1
-            geckoview: 2
             cstm-car-m: 2
             default: 3
     run-on-projects:
@@ -425,7 +402,6 @@ browsertime-benchmark-speedometer3-mobile:
                     android-hw-s24.*shippable.*: [mozilla-central]
                     android-em-14-arm64.*shippable.*: [autoland]
                     default: []
-            geckoview: []
             chrome-m:
                 by-test-platform:
                     android-hw-p6.*shippable.*: [mozilla-central]
@@ -456,14 +432,13 @@ browsertime-benchmark-motionmark-1-3:
         fetch:
             - motionmark
     raptor:
-        apps: [geckoview, fenix, chrome-m, cstm-car-m]
+        apps: [fenix, chrome-m, cstm-car-m]
         subtests:
             - [motionmark-1-3, mm-1.3]
             - [motionmark-htmlsuite-1-3, mm-h-1.3]
     run-on-projects:
         by-app:
             chrome-m: []
-            geckoview: []
             default:
                 by-test-platform:
                     android-hw-a55.*shippable.*: [mozilla-central]
@@ -472,7 +447,6 @@ browsertime-benchmark-motionmark-1-3:
     tier:
         by-app:
             fenix: 1
-            geckoview: 2
             default: 3
 
 browsertime-benchmark-jetstream3:
@@ -507,17 +481,15 @@ browsertime-benchmark-jetstream3:
 browsertime-benchmark-unity-webgl-mobile:
     description: Browsertime Unity WebGL on Android
     raptor:
-        apps: [geckoview, refbrow, fenix, chrome-m]
+        apps: [refbrow, fenix, chrome-m]
     tier:
         by-app:
             fenix: 1
-            geckoview: 2
             default: 3
     treeherder-symbol: Btime(ugl)
     run-on-projects:
         by-app:
             refbrow: []
-            geckoview: []
             default:
                 by-test-platform:
                     android-hw-a55.*shippable.*: [mozilla-central]
@@ -530,7 +502,7 @@ browsertime-benchmark-unity-webgl-mobile:
 browsertime-power:
     description: Browsertime Power Usage Tests on Android
     raptor:
-        apps: [geckoview, fenix, refbrow]
+        apps: [fenix, refbrow]
         subtests:
             - idle
             - idle-bg

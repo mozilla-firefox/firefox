@@ -985,8 +985,6 @@ def target_tasks_general_perf_testing(full_task_graph, parameters, graph_config)
                 if "-power" in try_name:
                     return True
 
-            if "geckoview" in try_name:
-                return False
             # Select browsertime-specific tests
             if "browsertime" in try_name:
                 # Don't run android CaR sp tests as we already have a cron for this.
@@ -1001,35 +999,6 @@ def target_tasks_general_perf_testing(full_task_graph, parameters, graph_config)
                 if "motionmark" in try_name and "1-3" in try_name:
                     if "chrome-m" in try_name:
                         return True
-        return False
-
-    return [l for l, t in full_task_graph.tasks.items() if filter(t)]
-
-
-@register_target_task("geckoview-perftest")
-def target_tasks_geckoview_perftest(full_task_graph, parameters, graph_config):
-    """
-    Select tasks required for running geckoview tests 2 times a week.
-    """
-
-    def filter(task):
-        platform = task.attributes.get("test_platform")
-        attributes = task.attributes
-        if attributes.get("unittest_suite") != "raptor":
-            return False
-
-        if accept_raptor_android_build(platform):
-            try_name = attributes.get("raptor_try_name")
-            # Bug 2014270 - Disable speedometer2 on production branches
-            if "speedometer2" in try_name:
-                return False
-            if "geckoview" in try_name and "browsertime" in try_name:
-                if "hw-s24" in platform and "speedometer3" not in try_name:
-                    return False
-                if "live" in try_name and "cnn-amp" not in try_name:
-                    return False
-                return True
-
         return False
 
     return [l for l, t in full_task_graph.tasks.items() if filter(t)]
@@ -1602,9 +1571,6 @@ def target_tasks_daily_beta_perf(full_task_graph, parameters, graph_config):
                     return True
                 if "benchmark" in try_name:
                     return True
-        elif accept_raptor_android_build(platform):
-            if "browsertime" and "geckoview" in try_name:
-                return False
 
         return False
 
@@ -1662,9 +1628,6 @@ def target_tasks_weekly_release_perf(full_task_graph, parameters, graph_config):
                     return True
                 if "youtube-playback" in try_name:
                     return True
-        elif accept_raptor_android_build(platform):
-            if "browsertime" and "geckoview" in try_name:
-                return False
 
         return False
 

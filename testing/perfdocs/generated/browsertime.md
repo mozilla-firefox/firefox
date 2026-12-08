@@ -303,7 +303,7 @@ To use native profiling in CI, run `./mach try` with the `--full` flag and selec
 
 | Test          | App                           | Profiler   | Platform |
 | ------------- | ----------------------------- | ---------- | -------- |
-| Speedometer 3 | Fenix, Geckoview              | Simpleperf | Android  |
+| Speedometer 3 | Fenix                         | Simpleperf | Android  |
 | Speedometer 3 | Firefox, Chromium as Release  | Xperf      | Windows  |
 | Speedometer 3 | Firefox                       | Samply     | macOS    |
 | Speedometer 3 | Firefox                       | Perf       | Linux    |
