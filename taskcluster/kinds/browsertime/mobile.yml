@@ -602,7 +602,10 @@ browsertime-nav-bench-m:
             android-hw-a55.*nightlyasrelease.*: [autoland]
             android-em-14-arm64.*shippable.*: [autoland]
             default: []
-    tier: 3
+    tier:
+        by-test-platform:
+            android-hw-a55.*: 2
+            default: 3
     treeherder-symbol: Btime(navb-m)
     mozharness:
         extra-options:

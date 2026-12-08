@@ -36403,7 +36403,7 @@ A composite benchmark that measures page loading and sub-navigation performance 
 
 * **accept zero vismet**: false
 * **alert on**: [SpeedIndex](raptor-metrics.md#speed-index)
-* **alert threshold**: 5.0
+* **alert threshold**: 3.0
 * **apps**: fenix
 * **browser cycles**: 5
 * **browsertime visualmetrics**: true
@@ -36521,7 +36521,7 @@ A composite benchmark that measures page loading and sub-navigation performance 
 
 * **accept zero vismet**: false
 * **alert on**: [SpeedIndex](raptor-metrics.md#speed-index)
-* **alert threshold**: 5.0
+* **alert threshold**: 3.0
 * **apps**: fenix
 * **browser cycles**: 5
 * **browsertime visualmetrics**: true
