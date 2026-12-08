@@ -174,7 +174,7 @@ def test_get_decision_parameters(
         assert params[key] == expected[key], f"key {key} does not match!"
 
 
-@pytest.mark.parametrize("project,raises", (("try", False), ("firefox-dev", True)))
+@pytest.mark.parametrize("project,raises", (("try", False), ("fake-project", True)))
 @patch("gecko_taskgraph.decision.get_hg_revision_metadata")
 @patch("gecko_taskgraph.decision.get_repository")
 @patch("gecko_taskgraph.decision.get_changed_files")
@@ -196,7 +196,7 @@ def test_decision_parameters_try_auto_unsupported_project(
     ttc = {"version": 2, "parameters": {"filters": ["try_auto"]}}
     with MockedOpen({TTC_FILE: json.dumps(ttc)}):
         if raises:
-            with pytest.raises(Exception, match="doesn't support the 'firefox-dev'"):
+            with pytest.raises(Exception, match="doesn't support the 'fake-project'"):
                 decision.get_decision_parameters(FAKE_GRAPH_CONFIG, opts)
         else:
             params = decision.get_decision_parameters(FAKE_GRAPH_CONFIG, opts)
@@ -510,7 +510,7 @@ def test_build_decision_perfherder_data(
         ),
         pytest.param("try", True, {"tasks": ["a"]}, False, id="version 1"),
         pytest.param(
-            "firefox-dev",
+            "fake-project",
             True,
             {"version": 2, "parameters": {"test_manifest_loader": "bugbug"}},
             False,
