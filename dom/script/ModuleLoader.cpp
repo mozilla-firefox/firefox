@@ -108,16 +108,6 @@ static bool IsResourceDocumentLoadingTrustedURI(ModuleLoadRequest* aRequest) {
   return nsContentSecurityUtils::IsTrustedScheme(aRequest->URI());
 }
 
-// Skip module CORS checks for ai: principals loading chrome: URLs, which
-// is how AITab documents load their template engine. Other URI security
-// checks still apply.
-static bool IsAIDocumentLoadingChromeURI(ModuleLoadRequest* aRequest) {
-  nsIPrincipal* triggeringPrincipal = aRequest->TriggeringPrincipal();
-  return triggeringPrincipal->GetIsContentPrincipal() &&
-         triggeringPrincipal->SchemeIs("ai") &&
-         aRequest->URI()->SchemeIs("chrome");
-}
-
 nsresult ModuleLoader::StartFetch(ModuleLoadRequest* aRequest) {
   if (aRequest->IsRetrievedFromMemoryCache()) {
     GetScriptLoader()->EmulateNetworkEvents(aRequest);
@@ -127,11 +117,10 @@ nsresult ModuleLoader::StartFetch(ModuleLoadRequest* aRequest) {
   }
 
   // Module scripts normally require CORS. Disable it for non-linkable about:
-  // pages and ai: documents loading chrome: URLs, and resource: principals
-  // loading trusted schemes.
+  // pages loading chrome: URLs and resource: principals loading trusted
+  // schemes.
   bool skipCORSChecks = ScriptLoader::IsAboutPageLoadingChromeURI(
                             aRequest, GetScriptLoader()->GetDocument()) ||
-                        IsAIDocumentLoadingChromeURI(aRequest) ||
                         IsResourceDocumentLoadingTrustedURI(aRequest);
 
   nsContentSecurityManager::CORSSecurityMapping corsMapping =

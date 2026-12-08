@@ -7,7 +7,6 @@
 #include <algorithm>
 
 #include "mozilla/StaticPrefs_extensions.h"
-#include "mozilla/StaticPrefs_network.h"
 #include "mozilla/dom/CacheBinding.h"
 #include "mozilla/dom/CacheStorageBinding.h"
 #include "mozilla/dom/FetchTypes.h"
@@ -396,7 +395,6 @@ already_AddRefed<InternalHeaders> TypeUtils::ToInternalHeaders(
 
 bool TypeUtils::URLHasValidScheme(nsIURI* aUrl) {
   return net::SchemeIsHttpOrHttps(aUrl) ||
-         (StaticPrefs::network_ai_scheme_enabled() && aUrl->SchemeIs("ai")) ||
          (StaticPrefs::extensions_backgroundServiceWorker_enabled_AtStartup() &&
           aUrl->SchemeIs("moz-extension"));
 }
