@@ -902,6 +902,17 @@ AbortReasonOr<Ok> WarpScriptOracle::maybeInlineIC(WarpOpSnapshotList& snapshots,
           return abort(AbortReason::Error);
         }
         break;
+      case CacheOp::CallDOMGetterResult:
+      case CacheOp::CallDOMFunction: {
+        // WebIDL sequences map to JS arrays. A sequence that doesn't
+        // contain any objects can be allocated without side-effects
+        // if the Array constructor has already been resolved.
+        Handle<GlobalObject*> global = cx_->global();
+        if (!GlobalObject::ensureConstructor(cx_, global, JSProto_Array)) {
+          return abort(AbortReason::Error);
+        }
+        break;
+      }
       default:
         break;
     }
