@@ -59,6 +59,8 @@
 #     - `string` -> `string`
 #     - `u32`/`u64`/`usize` -> `quantity`
 #     - `string` -> `string_list`
+#   - expires: The Glean metric `expires` value. Defaults to `never`. This only
+#     expires the metric: the annotation itself is still recorded.
 
 AbortMessage:
   description: >
@@ -453,6 +455,7 @@ CrashTime:
     metric: crash.time
     type: datetime
     time_unit: second
+    custom_convert: unix_timestamp
 
 CycleCollector:
   description: >
@@ -846,6 +849,24 @@ JavaStackTrace:
     uncaught Java exception.
   type: string
   scope: report
+
+JumpListShellCallStart:
+  description: >
+    Time, in seconds since the Epoch, at which the Windows Shell call currently
+    running on the Jump List thread was started. It is cleared when the call
+    returns, so its presence in a crash report means the call never returned,
+    and CrashTime minus this value is how long it had been blocked. If calls
+    from the normal and private-browsing builders overlap, which in practice
+    only happens at startup, this reflects the most recent one.
+  type: string
+  scope: ping
+  bugs:
+    - 2073787
+  glean:
+    type: datetime
+    time_unit: second
+    custom_convert: unix_timestamp
+    expires: 165
 
 JSActorMessage:
   description: >
