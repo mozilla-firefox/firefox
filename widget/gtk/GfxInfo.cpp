@@ -26,7 +26,6 @@
 #include "mozilla/StaticPrefs_media.h"
 #include "mozilla/XREAppData.h"
 #include "mozilla/gfx/Logging.h"
-#include "mozilla/glean/GfxMetrics.h"
 #include "nsAppRunner.h"
 #include "nsCRTGlue.h"
 #include "nsCharSeparatedTokenizer.h"
@@ -1678,7 +1677,6 @@ GfxInfo::GetWindowProtocol(nsAString& aWindowProtocol) {
   } else {
     aWindowProtocol = GfxDriverInfo::GetWindowProtocol(WindowProtocol::X11);
   }
-  glean::gfx::linux_window_protocol.Set(NS_ConvertUTF16toUTF8(aWindowProtocol));
   return NS_OK;
 }
 

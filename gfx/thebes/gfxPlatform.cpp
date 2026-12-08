@@ -1167,6 +1167,12 @@ void gfxPlatform::ReportTelemetry() {
   mozilla::glean::gfx_adapter_primary::driver_date.Set(
       NS_ConvertUTF16toUTF8(adapterDriverDate));
 
+#ifdef MOZ_WIDGET_GTK
+  nsString windowProtocol;
+  gfxInfo->GetWindowProtocol(windowProtocol);
+  glean::gfx::linux_window_protocol.Set(NS_ConvertUTF16toUTF8(windowProtocol));
+#endif
+
   mozilla::glean::gfx_status::headless.Set(IsHeadless());
 }
 
