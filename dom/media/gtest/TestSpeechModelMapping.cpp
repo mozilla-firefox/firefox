@@ -15,9 +15,13 @@ TEST(SpeechModelMapping, LocaleNegotiationRoutesToExpectedModel)
     const char* mExpectedLocale;
   };
   constexpr TestCase kTestCases[] = {
-      {"en-US", "english", "en"},         {"en-AU", "english", "en"},
-      {"es-MX", "multilingual", "es"},    {"es-ES", "multilingual", "es-ES"},
+      {"en-US", "english", "en"},
+      {"en-AU", "english", "en"},
+      {"es-MX", "multilingual", "es"},
+      {"es-ES", "multilingual", "es-ES"},
       {"FR-fr", "multilingual", "fr-FR"},
+      {"cmn-Hans-CN", "multilingual", "zh-CN"},
+      {"cmn-Hant-TW", "multilingual", "zh-TW"},
   };
 
   for (const auto& test : kTestCases) {
