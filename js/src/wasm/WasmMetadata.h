@@ -381,7 +381,7 @@ struct CodeTailMetadata : public ShareableBase<CodeTailMetadata> {
   BytecodeSpan funcDefBody(uint32_t funcIndex) const {
     return funcDefRange(funcIndex)
         .relativeTo(*codeMeta->codeSectionRange)
-        .toSpan(codeSectionBytecode->span());
+        .toSpan(*codeSectionBytecode);
   }
   FeatureUsage funcDefFeatureUsage(uint32_t funcIndex) const {
     MOZ_RELEASE_ASSERT(funcIndex >= codeMeta->numFuncImports);
@@ -476,18 +476,9 @@ struct ModuleMetadata : public ShareableBase<ModuleMetadata> {
       uint32_t funcTypeIndex, bool declareForRef = false,
       mozilla::Maybe<CacheableName>&& optionalExportedName =
           mozilla::Nothing());
-  bool addImportedGlobal(const GlobalType& globalType,
-                         CacheableName&& importModName,
-                         CacheableName&& importFieldName);
-  bool addImportedMemory(const Limits& memoryType,
-                         CacheableName&& importModName,
-                         CacheableName&& importFieldName);
   bool addImportedFunc(ValTypeVector&& params, ValTypeVector&& results,
                        CacheableName&& importModName,
                        CacheableName&& importFieldName);
-  bool addImportedFuncWithType(uint32_t funcTypeIndex,
-                               CacheableName&& importModName,
-                               CacheableName&& importFieldName);
 
   // Generates any new metadata necessary to compile this module. This must be
   // called after the 'module environment' (everything before the code section)

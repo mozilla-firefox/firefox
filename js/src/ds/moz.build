@@ -29,11 +29,9 @@ SOURCE_HEADERS += [
     "InlineTable.h",
     "LifoAlloc.h",
     "Nestable.h",
-    "OffsetsRange.h",
     "PriorityQueue.h",
     "SinglyLinkedList.h",
     "SlimLinkedList.h",
     "Sort.h",
     "TraceableFifo.h",
-    "TypedIndex.h",
 ]

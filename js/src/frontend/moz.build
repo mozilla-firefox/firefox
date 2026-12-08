@@ -161,6 +161,7 @@ SOURCE_HEADERS += [
     "TokenKind.h",
     "TokenStream.h",
     "TryEmitter.h",
+    "TypedIndex.h",
     "UsedNameTracker.h",
     "UsingEmitter.h",
     "ValueUsage.h",
