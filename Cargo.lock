@@ -344,7 +344,7 @@ dependencies = [
 [[package]]
 name = "audioipc2"
 version = "0.6.0"
-source = "git+https://github.com/mozilla/audioipc?rev=ef46a7bd05032d1577208ff048d444cc7412c7b8#ef46a7bd05032d1577208ff048d444cc7412c7b8"
+source = "git+https://github.com/mozilla/audioipc?rev=4cdfa4137f26f1fe4f61985bc2b4636aafac930d#4cdfa4137f26f1fe4f61985bc2b4636aafac930d"
 dependencies = [
  "arrayvec",
  "ashmem",
@@ -370,7 +370,7 @@ dependencies = [
 [[package]]
 name = "audioipc2-client"
 version = "0.6.0"
-source = "git+https://github.com/mozilla/audioipc?rev=ef46a7bd05032d1577208ff048d444cc7412c7b8#ef46a7bd05032d1577208ff048d444cc7412c7b8"
+source = "git+https://github.com/mozilla/audioipc?rev=4cdfa4137f26f1fe4f61985bc2b4636aafac930d#4cdfa4137f26f1fe4f61985bc2b4636aafac930d"
 dependencies = [
  "audio_thread_priority",
  "audioipc2",
@@ -381,7 +381,7 @@ dependencies = [
 [[package]]
 name = "audioipc2-server"
 version = "0.6.0"
-source = "git+https://github.com/mozilla/audioipc?rev=ef46a7bd05032d1577208ff048d444cc7412c7b8#ef46a7bd05032d1577208ff048d444cc7412c7b8"
+source = "git+https://github.com/mozilla/audioipc?rev=4cdfa4137f26f1fe4f61985bc2b4636aafac930d#4cdfa4137f26f1fe4f61985bc2b4636aafac930d"
 dependencies = [
  "audio_thread_priority",
  "audioipc2",
