@@ -157,13 +157,13 @@ int NS_main(int argc, NS_tchar** argv) {
 #endif
       WriteMsg(runFilePath, "running");
 
+#ifdef XP_MACOSX
+      // Only the macOS updater honours ExeAsync; Windows always waits for the
+      // post-update process.
       if (!NS_tstrcmp(argv[1], NS_T("post-update-sync"))) {
-#ifdef XP_WIN
-        Sleep(2000);
-#else
         sleep(2);
-#endif
       }
+#endif
 
       NS_tchar logFilePath[MAXPATHLEN];
       if (!NS_tvsnprintf(logFilePath,
