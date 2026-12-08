@@ -548,6 +548,17 @@ nsresult nsSHistory::CloneAndReplace(SessionHistoryEntry* aSrcEntry,
   return rv;
 }
 
+// CheckSameOriginURI never matches two distinct about: URIs, so entries that
+// share a document are checked separately.
+static bool IsSameOriginOrSameDocument(SessionHistoryEntry* aEntry,
+                                       nsIURI* aURI,
+                                       SessionHistoryEntry* aOther,
+                                       nsIURI* aOtherURI) {
+  return aEntry->Info().SharesDocumentWith(aOther->Info()) ||
+         NS_SUCCEEDED(nsContentUtils::GetSecurityManager()->CheckSameOriginURI(
+             aURI, aOtherURI, false, false));
+}
+
 // static
 void nsSHistory::WalkContiguousEntries(
     SessionHistoryEntry* aEntry,
@@ -576,8 +587,8 @@ void nsSHistory::WalkContiguousEntries(
     shistory->GetEntryAtIndex(i, getter_AddRefs(entry));
     if (entry) {
       nsCOMPtr<nsIURI> uri = entry->GetURI();
-      if (NS_FAILED(nsContentUtils::GetSecurityManager()->CheckSameOriginURI(
-              targetURI, uri, false, false))) {
+      if (!IsSameOriginOrSameDocument(aEntry, targetURI,
+                                      entry->GetAsSessionHistoryEntry(), uri)) {
         break;
       }
 
@@ -591,8 +602,8 @@ void nsSHistory::WalkContiguousEntries(
     shistory->GetEntryAtIndex(i, getter_AddRefs(entry));
     if (entry) {
       nsCOMPtr<nsIURI> uri = entry->GetURI();
-      if (NS_FAILED(nsContentUtils::GetSecurityManager()->CheckSameOriginURI(
-              targetURI, uri, false, false))) {
+      if (!IsSameOriginOrSameDocument(aEntry, targetURI,
+                                      entry->GetAsSessionHistoryEntry(), uri)) {
         break;
       }
 
@@ -627,8 +638,7 @@ void nsSHistory::WalkContiguousEntriesInOrder(
                  current, SearchDirection::Left, &rootIndex)) {
     nsCOMPtr<nsIURI> uri =
         previousEntry->GetURIOrInheritedForAboutBlankOrSrcdoc();
-    if (NS_FAILED(nsContentUtils::GetSecurityManager()->CheckSameOriginURI(
-            targetURI, uri, false, false))) {
+    if (!IsSameOriginOrSameDocument(aEntry, targetURI, previousEntry, uri)) {
       break;
     }
     previousEntries.AppendElement(previousEntry);
@@ -651,8 +661,7 @@ void nsSHistory::WalkContiguousEntriesInOrder(
   while ((entry = shistory->FindLeftmostAdjacentContiguousEntryFor(
               entry, SearchDirection::Right, &rootIndex))) {
     nsCOMPtr<nsIURI> uri = entry->GetURIOrInheritedForAboutBlankOrSrcdoc();
-    if (NS_FAILED(nsContentUtils::GetSecurityManager()->CheckSameOriginURI(
-            targetURI, uri, false, false))) {
+    if (!IsSameOriginOrSameDocument(aEntry, targetURI, entry, uri)) {
       break;
     }
     if (!aCallback(entry)) {
@@ -691,8 +700,7 @@ void nsSHistory::WalkClosestContiguousEntriesFrom(
        current; current = shistory->FindClosestAdjacentContiguousEntryFor(
                     current, SearchDirection::Left, &rootIndex)) {
     nsCOMPtr<nsIURI> uri = current->GetURIOrInheritedForAboutBlankOrSrcdoc();
-    if (NS_FAILED(nsContentUtils::GetSecurityManager()->CheckSameOriginURI(
-            targetURI, uri, false, false))) {
+    if (!IsSameOriginOrSameDocument(entry, targetURI, current, uri)) {
       break;
     }
     if (!aCallback(current)) {
@@ -709,8 +717,7 @@ void nsSHistory::WalkClosestContiguousEntriesFrom(
        current; current = shistory->FindClosestAdjacentContiguousEntryFor(
                     current, SearchDirection::Right, &rootIndex)) {
     nsCOMPtr<nsIURI> uri = current->GetURIOrInheritedForAboutBlankOrSrcdoc();
-    if (NS_FAILED(nsContentUtils::GetSecurityManager()->CheckSameOriginURI(
-            targetURI, uri, false, false))) {
+    if (!IsSameOriginOrSameDocument(entry, targetURI, current, uri)) {
       break;
     }
     if (!aCallback(current)) {

@@ -320,6 +320,11 @@ support-files = ["file_media_header.sjs"]
 ["browser_multiple_pushState.js"]
 https_first_disabled = true
 
+["browser_navigation_api_about_entries.js"]
+fail-if = [
+  "a11y_checks", # Bug 2102258 about:networking sidebar sections are not accessible
+]
+
 ["browser_onbeforeunload_frame.js"]
 support-files = ["head_browser_onbeforeunload.js"]
 
