@@ -1574,7 +1574,7 @@
       "x-category": "Miscellaneous",
       "x-compatibility": {
         "firefox": { "version_added": "160" },
-        "firefox_esr": { "version_added": false },
+        "firefox_esr": { "version_added": "153.9.0" },
         "firefox_enterprise": { "version_added": "160" },
         "notes": [
           "Only affects macOS. Ignored when set in the user's preferences or in a user-scope configuration profile."
