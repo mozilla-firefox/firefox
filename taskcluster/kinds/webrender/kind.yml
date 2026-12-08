@@ -97,7 +97,7 @@ tasks:
                   path: /builds/worker/artifacts/wrench-macos-headless.tar.bz2
         dependencies:
             # Using libLLVM and headers for gallium
-            macosx64-clang: toolchain-macosx64-clang-22-raw
+            macosx64-clang: toolchain-macosx64-clang-23-raw
         fetches:
             toolchain:
                 - linux64-rust-macos

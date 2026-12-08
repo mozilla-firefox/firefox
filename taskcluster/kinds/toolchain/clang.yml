@@ -753,6 +753,7 @@ linux64-clang-23-profile:
             - 'build/build-clang/use-clang-artifact.json'
             - 'build/build-clang/clang-23.json'
             - 'build/build-clang/stage-2-3-pgo.json'
+        toolchain-alias: linux64-clang-profile
         toolchain-artifact: public/build/merged.profdata
     fetches:
         fetch:
@@ -934,6 +935,7 @@ macosx64-clang-23-profile:
             - 'build/build-clang/macosx64.json'
             - 'build/build-clang/clang-23.json'
             - 'build/build-clang/stage-3-pgo.json'
+        toolchain-alias: macosx64-clang-profile
         toolchain-artifact: public/build/merged.profdata
     fetches:
         fetch:
@@ -1057,6 +1059,7 @@ macosx64-aarch64-clang-23-profile:
             - 'build/build-clang/macosx64-aarch64.json'
             - 'build/build-clang/clang-23.json'
             - 'build/build-clang/stage-3-pgo.json'
+        toolchain-alias: macosx64-aarch64-clang-profile
         toolchain-artifact: public/build/merged.profdata
     fetches:
         fetch:
@@ -1177,6 +1180,7 @@ win64-clang-23-profile:
             - 'build/build-clang/win64.json'
             - 'build/build-clang/clang-23.json'
             - 'build/build-clang/stage-3-pgo.json'
+        toolchain-alias: win64-clang-profile
         toolchain-artifact: public/build/merged.profdata
     fetches:
         fetch:

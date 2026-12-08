@@ -45,7 +45,7 @@ linux64-clang-tidy:
             - linux64-clang-toolchain
             - linux64-libxml2
             - linux64-toolchain-sysroot
-            - linux64-clang-22-profile
+            - linux64-clang-profile
 
 linux64-aarch64-clang-tidy:
     index:
@@ -69,7 +69,7 @@ linux64-aarch64-clang-tidy:
             - linux64-clang-toolchain
             - linux64-aarch64-libxml2
             - linux64-aarch64-toolchain-sysroot
-            - linux64-clang-22-profile
+            - linux64-clang-profile
 
 macosx64-clang-tidy:
     index:
@@ -92,7 +92,7 @@ macosx64-clang-tidy:
         toolchain:
             - linux64-clang-toolchain
             - macosx64-sdk-toolchain
-            - macosx64-clang-22-profile
+            - macosx64-clang-profile
 
 macosx64-aarch64-clang-tidy:
     index:
@@ -115,7 +115,7 @@ macosx64-aarch64-clang-tidy:
         toolchain:
             - linux64-clang-toolchain
             - macosx64-sdk-toolchain
-            - macosx64-aarch64-clang-22-profile
+            - macosx64-aarch64-clang-profile
 
 win64-clang-tidy:
     description: "Clang-tidy toolchain build"
@@ -142,7 +142,7 @@ win64-clang-tidy:
             - linux64-clang-toolchain
             - vs-toolchain
             - win64-libxml2
-            - win64-clang-22-profile
+            - win64-clang-profile
 
 win64-aarch64-clang-tidy:
     description: "Clang-tidy toolchain build"
@@ -169,7 +169,7 @@ win64-aarch64-clang-tidy:
             - linux64-clang-toolchain
             - vs-toolchain
             - win64-aarch64-libxml2
-            - win64-clang-22-profile
+            - win64-clang-profile
 
 linux64-clang-tidy-external:
     attributes:
@@ -196,6 +196,6 @@ linux64-clang-tidy-external:
         fetch:
             - civet-source
         toolchain:
-            - linux64-clang-22-profile
+            - linux64-clang-profile
             - linux64-clang-toolchain
             - linux64-toolchain-sysroot
