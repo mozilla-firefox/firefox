@@ -33,6 +33,9 @@ interface SportsWidgetInteractor {
     /** Called when the user removes the sports widget. */
     fun onSportsWidgetRemoveClicked()
 
+    /** Called when the user selects the "Full calendar" button on the sports widget. */
+    fun onSportsWidgetFullCalendarClicked()
+
     /** Called when the sports widget is shown on the homepage. */
     fun onSportsWidgetShown()
 }

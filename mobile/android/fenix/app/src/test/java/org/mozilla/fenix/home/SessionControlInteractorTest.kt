@@ -176,6 +176,12 @@ class SessionControlInteractorTest {
     }
 
     @Test
+    fun `WHEN onSportsWidgetFullCalendarClicked is called THEN handleSportsWidgetFullCalendarClicked is called`() {
+        interactor.onSportsWidgetFullCalendarClicked()
+        verify { sportsWidgetController.handleSportsWidgetFullCalendarClicked() }
+    }
+
+    @Test
     fun `WHEN onSportsWidgetShown is called THEN handleSportsWidgetShown is called`() {
         interactor.onSportsWidgetShown()
         verify { sportsWidgetController.handleSportsWidgetShown() }

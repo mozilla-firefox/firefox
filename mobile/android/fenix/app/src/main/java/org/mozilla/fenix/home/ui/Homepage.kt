@@ -283,6 +283,7 @@ internal fun Homepage(
                                 SportsWidget(
                                     state = sportsWidgetState,
                                     modifier = Modifier.padding(top = FirefoxTheme.layout.space.static500),
+                                    onFullCalendarClicked = interactor::onSportsWidgetFullCalendarClicked,
                                     onRefresh = interactor::onSportsWidgetRefreshClicked,
                                     onMatchClicked = interactor::onSportsWidgetMatchClicked,
                                     onMatchesAndResults = interactor::onSportsWidgetMatchesAndResultsClicked,

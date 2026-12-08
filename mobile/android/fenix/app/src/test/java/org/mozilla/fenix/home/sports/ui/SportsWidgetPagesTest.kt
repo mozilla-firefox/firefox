@@ -129,5 +129,6 @@ class SportsWidgetPagesTest {
             errorState = errorState,
             onRefresh = {},
             onMatchClicked = {},
+            onFullCalendarClicked = {},
         )
 }

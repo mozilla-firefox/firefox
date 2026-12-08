@@ -24,6 +24,7 @@ import org.mozilla.fenix.utils.Settings
 
 internal const val WREXHAM_WEBSITE_DOMAIN = "wrexhamafc.co.uk"
 internal const val WREXHAM_MATCHES_URL = "https://www.$WREXHAM_WEBSITE_DOMAIN/matches"
+internal const val WREXHAM_FULL_CALENDAR_URL = "https://www.$WREXHAM_WEBSITE_DOMAIN/matches"
 
 /**
  * Controller for handling sports widget interactions on the homepage.
@@ -132,6 +133,16 @@ class SportsWidgetController(
         navController.nav(
             R.id.homeFragment,
             HomeFragmentDirections.actionGlobalHomeSettingsFragment(),
+        )
+    }
+
+    /** Handles the user pressing the full calendar button on the sports widget. */
+    fun handleSportsWidgetFullCalendarClicked() {
+        navController.openToBrowser()
+        fenixBrowserUseCases.loadUrlOrSearch(
+            searchTermOrURL = WREXHAM_FULL_CALENDAR_URL,
+            newTab = !settings.enableHomepageAsNewTab,
+            private = false,
         )
     }
 

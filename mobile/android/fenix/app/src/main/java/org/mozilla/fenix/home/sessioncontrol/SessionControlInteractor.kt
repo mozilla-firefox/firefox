@@ -403,6 +403,10 @@ class SessionControlInteractor(
         sportsWidgetController.handleSportsWidgetRemoved()
     }
 
+    override fun onSportsWidgetFullCalendarClicked() {
+        sportsWidgetController.handleSportsWidgetFullCalendarClicked()
+    }
+
     override fun onSportsWidgetShown() {
         sportsWidgetController.handleSportsWidgetShown()
     }

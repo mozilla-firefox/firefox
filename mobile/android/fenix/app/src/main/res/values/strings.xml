@@ -4161,6 +4161,8 @@
     <string name="wrex_widget_wallpapers">Wallpapers</string>
     <!-- Sports widget menu item to remove the widget from the homepage. -->
     <string name="wrex_widget_remove_widget">Remove widget</string>
+    <!-- Label shown on sports widget button to open the full calendar on the league webpage. -->
+    <string name="wrex_widget_full_calendar">Full calendar</string>
     <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
     <string name="wrex_widget_share_title">%1$s - %2$s</string>
   <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->
