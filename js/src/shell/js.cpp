@@ -1203,9 +1203,10 @@ static bool ShellInterruptCallback(JSContext* cx) {
 
       RootedString str(cx, sc->interruptFunc.toString());
 
+      // This reports from the interrupted realm, so it must not run any code.
       Maybe<AutoReportException> are;
       if (!wasAlreadyThrowing) {
-        are.emplace(cx);
+        are.emplace(cx, JS::ErrorReportBuilder::NoSideEffects);
       }
 
       RootedObject glob(cx, NewStringInterruptCallbackGlobal(cx));
@@ -11246,9 +11247,9 @@ js::shell::AutoReportException::~AutoReportException() {
     return;
   }
 
-  auto printError = [](JSContext* cx, auto& report, const auto& exnStack,
-                       const char* prefix = nullptr) {
-    if (!report.init(cx, exnStack, JS::ErrorReportBuilder::WithSideEffects)) {
+  auto printError = [&](JSContext* cx, auto& report, const auto& exnStack,
+                        const char* prefix = nullptr) {
+    if (!report.init(cx, exnStack, sniffingBehavior)) {
       fprintf(stderr, "out of memory initializing JS::ErrorReportBuilder\n");
       fflush(stderr);
       JS_ClearPendingException(cx);

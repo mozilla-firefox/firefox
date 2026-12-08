@@ -11,6 +11,7 @@
 
 #include "builtin/MapObject.h"
 #include "js/CompileOptions.h"
+#include "js/ErrorReport.h"
 #include "js/GCVector.h"
 #include "shell/ModuleLoader.h"
 #include "threading/ConditionVariable.h"
@@ -52,9 +53,13 @@ void WarningReporter(JSContext* cx, JSErrorReport* report);
 
 class MOZ_STACK_CLASS AutoReportException {
   JSContext* cx;
+  JS::ErrorReportBuilder::SniffingBehavior sniffingBehavior;
 
  public:
-  explicit AutoReportException(JSContext* cx) : cx(cx) {}
+  explicit AutoReportException(
+      JSContext* cx, JS::ErrorReportBuilder::SniffingBehavior sniffingBehavior =
+                         JS::ErrorReportBuilder::WithSideEffects)
+      : cx(cx), sniffingBehavior(sniffingBehavior) {}
   ~AutoReportException();
 };
 
