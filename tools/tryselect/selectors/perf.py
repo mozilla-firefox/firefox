@@ -102,7 +102,6 @@ class PerfParser(CompareParser):
     common_groups = ["push", "preset"]
     task_configs = [
         "artifact",
-        "browsertime",
         "build-car",
         "disable-pgo",
         "env",

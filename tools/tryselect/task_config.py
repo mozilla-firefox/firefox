@@ -879,24 +879,6 @@ class GeckoProfile(TryConfig):
             return {key: value for key, value in cfg.items() if value is not None}
 
 
-class Browsertime(TryConfig):
-    arguments = [
-        [
-            ["--browsertime"],
-            {
-                "action": "store_true",
-                "help": "Use browsertime during Raptor tasks.",
-            },
-        ],
-    ]
-
-    def try_config(self, browsertime, **kwargs):
-        if browsertime:
-            return {
-                "browsertime": True,
-            }
-
-
 class DisablePgo(TryConfig):
     arguments = [
         [
@@ -1120,7 +1102,6 @@ class RepeatTests(TryConfig):
 
 all_task_configs = {
     "artifact": Artifact,
-    "browsertime": Browsertime,
     "build-car": BuildCar,
     "chemspill-prio": ChemspillPrio,
     "disable-pgo": DisablePgo,

@@ -106,7 +106,6 @@ class FuzzyParser(BaseTryParser):
     common_groups = ["push", "task", "preset"]
     task_configs = [
         "artifact",
-        "browsertime",
         "chemspill-prio",
         "disable-pgo",
         "do-not-optimize",
