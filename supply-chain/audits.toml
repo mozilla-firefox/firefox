@@ -9552,7 +9552,7 @@ end = "2026-10-01"
 criteria = "safe-to-deploy"
 user-id = 3618 # David Tolnay (dtolnay)
 start = "2019-02-28"
-end = "2026-04-30"
+end = "2027-12-07"
 
 [[trusted.serde_repr]]
 criteria = "safe-to-deploy"
