@@ -15,6 +15,7 @@
 #include "js/Value.h"
 #include "mozilla/CycleCollectedJSContext.h"
 #include "mozilla/ErrorResult.h"
+#include "mozilla/GlobalTeardownObserver.h"
 #include "mozilla/StaticPrefs_dom.h"
 #include "mozilla/dom/BindingDeclarations.h"
 #include "mozilla/dom/BodyConsumer.h"
@@ -45,6 +46,8 @@
 #include "nsDOMString.h"
 #include "nsIClassifiedChannel.h"
 #include "nsIGlobalObject.h"
+#include "nsINamed.h"
+#include "nsITimer.h"
 #include "nsJSUtils.h"
 #include "nsNetUtil.h"
 #include "nsPIDOMWindowInlines.h"
@@ -860,6 +863,77 @@ class ResolveFetchPromise : public Runnable {
   RefPtr<Response> mResponse;
 };
 
+// Keeps the promise of a fetch cancelled by its document navigating away
+// pending until the global is torn down or a timeout expires, so that it
+// doesn't settle while the navigation is pending (bug 2087124).
+// XXX sfarre: when navigation load groups are default, remove this.
+class NavigationAbortedFetch final : public GlobalTeardownObserver,
+                                     public nsITimerCallback,
+                                     public nsINamed {
+ public:
+  NS_DECL_ISUPPORTS
+
+  static bool Hold(Promise* aPromise, nsresult aErrorCode, bool aMozErrors) {
+    nsIGlobalObject* global = aPromise->GetParentObject();
+    if (!global || global->IsDying()) {
+      return false;
+    }
+    RefPtr<NavigationAbortedFetch> holder =
+        new NavigationAbortedFetch(global, aPromise, aErrorCode, aMozErrors);
+    nsresult rv = NS_NewTimerWithCallback(
+        getter_AddRefs(holder->mTimer), holder,
+        StaticPrefs::dom_fetch_navigation_abort_settle_timeout_ms(),
+        nsITimer::TYPE_ONE_SHOT, global->SerialEventTarget());
+    return NS_SUCCEEDED(rv);
+  }
+
+  void DisconnectFromOwner() override { Settle(); }
+
+  NS_IMETHOD Notify(nsITimer* aTimer) override {
+    Settle();
+    return NS_OK;
+  }
+
+  NS_IMETHOD GetName(nsACString& aName) override {
+    aName.AssignLiteral("NavigationAbortedFetch");
+    return NS_OK;
+  }
+
+ private:
+  NavigationAbortedFetch(nsIGlobalObject* aGlobal, Promise* aPromise,
+                         nsresult aErrorCode, bool aMozErrors)
+      : GlobalTeardownObserver(aGlobal),
+        mPromise(aPromise),
+        mErrorCode(aErrorCode),
+        mMozErrors(aMozErrors) {}
+  ~NavigationAbortedFetch() = default;
+
+  void Settle() {
+    RefPtr<NavigationAbortedFetch> kungFuDeathGrip = this;
+    if (mTimer) {
+      mTimer->Cancel();
+      mTimer = nullptr;
+    }
+    GlobalTeardownObserver::DisconnectFromOwner();
+    RefPtr<Promise> promise = std::move(mPromise);
+    if (!promise) {
+      return;
+    }
+    if (mMozErrors) {
+      promise->MaybeReject(mErrorCode);
+    } else {
+      promise->MaybeRejectWithTypeError<MSG_FETCH_FAILED>();
+    }
+  }
+
+  nsCOMPtr<nsITimer> mTimer;
+  RefPtr<Promise> mPromise;
+  const nsresult mErrorCode;
+  const bool mMozErrors;
+};
+
+NS_IMPL_ISUPPORTS(NavigationAbortedFetch, nsITimerCallback, nsINamed)
+
 void MainThreadFetchResolver::OnResponseAvailableInternal(
     SafeRefPtr<InternalResponse> aResponse) {
   NS_ASSERT_OWNINGTHREAD(MainThreadFetchResolver);
@@ -901,6 +975,13 @@ void MainThreadFetchResolver::OnResponseAvailableInternal(
   } else {
     if (mFetchObserver) {
       mFetchObserver->SetState(FetchState::Errored);
+    }
+
+    // Spot fix for bug 2087124.
+    if (mAbortedByNavigation &&
+        NavigationAbortedFetch::Hold(mPromise, aResponse->GetErrorCode(),
+                                     mMozErrors)) {
+      return;
     }
 
     if (mMozErrors) {
