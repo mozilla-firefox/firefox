@@ -1603,13 +1603,16 @@ bool HttpChannelParent::NeedFlowControl() {
   // By design, we won't trigger the flow control if
   // a. pref-out
   // b. the resource is from cache or partial cache
-  // c. the resource is small
+  // c. the resource is known to be small
   // Note that we served the cached resource first for partical cache, which is
   // ignored here since we only take the first ODA into consideration.
   if (gHttpHandler->SendWindowSize() == 0 || !httpChannelImpl ||
       httpChannelImpl->IsReadingFromCache() ||
       NS_FAILED(httpChannelImpl->GetContentLength(&contentLength)) ||
-      contentLength < gHttpHandler->SendWindowSize()) {
+      (contentLength < 0
+           ? !StaticPrefs::
+                 network_http_flow_control_unknown_content_length_AtStartup()
+           : contentLength < gHttpHandler->SendWindowSize())) {
     mNeedFlowControl = false;
   }
   mCacheNeedFlowControlInitialized = true;

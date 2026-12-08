@@ -15711,6 +15711,13 @@
   value: true
   mirror: always
 
+# Whether e10s flow control (see network.http.send_window_size) applies to
+# responses without a Content-Length.
+- name: network.http.flow_control_unknown_content_length
+  type: bool
+  value: true
+  mirror: once
+
 # The factor by which to increase the keepalive timeout when the
 # NS_HTTP_LARGE_KEEPALIVE flag is used for a connection
 - name: network.http.largeKeepaliveFactor

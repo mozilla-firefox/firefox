@@ -72,6 +72,7 @@ support-files = [
   "child_is_proxy_used.js",
   "child_cookie_header.js",
   "child_dns_by_type_resolve.js",
+  "child_flow_control_unknown_length.js",
   "child_veto_in_parent.js",
 ]
 
@@ -152,6 +153,12 @@ prefs = ["network.allow_raw_sockets_in_content_processes=true"]
 
 ["test_event_sink_wrap.js"]
 prefs = ["network.allow_raw_sockets_in_content_processes=true"]
+
+["test_flow_control_unknown_length.js"]
+prefs = [
+  "network.http.send_window_size=1024",
+  "network.http.flow_control_unknown_content_length=true",
+]
 
 ["test_getHost_wrap.js"]
 prefs = ["network.allow_raw_sockets_in_content_processes=true"]
