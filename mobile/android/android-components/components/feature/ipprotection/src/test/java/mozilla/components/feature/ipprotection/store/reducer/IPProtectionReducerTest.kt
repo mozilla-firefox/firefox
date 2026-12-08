@@ -33,7 +33,6 @@ import mozilla.components.feature.ipprotection.store.state.Recommended
 import mozilla.components.feature.ipprotection.store.state.Uninitialized
 import mozilla.components.feature.ipprotection.store.state.UsageQuota
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Test
 
 @OptIn(ExperimentalAndroidComponentsApi::class)
@@ -608,17 +607,18 @@ class IPProtectionReducerTest {
     }
 
     @Test
-    fun `WHEN Toggle is dispatched while unauthenticated but the account is already authenticated THEN the invalid state is rejected`() {
-        // An authenticated account with an unauthenticated service is a contradiction the state machine cannot resolve.
+    fun `WHEN Toggle is dispatched with an authenticated account and an unauthenticated service THEN the state is left untouched`() {
+        // The engine has not reported the service ready yet (AwaitingService), so the toggle is ignored.
         val state =
             buildIPProtectionState(
                 accountStatus = AccountStatus.Authenticated,
                 serviceStatus = ServiceState.Unauthenticated,
             )
 
-        assertThrows(IllegalStateException::class.java) {
-            iPProtectionReducer(state, IPProtectionAction.ActivationAction.Toggle)
-        }
+        assertEquals(
+            state,
+            iPProtectionReducer(state, IPProtectionAction.ActivationAction.Toggle),
+        )
     }
 
     @Test

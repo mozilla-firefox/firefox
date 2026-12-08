@@ -69,10 +69,6 @@ internal object ActivationReducer {
                                 accountState = state.accountState.copy(status = AccountStatus.RequestingAuthorization)
                             )
                         }
-
-                        if (status == AccountStatus.Authenticated) {
-                            throw IllegalStateException("VPN state machine is in a bad state")
-                        }
                     }
                 }
 
