@@ -26,6 +26,9 @@ prefs = [
 ["browser_dbg-reducer-cleanup-on-target-removal.js"]
 
 ["browser_dbg-reloading.js"]
+skip-if = [
+  "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && tsan", # Bug 2097040
+]
 
 ["browser_dbg-remember-expanded-scopes.js"]
 
