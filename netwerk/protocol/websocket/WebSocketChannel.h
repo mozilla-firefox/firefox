@@ -166,7 +166,7 @@ class WebSocketChannel : public BaseWebSocketChannel,
   void ReportConnectionTelemetry(nsresult aStatusCode);
 
   void StopSession(nsresult reason);
-  void DoStopSession(nsresult reason);
+  void DoStopSession(nsresult reason) MOZ_EXCLUDES(mCompressorMutex);
 
   // Returns a strong reference to mListenerMT, or nullptr if mStopped is true.
   // Acquires mMutex; caller must not hold it.
@@ -179,7 +179,13 @@ class WebSocketChannel : public BaseWebSocketChannel,
   // Caller must not hold mMutex.
   already_AddRefed<BaseWebSocketChannel::ListenerAndContextContainer>
   TakeListenerMT() MOZ_EXCLUDES(mMutex);
-  void AbortSession(nsresult reason);
+  void AbortSession(nsresult reason) MOZ_EXCLUDES(mCompressorMutex);
+  // Returns false if zlib rejects the window sizes; mPMCECompressor is then
+  // left null.
+  [[nodiscard]] bool InitPMCECompressor(bool aNoContextTakeover,
+                                        int32_t aLocalMaxWindowBits,
+                                        int32_t aRemoteMaxWindowBits)
+      MOZ_EXCLUDES(mCompressorMutex);
   void ReleaseSession();
   void CleanupConnection();
   void IncrementSessionCount();

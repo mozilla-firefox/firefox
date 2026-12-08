@@ -2120,6 +2120,8 @@ skip-if = [
 
 ["test_websocket_offline.js"]
 
+["test_websocket_pmce_window_bits.js"]
+
 ["test_websocket_protocol_handler.js"]
 
 ["test_websocket_proxy.js"]

@@ -2701,6 +2701,17 @@ static nsresult ParseWebSocketExtension(const nsACString& aExtension,
   return NS_OK;
 }
 
+bool WebSocketChannel::InitPMCECompressor(bool aNoContextTakeover,
+                                          int32_t aLocalMaxWindowBits,
+                                          int32_t aRemoteMaxWindowBits) {
+  auto compressor = std::make_unique<PMCECompression>(
+      aNoContextTakeover, aLocalMaxWindowBits, aRemoteMaxWindowBits);
+  bool active = compressor->Active();
+  MutexAutoLock lock(mCompressorMutex);
+  mPMCECompressor = active ? std::move(compressor) : nullptr;
+  return active;
+}
+
 nsresult WebSocketChannel::HandleExtensions() {
   LOG(("WebSocketChannel::HandleExtensions() %p\n", this));
 
@@ -2741,10 +2752,8 @@ nsresult WebSocketChannel::HandleExtensions() {
     serverMaxWindowBits = 15;
   }
 
-  MutexAutoLock lock(mCompressorMutex);
-  mPMCECompressor = std::make_unique<PMCECompression>(
-      clientNoContextTakeover, clientMaxWindowBits, serverMaxWindowBits);
-  if (mPMCECompressor->Active()) {
+  if (InitPMCECompressor(clientNoContextTakeover, clientMaxWindowBits,
+                         serverMaxWindowBits)) {
     LOG(
         ("WebSocketChannel::HandleExtensions: PMCE negotiated, %susing "
          "context takeover, clientMaxWindowBits=%d, "
@@ -2757,7 +2766,6 @@ nsresult WebSocketChannel::HandleExtensions() {
     LOG(
         ("WebSocketChannel::HandleExtensions: Cannot init PMCE "
          "compression object\n"));
-    mPMCECompressor = nullptr;
     AbortSession(NS_ERROR_UNEXPECTED);
     return NS_ERROR_UNEXPECTED;
   }
@@ -3814,10 +3822,8 @@ WebSocketChannel::OnTransportAvailable(nsISocketTransport* aTransport,
         serverMaxWindowBits = 15;
       }
 
-      MutexAutoLock lock(mCompressorMutex);
-      mPMCECompressor = std::make_unique<PMCECompression>(
-          serverNoContextTakeover, serverMaxWindowBits, clientMaxWindowBits);
-      if (mPMCECompressor->Active()) {
+      if (InitPMCECompressor(serverNoContextTakeover, serverMaxWindowBits,
+                             clientMaxWindowBits)) {
         LOG(
             ("WebSocketChannel::OnTransportAvailable: PMCE negotiated, %susing "
              "context takeover, serverMaxWindowBits=%d, "
@@ -3830,7 +3836,6 @@ WebSocketChannel::OnTransportAvailable(nsISocketTransport* aTransport,
         LOG(
             ("WebSocketChannel::OnTransportAvailable: Cannot init PMCE "
              "compression object\n"));
-        mPMCECompressor = nullptr;
         AbortSession(NS_ERROR_UNEXPECTED);
         return NS_ERROR_UNEXPECTED;
       }
