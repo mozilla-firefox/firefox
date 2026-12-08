@@ -2,9 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+@file:OptIn(ExperimentalGenAiApi::class)
+
 package mozilla.components.lib.llm.gemini.nano.fakes
 
 import com.google.mlkit.genai.common.DownloadStatus
+import com.google.mlkit.genai.common.ExperimentalGenAiApi
 import com.google.mlkit.genai.common.GenAiException
 import com.google.mlkit.genai.common.StreamingCallback
 import com.google.mlkit.genai.prompt.Caches
@@ -137,6 +140,14 @@ internal class FakeGenerativeModel(
         get() = TODO("Not yet implemented")
 
     override suspend fun clearImplicitCaches() {
+        TODO("Not yet implemented")
+    }
+
+    override suspend fun clearAllSessionCaches() {
+        TODO("Not yet implemented")
+    }
+
+    override suspend fun deleteSessionCache(sessionId: String): Boolean {
         TODO("Not yet implemented")
     }
 
