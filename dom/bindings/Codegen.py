@@ -19752,7 +19752,7 @@ class CGBindingRoot(CGThing):
         bindingDeclareHeaders["mozilla/EnumTypeTraits.h"] = enums
 
         hasCode = descriptors or callbackDescriptors or dictionaries or callbacks
-        bindingHeaders["mozilla/dom/BindingUtils.h"] = hasCode
+        bindingHeaders["mozilla/dom/BindingUtils.h"] = hasCode or unionStructs
         bindingHeaders["mozilla/OwningNonNull.h"] = hasCode
         bindingHeaders["<type_traits>"] = hasCode
         bindingHeaders["mozilla/dom/BindingDeclarations.h"] = not hasCode and enums
