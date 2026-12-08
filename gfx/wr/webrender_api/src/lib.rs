@@ -730,7 +730,7 @@ impl core::fmt::Debug for RenderReasons {
 }
 
 impl RenderReasons {
-    pub const NUM_BITS: u32 = 17;
+    pub const NUM_BITS: u32 = 20;
 }
 
 /// Flags to enable/disable various builtin debugging tools.

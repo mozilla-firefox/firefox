@@ -1941,7 +1941,7 @@ impl Renderer {
         // We could implement better ways to visualize this information.
         let add_markers = thread_is_being_profiled();
         for i in 0..RenderReasons::NUM_BITS {
-            let counter = profiler::RENDER_REASON_FIRST + i as usize;
+            let counter = profiler::RENDER_REASON_SCENE + i as usize;
             let mut val = 0.0;
             let reason_bit = RenderReasons::from_bits_truncate(1 << i);
             if active_doc.render_reasons.contains(reason_bit) {
