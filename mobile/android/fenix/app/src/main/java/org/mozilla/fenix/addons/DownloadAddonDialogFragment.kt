@@ -43,12 +43,12 @@ import androidx.core.graphics.drawable.toDrawable
 import androidx.fragment.compose.content
 import androidx.navigation.fragment.navArgs
 import mozilla.components.compose.base.button.TextButton
-import mozilla.components.compose.base.favicon.Favicon
 import mozilla.components.compose.base.theme.PreviewThemeProvider
 import mozilla.components.compose.base.theme.Theme
 import mozilla.components.feature.addons.R as addonsR
 import mozilla.components.support.base.android.NoObscuredTouchesDialogFragment
 import mozilla.components.ui.icons.R as iconsR
+import org.mozilla.fenix.compose.Favicon
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.theme.getThemeProvider
 

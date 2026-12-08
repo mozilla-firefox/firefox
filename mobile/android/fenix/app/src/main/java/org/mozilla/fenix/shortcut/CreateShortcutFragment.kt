@@ -13,8 +13,8 @@ import androidx.fragment.compose.content
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.selector.selectedTab
-import mozilla.components.compose.base.favicon.Favicon
 import org.mozilla.fenix.R
+import org.mozilla.fenix.compose.Favicon
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.theme.FirefoxTheme
 

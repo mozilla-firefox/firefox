@@ -16,12 +16,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import mozilla.components.browser.state.state.recover.TabState
-import mozilla.components.compose.base.list.SelectableFaviconListItem
 import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
 import mozilla.components.support.ktx.util.URLStringUtils
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
+import org.mozilla.fenix.compose.list.SelectableFaviconListItem
 import org.mozilla.fenix.theme.FirefoxTheme
 
 internal const val RECENTLY_CLOSED_ITEM_TEST_TAG = "recently_closed_item"

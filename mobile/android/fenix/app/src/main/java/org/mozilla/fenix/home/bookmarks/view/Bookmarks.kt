@@ -39,13 +39,13 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import mozilla.components.browser.icons.compose.Loader
 import mozilla.components.browser.icons.compose.Placeholder
-import mozilla.components.compose.base.favicon.Favicon
 import mozilla.components.compose.base.menu.DropdownMenu
 import mozilla.components.compose.base.menu.MenuItem
 import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.base.utils.inComposePreview
 import mozilla.components.support.ktx.util.URLStringUtils
 import org.mozilla.fenix.components.components
+import org.mozilla.fenix.compose.Favicon
 import org.mozilla.fenix.compose.Image
 import org.mozilla.fenix.home.bookmarks.Bookmark
 import org.mozilla.fenix.home.fake.FakeHomepagePreview.bookmarks

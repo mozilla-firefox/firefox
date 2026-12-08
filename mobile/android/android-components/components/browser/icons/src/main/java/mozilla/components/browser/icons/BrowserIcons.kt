@@ -18,9 +18,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.unit.Dp
 import java.lang.ref.WeakReference
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CancellationException
@@ -37,8 +34,6 @@ import kotlinx.coroutines.launch
 import mozilla.components.browser.icons.compose.IconLoaderScope
 import mozilla.components.browser.icons.compose.IconLoaderState
 import mozilla.components.browser.icons.compose.InternalIconLoaderScope
-import mozilla.components.browser.icons.compose.Placeholder
-import mozilla.components.browser.icons.compose.WithIcon
 import mozilla.components.browser.icons.decoder.ICOIconDecoder
 import mozilla.components.browser.icons.decoder.SvgIconDecoder
 import mozilla.components.browser.icons.extension.IconMessageHandler
@@ -64,7 +59,6 @@ import mozilla.components.browser.icons.utils.IconDiskCache
 import mozilla.components.browser.icons.utils.IconMemoryCache
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.store.BrowserStore
-import mozilla.components.compose.base.favicon.FaviconLoader
 import mozilla.components.concept.base.memory.MemoryConsumer
 import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.webextension.WebExtension
@@ -144,7 +138,7 @@ class BrowserIcons(
             )
             .asCoroutineDispatcher(),
     val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
-) : MemoryConsumer, FaviconLoader {
+) : MemoryConsumer {
     private val logger = Logger("BrowserIcons")
     private val maximumSize = context.pixelSizeFor(R.dimen.mozac_browser_icons_maximum_size)
     private val minimumSize = context.pixelSizeFor(R.dimen.mozac_browser_icons_minimum_size)
@@ -345,26 +339,6 @@ class BrowserIcons(
         iconLoaderScope.content()
     }
 
-    @Composable
-    override fun LoadableFavicon(
-        url: String,
-        imageUrl: String?,
-        size: Dp,
-        isPrivate: Boolean,
-        placeholder: @Composable () -> Unit,
-        content: @Composable (painter: Painter) -> Unit,
-    ) {
-        LoadableImage(
-            url = url,
-            iconResource = imageUrl?.let { IconRequest.Resource(url = it, type = IconRequest.Resource.Type.FAVICON) },
-            iconSize = size.toIconRequestSize(),
-            isPrivate = isPrivate,
-        ) {
-            Placeholder { placeholder() }
-            WithIcon { icon -> content(icon.painter) }
-        }
-    }
-
     private fun desiredSizeForRequest(request: IconRequest) =
         DesiredSize(
             targetSize = context.pixelSizeFor(request.size.dimen),
@@ -523,12 +497,4 @@ private fun process(
     processors.fold(icon) { processedIcon, processor ->
         if (processedIcon == null) return null
         processor.process(context, request, resource, processedIcon, desiredSize)
-    }
-
-@Composable
-private fun Dp.toIconRequestSize() =
-    when {
-        value <= dimensionResource(IconRequest.Size.DEFAULT.dimen).value -> IconRequest.Size.DEFAULT
-        value <= dimensionResource(IconRequest.Size.LAUNCHER.dimen).value -> IconRequest.Size.LAUNCHER
-        else -> IconRequest.Size.LAUNCHER_ADAPTIVE
     }

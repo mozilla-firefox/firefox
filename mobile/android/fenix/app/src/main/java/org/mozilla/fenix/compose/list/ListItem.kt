@@ -2,9 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-@file:Suppress("TooManyFunctions")
-
-package mozilla.components.compose.base.list
+package org.mozilla.fenix.compose.list
 
 import android.content.res.Configuration
 import android.widget.Toast
@@ -66,11 +64,11 @@ import mozilla.components.compose.base.badge.BADGE_SIZE_SMALL
 import mozilla.components.compose.base.badge.BadgedIcon
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.button.RadioButton
-import mozilla.components.compose.base.favicon.Favicon
 import mozilla.components.compose.base.modifier.thenConditional
-import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.base.theme.information
 import mozilla.components.ui.icons.R as iconsR
+import org.mozilla.fenix.compose.Favicon
+import org.mozilla.fenix.theme.FirefoxTheme
 
 private val LIST_ITEM_HEIGHT = 56.dp
 private val ICON_SIZE = 24.dp
@@ -158,7 +156,6 @@ fun TextListItem(
  * @param label The label in the list item.
  * @param url Website [url] for which the favicon will be shown.
  * @param modifier [Modifier] to be applied to the layout.
- * @param isPrivate Whether or not a private request should be used to download the favicon.
  * @param faviconShape The shape used to clip the favicon. Defaults to a slightly rounded rectangle.
  * @param labelModifier [Modifier] to be applied to the label.
  * @param description An optional description text below the label.
@@ -167,18 +164,16 @@ fun TextListItem(
  * @param onClick Called when the user clicks on the item.
  * @param onLongClick Called when the user long clicks on the item.
  * @param showDivider Whether or not to display a vertical divider line before the [IconButton] at the end.
- * @param iconPainter [Painter] used to display an icon after the list item.
- * @param iconButtonModifier [Modifier] to be applied to the icon button, if [onIconClick] is provided.
+ * @param iconPainter [Painter] used to display an [IconButton] after the list item.
+ * @param iconButtonModifier [Modifier] to be applied to the icon button.
  * @param iconDescription Content description of the icon.
- * @param onIconClick Called when the user clicks on the icon. An [IconButton] will be displayed if this is provided.
- *   Otherwise, an [Icon] will be displayed.
+ * @param onIconClick Called when the user clicks on the icon.
  */
 @Composable
 fun FaviconListItem(
     label: String,
     url: String,
     modifier: Modifier = Modifier,
-    isPrivate: Boolean = false,
     faviconShape: Shape = RoundedCornerShape(2.dp),
     labelModifier: Modifier = Modifier,
     description: String? = null,
@@ -212,12 +207,11 @@ fun FaviconListItem(
                     url = url,
                     size = ICON_SIZE,
                     shape = faviconShape,
-                    isPrivate = isPrivate,
                 )
             }
         },
         afterListItemAction = {
-            if (iconPainter == null) {
+            if (iconPainter == null || onIconClick == null) {
                 return@ListItem
             }
 
@@ -225,14 +219,16 @@ fun FaviconListItem(
                 VerticalDivider()
             }
 
-            TrailingIcon(
-                painter = iconPainter,
-                description = iconDescription,
-                tint = LocalContentColor.current,
+            IconButton(
                 onClick = onIconClick,
-                enabled = true,
-                modifier = iconButtonModifier,
-            )
+                contentDescription = iconDescription,
+                modifier = iconButtonModifier.then(Modifier.size(ICON_SIZE)),
+            ) {
+                Icon(
+                    painter = iconPainter,
+                    contentDescription = null,
+                )
+            }
         },
     )
 }
@@ -290,8 +286,8 @@ fun IconListItem(
     afterIconTint: Color = ListItemDefaults.colors().leadingContentColor,
     contentPaddingListItem: PaddingValues =
         PaddingValues(
-            horizontal = AcornTheme.layout.space.dynamic200,
-            vertical = AcornTheme.layout.space.static150,
+            horizontal = FirefoxTheme.layout.space.dynamic200,
+            vertical = FirefoxTheme.layout.space.static150,
         ),
     afterIconPainter: Painter? = null,
     afterIconDescription: String? = null,
@@ -352,7 +348,7 @@ private fun IconListItemBeforeIcon(
 }
 
 @Composable
-private fun RowScope.IconListItemAfterIcon(
+private fun IconListItemAfterIcon(
     showDivider: Boolean,
     enabled: Boolean,
     painter: Painter?,
@@ -374,24 +370,6 @@ private fun RowScope.IconListItemAfterIcon(
         VerticalDivider()
     }
 
-    TrailingIcon(
-        painter = painter,
-        description = description,
-        tint = tint,
-        onClick = onClick,
-        enabled = enabled,
-    )
-}
-
-@Composable
-private fun TrailingIcon(
-    painter: Painter,
-    description: String?,
-    tint: Color,
-    onClick: (() -> Unit)?,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-) {
     if (onClick == null) {
         Icon(
             painter = painter,
@@ -402,7 +380,7 @@ private fun TrailingIcon(
         IconButton(
             onClick = onClick,
             contentDescription = description,
-            modifier = modifier.then(Modifier.size(ICON_SIZE)),
+            modifier = Modifier.size(ICON_SIZE),
             enabled = enabled,
         ) {
             Icon(
@@ -479,16 +457,14 @@ fun RadioButtonListItem(
  * @param url Website [url] for which the favicon will be shown.
  * @param isSelected The selected state of the item.
  * @param modifier [Modifier] to be applied to the layout.
- * @param isPrivate Whether or not a private request should be used to download the favicon.
  * @param description An optional description text below the label.
  * @param faviconPainter Optional painter to use when fetching a new favicon is unnecessary.
  * @param onClick Called when the user clicks on the item.
  * @param onLongClick Called when the user long clicks on the item.
  * @param showDivider Whether or not to display a vertical divider line before the [IconButton] at the end.
- * @param iconPainter [Painter] used to display an icon after the list item.
+ * @param iconPainter [Painter] used to display an [IconButton] after the list item.
  * @param iconDescription Content description of the icon.
- * @param onIconClick Called when the user clicks on the icon. An [IconButton] will be displayed if this is provided.
- *   Otherwise, an [Icon] will be displayed.
+ * @param onIconClick Called when the user clicks on the icon.
  * @param iconSlot Slot for Composable to be used if [iconPainter] is not supplied.
  */
 @Composable
@@ -497,7 +473,6 @@ fun SelectableFaviconListItem(
     url: String,
     isSelected: Boolean,
     modifier: Modifier = Modifier,
-    isPrivate: Boolean = false,
     description: String? = null,
     faviconPainter: Painter? = null,
     onClick: (() -> Unit)? = null,
@@ -525,25 +500,36 @@ fun SelectableFaviconListItem(
                             modifier = Modifier.size(ICON_SIZE),
                         )
                     } else {
-                        Favicon(
-                            url = url,
-                            size = ICON_SIZE,
-                            isPrivate = isPrivate,
-                        )
+                        Favicon(url = url, size = ICON_SIZE)
                     }
                 },
             )
         },
         afterListItemAction = {
-            SelectableListItemAfterIcon(
-                showDivider = showDivider,
-                enabled = true,
-                painter = iconPainter,
-                description = iconDescription,
-                tint = ListItemDefaults.colors().trailingContentColor,
-                onClick = onIconClick,
-                iconSlot = iconSlot,
-            )
+            if ((iconPainter == null || onIconClick == null) && iconSlot == null) {
+                return@ListItem
+            }
+
+            if (showDivider) {
+                VerticalDivider()
+            }
+
+            when {
+                iconPainter != null && onIconClick != null -> {
+                    IconButton(
+                        onClick = onIconClick,
+                        contentDescription = iconDescription,
+                        modifier = Modifier.size(ICON_SIZE),
+                    ) {
+                        Icon(
+                            painter = iconPainter,
+                            contentDescription = null,
+                            tint = ListItemDefaults.colors().trailingContentColor,
+                        )
+                    }
+                }
+                iconSlot != null -> iconSlot()
+            }
         },
     )
 }
@@ -579,6 +565,7 @@ fun SelectableFaviconListItem(
  * @param iconSlot Optional Composable slot to be displayed after the list item if [afterIconPainter] is not supplied.
  */
 @Composable
+@Suppress("CognitiveComplexMethod")
 fun SelectableIconListItem(
     label: String,
     isSelected: Boolean,
@@ -625,48 +612,43 @@ fun SelectableIconListItem(
             )
         },
         afterListItemAction = {
-            SelectableListItemAfterIcon(
-                showDivider = showDivider,
-                enabled = enabled,
-                painter = afterIconPainter,
-                description = afterIconDescription,
-                tint = if (enabled) afterIconTint else colors.disabledTrailingContentColor,
-                onClick = onAfterIconClick,
-                iconSlot = iconSlot,
-            )
+            if (afterIconPainter == null && iconSlot == null) {
+                return@ListItem
+            }
+
+            val tint = if (enabled) afterIconTint else colors.disabledTrailingContentColor
+
+            if (showDivider) {
+                VerticalDivider()
+            }
+
+            when {
+                afterIconPainter != null -> {
+                    if (onAfterIconClick == null) {
+                        Icon(
+                            painter = afterIconPainter,
+                            contentDescription = afterIconDescription,
+                            tint = tint,
+                        )
+                    } else {
+                        IconButton(
+                            onClick = onAfterIconClick,
+                            contentDescription = afterIconDescription,
+                            modifier = Modifier.size(ICON_SIZE),
+                            enabled = enabled,
+                        ) {
+                            Icon(
+                                painter = afterIconPainter,
+                                contentDescription = null,
+                                tint = tint,
+                            )
+                        }
+                    }
+                }
+                iconSlot != null -> iconSlot()
+            }
         },
     )
-}
-
-@Composable
-private fun RowScope.SelectableListItemAfterIcon(
-    showDivider: Boolean,
-    enabled: Boolean,
-    painter: Painter?,
-    description: String?,
-    tint: Color,
-    onClick: (() -> Unit)?,
-    iconSlot: (@Composable () -> Unit)?,
-) {
-    if (painter == null && iconSlot == null) {
-        return
-    }
-
-    if (showDivider) {
-        VerticalDivider()
-    }
-
-    when {
-        painter != null ->
-            TrailingIcon(
-                painter = painter,
-                description = description,
-                tint = tint,
-                onClick = onClick,
-                enabled = enabled,
-            )
-        iconSlot != null -> iconSlot()
-    }
 }
 
 /**
@@ -790,8 +772,8 @@ private fun ListItem(
     onLongClick: (() -> Unit)? = null,
     contentPadding: PaddingValues =
         PaddingValues(
-            horizontal = AcornTheme.layout.space.dynamic200,
-            vertical = AcornTheme.layout.space.static150,
+            horizontal = FirefoxTheme.layout.space.dynamic200,
+            vertical = FirefoxTheme.layout.space.static150,
         ),
     belowListItemContent: @Composable ColumnScope.() -> Unit = {},
     beforeListItemAction: @Composable RowScope.() -> Unit = {},
@@ -826,7 +808,7 @@ private fun ListItem(
                     )
                     .padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),
+            horizontalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static200),
         ) {
             beforeListItemAction()
 
@@ -867,7 +849,7 @@ private fun ListItemContent(
             modifier = labelModifier,
             color = if (enabled) colors.contentColor else colors.disabledContentColor,
             overflow = labelOverflow,
-            style = AcornTheme.typography.subtitle1.copy(hyphens = Hyphens.Auto),
+            style = FirefoxTheme.typography.subtitle1.copy(hyphens = Hyphens.Auto),
             maxLines = maxLabelLines,
         )
 
@@ -877,7 +859,7 @@ private fun ListItemContent(
                 color = if (enabled) colors.supportingContentColor else colors.disabledContentColor,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = maxDescriptionLines,
-                style = AcornTheme.typography.body2,
+                style = FirefoxTheme.typography.body2,
             )
         }
 
@@ -888,7 +870,7 @@ private fun ListItemContent(
 @Composable
 @Preview(name = "TextListItem", uiMode = Configuration.UI_MODE_NIGHT_YES)
 private fun TextListItemPreview() {
-    AcornTheme {
+    FirefoxTheme {
         Box(Modifier.background(MaterialTheme.colorScheme.surface)) {
             TextListItem(label = "Label only")
 
@@ -903,7 +885,7 @@ private fun TextListItemPreview() {
 @Composable
 @Preview(name = "TextListItem with a description", uiMode = Configuration.UI_MODE_NIGHT_YES)
 private fun TextListItemWithDescriptionPreview() {
-    AcornTheme {
+    FirefoxTheme {
         Surface {
             Column {
                 TextListItem(
@@ -924,7 +906,7 @@ private fun TextListItemWithDescriptionPreview() {
 @Composable
 @Preview(name = "TextListItem with a right icon", uiMode = Configuration.UI_MODE_NIGHT_YES)
 private fun TextListItemWithIconPreview() {
-    AcornTheme {
+    FirefoxTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             val context = LocalContext.current
             TextListItem(
@@ -952,10 +934,11 @@ private fun TextListItemWithIconPreview() {
     }
 }
 
+@Suppress("LongMethod")
 @Composable
 @PreviewLightDark
 private fun IconListItemPreview() {
-    AcornTheme {
+    FirefoxTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             IconListItem(
                 label = "Left icon list item",
@@ -988,15 +971,7 @@ private fun IconListItemPreview() {
                 beforeIconDescription = "click me",
                 isBeforeIconHighlighted = true,
             )
-        }
-    }
-}
 
-@Composable
-@PreviewLightDark
-private fun IconListItemWithAfterIconPreview() {
-    AcornTheme {
-        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             IconListItem(
                 label = "Left icon list item + right icon",
                 onClick = {},
@@ -1019,29 +994,42 @@ private fun IconListItemWithAfterIconPreview() {
             )
 
             IconListItem(
-                label = "Colorful icon list item",
-                enabled = true,
+                label = "Left icon list item + right icon (disabled)",
+                enabled = false,
                 onClick = {},
-                beforeIconTint = Color.Unspecified,
-                beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_shield_slash_multicolor_24),
+                beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_folder_24),
                 beforeIconDescription = "click me",
                 afterIconPainter = painterResource(iconsR.drawable.mozac_ic_chevron_right_24),
                 afterIconDescription = null,
             )
-        }
-    }
-}
 
-@Composable
-@PreviewLightDark
-private fun IconListItemDisabledPreview() {
-    AcornTheme {
-        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+            IconListItem(
+                label = "Left icon list item highlighted + right icon (disabled)",
+                enabled = false,
+                onClick = {},
+                beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_folder_24),
+                beforeIconDescription = "click me",
+                afterIconPainter = painterResource(iconsR.drawable.mozac_ic_chevron_right_24),
+                afterIconDescription = null,
+                isBeforeIconHighlighted = true,
+            )
+
             IconListItem(
                 label = "Left icon list item + right icon (disabled)",
                 enabled = false,
                 onClick = {},
                 beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_folder_24),
+                beforeIconDescription = "click me",
+                afterIconPainter = painterResource(iconsR.drawable.mozac_ic_chevron_right_24),
+                afterIconDescription = null,
+            )
+
+            IconListItem(
+                label = "Colorful icon list item",
+                enabled = true,
+                onClick = {},
+                beforeIconTint = Color.Unspecified,
+                beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_shield_slash_multicolor_24),
                 beforeIconDescription = "click me",
                 afterIconPainter = painterResource(iconsR.drawable.mozac_ic_chevron_right_24),
                 afterIconDescription = null,
@@ -1067,7 +1055,7 @@ private fun IconListItemDisabledPreview() {
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 private fun IconListItemWithAfterListActionPreview() {
-    AcornTheme {
+    FirefoxTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             val context = LocalContext.current
             IconListItem(
@@ -1088,7 +1076,7 @@ private fun IconListItemWithAfterListActionPreview() {
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 private fun FaviconListItemPreview() {
-    AcornTheme {
+    FirefoxTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             val context = LocalContext.current
             FaviconListItem(
@@ -1125,7 +1113,7 @@ private fun FaviconListItemPreview() {
 private fun RadioButtonListItemPreview() {
     val radioOptions = listOf("Radio button first item", "Radio button second item", "Radio button third item")
     val (selectedOption, onOptionSelected) = remember { mutableStateOf(radioOptions[1]) }
-    AcornTheme {
+    FirefoxTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             radioOptions.forEach { text ->
                 RadioButtonListItem(
@@ -1158,7 +1146,6 @@ private data class SelectableFaviconListItemPreviewState(
     val onClick: (() -> Unit)? = {},
     val onLongClick: (() -> Unit)? = {},
     val showFaviconAfter: Boolean = false,
-    val showDivider: Boolean = false,
     val iconRes: Int? = null,
     val onIconClick: (() -> Unit)? = {},
 )
@@ -1185,12 +1172,6 @@ private class SelectableFaviconListItemParameterProvider :
                     iconRes = iconsR.drawable.mozac_ic_more_vertical_round_24,
                 ),
                 SelectableFaviconListItemPreviewState(
-                    label = "Favicon + divider + right icon",
-                    faviconRes = iconsR.drawable.mozac_ic_collection_24,
-                    showDivider = true,
-                    iconRes = iconsR.drawable.mozac_ic_more_vertical_round_24,
-                ),
-                SelectableFaviconListItemPreviewState(
                     label = "Favicon + painter",
                     faviconRes = iconsR.drawable.mozac_ic_collection_24,
                 ),
@@ -1210,7 +1191,7 @@ private fun SelectableFaviconListItemPreview(
     val faviconPainter = state.faviconRes?.let { painterResource(it) }
     val iconPainter = state.iconRes?.let { painterResource(it) }
 
-    AcornTheme {
+    FirefoxTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             SelectableFaviconListItem(
                 label = state.label,
@@ -1220,7 +1201,7 @@ private fun SelectableFaviconListItemPreview(
                 faviconPainter = faviconPainter,
                 onClick = state.onClick,
                 onLongClick = state.onLongClick,
-                showDivider = state.showDivider,
+                showDivider = false,
                 iconPainter = iconPainter,
                 onIconClick = {},
             )
@@ -1230,8 +1211,9 @@ private fun SelectableFaviconListItemPreview(
 
 @Composable
 @Preview(name = "SelectableIconListItem", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Suppress("LongMethod")
 private fun SelectableIconListItemPreview() {
-    AcornTheme {
+    FirefoxTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             SelectableIconListItem(
                 label = "Left icon list item",
@@ -1266,15 +1248,7 @@ private fun SelectableIconListItemPreview() {
                 beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_folder_24),
                 beforeIconDescription = "click me",
             )
-        }
-    }
-}
 
-@Composable
-@Preview(name = "SelectableIconListItem with a right icon", uiMode = Configuration.UI_MODE_NIGHT_YES)
-private fun SelectableIconListItemWithAfterIconPreview() {
-    AcornTheme {
-        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             SelectableIconListItem(
                 label = "Left icon list item + right icon",
                 isSelected = false,
@@ -1334,7 +1308,7 @@ private fun SelectableIconListItemWithAfterIconPreview() {
 @Composable
 @PreviewLightDark
 private fun SelectableListItemPreview() {
-    AcornTheme {
+    FirefoxTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             SelectableListItem(
                 label = "Selected item",
@@ -1413,9 +1387,9 @@ private fun SelectableListItemPreview() {
 @Composable
 @PreviewLightDark
 private fun IconListItemBeforeIconPreview() {
-    AcornTheme {
+    FirefoxTheme {
         Surface {
-            Row(modifier = Modifier.padding(all = AcornTheme.layout.space.static100)) {
+            Row(modifier = Modifier.padding(all = FirefoxTheme.layout.space.static100)) {
                 IconListItemBeforeIcon(
                     isHighlighted = false,
                     painter = painterResource(iconsR.drawable.mozac_ic_shield_slash_multicolor_24),
