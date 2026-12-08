@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.352
- * pdfjsBuild = ea8857447
+ * pdfjsVersion = 7.0.359
+ * pdfjsBuild = 7c583ba16
  */
 /******/ var __webpack_modules__ = ({
 
@@ -12444,15 +12444,18 @@ class Page {
   }) {
     const contentStreamPromise = this.getContentStream();
     const resourcesPromise = this.loadResources(core_utils.RESOURCES_KEYS_TEXT_CONTENT);
-    const langPromise = this.pdfManager.ensureCatalog("lang");
-    const [contentStream,, lang] = await Promise.all([contentStreamPromise, resourcesPromise, langPromise]);
+    const [contentStream,, lang, structTreeRoot] = await Promise.all([contentStreamPromise, resourcesPromise, this.pdfManager.ensureCatalog("lang"), this.pdfManager.ensureCatalog("structTreeRoot")]);
     const resources = await this.#getMergedResources(contentStream.dict, core_utils.RESOURCES_KEYS_TEXT_CONTENT);
     const partialEvaluator = this._createPartialEvaluator(handler);
     const textExtraction = new text_extraction.TextExtraction(sink, {
       idFactory: includeTextLayerFonts ? this._localIdFactory : null,
       buffered: true,
       debugFonts: this.evaluatorOptions.debugTextLayerFonts,
-      intersector
+      intersector,
+      loadStructActualText: structTreeRoot?.parentTree ? (method, key) => this.pdfManager.ensure(structTreeRoot, method, [key]).catch(reason => {
+        (0,util.warn)(`extractTextContent - ignoring ActualText: "${reason}".`);
+        return null;
+      }) : null
     });
     await partialEvaluator.getTextContent({
       stream: contentStream,
@@ -12462,7 +12465,8 @@ class Page {
       enableNormalization,
       sink: textExtraction,
       viewBox: this.view,
-      lang
+      lang,
+      structParents: this.pageDict.get("StructParents")
     });
     textExtraction.send();
   }
@@ -17247,7 +17251,10 @@ class PartialEvaluator {
     enableNormalization = true,
     keepWhiteSpace = false,
     prevRefs = null,
-    markedContentScope = ""
+    markedContentScope = "",
+    structParents = null,
+    structParent = null,
+    structActualTexts = null
   }) {
     if (stream.isAsync) {
       const bytes = await stream.asyncGetBytes();
@@ -17264,11 +17271,18 @@ class PartialEvaluator {
       }
       seenRefs.put(objId);
     }
+    const {
+      loadStructActualText
+    } = textExtraction;
+    if (loadStructActualText && Number.isInteger(structParents)) {
+      structActualTexts = await loadStructActualText("getActualTexts", structParents);
+    }
+    const itemActualText = loadStructActualText && Number.isInteger(structParent) ? await loadStructActualText("getActualText", structParent) : null;
     resources ||= primitives.Dict.empty;
     stateManager ||= new StateManager(new TextState());
     let markedContentLevel = 0;
     let textMarkedContentLevel = null;
-    let actualText = null;
+    let actualText = textExtraction.createActualText(itemActualText?.text, 0, enableNormalization, itemActualText);
     const textContent = {
       items: [],
       styles: Object.create(null),
@@ -17449,6 +17463,13 @@ class PartialEvaluator {
         }
       }
     }
+    function closeContent() {
+      closeMarkedContent();
+      if (actualText) {
+        actualText.emit(textRuns);
+        textRuns.flush();
+      }
+    }
     function collectTextContent() {
       if (textContent.items.length === 0) {
         return;
@@ -17621,7 +17642,8 @@ class PartialEvaluator {
                 xObjStateManager.transform(matrix);
               }
               const localResources = dict.get("Resources");
-              const xObjMarkedContentScope = Number.isInteger(dict.get("StructParents")) && dict.objId ? `_x${dict.objId}` : markedContentScope;
+              const xObjStructParents = dict.get("StructParents");
+              const hasLocalMcids = Number.isInteger(xObjStructParents) && !!dict.objId;
               collectTextContent();
               const {
                 chunkCount
@@ -17639,7 +17661,10 @@ class PartialEvaluator {
                 enableNormalization,
                 keepWhiteSpace,
                 prevRefs: seenRefs,
-                markedContentScope: xObjMarkedContentScope
+                markedContentScope: hasLocalMcids ? `_x${dict.objId}` : markedContentScope,
+                structParents: hasLocalMcids ? xObjStructParents : null,
+                structParent: dict.get("StructParent"),
+                structActualTexts
               }).then(function () {
                 if (textExtraction.chunkCount === chunkCount) {
                   emptyXObjectCache.set(name, dict.objId, true);
@@ -17701,16 +17726,14 @@ class PartialEvaluator {
               markedContentLevel++;
               const hasProps = fn === util.OPS.beginMarkedContentProps;
               const props = hasProps && (!actualText || enableMarkedContent) ? (0,evaluator_utils.getMarkedContentProps)(args[1], resources) : null;
+              const mcid = enableMarkedContent || structActualTexts ? props?.get("MCID") : null;
               if (!actualText) {
-                const replacement = props?.get("ActualText");
-                if (typeof replacement === "string") {
-                  actualText = textExtraction.createActualText(replacement, markedContentLevel, enableNormalization);
-                }
+                const entry = structActualTexts?.get(mcid);
+                actualText = textExtraction.createActualText(entry?.text ?? props?.get("ActualText"), markedContentLevel, enableNormalization, entry);
               }
               if (enableMarkedContent) {
                 const tag = args[0] instanceof primitives.Name ? args[0].name : null;
                 if (hasProps) {
-                  const mcid = props?.get("MCID");
                   textContent.items.push({
                     type: "beginMarkedContentProps",
                     id: Number.isInteger(mcid) ? `${self.idFactory.getPageObjId()}${markedContentScope}_mc${mcid}` : null,
@@ -17734,7 +17757,7 @@ class PartialEvaluator {
         next(deferred);
         return;
       }
-      closeMarkedContent();
+      closeContent();
       collectTextContent();
       resolve();
     }).catch(reason => {
@@ -17743,7 +17766,7 @@ class PartialEvaluator {
       }
       if (this.options.ignoreErrors) {
         (0,util.warn)(`getTextContent - ignoring errors during "${task.name}" ` + `task: "${reason}".`);
-        closeMarkedContent();
+        closeContent();
         collectTextContent();
         return;
       }
@@ -17816,19 +17839,16 @@ class PartialEvaluator {
       baseEncodingName = null;
     }
     if (baseEncodingName === "WinAnsiEncoding" && nonEmbeddedFont && properties.name?.charCodeAt(0) >= 0xb7) {
-      const fontName = properties.name;
-      const chineseFontNames = ["\xCB\xCE\xCC\xE5", "\xBA\xDA\xCC\xE5", "\xBF\xAC\xCC\xE5", "\xB7\xC2\xCB\xCE", "\xBF\xAC\xCC\xE5_GB2312", "\xB7\xC2\xCB\xCE_GB2312", "\xC1\xA5\xCA\xE9", "\xD0\xC2\xCB\xCE", "\xB7\xC2\xCB\xCE\xCC\xE5", "\xD0\xA1\xB1\xEA\xCB\xCE"];
-      if (chineseFontNames.includes(fontName)) {
+      const chineseFontNames = ["\xCB\xCE\xCC\xE5", "\xBA\xDA\xCC\xE5", "\xBF\xAC\xCC\xE5", "\xB7\xC2\xCB\xCE", "\xBF\xAC\xCC\xE5-GB2312", "\xB7\xC2\xCB\xCE-GB2312", "\xC1\xA5\xCA\xE9", "\xD0\xC2\xCB\xCE", "\xB7\xC2\xCB\xCE\xCC\xE5", "\xD0\xA1\xB1\xEA\xCB\xCE"];
+      if (chineseFontNames.includes((0,fonts_utils.normalizeFontName)(properties.name))) {
         baseEncodingName = null;
-        properties.defaultEncoding = "Adobe-GB1-UCS2";
         properties.composite = true;
-        properties.cidEncoding = primitives.Name.get("GBK-EUC-H");
-        const cMap = await CMapFactory.create({
-          encoding: properties.cidEncoding,
+        properties.cidEncoding = "GBK-EUC-H";
+        properties.cMap = await CMapFactory.create({
+          encoding: primitives.Name.get(properties.cidEncoding),
           fetchBuiltInCMap: this._fetchBuiltInCMapBound,
           useCMap: null
         });
-        properties.cMap = cMap;
         properties.vertical = properties.cMap.vertical;
         properties.cidSystemInfo = {
           registry: "Adobe",
@@ -17874,7 +17894,6 @@ class PartialEvaluator {
     if (cidToGidBytes) {
       properties.cidToGidMap = this.readCidToGidMap(cidToGidBytes, builtToUnicode);
     }
-    return properties;
   }
   _simpleFontToUnicode(properties, forceGlyphs = false) {
     ;(0,util.assert)(!properties.composite, "Must be a simple font.");
@@ -18067,20 +18086,46 @@ class PartialEvaluator {
     }
     return map;
   }
-  extractWidths(dict, descriptor, properties) {
+  extractWidths(dict, descriptor, properties, {
+    isCIDFont = false,
+    baseFontMetrics
+  } = {}) {
     const xref = this.xref;
+    const {
+      composite,
+      firstChar,
+      cMap,
+      vertical
+    } = properties;
+    const simpleWidths = isCIDFont ? null : dict.get("Widths");
+    const hasSimpleWidths = Array.isArray(simpleWidths);
     let glyphsWidths = [];
+    if (hasSimpleWidths) {
+      for (const [index, entry] of simpleWidths.entries()) {
+        const width = xref.fetchIfRef(entry);
+        const charCode = firstChar + index;
+        const widthCode = cMap ? cMap.lookup(charCode) : charCode;
+        if (typeof width === "number" && Number.isInteger(widthCode)) {
+          glyphsWidths[widthCode] = width;
+        }
+      }
+    }
+    if (!composite && baseFontMetrics) {
+      properties.defaultWidth = baseFontMetrics.defaultWidth;
+      properties.widths = hasSimpleWidths ? glyphsWidths : this.buildCharCodeToWidth(baseFontMetrics.widths, properties);
+      return;
+    }
     let defaultWidth = 0;
     const glyphsVMetrics = [];
     let defaultVMetrics;
-    if (properties.composite) {
+    if (composite) {
       const dw = dict.get("DW");
       defaultWidth = typeof dw === "number" ? Math.ceil(dw) : 1000;
-      const widths = dict.get("W");
+      const widths = hasSimpleWidths ? null : dict.get("W");
       if (Array.isArray(widths)) {
         for (let i = 0, ii = widths.length; i < ii; i++) {
           let start = xref.fetchIfRef(widths[i++]);
-          if (!Number.isInteger(start)) {
+          if (!Number.isSafeInteger(start)) {
             break;
           }
           const code = xref.fetchIfRef(widths[i]);
@@ -18092,7 +18137,7 @@ class PartialEvaluator {
               }
               start++;
             }
-          } else if (Number.isInteger(code)) {
+          } else if (Number.isSafeInteger(code)) {
             const width = xref.fetchIfRef(widths[++i]);
             if (typeof width !== "number") {
               continue;
@@ -18105,7 +18150,7 @@ class PartialEvaluator {
           }
         }
       }
-      if (properties.vertical) {
+      if (vertical) {
         const dw2 = dict.getArray("DW2");
         let vmetrics = (0,core_utils.isNumberArray)(dw2, 2) ? dw2 : [(/* inlined export .DEFAULT_VERTICAL_ORIGIN_Y */880), -(/* inlined export .DEFAULT_VERTICAL_ADVANCE */1000)];
         defaultVMetrics = [vmetrics[1], defaultWidth * 0.5, vmetrics[0]];
@@ -18113,7 +18158,7 @@ class PartialEvaluator {
         if (Array.isArray(vmetrics)) {
           for (let i = 0, ii = vmetrics.length; i < ii; i++) {
             let start = xref.fetchIfRef(vmetrics[i++]);
-            if (!Number.isInteger(start)) {
+            if (!Number.isSafeInteger(start)) {
               break;
             }
             const code = xref.fetchIfRef(vmetrics[i]);
@@ -18125,7 +18170,7 @@ class PartialEvaluator {
                 }
                 start++;
               }
-            } else if (Number.isInteger(code)) {
+            } else if (Number.isSafeInteger(code)) {
               const vmetric = [xref.fetchIfRef(vmetrics[++i]), xref.fetchIfRef(vmetrics[++i]), xref.fetchIfRef(vmetrics[++i])];
               if (!(0,core_utils.isNumberArray)(vmetric, null)) {
                 continue;
@@ -18139,53 +18184,37 @@ class PartialEvaluator {
           }
         }
       }
+    } else if (hasSimpleWidths) {
+      const missingWidth = descriptor.get("MissingWidth");
+      defaultWidth = typeof missingWidth === "number" ? missingWidth : 0;
     } else {
-      const widths = dict.get("Widths");
-      if (Array.isArray(widths)) {
-        let j = properties.firstChar;
-        for (const w of widths) {
-          const width = xref.fetchIfRef(w);
-          if (typeof width === "number") {
-            glyphsWidths[j] = width;
-          }
-          j++;
-        }
-        const missingWidth = descriptor.get("MissingWidth");
-        defaultWidth = typeof missingWidth === "number" ? missingWidth : 0;
-      } else {
-        const baseFontName = dict.get("BaseFont");
-        if (baseFontName instanceof primitives.Name) {
-          const metrics = this.getBaseFontMetrics(baseFontName.name);
-          glyphsWidths = this.buildCharCodeToWidth(metrics.widths, properties);
-          defaultWidth = metrics.defaultWidth;
-        }
+      const baseFontName = dict.get("BaseFont");
+      if (baseFontName instanceof primitives.Name) {
+        const metrics = this.getBaseFontMetrics(baseFontName.name);
+        glyphsWidths = this.buildCharCodeToWidth(metrics.widths, properties);
+        defaultWidth = metrics.defaultWidth;
       }
     }
-    let isMonospace = true;
+    properties.defaultWidth = defaultWidth;
+    properties.widths = glyphsWidths;
+    properties.defaultVMetrics = defaultVMetrics;
+    properties.vmetrics = glyphsVMetrics;
+    properties.flags |= fonts_utils.FontFlags.FixedPitch;
+    if (composite && hasSimpleWidths) {
+      return;
+    }
     let firstWidth = defaultWidth;
     for (const glyph in glyphsWidths) {
       const glyphWidth = glyphsWidths[glyph];
       if (!glyphWidth) {
         continue;
       }
-      if (!firstWidth) {
-        firstWidth = glyphWidth;
-        continue;
-      }
+      firstWidth ||= glyphWidth;
       if (firstWidth !== glyphWidth) {
-        isMonospace = false;
+        properties.flags &= ~fonts_utils.FontFlags.FixedPitch;
         break;
       }
     }
-    if (isMonospace) {
-      properties.flags |= fonts_utils.FontFlags.FixedPitch;
-    } else {
-      properties.flags &= ~fonts_utils.FontFlags.FixedPitch;
-    }
-    properties.defaultWidth = defaultWidth;
-    properties.widths = glyphsWidths;
-    properties.defaultVMetrics = defaultVMetrics;
-    properties.vmetrics = glyphsVMetrics;
   }
   isSerifFont(baseFontName) {
     const fontNameWoStyle = baseFontName.split("-", 1)[0];
@@ -18384,8 +18413,6 @@ class PartialEvaluator {
           name: baseFontName,
           loadedName,
           systemFontInfo: null,
-          widths: metrics.widths,
-          defaultWidth: metrics.defaultWidth,
           isSimulatedFlags: true,
           flags,
           firstChar,
@@ -18396,26 +18423,14 @@ class PartialEvaluator {
           italicAngle: 0,
           isType3Font
         };
-        const widths = dict.get("Widths");
         if (this.options.useSystemFonts) {
           properties.systemFontInfo = getFontSubstitution(this.systemFontCache, this.idFactory, baseFontName, (0,standard_fonts.getStandardFontName)(baseFontName), type);
         }
-        const newProperties = await this.extractDataStructures(dict, properties);
-        if (Array.isArray(widths)) {
-          const glyphWidths = [];
-          let j = firstChar;
-          for (const w of widths) {
-            const width = this.xref.fetchIfRef(w);
-            if (typeof width === "number") {
-              glyphWidths[j] = width;
-            }
-            j++;
-          }
-          newProperties.widths = glyphWidths;
-        } else {
-          newProperties.widths = this.buildCharCodeToWidth(metrics.widths, newProperties);
-        }
-        return new fonts.Font(baseFontName, null, newProperties, this.options);
+        await this.extractDataStructures(dict, properties);
+        this.extractWidths(dict, primitives.Dict.empty, properties, {
+          baseFontMetrics: metrics
+        });
+        return new fonts.Font(baseFontName, null, properties, this.options);
       }
     }
     let fontName = descriptor.get("FontName");
@@ -18569,9 +18584,11 @@ class PartialEvaluator {
       properties.cMap = cMap;
       properties.vertical = properties.cMap.vertical;
     }
-    const newProperties = await this.extractDataStructures(dict, properties);
-    this.extractWidths(dict, descriptor, newProperties);
-    const font = new fonts.Font(fontName.name, fontFile, newProperties, this.options);
+    await this.extractDataStructures(dict, properties);
+    this.extractWidths(dict, descriptor, properties, {
+      isCIDFont: composite
+    });
+    const font = new fonts.Font(fontName.name, fontFile, properties, this.options);
     if (font.missingFile && !font.systemFontInfo && !isType3Font && this.options.useSystemFonts) {
       const standardFontName = (0,standard_fonts.getStandardFontName)(fontName.name);
       const substitution = getFontSubstitution(this.systemFontCache, this.idFactory, fontName.name, standardFontName, type);
@@ -42923,6 +42940,9 @@ class StructTreeRoot {
   parentTree = null;
   roleMap = new Map();
   structParentIds = null;
+  #actualTexts = null;
+  #computeActualTexts = null;
+  #elementActualTexts = null;
   #elementsByPage = null;
   constructor(xref, rootDict, rootRef) {
     this.xref = xref;
@@ -42961,6 +42981,54 @@ class StructTreeRoot {
       }
     }
     return this.kidRefToPosition ? this.kidRefToPosition.get(kidRef) ?? NaN : -1;
+  }
+  getActualTexts(structParents) {
+    return (this.#actualTexts ??= new Map()).getOrInsertComputed(structParents, this.#computeActualTexts ??= this.#buildActualTexts.bind(this));
+  }
+  #buildActualTexts(structParents) {
+    const parents = this.parentTree.get(structParents);
+    let actualTexts = null;
+    if (Array.isArray(parents)) {
+      for (const [mcid, parent] of parents.entries()) {
+        const entry = this.#getElementActualText(parent);
+        if (entry) {
+          (actualTexts ??= new Map()).set(mcid, entry);
+        }
+      }
+    }
+    return actualTexts;
+  }
+  getActualText(structParent) {
+    return this.#getElementActualText(this.parentTree.get(structParent));
+  }
+  #getElementActualText(parent) {
+    const cache = this.#elementActualTexts ??= new WeakMap();
+    const ancestors = new Set();
+    let entry = null;
+    for (let dict = this.xref.fetchIfRef(parent); dict instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Dict && dict !== this.dict; dict = dict.get("P")) {
+      const cached = cache.get(dict);
+      if (cached !== undefined) {
+        entry = cached;
+        break;
+      }
+      if (ancestors.has(dict)) {
+        entry = false;
+        break;
+      }
+      ancestors.add(dict);
+    }
+    for (const dict of [...ancestors].reverse()) {
+      if (entry === null) {
+        const text = dict.get("ActualText");
+        if (typeof text === "string") {
+          entry = {
+            text
+          };
+        }
+      }
+      cache.set(dict, entry);
+    }
+    return entry || null;
   }
   getElementsForPage(pageRef) {
     if (!this.#elementsByPage) {
@@ -44832,14 +44900,21 @@ function getLineShift(from, fromRise, to, toRise, pa, pb, baselineLength) {
     dy = to[5] - from[5] - (toRise[1] - fromRise[1]);
   return (dy * pa - dx * pb) / baselineLength;
 }
+function createActualTextState() {
+  return {
+    emitted: false
+  };
+}
 class ActualText {
   #first = null;
   #positions;
   #start = 0;
   #end = 0;
-  constructor(text, level, collectCenters) {
+  #state;
+  constructor(text, level, collectCenters, state = null) {
     this.text = text;
     this.level = level;
+    this.#state = state;
     this.#positions = collectCenters ? {
       chars: [...text],
       centers: []
@@ -44897,14 +44972,17 @@ class ActualText {
     }
   }
   emit(textRuns) {
-    if (!this.#first) {
+    if (!this.#first || this.#state?.emitted) {
       return;
     }
     if (/^\s+$/.test(this.text)) {
       textRuns.addSpace();
-      return;
+    } else {
+      textRuns.addActualText(this.#first, this.text, this.#start, this.#end - this.#start, this.#positions);
     }
-    textRuns.addActualText(this.#first, this.text, this.#start, this.#end - this.#start, this.#positions);
+    if (this.#state) {
+      this.#state.emitted = true;
+    }
   }
 }
 class TextRuns {
@@ -45745,6 +45823,7 @@ class TextExtraction {
   #buffered;
   #content = null;
   #fonts = new Map();
+  #actualTextStates = null;
   #intersector;
   #sink;
   chunkCount = 0;
@@ -45752,11 +45831,13 @@ class TextExtraction {
     idFactory = null,
     buffered = false,
     debugFonts = false,
-    intersector = null
+    intersector = null,
+    loadStructActualText = null
   } = {}) {
     this.#sink = sink;
     this.#intersector = intersector;
     this.#buffered = buffered || !!idFactory;
+    this.loadStructActualText = loadStructActualText;
     this.fonts = idFactory ? new TextLayerFonts(idFactory, debugFonts) : null;
   }
   ensureNotCancelled() {
@@ -45764,9 +45845,16 @@ class TextExtraction {
       throw new util.AbortException("Text content stream cancelled.");
     }
   }
-  createActualText(replacement, level, enableNormalization) {
+  createActualText(replacement, level, enableNormalization, structEntry = null) {
+    if (typeof replacement !== "string") {
+      return null;
+    }
+    const state = structEntry ? (this.#actualTextStates ??= new Map()).getOrInsertComputed(structEntry, createActualTextState) : null;
+    if (state?.emitted) {
+      return new ActualText("", level, false);
+    }
     const text = (0,string_utils.stringToPDFString)(replacement).replaceAll(/[\t\n\v\f\r\u0085\p{Zl}\p{Zp}]+/gu, " ").replaceAll(/\p{Cc}/gu, "");
-    return /^\p{Cf}+$/u.test(text) ? null : new ActualText(enableNormalization ? (0,util.normalizeUnicode)(text) : text, level, !!this.#intersector);
+    return /^\p{Cf}+$/u.test(text) ? null : new ActualText(enableNormalization ? (0,util.normalizeUnicode)(text) : text, level, !!this.#intersector, state);
   }
   collect(chunk) {
     this.chunkCount++;
@@ -48606,7 +48694,7 @@ class WorkerMessageHandler {
       docId,
       apiVersion
     } = docParams;
-    const workerVersion = "7.0.352";
+    const workerVersion = "7.0.359";
     if (apiVersion !== workerVersion) {
       throw new Error(`The API version "${apiVersion}" does not match the Worker version "${workerVersion}".`);
     }
