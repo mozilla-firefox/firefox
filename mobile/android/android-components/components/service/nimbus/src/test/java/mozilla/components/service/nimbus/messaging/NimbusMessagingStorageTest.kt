@@ -919,7 +919,7 @@ class NimbusMessagingStorageTest {
         run {
             val message = storage.getMessage("open-url")!!
             assertEquals(message.action, "://open")
-            val (uuid, url) = storage.generateUuidAndFormatMessage(message, helper)
+            val (uuid, url) = storage.generateUuidAndFormatAction(message.messageAction, helper)
             assertEquals(uuid, null)
             val urlParam = "https://mozilla.org"
             assertEquals(url, "://open?url=${Uri.encode(urlParam)}")
@@ -928,7 +928,7 @@ class NimbusMessagingStorageTest {
         run {
             val message = storage.getMessage("open-url-with-uuid")!!
             assertEquals(message.action, "://open")
-            val (uuid, url) = storage.generateUuidAndFormatMessage(message, helper)
+            val (uuid, url) = storage.generateUuidAndFormatAction(message.messageAction, helper)
             assertEquals(uuid, myUuid)
             val urlParam = "https://mozilla.org?uuid=$myUuid"
             assertEquals(url, "://open?url=${Uri.encode(urlParam)}")
@@ -937,7 +937,7 @@ class NimbusMessagingStorageTest {
         run {
             val message = storage.getMessage("install-focus")!!
             assertEquals(message.action, "market://details?app=org.mozilla.focus")
-            val (uuid, url) = storage.generateUuidAndFormatMessage(message, helper)
+            val (uuid, url) = storage.generateUuidAndFormatAction(message.messageAction, helper)
             assertEquals(uuid, null)
             assertEquals(url, "market://details?app=org.mozilla.focus&utm=my-utm")
         }

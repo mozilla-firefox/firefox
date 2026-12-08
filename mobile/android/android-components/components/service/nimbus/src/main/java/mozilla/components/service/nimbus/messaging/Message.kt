@@ -56,6 +56,9 @@ data class Message(
     val microsurvey: MicrosurveyConfig?
         get() = data.microsurveyConfig
 
+    val messageAction: MessageAction
+        get() = MessageAction(action = action, actionParams = data.actionParams)
+
     /**
      * Returns true if the passed boot id, taken from [BootUtils] matches the one associated with this message when it
      * was last displayed.

@@ -48,10 +48,10 @@ open class NimbusMessagingController(
         messagingStorage.updateMetadata(updatedMetadata)
     }
 
-    override fun getIntentForMessage(message: Message) =
+    override fun getIntentForMessageAction(messageId: String, messageAction: MessageAction) =
         Intent(
             Intent.ACTION_VIEW,
-            processMessageActionToUri(message),
+            processMessageActionToUri(messageId, messageAction),
         )
 
     override suspend fun getMessage(id: String): Message? {
@@ -59,16 +59,16 @@ open class NimbusMessagingController(
     }
 
     /**
-     * The [message] action needs to be examined for string substitutions and any `uuid` needs to be recorded in the
+     * The [messageAction] needs to be examined for string substitutions and any `uuid` needs to be recorded in the
      * Glean event.
      *
      * We call this `process` as it has a side effect of logging a Glean event while it creates a URI string for the
      * message action.
      */
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
-    fun processMessageActionToUri(message: Message): Uri {
-        val (uuid, action) = messagingStorage.generateUuidAndFormatMessage(message)
-        sendClickedMessageTelemetry(message.id, uuid)
+    fun processMessageActionToUri(messageId: String, messageAction: MessageAction): Uri {
+        val (uuid, action) = messagingStorage.generateUuidAndFormatAction(messageAction)
+        sendClickedMessageTelemetry(messageId, uuid)
 
         return convertActionIntoDeepLinkSchemeUri(action)
     }

@@ -114,14 +114,14 @@ class NimbusMessagingControllerTest {
     fun `GIVEN action is URL WHEN calling processMessageActionToUri THEN record a clicked telemetry event`() {
         val message = createMessage("id-1")
 
-        `when`(storage.generateUuidAndFormatMessage(message)).thenReturn(Pair(null, "://mock-uri"))
+        `when`(storage.generateUuidAndFormatAction(any())).thenReturn(Pair(null, "://mock-uri"))
 
         // Assert telemetry is initially null
         assertNull(GleanMessaging.messageClicked.testGetValue())
 
         val expectedUri = "$deepLinkScheme://mock-uri".toUri()
 
-        val actualUri = controller.processMessageActionToUri(message)
+        val actualUri = controller.processMessageActionToUri(message.id, message.messageAction)
 
         // Updated telemetry
         assertNotNull(GleanMessaging.messageClicked.testGetValue())
@@ -138,14 +138,14 @@ class NimbusMessagingControllerTest {
         val message =
             createMessage("id-1", action = "://open", messageData = MessageData(actionParams = mapOf("url" to url)))
         val uuid = UUID.randomUUID().toString()
-        `when`(storage.generateUuidAndFormatMessage(message)).thenReturn(Pair(uuid, "://mock-uri"))
+        `when`(storage.generateUuidAndFormatAction(any())).thenReturn(Pair(uuid, "://mock-uri"))
 
         // Assert telemetry is initially null
         assertNull(GleanMessaging.messageClicked.testGetValue())
 
         val expectedUri = "$deepLinkScheme://mock-uri".toUri()
 
-        val actualUri = controller.processMessageActionToUri(message)
+        val actualUri = controller.processMessageActionToUri(message.id, message.messageAction)
 
         // Updated telemetry
         val clickedEvents = GleanMessaging.messageClicked.testGetValue()
@@ -160,13 +160,13 @@ class NimbusMessagingControllerTest {
     @Test
     fun `GIVEN action is deeplink WHEN calling processMessageActionToUri THEN return a deeplink URI`() {
         val message = createMessage("id-1", action = "://a-deep-link")
-        `when`(storage.generateUuidAndFormatMessage(message)).thenReturn(Pair(null, message.action))
+        `when`(storage.generateUuidAndFormatAction(any())).thenReturn(Pair(null, message.action))
 
         // Assert telemetry is initially null
         assertNull(GleanMessaging.messageClicked.testGetValue())
 
         val expectedUri = "$deepLinkScheme${message.action}".toUri()
-        val actualUri = controller.processMessageActionToUri(message)
+        val actualUri = controller.processMessageActionToUri(message.id, message.messageAction)
 
         // Updated telemetry
         assertNotNull(GleanMessaging.messageClicked.testGetValue())
@@ -180,13 +180,13 @@ class NimbusMessagingControllerTest {
     @Test
     fun `GIVEN action unknown format WHEN calling processMessageActionToUri THEN return the action URI`() {
         val message = createMessage("id-1", action = "unknown")
-        `when`(storage.generateUuidAndFormatMessage(message)).thenReturn(Pair(null, message.action))
+        `when`(storage.generateUuidAndFormatAction(any())).thenReturn(Pair(null, message.action))
 
         // Assert telemetry is initially null
         assertNull(GleanMessaging.messageClicked.testGetValue())
 
         val expectedUri = message.action.toUri()
-        val actualUri = controller.processMessageActionToUri(message)
+        val actualUri = controller.processMessageActionToUri(message.id, message.messageAction)
 
         // Updated telemetry
         assertNotNull(GleanMessaging.messageClicked.testGetValue())
@@ -209,9 +209,9 @@ class NimbusMessagingControllerTest {
     }
 
     @Test
-    fun `WHEN getIntentForMessageAction is called THEN return a generated Intent with the processed Message action`() {
+    fun `WHEN getIntentForMessage is called THEN return a generated Intent with the processed Message action`() {
         val message = createMessage("id-1", action = "unknown")
-        `when`(storage.generateUuidAndFormatMessage(message)).thenReturn(Pair(null, message.action))
+        `when`(storage.generateUuidAndFormatAction(any())).thenReturn(Pair(null, message.action))
         assertNull(GleanMessaging.messageClicked.testGetValue())
 
         val actualIntent = controller.getIntentForMessage(message)
