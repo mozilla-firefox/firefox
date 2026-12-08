@@ -4,7 +4,7 @@
 
 "use strict";
 
-/* globals browser */
+/* globals browser, onMessageFromTab */
 
 const replaceStringInRequest = (
   requestId,
@@ -123,7 +123,45 @@ function makeHeaderAlterer(headerType, webRequestAPI) {
   };
 }
 
+const visibleTabCaptureMatchers = new Map();
+let listeningForVisibleTabCaptureRequests = false;
+
+function onVisibleTabCaptureRequest(msg, sender) {
+  if (msg?.type !== "webcompat-capture-visible-tab") {
+    return undefined;
+  }
+  const { frameId, tab, url } = sender;
+  if (
+    frameId !== 0 ||
+    !tab?.active ||
+    ![...visibleTabCaptureMatchers.values()].some(m => m.matches(url))
+  ) {
+    return undefined;
+  }
+  return browser.tabs.captureVisibleTab(tab.windowId, { format: "png" });
+}
+
 var CUSTOM_FUNCTIONS = {
+  allow_visible_tab_capture: {
+    details: [],
+    optionalDetails: ["urls"],
+    enable(details, intervention) {
+      const urls =
+        details.urls ??
+        Object.values(intervention.bugs).flatMap(bug => bug.matches ?? []);
+      visibleTabCaptureMatchers.set(
+        details,
+        browser.matchPatterns.getMatcher(urls)
+      );
+      if (!listeningForVisibleTabCaptureRequests) {
+        onMessageFromTab(onVisibleTabCaptureRequest);
+        listeningForVisibleTabCaptureRequests = true;
+      }
+    },
+    disable(details) {
+      visibleTabCaptureMatchers.delete(details);
+    },
+  },
   alter_request_headers: makeHeaderAlterer("request", "onBeforeSendHeaders"),
   alter_response_headers: makeHeaderAlterer("response", "onHeadersReceived"),
   replace_string_in_request: {

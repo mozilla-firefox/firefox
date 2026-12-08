@@ -1,0 +1,19 @@
+{
+  "label": "canva.com",
+  "bugs": {
+    "2031953": {
+      "issue": "broken-editor",
+      "matches": ["*://www.canva.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["desktop"],
+      "allow_visible_tab_capture": [{}],
+      "content_scripts": {
+        "isolated": true,
+        "js": ["bug2031953-canva.com-shim-eyedropper.js"]
+      }
+    }
+  ]
+}

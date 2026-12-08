@@ -28,6 +28,20 @@
   "required": ["bugs", "interventions", "label"],
   "additionalProperties": false,
   "$defs": {
+    "allow_visible_tab_capture": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "urls": {
+            "$ref": "#/$defs/match_patterns"
+          }
+        },
+        "additionalProperties": false
+      },
+      "additionalItems": false
+    },
     "alter_headers": {
       "type": "array",
       "minItems": 1,
@@ -242,6 +256,9 @@
     "intervention": {
       "type": "object",
       "properties": {
+        "allow_visible_tab_capture": {
+          "$ref": "#/$defs/allow_visible_tab_capture"
+        },
         "alter_request_headers": {
           "$ref": "#/$defs/alter_headers"
         },
