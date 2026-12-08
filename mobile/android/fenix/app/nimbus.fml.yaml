@@ -971,10 +971,10 @@ features:
           enabled: false
       - channel: nightly
         value:
-          enabled: false
+          enabled: true
       - channel: developer
         value:
-          enabled: false
+          enabled: true
 
   tab-management-enhancements:
     no-lint: [MISSING_CONTACTS]

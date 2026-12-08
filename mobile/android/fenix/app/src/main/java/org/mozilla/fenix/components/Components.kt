@@ -61,6 +61,7 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.autofill.AutofillConfirmActivity
 import org.mozilla.fenix.autofill.AutofillSearchActivity
 import org.mozilla.fenix.autofill.AutofillUnlockActivity
+import org.mozilla.fenix.browser.applinks.isBrowserFirstFeatureEnabled
 import org.mozilla.fenix.browser.relay.ErrorMessages
 import org.mozilla.fenix.browser.relay.RelayFeatureIntegration
 import org.mozilla.fenix.components.appstate.AppAction
@@ -508,6 +509,12 @@ class Components(
         if (!settings.enableHomepageCustomization) {
             add(context.getString(R.string.pref_key_homepage_search_location_top))
             add(context.getString(R.string.pref_key_enable_homepage_searchbar2))
+        }
+
+        if (!isBrowserFirstFeatureEnabled(settings)) {
+            add(context.getString(R.string.pref_key_open_links_in_video_sharing_always))
+            add(context.getString(R.string.pref_key_open_links_in_video_sharing_ask))
+            add(context.getString(R.string.pref_key_open_links_in_video_sharing_never))
         }
     }
 
