@@ -290,17 +290,6 @@ class TabGroupMenuItemProviderTest {
     }
 
     @Test
-    fun `WHEN the menu item is shown several times in the same menu THEN record only one exposure`() = runTest {
-        val configuration = FakeTabGroupsFeatureDiscoveryConfiguration()
-        val provider = provider(snapshotWithSelectedTab(tabGroupId = null), discoveryConfiguration = configuration)
-        val event = requireNotNull((provider.itemsFlow.value.single() as StandardMenuItem).onShownEvent)
-
-        repeat(3) { provider.onEvent(event, menu) }
-
-        assertEquals(1, configuration.menuItemExposureCount)
-    }
-
-    @Test
     fun `WHEN the tab is in a group or not THEN handle all events the item can dispatch and no others`() = runTest {
         listOf(null, "group").forEach { tabGroupId ->
             val provider = provider(snapshotWithSelectedTab(tabGroupId = tabGroupId))

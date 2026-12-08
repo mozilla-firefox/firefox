@@ -20,7 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
@@ -34,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import mozilla.components.compose.base.button.IconButton
+import mozilla.components.compose.base.modifier.onImpression
 import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.base.text.value
 import mozilla.components.compose.base.theme.AcornTheme
@@ -43,6 +43,7 @@ import mozilla.components.compose.menu.data.MenuItemBadge
 import mozilla.components.compose.menu.data.MenuItemSummary
 import mozilla.components.compose.menu.data.MenuItemTitle
 import mozilla.components.compose.menu.store.MenuEvent
+import mozilla.components.compose.menu.store.MenuImpressionEvent
 import mozilla.components.compose.menu.ui.MenuItemState.ACTIVE
 import mozilla.components.compose.menu.ui.MenuItemState.DEFAULT
 import mozilla.components.compose.menu.ui.MenuItemState.DISABLED
@@ -58,7 +59,8 @@ import mozilla.components.ui.icons.R as iconsR
  * @param onClickEvent An optional [MenuEvent] to dispatch when the menu item is clicked.
  * @param onInteraction The callback to invoke when the menu item is interacted with.
  * @param contentDescription An optional content description for the menu item.
- * @param onShownEvent An optional [MenuEvent] to dispatch when the menu item is shown.
+ * @param onShownEvent An optional [MenuImpressionEvent] to dispatch once the menu item has been visible in the menu for
+ *   [mozilla.components.compose.base.modifier.ImpressionThreshold.Default]. Dispatched at most once per menu open.
  * @param role The [Role] of the menu item.
  * @param summary An optional summary of the menu item.
  * @param icon An optional icon of the menu item.
@@ -77,7 +79,7 @@ internal fun MenuListItem(
     onClickEvent: MenuEvent?,
     onInteraction: (MenuEvent) -> Unit,
     contentDescription: Text?,
-    onShownEvent: MenuEvent? = null,
+    onShownEvent: MenuImpressionEvent? = null,
     role: Role = Button,
     summary: MenuItemSummary? = null,
     icon: MenuItemIcon? = null,
@@ -87,14 +89,12 @@ internal fun MenuListItem(
     @DrawableRes trailingIcon: Int? = null,
     state: MenuItemState = DEFAULT,
 ) {
-    LaunchedEffect(onShownEvent) {
-        onShownEvent?.let {
-            onInteraction(onShownEvent)
-        }
-    }
-
     Row(
-        modifier = modifier.background(MaterialTheme.colorScheme.surfaceBright).height(IntrinsicSize.Min),
+        modifier =
+            modifier
+                .background(MaterialTheme.colorScheme.surfaceBright)
+                .height(IntrinsicSize.Min)
+                .menuImpression(onShownEvent = onShownEvent, onInteraction = onInteraction),
         verticalAlignment = CenterVertically,
     ) {
         val contentDescriptionValue = contentDescription?.value
@@ -183,6 +183,30 @@ private fun MenuListItemActionButton(
                 modifier = Modifier.size(AcornTheme.layout.space.static300),
             )
         }
+    }
+}
+
+/**
+ * Reports [onShownEvent] through [onInteraction] each time the item has been seen long enough, while the menu allows
+ * impressions. Impression timing is cancelled when this is removed and restarted when it is added back. The menu locals
+ * are read only when there is an event, so items without one don't recompose when they change.
+ */
+@Composable
+private fun Modifier.menuImpression(
+    onShownEvent: MenuImpressionEvent?,
+    onInteraction: (MenuEvent) -> Unit,
+): Modifier {
+    if (onShownEvent == null) return this
+    val enabled = LocalMenuImpressionsEnabled.current
+    val viewport = LocalMenuViewport.current
+    return if (enabled) {
+        then(
+            Modifier.onImpression(key = onShownEvent.impressionId, viewportBounds = viewport) {
+                onInteraction(onShownEvent)
+            }
+        )
+    } else {
+        this
     }
 }
 

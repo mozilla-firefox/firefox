@@ -8,3 +8,10 @@ import mozilla.components.lib.state.Action
 
 /** [Action]s to be dispatched on [MenuStore] when the user interacts with a menu item. */
 interface MenuEvent : MenuAction, CustomizableMenuAction
+
+/** Contract to represent an action for recording an item impression. */
+interface MenuImpressionEvent : MenuEvent {
+    /** Identifies this menu impression. Defaults to the event's type, so each type is recorded once per menu open. */
+    val impressionId: String
+        get() = javaClass.name
+}

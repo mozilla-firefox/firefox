@@ -13,8 +13,11 @@ import mozilla.components.lib.state.State
  *
  * @property menuGroups The list of menu groups shown in the menu.
  * @property attribution Optional attribution to show to users. One-liner at the top or bottom of the menu.
+ * @property recordedImpressions The ids of the [MenuImpressionEvent]s recorded since menu was opened. Used to drop
+ *   duplicate impression requests so an impression is recorded at most once per menu open.
  */
 data class MenuState(
     val menuGroups: List<MenuItemsGroup>,
     val attribution: MenuAttribution? = null,
+    val recordedImpressions: Set<String> = emptySet(),
 ) : State

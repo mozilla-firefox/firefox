@@ -70,8 +70,6 @@ class TabGroupMenuItemProvider(
         }
     }
 
-    private var hasRecordedExposure = false
-
     override val itemsFlow: StateFlow<List<MenuItem>> =
         when {
             !isVisible -> MutableStateFlow(emptyList())
@@ -120,10 +118,7 @@ class TabGroupMenuItemProvider(
     ) {
         when (event) {
             MenuAction.OnTabGroupMenuItemExposed -> {
-                if (!hasRecordedExposure) {
-                    hasRecordedExposure = true
-                    discoveryConfiguration.recordMenuItemExposure()
-                }
+                discoveryConfiguration.recordMenuItemExposure()
             }
             is MenuAction.Navigate.OpenTabGroupFlow -> {
                 discoveryConfiguration.recordMenuItemUsed()
