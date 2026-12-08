@@ -190,12 +190,12 @@ nsis-3.07-win:
         add-prefix: nsis/
 
 upx:
-    description: upx 5.2.1 source
+    description: upx 5.3.1 source
     fetch:
         type: static-url
-        url: https://github.com/upx/upx/releases/download/v5.2.1/upx-5.2.1-src.tar.xz
-        sha256: a7d457be4ef942e46844ee8f301206b111394cbcbde3599747a6904c54ff116b
-        size: 1778024
+        url: https://github.com/upx/upx/releases/download/v5.3.1/upx-5.3.1-src.tar.xz
+        sha256: ece4a0cbbe9b6584de2e39d0d887b3ecdfd1648d5ad8e20266485a76de09c28a
+        size: 1870080
         artifact-name: upx-src.tar.zst
         strip-components: 1
         add-prefix: upx/
