@@ -2226,15 +2226,6 @@ class nsIFrame : public nsQueryFrame {
    */
   bool In3DContextAndBackfaceIsHidden() const;
 
-  bool IsPreserve3DLeaf(const nsStyleDisplay* aStyleDisplay,
-                        mozilla::EffectSet* aEffectSet = nullptr) const {
-    return Combines3DTransformWithAncestors() &&
-           !Extend3DContext(aStyleDisplay, StyleEffects(), aEffectSet);
-  }
-  bool IsPreserve3DLeaf(mozilla::EffectSet* aEffectSet = nullptr) const {
-    return IsPreserve3DLeaf(StyleDisplay(), aEffectSet);
-  }
-
   bool HasPerspective() const;
 
   bool ChildrenHavePerspective(const nsStyleDisplay* aStyleDisplay) const;
