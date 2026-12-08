@@ -49,6 +49,7 @@ describe("AITabCreationNotification", () => {
     await SpecialPowers.pushPrefEnv({
       set: [["browser.smartwindow.aitab.enabled", true]],
     });
+    Services.fog.testResetFOG();
     gTab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_URL);
     gNotification = new AITabCreationNotification(gTab);
   });
@@ -158,6 +159,11 @@ describe("AITabCreationNotification", () => {
       await loaded;
       Assert.equal(gBrowser.selectedTab, gTab, "The tab stays selected");
       Assert.ok(!getNotification(gTab, "aitab-ready"), "The bar closes");
+      Assert.deepEqual(
+        Glean.smartWindow.aitabOpen.testGetValue().map(event => event.extra),
+        [{ open_target: "current", card_state: "notification" }],
+        "The open is recorded"
+      );
     });
 
     it("opens the page in a selected new tab next to this one", async () => {
@@ -179,6 +185,11 @@ describe("AITabCreationNotification", () => {
         "The tab keeps its page"
       );
       Assert.ok(!getNotification(gTab, "aitab-ready"), "The bar closes");
+      Assert.deepEqual(
+        Glean.smartWindow.aitabOpen.testGetValue().map(event => event.extra),
+        [{ open_target: "new", card_state: "notification" }],
+        "The open is recorded"
+      );
     });
   });
 

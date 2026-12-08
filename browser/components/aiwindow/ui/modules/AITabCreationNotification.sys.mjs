@@ -135,5 +135,9 @@ export class AITabCreationNotification {
         relatedToCurrent: true,
       }
     );
+    Glean.smartWindow.aitabOpen.record({
+      open_target: openTarget,
+      card_state: "notification",
+    });
   }
 }

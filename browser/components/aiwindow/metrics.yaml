@@ -343,11 +343,14 @@ smart_window:
     type: event
     description: |
       The user opens a generated page from its chat card, the first time
-      from the choose card or again from the completed card.
+      from the choose card or again from the completed card, or from the
+      infobar shown once a page requested from a tab menu is ready.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069135
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2072805
     data_reviews:
       - https://phabricator.services.mozilla.com/D329058
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2072805
     data_sensitivity:
       - interaction
     notification_emails: *emails
@@ -362,7 +365,8 @@ smart_window:
         type: string
         description: >
           The card the open came from: "choose" for the first open,
-          "complete" for a later open from the finished card.
+          "complete" for a later open from the finished card, or
+          "notification" for the infobar, which has no chat_id.
 
   aitab_view:
     type: event
