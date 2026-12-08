@@ -372,6 +372,30 @@ var tests = [
     /* "attachment", "=?ISO-8859-1?Q?foo-=E4.html?=" */
   ],
 
+  // Bug 2100348: ISO-2022-JP encoded-words that each end in the ASCII state
+  // are decoded separately, even without "=" padding. Joining them would put
+  // "ESC ( B" directly before "ESC $ B", which decodes to U+FFFD.
+  [
+    'attachment; filename="=?iso-2022-jp?B?GyRCJUYlOSVIGyhC?= =?iso-2022-jp?B?GyRCJGobKEIucGRm?="',
+    "attachment",
+    "テストり.pdf",
+  ],
+
+  [
+    'attachment; filename="=?ISO-2022-JP?Q?=1B$B%F%9%H=1B(B?= =?ISO-2022-JP?Q?=1B$B$j=1B(B.pdf?="',
+    "attachment",
+    "テストり.pdf",
+  ],
+
+  // Bug 2100348: a word that splits a character is still joined with the next
+  // word, and the joined text is decoded once that word ends in the ASCII
+  // state.
+  [
+    'attachment; filename="=?iso-2022-jp?B?GyRCJUYl?= =?iso-2022-jp?B?OSVIGyhC?= =?iso-2022-jp?B?GyRCJGobKEIucGRm?="',
+    "attachment",
+    "テストり.pdf",
+  ],
+
   // format sent by GMail as of 2012-07-23 (5987 overrides 2047)
   [
     "attachment; filename=\"=?ISO-8859-1?Q?foo-=E4.html?=\"; filename*=UTF-8''5987",

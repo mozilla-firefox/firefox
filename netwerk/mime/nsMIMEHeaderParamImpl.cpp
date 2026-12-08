@@ -1159,6 +1159,32 @@ nsresult DecodeQOrBase64Str(const char* aEncoded, size_t aLen, char aQOrBase64,
   return NS_OK;
 }
 
+// Returns whether the text of an ISO-2022-JP encoded-word decodes to octets
+// that end in the ASCII state ("ESC ( B"), so the word is complete on its own.
+// Joining it with the next encoded-word would put "ESC ( B" directly before
+// "ESC $ B", which decodes to U+FFFD.
+static bool EndsInIso2022JpAsciiState(const nsACString& aCharset,
+                                      char aEncoding, const char* aText,
+                                      size_t aLen) {
+  if (Encoding::ForLabel(aCharset) != ISO_2022_JP_ENCODING) {
+    return false;
+  }
+  nsAutoCString octets;
+  if (aEncoding == 'B') {
+    if (aLen % 4 != 0 ||
+        NS_FAILED(mozilla::Base64Decode(Substring(aText, aLen), octets))) {
+      return false;
+    }
+  } else {
+    Maybe<nsCString> decoded = DecodeQ(aText, aLen);
+    if (!decoded) {
+      return false;
+    }
+    octets = std::move(*decoded);
+  }
+  return StringEndsWith(octets, "\x1B(B"_ns);
+}
+
 static const char especials[] = R"(()<>@,;:\"/[]?.=)";
 
 // |decode_mime_part2_str| taken from comi18n.c
@@ -1272,10 +1298,18 @@ nsresult DecodeRFC2047Str(const char* aHeader,
       int32_t n = r - (q + 2);
       R -= (n % 4 == 1 && !strncmp(r - 3, "===", 3)) ? 1 : 0;
     }
-    // Bug 493544. Don't decode the encoded text until it ends
+    // Bug 493544. Don't decode the encoded text until it ends. An ISO-2022-JP
+    // word that switches back to ASCII ends too, even without "=" padding
+    // (bug 2100348). If base64 text held back from earlier words isn't a
+    // whole number of 4-character blocks, this word's octets aren't known on
+    // their own, so keep joining. The decoding check comes last, so it only
+    // runs for a word that would otherwise be held back.
     if (R[-1] != '=' &&
         (prevCharset.IsEmpty() ||
-         (curCharset == prevCharset && curEncoding == prevEncoding))) {
+         (curCharset == prevCharset && curEncoding == prevEncoding)) &&
+        !((curEncoding != 'B' || encodedText.Length() % 4 == 0) &&
+          EndsInIso2022JpAsciiState(curCharset, curEncoding, q + 2,
+                                    R - (q + 2)))) {
       encodedText.Append(q + 2, R - (q + 2));
       prevCharset = curCharset;
       prevEncoding = curEncoding;
