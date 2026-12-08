@@ -50,6 +50,60 @@ add_task(async function () {
   info(`Show offset-path shape highlighter for regular case`);
   await toggleShapesHighlighter(view, ".target", "offset-path", true);
 
+  info("Hover over top/bottom point in rule view");
+  // Sanity check
+  const highlighterFront =
+    inspector.inspectorFront.getKnownHighlighter(HIGHLIGHTER_TYPE);
+  let markerHidden = await highlighterTestFront.getHighlighterNodeAttribute(
+    "shapes-marker-hover",
+    "hidden",
+    highlighterFront
+  );
+  ok(markerHidden, "Hover marker on highlighter is not visible");
+
+  const container = getRuleViewProperty(
+    view,
+    ".target",
+    "offset-path"
+  ).valueSpan;
+  const pointSpan = container.querySelector(
+    ".inspector-shape-point.top.bottom"
+  );
+
+  let onHighlighterShown = view.highlighters.once("shapes-highlighter-shown");
+  EventUtils.synthesizeMouseAtCenter(
+    pointSpan,
+    { type: "mousemove" },
+    view.styleWindow
+  );
+  await onHighlighterShown;
+
+  markerHidden = await highlighterTestFront.getHighlighterNodeAttribute(
+    "shapes-marker-hover",
+    "hidden",
+    highlighterFront
+  );
+  ok(!markerHidden, "Marker on highlighter is visible");
+
+  info("Move mouse off point");
+  onHighlighterShown = view.highlighters.once("shapes-highlighter-shown");
+  EventUtils.synthesizeMouseAtCenter(
+    container.querySelector(".inspector-shapeswatch"),
+    { type: "mousemove" },
+    view.styleWindow
+  );
+  await onHighlighterShown;
+
+  markerHidden = await highlighterTestFront.getHighlighterNodeAttribute(
+    "shapes-marker-hover",
+    "hidden",
+    highlighterFront
+  );
+  ok(
+    markerHidden,
+    "Marker on highlighter is not visible after moving off the point"
+  );
+
   info(
     "Check that highlighter is drawn relatively to the selected node parent node"
   );
