@@ -3840,11 +3840,7 @@ class nsIFrame : public nsQueryFrame {
     // this and return the outer scroll frame.
     SKIP_SCROLLED_FRAME = 0x01
   };
-  nsIFrame* GetContainingBlock(uint32_t aFlags,
-                               const nsStyleDisplay* aStyleDisplay) const;
-  nsIFrame* GetContainingBlock(uint32_t aFlags = 0) const {
-    return GetContainingBlock(aFlags, StyleDisplay());
-  }
+  nsIFrame* GetContainingBlock(uint32_t aFlags = 0) const;
 
   /**
    * If this frame can be a block container, i.e. whether it can serve as a

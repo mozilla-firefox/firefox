@@ -3965,7 +3965,7 @@ static gfxFloat ComputeTabWidthAppUnits(const nsIFrame* aFrame) {
   gfxFloat spaces = tabSize.number._0;
   MOZ_ASSERT(spaces >= 0);
 
-  const nsIFrame* cb = aFrame->GetContainingBlock(0, aFrame->StyleDisplay());
+  const nsIFrame* cb = aFrame->GetContainingBlock();
   const auto* styleText = cb->StyleText();
 
   // Round the space width when converting to appunits the same way textruns do.

@@ -614,7 +614,7 @@ void ReflowInput::InitCBReflowInput() {
   // To avoid a long walk up the frame tree check if the parent frame can be a
   // containing block for mFrame.
   if (MightBeContainingBlockFor(mCBReflowInput->mFrame, mFrame) &&
-      mCBReflowInput->mFrame == mFrame->GetContainingBlock(0, mStyleDisplay)) {
+      mCBReflowInput->mFrame == mFrame->GetContainingBlock()) {
     // Inner table frames need to use the containing block of the outer
     // table frame.
     if (mFrame->IsTableFrame()) {

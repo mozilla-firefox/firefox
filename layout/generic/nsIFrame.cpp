@@ -9165,10 +9165,7 @@ bool nsIFrame::IsBlockContainer() const {
   return !IsLineParticipant() && !IsBlockWrapper() && !IsTableRowFrame();
 }
 
-nsIFrame* nsIFrame::GetContainingBlock(
-    uint32_t aFlags, const nsStyleDisplay* aStyleDisplay) const {
-  MOZ_ASSERT(aStyleDisplay == StyleDisplay());
-
+nsIFrame* nsIFrame::GetContainingBlock(uint32_t aFlags) const {
   // Keep this in sync with MightBeContainingBlockFor in ReflowInput.cpp.
 
   if (!GetParent()) {
