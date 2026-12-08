@@ -3,8 +3,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 plugins {
-    alias(libs.plugins.dependency.analysis)
     `kotlin-dsl`
+    alias(libs.plugins.android.lint.plugin)
+    alias(libs.plugins.dependency.analysis)
 }
 
 val mozconfig = gradle.extra["mozconfig"] as Map<*, *>
@@ -23,4 +24,8 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
     compilerOptions {
         allWarningsAsErrors.set(true)
     }
+}
+
+dependencies {
+    lintChecks(libs.androidx.lint)
 }

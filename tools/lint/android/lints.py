@@ -518,10 +518,14 @@ def lint(_paths, config, **lintargs):
     # The included Gradle plugin builds carry the AndroidX lint-gradle checks and
     # each emit their own lint report.
     for plugin in (
-        "gradle/plugins/conventions",
+        "android-components/plugins/config",
         "android-components/plugins/dependencies",
         "android-components/plugins/publicsuffixlist",
         "fenix/plugins/apksize",
+        "gradle/plugins/android-test-keep-rules",
+        "gradle/plugins/apilint/apilint",
+        "gradle/plugins/conventions",
+        "gradle/plugins/nimbus-gradle-plugin",
     ):
         report = os.path.join(gradle_build, plugin, "reports/lint-results.xml")
         if os.path.exists(report):

@@ -203,10 +203,14 @@ def gradle_android_lint_tasks(projects):
     ] + [
         # Lint the included Gradle plugin builds, which carry the AndroidX
         # lint-gradle checks for our build logic.
-        ":conventions:lint",
+        ":config:lint",
         ":dependencies:lint",
         ":publicsuffixlist:lint",
         ":apksize:lint",
+        ":android-test-keep-rules:lint",
+        ":apilint:apilint:lint",
+        ":conventions:lint",
+        ":nimbus-gradle-plugin:lint",
     ]
 
 
