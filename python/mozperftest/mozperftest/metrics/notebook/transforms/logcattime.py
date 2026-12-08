@@ -16,7 +16,7 @@ class LogCatTimeTransformer:
     """Used for parsing times/durations from logcat logs."""
 
     def open_data(self, file):
-        with open(file) as f:
+        with open(file, encoding="utf-8", errors="replace") as f:
             return f.read()
 
     def _get_duration(self, startline, endline):

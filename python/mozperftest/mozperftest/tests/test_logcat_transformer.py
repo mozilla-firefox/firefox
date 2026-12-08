@@ -97,6 +97,26 @@ def test_logcat_transform_no_processor(tfm, logcat_data):
     assert actual_result == expected_result
 
 
+def test_logcat_open_data_handles_non_ascii_and_invalid_utf8(tfm, tmp_path):
+    logcat = tmp_path / "logcat.txt"
+    logcat.write_bytes(
+        "05-26 11:45:41.226  1 1 I Title: café — \U00010400\n".encode()
+        + b"05-26 11:45:41.300  1 1 I Junk: \xe2\x28\xa1\n"
+        + b"05-26 11:45:42.000  1 1 I Displayed: +1s100ms\n"
+    )
+
+    data = tfm.open_data(str(logcat))
+
+    assert "café — \U00010400" in data
+    assert "�" in data
+    opts = {
+        "first-timestamp": r".*Displayed: \+(\d+)s(\d+)ms",
+        "processor": lambda groups: float(groups[0]) * 1000 + float(groups[1]),
+    }
+    actual_result = tfm.transform(data, **opts)
+    assert actual_result[0]["data"] == [{"value": 1100.0, "xaxis": 0}]
+
+
 def test_logcat_transform_no_groups(tfm, logcat_data):
     re_w_group = r".*Displayed.*org\.mozilla\.fennec_aurora.*"
     opts = {
