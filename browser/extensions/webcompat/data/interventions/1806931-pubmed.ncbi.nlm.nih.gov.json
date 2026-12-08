@@ -1,0 +1,17 @@
+{
+  "label": "pubmed.ncbi.nlm.nih.gov",
+  "bugs": {
+    "1806931": {
+      "issue": "broken-scrolling",
+      "matches": ["*://pubmed.ncbi.nlm.nih.gov/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "content_scripts": {
+        "js": ["bug1806931-pubmed.ncbi.nlm.nih.gov-page-keys-scroll-page.js"]
+      }
+    }
+  ]
+}
