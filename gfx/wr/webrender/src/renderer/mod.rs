@@ -1799,7 +1799,8 @@ impl Renderer {
 
                 self.device.disable_depth();
                 self.device.disable_depth_write();
-                self.device.enable_color_write();
+                // Color writes are already enabled here. Don't call enable_color_write(): SWGL panics in
+                // color_mask.
                 self.device.set_blend(false);
                 self.shaders
                     .borrow_mut()
