@@ -172,10 +172,11 @@ Mozharness sets it for Raptor and Talos.
 Raptor runs the detection on the results of its browsertime tests, when running
 in CI (`RAPTOR_TASK_LABEL` is set) and when the results validate. The platform
 comes from the task label, and the repository of the tested revision from
-`GECKO_HEAD_REPOSITORY`. Other harnesses will also need the task label so that it
-can be used to find historical data. It's up to the harness to determine how to
-call the detection and raise the failures, some may want to complete some work
-prior to failing (such as Raptor).
+`RAPTOR_TASK_PROJECT`, or from `GECKO_HEAD_REPOSITORY` when it isn't set. Other
+harnesses will also need the task label so that it can be used to find
+historical data. It's up to the harness to determine how to call the detection
+and raise the failures, some may want to complete some work prior to failing
+(such as Raptor).
 
 ## API reference
 

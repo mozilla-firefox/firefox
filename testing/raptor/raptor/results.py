@@ -259,12 +259,13 @@ class PerftestResultsHandler(metaclass=ABCMeta):
     def _detect_xtreme_regressions(self, output, output_perfdata):
         """Detect any extreme regressions here."""
         platform = test_platform_from_label(os.environ.get("RAPTOR_TASK_LABEL", ""))
-        repository = (
-            os.environ.get("GECKO_HEAD_REPOSITORY", "").rstrip("/").rsplit("/", 1)[-1]
-        )
+        project = os.environ.get("RAPTOR_TASK_PROJECT")
+        if not project:
+            repository = os.environ.get("GECKO_HEAD_REPOSITORY", "")
+            project = repository.rstrip("/").rsplit("/", 1)[-1]
         if (
             not platform
-            or repository != "autoland"
+            or project != "autoland"
             or not output_perfdata
             or not output.summarized_results
         ):
@@ -272,7 +273,7 @@ class PerftestResultsHandler(metaclass=ABCMeta):
             return
 
         try:
-            results = XtremeRegression(platform, revision_repository=repository).detect(
+            results = XtremeRegression(platform, revision_repository=project).detect(
                 output.summarized_results
             )
             detections = [

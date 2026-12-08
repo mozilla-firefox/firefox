@@ -528,8 +528,10 @@ def setup_task_env(config, tasks):
     for task in tasks:
         env = task.setdefault("worker", {}).setdefault("env", {})
 
-        # Tell the harness which task it is running as for critical alerting
+        # Tell the harness which task it is running as, and on which project,
+        # for critical alerting
         env["RAPTOR_TASK_LABEL"] = task["label"]
+        env["RAPTOR_TASK_PROJECT"] = config.params["project"]
 
         # Prevent power meter reset on lambdatest tasks
         if task["worker"]["os"] == "linux-lambda":

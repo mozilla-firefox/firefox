@@ -1083,8 +1083,9 @@ LABEL = "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-sp3"
 @pytest.fixture
 def ci_env(monkeypatch):
     monkeypatch.setenv("RAPTOR_TASK_LABEL", LABEL)
+    monkeypatch.setenv("RAPTOR_TASK_PROJECT", "autoland")
     monkeypatch.setenv(
-        "GECKO_HEAD_REPOSITORY", "https://hg.mozilla.org/integration/autoland/"
+        "GECKO_HEAD_REPOSITORY", "https://github.com/mozilla-firefox/firefox"
     )
 
 
@@ -1117,6 +1118,21 @@ def test_detect_xtreme_regressions(ci_env, output, xtreme_regression):
     ]
 
 
+def test_detect_xtreme_regressions_without_task_project(
+    ci_env, monkeypatch, output, xtreme_regression
+):
+    monkeypatch.delenv("RAPTOR_TASK_PROJECT")
+    monkeypatch.setenv(
+        "GECKO_HEAD_REPOSITORY", "https://hg.mozilla.org/integration/autoland/"
+    )
+    handler = RaptorResultsHandler()
+    handler._detect_xtreme_regressions(output, 1)
+
+    xtreme_regression.assert_called_once_with(
+        "windows11-64-24h2-shippable", revision_repository="autoland"
+    )
+
+
 def test_detect_xtreme_regressions_outside_of_ci(
     monkeypatch, output, xtreme_regression
 ):
@@ -1131,7 +1147,7 @@ def test_detect_xtreme_regressions_outside_of_ci(
 def test_detect_xtreme_regressions_outside_of_autoland(
     ci_env, monkeypatch, output, xtreme_regression
 ):
-    monkeypatch.setenv("GECKO_HEAD_REPOSITORY", "https://hg.mozilla.org/try/")
+    monkeypatch.setenv("RAPTOR_TASK_PROJECT", "mozilla-central")
     handler = RaptorResultsHandler()
     handler._detect_xtreme_regressions(output, 1)
 
