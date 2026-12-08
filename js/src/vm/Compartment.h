@@ -252,6 +252,13 @@ class JS::Compartment {
   JSRuntime* runtime_;
   bool invisibleToDebugger_;
 
+  // Set while an interrupt is being handled in a non-system realm in this
+  // compartment. Interrupt handlers must not run code in this compartment, as
+  // optimizations assume that an interrupt does not modify arbitrary state in
+  // the interrupted realm, and same-compartment realms can modify each other's
+  // objects directly.
+  bool handlingInterrupt_ = false;
+
   js::ObjectWrapperMap crossCompartmentObjectWrappers;
 
   using RealmVector = js::Vector<JS::Realm*, 1, js::ZoneAllocPolicy>;
@@ -311,6 +318,9 @@ class JS::Compartment {
   // this compartment, onNewGlobalObject does not fire, and addDebuggee is a
   // no-op.
   bool invisibleToDebugger() const { return invisibleToDebugger_; }
+
+  bool handlingInterrupt() const { return handlingInterrupt_; }
+  void setHandlingInterrupt(bool handling) { handlingInterrupt_ = handling; }
 
   RealmVector& realms() { return realms_; }
 

@@ -788,10 +788,11 @@ JS_PUBLIC_API JS::Zone* js::GetObjectZoneFromAnyThread(const JSObject* obj) {
 }
 
 js::AutoAllowScriptInInterrupt::AutoAllowScriptInInterrupt(JSContext* cx)
-    : realm_(cx->realm()), wasHandling_(realm_->handlingInterrupt()) {
-  realm_->setHandlingInterrupt(false);
+    : compartment_(cx->compartment()),
+      wasHandling_(compartment_->handlingInterrupt()) {
+  compartment_->setHandlingInterrupt(false);
 }
 
 js::AutoAllowScriptInInterrupt::~AutoAllowScriptInInterrupt() {
-  realm_->setHandlingInterrupt(wasHandling_);
+  compartment_->setHandlingInterrupt(wasHandling_);
 }

@@ -1168,7 +1168,7 @@ static bool ShellInterruptCallback(JSContext* cx) {
 
     if (sc->interruptFunc.isObject()) {
       // We need to allow running the callback, which may be in the interrupted
-      // realm.
+      // compartment.
       js::AutoAllowScriptInInterrupt allowScript(cx);
 
       JSAutoRealm ar(cx, &sc->interruptFunc.toObject());
