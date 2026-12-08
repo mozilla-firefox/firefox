@@ -770,19 +770,16 @@ static already_AddRefed<FilterNode> FilterNodeFromPrimitiveDescription(
 
     already_AddRefed<FilterNode> operator()(
         const MorphologyAttributes& aMorphology) {
-      Size radii = aMorphology.mRadii;
-      int32_t rx = radii.width;
-      int32_t ry = radii.height;
-
-      // Are both of the radii zero or negative, return the input image
-      if (rx <= 0 && ry <= 0) {
+      if (aMorphology.IsIdentity()) {
         RefPtr<FilterNode> filter(mSources[0]);
         return filter.forget();
       }
 
       // Clamp radii to prevent completely insane values:
-      rx = std::clamp(rx, 0, kMorphologyMaxRadius);
-      ry = std::clamp(ry, 0, kMorphologyMaxRadius);
+      int32_t rx = std::clamp(int32_t(aMorphology.mRadii.width), 0,
+                              kMorphologyMaxRadius);
+      int32_t ry = std::clamp(int32_t(aMorphology.mRadii.height), 0,
+                              kMorphologyMaxRadius);
 
       MorphologyOperator op =
           aMorphology.mOperator == SVGMorphologyOperator::Erode
@@ -850,11 +847,11 @@ static already_AddRefed<FilterNode> FilterNodeFromPrimitiveDescription(
     }
 
     already_AddRefed<FilterNode> operator()(const OpacityAttributes& aOpacity) {
-      if (aOpacity.mOpacity == 1.0f) {
+      if (aOpacity.IsIdentity()) {
         RefPtr<FilterNode> filter(mSources[0]);
         return filter.forget();
       }
-      if (aOpacity.mOpacity == 0.0f) {
+      if (aOpacity.IsTransparent()) {
         return nullptr;
       }
       RefPtr<FilterNode> filter = mDT->CreateFilter(FilterType::OPACITY);
@@ -1033,6 +1030,10 @@ static already_AddRefed<FilterNode> FilterNodeFromPrimitiveDescription(
 
     already_AddRefed<FilterNode> operator()(
         const DropShadowAttributes& aDropShadow) {
+      if (aDropShadow.IsIdentity()) {
+        RefPtr<FilterNode> filter(mSources[0]);
+        return filter.forget();
+      }
       RefPtr<FilterNode> alpha = FilterWrappers::ToAlpha(mDT, mSources[0]);
       RefPtr<FilterNode> blur =
           FilterWrappers::GaussianBlur(mDT, alpha, aDropShadow.mStdDeviation);

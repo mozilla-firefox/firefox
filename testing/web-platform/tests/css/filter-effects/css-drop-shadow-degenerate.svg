@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml" width="420" height="440">
+  <title>CSS Filters: drop-shadow filter on semi-transparent element</title>
+  <h:link rel="help" href="https://drafts.fxtf.org/filter-effects-1/#FilterProperty"/>
+  <h:link rel="match" href="reference/feDropShadow-degenerate-ref.svg"/>
+  <h:meta name="fuzzy" content="maxDifference=0-1; totalPixels=14400"/>
+  <h:meta name="assert" content="Check that drop-shadow with no radius or offset is not optimised away."/>
+  <rect width="120" height="120" fill="yellow" fill-opacity="0.5"
+        style="filter: drop-shadow(0 0 0 black)"/>
+</svg>
