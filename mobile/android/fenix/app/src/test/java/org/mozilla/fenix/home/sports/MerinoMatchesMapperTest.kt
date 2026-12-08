@@ -23,7 +23,7 @@ import org.junit.runner.RunWith
 class MerinoMatchesMapperTest {
 
     @Test
-    fun `GIVEN previous, current and upcoming matches WHEN mapped THEN return one card per match in chronological order`() {
+    fun `GIVEN previous, current and upcoming matches WHEN mapped THEN return the latest previous, the current and the next upcoming match`() {
         val matches =
             matches(
                 previous = listOf(match(id = 2L), match(id = 1L)),
@@ -33,7 +33,56 @@ class MerinoMatchesMapperTest {
 
         val cards = matches.mapInNewYorkCards()
 
-        assertEquals(listOf(1L, 2L, 3L, 4L, 5L), cards.map { it.matches.single().globalEventId })
+        assertEquals(listOf(2L, 3L, 4L), cards.map { it.matches.single().globalEventId })
+    }
+
+    @Test
+    fun `GIVEN no current match WHEN mapped THEN return the latest previous and the next 2 upcoming matches`() {
+        val matches =
+            matches(
+                previous = listOf(match(id = 2L), match(id = 1L)),
+                upcoming = listOf(match(id = 3L), match(id = 4L), match(id = 5L)),
+            )
+
+        val cards = matches.mapInNewYorkCards()
+
+        assertEquals(listOf(2L, 3L, 4L), cards.map { it.matches.single().globalEventId })
+    }
+
+    @Test
+    fun `GIVEN more than one current match WHEN mapped THEN the current matches fill the remaining cards`() {
+        val matches =
+            matches(
+                previous = listOf(match(id = 1L)),
+                current = listOf(match(id = 2L), match(id = 3L), match(id = 4L)),
+                upcoming = listOf(match(id = 5L)),
+            )
+
+        val cards = matches.mapInNewYorkCards()
+
+        assertEquals(listOf(1L, 2L, 3L), cards.map { it.matches.single().globalEventId })
+    }
+
+    @Test
+    fun `GIVEN no previous match WHEN mapped THEN the upcoming matches fill the remaining cards`() {
+        val matches =
+            matches(
+                current = listOf(match(id = 1L)),
+                upcoming = listOf(match(id = 2L), match(id = 3L), match(id = 4L)),
+            )
+
+        val cards = matches.mapInNewYorkCards()
+
+        assertEquals(listOf(1L, 2L, 3L), cards.map { it.matches.single().globalEventId })
+    }
+
+    @Test
+    fun `GIVEN fewer matches than cards WHEN mapped THEN return one card per match`() {
+        val matches = matches(previous = listOf(match(id = 1L)), upcoming = listOf(match(id = 2L)))
+
+        val cards = matches.mapInNewYorkCards()
+
+        assertEquals(listOf(1L, 2L), cards.map { it.matches.single().globalEventId })
     }
 
     @Test
@@ -42,10 +91,10 @@ class MerinoMatchesMapperTest {
     }
 
     @Test
-    fun `GIVEN only previous matches WHEN mapped THEN return one card per match with the oldest first`() {
+    fun `GIVEN only previous matches WHEN mapped THEN return only the latest previous match`() {
         val cards = matches(previous = listOf(match(id = 2L), match(id = 1L))).mapInNewYorkCards()
 
-        assertEquals(listOf(1L, 2L), cards.map { it.matches.single().globalEventId })
+        assertEquals(listOf(2L), cards.map { it.matches.single().globalEventId })
     }
 
     @Test

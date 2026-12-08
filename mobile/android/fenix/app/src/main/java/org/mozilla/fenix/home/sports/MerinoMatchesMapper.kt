@@ -20,13 +20,14 @@ import mozilla.components.service.merino.sports.MerinoTeam
 private const val DATE_SKELETON = "MMMd"
 private const val TIME_SKELETON_12_HOUR = "hm"
 private const val TIME_SKELETON_24_HOUR = "Hm"
+private const val MAX_MATCH_CARDS = 3
 
 /**
- * Maps the [MerinoMatches] to the [MatchCard]s shown in the sports widget.
+ * Maps the most relevant [MerinoMatches] to at most [MAX_MATCH_CARDS] [MatchCard]s shown in the sports widget, in
+ * chronological order.
  *
- * The group of [MerinoMatches.previous] matches are returned in the opposite order compared to [MerinoMatches.current]
- * and [MerinoMatches.upcoming] with newest appear first. This group needs to be reversed in order to display the
- * matches in chronological order.
+ * The most recent [MerinoMatches.previous] match is shown first, followed by the [MerinoMatches.current] matches and
+ * then the [MerinoMatches.upcoming] matches until there are [MAX_MATCH_CARDS] cards.
  *
  * @param zoneId The [ZoneId] used to display the match date and time.
  * @param locale The [Locale] used to format the match date and time.
@@ -36,10 +37,13 @@ internal fun MerinoMatches.toMatchCards(
     zoneId: ZoneId = ZoneId.systemDefault(),
     locale: Locale = Locale.getDefault(),
     is24HourFormat: Boolean,
-): List<MatchCard> =
-    (previous.reversed() + current + upcoming).map { match ->
+): List<MatchCard> {
+    val previousMatches = previous.take(1)
+    val nextMatches = (current + upcoming).take(MAX_MATCH_CARDS - previousMatches.size)
+    return (previousMatches + nextMatches).map { match ->
         MatchCard(matches = listOf(match.toMatch(zoneId, locale, is24HourFormat)), label = match.competition.name)
     }
+}
 
 private fun MerinoMatch.toMatch(zoneId: ZoneId, locale: Locale, is24HourFormat: Boolean): Match {
     val kickoffInstant = parseInstant(kickoff)
