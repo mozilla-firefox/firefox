@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.sitepermissions
 
+import android.annotation.SuppressLint
 import android.view.Gravity.TOP
 import android.view.ViewGroup
 import android.widget.Button
@@ -33,6 +34,8 @@ import org.mockito.Mockito.spy
 import org.mockito.Mockito.verify
 
 @RunWith(AndroidJUnit4::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("CommitTransaction")
 class SitePermissionsDialogFragmentTest {
 
     private val permissionRequestId = "permissionID"

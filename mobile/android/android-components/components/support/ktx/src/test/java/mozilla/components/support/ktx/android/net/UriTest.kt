@@ -4,6 +4,7 @@
 
 package mozilla.components.support.ktx.android.net
 
+import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.database.Cursor
 import android.database.MatrixCursor
@@ -27,6 +28,8 @@ import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.doThrow
 
 @RunWith(AndroidJUnit4::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("Recycle")
 class UriTest {
 
     @Test

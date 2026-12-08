@@ -6,6 +6,7 @@
 
 package mozilla.components.browser.engine.gecko
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Color
 import android.os.Handler
@@ -140,6 +141,8 @@ class GeckoEngineSessionTest {
     @Suppress("DEPRECATION")
     // Deprecation will be handled in https://github.com/mozilla-mobile/android-components/issues/8514
     @Before
+    // Test-only handler that is kept for the whole test process.
+    @SuppressLint("HandlerLeak")
     fun setup() {
         ThreadUtils.setHandlerForTest(
             object : Handler() {

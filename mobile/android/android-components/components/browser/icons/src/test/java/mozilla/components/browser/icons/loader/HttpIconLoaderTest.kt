@@ -4,6 +4,7 @@
 
 package mozilla.components.browser.icons.loader
 
+import android.annotation.SuppressLint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.IOException
 import java.io.InputStream
@@ -34,6 +35,8 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoMoreInteractions
 
 @RunWith(AndroidJUnit4::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("FetchResponseClose")
 class HttpIconLoaderTest {
     private val defaultAvailMem: Long = 100000
 

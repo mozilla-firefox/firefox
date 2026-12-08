@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.downloads
 
+import android.annotation.SuppressLint
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.ViewGroup
@@ -26,6 +27,8 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(application = TestApplication::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("CommitTransaction")
 class DownloadCancelDialogFragmentTest {
 
     @Test

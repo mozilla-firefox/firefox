@@ -6,6 +6,7 @@
 
 package mozilla.components.feature.listentopage.playback
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.NotificationManager
@@ -201,6 +202,8 @@ class ListenMediaSessionServiceTest {
     }
 
     @Test
+    // Posts a notification directly to stand in for the one the service must take away.
+    @SuppressLint("NotifyUsage")
     fun `test that a notification update landing after the playback ended takes the notification away`() {
         val service = startService()
         val session = checkNotNull(service.onGetSession(mock()))

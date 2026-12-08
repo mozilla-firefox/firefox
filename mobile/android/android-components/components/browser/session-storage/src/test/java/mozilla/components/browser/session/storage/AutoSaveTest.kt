@@ -4,6 +4,7 @@
 
 package mozilla.components.browser.session.storage
 
+import android.annotation.SuppressLint
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -46,6 +47,8 @@ import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.Mockito.`when`
 
 @RunWith(AndroidJUnit4::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("DiscouragedApi")
 class AutoSaveTest {
 
     private val testDispatcher = StandardTestDispatcher()

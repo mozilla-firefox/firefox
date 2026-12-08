@@ -4,6 +4,7 @@
 
 package mozilla.components.lib.crash.service
 
+import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -33,6 +34,8 @@ class SendCrashReportServiceTest {
     private val intent = Intent("org.mozilla.gecko.ACTION_CRASHED")
 
     @Before
+    // Fixture path, never touched on disk.
+    @SuppressLint("SdCardPath")
     fun setUp() {
         intent.component =
             ComponentName(
@@ -60,6 +63,8 @@ class SendCrashReportServiceTest {
     }
 
     @Test
+    // Fixture path, never touched on disk.
+    @SuppressLint("SdCardPath")
     fun `Send crash report will forward same crash to crash service`() = runTest {
         var caughtCrash: Crash.NativeCodeCrash? = null
         val crashReporter =

@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.ui.efficiency.helpers
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
@@ -60,6 +61,8 @@ object ActivityStateCleaner {
         return activity.isDestroyed && !taskPresent(taskId)
     }
 
+    // No public API to read this device state from a test.
+    @SuppressLint("DiscouragedApi")
     private fun taskPresent(taskId: Int): Boolean {
         val dump = device.executeShellCommand("dumpsys activity activities")
         return Regex("""Task\{[^\n]* #$taskId\b""").containsMatchIn(dump)

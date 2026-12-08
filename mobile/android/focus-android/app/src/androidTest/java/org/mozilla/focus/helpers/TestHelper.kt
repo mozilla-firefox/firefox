@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 package org.mozilla.focus.helpers
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.app.UiAutomation
 import android.content.ActivityNotFoundException
@@ -53,6 +54,8 @@ import org.junit.Assert.assertTrue
 import org.mozilla.focus.R
 import org.mozilla.focus.activity.IntentReceiverActivity
 
+// The instrumentation context lives as long as the test process.
+@SuppressLint("StaticFieldLeak")
 object TestHelper {
     @JvmField var mDevice = UiDevice.getInstance(getInstrumentation())
     val waitingTime = TimeUnit.SECONDS.toMillis(15)
@@ -130,6 +133,8 @@ object TestHelper {
         }
     }
 
+    // No public API to change this device setting from a test.
+    @SuppressLint("DiscouragedApi")
     fun setNetworkEnabled(enabled: Boolean) {
         when (enabled) {
             true -> {
@@ -336,6 +341,8 @@ object TestHelper {
 
     // Prevent or allow the System UI from reading the clipboard content
     // By preventing, the quick share or nearby share dialog will not be displayed
+    // No public API to change this device setting from a test.
+    @SuppressLint("DiscouragedApi")
     fun allowOrPreventSystemUIFromReadingTheClipboard(allowToReadClipboard: Boolean) {
         if (allowToReadClipboard) {
             mDevice.executeShellCommand("appops set com.android.systemui READ_CLIPBOARD allow")

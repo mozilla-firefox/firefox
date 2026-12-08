@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.readerview
 
+import android.annotation.SuppressLint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.browser.state.action.ContentAction
 import mozilla.components.browser.state.action.EngineAction
@@ -199,6 +200,8 @@ class ReaderViewMiddlewareTest {
     }
 
     @Test
+    // Fixture URL, never read from disk.
+    @SuppressLint("SdCardPath")
     fun `GIVEN a reader page for an article WHEN a non-http active URL is reported THEN the article URL is kept`() {
         val articleUrl = "https://www.mozilla.org/article1"
         val tab =

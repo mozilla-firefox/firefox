@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.prompts
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Activity.RESULT_CANCELED
 import android.app.Activity.RESULT_OK
@@ -101,6 +102,8 @@ import org.mockito.Mockito.`when`
 import org.robolectric.Robolectric
 
 @RunWith(AndroidJUnit4::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("CommitTransaction")
 class PromptFeatureTest {
 
     private val testDispatcher = StandardTestDispatcher()

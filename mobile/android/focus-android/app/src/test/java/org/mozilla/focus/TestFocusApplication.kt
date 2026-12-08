@@ -4,6 +4,7 @@
 
 package org.mozilla.focus
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.util.AttributeSet
 import android.util.JsonReader
@@ -50,6 +51,8 @@ class TestFocusApplication : FocusApplication() {
 
 /** Empty [FocusApplication] override for unit tests. */
 class EmptyFocusApplication : FocusApplication() {
+    // Deliberately skips FocusApplication's initialization.
+    @SuppressLint("MissingSuperCall")
     override fun onCreate() {
         //
     }

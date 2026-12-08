@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.components.menu
 
+import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
@@ -33,6 +34,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("Recycle")
 class QRCodeDownloaderTest {
 
     private val responses = mutableListOf<Boolean>()

@@ -4,6 +4,7 @@
 
 package mozilla.components.service.pocket.helpers
 
+import android.annotation.SuppressLint
 import kotlin.reflect.KClass
 import kotlin.reflect.KVisibility
 import mozilla.components.concept.fetch.Client
@@ -34,6 +35,8 @@ fun <T : Any> assertClassVisibility(assertedClass: KClass<T>, visibility: KVisib
  * @param makeRequest makes the request using the raw endpoint.
  * @param assertParams makes assertions on the passed in request.
  */
+// Lint reads the stub and verification on the mock client as real calls.
+@SuppressLint("FetchResponseClose")
 fun assertRequestParams(client: Client, makeRequest: () -> Unit, assertParams: (Request) -> Unit) {
     whenever(client.fetch(any())).thenAnswer {
         val request = it.arguments[0] as Request

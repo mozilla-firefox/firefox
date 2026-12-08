@@ -4,6 +4,7 @@
 
 package mozilla.components.support.utils
 
+import android.annotation.SuppressLint
 import android.app.DownloadManager.ACTION_VIEW_DOWNLOADS
 import android.content.ContentResolver
 import android.content.Context
@@ -38,6 +39,8 @@ import org.robolectric.annotation.Implements
 
 @RunWith(AndroidJUnit4::class)
 @Config(shadows = [ShadowFileProvider::class])
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("Recycle")
 class DefaultDownloadFileUtilsTest {
     @Rule @JvmField val folder = TemporaryFolder()
 

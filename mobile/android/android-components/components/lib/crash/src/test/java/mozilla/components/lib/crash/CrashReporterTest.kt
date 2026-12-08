@@ -4,6 +4,7 @@
 
 package mozilla.components.lib.crash
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.Intent
@@ -1456,6 +1457,8 @@ class CrashReporterTest {
     }
 
     @Test
+    // Fixture path, never touched on disk.
+    @SuppressLint("SdCardPath")
     fun `GIVEN the crash reporter has unsent crashes WHEN calling findCrashReports WITH specific crashID that do not exists THEN return empty list`() =
         runTest {
             val crashReporter =
@@ -1510,6 +1513,8 @@ class CrashReporterTest {
         }
 
     @Test
+    // Fixture path, never touched on disk.
+    @SuppressLint("SdCardPath")
     fun `GIVEN the crash reporter has unsent crashes WHEN calling findCrashReports WITH specific crashID THEN return list of this crash`() =
         runTest {
             val crashReporter =
@@ -1569,6 +1574,8 @@ class CrashReporterTest {
         }
 
     @Test
+    // Fixture path, never touched on disk.
+    @SuppressLint("SdCardPath")
     fun `GIVEN the crash reporter has unsent crashes WHEN calling findCrashReports WITH specific crashID THEN return list of those crashes`() =
         runTest {
             val crashReporter =

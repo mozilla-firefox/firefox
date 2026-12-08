@@ -4,6 +4,7 @@
 
 package mozilla.components.support.base.facts
 
+import android.annotation.SuppressLint
 import kotlin.test.assertNotNull
 import mozilla.components.support.base.Component
 import mozilla.components.support.test.mock
@@ -39,6 +40,8 @@ class FactTest {
     }
 
     @Test
+    // Only reads the Fact's accessors; collect() is not under test.
+    @SuppressLint("FactCollect")
     fun `Accessing values`() {
         val fact =
             Fact(

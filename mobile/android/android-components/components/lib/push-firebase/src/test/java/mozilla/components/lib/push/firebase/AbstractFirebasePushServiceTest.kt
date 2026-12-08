@@ -4,6 +4,7 @@
 
 package mozilla.components.lib.push.firebase
 
+import android.annotation.SuppressLint
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.firebase.messaging.FirebaseMessaging
@@ -29,6 +30,8 @@ import org.mockito.Mockito.`when`
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
+// The base class overrides onNewToken; lint only checks the direct subclass.
+@SuppressLint("MissingFirebaseInstanceTokenRefresh")
 class AbstractFirebasePushServiceTest {
 
     private val processor: PushProcessor = mock()

@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.awesomebar.provider
 
+import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -58,6 +59,8 @@ class RecentSearchSuggestionsProviderTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    // Passes the limit plus one on purpose to check the constructor rejects it.
+    @SuppressLint("Range")
     fun `GIVEN a too large number of suggestions WHEN constructing the provider THEN throw an exception`() {
         RecentSearchSuggestionsProvider(
             historyStorage = mock(),

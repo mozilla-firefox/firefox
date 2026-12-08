@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.downloads
 
+import android.annotation.SuppressLint
 import android.app.DownloadManager
 import android.app.DownloadManager.EXTRA_DOWNLOAD_ID
 import android.app.ForegroundServiceStartNotAllowedException
@@ -117,6 +118,8 @@ import org.robolectric.shadows.ShadowNotificationManager
 
 @RunWith(AndroidJUnit4::class)
 @Config(shadows = [ShadowFileProvider::class])
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("FetchResponseClose")
 class AbstractFetchDownloadServiceTest {
 
     @Rule @JvmField val folder = TemporaryFolder()
@@ -2070,6 +2073,8 @@ class AbstractFetchDownloadServiceTest {
         }
 
     @Test
+    // Posts a real notification so the Robolectric shadow has one to count.
+    @SuppressLint("MissingPermission", "NotifyUsage")
     fun `clearAllDownloadsNotificationsAndJobs cancels all running jobs and remove all notifications`() =
         runTest(testDispatcher) {
             val service = createService(browserStore, backgroundScope, testScheduler)

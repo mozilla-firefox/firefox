@@ -4,6 +4,7 @@
 
 package mozilla.components.support.utils
 
+import android.annotation.SuppressLint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.support.utils.WebURLFinder.Companion.isValidWebURL
 import org.junit.Assert.assertEquals
@@ -108,6 +109,8 @@ class WebURLFinderTest {
     }
 
     @Test
+    // Fixture URL, never read from disk.
+    @SuppressLint("SdCardPath")
     fun testIsValidWebURL() {
         assertTrue("http://test.com".isValidWebURL())
         assertTrue("hTTp://test.com".isValidWebURL())

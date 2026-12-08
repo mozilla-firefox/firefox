@@ -5,6 +5,7 @@
 
 package org.mozilla.fenix.helpers
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
@@ -17,6 +18,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.mozilla.fenix.ext.isOnline
 import org.mozilla.fenix.helpers.Constants.TAG
 
+// The instrumentation context lives as long as the test process.
+@SuppressLint("StaticFieldLeak")
 object NetworkConnectionStatusHelper {
     // Get the context of the app to access system services
     val context = InstrumentationRegistry.getInstrumentation().targetContext

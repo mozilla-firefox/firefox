@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.pwa.ext
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import mozilla.components.concept.engine.manifest.WebAppManifest
@@ -19,6 +20,8 @@ import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("SourceLockedOrientationActivity")
 class ActivityKtTest {
     private val baseManifest =
         WebAppManifest(

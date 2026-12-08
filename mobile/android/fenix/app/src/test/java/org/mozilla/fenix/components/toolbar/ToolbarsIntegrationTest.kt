@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.components.toolbar
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
@@ -40,6 +41,8 @@ class ToolbarsIntegrationTest {
     private lateinit var toolbarsIntegration: ToolbarsIntegration
 
     @Before
+    // Stubs the call that pixelSizeFor makes; extensions can't be stubbed.
+    @SuppressLint("Resources.GetDimensionPixelSizeInsteadOfPixelSizeFor")
     fun setUp() {
         every { browserLayout.context } returns context
         every { browserLayout.layoutParams } returns layoutParams

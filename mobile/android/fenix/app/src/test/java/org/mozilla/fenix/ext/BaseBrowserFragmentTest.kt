@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.ext
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import io.mockk.every
@@ -45,6 +46,8 @@ class BaseBrowserFragmentTest {
         )
 
     @Before
+    // Stubs the call that pixelSizeFor makes; extensions can't be stubbed.
+    @SuppressLint("Resources.GetDimensionPixelSizeInsteadOfPixelSizeFor")
     fun setup() {
         mockContext =
             mockk(relaxed = true) {

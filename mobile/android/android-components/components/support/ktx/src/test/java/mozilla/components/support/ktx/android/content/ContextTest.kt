@@ -5,6 +5,7 @@
 package mozilla.components.support.ktx.android.content
 
 import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.Application
@@ -382,6 +383,8 @@ class ContextTest {
     }
 
     @Test
+    // Checks pixelSizeFor against the call it replaces.
+    @SuppressLint("Resources.GetDimensionPixelSizeInsteadOfPixelSizeFor")
     fun `pixelSizeFor returns the same as getDimensionPixelSize`() {
         assertEquals(
             testContext.resources.getDimensionPixelSize(android.R.dimen.app_icon_size),

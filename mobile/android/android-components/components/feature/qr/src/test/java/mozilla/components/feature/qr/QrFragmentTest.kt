@@ -5,6 +5,7 @@
 package mozilla.components.feature.qr
 
 import android.Manifest.permission
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Insets
@@ -74,6 +75,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("MissingPermission")
 class QrFragmentTest {
 
     @Test

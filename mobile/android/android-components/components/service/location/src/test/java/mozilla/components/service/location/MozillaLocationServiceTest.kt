@@ -4,6 +4,7 @@
 
 package mozilla.components.service.location
 
+import android.annotation.SuppressLint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
@@ -39,6 +40,8 @@ import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 
 @RunWith(AndroidJUnit4::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("FetchResponseClose")
 class MozillaLocationServiceTest {
     @Before
     @After

@@ -5,6 +5,7 @@
 
 package org.mozilla.fenix.helpers
 
+import android.annotation.SuppressLint
 import android.app.Activity.RESULT_OK
 import android.app.ActivityManager
 import android.app.Instrumentation
@@ -356,6 +357,8 @@ object AppAndSystemHelper {
      *
      * @throws AssertionError if the target state is not reached within all attempts.
      */
+    // No public API to change this device setting from a test.
+    @SuppressLint("DiscouragedApi")
     fun setNetworkEnabled(enabled: Boolean) {
         val action = if (enabled) "enable" else "disable"
         var reached = false
@@ -461,11 +464,15 @@ object AppAndSystemHelper {
         return NetworkConnectionStatusHelper.isWifiActiveAndValidated()
     }
 
+    // No public API to change this device setting from a test.
+    @SuppressLint("DiscouragedApi")
     fun disableWifiNetworkConnection() {
         mDevice.executeShellCommand("svc wifi disable")
         Log.i(TAG, "disableWifiNetworkConnection: Wifi network connection disable command sent.")
     }
 
+    // No public API to change this device setting from a test.
+    @SuppressLint("DiscouragedApi")
     fun enableDataSaverSystemSetting(enabled: Boolean) {
         when (enabled) {
             true -> {
@@ -535,6 +542,8 @@ object AppAndSystemHelper {
         }
     }
 
+    // No public API to change this device setting from a test.
+    @SuppressLint("DiscouragedApi")
     fun assertYoutubeAppOpens() {
         Log.i(TAG, "assertYoutubeAppOpens: Trying to revoke the Notifications permission for the YouTube app.")
         runBlocking {
@@ -556,6 +565,8 @@ object AppAndSystemHelper {
      *
      * @param appPackageName The package name of the app to be stopped.
      */
+    // No public API to change this device setting from a test.
+    @SuppressLint("DiscouragedApi")
     fun forceCloseApp(appPackageName: String) {
         Log.i(TAG, "forceCloseApp: Trying to stop the $appPackageName app from running in the background.")
         mDevice.executeShellCommand("am force-stop $appPackageName")
@@ -825,6 +836,8 @@ object AppAndSystemHelper {
         Log.i(TAG, "bringAppToForeground: Waited for $waitingTime ms for $packageName window to be updated")
     }
 
+    // No public API to read this device state from a test.
+    @SuppressLint("DiscouragedApi")
     fun verifyKeyboardVisibility(isExpectedToBeVisible: Boolean = true) {
         Log.i(TAG, "verifyKeyboardVisibility: Waiting for the device to be idle.")
         mDevice.waitForIdle()
@@ -930,6 +943,8 @@ object AppAndSystemHelper {
 
     // Prevent or allow the System UI from reading the clipboard content
     // By preventing, the quick share or nearby share dialog will not be displayed
+    // No public API to change this device setting from a test.
+    @SuppressLint("DiscouragedApi")
     fun allowOrPreventSystemUIFromReadingTheClipboard(allowToReadClipboard: Boolean) {
         if (allowToReadClipboard) {
             Log.i(
@@ -949,6 +964,8 @@ object AppAndSystemHelper {
     }
 
     // Enable or disable the back gesture from the edge of the screen on the device.
+    // No public API to change this device setting from a test.
+    @SuppressLint("DiscouragedApi")
     fun enableOrDisableBackGestureNavigationOnDevice(backGestureNavigationEnabled: Boolean) {
         if (backGestureNavigationEnabled) {
             Log.i(

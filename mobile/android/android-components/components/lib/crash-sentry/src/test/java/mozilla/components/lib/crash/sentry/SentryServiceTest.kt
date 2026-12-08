@@ -4,6 +4,7 @@
 
 package mozilla.components.lib.crash.sentry
 
+import android.annotation.SuppressLint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.sentry.Sentry
 import io.sentry.SentryLevel
@@ -24,6 +25,9 @@ import org.mockito.Mockito.spy
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 
+// Fake DSN credentials; the tests never contact Sentry.
+@SuppressLint("AuthLeak") private const val TEST_DSN = "https://not:real6@sentry.prod.example.net/405"
+
 @RunWith(AndroidJUnit4::class)
 class SentryServiceTest {
     class TestException : Exception()
@@ -39,7 +43,7 @@ class SentryServiceTest {
             spy(
                 SentryService(
                     testContext,
-                    "https://not:real6@sentry.prod.example.net/405",
+                    TEST_DSN,
                     sendCaughtExceptions = false,
                 )
             )
@@ -61,7 +65,7 @@ class SentryServiceTest {
             spy(
                 SentryService(
                     testContext,
-                    "https://not:real6@sentry.prod.example.net/405",
+                    TEST_DSN,
                 )
             )
 
@@ -81,7 +85,7 @@ class SentryServiceTest {
             spy(
                 SentryService(
                     applicationContext = testContext,
-                    dsn = "https://not:real6@sentry.prod.example.net/405",
+                    dsn = TEST_DSN,
                     sendEventForNativeCrashes = true,
                 )
             )
@@ -110,7 +114,7 @@ class SentryServiceTest {
             spy(
                 SentryService(
                     applicationContext = testContext,
-                    dsn = "https://not:real6@sentry.prod.example.net/405",
+                    dsn = TEST_DSN,
                     sendEventForNativeCrashes = true,
                 )
             )
@@ -139,7 +143,7 @@ class SentryServiceTest {
             spy(
                 SentryService(
                     applicationContext = testContext,
-                    dsn = "https://not:real6@sentry.prod.example.net/405",
+                    dsn = TEST_DSN,
                     sendEventForNativeCrashes = true,
                 )
             )
@@ -168,7 +172,7 @@ class SentryServiceTest {
             spy(
                 SentryService(
                     applicationContext = testContext,
-                    dsn = "https://not:real6@sentry.prod.example.net/405",
+                    dsn = TEST_DSN,
                     sendEventForNativeCrashes = false,
                 )
             )
@@ -197,7 +201,7 @@ class SentryServiceTest {
         val service =
             SentryService(
                 applicationContext = testContext,
-                dsn = "https://not:real6@sentry.prod.example.net/405",
+                dsn = TEST_DSN,
                 sendEventForNativeCrashes = false,
             )
 
@@ -256,7 +260,7 @@ class SentryServiceTest {
             spy(
                 SentryService(
                     testContext,
-                    "https://not:real6@sentry.prod.example.net/405",
+                    TEST_DSN,
                     sendCaughtExceptions = false,
                 )
             )
@@ -277,7 +281,7 @@ class SentryServiceTest {
                 // Sending caught exceptions is enabled by default.
                 SentryService(
                     testContext,
-                    "https://not:real6@sentry.prod.example.net/405",
+                    TEST_DSN,
                     sendCaughtExceptions = true,
                 )
             )

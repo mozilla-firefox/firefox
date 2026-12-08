@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.ui.efficiency.pageObjects
 
+import android.annotation.SuppressLint
 import android.os.SystemClock
 import android.util.Log
 import android.view.WindowManager
@@ -733,6 +734,8 @@ class BrowserPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestRule
     }
 
     /** Focus the web address form's street-address field, which triggers the autofill prompt. */
+    // No public API to change this device setting from a test.
+    @SuppressLint("DiscouragedApi")
     fun clickAddressFormStreetField(): BrowserPage {
         // Android stylus handwriting pops a "Try out your stylus" dialog when a web text field is
         // focused, covering the page and suppressing the autofill prompt. Disable it for the run so
@@ -788,6 +791,8 @@ class BrowserPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestRule
     // --- Credit card autofill on a web form ---
 
     /** Focus the web credit card form's card-number field, which triggers the autofill prompt. */
+    // No public API to change this device setting from a test.
+    @SuppressLint("DiscouragedApi")
     fun clickCreditCardNumberField(): BrowserPage {
         // Same stylus-handwriting overlay as the address form: focusing a web text field pops a
         // "Try out your stylus" dialog that covers the page and suppresses the autofill prompt.

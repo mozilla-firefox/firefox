@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.ext
 
+import android.annotation.SuppressLint
 import android.graphics.Rect
 import android.view.View
 import android.widget.FrameLayout
@@ -29,6 +30,8 @@ class ViewTest {
     @RelaxedMockK private lateinit var parent: FrameLayout
 
     @Before
+    // Stubs the call that pixelSizeFor makes; extensions can't be stubbed.
+    @SuppressLint("Resources.GetDimensionPixelSizeInsteadOfPixelSizeFor")
     fun setup() {
         MockKAnnotations.init(this)
 

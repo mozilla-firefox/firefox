@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.home.mars
 
+import android.annotation.SuppressLint
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -22,6 +23,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("FetchResponseClose")
 class MARSUseCasesTest {
 
     private val testDispatcher = StandardTestDispatcher()
@@ -102,6 +105,8 @@ class MARSUseCasesTest {
         }
 }
 
+// Lint reads the stub and verification on the mock client below as real calls.
+@SuppressLint("FetchResponseClose")
 private suspend fun assertRequestParams(
     client: Client,
     makeRequest: suspend () -> Unit,

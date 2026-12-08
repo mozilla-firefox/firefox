@@ -5,6 +5,7 @@
 package org.mozilla.fenix.ui.efficiency.tests
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity.RESULT_OK
 import android.app.Instrumentation
 import android.content.Intent
@@ -75,6 +76,8 @@ class GoogleLensSearchTest : BaseTest() {
     // split per the "one test, one assertion" rule.
     @SmokeTest
     @Test
+    // Photo picker is on API 33, or API 30+ with SDK extension 2; an SDK-level skip would drop those devices.
+    @SuppressLint("InlinedApi")
     fun verifyGoogleLensFunctionalityTest() {
         // Lens button is shown for Google + normal mode, and tapping it raises the first-run opt-out sheet.
         on.home.navigateToPage()

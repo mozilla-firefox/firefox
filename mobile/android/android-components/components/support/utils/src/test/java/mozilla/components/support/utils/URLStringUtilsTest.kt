@@ -4,6 +4,7 @@
 
 package mozilla.components.support.utils
 
+import android.annotation.SuppressLint
 import android.text.SpannableString
 import android.text.Spanned
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -384,6 +385,8 @@ class URLStringUtilsTest {
     }
 
     @Test
+    // Fake credentials in a URL the test formats.
+    @SuppressLint("AuthLeak")
     fun losslessFormattingNeverChangesAnAuthorityOrANonHttpUrl() {
         listOf("about:reader?url=https%3A%2F%2Fexample.com", "data:text/plain,%41", "javascript:%41").forEach {
             assertEquals(it, toLosslessEditableUrl(it))
@@ -396,6 +399,8 @@ class URLStringUtilsTest {
     }
 
     @Test
+    // Fake credentials in a URL the test formats.
+    @SuppressLint("AuthLeak")
     fun losslessFormattingOnlyGuardsOnNestedReservedEscapesInTheTail() {
         assertEquals(
             "https://%2540:%252F@example.com/A",

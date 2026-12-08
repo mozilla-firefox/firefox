@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.downloads.temporary
 
+import android.annotation.SuppressLint
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
@@ -47,6 +48,8 @@ import org.mockito.Mockito.verify
 private const val GIF_HEADER = "GIF89a"
 
 @RunWith(AndroidJUnit4::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("FetchResponseClose")
 class CopyDownloadFeatureTest {
 
     private lateinit var context: Context

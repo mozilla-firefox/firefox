@@ -6,6 +6,7 @@
 
 package mozilla.components.browser.engine.gecko.ai
 
+import android.annotation.SuppressLint
 import androidx.annotation.OptIn
 import kotlin.test.assertIs
 import mozilla.components.browser.engine.gecko.ai.GeckoAIFeaturesUtils.intoAIFeaturesError
@@ -46,7 +47,8 @@ class GeckoAIFeaturesUtilsTest {
         assertIs<AIFeaturesError.CouldNotMakeAvailableError>(error4)
         assertEquals(couldNotMakeAvailableException, error4.cause)
 
-        val unknownCodeException = AIFeaturesException(999)
+        // Deliberately not one of the defined error codes.
+        @SuppressLint("WrongConstant") val unknownCodeException = AIFeaturesException(999)
         val error5 = unknownCodeException.intoAIFeaturesError()
         assertIs<AIFeaturesError.UnknownError>(error5)
         assertEquals(unknownCodeException, error5.cause)

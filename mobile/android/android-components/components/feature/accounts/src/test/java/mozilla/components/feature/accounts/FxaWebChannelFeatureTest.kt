@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.accounts
 
+import android.annotation.SuppressLint
 import android.os.Looper.getMainLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.test.runTest
@@ -1146,6 +1147,8 @@ class FxaWebChannelFeatureTest {
     }
 
     @Test
+    // Fake credentials in an origin the test must reject.
+    @SuppressLint("AuthLeak")
     fun `isCommunicationAllowed extensive testing`() {
         // Unsafe URL: not https.
         assertFalse(FxaWebChannelFeature.isCommunicationAllowed("http://foo.bar", "http://foo.bar"))

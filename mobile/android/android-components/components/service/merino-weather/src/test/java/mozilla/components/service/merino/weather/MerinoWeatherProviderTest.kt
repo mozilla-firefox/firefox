@@ -4,6 +4,7 @@
 
 package mozilla.components.service.merino.weather
 
+import android.annotation.SuppressLint
 import java.io.IOException
 import kotlin.test.assertIs
 import kotlinx.coroutines.Job
@@ -26,6 +27,8 @@ import org.junit.Test
 import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.verify
 
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("FetchResponseClose")
 class MerinoWeatherProviderTest {
 
     private lateinit var client: Client

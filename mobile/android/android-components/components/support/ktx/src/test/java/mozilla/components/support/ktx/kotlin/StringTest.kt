@@ -4,6 +4,7 @@
 
 package mozilla.components.support.ktx.kotlin
 
+import android.annotation.SuppressLint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.Calendar
 import java.util.Calendar.MILLISECOND
@@ -497,6 +498,8 @@ class StringTest {
     }
 
     @Test
+    // Fake credentials in a URL the test sanitizes.
+    @SuppressLint("AuthLeak")
     fun `url username and password fields should not be displayed`() {
         // See https://url.spec.whatwg.org/#url-rendering-simplification
         // See
@@ -528,6 +531,8 @@ class StringTest {
     }
 
     @Test
+    // Fake credentials in a URL the test sanitizes.
+    @SuppressLint("AuthLeak")
     fun `encoded userinfo should still be considered userinfo`() {
         "https://user:password%40really.evil.domain%2F@mail.google.com" shortenedShouldBecome "mail.google.com"
     }

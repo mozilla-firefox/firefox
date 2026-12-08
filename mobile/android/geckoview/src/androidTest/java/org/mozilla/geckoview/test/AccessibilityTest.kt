@@ -3,6 +3,7 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 
 package org.mozilla.geckoview.test
 
+import android.annotation.SuppressLint
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
@@ -106,6 +107,8 @@ class AccessibilityTest : BaseSessionTest() {
     }
 
     // Get a child ID by index.
+    // No public API exposes the child node ids.
+    @SuppressLint("DiscouragedPrivateApi", "PrivateApi")
     private fun AccessibilityNodeInfo.getChildId(index: Int): Int {
         try {
             val field = AccessibilityNodeInfo::class.java.getDeclaredField("mChildNodeIds")

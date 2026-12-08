@@ -7,6 +7,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.junit.Assert.fail;
 
+import android.annotation.SuppressLint;
 import android.app.Instrumentation;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -2318,6 +2319,8 @@ public class GeckoSessionTestRule implements TestRule {
     }
 
     /** Adds a mock location provider that can have locations manually set. */
+    // Same values as the Criteria constants that releases before API 31 take.
+    @SuppressLint("InlinedApi")
     @SuppressWarnings("deprecation")
     private void addMockLocationProvider() {
       // Ensures that only one location provider with this name exists
@@ -2404,6 +2407,8 @@ public class GeckoSessionTestRule implements TestRule {
      * Posts the set location to the system location manager. If @{@link #doContinuallyPost} is
      * true, the location will be posted every 2s by an executor, otherwise will post once.
      */
+    // A steady rate is deliberate: the mock provider must keep reporting a location every 2s.
+    @SuppressLint("DiscouragedApi")
     public void postLocation() {
       if (!isActiveTestProvider) {
         throw new IllegalStateException("The mock test provider is not active.");

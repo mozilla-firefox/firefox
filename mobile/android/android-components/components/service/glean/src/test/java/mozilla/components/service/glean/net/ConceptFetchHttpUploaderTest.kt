@@ -4,6 +4,7 @@
 
 package mozilla.components.service.glean.net
 
+import android.annotation.SuppressLint
 import java.io.IOException
 import java.net.CookieHandler
 import java.net.CookieManager
@@ -36,6 +37,8 @@ import org.mockito.Mockito.spy
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("FetchResponseClose")
 class ConceptFetchHttpUploaderTest {
     private val testPath: String = "/some/random/path/not/important"
     private val testPing: String = "{ 'ping': 'test' }"

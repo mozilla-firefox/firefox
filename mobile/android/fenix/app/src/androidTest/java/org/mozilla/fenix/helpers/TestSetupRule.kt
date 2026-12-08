@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.helpers
 
+import android.annotation.SuppressLint
 import android.os.Build
 import android.util.Log
 import kotlinx.coroutines.runBlocking
@@ -38,6 +39,8 @@ class TestSetupRule : ExternalResource() {
     lateinit var browserStore: BrowserStore
         private set
 
+    // No public API to change this device setting from a test.
+    @SuppressLint("DiscouragedApi")
     override fun before() {
         Log.i(TAG, "TestSetupRule: Starting before()")
 

@@ -5,6 +5,7 @@
 package org.mozilla.fenix.ui.efficiency.helpers
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -113,6 +114,8 @@ private class EfficiencyTestEnvironment(private val context: EfficiencyExecution
         requirements.uiAutomatorIdleTimeoutMillis?.let { Configurator.getInstance().waitForIdleTimeout = it }
     }
 
+    // No public API to change this device setting from a test.
+    @SuppressLint("DiscouragedApi")
     private fun clearExternalState() {
         val requirements = context.requirements
         runBlocking {
@@ -201,17 +204,23 @@ private class EfficiencyTestEnvironment(private val context: EfficiencyExecution
 
     private fun orientation(): Int = appContext.resources.configuration.orientation
 
+    // No public API to read this device state from a test.
+    @SuppressLint("DiscouragedApi")
     private fun secureSetting(key: String): String? =
         device.executeShellCommand("settings get secure $key").trim().takeUnless { it == "null" || it.isEmpty() }
 
     private fun String?.asBoolean(): Boolean? = this?.toFloatOrNull()?.let { it > 0f }
 
+    // No public API to change this device setting from a test.
+    @SuppressLint("DiscouragedApi")
     private fun setBackGestureNavigation(enabled: Boolean) {
         val value = if (enabled) 1 else 0
         device.executeShellCommand("settings put secure back_gesture_inset_scale_left $value")
         device.executeShellCommand("settings put secure back_gesture_inset_scale_right $value")
     }
 
+    // No public API to read this device state from a test.
+    @SuppressLint("DiscouragedApi")
     private fun dataSaverEnabled(): Boolean? {
         val output = device.executeShellCommand("cmd netpolicy get restrict-background").lowercase()
         return when {
@@ -221,6 +230,8 @@ private class EfficiencyTestEnvironment(private val context: EfficiencyExecution
         }
     }
 
+    // No public API to read this device state from a test.
+    @SuppressLint("DiscouragedApi")
     private fun systemUiClipboardAccess(): Boolean? {
         if (Build.VERSION.SDK_INT != Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
         val output = device.executeShellCommand("appops get com.android.systemui READ_CLIPBOARD").lowercase()
@@ -271,6 +282,8 @@ private class EfficiencyTestEnvironment(private val context: EfficiencyExecution
     private fun hasPostNotificationPermission(): Boolean =
         appContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
+    // No public API to read this device state from a test.
+    @SuppressLint("DiscouragedApi")
     private fun focusedWindow(): String =
         device
             .executeShellCommand("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'")
@@ -279,6 +292,8 @@ private class EfficiencyTestEnvironment(private val context: EfficiencyExecution
             .firstOrNull { it.isNotEmpty() }
             .orEmpty()
 
+    // No public API to change this device setting from a test.
+    @SuppressLint("DiscouragedApi")
     private fun restoreSecureSetting(key: String, value: String?) {
         val command = if (value == null) "settings delete secure $key" else "settings put secure $key $value"
         device.executeShellCommand(command)

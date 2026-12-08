@@ -4,6 +4,7 @@
 
 package mozilla.components.browser.engine.system
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Bundle
 import android.webkit.WebChromeClient
@@ -51,6 +52,8 @@ import org.mockito.Mockito.verify
 import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("SetJavaScriptEnabled")
 class SystemEngineSessionTest {
 
     @Test

@@ -228,6 +228,8 @@ class DefaultAddonUpdaterTest {
         }
 
     @Test
+    // The file is checked on disk right after, so the write must be synchronous.
+    @SuppressLint("ApplySharedPref")
     fun `init - deletes the notification channel and preferences of older versions`() =
         runTest(testDispatcher) {
             val notificationManager = NotificationManagerCompat.from(testContext)

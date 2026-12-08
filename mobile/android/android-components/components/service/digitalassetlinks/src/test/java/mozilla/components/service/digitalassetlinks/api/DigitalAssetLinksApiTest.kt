@@ -4,6 +4,7 @@
 
 package mozilla.components.service.digitalassetlinks.api
 
+import android.annotation.SuppressLint
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.concept.fetch.Client
@@ -28,6 +29,8 @@ import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.verify
 
 @RunWith(AndroidJUnit4::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("FetchResponseClose")
 class DigitalAssetLinksApiTest {
 
     private val webAsset = AssetDescriptor.Web(site = "https://mozilla.org")

@@ -4,6 +4,7 @@
 
 package mozilla.components.support.utils.ext
 
+import android.annotation.SuppressLint
 import androidx.fragment.app.Fragment
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.support.test.mock
@@ -18,6 +19,8 @@ class FragmentTest {
     val fragment: Fragment = mock()
 
     @Test
+    // Checks pixelSizeFor against the call it replaces.
+    @SuppressLint("Resources.GetDimensionPixelSizeInsteadOfPixelSizeFor")
     fun `pixelSizeFor returns the same as getDimensionPixelSize`() {
         doReturn(testContext.resources).`when`(fragment).resources
 

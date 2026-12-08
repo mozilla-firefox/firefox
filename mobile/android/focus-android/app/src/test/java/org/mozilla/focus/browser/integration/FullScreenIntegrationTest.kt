@@ -4,6 +4,7 @@
 
 package org.mozilla.focus.browser.integration
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.pm.ApplicationInfo
 import android.content.res.Resources
@@ -140,6 +141,8 @@ internal class FullScreenIntegrationTest {
     }
 
     @Test
+    // Verifies the compat insets type that WindowInsetsControllerCompat passes to the platform controller.
+    @SuppressLint("WrongConstant")
     fun `WHEN entering immersive mode THEN hide all system bars`() {
         val decorView: View = mock()
         val activityWindow: Window = mock()
@@ -196,6 +199,8 @@ internal class FullScreenIntegrationTest {
     }
 
     @Test
+    // Verifies the compat insets type that WindowInsetsControllerCompat passes to the platform controller.
+    @SuppressLint("WrongConstant")
     fun `GIVEN immersive mode WHEN exitImmersiveModeIfNeeded is called THEN show the system bars`() {
         val decorView: View = mock()
         val activityWindow: Window = mock()

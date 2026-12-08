@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.components.lens
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.ImageFormat
 import android.graphics.Insets
@@ -55,6 +56,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
 @RunWith(RobolectricTestRunner::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("MissingPermission")
 class LensCameraFragmentTest {
 
     // --- Lifecycle tests ---

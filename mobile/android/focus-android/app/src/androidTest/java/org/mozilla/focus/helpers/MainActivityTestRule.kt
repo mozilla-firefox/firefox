@@ -6,6 +6,7 @@
 
 package org.mozilla.focus.helpers
 
+import android.annotation.SuppressLint
 import android.view.ViewConfiguration.getLongPressTimeout
 import androidx.annotation.CallSuper
 import androidx.test.espresso.intent.rule.IntentsTestRule
@@ -108,6 +109,8 @@ private fun hideFirstRun(appStore: AppStore) {
 }
 
 // changing the device preference for Touch and Hold delay, to avoid long-clicks instead of a single-click
+// No public API to change this device setting from a test.
+@SuppressLint("DiscouragedApi")
 private fun setLongTapTimeout(delay: Int) {
     val mDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     mDevice.executeShellCommand("settings put secure long_press_timeout $delay")

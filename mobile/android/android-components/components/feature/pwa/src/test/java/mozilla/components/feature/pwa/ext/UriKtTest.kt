@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.pwa.ext
 
+import android.annotation.SuppressLint
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -26,6 +27,8 @@ class UriKtTest {
     }
 
     @Test
+    // Fake credentials in a URL the test sanitizes.
+    @SuppressLint("AuthLeak")
     fun `removes user info`() {
         assertEquals("https://example.com", "https://bob@example.com".toUri().toOrigin())
         assertEquals("http://google.com", "HTTP://bob:pass@google.com".toUri().toOrigin())

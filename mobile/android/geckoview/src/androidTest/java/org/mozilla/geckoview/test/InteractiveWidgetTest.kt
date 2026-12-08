@@ -3,6 +3,7 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 
 package org.mozilla.geckoview.test
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -192,6 +193,8 @@ class InteractiveWidgetTest : BaseSessionTest() {
 
     @GeckoSessionTestRule.NullDelegate(Autofill.Delegate::class)
     @Test
+    // The test thread runs both the UI work and the @WorkerThread bitmap work.
+    @SuppressLint("ThreadConstraint")
     fun fixedElementWithHalfVisibleDynamicToolbarOnResizesVisual() {
         mainSession.setActive(true)
 
@@ -274,6 +277,8 @@ class InteractiveWidgetTest : BaseSessionTest() {
 
     @GeckoSessionTestRule.NullDelegate(Autofill.Delegate::class)
     @Test
+    // The test thread runs both the UI work and the @WorkerThread bitmap work.
+    @SuppressLint("ThreadConstraint")
     fun fixedElementWithDynamicToolbarOnResizesVisual() {
         mainSession.setActive(true)
 
@@ -316,6 +321,8 @@ class InteractiveWidgetTest : BaseSessionTest() {
 
     @GeckoSessionTestRule.NullDelegate(Autofill.Delegate::class)
     @Test
+    // The test thread runs both the UI work and the @WorkerThread bitmap work.
+    @SuppressLint("ThreadConstraint")
     fun fixedElementWithKeyboardOnResizesVisual() {
         mainSession.setActive(true)
 
@@ -375,6 +382,8 @@ class InteractiveWidgetTest : BaseSessionTest() {
 
     @GeckoSessionTestRule.NullDelegate(Autofill.Delegate::class)
     @Test
+    // The test thread runs both the UI work and the @WorkerThread bitmap work.
+    @SuppressLint("ThreadConstraint")
     fun overlaysContent() {
         mainSession.setActive(true)
 

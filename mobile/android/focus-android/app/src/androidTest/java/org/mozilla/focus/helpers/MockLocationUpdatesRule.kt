@@ -4,6 +4,7 @@
 
 package org.mozilla.focus.helpers
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Location
 import android.location.LocationManager
@@ -37,6 +38,8 @@ class MockLocationUpdatesRule : ExternalResource() {
         (appContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager)
     }
 
+    // Inlined constants; the values match the Criteria constants that releases before API 31 take.
+    @SuppressLint("InlinedApi")
     override fun before() {
         /* ADB command to enable the mock location setting on the device.
          * Will not be turned back off due to limitations on knowing its initial state.

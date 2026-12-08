@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.helpers
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import android.os.Environment
@@ -32,6 +33,8 @@ import org.mozilla.fenix.helpers.Constants.TAG
 import org.mozilla.fenix.helpers.TestHelper.appContext
 import org.mozilla.fenix.helpers.TestHelper.restartApp
 
+// The instrumentation context lives as long as the test process.
+@SuppressLint("StaticFieldLeak")
 object MockBrowserDataHelper {
     val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 

@@ -5,6 +5,7 @@
 package org.mozilla.focus.activity
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.camera2.CameraManager
 import androidx.test.platform.app.InstrumentationRegistry
@@ -229,6 +230,8 @@ class SitePermissionsTest {
 
     @SmokeTest
     @Test
+    // UiAutomation.grantRuntimePermission needs API 28; the shell grant works on every API this test runs on.
+    @SuppressLint("DiscouragedApi")
     fun testLocationSharingAllowed() {
         runBlocking {
             mDevice.executeShellCommand("pm grant $packageName android.permission.ACCESS_FINE_LOCATION")

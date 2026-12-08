@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.addons.amo
 
+import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
@@ -42,6 +43,8 @@ import org.mockito.Mockito.verify
 private const val LARGE_ICON_SIZE = 512
 
 @RunWith(AndroidJUnit4::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("FetchResponseClose")
 class AMOAddonsProviderTest {
 
     private val dispatcher = StandardTestDispatcher()

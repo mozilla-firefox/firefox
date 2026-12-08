@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.app.links
 
+import android.annotation.SuppressLint
 import android.os.Looper.getMainLooper
 import android.widget.Button
 import android.widget.CheckBox
@@ -26,6 +27,8 @@ import org.mockito.Mockito.spy
 import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("CommitTransaction")
 class SimpleRedirectDialogFragmentTest {
     private val themeResId = com.google.android.material.R.style.Theme_MaterialComponents_Light
 

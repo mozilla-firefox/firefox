@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.contextmenu
 
+import android.annotation.SuppressLint
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.fragment.app.FragmentManager
@@ -40,6 +41,8 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
 @RunWith(AndroidJUnit4::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("CommitTransaction")
 class ContextMenuFeatureTest {
     private val testDispatcher = StandardTestDispatcher()
 

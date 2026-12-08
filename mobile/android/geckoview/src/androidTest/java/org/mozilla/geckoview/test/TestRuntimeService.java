@@ -3,6 +3,7 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 
 package org.mozilla.geckoview.test;
 
+import android.annotation.SuppressLint;
 import android.app.Service;
 import android.content.ComponentName;
 import android.content.Context;
@@ -60,6 +61,8 @@ public class TestRuntimeService extends Service
 
   private Messenger mClient;
 
+  // Test-only handler; the service and its client live as long as the test process.
+  @SuppressLint("HandlerLeak")
   private class TestHandler extends Handler {
     TestHandler() {
       super(Looper.myLooper());
@@ -249,6 +252,8 @@ public class TestRuntimeService extends Service
       return instance;
     }
 
+    // Test-only handler; the service and its client live as long as the test process.
+    @SuppressLint("HandlerLeak")
     class ClientHandler extends Handler implements ServiceConnection {
       ClientHandler() {
         super(Looper.myLooper());

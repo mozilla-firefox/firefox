@@ -4,6 +4,7 @@
 
 package mozilla.components.browser.engine.gecko.util
 
+import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.content.Context
 import android.database.MatrixCursor
@@ -19,6 +20,8 @@ import org.mockito.Mockito.any
 import org.mockito.Mockito.doReturn
 
 @RunWith(AndroidJUnit4::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("Recycle")
 class EngineDownloadDelegateTest {
 
     private val contentResolver = mock<ContentResolver>()

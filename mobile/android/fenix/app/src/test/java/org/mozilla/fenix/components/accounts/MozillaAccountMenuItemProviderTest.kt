@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.components.accounts
 
+import android.annotation.SuppressLint
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -52,6 +53,8 @@ import org.mozilla.fenix.components.menu.store.MenuAction
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("FetchResponseClose")
 class MozillaAccountMenuItemProviderTest {
     private val syncState = MutableStateFlow(SyncState())
     private val syncStore: SyncStore = mockk {

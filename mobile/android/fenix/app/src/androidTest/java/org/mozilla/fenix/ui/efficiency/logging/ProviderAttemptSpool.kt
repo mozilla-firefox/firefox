@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.ui.efficiency.logging
 
+import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -259,7 +260,8 @@ internal class MediaStoreProviderEvidenceStorage(private val context: Context) :
     companion object {
         const val ROOT_DIRECTORY = "efficiency-harness"
         const val PATH_SCHEMA_VERSION = 1
-        const val PROVIDER_PULL_DIRECTORY = "/sdcard/Download/$ROOT_DIRECTORY"
+        // Device path for pulling the spool off the device; this class never opens it.
+        @SuppressLint("SdCardPath") const val PROVIDER_PULL_DIRECTORY = "/sdcard/Download/$ROOT_DIRECTORY"
         private const val EVENTS_FILE = "events.jsonl"
         private const val MANIFEST_FILE = "manifest.json"
     }

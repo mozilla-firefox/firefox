@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.browser
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.view.View
@@ -546,6 +547,8 @@ class BaseBrowserFragmentTest {
     }
 
     @Test
+    // Stubs the call that pixelSizeFor makes; extensions can't be stubbed.
+    @SuppressLint("Resources.GetDimensionPixelSizeInsteadOfPixelSizeFor")
     fun `GIVEN addressbar and micro survey shown WHEN setting engine view insets THEN use both toolbars' heights`() {
         val currentTab = createTab("https://example.com")
         every { testContext.components.core.store.state } returns
@@ -575,6 +578,8 @@ class BaseBrowserFragmentTest {
     }
 
     @Test
+    // Stubs the call that pixelSizeFor makes; extensions can't be stubbed.
+    @SuppressLint("Resources.GetDimensionPixelSizeInsteadOfPixelSizeFor")
     fun `GIVEN default engine view resize behavior and addressbar and navbar shown WHEN setting engine view insets THEN use don't update current values`() {
         val currentTab = createTab("https://example.com")
         every { testContext.components.core.store.state } returns
@@ -601,6 +606,8 @@ class BaseBrowserFragmentTest {
     }
 
     @Test
+    // Stubs the call that pixelSizeFor makes; extensions can't be stubbed.
+    @SuppressLint("Resources.GetDimensionPixelSizeInsteadOfPixelSizeFor")
     fun `GIVEN keyboard shown WHEN setting engine view insets THEN use both toolbars' heights`() {
         val currentTab = createTab("https://example.com")
         val configuration =
@@ -631,6 +638,8 @@ class BaseBrowserFragmentTest {
     }
 
     @Test
+    // Stubs the call that pixelSizeFor makes; extensions can't be stubbed.
+    @SuppressLint("Resources.GetDimensionPixelSizeInsteadOfPixelSizeFor")
     fun `GIVEN default engine view resize behavior and keyboard shown WHEN setting engine view insets THEN don't update current values`() {
         val currentTab = createTab("https://example.com")
         every { testContext.components.core.store.state } returns
@@ -723,6 +732,8 @@ class BaseBrowserFragmentTest {
     }
 
     @Test
+    // Stubs the call that pixelSizeFor makes; extensions can't be stubbed.
+    @SuppressLint("Resources.GetDimensionPixelSizeInsteadOfPixelSizeFor")
     fun `GIVEN normal browsing WHEN reinitializing the engine view THEN use the toolbar heights`() {
         fragment.webAppToolbarShouldBeVisible = true
         val configuration =
@@ -747,6 +758,8 @@ class BaseBrowserFragmentTest {
     }
 
     @Test
+    // Stubs the call that pixelSizeFor makes; extensions can't be stubbed.
+    @SuppressLint("Resources.GetDimensionPixelSizeInsteadOfPixelSizeFor")
     fun `GIVEN a PWA WHEN reinitializing the engine view THEN ignore toolbar heights`() {
         fragment.webAppToolbarShouldBeVisible = false
         val configuration =

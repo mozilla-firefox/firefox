@@ -4,6 +4,7 @@
 
 package mozilla.components.browser.menu2.adapter
 
+import android.annotation.SuppressLint
 import android.content.res.Resources
 import android.graphics.Typeface
 import android.view.View
@@ -38,6 +39,8 @@ class DecorativeTextMenuCandidateViewHolderTest {
     }
 
     @Test
+    // Stubs the call that pixelSizeFor makes; extensions can't be stubbed.
+    @SuppressLint("Resources.GetDimensionPixelSizeInsteadOfPixelSizeFor")
     fun `sets view height`() {
         val view: TextView = mock()
         val params = ViewGroup.LayoutParams(0, 0)

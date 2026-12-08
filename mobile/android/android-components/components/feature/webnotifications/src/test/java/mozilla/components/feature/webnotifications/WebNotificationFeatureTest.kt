@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.webnotifications
 
+import android.annotation.SuppressLint
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -36,6 +37,8 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
 @RunWith(AndroidJUnit4::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("MissingPermission", "NotifyUsage")
 class WebNotificationFeatureTest {
 
     private val context = spy(testContext)

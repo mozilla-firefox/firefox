@@ -3,6 +3,7 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 
 package org.mozilla.geckoview.test
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.location.LocationManager
 import android.os.Handler
@@ -43,6 +44,8 @@ class GeolocationTest : BaseSessionTest() {
     @get:Rule override val rules: RuleChain = RuleChain.outerRule(activityRule).around(sessionRule)
 
     @Before
+    // FUSED_PROVIDER is the inlined string "fused", a plain provider name on older releases.
+    @SuppressLint("InlinedApi")
     fun setup() {
         activityRule.scenario.onActivity { activity ->
             activity.view.setSession(mainSession)

@@ -5,6 +5,7 @@
 package mozilla.components.support.base.android
 
 import android.Manifest.permission.POST_NOTIFICATIONS
+import android.annotation.SuppressLint
 import android.app.Notification
 import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.ActivityResultLauncher
@@ -33,6 +34,8 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
 @RunWith(AndroidJUnit4::class)
+// Lint reads the stubs and verifications on mocks below as real calls.
+@SuppressLint("MissingPermission", "NotifyUsage")
 class NotificationsDelegateTest {
 
     private lateinit var notificationManagerCompat: NotificationManagerCompat

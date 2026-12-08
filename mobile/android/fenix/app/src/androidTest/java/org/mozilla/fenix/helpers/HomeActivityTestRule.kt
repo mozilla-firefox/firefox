@@ -6,6 +6,7 @@
 
 package org.mozilla.fenix.helpers
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
@@ -413,6 +414,8 @@ internal constructor(
 }
 
 // changing the device preference for Touch and Hold delay, to avoid long-clicks instead of a single-click
+// No public API to change this device setting from a test.
+@SuppressLint("DiscouragedApi")
 fun setLongTapTimeout(delay: Int) {
     // Issue: https://github.com/mozilla-mobile/fenix/issues/25132
     var attempts = 0

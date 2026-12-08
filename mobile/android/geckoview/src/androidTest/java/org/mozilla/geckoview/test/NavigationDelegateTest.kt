@@ -3,6 +3,7 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 
 package org.mozilla.geckoview.test
 
+import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.os.Looper
 import android.os.SystemClock
@@ -3456,6 +3457,8 @@ class NavigationDelegateTest : BaseSessionTest() {
     }
 
     @Test
+    // The test thread runs both the UI work and the @WorkerThread bitmap work.
+    @SuppressLint("ThreadConstraint")
     fun loadLongDataUriNonToplevel() {
         val dataUri = createLargeHighEntropyImageDataUri()
 

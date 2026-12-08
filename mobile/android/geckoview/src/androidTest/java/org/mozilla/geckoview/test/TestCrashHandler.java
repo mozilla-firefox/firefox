@@ -3,6 +3,7 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 
 package org.mozilla.geckoview.test;
 
+import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -340,6 +341,8 @@ public class TestCrashHandler extends Service {
   }
 
   @Override
+  // The androidTest manifest declares specialUse for this service; lint does not see it.
+  @SuppressLint("ForegroundServiceType")
   public synchronized int onStartCommand(final Intent intent, final int flags, final int startId) {
     final NotificationManager manager = getSystemService(NotificationManager.class);
     manager.createNotificationChannel(
