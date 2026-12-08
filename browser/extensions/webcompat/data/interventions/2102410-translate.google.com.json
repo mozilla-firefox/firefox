@@ -1,0 +1,20 @@
+{
+  "label": "translate.google.com",
+  "bugs": {
+    "2102410": {
+      "issue": "broken-interactive-elements",
+      "matches": ["*://translate.google.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["desktop"],
+      "pref_check": {
+        "media.webspeech.recognition.enable": true
+      },
+      "content_scripts": {
+        "js": ["bug2102410-translate.google.com-speech-recognition-lang.js"]
+      }
+    }
+  ]
+}
