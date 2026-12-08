@@ -7,10 +7,18 @@
 # This configuration should be combined with suite definitions and other
 # mozharness configuration from android_common.py, or similar.
 
+import os
+
 config = {
     "emulator_avd_name": "mozemulator-android34-x86_64",
     "emulator_process_name": "qemu-system-x86_64",
-    "emulator_memory": 4096,
+    # Half of the host's memory, in MB, up to 16 GB: the emulator is the only
+    # large user of memory on the hosts, and parallel xpcshell runs need more
+    # than 6 GB.
+    "emulator_memory": min(
+        os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") // (2 * 1024 * 1024),
+        16384,
+    ),
     "emulator_extra_args": [
         "-gpu",
         "on",
