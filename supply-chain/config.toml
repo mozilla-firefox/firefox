@@ -217,6 +217,10 @@ notes = "Part of the wgpu repository, pinned as the rest of wgpu crates."
 audit-as-crates-io = false
 notes = "This lives in application-services but was pushed to crates.io a very long time ago."
 
+[policy.nss-rs]
+audit-as-crates-io = false
+notes = "Fetched from mozilla/nss-rs on GitHub. The crates.io name only holds a 0.0.0 placeholder reserved by an nss-rs maintainer."
+
 [policy.objc]
 audit-as-crates-io = true
 notes = "This is the upstream code plus a backported fix."
