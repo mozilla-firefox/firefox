@@ -395,19 +395,31 @@ function sslTokensGroupKey(entry) {
   ]);
 }
 
+function sslTokensCompressionSavedPercent(
+  compressedLength,
+  decompressedLength
+) {
+  return decompressedLength
+    ? Math.round(100 * (1 - compressedLength / decompressedLength))
+    : null;
+}
+
 // Sums the length fields used throughout the SSL tokens UI, e.g. across a
-// group's tokens or across the whole cache, and whether any token decoded.
+// group's tokens or across the whole cache, and the space saved by compression.
 function sumSSLTokensLengths(entries) {
   let totalToken = 0;
-  let totalPayload = 0;
+  let totalCompressed = 0;
+  let totalDecompressed = 0;
   for (let entry of entries) {
     totalToken += entry.tokenLength;
-    totalPayload += entry.payloadLength;
+    totalCompressed += entry.compressedLength;
+    totalDecompressed += entry.decompressedLength;
   }
   return {
     totalToken,
-    totalPayload,
-    decoded: entries.some(entry => entry.decoded),
+    totalCompressed,
+    totalDecompressed,
+    saved: sslTokensCompressionSavedPercent(totalCompressed, totalDecompressed),
   };
 }
 
@@ -434,20 +446,24 @@ function isSSLTokensEntryShown(entry) {
   return gIsPrivateBrowsing || !isPrivateBrowsingEntry(isolationKey);
 }
 
-// The stored size with the token size in a tooltip, or an empty cell if the
+// A "N% saved" cell with the byte counts in a tooltip, or an empty cell if the
 // entry's payload didn't decode.
-function buildSSLTokensStoredCell(entry) {
-  if (!entry.decoded) {
-    return document.createElement("td");
-  }
-  let { tokenLength, payloadLength } = entry;
-  let td = createLocalizedElement(
-    "td",
-    "",
-    "about-networking-ssl-tokens-stored-size",
-    { tokenLength, payloadLength }
+function buildSSLTokensCompressionCell(entry) {
+  let td = document.createElement("td");
+  let { tokenLength, decompressedLength, compressedLength } = entry;
+  let saved = sslTokensCompressionSavedPercent(
+    compressedLength,
+    decompressedLength
   );
-  td.dataset.sortValue = payloadLength;
+  if (saved === null) {
+    return td;
+  }
+  td.textContent = `${saved}%`;
+  document.l10n.setAttributes(
+    td,
+    "about-networking-ssl-tokens-compression-details",
+    { tokenLength, decompressedLength, compressedLength }
+  );
   return td;
 }
 
@@ -714,7 +730,8 @@ function buildSSLTokensProtocolBadges(entries) {
   return container;
 }
 
-// An ALPN badge, or why there is none.
+// An ALPN badge, or why there is none. A decoded payload always holds the
+// token, so a zero decompressedLength means the payload didn't decode.
 function buildSSLTokensProtocolCell(entry) {
   if (entry.alpn) {
     let td = document.createElement("td");
@@ -723,7 +740,7 @@ function buildSSLTokensProtocolCell(entry) {
   }
   let l10nId = "about-networking-ssl-tokens-protocol-none";
   if (entry.alpn === undefined) {
-    l10nId = entry.decoded
+    l10nId = entry.decompressedLength
       ? "about-networking-ssl-tokens-protocol-unknown"
       : "about-networking-ssl-tokens-protocol-not-decoded";
   }
@@ -752,7 +769,7 @@ function buildSSLTokensTokenRow(entry) {
   row.appendChild(buildSSLTokensProtocolCell(entry));
 
   row.appendChild(buildSSLTokensDateCell(expires));
-  row.appendChild(buildSSLTokensStoredCell(entry));
+  row.appendChild(buildSSLTokensCompressionCell(entry));
   return row;
 }
 
@@ -767,7 +784,7 @@ function buildSSLTokensTokenTable(group) {
     "about-networking-ssl-tokens-token-column",
     "about-networking-ssl-tokens-protocol-column",
     "about-networking-ssl-tokens-expires",
-    "about-networking-ssl-tokens-stored-column",
+    "about-networking-ssl-tokens-compression-column",
   ]) {
     header.appendChild(createLocalizedElement("th", "", l10nId));
   }
@@ -783,7 +800,8 @@ function buildSSLTokensTokenTable(group) {
 function addSSLTokensTokenStats(parent, entries) {
   let expired = entries.filter(isSSLTokensEntryExpired).length;
   let restored = entries.filter(entry => entry.restored).length;
-  let { totalToken, totalPayload, decoded } = sumSSLTokensLengths(entries);
+  let { totalToken, totalCompressed, totalDecompressed, saved } =
+    sumSSLTokensLengths(entries);
 
   let addStat = (l10nId, args) =>
     parent.appendChild(
@@ -812,10 +830,12 @@ function addSSLTokensTokenStats(parent, entries) {
     protocols.classList.add("ssltokens-token-stat");
     parent.appendChild(protocols);
   }
-  if (decoded) {
-    addStat("about-networking-ssl-tokens-tokens-stored", {
+  if (saved !== null) {
+    addStat("about-networking-ssl-tokens-tokens-size", {
       tokenLength: totalToken,
-      payloadLength: totalPayload,
+      decompressedLength: totalDecompressed,
+      compressedLength: totalCompressed,
+      saved,
     });
   }
 }
@@ -908,7 +928,9 @@ function buildSSLTokensSummary(data) {
   container.id = "ssltokens_summary";
   container.className = "ssltokens-summary";
 
-  let { totalPayload, decoded } = sumSSLTokensLengths(data.entries);
+  let { totalCompressed, totalDecompressed, saved } = sumSSLTokensLengths(
+    data.entries
+  );
   let usage = sslTokensCapacityUsage(data);
 
   let dl = document.createElement("dl");
@@ -922,15 +944,19 @@ function buildSSLTokensSummary(data) {
     [data.entries.length.toLocaleString()]
   );
 
-  if (decoded) {
+  if (saved !== null) {
     addSSLTokensSummaryItem(
       dl,
-      "about-networking-ssl-tokens-summary-stored-term",
+      "about-networking-ssl-tokens-summary-compression-term",
       [
         [
-          "about-networking-ssl-tokens-summary-stored-size",
-          { payloadLength: totalPayload },
+          "about-networking-ssl-tokens-summary-compression-sizes",
+          {
+            decompressedLength: totalDecompressed,
+            compressedLength: totalCompressed,
+          },
         ],
+        ["about-networking-ssl-tokens-summary-compression-saved", { saved }],
       ]
     );
   }

@@ -1355,9 +1355,10 @@ nsresult Dashboard::GetSSLTokensCache(SSLTokensCacheData* aData) {
     entry->mOverridableErrorCategory = rec.overridableError;
     // Set regardless of decode success below: the record occupies this many
     // bytes in the cache either way.
-    entry->mPayloadLength = rec.payload.Length();
-    entry->mSize = SSLTokensCache::RecordSize(
-        rec.key, rec.payload, rec.succeededHashes, rec.handshakeHashes);
+    entry->mCompressedLength = rec.compressedPayload.Length();
+    entry->mSize =
+        SSLTokensCache::RecordSize(rec.key, rec.compressedPayload,
+                                   rec.succeededHashes, rec.handshakeHashes);
     nsresult rv =
         SetCertHashes(cx, rec.succeededHashes, entry->mSucceededHashes);
     NS_ENSURE_SUCCESS(rv, rv);
@@ -1366,12 +1367,14 @@ nsresult Dashboard::GetSSLTokensCache(SSLTokensCacheData* aData) {
 
     nsTArray<uint8_t> token;
     SessionCacheInfo info;
-    if (!SSLTokensCache::DecodePayload(rec, data->mData.certs, token, info)) {
+    uint32_t decompressedLength = 0;
+    if (!SSLTokensCache::DecodeCompressedPayload(rec, data->mData.certs, token,
+                                                 info, &decompressedLength)) {
       continue;
     }
 
-    entry->mDecoded = true;
     entry->mTokenLength = token.Length();
+    entry->mDecompressedLength = decompressedLength;
     if (IsQuicPeerId(rec.key)) {
       // neqo_glue only negotiates "h3".
       entry->mAlpn.Construct(u"h3"_ns);

@@ -7,7 +7,6 @@
 
 #include "ipc/IPCMessageUtils.h"
 #include "ipc/IPCMessageUtilsSpecializations.h"
-#include "mozilla/Array.h"
 #include "mozilla/Maybe.h"
 #include "nsHttp.h"
 #include "nsString.h"
@@ -101,7 +100,7 @@ struct Http3ConnectionStatsParams {
   CopyableTArray<Http3ConnStats> stats;
 };
 
-using SSLTokensCacheCertHash = Array<uint8_t, 32>;  // SHA-256
+using SSLTokensCacheCertHash = CopyableTArray<uint8_t>;  // SHA-256
 // Maps a cert's SHA-256 fingerprint to its DER.
 using SSLTokensCacheCertDERByFingerprint =
     nsTHashMap<nsCStringHashKey, nsTArray<uint8_t>>;
@@ -114,7 +113,7 @@ struct SSLTokensCacheRecordInfo {
   uint64_t id;
   Maybe<CopyableTArray<SSLTokensCacheCertHash>> succeededHashes;
   Maybe<CopyableTArray<SSLTokensCacheCertHash>> handshakeHashes;
-  CopyableTArray<uint8_t> payload;
+  CopyableTArray<uint8_t> compressedPayload;
 };
 
 // L, I, R: leaf, intermediate and root certs.
@@ -123,9 +122,10 @@ struct SSLTokensCacheRecordInfo {
 // │    each: key, expiration, …,
 // │          succeededHashes = [hash(L), hash(I), hash(R)],
 // │          handshakeHashes = [hash(L), hash(I)],
-// │          payload = optional offset of DER(L), token without its first
-// │                    DER(L), ev, ct, overridable, builtin_root
+// │          compressedPayload = token + ev, ct, overridable, builtin_root
 // └─ certs: {hash(L) → DER(L), hash(I) → DER(I), hash(R) → DER(R)}
+// TODO: Measure whether Brotli compression of records still pays off now that
+// the certificates are stored separately.
 struct SSLTokensCacheSnapshot {
   CopyableTArray<SSLTokensCacheRecordInfo> records;
   SSLTokensCacheCertDERByFingerprint certs;

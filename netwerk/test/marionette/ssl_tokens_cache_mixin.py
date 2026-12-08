@@ -5,8 +5,6 @@
 import sqlite3
 import time
 
-CERT_HASH_LEN = 32  # SHA-256
-
 
 class SSLTokensCacheMixin:
     """Helpers for inspecting ssl_tokens_cache.sqlite in a test profile."""
@@ -38,27 +36,6 @@ class SSLTokensCacheMixin:
         rows = self._query(cache_file, "SELECT key FROM ssl_tokens ORDER BY key")
         return None if rows is None else [row[0] for row in rows]
 
-    def keys_with_server_cert_in_payload(self, cache_file):
-        """Keys of rows whose payload still holds their server cert DER, the
-        first handshake cert, or None like cache_row_count."""
-        rows = self._query(
-            cache_file,
-            "SELECT key, cert_hashes, payload FROM ssl_tokens ORDER BY key",
-        )
-        certs = self._query(cache_file, "SELECT hash, der FROM ssl_certs")
-        if rows is None or certs is None:
-            return None
-        certs = dict(certs)
-        keys = []
-        for key, hashes, payload in rows:
-            # cert_hashes holds the succeeded chain, then the handshake certs,
-            # each as a presence byte, a count byte and SHA-256 hashes.
-            i = 2 + CERT_HASH_LEN * hashes[1] if hashes[0] else 1
-            server_cert_hash = hashes[i + 2 : i + 2 + CERT_HASH_LEN]
-            if certs[server_cert_hash] in payload:
-                keys.append(key)
-        return keys
-
     def wait_for_cache_file_removed(self, cache_file, timeout=5):
         """Polls until the cache file is gone; returns whether it is."""
         deadline = time.monotonic() + timeout
@@ -86,16 +63,6 @@ class SSLTokensCacheMixin:
         return self._wait_for(
             lambda: self.cache_keys(cache_file),
             lambda keys: keys == expected,
-            None,
-            timeout,
-        )
-
-    def wait_for_no_server_cert_in_payload(self, cache_file, timeout=5):
-        """Polls keys_with_server_cert_in_payload until it is empty or times
-        out, returning the last keys seen."""
-        return self._wait_for(
-            lambda: self.keys_with_server_cert_in_payload(cache_file),
-            lambda keys: keys == [],
             None,
             timeout,
         )
