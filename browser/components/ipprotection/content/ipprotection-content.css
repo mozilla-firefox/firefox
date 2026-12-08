@@ -52,7 +52,7 @@ ipprotection-status-card {
 }
 
 .vpn-title {
-  font-size: var(--font-size-heading-medium);
+  font-size: inherit;
   font-weight: var(--font-weight-semibold);
   padding-top: var(--space-large);
   padding-bottom: var(--space-xsmall);
@@ -64,8 +64,6 @@ ipprotection-status-card {
 }
 
 .vpn-description {
-  font-size: var(--font-size-large);
-
   ul {
     padding-inline-start: var(--space-large);
   }

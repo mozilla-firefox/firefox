@@ -3169,11 +3169,6 @@ radiogroup:focus-visible > .subviewradio[focused="true"] {
   }
 }
 
-#ipprotection-header-content,
-#ipprotection-experiment-badge {
-  font-size: var(--font-size-large);
-}
-
 #ipprotection-experiment-badge {
   display: inline-block;
   color: var(--text-color-deemphasized);
@@ -3181,8 +3176,4 @@ radiogroup:focus-visible > .subviewradio[focused="true"] {
 
 #PanelUI-ipprotection-locations {
   max-height: 43em;
-}
-
-#PanelUI-ipprotection-locations-header h1 {
-  font-size: var(--font-size-large);
 }

@@ -106,9 +106,8 @@
 }
 
 #description {
-  /* Increased font size used for bandwidth usage messaging to make usage state prominent when bandwidth is limited*/
-  font-size: var(--font-size-large);
   color: var(--text-color-deemphasized);
+  margin-inline: var(--space-xsmall);
 }
 
 #content {
