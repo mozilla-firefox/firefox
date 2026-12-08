@@ -39,7 +39,7 @@ describe("when selecting URLs to build an AITab", () => {
       const tabs = await openTabsOldestFirst(gWin, urlsOldestFirst);
       await selectTabs(gWin, tabs);
       const menu = await openTabContextMenu(gWin, tabs.at(-1));
-      return activateAndWaitForAITab(gWin, () =>
+      return activateAndWaitForAITabCreation(gWin, () =>
         activateItemAndWait(
           menu,
           gWin.document.getElementById("context_createAITab")
@@ -48,13 +48,13 @@ describe("when selecting URLs to build an AITab", () => {
     }
 
     it("should list the selected tabs newest first", async () => {
-      const aiTab = await createAITabFromTabMenu([
+      const tab = await createAITabFromTabMenu([
         tabUrl(0),
         tabUrl(1),
         tabUrl(2),
       ]);
-      await assertAITabCreationPrompt(
-        aiTab,
+      await assertAITabCreatedFrom(
+        tab,
         [tabUrl(2), tabUrl(1), tabUrl(0)],
         gMockEngineManager
       );
@@ -62,13 +62,13 @@ describe("when selecting URLs to build an AITab", () => {
 
     it("should drop selected tabs that are not web pages", async () => {
       // should ignore about:robots
-      const aiTab = await createAITabFromTabMenu([
+      const tab = await createAITabFromTabMenu([
         "about:robots",
         tabUrl(0),
         tabUrl(1),
       ]);
-      await assertAITabCreationPrompt(
-        aiTab,
+      await assertAITabCreatedFrom(
+        tab,
         [tabUrl(1), tabUrl(0)],
         gMockEngineManager
       );
@@ -76,26 +76,26 @@ describe("when selecting URLs to build an AITab", () => {
 
     it("should list a page open in two selected tabs once", async () => {
       // should ignore the repeated tabUrl(0)
-      const aiTab = await createAITabFromTabMenu([
+      const tab = await createAITabFromTabMenu([
         tabUrl(0),
         tabUrl(1),
         tabUrl(0),
       ]);
-      await assertAITabCreationPrompt(
-        aiTab,
+      await assertAITabCreatedFrom(
+        tab,
         [tabUrl(0), tabUrl(1)],
         gMockEngineManager
       );
     });
 
     it("should drop about:smartpage without a page name", async () => {
-      const aiTab = await createAITabFromTabMenu([
+      const tab = await createAITabFromTabMenu([
         tabUrl(0),
         SMART_PAGE_URL,
         "about:smartpage",
       ]);
-      await assertAITabCreationPrompt(
-        aiTab,
+      await assertAITabCreatedFrom(
+        tab,
         [SMART_PAGE_URL, tabUrl(0)],
         gMockEngineManager
       );
@@ -104,10 +104,6 @@ describe("when selecting URLs to build an AITab", () => {
 
   describe("from the chat", () => {
     it("should use a URL from the chat message after a tab was mentioned", async () => {
-      // The prompts mocked by ../head.js lack the ones generateAITab loads.
-      _setRemoteClientForTesting({
-        get: async () => [...MOCK_RS_RECORDS, ...AITAB_GENERATION_RECORDS],
-      });
       const mentionedTabUrl = tabUrl(0);
       await openTabsOldestFirst(gWin, [mentionedTabUrl]);
 

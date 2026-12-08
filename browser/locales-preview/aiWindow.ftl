@@ -399,17 +399,6 @@ tab-context-create-aitab =
 tab-group-editor-action-create-aitab =
     .label = Create { -smart-page-brand-name }
 
-# Chat message that starts the conversation created by a "Create Smart Page" menu
-# entry, written in the user's voice. The URLs of the chosen tabs are appended
-# on the lines below it.
-# Variables:
-#   $tabCount (Number) - How many tabs the page is built from.
-ai-tab-create-page-prompt =
-    { $tabCount ->
-        [one] Create a { -smart-page-brand-name } from this tab:
-       *[other] Create a { -smart-page-brand-name } from these tabs:
-    }
-
 # A rating cell in a generated table, for example "4.5 / 5". Both numbers
 # arrive already formatted for the locale.
 # Variables:

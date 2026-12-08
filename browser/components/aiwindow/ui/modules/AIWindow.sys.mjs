@@ -31,6 +31,8 @@ const PREF_FIRSTRUN_HAS_COMPLETED = "browser.smartwindow.firstrun.hasCompleted";
 
 const lazy = XPCOMUtils.declareLazy({
   AITab: "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs",
+  AITabCreationNotification:
+    "moz-src:///browser/components/aiwindow/ui/modules/AITabCreationNotification.sys.mjs",
   getAllModelsData:
     "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
   AIWindowTabStatesManager:
@@ -49,8 +51,11 @@ const lazy = XPCOMUtils.declareLazy({
   HomePage: "resource:///modules/HomePage.sys.mjs",
   AIWindowUI:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs",
+  ChatConversation:
+    "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs",
   ChatStore:
     "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs",
+  createAITab: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
   MemoryStore:
     "moz-src:///browser/components/aiwindow/models/memories/MemoryStore.sys.mjs",
   NewTabPagePreloading:
@@ -74,8 +79,6 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowTelemetry.sys.mjs",
   TelemetryScheduler:
     "moz-src:///browser/components/aiwindow/models/TelemetryManager.sys.mjs",
-  URILoadingHelper: "resource:///modules/URILoadingHelper.sys.mjs",
-  l10n: () => new Localization(["preview/aiWindow.ftl"], true),
   hasFirstrunCompleted: {
     pref: PREF_FIRSTRUN_HAS_COMPLETED,
     onUpdate: (_pref, _previous, hasCompleted) =>
@@ -650,10 +653,9 @@ export const AIWindow = {
   },
 
   /**
-   * Opens a new background tab whose chat asks for an AI Tab page built from
-   * the given tabs, as if the user had typed the request there. The current
-   * tab and its sidebar are left alone; the new tab decides for itself how to
-   * show its chat once selected.
+   * Creates a Smart Page from the given tabs without involving a chat. The
+   * selected tab shows its progress in an infobar, then offers to open it.
+   * Closing that tab or its window stops creation.
    *
    * @param {Window} win
    * @param {string[]} urls - Non-http(s) URLs are dropped since the model
@@ -661,57 +663,47 @@ export const AIWindow = {
    * @param {"tab_list"|"tab_group"} source - Where the page was requested
    *   from, for telemetry.
    */
-  createAITab(win, urls, source) {
+  async createAITab(win, urls, source) {
     const pageUrls = lazy.AITab.selectContextUrls(urls);
     if (!pageUrls.length) {
       return;
     }
 
-    const text = [
-      lazy.l10n.formatValueSync("ai-tab-create-page-prompt", {
-        tabCount: pageUrls.length,
-      }),
-      ...pageUrls,
-    ].join("\n");
+    const tab = win.gBrowser.selectedTab;
+    const generation = new AbortController();
+    const stop = () => generation.abort();
+    const listeners = new AbortController();
+    tab.addEventListener("TabClose", stop, { signal: listeners.signal });
+    win.addEventListener("unload", stop, { signal: listeners.signal });
 
-    lazy.URILoadingHelper.openTrustedLinkIn(win, AIWINDOW_URL, "tab", {
-      inBackground: true,
-      resolveOnContentBrowserCreated: browser => {
-        const submit = () =>
-          browser.contentDocument.querySelector("ai-window").submitChatMessage({
-            text,
-            submitType: "menu",
-            contextPageUrl: null,
-            aitabSource: source,
-          });
+    const notification = new lazy.AITabCreationNotification(tab);
+    await notification.showCreating({ onStop: stop });
 
-        // AIWINDOW_URL is the Smart Window's new tab page, so this may be the
-        // preloaded new tab browser, whose ai-window connected before it had a
-        // tab and will not connect again.
-        if (browser.contentDocument?.querySelector("ai-window")?.conversation) {
-          submit();
-          return;
-        }
+    // A conversation of its own, so the page is built from these tabs alone
+    // and none of the user's chats ends up owning it.
+    const conversation = new lazy.ChatConversation({});
+    conversation.aitabSource = source;
+    let result;
+    try {
+      result = await lazy.createAITab(
+        { url_list: pageUrls },
+        conversation,
+        generation.signal
+      );
+    } catch (error) {
+      console.error("Failed to create a Smart Page:", error);
+    } finally {
+      listeners.abort();
+    }
 
-        // Otherwise the chat page is still loading; submit once its element
-        // connects, or give up if the tab is closed first.
-        const tab = win.gBrowser.getTabForBrowser(browser);
-        const controller = new AbortController();
-        const { signal } = controller;
-        tab.addEventListener("TabClose", () => controller.abort(), { signal });
-        win.addEventListener(
-          "ai-window:connected",
-          event => {
-            if (event.detail.tab !== tab) {
-              return;
-            }
-            controller.abort();
-            submit();
-          },
-          { signal }
-        );
-      },
-    });
+    if (generation.signal.aborted) {
+      return;
+    }
+    if (!result?.uiData) {
+      notification.close();
+      return;
+    }
+    await notification.showReady(result.uiData.properties);
   },
 
   /**

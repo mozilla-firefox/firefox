@@ -27,7 +27,7 @@ describe("when selecting URLs to build an AITab", () => {
         gWin.document.getElementById("context_selectAllTabs")
       );
       const createMenu = await openTabContextMenu(gWin, selectedTab);
-      return activateAndWaitForAITab(gWin, () =>
+      return activateAndWaitForAITabCreation(gWin, () =>
         activateItemAndWait(
           createMenu,
           gWin.document.getElementById("context_createAITab")
@@ -55,9 +55,9 @@ describe("when selecting URLs to build an AITab", () => {
     });
 
     it("should keep only the most recently accessed tabs, up to the limit", async () => {
-      const aiTab = await createAITabFromAllTabs();
-      await assertAITabCreationPrompt(
-        aiTab,
+      const tab = await createAITabFromAllTabs();
+      await assertAITabCreatedFrom(
+        tab,
         gUrlsNewestFirst.slice(0, MAX_AITAB_CONTEXT_TABS),
         gMockEngineManager
       );
@@ -67,9 +67,9 @@ describe("when selecting URLs to build an AITab", () => {
       const smartPageUrl = "about:smartpage?page=some_page";
       await BrowserTestUtils.openNewForegroundTab(gWin.gBrowser, smartPageUrl);
 
-      const aiTab = await createAITabFromAllTabs();
-      await assertAITabCreationPrompt(
-        aiTab,
+      const tab = await createAITabFromAllTabs();
+      await assertAITabCreatedFrom(
+        tab,
         [
           smartPageUrl,
           ...gUrlsNewestFirst.slice(0, MAX_AITAB_CONTEXT_TABS - 1),

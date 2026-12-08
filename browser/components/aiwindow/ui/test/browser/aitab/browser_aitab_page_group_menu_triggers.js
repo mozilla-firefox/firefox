@@ -2,8 +2,9 @@
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
 /**
- * The "Create AI Tab" entries in page and tab group context menus:
- * when they show, and the background tab activating one opens.
+ * The "Create AI Tab" entries in page and tab group context menus: when they
+ * show, and the page activating one creates while the selected tab shows its
+ * progress.
  */
 
 "use strict";
@@ -56,6 +57,10 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
         ["browser.smartwindow.aitab.menus", true],
       ],
     });
+    // The prompts mocked by ../head.js lack the ones generateAITab loads.
+    _setRemoteClientForTesting({
+      get: async () => [...MOCK_RS_RECORDS, ...AITAB_GENERATION_RECORDS],
+    });
     gRestoreSignIn = skipSignIn();
     gMockEngineManager = new MockEngineManager();
     gWin = await openAIWindow();
@@ -67,6 +72,7 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
     await gMockEngineManager.cleanupMocks();
     gRestoreSignIn();
     await BrowserTestUtils.closeWindow(gWin);
+    _setRemoteClientForTesting({ get: async () => MOCK_RS_RECORDS });
     await SpecialPowers.popPrefEnv();
   });
 
@@ -125,18 +131,14 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
         await hidePopupAndWait(gMenu);
       });
 
-      it("opens a background tab whose chat asks for the page URL", async () => {
-        const aiTab = await activateAndWaitForAITab(gWin, () =>
+      it("creates a Smart Page from the current URL and offers to open it in the infobar", async () => {
+        const tab = await activateAndWaitForAITabCreation(gWin, () =>
           activateItemAndWait(
             gMenu,
             gWin.document.getElementById("context-create-aitab")
           )
         );
-        await assertAITabCreationPrompt(
-          aiTab,
-          [TEST_PAGE_URL],
-          gMockEngineManager
-        );
+        await assertAITabCreatedFrom(tab, [TEST_PAGE_URL], gMockEngineManager);
       });
     });
   });
@@ -166,16 +168,16 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
         await hidePopupAndWait(gPanel);
       });
 
-      it("opens a background tab whose chat asks for every tab URL", async () => {
-        const aiTab = await activateAndWaitForAITab(gWin, () =>
+      it("creates a Smart Page from every tab's URL and offers to open it in the infobar", async () => {
+        const tab = await activateAndWaitForAITabCreation(gWin, () =>
           clickAndWaitForHidden(
             gPanel,
             gWin.document.getElementById("tabGroupEditor_createAITab"),
             gWin
           )
         );
-        await assertAITabCreationPrompt(
-          aiTab,
+        await assertAITabCreatedFrom(
+          tab,
           [TEST_URL2, TEST_URL],
           gMockEngineManager
         );
