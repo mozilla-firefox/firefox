@@ -56,40 +56,46 @@ add_task(async function testLocalStorageEventPropagation() {
         content.document.body.appendChild(ifr);
       });
 
-      info("LocalStorage should be blocked.");
-      await new content.Promise(resolve => {
-        content.addEventListener(
-          "message",
-          e => {
-            if (e.data.type == "test") {
-              is(e.data.status, false, "LocalStorage blocked");
-            } else {
-              ok(false, "Unknown message");
+      function waitForMessage(type) {
+        return new content.Promise(resolve => {
+          content.addEventListener("message", function listener(e) {
+            if (e.data.type != type) {
+              return;
             }
-            resolve();
-          },
-          { once: true }
-        );
-        ifr.contentWindow.postMessage("test", "*");
-      });
+            content.removeEventListener("message", listener);
+            resolve(e.data);
+          });
+        });
+      }
 
-      info("Let's open the popup");
-      await new content.Promise(resolve => {
-        content.addEventListener(
-          "message",
-          e => {
-            if (e.data.type == "test") {
-              is(e.data.status, true, "LocalStorage unblocked");
-            } else {
-              ok(false, "Unknown message");
-            }
-            resolve();
-          },
-          { once: true }
-        );
-        ifr.contentWindow.postMessage("open", "*");
-      });
+      info("LocalStorage should be blocked.");
+      let reply = waitForMessage("test");
+      ifr.contentWindow.postMessage("test", "*");
+      is((await reply).status, false, "LocalStorage blocked");
+
+      info("Let's open the popup to trigger the opener heuristic");
+      ifr.contentWindow.postMessage("open", "*");
+
+      info("Waiting for LocalStorage to be unblocked.");
+      await ContentTaskUtils.waitForCondition(async () => {
+        let testReply = waitForMessage("test");
+        ifr.contentWindow.postMessage("test", "*");
+        return (await testReply).status;
+      }, "LocalStorage should be unblocked");
+
+      info("Let's open the popup again to receive its storage event");
+      let storageEvent = waitForMessage("storage");
+      ifr.contentWindow.postMessage("open", "*");
+      ok((await storageEvent).status, "Storage event received from the opener");
     }
+  );
+
+  info("Wait for the popups to close themselves.");
+  await TestUtils.waitForCondition(
+    () =>
+      BrowserWindowTracker.orderedWindows.length == 1 &&
+      gBrowser.tabs.length == 2,
+    "All popups should be closed"
   );
 
   info("Removing the tab");

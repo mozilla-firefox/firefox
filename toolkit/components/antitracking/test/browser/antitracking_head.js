@@ -285,7 +285,8 @@ this.AntiTracking = {
       }
 
       // Phase 2: Here we want to test that a third-party context doesn't
-      // get blocked with when the same origin is opened through window.open().
+      // get blocked when the same origin is opened through window.open() and
+      // the opened window is interacted with.
       if (windowOpenTest) {
         this._createWindowOpenTask(
           name,
@@ -1079,6 +1080,7 @@ this.AntiTracking = {
             page: pageURL,
             blockingCallback: blockingCallback.toString(),
             nonBlockingCallback: nonBlockingCallback.toString(),
+            expectStorageAccess: gFeatures != "noopener",
             iframeSandbox,
             iframeAllow,
           },
@@ -1088,7 +1090,10 @@ this.AntiTracking = {
             let ifr = content.document.createElement("iframe");
             ifr.onload = function () {
               info("Sending code to the 3rd party content");
-              ifr.contentWindow.postMessage(obj, "*");
+              ifr.contentWindow.postMessage(
+                { ...obj, topOrigin: content.location.origin },
+                "*"
+              );
             };
             if (typeof obj.iframeSandbox == "string") {
               ifr.setAttribute("sandbox", obj.iframeSandbox);
@@ -1333,13 +1338,8 @@ this.AntiTracking = {
       promiseUIPerm = AntiTracking._waitUserInteractionPerm();
 
       // We have to wait until the storage access permission is added. This has
-      // the same reason as above user-interaction permission. Note that there
-      // will be two storage access permission added due to the way how we
-      // trigger the heuristic. The first permission is added due to 'Opener'
-      // heuristic and the second one is due to 'Opener after user interaction'.
-      // The page we use to trigger the heuristic will trigger both heuristic,
-      // so we have to wait 2 permissions.
-      let promiseStorageAccessPerm = AntiTracking._waitStorageAccessPerm(2);
+      // the same reason as above user-interaction permission.
+      let promiseStorageAccessPerm = AntiTracking._waitStorageAccessPerm(1);
 
       await SpecialPowers.spawn(
         browser,
@@ -1347,7 +1347,6 @@ this.AntiTracking = {
           {
             page: TEST_3RD_PARTY_PAGE_UI,
             popup: TEST_POPUP_PAGE,
-            nonBlockingCallback: nonBlockingCallback.toString(),
             iframeSandbox,
             iframeAllow,
           },
@@ -1361,6 +1360,7 @@ this.AntiTracking = {
           if (typeof obj.iframeAllow == "string") {
             ifr.setAttribute("allow", obj.iframeAllow);
           }
+          ifr.id = "interactedIframe";
           ifr.src = obj.page;
           content.document.body.appendChild(ifr);
           await loading;
@@ -1387,6 +1387,18 @@ this.AntiTracking = {
 
           info("Let's wait for the window to be closed");
           await windowClosed;
+        }
+      );
+
+      // The heuristic grants the storage access asynchronously from the
+      // parent process, so wait for the permission before checking the access.
+      await promiseStorageAccessPerm;
+
+      await SpecialPowers.spawn(
+        browser,
+        [{ nonBlockingCallback: nonBlockingCallback.toString() }],
+        async function (obj) {
+          let ifr = content.document.getElementById("interactedIframe");
 
           info(
             "The 3rd party content should now have access to first party storage."
@@ -1419,10 +1431,9 @@ this.AntiTracking = {
         }
       );
 
-      // Explicitly wait the user-interaction and storage access permission
-      // before we do the cleanup.
+      // Explicitly wait the user-interaction permission before we do the
+      // cleanup.
       await promiseUIPerm;
-      await promiseStorageAccessPerm;
 
       info("Removing the tab");
       BrowserTestUtils.removeTab(tab);

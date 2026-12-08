@@ -33,7 +33,6 @@ add_setup(async function () {
       ["privacy.trackingprotection.enabled", false],
       ["privacy.trackingprotection.pbmode.enabled", false],
       ["privacy.trackingprotection.annotate_channels", true],
-      ["privacy.restrict3rdpartystorage.heuristic.window_open", true],
       [
         "privacy.restrict3rdpartystorage.userInteractionRequiredForHosts",
         "tracking.example.com,tracking.example.org",
@@ -77,10 +76,14 @@ async function runTestWindowOpenHeuristic(disableHeuristics) {
       {
         page: TEST_3RD_PARTY_PAGE_WO,
         disableHeuristics,
+        expectStorageAccess: !disableHeuristics,
       },
     ],
     async obj => {
-      let msg = {};
+      let msg = {
+        expectStorageAccess: obj.expectStorageAccess,
+        topOrigin: content.location.origin,
+      };
       msg.blockingCallback = (async _ => {
         /* import-globals-from storageAccessAPIHelpers.js */
         await noStorageAccessInitially();
@@ -169,7 +172,10 @@ add_task(async function testDoublyNestedWindowOpenHeuristic() {
       },
     ],
     async obj => {
-      let msg = {};
+      let msg = {
+        expectStorageAccess: true,
+        topOrigin: content.location.origin,
+      };
       msg.blockingCallback = (async _ => {
         /* import-globals-from storageAccessAPIHelpers.js */
         await noStorageAccessInitially();
@@ -349,7 +355,6 @@ async function runTestUserInteractionHeuristic(disableHeuristics) {
       {
         page: TEST_3RD_PARTY_PAGE_UI,
         popup: TEST_POPUP_PAGE,
-        disableHeuristics,
       },
     ],
     async obj => {
@@ -359,22 +364,10 @@ async function runTestUserInteractionHeuristic(disableHeuristics) {
         await noStorageAccessInitially();
       }).toString();
 
-      // If the heuristic is disabled, we won't get storage access.
-      if (obj.disableHeuristics) {
-        msg.nonBlockingCallback = (async _ => {
-          /* import-globals-from storageAccessAPIHelpers.js */
-          await stillNoStorageAccess();
-        }).toString();
-      } else {
-        msg.nonBlockingCallback = (async _ => {
-          /* import-globals-from storageAccessAPIHelpers.js */
-          await hasStorageAccessInitially();
-        }).toString();
-      }
-
       info("Checking if storage access is denied");
 
       let ifr = content.document.createElement("iframe");
+      ifr.id = "interactedIframe";
       const loading = ContentTaskUtils.waitForEvent(ifr, "load");
       ifr.src = obj.page;
       content.document.body.appendChild(ifr);
@@ -430,43 +423,58 @@ async function runTestUserInteractionHeuristic(disableHeuristics) {
         info("Let's wait for the window to be closed");
         await windowClosed;
       });
-
-      info("The 3rd party content should have access to first party storage.");
-      await new content.Promise(resolve => {
-        content.addEventListener("message", function msg(event) {
-          if (event.data.type == "finish") {
-            content.removeEventListener("message", msg);
-            resolve();
-            return;
-          }
-
-          if (event.data.type == "ok") {
-            ok(event.data.what, event.data.msg);
-            return;
-          }
-
-          if (event.data.type == "info") {
-            info(event.data.msg);
-            return;
-          }
-
-          ok(false, "Unknown message");
-        });
-        ifr.contentWindow.postMessage(
-          { callback: msg.nonBlockingCallback },
-          "*"
-        );
-      });
     }
   );
 
-  info("Removing the tab");
-  BrowserTestUtils.removeTab(tab);
-
   if (!disableHeuristics) {
-    info("Wait until the storage permission is ready before cleaning up.");
+    info("Wait until the storage permission is granted.");
     await waitStoragePermission();
   }
+
+  await SpecialPowers.spawn(browser, [{ disableHeuristics }], async obj => {
+    let nonBlockingCallback;
+    // If the heuristic is disabled, we won't get storage access.
+    if (obj.disableHeuristics) {
+      nonBlockingCallback = (async _ => {
+        /* import-globals-from storageAccessAPIHelpers.js */
+        await stillNoStorageAccess();
+      }).toString();
+    } else {
+      nonBlockingCallback = (async _ => {
+        /* import-globals-from storageAccessAPIHelpers.js */
+        await hasStorageAccessInitially();
+      }).toString();
+    }
+
+    let ifr = content.document.getElementById("interactedIframe");
+
+    info("The 3rd party content should have access to first party storage.");
+    await new content.Promise(resolve => {
+      content.addEventListener("message", function msg(event) {
+        if (event.data.type == "finish") {
+          content.removeEventListener("message", msg);
+          resolve();
+          return;
+        }
+
+        if (event.data.type == "ok") {
+          ok(event.data.what, event.data.msg);
+          return;
+        }
+
+        if (event.data.type == "info") {
+          info(event.data.msg);
+          return;
+        }
+
+        ok(false, "Unknown message");
+      });
+      ifr.contentWindow.postMessage({ callback: nonBlockingCallback }, "*");
+    });
+  });
+
+  info("Removing the tab");
+  BrowserTestUtils.removeTab(tab);
 
   info("Cleaning up.");
   await clearSiteTestData();
@@ -614,11 +622,6 @@ add_task(async function testDoublyNestedUserInteractionHeuristic() {
         await noStorageAccessInitially();
       }).toString();
 
-      msg.nonBlockingCallback = (async _ => {
-        /* import-globals-from storageAccessAPIHelpers.js */
-        await hasStorageAccessInitially();
-      }).toString();
-
       msg.openWindowCallback = (async url => {
         open(url);
       }).toString();
@@ -626,6 +629,7 @@ add_task(async function testDoublyNestedUserInteractionHeuristic() {
       info("Checking if storage access is denied");
 
       let ifr = content.document.createElement("iframe");
+      ifr.id = "interactedIframe";
       const loading = ContentTaskUtils.waitForEvent(ifr, "load");
       ifr.src = obj.page;
       content.document.body.appendChild(ifr);
@@ -676,41 +680,47 @@ add_task(async function testDoublyNestedUserInteractionHeuristic() {
 
       info("Let's wait for the window to be closed");
       await windowClosed;
-
-      info("The 3rd party content should have access to first party storage.");
-      await new content.Promise(resolve => {
-        content.addEventListener("message", function msg(event) {
-          if (event.data.type == "finish") {
-            content.removeEventListener("message", msg);
-            resolve();
-            return;
-          }
-
-          if (event.data.type == "ok") {
-            ok(event.data.what, event.data.msg);
-            return;
-          }
-
-          if (event.data.type == "info") {
-            info(event.data.msg);
-            return;
-          }
-
-          ok(false, "Unknown message");
-        });
-        ifr.contentWindow.postMessage(
-          { callback: msg.nonBlockingCallback },
-          "*"
-        );
-      });
     }
   );
 
+  info("Wait until the storage permission is granted.");
+  await waitStoragePermission();
+
+  await SpecialPowers.spawn(browser, [], async () => {
+    let nonBlockingCallback = (async _ => {
+      /* import-globals-from storageAccessAPIHelpers.js */
+      await hasStorageAccessInitially();
+    }).toString();
+
+    let ifr = content.document.getElementById("interactedIframe");
+
+    info("The 3rd party content should have access to first party storage.");
+    await new content.Promise(resolve => {
+      content.addEventListener("message", function msg(event) {
+        if (event.data.type == "finish") {
+          content.removeEventListener("message", msg);
+          resolve();
+          return;
+        }
+
+        if (event.data.type == "ok") {
+          ok(event.data.what, event.data.msg);
+          return;
+        }
+
+        if (event.data.type == "info") {
+          info(event.data.msg);
+          return;
+        }
+
+        ok(false, "Unknown message");
+      });
+      ifr.contentWindow.postMessage({ callback: nonBlockingCallback }, "*");
+    });
+  });
+
   info("Removing the tab");
   BrowserTestUtils.removeTab(tab);
-
-  info("Wait until the storage permission is ready before cleaning up.");
-  await waitStoragePermission();
 
   info("Cleaning up.");
   await clearSiteTestData();
@@ -792,7 +802,8 @@ async function runTestFirstPartyWindowOpenHeuristic(disableHeuristics) {
     [
       {
         page: TEST_IFRAME_PAGE,
-        popup: TEST_3RD_PARTY_DOMAIN + TEST_PATH + "3rdPartyOpen.html",
+        popup:
+          TEST_3RD_PARTY_DOMAIN + TEST_PATH + "3rdPartyOpenUI.html?messageme",
       },
     ],
     async obj => {
@@ -807,7 +818,7 @@ async function runTestFirstPartyWindowOpenHeuristic(disableHeuristics) {
         await new content.Promise(resolve => {
           content.open(popup);
           content.addEventListener("message", function msg(event) {
-            if (event.data == "hello!") {
+            if (event.data == "done") {
               resolve();
             }
           });
@@ -815,6 +826,11 @@ async function runTestFirstPartyWindowOpenHeuristic(disableHeuristics) {
       });
     }
   );
+
+  if (!disableHeuristics) {
+    info("Wait until the storage permission is granted.");
+    await waitStoragePermission();
+  }
 
   await SpecialPowers.spawn(browser, [{ disableHeuristics }], async obj => {
     info(

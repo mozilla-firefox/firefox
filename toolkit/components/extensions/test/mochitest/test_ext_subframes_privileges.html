@@ -224,6 +224,20 @@ add_task(async function test_webext_contentscript_iframe_subframe_privileges() {
 });
 
 add_task(async function test_webext_background_remote_subframe_privileges() {
+  // In xorigin mode this test page is a third-party frame, so its cookies
+  // would be partitioned away from the extension's remote frame. Request
+  // unpartitioned storage access in that mode, as a page would.
+  if (isXOrigin) {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["dom.storage_access.prompt.testing", true],
+        ["dom.storage_access.prompt.testing.allow", true],
+      ],
+    });
+    SpecialPowers.wrap(document).notifyUserGestureActivation();
+    await document.requestStorageAccess();
+  }
+
   // file_remote_frame.html is opened at the same origin as this test page.
   document.cookie = "cookie=monster";
 
@@ -269,6 +283,14 @@ add_task(async function test_webext_background_remote_subframe_privileges() {
   await extension.awaitFinish("webext-background-subframe-privileges");
   await extension.unload();
   await revert_allow_unsafe_parent_loads_when_extensions_not_remote();
+  document.cookie = "cookie=; max-age=0";
+  if (isXOrigin) {
+    await SpecialPowers.removePermission(
+      "3rdPartyFrameStorage^" + window.origin,
+      "http://mochi.xorigin-test:8888"
+    );
+    await SpecialPowers.popPrefEnv();
+  }
 });
 
 // Test a moz-extension:// iframe inside a content iframe in an extension page.

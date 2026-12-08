@@ -240,86 +240,6 @@ add_task(async function testTelemetryForStorageAccessAPI() {
   await cleanup();
 });
 
-add_task(async function testTelemetryForWindowOpenHeuristic() {
-  info("Starting testing if window open heuristic send telemetry probe ...");
-
-  // First, clear all permissions.
-  Services.perms.removeAll();
-
-  info("Creating a new tab");
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    TEST_TOP_PAGE
-  );
-  let browser = gBrowser.getBrowserForTab(tab);
-
-  info("Loading the tracking iframe and trigger the heuristic");
-  await SpecialPowers.spawn(
-    browser,
-    [
-      {
-        page: TEST_3RD_PARTY_PAGE_WO,
-      },
-    ],
-    async obj => {
-      let msg = {};
-      msg.blockingCallback = (async _ => {
-        /* import-globals-from storageAccessAPIHelpers.js */
-        await noStorageAccessInitially();
-      }).toString();
-
-      msg.nonBlockingCallback = (async _ => {
-        /* import-globals-from storageAccessAPIHelpers.js */
-        await hasStorageAccessInitially();
-      }).toString();
-
-      info("Checking if storage access is denied");
-      await new content.Promise(resolve => {
-        let ifr = content.document.createElement("iframe");
-        ifr.onload = function () {
-          info("Sending code to the 3rd party content");
-          ifr.contentWindow.postMessage(msg, "*");
-        };
-
-        content.addEventListener("message", function msg(event) {
-          if (event.data.type == "finish") {
-            content.removeEventListener("message", msg);
-            resolve();
-            return;
-          }
-
-          if (event.data.type == "ok") {
-            ok(event.data.what, event.data.msg);
-            return;
-          }
-
-          if (event.data.type == "info") {
-            info(event.data.msg);
-            return;
-          }
-
-          ok(false, "Unknown message");
-        });
-
-        ifr.src = obj.page;
-        content.document.body.appendChild(ifr);
-      });
-    }
-  );
-
-  info("Removing the tab");
-  BrowserTestUtils.removeTab(tab);
-
-  let expectedExpiredDays = getExpectedExpiredDaysFromPref(
-    "privacy.restrict3rdpartystorage.expiration"
-  );
-
-  // The storage access permission will be expired in 29 days, so the expected
-  // index in the telemetry probe would be 29.
-  await testTelemetry(false, 1, 1, LABEL_OPENER, expectedExpiredDays);
-  await cleanup();
-});
-
 add_task(async function testTelemetryForUserInteractionHeuristic() {
   info(
     "Starting testing if UserInteraction heuristic send telemetry probe ..."
@@ -399,6 +319,18 @@ add_task(async function testTelemetryForUserInteractionHeuristic() {
     }
   );
 
+  // The heuristic grants the storage access asynchronously, so wait for the
+  // permission before closing the tab.
+  await TestUtils.waitForCondition(
+    () =>
+      SpecialPowers.testPermission(
+        `3rdPartyStorage^${TEST_3RD_PARTY_DOMAIN.slice(0, -1)}`,
+        Services.perms.ALLOW_ACTION,
+        TEST_DOMAIN
+      ),
+    "The storage access permission should be granted"
+  );
+
   info("Removing the tab");
   BrowserTestUtils.removeTab(tab);
 
@@ -408,10 +340,7 @@ add_task(async function testTelemetryForUserInteractionHeuristic() {
 
   // The storage access permission will be expired in 29 days, so the expected
   // index in the telemetry probe would be 29.
-  //
-  // Note that the expected count here is 2. It's because the opener heuristic
-  // will also be triggered when triggered UserInteraction Heuristic.
-  await testTelemetry(false, 2, 2, LABEL_OPENER_AFTER_UI, expectedExpiredDays);
+  await testTelemetry(false, 1, 1, LABEL_OPENER_AFTER_UI, expectedExpiredDays);
   await cleanup();
 });
 

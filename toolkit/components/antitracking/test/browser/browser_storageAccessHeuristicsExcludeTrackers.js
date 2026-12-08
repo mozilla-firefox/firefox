@@ -33,6 +33,30 @@ async function testStorageAccessPermission(top, third, set) {
   ok(result, `The storage access ${set ? "should" : "shouldn't"} be set`);
 }
 
+/**
+ * Interacts with the document in the given popup tab and waits for its
+ * user-interaction permission, which gives the asynchronous opener heuristic
+ * decision time to land before the caller checks the storage access
+ * permission.
+ *
+ * @param {object} tab - The popup tab.
+ */
+async function interactWithPopup(tab) {
+  let principal = tab.linkedBrowser.contentPrincipal;
+  info("Interact with the popup to trigger the opener heuristic.");
+  await SpecialPowers.spawn(tab.linkedBrowser, [], () => {
+    content.document.userInteractionForTesting();
+  });
+  await TestUtils.waitForCondition(
+    () =>
+      Services.perms.testPermissionFromPrincipal(
+        principal,
+        "storageAccessAPI"
+      ) == Services.perms.ALLOW_ACTION,
+    "The popup should have the user-interaction permission"
+  );
+}
+
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -63,7 +87,6 @@ add_setup(async function () {
 add_task(async function test_opener_heuristic_exclude_trackers() {
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["privacy.restrict3rdpartystorage.heuristic.window_open", true],
       [
         "privacy.restrict3rdpartystorage.heuristic.exclude_third_party_trackers",
         true,
@@ -77,46 +100,10 @@ add_task(async function test_opener_heuristic_exclude_trackers() {
     TEST_TOP_PAGE
   );
 
-  info("Creating a third-party tracking iframe in the tab.");
-  let trackingBC = await SpecialPowers.spawn(
-    tab.linkedBrowser,
-    [TEST_TRACK_TOP_PAGE],
-    async trackingPage => {
-      let ifr = content.document.createElement("iframe");
-      ifr.src = trackingPage;
-
-      await new content.Promise(resolve => {
-        ifr.onload = resolve;
-        content.document.body.appendChild(ifr);
-      });
-
-      return ifr.browsingContext;
-    }
-  );
-
-  info("Call window.open() in the third-party tracking iframe.");
-  let tabOpenPromise = BrowserTestUtils.waitForNewTab(gBrowser);
-
-  await SpecialPowers.spawn(trackingBC, [TEST_TOP_PAGE_7], async domain => {
-    content.open(domain);
-  });
-
-  let openedTab = await tabOpenPromise;
-  BrowserTestUtils.removeTab(openedTab);
-
-  info(
-    "Verify that the opener heuristic is not triggered when a third-party tracking context opens a window."
-  );
-  await testStorageAccessPermission(
-    TEST_TOP_PAGE,
-    TEST_TRACKER_DOMAIN.slice(0, -1),
-    false
-  );
-
   info(
     "Call window.open() in the first-party context to open a third-party tracking URL."
   );
-  tabOpenPromise = BrowserTestUtils.waitForNewTab(gBrowser);
+  let tabOpenPromise = BrowserTestUtils.waitForNewTab(gBrowser);
 
   await SpecialPowers.spawn(
     tab.linkedBrowser,
@@ -126,7 +113,8 @@ add_task(async function test_opener_heuristic_exclude_trackers() {
     }
   );
 
-  openedTab = await tabOpenPromise;
+  let openedTab = await tabOpenPromise;
+  await interactWithPopup(openedTab);
   BrowserTestUtils.removeTab(openedTab);
 
   info(
@@ -145,7 +133,6 @@ add_task(async function test_opener_heuristic_exclude_trackers() {
 add_task(async function test_opener_heuristic_first_party_trackers() {
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["privacy.restrict3rdpartystorage.heuristic.window_open", true],
       [
         "privacy.restrict3rdpartystorage.heuristic.exclude_third_party_trackers",
         true,
@@ -171,10 +158,20 @@ add_task(async function test_opener_heuristic_first_party_trackers() {
   );
 
   let openedTab = await tabOpenPromise;
+  await interactWithPopup(openedTab);
   BrowserTestUtils.removeTab(openedTab);
 
   info(
     "Verify that a first-party tracker is allowed to trigger opener heuristic."
+  );
+  await TestUtils.waitForCondition(
+    () =>
+      SpecialPowers.testPermission(
+        `3rdPartyStorage^${TEST_DOMAIN.slice(0, -1)}`,
+        Services.perms.ALLOW_ACTION,
+        TEST_TRACKER_DOMAIN
+      ),
+    "The opener heuristic should grant storage access"
   );
   await testStorageAccessPermission(
     TEST_TRACKER_DOMAIN,
@@ -190,7 +187,6 @@ add_task(
   async function test_opener_user_interaction_heuristic_exclude_trackers() {
     await SpecialPowers.pushPrefEnv({
       set: [
-        ["privacy.restrict3rdpartystorage.heuristic.window_open", false],
         [
           "privacy.restrict3rdpartystorage.heuristic.opened_window_after_interaction",
           true,
@@ -224,9 +220,7 @@ add_task(
     let openedTab = await tabOpenPromise;
 
     info("Trigger the user interaction in the tracking popup.");
-    await SpecialPowers.spawn(openedTab.linkedBrowser, [], () => {
-      content.document.userInteractionForTesting();
-    });
+    await interactWithPopup(openedTab);
 
     info("Close the tracking popup.");
     BrowserTestUtils.removeTab(openedTab);

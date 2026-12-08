@@ -177,7 +177,24 @@ add_task(async function () {
       src.src = obj.scriptURL;
 
       await p;
+    }
+  );
 
+  info("Wait for the opener heuristic to grant the permission");
+  await TestUtils.waitForCondition(
+    () =>
+      SpecialPowers.testPermission(
+        `3rdPartyStorage^${TEST_3RD_PARTY_DOMAIN.slice(0, -1)}`,
+        Services.perms.ALLOW_ACTION,
+        TEST_DOMAIN
+      ),
+    "The storage access permission should be granted"
+  );
+
+  await SpecialPowers.spawn(
+    browser,
+    [{ page: TEST_3RD_PARTY_PAGE }],
+    async obj => {
       info("Checking if permission is granted");
       let callbackAllowed = async _ => {
         localStorage.foo = 42;

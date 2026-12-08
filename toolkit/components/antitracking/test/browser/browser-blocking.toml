@@ -3,8 +3,8 @@ prefs = [
   # Disable the Storage Access API prompts for all of the tests in this directory
   "dom.storage_access.prompt.testing=true",
   "dom.storage_access.prompt.testing.allow=true",
-  # Enable the window.open() heuristics globally in this directory
-  "privacy.restrict3rdpartystorage.heuristic.window_open=true",
+  # Only the opened-window-after-interaction heuristic stays enabled in this directory
+  "privacy.restrict3rdpartystorage.heuristic.window_open=false",
   "privacy.restrict3rdpartystorage.heuristic.opened_window_after_interaction=true",
   # Disable https-first because of explicit http/https testing
   "dom.security.https_first=false",

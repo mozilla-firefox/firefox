@@ -385,6 +385,20 @@ add_task(async function testPermissionGrantedOnFirstParty() {
     content.window.open(page, "_blank");
   });
   let tab = await promise;
+
+  info("Interact with the popup to trigger the opener heuristic");
+  await SpecialPowers.spawn(tab.linkedBrowser, [], () => {
+    content.document.userInteractionForTesting();
+  });
+  await TestUtils.waitForCondition(
+    () =>
+      SpecialPowers.testPermission(
+        `3rdPartyStorage^${TEST_3RD_PARTY_DOMAIN.slice(0, -1)}`,
+        Services.perms.ALLOW_ACTION,
+        TEST_DOMAIN
+      ),
+    "The storage access permission should be granted"
+  );
   BrowserTestUtils.removeTab(tab);
 
   info("Both iframs of the first tab should have stroage permission");

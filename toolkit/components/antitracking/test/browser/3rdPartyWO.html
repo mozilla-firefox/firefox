@@ -19,54 +19,51 @@ function is(a, b, msg) {
   ok(a === b, msg);
 }
 
+// Opens a popup that interacts with this tracker and closes itself. With
+// "?noopener" the popup has no opener, so it can neither message us nor
+// trigger the opener heuristic.
+function openInteractingPopup() {
+  return new Promise(resolve => {
+    if (location.search == "?noopener") {
+      window.open("3rdPartyOpenUI.html", undefined, "noopener");
+      setTimeout(resolve, 1000);
+    } else {
+      onmessage = resolve;
+      window.open("3rdPartyOpenUI.html?messageme");
+    }
+  });
+}
+
 onmessage = function(e) {
   let runnableStr = `(() => {return (${e.data.blockingCallback});})();`;
   let runnable = eval(runnableStr); // eslint-disable-line no-eval
   runnable.call(this, /* Phase */ 2).then(_ => {
     info("Let's do a window.open()");
-    return new Promise(resolve => {
-      if (location.search == "?noopener") {
-        let features = "noopener";
-
-        window.open("3rdPartyOpen.html", undefined, features);
-        setTimeout(resolve, 1000);
-      } else {
-        onmessage = resolve;
-
-        window.open("3rdPartyOpen.html");
-      }
-    });
+    return openInteractingPopup();
   }).then(_ => {
     info("The popup has been dismissed!");
-    // First time storage access should not be granted because the tracker has
-    // not had user interaction yet.
+    // The popup interacted with us, but we had no prior user interaction, so
+    // the heuristic must not have granted storage access yet.
     let runnableStr = `(() => {return (${e.data.blockingCallback});})();`;
     let runnable = eval(runnableStr); // eslint-disable-line no-eval
     return runnable.call(this, /* Phase */ 2);
   }).then(_ => {
-    info("Let's interact with the tracker");
-    return new Promise(resolve => {
-      onmessage = resolve;
-
-      window.open("3rdPartyOpenUI.html?messageme");
-    });
-  }).then(_ => {
     info("Let's do another window.open()");
-    return new Promise(resolve => {
-      if (location.search == "?noopener") {
-        let features = "noopener";
-
-        window.open("3rdPartyOpen.html", undefined, features);
-        setTimeout(resolve, 1000);
-      } else {
-        onmessage = resolve;
-
-        window.open("3rdPartyOpen.html");
-      }
-    });
+    // This time we have been interacted with before, so the heuristic grants
+    // storage access to the opener.
+    return openInteractingPopup();
   }).then(_ => {
-    // This time the tracker must have been able to obtain first-party storage
-    // access because it has had user interaction before.
+    // The heuristic grants storage access asynchronously, so a caller that
+    // expects the grant asks us to wait for it before running its callback.
+    if (e.data.expectStorageAccess) {
+      /* import-globals-from storageAccessAPIHelpers.js */
+      return waitUntilPermission(
+        e.data.topOrigin,
+        "3rdPartyStorage^" + window.origin
+      );
+    }
+    return undefined;
+  }).then(_ => {
     let runnableStr = `(() => {return (${e.data.nonBlockingCallback});})();`;
     let runnable = eval(runnableStr); // eslint-disable-line no-eval
     return runnable.call(this, /* Phase */ 2);
