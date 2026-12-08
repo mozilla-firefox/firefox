@@ -20,11 +20,11 @@ origin:
 
   # Human-readable identifier for this version/release
   # Generally "version NNN", "tag SSS", "bookmark SSS"
-  release: 05acd5cd25af0d4de6d41ba143f1a29d5ec89dd7 (Wed Nov 04 14:24:11 2026 -0800).
+  release: a01bb1dddef8acf39a330dfc21b313518ad47576 (Fri Oct 16 05:08:50 2026 +0000).
 
   # Revision to pull in
   # Must be a long or short commit SHA (long preferred)
-  revision: 05acd5cd25af0d4de6d41ba143f1a29d5ec89dd7
+  revision: a01bb1dddef8acf39a330dfc21b313518ad47576
 
   # The package's license, where possible using the mnemonic from
   # https://spdx.org/licenses/
@@ -57,3 +57,6 @@ vendoring:
         - action: run-script
           script: '{yaml_dir}/generate_sources_mozbuild.sh'
           cwd: '{yaml_dir}'
+    - name: patches
+      patches:
+        - mmloadusi64.patch

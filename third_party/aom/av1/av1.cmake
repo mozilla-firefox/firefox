@@ -262,6 +262,8 @@ list(APPEND AOM_AV1_ENCODER_SOURCES
             "${AOM_ROOT}/third_party/fastfeat/fast.h"
             "${AOM_ROOT}/third_party/fastfeat/fast_9.c"
             "${AOM_ROOT}/third_party/fastfeat/nonmax.c"
+            "${AOM_ROOT}/third_party/vector/vector.c"
+            "${AOM_ROOT}/third_party/vector/vector.h"
             "${AOM_ROOT}/av1/encoder/dwt.c"
             "${AOM_ROOT}/av1/encoder/dwt.h")
 
@@ -388,13 +390,6 @@ if(NOT CONFIG_EXCLUDE_SIMD_MISMATCH)
               "${AOM_ROOT}/av1/encoder/x86/cnn_avx2.c"
               "${AOM_ROOT}/av1/encoder/x86/ml_avx2.c")
 endif()
-
-list(APPEND AOM_AV1_ENCODER_INTRIN_AVX512
-            "${AOM_ROOT}/av1/encoder/x86/av1_fwd_txfm_avx512.h"
-            "${AOM_ROOT}/av1/encoder/x86/av1_fwd_txfm2d_avx512.c"
-            "${AOM_ROOT}/av1/encoder/x86/av1_quantize_avx512.c"
-            "${AOM_ROOT}/av1/encoder/x86/encodetxb_avx512.c"
-            "${AOM_ROOT}/av1/encoder/x86/temporal_filter_avx512.c")
 
 if(CONFIG_HIGHWAY)
   list(APPEND AOM_AV1_ENCODER_INTRIN_AVX2
@@ -676,9 +671,6 @@ if(CONFIG_REALTIME_ONLY)
                    "${AOM_ROOT}/av1/encoder/x86/temporal_filter_avx2.c"
                    "${AOM_ROOT}/av1/encoder/x86/cnn_avx2.c")
 
-  list(REMOVE_ITEM AOM_AV1_ENCODER_INTRIN_AVX512
-                   "${AOM_ROOT}/av1/encoder/x86/temporal_filter_avx512.c")
-
   list(REMOVE_ITEM AOM_AV1_ENCODER_INTRIN_NEON
                    "${AOM_ROOT}/av1/encoder/arm/cnn_neon.c"
                    "${AOM_ROOT}/av1/encoder/arm/highbd_pickrst_neon.c"
@@ -750,7 +742,7 @@ function(setup_av1_targets)
     add_intrinsics_object_library("-msse2" "sse2" "aom_av1_common"
                                   "AOM_AV1_COMMON_INTRIN_SSE2")
     if(CONFIG_AV1_DECODER)
-      if(AOM_AV1_DECODER_ASM_SSE2 AND HAVE_X86_ASM)
+      if(AOM_AV1_DECODER_ASM_SSE2)
         add_asm_library("aom_av1_decoder_sse2" "AOM_AV1_DECODER_ASM_SSE2")
       endif()
 
@@ -761,9 +753,7 @@ function(setup_av1_targets)
     endif()
 
     if(CONFIG_AV1_ENCODER)
-      if(HAVE_X86_ASM)
-        add_asm_library("aom_av1_encoder_sse2" "AOM_AV1_ENCODER_ASM_SSE2")
-      endif()
+      add_asm_library("aom_av1_encoder_sse2" "AOM_AV1_ENCODER_ASM_SSE2")
       add_intrinsics_object_library("-msse2" "sse2" "aom_av1_encoder"
                                     "AOM_AV1_ENCODER_INTRIN_SSE2")
     endif()
@@ -800,7 +790,7 @@ function(setup_av1_targets)
                                   "AOM_AV1_COMMON_INTRIN_SSE4_1")
 
     if(CONFIG_AV1_ENCODER)
-      if("${AOM_TARGET_CPU}" STREQUAL "x86_64" AND HAVE_X86_ASM)
+      if("${AOM_TARGET_CPU}" STREQUAL "x86_64")
         add_asm_library("aom_av1_encoder_ssse3"
                         "AOM_AV1_ENCODER_ASM_SSSE3_X86_64")
       endif()
@@ -833,10 +823,10 @@ function(setup_av1_targets)
     endif()
   endif()
 
-  if(HAVE_AVX512 AND CONFIG_AV1_ENCODER)
-    add_intrinsics_object_library(
-      "-mavx512f -mavx512cd -mavx512bw -mavx512dq -mavx512vl" "avx512"
-      "aom_av1_encoder" "AOM_AV1_ENCODER_INTRIN_AVX512")
+  if(HAVE_AVX512 AND CONFIG_AV1_ENCODER AND CONFIG_HIGHWAY)
+    add_intrinsics_object_library("-march=skylake-avx512" "avx512"
+                                  "aom_av1_encoder"
+                                  "AOM_AV1_ENCODER_INTRIN_AVX512")
   endif()
 
   if(HAVE_AVX512 AND CONFIG_HIGHWAY)
