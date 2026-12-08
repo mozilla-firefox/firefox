@@ -39,7 +39,7 @@ class SurveyExperimentIntegrationTest {
         homeScreen(composeTestRule) {}
             .openThreeDotMenu {}
             .clickSettingsButton {}
-            .openExperimentsMenu(composeTestRule) {
+            .openExperimentsMenu {
                 verifyExperimentExists(experimentName)
             }
     }

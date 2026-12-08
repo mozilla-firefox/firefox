@@ -35,7 +35,7 @@ class GenericExperimentIntegrationTest {
         homeScreen(composeTestRule) {}
             .openThreeDotMenu {}
             .clickSettingsButton {}
-            .openExperimentsMenu(composeTestRule) {
+            .openExperimentsMenu {
                 verifyExperimentEnrolled(experimentName)
             }
             .goBack {}
@@ -62,7 +62,7 @@ class GenericExperimentIntegrationTest {
         homeScreen(composeTestRule) {}
             .openThreeDotMenu {}
             .clickSettingsButton {}
-            .openExperimentsMenu(composeTestRule) {
+            .openExperimentsMenu {
                 verifyExperimentEnrolled(experimentName)
             }
     }
@@ -72,7 +72,7 @@ class GenericExperimentIntegrationTest {
         homeScreen(composeTestRule) {}
             .openThreeDotMenu {}
             .clickSettingsButton {}
-            .openExperimentsMenu(composeTestRule) {
+            .openExperimentsMenu {
                 verifyExperimentExists(experimentName)
                 verifyExperimentNotEnrolled(experimentName)
             }
@@ -83,7 +83,7 @@ class GenericExperimentIntegrationTest {
         homeScreen(composeTestRule) {}
             .openThreeDotMenu {}
             .clickSettingsButton {}
-            .openExperimentsMenu(composeTestRule) {
+            .openExperimentsMenu {
                 verifyExperimentExists(experimentName)
                 verifyExperimentEnrolled(experimentName)
                 unenrollfromExperiment(experimentName)

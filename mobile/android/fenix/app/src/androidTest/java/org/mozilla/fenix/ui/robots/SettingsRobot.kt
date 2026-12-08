@@ -859,13 +859,12 @@ class SettingsRobot {
         }
 
         fun openExperimentsMenu(
-            composeTestRule: ComposeTestRule,
-            interact: SettingsSubMenuExperimentsRobot.() -> Unit,
+            interact: SettingsSubMenuExperimentsRobot.() -> Unit
         ): SettingsSubMenuExperimentsRobot.Transition {
             scrollToElementByText("Nimbus Experiments")
             onView(withText(getStringResource(R.string.preferences_nimbus_experiments))).click()
 
-            SettingsSubMenuExperimentsRobot(composeTestRule).interact()
+            SettingsSubMenuExperimentsRobot().interact()
             return SettingsSubMenuExperimentsRobot.Transition()
         }
 
