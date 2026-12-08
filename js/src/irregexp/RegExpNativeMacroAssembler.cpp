@@ -36,15 +36,15 @@ using js::jit::CheckUnsafeCallWithABI;
 using js::jit::CodeLocationLabel;
 using js::jit::FloatRegister;
 using js::jit::FloatRegisterSet;
-using js::jit::GeneralRegisterBackwardIterator;
-using js::jit::GeneralRegisterForwardIterator;
 using js::jit::GeneralRegisterSet;
 using js::jit::Imm32;
 using js::jit::ImmPtr;
 using js::jit::ImmWord;
 using js::jit::JitCode;
 using js::jit::Linker;
+using js::jit::LiveFloatRegisterSet;
 using js::jit::LiveGeneralRegisterSet;
+using js::jit::LiveRegisterSet;
 using js::jit::Register;
 using js::jit::Registers;
 using js::jit::SimdConstant;
@@ -79,7 +79,8 @@ SMRegExpMacroAssembler::SMRegExpMacroAssembler(JSContext* cx,
     // Not enough registers on x86.
     backtrack_stack_limit_ = regs.takeAny();
   }
-  savedRegisters_ = js::jit::SavedNonVolatileRegisters(regs);
+  savedRegisters_ = LiveRegisterSet(js::jit::SavedNonVolatileRegisters(regs),
+                                    LiveFloatRegisterSet());
 #ifdef JS_USE_CONTEXT_REGISTER
   savedRegisters_.add(js::jit::ContextReg);
 #endif
@@ -431,6 +432,7 @@ void SMRegExpMacroAssembler::EmitSkipUntilBitInTableSimd(
   FloatRegister inputVec = floatRegs.takeAny().asSimd128();
   FloatRegister loNibbles = floatRegs.takeAny().asSimd128();
   FloatRegister bitmask = floatRegs.takeAny().asSimd128();
+  noteSIMDUsage();
 
   // Hoist constants outside the loop.
   // nibbleTable: 16-byte Boyer-Moore nibble table from regexp data.
@@ -1203,10 +1205,7 @@ void SMRegExpMacroAssembler::createStackFrame() {
   masm_.moveStackPtrTo(js::jit::FramePointer);
 
   // Push non-volatile registers which might be modified by jitcode.
-  for (GeneralRegisterForwardIterator iter(savedRegisters_); iter.more();
-       ++iter) {
-    masm_.Push(*iter);
-  }
+  masm_.PushRegsInMask(savedRegisters_);
 
 #ifdef JS_USE_CONTEXT_REGISTER
   // C++ calls this code directly.
@@ -1444,10 +1443,7 @@ void SMRegExpMacroAssembler::exitHandler() {
   masm_.bind(&exit_overrecursed);
 
   // Restore registers which were saved on entry
-  for (GeneralRegisterBackwardIterator iter(savedRegisters_); iter.more();
-       ++iter) {
-    masm_.Pop(*iter);
-  }
+  masm_.PopRegsInMask(savedRegisters_);
 
   masm_.Pop(js::jit::FramePointer);
 

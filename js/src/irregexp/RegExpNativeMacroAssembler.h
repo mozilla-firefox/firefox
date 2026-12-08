@@ -200,6 +200,14 @@ class SMRegExpMacroAssembler final : public NativeRegExpMacroAssembler {
     return frameSize_ > js::jit::MAX_UNCHECKED_UNDERFLOW_SIZE;
   }
 
+  void noteSIMDUsage() {
+    // If we're using SIMD instructions, and the scratch SIMD register is
+    // non-volatile (true on Windows), make sure we preserve it.
+    if (!js::jit::ScratchSimd128Reg.volatile_()) {
+      savedRegisters_.addUnchecked(js::jit::ScratchSimd128Reg);
+    }
+  }
+
   // Push a register on the backtrack stack.
   void Push(js::jit::Register value);
 
@@ -402,7 +410,7 @@ class SMRegExpMacroAssembler final : public NativeRegExpMacroAssembler {
   Mode mode_;
   int num_registers_;
   int num_capture_registers_;
-  js::jit::LiveGeneralRegisterSet savedRegisters_;
+  js::jit::LiveRegisterSet savedRegisters_;
 
  public:
   using TableVector =
