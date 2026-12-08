@@ -3,7 +3,6 @@
 // This program is made available under an ISC-style license.  See the
 // accompanying file LICENSE for details.
 
-use std::ffi::CStr;
 use std::os::raw::c_char;
 
 /// Maximum length in bytes for a log message.
@@ -72,10 +71,7 @@ pub fn cubeb_log_internal_buf_fmt(
     let _ = std::fmt::write(&mut buf, format_args!("{filename}:{line}: {msg}\n"));
     unsafe {
         // Don't process this as a format string in C
-        log_callback(
-            CStr::from_bytes_with_nul_unchecked(b"%s\0").as_ptr(),
-            buf.as_cstr().as_ptr(),
-        );
+        log_callback(c"%s".as_ptr(), buf.as_cstr().as_ptr());
     };
 }
 
@@ -92,7 +88,7 @@ macro_rules! cubeb_log_internal {
         }
     };
     ($log_callback: expr, $level: expr, $msg: expr) => {
-        cubeb_log_internal!($log_callback, $level, "{}", format_args!($msg));
+        cubeb_log_internal!($log_callback, $level, "{}", format_args!($msg))
     };
 }
 
@@ -193,5 +189,19 @@ mod tests {
         cubeb_alogv!("This is asynchronous log output at verbose level");
         cubeb_alogv!("{} Formatted log", 1);
         cubeb_alogv!("{} Formatted {} log {}", 1, 2, 3);
+    }
+
+    // Regression guard: the log macros must be usable in expression position
+    // (e.g. as the tail expression of a block) without tripping
+    // `semicolon_in_expressions_from_macros`. See rust-lang/rust#79813. This
+    // is purely a compile-time check; the single-argument arm is what used to
+    // expand with a trailing semicolon.
+    #[test]
+    fn test_logging_in_expression_position() {
+        let _guard = LOG_MODIFIER.read();
+        let _: () = { cubeb_log!("normal in expression position") };
+        let _: () = { cubeb_logv!("verbose in expression position") };
+        let _: () = { cubeb_alog!("async normal in expression position") };
+        let _: () = { cubeb_alogv!("async verbose in expression position") };
     }
 }

@@ -1,7 +1,8 @@
 [package]
 name = "cubeb-sys"
-version = "0.34.1"
+version = "0.39.0"
 authors = ["Dan Glastonbury <dglastonbury@mozilla.com>"]
+edition = "2021"
 repository = "https://github.com/mozilla/cubeb-rs"
 license = "ISC"
 description = "Native bindings to the cubeb library"
@@ -16,6 +17,7 @@ circle-ci = { repository = "mozilla/cubeb-rs" }
 [features]
 gecko-in-tree = []
 unittest-build = []
+no-private-apis-in-coreaudio = []
 
 [build-dependencies]
 pkg-config = "0.3"

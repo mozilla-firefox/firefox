@@ -1,7 +1,8 @@
 [package]
 name = "cubeb-backend"
-version = "0.34.1"
+version = "0.39.0"
 authors = ["Dan Glastonbury <dglastonbury@mozilla.com>"]
+edition = "2021"
 license = "ISC"
 keywords = ["cubeb"]
 repository = "https://github.com/mozilla/cubeb-rs"
@@ -16,9 +17,10 @@ circle-ci = { repository = "mozilla/cubeb-rs" }
 
 [features]
 gecko-in-tree = ["cubeb-core/gecko-in-tree"]
+no-private-apis-in-coreaudio = ["cubeb-core/no-private-apis-in-coreaudio"]
 
 [dependencies]
-cubeb-core = { path = "../cubeb-core", version = "0.34.1" }
+cubeb-core = { path = "../cubeb-core", version = "0.39.0" }
 
 [dev-dependencies]
 regex = "1.11"
