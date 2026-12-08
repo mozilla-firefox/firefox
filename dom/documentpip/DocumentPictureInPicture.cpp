@@ -159,7 +159,7 @@ static nsresult OpenPiPWindowUtility(nsPIDOMWindowOuter* aParent,
                         nsPIWindowWatcher::PrintKind::PRINT_NONE, loadState,
                         aRet);
   NS_ENSURE_SUCCESS(rv, rv);
-  NS_ENSURE_TRUE(aRet, NS_ERROR_FAILURE);
+  NS_ENSURE_TRUE(*aRet, NS_ERROR_FAILURE);
   return NS_OK;
 }
 
