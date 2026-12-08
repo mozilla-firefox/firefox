@@ -204,9 +204,9 @@ wine:
     description: wine source code
     fetch:
         type: static-url
-        url: https://dl.winehq.org/wine/source/11.x/wine-11.17.tar.xz
-        sha256: 8e752e29bba2901ad9f915139345c6ee67184b099d425704d915971ca5c055fc
-        size: 46726496
+        url: https://dl.winehq.org/wine/source/11.x/wine-11.23.tar.xz
+        sha256: b3eeee8837383b3eefb65e5b95851a2568d1dc54702cb100207dd0082b1a227f
+        size: 47026792
         gpg-signature:
             sig-url: "{url}.sign"
             key-path: build/unix/build-gcc/DA23579A74D4AD9AF9D3F945CEFAC8EAAF17519D.key
