@@ -1175,8 +1175,8 @@ TEST(TestTokensCache, SnapshotMissingCertDropsRecord)
   ASSERT_TRUE(snapshot.records[0].succeededHashes.isSome());
   // Certs 1 and 2 still resolve; only cert 3 is missing.
   const auto& lastHash = snapshot.records[0].succeededHashes->LastElement();
-  ASSERT_TRUE(snapshot.certs.Remove(nsDependentCSubstring(
-      reinterpret_cast<const char*>(lastHash.Elements()), lastHash.Length())));
+  ASSERT_TRUE(
+      snapshot.certs.Remove(nsDependentCSubstring(mozilla::AsChars(lastHash))));
 
   mozilla::net::SSLTokensCache::ReplaceAllRecordsForTest(std::move(snapshot));
   ASSERT_EQ(mozilla::net::SSLTokensCache::CountForTest(), 0u);

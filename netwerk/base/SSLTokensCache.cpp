@@ -126,7 +126,7 @@ SessionCacheInfo SessionCacheInfo::Clone() const {
 //   [1: has_handshake_certs] if 1: [1: count] then count x [32: SHA-256]
 //
 // The server cert is the first handshake cert.
-static constexpr size_t kCertHashLen = 32;  // SHA-256
+static constexpr size_t kCertHashLen = SSLTokensCacheCertHash::Length;
 
 // Sanity bounds on the payload and the length fields above.
 static constexpr uint32_t kMaxPayloadSize = 256 * 1024;
@@ -167,6 +167,13 @@ static nsDependentCSubstring AsHashKey(Span<const uint8_t> aHash) {
                                aHash.Length());
 }
 
+static bool ComputeCertHash(Span<const uint8_t> aDER,
+                            SSLTokensCacheCertHash& aOut) {
+  static_assert(kCertHashLen == SHA256_LENGTH);
+  return PK11_HashBuf(SEC_OID_SHA256, aOut.data(), aDER.Elements(),
+                      AssertedCast<int32_t>(aDER.Length())) == SECSuccess;
+}
+
 // Calls aFn on each hash of both chains; stops and returns false as soon as aFn
 // returns false.
 template <typename F>
@@ -197,8 +204,7 @@ static void AppendChain(nsTArray<uint8_t>& aBuf,
 
   aBuf.AppendElement(static_cast<uint8_t>(length));
   for (const auto& hash : *aChain) {
-    MOZ_ASSERT(hash.Length() == kCertHashLen);
-    aBuf.AppendElements(hash);
+    aBuf.AppendElements(hash.data(), hash.size());
   }
 }
 
@@ -259,13 +265,10 @@ static nsTArray<uint8_t> SerializePayload(
         return false;
       }
 
-      nsTArray<uint8_t> digest;
-      if (NS_FAILED(Digest::DigestBuf(SEC_OID_SHA256, der, digest)) ||
-          digest.Length() != kCertHashLen) {
+      if (!ComputeCertHash(der, *aOut->AppendElement())) {
         return false;
       }
 
-      aOut->AppendElement(std::move(digest));
       aCerts.AppendElement(&der);
     }
     return true;
@@ -299,10 +302,20 @@ struct PayloadReader {
     return true;
   }
   bool Bytes(nsTArray<uint8_t>& out, uint32_t len) {
-    if (buf.Length() - pos < len) return false;
-    if (!out.SetLength(len, fallible)) return false;
-    memcpy(out.Elements(), buf.Elements() + pos, len);
-    pos += len;
+    if (buf.Length() - pos < len) {
+      return false;
+    }
+    if (!out.SetLength(len, fallible)) {
+      return false;
+    }
+    return Bytes(Span(out));
+  }
+  bool Bytes(Span<uint8_t> out) {
+    if (buf.Length() - pos < out.Length()) {
+      return false;
+    }
+    memcpy(out.Elements(), buf.Elements() + pos, out.Length());
+    pos += out.Length();
     return true;
   }
   bool ReadPresenceMarker(bool& aPresent) {
@@ -350,17 +363,13 @@ static bool ReadChain(PayloadReader& aReader,
     return false;
   }
 
-  CopyableTArray<SSLTokensCacheCertHash> chain;
-  chain.SetCapacity(count);
-  for (size_t i = 0; i < count; ++i) {
-    SSLTokensCacheCertHash hash;
-    if (!aReader.Bytes(hash, kCertHashLen)) {
+  aChain.emplace();
+  aChain->SetLength(count);
+  for (auto& hash : *aChain) {
+    if (!aReader.Bytes(hash)) {
       return false;
     }
-    chain.AppendElement(std::move(hash));
   }
-
-  aChain = Some(std::move(chain));
   return true;
 }
 
@@ -1178,7 +1187,8 @@ static bool ReadCertFromDB(mozIStorageStatement* aCertStmt,
                            const SSLTokensCacheCertHash& aHash,
                            nsTArray<uint8_t>& aOut, bool* aCorrupted) {
   mozStorageStatementScoper scoper(aCertStmt);
-  if (NS_FAILED(aCertStmt->BindBlobArrayByName("hash"_ns, aHash))) {
+  if (NS_FAILED(
+          aCertStmt->BindBlobByName("hash"_ns, aHash.data(), aHash.size()))) {
     return false;
   }
 
@@ -1207,8 +1217,8 @@ static bool ReadCertFromDB(mozIStorageStatement* aCertStmt,
   sCertRowsLoadedForTest++;
 #endif
 
-  nsTArray<uint8_t> digest;
-  if (NS_FAILED(Digest::DigestBuf(SEC_OID_SHA256, der, derLen, digest))) {
+  SSLTokensCacheCertHash digest;
+  if (!ComputeCertHash(Span(der, derLen), digest)) {
     return false;
   }
   if (digest != aHash) {
@@ -1740,12 +1750,8 @@ size_t SSLTokensCache::SizeOfIncludingThis(
     n += mallocSizeOf(rec);
     n += rec->mKey.SizeOfExcludingThisIfUnshared(mallocSizeOf);
     for (const auto* chain : {&rec->mSucceededHashes, &rec->mHandshakeHashes}) {
-      if (chain->isNothing()) {
-        continue;
-      }
-      n += (*chain)->ShallowSizeOfExcludingThis(mallocSizeOf);
-      for (const auto& hash : **chain) {
-        n += hash.ShallowSizeOfExcludingThis(mallocSizeOf);
+      if (chain->isSome()) {
+        n += (*chain)->ShallowSizeOfExcludingThis(mallocSizeOf);
       }
     }
     n += rec->mPayload.ShallowSizeOfExcludingThis(mallocSizeOf);
