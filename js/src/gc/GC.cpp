@@ -5916,6 +5916,13 @@ void GCRuntime::runDebugGC() {
     return;
   }
 
+  if (hasZealMode(ZealMode::ConcurrentMarking)) {
+    if (!isConcurrentMarkingEnabled() ||
+        (isIncrementalGCInProgress() && !hasForegroundWork())) {
+      return;
+    }
+  }
+
   if (hasZealMode(ZealMode::VerifierPost) ||
       hasZealMode(ZealMode::GenerationalGC)) {
     return minorGC(JS::GCReason::DEBUG_GC);
