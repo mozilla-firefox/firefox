@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 using class mozilla::TimeStamp from "mozilla/TimeStamp.h";
+[MoveOnly] using mozilla::ipc::MutableSharedMemoryHandle from "mozilla/ipc/SharedMemoryHandle.h";
 [MoveOnly] using struct mozilla::ProfileGenerationAdditionalInformation from
     "ProfileAdditionalInformation.h";
 [MoveOnly] using struct mozilla::ProfileAndAdditionalInformation from
@@ -38,7 +39,7 @@ struct GatherProfileProgress {
 };
 
 struct IPCProfileAndAdditionalInformation {
-  Shmem profileShmem;
+  MutableSharedMemoryHandle profileHandle;
   ProfileGenerationAdditionalInformation? additionalInformation;
 };
 

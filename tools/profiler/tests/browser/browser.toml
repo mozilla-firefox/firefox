@@ -144,6 +144,9 @@ support-files = ["single_frame.html"]
 ["browser_test_profile_capture_by_pid.js"]
 support-files = ["single_frame.html"]
 
+["browser_test_profile_capture_shared_memory.js"]
+support-files = ["single_frame.html"]
+
 ["browser_test_profile_fission.js"]
 support-files = ["single_frame.html"]
 
