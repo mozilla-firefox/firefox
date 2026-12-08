@@ -2049,11 +2049,24 @@ void MediaTrackGraphImpl::RunInStableState(bool aSourceIsMTG) {
         // we've entered forced shutdown. The graph won't iterate again, and
         // cannot mutate those members while we're unlocked.
         MonitorAutoUnlock unlock(mMonitor);
+        if (current->MightHaveTailTasks()) {
+          // Drain direct tasks before firing the tail dispatcher, as the event
+          // loop would have, so the messages they queue are handed over in
+          // order and not run out of order during the discard below.
+          // Tasks may exist in the tail dispatcher here because nothing
+          // processes them between JS microtasks and stable state.
+          // This also runs direct tasks unrelated to the graph. Bug 2102298
+          // tracks handing over without that.
+          current->TailDispatcher().DrainDirectTasks();
+        }
         MOZ_ALWAYS_SUCCEEDS(current->TailDispatchTasksFor(this));
       }
       // Lifecycle state does not change while the monitor is dropped, because
-      // the graph thread is not running and TailDispatchTasksFor() does not
-      // spin nested event loops.
+      // the graph thread is not running, and only RunInStableState() on the
+      // main thread advances it from here. The tasks run above must not spin a
+      // nested event loop, as that could run RunInStableState() again. A
+      // nested RunInStableState() advances the lifecycle state, which the
+      // asserts below catch.
       MOZ_ASSERT(LifecycleState() == LIFECYCLE_WAITING_FOR_MAIN_THREAD_CLEANUP);
       MOZ_ASSERT(mForceShutDownReceived);
       // Defer calls to RunDuringShutdown() to happen while mMonitor is not
