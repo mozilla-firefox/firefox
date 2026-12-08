@@ -1254,6 +1254,14 @@ impl CompositeState {
             return ResolvedExternalSurfaceIndex::INVALID;
         }
 
+        // All planes are sampled through the shader variant for the first
+        // plane's texture kind.
+        let image_buffer_kind = planes[0].texture.image_buffer_kind();
+        if planes[1 .. required_plane_count].iter().any(|plane| plane.texture.image_buffer_kind() != image_buffer_kind) {
+            warn!("Warnings: skip a YUV compositor surface with mixed plane texture kinds");
+            return ResolvedExternalSurfaceIndex::INVALID;
+        }
+
         let external_surface_index = ResolvedExternalSurfaceIndex(self.external_surfaces.len());
 
         // If the external surface descriptor reports that the native surface
@@ -1272,7 +1280,6 @@ impl CompositeState {
                     resource_cache.get_image_properties(dep.key)
                         .map_or(false, |properties| properties.descriptor.is_drm_source())
                 });
-                let image_buffer_kind = planes[0].texture.image_buffer_kind();
 
                 self.external_surfaces.push(ResolvedExternalSurface {
                     color_data: ResolvedExternalSurfaceColorData::Yuv {
@@ -1289,8 +1296,6 @@ impl CompositeState {
                 });
             },
             ExternalSurfaceDependency::Rgb { .. } => {
-                let image_buffer_kind = planes[0].texture.image_buffer_kind();
-
                 self.external_surfaces.push(ResolvedExternalSurface {
                     color_data: ResolvedExternalSurfaceColorData::Rgb {
                         image_dependency: image_dependencies[0],
