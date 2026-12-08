@@ -1097,6 +1097,22 @@ class TestRecursiveMakeBackend(BackendTester):
             export_dirs = [l for l in fh.readlines() if l.startswith("export_dirs")]
         self.assertEqual(export_dirs, ["export_dirs := \n"])
 
+    def test_single_source_unified_file_is_not_unified(self):
+        env = self._get_environment("stub0")
+        backend = RecursiveMakeBackend(env)
+        backend._write_unified_files(
+            [("Unified0.cpp", ["a.cpp", "b.cpp"]), ("Unified1.cpp", ["c.cpp"])],
+            env.topobjdir,
+        )
+
+        with open(mozpath.join(env.topobjdir, "Unified0.cpp")) as fh:
+            multi = fh.read()
+        with open(mozpath.join(env.topobjdir, "Unified1.cpp")) as fh:
+            single = fh.read()
+        self.assertIn("#define MOZ_UNIFIED_BUILD", multi)
+        self.assertNotIn("MOZ_UNIFIED_BUILD", single)
+        self.assertIn('#include "c.cpp"', single)
+
     def test_webidl_build_writes_cppsrcs(self):
         """Ensure _handle_webidl_build writes the unified variable into
         webidlsrcs.mk and CPPSRCS lines into dom/bindings/backend.mk, so that

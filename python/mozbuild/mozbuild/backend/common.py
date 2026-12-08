@@ -888,7 +888,9 @@ class CommonBackend(BuildBackend):
         self, unified_file, source_filenames, output_directory, poison_windows_h=False
     ):
         with self._write_file(mozpath.join(output_directory, unified_file)) as f:
-            f.write("#define MOZ_UNIFIED_BUILD\n")
+            # A single source shares its file with nothing, so it is not unified.
+            if len(source_filenames) > 1:
+                f.write("#define MOZ_UNIFIED_BUILD\n")
             includeTemplate = '#include "%(cppfile)s"'
             if poison_windows_h:
                 includeTemplate += (
