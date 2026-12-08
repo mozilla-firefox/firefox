@@ -32,7 +32,9 @@ export const replaceReferences = (value, tokens) => {
         getReferences(calcContent, tokens).forEach(reference => {
           updatedCalcContent = updatedCalcContent.replace(
             `{${reference.path.join(".")}}`,
-            reference.value
+            typeof reference.value === "object"
+              ? reference.value.default
+              : reference.value
           );
         });
       }

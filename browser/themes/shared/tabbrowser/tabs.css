@@ -467,7 +467,7 @@ tab-split-view-wrapper[dragtarget] {
     opacity: 0.4;
 
     &[progress] {
-      opacity: 0.8;
+      opacity: var(--opacity-deemphasized);
     }
   }
 
@@ -848,18 +848,21 @@ tab-split-view-wrapper[dragtarget] {
   /* FIXME: What's the point of the image(transparent)? */
   background-image: image(transparent), image(var(--toolbox-background-color));
   -moz-context-properties: fill;
-  fill: var(--tab-text-color-selected);
+  color: var(--tab-text-color-selected);
+  fill: currentColor;
   color-scheme: var(--tab-selected-color-scheme);
   border-radius: var(--border-radius-circle);
 
   .tabbrowser-tab &:-moz-window-inactive {
     background-image: image(transparent), image(var(--toolbox-background-color-inactive));
+    color: var(--toolbox-text-color-inactive);
   }
   .tabbrowser-tab[selected] & {
     background-image: image(transparent), image(var(--tab-background-color-selected)), image(var(--toolbox-background-color));
   }
   .tabbrowser-tab[selected] &:-moz-window-inactive {
     background-image: image(transparent), image(var(--tab-background-color-selected)), image(var(--toolbox-background-color-inactive));
+    color: var(--tab-text-color-selected);
   }
 
   #tabbrowser-tabs[orient="vertical"] & {
@@ -1457,7 +1460,7 @@ tab-group > tab-split-view-wrapper {
   /* Small-ish subtree, but probably should be removed */
   /* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector */
   &:has(tab:is([muted], [soundplaying], [activemedia-blocked])) {
-    min-width: 200px;
+    min-width: var(--size-layout-small);
   }
 
   tab-group[collapsed] &:not([hasactivetab]) {
@@ -2428,13 +2431,13 @@ tab-group {
   .tab-group-editor-swatch {
     display: block;
     font-size: 0;
-    inline-size: 20px;
-    block-size: 20px;
+    inline-size: var(--icon-size-medium);
+    block-size: var(--icon-size-medium);
     margin: var(--focus-outline-offset);
     background-color: var(--tabgroup-swatch-color);
 
     .tab-group-editor-swatches[disabled] & {
-      opacity: 0.5;
+      opacity: var(--input-opacity-disabled);
     }
   }
 }
@@ -2534,7 +2537,7 @@ tab-group {
                                         rgba(0,0,0,0) 87.5%);
       background-repeat: no-repeat;
       background-position: -3px;
-      border-left: 0.5px solid rgba(255, 255, 255, 0.2);
+      border-left: 0.5px solid color-mix(in srgb, white 20%, transparent);
       pointer-events: none;
       position: relative;
       border-bottom: 0.5px solid transparent;
@@ -3279,8 +3282,8 @@ toolbar:not(#TabsToolbar) #firefox-view-button {
         inset: 50% var(--space-xsmall) auto auto;
         transform: translateY(-50%);
         box-sizing: content-box;
-        width: 16px;
-        height: 16px;
+        width: var(--icon-size);
+        height: var(--icon-size);
         padding: var(--space-xsmall);
         background-color: transparent;
         background-image: var(--identity-icon);
@@ -3325,8 +3328,8 @@ toolbar:not(#TabsToolbar) #firefox-view-button {
 }
 
 .tab-throbber-tabslist {
-  height: 16px;
-  width: 16px;
+  height: var(--icon-size);
+  width: var(--icon-size);
 
   &[busy] {
     list-style-image: url("chrome://global/skin/icons/loading.svg");

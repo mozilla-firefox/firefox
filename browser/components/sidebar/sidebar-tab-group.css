@@ -83,6 +83,7 @@
   user-select: none;
 
   &:hover {
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- matches the tab group label in the tab strip */
     background-color: var(--tab-group-background-color-hover);
   }
 
