@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.accounts.push
 
+import androidx.core.content.edit
 import mozilla.components.feature.accounts.push.VerificationDelegate.Companion.MAX_REQUEST_IN_INTERVAL
 import mozilla.components.support.test.robolectric.testContext
 import org.json.JSONObject
@@ -20,7 +21,7 @@ class VerificationDelegateTest {
 
     @Before
     fun setup() {
-        preference(testContext).edit().remove(PREF_LAST_VERIFIED).apply()
+        preference(testContext).edit { remove(PREF_LAST_VERIFIED) }
     }
 
     @Test
@@ -132,10 +133,9 @@ class VerificationDelegateTest {
                 return Pair(json.getLong("timestamp"), json.getInt("totalCount"))
             }
             set(value) {
-                preference(testContext)
-                    .edit()
-                    .putString(PREF_LAST_VERIFIED, "{\"timestamp\": ${value.first}, \"totalCount\": ${value.second}}")
-                    .apply()
+                preference(testContext).edit {
+                    putString(PREF_LAST_VERIFIED, "{\"timestamp\": ${value.first}, \"totalCount\": ${value.second}}")
+                }
             }
 
         private const val VERIFY_NOW_INTERVAL = 25 * 60 * 60 * 1000L // 25 hours in milliseconds

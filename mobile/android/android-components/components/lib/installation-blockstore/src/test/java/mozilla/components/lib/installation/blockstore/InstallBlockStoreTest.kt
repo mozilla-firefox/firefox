@@ -6,6 +6,7 @@ package mozilla.components.lib.installation.blockstore
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.Status
@@ -128,7 +129,7 @@ class InstallBlockStoreTest {
     fun `GIVEN the app was reinstalled WHEN recordAppOpen is called THEN a reinstall is recorded`() = runTest {
         val blockStore = FakeBlockStore()
         createStore(blockStore).recordAppOpen()
-        preferences.edit().clear().commit()
+        preferences.edit(commit = true) { clear() }
 
         val result = createStore(blockStore).recordAppOpen()
 

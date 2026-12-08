@@ -125,8 +125,8 @@ class DisplayToolbarTest {
         val trackingView = displayToolbar.views.trackingProtectionIndicator
         val separatorView = displayToolbar.views.separator
 
-        assertTrue(trackingView.visibility == View.GONE)
-        assertTrue(separatorView.visibility == View.GONE)
+        assertTrue(trackingView.isGone)
+        assertTrue(separatorView.isGone)
 
         displayToolbar.indicators =
             listOf(
@@ -142,8 +142,8 @@ class DisplayToolbarTest {
 
         displayToolbar.setTrackingProtectionState(SiteTrackingProtection.OFF_GLOBALLY)
 
-        assertTrue(trackingView.visibility == View.GONE)
-        assertTrue(separatorView.visibility == View.GONE)
+        assertTrue(trackingView.isGone)
+        assertTrue(separatorView.isGone)
 
         displayToolbar.setTrackingProtectionState(SiteTrackingProtection.ON_TRACKERS_BLOCKED)
 

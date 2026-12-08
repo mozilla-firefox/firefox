@@ -9,6 +9,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
+import androidx.core.graphics.createBitmap
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -59,8 +60,7 @@ class TabReloadCoverFeatureTest {
                 .copy(engineState = EngineState(engineSessionState = mockk<EngineSessionState>()))
         store = BrowserStore(BrowserState(tabs = listOf(restorePendingTab), selectedTabId = "1"))
         thumbnailStorage = mockk {
-            every { loadThumbnail(any()) } returns
-                CompletableDeferred(Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888))
+            every { loadThumbnail(any()) } returns CompletableDeferred(createBitmap(10, 10, Bitmap.Config.ARGB_8888))
         }
         telemetry = mockk(relaxed = true)
 

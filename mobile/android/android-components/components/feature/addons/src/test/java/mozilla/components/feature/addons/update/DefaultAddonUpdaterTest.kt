@@ -8,6 +8,7 @@ import android.content.Context
 import androidx.concurrent.futures.await
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.edit
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.Configuration
 import androidx.work.WorkInfo
@@ -235,9 +236,7 @@ class DefaultAddonUpdaterTest {
             )
             testContext
                 .getSharedPreferences(DefaultAddonUpdater.LEGACY_STATUS_PREFERENCE_FILE, Context.MODE_PRIVATE)
-                .edit()
-                .putBoolean("key", true)
-                .commit()
+                .edit(commit = true) { putBoolean("key", true) }
             val preferenceFile =
                 File(testContext.dataDir, "shared_prefs/${DefaultAddonUpdater.LEGACY_STATUS_PREFERENCE_FILE}.xml")
             assertTrue(preferenceFile.exists())

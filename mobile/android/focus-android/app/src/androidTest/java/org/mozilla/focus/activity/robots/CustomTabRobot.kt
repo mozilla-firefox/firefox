@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 package org.mozilla.focus.activity.robots
 
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.ViewInteraction
 import androidx.test.espresso.action.ViewActions.click
@@ -56,7 +56,7 @@ class CustomTabRobot {
     }
 
     fun verifyCustomTabUrl(url: String) {
-        val uri = Uri.parse(url)
+        val uri = url.toUri()
         val expectedText = uri.host ?: url // fallback if host is null
 
         verifyPageURL(expectedText)

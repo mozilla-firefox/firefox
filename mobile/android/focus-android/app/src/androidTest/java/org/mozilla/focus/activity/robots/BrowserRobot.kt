@@ -4,7 +4,7 @@
 
 package org.mozilla.focus.activity.robots
 
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.IdlingRegistry
 import androidx.test.espresso.IdlingResource
@@ -110,7 +110,7 @@ class BrowserRobot {
     }
 
     fun verifyCustomTabUrl(url: String) {
-        val uri = Uri.parse(url)
+        val uri = url.toUri()
         val expectedText = uri.host ?: url // fallback if host is null
 
         verifyPageURL(expectedText)

@@ -13,6 +13,7 @@ import android.graphics.Shader
 import android.graphics.SurfaceTexture
 import android.view.Surface
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import androidx.test.platform.app.InstrumentationRegistry
@@ -519,7 +520,7 @@ class ScreenshotTest : BaseSessionTest() {
     }
 
     private fun assertPixelIsGreen(bitmap: Bitmap, x: Int, y: Int) {
-        val pixel = bitmap.getPixel(x, y)
+        val pixel = bitmap[x, y]
         assertThat("Red channel at ($x, $y)", Color.red(pixel), lessThanOrEqualTo(GREEN_TOLERANCE))
         assertThat(
             "Green channel at ($x, $y)",

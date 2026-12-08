@@ -12,6 +12,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.net.Uri
 import android.util.DisplayMetrics
+import androidx.core.graphics.createBitmap
 import androidx.exifinterface.media.ExifInterface
 import io.mockk.every
 import io.mockk.mockk
@@ -185,7 +186,7 @@ class LensImageUploaderTest {
             }
         val uploader = LensImageUploader(context = metricsContext(), client = client, userAgent = "test")
 
-        uploader.uploadImage(Bitmap.createBitmap(80, 40, Bitmap.Config.ARGB_8888), isPrivate = false)
+        uploader.uploadImage(createBitmap(80, 40, Bitmap.Config.ARGB_8888), isPrivate = false)
 
         val request = requestSlot.captured
         assertTrue(request.url.startsWith("${LensImageUploader.UPLOAD_ENDPOINT}?"))
@@ -209,7 +210,7 @@ class LensImageUploaderTest {
                     )
                 }
             val uploader = LensImageUploader(context = metricsContext(), client = client, userAgent = "test")
-            val bitmap = Bitmap.createBitmap(80, 40, Bitmap.Config.ARGB_8888)
+            val bitmap = createBitmap(80, 40, Bitmap.Config.ARGB_8888)
 
             uploader.uploadImage(bitmap, isPrivate = true)
 
@@ -297,7 +298,7 @@ class LensImageUploaderTest {
     }
 
     private fun encodeJpeg(width: Int, height: Int): ByteArray {
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(width, height, Bitmap.Config.ARGB_8888)
         Canvas(bitmap).drawColor(Color.RED)
         val out = ByteArrayOutputStream()
         bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)

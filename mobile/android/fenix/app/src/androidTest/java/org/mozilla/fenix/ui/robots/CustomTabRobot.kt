@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 package org.mozilla.fenix.ui.robots
 
-import android.net.Uri
 import android.util.Log
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -21,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
+import androidx.core.net.toUri
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.assertion.ViewAssertions.matches
@@ -124,7 +124,7 @@ class CustomTabRobot(private val composeTestRule: ComposeTestRule) {
     }
 
     fun verifyCustomTabUrl(url: String) {
-        val uri = Uri.parse(url)
+        val uri = url.toUri()
         val expectedText = uri.host ?: url // fallback if host is null
         Log.i(TAG, "verifyCustomTabUrl: Trying to verify that the custom tab url: $expectedText is displayed")
         composeTestRule.onNodeWithText(expectedText, substring = true, useUnmergedTree = true).assertIsDisplayed()

@@ -10,6 +10,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.view.ContextThemeWrapper
 import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
 import java.security.cert.X509Certificate
 import javax.security.auth.x500.X500Principal
 import mozilla.components.concept.engine.EngineSession
@@ -178,7 +179,7 @@ class CertificateDetailsPanelTest {
 
     private fun CertificateDetailsPanel.text(id: Int) = findViewById<TextView>(id)!!.text.toString()
 
-    private fun CertificateDetailsPanel.isShown(id: Int) = findViewById<View>(id)!!.visibility == View.VISIBLE
+    private fun CertificateDetailsPanel.isShown(id: Int) = findViewById<View>(id)!!.isVisible
 
     private fun CertificateDetailsPanel.topMargin(id: Int) =
         (findViewById<View>(id)!!.layoutParams as ViewGroup.MarginLayoutParams).topMargin

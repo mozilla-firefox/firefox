@@ -6,6 +6,7 @@ package mozilla.components.support.ktx.android.content
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.After
@@ -29,7 +30,7 @@ class SharedPreferencesBooleanTest {
 
     @After
     fun tearDown() {
-        testPreferences.edit().clear().apply()
+        testPreferences.edit { clear() }
     }
 
     @Test
@@ -54,7 +55,7 @@ class SharedPreferencesBooleanTest {
 
     @Test
     fun `GIVEN boolean exists and asked to persist the default WHEN asked for it THEN return the existing boolean and don't persist the default`() {
-        testPreferences.edit().putBoolean(key, !defaultValue).apply()
+        testPreferences.edit { putBoolean(key, !defaultValue) }
         preferencesHolder = BooleanTestPreferenceHolder(persistDefaultIfNotExists = true)
 
         val result = preferencesHolder.boolean
@@ -64,7 +65,7 @@ class SharedPreferencesBooleanTest {
 
     @Test
     fun `GIVEN boolean exists and not asked to persist the default WHEN asked for it THEN return the existing boolean and don't persist the default`() {
-        testPreferences.edit().putBoolean(key, !defaultValue).apply()
+        testPreferences.edit { putBoolean(key, !defaultValue) }
         preferencesHolder = BooleanTestPreferenceHolder(persistDefaultIfNotExists = false)
 
         val result = preferencesHolder.boolean
@@ -74,7 +75,7 @@ class SharedPreferencesBooleanTest {
 
     @Test
     fun `GIVEN a value exists WHEN asked to persist a new value THEN update the persisted value`() {
-        testPreferences.edit().putBoolean(key, !defaultValue).apply()
+        testPreferences.edit { putBoolean(key, !defaultValue) }
         preferencesHolder = BooleanTestPreferenceHolder()
 
         preferencesHolder.boolean = defaultValue

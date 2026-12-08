@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
@@ -74,7 +75,7 @@ class LensUploadLoadingScreenTest {
     }
 
     // Robolectric can't create an ImageBitmap directly, only wrap a platform Bitmap.
-    private fun pickedImage() = Bitmap.createBitmap(30, 40, Bitmap.Config.ARGB_8888).asImageBitmap()
+    private fun pickedImage() = createBitmap(30, 40, Bitmap.Config.ARGB_8888).asImageBitmap()
 
     private fun setContent(preview: ImageBitmap?, animateIn: Boolean) {
         composeTestRule.setContent {

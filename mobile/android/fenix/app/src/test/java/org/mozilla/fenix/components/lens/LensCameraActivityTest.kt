@@ -9,11 +9,12 @@ import android.app.Activity
 import android.app.Application
 import android.content.Intent
 import android.graphics.Bitmap
-import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
 import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
+import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -67,9 +68,9 @@ class LensCameraActivityTest {
 
     private lateinit var settings: Settings
     private val uploader: LensImageUploader = mockk()
-    private val pickedImageUri = Uri.parse("content://test/picked_image.jpg")
-    private val capturedImageUri = Uri.parse("content://test/lens_capture.jpg")
-    private val pickedImage = Bitmap.createBitmap(80, 40, Bitmap.Config.ARGB_8888)
+    private val pickedImageUri = "content://test/picked_image.jpg".toUri()
+    private val capturedImageUri = "content://test/lens_capture.jpg".toUri()
+    private val pickedImage = createBitmap(80, 40, Bitmap.Config.ARGB_8888)
 
     @Before
     fun setUp() {
@@ -1013,7 +1014,7 @@ class LensCameraActivityTest {
     @Config(sdk = [27], shadows = [ShadowBoundsReportingBitmapFactory::class])
     fun `GIVEN a decodable image WHEN the legacy decoder reads it THEN the null from the bounds pass is not a failure`() {
         val activity = Robolectric.buildActivity(LensCameraActivity::class.java).get()
-        val uri = Uri.parse("content://media/external/images/1")
+        val uri = "content://media/external/images/1".toUri()
         Shadows.shadowOf(activity.contentResolver).registerInputStreamSupplier(uri) {
             ByteArrayInputStream(ByteArray(16))
         }

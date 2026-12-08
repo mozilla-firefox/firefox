@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.accounts.push
 
+import androidx.core.content.edit
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -31,7 +32,7 @@ class FxaPushSupportFeatureTest {
 
     @Before
     fun setup() {
-        preference(testContext).edit().remove(PREF_FXA_SCOPE).apply()
+        preference(testContext).edit { remove(PREF_FXA_SCOPE) }
         `when`(pushFeature.config).thenReturn(mock())
     }
 
@@ -54,7 +55,7 @@ class FxaPushSupportFeatureTest {
 
     @Test
     fun `feature does not generate a scope if one already exists`() = runTest {
-        preference(testContext).edit().putString(PREF_FXA_SCOPE, "testScope").apply()
+        preference(testContext).edit { putString(PREF_FXA_SCOPE, "testScope") }
 
         createFeature().initialize()
 

@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertNotNull
@@ -252,7 +253,7 @@ class MediaSessionFeatureTest {
         feature.start()
         testScheduler.advanceUntilIdle()
 
-        val icon = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+        val icon = createBitmap(1, 1, Bitmap.Config.ARGB_8888)
         store.dispatch(ContentAction.UpdateIconAction(mediaTab.id, mediaTab.content.url, icon))
         testScheduler.advanceUntilIdle()
 
@@ -313,7 +314,7 @@ class MediaSessionFeatureTest {
         feature.start()
         testScheduler.advanceUntilIdle()
 
-        val icon = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+        val icon = createBitmap(1, 1, Bitmap.Config.ARGB_8888)
         store.dispatch(ContentAction.UpdateIconAction(mediaTab.id, mediaTab.content.url, icon))
         testScheduler.advanceUntilIdle()
 

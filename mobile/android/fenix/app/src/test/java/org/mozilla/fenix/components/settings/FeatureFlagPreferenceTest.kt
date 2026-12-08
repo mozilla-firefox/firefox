@@ -6,6 +6,7 @@ package org.mozilla.fenix.components.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.spyk
 import mozilla.components.support.ktx.android.content.PreferencesHolder
@@ -28,12 +29,12 @@ class FeatureFlagPreferenceTest {
 
     @After
     fun tearDown() {
-        testPreferences.edit().clear().apply()
+        testPreferences.edit { clear() }
     }
 
     @Test
     fun `WHEN feature flag if true THEN feature acts like boolean preference`() {
-        testPreferences.edit().putBoolean("key", true).apply()
+        testPreferences.edit { putBoolean("key", true) }
         val holder = spyk(FeatureFlagHolder(featureFlag = true))
 
         assertTrue(holder.property)
@@ -44,7 +45,7 @@ class FeatureFlagPreferenceTest {
 
     @Test
     fun `WHEN feature flag if false THEN feature flag always return false`() {
-        testPreferences.edit().putBoolean("key", true).apply()
+        testPreferences.edit { putBoolean("key", true) }
         val holder = FeatureFlagHolder(featureFlag = false)
 
         assertFalse(holder.property)

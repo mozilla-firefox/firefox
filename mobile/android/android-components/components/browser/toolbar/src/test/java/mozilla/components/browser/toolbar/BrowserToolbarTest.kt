@@ -59,20 +59,20 @@ class BrowserToolbarTest {
     @Test
     fun `display toolbar is visible by default`() {
         val toolbar = BrowserToolbar(testContext)
-        assertTrue(toolbar.display.rootView.visibility == View.VISIBLE)
-        assertTrue(toolbar.edit.rootView.visibility == View.GONE)
+        assertTrue(toolbar.display.rootView.isVisible)
+        assertTrue(toolbar.edit.rootView.isGone)
     }
 
     @Test
     fun `calling editMode() makes edit toolbar visible`() {
         val toolbar = BrowserToolbar(testContext)
-        assertTrue(toolbar.display.rootView.visibility == View.VISIBLE)
-        assertTrue(toolbar.edit.rootView.visibility == View.GONE)
+        assertTrue(toolbar.display.rootView.isVisible)
+        assertTrue(toolbar.edit.rootView.isGone)
 
         toolbar.editMode()
 
-        assertTrue(toolbar.display.rootView.visibility == View.GONE)
-        assertTrue(toolbar.edit.rootView.visibility == View.VISIBLE)
+        assertTrue(toolbar.display.rootView.isGone)
+        assertTrue(toolbar.edit.rootView.isVisible)
     }
 
     @Test
@@ -80,13 +80,13 @@ class BrowserToolbarTest {
         val toolbar = BrowserToolbar(testContext)
         toolbar.editMode()
 
-        assertTrue(toolbar.display.rootView.visibility == View.GONE)
-        assertTrue(toolbar.edit.rootView.visibility == View.VISIBLE)
+        assertTrue(toolbar.display.rootView.isGone)
+        assertTrue(toolbar.edit.rootView.isVisible)
 
         toolbar.displayMode()
 
-        assertTrue(toolbar.display.rootView.visibility == View.VISIBLE)
-        assertTrue(toolbar.edit.rootView.visibility == View.GONE)
+        assertTrue(toolbar.display.rootView.isVisible)
+        assertTrue(toolbar.edit.rootView.isGone)
     }
 
     @Test
@@ -96,8 +96,8 @@ class BrowserToolbarTest {
 
         assertFalse(toolbar.onBackPressed())
 
-        assertTrue(toolbar.display.rootView.visibility == View.VISIBLE)
-        assertTrue(toolbar.edit.rootView.visibility == View.GONE)
+        assertTrue(toolbar.display.rootView.isVisible)
+        assertTrue(toolbar.edit.rootView.isGone)
     }
 
     @Test
@@ -105,13 +105,13 @@ class BrowserToolbarTest {
         val toolbar = BrowserToolbar(testContext)
         toolbar.editMode()
 
-        assertTrue(toolbar.display.rootView.visibility == View.GONE)
-        assertTrue(toolbar.edit.rootView.visibility == View.VISIBLE)
+        assertTrue(toolbar.display.rootView.isGone)
+        assertTrue(toolbar.edit.rootView.isVisible)
 
         assertTrue(toolbar.onBackPressed())
 
-        assertTrue(toolbar.display.rootView.visibility == View.VISIBLE)
-        assertTrue(toolbar.edit.rootView.visibility == View.GONE)
+        assertTrue(toolbar.display.rootView.isVisible)
+        assertTrue(toolbar.edit.rootView.isGone)
     }
 
     @Test
@@ -389,13 +389,13 @@ class BrowserToolbarTest {
         val toolbar = BrowserToolbar(testContext)
         toolbar.editMode()
 
-        assertTrue(toolbar.display.rootView.visibility == View.GONE)
-        assertTrue(toolbar.edit.rootView.visibility == View.VISIBLE)
+        assertTrue(toolbar.display.rootView.isGone)
+        assertTrue(toolbar.edit.rootView.isVisible)
 
         toolbar.onUrlEntered("https://www.mozilla.org")
 
-        assertTrue(toolbar.display.rootView.visibility == View.VISIBLE)
-        assertTrue(toolbar.edit.rootView.visibility == View.GONE)
+        assertTrue(toolbar.display.rootView.isVisible)
+        assertTrue(toolbar.edit.rootView.isGone)
     }
 
     @Test

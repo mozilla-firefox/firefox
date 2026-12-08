@@ -7,6 +7,7 @@ package org.mozilla.fenix.ui.efficiency.pageObjects
 import android.content.Context
 import android.os.SystemClock
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.core.content.edit
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
@@ -35,9 +36,7 @@ class ReaderViewPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestR
         InstrumentationRegistry.getInstrumentation()
             .targetContext
             .getSharedPreferences(READER_VIEW_PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .clear()
-            .commit()
+            .edit(commit = true) { clear() }
         return this
     }
 

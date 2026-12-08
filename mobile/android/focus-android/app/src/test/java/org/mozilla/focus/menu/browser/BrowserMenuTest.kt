@@ -6,6 +6,7 @@ package org.mozilla.focus.menu.browser
 
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
+import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -190,7 +191,7 @@ class BrowserMenuTest {
 
     @Test
     fun `GIVEN the reporter starts up while the menu is shown THEN load its icon once it is available`() = runTest {
-        val icon = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+        val icon = createBitmap(1, 1, Bitmap.Config.ARGB_8888)
         val store = BrowserStore(browserState)
         val menu = BrowserMenu(store, AppStore(appState), testContext)
         var groups = emptyList<MenuItemsGroup>()

@@ -6,6 +6,8 @@ package mozilla.components.browser.toolbar.edit
 
 import android.view.KeyEvent
 import android.view.View
+import androidx.core.view.isGone
+import androidx.core.view.isVisible
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.concurrent.CountDownLatch
 import kotlin.test.assertIs
@@ -214,7 +216,7 @@ class EditToolbarTest {
     fun `clearView gone on init`() {
         val (_, editToolbar) = createEditToolbar()
         val clearView = editToolbar.views.clear
-        assertTrue(clearView.visibility == View.GONE)
+        assertTrue(clearView.isGone)
     }
 
     @Test
@@ -223,7 +225,7 @@ class EditToolbarTest {
         val clearView = editToolbar.views.clear
 
         editToolbar.updateUrl("TestUrl", false)
-        assertTrue(clearView.visibility == View.VISIBLE)
+        assertTrue(clearView.isVisible)
     }
 
     @Test

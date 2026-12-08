@@ -577,13 +577,13 @@ class DefaultDownloadFileUtilsTest {
         val contentType = "application/pdf"
 
         val rawPath = "/storage/emulated/0/Download/test.pdf"
-        val fileUri = Uri.parse("file://$rawPath")
+        val fileUri = "file://$rawPath".toUri()
 
         val fileUtils = spy(DefaultDownloadFileUtils(testContext))
 
         doReturn(fileUri).`when`(fileUtils).findDownloadFileUri(fileName, directoryPath)
 
-        val expectedContentUri = Uri.parse("content://mozilla.components.support.utils.fileprovider/root$rawPath")
+        val expectedContentUri = "content://mozilla.components.support.utils.fileprovider/root$rawPath".toUri()
         doReturn(expectedContentUri).`when`(fileUtils).getFilePathUri(rawPath)
 
         val intent = fileUtils.createOpenFileIntent(fileName, directoryPath, contentType)
@@ -624,7 +624,7 @@ class DefaultDownloadFileUtilsTest {
     fun `Given a content scheme URI When findShareableDownloadFileUri is called Then it returns the content URI`() {
         val fileName = "test.pdf"
         val directoryPath = "content://downloads/my_downloads"
-        val contentUri = Uri.parse("$directoryPath/123")
+        val contentUri = "$directoryPath/123".toUri()
 
         val fileUtils = spy(DefaultDownloadFileUtils(testContext))
         doReturn(contentUri).`when`(fileUtils).findDownloadFileUri(fileName, directoryPath)
@@ -653,7 +653,7 @@ class DefaultDownloadFileUtilsTest {
         val fileUtils = spy(DefaultDownloadFileUtils(context) { "/default/path" })
         val fileName = "test.txt"
 
-        val dummyCollectionUri = Uri.parse("content://media/external_primary/downloads")
+        val dummyCollectionUri = "content://media/external_primary/downloads".toUri()
 
         doReturn(cursor)
             .`when`(contentResolver)

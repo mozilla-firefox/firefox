@@ -5,6 +5,7 @@
 package org.mozilla.fenix.helpers
 
 import android.util.Log
+import androidx.core.content.edit
 import kotlinx.coroutines.runBlocking
 import mozilla.components.feature.sitepermissions.SitePermissionsRules
 import mozilla.components.lib.crash.store.CrashReportOption
@@ -212,40 +213,38 @@ private fun setETPPolicy(policy: ETPPolicy) {
         // The following two cases update ETP in the same way "setStrictETP" does.
         STANDARD -> {
             Log.i(TAG, "setETPPolicy: Trying to set ETP policy to: \"Standard\"")
-            settings.preferences
-                .edit()
-                .putBoolean(
+            settings.preferences.edit(commit = true) {
+                putBoolean(
                     appContext.getPreferenceKey(R.string.pref_key_tracking_protection_strict_default),
                     false,
                 )
-                .putBoolean(
+                putBoolean(
                     appContext.getPreferenceKey(R.string.pref_key_tracking_protection_custom_option),
                     false,
                 )
-                .putBoolean(
+                putBoolean(
                     appContext.getPreferenceKey(R.string.pref_key_tracking_protection_standard_option),
                     true,
                 )
-                .commit()
+            }
             Log.i(TAG, "setETPPolicy: ETP policy was set to: \"Standard\"")
         }
         CUSTOM -> {
             Log.i(TAG, "setETPPolicy: Trying to set ETP policy to: \"Custom\"")
-            settings.preferences
-                .edit()
-                .putBoolean(
+            settings.preferences.edit(commit = true) {
+                putBoolean(
                     appContext.getPreferenceKey(R.string.pref_key_tracking_protection_strict_default),
                     false,
                 )
-                .putBoolean(
+                putBoolean(
                     appContext.getPreferenceKey(R.string.pref_key_tracking_protection_standard_option),
                     true,
                 )
-                .putBoolean(
+                putBoolean(
                     appContext.getPreferenceKey(R.string.pref_key_tracking_protection_custom_option),
                     true,
                 )
-                .commit()
+            }
             Log.i(TAG, "setETPPolicy: ETP policy was set to: \"Custom\"")
         }
     }

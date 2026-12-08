@@ -181,19 +181,19 @@ class SettingsTest {
         val settings = Settings(testContext)
         val key = testContext.getString(R.string.pref_key_current_wallpaper)
 
-        settings.preferences.edit().putString(key, "default").apply()
+        settings.preferences.edit { putString(key, "default") }
         assertEquals(Wallpaper.SOLID, settings.currentWallpaperName)
         assertEquals(Wallpaper.SOLID, settings.preferences.getString(key, null))
 
-        settings.preferences.edit().putString(key, "NONE").apply()
+        settings.preferences.edit { putString(key, "NONE") }
         assertEquals(Wallpaper.SOLID, settings.currentWallpaperName)
         assertEquals(Wallpaper.SOLID, settings.preferences.getString(key, null))
 
-        settings.preferences.edit().putString(key, "").apply()
+        settings.preferences.edit { putString(key, "") }
         assertEquals(Wallpaper.SOLID, settings.currentWallpaperName)
         assertEquals(Wallpaper.SOLID, settings.preferences.getString(key, null))
 
-        settings.preferences.edit().putString(key, "edge-to-edge").apply()
+        settings.preferences.edit { putString(key, "edge-to-edge") }
         assertEquals(Wallpaper.GRADIENT, settings.currentWallpaperName)
         assertEquals(Wallpaper.GRADIENT, settings.preferences.getString(key, null))
     }
@@ -1094,7 +1094,7 @@ class SettingsTest {
         val expectedInt = 5
         val oldPrefKey = "pref_key_search_widget_installed"
 
-        settings.preferences.edit().putInt(oldPrefKey, expectedInt).apply()
+        settings.preferences.edit { putInt(oldPrefKey, expectedInt) }
 
         try {
             assertEquals(expectedInt, settings.preferences.getInt(oldPrefKey, 0))
@@ -1109,7 +1109,7 @@ class SettingsTest {
         val expectedInt = 5
         val oldPrefKey = "pref_key_search_widget_installed"
 
-        settings.preferences.edit().putInt(oldPrefKey, expectedInt).apply()
+        settings.preferences.edit { putInt(oldPrefKey, expectedInt) }
 
         assertEquals(expectedInt, settings.preferences.getInt(oldPrefKey, 0))
         assertFalse(settings.searchWidgetInstalled)
@@ -1136,7 +1136,7 @@ class SettingsTest {
     @Test
     fun `GIVEN previously stored pref_key_search_widget_installed value is Boolean WHEN calling migrateSearchWidgetInstalledIfNeeded THEN crash should not happen`() {
         val oldPrefKey = "pref_key_search_widget_installed"
-        settings.preferences.edit().putBoolean(oldPrefKey, false).apply()
+        settings.preferences.edit { putBoolean(oldPrefKey, false) }
 
         settings.migrateSearchWidgetInstalledPrefIfNeeded()
         assertFalse(settings.searchWidgetInstalled)

@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -111,7 +112,7 @@ class TrackingProtectionPanelTest {
             .also { it.show() }
     }
 
-    private fun TrackingProtectionPanel.isShown(id: Int) = findViewById<View>(id)!!.visibility == View.VISIBLE
+    private fun TrackingProtectionPanel.isShown(id: Int) = findViewById<View>(id)!!.isVisible
 
     private fun TrackingProtectionPanel.dimension(id: Int) = context.resources.getDimensionPixelSize(id)
 

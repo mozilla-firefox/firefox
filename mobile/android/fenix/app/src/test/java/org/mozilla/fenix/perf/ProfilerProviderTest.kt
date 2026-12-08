@@ -5,9 +5,9 @@
 package org.mozilla.fenix.perf
 
 import android.content.pm.ProviderInfo
-import android.net.Uri
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.MockKAnnotations
 import io.mockk.every
@@ -91,7 +91,7 @@ class ProfilerProviderTest {
 
             provider.saveProfileUrl = { _, _ -> "https://profiler.firefox.com/test-token" }
 
-            val uri = Uri.parse("content://${app.packageName}.profiler/stop-and-upload")
+            val uri = "content://${app.packageName}.profiler/stop-and-upload".toUri()
             val pfd: ParcelFileDescriptor? = provider.openFile(uri, "r")
             assertTrue("Provider should return a pipe file descriptor", pfd != null)
 
@@ -105,7 +105,7 @@ class ProfilerProviderTest {
     fun `WHEN profiler not active THEN provider throws IllegalStateException`() {
         every { mockProfiler.isProfilerActive() } returns false
 
-        val uri = Uri.parse("content://${app.packageName}.profiler/stop-and-upload")
+        val uri = "content://${app.packageName}.profiler/stop-and-upload".toUri()
         val pfd: ParcelFileDescriptor? = provider.openFile(uri, "r")
         assertTrue("Provider should return a pipe file descriptor", pfd != null)
 

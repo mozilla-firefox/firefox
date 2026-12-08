@@ -14,6 +14,8 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.AndroidComposeTestRule as AndroidComposeTestRuleV2
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.core.content.edit
+import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
 import java.util.concurrent.CopyOnWriteArrayList
 import mockwebserver3.Dispatcher
@@ -113,7 +115,7 @@ abstract class AddressBarTestCase(
                 id = "url-privacy-test",
                 name = "Local suggestions",
                 type = SearchEngine.Type.CUSTOM,
-                icon = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888),
+                icon = createBitmap(1, 1, Bitmap.Config.ARGB_8888),
                 resultUrls = listOf(server.url("/search").toString() + "?q={searchTerms}"),
                 suggestUrl = server.url("/suggest").toString() + "?q={searchTerms}",
             )
@@ -127,11 +129,11 @@ abstract class AddressBarTestCase(
     fun tearDown() {
         testSearchEngine?.let { searchUseCases.removeSearchEngine(it) }
         previousSearchEngine?.let { searchUseCases.selectSearchEngine(it) }
-        val preferencesEditor = compose.activity.components.settings.preferences.edit()
-        changedPreferences.forEach { (key, value) ->
-            if (value == null) preferencesEditor.remove(key) else preferencesEditor.putBoolean(key, value)
+        compose.activity.components.settings.preferences.edit(commit = true) {
+            changedPreferences.forEach { (key, value) ->
+                if (value == null) remove(key) else putBoolean(key, value)
+            }
         }
-        preferencesEditor.commit()
     }
 
     /** Applies a boolean preference for the duration of the test, remembering the value to restore in [tearDown]. */
@@ -141,7 +143,7 @@ abstract class AddressBarTestCase(
         if (!changedPreferences.containsKey(name)) {
             changedPreferences[name] = if (preferences.contains(name)) preferences.getBoolean(name, false) else null
         }
-        preferences.edit().putBoolean(name, value).commit()
+        preferences.edit(commit = true) { putBoolean(name, value) }
     }
 
     protected fun loadPage(url: String) {

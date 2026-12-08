@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.accounts.push
 
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.test.runTest
@@ -91,11 +92,10 @@ class AccountObserverTest {
                 false,
             )
 
-        preference(testContext)
-            .edit()
-            .putString(PREF_LAST_VERIFIED, "{\"timestamp\": 100, \"totalCount\": 0}")
-            .putString(PREF_FXA_SCOPE, "12345")
-            .apply()
+        preference(testContext).edit {
+            putString(PREF_LAST_VERIFIED, "{\"timestamp\": 100, \"totalCount\": 0}")
+            putString(PREF_FXA_SCOPE, "12345")
+        }
 
         assertTrue(preference(testContext).contains(PREF_LAST_VERIFIED))
 

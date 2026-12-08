@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
+import androidx.core.graphics.createBitmap
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -256,9 +257,7 @@ class MediaNotificationTest {
         val helper = MediaNotification(context, AbstractMediaSessionService::class.java)
 
         assertNull(helper.create(tab, mediaSession, null).getLargeIcon())
-        assertNotNull(
-            helper.create(tab, mediaSession, Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)).getLargeIcon()
-        )
+        assertNotNull(helper.create(tab, mediaSession, createBitmap(1, 1, Bitmap.Config.ARGB_8888)).getLargeIcon())
     }
 
     @Test
