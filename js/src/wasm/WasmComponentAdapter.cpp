@@ -492,7 +492,8 @@ bool AdapterBuilder::defineAdapterFunc(ValTypeVector&& params,
 bool AdapterBuilder::finish(MutableHandleFunction result) {
   MOZ_ASSERT(startedAdapterFunc());
 
-  // TODO(wasm-cm): this should be an implementation limit enforced by validation.
+  // TODO(wasm-cm): this should be an implementation limit enforced by
+  // validation.
   if (tooManyLocals_) {
     JS_ReportErrorASCII(cx_, "too many component function params");
     return false;
