@@ -8,6 +8,7 @@
 #include "mozIStorageService.h"
 #include "mozIStorageStatement.h"
 #include "mozStorageCID.h"
+#include "mozilla/EndianUtils.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/ScopeExit.h"
 #include "mozilla/glean/NetwerkMetrics.h"
@@ -59,8 +60,7 @@ static already_AddRefed<CommonSocketControl> createDummySocketControl() {
 static auto MakeTestData(const size_t aDataSize) {
   auto data = nsTArray<uint8_t>();
   data.SetLength(aDataSize);
-  // LCG pseudo-random fill: near-incompressible, so the compressed record
-  // size stays close to key.len() + 4 + tokenSize + cert overhead.
+  // LCG pseudo-random fill.
   uint32_t state = 0xDEADBEEFu;
   for (auto& b : data) {
     state = state * 1664525u + 1013904223u;
@@ -513,7 +513,7 @@ TEST(TestTokensCache, PersistenceDropsOldSchema)
   ASSERT_TRUE(conn);
   int32_t version = 0;
   ASSERT_NS_SUCCEEDED(conn->GetSchemaVersion(&version));
-  ASSERT_EQ(version, 4);
+  ASSERT_EQ(version, 5);
   bool indexExists = false;
   ASSERT_NS_SUCCEEDED(conn->IndexExists("ssl_tokens_key"_ns, &indexExists));
   ASSERT_TRUE(indexExists);
@@ -841,7 +841,7 @@ TEST(TestTokensCache, CertBytesRoundTrip)
       << "Succeeded cert chain length must be preserved";
 
   // createDummySocketControl() repeats the same cert 3 times in the succeeded
-  // chain; each must equal mServerCertBytes after decompression.
+  // chain; each must equal mServerCertBytes after decoding.
   for (const auto& chainCert : *info.mSucceededCertChainBytes) {
     ASSERT_EQ(chainCert, info.mServerCertBytes)
         << "Each cert in the succeeded chain must equal mServerCertBytes";
@@ -884,7 +884,7 @@ static mozilla::net::SSLTokensCacheSnapshot getCacheSnapshot() {
 }
 
 static void corruptPayload(mozilla::net::SSLTokensCacheRecordInfo& aRec) {
-  aRec.compressedPayload = {0xFF, 0xFF, 0xFF, 0xFF, 0x00};
+  aRec.payload = {0xFF, 0xFF, 0xFF, 0xFF, 0x00};
 }
 
 TEST(TestTokensCache, GetSkipsUndecodableRecord)
@@ -1407,11 +1407,11 @@ TEST(TestTokensCache, PersistenceRecreatesIncompleteSchema)
     nsLiteralCString sql;
   };
   for (const auto& c : {
-           Case{4,
+           Case{5,
                 "CREATE TABLE ssl_tokens (key TEXT NOT NULL, expiration_time "
                 "INTEGER NOT NULL, overridable_error INTEGER NOT NULL, "
                 "cert_hashes BLOB, payload BLOB NOT NULL)"_ns},
-           Case{4,
+           Case{5,
                 "CREATE TABLE ssl_certs (hash BLOB PRIMARY KEY NOT NULL, der "
                 "BLOB NOT NULL)"_ns},
            Case{1,
@@ -1450,8 +1450,8 @@ TEST(TestTokensCache, RecordsDecodeAfterReplace)
   for (const auto& rec : snapshot.records) {
     nsTArray<uint8_t> token;
     mozilla::net::SessionCacheInfo info;
-    ASSERT_TRUE(mozilla::net::SSLTokensCache::DecodeCompressedPayload(
-        rec, snapshot.certs, token, info));
+    ASSERT_TRUE(mozilla::net::SSLTokensCache::DecodePayload(rec, snapshot.certs,
+                                                            token, info));
     ASSERT_EQ(token.Length(), 100u);
   }
 
@@ -1750,37 +1750,99 @@ TEST(TestTokensCache, PersistenceRestoresServerCertInToken)
   getAndCheckToken(token);
 }
 
-static void decodeOnlyRecord(nsTArray<uint8_t>& aToken,
-                             uint32_t& aDecompressedLength,
-                             size_t& aCompressedLength) {
+static mozilla::net::SSLTokensCacheSnapshot getOnlyRecordSnapshot() {
   mozilla::net::SSLTokensCacheSnapshot snapshot = getCacheSnapshot();
-  ASSERT_EQ(snapshot.records.Length(), 1u);
+  EXPECT_EQ(snapshot.records.Length(), 1u);
+  return snapshot;
+}
+
+static bool decodeOnlyRecord(
+    const mozilla::net::SSLTokensCacheSnapshot& aSnapshot,
+    nsTArray<uint8_t>& aToken) {
   mozilla::net::SessionCacheInfo info;
-  ASSERT_TRUE(mozilla::net::SSLTokensCache::DecodeCompressedPayload(
-      snapshot.records[0], snapshot.certs, aToken, info, &aDecompressedLength));
-  aCompressedLength = snapshot.records[0].compressedPayload.Length();
+  return mozilla::net::SSLTokensCache::DecodePayload(
+      aSnapshot.records[0], aSnapshot.certs, aToken, info);
+}
+
+static void decodeOnlyRecord(nsTArray<uint8_t>& aToken,
+                             size_t& aPayloadLength) {
+  mozilla::net::SSLTokensCacheSnapshot snapshot = getOnlyRecordSnapshot();
+  ASSERT_TRUE(decodeOnlyRecord(snapshot, aToken));
+  aPayloadLength = snapshot.records[0].payload.Length();
 }
 
 TEST(TestTokensCache, SnapshotRestoresServerCertInToken)
 {
-  // The decompressed length counts the removed server cert; the compressed
-  // length doesn't.
   const nsTArray<uint8_t> base = MakeTestData(300);
   putOnlyToken(base, kOtherCertTag);
   nsTArray<uint8_t> baseToken;
-  uint32_t baseDecompressed = 0;
-  size_t baseCompressed = 0;
-  decodeOnlyRecord(baseToken, baseDecompressed, baseCompressed);
+  size_t basePayloadLength = 0;
+  decodeOnlyRecord(baseToken, basePayloadLength);
   ASSERT_EQ(baseToken, base);
 
   nsTArray<uint8_t> token = withServerCert(base.Clone(), 150);
   putOnlyToken(token);
   nsTArray<uint8_t> decoded;
-  uint32_t decompressedLength = 0;
-  size_t compressedLength = 0;
-  decodeOnlyRecord(decoded, decompressedLength, compressedLength);
+  size_t payloadLength = 0;
+  decodeOnlyRecord(decoded, payloadLength);
   ASSERT_EQ(decoded, token);
-  ASSERT_EQ(decompressedLength,
-            baseDecompressed + kServerCertOffsetSize + kFakeCertLen);
-  ASSERT_EQ(compressedLength, baseCompressed + kServerCertOffsetSize);
+  ASSERT_EQ(payloadLength, basePayloadLength + kServerCertOffsetSize);
+}
+
+static constexpr uint32_t kMaxTokenSize = 256 * 1024;
+static constexpr uint32_t kStoredTokenLen = 300;
+// Payload positions of server_cert_offset, token_len and the token bytes when
+// has_server_cert_offset is 1.
+static constexpr size_t kServerCertOffsetPos = 1;
+static constexpr size_t kTokenLenPos =
+    kServerCertOffsetPos + kServerCertOffsetSize;
+static constexpr size_t kTokenPos = kTokenLenPos + sizeof(uint32_t);
+
+// Stores a token that is kStoredTokenLen bytes without its server cert, and
+// returns its payload.
+static nsTArray<uint8_t> putOnlyTokenWithServerCertRemoved() {
+  putOnlyToken(withServerCert(MakeTestData(kStoredTokenLen), 150));
+  return getOnlyRecordSnapshot().records[0].payload.Clone();
+}
+
+static bool decodeOnlyRecordWithPayload(nsTArray<uint8_t>&& aPayload) {
+  mozilla::net::SSLTokensCacheSnapshot snapshot = getOnlyRecordSnapshot();
+  snapshot.records[0].payload = std::move(aPayload);
+  nsTArray<uint8_t> token;
+  return decodeOnlyRecord(snapshot, token);
+}
+
+TEST(TestTokensCache, DecodeRejectsServerCertOffsetAboveTokenLength)
+{
+  nsTArray<uint8_t> payload = putOnlyTokenWithServerCertRemoved();
+  for (uint32_t offset : {kStoredTokenLen, kStoredTokenLen + 1}) {
+    mozilla::LittleEndian::writeUint32(&payload[kServerCertOffsetPos], offset);
+    ASSERT_EQ(decodeOnlyRecordWithPayload(payload.Clone()),
+              offset == kStoredTokenLen);
+  }
+}
+
+TEST(TestTokensCache, DecodeRejectsRestoredTokenAboveLimit)
+{
+  const nsTArray<uint8_t> stored = putOnlyTokenWithServerCertRemoved();
+  for (uint32_t tokenLen :
+       {kMaxTokenSize - kFakeCertLen, kMaxTokenSize - kFakeCertLen + 1}) {
+    nsTArray<uint8_t> payload;
+    payload.AppendElements(Span(stored).To(kTokenPos));
+    mozilla::LittleEndian::writeUint32(&payload[kServerCertOffsetPos], 0);
+    mozilla::LittleEndian::writeUint32(&payload[kTokenLenPos], tokenLen);
+    payload.AppendElements(MakeTestData(tokenLen));
+    payload.AppendElements(Span(stored).From(kTokenPos + kStoredTokenLen));
+    ASSERT_EQ(decodeOnlyRecordWithPayload(std::move(payload)),
+              tokenLen == kMaxTokenSize - kFakeCertLen);
+  }
+}
+
+TEST(TestTokensCache, DecodeRejectsServerCertPresenceMarkerAboveOne)
+{
+  nsTArray<uint8_t> payload = putOnlyTokenWithServerCertRemoved();
+  for (uint8_t marker : {1, 2}) {
+    payload[0] = marker;
+    ASSERT_EQ(decodeOnlyRecordWithPayload(payload.Clone()), marker == 1);
+  }
 }

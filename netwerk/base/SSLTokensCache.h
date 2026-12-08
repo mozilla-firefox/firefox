@@ -109,19 +109,14 @@ class SSLTokensCache : public nsIMemoryReporter,
   // Bytes of the cache capacity that a record, excluding its certs, or a cert
   // takes.
   static uint32_t RecordSize(const nsACString& aKey,
-                             Span<const uint8_t> aCompressedPayload,
+                             Span<const uint8_t> aPayload,
                              const CertHashChain& aSucceededHashes,
                              const CertHashChain& aHandshakeHashes);
   static uint32_t CertSize(Span<const uint8_t> aDER);
 
-  // aDecompressedLength, if non-null, receives the size of the decompressed
-  // payload with the full token (token + serialized SessionCacheInfo
-  // combined), for reporting the savings against the compressed size.
-  static bool DecodeCompressedPayload(const SSLTokensCacheRecordInfo& aRec,
-                                      const CertDERByFingerprint& aCerts,
-                                      nsTArray<uint8_t>& aToken,
-                                      SessionCacheInfo& aInfo,
-                                      uint32_t* aDecompressedLength = nullptr);
+  static bool DecodePayload(const SSLTokensCacheRecordInfo& aRec,
+                            const CertDERByFingerprint& aCerts,
+                            nsTArray<uint8_t>& aToken, SessionCacheInfo& aInfo);
 
 #ifdef ENABLE_TESTS
   // Test-only helpers.
@@ -227,7 +222,7 @@ class SSLTokensCache : public nsIMemoryReporter,
   static UniquePtr<TokenCacheRecord> MakeRecord(
       const nsACString& aKey, PRTime aExpirationTime, uint8_t aOverridableError,
       bool aRestored, bool aPlaintextSecret, CertHashChain&& aSucceededHashes,
-      CertHashChain&& aHandshakeHashes, nsTArray<uint8_t>&& aCompressedPayload);
+      CertHashChain&& aHandshakeHashes, nsTArray<uint8_t>&& aPayload);
 
   // Skips insertion, returning false, if Clear() bumped mLoadGeneration past
   // aExpectedGen since the load started, or if a cert can't be resolved.
@@ -342,10 +337,10 @@ class SSLTokensCache : public nsIMemoryReporter,
     PRTime mExpirationTime = 0;
     CertHashChain mSucceededHashes;
     CertHashChain mHandshakeHashes;
-    // Compressed serialized payload, see SerializePayload().
-    nsTArray<uint8_t> mCompressedPayload;
+    // Serialized payload, see SerializePayload().
+    nsTArray<uint8_t> mPayload;
     // Cached separately to allow ShouldPersist() filtering without
-    // decompressing the payload.
+    // decoding the payload.
     uint8_t mOverridableError = 0;
     uint64_t mId = 0;
     // Not part of the on-storage format; in-memory only, for

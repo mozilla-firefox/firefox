@@ -113,7 +113,7 @@ struct SSLTokensCacheRecordInfo {
   uint64_t id;
   Maybe<CopyableTArray<SSLTokensCacheCertHash>> succeededHashes;
   Maybe<CopyableTArray<SSLTokensCacheCertHash>> handshakeHashes;
-  CopyableTArray<uint8_t> compressedPayload;
+  CopyableTArray<uint8_t> payload;
 };
 
 // L, I, R: leaf, intermediate and root certs.
@@ -122,12 +122,9 @@ struct SSLTokensCacheRecordInfo {
 // │    each: key, expiration, …,
 // │          succeededHashes = [hash(L), hash(I), hash(R)],
 // │          handshakeHashes = [hash(L), hash(I)],
-// │          compressedPayload = optional offset of DER(L), token without
-// │                              its first DER(L), ev, ct, overridable,
-// │                              builtin_root
+// │          payload = optional offset of DER(L), token without its first
+// │                    DER(L), ev, ct, overridable, builtin_root
 // └─ certs: {hash(L) → DER(L), hash(I) → DER(I), hash(R) → DER(R)}
-// TODO: Measure whether Brotli compression of records still pays off now that
-// the certificates are stored separately.
 struct SSLTokensCacheSnapshot {
   CopyableTArray<SSLTokensCacheRecordInfo> records;
   SSLTokensCacheCertDERByFingerprint certs;

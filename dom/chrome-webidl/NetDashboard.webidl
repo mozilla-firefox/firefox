@@ -188,8 +188,11 @@ dictionary SSLTokensCacheElement {
   double expirationTime = 0;
   unsigned long long tokenId = 0;
   unsigned long tokenLength = 0;
-  unsigned long compressedLength = 0;
-  unsigned long decompressedLength = 0;
+  // Stored payload bytes; set even if the payload couldn't be decoded.
+  unsigned long payloadLength = 0;
+  // Whether the payload decoded; tokenLength, alpn, evStatus,
+  // certificateTransparencyStatus and builtInRoot are set only then.
+  boolean decoded = false;
   // ALPN of the connection the token is from: empty if none was negotiated,
   // absent if the token couldn't be read.
   DOMString alpn;
