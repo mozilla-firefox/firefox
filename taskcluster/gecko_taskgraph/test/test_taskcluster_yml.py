@@ -111,6 +111,22 @@ class TestTaskclusterYml(unittest.TestCase):
         cot_context = self.github_push_context({"email": owner})
         self.assertEqual(self.render_owner(cot_context), owner)
 
+    def test_github_push_branch_with_slash(self):
+        context = self.github_push_context({"email": "reviewbot@mozilla.com"})
+        rendered = jsone.render(self.taskcluster_yml, context)
+        pprint.pprint(rendered)
+        task = rendered["tasks"][0]
+        self.assertIn(
+            "index.gecko.v2.firefox-crb.branch.development%2Fcode-review%2FD4242"
+            ".latest.taskgraph.decision",
+            task["routes"],
+        )
+        self.assertIn(
+            "assume:repo:github.com/mozilla-firefox/firefox-crb"
+            ":branch:development/code-review/D4242",
+            task["scopes"],
+        )
+
     def test_cron(self):
         context = {
             "tasks_for": "cron",

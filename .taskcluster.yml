@@ -441,6 +441,9 @@ tasks:
                                   $if: '(tasks_for == "action" || eventType in ["cron", "push"]) && repoType == "prod" && shortRef == "main"'
                                   then: 3
                                   else: 1
+                              # Index namespaces can't contain "/", quote it like
+                              # get_head_ref_index does for the other routes.
+                              indexRef: {$eval: 'join(split(shortRef, "/"), "%2F")'}
                           in:
                               taskId: {$if: 'eventType != "action"', then: '${ownTaskId}'}
                               taskGroupId: {$if: 'eventType == "action"', then: '${action.taskGroupId}', else: '${ownTaskId}'}
@@ -495,13 +498,13 @@ tasks:
                                       - $switch:
                                             'eventType == "push"':
                                                 - "tc-treeherder.v2.${project}.${headRev}"
-                                                - "index.${trustDomain}.v2.${project}.branch.${shortRef}.latest.taskgraph.decision"
+                                                - "index.${trustDomain}.v2.${project}.branch.${indexRef}.latest.taskgraph.decision"
                                                 - "index.${trustDomain}.v2.${project}.revision.${headRev}.taskgraph.decision"
                                             'tasks_for == "action"':
                                                 - "tc-treeherder.v2.${project}.${headRev}"
                                                 - "index.${trustDomain}.v2.${project}.revision.${headRev}.taskgraph.actions.${ownTaskId}"
                                             'eventType == "cron"':
-                                                - "index.${trustDomain}.v2.${project}.branch.${shortRef}.latest.taskgraph.decision-${cron.job_name}"
+                                                - "index.${trustDomain}.v2.${project}.branch.${indexRef}.latest.taskgraph.decision-${cron.job_name}"
                                                 - "index.${trustDomain}.v2.${project}.revision.${headRev}.taskgraph.decision-${cron.job_name}"
                                                 # list each cron task on this revision, so actions can find them
                                                 - 'index.${trustDomain}.v2.${project}.revision.${headRev}.cron.${ownTaskId}'
