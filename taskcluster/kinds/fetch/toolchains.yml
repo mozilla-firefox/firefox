@@ -651,12 +651,12 @@ msix-packaging:
         revision: 1d068315fc1cff43c04837816c28a4a66cba22c1
 
 pkgconf:
-    description: pkgconf 3.0.7
+    description: pkgconf 3.0.11
     fetch:
         type: static-url
-        url: https://distfiles.ariadne.space/pkgconf/pkgconf-3.0.7.tar.xz
-        sha256: c926ff491cbd9a331a589160811bd97ab1749b4d5198a519338f2cdfabe6940a
-        size: 427648
+        url: https://distfiles.ariadne.space/pkgconf/pkgconf-3.0.11.tar.xz
+        sha256: d0cd841bc8e55b9da888106c00dc256d05b7d1d8e5a46f4be4eb4c5125bd2dc4
+        size: 429908
         artifact-name: pkgconf.tar.zst
         strip-components: 1
         add-prefix: pkgconf/
