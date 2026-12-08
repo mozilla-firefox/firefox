@@ -469,7 +469,7 @@ export const QueryCache = {
           } catch {
             bs = lazy.BackupService.init();
           }
-          const info = bs.findBackupsInWellKnownLocations({
+          const info = await bs.findBackupsInWellKnownLocations({
             validateFile: true,
             source: "onboarding",
           });
