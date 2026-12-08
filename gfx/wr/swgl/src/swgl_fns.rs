@@ -255,6 +255,7 @@ extern "C" {
     );
     fn SetTextureParameter(tex: GLuint, pname: GLenum, param: GLint);
     fn DeleteTexture(n: GLuint);
+    fn DeleteTextureInContext(ctx: *mut c_void, n: GLuint);
     fn DeleteRenderbuffer(n: GLuint);
     fn DeleteFramebuffer(n: GLuint);
     fn DeleteBuffer(n: GLuint);
@@ -348,6 +349,13 @@ impl Context {
     pub fn make_current(&self) {
         unsafe {
             MakeCurrent(self.0);
+        }
+    }
+
+    /// Deletes a texture of this context without changing the current context.
+    pub fn delete_texture_in_context(&self, tex: GLuint) {
+        unsafe {
+            DeleteTextureInContext(self.0, tex);
         }
     }
 

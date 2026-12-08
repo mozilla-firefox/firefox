@@ -51,7 +51,7 @@ pub extern "C" fn wr_swgl_gen_texture(ctx: *mut c_void) -> u32 {
 
 #[no_mangle]
 pub extern "C" fn wr_swgl_delete_texture(ctx: *mut c_void, tex: u32) {
-    swgl::Context::from(ctx).delete_textures(&[tex]);
+    swgl::Context::from(ctx).delete_texture_in_context(tex);
 }
 
 #[no_mangle]
