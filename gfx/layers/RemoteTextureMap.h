@@ -53,16 +53,8 @@ class RemoteTextureHostWrapper;
 struct RemoteTextureInfo {
   RemoteTextureInfo(const RemoteTextureId aTextureId,
                     const RemoteTextureOwnerId aOwnerId,
-                    const GeckoChildID aForChildID)
-      : mTextureId(aTextureId),
-        mOwnerId(aOwnerId),
-        mForChildID(aForChildID),
-        mWaitForRemoteTextureOwner(false) {}
-
-  RemoteTextureInfo(const RemoteTextureId aTextureId,
-                    const RemoteTextureOwnerId aOwnerId,
                     const GeckoChildID aForChildID,
-                    const bool aWaitForRemoteTextureOwner)
+                    const bool aWaitForRemoteTextureOwner = false)
       : mTextureId(aTextureId),
         mOwnerId(aOwnerId),
         mForChildID(aForChildID),

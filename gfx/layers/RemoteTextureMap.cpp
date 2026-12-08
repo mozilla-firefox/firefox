@@ -26,6 +26,47 @@
 
 namespace mozilla::layers {
 
+namespace {
+
+// Returns the TextureHost cached on aShared, or creates one. The new one is
+// cached on aShared only for D3D10, MacIOSurface and AndroidHardwareBuffer
+// descriptors.
+template <typename T>
+RefPtr<TextureHost> GetOrCreateSharedTextureHost(
+    T& aShared, TextureData* aTextureData, const SurfaceDescriptor& aDesc) {
+  if (RefPtr<TextureHost> textureHost = aShared.GetTextureHost()) {
+    return textureHost;
+  }
+  RefPtr<TextureHost> textureHost = RemoteTextureMap::CreateRemoteTexture(
+      aTextureData, TextureFlags::DEFAULT);
+  if (textureHost &&
+      (aDesc.type() == SurfaceDescriptor::TSurfaceDescriptorD3D10 ||
+       aDesc.type() == SurfaceDescriptor::TSurfaceDescriptorMacIOSurface ||
+       aDesc.type() ==
+           SurfaceDescriptor::TSurfaceDescriptorAndroidHardwareBuffer)) {
+    aShared.SetTextureHost(textureHost);
+  }
+  return textureHost;
+}
+
+// Returns the ids to notify, or nullptr if there is nothing valid to notify.
+const RemoteTextureOwnerIdSet* ResolveNotifyOwnerIds(
+    const RemoteTextureOwnerIdSet& aRegisteredIds,
+    const RemoteTextureOwnerIdSet* aRequestedIds) {
+  if (!aRequestedIds) {
+    return aRegisteredIds.empty() ? nullptr : &aRegisteredIds;
+  }
+  for (const auto& id : *aRequestedIds) {
+    if (aRegisteredIds.find(id) == aRegisteredIds.end()) {
+      MOZ_ASSERT_UNREACHABLE("owner id not registered by client");
+      return nullptr;
+    }
+  }
+  return aRequestedIds->empty() ? nullptr : aRequestedIds;
+}
+
+}  // namespace
+
 void SharedResourceWrapper::ClearTextureHost() {
   if (mTag == Tag::SharedSurface) {
     mSharedSurface->ClearTextureHost();
@@ -43,11 +84,7 @@ RemoteTextureOwnerClient::RemoteTextureOwnerClient(
 
 bool RemoteTextureOwnerClient::IsRegistered(
     const RemoteTextureOwnerId aOwnerId) {
-  auto it = mOwnerIds.find(aOwnerId);
-  if (it == mOwnerIds.end()) {
-    return false;
-  }
-  return true;
+  return mOwnerIds.find(aOwnerId) != mOwnerIds.end();
 }
 
 void RemoteTextureOwnerClient::RegisterTextureOwner(
@@ -102,38 +139,16 @@ void RemoteTextureOwnerClient::ClearRecycledTextures() {
 
 void RemoteTextureOwnerClient::NotifyContextLost(
     const RemoteTextureOwnerIdSet* aOwnerIds) {
-  if (aOwnerIds) {
-    for (const auto& id : *aOwnerIds) {
-      if (mOwnerIds.find(id) == mOwnerIds.end()) {
-        MOZ_ASSERT_UNREACHABLE("owner id not registered by client");
-        return;
-      }
-    }
-  } else {
-    aOwnerIds = &mOwnerIds;
+  if (const auto* ids = ResolveNotifyOwnerIds(mOwnerIds, aOwnerIds)) {
+    RemoteTextureMap::Get()->NotifyContextLost(*ids, mForChildID);
   }
-  if (aOwnerIds->empty()) {
-    return;
-  }
-  RemoteTextureMap::Get()->NotifyContextLost(*aOwnerIds, mForChildID);
 }
 
 void RemoteTextureOwnerClient::NotifyContextRestored(
     const RemoteTextureOwnerIdSet* aOwnerIds) {
-  if (aOwnerIds) {
-    for (const auto& id : *aOwnerIds) {
-      if (mOwnerIds.find(id) == mOwnerIds.end()) {
-        MOZ_ASSERT_UNREACHABLE("owner id not registered by client");
-        return;
-      }
-    }
-  } else {
-    aOwnerIds = &mOwnerIds;
+  if (const auto* ids = ResolveNotifyOwnerIds(mOwnerIds, aOwnerIds)) {
+    RemoteTextureMap::Get()->NotifyContextRestored(*ids, mForChildID);
   }
-  if (aOwnerIds->empty()) {
-    return;
-  }
-  RemoteTextureMap::Get()->NotifyContextRestored(*aOwnerIds, mForChildID);
 }
 
 void RemoteTextureOwnerClient::PushTexture(
@@ -164,23 +179,7 @@ void RemoteTextureOwnerClient::PushTexture(
       std::make_unique<SharedSurfaceTextureData>(aDesc, aFormat, aSize);
 
   RefPtr<layers::TextureHost> textureHost =
-      [&]() -> already_AddRefed<TextureHost> {
-    RefPtr<layers::TextureHost> textureHost = aSharedSurface->GetTextureHost();
-    if (textureHost) {
-      return textureHost.forget();
-    }
-    textureHost = RemoteTextureMap::CreateRemoteTexture(textureData.get(),
-                                                        TextureFlags::DEFAULT);
-    if (textureHost) {
-      if (aDesc.type() == SurfaceDescriptor::TSurfaceDescriptorD3D10 ||
-          aDesc.type() == SurfaceDescriptor::TSurfaceDescriptorMacIOSurface ||
-          aDesc.type() == layers::SurfaceDescriptor::
-                              TSurfaceDescriptorAndroidHardwareBuffer) {
-        aSharedSurface->SetTextureHost(textureHost);
-      }
-    }
-    return textureHost.forget();
-  }();
+      GetOrCreateSharedTextureHost(*aSharedSurface, textureData.get(), aDesc);
 
   if (!textureHost) {
     MOZ_ASSERT_UNREACHABLE("unexpected to be called");
@@ -203,23 +202,7 @@ void RemoteTextureOwnerClient::PushTexture(
       std::make_unique<SharedSurfaceTextureData>(aDesc, aFormat, aSize);
 
   RefPtr<layers::TextureHost> textureHost =
-      [&]() -> already_AddRefed<TextureHost> {
-    RefPtr<layers::TextureHost> textureHost = aSharedTexture->GetTextureHost();
-    if (textureHost) {
-      return textureHost.forget();
-    }
-    textureHost = RemoteTextureMap::CreateRemoteTexture(textureData.get(),
-                                                        TextureFlags::DEFAULT);
-    if (textureHost) {
-      if (aDesc.type() == SurfaceDescriptor::TSurfaceDescriptorD3D10 ||
-          aDesc.type() == SurfaceDescriptor::TSurfaceDescriptorMacIOSurface ||
-          aDesc.type() == layers::SurfaceDescriptor::
-                              TSurfaceDescriptorAndroidHardwareBuffer) {
-        aSharedTexture->SetTextureHost(textureHost);
-      }
-    }
-    return textureHost.forget();
-  }();
+      GetOrCreateSharedTextureHost(*aSharedTexture, textureData.get(), aDesc);
 
   if (!textureHost) {
     MOZ_ASSERT_UNREACHABLE("unexpected to be called");
@@ -297,7 +280,7 @@ RemoteTextureOwnerClient::GetRecycledSharedSurface(
     const gfx::IntSize& aSize, gfx::SurfaceFormat aFormat,
     SurfaceDescriptor::Type aType, RemoteTextureOwnerId aOwnerId) {
   UniquePtr<SharedResourceWrapper> wrapper =
-      RemoteTextureMap::Get()->RemoteTextureMap::GetRecycledSharedTexture(
+      RemoteTextureMap::Get()->GetRecycledSharedTexture(
           aOwnerId, mForChildID, mSharedRecycleBin, aSize, aFormat, aType);
   if (!wrapper) {
     return nullptr;
@@ -311,7 +294,7 @@ RemoteTextureOwnerClient::GetRecycledSharedTexture(
     const gfx::IntSize& aSize, gfx::SurfaceFormat aFormat,
     SurfaceDescriptor::Type aType, RemoteTextureOwnerId aOwnerId) {
   UniquePtr<SharedResourceWrapper> wrapper =
-      RemoteTextureMap::Get()->RemoteTextureMap::GetRecycledSharedTexture(
+      RemoteTextureMap::Get()->GetRecycledSharedTexture(
           aOwnerId, mForChildID, mSharedRecycleBin, aSize, aFormat, aType);
   if (!wrapper) {
     return nullptr;
@@ -1158,8 +1141,7 @@ void RemoteTextureMap::NotifyTxn(const MonitorAutoLock& aProofOfLock,
       return;
     }
     owner->mDeferUnregister->Dispatch(NS_NewRunnableFunction(
-        "RemoteTextureMap::SetLastRemoteTextureUse::Runnable",
-        [aOwnerId, aForChildID]() {
+        "RemoteTextureMap::NotifyTxn::Runnable", [aOwnerId, aForChildID]() {
           RemoteTextureMap::Get()->UnregisterTextureOwner(aOwnerId,
                                                           aForChildID);
         }));
@@ -1405,7 +1387,7 @@ bool RemoteTextureMap::WaitRemoteTextureReady(const RemoteTextureInfo& aInfo) {
     }
 
     owner = GetTextureOwner(lock, aInfo.mOwnerId, aInfo.mForChildID);
-    // When owner is alreay unregistered, remote texture will not be pushed.
+    // When owner is already unregistered, remote texture will not be pushed.
     if (!owner || owner->mIsContextLost) {
       // This could happen with IPC abnormal shutdown
       return false;
