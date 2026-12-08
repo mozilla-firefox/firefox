@@ -5,13 +5,12 @@
 #ifndef mozilla_dom_VideoPlaybackQuality_h_
 #define mozilla_dom_VideoPlaybackQuality_h_
 
+#include "mozilla/dom/HTMLMediaElement.h"
 #include "nsCycleCollectionParticipant.h"
 #include "nsDOMNavigationTiming.h"
 #include "nsWrapperCache.h"
 
 namespace mozilla::dom {
-
-class HTMLMediaElement;
 
 class VideoPlaybackQuality final : public nsWrapperCache {
  public:
