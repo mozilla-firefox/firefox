@@ -747,14 +747,7 @@ describe("agent-monitor-item", () => {
        */
       it("should re-enable Check now once the wait elapses", async () => {
         await setProps(browser, {
-          agent: {
-            ...AGENT,
-            checkLimit: {
-              until: Date.now() + 300,
-              reason: "throttle",
-              errorCode: "rate_limit",
-            },
-          },
+          agent: AGENT,
           mode: "display",
           expanded: true,
         });
@@ -762,6 +755,17 @@ describe("agent-monitor-item", () => {
         await SpecialPowers.spawn(browser, [], async () => {
           const el = content.document.getElementById("test-agent-monitor-item");
           const button = () => el.shadowRoot.querySelector("#check-now-button");
+          // Start the wait in the same task as the first check, so the timer that
+          // re-enables the button can't fire before it.
+          el.agent = {
+            ...el.agent,
+            checkLimit: {
+              until: Date.now() + 300,
+              reason: "throttle",
+              errorCode: "rate_limit",
+            },
+          };
+          await el.updateComplete;
           Assert.ok(button().disabled, "The button starts out unavailable");
 
           await ContentTaskUtils.waitForCondition(
