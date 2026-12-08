@@ -58,8 +58,6 @@ support-files = [
   "!/toolkit/content/tests/browser/common/mockTransfer.js",
 ]
 
-["browser_AntiTrackingETPHeuristic.js"]
-
 ["browser_PBMCookieBehavior.js"]
 
 ["browser_aboutblank.js"]

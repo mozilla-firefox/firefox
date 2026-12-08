@@ -210,8 +210,8 @@ contentblocking:
       storage access was granted due to the heuristic
       'OpenerAfterUserInteraction', 'Opener' = the storage access was granted
       due to the heuristic 'Opener', 'Redirect' = the storage access was granted
-      due to the heuristic 'Redirect', 'RedirectTracker' = the storage access
-      was granted due to the heuristic 'RedirectTracker'.) Note, StorageGranted
+      due to the heuristic 'Redirect', 'RedirectTracker' = retired with the
+      tracker redirect heuristic, no longer recorded.) Note, StorageGranted
       is used as a baseline measurement, which should be the sum of all other
       measurements. We also duplicate all data reported into a corresponding
       *_CT label where the grant is given to a known classified tracker.

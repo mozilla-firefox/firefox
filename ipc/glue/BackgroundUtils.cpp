@@ -524,12 +524,9 @@ nsresult LoadInfoToLoadInfoArgs(nsILoadInfo* aLoadInfo,
       aLoadInfo->CorsUnsafeHeaders(), aLoadInfo->GetForcePreflight(),
       aLoadInfo->GetIsPreflight(), aLoadInfo->GetLoadTriggeredFromExternal(),
       aLoadInfo->GetServiceWorkerTaintingSynthesized(),
-      aLoadInfo->GetDocumentHasUserInteracted(),
-      aLoadInfo->GetAllowListFutureDocumentsCreatedFromThisRedirectChain(),
-      aLoadInfo->GetNeedForCheckingAntiTrackingHeuristic(), cspNonce,
-      integrityMetadata, aLoadInfo->GetSkipContentSniffing(),
-      aLoadInfo->GetHttpsOnlyStatus(), aLoadInfo->GetHstsStatus(),
-      aLoadInfo->GetHasValidUserGestureActivation(),
+      aLoadInfo->GetDocumentHasUserInteracted(), cspNonce, integrityMetadata,
+      aLoadInfo->GetSkipContentSniffing(), aLoadInfo->GetHttpsOnlyStatus(),
+      aLoadInfo->GetHstsStatus(), aLoadInfo->GetHasValidUserGestureActivation(),
       aLoadInfo->GetTextDirectiveUserActivation(),
       aLoadInfo->GetAllowDeprecatedSystemRequests(),
       aLoadInfo->GetIsInDevToolsContext(), aLoadInfo->GetParserCreatedScript(),
@@ -850,9 +847,8 @@ void LoadInfoToParentLoadInfoForwarder(
       requestMode, aLoadInfo->GetTriggeringSandboxFlags(),
       aLoadInfo->GetTriggeringWindowId(),
       aLoadInfo->GetServiceWorkerTaintingSynthesized(),
-      aLoadInfo->GetDocumentHasUserInteracted(),
-      aLoadInfo->GetAllowListFutureDocumentsCreatedFromThisRedirectChain(),
-      cookieJarSettingsArgs, aLoadInfo->GetContainerPermissionsPolicyInfo(),
+      aLoadInfo->GetDocumentHasUserInteracted(), cookieJarSettingsArgs,
+      aLoadInfo->GetContainerPermissionsPolicyInfo(),
       aLoadInfo->GetRequestBlockingReason(), aLoadInfo->GetStoragePermission(),
       overriddenFingerprintingSettingsArg, aLoadInfo->GetIsMetaRefresh(),
       isThirdPartyContextToTopWindow, aLoadInfo->GetIsInThirdPartyContext(),
@@ -926,10 +922,6 @@ nsresult MergeParentLoadInfoForwarder(
 
   MOZ_ALWAYS_SUCCEEDS(aLoadInfo->SetDocumentHasUserInteracted(
       aForwarderArgs.documentHasUserInteracted()));
-  MOZ_ALWAYS_SUCCEEDS(
-      aLoadInfo->SetAllowListFutureDocumentsCreatedFromThisRedirectChain(
-          aForwarderArgs
-              .allowListFutureDocumentsCreatedFromThisRedirectChain()));
   MOZ_ALWAYS_SUCCEEDS(aLoadInfo->SetRequestBlockingReason(
       aForwarderArgs.requestBlockingReason()));
 

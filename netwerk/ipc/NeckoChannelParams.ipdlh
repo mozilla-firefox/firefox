@@ -192,8 +192,6 @@ struct LoadInfoArgs
   bool                        loadTriggeredFromExternal;
   bool                        serviceWorkerTaintingSynthesized;
   bool                        documentHasUserInteracted;
-  bool allowListFutureDocumentsCreatedFromThisRedirectChain;
-  bool needForCheckingAntiTrackingHeuristic;
   nsString                    cspNonce;
   nsString                    integrityMetadata;
   bool                        skipContentSniffing;
@@ -299,7 +297,6 @@ struct ParentLoadInfoForwarderArgs
   bool serviceWorkerTaintingSynthesized;
 
   bool documentHasUserInteracted;
-  bool allowListFutureDocumentsCreatedFromThisRedirectChain;
 
   CookieJarSettingsArgs? cookieJarSettings;
 

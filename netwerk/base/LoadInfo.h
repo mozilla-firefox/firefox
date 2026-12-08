@@ -138,14 +138,6 @@ nsresult LoadInfoArgsToLoadInfo(const mozilla::net::LoadInfoArgs& aLoadInfoArgs,
   GETTER(bool, DocumentHasUserInteracted, documentHasUserInteracted, false)    \
   SETTER(bool, DocumentHasUserInteracted)                                      \
                                                                                \
-  GETTER(bool, AllowListFutureDocumentsCreatedFromThisRedirectChain,           \
-         allowListFutureDocumentsCreatedFromThisRedirectChain, false)          \
-  SETTER(bool, AllowListFutureDocumentsCreatedFromThisRedirectChain)           \
-                                                                               \
-  GETTER(bool, NeedForCheckingAntiTrackingHeuristic,                           \
-         needForCheckingAntiTrackingHeuristic, false)                          \
-  SETTER(bool, NeedForCheckingAntiTrackingHeuristic)                           \
-                                                                               \
   GETTER(bool, SkipContentSniffing, skipContentSniffing, false)                \
   SETTER(bool, SkipContentSniffing)                                            \
                                                                                \

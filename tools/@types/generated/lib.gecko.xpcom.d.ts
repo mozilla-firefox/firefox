@@ -10871,10 +10871,6 @@ interface nsILoadInfo extends nsISupports, Enums<typeof nsILoadInfo_StoragePermi
   channelCreationOriginalURI: nsIURI;
   /** <!-- binding_to(idl, attribute, XPIDL_nsILoadInfo_documentHasUserInteracted) --> */
   documentHasUserInteracted: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoadInfo_allowListFutureDocumentsCreatedFromThisRedirectChain) --> */
-  allowListFutureDocumentsCreatedFromThisRedirectChain: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoadInfo_needForCheckingAntiTrackingHeuristic) --> */
-  needForCheckingAntiTrackingHeuristic: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsILoadInfo_cspNonce) --> */
   cspNonce: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsILoadInfo_integrityMetadata) --> */

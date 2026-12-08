@@ -5900,14 +5900,6 @@ storageAccessHeuristics:
         Do we grant cookie access to a third party when it has been interacted with in the recent
         past, has been visited in the past few minutes, and redirects itself to another top level
         site?
-    redirect_tracker:
-      type: boolean
-      setPref:
-        branch: default
-        pref: privacy.restrict3rdpartystorage.heuristic.redirect
-      description: >-
-        Do we grant cookie access to a tracker third party when it has been interacted with in the
-        recent past and redirects itself to another top level site?
 
 partitioned-cookie-attribute:
   description: Control the enablment and migration of cookies to the Partitioned attribute, rather than TCP

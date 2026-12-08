@@ -19,7 +19,6 @@
 #include "LoadContextInfo.h"
 #include "NetworkMarker.h"
 #include "ThirdPartyUtil.h"
-#include "mozilla/AntiTrackingRedirectHeuristic.h"
 #include "mozilla/AntiTrackingUtils.h"
 #include "mozilla/Attributes.h"
 #include "mozilla/BasePrincipal.h"
@@ -8071,18 +8070,8 @@ void nsHttpChannel::AsyncOpenFinal(TimeStamp aTimeStamp) {
   // We skip the check in case this is an internal redirected channel
   if (NS_ShouldClassifyChannel(this, ClassifyType::ETP)) {
     RefPtr<nsHttpChannel> self = this;
-    willCallback = NS_SUCCEEDED(
-        AsyncUrlChannelClassifier::CheckChannel(this, [self]() -> void {
-          nsCOMPtr<nsIURI> uri;
-          self->GetURI(getter_AddRefs(uri));
-          MOZ_ASSERT(uri);
-
-          // Finish the AntiTracking Heuristic before
-          // MaybeResolveProxyAndBeginConnect().
-          FinishAntiTrackingRedirectHeuristic(self, uri);
-
-          self->MaybeResolveProxyAndBeginConnect();
-        }));
+    willCallback = NS_SUCCEEDED(AsyncUrlChannelClassifier::CheckChannel(
+        this, [self]() -> void { self->MaybeResolveProxyAndBeginConnect(); }));
   }
 
   if (!willCallback) {

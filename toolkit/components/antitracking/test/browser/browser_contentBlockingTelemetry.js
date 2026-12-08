@@ -137,7 +137,7 @@ add_setup(async function () {
       // issue that we could get 30 days of expiration time if we test the
       // telemetry too soon.
       ["privacy.restrict3rdpartystorage.expiration", 2591999],
-      ["privacy.restrict3rdpartystorage.expiration_redirect", 2591999],
+      ["privacy.restrict3rdpartystorage.expiration_visited", 2591999],
       // Enable SA heuristics for trackers because the test depends on it.
       [
         "privacy.restrict3rdpartystorage.heuristic.exclude_third_party_trackers",
@@ -428,7 +428,6 @@ add_task(async function testTelemetryForNavigationHeuristic() {
         false,
       ],
       ["privacy.restrict3rdpartystorage.heuristic.window_open", false],
-      ["privacy.restrict3rdpartystorage.heuristic.redirect", false],
       ["privacy.restrict3rdpartystorage.heuristic.navigation", true],
     ],
   });
@@ -472,72 +471,12 @@ add_task(async function testTelemetryForNavigationHeuristic() {
   info("Removing the tab");
   BrowserTestUtils.removeTab(tab);
 
-  let expectedExpiredDaysRedirect = getExpectedExpiredDaysFromPref(
-    "privacy.restrict3rdpartystorage.expiration_redirect"
+  let expectedExpiredDays = getExpectedExpiredDaysFromPref(
+    "privacy.restrict3rdpartystorage.expiration_visited"
   );
 
-  // We would only grant the storage permission for 29 days for the redirect
-  // heuristic, so the expected index in the telemetry probe would be 29.
-  await testTelemetry(
-    true,
-    1,
-    1,
-    LABEL_NAVIGATION,
-    expectedExpiredDaysRedirect
-  );
-  await cleanup();
-});
-
-add_task(async function testTelemetryForRedirectHeuristic() {
-  info("Starting testing if redirect heuristic send telemetry probe ...");
-
-  const TEST_TRACKING_PAGE = TEST_3RD_PARTY_DOMAIN + TEST_PATH + "page.html";
-  const TEST_REDIRECT_PAGE =
-    TEST_3RD_PARTY_DOMAIN + TEST_PATH + "redirect.sjs?" + TEST_TOP_PAGE_HTTPS;
-
-  // Perform per test setup
-  await SpecialPowers.pushPrefEnv({
-    set: [["privacy.restrict3rdpartystorage.heuristic.redirect", true]],
-  });
-
-  // First, clear all permissions.
-  Services.perms.removeAll();
-
-  info("Creating a new tab");
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    TEST_TRACKING_PAGE
-  );
-  let browser = gBrowser.getBrowserForTab(tab);
-
-  info("Loading the tracking page and trigger the redirect.");
-  SpecialPowers.spawn(browser, [TEST_REDIRECT_PAGE], async url => {
-    content.document.userInteractionForTesting();
-
-    let link = content.document.createElement("a");
-    link.appendChild(content.document.createTextNode("click me!"));
-    link.href = url;
-    content.document.body.appendChild(link);
-    link.click();
-  });
-
-  await BrowserTestUtils.browserLoaded(browser, false, TEST_TOP_PAGE_HTTPS);
-
-  info("Removing the tab");
-  BrowserTestUtils.removeTab(tab);
-
-  let expectedExpiredDaysRedirect = getExpectedExpiredDaysFromPref(
-    "privacy.restrict3rdpartystorage.expiration_redirect"
-  );
-  // We would only grant the storage permission for 29 days for the redirect
-  // heuristic, so the expected index in the telemetry probe would be 29.
-
-  await testTelemetry(
-    true,
-    1,
-    1,
-    LABEL_REDIRECT_TRACKER,
-    expectedExpiredDaysRedirect
-  );
+  // The storage access permission will be expired in 29 days, so the expected
+  // index in the telemetry probe would be 29.
+  await testTelemetry(true, 1, 1, LABEL_NAVIGATION, expectedExpiredDays);
   await cleanup();
 });

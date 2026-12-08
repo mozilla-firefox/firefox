@@ -41,7 +41,6 @@ add_setup(async function () {
         "network.cookie.cookieBehavior.pbmode",
         Ci.nsICookieService.BEHAVIOR_PARTITION_FOREIGN,
       ],
-      ["privacy.restrict3rdpartystorage.heuristic.redirect", false],
       ["privacy.trackingprotection.enabled", false],
       ["privacy.trackingprotection.pbmode.enabled", false],
       ["privacy.trackingprotection.annotate_channels", true],
@@ -191,7 +190,6 @@ async function runTestRedirectHeuristic(disableHeuristics) {
       ["privacy.restrict3rdpartystorage.heuristic.window_open", false],
       ["privacy.restrict3rdpartystorage.heuristic.recently_visited", false],
       ["privacy.restrict3rdpartystorage.heuristic.navigation", true],
-      ["privacy.restrict3rdpartystorage.heuristic.redirect", false],
       ["privacy.antitracking.enableWebcompat", !disableHeuristics],
     ],
   });

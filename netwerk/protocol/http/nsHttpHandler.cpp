@@ -14,7 +14,6 @@
 #include "SerializedLoadContext.h"
 #include "TRRServiceChannel.h"
 #include "Tickler.h"
-#include "mozilla/AntiTrackingRedirectHeuristic.h"
 #include "mozilla/AppShutdown.h"
 #include "mozilla/Base64.h"
 #include "mozilla/BasePrincipal.h"
@@ -909,8 +908,6 @@ nsresult nsHttpHandler::AsyncOnChannelRedirect(
   nsCOMPtr<nsIURI> newURI;
   newChan->GetURI(getter_AddRefs(newURI));
   MOZ_ASSERT(newURI);
-
-  PrepareForAntiTrackingRedirectHeuristic(oldChan, oldURI, newChan, newURI);
 
   DynamicFpiRedirectHeuristic(oldChan, oldURI, newChan, newURI);
 
