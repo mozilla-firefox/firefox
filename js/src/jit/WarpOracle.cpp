@@ -1186,6 +1186,19 @@ AbortReasonOr<Ok> WarpScriptOracle::maybeInlineIC(WarpOpSnapshotList& snapshots,
           return abort(AbortReason::Error);
         }
         break;
+      case CacheOp::CallDOMGetterResult:
+      case CacheOp::CallDOMFunction:
+      case CacheOp::CallDOMFunctionWithAllocSite: {
+        // WebIDL sequences map to JS arrays. A sequence that doesn't
+        // contain any objects can be allocated without side-effects
+        // if the Array constructor has already been resolved.
+        reader.skip(opInfo.argLength);
+        Handle<GlobalObject*> global = cx_->global();
+        if (!GlobalObject::ensureConstructor(cx_, global, JSProto_Array)) {
+          return abort(AbortReason::Error);
+        }
+        break;
+      }
       case CacheOp::GuardFuse: {
         auto [fuseIndex] = reader.argsForGuardFuse();
         if (!RealmFuses::isInvalidatingFuse(fuseIndex)) {
