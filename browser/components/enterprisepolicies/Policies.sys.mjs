@@ -1114,6 +1114,8 @@ export var Policies = {
         "browser.download.dir",
         lazy.replacePathVariables(param)
       );
+      // Don't lock folderList; that disables the download folder UI.
+      lazy.PoliciesUtils.setDefaultPref("browser.download.folderList", 2);
     },
   },
 
