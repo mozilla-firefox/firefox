@@ -200,7 +200,12 @@ static const JSClass sSchedulingStateClass = {"SchedulingStateWrapper",
 
 bool CycleCollectedJSContext::getHostDefinedGlobal(
     JSContext* aCx, JS::MutableHandle<JSObject*> out) const {
-  out.set(mozilla::dom::GetIncumbentGlobalJSObject(aCx));
+  nsIGlobalObject* global = mozilla::dom::GetIncumbentGlobal();
+  if (!global) {
+    return true;
+  }
+
+  out.set(global->GetGlobalJSObject());
   return true;
 }
 
