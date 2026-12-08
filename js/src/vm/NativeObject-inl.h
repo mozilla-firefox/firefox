@@ -711,6 +711,8 @@ static MOZ_ALWAYS_INLINE bool CallResolveOp(JSContext* cx,
   MOZ_ASSERT_IF(obj->getClass()->getMayResolve(),
                 obj->getClass()->getMayResolve()(cx->names(), id, obj));
 
+  MOZ_RELEASE_ASSERT(!cx->compartment()->handlingInterrupt());
+
   if (id.isInt()) {
     uint32_t index = id.toInt();
     if (obj->containsDenseElement(index)) {

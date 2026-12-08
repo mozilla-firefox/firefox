@@ -311,6 +311,12 @@ bool GlobalObject::resolveConstructor(JSContext* cx,
     return true;
   }
 
+  // Interrupt handlers must not add properties to globals in the interrupted
+  // compartment.
+  if (clasp->specShouldDefineConstructor()) {
+    MOZ_RELEASE_ASSERT(!global->compartment()->handlingInterrupt());
+  }
+
   bool isObjectOrFunction = key == JSProto_Function || key == JSProto_Object;
 
   // We need to create the prototype first, and immediately stash it in the
