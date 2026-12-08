@@ -5,7 +5,7 @@
 "use strict";
 
 const EventEmitter = require("resource://devtools/shared/event-emitter.js");
-const { debounce } = require("resource://devtools/shared/debounce.js");
+const { throttle } = require("resource://devtools/shared/throttle.js");
 
 const DISABLE_CSS_EXPLAINERS_CUSTOM_PROPERTY = "--disable-css-explainers";
 
@@ -42,8 +42,8 @@ class ShapesInContextEditor extends EventEmitter {
     this.swatch = null;
 
     // Commit triggers expensive DOM changes in TextPropertyEditor.update()
-    // so we debounce it.
-    this.commit = debounce(this.commit, 200, this);
+    // so we throttle it.
+    this.commit = throttle(this.commit, 50, this);
     this.onHighlighterEvent = this.onHighlighterEvent.bind(this);
     this.onNodeFrontChanged = this.onNodeFrontChanged.bind(this);
     this.onShapeValueUpdated = this.onShapeValueUpdated.bind(this);
@@ -316,7 +316,7 @@ class ShapesInContextEditor extends EventEmitter {
 
   /**
    * Commit a shape value change which triggers an expensive operation that rebuilds
-   * part of the DOM of the TextPropertyEditor. Called in a debounced manner; see
+   * part of the DOM of the TextPropertyEditor. Called in a throttled manner; see
    * constructor.
    *
    * @param {string} value
