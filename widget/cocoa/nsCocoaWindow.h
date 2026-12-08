@@ -457,6 +457,7 @@ class nsCocoaWindow final : public nsIWidget {
   void CaptureRollupEvents(bool aDoCapture) override;
   [[nodiscard]] nsresult GetAttention(int32_t aCycleCount) override;
   bool HasPendingInputEvent() override;
+  uint32_t GetMaxTouchPoints() const override;
   bool SendEventToNativeMenuSystem(NSEvent* aEvent);
   void PostHandleKeyEvent(mozilla::WidgetKeyboardEvent* aEvent) override;
   nsresult ActivateNativeMenuItemAt(const nsAString& indexString) override;

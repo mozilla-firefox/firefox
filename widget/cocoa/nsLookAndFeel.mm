@@ -8,6 +8,7 @@
 #include "gfxPlatformMac.h"
 #include "mozilla/FontPropertyTypes.h"
 #include "mozilla/MacStringHelpers.h"
+#include "mozilla/ServoTypes.h"
 #include "mozilla/StaticPrefs_widget.h"
 #include "mozilla/gfx/2D.h"
 #include "mozilla/glean/AccessibleMetrics.h"
@@ -385,6 +386,21 @@ static bool PrefersNonBlinkingTextInsertionIndicator() {
   return false;
 }
 
+static bool IsTouchScreenPresent() {
+  if (![[NSBundle.mainBundle objectForInfoDictionaryKey:@"NSIsTouchNative"]
+          boolValue]) {
+    return false;
+  }
+  if (@available(macOS 27.0, *)) {
+    for (NSScreen* screen in NSScreen.screens) {
+      if (screen.touchCapabilities & NSScreenTouchCapabilitiesMultiTouch) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 nsresult nsLookAndFeel::NativeGetInt(IntID aID, int32_t& aResult) {
   NS_OBJC_BEGIN_TRY_BLOCK_RETURN;
 
@@ -519,6 +535,18 @@ nsresult nsLookAndFeel::NativeGetInt(IntID aID, int32_t& aResult) {
     case IntID::NativeMenubar:
       aResult = 1;
       break;
+    case IntID::TouchDeviceSupportPresent:
+      aResult = IsTouchScreenPresent();
+      break;
+    case IntID::AllPointerCapabilities: {
+      PointerCapabilities capabilities =
+          PointerCapabilities::Fine | PointerCapabilities::Hover;
+      if (IsTouchScreenPresent()) {
+        capabilities |= PointerCapabilities::Coarse;
+      }
+      aResult = static_cast<int32_t>(capabilities);
+      break;
+    }
     default:
       aResult = 0;
       res = NS_ERROR_FAILURE;
@@ -594,7 +622,9 @@ nsresult nsLookAndFeel::GetKeyboardLayoutImpl(nsACString& aLayout) {
   return NS_OK;
 }
 
-@implementation MOZLookAndFeelDynamicChangeObserver
+@implementation MOZLookAndFeelDynamicChangeObserver {
+  bool mIsTouchScreenPresent;
+}
 
 + (void)startObserving {
   static MOZLookAndFeelDynamicChangeObserver* gInstance = nil;
@@ -656,6 +686,13 @@ nsresult nsLookAndFeel::GetKeyboardLayoutImpl(nsACString& aLayout) {
                   object:nil
       suspensionBehavior:NSNotificationSuspensionBehaviorDeliverImmediately];
 
+  mIsTouchScreenPresent = IsTouchScreenPresent();
+  [NSNotificationCenter.defaultCenter
+      addObserver:self
+         selector:@selector(screensChanged)
+             name:NSApplicationDidChangeScreenParametersNotification
+           object:nil];
+
   [NSApp addObserver:self
           forKeyPath:@"effectiveAppearance"
              options:0
@@ -693,6 +730,17 @@ nsresult nsLookAndFeel::GetKeyboardLayoutImpl(nsACString& aLayout) {
   nsLookAndFeel::RecordAccessibilityTelemetry();
   LookAndFeel::NotifyChangedAllWindows(
       widget::ThemeChangeKind::MediaQueriesOnly);
+}
+
+- (void)screensChanged {
+  // Connecting or disconnecting a touch screen changes the pointer media
+  // queries.
+  bool isTouchScreenPresent = IsTouchScreenPresent();
+  if (isTouchScreenPresent != mIsTouchScreenPresent) {
+    mIsTouchScreenPresent = isTouchScreenPresent;
+    LookAndFeel::NotifyChangedAllWindows(
+        widget::ThemeChangeKind::MediaQueriesOnly);
+  }
 }
 
 - (void)colorsChanged {

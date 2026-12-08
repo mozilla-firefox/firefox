@@ -15,6 +15,7 @@
 #include "VibrancyManager.h"
 #include "WindowRenderer.h"
 #include "mozilla/Components.h"
+#include "mozilla/LookAndFeel.h"
 #include "mozilla/MiscEvents.h"
 #include "mozilla/ProfilerMarkers.h"
 #include "mozilla/SwipeTracker.h"
@@ -7771,6 +7772,14 @@ nsresult nsCocoaWindow::GetAttention(int32_t aCycleCount) {
   return NS_OK;
 
   NS_OBJC_END_TRY_BLOCK_RETURN(NS_ERROR_FAILURE);
+}
+
+uint32_t nsCocoaWindow::GetMaxTouchPoints() const {
+  // AppKit doesn't report how many touches a screen supports.
+  static constexpr uint32_t kMaxTouchPoints = 5;
+  return LookAndFeel::GetInt(LookAndFeel::IntID::TouchDeviceSupportPresent)
+             ? kMaxTouchPoints
+             : 0;
 }
 
 bool nsCocoaWindow::HasPendingInputEvent() { return DoHasPendingInputEvent(); }
