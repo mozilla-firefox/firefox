@@ -37,6 +37,7 @@ function makeFakeInstance({ initialize } = {}) {
     initialize: initialize ?? sinon.fake.resolves(),
     _registerShutdownBlocker:
       LoginManagerRustStorage.prototype._registerShutdownBlocker,
+    _shutdownBlockerState: () => ({ initialization: "ready" }),
   };
 }
 
@@ -122,6 +123,48 @@ add_task(async function test_blocker_waits_for_initialization() {
     fakeInstance.finalize.calledOnce,
     "finalize() runs once initialization has settled"
   );
+});
+
+add_task(async function test_blocker_state_reports_step() {
+  let finishInit;
+  let finishFinalize;
+  const fakeInstance = makeFakeInstance({
+    initialize: sinon.fake.returns(new Promise(r => (finishInit = r))),
+  });
+  fakeInstance.finalize = sinon.fake.returns(
+    new Promise(r => (finishFinalize = r))
+  );
+  const fakePhase = { isClosed: false, addBlocker: sinon.fake() };
+
+  await fakeInstance._registerShutdownBlocker(fakePhase);
+  const [, condition, { fetchState }] = fakePhase.addBlocker.firstCall.args;
+
+  Assert.deepEqual(
+    fetchState(),
+    { step: "not started", initialization: "ready" },
+    "the state includes the storage state before the blocker runs"
+  );
+
+  const blockerDone = condition();
+  Assert.equal(fetchState().step, "waiting for initialization");
+
+  finishInit();
+  await TestUtils.waitForTick();
+  Assert.equal(fetchState().step, "finalizing");
+
+  finishFinalize();
+  await blockerDone;
+  Assert.equal(fetchState().step, "done");
+});
+
+add_task(async function test_storage_state_after_initialization() {
+  const rustStore = new LoginManagerRustStorage();
+  await rustStore.initialize();
+  Assert.deepEqual(rustStore._shutdownBlockerState(), {
+    initialization: "ready",
+    storeOpen: true,
+    primaryPasswordPromptOpen: false,
+  });
 });
 
 add_task(async function test_blocker_finalizes_after_failed_initialization() {
