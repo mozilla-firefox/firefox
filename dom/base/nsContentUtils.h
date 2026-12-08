@@ -2059,22 +2059,54 @@ class nsContentUtils {
           aCustomElementRegistry,
       mozilla::ErrorResult& aRv);
 
+  /**
+   * Where the parsed markup goes within the insertion target: Insert and
+   * ReplaceChild are relative to aReferenceChild, and Insert with a null
+   * reference child appends.
+   */
+  enum class HTMLInsertMode : uint8_t { ReplaceAll, Insert, ReplaceChild };
+
   static void SetHTML(mozilla::dom::FragmentOrElement* aTarget,
                       Element* aContext, const nsAString& aHTML,
                       const mozilla::dom::SetHTMLOptions& aOptions,
-                      mozilla::ErrorResult& aError);
+                      mozilla::ErrorResult& aError,
+                      HTMLInsertMode aInsertMode = HTMLInsertMode::ReplaceAll,
+                      nsINode* aReferenceChild = nullptr);
 
-  // Whether parsed content replaces the target's children (setHTMLUnsafe)
-  // or is appended after them (appendHTMLUnsafe).
-  enum class HTMLInsertMode : uint8_t { Replace, Append };
+  /**
+   * Converts aSource for the unsafe HTML insertion method whose Trusted Types
+   * sink name is aSink, for example "Element setHTMLUnsafe". Callers must do
+   * this before resolving the insertion target and reference child, which the
+   * Trusted Types policy can move. aResultHolder keeps the result alive.
+   */
+  MOZ_CAN_RUN_SCRIPT
+  static const nsAString* GetCompliantHTMLForInsertion(
+      const mozilla::dom::TrustedHTMLOrString& aSource, const nsAString& aSink,
+      const nsINode& aNode, nsIPrincipal* aSubjectPrincipal,
+      mozilla::Maybe<nsAutoString>& aResultHolder,
+      mozilla::ErrorResult& aError);
 
+  /**
+   * Shared implementation of the unsafe HTML insertion methods, taking the
+   * markup that GetCompliantHTMLForInsertion() returned.
+   */
   MOZ_CAN_RUN_SCRIPT
   static void SetHTMLUnsafe(
       mozilla::dom::FragmentOrElement* aTarget, Element* aContext,
-      const mozilla::dom::TrustedHTMLOrString& aSource,
-      const mozilla::dom::SetHTMLUnsafeOptions& aOptions, bool aIsShadowRoot,
-      nsIPrincipal* aSubjectPrincipal, mozilla::ErrorResult& aError,
-      HTMLInsertMode aInsertMode = HTMLInsertMode::Replace);
+      const nsAString& aHTML,
+      const mozilla::dom::SetHTMLUnsafeOptions& aOptions,
+      mozilla::ErrorResult& aError,
+      HTMLInsertMode aInsertMode = HTMLInsertMode::ReplaceAll,
+      nsINode* aReferenceChild = nullptr);
+
+  /**
+   * https://html.spec.whatwg.org/#parent-for-html-insertion
+   * Returns null without throwing for a parentless node, and throws
+   * HierarchyRequestError for a parent that cannot serve as a fragment
+   * parsing context.
+   */
+  static mozilla::dom::FragmentOrElement* GetParentForHTMLInsertion(
+      nsINode* aNode, mozilla::ErrorResult& aError);
 
   /**
    * Shared implementation of streamAppendHTMLUnsafe() for Element and

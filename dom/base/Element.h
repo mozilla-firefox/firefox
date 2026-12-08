@@ -2075,6 +2075,12 @@ class Element : public FragmentOrElement {
   virtual void SetHTML(const nsAString& aInnerHTML,
                        const SetHTMLOptions& aOptions, ErrorResult& aError);
 
+  void AppendHTML(const nsAString& aHTML, const SetHTMLOptions& aOptions,
+                  ErrorResult& aError);
+
+  void PrependHTML(const nsAString& aHTML, const SetHTMLOptions& aOptions,
+                   ErrorResult& aError);
+
   MOZ_CAN_RUN_SCRIPT
   virtual void SetHTMLUnsafe(const TrustedHTMLOrString& aHTML,
                              const SetHTMLUnsafeOptions& aOptions,
@@ -2085,6 +2091,11 @@ class Element : public FragmentOrElement {
   void AppendHTMLUnsafe(const TrustedHTMLOrString& aHTML,
                         const SetHTMLUnsafeOptions& aOptions,
                         nsIPrincipal* aSubjectPrincipal, ErrorResult& aError);
+
+  MOZ_CAN_RUN_SCRIPT
+  void PrependHTMLUnsafe(const TrustedHTMLOrString& aHTML,
+                         const SetHTMLUnsafeOptions& aOptions,
+                         nsIPrincipal* aSubjectPrincipal, ErrorResult& aError);
 
   already_AddRefed<WritableStream> StreamAppendHTMLUnsafe(
       const SetHTMLUnsafeOptions& aOptions, ErrorResult& aError);
