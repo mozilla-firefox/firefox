@@ -419,11 +419,8 @@ already_AddRefed<Promise> AudioDecoder::IsConfigSupported(
   RootedDictionary<AudioDecoderConfig> config(aGlobal.Context());
   auto r = CloneConfiguration(config, aGlobal.Context(), aConfig, aRv);
   if (r.isErr()) {
-    // This can only be an OOM: all members to clone are known to be valid
-    // because this is check by ::Validate above.
-    MOZ_ASSERT(r.inspectErr() == NS_ERROR_OUT_OF_MEMORY &&
-               aRv.ErrorCodeIs(NS_ERROR_OUT_OF_MEMORY));
-    return p.forget();
+    MOZ_ASSERT(aRv.Failed());
+    return nullptr;
   }
 
   bool canDecode = CanDecodeAudio(config);
