@@ -6,6 +6,7 @@ android-lint:
         - 'mobile/android/android-components/plugins/config'
         - 'mobile/android/android-components/plugins/dependencies'
         - 'mobile/android/android-components/plugins/publicsuffixlist'
+        - 'mobile/android/examples'
         - 'mobile/android/fenix/plugins/apksize'
         - 'mobile/android/geckoview'
         - 'mobile/android/geckoview_example'
@@ -13,6 +14,7 @@ android-lint:
         - 'mobile/android/gradle/plugins/apilint/apilint'
         - 'mobile/android/gradle/plugins/conventions'
         - 'mobile/android/gradle/plugins/nimbus-gradle-plugin'
+        - 'mobile/android/test_runner'
     exclude: []
     extensions: ['java', 'kt']
     support-files:
@@ -41,6 +43,12 @@ android-lint:
         - 'third_party/application-services/.buildconfig-android.yml'
         - 'third_party/application-services/**/*.gradle'
         - 'mobile/android/geckoview_example/build.gradle'
+        - 'mobile/android/examples/*/app/build.gradle'
+        - 'mobile/android/examples/*/app/src/main/AndroidManifest.xml'
+        - 'mobile/android/examples/*/app/src/main/res/**'
+        - 'mobile/android/test_runner/build.gradle'
+        - 'mobile/android/test_runner/src/main/AndroidManifest.xml'
+        - 'mobile/android/test_runner/src/main/res/**'
         - 'mobile/android/android-components/components/tooling/lint/**'
         - 'mobile/android/geckoview_example/src/main/AndroidManifest.xml'
         - 'mobile/android/geckoview_example/src/main/res/**'

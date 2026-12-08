@@ -187,10 +187,15 @@ set_config("GRADLE_ANDROID_TEST_TASKS", gradle_android_test_tasks)
 
 @depends(gradle_android_build_config, android_subproject)
 def gradle_android_lint_projects(build_config, subproject):
-    projects = {"geckoview": build_config.geckoview}
-    # settings.gradle only includes geckoview_example for these subprojects.
+    projects = {
+        "geckoview": build_config.geckoview,
+        "messaging_example": build_config.geckoview,
+        "port_messaging_example": build_config.geckoview,
+    }
+    # settings.gradle only includes geckoview_example and test_runner for these subprojects.
     if not subproject or subproject == "geckoview_example":
         projects["geckoview_example"] = build_config.geckoview_example
+        projects["test_runner"] = build_config.geckoview
     return projects
 
 
@@ -220,9 +225,13 @@ set_config("GRADLE_ANDROID_LINT_TASKS", gradle_android_lint_tasks)
 @depends(gradle_android_lint_projects)
 def gradle_android_lint_reports(projects):
     """Lint reports written by GRADLE_ANDROID_LINT_TASKS, relative to the objdir."""
+    dirs = {
+        "messaging_example": "examples/messaging_example/app",
+        "port_messaging_example": "examples/port_messaging_example/app",
+    }
     return [
         "gradle/build/mobile/android/{}/reports/lint-results-{}.xml".format(
-            name, uncapitalize(project.variant.name)
+            dirs.get(name, name), uncapitalize(project.variant.name)
         )
         for name, project in projects.items()
     ]
