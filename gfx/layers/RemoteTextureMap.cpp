@@ -393,8 +393,6 @@ void RemoteTextureMap::PushTexture(
     UniquePtr<SharedResourceWrapper>&& aResourceWrapper) {
   MOZ_RELEASE_ASSERT(aTextureHost);
 
-  std::vector<RefPtr<TextureHost>>
-      releasingTextures;  // Release outside the monitor
   std::vector<std::function<void(const RemoteTextureInfo&)>>
       renderingReadyCallbacks;  // Call outside the monitor
   {
@@ -440,46 +438,17 @@ void RemoteTextureMap::PushTexture(
 
     mMonitor.Notify();
 
-    // Release owner->mReleasingRenderedTextureHosts before checking
-    // NumCompositableRefs()
-    if (!owner->mReleasingRenderedTextureHosts.empty()) {
-      std::transform(
-          owner->mReleasingRenderedTextureHosts.begin(),
-          owner->mReleasingRenderedTextureHosts.end(),
-          std::back_inserter(releasingTextures),
-          [](CompositableTextureHostRef& aRef) { return aRef.get(); });
-      owner->mReleasingRenderedTextureHosts.clear();
-    }
-
     // Drop obsoleted remote textures.
     while (!owner->mUsingTextureDataHolders.empty()) {
       auto& front = owner->mUsingTextureDataHolders.front();
-      // If mLatestRenderedTextureHost is last compositable ref of remote
-      // texture's TextureHost, its RemoteTextureHostWrapper is already
-      // unregistered. It happens when pushed remote textures that follow are
-      // not rendered since last mLatestRenderedTextureHost update. In this
-      // case, remove the TextureHost from mUsingTextureDataHolders. It is for
-      // unblocking remote texture recyclieng.
-      if (front->mTextureHost &&
-          front->mTextureHost->NumCompositableRefs() == 1 &&
-          front->mTextureHost == owner->mLatestRenderedTextureHost) {
-        owner->mUsingTextureDataHolders.pop_front();
-        continue;
-      }
-      // When compositable ref of TextureHost becomes 0, the TextureHost is not
-      // used by WebRender anymore.
-      if (front->mTextureHost &&
-          front->mTextureHost->NumCompositableRefs() == 0) {
-        owner->mReleasingTextureDataHolders.push_back(std::move(front));
-        owner->mUsingTextureDataHolders.pop_front();
-      } else if (front->mTextureHost &&
-                 front->mTextureHost->NumCompositableRefs() >= 0) {
-        // Remote texture is still in use by WebRender.
+      MOZ_ASSERT(front->mTextureHost);
+      // Stop at the first holder that WebRender is still using. Its compositable
+      // ref count becomes 0 once WebRender is done with it.
+      if (front->mTextureHost->NumCompositableRefs() != 0) {
         break;
-      } else {
-        MOZ_ASSERT_UNREACHABLE("unexpected to be called");
-        owner->mUsingTextureDataHolders.pop_front();
       }
+      owner->mReleasingTextureDataHolders.push_back(std::move(front));
+      owner->mUsingTextureDataHolders.pop_front();
     }
     while (!owner->mReleasingTextureDataHolders.empty()) {
       RecycleTexture(owner->mRecycleBin,
@@ -711,22 +680,6 @@ RemoteTextureMap::UnregisterTextureOwner(
     // Release CompositableRef in mMonitor
     aReleasingTextures.emplace_back(owner->mLatestTextureHost);
     owner->mLatestTextureHost = nullptr;
-  }
-
-  // mReleasingRenderedTextureHosts and mLatestRenderedTextureHost could
-  // simply be cleared. Since NumCompositableRefs() > 0 keeps TextureHosts in
-  // mUsingTextureDataHolders alive. They need to be cleared before
-  // KeepTextureDataAliveForTextureHostIfNecessary() call. The function uses
-  // NumCompositableRefs().
-  if (!owner->mReleasingRenderedTextureHosts.empty()) {
-    std::transform(owner->mReleasingRenderedTextureHosts.begin(),
-                   owner->mReleasingRenderedTextureHosts.end(),
-                   std::back_inserter(aReleasingTextures),
-                   [](CompositableTextureHostRef& aRef) { return aRef.get(); });
-    owner->mReleasingRenderedTextureHosts.clear();
-  }
-  if (owner->mLatestRenderedTextureHost) {
-    owner->mLatestRenderedTextureHost = nullptr;
   }
 
   GetAllRenderingReadyCallbacks(aProofOfLock, owner, aRenderingReadyCallbacks);
