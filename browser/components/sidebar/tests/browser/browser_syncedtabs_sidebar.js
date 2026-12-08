@@ -143,6 +143,17 @@ async function waitForSyncedTabListInCard(
   return tabList.rowEls;
 }
 
+async function waitForTabGroups(component, count) {
+  info("Waiting for the tab groups to be rendered");
+  await BrowserTestUtils.waitForMutationCondition(
+    component.shadowRoot,
+    { childList: true, subtree: true },
+    () => component.tabGroups.length >= count
+  );
+  await Promise.all([...component.tabGroups].map(g => g.updateComplete));
+  return component.tabGroups;
+}
+
 add_task(async function test_tabs() {
   const sandbox = createSandbox();
   sandbox.stub(lazy.SyncedTabsErrorHandler, "getErrorType").returns(null);
@@ -782,5 +793,553 @@ add_task(async function test_open_in_new_container_tab_context_menu() {
   BrowserTestUtils.removeTab(newTab);
 
   SidebarController.hide();
+  sandbox.restore();
+});
+
+const tabGroupClients = [
+  {
+    id: 1,
+    type: "client",
+    name: "My desktop",
+    clientType: "desktop",
+    lastModified: 1655730486760,
+    tabGroups: {
+      "group-1": {
+        id: "group-1",
+        name: "Research",
+        color: "blue",
+        collapsed: false,
+      },
+      "group-2": {
+        id: "group-2",
+        name: "",
+        color: "not-a-color",
+        collapsed: true,
+      },
+    },
+    tabs: [
+      {
+        title: "Grouped one",
+        url: "https://example.com/grouped-one",
+        tabGroupId: "group-1",
+      },
+      {
+        title: "Ungrouped",
+        url: "https://example.com/ungrouped",
+        tabGroupId: "",
+      },
+      {
+        title: "Grouped two",
+        url: "https://example.com/grouped-two",
+        tabGroupId: "group-1",
+      },
+      {
+        title: "Unnamed group",
+        url: "https://example.com/unnamed-group",
+        tabGroupId: "group-2",
+      },
+      {
+        title: "Unknown group",
+        url: "https://example.com/unknown-group",
+        tabGroupId: "group-3",
+      },
+    ].map((tab, i) => ({
+      ...tab,
+      device: "My desktop",
+      deviceType: "desktop",
+      type: "tab",
+      icon: "page-icon:https://example.com/",
+      lastUsed: 1655730486 - i,
+      client: 1,
+      fxaDeviceId: "1",
+      availableCommands: {},
+    })),
+  },
+];
+
+add_task(async function test_tab_groups() {
+  const sandbox = createSandbox();
+  sandbox.stub(lazy.SyncedTabsErrorHandler, "getErrorType").returns(null);
+  sandbox.stub(lazy.TabsSetupFlowManager, "uiStateIndex").value(4);
+  sandbox.stub(lazy.SyncedTabs, "getTabClients").resolves(tabGroupClients);
+  sandbox
+    .stub(lazy.SyncedTabs, "createRecentTabsList")
+    .resolves(tabGroupClients.flatMap(client => client.tabs));
+
+  await SidebarController.show("viewTabsSidebar");
+  const { contentDocument, contentWindow } = SidebarController.browser;
+  const contextMenu = SidebarController.currentContextMenu;
+  const component = contentDocument.querySelector("sidebar-syncedtabs");
+  await waitForTabGroups(component, 2);
+
+  Assert.equal(component.cards.length, 1, "Only device cards are top level.");
+  const [deviceCard] = component.cards;
+  const [researchGroup, unnamedGroup] = component.tabGroups;
+  Assert.equal(component.tabGroups.length, 2, "Both groups are shown.");
+  Assert.equal(
+    researchGroup.parentElement,
+    deviceCard,
+    "Groups are nested in their device card."
+  );
+  Assert.equal(researchGroup.label, "Research", "Group name is the label.");
+  Assert.equal(
+    researchGroup.summaryEl.textContent.trim(),
+    "Research",
+    "Group name is shown."
+  );
+  Assert.equal(
+    unnamedGroup.dataset.l10nId,
+    "sidebar-syncedtabs-tab-group-unnamed",
+    "An unnamed group gets a default label."
+  );
+  await TestUtils.waitForCondition(
+    () => unnamedGroup.label,
+    "Default label is localized."
+  );
+
+  Assert.ok(
+    !researchGroup.expanded,
+    "A group expanded on its device starts collapsed."
+  );
+  Assert.ok(
+    !unnamedGroup.expanded,
+    "A group collapsed on its device starts collapsed."
+  );
+  Assert.deepEqual(
+    [...deviceCard.querySelectorAll("sidebar-tab-list")].map(
+      list => list.parentElement
+    ),
+    [deviceCard, deviceCard],
+    "Collapsed groups don't render their tab lists."
+  );
+
+  const groupBackground = group =>
+    contentWindow.getComputedStyle(group.summaryEl).backgroundColor;
+  const lineColor = group =>
+    contentWindow.getComputedStyle(
+      group.shadowRoot.querySelector(".tab-group-tabs")
+    ).borderInlineStartColor;
+  const swatch = contentDocument.createElement("div");
+  researchGroup.shadowRoot.append(swatch);
+  const resolveColor = value => {
+    swatch.style.color = value;
+    return contentWindow.getComputedStyle(swatch).color;
+  };
+  Assert.equal(
+    groupBackground(researchGroup),
+    resolveColor("var(--tab-group-blue)"),
+    "The label is filled with the group's color."
+  );
+  Assert.equal(
+    lineColor(researchGroup),
+    resolveColor("var(--tab-group-blue)"),
+    "The line beside the group's tabs has the group's color."
+  );
+  Assert.equal(
+    groupBackground(unnamedGroup),
+    resolveColor("var(--tab-group-gray)"),
+    "An unknown color falls back to gray."
+  );
+  swatch.remove();
+
+  for (const group of [researchGroup, unnamedGroup]) {
+    EventUtils.synthesizeMouseAtCenter(group.summaryEl, {}, contentWindow);
+    await TestUtils.waitForCondition(() => group.expanded, "Group expands.");
+  }
+  await component.updateComplete;
+
+  const lists = [...deviceCard.querySelectorAll("sidebar-tab-list")];
+  await TestUtils.waitForCondition(
+    () => lists.every(list => list.rowEls.length),
+    "All lists have rows."
+  );
+  Assert.deepEqual(
+    lists.map(list => [...list.rowEls].map(row => row.title)),
+    [
+      ["Grouped one", "Grouped two"],
+      ["Ungrouped"],
+      ["Unnamed group"],
+      ["Unknown group"],
+    ],
+    "Each group takes the place of its most recent tab."
+  );
+
+  info("Right-click a group header: only the group actions are shown.");
+  await openAndWaitForContextMenu(contextMenu, researchGroup.summaryEl, () => {
+    verifyContexMenuItemsByL10nIds(
+      contextMenu,
+      [
+        "sidebar-syncedtabs-context-duplicate-tab-group",
+        "sidebar-syncedtabs-context-copy-tab-group-links",
+      ],
+      "Got expected context menu items for a group summary element"
+    );
+  });
+  contextMenu.hidePopup();
+
+  info("Single tab items come back for a tab row and a device header.");
+  await openAndWaitForContextMenu(contextMenu, lists[0].rowEls[0], () => {
+    Assert.ok(
+      BrowserTestUtils.isVisible(
+        contextMenu.querySelector("#sidebar-synced-tabs-context-open-in-tab")
+      ),
+      "Open in new tab is shown for a tab row."
+    );
+  });
+  contextMenu.hidePopup();
+  await openAndWaitForContextMenu(contextMenu, deviceCard.summaryEl, () => {
+    verifyContexMenuItemsByL10nIds(
+      contextMenu,
+      [
+        "sidebar-context-menu-open-in-tab2",
+        "sidebar-context-menu-open-in-container-tab2",
+        "---",
+        "synced-tabs-context-open-all-in-tabs",
+        "synced-tabs-context-connect-another-device",
+        "synced-tabs-context-manage-this-device",
+      ],
+      "Device header menu is unchanged after opening a group's menu"
+    );
+  });
+  contextMenu.hidePopup();
+
+  info("Open All on a device header opens the tabs of its groups too.");
+  const openAllItem = contextMenu.querySelector(
+    "#sidebar-synced-tabs-context-open-all-in-tabs"
+  );
+  const expectedUrls = [
+    "https://example.com/grouped-one",
+    "https://example.com/grouped-two",
+    "https://example.com/ungrouped",
+    "https://example.com/unnamed-group",
+    "https://example.com/unknown-group",
+  ];
+  const tabCountBefore = gBrowser.tabs.length;
+  const tabOpenPromises = expectedUrls.map(url =>
+    BrowserTestUtils.waitForNewTab(gBrowser, url, false, true)
+  );
+  await openAndWaitForContextMenu(contextMenu, deviceCard.summaryEl, () =>
+    contextMenu.activateItem(openAllItem)
+  );
+  const openedTabs = await Promise.all(tabOpenPromises);
+  Assert.deepEqual(
+    openedTabs.map(tab => tab.linkedBrowser.currentURI.spec),
+    expectedUrls,
+    "Open All opens the tabs under the header."
+  );
+  Assert.equal(
+    gBrowser.tabs.length,
+    tabCountBefore + expectedUrls.length,
+    "Open All opens no other tabs."
+  );
+  for (const tab of openedTabs) {
+    BrowserTestUtils.removeTab(tab);
+  }
+
+  info("Navigate through the groups with the keyboard.");
+  const [researchRows, ungroupedRows, unnamedRows, unknownRows] = lists.map(
+    list => list.rowEls
+  );
+  deviceCard.summaryEl.focus();
+  await focusWithKeyboard(
+    researchGroup.summaryEl,
+    "KEY_ArrowDown",
+    contentWindow
+  );
+  await focusWithKeyboard(researchRows[0], "KEY_ArrowDown", contentWindow);
+  await focusWithKeyboard(researchRows[1], "KEY_ArrowDown", contentWindow);
+  await focusWithKeyboard(ungroupedRows[0], "KEY_ArrowDown", contentWindow);
+  await focusWithKeyboard(
+    unnamedGroup.summaryEl,
+    "KEY_ArrowDown",
+    contentWindow
+  );
+  await focusWithKeyboard(unnamedRows[0], "KEY_ArrowDown", contentWindow);
+  await focusWithKeyboard(unknownRows[0], "KEY_ArrowDown", contentWindow);
+
+  info("ArrowLeft moves from a group row to its label, then collapses it.");
+  researchRows[1].focus();
+  await focusWithKeyboard(
+    researchGroup.summaryEl,
+    "KEY_ArrowLeft",
+    contentWindow
+  );
+  EventUtils.synthesizeKey("KEY_ArrowLeft", {}, contentWindow);
+  Assert.ok(!researchGroup.expanded, "Group collapses.");
+  await researchGroup.updateComplete;
+  await component.updateComplete;
+  Assert.ok(
+    !researchGroup.querySelector("sidebar-tab-list"),
+    "Collapsing a group from the keyboard removes its tab list right away."
+  );
+  await focusWithKeyboard(ungroupedRows[0], "KEY_ArrowDown", contentWindow);
+  await focusWithKeyboard(
+    researchGroup.summaryEl,
+    "KEY_ArrowUp",
+    contentWindow
+  );
+  await focusWithKeyboard(deviceCard.summaryEl, "KEY_ArrowLeft", contentWindow);
+
+  info("Clicking the label expands the group again.");
+  EventUtils.synthesizeMouseAtCenter(
+    researchGroup.summaryEl,
+    {},
+    contentWindow
+  );
+  await TestUtils.waitForCondition(
+    () => researchGroup.expanded,
+    "Group expands."
+  );
+
+  info("Double-clicking the label doesn't select its text.");
+  contentWindow.getSelection().removeAllRanges();
+  EventUtils.synthesizeMouseAtCenter(
+    researchGroup.summaryEl,
+    { clickCount: 1 },
+    contentWindow
+  );
+  EventUtils.synthesizeMouseAtCenter(
+    researchGroup.summaryEl,
+    { clickCount: 2 },
+    contentWindow
+  );
+  await TestUtils.waitForCondition(
+    () => researchGroup.expanded,
+    "Group is expanded after toggling twice."
+  );
+  Assert.equal(
+    contentWindow.getSelection().toString(),
+    "",
+    "No label text is selected."
+  );
+
+  SidebarController.hide({ dismissPanel: true });
+  sandbox.restore();
+});
+
+add_task(async function test_tab_group_state_survives_device_reorder() {
+  const makeClient = (id, name, url, lastUsed) => ({
+    id,
+    type: "client",
+    name,
+    clientType: "desktop",
+    lastModified: 1655730486760,
+    tabGroups: {
+      [`${id}-group`]: {
+        id: `${id}-group`,
+        name: `${name} group`,
+        color: "blue",
+        collapsed: false,
+      },
+    },
+    tabs: [
+      {
+        type: "tab",
+        title: `${name} tab`,
+        url,
+        icon: "page-icon:https://example.com/",
+        lastUsed,
+        client: id,
+        device: name,
+        deviceType: "desktop",
+        fxaDeviceId: id,
+        availableCommands: {},
+        tabGroupId: `${id}-group`,
+      },
+    ],
+  });
+  const clientA = makeClient(
+    "client-a",
+    "Device A",
+    "https://example.com/a",
+    2
+  );
+  const clientB = makeClient(
+    "client-b",
+    "Device B",
+    "https://example.com/b",
+    1
+  );
+
+  const sandbox = createSandbox();
+  sandbox.stub(lazy.SyncedTabsErrorHandler, "getErrorType").returns(null);
+  sandbox.stub(lazy.TabsSetupFlowManager, "uiStateIndex").value(4);
+  sandbox.stub(lazy.SyncedTabs, "getTabClients").resolves([clientA, clientB]);
+  const recentTabs = sandbox
+    .stub(lazy.SyncedTabs, "createRecentTabsList")
+    .resolves([...clientA.tabs, ...clientB.tabs]);
+
+  await SidebarController.show("viewTabsSidebar");
+  const { contentWindow } = SidebarController.browser;
+  const component =
+    SidebarController.browser.contentDocument.querySelector(
+      "sidebar-syncedtabs"
+    );
+  await waitForTabGroups(component, 2);
+  const groupOf = deviceName =>
+    [...component.tabGroups].find(
+      group => group.label == `${deviceName} group`
+    );
+
+  info("Expand the group on the first device.");
+  const groupA = groupOf("Device A");
+  EventUtils.synthesizeMouseAtCenter(groupA.summaryEl, {}, contentWindow);
+  await TestUtils.waitForCondition(() => groupA.expanded, "Group expands.");
+
+  info("Make the other device's tab the most recent one.");
+  recentTabs.resolves([...clientB.tabs, ...clientA.tabs]);
+  await component.controller.getSyncedTabData();
+  await component.updateComplete;
+  Assert.deepEqual(
+    [...component.cards].map(card => card.heading),
+    ["Device B", "Device A"],
+    "Devices are reordered."
+  );
+  Assert.equal(groupOf("Device A"), groupA, "The group element is kept.");
+  Assert.ok(groupA.expanded, "The group stays expanded.");
+  Assert.ok(!groupOf("Device B").expanded, "The other group stays collapsed.");
+
+  SidebarController.hide({ dismissPanel: true });
+  sandbox.restore();
+});
+
+add_task(async function test_tab_group_context_menu_actions() {
+  const sandbox = createSandbox();
+  sandbox.stub(lazy.SyncedTabsErrorHandler, "getErrorType").returns(null);
+  sandbox.stub(lazy.TabsSetupFlowManager, "uiStateIndex").value(4);
+  sandbox.stub(lazy.SyncedTabs, "getTabClients").resolves(tabGroupClients);
+  sandbox
+    .stub(lazy.SyncedTabs, "createRecentTabsList")
+    .resolves(tabGroupClients.flatMap(client => client.tabs));
+
+  await SidebarController.show("viewTabsSidebar");
+  const contextMenu = SidebarController.currentContextMenu;
+  const component =
+    SidebarController.browser.contentDocument.querySelector(
+      "sidebar-syncedtabs"
+    );
+  const [researchGroup, unnamedGroup] = await waitForTabGroups(component, 2);
+  const duplicateItem = contextMenu.querySelector(
+    "#sidebar-synced-tabs-context-duplicate-tab-group"
+  );
+  const copyLinksItem = contextMenu.querySelector(
+    "#sidebar-synced-tabs-context-copy-tab-group-links"
+  );
+  const researchUrls = [
+    "https://example.com/grouped-one",
+    "https://example.com/grouped-two",
+  ];
+
+  info("The copy item counts the links in the group.");
+  await openAndWaitForContextMenu(contextMenu, researchGroup.summaryEl, () =>
+    TestUtils.waitForCondition(
+      () => copyLinksItem.label == "Copy 2 links in group",
+      "Copy item has the group's link count."
+    )
+  );
+  contextMenu.activateItem(copyLinksItem);
+  await TestUtils.waitForCondition(
+    () =>
+      SpecialPowers.getClipboardData("text/plain") == researchUrls.join("\n"),
+    "The group's links are copied."
+  );
+  await openAndWaitForContextMenu(contextMenu, unnamedGroup.summaryEl, () =>
+    TestUtils.waitForCondition(
+      () => copyLinksItem.label == "Copy link in group",
+      "Copy item has the singular label for one link."
+    )
+  );
+  contextMenu.hidePopup();
+
+  const duplicate = async (groupEl, expectedUrls) => {
+    const tabCountBefore = gBrowser.tabs.length;
+    const tabsLoaded = expectedUrls.map(url =>
+      BrowserTestUtils.waitForNewTab(gBrowser, url, true, true)
+    );
+    const groupCreated = BrowserTestUtils.waitForEvent(
+      gBrowser.tabContainer,
+      "TabGroupCreateByUser"
+    );
+    await openAndWaitForContextMenu(contextMenu, groupEl.summaryEl, () =>
+      contextMenu.activateItem(duplicateItem)
+    );
+    const { target: group } = await groupCreated;
+    await Promise.all(tabsLoaded);
+    Assert.deepEqual(
+      group.tabs.map(tab => tab.linkedBrowser.currentURI.spec),
+      expectedUrls,
+      "The new group has the remote group's tabs."
+    );
+    Assert.equal(
+      gBrowser.tabs.length,
+      tabCountBefore + expectedUrls.length,
+      "No other tabs are opened."
+    );
+    return group;
+  };
+
+  info("Duplicating a group names the copy after it.");
+  const firstCopy = await duplicate(researchGroup, researchUrls);
+  Assert.equal(firstCopy.label, "Research (1)", "The first copy is numbered.");
+  Assert.equal(firstCopy.color, "blue", "The copy keeps the group's color.");
+  Assert.ok(
+    !gBrowser.selectedTab.group,
+    "The new tabs open in the background."
+  );
+
+  info("Duplicating it again uses the next number.");
+  const secondCopy = await duplicate(researchGroup, researchUrls);
+  Assert.equal(
+    secondCopy.label,
+    "Research (2)",
+    "The second copy is numbered."
+  );
+
+  info("An unnamed group with an unknown color.");
+  const unnamedCopy = await duplicate(unnamedGroup, [
+    "https://example.com/unnamed-group",
+  ]);
+  Assert.equal(unnamedCopy.label, "", "An unnamed group's copy has no name.");
+  Assert.equal(unnamedCopy.color, "gray", "An unknown color becomes gray.");
+
+  for (const group of [firstCopy, secondCopy, unnamedCopy]) {
+    await gBrowser.removeTabGroup(group);
+  }
+
+  info("Open All includes the tabs of collapsed groups.");
+  Assert.ok(
+    !researchGroup.expanded && !unnamedGroup.expanded,
+    "Both groups are collapsed."
+  );
+  const expectedUrls = [
+    ...researchUrls,
+    "https://example.com/ungrouped",
+    "https://example.com/unnamed-group",
+    "https://example.com/unknown-group",
+  ];
+  const tabsOpened = expectedUrls.map(url =>
+    BrowserTestUtils.waitForNewTab(gBrowser, url, false, true)
+  );
+  await openAndWaitForContextMenu(
+    contextMenu,
+    component.cards[0].summaryEl,
+    () =>
+      contextMenu.activateItem(
+        contextMenu.querySelector(
+          "#sidebar-synced-tabs-context-open-all-in-tabs"
+        )
+      )
+  );
+  const openedTabs = await Promise.all(tabsOpened);
+  Assert.deepEqual(
+    openedTabs.map(tab => tab.linkedBrowser.currentURI.spec),
+    expectedUrls,
+    "Open All opens every tab on the device."
+  );
+  for (const tab of openedTabs) {
+    BrowserTestUtils.removeTab(tab);
+  }
+
+  SidebarController.hide({ dismissPanel: true });
   sandbox.restore();
 });
