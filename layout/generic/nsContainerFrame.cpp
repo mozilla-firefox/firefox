@@ -2388,9 +2388,8 @@ bool nsContainerFrame::ShouldAvoidBreakInside(
   MOZ_ASSERT(this == aReflowInput.mFrame,
              "Caller should pass a ReflowInput for this frame!");
 
-  const auto* disp = StyleDisplay();
   const bool mayAvoidBreak = [&] {
-    switch (disp->mBreakInside) {
+    switch (aReflowInput.mStyleDisplay->mBreakInside) {
       case StyleBreakWithin::Auto:
         return false;
       case StyleBreakWithin::Avoid:
@@ -2404,13 +2403,16 @@ bool nsContainerFrame::ShouldAvoidBreakInside(
     return false;
   }();
 
-  if (!mayAvoidBreak) {
-    return false;
-  }
+  return mayAvoidBreak && CanBreakBefore(aReflowInput);
+}
+
+bool nsContainerFrame::CanBreakBefore(const ReflowInput& aReflowInput) const {
+  MOZ_ASSERT(this == aReflowInput.mFrame,
+             "Caller should pass a ReflowInput for this frame!");
   if (aReflowInput.mFlags.mIsTopOfPage) {
     return false;
   }
-  if (IsAbsolutelyPositioned(disp)) {
+  if (IsAbsolutelyPositioned(aReflowInput.mStyleDisplay)) {
     return false;
   }
   if (GetPrevInFlow()) {

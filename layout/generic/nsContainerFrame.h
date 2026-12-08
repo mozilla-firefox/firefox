@@ -905,6 +905,13 @@ class nsContainerFrame : public nsSplittableFrame {
   bool ShouldAvoidBreakInside(const ReflowInput& aReflowInput) const;
 
   /**
+   * @return true if we can report InlineBreakBefore to our parent, in order to
+   * get pushed to the next page/column (e.g. to propagate a forced break-before
+   * from our first child).
+   */
+  bool CanBreakBefore(const ReflowInput& aReflowInput) const;
+
+  /**
    * To be called by |BuildDisplayLists| of this class or derived classes to add
    * a translucent overlay if this frame's content is selected.
    * @param aContentType an nsISelectionDisplay DISPLAY_ constant identifying
