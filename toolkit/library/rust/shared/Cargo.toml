@@ -25,7 +25,7 @@ mozurl = { path = "../../../../netwerk/base/mozurl" }
 harfbuzz_glue = { path = "../../../../gfx/harfbuzz_glue" }
 webrender_bindings = { path = "../../../../gfx/webrender_bindings" }
 cubeb-coreaudio = { git = "https://github.com/mozilla/cubeb-coreaudio-rs", rev = "fea0321b47deec3d28a025336f379949d07b9945", optional = true }
-cubeb-pulse = { git = "https://github.com/mozilla/cubeb-pulse-rs", rev="43e6ffe0dcaace8e02093abc738fb80cc93db8db", optional = true, features=["pulse-dlopen"] }
+cubeb-pulse = { git = "https://github.com/mozilla/cubeb-pulse-rs", rev="2d9188726b7abeff324f94b659e5abc1051be537", optional = true, features=["pulse-dlopen"] }
 cubeb-sys = { version = "0.39", optional = true, features=["gecko-in-tree"] }
 audioipc2-client = { git = "https://github.com/mozilla/audioipc", rev = "4cdfa4137f26f1fe4f61985bc2b4636aafac930d", optional = true }
 audioipc2-server = { git = "https://github.com/mozilla/audioipc", rev = "4cdfa4137f26f1fe4f61985bc2b4636aafac930d", optional = true }

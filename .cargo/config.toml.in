@@ -75,9 +75,9 @@ git = "https://github.com/mozilla/cubeb-coreaudio-rs"
 rev = "fea0321b47deec3d28a025336f379949d07b9945"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/mozilla/cubeb-pulse-rs?rev=43e6ffe0dcaace8e02093abc738fb80cc93db8db"]
+[source."git+https://github.com/mozilla/cubeb-pulse-rs?rev=2d9188726b7abeff324f94b659e5abc1051be537"]
 git = "https://github.com/mozilla/cubeb-pulse-rs"
-rev = "43e6ffe0dcaace8e02093abc738fb80cc93db8db"
+rev = "2d9188726b7abeff324f94b659e5abc1051be537"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/mozilla/glean?tag=v71.0.0"]

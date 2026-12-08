@@ -1609,7 +1609,7 @@ dependencies = [
 [[package]]
 name = "cubeb-pulse"
 version = "0.5.0"
-source = "git+https://github.com/mozilla/cubeb-pulse-rs?rev=43e6ffe0dcaace8e02093abc738fb80cc93db8db#43e6ffe0dcaace8e02093abc738fb80cc93db8db"
+source = "git+https://github.com/mozilla/cubeb-pulse-rs?rev=2d9188726b7abeff324f94b659e5abc1051be537#2d9188726b7abeff324f94b659e5abc1051be537"
 dependencies = [
  "cubeb-backend",
  "pulse",
@@ -6663,7 +6663,7 @@ dependencies = [
 [[package]]
 name = "pulse"
 version = "0.3.0"
-source = "git+https://github.com/mozilla/cubeb-pulse-rs?rev=43e6ffe0dcaace8e02093abc738fb80cc93db8db#43e6ffe0dcaace8e02093abc738fb80cc93db8db"
+source = "git+https://github.com/mozilla/cubeb-pulse-rs?rev=2d9188726b7abeff324f94b659e5abc1051be537#2d9188726b7abeff324f94b659e5abc1051be537"
 dependencies = [
  "bitflags 2.10.0",
  "pulse-ffi",
@@ -6672,7 +6672,7 @@ dependencies = [
 [[package]]
 name = "pulse-ffi"
 version = "0.1.0"
-source = "git+https://github.com/mozilla/cubeb-pulse-rs?rev=43e6ffe0dcaace8e02093abc738fb80cc93db8db#43e6ffe0dcaace8e02093abc738fb80cc93db8db"
+source = "git+https://github.com/mozilla/cubeb-pulse-rs?rev=2d9188726b7abeff324f94b659e5abc1051be537#2d9188726b7abeff324f94b659e5abc1051be537"
 dependencies = [
  "libc",
 ]
