@@ -11,7 +11,6 @@
 #include "jit/JitOptions.h"
 #include "js/HeapAPI.h"
 #include "js/Utility.h"
-#include "vm/JSContext.h"
 
 #ifdef MOZ_MEMORY
 #  include "mozmemory_stall.h"
@@ -31,11 +30,6 @@
 #  include <algorithm>
 #  include <errno.h>
 #  include <unistd.h>
-
-#  ifdef XP_LINUX
-// For SYS_gettid. Older glibc does not provide gettid() wrapper.
-#    include <sys/syscall.h>
-#  endif
 
 #  if !defined(__wasi__)
 #    include <sys/mman.h>
@@ -475,62 +469,6 @@ void InitMemorySubsystem() {
   }
 
   MOZ_ASSERT(gMappedMemorySizeBytes == 0);
-}
-
-void MapStack(size_t stackSize) {
-  // Main thread only of the main runtime only. Note: these are insufficient
-  // tests. In Firefox, for instance, the ProxyAutoConfig code starts up a
-  // "main" JS runtime on a thread.
-  MOZ_ASSERT(js::CurrentThreadIsMainThread());
-  MOZ_ASSERT(MaybeGetJSContext()->runtime()->isMainRuntime());
-
-#if defined(FUZZING) && defined(XP_LINUX)
-  // Test whether we're *really* on the process's main thread.
-  if (getpid() != (pid_t)syscall(SYS_gettid)) {
-    return;
-  }
-
-  // Allocate the full maximum allowed stack region immediately, to prevent heap
-  // mmaps from grabbing pages from within this region when virtual memory gets
-  // tight.
-  uintptr_t stackTop = reinterpret_cast<uintptr_t>(__builtin_frame_address(0));
-  uintptr_t stackBase = stackTop - stackSize;
-  size_t pageSize = js::gc::SystemPageSize();
-  MOZ_ASSERT(pageSize > 0);
-
-  // Back up a page: the stack pointer was grabbed up above (in stackTop),
-  // but it may get decremented before and while calling mmap, and mmapping
-  // the page containing sp and beyond (the live stack) will corrupt it.
-  stackTop -= pageSize;
-
-  stackBase = RoundDown(stackBase, pageSize);
-  stackTop = RoundDown(stackTop, pageSize);
-
-  // It is possible that deeper parts of the stack have already been reserved
-  // (due to an initial stack reservation, or because something ran that used
-  // more of the stack even though it has all been popped off now.) Make space
-  // for a guard page so that the stack is allowed to grow. The rest of the
-  // stack mapping will be clobbered by the mmap below.
-  uintptr_t guardBase = stackBase - pageSize;
-  if (munmap(reinterpret_cast<void*>(guardBase), pageSize) < 0) {
-    MOZ_CRASH("unable to unmap guard page in unused portion of existing stack");
-  }
-
-  int flags =
-      MAP_PRIVATE | MAP_FIXED | MAP_ANONYMOUS | MAP_GROWSDOWN | MAP_NORESERVE;
-#  ifdef MAP_STACK
-  flags |= MAP_STACK;
-#  endif
-
-  void* result = mmap(reinterpret_cast<void*>(stackBase), stackTop - stackBase,
-                      PROT_READ | PROT_WRITE, flags, -1, 0);
-  if (result == MAP_FAILED) {
-    MOZ_CRASH("mmap of stack failed");
-  }
-  if (result != reinterpret_cast<void*>(stackBase)) {
-    MOZ_CRASH("(old kernel) interfering mapping exists");
-  }
-#endif
 }
 
 void* MapAlignedPagesAsStack(size_t length, size_t alignment,

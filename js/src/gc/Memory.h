@@ -61,11 +61,6 @@ void* MapAlignedPages(size_t length, size_t alignment,
                       Commit commit = Commit::Yes);
 void UnmapPages(void* region, size_t length);
 
-// Map the region below the current stack pointer as a stack, down to the
-// allowed JS stack depth, so that heap allocations will never intersect with
-// the space that the stack may expand into. (Only on Linux fuzzing builds.)
-void MapStack(size_t stackSize);
-
 // Like MapAlignedPages, but the returned region is also usable as a call stack.
 // Some systems (notably OpenBSD) terminate the process if the stack pointer
 // points into memory that was not mapped with MAP_STACK.
