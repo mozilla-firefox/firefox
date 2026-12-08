@@ -757,25 +757,15 @@ class Zone : public js::ZoneAllocator, public js::gc::GraphNodeBase<JS::Zone> {
   bool ensureJitZoneExists(JSContext* cx) { return getOrCreateJitZone(cx); }
 
   bool preserveWrapper(JSObject* obj) {
+    MOZ_ASSERT(obj->zone() == this);
+    MOZ_ASSERT(obj->getClass()->preservesWrapper());
     MOZ_ASSERT(preservedWrappersCount_ <= preservedWrappersCapacity_);
-    if (preservedWrappersCount_ >= preservedWrappersCapacity_) {
-      const size_t initialCapacity = 8;
-      const size_t maxCapacity = 8192;
-      size_t newCapacity =
-          std::max(size_t(initialCapacity), preservedWrappersCapacity_ * 2);
-      if (newCapacity > maxCapacity) {
-        return false;
-      }
-      JSObject** oldPtr = preservedWrappers_.ref();
-      JSObject** newPtr = js_pod_arena_realloc<JSObject*>(
-          js::MallocArena, oldPtr, preservedWrappersCapacity_, newCapacity);
-      if (!newPtr) {
-        return false;
-      }
-      preservedWrappersCapacity_ = newCapacity;
-      preservedWrappers_ = newPtr;
+
+    if (MOZ_LIKELY(preservedWrappersCount_ < preservedWrappersCapacity_)) {
+      preservedWrappers_[preservedWrappersCount_++] = obj;
+      return true;
     }
-    preservedWrappers_[preservedWrappersCount_++] = obj;
+    preserveWrapperSlow(obj);
     return true;
   }
 
@@ -1081,6 +1071,8 @@ class Zone : public js::ZoneAllocator, public js::gc::GraphNodeBase<JS::Zone> {
   js::jit::JitZone* createJitZone(JSContext* cx);
 
   bool isQueuedForBackgroundSweep() { return isOnList(); }
+
+  void preserveWrapperSlow(JSObject* obj);
 
   js::gc::FinalizationObservers* finalizationObservers() {
     return finalizationObservers_.ref().get();

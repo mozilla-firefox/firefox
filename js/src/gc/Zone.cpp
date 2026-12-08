@@ -223,6 +223,38 @@ Zone::~Zone() {
   profilerStrings.reset();
 }
 
+void Zone::preserveWrapperSlow(JSObject* obj) {
+  MOZ_ASSERT(preservedWrappersCount_ == preservedWrappersCapacity_);
+
+  constexpr size_t InitialCapacity = 8;
+  constexpr size_t MaxCapacity = 8192;
+
+  // Try to grow the buffer.
+  size_t newCapacity =
+      std::max(InitialCapacity, preservedWrappersCapacity_ * 2);
+  if (newCapacity <= MaxCapacity) {
+    JSObject** oldPtr = preservedWrappers_.ref();
+    JSObject** newPtr = js_pod_arena_realloc<JSObject*>(
+        js::MallocArena, oldPtr, preservedWrappersCapacity_, newCapacity);
+    if (newPtr) {
+      MOZ_RELEASE_ASSERT(newCapacity > preservedWrappersCapacity_);
+      preservedWrappersCapacity_ = newCapacity;
+      preservedWrappers_ = newPtr;
+      preservedWrappers_[preservedWrappersCount_++] = obj;
+      return;
+    }
+  }
+
+  // The buffer is full or we failed to allocate/grow it. Commit the pending
+  // preservations and preserve this wrapper directly.
+  JSRuntime* rt = runtimeFromMainThread();
+  rt->commitPendingWrapperPreservations(this);
+
+  JSContext* cx = rt->mainContextFromOwnThread();
+  JS::AutoSuppressGCAnalysis nogc(cx);
+  rt->preserveWrapperCallback(cx, obj);
+}
+
 bool Zone::init() {
   regExps_.ref() = make_unique<RegExpZone>(this);
   return !!regExps_.ref();
