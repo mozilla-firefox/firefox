@@ -2729,8 +2729,7 @@ nsDisplayItem::nsDisplayItem(nsDisplayListBuilder* aBuilder, nsIFrame* aFrame,
                    aBuilder->GetCurrentFrameOffsetToReferenceFrame();
   SetBuildingRect(visible);
 
-  const nsStyleDisplay* disp = mFrame->StyleDisplay();
-  if (mFrame->BackfaceIsHidden(disp)) {
+  if (mFrame->BackfaceIsHidden()) {
     mItemFlags += ItemFlag::BackfaceHidden;
   }
   if (mFrame->Combines3DTransformWithAncestors()) {
