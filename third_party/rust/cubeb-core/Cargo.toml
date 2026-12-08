@@ -10,8 +10,9 @@
 # See Cargo.toml.orig for the original contents.
 
 [package]
+edition = "2021"
 name = "cubeb-core"
-version = "0.34.1"
+version = "0.39.0"
 authors = ["Dan Glastonbury <dglastonbury@mozilla.com>"]
 build = "build.rs"
 autolib = false
@@ -28,13 +29,13 @@ keywords = ["cubeb"]
 categories = ["api-bindings"]
 license = "ISC"
 repository = "https://github.com/mozilla/cubeb-rs"
-resolver = "2"
 
 [badges.circle-ci]
 repository = "mozilla/cubeb-rs"
 
 [features]
 gecko-in-tree = ["cubeb-sys/gecko-in-tree"]
+no-private-apis-in-coreaudio = ["cubeb-sys/no-private-apis-in-coreaudio"]
 
 [lib]
 name = "cubeb_core"
@@ -44,7 +45,7 @@ path = "src/lib.rs"
 version = "1.2.0"
 
 [dependencies.cubeb-sys]
-version = "0.34"
+version = "0.39"
 
 [build-dependencies.cc]
 version = "1.1.30"

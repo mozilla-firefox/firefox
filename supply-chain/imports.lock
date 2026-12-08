@@ -155,6 +155,34 @@ user-id = 5946
 user-login = "jrmuizel"
 user-name = "Jeff Muizelaar"
 
+[[publisher.cubeb]]
+version = "0.39.0"
+when = "2026-12-08"
+user-id = 1258
+user-login = "padenot"
+user-name = "Paul Adenot"
+
+[[publisher.cubeb-backend]]
+version = "0.39.0"
+when = "2026-12-08"
+user-id = 1258
+user-login = "padenot"
+user-name = "Paul Adenot"
+
+[[publisher.cubeb-core]]
+version = "0.39.0"
+when = "2026-12-08"
+user-id = 1258
+user-login = "padenot"
+user-name = "Paul Adenot"
+
+[[publisher.cubeb-sys]]
+version = "0.39.0"
+when = "2026-12-08"
+user-id = 1258
+user-login = "padenot"
+user-name = "Paul Adenot"
+
 [[publisher.derive_arbitrary]]
 version = "1.4.1"
 when = "2024-11-05"

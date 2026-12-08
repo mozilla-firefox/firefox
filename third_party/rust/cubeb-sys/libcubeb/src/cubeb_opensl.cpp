@@ -24,6 +24,7 @@
 #endif
 #include "android/cubeb-output-latency.h"
 #include "cubeb-internal.h"
+#include "cubeb-jni.h"
 #include "cubeb/cubeb.h"
 #include "cubeb_android.h"
 #include "cubeb_array_queue.h"
@@ -78,7 +79,7 @@ struct cubeb_stream {
   uint32_t framesize;
   /* Total number of played frames.
    * Synchronized by stream::mutex lock. */
-  long written;
+  int64_t written;
   /* Flag indicating draining. Synchronized
    * by stream::mutex lock. */
   int draining;
@@ -852,6 +853,47 @@ opensl_get_max_channel_count(cubeb * ctx, uint32_t * max_channels)
   return CUBEB_OK;
 }
 
+static int
+opensl_get_min_latency(cubeb * ctx, cubeb_stream_params params,
+                       uint32_t * latency_frames)
+{
+  XASSERT(ctx && latency_frames);
+  output_latency_function * ol = ctx->p_output_latency_function;
+  if (!ol || !ol->from_jni) {
+    return CUBEB_ERROR_NOT_SUPPORTED;
+  }
+
+  uint32_t frames = 0;
+  int r = cubeb_get_output_frames_per_buffer_from_jni(ol->from_jni, &frames);
+  if (r != CUBEB_OK) {
+    return r;
+  }
+
+  *latency_frames = frames;
+  LOG("opensl_get_min_latency: %u frames", *latency_frames);
+  return CUBEB_OK;
+}
+
+static int
+opensl_get_preferred_sample_rate(cubeb * ctx, uint32_t * rate)
+{
+  XASSERT(ctx && rate);
+  output_latency_function * ol = ctx->p_output_latency_function;
+  if (!ol || !ol->from_jni) {
+    return CUBEB_ERROR_NOT_SUPPORTED;
+  }
+
+  uint32_t sample_rate = 0;
+  int r = cubeb_get_output_sample_rate_from_jni(ol->from_jni, &sample_rate);
+  if (r != CUBEB_OK) {
+    return r;
+  }
+
+  *rate = sample_rate;
+  LOG("opensl_get_preferred_sample_rate: %uHz", *rate);
+  return CUBEB_OK;
+}
+
 static void
 opensl_destroy(cubeb * ctx)
 {
@@ -1058,7 +1100,9 @@ opensl_configure_capture(cubeb_stream * stm, cubeb_stream_params * params)
           LOG("Failed to create recorder, not trying other input"
               " rate. Error code: %u",
               res);
-          return CUBEB_ERROR;
+          return res == SL_RESULT_PERMISSION_DENIED
+                     ? CUBEB_ERROR_PERMISSION_DENIED
+                     : CUBEB_ERROR;
         }
         // It's always possible to use int16 regardless of the Android version.
         // However if compiling for older Android version, it's possible to
@@ -1118,7 +1162,8 @@ opensl_configure_capture(cubeb_stream * stm, cubeb_stream_params * params)
   res = (*stm->recorderObj)->Realize(stm->recorderObj, SL_BOOLEAN_FALSE);
   if (res != SL_RESULT_SUCCESS) {
     LOG("Failed to realize recorder. Error code: %u", res);
-    return CUBEB_ERROR;
+    return res == SL_RESULT_PERMISSION_DENIED ? CUBEB_ERROR_PERMISSION_DENIED
+                                              : CUBEB_ERROR;
   }
   // get the record interface
   res = (*stm->recorderObj)
@@ -1529,6 +1574,12 @@ opensl_stream_init(cubeb * ctx, cubeb_stream ** stream,
     return r;
   }
 
+#if defined(__ANDROID__)
+  if (input_stream_params && cubeb_jni_record_audio_permission_denied()) {
+    return CUBEB_ERROR_PERMISSION_DENIED;
+  }
+#endif
+
   stm = reinterpret_cast<cubeb_stream *>(calloc(1, sizeof(*stm)));
   XASSERT(stm);
 
@@ -1856,12 +1907,12 @@ opensl_stream_get_position(cubeb_stream * stm, uint64_t * position)
   uint64_t samplerate = stm->user_output_rate;
   uint32_t output_latency = stm->output_latency_ms;
 
-  XASSERT(stm->written >= 0);
   XASSERT(stm->user_output_rate > 0);
   XASSERT(stm->output_configured_rate > 0);
   pthread_mutex_lock(&stm->mutex);
-  int64_t maximum_position = stm->written * (int64_t)stm->user_output_rate /
-                             stm->output_configured_rate;
+  XASSERT(stm->written >= 0);
+  int64_t maximum_position =
+      stm->written * stm->user_output_rate / stm->output_configured_rate;
   pthread_mutex_unlock(&stm->mutex);
   XASSERT(maximum_position >= 0);
 
@@ -1934,8 +1985,8 @@ struct cubeb_ops const opensl_ops = {
     .init = opensl_init,
     .get_backend_id = opensl_get_backend_id,
     .get_max_channel_count = opensl_get_max_channel_count,
-    .get_min_latency = nullptr,
-    .get_preferred_sample_rate = nullptr,
+    .get_min_latency = opensl_get_min_latency,
+    .get_preferred_sample_rate = opensl_get_preferred_sample_rate,
     .get_supported_input_processing_params = nullptr,
     .enumerate_devices = nullptr,
     .device_collection_destroy = nullptr,

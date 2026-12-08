@@ -9150,6 +9150,34 @@ user-id = 6743 # Ed Page (epage)
 start = "2022-04-15"
 end = "2025-08-21"
 
+[[trusted.cubeb]]
+criteria = "safe-to-deploy"
+user-id = 1258 # Paul Adenot (padenot)
+start = "2026-12-08"
+end = "2027-12-07"
+notes = "Mozilla-developed package."
+
+[[trusted.cubeb-backend]]
+criteria = "safe-to-deploy"
+user-id = 1258 # Paul Adenot (padenot)
+start = "2026-12-08"
+end = "2027-12-07"
+notes = "Mozilla-developed package."
+
+[[trusted.cubeb-core]]
+criteria = "safe-to-deploy"
+user-id = 1258 # Paul Adenot (padenot)
+start = "2026-12-08"
+end = "2027-12-07"
+notes = "Mozilla-developed package."
+
+[[trusted.cubeb-sys]]
+criteria = "safe-to-deploy"
+user-id = 1258 # Paul Adenot (padenot)
+start = "2026-12-08"
+end = "2027-12-07"
+notes = "Mozilla-developed package."
+
 [[trusted.derive_arbitrary]]
 criteria = "safe-to-deploy"
 user-id = 1139 # Manish Goregaokar (Manishearth)
