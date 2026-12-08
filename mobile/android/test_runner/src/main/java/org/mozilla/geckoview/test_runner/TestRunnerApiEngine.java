@@ -3,6 +3,7 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 
 package org.mozilla.geckoview.test_runner;
 
+import android.annotation.SuppressLint;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -41,6 +42,8 @@ public class TestRunnerApiEngine implements WebExtension.MessageDelegate {
     mImpl = impl;
   }
 
+  // The logged API call is test harness output that CI logcat should always show.
+  @SuppressLint("LogConditional")
   @SuppressWarnings("unchecked")
   private GeckoResult<Object> handleMessage(final JSONObject message) throws JSONException {
     final String type = message.getString("type");
