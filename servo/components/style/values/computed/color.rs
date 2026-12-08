@@ -72,20 +72,9 @@ impl Color {
                 color_function.resolve_to_absolute(current_color)
             },
             Self::CurrentColor => *current_color,
-            Self::ColorMix(ref mix) => {
-                use crate::color::mix;
-
-                mix::mix_many(
-                    mix.interpolation,
-                    mix.items.iter().map(|item| {
-                        mix::ColorMixItem::new(
-                            item.color.resolve_to_absolute(current_color),
-                            item.percentage.0,
-                        )
-                    }),
-                    mix.kind,
-                )
-            },
+            Self::ColorMix(ref mix) => mix
+                .mix_resolved(|color| Some(color.resolve_to_absolute(current_color)))
+                .unwrap_or(AbsoluteColor::TRANSPARENT_BLACK),
             Self::ContrastColor(ref c) => {
                 let bg_color = c.resolve_to_absolute(current_color);
                 if Self::contrast_ratio(&bg_color, &AbsoluteColor::BLACK)

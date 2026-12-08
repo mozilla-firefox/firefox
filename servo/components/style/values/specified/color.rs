@@ -751,24 +751,12 @@ impl Color {
     ///   https://drafts.csswg.org/css-color-5/#absolute-color
     /// Returns None if the specified color is not valid as an absolute color.
     pub fn resolve_to_absolute(&self, context: Option<&Context>) -> Result<AbsoluteColor, ()> {
-        use crate::values::specified::percentage::ToPercentage;
-
         match self {
             Self::Absolute(c) => Ok(c.color),
             Self::ColorFunction(ref color_function) => color_function.resolve_to_absolute(context),
-            Self::ColorMix(ref mix) => {
-                use crate::color::mix;
-
-                let mut items = ColorMixItemList::with_capacity(mix.items.len());
-                for item in mix.items.iter() {
-                    items.push(mix::ColorMixItem::new(
-                        item.color.resolve_to_absolute(context)?,
-                        item.percentage.to_percentage().ok_or(())?,
-                    ))
-                }
-
-                Ok(mix::mix_many(mix.interpolation, items, mix.kind))
-            },
+            Self::ColorMix(ref mix) => mix
+                .mix_resolved(|color| color.resolve_to_absolute(context).ok())
+                .ok_or(()),
             _ => Err(()),
         }
     }

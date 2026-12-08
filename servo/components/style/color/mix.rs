@@ -5,7 +5,6 @@
 //! Color mixing/interpolation.
 
 use super::{AbsoluteColor, ColorFlags, ColorSpace};
-use crate::color::ColorMixItemList;
 use crate::derives::*;
 use crate::parser::{Parse, ParserContext};
 use crate::values::generics::color::ColorMixKind;
@@ -168,11 +167,9 @@ impl ColorMixItem {
 /// Mix N colors into one (left-to-right fold).
 pub fn mix_many(
     interpolation: ColorInterpolationMethod,
-    items: impl IntoIterator<Item = ColorMixItem>,
+    items: &[ColorMixItem],
     kind: ColorMixKind,
 ) -> AbsoluteColor {
-    let items = items.into_iter().collect::<ColorMixItemList<_>>();
-
     // Match the behavior when the sum of weights equal 0.
     if items.is_empty() {
         return AbsoluteColor::TRANSPARENT_BLACK.to_color_space(interpolation.space);
@@ -260,6 +257,24 @@ pub fn mix_many(
     } else {
         result
     }
+}
+
+/// Mix `color` into `accumulated` as a single interpolation step.
+#[inline]
+pub(crate) fn interpolation_step(
+    interpolation: ColorInterpolationMethod,
+    accumulated: AbsoluteColor,
+    color: AbsoluteColor,
+    weight: f32,
+) -> AbsoluteColor {
+    mix_many(
+        interpolation,
+        &[
+            ColorMixItem::new(accumulated, 1.0 - weight),
+            ColorMixItem::new(color, weight),
+        ],
+        ColorMixKind::Weighted,
+    )
 }
 
 /// What the outcome of each component should be in a mix result.
