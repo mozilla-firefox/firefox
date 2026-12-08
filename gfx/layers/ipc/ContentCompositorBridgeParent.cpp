@@ -6,7 +6,6 @@
 
 #include <stdint.h>  // for uint64_t
 
-#include "apz/src/APZCTreeManager.h"  // for APZCTreeManager
 #include "gfxUtils.h"
 #ifdef XP_WIN
 #  include "mozilla/gfx/DeviceManagerDx.h"  // for DeviceManagerDx
@@ -17,7 +16,6 @@
 #include "mozilla/StaticPrefs_dom.h"
 #include "mozilla/StaticPtr.h"
 #include "mozilla/layers/APZCTreeManagerParent.h"  // for APZCTreeManagerParent
-#include "mozilla/layers/APZUpdater.h"             // for APZUpdater
 #include "mozilla/layers/AnimationHelper.h"  // for CompositorAnimationStorage
 #include "mozilla/layers/AsyncImagePipelineManager.h"
 #include "mozilla/layers/CompositorManagerParent.h"
@@ -62,37 +60,20 @@ ContentCompositorBridgeParent::AllocPAPZCTreeManagerParent(
   return CompositorBridgeParent::WithIndirectLayerTreesLock(
       [&](const StaticMonitorAutoLock& aProofOfLock)
           -> already_AddRefed<PAPZCTreeManagerParent> {
+        MOZ_ASSERT(CompositorThreadHolder::IsInCompositorThread());
+
         CompositorBridgeParent::LayerTreeState& state =
             CompositorBridgeParent::EnsureLayerTreeStateUnderLock(aLayersId,
                                                                   aProofOfLock);
 
-        // If the widget has shutdown its compositor, we may not have had a
-        // chance yet to unmap our layers id, and we could get here without a
-        // parent compositor. In this case return an empty APZCTM.
-        if (!state.mParent) {
-          LAYERTREE_LOG(
-              "Layer tree {:x} for content {} has no parent compositor, "
-              "using a dummy APZ tree manager",
-              aLayersId, GetContentId());
-          // Note: we immediately call ClearTree since otherwise the APZCTM will
-          // retain a reference to itself, through the checkerboard observer.
-          LayersId dummyId{0};
-          const bool connectedToWebRender = false;
-          RefPtr<APZCTreeManager> temp = APZCTreeManager::Create(dummyId);
-          RefPtr tempUpdater =
-              MakeRefPtr<APZUpdater>(temp, connectedToWebRender);
-          tempUpdater->ClearTree(dummyId);
-          return MakeAndAddRef<APZCTreeManagerParent>(aLayersId, temp,
-                                                      tempUpdater);
-        }
-
+        // state.mParent can be null when the widget has shutdown its
+        // compositor and we have not had a chance yet to unmap our layers id.
         // If we do not have APZ enabled, we should gracefully fail.
-        if (!state.mParent->GetOptions().UseAPZ()) {
+        if (state.mParent && !state.mParent->GetOptions().UseAPZ()) {
           return nullptr;
         }
 
-        return state.mParent->AllocateAPZCTreeManagerParent(aProofOfLock,
-                                                            aLayersId, state);
+        return MakeAndAddRef<APZCTreeManagerParent>();
       });
 }
 
@@ -118,14 +99,6 @@ already_AddRefed<PAPZParent> ContentCompositorBridgeParent::AllocPAPZParent(
         // tree whose previous controller is still registered.
         previousController = std::move(state.mController);
         state.mController = controller;
-
-        // PAPZCTreeManager is always constructed before the PAPZ actor is;
-        // see BrowserChild::InitAPZState(). But AllocPAPZCTreeManagerParent
-        // does not record the actor in the layer tree state when it returns a
-        // dummy actor, so it can still be null here.
-        if (state.mApzcTreeManagerParent) {
-          controller->SetAPZCTreeManagerParent(state.mApzcTreeManagerParent);
-        }
       });
 
   if (previousController) {

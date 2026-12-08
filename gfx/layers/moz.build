@@ -399,7 +399,6 @@ UNIFIED_SOURCES += [
     "ipc/APZBridgeParent.cpp",
     "ipc/APZChild.cpp",
     "ipc/APZCTreeManagerChild.cpp",
-    "ipc/APZCTreeManagerParent.cpp",
     "ipc/CanvasChild.cpp",
     "ipc/CanvasTranslator.cpp",
     "ipc/CompositableForwarder.cpp",

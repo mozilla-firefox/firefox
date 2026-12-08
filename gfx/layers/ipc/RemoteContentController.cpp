@@ -11,10 +11,11 @@
 #include "mozilla/dom/BrowserParent.h"
 #include "mozilla/gfx/GPUProcessManager.h"
 #include "mozilla/layers/APZCCallbackHelper.h"
-#include "mozilla/layers/APZCTreeManagerParent.h"
 #include "mozilla/layers/APZThreadUtils.h"
+#include "mozilla/layers/APZUpdater.h"
 #include "mozilla/layers/CompositorBridgeParent.h"
 #include "mozilla/layers/DoubleTapToZoom.h"
+#include "mozilla/layers/IAPZCTreeManager.h"
 #include "mozilla/layers/MatrixMessage.h"
 #include "nsThreadUtils.h"
 #ifdef MOZ_WIDGET_ANDROID
@@ -40,97 +41,132 @@ RemoteContentController::~RemoteContentController() = default;
 mozilla::ipc::IPCResult RemoteContentController::RecvZoomToRect(
     const ScrollableLayerGuid& aGuid, const ZoomTarget& aZoomTarget,
     const uint32_t& aFlags) {
-  if (!mAPZCTreeManagerParent) {
-    return IPC_OK();
-  }
-
-  if (!mAPZCTreeManagerParent->RecvZoomToRect(aGuid, aZoomTarget, aFlags)) {
+  if (!IsGuidValid(aGuid)) {
     return IPC_FAIL_NO_REASON(this);
   }
 
+  RefPtr<IAPZCTreeManager> treeManager;
+  RefPtr<APZUpdater> updater;
+  if (!CompositorBridgeParent::GetAPZCTreeManagerAndUpdater(
+          mLayersId, treeManager, updater)) {
+    return IPC_OK();
+  }
+
+  updater->RunOnUpdaterThread(
+      aGuid.mLayersId,
+      NewRunnableMethod<ScrollableLayerGuid, ZoomTarget, uint32_t>(
+          "layers::IAPZCTreeManager::ZoomToRect", treeManager,
+          &IAPZCTreeManager::ZoomToRect, aGuid, aZoomTarget, aFlags));
   return IPC_OK();
 }
 
 mozilla::ipc::IPCResult RemoteContentController::RecvContentReceivedInputBlock(
     const uint64_t& aInputBlockId, const bool& aPreventDefault) {
-  if (!mAPZCTreeManagerParent) {
+  RefPtr<IAPZCTreeManager> treeManager;
+  RefPtr<APZUpdater> updater;
+  if (!CompositorBridgeParent::GetAPZCTreeManagerAndUpdater(
+          mLayersId, treeManager, updater)) {
     return IPC_OK();
   }
 
-  if (!mAPZCTreeManagerParent->RecvContentReceivedInputBlock(aInputBlockId,
-                                                             aPreventDefault)) {
-    return IPC_FAIL_NO_REASON(this);
-  }
-
+  updater->RunOnUpdaterThread(
+      mLayersId, NewRunnableMethod<uint64_t, bool>(
+                     "layers::IAPZCTreeManager::ContentReceivedInputBlock",
+                     treeManager, &IAPZCTreeManager::ContentReceivedInputBlock,
+                     aInputBlockId, aPreventDefault));
   return IPC_OK();
 }
 
 mozilla::ipc::IPCResult RemoteContentController::RecvSetTargetAPZC(
     const uint64_t& aInputBlockId, nsTArray<ScrollableLayerGuid>&& aTargets) {
-  if (!mAPZCTreeManagerParent) {
+  for (const auto& guid : aTargets) {
+    if (!IsGuidValid(guid)) {
+      return IPC_FAIL_NO_REASON(this);
+    }
+  }
+
+  RefPtr<IAPZCTreeManager> treeManager;
+  RefPtr<APZUpdater> updater;
+  if (!CompositorBridgeParent::GetAPZCTreeManagerAndUpdater(
+          mLayersId, treeManager, updater)) {
     return IPC_OK();
   }
 
-  if (!mAPZCTreeManagerParent->RecvSetTargetAPZC(aInputBlockId,
-                                                 std::move(aTargets))) {
-    return IPC_FAIL_NO_REASON(this);
-  }
-
+  updater->RunOnUpdaterThread(
+      mLayersId,
+      NewRunnableMethod<uint64_t,
+                        StoreCopyPassByRRef<nsTArray<ScrollableLayerGuid>>>(
+          "layers::IAPZCTreeManager::SetTargetAPZC", treeManager,
+          &IAPZCTreeManager::SetTargetAPZC, aInputBlockId,
+          std::move(aTargets)));
   return IPC_OK();
 }
 
 mozilla::ipc::IPCResult RemoteContentController::RecvUpdateZoomConstraints(
     const ScrollableLayerGuid& aGuid,
     const Maybe<ZoomConstraints>& aConstraints) {
-  if (!mAPZCTreeManagerParent) {
-    return IPC_OK();
-  }
-
-  if (!mAPZCTreeManagerParent->RecvUpdateZoomConstraints(aGuid, aConstraints)) {
+  if (!IsGuidValid(aGuid)) {
     return IPC_FAIL_NO_REASON(this);
   }
 
+  if (RefPtr<IAPZCTreeManager> treeManager =
+          CompositorBridgeParent::GetAPZCTreeManager(mLayersId)) {
+    treeManager->UpdateZoomConstraints(aGuid, aConstraints);
+  }
   return IPC_OK();
 }
 
 mozilla::ipc::IPCResult RemoteContentController::RecvSetAllowedTouchBehavior(
     const uint64_t& aInputBlockId, nsTArray<TouchBehaviorFlags>&& aValues) {
-  if (!mAPZCTreeManagerParent) {
+  RefPtr<IAPZCTreeManager> treeManager;
+  RefPtr<APZUpdater> updater;
+  if (!CompositorBridgeParent::GetAPZCTreeManagerAndUpdater(
+          mLayersId, treeManager, updater)) {
     return IPC_OK();
   }
 
-  if (!mAPZCTreeManagerParent->RecvSetAllowedTouchBehavior(
-          aInputBlockId, std::move(aValues))) {
-    return IPC_FAIL_NO_REASON(this);
-  }
-
+  updater->RunOnUpdaterThread(
+      mLayersId,
+      NewRunnableMethod<uint64_t,
+                        StoreCopyPassByRRef<nsTArray<TouchBehaviorFlags>>>(
+          "layers::IAPZCTreeManager::SetAllowedTouchBehavior", treeManager,
+          &IAPZCTreeManager::SetAllowedTouchBehavior, aInputBlockId,
+          std::move(aValues)));
   return IPC_OK();
 }
 
 mozilla::ipc::IPCResult RemoteContentController::RecvStartScrollbarDrag(
     const ScrollableLayerGuid& aGuid, const AsyncDragMetrics& aDragMetrics) {
-  if (!mAPZCTreeManagerParent) {
-    return IPC_OK();
-  }
-
-  if (!mAPZCTreeManagerParent->RecvStartScrollbarDrag(aGuid, aDragMetrics)) {
+  if (!IsGuidValid(aGuid)) {
     return IPC_FAIL_NO_REASON(this);
   }
 
+  RefPtr<IAPZCTreeManager> treeManager;
+  RefPtr<APZUpdater> updater;
+  if (!CompositorBridgeParent::GetAPZCTreeManagerAndUpdater(
+          mLayersId, treeManager, updater)) {
+    return IPC_OK();
+  }
+
+  updater->RunOnUpdaterThread(
+      aGuid.mLayersId,
+      NewRunnableMethod<ScrollableLayerGuid, AsyncDragMetrics>(
+          "layers::IAPZCTreeManager::StartScrollbarDrag", treeManager,
+          &IAPZCTreeManager::StartScrollbarDrag, aGuid, aDragMetrics));
   return IPC_OK();
 }
 
 mozilla::ipc::IPCResult
 RemoteContentController::RecvNotifyApzAwareListenerAdded(
     const ScrollableLayerGuid& aGuid) {
-  if (!mAPZCTreeManagerParent) {
-    return IPC_OK();
-  }
-
-  if (!mAPZCTreeManagerParent->RecvNotifyApzAwareListenerAdded(aGuid)) {
+  if (!IsGuidValid(aGuid)) {
     return IPC_FAIL_NO_REASON(this);
   }
 
+  if (RefPtr<IAPZCTreeManager> treeManager =
+          CompositorBridgeParent::GetAPZCTreeManager(mLayersId)) {
+    treeManager->NotifyApzAwareListenerAdded(aGuid);
+  }
   return IPC_OK();
 }
 
@@ -657,7 +693,6 @@ void RemoteContentController::ActorDestroy(ActorDestroyReason aWhy) {
   // This controller could possibly be kept alive longer after this
   // by a RefPtr, but it is no longer valid to send messages.
   mCanSend = false;
-  mAPZCTreeManagerParent = nullptr;
 }
 
 void RemoteContentController::Destroy() {
@@ -674,12 +709,15 @@ mozilla::ipc::IPCResult RemoteContentController::RecvDestroy() {
   return IPC_OK();
 }
 
-void RemoteContentController::SetAPZCTreeManagerParent(
-    APZCTreeManagerParent* aAPZCTreeManagerParent) {
-  mAPZCTreeManagerParent = aAPZCTreeManagerParent;
-}
-
 bool RemoteContentController::IsRemote() { return true; }
+
+bool RemoteContentController::IsGuidValid(const ScrollableLayerGuid& aGuid) {
+  if (aGuid.mLayersId != mLayersId) {
+    NS_ERROR("Unexpected layers id");
+    return false;
+  }
+  return true;
+}
 
 }  // namespace layers
 }  // namespace mozilla
