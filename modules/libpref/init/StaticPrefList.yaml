@@ -7881,6 +7881,8 @@
   type: RelaxedAtomicBool
 #if defined(XP_MACOSX) || defined(XP_WIN)
   value: true
+#elif defined(MOZ_WAYLAND) && defined(NIGHTLY_BUILD)
+  value: true
 #else
   value: false
 #endif
