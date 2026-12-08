@@ -19,11 +19,11 @@ static nscoord GetInlineIntrinsicISizeMarginBorderPadding(
   // clamp negative calc() to 0
   nscoord mbp = std::max(stylePadding->mPadding.Get(aSide).Resolve(0), 0);
   if (margin->IsLengthPercentage()) {
-    mbp += margin->AsLengthPercentage().Resolve(0);
+    mbp = NSCoordSaturatingAdd(mbp, margin->AsLengthPercentage().Resolve(0));
   } else {
     MOZ_ASSERT(margin->IsAuto(), "Didn't resolve anchor functions first?");
   }
-  return mbp + styleBorder->GetComputedBorderWidth(aSide);
+  return NSCoordSaturatingAdd(mbp, styleBorder->GetComputedBorderWidth(aSide));
 }
 
 template <typename ISizeData, typename F>
@@ -55,7 +55,7 @@ void nsContainerFrame::DoInlineIntrinsicISize(ISizeData* aData,
     const nscoord startMBP =
         GetInlineIntrinsicISizeMarginBorderPadding(this, startSide);
     if (MOZ_LIKELY(sliceBreak)) {
-      aData->mCurrentLine += startMBP;
+      aData->AddToCurrentLineSize(startMBP);
     } else {
       cloneMBP = startMBP;
     }
@@ -64,8 +64,8 @@ void nsContainerFrame::DoInlineIntrinsicISize(ISizeData* aData,
   const nscoord endMBP =
       GetInlineIntrinsicISizeMarginBorderPadding(this, endSide);
   if (MOZ_UNLIKELY(!sliceBreak)) {
-    cloneMBP += endMBP;
-    aData->mCurrentLine += cloneMBP;
+    cloneMBP = NSCoordSaturatingAdd(cloneMBP, endMBP);
+    aData->AddToCurrentLineSize(cloneMBP);
   }
 
   const LineListIterator* savedLine = aData->mLine;
@@ -98,7 +98,7 @@ void nsContainerFrame::DoInlineIntrinsicISize(ISizeData* aData,
   // continuation, in which case that continuation should handle
   // the endSide border.
   if (MOZ_LIKELY(!lastInFlow->GetNextContinuation() && sliceBreak)) {
-    aData->mCurrentLine += endMBP;
+    aData->AddToCurrentLineSize(endMBP);
   }
 }
 

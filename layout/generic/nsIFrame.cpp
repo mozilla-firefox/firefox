@@ -6663,7 +6663,7 @@ void nsIFrame::InlineMinISizeData::DefaultAddInlineMinISize(nsIFrame* aFrame,
   }
   mTrailingWhitespace = 0;
   mSkipWhitespace = false;
-  mCurrentLine += aISize;
+  AddToCurrentLineSize(aISize);
   mAtStartOfLine = false;
   if (mayBreak) {
     OptionallyBreak();
@@ -6671,7 +6671,7 @@ void nsIFrame::InlineMinISizeData::DefaultAddInlineMinISize(nsIFrame* aFrame,
 }
 
 void nsIFrame::InlinePrefISizeData::DefaultAddInlinePrefISize(nscoord aISize) {
-  mCurrentLine = NSCoordSaturatingAdd(mCurrentLine, aISize);
+  AddToCurrentLineSize(aISize);
   mTrailingWhitespace = 0;
   mSkipWhitespace = false;
   mLineIsEmpty = false;
