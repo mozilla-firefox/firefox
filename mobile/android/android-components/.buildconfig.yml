@@ -75,6 +75,7 @@ projects:
     publish: true
     upstream_dependencies:
     - components:browser-state
+    - components:compose-base
     - components:concept-awesomebar
     - components:concept-base
     - components:concept-engine
@@ -92,6 +93,8 @@ projects:
     - components:support-test
     - components:support-utils
     - components:tooling-lint
+    - components:ui-colors
+    - components:ui-icons
   components:browser-menu:
     description: A customizable menu for browsers.
     path: components/browser/menu
@@ -1711,6 +1714,7 @@ projects:
     - components:browser-icons
     - components:browser-state
     - components:browser-storage-sync
+    - components:compose-base
     - components:concept-awesomebar
     - components:concept-base
     - components:concept-engine
@@ -1732,6 +1736,8 @@ projects:
     - components:support-test
     - components:support-utils
     - components:tooling-lint
+    - components:ui-colors
+    - components:ui-icons
   components:feature-tab-collections:
     description: Feature implementation for saving, restoring and organizing collections
       of tabs.

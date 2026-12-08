@@ -33,6 +33,7 @@ import androidx.compose.ui.util.trace
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.createTab
+import mozilla.components.compose.base.favicon.Favicon
 import mozilla.components.compose.base.theme.information
 import mozilla.components.compose.base.utils.LocalUnderTest
 import mozilla.components.compose.base.utils.inComposePreview

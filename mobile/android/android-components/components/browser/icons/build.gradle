@@ -35,6 +35,7 @@ tasks.matching { it.name.startsWith("explodeAssetSource") }.configureEach { t ->
 }
 
 dependencies {
+    api project(':components:compose-base')
     api project(':components:service-merino-manifest')
     api project(':components:support-images')
 

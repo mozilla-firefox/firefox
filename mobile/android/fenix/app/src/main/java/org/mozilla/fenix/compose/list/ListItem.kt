@@ -64,10 +64,10 @@ import mozilla.components.compose.base.badge.BADGE_SIZE_SMALL
 import mozilla.components.compose.base.badge.BadgedIcon
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.button.RadioButton
+import mozilla.components.compose.base.favicon.Favicon
 import mozilla.components.compose.base.modifier.thenConditional
 import mozilla.components.compose.base.theme.information
 import mozilla.components.ui.icons.R as iconsR
-import org.mozilla.fenix.compose.Favicon
 import org.mozilla.fenix.theme.FirefoxTheme
 
 private val LIST_ITEM_HEIGHT = 56.dp
@@ -156,6 +156,7 @@ fun TextListItem(
  * @param label The label in the list item.
  * @param url Website [url] for which the favicon will be shown.
  * @param modifier [Modifier] to be applied to the layout.
+ * @param isPrivate Whether or not a private request should be used to download the favicon.
  * @param faviconShape The shape used to clip the favicon. Defaults to a slightly rounded rectangle.
  * @param labelModifier [Modifier] to be applied to the label.
  * @param description An optional description text below the label.
@@ -174,6 +175,7 @@ fun FaviconListItem(
     label: String,
     url: String,
     modifier: Modifier = Modifier,
+    isPrivate: Boolean = false,
     faviconShape: Shape = RoundedCornerShape(2.dp),
     labelModifier: Modifier = Modifier,
     description: String? = null,
@@ -207,6 +209,7 @@ fun FaviconListItem(
                     url = url,
                     size = ICON_SIZE,
                     shape = faviconShape,
+                    isPrivate = isPrivate,
                 )
             }
         },
@@ -457,6 +460,7 @@ fun RadioButtonListItem(
  * @param url Website [url] for which the favicon will be shown.
  * @param isSelected The selected state of the item.
  * @param modifier [Modifier] to be applied to the layout.
+ * @param isPrivate Whether or not a private request should be used to download the favicon.
  * @param description An optional description text below the label.
  * @param faviconPainter Optional painter to use when fetching a new favicon is unnecessary.
  * @param onClick Called when the user clicks on the item.
@@ -473,6 +477,7 @@ fun SelectableFaviconListItem(
     url: String,
     isSelected: Boolean,
     modifier: Modifier = Modifier,
+    isPrivate: Boolean = false,
     description: String? = null,
     faviconPainter: Painter? = null,
     onClick: (() -> Unit)? = null,
@@ -500,7 +505,11 @@ fun SelectableFaviconListItem(
                             modifier = Modifier.size(ICON_SIZE),
                         )
                     } else {
-                        Favicon(url = url, size = ICON_SIZE)
+                        Favicon(
+                            url = url,
+                            size = ICON_SIZE,
+                            isPrivate = isPrivate,
+                        )
                     }
                 },
             )
