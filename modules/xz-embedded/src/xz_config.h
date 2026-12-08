@@ -39,7 +39,7 @@
 
 #include "xz.h"
 
-#define kmalloc(size, flags) malloc(size)
+#define kmalloc_obj(type) malloc(sizeof(type))
 #define kfree(ptr) free(ptr)
 #define vmalloc(size) malloc(size)
 #define vfree(ptr) free(ptr)
@@ -50,7 +50,6 @@
 #ifndef min
 #	define min(x, y) ((x) < (y) ? (x) : (y))
 #endif
-#define min_t(type, x, y) min(x, y)
 
 #ifndef fallthrough
 #	if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311

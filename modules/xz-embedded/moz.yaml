@@ -10,8 +10,8 @@ origin:
 
   url: https://tukaani.org/xz/embedded.html
 
-  release: ae63ae3a36ed01724674e8f3d750dc47bf125410 (2024-12-30T09:57:47Z).
-  revision: ae63ae3a36ed01724674e8f3d750dc47bf125410
+  release: 52f2742ffcc8e19ad8fed94c03b8b16337b28bd0 (2026-11-20T15:33:06Z).
+  revision: 52f2742ffcc8e19ad8fed94c03b8b16337b28bd0
 
   license: 0BSD
   license-file: COPYING
