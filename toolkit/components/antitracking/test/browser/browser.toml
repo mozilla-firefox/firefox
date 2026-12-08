@@ -167,6 +167,9 @@ support-files = ["localStorageEvents.html"]
 
 ["browser_partitionedMessaging.js"]
 
+["browser_partitionedPopupIframe.js"]
+support-files = ["cookies.sjs"]
+
 ["browser_partitionedServiceWorkers.js"]
 skip-if = [
   "debug", # Bug 2046514 - currently crashing on debug
