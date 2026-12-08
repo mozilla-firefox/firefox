@@ -34,4 +34,5 @@ scale(*) == snapshot-empty.yaml empty.yaml
 # instead of leaving the snapshot empty.
 scale(*) == snapshot-perspective-01.yaml empty.yaml
 scale(*) == snapshot-complex-clip.yaml snapshot-complex-clip-ref.yaml
+scale(*) == snapshot-read-before-produce.yaml snapshot-read-before-produce-ref.yaml
 scale(*) == stretch-size-01.yaml stretch-size-01-ref.yaml

@@ -316,6 +316,9 @@ struct IsRoot(bool);
 pub struct Snapshot {
     key: SnapshotImageKey,
     size: LayoutSize,
+    /// True if the snapshot was referenced by an image before the stacking
+    /// context producing it was parsed.
+    forward_declared: bool,
 }
 
 pub struct YamlFrameReader {
@@ -774,8 +777,18 @@ impl YamlFrameReader {
                     }
                     ("snapshot", args, _) => {
                         let snapshot = self.snapshots
-                            .get(args[0])
-                            .expect("Missing snapshot");
+                            .entry(args[0].to_string())
+                            .or_insert_with(|| {
+                                let key = SnapshotImageKey(wrench.api.generate_image_key());
+                                let mut txn = Transaction::new();
+                                txn.add_snapshot_image(key);
+                                wrench.api.send_transaction(wrench.document_id, txn);
+                                Snapshot {
+                                    key,
+                                    size: item["bounds"].as_rect().map_or(LayoutSize::zero(), |r| r.size()),
+                                    forward_declared: true,
+                                }
+                            });
                         return (
                             snapshot.key.as_image(),
                             snapshot.size,
@@ -2181,15 +2194,22 @@ impl YamlFrameReader {
             let area = yaml["area"].as_rect().unwrap_or(bounds);
             let detached = yaml["detached"].as_bool().unwrap_or(false);
 
-            let key = SnapshotImageKey(wrench.api.generate_image_key());
+            let key = match self.snapshots.get(name) {
+                Some(snapshot) if snapshot.forward_declared => snapshot.key,
+                _ => {
+                    let key = SnapshotImageKey(wrench.api.generate_image_key());
+                    let mut txn = Transaction::new();
+                    txn.add_snapshot_image(key);
+                    wrench.api.send_transaction(wrench.document_id, txn);
+                    key
+                }
+            };
+
             self.snapshots.insert(name.to_string(), Snapshot {
                 key,
                 size: bounds.size(),
+                forward_declared: false,
             });
-
-            let mut txn = Transaction::new();
-            txn.add_snapshot_image(key);
-            wrench.api.send_transaction(wrench.document_id, txn);
 
             Some(SnapshotInfo { key, area, detached })
         } else {

@@ -475,11 +475,8 @@ impl ImageData {
             }
         }
 
-        if let Some(task_id) = frame_state.image_dependencies.get(&self.key) {
-            frame_state.surface_builder.add_child_render_task(
-                *task_id,
-                frame_state.rg_builder
-            );
+        if !frame_state.add_image_dependency(self.key) {
+            scratch.frame.draws[prim_instance_index.0 as usize].reset();
         }
 
         let mut writer = frame_state.frame_gpu_data.f32.write_blocks(3);
@@ -556,6 +553,9 @@ pub fn prepare_image_quads(
         sampler_kind = kind;
     }
 
+    if !frame_state.add_image_dependency(request.key) {
+        return;
+    }
 
     match image_properties.tiling {
         // Non-tiled (most common) path.
