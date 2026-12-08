@@ -162,6 +162,10 @@ bool TypedArrayObject::ensureHasBuffer(JSContext* cx,
       return false;
     }
   } else {
+    // Interrupt handlers must not move the data of typed arrays in the
+    // interrupted compartment.
+    MOZ_RELEASE_ASSERT(!tarray->compartment()->handlingInterrupt());
+
     buffer = ArrayBufferObject::createZeroed(cx, byteLength);
     if (!buffer) {
       return false;

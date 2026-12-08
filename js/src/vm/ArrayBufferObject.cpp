@@ -1361,6 +1361,9 @@ void ResizableArrayBufferObject::resize(size_t newByteLength) {
   MOZ_ASSERT(isResizable());
   MOZ_ASSERT(newByteLength <= maxByteLength());
 
+  // Interrupt handlers must not resize buffers in the interrupted compartment.
+  MOZ_RELEASE_ASSERT(!compartment()->handlingInterrupt());
+
   // Clear the bytes between `data[newByteLength..oldByteLength]` when
   // shrinking the buffer. We don't need to clear any bytes when growing the
   // buffer, because the new space was either initialized to zero when creating
@@ -1933,6 +1936,10 @@ void ArrayBufferObject::initDataPointer(BufferContents contents) {
 }
 
 void ArrayBufferObject::setDataPointer(BufferContents contents) {
+  // Interrupt handlers must not move the data of buffers in the interrupted
+  // compartment.
+  MOZ_RELEASE_ASSERT(!compartment()->handlingInterrupt());
+
   setFixedSlotTyped(DATA_SLOT, PrivateValue(contents.data()));
   setFlags((flags() & ~KIND_MASK) | contents.kind());
   setFreeInfo(contents);
