@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<video id=v autoplay muted></video>
+<script>
+const b64 = "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZ0DCFUmpZpoq17GDD0JATYCBeFdBgXhEiYhAZAAAAAAAABZUrmumrqTXgQFzxYEBg4EBnIEAhoVWX1ZQOeCGsIFAuoFAI+ODhAJiWgAfQ7Z18+eBAKOWgQAAgIJJg0JAA/AD8gACgAACAABBAKOWgQAoAKSJMGhIgAA/wD/IAAoAAAQAAKOWgQBQgIJJg0JAA/AD8gACgAACAABBAKOmgQB4AIYAAAAAf4B/gQABQYBFAAAAAAAMAAAAZdGvnww9us/gjAA=";
+const data = atob(b64);
+const arr = new Uint8Array(data.length);
+for (let i=0;i<data.length;i++) arr[i]=data.charCodeAt(i);
+const blob = new Blob([arr], {type:'video/webm'});
+v.src = URL.createObjectURL(blob);
+v.play();
+</script>
