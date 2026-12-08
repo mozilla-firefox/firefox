@@ -422,9 +422,7 @@ void gc::GCRuntime::endVerifyPreBarriers() {
         "when snapshot was taken (see above)");
   }
 
-  marker().reset();
-  resetDelayedMarking();
-  resetDeferredWeakMaps();
+  resetMarkingWork();
 
   for (AllZonesIter zone(this); !zone.done(); zone.next()) {
 #  ifdef JS_GC_CONCURRENT_MARKING

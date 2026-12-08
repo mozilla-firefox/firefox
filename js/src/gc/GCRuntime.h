@@ -983,6 +983,7 @@ class GCRuntime {
   void rebuildDelayedMarkingList();
   void appendToDelayedMarkingList(gc::Arena** listTail, gc::Arena* arena);
   void resetDelayedMarking();
+  void resetMarkingWork();
   template <typename F>
   void forEachDelayedMarkingArena(F&& f);
 
