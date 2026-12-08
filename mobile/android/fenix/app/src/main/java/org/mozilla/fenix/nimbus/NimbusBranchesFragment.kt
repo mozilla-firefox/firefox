@@ -8,32 +8,33 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.material3.SnackbarHostState
 import androidx.fragment.app.Fragment
+import androidx.fragment.compose.content
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import mozilla.components.lib.state.ext.consumeFrom
+import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.fragmentStore
-import mozilla.components.service.nimbus.R as nimbusR
 import mozilla.components.support.base.log.logger.Logger
 import org.mozilla.fenix.R
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.ext.hideToolbar
 import org.mozilla.fenix.ext.navigateWithBreadcrumb
 import org.mozilla.fenix.ext.requireComponents
-import org.mozilla.fenix.ext.showToolbar
 import org.mozilla.fenix.nimbus.controller.NimbusBranchesController
-import org.mozilla.fenix.nimbus.view.NimbusBranchesView
+import org.mozilla.fenix.nimbus.view.NimbusBranchesScreen
 import org.mozilla.fenix.snackbar.FenixSnackbarDelegate
+import org.mozilla.fenix.theme.FirefoxTheme
 
 /** A fragment to show the branches of a Nimbus experiment. */
 class NimbusBranchesFragment : Fragment(), SystemInsetsPaddedFragment {
 
-    private lateinit var nimbusBranchesStore: NimbusBranchesStore
-    private lateinit var nimbusBranchesView: NimbusBranchesView
-    private lateinit var controller: NimbusBranchesController
+    private val nimbusBranchesStore by
+        fragmentStore(NimbusBranchesState(branches = emptyList())) { NimbusBranchesStore(it) }
 
     private val args by navArgs<NimbusBranchesFragmentArgs>()
 
@@ -41,34 +42,31 @@ class NimbusBranchesFragment : Fragment(), SystemInsetsPaddedFragment {
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
-    ): View? {
-        return inflater.inflate(nimbusR.layout.mozac_service_nimbus_experiment_details, container, false)
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        nimbusBranchesStore =
-            fragmentStore(NimbusBranchesState(branches = emptyList())) {
-                    NimbusBranchesStore(it)
-                }
-                .value
-
-        controller =
+    ): View {
+        val snackbarHostState = SnackbarHostState()
+        val controller =
             NimbusBranchesController(
                 isTelemetryEnabled = { requireComponents.settings.isTelemetryEnabled },
                 isExperimentationEnabled = { requireComponents.settings.isExperimentationEnabled },
                 nimbusBranchesStore = nimbusBranchesStore,
                 experiments = requireContext().components.nimbus.sdk,
                 experimentId = args.experimentId,
-                notifyUserToEnableExperiments = showSnackbarToEnableExperiments(view),
+                notifyUserToEnableExperiments = showSnackbarToEnableExperiments(snackbarHostState),
             )
 
-        nimbusBranchesView =
-            NimbusBranchesView(view.findViewById(nimbusR.id.nimbus_experiment_branches_list), controller)
+        return content {
+            FirefoxTheme {
+                val state = nimbusBranchesStore.observeAsComposableState { it }.value
 
-        loadExperimentBranches()
-
-        consumeFrom(nimbusBranchesStore) { state ->
-            nimbusBranchesView.update(state)
+                NimbusBranchesScreen(
+                    title = args.experimentName,
+                    branches = state.branches,
+                    selectedBranch = state.selectedBranch,
+                    snackbarHostState = snackbarHostState,
+                    onBranchClick = controller::onBranchItemClicked,
+                    onNavigateBack = { findNavController().popBackStack() },
+                )
+            }
         }
     }
 
@@ -76,14 +74,14 @@ class NimbusBranchesFragment : Fragment(), SystemInsetsPaddedFragment {
      * Shows a snackbar to inform the user that experiments are disabled and provides an action to navigate to the data
      * choices fragment to enable them.
      *
-     * @param parentView The [View] to embed the Snackbar in.
+     * @param snackbarHostState The [SnackbarHostState] to display the snackbar in.
      * @return A lambda function that, when invoked, will display the snackbar.
      */
-    private fun showSnackbarToEnableExperiments(parentView: View): () -> Unit = {
+    private fun showSnackbarToEnableExperiments(snackbarHostState: SnackbarHostState): () -> Unit = {
         val message = getString(R.string.experiments_snackbar)
         val actionLabel = getString(R.string.experiments_snackbar_button)
 
-        FenixSnackbarDelegate(parentView)
+        FenixSnackbarDelegate(snackbarHostState, viewLifecycleOwner.lifecycleScope, requireContext())
             .show(
                 text = message,
                 action = actionLabel,
@@ -100,25 +98,27 @@ class NimbusBranchesFragment : Fragment(), SystemInsetsPaddedFragment {
             )
     }
 
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        loadExperimentBranches()
+    }
+
     override fun onResume() {
         super.onResume()
-        showToolbar(args.experimentName)
+        hideToolbar()
     }
 
     @Suppress("TooGenericExceptionCaught")
     private fun loadExperimentBranches() {
-        lifecycleScope.launch(Dispatchers.IO) {
+        val experiments = requireComponents.nimbus.sdk
+        val store = nimbusBranchesStore
+
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val experiments = requireContext().components.nimbus.sdk
                 val branches = experiments.getExperimentBranches(args.experimentId) ?: emptyList()
                 val selectedBranch = experiments.getExperimentBranch(args.experimentId) ?: ""
 
-                nimbusBranchesStore.dispatch(
-                    NimbusBranchesAction.UpdateBranches(
-                        branches,
-                        selectedBranch,
-                    )
-                )
+                store.dispatch(NimbusBranchesAction.UpdateBranches(branches, selectedBranch))
             } catch (e: Throwable) {
                 Logger.error("Failed to getActiveExperiments()", e)
             }
