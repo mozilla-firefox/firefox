@@ -1647,6 +1647,18 @@ nsresult nsHttpChannel::DoConnect(HttpTransactionShell* aTransWithStickyConn) {
     return rv;
   }
 
+  // Observers may suspend or cancel the channel.
+  gHttpHandler->OnDispatchingTransaction(this);
+
+  if (mCanceled) {
+    // CancelInternal already called AsyncAbort unless a pump exists or the
+    // channel is suspended; otherwise the caller must handle the failure.
+    bool abortedByCancel = !mTransactionPump && !mCachePump && !mSuspendCount;
+    LOG(("nsHttpChannel::DoConnect canceled by observer [this=%p, aborted=%d]",
+         this, abortedByCancel));
+    return abortedByCancel ? NS_OK : mStatus;
+  }
+
   return CallOrWaitForResume(
       [trans = RefPtr(aTransWithStickyConn)](auto* self) {
         return self->DispatchTransaction(trans);
@@ -10681,7 +10693,7 @@ nsresult nsHttpChannel::ContinueOnStopRequest(nsresult aStatus, bool aIsFromNet,
           }
           LOG(("  but range request perform failed 0x%08" PRIx32,
                static_cast<uint32_t>(rv)));
-          aStatus = NS_ERROR_NET_INTERRUPT;
+          aStatus = mCanceled ? mStatus.load() : NS_ERROR_NET_INTERRUPT;
         } else {
           LOG(("  but range request setup failed rv=0x%08" PRIx32
                ", failing load",
@@ -11919,6 +11931,8 @@ nsresult nsHttpChannel::CallOrWaitForResume(
     const std::function<nsresult(nsHttpChannel*)>& aFunc) {
   if (mCanceled) {
     MOZ_ASSERT(NS_FAILED(mStatus));
+    LOG(("nsHttpChannel::CallOrWaitForResume already canceled [this=%p]",
+         this));
     return mStatus;
   }
 
@@ -12247,16 +12261,17 @@ nsresult nsHttpChannel::TriggerNetwork() {
 
   LOG(("nsHttpChannel::TriggerNetwork [this=%p]\n", this));
 
-  if (mCanceled) {
-    LOG(("  channel was canceled.\n"));
-    return mStatus;
-  }
-
   // If a network request has already gone out, there is no point in
-  // doing this again.
+  // doing this again. The first trigger already handled any cancellation, so
+  // reporting it again here would AsyncAbort twice.
   if (mNetworkTriggered) {
     LOG(("  network already triggered. Returning.\n"));
     return NS_OK;
+  }
+
+  if (mCanceled) {
+    LOG(("  channel was canceled.\n"));
+    return mStatus;
   }
 
   mNetworkTriggered = true;

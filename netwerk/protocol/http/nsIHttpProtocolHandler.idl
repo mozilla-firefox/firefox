@@ -182,6 +182,14 @@ interface nsIHttpProtocolHandler : nsIProxiedProtocolHandler
 #define NS_HTTP_ON_BEFORE_CONNECT_TOPIC "http-on-before-connect"
 
 /**
+ * Emitted before each transaction is dispatched, once all request headers are
+ * set; not emitted for cache hits. Observers may modify headers, suspend or
+ * cancel the channel, but the request head must not change after dispatch.
+ * The "subject" is the nsIHttpChannel.
+ */
+#define NS_HTTP_ON_DISPATCHING_TRANSACTION "http-on-dispatching-transaction"
+
+/**
  * After an HTTP server response is received, this observer topic is notified.
  * The observer of this topic can interrogate the response.  The "subject" of
  * the notification is the nsIHttpChannel instance.
