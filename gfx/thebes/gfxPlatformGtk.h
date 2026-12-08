@@ -66,9 +66,9 @@ class gfxPlatformGtk final : public gfxPlatform {
   void InitWebRenderConfig() override;
   void InitMesaThreading();
   void InitHDRConfig();
-  static bool RequiresWaylandAndDmabuf(mozilla::gfx::FeatureState& aFeature);
   void InitPlatformGPUProcessPrefs() override;
   void BuildContentDeviceData(mozilla::gfx::ContentDeviceData* aOut) override;
+  static bool CheckWaylandAndDmabuf(mozilla::gfx::FeatureState& aFeature);
 
  private:
   nsTArray<uint8_t> GetPlatformCMSOutputProfileData() override;
