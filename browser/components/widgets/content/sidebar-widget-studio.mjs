@@ -588,6 +588,7 @@ export class SidebarWidgetStudio extends SidebarPage {
         autofocus
         .widget=${this.editing}
         .submitDisabled=${this.#composerBlocked}
+        .hideExamples=${!!this.widgets.all.length}
         @WidgetComposer:Dismiss=${this.#closeComposer}
         @WidgetComposer:RemoveWidget=${this.#removeEditedWidget}
         @WidgetComposer:Submit=${this.#create}

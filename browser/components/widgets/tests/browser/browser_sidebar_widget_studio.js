@@ -447,6 +447,54 @@ add_task(
 
 add_task(
   { skip_if: () => !AppConstants.NIGHTLY_BUILD },
+  async function test_examples_hidden_with_widgets() {
+    setSignedIn(true);
+    let { GeneratedWidgetsProvider } = ChromeUtils.importESModule(
+      "moz-src:///toolkit/components/widgets/GeneratedWidgetsProvider.sys.mjs"
+    );
+    let panel = await openWidgetsSidebar();
+    // Earlier tasks leave their widgets installed until the file ends; their
+    // cleanup skips widgets that are already gone.
+    for (let { id } of [...panel.widgets.all]) {
+      await GeneratedWidgetsProvider.uninstall(id);
+    }
+    // Widgets registered directly with WidgetManager can't be uninstalled, so
+    // this task has to run before test_enabled_widget_collapsed registers one.
+    Assert.deepEqual(
+      panel.widgets.all.map(({ id }) => id),
+      [],
+      "No generated widgets left over from earlier tasks"
+    );
+    let examples = () => panel.composer?.shadowRoot?.querySelector(".examples");
+
+    await TestUtils.waitForCondition(
+      examples,
+      "Examples shown with no widgets"
+    );
+
+    let id = await installGeneratedWidget({ name: "Widget A" });
+    await TestUtils.waitForCondition(
+      () => !examples(),
+      "Examples gone once a widget exists"
+    );
+
+    SidebarController.hide();
+    panel = await openWidgetsSidebar();
+    await TestUtils.waitForCondition(() => panel.composer, "Composer shown");
+    await panel.composer.updateComplete;
+    Assert.ok(!examples(), "No examples when the sidebar opens with a widget");
+
+    await panel.widgets.delete(id);
+    await TestUtils.waitForCondition(
+      examples,
+      "Examples back after the last widget goes"
+    );
+    SidebarController.hide();
+  }
+);
+
+add_task(
+  { skip_if: () => !AppConstants.NIGHTLY_BUILD },
   async function test_generated_widgets_drawn() {
     let { GeneratedWidgetsProvider } = ChromeUtils.importESModule(
       "moz-src:///toolkit/components/widgets/GeneratedWidgetsProvider.sys.mjs"

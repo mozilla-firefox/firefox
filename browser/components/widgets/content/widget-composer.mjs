@@ -39,6 +39,7 @@ const WIDGET_ICON = "chrome://browser/skin/topsites.svg";
  *
  * @property {string} value - The text of the prompt.
  * @property {boolean} submitDisabled - Whether submitting the prompt is disabled.
+ * @property {boolean} hideExamples - Whether to leave out the example prompts.
  * @property {?{id: string, name: string}} widget - The widget the prompt updates,
  *   shown as a removable chip.
  * @property {boolean} edited - Whether the user typed the prompt or picked an
@@ -48,6 +49,7 @@ export class WidgetComposer extends MozLitElement {
   static properties = {
     value: { type: String },
     submitDisabled: { type: Boolean },
+    hideExamples: { type: Boolean },
     widget: { type: Object },
     focused: { type: Boolean, state: true },
     showTip: { type: Boolean, state: true },
@@ -71,6 +73,7 @@ export class WidgetComposer extends MozLitElement {
     super();
     this.value = "";
     this.submitDisabled = false;
+    this.hideExamples = false;
     this.widget = null;
     this.edited = false;
     this.focused = false;
@@ -198,28 +201,34 @@ export class WidgetComposer extends MozLitElement {
             </moz-promo>`
           : nothing}
       </div>
-      <div class="examples" ?concealed=${concealed} ?inert=${concealed}>
-        <div
-          class="examples-list"
-          role="group"
-          aria-labelledby="examples-intro"
-        >
-          <p
-            id="examples-intro"
-            class="examples-intro"
-            data-l10n-id="widget-composer-examples-intro"
-          ></p>
-          ${this.#examples.map(
-            id =>
-              html`<moz-button
-                class="example"
-                data-l10n-id=${id}
-                data-l10n-attrs="prompt"
-                @click=${this.#onExampleClick}
-              ></moz-button>`
-          )}
-        </div>
-      </div>
+      ${!this.hideExamples
+        ? html`<div
+            class="examples"
+            ?concealed=${concealed}
+            ?inert=${concealed}
+          >
+            <div
+              class="examples-list"
+              role="group"
+              aria-labelledby="examples-intro"
+            >
+              <p
+                id="examples-intro"
+                class="examples-intro"
+                data-l10n-id="widget-composer-examples-intro"
+              ></p>
+              ${this.#examples.map(
+                id =>
+                  html`<moz-button
+                    class="example"
+                    data-l10n-id=${id}
+                    data-l10n-attrs="prompt"
+                    @click=${this.#onExampleClick}
+                  ></moz-button>`
+              )}
+            </div>
+          </div>`
+        : nothing}
       <div class="field" ?focused=${this.focused}>
         <div class="background"></div>
         ${this.#renderChip()}
