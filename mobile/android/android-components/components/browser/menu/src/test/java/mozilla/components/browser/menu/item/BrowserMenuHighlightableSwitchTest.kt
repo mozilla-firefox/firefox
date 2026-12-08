@@ -10,6 +10,7 @@ import android.widget.ImageView
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.appcompat.widget.SwitchCompat
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.browser.menu.BrowserMenu
@@ -71,7 +72,7 @@ class BrowserMenuHighlightableSwitchTest {
                 textColorResource = android.R.color.black,
                 highlight =
                     BrowserMenuHighlight.LowPriority(
-                        notificationTint = colorsR.color.photonRed50,
+                        notificationTint = ContextCompat.getColor(testContext, colorsR.color.photonRed50),
                         label = "highlight",
                     ),
                 isHighlighted = { shouldHighlight },

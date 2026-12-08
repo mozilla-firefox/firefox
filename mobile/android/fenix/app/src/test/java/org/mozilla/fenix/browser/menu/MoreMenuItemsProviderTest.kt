@@ -21,6 +21,7 @@ import mozilla.components.compose.menu.data.MenuItemTitle
 import mozilla.components.compose.menu.data.StandardMenuItem
 import mozilla.components.compose.menu.ui.MenuItemIconRes
 import mozilla.components.compose.menu.ui.MenuItemState
+import mozilla.components.ui.icons.R as iconsR
 import org.junit.Test
 import org.mozilla.fenix.components.menu.MenuTarget
 import org.mozilla.fenix.components.menu.fake.FakeMenuHost
@@ -79,7 +80,8 @@ class MoreMenuItemsProviderTest {
     @Test
     fun `WHEN adding submenu items to More THEN use the highlight status from the passed More item`() = runTest {
         val provider = provider(highlight = false)
-        val captured = provider.itemsFlow.value.single().copy(icon = MenuItemIconRes(123, isHighlighted = true))
+        val icon = MenuItemIconRes(iconsR.drawable.mozac_ic_globe_24, isHighlighted = true)
+        val captured = provider.itemsFlow.value.single().copy(icon = icon)
 
         val shown = provider.updateWithSubMenuItems(captured, listOf(summarizeItem))
 

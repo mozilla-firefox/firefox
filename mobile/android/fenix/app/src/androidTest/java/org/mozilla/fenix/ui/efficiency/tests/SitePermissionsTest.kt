@@ -7,6 +7,8 @@ package org.mozilla.fenix.ui.efficiency.tests
 import android.Manifest
 import android.content.Context
 import android.hardware.camera2.CameraManager
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
@@ -84,6 +86,7 @@ class SitePermissionsTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/251385
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.P)
     @SmokeTest
     @Test
     fun allowLocationPermissionsTest() {
@@ -153,6 +156,7 @@ class SitePermissionsTest : BaseTest() {
 
     // Granted in-body rather than via the class GrantPermissionRule so the rule does not pre-grant location for the
     // denied test in this class. clearPackageData between tests revokes it again before the next one runs.
+    @RequiresApi(Build.VERSION_CODES.P)
     private fun grantLocationRuntimePermission() {
         val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
         uiAutomation.grantRuntimePermission(appContext.packageName, Manifest.permission.ACCESS_FINE_LOCATION)

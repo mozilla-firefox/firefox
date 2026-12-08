@@ -5,7 +5,7 @@
 package mozilla.components.compose.base
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -81,7 +81,7 @@ class DropdownTest {
 
     @Test
     fun `WHEN a dropdown item is selected THEN the selected item changes`() {
-        var selectedIndex by mutableStateOf(0)
+        var selectedIndex by mutableIntStateOf(0)
         composeTestRule.setContent {
             Dropdown(
                 label = "Dropdown label",

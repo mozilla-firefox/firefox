@@ -6,8 +6,8 @@ package mozilla.components.browser.toolbar.display
 
 import android.graphics.Color
 import android.view.View
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -161,9 +161,21 @@ class DisplayToolbarTest {
         val oldTrackingProtectionIcon = displayToolbar.views.trackingProtectionIndicator.drawable
         assertNotNull(oldTrackingProtectionIcon)
 
-        val drawable1 = testContext.getDrawable(TrackingProtectionIconView.DEFAULT_ICON_ON_NO_TRACKERS_BLOCKED)!!
-        val drawable2 = testContext.getDrawable(TrackingProtectionIconView.DEFAULT_ICON_ON_TRACKERS_BLOCKED)!!
-        val drawable3 = testContext.getDrawable(TrackingProtectionIconView.DEFAULT_ICON_OFF_FOR_A_SITE)!!
+        val drawable1 =
+            AppCompatResources.getDrawable(
+                testContext,
+                TrackingProtectionIconView.DEFAULT_ICON_ON_NO_TRACKERS_BLOCKED,
+            )!!
+        val drawable2 =
+            AppCompatResources.getDrawable(
+                testContext,
+                TrackingProtectionIconView.DEFAULT_ICON_ON_TRACKERS_BLOCKED,
+            )!!
+        val drawable3 =
+            AppCompatResources.getDrawable(
+                testContext,
+                TrackingProtectionIconView.DEFAULT_ICON_OFF_FOR_A_SITE,
+            )!!
 
         displayToolbar.icons =
             displayToolbar.icons.copy(
@@ -199,7 +211,7 @@ class DisplayToolbarTest {
         val oldPermissionIcon = displayToolbar.views.highlight.drawable
         assertNotNull(oldPermissionIcon)
 
-        val drawable1 = testContext.getDrawable(HighlightView.DEFAULT_ICON)!!
+        val drawable1 = AppCompatResources.getDrawable(testContext, HighlightView.DEFAULT_ICON)!!
 
         displayToolbar.indicators = listOf(DisplayToolbar.Indicators.HIGHLIGHT)
         displayToolbar.icons = displayToolbar.icons.copy(highlight = drawable1)
@@ -561,7 +573,7 @@ class DisplayToolbarTest {
         assertNull(displayToolbar.views.background.drawable)
 
         displayToolbar.setUrlBackground(
-            ContextCompat.getDrawable(
+            AppCompatResources.getDrawable(
                 testContext,
                 iconsR.drawable.mozac_ic_lock_slash_multicolor_24,
             )

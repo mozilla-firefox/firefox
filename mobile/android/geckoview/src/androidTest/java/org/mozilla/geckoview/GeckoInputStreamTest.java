@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import org.junit.Assert;
@@ -87,7 +88,7 @@ public class GeckoInputStreamTest extends BaseSessionTest {
 
     public void run() {
       for (int i = 0; i <= timesToRun; i++) {
-        final byte[] data = String.format("%s %d %n", threadName, i).getBytes();
+        final byte[] data = String.format(Locale.ROOT, "%s %d %n", threadName, i).getBytes();
         try {
           stream.appendBuffer(data);
         } catch (IOException e) {

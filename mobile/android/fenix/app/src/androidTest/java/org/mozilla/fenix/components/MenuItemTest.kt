@@ -17,6 +17,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.core.graphics.get
 import mozilla.components.compose.base.list.IconListItem
 import mozilla.components.ui.icons.R as iconsR
 import org.junit.Assert.assertFalse
@@ -62,7 +63,7 @@ class MenuItemTest {
     fun Bitmap.sameColorsAs(other: Bitmap): Boolean {
         for (x in 0 until this.width) {
             for (y in 0 until this.height) {
-                if (this.getColor(x, y) != other.getColor(x, y)) {
+                if (this[x, y] != other[x, y]) {
                     return false
                 }
             }

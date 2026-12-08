@@ -23,6 +23,7 @@ import android.widget.FrameLayout
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.Locale
 import org.hamcrest.Matchers.closeTo
@@ -837,6 +838,7 @@ class AccessibilityTest : BaseSessionTest() {
     }
 
     @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     fun testFieldset() {
         mainSession.loadTestPath(FORMS2_HTML_PATH)
         waitForInitialFocus()

@@ -382,7 +382,7 @@ class FilePickerTest {
         filePicker = spy(filePicker)
         filePicker.currentRequest = request
 
-        filePicker.onPermissionsResult(emptyArray(), IntArray(1) { PERMISSION_GRANTED })
+        filePicker.onPermissionsResult(emptyArray(), intArrayOf(PERMISSION_GRANTED))
 
         verify(filePicker).onPermissionsGranted(request)
     }
@@ -405,7 +405,7 @@ class FilePickerTest {
         val store = BrowserStore(BrowserState(tabs = listOf(tab), selectedTabId = "tab1"))
         filePicker = spy(FilePicker(fragment, store, fileUploadsDirCleaner = mock()) {})
 
-        filePicker.onPermissionsResult(emptyArray(), IntArray(1) { PERMISSION_GRANTED })
+        filePicker.onPermissionsResult(emptyArray(), intArrayOf(PERMISSION_GRANTED))
 
         verify(filePicker).onPermissionsGranted(request)
         assertNull(filePicker.currentRequest)
@@ -444,7 +444,9 @@ class FilePickerTest {
         assertEquals(1, onDismissCalls)
 
         // The user then grants the original dialog.
-        filePicker.onPermissionsResult(requestedPermissions, IntArray(requestedPermissions.size) { PERMISSION_GRANTED })
+        // PERMISSION_GRANTED is 0, the array's default value.
+        val granted = IntArray(requestedPermissions.size)
+        filePicker.onPermissionsResult(requestedPermissions, granted)
 
         assertEquals(1, onDismissCalls)
         assertNull(filePicker.currentRequest)
@@ -465,7 +467,7 @@ class FilePickerTest {
         val store = BrowserStore(BrowserState(tabs = listOf(tab), selectedTabId = "tab1"))
         filePicker = spy(FilePicker(fragment, store, fileUploadsDirCleaner = mock()) {})
 
-        filePicker.onPermissionsResult(emptyArray(), IntArray(1) { PERMISSION_GRANTED })
+        filePicker.onPermissionsResult(emptyArray(), intArrayOf(PERMISSION_GRANTED))
 
         verify(filePicker).onPermissionsGranted(request)
         assertNull(filePicker.currentRequest)

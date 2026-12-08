@@ -39,9 +39,9 @@ class DownloadDialogFragmentTest {
         dialog.setDownload(download, "5MB.zip")
 
         assertNotNull(dialog.arguments)
-        val fileName = dialog.arguments!!.getString(KEY_FILE_NAME)
-        val url = dialog.arguments!!.getString(DownloadDialogFragment.KEY_URL)
-        val contentLength = dialog.arguments!!.getLong(DownloadDialogFragment.KEY_CONTENT_LENGTH)
+        val fileName = dialog.requireArguments().getString(KEY_FILE_NAME)
+        val url = dialog.requireArguments().getString(DownloadDialogFragment.KEY_URL)
+        val contentLength = dialog.requireArguments().getLong(DownloadDialogFragment.KEY_CONTENT_LENGTH)
 
         assertEquals(fileName, download.fileName)
         assertEquals(url, download.url)

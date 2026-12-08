@@ -364,10 +364,10 @@ public class GeckoSessionTestRule implements TestRule {
     void invoke(T delegate) throws Throwable;
   }
 
-  /*
-   * If the value here is true, content crashes will be ignored. If false, the test will
-   * be failed immediately if a content crash occurs. This is also the case when
-   * {@link IgnoreCrash} is not present.
+  /**
+   * If the value here is true, content crashes will be ignored. If false, the test will be failed
+   * immediately if a content crash occurs. This is also the case when {@link IgnoreCrash} is not
+   * present.
    */
   @Target(ElementType.METHOD)
   @Retention(RetentionPolicy.RUNTIME)

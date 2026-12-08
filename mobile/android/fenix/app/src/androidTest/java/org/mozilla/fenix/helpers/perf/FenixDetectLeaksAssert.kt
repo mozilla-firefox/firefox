@@ -144,11 +144,6 @@ private fun getFallbackUsableDirectory(context: Context): File {
                 }
             }
 
-            Build.VERSION.SDK_INT <= 22 -> {
-                // prior to API 23, shell didn't have access to externalCacheDir
-                context.cacheDir
-            }
-
             else -> context.externalCacheDir
         }
             ?: throw IllegalStateException(
@@ -156,12 +151,5 @@ private fun getFallbackUsableDirectory(context: Context): File {
                     "additionalTestOutputDir argument required to declare output dir."
             )
 
-    if (Build.VERSION.SDK_INT in 21..22) {
-        // By default, shell doesn't have access to app dirs on 21/22 so we need to modify
-        // this so that the shell can output here too
-        dirUsableByAppAndShell.setReadable(true, false)
-        dirUsableByAppAndShell.setWritable(true, false)
-        dirUsableByAppAndShell.setExecutable(true, false)
-    }
     return dirUsableByAppAndShell
 }

@@ -27,6 +27,7 @@ import mozilla.components.concept.toolbar.Toolbar
 import mozilla.components.concept.toolbar.Toolbar.SiteInfo
 import mozilla.components.concept.toolbar.Toolbar.SiteTrackingProtection
 import mozilla.components.support.base.utils.MAX_URI_LENGTH
+import mozilla.components.support.ktx.android.content.pixelSizeFor
 import mozilla.components.support.test.argumentCaptor
 import mozilla.components.support.test.mock
 import mozilla.components.support.test.robolectric.testContext
@@ -783,7 +784,7 @@ class BrowserToolbarTest {
     fun `titleView fading is set properly with non-null attrs`() {
         val toolbar = BrowserToolbar(testContext, null)
         val titleView = toolbar.display.views.origin.titleView
-        val edgeLength = testContext.resources.getDimensionPixelSize(R.dimen.mozac_browser_toolbar_url_fading_edge_size)
+        val edgeLength = testContext.pixelSizeFor(R.dimen.mozac_browser_toolbar_url_fading_edge_size)
 
         assertTrue(titleView.isHorizontalFadingEdgeEnabled)
         assertEquals(edgeLength, titleView.horizontalFadingEdgeLength)

@@ -58,7 +58,6 @@ import org.mozilla.fenix.helpers.MatcherHelper.itemWithResIdContainingText
 import org.mozilla.fenix.helpers.SessionLoadedIdlingResource
 import org.mozilla.fenix.helpers.TestAssetHelper.waitingTime
 import org.mozilla.fenix.helpers.TestAssetHelper.waitingTimeShort
-import org.mozilla.fenix.helpers.TestHelper.appContext
 import org.mozilla.fenix.helpers.TestHelper.mDevice
 import org.mozilla.fenix.helpers.TestHelper.packageName
 import org.mozilla.fenix.helpers.TestHelper.waitForAppWindowToBeUpdated
@@ -843,17 +842,9 @@ private fun awesomeBar() =
     mDevice.findObject(UiSelector().resourceId("$packageName:id/mozac_browser_toolbar_edit_url_view"))
 
 private fun pressImeActionOnAwesomeBar() {
-    val context = appContext
-    val resId =
-        context.resources.getIdentifier(
-            "mozac_browser_toolbar_edit_url_view",
-            "id",
-            packageName,
-        )
-
     try {
         Log.i(TAG, "pressImeActionOnAwesomeBar: Trying pressImeActionButton via Espresso")
-        onView(withId(resId)).perform(pressImeActionButton())
+        onView(withId(toolbarR.id.mozac_browser_toolbar_edit_url_view)).perform(pressImeActionButton())
         Log.i(TAG, "pressImeActionOnAwesomeBar: Espresso IME action completed successfully")
     } catch (e: AppNotIdleException) {
         Log.w(

@@ -158,7 +158,7 @@ class GeckoViewFetchUnitTestCases : FetchTestCases() {
         whenever(request.url).thenReturn("https://mozilla.org")
         whenever(request.method).thenReturn(Request.Method.GET)
         whenever(request.redirect).thenReturn(Request.Redirect.FOLLOW)
-        createNewClient().fetch(request)
+        createNewClient().fetch(request).close()
 
         verify(geckoWebExecutor)!!.fetch(any(), eq(GeckoWebExecutor.FETCH_FLAGS_NONE))
     }
@@ -171,7 +171,7 @@ class GeckoViewFetchUnitTestCases : FetchTestCases() {
         whenever(request.url).thenReturn("https://mozilla.org")
         whenever(request.method).thenReturn(Request.Method.GET)
         whenever(request.redirect).thenReturn(Request.Redirect.MANUAL)
-        createNewClient().fetch(request)
+        createNewClient().fetch(request).close()
 
         verify(geckoWebExecutor)!!.fetch(any(), eq(GeckoWebExecutor.FETCH_FLAGS_NO_REDIRECTS))
     }
@@ -209,7 +209,7 @@ class GeckoViewFetchUnitTestCases : FetchTestCases() {
         val request = mock<Request>()
         whenever(request.url).thenReturn("https://mozilla.org")
         whenever(request.method).thenReturn(Request.Method.GET)
-        createNewClient().fetch(request)
+        createNewClient().fetch(request).close()
     }
 
     @Test
@@ -220,7 +220,7 @@ class GeckoViewFetchUnitTestCases : FetchTestCases() {
         whenever(request.url).thenReturn("https://mozilla.org")
         whenever(request.method).thenReturn(Request.Method.GET)
         whenever(request.cookiePolicy).thenReturn(Request.CookiePolicy.OMIT)
-        createNewClient().fetch(request)
+        createNewClient().fetch(request).close()
 
         verify(geckoWebExecutor)!!.fetch(any(), eq(GeckoWebExecutor.FETCH_FLAGS_ANONYMOUS))
     }
@@ -233,7 +233,7 @@ class GeckoViewFetchUnitTestCases : FetchTestCases() {
         whenever(request.url).thenReturn("https://mozilla.org")
         whenever(request.method).thenReturn(Request.Method.GET)
         whenever(request.private).thenReturn(true)
-        createNewClient().fetch(request)
+        createNewClient().fetch(request).close()
 
         verify(geckoWebExecutor)!!.fetch(any(), eq(GeckoWebExecutor.FETCH_FLAGS_PRIVATE))
     }
@@ -263,7 +263,7 @@ class GeckoViewFetchUnitTestCases : FetchTestCases() {
         whenever(request.url).thenReturn("https://mozilla.org")
         whenever(request.method).thenReturn(Request.Method.GET)
         whenever(request.useCaches).thenReturn(false)
-        createNewClient().fetch(request)
+        createNewClient().fetch(request).close()
 
         val captor = ArgumentCaptor.forClass(WebRequest::class.java)
 
@@ -279,7 +279,7 @@ class GeckoViewFetchUnitTestCases : FetchTestCases() {
         }
         geckoWebExecutor = executor
 
-        createNewClient().fetch(Request(""))
+        createNewClient().fetch(Request("")).close()
     }
 
     @Test
@@ -299,7 +299,7 @@ class GeckoViewFetchUnitTestCases : FetchTestCases() {
         whenever(request.url).thenReturn("https://mozilla.org")
         whenever(request.method).thenReturn(Request.Method.GET)
         whenever(request.referrerUrl).thenReturn("https://mozilla.org")
-        createNewClient().fetch(request)
+        createNewClient().fetch(request).close()
 
         val captor = ArgumentCaptor.forClass(WebRequest::class.java)
 

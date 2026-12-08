@@ -8,6 +8,7 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
+import androidx.core.content.ContextCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.support.test.mock
 import mozilla.components.support.test.robolectric.testContext
@@ -29,15 +30,16 @@ class TrackingProtectionIconViewTest {
     @Test
     fun `colorFilter is cleared on animatable drawables`() {
         val view = TrackingProtectionIconView(testContext)
-        view.trackingProtectionTint = android.R.color.black
+        val black = ContextCompat.getColor(testContext, android.R.color.black)
+        view.trackingProtectionTint = black
 
         val drawable = mock<Drawable>()
         val animatedDrawable = mock<AnimatedVectorDrawable>()
 
         view.setOrClearColorFilter(drawable)
-        assertEquals(PorterDuffColorFilter(android.R.color.black, PorterDuff.Mode.SRC_ATOP), view.colorFilter)
+        assertEquals(PorterDuffColorFilter(black, PorterDuff.Mode.SRC_ATOP), view.colorFilter)
 
         view.setOrClearColorFilter(animatedDrawable)
-        assertNotEquals(PorterDuffColorFilter(android.R.color.black, PorterDuff.Mode.SRC_ATOP), view.colorFilter)
+        assertNotEquals(PorterDuffColorFilter(black, PorterDuff.Mode.SRC_ATOP), view.colorFilter)
     }
 }

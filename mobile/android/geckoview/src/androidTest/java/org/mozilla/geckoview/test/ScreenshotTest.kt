@@ -153,6 +153,8 @@ class ScreenshotTest : BaseSessionTest() {
             val surface = Surface(texture)
             it.surfaceChanged(SurfaceInfo.Builder(surface).size(SCREEN_WIDTH, SCREEN_HEIGHT).build())
             sessionRule.waitForResult(result)
+            it.surfaceDestroyed()
+            texture.release()
         }
     }
 
@@ -197,7 +199,9 @@ class ScreenshotTest : BaseSessionTest() {
             screenshots.add(it.capturePixels())
             it.surfaceDestroyed()
 
+            val textures = mutableListOf<SurfaceTexture>()
             val texture = SurfaceTexture(0)
+            textures.add(texture)
             texture.setDefaultBufferSize(SCREEN_WIDTH, SCREEN_HEIGHT)
             val surface = Surface(texture)
             it.surfaceChanged(SurfaceInfo.Builder(surface).size(SCREEN_WIDTH, SCREEN_HEIGHT).build())
@@ -210,6 +214,7 @@ class ScreenshotTest : BaseSessionTest() {
                 it.surfaceDestroyed()
                 screenshots.add(it.capturePixels())
                 val newTexture = SurfaceTexture(0)
+                textures.add(newTexture)
                 newTexture.setDefaultBufferSize(SCREEN_WIDTH, SCREEN_HEIGHT)
                 val newSurface = Surface(newTexture)
                 it.surfaceChanged(SurfaceInfo.Builder(newSurface).size(SCREEN_WIDTH, SCREEN_HEIGHT).build())
@@ -222,6 +227,9 @@ class ScreenshotTest : BaseSessionTest() {
             } catch (ex: RuntimeException) {
                 // Rejecting the screenshot is fine
             }
+
+            it.surfaceDestroyed()
+            textures.forEach(SurfaceTexture::release)
         }
     }
 
@@ -256,6 +264,8 @@ class ScreenshotTest : BaseSessionTest() {
                 sessionRule.waitForResult(result1)
             } catch (e: IllegalStateException) {}
             sessionRule.waitForResult(result2)
+            it.surfaceDestroyed()
+            texture.release()
         }
     }
 

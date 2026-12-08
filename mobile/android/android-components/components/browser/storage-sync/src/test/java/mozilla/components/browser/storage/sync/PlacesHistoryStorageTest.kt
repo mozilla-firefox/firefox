@@ -698,7 +698,10 @@ class PlacesHistoryStorageTest {
 
         val workManager = WorkManager.getInstance(testContext)
         val testDriver = WorkManagerTestInitHelper.getTestDriver(testContext)
-        workManager.enqueue(request).result.get()
+        workManager
+            .enqueueUniquePeriodicWork(PlacesHistoryStorageWorker.UNIQUE_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+            .result
+            .get()
         testDriver?.setPeriodDelayMet(request.id)
 
         val workInfo = workManager.getWorkInfoById(request.id).get()!!

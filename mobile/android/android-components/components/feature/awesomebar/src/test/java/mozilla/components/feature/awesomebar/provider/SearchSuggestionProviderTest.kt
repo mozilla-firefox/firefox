@@ -5,6 +5,7 @@
 package mozilla.components.feature.awesomebar.provider
 
 import android.graphics.Bitmap
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.drawable.toBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.IOException
@@ -259,12 +260,12 @@ class SearchSuggestionProviderTest {
 
     private fun getDeviceDesktopIcon(): Bitmap {
         val drawable = iconsR.drawable.mozac_ic_device_desktop_24
-        return testContext.getDrawable(drawable)!!.toBitmap()
+        return AppCompatResources.getDrawable(testContext, drawable)!!.toBitmap()
     }
 
     private fun getSearchIcon(): Bitmap {
         val drawable = iconsR.drawable.mozac_ic_search_24
-        return testContext.getDrawable(drawable)!!.toBitmap()
+        return AppCompatResources.getDrawable(testContext, drawable)!!.toBitmap()
     }
 
     @Test

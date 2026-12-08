@@ -996,20 +996,30 @@ class LensCameraFragmentTest {
     fun `GIVEN cameraMode is LENS WHEN previewTargets is called THEN only the preview surface is targeted`() {
         val fragment = LensCameraFragment()
         fragment.cameraMode.value = CameraMode.LENS
-        val previewSurface = Surface(SurfaceTexture(0))
-        val qrSurface = Surface(SurfaceTexture(1))
+        val previewTexture = SurfaceTexture(0)
+        val qrTexture = SurfaceTexture(1)
+        val previewSurface = Surface(previewTexture)
+        val qrSurface = Surface(qrTexture)
 
         assertEquals(listOf(previewSurface), fragment.previewTargets(previewSurface, qrSurface))
+
+        previewTexture.release()
+        qrTexture.release()
     }
 
     @Test
     fun `GIVEN cameraMode is QR WHEN previewTargets is called THEN the QR surface is also targeted`() {
         val fragment = LensCameraFragment()
         fragment.cameraMode.value = CameraMode.QR
-        val previewSurface = Surface(SurfaceTexture(0))
-        val qrSurface = Surface(SurfaceTexture(1))
+        val previewTexture = SurfaceTexture(0)
+        val qrTexture = SurfaceTexture(1)
+        val previewSurface = Surface(previewTexture)
+        val qrSurface = Surface(qrTexture)
 
         assertEquals(listOf(previewSurface, qrSurface), fragment.previewTargets(previewSurface, qrSurface))
+
+        previewTexture.release()
+        qrTexture.release()
     }
 
     @Test
@@ -1030,12 +1040,14 @@ class LensCameraFragmentTest {
         val session: CameraCaptureSession = mockk(relaxed = true)
         fragment.captureSession = session
         fragment.cameraDevice = mockk(relaxed = true)
-        fragment.surface = Surface(SurfaceTexture(0))
+        val texture = SurfaceTexture(0)
+        fragment.surface = Surface(texture)
         fragment.qrImageReader = ImageReader.newInstance(64, 64, ImageFormat.YUV_420_888, 2)
 
         fragment.updatePreviewRequest()
 
         verify { session.setRepeatingRequest(request, null, any()) }
+        texture.release()
     }
 
     @Test
@@ -1048,7 +1060,8 @@ class LensCameraFragmentTest {
             IllegalArgumentException("CaptureRequest contains unconfigured Input/Output Surface!")
         fragment.captureSession = session
         fragment.cameraDevice = mockk(relaxed = true)
-        fragment.surface = Surface(SurfaceTexture(0))
+        val texture = SurfaceTexture(0)
+        fragment.surface = Surface(texture)
         fragment.qrImageReader = ImageReader.newInstance(64, 64, ImageFormat.YUV_420_888, 2)
 
         try {
@@ -1056,6 +1069,7 @@ class LensCameraFragmentTest {
         } catch (e: IllegalArgumentException) {
             fail("IllegalArgumentException should have been caught, not propagated.")
         }
+        texture.release()
     }
 
     @Test

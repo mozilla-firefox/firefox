@@ -504,6 +504,7 @@ class ContentDelegateTest : BaseSessionTest() {
         )
         display.surfaceDestroyed()
         mainSession.releaseDisplay(display)
+        texture.release()
     }
 
     @WithDisplay(width = 10, height = 10)

@@ -4,8 +4,9 @@
 
 package mozilla.components.support.utils
 
+import android.graphics.Point
+import android.graphics.Rect
 import android.os.Bundle
-import android.os.Parcel
 import android.os.Parcelable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.support.utils.ext.getParcelableArrayCompat
@@ -22,41 +23,41 @@ class BundleTest {
 
     @Test
     fun `safeCastToArrayOfT with expected elements`() {
-        val testArray = Array<Parcelable>(4) { Expected() }
+        val testArray = Array<Parcelable>(4) { Point(it, it) }
 
-        val result = testArray.safeCastToArrayOfT<Expected>()
+        val result = testArray.safeCastToArrayOfT<Point>()
 
         assertArrayEquals(testArray, result)
     }
 
     @Test
     fun `safeCastToArrayOfT with unexpected elements returns empty array and does not throw exception`() {
-        val testArray = Array<Parcelable>(4) { Unexpected() }
+        val testArray = Array<Parcelable>(4) { Rect() }
 
-        val result = testArray.safeCastToArrayOfT<Expected>()
+        val result = testArray.safeCastToArrayOfT<Point>()
 
         assertArrayEquals(emptyArray(), result)
     }
 
     @Test
     fun `safeCastToArrayOfT with expected and unexpected elements returns array with only expected`() {
-        val testArray = Array<Parcelable>(4) { Expected() } + Unexpected()
+        val testArray = Array<Parcelable>(4) { Point(it, it) } + Rect()
 
-        val result = testArray.safeCastToArrayOfT<Expected>()
+        val result = testArray.safeCastToArrayOfT<Point>()
 
         assertEquals(4, result.size)
-        assertTrue(result.isArrayOf<Expected>())
+        assertTrue(result.isArrayOf<Point>())
     }
 
     @Test
     fun `getParcelableArrayCompat with expected type`() {
         val bundle = Bundle()
 
-        val testArray = Array(4) { Expected() }
+        val testArray = Array(4) { Point(it, it) }
 
         bundle.putParcelableArray(KEY, testArray)
 
-        val result = bundle.getParcelableArrayCompat(KEY, Expected::class.java)
+        val result = bundle.getParcelableArrayCompat(KEY, Point::class.java)
 
         assertArrayEquals(testArray, result)
     }
@@ -66,11 +67,11 @@ class BundleTest {
     fun `getParcelableArrayCompat with unexpected type returns empty array and does not throw exception on SDK 32 and below`() {
         val bundle = Bundle()
 
-        val testArray = Array(4) { Unexpected() }
+        val testArray = Array(4) { Rect() }
 
         bundle.putParcelableArray(KEY, testArray)
 
-        val result = bundle.getParcelableArrayCompat(KEY, Expected::class.java)
+        val result = bundle.getParcelableArrayCompat(KEY, Point::class.java)
 
         assertArrayEquals(emptyArray(), result)
     }
@@ -80,37 +81,17 @@ class BundleTest {
     fun `getParcelableArrayCompat with both expected unexpected type returns array with only expected on SDK 32 and below`() {
         val bundle = Bundle()
 
-        val testArray = Array<Parcelable>(4) { Expected() } + Unexpected()
+        val testArray = Array<Parcelable>(4) { Point(it, it) } + Rect()
 
         bundle.putParcelableArray(KEY, testArray)
 
-        val result = bundle.getParcelableArrayCompat(KEY, Expected::class.java)
+        val result = bundle.getParcelableArrayCompat(KEY, Point::class.java)
 
         assertEquals(4, result?.size)
-        assertTrue(result?.isArrayOf<Expected>() == true)
+        assertTrue(result?.isArrayOf<Point>() == true)
     }
 
     companion object {
         private const val KEY = "test key"
-
-        class Expected : Parcelable {
-            override fun describeContents(): Int {
-                return 0
-            }
-
-            override fun writeToParcel(parcel: Parcel, flags: Int) {
-                parcel.writeString("good")
-            }
-        }
-
-        private class Unexpected : Parcelable {
-            override fun describeContents(): Int {
-                return 0
-            }
-
-            override fun writeToParcel(parcel: Parcel, flags: Int) {
-                parcel.writeString("wrong")
-            }
-        }
     }
 }

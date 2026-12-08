@@ -6,6 +6,7 @@ package org.mozilla.fenix.ui.robots
 
 import android.graphics.drawable.ColorDrawable
 import android.util.Log
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
@@ -32,7 +33,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
-import androidx.core.content.ContextCompat
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions
 import androidx.test.espresso.assertion.PositionAssertions.isPartiallyBelow
@@ -132,7 +132,7 @@ class HomeScreenRobot(private val composeTestRule: ComposeTestRule) {
 
         composeTestRule.waitUntil(timeoutMillis) {
             val actualBg = activity.window?.decorView?.background ?: return@waitUntil false
-            val expectedBg = ContextCompat.getDrawable(activity, expectedDrawableRes) ?: return@waitUntil false
+            val expectedBg = AppCompatResources.getDrawable(activity, expectedDrawableRes) ?: return@waitUntil false
 
             when {
                 // If both are ColorDrawables, strictly compare their actual color integers

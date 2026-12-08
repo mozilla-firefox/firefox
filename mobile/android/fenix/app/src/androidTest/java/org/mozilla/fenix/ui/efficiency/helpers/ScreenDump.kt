@@ -298,6 +298,7 @@ object ScreenDump {
                 when (view.visibility) {
                     View.GONE -> add("[gone]")
                     View.INVISIBLE -> add("[invisible]")
+                    View.VISIBLE -> Unit
                 }
             }
             Log.i(TAG, "• ${"  ".repeat(depth)}${parts.joinToString("  ")}")

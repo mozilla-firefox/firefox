@@ -19,6 +19,7 @@ import mozilla.components.concept.fetch.Client
 import mozilla.components.concept.fetch.Request
 import mozilla.components.concept.fetch.Response
 import mozilla.components.feature.addons.Addon
+import mozilla.components.support.ktx.android.content.pixelSizeFor
 import mozilla.components.support.test.any
 import mozilla.components.support.test.file.loadResourceAsString
 import mozilla.components.support.test.mock
@@ -453,7 +454,7 @@ class AMOAddonsProviderTest {
 
             val bitmap = provider.loadIcon("id", "https://example.com/image.png")
 
-            val displayedSize = testContext.resources.getDimensionPixelSize(widgetsR.dimen.mozac_widget_favicon_size)
+            val displayedSize = testContext.pixelSizeFor(widgetsR.dimen.mozac_widget_favicon_size)
             assertIs<Bitmap>(bitmap)
             assertTrue(bitmap.width < LARGE_ICON_SIZE)
             assertTrue(bitmap.width >= displayedSize)

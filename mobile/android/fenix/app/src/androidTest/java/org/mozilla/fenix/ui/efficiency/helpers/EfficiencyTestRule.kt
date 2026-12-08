@@ -7,6 +7,7 @@ package org.mozilla.fenix.ui.efficiency.helpers
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
@@ -140,6 +141,7 @@ private class EfficiencyTestEnvironment(private val context: EfficiencyExecution
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun grantPostNotificationPermission() {
         instrumentation.uiAutomation.grantRuntimePermission(
             appContext.packageName,
@@ -265,6 +267,7 @@ private class EfficiencyTestEnvironment(private val context: EfficiencyExecution
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun hasPostNotificationPermission(): Boolean =
         appContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 

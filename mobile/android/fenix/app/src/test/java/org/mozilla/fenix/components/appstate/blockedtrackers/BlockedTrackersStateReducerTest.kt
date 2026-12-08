@@ -6,8 +6,10 @@ package org.mozilla.fenix.components.appstate.blockedtrackers
 
 import mozilla.components.feature.protection.dashboard.TrackerCategory
 import mozilla.components.feature.protection.dashboard.TrackersBlockedCategory
+import mozilla.components.ui.icons.R as iconsR
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.mozilla.fenix.R
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateEarliestTrackingDate
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedCount
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedThisWeek
@@ -32,7 +34,14 @@ class BlockedTrackersStateReducerTest {
     fun `WHEN the number of trackers blocked this week is updated THEN update the state`() {
         val initialState = AppState()
         val newTrackersBlocked: List<TrackersBlockedCategory> =
-            listOf(TrackersBlockedCategory(1, 1, 2, TrackerCategory.CROSS_SITE_COOKIES))
+            listOf(
+                TrackersBlockedCategory(
+                    iconsR.drawable.mozac_ic_cookies_24,
+                    R.plurals.trackers_blocked_panel_num_cross_site_cookies,
+                    2,
+                    TrackerCategory.CROSS_SITE_COOKIES,
+                )
+            )
 
         val updatedState =
             BlockedTrackersStateReducer.reduce(initialState, UpdateTrackersBlockedThisWeek(newTrackersBlocked))

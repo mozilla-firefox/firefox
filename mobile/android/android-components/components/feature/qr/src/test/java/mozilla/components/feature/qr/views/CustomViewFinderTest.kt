@@ -93,10 +93,11 @@ class CustomViewFinderTest {
         val rect = mock(Rect::class.java)
         customViewFinder.viewFinderRectangle = rect
 
-        customViewFinder.setViewFinderColor(android.R.color.holo_red_dark)
+        val color = ContextCompat.getColor(testContext, android.R.color.holo_red_dark)
+        customViewFinder.setViewFinderColor(color)
 
         assertEquals(
-            android.R.color.holo_red_dark,
+            color,
             customViewFinder.viewFinderPaint.color,
         )
     }

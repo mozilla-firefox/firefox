@@ -9,6 +9,7 @@ import androidx.core.view.isVisible
 import kotlin.test.assertIs
 import mozilla.components.browser.engine.gecko.GeckoEngineView
 import mozilla.components.browser.toolbar.BrowserToolbar
+import mozilla.components.support.ktx.android.content.pixelSizeFor
 import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.ui.widgets.behavior.EngineViewClippingBehavior
 import mozilla.components.ui.widgets.behavior.EngineViewScrollingGesturesBehavior
@@ -27,7 +28,7 @@ internal class BrowserToolbarTest {
     private val parent = CoordinatorLayout(testContext)
     private val toolbar = spy(BrowserToolbar(testContext))
     private val engineView = spy(GeckoEngineView(testContext))
-    private val toolbarHeight = testContext.resources.getDimensionPixelSize(R.dimen.browser_toolbar_height)
+    private val toolbarHeight = testContext.pixelSizeFor(R.dimen.browser_toolbar_height)
 
     init {
         doReturn(toolbarHeight).`when`(toolbar).height

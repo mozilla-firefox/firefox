@@ -12,6 +12,7 @@ import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
@@ -214,6 +215,7 @@ internal class MediaStoreProviderEvidenceStorage(private val context: Context) :
         if (file is MediaStoreEvidenceFile) file.publish()
     }
 
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun createMediaStoreFile(
         key: ProviderAttemptKey,
         name: String,
