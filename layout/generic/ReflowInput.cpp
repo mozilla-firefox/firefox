@@ -2054,7 +2054,7 @@ void ReflowInput::InitConstraints(
   if (nullptr == mParentReflowInput || mFlags.mDummyParentReflowInput) {
     // XXXldb This doesn't mean what it used to!
     InitOffsets(wm, cbSize.ISize(wm), aFrameType, mComputeSizeFlags, aBorder,
-                aPadding, mStyleDisplay);
+                aPadding);
     // Override mComputedMargin since reflow roots start from the
     // frame's boundary, which is inside the margin.
     SetComputedLogicalMargin(wm, LogicalMargin(wm));
@@ -2110,8 +2110,7 @@ void ReflowInput::InitConstraints(
       trimmedMarginSides += LogicalSide::BEnd;
     }
     InitOffsets(cbwm, cbSize.ConvertTo(cbwm, wm).ISize(cbwm), aFrameType,
-                mComputeSizeFlags, aBorder, aPadding, mStyleDisplay,
-                trimmedMarginSides);
+                mComputeSizeFlags, aBorder, aPadding, trimmedMarginSides);
 
     // For calculating the size of this box, we use its own writing mode
     const auto blockSize =
@@ -2385,7 +2384,7 @@ static void UpdateProp(nsIFrame* aFrame,
 void SizeComputationInput::InitOffsets(
     WritingMode aCBWM, nscoord aPercentBasis, LayoutFrameType aFrameType,
     ComputeSizeFlags aFlags, const Maybe<LogicalMargin>& aBorder,
-    const Maybe<LogicalMargin>& aPadding, const nsStyleDisplay* aDisplay,
+    const Maybe<LogicalMargin>& aPadding,
     EnumSet<LogicalSide> aTrimmedMarginSides) {
   nsPresContext* presContext = mFrame->PresContext();
 
@@ -2421,7 +2420,7 @@ void SizeComputationInput::InitOffsets(
                ComputedPhysicalMargin());
 
   const WritingMode wm = GetWritingMode();
-  const nsStyleDisplay* disp = mFrame->StyleDisplayWithOptionalParam(aDisplay);
+  const nsStyleDisplay* disp = mFrame->StyleDisplay();
   bool needPaddingProp;
   LayoutDeviceIntMargin widgetPadding;
   if (mIsThemed && presContext->Theme()->GetWidgetPadding(
