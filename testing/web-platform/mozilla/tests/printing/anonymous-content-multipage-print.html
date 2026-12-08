@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<link rel="author" title="Marcin Kołodziej" href="mailto:mkolodziej@mozilla.com">
+<link rel="match" href="reference/anonymous-content-multipage.html">
+<style>
+  body {
+    margin: 0;
+  }
+
+  .page {
+    height: 1in;
+    break-after: page;
+  }
+
+  .page:last-child {
+    break-after: auto;
+  }
+</style>
+<script>
+  window.onload = () => {
+    const chromeDocument = SpecialPowers.wrap(document);
+
+    function addOverlay(text, printable) {
+      const overlay = document.createElement("div");
+      overlay.textContent = text;
+      chromeDocument.insertAnonymousContent({printable}).root.appendChild(overlay);
+    }
+
+    addOverlay("Printable", true);
+    addOverlay("Hidden", false);
+  };
+</script>
+<div class="page"></div>
+<div class="page"></div>
+<div class="page"></div>

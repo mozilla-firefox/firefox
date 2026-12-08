@@ -460,6 +460,12 @@ parsererror|sourcetext {
   height: 100%;
   /* Initial direction depends on the document, make sure to reset it */
   direction: ltr;
+
+  /* We want to make these fixed on printing so that it gets replicated on all
+   * pages. */
+  @media print {
+    position: fixed;
+  }
 }
 
 /* https://drafts.csswg.org/css-view-transitions-1/#ua-styles */
