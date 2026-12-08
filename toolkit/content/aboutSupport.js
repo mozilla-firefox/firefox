@@ -67,19 +67,6 @@ function prefsTable(data) {
   });
 }
 
-// Fluent uses lisp-case IDs so this converts
-// the SentenceCase info IDs to lisp-case.
-const FLUENT_IDENT_REGEX = /^[a-zA-Z][a-zA-Z0-9_-]*$/;
-function toFluentID(str) {
-  if (!FLUENT_IDENT_REGEX.test(str)) {
-    return null;
-  }
-  return str
-    .toString()
-    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-    .toLowerCase();
-}
-
 // Each property in this object corresponds to a property in Troubleshoot.sys.mjs's
 // snapshot data.  Each function is passed its property's corresponding data,
 // and it's the function's job to update the page with it.
@@ -139,10 +126,13 @@ var snapshotFormatters = {
       let launcherStatusTextId = "launcher-process-status-unknown";
       switch (data.launcherProcessState) {
         case 0:
+          launcherStatusTextId = "launcher-process-status-0";
+          break;
         case 1:
+          launcherStatusTextId = "launcher-process-status-1";
+          break;
         case 2:
-          launcherStatusTextId =
-            "launcher-process-status-" + data.launcherProcessState;
+          launcherStatusTextId = "launcher-process-status-2";
           break;
       }
 
@@ -511,10 +501,6 @@ var snapshotFormatters = {
       if (typeof msg == "object" && msg.key) {
         return document.l10n.formatValue(msg.key, msg.args);
       }
-      let msgId = toFluentID(msg);
-      if (msgId) {
-        return document.l10n.formatValue(msgId);
-      }
       return "";
     }
 
@@ -522,23 +508,21 @@ var snapshotFormatters = {
     let apzInfo = [];
     let formatApzInfo = function (info) {
       let out = [];
-      for (let type of [
-        "Wheel",
-        "Touch",
-        "Drag",
-        "Keyboard",
-        "Autoscroll",
-        "Zooming",
+      for (let [key, id] of [
+        ["ApzWheelInput", "wheel-enabled"],
+        ["ApzTouchInput", "touch-enabled"],
+        ["ApzDragInput", "drag-enabled"],
+        ["ApzKeyboardInput", "keyboard-enabled"],
+        ["ApzAutoscrollInput", "autoscroll-enabled"],
+        ["ApzZoomingInput", "zooming-enabled"],
       ]) {
-        let key = "Apz" + type + "Input";
-
         if (!(key in info)) {
           continue;
         }
 
         delete info[key];
 
-        out.push(toFluentID(type.toLowerCase() + "Enabled"));
+        out.push(id);
       }
 
       return out;
@@ -546,21 +530,19 @@ var snapshotFormatters = {
 
     // Create a <tr> element with key and value columns.
     //
-    // @key      Text in the key column. Localized automatically, unless starts with "#".
+    // @key      Fluent ID for the key column, or raw text prefixed with "#".
     // @value    Fluent ID for text in the value column, or array of children.
     function buildRow(key, value) {
       let title = key[0] == "#" ? key.substr(1) : key;
-      let keyStrId = toFluentID(key);
-      let valueStrId = Array.isArray(value) ? null : toFluentID(value);
       let td = $.new("td", value);
       td.style["white-space"] = "pre-wrap";
-      if (valueStrId) {
-        document.l10n.setAttributes(td, valueStrId);
+      if (!Array.isArray(value)) {
+        document.l10n.setAttributes(td, value);
       }
 
       let th = $.new("th", title, "column");
       if (!key.startsWith("#")) {
-        document.l10n.setAttributes(th, keyStrId);
+        document.l10n.setAttributes(th, key);
       }
       return $.new("tr", [th, td]);
     }
@@ -682,12 +664,11 @@ var snapshotFormatters = {
     //
     // @where        Table section to add to.
     // @key          Data key to use.
-    // @colKey       The localization key to use, if different from key.
+    // @colKey       Fluent ID for the key column.
     async function addRowFromKey(where, key, colKey) {
       if (!(key in data)) {
         return;
       }
-      colKey = colKey || key;
 
       let value;
       let messageKey = key + "Message";
@@ -706,7 +687,7 @@ var snapshotFormatters = {
 
     // graphics-features-tbody
     let devicePixelRatios = data.graphicsDevicePixelRatios;
-    addRow("features", "graphicsDevicePixelRatios", [
+    addRow("features", "graphics-device-pixel-ratios", [
       new Text(devicePixelRatios),
     ]);
 
@@ -718,7 +699,7 @@ var snapshotFormatters = {
       compositor = "BasicLayers (" + noOMTCString + ")";
     }
     addRow("features", "compositing", [new Text(compositor)]);
-    addRow("features", "supportFontDetermination", [
+    addRow("features", "support-font-determination", [
       new Text(data.supportFontDetermination),
     ]);
     delete data.windowLayerManagerRemote;
@@ -727,10 +708,11 @@ var snapshotFormatters = {
     delete data.numAcceleratedWindows;
     delete data.numAcceleratedWindowsMessage;
     delete data.graphicsDevicePixelRatios;
+    delete data.supportFontDetermination;
 
     addRow(
       "features",
-      "asyncPanZoom",
+      "async-pan-zoom",
       apzInfo.length
         ? [
             new Text(
@@ -746,35 +728,34 @@ var snapshotFormatters = {
         : "apz-none"
     );
     let featureKeys = [
-      "webgl1WSIInfo",
-      "webgl1Renderer",
-      "webgl1Version",
-      "webgl1DriverExtensions",
-      "webgl1Extensions",
-      "webgl2WSIInfo",
-      "webgl2Renderer",
-      "webgl2Version",
-      "webgl2DriverExtensions",
-      "webgl2Extensions",
+      ["webgl1WSIInfo", "webgl1-wsiinfo"],
+      ["webgl1Renderer", "webgl1-renderer"],
+      ["webgl1Version", "webgl1-version"],
+      ["webgl1DriverExtensions", "webgl1-driver-extensions"],
+      ["webgl1Extensions", "webgl1-extensions"],
+      ["webgl2WSIInfo", "webgl2-wsiinfo"],
+      ["webgl2Renderer", "webgl2-renderer"],
+      ["webgl2Version", "webgl2-version"],
+      ["webgl2DriverExtensions", "webgl2-driver-extensions"],
+      ["webgl2Extensions", "webgl2-extensions"],
       ["supportsHardwareH264", "hardware-h264"],
       ["windowProtocol", "graphics-window-protocol"],
       ["desktopEnvironment", "graphics-desktop-environment"],
-      "targetFrameRate",
+      ["targetFrameRate", "target-frame-rate"],
     ];
-    for (let feature of featureKeys) {
-      if (Array.isArray(feature)) {
-        await addRowFromKey("features", feature[0], feature[1]);
-        continue;
-      }
-      await addRowFromKey("features", feature);
+    for (let [key, colKey] of featureKeys) {
+      await addRowFromKey("features", key, colKey);
     }
 
-    featureKeys = ["webgpuDefaultAdapter", "webgpuFallbackAdapter"];
-    for (let feature of featureKeys) {
+    featureKeys = [
+      ["webgpuDefaultAdapter", "webgpu-default-adapter"],
+      ["webgpuFallbackAdapter", "webgpu-fallback-adapter"],
+    ];
+    for (let [feature, colKey] of featureKeys) {
       const obj = data[feature];
       if (obj) {
         const str = JSON.stringify(obj, null, "  ");
-        await addRow("features", feature, [new Text(str)]);
+        await addRow("features", colKey, [new Text(str)]);
         delete data[feature];
       }
     }
@@ -916,6 +897,11 @@ var snapshotFormatters = {
     delete data.crashGuards;
 
     if (crashGuards.length) {
+      const CRASH_GUARD_IDS = {
+        d3d11layers: "d3d11layers-crash-guard",
+        glcontext: "glcontext-crash-guard",
+        wmfvpxvideo: "wmfvpxvideo-crash-guard",
+      };
       for (let guard of crashGuards) {
         let resetButton = $.new("button");
         let onClickReset = function () {
@@ -927,7 +913,11 @@ var snapshotFormatters = {
         document.l10n.setAttributes(resetButton, "reset-on-next-restart");
         resetButton.addEventListener("click", onClickReset);
 
-        addRow("crashguards", guard.type + "CrashGuard", [resetButton]);
+        addRow(
+          "crashguards",
+          CRASH_GUARD_IDS[guard.type] ?? "#" + guard.type + "CrashGuard",
+          [resetButton]
+        );
       }
     } else {
       $("graphics-crashguards-tbody").hidden = true;
@@ -935,9 +925,14 @@ var snapshotFormatters = {
 
     // Now that we're done, grab any remaining keys in data and drop them into
     // the diagnostics section.
+    const DIAGNOSTICS_IDS = {
+      clearTypeParameters: "clear-type-parameters",
+    };
     for (let key in data) {
       let value = data[key];
-      addRow("diagnostics", key, [new Text(value)]);
+      addRow("diagnostics", DIAGNOSTICS_IDS[key] ?? "#" + key, [
+        new Text(value),
+      ]);
     }
   },
 
@@ -1529,6 +1524,26 @@ var snapshotFormatters = {
       return;
     }
 
+    const SANDBOX_KEY_IDS = {
+      hasSeccompBPF: "has-seccomp-bpf",
+      hasSeccompTSync: "has-seccomp-tsync",
+      hasUserNamespaces: "has-user-namespaces",
+      hasPrivilegedUserNamespaces: "has-privileged-user-namespaces",
+      canSandboxContent: "can-sandbox-content",
+      canSandboxMedia: "can-sandbox-media",
+      contentSandboxLevel: "content-sandbox-level",
+      effectiveContentSandboxLevel: "effective-content-sandbox-level",
+      contentWin32kLockdownState: "content-win32k-lockdown-state",
+      supportSandboxGpuLevel: "support-sandbox-gpu-level",
+    };
+    const SANDBOX_PROC_TYPE_IDS = {
+      content: "sandbox-proc-type-content",
+      file: "sandbox-proc-type-file",
+      mediaPlugin: "sandbox-proc-type-media-plugin",
+      dataDecoder: "sandbox-proc-type-data-decoder",
+      utility: "sandbox-proc-type-utility",
+    };
+
     let tbody = $("sandbox-tbody");
     for (let key in data) {
       // Simplify the display a little in the common case.
@@ -1542,9 +1557,11 @@ var snapshotFormatters = {
         // Not in this table.
         continue;
       }
-      let keyStrId = toFluentID(key);
-      let th = $.new("th", null, "column");
-      document.l10n.setAttributes(th, keyStrId);
+      let keyStrId = SANDBOX_KEY_IDS[key];
+      let th = $.new("th", keyStrId ? null : key, "column");
+      if (keyStrId) {
+        document.l10n.setAttributes(th, keyStrId);
+      }
       let td = $.new("td", data[key]);
       // Warning not applicable to Flatpak (see Bug 1882881), Snap or
       // any "Packaged App" (eg. Debian package)
@@ -1581,15 +1598,15 @@ var snapshotFormatters = {
         if (argsHead.colSpan < syscall.args.length) {
           argsHead.colSpan = syscall.args.length;
         }
-        let procTypeStrId = toFluentID(syscall.procType);
+        let procTypeStrId = SANDBOX_PROC_TYPE_IDS[syscall.procType];
         let cells = [
           $.new("td", syscall.index, "integer"),
           $.new("td", syscall.msecAgo / 1000),
           $.new("td", syscall.pid, "integer"),
           $.new("td", syscall.tid, "integer"),
-          $.new("td", null, null, {
-            "data-l10n-id": "sandbox-proc-type-" + procTypeStrId,
-          }),
+          procTypeStrId
+            ? $.new("td", null, null, { "data-l10n-id": procTypeStrId })
+            : $.new("td", syscall.procType),
           $.new("td", syscall.syscall, "integer"),
         ];
         for (let arg of syscall.args) {
