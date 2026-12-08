@@ -664,12 +664,11 @@ class nsFlexContainerFrame::FlexItem final {
         mMainMaxSize == NS_UNCONSTRAINEDSIZE || mMainMaxSize >= aNewMinSize,
         "Should only use this function for resolving min-size:auto, "
         "and main max-size should be an upper-bound for resolved val");
-    MOZ_ASSERT(
-        mNeedsMinSizeAutoResolution &&
-            (mMainMinSize == 0 || mFrame->IsThemed(mFrame->StyleDisplay())),
-        "Should only use this function for resolving min-size:auto, "
-        "so we shouldn't already have a nonzero min-size established "
-        "(unless it's a themed-widget-imposed minimum size)");
+    MOZ_ASSERT(mNeedsMinSizeAutoResolution &&
+                   (mMainMinSize == 0 || mFrame->IsThemed()),
+               "Should only use this function for resolving min-size:auto, "
+               "so we shouldn't already have a nonzero min-size established "
+               "(unless it's a themed-widget-imposed minimum size)");
 
     if (aNewMinSize > mMainMinSize) {
       mMainMinSize = aNewMinSize;

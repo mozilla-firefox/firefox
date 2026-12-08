@@ -1659,7 +1659,7 @@ nsMargin nsIFrame::GetUsedBorder() const {
   }
 
   const nsStyleDisplay* disp = StyleDisplay();
-  if (IsThemed(disp)) {
+  if (IsThemed()) {
     // Theme methods don't use const-ness.
     auto* mutable_this = const_cast<nsIFrame*>(this);
     nsPresContext* pc = PresContext();
@@ -1681,7 +1681,7 @@ nsMargin nsIFrame::GetUsedPadding() const {
   }
 
   const nsStyleDisplay* disp = StyleDisplay();
-  if (IsThemed(disp)) {
+  if (IsThemed()) {
     // Theme methods don't use const-ness.
     nsIFrame* mutable_this = const_cast<nsIFrame*>(this);
     nsPresContext* pc = PresContext();
@@ -2677,8 +2677,8 @@ void nsIFrame::DisplayOutlineUnconditional(nsDisplayListBuilder* aBuilder,
   // focus indicators.
   if (outline.mOutlineStyle.IsAuto()) {
     auto* disp = StyleDisplay();
-    if (IsThemed(disp) && PresContext()->Theme()->ThemeDrawsFocusForWidget(
-                              this, disp->EffectiveAppearance())) {
+    if (IsThemed() && PresContext()->Theme()->ThemeDrawsFocusForWidget(
+                          this, disp->EffectiveAppearance())) {
       return;
     }
   }
@@ -6851,7 +6851,7 @@ static nsIFrame::IntrinsicSizeOffsetData IntrinsicSizeOffsets(
   }
 
   const nsStyleDisplay* disp = aFrame->StyleDisplay();
-  if (aFrame->IsThemed(disp)) {
+  if (aFrame->IsThemed()) {
     nsPresContext* presContext = aFrame->PresContext();
 
     LayoutDeviceIntMargin border = presContext->Theme()->GetWidgetBorder(
@@ -7320,7 +7320,7 @@ nsIFrame::SizeComputationResult nsIFrame::ComputeSize(
     }
   }
 
-  if (IsThemed(disp)) {
+  if (IsThemed()) {
     nsPresContext* pc = PresContext();
     const LayoutDeviceIntSize widget = pc->Theme()->GetMinimumWidgetSize(
         pc, this, disp->EffectiveAppearance());

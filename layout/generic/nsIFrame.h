@@ -2007,23 +2007,20 @@ class nsIFrame : public nsQueryFrame {
   virtual nscolor GetCaretColorAt(int32_t aOffset);
 
   bool IsThemed(nsITheme::Transparency* aTransparencyState = nullptr) const {
-    return IsThemed(StyleDisplay(), aTransparencyState);
-  }
-  bool IsThemed(const nsStyleDisplay* aDisp,
-                nsITheme::Transparency* aTransparencyState = nullptr) const {
-    if (!aDisp->HasNativeAppearance()) {
+    const nsStyleDisplay* disp = StyleDisplay();
+    if (!disp->HasNativeAppearance()) {
       return false;
     }
     nsIFrame* mutable_this = const_cast<nsIFrame*>(this);
     nsPresContext* pc = PresContext();
     nsITheme* theme = pc->Theme();
     if (!theme->ThemeSupportsWidget(pc, mutable_this,
-                                    aDisp->EffectiveAppearance())) {
+                                    disp->EffectiveAppearance())) {
       return false;
     }
     if (aTransparencyState) {
       *aTransparencyState = theme->GetWidgetTransparency(
-          mutable_this, aDisp->EffectiveAppearance());
+          mutable_this, disp->EffectiveAppearance());
     }
     return true;
   }

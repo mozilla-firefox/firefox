@@ -129,8 +129,7 @@ void nsRangeFrame::AppendAnonymousContentTo(nsTArray<nsIContent*>& aElements,
 
 void nsRangeFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
                                     const nsDisplayListSet& aLists) {
-  const nsStyleDisplay* disp = StyleDisplay();
-  if (IsThemed(disp)) {
+  if (IsThemed()) {
     DisplayBorderBackgroundOutline(aBuilder, aLists);
     // Don't paint our children, but let the thumb be hittable for events.
     if (auto* thumb = mThumbDiv->GetPrimaryFrame();

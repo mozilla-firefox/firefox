@@ -1483,9 +1483,8 @@ void nsCSSRendering::PresShellChanged() {
 
 bool nsCSSRendering::HasBoxShadowNativeTheme(nsIFrame* aFrame,
                                              bool& aMaybeHasBorderRadius) {
-  const nsStyleDisplay* styleDisplay = aFrame->StyleDisplay();
   nsITheme::Transparency transparency;
-  if (aFrame->IsThemed(styleDisplay, &transparency)) {
+  if (aFrame->IsThemed(&transparency)) {
     aMaybeHasBorderRadius = false;
     // For opaque (rectangular) theme widgets we can take the generic
     // border-box path with border-radius disabled.

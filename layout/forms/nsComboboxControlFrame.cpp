@@ -64,7 +64,7 @@ bool nsComboboxControlFrame::HasDropDownButton() const {
     case StyleAppearance::MenulistButton:
       return true;
     case StyleAppearance::Menulist:
-      return !IsThemed(disp) ||
+      return !IsThemed() ||
              PresContext()->Theme()->ThemeNeedsComboboxDropmarker();
     default:
       return false;

@@ -4702,7 +4702,7 @@ static nscoord AddIntrinsicSizeOffset(
   result = std::max(result, borderPaddingMargin);
 
   const nsStyleDisplay* disp = aFrame->StyleDisplay();
-  if (aFrame->IsThemed(disp)) {
+  if (aFrame->IsThemed()) {
     nsPresContext* pc = aFrame->PresContext();
     LayoutDeviceIntSize devSize = pc->Theme()->GetMinimumWidgetSize(
         pc, aFrame, disp->EffectiveAppearance());
@@ -8288,7 +8288,7 @@ nsRect nsLayoutUtils::GetBoxShadowRectForFrame(nsIFrame* aFrame,
   // area that we shadow to include the bounds of any native theme drawing.
   const nsStyleDisplay* styleDisplay = aFrame->StyleDisplay();
   nsITheme::Transparency transparency;
-  if (aFrame->IsThemed(styleDisplay, &transparency)) {
+  if (aFrame->IsThemed(&transparency)) {
     // For opaque (rectangular) theme widgets we can take the generic
     // border-box path with border-radius disabled.
     if (transparency != nsITheme::eOpaque) {
