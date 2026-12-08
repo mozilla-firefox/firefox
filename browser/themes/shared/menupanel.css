@@ -11,11 +11,11 @@
  * assets for zoom/fullscreen/sync.
  */
 #appMenu-zoomEnlarge-button2 {
-  list-style-image: url(chrome://browser/skin/add-circle-fill.svg);
+  list-style-image: url(chrome://browser/skin/plus-12.svg);
 }
 
 #appMenu-zoomReduce-button2 {
-  list-style-image: url(chrome://browser/skin/subtract-circle-fill.svg);
+  list-style-image: url(chrome://browser/skin/minus-12.svg);
 }
 
 #appMenu-fullscreen-button2 {

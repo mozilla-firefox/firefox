@@ -1848,26 +1848,24 @@ panelview .toolbarbutton-1,
 #appMenu-zoomReduce-button2,
 #appMenu-zoomEnlarge-button2 {
   > .toolbarbutton-icon {
-    -moz-context-properties: fill, stroke;
+    -moz-context-properties: fill;
     color: var(--button-text-color);
     fill: currentColor;
-    /* the stroke color is used to fill the circle in the icon */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    stroke: var(--button-background-color);
+    background-color: var(--button-background-color);
     border-radius: var(--border-radius-circle);
     padding: 0;
+    align-items: center;
+    justify-content: center;
   }
 
   &:not([disabled]):hover > .toolbarbutton-icon {
     color: var(--button-text-color-hover);
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    stroke: var(--button-background-color-hover);
+    background-color: var(--button-background-color-hover);
   }
 
   &:not([disabled]):active:hover > .toolbarbutton-icon {
-    color: var(--button-text-color-hover);
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    stroke: var(--button-background-color-active);
+    color: var(--button-text-color-active);
+    background-color: var(--button-background-color-active);
   }
 }
 
