@@ -11568,6 +11568,14 @@
   value: false
   mirror: always
 
+# Is support for intrinsic sizing keywords (min-content, max-content,
+# fit-content) on min-block-size and max-block-size enabled?
+# See https://bugzilla.mozilla.org/show_bug.cgi?id=1672559
+- name: layout.css.intrinsic-min-max-block-size.enabled
+  type: bool
+  value: false
+  mirror: always
+
 # Is eager first-letter processing during intrinsic size computation enabled?
 - name: layout.css.intrinsic-size-first-letter.enabled
   type: bool
