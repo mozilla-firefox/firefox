@@ -48,7 +48,7 @@ void SpeechSynthesisVoice::GetLang(nsString& aRetval) const {
 }
 
 bool SpeechSynthesisVoice::LocalService() const {
-  bool isLocal;
+  bool isLocal = false;
   DebugOnly<nsresult> rv =
       nsSynthVoiceRegistry::GetInstance()->IsLocalVoice(mUri, &isLocal);
   NS_WARNING_ASSERTION(NS_SUCCEEDED(rv),
@@ -58,7 +58,7 @@ bool SpeechSynthesisVoice::LocalService() const {
 }
 
 bool SpeechSynthesisVoice::Default() const {
-  bool isDefault;
+  bool isDefault = false;
   DebugOnly<nsresult> rv =
       nsSynthVoiceRegistry::GetInstance()->IsDefaultVoice(mUri, &isDefault);
   NS_WARNING_ASSERTION(NS_SUCCEEDED(rv),
