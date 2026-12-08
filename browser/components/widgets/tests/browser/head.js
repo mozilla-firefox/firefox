@@ -269,3 +269,77 @@ async function installGeneratedWidget({ name, prompt = name }) {
   );
   return id;
 }
+
+/**
+ * Uninstalls all generated widgets and waits for their removal.
+ */
+async function uninstallGeneratedWidgets() {
+  let { GeneratedWidgetsProvider } = ChromeUtils.importESModule(
+    "moz-src:///toolkit/components/widgets/GeneratedWidgetsProvider.sys.mjs"
+  );
+  let { WidgetManager } = ChromeUtils.importESModule(
+    "moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs"
+  );
+  for (let addon of await GeneratedWidgetsProvider.getAddonsByTypes([
+    "generatedwidget",
+  ])) {
+    await GeneratedWidgetsProvider.uninstall(addon.id);
+  }
+  await TestUtils.waitForCondition(
+    () => !WidgetManager.getWidgets().filter(widget => widget.generated).length,
+    "Generated widgets removed"
+  );
+}
+
+/**
+ * Opens a widget card's menu.
+ *
+ * @param {MozWidget} card - the widget card
+ * @returns {Promise<Element>} the menu
+ */
+async function openCardMenu(card) {
+  let menu = card.querySelector(':scope > panel-list[slot="menu"]');
+  let host = card;
+  if (card.collapsed) {
+    host = card.querySelector(":scope > moz-widget-header");
+  }
+  await host.updateComplete;
+  let shown = BrowserTestUtils.waitForEvent(menu, "shown");
+  host.shadowRoot.querySelector("#menu-button").focus();
+  EventUtils.synthesizeKey("KEY_Enter", {}, window);
+  await shown;
+  return menu;
+}
+
+/**
+ * Returns the card of a widget in the widgets sidebar.
+ *
+ * @param {Element} panel - the sidebar-widget-studio
+ * @param {string} id - the widget's id
+ * @returns {?MozWidget} the card
+ */
+function cardFor(panel, id) {
+  return panel.querySelector(`moz-widget[widget-id="${id}"]`);
+}
+
+/**
+ * Clicks a view in the widgets sidebar's picker and waits for the panel to
+ * show it.
+ *
+ * @param {Element} panel - the sidebar-widget-studio
+ * @param {string} view - "all" or "homepage"
+ */
+async function selectView(panel, view) {
+  await TestUtils.waitForCondition(() => panel.picker, "Picker shown");
+  await panel.picker.updateComplete;
+  let item = panel.picker.querySelector(
+    `moz-segmented-control-item[value="${view}"]`
+  );
+  await item.updateComplete;
+  EventUtils.synthesizeMouseAtCenter(item, {}, panel.documentGlobal);
+  await TestUtils.waitForCondition(
+    () => panel.view == view,
+    `View changed to ${view}`
+  );
+  await panel.updateComplete;
+}

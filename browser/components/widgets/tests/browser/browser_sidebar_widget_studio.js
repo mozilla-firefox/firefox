@@ -653,20 +653,6 @@ add_task(
   }
 );
 
-async function openCardMenu(card) {
-  let menu = card.querySelector(':scope > panel-list[slot="menu"]');
-  let host = card;
-  if (card.collapsed) {
-    host = card.querySelector(":scope > moz-widget-header");
-  }
-  await host.updateComplete;
-  let shown = BrowserTestUtils.waitForEvent(menu, "shown");
-  host.shadowRoot.querySelector("#menu-button").focus();
-  EventUtils.synthesizeKey("KEY_Enter", {}, window);
-  await shown;
-  return menu;
-}
-
 async function assertCardMenuButtonName(card, name) {
   let host = card.collapsed
     ? card.querySelector(":scope > moz-widget-header")

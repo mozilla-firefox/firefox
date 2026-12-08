@@ -98,10 +98,6 @@ async function failGeneration(panel, { reject, run }) {
   return placeholder;
 }
 
-function cardFor(panel, id) {
-  return panel.querySelector(`moz-widget[widget-id="${id}"]`);
-}
-
 function editButtonFor(panel, id) {
   return panel.querySelector(
     `.card-actions[widget-id="${id}"] .edit-widget-button`
@@ -151,6 +147,67 @@ function clearOrderPrefs() {
   Services.prefs.clearUserPref(ORDER_PREF);
   Services.prefs.clearUserPref(NEWTAB_ORDER_PREF);
 }
+
+add_task(async function test_new_widget_switches_to_all() {
+  await uninstallGeneratedWidgets();
+  try {
+    let panel = await openWidgetsSidebar();
+    await selectView(panel, "homepage");
+    panel.composer.focus();
+    await typePrompt(panel);
+    let submitted = await submitPrompt(panel);
+    is(panel.view, "all", "New widget submission switches to All");
+
+    let { id } = await finishCreation(submitted);
+    await TestUtils.waitForCondition(
+      () => cardFor(panel, id)?.frame,
+      "New card drawn"
+    );
+    ok(cardFor(panel, id).checkVisibility(), "New card visible on All");
+  } finally {
+    await uninstallGeneratedWidgets();
+    clearOrderPrefs();
+    SidebarController.hide();
+  }
+});
+
+add_task(async function test_new_widget_finishing_on_homepage_view() {
+  await uninstallGeneratedWidgets();
+  try {
+    let panel = await openWidgetsSidebar();
+    await selectView(panel, "all");
+    panel.composer.focus();
+    await typePrompt(panel);
+    let submitted = await submitPrompt(panel);
+    await selectView(panel, "homepage");
+    await panel.placeholder.updateComplete;
+    panel.placeholder.focus();
+    await TestUtils.waitForCondition(
+      () => panel.shadowRoot.activeElement == panel.placeholder,
+      "Placeholder focused before generation finishes"
+    );
+
+    let { id } = await finishCreation(submitted);
+    await TestUtils.waitForCondition(
+      () => cardFor(panel, id)?.frame && !panel.placeholder,
+      "New card drawn and placeholder removed"
+    );
+    ok(!cardFor(panel, id).checkVisibility(), "New card hidden on On homepage");
+    await TestUtils.waitForCondition(
+      () => panel.shadowRoot.activeElement == panel.composeButton,
+      "Compose button focused after generation finishes"
+    );
+    is(
+      panel.shadowRoot.activeElement,
+      panel.composeButton,
+      "Focus falls back to the compose button"
+    );
+  } finally {
+    await uninstallGeneratedWidgets();
+    clearOrderPrefs();
+    SidebarController.hide();
+  }
+});
 
 add_task(async function test_submit_creates_a_widget() {
   let panel = await openWidgetsSidebar();
@@ -463,6 +520,57 @@ add_task(async function test_try_again_keeps_draft() {
   await BrowserTestUtils.closeWindow(win);
   await SimpleTest.promiseFocus(window);
   SidebarController.hide();
+});
+
+add_task(async function test_edit_keeps_view() {
+  await uninstallGeneratedWidgets();
+  try {
+    let id = await installGeneratedWidget({
+      name: "Widget A",
+      prompt: STORED_PROMPT,
+    });
+    WidgetManager.getWidgetByID(id).enabled = true;
+    let panel = await openWidgetsSidebar();
+    await TestUtils.waitForCondition(
+      () => cardFor(panel, id)?.collapsed,
+      "Enabled card drawn"
+    );
+    await selectView(panel, "homepage");
+    let menu = await openCardMenu(cardFor(panel, id));
+    EventUtils.synthesizeMouseAtCenter(
+      menu.querySelector('[data-l10n-id="widget-studio-card-menu-edit"]'),
+      {},
+      panel.documentGlobal
+    );
+    await waitForComposerFocus(panel);
+    panel.composer.focus();
+    EventUtils.synthesizeKey("a", { accelKey: true }, panel.documentGlobal);
+    await typePrompt(panel, EDITED_PROMPT);
+    let submitted = await submitPrompt(panel);
+    is(panel.view, "homepage", "Editing keeps On homepage selected");
+    ok(panel.placeholder, "Placeholder shown while updating");
+    ok(panel.shadowRoot.querySelector(".widgets").hidden, "Widgets hidden");
+    ok(!panel.emptyState, "No empty state while updating");
+
+    let addon = await finishCreation(submitted);
+    is(addon.id, id, "Same widget updated");
+    await panel.updateComplete;
+    is(panel.view, "homepage", "Finishing an edit keeps On homepage selected");
+    Assert.equal(
+      WidgetManager.getWidgetByID(id).enabled,
+      true,
+      "Updated widget stays enabled on the homepage"
+    );
+    await TestUtils.waitForCondition(
+      () => cardFor(panel, id)?.checkVisibility(),
+      "Updated card visible on On homepage"
+    );
+    ok(cardFor(panel, id).checkVisibility(), "Updated card visible");
+  } finally {
+    await uninstallGeneratedWidgets();
+    clearOrderPrefs();
+    SidebarController.hide();
+  }
 });
 
 add_task(async function test_edit_updates_widget_in_place() {

@@ -10,6 +10,7 @@ browser.jar:
     content/browser/widgets/widget-composer.mjs      (content/widget-composer.mjs)
     content/browser/widgets/widget-composer.css      (content/widget-composer.css)
     content/browser/widgets/kit-sparkle-ai.svg       (content/kit-sparkle-ai.svg)
+    content/browser/widgets/kit-sleep-inactive.svg   (content/kit-sleep-inactive.svg)
     content/browser/widgets/widget-placeholder.mjs   (content/widget-placeholder.mjs)
     content/browser/widgets/widget-placeholder.css   (content/widget-placeholder.css)
     content/browser/widgets/assets/sparkles.svg      (assets/sparkles.svg)

@@ -15,6 +15,38 @@
   margin-block: auto var(--space-large);
 }
 
+#view-picker {
+  inline-size: auto;
+  margin-block-start: var(--space-small);
+  margin-inline: var(--space-large);
+}
+
+#view-picker > moz-segmented-control-item {
+  flex: 1 1 0;
+}
+
+#empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-medium);
+  padding: calc(3 * var(--space-xxlarge)) var(--space-large) var(--space-large);
+  text-align: center;
+}
+
+#empty-state > img {
+  inline-size: 40%;
+}
+
+#empty-state > :is(h2, p) {
+  margin: 0;
+}
+
+#empty-state > h2 {
+  font-size: var(--font-size-large);
+  font-weight: var(--font-weight-bold);
+}
+
 .widgets {
   display: flex;
   flex-direction: column;
@@ -36,6 +68,10 @@
   --button-border-radius: var(--border-radius-circle);
 }
 
+.widgets[data-view="homepage"] > slot::slotted(moz-widget:not([collapsed])) {
+  display: none;
+}
+
 ::slotted(.card-actions) {
   display: flex;
   align-items: center;
@@ -48,7 +84,7 @@ widget-placeholder {
   margin-inline: var(--space-large);
 
   .widgets[hidden] + & {
-    margin-block-start: var(--space-small);
+    margin-block-start: var(--space-large);
   }
 }
 
