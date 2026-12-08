@@ -136,11 +136,13 @@ NSString* nsMenuUtilsX::TruncateLabelToWidth(NSString* aLabel, NSFont* aFont,
 }
 
 NSString* nsMenuUtilsX::GetTruncatedCocoaLabel(const nsString& aLabel,
-                                               nsIContent* aContent) {
+                                               nsIContent* aContent,
+                                               bool* aIsTruncationDeferred) {
   NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
 
   NSString* label = nsCocoaUtils::ToNSString(aLabel);
-  if (!aContent || !aContent->IsElement()) {
+  *aIsTruncationDeferred = nsMenuX::sSimulatedOpeningLevel > 0;
+  if (*aIsTruncationDeferred || !aContent || !aContent->IsElement()) {
     return label;
   }
 

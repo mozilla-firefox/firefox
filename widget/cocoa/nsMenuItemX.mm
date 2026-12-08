@@ -95,8 +95,8 @@ nsMenuItemX::nsMenuItemX(nsMenuX* aParent, const nsString& aLabel,
   if (mType == eSeparatorMenuItemType) {
     mNativeMenuItem = [[NSMenuItem separatorItem] retain];
   } else {
-    NSString* newCocoaLabelString =
-        nsMenuUtilsX::GetTruncatedCocoaLabel(aLabel, mContent);
+    NSString* newCocoaLabelString = nsMenuUtilsX::GetTruncatedCocoaLabel(
+        aLabel, mContent, &mHasDeferredTitleTruncation);
     mNativeMenuItem = [[GeckoNSMenuItem alloc] initWithTitle:newCocoaLabelString
                                                       action:nil
                                                keyEquivalent:@""];
@@ -418,14 +418,20 @@ void nsMenuItemX::SetTitle() {
 
   nsAutoString newLabel;
   mContent->AsElement()->GetAttr(nsGkAtoms::label, newLabel);
-  mNativeMenuItem.title =
-      nsMenuUtilsX::GetTruncatedCocoaLabel(newLabel, mContent);
+  mNativeMenuItem.title = nsMenuUtilsX::GetTruncatedCocoaLabel(
+      newLabel, mContent, &mHasDeferredTitleTruncation);
 
   SetAttributedTitle();
   // System Settings assigns shortcuts by title.
   CopyUserKeyEquivalentToKeyElement();
 
   NS_OBJC_END_TRY_ABORT_BLOCK;
+}
+
+void nsMenuItemX::TruncateDeferredTitle() {
+  if (mHasDeferredTitleTruncation) {
+    SetTitle();
+  }
 }
 
 bool nsMenuItemX::HasInternalShortcut() {
@@ -449,7 +455,9 @@ bool nsMenuItemX::HasInternalShortcut() {
 void nsMenuItemX::CopyUserKeyEquivalentToKeyElement() {
   NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
 
-  if (mType == eSeparatorMenuItemType) {
+  // System Settings assigns shortcuts by the title the user sees, so wait until
+  // TruncateDeferredTitle() has truncated it.
+  if (mType == eSeparatorMenuItemType || mHasDeferredTitleTruncation) {
     return;
   }
   if (!mNativeMenuItem.menu) {
