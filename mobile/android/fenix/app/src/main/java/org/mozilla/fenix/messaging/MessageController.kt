@@ -5,14 +5,18 @@
 package org.mozilla.fenix.messaging
 
 import mozilla.components.service.nimbus.messaging.Message
+import mozilla.components.service.nimbus.messaging.MessageAction
 
 /** Controls all the interactions with a [Message]. */
 interface MessageController {
     /** Indicates the message with the given [id] was displayed to a user. */
     fun onMessageDisplayed(id: String)
 
-    /** Indicates the action with the given [actionName] of the provided [message] was pressed by a user. */
-    fun onMessagePressed(message: Message, actionName: ActionName = ActionName.PRIMARY_BUTTON)
+    /**
+     * Indicates the [messageAction] with the given [actionName] of the message with the given [id] was pressed by a
+     * user.
+     */
+    fun onMessagePressed(id: String, actionName: ActionName, messageAction: MessageAction)
 
     /** Indicates the message with the given [id] was dismissed by a user. */
     fun onMessageDismissed(id: String)

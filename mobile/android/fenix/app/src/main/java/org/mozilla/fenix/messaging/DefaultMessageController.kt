@@ -5,7 +5,7 @@
 package org.mozilla.fenix.messaging
 
 import android.content.Intent
-import mozilla.components.service.nimbus.messaging.Message
+import mozilla.components.service.nimbus.messaging.MessageAction
 import mozilla.components.service.nimbus.messaging.NimbusMessagingControllerInterface
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageClicked
@@ -22,11 +22,11 @@ class DefaultMessageController(
         appStore.dispatch(MessageDisplayed(id))
     }
 
-    override fun onMessagePressed(message: Message, actionName: MessageController.ActionName) {
-        val intent = messagingController.getIntentForMessage(message, actionName.value)
+    override fun onMessagePressed(id: String, actionName: MessageController.ActionName, messageAction: MessageAction) {
+        val intent = messagingController.getIntentForMessageAction(id, actionName.value, messageAction)
         processIntent(intent)
 
-        appStore.dispatch(MessageClicked(message.id, actionName.value))
+        appStore.dispatch(MessageClicked(id, actionName.value))
     }
 
     override fun onMessageDismissed(id: String) {

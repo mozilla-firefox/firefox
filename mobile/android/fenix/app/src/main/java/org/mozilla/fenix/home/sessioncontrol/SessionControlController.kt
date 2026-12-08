@@ -19,7 +19,7 @@ import mozilla.components.feature.tab.collections.Tab as ComponentTab
 import mozilla.components.feature.tab.collections.TabCollection
 import mozilla.components.feature.tab.collections.ext.invoke
 import mozilla.components.feature.tabs.TabsUseCases
-import mozilla.components.service.nimbus.messaging.Message
+import mozilla.components.service.nimbus.messaging.MessageAction
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.Collections
 import org.mozilla.fenix.GleanMetrics.HomeBookmarks
@@ -70,7 +70,7 @@ interface SessionControlController {
     fun handleMessageDisplayed(id: String)
 
     /** @see [MessageCardInteractor.onMessageClicked] */
-    fun handleMessageClicked(message: Message)
+    fun handleMessageClicked(id: String, actionName: MessageController.ActionName, messageAction: MessageAction)
 
     /** @see [MessageCardInteractor.onMessageClosedClicked] */
     fun handleMessageClosed(id: String)
@@ -261,8 +261,12 @@ class DefaultSessionControlController(
         messageController.onMessageDisplayed(id)
     }
 
-    override fun handleMessageClicked(message: Message) {
-        messageController.onMessagePressed(message)
+    override fun handleMessageClicked(
+        id: String,
+        actionName: MessageController.ActionName,
+        messageAction: MessageAction,
+    ) {
+        messageController.onMessagePressed(id, actionName, messageAction)
     }
 
     override fun handleMessageClosed(id: String) {

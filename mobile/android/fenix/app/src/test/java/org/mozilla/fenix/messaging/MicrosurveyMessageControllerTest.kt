@@ -4,10 +4,9 @@
 
 package org.mozilla.fenix.messaging
 
-import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import mozilla.components.service.nimbus.messaging.Message
+import mozilla.components.service.nimbus.messaging.MessageAction
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -43,9 +42,11 @@ class MicrosurveyMessageControllerTest {
 
     @Test
     fun `WHEN calling onMessagePressed THEN update the app store with the MessageClicked action`() {
-        val message: Message = mockk(relaxed = true) { every { id } returns ID }
-
-        controller.onMessagePressed(message, MessageController.ActionName.LEARN_MORE_LINK)
+        controller.onMessagePressed(
+            ID,
+            MessageController.ActionName.LEARN_MORE_LINK,
+            MessageAction(action = "OPEN_URL"),
+        )
 
         verify { appStore.dispatch(MessageClicked(ID, "learn_more_link")) }
     }

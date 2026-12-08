@@ -22,6 +22,7 @@ import mozilla.components.feature.tab.collections.Tab
 import mozilla.components.feature.tab.collections.TabCollection
 import mozilla.components.feature.top.sites.TopSite
 import mozilla.components.service.nimbus.messaging.Message
+import mozilla.components.service.nimbus.messaging.MessageAction
 import mozilla.components.service.nimbus.messaging.MessageData
 import mozilla.components.service.nimbus.messaging.StyleData
 import mozilla.components.service.pocket.PocketStory
@@ -58,6 +59,7 @@ import org.mozilla.fenix.home.termsofuse.PrivacyNoticeBannerInteractorNoOp
 import org.mozilla.fenix.home.topsites.AddShortcutEntryPoint
 import org.mozilla.fenix.home.topsites.AddShortcutSource
 import org.mozilla.fenix.home.topsites.interactor.TopSiteInteractor
+import org.mozilla.fenix.messaging.MessageController
 import org.mozilla.fenix.wallpapers.WallpaperState
 
 /** Utils for building fake data objects for use with compose previews. */
@@ -91,7 +93,11 @@ internal object FakeHomepagePreview {
                     /* no op */
                 }
 
-                override fun onMessageClicked(message: Message) {
+                override fun onMessageClicked(
+                    id: String,
+                    actionName: MessageController.ActionName,
+                    messageAction: MessageAction,
+                ) {
                     /* no op */
                 }
 

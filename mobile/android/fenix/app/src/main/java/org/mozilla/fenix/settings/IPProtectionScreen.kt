@@ -382,7 +382,9 @@ private fun MessageCard(message: Message, messageController: MessageController) 
                 )
                 .fillMaxWidth(),
         message = vpnMessage,
-        onAction = { messageController.onMessagePressed(it) },
+        onAction = {
+            messageController.onMessagePressed(it.id, MessageController.ActionName.PRIMARY_BUTTON, it.messageAction)
+        },
         onDismiss = { messageController.onMessageDismissed(it.id) },
     )
 }
