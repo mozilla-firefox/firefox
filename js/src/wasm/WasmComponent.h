@@ -415,6 +415,14 @@ struct FlattenedFuncType {
 mozilla::Maybe<FlattenedFuncType> FlattenFuncType(
     const ComponentFuncType& funcType, CanonMode mode, bool* tooDeep);
 
+// The canonical ABI's alignment and elem_size of a value type in a 32-bit
+// memory.
+uint32_t CanonAlignment(const ComponentType& type);
+uint32_t CanonElemSize(const ComponentType& type);
+
+// The size in bytes of the discriminant of a variant-like type.
+uint32_t CanonDiscriminantSize(const ComponentType& type);
+
 enum class ComponentNameAttribute : uint8_t {
   Constructor,
   Method,
@@ -1146,6 +1154,8 @@ class Component : public JS::WasmComponent {
 using MutableComponent = RefPtr<Component>;
 using SharedComponent = RefPtr<const Component>;
 
+struct ComponentCanonOptValues;
+
 // The index spaces of a ComponentInstance that are only needed while it is
 // being instantiated. This lives on the stack during ComponentInstance::init.
 struct MOZ_STACK_CLASS ComponentInstantiation {
@@ -1189,6 +1199,17 @@ class ComponentInstance {
   // Whether a call into this instance has trapped, which locks it down.
   bool trapped_ = false;
 
+  // A mutable i32 global that is nonzero when a lift call into this
+  // instance has entered the component, by calling any of its functions
+  // (e.g. realloc). If a JS value conversion fails after this point, the
+  // component is locked down. This prevents intermediate lifting states from
+  // being observable.
+  //
+  // TODO(wasm-cm): This should be a local in the lift call adapter function.
+  // That requires removing the 'LiftedFunction' wrapper function, which is
+  // it's own TODO.
+  HeapPtr<WasmGlobalObject*> liftCallEnteredGuestGlobal_;
+
   // Only WasmComponentInstanceObject can call the private trace function.
   friend class js::WasmComponentInstanceObject;
   void tracePrivate(JSTracer* trc);
@@ -1204,6 +1225,10 @@ class ComponentInstance {
                                         ComponentInstantiation& instantiation,
                                         ComponentSortIndex sortIndex,
                                         MutableHandleValue val);
+  [[nodiscard]] bool getCanonOptValues(JSContext* cx,
+                                       ComponentInstantiation& instantiation,
+                                       const ComponentCanonOpts& opts,
+                                       ComponentCanonOptValues* values);
   // Get or lazily create the lowered function for a core func defined in this
   // component.
   [[nodiscard]] bool getLoweredFunc(JSContext* cx,
@@ -1249,6 +1274,12 @@ class ComponentInstance {
 
   bool trapped() const { return trapped_; }
   void setTrapped() { trapped_ = true; }
+
+  WasmGlobalObject* liftCallEnteredGuestGlobal() const {
+    return liftCallEnteredGuestGlobal_;
+  }
+  bool liftCallEnteredGuest() const;
+  void setLiftCallEnteredGuest(bool entered);
 
   // Gets the exports object of a core instance, or null if the index is out of
   // range.

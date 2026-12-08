@@ -660,6 +660,136 @@
   fail_mode: FailOnInvalidRef
   uses_memory: false
 
+# Memory.
+- op: ComponentCheckRange
+  symbolic_address:
+    name: ComponentCheckRange
+    type: Args_Int32_GeneralInt32Int32Int32
+    needs_thunk: true
+  entry: ComponentCheckRange
+  export: componentCheckRange
+  params:
+    - 'i32'
+    - 'i32'
+    - 'i32'
+  fail_mode: FailOnNegI32
+  uses_memory: false
+
+# Strings.
+- op: ComponentJSValueToJSString
+  symbolic_address:
+    name: ComponentJSValueToJSString
+    type: Args_General2
+    needs_thunk: true
+  entry: ComponentJSValueToJSString
+  export: componentJSValueToJSString
+  params:
+    - 'externref'
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
+
+- op: ComponentJSStringLength
+  symbolic_address:
+    name: ComponentJSStringLength
+    type: Args_Int32_GeneralGeneral
+    needs_thunk: true
+  entry: ComponentJSStringLength
+  export: componentJSStringLength
+  params:
+    - 'externref'
+  result: 'i32'
+  fail_mode: Infallible
+  uses_memory: false
+
+- op: ComponentStoreStringWhileASCII
+  symbolic_address:
+    name: ComponentStoreStringWhileASCII
+    type: Args_Int32_GeneralGeneralInt32Int32
+    needs_thunk: true
+  entry: ComponentStoreStringWhileASCII
+  export: componentStoreStringWhileASCII
+  params:
+    - 'externref'
+    - 'i32'
+    - 'i32'
+  result: 'i32'
+  fail_mode: FailOnNegI32
+  uses_memory: false
+
+- op: ComponentStoreStringUTF8
+  symbolic_address:
+    name: ComponentStoreStringUTF8
+    type: Args_Int32_GeneralGeneralInt32Int32
+    needs_thunk: true
+  entry: ComponentStoreStringUTF8
+  export: componentStoreStringUTF8
+  params:
+    - 'externref'
+    - 'i32'
+    - 'i32'
+  result: 'i32'
+  fail_mode: FailOnInstanceFlag
+  uses_memory: false
+
+- op: ComponentStoreStringUTF16
+  symbolic_address:
+    name: ComponentStoreStringUTF16
+    type: Args_Int32_GeneralGeneralInt32Int32
+    needs_thunk: true
+  entry: ComponentStoreStringUTF16
+  export: componentStoreStringUTF16
+  params:
+    - 'externref'
+    - 'i32'
+    - 'i32'
+  fail_mode: FailOnNegI32
+  uses_memory: false
+
+- op: ComponentStoreStringWhileLatin1
+  symbolic_address:
+    name: ComponentStoreStringWhileLatin1
+    type: Args_Int32_GeneralGeneralInt32Int32
+    needs_thunk: true
+  entry: ComponentStoreStringWhileLatin1
+  export: componentStoreStringWhileLatin1
+  params:
+    - 'externref'
+    - 'i32'
+    - 'i32'
+  result: 'i32'
+  fail_mode: FailOnNegI32
+  uses_memory: false
+
+- op: ComponentStoreStringInflateLatin1ToUTF16
+  symbolic_address:
+    name: ComponentStoreStringInflateLatin1ToUTF16
+    type: Args_Int32_GeneralGeneralInt32Int32
+    needs_thunk: true
+  entry: ComponentStoreStringInflateLatin1ToUTF16
+  export: componentStoreStringInflateLatin1ToUTF16
+  params:
+    - 'externref'
+    - 'i32'
+    - 'i32'
+  fail_mode: FailOnNegI32
+  uses_memory: false
+
+- op: ComponentStringToJSString
+  symbolic_address:
+    name: ComponentStringToJSString
+    type: Args_General_GeneralInt32Int32Int32
+    needs_thunk: true
+  entry: ComponentStringToJSString
+  export: componentStringToJSString
+  params:
+    - 'i32'
+    - 'i32'
+    - 'i32'
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
+
 # Traps.
 - op: ComponentTrap
   symbolic_address:

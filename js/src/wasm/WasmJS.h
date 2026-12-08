@@ -78,8 +78,6 @@ struct ImportValues;
                         HandleObject importObj,
                         MutableHandle<WasmInstanceObject*> instanceObj);
 
-struct ImportValues;
-
 // Extracts the various imports from the given import object into the given
 // ImportValues structure while checking the imports against the given module.
 // The resulting structure can be passed to WasmModule::instantiate.
@@ -209,6 +207,7 @@ class WasmGlobalObject : public NativeObject {
   wasm::ValType type() const;
   const wasm::HeapPtrVal& val() const;
   void setVal(wasm::HandleVal value);
+  const wasm::Val::Cell& cell() const;
   void* addressOfCell() const;
 };
 

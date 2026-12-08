@@ -868,6 +868,173 @@ mozilla::Maybe<FlattenedFuncType> wasm::FlattenFuncType(
   return mozilla::Some(std::move(flattened));
 }
 
+// Calls `f` with the type of each field of a record or tuple.
+template <typename F>
+static void ForEachFieldType(const ComponentType& type, F f) {
+  if (type.kind() == ComponentTypeKind::Record) {
+    for (const ComponentRecordField& field : type.asRecord()) {
+      f(field.type);
+    }
+  } else {
+    for (const ComponentType& item : type.asTuple()) {
+      f(item);
+    }
+  }
+}
+
+// Calls `f` with the payload type, if any, of each case of a variant-like type
+// (variant, enum, option, or result).
+template <typename F>
+static void ForEachCaseType(const ComponentType& type, F f) {
+  switch (type.kind()) {
+    case ComponentTypeKind::Variant:
+      for (const ComponentVariantCase& c : type.asVariant()) {
+        f(c.type);
+      }
+      break;
+    case ComponentTypeKind::Enum: {
+      const CacheableNameVector& cases = type.asEnum();
+      for (uint32_t caseIndex = 0; caseIndex < cases.length(); caseIndex++) {
+        f(mozilla::Nothing());
+      }
+      break;
+    }
+    case ComponentTypeKind::Option:
+      f(mozilla::Some(type.asOption()));
+      break;
+    case ComponentTypeKind::Result: {
+      ComponentResultType result = type.asResult();
+      f(result.type);
+      f(result.errorType);
+      break;
+    }
+    default:
+      MOZ_CRASH("not a variant-like type");
+  }
+}
+
+static size_t VariantLikeCases(const ComponentType& type) {
+  switch (type.kind()) {
+    case ComponentTypeKind::Variant:
+      return type.asVariant().length();
+    case ComponentTypeKind::Enum:
+      return type.asEnum().length();
+    case ComponentTypeKind::Option:
+      return 2;
+    case ComponentTypeKind::Result:
+      return 2;
+    default:
+      MOZ_CRASH("not a variant-like type");
+  }
+}
+
+uint32_t wasm::CanonDiscriminantSize(const ComponentType& type) {
+  size_t numCases = VariantLikeCases(type);
+  MOZ_ASSERT(numCases > 0);
+  if (numCases <= (1 << 8)) {
+    return 1;
+  }
+  if (numCases <= (1 << 16)) {
+    return 2;
+  }
+  return 4;
+}
+
+static uint32_t CanonFlagsSize(size_t numLabels) {
+  MOZ_ASSERT(numLabels > 0 && numLabels <= 32);
+  return numLabels <= 8 ? 1 : (numLabels <= 16 ? 2 : 4);
+}
+
+static uint32_t CanonMaxCaseAlignment(const ComponentType& type) {
+  uint32_t alignment = 1;
+  ForEachCaseType(type, [&](const mozilla::Maybe<ComponentType>& caseType) {
+    if (caseType) {
+      alignment = std::max(alignment, CanonAlignment(*caseType));
+    }
+  });
+  return alignment;
+}
+
+uint32_t wasm::CanonAlignment(const ComponentType& type) {
+  switch (type.kind()) {
+    case ComponentTypeKind::Bool:
+    case ComponentTypeKind::S8:
+    case ComponentTypeKind::U8:
+      return 1;
+    case ComponentTypeKind::S16:
+    case ComponentTypeKind::U16:
+      return 2;
+    case ComponentTypeKind::S32:
+    case ComponentTypeKind::U32:
+    case ComponentTypeKind::F32:
+    case ComponentTypeKind::Char:
+    case ComponentTypeKind::String:
+    case ComponentTypeKind::List:
+    case ComponentTypeKind::Own:
+    case ComponentTypeKind::Borrow:
+      return 4;
+    case ComponentTypeKind::S64:
+    case ComponentTypeKind::U64:
+    case ComponentTypeKind::F64:
+      return 8;
+    case ComponentTypeKind::Record:
+    case ComponentTypeKind::Tuple: {
+      uint32_t alignment = 1;
+      ForEachFieldType(type, [&](const ComponentType& fieldType) {
+        alignment = std::max(alignment, CanonAlignment(fieldType));
+      });
+      return alignment;
+    }
+    case ComponentTypeKind::Variant:
+    case ComponentTypeKind::Enum:
+    case ComponentTypeKind::Option:
+    case ComponentTypeKind::Result: {
+      return std::max(CanonDiscriminantSize(type), CanonMaxCaseAlignment(type));
+    }
+    case ComponentTypeKind::Flags:
+      return CanonFlagsSize(type.asFlags().length());
+    default:
+      MOZ_CRASH("not a value type");
+  }
+}
+
+uint32_t wasm::CanonElemSize(const ComponentType& type) {
+  switch (type.kind()) {
+    case ComponentTypeKind::String:
+    case ComponentTypeKind::List:
+      return 4 + 4;
+    case ComponentTypeKind::Record:
+    case ComponentTypeKind::Tuple: {
+      uint32_t size = 0;
+      ForEachFieldType(type, [&](const ComponentType& fieldType) {
+        size =
+            RoundUp(size, CanonAlignment(fieldType)) + CanonElemSize(fieldType);
+      });
+      return RoundUp(size, CanonAlignment(type));
+    }
+    case ComponentTypeKind::Variant:
+    case ComponentTypeKind::Enum:
+    case ComponentTypeKind::Option:
+    case ComponentTypeKind::Result: {
+      uint32_t maxCaseSize = 0;
+      ForEachCaseType(type, [&](const mozilla::Maybe<ComponentType>& t) {
+        if (t) {
+          maxCaseSize = std::max(maxCaseSize, CanonElemSize(*t));
+        }
+      });
+      uint32_t size =
+          RoundUp(CanonDiscriminantSize(type), CanonMaxCaseAlignment(type)) +
+          maxCaseSize;
+      return RoundUp(size, CanonAlignment(type));
+    }
+    case ComponentTypeKind::Flags:
+      return CanonFlagsSize(type.asFlags().length());
+    default:
+      // Every other value type's size is its alignment.
+      return CanonAlignment(type);
+  }
+}
+
 bool wasm::FlattenTypes(const ComponentTypeVector& types,
                         ValTypeVector* results,
                         ValTypeRangeVector* typesToResults,
@@ -1508,6 +1675,16 @@ void ComponentInstance::tracePrivate(JSTracer* trc) {
   // traced to update it after a moving GC.
   TraceEdge(trc, &object_, "wasm component instance object");
   coreInstanceExports_.trace(trc);
+  TraceEdge(trc, &liftCallEnteredGuestGlobal_, "entered guest global");
+}
+
+bool ComponentInstance::liftCallEnteredGuest() const {
+  return liftCallEnteredGuestGlobal_->cell().i32_ != 0;
+}
+
+void ComponentInstance::setLiftCallEnteredGuest(bool entered) {
+  *static_cast<int32_t*>(liftCallEnteredGuestGlobal_->addressOfCell()) =
+      entered;
 }
 
 // The JS-API's "find an accessor".
@@ -1718,6 +1895,43 @@ bool ComponentInstance::readImports(JSContext* cx,
   return true;
 }
 
+bool ComponentInstance::getCanonOptValues(JSContext* cx,
+                                          ComponentInstantiation& instantiation,
+                                          const ComponentCanonOpts& opts,
+                                          ComponentCanonOptValues* values) {
+  values->stringEncoding = opts.stringEncoding;
+
+  RootedValue value(cx);
+  if (opts.memoryIndex) {
+    if (!getCoreItemJSValue(
+            cx, instantiation,
+            ComponentSortIndex(ComponentSort::CoreMemory, *opts.memoryIndex),
+            &value)) {
+      return false;
+    }
+    values->memory = &value.toObject().as<WasmMemoryObject>();
+  }
+  if (opts.reallocIndex) {
+    if (!getCoreItemJSValue(
+            cx, instantiation,
+            ComponentSortIndex(ComponentSort::CoreFunction, *opts.reallocIndex),
+            &value)) {
+      return false;
+    }
+    values->realloc = &value.toObject().as<JSFunction>();
+  }
+  if (opts.postReturnIndex) {
+    if (!getCoreItemJSValue(cx, instantiation,
+                            ComponentSortIndex(ComponentSort::CoreFunction,
+                                               *opts.postReturnIndex),
+                            &value)) {
+      return false;
+    }
+    values->postReturn = &value.toObject().as<JSFunction>();
+  }
+  return true;
+}
+
 bool ComponentInstance::getLoweredFunc(JSContext* cx,
                                        ComponentInstantiation& instantiation,
                                        uint32_t coreFuncIndex,
@@ -1745,11 +1959,13 @@ bool ComponentInstance::getLoweredFunc(JSContext* cx,
   }
 
   Rooted<WasmComponentInstanceObject*> instanceObj(cx, object());
+  ComponentCanonOptValues opts(cx);
   RootedFunction result(cx);
-  if (!CreateLoweredFunction(
+  if (!getCanonOptValues(cx, instantiation, lowered.canonOpts, &opts) ||
+      !CreateLoweredFunction(
           cx, instanceObj,
           component_->getTypeForFunc(lowered.funcIndex).asFunc(), lowered,
-          hostCallable, &result)) {
+          hostCallable, opts, &result)) {
     return false;
   }
   loweredFuncs[coreFuncIndex].set(result);
@@ -1862,6 +2078,13 @@ bool ComponentInstance::init(JSContext* cx, HandleObject importObj,
     return false;
   }
 
+  RootedVal zero(cx, Val(uint32_t(0)));
+  liftCallEnteredGuestGlobal_ =
+      WasmGlobalObject::create(cx, zero, /*isMutable=*/true, nullptr);
+  if (!liftCallEnteredGuestGlobal_) {
+    return false;
+  }
+
   // TODO(wasm-cm): Support guest resources.
   for (const ComponentExport& exp : component_->exports()) {
     if (exp.externDesc().sort() == ComponentSort::Type &&
@@ -1924,7 +2147,9 @@ bool ComponentInstance::createLiftedFunction(
   }
   RootedFunction calleeFunc(cx, &callee.toObject().as<JSFunction>());
   Rooted<WasmComponentInstanceObject*> instanceObj(cx, object());
-  return CreateLiftedFunction(cx, instanceObj, *lifted, calleeFunc, name,
+  ComponentCanonOptValues opts(cx);
+  return getCanonOptValues(cx, instantiation, lifted->canonOpts(), &opts) &&
+         CreateLiftedFunction(cx, instanceObj, *lifted, calleeFunc, opts, name,
                               result);
 }
 

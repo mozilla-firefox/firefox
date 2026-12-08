@@ -19,6 +19,9 @@ namespace wasm {
 
 class Instance;
 
+// The tag on the length of a latin1+utf16 string that is stored as UTF-16.
+static constexpr uint32_t UTF16Tag = 1u << 31;
+
 //////////////////////////////////////////////////////////////////////////////
 //
 // Scalars.
@@ -46,6 +49,51 @@ void* ComponentU64ToJSValue(Instance* instance, int64_t value);
 void* ComponentFloatToJSValue(Instance* instance, double value);
 // ToJSValue for chars. Throws if the value is not a Unicode scalar value.
 void* ComponentCharToJSValue(Instance* instance, int32_t value);
+
+//////////////////////////////////////////////////////////////////////////////
+//
+// Memory.
+
+// Traps unless [ptr, ptr + length) is in memory and ptr is aligned.
+int32_t ComponentCheckRange(Instance* instance, int32_t ptr, int32_t length,
+                            int32_t alignment);
+
+//////////////////////////////////////////////////////////////////////////////
+//
+// Strings.
+// The steps of storing a JS string with the canonical ABI's store_string.
+
+// Perform `ToString(value)` and return the JS string (possibly trapping).
+void* ComponentJSValueToJSString(Instance* instance, void* valueRef);
+
+// Returns `string.length` for a known JS string.
+int32_t ComponentJSStringLength(Instance* instance, void* strRef);
+
+// Stores the string's code units at `ptr` until the first that is not ASCII,
+// and returns how many were stored.
+int32_t ComponentStoreStringWhileASCII(Instance* instance, void* strRef,
+                                       int32_t ptr, int32_t length);
+// Stores the string as UTF-8 in the `length` bytes at `ptr`, and returns how
+// many were stored.
+int32_t ComponentStoreStringUTF8(Instance* instance, void* strRef, int32_t ptr,
+                                 int32_t length);
+// Stores the string's `length` code units as UTF-16 at `ptr`.
+int32_t ComponentStoreStringUTF16(Instance* instance, void* strRef, int32_t ptr,
+                                  int32_t length);
+// Stores the string's code units at `ptr` as Latin-1 until the first that is
+// not Latin-1, and returns how many were stored.
+int32_t ComponentStoreStringWhileLatin1(Instance* instance, void* strRef,
+                                        int32_t ptr, int32_t length);
+// Inflates the `latin1Length` bytes of Latin-1 at `ptr` to UTF-16 in place,
+// and stores the rest of the string after them as UTF-16.
+int32_t ComponentStoreStringInflateLatin1ToUTF16(Instance* instance,
+                                                 void* strRef, int32_t ptr,
+                                                 int32_t latin1Length);
+
+// The canonical ABI's load_string, converted to a JS string. `encoding` is a
+// ComponentStringEncoding. Traps unless the string is in bounds and valid.
+void* ComponentStringToJSString(Instance* instance, int32_t ptr,
+                                int32_t taggedLength, int32_t encoding);
 
 //////////////////////////////////////////////////////////////////////////////
 //
