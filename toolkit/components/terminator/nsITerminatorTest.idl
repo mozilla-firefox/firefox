@@ -7,6 +7,13 @@
 [scriptable, uuid(a76599ef-78a4-441f-b258-4908dedef42d)]
 interface nsITerminatorTest : nsISupports
 {
+  /**
+   * Advance the terminator to the specified shutdown phase for testing,
+   * using its readable phase name.
+   *
+   * Throws NS_ERROR_INVALID_ARG if the phase name is unknown.
+   */
+  void advancePhaseForTest(in ACString aPhaseName);
 
   /**
     * This method is used to test the shutdown phases of nsTerminator. It is

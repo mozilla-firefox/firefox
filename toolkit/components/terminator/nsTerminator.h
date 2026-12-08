@@ -6,17 +6,15 @@
 #define nsTerminator_h_
 
 #include "nsISupports.h"
-#include "nsIObserver.h"
 #include "nsITerminatorTest.h"
 
 #include "mozilla/ShutdownPhase.h"
 
 namespace mozilla {
 
-class nsTerminator final : public nsIObserver, public nsITerminatorTest {
+class nsTerminator final : public nsITerminatorTest {
  public:
   NS_DECL_ISUPPORTS
-  NS_DECL_NSIOBSERVER
   NS_DECL_NSITERMINATORTEST
 
   nsTerminator();

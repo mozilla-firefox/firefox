@@ -16,14 +16,14 @@ var terminator;
 var HEARTBEAT_MS = 100;
 
 let KEYS = [
-  "quit-application",
-  "profile-change-net-teardown",
-  "profile-change-teardown",
-  "profile-before-change",
-  "profile-before-change-qm",
-  "xpcom-will-shutdown",
-  "xpcom-shutdown",
-  "xpcom-shutdown-threads",
+  "AppShutdownConfirmed",
+  "AppShutdownNetTeardown",
+  "AppShutdownTeardown",
+  "AppShutdown",
+  "AppShutdownQM",
+  "XPCOMWillShutdown",
+  "XPCOMShutdown",
+  "XPCOMShutdownThreads",
   "XPCOMShutdownFinal",
   "CCPostLastCycleCollection",
 ];
@@ -34,28 +34,26 @@ let MeasuredDurations = [];
 add_task(async function init() {
   do_get_profile();
 
-  // Initialize the terminator
-  // (normally, this is done through the manifest file, but xpcshell
-  // doesn't take them into account).
   info("Initializing the Terminator");
   terminator = Cc["@mozilla.org/toolkit/shutdown-terminator;1"].createInstance(
-    Ci.nsIObserver
+    Ci.nsITerminatorTest
   );
 
-  Assert.ok(
-    terminator instanceof Ci.nsITerminatorTest,
-    "Terminator should implement nsITerminatorTest"
+  Assert.throws(
+    () => terminator.advancePhaseForTest("invalid-phase"),
+    error => error.result === Cr.NS_ERROR_INVALID_ARG,
+    "The terminator should reject unknown shutdown phase names"
   );
 });
 
 var currentPhase = 0;
 
 var advancePhase = async function () {
-  let key = "terminator-test-" + KEYS[currentPhase];
+  let key = KEYS[currentPhase];
   let msDuration = 200 + HEARTBEAT_MS * currentPhase;
 
   info("Advancing shutdown phase to " + KEYS[currentPhase]);
-  terminator.observe(null, key, null);
+  terminator.advancePhaseForTest(key);
   await new Promise(resolve => setTimeout(resolve, msDuration));
 
   let data = terminator.getTicksForShutdownPhases();
@@ -133,7 +131,7 @@ add_task(async function test_record() {
         "Duration of phase " + i + ":" + KEYS[i] + " is not too short"
       );
     }
-    // This check is done only for phases <= xpcom-shutdown-threads
+    // This check is done only for phases <= XPCOMShutdownThreads
     // where we have two data points.
     if (i < KEYS.length - 2) {
       let ticksDuration = DATA[i + 1][KEYS[i]];

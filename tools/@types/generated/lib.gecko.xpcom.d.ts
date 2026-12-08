@@ -21323,6 +21323,8 @@ interface nsITelemetry extends nsISupports {
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsITerminatorTest) --> */
 interface nsITerminatorTest extends nsISupports {
+  /** <!-- binding_to(idl, method, XPIDL_nsITerminatorTest_advancePhaseForTest) --> */
+  advancePhaseForTest(aPhaseName: string): void;
   /** <!-- binding_to(idl, method, XPIDL_nsITerminatorTest_getTicksForShutdownPhases) --> */
   getTicksForShutdownPhases(): any;
   /** <!-- binding_to(idl, method, XPIDL_nsITerminatorTest_setTicksBeforeCrash) --> */

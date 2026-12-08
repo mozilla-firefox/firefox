@@ -311,7 +311,7 @@ void RunWatchdog(void*) {
 
 }  // namespace
 
-NS_IMPL_ISUPPORTS(nsTerminator, nsIObserver, nsITerminatorTest)
+NS_IMPL_ISUPPORTS(nsTerminator, nsITerminatorTest)
 
 nsTerminator::nsTerminator() : mInitialized(false), mCurrentStep(-1) {}
 
@@ -325,36 +325,18 @@ void nsTerminator::Start() {
 }
 
 NS_IMETHODIMP
-nsTerminator::Observe(nsISupports*, const char* aTopic, const char16_t*) {
-  // This Observe is now only used for testing purposes.
-  // XXX: Check if we should change our testing strategy.
-  if (strcmp(aTopic, "terminator-test-quit-application") == 0) {
-    AdvancePhase(mozilla::ShutdownPhase::AppShutdownConfirmed);
-  } else if (strcmp(aTopic, "terminator-test-profile-change-net-teardown") ==
-             0) {
-    AdvancePhase(mozilla::ShutdownPhase::AppShutdownNetTeardown);
-  } else if (strcmp(aTopic, "terminator-test-profile-change-teardown") == 0) {
-    AdvancePhase(mozilla::ShutdownPhase::AppShutdownTeardown);
-  } else if (strcmp(aTopic, "terminator-test-profile-before-change") == 0) {
-    AdvancePhase(mozilla::ShutdownPhase::AppShutdown);
-  } else if (strcmp(aTopic, "terminator-test-profile-before-change-qm") == 0) {
-    AdvancePhase(mozilla::ShutdownPhase::AppShutdownQM);
-  } else if (strcmp(aTopic,
-                    "terminator-test-profile-before-change-telemetry") == 0) {
-    AdvancePhase(mozilla::ShutdownPhase::AppShutdownTelemetry);
-  } else if (strcmp(aTopic, "terminator-test-xpcom-will-shutdown") == 0) {
-    AdvancePhase(mozilla::ShutdownPhase::XPCOMWillShutdown);
-  } else if (strcmp(aTopic, "terminator-test-xpcom-shutdown") == 0) {
-    AdvancePhase(mozilla::ShutdownPhase::XPCOMShutdown);
-  } else if (strcmp(aTopic, "terminator-test-xpcom-shutdown-threads") == 0) {
-    AdvancePhase(mozilla::ShutdownPhase::XPCOMShutdownThreads);
-  } else if (strcmp(aTopic, "terminator-test-XPCOMShutdownFinal") == 0) {
-    AdvancePhase(mozilla::ShutdownPhase::XPCOMShutdownFinal);
-  } else if (strcmp(aTopic, "terminator-test-CCPostLastCycleCollection") == 0) {
-    AdvancePhase(mozilla::ShutdownPhase::CCPostLastCycleCollection);
+nsTerminator::AdvancePhaseForTest(const nsACString& aPhaseName) {
+  for (size_t i = static_cast<size_t>(ShutdownPhase::First);
+       i < static_cast<size_t>(ShutdownPhase::ShutdownPhase_Length); ++i) {
+    auto phase = static_cast<ShutdownPhase>(i);
+
+    if (aPhaseName.Equals(AppShutdown::GetShutdownPhaseName(phase))) {
+      AdvancePhase(phase);
+      return NS_OK;
+    }
   }
 
-  return NS_OK;
+  return NS_ERROR_INVALID_ARG;
 }
 
 // Prepare, allocate and start the watchdog thread.
@@ -472,7 +454,8 @@ nsTerminator::GetTicksForShutdownPhases(JSContext* aCx,
 
   for (auto& shutdownStep : sShutdownSteps) {
     if (shutdownStep.mTicks >= 0) {
-      JS_DefineProperty(aCx, obj, GetReadableNameForPhase(shutdownStep.mPhase),
+      JS_DefineProperty(aCx, obj,
+                        AppShutdown::GetShutdownPhaseName(shutdownStep.mPhase),
                         shutdownStep.mTicks, JSPROP_ENUMERATE);
     }
   }
