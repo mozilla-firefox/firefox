@@ -170,6 +170,9 @@ skip-if = [
   "true", # Bug 1588241
 ]
 
+["browser_partitionedPopupIframe.js"]
+support-files = ["cookies.sjs"]
+
 ["browser_partitionedServiceWorkers.js"]
 support-files = [
   "dedicatedWorker.js",
