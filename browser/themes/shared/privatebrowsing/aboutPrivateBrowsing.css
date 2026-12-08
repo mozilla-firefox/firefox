@@ -14,6 +14,8 @@
     }
 
     color-scheme: dark;
+    /* Make light text on a dark background look thinner on macOS. */
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
@@ -91,13 +93,27 @@ p {
 }
 
 .search-inner-wrapper {
+  --urlbar-height: 52px;
   display: flex;
-  height: var(--size-item-xlarge);
   padding: 0;
   min-width: 70vw;
+  height: var(--size-item-xlarge);
 
-  moz-urlbar {
-    --urlbar-height: var(--size-item-xlarge);
+  @media -moz-pref("browser.urlbar.aboutprivatebrowsing.featureGate") {
+    /* No matching size token. */
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    height: var(--urlbar-height);
+  }
+
+  moz-urlbar[sap-name="private_newtab_searchbar"] {
+    @media not (prefers-contrast) {
+      --urlbar-background-color: var(--color-violet-desaturated-70);
+      --urlbar-background-color-focus: var(--color-violet-desaturated-70);
+    }
+
+    .urlbar-input {
+      font-size: inherit;
+    }
   }
 }
 
