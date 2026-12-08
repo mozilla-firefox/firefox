@@ -878,15 +878,18 @@ void nsContainerFrame::FinishReflowChild(nsIFrame* aKidFrame,
 
 void nsContainerFrame::FinishReflowWithAbsoluteFrames(
     nsPresContext* aPresContext, ReflowOutput& aDesiredSize,
-    const ReflowInput& aReflowInput, nsReflowStatus& aStatus) {
-  ReflowAbsoluteFrames(aPresContext, aDesiredSize, aReflowInput, aStatus);
+    const ReflowInput& aReflowInput, nsReflowStatus& aStatus,
+    const Maybe<nsSize>& aOldSize) {
+  ReflowAbsoluteFrames(aPresContext, aDesiredSize, aReflowInput, aStatus,
+                       aOldSize);
   FinishAndStoreOverflow(&aDesiredSize, aReflowInput.mStyleDisplay);
 }
 
 void nsContainerFrame::ReflowAbsoluteFrames(nsPresContext* aPresContext,
                                             ReflowOutput& aDesiredSize,
                                             const ReflowInput& aReflowInput,
-                                            nsReflowStatus& aStatus) {
+                                            nsReflowStatus& aStatus,
+                                            const Maybe<nsSize>& aOldSize) {
   auto* absoluteContainer = GetAbsoluteContainingBlock();
   if (absoluteContainer && absoluteContainer->PrepareAbsoluteFrames(this)) {
     // The containing block for the abs pos kids is formed by our padding edge.
@@ -894,11 +897,15 @@ void nsContainerFrame::ReflowAbsoluteFrames(nsPresContext* aPresContext,
     LogicalRect cbRect(wm, LogicalPoint(wm), aDesiredSize.Size(wm));
     cbRect.Deflate(wm, GetLogicalUsedBorder(wm).ApplySkipSides(
                            PreReflowBlockLevelLogicalSkipSides()));
-    // XXX: To optimize the performance, set the flags only when the CB width or
-    // height actually changes.
-    AbsPosReflowFlags flags{AbsPosReflowFlag::AllowFragmentation,
-                            AbsPosReflowFlag::CBWidthChanged,
-                            AbsPosReflowFlag::CBHeightChanged};
+    // XXX: To optimize the performance, pass aOldSize from more callers.
+    const nsSize newSize = aDesiredSize.PhysicalSize();
+    AbsPosReflowFlags flags{AbsPosReflowFlag::AllowFragmentation};
+    if (!aOldSize || aOldSize->width != newSize.width) {
+      flags += AbsPosReflowFlag::CBWidthChanged;
+    }
+    if (!aOldSize || aOldSize->height != newSize.height) {
+      flags += AbsPosReflowFlag::CBHeightChanged;
+    }
     nsReflowStatus absposStatus;
     absoluteContainer->Reflow(
         this, aPresContext, aReflowInput, absposStatus,

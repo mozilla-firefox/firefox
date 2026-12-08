@@ -436,6 +436,8 @@ void nsCanvasFrame::Reflow(nsPresContext* aPresContext,
     }
   }
 
+  const nsSize oldSize = GetSize();
+
   // Set our size up front, since some parts of reflow depend on it
   // being already set.  Note that the computed height may be
   // unconstrained; that's ok.  Consumers should watch out for that.
@@ -594,7 +596,7 @@ void nsCanvasFrame::Reflow(nsPresContext* aPresContext,
   }
 
   FinishReflowWithAbsoluteFrames(aPresContext, aDesiredSize, aReflowInput,
-                                 aStatus);
+                                 aStatus, Some(oldSize));
 
   NS_FRAME_TRACE_REFLOW_OUT("nsCanvasFrame::Reflow", aStatus);
 }

@@ -630,7 +630,8 @@ static AnchorPosResolutionCache PopulateAnchorResolutionCache(
   return result;
 }
 
-static nsRect ComputeScrollableContainingBlock(
+// Returns Nothing if the scrollable containing block is the containing block.
+static Maybe<nsRect> ComputeScrollableContainingBlock(
     const nsContainerFrame* aDelegatingFrame, const nsRect& aContainingBlock,
     const OverflowAreas* aOverflowAreas) {
   if (aOverflowAreas && aDelegatingFrame->Style()->GetPseudoType() ==
@@ -640,10 +641,10 @@ static nsRect ComputeScrollableContainingBlock(
     // seems good enough for now.
     ScrollContainerFrame* sf = do_QueryFrame(aDelegatingFrame->GetParent());
     // Clamp to the scrollable range.
-    return sf->GetUnsnappedScrolledRectInternal(
-        aOverflowAreas->ScrollableOverflow(), aContainingBlock.Size());
+    return Some(sf->GetUnsnappedScrolledRectInternal(
+        aOverflowAreas->ScrollableOverflow(), aContainingBlock.Size()));
   }
-  return aContainingBlock;
+  return Nothing();
 }
 
 static SideBits GetScrollCompensatedSidesFor(
@@ -824,8 +825,8 @@ void AbsoluteContainingBlock::Reflow(nsContainerFrame* aDelegatingFrame,
 
   const auto scrollableContainingBlock = ComputeScrollableContainingBlock(
       aDelegatingFrame, aContainingBlock, aOverflowAreas);
-  const ContainingBlockRects passedContainingBlock{aContainingBlock,
-                                                   scrollableContainingBlock};
+  const ContainingBlockRects passedContainingBlock{
+      aContainingBlock, scrollableContainingBlock.valueOr(aContainingBlock)};
 
   const auto* unfragmentedContainingBlockRects =
       [&]() -> const ContainingBlockRects* {
@@ -911,8 +912,13 @@ void AbsoluteContainingBlock::Reflow(nsContainerFrame* aDelegatingFrame,
       kidFrame->RemoveProperty(nsIFrame::AnchorPosReferences());
     }
 
+    // Children with a default anchor are laid out against the scrollable
+    // containing block (see ComputeContainingBlock()), which can change without
+    // the containing block changing. Reflow every child with an anchor
+    // reference, as a superset of those.
     bool kidNeedsReflow =
         reflowAll || kidFrame->IsSubtreeDirty() ||
+        (anchorPosResolutionCache && scrollableContainingBlock) ||
         FrameDependsOnContainer(kidFrame, cbWidthChanged, cbHeightChanged,
                                 anchorPosResolutionCache.ptrOr(nullptr));
     if (kidFrame->IsSubtreeDirty()) {
