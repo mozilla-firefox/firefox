@@ -56,6 +56,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.experiments.nimbus.NimbusEventStore
+import org.mozilla.fenix.GleanMetrics.Awesomebar
 import org.mozilla.fenix.GleanMetrics.BookmarksManagement
 import org.mozilla.fenix.GleanMetrics.Events
 import org.mozilla.fenix.GleanMetrics.History
@@ -690,6 +691,24 @@ class FenixSearchMiddlewareTest {
                 )
             )
         }
+    }
+
+    @Test
+    fun `WHEN a search suggestion is selected for edit THEN record telemetry`() {
+        val (_, store) = buildMiddlewareAndAddToSearchStore()
+
+        store.dispatch(SuggestionSelected(Suggestion(provider = mockk(), editSuggestion = "test")))
+
+        assertNotNull(Awesomebar.suggestionAutocompleted.testGetValue())
+    }
+
+    @Test
+    fun `WHEN a null search suggestion is selected for edit THEN do not record telemetry`() {
+        val (_, store) = buildMiddlewareAndAddToSearchStore()
+
+        store.dispatch(SuggestionSelected(Suggestion(provider = mockk(), editSuggestion = null)))
+
+        assertNull(Awesomebar.suggestionAutocompleted.testGetValue())
     }
 
     @Test
