@@ -22,7 +22,7 @@ void FopenUsageChecker::registerMatchers(MatchFinder *AstMatcher) {
 
   AstMatcher->addMatcher(
       callExpr(
-          isFirstParty(),
+          isTargetingWindows(), isFirstParty(),
           callee(functionDecl(
               isInSystemHeader(),
               anyOf(

@@ -84,6 +84,12 @@ AST_POLYMORPHIC_MATCHER(isFirstParty,
          !ASTIsInSystemHeader(Finder->getASTContext(), Node);
 }
 
+/// This matcher will match when the code is compiled for Windows.
+AST_POLYMORPHIC_MATCHER(isTargetingWindows,
+                        AST_POLYMORPHIC_SUPPORTED_TYPES(Decl, Stmt)) {
+  return Finder->getASTContext().getTargetInfo().getTriple().isOSWindows();
+}
+
 AST_MATCHER(DeclaratorDecl, isNotSpiderMonkey) {
   // Detect SpiderMonkey path. Not as strict as isFirstParty, but this is
   // expected to disappear soon by getting a common style guide between DOM and

@@ -28,7 +28,6 @@ include(HandleLLVMOptions)
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
-option(MOZ_TARGET_IS_WINDOWS "Enable the checks for code targeting Windows" ${WIN32})
 option(ENABLE_CLANG_PLUGIN_ALPHA "Enable the alpha checks" OFF)
 option(ENABLE_MOZSEARCH_PLUGIN "Enable the mozsearch indexer" OFF)
 
@@ -170,7 +169,6 @@ target_include_directories(clang-plugin SYSTEM PRIVATE
   ${CLANG_INCLUDE_DIRS}
 )
 target_compile_definitions(clang-plugin PRIVATE
-  $<$<BOOL:${MOZ_TARGET_IS_WINDOWS}>:TARGET_IS_WINDOWS>
   $<$<BOOL:${ENABLE_CLANG_PLUGIN_ALPHA}>:MOZ_CLANG_PLUGIN_ALPHA=1>
   $<$<BOOL:${ENABLE_MOZSEARCH_PLUGIN}>:ENABLE_MOZSEARCH_PLUGIN>
 )

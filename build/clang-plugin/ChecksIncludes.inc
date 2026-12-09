@@ -14,11 +14,9 @@
 #include "ExplicitImplicitChecker.h"
 #include "ExplicitOperatorBoolChecker.h"
 #include "FinalCycleCollectingIsupportsChecker.h"
-#ifdef TARGET_IS_WINDOWS
 #include "EmptyBasesChecker.h"
 #include "LoadLibraryUsageChecker.h"
 #include "FopenUsageChecker.h"
-#endif
 #include "GlobalVariableInitializationChecker.h"
 #include "IncorrectStdForwardUsageChecker.h"
 #include "IntToEnumCastChecker.h"

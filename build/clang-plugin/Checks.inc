@@ -19,11 +19,9 @@ CHECK(IncorrectStdForwardUsageChecker, "incorect-std-forward-usage")
 CHECK(JSHandleRootedTypedefChecker, "js-handle-rooted-typedef")
 CHECK(KungFuDeathGripChecker, "kungfu-death-grip")
 CHECK(KnownLiveChecker, "known-live")
-#ifdef TARGET_IS_WINDOWS
 CHECK(EmptyBasesChecker, "empty-bases")
 CHECK(LoadLibraryUsageChecker, "load-library-usage")
 CHECK(FopenUsageChecker, "fopen-usage")
-#endif
 CHECK(MustOverrideChecker, "must-override")
 CHECK(MustReturnFromCallerChecker, "must-return-from-caller")
 CHECK(NaNExprChecker, "nan-expr")
