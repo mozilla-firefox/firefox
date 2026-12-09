@@ -13,7 +13,7 @@ import org.mozilla.fenix.utils.Settings
  *
  * There is no separator between the preamble and the code: a referral `utm_content` is exactly `fxrefer` followed by
  * the code. Being unreserved ASCII, the preamble survives the single URL-decode the Play Store applies to its
- * `referrer` query parameter unchanged, whatever the link's encoding; [UTMParams.parseInstallReferrer] does no further
+ * `referrer` query parameter unchanged, whatever the link's encoding; [UtmParams.parseInstallReferrer] does no further
  * decoding.
  *
  * This exact spelling is a contract with whoever generates referral links. The match is case-sensitive, so a link
@@ -26,13 +26,13 @@ import org.mozilla.fenix.utils.Settings
  */
 internal const val REFERRAL_UTM_CONTENT_PREFIX = "fxrefer"
 
-private const val UTM_CONTENT_PARAM_PREFIX = "${UTMParams.UTM_CONTENT}="
+private const val UTM_CONTENT_PARAM_PREFIX = "${UtmParams.UTM_CONTENT}="
 
 /**
  * Extracts a Firefox referral code from the Play install referrer and reports it on the dedicated `referrals` ping.
  *
  * A referral code is a quasi-identifier, so it must never reach lifespan-of-install telemetry. Everything here exists
- * to keep it out of [UTMParams], `client_info.attribution`, the `play-store-attribution` ping and the Nimbus context.
+ * to keep it out of [UtmParams], `client_info.attribution`, the `play-store-attribution` ping and the Nimbus context.
  * See bug 2062793, and bug 2055255 for the desktop equivalent this mirrors.
  */
 object ReferralAttribution {
@@ -73,10 +73,10 @@ object ReferralAttribution {
     /**
      * [installReferrerResponse] with any referral-carrying `utm_content` parameter removed entirely, so that a referral
      * install is indistinguishable from one that carried no `utm_content` at all. This matches the blanking of
-     * [UTMParams.content] in `InstallReferrerWorker.handleSuccess`: referral installs are counted from the `referrals`
+     * [UtmParams.content] in `InstallReferrerWorker.handleSuccess`: referral installs are counted from the `referrals`
      * ping alone, never from attribution data. Returns the response unchanged when it carries no referral code.
      *
-     * Every matching occurrence is dropped, not just the one [UTMParams.parseInstallReferrer] would have selected. That
+     * Every matching occurrence is dropped, not just the one [UtmParams.parseInstallReferrer] would have selected. That
      * parser keeps the last value for a repeated key, so a malformed referrer repeating `utm_content` could otherwise
      * leave a code behind in the raw response after the parsed copy was found clean.
      */

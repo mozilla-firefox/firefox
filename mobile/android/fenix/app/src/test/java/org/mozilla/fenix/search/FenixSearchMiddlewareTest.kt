@@ -70,7 +70,7 @@ import org.mozilla.fenix.components.NimbusComponents
 import org.mozilla.fenix.components.UseCases
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppAction.SearchAction.SearchEngineSelected
-import org.mozilla.fenix.components.appstate.AppAction.URLCopiedToClipboard
+import org.mozilla.fenix.components.appstate.AppAction.UrlCopiedToClipboard
 import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.components.appstate.search.SearchState as AppSearchState
 import org.mozilla.fenix.components.appstate.search.SelectedSearchEngine
@@ -834,7 +834,7 @@ class FenixSearchMiddlewareTest {
 
         store.dispatch(CopyCurrentWebsiteDetailsClicked)
 
-        verify { appStore.dispatch(URLCopiedToClipboard) }
+        verify { appStore.dispatch(UrlCopiedToClipboard) }
     }
 
     @Test
@@ -846,7 +846,7 @@ class FenixSearchMiddlewareTest {
 
         store.dispatch(CopyCurrentWebsiteDetailsClicked)
 
-        verify(exactly = 0) { appStore.dispatch(URLCopiedToClipboard) }
+        verify(exactly = 0) { appStore.dispatch(UrlCopiedToClipboard) }
     }
 
     @Test

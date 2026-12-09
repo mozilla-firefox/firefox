@@ -78,7 +78,7 @@ class TrustPanelTelemetryMiddlewareTest {
         val store = createStore()
         assertNull(TrustPanel.qwac.testGetValue())
 
-        store.dispatch(TrustPanelAction.Navigate.QWAC)
+        store.dispatch(TrustPanelAction.Navigate.Qwac)
 
         assertNotNull(TrustPanel.qwac.testGetValue())
     }

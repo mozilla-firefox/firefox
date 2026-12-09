@@ -28,7 +28,7 @@ import org.mozilla.fenix.settings.summarize.FakeSummarizationFeatureConfiguratio
 import org.mozilla.fenix.summarization.eligibility.SummarizationEligibilityChecker
 import org.mozilla.fenix.summarization.onboarding.SummarizationFeatureDiscoveryConfiguration
 
-class SummarizeToolbarCFRBindingTest {
+class SummarizeToolbarCfrBindingTest {
 
     private val testDispatcher = StandardTestDispatcher()
 
@@ -46,7 +46,7 @@ class SummarizeToolbarCFRBindingTest {
 
             val expectedAddedCfr =
                 BrowserToolbarCfr(
-                    tag = SummarizeToolbarCFRBinding.CFR_TAG_SHAKE_TO_SUMMARIZE,
+                    tag = SummarizeToolbarCfrBinding.CFR_TAG_SHAKE_TO_SUMMARIZE,
                     enabled = true,
                     title = null,
                     description = R.string.browser_toolbar_summarize_cfr_description,
@@ -313,8 +313,8 @@ class SummarizeToolbarCFRBindingTest {
                 )
             ),
         browserToolbarStore: BrowserToolbarStore = BrowserToolbarStore(),
-    ): SummarizeToolbarCFRBinding {
-        return SummarizeToolbarCFRBinding(
+    ): SummarizeToolbarCfrBinding {
+        return SummarizeToolbarCfrBinding(
             featureDiscovery = featureDiscoverySettings,
             browserToolbarStore = browserToolbarStore,
             eligibilityChecker = eligibilityChecker,
@@ -337,8 +337,8 @@ class SummarizeToolbarCFRBindingTest {
                     TODO("Not yet implemented")
                 }
             },
-    ): SummarizeToolbarCFRBinding {
-        return SummarizeToolbarCFRBinding(
+    ): SummarizeToolbarCfrBinding {
+        return SummarizeToolbarCfrBinding(
             featureDiscovery = featureDiscoverySettings,
             browserToolbarStore = browserToolbarStore,
             eligibilityChecker = testEligibilityChecker,

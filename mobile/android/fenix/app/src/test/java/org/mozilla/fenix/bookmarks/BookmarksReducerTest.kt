@@ -1096,7 +1096,7 @@ class BookmarksReducerTest {
             )
 
         state = bookmarksReducer(state = state, action = EditBookmarkClicked(bookmarkItem))
-        state = bookmarksReducer(state = state, action = EditBookmarkAction.URLChanged("1234"))
+        state = bookmarksReducer(state = state, action = EditBookmarkAction.UrlChanged("1234"))
 
         assertEquals(true, state.bookmarksEditBookmarkState?.edited)
 
@@ -1487,7 +1487,7 @@ class BookmarksReducerTest {
         val bookmark = BookmarkItem.Bookmark("http://example.com/?%D1%82%D0%B5%D1%81%D1%82", "title", "", "guid", null)
         var state = bookmarksReducer(BookmarksState.default, EditBookmarkClicked(bookmark))
 
-        state = bookmarksReducer(state, EditBookmarkAction.URLChanged("http://example.com/?%D1%82"))
+        state = bookmarksReducer(state, EditBookmarkAction.UrlChanged("http://example.com/?%D1%82"))
 
         assertEquals("http://example.com/?%D1%82", state.bookmarksEditBookmarkState?.urlText)
         assertEquals("http://example.com/?%D1%82", state.bookmarksEditBookmarkState?.bookmark?.url)

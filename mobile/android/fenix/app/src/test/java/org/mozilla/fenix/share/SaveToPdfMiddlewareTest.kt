@@ -39,7 +39,7 @@ import org.mozilla.geckoview.GeckoSession
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-class SaveToPDFMiddlewareTest {
+class SaveToPdfMiddlewareTest {
     private lateinit var appStore: AppStore
 
     @get:Rule val gleanTestRule = FenixGleanTestRule(testContext)
@@ -47,14 +47,14 @@ class SaveToPDFMiddlewareTest {
     // Only ERROR_PRINT_SETTINGS_SERVICE_NOT_AVAILABLE is available for testing
     class MockGeckoPrintException : GeckoSession.GeckoPrintException()
 
-    private lateinit var middleware: SaveToPDFMiddleware
+    private lateinit var middleware: SaveToPdfMiddleware
     private val testDispatcher = StandardTestDispatcher()
     private val scope = CoroutineScope(testDispatcher)
 
     @Before
     fun setup() {
         every { testContext.recordEventInNimbus(any()) } just Runs
-        middleware = SaveToPDFMiddleware(context = testContext, scope)
+        middleware = SaveToPdfMiddleware(context = testContext, scope)
         appStore = mockk(relaxed = true)
         every { testContext.components.appStore } returns appStore
     }

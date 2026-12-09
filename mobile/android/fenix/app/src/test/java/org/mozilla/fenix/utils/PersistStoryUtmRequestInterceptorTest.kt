@@ -15,13 +15,13 @@ import org.mozilla.fenix.utils.Stories.markAsOpenedFromHomeScreen
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-class PersistStoryUTMRequestInterceptorTest {
+class PersistStoryUtmRequestInterceptorTest {
 
     private val engineSession: EngineSession = mockk()
 
     @Test
     fun `WHEN redirecting from an internally opened story THEN the UTM marker is synced to the new URL`() {
-        val interceptor = PersistStoryUTMRequestInterceptor()
+        val interceptor = PersistStoryUtmRequestInterceptor()
         val lastUri = "https://story.test".markAsOpenedFromHomeScreen()
 
         val result =
@@ -44,7 +44,7 @@ class PersistStoryUTMRequestInterceptorTest {
 
     @Test
     fun `WHEN redirecting not from an internally opened story THEN return a null interception response`() {
-        val interceptor = PersistStoryUTMRequestInterceptor()
+        val interceptor = PersistStoryUtmRequestInterceptor()
 
         val result =
             interceptor.onLoadRequest(
@@ -63,7 +63,7 @@ class PersistStoryUTMRequestInterceptorTest {
 
     @Test
     fun `WHEN loading an internally opened story THEN return a null interception response`() {
-        val interceptor = PersistStoryUTMRequestInterceptor()
+        val interceptor = PersistStoryUtmRequestInterceptor()
         val lastUri = "https://story.test".markAsOpenedFromHomeScreen()
 
         val result =
@@ -83,7 +83,7 @@ class PersistStoryUTMRequestInterceptorTest {
 
     @Test
     fun `WHEN a subframe redirect happens in an internally opened story THEN return a null interception response`() {
-        val interceptor = PersistStoryUTMRequestInterceptor()
+        val interceptor = PersistStoryUtmRequestInterceptor()
         val lastUri = "https://story.test".markAsOpenedFromHomeScreen()
 
         val result =
@@ -103,7 +103,7 @@ class PersistStoryUTMRequestInterceptorTest {
 
     @Test
     fun `GIVEN an unknown previous URI WHEN redirecting to a new URL THEN return a null interception response`() {
-        val interceptor = PersistStoryUTMRequestInterceptor()
+        val interceptor = PersistStoryUtmRequestInterceptor()
 
         val result =
             interceptor.onLoadRequest(

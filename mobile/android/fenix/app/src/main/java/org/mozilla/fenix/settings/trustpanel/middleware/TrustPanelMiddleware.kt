@@ -74,7 +74,7 @@ class TrustPanelMiddleware(
             is TrustPanelAction.UpdateTrackersBlocked -> updateTrackersBlocked(currentState, action.trackerLogs, store)
             is TrustPanelAction.TogglePermission -> togglePermission(currentState, action.permission, store)
             is TrustPanelAction.UpdateAutoplayValue -> updateAutoplayValue(currentState, action.autoplayValue, store)
-            is TrustPanelAction.RequestQWAC -> requestQwac(currentState, store)
+            is TrustPanelAction.RequestQwac -> requestQwac(currentState, store)
             else -> Unit
         }
 
@@ -85,7 +85,7 @@ class TrustPanelMiddleware(
                 action.certificate != null &&
                 action.certificate != currentState.websiteInfoState.certificate
         ) {
-            store.dispatch(TrustPanelAction.RequestQWAC)
+            store.dispatch(TrustPanelAction.RequestQwac)
         }
     }
 
@@ -96,7 +96,7 @@ class TrustPanelMiddleware(
         val certificate = currentState.websiteInfoState.certificate
         scope.launch(mainDispatcher) {
             currentState.sessionState?.engineState?.engineSession?.qwacStatus { qwac ->
-                store.dispatch(TrustPanelAction.UpdateQWAC(qwac = qwac, forCertificate = certificate))
+                store.dispatch(TrustPanelAction.UpdateQwac(qwac = qwac, forCertificate = certificate))
             }
         }
     }

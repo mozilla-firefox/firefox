@@ -145,7 +145,7 @@ sealed class AppAction : Action {
     data class CurrentTabClosed(val isPrivate: Boolean) : AppAction()
 
     /** Action dispatched when an URL has been copied to the clipboard. */
-    data object URLCopiedToClipboard : AppAction()
+    data object UrlCopiedToClipboard : AppAction()
 
     /** Action dispatched when open in firefox action is selected from custom tab. */
     data object OpenInFirefoxStarted : AppAction()

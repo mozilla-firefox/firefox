@@ -56,7 +56,7 @@ internal class BookmarksTelemetryMiddleware : Middleware<BookmarksState, Bookmar
             RootOverflowMenuDismissed,
             EditBookmarkAction.FolderClicked,
             is EditBookmarkAction.TitleChanged,
-            is EditBookmarkAction.URLChanged,
+            is EditBookmarkAction.UrlChanged,
             is AddFolderAction.FolderCreated,
             is AddFolderAction.TitleChanged,
             AddFolderAction.ParentFolderClicked,

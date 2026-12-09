@@ -1364,7 +1364,7 @@ private fun EditBookmarkScreen(store: BookmarksStore) {
                     bookmarkItem = bookmark,
                     urlText = urlText,
                     onTitleChanged = { store.dispatch(EditBookmarkAction.TitleChanged(it)) },
-                    onURLChanged = { store.dispatch(EditBookmarkAction.URLChanged(it)) },
+                    onURLChanged = { store.dispatch(EditBookmarkAction.UrlChanged(it)) },
                 )
                 Spacer(Modifier.height(24.dp))
                 FolderInfo(

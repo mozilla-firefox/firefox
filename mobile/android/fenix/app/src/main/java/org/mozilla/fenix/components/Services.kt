@@ -17,7 +17,7 @@ import org.mozilla.fenix.browser.applinks.BrowserFirstHosts
 import org.mozilla.fenix.components.accounts.EntrypointTrackingAuthFeature
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.settings.SupportUtils
-import org.mozilla.fenix.utils.PersistStoryUTMRequestInterceptor
+import org.mozilla.fenix.utils.PersistStoryUtmRequestInterceptor
 import org.mozilla.fenix.utils.Settings
 
 /** Component group which encapsulates foreground-friendly services. */
@@ -64,6 +64,6 @@ class Services(
     }
 
     val storyUTMRequestInterceptor by lazy {
-        PersistStoryUTMRequestInterceptor()
+        PersistStoryUtmRequestInterceptor()
     }
 }

@@ -276,10 +276,10 @@ class AppStoreReducerTest {
     fun `WHEN the current tab's URL has been copied THEN show a snackbar`() {
         val initialState = AppState()
 
-        val finalState = AppStoreReducer.reduce(initialState, AppAction.URLCopiedToClipboard)
+        val finalState = AppStoreReducer.reduce(initialState, AppAction.UrlCopiedToClipboard)
 
         assertEquals(
-            SnackbarState.URLCopiedToClipboard,
+            SnackbarState.UrlCopiedToClipboard,
             finalState.snackbarState,
         )
     }

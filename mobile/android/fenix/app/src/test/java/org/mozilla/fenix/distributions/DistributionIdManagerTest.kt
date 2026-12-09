@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.fenix.components.fake.FakeMetricController
 import org.mozilla.fenix.components.metrics.MetricServiceType
-import org.mozilla.fenix.components.metrics.UTMParams
+import org.mozilla.fenix.components.metrics.UtmParams
 import org.mozilla.fenix.helpers.FenixGleanTestRule
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowBuild
@@ -493,7 +493,7 @@ class DistributionIdManagerTest {
                 )
 
             subject.updateDistributionIdFromUtmParams(
-                UTMParams(
+                UtmParams(
                     source = "source",
                     medium = "medium",
                     campaign = "adj_tracker%3D1234%26adj_campaign%3Dvivo-india-preinstall",
@@ -524,7 +524,7 @@ class DistributionIdManagerTest {
                 )
 
             subject.updateDistributionIdFromUtmParams(
-                UTMParams(
+                UtmParams(
                     source = "source",
                     medium = "medium",
                     campaign = "xiaomi-001",
@@ -555,7 +555,7 @@ class DistributionIdManagerTest {
                 )
 
             subject.updateDistributionIdFromUtmParams(
-                UTMParams(
+                UtmParams(
                     source = "source",
                     medium = "medium",
                     campaign = "campaign",

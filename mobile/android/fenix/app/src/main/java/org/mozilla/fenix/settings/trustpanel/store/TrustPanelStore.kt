@@ -130,7 +130,7 @@ private fun reducer(state: TrustPanelState, action: TrustPanelAction): TrustPane
         is TrustPanelAction.UpdateTrackersBlocked,
         is TrustPanelAction.TogglePermission,
         is TrustPanelAction.UpdateAutoplayValue,
-        is TrustPanelAction.RequestQWAC -> state
+        is TrustPanelAction.RequestQwac -> state
 
         is TrustPanelAction.UpdateIPProtectionMenuState -> state.copy(ipProtectionMenuState = action.state)
 
@@ -151,7 +151,7 @@ private fun reducer(state: TrustPanelState, action: TrustPanelAction): TrustPane
         is TrustPanelAction.UpdateNumberOfTrackersBlocked ->
             state.copy(numberOfTrackersBlocked = action.newNumberOfTrackersBlocked)
         is TrustPanelAction.UpdateSitePermissions -> state.copy(sitePermissions = action.sitePermissions)
-        is TrustPanelAction.UpdateQWAC ->
+        is TrustPanelAction.UpdateQwac ->
             if (action.forCertificate == state.websiteInfoState.certificate) {
                 state.copy(websiteInfoState = state.websiteInfoState.copy(qwac = action.qwac))
             } else {

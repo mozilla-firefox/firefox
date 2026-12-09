@@ -78,7 +78,7 @@ private fun ResetCfrTool(cfrToolsStore: CfrToolsStore) {
                 text = stringResource(R.string.debug_drawer_cfr_tools_reset_cfr_timestamp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                cfrToolsStore.dispatch(CfrToolsAction.ResetLastCFRTimestampButtonClicked)
+                cfrToolsStore.dispatch(CfrToolsAction.ResetLastCfrTimestampButtonClicked)
             }
         }
 

@@ -22,7 +22,7 @@ import org.mozilla.fenix.components.appstate.AppAction.ContentRecommendationsAct
 import org.mozilla.fenix.components.usecases.FenixBrowserUseCases
 import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.home.HomeFragmentDirections
-import org.mozilla.fenix.home.mars.MARSUseCases
+import org.mozilla.fenix.home.mars.MarsUseCases
 import org.mozilla.fenix.home.pocket.PocketImpression
 import org.mozilla.fenix.home.pocket.PocketRecommendedStoriesCategory
 import org.mozilla.fenix.home.pocket.interactor.PocketStoriesInteractor
@@ -93,7 +93,7 @@ interface PocketStoriesController {
  * @param appStore [AppStore] from which to read the current Pocket recommendations and dispatch new actions on.
  * @param settings [Settings] used to check the application shared preferences.
  * @param fenixBrowserUseCases [FenixBrowserUseCases] used to open the story when clicked.
- * @param marsUseCases [MARSUseCases] used for handling the sponsored content click and impression recording.
+ * @param marsUseCases [MarsUseCases] used for handling the sponsored content click and impression recording.
  * @param viewLifecycleScope The [CoroutineScope] to use for launching coroutines.
  */
 internal class DefaultPocketStoriesController(
@@ -101,7 +101,7 @@ internal class DefaultPocketStoriesController(
     private val appStore: AppStore,
     private val settings: Settings,
     private val fenixBrowserUseCases: FenixBrowserUseCases,
-    private val marsUseCases: MARSUseCases,
+    private val marsUseCases: MarsUseCases,
     private val viewLifecycleScope: CoroutineScope,
 ) : PocketStoriesController {
 

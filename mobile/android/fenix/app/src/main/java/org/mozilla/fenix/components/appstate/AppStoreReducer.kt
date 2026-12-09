@@ -189,7 +189,7 @@ internal object AppStoreReducer {
                         SnackbarState.TabMovedToGroup(groupTitle = action.groupTitle, groupId = action.groupId)
                 )
 
-            is AppAction.URLCopiedToClipboard -> state.copy(snackbarState = SnackbarState.URLCopiedToClipboard)
+            is AppAction.UrlCopiedToClipboard -> state.copy(snackbarState = SnackbarState.UrlCopiedToClipboard)
 
             is AppAction.OpenInFirefoxStarted -> {
                 state.copy(openInFirefoxRequested = true)

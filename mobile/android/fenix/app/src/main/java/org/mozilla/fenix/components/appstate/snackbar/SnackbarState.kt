@@ -118,7 +118,7 @@ sealed class SnackbarState {
     data object ReportSent : SnackbarState()
 
     /** Display a snackbar when an URL has been copied to the clipboard. */
-    data object URLCopiedToClipboard : SnackbarState()
+    data object UrlCopiedToClipboard : SnackbarState()
 
     /** Display a snackbar when the WebCompat report has been successfully submitted. */
     data object WebCompatReportSent : SnackbarState()

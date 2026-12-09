@@ -388,7 +388,7 @@ class SnackbarBinding(
                         appStore.dispatch(SnackbarAction.SnackbarShown)
                     }
 
-                    is SnackbarState.URLCopiedToClipboard -> {
+                    is SnackbarState.UrlCopiedToClipboard -> {
                         snackbarDelegate.show(
                             text = context.getString(R.string.browser_toolbar_url_copied_to_clipboard_snackbar)
                         )

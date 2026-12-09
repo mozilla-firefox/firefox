@@ -451,7 +451,7 @@ internal class BookmarksMiddleware(
             is RecursiveSelectionCountLoaded,
             is DeletionDialogAction.CountLoaded,
             is EditBookmarkAction.TitleChanged,
-            is EditBookmarkAction.URLChanged,
+            is EditBookmarkAction.UrlChanged,
             is BookmarksLoaded,
             is EditFolderAction.TitleChanged,
             is AddFolderAction.FolderCreated,

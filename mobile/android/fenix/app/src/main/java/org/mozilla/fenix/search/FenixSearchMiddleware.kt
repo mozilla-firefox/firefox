@@ -56,7 +56,7 @@ import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.NimbusComponents
 import org.mozilla.fenix.components.UseCases
 import org.mozilla.fenix.components.appstate.AppAction.SearchAction.SearchEngineSelected
-import org.mozilla.fenix.components.appstate.AppAction.URLCopiedToClipboard
+import org.mozilla.fenix.components.appstate.AppAction.UrlCopiedToClipboard
 import org.mozilla.fenix.components.metrics.MetricsUtils
 import org.mozilla.fenix.components.metrics.toSearchAccessPoint
 import org.mozilla.fenix.components.search.BOOKMARKS_SEARCH_ENGINE_ID
@@ -612,7 +612,7 @@ class FenixSearchMiddleware(
         // and only show our snackbar when Android will not show an indication by default.
         // See https://developer.android.com/develop/ui/views/touch-and-input/copy-paste#duplicate-notifications).
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
-            appStore.dispatch(URLCopiedToClipboard)
+            appStore.dispatch(UrlCopiedToClipboard)
         }
     }
 

@@ -40,7 +40,7 @@ internal object TabsTrayReducer {
 
                 // Inactive Tabs Actions
                 is TabsTrayAction.UpdateInactiveExpanded,
-                is TabsTrayAction.DismissInactiveTabsCFR,
+                is TabsTrayAction.DismissInactiveTabsCfr,
                 is TabsTrayAction.DismissInactiveTabsAutoCloseDialog -> handleInactiveTabsActions(state, action)
 
                 // Sync Actions
@@ -253,7 +253,7 @@ internal object TabsTrayReducer {
             is TabsTrayAction.UpdateInactiveExpanded ->
                 state.copy(inactiveTabs = state.inactiveTabs.copy(isExpanded = action.expanded))
 
-            is TabsTrayAction.DismissInactiveTabsCFR ->
+            is TabsTrayAction.DismissInactiveTabsCfr ->
                 state.copy(inactiveTabs = state.inactiveTabs.copy(showCFR = false))
 
             is TabsTrayAction.DismissInactiveTabsAutoCloseDialog ->

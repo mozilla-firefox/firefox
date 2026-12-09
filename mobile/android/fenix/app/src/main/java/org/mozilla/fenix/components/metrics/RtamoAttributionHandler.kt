@@ -53,17 +53,17 @@ class RtamoAttributionHandler(
                 fetchRtamoAddonDownloadUrl(installReferrerResponse)
             } catch (e: Exception) {
                 logger.error("Failed to fetch RTAMO addon", e)
-                Addons.rtamoFailed.record(Addons.RtamoFailedExtra(RTAMOFailReason.UNKNOWN_URL.value))
+                Addons.rtamoFailed.record(Addons.RtamoFailedExtra(RtamoFailReason.UNKNOWN_URL.value))
             }
         }
     }
 
     private suspend fun fetchRtamoAddonDownloadUrl(installReferrerResponse: String) {
-        val utmParams = UTMParams.parseUTMParameters(installReferrerResponse)
+        val utmParams = UtmParams.parseUTMParameters(installReferrerResponse)
         if (utmParams.source != EXPECTED_UTM_SOURCE) return
 
         if (!utmParams.content.startsWith(EXPECTED_UTM_CONTENT_PATTERN_PREFIX)) {
-            Addons.rtamoFailed.record(Addons.RtamoFailedExtra(RTAMOFailReason.INVALID_ID.value))
+            Addons.rtamoFailed.record(Addons.RtamoFailedExtra(RtamoFailReason.INVALID_ID.value))
             return
         }
 
@@ -71,7 +71,7 @@ class RtamoAttributionHandler(
         val downloadUrl = addonDetails?.downloadUrl
         if (downloadUrl.isNullOrBlank()) {
             logger.error("Failed to fetch RTAMO addon download URL")
-            Addons.rtamoFailed.record(Addons.RtamoFailedExtra(RTAMOFailReason.UNKNOWN_URL.value))
+            Addons.rtamoFailed.record(Addons.RtamoFailedExtra(RtamoFailReason.UNKNOWN_URL.value))
         } else if (currentCoroutineContext().isActive) {
             settings.rtamoAddonDownloadUrl = downloadUrl
             settings.rtamoAddonImageUrl = addonDetails.iconUrl
@@ -82,7 +82,7 @@ class RtamoAttributionHandler(
     }
 
     private companion object {
-        private enum class RTAMOFailReason(val value: String) {
+        private enum class RtamoFailReason(val value: String) {
             UNKNOWN_URL("unknown_url"),
             INVALID_ID("invalid_id"),
         }

@@ -144,7 +144,7 @@ internal sealed class EditFolderAction : BookmarksAction {
 internal sealed class EditBookmarkAction : BookmarksAction {
     data class TitleChanged(val title: String) : EditBookmarkAction()
 
-    data class URLChanged(val url: String) : EditBookmarkAction()
+    data class UrlChanged(val url: String) : EditBookmarkAction()
 
     data object FolderClicked : EditBookmarkAction()
 

@@ -38,7 +38,7 @@ import org.mozilla.geckoview.GeckoSession.GeckoPrintException.ERROR_UNABLE_TO_RE
  * @param context An Application context.
  * @param mainScope Coroutine scope to launch coroutines.
  */
-class SaveToPDFMiddleware(
+class SaveToPdfMiddleware(
     private val context: Context,
     private val mainScope: CoroutineScope = CoroutineScope(Dispatchers.Main),
 ) : Middleware<BrowserState, BrowserAction> {

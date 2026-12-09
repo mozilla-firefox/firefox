@@ -31,7 +31,7 @@ class TabManagerCfrController(
         settings.shouldShowInactiveTabsOnboardingPopup = false
         settings.lastCfrShownTimeInMillis = currentTimeProvider()
         TabsTray.inactiveTabsCfrSettings.record(NoExtras())
-        tabsTrayStore.dispatch(TabsTrayAction.DismissInactiveTabsCFR)
+        tabsTrayStore.dispatch(TabsTrayAction.DismissInactiveTabsCfr)
     }
 
     /** Marks the CFR as shown and records telemetry. */
@@ -39,7 +39,7 @@ class TabManagerCfrController(
         settings.shouldShowInactiveTabsOnboardingPopup = false
         settings.lastCfrShownTimeInMillis = currentTimeProvider()
         TabsTray.inactiveTabsCfrDismissed.record(NoExtras())
-        tabsTrayStore.dispatch(TabsTrayAction.DismissInactiveTabsCFR)
+        tabsTrayStore.dispatch(TabsTrayAction.DismissInactiveTabsCfr)
     }
 
     /**

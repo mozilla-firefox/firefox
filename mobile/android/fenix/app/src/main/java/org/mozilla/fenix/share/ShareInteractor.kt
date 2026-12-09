@@ -9,7 +9,7 @@ import org.mozilla.fenix.share.listadapters.AppShareOption
 
 /** Interactor for the share screen. */
 class ShareInteractor(private val controller: ShareController) :
-    ShareCloseInteractor, ShareToAccountDevicesInteractor, ShareToAppsInteractor, SaveToPDFInteractor {
+    ShareCloseInteractor, ShareToAccountDevicesInteractor, ShareToAppsInteractor, SaveToPdfInteractor {
     override fun onReauth() {
         controller.handleReauth()
     }

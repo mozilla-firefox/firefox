@@ -89,7 +89,7 @@ class InstallReferrerHandlingService(
                                         FxNimbus.features.pairingSigninPrompt.value().campaignUtmContent,
                                     )
                                 distributionIdManager.updateDistributionIdFromUtmParams(
-                                    UTMParams.parseUTMParameters(installReferrerResponse)
+                                    UtmParams.parseUTMParameters(installReferrerResponse)
                                 )
                                 scope.launch {
                                     distributionIdManager.startAdjustIfSkippingConsentScreen()
@@ -156,7 +156,7 @@ class InstallReferrerHandlingService(
                 return false
             }
 
-            val utmParams = UTMParams.parseUTMParameters(installReferrerResponse)
+            val utmParams = UtmParams.parseUTMParameters(installReferrerResponse)
             return MetaParams.extractMetaAttribution(utmParams.content) != null
         }
 
@@ -184,7 +184,7 @@ class InstallReferrerHandlingService(
             if (installReferrerResponse.isNullOrBlank()) return false
             val decoded = decodeInstallReferrer(installReferrerResponse)
 
-            val clickId = UTMParams.parseInstallReferrer(decoded)[ADJUST_EXTERNAL_CLICK_ID] ?: return false
+            val clickId = UtmParams.parseInstallReferrer(decoded)[ADJUST_EXTERNAL_CLICK_ID] ?: return false
 
             return TIKTOK_EXTERNAL_CLICK_ID_PREFIXES.any { clickId.startsWith(it, ignoreCase = true) }
         }
@@ -194,11 +194,11 @@ class InstallReferrerHandlingService(
             if (installReferrerResponse.isNullOrBlank()) return false
             val decoded = decodeInstallReferrer(installReferrerResponse)
 
-            if (UTMParams.parseUTMParameters(decoded).source.equals(REDDIT_UTM_SOURCE, ignoreCase = true)) {
+            if (UtmParams.parseUTMParameters(decoded).source.equals(REDDIT_UTM_SOURCE, ignoreCase = true)) {
                 return true
             }
 
-            val clickId = UTMParams.parseInstallReferrer(decoded)[ADJUST_EXTERNAL_CLICK_ID] ?: return false
+            val clickId = UtmParams.parseInstallReferrer(decoded)[ADJUST_EXTERNAL_CLICK_ID] ?: return false
 
             return clickId.startsWith(REDDIT_EXTERNAL_CLICK_ID_PREFIX, ignoreCase = true)
         }
@@ -208,7 +208,7 @@ class InstallReferrerHandlingService(
             if (installReferrerResponse.isNullOrBlank()) return false
             val decoded = decodeInstallReferrer(installReferrerResponse)
 
-            return UTMParams.parseUTMParameters(decoded).source.equals(X_TWITTER_UTM_SOURCE, ignoreCase = true)
+            return UtmParams.parseUTMParameters(decoded).source.equals(X_TWITTER_UTM_SOURCE, ignoreCase = true)
         }
 
         @VisibleForTesting
@@ -216,7 +216,7 @@ class InstallReferrerHandlingService(
             if (installReferrerResponse.isNullOrBlank()) return false
             val decoded = decodeInstallReferrer(installReferrerResponse)
 
-            val clickId = UTMParams.parseInstallReferrer(decoded)[ADJUST_EXTERNAL_CLICK_ID] ?: return false
+            val clickId = UtmParams.parseInstallReferrer(decoded)[ADJUST_EXTERNAL_CLICK_ID] ?: return false
 
             return clickId.startsWith(MOLOCO_EXTERNAL_CLICK_ID_PREFIX, ignoreCase = true)
         }
@@ -226,7 +226,7 @@ class InstallReferrerHandlingService(
             if (installReferrerResponse.isNullOrBlank()) return false
             val decoded = decodeInstallReferrer(installReferrerResponse)
 
-            return UTMParams.parseUTMParameters(decoded).source.equals(RAKUTEN_UTM_SOURCE, ignoreCase = true)
+            return UtmParams.parseUTMParameters(decoded).source.equals(RAKUTEN_UTM_SOURCE, ignoreCase = true)
         }
 
         @VisibleForTesting
@@ -234,7 +234,7 @@ class InstallReferrerHandlingService(
             if (installReferrerResponse.isNullOrBlank()) return false
             val decoded = decodeInstallReferrer(installReferrerResponse)
 
-            return UTMParams.parseUTMParameters(decoded).source.equals(SKYFLAG_UTM_SOURCE, ignoreCase = true)
+            return UtmParams.parseUTMParameters(decoded).source.equals(SKYFLAG_UTM_SOURCE, ignoreCase = true)
         }
 
         @VisibleForTesting
@@ -242,7 +242,7 @@ class InstallReferrerHandlingService(
             if (installReferrerResponse.isNullOrBlank()) return false
             val decoded = decodeInstallReferrer(installReferrerResponse)
 
-            return UTMParams.parseUTMParameters(decoded).source.equals(QUORA_UTM_SOURCE, ignoreCase = true)
+            return UtmParams.parseUTMParameters(decoded).source.equals(QUORA_UTM_SOURCE, ignoreCase = true)
         }
 
         /**
@@ -262,7 +262,7 @@ class InstallReferrerHandlingService(
 
             val decoded = decodeInstallReferrer(installReferrerResponse)
 
-            return UTMParams.parseUTMParameters(decoded).content.equals(campaignUtmContent, ignoreCase = true)
+            return UtmParams.parseUTMParameters(decoded).content.equals(campaignUtmContent, ignoreCase = true)
         }
 
         @Suppress("ReturnCount")

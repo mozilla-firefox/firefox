@@ -118,7 +118,7 @@ sealed interface TabsTrayAction : Action {
     data class UpdatePbmLockStatus(val isLocked: Boolean) : TabsTrayAction
 
     /** [TabsTrayAction] fired when the user dismisses the Inactive Tabs CFR. */
-    object DismissInactiveTabsCFR : TabsTrayAction
+    object DismissInactiveTabsCfr : TabsTrayAction
 
     /** [TabsTrayAction] fired when the user dismisses the inactive tabs auto-close dialog. */
     object DismissInactiveTabsAutoCloseDialog : TabsTrayAction

@@ -38,7 +38,7 @@ class TrustPanelTelemetryMiddleware : Middleware<TrustPanelState, TrustPanelActi
                 TrustPanel.securityCertificate.record(NoExtras())
             }
 
-            is TrustPanelAction.Navigate.QWAC -> {
+            is TrustPanelAction.Navigate.Qwac -> {
                 TrustPanel.qwac.record(NoExtras())
             }
 
@@ -66,8 +66,8 @@ class TrustPanelTelemetryMiddleware : Middleware<TrustPanelState, TrustPanelActi
             is TrustPanelAction.UpdateSitePermissions,
             is TrustPanelAction.UpdateIPProtectionMenuState,
             is TrustPanelAction.WebsitePermissionAction,
-            is TrustPanelAction.RequestQWAC,
-            is TrustPanelAction.UpdateQWAC,
+            is TrustPanelAction.RequestQwac,
+            is TrustPanelAction.UpdateQwac,
             is TrustPanelAction.UpdateSecurityInfo,
             is TrustPanelAction.Navigate.ManagePhoneFeature,
             is TrustPanelAction.Navigate.IPProtectionSettings -> Unit

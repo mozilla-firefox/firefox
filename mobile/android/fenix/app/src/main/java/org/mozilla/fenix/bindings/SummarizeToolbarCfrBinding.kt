@@ -49,7 +49,7 @@ import org.mozilla.fenix.tabstray.ext.isNormalTab
  * @param mainDispatcher The dispatcher used for main-thread work.
  * @param ioDispatcher The dispatcher used for IO-bound work such as reading shared preferences.
  */
-class SummarizeToolbarCFRBinding(
+class SummarizeToolbarCfrBinding(
     private val featureDiscovery: SummarizationFeatureDiscoveryConfiguration,
     private val browserToolbarStore: BrowserToolbarStore,
     private val eligibilityChecker: SummarizationEligibilityChecker,

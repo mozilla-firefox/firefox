@@ -519,7 +519,7 @@ class TrustPanelMiddlewareTest {
                     mainDispatcher = StandardTestDispatcher(testScheduler),
                 )
 
-            store.dispatch(TrustPanelAction.RequestQWAC)
+            store.dispatch(TrustPanelAction.RequestQwac)
             testScheduler.advanceUntilIdle()
             store.dispatch(TrustPanelAction.UpdateSecurityInfo(isSecured = false, certificate = null))
             onQwacStatus.captured.invoke(mockk())

@@ -72,7 +72,7 @@ import org.mozilla.fenix.GleanMetrics.Toolbar
 import org.mozilla.fenix.NavGraphDirections
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.AppStore
-import org.mozilla.fenix.components.appstate.AppAction.URLCopiedToClipboard
+import org.mozilla.fenix.components.appstate.AppAction.UrlCopiedToClipboard
 import org.mozilla.fenix.components.menu.MenuAccessPoint
 import org.mozilla.fenix.components.toolbar.CustomTabBrowserToolbarMiddleware.Companion.DisplayActions.MenuClicked
 import org.mozilla.fenix.components.toolbar.CustomTabBrowserToolbarMiddleware.Companion.DisplayActions.ShareClicked
@@ -305,7 +305,7 @@ class CustomTabBrowserToolbarMiddleware(
             // and only show our snackbar when Android will not show an indication by default.
             // See https://developer.android.com/develop/ui/views/touch-and-input/copy-paste#duplicate-notifications).
             if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
-                appStore.dispatch(URLCopiedToClipboard)
+                appStore.dispatch(UrlCopiedToClipboard)
             }
         }
     }

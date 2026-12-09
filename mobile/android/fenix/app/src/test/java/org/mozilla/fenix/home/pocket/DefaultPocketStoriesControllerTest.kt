@@ -41,7 +41,7 @@ import org.mozilla.fenix.components.usecases.FenixBrowserUseCases
 import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.helpers.FenixGleanTestRule
 import org.mozilla.fenix.home.HomeFragmentDirections
-import org.mozilla.fenix.home.mars.MARSUseCases
+import org.mozilla.fenix.home.mars.MarsUseCases
 import org.mozilla.fenix.home.pocket.controller.DefaultPocketStoriesController
 import org.mozilla.fenix.home.pocket.controller.StoriesImpressionSource
 import org.mozilla.fenix.utils.Settings
@@ -56,7 +56,7 @@ class DefaultPocketStoriesControllerTest {
     private val navController: NavController = mockk(relaxed = true)
     private val settings: Settings = mockk(relaxed = true)
     private val fenixBrowserUseCases: FenixBrowserUseCases = mockk(relaxed = true)
-    private val marsUseCases: MARSUseCases = mockk(relaxed = true)
+    private val marsUseCases: MarsUseCases = mockk(relaxed = true)
     private val nowInSeconds = System.currentTimeMillis() / 1000
     private val flightPeriod = 100
 

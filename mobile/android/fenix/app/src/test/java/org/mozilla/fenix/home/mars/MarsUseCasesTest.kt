@@ -25,16 +25,16 @@ import org.junit.Test
 
 // Lint reads the stubs and verifications on mocks below as real calls.
 @SuppressLint("FetchResponseClose")
-class MARSUseCasesTest {
+class MarsUseCasesTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var client: Client
-    private lateinit var useCases: MARSUseCases
+    private lateinit var useCases: MarsUseCases
 
     @Before
     fun setUp() {
         client = mockk()
-        useCases = MARSUseCases(client, testDispatcher)
+        useCases = MarsUseCases(client, testDispatcher)
     }
 
     @Test

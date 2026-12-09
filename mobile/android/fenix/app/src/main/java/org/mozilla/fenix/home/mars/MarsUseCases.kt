@@ -21,7 +21,7 @@ import mozilla.components.support.base.log.logger.Logger
  * @param client [Client] used for making HTTP API calls.
  * @param ioDispatcher [CoroutineDispatcher] used for the IO operations.
  */
-class MARSUseCases(
+class MarsUseCases(
     private val client: Client,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {

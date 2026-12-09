@@ -5,7 +5,7 @@
 package org.mozilla.fenix.share
 
 /** Callbacks for possible user interactions on the [SaveToPDFItem] */
-interface SaveToPDFInteractor {
+interface SaveToPdfInteractor {
     /**
      * Generates a PDF from the given [tabId].
      *

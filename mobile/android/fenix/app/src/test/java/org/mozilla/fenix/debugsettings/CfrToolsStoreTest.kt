@@ -102,7 +102,7 @@ class CfrToolsStoreTest {
         val store = CfrToolsStore()
 
         val previousState = store.state
-        store.dispatch(CfrToolsAction.ResetLastCFRTimestampButtonClicked)
+        store.dispatch(CfrToolsAction.ResetLastCfrTimestampButtonClicked)
         assertEquals(previousState, store.state)
     }
 

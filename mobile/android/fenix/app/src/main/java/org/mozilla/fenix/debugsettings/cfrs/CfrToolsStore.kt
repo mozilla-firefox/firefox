@@ -43,7 +43,7 @@ sealed class CfrToolsAction : Action {
     data object PwaShownToggled : CfrToolsAction()
 
     /** Reset lastCfrShownTimeInMillis to 0. */
-    data object ResetLastCFRTimestampButtonClicked : CfrToolsAction()
+    data object ResetLastCfrTimestampButtonClicked : CfrToolsAction()
 
     /** [Action] fired when the user toggles a CFR. */
     sealed interface LoadCfrPreference
@@ -87,7 +87,7 @@ internal object CfrToolsReducer {
             is CfrToolsAction.InactiveTabsShownToggled -> state.copy(inactiveTabsShown = !state.inactiveTabsShown)
             is CfrToolsAction.OpenInAppShownToggled -> state.copy(openInAppShown = !state.openInAppShown)
             is CfrToolsAction.PwaShownToggled -> state.copy(pwaShown = !state.pwaShown)
-            is CfrToolsAction.ResetLastCFRTimestampButtonClicked -> state
+            is CfrToolsAction.ResetLastCfrTimestampButtonClicked -> state
             is CfrToolsAction.InactiveTabsCfrLoaded -> state.copy(inactiveTabsShown = action.newValue)
             is CfrToolsAction.OpenInAppCfrLoaded -> state.copy(openInAppShown = action.newValue)
             is CfrToolsAction.PwaCfrLoaded -> state.copy(pwaShown = action.newValue)

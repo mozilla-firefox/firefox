@@ -70,7 +70,7 @@ class TrustPanelNavigationMiddleware(
                     viewCertificate(store.state.websiteInfoState.certificate?.encoded, store.state.sessionState)
                 }
 
-                is TrustPanelAction.Navigate.QWAC -> {
+                is TrustPanelAction.Navigate.Qwac -> {
                     viewCertificate(store.state.websiteInfoState.qwac?.encoded, store.state.sessionState)
                 }
 

@@ -49,8 +49,8 @@ class InstallReferrerWorkerTest {
     @Test
     fun `WHEN retrieving minimum UTM params from setting THEN result should match`() {
         val settings = Settings(context)
-        val expected = UTMParams(source = "", medium = "", campaign = "", content = "", term = "")
-        val observed = UTMParams.fromSettings(settings)
+        val expected = UtmParams(source = "", medium = "", campaign = "", content = "", term = "")
+        val observed = UtmParams.fromSettings(settings)
 
         assertEquals(observed, expected)
         assertTrue(observed.isEmpty())
@@ -59,11 +59,11 @@ class InstallReferrerWorkerTest {
     @Test
     fun `WHEN retrieving maximum UTM params from setting THEN result should match`() {
         val expected =
-            UTMParams(source = "source", medium = "medium", campaign = "campaign", content = "content", term = "term")
+            UtmParams(source = "source", medium = "medium", campaign = "campaign", content = "content", term = "term")
         val settings = Settings(context)
 
         expected.intoSettings(settings)
-        val observed = UTMParams.fromSettings(settings)
+        val observed = UtmParams.fromSettings(settings)
 
         assertEquals(observed, expected)
 
@@ -73,11 +73,11 @@ class InstallReferrerWorkerTest {
     @Test
     fun `WHEN parsing referrer response with no UTM params from setting THEN UTM params in settings should set to empty strings`() {
         val settings = Settings(context)
-        val params = UTMParams.parseUTMParameters("")
+        val params = UtmParams.parseUTMParameters("")
         params.recordInstallReferrer(settings)
 
-        val expected = UTMParams(source = "", medium = "", campaign = "", content = "", term = "")
-        val observed = UTMParams.fromSettings(settings)
+        val expected = UtmParams(source = "", medium = "", campaign = "", content = "", term = "")
+        val observed = UtmParams.fromSettings(settings)
         assertEquals(observed, expected)
 
         assertNull(PlayStoreAttribution.source.testGetValue())
@@ -92,11 +92,11 @@ class InstallReferrerWorkerTest {
     @Test
     fun `WHEN parsing referrer response with partial UTM params from setting THEN UTM params in settings should match expected`() {
         val settings = Settings(context)
-        val params = UTMParams.parseUTMParameters("utm_campaign=CAMPAIGN")
+        val params = UtmParams.parseUTMParameters("utm_campaign=CAMPAIGN")
         params.recordInstallReferrer(settings)
 
-        val expected = UTMParams(source = "", medium = "", campaign = "CAMPAIGN", content = "", term = "")
-        val observed = UTMParams.fromSettings(settings)
+        val expected = UtmParams(source = "", medium = "", campaign = "CAMPAIGN", content = "", term = "")
+        val observed = UtmParams.fromSettings(settings)
         assertEquals(observed, expected)
 
         assertEquals("", PlayStoreAttribution.source.testGetValue())
@@ -112,14 +112,14 @@ class InstallReferrerWorkerTest {
     fun `WHEN parsing referrer response with full UTM params from setting THEN UTM params in settings should match expected`() {
         val settings = Settings(context)
         val params =
-            UTMParams.parseUTMParameters(
+            UtmParams.parseUTMParameters(
                 "utm_source=SOURCE&utm_medium=MEDIUM&utm_campaign=CAMPAIGN&utm_content=CONTENT&utm_term=TERM"
             )
         params.recordInstallReferrer(settings)
 
         val expected =
-            UTMParams(source = "SOURCE", medium = "MEDIUM", campaign = "CAMPAIGN", content = "CONTENT", term = "TERM")
-        val observed = UTMParams.fromSettings(settings)
+            UtmParams(source = "SOURCE", medium = "MEDIUM", campaign = "CAMPAIGN", content = "CONTENT", term = "TERM")
+        val observed = UtmParams.fromSettings(settings)
         assertEquals(expected, observed)
 
         assertEquals("SOURCE", PlayStoreAttribution.source.testGetValue())
@@ -140,7 +140,7 @@ class InstallReferrerWorkerTest {
     @Test
     fun `WHEN recording install referrer with no UTM params THEN Glean attribution is not updated`() {
         val settings = Settings(context)
-        val params = UTMParams.parseUTMParameters("")
+        val params = UtmParams.parseUTMParameters("")
         params.recordInstallReferrer(settings)
 
         assertNull(Glean.testGetAttribution().source)
@@ -187,7 +187,7 @@ class InstallReferrerWorkerTest {
 
     @Test
     fun `WHEN a referrer value contains an equals sign THEN it is preserved`() {
-        val params = UTMParams.parseInstallReferrer("k=val=ue&other=plain")
+        val params = UtmParams.parseInstallReferrer("k=val=ue&other=plain")
 
         assertEquals("val=ue", params["k"])
         assertEquals("plain", params["other"])
@@ -195,14 +195,14 @@ class InstallReferrerWorkerTest {
 
     @Test
     fun `WHEN a referrer carries a base64 padded value THEN the padding is preserved`() {
-        val params = UTMParams.parseInstallReferrer("""utm_content={"data":"abc=="}""")
+        val params = UtmParams.parseInstallReferrer("""utm_content={"data":"abc=="}""")
 
         assertEquals("""{"data":"abc=="}""", params["utm_content"])
     }
 
     @Test
     fun `WHEN a referrer segment is malformed THEN sibling params still parse`() {
-        val params = UTMParams.parseInstallReferrer("k1=v1&malformed&k2=v2")
+        val params = UtmParams.parseInstallReferrer("k1=v1&malformed&k2=v2")
 
         assertEquals("v1", params["k1"])
         assertEquals("v2", params["k2"])
@@ -211,12 +211,12 @@ class InstallReferrerWorkerTest {
 
     @Test
     fun `WHEN the referrer response is empty THEN an empty map is returned`() {
-        assertEquals(emptyMap<String, String>(), UTMParams.parseInstallReferrer(""))
+        assertEquals(emptyMap<String, String>(), UtmParams.parseInstallReferrer(""))
     }
 
     @Test
-    fun `WHEN utm_content contains an equals sign THEN it is preserved on UTMParams`() {
-        val utmParams = UTMParams.parseUTMParameters("utm_source=foo&utm_content=abc==")
+    fun `WHEN utm_content contains an equals sign THEN it is preserved on UtmParams`() {
+        val utmParams = UtmParams.parseUTMParameters("utm_source=foo&utm_content=abc==")
 
         assertEquals("foo", utmParams.source)
         assertEquals("abc==", utmParams.content)
@@ -225,11 +225,11 @@ class InstallReferrerWorkerTest {
     @Test
     fun `WHEN parsing referrer response with meta attribution THEN both UTM and Meta params should match expected`() {
         val utmParams =
-            UTMParams.parseUTMParameters(
+            UtmParams.parseUTMParameters(
                 """utm_content={"app":12345, "t":1234567890,"source":{"data":"DATA","nonce":"NONCE"}}"""
             )
         val expectedUtmParams =
-            UTMParams(
+            UtmParams(
                 source = "",
                 medium = "",
                 campaign = "",
@@ -852,7 +852,7 @@ class InstallReferrerWorkerTest {
         )
 
         job.join()
-        assertTrue(UTMParams.fromSettings(settings).isEmpty())
+        assertTrue(UtmParams.fromSettings(settings).isEmpty())
     }
 
     @Test

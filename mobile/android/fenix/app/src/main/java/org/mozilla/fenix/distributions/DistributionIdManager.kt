@@ -18,7 +18,7 @@ import org.mozilla.fenix.GleanMetrics.Metrics
 import org.mozilla.fenix.GleanMetrics.Partnerships
 import org.mozilla.fenix.components.metrics.MetricController
 import org.mozilla.fenix.components.metrics.MetricServiceType
-import org.mozilla.fenix.components.metrics.UTMParams
+import org.mozilla.fenix.components.metrics.UtmParams
 
 /**
  * This file will be present on vivo devices that have Firefox preinstalled. Note: The file is added by the
@@ -111,7 +111,7 @@ class DistributionIdManager(
      *
      * @param utmParams the UTM parameters from the google play install referrer response
      */
-    fun updateDistributionIdFromUtmParams(utmParams: UTMParams) {
+    fun updateDistributionIdFromUtmParams(utmParams: UtmParams) {
         when {
             utmParams.campaign.contains(VIVO_INDIA_UTM_CAMPAIGN) -> {
                 setDistribution(Distribution.VIVO_001)

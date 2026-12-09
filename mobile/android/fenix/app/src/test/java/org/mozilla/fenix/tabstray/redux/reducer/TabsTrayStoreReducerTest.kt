@@ -522,13 +522,13 @@ class TabsTrayStoreReducerTest {
     }
 
     @Test
-    fun `WHEN DismissInactiveTabsCFR THEN showInactiveTabsCFR is set to false`() {
+    fun `WHEN DismissInactiveTabsCfr THEN showInactiveTabsCFR is set to false`() {
         val initialState = TabsTrayState(inactiveTabs = TabsTrayState.InactiveTabsState(showCFR = true))
 
         val resultState =
             TabsTrayReducer.reduce(
                 initialState,
-                TabsTrayAction.DismissInactiveTabsCFR,
+                TabsTrayAction.DismissInactiveTabsCfr,
             )
 
         assertFalse(resultState.inactiveTabs.showCFR)

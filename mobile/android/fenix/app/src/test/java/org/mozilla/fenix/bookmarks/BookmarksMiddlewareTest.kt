@@ -3425,7 +3425,7 @@ class BookmarksMiddlewareTest {
                 )
         testScheduler.advanceUntilIdle()
 
-        store.dispatch(EditBookmarkAction.URLChanged("http://example.com/?проверка"))
+        store.dispatch(EditBookmarkAction.UrlChanged("http://example.com/?проверка"))
         assertEquals("http://example.com/?проверка", store.state.bookmarksEditBookmarkState?.urlText)
 
         store.dispatch(BackClicked)
