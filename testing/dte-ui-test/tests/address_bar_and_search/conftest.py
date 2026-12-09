@@ -1,12 +1,18 @@
 import json
 import logging
+from pathlib import Path
 from time import sleep, time
 
 import pytest
 from auto_fxui.util import Utilities
+from pytest_httpserver import HTTPServer
 from selenium.common.exceptions import WebDriverException
 
 LOGGER = logging.getLogger(__name__)
+
+DATA_PAGES = Path(__file__).resolve().parents[2] / "data" / "pages"
+OPEN_SEARCH_HTML = "open_search_page.html"
+OPEN_SEARCH_OSDX = "open_search.osdx"
 
 
 @pytest.fixture()
@@ -166,3 +172,29 @@ def google_telemetry_runner():
 @pytest.fixture()
 def util():
     return Utilities()
+
+
+@pytest.fixture()
+def open_search_server():
+    """Serve a page that offers a search engine, over http so Firefox can add it."""
+    html = (DATA_PAGES / OPEN_SEARCH_HTML).read_text(encoding="utf-8")
+    osdx = (DATA_PAGES / OPEN_SEARCH_OSDX).read_text(encoding="utf-8")
+    # Own server on a free port: xdist workers can't share the suite's port 5312.
+    server = HTTPServer(host="127.0.0.1", port=0)
+    server.start()
+    try:
+        server.expect_request(f"/{OPEN_SEARCH_HTML}").respond_with_data(
+            html.replace("{osdx_url}", f"/{OPEN_SEARCH_OSDX}"),
+            content_type="text/html",
+        )
+        # OpenSearch needs a full search URL, so fill in this server's.
+        server.expect_request(f"/{OPEN_SEARCH_OSDX}").respond_with_data(
+            osdx.replace("{search_url}", server.url_for("/search")),
+            content_type="application/opensearchdescription+xml",
+        )
+        server.expect_request("/search").respond_with_data(
+            "<html><body>Starfox results</body></html>", content_type="text/html"
+        )
+        yield server.url_for(f"/{OPEN_SEARCH_HTML}")
+    finally:
+        server.stop()
