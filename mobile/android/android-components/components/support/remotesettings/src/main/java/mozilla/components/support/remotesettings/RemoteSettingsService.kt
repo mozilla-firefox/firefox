@@ -5,6 +5,7 @@
 package mozilla.components.support.remotesettings
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import java.util.Locale
 import mozilla.appservices.remotesettings.GleanTelemetry
@@ -51,7 +52,12 @@ internal fun generateAppContext(
     locale: Locale? = null,
 ): RemoteSettingsContext {
     val resolvedLocale = locale ?: Locale.getDefault()
-    val formFactor = if (isLargeScreenSize) "tablet" else "phone"
+    val formFactor =
+        when {
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE) -> "car"
+            isLargeScreenSize -> "tablet"
+            else -> "phone"
+        }
     return RemoteSettingsContext(
         channel = channel,
         appVersion = AcBuild.VERSION,
