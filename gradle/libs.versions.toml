@@ -71,7 +71,7 @@ protobuf = "4.36.1"
 dependency-analysis = "3.21.0"
 jacoco = "0.8.16"
 kaml = "0.104.0"
-protobuf-plugin = "0.10.0"
+protobuf-plugin = "0.10.1"
 scip-java = "0.14.2"
 tomlj = "2.2.0"
 
