@@ -139,6 +139,7 @@ run-if = [
 skip-if = [
   "os == 'android'", # CP service is disabled on Android
 ]
+run-sequentially = ["true"] # node server exceptions dont replay well
 
 ["test_ext_captivePortal_url.js"]
 # As with test_captive_portal_service.js, we use the same limits here.
@@ -148,6 +149,7 @@ run-if = [
 skip-if = [
   "os == 'android'", # CP service is disabled on Android,
 ]
+run-sequentially = ["true"] # node server exceptions dont replay well
 
 ["test_ext_content_security_policy.js"]
 
