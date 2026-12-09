@@ -61,9 +61,9 @@ void DisassembleInstruction(char* buffer, size_t bufsize, const Instruction* ins
 
 class MozBaseAssembler;
 
-// Keep 64-bit literals from straddling cache lines. Code starts CodeAlignment
-// aligned, so aligned buffer offsets are aligned addresses.
-static constexpr size_t kPoolDataAlignment = 8;
+// Keep 64-bit and 128-bit literals from straddling cache lines. Code starts
+// CodeAlignment aligned, so aligned buffer offsets are aligned addresses.
+static constexpr size_t kPoolDataAlignment = 16;
 static_assert(js::jit::CodeAlignment % kPoolDataAlignment == 0);
 
 using ARMBuffer = js::jit::AssemblerBufferWithConstantPools<

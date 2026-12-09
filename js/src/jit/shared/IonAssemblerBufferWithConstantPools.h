@@ -62,14 +62,13 @@
 // an instruction sequence.
 //
 // A platform can set poolDataAlignment to align its larger pool entries, which
-// adds fill after the header and padding between the entries:
+// adds fill after the header and padding between the entries. An entry is
+// aligned to its size, up to PoolDataAlignment:
 //
 //   guard   b afterPool
 //   header  size includes fill + data
-//   fill    0..(PoolDataAlignment - InstSize) bytes of AlignFillInst, only
-//           when the pool holds an entry of >= PoolDataAlignment bytes
-//   data    entries; each entry of >= PoolDataAlignment bytes is preceded by
-//           zero padding units so it is PoolDataAlignment-aligned
+//   fill    AlignFillInst up to the largest alignment of the pool's entries
+//   data    entries; each is preceded by the zero padding units that align it
 //
 // Loads of equal values can share one pool entry. The caller of allocEntry()
 // says whether an entry may be shared by passing a PoolEntryKind other than
@@ -458,14 +457,13 @@ struct Pool {
   // bias of 8.
   const unsigned bias_;
 
-  // PoolDataAlignment in units. Entries of at least this many units are
-  // aligned to it, and so is the data of a pool that holds one. 1 when the
+  // PoolDataAlignment in units, the most an entry is aligned to. 1 when the
   // platform sets no poolDataAlignment, which disables alignment.
-  const unsigned dataAlignmentUnits_;
+  const unsigned maxAlignmentUnits_;
 
-  // Whether the pool holds an entry of at least dataAlignmentUnits_ units, so
-  // that its data has to be aligned.
-  bool hasAlignedEntry_ = false;
+  // The largest alignment in units of the entries the pool holds, which its
+  // data has to be aligned to.
+  unsigned alignmentUnits_ = 1;
 
   // The fill in bytes between the header and the data of the pool being
   // finished.
@@ -502,11 +500,11 @@ struct Pool {
 
   // Create a Pool. Don't allocate anything from lifoAlloc, just capture its
   // reference.
-  Pool(size_t maxOffset, unsigned bias, unsigned dataAlignmentUnits,
+  Pool(size_t maxOffset, unsigned bias, unsigned maxAlignmentUnits,
        LifoAlloc& lifoAlloc)
       : maxOffset_(maxOffset),
         bias_(bias),
-        dataAlignmentUnits_(dataAlignmentUnits),
+        maxAlignmentUnits_(maxAlignmentUnits),
         poolData_(lifoAlloc),
         sharedEntries_(lifoAlloc),
         loadOffsets(lifoAlloc) {}
@@ -521,18 +519,22 @@ struct Pool {
   size_t getFill() const { return fill_; }
   void setFill(size_t fill) { fill_ = fill; }
 
-  // The number of padding units that would align a new entry of `num` units.
-  unsigned paddingFor(unsigned num) const {
-    if (num < dataAlignmentUnits_) {
-      return 0;
-    }
-    return ComputeByteAlignment(numEntries(), dataAlignmentUnits_);
+  // The alignment in units of an entry of `num` units: its size rounded down
+  // to a power of two, up to the platform's poolDataAlignment.
+  unsigned alignmentUnitsFor(unsigned num) const {
+    return num ? std::min(std::bit_floor(num), maxAlignmentUnits_) : 1;
   }
 
-  // Whether the pool data has to be aligned once the pool also holds a new
-  // entry of `num` units. A pool of only smaller entries needs no fill.
-  bool needsDataAlignment(unsigned num = 0) const {
-    return hasAlignedEntry_ || num >= dataAlignmentUnits_;
+  // The number of padding units that would align a new entry of `num` units.
+  unsigned paddingUnitsFor(unsigned num) const {
+    return ComputeByteAlignment(numEntries(), alignmentUnitsFor(num));
+  }
+
+  // The alignment in bytes of the pool data once the pool also holds a new
+  // entry of `num` units.
+  size_t dataAlignment(unsigned num = 0) const {
+    return std::max(alignmentUnits_, alignmentUnitsFor(num)) *
+           sizeof(PoolAllocUnit);
   }
 
   // Update the instruction/pool-entry pair that limits the position of the
@@ -544,7 +546,7 @@ struct Pool {
   // being compared. Notably, the poolOffset cancels out, so the limiting pair
   // does not depend on where the pool is placed.
   void updateLimiter(BufferOffset nextInst, unsigned num) {
-    unsigned index = numEntries() + paddingFor(num);
+    unsigned index = numEntries() + paddingUnitsFor(num);
     ptrdiff_t oldRange =
         limitingUsee * sizeof(PoolAllocUnit) - limitingUser.getOffset();
     ptrdiff_t newRange = index * sizeof(PoolAllocUnit) - nextInst.getOffset();
@@ -584,11 +586,9 @@ struct Pool {
       oom_ = true;
       return OOM_FAIL;
     }
-    if (num >= dataAlignmentUnits_) {
-      hasAlignedEntry_ = true;
-    }
+    alignmentUnits_ = std::max(alignmentUnits_, alignmentUnitsFor(num));
     if (kind == PoolEntryKind::Unshared) {
-      if (!poolData_.appendN(0, paddingFor(num))) {
+      if (!poolData_.appendN(0, paddingUnitsFor(num))) {
         oom_ = true;
         return OOM_FAIL;
       }
@@ -604,7 +604,7 @@ struct Pool {
     if (p) {
       return p->value();
     }
-    if (!poolData_.appendN(0, paddingFor(num))) {
+    if (!poolData_.appendN(0, paddingUnitsFor(num))) {
       oom_ = true;
       return OOM_FAIL;
     }
@@ -621,7 +621,7 @@ struct Pool {
     poolData_.clear();
     sharedEntries_.clear();
     loadOffsets.clear();
-    hasAlignedEntry_ = false;
+    alignmentUnits_ = 1;
     fill_ = 0;
 
     limitingUser = BufferOffset();
@@ -633,7 +633,7 @@ struct Pool {
 //
 // Implements only a subset of the Pool interface.
 struct EmptyPool final {
-  EmptyPool(size_t maxOffset, unsigned bias, unsigned dataAlignmentUnits,
+  EmptyPool(size_t maxOffset, unsigned bias, unsigned maxAlignmentUnits,
             LifoAlloc& lifoAlloc) {}
 
   unsigned numEntries() const {
@@ -643,9 +643,9 @@ struct EmptyPool final {
 
   size_t getPoolSize() const { return numEntries() * sizeof(PoolAllocUnit); }
 
-  unsigned paddingFor(unsigned num) const { return 0; }
+  unsigned paddingUnitsFor(unsigned num) const { return 0; }
 
-  bool needsDataAlignment(unsigned num = 0) const { return false; }
+  size_t dataAlignment(unsigned num = 0) const { return sizeof(PoolAllocUnit); }
 
   bool checkFull(size_t poolOffset) const {
     // Never full.
@@ -691,11 +691,11 @@ struct AssemblerBufferSettings {
   // Hysteresis given to short-range branches.
   size_t shortRangeBranchHysteresis = jit::ShortRangeBranchHysteresis;
 
-  // The alignment in bytes of every pool entry at least as large, kept by fill
-  // after the header of a pool that holds such an entry and by padding between
-  // the entries. The default, the instruction size, disables both. It aligns
-  // buffer offsets, so it holds in memory only if the code starts at least as
-  // aligned.
+  // The most a pool entry is aligned to, in bytes. Each entry is aligned to
+  // its size up to this, by fill after the header of the pool and by padding
+  // between the entries. The default, the instruction size, disables both. It
+  // aligns buffer offsets, so it holds in memory only if the code starts at
+  // least as aligned.
   size_t poolDataAlignment = instSize;
 };
 
@@ -738,14 +738,16 @@ struct AssemblerBufferWithConstantPools : public AssemblerBuffer<Inst> {
   // Constant pool support can be disabled by setting the header size to zero.
   static constexpr bool UseConstantPools = HeaderSize > 0;
 
-  // The alignment of the pool data, and the most fill that keeps it.
+  // The most a pool entry is aligned to.
   static constexpr size_t PoolDataAlignment = settings.poolDataAlignment;
-  static constexpr size_t MaxPoolDataFill = PoolDataAlignment - InstSize;
   static_assert(std::has_single_bit(PoolDataAlignment) &&
                     PoolDataAlignment % InstSize == 0 &&
                     PoolDataAlignment % sizeof(PoolAllocUnit) == 0,
                 "The pool data alignment must be a power of two and a multiple "
                 "of the instruction and pool unit sizes");
+  static_assert(sizeof(PoolAllocUnit) >= InstSize,
+                "maxPoolDataFill() subtracts InstSize from an alignment that "
+                "can be as small as one pool unit");
 
   using PoolImpl = std::conditional_t<UseConstantPools, Pool, EmptyPool>;
 
@@ -894,7 +896,7 @@ struct AssemblerBufferWithConstantPools : public AssemblerBuffer<Inst> {
   // The most fill between the header and the data of the current pool, once
   // it also holds a new entry of numPoolEntries units.
   size_t maxPoolDataFill(unsigned numPoolEntries = 0) const {
-    return pool_.needsDataAlignment(numPoolEntries) ? MaxPoolDataFill : 0;
+    return pool_.dataAlignment(numPoolEntries) - InstSize;
   }
 
   // Check if it is possible to add numInst instructions and numPoolEntries
@@ -919,9 +921,10 @@ struct AssemblerBufferWithConstantPools : public AssemblerBuffer<Inst> {
     // NOTE: Must be kept in sync with hasExpirableShortRangeBranches.
     if (!branchDeadlines_.empty()) {
       size_t deadline = branchDeadlines_.earliestDeadline().getOffset();
-      size_t poolEnd = poolOffset + pool_.getPoolSize() +
-                       (pool_.paddingFor(numPoolEntries) + numPoolEntries) *
-                           sizeof(PoolAllocUnit);
+      size_t poolEnd =
+          poolOffset + pool_.getPoolSize() +
+          (pool_.paddingUnitsFor(numPoolEntries) + numPoolEntries) *
+              sizeof(PoolAllocUnit);
       size_t primaryVeneers = sizeOfPrimaryVeneers();
       size_t secondaryVeneers = sizeOfSecondaryVeneers(numNewDeadlines);
 
@@ -1180,16 +1183,15 @@ struct AssemblerBufferWithConstantPools : public AssemblerBuffer<Inst> {
     BufferOffset data;
     if constexpr (UseConstantPools) {
       header = this->putBytes(HeaderSize * InstSize, nullptr);
-      if (pool_.needsDataAlignment()) {
-        size_t fill = 0;
-        uint32_t fillInst = AlignFillInst;
-        while (this->nextOffset().getOffset() % PoolDataAlignment != 0 &&
-               !this->oom()) {
-          this->putBytes(InstSize, &fillInst);
-          fill += InstSize;
-        }
-        pool_.setFill(fill);
+      size_t fill = 0;
+      uint32_t fillInst = AlignFillInst;
+      while (this->nextOffset().getOffset() % pool_.dataAlignment() != 0 &&
+             !this->oom()) {
+        this->putBytes(InstSize, &fillInst);
+        fill += InstSize;
       }
+      MOZ_ASSERT(fill <= maxPoolDataFill());
+      pool_.setFill(fill);
       data =
           this->putBytes(pool_.getPoolSize(), (const uint8_t*)pool_.poolData());
     }
