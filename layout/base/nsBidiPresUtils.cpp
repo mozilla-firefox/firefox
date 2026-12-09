@@ -754,7 +754,7 @@ static void CreateContinuation(nsIFrame* aFrame,
   // Have to special case floating first letter frames because the continuation
   // doesn't go in the first letter frame. The continuation goes with the rest
   // of the text that the first letter frame was made out of.
-  if (parent->IsLetterFrame() && parent->IsFloating()) {
+  if (parent->IsFloatingFirstLetterFrame()) {
     nsFirstLetterFrame* letterFrame = do_QueryFrame(parent);
     letterFrame->CreateContinuationForFloatingParent(aFrame, aNewFrame,
                                                      aIsFluid);

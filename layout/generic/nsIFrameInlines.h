@@ -49,7 +49,7 @@ bool nsIFrame::IsTableCaption() const {
 
 bool nsIFrame::IsFloating() const {
   return HasAnyStateBits(NS_FRAME_OUT_OF_FLOW) &&
-         StyleDisplay()->IsFloating(this);
+         (IsFloatingFirstLetterFrame() || StyleDisplay()->IsFloating(this));
 }
 
 bool nsIFrame::IsAbsPosContainingBlock() const {

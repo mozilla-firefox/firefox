@@ -3264,6 +3264,12 @@ class nsIFrame : public nsQueryFrame {
 #  pragma clang diagnostic pop
 #endif
 
+  // Floating first-letter frames are the only out-of-flow letter frames (see
+  // nsCSSFrameConstructor::CreateFloatingLetterFrame).
+  bool IsFloatingFirstLetterFrame() const {
+    return IsLetterFrame() && HasAnyStateBits(NS_FRAME_OUT_OF_FLOW);
+  }
+
   /**
    * Returns a transformation matrix that converts points in this frame's
    * coordinate space to points in some ancestor frame's coordinate space.
