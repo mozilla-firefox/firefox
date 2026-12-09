@@ -8688,6 +8688,14 @@ bool PresShell::EventHandler::MaybeDiscardOrDelayMouseEvent(
       eventTarget, aFrameToHandleEvent->PresContext(), aGUIEvent, u""_ns);
 
   suppressedListener->HandleEvent(*event);
+
+  Event* rawEvent = event.forget().take();
+  nsrefcnt refcnt = 0;
+  NS_RELEASE2(rawEvent, refcnt);
+  if (rawEvent) {
+    rawEvent->DuplicatePrivateData();
+  }
+
   return true;
 }
 
