@@ -1530,26 +1530,6 @@ set_define("MOZ_PEERCONNECTION", webrtc)
 # opt/production builds (via MOZ_CRASH())
 set_define("MOZ_WEBRTC_ASSERT_ALWAYS", webrtc)
 
-# RAW media
-# ==============================================================
-
-
-@depends(target, webrtc)
-def raw_media_default(target, webrtc):
-    if target.os == "Android":
-        return True
-    if webrtc:
-        return True
-
-
-option(
-    "--enable-raw",
-    default=raw_media_default,
-    help="{Enable|Disable} support for RAW media",
-)
-
-set_define("MOZ_RAW", depends_if("--enable-raw")(lambda _: True))
-
 
 # X11
 # ==============================================================
