@@ -167,6 +167,11 @@ export const TaskbarTabsPin = {
   },
 };
 
+// Characters a start URL may contain to be placed in shortcut arguments as-is.
+// The URL is already normalized, but each platform has its own command line
+// quoting rules, so don't rely on URL escaping alone.
+const kShortcutUrlAllowedChars = /^[A-Za-z0-9\-._~:\/?#[\]@&=+%]*$/;
+
 /**
  * Gets the command line arguments a shortcut should pass to Firefox to open
  * the provided Taskbar Tab.
@@ -177,11 +182,18 @@ export const TaskbarTabsPin = {
 function getShortcutArgs(aTaskbarTab) {
   let profileFolder = Services.dirsvc.get("ProfD", Ci.nsIFile);
 
+  const url = new URL(aTaskbarTab.startUrl);
+  // if something is weird with the url, use the origin instead,
+  // which only ever contains allowed characters.
+  let startUrl = kShortcutUrlAllowedChars.test(url.href)
+    ? url.href
+    : url.origin;
+
   return [
     "-taskbar-tab",
     aTaskbarTab.id,
     "-new-window",
-    aTaskbarTab.startUrl, // In case Taskbar Tabs is disabled, provide fallback url.
+    startUrl, // In case Taskbar Tabs is disabled, provide fallback url.
     "-profile",
     profileFolder.path,
     "-container",
