@@ -5,7 +5,6 @@
 "use strict";
 
 const appInfo = Services.appinfo;
-const { LocalizationHelper } = require("resource://devtools/shared/l10n.js");
 const { CurlUtils } = require("resource://devtools/client/shared/curl.js");
 const {
   getFormDataSections,
@@ -18,7 +17,7 @@ const {
 const {
   buildHarLog,
 } = require("resource://devtools/client/netmonitor/src/har/har-builder-utils.js");
-const L10N = new LocalizationHelper("devtools/client/locales/har.properties");
+const L10N = new Localization(["devtools/client/netmonitor.ftl"]);
 const {
   TIMING_KEYS,
 } = require("resource://devtools/client/netmonitor/src/constants.js");
@@ -33,6 +32,7 @@ class HarBuilder {
   #id;
   #includeResponseBodies;
   #items;
+  #l10nStrings;
   #pageId;
   #pageMap;
   #supportsMultiplePages;
@@ -78,6 +78,13 @@ class HarBuilder {
    */
   async build() {
     this.promises = [];
+
+    const [requestBodiesNotIncluded, responseBodiesNotIncluded] =
+      await L10N.formatValues([
+        { id: "network-har-request-bodies-not-included" },
+        { id: "network-har-response-bodies-not-included" },
+      ]);
+    this.#l10nStrings = { requestBodiesNotIncluded, responseBodiesNotIncluded };
 
     // Build basic structure for data.
     const harLog = buildHarLog(appInfo);
@@ -371,7 +378,7 @@ class HarBuilder {
     };
 
     if (requestPostData.postDataDiscarded) {
-      postData.comment = L10N.getStr("har.requestBodyNotIncluded");
+      postData.comment = this.#l10nStrings.requestBodiesNotIncluded;
       return postData;
     }
 
@@ -484,7 +491,7 @@ class HarBuilder {
     // The comment is appended only if the response content
     // is explicitly discarded.
     if (!includeBodies || contentDiscarded) {
-      content.comment = L10N.getStr("har.responseBodyNotIncluded");
+      content.comment = this.#l10nStrings.responseBodiesNotIncluded;
       return content;
     }
 
