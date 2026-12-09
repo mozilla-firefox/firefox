@@ -804,9 +804,16 @@ impl RenderTaskGraphBuilder {
         for item in self.sub_rects.drain(..) {
             let task = &graph.tasks[item.source_task.index()];
             let task_rect = task.get_target_rect().to_f32();
+            // The shaders normalize uv rects with min/max, so an inverted rect
+            // would sample outside of the source task.
             let rect = item.sub_rect
                 .translate(task_rect.min.to_vector())
-                .intersection_unchecked(&task_rect);
+                .intersection(&task_rect);
+            debug_assert!(rect.is_some(), "Sub-rect {:?} is outside of the source task", item.sub_rect);
+            let rect = rect.unwrap_or(DeviceRect {
+                min: task_rect.min,
+                max: task_rect.min,
+            });
 
             let image_source = ImageSource {
                 p0: rect.min,
