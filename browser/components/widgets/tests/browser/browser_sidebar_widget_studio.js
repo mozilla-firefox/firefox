@@ -616,6 +616,112 @@ add_task(
 
 add_task(
   { skip_if: () => !AppConstants.NIGHTLY_BUILD },
+  async function test_widget_width_fixed() {
+    setSignedIn(true);
+    let panel = await openWidgetsSidebar();
+    let id = await installGeneratedWidget({ name: "Widget A" });
+    let card = () => panel.querySelector(`moz-widget[widget-id="${id}"]`);
+    await TestUtils.waitForCondition(() => card()?.frame, "Card drawn");
+    let box = SidebarController._box;
+    let list = panel.shadowRoot.querySelector(".widgets");
+    let picker = panel.shadowRoot.querySelector("#view-picker");
+    let oldWidth = box.style.width;
+    registerCleanupFunction(() => (box.style.width = oldWidth));
+    let resize = async boxWidth => {
+      let before = panel.documentGlobal.innerWidth;
+      box.style.width = boxWidth;
+      await TestUtils.waitForCondition(
+        () => panel.documentGlobal.innerWidth != before,
+        `Sidebar resized to ${boxWidth}`
+      );
+      return card().getBoundingClientRect();
+    };
+
+    let { width } = await resize("700px");
+    let cardRect = await resize("1px");
+    let pickerRect = picker.getBoundingClientRect();
+    let scrollbar = list.offsetWidth - list.clientWidth;
+    is(cardRect.width, width, "Widget keeps its width at the minimum width");
+    Assert.greaterOrEqual(
+      cardRect.left,
+      pickerRect.left - 1,
+      "Widget starts inside the view picker edges at the minimum width"
+    );
+    Assert.lessOrEqual(
+      cardRect.right + scrollbar,
+      pickerRect.right + 1,
+      "Widget ends inside the view picker edges at the minimum width"
+    );
+
+    cardRect = await resize("900px");
+    is(cardRect.width, width, "Widget keeps its width");
+    let listCenter =
+      list.getBoundingClientRect().left +
+      list.clientLeft +
+      list.clientWidth / 2;
+    Assert.less(
+      Math.abs((cardRect.left + cardRect.right) / 2 - listCenter),
+      1,
+      "Widget is centered"
+    );
+
+    card().frame.focus();
+    let actions = await TestUtils.waitForCondition(
+      () => panel.querySelector(".card-actions"),
+      "Buttons shown"
+    );
+    is(
+      actions.getBoundingClientRect().width,
+      width,
+      "Buttons are as wide as the widget"
+    );
+
+    let { WidgetGenerator } = ChromeUtils.importESModule(
+      "moz-src:///browser/components/widgets/WidgetGenerator.sys.mjs"
+    );
+    let { promise, reject } = Promise.withResolvers();
+    let generate = sinon.stub(WidgetGenerator, "generate").returns(promise);
+    registerCleanupFunction(() => generate.restore());
+    let assertPlaceholderMatches = async state => {
+      await TestUtils.waitForCondition(
+        () => panel.placeholder,
+        `${state} placeholder shown`
+      );
+      await panel.placeholder.updateComplete;
+      let placeholderRect = panel.placeholder.getBoundingClientRect();
+      let panelRect = panel.getBoundingClientRect();
+      is(placeholderRect.width, width, `${state} placeholder is widget width`);
+      Assert.less(
+        Math.abs(
+          placeholderRect.left +
+            placeholderRect.width / 2 -
+            (panelRect.left + panelRect.width / 2)
+        ),
+        1,
+        `${state} placeholder is centered`
+      );
+    };
+    let run = panel.widgets.create("Make a reading log.");
+    await assertPlaceholderMatches("Building");
+    reject(new Error("Generation failed"));
+    await run.catch(() => {});
+    await TestUtils.waitForCondition(() => panel.widgets.failed, "Failed");
+    await assertPlaceholderMatches("Failed");
+    panel.placeholder.shadowRoot
+      .querySelector('[data-l10n-id="widget-placeholder-edit-button"]')
+      .click();
+    await TestUtils.waitForCondition(
+      () => !panel.placeholder,
+      "Placeholder removed"
+    );
+    generate.restore();
+    box.style.width = oldWidth;
+    SidebarController.hide();
+  }
+);
+
+add_task(
+  { skip_if: () => !AppConstants.NIGHTLY_BUILD },
   async function test_enabled_widget_collapsed() {
     let { WidgetManager } = ChromeUtils.importESModule(
       "moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs"

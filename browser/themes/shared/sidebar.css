@@ -42,6 +42,7 @@
   }
 
   &[sidebarcommand="viewWidgetsSidebar"] {
+    --sidebar-min-width: 346px;
     --sidebar-background-color: light-dark(var(--color-gray-05), var(--color-gray-85));
   }
 
