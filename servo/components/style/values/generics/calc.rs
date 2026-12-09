@@ -12,10 +12,10 @@ use crate::typed_om::{
     NumericBaseType, NumericType, NumericValue, ToTyped, TypedValue,
 };
 use crate::values::calc_random;
-use crate::values::specified::NoCalcPercentage;
 use crate::values::generics::Optional;
 use crate::values::generics::length::GenericAnchorSizeFunction;
 use crate::values::generics::position::{GenericAnchorFunction, GenericAnchorSide};
+use crate::values::specified::NoCalcPercentage;
 use num_traits::Zero;
 use smallvec::SmallVec;
 use std::convert::AsRef;
@@ -527,6 +527,7 @@ macro_rules! compare_helpers {
         }
 
         /// Return whether a leaf is smaller or equal than another.
+        #[allow(unused)]
         fn lte(&self, other: &Self) -> bool {
             match self.compare(other) {
                 Some(cmp::Ordering::Less) => true,
@@ -874,65 +875,12 @@ impl<L: CalcNodeLeaf> CalcNode<L> {
                 // -(2 * 3 / 4) == -(1.5)
                 wrap_self_in_negate(self);
             },
-            CalcNode::MinMax(ref mut children, ref mut op) => {
-                for child in children.iter_mut() {
-                    child.negate();
-                }
-
-                // Negating min-max means the operation is swapped.
-                *op = match *op {
-                    MinMaxOp::Min => MinMaxOp::Max,
-                    MinMaxOp::Max => MinMaxOp::Min,
-                };
-            },
-            CalcNode::Clamp {
-                ref mut min,
-                ref mut center,
-                ref mut max,
-            } => {
-                if min.lte(max) {
-                    min.negate();
-                    center.negate();
-                    max.negate();
-
-                    mem::swap(min, max);
-                } else {
-                    wrap_self_in_negate(self);
-                }
-            },
-            CalcNode::Round {
-                ref mut strategy,
-                ref mut value,
-                ref mut step,
-            } => {
-                match *strategy {
-                    RoundingStrategy::Nearest => {
-                        // Nearest is tricky because we'd have to swap the
-                        // behavior at the half-way point from using the upper
-                        // to lower bound.
-                        // Simpler to just wrap self in a negate node.
-                        wrap_self_in_negate(self);
-                        return;
-                    },
-                    RoundingStrategy::Up => *strategy = RoundingStrategy::Down,
-                    RoundingStrategy::Down => *strategy = RoundingStrategy::Up,
-                    RoundingStrategy::ToZero => (),
-                }
-                value.negate();
-                step.negate();
-            },
-            CalcNode::ModRem {
-                ref mut dividend,
-                ref mut divisor,
-                ..
-            } => {
-                dividend.negate();
-                divisor.negate();
-            },
-            CalcNode::Sign(ref mut child) => {
-                child.negate();
-            },
-            CalcNode::Sin(..)
+            CalcNode::MinMax(..)
+            | CalcNode::Clamp { .. }
+            | CalcNode::Round { .. }
+            | CalcNode::ModRem { .. }
+            | CalcNode::Sign(..)
+            | CalcNode::Sin(..)
             | CalcNode::Cos(..)
             | CalcNode::Tan(..)
             | CalcNode::Asin(..)
@@ -2395,6 +2343,13 @@ impl<L: CalcNodeLeaf> CalcNode<L> {
                         replace_self_with!(&mut **value);
                         SimplificationResult::Simplified
                     },
+                    CalcNode::Sum(_) => {
+                        // Distribute into the sum, like `negate()` does at parse time, so the
+                        // parent sum can merge it.
+                        child.negate();
+                        replace_self_with!(&mut **child);
+                        SimplificationResult::Simplified
+                    },
                     _ => {
                         // 3. Return root.
                         SimplificationResult::Unchanged
@@ -2449,11 +2404,8 @@ impl<L: CalcNodeLeaf> CalcNode<L> {
                 SimplificationResult::Unchanged
             },
             Self::Random(ref mut r) => {
-                let (
-                    CalcNode::Leaf(key_leaf),
-                    CalcNode::Leaf(min_leaf),
-                    CalcNode::Leaf(max_leaf),
-                ) = (&r.key, &r.min, &r.max)
+                let (CalcNode::Leaf(key_leaf), CalcNode::Leaf(min_leaf), CalcNode::Leaf(max_leaf)) =
+                    (&r.key, &r.min, &r.max)
                 else {
                     return SimplificationResult::Unchanged;
                 };
@@ -2623,13 +2575,9 @@ impl<L: CalcNodeLeaf> CalcNode<L> {
                 true
             },
             Self::Negate(_) => {
-                // We never generate a [`Negate`] node as the root of a calculation, only inside
-                // [`Sum`] nodes as a child. Because negate nodes are handled by the [`Sum`] node
-                // directly (see below), this node will never be serialized.
-                debug_assert!(
-                    false,
-                    "We never serialize Negate nodes as they are handled inside Sum nodes."
-                );
+                if matches!(level, ArgumentLevel::CalculationRoot) {
+                    dest.write_str("calc")?;
+                }
                 dest.write_str("(-1 * ")?;
                 true
             },
@@ -2857,16 +2805,15 @@ impl<L: CalcNodeLeaf> CalcNode<L> {
                 },
                 _ => Err(()),
             },
-            Self::Negate(_) => {
-                // We never generate a [`Negate`] node as the root of a calculation, only inside
-                // [`Sum`] nodes as a child. Because negate nodes are handled by the [`Sum`] node
-                // directly (see below), this node will never be reified.
-                debug_assert!(
-                    false,
-                    "We never reify Negate nodes as they are handled inside Sum nodes."
-                );
+            Self::Negate(ref value) => {
+                let inner = CalcNodeWithLevel::nested(value)
+                    .to_numeric_value()
+                    .ok_or(())?;
 
-                Err(())
+                dest.push(TypedValue::Numeric(NumericValue::Math(MathValue::Negate(
+                    MathNegate::from_numeric_value(inner),
+                ))));
+                Ok(())
             },
             Self::Invert(ref value) => {
                 let inner = CalcNodeWithLevel::nested(value)
