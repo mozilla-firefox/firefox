@@ -17,9 +17,7 @@ function makeDigest(type) {
 }
 
 describe("smartwindow-digest-toast", () => {
-  let win;
-
-  const tabs = useTabs();
+  let tab, win;
 
   const messageBar = toast => toast.shadowRoot.querySelector("moz-message-bar");
 
@@ -47,9 +45,14 @@ describe("smartwindow-digest-toast", () => {
   const showError = mode => addToast({ type: "error", mode });
 
   beforeEach(async () => {
-    const tab = await tabs.open(TOAST_PAGE);
+    tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TOAST_PAGE);
     win = tab.linkedBrowser.contentWindow;
     await win.customElements.whenDefined("smartwindow-digest-toast");
+  });
+
+  afterEach(() => {
+    BrowserTestUtils.removeTab(tab);
+    tab = win = null;
   });
 
   describe("showing", () => {
@@ -101,8 +104,7 @@ describe("smartwindow-digest-toast", () => {
       await click(
         messageBar(toast).shadowRoot.querySelector("moz-button.close")
       );
-      await waitForChange(
-        win.document.body,
+      await TestUtils.waitForCondition(
         () => !toast.isConnected,
         "The toast is removed"
       );
@@ -117,8 +119,7 @@ describe("smartwindow-digest-toast", () => {
       const { detail } = await viewed;
 
       is(detail.digest.id, "digest-daily", "The event carries the digest");
-      await waitForChange(
-        win.document.body,
+      await TestUtils.waitForCondition(
         () => !toast.isConnected,
         "The toast is removed"
       );
@@ -153,8 +154,7 @@ describe("smartwindow-digest-toast", () => {
       await click(
         messageBar(second).shadowRoot.querySelector("moz-button.close")
       );
-      await waitForChange(
-        win.document.body,
+      await TestUtils.waitForCondition(
         () => !second.isConnected,
         "The top toast is removed"
       );

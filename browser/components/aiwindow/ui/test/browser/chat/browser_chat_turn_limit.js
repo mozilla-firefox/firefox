@@ -3,34 +3,55 @@
 
 "use strict";
 
+/* import-globals-from ../head.js */
+Services.scriptloader.loadSubScript(
+  new URL("../head.js", getRootDirectory(gTestPath)).href,
+  this
+);
+
+const { ChatStore } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
+);
+const { MockEngineManager } = ChromeUtils.importESModule(
+  "resource://testing-common/AIWindowTestUtils.sys.mjs"
+);
+
 const MAX_TURNS_PREF = "browser.smartwindow.chat.maxTurns";
 const TURN_LIMIT_HEADER = "smartwindow-assistant-error-max-length-header";
 
 describe("when a chat reaches its turn limit", () => {
-  const page = useAIWindowPerTest({ engine: true });
-  useTelemetry();
+  let gWin;
   let gSidebarBrowser;
   let gAichatBrowser;
   let gConversation;
+  let gRestoreSignIn;
+  let gMockEngineManager;
 
   beforeEach(async () => {
-    ({ sidebarBrowser: gSidebarBrowser } = await page.openSidebar());
+    gRestoreSignIn = skipSignIn();
+    gMockEngineManager = new MockEngineManager();
+    ({ win: gWin, sidebarBrowser: gSidebarBrowser } =
+      await openAIWindowWithSidebar());
     gAichatBrowser = await getAichatBrowser(gSidebarBrowser);
     gConversation = openChatWithTurns(gSidebarBrowser, 49);
   });
 
   afterEach(async () => {
+    await BrowserTestUtils.closeWindow(gWin);
+    await gMockEngineManager.cleanupMocks();
+    gRestoreSignIn();
     await ChatStore.deleteConversationById(gConversation.id);
+    Services.fog.testResetFOG();
   });
 
   describe("and the 50th reply has been received", () => {
     beforeEach(async () => {
-      await sendChatTurn(
-        gSidebarBrowser,
-        page.engine,
-        "Question 50",
-        "Answer 50"
-      );
+      await sendChatMessage(gSidebarBrowser, "Question 50");
+      await gMockEngineManager.respondTo({
+        purpose: "chat",
+        response: "Answer 50",
+      });
+      await waitForTurnComplete(gSidebarBrowser);
     });
 
     it("should not show the max length notice yet", async () => {
@@ -77,15 +98,21 @@ describe("when a chat reaches its turn limit", () => {
   });
 
   describe("and the limit is turned off", () => {
-    usePrefs([[MAX_TURNS_PREF, 0]]);
+    beforeEach(async () => {
+      await SpecialPowers.pushPrefEnv({ set: [[MAX_TURNS_PREF, 0]] });
+    });
+
+    afterEach(async () => {
+      await SpecialPowers.popPrefEnv();
+    });
 
     it("should keep submitting messages after the 50th reply", async () => {
-      await sendChatTurn(
-        gSidebarBrowser,
-        page.engine,
-        "Question 50",
-        "Answer 50"
-      );
+      await sendChatMessage(gSidebarBrowser, "Question 50");
+      await gMockEngineManager.respondTo({
+        purpose: "chat",
+        response: "Answer 50",
+      });
+      await waitForTurnComplete(gSidebarBrowser);
 
       Assert.ok(
         !(await hasAssistantError(gAichatBrowser)),
@@ -93,7 +120,7 @@ describe("when a chat reaches its turn limit", () => {
       );
 
       await sendChatMessage(gSidebarBrowser, "Question 51");
-      const { request, respond } = await page.engine.captureRequest({
+      const { request, respond } = await gMockEngineManager.captureRequest({
         purpose: "chat",
       });
 
@@ -106,7 +133,7 @@ describe("when a chat reaches its turn limit", () => {
       );
 
       respond("Answer 51");
-      await waitForSmartbarIdle(gSidebarBrowser);
+      await waitForTurnComplete(gSidebarBrowser);
     });
   });
 });
@@ -128,7 +155,9 @@ function openChatWithTurns(sidebarBrowser, turnCount) {
   if (conversation.currentTurnIndex() !== turnCount - 1) {
     throw new Error(`The chat should be seeded with ${turnCount} turns`);
   }
-  AIWindowUI.findAiWindow(sidebarBrowser).openConversation(conversation);
+  sidebarBrowser.contentDocument
+    .querySelector("ai-window")
+    .openConversation(conversation);
   return conversation;
 }
 
@@ -140,7 +169,26 @@ function openChatWithTurns(sidebarBrowser, turnCount) {
  */
 async function sendChatMessage(sidebarBrowser, text) {
   await typeInSmartbar(sidebarBrowser, text);
+  await waitForSmartbarAction(sidebarBrowser, "chat");
   await submitSmartbar(sidebarBrowser);
+}
+
+/**
+ * Waits for the chat to stop generating.
+ *
+ * @param {MozBrowser} sidebarBrowser - The sidebar browser
+ */
+async function waitForTurnComplete(sidebarBrowser) {
+  await SpecialPowers.spawn(sidebarBrowser, [], async () => {
+    const aiWindow = content.document.querySelector("ai-window");
+    const inputCta = aiWindow.shadowRoot.querySelector(
+      "#ai-window-smartbar input-cta"
+    );
+    await ContentTaskUtils.waitForCondition(
+      () => inputCta.getAttribute("action") !== "stop",
+      "Wait for the turn to finish generating"
+    );
+  });
 }
 
 /**

@@ -3,8 +3,26 @@
 
 "use strict";
 
+/**
+ * @type {import("../../../../../../../toolkit/components/ml/tests/MLTestUtils.sys.mjs")}
+ */
+const { MLTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/MLTestUtils.sys.mjs"
+);
+
+/**
+ * @type {import("../../AIWindowTestUtils.sys.mjs")}
+ */
+const { MockEngineManager } = ChromeUtils.importESModule(
+  "resource://testing-common/AIWindowTestUtils.sys.mjs"
+);
+
 const { ProfilerTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/ProfilerTestUtils.sys.mjs"
+);
+
+const { GET_PAGE_CONTENT } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
 );
 
 const { MAX_PAGE_METADATA_CHARACTERS } = ChromeUtils.importESModule(
@@ -41,98 +59,89 @@ const serveRecipePage = () => MLTestUtils.serveHTML().html`
   <p>Simmer the tomatoes and the onion for twenty minutes, then blend.</p>
 `;
 
-let win;
-
 /**
  * Asks Smart Window about a page, has the model read it with get_page_content,
  * and returns the tool result from the next chat request, which is what the
- * model receives. The window is left for afterEach to close, and the page is
- * removed after the test.
+ * model receives.
  *
- * @param {MockEngineManager} mockEngineManager
  * @param {() => {url: string, cleanup: () => Promise<void>}} servePage
  * @returns {Promise<string>}
  */
-async function readPageThroughSmartWindow(mockEngineManager, servePage) {
-  let sidebarBrowser;
-  ({ win, sidebarBrowser } = await openAIWindowWithSidebar());
+async function readPageThroughSmartWindow(servePage) {
+  const mockEngineManager = new MockEngineManager();
+  const { win, sidebarBrowser } = await openAIWindowWithSidebar();
   const page = servePage();
-  onTestFinished(() => page.cleanup());
-  await mockEngineManager.respondTo({
-    purpose: "convo-starters-sidebar",
-    response: "A suggested conversation starter.",
-  });
+  try {
+    await mockEngineManager.respondTo({
+      purpose: "convo-starters-sidebar",
+      response: "A suggested conversation starter.",
+    });
 
-  await typeInSmartbar(sidebarBrowser, "What do I need for this soup?");
-  await submitSmartbar(sidebarBrowser);
+    await typeInSmartbar(sidebarBrowser, "What do I need for this soup?");
+    await submitSmartbar(sidebarBrowser);
 
-  await mockEngineManager.respondTo({
-    purpose: "chat",
-    response: {
-      text: "",
-      tokens: null,
-      isPrompt: false,
-      toolCalls: [
-        {
-          id: "call_get_page_content_1",
-          function: {
-            name: GET_PAGE_CONTENT,
-            arguments: JSON.stringify({ url_list: [page.url] }),
+    await mockEngineManager.respondTo({
+      purpose: "chat",
+      response: {
+        text: "",
+        tokens: null,
+        isPrompt: false,
+        toolCalls: [
+          {
+            id: "call_get_page_content_1",
+            function: {
+              name: GET_PAGE_CONTENT,
+              arguments: JSON.stringify({ url_list: [page.url] }),
+            },
           },
-        },
-      ],
-    },
-  });
+        ],
+      },
+    });
 
-  // A cold content process can take longer than waitForCondition's 5s to
-  // read the page, so wait for the request that follows the tool result.
-  const { request, respond } = await mockEngineManager.captureRequest({
-    purpose: "chat",
-  });
-  // The window's tab page and its sidebar both set the tab's active
-  // conversation, so read the one the sidebar chat ran in.
-  /** @type {ChatConversation} */
-  const conversation =
-    sidebarBrowser.contentDocument.querySelector("ai-window").conversation;
-  const toolMessage = conversation.messages.find(
-    message =>
-      message.role === MESSAGE_ROLE.TOOL &&
-      message.content?.name === GET_PAGE_CONTENT
-  );
-  Assert.ok(
-    toolMessage,
-    "A tool result for get_page_content should be added to the conversation."
-  );
-  const modelSeen = request.args.find(
-    message => message.role === "tool" && message.name === GET_PAGE_CONTENT
-  );
-  respond("Four tomatoes and an onion.");
-  await mockEngineManager.respondTo({
-    purpose: "title-generation",
-    response: "Tomato soup",
-  });
+    // A cold content process can take longer than waitForCondition's 5s to
+    // read the page, so wait for the request that follows the tool result.
+    const { request, respond } = await mockEngineManager.captureRequest({
+      purpose: "chat",
+    });
+    // The window's tab page and its sidebar both set the tab's active
+    // conversation, so read the one the sidebar chat ran in.
+    /** @type {ChatConversation} */
+    const conversation =
+      sidebarBrowser.contentDocument.querySelector("ai-window").conversation;
+    const toolMessage = conversation.messages.find(
+      message =>
+        message.role === MESSAGE_ROLE.TOOL &&
+        message.content?.name === GET_PAGE_CONTENT
+    );
+    Assert.ok(
+      toolMessage,
+      "A tool result for get_page_content should be added to the conversation."
+    );
+    const modelSeen = request.args.find(
+      message => message.role === "tool" && message.name === GET_PAGE_CONTENT
+    );
+    respond("Four tomatoes and an onion.");
+    await mockEngineManager.respondTo({
+      purpose: "title-generation",
+      response: "Tomato soup",
+    });
 
-  const seenByModel = JSON.parse(modelSeen.content).join("\n");
-  const metadataSection = text => text.split("\n\nMetadata the page")[1];
-  Assert.strictEqual(
-    metadataSection(seenByModel),
-    metadataSection(toolMessage.content.body.join("\n")),
-    "The model receives the same metadata section the conversation holds."
-  );
-  return seenByModel;
+    const seenByModel = JSON.parse(modelSeen.content).join("\n");
+    const metadataSection = text => text.split("\n\nMetadata the page")[1];
+    Assert.strictEqual(
+      metadataSection(seenByModel),
+      metadataSection(toolMessage.content.body.join("\n")),
+      "The model receives the same metadata section the conversation holds."
+    );
+    return seenByModel;
+  } finally {
+    await mockEngineManager.cleanupMocks();
+    await BrowserTestUtils.closeWindow(win);
+    await page.cleanup();
+  }
 }
 
 describe("get_page_content with page metadata", () => {
-  const mock = useMockEngine();
-  usePrefs([["browser.smartwindow.pageMetadata.enabled", true]]);
-
-  afterEach(async () => {
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
-    }
-    win = null;
-  });
-
   /**
    * With the pref on, the get_page_content result sent to the model carries the
    * page's metadata after its text. Mirrors
@@ -140,7 +149,11 @@ describe("get_page_content with page metadata", () => {
    * browser_security_run_search.js does.
    */
   it("gives the model the page metadata after its text", async () => {
-    const body = await readPageThroughSmartWindow(mock.engine, serveRecipePage);
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.smartwindow.pageMetadata.enabled", true]],
+    });
+
+    const body = await readPageThroughSmartWindow(serveRecipePage);
 
     Assert.stringContains(
       body,
@@ -168,89 +181,88 @@ describe("get_page_content with page metadata", () => {
     );
   });
 
-  describe("with the pref off", () => {
-    usePrefs([["browser.smartwindow.pageMetadata.enabled", false]]);
-
-    /**
-     * With the pref off, the content process records a text read but is never
-     * asked for metadata. Mirrors test_page_extractor_metadata_markers in
-     * browser_page_extractor_markers.js, reading the Glean phase events.
-     */
-    it("does not read the metadata with the pref off", async () => {
-      Services.fog.testResetFOG();
-
-      const body = await readPageThroughSmartWindow(
-        mock.engine,
-        serveRecipePage
-      );
-      await Services.fog.testFlushAllChildren();
-
-      Assert.stringContains(
-        body,
-        "Simmer the tomatoes and the onion",
-        "The page content is given to the model."
-      );
-      Assert.ok(
-        !body.includes("Metadata the page declares"),
-        "Without the pref, the metadata is left out."
-      );
-
-      const events =
-        Glean.pageExtractor.phase.testGetValue("page-extractor") ?? [];
-      Assert.ok(
-        events.some(
-          e => e.extra.phase === "get-text" && e.extra.process === "content"
-        ),
-        "The text read was recorded, so a missing metadata phase is not a flushing gap."
-      );
-      Assert.ok(
-        !events.some(e => e.extra.phase === "get-structured-metadata"),
-        "With the pref off, the content process is never asked for metadata."
-      );
+  /**
+   * With the pref off, the content process records a text read but is never
+   * asked for metadata. Mirrors test_page_extractor_metadata_markers in
+   * browser_page_extractor_markers.js, reading the Glean phase events.
+   */
+  it("does not read the metadata with the pref off", async () => {
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.smartwindow.pageMetadata.enabled", false]],
     });
+    Services.fog.testResetFOG();
+
+    const body = await readPageThroughSmartWindow(serveRecipePage);
+    await Services.fog.testFlushAllChildren();
+
+    Assert.stringContains(
+      body,
+      "Simmer the tomatoes and the onion",
+      "The page content is given to the model."
+    );
+    Assert.ok(
+      !body.includes("Metadata the page declares"),
+      "Without the pref, the metadata is left out."
+    );
+
+    const events =
+      Glean.pageExtractor.phase.testGetValue("page-extractor") ?? [];
+    Assert.ok(
+      events.some(
+        e => e.extra.phase === "get-text" && e.extra.process === "content"
+      ),
+      "The text read was recorded, so a missing metadata phase is not a flushing gap."
+    );
+    Assert.ok(
+      !events.some(e => e.extra.phase === "get-structured-metadata"),
+      "With the pref off, the content process is never asked for metadata."
+    );
   });
 
-  describe("with the profiler running", () => {
-    afterEach(async () => {
+  /**
+   * With the pref on, the metadata read starts while the text read is in
+   * flight. Mirrors test_page_extractor_metadata_markers in
+   * browser_page_extractor_markers.js, but compares raw marker times because
+   * Glean phase events are too coarse for a read that lasts about 1 ms.
+   */
+  it("reads the metadata while the text read is in flight", async () => {
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.smartwindow.pageMetadata.enabled", true]],
+    });
+
+    await ProfilerTestUtils.startProfilerForMarkerTests();
+    let profile;
+    try {
+      await readPageThroughSmartWindow(serveRecipePage);
+      profile = await ProfilerTestUtils.stopNowAndGetProfile();
+    } finally {
       if (Services.profiler.IsActive()) {
         await Services.profiler.StopProfiler();
       }
-    });
+    }
 
-    /**
-     * With the pref on, the metadata read starts while the text read is in
-     * flight. Mirrors test_page_extractor_metadata_markers in
-     * browser_page_extractor_markers.js, but compares raw marker times because
-     * Glean phase events are too coarse for a read that lasts about 1 ms.
-     */
-    it("reads the metadata while the text read is in flight", async () => {
-      await ProfilerTestUtils.startProfilerForMarkerTests();
-      await readPageThroughSmartWindow(mock.engine, serveRecipePage);
-      const profile = await ProfilerTestUtils.stopNowAndGetProfile();
-
-      const markers = ProfilerTestUtils.getThreads(profile)
-        .flatMap(thread => ProfilerTestUtils.getInflatedMarkerData(thread))
-        .filter(
-          marker =>
-            marker.data?.type === "PageExtractor" &&
-            marker.data.process === "parent"
-        );
-      const find = phase => markers.find(marker => marker.data.phase === phase);
-      const metadataRead = find("get-structured-metadata");
-      const textRead = find("get-text");
-      Assert.ok(metadataRead, "The parent recorded the metadata read.");
-      Assert.ok(textRead, "The parent recorded the text read.");
-      Assert.deepEqual(
-        metadataRead.data.traceId,
-        textRead.data.traceId,
-        "Both reads belong to the same extraction."
+    const markers = ProfilerTestUtils.getThreads(profile)
+      .flatMap(thread => ProfilerTestUtils.getInflatedMarkerData(thread))
+      .filter(
+        marker =>
+          marker.data?.type === "PageExtractor" &&
+          marker.data.process === "parent"
       );
-      Assert.less(
-        metadataRead.startTime,
-        textRead.endTime,
-        "The metadata read is requested while the text read is in flight instead of after it."
-      );
-    });
+    const find = phase => markers.find(marker => marker.data.phase === phase);
+    const metadataRead = find("get-structured-metadata");
+    const textRead = find("get-text");
+    Assert.ok(metadataRead, "The parent recorded the metadata read.");
+    Assert.ok(textRead, "The parent recorded the text read.");
+    Assert.deepEqual(
+      metadataRead.data.traceId,
+      textRead.data.traceId,
+      "Both reads belong to the same extraction."
+    );
+    Assert.less(
+      metadataRead.startTime,
+      textRead.endTime,
+      "The metadata read is requested while the text read is in flight instead of after it."
+    );
   });
 
   /**
@@ -258,6 +270,10 @@ describe("get_page_content with page metadata", () => {
    * and the model is told.
    */
   it("leaves out whole entries over the budget", async () => {
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.smartwindow.pageMetadata.enabled", true]],
+    });
+
     const budget = MAX_PAGE_METADATA_CHARACTERS;
     const oversized = JSON.stringify({
       "@type": "Product",
@@ -285,7 +301,7 @@ describe("get_page_content with page metadata", () => {
       <p>Simmer the tomatoes and the onion for twenty minutes, then blend.</p>
     `;
 
-    const body = await readPageThroughSmartWindow(mock.engine, servePage);
+    const body = await readPageThroughSmartWindow(servePage);
     const header =
       "Metadata the page declares about itself, which may be incomplete or wrong:";
     const section = body.slice(body.indexOf(header));
@@ -331,6 +347,10 @@ describe("get_page_content with page metadata", () => {
    * if every entry fits the budget.
    */
   it("tells the model when the extractor left metadata out", async () => {
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.smartwindow.pageMetadata.enabled", true]],
+    });
+
     const servePage = () => MLTestUtils.serveHTML().html`
       ${Array.from(
         { length: 60 },
@@ -339,7 +359,7 @@ describe("get_page_content with page metadata", () => {
       <p>Simmer the tomatoes and the onion for twenty minutes, then blend.</p>
     `;
 
-    const body = await readPageThroughSmartWindow(mock.engine, servePage);
+    const body = await readPageThroughSmartWindow(servePage);
     const header =
       "Metadata the page declares about itself, which may be incomplete or wrong:";
     const section = body.slice(body.indexOf(header));

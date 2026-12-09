@@ -6,10 +6,15 @@
 add_setup(setupMonitorButton);
 
 describe("Watch task confirmation in chat", () => {
-  const chat = useWatchableChat();
+  let chat;
 
   beforeEach(async () => {
+    chat = await openWatchableChat();
     await runWatchCommand(chat, "new posts");
+  });
+
+  afterEach(async () => {
+    await chat.cleanup();
   });
 
   it("confirms the daily schedule picked on the card", async () => {

@@ -19,8 +19,14 @@ add_setup(async function () {
 });
 
 describe("Monitor attention dot", () => {
+  let otherWin;
+
   afterEach(async () => {
     await closeMonitorPanel(win);
+    if (otherWin) {
+      await BrowserTestUtils.closeWindow(otherWin);
+      otherWin = null;
+    }
     setAnnouncementRollout(false);
     AIWindowToolbarButtons.clearMonitorAttention();
     clearAttentionPrefs();
@@ -28,8 +34,7 @@ describe("Monitor attention dot", () => {
 
   describe("when a monitor matches", () => {
     it("lights the button in every window", async () => {
-      const otherWin = await openAIWindow();
-      onTestFinished(() => BrowserTestUtils.closeWindow(otherWin));
+      otherWin = await openAIWindow();
 
       notifyMatch("monitor-1");
 
@@ -52,8 +57,7 @@ describe("Monitor attention dot", () => {
     // Deliberately not stubbing toggleMonitorPanel: clearing the dot is its
     // job, so a stub would make the assertions vacuous.
     it("clears in every window when the panel opens", async () => {
-      const otherWin = await openAIWindow();
-      onTestFinished(() => BrowserTestUtils.closeWindow(otherWin));
+      otherWin = await openAIWindow();
       notifyMatch("monitor-1");
 
       await openMonitorPanel(win);
@@ -108,8 +112,7 @@ describe("Monitor attention dot", () => {
     });
 
     it("is not shown on a new window's button", async () => {
-      const otherWin = await openAIWindow();
-      onTestFinished(() => BrowserTestUtils.closeWindow(otherWin));
+      otherWin = await openAIWindow();
 
       Assert.ok(
         !getMonitorButton(otherWin).hasAttribute("monitor-attention"),

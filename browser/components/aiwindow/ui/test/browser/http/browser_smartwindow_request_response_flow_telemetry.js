@@ -10,7 +10,7 @@ Services.scriptloader.loadSubScript(
 );
 
 describe("SmartWindowRequestResponseTelemetry", () => {
-  useRequestResponseTelemetry();
+  setupRequestResponseTelemetry();
 
   it("multi-turn conversation has consistent E2E telemetry", async () => {
     await MockOpenAIServer.withChatWindow(

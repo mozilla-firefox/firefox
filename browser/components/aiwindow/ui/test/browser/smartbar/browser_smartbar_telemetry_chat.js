@@ -3,19 +3,21 @@
 
 "use strict";
 
+let win;
 let expectedModel;
 
 add_setup(async function () {
   expectedModel = await setupSmartbarTelemetry();
+  win = await openSharedAIWindow();
 });
 
 describe("Smartbar chat telemetry", () => {
-  const page = useSharedAIWindow();
-  useTelemetry();
   let browser;
 
-  beforeEach(() => {
-    browser = page.browser;
+  beforeEach(async () => {
+    await resetTelemetry();
+    await openOnlyAIWindowTab(win);
+    browser = win.gBrowser.selectedBrowser;
   });
 
   describe("when a chat is submitted", () => {
@@ -25,11 +27,7 @@ describe("Smartbar chat telemetry", () => {
 
       await submitSmartbar(browser, { action: null });
 
-      // A submit can wait for a pending query.
-      const events = await TestUtils.waitForCondition(
-        () => Glean.smartWindow.chatSubmit.testGetValue(),
-        "Wait for the chat_submit event"
-      );
+      const events = Glean.smartWindow.chatSubmit.testGetValue();
       Assert.equal(events.length, 1, "Should have one chat_submit event");
       const extra = events[0].extra;
       Assert.ok(extra.chat_id, "chat_submit has chat_id");
@@ -69,10 +67,7 @@ describe("Smartbar chat telemetry", () => {
 
       await submitSmartbar(browser, { useButton: true, action: null });
 
-      const events = await TestUtils.waitForCondition(
-        () => Glean.smartWindow.chatSubmit.testGetValue(),
-        "Wait for the chat_submit event"
-      );
+      const events = Glean.smartWindow.chatSubmit.testGetValue();
       Assert.equal(events.length, 1, "Should have one chat_submit event");
       Assert.equal(
         events[0].extra.submit_type,
@@ -83,17 +78,20 @@ describe("Smartbar chat telemetry", () => {
 
     it("counts a mentioned tab group as one tab", async () => {
       const group = await addTabsInNewGroup(
-        page.win,
+        win,
         ["https://example.com/one", "https://example.com/two"],
         { label: "Group one", color: "blue" }
       );
       await SpecialPowers.spawn(browser, [group.id], async groupId => {
-        content.document.querySelector("ai-window").smartbar.addContextMention({
-          type: "tabGroup",
-          groupId,
-          label: "Group one",
-          color: "blue",
-        });
+        content.document
+          .querySelector("ai-window")
+          .shadowRoot.querySelector("#ai-window-smartbar")
+          .addContextMention({
+            type: "tabGroup",
+            groupId,
+            label: "Group one",
+            color: "blue",
+          });
       });
       await typeInSmartbar(browser, "summarize these");
       await waitForSmartbarAction(browser, "chat");

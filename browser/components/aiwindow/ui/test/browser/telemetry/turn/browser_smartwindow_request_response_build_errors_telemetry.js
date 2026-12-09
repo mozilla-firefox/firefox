@@ -4,14 +4,18 @@
 "use strict";
 
 // The window shared by the classified build error tests observes these prefs,
-// so keep the values useRequestResponseTelemetry sets between tests too.
-useFilePrefs([
-  ["browser.smartwindow.firstrun.modelChoice", "0"],
-  ["browser.smartwindow.customEndpoint", "http://localhost:0/v1"],
-]);
+// so keep the values setupRequestResponseTelemetry sets between tests too.
+add_setup(async () => {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.smartwindow.firstrun.modelChoice", "0"],
+      ["browser.smartwindow.customEndpoint", "http://localhost:0/v1"],
+    ],
+  });
+});
 
 describe("SmartWindowRequestResponseTelemetry", () => {
-  useRequestResponseTelemetry();
+  setupRequestResponseTelemetry();
 
   it("createEngine error path receives flowId matching chat_id", async () => {
     const createError = new Error("engine process unavailable");
@@ -154,9 +158,8 @@ describe("SmartWindowRequestResponseTelemetry", () => {
         });
       }
       errorWindow ??= await openAIWindow();
+      Services.fog.testResetFOG();
     });
-
-    useTelemetry();
 
     it("records upstreamRateLimit and http_status 429 for error code 5", async () => {
       await assertBuildErrorTelemetry(

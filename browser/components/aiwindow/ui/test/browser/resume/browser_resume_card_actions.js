@@ -3,22 +3,33 @@
 
 "use strict";
 
+const { ToolTabActions } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/ToolTabActions.sys.mjs"
+);
+
+const { MockEngineManager } = ChromeUtils.importESModule(
+  "resource://testing-common/AIWindowTestUtils.sys.mjs"
+);
+
 let win;
 
-useFilePrefs(RESUME_ACTIVITY_PREFS);
-
 add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: RESUME_ACTIVITY_PREFS });
   win = await openSharedAIWindow();
 });
 
 describe("Resume card actions", () => {
+  let sandbox;
   let stubs;
 
-  const sandbox = useSandbox();
+  beforeEach(() => {
+    sandbox = sinon.createSandbox();
+  });
 
   afterEach(async () => {
     await stubs?.cleanup();
     stubs = null;
+    sandbox.restore();
   });
 
   describe("on a card that opens several tabs", () => {
@@ -225,21 +236,17 @@ describe("Resume card actions", () => {
   });
 
   describe("when a card is resumed", () => {
-    describe("with real-time context stubbed", () => {
-      let fetchWithHistory, realTimeStub;
+    it("injects real-time context into the user message", async () => {
+      sandbox.stub(openAIEngine, "build").resolves({});
+      const fetchWithHistory = sandbox
+        .stub(Chat, "fetchWithHistory")
+        .resolves();
+      const realTimeStub = sandbox
+        .stub(ChatConversation.prototype, "injectRealTimeContext")
+        .resolves();
 
-      beforeEach(() => {
-        sandbox.stub(openAIEngine, "build").resolves({});
-        fetchWithHistory = sandbox.stub(Chat, "fetchWithHistory").resolves();
-        realTimeStub = sandbox
-          .stub(ChatConversation.prototype, "injectRealTimeContext")
-          .resolves();
-      });
-
-      const resume = useResumeActivityCard(() => win);
-
-      it("injects real-time context into the user message", async () => {
-        clickResumeCard(resume.resumeCard);
+      await testResumeActivityClick(sandbox, async ({ resumeCard }) => {
+        clickResumeCard(resumeCard);
 
         await TestUtils.waitForCondition(
           () => fetchWithHistory.calledOnce,
@@ -253,139 +260,142 @@ describe("Resume card actions", () => {
       });
     });
 
-    describe("with a mocked chat model", () => {
-      const resume = useResumeActivityCard(() => win);
+    it("marks the memory that drove it as applied", async () => {
+      let mockEngineManager;
+      try {
+        await testResumeActivityClick(
+          sandbox,
+          async ({ browser, resumeCard }) => {
+            // MockEngineManager stubs getToken itself.
+            AuthProvider.getToken.restore();
+            mockEngineManager = new MockEngineManager();
+            clickResumeCard(resumeCard);
+            await mockEngineManager.respondTo({
+              purpose: "chat",
+              response: "Sure, here's an update.",
+            });
 
-      it("marks the memory that drove it as applied", async () => {
-        // MockEngineManager stubs getToken itself.
-        AuthProvider.getToken.restore();
-        const mockEngineManager = new MockEngineManager();
-        onTestFinished(() => mockEngineManager.cleanupMocks());
-        clickResumeCard(resume.resumeCard);
-        await mockEngineManager.respondTo({
-          purpose: "chat",
-          response: "Sure, here's an update.",
-        });
+            const aichatBrowser = await getAichatBrowser(browser);
 
-        const aichatBrowser = await getAichatBrowser(resume.browser);
+            await SpecialPowers.spawn(aichatBrowser, [], async () => {
+              const chatRoot = await ContentTaskUtils.waitForCondition(
+                () =>
+                  content.document.querySelector("ai-chat-content")?.shadowRoot,
+                "Wait for chat content shadow root"
+              );
 
-        await SpecialPowers.spawn(aichatBrowser, [], async () => {
-          const chatRoot = await ContentTaskUtils.waitForCondition(
-            () => content.document.querySelector("ai-chat-content")?.shadowRoot,
-            "Wait for chat content shadow root"
-          );
+              await ContentTaskUtils.waitForMutationCondition(
+                chatRoot,
+                { childList: true, subtree: true },
+                () => chatRoot.querySelector("assistant-message-footer")
+              );
+              let appliedButton;
+              await ContentTaskUtils.waitForCondition(() => {
+                const button = chatRoot
+                  .querySelector("assistant-message-footer")
+                  ?.shadowRoot?.querySelector("applied-memories-button");
+                // Unwrap the content element so Lit's prototype-backed
+                // properties are visible through SpecialPowers.
+                appliedButton = button?.wrappedJSObject ?? button;
+                return appliedButton?.appliedMemories?.length;
+              }, "Wait for the resume-activity memory to be marked applied");
 
-          await ContentTaskUtils.waitForMutationCondition(
-            chatRoot,
-            { childList: true, subtree: true },
-            () => chatRoot.querySelector("assistant-message-footer")
-          );
-          let appliedButton;
-          await ContentTaskUtils.waitForCondition(() => {
-            const button = chatRoot
-              .querySelector("assistant-message-footer")
-              ?.shadowRoot?.querySelector("applied-memories-button");
-            // Unwrap the content element so Lit's prototype-backed
-            // properties are visible through SpecialPowers.
-            appliedButton = button?.wrappedJSObject ?? button;
-            return appliedButton?.appliedMemories?.length;
-          }, "Wait for the resume-activity memory to be marked applied");
-
-          Assert.equal(
-            appliedButton.appliedMemories.length,
-            1,
-            "Resume-activity response should have exactly one applied memory"
-          );
-          Assert.equal(
-            appliedButton.appliedMemories[0].memory_summary,
-            "Research project",
-            "Applied memory should be the one that drove the resume-activity conversation"
-          );
-        });
-      });
+              Assert.equal(
+                appliedButton.appliedMemories.length,
+                1,
+                "Resume-activity response should have exactly one applied memory"
+              );
+              Assert.equal(
+                appliedButton.appliedMemories[0].memory_summary,
+                "Research project",
+                "Applied memory should be the one that drove the resume-activity conversation"
+              );
+            });
+          }
+        );
+      } finally {
+        await mockEngineManager?.cleanupMocks();
+      }
     });
 
-    describe("with the engine and system prompt stubbed", () => {
-      let engineBuild, fetchWithHistory;
+    it("still shows the confirmation card with memories toggled off", async () => {
+      const engineBuild = sandbox
+        .stub(openAIEngine, "build")
+        .resolves({ model: "stub-resume-model" });
+      const fetchWithHistory = sandbox
+        .stub(Chat, "fetchWithHistory")
+        .resolves();
       // The engine's model drives system prompt assembly, so record which
       // model each load ran against.
       const modelsAtPromptLoad = [];
+      const loadSystemPrompt = ChatConversation.prototype.loadSystemPrompt;
+      sandbox
+        .stub(ChatConversation.prototype, "loadSystemPrompt")
+        .callsFake(function (...args) {
+          modelsAtPromptLoad.push(this.engine?.model ?? null);
+          return loadSystemPrompt.apply(this, args);
+        });
 
-      beforeEach(() => {
-        engineBuild = sandbox
-          .stub(openAIEngine, "build")
-          .resolves({ model: "stub-resume-model" });
-        fetchWithHistory = sandbox.stub(Chat, "fetchWithHistory").resolves();
-        modelsAtPromptLoad.length = 0;
-        const loadSystemPrompt = ChatConversation.prototype.loadSystemPrompt;
-        sandbox
-          .stub(ChatConversation.prototype, "loadSystemPrompt")
-          .callsFake(function (...args) {
-            modelsAtPromptLoad.push(this.engine?.model ?? null);
-            return loadSystemPrompt.apply(this, args);
-          });
-      });
+      await testResumeActivityClick(
+        sandbox,
+        async ({ aiWindow, resumeCard }) => {
+          const memoriesButton = aiWindow.shadowRoot.querySelector(
+            "memories-icon-button"
+          );
+          memoriesButton.dispatchEvent(
+            new CustomEvent("aiwindow-memories-toggle:on-change", {
+              bubbles: true,
+              composed: true,
+              detail: { pressed: false },
+            })
+          );
+          await TestUtils.waitForCondition(
+            () => memoriesButton.pressed === false,
+            "Memories toggle should turn off"
+          );
 
-      const resume = useResumeActivityCard(() => win);
+          const conversationIdAtClick = aiWindow.conversationId;
+          engineBuild.resetHistory();
+          modelsAtPromptLoad.length = 0;
+          clickResumeCard(resumeCard);
 
-      it("still shows the confirmation card with memories toggled off", async () => {
-        const { aiWindow, resumeCard } = resume;
-        const memoriesButton = aiWindow.shadowRoot.querySelector(
-          "memories-icon-button"
-        );
-        memoriesButton.dispatchEvent(
-          new CustomEvent("aiwindow-memories-toggle:on-change", {
-            bubbles: true,
-            composed: true,
-            detail: { pressed: false },
-          })
-        );
-        await TestUtils.waitForCondition(
-          () => memoriesButton.pressed === false,
-          "Memories toggle should turn off"
-        );
+          await TestUtils.waitForCondition(
+            () => fetchWithHistory.calledOnce,
+            "Should generate a response for the resume-activity conversation"
+          );
 
-        const conversationIdAtClick = aiWindow.conversationId;
-        engineBuild.resetHistory();
-        modelsAtPromptLoad.length = 0;
-        clickResumeCard(resumeCard);
-
-        await TestUtils.waitForCondition(
-          () => fetchWithHistory.calledOnce,
-          "Should generate a response for the resume-activity conversation"
-        );
-
-        Assert.equal(
-          aiWindow.conversationId,
-          conversationIdAtClick,
-          "Should resume in the conversation the card was clicked in on the memory-free path"
-        );
-        Assert.equal(
-          engineBuild.callCount,
-          1,
-          "Should build the engine once, in the response path, not in the conversation builder"
-        );
-        Assert.equal(
-          aiWindow.conversation.engine.model,
-          "stub-resume-model",
-          "Should run the memory-free conversation on the engine the response path built"
-        );
-        Assert.equal(
-          modelsAtPromptLoad.at(-1),
-          "stub-resume-model",
-          "Should assemble the final system prompt for the built engine's model"
-        );
-        Assert.deepEqual(
-          aiWindow.conversation.messages.at(-1).toolUIData,
-          expectedResumeToolUIData(aiWindow.resumeCards[0].memory.id),
-          "Should still attach a tab-selection confirmation card when memories are toggled off"
-        );
-        Assert.ok(
-          !aiWindow.conversation.messages.at(-2).content.userContext
-            ?.resumeActivityContext,
-          "Should not bake memory context into the conversation when memories are toggled off"
-        );
-      });
+          Assert.equal(
+            aiWindow.conversationId,
+            conversationIdAtClick,
+            "Should resume in the conversation the card was clicked in on the memory-free path"
+          );
+          Assert.equal(
+            engineBuild.callCount,
+            1,
+            "Should build the engine once, in the response path, not in the conversation builder"
+          );
+          Assert.equal(
+            aiWindow.conversation.engine.model,
+            "stub-resume-model",
+            "Should run the memory-free conversation on the engine the response path built"
+          );
+          Assert.equal(
+            modelsAtPromptLoad.at(-1),
+            "stub-resume-model",
+            "Should assemble the final system prompt for the built engine's model"
+          );
+          Assert.deepEqual(
+            aiWindow.conversation.messages.at(-1).toolUIData,
+            expectedResumeToolUIData(aiWindow.resumeCards[0].memory.id),
+            "Should still attach a tab-selection confirmation card when memories are toggled off"
+          );
+          Assert.ok(
+            !aiWindow.conversation.messages.at(-2).content.userContext
+              ?.resumeActivityContext,
+            "Should not bake memory context into the conversation when memories are toggled off"
+          );
+        }
+      );
     });
   });
 });
@@ -401,8 +411,7 @@ function selectMenuItem(card, journeyId, itemId) {
 }
 
 function waitForNoCards(section, message) {
-  return waitForChange(
-    section.shadowRoot,
+  return TestUtils.waitForCondition(
     () => !section.shadowRoot.querySelector("smartwindow-resume-card"),
     message
   );

@@ -22,8 +22,6 @@ describe("Write it for me on a create card in chat", () => {
     memoriesRetrieval = null;
   });
 
-  const chat = useSidebarChat();
-
   it("should fill the card from the chat, then retry with its draft and without memories once switched off", async () => {
     await memoriesRetrieval.seedMemories(
       [SHOES_MEMORY, RESTOCK_MEMORY, SOLD_MEMORY].map(
@@ -31,101 +29,108 @@ describe("Write it for me on a create card in chat", () => {
       )
     );
 
-    const { sidebarBrowser, page, engine } = chat;
-    await chatTurn(sidebarBrowser, engine);
-    await sendInSmartbar(sidebarBrowser, WATCH_COMMAND);
+    await withSidebarChat(
+      async ({ sidebarBrowser, page, mockEngineManager }) => {
+        await chatTurn(sidebarBrowser, mockEngineManager);
+        await sendInSmartbar(sidebarBrowser, WATCH_COMMAND);
 
-    // Each content task presses, then waits for what the answer brings
-    const failed = createCard(sidebarBrowser, {
-      action: "press",
-      failed: true,
-    });
-    let call = await captureSuggestionRequest(engine);
-    call.reject(new Error("429 status code (no body)"));
-    let card = await failed;
+        // Each content task presses, then waits for what the answer brings
+        const failed = createCard(sidebarBrowser, {
+          action: "press",
+          failed: true,
+        });
+        let call = await captureSuggestionRequest(mockEngineManager);
+        call.reject(new Error("429 status code (no body)"));
+        let card = await failed;
 
-    Assert.equal(
-      card.error,
-      card.labels.failed,
-      "A failed call shows the error line"
-    );
-    Assert.ok(
-      !card.busy && card.label === card.labels.first,
-      "and the button goes back to its first label"
-    );
-    Assert.equal(card.name, "", "The card is left alone");
+        Assert.equal(
+          card.error,
+          card.labels.failed,
+          "A failed call shows the error line"
+        );
+        Assert.ok(
+          !card.busy && card.label === card.labels.first,
+          "and the button goes back to its first label"
+        );
+        Assert.equal(card.name, "", "The card is left alone");
 
-    let filled = createCard(sidebarBrowser, {
-      action: "press",
-      filledWith: SUGGESTION.title,
-    });
-    call = await captureSuggestionRequest(engine);
+        let filled = createCard(sidebarBrowser, {
+          action: "press",
+          filledWith: SUGGESTION.title,
+        });
+        call = await captureSuggestionRequest(mockEngineManager);
 
-    Assert.equal(
-      promptBlock(call.user, "recent_chat"),
-      CHAT_LINES,
-      "The request carries what the user and the assistant said, and neither the command nor the card's own lead-in"
-    );
-    Assert.ok(
-      call.user.includes(
-        `- ${sanitizeUntrustedContent(PRODUCT_TITLE)} (${page.url})`
-      ),
-      "It names the page the chat sits next to"
-    );
-    Assert.ok(
-      promptBlock(call.user, "page_text").includes(PRODUCT_PRICE),
-      "and carries its text"
-    );
-    Assert.deepEqual(
-      promptBlock(call.user, "memories").split("\n").sort(),
-      [`- ${RESTOCK_MEMORY}`, `- ${SHOES_MEMORY}`],
-      "With the memories switch left on, memories are found by the page title and by what the user said, not by what the assistant said"
-    );
-    Assert.strictEqual(
-      promptBlock(call.user, "earlier_drafts"),
-      null,
-      "A failed press leaves no earlier draft"
-    );
-    call.respond(JSON.stringify(SUGGESTION));
-    card = await filled;
+        Assert.equal(
+          promptBlock(call.user, "recent_chat"),
+          CHAT_LINES,
+          "The request carries what the user and the assistant said, and neither the command nor the card's own lead-in"
+        );
+        Assert.ok(
+          call.user.includes(
+            `- ${sanitizeUntrustedContent(PRODUCT_TITLE)} (${page.url})`
+          ),
+          "It names the page the chat sits next to"
+        );
+        Assert.ok(
+          promptBlock(call.user, "page_text").includes(PRODUCT_PRICE),
+          "and carries its text"
+        );
+        Assert.deepEqual(
+          promptBlock(call.user, "memories").split("\n").sort(),
+          [`- ${RESTOCK_MEMORY}`, `- ${SHOES_MEMORY}`],
+          "With the memories switch left on, memories are found by the page title and by what the user said, not by what the assistant said"
+        );
+        Assert.strictEqual(
+          promptBlock(call.user, "earlier_drafts"),
+          null,
+          "A failed press leaves no earlier draft"
+        );
+        call.respond(JSON.stringify(SUGGESTION));
+        card = await filled;
 
-    Assert.deepEqual(
-      { title: card.name, condition: card.condition },
-      SUGGESTION,
-      "The answer fills the card in chat"
-    );
-    Assert.equal(card.label, card.labels.retry, "The button offers a retry");
-    Assert.ok(!card.error, "and the error is gone");
+        Assert.deepEqual(
+          { title: card.name, condition: card.condition },
+          SUGGESTION,
+          "The answer fills the card in chat"
+        );
+        Assert.equal(
+          card.label,
+          card.labels.retry,
+          "The button offers a retry"
+        );
+        Assert.ok(!card.error, "and the error is gone");
 
-    await pressMemoriesSwitch(sidebarBrowser);
-    const other = {
-      title: "Trail Runner 2 price",
-      condition: `The price drops below ${PRODUCT_PRICE}`,
-    };
+        await pressMemoriesSwitch(sidebarBrowser);
+        const other = {
+          title: "Trail Runner 2 price",
+          condition: `The price drops below ${PRODUCT_PRICE}`,
+        };
 
-    filled = createCard(sidebarBrowser, {
-      action: "press",
-      filledWith: other.title,
-    });
-    call = await captureSuggestionRequest(engine);
+        filled = createCard(sidebarBrowser, {
+          action: "press",
+          filledWith: other.title,
+        });
+        call = await captureSuggestionRequest(mockEngineManager);
 
-    Assert.equal(
-      promptBlock(call.user, "earlier_drafts"),
-      JSON.stringify(SUGGESTION),
-      "The retry carries the draft the card was given before"
-    );
-    Assert.ok(
-      !call.user.includes(SHOES_MEMORY) &&
-        promptBlock(call.user, "memories") === null,
-      "Switched off with the card already there: no memory is sent"
-    );
-    call.respond(JSON.stringify(other));
-    card = await filled;
+        Assert.equal(
+          promptBlock(call.user, "earlier_drafts"),
+          JSON.stringify(SUGGESTION),
+          "The retry carries the draft the card was given before"
+        );
+        Assert.ok(
+          !call.user.includes(SHOES_MEMORY) &&
+            promptBlock(call.user, "memories") === null,
+          "Switched off with the card already there: no memory is sent"
+        );
+        call.respond(JSON.stringify(other));
+        card = await filled;
 
-    Assert.deepEqual(
-      { title: card.name, condition: card.condition },
-      other,
-      "A different answer replaces both fields"
+        Assert.deepEqual(
+          { title: card.name, condition: card.condition },
+          other,
+          "A different answer replaces both fields"
+        );
+      }
     );
   });
 
@@ -136,28 +141,29 @@ describe("Write it for me on a create card in chat", () => {
       { id: "memory-0", memory_summary: SHOES_MEMORY },
     ]);
 
-    const { sidebarBrowser, engine } = chat;
-    await pressMemoriesSwitch(sidebarBrowser);
-    await sendInSmartbar(sidebarBrowser, WATCH_COMMAND);
+    await withSidebarChat(async ({ sidebarBrowser, mockEngineManager }) => {
+      await pressMemoriesSwitch(sidebarBrowser);
+      await sendInSmartbar(sidebarBrowser, WATCH_COMMAND);
 
-    const filled = createCard(sidebarBrowser, {
-      action: "press",
-      filledWith: SUGGESTION.title,
+      const filled = createCard(sidebarBrowser, {
+        action: "press",
+        filledWith: SUGGESTION.title,
+      });
+      const call = await captureSuggestionRequest(mockEngineManager);
+
+      Assert.ok(
+        !call.user.includes(SHOES_MEMORY) &&
+          promptBlock(call.user, "memories") === null,
+        "Switched off before /watch, the first message: no memory is sent"
+      );
+      Assert.ok(
+        promptBlock(call.user, "page_text").includes(PRODUCT_PRICE),
+        "The page is still sent"
+      );
+
+      call.respond(JSON.stringify(SUGGESTION));
+      await filled;
     });
-    const call = await captureSuggestionRequest(engine);
-
-    Assert.ok(
-      !call.user.includes(SHOES_MEMORY) &&
-        promptBlock(call.user, "memories") === null,
-      "Switched off before /watch, the first message: no memory is sent"
-    );
-    Assert.ok(
-      promptBlock(call.user, "page_text").includes(PRODUCT_PRICE),
-      "The page is still sent"
-    );
-
-    call.respond(JSON.stringify(SUGGESTION));
-    await filled;
   });
 });
 

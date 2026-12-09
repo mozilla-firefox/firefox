@@ -23,7 +23,7 @@ This component grew quickly, and much of the existing code across this directory
 
 ## Process boundaries
 - Cross into content through a small actor whose parent validates and caps what the child sends. Example: `ui/actors/AgentMonitorItem{Parent,Child}.sys.mjs`. Add `.catch` to `sendQuery` chains.
-- Find `<ai-window>` with `AIWindowUI.findAiWindow()` or `findAiWindowHosting()`. Don't reach into other components' `shadowRoot` or poll for elements.
+- Legacy: reaching into another component's `contentDocument` or `shadowRoot` from modules. Don't add more, and don't poll for elements.
 - Don't trust values the content process sends. Derive them in the parent (for example from `browsingContext.currentURI`). Keep sensitive data out of content processes, and remember that prefs are copied into them.
 
 ## Models, prompts and security
@@ -31,7 +31,7 @@ This component grew quickly, and much of the existing code across this directory
 - Validate model output with `toolkit/modules/JsonSchema.sys.mjs`. Accept only http(s) URLs: `isAllowedURLProtocol`, whose changes need security review.
 - Render templates in a single pass so substituted values are never expanded again.
 - Don't run inference without user intent, per tab, or when a new tab opens. Bound queries, and make timeouts cancel the underlying work (`Promise.race` alone does not).
-- Adding a model feature updates `MODEL_FEATURES` and `FEATURE_MAJOR_VERSIONS` (`models/Utils.sys.mjs`), `FEATURE_PURPOSES` (`models/PromptLoader.sys.mjs`) and `MOCK_RS_RECORDS` in `ui/test/browser/head-common.js`. Publish its Remote Settings records first: automation syncs them into `services/settings/dumps/main/ai-window-prompts.json`, so land a version bump only after the dump has them. Keep prompts in Remote Settings rather than inline.
+- Adding a model feature updates `MODEL_FEATURES` and `FEATURE_MAJOR_VERSIONS` (`models/Utils.sys.mjs`), `FEATURE_PURPOSES` (`models/PromptLoader.sys.mjs`) and `MOCK_RS_RECORDS` in `ui/test/browser/head.js`. Publish its Remote Settings records first: automation syncs them into `services/settings/dumps/main/ai-window-prompts.json`, so land a version bump only after the dump has them. Keep prompts in Remote Settings rather than inline.
 - Chat uses v2 modular prompts with no fallback to v1. Remote Settings parsing must tolerate record changes, because old Firefox versions keep running.
 - Re-request `#ai-security-reviewers` review when code that handles model input or output is actually hooked up.
 

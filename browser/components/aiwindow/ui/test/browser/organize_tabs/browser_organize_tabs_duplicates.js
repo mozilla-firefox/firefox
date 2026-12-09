@@ -5,25 +5,25 @@
 
 let win;
 
-// Skip the one-time "we'll close duplicate tabs" confirmation.
-useFilePrefs([["browser.tabs.haveShownCloseAllDuplicateTabsWarning", true]]);
-
 add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({
+    // Skip the one-time "we'll close duplicate tabs" confirmation.
+    set: [["browser.tabs.haveShownCloseAllDuplicateTabsWarning", true]],
+  });
   win = await openSharedGroupingWindow();
 });
 
 describe("Auto Tab Grouping toolbar button", () => {
-  useMockEngine();
+  let mockEngineManager;
 
   beforeEach(async () => {
     await resetGroupingWindow(win);
-    setupAutoTabGroupingTest();
+    mockEngineManager = setupAutoTabGroupingTest();
   });
-
-  useTelemetry();
 
   afterEach(async () => {
     await closePanelIfOpen(win);
+    await mockEngineManager.cleanupMocks();
   });
 
   describe("closing duplicate tabs", () => {
@@ -34,8 +34,7 @@ describe("Auto Tab Grouping toolbar button", () => {
       await addWebTabs(win, ["a"]);
 
       const panel = await openPanelWithSuggestions(win);
-      const row = await waitForChange(
-        panel,
+      const row = await TestUtils.waitForCondition(
         () => panel.querySelector(".swgt-close-duplicates"),
         "The 'Close Duplicate Tabs' row appears once duplicates exist"
       );
@@ -66,8 +65,7 @@ describe("Auto Tab Grouping toolbar button", () => {
       const tabsBefore = win.gBrowser.tabs.length;
 
       const panel = await openPanelWithSuggestions(win);
-      const row = await waitForChange(
-        panel,
+      const row = await TestUtils.waitForCondition(
         () => panel.querySelector(".swgt-close-duplicates"),
         "The 'Close Duplicate Tabs' row appears once duplicates exist"
       );
@@ -189,8 +187,7 @@ describe("Auto Tab Grouping toolbar button", () => {
       const tabsBefore = win.gBrowser.tabs.length;
       const previewed = panel._duplicateTabs[1];
       tabRows[1].click();
-      await waitForChange(
-        win.document.getElementById("mainPopupSet"),
+      await TestUtils.waitForCondition(
         () => !win.document.getElementById("smartwindow-group-tabs-panel"),
         "Selecting a tab closes the panel"
       );

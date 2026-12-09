@@ -149,7 +149,7 @@ function isMockServer(baseURL) {
  * used to test application behavior, or assert what happens when a language model has
  * been prompt injected by untrusted content.
  *
- * See browser/components/aiwindow/ui/test/browser/security/browser_security_chat.js for example usage.
+ * See browser/components/aiwindow/ui/test/browser/browser_security_chat.js for example usage.
  */
 export class MockEngineManager {
   /** @type {Map<ModelFeature, MockLLMEngine>} */
@@ -179,11 +179,6 @@ export class MockEngineManager {
   createEngine;
   /** @type {sinon.SinonStub} The `AuthProvider.getToken` stub. */
   getToken;
-  /**
-   * @type {sinon.SinonStub} `Chat.fetchWithHistory`, which still runs each chat
-   *   turn against the mocked engines, so tests can read what was sent.
-   */
-  fetchWithHistory;
   #nextToolCallId = 0;
 
   /**
@@ -205,7 +200,6 @@ export class MockEngineManager {
         this.#chatTurns.add(turn);
         return turn;
       });
-    this.fetchWithHistory = fetchWithHistory;
     gCreateEngineStub?.restore();
     // Not in #sandbox: this stub outlives cleanupMocks() so that later engines
     // fail on use, until the file ends or the next manager replaces it.
@@ -975,12 +969,6 @@ export const AIWindowTestUtils = {
       );
     }
 
-    // Right after the load, ai-chat-content can still be an element without
-    // its class and shadow root.
-    await context().window.SpecialPowers.spawn(aichatBrowser, [], async () => {
-      await content.customElements.whenDefined("ai-chat-content");
-    });
-
     return aichatBrowser;
   },
 
@@ -997,7 +985,7 @@ export const AIWindowTestUtils = {
     await SpecialPowers.spawn(browser, [value, action], async (val, act) => {
       const aiWindowElement = content.document.querySelector("ai-window");
       const smartbar = await ContentTaskUtils.waitForCondition(
-        () => aiWindowElement.smartbar,
+        () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
         "Wait for Smartbar to be rendered"
       );
       const commitEvent = new content.CustomEvent("smartbar-commit", {
@@ -1031,7 +1019,7 @@ export const AIWindowTestUtils = {
     await SpecialPowers.spawn(sidebarBrowser, [message], async msg => {
       const aiWindowElement = content.document.querySelector("ai-window");
       const smartbar = await ContentTaskUtils.waitForCondition(
-        () => aiWindowElement.smartbar,
+        () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
         `${msg}: wait for Smartbar`
       );
       // Smartbar lives in ai-window's shadow root, so document.activeElement
@@ -1115,9 +1103,9 @@ export const AIWindowTestUtils = {
       await ContentTaskUtils.waitForMutationCondition(
         aiWindow.shadowRoot,
         { childList: true, subtree: true },
-        () => aiWindow.smartbar
+        () => aiWindow.shadowRoot.querySelector("#ai-window-smartbar")
       );
-      const smartbar = aiWindow.smartbar;
+      const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
       const inputCta = smartbar.querySelector("input-cta");
       const mozButton = inputCta.shadowRoot.querySelector("moz-button");
 
@@ -1153,9 +1141,9 @@ export const AIWindowTestUtils = {
       await ContentTaskUtils.waitForMutationCondition(
         aiWindow.shadowRoot,
         { childList: true, subtree: true },
-        () => aiWindow.smartbar
+        () => aiWindow.shadowRoot.querySelector("#ai-window-smartbar")
       );
-      const smartbar = aiWindow.smartbar;
+      const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
       await ContentTaskUtils.waitForCondition(
         () => smartbar.smartbarAction === action,
         `Wait for smartbar action to be "${action}"`

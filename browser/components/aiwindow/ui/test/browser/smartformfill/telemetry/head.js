@@ -174,57 +174,43 @@ async function closeFormReview(win, browser) {
 }
 
 /**
- * Gives each test in the enclosing `describe` a Smart Window on the test form
- * with the model calls stubbed. Nothing is requested until a form is asked
- * about, so a test that asserts on requests starts a round itself, after
- * swapping in its own fakes with `fake()` if it needs them.
+ * Opens a Smart Window on the test form with the model calls stubbed. Nothing
+ * is requested until a form is asked about, so a test that asserts on requests
+ * starts a round itself.
  *
  * The model is stubbed so the assertions describe the telemetry rather than
  * whatever the model layer currently answers.
  *
- * @param {object} [options]
- * @param {Array<string>} [options.contextTabs] Urls to open before the form,
- *   for the model to choose from.
- * @returns {AIWindowTestPage & {actor: ?object,
- *   fake: (overrides: object) => void}} The running test's page, whose
- *   `browser` is the form's, with the SmartFormFill parent actor and a
- *   function that replaces the fakes of the stubbed model calls it names.
+ * @param {object} overrides Fakes for the stubbed model calls, plus
+ *   contextTabs: urls to open before the form, for the model to choose from.
+ * @param {Function} callback Receives { win, browser, actor }.
+ * @returns {Promise<void>}
  */
-function useFormPage({ contextTabs = [] } = {}) {
-  let stubs = null;
+async function withFormPage(overrides, callback) {
+  Services.fog.testResetFOG();
+
+  const sandbox = sinon.createSandbox();
+  let mockEngineManager = null;
+  let win = null;
   let tab = null;
 
-  const sandbox = useSandbox();
+  try {
+    sandbox
+      .stub(SmartFormFillModel, "findRelevantTabs")
+      .callsFake(overrides.findRelevantTabs ?? selectNoTabs);
+    sandbox
+      .stub(SmartFormFillModel, "classifyFields")
+      .callsFake(overrides.classifyFields ?? classifyEveryField);
+    sandbox
+      .stub(SmartFormFillModel, "generateFormValues")
+      .callsFake(overrides.generateFormValues ?? generateEveryValue);
+    mockEngineManager = new MockEngineManager();
 
-  beforeEach(() => {
-    stubs = {
-      findRelevantTabs: sandbox
-        .stub(SmartFormFillModel, "findRelevantTabs")
-        .callsFake(selectNoTabs),
-      classifyFields: sandbox
-        .stub(SmartFormFillModel, "classifyFields")
-        .callsFake(classifyEveryField),
-      generateFormValues: sandbox
-        .stub(SmartFormFillModel, "generateFormValues")
-        .callsFake(generateEveryValue),
-    };
-  });
-
-  afterEach(() => {
-    stubs = null;
-  });
-
-  const page = useAIWindowPerTest({ engine: true });
-  page.actor = null;
-  page.fake = fake;
-  useTelemetry();
-
-  beforeEach(async () => {
-    const { win } = page;
+    win = await openAIWindow();
 
     // Opened before the form, so the form is the focused tab once they are all
     // there.
-    for (const url of contextTabs) {
+    for (const url of overrides.contextTabs ?? []) {
       await openTabAndWaitForTabList(win, url);
     }
 
@@ -242,29 +228,21 @@ function useFormPage({ contextTabs = [] } = {}) {
       await hidden;
     }
 
-    Object.assign(page, { browser, actor });
-  });
-
-  afterEach(async () => {
-    page.actor = null;
-    if (tab) {
-      const formTab = tab;
-      tab = null;
-      await closeFormReview(page.win, formTab.linkedBrowser);
-      BrowserTestUtils.removeTab(formTab, { skipSessionStore: true });
-    }
-  });
-
-  /**
-   * @param {object} overrides Fakes for the stubbed model calls, by name.
-   */
-  function fake(overrides) {
-    for (const [name, callback] of Object.entries(overrides)) {
-      stubs[name].callsFake(callback);
+    await callback({ win, browser, actor });
+  } finally {
+    try {
+      if (tab) {
+        await closeFormReview(win, tab.linkedBrowser);
+        BrowserTestUtils.removeTab(tab);
+      }
+    } finally {
+      if (win) {
+        await BrowserTestUtils.closeWindow(win);
+      }
+      await mockEngineManager?.cleanupMocks();
+      sandbox.restore();
     }
   }
-
-  return page;
 }
 
 /**
@@ -484,8 +462,12 @@ async function fillContactForm(
   await SimpleTest.promiseFocus(browser);
 }
 
-useFilePrefs([
-  [SMART_FORM_FILL_PREF, true],
-  // The test forms are smaller than the minimum the feature ships with.
-  [MIN_FORM_FIELDS_PREF, 1],
-]);
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [SMART_FORM_FILL_PREF, true],
+      // The test forms are smaller than the minimum the feature ships with.
+      [MIN_FORM_FIELDS_PREF, 1],
+    ],
+  });
+});

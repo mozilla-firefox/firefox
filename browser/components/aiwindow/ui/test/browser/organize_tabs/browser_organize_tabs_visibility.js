@@ -24,17 +24,14 @@ async function assertButtonHiddenOnContent(win, reason) {
 }
 
 describe("Auto Tab Grouping toolbar button", () => {
-  let win;
-  useMockEngine();
+  let win, mockEngineManager;
 
   beforeEach(() => {
-    setupAutoTabGroupingTest();
+    mockEngineManager = setupAutoTabGroupingTest();
   });
 
-  useTelemetry();
-
   afterEach(async () => {
-    await cleanupAutoTabGroupingTest(win);
+    await cleanupAutoTabGroupingTest(win, mockEngineManager);
     win = null;
   });
 

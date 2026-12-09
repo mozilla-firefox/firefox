@@ -3,9 +3,9 @@
 
 "use strict";
 
-/* import-globals-from ../head-common.js */
+/* import-globals-from ../head.js */
 Services.scriptloader.loadSubScript(
-  new URL("head-common.js", getRootDirectory(gTestPath)).href,
+  new URL("../head.js", getRootDirectory(gTestPath)).href,
   this
 );
 
@@ -25,6 +25,10 @@ const { MonitorAgent } = ChromeUtils.importESModule(
 
 const { AGENT_COMMANDS } = ChromeUtils.importESModule(
   "chrome://browser/content/aiwindow/modules/AgentCommands.mjs"
+);
+
+const { MockEngineManager } = ChromeUtils.importESModule(
+  "resource://testing-common/AIWindowTestUtils.sys.mjs"
 );
 
 /**
@@ -102,8 +106,7 @@ async function closeMonitorPanel(win) {
     return;
   }
   panel.hidePopup();
-  await waitForChange(
-    win.document.getElementById("mainPopupSet"),
+  await TestUtils.waitForCondition(
     () => !win.document.getElementById(PANEL_ID),
     "Waiting for the monitor panel to be removed"
   );
@@ -116,51 +119,45 @@ const WATCH_COMMAND = `/${AGENT_COMMANDS.WATCH}`;
 const WATCHABLE_PAGE = "https://example.com/";
 
 /**
- * Gives each test in the enclosing `describe` a Smart Window with its sidebar
- * on a page that can be watched, with the model replaced by a mock engine.
+ * Opens a Smart Window with its sidebar on a page that can be watched, with
+ * the model replaced by a mock engine.
  *
- * @returns {AIWindowTestPage & {sidebarBrowser: ?MozBrowser,
- *   aichatBrowser: ?MozBrowser}} The running test's window and its chat.
+ * @returns {Promise<object>} The sidebar and chat browsers, the mock engine
+ *   manager, and a cleanup function
  */
-function useWatchableChat() {
-  let prefsPushed = false;
-
-  beforeEach(async () => {
-    await SpecialPowers.pushPrefEnv({ set: [[PREF_AGENT_ENABLED, true]] });
-    prefsPushed = true;
-    await MonitorAgent._resetForTesting();
-  });
-
-  afterEach(async () => {
-    await MonitorAgent._resetForTesting();
-    if (prefsPushed) {
-      await SpecialPowers.popPrefEnv();
-      prefsPushed = false;
+async function openWatchableChat() {
+  await SpecialPowers.pushPrefEnv({ set: [[PREF_AGENT_ENABLED, true]] });
+  let restoreSignIn = null;
+  let mockEngineManager = null;
+  let win = null;
+  const cleanup = async () => {
+    if (win) {
+      await BrowserTestUtils.closeWindow(win);
     }
-  });
+    await mockEngineManager?.cleanupMocks();
+    restoreSignIn?.();
+    await MonitorAgent._resetForTesting();
+    await SpecialPowers.popPrefEnv();
+  };
 
-  const page = useAIWindowPerTest({ engine: true });
-  page.sidebarBrowser = null;
-  page.aichatBrowser = null;
-
-  beforeEach(async () => {
-    ({ sidebarBrowser: page.sidebarBrowser } =
-      await page.openSidebar(WATCHABLE_PAGE));
-    page.aichatBrowser = await getAichatBrowser(page.sidebarBrowser);
-  });
-
-  afterEach(() => {
-    page.sidebarBrowser = null;
-    page.aichatBrowser = null;
-  });
-
-  return page;
+  try {
+    await MonitorAgent._resetForTesting();
+    restoreSignIn = skipSignIn();
+    mockEngineManager = new MockEngineManager();
+    let sidebarBrowser;
+    ({ win, sidebarBrowser } = await openAIWindowWithSidebar(WATCHABLE_PAGE));
+    const aichatBrowser = await getAichatBrowser(sidebarBrowser);
+    return { sidebarBrowser, aichatBrowser, mockEngineManager, cleanup };
+  } catch (error) {
+    await cleanup();
+    throw error;
+  }
 }
 
 /**
  * Runs `/watch <condition>` from the sidebar and waits for the create card.
  *
- * @param {object} chat - Result of useWatchableChat
+ * @param {object} chat - Result of openWatchableChat
  * @param {string} condition - Text typed after the command
  */
 async function runWatchCommand(chat, condition) {
@@ -171,7 +168,7 @@ async function runWatchCommand(chat, condition) {
     const chatContent = content.document.querySelector("ai-chat-content");
     await ContentTaskUtils.waitForCondition(
       () =>
-        chatContent.shadowRoot?.querySelector(
+        chatContent.shadowRoot.querySelector(
           'agent-monitor-item[mode="create"]'
         ),
       "Waiting for the watch task card"
@@ -183,7 +180,7 @@ async function runWatchCommand(chat, condition) {
  * Optionally picks a schedule on the create card, names the task and clicks
  * Create.
  *
- * @param {object} chat - Result of useWatchableChat
+ * @param {object} chat - Result of openWatchableChat
  * @param {object} [schedule] - Schedule to pick, as the card's own values:
  *   '{ frequency: "daily"|"weekly", time: "HH:MM", weekday?: number }'
  */
@@ -214,10 +211,9 @@ async function createFromCard(chat, schedule = null) {
     card.shadowRoot
       .querySelector('moz-button[data-l10n-id="ai-tasks-alert-create-button"]')
       .click();
-    await ContentTaskUtils.waitForMutationCondition(
-      card,
-      { attributes: true, attributeFilter: ["mode"] },
-      () => card.getAttribute("mode") === "display"
+    await ContentTaskUtils.waitForCondition(
+      () => card.getAttribute("mode") === "display",
+      "Waiting for the card to show the created task"
     );
   });
 }
@@ -225,7 +221,7 @@ async function createFromCard(chat, schedule = null) {
 /**
  * Reads the task confirmation that replaced the setup message in chat.
  *
- * @param {object} chat - Result of useWatchableChat
+ * @param {object} chat - Result of openWatchableChat
  * @returns {Promise<{l10nId: string, l10nArgs: object, text: string}>} The
  *   saved Fluent id and args, and the text the chat shows
  */
@@ -248,7 +244,7 @@ async function readConfirmation(chat) {
       let shown = "";
       await ContentTaskUtils.waitForCondition(() => {
         const el = Array.from(
-          chatContent.shadowRoot?.querySelectorAll("ai-chat-message") ?? []
+          chatContent.shadowRoot.querySelectorAll("ai-chat-message")
         ).find(m => m.wrappedJSObject.messageL10n?.id === id);
         shown = el?.wrappedJSObject.localizedText ?? "";
         return shown;

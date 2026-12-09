@@ -10,30 +10,36 @@ add_setup(async function () {
 });
 
 describe("Auto Tab Grouping toolbar button", () => {
-  useMockEngine();
+  let mockEngineManager;
 
   beforeEach(async () => {
     await resetGroupingWindow(win);
-    setupAutoTabGroupingTest();
+    mockEngineManager = setupAutoTabGroupingTest();
   });
-
-  useTelemetry();
 
   afterEach(async () => {
     await closePanelIfOpen(win);
+    await mockEngineManager.cleanupMocks();
   });
 
   describe("when the button is in the overflow menu", () => {
-    it("opens the panel anchored to the overflow button", async () => {
-      const placement = CustomizableUI.getPlacementOfWidget(
-        "smartwindow-group-tabs-button"
+    let placement;
+
+    afterEach(() => {
+      if (!placement) {
+        return;
+      }
+      CustomizableUI.addWidgetToArea(
+        "smartwindow-group-tabs-button",
+        placement.area,
+        placement.position
       );
-      onTestFinished(() =>
-        CustomizableUI.addWidgetToArea(
-          "smartwindow-group-tabs-button",
-          placement.area,
-          placement.position
-        )
+      placement = null;
+    });
+
+    it("opens the panel anchored to the overflow button", async () => {
+      placement = CustomizableUI.getPlacementOfWidget(
+        "smartwindow-group-tabs-button"
       );
       CustomizableUI.addWidgetToArea(
         "smartwindow-group-tabs-button",
@@ -57,10 +63,8 @@ describe("Auto Tab Grouping toolbar button", () => {
         {},
         win
       );
-      const panel = await waitForChange(
-        win.document.getElementById("mainPopupSet"),
-        () => win.document.getElementById("smartwindow-group-tabs-panel"),
-        "The panel is added"
+      const panel = await TestUtils.waitForCondition(() =>
+        win.document.getElementById("smartwindow-group-tabs-panel")
       );
       await TestUtils.waitForCondition(
         () => panel.state === "open",
@@ -316,8 +320,7 @@ describe("Auto Tab Grouping toolbar button", () => {
       );
 
       tabRows[1].click();
-      await waitForChange(
-        win.document.getElementById("mainPopupSet"),
+      await TestUtils.waitForCondition(
         () => !win.document.getElementById("smartwindow-group-tabs-panel"),
         "Selecting a tab closes the panel"
       );
@@ -402,8 +405,7 @@ describe("Auto Tab Grouping toolbar button", () => {
         "The flyout is closed again"
       );
       EventUtils.synthesizeKey("KEY_Escape", {}, win);
-      await waitForChange(
-        win.document.getElementById("mainPopupSet"),
+      await TestUtils.waitForCondition(
         () => !win.document.getElementById("smartwindow-group-tabs-panel"),
         "A second Escape, with no flyout left to close, closes the panel"
       );
@@ -451,12 +453,16 @@ describe("Auto Tab Grouping toolbar button", () => {
   });
 
   describe("moving through the panel's rows with the keyboard", () => {
-    const sandbox = useSandbox();
+    let flyoutStub;
 
     beforeEach(() => {
       // Focusing a row opens its flyout, and the opening popup takes focus off
       // the row; the flyout's own navigation is covered above.
-      sandbox.stub(AutoTabGrouping, "_showFlyoutById");
+      flyoutStub = sinon.stub(AutoTabGrouping, "_showFlyoutById");
+    });
+
+    afterEach(() => {
+      flyoutStub.restore();
     });
 
     it("wraps around with the arrow keys and jumps with Home and End", async () => {
@@ -534,16 +540,16 @@ describe("Auto Tab Grouping toolbar button", () => {
       const popupSet = win.document.getElementById("mainPopupSet");
 
       AutoTabGrouping.toggleGroupTabsPanel(win);
-      const panel = await waitForChange(
+      const panel = await BrowserTestUtils.waitForMutationCondition(
         popupSet,
-        () => win.document.getElementById("smartwindow-group-tabs-panel"),
-        "The panel is added"
+        { childList: true },
+        () => win.document.getElementById("smartwindow-group-tabs-panel")
       );
       const card = panel.querySelector(".swgt-card");
-      await waitForChange(
+      await BrowserTestUtils.waitForMutationCondition(
         card,
-        () => card.querySelectorAll(".swgt-suggestion").length === 2,
-        "Two suggested group rows render"
+        { childList: true, subtree: true },
+        () => card.querySelectorAll(".swgt-suggestion").length === 2
       );
 
       Assert.equal(card.getAttribute("role"), "dialog", "Card is a dialog");
@@ -596,10 +602,10 @@ describe("Auto Tab Grouping toolbar button", () => {
       );
 
       suggestionRow.focus();
-      const flyoutList = await waitForChange(
+      const flyoutList = await BrowserTestUtils.waitForMutationCondition(
         popupSet,
-        () => panel._flyoutPanel?.querySelector(".swgt-flyout-list"),
-        "Focusing a suggestion opens its flyout list"
+        { childList: true, subtree: true },
+        () => panel._flyoutPanel?.querySelector(".swgt-flyout-list")
       );
       Assert.equal(
         flyoutList.getAttribute("data-l10n-id"),

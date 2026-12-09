@@ -1,13 +1,25 @@
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
+const { MockEngineManager } = ChromeUtils.importESModule(
+  "resource://testing-common/AIWindowTestUtils.sys.mjs"
+);
+const { toolFns } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+);
+
 describe("smartwindow history thumbnails", () => {
-  const page = useSharedAIWindow({ engine: true });
-  const sandbox = useSandbox();
+  let mockEngineMan = null;
+  let win = null;
+  let sandbox = null;
   let fakeHistoryResults;
 
   beforeEach(async () => {
     await Services.fog.testFlushAllChildren();
+
+    sandbox = sinon.createSandbox();
+    mockEngineMan = new MockEngineManager();
+    win = await openAIWindow();
 
     fakeHistoryResults = getFakeHistoryResults();
 
@@ -16,17 +28,35 @@ describe("smartwindow history thumbnails", () => {
       .callsFake(getSearchBrowsingHistoryFake(fakeHistoryResults));
   });
 
-  useTelemetry();
+  afterEach(async () => {
+    if (mockEngineMan) {
+      // Reject any background engine requests (e.g. title-generation) that were
+      // never explicitly responded to via respondTo() so their suspended async
+      // chains resolve and release the window for GC
+      await mockEngineMan.cleanupMocks();
+      mockEngineMan = null;
+    }
+
+    sandbox?.restore();
+    sandbox = null;
+
+    if (win) {
+      await BrowserTestUtils.closeWindow(win);
+      win = null;
+    }
+
+    Services.fog.testResetFOG();
+  });
 
   describe("when user searches for history results", () => {
     it("records a history_displayed event", async () => {
-      const browser = page.browser;
+      const browser = win.gBrowser.selectedBrowser;
 
       await typeInSmartbar(browser, "show me sites in browsing history");
       await submitSmartbar(browser);
 
       await mockResponseWithSearchBrowsingHistory(
-        page.engine,
+        mockEngineMan,
         fakeHistoryResults
       );
 
@@ -61,22 +91,31 @@ describe("smartwindow history thumbnails", () => {
     });
 
     describe("when the user clicks on an item", () => {
+      let newTab = null;
+
+      afterEach(async () => {
+        if (newTab) {
+          BrowserTestUtils.removeTab(newTab);
+          newTab = null;
+        }
+      });
+
       it("records a history_click event", async () => {
-        const browser = page.browser;
+        const browser = win.gBrowser.selectedBrowser;
 
         await typeInSmartbar(browser, "show me sites in browsing history");
         await submitSmartbar(browser);
 
         await mockResponseWithSearchBrowsingHistory(
-          page.engine,
+          mockEngineMan,
           fakeHistoryResults
         );
 
-        const newTabPromise = BrowserTestUtils.waitForNewTab(page.win.gBrowser);
+        const newTabPromise = BrowserTestUtils.waitForNewTab(win.gBrowser);
 
         const clicked = await clickNthGridItem(browser, 1);
         Assert.ok(clicked, "Should have clicked a grid item");
-        useTabs().track(await newTabPromise);
+        newTab = await newTabPromise;
 
         const events = await waitForHistoryTelemetry("historyClick");
         Assert.equal(events.length, 1, "Should record one history_click event");

@@ -39,9 +39,10 @@ describe("Smart Form Fill shadow DOM integration", () => {
   let browser;
   let initialFields;
   let initialFormId;
-  const testContext = useSmartFormFillAutocompleteTest();
+  let testContext;
 
   beforeEach(async () => {
+    testContext = await setupSmartFormFillAutocompleteTest();
     browser = testContext.win.gBrowser.selectedBrowser;
 
     await promiseNavigateAndLoad(browser, SHADOW_DOM_TEST_URL);
@@ -55,6 +56,13 @@ describe("Smart Form Fill shadow DOM integration", () => {
 
     initialFormId = initialFormData.id;
     initialFields = getFieldsByName(initialFormData);
+  });
+
+  afterEach(async () => {
+    if (testContext) {
+      await cleanupSmartFormFillAutocompleteTest(testContext);
+      testContext = null;
+    }
   });
 
   it("detects fields in an open shadow root", () => {

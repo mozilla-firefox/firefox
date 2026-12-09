@@ -10,17 +10,16 @@ add_setup(async function () {
 });
 
 describe("Auto Tab Grouping toolbar button", () => {
-  useMockEngine();
+  let mockEngineManager;
 
   beforeEach(async () => {
     await resetGroupingWindow(win);
-    setupAutoTabGroupingTest();
+    mockEngineManager = setupAutoTabGroupingTest();
   });
-
-  useTelemetry();
 
   afterEach(async () => {
     await closePanelIfOpen(win);
+    await mockEngineManager.cleanupMocks();
   });
 
   describe("creating groups", () => {
@@ -35,9 +34,7 @@ describe("Auto Tab Grouping toolbar button", () => {
 
       const panel = await openPanelWithSuggestions(win);
 
-      await waitForAttribute(
-        button,
-        "aria-expanded",
+      await TestUtils.waitForCondition(
         () => button.getAttribute("aria-expanded") === "true",
         "Button is marked expanded while the panel is open"
       );
@@ -52,8 +49,7 @@ describe("Auto Tab Grouping toolbar button", () => {
         "Clicking 'Create all suggested groups' created both groups"
       );
 
-      await waitForChange(
-        panel,
+      await TestUtils.waitForCondition(
         () => !panel.querySelectorAll(".swgt-suggestion").length,
         "The created suggestions leave the list"
       );
@@ -94,14 +90,11 @@ describe("Auto Tab Grouping toolbar button", () => {
       );
 
       EventUtils.synthesizeMouseAtCenter(button, {}, win);
-      await waitForChange(
-        win.document.getElementById("mainPopupSet"),
+      await TestUtils.waitForCondition(
         () => win.document.getElementById("smartwindow-group-tabs-panel"),
         "Clicking the button opens the panel"
       );
-      await waitForAttribute(
-        button,
-        "aria-expanded",
+      await TestUtils.waitForCondition(
         () => button.getAttribute("aria-expanded") === "true",
         "The clicked button is marked expanded"
       );

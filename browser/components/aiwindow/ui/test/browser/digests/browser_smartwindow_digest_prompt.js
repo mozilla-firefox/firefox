@@ -3,10 +3,13 @@
 
 "use strict";
 
+const { DigestManager } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/memories/digests/DigestManager.sys.mjs"
+);
 const { DIGEST_HIGHLIGHT_CLEARED, DigestActivity } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/DigestActivity.sys.mjs"
 );
-const { DIGEST_SCHEDULE_TYPE } = ChromeUtils.importESModule(
+const { DIGEST_STATUS, DIGEST_SCHEDULE_TYPE } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs"
 );
 
@@ -18,7 +21,10 @@ const PROMPTS_PAGE =
  * @returns {Promise<{tab: MozTabbrowserTab, el: HTMLElement}>}
  */
 async function openPromptsPage(prompts) {
-  const tab = await gTabs.open(PROMPTS_PAGE);
+  const tab = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    PROMPTS_PAGE
+  );
   const doc = tab.linkedBrowser.contentDocument;
   await tab.linkedBrowser.contentWindow.customElements.whenDefined(
     "smartwindow-prompts"
@@ -38,8 +44,6 @@ function isHighlighted(digestEl) {
     .querySelector(".sw-prompt-button")
     .classList.contains("sw-digest-highlighted");
 }
-
-const gTabs = useTabs();
 
 // A cleared highlight lasts the session, so each test gets its own digest id.
 let gDigestId;
@@ -90,6 +94,13 @@ describe("smartwindow-digest-prompt", () => {
 
   beforeEach(() => {
     gDigestId = `catch-up-${Services.uuid.generateUUID()}`;
+  });
+
+  afterEach(() => {
+    if (tab) {
+      BrowserTestUtils.removeTab(tab);
+    }
+    tab = el = digestEl = null;
   });
 
   it("should render as a prompt button in the row", async () => {
@@ -186,15 +197,9 @@ describe("smartwindow-digest-prompt", () => {
       el.prompts = [digestPrompt({ highlightExpiresAt: Date.now() + 100 })];
       await el.updateComplete;
       digestEl = el.shadowRoot.querySelector("smartwindow-digest-prompt");
-      await BrowserTestUtils.waitForMutationCondition(
-        digestEl,
-        {
-          attributes: true,
-          attributeFilter: ["class"],
-          childList: true,
-          subtree: true,
-        },
-        () => !isHighlighted(digestEl)
+      await TestUtils.waitForCondition(
+        () => !isHighlighted(digestEl),
+        "The highlight should end once its expiry passes"
       );
     });
   });
@@ -212,7 +217,8 @@ describe("smartwindow-digest-prompt", () => {
         tab.linkedBrowser.contentWindow,
         "unload"
       );
-      BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
+      BrowserTestUtils.removeTab(tab);
+      tab = null;
       await unloaded;
       Assert.equal(
         observerCount(),
@@ -268,26 +274,24 @@ describe("smartwindow-digest-prompt", () => {
         highlightExpiresAt: Date.now() + 60_000,
       });
       await BrowserTestUtils.switchTab(gBrowser, tab);
-      Assert.ok(
-        isHighlighted(other.digestEl),
-        "The other tab's pill should start highlighted"
-      );
+      try {
+        Assert.ok(
+          isHighlighted(other.digestEl),
+          "The other tab's pill should start highlighted"
+        );
 
-      EventUtils.synthesizeMouseAtCenter(
-        digestEl.querySelector(".sw-prompt-button"),
-        {},
-        tab.linkedBrowser.contentWindow
-      );
-      await BrowserTestUtils.waitForMutationCondition(
-        other.digestEl,
-        {
-          attributes: true,
-          attributeFilter: ["class"],
-          childList: true,
-          subtree: true,
-        },
-        () => !isHighlighted(other.digestEl)
-      );
+        EventUtils.synthesizeMouseAtCenter(
+          digestEl.querySelector(".sw-prompt-button"),
+          {},
+          tab.linkedBrowser.contentWindow
+        );
+        await TestUtils.waitForCondition(
+          () => !isHighlighted(other.digestEl),
+          "Clicking should end the highlight in the other tab"
+        );
+      } finally {
+        BrowserTestUtils.removeTab(other.tab);
+      }
     });
   });
 
@@ -381,6 +385,8 @@ describe("smartwindow-digest-prompt", () => {
   });
 
   describe("when dismissed in a Smart Window", () => {
+    let windows = [];
+
     /**
      * Opens a Smart Window with a digest pill first in its starter row.
      *
@@ -389,13 +395,13 @@ describe("smartwindow-digest-prompt", () => {
      */
     async function openWindowWithDigestPill(id) {
       const win = await openAIWindow();
-      onTestFinished(() => BrowserTestUtils.closeWindow(win));
+      windows.push(win);
       const aiWindow =
         win.gBrowser.selectedBrowser.contentDocument.querySelector("ai-window");
       const promptsEl = await TestUtils.waitForCondition(
         () =>
           aiWindow.startersResolved &&
-          aiWindow.shadowRoot?.querySelector("smartwindow-prompts"),
+          aiWindow.shadowRoot.querySelector("smartwindow-prompts"),
         "Wait for the starter row"
       );
 
@@ -434,14 +440,20 @@ describe("smartwindow-digest-prompt", () => {
       EventUtils.synthesizeMouseAtCenter(dismiss, {}, winContent);
     }
 
+    afterEach(async () => {
+      for (const win of windows) {
+        await BrowserTestUtils.closeWindow(win);
+      }
+      windows = [];
+    });
+
     it("should remove the pill from the row", async () => {
       const { win, promptsEl } =
         await openWindowWithDigestPill("dismiss-in-window");
 
       await dismissDigestPill(win, promptsEl);
 
-      await waitForChange(
-        promptsEl.shadowRoot,
+      await TestUtils.waitForCondition(
         () => !promptsEl.shadowRoot.querySelector("smartwindow-digest-prompt"),
         "Dismissing should remove the digest pill from the row"
       );
@@ -458,8 +470,7 @@ describe("smartwindow-digest-prompt", () => {
 
       await dismissDigestPill(first.win, first.promptsEl);
 
-      await waitForChange(
-        second.promptsEl.shadowRoot,
+      await TestUtils.waitForCondition(
         () =>
           !second.promptsEl.shadowRoot.querySelector(
             "smartwindow-digest-prompt"

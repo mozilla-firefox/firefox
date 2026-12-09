@@ -12,13 +12,17 @@ const SAMPLE_CONTENT = {
   previewTabs: [{ url: "https://a.example/" }, { url: "https://b.example/" }],
 };
 
+let win;
+
+add_setup(async function () {
+  win = await openSharedAIWindow();
+});
+
 describe("Resume card", () => {
   let doc;
 
-  const page = useSharedAIWindow();
-
-  beforeEach(() => {
-    doc = page.browser.contentDocument;
+  beforeEach(async () => {
+    doc = (await openOnlyAIWindowTab(win)).ownerDocument;
   });
 
   describe("rendering", () => {

@@ -3,8 +3,17 @@
 
 "use strict";
 
+const { MockEngineManager } = ChromeUtils.importESModule(
+  "resource://testing-common/AIWindowTestUtils.sys.mjs"
+);
+const { AITabStore } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs"
+);
 const { AITAB_PAGE_TYPES } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/AITabPageTypes.sys.mjs"
+);
+const { TabStateFlusher } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs"
 );
 
 const PAGE_SLUG = "sidebar-test-page";
@@ -37,32 +46,9 @@ function storePage(slug, pageType = AITAB_PAGE_TYPES.CHAT) {
   });
 }
 
-/**
- * Gives each test in the enclosing `describe` a mocked engine and a new Smart
- * Window showing a stored Smart Page with the sidebar open.
- *
- * @returns {AIWindowTestPage & {sidebarBrowser: ?MozBrowser}} The running
- *   test's page.
- */
-function useSidebarTest() {
-  let pageStored = false;
-
-  // Declared before the window's hooks, so the page is deleted after its
-  // window closes.
-  afterEach(async () => {
-    if (pageStored) {
-      await AITabStore.deleteBySlug(PAGE_SLUG);
-      pageStored = false;
-    }
-  });
-
-  afterEach(() => {
-    page.sidebarBrowser = null;
-  });
-
-  const page = useAIWindowPerTest({
-    engine: true,
-    prefs: [
+async function setupSidebarTest() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
       ["browser.smartwindow.aitab.enabled", true],
       ["browser.smartwindow.sidebar.openByDefault", true],
       ["browser.smartwindow.memories.generateFromConversation", false],
@@ -70,14 +56,31 @@ function useSidebarTest() {
     ],
   });
 
-  beforeEach(async () => {
-    await storePage(PAGE_SLUG);
-    pageStored = true;
+  const context = {
+    restoreSignIn: skipSignIn(),
+    mockEngineManager: new MockEngineManager(),
+    win: null,
+    sidebarBrowser: null,
+  };
 
-    await openEmptySmartPage(page);
-  });
+  await storePage(PAGE_SLUG);
 
-  return page;
+  context.win = await openAIWindow();
+  await openEmptySmartPage(context);
+  return context;
+}
+
+async function cleanupSidebarTest(context) {
+  try {
+    if (context.win && !context.win.closed) {
+      await BrowserTestUtils.closeWindow(context.win);
+    }
+  } finally {
+    await context.mockEngineManager.cleanupMocks();
+    context.restoreSignIn();
+    await AITabStore.deleteBySlug(PAGE_SLUG);
+    await SpecialPowers.popPrefEnv();
+  }
 }
 
 /**
@@ -95,7 +98,7 @@ async function openEmptySmartPage(
   expectMessage = true
 ) {
   const { win } = context;
-  const tab = await context.openTab(url);
+  const tab = await BrowserTestUtils.openNewForegroundTab(win.gBrowser, url);
   if (!AIWindowUI.isSidebarOpen(win)) {
     await AIWindowUI.openSidebar(win);
   }
@@ -140,11 +143,11 @@ async function submitPrompt(context) {
 }
 
 async function finishResponse(context) {
-  await context.engine.respondTo({
+  await context.mockEngineManager.respondTo({
     purpose: "chat",
     response: ASSISTANT_RESPONSE,
   });
-  await context.engine.respondTo({
+  await context.mockEngineManager.respondTo({
     purpose: "title-generation",
     response: "Updated Smart Page",
   });
@@ -155,16 +158,10 @@ async function finishResponse(context) {
 }
 
 async function waitForChatMessages(context) {
-  const chatBrowser = await getAichatBrowser(context.sidebarBrowser);
-  await SpecialPowers.spawn(chatBrowser, [], () =>
-    ContentTaskUtils.waitForCondition(
-      () =>
-        content.document
-          .querySelector("ai-chat-content")
-          ?.shadowRoot?.querySelectorAll("ai-chat-message").length === 2,
-      "The sidebar displays both chat messages"
-    )
-  );
+  return TestUtils.waitForCondition(async () => {
+    const messages = await getSidebarChatMessages(context.sidebarBrowser);
+    return messages.length === 2 ? messages : null;
+  }, "The sidebar displays both chat messages");
 }
 
 async function reopenChatTab(context) {
@@ -206,7 +203,16 @@ async function startNewChat(context) {
 }
 
 describe("AI Tab sidebar message", () => {
-  const context = useSidebarTest();
+  let context;
+
+  beforeEach(async () => {
+    context = await setupSidebarTest();
+  });
+
+  afterEach(async () => {
+    await cleanupSidebarTest(context);
+    context = null;
+  });
 
   it("shows the Smart Window icon and localized message in an empty chat", async () => {
     const snapshot = await getSidebarSnapshot(context);
@@ -266,7 +272,18 @@ describe("AI Tab sidebar message", () => {
 });
 
 describe("AI Tab sidebar message for pages that cannot be modified", () => {
-  const context = useSidebarTest();
+  let context;
+
+  beforeEach(async () => {
+    context = await setupSidebarTest();
+  });
+
+  afterEach(async () => {
+    await AITabStore.deleteBySlug("sidebar-test-research");
+    await AITabStore.deleteBySlug("sidebar-test-digest");
+    await cleanupSidebarTest(context);
+    context = null;
+  });
 
   for (const [name, pageType] of [
     ["research", AITAB_PAGE_TYPES.RESEARCH],
@@ -275,19 +292,25 @@ describe("AI Tab sidebar message for pages that cannot be modified", () => {
     it(`does not invite changes to a ${name} page`, async () => {
       const slug = `sidebar-test-${name}`;
       await storePage(slug, pageType);
-      onTestFinished(() => AITabStore.deleteBySlug(slug));
 
-      await openEmptySmartPage(context, `about:smartpage?page=${slug}`, false);
+      const lockedTab = await openEmptySmartPage(
+        context,
+        `about:smartpage?page=${slug}`,
+        false
+      );
       Assert.ok(
         !(await getSidebarSnapshot(context)).messageShown,
         `The message is hidden on the ${name} page`
       );
 
-      await openEmptySmartPage(context);
+      const chatTab = await openEmptySmartPage(context);
       Assert.ok(
         (await getSidebarSnapshot(context)).messageShown,
         "It is shown again on a page that can be modified"
       );
+
+      BrowserTestUtils.removeTab(chatTab);
+      BrowserTestUtils.removeTab(lockedTab);
     });
   }
 });

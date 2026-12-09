@@ -4,29 +4,30 @@
 "use strict";
 
 describe("Auto Tab Grouping toolbar button", () => {
-  let win;
-  useMockEngine();
+  let win, mockEngineManager;
 
   beforeEach(() => {
-    setupAutoTabGroupingTest();
+    mockEngineManager = setupAutoTabGroupingTest();
   });
 
-  useTelemetry();
-
   afterEach(async () => {
-    await cleanupAutoTabGroupingTest(win);
+    await cleanupAutoTabGroupingTest(win, mockEngineManager);
     win = null;
   });
 
   describe("model preloading", () => {
     let preloadStub;
 
+    afterEach(() => {
+      preloadStub?.restore();
+      preloadStub = null;
+    });
+
     it("preloads when a Smart Window shows the button", async () => {
       await SpecialPowers.pushPrefEnv({
         set: [["browser.smartwindow.autoTabGrouping.enabled", true]],
       });
       preloadStub = sinon.stub(AutoTabGroupingSuggestions, "preloadModels");
-      onTestFinished(() => preloadStub.restore());
 
       win = await openAIWindow();
 
@@ -41,7 +42,6 @@ describe("Auto Tab Grouping toolbar button", () => {
         set: [["browser.smartwindow.autoTabGrouping.enabled", true]],
       });
       preloadStub = sinon.stub(AutoTabGroupingSuggestions, "preloadModels");
-      onTestFinished(() => preloadStub.restore());
 
       win = await BrowserTestUtils.openNewBrowserWindow();
       Assert.ok(
@@ -61,7 +61,6 @@ describe("Auto Tab Grouping toolbar button", () => {
         set: [["browser.smartwindow.autoTabGrouping.enabled", false]],
       });
       preloadStub = sinon.stub(AutoTabGroupingSuggestions, "preloadModels");
-      onTestFinished(() => preloadStub.restore());
 
       win = await openAIWindow();
 
@@ -182,27 +181,16 @@ describe("Auto Tab Grouping toolbar button", () => {
         await addWebTabs(win);
 
         AutoTabGrouping.toggleGroupTabsPanel(win);
-        await waitForChange(
-          win.document.getElementById("mainPopupSet"),
-          () => win.document.getElementById("smartwindow-group-tabs-panel"),
-          "The panel is added"
-        );
-        const panel = win.document.getElementById(
-          "smartwindow-group-tabs-panel"
+        const panel = await TestUtils.waitForCondition(() =>
+          win.document.getElementById("smartwindow-group-tabs-panel")
         );
 
-        await BrowserTestUtils.waitForMutationCondition(
-          panel,
-          {
-            attributes: true,
-            attributeFilter: ["data-l10n-id"],
-            childList: true,
-            subtree: true,
-          },
+        await TestUtils.waitForCondition(
           () =>
             panel
               .querySelector(".swgt-message")
-              ?.getAttribute("data-l10n-id") === "smartwindow-group-tabs-empty"
+              ?.getAttribute("data-l10n-id") === "smartwindow-group-tabs-empty",
+          "Panel falls back to the empty state once the wait runs out"
         );
         Assert.ok(
           AutoTabGrouping._getState(win).computing,
@@ -235,8 +223,7 @@ describe("Auto Tab Grouping toolbar button", () => {
         );
 
         finishClustering();
-        await waitForChange(
-          panel,
+        await TestUtils.waitForCondition(
           () => panel.querySelectorAll(".swgt-suggestion").length === 2,
           "The groups fill the panel in once the slow run finishes"
         );
@@ -269,22 +256,14 @@ describe("Auto Tab Grouping toolbar button", () => {
       await navigateToContent(win);
 
       AutoTabGrouping.toggleGroupTabsPanel(win);
-      const panel = await waitForChange(
-        win.document.getElementById("mainPopupSet"),
-        () => win.document.getElementById("smartwindow-group-tabs-panel"),
-        "The panel is added"
+      const panel = await TestUtils.waitForCondition(() =>
+        win.document.getElementById("smartwindow-group-tabs-panel")
       );
-      await BrowserTestUtils.waitForMutationCondition(
-        panel,
-        {
-          attributes: true,
-          attributeFilter: ["data-l10n-id"],
-          childList: true,
-          subtree: true,
-        },
+      await TestUtils.waitForCondition(
         () =>
           panel.querySelector(".swgt-message")?.getAttribute("data-l10n-id") ===
-          "smartwindow-group-tabs-empty"
+          "smartwindow-group-tabs-empty",
+        "Panel says it has nothing to suggest"
       );
 
       Assert.equal(
@@ -332,42 +311,30 @@ describe("Auto Tab Grouping toolbar button", () => {
       );
 
       AutoTabGrouping.toggleGroupTabsPanel(win);
-      let panel = await waitForChange(
-        win.document.getElementById("mainPopupSet"),
-        () => win.document.getElementById("smartwindow-group-tabs-panel"),
-        "The panel is added"
+      let panel = await TestUtils.waitForCondition(() =>
+        win.document.getElementById("smartwindow-group-tabs-panel")
       );
-      await BrowserTestUtils.waitForMutationCondition(
-        panel,
-        {
-          attributes: true,
-          attributeFilter: ["data-l10n-id"],
-          childList: true,
-          subtree: true,
-        },
+      await TestUtils.waitForCondition(
         () =>
           panel.querySelector(".swgt-loading")?.getAttribute("data-l10n-id") ===
-          "smartwindow-group-tabs-loading"
+          "smartwindow-group-tabs-loading",
+        "Panel shows the loading state while clustering is pending"
       );
 
       AutoTabGrouping.toggleGroupTabsPanel(win);
-      await waitForChange(
-        win.document.getElementById("mainPopupSet"),
+      await TestUtils.waitForCondition(
         () => !win.document.getElementById("smartwindow-group-tabs-panel"),
         "Panel closed while clustering was in flight"
       );
 
       AutoTabGrouping.toggleGroupTabsPanel(win);
-      panel = await waitForChange(
-        win.document.getElementById("mainPopupSet"),
-        () => win.document.getElementById("smartwindow-group-tabs-panel"),
-        "The panel is added"
+      panel = await TestUtils.waitForCondition(() =>
+        win.document.getElementById("smartwindow-group-tabs-panel")
       );
 
       releaseClusters();
 
-      await waitForChange(
-        panel,
+      await TestUtils.waitForCondition(
         () => panel.querySelectorAll(".swgt-suggestion").length === 2,
         "Reopened panel renders suggestions once clustering settles"
       );

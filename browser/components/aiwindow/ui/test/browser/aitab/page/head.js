@@ -3,69 +3,69 @@
 
 "use strict";
 
-/* import-globals-from ../../head-common.js */
+/* import-globals-from ../../head.js */
 /* import-globals-from ../head.js */
 Services.scriptloader.loadSubScript(
   "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/aitab/head.js",
   this
 );
 
-/**
- * Gives each test in the enclosing `describe` a mocked engine, the AITab
- * prompts in Remote Settings and a new AI Window whose selected tab is the
- * chat.
- *
- * @returns {AIWindowTestPage & {chatTab: ?MozTabbrowserTab}} The running
- *   test's page.
- */
-function useAITabGenerationChat() {
-  const sandbox = useSandbox();
+function setupAITabGenerationMocks(context) {
+  const { MockEngineManager } = ChromeUtils.importESModule(
+    "resource://testing-common/AIWindowTestUtils.sys.mjs"
+  );
+  const { RemoteSettings } = ChromeUtils.importESModule(
+    "resource://services-settings/remote-settings.sys.mjs"
+  );
 
-  beforeEach(() => {
-    sandbox.stub(RemoteSettings("ai-window-aitab"), "get").resolves([]);
-    _setRemoteClientForTesting({
-      get: sandbox
-        .stub()
-        .resolves([...MOCK_RS_RECORDS, ...AITAB_GENERATION_RECORDS]),
-    });
+  context.sandbox = sinon.createSandbox();
+  context.sandbox.stub(RemoteSettings("ai-window-aitab"), "get").resolves([]);
+  _setRemoteClientForTesting({
+    get: context.sandbox
+      .stub()
+      .resolves([...MOCK_RS_RECORDS, ...AITAB_GENERATION_RECORDS]),
   });
+  context.restoreSignIn = skipSignIn();
+  context.mockEngine = new MockEngineManager();
+}
 
-  afterEach(() => {
-    page.chatTab = null;
+async function openAITabGenerationChat(context) {
+  context.win = await openAIWindow();
+  context.chatTab = context.win.gBrowser.selectedTab;
+}
+
+async function cleanupAITabGeneration(context) {
+  try {
+    if (context.win && !context.win.closed) {
+      await BrowserTestUtils.closeWindow(context.win);
+    }
+  } finally {
+    await context.mockEngine?.cleanupMocks();
+    context.restoreSignIn?.();
+    context.sandbox?.restore();
     _setRemoteClientForTesting({ get: async () => MOCK_RS_RECORDS });
-  });
-
-  const page = useAIWindowPerTest({ engine: true });
-
-  beforeEach(() => {
-    page.chatTab = page.win.gBrowser.selectedTab;
-  });
-
-  return page;
+  }
 }
 
 async function submitAITabPrompt(context, prompt, toolParams, title) {
   const browser = context.chatTab.linkedBrowser;
   await typeInSmartbar(browser, prompt);
   await submitSmartbar(browser);
-  await context.engine.respondToWithToolCall({
+  await context.mockEngine.respondToWithToolCall({
     toolName: "generate_page",
     toolParams,
   });
-  await context.engine.respondTo({
+  await context.mockEngine.respondTo({
     purpose: "aitab",
     response: JSON.stringify(makeAITabSurface(title)),
   });
   if (toolParams.modify_slug) {
-    await context.engine.respondTo({
+    await context.mockEngine.respondTo({
       purpose: "chat",
       response: "The page has been updated.",
     });
   }
-  await waitForSmartbarIdle(
-    browser,
-    "The smartbar finishes processing the prompt"
-  );
+  await waitForAITabPromptComplete(browser);
 }
 
 async function createTestAITab(context, title) {
@@ -78,7 +78,7 @@ async function createTestAITab(context, title) {
     },
     title
   );
-  await context.engine.respondTo({
+  await context.mockEngine.respondTo({
     purpose: "title-generation",
     response: "Lisbon hotels",
   });

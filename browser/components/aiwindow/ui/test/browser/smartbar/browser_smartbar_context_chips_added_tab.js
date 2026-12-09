@@ -6,13 +6,20 @@
 // A page no other request in the file mentions, to find its starter request.
 const NAVIGATED_PAGE = "https://example.org/";
 
+let win;
+let mockEngine;
+
+add_setup(async function () {
+  win = await withMockedEngines(openSharedAIWindow);
+});
+
 describe("Smartbar context chip for a tab added with the + button", () => {
-  const page = useSharedAIWindow({ engine: true });
   let sidebarBrowser;
 
   beforeEach(async () => {
-    sidebarBrowser = await loadPageWithSidebar(page.win, EXAMPLE_DOMAIN_PAGE);
-    const tab = BrowserTestUtils.addTab(page.win.gBrowser, WEBSITE_TITLE_PAGE);
+    mockEngine = new MockEngineManager();
+    sidebarBrowser = await openOnlyPageTab(win, EXAMPLE_DOMAIN_PAGE);
+    const tab = BrowserTestUtils.addTab(win.gBrowser, WEBSITE_TITLE_PAGE);
     await BrowserTestUtils.browserLoaded(tab.linkedBrowser, {
       wantLoad: WEBSITE_TITLE_PAGE,
     });
@@ -24,6 +31,10 @@ describe("Smartbar context chip for a tab added with the + button", () => {
     await openTabContextMenuAndClickTabByLabel(sidebarBrowser, "Website Title");
   });
 
+  afterEach(async () => {
+    await mockEngine.cleanupMocks();
+  });
+
   it("is in the starter prompt request after the current tab navigates", async () => {
     Assert.deepEqual(
       await getSmartbarContextChipLabels(sidebarBrowser, WEBSITE_TITLE_PAGE),
@@ -31,15 +42,10 @@ describe("Smartbar context chip for a tab added with the + button", () => {
       "Both tabs have chips"
     );
 
-    await promiseNavigateAndLoad(
-      page.win.gBrowser.selectedBrowser,
-      NAVIGATED_PAGE
-    );
+    await promiseNavigateAndLoad(win.gBrowser.selectedBrowser, NAVIGATED_PAGE);
 
     Assert.ok(
-      (await captureStarterPrompt(page.engine, NAVIGATED_PAGE)).includes(
-        WEBSITE_TITLE_PAGE
-      ),
+      (await captureStarterPrompt(NAVIGATED_PAGE)).includes(WEBSITE_TITLE_PAGE),
       "The starter prompt request includes the added tab"
     );
   });
@@ -62,11 +68,10 @@ describe("Smartbar context chip for a tab added with the + button", () => {
  * requests for the tab's earlier pages can arrive after the navigation, so
  * answer those first.
  *
- * @param {MockEngineManager} mockEngine
  * @param {string} url
  * @returns {Promise<string>} The request's prompt.
  */
-async function captureStarterPrompt(mockEngine, url) {
+async function captureStarterPrompt(url) {
   for (;;) {
     const { request, respond } = await mockEngine.captureRequest({
       purpose: "convo-starters-sidebar",

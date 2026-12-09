@@ -3,6 +3,13 @@
 
 "use strict";
 
+const { RemoteSettings } = ChromeUtils.importESModule(
+  "resource://services-settings/remote-settings.sys.mjs"
+);
+const { AITabStore } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs"
+);
+
 const AITAB_PREF = "browser.smartwindow.aitab.enabled";
 const READY_SLUG = "view_page";
 
@@ -29,18 +36,18 @@ const READY_PAGE = {
 };
 
 describe("AI Tab telemetry", () => {
-  const tabs = useTabs();
-
   beforeEach(async () => {
     // Each test downloads the heading font again, as after a sync.
     await RemoteSettings("ai-window-aitab").emit("sync", { data: {} });
+    await SpecialPowers.pushPrefEnv({ set: [[AITAB_PREF, true]] });
   });
 
-  usePrefs([[AITAB_PREF, true]]);
-
-  useTelemetry();
+  afterEach(async () => {
+    await SpecialPowers.popPrefEnv();
+  });
 
   it("records an unavailable view when the address has no page name", async () => {
+    Services.fog.testResetFOG();
     await BrowserTestUtils.withNewTab("about:smartpage", async browser => {
       await SpecialPowers.spawn(browser, [], async () => {
         await content.customElements.whenDefined("aitab-page");
@@ -64,6 +71,7 @@ describe("AI Tab telemetry", () => {
   });
 
   it("records an unavailable view when the page is not stored", async () => {
+    Services.fog.testResetFOG();
     await BrowserTestUtils.withNewTab(
       "about:smartpage?page=missing_page",
       async browser => {
@@ -97,13 +105,12 @@ describe("AI Tab telemetry", () => {
     beforeEach(async () => {
       await AITabStore.destroyDatabase();
       await AITabStore.create(READY_PAGE);
+      Services.fog.testResetFOG();
     });
 
     afterEach(async () => {
       await AITabStore.destroyDatabase();
     });
-
-    useTelemetry();
 
     it("records a ready view", async () => {
       await BrowserTestUtils.withNewTab(
@@ -153,8 +160,8 @@ describe("AI Tab telemetry", () => {
             await ContentTaskUtils.waitForCondition(
               () =>
                 header.shadowRoot
-                  ?.querySelector("ai-grouped-chip-container")
-                  ?.shadowRoot?.querySelector("smartwindow-panel-list"),
+                  .querySelector("ai-grouped-chip-container")
+                  ?.shadowRoot.querySelector("smartwindow-panel-list"),
               "The header reference renders"
             );
             header.shadowRoot
@@ -171,7 +178,7 @@ describe("AI Tab telemetry", () => {
                 })
               );
           });
-          tabs.track(await opened);
+          const sourceTab = await opened;
 
           await actor.receiveMessage({
             name: "AITab:OpenLink",
@@ -190,6 +197,7 @@ describe("AI Tab telemetry", () => {
           Assert.equal(clicks[0].extra.component_type, "Header");
           Assert.equal(clicks[0].extra.result, "new");
           Assert.equal(clicks[1].extra.result, "switch");
+          BrowserTestUtils.removeTab(sourceTab);
 
           const loose = BrowserTestUtils.waitForNewTab(
             gBrowser,
@@ -207,7 +215,7 @@ describe("AI Tab telemetry", () => {
               })
             );
           });
-          tabs.track(await loose);
+          BrowserTestUtils.removeTab(await loose);
           const looseClicks = Glean.smartWindow.aitabLinkClick.testGetValue();
           Assert.equal(
             looseClicks.length,

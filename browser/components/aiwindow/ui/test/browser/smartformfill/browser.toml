@@ -2,7 +2,7 @@
 [DEFAULT]
 support-files = [
   "head.js",
-  "../head-common.js",
+  "!/browser/components/aiwindow/ui/test/browser/head.js",
   "test_smartformfill.html",
   "test_smartformfill_autocomplete.html",
   "test_smartformfill_formless_fields.html",

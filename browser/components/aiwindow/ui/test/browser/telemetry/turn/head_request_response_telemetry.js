@@ -3,19 +3,17 @@
 
 "use strict";
 
-/* import-globals-from ../../head-common.js */
+/* import-globals-from ../../head.js */
+
+const { PromiseTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/PromiseTestUtils.sys.mjs"
+);
 
 let win;
 let sb = null;
+let mockEngineManager;
 
-/**
- * @param {object} [options]
- * @param {boolean} [options.mockEngine] - Gives each test a MockEngineManager,
- *   cleaned up once the test's window has closed.
- * @returns {?{engine: ?MockEngineManager}} The running test's mock, when
- *   `mockEngine` is set.
- */
-function useRequestResponseTelemetry({ mockEngine = false } = {}) {
+function setupRequestResponseTelemetry() {
   // Tests using this helper deliberately reject openAIEngine.build for several
   // error-path subtests. Background ML work scheduled during AI window setup
   // (e.g. memories) can race with stub install/restore and surface its own
@@ -28,26 +26,36 @@ function useRequestResponseTelemetry({ mockEngine = false } = {}) {
   // inflight requests and lead to 400 errors.
   PromiseTestUtils.allowMatchingRejectionsGlobally(/400 Bad request/);
 
-  usePrefs([
-    ["browser.smartwindow.firstrun.modelChoice", "0"],
-    ["browser.smartwindow.customEndpoint", "http://localhost:0/v1"],
-  ]);
-  sb = useSandbox();
+  let prefsPushed = false;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    sb = sinon.createSandbox();
     sb.stub(IntentClassifier, "getPromptIntent").resolves("chat");
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["browser.smartwindow.firstrun.modelChoice", "0"],
+        ["browser.smartwindow.customEndpoint", "http://localhost:0/v1"],
+      ],
+    });
+    prefsPushed = true;
+    Services.fog.testResetFOG();
   });
-
-  useTelemetry();
-
-  const mock = mockEngine ? useMockEngine() : null;
 
   afterEach(async () => {
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
+    try {
+      if (win) {
+        await BrowserTestUtils.closeWindow(win);
+      }
+    } finally {
+      await mockEngineManager?.cleanupMocks();
+      mockEngineManager = null;
       win = null;
+      sb?.restore();
+      sb = null;
+      if (prefsPushed) {
+        prefsPushed = false;
+        await SpecialPowers.popPrefEnv();
+      }
     }
   });
-
-  return mock;
 }

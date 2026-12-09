@@ -1,8 +1,7 @@
-# Smart actions toolbar tests.
 [DEFAULT]
 support-files = [
   "head.js",
-  "../head-common.js",
+  "!/browser/components/aiwindow/ui/test/browser/head.js",
 ]
 
 ["browser_smart_actions_toolbar.js"]

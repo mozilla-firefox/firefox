@@ -6,7 +6,7 @@
 async function openEditableFormReview(context) {
   const review = await openFormReview(context);
 
-  await respondWithGeneratedFields(context.engine, [
+  await respondWithGeneratedFields(context.mockEngineManager, [
     {
       action: "generate",
       value: "generated@example.com",
@@ -19,7 +19,16 @@ async function openEditableFormReview(context) {
 }
 
 describe("Smart Form Fill form review editing", () => {
-  const context = useFormReviewTest();
+  let context;
+
+  beforeEach(async () => {
+    context = await setupFormReviewTest();
+  });
+
+  afterEach(async () => {
+    await cleanupFormReviewTest(context);
+    context = null;
+  });
 
   it("renders generated values as editable fields", async () => {
     const { dialog, reviewBrowser } = await openEditableFormReview(context);

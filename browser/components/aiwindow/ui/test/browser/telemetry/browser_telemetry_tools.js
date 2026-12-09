@@ -9,21 +9,36 @@ const { GetPageContent, RunSearch } = ChromeUtils.importESModule(
 const { buildEngineForFeature } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/PromptLoader.sys.mjs"
 );
-
+const { MODEL_FEATURES } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"
+);
 const { SearchService } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/search/SearchService.sys.mjs"
+);
+const { ChatStore } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
 );
 
 let win;
 
 add_setup(async function () {
-  win = await openSharedAIWindow();
+  win = await openTelemetryWindow();
 });
 
 describe("Tool and page telemetry", () => {
   describe("when the model calls a tool", () => {
-    const sandbox = useSandbox();
-    const mock = useMockEngine();
+    let sandbox;
+    let mockEngineManager;
+
+    beforeEach(() => {
+      sandbox = sinon.createSandbox();
+      mockEngineManager = new MockEngineManager();
+    });
+
+    afterEach(async () => {
+      await mockEngineManager.cleanupMocks();
+      sandbox.restore();
+    });
 
     it("records a get_page_content event with the length read", async () => {
       const getPageContent = sandbox
@@ -35,7 +50,7 @@ describe("Tool and page telemetry", () => {
       const { browser, chatId } = await openTelemetryPage(win);
 
       await dispatchSmartbarCommit(browser, "Read the page", "chat");
-      await mock.engine.respondToWithToolCall({
+      await mockEngineManager.respondToWithToolCall({
         toolName: "get_page_content",
         toolParams: { url: "https://example.com/" },
       });
@@ -67,7 +82,7 @@ describe("Tool and page telemetry", () => {
           .resolves("Mock search results");
         const { browser, chatId } = await openTelemetryPage(win);
 
-        await submitSearchToolCall(browser, mock.engine);
+        await submitSearchToolCall(browser, mockEngineManager);
 
         await TestUtils.waitForCondition(
           () => runSearch.calledOnce,
@@ -88,7 +103,7 @@ describe("Tool and page telemetry", () => {
         sandbox.stub(RunSearch, "runSearch").resolves("Mock search results");
         const { browser, aiWindow, chatId } = await openTelemetryPage(win);
 
-        await submitSearchToolCall(browser, mock.engine);
+        await submitSearchToolCall(browser, mockEngineManager);
 
         const events = await waitForChatEvents(
           Glean.smartWindow.toolCall,
@@ -120,7 +135,7 @@ describe("Tool and page telemetry", () => {
           .rejects(new Error("simulated tool failure"));
         const { browser, chatId } = await openTelemetryPage(win);
 
-        await submitSearchToolCall(browser, mock.engine);
+        await submitSearchToolCall(browser, mockEngineManager);
 
         const events = await waitForChatEvents(
           Glean.smartWindow.toolCall,
@@ -147,7 +162,6 @@ describe("Tool and page telemetry", () => {
 
   describe("when a saved chat opens", () => {
     let conversation;
-    let savedId = null;
 
     beforeEach(async () => {
       conversation = new ChatConversation({
@@ -156,14 +170,10 @@ describe("Tool and page telemetry", () => {
       conversation.addUserMessage("Hello");
       conversation.addAssistantMessage("text", "Hi");
       await ChatStore.updateConversation(conversation);
-      savedId = conversation.id;
     });
 
     afterEach(async () => {
-      if (savedId) {
-        await ChatStore.deleteConversationById(savedId);
-        savedId = null;
-      }
+      await ChatStore.deleteConversationById(conversation.id);
     });
 
     it("records a chat_retrieved event with the message count", async () => {

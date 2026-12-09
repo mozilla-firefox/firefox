@@ -12,19 +12,37 @@ ChromeUtils.defineLazyGetter(this, "SidebarTestUtils", () => {
 });
 
 describe("Before first run completes", () => {
-  usePrefs([["browser.smartwindow.firstrun.hasCompleted", false]]);
+  beforeEach(async () => {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["browser.smartwindow.enabled", true],
+        ["browser.smartwindow.firstrun.hasCompleted", false],
+      ],
+    });
+  });
+
+  afterEach(async () => {
+    await SpecialPowers.flushPrefEnv();
+  });
 
   describe("launching from a Classic Window", () => {
-    useSkipSignIn();
+    let restoreSignIn;
+    let tab;
 
     beforeEach(async () => {
+      restoreSignIn = skipSignIn();
       // Ensure we start in classic mode
       document.documentElement.removeAttribute("ai-window");
-      await useTabs().open("about:blank");
+      tab = await BrowserTestUtils.openNewForegroundTab(
+        gBrowser,
+        "about:blank"
+      );
     });
 
     afterEach(() => {
       AIWindow.toggleAIWindow(window, false);
+      restoreSignIn();
+      BrowserTestUtils.removeTab(tab);
     });
 
     it("shows first run in the same window", async () => {
@@ -53,11 +71,9 @@ describe("Before first run completes", () => {
 
       view.querySelector("#ai-window-switch-ai").click();
 
-      await waitForAttribute(
-        document.documentElement,
-        "ai-window",
+      await TestUtils.waitForCondition(
         () => document.documentElement.hasAttribute("ai-window"),
-        "Wait for the window to switch to a Smart Window"
+        "Window should have ai-window attribute after switching"
       );
       await TestUtils.waitForCondition(
         () => gBrowser.selectedBrowser.currentURI.spec === FIRSTRUN_URL,
@@ -87,11 +103,9 @@ describe("Before first run completes", () => {
         FIRSTRUN_URL,
         "launchWindow with openNewWindow=true should load firstrun.html when firstrun not completed"
       );
-      await waitForAttribute(
-        newWindow.document.documentElement,
-        "ai-window",
+      await TestUtils.waitForCondition(
         () => newWindow.document.documentElement.hasAttribute("ai-window"),
-        "Wait for the new window to become a Smart Window"
+        "New window should have ai-window attribute after authorization"
       );
       Assert.ok(
         newWindow.document.documentElement.hasAttribute("ai-window"),
@@ -103,19 +117,25 @@ describe("Before first run completes", () => {
   });
 
   describe("in a Smart Window showing first run", () => {
-    const smartWindow = useAIWindowPerTest({
-      prefs: [["sidebar.verticalTabs", false]],
-      waitForTabURL: FIRSTRUN_URL,
-    });
     let win;
 
     beforeEach(async () => {
-      win = smartWindow.win;
+      await SpecialPowers.pushPrefEnv({
+        set: [["sidebar.verticalTabs", false]],
+      });
+      win = await openAIWindow({ waitForTabURL: FIRSTRUN_URL });
       await BrowserTestUtils.waitForMutationCondition(
         win.document.documentElement,
         { attributes: true },
         () => win.document.documentElement.hasAttribute("aiwindow-first-run")
       );
+    });
+
+    afterEach(async () => {
+      if (win) {
+        await BrowserTestUtils.closeWindow(win);
+        win = null;
+      }
     });
 
     it("keeps the toggle interactive", async () => {

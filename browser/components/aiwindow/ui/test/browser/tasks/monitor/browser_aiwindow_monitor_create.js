@@ -8,13 +8,19 @@ const TEST_REGION = "US";
 const TEST_MARKETS = JSON.stringify([[TEST_REGION, ["en-*"]]]);
 const TASKS_URL = "about:smartwindowtasks";
 const OPEN_URL =
-  "https://example.com/browser/browser/components/aiwindow/ui/test/browser/smartbar/test_context_url_page.html";
+  "https://example.com/browser/browser/components/aiwindow/ui/test/browser/test_context_url_page.html";
+
+// Pin the home region so the region gate is deterministic. Individual tests
+// control support via the SUPPORTED_REGIONS_PREF pref.
+add_setup(async function () {
+  const originalRegion = Region.home;
+  Region._setHomeRegion(TEST_REGION, false);
+  registerCleanupFunction(() => {
+    Region._setHomeRegion(originalRegion, false);
+  });
+});
 
 describe("Monitor creation on the Tasks page", () => {
-  // Pin the home region so the region gate is deterministic. Individual tests
-  // control support via the SUPPORTED_REGIONS_PREF pref.
-  useHomeRegion(TEST_REGION);
-
   let tab;
   let pageTab;
 
@@ -32,7 +38,13 @@ describe("Monitor creation on the Tasks page", () => {
   afterEach(removeTabs);
 
   describe("in a supported region", () => {
-    pushPrefsForEachTest([[SUPPORTED_REGIONS_PREF, TEST_MARKETS]], removeTabs);
+    pushPrefsForEachTest(
+      [
+        ["browser.smartwindow.enabled", true],
+        [SUPPORTED_REGIONS_PREF, TEST_MARKETS],
+      ],
+      removeTabs
+    );
 
     it("loads with an Add Monitor button", async () => {
       tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TASKS_URL);
@@ -235,15 +247,16 @@ describe("Monitor creation on the Tasks page", () => {
         await cardJS.updateComplete;
         addPageButton.click();
 
-        await ContentTaskUtils.waitForMutationCondition(
-          cardShadow,
-          { childList: true, subtree: true },
+        await ContentTaskUtils.waitForCondition(
           () => {
             const pills = cardShadow.querySelectorAll(
               ".page-pills-row smartwindow-chip"
             );
             return pills && Boolean(pills.length);
-          }
+          },
+          "URL pill should appear after adding URL",
+          100,
+          50
         );
 
         // Check that URL pill exists
@@ -264,10 +277,11 @@ describe("Monitor creation on the Tasks page", () => {
         );
 
         // Now start button should be enabled
-        await ContentTaskUtils.waitForMutationCondition(
-          startButton,
-          { attributes: true, attributeFilter: ["disabled"] },
-          () => !startButton.hasAttribute("disabled")
+        await ContentTaskUtils.waitForCondition(
+          () => !startButton.hasAttribute("disabled"),
+          "Start button should be enabled with valid form",
+          100,
+          50
         );
 
         // Close dialog
@@ -317,15 +331,9 @@ describe("Monitor creation on the Tasks page", () => {
 
             addMonitorButton.click();
 
-            await ContentTaskUtils.waitForMutationCondition(
-              aiTasks.shadowRoot,
-              {
-                attributes: true,
-                attributeFilter: ["open"],
-                childList: true,
-                subtree: true,
-              },
-              () => aiTasks.shadowRoot?.querySelector("dialog[open]")
+            await ContentTaskUtils.waitForCondition(
+              () => aiTasks.shadowRoot?.querySelector("dialog[open]"),
+              "Monitor dialog should open"
             );
 
             const dialog = aiTasks.shadowRoot.querySelector("dialog");
@@ -365,16 +373,12 @@ describe("Monitor creation on the Tasks page", () => {
             );
 
             // Wait for URL pill to appear
-            await ContentTaskUtils.waitForMutationCondition(
-              cardShadow,
-              { childList: true, subtree: true },
-              () => {
-                const pills = cardShadow.querySelectorAll(
-                  ".page-pills-row smartwindow-chip"
-                );
-                return pills && Boolean(pills.length);
-              }
-            );
+            await ContentTaskUtils.waitForCondition(() => {
+              const pills = cardShadow.querySelectorAll(
+                ".page-pills-row smartwindow-chip"
+              );
+              return pills && Boolean(pills.length);
+            }, "URL pill should appear");
 
             await ContentTaskUtils.waitForCondition(
               () => !startButton.disabled,
@@ -383,15 +387,9 @@ describe("Monitor creation on the Tasks page", () => {
 
             startButton.click();
 
-            await ContentTaskUtils.waitForMutationCondition(
-              aiTasks.shadowRoot,
-              {
-                attributes: true,
-                attributeFilter: ["open"],
-                childList: true,
-                subtree: true,
-              },
-              () => !aiTasks.shadowRoot.querySelector("dialog[open]")
+            await ContentTaskUtils.waitForCondition(
+              () => !aiTasks.shadowRoot.querySelector("dialog[open]"),
+              "Dialog should close after creation"
             );
 
             await ContentTaskUtils.waitForCondition(
@@ -491,21 +489,12 @@ describe("Monitor creation on the Tasks page", () => {
           const aiTasks = content.document.querySelector("ai-tasks");
           aiTasks.shadowRoot.querySelector(".add-task-button").click();
 
-          await ContentTaskUtils.waitForMutationCondition(
-            aiTasks.shadowRoot,
-            {
-              attributes: true,
-              attributeFilter: ["open"],
-              childList: true,
-              subtree: true,
-            },
+          const card = await ContentTaskUtils.waitForCondition(
             () =>
               aiTasks.shadowRoot?.querySelector(
                 "dialog[open] agent-monitor-item"
-              )
-          );
-          const card = aiTasks.shadowRoot.querySelector(
-            "dialog[open] agent-monitor-item"
+              ),
+            "Wait for the create card"
           );
           const cardJS = card.wrappedJSObject || card;
           await cardJS.updateComplete;
@@ -516,15 +505,9 @@ describe("Monitor creation on the Tasks page", () => {
 
           const chip = () =>
             card.shadowRoot.querySelector(".page-pills-row smartwindow-chip");
-          await ContentTaskUtils.waitForMutationCondition(
-            card.shadowRoot,
-            {
-              attributes: true,
-              attributeFilter: ["label"],
-              childList: true,
-              subtree: true,
-            },
-            () => chip()?.getAttribute("label") === title
+          await ContentTaskUtils.waitForCondition(
+            () => chip()?.getAttribute("label") === title,
+            "Wait for the open tab's title to reach the added page's chip"
           );
           Assert.equal(
             chip().getAttribute("label"),
@@ -535,12 +518,11 @@ describe("Monitor creation on the Tasks page", () => {
       );
     });
 
-    describe("with the model mocked", () => {
-      const mock = useMockEngine();
+    it("has no Write it for me button in the create dialog", async () => {
+      const mockEngineManager = new MockEngineManager();
+      const WATCH_URL = "https://example.com/product";
 
-      it("has no Write it for me button in the create dialog", async () => {
-        const WATCH_URL = "https://example.com/product";
-
+      try {
         tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TASKS_URL);
 
         await SpecialPowers.spawn(tab.linkedBrowser, [WATCH_URL], async url => {
@@ -548,21 +530,12 @@ describe("Monitor creation on the Tasks page", () => {
           const aiTasks = content.document.querySelector("ai-tasks");
           aiTasks.shadowRoot.querySelector(".add-task-button").click();
 
-          await ContentTaskUtils.waitForMutationCondition(
-            aiTasks.shadowRoot,
-            {
-              attributes: true,
-              attributeFilter: ["open"],
-              childList: true,
-              subtree: true,
-            },
+          const card = await ContentTaskUtils.waitForCondition(
             () =>
               aiTasks.shadowRoot?.querySelector(
                 "dialog[open] agent-monitor-item"
-              )
-          );
-          const card = aiTasks.shadowRoot.querySelector(
-            "dialog[open] agent-monitor-item"
+              ),
+            "Wait for the create card"
           );
           await card.updateComplete;
           const field = selector => card.shadowRoot.querySelector(selector);
@@ -620,16 +593,24 @@ describe("Monitor creation on the Tasks page", () => {
         });
 
         Assert.equal(
-          mock.engine.engines.size,
+          mockEngineManager.engines.size,
           0,
           "The Tasks page never gets as far as the model"
         );
-      });
+      } finally {
+        await mockEngineManager.cleanupMocks();
+      }
     });
   });
 
   describe("in an unsupported region", () => {
-    pushPrefsForEachTest([[SUPPORTED_REGIONS_PREF, ""]], removeTabs);
+    pushPrefsForEachTest(
+      [
+        ["browser.smartwindow.enabled", true],
+        [SUPPORTED_REGIONS_PREF, ""],
+      ],
+      removeTabs
+    );
 
     it("shows the unavailable message instead of the Add Monitor button and the monitors list", async () => {
       tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TASKS_URL);
@@ -675,10 +656,11 @@ describe("Monitor creation on the Tasks page", () => {
   });
 
   describe("with a secondary supported region as home", () => {
-    useHomeRegion("CA");
+    let originalRegion = null;
 
     pushPrefsForEachTest(
       [
+        ["browser.smartwindow.enabled", true],
         [
           SUPPORTED_REGIONS_PREF,
           JSON.stringify([
@@ -689,6 +671,19 @@ describe("Monitor creation on the Tasks page", () => {
       ],
       removeTabs
     );
+
+    beforeEach(() => {
+      originalRegion = Region.home;
+      Region._setHomeRegion("CA", false);
+    });
+
+    afterEach(() => {
+      removeTabs();
+      if (originalRegion) {
+        Region._setHomeRegion(originalRegion, false);
+        originalRegion = null;
+      }
+    });
 
     it("shows the Add Monitor button", async () => {
       tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TASKS_URL);
@@ -724,6 +719,8 @@ describe("Monitor creation on the Tasks page", () => {
 
   describe("when a card asks for page titles", () => {
     let openTitle;
+
+    pushPrefsForEachTest([["browser.smartwindow.enabled", true]], removeTabs);
 
     beforeEach(async () => {
       pageTab = await BrowserTestUtils.openNewForegroundTab(gBrowser, OPEN_URL);
@@ -800,10 +797,7 @@ function requestTitles(browser, urls) {
     content.document.body.append(requester);
     const answered = ContentTaskUtils.waitForEvent(
       requester,
-      "agent-monitor-item:titles-resolved",
-      false,
-      null,
-      true
+      "agent-monitor-item:titles-resolved"
     );
     requester.dispatchEvent(
       new content.CustomEvent("agent-monitor-item:resolve-titles", {

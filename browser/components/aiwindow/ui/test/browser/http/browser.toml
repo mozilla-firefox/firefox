@@ -2,7 +2,7 @@
 [DEFAULT]
 support-files = [
   "head.js",
-  "../head-common.js",
+  "!/browser/components/aiwindow/ui/test/browser/head.js",
   "!/browser/components/aiwindow/ui/test/browser/telemetry/turn/head_request_response_telemetry.js",
 ]
 

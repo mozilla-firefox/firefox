@@ -33,14 +33,8 @@ const FORM_HISTORY_ENTRIES = [
 async function saveStoredValues(address) {
   await formAutofillStorage.initialize();
   await formAutofillStorage.addresses.add(address);
-  onTestFinished(() => formAutofillStorage.addresses.removeAll());
   await FormHistory.update(
     FORM_HISTORY_ENTRIES.map(entry => ({ op: "add", ...entry }))
-  );
-  onTestFinished(() =>
-    FormHistory.update(
-      FORM_HISTORY_ENTRIES.map(entry => ({ op: "remove", ...entry }))
-    )
   );
 }
 
@@ -49,12 +43,12 @@ async function saveStoredValues(address) {
  * its own type. Tokens are numbered per type in field order, and the form has
  * one field of each.
  *
- * @param {MockEngineManager} engine - Manager used to capture the
+ * @param {MockEngineManager} mockEngineManager - Manager used to capture the
  *   value-generation request.
  * @returns {Promise<Array<object>>} Generated fields joined with their IDs.
  */
-function respondWithTokenFills(engine) {
-  return respondWithGeneratedFields(engine, [
+function respondWithTokenFills(mockEngineManager) {
+  return respondWithGeneratedFields(mockEngineManager, [
     { action: "fill_from_token", value: "§EMAIL_1§", confidence: "high" },
     { action: "fill_from_token", value: "§NAME_1§", confidence: "high" },
   ]);
@@ -80,7 +74,7 @@ async function getReviewedValues(reviewBrowser) {
  */
 async function getReviewedValuesForForm(context) {
   const { dialog, reviewBrowser } = await openFormReview(context);
-  await respondWithTokenFills(context.engine);
+  await respondWithTokenFills(context.mockEngineManager);
   await waitForFormReviewState(reviewBrowser, FORM_REVIEW_STATES.REVIEW);
 
   const values = await getReviewedValues(reviewBrowser);
@@ -93,36 +87,44 @@ async function getReviewedValuesForForm(context) {
 }
 
 describe("Smart Form Fill stored value candidates", () => {
-  describe("with a saved name", () => {
-    beforeEach(() => saveStoredValues({ name: SAVED_NAME, country: "US" }));
+  let context;
 
-    const context = useFormReviewTest();
+  afterEach(async () => {
+    await cleanupFormReviewTest(context);
+    context = null;
 
-    it("reads the field the local guess names out of the saved address", async () => {
-      Assert.deepEqual(
-        await getReviewedValuesForForm(context),
-        [
-          ["email", TYPED_EMAIL],
-          ["name", SAVED_NAME],
-        ],
-        "The saved address answers the name field, and form history answers the email field it has no value for"
-      );
-    });
+    await formAutofillStorage.addresses.removeAll();
+    await FormHistory.update(
+      FORM_HISTORY_ENTRIES.map(entry => ({ op: "remove", ...entry }))
+    );
   });
 
-  describe("with saved addresses disabled", () => {
-    beforeEach(() =>
-      saveStoredValues({
-        name: SAVED_NAME,
-        email: SAVED_EMAIL,
-        country: "US",
-      })
+  it("reads the field the local guess names out of the saved address", async () => {
+    await saveStoredValues({ name: SAVED_NAME, country: "US" });
+    context = await setupFormReviewTest();
+
+    Assert.deepEqual(
+      await getReviewedValuesForForm(context),
+      [
+        ["email", TYPED_EMAIL],
+        ["name", SAVED_NAME],
+      ],
+      "The saved address answers the name field, and form history answers the email field it has no value for"
     );
+  });
 
-    const context = useFormReviewTest();
-    usePrefs([[ADDRESSES_ENABLED_PREF, false]]);
+  it("offers nothing from the saved addresses when they are disabled", async () => {
+    await saveStoredValues({
+      name: SAVED_NAME,
+      email: SAVED_EMAIL,
+      country: "US",
+    });
+    context = await setupFormReviewTest();
+    await SpecialPowers.pushPrefEnv({
+      set: [[ADDRESSES_ENABLED_PREF, false]],
+    });
 
-    it("offers nothing from the saved addresses when they are disabled", async () => {
+    try {
       Assert.deepEqual(
         await getReviewedValuesForForm(context),
         [
@@ -131,6 +133,8 @@ describe("Smart Form Fill stored value candidates", () => {
         ],
         "Both fields fall back to form history when address autofill is off"
       );
-    });
+    } finally {
+      await SpecialPowers.popPrefEnv();
+    }
   });
 });

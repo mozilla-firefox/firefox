@@ -4,15 +4,24 @@
 "use strict";
 
 let win;
+let mockEngine;
+
+add_setup(async function () {
+  win = await openSidebarTestWindow();
+});
 
 describe("Sidebar conversation starters across tab switches", () => {
-  const page = useSidebarTestWindow({ engine: true });
   let chatTab;
 
   beforeEach(async () => {
-    ({ win } = page);
+    mockEngine = new MockEngineManager();
+    await openOnlyAIWindowTab(win);
     chatTab = win.gBrowser.selectedTab;
-    await chatAndBrowseAway(win, page.engine, "https://example.com/");
+    await chatAndBrowseAway(win, mockEngine, "https://example.com/");
+  });
+
+  afterEach(async () => {
+    await mockEngine.cleanupMocks();
   });
 
   it("show for an empty conversation and hide for one with messages", async () => {

@@ -5,31 +5,34 @@
 
 let win;
 let tab;
+let mockEngine;
 
 add_setup(async function () {
   ({ win, tab } = await openToolbarWindow());
 });
 
 describe("Smart actions toolbar", () => {
-  const mock = useMockEngine();
+  let sandbox;
   let pageUrl;
   let request;
   let button;
 
   beforeEach(async () => {
+    mockEngine = new MockEngineManager();
+    sandbox = sinon.createSandbox();
     pageUrl = newPageUrl();
     await loadInTab(tab, pageUrl);
-    ({ request, button } = await respondWithStarter(win, mock.engine));
+    ({ request, button } = await respondWithStarter(win, mockEngine));
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    sandbox.restore();
     AIWindowUI.closeSidebar(win);
     for (const added of win.gBrowser.tabs.filter(t => t != tab)) {
-      BrowserTestUtils.removeTab(added, { skipSessionStore: true });
+      BrowserTestUtils.removeTab(added);
     }
+    await mockEngine.cleanupMocks();
   });
-
-  const sandbox = useSandbox();
 
   it("requests starters for the current page", () => {
     Assert.ok(
@@ -44,7 +47,7 @@ describe("Smart actions toolbar", () => {
 
     button.click();
     Assert.ok(button.disabled, "The button is disabled while the chat starts");
-    const { request: chatRequest } = await mock.engine.captureRequest({
+    const { request: chatRequest } = await mockEngine.captureRequest({
       purpose: "chat",
     });
 
@@ -56,8 +59,7 @@ describe("Smart actions toolbar", () => {
       JSON.stringify(chatRequest).includes(STARTER),
       "The chat asks the starter"
     );
-    const sidebarBrowser = win.document.getElementById(AIWindowUI.BROWSER_ID);
-    const userMessage = getChatConversation(sidebarBrowser).messages.find(
+    const userMessage = AIWindow.getActiveConversation(win).messages.find(
       message => message.role === MESSAGE_ROLE.USER
     );
     Assert.equal(
@@ -73,9 +75,7 @@ describe("Smart actions toolbar", () => {
       "toolbar",
       "The chat is recorded as submitted from the toolbar"
     );
-    await waitForAttribute(
-      button,
-      "disabled",
+    await TestUtils.waitForCondition(
       () => !button.disabled,
       "Waiting for the button to be enabled again"
     );
@@ -83,7 +83,7 @@ describe("Smart actions toolbar", () => {
 
   it("follows tab switches", async () => {
     await BrowserTestUtils.openNewForegroundTab(win.gBrowser, OTHER_URL);
-    const other = await mock.engine.captureRequest({
+    const other = await mockEngine.captureRequest({
       purpose: STARTER_PURPOSE,
     });
     Assert.ok(
@@ -91,14 +91,13 @@ describe("Smart actions toolbar", () => {
       "The new tab's page is requested"
     );
     other.respond("Other starter");
-    await waitForToolbar(
-      win,
+    await TestUtils.waitForCondition(
       () => toolbarLabels(win)[0] === "Other starter",
       "Waiting for the new tab's starter"
     );
 
     await BrowserTestUtils.switchTab(win.gBrowser, tab);
-    const { request: back } = await respondWithStarter(win, mock.engine);
+    const { request: back } = await respondWithStarter(win, mockEngine);
     Assert.ok(
       JSON.stringify(back).includes(pageUrl),
       "Switching back requests the first tab's page"
@@ -112,7 +111,7 @@ describe("Smart actions toolbar", () => {
 
   it("hides when there are no starters", async () => {
     await loadInTab(tab, OTHER_URL);
-    const { respond } = await mock.engine.captureRequest({
+    const { respond } = await mockEngine.captureRequest({
       purpose: STARTER_PURPOSE,
     });
     Assert.ok(
@@ -122,8 +121,7 @@ describe("Smart actions toolbar", () => {
       "Shows the loading text"
     );
     respond("");
-    await waitForToolbar(
-      win,
+    await TestUtils.waitForCondition(
       () => !isToolbarShown(win),
       "Waiting for the toolbar to hide"
     );
@@ -131,7 +129,7 @@ describe("Smart actions toolbar", () => {
 
   it("ignores starters for a page it has left", async () => {
     await loadInTab(tab, OTHER_URL);
-    const stale = await mock.engine.captureRequest({
+    const stale = await mockEngine.captureRequest({
       purpose: STARTER_PURPOSE,
     });
     Assert.ok(
@@ -141,7 +139,7 @@ describe("Smart actions toolbar", () => {
     await loadInTab(tab, pageUrl);
     stale.respond("Stale starter");
 
-    await respondWithStarter(win, mock.engine);
+    await respondWithStarter(win, mockEngine);
     Assert.deepEqual(
       toolbarLabels(win),
       [STARTER],

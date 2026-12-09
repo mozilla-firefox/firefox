@@ -10,17 +10,33 @@ add_setup(async function () {
 });
 
 describe("Resume card loading", () => {
+  let sandbox;
   let stubs;
 
-  const sandbox = useSandbox();
+  beforeEach(() => {
+    sandbox = sinon.createSandbox();
+  });
 
   afterEach(async () => {
     await stubs?.cleanup();
     stubs = null;
+    sandbox.restore();
   });
 
   describe("when resume activity is enabled", () => {
-    usePrefs(RESUME_ACTIVITY_PREFS);
+    let extraTab;
+
+    beforeEach(async () => {
+      await SpecialPowers.pushPrefEnv({ set: RESUME_ACTIVITY_PREFS });
+    });
+
+    afterEach(async () => {
+      if (extraTab) {
+        BrowserTestUtils.removeTab(extraTab);
+        extraTab = null;
+      }
+      await SpecialPowers.popPrefEnv();
+    });
 
     it("omits entries with an empty headline and keeps the tab payload", async () => {
       stubs = await stubResumeActivityGeneration(sandbox);
@@ -55,7 +71,7 @@ describe("Resume card loading", () => {
 
       await TestUtils.waitForCondition(
         () =>
-          aiWindow.shadowRoot?.querySelector("smartwindow-prompts")?.prompts
+          aiWindow.shadowRoot.querySelector("smartwindow-prompts")?.prompts
             .length,
         "Starters should reload after New Chat"
       );
@@ -70,7 +86,11 @@ describe("Resume card loading", () => {
       await openOnlyAIWindowTab(win);
       await waitForResumeCards(win.gBrowser.selectedBrowser);
 
-      const extraTab = await useTabs().open(AIWINDOW_URL, { win });
+      extraTab = await BrowserTestUtils.openNewForegroundTab({
+        gBrowser: win.gBrowser,
+        opening: AIWINDOW_URL,
+        waitForLoad: true,
+      });
       const aiWindow2 = await waitForResumeCards(extraTab.linkedBrowser);
 
       Assert.ok(
@@ -103,7 +123,11 @@ describe("Resume card loading", () => {
         "Dismissed candidate should be removed from the current tab"
       );
 
-      const extraTab = await useTabs().open(AIWINDOW_URL, { win });
+      extraTab = await BrowserTestUtils.openNewForegroundTab({
+        gBrowser: win.gBrowser,
+        opening: AIWINDOW_URL,
+        waitForLoad: true,
+      });
       const aiWindow2 = await waitForResumeCards(extraTab.linkedBrowser);
 
       Assert.deepEqual(
@@ -130,13 +154,11 @@ describe("Resume card loading", () => {
         () => aiWindow.resumeCardsLoading,
         "Wait for the loading state once the lookup is slow"
       );
-      const section = await waitForChange(
-        aiWindow.shadowRoot,
+      const section = await TestUtils.waitForCondition(
         () => aiWindow.shadowRoot.querySelector("smartwindow-resume-section"),
         "Wait for smartwindow-resume-section element"
       );
-      await waitForChange(
-        section.shadowRoot,
+      await TestUtils.waitForCondition(
         () => section.shadowRoot.querySelector(".resume-card-skeleton"),
         "Wait for the skeleton cards"
       );
@@ -171,99 +193,88 @@ describe("Resume card loading", () => {
   });
 
   describe("when generation is gated off", () => {
-    describe("with both memories prefs off", () => {
-      usePrefs([
-        ["browser.smartwindow.memories.generateFromConversation", false],
-        ["browser.smartwindow.memories.generateFromHistory", false],
-      ]);
-
-      it("does not load with both memories prefs off", async () => {
-        // Existing memories should not override disabled generation prefs.
-        sandbox
-          .stub(MemoriesManager, "getAllMemories")
-          .resolves([{ id: "memory-1", memory_summary: "Test" }]);
-        const suggestSpy = sandbox.spy(
-          JourneyManager,
-          "suggestJourneysToResume"
-        );
-
-        const aiWindow = await openOnlyAIWindowTab(win);
-        // Wait for the starters to render. The stubbed memories resolve
-        // immediately, so the resume gate should have settled by then.
-        await getPromptButtons(win.gBrowser.selectedBrowser);
-
-        Assert.deepEqual(
-          aiWindow.resumeCards,
-          [],
-          "Resume cards should not load with both memories prefs off"
-        );
-        Assert.ok(
-          suggestSpy.notCalled,
-          "Resume card generation should not run with both memories prefs off"
-        );
-      });
+    afterEach(async () => {
+      await SpecialPowers.popPrefEnv();
     });
 
-    describe("with the feature pref off", () => {
-      usePrefs([
-        ...RESUME_ACTIVITY_PREFS,
-        ["browser.smartwindow.resumeActivity.enabled", false],
-      ]);
-
-      it("does not load when the feature pref is off", async () => {
-        stubs = await stubResumeActivityGeneration(sandbox);
-
-        const aiWindow = await openOnlyAIWindowTab(win);
-        // Wait for the starters to render. loadResumeCards waits on the same
-        // smartbar-ready promise and returns right away with the feature
-        // disabled.
-        await getPromptButtons(win.gBrowser.selectedBrowser);
-
-        Assert.ok(
-          stubs.suggestSpy.notCalled,
-          "Resume generation should not run when the feature is disabled"
-        );
-        Assert.deepEqual(
-          aiWindow.resumeCards,
-          [],
-          "No resume cards should load"
-        );
-        Assert.equal(
-          aiWindow.shadowRoot
-            .querySelector("smartwindow-resume-section")
-            .shadowRoot.querySelector(".resume-section-grid"),
-          null,
-          "The resume section should render nothing"
-        );
+    it("does not load with both memories prefs off", async () => {
+      await SpecialPowers.pushPrefEnv({
+        set: [
+          ["browser.smartwindow.memories.generateFromConversation", false],
+          ["browser.smartwindow.memories.generateFromHistory", false],
+        ],
       });
+      // Existing memories should not override disabled generation prefs.
+      sandbox
+        .stub(MemoriesManager, "getAllMemories")
+        .resolves([{ id: "memory-1", memory_summary: "Test" }]);
+      const suggestSpy = sandbox.spy(JourneyManager, "suggestJourneysToResume");
+
+      const aiWindow = await openOnlyAIWindowTab(win);
+      // Wait for the starters to render. The stubbed memories resolve
+      // immediately, so the resume gate should have settled by then.
+      await getPromptButtons(win.gBrowser.selectedBrowser);
+
+      Assert.deepEqual(
+        aiWindow.resumeCards,
+        [],
+        "Resume cards should not load with both memories prefs off"
+      );
+      Assert.ok(
+        suggestSpy.notCalled,
+        "Resume card generation should not run with both memories prefs off"
+      );
     });
 
-    describe("with the memories prefs on", () => {
+    it("does not load when the feature pref is off", async () => {
+      await SpecialPowers.pushPrefEnv({
+        set: [
+          ...RESUME_ACTIVITY_PREFS,
+          ["browser.smartwindow.resumeActivity.enabled", false],
+        ],
+      });
+      stubs = await stubResumeActivityGeneration(sandbox);
+
+      const aiWindow = await openOnlyAIWindowTab(win);
+      // Wait for the starters to render. loadResumeCards waits on the same
+      // smartbar-ready promise and returns right away with the feature
+      // disabled.
+      await getPromptButtons(win.gBrowser.selectedBrowser);
+
+      Assert.ok(
+        stubs.suggestSpy.notCalled,
+        "Resume generation should not run when the feature is disabled"
+      );
+      Assert.deepEqual(aiWindow.resumeCards, [], "No resume cards should load");
+      Assert.equal(
+        aiWindow.shadowRoot
+          .querySelector("smartwindow-resume-section")
+          .shadowRoot.querySelector(".resume-section-grid"),
+        null,
+        "The resume section should render nothing"
+      );
+    });
+
+    it("does not load without existing memories", async () => {
       // Enabled prefs cannot generate resume cards without memories.
-      usePrefs(RESUME_ACTIVITY_PREFS);
+      await SpecialPowers.pushPrefEnv({ set: RESUME_ACTIVITY_PREFS });
+      sandbox.stub(MemoriesManager, "getAllMemories").resolves([]);
+      const suggestSpy = sandbox.spy(JourneyManager, "suggestJourneysToResume");
 
-      it("does not load without existing memories", async () => {
-        sandbox.stub(MemoriesManager, "getAllMemories").resolves([]);
-        const suggestSpy = sandbox.spy(
-          JourneyManager,
-          "suggestJourneysToResume"
-        );
+      const aiWindow = await openOnlyAIWindowTab(win);
+      // Wait for the starters to render. The stubbed memories resolve
+      // immediately, so the resume gate should have settled by then.
+      await getPromptButtons(win.gBrowser.selectedBrowser);
 
-        const aiWindow = await openOnlyAIWindowTab(win);
-        // Wait for the starters to render. The stubbed memories resolve
-        // immediately, so the resume gate should have settled by then.
-        await getPromptButtons(win.gBrowser.selectedBrowser);
-
-        Assert.deepEqual(
-          aiWindow.resumeCards,
-          [],
-          "Resume cards should not load with no existing memories, even with prefs on"
-        );
-        Assert.ok(
-          suggestSpy.notCalled,
-          "Resume card generation should not run with no existing memories"
-        );
-      });
+      Assert.deepEqual(
+        aiWindow.resumeCards,
+        [],
+        "Resume cards should not load with no existing memories, even with prefs on"
+      );
+      Assert.ok(
+        suggestSpy.notCalled,
+        "Resume card generation should not run with no existing memories"
+      );
     });
   });
 });

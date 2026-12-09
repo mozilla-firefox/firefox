@@ -3,15 +3,16 @@
 
 "use strict";
 
-/* import-globals-from ../head-common.js */
+/* import-globals-from ../head.js */
 Services.scriptloader.loadSubScript(
-  new URL("head-common.js", getRootDirectory(gTestPath)).href,
+  new URL("../head.js", getRootDirectory(gTestPath)).href,
   this
 );
 
 /**
  * Turns on urlbar engagement telemetry and answers the intent model by
- * keyword, see stubKeywordIntentEngine.
+ * keyword: URL-shaped input navigates, "search", "find" and "look up" search,
+ * and anything else chats.
  *
  * @returns {Promise<string>} The model the smartbar reports in its telemetry.
  */
@@ -22,17 +23,13 @@ async function setupSmartbarTelemetry() {
       ["browser.smartwindow.firstrun.modelChoice", "1"],
     ],
   });
-  stubKeywordIntentEngine();
+  // Typing in the smartbar records this as it would for a user.
+  registerCleanupFunction(() => {
+    Services.prefs.clearUserPref(
+      "browser.urlbar.quickactions.timesShownOnboardingLabel"
+    );
+  });
 
-  return modelFor("1");
-}
-
-/**
- * Answers the intent model by keyword for the rest of the file: URL-shaped
- * input navigates, "search", "find" and "look up" search, and anything else
- * chats.
- */
-function stubKeywordIntentEngine() {
   gIntentEngineStub.resolves({
     run({ args: [[query]] }) {
       const prompt = query.toLowerCase();
@@ -58,6 +55,8 @@ function stubKeywordIntentEngine() {
       ];
     },
   });
+
+  return modelFor("1");
 }
 
 async function resetTelemetry() {
@@ -87,7 +86,7 @@ async function waitForPanelItem(browser, { click = false } = {}) {
   await SpecialPowers.spawn(browser, [click], async shouldClick => {
     const panel = content.document
       .querySelector("ai-window")
-      .smartbar.querySelector("smartwindow-panel-list")
+      .shadowRoot.querySelector("#ai-window-smartbar smartwindow-panel-list")
       .shadowRoot.querySelector("panel-list");
     const selector = "panel-item:not(.panel-section-header)";
     await ContentTaskUtils.waitForMutationCondition(
@@ -119,7 +118,7 @@ async function clickAddTabsButton(browser) {
   await SpecialPowers.spawn(browser, [], async () => {
     content.document
       .querySelector("ai-window")
-      .smartbar.querySelector("context-icon-button")
+      .shadowRoot.querySelector("#ai-window-smartbar context-icon-button")
       .shadowRoot.querySelector("moz-button")
       .click();
   });
@@ -135,10 +134,10 @@ async function openActionMenu(browser, pickIcon) {
   await SpecialPowers.spawn(browser, [pickIcon], async icon => {
     const inputCta = content.document
       .querySelector("ai-window")
-      .smartbar.querySelector("input-cta");
+      .shadowRoot.querySelector("#ai-window-smartbar input-cta");
     const mozButton = inputCta.shadowRoot.querySelector("moz-button");
     const chevronButton = await ContentTaskUtils.waitForCondition(
-      () => mozButton.shadowRoot?.querySelector("#chevron-button"),
+      () => mozButton.shadowRoot.querySelector("#chevron-button"),
       "Wait for chevron button to be rendered"
     );
     const panelList = inputCta.shadowRoot.querySelector("panel-list");
@@ -150,19 +149,23 @@ async function openActionMenu(browser, pickIcon) {
   });
 }
 
+const { MockEngineManager } = ChromeUtils.importESModule(
+  "resource://testing-common/AIWindowTestUtils.sys.mjs"
+);
 const TEST_PAGES =
-  "https://example.com/browser/browser/components/aiwindow/ui/test/browser/smartbar/";
+  "https://example.com/browser/browser/components/aiwindow/ui/test/browser/";
 const EXAMPLE_DOMAIN_PAGE = `${TEST_PAGES}test_context_url_page.html`;
 const WEBSITE_TITLE_PAGE = `${TEST_PAGES}test_context_url_page2.html`;
 
 /**
- * Loads a page in the window's selected tab, which opens the sidebar for it.
+ * Makes a page the window's only tab, which opens the sidebar for it.
  *
  * @param {ChromeWindow} win
  * @param {string} url
  * @returns {Promise<MozBrowser>} The sidebar browser.
  */
-async function loadPageWithSidebar(win, url) {
+async function openOnlyPageTab(win, url) {
+  await openOnlyAIWindowTab(win);
   await promiseNavigateAndLoad(win.gBrowser.selectedBrowser, url);
   return waitForSidebarReady(win);
 }
@@ -173,43 +176,43 @@ async function getSmartbarContextChipLabels(browser, expectedUrl) {
     "Sidebar ai-window should be loaded"
   );
 
-  const doc = browser.contentDocument;
-  const aiWindowElement = await waitForChange(
-    doc,
-    () => doc.querySelector("ai-window"),
-    "Wait for ai-window to be rendered"
-  );
-  const smartbar = await TestUtils.waitForCondition(
-    () => aiWindowElement.smartbar,
-    "Wait for Smartbar to be rendered"
-  );
-  const chipContainer = await waitForChange(
-    smartbar,
-    () => smartbar.querySelector(".smartbar-context-chips-header"),
-    "Wait for chip container to be rendered"
-  );
-
-  if (expectedUrl) {
-    await TestUtils.waitForCondition(
-      () =>
-        Array.isArray(chipContainer.websites) &&
-        chipContainer.websites.some(site => site.url.includes(expectedUrl)),
-      `Wait for chip with URL containing "${expectedUrl}"`
+  return SpecialPowers.spawn(browser, [expectedUrl], async url => {
+    const aiWindowElement = await ContentTaskUtils.waitForCondition(
+      () => content.document.querySelector("ai-window"),
+      "Wait for ai-window to be rendered"
     );
-  } else {
-    await TestUtils.waitForCondition(
-      () =>
-        Array.isArray(chipContainer.websites) && chipContainer.websites.length,
-      "Wait for at least one chip"
+    const smartbar = await ContentTaskUtils.waitForCondition(
+      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+      "Wait for Smartbar to be rendered"
     );
-  }
+    const chipContainer = await ContentTaskUtils.waitForCondition(
+      () => smartbar.querySelector(".smartbar-context-chips-header"),
+      "Wait for chip container to be rendered"
+    );
 
-  const chips = chipContainer.shadowRoot.querySelectorAll("smartwindow-chip");
-  const chipLabels = Array.from(chips).map(
-    chip => chip.shadowRoot?.querySelector(".chip-label")?.textContent ?? ""
-  );
+    if (url) {
+      await ContentTaskUtils.waitForCondition(
+        () =>
+          Array.isArray(chipContainer.websites) &&
+          chipContainer.websites.some(site => site.url.includes(url)),
+        `Wait for chip with URL containing "${url}"`
+      );
+    } else {
+      await ContentTaskUtils.waitForCondition(
+        () =>
+          Array.isArray(chipContainer.websites) &&
+          chipContainer.websites.length,
+        "Wait for at least one chip"
+      );
+    }
 
-  return chipLabels;
+    const chips = chipContainer.shadowRoot.querySelectorAll("smartwindow-chip");
+    const chipLabels = Array.from(chips).map(
+      chip => chip.shadowRoot?.querySelector(".chip-label")?.textContent ?? ""
+    );
+
+    return chipLabels;
+  });
 }
 
 /**
@@ -230,186 +233,35 @@ async function getUserMessageChipLabels(sidebarBrowser, messageIndex = 0) {
     "Sidebar ai-window should be loaded"
   );
 
-  const aichatBrowser = await getAichatBrowser(sidebarBrowser);
+  const aiWindowEl = sidebarBrowser.contentDocument.querySelector("ai-window");
+  const aichatBrowser = await TestUtils.waitForCondition(
+    () => aiWindowEl.shadowRoot?.querySelector("#aichat-browser"),
+    "Wait for aichat-browser"
+  );
 
   return SpecialPowers.spawn(aichatBrowser, [messageIndex], async msgIndex => {
-    await ContentTaskUtils.waitForMutationCondition(
-      content.document,
-      { childList: true, subtree: true },
-      () => content.document.querySelector("ai-chat-content")
+    const chatContent = await ContentTaskUtils.waitForCondition(
+      () => content.document.querySelector("ai-chat-content"),
+      "Wait for ai-chat-content"
     );
-    const chatContent = content.document.querySelector("ai-chat-content");
 
     const containers = await ContentTaskUtils.waitForCondition(() => {
-      const found = chatContent.shadowRoot?.querySelectorAll(
+      const found = chatContent.shadowRoot.querySelectorAll(
         ".chat-bubble-user website-chip-container"
       );
-      return found?.length > msgIndex ? found : null;
+      return found.length > msgIndex ? found : null;
     }, `Wait for user message at index ${msgIndex}`);
 
     const chipContainer = containers[msgIndex];
 
     const chips = await ContentTaskUtils.waitForCondition(() => {
       const found =
-        chipContainer.shadowRoot?.querySelectorAll("smartwindow-chip");
-      return found?.length ? found : null;
+        chipContainer.shadowRoot.querySelectorAll("smartwindow-chip");
+      return found.length ? found : null;
     }, "Wait for context chips to render");
 
     return Array.from(chips).map(
       chip => chip.shadowRoot?.querySelector(".chip-label")?.textContent ?? ""
     );
-  });
-}
-
-/**
- * Resolves with the next smartbar-commit in the page. Call it before the
- * action that commits.
- *
- * @param {MozBrowser} browser
- * @returns {Promise<{action: string, value: string, submitType: string}>}
- */
-function promiseSmartbarCommit(browser) {
-  return SpecialPowers.spawn(browser, [], () => {
-    return new Promise(resolve => {
-      content.document.addEventListener(
-        "smartbar-commit",
-        ({ detail: { action, value, submitType } }) =>
-          resolve({ action, value, submitType }),
-        { capture: true, once: true }
-      );
-    });
-  });
-}
-
-/**
- * @param {{style: string, width: string, color: string}} outline
- *   Computed outline properties.
- * @returns {boolean} Whether the outline paints something visible.
- */
-function isVisibleOutline({ style, width, color }) {
-  return (
-    style != "none" &&
-    parseFloat(width) >= 1 &&
-    InspectorUtils.colorToRGBA(color)?.a > 0
-  );
-}
-
-/**
- * Blurs the Smartbar, focuses it again and reports how it is painted.
- *
- * @param {MozBrowser} browser
- * @param {"script"|"mouse"|"keyboard"} how
- *   How to focus the Smartbar input.
- * @returns {Promise<{outline: object, border: string, blurredBorder: string, open: boolean}>}
- */
-async function focusSmartbar(browser, how) {
-  const smartbar = await TestUtils.waitForCondition(
-    () => AIWindowUI.findAiWindow(browser)?.smartbar,
-    "Wait for Smartbar to be rendered"
-  );
-  const win = browser.contentWindow;
-  const background = smartbar.querySelector(".urlbar-background");
-  const getBorder = () => {
-    const style = win.getComputedStyle(background);
-    return `${style.borderTopWidth} ${style.borderTopColor}`;
-  };
-
-  smartbar.inputField.blur();
-  await TestUtils.waitForCondition(
-    () => !smartbar.focused,
-    "Wait for Smartbar to lose focus"
-  );
-  const blurredBorder = getBorder();
-
-  switch (how) {
-    case "script":
-      smartbar.focus();
-      break;
-    case "mouse":
-      EventUtils.synthesizeMouseAtCenter(smartbar.inputField, {}, win);
-      await smartbar.lastQueryContextPromise;
-      await waitForChange(
-        smartbar,
-        () =>
-          !smartbar.hasAttribute("suppress-focus-border") ||
-          smartbar.hasAttribute("open"),
-        "Wait for the view to decide whether to open"
-      );
-      break;
-    case "keyboard":
-      smartbar
-        .querySelector("context-icon-button")
-        .shadowRoot.querySelector("moz-button")
-        .focus();
-      EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true }, win);
-      break;
-  }
-
-  await TestUtils.waitForCondition(
-    () => smartbar.focused,
-    "Wait for Smartbar to be focused"
-  );
-
-  const style = win.getComputedStyle(background);
-  return {
-    outline: {
-      style: style.outlineStyle,
-      width: style.outlineWidth,
-      color: style.outlineColor,
-    },
-    border: getBorder(),
-    blurredBorder,
-    open: smartbar.hasAttribute("open"),
-  };
-}
-
-/**
- * Puts a page's Smartbar back into an empty, focused state with no open view
- * and queries allowed.
- *
- * @param {MozBrowser} browser
- */
-async function resetSmartbar(browser) {
-  await SpecialPowers.spawn(browser, [], async () => {
-    const smartbar = content.document.querySelector("ai-window").smartbar;
-    smartbar.unsuppressStartQuery();
-    smartbar.view.close();
-    smartbar.inputField.blur();
-    await ContentTaskUtils.waitForCondition(
-      () => !smartbar.focused,
-      "Wait for Smartbar to lose focus"
-    );
-    smartbar.focus();
-    await ContentTaskUtils.waitForCondition(
-      () => smartbar.focused,
-      "Wait for Smartbar to be focused"
-    );
-    if (smartbar.value) {
-      EventUtils.synthesizeKey("a", { accelKey: true }, content);
-      EventUtils.synthesizeKey("KEY_Backspace", {}, content);
-    }
-    await ContentTaskUtils.waitForCondition(
-      () =>
-        !smartbar.value &&
-        !smartbar.hasAttribute("usertyping") &&
-        !smartbar.hasAttribute("open"),
-      "Wait for an empty Smartbar with the view closed"
-    );
-  });
-}
-
-/**
- * Get the result of a stubbed openSERP call.
- *
- * @param {MozBrowser} browser - The browser element
- * @returns {Promise<{called: boolean, terms: ?string, engineId: ?string}>}
- */
-async function getStubOpenSERPResult(browser) {
-  return SpecialPowers.spawn(browser, [], async () => {
-    return {
-      called: content._stubOpenSERPCalled,
-      terms: content._stubOpenSERPTerms,
-      engineId: content._stubOpenSERPEngine,
-    };
   });
 }

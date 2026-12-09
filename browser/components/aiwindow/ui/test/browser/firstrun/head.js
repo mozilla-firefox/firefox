@@ -3,18 +3,34 @@
 
 "use strict";
 
-/* import-globals-from ../head-common.js */
+/* import-globals-from ../head.js */
 Services.scriptloader.loadSubScript(
-  new URL("head-common.js", getRootDirectory(gTestPath)).href,
+  new URL("../head.js", getRootDirectory(gTestPath)).href,
   this
 );
 
 /**
- * Opens firstrun.html in a new foreground tab of the test window, removed
- * after the test.
+ * Opens firstrun.html in a new foreground tab of the test window.
  *
  * @returns {Promise<MozTabbrowserTab>}
  */
 function openFirstrunPage() {
-  return useTabs().open(FIRSTRUN_URL);
+  return BrowserTestUtils.openNewForegroundTab(gBrowser, FIRSTRUN_URL);
+}
+
+/**
+ * Sets the home region, restored after the file's tests.
+ *
+ * @param {string} region
+ */
+function withHomeRegion(region) {
+  const originalRegion = Region.home;
+  Region._setHomeRegion(region, false);
+  registerCleanupFunction(() => {
+    if (originalRegion) {
+      Region._setHomeRegion(originalRegion, false);
+    } else {
+      Services.prefs.clearUserPref("browser.search.region");
+    }
+  });
 }

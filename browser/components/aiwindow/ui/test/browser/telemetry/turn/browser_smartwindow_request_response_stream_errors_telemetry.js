@@ -4,13 +4,7 @@
 "use strict";
 
 describe("SmartWindowRequestResponseTelemetry", () => {
-  useRequestResponseTelemetry();
-
-  const originalOffline = Services.io.offline;
-
-  afterEach(() => {
-    Services.io.offline = originalOffline;
-  });
+  setupRequestResponseTelemetry();
 
   it("records fxaTokenUnavailable when FxA token is missing", async () => {
     sb.stub(openAIEngine, "build").resolves(makeFakeEngine());
@@ -51,29 +45,34 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     );
     sb.stub(AuthProvider, "getToken").resolves("mock-fxa-token");
 
+    const originalOffline = Services.io.offline;
     Services.io.offline = false;
-    win = await openAIWindow();
-    const browser = win.gBrowser.selectedBrowser;
+    try {
+      win = await openAIWindow();
+      const browser = win.gBrowser.selectedBrowser;
 
-    await typeInSmartbar(browser, "trigger connection failure");
-    await submitSmartbar(browser);
-    await TestUtils.waitForCondition(
-      () => Glean.smartWindow.modelResponse.testGetValue()?.length > 0,
-      "Wait for model_response event with connectionFailure"
-    );
+      await typeInSmartbar(browser, "trigger connection failure");
+      await submitSmartbar(browser);
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.modelResponse.testGetValue()?.length > 0,
+        "Wait for model_response event with connectionFailure"
+      );
 
-    const events = Glean.smartWindow.modelResponse.testGetValue();
-    Assert.equal(events.length, 1, "One model_response event was recorded");
-    Assert.equal(
-      events[0].extra.error,
-      "connectionFailure",
-      "model_response: error is connectionFailure"
-    );
-    Assert.equal(
-      Number(events[0].extra.http_status),
-      0,
-      "model_response: http_status is 0"
-    );
+      const events = Glean.smartWindow.modelResponse.testGetValue();
+      Assert.equal(events.length, 1, "One model_response event was recorded");
+      Assert.equal(
+        events[0].extra.error,
+        "connectionFailure",
+        "model_response: error is connectionFailure"
+      );
+      Assert.equal(
+        Number(events[0].extra.http_status),
+        0,
+        "model_response: http_status is 0"
+      );
+    } finally {
+      Services.io.offline = originalOffline;
+    }
   });
 
   it("records offline when streaming fails while the browser is offline", async () => {
@@ -87,29 +86,34 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     );
     sb.stub(AuthProvider, "getToken").resolves("mock-fxa-token");
 
+    const originalOffline = Services.io.offline;
     Services.io.offline = true;
-    win = await openAIWindow();
-    const browser = win.gBrowser.selectedBrowser;
+    try {
+      win = await openAIWindow();
+      const browser = win.gBrowser.selectedBrowser;
 
-    await typeInSmartbar(browser, "trigger offline error");
-    await submitSmartbar(browser);
-    await TestUtils.waitForCondition(
-      () => Glean.smartWindow.modelResponse.testGetValue()?.length > 0,
-      "Wait for model_response event with offline"
-    );
+      await typeInSmartbar(browser, "trigger offline error");
+      await submitSmartbar(browser);
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.modelResponse.testGetValue()?.length > 0,
+        "Wait for model_response event with offline"
+      );
 
-    const events = Glean.smartWindow.modelResponse.testGetValue();
-    Assert.equal(events.length, 1, "One model_response event was recorded");
-    Assert.equal(
-      events[0].extra.error,
-      "offline",
-      "model_response: error is offline"
-    );
-    Assert.equal(
-      Number(events[0].extra.http_status),
-      0,
-      "model_response: http_status is 0"
-    );
+      const events = Glean.smartWindow.modelResponse.testGetValue();
+      Assert.equal(events.length, 1, "One model_response event was recorded");
+      Assert.equal(
+        events[0].extra.error,
+        "offline",
+        "model_response: error is offline"
+      );
+      Assert.equal(
+        Number(events[0].extra.http_status),
+        0,
+        "model_response: http_status is 0"
+      );
+    } finally {
+      Services.io.offline = originalOffline;
+    }
   });
 
   it("records fastlyBlocked and http_status 406 on streaming 406", async () => {

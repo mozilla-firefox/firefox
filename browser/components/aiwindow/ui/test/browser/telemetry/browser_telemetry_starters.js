@@ -6,14 +6,25 @@
 let win;
 
 add_setup(async function () {
-  win = await openSharedAIWindow();
+  win = await openTelemetryWindow();
 });
 
 describe("Smartbar and starter telemetry", () => {
-  const sandbox = useSandbox();
+  let sandbox;
 
-  describe("without a model reply", () => {
-    useMockEngine();
+  beforeEach(() => {
+    sandbox = sinon.createSandbox();
+  });
+
+  afterEach(() => {
+    sandbox.restore();
+  });
+
+  describe("without a model", () => {
+    beforeEach(() => {
+      sandbox.stub(Chat, "fetchWithHistory").resolves();
+      sandbox.stub(openAIEngine, "build").resolves({});
+    });
 
     it("records a chat_submit event for a smartbar commit", async () => {
       const { browser, chatId } = await openTelemetryPage(win);
@@ -58,48 +69,40 @@ describe("Smartbar and starter telemetry", () => {
         "prompt selected event includes the starter type"
       );
     });
-  });
-
-  describe("with a resume card", () => {
-    let fetchWithHistory;
-
-    // The resume card's stubs replace AuthProvider.getToken, which a
-    // MockEngineManager stubs too.
-    beforeEach(() => {
-      fetchWithHistory = sandbox.stub(Chat, "fetchWithHistory").resolves();
-      sandbox.stub(openAIEngine, "build").resolves({});
-    });
-
-    const resume = useResumeActivityCard(() => win);
 
     it("records a quick_prompt_clicked event for a resume card", async () => {
-      const chatId = resume.aiWindow.conversationId.toString();
+      await testResumeActivityClick(
+        sandbox,
+        async ({ aiWindow, resumeCard }) => {
+          const chatId = aiWindow.conversationId.toString();
 
-      clickResumeCard(resume.resumeCard);
+          clickResumeCard(resumeCard);
 
-      const events = await waitForChatEvents(
-        Glean.smartWindow.quickPromptClicked,
-        chatId
-      );
-      Assert.equal(events.length, 1, "One prompt clicked event was recorded");
-      Assert.equal(
-        events[0].extra.location,
-        "fullpage",
-        "Resume card click records location fullpage"
-      );
-      Assert.equal(
-        events[0].extra.starter,
-        "true",
-        "Resume card click records starter true"
-      );
-      Assert.equal(
-        events[0].extra.starter_type,
-        "resume",
-        "Resume card click records starter_type resume"
-      );
-      await TestUtils.waitForCondition(
-        () => fetchWithHistory.calledOnce,
-        "Should generate a response for the resume-activity conversation"
+          const events = await waitForChatEvents(
+            Glean.smartWindow.quickPromptClicked,
+            chatId
+          );
+          Assert.equal(
+            events.length,
+            1,
+            "One prompt clicked event was recorded"
+          );
+          Assert.equal(
+            events[0].extra.location,
+            "fullpage",
+            "Resume card click records location fullpage"
+          );
+          Assert.equal(
+            events[0].extra.starter,
+            "true",
+            "Resume card click records starter true"
+          );
+          Assert.equal(
+            events[0].extra.starter_type,
+            "resume",
+            "Resume card click records starter_type resume"
+          );
+        }
       );
     });
   });
@@ -163,12 +166,20 @@ describe("Smartbar and starter telemetry", () => {
   });
 
   describe("with a mocked model", () => {
-    const mock = useMockEngine();
+    let mockEngineManager;
+
+    beforeEach(() => {
+      mockEngineManager = new MockEngineManager();
+    });
+
+    afterEach(async () => {
+      await mockEngineManager.cleanupMocks();
+    });
 
     it("records follow-up prompts as displayed and clicked", async () => {
       const { browser, aiWindow, chatId } = await openTelemetryPage(win);
       await dispatchSmartbarCommit(browser, "Hello", "chat");
-      await mock.engine.respondTo({
+      await mockEngineManager.respondTo({
         purpose: "chat",
         response: [
           "Here is my response.",
@@ -206,7 +217,7 @@ describe("Smartbar and starter telemetry", () => {
         "Follow-up clicked event includes the starter type"
       );
       await TestUtils.waitForCondition(
-        () => mock.engine.engines.get("chat").runRequests.size,
+        () => mockEngineManager.engines.get("chat").runRequests.size,
         "Follow-up click should submit a new request"
       );
     });
@@ -220,25 +231,22 @@ describe("Smartbar and starter telemetry", () => {
  * @param {boolean} pressed
  */
 async function dispatchMemoriesToggle(browser, pressed) {
-  const doc = browser.contentDocument;
-  const aiWindow = await waitForChange(
-    doc,
-    () => doc.querySelector("ai-window"),
-    "Wait for the ai-window element"
-  );
-  const smartbar = await TestUtils.waitForCondition(
-    () => aiWindow.smartbar,
-    "Wait for Smartbar to be rendered"
-  );
+  await SpecialPowers.spawn(browser, [pressed], async pressedState => {
+    const aiWindow = await ContentTaskUtils.waitForCondition(
+      () => content.document.querySelector("ai-window"),
+      "Wait for ai-window element"
+    );
+    const smartbar = await ContentTaskUtils.waitForCondition(
+      () => aiWindow.shadowRoot.querySelector("#ai-window-smartbar"),
+      "Wait for Smartbar to be rendered"
+    );
 
-  smartbar.dispatchEvent(
-    new browser.contentWindow.CustomEvent(
-      "aiwindow-memories-toggle:on-change",
-      {
-        detail: { pressed },
+    smartbar.dispatchEvent(
+      new content.CustomEvent("aiwindow-memories-toggle:on-change", {
+        detail: { pressed: pressedState },
         bubbles: true,
         composed: true,
-      }
-    )
-  );
+      })
+    );
+  });
 }

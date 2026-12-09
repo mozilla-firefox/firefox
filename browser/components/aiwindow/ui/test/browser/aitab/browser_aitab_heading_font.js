@@ -3,6 +3,12 @@
 
 "use strict";
 
+const { RemoteSettings } = ChromeUtils.importESModule(
+  "resource://services-settings/remote-settings.sys.mjs"
+);
+const { AITabStore } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs"
+);
 const { HEADING_FONT_RECORD_NAME } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/AITabHeadingFont.sys.mjs"
 );
@@ -37,9 +43,8 @@ let RECORD;
 let fontBytes;
 let pageSlug;
 
-useFilePrefs([[AITAB_PREF, true]]);
-
 add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [[AITAB_PREF, true]] });
   fontBytes = Uint8Array.fromBase64(TEST_FONT_BASE64).buffer;
 
   // Remote Settings checks cached files against the record's hash and size.
@@ -108,14 +113,11 @@ async function seedCollection(withRecord) {
  * renders without waiting for the font. This waits for the view event
  * before inspecting the heading.
  *
- * @param {object} [options]
- * @param {boolean} [options.expectFont] - Waits for the page to register the
- *   heading font, which it adds after rendering.
  * @returns {Promise<object>} faces: families registered on the document,
  *   used: families the h1 actually renders with, fontFamily: its CSS value,
  *   family: the heading font name from aitab-base.css.
  */
-async function openPageAndReadHeadingFont({ expectFont = false } = {}) {
+async function openPageAndReadHeadingFont() {
   Services.fog.testResetFOG();
   return BrowserTestUtils.withNewTab(
     `about:smartpage?page=${pageSlug}`,
@@ -124,7 +126,7 @@ async function openPageAndReadHeadingFont({ expectFont = false } = {}) {
         () => Glean.smartWindow.aitabView.testGetValue()?.length,
         "The view is recorded"
       );
-      return SpecialPowers.spawn(browser, [expectFont], async waitForFont => {
+      return SpecialPowers.spawn(browser, [], async () => {
         const page = content.document.querySelector("aitab-page");
         await ContentTaskUtils.waitForCondition(
           () => page.wrappedJSObject.status == "ready",
@@ -140,17 +142,6 @@ async function openPageAndReadHeadingFont({ expectFont = false } = {}) {
           [...content.document.fonts].map(face =>
             face.family.replace(/"/g, "")
           );
-        const family = content
-          .getComputedStyle(content.document.documentElement)
-          .getPropertyValue("--aitab-heading-font-family")
-          .trim()
-          .replace(/"/g, "");
-        if (waitForFont) {
-          await ContentTaskUtils.waitForCondition(
-            () => faceFamilies().includes(family),
-            "The page registers the heading font"
-          );
-        }
         await content.document.fonts.ready;
 
         const h1 = header.shadowRoot.querySelector("h1");
@@ -158,7 +149,11 @@ async function openPageAndReadHeadingFont({ expectFont = false } = {}) {
         range.selectNodeContents(h1);
         return {
           faces: faceFamilies(),
-          family,
+          family: content
+            .getComputedStyle(content.document.documentElement)
+            .getPropertyValue("--aitab-heading-font-family")
+            .trim()
+            .replace(/"/g, ""),
           used: InspectorUtils.getUsedFontFaces(range).map(
             face => face.CSSFamilyName
           ),
@@ -170,7 +165,6 @@ async function openPageAndReadHeadingFont({ expectFont = false } = {}) {
 }
 
 describe("AI Tab heading font", () => {
-  const sandbox = useSandbox();
   let download;
 
   beforeEach(async () => {
@@ -178,17 +172,17 @@ describe("AI Tab heading font", () => {
     await seedCollection(true);
     await client.attachments.deleteDownloaded(RECORD);
     // Stands in for the network fetch; each test decides what it returns.
-    download = sandbox.stub(client.attachments, "downloadAsBytes");
+    download = sinon.stub(client.attachments, "downloadAsBytes");
     download.callsFake(async () => fontBytes);
   });
 
-  describe("downloading", () => {
-    useTelemetry();
+  afterEach(() => {
+    download.restore();
+  });
 
+  describe("downloading", () => {
     it("downloads the font and renders the h1 with it", async () => {
-      const { faces, used, family } = await openPageAndReadHeadingFont({
-        expectFont: true,
-      });
+      const { faces, used, family } = await openPageAndReadHeadingFont();
 
       Assert.equal(download.callCount, 1, "The font is downloaded once");
       Assert.ok(
@@ -203,6 +197,7 @@ describe("AI Tab heading font", () => {
     });
 
     it("renders the page before the font finishes downloading", async () => {
+      Services.fog.testResetFOG();
       const { promise, resolve } = Promise.withResolvers();
       download.callsFake(() => promise);
 
@@ -271,13 +266,16 @@ describe("AI Tab heading font", () => {
       const generate = sinon
         .stub(AITab, "generateAITab")
         .resolves({ error: "test" });
-      onTestFinished(() => generate.restore());
-      await createAITab({}, {});
-      await TestUtils.waitForCondition(
-        () => download.callCount,
-        "The font downloads without a page being opened"
-      );
-      Assert.equal(download.callCount, 1, "The font is downloaded once");
+      try {
+        await createAITab({}, {});
+        await TestUtils.waitForCondition(
+          () => download.callCount,
+          "The font downloads without a page being opened"
+        );
+        Assert.equal(download.callCount, 1, "The font is downloaded once");
+      } finally {
+        generate.restore();
+      }
     });
 
     it("tries again on the next page after a failure", async () => {
@@ -291,7 +289,7 @@ describe("AI Tab heading font", () => {
       );
 
       download.callsFake(async () => fontBytes);
-      const second = await openPageAndReadHeadingFont({ expectFont: true });
+      const second = await openPageAndReadHeadingFont();
       Assert.deepEqual(
         second.used,
         [second.family],
@@ -317,15 +315,11 @@ describe("AI Tab heading font", () => {
     });
 
     it("uses fallback fonts when the download fails", async () => {
-      // The page doesn't wait for the font, so it can render first.
-      const attempted = Promise.withResolvers();
       download.callsFake(async () => {
-        attempted.resolve();
         throw new Error("Simulated network failure");
       });
 
       const { faces, family } = await openPageAndReadHeadingFont();
-      await attempted.promise;
 
       Assert.greater(download.callCount, 0, "The download was attempted");
       Assert.ok(!faces.includes(family), "No heading font is registered");
@@ -334,8 +328,8 @@ describe("AI Tab heading font", () => {
 
   describe("caching", () => {
     it("reuses the download for a second page in the session", async () => {
-      await openPageAndReadHeadingFont({ expectFont: true });
-      const second = await openPageAndReadHeadingFont({ expectFont: true });
+      await openPageAndReadHeadingFont();
+      const second = await openPageAndReadHeadingFont();
 
       Assert.equal(
         download.callCount,
@@ -350,7 +344,7 @@ describe("AI Tab heading font", () => {
     });
 
     it("serves the font from disk after a restart", async () => {
-      await openPageAndReadHeadingFont({ expectFont: true });
+      await openPageAndReadHeadingFont();
       await TestUtils.waitForCondition(
         () => client.attachments.cacheImpl.get(RECORD.id),
         "The download is written to the Remote Settings cache"
@@ -363,9 +357,7 @@ describe("AI Tab heading font", () => {
         throw new Error("Simulated network failure");
       });
 
-      const { used, family } = await openPageAndReadHeadingFont({
-        expectFont: true,
-      });
+      const { used, family } = await openPageAndReadHeadingFont();
 
       Assert.equal(download.callCount, 0, "The network is not used");
       Assert.deepEqual(

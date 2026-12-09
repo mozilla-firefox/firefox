@@ -19,17 +19,18 @@ add_setup(async function () {
 
 describe("Monitor button", () => {
   describe("in a Smart Window", () => {
+    let sandbox;
     let toggleMonitorPanel;
 
     beforeEach(() => {
+      sandbox = sinon.createSandbox();
       toggleMonitorPanel = sandbox.stub(MonitorPanel, "toggleMonitorPanel");
     });
 
     afterEach(() => {
+      sandbox.restore();
       getMonitorButton(win)?.removeAttribute("tabindex");
     });
-
-    const sandbox = useSandbox();
 
     it("toggles the monitor panel of its window when clicked", async () => {
       await promiseNavigateAndLoad(
@@ -113,11 +114,19 @@ describe("Monitor button", () => {
   });
 
   describe("in a Classic Window", () => {
+    let classicWin;
+
+    afterEach(async () => {
+      if (classicWin) {
+        await BrowserTestUtils.closeWindow(classicWin);
+        classicWin = null;
+      }
+    });
+
     it("is hidden", async () => {
-      const classicWin = await BrowserTestUtils.openNewBrowserWindow({
+      classicWin = await BrowserTestUtils.openNewBrowserWindow({
         openerWindow: null,
       });
-      onTestFinished(() => BrowserTestUtils.closeWindow(classicWin));
 
       Assert.ok(
         BrowserTestUtils.isHidden(getMonitorButton(classicWin)),
@@ -174,7 +183,15 @@ describe("Monitor button", () => {
   // The widget is not registered at all, and so stays out of the customize
   // palette, unless both the agent pref and its own toolbar pref are on.
   describe("while browser.smartwindow.agent.enabled is off", () => {
-    usePrefs([["browser.smartwindow.agent.enabled", false]]);
+    beforeEach(async () => {
+      await SpecialPowers.pushPrefEnv({
+        set: [["browser.smartwindow.agent.enabled", false]],
+      });
+    });
+
+    afterEach(async () => {
+      await SpecialPowers.popPrefEnv();
+    });
 
     it("is not registered", () => {
       assertNotRegistered("agent.enabled is off");
@@ -182,7 +199,15 @@ describe("Monitor button", () => {
   });
 
   describe("while browser.smartwindow.agent.toolbar.enabled is off", () => {
-    usePrefs([["browser.smartwindow.agent.toolbar.enabled", false]]);
+    beforeEach(async () => {
+      await SpecialPowers.pushPrefEnv({
+        set: [["browser.smartwindow.agent.toolbar.enabled", false]],
+      });
+    });
+
+    afterEach(async () => {
+      await SpecialPowers.popPrefEnv();
+    });
 
     it("is not registered", () => {
       assertNotRegistered("agent.toolbar.enabled is off");
@@ -190,10 +215,18 @@ describe("Monitor button", () => {
   });
 
   describe("while both agent prefs are off", () => {
-    usePrefs([
-      ["browser.smartwindow.agent.enabled", false],
-      ["browser.smartwindow.agent.toolbar.enabled", false],
-    ]);
+    beforeEach(async () => {
+      await SpecialPowers.pushPrefEnv({
+        set: [
+          ["browser.smartwindow.agent.enabled", false],
+          ["browser.smartwindow.agent.toolbar.enabled", false],
+        ],
+      });
+    });
+
+    afterEach(async () => {
+      await SpecialPowers.popPrefEnv();
+    });
 
     it("is not registered", () => {
       assertNotRegistered("both agent prefs are off");
@@ -205,7 +238,15 @@ describe("Monitor button", () => {
   // as the /watch command and the tasks page rather than offering a dead
   // button.
   describe("when no market covers the home region", () => {
-    usePrefs([[SUPPORTED_REGIONS_PREF, UNSUPPORTED_MARKETS]]);
+    beforeEach(async () => {
+      await SpecialPowers.pushPrefEnv({
+        set: [[SUPPORTED_REGIONS_PREF, UNSUPPORTED_MARKETS]],
+      });
+    });
+
+    afterEach(async () => {
+      await SpecialPowers.popPrefEnv();
+    });
 
     it("is not registered", () => {
       assertNotRegistered("no market covers the home region");

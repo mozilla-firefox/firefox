@@ -9,13 +9,20 @@ const { AgentUI } = ChromeUtils.importESModule(
 
 const SUPPORTED_REGIONS_PREF = "browser.smartwindow.agent.supportedRegions";
 
-useFilePrefs([[SUPPORTED_REGIONS_PREF, TEST_MARKETS]]);
+// Pin the home region to a supported one so the region gate doesn't depend on
+// where the test runs. The region-gate tests below override the pref.
+add_setup(async function () {
+  const originalRegion = Region.home;
+  Region._setHomeRegion(TEST_REGION, false);
+  await SpecialPowers.pushPrefEnv({
+    set: [[SUPPORTED_REGIONS_PREF, TEST_MARKETS]],
+  });
+  registerCleanupFunction(() => {
+    Region._setHomeRegion(originalRegion, false);
+  });
+});
 
 describe("the /watch command", () => {
-  // Pin the home region to a supported one so the region gate doesn't depend on
-  // where the test runs. The region-gate tests below override the pref.
-  useHomeRegion(TEST_REGION);
-
   describe("with the agent enabled", () => {
     let prefsPushed = false;
 
@@ -32,8 +39,6 @@ describe("the /watch command", () => {
         prefsPushed = false;
       }
     });
-
-    const sandbox = useSandbox();
 
     it("should prefill the condition with the text typed after the command", async () => {
       const { conversation, seeded, assistantMessages } =
@@ -85,13 +90,17 @@ describe("the /watch command", () => {
     // Only http(s) pages can be watched; internal pages, empty context, and
     // invalid URLs should be rejected with a message and seed no card.
     describe("on a page that can't be watched", () => {
+      let sandbox;
       let listMonitors;
 
       beforeEach(() => {
+        sandbox = sinon.createSandbox();
         listMonitors = sandbox.spy(MonitorAgent, "listMonitors");
       });
 
       afterEach(() => {
+        sandbox?.restore();
+        sandbox = null;
         listMonitors = null;
       });
 
@@ -219,34 +228,44 @@ describe("the /watch command", () => {
     });
 
     it("should refuse to create a task without a daily or weekly schedule", async () => {
-      const createMonitor = sandbox.spy(MonitorAgent, "createMonitor");
-      const { conversation } = makeConversationStub();
-      const message = {
-        content: {},
-        toolUIData: { properties: { agent: {} } },
-      };
+      const createMonitor = sinon.spy(MonitorAgent, "createMonitor");
 
-      const created = await AgentUI.handleCreateMonitor({
-        message,
-        updateData: {
-          condition: "new posts",
-          watchUrls: ["https://example.com/watches"],
-          schedule: { time: "09:00" },
-        },
-        conversation,
-      });
+      try {
+        const { conversation } = makeConversationStub();
+        const message = {
+          content: {},
+          toolUIData: { properties: { agent: {} } },
+        };
 
-      Assert.ok(
-        !created,
-        "A task without a daily or weekly schedule is refused"
-      );
-      Assert.ok(createMonitor.notCalled, "No monitor is created");
-      Assert.equal(message.content.l10nId, undefined, "No confirmation is set");
+        const created = await AgentUI.handleCreateMonitor({
+          message,
+          updateData: {
+            condition: "new posts",
+            watchUrls: ["https://example.com/watches"],
+            schedule: { time: "09:00" },
+          },
+          conversation,
+        });
+
+        Assert.ok(
+          !created,
+          "A task without a daily or weekly schedule is refused"
+        );
+        Assert.ok(createMonitor.notCalled, "No monitor is created");
+        Assert.equal(
+          message.content.l10nId,
+          undefined,
+          "No confirmation is set"
+        );
+      } finally {
+        createMonitor.restore();
+      }
     });
 
     it("should give a card created while checks are refused the check limit", async () => {
       const checkLimit = { until: Date.now() + 60000, reason: "throttle" };
-      sandbox.stub(MonitorAgent, "checkLimit").returns(checkLimit);
+      const originalCheckLimit = MonitorAgent.checkLimit;
+      MonitorAgent.checkLimit = () => checkLimit;
 
       const message = {
         id: "monitor-msg-limit",
@@ -260,27 +279,31 @@ describe("the /watch command", () => {
         resolvePendingToolConfirmation: () => false,
       };
 
-      const handled = await AgentUI.handleUpdate(
-        {
-          messageId: message.id,
-          toolCallId: "monitor-limit",
-          updateType: "create-watch",
-          updateData: {
-            condition: "the price drops",
-            watchUrls: ["https://example.com/product"],
-            schedule: { frequency: "daily", time: "09:00", weekday: 1 },
+      try {
+        const handled = await AgentUI.handleUpdate(
+          {
+            messageId: message.id,
+            toolCallId: "monitor-limit",
+            updateType: "create-watch",
+            updateData: {
+              condition: "the price drops",
+              watchUrls: ["https://example.com/product"],
+              schedule: { frequency: "daily", time: "09:00", weekday: 1 },
+            },
           },
-        },
-        conversation
-      );
+          conversation
+        );
 
-      Assert.ok(handled, "The create update is handled");
-      const { agent } = message.toolUIData.properties;
-      Assert.deepEqual(
-        agent.checkLimit,
-        checkLimit,
-        "A card created while checks are refused starts out holding the wait"
-      );
+        Assert.ok(handled, "The create update is handled");
+        const { agent } = message.toolUIData.properties;
+        Assert.deepEqual(
+          agent.checkLimit,
+          checkLimit,
+          "A card created while checks are refused starts out holding the wait"
+        );
+      } finally {
+        MonitorAgent.checkLimit = originalCheckLimit;
+      }
     });
   });
 
@@ -337,10 +360,16 @@ describe("the /watch command", () => {
   });
 
   describe("in a sidebar chat", () => {
-    const chat = useWatchableChat();
+    let chat;
 
     beforeEach(async () => {
+      chat = await openWatchableChat();
       await runWatchCommand(chat, "new posts");
+    });
+
+    afterEach(async () => {
+      await chat?.cleanup();
+      chat = null;
     });
 
     it("should tell the model the watch task was cancelled", async () => {
@@ -390,12 +419,10 @@ describe("the /watch command", () => {
         const chatContent = content.document.querySelector("ai-chat-content");
         const card = chatContent.shadowRoot.querySelector("agent-monitor-item");
         // Creating a task from the card expands it, which shows the pause button
-        await ContentTaskUtils.waitForMutationCondition(
-          card.shadowRoot,
-          { childList: true, subtree: true },
-          () => card.shadowRoot?.querySelector("#pause-button")
+        const pauseButton = await ContentTaskUtils.waitForCondition(
+          () => card.shadowRoot?.querySelector("#pause-button"),
+          "Waiting for the pause button"
         );
-        const pauseButton = card.shadowRoot.querySelector("#pause-button");
         pauseButton.click();
       });
       await waitForModelText(chat, " paused");
@@ -435,6 +462,7 @@ describe("the /watch command", () => {
   // for an explicit palette pick and for a `/watch` the user typed by hand.
   describe("in an unsupported region", () => {
     let prefsPushed = false;
+    let sandbox;
     let listMonitors;
 
     beforeEach(async () => {
@@ -446,10 +474,13 @@ describe("the /watch command", () => {
       });
       prefsPushed = true;
       await MonitorAgent._resetForTesting();
+      sandbox = sinon.createSandbox();
       listMonitors = sandbox.spy(MonitorAgent, "listMonitors");
     });
 
     afterEach(async () => {
+      sandbox?.restore();
+      sandbox = null;
       listMonitors = null;
       await MonitorAgent._resetForTesting();
       if (prefsPushed) {
@@ -457,8 +488,6 @@ describe("the /watch command", () => {
         prefsPushed = false;
       }
     });
-
-    const sandbox = useSandbox();
 
     it("should ignore a /watch picked from the palette", async () => {
       const { handled, assistantMessages, l10nMessages } = tryWatchCommand(
@@ -505,8 +534,8 @@ describe("the /watch command", () => {
 
   // A home region listed alongside others is still supported.
   describe("with the home region listed second", () => {
-    useHomeRegion("CA");
     let prefsPushed = false;
+    let originalRegion;
 
     beforeEach(async () => {
       await SpecialPowers.pushPrefEnv({
@@ -523,9 +552,15 @@ describe("the /watch command", () => {
       });
       prefsPushed = true;
       await MonitorAgent._resetForTesting();
+      originalRegion = Region.home;
+      Region._setHomeRegion("CA", false);
     });
 
     afterEach(async () => {
+      if (originalRegion !== undefined) {
+        Region._setHomeRegion(originalRegion, false);
+        originalRegion = undefined;
+      }
       await MonitorAgent._resetForTesting();
       if (prefsPushed) {
         await SpecialPowers.popPrefEnv();
@@ -556,6 +591,7 @@ describe("the /watch command", () => {
   // The agent pref gates the command independently of the region.
   describe("with the agent disabled", () => {
     let prefsPushed = false;
+    let sandbox;
     let listMonitors;
 
     beforeEach(async () => {
@@ -567,10 +603,13 @@ describe("the /watch command", () => {
       });
       prefsPushed = true;
       await MonitorAgent._resetForTesting();
+      sandbox = sinon.createSandbox();
       listMonitors = sandbox.spy(MonitorAgent, "listMonitors");
     });
 
     afterEach(async () => {
+      sandbox?.restore();
+      sandbox = null;
       listMonitors = null;
       await MonitorAgent._resetForTesting();
       if (prefsPushed) {
@@ -578,8 +617,6 @@ describe("the /watch command", () => {
         prefsPushed = false;
       }
     });
-
-    const sandbox = useSandbox();
 
     it("should be ignored", async () => {
       const { handled } = tryWatchCommand(
@@ -739,7 +776,7 @@ async function typeLocalizedWatchCommand(locale, keywords, value) {
     ],
   });
   await MonitorAgent._resetForTesting();
-  const restoreLocale = await setLocalizedWatchKeywords(locale, keywords);
+  const restoreLocale = await useLocalizedWatchKeywords(locale, keywords);
 
   try {
     const { conversation, seeded } = makeConversationStub();
@@ -764,7 +801,7 @@ async function typeLocalizedWatchCommand(locale, keywords, value) {
  * Waits for the chat to hold text meant for the model, so a follow-up isn't
  * sent before the card action has been recorded.
  *
- * @param {object} chat - Result of useWatchableChat
+ * @param {object} chat - Result of openWatchableChat
  * @param {string} text - Text expected in an assistant message body
  */
 async function waitForModelText(chat, text) {
@@ -781,14 +818,14 @@ async function waitForModelText(chat, text) {
  * Sends a follow-up message and returns the assistant turns of the history
  * the model received with it.
  *
- * @param {object} chat - Result of useWatchableChat
+ * @param {object} chat - Result of openWatchableChat
  * @returns {Promise<string>}
  */
 async function sendFollowUp(chat) {
-  const { sidebarBrowser, engine } = chat;
+  const { sidebarBrowser, mockEngineManager } = chat;
   await typeInSmartbar(sidebarBrowser, "What did I just do?");
   await submitSmartbar(sidebarBrowser);
-  const { request, respond } = await engine.captureRequest({
+  const { request, respond } = await mockEngineManager.captureRequest({
     purpose: "chat",
   });
   respond("Mock reply.");

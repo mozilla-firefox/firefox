@@ -1,8 +1,13 @@
-# Smart Window resume section and resume card tests.
 [DEFAULT]
+prefs = [
+  # A preloaded new tab can take the page openOnlyAIWindowTab opens.
+  "browser.newtab.preload=false",
+  # Popup animations take about a sixth of these files' runtime.
+  "ui.prefersReducedMotion=1",
+]
 support-files = [
   "head.js",
-  "../head-common.js",
+  "!/browser/components/aiwindow/ui/test/browser/head.js",
 ]
 
 ["browser_resume_card.js"]

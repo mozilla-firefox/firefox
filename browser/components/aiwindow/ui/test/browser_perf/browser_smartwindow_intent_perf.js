@@ -228,7 +228,7 @@ async function classifyOnce(browser) {
     async (text, timeoutMs) => {
       const aiWindow = content.document.querySelector("ai-window");
       const bar = await ContentTaskUtils.waitForCondition(() => {
-        const el = aiWindow.smartbar;
+        const el = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
         return el && el.inputField && el;
       }, "Wait for the smartbar");
 

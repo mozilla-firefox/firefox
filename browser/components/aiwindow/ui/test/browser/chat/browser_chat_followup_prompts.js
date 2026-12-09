@@ -3,10 +3,24 @@
 
 "use strict";
 
+/* import-globals-from ../head.js */
+Services.scriptloader.loadSubScript(
+  new URL("../head.js", getRootDirectory(gTestPath)).href,
+  this
+);
+
 const FOLLOW_UPS = ["What do cats eat?", "Why do cats purr?"];
 
 describe("chat follow-up suggestions", () => {
+  afterEach(async () => {
+    await SpecialPowers.flushPrefEnv();
+  });
+
   it("shows the follow-up prompts after an assistant reply", async () => {
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.smartwindow.enabled", true]],
+    });
+
     await BrowserTestUtils.withNewTab("about:aichatcontent", async browser => {
       const labels = await SpecialPowers.spawn(
         browser,

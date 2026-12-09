@@ -1,12 +1,9 @@
-# Smart Window get_page_content tool failure and page metadata tests.
 [DEFAULT]
 support-files = [
   "head.js",
-  "../head-common.js",
+  "!/browser/components/aiwindow/ui/test/browser/head.js",
 ]
 
 ["browser_get_page_content_errors.js"]
 
 ["browser_get_page_content_metadata.js"]
-
-["browser_smartwindow_get_page_content_timeout.js"]

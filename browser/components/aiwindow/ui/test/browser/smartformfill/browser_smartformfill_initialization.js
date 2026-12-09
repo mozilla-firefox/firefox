@@ -19,13 +19,13 @@ async function prepareSmartFormFillActor(browser) {
   await actor.sendQuery("SmartFormFill:GetFocusedForm");
 }
 
-async function captureClassificationRequest(win, selector, engine) {
+async function captureClassificationRequest(win, selector, mockEngineManager) {
   const { browser, popup } = await openLoadingAutocomplete(win, selector);
 
   try {
     const { requestDataBySchema } = await waitForMetadataAndUpdatedRow(
       popup,
-      engine,
+      mockEngineManager,
       [FIELD_CLASSIFICATION_SCHEMA, RELEVANT_TABS_SCHEMA],
       null,
       []
@@ -39,14 +39,25 @@ async function captureClassificationRequest(win, selector, engine) {
 describe("Smart Form Fill initialization", () => {
   describe("outside a Smart Window", () => {
     let normalTab;
-    usePrefs([
-      [SMART_FORM_FILL_PREF, true],
-      // Keep being outside a Smart Window the only reason to not register.
-      [MIN_FORM_FIELDS_PREF, 1],
-    ]);
 
     beforeEach(async () => {
-      normalTab = await useTabs().open(INITIAL_FORM_URL);
+      await SpecialPowers.pushPrefEnv({
+        set: [
+          [SMART_FORM_FILL_PREF, true],
+          // Keep being outside a Smart Window the only reason to not register.
+          [MIN_FORM_FIELDS_PREF, 1],
+        ],
+      });
+      normalTab = await BrowserTestUtils.openNewForegroundTab(
+        gBrowser,
+        INITIAL_FORM_URL
+      );
+    });
+
+    afterEach(async () => {
+      await BrowserTestUtils.removeTab(normalTab);
+      normalTab = null;
+      await SpecialPowers.popPrefEnv();
     });
 
     it("does not register fields", async () => {
@@ -62,27 +73,53 @@ describe("Smart Form Fill initialization", () => {
   });
 
   describe("inside a Smart Window", () => {
-    const context = useSmartFormFillAutocompleteTest();
     let browser;
-    let engine;
+    let context;
+    let mockEngineManager;
     let win;
 
     beforeEach(async () => {
-      ({ engine, win } = context);
+      context = await setupSmartFormFillAutocompleteTest();
+      ({ mockEngineManager, win } = context);
       browser = win.gBrowser.selectedBrowser;
     });
 
+    afterEach(async () => {
+      await cleanupSmartFormFillAutocompleteTest(context);
+      browser = null;
+      context = null;
+      mockEngineManager = null;
+      win = null;
+    });
+
     describe("in a disallowed region", () => {
-      useHomeRegion("ZZ");
-      usePrefs([
-        [
-          "browser.smartwindow.smartformfill.supportedRegions",
-          '[["*",["*"]],["!ZZ",["*"]]]',
-        ],
-      ]);
+      let originalRegion = null;
+      let prefEnvPushed = false;
 
       beforeEach(async () => {
+        originalRegion = Region.home;
+        Region._setHomeRegion("ZZ", false);
+        await SpecialPowers.pushPrefEnv({
+          set: [
+            [
+              "browser.smartwindow.smartformfill.supportedRegions",
+              '[["*",["*"]],["!ZZ",["*"]]]',
+            ],
+          ],
+        });
+        prefEnvPushed = true;
         await promiseNavigateAndLoad(browser, INITIAL_FORM_URL);
+      });
+
+      afterEach(async () => {
+        if (prefEnvPushed) {
+          prefEnvPushed = false;
+          await SpecialPowers.popPrefEnv();
+        }
+        if (originalRegion !== null) {
+          Region._setHomeRegion(originalRegion, false);
+          originalRegion = null;
+        }
       });
 
       it("does not register fields", async () => {
@@ -102,7 +139,7 @@ describe("Smart Form Fill initialization", () => {
         const request = await captureClassificationRequest(
           win,
           "#first-name",
-          engine
+          mockEngineManager
         );
         const fields = new Map(
           request.fields.map(field => [field.name, field])
@@ -168,7 +205,7 @@ describe("Smart Form Fill initialization", () => {
         const request = await captureClassificationRequest(
           win,
           "#text",
-          engine
+          mockEngineManager
         );
 
         Assert.deepEqual(
@@ -184,7 +221,7 @@ describe("Smart Form Fill initialization", () => {
         const request = await captureClassificationRequest(
           win,
           "#empty-email",
-          engine
+          mockEngineManager
         );
         const populatedField = request.fields.find(
           field => field.name === "populatedName"
@@ -207,12 +244,12 @@ describe("Smart Form Fill initialization", () => {
         const contactRequest = await captureClassificationRequest(
           win,
           "#full-name",
-          engine
+          mockEngineManager
         );
         const addressRequest = await captureClassificationRequest(
           win,
           "#address",
-          engine
+          mockEngineManager
         );
 
         Assert.deepEqual(
@@ -238,7 +275,7 @@ describe("Smart Form Fill initialization", () => {
         const request = await captureClassificationRequest(
           win,
           "#unowned-email",
-          engine
+          mockEngineManager
         );
         const fields = new Map(
           request.fields.map(field => [field.name, field])

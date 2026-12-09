@@ -14,8 +14,12 @@ const { FORM_REVIEW_ERRORS, FORM_REVIEW_STATES } = ChromeUtils.importESModule(
 );
 
 /**
- * @typedef {AIWindowTestPage} FormReviewTestContext The page a review test
- *   runs in, whose `engine` is its mock engine.
+ * @typedef {object} FormReviewTestContext
+ * @property {string} originalRegion - Region to restore during cleanup.
+ * @property {MockEngineManager} mockEngineManager - Manager for mocked model
+ *   requests.
+ * @property {Window|null} win - AI Window used by the test.
+ * @property {boolean} prefEnvPushed - Whether the test pref was pushed.
  */
 
 /**
@@ -110,17 +114,17 @@ function respondToFormReviewMetadataRequest(schemaName, requestData, respond) {
 /**
  * Resolves pending per-form metadata requests.
  *
- * @param {MockEngineManager} engine - Manager containing pending
+ * @param {MockEngineManager} mockEngineManager - Manager containing pending
  *   model requests.
  * @returns {void}
  */
-function respondToPendingFormReviewMetadataRequests(engine) {
-  const purposeEngine = engine.engines.get(SMART_FORM_FILL_MODEL_PURPOSE);
-  if (!purposeEngine) {
+function respondToPendingFormReviewMetadataRequests(mockEngineManager) {
+  const engine = mockEngineManager.engines.get(SMART_FORM_FILL_MODEL_PURPOSE);
+  if (!engine) {
     return;
   }
 
-  for (const [requestId, { request }] of [...purposeEngine.runRequests]) {
+  for (const [requestId, { request }] of [...engine.runRequests]) {
     const schemaName = getModelRequestSchema(request);
     if (
       schemaName !== FIELD_CLASSIFICATION_SCHEMA &&
@@ -132,7 +136,7 @@ function respondToPendingFormReviewMetadataRequests(engine) {
     respondToFormReviewMetadataRequest(
       schemaName,
       getModelRequestData(request),
-      response => purposeEngine.respond(requestId, response)
+      response => engine.respond(requestId, response)
     );
   }
 }
@@ -141,15 +145,15 @@ function respondToPendingFormReviewMetadataRequests(engine) {
  * Captures the next request for a schema, resolving intervening metadata
  * requests required by the production flow.
  *
- * @param {MockEngineManager} engine - Manager used to capture the
+ * @param {MockEngineManager} mockEngineManager - Manager used to capture the
  *   request.
  * @param {string} expectedSchema - Schema of the request to return.
  * @returns {Promise<{request: FormReviewModelRequest, respond: (response: string) => void}>}
  *   Captured request and its response callback.
  */
-async function captureFormReviewRequest(engine, expectedSchema) {
+async function captureFormReviewRequest(mockEngineManager, expectedSchema) {
   while (true) {
-    const captured = await engine.captureRequest({
+    const captured = await mockEngineManager.captureRequest({
       purpose: SMART_FORM_FILL_MODEL_PURPOSE,
     });
     const schemaName = getModelRequestSchema(captured.request);
@@ -180,12 +184,12 @@ async function captureFormReviewRequest(engine, expectedSchema) {
  *
  * @param {Window} win - AI Window containing the form tab.
  * @param {string} selector - Selector for the form field to focus.
- * @param {MockEngineManager} engine - Manager containing metadata
+ * @param {MockEngineManager} mockEngineManager - Manager containing metadata
  *   requests started by focusing the field.
  * @returns {Promise<{browser: MozBrowser, item: Element}>} Form browser and
  *   Smart Form Fill autocomplete item.
  */
-async function getFormReviewAutocomplete(win, selector, engine) {
+async function getFormReviewAutocomplete(win, selector, mockEngineManager) {
   const browser = win.gBrowser.selectedBrowser;
   const popup = browser.autoCompletePopup;
 
@@ -202,16 +206,19 @@ async function getFormReviewAutocomplete(win, selector, engine) {
 
   let item = popup.querySelector('[originaltype="smartFormFill"]');
   if (!item) {
-    item = await waitForChange(
+    item = await BrowserTestUtils.waitForMutationCondition(
       popup.richlistbox,
-      () => popup.querySelector('[originaltype="smartFormFill"]'),
-      "The Smart Form Fill autocomplete row"
+      {
+        childList: true,
+        subtree: true,
+      },
+      () => popup.querySelector('[originaltype="smartFormFill"]')
     );
   }
 
   let row;
   await TestUtils.waitForCondition(() => {
-    respondToPendingFormReviewMetadataRequests(engine);
+    respondToPendingFormReviewMetadataRequests(mockEngineManager);
     item = popup.querySelector('[originaltype="smartFormFill"]');
     row = item?.querySelector("autocomplete-row-item");
     return row && !row.loading;
@@ -244,59 +251,94 @@ async function openTabAndWaitForTabList(win, url) {
 }
 
 /**
- * Gives each test in the enclosing `describe` an AI Window, source tab, and
- * form tab ready for a review test, and a mocked engine. Restores mocks,
- * closes the AI Window, and restores the original region after the test.
+ * Creates an AI Window, source tab, and form tab ready for a review test.
  *
- * @returns {FormReviewTestContext} The running test's context.
+ * @returns {Promise<FormReviewTestContext>} Initialized test context.
  */
-function useFormReviewTest() {
-  useHomeRegion("US");
+async function setupFormReviewTest() {
+  const context = {
+    originalRegion: Region.home,
+    mockEngineManager: new MockEngineManager(),
+    win: null,
+    prefEnvPushed: false,
+  };
 
-  beforeEach(() => {
+  try {
+    Region._setHomeRegion("US", false);
+
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        [SMART_FORM_FILL_PREF, true],
+        // The test forms are smaller than the minimum the feature ships with.
+        [MIN_FORM_FIELDS_PREF, 1],
+      ],
+    });
+    context.prefEnvPushed = true;
+
     _setRemoteClientForTesting({
       get: async () => [
         ...MOCK_RS_RECORDS,
         ...SMART_FORM_FILL_REMOTE_SETTINGS_RECORDS,
       ],
     });
-  });
 
-  afterEach(() => {
-    _setRemoteClientForTesting({
-      get: async () => MOCK_RS_RECORDS,
-    });
-  });
+    context.win = await openAIWindow();
 
-  const page = useAIWindowPerTest({
-    engine: true,
-    prefs: [
-      [SMART_FORM_FILL_PREF, true],
-      // The test forms are smaller than the minimum the feature ships with.
-      [MIN_FORM_FIELDS_PREF, 1],
-    ],
-  });
+    await openTabAndWaitForTabList(context.win, SOURCE_URL);
+    await openTabAndWaitForTabList(context.win, FORM_URL);
 
-  beforeEach(async () => {
-    await openTabAndWaitForTabList(page.win, SOURCE_URL);
-    await openTabAndWaitForTabList(page.win, FORM_URL);
-
-    const sidebarBrowser = await waitForChange(
-      page.win.document.documentElement,
-      () => page.win.document.getElementById("ai-window-browser"),
-      "The Smart Window sidebar"
+    const sidebarBrowser = await BrowserTestUtils.waitForMutationCondition(
+      context.win.document.documentElement,
+      {
+        childList: true,
+        subtree: true,
+      },
+      () => context.win.document.getElementById("ai-window-browser")
     );
 
     await Promise.all([
       getAichatBrowser(sidebarBrowser),
-      page.engine.respondTo({
+      context.mockEngineManager.respondTo({
         purpose: "convo-starters-sidebar",
         response: "Test conversation starter",
       }),
     ]);
-  });
 
-  return page;
+    return context;
+  } catch (error) {
+    await cleanupFormReviewTest(context);
+    throw error;
+  }
+}
+
+/**
+ * Restores mocks, closes the AI Window, and restores the original region.
+ *
+ * @param {FormReviewTestContext|null|undefined} context - Context to clean up.
+ * @returns {Promise<void>}
+ */
+async function cleanupFormReviewTest(context) {
+  if (!context) {
+    return;
+  }
+
+  _setRemoteClientForTesting({
+    get: async () => MOCK_RS_RECORDS,
+  });
+  await context.mockEngineManager.cleanupMocks();
+
+  try {
+    if (context.win && !context.win.closed) {
+      await BrowserTestUtils.closeWindow(context.win);
+    }
+  } finally {
+    if (context.prefEnvPushed) {
+      await SpecialPowers.popPrefEnv();
+      context.prefEnvPushed = false;
+    }
+
+    Region._setHomeRegion(context.originalRegion, false);
+  }
 }
 
 /**
@@ -312,11 +354,21 @@ async function waitForFormReviewState(reviewBrowser, expectedState) {
       content.document.querySelector("ai-sff-form-review")
     );
 
-    await ContentTaskUtils.waitForMutationCondition(
-      Cu.unwaiveXrays(review.renderRoot),
-      { attributes: true, childList: true, subtree: true },
-      () => review.state === state
-    );
+    if (review.state !== state) {
+      await new Promise(resolve => {
+        const observer = new content.MutationObserver(() => {
+          if (review.state === state) {
+            observer.disconnect();
+            resolve();
+          }
+        });
+        observer.observe(review.renderRoot, {
+          attributes: true,
+          childList: true,
+          subtree: true,
+        });
+      });
+    }
 
     await review.updateComplete;
     await ContentTaskUtils.waitForCondition(
@@ -413,10 +465,9 @@ async function activateFormReviewButton(reviewBrowser, l10nId) {
         throw new Error(`Could not find form review button "${id}"`);
       }
 
-      await ContentTaskUtils.waitForMutationCondition(
-        Cu.unwaiveXrays(button),
-        { attributes: true, attributeFilter: ["disabled"] },
-        () => !button.disabled
+      await ContentTaskUtils.waitForCondition(
+        () => !button.disabled,
+        `Waiting for form review button "${id}" to be enabled`
       );
 
       const rect = button.buttonEl.getBoundingClientRect();
@@ -586,7 +637,7 @@ async function openFormReview(context) {
   const { browser, item } = await getFormReviewAutocomplete(
     context.win,
     "#email",
-    context.engine
+    context.mockEngineManager
   );
   const dialogManager = context.win.gBrowser
     .getTabDialogBox(browser)
@@ -595,9 +646,7 @@ async function openFormReview(context) {
   const row = item.querySelector("autocomplete-row-item");
 
   EventUtils.synthesizeMouseAtCenter(row, { type: "mousemove" }, context.win);
-  await waitForAttribute(
-    item,
-    "selected",
+  await TestUtils.waitForCondition(
     () => item.hasAttribute("selected"),
     "Waiting for the Smart Form Fill row to be pointer-selected"
   );
@@ -646,16 +695,16 @@ function waitForFormReviewClose(win, dialog) {
 /**
  * Responds to value generation using fields supplied by the test.
  *
- * @param {MockEngineManager} engine - Manager used to capture the
+ * @param {MockEngineManager} mockEngineManager - Manager used to capture the
  *   value-generation request.
  * @param {FormReviewGeneratedFieldInput[]} fields - Generated field data to
  *   return from the model.
  * @returns {Promise<Array<FormReviewGeneratedFieldInput & {id: string}>>}
  *   Generated fields joined with their requested field IDs.
  */
-async function respondWithGeneratedFields(engine, fields) {
+async function respondWithGeneratedFields(mockEngineManager, fields) {
   const { request, respond } = await captureFormReviewRequest(
-    engine,
+    mockEngineManager,
     FORM_VALUES_SCHEMA
   );
   const requestData = getModelRequestData(request);

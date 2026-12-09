@@ -26,14 +26,22 @@ const NAME_5 = { title: "Name 5", condition: "Thing 5" };
 const NAME_6 = { title: "Name 6", condition: "Thing 6" };
 
 describe("Write it for me on a create card", () => {
+  let tab;
   let browser;
 
   beforeEach(async () => {
-    const tab = await useTabs().open(TEST_PAGE);
+    tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PAGE);
     browser = tab.linkedBrowser;
     await SpecialPowers.spawn(browser, [], async () => {
       await content.customElements.whenDefined("agent-monitor-item");
     });
+  });
+
+  afterEach(() => {
+    if (tab) {
+      BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
+      tab = null;
+    }
   });
 
   describe("with a page to watch", () => {

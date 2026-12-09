@@ -10,9 +10,10 @@ describe("Smart Form Fill mutations", () => {
   let browser;
   let initialFields;
   let initialFormId;
-  const testContext = useSmartFormFillAutocompleteTest();
+  let testContext;
 
   beforeEach(async () => {
+    testContext = await setupSmartFormFillAutocompleteTest();
     browser = testContext.win.gBrowser.selectedBrowser;
 
     await promiseNavigateAndLoad(browser, MUTATION_TEST_URL);
@@ -26,6 +27,13 @@ describe("Smart Form Fill mutations", () => {
 
     initialFormId = initialFormData.id;
     initialFields = getFieldsByName(initialFormData);
+  });
+
+  afterEach(async () => {
+    if (testContext) {
+      await cleanupSmartFormFillAutocompleteTest(testContext);
+      testContext = null;
+    }
   });
 
   it("detects a field added to an existing form", async () => {
@@ -147,23 +155,26 @@ describe("Smart Form Fill mutations", () => {
   it("removes an empty form before registering new fields", async () => {
     const actor = getSmartFormFillActor(browser);
     const receiveMessageSpy = sinon.spy(actor, "receiveMessage");
-    onTestFinished(() => receiveMessageSpy.restore());
 
-    await SpecialPowers.spawn(browser, [], () => {
-      content.document.querySelector("#profile-form").replaceChildren();
-    });
+    try {
+      await SpecialPowers.spawn(browser, [], () => {
+        content.document.querySelector("#profile-form").replaceChildren();
+      });
 
-    await TestUtils.waitForCondition(
-      () =>
-        receiveMessageSpy.getCalls().some(({ args: [{ data, name }] }) => {
-          return (
-            name === "SmartFormFill:FormUpdate" &&
-            Array.isArray(data) &&
-            data.every(formData => formData.id !== initialFormId)
-          );
-        }),
-      "Smart Form Fill should report that the emptied form was removed"
-    );
+      await TestUtils.waitForCondition(
+        () =>
+          receiveMessageSpy.getCalls().some(({ args: [{ data, name }] }) => {
+            return (
+              name === "SmartFormFill:FormUpdate" &&
+              Array.isArray(data) &&
+              data.every(formData => formData.id !== initialFormId)
+            );
+          }),
+        "Smart Form Fill should report that the emptied form was removed"
+      );
+    } finally {
+      receiveMessageSpy.restore();
+    }
 
     await SpecialPowers.spawn(browser, [], () => {
       const form = content.document.querySelector("#profile-form");
@@ -342,11 +353,11 @@ describe("Smart Form Fill mutations", () => {
   });
 
   describe("when the form meets the minimum field requirement", () => {
-    // Raise the minimum past what the form has, so it starts out unoffered.
-    usePrefs([[MIN_FORM_FIELDS_PREF, 3]]);
-
     beforeEach(async () => {
       const actor = getSmartFormFillActor(browser);
+
+      // Raise the minimum past what the form has, so it starts out unoffered.
+      await SpecialPowers.pushPrefEnv({ set: [[MIN_FORM_FIELDS_PREF, 3]] });
 
       Assert.equal(
         await actor.sendQuery("SmartFormFill:GetFocusedForm"),
@@ -361,6 +372,10 @@ describe("Smart Form Fill mutations", () => {
 
         content.document.querySelector("#profile-form").append(input);
       });
+    });
+
+    afterEach(async () => {
+      await SpecialPowers.popPrefEnv();
     });
 
     it("offers a form", async () => {
@@ -382,11 +397,11 @@ describe("Smart Form Fill mutations", () => {
   describe("when too few of the form's fields are visible", () => {
     let actor;
 
-    // The form has exactly the minimum, so hiding one field takes it below.
-    usePrefs([[MIN_FORM_FIELDS_PREF, 2]]);
-
     beforeEach(async () => {
       actor = getSmartFormFillActor(browser);
+
+      // The form has exactly the minimum, so hiding one field takes it below.
+      await SpecialPowers.pushPrefEnv({ set: [[MIN_FORM_FIELDS_PREF, 2]] });
 
       Assert.equal(
         (await actor.sendQuery("SmartFormFill:GetFocusedForm"))?.id,
@@ -397,6 +412,10 @@ describe("Smart Form Fill mutations", () => {
       await SpecialPowers.spawn(browser, [], () => {
         content.document.querySelector("#email").style.display = "none";
       });
+    });
+
+    afterEach(async () => {
+      await SpecialPowers.popPrefEnv();
     });
 
     it("stops offering the form", async () => {

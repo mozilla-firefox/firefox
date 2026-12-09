@@ -3,6 +3,13 @@
 
 "use strict";
 
+const { sanitizeUntrustedContent } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs"
+);
+const { PageExtractorParent } = ChromeUtils.importESModule(
+  "resource://gre/actors/PageExtractorParent.sys.mjs"
+);
+
 const RECIPE_URL =
   getRootDirectory(gTestPath).replace(
     "chrome://mochitests/content",
@@ -23,17 +30,15 @@ function actionsJSON(actions) {
 /**
  * Sets the prompt pref and returns the user message the chat model gets.
  *
- * @param {MockEngineManager} mockEngine
  * @param {?string} prompt - null for the default prompt.
  * @returns {Promise<{content: string, respond: Function}>}
  */
-async function capturePrompt(mockEngine, prompt) {
+async function capturePrompt(prompt) {
   await SpecialPowers.pushPrefEnv(
     prompt === null
       ? { clear: [[PROMPT_PREF]] }
       : { set: [[PROMPT_PREF, prompt]] }
   );
-  promptPushed = true;
   const { request, respond } = await mockEngine.captureRequest({
     purpose: "chat",
   });
@@ -43,7 +48,7 @@ async function capturePrompt(mockEngine, prompt) {
 
 let win;
 let tab;
-let promptPushed = false;
+let mockEngine;
 
 add_setup(async function () {
   ({ win, tab } = await openToolbarWindow());
@@ -54,24 +59,23 @@ add_setup(async function () {
 });
 
 describe("Smart actions toolbar prompt", () => {
-  const mock = useMockEngine();
+  let sandbox;
 
   beforeEach(async () => {
+    mockEngine = new MockEngineManager();
+    sandbox = sinon.createSandbox();
     // Same page, so this resets it without the toolbar requesting again.
     await loadInTab(tab, RECIPE_URL);
   });
 
   afterEach(async () => {
-    if (promptPushed) {
-      promptPushed = false;
-      await SpecialPowers.popPrefEnv();
-    }
+    sandbox.restore();
+    await SpecialPowers.popPrefEnv();
     for (const added of win.gBrowser.tabs.filter(t => t != tab)) {
-      BrowserTestUtils.removeTab(added, { skipSessionStore: true });
+      BrowserTestUtils.removeTab(added);
     }
+    await mockEngine.cleanupMocks();
   });
-
-  const sandbox = useSandbox();
 
   it("fills a prompt with limited page text and other tabs", async () => {
     const otherTab = BrowserTestUtils.addTab(win.gBrowser, OTHER_URL);
@@ -81,7 +85,6 @@ describe("Smart actions toolbar prompt", () => {
     );
 
     const { content, respond } = await capturePrompt(
-      mock.engine,
       "Ideas for {title}{#page_text}\nText: {page_text|10}{/page_text}" +
         "{#open_tabs}\nTabs:\n{open_tabs|1}{/open_tabs}"
     );
@@ -101,8 +104,7 @@ describe("Smart actions toolbar prompt", () => {
         ["chat", "One more than the action count"],
       ])
     );
-    await waitForToolbar(
-      win,
+    await TestUtils.waitForCondition(
       () => toolbarLabels(win).length,
       "Waiting for the custom actions"
     );
@@ -118,7 +120,7 @@ describe("Smart actions toolbar prompt", () => {
     const submit = sandbox
       .stub(AIWindowUI, "submitToNewSidebarChat")
       .resolves();
-    const { respond } = await capturePrompt(mock.engine, "Suggest for {url}");
+    const { respond } = await capturePrompt("Suggest for {url}");
     respond(
       actionsJSON([
         ["search", "chili restaurants near me", "chili recipe pdf"],
@@ -127,8 +129,7 @@ describe("Smart actions toolbar prompt", () => {
         ["chat", "How spicy is this chili?", "Summarize my other tabs"],
       ])
     );
-    await waitForToolbar(
-      win,
+    await TestUtils.waitForCondition(
       () => toolbarLabels(win).length,
       "Waiting for the actions"
     );
@@ -161,7 +162,6 @@ describe("Smart actions toolbar prompt", () => {
 
   it("jumps to a section the page links to or to text on it", async () => {
     const { content, respond } = await capturePrompt(
-      mock.engine,
       "Sections:{#page_anchors}\n{page_anchors}{/page_anchors}"
     );
     Assert.equal(
@@ -175,8 +175,7 @@ describe("Smart actions toolbar prompt", () => {
         ["jump", "Jump to the toppings", " sharp  CHEDDAR "],
       ])
     );
-    await waitForToolbar(
-      win,
+    await TestUtils.waitForCondition(
       () => toolbarLabels(win).length,
       "Waiting for the actions"
     );
@@ -189,8 +188,10 @@ describe("Smart actions toolbar prompt", () => {
       "The jump shows the arrow icon"
     );
     const waitForScroll = description =>
-      SpecialPowers.spawn(tab.linkedBrowser, [description], desc =>
-        ContentTaskUtils.waitForCondition(() => content.scrollY > 0, desc)
+      TestUtils.waitForCondition(
+        () =>
+          SpecialPowers.spawn(tab.linkedBrowser, [], () => content.scrollY > 0),
+        description
       );
 
     anchorButton.click();
@@ -214,7 +215,7 @@ describe("Smart actions toolbar prompt", () => {
   });
 
   it("reads the page text for the default prompt", async () => {
-    const { content } = await capturePrompt(mock.engine, null);
+    const { content } = await capturePrompt(null);
     Assert.stringContains(
       content,
       "Simmer the beans with smoked paprika for an hour.",
@@ -225,7 +226,6 @@ describe("Smart actions toolbar prompt", () => {
   it("only reads what a prompt uses", async () => {
     const getText = sandbox.spy(PageExtractorParent.prototype, "getText");
     const { content } = await capturePrompt(
-      mock.engine,
       "Suggest {n} for {url} on {date}{#open_tabs} and {open_tabs}{/open_tabs}"
     );
     Assert.equal(

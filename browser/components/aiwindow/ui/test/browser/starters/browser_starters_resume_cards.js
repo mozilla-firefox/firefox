@@ -5,15 +5,23 @@
 
 let win;
 
-useFilePrefs(MEMORIES_OFF_PREFS);
-
 add_setup(async function () {
+  await pushStarterPrefs();
   win = await openSharedAIWindow();
 });
 
 describe("Full page starter prompts", () => {
-  usePrefs(MEMORIES_ON_PREFS);
-  const sandbox = useSandbox();
+  let sandbox;
+
+  beforeEach(async () => {
+    sandbox = sinon.createSandbox();
+    await SpecialPowers.pushPrefEnv({ set: MEMORIES_ON_PREFS });
+  });
+
+  afterEach(async () => {
+    sandbox.restore();
+    await SpecialPowers.popPrefEnv();
+  });
 
   it("render while the resume cards are pending", async () => {
     // The resume gate refreshes memories first. Leave that pending so the

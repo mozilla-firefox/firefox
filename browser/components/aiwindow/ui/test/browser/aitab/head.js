@@ -3,9 +3,9 @@
 
 "use strict";
 
-/* import-globals-from ../head-common.js */
+/* import-globals-from ../head.js */
 Services.scriptloader.loadSubScript(
-  new URL("head-common.js", getRootDirectory(gTestPath)).href,
+  "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/head.js",
   this
 );
 
@@ -101,57 +101,88 @@ async function selectTabs(win, tabs) {
 }
 
 /**
- * Shares one Smart Window among the tests of the enclosing `describe`, as
- * `useSharedAIWindow()` does, with AITab and its menus enabled before it opens.
+ * Open an AI Window for AITab tests, with AITab enabled, sign-in skipped and
+ * the model engine mocked. Call the returned cleanup function to undo all of
+ * it, including closing the window.
  *
- * @param {object} [options] - As for `useSharedAIWindow()`.
- * @returns {AIWindowTestPage}
+ * @returns {Promise<{win: Window, mockEngineManager: MockEngineManager, cleanup: Function}>}
  */
-function useSharedAITabWindow(options) {
-  useFilePrefs([
-    ["browser.smartwindow.aitab.enabled", true],
-    ["browser.smartwindow.aitab.menus", true],
-  ]);
-  // The prompts head-common.js mocks lack the ones generateAITab loads.
-  add_setup(() => {
-    _setRemoteClientForTesting({
-      get: async () => [...MOCK_RS_RECORDS, ...AITAB_GENERATION_RECORDS],
-    });
-    registerCleanupFunction(() =>
-      _setRemoteClientForTesting({ get: async () => MOCK_RS_RECORDS })
-    );
+async function openAITabTestWindow() {
+  const { MockEngineManager } = ChromeUtils.importESModule(
+    "resource://testing-common/AIWindowTestUtils.sys.mjs"
+  );
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.smartwindow.aitab.enabled", true],
+      ["browser.smartwindow.aitab.menus", true],
+      ["ui.prefersReducedMotion", 1],
+    ],
   });
-  return useSharedAIWindow(options);
+  // The prompts mocked by ../head.js lack the ones generateAITab loads.
+  _setRemoteClientForTesting({
+    get: async () => [...MOCK_RS_RECORDS, ...AITAB_GENERATION_RECORDS],
+  });
+  const restoreSignIn = skipSignIn();
+  const mockEngineManager = new MockEngineManager();
+
+  let win;
+  try {
+    win = await AIWindowTestUtils.openReadyAIWindow();
+  } catch (error) {
+    await mockEngineManager.cleanupMocks();
+    restoreSignIn();
+    _setRemoteClientForTesting({ get: async () => MOCK_RS_RECORDS });
+    await SpecialPowers.popPrefEnv();
+    throw error;
+  }
+
+  return {
+    win,
+    mockEngineManager,
+    async cleanup() {
+      await BrowserTestUtils.closeWindow(win);
+      await mockEngineManager.cleanupMocks();
+      restoreSignIn();
+      _setRemoteClientForTesting({ get: async () => MOCK_RS_RECORDS });
+      await SpecialPowers.popPrefEnv();
+    },
+  };
 }
 
 async function waitForAITabReadyCard(browser, title) {
   const chatBrowser = await getAichatBrowser(browser);
-  // A debug build can take over 5 seconds to generate the page.
-  return SpecialPowers.spawn(chatBrowser, [title], expectedTitle =>
-    ContentTaskUtils.waitForCondition(
-      async () => {
-        const chatContent = content.document.querySelector("ai-chat-content");
-        const card = Array.from(
-          chatContent?.shadowRoot?.querySelectorAll("aitab-tool-ui") ?? []
-        ).at(-1);
-        if (!card) {
-          return null;
-        }
+  return TestUtils.waitForCondition(async () => {
+    return SpecialPowers.spawn(chatBrowser, [title], async expectedTitle => {
+      const chatContent = content.document.querySelector("ai-chat-content");
+      const card = Array.from(
+        chatContent?.shadowRoot.querySelectorAll("aitab-tool-ui") ?? []
+      ).at(-1);
+      if (!card) {
+        return null;
+      }
 
-        await card.wrappedJSObject.updateComplete;
-        if (
-          card.wrappedJSObject.state !== "choose" ||
-          card.wrappedJSObject.title !== expectedTitle
-        ) {
-          return null;
-        }
-        return card.wrappedJSObject.viewerURL;
-      },
-      `The generated page card shows "${expectedTitle}"`,
-      100,
-      300
-    )
-  );
+      await card.wrappedJSObject.updateComplete;
+      if (
+        card.wrappedJSObject.state !== "choose" ||
+        card.wrappedJSObject.title !== expectedTitle
+      ) {
+        return null;
+      }
+      return card.wrappedJSObject.viewerURL;
+    });
+  }, `The generated page card shows "${title}"`);
+}
+
+async function waitForAITabPromptComplete(browser) {
+  await SpecialPowers.spawn(browser, [], async () => {
+    const aiWindow = content.document.querySelector("ai-window");
+    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const inputCta = smartbar.querySelector("input-cta");
+    await ContentTaskUtils.waitForCondition(
+      () => inputCta.getAttribute("action") !== "stop",
+      "The smartbar finishes processing the prompt"
+    );
+  });
 }
 
 async function selectAITabTestTab(tab) {
@@ -207,23 +238,23 @@ async function activateAndWaitForAITabCreation(win, activate) {
  *
  * @param {MozTabbrowserTab} tab - Tab showing the creating infobar.
  * @param {string[]} urls - Expected source URLs, in order.
- * @param {MockEngineManager} engine - Mock handling the request.
+ * @param {MockEngineManager} mockEngineManager - Mock handling the request.
  * @returns {Promise<void>}
  */
-async function assertAITabCreatedFrom(tab, urls, engine) {
+async function assertAITabCreatedFrom(tab, urls, mockEngineManager) {
+  const { AITabStore } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs"
+  );
   const create = sinon.spy(AITabStore, "create");
   try {
     const title = "Page from tabs";
-    await engine.respondTo({
+    await mockEngineManager.respondTo({
       purpose: "aitab",
       response: JSON.stringify(makeAITabSurface(title)),
     });
-    // A debug build can take over 5 seconds to generate the page.
     const ready = await TestUtils.waitForCondition(
       () => getAITabNotification(tab, "aitab-ready"),
-      "Wait for the tab to show the ready infobar",
-      100,
-      300
+      "Wait for the tab to show the ready infobar"
     );
     Assert.ok(
       !getAITabNotification(tab, "aitab-creating"),

@@ -10,17 +10,16 @@ add_setup(async function () {
 });
 
 describe("Auto Tab Grouping toolbar button", () => {
-  useMockEngine();
+  let mockEngineManager;
 
   beforeEach(async () => {
     await resetGroupingWindow(win);
-    setupAutoTabGroupingTest();
+    mockEngineManager = setupAutoTabGroupingTest();
   });
-
-  useTelemetry();
 
   afterEach(async () => {
     await closePanelIfOpen(win);
+    await mockEngineManager.cleanupMocks();
   });
 
   describe("creating groups", () => {
@@ -34,12 +33,10 @@ describe("Auto Tab Grouping toolbar button", () => {
         "Clicking one suggestion created one group"
       );
 
-      await waitForChange(
-        panel,
-        () => panel.querySelectorAll(".swgt-suggestion").length === 1,
-        "The other suggestion is still offered"
-      );
-      const remaining = panel.querySelector(".swgt-suggestion");
+      const remaining = await TestUtils.waitForCondition(() => {
+        const rows = panel.querySelectorAll(".swgt-suggestion");
+        return rows.length === 1 ? rows[0] : null;
+      }, "The other suggestion is still offered");
       Assert.ok(
         !panel.querySelector(".swgt-create-all"),
         "With one suggestion left, its own row is the only way to create it"
@@ -81,8 +78,7 @@ describe("Auto Tab Grouping toolbar button", () => {
         () => win.gBrowser.tabGroups.length === groupsBefore + 2,
         "Both groups created"
       );
-      await waitForChange(
-        panel,
+      await TestUtils.waitForCondition(
         () => panel.querySelectorAll(".swgt-recent-row").length === 2,
         "Both created groups are listed under 'Just created'"
       );
@@ -152,8 +148,7 @@ describe("Auto Tab Grouping toolbar button", () => {
         requested.map(e => e.extra.grouped_id),
         "Ungrouping reports the grouped_id the group was suggested under"
       );
-      await waitForChange(
-        panel,
+      await TestUtils.waitForCondition(
         () => !panel.querySelectorAll(".swgt-recent-row").length,
         "The 'Just created' list is cleared"
       );
@@ -167,8 +162,7 @@ describe("Auto Tab Grouping toolbar button", () => {
       const panel = await openPanelWithSuggestions(win);
 
       panel.querySelector(".swgt-suggestion").click();
-      const row = await waitForChange(
-        panel,
+      const row = await TestUtils.waitForCondition(
         () => panel.querySelector(".swgt-recent-row"),
         "The created group is listed under 'Just created'"
       );
@@ -193,8 +187,7 @@ describe("Auto Tab Grouping toolbar button", () => {
         "The row takes keyboard focus"
       );
       EventUtils.synthesizeKey("KEY_Enter", {}, win);
-      await waitForChange(
-        win.document.getElementById("mainPopupSet"),
+      await TestUtils.waitForCondition(
         () => !win.document.getElementById("smartwindow-group-tabs-panel"),
         "Choosing the group closes the panel"
       );
@@ -209,8 +202,7 @@ describe("Auto Tab Grouping toolbar button", () => {
       let panel = await openPanelWithSuggestions(win);
 
       panel.querySelector(".swgt-create-all").click();
-      await waitForChange(
-        panel,
+      await TestUtils.waitForCondition(
         () => panel.querySelectorAll(".swgt-recent-row").length === 2,
         "Both created groups are listed under 'Just created'"
       );
@@ -256,8 +248,7 @@ describe("Auto Tab Grouping toolbar button", () => {
           ?.getAttribute("data-l10n-id");
 
       panel.querySelector(".swgt-create-all").click();
-      await waitForChange(
-        panel,
+      await TestUtils.waitForCondition(
         () => panel.querySelectorAll(".swgt-recent-row").length === 2,
         "Both created groups are listed under 'Just created'"
       );
@@ -269,15 +260,9 @@ describe("Auto Tab Grouping toolbar button", () => {
 
       await closePanel(win);
       panel = await openPanel(win);
-      await BrowserTestUtils.waitForMutationCondition(
-        panel,
-        {
-          attributes: true,
-          attributeFilter: ["data-l10n-id"],
-          childList: true,
-          subtree: true,
-        },
-        () => noteId() === "smartwindow-group-tabs-empty"
+      await TestUtils.waitForCondition(
+        () => noteId() === "smartwindow-group-tabs-empty",
+        "Reopened with nothing created, the panel just says it has no suggestions"
       );
     });
   });

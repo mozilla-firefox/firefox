@@ -29,15 +29,36 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 describe("AI Tab blocks", () => {
-  usePrefs([[AITAB_TEST_PREF, true]]);
-  const tabs = useTabs();
+  let prefsPushed;
+  let tab;
   let browser;
 
   beforeEach(async () => {
+    prefsPushed = false;
+    tab = null;
     browser = null;
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["browser.smartwindow.enabled", true],
+        [AITAB_TEST_PREF, true],
+      ],
+    });
+    prefsPushed = true;
     // about:smartpage registers every AI Tab custom element.
-    const tab = await tabs.open("about:smartpage");
+    tab = await BrowserTestUtils.openNewForegroundTab(
+      gBrowser,
+      "about:smartpage"
+    );
     browser = tab.linkedBrowser;
+  });
+
+  afterEach(async () => {
+    if (tab) {
+      BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
+    }
+    if (prefsPushed) {
+      await SpecialPowers.popPrefEnv();
+    }
   });
 
   describe("aitab-header", () => {
@@ -143,19 +164,17 @@ describe("AI Tab blocks", () => {
 
         let label = await setReferences(1);
 
-        await ContentTaskUtils.waitForMutationCondition(
-          Cu.unwaiveXrays(label),
-          { childList: true, characterData: true, subtree: true },
-          () => label.textContent.trim() == "1 source"
+        await ContentTaskUtils.waitForCondition(
+          () => label.textContent.trim() == "1 source",
+          `1 reference(s) reads as "1 source"`
         );
         Assert.equal(label.textContent.trim(), "1 source", `Reads "1 source"`);
 
         label = await setReferences(3);
 
-        await ContentTaskUtils.waitForMutationCondition(
-          Cu.unwaiveXrays(label),
-          { childList: true, characterData: true, subtree: true },
-          () => label.textContent.trim() == "3 sources"
+        await ContentTaskUtils.waitForCondition(
+          () => label.textContent.trim() == "3 sources",
+          `3 reference(s) reads as "3 sources"`
         );
         Assert.equal(
           label.textContent.trim(),
@@ -485,11 +504,9 @@ describe("AI Tab blocks", () => {
             "Both entries start out with an image"
           );
 
-          // Every image goes once the page CSP blocks one of them.
-          await ContentTaskUtils.waitForMutationCondition(
-            Cu.unwaiveXrays(timeline.shadowRoot),
-            { childList: true, subtree: true },
-            () => !timeline.shadowRoot.querySelector("aitab-image")
+          await ContentTaskUtils.waitForCondition(
+            () => !timeline.shadowRoot.querySelector("aitab-image"),
+            "Every image goes once the page CSP blocks one of them"
           );
           Assert.ok(
             !timeline.shadowRoot.querySelector(".aitab-timeline-illustrated"),
@@ -861,42 +878,47 @@ describe("AI Tab blocks", () => {
       // A new profile expires unlisted thumbnails about 30s after startup.
       const keepThumbnail = callback => callback([imageUrl]);
       lazy.PageThumbs.addExpirationFilter(keepThumbnail);
-      onTestFinished(async () => {
+      try {
+        await lazy.PageThumbsStorage.writeData(imageUrl, png);
+        const thumbnail = lazy.PageThumbs.getThumbnailURL(imageUrl);
+
+        await SpecialPowers.spawn(browser, [thumbnail], async src => {
+          await content.customElements.whenDefined("aitab-image");
+          const element = content.document.createElement("aitab-image");
+          // Lazy images only load once on screen, so keep it above the page.
+          content.document.body.prepend(element);
+          const image = element.wrappedJSObject;
+          await image.updateComplete;
+
+          Assert.ok(
+            !image.shadowRoot.querySelector("img"),
+            "No image is rendered without a src"
+          );
+
+          image.src = src;
+          image.alt = "Smart Page illustration";
+          await image.updateComplete;
+
+          const img = image.shadowRoot.querySelector("img");
+          if (!img) {
+            throw new Error("aitab-image did not render the thumbnail");
+          }
+          await ContentTaskUtils.waitForCondition(
+            () => img.complete,
+            "The thumbnail finishes loading"
+          );
+          Assert.equal(img.currentSrc, src, "The cached thumbnail URL is used");
+          Assert.greater(img.naturalWidth, 0, "The thumbnail loads");
+          Assert.equal(
+            img.alt,
+            "Smart Page illustration",
+            "The alt text is set"
+          );
+        });
+      } finally {
         lazy.PageThumbs.removeExpirationFilter(keepThumbnail);
         await lazy.PageThumbsStorage.remove(imageUrl);
-      });
-      await lazy.PageThumbsStorage.writeData(imageUrl, png);
-      const thumbnail = lazy.PageThumbs.getThumbnailURL(imageUrl);
-
-      await SpecialPowers.spawn(browser, [thumbnail], async src => {
-        await content.customElements.whenDefined("aitab-image");
-        const element = content.document.createElement("aitab-image");
-        // Lazy images only load once on screen, so keep it above the page.
-        content.document.body.prepend(element);
-        const image = element.wrappedJSObject;
-        await image.updateComplete;
-
-        Assert.ok(
-          !image.shadowRoot.querySelector("img"),
-          "No image is rendered without a src"
-        );
-
-        image.src = src;
-        image.alt = "Smart Page illustration";
-        await image.updateComplete;
-
-        const img = image.shadowRoot.querySelector("img");
-        if (!img) {
-          throw new Error("aitab-image did not render the thumbnail");
-        }
-        await ContentTaskUtils.waitForCondition(
-          () => img.complete,
-          "The thumbnail finishes loading"
-        );
-        Assert.equal(img.currentSrc, src, "The cached thumbnail URL is used");
-        Assert.greater(img.naturalWidth, 0, "The thumbnail loads");
-        Assert.equal(img.alt, "Smart Page illustration", "The alt text is set");
-      });
+      }
     });
 
     it("renders nothing once the image is blocked, and retries a new src", async () => {
@@ -920,11 +942,9 @@ describe("AI Tab blocks", () => {
             image.shadowRoot.querySelector(".aitab-image"),
             "The frame holds the space while the image loads"
           );
-          // Nothing is rendered once the page CSP blocks the image.
-          await ContentTaskUtils.waitForMutationCondition(
-            Cu.unwaiveXrays(image.shadowRoot),
-            { childList: true, subtree: true },
-            () => !image.shadowRoot.querySelector(".aitab-image")
+          await ContentTaskUtils.waitForCondition(
+            () => !image.shadowRoot.querySelector(".aitab-image"),
+            "Nothing is rendered once the page CSP blocks the image"
           );
 
           image.src = src;

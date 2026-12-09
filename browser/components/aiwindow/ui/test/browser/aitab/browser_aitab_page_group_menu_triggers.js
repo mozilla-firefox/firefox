@@ -9,11 +9,15 @@
 
 "use strict";
 
+const { MockEngineManager } = ChromeUtils.importESModule(
+  "resource://testing-common/AIWindowTestUtils.sys.mjs"
+);
+
 const TEST_URL = "https://example.com/";
 const TEST_URL2 = "https://example.org/";
 // A page with real body content, needed to synthesize a contextmenu event.
 const TEST_PAGE_URL =
-  "https://example.com/browser/browser/components/aiwindow/ui/test/browser/smartbar/test_context_url_page.html";
+  "https://example.com/browser/browser/components/aiwindow/ui/test/browser/test_context_url_page.html";
 
 async function openPageContextMenu(win) {
   const menu = win.document.getElementById("contentAreaContextMenu");
@@ -42,38 +46,69 @@ async function clickAndWaitForHidden(panel, button, win) {
 }
 
 describe("Create AI Tab menu triggers in a Smart Window", () => {
-  const page = useSharedAITabWindow({ engine: true });
+  let gWin;
+  let gRestoreSignIn;
+  let gMockEngineManager;
 
-  describe("with the menu pref off", () => {
-    usePrefs([["browser.smartwindow.aitab.menus", false]]);
+  beforeEach(async () => {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["browser.smartwindow.aitab.enabled", true],
+        ["browser.smartwindow.aitab.menus", true],
+      ],
+    });
+    // The prompts mocked by ../head.js lack the ones generateAITab loads.
+    _setRemoteClientForTesting({
+      get: async () => [...MOCK_RS_RECORDS, ...AITAB_GENERATION_RECORDS],
+    });
+    gRestoreSignIn = skipSignIn();
+    gMockEngineManager = new MockEngineManager();
+    gWin = await openAIWindow();
+  });
 
-    it("hides all three entries when the menu pref is off", async () => {
+  afterEach(async () => {
+    // Unanswered requests hold suspended async chains that keep the window
+    // from being GC'd.
+    await gMockEngineManager.cleanupMocks();
+    gRestoreSignIn();
+    await BrowserTestUtils.closeWindow(gWin);
+    _setRemoteClientForTesting({ get: async () => MOCK_RS_RECORDS });
+    await SpecialPowers.popPrefEnv();
+  });
+
+  it("hides all three entries when the menu pref is off", async () => {
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.smartwindow.aitab.menus", false]],
+    });
+    try {
       const tab = await BrowserTestUtils.openNewForegroundTab(
-        page.win.gBrowser,
+        gWin.gBrowser,
         TEST_PAGE_URL
       );
-      const tabMenu = await openTabContextMenu(page.win, tab);
+      const tabMenu = await openTabContextMenu(gWin, tab);
       Assert.ok(
-        page.win.document.getElementById("context_createAITab").hidden,
+        gWin.document.getElementById("context_createAITab").hidden,
         "The tab menu entry is hidden"
       );
       await hidePopupAndWait(tabMenu);
 
-      const pageMenu = await openPageContextMenu(page.win);
+      const pageMenu = await openPageContextMenu(gWin);
       Assert.ok(
-        page.win.document.getElementById("context-create-aitab").hidden,
+        gWin.document.getElementById("context-create-aitab").hidden,
         "The page menu entry is hidden"
       );
       await hidePopupAndWait(pageMenu);
 
-      const group = page.win.gBrowser.addTabGroup([tab]);
-      const groupMenu = await openTabGroupMenu(page.win, group);
+      const group = gWin.gBrowser.addTabGroup([tab]);
+      const groupMenu = await openTabGroupMenu(gWin, group);
       Assert.ok(
-        page.win.document.getElementById("tabGroupEditor_createAITab").hidden,
+        gWin.document.getElementById("tabGroupEditor_createAITab").hidden,
         "The tab group menu entry is hidden"
       );
       await hidePopupAndWait(groupMenu);
-    });
+    } finally {
+      await SpecialPowers.popPrefEnv();
+    }
   });
 
   describe("page context menu", () => {
@@ -82,28 +117,28 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
 
       beforeEach(async () => {
         await BrowserTestUtils.openNewForegroundTab(
-          page.win.gBrowser,
+          gWin.gBrowser,
           TEST_PAGE_URL
         );
-        gMenu = await openPageContextMenu(page.win);
+        gMenu = await openPageContextMenu(gWin);
       });
 
       it("shows the entry", async () => {
         Assert.ok(
-          !page.win.document.getElementById("context-create-aitab").hidden,
+          !gWin.document.getElementById("context-create-aitab").hidden,
           "Create AI Tab is shown on an http page"
         );
         await hidePopupAndWait(gMenu);
       });
 
       it("creates a Smart Page from the current URL and offers to open it in the infobar", async () => {
-        const tab = await activateAndWaitForAITabCreation(page.win, () =>
+        const tab = await activateAndWaitForAITabCreation(gWin, () =>
           activateItemAndWait(
             gMenu,
-            page.win.document.getElementById("context-create-aitab")
+            gWin.document.getElementById("context-create-aitab")
           )
         );
-        await assertAITabCreatedFrom(tab, [TEST_PAGE_URL], page.engine);
+        await assertAITabCreatedFrom(tab, [TEST_PAGE_URL], gMockEngineManager);
       });
     });
   });
@@ -114,35 +149,38 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
 
       beforeEach(async () => {
         const tab1 = await BrowserTestUtils.openNewForegroundTab(
-          page.win.gBrowser,
+          gWin.gBrowser,
           TEST_URL
         );
         const tab2 = await BrowserTestUtils.openNewForegroundTab(
-          page.win.gBrowser,
+          gWin.gBrowser,
           TEST_URL2
         );
-        const group = page.win.gBrowser.addTabGroup([tab1, tab2]);
-        gPanel = await openTabGroupMenu(page.win, group);
+        const group = gWin.gBrowser.addTabGroup([tab1, tab2]);
+        gPanel = await openTabGroupMenu(gWin, group);
       });
 
       it("shows the entry", async () => {
         Assert.ok(
-          !page.win.document.getElementById("tabGroupEditor_createAITab")
-            .hidden,
+          !gWin.document.getElementById("tabGroupEditor_createAITab").hidden,
           "Create AI Tab is shown for the group"
         );
         await hidePopupAndWait(gPanel);
       });
 
       it("creates a Smart Page from every tab's URL and offers to open it in the infobar", async () => {
-        const tab = await activateAndWaitForAITabCreation(page.win, () =>
+        const tab = await activateAndWaitForAITabCreation(gWin, () =>
           clickAndWaitForHidden(
             gPanel,
-            page.win.document.getElementById("tabGroupEditor_createAITab"),
-            page.win
+            gWin.document.getElementById("tabGroupEditor_createAITab"),
+            gWin
           )
         );
-        await assertAITabCreatedFrom(tab, [TEST_URL2, TEST_URL], page.engine);
+        await assertAITabCreatedFrom(
+          tab,
+          [TEST_URL2, TEST_URL],
+          gMockEngineManager
+        );
       });
     });
   });

@@ -17,16 +17,19 @@ add_setup(async function open_a_smart_window() {
 });
 
 describe("Write it for me in the toolbar panel's create form", () => {
-  const mock = useMockEngine();
+  let mockEngineManager = null;
   let productPage = null;
 
   beforeEach(async () => {
+    mockEngineManager = new MockEngineManager();
     productPage = await openProductPage(gWin);
   });
 
   afterEach(async () => {
     await productPage?.cleanup();
     productPage = null;
+    await mockEngineManager?.cleanupMocks();
+    mockEngineManager = null;
   });
 
   it("should fill the form from the page, then retry with what it wrote before", async () => {
@@ -37,7 +40,7 @@ describe("Write it for me in the toolbar panel's create form", () => {
         "The button has its first label"
       );
       Assert.equal(
-        pendingSuggestionRequests(mock.engine),
+        pendingSuggestionRequests(mockEngineManager),
         0,
         "Opening the form asks the model for nothing"
       );
@@ -46,7 +49,7 @@ describe("Write it for me in the toolbar panel's create form", () => {
       Assert.equal(create.name(), "My own name", "The user typed a name");
 
       await create.press();
-      const first = await captureSuggestionRequest(mock.engine);
+      const first = await captureSuggestionRequest(mockEngineManager);
       await create.buttonReads(SUGGEST_L10N_IDS.generating);
 
       Assert.ok(
@@ -118,7 +121,7 @@ describe("Write it for me in the toolbar panel's create form", () => {
       Assert.ok(!create.error(), "No error is shown");
 
       await create.press();
-      const retry = await captureSuggestionRequest(mock.engine);
+      const retry = await captureSuggestionRequest(mockEngineManager);
 
       Assert.equal(
         promptBlock(retry.user, "earlier_drafts"),
@@ -157,7 +160,7 @@ describe("Write it for me in the toolbar panel's create form", () => {
       // The name stays the same this time, so the button tells when the answer
       // has landed
       await create.press();
-      const again = await captureSuggestionRequest(mock.engine);
+      const again = await captureSuggestionRequest(mockEngineManager);
       await create.buttonReads(SUGGEST_L10N_IDS.generating);
       again.respond(JSON.stringify(SUGGESTION));
       await create.buttonReads(SUGGEST_L10N_IDS.retry);
@@ -176,7 +179,7 @@ describe("Write it for me in the toolbar panel's create form", () => {
       create.type(".monitor-name-input", "My own name");
 
       await create.press();
-      let call = await captureSuggestionRequest(mock.engine);
+      let call = await captureSuggestionRequest(mockEngineManager);
       call.reject(new Error("429 status code (no body)"));
       await create.failed();
       await create.buttonReads(SUGGEST_L10N_IDS.first);
@@ -192,14 +195,14 @@ describe("Write it for me in the toolbar panel's create form", () => {
       await create.failed();
 
       Assert.equal(
-        pendingSuggestionRequests(mock.engine),
+        pendingSuggestionRequests(mockEngineManager),
         0,
         "With suggestions turned off the model is not asked"
       );
 
       await SpecialPowers.popPrefEnv();
       await create.press();
-      call = await captureSuggestionRequest(mock.engine);
+      call = await captureSuggestionRequest(mockEngineManager);
       const filled = create.filledWith(SUGGESTION.title);
       call.respond(JSON.stringify({ title: SUGGESTION.title }));
       await filled;
@@ -213,7 +216,7 @@ describe("Write it for me in the toolbar panel's create form", () => {
       Assert.ok(!create.error(), "A draft clears the error");
 
       await create.press();
-      call = await captureSuggestionRequest(mock.engine);
+      call = await captureSuggestionRequest(mockEngineManager);
       call.reject(new Error("503 status code (no body)"));
       await create.failed();
       await create.buttonReads(SUGGEST_L10N_IDS.retry);
@@ -225,10 +228,10 @@ describe("Write it for me in the toolbar panel's create form", () => {
       );
 
       // Focus has been in the name field since the user typed there
-      const cleared = waitForChange(
+      const cleared = BrowserTestUtils.waitForMutationCondition(
         create.form.shadowRoot,
-        () => !create.error(),
-        "Typing clears the error"
+        { childList: true, subtree: true },
+        () => !create.error()
       );
       EventUtils.sendString("!", gWin);
       await cleared;
@@ -246,11 +249,11 @@ describe("Write it for me in the toolbar panel's create form", () => {
       const answer = "not json";
 
       await withPanelCreateForm(async create => {
-        await typeAndFailPress(create, mock.engine);
+        await typeAndFailPress(create, mockEngineManager);
 
         await create.press();
         Assert.ok(!create.error(), "Pressing again clears the error");
-        await answerUnusably(create, mock.engine, answer);
+        await answerUnusably(create, mockEngineManager, answer);
 
         Assert.equal(
           create.name(),
@@ -264,11 +267,11 @@ describe("Write it for me in the toolbar panel's create form", () => {
       const answer = JSON.stringify({ title: "", condition: "" });
 
       await withPanelCreateForm(async create => {
-        await typeAndFailPress(create, mock.engine);
+        await typeAndFailPress(create, mockEngineManager);
 
         await create.press();
         Assert.ok(!create.error(), "Pressing again clears the error");
-        await answerUnusably(create, mock.engine, answer);
+        await answerUnusably(create, mockEngineManager, answer);
 
         Assert.equal(
           create.name(),
@@ -282,11 +285,11 @@ describe("Write it for me in the toolbar panel's create form", () => {
       const answer = JSON.stringify([SUGGESTION.title]);
 
       await withPanelCreateForm(async create => {
-        await typeAndFailPress(create, mock.engine);
+        await typeAndFailPress(create, mockEngineManager);
 
         await create.press();
         Assert.ok(!create.error(), "Pressing again clears the error");
-        await answerUnusably(create, mock.engine, answer);
+        await answerUnusably(create, mockEngineManager, answer);
 
         Assert.equal(
           create.name(),
@@ -297,24 +300,20 @@ describe("Write it for me in the toolbar panel's create form", () => {
     });
   });
 
-  describe("with a task of the user's", () => {
-    afterEach(async () => {
-      await MonitorAgent._resetForTesting();
+  it("should list the names of the user's tasks in the request", async () => {
+    const taken = "Trail Runner 2 price";
+    await MonitorAgent.createMonitor({
+      prompt: "The price drops",
+      watchUrls: ["https://example.com/"],
+      pageTitle: taken,
+      schedule: { type: "interval", hours: 1 },
+      source: "test",
     });
 
-    it("should list the names of the user's tasks in the request", async () => {
-      const taken = "Trail Runner 2 price";
-      await MonitorAgent.createMonitor({
-        prompt: "The price drops",
-        watchUrls: ["https://example.com/"],
-        pageTitle: taken,
-        schedule: { type: "interval", hours: 1 },
-        source: "test",
-      });
-
+    try {
       await withPanelCreateForm(async create => {
         await create.press();
-        const call = await captureSuggestionRequest(mock.engine);
+        const call = await captureSuggestionRequest(mockEngineManager);
 
         Assert.ok(
           call.user.includes(`- ${taken}`),
@@ -325,7 +324,9 @@ describe("Write it for me in the toolbar panel's create form", () => {
         call.respond(JSON.stringify(SUGGESTION));
         await filled;
       });
-    });
+    } finally {
+      await MonitorAgent._resetForTesting();
+    }
   });
 
   it("should cut a runaway answer to the limits", async () => {
@@ -334,7 +335,7 @@ describe("Write it for me in the toolbar panel's create form", () => {
       const condition = "c".repeat(MAX_CONDITION_LENGTH);
 
       await create.press();
-      const call = await captureSuggestionRequest(mock.engine);
+      const call = await captureSuggestionRequest(mockEngineManager);
       const filled = create.filledWith(title);
       call.respond(
         JSON.stringify({ title: `${title}tt`, condition: `${condition}cc` })
@@ -352,7 +353,7 @@ describe("Write it for me in the toolbar panel's create form", () => {
   it("should keep the page text inside its block", async () => {
     await withPanelCreateForm(async create => {
       await create.press();
-      const call = await captureSuggestionRequest(mock.engine);
+      const call = await captureSuggestionRequest(mockEngineManager);
 
       const fromBlock = call.user.slice(call.user.indexOf("<page_text>"));
       Assert.equal(
@@ -412,7 +413,7 @@ describe("Write it for me in the toolbar panel's create form", () => {
 
       await withPanelCreateForm(async create => {
         await create.press();
-        const call = await captureSuggestionRequest(mock.engine);
+        const call = await captureSuggestionRequest(mockEngineManager);
 
         const lines = promptBlock(call.user, "memories").split("\n");
         Assert.ok(
@@ -464,7 +465,7 @@ describe("Write it for me in the toolbar panel's create form", () => {
         MemoryStore._clearEmbeddingsCache();
 
         await create.press();
-        const call = await captureSuggestionRequest(mock.engine);
+        const call = await captureSuggestionRequest(mockEngineManager);
 
         Assert.strictEqual(
           promptBlock(call.user, "memories"),
@@ -501,7 +502,7 @@ describe("Write it for me in the toolbar panel's create form", () => {
         MemoryStore._clearEmbeddingsCache();
 
         await create.press();
-        const call = await captureSuggestionRequest(mock.engine);
+        const call = await captureSuggestionRequest(mockEngineManager);
 
         Assert.strictEqual(
           promptBlock(call.user, "memories"),
@@ -550,7 +551,7 @@ describe("Write it for me in the toolbar panel's create form", () => {
       );
       await create.buttonReads(SUGGEST_L10N_IDS.first);
       Assert.equal(
-        pendingSuggestionRequests(mock.engine),
+        pendingSuggestionRequests(mockEngineManager),
         0,
         "Nothing was asked for along the way"
       );
@@ -641,10 +642,10 @@ async function openPanelCreateForm(win) {
   const contents = panel.querySelector("agent-monitor-panel");
   await contents.updateComplete;
 
-  const formShown = waitForChange(
+  const formShown = BrowserTestUtils.waitForMutationCondition(
     contents.shadowRoot,
-    () => contents.shadowRoot.querySelector("agent-monitor-item"),
-    "The create form is shown"
+    { childList: true, subtree: true },
+    () => contents.shadowRoot.querySelector("agent-monitor-item")
   );
   // An empty panel offers this on its own button
   (
@@ -684,11 +685,10 @@ async function openPanelCreateForm(win) {
      */
     buttonReads(l10nId) {
       const button = field(".suggest-button");
-      return waitForAttribute(
+      return BrowserTestUtils.waitForMutationCondition(
         button,
-        "data-l10n-id",
-        () => button.dataset.l10nId === l10nId,
-        `The button reads ${l10nId}`
+        { attributes: true, attributeFilter: ["data-l10n-id"] },
+        () => button.dataset.l10nId === l10nId
       );
     },
     /**

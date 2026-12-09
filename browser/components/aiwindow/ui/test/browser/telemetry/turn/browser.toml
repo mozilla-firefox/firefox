@@ -1,9 +1,13 @@
 # First-turn and request/response telemetry tests.
 [DEFAULT]
+prefs = [
+  # A preloaded new tab can take the page openOnlyAIWindowTab opens.
+  "browser.newtab.preload=false",
+]
 support-files = [
   "head.js",
   "head_request_response_telemetry.js",
-  "../../head-common.js",
+  "!/browser/components/aiwindow/ui/test/browser/head.js",
 ]
 
 ["browser_smartwindow_first_action_log_telemetry.js"]

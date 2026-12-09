@@ -3,8 +3,17 @@
 
 "use strict";
 
+const { DigestManager } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/memories/digests/DigestManager.sys.mjs"
+);
 const { DigestStore } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/memories/digests/DigestStore.sys.mjs"
+);
+const { DIGEST_STATUS } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs"
+);
+const { AITabStore } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs"
 );
 
 const MODAL_PAGE =
@@ -35,9 +44,7 @@ async function enabledDigestWithPage() {
 }
 
 describe("smartwindow-digest-delete-modal", () => {
-  let win, deleteModal, digest;
-
-  const tabs = useTabs();
+  let tab, win, deleteModal, digest;
 
   const modal = () =>
     deleteModal.shadowRoot.querySelector("smartwindow-confirmation-modal");
@@ -75,7 +82,7 @@ describe("smartwindow-digest-delete-modal", () => {
 
   beforeEach(async () => {
     digest = await enabledDigestWithPage();
-    const tab = await tabs.open(MODAL_PAGE);
+    tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, MODAL_PAGE);
     win = tab.linkedBrowser.contentWindow;
     await win.customElements.whenDefined("smartwindow-digest-delete-modal");
     deleteModal = win.document.createElement("smartwindow-digest-delete-modal");
@@ -84,6 +91,8 @@ describe("smartwindow-digest-delete-modal", () => {
   });
 
   afterEach(async () => {
+    BrowserTestUtils.removeTab(tab);
+    tab = win = deleteModal = digest = null;
     await AITabStore.deleteBySlug(PAGE_SLUG);
     await deleteAllDigests();
   });

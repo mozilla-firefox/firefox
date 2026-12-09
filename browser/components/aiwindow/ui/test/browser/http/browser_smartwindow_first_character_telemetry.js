@@ -10,14 +10,21 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 describe("SmartWindowFirstCharacterTelemetry", () => {
-  usePrefs([["browser.smartwindow.firstrun.modelChoice", "0"]]);
-  const sb = useSandbox();
+  let sb;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    sb = sinon.createSandbox();
     sb.stub(lazy.IntentClassifier, "getPromptIntent").resolves("chat");
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.smartwindow.firstrun.modelChoice", "0"]],
+    });
+    Services.fog.testResetFOG();
   });
 
-  useTelemetry();
+  afterEach(async () => {
+    sb.restore();
+    await SpecialPowers.popPrefEnv();
+  });
 
   it("records the first rendered character after non-text tokens", async () => {
     const visibleText = Promise.withResolvers();

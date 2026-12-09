@@ -3,6 +3,13 @@
 
 "use strict";
 
+const { DigestManager } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/memories/digests/DigestManager.sys.mjs"
+);
+const { DIGEST_STATUS } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs"
+);
+
 const MODAL_PAGE =
   "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/digests/test_smartwindow_digest_modal_page.html";
 
@@ -17,9 +24,7 @@ function suggestedDigest() {
 }
 
 describe("smartwindow-digest-modal", () => {
-  let win, modal;
-
-  const tabs = useTabs();
+  let tab, win, modal;
 
   const dialog = () => modal.shadowRoot.querySelector("dialog");
   const form = () => modal.shadowRoot.querySelector("smartwindow-digest-form");
@@ -47,7 +52,7 @@ describe("smartwindow-digest-modal", () => {
 
   beforeEach(async () => {
     await deleteAllDigests();
-    const tab = await tabs.open(MODAL_PAGE);
+    tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, MODAL_PAGE);
     win = tab.linkedBrowser.contentWindow;
     await win.customElements.whenDefined("smartwindow-digest-modal");
     modal = win.document.createElement("smartwindow-digest-modal");
@@ -56,6 +61,8 @@ describe("smartwindow-digest-modal", () => {
   });
 
   afterEach(async () => {
+    BrowserTestUtils.removeTab(tab);
+    tab = win = modal = null;
     await deleteAllDigests();
   });
 
@@ -105,44 +112,26 @@ describe("smartwindow-digest-modal", () => {
 
     it("closes on the close button", async () => {
       await click(modal.shadowRoot.querySelector(".close-button"));
-      await BrowserTestUtils.waitForMutationCondition(
-        modal.shadowRoot,
-        {
-          attributes: true,
-          attributeFilter: ["open"],
-          childList: true,
-          subtree: true,
-        },
-        () => !dialog().open && !form(),
-        { msg: "The modal closes and its form is removed" }
+      await TestUtils.waitForCondition(
+        () => !dialog().open,
+        "The close button closes the modal"
       );
+      ok(!form(), "The form is removed");
     });
 
     it("closes on Escape", async () => {
       EventUtils.synthesizeKey("KEY_Escape", {}, win);
-      await BrowserTestUtils.waitForMutationCondition(
-        modal.shadowRoot,
-        {
-          attributes: true,
-          attributeFilter: ["open"],
-          childList: true,
-          subtree: true,
-        },
-        () => !dialog().open
+      await TestUtils.waitForCondition(
+        () => !dialog().open,
+        "Escape closes the modal"
       );
     });
 
     it("closes on the form's cancel button", async () => {
       await click(inForm("moz-button-group moz-button:not(.submit-button)"));
-      await BrowserTestUtils.waitForMutationCondition(
-        modal.shadowRoot,
-        {
-          attributes: true,
-          attributeFilter: ["open"],
-          childList: true,
-          subtree: true,
-        },
-        () => !dialog().open
+      await TestUtils.waitForCondition(
+        () => !dialog().open,
+        "Cancel closes the modal"
       );
     });
   });
@@ -160,15 +149,9 @@ describe("smartwindow-digest-modal", () => {
       await click(inForm(".submit-button"));
       await saved;
 
-      await BrowserTestUtils.waitForMutationCondition(
-        modal.shadowRoot,
-        {
-          attributes: true,
-          attributeFilter: ["open"],
-          childList: true,
-          subtree: true,
-        },
-        () => !dialog().open
+      await TestUtils.waitForCondition(
+        () => !dialog().open,
+        "The modal closes after saving"
       );
       is(
         (await DigestManager.getDigestById(digest.id)).status,
@@ -191,15 +174,9 @@ describe("smartwindow-digest-modal", () => {
       await click(inForm(".submit-button"));
       await failed;
 
-      await BrowserTestUtils.waitForMutationCondition(
-        modal.shadowRoot,
-        {
-          attributes: true,
-          attributeFilter: ["open"],
-          childList: true,
-          subtree: true,
-        },
-        () => !dialog().open
+      await TestUtils.waitForCondition(
+        () => !dialog().open,
+        "The modal closes after a failed save"
       );
     });
   });

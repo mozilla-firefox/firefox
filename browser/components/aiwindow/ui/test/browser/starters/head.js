@@ -3,18 +3,29 @@
 
 "use strict";
 
-/* import-globals-from ../head-common.js */
+/* import-globals-from ../head.js */
 Services.scriptloader.loadSubScript(
-  new URL("head-common.js", getRootDirectory(gTestPath)).href,
+  new URL("../head.js", getRootDirectory(gTestPath)).href,
   this
 );
 
-// Turns memories off for the file, so resume cards only load where a test
-// turns memories on.
-const MEMORIES_OFF_PREFS = [
-  ["browser.smartwindow.memories.generateFromConversation", false],
-  ["browser.smartwindow.memories.generateFromHistory", false],
-];
+const { MockEngineManager } = ChromeUtils.importESModule(
+  "resource://testing-common/AIWindowTestUtils.sys.mjs"
+);
+
+/**
+ * Turns memories off for the file, so resume cards only load where a test turns
+ * memories on.
+ */
+async function pushStarterPrefs() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.smartwindow.memories.generateFromConversation", false],
+      ["browser.smartwindow.memories.generateFromHistory", false],
+      ["places.semanticHistory.smartwindow.featureGate", false],
+    ],
+  });
+}
 
 const MEMORIES_ON_PREFS = [
   ["browser.smartwindow.memories.generateFromConversation", true],
@@ -59,22 +70,29 @@ async function navigateTo(url, window) {
   await loaded;
 }
 
+async function openBackgroundTab(url, window) {
+  let tab = BrowserTestUtils.addTab(window.gBrowser, url);
+  await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
+
+  return tab;
+}
+
 /**
  * Answers every sidebar starter request with responseContent[0] as it reaches
  * the model, waiting for `released` first while that is set.
  *
- * @param {MockEngineManager} engine
  * @param {string[]} responseContent
- * @returns {{requestCount: number, released: ?Promise}}
+ * @returns {{mockEngineManager: MockEngineManager, requestCount: number, released: ?Promise}}
  */
-function answerStarterRequests(engine, responseContent) {
+function answerStarterRequests(responseContent) {
   const starters = {
+    mockEngineManager: new MockEngineManager(),
     requestCount: 0,
     released: null,
   };
   (async () => {
     for (;;) {
-      const { respond } = await engine.captureRequest({
+      const { respond } = await starters.mockEngineManager.captureRequest({
         purpose: "convo-starters-sidebar",
       });
       starters.requestCount++;

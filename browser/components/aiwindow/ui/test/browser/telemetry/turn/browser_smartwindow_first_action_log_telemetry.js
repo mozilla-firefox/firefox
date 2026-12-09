@@ -16,19 +16,24 @@ const {
 );
 
 describe("First action log telemetry", () => {
+  let prefsPushed = false;
+  let engineManager = null;
   let searchManager = null;
+  let sandbox = null;
   let chatWindow = null;
 
-  usePrefs([
-    [SEARCH_QUERY_ENDPOINT_PREF, "https://search.example.test/v1/search"],
-    [SEARCH_QUERY_APIKEY_PREF, "mock-search-api-key"],
-    [SEARCH_THE_WEB_FAST_PREF, true],
-  ]);
-  const sandbox = useSandbox();
-  const mock = useMockEngine();
-
-  beforeEach(() => {
+  beforeEach(async () => {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        [SEARCH_QUERY_ENDPOINT_PREF, "https://search.example.test/v1/search"],
+        [SEARCH_QUERY_APIKEY_PREF, "mock-search-api-key"],
+        [SEARCH_THE_WEB_FAST_PREF, true],
+      ],
+    });
+    prefsPushed = true;
+    engineManager = new MockEngineManager();
     searchManager = new MockSearchManager();
+    sandbox = sinon.createSandbox();
   });
 
   afterEach(async () => {
@@ -37,9 +42,17 @@ describe("First action log telemetry", () => {
       chatWindow = null;
     }
     searchManager?.rejectAllRequests();
+    await engineManager?.cleanupMocks();
     searchManager?.cleanupMocks();
+    sandbox?.restore();
+    engineManager = null;
     searchManager = null;
+    sandbox = null;
     Services.fog.testResetFOG();
+    if (prefsPushed) {
+      prefsPushed = false;
+      await SpecialPowers.popPrefEnv();
+    }
   });
 
   it("records pending and completed tool entries once per turn in the full page", async () => {
@@ -48,7 +61,7 @@ describe("First action log telemetry", () => {
     await assertFirstActionLogTelemetry({
       location: "home",
       browser: chatWindow.gBrowser.selectedBrowser,
-      engineManager: mock.engine,
+      engineManager,
       searchManager,
       sandbox,
     });
@@ -61,7 +74,7 @@ describe("First action log telemetry", () => {
     await assertFirstActionLogTelemetry({
       location: "sidebar",
       browser: sidebarBrowser,
-      engineManager: mock.engine,
+      engineManager,
       searchManager,
       sandbox,
     });

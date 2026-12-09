@@ -3,10 +3,14 @@
 
 "use strict";
 
+const { AssistantRoleOpts } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/ChatMessage.sys.mjs"
+);
+
 let win;
 
 add_setup(async function () {
-  win = await openSharedAIWindow();
+  win = await openTelemetryWindow();
 });
 
 describe("Applied memories telemetry", () => {

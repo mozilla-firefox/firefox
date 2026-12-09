@@ -5,30 +5,34 @@
 
 const TEST_REGION = "US";
 
-useFilePrefs([
-  ["browser.smartwindow.agent.enabled", true],
-  [
-    "browser.smartwindow.agent.supportedRegions",
-    JSON.stringify([[TEST_REGION, ["en-*"]]]),
-  ],
-]);
+let win;
 
 add_setup(async function () {
   await setupSmartbarTelemetry();
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.smartwindow.agent.enabled", true],
+      [
+        "browser.smartwindow.agent.supportedRegions",
+        JSON.stringify([[TEST_REGION, ["en-*"]]]),
+      ],
+    ],
+  });
   const originalRegion = Region.home;
   Region._setHomeRegion(TEST_REGION, false);
   registerCleanupFunction(() => {
     Region._setHomeRegion(originalRegion, false);
   });
+  win = await openSharedAIWindow();
 });
 
 describe("Smartbar agent command telemetry", () => {
-  const page = useSharedAIWindow();
-  useTelemetry();
   let browser;
 
-  beforeEach(() => {
-    browser = page.browser;
+  beforeEach(async () => {
+    await resetTelemetry();
+    await openOnlyAIWindowTab(win);
+    browser = win.gBrowser.selectedBrowser;
   });
 
   // Typing past the "/" covers that agent_command_start fires only once.
@@ -144,7 +148,9 @@ describe("Smartbar agent command telemetry", () => {
     await waitForPanelItem(browser);
 
     await SpecialPowers.spawn(browser, [], async () => {
-      const smartbar = content.document.querySelector("ai-window").smartbar;
+      const smartbar = content.document
+        .querySelector("ai-window")
+        .shadowRoot.querySelector("#ai-window-smartbar");
       smartbar.inputField.focus();
       for (let i = 0; i < "/watch".length; i++) {
         EventUtils.synthesizeKey("KEY_Backspace", {}, content);

@@ -14,14 +14,23 @@ const AGENT = {
 };
 
 describe("agent-monitor-item", () => {
+  let tab = null;
   let browser = null;
 
   beforeEach(async () => {
-    const tab = await useTabs().open(TEST_PAGE);
+    tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PAGE);
     browser = tab.linkedBrowser;
     await SpecialPowers.spawn(browser, [], async () => {
       await content.customElements.whenDefined("agent-monitor-item");
     });
+  });
+
+  afterEach(() => {
+    if (tab) {
+      BrowserTestUtils.removeTab(tab);
+    }
+    tab = null;
+    browser = null;
   });
 
   describe("in display mode", () => {
@@ -1398,100 +1407,97 @@ describe("agent-monitor-item", () => {
           maxWatchUrls: 1,
         });
 
-        const el = browser.contentDocument.getElementById(
-          "test-agent-monitor-item"
-        );
-        const shadow = el.shadowRoot;
+        await SpecialPowers.spawn(browser, [], async () => {
+          const el = content.document.getElementById("test-agent-monitor-item");
+          const shadow = el.shadowRoot;
 
-        const setValue = (input, value) => {
-          input.value = value;
-          input.dispatchEvent(
-            new browser.contentWindow.Event("input", { bubbles: true })
+          const setValue = (input, value) => {
+            input.value = value;
+            input.dispatchEvent(new content.Event("input", { bubbles: true }));
+            input.dispatchEvent(new content.Event("change", { bubbles: true }));
+          };
+          const urlInput = shadow.querySelector("moz-input-url.page-url-input");
+
+          setValue(urlInput, "https://example.com/a");
+          shadow.querySelector("moz-button.add-page-btn").click();
+          await el.updateComplete;
+          Assert.equal(
+            shadow.querySelectorAll(".page-pills-row smartwindow-chip").length,
+            1,
+            "The first URL is added"
           );
-          input.dispatchEvent(
-            new browser.contentWindow.Event("change", { bubbles: true })
+          Assert.ok(
+            !shadow.querySelector("moz-button.add-page-btn"),
+            "The add page button is hidden once the cap is reached"
           );
-        };
-        const urlInput = shadow.querySelector("moz-input-url.page-url-input");
+          Assert.equal(
+            shadow.activeElement,
+            urlInput,
+            "Focus moves to the url input when the add button goes away"
+          );
 
-        setValue(urlInput, "https://example.com/a");
-        shadow.querySelector("moz-button.add-page-btn").click();
-        await el.updateComplete;
-        Assert.equal(
-          shadow.querySelectorAll(".page-pills-row smartwindow-chip").length,
-          1,
-          "The first URL is added"
-        );
-        Assert.ok(
-          !shadow.querySelector("moz-button.add-page-btn"),
-          "The add page button is hidden once the cap is reached"
-        );
-        Assert.equal(
-          shadow.activeElement,
-          urlInput,
-          "Focus moves to the url input when the add button goes away"
-        );
+          setValue(urlInput, "https://example.com/b");
+          urlInput.dispatchEvent(
+            new content.KeyboardEvent("keydown", {
+              key: "Enter",
+              bubbles: true,
+            })
+          );
+          await el.updateComplete;
+          Assert.equal(
+            shadow
+              .querySelector(".error-message")
+              ?.getAttribute("data-l10n-id"),
+            "ai-tasks-alert-error-max-urls",
+            "Adding past the cap shows the max-pages error"
+          );
+          Assert.equal(
+            shadow.querySelectorAll(".page-pills-row smartwindow-chip").length,
+            1,
+            "A URL past the host's cap is not added"
+          );
+          // Assert on substitution rather than copy: the cap has to reach Fluent
+          // under the name the string expects, or the message never resolves.
+          // data-l10n-id fills text asynchronously, so wait for the cap to appear.
+          await ContentTaskUtils.waitForCondition(
+            () =>
+              shadow.querySelector(".error-message")?.textContent.includes("1"),
+            "Waiting for the max URLs error to interpolate the cap"
+          );
+          const errorText = shadow
+            .querySelector(".error-message")
+            .textContent.trim();
+          Assert.ok(
+            errorText.includes("1") && !errorText.includes("{"),
+            `The error message interpolates the cap: ${errorText}`
+          );
 
-        setValue(urlInput, "https://example.com/b");
-        urlInput.dispatchEvent(
-          new browser.contentWindow.KeyboardEvent("keydown", {
-            key: "Enter",
-            bubbles: true,
-          })
-        );
-        await el.updateComplete;
-        Assert.equal(
-          shadow.querySelector(".error-message")?.getAttribute("data-l10n-id"),
-          "ai-tasks-alert-error-max-urls",
-          "Adding past the cap shows the max-pages error"
-        );
-        Assert.equal(
-          shadow.querySelectorAll(".page-pills-row smartwindow-chip").length,
-          1,
-          "A URL past the host's cap is not added"
-        );
-        // Assert on substitution rather than copy: the cap has to reach Fluent
-        // under the name the string expects, or the message never resolves.
-        // data-l10n-id fills text asynchronously, so wait for the cap to appear.
-        await waitForChange(
-          shadow,
-          () =>
-            shadow.querySelector(".error-message")?.textContent.includes("1"),
-          "Waiting for the max URLs error to interpolate the cap"
-        );
-        const errorText = shadow
-          .querySelector(".error-message")
-          .textContent.trim();
-        Assert.ok(
-          errorText.includes("1") && !errorText.includes("{"),
-          `The error message interpolates the cap: ${errorText}`
-        );
+          let submitDetail = null;
+          el.addEventListener(
+            "agent-monitor-item:submit",
+            e => (submitDetail = e.detail)
+          );
+          setValue(
+            shadow.querySelector("moz-input-text.monitor-name-input"),
+            "Sony Headphone"
+          );
+          setValue(
+            shadow.querySelector("moz-textarea.monitor-condition-input"),
+            "the price drops"
+          );
+          shadow
+            .querySelector(
+              'moz-button[data-l10n-id="ai-tasks-alert-create-button"]'
+            )
+            .click();
+          await el.updateComplete;
 
-        let submitDetail = null;
-        el.addEventListener(
-          "agent-monitor-item:submit",
-          e => (submitDetail = e.detail)
-        );
-        setValue(
-          shadow.querySelector("moz-input-text.monitor-name-input"),
-          "Sony Headphone"
-        );
-        setValue(
-          shadow.querySelector("moz-textarea.monitor-condition-input"),
-          "the price drops"
-        );
-        shadow
-          .querySelector(
-            'moz-button[data-l10n-id="ai-tasks-alert-create-button"]'
-          )
-          .click();
-        await el.updateComplete;
-
-        Assert.deepEqual(
-          submitDetail?.watchUrls,
-          ["https://example.com/a"],
-          "A url left in the input is ignored on submit once the cap is reached"
-        );
+          Assert.deepEqual(
+            submitDetail?.watchUrls,
+            ["https://example.com/a"],
+            "A url left in the input is ignored on submit once the cap is reached"
+          );
+        });
       });
 
       it("should bring back the add page button below the cap", async () => {

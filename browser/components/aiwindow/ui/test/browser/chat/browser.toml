@@ -1,81 +1,8 @@
-# Smart Window chat content, message rendering, links and scrolling tests.
 [DEFAULT]
-support-files = [
-  "head.js",
-  "../head-common.js",
-]
-
-["browser_actor_user_prompt.js"]
-
-["browser_aichat_content_action_log_order.js"]
-
-["browser_aichat_content_actors.js"]
-
-["browser_aichat_content_background_token.js"]
-
-["browser_aichat_content_loader_suppression.js"]
-
-["browser_aichat_content_message_event.js"]
-
-["browser_aichat_content_overflow.js"]
-
-["browser_aichat_content_scrolling_position.js"]
-
-["browser_aichat_message.js"]
-
-["browser_aichat_message_table.js"]
-
-["browser_aichat_open_link.js"]
-
-["browser_aichat_same_link_click.js"]
-
-["browser_aiwindow_assistant_message_footer.js"]
-support-files = [
-  "test_assistant_message_footer_page.html",
-]
-
-["browser_aiwindow_chat_tool_ui.js"]
-
-["browser_aiwindow_followup_tokens.js"]
-
-["browser_aiwindow_stop_generation.js"]
-
-["browser_aiwindow_token_parsing.js"]
-
-["browser_chat_assistant_citations.js"]
-support-files = [
-  "test_chat_assistant_citations_page.html",
-  "test_chat_assistant_citations.mjs",
-]
+support-files = ["!/browser/components/aiwindow/ui/test/browser/head.js"]
 
 ["browser_chat_copy_message.js"]
 
 ["browser_chat_followup_prompts.js"]
 
 ["browser_chat_turn_limit.js"]
-
-["browser_smartwindow_abort_on_tab_close.js"]
-
-["browser_smartwindow_assistant_ui_errors.js"]
-support-files = [
-  "test_chat_assistant_error.html",
-  "test_chat_assistant_error.mjs",
-]
-
-["browser_smartwindow_chat_browser_tabbable.js"]
-
-["browser_smartwindow_chat_markdown_parser.js"]
-
-["browser_smartwindow_content.js"]
-
-["browser_smartwindow_conversation_state.js"]
-
-["browser_smartwindow_disclaimer.js"]
-
-["browser_smartwindow_duplicate_chat_tabs.js"]
-
-["browser_smartwindow_footer.js"]
-
-["browser_smartwindow_jump_to_bottom.js"]
-
-["browser_smartwindow_retry_context.js"]

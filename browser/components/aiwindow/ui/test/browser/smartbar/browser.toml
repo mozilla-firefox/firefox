@@ -1,40 +1,15 @@
-# Smartbar input, actions, focus and telemetry tests; the subdirectories cover chips, mentions, model selection and suggestions.
 [DEFAULT]
+prefs = [
+  # A preloaded new tab can take the page openOnlyAIWindowTab opens.
+  "browser.newtab.preload=false",
+  # Animations take about a sixth of these files' runtime.
+  "ui.prefersReducedMotion=1",
+]
 support-files = [
   "head.js",
-  "../head-common.js",
-  "test_context_url_page.html",
-  "test_context_url_page2.html",
-]
-
-["browser_aiwindow_smartbar.js"]
-
-["browser_aiwindow_smartbar_ask.js"]
-
-["browser_aiwindow_smartbar_chat_active_navigate.js"]
-
-["browser_aiwindow_smartbar_command_palette.js"]
-
-["browser_aiwindow_smartbar_focus.js"]
-
-["browser_aiwindow_smartbar_focus_contrast.js"]
-
-["browser_aiwindow_smartbar_input_cta.js"]
-
-["browser_aiwindow_smartbar_interactions.js"]
-
-["browser_aiwindow_smartbar_placeholder.js"]
-
-["browser_aiwindow_smartbar_shortcuts.js"]
-
-["browser_aiwindow_smartbar_tab_switch.js"]
-
-["browser_aiwindow_smartbar_tabgroups.js"]
-
-["browser_memories_icon_button.js"]
-support-files = [
-  "test_memories_icon_button_page.html",
-  "test_memories_icon_button.mjs",
+  "!/browser/components/aiwindow/ui/test/browser/head.js",
+  "!/browser/components/aiwindow/ui/test/browser/test_context_url_page.html",
+  "!/browser/components/aiwindow/ui/test/browser/test_context_url_page2.html",
 ]
 
 ["browser_smartbar_context_chips_added_tab.js"]
@@ -54,17 +29,3 @@ support-files = [
 ["browser_smartbar_telemetry_navigate.js"]
 
 ["browser_smartbar_telemetry_sidebar.js"]
-
-["browser_smartwindow_chip_overflow.js"]
-support-files = [
-  "test_chip_overflow_page.html",
-  "test_chip_overflow.mjs",
-]
-
-["browser_smartwindow_smartbar_contextmenu_autofill_dismiss.js"]
-
-["browser_smartwindow_smartbar_glow.js"]
-
-["browser_smartwindow_smartbar_mentions_filter.js"]
-
-["browser_smartwindow_smartbar_tab_state.js"]

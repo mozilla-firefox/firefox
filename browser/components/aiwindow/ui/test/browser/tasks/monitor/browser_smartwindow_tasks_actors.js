@@ -5,11 +5,37 @@
 
 describe("the Smart Window tasks page", () => {
   describe("with Smart Window enabled", () => {
+    let pushedEnabledPref = false;
+
+    beforeEach(async () => {
+      await SpecialPowers.pushPrefEnv({
+        set: [["browser.smartwindow.enabled", true]],
+      });
+      pushedEnabledPref = true;
+    });
+
+    afterEach(async () => {
+      if (pushedEnabledPref) {
+        await SpecialPowers.popPrefEnv();
+        pushedEnabledPref = false;
+      }
+    });
+
     describe("open in a tab", () => {
       let tab;
 
       beforeEach(async () => {
-        tab = await useTabs().open("about:smartwindowtasks");
+        tab = await BrowserTestUtils.openNewForegroundTab(
+          gBrowser,
+          "about:smartwindowtasks"
+        );
+      });
+
+      afterEach(() => {
+        if (tab) {
+          BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
+          tab = null;
+        }
       });
 
       it("should register the SmartWindowTasks actor", () => {
@@ -404,18 +430,34 @@ describe("the Smart Window tasks page", () => {
           );
         });
 
-        const openedTab = useTabs().track(await newTabPromise);
+        const openedTab = await newTabPromise;
 
         Assert.equal(
           openedTab.linkedBrowser.currentURI.spec,
           WATCH_URL,
           "The watched page opens in a new tab"
         );
+
+        BrowserTestUtils.removeTab(openedTab, { skipSessionStore: true });
       });
     });
 
     describe("when AI Controls block Smart Window", () => {
-      usePrefs([["browser.ai.control.smartWindow", "blocked"]]);
+      let pushedBlockedPref = false;
+
+      beforeEach(async () => {
+        await SpecialPowers.pushPrefEnv({
+          set: [["browser.ai.control.smartWindow", "blocked"]],
+        });
+        pushedBlockedPref = true;
+      });
+
+      afterEach(async () => {
+        if (pushedBlockedPref) {
+          await SpecialPowers.popPrefEnv();
+          pushedBlockedPref = false;
+        }
+      });
 
       it("should show the unavailable state and refuse to create a monitor", async () => {
         await BrowserTestUtils.withNewTab(
@@ -433,10 +475,9 @@ describe("the Smart Window tasks page", () => {
 
               Assert.ok(result.constants.isBlocked, "Constants report blocked");
 
-              await ContentTaskUtils.waitForMutationCondition(
-                aiTasks.shadowRoot,
-                { childList: true, subtree: true },
-                () => aiTasks.shadowRoot?.querySelector(".unavailable-wrapper")
+              await ContentTaskUtils.waitForCondition(
+                () => aiTasks.shadowRoot?.querySelector(".unavailable-wrapper"),
+                "The unavailable state is shown"
               );
               Assert.ok(
                 !aiTasks.shadowRoot.querySelector(".page-wrapper"),
@@ -461,7 +502,21 @@ describe("the Smart Window tasks page", () => {
     });
 
     describe("when AI Controls change while the page is open", () => {
-      usePrefs([["browser.ai.control.smartWindow", "default"]]);
+      let pushedDefaultPref = false;
+
+      beforeEach(async () => {
+        await SpecialPowers.pushPrefEnv({
+          set: [["browser.ai.control.smartWindow", "default"]],
+        });
+        pushedDefaultPref = true;
+      });
+
+      afterEach(async () => {
+        if (pushedDefaultPref) {
+          await SpecialPowers.popPrefEnv();
+          pushedDefaultPref = false;
+        }
+      });
 
       it("should switch between the tasks page and the unavailable state", async () => {
         await BrowserTestUtils.withNewTab(
@@ -471,10 +526,9 @@ describe("the Smart Window tasks page", () => {
               SpecialPowers.spawn(browser, [selector], async sel => {
                 await content.customElements.whenDefined("ai-tasks");
                 const aiTasks = content.document.querySelector("ai-tasks");
-                await ContentTaskUtils.waitForMutationCondition(
-                  aiTasks.shadowRoot,
-                  { childList: true, subtree: true },
-                  () => aiTasks.shadowRoot?.querySelector(sel)
+                await ContentTaskUtils.waitForCondition(
+                  () => aiTasks.shadowRoot?.querySelector(sel),
+                  `${sel} is shown`
                 );
               });
 
@@ -498,7 +552,21 @@ describe("the Smart Window tasks page", () => {
   });
 
   describe("with Smart Window disabled", () => {
-    usePrefs([["browser.smartwindow.enabled", false]]);
+    let pushedDisabledPref = false;
+
+    beforeEach(async () => {
+      await SpecialPowers.pushPrefEnv({
+        set: [["browser.smartwindow.enabled", false]],
+      });
+      pushedDisabledPref = true;
+    });
+
+    afterEach(async () => {
+      if (pushedDisabledPref) {
+        await SpecialPowers.popPrefEnv();
+        pushedDisabledPref = false;
+      }
+    });
 
     it("should not make the SmartWindowTasks actor available", async () => {
       await BrowserTestUtils.withNewTab(

@@ -1,11 +1,12 @@
-# Smart Window starter prompt and top sites tests.
 [DEFAULT]
+prefs = [
+  # A preloaded new tab can take the page openOnlyAIWindowTab opens.
+  "browser.newtab.preload=false",
+]
 support-files = [
   "head.js",
-  "../head-common.js",
+  "!/browser/components/aiwindow/ui/test/browser/head.js",
 ]
-
-["browser_smartwindow_topsites.js"]
 
 ["browser_starters_click.js"]
 

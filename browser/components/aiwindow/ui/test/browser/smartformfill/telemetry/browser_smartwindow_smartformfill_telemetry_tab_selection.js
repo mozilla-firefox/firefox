@@ -9,243 +9,255 @@ const CONTEXT_TABS = ["https://example.net/", "https://example.org/"];
 
 describe("Smart Form Fill tab selection telemetry", () => {
   describe("when the fill runs on the model's picks", () => {
-    const formPage = useFormPage();
-
     it("records what became of the model's tabs", async () => {
-      const { browser, actor } = formPage;
-      formPage.fake({ findRelevantTabs: selectTheFirstTab });
-      await runRoundOnForm(browser, actor);
+      await withFormPage(
+        { findRelevantTabs: selectTheFirstTab },
+        async ({ browser, actor }) => {
+          await runRoundOnForm(browser, actor);
 
-      const [outcome] = await waitForEvents("formRelevantTabsOutcome", 1);
-      const [request] = recordedExtras("formFillGenerateRequest");
+          const [outcome] = await waitForEvents("formRelevantTabsOutcome", 1);
+          const [request] = recordedExtras("formFillGenerateRequest");
 
-      Assert.equal(
-        outcome.flow_id,
-        request.flow_id,
-        "Expected the tab outcome to carry the flow id of the round it belongs to"
-      );
-      Assert.equal(
-        outcome.tabs_final,
-        "1",
-        "Expected tabs_final to be the 1 tab the model picked"
-      );
-      Assert.equal(
-        outcome.tabs_kept,
-        "1",
-        "Expected the model's 1 tab to count as kept, the selection was untouched"
-      );
-      Assert.equal(
-        outcome.tabs_removed,
-        "0",
-        "Expected no removal, the selection was untouched"
-      );
-      Assert.equal(
-        outcome.tabs_added,
-        "0",
-        "Expected no addition, the selection was untouched"
-      );
-      Assert.equal(
-        outcome.tabs_final,
-        request.tabs,
-        "Expected tabs_final to match the tab count the generation request was given"
-      );
-      Assert.equal(
-        outcome.editor_opens,
-        "0",
-        "Expected no editor open for a fill that ran on the model's picks"
-      );
-      Assert.strictEqual(
-        outcome.editor_result,
-        undefined,
-        "Expected no editor_result where the editor was never opened"
+          Assert.equal(
+            outcome.flow_id,
+            request.flow_id,
+            "Expected the tab outcome to carry the flow id of the round it belongs to"
+          );
+          Assert.equal(
+            outcome.tabs_final,
+            "1",
+            "Expected tabs_final to be the 1 tab the model picked"
+          );
+          Assert.equal(
+            outcome.tabs_kept,
+            "1",
+            "Expected the model's 1 tab to count as kept, the selection was untouched"
+          );
+          Assert.equal(
+            outcome.tabs_removed,
+            "0",
+            "Expected no removal, the selection was untouched"
+          );
+          Assert.equal(
+            outcome.tabs_added,
+            "0",
+            "Expected no addition, the selection was untouched"
+          );
+          Assert.equal(
+            outcome.tabs_final,
+            request.tabs,
+            "Expected tabs_final to match the tab count the generation request was given"
+          );
+          Assert.equal(
+            outcome.editor_opens,
+            "0",
+            "Expected no editor open for a fill that ran on the model's picks"
+          );
+          Assert.strictEqual(
+            outcome.editor_result,
+            undefined,
+            "Expected no editor_result where the editor was never opened"
+          );
+        }
       );
     });
   });
 
   describe("when the user opens the source editor", () => {
-    describe("with two other tabs open", () => {
-      const formPage = useFormPage({ contextTabs: CONTEXT_TABS });
-
-      it("records a selection the user changed", async () => {
-        const { win, browser, actor } = formPage;
-        formPage.fake({
+    it("records a selection the user changed", async () => {
+      await withFormPage(
+        {
           findRelevantTabs: selectTheFirstTab,
-        });
-        await SimpleTest.promiseFocus(browser);
-        await focusField(browser, "#email");
+          contextTabs: CONTEXT_TABS,
+        },
+        async ({ win, browser, actor }) => {
+          await SimpleTest.promiseFocus(browser);
+          await focusField(browser, "#email");
 
-        const selector = await openTabSelector(win, browser, actor);
-        const { tabSelector } = selector;
+          const selector = await openTabSelector(win, browser, actor);
+          const { tabSelector } = selector;
 
-        Assert.equal(
-          tabSelector.suggestedTabs.length,
-          1,
-          "Expected the selector to suggest the 1 tab the fake picks"
-        );
-        Assert.ok(
-          tabSelector.otherTabs.length,
-          "Expected at least one unsuggested tab for the user to select in its place"
-        );
+          Assert.equal(
+            tabSelector.suggestedTabs.length,
+            1,
+            "Expected the selector to suggest the 1 tab the fake picks"
+          );
+          Assert.ok(
+            tabSelector.otherTabs.length,
+            "Expected at least one unsuggested tab for the user to select in its place"
+          );
 
-        await toggleSelectorTab(tabSelector, tabSelector.suggestedTabs[0].url);
-        await toggleSelectorTab(tabSelector, tabSelector.otherTabs[0].url);
-        await acceptTabSelector(selector);
+          await toggleSelectorTab(
+            tabSelector,
+            tabSelector.suggestedTabs[0].url
+          );
+          await toggleSelectorTab(tabSelector, tabSelector.otherTabs[0].url);
+          await acceptTabSelector(selector);
 
-        await actor.triggerAutofill();
+          await actor.triggerAutofill();
 
-        const [outcome] = await waitForEvents("formRelevantTabsOutcome", 1);
+          const [outcome] = await waitForEvents("formRelevantTabsOutcome", 1);
 
-        Assert.equal(
-          outcome.tabs_final,
-          "1",
-          "Expected tabs_final to be the 1 tab the user left selected"
-        );
-        Assert.equal(
-          outcome.tabs_kept,
-          "0",
-          "Expected no tab kept, the user deselected the model's only pick"
-        );
-        Assert.equal(
-          outcome.tabs_removed,
-          "1",
-          "Expected the model's deselected pick to count as removed"
-        );
-        Assert.equal(
-          outcome.tabs_added,
-          "1",
-          "Expected the tab the user selected instead to count as added"
-        );
-        Assert.equal(
-          outcome.editor_opens,
-          "1",
-          "Expected the one open the user made the change in to be counted"
-        );
-        Assert.equal(
-          outcome.editor_result,
-          "done",
-          "Expected editor_result to be done for a selection the user confirmed"
-        );
-      });
-
-      it("counts every open of the source editor", async () => {
-        const { win, browser, actor } = formPage;
-        formPage.fake({
-          findRelevantTabs: selectTheFirstTab,
-        });
-        await SimpleTest.promiseFocus(browser);
-        await focusField(browser, "#email");
-
-        // A change the user then cancels, so the fill runs on the model's picks
-        // even though the editor was opened twice.
-        const cancelled = await openTabSelector(win, browser, actor);
-        await toggleSelectorTab(
-          cancelled.tabSelector,
-          cancelled.tabSelector.suggestedTabs[0].url
-        );
-        await toggleSelectorTab(
-          cancelled.tabSelector,
-          cancelled.tabSelector.otherTabs[0].url
-        );
-        await cancelTabSelector(cancelled);
-
-        await acceptTabSelector(await openTabSelector(win, browser, actor));
-
-        await actor.triggerAutofill();
-
-        const [outcome] = await waitForEvents("formRelevantTabsOutcome", 1);
-
-        Assert.equal(
-          outcome.editor_opens,
-          "2",
-          "Expected editor_opens to count both opens in the flow"
-        );
-        Assert.equal(
-          outcome.editor_result,
-          "done",
-          "Expected editor_result to come from the last open, which was accepted"
-        );
-        Assert.equal(
-          outcome.tabs_kept,
-          "1",
-          "Expected the model's tab to count as kept, its deselection was cancelled"
-        );
-        Assert.equal(
-          outcome.tabs_removed,
-          "0",
-          "Expected a deselection the user cancelled not to count as a removal"
-        );
-        Assert.equal(
-          outcome.tabs_added,
-          "0",
-          "Expected a selection the user cancelled not to count as an addition"
-        );
-      });
+          Assert.equal(
+            outcome.tabs_final,
+            "1",
+            "Expected tabs_final to be the 1 tab the user left selected"
+          );
+          Assert.equal(
+            outcome.tabs_kept,
+            "0",
+            "Expected no tab kept, the user deselected the model's only pick"
+          );
+          Assert.equal(
+            outcome.tabs_removed,
+            "1",
+            "Expected the model's deselected pick to count as removed"
+          );
+          Assert.equal(
+            outcome.tabs_added,
+            "1",
+            "Expected the tab the user selected instead to count as added"
+          );
+          Assert.equal(
+            outcome.editor_opens,
+            "1",
+            "Expected the one open the user made the change in to be counted"
+          );
+          Assert.equal(
+            outcome.editor_result,
+            "done",
+            "Expected editor_result to be done for a selection the user confirmed"
+          );
+        }
+      );
     });
 
-    describe("with one other tab open", () => {
-      const formPage = useFormPage({ contextTabs: ["https://example.net/"] });
-
-      it("records a cancelled source editor as cancel", async () => {
-        const { win, browser, actor } = formPage;
-        formPage.fake({
+    it("counts every open of the source editor", async () => {
+      await withFormPage(
+        {
           findRelevantTabs: selectTheFirstTab,
-        });
-        await SimpleTest.promiseFocus(browser);
-        await focusField(browser, "#email");
+          contextTabs: CONTEXT_TABS,
+        },
+        async ({ win, browser, actor }) => {
+          await SimpleTest.promiseFocus(browser);
+          await focusField(browser, "#email");
 
-        await cancelTabSelector(await openTabSelector(win, browser, actor));
+          // A change the user then cancels, so the fill runs on the model's picks
+          // even though the editor was opened twice.
+          const cancelled = await openTabSelector(win, browser, actor);
+          await toggleSelectorTab(
+            cancelled.tabSelector,
+            cancelled.tabSelector.suggestedTabs[0].url
+          );
+          await toggleSelectorTab(
+            cancelled.tabSelector,
+            cancelled.tabSelector.otherTabs[0].url
+          );
+          await cancelTabSelector(cancelled);
 
-        await actor.triggerAutofill();
+          await acceptTabSelector(await openTabSelector(win, browser, actor));
 
-        const [outcome] = await waitForEvents("formRelevantTabsOutcome", 1);
+          await actor.triggerAutofill();
 
-        Assert.equal(
-          outcome.editor_opens,
-          "1",
-          "Expected an editor the user cancelled to still count as an open"
-        );
-        Assert.equal(
-          outcome.editor_result,
-          "cancel",
-          "Expected editor_result to be cancel for an editor the user backed out of"
-        );
-      });
+          const [outcome] = await waitForEvents("formRelevantTabsOutcome", 1);
 
-      it("records an aborted source editor as aborted rather than cancel", async () => {
-        const { win, browser, actor } = formPage;
-        formPage.fake({
+          Assert.equal(
+            outcome.editor_opens,
+            "2",
+            "Expected editor_opens to count both opens in the flow"
+          );
+          Assert.equal(
+            outcome.editor_result,
+            "done",
+            "Expected editor_result to come from the last open, which was accepted"
+          );
+          Assert.equal(
+            outcome.tabs_kept,
+            "1",
+            "Expected the model's tab to count as kept, its deselection was cancelled"
+          );
+          Assert.equal(
+            outcome.tabs_removed,
+            "0",
+            "Expected a deselection the user cancelled not to count as a removal"
+          );
+          Assert.equal(
+            outcome.tabs_added,
+            "0",
+            "Expected a selection the user cancelled not to count as an addition"
+          );
+        }
+      );
+    });
+
+    it("records a cancelled source editor as cancel", async () => {
+      await withFormPage(
+        {
           findRelevantTabs: selectTheFirstTab,
-        });
-        await SimpleTest.promiseFocus(browser);
-        await focusField(browser, "#email");
+          contextTabs: ["https://example.net/"],
+        },
+        async ({ win, browser, actor }) => {
+          await SimpleTest.promiseFocus(browser);
+          await focusField(browser, "#email");
 
-        const selector = await openTabSelector(win, browser, actor);
+          await cancelTabSelector(await openTabSelector(win, browser, actor));
 
-        // A tab opened while the editor is up is what takes it away: the list it
-        // was offering is no longer the list the round would run with. Opened in
-        // the background so the form stays the focused tab.
-        const aborted = BrowserTestUtils.addTab(
-          win.gBrowser,
-          "https://example.com/"
-        );
-        await selector.edited;
-        BrowserTestUtils.removeTab(aborted, { skipSessionStore: true });
+          await actor.triggerAutofill();
 
-        await actor.triggerAutofill();
+          const [outcome] = await waitForEvents("formRelevantTabsOutcome", 1);
 
-        const [outcome] = await waitForEvents("formRelevantTabsOutcome", 1);
+          Assert.equal(
+            outcome.editor_opens,
+            "1",
+            "Expected an editor the user cancelled to still count as an open"
+          );
+          Assert.equal(
+            outcome.editor_result,
+            "cancel",
+            "Expected editor_result to be cancel for an editor the user backed out of"
+          );
+        }
+      );
+    });
 
-        Assert.equal(
-          outcome.editor_opens,
-          "1",
-          "Expected an editor the client closed to still count as an open"
-        );
-        Assert.equal(
-          outcome.editor_result,
-          "aborted",
-          "Expected editor_result to be aborted for an editor the client closed, not cancel"
-        );
-      });
+    it("records an aborted source editor as aborted rather than cancel", async () => {
+      await withFormPage(
+        {
+          findRelevantTabs: selectTheFirstTab,
+          contextTabs: ["https://example.net/"],
+        },
+        async ({ win, browser, actor }) => {
+          await SimpleTest.promiseFocus(browser);
+          await focusField(browser, "#email");
+
+          const selector = await openTabSelector(win, browser, actor);
+
+          // A tab opened while the editor is up is what takes it away: the list it
+          // was offering is no longer the list the round would run with. Opened in
+          // the background so the form stays the focused tab.
+          const aborted = BrowserTestUtils.addTab(
+            win.gBrowser,
+            "https://example.com/"
+          );
+          await selector.edited;
+          BrowserTestUtils.removeTab(aborted);
+
+          await actor.triggerAutofill();
+
+          const [outcome] = await waitForEvents("formRelevantTabsOutcome", 1);
+
+          Assert.equal(
+            outcome.editor_opens,
+            "1",
+            "Expected an editor the client closed to still count as an open"
+          );
+          Assert.equal(
+            outcome.editor_result,
+            "aborted",
+            "Expected editor_result to be aborted for an editor the client closed, not cancel"
+          );
+        }
+      );
     });
   });
 });

@@ -8,11 +8,48 @@
 
 "use strict";
 
+ChromeUtils.defineESModuleGetters(this, {
+  AITabStore:
+    "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs",
+});
+
+const { MockEngineManager } = ChromeUtils.importESModule(
+  "resource://testing-common/AIWindowTestUtils.sys.mjs"
+);
+
 const TEST_URL = "https://example.com/";
 const OTHER_URL = "https://example.org/";
 
 describe("Create AI Tab menu triggers in a Smart Window", () => {
-  const page = useSharedAITabWindow({ engine: true });
+  let gWin;
+  let gRestoreSignIn;
+  let gMockEngineManager;
+
+  beforeEach(async () => {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["browser.smartwindow.aitab.enabled", true],
+        ["browser.smartwindow.aitab.menus", true],
+      ],
+    });
+    // The prompts mocked by ../head.js lack the ones generateAITab loads.
+    _setRemoteClientForTesting({
+      get: async () => [...MOCK_RS_RECORDS, ...AITAB_GENERATION_RECORDS],
+    });
+    gRestoreSignIn = skipSignIn();
+    gMockEngineManager = new MockEngineManager();
+    gWin = await openAIWindow();
+  });
+
+  afterEach(async () => {
+    // Unanswered requests hold suspended async chains that keep the window
+    // from being GC'd.
+    await gMockEngineManager.cleanupMocks();
+    gRestoreSignIn();
+    await BrowserTestUtils.closeWindow(gWin);
+    _setRemoteClientForTesting({ get: async () => MOCK_RS_RECORDS });
+    await SpecialPowers.popPrefEnv();
+  });
 
   describe("tab context menu", () => {
     describe("on an http tab", () => {
@@ -21,40 +58,37 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
 
       beforeEach(async () => {
         gTab = await BrowserTestUtils.openNewForegroundTab(
-          page.win.gBrowser,
+          gWin.gBrowser,
           TEST_URL
         );
-        gMenu = await openTabContextMenu(page.win, gTab);
+        gMenu = await openTabContextMenu(gWin, gTab);
       });
 
       it("shows the entry", async () => {
         Assert.ok(
-          !page.win.document.getElementById("context_createAITab").hidden,
+          !gWin.document.getElementById("context_createAITab").hidden,
           "Create AI Tab is shown for an http tab"
         );
         await hidePopupAndWait(gMenu);
       });
 
       it("creates a Smart Page from the tab's URL and offers to open it in the infobar", async () => {
-        const tab = await activateAndWaitForAITabCreation(page.win, () =>
+        const tab = await activateAndWaitForAITabCreation(gWin, () =>
           activateItemAndWait(
             gMenu,
-            page.win.document.getElementById("context_createAITab")
+            gWin.document.getElementById("context_createAITab")
           )
         );
-        await assertAITabCreatedFrom(tab, [TEST_URL], page.engine);
+        await assertAITabCreatedFrom(tab, [TEST_URL], gMockEngineManager);
       });
     });
 
     describe("on a non-http tab", () => {
       it("hides the entry", async () => {
-        // The Smart Window's own tab is a chrome page.
-        const menu = await openTabContextMenu(
-          page.win,
-          page.win.gBrowser.selectedTab
-        );
+        // The Smart Window's initial tab is a chrome page.
+        const menu = await openTabContextMenu(gWin, gWin.gBrowser.selectedTab);
         Assert.ok(
-          page.win.document.getElementById("context_createAITab").hidden,
+          gWin.document.getElementById("context_createAITab").hidden,
           "Create AI Tab is hidden for a non-http tab"
         );
         await hidePopupAndWait(menu);
@@ -62,16 +96,24 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
     });
 
     describe("with the AI Tab pref off", () => {
-      usePrefs([["browser.smartwindow.aitab.enabled", false]]);
+      beforeEach(async () => {
+        await SpecialPowers.pushPrefEnv({
+          set: [["browser.smartwindow.aitab.enabled", false]],
+        });
+      });
+
+      afterEach(async () => {
+        await SpecialPowers.popPrefEnv();
+      });
 
       it("hides the entry", async () => {
         const tab = await BrowserTestUtils.openNewForegroundTab(
-          page.win.gBrowser,
+          gWin.gBrowser,
           TEST_URL
         );
-        const menu = await openTabContextMenu(page.win, tab);
+        const menu = await openTabContextMenu(gWin, tab);
         Assert.ok(
-          page.win.document.getElementById("context_createAITab").hidden,
+          gWin.document.getElementById("context_createAITab").hidden,
           "Create AI Tab is hidden when the AI Tab pref is off"
         );
         await hidePopupAndWait(menu);
@@ -80,18 +122,24 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
   });
 
   describe("Smart Page creation", () => {
-    const sandbox = useSandbox();
     let gTab;
     let gCreate;
 
     beforeEach(async () => {
-      gTab = await page.openTab(TEST_URL);
-      gCreate = sandbox.spy(AITabStore, "create");
+      gTab = await BrowserTestUtils.openNewForegroundTab(
+        gWin.gBrowser,
+        TEST_URL
+      );
+      gCreate = sinon.spy(AITabStore, "create");
+    });
+
+    afterEach(() => {
+      gCreate.restore();
     });
 
     it("stops when Stop is clicked", async () => {
-      const created = AIWindow.createAITab(page.win, [TEST_URL], "tab_list");
-      await page.engine.captureRequest({ purpose: "aitab" });
+      const created = AIWindow.createAITab(gWin, [TEST_URL], "tab_list");
+      await gMockEngineManager.captureRequest({ purpose: "aitab" });
       const bar = getAITabNotification(gTab, "aitab-creating");
       await TestUtils.waitForCondition(
         () => !bar._clickjackingDelayActive,
@@ -115,16 +163,16 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
     });
 
     it("stops when the tab is closed", async () => {
-      const created = AIWindow.createAITab(page.win, [TEST_URL], "tab_list");
-      await page.engine.captureRequest({ purpose: "aitab" });
-      BrowserTestUtils.removeTab(gTab, { skipSessionStore: true });
+      const created = AIWindow.createAITab(gWin, [TEST_URL], "tab_list");
+      await gMockEngineManager.captureRequest({ purpose: "aitab" });
+      BrowserTestUtils.removeTab(gTab);
       await created;
       Assert.ok(gCreate.notCalled, "No page is saved");
     });
 
     it("closes the infobar when it fails", async () => {
-      const created = AIWindow.createAITab(page.win, [TEST_URL], "tab_list");
-      const { reject } = await page.engine.captureRequest({
+      const created = AIWindow.createAITab(gWin, [TEST_URL], "tab_list");
+      const { reject } = await gMockEngineManager.captureRequest({
         purpose: "aitab",
       });
       reject(new Error("Generation failed"));
@@ -141,8 +189,8 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
     });
 
     it("keeps going when the tab navigates", async () => {
-      const created = AIWindow.createAITab(page.win, [TEST_URL], "tab_list");
-      const { respond } = await page.engine.captureRequest({
+      const created = AIWindow.createAITab(gWin, [TEST_URL], "tab_list");
+      const { respond } = await gMockEngineManager.captureRequest({
         purpose: "aitab",
       });
       BrowserTestUtils.startLoadingURIString(gTab.linkedBrowser, OTHER_URL);
@@ -168,14 +216,20 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
 
 describe("Create AI Tab menu triggers in a classic window", () => {
   let gTab;
-  usePrefs([
-    ["browser.smartwindow.aitab.enabled", true],
-    ["browser.smartwindow.aitab.menus", true],
-  ]);
-  const tabs = useTabs();
 
   beforeEach(async () => {
-    gTab = await tabs.open(TEST_URL);
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["browser.smartwindow.aitab.enabled", true],
+        ["browser.smartwindow.aitab.menus", true],
+      ],
+    });
+    gTab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_URL);
+  });
+
+  afterEach(async () => {
+    BrowserTestUtils.removeTab(gTab);
+    await SpecialPowers.popPrefEnv();
   });
 
   it("hides the entry in the tab context menu", async () => {
