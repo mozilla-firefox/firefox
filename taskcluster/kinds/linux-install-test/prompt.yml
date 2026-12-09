@@ -1,0 +1,70 @@
+---
+task-defaults:
+    description: "Test where install-firefox.sh asks root and a sudoer for approval: {name}"
+    task-context:
+        substitution-fields:
+            - description
+            - run.command
+            - treeherder.symbol
+    worker-type: b-linux
+    run:
+        run-as-root: true
+        checkout: true
+        cwd: '{checkout}'
+        command: >-
+            {pre-install} &&
+            python3 browser/installer/linux/script/install-firefox-test-prompt.py --install-method {method}
+    treeherder:
+        platform: linux64/opt
+        symbol: inst-{method}({distro}-x64-prompt)
+    optimization:
+        skip-unless-changed:
+            - browser/installer/linux/script/install-firefox-test-prompt.py
+            - browser/installer/linux/script/install-firefox.sh
+            - taskcluster/kinds/linux-install-test/prompt.yml
+
+debian-12-x64-apt-prompt:
+    worker:
+        docker-image: {in-tree: debian12-base}
+    task-context:
+        from-object:
+            distro: deb12
+            method: apt
+            pre-install: apt-get update -qq && apt-get upgrade -y -qq && apt-get install -y -qq curl wget gnupg sudo python3-pytest
+
+debian-12-x64-tarball-prompt:
+    worker:
+        docker-image: {in-tree: debian12-base}
+    task-context:
+        from-object:
+            distro: deb12
+            method: tarball
+            pre-install: apt-get update -qq && apt-get upgrade -y -qq && apt-get install -y -qq curl wget gnupg sudo python3-pytest
+
+debian-12-x64-flatpak-prompt:
+    worker:
+        docker-image: {in-tree: debian12-flatpak}
+        max-run-time: 1800
+    task-context:
+        from-object:
+            distro: deb12-fpk
+            method: flatpak
+            pre-install: apt-get update -qq && apt-get upgrade -y -qq && apt-get install -y -qq curl wget gnupg sudo python3-pytest
+
+fedora-41-x64-rpm-prompt:
+    worker:
+        docker-image: {in-tree: fedora41-base}
+    task-context:
+        from-object:
+            distro: f41
+            method: rpm
+            pre-install: dnf upgrade -y && dnf install -y curl wget tar xz sudo shadow-utils util-linux python3-pytest
+
+opensuse-leap-x64-rpm-prompt:
+    worker:
+        docker-image: {in-tree: opensuse-leap-base}
+    task-context:
+        from-object:
+            distro: leap
+            method: rpm
+            pre-install: zypper refresh && zypper update -y && zypper install -y curl wget tar xz sudo shadow util-linux python3-pytest

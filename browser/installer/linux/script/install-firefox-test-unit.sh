@@ -21,6 +21,8 @@ setUp() {
     INSTALL_FIREFOX_SOURCED=1 . "$INSTALL_FIREFOX_SCRIPT"
     # install-firefox.sh sets -eu; reset -e so shunit2 can handle non-zero exits.
     set +e
+    # Most tests exercise the unattended path; prompt tests reset this.
+    ASSUME_YES=true
 }
 
 tearDown() {
@@ -28,7 +30,8 @@ tearDown() {
     unset -f curl wget check_cmd dpkg apt_cache_show_stub uname rpm_pkg_exists_stub flatpak run_sudo retry \
         sleep id sudo _flaky install_apt install_rpm install_flatpak install_tarball \
         download_to_stdout check_url need_cmd find_l10n_package zypper dnf tar gpg snap mktemp \
-        _apt_l10n_check _rpm_l10n_check _rpm_l10n_stub apt_verify_gpg_fingerprint 2>/dev/null || true
+        _apt_l10n_check _rpm_l10n_check _rpm_l10n_stub apt_verify_gpg_fingerprint stdin_is_tty confirm \
+        tarball_download_and_extract tarball_install_to tarball_build_url 2>/dev/null || true
     rm -f "${SHUNIT_TMPDIR}/flag.tmp" 2>/dev/null || true
     unset _OS_RELEASE 2>/dev/null || true
 }
@@ -782,7 +785,7 @@ testFlatpakInstallOrUpdateFresh() {
     export -f flatpak run_sudo retry
     flatpak_install_or_update ""
     assertTrue "fresh install: flatpak install called" \
-        "grep -q 'run_sudo flatpak install --system -y flathub org.mozilla.firefox' '$_calls'"
+        "grep -q 'run_sudo flatpak install -y --system flathub org.mozilla.firefox' '$_calls'"
 }
 
 testFlatpakInstallOrUpdateExisting() {
@@ -793,7 +796,7 @@ testFlatpakInstallOrUpdateExisting() {
     export -f flatpak run_sudo retry
     flatpak_install_or_update "beta"
     assertTrue "already installed: flatpak update called" \
-        "grep -q 'run_sudo flatpak update --system -y org.mozilla.firefox//beta' '$_calls'"
+        "grep -q 'run_sudo flatpak update -y --system org.mozilla.firefox//beta' '$_calls'"
 }
 
 testInstallFlatpakOrchestration() {
@@ -1101,6 +1104,263 @@ testInstallFirefoxDispatchSnap() {
     INSTALL_METHOD=snap
     install_firefox
     assertTrue "install_firefox dispatches to snap" "grep -q install_snap '$_calls'"
+}
+
+testParseArgsYes() {
+    ASSUME_YES=false
+    parse_args --yes
+    assertEquals "--yes sets ASSUME_YES" "true" "$ASSUME_YES"
+}
+
+testParseArgsYesShort() {
+    ASSUME_YES=false
+    parse_args -y
+    assertEquals "-y sets ASSUME_YES" "true" "$ASSUME_YES"
+}
+
+testParseArgsDefaultAsks() {
+    assertEquals "approval is asked by default" "false" \
+        "$(INSTALL_FIREFOX_SOURCED=1 sh -c '. "$1"; parse_args; echo "$ASSUME_YES"' _ "$INSTALL_FIREFOX_SCRIPT")"
+}
+
+testMainWithoutTerminalErrors() {
+    local _out
+    _out="$(_TTY=/nonexistent/tty sh "$INSTALL_FIREFOX_SCRIPT" </dev/null 2>&1)"
+    assertEquals "no terminal and no --yes exits 1" "1" "$?"
+    assertContains "error suggests --yes" "$_out" "--yes"
+}
+
+# Writes install-firefox.sh to $1 with the shell code $2 inserted just before
+# the top-level call to main, so the stubs apply when the script is piped to sh.
+write_stubbed_script() {
+    local _main='/^if \[ "\${INSTALL_FIREFOX_SOURCED:-}" != "1" \]; then$/'
+    {
+        sed "${_main},\$d" "$INSTALL_FIREFOX_SCRIPT"
+        echo "$2"
+        sed -n "${_main},\$p" "$INSTALL_FIREFOX_SCRIPT"
+    } > "$1"
+}
+
+testMainPipedReadsAnswerFromTerminal() {
+    local _tty="${SHUNIT_TMPDIR}/tty.tmp"
+    echo n > "$_tty"
+    local _script="${SHUNIT_TMPDIR}/stubbed.sh"
+    write_stubbed_script "$_script" 'check_cmd() { return 0; }'
+    local _out
+    _out="$(_TTY="$_tty" sh -s -- --install-method tarball --lang en-US \
+        < "$_script" 2>&1)"
+    assertEquals "piped: declining on the terminal exits 1" "1" "$?"
+    assertContains "piped: prompt shown" "$_out" "[y/N]"
+    assertContains "piped: declined" "$_out" "Installation declined"
+    rm -f "$_tty" "$_script"
+}
+
+testMainPipedDoesNotRunTerminalInputAfterwards() {
+    local _tty="${SHUNIT_TMPDIR}/tty.tmp"
+    printf 'y\necho TERMINAL_INPUT_RAN\n' > "$_tty"
+    local _script="${SHUNIT_TMPDIR}/stubbed.sh"
+    write_stubbed_script "$_script" \
+        'check_cmd() { return 0; }; install_firefox() { confirm "Install?"; }; verify_install() { :; }'
+    local _out
+    _out="$(_TTY="$_tty" sh -s -- --install-method tarball < "$_script" 2>&1)"
+    assertEquals "piped: approved run exits 0" "0" "$?"
+    assertNotContains "piped: terminal input is not run as commands" "$_out" "TERMINAL_INPUT_RAN"
+    rm -f "$_tty" "$_script"
+}
+
+testMainWithoutTerminalUsesTerminalDevice() {
+    ASSUME_YES=false
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    local _tty="${SHUNIT_TMPDIR}/tty.tmp"
+    echo y > "$_tty"
+    check_cmd() { return 0; }; need_cmd() { return 0; }
+    detect_os() { :; }; detect_locale() { :; }; verify_install() { :; }
+    install_firefox() { confirm "Install?" && echo "approved" >> "$_calls"; }
+    ( _TTY="$_tty" main >/dev/null </dev/null )
+    assertTrue "answer is read from the terminal" "grep -q approved '$_calls'"
+    unset -f detect_os detect_locale verify_install install_firefox
+    rm -f "$_tty"
+}
+
+testMainWithoutTerminalYesDoesNotAsk() {
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    stdin_is_tty() { echo "stdin_is_tty" >> "$_calls"; return 1; }
+    check_cmd() { return 0; }; need_cmd() { return 0; }
+    detect_os() { :; }; detect_locale() { :; }; verify_install() { :; }
+    install_firefox() { echo "install_firefox" >> "$_calls"; }
+    main --yes >/dev/null </dev/null
+    assertTrue "--yes installs without a terminal" "grep -q install_firefox '$_calls'"
+    assertFalse "--yes skips the terminal check" "grep -q stdin_is_tty '$_calls'"
+    unset -f detect_os detect_locale verify_install install_firefox
+}
+
+testConfirmAccepts() {
+    ASSUME_YES=false
+    assertTrue "y accepts" 'echo y | confirm "Install?" >/dev/null'
+    assertTrue "yes accepts" 'echo yes | confirm "Install?" >/dev/null'
+    assertTrue "Y accepts" 'echo Y | confirm "Install?" >/dev/null'
+}
+
+testConfirmDeclines() {
+    ASSUME_YES=false
+    assertFalse "n declines" 'echo n | confirm "Install?" >/dev/null'
+    assertFalse "empty answer declines" 'echo | confirm "Install?" >/dev/null'
+    assertFalse "EOF declines" 'confirm "Install?" </dev/null >/dev/null'
+}
+
+testConfirmShowsPrompt() {
+    ASSUME_YES=false
+    assertEquals "prompt is shown" "Install? [y/N] " "$(echo n | confirm "Install?")"
+}
+
+testConfirmSkippedWithYes() {
+    ASSUME_YES=true
+    assertEquals "--yes: no prompt, approved" "" "$(confirm "Install?" </dev/null)"
+    assertTrue "--yes approves" 'confirm "Install?" </dev/null'
+}
+
+testPkgInstallAsksPackageManager() {
+    ASSUME_YES=false
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
+    retry() { echo "retry $*" >> "$_calls"; "$@"; }
+    pkg_install apt-get install firefox
+    assertTrue "no -y: package manager asks" "grep -q '^run_sudo apt-get install firefox$' '$_calls'"
+    assertFalse "approval is not retried" "grep -q retry '$_calls'"
+}
+
+testPkgInstallDeclinedErrors() {
+    ASSUME_YES=false
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    run_sudo() { echo "run_sudo $*" >> "$_calls"; return 1; }
+    assertFalse "declining errors" '( pkg_install dnf install firefox >/dev/null 2>&1 )'
+    assertEquals "declining is not retried" "1" "$(wc -l < "$_calls")"
+}
+
+testPkgInstallYes() {
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
+    retry() { echo "retry" >> "$_calls"; "$@"; }
+    pkg_install zypper install --replacefiles firefox
+    assertTrue "--yes passes -y" "grep -q '^run_sudo zypper install -y --replacefiles firefox$' '$_calls'"
+    assertTrue "--yes retries" "grep -q retry '$_calls'"
+}
+
+testAptInstallPackagesDoesNotAskAgain() {
+    ASSUME_YES=false DETECTED_LOCALE=fr-FR
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
+    retry() { "$@"; }
+    find_l10n_package() { _l10n_pkg="firefox-l10n-fr"; }
+    apt_install_packages "firefox"
+    assertTrue "apt installs with -y after confirm" \
+        "grep -q '^run_sudo apt-get install -y firefox firefox-l10n-fr$' '$_calls'"
+}
+
+testInstallAptDeclinedChangesNothing() {
+    ASSUME_YES=false CHANNEL=release
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
+    download() { echo "download $*" >> "$_calls"; }
+    need_cmd() { return 0; }
+    local _out
+    _out="$( (echo n | install_apt) 2>&1)"
+    assertEquals "declined: exits 1" "1" "$?"
+    assertContains "apt prompt shown" "$_out" "Add Mozilla's APT repository and install Firefox (release) from it? [y/N]"
+    assertFalse "declined: no repository, key or package" "[ -e '$_calls' ]"
+    unset -f download
+}
+
+testInstallAptAcceptedAsksOnce() {
+    ASSUME_YES=false CHANNEL=release DETECTED_LOCALE=en-US
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
+    retry() { "$@"; }
+    need_cmd() { return 0; }
+    check_url() { return 0; }
+    apt_use_modern_keyring() { return 0; }
+    apt_setup_modern_keyring() { echo "setup" >> "$_calls"; }
+    local _out
+    _out="$(echo y | install_apt)"
+    assertEquals "asked once" "1" "$(printf '%s\n' "$_out" | grep -c '\[y/N\]')"
+    assertTrue "repository set up" "grep -q '^setup$' '$_calls'"
+    assertTrue "apt installs with -y" "grep -q '^run_sudo apt-get install -y firefox$' '$_calls'"
+    unset -f apt_use_modern_keyring apt_setup_modern_keyring
+}
+
+testRpmInstallPackagesAsks() {
+    ASSUME_YES=false
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
+    rpm_install_packages "dnf" "firefox" "firefox-l10n-fr"
+    assertTrue "dnf asks before installing firefox" "grep -q '^run_sudo dnf install firefox$' '$_calls'"
+    assertTrue "dnf asks before installing l10n" "grep -q '^run_sudo dnf install firefox-l10n-fr$' '$_calls'"
+}
+
+testRpmInstallPackagesZypperAsks() {
+    ASSUME_YES=false
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
+    rpm_install_packages "zypper" "firefox" ""
+    assertTrue "zypper asks before installing" \
+        "grep -q '^run_sudo zypper install --replacefiles firefox$' '$_calls'"
+}
+
+testFlatpakInstallAsks() {
+    ASSUME_YES=false
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    flatpak() { return 1; }
+    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
+    flatpak_install_or_update ""
+    assertTrue "flatpak asks before installing" \
+        "grep -q '^run_sudo flatpak install --system flathub org.mozilla.firefox$' '$_calls'"
+}
+
+testInstallSnapAsks() {
+    ASSUME_YES=false CHANNEL=release
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    snap() { return 1; }
+    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
+    need_cmd() { return 0; }
+    local _out
+    _out="$(echo y | install_snap)"
+    assertContains "snap prompt shown" "$_out" "[y/N]"
+    assertTrue "accepted: snap installed" "grep -q 'run_sudo snap install firefox' '$_calls'"
+}
+
+testInstallSnapDeclined() {
+    ASSUME_YES=false CHANNEL=release
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    snap() { return 1; }
+    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
+    need_cmd() { return 0; }
+    assertFalse "declined: errors" '( echo n | install_snap >/dev/null 2>&1 )'
+    assertFalse "declined: nothing installed" "[ -e '$_calls' ]"
+}
+
+testInstallTarballDeclined() {
+    ASSUME_YES=false CHANNEL=release DETECTED_LOCALE=en-US
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    tarball_build_url() { echo "https://fake.url/firefox.tar"; }
+    tarball_download_and_extract() { echo "download" >> "$_calls"; }
+    tarball_install_to() { echo "install" >> "$_calls"; }
+    need_cmd() { return 0; }
+    local _out
+    _out="$( (echo n | install_tarball) 2>&1)"
+    assertEquals "declined: exits 1" "1" "$?"
+    assertContains "tarball prompt shown" "$_out" "install it to /opt/firefox? [y/N]"
+    assertFalse "declined: nothing downloaded or installed" "[ -e '$_calls' ]"
+}
+
+testInstallTarballAccepted() {
+    ASSUME_YES=false CHANNEL=release DETECTED_LOCALE=en-US
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    tarball_build_url() { echo "https://fake.url/firefox.tar"; }
+    tarball_download_and_extract() { echo "download" >> "$_calls"; }
+    tarball_install_to() { echo "install" >> "$_calls"; }
+    need_cmd() { return 0; }
+    echo y | install_tarball >/dev/null
+    assertTrue "accepted: installed" "grep -q install '$_calls'"
 }
 
 . shunit2

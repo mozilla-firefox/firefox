@@ -9,6 +9,7 @@
 #   --channel <release|beta|devedition|nightly|esr>   Choose Firefox channel (default: release)
 #   --install-method <method>          Force install method: apt, rpm, flatpak, tarball, snap
 #   --lang <locale>                    Force locale (e.g. fr, de, ja)
+#   -y, --yes                          Install without asking for approval
 #   -v, --verbose                      Enable verbose output
 #   -h, --help                         Show this help
 
@@ -18,6 +19,7 @@ CHANNEL="release"
 INSTALL_METHOD=""
 LANG_OVERRIDE=""
 VERBOSE=false
+ASSUME_YES=false
 ARCH=""
 DISTRO=""
 DISTRO_VERSION=""
@@ -61,6 +63,56 @@ retry() {
         sleep "$_delay"
         _delay=$((_delay * 2))
     done
+}
+
+stdin_is_tty() {
+    [ -t 0 ]
+}
+
+# Makes the terminal the script's stdin when it isn't already (e.g. when the
+# script is piped into sh), so that the user can be asked for approval.
+use_terminal_for_input() {
+    local _tty="${_TTY:-/dev/tty}"
+    if (exec <"$_tty") 2>/dev/null; then
+        exec <"$_tty"
+    else
+        error "No terminal to ask for approval. Run from a terminal, or pass --yes to install without asking."
+    fi
+}
+
+# Asks the user to approve $1 unless --yes was given.
+confirm() {
+    [ "$ASSUME_YES" = true ] && return 0
+    local _answer=""
+    printf "%s [y/N] " "$1"
+    read -r _answer || true
+    case "$_answer" in
+        [yY]|[yY][eE][sS]) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# Runs a package manager subcommand ($1 $2) that installs software, once.
+# With --yes it is auto-approved; otherwise the package manager shows what it
+# is going to install and asks for approval. Returns its exit status.
+pkg_try_install() {
+    local _mgr="$1" _subcmd="$2"
+    shift 2
+    if [ "$ASSUME_YES" = true ]; then
+        run_sudo "$_mgr" "$_subcmd" -y "$@"
+    else
+        run_sudo "$_mgr" "$_subcmd" "$@"
+    fi
+}
+
+# Like pkg_try_install, but exits on failure. With --yes it is retried first;
+# otherwise a declined install is not asked again.
+pkg_install() {
+    if [ "$ASSUME_YES" = true ]; then
+        retry pkg_try_install "$@"
+    else
+        pkg_try_install "$@" || error "$1 $2 did not complete (declined or failed)"
+    fi
 }
 
 # Finds the l10n package for $DETECTED_LOCALE given a base package name and a
@@ -147,6 +199,7 @@ Options:
   --channel <release|beta|devedition|nightly|esr>   Choose Firefox channel (default: release)
   --install-method <method>          Force install method: apt, rpm, flatpak, tarball, snap
   --lang <locale>                    Force locale (e.g. fr, de, ja)
+  -y, --yes                          Install without asking for approval
   -v, --verbose                      Enable verbose output (shell trace + sudo command logging)
   -h, --help                         Show this help
 EOF
@@ -175,6 +228,9 @@ parse_args() {
             --lang)
                 shift
                 LANG_OVERRIDE="${1:?Missing lang value}"
+                ;;
+            -y|--yes)
+                ASSUME_YES=true
                 ;;
             -v|--verbose)
                 VERBOSE=true
@@ -425,6 +481,10 @@ apt_install_packages() {
 install_apt() {
     info "Installing Firefox ($CHANNEL) via apt..."
     need_cmd apt-get
+    # apt doesn't always ask (no extra dependencies, APT::Get::Assume-Yes),
+    # so ask once here, before anything on the system changes.
+    confirm "Add Mozilla's APT repository and install Firefox ($CHANNEL) from it?" || \
+        error "Installation declined"
     export DEBIAN_FRONTEND=noninteractive
     local _repo_url="https://packages.mozilla.org/apt"
     local _key_url="https://packages.mozilla.org/apt/repo-signing-key.gpg"
@@ -489,14 +549,14 @@ rpm_install_packages() {
     if [ "$_pkg_manager" = "zypper" ]; then
         # --replacefiles: on openSUSE the distro ships MozillaFirefox which owns
         # /usr/bin/firefox; zypper blocks the install without this flag.
-        retry run_sudo zypper install -y --replacefiles "$_pkg"
+        pkg_install zypper install --replacefiles "$_pkg"
     else
-        retry run_sudo "$_pkg_manager" install -y "$_pkg"
+        pkg_install "$_pkg_manager" install "$_pkg"
     fi
     if [ -n "$_l10n_pkg" ]; then
         # Soft fallback: Mozilla RPM repos have fewer l10n packages than apt.
         # One attempt only — retry would exit 1 on failure, defeating the fallback.
-        run_sudo "$_pkg_manager" install -y "$_l10n_pkg" 2>/dev/null || \
+        pkg_try_install "$_pkg_manager" install "$_l10n_pkg" || \
             warn "Could not install language pack $_l10n_pkg; Firefox is installed without it"
     fi
 }
@@ -557,9 +617,9 @@ flatpak_install_or_update() {
     _remote="${_remote:-flathub}"
     _ref="org.mozilla.firefox${_branch:+//$_branch}"
     if flatpak info --system "$_ref" >/dev/null 2>&1; then
-        retry run_sudo flatpak update --system -y "$_ref"
+        pkg_install flatpak update --system "$_ref"
     else
-        retry run_sudo flatpak install --system -y "$_remote" "$_ref"
+        pkg_install flatpak install --system "$_remote" "$_ref"
     fi
 }
 
@@ -578,6 +638,7 @@ install_snap() {
     need_cmd snap
     local _channel
     _channel="$(channel_to_snap_channel)"
+    confirm "Install the Firefox snap from channel $_channel?" || error "Installation declined"
     if snap list firefox >/dev/null 2>&1; then
         retry run_sudo snap refresh firefox --channel="$_channel"
     else
@@ -703,6 +764,8 @@ install_tarball() {
     trap "rm -rf '$_tmpdir'" EXIT
     _pkg_bin="$(channel_to_package)"
     _install_dir="/opt/${_pkg_bin}"
+    confirm "Download Firefox ($CHANNEL, $DETECTED_LOCALE) and install it to $_install_dir?" || \
+        error "Installation declined"
     info "Downloading Firefox ($CHANNEL)..."
     tarball_download_and_extract "$(tarball_build_url)" "$_tmpdir"
     tarball_install_to "$_tmpdir" "$_install_dir" "$_pkg_bin"
@@ -780,6 +843,10 @@ main() {
     parse_args "$@"
     info "Firefox installer - channel: $CHANNEL"
 
+    if [ "$ASSUME_YES" != true ] && ! stdin_is_tty; then
+        use_terminal_for_input
+    fi
+
     # Verify we have a downloader before doing anything
     if ! check_cmd curl && ! check_cmd wget; then
         error "Either curl or wget is required. Install one and retry."
@@ -796,4 +863,7 @@ main() {
 
 if [ "${INSTALL_FIREFOX_SOURCED:-}" != "1" ]; then
     main "$@"
+    # When piped into sh, stdin may now be the terminal: don't read more
+    # commands from it.
+    exit
 fi

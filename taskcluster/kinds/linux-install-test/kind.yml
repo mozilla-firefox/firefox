@@ -15,6 +15,7 @@ transforms:
 
 tasks-from:
     - integration.yml
+    - prompt.yml
     - unit.yml
 
 task-defaults:

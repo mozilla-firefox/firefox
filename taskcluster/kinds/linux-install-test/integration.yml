@@ -13,7 +13,7 @@ task-defaults:
         source-artifact:
             - artifact: install-firefox.sh
               extract: false
-    install-script-command: sh $MOZ_FETCHES_DIR/install-firefox.sh
+    install-script-command: sh $MOZ_FETCHES_DIR/install-firefox.sh --yes
     optimization:
         skip-unless-changed:
             - taskcluster/kinds/linux-install-test/integration.yml
