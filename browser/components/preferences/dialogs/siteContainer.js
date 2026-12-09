@@ -13,12 +13,10 @@ const { containerOptions } = ChromeUtils.importESModule(
 
 const gEditedSite = window.arguments?.[0]?.site;
 
-// The association being edited, undefined when adding a new one.
+// The association being edited, null or undefined when adding a new one.
 const gEditedAssociation =
   gEditedSite &&
-  ContextualIdentityService.getSiteAssociations().find(
-    association => association.site === gEditedSite
-  );
+  ContextualIdentityService.getSiteAssociationDetails(gEditedSite);
 
 if (gEditedAssociation) {
   document.l10n.setAttributes(

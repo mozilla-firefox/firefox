@@ -61,6 +61,10 @@
           "cookieStoreId": {
             "type": "string",
             "description": "The cookie store ID of the contextual identity the host is associated with."
+          },
+          "includeSubdomains": {
+            "type": "boolean",
+            "description": "Whether the association also covers every subdomain of the host."
           }
         }
       }
@@ -329,11 +333,16 @@
             "properties": {
               "site": {
                 "type": "string",
-                "description": "The host to associate with the container (matched as an exact host)."
+                "description": "The host to associate with the container."
               },
               "cookieStoreId": {
                 "type": "string",
                 "description": "The cookie store ID of the container to associate the site with."
+              },
+              "includeSubdomains": {
+                "type": "boolean",
+                "optional": true,
+                "description": "Whether the association also covers every subdomain of the host. When omitted, an existing association keeps its value and a new one covers the host only. An IP address cannot include subdomains."
               }
             }
           }
@@ -361,7 +370,7 @@
       {
         "name": "getSiteAssociation",
         "type": "function",
-        "description": "Retrieves the association of a site, or null if the site is not associated with any container.",
+        "description": "Retrieves the association a site loads with: its own association, else the one of the closest parent domain that includes its subdomains. Resolves to null if the site is not associated with any container. Containers forced by enterprise policies are not taken into account.",
         "async": "callback",
         "parameters": [
           {
@@ -383,7 +392,7 @@
                 "name": "association",
                 "$ref": "SiteAssociation",
                 "optional": true,
-                "description": "The association of the site, null if the site is not associated with any container."
+                "description": "The association the site loads with, null if the site is not associated with any container. Its <code>site</code> is the host of the matching association, which may be a parent domain of the requested one."
               }
             ]
           }
@@ -404,6 +413,11 @@
                 "type": "string",
                 "optional": true,
                 "description": "If provided, only associations for this container are returned."
+              },
+              "site": {
+                "type": "string",
+                "optional": true,
+                "description": "If provided, only the association of this exact host is returned. Associations of its parent domains are not returned, even when they include subdomains."
               }
             }
           },
@@ -493,6 +507,11 @@
                 "type": "string",
                 "optional": true,
                 "description": "The cookie store ID of the now-associated container, or omitted if the association was removed."
+              },
+              "includeSubdomains": {
+                "type": "boolean",
+                "optional": true,
+                "description": "Whether the association now covers the subdomains of the host, or omitted if the association was removed."
               }
             }
           }

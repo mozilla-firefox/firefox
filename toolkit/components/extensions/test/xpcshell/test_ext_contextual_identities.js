@@ -300,7 +300,11 @@ add_task(async function test_contextualIdentity_site_associations() {
     );
 
     browser.test.assertDeepEq(
-      { site: "example.com", cookieStoreId: "firefox-container-1" },
+      {
+        site: "example.com",
+        cookieStoreId: "firefox-container-1",
+        includeSubdomains: false,
+      },
       await browser.contextualIdentities.getSiteAssociation({
         site: "example.com",
       }),
@@ -308,7 +312,11 @@ add_task(async function test_contextualIdentity_site_associations() {
     );
 
     browser.test.assertDeepEq(
-      { site: "example.com", cookieStoreId: "firefox-container-1" },
+      {
+        site: "example.com",
+        cookieStoreId: "firefox-container-1",
+        includeSubdomains: false,
+      },
       await browser.contextualIdentities.getSiteAssociation({
         site: "EXAMPLE.com",
       }),
@@ -391,6 +399,7 @@ add_task(async function test_contextualIdentity_site_associations() {
       {
         site: "xn--bcher-kva.example",
         cookieStoreId: "firefox-container-2",
+        includeSubdomains: false,
       },
       await browser.contextualIdentities.getSiteAssociation({
         site: "bücher.example",
@@ -438,6 +447,222 @@ add_task(async function test_contextualIdentity_site_associations() {
 
   await extension.startup();
   await extension.awaitFinish("site_associations");
+  await extension.unload();
+
+  Services.prefs.clearUserPref(CONTAINERS_PREF);
+});
+
+add_task(async function test_contextualIdentity_site_associations_subdomains() {
+  async function background() {
+    function nextEvent() {
+      return new Promise(resolve => {
+        const listener = changeInfo => {
+          browser.contextualIdentities.onSiteAssociationChanged.removeListener(
+            listener
+          );
+          resolve(changeInfo);
+        };
+        browser.contextualIdentities.onSiteAssociationChanged.addListener(
+          listener
+        );
+      });
+    }
+
+    browser.test.onMessage.addListener(async msg => {
+      browser.test.assertEq("unset-subdomains", msg, "Expected message");
+
+      await browser.contextualIdentities.setSiteAssociation({
+        site: "example.com",
+        cookieStoreId: "firefox-container-1",
+      });
+      browser.test.assertTrue(
+        (
+          await browser.contextualIdentities.getSiteAssociation({
+            site: "example.com",
+          })
+        ).includeSubdomains,
+        "Omitting the flag keeps the existing value"
+      );
+
+      let changedPromise = nextEvent();
+      await browser.contextualIdentities.setSiteAssociation({
+        site: "example.com",
+        cookieStoreId: "firefox-container-1",
+        includeSubdomains: false,
+      });
+      browser.test.assertDeepEq(
+        {
+          site: "example.com",
+          cookieStoreId: "firefox-container-1",
+          includeSubdomains: false,
+        },
+        await changedPromise,
+        "Changing only the flag fires an event with the new value"
+      );
+
+      await browser.test.assertRejects(
+        browser.contextualIdentities.setSiteAssociation({
+          site: "192.168.0.1",
+          cookieStoreId: "firefox-container-1",
+          includeSubdomains: true,
+        }),
+        "Site cannot include subdomains: 192.168.0.1",
+        "An IP address cannot include subdomains"
+      );
+      browser.test.assertEq(
+        null,
+        await browser.contextualIdentities.getSiteAssociation({
+          site: "192.168.0.1",
+        }),
+        "A rejected association is not stored"
+      );
+
+      browser.test.sendMessage("subdomains-unset");
+    });
+
+    let addedPromise = nextEvent();
+    await browser.contextualIdentities.setSiteAssociation({
+      site: "example.com",
+      cookieStoreId: "firefox-container-1",
+      includeSubdomains: true,
+    });
+    browser.test.assertDeepEq(
+      {
+        site: "example.com",
+        cookieStoreId: "firefox-container-1",
+        includeSubdomains: true,
+      },
+      await addedPromise,
+      "The add event carries the subdomains flag"
+    );
+
+    browser.test.assertDeepEq(
+      [
+        {
+          site: "example.com",
+          cookieStoreId: "firefox-container-1",
+          includeSubdomains: true,
+        },
+      ],
+      await browser.contextualIdentities.querySiteAssociations({}),
+      "Queried associations carry the subdomains flag"
+    );
+    browser.test.assertDeepEq(
+      {
+        site: "example.com",
+        cookieStoreId: "firefox-container-1",
+        includeSubdomains: true,
+      },
+      await browser.contextualIdentities.getSiteAssociation({
+        site: "a.www.example.com",
+      }),
+      "getSiteAssociation resolves to the parent domain association"
+    );
+    browser.test.assertEq(
+      null,
+      await browser.contextualIdentities.getSiteAssociation({
+        site: "notexample.com",
+      }),
+      "A host sharing only a suffix does not match"
+    );
+
+    await browser.contextualIdentities.setSiteAssociation({
+      site: "www.example.com",
+      cookieStoreId: "firefox-container-2",
+    });
+    browser.test.assertDeepEq(
+      {
+        site: "www.example.com",
+        cookieStoreId: "firefox-container-2",
+        includeSubdomains: false,
+      },
+      await browser.contextualIdentities.getSiteAssociation({
+        site: "www.example.com",
+      }),
+      "An exact association wins over the parent domain"
+    );
+    browser.test.assertDeepEq(
+      {
+        site: "example.com",
+        cookieStoreId: "firefox-container-1",
+        includeSubdomains: true,
+      },
+      await browser.contextualIdentities.getSiteAssociation({
+        site: "a.www.example.com",
+      }),
+      "A parent not including subdomains is skipped"
+    );
+
+    browser.test.assertDeepEq(
+      [
+        {
+          site: "www.example.com",
+          cookieStoreId: "firefox-container-2",
+          includeSubdomains: false,
+        },
+      ],
+      await browser.contextualIdentities.querySiteAssociations({
+        site: "WWW.example.com",
+      }),
+      "querySiteAssociations filters on the exact host"
+    );
+    browser.test.assertDeepEq(
+      [],
+      await browser.contextualIdentities.querySiteAssociations({
+        site: "a.www.example.com",
+      }),
+      "querySiteAssociations does not consult parent domains"
+    );
+    browser.test.assertDeepEq(
+      [],
+      await browser.contextualIdentities.querySiteAssociations({
+        site: "www.example.com",
+        cookieStoreId: "firefox-container-1",
+      }),
+      "The site and cookieStoreId filters are combined"
+    );
+    await browser.test.assertRejects(
+      browser.contextualIdentities.querySiteAssociations({ site: "" }),
+      "Invalid site: ",
+      "An invalid site filter is rejected"
+    );
+
+    await browser.contextualIdentities.removeSiteAssociation({
+      site: "www.example.com",
+    });
+
+    browser.test.sendMessage("subdomains-set");
+  }
+
+  let extension = ExtensionTestUtils.loadExtension({
+    background,
+    useAddonManager: "temporary",
+    manifest: {
+      browser_specific_settings: {
+        gecko: { id: "site-associations-subdomains@thing.com" },
+      },
+      permissions: ["contextualIdentities"],
+    },
+  });
+
+  let navigate = host =>
+    ContextualIdentityService.containerForNavigation(
+      Services.io.newURI(`https://${host}/`),
+      0
+    );
+
+  Services.prefs.setBoolPref(CONTAINERS_PREF, true);
+
+  await extension.startup();
+  await extension.awaitMessage("subdomains-set");
+  equal(navigate("www.example.com"), 1, "A subdomain is routed");
+
+  extension.sendMessage("unset-subdomains");
+  await extension.awaitMessage("subdomains-unset");
+  equal(navigate("www.example.com"), 0, "The subdomain is no longer routed");
+  equal(navigate("example.com"), 1, "The host itself is still routed");
+
+  ContextualIdentityService.removeSiteAssociation("example.com");
   await extension.unload();
 
   Services.prefs.clearUserPref(CONTAINERS_PREF);
@@ -916,6 +1141,7 @@ add_task(
       {
         site: "example.com",
         cookieStoreId: `firefox-container-${identity.userContextId}`,
+        includeSubdomains: false,
       },
       "A new association woke the background and was delivered"
     );
