@@ -91,10 +91,10 @@ enum : uint32_t {
  * - nsCString mStorageOrigin
  *     Storage origin string (actively used for reconstructing the principal).
  *
- * Legacy fields (continued):
  * - bool mIsPrivate
- *     Flag originally used for private browsing contexts or apps. Still
- *     written.
+ *     Private browsing flag (originally used for apps). Actively used to
+ *     recognize private browsing origin directories left outside the private
+ *     repository so that they can be removed.
  *
  * Validation check:
  * - After reading all expected fields, any additional data (even a single

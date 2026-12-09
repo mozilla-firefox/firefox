@@ -4170,10 +4170,7 @@ nsresult QuotaManager::CreateDirectoryMetadata2(
   QM_TRY(MOZ_TO_RESULT(
       stream->WriteStringZ(aFullOriginMetadata.mStorageOrigin.get())));
 
-  // Legacy field, previously used for isPrivate (and before that, for isApp).
-  // The value is no longer used, but we continue writing the correct isPrivate
-  // value (true or false) to preserve compatibility with older builds that may
-  // still expect it.
+  // Formerly used for isApp.
   QM_TRY(MOZ_TO_RESULT(stream->WriteBoolean(aFullOriginMetadata.mIsPrivate)));
 
   QM_TRY(MOZ_TO_RESULT(stream->Write32(kMetadataSentinel)));
@@ -4257,10 +4254,11 @@ nsresult QuotaManager::RestoreDirectoryMetadata2(nsIFile* aDirectory) {
   return NS_OK;
 }
 
-// Reads the .metadata-v2 file of an origin directory. Only the storage origin
-// and the persisted flag are taken from the file; everything else in it is
-// legacy or recovery-irrelevant data. The remaining fields are still parsed so
-// that a truncated or garbled file is detected and restored by the caller.
+// Reads the .metadata-v2 file of an origin directory. Only the storage origin,
+// the persisted flag and the private browsing flag are taken from the file;
+// everything else in it is legacy or recovery-irrelevant data. The remaining
+// fields are still parsed so that a truncated or garbled file is detected and
+// restored by the caller.
 Result<FullOriginMetadata, nsresult> ReadFullOriginMetadataFromMetadataV2File(
     nsIFile* aDirectory) {
   MOZ_ASSERT(!NS_IsMainThread());
@@ -4292,10 +4290,9 @@ Result<FullOriginMetadata, nsresult> ReadFullOriginMetadataFromMetadataV2File(
   const auto extraInfo = ScopedLogExtraInfo{
       ScopedLogExtraInfo::kTagStorageOriginTainted, storageOrigin};
 
-  // Legacy isPrivate (and before that, isApp) field.
-  QM_TRY_INSPECT(const bool& unusedIsPrivate,
-                 MOZ_TO_RESULT_INVOKE_MEMBER(binaryStream, ReadBoolean));
-  (void)unusedIsPrivate;
+  // Formerly used for isApp.
+  QM_TRY_UNWRAP(fullOriginMetadata.mIsPrivate,
+                MOZ_TO_RESULT_INVOKE_MEMBER(binaryStream, ReadBoolean));
 
   QM_VERBOSEONLY_TRY_UNWRAP(const auto sentinel,
                             MOZ_TO_RESULT_INVOKE_MEMBER(binaryStream, Read32));
@@ -10845,10 +10842,11 @@ nsresult StorageOperationBase::CreateDirectoryMetadata2(
 
   QM_TRY(MOZ_TO_RESULT(stream->WriteStringZ(aOriginMetadata.mGroup.get())));
 
-  QM_TRY(MOZ_TO_RESULT(stream->WriteStringZ(aOriginMetadata.mOrigin.get())));
+  QM_TRY(MOZ_TO_RESULT(
+      stream->WriteStringZ(aOriginMetadata.mStorageOrigin.get())));
 
-  // Currently unused (used to be isApp).
-  QM_TRY(MOZ_TO_RESULT(stream->WriteBoolean(false)));
+  // Formerly used for isApp.
+  QM_TRY(MOZ_TO_RESULT(stream->WriteBoolean(aOriginMetadata.mIsPrivate)));
 
   QM_TRY(MOZ_TO_RESULT(stream->Flush()));
 
