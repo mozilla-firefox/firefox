@@ -1,0 +1,36 @@
+{
+  "label": "ebay.com",
+  "bugs": {
+    "1980132": {
+      "issue": "broken-login",
+      "matches": [
+        "*://accounts.ebay.com/acctsec/*",
+        "*://accounts.ebay.ca/acctsec/*",
+        "*://accounts.cafr.ebay.ca/acctsec/*",
+        "*://accounts.ebay.co.uk/acctsec/*",
+        "*://accounts.ebay.de/acctsec/*",
+        "*://accounts.ebay.fr/acctsec/*",
+        "*://accounts.ebay.it/acctsec/*",
+        "*://accounts.ebay.es/acctsec/*",
+        "*://accounts.ebay.at/acctsec/*",
+        "*://accounts.ebay.ch/acctsec/*",
+        "*://accounts.ebay.nl/acctsec/*",
+        "*://accounts.ebay.ie/acctsec/*",
+        "*://accounts.ebay.pl/acctsec/*",
+        "*://accounts.befr.ebay.be/acctsec/*",
+        "*://accounts.benl.ebay.be/acctsec/*",
+        "*://accounts.ebay.com.au/acctsec/*",
+        "*://accounts.ebay.com.hk/acctsec/*",
+        "*://accounts.ebay.com.sg/acctsec/*",
+        "*://accounts.ebay.com.my/acctsec/*",
+        "*://accounts.ebay.ph/acctsec/*"
+      ]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["android"],
+      "ua_string": ["Chrome_with_FxQuantum"]
+    }
+  ]
+}
