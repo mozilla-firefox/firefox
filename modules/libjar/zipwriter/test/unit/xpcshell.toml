@@ -23,6 +23,8 @@ support-files = [
 
 ["test_asyncbadremove.js"]
 
+["test_asynclarge.js"]
+
 ["test_asyncremove.js"]
 
 ["test_bug399727.js"]

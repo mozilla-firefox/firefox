@@ -18,7 +18,7 @@ class nsDeflateConverter final : public nsIStreamConverter {
  public:
   static constexpr size_t kZipBufLen = (4 * 1024 - 1);
 
-  NS_DECL_ISUPPORTS
+  NS_DECL_THREADSAFE_ISUPPORTS
   NS_DECL_NSIREQUESTOBSERVER
   NS_DECL_NSISTREAMLISTENER
   NS_DECL_NSITHREADRETARGETABLESTREAMLISTENER

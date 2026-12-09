@@ -158,7 +158,14 @@ nsDeflateConverter::OnDataFinished(nsresult aStatus) {
 }
 
 NS_IMETHODIMP
-nsDeflateConverter::CheckListenerChain() { return NS_ERROR_NO_INTERFACE; }
+nsDeflateConverter::CheckListenerChain() {
+  nsCOMPtr<nsIThreadRetargetableStreamListener> retargetable =
+      do_QueryInterface(mListener);
+  if (!retargetable) {
+    return NS_ERROR_NO_INTERFACE;
+  }
+  return retargetable->CheckListenerChain();
+}
 
 NS_IMETHODIMP nsDeflateConverter::OnStopRequest(nsIRequest* aRequest,
                                                 nsresult aStatusCode) {
