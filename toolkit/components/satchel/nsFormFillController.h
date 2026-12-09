@@ -139,6 +139,10 @@ class nsFormFillController final : public nsIFormFillController,
 
   RefPtr<mozilla::dom::Promise> mFocusPendingPromise;
 
+  // The input or textarea under the trusted primary-button press that is
+  // still held down.
+  RefPtr<mozilla::dom::Element> mPressedElement;
+
   uint16_t mFocusAfterRightClickThreshold;
   uint32_t mTimeout;
   uint32_t mMinResultsForPopup;

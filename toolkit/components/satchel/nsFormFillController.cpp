@@ -51,7 +51,8 @@ using mozilla::LogLevel;
 static mozilla::LazyLogModule sLogger("satchel");
 
 NS_IMPL_CYCLE_COLLECTION(nsFormFillController, mController, mFocusedPopup,
-                         mLastListener, mFocusListeners, mFocusPendingPromise)
+                         mLastListener, mFocusListeners, mFocusPendingPromise,
+                         mPressedElement)
 
 NS_INTERFACE_MAP_BEGIN_CYCLE_COLLECTION(nsFormFillController)
   NS_INTERFACE_MAP_ENTRY_AMBIGUOUS(nsISupports, nsIFormFillController)
@@ -760,6 +761,9 @@ nsFormFillController::HandleEvent(Event* aEvent) {
       return Focus(aEvent);
     case eMouseDown:
       return MouseDown(aEvent);
+    case eMouseUp:
+      mPressedElement = nullptr;
+      return NS_OK;
     case eKeyDown:
       return KeyDown(aEvent);
     case eEditorInput: {
@@ -834,6 +838,7 @@ void nsFormFillController::AttachListeners(EventTarget* aEventTarget) {
   elm->AddEventListenerByType(this, u"blur"_ns, TrustedEventsAtCapture());
   elm->AddEventListenerByType(this, u"pagehide"_ns, TrustedEventsAtCapture());
   elm->AddEventListenerByType(this, u"mousedown"_ns, TrustedEventsAtCapture());
+  elm->AddEventListenerByType(this, u"mouseup"_ns, TrustedEventsAtCapture());
   elm->AddEventListenerByType(this, u"input"_ns, TrustedEventsAtCapture());
   elm->AddEventListenerByType(this, u"keydown"_ns, TrustedEventsAtCapture());
   elm->AddEventListenerByType(this, u"keypress"_ns,
@@ -848,6 +853,10 @@ void nsFormFillController::AttachListeners(EventTarget* aEventTarget) {
 
 void nsFormFillController::RemoveForDocument(Document* aDoc) {
   MOZ_LOG(sLogger, LogLevel::Verbose, ("RemoveForDocument: %p", aDoc));
+
+  if (mPressedElement && (!aDoc || mPressedElement->OwnerDoc() == aDoc)) {
+    mPressedElement = nullptr;
+  }
 
   for (auto iter = mAutoCompleteInputs.Iter(); !iter.Done(); iter.Next()) {
     const nsINode* key = iter.Key();
@@ -1156,10 +1165,12 @@ nsresult nsFormFillController::MouseDown(Event* aEvent) {
   auto* element = Element::FromNodeOrNull(targetNode);
   if (!element ||
       !element->IsAnyOfHTMLElements(nsGkAtoms::input, nsGkAtoms::textarea)) {
+    mPressedElement = nullptr;
     return NS_OK;
   }
 
   int16_t button = mouseEvent->Button();
+  mPressedElement = button == 0 ? element : nullptr;
 
   // In case of a right click we set a timestamp that
   // will be checked in Focus() to avoid showing
@@ -1218,6 +1229,30 @@ nsFormFillController::ShowPopup() {
 NS_IMETHODIMP nsFormFillController::GetPasswordPopupAutomaticallyOpened(
     bool* _retval) {
   *_retval = mPasswordPopupAutomaticallyOpened;
+  return NS_OK;
+}
+
+NS_IMETHODIMP
+nsFormFillController::IsFocusedByUser(Element* aElement, bool* aResult) {
+  NS_ENSURE_ARG(aElement);
+  *aResult = false;
+
+  nsFocusManager* fm = nsFocusManager::GetFocusManager();
+  nsPIDOMWindowOuter* window = aElement->OwnerDoc()->GetWindow();
+  if (!fm || !window) {
+    return NS_OK;
+  }
+
+  const uint32_t method = fm->GetLastFocusMethod(window);
+  if (method & nsIFocusManager::FLAG_BYJS) {
+    return NS_OK;
+  }
+  if (method & nsIFocusManager::FLAG_BYKEY) {
+    *aResult = true;
+    return NS_OK;
+  }
+  *aResult =
+      aElement == mPressedElement && UserActivation::IsHandlingUserInput();
   return NS_OK;
 }
 

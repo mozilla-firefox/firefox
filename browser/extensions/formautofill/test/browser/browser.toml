@@ -8,6 +8,7 @@ prefs = [
 support-files = [
   "./fathom/**",
   "../fixtures/autocomplete_basic.html",
+  "../fixtures/autocomplete_creditcard_basic.html",
   "../fixtures/autocomplete_iframe.html",
   "../fixtures/autocomplete_iframe_sandboxed.html",
   "../fixtures/autocomplete_multiple_emails_checkout.html",
@@ -165,6 +166,8 @@ skip-if = [
 skip-if = [
   "true", # perma-fail see Bug 1600059
 ]
+
+["browser_programmatic_focus.js"]
 
 ["browser_remoteiframe.js"]
 

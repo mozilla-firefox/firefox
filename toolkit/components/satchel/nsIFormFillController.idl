@@ -64,6 +64,17 @@ interface nsIFormFillController : nsISupports
    * @param listener the listener to be notified.
    */
   void addFocusListener(in nsIFormFillFocusListener listener);
+
+  /*
+   * Whether the focus that just moved to `element` was caused by the user,
+   * such as keyboard focus navigation or a mouse press on `element`.
+   * Script-driven focus returns false.
+   *
+   * Must be called synchronously while the focus event is dispatched.
+   *
+   * @param element the element that just received focus.
+   */
+  boolean isFocusedByUser(in Element element);
 };
 
 [scriptable, function, uuid(604419ab-55a0-4831-9eca-1b9e67cc4751)]
