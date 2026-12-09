@@ -12,6 +12,13 @@
   --aitab-list-heading-border-color: var(--border-color);
   --aitab-list-item-border-color: light-dark(var(--color-gray-20), var(--color-gray-50));
 
+  @media (not (-moz-pref("browser.nova.enabled"))) and (not (forced-colors)) {
+    --aitab-list-heading-border-color: light-dark(var(--color-gray-30), var(--color-gray-60));
+    /* The base gray-50 is lighter than gray-60, so dark mode needs a dimmer
+     * item border to keep the heading border the stronger one. */
+    --aitab-list-item-border-color: light-dark(var(--color-gray-20), var(--color-gray-70));
+  }
+
   @media (width > 900px) {
     --aitab-list-row-gap: 48px;
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */

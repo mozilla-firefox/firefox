@@ -247,19 +247,27 @@ moz-button.close-sidebar-button {
   --button-border-radius: var(--border-radius-circle);
 
   @media not (forced-colors) {
-    --button-icon-fill: light-dark(var(--color-violet-desaturated-60), var(--color-violet-desaturated-40));
-    --button-background-color-ghost: light-dark(var(--color-white), var(--color-gray-70));
-    --button-background-color-ghost-hover: var(--button-background-color-ghost);
-    --button-background-color-ghost-active: var(--button-background-color-ghost);
-    --button-background-color-ghost-selected: var(--button-background-color-ghost);
+    --button-background-color-ghost: var(--smartwindow-ghost-button-background);
+    --button-background-color-ghost-hover: var(--smartwindow-ghost-button-background-hover);
+    --button-background-color-ghost-active: var(--smartwindow-ghost-button-background-active);
     --button-text-color-ghost: var(--smartwindow-text-color);
+
+    @media -moz-pref("browser.nova.enabled") {
+      --button-icon-fill: light-dark(var(--color-violet-desaturated-60), var(--color-violet-desaturated-40));
+      --button-background-color-ghost: light-dark(var(--color-white), var(--color-gray-70));
+      --button-background-color-ghost-hover: var(--button-background-color-ghost);
+      --button-background-color-ghost-active: var(--button-background-color-ghost);
+      --button-background-color-ghost-selected: var(--button-background-color-ghost);
+    }
   }
 
   &::part(button) {
     backdrop-filter: blur(12px);
     box-shadow: var(--box-shadow-level-1);
+  }
 
-    @media (not (forced-colors)) {
+  @media -moz-pref("browser.nova.enabled") and (not (forced-colors)) {
+    &::part(button) {
       --nova-border-gradient: linear-gradient(
         180deg,
         transparent 35%,
@@ -274,10 +282,8 @@ moz-button.close-sidebar-button {
       background-size: auto auto;
       color: var(--button-text-color-ghost);
     }
-  }
 
-  &:is(:hover, :active)::part(button) {
-    @media (not (forced-colors)) {
+    &:is(:hover, :active)::part(button) {
       --nova-border-gradient: linear-gradient(
         180deg,
         color-mix(in srgb, var(--color-violet-40) 10%, transparent) 5%,

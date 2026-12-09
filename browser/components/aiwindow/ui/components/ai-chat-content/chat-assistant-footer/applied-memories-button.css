@@ -3,27 +3,26 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 :host {
-  --button-font-size: var(--font-size-small);
-  --aiwindow-memory-item-border-radius: 20px;
-  --aiwindow-memory-item-font-weight: var(--font-weight);
-  --aiwindow-memory-item-padding: var(--space-small) var(--space-medium);
+  --aiwindow-memory-item-border-radius: var(--border-radius-medium);
+  --aiwindow-memory-item-font-weight: var(--font-weight-semibold);
+  --aiwindow-memory-item-padding: var(--space-medium);
 
-  --aiwindow-popover-border-radius: var(--border-radius-xlarge);
-  --aiwindow-popover-gap: var(--space-small);
-  --aiwindow-popover-padding: var(--space-medium);
+  --aiwindow-popover-border-radius: var(--border-radius-medium);
+  --aiwindow-popover-gap: var(--space-medium);
+  --aiwindow-popover-padding: var(--space-large);
 
-  --aiwindow-action-row-padding: 0;
+  --aiwindow-action-row-padding: 0 var(--space-xsmall);
 
-  --aiwindow-action-row-button-alignment: left;
-  --aiwindow-action-row-button-padding: var(--space-xsmall) var(--space-small);
-  --aiwindow-action-row-button-width: 100%;
+  --aiwindow-action-row-button-alignment: center;
+  --aiwindow-action-row-button-padding: var(--space-xsmall);
+  --aiwindow-action-row-button-width: inherit;
 
   --aiwindow-remove-btn-ghost-bg: var(--button-background-color-ghost);
   --aiwindow-remove-btn-ghost-text: var(--button-text-color-ghost);
   --aiwindow-remove-btn-bg-hover: var(--button-background-color-ghost-hover);
   --aiwindow-remove-btn-opacity: 0;
   --aiwindow-remove-btn-pointer-events: none;
-  --aiwindow-remove-btn-margin-inline-end: var(--space-xsmall);
+  --aiwindow-remove-btn-margin-inline-end: var(--space-small);
 
   --aiwindow-action-row-btn-ghost-bg: var(--button-background-color-ghost);
   --aiwindow-action-row-btn-ghost-text: var(--button-text-color-ghost);
@@ -41,11 +40,11 @@
   --aiwindow-memory-item-color: var(--text-color);
 
   @media not (forced-colors) {
-    --aiwindow-memory-item-bg: light-dark(var(--color-violet-desaturated-0), color-mix(in srgb, var(--color-violet-30) 12%, transparent));
+    --aiwindow-memory-item-bg: light-dark(var(--color-gray-0), var(--color-gray-80));
     --aiwindow-memory-item-border: none;
 
-    --aiwindow-popover-bg: light-dark(var(--color-white), var(--color-gray-75));
-    --aiwindow-popover-border-color: light-dark(var(--color-violet-desaturated-20), var(--color-violet-desaturated-50));
+    --aiwindow-popover-bg: light-dark(var(--color-white), var(--color-gray-90));
+    --aiwindow-popover-border-color: light-dark(var(--color-gray-20), var(--color-gray-60));
 
     --aiwindow-callout-background: light-dark(
       linear-gradient(97deg, rgba(50, 27, 253, 0.05) -7.07%, rgba(207, 48, 226, 0.05) 64.52%, rgba(255, 153, 0, 0.05) 101%, rgba(245, 196, 81, 0.05) 121.66%),
@@ -55,22 +54,66 @@
     --aiwindow-callout-description-color: light-dark(var(--color-violet-60), var(--color-white));
     --aiwindow-callout-text-color: light-dark(var(--color-violet-60), var(--color-violet-20));
     --aiwindow-callout-text-color-hover: light-dark(var(--color-violet-70), var(--color-violet-10));
-
-    --aiwindow-action-row-btn-ghost-text: light-dark(var(--color-violet-60), var(--color-violet-30));
-
-    --aiwindow-remove-btn-bg-hover: light-dark(
-      color-mix(in srgb, var(--color-violet-desaturated-40) 38%, transparent),
-      color-mix(in srgb, var(--color-violet-30) 40%, transparent)
-    );
-
-    --button-background-color-ghost-hover: var(--chat-assistant-footer-button-bg-hover);
-    --button-background-color-ghost-active: var(--chat-assistant-footer-button-bg-active);
-    --button-background-color-ghost-selected: var(--button-background-color-ghost-hover);
-    --button-text-color-ghost-selected: var(--button-text-color-ghost-hover);
   }
 
   @media (prefers-contrast) and (not (forced-colors)) {
     --aiwindow-memory-item-border: var(--border-width) solid currentColor;
+  }
+}
+
+/* TODO: Bug 2033070 -  Nova tokens were implemented as the default value for the custom properties, and the fallbacks (and lint exceptions) will need to be removed after launch */
+:host {
+  @media -moz-pref("browser.nova.enabled") {
+    --button-font-size: var(--font-size-small);
+
+    --aiwindow-popover-border-radius: var(--border-radius-xlarge);
+    --aiwindow-popover-gap: var(--space-small);
+    --aiwindow-popover-padding: var(--space-medium);
+
+    --aiwindow-action-row-padding: 0;
+
+    --aiwindow-action-row-button-alignment: left;
+    --aiwindow-action-row-button-padding: var(--space-xsmall) var(--space-small);
+    --aiwindow-action-row-button-width: 100%;
+
+    /* TODO: Bug 2030460 - replace with token when available */
+    --aiwindow-memory-item-border-radius: 20px;
+    --aiwindow-memory-item-color: var(--text-color);
+    --aiwindow-memory-item-font-weight: var(--font-weight);
+    --aiwindow-memory-item-padding: var(--space-small) var(--space-medium);
+
+    --aiwindow-remove-btn-margin-inline-end: var(--space-xsmall);
+
+    @media not (forced-colors) {
+      --aiwindow-popover-bg: light-dark(var(--color-white), var(--color-gray-75));
+      --aiwindow-popover-border-color: light-dark(var(--color-violet-desaturated-20), var(--color-violet-desaturated-50));
+
+      --aiwindow-action-row-btn-ghost-text: light-dark(var(--color-violet-60), var(--color-violet-30));
+
+      --aiwindow-memory-item-bg: light-dark(var(--color-violet-desaturated-0), color-mix(in srgb, var(--color-violet-30) 12%, transparent));
+
+      --aiwindow-remove-btn-bg-hover: light-dark(
+        color-mix(in srgb, var(--color-violet-desaturated-40) 38%, transparent),
+        color-mix(in srgb, var(--color-violet-30) 40%, transparent)
+      );
+
+      --button-background-color-ghost-hover: var(--chat-assistant-footer-button-bg-hover);
+      --button-background-color-ghost-active: var(--chat-assistant-footer-button-bg-active);
+      --button-background-color-ghost-selected: var(--button-background-color-ghost-hover);
+      --button-text-color-ghost-selected: var(--button-text-color-ghost-hover);
+
+      .retry-without-memories-button {
+        --button-background-color-ghost-hover: var(--smartwindow-panel-item-background-color-hover);
+        --button-background-color-ghost-active: var(--smartwindow-panel-item-background-color-active);
+      }
+    }
+
+    @media not (prefers-contrast) {
+      .retry-without-memories-button {
+        --button-text-color-ghost: light-dark(var(--color-violet-60), var(--color-violet-30));
+        --button-text-color-ghost-hover: light-dark(var(--color-violet-60), var(--color-violet-30));
+      }
+    }
   }
 }
 
@@ -85,6 +128,14 @@
     :host([data-open]) &::part(moz-button-label) {
       opacity: 1;
       max-width: var(--size-image-xxlarge);
+    }
+
+    :host([data-open]) & {
+      @media (not (forced-colors)) and (not -moz-pref("browser.nova.enabled")) {
+        --button-background-color-ghost: var(--chat-assistant-footer-button-bg-hover);
+        --button-background-color-ghost-selected: var(--chat-assistant-footer-button-bg-hover);
+        --button-text-color-ghost-selected: var(--chat-assistant-footer-button-icon-fill);
+      }
     }
   }
 }
@@ -262,15 +313,4 @@ moz-button::part(moz-button-label) {
   --button-content-alignment: var(--aiwindow-action-row-button-alignment);
   --button-padding: var(--aiwindow-action-row-button-padding);
   --button-font-weight: var(--button-font-weight);
-}
-
-.retry-without-memories-button {
-  @media not (forced-colors) {
-    --button-background-color-ghost-hover: var(--smartwindow-panel-item-background-color-hover);
-    --button-background-color-ghost-active: var(--smartwindow-panel-item-background-color-active);
-    @media not (prefers-contrast) {
-      --button-text-color-ghost: light-dark(var(--color-violet-60), var(--color-violet-30));
-      --button-text-color-ghost-hover: light-dark(var(--color-violet-60), var(--color-violet-30));
-    }
-  }
 }

@@ -74,6 +74,11 @@
   --smartwindow-ask-btn-inline-start-padding: var(--space-xsmall);
   --smartwindow-ask-btn-text-icon-gap: var(--space-small);
 
+  --smartwindow-toggle-shadow-color: light-dark(
+    color-mix(in srgb, var(--color-violet-60) 20%, transparent),
+    color-mix(in srgb, var(--color-violet-40) 20%, transparent)
+  );
+
   @media (prefers-color-scheme: dark) {
     --smartwindow-ask-btn-gradient: linear-gradient(83deg, #5119dc 0.73%, var(--color-violet-30) 98.05%);
     --smartwindow-ask-btn-bg-opened-image: image(var(--smartwindow-ask-btn-bg-opened-dark)), var(--smartwindow-ask-btn-gradient);

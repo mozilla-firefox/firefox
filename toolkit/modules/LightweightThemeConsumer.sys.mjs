@@ -22,6 +22,11 @@ const lazy = XPCOMUtils.declareLazy({
     default: true,
     onUpdate: () => updateAllConsumers(),
   },
+  BROWSER_NOVA_ENABLED: {
+    pref: "browser.nova.enabled",
+    default: false,
+    onUpdate: () => updateAllConsumers(),
+  },
   BROWSER_THEME_DARK_PRIVATE_WINDOWS: {
     pref: "browser.theme.dark-private-windows",
     default: true,
@@ -327,19 +332,30 @@ LightweightThemeConsumer.prototype = {
       !!lazy.BuiltInThemeConfig.get(themeId)?.inApp;
 
     if (this._isAIWindow) {
-      if (manager.aiThemeData) {
-        themeData = manager.aiThemeData;
+      const useNova = lazy.BROWSER_NOVA_ENABLED;
+      const cachedData = useNova
+        ? manager.aiNovaThemeData
+        : manager.aiThemeData;
+      if (cachedData) {
+        themeData = cachedData;
         isDefaultOrInApp = true;
       } else {
-        manager.promiseAIThemeData().then(() => {
+        const promise = useNova
+          ? manager.promiseAINovathemeData()
+          : manager.promiseAIThemeData();
+        promise.then(() => {
           if (this._isAIWindow && this._win && !this._win.closed) {
             this._update(this._lastData);
           }
         });
         return;
       }
-    } else if (shouldMakePrivateWindowDark && isDefaultOrInApp) {
-      // When in a private window and any of the in-app themes active,
+    } else if (
+      shouldMakePrivateWindowDark &&
+      lazy.BROWSER_NOVA_ENABLED &&
+      isDefaultOrInApp
+    ) {
+      // When in a private window, with nova enabled and any of the in-app themes active,
       // substitute the built-in private-window theme. Other themes are unchanged.
       if (manager.privateThemeData) {
         themeData = manager.privateThemeData;

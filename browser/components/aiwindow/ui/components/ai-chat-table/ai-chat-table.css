@@ -20,10 +20,14 @@
   transition: var(--transition);
 
   @media not (forced-colors) {
-    --button-icon-fill: var(--smartwindow-icon-color-accent-primary-desaturated);
+    --button-icon-fill: light-dark(var(--color-gray-70), var(--color-white));
     --button-padding: var(--space-xsmall);
     --button-background-color-ghost-hover: light-dark(var(--color-violet-0), color-mix(in srgb, var(--color-violet-20) 24%, transparent));
     --button-background-color-ghost-active: light-dark(var(--color-violet-10), color-mix(in srgb, var(--color-violet-0) 24%, transparent));
+
+    @media -moz-pref("browser.nova.enabled") {
+      --button-icon-fill: var(--smartwindow-icon-color-accent-primary-desaturated);
+    }
   }
 }
 

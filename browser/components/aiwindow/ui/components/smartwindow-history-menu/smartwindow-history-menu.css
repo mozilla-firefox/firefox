@@ -14,8 +14,42 @@
   width: 100%;
 }
 
-moz-button.fullpage-action-button {
-  @media (not (forced-colors)) {
+moz-button.fullpage-action-button::part(button) {
+  font-weight: var(--font-weight);
+}
+
+/* Non-nova has no top scrim, so these ghost buttons carry their own background. */
+@media (not -moz-pref("browser.nova.enabled")) and (not (forced-colors)) {
+  moz-button.fullpage-action-button {
+    --button-background-color-ghost: var(--smartwindow-ghost-button-background);
+    --button-background-color-ghost-hover: var(--smartwindow-ghost-button-background-hover);
+    --button-background-color-ghost-active: var(--smartwindow-ghost-button-background-active);
+    /* Hold the hover fill while the menu is open. */
+    --button-background-color-ghost-selected: var(--button-background-color-ghost-hover);
+    --button-text-color-ghost: var(--smartwindow-text-color);
+    --button-icon-fill: currentColor;
+  }
+}
+
+/* Non-nova: round the fullpage action buttons into pills. */
+@media (not -moz-pref("browser.nova.enabled")) {
+  moz-button.fullpage-action-button {
+    --button-border-radius: var(--border-radius-circle);
+  }
+}
+
+/* 4px gap between a trigger button and its opened menu. panel-list reflects
+   valign to say whether it opened below (bottom) or above (top) the anchor. */
+panel-list.history-menu[valign="bottom"] {
+  margin-block-start: var(--space-xsmall);
+}
+
+panel-list.history-menu[valign="top"] {
+  margin-block-start: calc(-1 * var(--space-xsmall));
+}
+
+@media -moz-pref("browser.nova.enabled") and (not (forced-colors)) {
+  moz-button.fullpage-action-button {
     @media not (prefers-contrast) {
       --button-text-color-ghost: light-dark(var(--color-violet-desaturated-60), var(--color-violet-desaturated-30));
       --button-text-color-ghost-hover: var(--button-text-color);
@@ -35,19 +69,6 @@ moz-button.fullpage-action-button {
     --button-background-color-ghost-active: var(--fullpage-ghost-bg);
     --button-background-color-ghost-selected: var(--fullpage-ghost-bg);
   }
-  &::part(button) {
-    font-weight: var(--font-weight);
-  }
-}
-
-/* 4px gap between a trigger button and its opened menu. panel-list reflects
-   valign to say whether it opened below (bottom) or above (top) the anchor. */
-panel-list.history-menu[valign="bottom"] {
-  margin-block-start: var(--space-xsmall);
-}
-
-panel-list.history-menu[valign="top"] {
-  margin-block-start: calc(-1 * var(--space-xsmall));
 }
 
 /* Sidebar "..." trigger, matching the New chat / Close buttons. */
@@ -55,19 +76,29 @@ moz-button.history-menu-button {
   --button-border-radius: var(--border-radius-circle);
 
   @media not (forced-colors) {
+    --button-background-color-ghost: var(--smartwindow-ghost-button-background);
+    --button-background-color-ghost-hover: var(--smartwindow-ghost-button-background-hover);
+    --button-background-color-ghost-active: var(--smartwindow-ghost-button-background-active);
+    /* Hold the hover fill while the menu is open. */
+    --button-background-color-ghost-selected: var(--button-background-color-ghost-hover);
     --button-text-color-ghost: var(--smartwindow-text-color);
-    --button-icon-fill: light-dark(var(--color-violet-desaturated-60), var(--color-violet-desaturated-40));
-    --button-background-color-ghost: light-dark(var(--color-white), var(--color-gray-70));
-    --button-background-color-ghost-hover: var(--button-background-color-ghost);
-    --button-background-color-ghost-active: var(--button-background-color-ghost);
-    --button-background-color-ghost-selected: var(--button-background-color-ghost);
+
+    @media -moz-pref("browser.nova.enabled") {
+      --button-icon-fill: light-dark(var(--color-violet-desaturated-60), var(--color-violet-desaturated-40));
+      --button-background-color-ghost: light-dark(var(--color-white), var(--color-gray-70));
+      --button-background-color-ghost-hover: var(--button-background-color-ghost);
+      --button-background-color-ghost-active: var(--button-background-color-ghost);
+      --button-background-color-ghost-selected: var(--button-background-color-ghost);
+    }
   }
 
   &::part(button) {
     backdrop-filter: blur(12px);
     box-shadow: var(--box-shadow-level-1);
+  }
 
-    @media (not (forced-colors)) {
+  @media -moz-pref("browser.nova.enabled") and (not (forced-colors)) {
+    &::part(button) {
       --nova-border-gradient: linear-gradient(
         180deg,
         transparent 35%,
@@ -96,7 +127,6 @@ moz-button.history-menu-button {
 
 /* Match the shared smartwindow panel-list item metrics. */
 .history-menu {
-  --panel-list-box-shadow: var(--box-shadow-level-3);
   --panel-item-padding: calc(var(--size-item-small) / 2);
   --panel-item-icon-size: var(--icon-size-small);
   /* Inline space that clears a leading/trailing icon: padding + icon + padding. */
@@ -112,29 +142,9 @@ moz-button.history-menu-button {
   /* Force the popover onto its own layer so the displayed cursor tracks the
      painted rows (works around the top-layer popover cursor mismatch). */
   transform: translate(0);
-
-  @media not (forced-colors) {
-    --panel-list-border-color: light-dark(var(--color-violet-desaturated-20), var(--color-violet-desaturated-50));
-    --panel-list-text-color: light-dark(var(--color-violet-desaturated-90), var(--color-gray-0));
-    @media not (prefers-contrast) {
-      --panel-separator-color: light-dark(var(--color-gray-20), var(--color-gray-50));
-    }
-    --button-background-color-menu-hover: var(--smartwindow-panel-item-background-color-hover);
-    --button-background-color-menu-active: var(--smartwindow-panel-item-background-color-active);
-    --button-text-color-menu-hover: var(--panel-list-text-color);
-    --button-text-color-menu-active: var(--panel-list-text-color);
-    /* Level-3 elevation spelled out, since ai-window-shared.css tints the
-         shared box-shadow colors violet for the whole document. */
-    --panel-list-box-shadow:
-      0 0.375px 1.5px light-dark(rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.06)), 0 3px 12px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.12));
-  }
 }
 
 .history-menu panel-item::part(button) {
-  border-radius: var(--panel-menuitem-border-radius);
-  margin-inline: var(--panel-menuitem-margin-inline);
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  max-width: calc(100% - 2 * var(--panel-menuitem-margin-inline));
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: var(--panel-item-padding);
 }
@@ -188,14 +198,6 @@ moz-button.history-menu-button {
 
 .history-menu .history-menu-back {
   justify-self: start;
-
-  /* The back arrow uses the Smart Window accent-desaturated icon fill (per
-   design); its hover matches the row hover, not moz-button's solid default. */
-  @media (not (forced-colors)) {
-    --button-icon-fill: var(--smartwindow-icon-color-accent-primary-desaturated);
-    --button-background-color-ghost-hover: var(--smartwindow-panel-item-background-color-hover);
-    --button-background-color-ghost-active: var(--smartwindow-panel-item-background-color-active);
-  }
 }
 
 .history-menu .history-menu-back:dir(rtl) {
@@ -205,6 +207,16 @@ moz-button.history-menu-button {
 .history-menu .history-menu-header-title {
   grid-column: 2;
   font-weight: var(--font-weight-semibold);
+}
+
+/* Nova: the back arrow uses the Smart Window accent-desaturated icon fill (per
+   design); its hover matches the row hover, not moz-button's solid default. */
+@media -moz-pref("browser.nova.enabled") and (not (forced-colors)) {
+  .history-menu .history-menu-back {
+    --button-icon-fill: var(--smartwindow-icon-color-accent-primary-desaturated);
+    --button-background-color-ghost-hover: var(--smartwindow-panel-item-background-color-hover);
+    --button-background-color-ghost-active: var(--smartwindow-panel-item-background-color-active);
+  }
 }
 
 /* Favicon (60%) over the chat-bubble overlay, matching Firefox View Chats. */
@@ -227,4 +239,46 @@ moz-button.history-menu-button {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* Non-nova: inset the row hover/active to line up with the separator (8px) and
+   round it, matching the standard application-menu panel-list rather than
+   full-bleeding to the submenu edges. */
+@media (not -moz-pref("browser.nova.enabled")) {
+  .history-menu panel-item::part(button) {
+    margin-inline: var(--space-small);
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    max-width: calc(100% - 2 * var(--space-small));
+    border-radius: var(--panel-menuitem-border-radius);
+  }
+}
+
+/* Nova theme; non-nova uses panel-list's application-menu defaults. */
+@media -moz-pref("browser.nova.enabled") {
+  .history-menu {
+    --panel-list-box-shadow: var(--box-shadow-level-3);
+
+    @media not (forced-colors) {
+      --panel-list-border-color: light-dark(var(--color-violet-desaturated-20), var(--color-violet-desaturated-50));
+      --panel-list-text-color: light-dark(var(--color-violet-desaturated-90), var(--color-gray-0));
+      @media not (prefers-contrast) {
+        --panel-separator-color: light-dark(var(--color-gray-20), var(--color-gray-50));
+      }
+      --button-background-color-menu-hover: var(--smartwindow-panel-item-background-color-hover);
+      --button-background-color-menu-active: var(--smartwindow-panel-item-background-color-active);
+      --button-text-color-menu-hover: var(--panel-list-text-color);
+      --button-text-color-menu-active: var(--panel-list-text-color);
+      /* Level-3 elevation spelled out, since ai-window-shared.css tints the
+         shared box-shadow colors violet for the whole document. */
+      --panel-list-box-shadow:
+        0 0.375px 1.5px light-dark(rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.06)), 0 3px 12px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.12));
+    }
+  }
+
+  .history-menu panel-item::part(button) {
+    border-radius: var(--panel-menuitem-border-radius);
+    margin-inline: var(--panel-menuitem-margin-inline);
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    max-width: calc(100% - 2 * var(--panel-menuitem-margin-inline));
+  }
 }

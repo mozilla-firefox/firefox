@@ -7,17 +7,25 @@
  * exactly like the footer icon buttons. */
 :host {
   --chat-assistant-footer-button-padding: var(--space-xsmall);
-  --chat-assistant-footer-button-icon-fill: var(--smartwindow-icon-color-accent-primary-desaturated);
-  --chat-assistant-footer-button-icon-fill-hover: var(--chat-assistant-footer-button-text-color-hover);
-  --chat-assistant-footer-button-text-color-hover: light-dark(var(--color-violet-90), var(--color-gray-0));
-  --chat-assistant-footer-button-bg-hover: light-dark(
-    color-mix(in srgb, var(--color-violet-desaturated-60) 16%, transparent),
-    color-mix(in srgb, var(--color-violet-40) 24%, transparent)
-  );
-  --chat-assistant-footer-button-bg-active: light-dark(
-    color-mix(in srgb, var(--color-violet-desaturated-60) 30%, transparent),
-    color-mix(in srgb, var(--color-violet-40) 36%, transparent)
-  );
+  --chat-assistant-footer-button-icon-fill: light-dark(var(--color-gray-70), var(--color-white));
+  --chat-assistant-footer-button-icon-fill-hover: var(--chat-assistant-footer-button-icon-fill);
+  --chat-assistant-footer-button-text-color-hover: var(--button-text-color-ghost);
+  --chat-assistant-footer-button-bg-hover: rgba(191, 143, 204, 0.2);
+  --chat-assistant-footer-button-bg-active: rgba(191, 143, 204, 0.26);
+
+  @media -moz-pref("browser.nova.enabled") {
+    --chat-assistant-footer-button-text-color-hover: light-dark(var(--color-violet-90), var(--color-gray-0));
+    --chat-assistant-footer-button-icon-fill: var(--smartwindow-icon-color-accent-primary-desaturated);
+    --chat-assistant-footer-button-icon-fill-hover: var(--chat-assistant-footer-button-text-color-hover);
+    --chat-assistant-footer-button-bg-hover: light-dark(
+      color-mix(in srgb, var(--color-violet-desaturated-60) 16%, transparent),
+      color-mix(in srgb, var(--color-violet-40) 24%, transparent)
+    );
+    --chat-assistant-footer-button-bg-active: light-dark(
+      color-mix(in srgb, var(--color-violet-desaturated-60) 30%, transparent),
+      color-mix(in srgb, var(--color-violet-40) 36%, transparent)
+    );
+  }
 }
 
 .footer {

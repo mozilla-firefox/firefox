@@ -36,6 +36,7 @@
     justify-content: end;
 
     .list-controls {
+      /* nova? --color-gray-15, in Figma */
       --background-color: light-dark(var(--color-gray-20), var(--color-gray-90));
 
       display: flex;

@@ -4,9 +4,13 @@
 
 :host {
   --card-padding: var(--space-xsmall);
-  --card-border-radius: var(--border-radius-medium);
+  --card-border-radius: 12px;
   --card-box-shadow: none;
   --ai-chat-card-thumbnail-background: var(--background-color-box);
+
+  @media -moz-pref("browser.nova.enabled") {
+    --card-border-radius: var(--border-radius-medium);
+  }
 
   @media not (forced-colors) {
     @media not (prefers-contrast) {
@@ -133,6 +137,11 @@
     fill: transparent;
 
     @media not (forced-colors) {
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens, stylelint-plugin-mozilla/no-base-design-tokens -- Figma design */
+      fill: light-dark(var(--color-violet-10), var(--color-violet-70));
+    }
+
+    @media -moz-pref("browser.nova.enabled") and (not (forced-colors)) {
       /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Figma design */
       fill: light-dark(var(--color-violet-desaturated-10), var(--color-violet-desaturated-70));
     }

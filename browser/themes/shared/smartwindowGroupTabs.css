@@ -152,8 +152,13 @@
   flex: none;
   -moz-context-properties: fill, stroke;
   /* stylelint-disable stylelint-plugin-mozilla/use-design-tokens */
-  fill: var(--tab-group-background-color);
-  stroke: var(--tab-group-background-color);
+  fill: light-dark(var(--tab-group-color), var(--tab-group-color-invert));
+  stroke: light-dark(var(--tab-group-color), var(--tab-group-color-invert));
+
+  @media -moz-pref("browser.nova.enabled") {
+    fill: var(--tab-group-background-color);
+    stroke: var(--tab-group-background-color);
+  }
   /* stylelint-enable stylelint-plugin-mozilla/use-design-tokens */
 }
 

@@ -52,7 +52,7 @@ panel-item:not(.panel-section-header)::part(button) {
 .model-item {
   align-items: center;
   background: transparent;
-  border-radius: var(--border-radius-large);
+  border-radius: var(--border-radius-medium);
   border: none;
   color: inherit;
   cursor: pointer;
@@ -69,6 +69,10 @@ panel-item:not(.panel-section-header)::part(button) {
 
   &:active {
     background-color: var(--button-background-color-active);
+  }
+
+  @media -moz-pref("browser.nova.enabled") {
+    border-radius: var(--border-radius-large);
   }
 }
 
@@ -140,7 +144,7 @@ panel-item:not(.panel-section-header)::part(button) {
   text-overflow: ellipsis;
   white-space: nowrap;
 
-  @media (not (prefers-contrast)) {
+  @media -moz-pref("browser.nova.enabled") and (not (prefers-contrast)) {
     --text-color-deemphasized: light-dark(
       color-mix(in srgb, var(--color-violet-desaturated-90) 70%, transparent),
       color-mix(in srgb, var(--color-violet-desaturated-0) 70%, transparent)

@@ -43,6 +43,33 @@
   --context-chip-label-color: light-dark(var(--color-violet-desaturated-90, #14092b), var(--color-violet-desaturated-0, #f2f0f8));
   --context-chip-label-hover-color: var(--context-chip-label-color);
   --context-chip-label-hover-text-decoration: underline;
+
+  @media not (-moz-pref("browser.nova.enabled")) {
+    --chip-border-color: light-dark(var(--color-violet-0), var(--color-violet-80));
+    --chip-border-radius: var(--border-radius-medium);
+    --chip-border-radius-end-end: var(--border-radius-small);
+    --chip-hover-background-color: light-dark(var(--color-violet-0), var(--color-violet-80));
+    --chip-hover-border-color: color-mix(in srgb, var(--color-violet-20) 50%, transparent);
+    --chip-remove-border-radius: var(--border-radius-small);
+    --chip-remove-size: var(--size-item-small);
+    --chip-remove-icon-size: var(--size-item-small);
+    --chip-remove-icon-padding: var(--space-xxsmall);
+    --chip-remove-initial-display: none;
+    --chip-remove-hover-background-color: light-dark(transparent, var(--color-violet-80));
+    --chip-icon-hover-display: none;
+
+    --source-chip-background-color: var(--chip-hover-background-color);
+    --source-chip-background-color-hover: var(--context-chip-hover-background-color);
+
+    --context-chip-hover-background-color: light-dark(color-mix(in srgb, var(--color-violet-50) 15%, transparent), var(--color-violet-110));
+    --context-chip-background-color: light-dark(var(--color-violet-0), var(--color-violet-80));
+    --context-chip-border-width: 1px;
+    --context-chip-border-color: light-dark(transparent, var(--color-violet-80));
+    --context-chip-active-border-color: var(--context-chip-hover-border-color);
+    --context-chip-hover-border-color: light-dark(color-mix(in srgb, var(--color-violet-20) 50%, transparent), var(--color-violet-80));
+    --context-chip-label-color: light-dark(var(--color-violet-90), var(--color-violet-10));
+    --context-chip-label-hover-text-decoration: none;
+  }
 }
 
 @media (forced-colors) {
@@ -129,43 +156,54 @@
 }
 
 :host([removable]:not([type="in-line"])) {
-  .chip:hover {
-    .chip-label {
-      clip-path: inset(0 var(--chip-remove-size) 0 0);
-      mask-image: linear-gradient(to left, transparent var(--chip-remove-size), var(--color-black) calc(var(--chip-remove-size) + var(--chip-label-mask-size)));
-
-      &:dir(rtl) {
-        clip-path: inset(0 0 0 var(--chip-remove-size));
+  @media -moz-pref("browser.nova.enabled") {
+    .chip:hover {
+      .chip-label {
+        clip-path: inset(0 var(--chip-remove-size) 0 0);
         mask-image: linear-gradient(
-          to right,
+          to left,
           transparent var(--chip-remove-size),
           var(--color-black) calc(var(--chip-remove-size) + var(--chip-label-mask-size))
         );
+
+        &:dir(rtl) {
+          clip-path: inset(0 0 0 var(--chip-remove-size));
+          mask-image: linear-gradient(
+            to right,
+            transparent var(--chip-remove-size),
+            var(--color-black) calc(var(--chip-remove-size) + var(--chip-label-mask-size))
+          );
+        }
+      }
+
+      .chip-remove {
+        inset-inline-end: var(--space-small);
+        opacity: 1;
       }
     }
 
+    .chip-remove {
+      inset-inline-end: calc(-1 * var(--space-small));
+      opacity: 0;
+      position: absolute;
+      z-index: 1;
+
+      @media not (prefers-reduced-motion) {
+        transition: all ease 150ms;
+      }
+    }
+  }
+
+  .chip:hover {
     .chip-icon {
       display: var(--chip-icon-hover-display);
     }
 
     .chip-remove {
       display: flex;
-      inset-inline-end: var(--space-small);
-      opacity: 1;
       &:hover {
         background-color: var(--chip-remove-hover-background-color);
       }
-    }
-  }
-
-  .chip-remove {
-    inset-inline-end: calc(-1 * var(--space-small));
-    opacity: 0;
-    position: absolute;
-    z-index: 1;
-
-    @media not (prefers-reduced-motion) {
-      transition: all ease 150ms;
     }
   }
 }
@@ -186,7 +224,10 @@
 
     .chip-label {
       color: var(--source-chip-text-color-hover, inherit);
-      text-decoration: underline;
+
+      @media (-moz-pref("browser.nova.enabled")) {
+        text-decoration: underline;
+      }
     }
   }
 

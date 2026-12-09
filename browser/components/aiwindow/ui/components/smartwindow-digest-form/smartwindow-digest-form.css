@@ -64,6 +64,10 @@ header {
       --button-background-color-ghost-hover: var(--memory-tooltip-trigger-background);
       --button-background-color-ghost-active: var(--memory-tooltip-trigger-background);
       --button-background-color-ghost-selected: var(--memory-tooltip-trigger-background);
+
+      @media not (-moz-pref("browser.nova.enabled")) {
+        --memory-tooltip-trigger-background: light-dark(var(--color-violet-0), var(--color-violet-80));
+      }
     }
 
     &::part(button) {

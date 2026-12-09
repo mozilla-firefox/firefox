@@ -8,8 +8,13 @@
   min-inline-size: 0;
   max-inline-size: 100%;
 
-  --citations-background-color: light-dark(var(--color-violet-desaturated-10), var(--color-violet-desaturated-60));
-  --citations-background-color-hover: var(--citations-background-color);
+  --citations-background-color: light-dark(var(--color-violet-0), var(--color-violet-80));
+  --citations-background-color-hover: light-dark(color-mix(in srgb, var(--color-violet-50) 15%, transparent), var(--color-violet-110));
+
+  @media -moz-pref("browser.nova.enabled") {
+    --citations-background-color: light-dark(var(--color-violet-desaturated-10), var(--color-violet-desaturated-60));
+    --citations-background-color-hover: var(--citations-background-color);
+  }
 
   @media (forced-colors) {
     --citations-background-color: ButtonFace;
@@ -29,10 +34,15 @@
     --button-font-weight: var(--font-weight);
     --button-min-height: 0;
     --button-padding: var(--space-xxsmall) var(--space-small);
+    @media not (prefers-contrast) {
+      --button-text-color-ghost: light-dark(var(--color-violet-90), var(--color-violet-10));
+    }
     white-space: nowrap;
 
-    @media not (prefers-contrast) {
-      --button-text-color-ghost: light-dark(var(--color-violet-desaturated-90), var(--color-violet-desaturated-0));
+    @media -moz-pref("browser.nova.enabled") {
+      @media not (prefers-contrast) {
+        --button-text-color-ghost: light-dark(var(--color-violet-desaturated-90), var(--color-violet-desaturated-0));
+      }
     }
   }
 }

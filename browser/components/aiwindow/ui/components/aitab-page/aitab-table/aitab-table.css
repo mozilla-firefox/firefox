@@ -8,6 +8,10 @@
   --aitab-table-content-border-color: light-dark(var(--color-gray-20), var(--color-gray-50));
   --aitab-table-content-header-border-color: var(--border-color);
 
+  @media (not (-moz-pref("browser.nova.enabled"))) and (not (forced-colors)) {
+    --aitab-table-content-header-border-color: light-dark(var(--color-gray-30), var(--color-gray-60));
+  }
+
   display: block;
 }
 

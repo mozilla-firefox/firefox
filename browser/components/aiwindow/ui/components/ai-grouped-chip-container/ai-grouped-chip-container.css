@@ -10,8 +10,14 @@
   --smartwindow-panel-list-valign-bottom-margin-block-start: var(--space-xsmall);
   --ai-grouped-chip-container-padding: var(--space-medium);
   --ai-grouped-chip-container-border-radius: var(--border-radius-large);
-  --ai-grouped-chip-container-border-end-end-radius: var(--border-radius-xsmall);
-  --ai-grouped-chip-container-bg-color: light-dark(var(--color-violet-desaturated-10), var(--color-violet-desaturated-60));
+  --ai-grouped-chip-container-border-end-end-radius: var(--border-radius-small);
+  --ai-grouped-chip-container-bg-color: light-dark(var(--color-violet-20), var(--color-violet-70));
+
+  /* Bug 2033070: remove nova media queries */
+  @media -moz-pref("browser.nova.enabled") {
+    --ai-grouped-chip-container-border-end-end-radius: var(--border-radius-xsmall);
+    --ai-grouped-chip-container-bg-color: light-dark(var(--color-violet-desaturated-10), var(--color-violet-desaturated-60));
+  }
 }
 
 .grouped-chips {
