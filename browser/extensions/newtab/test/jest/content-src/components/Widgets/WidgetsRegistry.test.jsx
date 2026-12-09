@@ -435,6 +435,71 @@ describe("resolveWidgetOrder", () => {
     ]);
   });
 
+  describe("trainhopConfig.widgetOrder", () => {
+    const orderStartingWith = ids => [
+      ...ids,
+      ...registryIds.filter(id => !ids.includes(id)),
+    ];
+
+    it("is used on its own", () => {
+      expect(
+        resolveWidgetOrder({
+          [PREF_WIDGETS_ORDER]: "",
+          trainhopConfig: { widgetOrder: { order: "clocks,lists" } },
+        })
+      ).toEqual(orderStartingWith(["clocks", "lists"]));
+    });
+
+    it("takes precedence over widgets.order", () => {
+      expect(
+        resolveWidgetOrder({
+          [PREF_WIDGETS_ORDER]: "",
+          trainhopConfig: {
+            widgetOrder: { order: "clocks,lists" },
+            widgets: { order: "focusTimer,weather,lists" },
+          },
+        })
+      ).toEqual(orderStartingWith(["clocks", "lists"]));
+    });
+
+    it.each([
+      ["an empty string", ""],
+      ["an array", ["clocks", "lists"]],
+      ["a number", 3],
+    ])("falls back to widgets.order when it is %s", (_, order) => {
+      expect(
+        resolveWidgetOrder({
+          [PREF_WIDGETS_ORDER]: "",
+          trainhopConfig: {
+            widgetOrder: { order },
+            widgets: { order: "focusTimer,weather" },
+          },
+        })
+      ).toEqual(orderStartingWith(["focusTimer", "weather"]));
+    });
+
+    it("falls back to registry order when no trainhop order is a string", () => {
+      expect(
+        resolveWidgetOrder({
+          [PREF_WIDGETS_ORDER]: "",
+          trainhopConfig: {
+            widgetOrder: { order: ["clocks"] },
+            widgets: { order: ["lists"] },
+          },
+        })
+      ).toEqual(registryIds);
+    });
+
+    it("loses to the user-saved order", () => {
+      expect(
+        resolveWidgetOrder({
+          [PREF_WIDGETS_ORDER]: "lists,focusTimer",
+          trainhopConfig: { widgetOrder: { order: "clocks,weather" } },
+        })
+      ).toEqual(orderStartingWith(["lists", "focusTimer"]));
+    });
+  });
+
   it("user order takes precedence over trainhop order", () => {
     expect(
       resolveWidgetOrder({
