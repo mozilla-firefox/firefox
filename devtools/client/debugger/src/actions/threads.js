@@ -2,12 +2,32 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at <http://mozilla.org/MPL/2.0/>. */
 
-import { createThread } from "../client/firefox/create";
-import { getSourcesToRemoveForThread } from "../selectors/index";
+import {
+  createThread,
+  createTargetSource,
+  hasTargetSource,
+  makeTargetSourceId,
+} from "../client/firefox/create";
+import { getSourcesToRemoveForThread, getSource } from "../selectors/index";
 import { removeSources } from "./sources/removeSources";
+import { checkNewSources } from "./sources/newSources";
 
 export function addTarget(targetFront) {
-  return { type: "INSERT_THREAD", newThread: createThread(targetFront) };
+  return async ({ dispatch }) => {
+    await dispatch({
+      type: "INSERT_THREAD",
+      newThread: createThread(targetFront),
+    });
+    if (hasTargetSource(targetFront)) {
+      const targetSources = [createTargetSource(targetFront)];
+      await dispatch({
+        type: "ADD_SOURCES",
+        sources: targetSources,
+      });
+
+      await dispatch(checkNewSources(targetSources));
+    }
+  };
 }
 
 export function removeTarget(targetFront) {
@@ -24,6 +44,12 @@ export function removeTarget(targetFront) {
       getState(),
       threadActorID
     );
+
+    // Remove the target source object if it exists and is not already in the list of sources to be removed.
+    const targetSource = getSource(getState(), makeTargetSourceId(targetFront));
+    if (targetSource && !sources.includes(targetSource)) {
+      sources.push(targetSource);
+    }
 
     // Notify the reducers that a target/thread is being removed.
     // This will be fired on navigation for all existing targets.

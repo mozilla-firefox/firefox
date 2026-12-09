@@ -142,6 +142,33 @@ add_task(async function () {
   ok(true, "…at the expected location");
 });
 
+add_task(async function prettyPrintHtmlOnReload() {
+  const dbg = await initDebugger(TEST_FILENAME);
+
+  await selectSource(dbg, TEST_FILENAME);
+  await togglePrettyPrint(dbg);
+
+  const expectedPrettyHtml = getExpectedPrettyPrintedHtml().replaceAll(
+    BREAKABLE_LINE_HINT_CHAR,
+    ""
+  );
+  is(
+    findSourceContent(dbg, PRETTY_PRINTED_FILENAME).value,
+    expectedPrettyHtml,
+    "HTML file is pretty printed as expected before reload"
+  );
+
+  info("Reload the page and wait for the pretty printed source to be restored");
+  await reload(dbg, TEST_FILENAME);
+  await waitForSelectedSource(dbg, PRETTY_PRINTED_FILENAME);
+
+  is(
+    findSourceContent(dbg, PRETTY_PRINTED_FILENAME).value,
+    expectedPrettyHtml,
+    "HTML file is pretty printed as expected after reload"
+  );
+});
+
 add_task(async function prettyPrintSingleLineDataUrl() {
   const TEST_URL = `data:text/html,<meta charset=utf8><script>{"use strict"; globalThis.foo = function() {}}</script>`;
   const PRETTY_PRINTED_URL = `${TEST_URL}:formatted`;
