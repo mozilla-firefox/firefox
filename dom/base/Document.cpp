@@ -13252,10 +13252,11 @@ void Document::OnPageHide(bool aPersisted, EventTarget* aDispatchStartTarget,
 
   PointerLockManager::Unlock("Document::OnPageHide", this);
 
-  if (!mIsBeingUsedAsImage) {
+  // FIXME(emilio): We probably want IsResourceDoc()?
+  const bool fireEvents = !mIsBeingUsedAsImage;
+  if (fireEvents) {
     // Dispatch observer notification to notify observers page is hidden.
-    nsCOMPtr<nsIObserverService> os = mozilla::services::GetObserverService();
-    if (os) {
+    if (nsCOMPtr os = mozilla::services::GetObserverService()) {
       nsIPrincipal* principal = NodePrincipal();
       os->NotifyWhenScriptSafe(ToSupports(this),
                                principal->IsSystemPrincipal()
@@ -13269,11 +13270,9 @@ void Document::OnPageHide(bool aPersisted, EventTarget* aDispatchStartTarget,
     if (!target) {
       target = do_QueryInterface(GetWindow());
     }
-    {
-      PageUnloadingEventTimeStamp timeStamp(this);
-      DispatchPageTransition(target, u"pagehide"_ns, inFrameLoaderSwap,
-                             aPersisted, aOnlySystemGroup);
-    }
+    PageUnloadingEventTimeStamp timeStamp(this);
+    DispatchPageTransition(target, u"pagehide"_ns, inFrameLoaderSwap,
+                           aPersisted, aOnlySystemGroup);
   }
 
   if (!inFrameLoaderSwap) {
@@ -13320,8 +13319,10 @@ void Document::OnPageHide(bool aPersisted, EventTarget* aDispatchStartTarget,
                                                                   element);
   }
 
-  // Perform a microtask checkpoint at the end of this method
-  nsAutoMicroTask mt;
+  if (fireEvents) {
+    // Perform a microtask checkpoint at the end of this method
+    nsAutoMicroTask mt;
+  }
 }
 
 void Document::WillRemoveRoot() {
