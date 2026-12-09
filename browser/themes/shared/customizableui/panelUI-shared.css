@@ -2635,13 +2635,15 @@ radiogroup:focus-visible > .subviewradio[focused="true"] {
 }
 
 .PanelUI-profiler-button-primary {
-  background-color: var(--color-accent-primary);
+  background-color: var(--button-background-color-primary);
   color: var(--button-text-color-primary);
 
   &:hover {
-    background-color: var(--color-accent-primary-hover);
+    background-color: var(--button-background-color-primary-hover);
+    color: var(--button-text-color-primary-hover);
     &:active {
-      background-color: var(--color-accent-primary-active);
+      background-color: var(--button-background-color-primary-active);
+      color: var(--button-text-color-primary-active);
     }
   }
 }
