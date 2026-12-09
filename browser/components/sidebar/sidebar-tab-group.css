@@ -8,6 +8,8 @@
   --tab-group-background-color: var(--tab-group-gray);
   --tab-group-background-color-hover: var(--tab-group-gray-hover);
   --tab-group-text-color: var(--tab-group-gray-text);
+  --tab-group-label-inset: 2px;
+  --tab-group-label-size: calc(var(--sidebar-panel-list-item-height, var(--size-item-large)) - 2 * var(--tab-group-label-inset));
 
   display: block;
 }
@@ -65,17 +67,20 @@
   box-sizing: border-box;
   width: fit-content;
   max-width: 100%;
-  min-height: var(--size-item-medium);
-  margin-block: var(--space-xsmall);
-  padding-block: var(--space-xsmall);
-  padding-inline: var(--space-medium);
+  font: message-box;
+  font-weight: var(--font-weight-semibold);
   /* stylelint-disable stylelint-plugin-mozilla/use-design-tokens -- matches the tab group label in the tab strip */
-  border-radius: calc(var(--size-item-medium) / 2);
-  border-end-start-radius: calc(var(--size-item-medium) / 8);
+  height: var(--tab-group-label-size);
+  min-width: var(--tab-group-label-size);
+  margin-block: var(--tab-group-label-inset);
+  padding-inline: 8px;
+  line-height: var(--tab-group-label-size);
+  border-radius: calc(var(--tab-group-label-size) / 2);
+  border-end-start-radius: calc(var(--tab-group-label-size) / 8);
   background-color: var(--tab-group-background-color);
   color: var(--tab-group-text-color);
   /* stylelint-enable stylelint-plugin-mozilla/use-design-tokens */
-  font-weight: var(--font-weight-semibold);
+  text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
