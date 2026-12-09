@@ -1626,6 +1626,8 @@
   <!-- Content description for the Expand button on the contracted menu for a tab group:
     when tapped, tabs are displayed in an expanded grid or list view, taking up the full screen. -->
   <string name="tab_groups_strip_expand_group_content_description">Expand to show tabs in full screen</string>
+  <!-- Content description (not visible, for screen readers etc.) for a tab's icon in the tab bar (which lists all the open tabs in the group). Tapping it switches to the corresponding tab. %1$s is the page title, or its URL when the page has no title (e.g. for the homepage, it would read "Homepage tab"). -->
+  <string name="tab_groups_strip_tab_content_description">%1$s tab</string>
   <!-- Text shown on the edit button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_edit">Edit</string>
   <!-- Text shown on the ungroup button for a tab group on the three dot menu -->

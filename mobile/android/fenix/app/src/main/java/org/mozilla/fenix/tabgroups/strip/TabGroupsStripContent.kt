@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -39,7 +39,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
@@ -56,6 +62,7 @@ import org.mozilla.fenix.tabgroups.TabGroupsTestTag
 import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripAction
 import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripState
 import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripStore
+import org.mozilla.fenix.tabstray.ui.tabpage.TabCollectionSemantics
 import org.mozilla.fenix.theme.FirefoxTheme
 
 /**
@@ -115,18 +122,19 @@ internal fun TabGroupsStripContent(
                 onExpandGroupClick = onExpandGroupClick,
             )
         } else {
+            val collectionSemantics = remember(state.tabs.size) { state.collectionSemantics() }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(end = expandButtonWidth + endPadding),
                 horizontalArrangement = Arrangement.spacedBy(itemSpacing),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LazyRow(
-                    modifier = Modifier.weight(weight = 1f, fill = false),
+                    modifier = Modifier.weight(weight = 1f, fill = false).tabFaviconRowSemantics(collectionSemantics),
                     horizontalArrangement = Arrangement.spacedBy(itemSpacing),
                     contentPadding = PaddingValues(start = startPadding),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    tabFaviconItems(state.tabs, onTabClick)
+                    tabFaviconItems(state.tabs, collectionSemantics, onTabClick)
                 }
                 if (showAddButton) {
                     AddTabButton(onClick = onAddTabClick)
@@ -144,12 +152,26 @@ internal fun TabGroupsStripContent(
 /** Lays out the group's tabs as favicon circles. */
 private fun LazyListScope.tabFaviconItems(
     tabs: List<TabGroupsStripState.Tab>,
+    collectionSemantics: TabCollectionSemantics,
     onTabClick: (String) -> Unit,
 ) {
-    items(items = tabs, key = { it.id }) { tab ->
-        TabFaviconCircle(tab = tab, onClick = { onTabClick(tab.id) })
+    itemsIndexed(items = tabs, key = { _, tab -> tab.id }) { index, tab ->
+        TabFaviconCircle(
+            tab = tab,
+            itemInfo = collectionSemantics.itemInfo(position = index),
+            onClick = { onTabClick(tab.id) },
+        )
     }
 }
+
+/** Reports the favicons' row to accessibility services. */
+private fun Modifier.tabFaviconRowSemantics(collectionSemantics: TabCollectionSemantics): Modifier = semantics {
+    collectionInfo = collectionSemantics.collectionInfo
+}
+
+/** Accessibility collection semantics for the strip's single row of favicons, one column per tab. */
+private fun TabGroupsStripState.TabGroupStripVisible.collectionSemantics() =
+    TabCollectionSemantics(itemCount = tabs.size, columns = tabs.size.coerceAtLeast(1))
 
 /** The tabs scrolling behind the pinned add and expand buttons, used when the group's tabs overflow the strip. */
 @Composable
@@ -162,6 +184,7 @@ private fun BoxScope.OverflowingTabGroupsStripContent(
     onAddTabClick: () -> Unit,
     onExpandGroupClick: () -> Unit,
 ) {
+    val collectionSemantics = remember(state.tabs.size) { state.collectionSemantics() }
     val startPadding = FirefoxTheme.layout.space.static100
     val itemSpacing = FirefoxTheme.layout.space.static100
     val itemSize = FirefoxTheme.layout.size.static600
@@ -180,7 +203,10 @@ private fun BoxScope.OverflowingTabGroupsStripContent(
     val trailingWidth = addButtonWidth + expandButtonWidth + endPadding
     LazyRow(
         state = listState,
-        modifier = Modifier.fillMaxWidth().horizontalFadingEdge(fadeWidth = fadeWidth, endFadeStart = trailingWidth),
+        modifier =
+            Modifier.fillMaxWidth()
+                .horizontalFadingEdge(fadeWidth = fadeWidth, endFadeStart = trailingWidth)
+                .tabFaviconRowSemantics(collectionSemantics),
         horizontalArrangement = Arrangement.spacedBy(itemSpacing),
         contentPadding =
             PaddingValues(
@@ -189,7 +215,7 @@ private fun BoxScope.OverflowingTabGroupsStripContent(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        tabFaviconItems(state.tabs, onTabClick)
+        tabFaviconItems(state.tabs, collectionSemantics, onTabClick)
     }
 
     OverflowTrailingButtons(
@@ -279,6 +305,7 @@ private fun ExpandButton(
 @Composable
 private fun TabFaviconCircle(
     tab: TabGroupsStripState.Tab,
+    itemInfo: CollectionItemInfo,
     onClick: () -> Unit,
 ) {
     val focusedBorder =
@@ -287,12 +314,18 @@ private fun TabFaviconCircle(
         } else {
             Modifier
         }
+    val label = stringResource(R.string.tab_groups_strip_tab_content_description, tab.title)
 
     Box(
         modifier =
             Modifier.size(FirefoxTheme.layout.size.static600)
                 .clip(CircleShape)
-                .clickable(onClick = onClick, onClickLabel = tab.title, role = Role.Button)
+                .clickable(onClick = onClick, role = Role.Button)
+                .semantics {
+                    contentDescription = label
+                    collectionItemInfo = itemInfo
+                    selected = tab.isFocused
+                }
                 .testTag(TabGroupsTestTag.TAB_GROUPS_STRIP_TAB),
         contentAlignment = Alignment.Center,
     ) {
