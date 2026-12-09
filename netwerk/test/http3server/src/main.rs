@@ -809,7 +809,6 @@ impl HttpServer for Http3TestServer {
                                     .unwrap()
                                     .parse()
                                     .unwrap();
-                                self.webtransport_bidi_stream.clear();
                                 session.response(&SessionAcceptAction::Accept, now).unwrap();
                                 for i in 0..count {
                                     self.sessions_to_create_stream.push((
@@ -826,7 +825,6 @@ impl HttpServer for Http3TestServer {
                                     None,
                                 ));
                             } else if path == b"/create_bidi_stream_and_hello" {
-                                self.webtransport_bidi_stream.clear();
                                 session.response(&SessionAcceptAction::Accept, now).unwrap();
                                 self.sessions_to_create_stream.push((
                                     session,
@@ -834,7 +832,6 @@ impl HttpServer for Http3TestServer {
                                     Some(Vec::from("asdfg")),
                                 ));
                             } else if path == b"/create_bidi_stream_and_large_data" {
-                                self.webtransport_bidi_stream.clear();
                                 let data: Vec<u8> = vec![1u8; 32 * 1024 * 1024];
                                 session.response(&SessionAcceptAction::Accept, now).unwrap();
                                 self.sessions_to_create_stream.push((
@@ -895,6 +892,10 @@ impl HttpServer for Http3TestServer {
                         session, reason
                     );
                     self.echo_datagram_sessions.remove(&session.stream_id());
+                    self.webtransport_bidi_stream.retain(|s| {
+                        s.conn != session.conn
+                            || s.stream_info.session_id() != Some(session.stream_id())
+                    });
                 }
                 Http3ServerEvent::WebTransport(WebTransportServerEvent::NewStream(stream)) => {
                     // new stream could be from client-outgoing unidirectional
