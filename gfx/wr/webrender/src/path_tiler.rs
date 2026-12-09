@@ -1025,19 +1025,14 @@ impl PathTiler {
         path_index: u32,
         output: &mut PathTilerOutput,
     ) {
-        let mut edge_count = self.edge_buffer.len();
-
-        // If a tile has more than 4k edges, it's probably an unreadable mess.
-        // Just cap the number of edges to prevent the shader to spin for an
-        // unreasonable amount of time.
+        let edge_count = self.edge_buffer.len();
+        // This limit isn't necessary but it is useful to catch bugs. In practice there should
+        // never be this many edges in a single tile.
         const MAX_EDGES_PER_TILE: usize = 4096;
-
-        if edge_count > MAX_EDGES_PER_TILE {
-            self.edge_buffer.truncate(MAX_EDGES_PER_TILE);
-            edge_count = MAX_EDGES_PER_TILE;
-        }
+        debug_assert!(edge_count < MAX_EDGES_PER_TILE, "bad tile at {:?}, {} edges", tile, edge_count);
 
         let first_edge = output.edges.push_slice(&self.edge_buffer);
+        let edge_count = usize::min(edge_count, MAX_EDGES_PER_TILE) as u16;
 
         self.edge_buffer.clear();
 
@@ -1045,7 +1040,7 @@ impl PathTiler {
             position: TilePosition::new(tile.x as u32, tile.y as u32),
             backdrop,
             first_edge,
-            edge_count: edge_count as u16,
+            edge_count,
             path_index,
         }.encode().into());
     }

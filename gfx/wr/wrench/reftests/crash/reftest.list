@@ -6,4 +6,3 @@ scale(*) != mix-blend-rotated.yaml blank.yaml
 scale(*) != gradient-many-stops.yaml blank.yaml
 == iframe-self-embed.yaml iframe-cycle-ref.yaml
 == iframe-embeds-root.yaml iframe-cycle-ref.yaml
-== path-many-edges-per-tile.yaml path-many-edges-per-tile.yaml
