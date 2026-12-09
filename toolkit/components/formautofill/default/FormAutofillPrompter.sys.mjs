@@ -1175,16 +1175,25 @@ export class CreditCardSaveDoorhanger extends AutofillDoorhanger {
   }
 
   createPrivacyPanelButton() {
-    const button = this.doc.createElement("moz-button");
-    button.className = "payments-doorhanger-options-button";
-    button.setAttribute("type", "icon");
-    button.setAttribute("iconsrc", "chrome://global/skin/icons/settings.svg");
+    // A XUL toolbarbutton rather than an icon-only moz-button: an HTML button
+    // with no text exposes empty IAccessibleText on Windows, so NVDA reads
+    // nothing when the mouse hovers it.
+    const button = this.doc.createXULElement("toolbarbutton");
+    button.className = "payments-doorhanger-options-button tabbable";
     this.doc.l10n.setAttributes(
       button,
-      "credit-card-doorhanger-options-button"
+      "credit-card-doorhanger-options-button-2"
     );
-    button.addEventListener("click", () => {
+    button.addEventListener("command", event => {
+      event.stopPropagation();
       this.onMenuItemClick("open-pref");
+    });
+    // XUL buttons ignore Return on macOS.
+    button.addEventListener("keypress", event => {
+      if (event.key == "Enter") {
+        event.preventDefault();
+        this.onMenuItemClick("open-pref");
+      }
     });
     return button;
   }

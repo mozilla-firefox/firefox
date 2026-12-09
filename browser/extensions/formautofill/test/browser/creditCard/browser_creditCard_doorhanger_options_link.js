@@ -98,3 +98,28 @@ add_task(async function test_options_link_reuses_settings_tab() {
   }
   await removeAllRecords();
 });
+
+add_task(async function test_options_button_keyboard_activation() {
+  for (const key of ["KEY_Enter", " "]) {
+    const formTab = await BrowserTestUtils.openNewForegroundTab(
+      gBrowser,
+      CREDITCARD_FORM_URL
+    );
+    await triggerCreditCardCaptureDoorhanger(gBrowser.selectedBrowser);
+
+    const button = getOptionsButton();
+    button.focus();
+    const settingsTabPromise = BrowserTestUtils.waitForNewTab(
+      gBrowser,
+      isSettingsURL,
+      true
+    );
+    EventUtils.synthesizeKey(key);
+    const settingsTab = await settingsTabPromise;
+    ok(settingsTab, `Pressing ${key} on the options button opens Settings`);
+
+    BrowserTestUtils.removeTab(settingsTab);
+    BrowserTestUtils.removeTab(formTab);
+  }
+  await removeAllRecords();
+});

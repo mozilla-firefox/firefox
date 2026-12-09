@@ -24,8 +24,8 @@ autofill-delete-payment-method-os-prompt-windows = { -brand-short-name } is tryi
 autofill-delete-payment-method-os-prompt-other = { -brand-short-name } is trying to delete stored payment method information.
 
 # The button leads users to Form Autofill browser preferences.
-credit-card-doorhanger-options-button =
-    .title = Form autofill options
+credit-card-doorhanger-options-button-2 =
+    .tooltiptext = Form autofill options
 
 ## The credit card capture doorhanger
 

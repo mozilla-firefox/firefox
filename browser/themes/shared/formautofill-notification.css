@@ -205,5 +205,44 @@
 }
 
 .payments-doorhanger-options-button {
+  appearance: none;
   flex-shrink: 0;
+  box-sizing: border-box;
+  width: var(--button-size-icon);
+  height: var(--button-size-icon);
+  margin: 0;
+  padding: var(--button-padding-icon);
+  border: var(--button-border);
+  border-radius: var(--button-border-radius);
+  background-color: var(--button-background-color);
+  color: var(--button-text-color);
+  list-style-image: url("chrome://global/skin/icons/settings.svg");
+  -moz-context-properties: fill;
+  fill: var(--button-icon-fill);
+
+  &:hover {
+    background-color: var(--button-background-color-hover);
+    border-color: var(--button-border-color-hover);
+    color: var(--button-text-color-hover);
+  }
+
+  &:hover:active {
+    background-color: var(--button-background-color-active);
+    border-color: var(--button-border-color-active);
+    color: var(--button-text-color-active);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-outline-offset);
+  }
+
+  > .toolbarbutton-icon {
+    width: var(--icon-size);
+    height: var(--icon-size);
+  }
+
+  > .toolbarbutton-text {
+    display: none;
+  }
 }
