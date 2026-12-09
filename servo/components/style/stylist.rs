@@ -17,7 +17,7 @@ use crate::invalidation::media_queries::{
 };
 use crate::invalidation::stylesheets::RuleChangeKind;
 use crate::media_queries::Device;
-use crate::properties::{self, CascadeMode, ComputedValues};
+use crate::properties::{self, CascadeMode, ComputedValues, CascadeReparenting};
 use crate::properties::{AnimationDeclarations, PropertyDeclarationBlock};
 use crate::rule_cache::{RuleCache, RuleCacheConditions};
 use crate::rule_collector::{containing_shadow_ignoring_svg_use, RuleCollector};
@@ -1044,7 +1044,7 @@ impl Stylist {
             originating_element_style,
             parent_style,
             parent_style,
-            parent_style,
+            CascadeReparenting::No,
             /* rule_cache = */ None,
             &mut RuleCacheConditions::default(),
         )
@@ -1070,8 +1070,8 @@ impl Stylist {
         guards: &StylesheetGuards,
         originating_element_style: Option<&ComputedValues>,
         parent_style: Option<&ComputedValues>,
-        parent_style_ignoring_first_line: Option<&ComputedValues>,
         layout_parent_style: Option<&ComputedValues>,
+        cascade_reparenting: CascadeReparenting,
         rule_cache: Option<&RuleCache>,
         rule_cache_conditions: &mut RuleCacheConditions,
     ) -> Arc<ComputedValues>
@@ -1106,8 +1106,8 @@ impl Stylist {
             guards,
             originating_element_style,
             parent_style,
-            parent_style_ignoring_first_line,
             layout_parent_style,
+            cascade_reparenting,
             visited_rules,
             inputs.flags,
             self.quirks_mode,
@@ -1527,7 +1527,7 @@ impl Stylist {
             /* originating_element_style */ None,
             Some(parent_style),
             Some(parent_style),
-            Some(parent_style),
+            CascadeReparenting::No,
             CascadeMode::Unvisited {
                 visited_rules: None,
             },

@@ -11,7 +11,7 @@ use crate::data::{EagerPseudoStyles, ElementStyles};
 use crate::dom::TElement;
 use crate::matching::MatchMethods;
 use crate::properties::longhands::display::computed_value::T as Display;
-use crate::properties::ComputedValues;
+use crate::properties::{ComputedValues, CascadeReparenting};
 use crate::rule_tree::StrongRuleNode;
 use crate::selector_parser::{PseudoElement, SelectorImpl};
 use crate::stylist::RuleInclusion;
@@ -351,8 +351,8 @@ where
             &self.context.shared.guards,
             pseudo.and(parent_style),
             parent_style,
-            parent_style,
             layout_parent_style,
+            CascadeReparenting::No,
             Some(&self.context.thread_local.rule_cache),
             &mut conditions,
         );
