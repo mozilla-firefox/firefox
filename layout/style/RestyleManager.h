@@ -221,7 +221,7 @@ class RestyleManager {
   ~RestyleManager() {
     MOZ_ASSERT(!mAnimationsWithDestroyedFrame,
                "leaving dangling pointers from AnimationsWithDestroyedFrame");
-    MOZ_ASSERT(!mReentrantChanges);
+    MOZ_ASSERT(!mReentrancyTracker);
   }
 
 #ifdef DEBUG
@@ -232,14 +232,7 @@ class RestyleManager {
 
   // Should be called when a frame is going to be destroyed and
   // WillDestroyFrameTree hasn't been called yet.
-  void NotifyDestroyingFrame(nsIFrame* aFrame) {
-    mOverflowChangedTracker.RemoveFrame(aFrame);
-    // If ProcessRestyledFrames is tracking frames which have been
-    // destroyed (to avoid re-visiting them), add this one to its set.
-    if (mDestroyedFrames) {
-      mDestroyedFrames->Insert(aFrame);
-    }
-  }
+  void NotifyDestroyingFrame(nsIFrame* aFrame);
 
   // Note: It's the caller's responsibility to make sure to wrap a
   // ProcessRestyledFrames call in a view update batch and a script blocker.
@@ -520,11 +513,6 @@ class RestyleManager {
   uint64_t mRestyleGeneration;
   uint64_t mUndisplayedRestyleGeneration;
 
-  // Used to keep track of frames that have been destroyed during
-  // ProcessRestyledFrames, so we don't try to touch them again even if
-  // they're referenced again later in the changelist.
-  mozilla::UniquePtr<nsTHashSet<const nsIFrame*>> mDestroyedFrames;
-
   // Containers we've already fully restyled / invalidated.
   nsTHashSet<RefPtr<nsINode>> mRestyledAsWholeContainer;
 
@@ -553,18 +541,10 @@ class RestyleManager {
   // that only hold on the initial call.
   void DoReparentComputedStyleForFirstLine(nsIFrame*, ServoStyleSet&);
 
-  // We use a separate data structure from nsStyleChangeList because we need a
-  // frame to create nsStyleChangeList entries, and the primary frame may not be
-  // attached yet.
-  struct ReentrantChange {
-    nsCOMPtr<nsIContent> mContent;
-    nsChangeHint mHint;
-  };
-  typedef AutoTArray<ReentrantChange, 10> ReentrantChangeList;
-
-  // Only non-null while processing change hints. See the comment in
+  struct ReentrancyTracker;
+  // Only non-null while processing style changes. See the comment in
   // ProcessPendingRestyles.
-  ReentrantChangeList* mReentrantChanges = nullptr;
+  ReentrancyTracker* mReentrancyTracker = nullptr;
 
   // We use this flag to track if the current restyle contains any non-animation
   // update, which triggers a normal restyle, and so there might be any new
