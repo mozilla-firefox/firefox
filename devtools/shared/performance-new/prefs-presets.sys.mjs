@@ -119,6 +119,7 @@ export const presets = {
       "GeckoMain",
       "Compositor",
       "Renderer",
+      "DOM Worker",
       "StyleThread",
       "TaskController",
     ],
