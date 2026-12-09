@@ -2820,7 +2820,7 @@
   <!-- Category of trackers (social media trackers) that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_social_media_trackers_title">Rastreadores de redes sociales</string>
   <!-- Description of social media trackers that can be blocked by Enhanced Tracking Protection -->
-  <string name="etp_social_media_trackers_description">Limita a las redes sociales su capacidad de rastreo de tu actividad de navegación.</string>
+  <string name="etp_social_media_trackers_description">Limita la capacidad de las redes sociales para rastrear tu actividad en línea.</string>
   <!-- Category of trackers (cross-site tracking cookies) that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_cookies_title">Cookies de rastreo entre sitios</string>
   <!-- Category of trackers (cross-site tracking cookies) that can be blocked by Enhanced Tracking Protection -->
@@ -2834,7 +2834,7 @@
   <!-- Description of cryptominers that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_cryptominers_description">Impide que los scripts maliciosos obtengan acceso a tu dispositivo para extraer moneda digital.</string>
   <!-- Description of fingerprinters that can be blocked by Enhanced Tracking Protection -->
-  <string name="etp_known_fingerprinters_description">Detiene la recolección de datos únicos identificables en tu dispositivo, los que pueden ser usados para propósitos de seguimiento.</string>
+  <string name="etp_known_fingerprinters_description">Impide que se recopilen datos que permitan identificar de forma única tu dispositivo y que puedan utilizarse con fines de seguimiento.</string>
   <!-- Category of trackers (tracking content) that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_tracking_content_title">Contenido de rastreo</string>
   <!-- Description of tracking content that can be blocked by Enhanced Tracking Protection -->
@@ -2860,7 +2860,7 @@
   <!-- Preference for fingerprinting protection for the custom protection settings -->
   <string name="etp_suspected_fingerprinters_title">Presuntos detectores de huellas digitales</string>
   <!-- Description of fingerprinters that can be blocked by fingerprinting protection -->
-  <string name="etp_suspected_fingerprinters_description">Habilita la protección de huellas digitales para detener a los detectores de huellas digitales sospechosos.</string>
+  <string name="etp_suspected_fingerprinters_description">Habilita la protección que bloquea potenciales rastreadores de huella digital.</string>
   <!-- Category of trackers (fingerprinters) that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_known_fingerprinters_title">Huellas dactilares conocidas</string>
   <!--

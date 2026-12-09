@@ -186,6 +186,12 @@
   <string name="customize_menu">Personalizar menú</string>
   <!-- Alert message shown in the "Customize menu" screen when the user tries to hide a menu section which cannot be hidden. -->
   <string name="customize_menu_cannot_hide_section">No se puede ocultar esta sección</string>
+  <!-- Title of the screen where the user chooses which items of a menu section are shown in the menu and in which order. -->
+  <string name="edit_menu_items">Editar elementos del menú</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to move the Extensions item inside the "More" section, which is not supported. For "Extensions" use the term in browser_menu_extensions and for "More" use the term in browser_menu_more_settings, for consistency. -->
+  <string name="edit_menu_items_extensions_cannot_be_moved_into_more">No es posible mover Extensiones a la sección “Más”</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
+  <string name="edit_menu_items_section_cannot_be_empty">Esta sección no puede estar vacía</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Controles de página</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -199,7 +205,7 @@
   <!-- Title of the dialog shown when resetting the menu to its default layout (removing all user customizations) -->
   <string name="menu_customize_reset_dialog_title">¿Restablecer el menú predeterminado?</string>
   <!-- Message of the dialog shown when resetting the menu to its default layout (removing all user customizations) -->
-  <string name="menu_customize_reset_dialog_message">Esto elimina las personalizaciones y no se puede deshacer.</string>
+  <string name="menu_customize_reset_dialog_message">Se eliminarán todos los cambios personalizados y no se podrán recuperar.</string>
   <!-- Primary button on the menu reset dialog. Tapping it removes all user customizations. -->
   <string name="menu_customize_reset_dialog_reset">Restablecer</string>
   <!-- Secondary button on the menu reset dialog. Tapping it cancels the reset process and preserves all user-made customizations. -->
@@ -292,7 +298,11 @@
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">Cerrar menú</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
-  <string name="browser_menu_preview_heading_content_description">Vista previa del menú. Los elementos no se pueden activar aquí.</string>
+  <string name="browser_menu_preview_heading_content_description">Vista previa del menú. Los elementos del menú no son interactivos en la vista previa.</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the custom menu preview panel. -->
+  <string name="browser_close_custom_menu_preview_handlebar_content_description">Cerrar vista previa del menú personalizado</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the browser options panel. This options panel is displayed in simplified versions of the browser only (known as "custom tabs") and is equivalent to the main menu in the regular browser. -->
+  <string name="browser_custom_tab_menu_handlebar_content_description_2">Cerrar las opciones del navegador</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Cerrar el menú de pestañas personalizadas</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -314,9 +324,9 @@
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">Informar de problemas con un sitio</string>
   <!-- Browser menu label for adding a tab to a tab group -->
-  <string name="browser_menu_add_to_tab_group">Añadir al grupo</string>
+  <string name="browser_menu_add_to_tab_group">Añadir a un grupo</string>
   <!-- Browser menu label for moving a tab to a tab group -->
-  <string name="browser_menu_move_to_tab_group">Mover al grupo</string>
+  <string name="browser_menu_move_to_tab_group">Mover a un grupo</string>
   <!-- Browser menu label that is displayed when the current page has been translated by the translation feature. -->
   <string name="browser_menu_translated">Traducido</string>
   <!-- Browser menu label for the print feature -->
@@ -333,6 +343,14 @@
   <string name="browser_menu_default_banner_title">Establecer %1$s como predeterminado</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">Rápido, privado y hecho para ti.</string>
+  <!-- Button in the banner prompting the user to set Firefox as their default browser (tapping it sets the app as default browser on the device) -->
+  <string name="browser_menu_default_banner_button">Convertir en predeterminado</string>
+  <!-- Title text in a banner displayed within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_title">Un menú a tu medida</string>
+  <!-- Subtext in a banner within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_subtitle">Reordena los elementos a tu gusto y oculta las opciones que no utilizas.</string>
+  <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
+  <string name="browser_menu_customize_banner_button">Personalizar menú</string>
   <!--
     Extensions management fragment
 
@@ -346,9 +364,9 @@
   -->
   <string name="browser_toolbar_translate">Traducir página</string>
   <!-- Accessibility description for the toolbar button displayed when the page the user is on has a video that can be opened in a picture-in-picture window -->
-  <string name="browser_toolbar_picture_in_picture">Picture-in-Picture</string>
+  <string name="browser_toolbar_picture_in_picture">Video en ventana flotante</string>
   <!-- Accessibility description for the toolbar button displayed while the current page's video is playing in a picture-in-picture window. Tapping the button closes that window. -->
-  <string name="browser_toolbar_picture_in_picture_close">Cerrar Picture-in-Picture</string>
+  <string name="browser_toolbar_picture_in_picture_close">Cerrar ventana flotante</string>
   <!-- CFR description for the browser toolbar describing the "Shake to summarize feature" -->
   <string name="browser_toolbar_summarize_cfr_description">Agita tu dispositivo para resumir esta página en segundos. ⚡️</string>
   <!--
@@ -404,7 +422,7 @@
   <!-- Description for the voice search AI feature toggle -->
   <string name="ai_controls_voice_search_description">El audio se convierte a texto por los servicios de Google Speech.</string>
   <!-- Title for the listen to page AI feature toggle -->
-  <string name="ai_controls_listen_to_page_title">Escuchar página</string>
+  <string name="ai_controls_listen_to_page_title">Leer página en voz alta</string>
   <!-- Description for the listen to page AI feature toggle -->
   <string name="ai_controls_listen_to_page_description">Tu dispositivo puede usar IA para leer en voz alta. El texto y el audio se mantienen privados.</string>
   <!-- Title for the block AI enhancements confirmation dialog -->
@@ -607,11 +625,11 @@
   <!-- Sync onboarding button. -->
   <string name="nova_onboarding_sync_button">Empezar a sincronizar</string>
   <!-- Title of onboarding pairing card. Displayed when installing Firefox for Android by using a pairing link from Firefox for Desktop. "Scan" refers to scanning the QR code displayed on the computer. -->
-  <string name="nova_onboarding_sync_pairing_title">Escanea para completar la vinculación con tu ordenador</string>
+  <string name="nova_onboarding_sync_pairing_title">Escanea para completar la sincronización desde tu ordenador</string>
   <!-- Body of the onboarding pairing card. Provides troubleshooting instructions when the QR code is not being displayed on the pairing computer. The "firefox.com/pair" URL should not be translated or edited. Bold tags should be preserved. -->
-  <string name="nova_onboarding_sync_pairing_body"><![CDATA[¿No ves el código QR? Ve a <b>firefox.com/pair</b> en tu ordenador.]]></string>
+  <string name="nova_onboarding_sync_pairing_body"><![CDATA[¿No ves el código QR? Visita <b>firefox.com/pair</b> en tu ordenador.]]></string>
   <!-- Primary button of the onboarding pairing card. Opens the camera to scan the pairing QR code. -->
-  <string name="nova_onboarding_sync_pairing_scan_button">Escanear código de vinculación</string>
+  <string name="nova_onboarding_sync_pairing_scan_button">Escanear código de sincronización</string>
   <!-- Secondary button of the onboarding pairing card. Opens the Mozilla account sign-in page. -->
   <string name="nova_onboarding_sync_pairing_email_button">Iniciar sesión con correo electrónico</string>
   <!-- Marketing onboarding title. -->
@@ -714,7 +732,7 @@
   <!-- Widget description in the widget picker screen for the search bar widget that includes buttons for private search and for voice search -->
   <string name="search_bar_widget_description">Barra de búsqueda con búsqueda privada y por voz</string>
   <!-- Widget description in the widget picker screen for the search bar widget that includes buttons for image search, private search and voice search -->
-  <string name="search_bar_with_lens_widget_description">Barra de búsqueda con búsqueda por imagen, privada y por voz</string>
+  <string name="search_bar_with_lens_widget_description">Barra de búsqueda con búsqueda privada, por imagen, y por voz</string>
   <!-- Widget description in the widget picker screen for the compact search bar widget -->
   <string name="compact_search_bar_widget_description">Barra de búsqueda compacta</string>
   <!--
@@ -1001,7 +1019,7 @@
   -->
   <string name="addon_remove_dialog_title">¿Eliminar %1$s?</string>
   <!-- Body of confirmation dialog. Displayed when uninstalling an extension. -->
-  <string name="addon_remove_dialog_body">Esto elimina la extensión y sus ajustes de este dispositivo.</string>
+  <string name="addon_remove_dialog_body">Esto elimina la extensión y su configuración de este dispositivo.</string>
   <!-- Primary button on confirmation dialog. Tapping it uninstalls the selected extension. -->
   <string name="addon_remove_dialog_confirm">Eliminar</string>
   <!-- Secondary button on confirmation dialog. Tapping cancels the process of uninstalling the extension and closes the dialog window. -->
@@ -1031,6 +1049,8 @@
   <string name="browser_menu_customize_homepage">Personalizar la página de inicio</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
   <string name="customize_toggle_contile">Accesos directos patrocinados</string>
+  <!-- Label for the Customize Home preference toggle that shows or hides the Wrexham widget on the homepage. The widget shows matches and scores for the Wrexham AFC football club, which is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
+  <string name="customize_toggle_wrexham_widget">Widget de Wrexham</string>
   <!--
     Wallpapers
 
@@ -1167,6 +1187,16 @@
   <string name="preferences_manage_account_summary">Cambiar la contraseña, administrar la recopilación de datos o eliminar la cuenta</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Sincronizar ahora</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails -->
+  <string name="account_sync_error_title">No se pudieron sincronizar tus datos</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails because the user needs to re-authenticate -->
+  <string name="account_error_title">Error de cuenta. Inicia sesión de nuevo para reanudar la sincronización.</string>
+  <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
+  <string name="account_error_last_sync">Última sincronización: %1$s</string>
+  <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
+  <string name="account_error_never_synced">nunca</string>
+  <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
+  <string name="account_sync_error_retry">Reintentar</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">Elige qué quieres sincronizar</string>
   <!-- Preference category for sync controls -->
@@ -1174,13 +1204,13 @@
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Sincronizar este dispositivo</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
-  <string name="preferences_enable_sync_summary_sync_enabled">Tus datos tienen copia de seguridad y están disponibles en los dispositivos sincronizados.</string>
+  <string name="preferences_enable_sync_summary_sync_enabled">Tus datos están respaldados en una copia de seguridad y están disponibles en los dispositivos sincronizados.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
-  <string name="preferences_enable_sync_summary_sync_disabled_2">Usando los datos guardados en tu cuenta.</string>
+  <string name="preferences_enable_sync_summary_sync_disabled_2">Sincroniza los datos guardados en tu cuenta.</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Administra lo que se sincroniza en todos tus dispositivos conectados</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
-  <string name="preferences_sync_category_no_engine_selected_summary">No estás sincronizando nada. Elige qué quieres mantener sincronizado en tus dispositivos.</string>
+  <string name="preferences_sync_category_no_engine_selected_summary">No estás sincronizando datos aún. Escoge las categorías de datos que quieres mantener sincronizadas entre dispositivos.</string>
   <!-- Preference for syncing history -->
   <string name="preferences_sync_history">Historial</string>
   <!-- Preference for syncing bookmarks -->
@@ -1325,7 +1355,7 @@
   <!-- Preference for using expanded toolbar -->
   <string name="preference_expanded_toolbar">Expandido</string>
   <!-- Preference for changing where the search bar is positioned on the homepage, shown when the user has set the address bar to be displayed at the top of the screen -->
-  <string name="preferences_homepage_search_location">Ubicación de la búsqueda en la página de inicio</string>
+  <string name="preferences_homepage_search_location">Ubicación de la barra de búsqueda en la página de inicio</string>
   <!-- Preference for showing the homepage search bar in the middle of the homepage -->
   <string name="preference_homepage_search_location_middle">Central</string>
   <!-- Preference for showing the homepage search bar at the top of the homepage (combined with the address bar, already displayed at the top) -->
@@ -1524,7 +1554,7 @@
   <!-- Title of the preference that allows a user to enable or disable the tab groups feature -->
   <string name="preferences_tab_groups_title">Grupos de pestañas</string>
   <!-- Summary of the preference that allows a user to enable or disable the tab groups feature -->
-  <string name="preferences_tab_groups_description">Organiza tus pestañas en grupos a los que puedes poner nombre y guardar.</string>
+  <string name="preferences_tab_groups_description">Organiza tus pestañas en grupos que puedes guardar y etiquetar.</string>
   <!--
     Privacy report
 
@@ -1738,13 +1768,21 @@
   <string name="close_tab_and_delete_group_confirmation_dialog_confirm">Eliminar grupo</string>
   <!-- Text shown on the cancel button in the Close last tab and delete tab group confirmation dialog. -->
   <string name="close_tab_and_delete_group_confirmation_dialog_cancel">Cancelar</string>
+  <!-- Title of the confirmation dialog shown when moving the last tab out of a group will delete the group. %s is the group name, which defaults to a value such as "Group 1" but can be edited by the user to contain arbitrary text. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_title">¿Quieres retirar la última pestaña del grupo %s?</string>
+  <!-- Body of the confirmation dialog shown when moving the last tab out of a group will delete the group. %1$s is the destination group name. %2$s is the source group name that will be deleted. Both names default to values such as "Group 1" but can be edited by the user to contain arbitrary text. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_body">Esta pestaña se moverá a %1$s. El grupo %2$s quedará vacío y se eliminará.</string>
+  <!-- Text shown on the confirm button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_confirm">Mover pestaña</string>
+  <!-- Text shown on the cancel button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_cancel">Cancelar</string>
   <!-- Content description for the three dot button next to a tab group" -->
   <string name="tab_group_three_dot_button_content_description">Más opciones</string>
   <!--
     Content description for the Expand button on the contracted menu for a tab group:
     when tapped, tabs are displayed in an expanded grid or list view, taking up the full screen.
   -->
-  <string name="tab_groups_strip_expand_group_content_description">Expandir para mostrar las pestañas en pantalla completa</string>
+  <string name="tab_groups_strip_expand_group_content_description">Mostrar la lista de pestañas en pantalla completa</string>
   <!-- Text shown on the edit button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_edit">Editar</string>
   <!-- Text shown on the ungroup button for a tab group on the three dot menu -->
@@ -2555,11 +2593,11 @@
   <!-- Text shown in snackbar to undo deleting a tab, top site or collection -->
   <string name="snackbar_deleted_undo">DESHACER</string>
   <!-- Confirmation message displayed when user adds a page to a tab group. %1$s is the tab group's name. -->
-  <string name="snackbar_tab_added_to_group">Se ha añadido a %1$s</string>
+  <string name="snackbar_tab_added_to_group">Se ha añadido la pestaña a %1$s</string>
   <!-- Confirmation message displayed when user moves a page from one tab group to another. %1$s is the tab group's name. -->
-  <string name="snackbar_tab_moved_to_group">Se ha movido a %1$s</string>
+  <string name="snackbar_tab_moved_to_group">Se ha movido la pestaña a %1$s</string>
   <!-- Button text displayed with a confirmation message when the user adds or moves a page to a tab group. Tapping it displays the tab group. -->
-  <string name="snackbar_action_view">Ver</string>
+  <string name="snackbar_action_view">Mostrar</string>
   <!--
     QR code scanner prompt which appears after scanning a code, but before navigating to it
     %1$s is the name of the app (for example "Firefox"), %2$s is the URL or text scanned
@@ -2679,7 +2717,7 @@
   <!-- Text shown in confirmation dialog to sign out of account. %s is the name of the app (for example "Firefox"). -->
   <string name="sign_out_confirmation_message_2">%s dejará de sincronizarse con tu cuenta, pero no se borrarán los datos de navegación de este dispositivo.</string>
   <!-- Title of the confirmation dialog shown when the user signs out of their account -->
-  <string name="sign_out_dialog_title">¿Cerrar sesión en tu cuenta?</string>
+  <string name="sign_out_dialog_title">¿Desconectar cuenta?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">Los datos sincronizados se mantienen guardados en tu cuenta.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
@@ -3117,6 +3155,28 @@
   <!-- Label for the monthly data allowance section on the browser VPN settings screen -->
   <string name="ip_protection_data_limit_label">Límite mensual de datos</string>
   <!--
+    Title for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account and their data gets refreshed.
+    %1$s is the data limit in gigabytes that they are allowed to use without an account (e.g 50)
+  -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_title">%1$s GB de VPN renovados y listos para usar</string>
+  <!-- Message for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account, and their data gets refreshed. -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_message">Activa la VPN para obtener un impulso adicional de privacidad, gratis cada mes.</string>
+  <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
+  <string name="ip_protection_settings_message_dismiss">Descartar</string>
+  <!--
+    Title for the VPN sign-in upsell message.
+    %1$s is the VPN data limit in gigabytes after signing in (for example, 50).
+  -->
+  <string name="ip_protection_settings_message_gpi_upsell_title">Amplía tu límite de datos de la VPN a %1$s GB</string>
+  <!-- Action label for the VPN sign-in upsell message. -->
+  <string name="ip_protection_settings_message_gpi_upsell_action">Iniciar sesión</string>
+  <!--
+    Data usage shown on the browser VPN settings screen.
+    %1$.1f is the data remaining in GB (for example "8.3"). The remaining amount and its unit are shown in bold; keep the <b> and </b> tags around them
+    %2$.1f is the total monthly allowance in GB (for example "50.0").
+  -->
+  <string name="ip_protection_data_limit_value_styled"><![CDATA[Quedan <b>%1$.1f GB</b> de %2$.1f GB]]></string>
+  <!--
     Data usage shown on the browser VPN settings screen.
     %1$.1f is the data remaining in GB (for example "8.3").
     %2$.1f is the total monthly allowance in GB (for example "50.0").
@@ -3141,6 +3201,8 @@
   <string name="ip_protection_menu_paused">Pausado</string>
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">Error</string>
+  <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
+  <string name="ip_protection_menu_try_vpn_cta_2">Probar</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">Pruébalo gratis</string>
   <!-- Content description for the chevron button that opens the browser VPN settings screen -->
@@ -3183,6 +3245,13 @@
     %2$s is a link using ip_protection_onboarding_body_link_promo (“Learn more”) as text. It links to a support article about VPN on Firefox.
   -->
   <string name="ip_protection_onboarding_body_promo">Actívalo para que tu navegación sea más privada y difícil de rastrear. Pruébalo ahora para obtener ancho de banda ilimitado a través de %1$s. %2$s</string>
+  <!--
+    The body of the VPN onboarding card when the user qualifies for using VPN without signing in to a Mozilla account
+    %1$d is the amount of free data in GB available without signing in (for example "5").
+    %2$d is the amount of data in GB available after signing in (for example "50").
+    %3$s is a link using ip_protection_onboarding_body_link_promo (“Learn more”) as text. It links to a support article about VPN on Firefox.
+  -->
+  <string name="ip_protection_onboarding_body_no_fxa">Actíva la VPN para navegar con más privacidad y dificultar el rastreo. Disfruta de %1$d GB de datos gratis o inicia sesión para obtener %2$d GB. %3$s</string>
   <!-- Used as text for a link in ip_protection_onboarding_body. Make sure to adapt capitalization if the link is in the middle of the sentence. -->
   <string name="ip_protection_onboarding_body_link_promo">Saber más</string>
   <!-- Label for the dismiss button on the onboarding bottom sheet. -->
@@ -3321,7 +3390,7 @@
   <!-- Negative button to ignore warning dialog if users have no device authentication set up -->
   <string name="credit_cards_warning_dialog_later">Más tarde</string>
   <!-- Title of the dialog shown on Android Automotive OS (in cars) when users have no device authentication set up and try to access their saved passwords, payment methods, or sign in to their account -->
-  <string name="automotive_authentication_setup_dialog_title">Protege tus datos sensibles</string>
+  <string name="automotive_authentication_setup_dialog_title">Protege tus datos confidenciales</string>
   <!-- Message of the dialog shown on Android Automotive OS (in cars) when users have no device authentication set up and try to access their saved passwords, payment methods, or sign in to their account -->
   <string name="automotive_authentication_setup_dialog_message">Configura un patrón de bloqueo, PIN o contraseña para proteger el acceso a tus datos sensibles guardados si otra persona conduce tu coche.</string>
   <!-- Primary button on the dialog shown on Android Automotive OS (in cars). Tapping it directs users to the device settings to set up a device lock -->
@@ -3549,6 +3618,8 @@
   <string name="homepage_shortcuts_popular_sites">Sitios populares</string>
   <!-- Label for the preference to show the shortcuts for the most visited top sites on the homepage -->
   <string name="top_sites_toggle_top_recent_sites_4">Accesos directos</string>
+  <!-- Label for the preference to show frequently visited sites as shortcuts on the browser homepage -->
+  <string name="top_sites_toggle_frequently_visited_sites">Sitios más visitados</string>
   <!-- Title text displayed in the rename top site dialog. -->
   <string name="top_sites_rename_dialog_title">Nombre</string>
   <!-- Hint for renaming title of a shortcut -->
@@ -3972,7 +4043,7 @@
   <!-- Certificate panel - Label for the name of the certificate authority that verified and issued the website's certificate -->
   <string name="certificate_details_panel_verified_by_label">Verificado por:</string>
   <!-- Certificate panel - Content description (not visible, for screen readers etc.) for the EU trust mark logo, shown when the website's certificate is a Qualified Website Authentication Certificate (QWAC) as specified in EU Regulation 2024/1183 -->
-  <string name="certificate_details_panel_eu_trust_mark_content_description">Etiqueta de confianza de la UE</string>
+  <string name="certificate_details_panel_eu_trust_mark_content_description">Marca de confianza de la Unión Europea</string>
   <plurals name="trackers_blocked_panel_total_num_trackers_blocked_2">
     <!--
       Text for displaying the total number of trackers blocked in the trackers blocked panel.
@@ -4540,6 +4611,12 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Puedes saber más %1$s.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">aquí</string>
+  <!--
+    Sports widget
+
+    Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
+  -->
+  <string name="wrexham_afc_team_name">Wrexham AFC</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">EN DIRECTO</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
@@ -4552,6 +4629,8 @@
   <string name="wrex_widget_match_canceled">Cancelado</string>
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">Actualizar</string>
+  <!-- Sports widget menu item that opens the team's matches and results page. -->
+  <string name="wrex_widget_matches_and_results">Partidos y resultados</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">Resultados</string>
   <!-- Sports widget menu item to view the league standings table. -->
@@ -4560,6 +4639,8 @@
   <string name="wrex_widget_wallpapers">Fondos de pantalla</string>
   <!-- Sports widget menu item to remove the widget from the homepage. -->
   <string name="wrex_widget_remove_widget">Eliminar widget</string>
+  <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
+  <string name="wrex_widget_share_title">%1$s - %2$s</string>
   <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->
   <string name="wrex_widget_match_full_time_short">FIN</string>
   <!-- Sports widget match status label shown during half-time of a match. -->
@@ -4674,7 +4755,7 @@
   <!-- Snackbar message shown when an image picked from the gallery or taken with the camera could not be opened or read, so it was never sent to Google Lens. Shown after returning to the camera. -->
   <string name="lens_camera_image_load_failed_v2">No se ha podido cargar esta imagen.</string>
   <!-- Snackbar message shown when an image picked from the gallery or taken with the camera could not be searched because of a network problem or an error from Google Lens. Shown after returning to the camera, next to the lens_camera_upload_failed_retry_button action. -->
-  <string name="lens_camera_upload_failed">No se han podido obtener resultados de Google Lens</string>
+  <string name="lens_camera_upload_failed">Error al obtener resultados de Google Lens</string>
   <!-- Action in the snackbar shown when an image picked from the gallery or taken with the camera could not be searched with Google Lens. Tapping it searches the same image again. -->
   <string name="lens_camera_upload_failed_retry_button">Reintentar</string>
   <!-- Title of the bottom sheet shown the first time the user opens the Google Lens camera screen -->
@@ -4683,6 +4764,12 @@
   <string name="lens_opt_out_description">Elige una imagen o usa tu cámara para obtener resultados con Google Lens.</string>
   <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
   <string name="lens_opt_out_settings_link">Ajustes de Google Lens</string>
+  <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+  <string name="lens_opt_out_try_google_lens_button">Probar Google Lens</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">Escanear código QR</string>
+  <!-- Button in Google Lens panel (first run). Indicates the user wants to access the QR code scanner as the default option, instead of Google Lens. Tapping it dismisses the panel, turns Google Lens off for the user, and opens the QR code scanner (the QR scanner will open by default in future runs). -->
+  <string name="lens_opt_out_always_use_qr_scanner_button">Usar siempre el lector de códigos QR</string>
   <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
   <string name="lens_opt_out_try_it_now_button">Pruébalo ahora</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->
@@ -4764,7 +4851,7 @@
 
     Content description for the reader view panel: a group of buttons floating over the content, which allow customizing the reader view or activating the Listen to Page feature
   -->
-  <string name="reader_mode_panel_content_description_2">Opciones de la vista de lectura</string>
+  <string name="reader_mode_panel_content_description_2">Opciones de vista de lectura</string>
   <!-- Content description for the button in the reader view panel that turns on the Listen to Page feature (playback of content begins when button is pressed) -->
   <string name="reader_mode_panel_listen_content_description">Leer en voz alta</string>
   <!-- Content description for media player displayed in Reader view when the Listen to Page (Read Aloud) feature is selected -->
