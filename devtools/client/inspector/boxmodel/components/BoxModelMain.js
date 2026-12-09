@@ -11,7 +11,6 @@ const {
 const dom = require("resource://devtools/client/shared/vendor/react-dom-factories.js");
 const PropTypes = require("resource://devtools/client/shared/vendor/react-prop-types.mjs");
 const { KeyCodes } = require("resource://devtools/client/shared/keycodes.js");
-const { LocalizationHelper } = require("resource://devtools/shared/l10n.js");
 
 const BoxModelEditable = createFactory(
   require("resource://devtools/client/inspector/boxmodel/components/BoxModelEditable.js")
@@ -24,8 +23,7 @@ const {
   unhighlightNode,
 } = require("resource://devtools/client/inspector/boxmodel/actions/box-model-highlighter.js");
 
-const SHARED_STRINGS_URI = "devtools/client/locales/shared.properties";
-const SHARED_L10N = new LocalizationHelper(SHARED_STRINGS_URI);
+const BOXMODEL_L10N = require("resource://devtools/client/inspector/boxmodel/utils/l10n.js");
 
 class BoxModelMain extends PureComponent {
   static get propTypes() {
@@ -555,11 +553,10 @@ class BoxModelMain extends PureComponent {
                 title: "content",
                 role: "region",
                 "aria-level": "4", // margin -> border -> padding -> content
-                "aria-label": SHARED_L10N.getFormatStr(
-                  "boxModelSize.accessibleLabel",
-                  width,
-                  height
-                ),
+                "aria-label": BOXMODEL_L10N.getStr("boxmodel-size-label", {
+                  width: String(width),
+                  height: String(height),
+                }),
                 "aria-owns": "boxmodel-size-id",
                 ref: div => {
                   this.contentLayout = div;

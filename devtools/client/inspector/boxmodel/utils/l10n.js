@@ -9,5 +9,5 @@ loader.lazyGetter(this, "L10N", () => {
 });
 
 module.exports = {
-  getStr: id => L10N.formatValueSync(id),
+  getStr: (id, args) => L10N.formatValueSync(id, args),
 };

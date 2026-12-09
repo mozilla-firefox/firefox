@@ -12,13 +12,13 @@ function run_test() {
   const variableFileContents = require("raw!chrome://devtools/skin/variables.css");
   ok(!!variableFileContents.length, "raw browserRequire worked");
 
-  const propertiesFileContents = require("raw!devtools/client/locales/shared.properties");
+  const propertiesFileContents = require("raw!devtools/client/locales/debugger.properties");
   ok(
     !!propertiesFileContents.length,
     "unprefixed properties raw require worked"
   );
 
-  const chromePropertiesFileContents = require("raw!chrome://devtools/locale/shared.properties");
+  const chromePropertiesFileContents = require("raw!chrome://devtools/locale/debugger.properties");
   ok(
     !!chromePropertiesFileContents.length,
     "prefixed properties raw require worked"

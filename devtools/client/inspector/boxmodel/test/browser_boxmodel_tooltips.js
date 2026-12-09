@@ -123,11 +123,11 @@ add_task(async function () {
   );
 
   ok(
-    boxmodel.document.querySelector(".boxmodel-content").hasAttribute("title"),
+    boxmodel.document.querySelector(".boxmodel-contents").hasAttribute("title"),
     "The content region has a tooltip"
   );
   is(
-    boxmodel.document.querySelector(".boxmodel-content").getAttribute("title"),
+    boxmodel.document.querySelector(".boxmodel-contents").getAttribute("title"),
     "content",
     "The content region has the correct tooltip content"
   );
