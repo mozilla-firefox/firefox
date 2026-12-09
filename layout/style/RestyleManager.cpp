@@ -158,6 +158,35 @@ void RestyleManager::ContentAppended(nsIContent* aFirstNewContent) {
   }
 }
 
+// We use a separate data structure from nsStyleChangeList because we need a
+// frame to create nsStyleChangeList entries, and the primary frame may not be
+// attached yet.
+struct ReentrantChange {
+  nsCOMPtr<nsIContent> mContent;
+  nsChangeHint mHint;
+};
+using ReentrantChangeList = AutoTArray<ReentrantChange, 10>;
+
+struct RestyleManager::ReentrancyTracker {
+  ReentrantChangeList mChanges;
+  // Used to keep track of frames that have been destroyed during the style
+  // update, so we don't try to touch them again even if they're referenced
+  // again later in the changelist.
+  nsTHashSet<const nsIFrame*> mDestroyedFrames;
+
+  void Clear() {
+    mChanges.Clear();
+    mDestroyedFrames.Clear();
+  }
+};
+
+void RestyleManager::NotifyDestroyingFrame(nsIFrame* aFrame) {
+  mOverflowChangedTracker.RemoveFrame(aFrame);
+  if (mReentrancyTracker) {
+    mReentrancyTracker->mDestroyedFrames.Insert(aFrame);
+  }
+}
+
 /**
  * Runs the given function on the provided element, its generated content
  * pseudo elements, and any UA widget pseudo elements.
@@ -1668,45 +1697,9 @@ static void TryToHandleContainingBlockChange(nsChangeHint& aHint,
 void RestyleManager::ProcessRestyledFrames(nsStyleChangeList& aChangeList) {
   NS_ASSERTION(!nsContentUtils::IsSafeToRunScript(),
                "Someone forgot a script blocker");
-
-  // See bug 1378219 comment 9:
-  // Recursive calls here are a bit worrying, but apparently do happen in the
-  // wild (although not currently in any of our automated tests). Try to get a
-  // stack from Nightly/Dev channel to figure out what's going on and whether
-  // it's OK.
-  MOZ_DIAGNOSTIC_ASSERT(!mDestroyedFrames, "ProcessRestyledFrames recursion");
-
+  MOZ_DIAGNOSTIC_ASSERT(mReentrancyTracker, "Should track re-entrant changes");
   if (aChangeList.IsEmpty()) {
     return;
-  }
-
-  // If mDestroyedFrames is null, we want to create a new hashtable here
-  // and destroy it on exit; but if it is already non-null (because we're in
-  // a recursive call), we will continue to use the existing table to
-  // accumulate destroyed frames, and NOT clear mDestroyedFrames on exit.
-  // We use a MaybeClearDestroyedFrames helper to conditionally reset the
-  // mDestroyedFrames pointer when this method returns.
-  typedef decltype(mDestroyedFrames) DestroyedFramesT;
-  class MOZ_RAII MaybeClearDestroyedFrames {
-   private:
-    DestroyedFramesT& mDestroyedFramesRef;  // ref to caller's mDestroyedFrames
-    const bool mResetOnDestruction;
-
-   public:
-    explicit MaybeClearDestroyedFrames(DestroyedFramesT& aTarget)
-        : mDestroyedFramesRef(aTarget),
-          mResetOnDestruction(!aTarget)  // reset only if target starts out null
-    {}
-    ~MaybeClearDestroyedFrames() {
-      if (mResetOnDestruction) {
-        mDestroyedFramesRef.reset(nullptr);
-      }
-    }
-  };
-
-  MaybeClearDestroyedFrames maybeClear(mDestroyedFrames);
-  if (!mDestroyedFrames) {
-    mDestroyedFrames = std::make_unique<nsTHashSet<const nsIFrame*>>();
   }
 
   AUTO_PROFILER_LABEL("RestyleManager::ProcessRestyledFrames", LAYOUT);
@@ -1762,7 +1755,7 @@ void RestyleManager::ProcessRestyledFrames(nsStyleChangeList& aChangeList) {
                  "Reflow hint bits set without actually asking for a reflow");
 
     // skip any frame that has been destroyed due to a ripple effect
-    if (frame && mDestroyedFrames->Contains(frame)) {
+    if (frame && mReentrancyTracker->mDestroyedFrames.Contains(frame)) {
       continue;
     }
 
@@ -2526,8 +2519,8 @@ void RestyleManager::PostRestyleEvent(Element* aElement,
   // Processing change hints sometimes causes new change hints to be generated,
   // and very occasionally, additional restyle hints. We collect the change
   // hints manually to avoid re-traversing the DOM to find them.
-  if (mReentrantChanges && !aRestyleHint) {
-    mReentrantChanges->AppendElement(ReentrantChange{aElement, aMinChangeHint});
+  if (mReentrancyTracker && !aRestyleHint) {
+    mReentrancyTracker->mChanges.EmplaceBack(aElement, aMinChangeHint);
     return;
   }
 
@@ -3330,8 +3323,8 @@ void RestyleManager::DoProcessPendingRestyles(ServoTraversalFlags aFlags) {
     // Unfortunately, the frame constructor and ProcessPostTraversal can
     // generate new change hints while processing existing ones. We redirect
     // those into a secondary queue and iterate until there's nothing left.
-    ReentrantChangeList newChanges;
-    mReentrantChanges = &newChanges;
+    ReentrancyTracker reentrancyTracker;
+    mReentrancyTracker = &reentrancyTracker;
 
     {
       DocumentStyleRootIterator iter(doc->GetServoRestyleRoot());
@@ -3361,7 +3354,7 @@ void RestyleManager::DoProcessPendingRestyles(ServoTraversalFlags aFlags) {
     do {
       ProcessRestyledFrames(currentChanges);
       MOZ_ASSERT(currentChanges.IsEmpty());
-      for (ReentrantChange& change : newChanges) {
+      for (ReentrantChange& change : reentrancyTracker.mChanges) {
         if (!(change.mHint & nsChangeHint_ReconstructFrame) &&
             !change.mContent->GetPrimaryFrame()) {
           // SVG Elements post change hints without ensuring that the primary
@@ -3373,10 +3366,10 @@ void RestyleManager::DoProcessPendingRestyles(ServoTraversalFlags aFlags) {
         currentChanges.AppendChange(change.mContent->GetPrimaryFrame(),
                                     change.mContent, change.mHint);
       }
-      newChanges.Clear();
+      reentrancyTracker.Clear();
     } while (!currentChanges.IsEmpty());
 
-    mReentrantChanges = nullptr;
+    mReentrancyTracker = nullptr;
 
     // Suppress adjustments in the after-change scroll anchors if needed, now
     // that we're done reframing everything.
