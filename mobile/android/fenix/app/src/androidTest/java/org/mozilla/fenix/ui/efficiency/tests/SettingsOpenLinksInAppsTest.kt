@@ -24,7 +24,6 @@ class SettingsOpenLinksInAppsTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2121046
-    // Converted from legacy SettingsAdvancedTest.askBeforeOpeningOpenLinkInAppTest.
     // The "Playstore link" is a plain http link (http://play.google.com/). Under "Ask", the applinks
     // prompt only appears when a non-browser app is registered to handle the link; the CI emulator has
     // no Play Store installed, so the http link just navigates in-browser and no prompt is raised
@@ -46,7 +45,6 @@ class SettingsOpenLinksInAppsTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2121045
-    // Converted from legacy SettingsAdvancedTest.askBeforeOpeningLinkInAppCancelTest
     @SmokeTest
     @Test
     fun askBeforeOpeningLinkInAppCancelTest() {
@@ -64,7 +62,6 @@ class SettingsOpenLinksInAppsTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2288347
-    // Converted from legacy SettingsAdvancedTest.askBeforeOpeningLinkInAppOpenTest
     @SmokeTest
     @Test
     fun askBeforeOpeningLinkInAppOpenTest() {

@@ -11,12 +11,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.mozilla.fenix.customannotations.Converted
 import org.mozilla.fenix.customannotations.Critical
-import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.FenixTestRule
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
 import org.mozilla.fenix.helpers.TestHelper.exitMenu
-import org.mozilla.fenix.helpers.TestHelper.mDevice
 import org.mozilla.fenix.helpers.perf.DetectMemoryLeaksRule
 import org.mozilla.fenix.ui.robots.homeScreen
 import org.mozilla.fenix.ui.robots.navigationToolbar
@@ -41,23 +39,6 @@ class CrashReportingTest {
 
     @get:Rule(order = 2) val memoryLeaksRule = DetectMemoryLeaksRule(composeTestRule = { composeTestRule })
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/308906
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.CrashReportingTest#closeTabFromCrashedTabReporterTest"],
-        bug = 2084953,
-        since = "2026-10",
-    )
-    @Critical
-    @Test
-    fun closeTabFromCrashedTabReporterTest() {
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser("about:crashcontent".toUri()) {}
-            .clickTabCrashedCloseButton {}
-            .openTabDrawer {
-                verifyNoOpenTabsInNormalBrowsing()
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2336134
     @Converted(
         replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.CrashReportingTest#restoreTabFromTabCrashedReporterTest"],
@@ -76,45 +57,6 @@ class CrashReportingTest {
             }
             .clickTabCrashedRestoreButton {
                 verifyPageContent(website.content)
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1681928
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.CrashReportingTest#useAppWhileTabIsCrashedTest"],
-        bug = 2046392,
-        since = "2026-06",
-    )
-    @SmokeTest
-    @Test
-    fun useAppWhileTabIsCrashedTest() {
-        val firstWebPage = mockWebServer.getGenericAsset(1)
-        val secondWebPage = mockWebServer.getGenericAsset(2)
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(firstWebPage.url) {
-                mDevice.waitForIdle()
-            }
-            .openTabDrawer(composeTestRule) {}
-            .openNewTab {}
-            .submitQuery(secondWebPage.url.toString()) {
-                waitForPageToLoad()
-            }
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser("about:crashcontent".toUri()) {
-                verifyTabCrashReporterView(crashReportOption = CrashReportOption.Ask)
-            }
-            .openTabDrawer(composeTestRule) {
-                verifyExistingOpenTabs(firstWebPage.title)
-                verifyExistingOpenTabs(secondWebPage.title)
-            }
-            .closeTabDrawer {}
-            .goToHomescreen {
-                verifyExistingTopSitesList()
-            }
-            .openThreeDotMenu {
-                verifySettingsButton()
             }
     }
 

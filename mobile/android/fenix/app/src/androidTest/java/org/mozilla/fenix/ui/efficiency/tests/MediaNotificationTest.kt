@@ -34,7 +34,6 @@ class MediaNotificationTest : BaseTest() {
         }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1347033
-    // Converted from legacy MediaNotificationTest.verifyVideoPlaybackSystemNotificationTest
     @SmokeTest
     @Test
     fun verifyVideoPlaybackSystemNotificationTest() {
@@ -63,7 +62,6 @@ class MediaNotificationTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2316010
-    // Converted from legacy MediaNotificationTest.verifyAudioPlaybackSystemNotificationTest
     @SmokeTest
     @Test
     fun verifyAudioPlaybackSystemNotificationTest() {

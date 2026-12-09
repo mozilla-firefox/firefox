@@ -11,8 +11,6 @@ import androidx.test.filters.SdkSuppress
 import org.junit.Rule
 import org.junit.Test
 import org.mozilla.fenix.R
-import org.mozilla.fenix.customannotations.Converted
-import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.customannotations.SkipLeaks
 import org.mozilla.fenix.helpers.AppAndSystemHelper.registerAndCleanupIdlingResources
 import org.mozilla.fenix.helpers.FenixTestRule
@@ -362,26 +360,6 @@ class HistoryTest {
                 // Search for a valid term
                 typeSearch("generic")
                 verifySuggestionsAreNotDisplayed(thirdWebPage.url.toString())
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/243287
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.HistoryTest#openHistoryItemTest"],
-        bug = 2071852,
-        since = "2026-09",
-    )
-    @Critical
-    @Test
-    fun openHistoryItemTest() {
-        val defaultWebPage = mockWebServer.getGenericAsset(1)
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(defaultWebPage.url) {}
-            .openThreeDotMenu {}
-            .clickHistoryButton {}
-            .openWebsite(defaultWebPage.url) {
-                verifyUrl(defaultWebPage.url.toString())
             }
     }
 }

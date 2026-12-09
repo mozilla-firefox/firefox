@@ -10,7 +10,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.mozilla.fenix.customannotations.Converted
 import org.mozilla.fenix.customannotations.Critical
-import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.AppAndSystemHelper.enableOrDisableBackGestureNavigationOnDevice
 import org.mozilla.fenix.helpers.AppAndSystemHelper.setScreenOrientation
 import org.mozilla.fenix.helpers.FenixTestRule
@@ -190,36 +189,6 @@ class NavigationToolbarExpandedTest {
                 )
             }
         setScreenOrientation(composeTestRule, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3333195
-    @Converted(
-        replacedBy =
-            [
-                "org.mozilla.fenix.ui.efficiency.tests.NavigationToolbarExpandedTest#verifyTabsTrayWithTabStripEnabledTest"
-            ],
-        bug = 2060482,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun verifyTabsTrayWithTabStripEnabledTest() {
-        val defaultWebPage = mockWebServer.getGenericAsset(1)
-
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openCustomizeSubMenu {
-                clickShowTabBarToggle()
-            }
-            .goBack {}
-            .goBack(composeTestRule) {
-                navigationToolbar(composeTestRule) {}
-                    .enterURLAndEnterToBrowser(defaultWebPage.url) {}
-                    .openTabDrawer(composeTestRule) {
-                        verifyExistingOpenTabs(defaultWebPage.title)
-                    }
-            }
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3333173

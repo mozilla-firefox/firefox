@@ -9,8 +9,6 @@ import androidx.test.espresso.Espresso.closeSoftKeyboard
 import java.time.LocalDate
 import org.junit.Rule
 import org.junit.Test
-import org.mozilla.fenix.customannotations.Converted
-import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.customannotations.SkipLeaks
 import org.mozilla.fenix.helpers.AppAndSystemHelper.bringAppToForeground
 import org.mozilla.fenix.helpers.AppAndSystemHelper.putAppToBackground
@@ -56,36 +54,6 @@ class CreditCardAutofillTest {
         AndroidComposeTestRuleV2(HomeActivityIntentTestRule.withDefaultSettingsOverrides()) { it.activity }
 
     @get:Rule(order = 2) val memoryLeaksRule = DetectMemoryLeaksRule(composeTestRule = { composeTestRule })
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1512788
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.CreditCardAutofillTest#verifyCreditCardsSectionTest"],
-        bug = 2074465,
-        since = "2026-09",
-    )
-    @Critical
-    @Test
-    fun verifyCreditCardsSectionTest() {
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openAutofillSubMenu(composeTestRule) {
-                verifyCreditCardsAutofillSection(true, false)
-                clickAddCreditCardButton()
-                fillAndSaveCreditCard(
-                    MockCreditCard1.MOCK_CREDIT_CARD_NUMBER,
-                    MockCreditCard1.MOCK_NAME_ON_CARD,
-                    MockCreditCard1.MOCK_EXPIRATION_MONTH,
-                    MockCreditCard1.MOCK_EXPIRATION_YEAR,
-                )
-                clickManageSavedCreditCardsButton()
-                clickSecuredCreditCardsLaterButton()
-                verifySavedCreditCardsSection(
-                    MockCreditCard1.MOCK_LAST_CARD_DIGITS,
-                    MockCreditCard1.MOCK_EXPIRATION_MONTH_AND_YEAR,
-                )
-            }
-    }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1859917
     @Test

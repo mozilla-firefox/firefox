@@ -7,7 +7,6 @@ package org.mozilla.fenix.ui
 import androidx.compose.ui.test.junit4.v2.AndroidComposeTestRule as AndroidComposeTestRuleV2
 import androidx.core.net.toUri
 import androidx.test.espresso.Espresso.pressBack
-import androidx.test.filters.SdkSuppress
 import mozilla.components.concept.engine.mediasession.MediaSession
 import org.junit.Rule
 import org.junit.Test
@@ -82,106 +81,6 @@ class SettingsSitePermissionsTest {
                 verifySitePermissionOption("Cross-site cookies", "Ask to allow")
                 verifySitePermissionOption("DRM-controlled content", "Ask to allow")
                 verifySitePermissionOption("Exceptions")
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/247680
-    // Verifies that you can go to System settings and change app's permissions from inside the app
-    @Converted(
-        replacedBy =
-            [
-                "org.mozilla.fenix.ui.efficiency.tests.SettingsSitePermissionsTest#systemBlockedPermissionsRedirectToSystemAppSettingsTest"
-            ],
-        bug = 2064833,
-        since = "2026-08",
-        notes =
-            "The port also asserts the OS permission state via PackageManager; the legacy row-title assertion " +
-                "cannot fail above API 30, where the disambiguating row summary is not rendered.",
-    )
-    @SmokeTest
-    @Test
-    @SdkSuppress(minSdkVersion = 29)
-    fun systemBlockedPermissionsRedirectToSystemAppSettingsTest() {
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openSettingsSubMenuSiteSettings {}
-            .openCamera {
-                verifyBlockedByAndroidSection()
-            }
-            .goBack {}
-            .openLocation {
-                verifyBlockedByAndroidSection()
-            }
-            .goBack {}
-            .openMicrophone {
-                verifyBlockedByAndroidSection()
-                clickGoToSettingsButton()
-                openAppSystemPermissionsSettings()
-                switchAppPermissionSystemSetting("Camera", "Allow")
-                goBackToSystemAppPermissionSettings()
-                verifySystemGrantedPermission("Camera")
-                switchAppPermissionSystemSetting("Location", "Allow")
-                goBackToSystemAppPermissionSettings()
-                verifySystemGrantedPermission("Location")
-                switchAppPermissionSystemSetting("Microphone", "Allow")
-                goBackToSystemAppPermissionSettings()
-                verifySystemGrantedPermission("Microphone")
-                goBackToPermissionsSettingsSubMenu()
-                verifyUnblockedByAndroid()
-            }
-            .goBack {}
-            .openLocation {
-                verifyUnblockedByAndroid()
-            }
-            .goBack {}
-            .openCamera {
-                verifyUnblockedByAndroid()
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2095125
-    @Converted(
-        replacedBy =
-            [
-                "org.mozilla.fenix.ui.efficiency.tests.SettingsSitePermissionsTest#verifyAutoplayBlockAudioOnlySettingOnNotMutedVideoTest"
-            ],
-        bug = 2064810,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun verifyAutoplayBlockAudioOnlySettingOnNotMutedVideoTest() {
-        val genericPage = mockWebServer.getGenericAsset(1)
-        val videoTestPage = mockWebServer.videoPageAsset
-
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openSettingsSubMenuSiteSettings {}
-            .openAutoPlay {
-                verifySitePermissionsAutoPlaySubMenuItems()
-                exitMenu()
-            }
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(genericPage.url) {
-                verifyPageContent(genericPage.content)
-            }
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(videoTestPage.url) {
-                try {
-                    verifyPageContent(videoTestPage.content)
-                    clickPageObject(composeTestRule, itemWithText("Play"))
-                    assertPlaybackState(browserStore, MediaSession.PlaybackState.PLAYING)
-                } catch (e: AssertionError) {
-                    browserScreen(composeTestRule) {}
-                        .openThreeDotMenu {}
-                        .clickRefreshButton {
-                            verifyPageContent(videoTestPage.content)
-                            clickPageObject(composeTestRule, itemWithText("Play"))
-                            assertPlaybackState(browserStore, MediaSession.PlaybackState.PLAYING)
-                        }
-                }
             }
     }
 

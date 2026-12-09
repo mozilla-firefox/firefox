@@ -17,8 +17,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.mozilla.fenix.R
-import org.mozilla.fenix.customannotations.Converted
-import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.AppAndSystemHelper.assertNativeAppOpens
 import org.mozilla.fenix.helpers.AppAndSystemHelper.assertYoutubeAppOpens
 import org.mozilla.fenix.helpers.Constants
@@ -103,33 +101,6 @@ class SettingsAdvancedTest {
             }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2121046
-    // Assumes Youtube is installed and enabled
-    @Converted(
-        replacedBy =
-            ["org.mozilla.fenix.ui.efficiency.tests.SettingsOpenLinksInAppsTest#askBeforeOpeningOpenLinkInAppTest"],
-        bug = 2061722,
-        since = "2026-08",
-        notes =
-            "Legacy verifyUrl(\"play.google.com\") was a no-op (BrowserRobot.verifyUrl swallows its timeout); " +
-                "the port asserts the open-in-app prompt instead, which is the real behavior under Ask.",
-    )
-    @SmokeTest
-    @Test
-    fun askBeforeOpeningOpenLinkInAppTest() {
-        composeTestRule.activityRule.applySettingsExceptions {
-            it.openLinksInExternalApp = OpenLinksInApp.ASK
-        }
-
-        exitMenu()
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(externalLinksPage.url) {
-                clickPageObject(composeTestRule, playStoreLink)
-                verifyUrl(playStoreUrl)
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2121052
     // Assumes Youtube is installed and enabled
     @Test
@@ -142,56 +113,6 @@ class SettingsAdvancedTest {
             .enterURLAndEnterToBrowser(externalLinksPage.url) {
                 clickPageObject(composeTestRule, playStoreLink)
                 verifyUrl(playStoreUrl)
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2121045
-    // Assumes Youtube is installed and enabled
-    @Converted(
-        replacedBy =
-            ["org.mozilla.fenix.ui.efficiency.tests.SettingsOpenLinksInAppsTest#askBeforeOpeningLinkInAppCancelTest"],
-        bug = 2061722,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun askBeforeOpeningLinkInAppCancelTest() {
-        composeTestRule.activityRule.applySettingsExceptions {
-            it.openLinksInExternalApp = OpenLinksInApp.ASK
-        }
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(externalLinksPage.url) {
-                clickPageObject(composeTestRule, youtubeSchemaUrlLink)
-                verifyOpenLinkInAnotherAppPrompt(appName = "YouTube")
-                clickPageObject(composeTestRule, itemContainingText("Stay in"))
-                verifyUrl(externalLinksPage.url.toString())
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2288347
-    // Assumes Youtube is installed and enabled
-    @Converted(
-        replacedBy =
-            ["org.mozilla.fenix.ui.efficiency.tests.SettingsOpenLinksInAppsTest#askBeforeOpeningLinkInAppOpenTest"],
-        bug = 2061722,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun askBeforeOpeningLinkInAppOpenTest() {
-        composeTestRule.activityRule.applySettingsExceptions {
-            it.openLinksInExternalApp = OpenLinksInApp.ASK
-        }
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(externalLinksPage.url) {
-                clickPageObject(composeTestRule, youtubeSchemaUrlLink)
-                verifyOpenLinkInAnotherAppPrompt(appName = "YouTube")
-                waitForAppWindowToBeUpdated()
-                clickPageObject(composeTestRule, itemContainingText("Open in App"))
-                mDevice.waitForIdle()
-                assertYoutubeAppOpens()
             }
     }
 

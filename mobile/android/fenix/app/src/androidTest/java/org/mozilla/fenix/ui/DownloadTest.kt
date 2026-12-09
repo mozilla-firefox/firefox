@@ -12,8 +12,6 @@ import androidx.test.espresso.intent.rule.IntentsRule
 import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
-import org.mozilla.fenix.customannotations.Converted
-import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.AppAndSystemHelper.assertNativeAppOpens
 import org.mozilla.fenix.helpers.AppAndSystemHelper.deleteDownloadedFileOnStorage
 import org.mozilla.fenix.helpers.AppAndSystemHelper.setNetworkEnabled
@@ -24,7 +22,6 @@ import org.mozilla.fenix.helpers.TestAssetHelper.downloadPageAsset
 import org.mozilla.fenix.helpers.TestHelper.appName
 import org.mozilla.fenix.helpers.TestHelper.clickSnackbarButton
 import org.mozilla.fenix.helpers.TestHelper.mDevice
-import org.mozilla.fenix.helpers.TestHelper.verifySnackBarText
 import org.mozilla.fenix.helpers.perf.DetectMemoryLeaksRule
 import org.mozilla.fenix.ui.robots.browserScreen
 import org.mozilla.fenix.ui.robots.downloadRobot
@@ -93,37 +90,6 @@ class DownloadTest {
                 expandNotificationMessage("1GB.zip")
                 clickDownloadNotificationControlButton("CANCEL")
                 verifySystemNotificationDoesNotExist("1GB.zip")
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/451563
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.DownloadTest#pauseResumeCancelDownloadTest"],
-        bug = 2063195,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun pauseResumeCancelDownloadTest() {
-        downloadRobot(composeTestRule) {
-            openPageAndDownloadFile(url = downloadTestPage.toUri(), downloadFile = "3GB.zip")
-            verifySnackBarText("Download in progress")
-            waitUntilDownloadSnackbarGone()
-        }
-        mDevice.openNotification()
-        notificationShade {
-            expandNotificationMessage("3GB.zip")
-            clickDownloadNotificationControlButton("PAUSE")
-            verifySystemNotificationExists("Download paused")
-            clickDownloadNotificationControlButton("RESUME")
-            clickDownloadNotificationControlButton("CANCEL")
-            verifySystemNotificationDoesNotExist("3GB.zip")
-            mDevice.pressBack()
-        }
-        browserScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickDownloadsButton {
-                verifyEmptyDownloadsListAfterCancel()
             }
     }
 

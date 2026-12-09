@@ -316,55 +316,6 @@ class TabbedBrowsingTest {
             }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/903598
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.TabbedBrowsingTest#shareTabsFromTabsTrayTest"],
-        bug = 2063303,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun shareTabsFromTabsTrayTest() {
-        val firstWebsite = mockWebServer.getGenericAsset(1)
-        val secondWebsite = mockWebServer.getGenericAsset(2)
-        val firstWebsiteTitle = firstWebsite.title
-        val secondWebsiteTitle = secondWebsite.title
-        val sharingApp = "Gmail"
-        val sharedUrlsString = "${firstWebsite.url}\n\n${secondWebsite.url}"
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(firstWebsite.url) {
-                verifyPageContent(firstWebsite.content)
-            }
-            .openTabDrawer(composeTestRule) {}
-            .openNewTab {}
-            .submitQuery(secondWebsite.url.toString()) {
-                verifyPageContent(secondWebsite.content)
-            }
-            .openTabDrawer(composeTestRule) {
-                verifyExistingOpenTabs("Test_Page_1")
-                verifyExistingOpenTabs("Test_Page_2")
-            }
-            .openThreeDotMenu {
-                verifySelectTabsButton()
-            }
-            .clickSelectTabsButton {
-                selectTab("Test_Page_1", 1)
-                selectTab("Test_Page_2", 2)
-            }
-            .openThreeDotMenu {
-                verifyShareTabsButton()
-            }
-            .clickShareTabsButton {
-                verifyShareTabsOverlay(firstWebsiteTitle, secondWebsiteTitle)
-                verifySharingWithSelectedApp(
-                    sharingApp,
-                    sharedUrlsString,
-                    "$firstWebsiteTitle, $secondWebsiteTitle",
-                )
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/526244
     @Test
     fun privateModeStaysAsDefaultAfterRestartTest() {

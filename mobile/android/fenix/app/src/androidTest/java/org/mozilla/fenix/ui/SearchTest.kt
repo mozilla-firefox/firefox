@@ -14,7 +14,6 @@ import androidx.test.filters.SdkSuppress
 import java.util.Locale
 import mozilla.components.feature.sitepermissions.SitePermissionsRules
 import org.junit.Assume
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.mozilla.fenix.R
@@ -26,14 +25,12 @@ import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.helpers.AppAndSystemHelper
 import org.mozilla.fenix.helpers.AppAndSystemHelper.denyPermission
 import org.mozilla.fenix.helpers.AppAndSystemHelper.denyPermissionAndDontAskAgainButton
-import org.mozilla.fenix.helpers.AppAndSystemHelper.grantSystemPermission
 import org.mozilla.fenix.helpers.AppAndSystemHelper.verifyKeyboardVisibility
 import org.mozilla.fenix.helpers.Constants
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
 import org.mozilla.fenix.helpers.FenixTestRule
 import org.mozilla.fenix.helpers.HomeActivityTestRule
 import org.mozilla.fenix.helpers.MatcherHelper
-import org.mozilla.fenix.helpers.MockBrowserDataHelper
 import org.mozilla.fenix.helpers.MockBrowserDataHelper.createBookmarkItem
 import org.mozilla.fenix.helpers.MockBrowserDataHelper.createTabItem
 import org.mozilla.fenix.helpers.MockBrowserDataHelper.setCustomSearchEngine
@@ -220,28 +217,6 @@ class SearchTest {
             }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/235397
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.SearchTest#scanQRCodeToOpenAWebpageTest"],
-        bug = 2063052,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun scanQRCodeToOpenAWebpageTest() {
-        val cameraManager = TestHelper.appContext.getSystemService(Context.CAMERA_SERVICE) as CameraManager
-        Assume.assumeTrue(cameraManager.cameraIdList.isNotEmpty())
-
-        homeScreen(composeTestRule) {}
-            .openSearch {
-                clickSearchSelectorButton()
-                selectTemporarySearchMethod("DuckDuckGo")
-                clickScanButton()
-                grantSystemPermission()
-                verifyScannerOpen()
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2154191
     @Test
     fun verifyScanButtonAvailableOnlyForGeneralSearchEnginesTest() {
@@ -310,48 +285,6 @@ class SearchTest {
             }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1623441
-    @Converted(
-        replacedBy =
-            ["org.mozilla.fenix.ui.efficiency.tests.SearchTest#searchResultsOpenedInNewTabsGenerateSearchGroupsTest"],
-        bug = 2063072,
-        since = "2026-08",
-    )
-    @Ignore("Failing: https://bugzilla.mozilla.org/show_bug.cgi?id=1930244")
-    @SmokeTest
-    @Test
-    fun searchResultsOpenedInNewTabsGenerateSearchGroupsTest() {
-        val firstPageUrl = searchMockServerRule.server.getGenericAsset(1).url
-        val secondPageUrl = searchMockServerRule.server.getGenericAsset(2).url
-        val searchEngineName = "TestSearchEngine"
-        // setting our custom mockWebServer search URL
-        setCustomSearchEngine(searchMockServerRule.server, searchEngineName)
-
-        // Performs a search and opens 2 dummy search results links to create a search group
-        homeScreen(composeTestRule) {}
-            .openSearch {}
-            .submitQuery(queryString) {
-                longClickPageObject(composeTestRule, MatcherHelper.itemWithText("Link 1"))
-                clickContextMenuItem("Open link in new tab")
-                clickSnackbarButton(composeTestRule, "SWITCH")
-                verifyUrl(firstPageUrl.toString())
-                Espresso.pressBack()
-                longClickPageObject(composeTestRule, MatcherHelper.itemWithText("Link 2"))
-                clickContextMenuItem("Open link in new tab")
-                clickSnackbarButton(composeTestRule, "SWITCH")
-                verifyUrl(secondPageUrl.toString())
-            }
-            .openTabDrawer(composeTestRule) {}
-            .openThreeDotMenu {}
-            .closeAllTabs {
-                verifyRecentlyVisitedSearchGroupDisplayed(
-                    shouldBeDisplayed = true,
-                    searchTerm = queryString,
-                    groupSize = 3,
-                )
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1592229
     @Test
     fun verifyAPageIsAddedToASearchGroupOnlyOnceTest() {
@@ -400,52 +333,6 @@ class SearchTest {
                 verifySearchGroupItemUrl(firstPageUrl)
                 verifySearchGroupItemUrl(secondPageUrl)
                 verifySearchGroupItemUrl(originPageUrl)
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1591781
-    @Converted(
-        replacedBy =
-            [
-                "org.mozilla.fenix.ui.efficiency.tests.SearchTest#searchGroupIsNotGeneratedForLinksOpenedInPrivateTabsTest"
-            ],
-        bug = 2063074,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun searchGroupIsNotGeneratedForLinksOpenedInPrivateTabsTest() {
-        // setting our custom mockWebServer search URL
-        val searchEngineName = "TestSearchEngine"
-        setCustomSearchEngine(searchMockServerRule.server, searchEngineName)
-
-        // Performs a search and opens 2 dummy search results links to create a search group
-        homeScreen(composeTestRule) {}
-            .openSearch {}
-            .submitQuery(queryString) {
-                longClickPageObject(composeTestRule, MatcherHelper.itemWithText("Link 1"))
-                clickContextMenuItem("Open link in private tab")
-                longClickPageObject(composeTestRule, MatcherHelper.itemWithText("Link 2"))
-                clickContextMenuItem("Open link in private tab")
-            }
-            .openTabDrawer(composeTestRule) {}
-            .toggleToPrivateTabs {}
-            .openPrivateTab(0) {}
-            .openTabDrawer(composeTestRule) {}
-            .openPrivateTab(1) {}
-            .openTabDrawer(composeTestRule) {}
-            .openThreeDotMenu {}
-            .closeAllTabs {
-                togglePrivateBrowsingModeOnOff()
-                verifyRecentlyVisitedSearchGroupDisplayed(
-                    shouldBeDisplayed = false,
-                    searchTerm = queryString,
-                    groupSize = 3,
-                )
-            }
-            .openThreeDotMenu {}
-            .clickHistoryButton {
-                verifyHistoryItemExists(shouldExist = false, item = "3 sites")
             }
     }
 
@@ -716,48 +603,6 @@ class SearchTest {
                             secondPage.url.toString(),
                         )
                 )
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2154215
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.SearchTest#verifyHistorySearchWithBrowsingHistoryTest"],
-        bug = 2063046,
-        since = "2026-08",
-        notes =
-            "Full parity. Same two deviations as bug 2063043: the negative suggestion check " +
-                "asserts no suggestion row contains the term (legacy matched the plural container tag " +
-                "with assertAny(hasText().not())), and the typed-toolbar check is a substring text match " +
-                "rather than a normalized semantics read.",
-    )
-    @SmokeTest
-    @Test
-    fun verifyHistorySearchWithBrowsingHistoryTest() {
-        val firstPageUrl = searchMockServerRule.server.getGenericAsset(1)
-        val secondPageUrl = searchMockServerRule.server.getGenericAsset(2)
-
-        MockBrowserDataHelper.createHistoryItem(firstPageUrl.url.toString())
-        MockBrowserDataHelper.createHistoryItem(secondPageUrl.url.toString())
-
-        navigationToolbar(composeTestRule) {}
-            .clickURLBar {
-                clickSearchSelectorButton()
-                selectTemporarySearchMethod(searchEngineName = "History")
-                typeSearch(searchTerm = "Mozilla")
-                verifySuggestionsAreNotDisplayed("Mozilla")
-                clickClearButton()
-                typeSearch(searchTerm = "generic")
-                verifyTypedToolbarText("generic", exists = true)
-                verifySearchSuggestionsAreDisplayed(
-                    searchSuggestions =
-                        arrayOf(
-                            firstPageUrl.url.toString(),
-                            secondPageUrl.url.toString(),
-                        )
-                )
-            }
-            .clickSearchSuggestion(firstPageUrl.url.toString()) {
-                verifyUrl(firstPageUrl.url.toString())
             }
     }
 

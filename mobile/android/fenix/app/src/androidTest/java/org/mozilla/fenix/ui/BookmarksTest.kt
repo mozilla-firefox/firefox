@@ -23,7 +23,6 @@ import org.mozilla.fenix.helpers.perf.DetectMemoryLeaksRule
 import org.mozilla.fenix.ui.robots.browserScreen
 import org.mozilla.fenix.ui.robots.composeBookmarksMenu
 import org.mozilla.fenix.ui.robots.homeScreen
-import org.mozilla.fenix.ui.robots.multipleSelectionToolbar
 import org.mozilla.fenix.ui.robots.navigationToolbar
 
 class BookmarksTest {
@@ -78,124 +77,6 @@ class BookmarksTest {
             .openBookmarkWithTitle(testBookmark.title) {
                 verifyUrl("example.com")
             }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2833693
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.BookmarksTest#shareBookmarkTest"],
-        bug = 2043198,
-        since = "2026-05",
-    )
-    @SmokeTest
-    @Test
-    fun shareBookmarkTest() {
-        val defaultWebPage = mockWebServer.getGenericAsset(1)
-
-        createBookmarkItem(defaultWebPage.url.toString(), defaultWebPage.title, null)
-
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickBookmarksButton {
-                verifyBookmarkTitle(defaultWebPage.title)
-            }
-            .openThreeDotMenu(defaultWebPage.title) {}
-            .clickShare {
-                verifyShareTabLayout()
-                verifySharingWithSelectedApp(
-                    appName = "Gmail",
-                    content = defaultWebPage.url.toString(),
-                    subject = defaultWebPage.title,
-                )
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2833702
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.BookmarksTest#openMultipleSelectedBookmarksInANewTabTest"],
-        bug = 2043198,
-        since = "2026-05",
-    )
-    @SmokeTest
-    @Test
-    fun openMultipleSelectedBookmarksInANewTabTest() {
-        val webPages =
-            listOf(
-                mockWebServer.getGenericAsset(1),
-                mockWebServer.getGenericAsset(2),
-            )
-
-        createBookmarkItem(webPages[0].url.toString(), webPages[0].title, null)
-        createBookmarkItem(webPages[1].url.toString(), webPages[1].title, null)
-
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickBookmarksButton {
-                longClickBookmarkedItem(webPages[0].title)
-                selectBookmarkedItem(webPages[1].title)
-            }
-
-        multipleSelectionToolbar(composeTestRule) {
-                verifyMultiSelectionCounter(2, composeTestRule)
-                clickMultiSelectThreeDotButton(composeTestRule)
-            }
-            .clickOpenInNewTabButton {
-                verifyTabTrayIsOpen()
-                verifyNormalBrowsingButtonIsSelected()
-                verifyNormalTabsList()
-                verifyExistingOpenTabs(webPages[0].title, webPages[1].title)
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2833704
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.BookmarksTest#deleteMultipleSelectedBookmarksTest"],
-        bug = 2043198,
-        since = "2026-05",
-    )
-    @SmokeTest
-    @Test
-    fun deleteMultipleSelectedBookmarksTest() {
-        val webPages =
-            listOf(
-                mockWebServer.getGenericAsset(1),
-                mockWebServer.getGenericAsset(2),
-            )
-
-        createBookmarkItem(webPages[0].url.toString(), webPages[0].title, null)
-        createBookmarkItem(webPages[1].url.toString(), webPages[1].title, null)
-
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickBookmarksButton {
-                longClickBookmarkedItem(webPages[0].title)
-                selectBookmarkedItem(webPages[1].title)
-            }
-
-        multipleSelectionToolbar(composeTestRule) {
-            verifyMultiSelectionCounter(2, composeTestRule)
-            clickMultiSelectThreeDotButton(composeTestRule)
-            clickMultiSelectDeleteButton(composeTestRule)
-        }
-
-        composeBookmarksMenu(composeTestRule) {
-            cancelFolderDeletion()
-            verifyBookmarkTitle(webPages[0].title)
-            verifyBookmarkTitle(webPages[1].title)
-            longClickBookmarkedItem(webPages[0].title)
-            selectBookmarkedItem(webPages[1].title)
-        }
-
-        multipleSelectionToolbar(composeTestRule) {
-            verifyMultiSelectionCounter(2, composeTestRule)
-            clickMultiSelectThreeDotButton(composeTestRule)
-            clickMultiSelectDeleteButton(composeTestRule)
-        }
-
-        composeBookmarksMenu(composeTestRule) {
-            confirmDeletion()
-            verifyBookmarkIsDeleted(webPages[0].title)
-            verifyBookmarkIsDeleted(webPages[1].title)
-        }
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2833710

@@ -323,46 +323,6 @@ class SitePermissionsTest {
             }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/251385
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.SitePermissionsTest#allowLocationPermissionsTest"],
-        bug = 2064815,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun allowLocationPermissionsTest() {
-        mockLocationUpdatesRule.setMockLocation()
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(testPage.toUri()) {}
-            .clickGetLocationButton {
-                verifyLocationPermissionPrompt(testPageHost)
-            }
-            .clickPagePermissionButton(true) {
-                verifyPageContent("${mockLocationUpdatesRule.latitude}")
-                verifyPageContent("${mockLocationUpdatesRule.longitude}")
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2334075
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.SitePermissionsTest#blockLocationPermissionsTest"],
-        bug = 2095574,
-        since = "2026-11",
-    )
-    @Test
-    fun blockLocationPermissionsTest() {
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(testPage.toUri()) {}
-            .clickGetLocationButton {
-                verifyLocationPermissionPrompt(testPageHost)
-            }
-            .clickPagePermissionButton(false) {
-                verifyPageContent("User denied geolocation prompt")
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/4024998
     @Test
     fun verifyDoNotAskAgainIsHiddenForLocationPermissionInPrivateModeTest() {

@@ -9,12 +9,8 @@ import androidx.core.net.toUri
 import org.junit.Rule
 import org.junit.Test
 import org.mozilla.fenix.Config
-import org.mozilla.fenix.customannotations.Converted
-import org.mozilla.fenix.customannotations.Critical
-import org.mozilla.fenix.helpers.AppAndSystemHelper.assertExternalAppOpens
 import org.mozilla.fenix.helpers.AppAndSystemHelper.clickSystemHomeScreenShortcutAddButton
 import org.mozilla.fenix.helpers.AppAndSystemHelper.runWithCondition
-import org.mozilla.fenix.helpers.Constants.PackageName.GOOGLE_DOCS
 import org.mozilla.fenix.helpers.FenixTestRule
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
 import org.mozilla.fenix.helpers.MatcherHelper.itemContainingText
@@ -45,31 +41,6 @@ class PDFViewerTest {
         AndroidComposeTestRuleV2(HomeActivityIntentTestRule.withDefaultSettingsOverrides()) { it.activity }
 
     @get:Rule(order = 2) val memoryLeaksRule = DetectMemoryLeaksRule(composeTestRule = { composeTestRule })
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2145448
-    // Download PDF file using the download toolbar button
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.PDFViewerTest#verifyPDFViewerDownloadButtonTest"],
-        bug = 2083697,
-        since = "2026-10",
-    )
-    @Critical
-    @Test
-    fun verifyPDFViewerDownloadButtonTest() {
-        val genericURL = mockWebServer.getGenericAsset(3)
-        val downloadFile = "pdfForm.pdf"
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(genericURL.url) {
-                clickPageObject(composeTestRule, itemWithText("PDF form file"))
-                clickPageObject(composeTestRule, itemContainingText("Stay in"))
-            }
-            .clickDownloadPDFButton {
-                verifyDownloadCompleteSnackbar(fileName = downloadFile)
-                clickSnackbarButton(composeTestRule = composeTestRule, "OPEN")
-                assertExternalAppOpens(GOOGLE_DOCS)
-            }
-    }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2283305
     @Test
