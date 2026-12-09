@@ -17,6 +17,9 @@ WORKER_TYPES = {
     "scriptworker-prov-v1/signing-linux-v1": ("scriptworker-signing", None),
 }
 
+# Provisioners of the workers running on hardware rather than in the cloud.
+HARDWARE_PROVISIONERS = {"releng-hardware", "proj-autophone"}
+
 
 @functools.cache
 def _get(graph_config, alias, level, release_level, project):
