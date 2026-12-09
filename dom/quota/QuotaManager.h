@@ -710,6 +710,8 @@ class QuotaManager final : public BackgroundThreadObject {
 
   void ShutdownStorageInternal();
 
+  void CleanupToBeRemovedDirectory();
+
   // Returns a bool indicating whether the directory was newly created.
   Result<bool, nsresult> EnsureOriginDirectory(nsIFile& aDirectory);
 
@@ -1002,6 +1004,7 @@ class QuotaManager final : public BackgroundThreadObject {
       const nsCOMPtr<nsIFile>& aChildDirectory, const nsAutoString& aLeafName,
       PersistenceType aPersistenceType,
       nsTArray<struct RenameAndInitInfo>& aRenameAndInitInfos,
+      nsTArray<nsCOMPtr<nsIFile>>& aDirectoriesToRemove,
       OriginFunc&& aOriginFunc, OriginCacheMap& aCacheMap);
 
   // Determine the type of a repository entry (directory, file, or absent)
@@ -1011,6 +1014,7 @@ class QuotaManager final : public BackgroundThreadObject {
       const nsCOMPtr<nsIFile>& aChildDirectory,
       PersistenceType aPersistenceType,
       nsTArray<RenameAndInitInfo>& aRenameAndInitInfos,
+      nsTArray<nsCOMPtr<nsIFile>>& aDirectoriesToRemove,
       OriginFunc&& aOriginFunc, OriginCacheMap& aCacheMap);
 
   template <typename OriginFunc>

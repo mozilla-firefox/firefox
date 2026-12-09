@@ -23,6 +23,8 @@ support-files = [
   "originMismatch_profile.zip",
   "persistentStorageDirectory_shared.json",
   "persistentStorageDirectory_shared.zip",
+  "privateBrowsingOriginDirectory_profile.json",
+  "privateBrowsingOriginDirectory_profile.zip",
   "removeLocalStorage1_profile.zip",
   "removeLocalStorage2_profile.zip",
   "secondaryCacheValidity_profile.zip",
@@ -164,6 +166,8 @@ skip-if = [
 ["test_persist_groupLimit.js"]
 
 ["test_persist_originNotInMemory.js"]
+
+["test_privateBrowsingOriginDirectory.js"]
 
 ["test_quotaClientInteractions.js"]
 

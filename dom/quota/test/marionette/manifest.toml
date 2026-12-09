@@ -6,3 +6,5 @@ support-files = ["quota_test_case.py"]
 ["test_cache_rebuild.py"]
 
 ["test_private_repository_cleanup.py"]
+
+["test_to_be_removed_directory_cleanup.py"]

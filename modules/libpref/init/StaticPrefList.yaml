@@ -4807,14 +4807,14 @@
 #ifdef MOZ_BACKGROUNDTASKS
 # Use a Background Task to delete files at shutdown.
 - name: dom.quotaManager.backgroundTask.enabled
-  type: bool
+  type: RelaxedAtomicBool
 #ifdef XP_MACOSX
 # Needs to figure out how to prevent bug 1827486.
   value: false
 #else
   value: true
 #endif
-  mirror: never
+  mirror: always
 #endif
 
 # A pref that specifies one or more failure categories to trigger artificial

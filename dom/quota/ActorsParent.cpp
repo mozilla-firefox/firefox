@@ -139,6 +139,7 @@
 #include "nsDebug.h"
 #include "nsDirectoryServiceUtils.h"
 #include "nsError.h"
+#include "nsIBackgroundTasksRunner.h"
 #include "nsIBinaryInputStream.h"
 #include "nsIBinaryOutputStream.h"
 #include "nsIClearDataService.h"
@@ -4543,6 +4544,13 @@ Result<FullOriginMetadata, nsresult> QuotaManager::LoadFullOriginMetadata(
 
   fullOriginMetadata.mPersistenceType = aPersistenceType;
 
+  // A private browsing origin outside the private repository is a leftover
+  // that the caller removes; its storage origin cannot be resolved anymore.
+  if (fullOriginMetadata.mIsPrivate &&
+      aPersistenceType != PERSISTENCE_TYPE_PRIVATE) {
+    return fullOriginMetadata;
+  }
+
   const auto extraInfo =
       ScopedLogExtraInfo{ScopedLogExtraInfo::kTagStorageOriginTainted,
                          fullOriginMetadata.mStorageOrigin};
@@ -4738,7 +4746,8 @@ template <typename OriginFunc>
 Result<Ok, nsresult> QuotaManager::InitializeOriginDirectory(
     const nsCOMPtr<nsIFile>& aChildDirectory, const nsAutoString& aLeafName,
     PersistenceType aPersistenceType,
-    nsTArray<RenameAndInitInfo>& aRenameAndInitInfos, OriginFunc&& aOriginFunc,
+    nsTArray<RenameAndInitInfo>& aRenameAndInitInfos,
+    nsTArray<nsCOMPtr<nsIFile>>& aDirectoriesToRemove, OriginFunc&& aOriginFunc,
     OriginCacheMap& aCacheMap) {
   QM_TRY_UNWRAP(
       auto maybeMetadata,
@@ -4767,6 +4776,22 @@ Result<Ok, nsresult> QuotaManager::InitializeOriginDirectory(
   auto metadata = maybeMetadata.extract();
 
   MOZ_ASSERT(metadata.mPersistenceType == aPersistenceType);
+
+  // Private browsing origins belong only in the private repository. Profiles
+  // that predate it can still hold such directories in the other
+  // repositories, so remove them here. The leaf name is deliberately not
+  // logged: it is the private browsing origin in the clear.
+  // TODO: A private browsing origin directory without a metadata file gets
+  // restored above before being removed here, which writes a .metadata-v2
+  // file and registers a UUID storage origin mapping for nothing. Detecting
+  // the private browsing attribute in the directory name before restoring
+  // would avoid that work.
+  if (metadata.mIsPrivate) {
+    QM_WARNING("Removing private browsing origin directory from %s repository",
+               PersistenceTypeToString(aPersistenceType).get());
+    aDirectoriesToRemove.AppendElement(aChildDirectory);
+    return Ok{};
+  }
 
   const auto extraInfo = ScopedLogExtraInfo{
       ScopedLogExtraInfo::kTagStorageOriginTainted, metadata.mStorageOrigin};
@@ -4841,7 +4866,8 @@ Result<Ok, nsresult> QuotaManager::InitializeOriginDirectory(
 template <typename OriginFunc>
 Result<Ok, nsresult> QuotaManager::ResolveRepositoryEntry(
     const nsCOMPtr<nsIFile>& aChildDirectory, PersistenceType aPersistenceType,
-    nsTArray<RenameAndInitInfo>& aRenameAndInitInfos, OriginFunc&& aOriginFunc,
+    nsTArray<RenameAndInitInfo>& aRenameAndInitInfos,
+    nsTArray<nsCOMPtr<nsIFile>>& aDirectoriesToRemove, OriginFunc&& aOriginFunc,
     OriginCacheMap& aCacheMap) {
   QM_TRY_INSPECT(const auto& leafName,
                  MOZ_TO_RESULT_INVOKE_MEMBER_TYPED(
@@ -4853,7 +4879,8 @@ Result<Ok, nsresult> QuotaManager::ResolveRepositoryEntry(
     case nsIFileKind::ExistsAsDirectory: {
       QM_TRY(InitializeOriginDirectory(
           aChildDirectory, leafName, aPersistenceType, aRenameAndInitInfos,
-          std::forward<OriginFunc>(aOriginFunc), aCacheMap));
+          aDirectoriesToRemove, std::forward<OriginFunc>(aOriginFunc),
+          aCacheMap));
       break;
     }
     case nsIFileKind::ExistsAsFile:
@@ -4939,6 +4966,7 @@ nsresult QuotaManager::InitializeRepository(PersistenceType aPersistenceType,
   };
 
   nsTArray<RenameAndInitInfo> renameAndInitInfos;
+  nsTArray<nsCOMPtr<nsIFile>> directoriesToRemove;
 
   QM_TRY(([&]() -> Result<Ok, nsresult> {
     QM_TRY(
@@ -4952,10 +4980,11 @@ nsresult QuotaManager::InitializeRepository(PersistenceType aPersistenceType,
               nsCOMPtr<nsIFile> childDirectory = std::move(aChildDirectory);
 
               QM_TRY(([this, &iterations, &childDirectory, &renameAndInitInfos,
-                       aPersistenceType, &aOriginFunc,
+                       &directoriesToRemove, aPersistenceType, &aOriginFunc,
                        &cacheMap]() -> Result<Ok, nsresult> {
                        QM_TRY(ResolveRepositoryEntry(
                            childDirectory, aPersistenceType, renameAndInitInfos,
+                           directoriesToRemove,
                            std::forward<OriginFunc>(aOriginFunc), cacheMap));
 
                        iterations++;
@@ -4970,6 +4999,12 @@ nsresult QuotaManager::InitializeRepository(PersistenceType aPersistenceType,
 
     return Ok{};
   }()));
+
+  // RemoveOriginDirectory deletes directly here; it only defers to the
+  // to-be-removed directory once shutdown teardown has begun.
+  for (const auto& directoryToRemove : directoriesToRemove) {
+    QM_WARNONLY_TRY(RemoveOriginDirectory(*directoryToRemove));
+  }
 
   for (auto& info : renameAndInitInfos) {
     QM_TRY(([&]() -> Result<Ok, nsresult> {
@@ -9042,6 +9077,8 @@ void QuotaManager::ShutdownStorageInternal() {
 
     ReleaseIOThreadObjects();
 
+    CleanupToBeRemovedDirectory();
+
     mOriginUpserter = nullptr;
     mFlagOriginInfoAsDirtyStmt = nullptr;
     mStorageConnection = nullptr;
@@ -9050,6 +9087,47 @@ void QuotaManager::ShutdownStorageInternal() {
   }
 
   mInitializationInfo.ResetFirstInitializationAttempts();
+}
+
+void QuotaManager::CleanupToBeRemovedDirectory() {
+  AssertIsOnIOThread();
+
+  QM_TRY_INSPECT(const auto& directory,
+                 QM_NewLocalFile(*mToBeRemovedStoragePath), QM_VOID);
+
+  QM_TRY_INSPECT(const auto& dirEntryKind, GetDirEntryKind(*directory),
+                 QM_VOID);
+  if (dirEntryKind != nsIFileKind::ExistsAsDirectory) {
+    return;
+  }
+
+#ifdef MOZ_BACKGROUNDTASKS
+  if (StaticPrefs::dom_quotaManager_backgroundTask_enabled()) {
+    QM_TRY_INSPECT(
+        const auto& entries,
+        MOZ_TO_RESULT_INVOKE_MEMBER_TYPED(nsCOMPtr<nsIDirectoryEnumerator>,
+                                          directory, GetDirectoryEntries),
+        QM_VOID);
+    QM_TRY_INSPECT(const bool& hasChildren,
+                   MOZ_TO_RESULT_INVOKE_MEMBER(entries, HasMoreElements),
+                   QM_VOID);
+    if (!hasChildren) {
+      return;
+    }
+
+    nsCOMPtr<nsIBackgroundTasksRunner> runner =
+        do_GetService("@mozilla.org/backgroundtasksrunner;1");
+    QM_TRY(OkIf(runner), QM_VOID);
+
+    QM_TRY(MOZ_TO_RESULT(runner->RemoveDirectoryInDetachedProcess(
+               NS_ConvertUTF16toUTF8(*mToBeRemovedStoragePath), ""_ns, "0"_ns,
+               "*"_ns, "Quota"_ns)),
+           QM_VOID);
+    return;
+  }
+#endif
+
+  QM_WARNONLY_TRY(MOZ_TO_RESULT(directory->Remove(/* aRecursive */ true)));
 }
 
 Result<bool, nsresult> QuotaManager::EnsureOriginDirectory(
