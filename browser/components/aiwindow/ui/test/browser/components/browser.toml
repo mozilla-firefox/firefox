@@ -1,0 +1,40 @@
+# Smart Window component tests on standalone pages.
+[DEFAULT]
+support-files = [
+  "head.js",
+  "../head-common.js",
+  "test_smartwindow_panel_list_page.html",
+  "test_smartwindow_panel_list.mjs",
+  "test_smartwindow_option_select_page.html",
+  "test_smartwindow_option_select.mjs",
+  "test_ai_action_confirmation_page.html",
+  "test_ai_action_confirmation.mjs",
+  "test_ai_action_result_page.html",
+  "test_ai_action_result.mjs",
+  "test_website_chip_page.html",
+  "test_website_chip.mjs",
+  "test_website_select_page.html",
+  "test_website_select.mjs",
+  "test_website_confirmation_page.html",
+  "test_website_confirmation.mjs",
+  "test_smartwindow_promo_page.html",
+  "test_smartwindow_promo.mjs",
+]
+
+["browser_aiwindow_ai_action_confirmation.js"]
+
+["browser_aiwindow_ai_action_result.js"]
+
+["browser_aiwindow_panels.js"]
+
+["browser_aiwindow_smartwindow_promo.js"]
+
+["browser_aiwindow_website_chip.js"]
+
+["browser_aiwindow_website_confirmation.js"]
+
+["browser_aiwindow_website_select.js"]
+
+["browser_smartwindow_option_select.js"]
+
+["browser_smartwindow_panel_list.js"]

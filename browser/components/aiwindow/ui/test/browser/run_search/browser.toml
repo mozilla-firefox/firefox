@@ -1,0 +1,12 @@
+# Smart Window run_search tool and search handoff tests.
+[DEFAULT]
+support-files = [
+  "head.js",
+  "../head-common.js",
+]
+
+["browser_run_search_back_navigation.js"]
+
+["browser_smartwindow_run_search.js"]
+
+["browser_smartwindow_run_search_telemetry.js"]

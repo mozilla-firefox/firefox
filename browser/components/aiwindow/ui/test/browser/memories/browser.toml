@@ -1,0 +1,15 @@
+# Smart Window memories tests.
+[DEFAULT]
+support-files = [
+  "head.js",
+  "../head-common.js",
+  "test_applied_memories_page.html",
+]
+
+["browser_aiwindow_applied_memories_button.js"]
+
+["browser_aiwindow_memories.js"]
+
+["browser_aiwindow_memories_toggle_prefs.js"]
+
+["browser_chat_conversation_memories_context.js"]

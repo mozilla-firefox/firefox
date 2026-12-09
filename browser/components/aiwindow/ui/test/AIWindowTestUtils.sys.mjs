@@ -149,7 +149,7 @@ function isMockServer(baseURL) {
  * used to test application behavior, or assert what happens when a language model has
  * been prompt injected by untrusted content.
  *
- * See browser/components/aiwindow/ui/test/browser/browser_security_chat.js for example usage.
+ * See browser/components/aiwindow/ui/test/browser/security/browser_security_chat.js for example usage.
  */
 export class MockEngineManager {
   /** @type {Map<ModelFeature, MockLLMEngine>} */

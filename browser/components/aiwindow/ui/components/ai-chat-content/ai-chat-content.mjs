@@ -559,7 +559,11 @@ export class AIChatContent extends MozLitElement {
     const distanceFromBottom =
       wrapper.scrollHeight - wrapper.scrollTop - wrapper.clientHeight;
     const threshold = wrapper.clientHeight * 0.5;
-    const show = distanceFromBottom > threshold;
+    // An empty chat's top padding alone can outgrow a viewport still laying
+    // out, which leaves nothing to jump to.
+    const hasContent = !!this.shadowRoot.querySelector(".chat-inner-wrapper")
+      ?.children.length;
+    const show = hasContent && distanceFromBottom > threshold;
     const atBottom = distanceFromBottom < 1;
     if (jumpButton.hasAttribute("visible") !== show) {
       jumpButton.toggleAttribute("visible", show);

@@ -1,12 +1,8 @@
 # Smartbar model picker and auto model tests.
 [DEFAULT]
-prefs = [
-  # A preloaded new tab can take the page openOnlyAIWindowTab opens.
-  "browser.newtab.preload=false",
-]
 support-files = [
   "head.js",
-  "!/browser/components/aiwindow/ui/test/browser/head.js",
+  "../../head-common.js",
 ]
 
 ["browser_smartwindow_action_log_model.js"]
@@ -16,3 +12,5 @@ support-files = [
 ["browser_smartwindow_smartbar_model_select.js"]
 
 ["browser_smartwindow_smartbar_model_select_auto.js"]
+
+["browser_smartwindow_smartbar_model_select_sidebar.js"]

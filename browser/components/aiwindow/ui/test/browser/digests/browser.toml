@@ -1,12 +1,8 @@
+# Smart Window digest prompt, form, modal and toast tests.
 [DEFAULT]
-prefs = [
-  # Tabs opening the Smart Window new tab page, as openOnlyAIWindowTab does, can
-  # otherwise take the preloaded page and never finish loading.
-  "browser.newtab.preload=false",
-]
 support-files = [
   "head.js",
-  "!/browser/components/aiwindow/ui/test/browser/head.js",
+  "../head-common.js",
   "test_smartwindow_confirmation_modal_page.html",
   "test_smartwindow_digest_delete_modal_page.html",
   "test_smartwindow_digest_form_page.html",

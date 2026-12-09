@@ -1,19 +1,15 @@
 # Agent monitor chat, item and suggestion tests.
 [DEFAULT]
-prefs = [
-  # A preloaded new tab can take the page openOnlyAIWindowTab opens.
-  "browser.newtab.preload=false",
-]
 support-files = [
   "head.js",
-  "!/browser/components/aiwindow/ui/test/browser/head.js",
+  "../../head-common.js",
   "test_agent_monitor_item_page.html",
   "test_agent_monitor_item.mjs",
 ]
 
 ["browser_aiwindow_agent_monitor_chat.js"]
 support-files = [
-  "!/browser/components/aiwindow/ui/test/browser/test_context_url_page.html",
+  "!/browser/components/aiwindow/ui/test/browser/smartbar/test_context_url_page.html",
 ]
 
 ["browser_aiwindow_agent_monitor_item.js"]
@@ -22,7 +18,7 @@ support-files = [
 
 ["browser_aiwindow_monitor_create.js"]
 support-files = [
-  "!/browser/components/aiwindow/ui/test/browser/test_context_url_page.html",
+  "!/browser/components/aiwindow/ui/test/browser/smartbar/test_context_url_page.html",
 ]
 
 ["browser_aiwindow_monitor_suggest_chat.js"]

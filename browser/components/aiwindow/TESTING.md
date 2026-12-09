@@ -14,12 +14,9 @@ Consider any other patterns that fit the test you’re writing.
 - [`browser_smartformfill_form_review_filling.js`](ui/test/browser/smartformfill/form_review/browser_smartformfill_form_review_filling.js) for the nested retry tests under `when filling the form fails`.
 - [`tasks/browser_tasks_monitor_groups.js`](ui/test/browser/tasks/browser_tasks_monitor_groups.js) for nested setup and feature-specific organization.
 - [`aitab/browser_aitab_sidebar.js`](ui/test/browser/aitab/browser_aitab_sidebar.js) for separate sidebar scenarios and Fluent ID assertions.
-
-## `add_task` examples
-
-- [`browser_smartwindow_get_page_content_timeout.js`](ui/test/browser/browser_smartwindow_get_page_content_timeout.js) for separate error scenarios and assertions that the turn still completes.
-- [`browser_smartwindow_jump_to_bottom.js`](ui/test/browser/browser_smartwindow_jump_to_bottom.js) for input through the Smartbar and tab switching in `test_jump_to_bottom_hidden_on_empty_conversation`.
-- [`browser_smartwindow_manage_tabs_fullpage_chat.js`](ui/test/browser/browser_smartwindow_manage_tabs_fullpage_chat.js) for capturing and checking the model request in `test_group_tabs_without_card_skips_chat_tab`.
+- [`get_page_content/browser_smartwindow_get_page_content_timeout.js`](ui/test/browser/get_page_content/browser_smartwindow_get_page_content_timeout.js) for separate error scenarios and assertions that the turn still completes.
+- [`chat/browser_smartwindow_jump_to_bottom.js`](ui/test/browser/chat/browser_smartwindow_jump_to_bottom.js) for input through the Smartbar and tab switching in `is hidden after switching to a tab with an empty conversation`.
+- [`organize_tabs/browser_smartwindow_manage_tabs_fullpage_chat.js`](ui/test/browser/organize_tabs/browser_smartwindow_manage_tabs_fullpage_chat.js) for capturing and checking the model request in `leaves the chat tab out of a group made without a card`.
 
 ## Rules to follow
 

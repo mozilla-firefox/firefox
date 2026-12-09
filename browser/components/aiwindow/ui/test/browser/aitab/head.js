@@ -3,9 +3,9 @@
 
 "use strict";
 
-/* import-globals-from ../head.js */
+/* import-globals-from ../head-common.js */
 Services.scriptloader.loadSubScript(
-  "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/head.js",
+  new URL("head-common.js", getRootDirectory(gTestPath)).href,
   this
 );
 
@@ -115,7 +115,6 @@ async function openAITabTestWindow() {
     set: [
       ["browser.smartwindow.aitab.enabled", true],
       ["browser.smartwindow.aitab.menus", true],
-      ["ui.prefersReducedMotion", 1],
     ],
   });
   // The prompts mocked by ../head.js lack the ones generateAITab loads.

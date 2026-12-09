@@ -1,12 +1,8 @@
 # Smart Window history menu, commands, thumbnails and recent chats tests.
 [DEFAULT]
-prefs = [
-  # A preloaded new tab can take the page openOnlyAIWindowTab opens.
-  "browser.newtab.preload=false",
-]
 support-files = [
   "head.js",
-  "!/browser/components/aiwindow/ui/test/browser/head.js",
+  "../head-common.js",
 ]
 
 ["browser_aiwindow_history_menu.js"]

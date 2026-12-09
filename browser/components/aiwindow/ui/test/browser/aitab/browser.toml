@@ -1,7 +1,8 @@
+# AI Tab generation from the chat, its context menus, sidebar, heading font and telemetry tests.
 [DEFAULT]
 support-files = [
   "head.js",
-  "!/browser/components/aiwindow/ui/test/browser/head.js",
+  "../head-common.js",
 ]
 
 ["browser_aitab_context_tab_limit.js"]
@@ -14,7 +15,7 @@ support-files = [
 
 ["browser_aitab_page_group_menu_triggers.js"]
 support-files = [
-  "!/browser/components/aiwindow/ui/test/browser/test_context_url_page.html",
+  "!/browser/components/aiwindow/ui/test/browser/smartbar/test_context_url_page.html",
 ]
 
 ["browser_aitab_sidebar.js"]
@@ -30,3 +31,7 @@ support-files = [
 ["browser_aitab_telemetry.js"]
 
 ["browser_aitab_thumbnail_recovery.js"]
+
+["browser_smartwindow_aitab_callout.js"]
+
+["browser_smartwindow_nimbus.js"]
