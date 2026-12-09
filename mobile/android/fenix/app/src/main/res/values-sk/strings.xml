@@ -20,7 +20,7 @@
   <!-- Content description (not visible, for screen readers etc.): "Private Browsing" menu button. -->
   <string name="content_description_private_browsing">Súkromné prehliadanie</string>
   <!-- Placeholder text shown in the search bar before a user enters text for the default engine -->
-  <string name="search_hint">Hľadať</string>
+  <string name="search_hint">Zadajte adresu alebo výraz vyhľadávania</string>
   <!-- Shorter placeholder text shown in the search bar when an additional action (voice search) is rendered alongside the hint. -->
   <string name="search_hint_short">Hľadať</string>
   <!-- Placeholder text shown in the search bar before a user enters text for a general engine -->
@@ -101,7 +101,7 @@
 
     Text for the info message. %1$s is the name of the app (for example "Firefox").
   -->
-  <string name="open_in_app_cfr_info_message_2">%1$s môžete nastaviť tak, aby automaticky otváral odkazy v tejto aplikácii.</string>
+  <string name="open_in_app_cfr_info_message_2">%1$s môžete nastaviť tak, aby automaticky otváral odkazy v aplikáciách.</string>
   <!-- Text for the positive action button -->
   <string name="open_in_app_cfr_positive_button_text">Prejsť do nastavení</string>
   <!-- Text for the negative action button -->
@@ -299,6 +299,10 @@
   <string name="browser_close_main_menu_handlebar_content_description">Zavrieť ponuku</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">Ukážka ponuky. Položky tu nemožno použiť.</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the custom menu preview panel. -->
+  <string name="browser_close_custom_menu_preview_handlebar_content_description">Zavrieť náhľad vlastnej ponuky</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the browser options panel. This options panel is displayed in simplified versions of the browser only (known as "custom tabs") and is equivalent to the main menu in the regular browser. -->
+  <string name="browser_custom_tab_menu_handlebar_content_description_2">Zavrieť ponuku prehliadača</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Zavrieť zoznam s ponukou pre vlastnú kartu</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -424,7 +428,7 @@
   <!-- Title for the block AI enhancements confirmation dialog -->
   <string name="ai_controls_block_dialog_title">Zablokovať funkcie využívajúce umelú inteligenciu?</string>
   <!-- Body text for the block AI enhancements confirmation dialog. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="ai_controls_block_dialog_body">%1$s vám nebude zobrazovať existujúce ani nové funkcie využívajúce umelú inteligenciu, ani kontextové informácie o nich. Po zablokovaní môžete odblokovať čokoľvek, čo chcete naďalej používať.\n\nBlokovanie ovplyvňuje aj rozšírenia, ktoré využívajú umelú inteligenciu od %1$su.</string>
+  <string name="ai_controls_block_dialog_body">%1$s vám nebude zobrazovať existujúce ani nové funkcie využívajúce umelú inteligenciu, ani kontextové okná o\u00a0nich. Po zablokovaní môžete odblokovať čokoľvek, čo chcete naďalej používať.\n\nBlokovanie ovplyvňuje aj rozšírenia, ktoré využívajú umelú inteligenciu od %1$su.</string>
   <!-- Label shown above the list of features that will be blocked in the block AI dialog -->
   <string name="ai_controls_block_dialog_what_will_be_blocked">Čo bude blokované:</string>
   <!-- Cancel button text in the block AI enhancements confirmation dialog -->
@@ -803,7 +807,7 @@
   <!-- Description of the preference to enable "HTTPS-Only" mode. -->
   <string name="preferences_https_only_summary">Automaticky sa pokúša pripojiť k stránkam pomocou šifrovacieho protokolu HTTPS na zvýšenie bezpečnosti.</string>
   <!-- Summary of https only preference if https only is set to off -->
-  <string name="preferences_https_only_off">Vypnutý</string>
+  <string name="preferences_https_only_off">Vypnuté</string>
   <!-- Summary of https only preference if https only is set to on in all tabs -->
   <string name="preferences_https_only_on_all">Zapnuté na všetkých kartách</string>
   <!-- Summary of https only preference if https only is set to on in private tabs only -->
@@ -1047,6 +1051,8 @@
   <string name="browser_menu_customize_homepage">Prispôsobiť domovskú stránku</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
   <string name="customize_toggle_contile">Sponzorované skratky</string>
+  <!-- Label for the Customize Home preference toggle that shows or hides the Wrexham widget on the homepage. The widget shows matches and scores for the Wrexham AFC football club, which is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
+  <string name="customize_toggle_wrexham_widget">Miniaplikácia Wrexham AFC</string>
   <!--
     Wallpapers
 
@@ -1602,10 +1608,9 @@
       Title for the list of tab groups used by a11y services
       The %1$d will be replaced by the number of opened tab groups
     -->
-    <item quantity="one">%1$d otvorená karta. Ťuknutím prepnete karty.</item>
-    <item quantity="few">%1$d otvorené karty. Ťuknutím prepnete karty.</item>
-    <item quantity="many">%1$d otvorených kariet. Ťuknutím prepnete karty.</item>
-    <item quantity="other">%1$d otvorených kariet. Ťuknutím prepnete karty.</item>
+    <item quantity="one">Je otvorená %1$d skupina kariet. Ťuknutím prepnete karty.</item>
+    <item quantity="few">Sú otvorené %1$d skupiny kariet. Ťuknutím prepnete karty.</item>
+    <item quantity="other">Je otvorených %1$d skupín kariet. Ťuknutím prepnete karty.</item>
   </plurals>
   <!--
     Title for the list of tabs in the synced tabs used by a11y services
@@ -1693,7 +1698,7 @@
   <!-- Content description (accessibility label) for button to dismiss the tab group onboarding item. -->
   <string name="tab_group_onboarding_item_dismiss_content_description">Zavrieť propagačné informácie o skupinách kariet</string>
   <!-- The header text displayed on the tab groups page when no tab groups are open -->
-  <string name="tab_manager_empty_tab_groups_page_header">Vyskúšajte skupiny kariet, budete menej rolovať a viac sa zabávať</string>
+  <string name="tab_manager_empty_tab_groups_page_header">Vyskúšajte skupiny kariet, budete menej rolovať a viac toho stihnete</string>
   <!-- The description displayed on the tab groups page when no tab groups are open -->
   <string name="tab_manager_empty_tab_groups_page_description">Vyberte karty na vytvorenie skupiny. Sú uložené tu a pripravené, keď ich budete potrebovať.</string>
   <!--
@@ -2007,7 +2012,7 @@
     %1$s is the current file size that has been downloaded.
     %2$s is the total size of the downloaded file.
   -->
-  <string name="download_item_in_progress_description_pending">%1$s / %2$s</string>
+  <string name="download_item_in_progress_description_pending">%1$s / %2$s • čaká sa</string>
   <!--
     Description of an in progress download item, displayed in the downloads list when the total download size is unknown. This results in the estimated download time remaining to be unknown also.
     %1$s is the current file size that has been downloaded.
@@ -2109,7 +2114,7 @@
   -->
   <string name="webcompat_reporter_reason_load">Stránka sa nenačítava</string>
   <!-- Broken site reason text for can’t pay, check out or shop -->
-  <string name="webcompat_reporter_reason_checkout">Nedá sa platiť, zobraziť košík ani nakupovať</string>
+  <string name="webcompat_reporter_reason_checkout">Nedá sa platiť, dokončiť objednávku ani nakupovať</string>
   <!-- Broken site reason text for site is slow -->
   <string name="webcompat_reporter_reason_slow2">Stránka je pomalá</string>
   <!-- Broken site reason text for video isn’t playing or loading -->
@@ -2176,7 +2181,7 @@
   <!-- Text for the cancel button on delete bookmark dialog -->
   <string name="bookmark_delete_negative">Zrušiť</string>
   <!-- Screen title for adding a bookmarks folder -->
-  <string name="bookmark_add_folder">Pridanie priečinku</string>
+  <string name="bookmark_add_folder">Pridanie priečinka</string>
   <!-- Snackbar title that confirms a bookmark was saved into a folder. %s is the name of the folder the bookmark was saved into. -->
   <string name="bookmark_saved_in_folder_snackbar">Uložené v “%s”</string>
   <!-- Snackbar title describing failure to add a new folder -->
@@ -2243,7 +2248,7 @@
   <!-- Label for a text input field for a bookmark or folder name -->
   <string name="bookmark_name_label_normal_case">Názov</string>
   <!-- Bookmark select folder screen title -->
-  <string name="bookmark_select_folder_fragment_label">Výber priečinku</string>
+  <string name="bookmark_select_folder_fragment_label">Výber priečinka</string>
   <!-- Bookmark editing error missing or improper URL -->
   <string name="bookmark_invalid_url_error">Neplatná adresa URL</string>
   <!--
@@ -2268,7 +2273,7 @@
   <!-- Content description for select folder screen search action button ("search" is a verb) -->
   <string name="select_bookmark_search_button_content_description">Hľadať v priečinkoch</string>
   <!-- Content description for the overflow menu for a bookmark item. %s is a folder name or bookmark title. -->
-  <string name="bookmark_item_menu_button_content_description">Ponuka položiek pre %s</string>
+  <string name="bookmark_item_menu_button_content_description">Položka ponuky pre %s</string>
   <!-- Content description for the chevron that will open a folder on the select folder screen and display its children. %s is the title of the folder that will be opened -->
   <string name="bookmark_select_folder_expand_folder_content_description">Rozbaliť priečinok: %s</string>
   <!-- Content description for the chevron that will close a folder on the select folder screen so that its children are no longer visible. %s is the title of the folder that will be closed -->
@@ -2362,7 +2367,7 @@
   <!-- Label that indicates that video and audio autoplay is only allowed over Wi-Fi -->
   <string name="preference_option_autoplay_allowed_wifi_only2">Blokovať automatické prehrávanie zvuku a videí pri pripojení cez mobilné dáta</string>
   <!-- Subtext that explains 'autoplay on Wi-Fi only' option -->
-  <string name="preference_option_autoplay_allowed_wifi_subtext">Zvuk a video sa bude automaticky prehrávať len na Wi-Fi</string>
+  <string name="preference_option_autoplay_allowed_wifi_subtext">Zvuk a video sa budú automaticky prehrávať len cez Wi‑Fi</string>
   <!-- Label for global setting that indicates that video autoplay is allowed, but audio autoplay is blocked -->
   <string name="preference_option_autoplay_block_audio2">Blokovať len zvuk</string>
   <!-- Label for site specific setting that indicates that video autoplay is allowed, but audio autoplay is blocked -->
@@ -2551,7 +2556,7 @@
     Title shown in the notification that pops up to remind the user to set fenix as default browser.
     The app name is in the text, due to limitations with localizing Nimbus experiments
   -->
-  <string name="nimbus_notification_default_browser_title" tools:ignore="BrandUsage,UnusedResources">Firefox je rýchly a bezpečný</string>
+  <string name="nimbus_notification_default_browser_title" tools:ignore="BrandUsage,UnusedResources">Firefox je rýchly a poskytuje súkromie</string>
   <!--
     Text shown in the notification that pops up to remind the user to set fenix as default browser.
     The app name is in the text, due to limitations with localizing Nimbus experiments
@@ -2626,7 +2631,7 @@
   <!-- Title for Accessibility Text Automatic Size Scaling Preference -->
   <string name="preference_accessibility_auto_size_2">Automatická veľkosť písma</string>
   <!-- Summary for Accessibility Text Automatic Size Scaling Preference -->
-  <string name="preference_accessibility_auto_size_summary">Veľkosť písma sa riadi vašimi nastaveniami systému. Ak chcete spravovať veľkosť písma, upravte svoje nastavenia.</string>
+  <string name="preference_accessibility_auto_size_summary">Veľkosť písma sa bude zhodovať s nastaveniami systému Android. Vypnite túto možnosť, ak chcete veľkosť písma spravovať tu.</string>
   <!-- Title for the Delete browsing data preference -->
   <string name="preferences_delete_browsing_data">Odstrániť údaje o prehliadaní</string>
   <!-- Title for the tabs item in Delete browsing data -->
@@ -2681,7 +2686,7 @@
   <!-- Text for the snackbar confirmation that the data was deleted -->
   <string name="preferences_delete_browsing_data_snackbar">Údaje o prehliadaní boli odstránené</string>
   <!-- Text for the snackbar to show the user that the deletion of browsing data is in progress -->
-  <string name="deleting_browsing_data_in_progress">Odstraňujem súkromné údaje…</string>
+  <string name="deleting_browsing_data_in_progress">Odstraňujú sa údaje prehliadania…</string>
   <!-- Dialog message to the user asking to delete all history items inside the opened group. %s is a history group name. -->
   <string name="delete_all_history_group_prompt_message">Odstrániť všetky stránky v skupine “%s”</string>
   <!-- Text for the cancel button for the history group deletion dialog -->
@@ -2721,7 +2726,7 @@
   <!-- Text shown for settings option for create new account text.'Firefox' intentionally hardcoded here. -->
   <string name="sign_in_create_account_text" tools:ignore="BrandUsage"><![CDATA[Ešte nemáte účet? <u>Vytvorte si ho</u> a synchronizujte svoj Firefox medzi zariadeniami.]]></string>
   <!-- Text shown in confirmation dialog to sign out of account. %s is the name of the app (for example "Firefox"). -->
-  <string name="sign_out_confirmation_message_2">Aplikácia %s sa už viac nebude synchronizovať s vašim účtom, ale neodstráni z toho zariadenia žiadne z údajov prehliadania.</string>
+  <string name="sign_out_confirmation_message_2">%s sa už viac nebude synchronizovať s vaším účtom, ale neodstráni z tohto zariadenia žiadne z údajov prehliadania.</string>
   <!-- Title of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_title">Chcete sa odhlásiť z účtu?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
@@ -2741,7 +2746,7 @@
   -->
   <string name="preference_enhanced_tracking_protection">Rozšírená ochrana pred sledovaním</string>
   <!-- Preference summary for enhanced tracking protection settings on/off switch -->
-  <string name="preference_enhanced_tracking_protection_summary">Teraz obsahuje Úplnú ochranu súborov cookie, našu doteraz najsilnejšiu bariéru proti sledovaciu medzi stránkami.</string>
+  <string name="preference_enhanced_tracking_protection_summary">Teraz obsahuje Úplnú ochranu súborov cookie, našu doteraz najsilnejšiu bariéru proti sledovaniu naprieč stránkami.</string>
   <!-- Description of enhanced tracking protection. %s is the name of the app (for example "Firefox"). -->
   <string name="preference_enhanced_tracking_protection_explanation_2">%s vás chráni pred mnohými sledovacími prvkami, ktoré zbierajú informácie o tom, čo robíte na internete.</string>
   <!-- Text displayed that links to website about enhanced tracking protection -->
@@ -2764,7 +2769,7 @@
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
   <string name="preference_enhanced_tracking_protection_standard_default_1">Štandardná (predvolená)</string>
   <!-- Preference description for enhanced tracking protection for the standard protection settings -->
-  <string name="preference_enhanced_tracking_protection_standard_description_5">Stránky sa budú načítavať normálne, no budú obsahovať menej sledovacích prvkov.</string>
+  <string name="preference_enhanced_tracking_protection_standard_description_5">Stránky sa budú načítavať normálne, no bude blokovaných menej sledovacích prvkov.</string>
   <!-- Accessibility text for the Standard protection information icon -->
   <string name="preference_enhanced_tracking_protection_standard_info_button">Čo blokuje štandardná ochrana pred sledovaním</string>
   <!-- Preference for enhanced tracking protection for the strict protection settings -->
@@ -2808,7 +2813,7 @@
   -->
   <string name="preference_enhanced_tracking_protection_custom_cookies">Cookies</string>
   <!-- Option for enhanced tracking protection for the custom protection settings for cookies -->
-  <string name="preference_enhanced_tracking_protection_custom_cookies_1">Sledovacie prvky sociálnych sietí</string>
+  <string name="preference_enhanced_tracking_protection_custom_cookies_1">Sledovacie prvky sociálnych sietí a sledovanie medzi stránkami</string>
   <!-- Option for enhanced tracking protection for the custom protection settings for cookies -->
   <string name="preference_enhanced_tracking_protection_custom_cookies_2">Cookies z nenavštívených stránok</string>
   <!-- Option for enhanced tracking protection for the custom protection settings for cookies -->
@@ -2848,7 +2853,7 @@
   <!-- Description of cryptominers that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_cryptominers_description">Bráni skriptom v prístupe k vášmu zariadeniu za účelom ťažby digitálnych mien.</string>
   <!-- Description of fingerprinters that can be blocked by Enhanced Tracking Protection -->
-  <string name="etp_known_fingerprinters_description">Zastaví zhromažďovanie údajov o vašom zariadení, ktoré my mohli byť použité na vašu identifikáciu alebo sledovanie.</string>
+  <string name="etp_known_fingerprinters_description">Zabraňuje zhromažďovaniu jedinečne identifikovateľných údajov o vašom zariadení, ktoré možno použiť na účely sledovania.</string>
   <!-- Category of trackers (tracking content) that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_tracking_content_title">Sledovací obsah</string>
   <!-- Description of tracking content that can be blocked by Enhanced Tracking Protection -->
@@ -3033,7 +3038,7 @@
   <!-- Preference to access list of saved passwords -->
   <string name="preferences_passwords_saved_logins_2">Uložené heslá</string>
   <!-- Description of empty list of saved passwords. %s is the name of the app (for example "Firefox"). -->
-  <string name="preferences_passwords_saved_logins_description_empty_text_2">Heslá, ktoré uložíte alebo synchronizujete do %su budú zobrazené tu. Všetky heslá sú šifrované.</string>
+  <string name="preferences_passwords_saved_logins_description_empty_text_2">Tu sa zobrazia heslá, ktoré uložíte alebo synchronizujete do prehliadača %s. Všetky uložené heslá sú šifrované.</string>
   <!-- Clickable text for opening an external link for more information about Sync. -->
   <string name="preferences_passwords_saved_logins_description_empty_learn_more_link_2">Ďalšie informácie o synchronizácii</string>
   <!-- Preference to access list of login exceptions that we never save logins for -->
@@ -3113,7 +3118,7 @@
   <!-- Title for Accessibility Force Enable Zoom Preference -->
   <string name="preference_accessibility_force_enable_zoom">Približovanie na všetkých stránkach</string>
   <!-- Summary for Accessibility Force Enable Zoom Preference -->
-  <string name="preference_accessibility_force_enable_zoom_summary">Povolenie priblíženia aj na stránkach, ktoré toto gesto nepodporujú.</string>
+  <string name="preference_accessibility_force_enable_zoom_summary">Povolenie priblíženia a zmenšenia prstami aj na stránkach, ktoré toto gesto blokujú.</string>
   <!-- Saved logins sorting strategy menu item -by name- (if selected, it will sort saved logins alphabetically) -->
   <string name="saved_logins_sort_strategy_alphabetically">názvu (A-Z)</string>
   <!-- Saved logins sorting strategy menu item -by last used- (if selected, it will sort saved logins by last used) -->
@@ -3194,7 +3199,7 @@
     Text shown below the data usage bar describing when the monthly allowance resets.
     %1$.0f is the total monthly data allowance in GB (for example "50").
   -->
-  <string name="ip_protection_data_reset_info">Obnoví sa na %1$.0f\u00a0GB v prvý deň každý mesiac.</string>
+  <string name="ip_protection_data_reset_info">Obnoví sa na %1$.0f\u00a0GB v prvý deň každého mesiaca.</string>
   <!-- Header for the browser VPN `location` section -->
   <string name="ip_protection_location_section">Lokalita</string>
   <!-- Label for the recommended automatic location option on the browser VPN settings screen -->
@@ -3300,7 +3305,7 @@
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->
   <string name="ip_protection_locations_unavailable_title">Lokality nie sú k dispozícii</string>
   <!-- Description for the card shown to the user when we are unable to fetch server locations -->
-  <string name="ip_protection_locations_unavailable_description">Prepnuté na odporúčané miesto.</string>
+  <string name="ip_protection_locations_unavailable_description">Prepnuté na odporúčanú lokalitu.</string>
   <!-- Title for the browser VPN location selection screen (displayed in the app bar) -->
   <string name="ip_protection_locations_title">Vyberte lokalitu VPN</string>
   <!-- Content description for the browser VPN location selection screen top bar back button -->
@@ -3506,7 +3511,7 @@
   <!-- Placeholder text shown in the Search String TextField before a user enters text -->
   <string name="search_add_custom_engine_search_string_hint_2">Adresa URL, ktorá sa má použiť na vyhľadávanie</string>
   <!-- Description text for the Search String TextField. The %s is part of the string -->
-  <string name="search_add_custom_engine_search_string_example" formatted="false">Nahraďte výraz s „%s“. Príklad:\nhttps://www.google.com/search?q=%s</string>
+  <string name="search_add_custom_engine_search_string_example" formatted="false">Hľadaný text nahraďte výrazom “%s”. Príklad:\nhttps://www.google.com/search?q=%s</string>
   <!-- Accessibility description for the form in which details about the custom search engine are entered -->
   <string name="search_add_custom_engine_form_description">Podrobnosti vlastného vyhľadávača</string>
   <!-- Label for the TextField in which user enters custom search engine suggestion URL -->
@@ -3705,7 +3710,7 @@
   -->
   <string name="default_browser_experiment_card_title">Zmeňte svoj predvolený prehliadač</string>
   <!-- Default browser card text -->
-  <string name="default_browser_experiment_card_text" tools:ignore="BrandUsage">Nastavte si automatické otváranie webových stránok, e‑mailov a správ vo Firefoxe.</string>
+  <string name="default_browser_experiment_card_text" tools:ignore="BrandUsage">Nastavte si automatické otváranie odkazov webových stránok, e‑mailov a správ vo Firefoxe.</string>
   <!-- Content description radio buttons with a link to more information -->
   <string name="radio_preference_info_content_description">Kliknutím zobrazíte viac podrobností</string>
   <!-- Content description for the action bar "up" button -->
@@ -3825,7 +3830,7 @@
   <!-- Toggle switch description that will appear under the "Never translate these sites" settings toggle switch to provide more information on how this setting interacts with other settings. -->
   <string name="translation_option_bottom_sheet_switch_never_translate_site_description">Má prednosť pred ostatnými nastaveniami</string>
   <!-- Toggle switch description that will appear under the "Never translate" and "Always translate" toggle switch settings to provide more information on how these  settings interacts with other settings. -->
-  <string name="translation_option_bottom_sheet_switch_description">Nebude ponúkať preklad</string>
+  <string name="translation_option_bottom_sheet_switch_description">Má prednosť pred ponukami na preklad</string>
   <!-- Button text for the button that will take the user to the translation settings dialog. -->
   <string name="translation_option_bottom_sheet_translation_settings">Nastavenia prekladov</string>
   <!-- Button text for the button that will take the user to a website to learn more about how translations works in the given app. %1$s is the name of the app (for example "Firefox"). -->
@@ -4119,10 +4124,9 @@
       Text for displaying the number of trackers blocked this week in the trackers blocked panel.
       %1$d is a placeholder for the number of trackers blocked this week.
     -->
-    <item quantity="one">Tento týždeň bolo zablokované %1$d sledovacie zariadenie</item>
+    <item quantity="one">Tento týždeň bol zablokovaný %1$d sledovací prvok</item>
     <item quantity="few">Tento týždeň boli zablokované %1$d sledovacie prvky</item>
-    <item quantity="many">Tento týždeň bolo zablokovaných %1$d sledovacích zariadení</item>
-    <item quantity="other">Tento týždeň bolo zablokovaných %1$d sledovacích zariadení</item>
+    <item quantity="other">Tento týždeň bolo zablokovaných %1$d sledovacích prvkov</item>
   </plurals>
   <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.
@@ -4348,7 +4352,7 @@
   -->
   <string name="debug_drawer_cfr_tools_title">Nástroje CFR</string>
   <!-- The title of the reset CFR section in CFR Tools -->
-  <string name="debug_drawer_cfr_tools_reset_cfr_title">Obnoviť nástroje CFR</string>
+  <string name="debug_drawer_cfr_tools_reset_cfr_title">Obnoviť CFR</string>
   <!--
     Glean debug tools
 
@@ -4580,7 +4584,7 @@
 
     Title of Settings Search. "Search" is a verb here
   -->
-  <string name="settings_search_title">Nastavenia vyhľadávania</string>
+  <string name="settings_search_title">Hľadať v nastaveniach</string>
   <!-- Content description (not visible, for screen readers etc.) for the button to clear the search field for settings search -->
   <string name="content_description_settings_search_clear_search">Vymazať hľadanie</string>
   <!-- Content description (not visible, for screen readers etc.) for the button to navigate back to the Settings page from the Settings Search screen. -->
@@ -4635,6 +4639,12 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Viac sa môžete dozvedieť %1$s.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">tu</string>
+  <!--
+    Sports widget
+
+    Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
+  -->
+  <string name="wrexham_afc_team_name">Wrexham AFC</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">NAŽIVO</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
@@ -4727,7 +4737,7 @@
   -->
   <string name="collections_migration_homepage_banner_title">Kolekcie sú teraz skupiny</string>
   <!-- Message shown on the collections to tab groups migration card on the homepage. -->
-  <string name="collections_migration_homepage_card_message">Existuje jednoduchší spôsob, ako si udržať poriadok v záložkách</string>
+  <string name="collections_migration_homepage_card_message">Existuje jednoduchší spôsob, ako si udržať poriadok v kartách</string>
   <!-- Link text shown on the collections to tab groups migration card that opens the tab groups page in the tab manager. -->
   <string name="collections_migration_homepage_card_link">Zobraziť moje skupiny kariet</string>
   <!-- Content description (not visible, for screen readers etc.) for the button that dismisses the collections to tab groups migration card. -->

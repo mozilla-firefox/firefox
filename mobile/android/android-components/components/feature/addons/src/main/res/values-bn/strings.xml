@@ -224,6 +224,8 @@
   <string name="mozac_feature_addons_install_addon_dialog_cancel">বাতিল</string>
   <!-- In list of installed extensions and extension details screens: Banner button displayed when the update for the extension requires changes to its permission settings. Clicking it opens an update confirmation dialog listing the required changes. -->
   <string name="mozac_feature_addons_update_review_changes_button">পরিবর্তন পর্যালোচনা করুন</string>
+  <!-- Button in confirmation dialog for updating an extension that needs new permissions. Clicking it installs the update. -->
+  <string name="mozac_feature_addons_updater_permissions_dialog_update_button">আপডেট করুন</string>
   <!-- Indicates how many users have rated an add-on. %1$s will be replaced with number of reviews -->
   <string name="mozac_feature_addons_user_rating_count_2">পর্যালোচনা: %1$s</string>
   <!-- This is the title of page where all the add-ons are listed -->

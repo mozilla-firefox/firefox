@@ -44,13 +44,13 @@
   <!-- Error text shown on the Listen to Page media player when the text-to-speech engine fails to convert the article into spoken audio -->
   <string name="mozac_feature_listentopage_error_audio_not_available">Audio no disponible</string>
   <!-- Error text shown on the Listen to Page media player when the player encounters an error partway through playing the audio. -->
-  <string name="mozac_feature_listentopage_error_could_not_finish_playing_audio">No se ha podido terminar de reproducir el audio. Vuelve a intentarlo.</string>
+  <string name="mozac_feature_listentopage_error_could_not_finish_playing_audio">No se pudo continuar reproduciendo el audio. Vuelve a intentarlo.</string>
   <!-- Error text shown on the Listen to Page media player when no voice options are available to play the audio. -->
   <string name="mozac_feature_listentopage_error_voice_options_not_available">Opciones de voz no disponibles</string>
   <!-- Title of the Listen to page lock-screen notification: displayed instead of the page title, when the page being read is in a Private tab (to protect the user's privacy) -->
   <string name="mozac_feature_listentopage_private_tab_title">Pestaña privada</string>
   <!-- Message of the Listen to page lock-screen notification: displayed instead of the page URL, when the page being read is in a Private tab (to protect the user's privacy) -->
-  <string name="mozac_feature_listentopage_private_tab_site">Sitio web oculto</string>
+  <string name="mozac_feature_listentopage_private_tab_site">URL ocultada</string>
   <!-- Menu item in the Listen to page voice options menu that opens the Android system text-to-speech settings -->
   <string name="mozac_feature_listentopage_voice_options_tts_settings">Ajustes de texto a voz</string>
   <!-- Listen to Page media player: content description for the button that closes the player. -->

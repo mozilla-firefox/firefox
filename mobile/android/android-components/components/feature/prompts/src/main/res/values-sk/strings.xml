@@ -64,7 +64,7 @@
   <!-- Title of the dialog shown when a user is leaving a website and there is still data not saved yet. -->
   <string name="mozac_feature_prompt_before_unload_dialog_title">Naozaj?</string>
   <!-- Body text of the dialog shown when a user is leaving a website and there is still data not saved yet. -->
-  <string name="mozac_feature_prompt_before_unload_dialog_body">Chcete zostať na tejto stránke? Zadané údaje nemusia byť uložené</string>
+  <string name="mozac_feature_prompt_before_unload_dialog_body">Chcete opustiť túto stránku? Zadané údaje sa nemusia uložiť.</string>
   <!-- Stay button of the dialog shown when a user is leaving a website and there is still data not saved yet, this indicates that the user wants to stay in the website. -->
   <string name="mozac_feature_prompts_before_unload_stay">Zostať</string>
   <!-- Leave button of the dialog shown when a user is leaving a website and there is still data not saved yet, this indicates that the user wants to leave in the website. -->
@@ -241,5 +241,5 @@
   -->
   <string name="mozac_feature_relay_chip_text">Použiť e‑mailovú masku</string>
   <!-- Informational text for the contextual feature recommendation (CFR) enabling the email mask aliases. The %s is the name of the service, "Firefox Relay". -->
-  <string name="mozac_feature_relay_email_masks_cfr">Novinka! E‑mailové masky služby %s Relay sú teraz k dispozícii aj na mobilných zariadeniach.</string>
+  <string name="mozac_feature_relay_email_masks_cfr">Novinka! E‑mailové masky služby %s sú teraz k dispozícii aj na mobilných zariadeniach.</string>
 </resources>

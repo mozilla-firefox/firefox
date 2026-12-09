@@ -1047,7 +1047,7 @@
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">Обои</string>
   <!-- Label for the menu item that opens the customize homepage settings screen. -->
-  <string name="browser_menu_customize_homepage">Настройка домашней страницы</string>
+  <string name="browser_menu_customize_homepage">Настроить домашнюю страницу</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
   <string name="customize_toggle_contile">Спонсируемые ярлыки</string>
   <!-- Label for the Customize Home preference toggle that shows or hides the Wrexham widget on the homepage. The widget shows matches and scores for the Wrexham AFC football club, which is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
