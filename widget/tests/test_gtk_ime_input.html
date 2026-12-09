@@ -43,13 +43,17 @@ function checkEvents(expected, description) {
       case "input": {
         is(events[i].isComposing, composing,
           `${description}: isComposing is correct for event ${i}`);
-        // The input event just after compositionend has
-        // isComposing = false and inputType = insertCompositionText.
-        const isCompositionText =
-          composing || (i && events[i-1].type === "compositionend");
-        is(events[i].inputType,
-           isCompositionText ? "insertCompositionText"
-                             : "insertText",
+        let expectedType = expected[i]?.inputType;
+        if (!expectedType) {
+          // The input event just after compositionend has
+          // isComposing = false and inputType = insertCompositionText.
+          const isCompositionText =
+            composing || (i && events[i-1].type === "compositionend");
+          expectedType = isCompositionText
+              ? "insertCompositionText"
+              : "insertText";
+        }
+        is(events[i].inputType, expectedType,
            `${description}: inputType is correct for event ${i}`);
         break;
       }
@@ -260,6 +264,43 @@ add_task(function test_bug2082322() {
     {type:"keyup", key:"b"},
   ], "Test for bug 2082322");
 });
+
+// If composition string becomes empty, we should still allow backspacing
+// the previous text, even if the IME doesn't send preedit_end
+add_task(function test_bug640884() {
+  input.value = "xyz";
+  input.selectionStart = input.selectionEnd = 3;
+  emulator.sendKeyPress("a", () => {
+    emulator.sendPreeditStartSignal();
+    emulator.sendPreeditChangedSignal("A");
+    return true;
+  });
+  emulator.sendKeyRelease("a", false);
+  emulator.sendKeyPress(GDK_KEY_BackSpace, true);
+  emulator.sendPreeditChangedSignal("");
+  emulator.sendKeyRelease(GDK_KEY_BackSpace, false);
+  emulator.sendKeyPress(GDK_KEY_BackSpace, false);
+  emulator.sendKeyRelease(GDK_KEY_BackSpace, false);
+  is(input.value, "xy", "Final value is correct.");
+  checkEvents([
+    {type:"keydown", key:"Process"},
+    {type:"compositionstart", data:""},
+    {type:"compositionupdate", data:"A"},
+    {type:"input", data:"A"},
+    {type:"keyup", key:"a"},
+    {type:"keydown", key:"Process"},
+    {type:"compositionupdate", data:""},
+    {type:"input", data:""},
+    {type:"keyup", key:"Backspace"},
+    {type:"keydown", key:"Process"}, // FIXME: Redundant `keydown` event
+    {type:"compositionend", data:""},
+    {type:"input", data:""},
+    {type:"keydown", key:"Backspace"},
+    {type:"input", data:null, inputType:"deleteContentBackward"},
+    {type:"keyup", key:"Backspace"}
+  ], "Test for bug 640884");
+});
+
 
 </script>
 </body>
