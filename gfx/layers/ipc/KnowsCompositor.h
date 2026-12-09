@@ -66,21 +66,6 @@ class KnowsCompositor {
     return lock.ref().mTextureFactoryIdentifier.mWebRenderCompositor;
   }
 
-  bool SupportsTextureBlitting() const {
-    auto lock = mData.Lock();
-    return lock.ref().mTextureFactoryIdentifier.mSupportsTextureBlitting;
-  }
-
-  bool SupportsPartialUploads() const {
-    auto lock = mData.Lock();
-    return lock.ref().mTextureFactoryIdentifier.mSupportsPartialUploads;
-  }
-
-  bool SupportsComponentAlpha() const {
-    auto lock = mData.Lock();
-    return lock.ref().mTextureFactoryIdentifier.mSupportsComponentAlpha;
-  }
-
   bool SupportsD3D11NV12() const {
     auto lock = mData.Lock();
     return lock.ref().mTextureFactoryIdentifier.mSupportsD3D11NV12;

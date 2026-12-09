@@ -146,9 +146,6 @@ struct TextureFactoryIdentifier {
   bool mCompositorUseDComp;
   bool mUseLayerCompositor;
   bool mUseCompositorWnd;
-  bool mSupportsTextureBlitting;
-  bool mSupportsPartialUploads;
-  bool mSupportsComponentAlpha;
   bool mSupportsD3D11NV12;
   SyncHandle mSyncHandle;
 
@@ -157,9 +154,8 @@ struct TextureFactoryIdentifier {
       GeckoProcessType aParentProcessType = GeckoProcessType_Default,
       int32_t aMaxTextureSize = 4096, bool aCompositorUseANGLE = false,
       bool aCompositorUseDComp = false, bool aUseLayerCompositor = false,
-      bool aUseCompositorWnd = false, bool aSupportsTextureBlitting = false,
-      bool aSupportsPartialUploads = false, bool aSupportsComponentAlpha = true,
-      bool aSupportsD3D11NV12 = false, SyncHandle aSyncHandle = {})
+      bool aUseCompositorWnd = false, bool aSupportsD3D11NV12 = false,
+      SyncHandle aSyncHandle = {})
       : mParentBackend(aLayersBackend),
         mWebRenderBackend(WebRenderBackend::HARDWARE),
         mWebRenderCompositor(WebRenderCompositor::DRAW),
@@ -169,9 +165,6 @@ struct TextureFactoryIdentifier {
         mCompositorUseDComp(aCompositorUseDComp),
         mUseLayerCompositor(aUseLayerCompositor),
         mUseCompositorWnd(aUseCompositorWnd),
-        mSupportsTextureBlitting(aSupportsTextureBlitting),
-        mSupportsPartialUploads(aSupportsPartialUploads),
-        mSupportsComponentAlpha(aSupportsComponentAlpha),
         mSupportsD3D11NV12(aSupportsD3D11NV12),
         mSyncHandle(aSyncHandle) {}
 
@@ -181,9 +174,8 @@ struct TextureFactoryIdentifier {
       GeckoProcessType aParentProcessType = GeckoProcessType_Default,
       int32_t aMaxTextureSize = 4096, bool aCompositorUseANGLE = false,
       bool aCompositorUseDComp = false, bool aUseLayerCompositor = false,
-      bool aUseCompositorWnd = false, bool aSupportsTextureBlitting = false,
-      bool aSupportsPartialUploads = false, bool aSupportsComponentAlpha = true,
-      bool aSupportsD3D11NV12 = false, SyncHandle aSyncHandle = {})
+      bool aUseCompositorWnd = false, bool aSupportsD3D11NV12 = false,
+      SyncHandle aSyncHandle = {})
       : mParentBackend(LayersBackend::LAYERS_WR),
         mWebRenderBackend(aWebRenderBackend),
         mWebRenderCompositor(aWebRenderCompositor),
@@ -193,9 +185,6 @@ struct TextureFactoryIdentifier {
         mCompositorUseDComp(aCompositorUseDComp),
         mUseLayerCompositor(aUseLayerCompositor),
         mUseCompositorWnd(aUseCompositorWnd),
-        mSupportsTextureBlitting(aSupportsTextureBlitting),
-        mSupportsPartialUploads(aSupportsPartialUploads),
-        mSupportsComponentAlpha(aSupportsComponentAlpha),
         mSupportsD3D11NV12(aSupportsD3D11NV12),
         mSyncHandle(aSyncHandle) {}
 };

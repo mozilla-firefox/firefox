@@ -505,9 +505,7 @@ DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::layers::TextureFactoryIdentifier,
                                   mWebRenderCompositor, mParentProcessType,
                                   mMaxTextureSize, mCompositorUseANGLE,
                                   mCompositorUseDComp, mUseLayerCompositor,
-                                  mUseCompositorWnd, mSupportsTextureBlitting,
-                                  mSupportsPartialUploads,
-                                  mSupportsComponentAlpha, mSupportsD3D11NV12,
+                                  mUseCompositorWnd, mSupportsD3D11NV12,
                                   mSyncHandle);
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::layers::TextureInfo,

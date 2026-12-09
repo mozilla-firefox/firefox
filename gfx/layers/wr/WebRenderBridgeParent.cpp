@@ -3413,8 +3413,8 @@ TextureFactoryIdentifier WebRenderBridgeParent::GetTextureFactoryIdentifier() {
       XRE_GetProcessType(), capabilities.mMaxTextureSize,
       capabilities.mUseANGLE, capabilities.mUseDComp,
       capabilities.mUseLayerCompositor,
-      mLateInit->mAsyncImageManager->UseCompositorWnd(), false, false, false,
-      supportsD3D11NV12, mLateInit->mApi->GetSyncHandle());
+      mLateInit->mAsyncImageManager->UseCompositorWnd(), supportsD3D11NV12,
+      mLateInit->mApi->GetSyncHandle());
   return ident;
 }
 

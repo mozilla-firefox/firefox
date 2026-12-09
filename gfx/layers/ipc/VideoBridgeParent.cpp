@@ -361,8 +361,8 @@ static TextureFactoryIdentifier GetProcessTextureFactoryIdentifier() {
   return TextureFactoryIdentifier(
       software ? WebRenderBackend::SOFTWARE : WebRenderBackend::HARDWARE,
       compositorType, XRE_GetProcessType(), /* aMaxTextureSize */ 4096,
-      useANGLE, useDComp, useLayerCompositor, useCompositorWnd, false, false,
-      false, supportsD3D11NV12, syncHandle);
+      useANGLE, useDComp, useLayerCompositor, useCompositorWnd,
+      supportsD3D11NV12, syncHandle);
 }
 
 mozilla::ipc::IPCResult VideoBridgeParent::RecvGetTextureFactoryIdentifier(
