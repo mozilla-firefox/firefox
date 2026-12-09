@@ -35,6 +35,8 @@ import org.mozilla.fenix.components.toolbar.gestures.ToolbarHorizontalGesturesHa
  *   or has not been laid out yet.
  * @param toolbarLayoutRect Supplies the toolbar's current bounds in screen coordinates, or null if it has not been laid
  *   out yet.
+ * @param excludedLayoutRect Supplies bounds in screen coordinates excluded from [toolbarLayoutRect] and
+ *   [navBarLayoutRect], or null if there are none.
  * @param tabPreview The [TabPreview] used to display the adjacent tab while swiping.
  */
 class HomeSwipeIntegration(
@@ -46,6 +48,7 @@ class HomeSwipeIntegration(
     private val navController: NavController,
     private val navBarLayoutRect: () -> Rect?,
     private val toolbarLayoutRect: () -> Rect?,
+    private val excludedLayoutRect: () -> Rect? = { null },
     private val tabPreview: TabPreview,
 ) {
 
@@ -61,6 +64,7 @@ class HomeSwipeIntegration(
                 tabPreview = tabPreview,
                 toolbarLayoutRect = { toolbarLayoutRect() ?: Rect() },
                 navBarLayoutRect = { navBarLayoutRect() },
+                excludedLayoutRect = excludedLayoutRect,
                 store = store,
                 selectTabUseCase = selectTabUseCase,
                 onSwipeStarted = {},

@@ -216,6 +216,7 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler, SystemIns
                     tabPreview = binding.tabPreview,
                     toolbarLayoutRect = { browserToolbar.layout.getRectWithScreenLocation() },
                     navBarLayoutRect = { browserNavigationBar?.layout?.getRectWithScreenLocation() },
+                    excludedLayoutRect = { tabGroupsStripScreenBounds() },
                     store = components.core.store,
                     selectTabUseCase = components.useCases.tabsUseCases.selectTab,
                     onSwipeStarted = {

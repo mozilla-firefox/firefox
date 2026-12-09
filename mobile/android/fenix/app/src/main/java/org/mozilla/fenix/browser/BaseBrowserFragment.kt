@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.os.storage.StorageManager
@@ -31,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.coordinatorlayout.widget.CoordinatorLayout
@@ -253,6 +255,7 @@ import org.mozilla.fenix.snackbar.FenixSnackbarDelegate
 import org.mozilla.fenix.snackbar.SnackbarBinding
 import org.mozilla.fenix.tabgroups.TabGroupsStrip
 import org.mozilla.fenix.tabgroups.navigateToExpandedTabGroup
+import org.mozilla.fenix.tabgroups.screenBoundsOrNull
 import org.mozilla.fenix.tabgroups.strip.TabGroupsStripScrollViewModel
 import org.mozilla.fenix.tabgroups.strip.observeSelectedTabForNavigation
 import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripAction
@@ -1728,11 +1731,17 @@ abstract class BaseBrowserFragment :
 
     private val tabGroupsStripScrollViewModel: TabGroupsStripScrollViewModel by activityViewModels()
 
+    private var tabGroupsStripCoordinates: LayoutCoordinates? = null
+
+    /** Returns the Tab Groups strip's current bounds in screen coordinates, or null if it is not in the composition. */
+    protected fun tabGroupsStripScreenBounds(): Rect? = tabGroupsStripCoordinates?.screenBoundsOrNull()
+
     private fun buildTabGroupsStrip(): @Composable () -> Unit = {
         TabGroupsStrip(
             store = tabGroupsStripStore,
             listState = tabGroupsStripScrollViewModel.listState,
             showAddButton = requireComponents.settings.enableHomepageAsNewTab,
+            onLayoutCoordinatesChanged = { tabGroupsStripCoordinates = it },
         )
     }
 
@@ -2588,6 +2597,7 @@ abstract class BaseBrowserFragment :
         binding.engineView.setActivityContext(null)
         requireContext().accessibilityManager.removeAccessibilityStateChangeListener(this)
 
+        tabGroupsStripCoordinates = null
         loginSelectBar = null
         addressSelectBar = null
         creditCardSelectBar = null

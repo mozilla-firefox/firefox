@@ -49,6 +49,7 @@ class ToolbarHorizontalGesturesHandler(
     private val tabPreview: TabPreview,
     private val toolbarLayoutRect: () -> Rect,
     private val navBarLayoutRect: () -> Rect? = { null },
+    private val excludedLayoutRect: () -> Rect? = { null },
     private val store: BrowserStore,
     private val selectTabUseCase: TabsUseCases.SelectTabUseCase,
     private val onSwipeStarted: () -> Unit,
@@ -327,6 +328,9 @@ class ToolbarHorizontalGesturesHandler(
             if (activity.components.settings.shouldUseBottomToolbar) {
                 toolbarLocation.top -= (insets.mandatorySystemGestureInsets().bottom - insets.bottom())
             }
+        }
+        if (excludedLayoutRect()?.contains(toPoint()) == true) {
+            return false
         }
         return toolbarLocation.contains(toPoint()) || navBarLocation?.contains(toPoint()) == true
     }

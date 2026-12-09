@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -193,6 +194,7 @@ import org.mozilla.fenix.snackbar.FenixSnackbarDelegate
 import org.mozilla.fenix.snackbar.SnackbarBinding
 import org.mozilla.fenix.tabgroups.TabGroupsStrip
 import org.mozilla.fenix.tabgroups.navigateToExpandedTabGroup
+import org.mozilla.fenix.tabgroups.screenBoundsOrNull
 import org.mozilla.fenix.tabgroups.strip.TabGroupsStripScrollViewModel
 import org.mozilla.fenix.tabgroups.strip.observeSelectedTabForNavigation
 import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripAction
@@ -276,6 +278,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
     private var homepageComposeView: ComposeView? = null
     private var toolbarBoundsInRoot: Rect? = null
     private var navbarBoundsInRoot: Rect? = null
+    private var tabGroupsStripCoordinates: LayoutCoordinates? = null
 
     private val sessionControlController: SessionControlController
         get() = _sessionControlController!!
@@ -656,6 +659,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                 navController = findNavController(),
                 navBarLayoutRect = { navbarBoundsInRoot.toScreenRect(contentLayout) },
                 toolbarLayoutRect = { toolbarBoundsInRoot.toScreenRect(contentLayout) },
+                excludedLayoutRect = { tabGroupsStripCoordinates?.screenBoundsOrNull() },
                 tabPreview = tabPreview,
             )
             .initializeSwipeUI()
@@ -900,6 +904,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                         listState = tabGroupsStripScrollViewModel.listState,
                         showAddButton = settings.enableHomepageAsNewTab,
                         containerColor = colors.surface,
+                        onLayoutCoordinatesChanged = { tabGroupsStripCoordinates = it },
                     )
                 }
                 homeNavigationBar?.Content()
@@ -926,6 +931,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                         listState = tabGroupsStripScrollViewModel.listState,
                         showAddButton = settings.enableHomepageAsNewTab,
                         containerColor = colors.surface,
+                        onLayoutCoordinatesChanged = { tabGroupsStripCoordinates = it },
                     )
                 }
                 toolbarView.Content()
@@ -1216,6 +1222,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         homeTabPreview = null
         toolbarBoundsInRoot = null
         navbarBoundsInRoot = null
+        tabGroupsStripCoordinates = null
 
         _sessionControlController?.unregisterCallback()
         _sessionControlController = null
