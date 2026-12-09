@@ -49,7 +49,6 @@ import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.fragment.compose.content
 import androidx.lifecycle.coroutineScope
 import androidx.lifecycle.lifecycleScope
-import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.google.android.material.R as materialR
@@ -75,7 +74,6 @@ import mozilla.components.support.utils.ext.isLandscape
 import mozilla.components.support.utils.ext.pixelSizeFor
 import mozilla.components.support.utils.ext.top
 import mozilla.telemetry.glean.private.NoExtras
-import org.mozilla.fenix.GleanMetrics.CustomizeMenu
 import org.mozilla.fenix.GleanMetrics.Events
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
@@ -91,7 +89,6 @@ import org.mozilla.fenix.components.menu.middleware.ToolbarMenuHighlightMiddlewa
 import org.mozilla.fenix.components.menu.store.MenuAction
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.isToolbarAtBottom
-import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.openSetDefaultBrowserOption
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ipprotection.ui.IPProtectionSnackbarBinding
@@ -224,7 +221,8 @@ class MenuFragment : BottomSheetDialogFragment() {
         val context = requireContext()
         val haptics = LocalHapticFeedback.current
         val isMenuCustomizationAllowed = remember {
-            args.accessPoint == MenuAccessPoint.Browser && context.components.settings.isMenuCustomizationScreenEnabled
+            (args.accessPoint == MenuAccessPoint.Browser || args.accessPoint == MenuAccessPoint.Home) &&
+                context.components.settings.isMenuCustomizationScreenEnabled
         }
 
         FirefoxTheme {
@@ -288,20 +286,12 @@ class MenuFragment : BottomSheetDialogFragment() {
                     onDismiss = { showCustomizeMenuPopup = false },
                     onCustomizeMenuClick = {
                         showCustomizeMenuPopup = false
-                        CustomizeMenu.launched.record(CustomizeMenu.LaunchedExtra(source = "menu"))
-                        openCustomizeMenu()
+                        menuStore.dispatch(MenuAction.CustomizeMenuPopupClicked)
                     },
                 )
             }
         }
     }
-
-    private fun openCustomizeMenu() =
-        nav(
-            id = R.id.menuFragment,
-            directions = MenuFragmentDirections.actionMenuFragmentToCustomizeMenuFragment(),
-            options = NavOptions.Builder().setPopUpTo(R.id.menuFragment, true).build(),
-        )
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

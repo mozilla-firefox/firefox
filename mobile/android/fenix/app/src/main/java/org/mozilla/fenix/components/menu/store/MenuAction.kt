@@ -64,6 +64,9 @@ sealed class MenuAction : MenuEvent {
     /** [MenuAction] dispatched when the customize menu banner is dismissed. */
     data object CustomizeMenuBannerDismissed : MenuAction()
 
+    /** [MenuAction] dispatched when "Customize menu" is clicked in the popup shown after long pressing the menu. */
+    data object CustomizeMenuPopupClicked : MenuAction()
+
     /**
      * [MenuAction] dispatched when an addon is to be installed.
      *

@@ -415,6 +415,39 @@ class MenuTelemetryMiddlewareTest {
     }
 
     @Test
+    fun `GIVEN the browser menu WHEN customize menu is clicked in the long press popup THEN record the customize menu launched telemetry`() {
+        val store = createStore(accessPoint = MenuAccessPoint.Browser)
+
+        store.dispatch(MenuAction.CustomizeMenuPopupClicked)
+
+        val snapshot = CustomizeMenu.launched.testGetValue()!!
+        assertEquals(1, snapshot.size)
+        assertEquals("browser_menu", snapshot.single().extra?.getValue("source"))
+    }
+
+    @Test
+    fun `GIVEN the home menu WHEN customize menu is clicked in the long press popup THEN record the customize menu launched telemetry`() {
+        val store = createStore(accessPoint = MenuAccessPoint.Home)
+
+        store.dispatch(MenuAction.CustomizeMenuPopupClicked)
+
+        val snapshot = CustomizeMenu.launched.testGetValue()!!
+        assertEquals(1, snapshot.size)
+        assertEquals("home_menu", snapshot.single().extra?.getValue("source"))
+    }
+
+    @Test
+    fun `GIVEN a custom tab menu WHEN customize menu is clicked in the long press popup THEN record the customize menu launched telemetry without a source`() {
+        val store = createStore(accessPoint = MenuAccessPoint.External)
+
+        store.dispatch(MenuAction.CustomizeMenuPopupClicked)
+
+        val snapshot = CustomizeMenu.launched.testGetValue()!!
+        assertEquals(1, snapshot.size)
+        assertNull(snapshot.single().extra?.get("source"))
+    }
+
+    @Test
     fun `WHEN customize menu banner dismiss action is dispatched THEN record the banner dismissed telemetry`() {
         val store = createStore()
         assertNull(CustomizeMenu.bannerDismissed.testGetValue())
