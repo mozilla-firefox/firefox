@@ -2,14 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-:host {
-  --heading-text-color: light-dark(var(--color-violet-70), var(--color-violet-30));
-
-  @media -moz-pref("browser.nova.enabled") {
-    --heading-text-color: var(--text-color);
-  }
-}
-
 .heading-container {
   display: flex;
   align-items: center;
@@ -29,7 +21,7 @@
   gap: var(--space-small);
 
   h1 {
-    color: var(--heading-text-color);
+    color: var(--text-color);
     font-weight: var(--font-weight);
     /* Line-height used to align title and badge */
     line-height: calc(1em - 4px);
@@ -37,6 +29,8 @@
   }
 
   moz-badge {
-    --badge-text-color: var(--heading-text-color);
+    @media not (forced-colors) {
+      --badge-text-color: var(--text-color);
+    }
   }
 }

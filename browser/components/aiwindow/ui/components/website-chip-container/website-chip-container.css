@@ -7,13 +7,8 @@
   min-width: 0;
 
   @media not ((prefers-contrast) or (forced-colors)) {
-    --overflow-more-background-color: light-dark(var(--color-violet-0), var(--color-violet-80));
-    --overflow-more-background-color-hover: light-dark(color-mix(in srgb, var(--color-violet-50) 15%, transparent), var(--color-violet-110));
-
-    @media -moz-pref("browser.nova.enabled") {
-      --overflow-more-background-color: light-dark(color-mix(in srgb, var(--color-violet-desaturated-10) 70%, transparent), var(--color-violet-desaturated-60));
-      --overflow-more-background-color-hover: var(--overflow-more-background-color);
-    }
+    --overflow-more-background-color: light-dark(color-mix(in srgb, var(--color-violet-desaturated-10) 70%, transparent), var(--color-violet-desaturated-60));
+    --overflow-more-background-color-hover: var(--overflow-more-background-color);
   }
 }
 
@@ -35,7 +30,7 @@
 /* Mirrors the sizing of `smartwindow-chip` so the button matches the chips. */
 .chip-container-scroller.smartwindow-overflow-row {
   moz-button {
-    --button-border: 1px solid transparent;
+    --button-border: var(--focus-outline-width) solid transparent;
     --button-border-radius: var(--border-radius-medium);
     --button-font-weight: var(--font-weight);
     --button-min-height: 0;
@@ -51,15 +46,7 @@
     @media not ((prefers-contrast) or (forced-colors)) {
       --button-background-color-ghost: var(--overflow-more-background-color);
       --button-background-color-ghost-hover: var(--overflow-more-background-color-hover);
-      --button-text-color-ghost: light-dark(var(--color-violet-90), var(--color-violet-10));
-
-      @media -moz-pref("browser.nova.enabled") {
-        --button-text-color-ghost: light-dark(var(--color-violet-desaturated-90), var(--color-violet-desaturated-0));
-      }
-    }
-
-    @media -moz-pref("browser.nova.enabled") {
-      --button-border: var(--focus-outline-width) solid transparent;
+      --button-text-color-ghost: light-dark(var(--color-violet-desaturated-90), var(--color-violet-desaturated-0));
     }
   }
 }

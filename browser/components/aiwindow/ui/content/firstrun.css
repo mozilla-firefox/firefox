@@ -19,47 +19,24 @@
 
 #multi-stage-message-root {
   @media not (forced-colors) {
+    --header-bg-image: light-dark(
+      linear-gradient(270deg, var(--color-violet-40) 11.55%, var(--color-violet-60) 90.5%),
+      linear-gradient(270deg, var(--color-violet-30) 11.55%, var(--color-violet-50) 90.5%)
+    );
+
     --header-text-color: transparent;
-    /* TODO: Bug 2033070 - desaturated tokens only exist in Nova, remove after it becomes default */
+    --button-icon-color: var(--card-text-color);
     --card-text-color: light-dark(var(--color-violet-desaturated-90, #180e30), var(--color-violet-desaturated-0, #f2f0f8));
     --card-text-color-selected: light-dark(var(--color-violet-desaturated-90, #180e30), var(--color-violet-desaturated-0, #f2f0f8));
     --card-subtitle-text-color: light-dark(var(--color-violet-60), var(--color-violet-20));
-    --card-icon-bg: light-dark(var(--color-violet-0), var(--color-white-alpha-10));
-    --button-icon-color: var(--card-text-color);
-
-    /* TODO: Bug 2033070 - remove these media queries after Nova launch */
-    @media not -moz-pref("browser.nova.enabled") {
-      /* using linear gradient for text effect */
-      --header-bg-image: light-dark(linear-gradient(91deg, #7630c0 22.04%, #5c66ee 78.7%), linear-gradient(65deg, #9165ff 18.85%, #d8c9ff 78.79%));
-      --card-bg: light-dark(var(--color-white-alpha-50), var(--color-gray-80));
-      --card-bg-hover: var(--background-color-box);
-      @media not (prefers-contrast) {
-        --card-border-color: light-dark(var(--color-violet-10), var(--color-white-alpha-30));
-      }
-      --card-border-color-hover: var(--color-violet-20);
-      --button-background-color-primary: light-dark(var(--aiwindow-gradient-button), var(--aiwindow-gradient-button-dark));
-      --button-text-color-primary: light-dark(var(--color-white), #fbfbfe);
-      --button-text-color-primary-hover: var(--button-text-color-primary);
-      --button-text-color-primary-selected: var(--button-text-color-primary);
-      --button-text-color-primary-active: var(--button-text-color-primary);
-      --card-border-color-gradient: var(--smartwindow-border-color-gradient);
+    --card-icon-bg: light-dark(var(--color-violet-0), color-mix(in srgb, var(--color-violet-40) 25%, transparent));
+    --card-bg: light-dark(var(--color-white), var(--color-gray-75));
+    --card-bg-hover: var(--card-bg);
+    @media not (prefers-contrast) {
+      --card-border-color: light-dark(var(--color-violet-desaturated-20), var(--color-violet-desaturated-50));
     }
-
-    /* TODO: Bug 2033070 - remove these media queries after Nova launch */
-    @media -moz-pref("browser.nova.enabled") {
-      --header-bg-image: light-dark(
-        linear-gradient(270deg, var(--color-violet-40) 11.55%, var(--color-violet-60) 90.5%),
-        linear-gradient(270deg, var(--color-violet-30) 11.55%, var(--color-violet-50) 90.5%)
-      );
-      --card-bg: light-dark(var(--color-white), var(--color-gray-75));
-      --card-bg-hover: var(--card-bg);
-      @media not (prefers-contrast) {
-        --card-border-color: light-dark(var(--color-violet-desaturated-20), var(--color-violet-desaturated-50));
-      }
-      --card-border-color-hover: var(--color-violet-desaturated-30);
-      --card-icon-bg: light-dark(var(--color-violet-0), color-mix(in srgb, var(--color-violet-40) 25%, transparent));
-      --card-border-color-gradient: linear-gradient(244deg, var(--color-orange-30) 14.32%, var(--color-pink-30) 28.57%, var(--color-violet-40) 59.95%);
-    }
+    --card-border-color-hover: var(--color-violet-desaturated-30);
+    --card-border-color-gradient: linear-gradient(244deg, var(--color-orange-30) 14.32%, var(--color-pink-30) 28.57%, var(--color-violet-40) 59.95%);
   }
 
   @media (forced-colors) {
@@ -91,14 +68,6 @@
     letter-spacing: -0.3px;
     cursor: pointer;
 
-    /* TODO: Bug 2033070 - remove these media queries after Nova launch */
-    @media not -moz-pref("browser.nova.enabled") {
-      border: none;
-      border-radius: var(--border-radius-medium);
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-paired-color-tokens -- custom gradient per Figma design; the button's text color comes from its default styles */
-      background-image: var(--button-background-color-primary);
-    }
-
     &:disabled {
       cursor: default;
     }
@@ -117,11 +86,6 @@
     -moz-context-properties: fill;
     fill: var(--button-icon-color);
     cursor: pointer;
-
-    /* TODO: Bug 2033070 - remove these media queries after Nova launch */
-    @media not -moz-pref("browser.nova.enabled") {
-      background-color: var(--card-border-color);
-    }
 
     &:dir(rtl) {
       background-image: url("chrome://browser/skin/forward.svg");
@@ -393,17 +357,6 @@
       margin-block 0.4s ease,
       box-shadow 0.4s ease;
     width: 100%;
-
-    /* TODO: Bug 2033070 - remove these media queries after Nova launch */
-    @media not -moz-pref("browser.nova.enabled") {
-      /* outline color is the button background color, which is a gradient for MVP
-      and doesn't work on outline */
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector */
-      &:has(.input:focus-visible) {
-        outline: var(--focus-outline-width) solid var(--focus-outline-color);
-        outline-offset: var(--focus-outline-offset);
-      }
-    }
 
     /* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector */
     &:hover:not(:has(.selected)) {
