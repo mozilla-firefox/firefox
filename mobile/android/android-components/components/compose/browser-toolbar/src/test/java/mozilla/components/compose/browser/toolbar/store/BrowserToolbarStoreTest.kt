@@ -6,7 +6,7 @@ package mozilla.components.compose.browser.toolbar.store
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.random.Random
-import mozilla.components.compose.browser.toolbar.BrowserToolbarCFR
+import mozilla.components.compose.browser.toolbar.BrowserToolbarCfr
 import mozilla.components.compose.browser.toolbar.R
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButtonRes
 import mozilla.components.compose.browser.toolbar.concept.PageOrigin
@@ -363,14 +363,14 @@ class BrowserToolbarStoreTest {
         assertNull(store.state.displayState.cfr)
 
         val cfr =
-            BrowserToolbarCFR(
+            BrowserToolbarCfr(
                 tag = "test-cfr",
                 enabled = true,
                 title = 1,
                 description = 2,
             )
 
-        store.dispatch(BrowserDisplayToolbarAction.ToolbarCFRShown(cfr))
+        store.dispatch(BrowserDisplayToolbarAction.ToolbarCfrShown(cfr))
 
         assertEquals(cfr, store.state.displayState.cfr)
     }
@@ -378,7 +378,7 @@ class BrowserToolbarStoreTest {
     @Test
     fun `WHEN a toolbar CFR is removed THEN the display state CFR is set to null`() {
         val cfr =
-            BrowserToolbarCFR(
+            BrowserToolbarCfr(
                 tag = "test-cfr",
                 enabled = true,
                 title = 1,
@@ -387,7 +387,7 @@ class BrowserToolbarStoreTest {
         val store = BrowserToolbarStore(initialState = BrowserToolbarState(displayState = DisplayState(cfr = cfr)))
         assertEquals(cfr, store.state.displayState.cfr)
 
-        store.dispatch(BrowserDisplayToolbarAction.ToolbarCFRDismissed("test-cfr"))
+        store.dispatch(BrowserDisplayToolbarAction.ToolbarCfrDismissed("test-cfr"))
 
         assertNull(store.state.displayState.cfr)
     }

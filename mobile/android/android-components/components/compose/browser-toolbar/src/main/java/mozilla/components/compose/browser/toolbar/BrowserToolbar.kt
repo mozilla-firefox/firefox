@@ -44,7 +44,7 @@ import mozilla.components.lib.state.ext.observeAsComposableState
  * [BrowserDisplayToolbar] and [BrowserEditToolbar] composables.
  *
  * @param store The [BrowserToolbarStore] to observe the UI state from.
- * @param cfr The [BrowserToolbarCFR] to hold properties of Toolbar's CFR.
+ * @param cfr The [BrowserToolbarCfr] to hold properties of Toolbar's CFR.
  * @property useMinimalBottomToolbarWhenEnteringText Whether to show a smaller height addressbar with just the URL when
  *   using a bottom toolbar and the user is entering text in a website.
  * @param browserActionsColor Optional `onSurface` color override applied only to the display toolbar's browser actions
@@ -54,7 +54,7 @@ import mozilla.components.lib.state.ext.observeAsComposableState
 @Composable
 fun BrowserToolbar(
     store: BrowserToolbarStore,
-    cfr: BrowserToolbarCFR? = null,
+    cfr: BrowserToolbarCfr? = null,
     useMinimalBottomToolbarWhenEnteringText: Boolean = false,
     browserActionsColor: Color? = null,
     showDivider: Boolean = true,
@@ -116,7 +116,7 @@ fun BrowserToolbar(
                         Bottom -> IndicatorDirection.DOWN
                     },
                 onCFRDismissed = {
-                    store.dispatch(BrowserDisplayToolbarAction.ToolbarCFRDismissed(tag = cfr.tag))
+                    store.dispatch(BrowserDisplayToolbarAction.ToolbarCfrDismissed(tag = cfr.tag))
                 },
                 modifier = Modifier,
             ) {
@@ -131,7 +131,7 @@ fun BrowserToolbar(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DisplayToolbarWithCFR(
-    cfr: BrowserToolbarCFR,
+    cfr: BrowserToolbarCfr,
     indicatorDirection: IndicatorDirection,
     onCFRDismissed: (tag: String) -> Unit,
     modifier: Modifier = Modifier,

@@ -14,26 +14,26 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.lang.ref.WeakReference
-import mozilla.components.compose.cfr.CFRPopup.IndicatorDirection
-import mozilla.components.compose.cfr.CFRPopup.PopupAlignment
+import mozilla.components.compose.cfr.CfrPopup.IndicatorDirection
+import mozilla.components.compose.cfr.CfrPopup.PopupAlignment
 
-/** The background painted in the [CFRPopup]. */
-sealed interface CFRPopupBackground {
+/** The background painted in the [CfrPopup]. */
+sealed interface CfrPopupBackground {
 
     /** One or more [colors] painted as a linear gradient. A single color renders as a solid fill. */
-    data class Colors(val colors: List<Int>) : CFRPopupBackground
+    data class Colors(val colors: List<Int>) : CfrPopupBackground
 
     /** A [brush] painted directly as the background. */
-    data class Gradient(val brush: Brush) : CFRPopupBackground
+    data class Gradient(val brush: Brush) : CfrPopupBackground
 }
 
 /**
- * Properties used to customize the behavior of a [CFRPopup].
+ * Properties used to customize the behavior of a [CfrPopup].
  *
- * @property popupWidth Width of the popup. Defaults to [CFRPopup.DEFAULT_WIDTH]. To be used as maximum width when
+ * @property popupWidth Width of the popup. Defaults to [CfrPopup.DEFAULT_WIDTH]. To be used as maximum width when
  *   alignment is set to [PopupAlignment.BODY_CENTERED_IN_SCREEN].
  * @property popupAlignment Where in relation to it's anchor should the popup be placed.
- * @property popupBodyColors The [CFRPopupBackground] painted in the popup.
+ * @property popupBodyColors The [CfrPopupBackground] painted in the popup.
  * @property popupVerticalOffset Vertical distance between the indicator arrow and the anchor. This only applies if
  *   [overlapAnchor] is `false`.
  * @property dismissButtonColor The tint color that should be applied to the dismiss button.
@@ -51,53 +51,53 @@ sealed interface CFRPopupBackground {
  *   middle of the anchor.
  * @property popupStartOffset Maximum distance between the popup and anchor start.
  */
-class CFRPopupProperties(
-    val popupWidth: Dp = CFRPopup.DEFAULT_WIDTH.dp,
+class CfrPopupProperties(
+    val popupWidth: Dp = CfrPopup.DEFAULT_WIDTH.dp,
     val popupAlignment: PopupAlignment = PopupAlignment.BODY_TO_ANCHOR_CENTER,
-    val popupBodyColors: CFRPopupBackground = CFRPopupBackground.Colors(listOf(Color.Blue.toArgb())),
-    val popupVerticalOffset: Dp = CFRPopup.DEFAULT_VERTICAL_OFFSET.dp,
+    val popupBodyColors: CfrPopupBackground = CfrPopupBackground.Colors(listOf(Color.Blue.toArgb())),
+    val popupVerticalOffset: Dp = CfrPopup.DEFAULT_VERTICAL_OFFSET.dp,
     val showDismissButton: Boolean = true,
     val dismissButtonColor: Int = Color.Black.toArgb(),
     val dismissOnBackPress: Boolean = true,
     val dismissOnClickOutside: Boolean = true,
     val overlapAnchor: Boolean = false,
     val indicatorDirection: IndicatorDirection = IndicatorDirection.UP,
-    val indicatorArrowStartOffset: Dp = CFRPopup.DEFAULT_INDICATOR_START_OFFSET.dp,
-    val popupStartOffset: Dp = CFRPopup.DEFAULT_EXTRA_HORIZONTAL_PADDING.dp,
+    val indicatorArrowStartOffset: Dp = CfrPopup.DEFAULT_INDICATOR_START_OFFSET.dp,
+    val popupStartOffset: Dp = CfrPopup.DEFAULT_EXTRA_HORIZONTAL_PADDING.dp,
 )
 
 /**
  * CFR - Contextual Feature Recommendation popup.
  *
  * @param anchor [View] that will serve as the anchor of the popup and serve as lifecycle owner for this popup also.
- * @param properties [CFRPopupProperties] allowing to customize the popup appearance and behavior.
+ * @param properties [CfrPopupProperties] allowing to customize the popup appearance and behavior.
  * @param onDismiss Callback for when the popup is dismissed indicating also if the dismissal was explicit - by tapping
  *   the "X" button or not.
  * @param title Optional [Text] composable to show just above the popup text.
  * @param text [Text] already styled and ready to be shown in the popup.
  * @param action Optional other composable to show just below the popup text.
  */
-class CFRPopup(
+class CfrPopup(
     @get:VisibleForTesting internal val anchor: View,
-    @get:VisibleForTesting internal val properties: CFRPopupProperties,
+    @get:VisibleForTesting internal val properties: CfrPopupProperties,
     @get:VisibleForTesting internal val onDismiss: (Boolean) -> Unit = {},
     @get:VisibleForTesting internal val title: @Composable (() -> Unit)? = null,
     @get:VisibleForTesting internal val text: @Composable (() -> Unit),
     @get:VisibleForTesting internal val action: @Composable (() -> Unit) = {},
 ) {
-    // This is just a facade for the CFRPopupFullScreenLayout composable offering a cleaner API.
+    // This is just a facade for the CfrPopupFullscreenLayout composable offering a cleaner API.
 
-    @VisibleForTesting internal var popup: WeakReference<CFRPopupFullscreenLayout>? = null
+    @VisibleForTesting internal var popup: WeakReference<CfrPopupFullscreenLayout>? = null
 
     /**
      * Construct and display a styled CFR popup shown at the coordinates of [anchor]. This popup will be dismissed when
-     * the user clicks on the "x" button or based on other user actions with such behavior set in [CFRPopupProperties].
+     * the user clicks on the "x" button or based on other user actions with such behavior set in [CfrPopupProperties].
      */
     fun show() {
         anchor.post {
             // When we're in this Runnable, the 'show' method might have been called right before
             // the activity is no longer attached to the WindowManager. When we get to calling
-            // the CFRPopupFullscreenLayout#show method below, we are now trying to attach the View
+            // the CfrPopupFullscreenLayout#show method below, we are now trying to attach the View
             // with the WindowManager that has an unusable Activity.
             //
             // To protect against this, within this same Runnable, we check if the anchor view is
@@ -108,7 +108,7 @@ class CFRPopup(
                 return@post
             }
 
-            CFRPopupFullscreenLayout(
+            CfrPopupFullscreenLayout(
                     anchor = anchor,
                     properties = properties,
                     onDismiss = onDismiss,
@@ -159,7 +159,7 @@ class CFRPopup(
         INDICATOR_CENTERED_IN_ANCHOR,
 
         /**
-         * If the popup doesn't have enough space to expand to its full [CFRPopupProperties.popupWidth], it will be
+         * If the popup doesn't have enough space to expand to its full [CfrPopupProperties.popupWidth], it will be
          * centred in the screen. If the popup does have enough space, it defaults to [INDICATOR_CENTERED_IN_ANCHOR].
          * Recommended to be used when the popup text is very long.
          */

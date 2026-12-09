@@ -6,20 +6,6 @@
     <ID>BracesOnIfStatements:FullDisplayToolbar.kt$if</ID>
     <ID>BracesOnIfStatements:ParentBrowserMenuItem.kt$ParentBrowserMenuItem$if</ID>
     <ID>ClassAcronymCasing:AMOAddonsProvider.kt$AMOAddonsProvider : AddonsProvider</ID>
-    <ID>ClassAcronymCasing:BrowserToolbarAction.kt$BrowserDisplayToolbarAction$ToolbarCFRDismissed : BrowserDisplayToolbarAction</ID>
-    <ID>ClassAcronymCasing:BrowserToolbarAction.kt$BrowserDisplayToolbarAction$ToolbarCFRShown : BrowserDisplayToolbarAction</ID>
-    <ID>ClassAcronymCasing:BrowserToolbarCFR.kt$BrowserToolbarCFR</ID>
-    <ID>ClassAcronymCasing:CFRPopup.kt$CFRPopup</ID>
-    <ID>ClassAcronymCasing:CFRPopup.kt$CFRPopupBackground</ID>
-    <ID>ClassAcronymCasing:CFRPopup.kt$CFRPopupProperties</ID>
-    <ID>ClassAcronymCasing:CFRPopupFullscreenLayout.kt$CFRPopupFullscreenLayout : AbstractComposeViewViewRootForInspector</ID>
-    <ID>ClassAcronymCasing:CFRPopupShape.kt$CFRPopupShape : Shape</ID>
-    <ID>ClassAcronymCasing:CFRTooltip.kt$CFRBackground</ID>
-    <ID>ClassAcronymCasing:CFRTooltip.kt$CFRColors</ID>
-    <ID>ClassAcronymCasing:CFRTooltip.kt$CFRDefaults</ID>
-    <ID>ClassAcronymCasing:CFRTooltip.kt$CFRPositionProvider : PopupPositionProvider</ID>
-    <ID>ClassAcronymCasing:CFRTooltip.kt$CFRPositionProviderImpl : CFRPositionProvider</ID>
-    <ID>ClassAcronymCasing:CFRTooltip.kt$CFRShape : Shape</ID>
     <ID>ClassAcronymCasing:CreditCardUtils.kt$CreditCardIIN</ID>
     <ID>ClassAcronymCasing:HitResult.kt$HitResult$AUDIO : HitResult</ID>
     <ID>ClassAcronymCasing:HitResult.kt$HitResult$EMAIL : HitResult</ID>

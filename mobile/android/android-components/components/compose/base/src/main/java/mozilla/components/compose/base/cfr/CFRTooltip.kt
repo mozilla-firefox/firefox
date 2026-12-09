@@ -89,7 +89,7 @@ typealias CFRState = TooltipState
 typealias CFRScope = TooltipScope
 
 /**
- * Create and remember [CFRPositionProvider] for [CFRTooltip]
+ * Create and remember [CfrPositionProvider] for [CFRTooltip]
  *
  * @param indicatorDirection The direction of the CFR indicator
  * @param spacingBetweenCfrAndAnchor Spacing between CFR tooltip and the anchor. Defaults to `4.dp`
@@ -98,10 +98,10 @@ typealias CFRScope = TooltipScope
 fun rememberCFRPositionProvider(
     indicatorDirection: IndicatorDirection,
     spacingBetweenCfrAndAnchor: Dp = 4.dp,
-): CFRPositionProvider {
+): CfrPositionProvider {
     val anchorSpacing = with(LocalDensity.current) { spacingBetweenCfrAndAnchor.roundToPx() }
     return remember(anchorSpacing, indicatorDirection) {
-        CFRPositionProviderImpl(
+        CfrPositionProviderImpl(
             indicatorDirection,
             anchorSpacing,
         )
@@ -136,7 +136,7 @@ fun CFRTooltip(
     cfr: @Composable CFRScope.() -> Unit,
     state: CFRState,
     modifier: Modifier = Modifier,
-    positionProvider: CFRPositionProvider = rememberCFRPositionProvider(IndicatorDirection.UP),
+    positionProvider: CfrPositionProvider = rememberCFRPositionProvider(IndicatorDirection.UP),
     onDismissRequest: (() -> Unit)? = null,
     focusable: Boolean = true,
     enableUserInput: Boolean = true,
@@ -172,11 +172,11 @@ fun CFRScope.CFR(
     title: (@Composable () -> Unit)? = null,
     showDismissButton: Boolean = true,
     onDismiss: () -> Unit = {},
-    colors: CFRColors = CFRDefaults.colors(),
+    colors: CfrColors = CfrDefaults.colors(),
     text: @Composable () -> Unit,
 ) {
-    val indicatorShape: Shape = CFRDefaults.cfrIndicatorShape()
-    val containerShape: Shape = CFRDefaults.cfrShape()
+    val indicatorShape: Shape = CfrDefaults.cfrIndicatorShape()
+    val containerShape: Shape = CfrDefaults.cfrShape()
 
     // a significant portion of this code was adapted from
     // https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt;l=398;drc=fdebffc9bad9af1be191ef8a8dd422d1ec34ee8a
@@ -186,13 +186,13 @@ fun CFRScope.CFR(
 
     val resolvedShape: Shape =
         remember(containerShape, indicatorShape) {
-            CFRShape(transformationMatrix, containerShape, indicatorShape)
+            CfrShape(transformationMatrix, containerShape, indicatorShape)
         }
 
     val backgroundBrush =
         when (val background = colors.background) {
-            is CFRBackground.Gradient -> background.brush
-            is CFRBackground.Colors ->
+            is CfrBackground.Gradient -> background.brush
+            is CfrBackground.Colors ->
                 Brush.linearGradient(
                     colors = background.colors,
                     start = Offset(Float.POSITIVE_INFINITY, 0f),
@@ -207,7 +207,7 @@ fun CFRScope.CFR(
                     density = density,
                     windowContainerSize = windowContainerSize,
                     getAnchorLayoutCoordinates = { obtainAnchorBounds() },
-                    positionProvider = obtainPositionProvider() as CFRPositionProvider,
+                    positionProvider = obtainPositionProvider() as CfrPositionProvider,
                 )
                 .then(modifier)
                 .sizeIn(
@@ -234,7 +234,7 @@ private fun CFRContentLayout(
     title: (@Composable () -> Unit)? = null,
     showDismissButton: Boolean,
     onDismiss: () -> Unit,
-    colors: CFRColors,
+    colors: CfrColors,
     text: @Composable () -> Unit,
 ) {
     Row(modifier) {
@@ -286,7 +286,7 @@ private fun Modifier.layoutIndicator(
     density: Density,
     windowContainerSize: IntSize,
     getAnchorLayoutCoordinates: MeasureScope.() -> LayoutCoordinates?,
-    positionProvider: CFRPositionProvider,
+    positionProvider: CfrPositionProvider,
 ): Modifier =
     this.layout { measurables, constraints ->
         val placeable = measurables.measure(constraints)
@@ -374,7 +374,7 @@ private fun calculateIndicatorYPositionForUpDirection(
     }
 
 private fun PopupPositionProvider.tooltipAnchorSpacing(density: Density): Int {
-    return (this as? CFRPositionProviderImpl)?.cfrAnchorSpacing ?: with(density) { 4.dp.roundToPx() }
+    return (this as? CfrPositionProviderImpl)?.cfrAnchorSpacing ?: with(density) { 4.dp.roundToPx() }
 }
 
 internal fun indicatorX(tooltipWidth: Float, screenWidthPx: Int, anchorBounds: Rect): Float {
@@ -406,7 +406,7 @@ internal fun indicatorX(tooltipWidth: Float, screenWidthPx: Int, anchorBounds: R
 }
 
 /** Shape that combines the tooltip container shape with an indicator shape, transformed by [transformationMatrix]. */
-private class CFRShape(
+private class CfrShape(
     private val transformationMatrix: MutableState<Matrix>,
     private val cfrContainerShape: Shape,
     private val indicatorShape: Shape,
@@ -447,7 +447,7 @@ private class CFRShape(
 }
 
 /** The [PopupPositionProvider] for CFRs that helps us place it correctly for the anchor */
-sealed interface CFRPositionProvider : PopupPositionProvider {
+sealed interface CfrPositionProvider : PopupPositionProvider {
 
     /** The [IndicatorDirection] for the CFR */
     val indicatorDirection: IndicatorDirection
@@ -456,10 +456,10 @@ sealed interface CFRPositionProvider : PopupPositionProvider {
     val cfrAnchorSpacing: Int
 }
 
-private class CFRPositionProviderImpl(
+private class CfrPositionProviderImpl(
     override val indicatorDirection: IndicatorDirection,
     override val cfrAnchorSpacing: Int,
-) : CFRPositionProvider {
+) : CfrPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
@@ -545,33 +545,33 @@ private val CFR_MIN_HEIGHT = 24.dp
 // endregion
 
 /** The background painted in the [CFR]. */
-sealed interface CFRBackground {
+sealed interface CfrBackground {
 
     /** One or more [colors] painted as a linear gradient. A single color renders as a solid fill. */
-    data class Colors(val colors: List<Color>) : CFRBackground
+    data class Colors(val colors: List<Color>) : CfrBackground
 
     /** A [brush] painted directly as the background. */
-    data class Gradient(val brush: Brush) : CFRBackground
+    data class Gradient(val brush: Brush) : CfrBackground
 }
 
 /**
  * Color configuration for [CFR].
  *
- * @property background The [CFRBackground] painted in the CFR content.
+ * @property background The [CfrBackground] painted in the CFR content.
  * @property contentColor Color for the main text.
  * @property titleContentColor Color for the title text.
  * @property dismissButtonColor Tint for the dismiss "X" icon.
  */
 @Immutable
-data class CFRColors(
-    val background: CFRBackground,
+data class CfrColors(
+    val background: CfrBackground,
     val contentColor: Color,
     val titleContentColor: Color,
     val dismissButtonColor: Color,
 )
 
 /** Default values for CFRs */
-object CFRDefaults {
+object CfrDefaults {
 
     /** The indicator shape for the CFR. Defaults to a caret */
     @OptIn(ExperimentalMaterial3Api::class)
@@ -589,12 +589,12 @@ object CFRDefaults {
     /** Default colors for the CFR */
     @Composable
     fun colors(
-        background: CFRBackground = CFRBackground.Gradient(brush = AcornTheme.gradients.cfr.brush),
+        background: CfrBackground = CfrBackground.Gradient(brush = AcornTheme.gradients.cfr.brush),
         contentColor: Color = Color.White,
         titleContentColor: Color = Color.White,
         dismissButtonColor: Color = Color.White,
     ) =
-        CFRColors(
+        CfrColors(
             background = background,
             contentColor = contentColor,
             titleContentColor = titleContentColor,

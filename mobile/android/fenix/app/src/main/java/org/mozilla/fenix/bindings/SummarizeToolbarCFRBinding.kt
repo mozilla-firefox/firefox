@@ -16,7 +16,7 @@ import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.store.BrowserStore
-import mozilla.components.compose.browser.toolbar.BrowserToolbarCFR
+import mozilla.components.compose.browser.toolbar.BrowserToolbarCfr
 import mozilla.components.compose.browser.toolbar.store.BrowserDisplayToolbarAction
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarStore
 import mozilla.components.lib.state.helpers.AbstractBinding
@@ -72,9 +72,9 @@ class SummarizeToolbarCFRBinding(
                 val existingEnabledCfr = browserToolbarStore.state.displayState.cfr?.enabled ?: false
                 if (summarizable && !existingEnabledCfr) {
                     browserToolbarStore.dispatch(
-                        BrowserDisplayToolbarAction.ToolbarCFRShown(
+                        BrowserDisplayToolbarAction.ToolbarCfrShown(
                             cfr =
-                                BrowserToolbarCFR(
+                                BrowserToolbarCfr(
                                     tag = CFR_TAG_SHAKE_TO_SUMMARIZE,
                                     enabled = true,
                                     title = null,
@@ -109,7 +109,7 @@ class SummarizeToolbarCFRBinding(
         val shakeToSummarizeCfrTag = browserToolbarStore.state.displayState.cfr?.tag
         if (shakeToSummarizeCfrTag == CFR_TAG_SHAKE_TO_SUMMARIZE) {
             browserToolbarStore.dispatch(
-                action = BrowserDisplayToolbarAction.ToolbarCFRDismissed(shakeToSummarizeCfrTag)
+                action = BrowserDisplayToolbarAction.ToolbarCfrDismissed(shakeToSummarizeCfrTag)
             )
         }
     }

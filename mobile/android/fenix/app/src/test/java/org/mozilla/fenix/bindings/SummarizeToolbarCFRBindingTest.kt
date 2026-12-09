@@ -10,8 +10,8 @@ import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.ReaderState
 import mozilla.components.browser.state.state.createTab
 import mozilla.components.browser.state.store.BrowserStore
-import mozilla.components.compose.browser.toolbar.BrowserToolbarCFR
-import mozilla.components.compose.browser.toolbar.store.BrowserDisplayToolbarAction.ToolbarCFRShown
+import mozilla.components.compose.browser.toolbar.BrowserToolbarCfr
+import mozilla.components.compose.browser.toolbar.store.BrowserDisplayToolbarAction.ToolbarCfrShown
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarAction
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarState
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarStore
@@ -45,7 +45,7 @@ class SummarizeToolbarCFRBindingTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             val expectedAddedCfr =
-                BrowserToolbarCFR(
+                BrowserToolbarCfr(
                     tag = SummarizeToolbarCFRBinding.CFR_TAG_SHAKE_TO_SUMMARIZE,
                     enabled = true,
                     title = null,
@@ -53,7 +53,7 @@ class SummarizeToolbarCFRBindingTest {
                 )
             assertEquals(
                 expectedAddedCfr,
-                actions.filterIsInstance<ToolbarCFRShown>().first().cfr,
+                actions.filterIsInstance<ToolbarCfrShown>().first().cfr,
             )
         }
 
@@ -93,7 +93,7 @@ class SummarizeToolbarCFRBindingTest {
 
             assertTrue(
                 "Expected that the ToolbarCFRAdded action is not dispatched. " + "Recorded actions are: $actions",
-                actions.filterIsInstance<ToolbarCFRShown>().isEmpty(),
+                actions.filterIsInstance<ToolbarCfrShown>().isEmpty(),
             )
         }
 
@@ -128,7 +128,7 @@ class SummarizeToolbarCFRBindingTest {
 
             assertTrue(
                 "Expected that the ToolbarCFRAdded action is not dispatched. " + "Recorded actions are: $actions",
-                actions.filterIsInstance<ToolbarCFRShown>().isEmpty(),
+                actions.filterIsInstance<ToolbarCfrShown>().isEmpty(),
             )
         }
 
@@ -155,7 +155,7 @@ class SummarizeToolbarCFRBindingTest {
 
             assertTrue(
                 "Expected that the ToolbarCFRAdded action is not dispatched. " + "Recorded actions are: $actions",
-                actions.filterIsInstance<ToolbarCFRShown>().isEmpty(),
+                actions.filterIsInstance<ToolbarCfrShown>().isEmpty(),
             )
         }
 
@@ -188,7 +188,7 @@ class SummarizeToolbarCFRBindingTest {
 
             assertTrue(
                 "Expected that the ToolbarCFRAdded action is not dispatched. " + "Recorded actions are: $actions",
-                actions.filterIsInstance<ToolbarCFRShown>().isEmpty(),
+                actions.filterIsInstance<ToolbarCfrShown>().isEmpty(),
             )
         }
 
@@ -225,7 +225,7 @@ class SummarizeToolbarCFRBindingTest {
 
             assertTrue(
                 "Expected that the ToolbarCFRAdded action is not dispatched. " + "Recorded actions are: $actions",
-                actions.filterIsInstance<ToolbarCFRShown>().isEmpty(),
+                actions.filterIsInstance<ToolbarCfrShown>().isEmpty(),
             )
         }
 
@@ -233,7 +233,7 @@ class SummarizeToolbarCFRBindingTest {
     fun `GIVEN another cfr is already active WHEN tab becomes eligible THEN cfr is not shown`() =
         runTest(testDispatcher) {
             val existingCfr =
-                BrowserToolbarCFR(
+                BrowserToolbarCfr(
                     tag = "existing-tag",
                     enabled = true,
                     title = null,
@@ -255,7 +255,7 @@ class SummarizeToolbarCFRBindingTest {
 
             assertTrue(
                 "Expected that the ToolbarCFRAdded action is not dispatched. " + "Recorded actions are: $actions",
-                actions.filterIsInstance<ToolbarCFRShown>().isEmpty(),
+                actions.filterIsInstance<ToolbarCfrShown>().isEmpty(),
             )
         }
 
@@ -282,7 +282,7 @@ class SummarizeToolbarCFRBindingTest {
 
             assertTrue(
                 "Expected that the ToolbarCFRAdded action is not dispatched. " + "Recorded actions are: $actions",
-                actions.filterIsInstance<ToolbarCFRShown>().isEmpty(),
+                actions.filterIsInstance<ToolbarCfrShown>().isEmpty(),
             )
         }
 

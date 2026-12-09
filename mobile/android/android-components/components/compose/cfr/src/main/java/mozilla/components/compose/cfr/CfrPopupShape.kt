@@ -27,8 +27,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
-import mozilla.components.compose.cfr.CFRPopup.IndicatorDirection.DOWN
-import mozilla.components.compose.cfr.CFRPopup.IndicatorDirection.UP
+import mozilla.components.compose.cfr.CfrPopup.IndicatorDirection.DOWN
+import mozilla.components.compose.cfr.CfrPopup.IndicatorDirection.UP
 
 /** How wide the base of the indicator should be in relation with the indicator's height. */
 private const val INDICATOR_BASE_TO_HEIGHT_RATIO = 2f
@@ -42,8 +42,8 @@ private const val INDICATOR_BASE_TO_HEIGHT_RATIO = 2f
  * @param cornerRadius The radius of the popup's corners. If [indicatorArrowStartOffset] is `0` then the top-start
  *   corner will not be rounded.
  */
-class CFRPopupShape(
-    private val indicatorDirection: CFRPopup.IndicatorDirection,
+class CfrPopupShape(
+    private val indicatorDirection: CfrPopup.IndicatorDirection,
     private val indicatorArrowStartOffset: Dp,
     private val indicatorArrowHeight: Dp,
     private val cornerRadius: Dp,
@@ -263,7 +263,7 @@ private fun CFRPopupBelowShapePreview() {
             Modifier.height(100.dp)
                 .width(200.dp)
                 .background(
-                    shape = CFRPopupShape(UP, 10.dp, 10.dp, 10.dp),
+                    shape = CfrPopupShape(UP, 10.dp, 10.dp, 10.dp),
                     brush =
                         Brush.linearGradient(
                             colors = listOf(Color.Cyan, Color.Blue),
@@ -291,7 +291,7 @@ private fun CFRPopupAboveShapePreview() {
             Modifier.height(100.dp)
                 .width(200.dp)
                 .background(
-                    shape = CFRPopupShape(DOWN, 10.dp, 10.dp, 10.dp),
+                    shape = CfrPopupShape(DOWN, 10.dp, 10.dp, 10.dp),
                     brush =
                         Brush.linearGradient(
                             colors = listOf(Color.Cyan, Color.Blue),

@@ -35,17 +35,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.theme.AcornTheme
-import mozilla.components.compose.cfr.CFRPopup.IndicatorDirection.DOWN
-import mozilla.components.compose.cfr.CFRPopup.IndicatorDirection.UP
+import mozilla.components.compose.cfr.CfrPopup.IndicatorDirection.DOWN
+import mozilla.components.compose.cfr.CfrPopup.IndicatorDirection.UP
 import mozilla.components.ui.icons.R as iconsR
 
 private const val DISMISS_ICON_UP_INDICATOR_OFFSET = 9
 
 /**
- * Complete content of the popup. [CFRPopupShape] with a gradient background containing [text] and a dismiss ("X")
+ * Complete content of the popup. [CfrPopupShape] with a gradient background containing [text] and a dismiss ("X")
  * button.
  *
- * @param popupBodyColors The [CFRPopupBackground] painted in the popup.
+ * @param popupBodyColors The [CfrPopupBackground] painted in the popup.
  * @param showDismissButton Whether to show the dismiss button in the popup.
  * @param dismissButtonColor The tint color that should be applied to the dismiss button.
  * @param indicatorDirection The direction the indicator arrow is pointing to.
@@ -53,7 +53,7 @@ private const val DISMISS_ICON_UP_INDICATOR_OFFSET = 9
  *   enough space this could automatically be overridden up to 0.
  * @param onDismiss Callback for when the popup is dismissed indicating also if the dismissal was explicit - by tapping
  *   the "X" button or not.
- * @param popupWidth Width of the popup. Defaults to [CFRPopup.DEFAULT_WIDTH]. To be used as maximum width when
+ * @param popupWidth Width of the popup. Defaults to [CfrPopup.DEFAULT_WIDTH]. To be used as maximum width when
  *   alignment is set to [PopupAlignment.BODY_CENTERED_IN_SCREEN].
  * @param title Optional [Text] composable to show just above the popup text.
  * @param text [Text] already styled and ready to be shown in the popup.
@@ -62,29 +62,29 @@ private const val DISMISS_ICON_UP_INDICATOR_OFFSET = 9
 @Composable
 @Suppress("LongMethod", "CognitiveComplexMethod")
 fun CFRPopupContent(
-    popupBodyColors: CFRPopupBackground,
+    popupBodyColors: CfrPopupBackground,
     showDismissButton: Boolean,
     dismissButtonColor: Int,
-    indicatorDirection: CFRPopup.IndicatorDirection,
+    indicatorDirection: CfrPopup.IndicatorDirection,
     indicatorArrowStartOffset: Dp,
     onDismiss: (Boolean) -> Unit,
-    popupWidth: Dp = CFRPopup.DEFAULT_WIDTH.dp,
+    popupWidth: Dp = CfrPopup.DEFAULT_WIDTH.dp,
     title: @Composable (() -> Unit)? = null,
     text: @Composable (() -> Unit),
     action: @Composable (() -> Unit) = {},
 ) {
     val popupShape =
-        CFRPopupShape(
+        CfrPopupShape(
             indicatorDirection,
             indicatorArrowStartOffset,
-            CFRPopup.DEFAULT_INDICATOR_HEIGHT.dp,
-            CFRPopup.DEFAULT_CORNER_RADIUS.dp,
+            CfrPopup.DEFAULT_INDICATOR_HEIGHT.dp,
+            CfrPopup.DEFAULT_CORNER_RADIUS.dp,
         )
 
     val brush =
         when (popupBodyColors) {
-            is CFRPopupBackground.Gradient -> popupBodyColors.brush
-            is CFRPopupBackground.Colors ->
+            is CfrPopupBackground.Gradient -> popupBodyColors.brush
+            is CfrPopupBackground.Colors ->
                 Brush.linearGradient(
                     colors = popupBodyColors.colors.map { Color(it) },
                     end = Offset(0f, Float.POSITIVE_INFINITY),
@@ -92,7 +92,7 @@ fun CFRPopupContent(
                 )
         }
 
-    Box(modifier = Modifier.width(popupWidth + CFRPopup.DEFAULT_EXTRA_HORIZONTAL_PADDING.dp)) {
+    Box(modifier = Modifier.width(popupWidth + CfrPopup.DEFAULT_EXTRA_HORIZONTAL_PADDING.dp)) {
         Surface(
             color = Color.Transparent,
             // Need to override the default RectangleShape to avoid casting shadows for that shape.
@@ -108,13 +108,13 @@ fun CFRPopupContent(
         ) {
             val topIndicatorHeight =
                 if (indicatorDirection == UP) {
-                    CFRPopup.DEFAULT_INDICATOR_HEIGHT.dp
+                    CfrPopup.DEFAULT_INDICATOR_HEIGHT.dp
                 } else {
                     0.dp
                 }
             val bottomIndicatorHeight =
                 if (indicatorDirection == DOWN) {
-                    CFRPopup.DEFAULT_INDICATOR_HEIGHT.dp
+                    CfrPopup.DEFAULT_INDICATOR_HEIGHT.dp
                 } else {
                     0.dp
                 }
@@ -184,11 +184,11 @@ fun CFRPopupContent(
 @Preview(uiMode = Configuration.UI_MODE_NIGHT_NO, name = "Light theme")
 private fun CFRPopupAbovePreview() {
     CFRPopupContent(
-        popupBodyColors = CFRPopupBackground.Colors(listOf(Color.Cyan.toArgb(), Color.Blue.toArgb())),
+        popupBodyColors = CfrPopupBackground.Colors(listOf(Color.Cyan.toArgb(), Color.Blue.toArgb())),
         showDismissButton = true,
         dismissButtonColor = Color.Black.toArgb(),
         indicatorDirection = DOWN,
-        indicatorArrowStartOffset = CFRPopup.DEFAULT_INDICATOR_START_OFFSET.dp,
+        indicatorArrowStartOffset = CfrPopup.DEFAULT_INDICATOR_START_OFFSET.dp,
         onDismiss = {},
         text = { Text("Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod") },
     )
@@ -201,11 +201,11 @@ private fun CFRPopupAbovePreview() {
 @Preview(uiMode = Configuration.UI_MODE_NIGHT_NO, name = "Light theme")
 private fun CFRPopupBelowPreview() {
     CFRPopupContent(
-        popupBodyColors = CFRPopupBackground.Colors(listOf(Color.Cyan.toArgb(), Color.Blue.toArgb())),
+        popupBodyColors = CfrPopupBackground.Colors(listOf(Color.Cyan.toArgb(), Color.Blue.toArgb())),
         showDismissButton = true,
         dismissButtonColor = Color.Black.toArgb(),
         indicatorDirection = UP,
-        indicatorArrowStartOffset = CFRPopup.DEFAULT_INDICATOR_START_OFFSET.dp,
+        indicatorArrowStartOffset = CfrPopup.DEFAULT_INDICATOR_START_OFFSET.dp,
         onDismiss = {},
         text = { Text("Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod") },
     )
@@ -218,11 +218,11 @@ private fun CFRPopupBelowPreview() {
 @Preview(uiMode = Configuration.UI_MODE_NIGHT_NO, name = "Light theme")
 private fun CFRPopupBelowPreviewWithTitle() {
     CFRPopupContent(
-        popupBodyColors = CFRPopupBackground.Colors(listOf(Color.Cyan.toArgb(), Color.Blue.toArgb())),
+        popupBodyColors = CfrPopupBackground.Colors(listOf(Color.Cyan.toArgb(), Color.Blue.toArgb())),
         showDismissButton = true,
         dismissButtonColor = Color.Black.toArgb(),
         indicatorDirection = UP,
-        indicatorArrowStartOffset = CFRPopup.DEFAULT_INDICATOR_START_OFFSET.dp,
+        indicatorArrowStartOffset = CfrPopup.DEFAULT_INDICATOR_START_OFFSET.dp,
         onDismiss = {},
         title = {
             Text(
@@ -243,11 +243,11 @@ private fun CFRPopupBelowPreviewWithTitle() {
 @Preview(uiMode = Configuration.UI_MODE_NIGHT_NO, name = "Light theme")
 private fun CFRPopupGradient() {
     CFRPopupContent(
-        popupBodyColors = CFRPopupBackground.Gradient(brush = AcornTheme.gradients.cfr.brush),
+        popupBodyColors = CfrPopupBackground.Gradient(brush = AcornTheme.gradients.cfr.brush),
         showDismissButton = true,
         dismissButtonColor = Color.White.toArgb(),
         indicatorDirection = UP,
-        indicatorArrowStartOffset = CFRPopup.DEFAULT_INDICATOR_START_OFFSET.dp,
+        indicatorArrowStartOffset = CfrPopup.DEFAULT_INDICATOR_START_OFFSET.dp,
         onDismiss = {},
         title = {
             Text(

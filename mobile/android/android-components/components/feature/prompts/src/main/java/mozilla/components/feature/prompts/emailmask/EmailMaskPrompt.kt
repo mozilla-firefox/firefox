@@ -42,9 +42,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.base.theme.layout.AcornWindowSize.Companion.isLargeWindow
-import mozilla.components.compose.cfr.CFRPopup
-import mozilla.components.compose.cfr.CFRPopupBackground
 import mozilla.components.compose.cfr.CFRPopupContent
+import mozilla.components.compose.cfr.CfrPopup
+import mozilla.components.compose.cfr.CfrPopupBackground
 import mozilla.components.feature.prompts.R
 import mozilla.components.support.utils.ext.isLandscape
 import mozilla.components.ui.icons.R as iconsR
@@ -127,10 +127,10 @@ private fun isLandscapeNotTablet(): Boolean {
 @Composable
 private fun Cfr(onDismiss: () -> Unit, cfrText: String) {
     CFRPopupContent(
-        popupBodyColors = CFRPopupBackground.Gradient(brush = AcornTheme.gradients.cfr.brush),
+        popupBodyColors = CfrPopupBackground.Gradient(brush = AcornTheme.gradients.cfr.brush),
         showDismissButton = true,
         dismissButtonColor = Color.White.toArgb(),
-        indicatorDirection = CFRPopup.IndicatorDirection.DOWN,
+        indicatorDirection = CfrPopup.IndicatorDirection.DOWN,
         indicatorArrowStartOffset = indicatorArrowStartOffset,
         onDismiss = { onDismiss() },
         title = {

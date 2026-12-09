@@ -14,7 +14,7 @@ import androidx.annotation.StringRes
  * @property title The headline text displayed in the CFR banner.
  * @property description A short descriptive message explaining the feature or action.
  */
-data class BrowserToolbarCFR(
+data class BrowserToolbarCfr(
     val tag: String,
     val enabled: Boolean,
     @get:StringRes val title: Int?,

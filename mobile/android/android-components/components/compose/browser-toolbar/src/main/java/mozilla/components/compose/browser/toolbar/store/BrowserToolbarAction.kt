@@ -5,7 +5,7 @@
 package mozilla.components.compose.browser.toolbar.store
 
 import androidx.annotation.StringRes
-import mozilla.components.compose.browser.toolbar.BrowserToolbarCFR
+import mozilla.components.compose.browser.toolbar.BrowserToolbarCfr
 import mozilla.components.compose.browser.toolbar.concept.Action as ToolbarAction
 import mozilla.components.compose.browser.toolbar.concept.PageOrigin
 import mozilla.components.compose.browser.toolbar.ui.BrowserToolbarQuery
@@ -111,10 +111,10 @@ sealed class BrowserDisplayToolbarAction : BrowserToolbarAction {
     data class NavigationActionsUpdated(val actions: List<ToolbarAction>) : BrowserDisplayToolbarAction()
 
     /** Action called when a toolbar CFR [cfr] is shown */
-    data class ToolbarCFRShown(val cfr: BrowserToolbarCFR) : BrowserDisplayToolbarAction()
+    data class ToolbarCfrShown(val cfr: BrowserToolbarCfr) : BrowserDisplayToolbarAction()
 
     /** Action called when a toolbar CFR specified by [tag] is dismissed */
-    data class ToolbarCFRDismissed(val tag: String) : BrowserDisplayToolbarAction()
+    data class ToolbarCfrDismissed(val tag: String) : BrowserDisplayToolbarAction()
 }
 
 /** [BrowserToolbarAction] implementations related to updating the browser edit toolbar. */

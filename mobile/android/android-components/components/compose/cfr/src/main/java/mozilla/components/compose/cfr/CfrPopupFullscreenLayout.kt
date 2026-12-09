@@ -40,14 +40,14 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import mozilla.components.compose.cfr.CFRPopup.IndicatorDirection.DOWN
-import mozilla.components.compose.cfr.CFRPopup.IndicatorDirection.UP
-import mozilla.components.compose.cfr.CFRPopup.PopupAlignment.BODY_CENTERED_IN_SCREEN
-import mozilla.components.compose.cfr.CFRPopup.PopupAlignment.BODY_TO_ANCHOR_CENTER
-import mozilla.components.compose.cfr.CFRPopup.PopupAlignment.BODY_TO_ANCHOR_START
-import mozilla.components.compose.cfr.CFRPopup.PopupAlignment.BODY_TO_ANCHOR_START_WITH_OFFSET
-import mozilla.components.compose.cfr.CFRPopup.PopupAlignment.INDICATOR_CENTERED_IN_ANCHOR
-import mozilla.components.compose.cfr.CFRPopupShape.Companion
+import mozilla.components.compose.cfr.CfrPopup.IndicatorDirection.DOWN
+import mozilla.components.compose.cfr.CfrPopup.IndicatorDirection.UP
+import mozilla.components.compose.cfr.CfrPopup.PopupAlignment.BODY_CENTERED_IN_SCREEN
+import mozilla.components.compose.cfr.CfrPopup.PopupAlignment.BODY_TO_ANCHOR_CENTER
+import mozilla.components.compose.cfr.CfrPopup.PopupAlignment.BODY_TO_ANCHOR_START
+import mozilla.components.compose.cfr.CfrPopup.PopupAlignment.BODY_TO_ANCHOR_START_WITH_OFFSET
+import mozilla.components.compose.cfr.CfrPopup.PopupAlignment.INDICATOR_CENTERED_IN_ANCHOR
+import mozilla.components.compose.cfr.CfrPopupShape.Companion
 import mozilla.components.compose.cfr.helper.DisplayOrientationListener
 import mozilla.components.compose.cfr.helper.ViewDetachedListener
 import mozilla.components.support.ktx.android.util.dpToPx
@@ -73,7 +73,7 @@ internal data class PopupHorizontalBounds(
  * popup anywhere on the screen.
  *
  * @param anchor [View] that will serve as the anchor of the popup and serve as lifecycle owner for this popup also.
- * @param properties [CFRPopupProperties] allowing to customize the popup behavior.
+ * @param properties [CfrPopupProperties] allowing to customize the popup behavior.
  * @param onDismiss Callback for when the popup is dismissed indicating also if the dismissal was explicit - by tapping
  *   the "X" button or not.
  * @param title Optional [Text] composable to show just above the popup text.
@@ -82,9 +82,9 @@ internal data class PopupHorizontalBounds(
  * @param mainDispatcher [CoroutineDispatcher] used for scheduling coroutines.
  */
 @SuppressLint("ViewConstructor") // Intended to be used only in code, don't need a View constructor
-internal class CFRPopupFullscreenLayout(
+internal class CfrPopupFullscreenLayout(
     private val anchor: View,
-    private val properties: CFRPopupProperties,
+    private val properties: CfrPopupProperties,
     private val onDismiss: (Boolean) -> Unit,
     private val title: @Composable (() -> Unit)? = null,
     private val text: @Composable (() -> Unit),
@@ -122,7 +122,7 @@ internal class CFRPopupFullscreenLayout(
     /**
      * Add a new CFR popup to the current window overlaying everything already displayed. This popup will be dismissed
      * when the user clicks on the "x" button or based on other user actions with such behavior set in
-     * [CFRPopupProperties].
+     * [CfrPopupProperties].
      */
     fun show() {
         if (!isAttachedToWindow) {
@@ -150,7 +150,7 @@ internal class CFRPopupFullscreenLayout(
             }
 
         val anchorXCoordMiddle = Pixels(anchorLocation.first() + anchor.width / 2)
-        val indicatorArrowHeight = Pixels(CFRPopup.DEFAULT_INDICATOR_HEIGHT.dp.toPx())
+        val indicatorArrowHeight = Pixels(CfrPopup.DEFAULT_INDICATOR_HEIGHT.dp.toPx())
 
         val popupBounds =
             computePopupHorizontalBounds(
@@ -203,7 +203,7 @@ internal class CFRPopupFullscreenLayout(
                     if (shouldCenterPopup(LocalWindowInfo.current.containerSize.width)) {
                         with(LocalDensity.current) {
                             LocalWindowInfo.current.containerSize.width.toDp() -
-                                (2 * CFRPopup.DEFAULT_HORIZONTAL_VIEWPORT_MARGIN_DP).dp
+                                (2 * CfrPopup.DEFAULT_HORIZONTAL_VIEWPORT_MARGIN_DP).dp
                         }
                     } else {
                         properties.popupWidth
@@ -264,7 +264,7 @@ internal class CFRPopupFullscreenLayout(
      */
     private fun shouldCenterPopup(screenWidth: Int): Boolean {
         val maximumPopupWidth =
-            properties.popupWidth.toPx() + 2 * CFRPopup.DEFAULT_HORIZONTAL_VIEWPORT_MARGIN_DP.dp.toPx()
+            properties.popupWidth.toPx() + 2 * CfrPopup.DEFAULT_HORIZONTAL_VIEWPORT_MARGIN_DP.dp.toPx()
         return properties.popupAlignment == BODY_CENTERED_IN_SCREEN && maximumPopupWidth > screenWidth
     }
 
@@ -304,10 +304,10 @@ internal class CFRPopupFullscreenLayout(
         anchorStart: Pixels,
         screenWidth: Pixels,
     ): PopupHorizontalBounds {
-        val popupPadding = Pixels(CFRPopup.DEFAULT_EXTRA_HORIZONTAL_PADDING.dp.toPx())
+        val popupPadding = Pixels(CfrPopup.DEFAULT_EXTRA_HORIZONTAL_PADDING.dp.toPx())
         val leftInsets = Pixels(getLeftInsets())
         val popupWidth = Pixels(properties.popupWidth.toPx())
-        val viewportMargin = CFRPopup.DEFAULT_HORIZONTAL_VIEWPORT_MARGIN_DP.dpToPx(anchor.resources.displayMetrics)
+        val viewportMargin = CfrPopup.DEFAULT_HORIZONTAL_VIEWPORT_MARGIN_DP.dpToPx(anchor.resources.displayMetrics)
         var startCoord =
             when (properties.popupAlignment) {
                 BODY_TO_ANCHOR_START -> {
@@ -378,10 +378,10 @@ internal class CFRPopupFullscreenLayout(
         anchorStart: Pixels,
         screenWidth: Pixels,
     ): PopupHorizontalBounds {
-        val popupPadding = Pixels(CFRPopup.DEFAULT_EXTRA_HORIZONTAL_PADDING.dp.toPx())
+        val popupPadding = Pixels(CfrPopup.DEFAULT_EXTRA_HORIZONTAL_PADDING.dp.toPx())
         val leftInsets = Pixels(getLeftInsets())
         val popupWidth = Pixels(properties.popupWidth.toPx())
-        val viewportMargin = CFRPopup.DEFAULT_HORIZONTAL_VIEWPORT_MARGIN_DP.dpToPx(anchor.resources.displayMetrics)
+        val viewportMargin = CfrPopup.DEFAULT_HORIZONTAL_VIEWPORT_MARGIN_DP.dpToPx(anchor.resources.displayMetrics)
         var startCoord =
             when (properties.popupAlignment) {
                 BODY_TO_ANCHOR_START -> {

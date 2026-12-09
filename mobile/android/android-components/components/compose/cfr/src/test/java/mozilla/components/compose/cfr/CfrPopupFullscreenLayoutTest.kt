@@ -22,7 +22,7 @@ import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.test.runTest
-import mozilla.components.compose.cfr.CFRPopup.PopupAlignment
+import mozilla.components.compose.cfr.CfrPopup.PopupAlignment
 import mozilla.components.support.test.argumentCaptor
 import mozilla.components.support.test.eq
 import mozilla.components.support.test.mock
@@ -39,7 +39,7 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
 @RunWith(AndroidJUnit4::class)
-class CFRPopupFullscreenLayoutTest {
+class CfrPopupFullscreenLayoutTest {
 
     @Test
     fun `GIVEN not attached to window WHEN the popup is shown THEN setup lifecycle owners`() {
@@ -51,7 +51,7 @@ class CFRPopupFullscreenLayoutTest {
 
         val popupView =
             spy(
-                CFRPopupFullscreenLayout(
+                CfrPopupFullscreenLayout(
                     anchor = anchor,
                     properties = mock(),
                     onDismiss = mock(),
@@ -85,7 +85,7 @@ class CFRPopupFullscreenLayoutTest {
 
         val popupView =
             spy(
-                CFRPopupFullscreenLayout(
+                CfrPopupFullscreenLayout(
                     anchor = anchor,
                     properties = mock(),
                     onDismiss = mock(),
@@ -110,7 +110,7 @@ class CFRPopupFullscreenLayoutTest {
             }
         val windowManager = spy(context.getSystemService(Context.WINDOW_SERVICE) as WindowManager)
         doReturn(windowManager).`when`(context).getSystemService(Context.WINDOW_SERVICE)
-        val popupView = spy(CFRPopupFullscreenLayout(anchor, mock(), mock(), {}, {}))
+        val popupView = spy(CfrPopupFullscreenLayout(anchor, mock(), mock(), {}, {}))
         `when`(popupView.isAttachedToWindow).thenReturn(false)
         popupView.show()
         assertNotNull(popupView.findViewTreeLifecycleOwner())
@@ -133,7 +133,7 @@ class CFRPopupFullscreenLayoutTest {
             }
         val windowManager = spy(context.getSystemService(Context.WINDOW_SERVICE) as WindowManager)
         doReturn(windowManager).`when`(context).getSystemService(Context.WINDOW_SERVICE)
-        val popupView = spy(CFRPopupFullscreenLayout(anchor, mock(), mock(), {}, {}))
+        val popupView = spy(CfrPopupFullscreenLayout(anchor, mock(), mock(), {}, {}))
         `when`(popupView.isAttachedToWindow).thenReturn(false)
         popupView.show()
         assertNotNull(popupView.findViewTreeLifecycleOwner())
@@ -156,7 +156,7 @@ class CFRPopupFullscreenLayoutTest {
             }
         val windowManager = spy(context.getSystemService(Context.WINDOW_SERVICE))
         doReturn(windowManager).`when`(context).getSystemService(Context.WINDOW_SERVICE)
-        val popupView = CFRPopupFullscreenLayout(anchor, mock(), mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, mock(), mock(), {}, {})
         val layoutParamsCaptor = argumentCaptor<LayoutParams>()
 
         popupView.show()
@@ -176,7 +176,7 @@ class CFRPopupFullscreenLayoutTest {
     @Test
     fun `WHEN creating layout params THEN get fullscreen translucent layout params`() {
         val anchor = View(testContext)
-        val popupView = CFRPopupFullscreenLayout(anchor, mock(), mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, mock(), mock(), {}, {})
 
         val result = popupView.createLayoutParams()
 
@@ -195,12 +195,12 @@ class CFRPopupFullscreenLayoutTest {
     fun `GIVEN LTR and INDICATOR_CENTERED_IN_ANCHOR WHEN computing popup bounds THEN return the right X coordinates`() {
         val anchor = View(testContext)
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 200.dp,
                 popupAlignment = PopupAlignment.INDICATOR_CENTERED_IN_ANCHOR,
                 indicatorArrowStartOffset = 0.dp,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -218,12 +218,12 @@ class CFRPopupFullscreenLayoutTest {
     fun `GIVEN LTR and INDICATOR_CENTERED_IN_ANCHOR WHEN computing popup bounds THEN account for the provided indicator offset`() {
         val anchor = View(testContext)
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 200.dp,
                 popupAlignment = PopupAlignment.INDICATOR_CENTERED_IN_ANCHOR,
                 indicatorArrowStartOffset = 50.dp,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -242,12 +242,12 @@ class CFRPopupFullscreenLayoutTest {
     fun `GIVEN LTR and INDICATOR_CENTERED_IN_ANCHOR WHEN computing popup bounds and the popup doesn't fit THEN return the right X coordinates`() {
         val anchor = View(testContext)
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 900.dp,
                 popupAlignment = PopupAlignment.INDICATOR_CENTERED_IN_ANCHOR,
                 indicatorArrowStartOffset = 0.dp,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -266,12 +266,12 @@ class CFRPopupFullscreenLayoutTest {
     fun `GIVEN RTL and INDICATOR_CENTERED_IN_ANCHOR WHEN computing popup bounds THEN return the right X coordinates`() {
         val anchor = View(testContext)
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 200.dp,
                 popupAlignment = PopupAlignment.INDICATOR_CENTERED_IN_ANCHOR,
                 indicatorArrowStartOffset = 0.dp,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -289,12 +289,12 @@ class CFRPopupFullscreenLayoutTest {
     fun `GIVEN RTL and INDICATOR_CENTERED_IN_ANCHOR WHEN computing popup bounds THEN account for the provided indicator offset`() {
         val anchor = View(testContext)
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 200.dp,
                 popupAlignment = PopupAlignment.INDICATOR_CENTERED_IN_ANCHOR,
                 indicatorArrowStartOffset = 50.dp,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -313,12 +313,12 @@ class CFRPopupFullscreenLayoutTest {
     fun `GIVEN RTL and INDICATOR_CENTERED_IN_ANCHOR WHEN computing popup bounds and the popup doesn't fit THEN return the right X coordinates`() {
         val anchor = View(testContext)
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 900.dp,
                 popupAlignment = PopupAlignment.INDICATOR_CENTERED_IN_ANCHOR,
                 indicatorArrowStartOffset = 0.dp,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -339,12 +339,12 @@ class CFRPopupFullscreenLayoutTest {
         doReturn(400).`when`(anchor).width
         doReturn(200f).`when`(anchor).x
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 300.dp,
                 popupAlignment = PopupAlignment.BODY_TO_ANCHOR_START,
                 indicatorArrowStartOffset = 0.dp,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -364,12 +364,12 @@ class CFRPopupFullscreenLayoutTest {
         doReturn(400).`when`(anchor).width
         doReturn(200f).`when`(anchor).x
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 300.dp,
                 popupAlignment = PopupAlignment.BODY_TO_ANCHOR_START,
                 indicatorArrowStartOffset = 50.dp,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -389,12 +389,12 @@ class CFRPopupFullscreenLayoutTest {
         doReturn(400).`when`(anchor).width
         doReturn(200f).`when`(anchor).x
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 200.dp,
                 popupAlignment = PopupAlignment.BODY_TO_ANCHOR_START,
                 indicatorArrowStartOffset = 0.dp,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -414,12 +414,12 @@ class CFRPopupFullscreenLayoutTest {
         doReturn(400).`when`(anchor).width
         doReturn(200f).`when`(anchor).x
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 200.dp,
                 popupAlignment = PopupAlignment.BODY_TO_ANCHOR_START,
                 indicatorArrowStartOffset = 50.dp,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -439,12 +439,12 @@ class CFRPopupFullscreenLayoutTest {
         doReturn(600).`when`(anchor).width
         doReturn(200f).`when`(anchor).x
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 400.dp,
                 popupAlignment = PopupAlignment.BODY_TO_ANCHOR_CENTER,
                 indicatorArrowStartOffset = 0.dp,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -464,12 +464,12 @@ class CFRPopupFullscreenLayoutTest {
         doReturn(600).`when`(anchor).width
         doReturn(200f).`when`(anchor).x
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 400.dp,
                 popupAlignment = PopupAlignment.BODY_TO_ANCHOR_CENTER,
                 indicatorArrowStartOffset = 50.dp,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -489,12 +489,12 @@ class CFRPopupFullscreenLayoutTest {
         doReturn(600).`when`(anchor).width
         doReturn(200f).`when`(anchor).x
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 400.dp,
                 popupAlignment = PopupAlignment.BODY_TO_ANCHOR_CENTER,
                 indicatorArrowStartOffset = 0.dp,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -514,12 +514,12 @@ class CFRPopupFullscreenLayoutTest {
         doReturn(600).`when`(anchor).width
         doReturn(200f).`when`(anchor).x
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 400.dp,
                 popupAlignment = PopupAlignment.BODY_TO_ANCHOR_CENTER,
                 indicatorArrowStartOffset = 50.dp,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -539,11 +539,11 @@ class CFRPopupFullscreenLayoutTest {
         doReturn(400).`when`(anchor).width
         doReturn(200f).`when`(anchor).x
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 500.dp,
                 popupAlignment = PopupAlignment.BODY_CENTERED_IN_SCREEN,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -562,12 +562,12 @@ class CFRPopupFullscreenLayoutTest {
     fun `GIVEN LTR direction and popup fits inside the viewport WHEN computing popup bounds for CENTERED_IN_SCREEN alignment THEN the horizontal bounds are calculated for BODY_TO_ANCHOR_CENTER alignment`() {
         val anchor = View(testContext)
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 400.dp,
                 popupAlignment = PopupAlignment.BODY_CENTERED_IN_SCREEN,
                 indicatorArrowStartOffset = 0.dp,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -587,11 +587,11 @@ class CFRPopupFullscreenLayoutTest {
         doReturn(400).`when`(anchor).width
         doReturn(200f).`when`(anchor).x
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 500.dp,
                 popupAlignment = PopupAlignment.BODY_CENTERED_IN_SCREEN,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -610,12 +610,12 @@ class CFRPopupFullscreenLayoutTest {
     fun `GIVEN RTL direction and popup fits inside the viewport WHEN computing popup bounds for CENTERED_IN_SCREEN alignment THEN the horizontal bounds are calculated for BODY_TO_ANCHOR_CENTER alignment`() {
         val anchor = View(testContext)
         val properties =
-            CFRPopupProperties(
+            CfrPopupProperties(
                 popupWidth = 400.dp,
                 popupAlignment = PopupAlignment.BODY_CENTERED_IN_SCREEN,
                 indicatorArrowStartOffset = 0.dp,
             )
-        val popupView = CFRPopupFullscreenLayout(anchor, properties, mock(), {}, {})
+        val popupView = CfrPopupFullscreenLayout(anchor, properties, mock(), {}, {})
 
         val result =
             popupView.computePopupHorizontalBounds(
@@ -640,7 +640,7 @@ class CFRPopupFullscreenLayoutTest {
                 }
             val popupView =
                 spy(
-                    CFRPopupFullscreenLayout(
+                    CfrPopupFullscreenLayout(
                         anchor,
                         mock(),
                         mock(),

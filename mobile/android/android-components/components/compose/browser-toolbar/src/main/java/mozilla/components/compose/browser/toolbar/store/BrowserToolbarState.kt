@@ -7,7 +7,7 @@ package mozilla.components.compose.browser.toolbar.store
 import androidx.annotation.IntRange
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
-import mozilla.components.compose.browser.toolbar.BrowserToolbarCFR
+import mozilla.components.compose.browser.toolbar.BrowserToolbarCfr
 import mozilla.components.compose.browser.toolbar.R
 import mozilla.components.compose.browser.toolbar.concept.Action
 import mozilla.components.compose.browser.toolbar.concept.PageOrigin
@@ -64,7 +64,7 @@ enum class Mode {
  * @property navigationActions List of [Action]s to be displayed in the navigation toolbar.
  * @property progressBarConfig [ProgressBarConfig] configuration for the progress bar. If `null` a progress bar will not
  *   be displayed.
- * @property cfr An optional [BrowserToolbarCFR] for the toolbar
+ * @property cfr An optional [BrowserToolbarCfr] for the toolbar
  */
 data class DisplayState(
     val browserActionsStart: List<Action> = emptyList(),
@@ -80,7 +80,7 @@ data class DisplayState(
     val browserActionsEnd: List<Action> = emptyList(),
     val navigationActions: List<Action> = emptyList(),
     val progressBarConfig: ProgressBarConfig? = null,
-    val cfr: BrowserToolbarCFR? = null,
+    val cfr: BrowserToolbarCfr? = null,
 ) : State
 
 /**
