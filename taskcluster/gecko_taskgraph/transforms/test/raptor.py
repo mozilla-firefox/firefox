@@ -862,7 +862,7 @@ def handle_native_profiling_symbol(config, tests):
 
 
 @transforms.add
-def mark_ab_profiles_support(config, tests):
+def mark_ab_support(config, tests):
     """Mark the tasks that an AB task can be derived from.
 
     An AB task reuses one of these task definitions to run the test twice on

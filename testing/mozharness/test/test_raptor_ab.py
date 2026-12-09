@@ -41,7 +41,7 @@ def test_firefox_vs_custom_car(monkeypatch, tmp_path):
 
     monkeypatch.setattr(raptor_ab, "run_raptor", run_raptor)
 
-    assert raptor_ab.run_ab_profiles() == 0
+    assert raptor_ab.run_ab() == 0
     assert calls == [("firefox", "new"), ("custom-car", "base")]
     assert symbols.read_bytes() == b"firefox symbols"
     upload = tmp_path / "build" / "blobber_upload_dir"
@@ -90,7 +90,7 @@ def test_two_firefox_builds(monkeypatch, tmp_path):
         return 0
 
     monkeypatch.setattr(raptor_ab, "run_raptor", run_raptor)
-    assert raptor_ab.run_ab_profiles() == 0
+    assert raptor_ab.run_ab() == 0
     assert calls == [("base", b"base symbols"), ("new", b"new symbols")]
     assert symbols.read_bytes() == b"new symbols"
     upload = tmp_path / "build" / "blobber_upload_dir"

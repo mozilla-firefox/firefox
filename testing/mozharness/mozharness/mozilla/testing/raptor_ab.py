@@ -18,7 +18,7 @@ Perfherder ingests both runs' results. A run with its own installer gets an
 of the push that the task runs on.
 
 AB tasks run `raptor_ab_script.py` in place of `raptor_script.py`, with the
-same arguments. It calls `run_ab_profiles`, which runs `raptor_script.py` once
+same arguments. It calls `run_ab`, which runs `raptor_script.py` once
 per side as described by the environment below.
 
     RAPTOR_AB_CONFIG  JSON with an order and base/new run descriptions. A run
@@ -105,7 +105,7 @@ def collect_artifacts(blob_upload_dir, destination):
         log(f"could not collect artifacts: {e}")
 
 
-def run_ab_profiles():
+def run_ab():
     config = json.loads(os.environ["RAPTOR_AB_CONFIG"])
     runs = config["runs"]
     order = config["order"]

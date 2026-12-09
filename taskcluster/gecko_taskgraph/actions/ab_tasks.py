@@ -187,7 +187,7 @@ def check_base_build(task_id, artifacts, parameters, graph_config):
         require_artifacts(task_id, artifacts)
 
 
-def ab_profiles_modifier(task, configs):
+def ab_task_modifier(task, configs):
     """Turn a profiling task into a two-run task."""
     if task.label not in configs:
         return task
@@ -219,7 +219,7 @@ def ab_profiles_modifier(task, configs):
     # "retrigger" tag would select the one that recreates the task.
     tags = task.task.setdefault("tags", {})
     tags.pop("retrigger", None)
-    tags["action"] = "ab-profiles-task"
+    tags["action"] = "ab-task"
 
     description = task.task["metadata"]["description"]
     prefix = (
@@ -250,7 +250,7 @@ def normalize_input(input):
     return input
 
 
-def schedule_ab_profiles(parameters, graph_config, input, labels):
+def schedule_ab_tasks(parameters, graph_config, input, labels):
     """Create an AB task for each of the given profiling task labels.
 
     The new build is this push's build, which is scheduled too if the push
@@ -339,7 +339,7 @@ def schedule_ab_profiles(parameters, graph_config, input, labels):
         label_to_taskid,
         parameters,
         decision_task_id,
-        modifier=partial(ab_profiles_modifier, configs=configs),
+        modifier=partial(ab_task_modifier, configs=configs),
     )
 
 
@@ -382,7 +382,7 @@ BASE_BUILD_SCHEMA_PROPERTIES = {
     },
 }
 
-AB_PROFILES_DESCRIPTION = (
+AB_TASKS_DESCRIPTION = (
     "Run a Speedometer profiling task for two Firefox builds in one task on "
     "the same machine, so that machine differences affect the comparison less. "
     "The builds don't have to be finished: the task waits for both. The base "
@@ -393,10 +393,10 @@ AB_PROFILES_DESCRIPTION = (
 
 
 @register_callback_action(
-    title="AB profiles",
-    name="ab-profiles",
-    symbol="ab-prof",
-    description=AB_PROFILES_DESCRIPTION,
+    title="AB tasks",
+    name="ab-tasks",
+    symbol="ab",
+    description=AB_TASKS_DESCRIPTION,
     order=210,
     context=[{"test-type": "raptor"}],
     schema={
@@ -405,18 +405,18 @@ AB_PROFILES_DESCRIPTION = (
         "additionalProperties": False,
     },
 )
-def ab_profiles_action(parameters, graph_config, input, task_group_id, task_id):
+def ab_tasks_action(parameters, graph_config, input, task_group_id, task_id):
     input = normalize_input(input)
     label = get_task_definition(task_id)["metadata"]["name"]
-    schedule_ab_profiles(parameters, graph_config, input, [label])
+    schedule_ab_tasks(parameters, graph_config, input, [label])
 
 
 @register_callback_action(
-    title="AB profiles",
-    name="ab-profiles-push",
-    symbol="ab-prof",
+    title="AB tasks",
+    name="ab-tasks-push",
+    symbol="ab",
     description=(
-        AB_PROFILES_DESCRIPTION
+        AB_TASKS_DESCRIPTION
         + " This push doesn't need the profiling tasks or the Firefox build: "
         "the action schedules the build if the push doesn't have it."
     ),
@@ -443,8 +443,8 @@ def ab_profiles_action(parameters, graph_config, input, task_group_id, task_id):
         "additionalProperties": False,
     },
 )
-def ab_profiles_push_action(parameters, graph_config, input, task_group_id, task_id):
+def ab_tasks_push_action(parameters, graph_config, input, task_group_id, task_id):
     input = normalize_input(input)
     if not input.get("tasks"):
         raise Exception("Select at least one profiling task.")
-    schedule_ab_profiles(parameters, graph_config, input, input["tasks"])
+    schedule_ab_tasks(parameters, graph_config, input, input["tasks"])

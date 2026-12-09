@@ -1158,7 +1158,7 @@ AB_PROFILES_COMMAND = [
 ]
 
 
-def ab_profiles_graph():
+def ab_tasks_graph():
     return make_graph(
         make_task(
             label=AB_PROFILES_LABEL,
@@ -1204,11 +1204,11 @@ def ab_profiles_graph():
 
 
 @pytest.fixture
-def ab_profiles_mocks(mocker):
+def ab_tasks_mocks(mocker):
     """Stand in for the two pushes the AB profiles action reads."""
-    graph = ab_profiles_graph()
+    graph = ab_tasks_graph()
     mocker.patch(
-        "gecko_taskgraph.actions.ab_profiles.fetch_graph_and_labels",
+        "gecko_taskgraph.actions.ab_tasks.fetch_graph_and_labels",
         return_value=("gid", graph, {AB_PROFILES_BUILD_LABEL: "newbuildtid"}, None),
     )
 
@@ -1217,11 +1217,11 @@ def ab_profiles_mocks(mocker):
         return "basedecisiontid"
 
     mocker.patch(
-        "gecko_taskgraph.actions.ab_profiles.find_decision_task",
+        "gecko_taskgraph.actions.ab_tasks.find_decision_task",
         side_effect=find_decision_task,
     )
     mocker.patch(
-        "gecko_taskgraph.actions.ab_profiles.get_artifact",
+        "gecko_taskgraph.actions.ab_tasks.get_artifact",
         return_value={AB_PROFILES_BUILD_LABEL: "basebuildtid"},
     )
 
@@ -1231,15 +1231,15 @@ def ab_profiles_mocks(mocker):
         return {"schedulerId": "gecko-level-3"}
 
     mocker.patch(
-        "gecko_taskgraph.actions.ab_profiles.get_task_definition",
+        "gecko_taskgraph.actions.ab_tasks.get_task_definition",
         side_effect=get_task_definition,
     )
     mocker.patch(
-        "gecko_taskgraph.actions.ab_profiles.status_task",
+        "gecko_taskgraph.actions.ab_tasks.status_task",
         return_value={"state": "completed"},
     )
     return mocker.patch(
-        "gecko_taskgraph.actions.ab_profiles.list_artifacts",
+        "gecko_taskgraph.actions.ab_tasks.list_artifacts",
         return_value=[
             {"name": "public/build/target.zip"},
             {"name": "public/build/target.crashreporter-symbols.zip"},
@@ -1247,11 +1247,11 @@ def ab_profiles_mocks(mocker):
     )
 
 
-def test_ab_profiles(ab_profiles_mocks, run_action, get_artifact):
+def test_ab_tasks(ab_tasks_mocks, run_action, get_artifact):
     label = AB_PROFILES_LABEL
 
     run_action(
-        "ab-profiles",
+        "ab-tasks",
         params={"head_rev": "newrev123456789", "project": "try"},
         input={
             "base_revision": AB_PROFILES_BASE_REV,
@@ -1284,7 +1284,7 @@ def test_ab_profiles(ab_profiles_mocks, run_action, get_artifact):
     ]
     assert task_def["metadata"]["name"] == f"{label}-ab"
     assert task_def["extra"]["treeherder"]["symbol"] == "sp3-ab"
-    assert task_def["tags"]["action"] == "ab-profiles-task"
+    assert task_def["tags"]["action"] == "ab-task"
     assert "retrigger" not in task_def["tags"]
     assert task_def["payload"]["maxRunTime"] == 2 * 4200
     assert {"basebuildtid", "newbuildtid"} <= set(task_def["dependencies"])
@@ -1296,61 +1296,57 @@ def ab_task_def(get_artifact, label=AB_PROFILES_LABEL):
 
 
 @pytest.mark.parametrize("state", ["unscheduled", "pending", "running"])
-def test_ab_profiles_waits_for_unfinished_base_build(
-    ab_profiles_mocks, mocker, run_action, get_artifact, state
+def test_ab_tasks_waits_for_unfinished_base_build(
+    ab_tasks_mocks, mocker, run_action, get_artifact, state
 ):
     mocker.patch(
-        "gecko_taskgraph.actions.ab_profiles.status_task",
+        "gecko_taskgraph.actions.ab_tasks.status_task",
         return_value={"state": state},
     )
     run_action(
-        "ab-profiles",
+        "ab-tasks",
         params={"head_rev": "newrev123456789", "project": "try"},
         input={"base_revision": AB_PROFILES_BASE_REV},
     )
 
     assert "basebuildtid" in ab_task_def(get_artifact)["dependencies"]
     # An unfinished build has no artifacts to check yet.
-    ab_profiles_mocks.assert_not_called()
+    ab_tasks_mocks.assert_not_called()
 
 
 @pytest.mark.parametrize("state", ["failed", "exception"])
-def test_ab_profiles_refuses_failed_base_build(
-    ab_profiles_mocks, mocker, run_action, state
-):
+def test_ab_tasks_refuses_failed_base_build(ab_tasks_mocks, mocker, run_action, state):
     mocker.patch(
-        "gecko_taskgraph.actions.ab_profiles.status_task",
+        "gecko_taskgraph.actions.ab_tasks.status_task",
         return_value={"state": state},
     )
     with pytest.raises(Exception, match=f"is {state}. Rerun it"):
         run_action(
-            "ab-profiles",
+            "ab-tasks",
             params={"head_rev": "newrev123456789", "project": "try"},
             input={"base_revision": AB_PROFILES_BASE_REV},
         )
 
 
 @pytest.mark.parametrize("state", ["failed", "exception"])
-def test_ab_profiles_refuses_failed_new_build(
-    ab_profiles_mocks, mocker, run_action, state
-):
+def test_ab_tasks_refuses_failed_new_build(ab_tasks_mocks, mocker, run_action, state):
     mocker.patch(
-        "gecko_taskgraph.actions.ab_profiles.status_task",
+        "gecko_taskgraph.actions.ab_tasks.status_task",
         side_effect=lambda task_id: {
             "state": state if task_id == "newbuildtid" else "completed"
         },
     )
     with pytest.raises(Exception, match=f"new build \\(newbuildtid\\) is {state}"):
         run_action(
-            "ab-profiles",
+            "ab-tasks",
             params={"head_rev": "newrev123456789", "project": "try"},
             input={"base_revision": AB_PROFILES_BASE_REV},
         )
 
 
-def test_ab_profiles_push_action(ab_profiles_mocks, run_action, get_artifact):
+def test_ab_tasks_push_action(ab_tasks_mocks, run_action, get_artifact):
     run_action(
-        "ab-profiles-push",
+        "ab-tasks-push",
         params={"head_rev": "newrev123456789", "project": "try"},
         task_id=None,
         input={"tasks": [AB_PROFILES_LABEL], "base_revision": AB_PROFILES_BASE_REV},
@@ -1364,15 +1360,15 @@ def test_ab_profiles_push_action(ab_profiles_mocks, run_action, get_artifact):
     assert "basebuildtid" in config["runs"]["base"]["installer_url"]
 
 
-def test_ab_profiles_push_action_schedules_the_new_build(
-    ab_profiles_mocks, mocker, run_action, get_artifact
+def test_ab_tasks_push_action_schedules_the_new_build(
+    ab_tasks_mocks, mocker, run_action, get_artifact
 ):
     mocker.patch(
-        "gecko_taskgraph.actions.ab_profiles.fetch_graph_and_labels",
-        return_value=("gid", ab_profiles_graph(), {}, None),
+        "gecko_taskgraph.actions.ab_tasks.fetch_graph_and_labels",
+        return_value=("gid", ab_tasks_graph(), {}, None),
     )
     run_action(
-        "ab-profiles-push",
+        "ab-tasks-push",
         params={"head_rev": "newrev123456789", "project": "try"},
         task_id=None,
         input={"tasks": [AB_PROFILES_LABEL], "base_revision": AB_PROFILES_BASE_REV},
@@ -1383,14 +1379,12 @@ def test_ab_profiles_push_action_schedules_the_new_build(
     assert new_build_task_id in ab_task_def(get_artifact)["dependencies"]
 
 
-def test_ab_profiles_push_action_rejects_unsupported_task(
-    ab_profiles_mocks, run_action
-):
+def test_ab_tasks_push_action_rejects_unsupported_task(ab_tasks_mocks, run_action):
     with pytest.raises(
         Exception, match=f"These tasks support AB profiles: {AB_PROFILES_LABEL}"
     ):
         run_action(
-            "ab-profiles-push",
+            "ab-tasks-push",
             params={"head_rev": "newrev123456789", "project": "try"},
             task_id=None,
             input={
@@ -1400,17 +1394,15 @@ def test_ab_profiles_push_action_rejects_unsupported_task(
         )
 
 
-def test_ab_profiles_requires_a_base(mocker, run_action):
-    mocker.patch("gecko_taskgraph.actions.ab_profiles.fetch_graph_and_labels")
+def test_ab_tasks_requires_a_base(mocker, run_action):
+    mocker.patch("gecko_taskgraph.actions.ab_tasks.fetch_graph_and_labels")
     with pytest.raises(Exception, match="base revision or a base build task id"):
-        run_action("ab-profiles", input={"base_project": "try"})
+        run_action("ab-tasks", input={"base_project": "try"})
 
 
-def test_ab_profiles_task_id_overrides_revision(
-    ab_profiles_mocks, run_action, get_artifact
-):
+def test_ab_tasks_task_id_overrides_revision(ab_tasks_mocks, run_action, get_artifact):
     run_action(
-        "ab-profiles",
+        "ab-tasks",
         params={"head_rev": "newrev123456789", "project": "try"},
         input={
             "base_revision": AB_PROFILES_BASE_REV,
@@ -1425,11 +1417,9 @@ def test_ab_profiles_task_id_overrides_revision(
     assert "otherbuildtid" in config["runs"]["base"]["installer_url"]
 
 
-def test_ab_profiles_same_build_on_both_sides(
-    ab_profiles_mocks, run_action, get_artifact
-):
+def test_ab_tasks_same_build_on_both_sides(ab_tasks_mocks, run_action, get_artifact):
     run_action(
-        "ab-profiles",
+        "ab-tasks",
         params={"head_rev": "newrev123456789", "project": "try"},
         input={"base_build_task_id": "newbuildtid"},
     )
@@ -1437,38 +1427,36 @@ def test_ab_profiles_same_build_on_both_sides(
     assert ab_task_def(get_artifact)["dependencies"].count("newbuildtid") == 1
 
 
-def test_ab_profiles_short_base_revision(ab_profiles_mocks, run_action):
+def test_ab_tasks_short_base_revision(ab_tasks_mocks, run_action):
     with pytest.raises(Exception, match="not a full 40-character"):
         run_action(
-            "ab-profiles",
+            "ab-tasks",
             params={"head_rev": "newrev123456789", "project": "try"},
             input={"base_revision": "baserev45678"},
         )
 
 
-def test_ab_profiles_unknown_base_task_id(ab_profiles_mocks, mocker, run_action):
+def test_ab_tasks_unknown_base_task_id(ab_tasks_mocks, mocker, run_action):
     def status_task(task_id):
         if task_id == "typotid":
             raise TaskclusterRestFailure("not found", None, status_code=404)
         return {"state": "completed"}
 
     mocker.patch(
-        "gecko_taskgraph.actions.ab_profiles.status_task", side_effect=status_task
+        "gecko_taskgraph.actions.ab_tasks.status_task", side_effect=status_task
     )
     with pytest.raises(Exception, match="Could not find the base build task typotid"):
         run_action(
-            "ab-profiles",
+            "ab-tasks",
             params={"head_rev": "newrev123456789", "project": "try"},
             input={"base_build_task_id": "typotid"},
         )
 
 
 @pytest.mark.parametrize("scheduler_id", ["gecko-level-1", "comm-level-3"])
-def test_ab_profiles_less_trusted_base(
-    ab_profiles_mocks, mocker, run_action, scheduler_id
-):
+def test_ab_tasks_less_trusted_base(ab_tasks_mocks, mocker, run_action, scheduler_id):
     mocker.patch(
-        "gecko_taskgraph.actions.ab_profiles.get_task_definition",
+        "gecko_taskgraph.actions.ab_tasks.get_task_definition",
         side_effect=lambda task_id: (
             {"metadata": {"name": AB_PROFILES_LABEL}}
             if task_id == "tid"
@@ -1477,17 +1465,17 @@ def test_ab_profiles_less_trusted_base(
     )
     with pytest.raises(Exception, match="same or a higher trust level"):
         run_action(
-            "ab-profiles",
+            "ab-tasks",
             params={"head_rev": "newrev123456789", "project": "autoland", "level": "3"},
             input={"base_build_task_id": "basebuildtid"},
         )
 
 
-def test_ab_profiles_expired_base_artifacts(ab_profiles_mocks, run_action):
-    ab_profiles_mocks.return_value = [{"name": "public/logs/live_backing.log"}]
+def test_ab_tasks_expired_base_artifacts(ab_tasks_mocks, run_action):
+    ab_tasks_mocks.return_value = [{"name": "public/logs/live_backing.log"}]
     with pytest.raises(Exception, match="may have expired"):
         run_action(
-            "ab-profiles",
+            "ab-tasks",
             params={"head_rev": "newrev123456789", "project": "try"},
             input={"base_build_task_id": "basebuildtid", "base_project": "try"},
         )
