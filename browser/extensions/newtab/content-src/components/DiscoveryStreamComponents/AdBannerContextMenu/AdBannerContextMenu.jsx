@@ -41,12 +41,12 @@ export function AdBannerContextMenu({
     "OurSponsorsAndYourPrivacy",
   ];
 
-  const { isPrivateBrowsingEnabled, platform, privacyInfoUrl } = useSelector(
-    state => ({
-      isPrivateBrowsingEnabled: state.Prefs.values.isPrivateBrowsingEnabled,
-      platform: state.Prefs.values.platform,
-      privacyInfoUrl: state.Prefs.values["privacyInfo.url"],
-    })
+  const isPrivateBrowsingEnabled = useSelector(
+    state => state.Prefs.values.isPrivateBrowsingEnabled
+  );
+  const platform = useSelector(state => state.Prefs.values.platform);
+  const privacyInfoUrl = useSelector(
+    state => state.Prefs.values["privacyInfo.url"]
   );
 
   const panelListRef = useRef(null);
