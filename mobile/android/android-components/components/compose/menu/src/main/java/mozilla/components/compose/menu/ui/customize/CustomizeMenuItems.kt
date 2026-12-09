@@ -13,9 +13,11 @@ import mozilla.components.compose.menu.ui.customize.CustomizeMenuItemKey.HIDDEN_
  * A row of the list of a screen customizing the items of a menu section.
  *
  * @property key Key of the row in the list. It is a [String] to be saved in a bundle, so item ids cannot contain `#`.
+ * @property parentId Id of the expandable item the row is shown under, or `null` if there is none.
  */
 internal sealed interface EditMenuItemsRow {
     val key: String
+    val parentId: String?
 
     /**
      * A row showing a menu item.
@@ -24,27 +26,30 @@ internal sealed interface EditMenuItemsRow {
      * @property parentId Id of the expandable item this is shown under, or `null` if it is not a sub-item.
      * @property isHidden Whether the user removed the item from the menu.
      * @property isExpanded Whether the item is expandable and expanded.
+     * @property isCollapsing Whether the item is collapsed while its sub-rows are still shown as they collapse.
      */
     data class Item(
         val item: CustomizableMenuItem,
-        val parentId: String?,
+        override val parentId: String?,
         val isHidden: Boolean,
         val isExpanded: Boolean,
+        val isCollapsing: Boolean = false,
     ) : EditMenuItemsRow {
         override val key: String = item.id
 
-        /** Whether the item can be dragged. An expanded item cannot be. */
+        /** Whether the item can be dragged. An expanded or collapsing item cannot be. */
         val isDraggable: Boolean
-            get() = !isExpanded
+            get() = !isExpanded && !isCollapsing
     }
 
     /**
-     * The end of the sub-items of an expanded item, where items can also be dropped into it when it has none.
+     * The end of the sub-items of an expanded or collapsing item, where items can also be dropped into it when it has
+     * none.
      *
-     * @property parentId Id of the expanded item.
-     * @property isHidden Whether the user removed the expanded item from the menu.
+     * @property parentId Id of the expanded or collapsing item.
+     * @property isHidden Whether the user removed the expanded or collapsing item from the menu.
      */
-    data class SubItemsEnd(val parentId: String, val isHidden: Boolean) : EditMenuItemsRow {
+    data class SubItemsEnd(override val parentId: String, val isHidden: Boolean) : EditMenuItemsRow {
         override val key: String = subItemsEndKey(parentId)
     }
 }
@@ -148,22 +153,26 @@ internal data class EditMenuItemAction(
  * @property shown The items shown in the menu, in the order they are shown in.
  * @property hidden The items the user removed from the menu.
  * @property expandedIds Ids of the expandable items to show expanded.
+ * @property collapsingIds Ids of the collapsed expandable items whose sub-items are still listed while collapsing.
  */
 @Suppress("TooManyFunctions")
 internal data class CustomizeMenuItems(
     val shown: List<CustomizableMenuItem>,
     val hidden: List<CustomizableMenuItem>,
     val expandedIds: Set<String>,
+    val collapsingIds: Set<String> = emptySet(),
 ) : HideableListItems {
     /**
      * The rows of the shown items, in the order they are listed in. Items the app does not show are skipped, as are the
-     * sub-items of collapsed items.
+     * sub-items of items that are collapsed and not collapsing; the sub-rows of an item in [collapsingIds] are still
+     * listed.
      */
     val shownRows: List<EditMenuItemsRow> = shown.flatMap { it.rows(isHidden = false) }
 
     /**
      * The rows of the hidden items, in the order they are listed in. Items the app does not show are skipped, as are
-     * the sub-items of collapsed items.
+     * the sub-items of items that are collapsed and not collapsing; the sub-rows of an item in [collapsingIds] are
+     * still listed.
      */
     val hiddenRows: List<EditMenuItemsRow> = hidden.flatMap { it.rows(isHidden = true) }
 
@@ -181,7 +190,10 @@ internal data class CustomizeMenuItems(
 
     private val shownItemKeys = shownRows.filterIsInstance<EditMenuItemsRow.Item>().map { it.key }
 
-    /** Number of the shown items and of the sub-items of expanded items, not the sub-items of collapsed items. */
+    /**
+     * Number of the shown items and of the sub-items of expanded or collapsing items, not the sub-items of items that
+     * are collapsed and not collapsing.
+     */
     val shownWithSubItemsCount: Int = shownItemKeys.size
 
     /**
@@ -196,12 +208,15 @@ internal data class CustomizeMenuItems(
             .mapNotNull { row -> row.parentId?.let { it to row.key } }
             .groupBy({ it.first }, { it.second })
 
-    /** Number of the shown sub-items of the expanded item with [parentId], none if it is collapsed. */
+    /**
+     * Number of the shown sub-items of the expanded or collapsing item with [parentId], none if it is collapsed and not
+     * collapsing.
+     */
     fun shownSubItemsCountOf(parentId: String): Int = shownSubItemKeys[parentId].orEmpty().size
 
     /**
-     * Position, from 1, of the shown sub-item with [key] among the [shownSubItemsCountOf] sub-items of the expanded
-     * item with [parentId], or `null` if it is not one of them.
+     * Position, from 1, of the shown sub-item with [key] among the [shownSubItemsCountOf] sub-items of the expanded or
+     * collapsing item with [parentId], or `null` if it is not one of them.
      */
     fun shownSubItemPositionOf(parentId: String, key: Any): Int? =
         shownSubItemKeys[parentId]?.indexOf(key)?.takeIf { it != -1 }?.plus(1)
@@ -470,8 +485,16 @@ internal data class CustomizeMenuItems(
         }
 
         val isExpanded = id in expandedIds
-        val header = EditMenuItemsRow.Item(this, parentId = null, isHidden = isHidden, isExpanded = isExpanded)
-        if (!isExpanded) return listOf(header)
+        val isCollapsing = id in collapsingIds && !isExpanded
+        val header =
+            EditMenuItemsRow.Item(
+                this,
+                parentId = null,
+                isHidden = isHidden,
+                isExpanded = isExpanded,
+                isCollapsing = isCollapsing,
+            )
+        if (!isExpanded && !isCollapsing) return listOf(header)
 
         val subItems =
             subItems

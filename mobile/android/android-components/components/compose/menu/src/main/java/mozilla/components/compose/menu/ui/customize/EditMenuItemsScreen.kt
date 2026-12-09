@@ -29,6 +29,8 @@ import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.draggable.InteractionState
 import mozilla.components.compose.draggable.ListInteractionState
 import mozilla.components.compose.menu.R
+import mozilla.components.compose.menu.data.ExpandableMenuItem
+import mozilla.components.compose.menu.data.hasShownSubItems
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedEmptySection
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ExpansionToggled
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
@@ -56,9 +58,21 @@ fun EditMenuItemsContent(
     modifier: Modifier = Modifier,
 ) {
     val state by store.observeAsComposableState { it }
+    val animatedIds =
+        remember(state.items, state.hiddenItems) {
+            (state.items + state.hiddenItems)
+                .filter { it.item is ExpandableMenuItem && it.hasShownSubItems }
+                .mapTo(mutableSetOf()) { it.id }
+        }
+    val expansions = rememberExpansionAnimations(animatedIds, state.expandedItemIds)
     val menuItems =
-        remember(state.items, state.hiddenItems, state.expandedItemIds) {
-            CustomizeMenuItems(state.items, state.hiddenItems, state.expandedItemIds)
+        remember(state.items, state.hiddenItems, state.expandedItemIds, expansions.collapsingIds) {
+            CustomizeMenuItems(
+                state.items,
+                state.hiddenItems,
+                state.expandedItemIds,
+                collapsingIds = expansions.collapsingIds,
+            )
         }
     val listState = rememberLazyListState()
     val dragState =
@@ -75,6 +89,7 @@ fun EditMenuItemsContent(
             store = store,
             menuItems = menuItems,
             dragState = dragState,
+            expansions = expansions,
             leftPadding = leftPadding,
             rightPadding = rightPadding,
         )
@@ -86,6 +101,7 @@ private fun EditMenuItemsList(
     store: CustomizableMenuItemsStore,
     menuItems: CustomizeMenuItems,
     dragState: CustomizeMenuDragState<CustomizeMenuItems>,
+    expansions: ExpansionAnimations,
     leftPadding: Dp,
     rightPadding: Dp,
 ) {
@@ -93,7 +109,7 @@ private fun EditMenuItemsList(
     val announcer = rememberA11yUpdatesAnnouncer()
     val actionsItemId = rememberSaveable { mutableStateOf<String?>(null) }
     val onShowActions = remember { { id: String -> actionsItemId.value = id } }
-    val actions = rememberEditMenuItemsActions(store, menuItems, dragState, announcer, onShowActions)
+    val actions = rememberEditMenuItemsActions(store, menuItems, dragState, expansions, announcer, onShowActions)
 
     if (!menuItems.isEmpty) {
         LazyColumn(
@@ -119,13 +135,22 @@ private fun EditMenuItemsList(
                 )
             }
 
-            editMenuItemRows(menuItems.shownRows, firstIndex = 1, dragState, itemSpacing, actions, actionsItemId.value)
+            editMenuItemRows(
+                menuItems.shownRows,
+                firstIndex = 1,
+                dragState,
+                itemSpacing,
+                actions,
+                actionsItemId.value,
+                expansions,
+            )
 
             item(key = HIDDEN_TITLE) {
                 HiddenSectionsItem(
                     title = stringResource(R.string.mozac_menu_customize_hidden_items),
                     dragState = dragState,
                     itemSpacing = itemSpacing,
+                    animateChanges = !expansions.isAnimating,
                 )
             }
 
@@ -134,6 +159,7 @@ private fun EditMenuItemsList(
                     DropAreaItem(
                         text = stringResource(R.string.mozac_menu_customize_drag_items_to_hide),
                         dragState = dragState,
+                        animateChanges = !expansions.isAnimating,
                     )
                 }
             }
@@ -145,6 +171,7 @@ private fun EditMenuItemsList(
                 itemSpacing,
                 actions,
                 actionsItemId.value,
+                expansions,
             )
         }
     }
@@ -191,25 +218,26 @@ private fun rememberEditMenuItemsActions(
     store: CustomizableMenuItemsStore,
     menuItems: CustomizeMenuItems,
     dragState: CustomizeMenuDragState<CustomizeMenuItems>,
+    expansions: ExpansionAnimations,
     announcer: A11yUpdatesAnnouncer,
     onShowActions: (itemId: String) -> Unit,
 ): EditMenuItemsActions {
     val listState = dragState.listState
     val interactionState = dragState.interactionState
-    return remember(store, menuItems, announcer, listState, interactionState, onShowActions) {
+    return remember(store, menuItems, expansions, announcer, listState, interactionState, onShowActions) {
         fun canChange(): Boolean {
             val current = store.state
             val isStale =
                 current.items != menuItems.shown ||
                     current.hiddenItems != menuItems.hidden ||
                     current.expandedItemIds != menuItems.expandedIds
-            return !interactionState.isDragging() && !isStale
+            return !interactionState.isDragging() && !isStale && !expansions.isAnimating
         }
 
         EditMenuItemsActions(
             items = menuItems,
             onExpansionToggle = { itemId ->
-                if (!interactionState.isDragging()) store.dispatch(ExpansionToggled(itemId))
+                if (!interactionState.isDraggingOrDropping()) store.dispatch(ExpansionToggled(itemId))
             },
             onMove = { itemId, moved, announcement ->
                 if (canChange()) {
@@ -220,7 +248,9 @@ private fun rememberEditMenuItemsActions(
             },
             onRejected = { itemId -> if (canChange()) store.dispatch(AttemptedEmptySection(itemId)) },
             onShowActions = onShowActions,
-            announce = { announcement -> if (!interactionState.isDragging()) announcer.announce(announcement) },
+            announce = { announcement ->
+                if (!interactionState.isDraggingOrDropping()) announcer.announce(announcement)
+            },
         )
     }
 }
@@ -232,6 +262,8 @@ private fun Modifier.overlapBelow(by: Dp): Modifier = layout { measurable, const
 
 private fun ListInteractionState.isDragging() = draggedItem != InteractionState.List.None
 
+private fun ListInteractionState.isDraggingOrDropping() = isDragging() || previousKeyOfDraggedItem != null
+
 private fun LazyListScope.editMenuItemRows(
     rows: List<EditMenuItemsRow>,
     firstIndex: Int,
@@ -239,7 +271,9 @@ private fun LazyListScope.editMenuItemRows(
     itemSpacing: Dp,
     actions: EditMenuItemsActions,
     highlightedItemId: String?,
+    expansions: ExpansionAnimations,
 ) {
+    val parts = if (expansions.isAnimating) rows.expansionParts() else emptyMap()
     itemsIndexed(items = rows, key = { _, row -> row.key }) { index, row ->
         EditMenuItemRow(
             row = row,
@@ -248,6 +282,8 @@ private fun LazyListScope.editMenuItemRows(
             itemSpacing = itemSpacing,
             actions = actions,
             isHighlighted = row.key == highlightedItemId,
+            expansionPart = parts[row.key],
+            expansions = expansions,
         )
     }
 }

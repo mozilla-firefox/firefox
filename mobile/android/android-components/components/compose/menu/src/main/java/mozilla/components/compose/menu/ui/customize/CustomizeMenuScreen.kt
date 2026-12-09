@@ -309,19 +309,26 @@ private fun DragBarItem(onPreviewClick: () -> Unit) {
  * @param title The title shown above the hidden groups or items.
  * @param dragState State of dragging the items of the screen.
  * @param itemSpacing Space between the items of the list.
+ * @param animateChanges Whether the item fades and moves when the list changes; off while the list changes size by an
+ *   animation of its own.
  */
 @Composable
-internal fun LazyItemScope.HiddenSectionsItem(title: String, dragState: CustomizeMenuDragState<*>, itemSpacing: Dp) {
+internal fun LazyItemScope.HiddenSectionsItem(
+    title: String,
+    dragState: CustomizeMenuDragState<*>,
+    itemSpacing: Dp,
+    animateChanges: Boolean = true,
+) {
     HiddenAreaSpace(
         dragState = dragState,
         itemSpacing = itemSpacing,
-        modifier = Modifier.drawnOnlyInView(HIDDEN_TITLE, dragState).animateItem(),
+        modifier = Modifier.drawnOnlyInView(HIDDEN_TITLE, dragState).animateItemIf(this, animateChanges),
     )
     CustomizeMenuHiddenTitle(
         text = title,
         modifier =
             Modifier.drawnOnlyInView(HIDDEN_TITLE, dragState)
-                .animateItem()
+                .animateItemIf(this, animateChanges)
                 .dropLineSpace(
                     key = HIDDEN_TITLE,
                     isDragged = false,
@@ -335,14 +342,29 @@ internal fun LazyItemScope.HiddenSectionsItem(title: String, dragState: Customiz
     )
 }
 
+private fun Modifier.animateItemIf(scope: LazyItemScope, animate: Boolean): Modifier =
+    with(scope) {
+        if (animate) {
+            animateItem()
+        } else {
+            animateItem(fadeInSpec = null, placementSpec = null, fadeOutSpec = null)
+        }
+    }
+
 /**
  * The [DROP_AREA] item of the list, where shown groups or items are dropped to hide them while none is hidden.
  *
  * @param text What to tell the user to drag into it.
  * @param dragState State of dragging the items of the screen.
+ * @param animateChanges Whether the item fades and moves when the list changes; off while the list changes size by an
+ *   animation of its own.
  */
 @Composable
-internal fun LazyItemScope.DropAreaItem(text: String, dragState: CustomizeMenuDragState<*>) {
+internal fun LazyItemScope.DropAreaItem(
+    text: String,
+    dragState: CustomizeMenuDragState<*>,
+    animateChanges: Boolean = true,
+) {
     val isDropTarget by
         remember(dragState.dropTarget) {
             derivedStateOf { dragState.dropTarget.value == CustomizeMenuDropTarget.EmptyHiddenArea }
@@ -350,7 +372,7 @@ internal fun LazyItemScope.DropAreaItem(text: String, dragState: CustomizeMenuDr
     CustomizeMenuDropArea(
         text = text,
         isDropTarget = isDropTarget,
-        modifier = Modifier.drawnOnlyInView(DROP_AREA, dragState).animateItem(),
+        modifier = Modifier.drawnOnlyInView(DROP_AREA, dragState).animateItemIf(this, animateChanges),
     )
 }
 
