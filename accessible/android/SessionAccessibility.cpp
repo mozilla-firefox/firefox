@@ -35,7 +35,6 @@
 #include "nsContentUtils.h"
 #include "nsIAccessiblePivot.h"
 #include "nsThreadUtils.h"
-#include "nsWhitespaceTokenizer.h"
 
 #ifdef DEBUG
 #  include <android/log.h>
@@ -65,62 +64,63 @@ class Settings final
   }
 };
 
-constinit static nsTHashMap<nsStringHashKey, nsString> sLocalizedStrings;
+static constexpr int32_t kMaxLocalizedHeadingLevel = 6;
 
-static void PreloadString(
-    const nsAString& aToken, const nsACString& aL10nId,
-    const nsTArray<mozilla::intl::FluentArg>& aArgs = {}) {
-  nsAutoString localized;
+struct LocalizedStrings {
+  nsTHashMap<role, nsString> mRoles;
+  // Keyed by Accessible::LandmarkRole().
+  nsTHashMap<nsStaticAtom*, nsString> mLandmarks;
+  // Indexed by heading level - 1.
+  nsString mHeadingLevels[kMaxLocalizedHeadingLevel];
+  nsString mStateRequired;
+  nsString mStatePartiallyChecked;
+};
+
+constinit static LocalizedStrings sLocalizedStrings;
+
+static bool FormatString(const nsACString& aL10nId, nsAString& aResult,
+                         const nsTArray<mozilla::intl::FluentArg>& aArgs = {}) {
   if (NS_SUCCEEDED(nsContentUtils::FormatFluentString(
           mozilla::dom::FluentResourceFile::DOM_ACCESSIBLE, aL10nId, aArgs,
-          localized))) {
-    sLocalizedStrings.InsertOrUpdate(aToken, localized);
+          aResult))) {
+    return true;
   }
+  aResult.Truncate();
+  return false;
 }
 
-static bool LocalizeString(const nsAString& aToken, nsAString& aLocalized) {
-  MOZ_ASSERT(XRE_IsParentProcess());
-
-  auto str = sLocalizedStrings.Lookup(aToken);
-  if (str) {
-    aLocalized.Assign(*str);
-  } else {
-  }
-
-  return !!str;
-}
-
-static void GetRoleDescription(role aRole, AccAttributes* aAttributes,
+static void GetRoleDescription(Accessible* aAccessible, role aRole,
+                               AccAttributes* aAttributes,
                                nsAString& aGeckoRole,
                                nsAString& aRoleDescription) {
+  MOZ_ASSERT(XRE_IsParentProcess());
+
+  GetAccService()->GetStringRole(aRole, aGeckoRole);
+
   if (aRole == roles::HEADING && aAttributes) {
     // The heading level is an attribute, so we need that.
-    nsAutoString headingLevel;
-    if (aAttributes->GetAttribute(nsGkAtoms::level, headingLevel)) {
-      nsAutoString token(u"heading-");
-      token.Append(headingLevel);
-      if (LocalizeString(token, aRoleDescription)) {
+    auto level = aAttributes->GetAttribute<int32_t>(nsGkAtoms::level);
+    if (level && *level >= 1 && *level <= kMaxLocalizedHeadingLevel) {
+      const nsString& str = sLocalizedStrings.mHeadingLevels[*level - 1];
+      if (!str.IsEmpty()) {
+        aRoleDescription.Assign(str);
         return;
       }
     }
   }
 
-  if ((aRole == roles::LANDMARK || aRole == roles::REGION) && aAttributes) {
-    nsAutoString xmlRoles;
-    if (aAttributes->GetAttribute(nsGkAtoms::xmlroles, xmlRoles)) {
-      nsWhitespaceTokenizer tokenizer(xmlRoles);
-      while (tokenizer.hasMoreTokens()) {
-        if (LocalizeString(tokenizer.nextToken(), aRoleDescription)) {
-          return;
-        }
+  if (aRole == roles::LANDMARK || aRole == roles::REGION) {
+    if (nsStaticAtom* landmark = aAccessible->LandmarkRole()) {
+      if (auto str = sLocalizedStrings.mLandmarks.Lookup(landmark)) {
+        aRoleDescription.Assign(*str);
+        return;
       }
     }
   }
 
-  GetAccService()->GetStringRole(aRole, aGeckoRole);
-  nsAutoString stringRoleToken(aGeckoRole);
-  stringRoleToken.StripWhitespace();
-  LocalizeString(stringRoleToken, aRoleDescription);
+  if (auto str = sLocalizedStrings.mRoles.Lookup(aRole)) {
+    aRoleDescription.Assign(*str);
+  }
 }
 
 SessionAccessibility::SessionAccessibility(
@@ -152,19 +152,18 @@ void SessionAccessibility::Init() {
 }
 
 void SessionAccessibility::InitLocalizedStrings() {
-  PreloadString(u"stateRequired"_ns, "a11y-android-state-required"_ns);
-  PreloadString(u"statePartiallyChecked"_ns,
-                "a11y-android-state-partially-checked"_ns);
+  FormatString("a11y-android-state-required"_ns,
+               sLocalizedStrings.mStateRequired);
+  FormatString("a11y-android-state-partially-checked"_ns,
+               sLocalizedStrings.mStatePartiallyChecked);
 
-  for (int32_t level = 1; level <= 6; level++) {
-    nsAutoString token;
-    token.AppendPrintf("heading-%d", level);
-
+  for (int32_t level = 1; level <= kMaxLocalizedHeadingLevel; level++) {
     nsAutoString levelString;
     levelString.AppendInt(level);
     AutoTArray<intl::FluentArg, 1> args;
     args.AppendElement(intl::FluentArg("level"_ns, levelString));
-    PreloadString(token, "a11y-android-heading-level"_ns, args);
+    FormatString("a11y-android-heading-level"_ns,
+                 sLocalizedStrings.mHeadingLevels[level - 1], args);
   }
 
   struct RoleString {
@@ -228,16 +227,36 @@ void SessionAccessibility::InitLocalizedStrings() {
       {roles::REGION, "a11y-landmark-region"_ns},
   };
   for (const RoleString& entry : kRoleStrings) {
-    nsAutoString token;
-    GetAccService()->GetStringRole(entry.mRole, token);
-    token.StripWhitespace();
-    PreloadString(token, entry.mL10nId);
+    nsString localized;
+    if (FormatString(entry.mL10nId, localized)) {
+      sLocalizedStrings.mRoles.InsertOrUpdate(entry.mRole,
+                                              std::move(localized));
+    }
+  }
+
+  struct LandmarkString {
+    nsStaticAtom* mLandmark;
+    nsLiteralCString mL10nId;
+  };
+  static const LandmarkString kLandmarkStrings[] = {
+      {nsGkAtoms::banner, "a11y-landmark-banner"_ns},
+      {nsGkAtoms::complementary, "a11y-landmark-complementary"_ns},
+      {nsGkAtoms::contentinfo, "a11y-landmark-content-info"_ns},
+      {nsGkAtoms::main, "a11y-landmark-main"_ns},
+      {nsGkAtoms::navigation, "a11y-landmark-navigation"_ns},
+      {nsGkAtoms::region, "a11y-landmark-region"_ns},
+      {nsGkAtoms::search, "a11y-landmark-search"_ns},
+  };
+  for (const LandmarkString& entry : kLandmarkStrings) {
+    nsString localized;
+    if (FormatString(entry.mL10nId, localized)) {
+      sLocalizedStrings.mLandmarks.InsertOrUpdate(entry.mLandmark,
+                                                  std::move(localized));
+    }
   }
 }
 
-void SessionAccessibility::ClearLocalizedStrings() {
-  sLocalizedStrings.Clear();
-}
+void SessionAccessibility::ClearLocalizedStrings() { sLocalizedStrings = {}; }
 
 void SessionAccessibility::GetNodeInfo(int32_t aID,
                                        mozilla::jni::Object::Param aNodeInfo) {
@@ -964,17 +983,15 @@ void SessionAccessibility::PopulateNodeInfo(
     // but for older devices we add these states to the hint string.
     AutoTArray<nsString, 1> stateStrings;
     if ((state & states::REQUIRED) != 0) {
-      nsAutoString requiredString;
-      if (LocalizeString(u"stateRequired"_ns, requiredString)) {
-        stateStrings.AppendElement(requiredString);
+      if (!sLocalizedStrings.mStateRequired.IsEmpty()) {
+        stateStrings.AppendElement(sLocalizedStrings.mStateRequired);
       }
     }
 
     if ((state & states::MIXED) != 0 && (state & states::CHECKABLE) != 0) {
       // A checkable widget is in a "mixed" state.
-      nsAutoString partiallyCheckedString;
-      if (LocalizeString(u"statePartiallyChecked"_ns, partiallyCheckedString)) {
-        stateStrings.AppendElement(partiallyCheckedString);
+      if (!sLocalizedStrings.mStatePartiallyChecked.IsEmpty()) {
+        stateStrings.AppendElement(sLocalizedStrings.mStatePartiallyChecked);
       }
     }
 
@@ -993,7 +1010,8 @@ void SessionAccessibility::PopulateNodeInfo(
   nsAutoString geckoRole;
   nsAutoString roleDescription;
   if (virtualViewID != kNoID) {
-    GetRoleDescription(role, attributes, geckoRole, roleDescription);
+    GetRoleDescription(aAccessible, role, attributes, geckoRole,
+                       roleDescription);
   }
 
   int32_t inputType = 0;
