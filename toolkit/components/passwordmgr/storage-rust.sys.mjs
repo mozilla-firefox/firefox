@@ -88,6 +88,16 @@ const loginInfoToLoginEntryWithMeta = loginInfo => {
   });
 };
 
+// Like loginInfoToLoginEntryWithMeta, but returns the error the bindings throw,
+// e.g. for a null origin, so that one login can't fail a whole bulk add.
+const tryLoginInfoToLoginEntryWithMeta = loginInfo => {
+  try {
+    return { entry: loginInfoToLoginEntryWithMeta(loginInfo) };
+  } catch (e) {
+    return { error: { message: e.message } };
+  }
+};
+
 // Convert a Login instance, as returned from Rust Logins, to a LoginInfo
 const loginToLoginInfo = login => {
   const loginInfo = new LoginInfo(
@@ -119,6 +129,12 @@ const loginToLoginInfo = login => {
 
   return loginInfo;
 };
+
+// Convert a BulkResultEntry to { login } or { error }.
+const bulkResultToResult = result =>
+  result instanceof BulkResultEntry.Error
+    ? { error: { message: result.message } }
+    : { login: loginToLoginInfo(result.login) };
 
 // The fields a LoginCandidate carries, under the storage field names that
 // #searchLogins matches on. A search restricted to these fields can be answered
@@ -328,23 +344,21 @@ class RustLoginsStoreAdapter {
   }
 
   async addManyWithMeta(loginInfos, continueOnDuplicates) {
-    const loginEntriesWithMeta = loginInfos.map(loginInfoToLoginEntryWithMeta);
-    const results = await this.#store.addManyWithMeta(loginEntriesWithMeta);
-
     // on continuous mode, return result objects, which could be either a login
     // or an error containing the error message
     if (continueOnDuplicates) {
-      return results.map(l => {
-        if (l instanceof BulkResultEntry.Error) {
-          return {
-            error: { message: l.message },
-          };
-        }
-        return {
-          login: loginToLoginInfo(l.login),
-        };
-      });
+      const converted = loginInfos.map(tryLoginInfoToLoginEntryWithMeta);
+      const stored = await this.#store.addManyWithMeta(
+        converted.filter(c => c.entry).map(c => c.entry)
+      );
+      let next = 0;
+      return converted.map(c =>
+        c.entry ? bulkResultToResult(stored[next++]) : { error: c.error }
+      );
     }
+
+    const loginEntriesWithMeta = loginInfos.map(loginInfoToLoginEntryWithMeta);
+    const results = await this.#store.addManyWithMeta(loginEntriesWithMeta);
 
     // otherwise throw first error
     const error = results.find(l => l instanceof BulkResultEntry.Error);
