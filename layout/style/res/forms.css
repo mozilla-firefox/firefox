@@ -245,6 +245,11 @@ select::-moz-select-content {
   user-select: none;
 }
 
+/* Keep in sync with the ::-moz-text-control-preview font-family. */
+select:-moz-autofill-preview {
+  font-family: system-ui !important;
+}
+
 /* stylelint-disable-next-line selector-pseudo-element-no-unknown */
 select::picker-icon {
   display: inline-block;
