@@ -318,9 +318,6 @@ impl FontTransform {
         )
     }
 
-    #[allow(dead_code)]
-    pub fn scale(&self, scale: f32) -> Self { self.pre_scale(scale, scale) }
-
     pub fn invert_scale(&self, x_scale: f64, y_scale: f64) -> Self {
         self.pre_scale(x_scale.recip() as f32, y_scale.recip() as f32)
     }
@@ -1702,11 +1699,6 @@ pub enum GlyphRasterError {
 }
 
 pub type GlyphRasterResult = Result<RasterizedGlyph, GlyphRasterError>;
-
-#[derive(Debug, Copy, Clone, Eq, Hash, PartialEq)]
-#[cfg_attr(feature = "capture", derive(Serialize))]
-#[cfg_attr(feature = "replay", derive(Deserialize))]
-pub struct GpuGlyphCacheKey(pub u32);
 
 /// Rasterized glyphs larger than this in either dimension are dropped.
 ///
