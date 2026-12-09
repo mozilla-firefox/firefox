@@ -202,6 +202,14 @@ export const FeatureManifest: {
         hasExposure: boolean;
         exposureDescription: string;
         variables: {
+            aboutPrivateBrowsingFeatureGate: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
             actionsOnboardingTimesToShow: {
                 type: string;
                 fallbackPref: string;
@@ -589,14 +597,6 @@ export const FeatureManifest: {
                 description: string;
             };
             semanticHistoryEmbeddingType: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            semanticHistoryMultilingualEmbeddingRegions: {
                 type: string;
                 setPref: {
                     branch: string;
@@ -2247,6 +2247,21 @@ export const FeatureManifest: {
             };
         };
     };
+    "creditcards-nickname": {
+        description: string;
+        owner: string;
+        hasExposure: boolean;
+        variables: {
+            enabled: {
+                description: string;
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+            };
+        };
+    };
     "autofill-ml": {
         description: string;
         owner: string;
@@ -2686,6 +2701,37 @@ export const FeatureManifest: {
                     branch: string;
                     pref: string;
                 };
+            };
+        };
+    };
+    pdfDefaultInfoBar: {
+        description: string;
+        owner: string;
+        hasExposure: boolean;
+        exposureDescription: string;
+        variables: {
+            enabled: {
+                description: string;
+                type: string;
+                fallbackPref: string;
+            };
+            impressionLimit: {
+                description: string;
+                type: string;
+                fallbackPref: string;
+            };
+        };
+    };
+    pdfDefaultDownloadsPanel: {
+        description: string;
+        owner: string;
+        hasExposure: boolean;
+        exposureDescription: string;
+        variables: {
+            enabled: {
+                description: string;
+                type: string;
+                fallbackPref: string;
             };
         };
     };
@@ -4235,6 +4281,21 @@ export const FeatureManifest: {
             };
         };
     };
+    happyEyeballsUpgrade: {
+        description: string;
+        owner: string;
+        hasExposure: boolean;
+        variables: {
+            enabled: {
+                description: string;
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+            };
+        };
+    };
     compressionDictionaries: {
         description: string;
         owner: string;
@@ -4790,6 +4851,18 @@ export const FeatureManifest: {
             };
         };
     };
+    importImprovements: {
+        description: string;
+        owner: string;
+        hasExposure: boolean;
+        exposureDescription: string;
+        variables: {
+            enabled: {
+                description: string;
+                type: string;
+            };
+        };
+    };
     mixedContentUpgrading: {
         description: string;
         owner: string;
@@ -4819,6 +4892,22 @@ export const FeatureManifest: {
                 };
             };
             min_nursery_size: {
+                description: string;
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+            };
+            worker_max_nursery_size: {
+                description: string;
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+            };
+            worker_min_nursery_size: {
                 description: string;
                 type: string;
                 setPref: {
@@ -5716,6 +5805,14 @@ export const FeatureManifest: {
                 };
                 description: string;
             };
+            tlsEnableMldsa: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
             h3EnableMlkem: {
                 type: string;
                 setPref: {
@@ -6151,14 +6248,6 @@ export const FeatureManifest: {
         owner: string;
         hasExposure: boolean;
         variables: {
-            popup_past_interaction: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
             popup_interaction: {
                 type: string;
                 setPref: {
@@ -6176,14 +6265,6 @@ export const FeatureManifest: {
                 description: string;
             };
             redirect: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            redirect_tracker: {
                 type: string;
                 setPref: {
                     branch: string;
@@ -6391,6 +6472,19 @@ export const FeatureManifest: {
                     branch: string;
                     pref: string;
                 };
+            };
+        };
+    };
+    screenSharing: {
+        description: string;
+        owner: string;
+        hasExposure: boolean;
+        exposureDescription: string;
+        variables: {
+            enabled: {
+                type: string;
+                fallbackPref: string;
+                description: string;
             };
         };
     };

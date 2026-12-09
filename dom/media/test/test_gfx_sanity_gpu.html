@@ -13,7 +13,7 @@
 async function runSanityChecksInParent() {
   return SpecialPowers.spawnChrome([], async () => {
     const { SanityCheckResult, runSanityTest } = ChromeUtils.importESModule(
-      "resource://gre/modules/SanityTestChecks.sys.mjs"
+      "moz-src:///toolkit/components/gfx/SanityTestChecks.sys.mjs"
     );
 
     const result = await runSanityTest();

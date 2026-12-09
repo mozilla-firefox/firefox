@@ -5,7 +5,7 @@
 import {
   SanityCheckResult,
   runSanityTest,
-} from "resource://gre/modules/SanityTestChecks.sys.mjs";
+} from "moz-src:///toolkit/components/gfx/SanityTestChecks.sys.mjs";
 
 const TEST_DISABLED_PREF = "media.sanity-test.disabled";
 const DRIVER_PREF = "sanity-test.driver-version";

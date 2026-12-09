@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 const { testVideoEncode, CodecTestResult } = ChromeUtils.importESModule(
-  "resource://gre/modules/SanityTestChecks.sys.mjs"
+  "moz-src:///toolkit/components/gfx/SanityTestChecks.sys.mjs"
 );
 
 const gfxFrameScript = {

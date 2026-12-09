@@ -333,8 +333,6 @@ toolkit/components/formautofill/shared/PassportRecord.sys.mjs
 toolkit/components/formautofill/shared/PhoneNumber.sys.mjs
 toolkit/components/formautofill/shared/PhoneNumberMetaData.sys.mjs
 toolkit/components/formautofill/shared/PhoneNumberNormalizer.sys.mjs
-toolkit/components/gfx/SanityTest.sys.mjs
-toolkit/components/gfx/SanityTestChecks.sys.mjs
 toolkit/components/media/WindowsMediaFoundationCDMOriginsListService.sys.mjs
 toolkit/components/mozintl/mozIntl.sys.mjs
 toolkit/components/mozprotocol/MozProtocolHandler.sys.mjs

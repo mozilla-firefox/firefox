@@ -116,7 +116,7 @@ interface GleanImpl {
     http3CongestionEventCount: GleanCustomDistribution;
     http3CongestionEventReason: Record<"ecn-ce"|"loss", GleanCounter>;
     http3CongestionWindowGrowth: Record<"had_growth"|"no_growth"|"no_growth_but_exit"|"no_growth_then_exit_then_growth", GleanCounter>;
-    http3ConnectionCloseReason: Record<"AckedUnsentPacket"|"Application"|"ApplicationError"|"ConnectionIdLimitExceeded"|"ConnectionIdsExhausted"|"ConnectionRefused"|"ConnectionState"|"CryptoAlert"|"CryptoBufferExceeded"|"CryptoError"|"DecodingFrame"|"DecryptError"|"DisabledVersion"|"EchRetry"|"FinalSizeError"|"FlowControlError"|"FrameEncodingError"|"IdleTimeout"|"IntegerOverflow"|"InternalError"|"InvalidInput"|"InvalidMigration"|"InvalidPacket"|"InvalidResumptionToken"|"InvalidRetry"|"InvalidStreamId"|"InvalidToken"|"KeyUpdateBlocked"|"KeysDiscarded"|"KeysExhausted"|"KeysPending"|"NoAvailablePath"|"NoError"|"NoMoreData"|"NotAvailable"|"NotConnected"|"PacketNumberOverlap"|"PeerApplicationError"|"PeerError"|"ProtocolViolation"|"QlogError"|"StatelessReset"|"StreamLimitError"|"StreamStateError"|"TooMuchData"|"TransportParameterError"|"UnexpectedMessage"|"UnknownConnectionId"|"UnknownFrameType"|"VersionNegotiation"|"WrongRole", GleanCounter>;
+    http3ConnectionCloseReason: Record<"AckedUnsentPacket"|"Application"|"ApplicationError"|"ConnectionIdLimitExceeded"|"ConnectionIdsExhausted"|"ConnectionRefused"|"ConnectionState"|"CryptoAlert"|"CryptoBufferExceeded"|"CryptoError"|"DecodingFrame"|"DecryptError"|"DisabledVersion"|"EchRetry"|"FinalSizeError"|"FlowControlError"|"FrameEncodingError"|"IdleTimeout"|"IntegerOverflow"|"InternalError"|"InvalidInput"|"InvalidMigration"|"InvalidPacket"|"InvalidResumptionToken"|"InvalidRetry"|"InvalidStreamId"|"InvalidToken"|"KeyUpdateBlocked"|"KeysDiscarded"|"KeysExhausted"|"KeysPending"|"NoAvailablePath"|"NoError"|"NoMoreData"|"NotAvailable"|"NotConnected"|"PacketNumberOverlap"|"PeerApplicationError"|"PeerError"|"ProtocolViolation"|"QlogError"|"StatelessReset"|"StreamLimitError"|"StreamStateError"|"TooManyPtos"|"TooMuchData"|"TransportParameterError"|"UnexpectedMessage"|"UnknownConnectionId"|"UnknownFrameType"|"VersionNegotiation"|"WrongRole", GleanCounter>;
     http3DownloadThroughput: GleanCustomDistribution;
     http3DownloadThroughput100: GleanCustomDistribution;
     http3DownloadThroughput1050: GleanCustomDistribution;
@@ -222,6 +222,7 @@ interface GleanImpl {
     connectionAddressType: Record<"http_1_ipv4"|"http_1_ipv6"|"http_2_ipv4"|"http_2_ipv6"|"http_3_ipv4"|"http_3_ipv6", GleanCounter>;
     dataTransferredV3Kb: Record<string, GleanCounter>;
     http3Enabled: GleanBoolean;
+    httpChunkedLineEndings: Record<"direct_bare_lf"|"direct_crlf"|"proxied_bare_lf"|"proxied_crlf", GleanCounter>;
     httpsRecordState: Record<"all_excluded"|"invalid"|"no_default_alpn"|"others"|"succeeded"|"unmatched_cname", GleanCounter>;
     httpsRrPrefsUsage: GleanQuantity;
     trrConnectionCycleCount: Record<string, GleanCounter>;
@@ -822,6 +823,7 @@ interface GleanImpl {
     globalPrivacyControlEnabled: GleanQuantity;
     httpsOnlyModeEnabled: GleanQuantity;
     httpsOnlyModeEnabledPbm: GleanQuantity;
+    clickfixClipboardWrite: Record<"bin_bash"|"cmd"|"conhost"|"curl"|"echo"|"iex"|"irm"|"mshta"|"msiexec"|"pcalua"|"powershell"|"runas"|"rundll32"|"start_process", GleanCounter>;
     fissionPrincipals: GleanEventWithExtras<{ principalType?: string, scheme?: string, value?: string }>;
     cspViolationInternalPage: GleanEventWithExtras<{ baseline?: string|boolean, blockeduridetails?: string, blockeduritype?: string, columnnumber?: string|number, directive?: string, linenumber?: string|number, sample?: string, selfdetails?: string, selftype?: string, sourcedetails?: string, sourcetype?: string }>;
     evalUsageParentProcess: GleanEventWithExtras<{ fileinfo?: string, value?: string }>;
@@ -1280,6 +1282,7 @@ interface GleanImpl {
     errorpage: Record<string, GleanCounter>;
     newtabSearchWidget: Record<string, GleanCounter>;
     newtabSearchbar: Record<string, GleanCounter>;
+    privateNewtabSearchbar: Record<string, GleanCounter>;
     searchbar: Record<string, GleanCounter>;
     smartbar: Record<string, GleanCounter>;
     smartwindowAssistant: Record<string, GleanCounter>;
@@ -1730,9 +1733,20 @@ interface GleanImpl {
   }
 
   urlbarZeroprefix2: {
-    abandonment: Record<"newtab_searchbar"|"searchbar"|"smartbar"|"urlbar", GleanCounter>;
-    engagement: Record<"newtab_searchbar"|"searchbar"|"smartbar"|"urlbar", GleanCounter>;
-    exposure: Record<"newtab_searchbar"|"searchbar"|"smartbar"|"urlbar", GleanCounter>;
+    abandonment: Record<"newtab_searchbar"|"private_newtab_searchbar"|"searchbar"|"smartbar"|"urlbar", GleanCounter>;
+    engagement: Record<"newtab_searchbar"|"private_newtab_searchbar"|"searchbar"|"smartbar"|"urlbar", GleanCounter>;
+    exposure: Record<"newtab_searchbar"|"private_newtab_searchbar"|"searchbar"|"smartbar"|"urlbar", GleanCounter>;
+  }
+
+  customWidgets: {
+    menuClick: GleanEventWithExtras<{ item?: string }>;
+    moveToNewtab: GleanEventNoExtras;
+    moveToSidebar: GleanEventNoExtras;
+  }
+
+  widgetGeneration: {
+    created: GleanEventWithExtras<{ cached_tokens?: string|number, completion_tokens?: string|number, duration?: string|number, effort?: string, model?: string, prompt_tokens?: string|number, prompt_version?: string, turns?: string|number }>;
+    failed: GleanEventWithExtras<{ code?: string, http_status?: string|number, name?: string }>;
   }
 
   addonsSearchDetection: {
@@ -1779,9 +1793,9 @@ interface GleanImpl {
   }
 
   installation: {
-    firstSeenFull: GleanEventWithExtras<{ admin_user?: string, build_id?: string, default_path?: string, from_msi?: string, install_existed?: string, other_inst?: string, other_msix_inst?: string, profdir_existed?: string, silent?: string, version?: string }>;
-    firstSeenMsix: GleanEventWithExtras<{ admin_user?: string, build_id?: string, default_path?: string, from_msi?: string, install_existed?: string, other_inst?: string, other_msix_inst?: string, profdir_existed?: string, silent?: string, version?: string }>;
-    firstSeenStub: GleanEventWithExtras<{ admin_user?: string, build_id?: string, default_path?: string, from_msi?: string, install_existed?: string, other_inst?: string, other_msix_inst?: string, profdir_existed?: string, silent?: string, version?: string }>;
+    firstSeenFull: GleanEventWithExtras<{ admin_user?: string, build_id?: string, default_path?: string, from_msi?: string, install_existed?: string, profdir_existed?: string, silent?: string, version?: string }>;
+    firstSeenMsix: GleanEventWithExtras<{ admin_user?: string, build_id?: string, default_path?: string, from_msi?: string, install_existed?: string, profdir_existed?: string, silent?: string, version?: string }>;
+    firstSeenStub: GleanEventWithExtras<{ admin_user?: string, build_id?: string, default_path?: string, from_msi?: string, install_existed?: string, profdir_existed?: string, silent?: string, version?: string }>;
   }
 
   installationFirstSeen: {
@@ -1791,8 +1805,6 @@ interface GleanImpl {
     fromMsi: GleanBoolean;
     installExisted: GleanBoolean;
     installerType: GleanString;
-    otherInst: GleanBoolean;
-    otherMsixInst: GleanBoolean;
     profdirExisted: GleanBoolean;
     silent: GleanBoolean;
     version: GleanString;
@@ -1801,10 +1813,6 @@ interface GleanImpl {
   linkIconSizesAttr: {
     dimension: GleanCustomDistribution;
     usage: GleanCustomDistribution;
-  }
-
-  nova: {
-    enabled: GleanBoolean;
   }
 
   privacyReducedPageProtection: {
@@ -2705,6 +2713,7 @@ interface GleanImpl {
     cssWebkitBorderTopLeftRadius: GleanCounter;
     cssWebkitBorderTopRightRadius: GleanCounter;
     cssWebkitBoxAlign: GleanCounter;
+    cssWebkitBoxDecorationBreak: GleanCounter;
     cssWebkitBoxDirection: GleanCounter;
     cssWebkitBoxFlex: GleanCounter;
     cssWebkitBoxOrdinalGroup: GleanCounter;
@@ -2794,7 +2803,6 @@ interface GleanImpl {
     webkitBorderStartStyle: GleanCounter;
     webkitBorderStartWidth: GleanCounter;
     webkitBorderVerticalSpacing: GleanCounter;
-    webkitBoxDecorationBreak: GleanCounter;
     webkitBoxReflect: GleanCounter;
     webkitColumnBreakAfter: GleanCounter;
     webkitColumnBreakBefore: GleanCounter;
@@ -3447,6 +3455,7 @@ interface GleanImpl {
     cssWebkitBorderTopLeftRadius: GleanCounter;
     cssWebkitBorderTopRightRadius: GleanCounter;
     cssWebkitBoxAlign: GleanCounter;
+    cssWebkitBoxDecorationBreak: GleanCounter;
     cssWebkitBoxDirection: GleanCounter;
     cssWebkitBoxFlex: GleanCounter;
     cssWebkitBoxOrdinalGroup: GleanCounter;
@@ -3536,7 +3545,6 @@ interface GleanImpl {
     webkitBorderStartStyle: GleanCounter;
     webkitBorderStartWidth: GleanCounter;
     webkitBorderVerticalSpacing: GleanCounter;
-    webkitBoxDecorationBreak: GleanCounter;
     webkitBoxReflect: GleanCounter;
     webkitColumnBreakAfter: GleanCounter;
     webkitColumnBreakBefore: GleanCounter;
@@ -3665,6 +3673,7 @@ interface GleanImpl {
     svgdeselectAll: GleanCounter;
     svguseInlineEventHandler: GleanCounter;
     syncXmlhttpRequestDeprecated: GleanCounter;
+    synologyFileStationCompatHack: GleanCounter;
     useOfCaptureEvents: GleanCounter;
     useOfReleaseEvents: GleanCounter;
     windowCcOntrollers: GleanCounter;
@@ -3728,6 +3737,7 @@ interface GleanImpl {
     svgdeselectAll: GleanCounter;
     svguseInlineEventHandler: GleanCounter;
     syncXmlhttpRequestDeprecated: GleanCounter;
+    synologyFileStationCompatHack: GleanCounter;
     useOfCaptureEvents: GleanCounter;
     useOfReleaseEvents: GleanCounter;
     windowCcOntrollers: GleanCounter;
@@ -3827,7 +3837,6 @@ interface GleanImpl {
     filesystemhandleMoveFilesystemdirectoryhandle: GleanCounter;
     filesystemhandleMoveFilesystemdirectoryhandleUsvstring: GleanCounter;
     filesystemhandleMoveUsvstring: GleanCounter;
-    filteredCrossOriginIframe: GleanCounter;
     getUserMediaInsec: GleanCounter;
     getUserMediaUnfocused: GleanCounter;
     gridAutoFlowInitialValueChange: GleanCounter;
@@ -3878,6 +3887,9 @@ interface GleanImpl {
     jsOptimizePromiseLookupFuse: GleanCounter;
     jsSmallOomRecovered: GleanCounter;
     jsSmallOomReported: GleanCounter;
+    jsSuperCallInEvalInNestedClassComputedKey: GleanCounter;
+    jsSuperCallInNestedClassComputedKey: GleanCounter;
+    jsSuperCallInNestedClassHeritage: GleanCounter;
     jsWasm: GleanCounter;
     jsWasmLegacyExceptions: GleanCounter;
     locationAncestororiginsGetter: GleanCounter;
@@ -4275,7 +4287,6 @@ interface GleanImpl {
     filesystemhandleMoveFilesystemdirectoryhandle: GleanCounter;
     filesystemhandleMoveFilesystemdirectoryhandleUsvstring: GleanCounter;
     filesystemhandleMoveUsvstring: GleanCounter;
-    filteredCrossOriginIframe: GleanCounter;
     getUserMediaInsec: GleanCounter;
     getUserMediaUnfocused: GleanCounter;
     gridAutoFlowInitialValueChange: GleanCounter;
@@ -4326,6 +4337,9 @@ interface GleanImpl {
     jsOptimizePromiseLookupFuse: GleanCounter;
     jsSmallOomRecovered: GleanCounter;
     jsSmallOomReported: GleanCounter;
+    jsSuperCallInEvalInNestedClassComputedKey: GleanCounter;
+    jsSuperCallInNestedClassComputedKey: GleanCounter;
+    jsSuperCallInNestedClassHeritage: GleanCounter;
     jsWasm: GleanCounter;
     jsWasmLegacyExceptions: GleanCounter;
     locationAncestororiginsGetter: GleanCounter;
@@ -4893,6 +4907,7 @@ interface GleanImpl {
   }
 
   localstorageDatabase: {
+    finalFlushDataLoss: GleanCounter;
     newObjectSetupTime: GleanTimingDistribution;
     requestAllowToCloseResponseTime: GleanTimingDistribution;
   }
@@ -5176,7 +5191,9 @@ interface GleanImpl {
   }
 
   speculationRules: {
+    prefetchLimited: Record<"immediate_budget_full"|"inflight_queued"|"non_immediate_evicted"|"total_bytes_exceeded", GleanCounter>;
     prefetchTransferSize: Record<"incomplete"|"unused"|"used", GleanMemoryDistribution>;
+    prefetchWaitDuration: Record<"matched"|"prefetch_unusable"|"timed_out", GleanTimingDistribution>;
   }
 
   webNotification: {
@@ -5792,7 +5809,6 @@ interface GleanImpl {
     scriptBlockIncorrectMime: Record<"CORS_origin"|"app_json"|"app_octet_stream"|"app_xml"|"audio"|"cross_origin"|"empty"|"image"|"importScript_load"|"javaScript"|"same_origin"|"script_load"|"serviceworker_load"|"text_csv"|"text_html"|"text_json"|"text_plain"|"text_xml"|"unknown"|"video"|"worker_load"|"worklet_load", GleanCounter>;
     subitemFirstByteLatencyTime: GleanTimingDistribution;
     subitemOpenLatencyTime: GleanTimingDistribution;
-    tlsEarlyDataAccepted: Record<"false"|"true", GleanCounter>;
     tlsEarlyDataNegotiated: GleanCustomDistribution;
     trafficAnalysis: GleanDualLabeledCounter;
     transactionEchRetryEchFailedCount: GleanCustomDistribution;
@@ -5800,6 +5816,7 @@ interface GleanImpl {
     transactionEchRetryWithEchCount: GleanCustomDistribution;
     transactionEchRetryWithoutEchCount: GleanCustomDistribution;
     transactionIsSsl: Record<"false"|"true", GleanCounter>;
+    transactionRetryCount: Record<"failure"|"success", GleanCustomDistribution>;
     transactionUseAltsvc: Record<"false"|"true", GleanCounter>;
     transactionWaitTimeHttp: GleanTimingDistribution;
     transactionWaitTimeHttp3: GleanTimingDistribution;
@@ -6010,7 +6027,9 @@ interface GleanImpl {
   sandbox: {
     contentWin32kLockdownState: GleanQuantity;
     effectiveContentProcessLevel: GleanQuantity;
-    failedLaunchKeyed: Record<string, GleanCustomDistribution>;
+    launchAttempts: Record<"gmplugin.clearkey"|"gmplugin.default"|"gmplugin.fake"|"gmplugin.widevine"|"gpu"|"rdd"|"tab.default"|"tab.file"|"utility.audio_decoding_wmf"|"utility.generic"|"utility.hw_inference"|"utility.mf_media_engine_cdm"|"utility.pkcs11_module"|"utility.windows_file_dialog"|"utility.windows_utils", GleanCounter>;
+    launchFailed: GleanEventWithExtras<{ result_code?: string|number, sandbox_kind?: string, win32_error?: string|number }>;
+    launchFailures: Record<"gmplugin.clearkey"|"gmplugin.default"|"gmplugin.fake"|"gmplugin.widevine"|"gpu"|"rdd"|"tab.default"|"tab.file"|"utility.audio_decoding_wmf"|"utility.generic"|"utility.hw_inference"|"utility.mf_media_engine_cdm"|"utility.pkcs11_module"|"utility.windows_file_dialog"|"utility.windows_utils", GleanCounter>;
     rejectedSyscalls: Record<string, GleanCounter>;
   }
 
@@ -6514,6 +6533,7 @@ interface GleanImpl {
     cvvPromptShown: GleanEventWithExtras<{ flow_id?: string, prompt_type?: string }>;
     cvvSavingEnabled: GleanBoolean;
     cvvSavingToggled: GleanEventWithExtras<{ enabled?: string|boolean, had_saved_cvv?: string|boolean, source?: string }>;
+    migrateNssKeyFallback: GleanEventWithExtras<{ recovered?: string|boolean }>;
     migrateRecordDivergence: GleanEventWithExtras<{ added?: string, changed?: string, dropped?: string, run_id?: string }>;
     migrateToRust: GleanEventWithExtras<{ attempt?: string|number, direction?: string, diverged?: string|number, drop_reason?: string, duration_ms?: string|number, error_code?: string, error_message?: string, failed?: string|number, failed_deletions?: string|number, migrated?: string|number, result?: string, run_id?: string, source_total?: string|number, target_total?: string|number }>;
     migrateToRustBlocked: GleanEventWithExtras<{ dry_run?: string|boolean, reason?: string }>;
@@ -6602,6 +6622,7 @@ interface GleanImpl {
     mirrorsForLabeledBools: Record<string, GleanBoolean>;
     mobileOnly: GleanCounter;
     multiproduct: GleanCounter;
+    objectPropertyNames: GleanObject;
     onePingOneBool: GleanBoolean;
     releaseOptin: GleanCounter;
     releaseOptout: GleanCounter;
@@ -6778,6 +6799,8 @@ interface GleanImpl {
     launchOnLoginEnabled: GleanBoolean;
     locale: GleanString;
     memoryMb: GleanQuantity;
+    newtabAddonVersion: GleanString;
+    newtabSettings: GleanObject;
     os: GleanObject;
     previousSessionEnd: GleanQuantity;
     primaryResolution: GleanObject;
@@ -6785,6 +6808,7 @@ interface GleanImpl {
     profileGroupProfileCount: GleanQuantity;
     profileLastUse: GleanQuantity;
     region: GleanString;
+    searchEngines: GleanObject;
     totalBookmarksCount: GleanQuantity;
     userMonthlyActivity: GleanObject;
     userPrefersReducedMotion: GleanBoolean;
@@ -6793,7 +6817,7 @@ interface GleanImpl {
   }
 
   nimbusTargetingEnvironment: {
-    attrEvalErrors: Record<"activeExperiments"|"activeRollouts"|"activeWebPushSubscriptionCount"|"addonsInfo"|"addressesSaved"|"allowedNotificationOrigins"|"archBits"|"attributionData"|"browserSettings"|"buildId"|"currentDate"|"defaultPDFHandler"|"distributionId"|"doesAppNeedPin"|"enrollmentsMap"|"firefoxVersion"|"forgetButtonAreaType"|"hasActiveEnterprisePolicies"|"hasPinnedTabs"|"homePageSettings"|"isDefaultBrowser"|"isDefaultHandler"|"isFirstStartup"|"isFxAEnabled"|"isFxASignedIn"|"isMSIX"|"launchOnLoginAllowedByPolicy"|"launchOnLoginEnabled"|"locale"|"memoryMB"|"os"|"previousSessionEnd"|"primaryResolution"|"profileAgeCreated"|"profileGroupProfileCount"|"profileLastUse"|"region"|"totalBookmarksCount"|"userMonthlyActivity"|"userPrefersReducedMotion"|"usesFirefoxSync"|"version", GleanCounter>;
+    attrEvalErrors: Record<"activeExperiments"|"activeRollouts"|"activeWebPushSubscriptionCount"|"addonsInfo"|"addressesSaved"|"allowedNotificationOrigins"|"archBits"|"attributionData"|"browserSettings"|"buildId"|"currentDate"|"defaultPDFHandler"|"distributionId"|"doesAppNeedPin"|"enrollmentsMap"|"firefoxVersion"|"forgetButtonAreaType"|"hasActiveEnterprisePolicies"|"hasPinnedTabs"|"homePageSettings"|"isDefaultBrowser"|"isDefaultHandler"|"isFirstStartup"|"isFxAEnabled"|"isFxASignedIn"|"isMSIX"|"launchOnLoginAllowedByPolicy"|"launchOnLoginEnabled"|"locale"|"memoryMB"|"newtabAddonVersion"|"newtabSettings"|"os"|"previousSessionEnd"|"primaryResolution"|"profileAgeCreated"|"profileGroupProfileCount"|"profileLastUse"|"region"|"searchEngines"|"totalBookmarksCount"|"userMonthlyActivity"|"userPrefersReducedMotion"|"usesFirefoxSync"|"version", GleanCounter>;
     prefTypeErrors: Record<"browser.ai.control.default"|"browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons"|"browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features"|"browser.newtabpage.activity-stream.feeds.section.highlights"|"browser.newtabpage.activity-stream.feeds.section.topstories"|"browser.newtabpage.activity-stream.feeds.topsites"|"browser.newtabpage.activity-stream.showSearch"|"browser.newtabpage.activity-stream.showSponsoredTopSites"|"browser.newtabpage.enabled"|"browser.profiles.created"|"browser.startup.page"|"browser.tabs.splitview.hasUsed"|"browser.toolbars.bookmarks.visibility"|"browser.urlbar.lastUrlbarSearchSeconds"|"browser.urlbar.showSearchSuggestionsFirst"|"browser.urlbar.suggest.quicksuggest.sponsored"|"media.videocontrols.picture-in-picture.enabled"|"media.videocontrols.picture-in-picture.video-toggle.enabled"|"media.videocontrols.picture-in-picture.video-toggle.has-used"|"messaging-system-action.testday"|"network.trr.mode"|"nimbus.qa.pref-1"|"nimbus.qa.pref-2"|"security.sandbox.content.level"|"termsofuse.acceptedDate"|"termsofuse.acceptedVersion"|"termsofuse.bypassNotification"|"termsofuse.firstAcceptedDate"|"trailhead.firstrun.didSeeAboutWelcome", GleanCounter>;
     prefValues: GleanObject;
     targetingContextValue: GleanText;

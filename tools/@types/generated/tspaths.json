@@ -139,6 +139,12 @@
       "chrome://browser/content/aiwindow/components/smartwindow-chip.mjs": [
         "../../../browser/components/aiwindow/ui/components/smartwindow-chip/smartwindow-chip.mjs"
       ],
+      "chrome://browser/content/aiwindow/components/smartwindow-confirmation-card.mjs": [
+        "../../../browser/components/aiwindow/ui/components/smartwindow-confirmation-card/smartwindow-confirmation-card.mjs"
+      ],
+      "chrome://browser/content/aiwindow/components/smartwindow-confirmation-modal.mjs": [
+        "../../../browser/components/aiwindow/ui/components/smartwindow-confirmation-modal/smartwindow-confirmation-modal.mjs"
+      ],
       "chrome://browser/content/aiwindow/components/smartwindow-digest-form.mjs": [
         "../../../browser/components/aiwindow/ui/components/smartwindow-digest-form/smartwindow-digest-form.mjs"
       ],
@@ -462,6 +468,9 @@
       ],
       "chrome://browser/content/sidebar/sidebar-pins-promo.mjs": [
         "../../../browser/components/sidebar/sidebar-pins-promo.mjs"
+      ],
+      "chrome://browser/content/sidebar/sidebar-tab-group.mjs": [
+        "../../../browser/components/sidebar/sidebar-tab-group.mjs"
       ],
       "chrome://browser/content/sidebar/sidebar-tab-list.mjs": [
         "../../../browser/components/sidebar/sidebar-tab-list.mjs"
@@ -861,6 +870,9 @@
       ],
       "chrome://global/content/net-error-card.mjs": [
         "../../../toolkit/content/net-error-card.mjs"
+      ],
+      "chrome://global/content/neterror/aboutNetErrorAppConfig.mjs": [
+        "../../../toolkit/content/neterror/aboutNetErrorAppConfig.mjs"
       ],
       "chrome://global/content/preferences/AsyncSetting.mjs": [
         "../../../toolkit/content/preferences/AsyncSetting.mjs"
@@ -3301,6 +3313,9 @@
       "resource://devtools/client/memory/dominator-tree-lazy-children.js": [
         "../../../devtools/client/memory/dominator-tree-lazy-children.js"
       ],
+      "resource://devtools/client/memory/l10n.js": [
+        "../../../devtools/client/memory/l10n.js"
+      ],
       "resource://devtools/client/memory/models.js": [
         "../../../devtools/client/memory/models.js"
       ],
@@ -4180,6 +4195,9 @@
       "resource://devtools/client/shared/components/throttling/actions.js": [
         "../../../devtools/client/shared/components/throttling/actions.js"
       ],
+      "resource://devtools/client/shared/components/throttling/l10n.js": [
+        "../../../devtools/client/shared/components/throttling/l10n.js"
+      ],
       "resource://devtools/client/shared/components/throttling/profiles.js": [
         "../../../devtools/client/shared/components/throttling/profiles.js"
       ],
@@ -4236,6 +4254,9 @@
       ],
       "resource://devtools/client/shared/inplace-editor-utils/autocomplete-color-function.mjs": [
         "../../../devtools/client/shared/inplace-editor-utils/autocomplete-color-function.mjs"
+      ],
+      "resource://devtools/client/shared/inplace-editor-utils/autocomplete-conic-gradient-function.mjs": [
+        "../../../devtools/client/shared/inplace-editor-utils/autocomplete-conic-gradient-function.mjs"
       ],
       "resource://devtools/client/shared/inplace-editor-utils/autocomplete-linear-gradient-function.mjs": [
         "../../../devtools/client/shared/inplace-editor-utils/autocomplete-linear-gradient-function.mjs"
@@ -6154,6 +6175,9 @@
       "resource://gre/modules/GeckoViewPictureInPicture.sys.mjs": [
         "../../../mobile/shared/modules/geckoview/GeckoViewPictureInPicture.sys.mjs"
       ],
+      "resource://gre/modules/GeckoViewProgress.sys.mjs": [
+        "../../../mobile/shared/modules/geckoview/GeckoViewProgress.sys.mjs"
+      ],
       "resource://gre/modules/GeckoViewSessionStore.sys.mjs": [
         "../../../mobile/shared/modules/geckoview/GeckoViewSessionStore.sys.mjs"
       ],
@@ -6435,9 +6459,6 @@
       ],
       "resource://gre/modules/SandboxUtils.sys.mjs": [
         "../../../security/sandbox/common/SandboxUtils.sys.mjs"
-      ],
-      "resource://gre/modules/SanityTestChecks.sys.mjs": [
-        "../../../toolkit/components/gfx/SanityTestChecks.sys.mjs"
       ],
       "resource://gre/modules/ScheduledTask.sys.mjs": [
         "../../../toolkit/modules/ScheduledTask.sys.mjs"
@@ -7035,6 +7056,9 @@
       ],
       "resource://newtab/lib/Widgets/TravelFeed.sys.mjs": [
         "../../../browser/extensions/newtab/lib/Widgets/TravelFeed.sys.mjs"
+      ],
+      "resource://newtab/lib/Widgets/WidgetsMerinoResult.sys.mjs": [
+        "../../../browser/extensions/newtab/lib/Widgets/WidgetsMerinoResult.sys.mjs"
       ],
       "resource://newtab/lib/actors/NewTabAttributionParent.sys.mjs": [
         "../../../browser/extensions/newtab/lib/actors/NewTabAttributionParent.sys.mjs"
@@ -7635,6 +7659,9 @@
       ],
       "resource://testing-common/SpecialPowersSandbox.sys.mjs": [
         "../../../testing/specialpowers/content/SpecialPowersSandbox.sys.mjs"
+      ],
+      "resource://testing-common/StoreTestUtils.sys.mjs": [
+        "../../../browser/components/aiwindow/ui/test/StoreTestUtils.sys.mjs"
       ],
       "resource://testing-common/StructuredLog.sys.mjs": [
         "../../../testing/modules/StructuredLog.sys.mjs"

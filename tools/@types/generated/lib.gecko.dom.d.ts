@@ -120,6 +120,11 @@ interface AnimationPropertyValueDetails {
     value?: string;
 }
 
+interface AnonymousContentOptions {
+    /** <!-- binding_to(idl, attribute, WEBIDL_AnonymousContentOptions_printable) --> */
+    printable?: boolean;
+}
+
 interface AriaNotificationOptions {
     /** <!-- binding_to(idl, attribute, WEBIDL_AriaNotificationOptions_priority) --> */
     priority?: AriaNotifyPriority;
@@ -11838,6 +11843,8 @@ interface CSSStyleProperties extends CSSStyleDeclaration {
     webkitBorderTopRightRadius: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_CSSStyleProperties_webkitBoxAlign) --> */
     webkitBoxAlign: string;
+    /** <!-- binding_to(idl, attribute, WEBIDL_CSSStyleProperties_webkitBoxDecorationBreak) --> */
+    webkitBoxDecorationBreak: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_CSSStyleProperties_webkitBoxDirection) --> */
     webkitBoxDirection: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_CSSStyleProperties_webkitBoxFlex) --> */
@@ -14887,7 +14894,7 @@ interface Document extends Node, ARIANotifyMixin, DocumentOrShadowRoot, FontFace
     /** <!-- binding_to(idl, method, WEBIDL_Document_importNode) --> */
     importNode(node: Node, options?: boolean | ImportNodeOptions): Node;
     /** <!-- binding_to(idl, method, WEBIDL_Document_insertAnonymousContent) --> */
-    insertAnonymousContent(): AnonymousContent;
+    insertAnonymousContent(options?: AnonymousContentOptions): AnonymousContent;
     /** <!-- binding_to(idl, method, WEBIDL_Document_isActive) --> */
     isActive(): boolean;
     /** <!-- binding_to(idl, method, WEBIDL_Document_mozCancelFullScreen) --> */

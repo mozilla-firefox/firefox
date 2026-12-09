@@ -1413,6 +1413,8 @@ interface nsIPrincipal extends nsISupports {
   isContentAccessibleAboutURI(): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIPrincipal_isSameOrigin) --> */
   isSameOrigin(otherURI: nsIURI): boolean;
+  /** <!-- binding_to(idl, method, XPIDL_nsIPrincipal_isSameSite) --> */
+  isSameSite(otherURI: nsIURI): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIPrincipal_hasFirstpartyStorageAccess) --> */
   hasFirstpartyStorageAccess(aWindow: mozIDOMWindow, rejectedReason: OutParam<u32>): boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIPrincipal_localStorageQuotaKey) --> */
@@ -3788,6 +3790,10 @@ interface nsIDOMWindowUtils extends nsISupports, Enums<typeof nsIDOMWindowUtils_
   sendNativeKeyEvent(aNativeKeyboardLayout: i32, aNativeKeyCode: i32, aModifierFlags: u32, aCharacters: string, aUnmodifiedCharacters: string, aCallback?: nsISynthesizedEventCallback): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendNativeMouseEvent) --> */
   sendNativeMouseEvent(aScreenX: i32, aScreenY: i32, aNativeMessage: u32, aButton: i16, aModifierFlags: u32, aElementOnWidget: Element, aCallback?: nsISynthesizedEventCallback): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_attachGtkIMEEmulator) --> */
+  attachGtkIMEEmulator(aEmulator: nsIGtkIMContextEmulator): nsIGtkIMETester;
+  /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_detachGtkIMEEmulator) --> */
+  detachGtkIMEEmulator(aEmulator: nsIGtkIMContextEmulator): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_suppressAnimation) --> */
   suppressAnimation(aSuppress: boolean): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendNativeMouseScrollEvent) --> */
@@ -4188,10 +4194,12 @@ interface nsIFocusManager extends nsISupports {
   readonly FLAG_BYJS?: 262144;
   /** <!-- binding_to(idl, const, XPIDL_nsIFocusManager_FLAG_BYLONGPRESS) --> */
   readonly FLAG_BYLONGPRESS?: 524288;
+  /** <!-- binding_to(idl, const, XPIDL_nsIFocusManager_FLAG_BYACCESSIBILITY) --> */
+  readonly FLAG_BYACCESSIBILITY?: 1048576;
   /** <!-- binding_to(idl, const, XPIDL_nsIFocusManager_METHOD_MASK) --> */
-  readonly METHOD_MASK?: 946176;
+  readonly METHOD_MASK?: 1994752;
   /** <!-- binding_to(idl, const, XPIDL_nsIFocusManager_METHODANDRING_MASK) --> */
-  readonly METHODANDRING_MASK?: 1044480;
+  readonly METHODANDRING_MASK?: 2093056;
   /** <!-- binding_to(idl, const, XPIDL_nsIFocusManager_MOVEFOCUS_FORWARD) --> */
   readonly MOVEFOCUS_FORWARD?: 1;
   /** <!-- binding_to(idl, const, XPIDL_nsIFocusManager_MOVEFOCUS_BACKWARD) --> */
@@ -6165,6 +6173,14 @@ declare enum nsIQuotaArtificialFailure_Category {
   CATEGORY_START_CACHE_TRANSACTION = 32,
   /** <!-- binding_to(idl, const, XPIDL_nsIQuotaArtificialFailure_Category_CATEGORY_COMMIT_CACHE_TRANSACTION) --> */
   CATEGORY_COMMIT_CACHE_TRANSACTION = 64,
+  /** <!-- binding_to(idl, const, XPIDL_nsIQuotaArtificialFailure_Category_CATEGORY_FLAG_ORIGIN_INFO_AS_DIRTY) --> */
+  CATEGORY_FLAG_ORIGIN_INFO_AS_DIRTY = 128,
+  /** <!-- binding_to(idl, const, XPIDL_nsIQuotaArtificialFailure_Category_CATEGORY_ACQUIRE_WRITE_LEASE_DISPATCH) --> */
+  CATEGORY_ACQUIRE_WRITE_LEASE_DISPATCH = 256,
+  /** <!-- binding_to(idl, const, XPIDL_nsIQuotaArtificialFailure_Category_CATEGORY_LOCAL_STORAGE_FLUSH_COMMIT) --> */
+  CATEGORY_LOCAL_STORAGE_FLUSH_COMMIT = 512,
+  /** <!-- binding_to(idl, const, XPIDL_nsIQuotaArtificialFailure_Category_CATEGORY_LOCAL_STORAGE_FLUSH_CLEANUP) --> */
+  CATEGORY_LOCAL_STORAGE_FLUSH_CLEANUP = 1024,
 }
 
 declare global {
@@ -6203,6 +6219,8 @@ interface nsIQuotaManagerService extends nsISupports {
   persistentStorageInitialized(): nsIQuotaRequest;
   /** <!-- binding_to(idl, method, XPIDL_nsIQuotaManagerService_temporaryStorageInitialized) --> */
   temporaryStorageInitialized(): nsIQuotaRequest;
+  /** <!-- binding_to(idl, method, XPIDL_nsIQuotaManagerService_flushDirtyOriginInfos) --> */
+  flushDirtyOriginInfos(): nsIQuotaRequest;
   /** <!-- binding_to(idl, method, XPIDL_nsIQuotaManagerService_temporaryGroupInitialized) --> */
   temporaryGroupInitialized(aPrincipal: nsIPrincipal): nsIQuotaRequest;
   /** <!-- binding_to(idl, method, XPIDL_nsIQuotaManagerService_persistentOriginInitialized) --> */
@@ -6329,6 +6347,8 @@ interface nsIQuotaFullOriginMetadataResult extends nsISupports {
   readonly accessed: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIQuotaFullOriginMetadataResult_persisted) --> */
   readonly persisted: boolean;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIQuotaFullOriginMetadataResult_dirty) --> */
+  readonly dirty: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIQuotaFullOriginMetadataResult_clientUsages) --> */
   readonly clientUsages: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIQuotaFullOriginMetadataResult_originUsage) --> */
@@ -12825,7 +12845,7 @@ interface nsICacheEntry extends nsISupports {
   /** <!-- binding_to(idl, attribute, XPIDL_nsICacheEntry_altDataType) --> */
   readonly altDataType: string;
   /** <!-- binding_to(idl, method, XPIDL_nsICacheEntry_openAlternativeOutputStream) --> */
-  openAlternativeOutputStream(type: string, predictedSize: i64): nsIAsyncOutputStream;
+  openAlternativeOutputStream(type: string, predictedSize: i64, remoteType?: string, origin?: string): nsIAsyncOutputStream;
   /** <!-- binding_to(idl, method, XPIDL_nsICacheEntry_openAlternativeInputStream) --> */
   openAlternativeInputStream(type: string): nsIInputStream;
   /** <!-- binding_to(idl, attribute, XPIDL_nsICacheEntry_loadContextInfo) --> */
@@ -14243,6 +14263,32 @@ interface nsIHttpAuthManager extends nsISupports {
 // https://searchfox.org/firefox-main/source/netwerk/protocol/http/nsIHttpAuthenticableChannel.idl
 
 // https://searchfox.org/firefox-main/source/netwerk/protocol/http/nsIHttpAuthenticator.idl
+
+// https://searchfox.org/firefox-main/source/netwerk/protocol/http/nsIHttpChallengeParser.idl
+
+/** <!-- binding_to(idl, interface_name, XPIDL_nsIHttpChallengeParam) --> */
+interface nsIHttpChallengeParam extends nsISupports {
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChallengeParam_name) --> */
+  readonly name: string;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChallengeParam_value) --> */
+  readonly value: string;
+}
+
+/** <!-- binding_to(idl, interface_name, XPIDL_nsIHttpChallenge) --> */
+interface nsIHttpChallenge extends nsISupports {
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChallenge_challenge) --> */
+  readonly challenge: string;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChallenge_scheme) --> */
+  readonly scheme: string;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChallenge_params) --> */
+  readonly params: nsIHttpChallengeParam[];
+}
+
+/** <!-- binding_to(idl, interface_name, XPIDL_nsIHttpChallengeParser) --> */
+interface nsIHttpChallengeParser extends nsISupports {
+  /** <!-- binding_to(idl, method, XPIDL_nsIHttpChallengeParser_parseChallengeHeader) --> */
+  parseChallengeHeader(aHeader: string): nsIHttpChallenge[];
+}
 
 // https://searchfox.org/firefox-main/source/netwerk/protocol/http/nsIHttpChannel.idl
 
@@ -15673,6 +15719,8 @@ interface nsILockstore extends nsISupports {
   switchKek(dekName: string, oldKekRef: string, newKekRef: string): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsILockstore_migrateDeks) --> */
   migrateDeks(fromKekRef: string, toKekRef: string): Promise<any>;
+  /** <!-- binding_to(idl, method, XPIDL_nsILockstore_migrateDeksAndDeleteKek) --> */
+  migrateDeksAndDeleteKek(fromKekRef: string, toKekRef: string): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsILockstore_encrypt) --> */
   encrypt(dekName: string, kekRef: string, plaintext: u8[]): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsILockstore_decrypt) --> */
@@ -16183,6 +16231,8 @@ interface nsIOSKeyStore extends nsISupports {
   asyncEncryptBytes(label: string, inBytes: u8[]): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsIOSKeyStore_asyncDecryptBytes) --> */
   asyncDecryptBytes(label: string, encryptedBase64Text: string): Promise<any>;
+  /** <!-- binding_to(idl, method, XPIDL_nsIOSKeyStore_asyncDecryptBytesWithNSSKeyStore) --> */
+  asyncDecryptBytesWithNSSKeyStore(label: string, encryptedBase64Text: string): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsIOSKeyStore_asyncGetRecoveryPhrase) --> */
   asyncGetRecoveryPhrase(aLabel: string): Promise<any>;
 }
@@ -17150,6 +17200,8 @@ interface mozIStorageRow extends mozIStorageValueArray {
   getResultByIndex(aIndex: u32): nsIVariant;
   /** <!-- binding_to(idl, method, XPIDL_mozIStorageRow_getResultByName) --> */
   getResultByName(aName: string): nsIVariant;
+  /** <!-- binding_to(idl, method, XPIDL_mozIStorageRow_getColumnIndex) --> */
+  getColumnIndex(aName: string): u32;
 }
 
 // https://searchfox.org/firefox-main/source/storage/mozIStorageService.idl
@@ -21053,6 +21105,8 @@ interface nsIFormFillController extends nsISupports {
   showPopup(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIFormFillController_addFocusListener) --> */
   addFocusListener(listener: nsIFormFillFocusListener): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIFormFillController_isFocusedByUser) --> */
+  isFocusedByUser(element: Element): boolean;
 }
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIFormFillCompleteObserver) --> */
@@ -21530,6 +21584,8 @@ interface nsIUrlClassifierDBService extends nsISupports {
   cleanRealTimeSimulatorCache(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIUrlClassifierDBService_expireRealTimeSimulatorCache) --> */
   expireRealTimeSimulatorCache(): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIUrlClassifierDBService_expireSearchHashesCache) --> */
+  expireSearchHashesCache(): void;
 }
 
 // https://searchfox.org/firefox-main/source/toolkit/components/url-classifier/nsIUrlClassifierHashCompleter.idl
@@ -21550,6 +21606,8 @@ interface nsIUrlClassifierHashCompleterCallback extends nsISupports {
   completionV2(hash: string, table: string, chunkId: u32): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIUrlClassifierHashCompleterCallback_completionV4) --> */
   completionV4(partialHash: string, table: string, negativeCacheDuration: u32, fullHashes: nsIArray): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIUrlClassifierHashCompleterCallback_completionV5) --> */
+  completionV5(partialHash: string, table: string, responseBody: string): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIUrlClassifierHashCompleterCallback_completionFinished) --> */
   completionFinished(status: nsresult): void;
 }
@@ -21652,8 +21710,8 @@ interface nsIUrlClassifierTestUtils extends nsISupports {
   makeUpdateResponseV5_32b(aName: string, aFullHash: string): string;
   /** <!-- binding_to(idl, method, XPIDL_nsIUrlClassifierTestUtils_makeUpdateResponseV5WithWaitDurations) --> */
   makeUpdateResponseV5WithWaitDurations(aNames: string[], aWaitSeconds: u32[]): string;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUrlClassifierTestUtils_makeFindFullHashResponseV5) --> */
-  makeFindFullHashResponseV5(aFullHash: string): string;
+  /** <!-- binding_to(idl, method, XPIDL_nsIUrlClassifierTestUtils_makeSearchHashesResponseV5) --> */
+  makeSearchHashesResponseV5(aFullHashes: string[], aThreatTypes: u32[], aCacheDurationSec: u32): string;
   /** <!-- binding_to(idl, method, XPIDL_nsIUrlClassifierTestUtils_generateLookupHash) --> */
   generateLookupHash(aFragment: string): u32;
   /** <!-- binding_to(idl, method, XPIDL_nsIUrlClassifierTestUtils_generateFullHash) --> */
@@ -21690,8 +21748,6 @@ interface nsIUrlClassifierUtils extends nsISupports {
   convertServerListNameToLocalListNameV5(serverListName: string): string;
   /** <!-- binding_to(idl, method, XPIDL_nsIUrlClassifierUtils_convertLocalListNameToServerListNameV5) --> */
   convertLocalListNameToServerListNameV5(localListName: string): string;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUrlClassifierUtils_convertThreatTypeToListNamesV5) --> */
-  convertThreatTypeToListNamesV5(threatType: u32): string;
   /** <!-- binding_to(idl, method, XPIDL_nsIUrlClassifierUtils_makeUpdateRequestV4) --> */
   makeUpdateRequestV4(aListNames: string[], aStatesBase64: string[]): string;
   /** <!-- binding_to(idl, method, XPIDL_nsIUrlClassifierUtils_makeUpdateRequestV5) --> */
@@ -21704,8 +21760,6 @@ interface nsIUrlClassifierUtils extends nsISupports {
   makeThreatHitReport(aChannel: nsIChannel, aListName: string, aHashBase64: string): string;
   /** <!-- binding_to(idl, method, XPIDL_nsIUrlClassifierUtils_parseFindFullHashResponseV4) --> */
   parseFindFullHashResponseV4(aResponse: string, aCallback: nsIUrlClassifierParseFindFullHashCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUrlClassifierUtils_parseFindFullHashResponseV5) --> */
-  parseFindFullHashResponseV5(aResponse: string, aCallback: nsIUrlClassifierParseFindFullHashCallback): void;
 }
 
 // https://searchfox.org/firefox-main/source/toolkit/components/url-classifier/nsIUrlListManager.idl
@@ -23647,6 +23701,111 @@ interface nsIGfxInfoDebug extends nsISupports {
   spoofOSVersionEx(aMajor: u32, aMinor: u32, aBuild: u32, aRevision: u32): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIGfxInfoDebug_spoofMonitorInfo) --> */
   spoofMonitorInfo(aScreenCount: u32, aMinRefreshRate: i32, aMaxRefreshRate: i32): void;
+}
+
+// https://searchfox.org/firefox-main/source/widget/nsIGtkIMETester.idl
+
+}  // global
+
+/** <!-- binding_to(idl, class, XPIDL_nsIGtkIMContextEmulator_InputPurpose) --> */
+declare enum nsIGtkIMContextEmulator_InputPurpose {
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputPurpose_FREE_FORM) --> */
+  FREE_FORM = 0,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputPurpose_ALPHA) --> */
+  ALPHA = 1,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputPurpose_DIGITS) --> */
+  DIGITS = 2,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputPurpose_NUMBER) --> */
+  NUMBER = 3,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputPurpose_PHONE) --> */
+  PHONE = 4,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputPurpose_URL) --> */
+  URL = 5,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputPurpose_EMAIL) --> */
+  EMAIL = 6,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputPurpose_NAME) --> */
+  NAME = 7,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputPurpose_PASSWORD) --> */
+  PASSWORD = 8,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputPurpose_PIN) --> */
+  PIN = 9,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputPurpose_TERMINAL) --> */
+  TERMINAL = 10,
+}
+
+/** <!-- binding_to(idl, class, XPIDL_nsIGtkIMContextEmulator_InputHints) --> */
+declare enum nsIGtkIMContextEmulator_InputHints {
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputHints_NONE) --> */
+  NONE = 0,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputHints_SPELLCHECK) --> */
+  SPELLCHECK = 1,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputHints_NO_SPELLCHECK) --> */
+  NO_SPELLCHECK = 2,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputHints_WORD_COMPLETION) --> */
+  WORD_COMPLETION = 4,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputHints_LOWERCASE) --> */
+  LOWERCASE = 8,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputHints_UPPERCASE_CHARS) --> */
+  UPPERCASE_CHARS = 16,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputHints_UPPERCASE_WORDS) --> */
+  UPPERCASE_WORDS = 32,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputHints_UPPERCASE_SENTENCES) --> */
+  UPPERCASE_SENTENCES = 64,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputHints_INHIBIT_OSK) --> */
+  INHIBIT_OSK = 128,
+  /** <!-- binding_to(idl, const, XPIDL_nsIGtkIMContextEmulator_InputHints_VERTICAL_WRITING) --> */
+  VERTICAL_WRITING = 256,
+}
+
+declare global {
+
+namespace nsIGtkIMContextEmulator {
+  type InputPurpose = nsIGtkIMContextEmulator_InputPurpose;
+  type InputHints = nsIGtkIMContextEmulator_InputHints;
+}
+
+/** <!-- binding_to(idl, interface_name, XPIDL_nsIGtkIMContextEmulator) --> */
+interface nsIGtkIMContextEmulator extends nsISupports, Enums<typeof nsIGtkIMContextEmulator_InputPurpose & typeof nsIGtkIMContextEmulator_InputHints> {
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMContextEmulator_onGetPreeditString) --> */
+  onGetPreeditString(str: OutParam<string>, cursorPos: OutParam<i32>): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMContextEmulator_onSetCursorLocation) --> */
+  onSetCursorLocation(x: i32, y: i32, width: i32, height: i32): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMContextEmulator_onReset) --> */
+  onReset(): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMContextEmulator_onFocusIn) --> */
+  onFocusIn(): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMContextEmulator_onFocusOut) --> */
+  onFocusOut(): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMContextEmulator_onSetSurrounding) --> */
+  onSetSurrounding(text: string, cursorIndex: i32): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMContextEmulator_onDetached) --> */
+  onDetached(): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMContextEmulator_onSetInputPurpose) --> */
+  onSetInputPurpose(purpose: nsIGtkIMContextEmulator.InputPurpose): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMContextEmulator_onSetInputHints) --> */
+  onSetInputHints(hints: nsIGtkIMContextEmulator.InputHints): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMContextEmulator_onFilterKeyPress) --> */
+  onFilterKeyPress(event: any): boolean;
+}
+
+/** <!-- binding_to(idl, interface_name, XPIDL_nsIGtkIMETester) --> */
+interface nsIGtkIMETester extends nsISupports {
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMETester_sendRetrieveSurroundingSignal) --> */
+  sendRetrieveSurroundingSignal(sender: nsIGtkIMContextEmulator): boolean;
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMETester_sendDeleteSurroundingSignal) --> */
+  sendDeleteSurroundingSignal(sender: nsIGtkIMContextEmulator, offset: i32, n_chars: i32): boolean;
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMETester_sendCommitSignal) --> */
+  sendCommitSignal(sender: nsIGtkIMContextEmulator, str: string): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMETester_sendPreeditChangedSignal) --> */
+  sendPreeditChangedSignal(sender: nsIGtkIMContextEmulator): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMETester_sendPreeditStartSignal) --> */
+  sendPreeditStartSignal(sender: nsIGtkIMContextEmulator): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMETester_sendPreeditEndSignal) --> */
+  sendPreeditEndSignal(sender: nsIGtkIMContextEmulator): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMETester_setContextID) --> */
+  setContextID(sender: nsIGtkIMContextEmulator, id: string): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMETester_sendKeyEvent) --> */
+  sendKeyEvent(sender: nsIGtkIMContextEmulator, isPress: boolean, options: any): void;
 }
 
 // https://searchfox.org/firefox-main/source/widget/nsIMockDragServiceController.idl
@@ -27258,6 +27417,9 @@ interface nsIXPCComponents_Interfaces {
   nsIHttpAuthIdentity: nsJSIID<nsIHttpAuthIdentity>;
   nsIHttpAuthEntry: nsJSIID<nsIHttpAuthEntry>;
   nsIHttpAuthManager: nsJSIID<nsIHttpAuthManager>;
+  nsIHttpChallengeParam: nsJSIID<nsIHttpChallengeParam>;
+  nsIHttpChallenge: nsJSIID<nsIHttpChallenge>;
+  nsIHttpChallengeParser: nsJSIID<nsIHttpChallengeParser>;
   nsIHttpChannel: nsJSIID<nsIHttpChannel>;
   nsIHttpUpgradeListener: nsJSIID<nsIHttpUpgradeListener>;
   nsIHttpChannelInternal: nsJSIID<nsIHttpChannelInternal, typeof nsIHttpChannelInternal_ProxyDNSStrategy & typeof nsIHttpChannelInternal_ProxyType>;
@@ -27676,6 +27838,8 @@ interface nsIXPCComponents_Interfaces {
   nsIFormatConverter: nsJSIID<nsIFormatConverter>;
   nsIGfxInfo: nsJSIID<nsIGfxInfo, typeof nsIGfxInfo_FontVisibilityDeviceDetermination>;
   nsIGfxInfoDebug: nsJSIID<nsIGfxInfoDebug>;
+  nsIGtkIMContextEmulator: nsJSIID<nsIGtkIMContextEmulator, typeof nsIGtkIMContextEmulator_InputPurpose & typeof nsIGtkIMContextEmulator_InputHints>;
+  nsIGtkIMETester: nsJSIID<nsIGtkIMETester>;
   nsIMockDragServiceController: nsJSIID<nsIMockDragServiceController, typeof nsIMockDragServiceController_EventType>;
   nsIPaper: nsJSIID<nsIPaper>;
   nsIPaperMargin: nsJSIID<nsIPaperMargin>;
