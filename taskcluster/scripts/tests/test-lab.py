@@ -170,7 +170,10 @@ def execute_tests(
 
 
 def process_results(
-    flank_config: str, test_type: str = "instrumentation", artifact_type: str = None
+    flank_config: str,
+    test_type: str = "instrumentation",
+    artifact_type: str = None,
+    efficiency_report: bool = False,
 ) -> None:
     """Process and parse test results.
 
@@ -208,6 +211,18 @@ def process_results(
         # Copy artifacts if specified
         if artifact_type:
             run_command([copy_artifacts_script, artifact_type])
+
+        if efficiency_report:
+            run_command(
+                [
+                    sys.executable,
+                    os.path.join(SCRIPT_DIR, "generate-efficiency-report.py"),
+                    "--results",
+                    Worker.RESULTS_DIR.value,
+                    "--fetch",
+                ],
+                "flank.log",
+            )
 
     if test_type == "robo":
         run_command([copy_artifacts_script, "crash_log"])
@@ -248,6 +263,11 @@ def main():
         default=None,
     )
     parser.add_argument(
+        "--efficiency-report",
+        action="store_true",
+        help="Generate an efficiency report when the test run is unsuccessful",
+    )
+    parser.add_argument(
         "--mapping",
         help="Absolute path to the R8 mapping file of the APK under test",
         default=None,
@@ -279,6 +299,7 @@ def main():
         flank_config=args.flank_config,
         test_type=instrumentation_type,
         artifact_type=args.artifact_type,
+        efficiency_report=args.efficiency_report and exit_code != 0,
     )
 
     sys.exit(exit_code)

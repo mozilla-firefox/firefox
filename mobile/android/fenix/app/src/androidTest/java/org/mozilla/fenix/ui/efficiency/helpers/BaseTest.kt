@@ -257,6 +257,7 @@ abstract class BaseTest(
                                                 ScreenDump.dumpAll(
                                                     _composeRule,
                                                     "test failed: ${description.methodName}",
+                                                    publishScreenshot = t !is org.junit.AssumptionViolatedException,
                                                 )
                                             }
                                                 .onFailure {

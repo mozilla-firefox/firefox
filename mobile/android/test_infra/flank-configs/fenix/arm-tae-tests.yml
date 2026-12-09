@@ -13,6 +13,7 @@ gcloud:
   auto-google-login: false
   use-orchestrator: true
   environment-variables:
+    efficiencyScreenshotDir: /sdcard/Download/efficiency
     clearPackageData: true
     detect-leaks: true # enables memory leak checks in DetectMemoryLeaksRule
     # Shared storage, deliberately. clearPackageData above runs `pm clear` between
@@ -23,6 +24,7 @@ gcloud:
     additionalTestOutputDir: /sdcard/Download
   directories-to-pull:
     - /sdcard/screenshots
+    - /sdcard/Download/efficiency
     - /sdcard/Download/memory_leaks
   performance-metrics: true
   other-files:

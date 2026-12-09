@@ -13,9 +13,11 @@ gcloud:
   auto-google-login: false
   use-orchestrator: true
   environment-variables:
+    efficiencyScreenshotDir: /sdcard/Download/efficiency
     clearPackageData: true
   directories-to-pull:
     - /sdcard/screenshots
+    - /sdcard/Download/efficiency
   performance-metrics: true
   other-files:
     /data/local/tmp/org.mozilla.fenix.debug-geckoview-config.yaml: geckoview-configs/org.mozilla.fenix.debug-geckoview-config.yaml

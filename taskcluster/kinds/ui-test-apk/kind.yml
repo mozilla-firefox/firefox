@@ -344,6 +344,7 @@ tasks:
             test-backstop: null
         run-on-projects: [mozilla-central-only]
         flank-config: fenix/arm-nightly-full.yml
+        efficiency-report: true
         mapping: true
         treeherder:
             symbol: fenix-nightly(ui-test-arm-nightly)
@@ -413,6 +414,7 @@ tasks:
             test-backstop: null
         run-on-projects: [trunk, mozilla-beta, mozilla-release]
         flank-config: fenix/arm-tae-tests.yml
+        efficiency-report: true
         artifact-type: memory_leaks
         treeherder:
             symbol: fenix-debug(tae-arm)
@@ -438,6 +440,7 @@ tasks:
             test-backstop: null
         run-on-projects: [trunk]
         flank-config: fenix/arm-tae-behavior-tests.yml
+        efficiency-report: true
         treeherder:
             symbol: fenix-debug(tae-behavior-arm)
 
@@ -462,6 +465,7 @@ tasks:
             test-backstop: null
         run-on-projects: [trunk]
         flank-config: fenix/arm-tae-interaction-tests.yml
+        efficiency-report: true
         treeherder:
             symbol: fenix-debug(tae-interaction-arm)
 
@@ -486,6 +490,7 @@ tasks:
             test-backstop: null
         run-on-projects: [trunk]
         flank-config: fenix/arm-tae-reachability-tests.yml
+        efficiency-report: true
         treeherder:
             symbol: fenix-debug(tae-reachability-arm)
 

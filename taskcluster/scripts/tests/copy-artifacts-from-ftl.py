@@ -42,7 +42,50 @@ import os
 import re
 import subprocess
 import sys
+import time
 from enum import Enum
+
+
+def fetch_efficiency_artifacts(results, destination):
+    matrices = json.loads((results / "matrix_ids.json").read_text())
+    roots = sorted({m["gcsPath"] for m in matrices.values() if m.get("gcsPath")})
+    warnings = [] if roots else ["No GCS paths found in matrix_ids.json"]
+    deadline = time.monotonic() + 300
+    exclude = r"(^|/)\.\.(/|$)|^(?!.*(?:/logcat(?:\.txt)?|/artifacts/sdcard/Download/efficiency/[^/]+\.png)$).*"
+    for index, root in enumerate(roots):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            warnings.append(
+                "Efficiency artifact collection exceeded its five-minute budget"
+            )
+            break
+        target = destination / str(index)
+        target.mkdir(parents=True, exist_ok=True)
+        source = "gs://" + root.removeprefix("gs://").rstrip("/") + "/"
+        logging.info("Collecting efficiency artifacts from %s", source)
+        try:
+            copied = subprocess.run(
+                [
+                    "gcloud",
+                    "storage",
+                    "rsync",
+                    source,
+                    str(target),
+                    "--recursive",
+                    "--exclude=" + exclude,
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=remaining,
+            )
+            if copied.returncode:
+                warnings.append(
+                    f"Could not collect all artifacts from {source}: {copied.stderr}"
+                )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            warnings.append(f"Could not collect all artifacts from {source}: {error}")
+    return warnings
 
 
 def setup_logging():

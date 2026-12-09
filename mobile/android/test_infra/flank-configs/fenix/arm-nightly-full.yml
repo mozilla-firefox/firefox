@@ -14,7 +14,9 @@ gcloud:
   use-orchestrator: true
   environment-variables:
     clearPackageData: true
+    efficiencyScreenshotDir: /sdcard/Download/efficiency
   directories-to-pull:
+    - /sdcard/Download/efficiency
     - /sdcard/Android/data/org.mozilla.fenix/minidumps
   performance-metrics: true
 

@@ -4,7 +4,7 @@
 """
 UI-test-apk-specific transforms. Build the Slack notification payload from
 the task's app-name, and build the test-lab.py invocation from the
-task's flank-config / artifact-type / no-test-apk / mapping fields.
+task's flank-config / artifact-type / no-test-apk / mapping / efficiency-report fields.
 """
 
 import json
@@ -126,6 +126,7 @@ def build_test_lab_command(config, tasks):
         artifact_type = task.pop("artifact-type", None)
         no_test_apk = task.pop("no-test-apk", False)
         mapping = task.pop("mapping", False)
+        efficiency_report = task.pop("efficiency-report", False)
 
         command = ["python3", TEST_LAB_SCRIPT, flank_config, APK_APP]
         if not no_test_apk:
@@ -134,6 +135,8 @@ def build_test_lab_command(config, tasks):
             command.extend(["--artifact_type", artifact_type])
         if mapping:
             command.extend(["--mapping", MAPPING])
+        if efficiency_report:
+            command.append("--efficiency-report")
 
         run = task.setdefault("run", {})
         run.setdefault("commands", []).append(command)
