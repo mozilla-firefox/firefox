@@ -259,6 +259,12 @@ void PRNetAddrToNetAddr(const PRNetAddr* prAddr, NetAddr* addr);
 // Does not do a ptr safety check!
 void NetAddrToPRNetAddr(const NetAddr* addr, PRNetAddr* prAddr);
 
+// Builds a NetAddr from an address family, raw address bytes (4 or 16) and a
+// host order port. aFlowinfo and aScopeId are only used for AF_INET6.
+nsresult RawBytesToNetAddr(uint16_t aFamily, const uint8_t* aRemoteAddr,
+                           uint16_t aRemotePort, uint32_t aFlowinfo,
+                           uint32_t aScopeId, NetAddr* aNetAddr);
+
 bool IsLoopbackHostname(const nsACString& aAsciiHost);
 
 bool HostIsIPLiteral(const nsACString& aAsciiHost);

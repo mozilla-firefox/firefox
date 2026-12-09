@@ -13,7 +13,7 @@ use std::{
     collections::HashMap,
     ffi::c_void,
     io,
-    net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
+    net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6},
     num::NonZeroUsize,
     path::PathBuf,
     ptr,
@@ -174,6 +174,7 @@ extern "C" {
     pub fn moz_netaddr_get_family(arg: *const NetAddr) -> u16;
     pub fn moz_netaddr_get_network_order_ip(arg: *const NetAddr) -> u32;
     pub fn moz_netaddr_get_ipv6(arg: *const NetAddr) -> *const u8;
+    pub fn moz_netaddr_get_ipv6_scope_id(arg: *const NetAddr) -> u32;
     pub fn moz_netaddr_get_network_order_port(arg: *const NetAddr) -> u16;
 }
 
@@ -220,7 +221,14 @@ fn netaddr_to_socket_addr(arg: *const NetAddr) -> Result<SocketAddr, nsresult> {
                 .try_into()
                 .expect("slice with incorrect length");
             let ipv6 = Ipv6Addr::from(ipv6_slice);
-            return Ok(SocketAddr::new(IpAddr::V6(ipv6), port));
+            // neqo compares the full address with each received packet's source, which
+            // the kernel reports with a zero flowinfo, so only keep the scope.
+            return Ok(SocketAddr::V6(SocketAddrV6::new(
+                ipv6,
+                port,
+                0,
+                moz_netaddr_get_ipv6_scope_id(arg),
+            )));
         }
     }
 
@@ -371,6 +379,8 @@ type SendFunc = extern "C" fn(
     addr_family: u16,
     addr: *const u8,
     port: u16,
+    flowinfo: u32,
+    scope_id: u32,
     data: *const u8,
     size: u32,
 ) -> nsresult;
@@ -385,6 +395,37 @@ fn callback_timeout_us(to: Duration) -> Option<u64> {
         to
     };
     u64::try_from(to.as_nanos().div_ceil(1_000)).ok()
+}
+
+fn call_send_func(
+    send_func: SendFunc,
+    context: *mut c_void,
+    dest: SocketAddr,
+    data: *const u8,
+    size: u32,
+) -> nsresult {
+    match dest {
+        SocketAddr::V4(v4) => send_func(
+            context,
+            AF_INET_U16,
+            v4.ip().octets().as_ptr(),
+            v4.port(),
+            0,
+            0,
+            data,
+            size,
+        ),
+        SocketAddr::V6(v6) => send_func(
+            context,
+            AF_INET6_U16,
+            v6.ip().octets().as_ptr(),
+            v6.port(),
+            v6.flowinfo(),
+            v6.scope_id(),
+            data,
+            size,
+        ),
+    }
 }
 
 #[cfg(unix)]
@@ -1404,24 +1445,7 @@ pub extern "C" fn neqo_http3conn_process_output_and_send_use_nspr_for_io(
         let Ok(len) = u32::try_from(dg.data().len()) else {
             return NS_ERROR_UNEXPECTED;
         };
-        let rv = match dg.destination().ip() {
-            IpAddr::V4(v4) => send_func(
-                context,
-                AF_INET_U16,
-                v4.octets().as_ptr(),
-                dg.destination().port(),
-                dg.data().as_ptr(),
-                len,
-            ),
-            IpAddr::V6(v6) => send_func(
-                context,
-                AF_INET6_U16,
-                v6.octets().as_ptr(),
-                dg.destination().port(),
-                dg.data().as_ptr(),
-                len,
-            ),
-        };
+        let rv = call_send_func(send_func, context, dg.destination(), dg.data().as_ptr(), len);
         if rv == NS_BASE_STREAM_WOULD_BLOCK {
             conn.increment_would_block_tx();
             conn.buffered_outbound_datagram = Some(dg);
@@ -3664,5 +3688,20 @@ mod tests {
         assert_eq!(timeout_us(1_000_000), Some(1_000));
         assert_eq!(timeout_us(1_000_001), Some(1_001));
         assert_eq!(callback_timeout_us(Duration::MAX), None);
+    }
+}
+
+// Test function called from C++ gtest
+// Converts `addr` to a `SocketAddr` and hands it to `send_func` the same way
+// the NSPR send path does.
+#[no_mangle]
+pub extern "C" fn neqo_glue_test_netaddr_send_roundtrip(
+    addr: *const NetAddr,
+    context: *mut c_void,
+    send_func: SendFunc,
+) -> nsresult {
+    match netaddr_to_socket_addr(addr) {
+        Ok(socket_addr) => call_send_func(send_func, context, socket_addr, ptr::null(), 0),
+        Err(rv) => rv,
     }
 }

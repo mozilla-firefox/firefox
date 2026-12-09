@@ -32,6 +32,7 @@ UNIFIED_SOURCES += [
     "TestLocalNetworkAccess.cpp",
     "TestMIMEInputStream.cpp",
     "TestMozURL.cpp",
+    "TestNeqoNetAddr.cpp",
     "TestNoVarySearchUtils.cpp",
     "TestPACMan.cpp",
     "TestParseHeaders.cpp",

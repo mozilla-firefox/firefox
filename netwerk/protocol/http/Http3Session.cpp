@@ -84,23 +84,6 @@ Http3Session::Http3Session() {
   mCurrentBrowserId = gHttpHandler->ConnMgr()->CurrentBrowserId();
 }
 
-static nsresult RawBytesToNetAddr(uint16_t aFamily, const uint8_t* aRemoteAddr,
-                                  uint16_t remotePort, NetAddr* netAddr) {
-  if (aFamily == AF_INET) {
-    netAddr->inet.family = AF_INET;
-    netAddr->inet.port = htons(remotePort);
-    memcpy(&netAddr->inet.ip, aRemoteAddr, 4);
-  } else if (aFamily == AF_INET6) {
-    netAddr->inet6.family = AF_INET6;
-    netAddr->inet6.port = htons(remotePort);
-    memcpy(&netAddr->inet6.ip.u8, aRemoteAddr, 16);
-  } else {
-    return NS_ERROR_UNEXPECTED;
-  }
-
-  return NS_OK;
-}
-
 nsresult Http3Session::Init(nsHttpConnectionInfo* aConnInfo,
                             nsINetAddr* aSelfAddr, nsINetAddr* aPeerAddr,
                             HttpConnectionUDP* udpConn, uint32_t aProviderFlags,
@@ -1343,12 +1326,14 @@ nsresult Http3Session::ProcessOutput(nsIUDPSocket* socket) {
     nsresult rv = mHttp3Connection->ProcessOutputAndSendUseNSPRForIO(
         this,
         [](void* aContext, uint16_t aFamily, const uint8_t* aAddr,
-           uint16_t aPort, const uint8_t* aData, uint32_t aLength) {
+           uint16_t aPort, uint32_t aFlowinfo, uint32_t aScopeId,
+           const uint8_t* aData, uint32_t aLength) {
           Http3Session* self = (Http3Session*)aContext;
 
           uint32_t written = 0;
           NetAddr addr;
-          if (NS_FAILED(RawBytesToNetAddr(aFamily, aAddr, aPort, &addr))) {
+          if (NS_FAILED(RawBytesToNetAddr(aFamily, aAddr, aPort, aFlowinfo,
+                                          aScopeId, &addr))) {
             return NS_OK;
           }
 
