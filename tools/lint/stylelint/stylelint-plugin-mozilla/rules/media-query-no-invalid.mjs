@@ -92,7 +92,7 @@ function rewriteMozPref(params) {
 }
 
 const meta = {
-  url: "https://firefox-source-docs.mozilla.org/code-quality/lint/linters/stylelint-plugin-mozilla/rules/media-query-no-invalid.html",
+  url: "https://source.firefox.dev/docs/code-quality/lint/linters/stylelint-plugin-mozilla/rules/media-query-no-invalid.html",
   fixable: false,
 };
 

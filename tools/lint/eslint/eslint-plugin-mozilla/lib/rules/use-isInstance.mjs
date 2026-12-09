@@ -105,7 +105,7 @@ function isChromeContext(context) {
 export default {
   meta: {
     docs: {
-      url: "https://firefox-source-docs.mozilla.org/code-quality/lint/linters/eslint-plugin-mozilla/rules/use-isInstance.html",
+      url: "https://source.firefox.dev/docs/code-quality/lint/linters/eslint-plugin-mozilla/rules/use-isInstance.html",
     },
     fixable: "code",
     messages: {

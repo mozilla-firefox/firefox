@@ -39,7 +39,7 @@ interface nsIFOG : nsISupports
 
   /**
    * Enable or Disable the logging of pings in the Glean SDK.
-   * See https://firefox-source-docs.mozilla.org/toolkit/components/glean/dev/testing.html
+   * See https://source.firefox.dev/docs/toolkit/components/glean/dev/testing.html
    * for details.
    *
    * @param aEnableLogPings - true to enable logging, false to disable.
@@ -48,7 +48,7 @@ interface nsIFOG : nsISupports
 
   /**
    * Set the tag to be applied to pings assembled from now on.
-   * See https://firefox-source-docs.mozilla.org/toolkit/components/glean/dev/testing.html
+   * See https://source.firefox.dev/docs/toolkit/components/glean/dev/testing.html
    * for details.
    *
    * @param aDebugTag - The string tag to apply.
@@ -59,7 +59,7 @@ interface nsIFOG : nsISupports
 
   /**
    * Send the named ping.
-   * See https://firefox-source-docs.mozilla.org/toolkit/components/glean/dev/testing.html
+   * See https://source.firefox.dev/docs/toolkit/components/glean/dev/testing.html
    * for details.
    *
    * @param aPingName - The name of the ping to send. If no ping of that name

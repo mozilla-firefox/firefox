@@ -15,7 +15,7 @@ interface nsISimpleEnumerator;
 /*
  * Memory reporters measure Firefox's memory usage.  They are primarily used to
  * generate the about:memory page.  You should read
- * https://firefox-source-docs.mozilla.org/performance/memory/memory_reporting.html
+ * https://source.firefox.dev/docs/performance/memory/memory_reporting.html
  * before writing a memory reporter.
  */
 

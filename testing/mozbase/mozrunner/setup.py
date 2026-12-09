@@ -24,7 +24,7 @@ setup(
     name=PACKAGE_NAME,
     version=PACKAGE_VERSION,
     description=desc,
-    long_description="see https://firefox-source-docs.mozilla.org/mozbase/index.html",
+    long_description="see https://source.firefox.dev/docs/mozbase/index.html",
     classifiers=[
         "Environment :: Console",
         "Intended Audience :: Developers",

@@ -6,7 +6,7 @@
 const TEST_URI =
   "data:text/html,<!DOCTYPE html>Test <code>help()</code> jsterm helper";
 const HELP_URL =
-  "https://firefox-source-docs.mozilla.org/devtools-user/web_console/helpers/";
+  "https://source.firefox.dev/docs/devtools-user/web_console/helpers/";
 
 add_task(async function () {
   const hud = await openNewTabAndConsole(TEST_URI);

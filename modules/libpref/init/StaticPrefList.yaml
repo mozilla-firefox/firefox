@@ -16987,7 +16987,7 @@
 # The base URL of the `Learn more` button for skip reasons
 - name: network.trr_ui.skip_reason_learn_more_url
   type: String
-  value: "https://firefox-source-docs.mozilla.org/networking/dns/trr-skip-reasons.html#"
+  value: "https://source.firefox.dev/docs/networking/dns/trr-skip-reasons.html#"
   mirror: never
 
 # Use Oblivious HTTP when making TRR requests.

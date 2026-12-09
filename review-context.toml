@@ -1,7 +1,7 @@
 # Code review context rules for the Firefox repository.
 #
 # Authoring guide:
-#   https://firefox-source-docs.mozilla.org/ai-agent-tools/code-review-context.html
+#   https://source.firefox.dev/docs/ai-agent-tools/code-review-context.html
 #
 # Validate locally before landing changes:
 #   ./mach lint review-context.toml

@@ -10,7 +10,7 @@ setup(
     name="mozshellutil",
     version=PACKAGE_VERSION,
     description="Shell command line parsing utilities for Mozilla testing",
-    long_description="see https://firefox-source-docs.mozilla.org/mozbase/index.html",
+    long_description="see https://source.firefox.dev/docs/mozbase/index.html",
     classifiers=[
         "Programming Language :: Python",
         "Programming Language :: Python :: 3 :: Only",

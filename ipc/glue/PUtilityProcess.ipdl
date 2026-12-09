@@ -68,7 +68,7 @@ parent:
 
   // Sent from time-to-time to limit the amount of telemetry vulnerable to loss
   // Buffer contains bincoded Rust structs.
-  // https://firefox-source-docs.mozilla.org/toolkit/components/glean/dev/ipc.html
+  // https://source.firefox.dev/docs/toolkit/components/glean/dev/ipc.html
   async FOGData(ByteBuf buf);
 
   async GeckoTraceExport(ByteBuf aBuf);
@@ -115,7 +115,7 @@ child:
 
   // Tells the Utility process to flush any pending telemetry.
   // Used in tests and ping assembly. Buffer contains bincoded Rust structs.
-  // https://firefox-source-docs.mozilla.org/toolkit/components/glean/dev/ipc.html
+  // https://source.firefox.dev/docs/toolkit/components/glean/dev/ipc.html
   async FlushFOGData() returns (ByteBuf buf);
 
   // Test-only method.

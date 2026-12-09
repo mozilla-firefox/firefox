@@ -11,7 +11,7 @@ setup(
     name="mozversion",
     version=PACKAGE_VERSION,
     description="Library to get version information for applications",
-    long_description="see https://firefox-source-docs.mozilla.org/mozbase/index.html",
+    long_description="see https://source.firefox.dev/docs/mozbase/index.html",
     classifiers=[
         "Programming Language :: Python",
         "Programming Language :: Python :: 3 :: Only",

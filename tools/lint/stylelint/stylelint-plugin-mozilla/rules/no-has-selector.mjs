@@ -20,7 +20,7 @@ const messages = ruleMessages(ruleName, {
 });
 
 const meta = {
-  url: "https://firefox-source-docs.mozilla.org/code-quality/lint/linters/stylelint-plugin-mozilla/rules/no-has-selector.html",
+  url: "https://source.firefox.dev/docs/code-quality/lint/linters/stylelint-plugin-mozilla/rules/no-has-selector.html",
   fixable: false,
 };
 

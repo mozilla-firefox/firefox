@@ -191,7 +191,7 @@ user_pref("toolkit.telemetry.newProfilePing.enabled", false);
 user_pref("toolkit.telemetry.server", "https://{server}/telemetry-dummy/");
 // Default Glean to "record but don't report" mode, and to never trigger
 // activity-based ping submission. Docs:
-// https://firefox-source-docs.mozilla.org/toolkit/components/glean/dev/preferences.html
+// https://source.firefox.dev/docs/toolkit/components/glean/dev/preferences.html
 user_pref("telemetry.fog.test.localhost_port", -1);
 user_pref("telemetry.fog.test.activity_limit", -1);
 user_pref("telemetry.fog.test.inactivity_limit", -1);

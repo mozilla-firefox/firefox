@@ -2,5 +2,5 @@ Simple xpcshell-based test harness
 
 converted from netwerk/test/unit
 
-Some documentation at https://firefox-source-docs.mozilla.org/testing/xpcshell/index.html
+Some documentation at https://source.firefox.dev/docs/testing/xpcshell/index.html
 See also http://wiki.mozilla.org/SoftwareTesting:Tools:Simple_xpcshell_test_harness

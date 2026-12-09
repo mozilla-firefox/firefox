@@ -13,7 +13,7 @@ The tests that use a real device are located in `devtools/client/aboutdebugging/
 3. Enable USB debugging on your Firefox
 4. Connect to your PC via USB
 
-You can refer to https://firefox-source-docs.mozilla.org/devtools-user/about_colon_debugging/index.html#connecting-to-a-remote-device
+You can refer to https://source.firefox.dev/docs/devtools-user/about_colon_debugging/index.html#connecting-to-a-remote-device
 
 ### PC side
 Setup the real device information to evaluate the validity in tests.

@@ -16,7 +16,7 @@ atexit.register(ParserError.exit_func)
 # nsITelemetry::SCALAR_TYPE_* type constants.
 
 BASE_DOC_URL = (
-    "https://firefox-source-docs.mozilla.org/toolkit/components/"
+    "https://source.firefox.dev/docs/toolkit/components/"
     + "telemetry/telemetry/collection/scalars.html"
 )
 

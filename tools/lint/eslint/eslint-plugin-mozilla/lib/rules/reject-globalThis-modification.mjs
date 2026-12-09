@@ -26,7 +26,7 @@ function calleeToString(node) {
 export default {
   meta: {
     docs: {
-      url: "https://firefox-source-docs.mozilla.org/code-quality/lint/linters/eslint-plugin-mozilla/rules/reject-globalThis-modification.html",
+      url: "https://source.firefox.dev/docs/code-quality/lint/linters/eslint-plugin-mozilla/rules/reject-globalThis-modification.html",
     },
     messages: {
       rejectModifyGlobalThis:

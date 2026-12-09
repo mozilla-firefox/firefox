@@ -9,7 +9,7 @@
 export default {
   meta: {
     docs: {
-      url: "https://firefox-source-docs.mozilla.org/code-quality/lint/linters/eslint-plugin-mozilla/rules/reject-multiple-await.html",
+      url: "https://source.firefox.dev/docs/code-quality/lint/linters/eslint-plugin-mozilla/rules/reject-multiple-await.html",
     },
     messages: {
       rejectMultipleAwait: "Do not use multiple await operators.",

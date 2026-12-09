@@ -103,7 +103,7 @@ export const AdBanner = ({ spoc, dispatch, row, type, prefs }) => {
   // This enables Firefox to load resources over Oblivious HTTP (OHTTP),
   // providing privacy-preserving resource loading.
   // Applied only when inferred personalization is enabled.
-  // See: https://firefox-source-docs.mozilla.org/browser/components/mozcachedohttp/docs/index.html
+  // See: https://source.firefox.dev/docs/browser/components/mozcachedohttp/docs/index.html
   if (secureImage) {
     rawImageSrc = `moz-cached-ohttp://newtab-image/?url=${encodeURIComponent(spoc.raw_image_src)}`;
   }

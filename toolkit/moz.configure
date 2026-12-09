@@ -1401,7 +1401,7 @@ set_config("FT2_CFLAGS", ft2_info.cflags)
 # The source of Marionette lives in ../remote/marionette.
 #
 # For more information, see:
-# https://firefox-source-docs.mozilla.org/testing/marionette/index.html
+# https://source.firefox.dev/docs/testing/marionette/index.html
 #
 # Remote Agent (WebDriver BiDi / partial CDP)
 # -----------------------------------------------------------
@@ -1413,7 +1413,7 @@ set_config("FT2_CFLAGS", ft2_info.cflags)
 # The source of Remote Agent lives in ../remote.
 #
 # For more information, see:
-# https://firefox-source-docs.mozilla.org/remote/index.html
+# https://source.firefox.dev/docs/remote/index.html
 
 
 option(

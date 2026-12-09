@@ -14,7 +14,7 @@
  * IPv4 uses dotted-quad form, IPv6 the compressed form of RFC 5952.
  * Lists are unordered and may be empty.
  *
- * See https://firefox-source-docs.mozilla.org/networking/network_interfaces.html
+ * See https://source.firefox.dev/docs/networking/network_interfaces.html
  */
 [scriptable, uuid(1e3b9710-9118-4bc4-af4e-5cc166d64750)]
 interface nsINetworkInterface : nsISupports

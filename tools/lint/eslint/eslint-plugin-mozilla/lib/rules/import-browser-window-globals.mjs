@@ -16,7 +16,7 @@ export default {
   // eslint-disable-next-line eslint-plugin/prefer-message-ids
   meta: {
     docs: {
-      url: "https://firefox-source-docs.mozilla.org/code-quality/lint/linters/eslint-plugin-mozilla/rules/import-browser-window-globals.html",
+      url: "https://source.firefox.dev/docs/code-quality/lint/linters/eslint-plugin-mozilla/rules/import-browser-window-globals.html",
     },
     schema: [],
     type: "problem",

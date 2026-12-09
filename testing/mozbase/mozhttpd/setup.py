@@ -11,7 +11,7 @@ setup(
     name="mozhttpd",
     version=PACKAGE_VERSION,
     description="Python webserver intended for use with Mozilla testing",
-    long_description="see https://firefox-source-docs.mozilla.org/mozbase/index.html",
+    long_description="see https://source.firefox.dev/docs/mozbase/index.html",
     classifiers=[
         "Programming Language :: Python",
         "Programming Language :: Python :: 3 :: Only",

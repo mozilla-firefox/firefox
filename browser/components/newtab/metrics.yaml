@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 # Adding a new metric? We have docs for that!
-# https://firefox-source-docs.mozilla.org/toolkit/components/glean/user/new_definitions_file.html
+# https://source.firefox.dev/docs/toolkit/components/glean/user/new_definitions_file.html
 
 ---
 $schema: moz://mozilla.org/schemas/glean/metrics/2-0-0
@@ -3036,7 +3036,7 @@ newtab_content:
       If a machine moves location, there is a minimum 2-week delay before this
       will be updated.
 
-      See the [Region documentation](https://firefox-source-docs.mozilla.org/toolkit/modules/toolkit_modules/Region.html)
+      See the [Region documentation](https://source.firefox.dev/docs/toolkit/modules/toolkit_modules/Region.html)
       for more information about updates.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1964428

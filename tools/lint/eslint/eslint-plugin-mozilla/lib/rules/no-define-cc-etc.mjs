@@ -11,7 +11,7 @@ const componentsList = ["Cc", "Ci", "Cr", "Cu"];
 export default {
   meta: {
     docs: {
-      url: "https://firefox-source-docs.mozilla.org/code-quality/lint/linters/eslint-plugin-mozilla/rules/no-define-cc-etc.html",
+      url: "https://source.firefox.dev/docs/code-quality/lint/linters/eslint-plugin-mozilla/rules/no-define-cc-etc.html",
     },
     messages: {
       noSeparateDefinition:

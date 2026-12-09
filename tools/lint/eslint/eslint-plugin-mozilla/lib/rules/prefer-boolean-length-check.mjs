@@ -57,7 +57,7 @@ function funcForBooleanLength(context, node, conditionCheck) {
 export default {
   meta: {
     docs: {
-      url: "https://firefox-source-docs.mozilla.org/code-quality/lint/linters/eslint-plugin-mozilla/rules/prefer-boolean-length-check.html",
+      url: "https://source.firefox.dev/docs/code-quality/lint/linters/eslint-plugin-mozilla/rules/prefer-boolean-length-check.html",
     },
     fixable: "code",
     messages: {

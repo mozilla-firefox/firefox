@@ -46,7 +46,7 @@ class FOGTestCase(TelemetryTestCase):
         self.marionette.enforce_gecko_prefs({
             "telemetry.fog.test.localhost_port": self.fog_ping_server.port,
             # Enable FOG logging. 5 means "Verbose". See
-            # https://firefox-source-docs.mozilla.org/xpcom/logging.html
+            # https://source.firefox.dev/docs/xpcom/logging.html
             # for details.
             "logging.config.clear_on_startup": False,
             "logging.config.sync": True,

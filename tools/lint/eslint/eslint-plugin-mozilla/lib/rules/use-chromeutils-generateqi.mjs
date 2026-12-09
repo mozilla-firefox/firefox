@@ -40,7 +40,7 @@ function funcToGenerateQI(context, node) {
 export default {
   meta: {
     docs: {
-      url: "https://firefox-source-docs.mozilla.org/code-quality/lint/linters/eslint-plugin-mozilla/rules/use-chromeutils-generateqi.html",
+      url: "https://source.firefox.dev/docs/code-quality/lint/linters/eslint-plugin-mozilla/rules/use-chromeutils-generateqi.html",
     },
     fixable: "code",
     messages: {
