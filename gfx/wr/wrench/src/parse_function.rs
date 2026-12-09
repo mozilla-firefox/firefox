@@ -4,9 +4,9 @@
 
 use std::str::CharIndices;
 
-// support arguments like '4', 'ab', '4.0', '>=10.14', '*123'
+// support arguments like '4', 'ab', '4.0', '>=10.14', '*123', 'snap_a'
 fn acceptable_arg_character(c: char) -> bool {
-    c.is_alphanumeric() || c == '.' || c == '-' || c == '<' || c == '>' || c == '=' || c == '*'
+    c.is_alphanumeric() || c == '.' || c == '-' || c == '<' || c == '>' || c == '=' || c == '*' || c == '_'
 }
 
 // A crappy parser for parsing strings like "translate(1, 3) blahblah"
