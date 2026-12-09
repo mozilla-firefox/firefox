@@ -2,7 +2,7 @@
 #
 # - On Windows, Mac aarch64, or in nightly, `dom.webgpu.enabled` is true by
 #   default and we run the two `enabled` tests.
-# - On Linux beta or release, or on Mac x86_64, `dom.webgpu.enabled` is false
+# - On Linux or Mac x86_64 outside of nightly, `dom.webgpu.enabled` is false
 #   by default, and we run the `disabled` test.
 
 [DEFAULT]
@@ -25,13 +25,13 @@ scheme = "https"
 ["test_adapter_enabled.html"]
 skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && !nightly_build",
-  "os == 'mac' && os_version == '14.70' && arch == 'x86_64'",
+  "os == 'mac' && os_version == '14.70' && arch == 'x86_64' && !nightly_build",
 ]
 
 ["test_enabled.html"]
 skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && !nightly_build",
-  "os == 'mac' && os_version == '14.70' && arch == 'x86_64'",
+  "os == 'mac' && os_version == '14.70' && arch == 'x86_64' && !nightly_build",
 ]
 
 ["test_gpu_disabled.html"]
