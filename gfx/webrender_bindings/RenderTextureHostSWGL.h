@@ -55,15 +55,6 @@ class RenderTextureHostSWGL : public RenderTextureHost {
 
   void UnlockSWGLCompositeSurface() override;
 
-  size_t BytesFromPlanes() {
-    NS_ASSERTION(mPlanes.size(), "Can't compute bytes without any planes");
-    size_t bytes = 0;
-    for (auto& plane : mPlanes) {
-      bytes += plane.mStride * plane.mSize.height;
-    }
-    return bytes;
-  }
-
  protected:
   bool mLockedSWGL = false;
   bool mLockedSWGLCompositeSurface = false;

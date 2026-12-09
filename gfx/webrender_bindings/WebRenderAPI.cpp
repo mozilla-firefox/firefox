@@ -760,8 +760,6 @@ void WebRenderAPI::Readback(const TimeStamp& aStartTime, gfx::IntSize size,
   UpdateDebugFlags(gfx::gfxVars::WebRenderDebugFlags());
 }
 
-void WebRenderAPI::ClearAllCaches() { wr_api_clear_all_caches(mDocHandle); }
-
 void WebRenderAPI::SetBatchingLookback(uint32_t aCount) {
   wr_api_set_batching_lookback(mDocHandle, aCount);
 }
@@ -1108,14 +1106,6 @@ void TransactionBuilder::AddExternalImage(ImageKey key,
   wr_resource_updates_add_external_image(mTxn, key, &aDescriptor, aExtID,
                                          &aImageType, aChannelIndex,
                                          aNormalizedUvs);
-}
-
-void TransactionBuilder::AddExternalImageBuffer(
-    ImageKey aKey, const ImageDescriptor& aDescriptor,
-    ExternalImageId aHandle) {
-  auto channelIndex = 0;
-  AddExternalImage(aKey, aDescriptor, aHandle, wr::ExternalImageType::Buffer(),
-                   channelIndex);
 }
 
 void TransactionBuilder::UpdateImageBuffer(ImageKey aKey,

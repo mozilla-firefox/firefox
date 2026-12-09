@@ -175,9 +175,6 @@ class TransactionBuilder final {
                     uint16_t aTileSize, wr::Vec<uint8_t>& aBytes,
                     const wr::DeviceIntRect& aVisibleRect);
 
-  void AddExternalImageBuffer(ImageKey key, const ImageDescriptor& aDescriptor,
-                              ExternalImageId aHandle);
-
   void AddExternalImage(ImageKey key, const ImageDescriptor& aDescriptor,
                         ExternalImageId aExtID,
                         wr::ExternalImageType aImageType,
@@ -307,7 +304,6 @@ class WebRenderAPI final {
                 const gfx::SurfaceFormat& aFormat,
                 const mozilla::Range<uint8_t>& aBuffer, bool* aNeedsYFlip);
 
-  void ClearAllCaches();
   void SetBatchingLookback(uint32_t aCount);
   void SetBool(wr::BoolParameter, bool value);
   void SetInt(wr::IntParameter, int32_t value);
@@ -927,7 +923,6 @@ class DisplayListBuilder final {
     return mCurrentSpaceAndClipChain;
   }
 
-  const wr::PipelineId& CurrentPipelineId() const { return mPipelineId; }
   layers::WebRenderBackend GetBackendType() const { return mBackend; }
 
   // Checks to see if the innermost enclosing fixed pos item has the same

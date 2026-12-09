@@ -202,10 +202,6 @@ class RenderThread final {
   /// Automatically forwarded to the render thread.
   void SetProfilerUI(wr::WindowId aWindowId, const nsACString& aUI);
 
-  /// Automatically forwarded to the render thread.
-  void PipelineSizeChanged(wr::WindowId aWindowId, uint64_t aPipelineId,
-                           float aWidth, float aHeight);
-
   /// Post RendererEvent to the render thread.
   void PostEvent(wr::WindowId aWindowId, UniquePtr<RendererEvent> aEvent);
 

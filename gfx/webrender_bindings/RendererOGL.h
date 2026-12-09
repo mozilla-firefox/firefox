@@ -44,13 +44,6 @@ class RenderTextureHost;
 /// This class is a similar abstraction to CompositorOGL except that it is used
 /// on the render thread instead of the compositor thread.
 class RendererOGL {
-  friend wr::WrExternalImage LockExternalImage(void* aObj,
-                                               wr::ExternalImageId aId,
-                                               uint8_t aChannelIndex,
-                                               wr::ImageRendering);
-  friend void UnlockExternalImage(void* aObj, wr::ExternalImageId aId,
-                                  uint8_t aChannelIndex);
-
  public:
   wr::WrExternalImageHandler GetExternalImageHandler();
 
@@ -78,9 +71,6 @@ class RendererOGL {
 
   /// This can be called on the render thread only.
   RenderedFrameId UpdateFrameId();
-
-  /// This can be called on the render thread only.
-  void SetProfilerEnabled(bool aEnabled);
 
   /// This can be called on the render thread only.
   void SetFrameStartTime(const TimeStamp& aTime);
