@@ -65,3 +65,10 @@ extern const uint32_t MOZ_THIRD_PARTY_PATHS_COUNT = {len(tpp_list)};
 
 """
     )
+
+
+if __name__ == "__main__":
+    import sys
+
+    with open(sys.argv[1], "w") as output:
+        generate(output, *sys.argv[2:])

@@ -79,3 +79,10 @@ def generate_file(output, allowed_names, allowed_files):
     output.write(
         generate_allows(allowed_names=[allowed_names], allowed_files=[allowed_files])
     )
+
+
+if __name__ == "__main__":
+    import sys
+
+    with open(sys.argv[1], "w") as output:
+        generate_file(output, sys.argv[2], sys.argv[3])
