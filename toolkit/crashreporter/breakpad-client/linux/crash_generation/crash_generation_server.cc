@@ -47,10 +47,14 @@
 #include "linux/crash_generation/client_info.h"
 #include "linux/handler/exception_handler.h"
 #include "linux/handler/guid_generator.h"
+#include "linux/minidump_writer/minidump_writer.h"
 #include "linux/log/log.h"
 #include "common/linux/eintr_wrapper.h"
 #include "common/linux/safe_readlink.h"
-#include "mozilla/toolkit/crashreporter/rust_minidump_writer_linux_ffi_generated.h"
+
+#if defined(MOZ_OXIDIZED_BREAKPAD)
+#  include "mozilla/toolkit/crashreporter/rust_minidump_writer_linux_ffi_generated.h"
+#endif // defined(MOZ_OXIDIZED_BREAKPAD)
 
 static const char kCommandQuit = 'x';
 
@@ -61,13 +65,17 @@ using CrashReporter::GenerationClientAction;
 
 CrashGenerationServer::CrashGenerationServer(
   const int listen_fd,
+#if defined(MOZ_OXIDIZED_BREAKPAD)
   std::function<GetAuxvInfoCallback> get_auxv_info,
+#endif // defined(MOZ_OXIDIZED_BREAKPAD)
   std::function<OnClientDumpRequestCallback> dump_callback,
   void* dump_context,
   const string* dump_path) :
     server_fd_(listen_fd),
+#if defined(MOZ_OXIDIZED_BREAKPAD)
     get_auxv_info_(std::move(get_auxv_info)),
     force_remote_executor_(getenv("MOZ_CRASHREPORTER_FORCE_REMOTE_EXECUTOR") != nullptr),
+#endif // defined(MOZ_OXIDIZED_BREAKPAD)
     dump_callback_(std::move(dump_callback)),
     dump_context_(dump_context),
     dump_dir_mutex_(PTHREAD_MUTEX_INITIALIZER),
@@ -283,6 +291,7 @@ CrashGenerationServer::ClientEvent(short revents)
   if (!MakeMinidumpFilename(minidump_filename))
     return true;
 
+#if defined(MOZ_OXIDIZED_BREAKPAD)
   ExceptionHandler::CrashContext* breakpad_cc =
       reinterpret_cast<ExceptionHandler::CrashContext*>(crash_context);
   ExtraCrashData* extra_data = nullptr;
@@ -320,6 +329,8 @@ CrashGenerationServer::ClientEvent(short revents)
     remote_minidump_writer_endpoint = std::move(server_endpoint);
   }
 
+  bool res = false;
+
   MinidumpWriterContext* writer = minidump_writer_create(
     minidump_filename.c_str(),
     crashing_pid,
@@ -355,13 +366,21 @@ CrashGenerationServer::ClientEvent(short revents)
       minidump_writer_set_remote_unix_stream(writer, writer_endpoint);
     }
 
-    minidump_writer_dump(writer, extra_data);
+    res = minidump_writer_dump(writer, extra_data);
   }
+#else
+  if (!google_breakpad::WriteMinidump(minidump_filename.c_str(),
+                                      crashing_pid, crash_context,
+                                      kCrashContextSize)) {
+    return true;
+  }
+#endif
 
   ClientInfo info(crashing_pid, this, extra_data);
   extra_data = nullptr; // ownership transferred to the info object.
-
+#if defined(MOZ_OXIDIZED_BREAKPAD)
   info.set_remote_executor_fd(remote_minidump_writer_endpoint.get());
+#endif
 
   if (dump_callback_) {
     dump_callback_(dump_context_, info, minidump_filename);

@@ -3565,6 +3565,15 @@ set_config(
 
 # Crash reporter options
 # ==============================================================
+@depends(target)
+def oxidized_breakpad(target):
+    if target.kernel == "Linux":
+        return target.cpu in ("aarch64", "arm", "x86", "x86_64")
+    return False
+
+
+set_config("MOZ_OXIDIZED_BREAKPAD", True, when=oxidized_breakpad)
+set_define("MOZ_OXIDIZED_BREAKPAD", True, when=oxidized_breakpad)
 
 # Environment variable to mock the crashreporter for testing
 option(env="MOZ_CRASHREPORTER_MOCK", help="Mock the crashreporter to test native GUIs")

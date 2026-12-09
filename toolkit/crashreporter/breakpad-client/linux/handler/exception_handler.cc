@@ -96,7 +96,9 @@
 #include "linux/minidump_writer/minidump_writer.h"
 #include "common/linux/eintr_wrapper.h"
 #include "third_party/lss/linux_syscall_support.h"
+#if defined(MOZ_OXIDIZED_BREAKPAD)
 #include "mozilla/toolkit/crashreporter/rust_minidump_writer_linux_ffi_generated.h"
+#endif
 
 #ifdef MOZ_PHC
 #include "PHC.h"
@@ -847,14 +849,16 @@ void ExceptionHandler::AddMappingInfo(const string& name,
 // static
 bool ExceptionHandler::WriteMinidumpForChild(pid_t child,
                                              pid_t child_blamed_thread,
+                                             #if defined(MOZ_OXIDIZED_BREAKPAD)
                                              const DirectAuxvDumpInfo* auxv_info,
+                                             #endif // defined(MOZ_OXIDIZED_BREAKPAD)
                                              const string& dump_path,
                                              MinidumpCallback callback,
                                              void* callback_context) {
   // This function is not run in a compromised context.
   MinidumpDescriptor descriptor(dump_path);
   descriptor.UpdatePath();
-
+#if defined(MOZ_OXIDIZED_BREAKPAD)
   MinidumpWriterContext* minidump_writer =
     minidump_writer_create(descriptor.path(), child, child_blamed_thread, nullptr);
   if (!minidump_writer) {
@@ -866,6 +870,12 @@ bool ExceptionHandler::WriteMinidumpForChild(pid_t child,
   if (!minidump_writer_dump(minidump_writer, /*extra_data*/ nullptr)) {
     return false;
   }
+#else
+  if (!google_breakpad::WriteMinidump(descriptor.path(),
+                                      child,
+                                      child_blamed_thread))
+      return false;
+#endif
 
   // nullptr here for phc::AddrInfo* is ok because this is not a crash.
   return callback ? callback(descriptor, callback_context, nullptr, true)

@@ -89,8 +89,12 @@
 #  include <sys/wait.h>
 #  include <unistd.h>
 #  include "mozilla/ScopeExit.h"
-#  include "mozilla/toolkit/crashreporter/rust_minidump_writer_linux_ffi_generated.h"
-#  include <sys/auxv.h>
+
+#  if defined(MOZ_OXIDIZED_BREAKPAD)
+#    include "mozilla/toolkit/crashreporter/rust_minidump_writer_linux_ffi_generated.h"
+#    include <sys/auxv.h>
+#  endif  // defined(MOZ_OXIDIZED_BREAKPAD)
+
 #else
 #  error "Not yet implemented for this platform"
 #endif  // defined(XP_WIN)
@@ -3690,7 +3694,7 @@ bool UnsetRemoteExceptionHandler(bool wasSet) {
   return true;
 }
 
-#if defined(XP_LINUX)
+#if defined(XP_LINUX) && defined(MOZ_OXIDIZED_BREAKPAD)
 
 void GetCurrentProcessAuxvInfo(DirectAuxvDumpInfo* aAuxvInfo) {
   aAuxvInfo->program_header_count = getauxval(AT_PHNUM);
@@ -3714,6 +3718,6 @@ void UnregisterChildAuxvInfo(GeckoChildID aChildId) {
   }
 }
 
-#endif  // defined(XP_LINUX)
+#endif  // defined(XP_LINUX) && defined(MOZ_OXIDIZED_BREAKPAD)
 
 }  // namespace CrashReporter

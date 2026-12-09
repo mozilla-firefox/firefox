@@ -67,6 +67,7 @@ oxilangtag-ffi = { path = "../../../../intl/locale/rust/oxilangtag-ffi" }
 unicode-bidi = "0.3.15"
 unicode-bidi-ffi = { path = "../../../../intl/bidi/rust/unicode-bidi-ffi" }
 rure = "0.2.2"
+rust_minidump_writer_linux = { path = "../../../crashreporter/rust_minidump_writer_linux", optional = true }
 mozannotation_client = { path = "../../../crashreporter/mozannotation_client", optional = true }
 mozannotation_server  = { path = "../../../crashreporter/mozannotation_server", optional = true }
 crash_helper_client = { path = "../../../crashreporter/crash_helper_client", optional = true }
@@ -134,9 +135,6 @@ gecko-trace = { path = "../../../components/gecko-trace" }
 sitecategories = { path = "../../../components/sitecategories" }
 gkrust-uniffi-components = { path = "../../../components/uniffi-bindgen-gecko-js/components/", features = ["xpcom", "mozbuild"] }
 
-[target.'cfg(any(target_os = "android", target_os = "linux"))'.dependencies]
-rust_minidump_writer_linux = { path = "../../../crashreporter/rust_minidump_writer_linux", optional = true }
-
 [target.'cfg(any(target_os = "android", target_os = "macos", target_os = "ios", all(target_os = "windows", not(target_arch = "aarch64"))))'.dependencies]
 osclientcerts = { path = "../../../../security/manager/ssl/osclientcerts" }
 
@@ -169,7 +167,8 @@ libfuzzer = ["authrs_bridge/fuzzing"]
 webrtc = ["mdns_service"]
 glean_disable_upload = ["fog_control/disable_upload"]
 glean_with_gecko = ["fog_control/with_gecko"]
-crashreporter = ["crash_helper_client", "mozannotation_client", "dep:rust_minidump_writer_linux"]
+oxidized_breakpad = ["rust_minidump_writer_linux"]
+crashreporter = ["crash_helper_client", "mozannotation_client"]
 with_dbus = ["audio_thread_priority/with_dbus", "xdg_alerts"]
 thread_sanitizer = ["xpcom/thread_sanitizer"]
 uniffi_fixtures = ["uniffi-bindgen-gecko-js-test-fixtures"]

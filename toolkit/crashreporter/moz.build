@@ -57,12 +57,14 @@ if CONFIG["MOZ_CRASHREPORTER"]:
             "google-breakpad/src/common",
             "google-breakpad/src/common/linux",
             "google-breakpad/src/processor",
-            "rust_minidump_writer_linux",
         ]
 
         EXPORTS += [
             "linux_utils.h",
         ]
+
+        if CONFIG["MOZ_OXIDIZED_BREAKPAD"]:
+            DIRS += ["rust_minidump_writer_linux"]
 
     if CONFIG["OS_TARGET"] != "Android":
         DIRS += [
