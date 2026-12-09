@@ -337,7 +337,9 @@ class SocksClient {
 class SocksTestServer {
   constructor() {
     this.client_connections = new Set();
-    this.listener = new TCPServerSocket(-1, { binaryType: "arraybuffer" }, -1);
+    // With the default backlog of 0, connections to this server time out on
+    // Android.
+    this.listener = new TCPServerSocket(0, { binaryType: "arraybuffer" }, 5);
     this.listener.onconnect = event => {
       let client = new SocksClient(this, event.socket);
       this.client_connections.add(client);
