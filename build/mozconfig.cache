@@ -51,6 +51,19 @@ if test -z "$bucket" -a -z "$SCCACHE_DISABLE"; then
                 bucket=${gcp_prefix}-l${MOZ_SCM_LEVEL}-${region}
                 # deal with length limit on serviceaccount names (https://bugzilla.mozilla.org/show_bug.cgi?id=1882374#c5)
                 serviceaccount=$(echo $bucket | sed s/northamerica/na/)
+                # Builds run in both regions, each with its own bucket. Read
+                # the other region's bucket when the local one misses, so a
+                # change is only compiled once.
+                fallback_region=
+                fallback_bucket=
+                case $region in
+                us-central1) fallback_region=us-east1 ;;
+                us-east1) fallback_region=us-central1 ;;
+                esac
+                if test -n "$fallback_region"; then
+                    fallback_bucket=${gcp_prefix}-l${MOZ_SCM_LEVEL}-${fallback_region}
+                    fallback_serviceaccount=$(echo $fallback_bucket | sed s/northamerica/na/)
+                fi
                 ;;
             aws)
                 bucket=${aws_prefix}-level-${MOZ_SCM_LEVEL}-sccache-${region}
@@ -77,6 +90,10 @@ if test -n "$bucket"; then
         mk_add_options "export SCCACHE_GCS_BUCKET=$bucket"
         mk_add_options "export SCCACHE_GCS_RW_MODE=READ_WRITE"
         mk_add_options "export SCCACHE_GCS_CREDENTIALS_URL=http://taskcluster/auth/v1/gcp/credentials/$SCCACHE_GCS_PROJECT/${serviceaccount}@$SCCACHE_GCS_PROJECT.iam.gserviceaccount.com"
+        if test -n "$fallback_bucket"; then
+            mk_add_options "export SCCACHE_GCS_FALLBACK_BUCKET=$fallback_bucket"
+            mk_add_options "export SCCACHE_GCS_FALLBACK_CREDENTIALS_URL=http://taskcluster/auth/v1/gcp/credentials/$SCCACHE_GCS_PROJECT/${fallback_serviceaccount}@$SCCACHE_GCS_PROJECT.iam.gserviceaccount.com"
+        fi
     elif [ -n "${SCCACHE_GCS_KEY_PATH}" ]; then
         mk_add_options "export SCCACHE_GCS_BUCKET=$bucket"
     else
