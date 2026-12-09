@@ -72,13 +72,21 @@ class DecoderTemplate : public DOMEventTargetHelper {
         already_AddRefed<ConfigTypeInternal> aConfig);
 
     ~ConfigureMessage() = default;
-    virtual void Cancel() override { Disconnect(); }
-    virtual bool IsProcessing() override { return Exists(); };
+    virtual void Cancel() override {
+      mDrainRequest.DisconnectIfExists();
+      Disconnect();
+    }
+    virtual bool IsProcessing() override {
+      return mDrainRequest.Exists() || Exists();
+    };
     virtual nsCString ToString() const override;
     virtual ConfigureMessage* AsConfigureMessage() override { return this; }
     const ConfigTypeInternal& Config() { return *mConfig; }
     already_AddRefed<ConfigTypeInternal> TakeConfig() {
       return mConfig.forget();
+    }
+    MozPromiseRequestHolder<DecoderAgent::DecodePromise>& DrainRequest() {
+      return mDrainRequest;
     }
 
    private:
@@ -86,6 +94,8 @@ class DecoderTemplate : public DOMEventTargetHelper {
                      already_AddRefed<ConfigTypeInternal> aConfig);
 
     RefPtr<ConfigTypeInternal> mConfig;
+    // Drains the DecoderAgent that this configuration replaces.
+    MozPromiseRequestHolder<DecoderAgent::DecodePromise> mDrainRequest;
     const nsCString mCodec;
   };
 
@@ -189,6 +199,9 @@ class DecoderTemplate : public DOMEventTargetHelper {
 
   MessageProcessedResult ProcessConfigureMessage(
       UniquePtr<ControlMessage>& aMessage);
+  // Replaces the DecoderAgent with one for the ConfigureMessage being
+  // processed.
+  void ConfigureDecoderAgent();
 
   MessageProcessedResult ProcessDecodeMessage(
       UniquePtr<ControlMessage>& aMessage);
