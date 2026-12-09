@@ -130,6 +130,13 @@ export class DevToolsProcessParent extends JSProcessActorParent {
         `Watcher Actor with ID '${watcherActorID}' can't be found.`
       );
     }
+    const expectedPrefix =
+      watcher.watcherConnectionPrefix + ".process" + this.manager.childID + "/";
+    if (forwardingPrefix != expectedPrefix) {
+      throw new Error(
+        `Unexpected forwarding prefix: ${forwardingPrefix} (expected: ${expectedPrefix})`
+      );
+    }
     const { innerWindowId, isTopLevelTarget } = targetActorForm;
     if (innerWindowId) {
       const windowGlobal = WindowGlobalParent.getByInnerWindowId(innerWindowId);
