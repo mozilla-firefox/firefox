@@ -13,20 +13,21 @@
 // VP9 can express one, so those must keep working.
 
 const kH264 = "avc1.42001E";
+const kFramerate = 30;
+const kFrameDurationUs = Math.round(1e6 / kFramerate);
 
 function config(codec, width, height) {
-  return { codec, width, height, bitrate: 1000000, framerate: 30 };
+  return { codec, width, height, bitrate: 1000000, framerate: kFramerate };
 }
 
-// Even: an odd-width I420 VideoFrame cannot be constructed, so the odd size has
-// to come from the encoder configuration and be scaled to.
-function makeI420Frame(width, height) {
+// U and V have ceil(width / 2) samples per row and ceil(height / 2) rows.
+function makeI420Frame(width, height, timestamp) {
   const chromaWidth = Math.ceil(width / 2);
   const chromaHeight = Math.ceil(height / 2);
   const data = new Uint8Array(width * height + 2 * chromaWidth * chromaHeight);
   data.fill(0x80);
   return new VideoFrame(data, {
-    timestamp: 0,
+    timestamp,
     codedWidth: width,
     codedHeight: height,
     format: "I420",
@@ -79,13 +80,27 @@ async function expectEncodes(codec, width, height) {
   const state = makeEncoder();
   state.encoder.configure(cfg);
 
-  const frame = makeI420Frame(64, 64);
-  state.encoder.encode(frame, { keyFrame: true });
-  frame.close();
+  // One frame of the configured size, and one that has to be scaled to it.
+  // Each is a key frame, so each must produce a chunk.
+  const frames = [
+    { width, height, timestamp: 0 },
+    { width: 64, height: 64, timestamp: kFrameDurationUs },
+  ];
+  for (const f of frames) {
+    const frame = makeI420Frame(f.width, f.height, f.timestamp);
+    state.encoder.encode(frame, { keyFrame: true });
+    frame.close();
+  }
   await state.encoder.flush();
 
   is(state.error, null, `${label}: encoder should not report an error`);
-  ok(!!state.chunks.length, `${label}: should produce at least one chunk`);
+  const timestamps = state.chunks.map(chunk => chunk.timestamp);
+  for (const f of frames) {
+    ok(
+      timestamps.includes(f.timestamp),
+      `${label}: the ${f.width}x${f.height} frame at ${f.timestamp} should produce a chunk`
+    );
+  }
   state.encoder.close();
 }
 
@@ -95,9 +110,11 @@ add_task(async function h264RefusesOddDimensions() {
   await expectRefused(kH264, 65, 65);
 });
 
-add_task(async function vpxEncodesOddWidth() {
+add_task(async function vpxEncodesOddDimensions() {
   for (const codec of ["vp8", "vp09.00.10.08"]) {
     await expectEncodes(codec, 65, 64);
+    await expectEncodes(codec, 64, 65);
+    await expectEncodes(codec, 65, 65);
     await expectEncodes(codec, 64, 64);
   }
 });
