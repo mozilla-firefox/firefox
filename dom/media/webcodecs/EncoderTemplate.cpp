@@ -307,6 +307,8 @@ Result<Ok, nsresult> EncoderTemplate<EncoderType>::ResetInternal(
   mState = CodecState::Unconfigured;
   mEncodeCounter = 0;
   mFlushCounter = 0;
+  mResetGeneration++;
+  mAsyncDurationTracker.Clear();
 
   CancelPendingControlMessagesAndPromises(aResult);
   DestroyEncoderAgentIfAny();
@@ -366,7 +368,7 @@ void EncoderTemplate<EncoderType>::ReportError(const nsresult& aResult) {
 
 template <>
 void EncoderTemplate<VideoEncoderTraits>::OutputEncodedVideoData(
-    const nsTArray<RefPtr<MediaRawData>>&& aData) {
+    const nsTArray<RefPtr<MediaRawData>>&& aData, uint64_t aResetGeneration) {
   AssertIsOnOwningThread();
   MOZ_ASSERT(mState == CodecState::Configured);
   MOZ_ASSERT(mActiveConfig);
@@ -389,9 +391,14 @@ void EncoderTemplate<VideoEncoderTraits>::OutputEncodedVideoData(
     // the case.
     // This is imprecise in the spec, but discussed in
     // https://github.com/w3c/webcodecs/issues/755 and agreed upon.
-    if (!mActiveConfig) {
+    if (aResetGeneration != mResetGeneration) {
+      // The output callback reset the encoder, and may have configured it
+      // again.
+      LOGW("{} {} drops the rest of the encoded data after a reset",
+           VideoEncoderTraits::Name.get(), fmt::ptr(this));
       return;
     }
+    MOZ_ASSERT(mActiveConfig);
     RefPtr<EncodedVideoChunk> encodedData =
         EncodedDataToOutputType(GetParentObject(), data);
 
@@ -429,7 +436,7 @@ void EncoderTemplate<VideoEncoderTraits>::OutputEncodedVideoData(
 
 template <>
 void EncoderTemplate<AudioEncoderTraits>::OutputEncodedAudioData(
-    const nsTArray<RefPtr<MediaRawData>>&& aData) {
+    const nsTArray<RefPtr<MediaRawData>>&& aData, uint64_t aResetGeneration) {
   AssertIsOnOwningThread();
   MOZ_ASSERT(mState == CodecState::Configured);
   MOZ_ASSERT(mActiveConfig);
@@ -452,9 +459,14 @@ void EncoderTemplate<AudioEncoderTraits>::OutputEncodedAudioData(
     // the case.
     // This is imprecise in the spec, but discussed in
     // https://github.com/w3c/webcodecs/issues/755 and agreed upon.
-    if (!mActiveConfig) {
+    if (aResetGeneration != mResetGeneration) {
+      // The output callback reset the encoder, and may have configured it
+      // again.
+      LOGW("{} {} drops the rest of the encoded data after a reset",
+           AudioEncoderTraits::Name.get(), fmt::ptr(this));
       return;
     }
+    MOZ_ASSERT(mActiveConfig);
     RefPtr<EncodedAudioChunk> encodedData =
         EncodedDataToOutputType(GetParentObject(), data);
 
@@ -687,11 +699,18 @@ void EncoderTemplate<EncoderType>::StopBlockingMessageQueue() {
 
 template <typename EncoderType>
 void EncoderTemplate<EncoderType>::OutputEncodedData(
-    const nsTArray<RefPtr<MediaRawData>>&& aData) {
+    const nsTArray<RefPtr<MediaRawData>>&& aData, uint64_t aResetGeneration) {
+  // A reset after the output was scheduled drops it, even if the encoder has
+  // been configured again since.
+  if (aResetGeneration != mResetGeneration) {
+    LOG("{} {} drops encoded data scheduled before a reset",
+        EncoderType::Name.get(), fmt::ptr(this));
+    return;
+  }
   if constexpr (std::is_same_v<EncoderType, VideoEncoderTraits>) {
-    OutputEncodedVideoData(std::move(aData));
+    OutputEncodedVideoData(std::move(aData), aResetGeneration);
   } else {
-    OutputEncodedAudioData(std::move(aData));
+    OutputEncodedAudioData(std::move(aData), aResetGeneration);
   }
 }
 
@@ -733,22 +752,28 @@ void EncoderTemplate<EncoderType>::DrainAndReconfigure(
               LOG("{} {} Outputing {} frames during flush "
                   " for reconfiguration with encoder destruction",
                   EncoderType::Name.get(), fmt::ptr(self.get()), data.Length());
-              self->QueueATask("Output encoded Data",
-                               [self = RefPtr{self}, data = std::move(data)]()
-                                   MOZ_CAN_RUN_SCRIPT_BOUNDARY {
-                                     self->OutputEncodedData(std::move(data));
-                                   });
+              self->QueueATask(
+                  "Output encoded Data",
+                  [self = RefPtr{self}, data = std::move(data),
+                   gen = self->mResetGeneration]() MOZ_CAN_RUN_SCRIPT_BOUNDARY {
+                    self->OutputEncodedData(std::move(data), gen);
+                  });
             }
 
             self->QueueATask(
                 "Destroy + recreate encoder after failed reconfigure",
-                [self = RefPtr(self), message]() MOZ_CAN_RUN_SCRIPT_BOUNDARY {
-                  if (self->mState != CodecState::Configured) {
-                    return;
-                  }
-                  self->DestroyEncoderAgentIfAny();
-                  self->Configure(message);
-                });
+                [self = RefPtr(self), message, gen = self->mResetGeneration]()
+                    MOZ_CAN_RUN_SCRIPT_BOUNDARY {
+                      // A reset (and a new configure()) after the drain must
+                      // not be undone by recreating the encoder with this
+                      // message.
+                      if (self->mState != CodecState::Configured ||
+                          gen != self->mResetGeneration) {
+                        return;
+                      }
+                      self->DestroyEncoderAgentIfAny();
+                      self->Configure(message);
+                    });
           })
       ->Track(mDrainAfterReconfigureRequest);
 }
@@ -1015,9 +1040,9 @@ MessageProcessedResult EncoderTemplate<EncoderType>::ProcessEncodeMessage(
                  self->QueueATask(
                      "Output encoded Data",
                      [self = RefPtr{self}, data2 = std::move(data),
-                      om = std::move(outMarker)]()
+                      gen = self->mResetGeneration, om = std::move(outMarker)]()
                          MOZ_CAN_RUN_SCRIPT_BOUNDARY mutable {
-                           self->OutputEncodedData(std::move(data2));
+                           self->OutputEncodedData(std::move(data2), gen);
                          });
                }
                self->ProcessControlMessageQueue();
@@ -1127,21 +1152,23 @@ MessageProcessedResult EncoderTemplate<EncoderType>::ProcessFlushMessage(
                self->QueueATask(
                    "Flush: output encoded data task",
                    [self = RefPtr{self}, data = std::move(data), flushPromiseId,
-                    om = std::move(
-                        outMarker)]() MOZ_CAN_RUN_SCRIPT_BOUNDARY mutable {
-                     self->OutputEncodedData(std::move(data));
-                     // If Reset() was invoked before this task executes, or
-                     // during the output callback above in the execution of
-                     // this task, the promise in mPendingFlushPromises is
-                     // handled there. Otherwise, the promise is resolved here.
-                     if (Maybe<RefPtr<Promise>> p =
-                             self->mPendingFlushPromises.Take(flushPromiseId)) {
-                       LOG("{} {}, resolving the promise for flush {}",
-                           EncoderType::Name.get(), fmt::ptr(self.get()),
-                           flushPromiseId);
-                       p.value()->MaybeResolveWithUndefined();
-                     }
-                   });
+                    gen = self->mResetGeneration, om = std::move(outMarker)]()
+                       MOZ_CAN_RUN_SCRIPT_BOUNDARY mutable {
+                         self->OutputEncodedData(std::move(data), gen);
+                         // If Reset() was invoked before this task executes, or
+                         // during the output callback above in the execution of
+                         // this task, the promise in mPendingFlushPromises is
+                         // handled there. Otherwise, the promise is resolved
+                         // here.
+                         if (Maybe<RefPtr<Promise>> p =
+                                 self->mPendingFlushPromises.Take(
+                                     flushPromiseId)) {
+                           LOG("{} {}, resolving the promise for flush {}",
+                               EncoderType::Name.get(), fmt::ptr(self.get()),
+                               flushPromiseId);
+                           p.value()->MaybeResolveWithUndefined();
+                         }
+                       });
                self->mProcessingMessage = nullptr;
                self->ProcessControlMessageQueue();
              })
