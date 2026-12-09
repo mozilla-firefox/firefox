@@ -74,6 +74,14 @@ class ClientChannelHelper : public nsIInterfaceRequestor,
     nsCOMPtr<nsILoadInfo> oldLoadInfo = aOldChannel->LoadInfo();
     nsCOMPtr<nsILoadInfo> newLoadInfo = aNewChannel->LoadInfo();
 
+    // A redirect moving the load into another container cannot keep a client
+    // created for the previous one, even if same-origin.
+    if (NS_SUCCEEDED(rv) &&
+        oldLoadInfo->GetOriginAttributes().mUserContextId !=
+            newLoadInfo->GetOriginAttributes().mUserContextId) {
+      rv = NS_ERROR_DOM_BAD_URI;
+    }
+
     UniquePtr<ClientSource> reservedClient =
         oldLoadInfo->TakeReservedClientSource();
 

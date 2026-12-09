@@ -84,6 +84,7 @@ support-files = [
 ["browser_siteContainer_serviceworker.js"]
 support-files = [
   "head_siteContainer.js",
+  "siteContainer_redirect.sjs",
   "siteContainer_sw_intercept.js",
 ]
 

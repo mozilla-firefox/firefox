@@ -181,3 +181,62 @@ add_task(async function test_service_worker_intercepts_in_bound_container() {
     Services.cookies.removeAll();
   }
 });
+
+// A redirect switching container must not carry over the client reserved in
+// the container the load started in: the bound container's SW controls it.
+add_task(async function test_service_worker_controls_after_redirect_switch() {
+  try {
+    let { tab: regTab, retargeted: swTab } = await retargetFrom(
+      OTHER_CONTAINER,
+      BOUND_CONTAINER,
+      URL_ORG,
+      "SW registration page landed in the bound container",
+      { start: "about:blank" }
+    );
+
+    await SpecialPowers.spawn(swTab.linkedBrowser, [], async () => {
+      await content.navigator.serviceWorker.register(
+        "siteContainer_sw_intercept.js",
+        {
+          scope: "./",
+        }
+      );
+      await content.navigator.serviceWorker.ready;
+    });
+
+    let markerURL = BASE_ORG + "sw_marker.html";
+    let redirectURL =
+      BASE_COM +
+      "siteContainer_redirect.sjs?to=" +
+      encodeURIComponent(markerURL);
+    let { tab, retargeted } = await retargetFrom(
+      OTHER_CONTAINER,
+      BOUND_CONTAINER,
+      redirectURL,
+      "Redirected navigation landed in the bound container",
+      { wantLoad: markerURL }
+    );
+
+    let { body, controlled } = await SpecialPowers.spawn(
+      retargeted.linkedBrowser,
+      [],
+      () => ({
+        body: content.document.body.textContent,
+        controlled: !!content.navigator.serviceWorker.controller,
+      })
+    );
+    ok(
+      body.includes("INTERCEPTED-BY-SW"),
+      "Redirected navigation was served by the bound container's SW"
+    );
+    ok(controlled, "The document is controlled by the bound container's SW");
+
+    BrowserTestUtils.removeTab(retargeted);
+    BrowserTestUtils.removeTab(tab);
+    BrowserTestUtils.removeTab(swTab);
+    BrowserTestUtils.removeTab(regTab);
+  } finally {
+    await unregisterOrgServiceWorkers();
+    Services.cookies.removeAll();
+  }
+});

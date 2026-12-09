@@ -54,6 +54,7 @@
 #include "mozilla/dom/nsMixedContentBlocker.h"
 #include "mozilla/glean/NetwerkProtocolHttpMetrics.h"
 #include "mozilla/net/ChannelClassifierUtils.h"
+#include "mozilla/net/DocumentLoadListener.h"
 #include "mozilla/net/OpaqueResponseUtils.h"
 #include "mozilla/net/SFV.h"
 #include "nsBufferedStreams.h"
@@ -4708,6 +4709,16 @@ already_AddRefed<nsILoadInfo> HttpBaseChannel::CloneLoadInfoForRedirect(
     // Preserve the container from the channel attributes, as it could
     // legitimately differ from the loadContext.
     attrs.mUserContextId = channelAttrs.mUserContextId;
+
+    // The container must be settled before any redirect sink derives a
+    // principal or a client from the new channel.
+    RefPtr<DocumentLoadListener> documentLoadListener;
+    NS_QueryNotificationCallbacks(this, NS_GET_IID(DocumentLoadListener),
+                                  getter_AddRefs(documentLoadListener));
+    if (documentLoadListener) {
+      documentLoadListener->SelectContainerForRedirect(aNewURI, aRedirectFlags,
+                                                       attrs);
+    }
 
     MOZ_ASSERT(
         attrs.mPrivateBrowsingId == channelAttrs.mPrivateBrowsingId,
