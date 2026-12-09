@@ -315,8 +315,9 @@ Preferences.addSetting(
         containerOptions().map(container => [container.value, container])
       );
       this.associations = lazy.ContextualIdentityService.getSiteAssociations()
-        .map(({ site, userContextId }) => ({
+        .map(({ site, userContextId, includeSubdomains }) => ({
           site,
+          includeSubdomains,
           container: containers.get(String(userContextId)),
           displaySite: lazy.idnService.domainToDisplay(site),
         }))
@@ -328,20 +329,27 @@ Preferences.addSetting(
     }
 
     async getControlConfig() {
+      let withSubdomains = await document.l10n.formatValue(
+        "containers-site-row-with-subdomains"
+      );
       return {
         options: this.associations.map(association =>
-          this.#itemConfig(association)
+          this.#itemConfig(
+            association,
+            association.includeSubdomains ? withSubdomains : undefined
+          )
         ),
       };
     }
 
-    #itemConfig({ site, container, displaySite }) {
+    #itemConfig({ site, container, displaySite }, description) {
       return {
         key: site,
         control: "moz-box-item",
         iconSrc: `page-icon:https://${site}/`,
         controlAttrs: {
           label: displaySite,
+          ...(description && { description }),
           value: site,
         },
         options: [

@@ -39,6 +39,10 @@ containers-site-label =
 containers-site-container-label =
     .label = Container
 
+containers-site-include-subdomains =
+    .label = Include subdomains
+    .description = Example: blog.mozilla.org
+
 containers-site-dialog =
     .buttonlabelaccept = Save
     .buttonaccesskeyaccept = S

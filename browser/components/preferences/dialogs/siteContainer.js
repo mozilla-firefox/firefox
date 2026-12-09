@@ -29,7 +29,11 @@ if (gEditedAssociation) {
 
 let gSiteInput;
 let gSiteError;
+let gSubdomainsCheckbox;
 let gContainerSelect;
+
+// The user's own choice, restored when the site stops being an IP address.
+let gIncludeSubdomains = gEditedAssociation?.includeSubdomains ?? true;
 
 /**
  * The host the given input is about, or null when it cannot be associated to a
@@ -81,6 +85,14 @@ function setSiteError(l10nId) {
   window.resizeDialog?.();
 }
 
+function updateSubdomainsCheckbox() {
+  let site = siteFromInput(gSiteInput.value);
+  let allowed =
+    !site || ContextualIdentityService.siteCanIncludeSubdomains(site);
+  gSubdomainsCheckbox.disabled = !allowed;
+  gSubdomainsCheckbox.checked = allowed && gIncludeSubdomains;
+}
+
 function buildForm() {
   gSiteInput = document.createElement("moz-input-text");
   document.l10n.setAttributes(gSiteInput, "containers-site-label");
@@ -93,6 +105,14 @@ function buildForm() {
   let siteField = document.createElement("div");
   siteField.className = "site-container-field";
   siteField.append(gSiteInput, gSiteError);
+
+  gSubdomainsCheckbox = document.createElement("moz-checkbox");
+  gSubdomainsCheckbox.id = "siteContainerIncludeSubdomains";
+  gSubdomainsCheckbox.checked = gIncludeSubdomains;
+  document.l10n.setAttributes(
+    gSubdomainsCheckbox,
+    "containers-site-include-subdomains"
+  );
 
   gContainerSelect = document.createElement("container-select");
   document.l10n.setAttributes(
@@ -118,7 +138,8 @@ function buildForm() {
 
   document
     .getElementById("siteContainerForm")
-    .append(siteField, gContainerSelect);
+    .append(siteField, gSubdomainsCheckbox, gContainerSelect);
+  updateSubdomainsCheckbox();
 }
 
 window.addEventListener("DOMContentLoaded", async () => {
@@ -129,6 +150,11 @@ window.addEventListener("DOMContentLoaded", async () => {
   gSiteInput.addEventListener("input", () => {
     acceptButton.disabled = !gSiteInput.value.trim();
     setSiteError(null);
+    updateSubdomainsCheckbox();
+  });
+
+  gSubdomainsCheckbox.addEventListener("change", () => {
+    gIncludeSubdomains = gSubdomainsCheckbox.checked;
   });
 
   document.addEventListener("dialogaccept", event => {
@@ -151,7 +177,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     ContextualIdentityService.setSiteAssociation(
       site,
       parseInt(gContainerSelect.value, 10),
-      gEditedAssociation?.includeSubdomains
+      gSubdomainsCheckbox.checked
     );
 
     if (gEditedAssociation && renamed) {

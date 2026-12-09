@@ -92,25 +92,34 @@ add_task(async function test_idn_site_is_shown_decoded() {
   await SpecialPowers.popPrefEnv();
 });
 
-add_task(async function test_row_shows_container() {
+add_task(async function test_row_shows_container_and_subdomains() {
   await SpecialPowers.pushPrefEnv({
     set: [["privacy.containers.switchDuringNavigation.enabled", true]],
   });
 
   let [personal, work] = ContextualIdentityService.getPublicUserContextIds();
-  await addAssociation("example.com", personal);
+  ContextualIdentityService.setSiteAssociation("example.com", personal, true);
   await addAssociation("example.org", work);
 
   let win = await openContainersPane();
   let control = await getList(win);
 
-  for (let [site, userContextId] of [
-    ["example.com", personal],
-    ["example.org", work],
+  let withSubdomains = await win.document.l10n.formatValue(
+    "containers-site-row-with-subdomains"
+  );
+
+  for (let [site, userContextId, description] of [
+    ["example.com", personal, withSubdomains],
+    ["example.org", work, null],
   ]) {
     let row = getRow(control, site);
+    Assert.equal(
+      row.getAttribute("description"),
+      description,
+      `The row of ${site} says whether its subdomains are included`
+    );
     Assert.ok(
-      !row.querySelector("container-select"),
+      !row.querySelector("container-select, moz-checkbox"),
       `The row of ${site} cannot be edited in place`
     );
     let badge = row.querySelector("moz-badge");
@@ -187,6 +196,7 @@ async function openEditDialog(win, control, site) {
     dialogWin,
     dialogDoc,
     siteInput: dialogDoc.querySelector("moz-input-text"),
+    subdomains: dialogDoc.getElementById("siteContainerIncludeSubdomains"),
     select: dialogDoc.querySelector("container-select"),
     acceptButton: dialogDoc.querySelector("dialog").getButton("accept"),
   };
@@ -216,8 +226,9 @@ add_task(async function test_edit_dialog() {
   });
 
   let [personal, work] = ContextualIdentityService.getPublicUserContextIds();
-  await addAssociation("example.com", personal);
+  ContextualIdentityService.setSiteAssociation("example.com", personal, true);
   await addAssociation("example.org", work);
+  await addAssociation("192.168.0.1", work);
 
   let win = await openContainersPane();
   let control = await getList(win);
@@ -229,6 +240,10 @@ add_task(async function test_edit_dialog() {
     "The dialog is titled for editing"
   );
   Assert.equal(dialog.siteInput.value, "example.com", "The site is filled in");
+  Assert.ok(
+    dialog.subdomains.checked && !dialog.subdomains.disabled,
+    "The subdomains checkbox reflects the association"
+  );
   Assert.equal(
     dialog.select.value,
     String(personal),
@@ -236,6 +251,7 @@ add_task(async function test_edit_dialog() {
   );
   Assert.ok(!dialog.acceptButton.disabled, "The dialog can be saved as is");
 
+  synthesizeClick(dialog.subdomains);
   dialog.select.value = String(work);
   let changed = TestUtils.topicObserved(
     "contextual-identity-site-association-changed"
@@ -248,6 +264,26 @@ add_task(async function test_edit_dialog() {
     work,
     "Saving rebinds the site to the chosen container"
   );
+  Assert.equal(
+    ContextualIdentityService.containerForNavigation(
+      Services.io.newURI("https://www.example.com/"),
+      0
+    ),
+    0,
+    "Saving stops covering the subdomains"
+  );
+
+  dialog = await openEditDialog(win, control, "192.168.0.1");
+  Assert.ok(
+    dialog.subdomains.disabled && !dialog.subdomains.checked,
+    "An IP address cannot include subdomains"
+  );
+  let dialogClosed = BrowserTestUtils.waitForEvent(
+    win.gSubDialog._dialogStack,
+    "dialogclose"
+  );
+  dialog.dialogDoc.querySelector("dialog").cancelDialog();
+  await dialogClosed;
 
   dialog = await openEditDialog(win, control, "example.com");
   setDialogSite(dialog, "example.org");
@@ -281,7 +317,7 @@ add_task(async function test_edit_dialog() {
     "Renaming binds the new site to the chosen container"
   );
 
-  for (let site of ["example.net", "example.org"]) {
+  for (let site of ["example.net", "example.org", "192.168.0.1"]) {
     ContextualIdentityService.removeSiteAssociation(site);
   }
   await BrowserTestUtils.removeTab(gBrowser.selectedTab);
@@ -399,10 +435,35 @@ add_task(async function test_list_and_dialog() {
     "An http origin is reduced to its host"
   );
 
+  let subdomains = dialogDoc.getElementById("siteContainerIncludeSubdomains");
+  let [subdomainsMessage] = await dialogDoc.l10n.formatMessages([
+    "containers-site-include-subdomains",
+  ]);
+  await TestUtils.waitForCondition(
+    () => subdomains.description,
+    "The subdomains checkbox is translated"
+  );
+  Assert.equal(
+    subdomains.description,
+    subdomainsMessage.attributes.find(({ name }) => name == "description")
+      .value,
+    "The subdomains checkbox shows an example subdomain"
+  );
+
+  setSite("192.168.0.1");
+  Assert.ok(
+    subdomains.disabled && !subdomains.checked,
+    "An IP address cannot include subdomains"
+  );
+
   setSite("https://mozilla.org");
   Assert.ok(
     !siteInput.hasAttribute("invalid"),
     "Typing clears the invalid state of the website field"
+  );
+  Assert.ok(
+    !subdomains.disabled && subdomains.checked,
+    "Subdomains are included by default"
   );
 
   dialogSelect.value = String(work);
@@ -424,6 +485,14 @@ add_task(async function test_list_and_dialog() {
     ContextualIdentityService.getSiteAssociation("mozilla.org"),
     work,
     "The dialog binds the host of the given origin to the chosen container"
+  );
+  Assert.equal(
+    ContextualIdentityService.containerForNavigation(
+      Services.io.newURI("https://www.mozilla.org/"),
+      0
+    ),
+    work,
+    "The association covers the subdomains"
   );
 
   synthesizeClick(
