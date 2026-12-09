@@ -1,0 +1,31 @@
+<!-- Any copyright is dedicated to the Public Domain.
+     http://creativecommons.org/publicdomain/zero/1.0/ -->
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="480">
+  <title>Solid color strokes on paths, polylines, polygons and lines</title>
+  <!-- polylines with each line join -->
+  <polyline points="20,80 60,20 100,80 140,20" fill="none" stroke="black" stroke-width="10"/>
+  <polyline points="160,80 200,20 240,80 280,20" fill="none" stroke="black" stroke-width="10" stroke-linejoin="round"/>
+  <polyline points="300,80 340,20 380,80 420,20" fill="none" stroke="black" stroke-width="10" stroke-linejoin="bevel"/>
+  <!-- a sharp join that exceeds the default miter limit -->
+  <polyline points="440,80 480,20 520,80" fill="none" stroke="black" stroke-width="10" stroke-miterlimit="1.5"/>
+  <!-- diagonal lines with each line cap -->
+  <line x1="20" y1="110" x2="140" y2="170" stroke="navy" stroke-width="14"/>
+  <line x1="160" y1="110" x2="280" y2="170" stroke="navy" stroke-width="14" stroke-linecap="square"/>
+  <line x1="300" y1="110" x2="420" y2="170" stroke="navy" stroke-width="14" stroke-linecap="round"/>
+  <!-- curves, a closed polygon, and a path with several sub-paths -->
+  <path d="M 20 260 C 40 180 120 340 140 260" fill="none" stroke="green" stroke-width="8"/>
+  <path d="M 160 260 Q 220 180 280 260 T 400 260" fill="none" stroke="green" stroke-width="8" stroke-linecap="round"/>
+  <polygon points="440,200 520,220 500,290 450,270" fill="none" stroke="purple" stroke-width="6"/>
+  <path d="M 20 310 L 60 350 M 80 310 L 120 350 Z M 140 310 h 40 v 40 h -40 z" fill="none" stroke="maroon" stroke-width="6"/>
+  <!-- stroke-opacity and opacity with a single paint component -->
+  <path d="M 220 310 l 40 40 l 40 -40" fill="none" stroke="black" stroke-width="10" stroke-opacity="0.5" opacity="0.5"/>
+  <!-- transformed paths -->
+  <g transform="translate(380 340) rotate(30)">
+    <path d="M -40 0 C -20 -40 20 40 40 0" fill="none" stroke="teal" stroke-width="8"/>
+  </g>
+  <g transform="translate(480 330) scale(2 1)">
+    <polyline points="-20,20 0,-10 20,20" fill="none" stroke="teal" stroke-width="5"/>
+  </g>
+  <!-- a stroke of one pixel -->
+  <path d="M 20 420 C 120 380 220 460 320 420" fill="none" stroke="black" stroke-width="1"/>
+</svg>

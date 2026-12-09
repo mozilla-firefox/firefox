@@ -683,6 +683,13 @@ class DisplayListBuilder final {
                               const wr::LayoutRect& aAabb,
                               const wr::LayoutRect& aRect,
                               wr::FillRule aFillRule);
+  // Clips to the stroke of a path in the current space. The arguments are as
+  // for DefinePathClip, and aRect must also contain the stroke.
+  wr::WrClipId DefineStrokeClip(Span<const wr::PathCommand> aCommands,
+                                Span<const wr::LayoutPoint> aPoints,
+                                const wr::LayoutRect& aAabb,
+                                const wr::LayoutRect& aRect,
+                                const wr::StrokeStyle& aStyle);
 
   // Like the ASR version below, without registering the node for an ASR.
   wr::WrSpatialId DefineStickyFrame(wr::WrSpatialId aParentSpatialId,
