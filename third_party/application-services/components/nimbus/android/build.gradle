@@ -6,21 +6,34 @@ ext {
 }
 apply plugin: "org.mozilla.telemetry.glean-gradle-plugin"
 
+configurations {
+    mockitoAgent
+}
+
 android {
     namespace = 'org.mozilla.experiments.nimbus'
+
+    testOptions {
+        unitTests.all {
+            jvmArgs "-javaagent:${configurations.mockitoAgent.asPath}"
+        }
+    }
 }
 
 dependencies {
     api project(":remotesettings")
 
     implementation libs.androidx.annotation
-    implementation libs.androidx.core.ktx
+    implementation libs.androidx.core
     implementation libs.kotlinx.coroutines
     implementation libs.mozilla.glean
 
     testImplementation libs.androidx.test.core
-    testImplementation libs.androidx.test.junit
     testImplementation libs.androidx.work.testing
+    testImplementation libs.mockito
+    mockitoAgent(libs.mockito) {
+        transitive = false
+    }
     testImplementation libs.mozilla.glean.forUnitTests
 }
 

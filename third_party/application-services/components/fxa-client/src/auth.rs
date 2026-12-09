@@ -118,6 +118,8 @@ impl FirefoxAccount {
 pub enum AuthorizationStatus {
     Valid,
     Invalid,
+    /// User account was deleted
+    Deleted,
     /// The request failed, we don't know if the refresh token is good or bad
     Unknown,
 }

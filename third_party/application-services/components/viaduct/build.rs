@@ -3,14 +3,15 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 fn main() {
-    if std::env::var_os("CARGO_FEATURE_OHTTP").is_some() {
-        if let Ok(nss_dir) = std::env::var("NSS_DIR") {
-            println!("cargo:rerun-if-env-changed=NSS_DIR");
-            let lib_dir = std::path::Path::new(&nss_dir).join("lib");
-            for lib in &["pqcwrap_static", "crux", "aarch64-gcm-wrap_c_lib"] {
-                if lib_dir.join(format!("lib{lib}.a")).is_file() {
-                    println!("cargo:rustc-link-lib=static={lib}");
-                }
+    if cfg!(all(feature = "ohttp", not(feature = "mozbuild-rustlib"))) {
+        let nss_dir = std::env::var("NSS_DIR").expect("NSS_DIR must be set");
+        println!("cargo:rerun-if-env-changed=NSS_DIR");
+        let lib_dir = std::path::Path::new(&nss_dir).join("lib");
+        for lib in &["pqcwrap_static", "crux", "aarch64-gcm-wrap_c_lib"] {
+            // We build different libraries for different archs.  Only include the ones present in
+            // `NSS_DIR`
+            if lib_dir.join(format!("lib{lib}.a")).is_file() {
+                println!("cargo:rustc-link-lib=static={lib}");
             }
         }
     }

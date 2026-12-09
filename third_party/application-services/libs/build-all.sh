@@ -2,10 +2,10 @@
 
 set -euvx
 
-NSS="nss-3.134"
-NSS_ARCHIVE="nss-3.134-with-nspr-4.41.tar.gz"
-NSS_URL="https://ftp.mozilla.org/pub/security/nss/releases/NSS_3_134_RTM/src/${NSS_ARCHIVE}"
-NSS_SHA256="d37c4871ec83d72f5b98450458d09eb57e068a0b148a7f7cf5f6fa928af9664f"
+NSS="nss-3.135"
+NSS_ARCHIVE="nss-3.135-with-nspr-4.41.tar.gz"
+NSS_URL="https://ftp.mozilla.org/pub/security/nss/releases/NSS_3_135_RTM/src/${NSS_ARCHIVE}"
+NSS_SHA256="3662ca88eb5e9a8190e56e85a2894ad2c6bf16b5fbb7a4e75f860fd2cfaf6181"
 
 # End of configuration.
 
@@ -85,8 +85,6 @@ diff -r 65efa74ef84a coreconf/config.gypi
        [ \'mozpkix_only==1 and OS=="linux"\', {
          \'include_dirs\': [
 ' | patch "${NSS_SRC_PATH}/nss/coreconf/config.gypi"
-
-patch -p1 -d "${NSS_SRC_PATH}/nss" < macos-cross-compile-nss.patch
 
 if [[ "${PLATFORM}" == "ios" ]]
 then

@@ -6,6 +6,8 @@
 use serde_derive::*;
 use serde_json::Value;
 
+#[cfg(feature = "stateful")]
+use crate::enrollment::validate_experiment_localizations;
 use crate::enrollment::{
     EnrolledReason, EnrollmentStatus, ExperimentEnrollment, NotEnrolledReason,
 };
@@ -145,6 +147,21 @@ pub fn can_enroll<'aru>(
             Ok(false) => return CanEnrollResult::NotTargeted,
             Ok(true) => {}
         };
+    }
+
+    #[cfg(feature = "stateful")]
+    if experiment.localizations.is_some() {
+        for branch in &experiment.branches {
+            if let Err(e) = validate_experiment_localizations(
+                experiment,
+                &branch.slug,
+                targeting_helper.get_language(),
+            ) {
+                return CanEnrollResult::Unavailable {
+                    reason: NotEnrolledReason::L10n(e),
+                };
+            }
+        }
     }
 
     let Some(randomization_id) =

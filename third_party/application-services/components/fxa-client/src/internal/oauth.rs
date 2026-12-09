@@ -129,13 +129,28 @@ impl FirefoxAccount {
     /// Call this method to validate the current auth tokens. This checks that all expected tokens
     /// are present and also validates the refresh token with the FxA server.
     pub fn check_authorization_status(&mut self) -> AuthorizationStatus {
-        self.with_network_retry("check_authorization_status", |s| {
-            s._check_authorization_status()
-        })
-        // Real auth errors are handled inside `_check_authorization_status`.
-        // If we see a failure here, it means there was a network error and we should return
-        // `Unknown`.
-        .unwrap_or(AuthorizationStatus::Unknown)
+        match self.with_network_retry(
+            "check_authorization_status",
+            Self::_check_authorization_status,
+        ) {
+            // Real auth errors are handled inside `_check_authorization_status`.
+            // If we see a failure here, it means there was a network error and we should return
+            // `Unknown`.
+            Err(_) => AuthorizationStatus::Unknown,
+            Ok(AuthorizationStatus::Invalid) => {
+                // The profile is invalid, check if the account itself has been deleted
+                match self
+                    .with_network_retry("check_authorization_status", Self::_check_account_exists)
+                {
+                    Ok(false) => AuthorizationStatus::Deleted,
+                    // This matches for both non-deleted accounts and if the `account_status`
+                    // request failed.  In the face of failed requests, don't assume the account is
+                    // deleted.
+                    _ => AuthorizationStatus::Invalid,
+                }
+            }
+            Ok(status) => status,
+        }
     }
 
     fn _check_authorization_status(&mut self) -> Result<AuthorizationStatus> {
@@ -155,6 +170,18 @@ impl FirefoxAccount {
         } else {
             Ok(AuthorizationStatus::Invalid)
         }
+    }
+
+    fn _check_account_exists(&mut self) -> Result<bool> {
+        let Some(profile) = self.state.last_seen_profile() else {
+            // We should have a last seen profile, but if not then don't assume the account is
+            // deleted
+            return Ok(true);
+        };
+        Ok(self
+            .client
+            .account_status(self.state.config(), &profile.response.uid)?
+            .exists)
     }
 
     /// Initiate a pairing flow and return a URL that should be navigated to.

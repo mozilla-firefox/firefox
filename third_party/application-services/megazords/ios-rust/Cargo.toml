@@ -44,4 +44,4 @@ glean-sym = { version = "71", features = ["active"] }
 viaduct-backend-rust = { path = "../../components/support/viaduct-backend-rust" }
 
 [features]
-mozbuild-rustlib = ["rc_crypto/mozbuild-rustlib"]
+mozbuild-rustlib = ["rc_crypto/mozbuild-rustlib", "viaduct/mozbuild-rustlib"]

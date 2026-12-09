@@ -631,6 +631,7 @@ mod tests {
             cc_name: "jane doe".to_string(),
             cc_number: "4111111111117629".to_string(),
             cc_cvv: Some("123".to_string()),
+            cc_label: None,
             cc_exp_month: 1,
             cc_exp_year: 2030,
             cc_type: "visa".to_string(),
@@ -657,6 +658,7 @@ mod tests {
             .add_credit_card(UpdatableCreditCardFields {
                 cc_number: "4111111111111111".to_string(),
                 cc_cvv: Some(String::new()),
+                cc_label: None,
                 ..fields.clone()
             })
             .unwrap();
@@ -668,6 +670,7 @@ mod tests {
                 card.guid.clone(),
                 UpdatableCreditCardFields {
                     cc_cvv: Some("999".to_string()),
+                    cc_label: None,
                     ..fields.clone()
                 },
             )
@@ -685,11 +688,62 @@ mod tests {
                 card.guid.clone(),
                 UpdatableCreditCardFields {
                     cc_cvv: Some(String::new()),
+                    cc_label: None,
                     ..fields
                 },
             )
             .unwrap();
         assert_eq!(store.get_credit_card(card.guid).unwrap().cc_cvv, None);
+    }
+
+    #[test]
+    fn test_label_roundtrip() {
+        ensure_initialized();
+        let store = Store::new_shared_memory("label-roundtrip", test_encdec()).unwrap();
+        let fields = UpdatableCreditCardFields {
+            cc_name: "jane doe".to_string(),
+            cc_number: "4111111111117629".to_string(),
+            cc_cvv: None,
+            cc_label: Some("Travel card".to_string()),
+            cc_exp_month: 1,
+            cc_exp_year: 2030,
+            cc_type: "visa".to_string(),
+        };
+        let card = store.add_credit_card(fields.clone()).unwrap();
+        assert_eq!(card.cc_label.as_deref(), Some("Travel card"));
+        let candidates = store.list_credit_card_candidates().unwrap();
+        assert_eq!(candidates[0].cc_label.as_deref(), Some("Travel card"));
+
+        // None keeps the stored label.
+        store
+            .update_credit_card(
+                card.guid.clone(),
+                UpdatableCreditCardFields {
+                    cc_label: None,
+                    ..fields.clone()
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            store
+                .get_credit_card(card.guid.clone())
+                .unwrap()
+                .cc_label
+                .as_deref(),
+            Some("Travel card")
+        );
+
+        // An empty string clears it.
+        store
+            .update_credit_card(
+                card.guid.clone(),
+                UpdatableCreditCardFields {
+                    cc_label: Some(String::new()),
+                    ..fields
+                },
+            )
+            .unwrap();
+        assert_eq!(store.get_credit_card(card.guid).unwrap().cc_label, None);
     }
 
     #[test]
@@ -700,6 +754,7 @@ mod tests {
             cc_name: "jane doe".to_string(),
             cc_number: "4111111111117629".to_string(),
             cc_cvv: Some("123".to_string()),
+            cc_label: None,
             cc_exp_month: 1,
             cc_exp_year: 2030,
             cc_type: "visa".to_string(),
@@ -714,6 +769,7 @@ mod tests {
                     cc_name: "jane q doe".to_string(),
                     cc_exp_year: 2031,
                     cc_cvv: None,
+                    cc_label: None,
                     ..fields
                 },
             )
@@ -732,6 +788,7 @@ mod tests {
             cc_name: "jane doe".to_string(),
             cc_number: String::new(),
             cc_cvv: None,
+            cc_label: None,
             cc_exp_month: 1,
             cc_exp_year: 2030,
             cc_type: "visa".to_string(),
@@ -744,6 +801,7 @@ mod tests {
             .add_credit_card(UpdatableCreditCardFields {
                 cc_number: "4111111111117629".to_string(),
                 cc_cvv: None,
+                cc_label: None,
                 ..empty.clone()
             })
             .unwrap();
@@ -788,6 +846,7 @@ mod tests {
             )
             .unwrap(),
             cc_cvv_enc: crate::db::models::credit_card::encrypt_str(&foreign, "123").unwrap(),
+            cc_label: String::new(),
             cc_number_last_4: "7629".to_string(),
             cc_exp_month: 1,
             cc_exp_year: 2030,
@@ -926,6 +985,7 @@ mod tests {
                 cc_name: "john deer".to_string(),
                 cc_number: "567812345678123456781".to_string(),
                 cc_cvv: None,
+                cc_label: None,
                 cc_exp_month: 10,
                 cc_exp_year: 2025,
                 cc_type: "mastercard".to_string(),

@@ -35,6 +35,146 @@ export var UnitTestObjs = {
 
 
 
+
+// Export the FFIConverter object to make external types work.
+export class FfiConverterSequenceString extends FfiConverterArrayBuffer {
+    static read(dataStream) {
+        const len = dataStream.readInt32();
+        const arr = [];
+        for (let i = 0; i < len; i++) {
+            arr.push(FfiConverterString.read(dataStream));
+        }
+        return arr;
+    }
+
+    static write(dataStream, value) {
+        dataStream.writeInt32(value.length);
+        value.forEach((innerValue) => {
+            FfiConverterString.write(dataStream, innerValue);
+        })
+    }
+
+    static computeSize(value) {
+        // The size of the length
+        let size = 4;
+        for (const innerValue of value) {
+            size += FfiConverterString.computeSize(innerValue);
+        }
+        return size;
+    }
+
+    static checkType(value) {
+        if (!Array.isArray(value)) {
+            throw new UniFFITypeError(`${value} is not an array`);
+        }
+        value.forEach((innerValue, idx) => {
+            try {
+                FfiConverterString.checkType(innerValue);
+            } catch (e) {
+                if (e instanceof UniFFITypeError) {
+                    e.addItemDescriptionPart(`[${idx}]`);
+                }
+                throw e;
+            }
+        })
+    }
+}
+/**
+ * The account-wide engine choices, as recorded in `meta/global`,
+ * so apps using per-device choices can adopt them when desired.
+ */
+export class AccountEngineChoices {
+    constructor(
+        {
+            enabled, 
+            declined
+        } = {
+            enabled: undefined, 
+            declined: undefined
+        }
+    ) {
+        try {
+            FfiConverterSequenceString.checkType(enabled)
+        } catch (e) {
+            if (e instanceof UniFFITypeError) {
+                e.addItemDescriptionPart("enabled");
+            }
+            throw e;
+        }
+        try {
+            FfiConverterSequenceString.checkType(declined)
+        } catch (e) {
+            if (e instanceof UniFFITypeError) {
+                e.addItemDescriptionPart("declined");
+            }
+            throw e;
+        }
+        /**
+         * The engines in `meta/global`'s engines. Only engines this library
+         * supports are included, so apps can declare them as their choices.
+         * @type {Array.<string>}
+         */
+        this.enabled = enabled;
+        /**
+         * The engines in `meta/global`'s declined, which are also limited to the
+         * engines this library supports.
+         * @type {Array.<string>}
+         */
+        this.declined = declined;
+    }
+
+    equals(other) {
+        return (
+            this.enabled == other.enabled
+            && this.declined == other.declined
+        )
+    }
+}
+
+// Export the FFIConverter object to make external types work.
+export class FfiConverterTypeAccountEngineChoices extends FfiConverterArrayBuffer {
+    static read(dataStream) {
+        return new AccountEngineChoices({
+            enabled: FfiConverterSequenceString.read(dataStream),
+            declined: FfiConverterSequenceString.read(dataStream),
+        });
+    }
+    static write(dataStream, value) {
+        FfiConverterSequenceString.write(dataStream, value.enabled);
+        FfiConverterSequenceString.write(dataStream, value.declined);
+    }
+
+    static computeSize(value) {
+        let totalSize = 0;
+        totalSize += FfiConverterSequenceString.computeSize(value.enabled);
+        totalSize += FfiConverterSequenceString.computeSize(value.declined);
+        return totalSize
+    }
+
+    static checkType(value) {
+        super.checkType(value);
+        if (!(value instanceof AccountEngineChoices)) {
+            throw new UniFFITypeError(`Expected 'AccountEngineChoices', found '${typeof value}'`);
+        }
+        try {
+            FfiConverterSequenceString.checkType(value.enabled);
+        } catch (e) {
+            if (e instanceof UniFFITypeError) {
+                e.addItemDescriptionPart(".enabled");
+            }
+            throw e;
+        }
+        try {
+            FfiConverterSequenceString.checkType(value.declined);
+        } catch (e) {
+            if (e instanceof UniFFITypeError) {
+                e.addItemDescriptionPart(".declined");
+            }
+            throw e;
+        }
+    }
+}
+
 /**
  * Enumeration for the different types of device.
  * 
@@ -152,8 +292,6 @@ export class FfiConverterTypeDeviceType extends FfiConverterArrayBuffer {
       }
     }
 }
-
-
 
 
 // Export the FFIConverter object to make external types work.

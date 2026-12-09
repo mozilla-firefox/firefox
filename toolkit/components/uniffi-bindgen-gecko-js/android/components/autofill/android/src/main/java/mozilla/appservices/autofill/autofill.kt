@@ -3453,6 +3453,8 @@ data class CreditCard (
     , 
     var `ccCvv`: kotlin.String? = null 
     , 
+    var `ccLabel`: kotlin.String? = null 
+    , 
     var `ccNumberLast4`: kotlin.String
     , 
     var `ccExpMonth`: kotlin.Long
@@ -3488,6 +3490,7 @@ public object FfiConverterTypeCreditCard: FfiConverterRustBuffer<CreditCard> {
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterLong.read(buf),
             FfiConverterLong.read(buf),
@@ -3504,6 +3507,7 @@ public object FfiConverterTypeCreditCard: FfiConverterRustBuffer<CreditCard> {
             FfiConverterString.allocationSize(value.`ccName`) +
             FfiConverterString.allocationSize(value.`ccNumber`) +
             FfiConverterOptionalString.allocationSize(value.`ccCvv`) +
+            FfiConverterOptionalString.allocationSize(value.`ccLabel`) +
             FfiConverterString.allocationSize(value.`ccNumberLast4`) +
             FfiConverterLong.allocationSize(value.`ccExpMonth`) +
             FfiConverterLong.allocationSize(value.`ccExpYear`) +
@@ -3519,6 +3523,7 @@ public object FfiConverterTypeCreditCard: FfiConverterRustBuffer<CreditCard> {
             FfiConverterString.write(value.`ccName`, buf)
             FfiConverterString.write(value.`ccNumber`, buf)
             FfiConverterOptionalString.write(value.`ccCvv`, buf)
+            FfiConverterOptionalString.write(value.`ccLabel`, buf)
             FfiConverterString.write(value.`ccNumberLast4`, buf)
             FfiConverterLong.write(value.`ccExpMonth`, buf)
             FfiConverterLong.write(value.`ccExpYear`, buf)
@@ -3547,6 +3552,8 @@ data class CreditCardCandidate (
     var `ccNumberLast4`: kotlin.String
     , 
     var `hasCvv`: kotlin.Boolean
+    , 
+    var `ccLabel`: kotlin.String? = null 
     , 
     var `ccExpMonth`: kotlin.Long
     , 
@@ -3581,6 +3588,7 @@ public object FfiConverterTypeCreditCardCandidate: FfiConverterRustBuffer<Credit
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterOptionalString.read(buf),
             FfiConverterLong.read(buf),
             FfiConverterLong.read(buf),
             FfiConverterString.read(buf),
@@ -3596,6 +3604,7 @@ public object FfiConverterTypeCreditCardCandidate: FfiConverterRustBuffer<Credit
             FfiConverterString.allocationSize(value.`ccName`) +
             FfiConverterString.allocationSize(value.`ccNumberLast4`) +
             FfiConverterBoolean.allocationSize(value.`hasCvv`) +
+            FfiConverterOptionalString.allocationSize(value.`ccLabel`) +
             FfiConverterLong.allocationSize(value.`ccExpMonth`) +
             FfiConverterLong.allocationSize(value.`ccExpYear`) +
             FfiConverterString.allocationSize(value.`ccType`) +
@@ -3610,6 +3619,7 @@ public object FfiConverterTypeCreditCardCandidate: FfiConverterRustBuffer<Credit
             FfiConverterString.write(value.`ccName`, buf)
             FfiConverterString.write(value.`ccNumberLast4`, buf)
             FfiConverterBoolean.write(value.`hasCvv`, buf)
+            FfiConverterOptionalString.write(value.`ccLabel`, buf)
             FfiConverterLong.write(value.`ccExpMonth`, buf)
             FfiConverterLong.write(value.`ccExpYear`, buf)
             FfiConverterString.write(value.`ccType`, buf)
@@ -3992,8 +4002,8 @@ public object FfiConverterTypeUpdatableAddressFieldsWithMeta: FfiConverterRustBu
 /**
  * What you pass to create or update a credit-card. The number is given in
  * cleartext; the store encrypts it and derives the last-4 digits itself.
- * On update, a null `cc_cvv` keeps the stored CVV and an empty one clears
- * it.
+ * On update, a null `cc_cvv` or `cc_label` keeps the stored value and an
+ * empty one clears it.
  */
 data class UpdatableCreditCardFields (
     var `ccName`: kotlin.String
@@ -4001,6 +4011,8 @@ data class UpdatableCreditCardFields (
     var `ccNumber`: kotlin.String
     , 
     var `ccCvv`: kotlin.String? = null 
+    , 
+    var `ccLabel`: kotlin.String? = null 
     , 
     var `ccExpMonth`: kotlin.Long
     , 
@@ -4026,6 +4038,7 @@ public object FfiConverterTypeUpdatableCreditCardFields: FfiConverterRustBuffer<
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
             FfiConverterLong.read(buf),
             FfiConverterLong.read(buf),
             FfiConverterString.read(buf),
@@ -4036,6 +4049,7 @@ public object FfiConverterTypeUpdatableCreditCardFields: FfiConverterRustBuffer<
             FfiConverterString.allocationSize(value.`ccName`) +
             FfiConverterString.allocationSize(value.`ccNumber`) +
             FfiConverterOptionalString.allocationSize(value.`ccCvv`) +
+            FfiConverterOptionalString.allocationSize(value.`ccLabel`) +
             FfiConverterLong.allocationSize(value.`ccExpMonth`) +
             FfiConverterLong.allocationSize(value.`ccExpYear`) +
             FfiConverterString.allocationSize(value.`ccType`)
@@ -4045,6 +4059,7 @@ public object FfiConverterTypeUpdatableCreditCardFields: FfiConverterRustBuffer<
             FfiConverterString.write(value.`ccName`, buf)
             FfiConverterString.write(value.`ccNumber`, buf)
             FfiConverterOptionalString.write(value.`ccCvv`, buf)
+            FfiConverterOptionalString.write(value.`ccLabel`, buf)
             FfiConverterLong.write(value.`ccExpMonth`, buf)
             FfiConverterLong.write(value.`ccExpYear`, buf)
             FfiConverterString.write(value.`ccType`, buf)

@@ -904,6 +904,7 @@ export class CreditCard {
             ccName, 
             ccNumber, 
             ccCvv= null, 
+            ccLabel= null, 
             ccNumberLast4, 
             ccExpMonth, 
             ccExpYear, 
@@ -917,6 +918,7 @@ export class CreditCard {
             ccName: undefined, 
             ccNumber: undefined, 
             ccCvv: undefined, 
+            ccLabel: undefined, 
             ccNumberLast4: undefined, 
             ccExpMonth: undefined, 
             ccExpYear: undefined, 
@@ -956,6 +958,14 @@ export class CreditCard {
         } catch (e) {
             if (e instanceof UniFFITypeError) {
                 e.addItemDescriptionPart("ccCvv");
+            }
+            throw e;
+        }
+        try {
+            FfiConverterOptionalString.checkType(ccLabel)
+        } catch (e) {
+            if (e instanceof UniFFITypeError) {
+                e.addItemDescriptionPart("ccLabel");
             }
             throw e;
         }
@@ -1040,6 +1050,10 @@ export class CreditCard {
          */
         this.ccCvv = ccCvv;
         /**
+         * @type {?string}
+         */
+        this.ccLabel = ccLabel;
+        /**
          * @type {string}
          */
         this.ccNumberLast4 = ccNumberLast4;
@@ -1079,6 +1093,7 @@ export class CreditCard {
             && this.ccName == other.ccName
             && this.ccNumber == other.ccNumber
             && this.ccCvv == other.ccCvv
+            && this.ccLabel == other.ccLabel
             && this.ccNumberLast4 == other.ccNumberLast4
             && this.ccExpMonth == other.ccExpMonth
             && this.ccExpYear == other.ccExpYear
@@ -1099,6 +1114,7 @@ export class FfiConverterTypeCreditCard extends FfiConverterArrayBuffer {
             ccName: FfiConverterString.read(dataStream),
             ccNumber: FfiConverterString.read(dataStream),
             ccCvv: FfiConverterOptionalString.read(dataStream),
+            ccLabel: FfiConverterOptionalString.read(dataStream),
             ccNumberLast4: FfiConverterString.read(dataStream),
             ccExpMonth: FfiConverterInt64.read(dataStream),
             ccExpYear: FfiConverterInt64.read(dataStream),
@@ -1114,6 +1130,7 @@ export class FfiConverterTypeCreditCard extends FfiConverterArrayBuffer {
         FfiConverterString.write(dataStream, value.ccName);
         FfiConverterString.write(dataStream, value.ccNumber);
         FfiConverterOptionalString.write(dataStream, value.ccCvv);
+        FfiConverterOptionalString.write(dataStream, value.ccLabel);
         FfiConverterString.write(dataStream, value.ccNumberLast4);
         FfiConverterInt64.write(dataStream, value.ccExpMonth);
         FfiConverterInt64.write(dataStream, value.ccExpYear);
@@ -1130,6 +1147,7 @@ export class FfiConverterTypeCreditCard extends FfiConverterArrayBuffer {
         totalSize += FfiConverterString.computeSize(value.ccName);
         totalSize += FfiConverterString.computeSize(value.ccNumber);
         totalSize += FfiConverterOptionalString.computeSize(value.ccCvv);
+        totalSize += FfiConverterOptionalString.computeSize(value.ccLabel);
         totalSize += FfiConverterString.computeSize(value.ccNumberLast4);
         totalSize += FfiConverterInt64.computeSize(value.ccExpMonth);
         totalSize += FfiConverterInt64.computeSize(value.ccExpYear);
@@ -1175,6 +1193,14 @@ export class FfiConverterTypeCreditCard extends FfiConverterArrayBuffer {
         } catch (e) {
             if (e instanceof UniFFITypeError) {
                 e.addItemDescriptionPart(".ccCvv");
+            }
+            throw e;
+        }
+        try {
+            FfiConverterOptionalString.checkType(value.ccLabel);
+        } catch (e) {
+            if (e instanceof UniFFITypeError) {
+                e.addItemDescriptionPart(".ccLabel");
             }
             throw e;
         }
@@ -1260,6 +1286,7 @@ export class CreditCardCandidate {
             ccName, 
             ccNumberLast4, 
             hasCvv, 
+            ccLabel= null, 
             ccExpMonth, 
             ccExpYear, 
             ccType, 
@@ -1272,6 +1299,7 @@ export class CreditCardCandidate {
             ccName: undefined, 
             ccNumberLast4: undefined, 
             hasCvv: undefined, 
+            ccLabel: undefined, 
             ccExpMonth: undefined, 
             ccExpYear: undefined, 
             ccType: undefined, 
@@ -1310,6 +1338,14 @@ export class CreditCardCandidate {
         } catch (e) {
             if (e instanceof UniFFITypeError) {
                 e.addItemDescriptionPart("hasCvv");
+            }
+            throw e;
+        }
+        try {
+            FfiConverterOptionalString.checkType(ccLabel)
+        } catch (e) {
+            if (e instanceof UniFFITypeError) {
+                e.addItemDescriptionPart("ccLabel");
             }
             throw e;
         }
@@ -1386,6 +1422,10 @@ export class CreditCardCandidate {
          */
         this.hasCvv = hasCvv;
         /**
+         * @type {?string}
+         */
+        this.ccLabel = ccLabel;
+        /**
          * @type {number}
          */
         this.ccExpMonth = ccExpMonth;
@@ -1421,6 +1461,7 @@ export class CreditCardCandidate {
             && this.ccName == other.ccName
             && this.ccNumberLast4 == other.ccNumberLast4
             && this.hasCvv == other.hasCvv
+            && this.ccLabel == other.ccLabel
             && this.ccExpMonth == other.ccExpMonth
             && this.ccExpYear == other.ccExpYear
             && this.ccType == other.ccType
@@ -1440,6 +1481,7 @@ export class FfiConverterTypeCreditCardCandidate extends FfiConverterArrayBuffer
             ccName: FfiConverterString.read(dataStream),
             ccNumberLast4: FfiConverterString.read(dataStream),
             hasCvv: FfiConverterBoolean.read(dataStream),
+            ccLabel: FfiConverterOptionalString.read(dataStream),
             ccExpMonth: FfiConverterInt64.read(dataStream),
             ccExpYear: FfiConverterInt64.read(dataStream),
             ccType: FfiConverterString.read(dataStream),
@@ -1454,6 +1496,7 @@ export class FfiConverterTypeCreditCardCandidate extends FfiConverterArrayBuffer
         FfiConverterString.write(dataStream, value.ccName);
         FfiConverterString.write(dataStream, value.ccNumberLast4);
         FfiConverterBoolean.write(dataStream, value.hasCvv);
+        FfiConverterOptionalString.write(dataStream, value.ccLabel);
         FfiConverterInt64.write(dataStream, value.ccExpMonth);
         FfiConverterInt64.write(dataStream, value.ccExpYear);
         FfiConverterString.write(dataStream, value.ccType);
@@ -1469,6 +1512,7 @@ export class FfiConverterTypeCreditCardCandidate extends FfiConverterArrayBuffer
         totalSize += FfiConverterString.computeSize(value.ccName);
         totalSize += FfiConverterString.computeSize(value.ccNumberLast4);
         totalSize += FfiConverterBoolean.computeSize(value.hasCvv);
+        totalSize += FfiConverterOptionalString.computeSize(value.ccLabel);
         totalSize += FfiConverterInt64.computeSize(value.ccExpMonth);
         totalSize += FfiConverterInt64.computeSize(value.ccExpYear);
         totalSize += FfiConverterString.computeSize(value.ccType);
@@ -1513,6 +1557,14 @@ export class FfiConverterTypeCreditCardCandidate extends FfiConverterArrayBuffer
         } catch (e) {
             if (e instanceof UniFFITypeError) {
                 e.addItemDescriptionPart(".hasCvv");
+            }
+            throw e;
+        }
+        try {
+            FfiConverterOptionalString.checkType(value.ccLabel);
+        } catch (e) {
+            if (e instanceof UniFFITypeError) {
+                e.addItemDescriptionPart(".ccLabel");
             }
             throw e;
         }
@@ -2723,8 +2775,8 @@ export class FfiConverterTypeUpdatableAddressFieldsWithMeta extends FfiConverter
 /**
  * What you pass to create or update a credit-card. The number is given in
  * cleartext; the store encrypts it and derives the last-4 digits itself.
- * On update, a null `cc_cvv` keeps the stored CVV and an empty one clears
- * it.
+ * On update, a null `cc_cvv` or `cc_label` keeps the stored value and an
+ * empty one clears it.
  */
 export class UpdatableCreditCardFields {
     constructor(
@@ -2732,6 +2784,7 @@ export class UpdatableCreditCardFields {
             ccName, 
             ccNumber, 
             ccCvv= null, 
+            ccLabel= null, 
             ccExpMonth, 
             ccExpYear, 
             ccType
@@ -2739,6 +2792,7 @@ export class UpdatableCreditCardFields {
             ccName: undefined, 
             ccNumber: undefined, 
             ccCvv: undefined, 
+            ccLabel: undefined, 
             ccExpMonth: undefined, 
             ccExpYear: undefined, 
             ccType: undefined
@@ -2765,6 +2819,14 @@ export class UpdatableCreditCardFields {
         } catch (e) {
             if (e instanceof UniFFITypeError) {
                 e.addItemDescriptionPart("ccCvv");
+            }
+            throw e;
+        }
+        try {
+            FfiConverterOptionalString.checkType(ccLabel)
+        } catch (e) {
+            if (e instanceof UniFFITypeError) {
+                e.addItemDescriptionPart("ccLabel");
             }
             throw e;
         }
@@ -2805,6 +2867,10 @@ export class UpdatableCreditCardFields {
          */
         this.ccCvv = ccCvv;
         /**
+         * @type {?string}
+         */
+        this.ccLabel = ccLabel;
+        /**
          * @type {number}
          */
         this.ccExpMonth = ccExpMonth;
@@ -2823,6 +2889,7 @@ export class UpdatableCreditCardFields {
             this.ccName == other.ccName
             && this.ccNumber == other.ccNumber
             && this.ccCvv == other.ccCvv
+            && this.ccLabel == other.ccLabel
             && this.ccExpMonth == other.ccExpMonth
             && this.ccExpYear == other.ccExpYear
             && this.ccType == other.ccType
@@ -2837,6 +2904,7 @@ export class FfiConverterTypeUpdatableCreditCardFields extends FfiConverterArray
             ccName: FfiConverterString.read(dataStream),
             ccNumber: FfiConverterString.read(dataStream),
             ccCvv: FfiConverterOptionalString.read(dataStream),
+            ccLabel: FfiConverterOptionalString.read(dataStream),
             ccExpMonth: FfiConverterInt64.read(dataStream),
             ccExpYear: FfiConverterInt64.read(dataStream),
             ccType: FfiConverterString.read(dataStream),
@@ -2846,6 +2914,7 @@ export class FfiConverterTypeUpdatableCreditCardFields extends FfiConverterArray
         FfiConverterString.write(dataStream, value.ccName);
         FfiConverterString.write(dataStream, value.ccNumber);
         FfiConverterOptionalString.write(dataStream, value.ccCvv);
+        FfiConverterOptionalString.write(dataStream, value.ccLabel);
         FfiConverterInt64.write(dataStream, value.ccExpMonth);
         FfiConverterInt64.write(dataStream, value.ccExpYear);
         FfiConverterString.write(dataStream, value.ccType);
@@ -2856,6 +2925,7 @@ export class FfiConverterTypeUpdatableCreditCardFields extends FfiConverterArray
         totalSize += FfiConverterString.computeSize(value.ccName);
         totalSize += FfiConverterString.computeSize(value.ccNumber);
         totalSize += FfiConverterOptionalString.computeSize(value.ccCvv);
+        totalSize += FfiConverterOptionalString.computeSize(value.ccLabel);
         totalSize += FfiConverterInt64.computeSize(value.ccExpMonth);
         totalSize += FfiConverterInt64.computeSize(value.ccExpYear);
         totalSize += FfiConverterString.computeSize(value.ccType);
@@ -2888,6 +2958,14 @@ export class FfiConverterTypeUpdatableCreditCardFields extends FfiConverterArray
         } catch (e) {
             if (e instanceof UniFFITypeError) {
                 e.addItemDescriptionPart(".ccCvv");
+            }
+            throw e;
+        }
+        try {
+            FfiConverterOptionalString.checkType(value.ccLabel);
+        } catch (e) {
+            if (e instanceof UniFFITypeError) {
+                e.addItemDescriptionPart(".ccLabel");
             }
             throw e;
         }

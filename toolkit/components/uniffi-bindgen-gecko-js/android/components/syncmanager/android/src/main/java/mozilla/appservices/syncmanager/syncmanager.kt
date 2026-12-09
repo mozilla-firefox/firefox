@@ -31,10 +31,13 @@ import java.nio.charset.CodingErrorAction
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import mozilla.appservices.sync15.AccountEngineChoices
 import mozilla.appservices.sync15.DeviceType
 import mozilla.appservices.sync15.EngineChoicesModel
+import mozilla.appservices.sync15.FfiConverterTypeAccountEngineChoices
 import mozilla.appservices.sync15.FfiConverterTypeDeviceType
 import mozilla.appservices.sync15.FfiConverterTypeEngineChoicesModel
+import mozilla.appservices.sync15.RustBuffer as RustBufferAccountEngineChoices
 import mozilla.appservices.sync15.RustBuffer as RustBufferDeviceType
 import mozilla.appservices.sync15.RustBuffer as RustBufferEngineChoicesModel
 
@@ -1418,12 +1421,6 @@ data class DeviceSettings (
     var `name`: kotlin.String
     , 
     var `kind`: DeviceType
-    , 
-    /**
-     * The engines this device syncs, to be published for other devices on the
-     * account to see. Not yet published.
-     */
-    var `enabledEngines`: List<kotlin.String> = listOf() 
     
 ){
     
@@ -1443,22 +1440,19 @@ public object FfiConverterTypeDeviceSettings: FfiConverterRustBuffer<DeviceSetti
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterTypeDeviceType.read(buf),
-            FfiConverterSequenceString.read(buf),
         )
     }
 
     override fun allocationSize(value: DeviceSettings) = (
             FfiConverterString.allocationSize(value.`fxaDeviceId`) +
             FfiConverterString.allocationSize(value.`name`) +
-            FfiConverterTypeDeviceType.allocationSize(value.`kind`) +
-            FfiConverterSequenceString.allocationSize(value.`enabledEngines`)
+            FfiConverterTypeDeviceType.allocationSize(value.`kind`)
     )
 
     override fun write(value: DeviceSettings, buf: ByteBuffer) {
             FfiConverterString.write(value.`fxaDeviceId`, buf)
             FfiConverterString.write(value.`name`, buf)
             FfiConverterTypeDeviceType.write(value.`kind`, buf)
-            FfiConverterSequenceString.write(value.`enabledEngines`, buf)
     }
 }
 
@@ -1529,6 +1523,18 @@ data class SyncParams (
     var `engineChoicesModel`: EngineChoicesModel
     , 
     /**
+     * All the engines this device has chosen to sync, which may be more than
+     * `engines` asks for in this sync, but must include all of them. Doesn't
+     * limit `engines`. Registered engines not chosen are reset, so they stop
+     * tracking changes. Ignored with `EngineChoicesModel::Account`.
+     * With `EngineChoicesModel::Device`, `None` means the device has yet to
+     * make any choices, so this sync skips the engines the account declined.
+     * The app should adopt `SyncResult::account_engine_choices` and declare
+     * them in later syncs, so this is normally only its first sync.
+     */
+    var `enabledEngines`: List<kotlin.String>? = null 
+    , 
+    /**
      * Keys to encrypt/decrypt data from local database files.  These are
      * separate from the key we use to encrypt the sync payload as a whole.
      */
@@ -1572,6 +1578,7 @@ public object FfiConverterTypeSyncParams: FfiConverterRustBuffer<SyncParams> {
             FfiConverterTypeSyncReason.read(buf),
             FfiConverterTypeSyncEngineSelection.read(buf),
             FfiConverterTypeEngineChoicesModel.read(buf),
+            FfiConverterOptionalSequenceString.read(buf),
             FfiConverterMapStringString.read(buf),
             FfiConverterTypeSyncAuthInfo.read(buf),
             FfiConverterOptionalString.read(buf),
@@ -1583,6 +1590,7 @@ public object FfiConverterTypeSyncParams: FfiConverterRustBuffer<SyncParams> {
             FfiConverterTypeSyncReason.allocationSize(value.`reason`) +
             FfiConverterTypeSyncEngineSelection.allocationSize(value.`engines`) +
             FfiConverterTypeEngineChoicesModel.allocationSize(value.`engineChoicesModel`) +
+            FfiConverterOptionalSequenceString.allocationSize(value.`enabledEngines`) +
             FfiConverterMapStringString.allocationSize(value.`localEncryptionKeys`) +
             FfiConverterTypeSyncAuthInfo.allocationSize(value.`authInfo`) +
             FfiConverterOptionalString.allocationSize(value.`persistedState`) +
@@ -1593,6 +1601,7 @@ public object FfiConverterTypeSyncParams: FfiConverterRustBuffer<SyncParams> {
             FfiConverterTypeSyncReason.write(value.`reason`, buf)
             FfiConverterTypeSyncEngineSelection.write(value.`engines`, buf)
             FfiConverterTypeEngineChoicesModel.write(value.`engineChoicesModel`, buf)
+            FfiConverterOptionalSequenceString.write(value.`enabledEngines`, buf)
             FfiConverterMapStringString.write(value.`localEncryptionKeys`, buf)
             FfiConverterTypeSyncAuthInfo.write(value.`authInfo`, buf)
             FfiConverterOptionalString.write(value.`persistedState`, buf)
@@ -1638,6 +1647,17 @@ data class SyncResult (
     var `declined`: List<kotlin.String>?
     , 
     /**
+     * The account-wide engine choices in `meta/global`, reported with either
+     * `EngineChoicesModel` variant. Will also return the value this sync wrote
+     * to `meta/global` if any.
+     * Apps using `EngineChoicesModel::Device` may use these to seed their own
+     * choices: a sync with no `SyncParams::enabled_engines` only syncs the
+     * engines not declined here. `None` if the sync didn't get far enough to
+     * know them.
+     */
+    var `accountEngineChoices`: AccountEngineChoices?
+    , 
+    /**
      * Earliest time that the next sync should happen at
      */
     var `nextSyncAllowedAt`: java.time.Instant?
@@ -1667,6 +1687,7 @@ public object FfiConverterTypeSyncResult: FfiConverterRustBuffer<SyncResult> {
             FfiConverterMapStringString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterOptionalSequenceString.read(buf),
+            FfiConverterOptionalTypeAccountEngineChoices.read(buf),
             FfiConverterOptionalTimestamp.read(buf),
             FfiConverterOptionalString.read(buf),
         )
@@ -1678,6 +1699,7 @@ public object FfiConverterTypeSyncResult: FfiConverterRustBuffer<SyncResult> {
             FfiConverterMapStringString.allocationSize(value.`failures`) +
             FfiConverterString.allocationSize(value.`persistedState`) +
             FfiConverterOptionalSequenceString.allocationSize(value.`declined`) +
+            FfiConverterOptionalTypeAccountEngineChoices.allocationSize(value.`accountEngineChoices`) +
             FfiConverterOptionalTimestamp.allocationSize(value.`nextSyncAllowedAt`) +
             FfiConverterOptionalString.allocationSize(value.`telemetryJson`)
     )
@@ -1688,6 +1710,7 @@ public object FfiConverterTypeSyncResult: FfiConverterRustBuffer<SyncResult> {
             FfiConverterMapStringString.write(value.`failures`, buf)
             FfiConverterString.write(value.`persistedState`, buf)
             FfiConverterOptionalSequenceString.write(value.`declined`, buf)
+            FfiConverterOptionalTypeAccountEngineChoices.write(value.`accountEngineChoices`, buf)
             FfiConverterOptionalTimestamp.write(value.`nextSyncAllowedAt`, buf)
             FfiConverterOptionalString.write(value.`telemetryJson`, buf)
     }
@@ -1804,6 +1827,8 @@ sealed class SyncManagerException(message: String): kotlin.Exception(message) {
         
         class UnsupportedFeature(message: String) : SyncManagerException(message)
         
+        class UndeclaredEngine(message: String) : SyncManagerException(message)
+        
         class Busy(message: String) : SyncManagerException(message)
         
         class Sync15Exception(message: String) : SyncManagerException(message)
@@ -1835,14 +1860,15 @@ public object FfiConverterTypeSyncManagerError : FfiConverterRustBuffer<SyncMana
             return when(buf.getInt()) {
             1 -> SyncManagerException.UnknownEngine(FfiConverterString.read(buf))
             2 -> SyncManagerException.UnsupportedFeature(FfiConverterString.read(buf))
-            3 -> SyncManagerException.Busy(FfiConverterString.read(buf))
-            4 -> SyncManagerException.Sync15Exception(FfiConverterString.read(buf))
-            5 -> SyncManagerException.UrlParseException(FfiConverterString.read(buf))
-            6 -> SyncManagerException.InterruptedException(FfiConverterString.read(buf))
-            7 -> SyncManagerException.JsonException(FfiConverterString.read(buf))
-            8 -> SyncManagerException.LoginsException(FfiConverterString.read(buf))
-            9 -> SyncManagerException.PlacesException(FfiConverterString.read(buf))
-            10 -> SyncManagerException.AnyhowException(FfiConverterString.read(buf))
+            3 -> SyncManagerException.UndeclaredEngine(FfiConverterString.read(buf))
+            4 -> SyncManagerException.Busy(FfiConverterString.read(buf))
+            5 -> SyncManagerException.Sync15Exception(FfiConverterString.read(buf))
+            6 -> SyncManagerException.UrlParseException(FfiConverterString.read(buf))
+            7 -> SyncManagerException.InterruptedException(FfiConverterString.read(buf))
+            8 -> SyncManagerException.JsonException(FfiConverterString.read(buf))
+            9 -> SyncManagerException.LoginsException(FfiConverterString.read(buf))
+            10 -> SyncManagerException.PlacesException(FfiConverterString.read(buf))
+            11 -> SyncManagerException.AnyhowException(FfiConverterString.read(buf))
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
         }
         
@@ -1862,36 +1888,40 @@ public object FfiConverterTypeSyncManagerError : FfiConverterRustBuffer<SyncMana
                 buf.putInt(2)
                 Unit
             }
-            is SyncManagerException.Busy -> {
+            is SyncManagerException.UndeclaredEngine -> {
                 buf.putInt(3)
                 Unit
             }
-            is SyncManagerException.Sync15Exception -> {
+            is SyncManagerException.Busy -> {
                 buf.putInt(4)
                 Unit
             }
-            is SyncManagerException.UrlParseException -> {
+            is SyncManagerException.Sync15Exception -> {
                 buf.putInt(5)
                 Unit
             }
-            is SyncManagerException.InterruptedException -> {
+            is SyncManagerException.UrlParseException -> {
                 buf.putInt(6)
                 Unit
             }
-            is SyncManagerException.JsonException -> {
+            is SyncManagerException.InterruptedException -> {
                 buf.putInt(7)
                 Unit
             }
-            is SyncManagerException.LoginsException -> {
+            is SyncManagerException.JsonException -> {
                 buf.putInt(8)
                 Unit
             }
-            is SyncManagerException.PlacesException -> {
+            is SyncManagerException.LoginsException -> {
                 buf.putInt(9)
                 Unit
             }
-            is SyncManagerException.AnyhowException -> {
+            is SyncManagerException.PlacesException -> {
                 buf.putInt(10)
+                Unit
+            }
+            is SyncManagerException.AnyhowException -> {
+                buf.putInt(11)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -2007,6 +2037,38 @@ public object FfiConverterOptionalTimestamp: FfiConverterRustBuffer<java.time.In
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeAccountEngineChoices: FfiConverterRustBuffer<AccountEngineChoices?> {
+    override fun read(buf: ByteBuffer): AccountEngineChoices? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeAccountEngineChoices.read(buf)
+    }
+
+    override fun allocationSize(value: AccountEngineChoices?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeAccountEngineChoices.allocationSize(value)
+        }
+    }
+
+    override fun write(value: AccountEngineChoices?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeAccountEngineChoices.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalSequenceString: FfiConverterRustBuffer<List<kotlin.String>?> {
     override fun read(buf: ByteBuffer): List<kotlin.String>? {
         if (buf.get().toInt() == 0) {
@@ -2099,6 +2161,8 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
         }
     }
 }
+
+
 
 
 

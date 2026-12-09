@@ -16,7 +16,7 @@ There are two layers:
 2. **`helpers.rs`** — the supporting types:
    - [`StateMachineErr`] + [`ResultExt::to_state_machine_err()`] extension trait give the `?` ergonomics for "on error, transition to this state".
 
-The driver in `mod.rs` validates the `Initialize` invariant, calls `transition()` once, routes the error (if any) through `convert_log_report_error` for logging/Sentry, commits the new state, and fires `on_auth_issues()` if applicable.
+The driver in `mod.rs` validates the `Initialize` invariant, calls `transition()` once, routes the error (if any) through `convert_log_report_error` for logging/Sentry, commits the new state, and fires `on_auth_issues()`/`on_disconnected()` if applicable.
 
 Adding a new event is straightforward: add a `match` arm in `transition()`.
 

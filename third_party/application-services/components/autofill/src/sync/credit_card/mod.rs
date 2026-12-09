@@ -20,7 +20,7 @@ use db_crypto::EncryptorDecryptor;
 use incoming::IncomingCreditCardsImpl;
 
 use crate::db::models::credit_card::{
-    decrypt_optional_str, decrypt_str, encrypt_optional_str, encrypt_str, get_last_4,
+    decrypt_optional_str, decrypt_str, encrypt_optional_str, encrypt_str, get_last_4, optional_str,
 };
 use outgoing::OutgoingCreditCardsImpl;
 use rusqlite::Transaction;
@@ -95,6 +95,8 @@ pub(super) struct PayloadEntry {
     pub cc_number: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cc_cvv: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cc_label: Option<String>,
     pub cc_exp_month: i64,
     pub cc_exp_year: i64,
     pub cc_type: String,
@@ -133,6 +135,7 @@ impl InternalCreditCard {
             cc_name: p.entry.cc_name,
             cc_number_enc,
             cc_cvv_enc: encrypt_optional_str(encdec, p.entry.cc_cvv.as_deref())?,
+            cc_label: p.entry.cc_label.unwrap_or_default(),
             cc_number_last_4,
             cc_exp_month: p.entry.cc_exp_month,
             cc_exp_year: p.entry.cc_exp_year,
@@ -156,6 +159,7 @@ impl InternalCreditCard {
                 cc_name: self.cc_name,
                 cc_number,
                 cc_cvv,
+                cc_label: optional_str(self.cc_label),
                 cc_exp_month: self.cc_exp_month,
                 cc_exp_year: self.cc_exp_year,
                 cc_type: self.cc_type,
@@ -214,6 +218,7 @@ impl SyncRecord for InternalCreditCard {
         sync_merge_field_check!(cc_exp_month, incoming, local, mirror, merged_record);
         sync_merge_field_check!(cc_exp_year, incoming, local, mirror, merged_record);
         sync_merge_field_check!(cc_type, incoming, local, mirror, merged_record);
+        sync_merge_field_check!(cc_label, incoming, local, mirror, merged_record);
 
         merged_record.metadata = incoming.metadata;
         merged_record
@@ -258,6 +263,7 @@ fn test_to_from_payload() {
         cc_name: "Shaggy".to_string(),
         cc_number_enc,
         cc_cvv_enc: encrypt_optional_str(&encdec, Some("123")).unwrap(),
+        cc_label: "Groceries".to_string(),
         cc_number_last_4: "5678".to_string(),
         cc_exp_month: 12,
         cc_exp_year: 2021,
@@ -270,6 +276,7 @@ fn test_to_from_payload() {
     assert_eq!(payload.entry.cc_name, "Shaggy".to_string());
     assert_eq!(payload.entry.cc_number, cc_number.to_string());
     assert_eq!(payload.entry.cc_cvv.as_deref(), Some("123"));
+    assert_eq!(payload.entry.cc_label.as_deref(), Some("Groceries"));
     assert_eq!(payload.entry.cc_exp_month, 12);
     assert_eq!(payload.entry.cc_exp_year, 2021);
     assert_eq!(payload.entry.cc_type, "foo".to_string());
@@ -290,12 +297,15 @@ fn test_to_from_payload() {
     assert_ne!(cc2.cc_number_enc, cc.cc_number_enc);
     // The CVV came back too.
     assert_eq!(decrypt_str(&encdec, &cc2.cc_cvv_enc).unwrap(), "123");
+    assert_eq!(cc2.cc_label, "Groceries");
 
     // A payload without the field - written by an older client - stores no CVV.
     let mut old_payload = cc.into_payload(&encdec).unwrap();
     old_payload.entry.cc_cvv = None;
+    old_payload.entry.cc_label = None;
     let cc3 = InternalCreditCard::from_payload(old_payload, &encdec).unwrap();
     assert_eq!(cc3.cc_cvv_enc, "");
+    assert_eq!(cc3.cc_label, "");
 }
 
 /// Surface 3: the sync server is a source we cannot refuse. A record whose

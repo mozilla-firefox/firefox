@@ -244,8 +244,9 @@ impl TypeFinder for FeatureManifest {
 
 #[cfg(test)]
 impl FeatureManifest {
-    pub(crate) fn add_feature(&mut self, feature: FeatureDef) {
+    pub(crate) fn with_feature(mut self, feature: FeatureDef) -> Self {
         self.feature_defs.insert(feature.name(), feature);
+        self
     }
 }
 
@@ -842,8 +843,7 @@ pub mod unit_tests {
 
     #[test]
     fn validate_allow_coenrollment() -> Result<()> {
-        let mut fm = get_simple_homescreen_feature();
-        fm.add_feature(FeatureDef::new(
+        let fm = get_simple_homescreen_feature().with_feature(FeatureDef::new(
             "some_def",
             "my lovely qtest doc",
             vec![PropDef::new(

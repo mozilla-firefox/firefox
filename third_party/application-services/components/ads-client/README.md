@@ -44,10 +44,6 @@ cargo test -p ads-client-integration-tests --test mars test_contract_image_stagi
 
 ## Usage
 
-Full API reference and usage guides for each supported language:
+The full API reference, with every type and example in Kotlin, Swift and JavaScript, is in [USAGE.md](./USAGE.md).
 
-- [Swift](./docs/usage-swift.md)
-- [Kotlin](./docs/usage-kotlin.md)
-- [JavaScript](./docs/usage-javascript.md)
-
-Each guide is a complete standalone document containing all type definitions, API tables, cache behavior documentation, and code examples in that language.
+To build the component locally and try it in Fenix, see [BUILDING.md](./BUILDING.md).

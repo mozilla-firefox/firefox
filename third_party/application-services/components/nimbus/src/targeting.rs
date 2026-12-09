@@ -49,6 +49,16 @@ impl NimbusTargetingHelper {
         }
     }
 
+    #[cfg(feature = "stateful")]
+    pub(crate) fn get_language(&self) -> Option<&str> {
+        self.context.get("language").and_then(Value::as_str)
+    }
+
+    #[cfg(not(feature = "stateful"))]
+    pub(crate) fn get_language(&self) -> Option<&str> {
+        None
+    }
+
     pub fn eval_jexl(&self, expr: &str) -> Result<bool> {
         cfg_if::cfg_if! {
             if #[cfg(feature = "stateful")] {

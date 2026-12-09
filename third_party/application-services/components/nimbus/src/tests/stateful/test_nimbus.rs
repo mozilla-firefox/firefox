@@ -131,6 +131,7 @@ fn test_telemetry_reset() -> Result<()> {
             reason: Some("optout".into()),
             change: EnrollmentChangeEventType::Disqualification,
             feature_ids: vec!["foo".into()],
+            language: None,
         },]
     );
 
@@ -1932,6 +1933,7 @@ fn test_gecko_pref_unenrollment() -> Result<()> {
                 reason: Some("pref_failed_to_set".into()),
                 change: EnrollmentChangeEventType::Disqualification,
                 feature_ids: vec!["test_feature".into()],
+                language: None,
             },
             EnrollmentChangeEvent {
                 experiment_slug: "rollout-1".into(),
@@ -1939,6 +1941,7 @@ fn test_gecko_pref_unenrollment() -> Result<()> {
                 reason: Some("pref_failed_to_set".into()),
                 change: EnrollmentChangeEventType::Disqualification,
                 feature_ids: vec!["test_feature".into()],
+                language: None,
             },
         ]
     );
@@ -2074,6 +2077,7 @@ fn test_gecko_pref_unenrollment_reverts() -> Result<()> {
                 reason: Some("pref_changed".into()),
                 change: EnrollmentChangeEventType::Disqualification,
                 feature_ids: vec!["test_feature".into(), "test_feature_2".into()],
+                language: None,
             },
             EnrollmentChangeEvent {
                 experiment_slug: "rollout-1".into(),
@@ -2081,6 +2085,7 @@ fn test_gecko_pref_unenrollment_reverts() -> Result<()> {
                 reason: Some("pref_changed".into()),
                 change: EnrollmentChangeEventType::Disqualification,
                 feature_ids: vec!["test_feature".into(), "test_feature_2".into()],
+                language: None,
             }
         ]
     );
@@ -2442,6 +2447,7 @@ fn test_opt_out_events() -> Result<()> {
             reason: Some("optout".into()),
             change: EnrollmentChangeEventType::Disqualification,
             feature_ids: vec!["some-feature-1".into()],
+            language: None,
         },]
     );
 
@@ -2493,6 +2499,7 @@ fn test_opt_in_with_branch_events() -> Result<()> {
             reason: None,
             change: EnrollmentChangeEventType::Enrollment,
             feature_ids: vec!["some-feature-1".into()],
+            language: None,
         },]
     );
 
@@ -2501,6 +2508,13 @@ fn test_opt_in_with_branch_events() -> Result<()> {
 
 fn setup_firefox_labs_test(
     recipes: &[Experiment],
+) -> Result<(tempfile::TempDir, NimbusClient, Arc<TestMetrics>)> {
+    setup_firefox_labs_test_with_language(recipes, None)
+}
+
+fn setup_firefox_labs_test_with_language(
+    recipes: &[Experiment],
+    language: Option<&str>,
 ) -> Result<(tempfile::TempDir, NimbusClient, Arc<TestMetrics>)> {
     let temp_dir = tempfile::tempdir()?;
 
@@ -2524,6 +2538,7 @@ fn setup_firefox_labs_test(
     )?;
     client.with_targeting_attributes(TargetingAttributes {
         app_context,
+        language: language.map(Into::into),
         ..Default::default()
     });
 
@@ -2722,7 +2737,8 @@ fn test_firefox_labs_enroll_unenroll() -> Result<()> {
                 branch_slug: "control".into(),
                 reason: None,
                 change: EnrollmentChangeEventType::Enrollment,
-                feature_ids: vec!["lab-feature-1".into()]
+                feature_ids: vec!["lab-feature-1".into()],
+                language: None,
             }],
         }
     );
@@ -2773,7 +2789,8 @@ fn test_firefox_labs_enroll_unenroll() -> Result<()> {
                 branch_slug: "N/A".into(),
                 reason: Some("already-enrolled".into()),
                 change: EnrollmentChangeEventType::EnrollFailed,
-                feature_ids: vec![]
+                feature_ids: vec![],
+                language: None,
             }],
         }
     );
@@ -2788,7 +2805,8 @@ fn test_firefox_labs_enroll_unenroll() -> Result<()> {
                 branch_slug: "control".into(),
                 reason: Some("FirefoxLabsOptOut".into()),
                 change: EnrollmentChangeEventType::Disqualification,
-                feature_ids: vec!["lab-feature-1".into()]
+                feature_ids: vec!["lab-feature-1".into()],
+                language: None,
             }],
         }
     );
@@ -2839,7 +2857,8 @@ fn test_firefox_labs_enroll_unenroll() -> Result<()> {
                 branch_slug: "N/A".into(),
                 reason: Some("already-unenrolled".into()),
                 change: EnrollmentChangeEventType::UnenrollFailed,
-                feature_ids: vec![]
+                feature_ids: vec![],
+                language: None,
             }],
         }
     );
@@ -2854,7 +2873,8 @@ fn test_firefox_labs_enroll_unenroll() -> Result<()> {
                 branch_slug: "N/A".into(),
                 reason: Some("lab-does-not-exist".into()),
                 change: EnrollmentChangeEventType::EnrollFailed,
-                feature_ids: vec![]
+                feature_ids: vec![],
+                language: None,
             }],
         }
     );
@@ -2869,7 +2889,8 @@ fn test_firefox_labs_enroll_unenroll() -> Result<()> {
                 branch_slug: "N/A".into(),
                 reason: Some("not-lab".into()),
                 change: EnrollmentChangeEventType::EnrollFailed,
-                feature_ids: vec![]
+                feature_ids: vec![],
+                language: None,
             }],
         }
     );
@@ -2885,6 +2906,7 @@ fn test_firefox_labs_enroll_unenroll() -> Result<()> {
                 reason: Some("not-lab".into()),
                 change: EnrollmentChangeEventType::UnenrollFailed,
                 feature_ids: vec![],
+                language: None,
             }],
         }
     );
@@ -2913,8 +2935,182 @@ fn test_firefox_labs_feature_conflict() -> Result<()> {
                 reason: Some("feature-conflict".into()),
                 change: EnrollmentChangeEventType::EnrollFailed,
                 feature_ids: vec![],
+                language: None,
             }],
         }
+    );
+
+    Ok(())
+}
+
+fn get_localized_firefox_lab(slug: &str, feature_id: &str) -> Experiment {
+    get_firefox_lab_with_feature(slug, feature_id).patch(json!({
+        "branches": [{
+            "slug": "control",
+            "ratio": 1,
+            "features": [{
+                "featureId": feature_id,
+                "value": {
+                    "text": {
+                        "$l10n": {
+                            "id": "welcome",
+                            "text": "Welcome",
+                            "comment": "c"
+                        }
+                    }
+                }
+            }]
+        }],
+    }))
+}
+
+#[test]
+fn test_firefox_labs_localization() -> Result<()> {
+    let (_temp_dir, client, metrics) = setup_firefox_labs_test_with_language(
+        &[
+            get_localized_firefox_lab("lab", "lab-feature-1")
+                .patch(json!({ "localizations": { "fr": { "welcome": "Bienvenue" } } })),
+            get_localized_firefox_lab("lab-missing-translation", "lab-feature-2")
+                .patch(json!({ "localizations": { "fr": {} } })),
+            get_localized_firefox_lab("lab-missing-language", "lab-feature-3")
+                .patch(json!({ "localizations": { "es": { "welcome": "Bienvenido" } } })),
+        ],
+        Some("fr"),
+    )?;
+
+    assert_eq!(
+        &client.get_available_firefox_labs()?,
+        &[FirefoxLabsMetadata {
+            slug: "lab".into(),
+            enrolled: false,
+            requires_restart: false,
+            title_string_id: "labs-title".into(),
+            description_string_id: "labs-description".into(),
+            feedback_url: Some("https://example.com/#feedback".into())
+        }]
+    );
+
+    assert_eq!(
+        &metrics.get_enrollment_statuses(),
+        &[
+            EnrollmentStatusExtraDef {
+                slug: Some("lab".into()),
+                status: Some("NotEnrolled".into()),
+                reason: Some("FirefoxLabs".into()),
+                ..Default::default()
+            },
+            EnrollmentStatusExtraDef {
+                slug: Some("lab-missing-language".into()),
+                status: Some("NotEnrolled".into()),
+                reason: Some("FirefoxLabs".into()),
+                ..Default::default()
+            },
+            EnrollmentStatusExtraDef {
+                slug: Some("lab-missing-translation".into()),
+                status: Some("NotEnrolled".into()),
+                reason: Some("FirefoxLabs".into()),
+                ..Default::default()
+            },
+        ],
+    );
+
+    metrics.clear();
+    assert_enrolled_experiment_slugs(&client, &[]);
+
+    assert_eq!(
+        client.enroll_in_firefox_lab("lab-missing-translation")?,
+        FirefoxLabsEnrollResult {
+            status: FirefoxLabsEnrollStatus::Error,
+            enrollment_change_events: vec![EnrollmentChangeEvent {
+                experiment_slug: "lab-missing-translation".into(),
+                branch_slug: "control".into(),
+                reason: Some("l10n-missing-entry".into()),
+                change: EnrollmentChangeEventType::EnrollFailed,
+                feature_ids: vec!["lab-feature-2".into()],
+                language: Some("fr".into()),
+            },],
+        }
+    );
+    assert_enrolled_experiment_slugs(&client, &[]);
+
+    assert_eq!(
+        client.enroll_in_firefox_lab("lab")?,
+        FirefoxLabsEnrollResult {
+            status: FirefoxLabsEnrollStatus::Enrolled,
+            enrollment_change_events: vec![EnrollmentChangeEvent {
+                experiment_slug: "lab".into(),
+                branch_slug: "control".into(),
+                reason: None,
+                change: EnrollmentChangeEventType::Enrollment,
+                feature_ids: vec!["lab-feature-1".into()],
+                language: None,
+            }],
+        }
+    );
+    assert_enrolled_experiment_slugs(&client, &["lab"]);
+    assert_enrolled_reason(&client, "lab", EnrolledReason::FirefoxLabsOptIn);
+
+    Ok(())
+}
+
+#[test]
+fn test_firefox_labs_localization_no_language() -> Result<()> {
+    let (_temp_dir, client, _) =
+        setup_firefox_labs_test(&[get_localized_firefox_lab("lab", "lab-feature-1")
+            .patch(json!({ "localizations": { "fr": { "welcome": "Bienvenue" } } }))])?;
+
+    assert_eq!(&client.get_available_firefox_labs()?, &[]);
+
+    assert_eq!(
+        client.enroll_in_firefox_lab("lab")?,
+        FirefoxLabsEnrollResult {
+            status: FirefoxLabsEnrollStatus::Error,
+            enrollment_change_events: vec![EnrollmentChangeEvent {
+                experiment_slug: "lab".into(),
+                branch_slug: "control".into(),
+                reason: Some("l10n-no-client-language".into()),
+                change: EnrollmentChangeEventType::EnrollFailed,
+                feature_ids: vec!["lab-feature-1".into()],
+                language: None,
+            }],
+        }
+    );
+    assert_enrolled_experiment_slugs(&client, &[]);
+
+    Ok(())
+}
+
+#[test]
+fn test_firefox_labs_localization_feature_config_variables() -> Result<()> {
+    let recipes = [get_localized_firefox_lab("lab", "lab-feature-1")
+        .patch(json!({ "localizations": { "fr": { "welcome": "Bienvenue" }, "es": {} } }))];
+    let (_temp_dir, mut client, _) = setup_firefox_labs_test_with_language(&recipes, Some("fr"))?;
+
+    assert_eq!(
+        client.enroll_in_firefox_lab("lab")?.status,
+        FirefoxLabsEnrollStatus::Enrolled
+    );
+    assert_eq!(
+        client.get_feature_config_variables("lab-feature-1".into())?,
+        Some(json!({ "text": "Bienvenue" }).to_string())
+    );
+
+    client.with_targeting_attributes(TargetingAttributes {
+        app_context: AppContext {
+            app_name: "fenix".to_string(),
+            app_id: "org.mozilla.fenix".to_string(),
+            channel: "nightly".to_string(),
+            ..Default::default()
+        },
+        language: Some("es".into()),
+        ..Default::default()
+    });
+    client.set_experiments_locally(to_local_experiments_string(&recipes)?)?;
+    client.apply_pending_experiments()?;
+
+    assert_eq!(
+        client.get_feature_config_variables("lab-feature-1".into())?,
+        None
     );
 
     Ok(())

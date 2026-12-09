@@ -39,6 +39,7 @@ logins = { version = "0.1", features = ["keydb", "allow_empty_passwords", "ignor
 init_rust_components = { version = "0.1", features = ["keydb"] }
 breach-alerts = { version = "0.1" }
 db-crypto = { version = "0.1", features = ["keydb"] }
+viaduct = { version = "0.1", features = ["mozbuild-rustlib"] }
 
 rc_crypto = { path = "../../../../third_party/application-services/components/support/rc_crypto", optional = true }
 

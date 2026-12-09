@@ -11,9 +11,6 @@ dependencies {
     api project(':db-crypto')
 
     testImplementation project(":syncmanager")
-
-    testImplementation libs.androidx.test.core
-    testImplementation libs.androidx.work.testing
 }
 
 ext.configureUniFFIBindgen("logins")

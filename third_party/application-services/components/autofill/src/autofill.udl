@@ -13,12 +13,13 @@ namespace autofill {
 
 /// What you pass to create or update a credit-card. The number is given in
 /// cleartext; the store encrypts it and derives the last-4 digits itself.
-/// On update, a null `cc_cvv` keeps the stored CVV and an empty one clears
-/// it.
+/// On update, a null `cc_cvv` or `cc_label` keeps the stored value and an
+/// empty one clears it.
 dictionary UpdatableCreditCardFields {
     string cc_name;
     string cc_number;
     string? cc_cvv = null;
+    string? cc_label = null;
     i64 cc_exp_month;
     i64 cc_exp_year;
     string cc_type;
@@ -32,6 +33,7 @@ dictionary CreditCard {
     string cc_name;
     string cc_number;
     string? cc_cvv = null;
+    string? cc_label = null;
     string cc_number_last_4;
     i64 cc_exp_month;
     i64 cc_exp_year;
@@ -53,6 +55,7 @@ dictionary CreditCardCandidate {
     string cc_name;
     string cc_number_last_4;
     boolean has_cvv;
+    string? cc_label = null;
     i64 cc_exp_month;
     i64 cc_exp_year;
     string cc_type;

@@ -361,6 +361,7 @@ mod tests {
                 cc_name: "Mr Me A Person".to_string(),
                 cc_number: decrypt_str(encdec, &test_record.cc_number_enc).unwrap(),
                 cc_cvv: None,
+                cc_label: None,
                 cc_exp_month: test_record.cc_exp_month,
                 cc_exp_year: test_record.cc_exp_year,
                 cc_type: test_record.cc_type.clone(),

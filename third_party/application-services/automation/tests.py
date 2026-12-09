@@ -179,6 +179,9 @@ class RustPackage:
     def has_features(self):
         return bool(self.cargo_metadata.get("features"))
 
+    def features(self):
+        return list(self.cargo_metadata.get("features", {}).keys())
+
     def has_changes(self, branch_changes):
         return any(path_is_relative_to(p, self.directory) for p in branch_changes.paths)
 
@@ -199,14 +202,27 @@ class RustFeatures(Enum):
     def label(self):
         return self.value
 
-    def cmdline_args(self):
+    def cmdline_args(self, packages):
         if self == RustFeatures.DEFAULT:
             return []
         elif self == RustFeatures.ALL:
-            return ["--all-features"]
+            feature_flags = []
+            for p in packages:
+                for feature in p.features():
+                    full_name = f"{p.name}/{feature}"
+                    if feature == "default" or full_name in NEVER_ENABLED_FEATURES:
+                        continue
+                    feature_flags.append(full_name)
+            return [
+                f"--features={','.join(feature_flags)}"
+            ]
         elif self == RustFeatures.NONE:
             return ["--no-default-features"]
 
+# Features that should never be enabled, even in the `RustFeatures.ALL` case
+NEVER_ENABLED_FEATURES = [
+    "viaduct/mozbuild-rustlib",
+]
 
 def calc_rust_items(branch_changes=None, default_features_only=False):
     """
@@ -362,14 +378,14 @@ def run_rust_tests(packages, features):
     cmdline = [ "cargo", "test" ]
     for p in packages:
         cmdline.extend(["-p", p.name])
-    cmdline.extend(features.cmdline_args())
+    cmdline.extend(features.cmdline_args(packages))
     run_command(cmdline, env=calc_rust_env(features))
 
 def run_clippy(packages, features):
     cmdline = [ "cargo", "clippy", "--all-targets" ]
     for p in packages:
         cmdline.extend(["-p", p.name])
-    cmdline.extend(features.cmdline_args())
+    cmdline.extend(features.cmdline_args(packages))
     cmdline.extend(["--", "-D", "warnings"])
     run_command(cmdline, env=calc_rust_env(features))
 

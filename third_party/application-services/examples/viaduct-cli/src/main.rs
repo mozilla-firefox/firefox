@@ -23,6 +23,10 @@ struct Cli {
     #[arg(long)]
     redirect_limit: Option<u32>,
 
+    /// Send requests through this HTTP/HTTPS proxy (e.g. http://127.0.0.1:8080)
+    #[arg(long)]
+    proxy: Option<String>,
+
     #[command(subcommand)]
     command: Commands,
 }
@@ -86,7 +90,7 @@ fn main() -> Result<()> {
                 RequestType::Post => make_post_request()?,
             };
 
-            viaduct_backend_rust::viaduct_init_backend_rust();
+            init_backend(cli.proxy)?;
             let mut settings = ClientSettings::default();
             if let Some(timeout) = cli.timeout {
                 settings.timeout = timeout;
@@ -103,7 +107,7 @@ fn main() -> Result<()> {
             gateway_host,
             channel,
         } => {
-            return run_ohttp_example(relay_url, gateway_host, channel);
+            return run_ohttp_example(cli.proxy, relay_url, gateway_host, channel);
         }
     }
 
@@ -111,10 +115,15 @@ fn main() -> Result<()> {
 }
 
 #[cfg(feature = "ohttp")]
-fn run_ohttp_example(relay_url: String, gateway_host: String, channel: String) -> Result<()> {
+fn run_ohttp_example(
+    proxy: Option<String>,
+    relay_url: String,
+    gateway_host: String,
+    channel: String,
+) -> Result<()> {
     // Step 1: Initialize viaduct backend
     println!("Initializing viaduct backend...");
-    viaduct_backend_rust::viaduct_init_backend_rust();
+    init_backend(proxy)?;
     println!("Backend initialized successfully");
 
     // Step 2: Configure the OHTTP channel
@@ -145,6 +154,16 @@ fn run_ohttp_example(relay_url: String, gateway_host: String, channel: String) -
     println!("Body: {}", String::from_utf8_lossy(&response.body));
 
     Ok(())
+}
+
+fn init_backend(proxy: Option<String>) -> Result<()> {
+    match proxy {
+        Some(proxy_url) => viaduct_backend_rust::viaduct_init_backend_rust_with_proxy(proxy_url),
+        None => {
+            viaduct_backend_rust::viaduct_init_backend_rust();
+            Ok(())
+        }
+    }
 }
 
 fn make_request() -> Result<Request> {

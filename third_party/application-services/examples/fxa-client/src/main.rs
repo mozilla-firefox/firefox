@@ -199,6 +199,9 @@ fn print_status(fxa: &CliFxa) {
                 AuthorizationStatus::Invalid => {
                     println!("Account is logged in, but the authorization status is invalid")
                 }
+                AuthorizationStatus::Deleted => {
+                    println!("Account deleted")
+                }
                 AuthorizationStatus::Unknown => {
                     println!("Account is logged in, but the authorization status is unknown")
                 }

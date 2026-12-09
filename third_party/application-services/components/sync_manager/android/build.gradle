@@ -16,7 +16,6 @@ dependencies {
     // Part of the public API.
     api project(':sync15')
 
-    implementation libs.androidx.core.ktx
     implementation libs.mozilla.glean
 
     testImplementation libs.androidx.test.core

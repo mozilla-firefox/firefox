@@ -108,6 +108,7 @@ impl ProcessIncomingRecordImpl for IncomingCreditCardsImpl {
             l.cc_name,
             l.cc_number_enc,
             l.cc_cvv_enc,
+            l.cc_label,
             l.cc_number_last_4,
             l.cc_exp_month,
             l.cc_exp_year,

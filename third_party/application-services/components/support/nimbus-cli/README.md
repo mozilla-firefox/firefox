@@ -34,7 +34,6 @@ Commands:
   list          List the experiments from a server
   log-state     Print the state of the Nimbus database to logs
   open          Open the app without changing the state of experiment enrollments
-  start-server  Start a server
   reset-app     Reset the app back to its just installed state
   tail-logs     Follow the logs for the given app
   test-feature  Configure an application feature with one or more feature config files
@@ -102,9 +101,6 @@ Options:
 
       --preserve-bucketing
           Preserves the original experiment bucketing
-
-      --deeplink <DEEPLINK>
-          Optional deeplink. If present, launch with this link
 
       --reset-app
           Resets the app back to its initial state before launching
@@ -233,12 +229,6 @@ Options:
       --deeplink <DEEPLINK>
           Optional deeplink. If present, launch with this link
 
-      --pbcopy
-          Copy the deeplink URL to clipboard instead of launching
-
-      --pbpaste
-          Use the deeplink URL from clipboard
-
       --output <OUTPUT>
           Write the deeplink URL to a file
 
@@ -253,9 +243,6 @@ nimbus-cli --app fenix --channel developer eval-jexl "locale == 'en-US'"
 
 # Test version comparison
 nimbus-cli --app firefox_ios --channel beta eval-jexl "app_version|versionCompare('120.0') >= 0"
-
-# Copy deeplink to clipboard for manual testing
-nimbus-cli --app fenix --channel developer eval-jexl "is_default_browser" --pbcopy
 ```
 
 ## Environment Variables

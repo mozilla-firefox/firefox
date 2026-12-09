@@ -158,6 +158,9 @@ pub fn transition(
             Ok(match account.check_authorization_status() {
                 AuthorizationStatus::Valid => S::Connected,
                 AuthorizationStatus::Invalid => S::AuthIssues,
+                // Disconnect the user if the account is deleted
+                // https://bugzilla.mozilla.org/show_bug.cgi?id=1866536
+                AuthorizationStatus::Deleted => S::Disconnected,
                 // Keep the user in the `Connected` state in the face of inconclusive checks, In
                 // particular, we want to stay in `Connected` in the face of network errors and
                 // circuit breaker errors.

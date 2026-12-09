@@ -3140,6 +3140,7 @@ dependencies = [
  "tabs",
  "tracing-support",
  "uniffi",
+ "viaduct",
  "webext-storage",
 ]
 

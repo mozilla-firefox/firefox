@@ -71,9 +71,6 @@ android {
     testOptions {
         unitTests {
             includeAndroidResources = true
-            all {
-                jvmArgs "-javaagent:${configurations.mockitoAgent.asPath}"
-            }
         }
     }
 
@@ -86,7 +83,6 @@ android {
 // Configurations are a somewhat mysterious Gradle concept.  For our purposes, we can treat them
 // sets of files produced by one component and consumed by another.
 configurations {
-    mockitoAgent
     megazordNative {
         canBeConsumed = false
     }
@@ -97,10 +93,6 @@ dependencies {
     testImplementation libs.junit4
     testRuntimeOnly libs.junit.platform.launcher
     testRuntimeOnly libs.junit.vintage
-    testImplementation libs.mockito
-    mockitoAgent(libs.mockito) {
-        transitive = false
-    }
     testImplementation libs.robolectric
 
     // Every component depends on libmegazord

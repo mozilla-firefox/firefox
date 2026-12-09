@@ -111,10 +111,6 @@ fn lint_enum(enum_def: &EnumDef, out: &mut Vec<UnreportedIssue>) {
 }
 
 fn lint_manifest(manifest: &FeatureManifest, out: &mut Vec<UnreportedIssue>) {
-    if manifest.feature_defs.is_empty() {
-        return;
-    }
-
     let mut used = HashSet::new();
     for feature in manifest.iter_feature_defs() {
         for prop in &feature.props {
@@ -124,21 +120,32 @@ fn lint_manifest(manifest: &FeatureManifest, out: &mut Vec<UnreportedIssue>) {
 
     for object in manifest.iter_object_defs() {
         if !used.contains(&TypeRef::Object(object.name.clone())) {
-            out.push(UnreportedIssue::new(
-                &UNUSED_TYPE,
-                object_path(object),
-                "No feature in this manifest uses this object",
-            ));
+            out.push(
+                UnreportedIssue::new(
+                    &UNUSED_TYPE,
+                    object_path(object),
+                    "No feature in this manifest uses this object",
+                )
+                .suppressed(object.no_lint.iter().any(|lint| *lint == UNUSED_TYPE.name)),
+            );
         }
     }
 
     for enum_def in manifest.iter_enum_defs() {
         if !used.contains(&TypeRef::Enum(enum_def.name.clone())) {
-            out.push(UnreportedIssue::new(
-                &UNUSED_TYPE,
-                enum_path(enum_def),
-                "No feature in this manifest uses this enum",
-            ));
+            out.push(
+                UnreportedIssue::new(
+                    &UNUSED_TYPE,
+                    enum_path(enum_def),
+                    "No feature in this manifest uses this enum",
+                )
+                .suppressed(
+                    enum_def
+                        .no_lint
+                        .iter()
+                        .any(|lint| *lint == UNUSED_TYPE.name),
+                ),
+            );
         }
     }
 }
@@ -223,8 +230,11 @@ fn compute_type_depth(
 
 #[cfg(test)]
 mod unit_tests {
-    use super::*;
+    use crate::lints::Location;
+
     use serde_json::json;
+
+    use super::*;
 
     fn prop(name: &str, typ: &TypeRef) -> PropDef {
         PropDef::with_doc(name, "A description of the variable.", typ, &json!(null))
@@ -312,7 +322,7 @@ mod unit_tests {
     #[test]
     fn test_unused_type() {
         let used = TypeRef::Object("Used".into());
-        let mut manifest = FeatureManifest {
+        let manifest = FeatureManifest {
             obj_defs: ObjectDef::into_map(&[
                 ObjectDef::new("Used", &[prop("style", &TypeRef::Enum("Style".into()))]),
                 ObjectDef::new("Unused", &[prop("label", &TypeRef::String)]),
@@ -322,8 +332,8 @@ mod unit_tests {
                 EnumDef::new("UnusedStyle", &["this", "that"]),
             ]),
             ..Default::default()
-        };
-        manifest.add_feature(feature(vec![prop("used", &used)]));
+        }
+        .with_feature(feature(vec![prop("used", &used)]));
 
         let mut out = Vec::new();
         lint_manifest(&manifest, &mut out);
@@ -335,14 +345,14 @@ mod unit_tests {
     fn test_unused_types_survive_a_dangling_object_reference() {
         // `Missing` is never declared. Validation catches that; linting shouldn't
         // panic on it.
-        let mut manifest = FeatureManifest {
+        let manifest = FeatureManifest {
             obj_defs: ObjectDef::into_map(&[ObjectDef::new(
                 "Unused",
                 &[prop("label", &TypeRef::String)],
             )]),
             ..Default::default()
-        };
-        manifest.add_feature(feature(vec![prop(
+        }
+        .with_feature(feature(vec![prop(
             "dangling",
             &TypeRef::Object("Missing".into()),
         )]));
@@ -358,17 +368,40 @@ mod unit_tests {
     }
 
     #[test]
-    fn test_types_are_used_if_a_manifest_has_no_features() {
+    fn test_types_are_unused_if_a_manifest_has_no_features() {
         let manifest = FeatureManifest {
             obj_defs: ObjectDef::into_map(&[ObjectDef::new(
-                "Exported",
+                "Object",
                 &[prop("label", &TypeRef::String)],
             )]),
+            enum_defs: EnumDef::into_map(&[EnumDef::new("Enum", &["A", "B", "C"])]),
             ..Default::default()
         };
 
         let mut out = Vec::new();
         lint_manifest(&manifest, &mut out);
-        assert!(out.is_empty());
+        assert_eq!(
+            &out,
+            &[
+                UnreportedIssue {
+                    lint: &UNUSED_TYPE,
+                    location: Location {
+                        member: None,
+                        subject: "object `Object`".into(),
+                    },
+                    message: "No feature in this manifest uses this object".into(),
+                    suppressed: false,
+                },
+                UnreportedIssue {
+                    lint: &UNUSED_TYPE,
+                    location: Location {
+                        member: None,
+                        subject: "enum `Enum`".into(),
+                    },
+                    message: "No feature in this manifest uses this enum".into(),
+                    suppressed: false,
+                }
+            ]
+        );
     }
 }

@@ -87,6 +87,182 @@ fn create_str_replacer<'a>(from: &'a str, to: &'a str) -> impl Fn(&str) -> Optio
     }
 }
 
+#[cfg(feature = "stateful")]
+mod stateful {
+    use super::*;
+    use crate::error::NimbusLocalizationError;
+
+    pub(crate) fn replace_l10n_in_map(
+        map: &mut Map<String, Value>,
+        translations: &HashMap<String, String>,
+        language: &str,
+    ) -> Result<(), NimbusLocalizationError> {
+        for value in map.values_mut() {
+            replace_l10n(value, translations, language)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn validate_l10n_in_map(
+        map: &Map<String, Value>,
+        translations: &HashMap<String, String>,
+        language: &str,
+    ) -> Result<(), NimbusLocalizationError> {
+        for value in map.values() {
+            validate_l10n(value, translations, language)?;
+        }
+        Ok(())
+    }
+
+    fn validate_l10n(
+        value: &Value,
+        translations: &HashMap<String, String>,
+        language: &str,
+    ) -> Result<(), NimbusLocalizationError> {
+        match value {
+            Value::Array(list) => {
+                for item in list.iter() {
+                    validate_l10n(item, translations, language)?;
+                }
+            }
+
+            Value::Object(map) => {
+                if let Some(l10n_value) = map.get("$l10n") {
+                    let id = l10n_value
+                        .as_object()
+                        .and_then(|obj| obj.get("id"))
+                        .and_then(Value::as_str)
+                        .ok_or(NimbusLocalizationError::InvalidObject)?;
+                    if !translations.contains_key(id) {
+                        return Err(NimbusLocalizationError::MissingTranslation {
+                            id: id.into(),
+                            language: language.into(),
+                        });
+                    }
+                } else {
+                    validate_l10n_in_map(map, translations, language)?;
+                }
+            }
+
+            _ => (),
+        };
+        Ok(())
+    }
+
+    fn replace_l10n(
+        value: &mut Value,
+        translations: &HashMap<String, String>,
+        language: &str,
+    ) -> Result<(), NimbusLocalizationError> {
+        match value {
+            Value::Array(list) => {
+                for item in list.iter_mut() {
+                    replace_l10n(item, translations, language)?;
+                }
+            }
+
+            Value::Object(map) => {
+                if let Some(l10n_value) = map.get("$l10n") {
+                    let id = l10n_value
+                        .as_object()
+                        .and_then(|obj| obj.get("id"))
+                        .and_then(Value::as_str)
+                        .ok_or(NimbusLocalizationError::InvalidObject)?;
+                    let text = translations.get(id).ok_or_else(|| {
+                        NimbusLocalizationError::MissingTranslation {
+                            id: id.into(),
+                            language: language.into(),
+                        }
+                    })?;
+                    *value = Value::String(text.into());
+                } else {
+                    replace_l10n_in_map(map, translations, language)?;
+                }
+            }
+
+            _ => (),
+        };
+        Ok(())
+    }
+
+    #[cfg(test)]
+    mod unit_tests {
+        use super::*;
+        use serde_json::json;
+
+        #[test]
+        fn test_replace_l10n() {
+            let mut value = json!({
+                "text": {
+                    "$l10n": {
+                        "id": "welcome",
+                        "text": "Welcome!",
+                        "comment": "test comment"
+                    }
+                }
+            });
+            let mut translations = HashMap::<String, String>::new();
+            translations.insert("welcome".into(), "Bienvenue!".into());
+
+            replace_l10n_in_map(value.as_object_mut().unwrap(), &translations, "fr").unwrap();
+
+            assert_eq!(value, json!({"text": "Bienvenue!"}));
+        }
+
+        #[test]
+        fn test_validate_l10n() {
+            let mut translations = HashMap::<String, String>::new();
+            translations.insert("welcome".into(), "Bienvenue!".into());
+
+            let value = json!({"en": [{"text": {"$l10n": {"id": "welcome"}}}]});
+            assert!(validate_l10n_in_map(value.as_object().unwrap(), &translations, "fr").is_ok());
+
+            let value = json!({"text": {"$l10n": {"id": "missing"}}});
+            assert!(matches!(
+                validate_l10n_in_map(value.as_object().unwrap(), &translations, "fr"),
+                Err(NimbusLocalizationError::MissingTranslation { id, .. }) if id == "missing"
+            ));
+
+            let value = json!({"text": {"$l10n": "welcome"}});
+            assert!(matches!(
+                validate_l10n_in_map(value.as_object().unwrap(), &translations, "fr"),
+                Err(NimbusLocalizationError::InvalidObject)
+            ));
+        }
+
+        #[test]
+        fn test_replace_l10n_malformed() {
+            let mut translations = HashMap::<String, String>::new();
+            translations.insert("welcome".into(), "Bienvenue!".into());
+
+            let mut value = json!({"text": {"$l10n": "welcome"}});
+            let result = replace_l10n_in_map(value.as_object_mut().unwrap(), &translations, "fr");
+            assert!(matches!(
+                result.unwrap_err(),
+                NimbusLocalizationError::InvalidObject
+            ));
+
+            let mut value = json!({"text": {"$l10n": {"text": "Welcome!"}}});
+            let result = replace_l10n_in_map(value.as_object_mut().unwrap(), &translations, "fr");
+            assert!(matches!(
+                result.unwrap_err(),
+                NimbusLocalizationError::InvalidObject,
+            ));
+
+            let mut value = json!({"text": {"$l10n": {"id": "test-missing", "text": "Welcome!"}}});
+            let result = replace_l10n_in_map(value.as_object_mut().unwrap(), &translations, "fr");
+            assert!(matches!(
+                result.unwrap_err(),
+                NimbusLocalizationError::MissingTranslation { id, .. }
+                if id == "test-missing"
+            ));
+        }
+    }
+}
+
+#[cfg(feature = "stateful")]
+pub(crate) use stateful::*;
+
 #[cfg(test)]
 mod unit_tests {
     use super::*;

@@ -94,17 +94,16 @@ pub(crate) fn get_one_prop_feature_manifest_with_imports(
     prop: &PropDef,
     all_imports: BTreeMap<ModuleId, FeatureManifest>,
 ) -> FeatureManifest {
-    let mut fm = FeatureManifest {
+    FeatureManifest {
         enum_defs: map_from(enum_defs, |e| e.name()),
         obj_defs: map_from(obj_defs, |o| o.name()),
         all_imports,
         ..Default::default()
-    };
-    fm.add_feature(FeatureDef {
+    }
+    .with_feature(FeatureDef {
         props: vec![prop.clone()],
         ..Default::default()
-    });
-    fm
+    })
 }
 
 fn map_from<T, F, K>(list: Vec<T>, key: F) -> BTreeMap<K, T>

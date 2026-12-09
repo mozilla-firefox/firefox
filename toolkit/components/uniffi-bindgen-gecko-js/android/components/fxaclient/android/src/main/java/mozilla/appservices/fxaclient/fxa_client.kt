@@ -4138,6 +4138,10 @@ enum class AuthorizationStatus {
     VALID,
     INVALID,
     /**
+     * User account was deleted
+     */
+    DELETED,
+    /**
      * The request failed, we don't know if the refresh token is good or bad
      */
     UNKNOWN;

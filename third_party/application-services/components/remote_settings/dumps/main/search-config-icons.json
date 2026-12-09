@@ -152,20 +152,20 @@
     },
     {
       "attachment": {
-        "filename": "amazon-16-firefox.ico",
-        "hash": "16ea89d4baa39529d7a84d5152867a4c6ed6867198c4dfa1648b1f43ce6a3f6f",
-        "location": "main-workspace/search-config-icons/9b60e56c-34cc-4447-a20d-21b4ecad7e8a.ico",
-        "mimetype": "image/x-icon",
-        "size": 1407
+        "filename": "mdn.svg",
+        "hash": "77b58351b9f57ca4f663812879efb28988da716038b9cf22ad9c3af7fcdeee39",
+        "location": "main-workspace/search-config-icons/20260910133855--2cb3ddd3-0b70-4a4b-b487-fb36cb9658ca--005a5457-cb2c-471e-b4e0-abea713c4f2b.svg",
+        "mimetype": "image/svg+xml",
+        "size": 536
       },
       "engineIdentifiers": [
-        "amazon*"
+        "mdn"
       ],
       "filter_expression": "env.appinfo.OS != \"iOS\" && env.appinfo.OS != \"Android\"",
-      "id": "2e835b0e-9709-d1bb-9725-87f59f3445ca",
-      "imageSize": 16,
-      "last_modified": 1744118264829,
-      "schema": 1743687843968
+      "id": "2cb3ddd3-0b70-4a4b-b487-fb36cb9658ca",
+      "imageSize": 56,
+      "last_modified": 1789051164551,
+      "schema": 1788393608812
     },
     {
       "attachment": {
@@ -925,23 +925,6 @@
     },
     {
       "attachment": {
-        "filename": "amazon_mobile.png",
-        "hash": "076352591c7077af4af5771918f80b5da9c6bf479327cc68390abdb158f3ec03",
-        "location": "main-workspace/search-config-icons/6343f182-d4ca-4865-a12c-62f3861524b9.png",
-        "mimetype": "image/png",
-        "size": 1261
-      },
-      "engineIdentifiers": [
-        "amazon*"
-      ],
-      "filter_expression": "env.appinfo.OS == \"iOS\" || env.appinfo.OS == \"Android\"",
-      "id": "b882b24d-1776-4ef9-9016-0bdbd935eda3",
-      "imageSize": 96,
-      "last_modified": 1744118264967,
-      "schema": 1743687939650
-    },
-    {
-      "attachment": {
         "filename": "mapy-cz-16-firefox.ico",
         "hash": "1474c93e49c209aca2a2df2acb61b64574805106bead6edebd67287de21920e0",
         "location": "main-workspace/search-config-icons/e94ddd93-1c38-42c0-847a-741f49305d7b.ico",
@@ -1224,5 +1207,5 @@
       "schema": 1743687832067
     }
   ],
-  "timestamp": 1786412902498
+  "timestamp": 1790703262927
 }

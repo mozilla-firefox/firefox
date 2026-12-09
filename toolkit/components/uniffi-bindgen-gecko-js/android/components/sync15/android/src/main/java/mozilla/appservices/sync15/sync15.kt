@@ -980,6 +980,56 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
 
 
 /**
+ * The account-wide engine choices, as recorded in `meta/global`,
+ * so apps using per-device choices can adopt them when desired.
+ */
+data class AccountEngineChoices (
+    /**
+     * The engines in `meta/global`'s engines. Only engines this library
+     * supports are included, so apps can declare them as their choices.
+     */
+    var `enabled`: List<kotlin.String>
+    , 
+    /**
+     * The engines in `meta/global`'s declined, which are also limited to the
+     * engines this library supports.
+     */
+    var `declined`: List<kotlin.String>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccountEngineChoices: FfiConverterRustBuffer<AccountEngineChoices> {
+    override fun read(buf: ByteBuffer): AccountEngineChoices {
+        return AccountEngineChoices(
+            FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AccountEngineChoices) = (
+            FfiConverterSequenceString.allocationSize(value.`enabled`) +
+            FfiConverterSequenceString.allocationSize(value.`declined`)
+    )
+
+    override fun write(value: AccountEngineChoices, buf: ByteBuffer) {
+            FfiConverterSequenceString.write(value.`enabled`, buf)
+            FfiConverterSequenceString.write(value.`declined`, buf)
+    }
+}
+
+
+
+/**
  * Enumeration for the different types of device.
  *
  * Firefox Accounts and the broader Sync universe separates devices into broad categories for
@@ -1130,6 +1180,34 @@ public object FfiConverterTypeEngineChoicesModel : FfiConverterRustBuffer<Engine
 }
 
 
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
+    override fun read(buf: ByteBuffer): List<kotlin.String> {
+        val len = buf.getInt()
+        return List<kotlin.String>(len) {
+            FfiConverterString.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.String>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterString.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.String>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterString.write(it, buf)
+        }
+    }
+}
 
 
 

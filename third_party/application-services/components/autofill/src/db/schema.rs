@@ -48,6 +48,7 @@ pub const CREDIT_CARD_COMMON_COLS: &str = "
     cc_number_enc,
     cc_number_last_4,
     cc_cvv_enc,
+    cc_label,
     cc_exp_month,
     cc_exp_year,
     cc_type,
@@ -62,6 +63,7 @@ pub const CREDIT_CARD_COMMON_VALS: &str = "
     :cc_number_enc,
     :cc_number_last_4,
     :cc_cvv_enc,
+    :cc_label,
     :cc_exp_month,
     :cc_exp_year,
     :cc_type,
@@ -110,7 +112,7 @@ pub struct AutofillConnectionInitializer;
 
 impl ConnectionInitializer for AutofillConnectionInitializer {
     const NAME: &'static str = "autofill db";
-    const END_VERSION: u32 = 6;
+    const END_VERSION: u32 = 7;
 
     fn prepare(&self, conn: &Connection, _db_empty: bool) -> Result<()> {
         define_functions(conn)?;
@@ -142,6 +144,7 @@ impl ConnectionInitializer for AutofillConnectionInitializer {
             3 => upgrade_from_v3(db),
             4 => upgrade_from_v4(db),
             5 => upgrade_from_v5(db),
+            6 => upgrade_from_v6(db),
             _ => Err(Error::IncompatibleVersion(version)),
         }
     }
@@ -292,6 +295,14 @@ fn upgrade_from_v5(db: &Connection) -> Result<()> {
     Ok(())
 }
 
+fn upgrade_from_v6(db: &Connection) -> Result<()> {
+    // v6 -> v7 adds the card label column. Existing rows have none.
+    db.execute_batch(
+        "ALTER TABLE credit_cards_data ADD COLUMN cc_label TEXT NOT NULL DEFAULT '';",
+    )?;
+    Ok(())
+}
+
 pub fn create_empty_sync_temp_tables(db: &Connection) -> Result<()> {
     debug!("Initializing sync temp tables");
     db.execute_batch(CREATE_SYNC_TEMP_TABLES_SQL)?;
@@ -367,6 +378,8 @@ mod tests {
         assert_eq!(cc.cc_number_enc, "012345678901234567890");
         // The v6 upgrade adds the CVV column; pre-existing rows have none.
         assert_eq!(cc.cc_cvv_enc, "");
+        // The v7 upgrade adds the label column; pre-existing rows have none.
+        assert_eq!(cc.cc_label, "");
         assert_eq!(cc.cc_number_last_4, "1234");
         assert_eq!(cc.cc_exp_month, 1);
         assert_eq!(cc.cc_exp_year, 2020);
@@ -507,5 +520,27 @@ mod tests {
         // After upgrading to v5 the table exists.
         db.execute_batch("SELECT guid FROM passports_data")
             .expect("passports_data should exist at v5");
+    }
+
+    #[test]
+    fn test_upgrade_version_6() {
+        let db_file = MigratedDatabaseFile::new(AutofillConnectionInitializer, CREATE_V4_DB);
+        db_file.upgrade_to(6);
+        let db = db_file.open();
+
+        db.execute_batch("SELECT cc_label FROM credit_cards_data")
+            .expect_err("cc_label should not exist at v6");
+
+        db_file.upgrade_to(7);
+
+        let labels: Vec<String> = db
+            .prepare("SELECT cc_label FROM credit_cards_data")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert!(!labels.is_empty(), "the v4 fixture should have cards");
+        assert!(labels.iter().all(String::is_empty));
     }
 }

@@ -250,6 +250,13 @@ impl FirefoxAccount {
                 crate::warn!("Error while destroying the device: {}", e);
             }
         }
+        self.on_disconnected();
+    }
+
+    /// Update the state after disconnection
+    ///
+    /// **💾 This method alters the persisted account state.**
+    pub fn on_disconnected(&mut self) {
         self.state.disconnect();
         self.clear_devices_and_attached_clients_cache();
         self.telemetry = FxaTelemetry::new();

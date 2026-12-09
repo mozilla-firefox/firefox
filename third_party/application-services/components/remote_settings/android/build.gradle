@@ -12,14 +12,6 @@ android {
 
 dependencies {
     implementation libs.mozilla.glean
-
-    testImplementation libs.mozilla.glean.forUnitTests
-    if (gradle.hasProperty("mozconfig")) {
-        testImplementation project(':components:concept-fetch')
-    } else {
-        testImplementation libs.mozilla.concept.fetch
-    }
-    testImplementation project(":viaduct")
 }
 
 ext.configureUniFFIBindgen("remote_settings")

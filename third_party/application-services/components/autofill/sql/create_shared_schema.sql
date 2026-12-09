@@ -58,6 +58,8 @@ CREATE TABLE IF NOT EXISTS credit_cards_data (
     -- Encrypted CVV, same encoding and blank-handling as cc_number_enc.
     -- Blank means no CVV is stored.
     cc_cvv_enc          TEXT NOT NULL DEFAULT '' CHECK(length(cc_cvv_enc) > 20 OR cc_cvv_enc == ''),
+    -- User-chosen label for the card, stored as plain text. Blank means none.
+    cc_label         TEXT NOT NULL DEFAULT '',
     cc_exp_month        INTEGER,
     cc_exp_year         INTEGER,
     cc_type             TEXT NOT NULL,

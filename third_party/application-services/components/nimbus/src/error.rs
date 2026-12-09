@@ -101,6 +101,10 @@ pub enum NimbusError {
     #[error("Rkv error: {0}")]
     RkvError(#[from] rkv::StoreError),
 
+    #[cfg(feature = "stateful")]
+    #[error("Localization error: {0}")]
+    LocalizationError(#[from] NimbusLocalizationError),
+
     // Cirrus-only errors.
     #[cfg(not(feature = "stateful"))]
     #[error("Error in Cirrus: {0}")]
@@ -133,6 +137,40 @@ pub enum BehaviorError {
 
     #[error(r#"TypeError: "{0}" is not of type {1}"#)]
     TypeError(String, String),
+}
+
+#[cfg(feature = "stateful")]
+#[derive(
+    Debug,
+    Clone,
+    Hash,
+    Eq,
+    PartialEq,
+    serde_derive::Serialize,
+    serde_derive::Deserialize,
+    thiserror::Error,
+)]
+pub enum NimbusLocalizationError {
+    #[error("The client did not provide a language")]
+    NoClientLanguage,
+    #[error("Missing language {language}")]
+    MissingLanguage { language: String },
+    #[error("Invalid $l10n object")]
+    InvalidObject,
+    #[error("Missing translation {id} for language {language}")]
+    MissingTranslation { id: String, language: String },
+}
+
+#[cfg(feature = "stateful")]
+impl NimbusLocalizationError {
+    pub fn get_language(&self) -> Option<&str> {
+        match self {
+            Self::MissingLanguage { language } | Self::MissingTranslation { language, .. } => {
+                Some(language)
+            }
+            Self::NoClientLanguage | Self::InvalidObject => None,
+        }
+    }
 }
 
 #[cfg(not(feature = "stateful"))]
@@ -201,6 +239,19 @@ impl ErrorCode for NimbusError {
             Self::UrlParsingError(..) => "UrlParsingError".into(),
             Self::UuidError(..) => "UuidError".into(),
             Self::VersionParsingError(..) => "VersionParsingError".into(),
+            Self::LocalizationError(e) => format!("LocalizationError({})", e.error_code()).into(),
+        }
+    }
+}
+
+#[cfg(feature = "stateful")]
+impl ErrorCode for NimbusLocalizationError {
+    fn error_code(&self) -> Cow<'static, str> {
+        match self {
+            Self::NoClientLanguage => "NoClientLanguage".into(),
+            Self::MissingLanguage { .. } => "MissingLanguage".into(),
+            Self::InvalidObject => "InvalidObject".into(),
+            Self::MissingTranslation { .. } => "MissingTranslation".into(),
         }
     }
 }

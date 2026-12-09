@@ -35,3 +35,5 @@ rusqlite = { version = "0.37.0", features = [ "bundled" ], optional = true }
 [features]
 default = []
 ohttp = ["dep:bhttp", "dep:ohttp", "dep:rusqlite"]
+# Set when building via mozbuild
+mozbuild-rustlib = []

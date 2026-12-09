@@ -20,7 +20,7 @@ fi
 cargo doc --all-features --no-deps
 echo '<meta http-equiv=refresh content=0;url=fxa_client>' > target/doc/index.html
 mkdir -p docs/rust-docs
-cp -rf target/doc/* docs/rust-docs
+cp -Rf target/doc/* docs/rust-docs
 
 # Build the development book
 output=$(mdbook build docs 2>&1)

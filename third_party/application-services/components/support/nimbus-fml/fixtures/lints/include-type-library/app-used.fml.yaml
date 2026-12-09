@@ -1,0 +1,25 @@
+---
+about:
+  description: Uses features from the included type library.
+  kotlin:
+    package: foo.bar.baz
+    class: .Nimbus
+channels:
+  - channel
+includes:
+  - lib.yaml
+features:
+  feature:
+    contacts: ["user@example.com"]
+    description: A very cool feature
+    variables:
+      obj:
+        type: AVeryComplicatedObject
+        description: It's an object!
+        default:
+          enabled: true
+
+      enum:
+        type: MetaSyntacticVariable
+        description: qux quux corge
+        default: foo

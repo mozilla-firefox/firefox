@@ -1,0 +1,19 @@
+---
+about:
+  description: Uses features from the included type library.
+  kotlin:
+    package: foo.bar.baz
+    class: .Nimbus
+channels:
+  - channel
+includes:
+  - lib.yaml
+features:
+  feature:
+    contacts: ["user@example.com"]
+    description: A very cool feature
+    variables:
+      enabled:
+        type: Boolean
+        description: It's a boolean!!
+        default: false

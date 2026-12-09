@@ -1,0 +1,40 @@
+objects:
+  AVeryComplicatedObject:
+    description: Lorem ipsum dolor sit amet.
+    fields:
+      enabled:
+        type: Boolean
+        description: Is the object enabled? Who can say.
+        default: false
+
+  UnusedObject:
+    no-lint: [UNUSED_TYPE]
+    description: Lorem ipsum dolor sit amet.
+    fields:
+      enabled:
+        type: Boolean
+        description: Is the object enabled? Who can say.
+        default: false
+
+enums:
+  MetaSyntacticVariable:
+    description: This is actually what these are called
+    variants:
+      foo:
+        description: This is not a terse description
+      bar:
+        description: This is not a terse description
+      baz:
+        description: This is not a terse description
+
+  UnusedEnum:
+    no-lint: [UNUSED_TYPE]
+    description: Lorem ipsum dolor sit amet.
+    variants:
+      a:
+        description: This is not a terse description
+      b:
+        description: This is not a terse description
+      c:
+        description: This is not a terse description
+

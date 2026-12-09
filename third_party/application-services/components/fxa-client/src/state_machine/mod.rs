@@ -30,7 +30,6 @@ impl FirefoxAccount {
         // Must run before transition() — side effects read `device_config`.
         self.handle_state_machine_initialization(&event)?;
 
-        let was_in_auth_issues = matches!(self.auth_state, FxaState::AuthIssues);
         let from_state = self.auth_state.clone();
 
         breadcrumb!("FxaStateMachine.process_event starting: {event}");
@@ -51,10 +50,16 @@ impl FirefoxAccount {
             }
         };
 
-        self.auth_state = new_state.clone();
-        if !was_in_auth_issues && matches!(new_state, FxaState::AuthIssues) {
+        if !matches!(self.auth_state, FxaState::AuthIssues)
+            && matches!(new_state, FxaState::AuthIssues)
+        {
             self.on_auth_issues();
+        } else if !matches!(self.auth_state, FxaState::Disconnected)
+            && matches!(new_state, FxaState::Disconnected)
+        {
+            self.on_disconnected();
         }
+        self.auth_state = new_state.clone();
         Ok(new_state)
     }
 

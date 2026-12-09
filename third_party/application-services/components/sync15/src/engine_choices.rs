@@ -41,3 +41,15 @@ impl EngineChoicesModel {
         }
     }
 }
+
+/// The account-wide engine choices, as recorded in `meta/global`,
+/// so apps using per-device choices can adopt them when desired.
+#[derive(Debug, Clone, Default, PartialEq, Eq, uniffi::Record)]
+pub struct AccountEngineChoices {
+    /// The engines in `meta/global`'s engines. Only engines this library
+    /// supports are included, so apps can declare them as their choices.
+    pub enabled: Vec<String>,
+    /// The engines in `meta/global`'s declined, which are also limited to the
+    /// engines this library supports.
+    pub declined: Vec<String>,
+}

@@ -93,6 +93,10 @@ impl CliFxa {
                         );
                         None
                     }
+                    AuthorizationStatus::Deleted => {
+                        crate::warn!("Account deleted");
+                        None
+                    }
                     AuthorizationStatus::Unknown => {
                         crate::warn!("FxA: could not verify authorization status; will attempt to use stored credentials");
                         Some(acct)
