@@ -4,58 +4,58 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-<?csp default-src chrome:; img-src chrome: moz-icon:; object-src 'none'; ?>
+<!DOCTYPE html>
 
-<!DOCTYPE window>
-
-<window id="contentAreaDownloadsView"
-        data-l10n-id="downloads-window"
-        xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
-        xmlns:html="http://www.w3.org/1999/xhtml">
-
-  <linkset>
-    <html:link rel="stylesheet" href="chrome://global/skin/global.css" />
-    <html:link
+<html id="contentAreaDownloadsView"
+      xmlns="http://www.w3.org/1999/xhtml">
+  <head>
+    <title data-l10n-id="about-downloads-title"></title>
+    <meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: moz-icon:; object-src 'none';" />
+    <link rel="stylesheet" href="chrome://global/skin/global.css" />
+    <link
       rel="stylesheet"
       href="chrome://browser/content/downloads/contentAreaDownloadsView.css"
     />
-    <html:link
+    <link
       rel="stylesheet"
       href="chrome://browser/skin/downloads/contentAreaDownloadsView.css"
     />
-    <html:link
+    <link
       rel="stylesheet"
       href="chrome://browser/content/downloads/downloads.css"
     />
-    <html:link
+    <link
       rel="stylesheet"
       href="chrome://browser/skin/downloads/allDownloadsView.css"
     />
 
-    <html:link rel="localization" href="toolkit/global/textActions.ftl"/>
-    <html:link rel="localization" href="browser/downloads.ftl" />
-  </linkset>
+    <link rel="localization" href="toolkit/global/textActions.ftl"/>
+    <link rel="localization" href="browser/downloads.ftl" />
 
-  <script src="chrome://global/content/globalOverlay.js"/>
-  <script src="chrome://browser/content/downloads/contentAreaDownloadsView.js"/>
-  <script src="chrome://browser/content/downloads/allDownloadsView.js"/>
-  <script src="chrome://global/content/contentAreaUtils.js"/>
-  <script src="chrome://global/content/editMenuOverlay.js"/>
+    <script src="chrome://global/content/globalOverlay.js"></script>
+    <script src="chrome://browser/content/downloads/contentAreaDownloadsView.js"></script>
+    <script src="chrome://browser/content/downloads/allDownloadsView.js"></script>
+    <script src="chrome://global/content/contentAreaUtils.js"></script>
+    <script src="chrome://global/content/editMenuOverlay.js"></script>
+  </head>
 
+  <body>
+    <box xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul">
 #include ../../../../toolkit/content/editMenuKeys.inc.xhtml
 #ifdef XP_MACOSX
-  <keyset id="editMenuKeysExtra">
-    <key id="key_delete2" keycode="VK_BACK" command="cmd_delete"/>
-  </keyset>
+      <keyset id="editMenuKeysExtra">
+        <key id="key_delete2" keycode="VK_BACK" command="cmd_delete"/>
+      </keyset>
 #endif
 
-  <richlistbox flex="1"
-               seltype="multiple"
-               id="downloadsListBox"
-               class="allDownloadsListBox"
-               context="downloadsContextMenu"/>
-  <description id="downloadsListEmptyDescription"
-               data-l10n-id="downloads-list-empty"/>
+      <richlistbox seltype="multiple"
+                   id="downloadsListBox"
+                   class="allDownloadsListBox"
+                   context="downloadsContextMenu"/>
+      <description id="downloadsListEmptyDescription"
+                   data-l10n-id="downloads-list-empty"/>
 #include downloadsCommands.inc.xhtml
 #include downloadsContextMenu.inc.xhtml
-</window>
+    </box>
+  </body>
+</html>

@@ -4,19 +4,27 @@
 
 @import url("chrome://global/skin/in-content/common.css");
 
+html,
+body {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
 #contentAreaDownloadsView {
+  flex: 1;
+  min-height: 0;
+  box-sizing: border-box;
   padding: var(--space-xlarge);
+}
+
+#downloadsListBox {
+  flex: 1;
 }
 
 #downloadsListBox:empty {
   border-color: transparent;
   background-color: transparent;
-}
-
-.downloadButton:not([disabled]):hover,
-.downloadButton:not([disabled]):hover:active {
-  background: transparent;
-  border: none;
 }
 
 #downloadsListEmptyDescription {

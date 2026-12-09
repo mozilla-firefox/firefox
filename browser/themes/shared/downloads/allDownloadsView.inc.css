@@ -40,58 +40,22 @@
 }
 
 .downloadButton {
-  appearance: none;
-  align-items: center;
-  background: transparent;
-  min-width: 0;
-  min-height: 0;
-  margin: 0;
-  border: none;
-  color: inherit;
   padding: 0 var(--space-medium);
 }
 
-.downloadButton > .button-box {
-  padding: var(--space-small);
-  border-radius: var(--border-radius-small);
-}
-
-.downloadButton > .button-box > .button-icon {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  margin: 0;
-  -moz-context-properties: fill;
-  fill: currentColor;
-}
-
-.downloadButton > .button-box > .button-text {
-  display: none;
-}
-
-.downloadButton:hover > .button-box {
-  background-color: color-mix(in srgb, currentColor 15%, transparent);
-}
-
-.downloadButton:hover:active > .button-box {
-  background-color: color-mix(in srgb, currentColor 30%, transparent);
-}
-
-/*** Button icons ***/
-
-.downloadIconCancel > .button-box > .button-icon {
-  list-style-image: url("chrome://global/skin/icons/close.svg");
-}
-
-.downloadIconShow > .button-box > .button-icon {
-  list-style-image: url("chrome://global/skin/icons/folder.svg");
-}
-
-@media (-moz-platform: macos) {
-  .downloadIconShow > .button-box > .button-icon {
-    list-style-image: url("chrome://global/skin/icons/search-glass.svg");
+@media not (forced-colors) {
+  .downloadButton::part(button) {
+    --button-background-color-ghost: transparent;
+    --button-background-color-ghost-hover: transparent;
+    --button-background-color-ghost-active: transparent;
+    color: inherit;
   }
-}
 
-.downloadIconRetry > .button-box > .button-icon {
-  list-style-image: url("chrome://global/skin/icons/reload.svg");
+  .downloadButton::part(button):hover {
+    background-color: color-mix(in srgb, currentColor 15%, transparent);
+  }
+
+  .downloadButton::part(button):hover:active {
+    background-color: color-mix(in srgb, currentColor 30%, transparent);
+  }
 }
