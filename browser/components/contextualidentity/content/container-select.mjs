@@ -34,15 +34,8 @@ export function containerOptions() {
  * supplies the moz-option children, see containerOptions.
  *
  * @tagname container-select
- * @property {string} site
- *   Host bound to the picked container. Without one the element only reports
- *   the choice through its change event.
  */
 export default class ContainerSelect extends MozSelect {
-  static properties = {
-    site: { type: String },
-  };
-
   // moz-select only watches the attributes it reads itself.
   #colorObserver = new MutationObserver(() => this.populateOptions());
 
@@ -53,12 +46,6 @@ export default class ContainerSelect extends MozSelect {
    * @type {?XULPopupElement}
    */
   #xulPanel = null;
-
-  constructor() {
-    super();
-    this.site = "";
-    this.addEventListener("change", () => this.#bindSite());
-  }
 
   /**
    * @type {MozSelect['firstUpdated']}
@@ -156,16 +143,6 @@ export default class ContainerSelect extends MozSelect {
       if (this.options[index]?.itemClass) {
         item.classList.add(this.options[index].itemClass);
       }
-    }
-  }
-
-  #bindSite() {
-    let userContextId = parseInt(this.value, 10);
-    if (this.site && userContextId) {
-      lazy.ContextualIdentityService.setSiteAssociation(
-        this.site,
-        userContextId
-      );
     }
   }
 }

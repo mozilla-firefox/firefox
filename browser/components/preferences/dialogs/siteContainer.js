@@ -11,6 +11,22 @@ const { containerOptions } = ChromeUtils.importESModule(
   { global: "current" }
 );
 
+const gEditedSite = window.arguments?.[0]?.site;
+
+// The association being edited, undefined when adding a new one.
+const gEditedAssociation =
+  gEditedSite &&
+  ContextualIdentityService.getSiteAssociations().find(
+    association => association.site === gEditedSite
+  );
+
+if (gEditedAssociation) {
+  document.l10n.setAttributes(
+    document.documentElement,
+    "containers-site-window-edit"
+  );
+}
+
 let gSiteInput;
 let gSiteError;
 let gContainerSelect;
@@ -93,6 +109,13 @@ function buildForm() {
     })
   );
 
+  if (gEditedAssociation) {
+    gSiteInput.value = Cc["@mozilla.org/network/idn-service;1"]
+      .getService(Ci.nsIIDNService)
+      .domainToDisplay(gEditedAssociation.site);
+    gContainerSelect.value = String(gEditedAssociation.userContextId);
+  }
+
   document
     .getElementById("siteContainerForm")
     .append(siteField, gContainerSelect);
@@ -102,6 +125,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   buildForm();
 
   let acceptButton = document.querySelector("dialog").getButton("accept");
+  acceptButton.disabled = !gSiteInput.value.trim();
   gSiteInput.addEventListener("input", () => {
     acceptButton.disabled = !gSiteInput.value.trim();
     setSiteError(null);
@@ -116,7 +140,8 @@ window.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
-    if (ContextualIdentityService.getSiteAssociation(site)) {
+    let renamed = site !== gEditedAssociation?.site;
+    if (renamed && ContextualIdentityService.getSiteAssociation(site)) {
       event.preventDefault();
       setSiteError("containers-site-duplicate-error");
       gSiteInput.focus();
@@ -125,8 +150,13 @@ window.addEventListener("DOMContentLoaded", async () => {
 
     ContextualIdentityService.setSiteAssociation(
       site,
-      parseInt(gContainerSelect.value, 10)
+      parseInt(gContainerSelect.value, 10),
+      gEditedAssociation?.includeSubdomains
     );
+
+    if (gEditedAssociation && renamed) {
+      ContextualIdentityService.removeSiteAssociation(gEditedAssociation.site);
+    }
   });
 
   await gSiteInput.updateComplete;

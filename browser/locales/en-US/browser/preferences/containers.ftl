@@ -29,6 +29,8 @@ containers-dialog2 =
 
 containers-site-window =
     .title = Add Website
+containers-site-window-edit =
+    .title = Edit Website
 
 containers-site-label =
     .label = Website

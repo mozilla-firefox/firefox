@@ -1154,9 +1154,13 @@ setting-pane[onsearchpane] {
 #site-containers-list {
   --box-group-max-height: 500px;
 
-  container-select {
-    --select-min-width: 10em;
-    --select-max-width: 10em;
+  .site-container-badge {
+    overflow-wrap: anywhere;
+    --icon-color: var(--identity-icon-color);
+
+    @media -moz-pref("browser.nova.enabled") {
+      --icon-color: var(--identity-color);
+    }
   }
 }
 
