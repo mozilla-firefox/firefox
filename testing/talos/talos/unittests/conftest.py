@@ -10,17 +10,16 @@ import tempfile
 
 import pytest
 
-here = os.path.realpath(__file__)
-__TESTS_DIR = pathlib.Path(here).parent.parent / "tests"
+__TESTS_DIR = pathlib.Path(__file__).resolve().parent.parent / "tests"
 
 
 def remove_develop_files(starting_dir=__TESTS_DIR):
     for file_name in os.listdir(starting_dir):
         file_path = pathlib.Path(starting_dir, file_name)
 
-        if file_name.endswith(".develop") and os.path.isfile(file_path):
+        if file_name.endswith(".develop") and file_path.is_file():
             os.remove(file_path)
-        elif os.path.isdir(file_path):
+        elif file_path.is_dir():
             remove_develop_files(file_path)
 
 

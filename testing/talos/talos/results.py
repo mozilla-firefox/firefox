@@ -11,7 +11,6 @@ see https://wiki.mozilla.org/Buildbot/Talos/DataFormat
 
 import csv
 import json
-import os
 import re
 from pathlib import Path
 
@@ -50,7 +49,7 @@ class TalosResults:
             try:
                 _output = output.GraphserverOutput(self)
                 results = _output()
-                _output.output(f"file://{Path(os.getcwd(), 'results.out')}", results)
+                _output.output(f"file://{Path.cwd() / 'results.out'}", results)
             except Exception:
                 pass
             fail_msg = str(e).replace("\n", "\nRETURN:")
@@ -533,8 +532,7 @@ class BrowserLogResults:
 
         # we want to measure mtio on xperf runs.
         # this will be shoved into the xperf results as we ignore those
-        SCRIPT_DIR = os.path.realpath(Path(__file__).parent)
-        filename = Path(SCRIPT_DIR, "mainthread_io.json")
+        filename = Path(__file__).resolve().parent / "mainthread_io.json"
         try:
             contents = open(filename).read()
             counter_results.setdefault("mainthreadio", []).append(contents)

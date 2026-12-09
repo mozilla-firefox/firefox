@@ -25,8 +25,12 @@ def run_session_restore_analysis(debug=False, **kwargs):
         if r not in kwargs:
             raise xtalos.XTalosError(f"{r} required")
 
-    base, ext = os.path.splitext(kwargs["outputFile"])
-    final_output_file = f"{base}_session_restore_stats{ext}"
+    output_path = Path(kwargs["outputFile"])
+    final_output_file = str(
+        output_path.with_name(
+            f"{output_path.stem}_session_restore_stats{output_path.suffix}"
+        )
+    )
 
     output = "time_to_session_store_window_restored_ms\n"
 

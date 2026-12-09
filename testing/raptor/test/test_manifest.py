@@ -892,9 +892,7 @@ def test_get_raptor_test_list_live_sites_youtube_and_hero(tmp_path, create_args)
     assert test_list[0]["page_timeout"] == 1000 * manifest.LIVE_SITE_TIMEOUT_MULTIPLIER
     assert test_list[0]["measure"] == ["fcp"]
     assert "hero" not in test_list[0]
-    assert os.path.exists(
-        os.path.join(str(tmp_path), "json", "raptor-youtube-playback-h264-live.json")
-    )
+    assert (tmp_path / "json" / "raptor-youtube-playback-h264-live.json").exists()
 
 
 def test_get_raptor_test_list_playback_pageset_transformed(tmp_path, create_args):

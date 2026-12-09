@@ -2,15 +2,15 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import os
 import sys
 from argparse import Namespace
+from pathlib import Path
 
 import mozunit
 import pytest
 
-here = os.path.abspath(os.path.dirname(__file__))
-raptor_dir = os.path.join(os.path.dirname(here), "raptor")
+here = str(Path(__file__).absolute().parent)
+raptor_dir = str(Path(here).parent / "raptor")
 sys.path.insert(0, raptor_dir)
 
 import base_python_support

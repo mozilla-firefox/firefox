@@ -19,7 +19,7 @@ from marionette_driver.errors import JavascriptException, ScriptTimeoutException
 from marionette_driver.keys import Keys
 from marionette_harness import MarionetteTestCase
 
-AWSY_PATH = str(Path(os.path.realpath(__file__)).parent.parent)
+AWSY_PATH = str(Path(__file__).resolve().parent.parent)
 if AWSY_PATH not in sys.path:
     sys.path.append(AWSY_PATH)
 
@@ -124,8 +124,8 @@ class AwsyTestCase(MarionetteTestCase):
             # copy it to moz upload dir if set
             if "MOZ_UPLOAD_DIR" in os.environ:
                 for name in os.listdir(self._resultsDir):
-                    file = str(Path(self._resultsDir, name))
-                    if os.path.isfile(file):
+                    file = Path(self._resultsDir, name)
+                    if file.is_file():
                         shutil.copy2(file, os.environ["MOZ_UPLOAD_DIR"])
 
     def cleanup_dmd(self):
@@ -273,7 +273,7 @@ class AwsyTestCase(MarionetteTestCase):
                 # The memory reports never finished.
                 self.logger.error("Incomplete memory reports leftover.")
                 for f in incomplete:
-                    os.remove(Path(tmpdir, f))
+                    Path(tmpdir, f).unlink()
 
         except JavascriptException as e:
             self.logger.error(f"DMD JavaScript error: {e}")

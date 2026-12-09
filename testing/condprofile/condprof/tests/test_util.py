@@ -6,6 +6,7 @@ import json
 import re
 import sys
 import types
+from pathlib import Path
 from unittest import mock
 
 import mozunit
@@ -467,8 +468,8 @@ def test_base_env_stores_args_and_abstract_methods_raise(tmp_path):
 
 def test_base_env_temporary_profile():
     env = util.BaseEnv(None, None, None, None, None)
-    assert util.os.path.basename(env.profile) == "profile"
-    util.shutil.rmtree(util.os.path.dirname(env.profile))
+    assert Path(env.profile).name == "profile"
+    util.shutil.rmtree(Path(env.profile).parent)
 
 
 def test_get_tc_secret_outside_taskcluster():

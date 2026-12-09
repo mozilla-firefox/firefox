@@ -6,7 +6,7 @@ from pathlib import Path
 from mozperftest.test.browsertime import add_option, add_options
 
 sites = Path(__file__).parent / "sites.txt"
-with open(sites) as f:
+with sites.open() as f:
     sites = [site for site in f.read().split("\n") if site.strip()]
 
 

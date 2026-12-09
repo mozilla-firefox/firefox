@@ -87,7 +87,7 @@ class Runner:
 
         logger.info(os.environ)
         if self.archive:
-            self.archive = os.path.abspath(self.archive)
+            self.archive = os.path.abspath(self.archive)  # noqa: PTH100
             logger.info(f"Archives directory is {self.archive}")
             Path(self.archive).mkdir(parents=True, exist_ok=True)
 

@@ -171,7 +171,7 @@ def get_profile(
         download_dir = tempfile.mkdtemp()
     else:
         # using a cache dir in the user home dir
-        download_dir = os.path.expanduser(CONDPROF_CACHE)
+        download_dir = str(Path(CONDPROF_CACHE).expanduser())
         Path(download_dir).mkdir(parents=True, exist_ok=True)
 
     downloaded_archive = str(Path(download_dir, filename))

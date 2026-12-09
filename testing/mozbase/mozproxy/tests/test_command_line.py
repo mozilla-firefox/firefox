@@ -31,10 +31,10 @@ def _install_package(virtualenv_manager, package):
     req.check_if_exists(use_user_site=False)
     # already installed, check if it's in our venv
     if req.satisfied_by is not None:
-        venv_site_lib = os.path.abspath(
-            os.path.join(virtualenv_manager.bin_path, "..", "lib")
+        venv_site_lib = os.path.abspath(  # noqa: PTH100
+            os.path.join(virtualenv_manager.bin_path, "..", "lib")  # noqa: PTH118
         )
-        site_packages = os.path.abspath(req.satisfied_by.location)
+        site_packages = os.path.abspath(req.satisfied_by.location)  # noqa: PTH100
         if site_packages.startswith(venv_site_lib):
             # already installed in this venv, we can skip
             return
@@ -202,7 +202,7 @@ def test_run_record(tmp_path):
     finally:
         record_file = here / "files" / "record.zip"
         if record_file.exists():
-            os.remove(record_file)
+            record_file.unlink()
 
 
 def test_run_playback(tmp_path):

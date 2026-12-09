@@ -154,10 +154,10 @@ def tooltool_download(manifest, run_local, raptor_dir):
 
 
 def archive_type(path):
-    filename, extension = os.path.splitext(path)
-    filename, extension2 = os.path.splitext(filename)
-    if extension2 != "":
-        extension = extension2
+    suffixes = Path(path).suffixes
+    extension = suffixes[-1] if suffixes else ""
+    if len(suffixes) > 1:
+        extension = suffixes[-2]
     if extension == ".tar":
         return "tar"
     elif extension == ".zip":
@@ -171,7 +171,7 @@ def extract_archive(path, dest_dir, typ):
     # Resolve paths to absolute variants.
     path = Path(path).absolute()
     dest_dir = Path(dest_dir).absolute()
-    suffix = os.path.splitext(path)[-1]
+    suffix = path.suffix
 
     # We pipe input to the decompressor program so that we can apply
     # custom decompressors that the program may not know about.

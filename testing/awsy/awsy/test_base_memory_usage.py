@@ -2,11 +2,10 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import os
 import sys
 from pathlib import Path
 
-AWSY_PATH = str(Path(os.path.realpath(__file__)).parent.parent)
+AWSY_PATH = str(Path(__file__).resolve().parent.parent)
 if AWSY_PATH not in sys.path:
     sys.path.append(AWSY_PATH)
 

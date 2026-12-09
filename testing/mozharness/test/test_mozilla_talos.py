@@ -112,16 +112,16 @@ def test_query_talos_json_config_reads_file(make_talos, tmp_path):
     t.talos_path = str(write_suites(tmp_path).parent)
     config = t.query_talos_json_config()
     assert config == SUITES
-    assert t.talos_json == os.path.join(t.talos_path, "talos.json")
+    assert t.talos_json == str(Path(t.talos_path, "talos.json"))
     assert t.query_talos_json_config() is config
 
 
 def test_split_and_merge_paths(make_talos):
     t = make_talos()
-    assert t.split_path(os.path.join("a", "b", "c")) == ["a", "b", "c"]
-    absolute = t.split_path(os.path.abspath(os.path.join("x", "y")))
+    assert t.split_path(str(Path("a", "b", "c"))) == ["a", "b", "c"]
+    absolute = t.split_path(str(Path("x", "y").absolute()))
     assert absolute[-2:] == ["x", "y"]
-    assert os.path.isabs(absolute[0])
+    assert Path(absolute[0]).is_absolute()
     assert t.merge_paths(["a", "b", "c"], ["..", "..", "d"]) == ["a", "d"]
     assert t.make_talos_domain("www.example.com") == "www.example.com-talos"
 
@@ -306,13 +306,13 @@ def test_talos_options_disable_fission_flag(make_talos):
 
 def make_zip_fetcher(t, files):
     def fetch(manifest, output_dir, cache):
-        assert os.path.isabs(manifest)
+        assert Path(manifest).is_absolute()
 
     def unzip(archive, dest):
-        root = os.path.join(dest, os.path.basename(archive)[: -len(".zip")])
+        root = Path(dest, Path(archive).stem)
         for name, content in files.items():
-            path = os.path.join(root, name)
-            os.makedirs(os.path.dirname(path), exist_ok=True)
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
             with open(path, "w") as f:
                 f.write(content)
 
@@ -657,8 +657,8 @@ def test_run_tests_production_success(runner, tmp_path):
     assert env["PYTHONPATH"] == t.talos_path
     assert env["MOZ_DEVELOPER_REPO_DIR"] == "/repo"
     assert "MOZ_DEVELOPER_OBJ_DIR" not in env
-    assert os.path.isdir(upload)
-    with open(os.path.join(upload, "perfherder-data.json")) as f:
+    assert Path(upload).is_dir()
+    with open(Path(upload, "perfherder-data.json")) as f:
         assert json.load(f) == {"framework": {}}
     t.record_status.assert_called_once_with(TBPL_SUCCESS, level=INFO)
 
@@ -683,9 +683,9 @@ def test_run_tests_local_omits_upload_env_and_uses_obj_dir(
     assert env["MOZ_DEVELOPER_OBJ_DIR"] == "/obj"
     assert env["PYTHONPATH"] == t.talos_path + os.pathsep + "existing"
     assert "MINIDUMP_STACKWALK" not in env
-    assert not os.path.exists(
+    assert not (
         tmp_path / "build" / "blobber_upload_dir" / "perfherder-data.json"
-    )
+    ).exists()
     t.record_status.assert_called_once_with(TBPL_SUCCESS, level=INFO)
 
 

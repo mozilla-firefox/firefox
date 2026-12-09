@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import json
-import os
+from pathlib import Path
 
 import mozunit
 import pytest
@@ -107,7 +107,7 @@ def test_generate_config_with_xperf_providers(browser_config, capsys):
     assert written["xperf_user_providers"] == ["Mozilla Generic Provider"]
     assert written["xperf_stackwalk"] == ["FileCreate"]
     assert written["processID"] == 42
-    assert written["approot"] == os.path.dirname(browser_config["browser_path"])
+    assert written["approot"] == str(Path(browser_config["browser_path"]).parent)
     assert "extending with xperf!" in capsys.readouterr().out
 
 

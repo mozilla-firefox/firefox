@@ -12,7 +12,7 @@ import mozunit
 import pytest
 
 sys.modules.setdefault(
-    "xdg", types.SimpleNamespace(xdg_config_home=lambda: os.path.expanduser("~"))
+    "xdg", types.SimpleNamespace(xdg_config_home=lambda: str(Path("~").expanduser()))
 )
 
 from talos import cmanager_base, utils  # noqa: E402
@@ -259,7 +259,9 @@ def test_run_tests_configures_browser_and_test_then_reports_success(env, capsys)
     env.webserver.assert_called_once_with("127.0.0.1:8000")
     env.webserver.return_value.start.assert_called_once_with()
     env.webserver.return_value.stop.assert_called_once_with()
-    env.output.assert_called_once_with({"output_urls": [os.path.abspath("local.json")]})
+    env.output.assert_called_once_with({
+        "output_urls": [str(Path("local.json").absolute())]
+    })
     assert "Thanks for running Talos locally" in capsys.readouterr().out
     env.log.test_end.assert_called_once_with("t1", status="OK")
 

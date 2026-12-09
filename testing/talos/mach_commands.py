@@ -6,7 +6,6 @@
 
 import json
 import logging
-import os
 import socket
 import sys
 from pathlib import Path
@@ -15,7 +14,7 @@ from mach.decorators import Command
 from mach.util import get_state_dir
 from mozbuild.base import BinaryNotFoundException, MozbuildObject
 
-HERE = str(Path(os.path.realpath(__file__)).parent)
+HERE = str(Path(__file__).resolve().parent)
 
 
 class TalosRunner(MozbuildObject):
@@ -159,11 +158,10 @@ def setup_toolchain_artifacts(args, command_context):
     local_task_id = None
     state_dir = get_state_dir()
     pdfs_dir = Path(state_dir, "talos-pdfs")
-    if os.path.isdir(pdfs_dir):
+    if pdfs_dir.is_dir():
         task_id_path = pdfs_dir / "task-id.txt"
-        if os.path.isfile(task_id_path):
-            with open(task_id_path) as f:
-                local_task_id = f.read().strip()
+        if task_id_path.is_file():
+            local_task_id = task_id_path.read_text().strip()
 
     if task_id and local_task_id == task_id:
         return

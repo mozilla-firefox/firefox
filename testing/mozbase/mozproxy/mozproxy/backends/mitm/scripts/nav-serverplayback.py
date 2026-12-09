@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import os
 import traceback
 import urllib
 from collections import Counter, defaultdict
@@ -205,7 +204,7 @@ class AltServerPlayback:
                 # log and continue. mitmproxy still raises if zero flows load.
                 logger.error("replay.load: failed to read %s: %s", path, e)
                 continue
-            origin = os.path.basename(Path(path).parent) or os.path.basename(path)
+            origin = Path(path).parent.name or Path(path).name
             http_count = 0
             for f in file_flows:
                 if isinstance(f, http.HTTPFlow):

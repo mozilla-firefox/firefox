@@ -918,7 +918,7 @@ class XPerfFile:
         self.xperf_path = xperf_path
 
         if "etlfile" in kwargs:
-            self.etlfile = os.path.abspath(kwargs["etlfile"])
+            self.etlfile = os.path.abspath(kwargs["etlfile"])  # noqa: PTH100
         elif "etluser" in kwargs and "etlkernel" in kwargs:
             self.etlfile = self.etl_merge_user_kernel(**kwargs)
         elif "csvfile" not in kwargs:
@@ -926,12 +926,12 @@ class XPerfFile:
 
         if self.etlfile:
             try:
-                self.csvout = os.path.abspath(kwargs["csvout"])
+                self.csvout = os.path.abspath(kwargs["csvout"])  # noqa: PTH100
             except KeyError:
                 pass
             self.csvfile = self.etl2csv()
         else:
-            self.csvfile = os.path.abspath(kwargs["csvfile"])
+            self.csvfile = os.path.abspath(kwargs["csvfile"])  # noqa: PTH100
 
         try:
             self.keepcsv = kwargs["keepcsv"]
@@ -961,10 +961,9 @@ class XPerfFile:
         raise Exception("Cannot find xperf")
 
     def etl_merge_user_kernel(self, **kwargs):
-        user = os.path.abspath(kwargs["etluser"])
-        kernel = os.path.abspath(kwargs["etlkernel"])
-        (base, leaf) = os.path.split(user)
-        merged = str(Path(base, "merged.etl"))
+        user = os.path.abspath(kwargs["etluser"])  # noqa: PTH100
+        kernel = os.path.abspath(kwargs["etlkernel"])  # noqa: PTH100
+        merged = str(Path(user).parent / "merged.etl")
 
         xperf_cmd = [self.get_xperf_path(), "-merge", user, kernel, merged]
         if self.debug:
@@ -976,9 +975,7 @@ class XPerfFile:
         if self.csvout:
             abs_csv_name = self.csvout
         else:
-            (base, leaf) = os.path.split(self.etlfile)
-            (leaf, ext) = os.path.splitext(leaf)
-            abs_csv_name = str(Path(base, f"{leaf}.csv"))
+            abs_csv_name = str(Path(self.etlfile).with_suffix(".csv"))
 
         xperf_cmd = [self.get_xperf_path(), "-i", self.etlfile, "-o", abs_csv_name]
         if self.debug:
@@ -1149,8 +1146,7 @@ if __name__ == "__main__":
                 print(f"Results: [{attr.get_results()!r}]")
 
             def test_filter_exclude_dll(file):
-                (base, ext) = os.path.splitext(file)
-                return ext.lower() != ".dll"
+                return Path(file).suffix.lower() != ".dll"
 
             myfilters = {XPerfEvent.EVENT_FILE_NAME: test_filter_exclude_dll}
 

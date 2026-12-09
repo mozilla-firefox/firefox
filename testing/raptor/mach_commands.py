@@ -19,7 +19,7 @@ from mach.util import get_state_dir
 from mozbuild.base import BinaryNotFoundException, MozbuildObject
 from mozbuild.base import MachCommandConditions as Conditions
 
-HERE = str(Path(os.path.realpath(__file__)).parent)
+HERE = str(Path(__file__).resolve().parent)
 
 ANDROID_BROWSERS = ["geckoview", "refbrow", "fenix", "chrome-m", "cstm-car-m"]
 
@@ -333,7 +333,7 @@ def setup_node(command_context):
         # before installing. Otherwise, it gets installed in the
         # top level of the repo (or the current working directory).
         cur_dir = os.getcwd()
-        os.chdir(cache_path)
+        os.chdir(str(cache_path))
         artifact_toolchain(
             command_context,
             verbose=False,
@@ -380,8 +380,8 @@ def run_raptor(command_context, **kwargs):
     # mozharness changes the working directory, so resolve a relative
     # desktop binary path now.
     binary = kwargs.get("binary")
-    if not is_android and binary and os.path.exists(binary):
-        kwargs["binary"] = os.path.abspath(binary)
+    if not is_android and binary and Path(binary).exists():
+        kwargs["binary"] = str(Path(binary).absolute())
 
     if is_android:
         from mozrunner.devices.android_device import (

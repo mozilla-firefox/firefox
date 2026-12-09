@@ -79,7 +79,7 @@ class TTest:
 
         # add the mainthread_io to the environment variable, as defined
         # in test.py configs
-        here = Path(os.path.realpath(__file__)).parent
+        here = Path(__file__).resolve().parent
         if test_config["mainthread"]:
             mainthread_io = here / "mainthread_io.log"
             setup.env["MOZ_MAIN_THREAD_IO_LOG"] = str(mainthread_io)

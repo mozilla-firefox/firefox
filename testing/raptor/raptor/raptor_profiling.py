@@ -18,7 +18,7 @@ import mozfile
 from logger.logger import RaptorLogger
 from mozgeckoprofiler import source_path_mapping_args
 
-here = Path(os.path.realpath(__file__)).parent
+here = Path(__file__).resolve().parent
 LOG = RaptorLogger(component="raptor-profiling")
 import tempfile
 
@@ -64,7 +64,8 @@ def _profile_archive_paths(test_config, profiles, suffixes=None):
     for profile_info, base_archive_path in zip(profiles, archive_paths):
         path_in_zip = base_archive_path
         if has_collisions:
-            folder_name, profile_name = os.path.split(base_archive_path)
+            folder_name = str(Path(base_archive_path).parent)
+            profile_name = Path(base_archive_path).name
             alias = Path(profile_info["path"]).parent.parent.name
             path_in_zip = str(Path(folder_name, alias, profile_name))
             dedup_index = 2
@@ -140,20 +141,21 @@ class RaptorProfiling:
             # if they exist from a chimera test
             results = {"main": None, "cold": None, "warm": None}
             profiling_dir = Path(topdir, "profiling")
-            result_dir = profiling_dir if self._is_extra_profiler_run else topdir
+            result_dir = profiling_dir if self._is_extra_profiler_run else Path(topdir)
 
-            if not os.path.isdir(result_dir):
+            if not result_dir.is_dir():
                 # Result directory not found. Return early. Caller will decide
                 # if this should throw an error or not.
                 LOG.info("Could not find the result directory.")
                 return []
-            for filename in os.listdir(result_dir):
+            for entry in result_dir.iterdir():
+                filename = entry.name
                 if filename == "browsertime.json":
-                    results["main"] = str(Path(result_dir, filename))
+                    results["main"] = entry
                 elif filename == "cold-browsertime.json":
-                    results["cold"] = str(Path(result_dir, filename))
+                    results["cold"] = entry
                 elif filename == "warm-browsertime.json":
-                    results["warm"] = str(Path(result_dir, filename))
+                    results["warm"] = entry
                 if all(results.values()):
                     break
 
@@ -207,7 +209,7 @@ class RaptorProfiling:
                             self.profile_entry_string
                         ]:
                             res.append({
-                                "path": str(Path(results_dir, rel_profile_path)),
+                                "path": str(results_dir / rel_profile_path),
                                 "type": testtype,
                             })
                     except KeyError:
@@ -218,9 +220,9 @@ class RaptorProfiling:
         else:
             # Legacy non-browsertime path (browsertime is always used now):
             # profiles are read from the self.temp_profile_dir directory
-            for profile in os.listdir(self.temp_profile_dir):
+            for profile in Path(self.temp_profile_dir).iterdir():
                 res.append({
-                    "path": str(Path(self.temp_profile_dir, profile)),
+                    "path": str(profile),
                     "type": __get_test_type(),
                 })
 

@@ -16,10 +16,8 @@ class RecordingFile:
     def __init__(self, path_to_zip_file):
         self._recording_zip_path = path_to_zip_file
 
-        self._base_name = os.path.splitext(os.path.basename(self._recording_zip_path))[
-            0
-        ]
-        if not os.path.splitext(path_to_zip_file)[1] == ".zip":
+        self._base_name = Path(self._recording_zip_path).stem
+        if Path(path_to_zip_file).suffix != ".zip":
             LOG.error(
                 "Wrong file type! The provided recording should be a zip file. %s"
                 % path_to_zip_file
@@ -37,7 +35,7 @@ class RecordingFile:
                 "The recording dir already exists! Resetting the existing dir and data."
             )
             shutil.rmtree(self._tempdir)
-        os.mkdir(self._tempdir)
+        self._tempdir.mkdir()
 
         self._metadata_path = self._get_temp_path("metadata.json")
         self._recording = self._get_temp_path("dump.mp")
@@ -77,19 +75,19 @@ class RecordingFile:
                 if tmp_file.startswith("mitm_netlocs_"):
                     LOG.info("Renaming %s to netlocs.json file" % tmp_file)
                     os.rename(
-                        self._get_temp_path("%s.json" % os.path.splitext(tmp_file)[0]),
+                        self._get_temp_path(f"{Path(tmp_file).stem}.json"),
                         self._get_temp_path("netlocs.json"),
                     )
                 else:
                     LOG.info("Renaming %s to metadata.json file" % tmp_file)
                     os.rename(
-                        self._get_temp_path("%s.json" % os.path.splitext(tmp_file)[0]),
+                        self._get_temp_path(f"{Path(tmp_file).stem}.json"),
                         self._get_temp_path("metadata.json"),
                     )
             elif tmp_file.endswith(".png"):
                 LOG.info("Renaming %s to screenshot.png file" % tmp_file)
                 os.rename(
-                    self._get_temp_path("%s.png" % os.path.splitext(tmp_file)[0]),
+                    self._get_temp_path(f"{Path(tmp_file).stem}.png"),
                     self._get_temp_path("screenshot.png"),
                 )
 
@@ -136,7 +134,7 @@ class RecordingFile:
         # Adds file to Zip
         if Path(path).exists():
             copyfile(path, self._tempdir)
-            self._metadata["content"].append(os.path.basename(path))
+            self._metadata["content"].append(Path(path).name)
         else:
             LOG.error("Target file %s does not exist!!" % path)
             raise Exception("File does not exist!!!")

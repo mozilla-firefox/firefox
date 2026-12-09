@@ -98,7 +98,7 @@ def test_browsertime_profiling(mock_log_info, mock_log_critical):
             names = arc.namelist()
             assert len(names) == 1, f"Expected one profile, got {names}"
             name = names[0]
-            assert os.path.basename(name).startswith("page-cycle-1."), (
+            assert Path(name).name.startswith("page-cycle-1."), (
                 f"Unexpected profile name {name}"
             )
             # The extension has to state the profile's real compression; samply

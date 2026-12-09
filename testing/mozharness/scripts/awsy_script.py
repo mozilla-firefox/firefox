@@ -171,8 +171,8 @@ class AWSY(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
             #   Name.app/Contents/Resources/dmd.py
             dmd_py_lib_dir = str(Path(dmd_py_lib_dir, "../Resources"))
 
-        dmd_path = str(Path(dmd_py_lib_dir, "dmd.py"))
-        if self.config["dmd"] and os.path.isfile(dmd_path):
+        dmd_path = Path(dmd_py_lib_dir, "dmd.py")
+        if self.config["dmd"] and dmd_path.is_file():
             dmd_enabled = True
             runtime_testvars["dmd"] = True
 
@@ -236,7 +236,7 @@ class AWSY(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         cmd.append(test_file)
 
         env["MOZ_UPLOAD_DIR"] = dirs["abs_blob_upload_dir"]
-        if not os.path.isdir(env["MOZ_UPLOAD_DIR"]):
+        if not Path(env["MOZ_UPLOAD_DIR"]).is_dir():
             self.mkdir_p(env["MOZ_UPLOAD_DIR"])
         if self.query_minidump_stackwalk():
             env["MINIDUMP_STACKWALK"] = self.minidump_stackwalk_path

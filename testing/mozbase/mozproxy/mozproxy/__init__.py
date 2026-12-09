@@ -8,10 +8,10 @@ from pathlib import Path
 
 
 def path_join(*args):
-    return os.path.abspath(Path(*args))
+    return os.path.abspath(Path(*args))  # noqa: PTH100
 
 
-mozproxy_src_dir = str(Path(os.path.realpath(__file__)).parent)
+mozproxy_src_dir = str(Path(__file__).resolve().parent)
 mozproxy_dir = path_join(mozproxy_src_dir, "..")
 mozbase_dir = path_join(mozproxy_dir, "..")
 

@@ -74,7 +74,7 @@ def run_awsy(command_context, tests, binary=None, **kwargs):
         runtime_testvars["webRootDir"] = str(web_root_dir)
     else:
         web_root_dir = runtime_testvars["webRootDir"]
-        awsy_tests_dir = Path(os.path.dirname(web_root_dir))
+        awsy_tests_dir = Path(os.path.dirname(web_root_dir))  # noqa: PTH120
 
     if "resultsDir" not in runtime_testvars:
         runtime_testvars["resultsDir"] = str(awsy_tests_dir / "results")
@@ -82,8 +82,7 @@ def run_awsy(command_context, tests, binary=None, **kwargs):
     runtime_testvars["bin"] = binary
     runtime_testvars["run_local"] = True
 
-    if not os.path.isdir(runtime_testvars["resultsDir"]):
-        os.makedirs(runtime_testvars["resultsDir"])
+    Path(runtime_testvars["resultsDir"]).mkdir(parents=True, exist_ok=True)
 
     runtime_testvars_path = str(awsy_tests_dir / "runtime-testvars.json")
     # If '--testvars' was not specified use the same defaults as CI.

@@ -1,14 +1,14 @@
-import os
 import sys
 from argparse import Namespace
+from pathlib import Path
 from unittest import mock
 
 import mozunit
 import pytest
 
-here = os.path.abspath(os.path.dirname(__file__))
-raptor_dir = os.path.join(os.path.dirname(here), "raptor")
-support_dir = os.path.join(os.path.dirname(here), "browsertime", "support-scripts")
+here = str(Path(__file__).absolute().parent)
+raptor_dir = str(Path(here).parent / "raptor")
+support_dir = str(Path(here).parent / "browsertime" / "support-scripts")
 sys.path.insert(0, raptor_dir)
 sys.path.insert(0, support_dir)
 

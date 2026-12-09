@@ -4,7 +4,6 @@
 
 """Utility functions for Talos"""
 
-import os
 import platform
 import re
 import string
@@ -21,7 +20,7 @@ except ModuleNotFoundError:
     LOG = stdout
 
 # directory of this file for use with interpolate()
-here = str(Path(os.path.realpath(__file__)).parent)
+here = str(Path(__file__).resolve().parent)
 
 
 class Timer:

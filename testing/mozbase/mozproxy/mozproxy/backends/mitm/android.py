@@ -62,7 +62,7 @@ class MitmproxyAndroid(Mitmproxy):
             # when running locally, it is found in the Firefox desktop build (..obj../dist/bin)
             self.certutil_path = str(Path(os.environ["MOZ_HOST_BIN"], "certutil"))
             if not (
-                os.path.isfile(self.certutil_path)
+                Path(self.certutil_path).is_file()
                 and os.access(self.certutil_path, os.X_OK)
             ):
                 raise Exception(
@@ -120,7 +120,7 @@ class MitmproxyAndroid(Mitmproxy):
 
         bin_suffix = mozinfo.info.get("bin_suffix", "")
         self.certutil_path = str(Path(self.certutil_path, "certutil" + bin_suffix))
-        if os.path.isfile(self.certutil_path):
+        if Path(self.certutil_path).is_file():
             LOG.info("certutil is found at: %s" % self.certutil_path)
         else:
             raise Exception("unable to find certutil at %s" % self.certutil_path)

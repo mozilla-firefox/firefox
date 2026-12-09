@@ -242,10 +242,7 @@ class AlternateServerPlayback:
             "replay-confidence": int(replay_confidence * 100),
             "recording-proportion-used": int(recording_proportion_used * 100),
         }
-        file_name = (
-            "mitm_netlocs_%s.json"
-            % os.path.splitext(os.path.basename(ctx.options.server_replay_files[0]))[0]
-        )
+        file_name = f"mitm_netlocs_{Path(ctx.options.server_replay_files[0]).stem}.json"
         path = os.path.normpath(Path(ctx.options.upload_dir, file_name))
         try:
             with open(path, "w") as f:

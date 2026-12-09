@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import json
-import os
+from pathlib import Path
 
 import mozunit
 import pytest
@@ -12,15 +12,13 @@ from condprof import customization
 
 
 def test_get_customizations_lists_bundled_files():
-    names = sorted(
-        os.path.basename(path) for path in customization.get_customizations()
-    )
+    names = sorted(Path(path).name for path in customization.get_customizations())
     assert names == ["default.json", "webext.json", "youtube.json"]
 
 
 def test_find_customization_by_name():
-    assert customization.find_customization("default") == os.path.join(
-        customization.HERE, "default.json"
+    assert customization.find_customization("default") == str(
+        Path(customization.HERE, "default.json")
     )
     assert customization.find_customization("missing") is None
 

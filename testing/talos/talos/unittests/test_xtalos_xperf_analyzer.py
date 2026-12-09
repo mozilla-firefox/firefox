@@ -3,6 +3,7 @@ import io
 import os
 import runpy
 import sys
+from pathlib import Path
 from unittest import mock
 
 import mozunit
@@ -470,7 +471,7 @@ def test_xperf_file_csv_input_is_kept(tmp_path):
     csv_path = tmp_path / "kept.csv"
     csv_path.write_text(HEADER)
     xperf = XPerfFile(csvfile=str(csv_path))
-    assert xperf.csvfile == os.path.abspath(str(csv_path))
+    assert xperf.csvfile == str(csv_path.absolute())
     assert xperf.keepcsv is True
     with xperf as entered:
         assert entered is xperf
@@ -489,14 +490,14 @@ def test_xperf_file_load_without_csv(tmp_path):
 
 def test_xperf_file_etl_converts_and_removes_csv(tmp_path, capsys):
     etl = tmp_path / "trace.etl"
-    expected_csv = os.path.join(str(tmp_path), "trace.csv")
+    expected_csv = str(tmp_path / "trace.csv")
     with mock.patch.object(xperf_analyzer.subprocess, "call") as call:
         xperf = XPerfFile(xperf_path="xperf.exe", debug=True, etlfile=str(etl))
 
     call.assert_called_once_with([
         "xperf.exe",
         "-i",
-        os.path.abspath(str(etl)),
+        str(etl.absolute()),
         "-o",
         expected_csv,
     ])
@@ -508,7 +509,7 @@ def test_xperf_file_etl_converts_and_removes_csv(tmp_path, capsys):
         f.write(HEADER)
     with xperf:
         pass
-    assert not os.path.exists(expected_csv)
+    assert not Path(expected_csv).exists()
 
 
 def test_xperf_file_etl_with_csvout_and_keepcsv(tmp_path):
@@ -518,8 +519,8 @@ def test_xperf_file_etl_with_csvout_and_keepcsv(tmp_path):
         xperf = XPerfFile(
             xperf_path="xperf.exe", etlfile=str(etl), csvout=str(out), keepcsv=False
         )
-    assert call.call_args[0][0][-1] == os.path.abspath(str(out))
-    assert xperf.csvfile == os.path.abspath(str(out))
+    assert call.call_args[0][0][-1] == str(out.absolute())
+    assert xperf.csvfile == str(out.absolute())
     out.write_text(HEADER)
     with xperf:
         pass
@@ -554,16 +555,16 @@ def test_xperf_file_merges_user_and_kernel(tmp_path, capsys):
 
 
 def test_get_xperf_path_from_path(tmp_path):
-    dir_a = os.path.join(str(tmp_path), "a")
-    dir_b = os.path.join(str(tmp_path), "b")
-    expected = os.path.join(dir_b, "xperf.exe")
+    dir_a = str(tmp_path / "a")
+    dir_b = str(tmp_path / "b")
+    expected = str(Path(dir_b, "xperf.exe"))
     xperf = make_file(tmp_path)
     with mock.patch.dict(os.environ, {"PATH": os.pathsep.join([dir_a, dir_b])}):
         with mock.patch.object(
             xperf_analyzer.os, "access", side_effect=lambda p, mode: str(p) == expected
         ):
-            assert xperf.get_xperf_path() == os.path.abspath(expected)
-            assert xperf.get_xperf_path() == os.path.abspath(expected)
+            assert xperf.get_xperf_path() == str(Path(expected).absolute())
+            assert xperf.get_xperf_path() == str(Path(expected).absolute())
 
 
 def test_get_xperf_path_missing(tmp_path):

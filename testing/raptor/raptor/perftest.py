@@ -522,7 +522,7 @@ class Perftest(metaclass=ABCMeta):
 
     @property
     def artifact_dir(self):
-        artifact_dir = os.getcwd()
+        artifact_dir = str(Path.cwd())
         if self.config.get("run_local", False):
             if "MOZ_DEVELOPER_REPO_DIR" in os.environ:
                 artifact_dir = str(

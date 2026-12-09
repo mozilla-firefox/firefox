@@ -3,19 +3,19 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import importlib.util
-import os
 import sys
+from pathlib import Path
 
 import mozunit
 import pytest
 
-here = os.path.abspath(os.path.dirname(__file__))
-raptor_root = os.path.dirname(here)
-sys.path.insert(0, os.path.join(raptor_root, "raptor"))
+here = str(Path(__file__).absolute().parent)
+raptor_root = Path(here).parent
+sys.path.insert(0, str(raptor_root / "raptor"))
 
 spec = importlib.util.spec_from_file_location(
     "nav_bench",
-    os.path.join(raptor_root, "browsertime", "support-scripts", "nav_bench.py"),
+    raptor_root / "browsertime" / "support-scripts" / "nav_bench.py",
 )
 nav_bench = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(nav_bench)

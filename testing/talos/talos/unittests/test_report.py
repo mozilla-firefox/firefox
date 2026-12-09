@@ -3,20 +3,18 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import importlib.util
-import os
 import statistics
 import sys
 import types
 from calendar import day_name
 from datetime import datetime, timedelta
+from pathlib import Path
 from unittest import mock
 
 import mozunit
 import pytest
 
-REPORT_PY = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "scripts", "report.py"
-)
+REPORT_PY = str(Path(__file__).resolve().parent.parent / "scripts" / "report.py")
 
 
 @pytest.fixture(scope="module")

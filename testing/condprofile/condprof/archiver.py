@@ -5,7 +5,6 @@
 
 import copy
 import glob
-import os
 import tarfile
 from pathlib import Path
 
@@ -61,7 +60,7 @@ class Archiver:
                 yield len(files)
                 for filename in files:
                     try:
-                        tar.add(filename, os.path.basename(filename), filter=_filter)
+                        tar.add(filename, Path(filename).name, filter=_filter)
                         yield filename
                     except FileNotFoundError:  # NOQA
                         # locks and such

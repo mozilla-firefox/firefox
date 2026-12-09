@@ -316,7 +316,7 @@ def test_cleanup_dmd_moves_dmd_files_and_fixes_stacks_except_on_windows(
     if fixes:
         assert fake_dmd.fixStackTraces.call_count == 2
         path, zipped, opener = fake_dmd.fixStackTraces.call_args[0]
-        assert os.path.dirname(path) == str(tmp_dir)
+        assert str(Path(path).parent) == str(tmp_dir)
         assert zipped is True
         assert opener is atc.gzip.open
     else:

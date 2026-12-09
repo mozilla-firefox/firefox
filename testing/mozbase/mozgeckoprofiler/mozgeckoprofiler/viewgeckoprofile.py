@@ -61,7 +61,9 @@ class ViewGeckoProfile:
 
     def encode_url(self):
         # Encode url i.e.: https://profiler.firefox.com/from-url/http...
-        file_url = f"http://{self.host}:{self.port}/{os.path.basename(self.gecko_profile_data_path)}"
+        file_url = (
+            f"http://{self.host}:{self.port}/{Path(self.gecko_profile_data_path).name}"
+        )
 
         self.profiler_url = self.profiler_url + quote(file_url, safe="")
         LOG.info("Temporarily serving the profile from: %s" % file_url)
@@ -91,7 +93,7 @@ def create_parser(mach_interface=False):
 def verify_options(parser, args):
     ctx = vars(args)
 
-    if not os.path.isfile(args.profile_zip):
+    if not Path(args.profile_zip).is_file():
         parser.error("{profile_zip} does not exist!".format(**ctx))
 
 

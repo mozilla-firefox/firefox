@@ -2,7 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import json
-import os
 import pathlib
 import re
 
@@ -244,7 +243,7 @@ class RaptorGatherer(FrameworkGatherer):
         # Parse the tests into the expected dictionary
         for test in test_list:
             # Get the top-level suite
-            s = os.path.basename(test["here"])
+            s = pathlib.Path(test["here"]).name
             if s not in self._suite_list:
                 self._suite_list[s] = []
 

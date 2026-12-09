@@ -70,7 +70,7 @@ class ProfileCreator:
         if not self.archive:
             if os.environ.get("MOZ_UPLOAD_DIR"):
                 self.tmp_dir = str(Path(os.environ.get("MOZ_UPLOAD_DIR"), "condprof"))
-                os.makedirs(self.tmp_dir, exist_ok=True)
+                Path(self.tmp_dir).mkdir(parents=True, exist_ok=True)
             else:
                 self.tmp_dir = tempfile.mkdtemp()
 

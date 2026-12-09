@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import json
-import os
 import sys
 import types
 from pathlib import Path
@@ -13,7 +12,7 @@ import mozunit
 import pytest
 
 sys.modules.setdefault(
-    "xdg", types.SimpleNamespace(xdg_config_home=lambda: os.path.expanduser("~"))
+    "xdg", types.SimpleNamespace(xdg_config_home=lambda: str(Path("~").expanduser()))
 )
 
 from talos import cmanager_base  # noqa: E402
@@ -51,7 +50,7 @@ def env(tmp_path):
         ttest.talosconfig, "generateTalosConfig"
     ) as generate, mock.patch.object(ttest.platform, "system", return_value="Linux"):
         yield mock.Mock(
-            here=os.path.dirname(os.path.realpath(str(tmp_path / "ttest.py"))),
+            here=str((tmp_path / "ttest.py").resolve().parent),
             tmp_path=tmp_path,
             setup=setup,
             pcontext=pcontext,
@@ -137,18 +136,18 @@ def test_mainthread_io_errors_raise_regression(env):
             run(env)
     command = popen.call_args.args[0]
     assert command[1:] == [
-        os.path.join(env.here, "mainthreadio.py"),
+        str(Path(env.here, "mainthreadio.py")),
         rawlog,
-        os.path.join(env.here, "mainthread_io.json"),
-        os.path.dirname(env.browser_config["browser_path"]),
+        str(Path(env.here, "mainthread_io.json")),
+        str(Path(env.browser_config["browser_path"]).parent),
     ]
-    assert not os.path.exists(rawlog)
+    assert not Path(rawlog).exists()
     env.check_for_crashes.assert_called_once()
 
 
 def test_mainthread_io_run_with_clean_output_returns_results(env):
     env.test_config.update(mainthread=True, cycles=1)
-    with open(os.path.join(env.here, "mainthread_io.log"), "w") as f:
+    with open(Path(env.here, "mainthread_io.log"), "w") as f:
         f.write("log")
     mtio = mock.Mock()
     mtio.communicate.return_value = (b"\n", None)

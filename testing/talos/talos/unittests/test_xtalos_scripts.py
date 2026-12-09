@@ -1,8 +1,8 @@
 import csv
 import json
-import os
 import runpy
 import sys
+from pathlib import Path
 from unittest import mock
 
 import mozunit
@@ -11,7 +11,7 @@ import pytest
 import talos.xtalos.etlparser  # noqa: F401
 from talos import xtalos as xtalos_package
 
-XTALOS_SCRIPT_DIR_FIRST_ON_PATH = os.path.dirname(xtalos_package.__file__)
+XTALOS_SCRIPT_DIR_FIRST_ON_PATH = str(Path(xtalos_package.__file__).parent)
 
 with mock.patch.object(sys, "path", [XTALOS_SCRIPT_DIR_FIRST_ON_PATH, *sys.path]):
     with mock.patch.dict(sys.modules):
@@ -201,7 +201,7 @@ def test_session_restore_analysis_writes_window_restored_time(tmp_path, monkeypa
         )
     with open("etl_output_session_restore_stats.csv") as f:
         assert f.read() == "time_to_session_store_window_restored_ms\n3.250\n"
-    assert os.path.exists("in.csv")
+    assert Path("in.csv").exists()
 
 
 def test_session_restore_analysis_without_restore(tmp_path, monkeypatch):
@@ -256,7 +256,7 @@ def test_stop_from_config_stops_xperf_then_parses_and_analyzes(
     )
     assert analyze.call_args.kwargs["csv_filename"] == "t.etl.csv"
     assert analyze.call_args.kwargs["outputFile"] == "etl_output.csv"
-    assert os.path.exists("t.etl.csv") is debug
+    assert Path("t.etl.csv").exists() is debug
 
 
 def test_stop_from_config_raises_for_missing_or_nonexistent_xperf(tmp_path):

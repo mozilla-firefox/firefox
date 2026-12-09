@@ -425,13 +425,13 @@ def test_default_desktop_binary(app, platform, env, which, expected):
     with mock.patch("cmdline.sys.platform", platform):
         with mock.patch.dict(os.environ, env, clear=True):
             with mock.patch("cmdline.shutil.which", side_effect=which.get):
-                with mock.patch("cmdline.os.path.isfile", return_value=True):
+                with mock.patch.object(Path, "is_file", return_value=True):
                     assert default_desktop_binary(app) == expected
 
 
 def test_default_desktop_binary_not_installed():
     with mock.patch("cmdline.sys.platform", "darwin"):
-        with mock.patch("cmdline.os.path.isfile", return_value=False):
+        with mock.patch.object(Path, "is_file", return_value=False):
             assert default_desktop_binary("chrome") is None
 
 

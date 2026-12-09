@@ -124,7 +124,7 @@ class PerftestETL:
 
         if "output" in self.config:
             filepath = self.config["output"]
-        if os.path.isdir(filepath):
+        if pathlib.Path(filepath).is_dir():
             filepath = str(pathlib.Path(filepath, f"{prefix}std-output.json"))
 
         return filepath

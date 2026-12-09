@@ -68,10 +68,10 @@ def follow_redirects(url, max=3):
 
 
 def _recursive_mtime(path):
-    max_mtime = os.path.getmtime(path)
+    max_mtime = Path(path).stat().st_mtime
     for root, dirs, files in os.walk(path):
         for element in dirs + files:
-            age = os.path.getmtime(Path(root, element))
+            age = Path(root, element).stat().st_mtime
             max_mtime = max(max_mtime, age)
     return max_mtime
 
@@ -88,7 +88,7 @@ def profile_age(profile_dir, last_modified=None):
 def download_profile(name, profiles_dir=None):
     if profiles_dir is None:
         if os.environ.get("MOZ_LEGACY_HOME") == "1":
-            profiles_dir = Path(os.path.expanduser("~"), ".mozilla", "profiles")
+            profiles_dir = Path("~").expanduser() / ".mozilla" / "profiles"
         else:
             profiles_dir = Path(xdg_config_home(), "mozilla", "profiles")
     profiles_dir = Path(profiles_dir).absolute()

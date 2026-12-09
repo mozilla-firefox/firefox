@@ -3,8 +3,8 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import datetime
-import os
 import tarfile
+from pathlib import Path
 
 import mozunit
 import pytest
@@ -43,8 +43,8 @@ def test_create_archive_named_after_date(tmp_path, profile):
     arch = Archiver("full", str(profile), str(tmp_path))
     when = datetime.date(2026, 11, 23)
     archive = arch.create_archive(when)
-    assert archive == os.path.join(str(tmp_path), "full-2026-11-23-hp.tar.gz")
-    assert os.path.exists(archive)
+    assert archive == str(tmp_path / "full-2026-11-23-hp.tar.gz")
+    assert Path(archive).exists()
 
 
 def test_create_archive_skips_vanished_files(tmp_path, profile, monkeypatch):

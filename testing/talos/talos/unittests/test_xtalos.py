@@ -1,5 +1,4 @@
 import json
-import os
 import re
 
 import mozunit
@@ -107,7 +106,7 @@ def test_verify_options_resolves_xperf_path_and_rejects_missing_file(tmp_path, c
     parser = xtalos.XtalosOptions()
 
     options = parser.verifyOptions(parser.parse_args(["-c", str(config)]))
-    assert options.xperf_path == os.path.abspath(str(xperf))
+    assert options.xperf_path == str(xperf.absolute())
     assert options.processID == 7
 
     missing = str(tmp_path / "missing.exe")

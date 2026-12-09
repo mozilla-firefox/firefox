@@ -507,7 +507,7 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
                 self._archive_results_folder(folder)
 
     def _folder_contains_files(self, artifact_folder):
-        return os.listdir(artifact_folder)
+        return list(Path(artifact_folder).iterdir())
 
     def archive_raptor_artifacts(self, is_profiling_job):
         """
@@ -919,10 +919,9 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
     ):
         # The visual metrics task expects posix paths.
         def _normalized_join(*args):
-            path = str(Path(*args))
-            return path.replace(os.path.sep, "/")
+            return Path(*args).as_posix()
 
-        name = browsertime_json.split(os.path.sep)[-2]
+        name = Path(browsertime_json).parent.name
         reldir = _normalized_join("browsertime-results", name)
 
         return {
@@ -987,8 +986,8 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
             test_name = test["name"]
             accept_zero_vismet = test.get("accept_zero_vismet", False)
 
-            bt_res_json = str(Path(self.result_dir_for_test(test), "browsertime.json"))
-            if Path(bt_res_json).exists():
+            bt_res_json = Path(self.result_dir_for_test(test), "browsertime.json")
+            if bt_res_json.exists():
                 LOG.info(f"found browsertime results at {bt_res_json}")
             else:
                 LOG.critical(f"unable to find browsertime results at {bt_res_json}")
@@ -1010,8 +1009,8 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
                 warm_data = raw_btresults[1]
 
                 dirpath = Path(result_json_path).absolute().parent
-                _cold_path = str(Path(dirpath, "cold-browsertime.json"))
-                _warm_path = str(Path(dirpath, "warm-browsertime.json"))
+                _cold_path = dirpath / "cold-browsertime.json"
+                _warm_path = dirpath / "warm-browsertime.json"
 
                 self._label_video_folder(cold_data, dirpath, "cold")
                 self._label_video_folder(warm_data, dirpath, "warm")

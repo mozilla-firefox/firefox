@@ -243,7 +243,7 @@ def install_package(virtualenv_manager, package, ignore_failure=False):
     req.check_if_exists(use_user_site=False)
     # already installed, check if it's in our venv
     if req.satisfied_by is not None:
-        site_packages = os.path.abspath(req.satisfied_by.location)
+        site_packages = os.path.abspath(req.satisfied_by.location)  # noqa: PTH100
         if site_packages.startswith(venv_site_lib):
             # already installed in this venv, we can skip
             return True
@@ -792,7 +792,7 @@ def _android_sdk_root():
 
 def _prepend_to_path(directory):
     """Prepend an existing directory to the PATH environment variable, once."""
-    if not os.path.isdir(directory):
+    if not Path(directory).is_dir():
         return
     entries = os.environ.get("PATH", "").split(os.pathsep)
     if directory not in entries:
@@ -853,7 +853,7 @@ def ensure_java_on_path():
         str(Path(fetches_dir, "jdk", "*", "Contents", "Home"))
     ) + glob.glob(str(Path(fetches_dir, "jdk", "*")))
     for java_home in candidates:
-        if os.path.isfile(Path(java_home, "bin", "java")):
+        if Path(java_home, "bin", "java").is_file():
             os.environ["JAVA_HOME"] = java_home
             _prepend_to_path(str(Path(java_home, "bin")))
             return

@@ -208,6 +208,6 @@ def after_runs(env):
     output_dir = env.get_arg("output")
     if output_dir:
         failure_log = Path(output_dir, "recording_failures.txt")
-        with open(failure_log, "w") as f:
+        with failure_log.open("w") as f:
             f.write("\n".join(failed_sites) + "\n")
         print(f"Failure list written to {failure_log}")

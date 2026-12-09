@@ -15,8 +15,8 @@ from unittest import mock
 import mozunit
 import pytest
 
-here = os.path.abspath(os.path.dirname(__file__))
-raptor_dir = os.path.join(os.path.dirname(here), "raptor")
+here = str(Path(__file__).absolute().parent)
+raptor_dir = str(Path(here).parent / "raptor")
 sys.path.insert(0, raptor_dir)
 
 import browsertime.base as bt_base
@@ -148,7 +148,7 @@ def test_crash_directory_is_lazy_and_cached(make_bt):
     bt = make_bt()
     assert bt._crash_directory is None
     first = bt.crash_directory
-    assert os.path.isdir(first)
+    assert Path(first).is_dir()
     assert bt.crash_directory == first
     assert bt._dirs_to_remove.count(first) == 1
 
@@ -359,7 +359,7 @@ def test_clean_up_removes_crash_directory(make_bt):
     crash_dir = bt.crash_directory
     with mock.patch.object(Perftest, "clean_up_mitmproxy"):
         bt.clean_up()
-    assert not os.path.exists(crash_dir)
+    assert not Path(crash_dir).exists()
     assert bt._dirs_to_remove == []
 
 
@@ -400,8 +400,8 @@ def test_compose_cmd_script_selection(make_bt, make_test_dict, test_patch, expec
     make_test_dict.update(test_patch)
     cmd = compose(bt, make_test_dict)
     script = script_of(bt, cmd)
-    assert os.path.basename(script) == expected
-    assert os.path.basename(os.path.normpath(os.path.dirname(script))) == "browsertime"
+    assert Path(script).name == expected
+    assert Path(script).parent.name == "browsertime"
     assert cmd[:2] == ["browsertime_node", "browsertime_browsertimejs"]
 
 
@@ -422,7 +422,7 @@ def test_compose_cmd_custom_browsertime_script(
     make_test_dict["name"] = "browsertime"
     script = script_of(bt, compose(bt, make_test_dict))
     if expected.startswith("browsertime_"):
-        assert os.path.basename(script) == expected
+        assert Path(script).name == expected
     else:
         assert script == expected
 

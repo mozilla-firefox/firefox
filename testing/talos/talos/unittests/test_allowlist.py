@@ -44,8 +44,8 @@ def test_load_reads_allowlist_and_builds_dependent_libs_map(xre, tmp_path):
     assert wl.load(str(allowlist_file)) is True
     assert wl.listmap == {"c:\\foo.dll": {"ignore": True}}
     assert wl.dependent_libs == {
-        "{xre}" + os.path.sep + "xul.dll": {"ignore": True},
-        "{xre}" + os.path.sep + "nss3.dll": {"ignore": True},
+        "{xre}" + os.sep + "xul.dll": {"ignore": True},
+        "{xre}" + os.sep + "nss3.dll": {"ignore": True},
     }
 
 
@@ -120,7 +120,7 @@ def test_check_reports_only_unexpected_unlisted_files(xre, tmp_path):
     )
     wl = make(xre, event_sources=["Expected"])
     assert wl.load(str(allowlist_file))
-    dependent = "{xre}" + os.path.sep + "xul.dll"
+    dependent = "{xre}" + os.sep + "xul.dll"
     data = {
         ("normal", "src", "ignored", "read"): 1,
         ("normal", "src", "listed", "read"): 2,

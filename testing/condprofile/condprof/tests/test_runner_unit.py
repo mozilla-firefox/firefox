@@ -4,7 +4,6 @@
 
 import asyncio
 import json
-import os
 from pathlib import Path
 
 import mozunit
@@ -85,11 +84,11 @@ class FakeCreator:
     async def run(self, headless):
         self.headless = headless
         scenario, customization = self.args[:2]
-        if (scenario, os.path.basename(customization)) in FakeCreator.fail:
+        if (scenario, Path(customization).name) in FakeCreator.fail:
             raise ValueError(scenario)
         changelog = self.args[3]
         changelog.append("update", name=scenario)
-        return (scenario, os.path.basename(customization))
+        return (scenario, Path(customization).name)
 
 
 @pytest.fixture

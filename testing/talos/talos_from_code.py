@@ -112,7 +112,7 @@ def download_file(url, path="", saveAs=None):
     """
     req = urllib.request.Request(url)
     f = urllib.request.urlopen(req)
-    if path != "" and not os.path.isdir(path):
+    if path != "" and not Path(path).is_dir():
         try:
             os.makedirs(path)
             print(f"INFO: directory {path} created")

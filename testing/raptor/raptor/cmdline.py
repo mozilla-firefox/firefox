@@ -123,7 +123,7 @@ def default_desktop_binary(app):
             "Safari Technology Preview"
         ]
     for candidate in candidates:
-        if candidate and os.path.isfile(candidate):
+        if candidate and Path(candidate).is_file():
             return candidate
     return None
 
@@ -134,7 +134,7 @@ def absolute_binary_argv(argv, binary):
     argparse keeps the last value, so this overrides any earlier spelling
     of the option (--binary, --bin, -b<path>, ...).
     """
-    if not binary or not os.path.isabs(binary):
+    if not binary or not os.path.isabs(binary):  # noqa: PTH117
         return argv
     return argv + ["--binary", binary]
 
@@ -724,7 +724,7 @@ def verify_options(parser, args):
 
     # if running on a desktop browser make sure the binary exists
     if args.app in DESKTOP_APPS:
-        if not os.path.isfile(args.binary):
+        if not Path(args.binary).is_file():
             parser.error("{binary} does not exist!".format(**ctx))
 
     base_binary = getattr(args, "base_binary", None)
@@ -856,9 +856,7 @@ class _PrintTests(_StopAction):
                     # no test name; skip it
                     continue
 
-                suite = ".".join(
-                    os.path.basename(next_test["manifest"]).split(".")[:-1]
-                )
+                suite = ".".join(Path(next_test["manifest"]).name.split(".")[:-1])
                 if suite not in test_list:
                     test_list[suite] = {"type": None, "subtests": []}
 

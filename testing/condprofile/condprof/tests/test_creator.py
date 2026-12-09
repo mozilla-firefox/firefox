@@ -145,13 +145,13 @@ def _creator(tmp_path, scenario="fake", customization="default", archive=True, *
 
 def test_tmp_dir_uses_moz_upload_dir_when_archive_disabled(tmp_path, monkeypatch):
     profile_creator = _creator(tmp_path, archive=False)
-    assert os.path.isdir(profile_creator.tmp_dir)
+    assert Path(profile_creator.tmp_dir).is_dir()
     os.rmdir(profile_creator.tmp_dir)
 
     monkeypatch.setenv("MOZ_UPLOAD_DIR", str(tmp_path / "upload"))
     profile_creator = _creator(tmp_path, archive=False)
     assert profile_creator.tmp_dir == str(tmp_path / "upload" / "condprof")
-    assert os.path.isdir(profile_creator.tmp_dir)
+    assert Path(profile_creator.tmp_dir).is_dir()
     assert profile_creator._log_filename("adb") == str(
         tmp_path / "upload" / "condprof" / "adb-fake-default.log"
     )
@@ -238,7 +238,7 @@ def test_run_without_archive_writes_logs_to_tmp_dir_only(
     profile_creator = _creator(tmp_path, archive=False)
     asyncio.run(profile_creator.run())
     assert profile_creator.changelog.history() == []
-    assert os.path.exists(os.path.join(profile_creator.tmp_dir, "adb-fake-default.log"))
+    assert Path(profile_creator.tmp_dir, "adb-fake-default.log").exists()
     assert (tmp_path / "profile" / METADATA_NAME).exists()
 
 

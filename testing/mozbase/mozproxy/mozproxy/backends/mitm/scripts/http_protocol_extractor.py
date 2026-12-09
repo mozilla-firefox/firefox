@@ -4,7 +4,6 @@
 import datetime
 import hashlib
 import json
-import os
 import urllib
 from pathlib import Path
 from urllib import parse
@@ -72,8 +71,9 @@ class HttpProtocolExtractor:
 
         recording_file_name = self.ctx.options.save_stream_file
 
-        json_file_name = Path(recording_file_name).parent / (
-            f"{os.path.basename(recording_file_name).split('.')[0]}.json"
+        recording_path = Path(recording_file_name)
+        json_file_name = recording_path.parent / (
+            f"{recording_path.name.split('.')[0]}.json"
         )
         print("Saving response protocol data to %s" % json_file_name)
         with open(json_file_name, "w") as file:

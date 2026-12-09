@@ -425,10 +425,10 @@ def _need_install(command_context, package):
     req.check_if_exists(use_user_site=False)
     if req.satisfied_by is None:
         return True
-    venv_site_lib = os.path.abspath(
+    venv_site_lib = os.path.abspath(  # noqa: PTH100
         Path(command_context.virtualenv_manager.bin_path, "..", "lib")
     )
-    site_packages = os.path.abspath(req.satisfied_by.location)
+    site_packages = os.path.abspath(req.satisfied_by.location)  # noqa: PTH100
     return not site_packages.startswith(venv_site_lib)
 
 

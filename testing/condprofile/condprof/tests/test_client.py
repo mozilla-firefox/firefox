@@ -33,7 +33,7 @@ class TestClient(unittest.TestCase):
             self.profile_data = f.read()
 
         self.target = tempfile.mkdtemp()
-        self.download_dir = os.path.expanduser("~/.condprof-cache")
+        self.download_dir = str(Path("~/.condprof-cache").expanduser())
         if Path(self.download_dir).exists():
             shutil.rmtree(self.download_dir)
 
@@ -73,8 +73,8 @@ class TestClient(unittest.TestCase):
 
     @responses.activate
     def test_cache(self):
-        download_dir = os.path.expanduser("~/.condprof-cache")
-        if Path(download_dir).exists():
+        download_dir = Path("~/.condprof-cache").expanduser()
+        if download_dir.exists():
             num_elmts = len(os.listdir(download_dir))
         else:
             num_elmts = 0

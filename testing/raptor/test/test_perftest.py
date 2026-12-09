@@ -13,8 +13,8 @@ from unittest import mock
 import mozunit
 import pytest
 
-here = os.path.abspath(os.path.dirname(__file__))
-raptor_dir = os.path.join(os.path.dirname(here), "raptor")
+here = str(Path(__file__).absolute().parent)
+raptor_dir = str(Path(here).parent / "raptor")
 sys.path.insert(0, raptor_dir)
 
 import perftest
@@ -184,7 +184,7 @@ def test_temp_dirs_removed_by_clean_up(tmp_path, monkeypatch):
     os.makedirs(temp)
     inst._dirs_to_remove.append(str(tmp_path / "already-gone"))
     inst.clean_up()
-    assert not os.path.exists(temp)
+    assert not Path(temp).exists()
     assert inst._dirs_to_remove == []
 
 

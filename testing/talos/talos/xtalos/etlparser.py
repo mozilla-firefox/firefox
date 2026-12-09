@@ -323,7 +323,7 @@ def checkAllowlist(filename, allowlist):
         return False
     if filename in allowlist[0]:
         return True
-    if os.path.dirname(filename) in allowlist[1]:
+    if os.path.dirname(filename) in allowlist[1]:  # noqa: PTH120
         return True
     head = filename
     while len(head) > 3:  # Length 3 implies root directory, e.g. C:\
@@ -381,8 +381,12 @@ def etlparser(
     for cntr in sorted(io.keys()):
         output += f"{', '.join(cntr)}, {io[cntr]}\n"
     if outputFile:
-        base, ext = os.path.splitext(outputFile)
-        fname = f"{base}_thread_stats{ext}"
+        output_path = Path(outputFile)
+        fname = str(
+            output_path.with_name(
+                f"{output_path.stem}_thread_stats{output_path.suffix}"
+            )
+        )
         with open(fname, "w") as f:
             f.write(output)
 

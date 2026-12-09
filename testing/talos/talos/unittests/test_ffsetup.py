@@ -13,7 +13,7 @@ import mozunit
 import pytest
 
 sys.modules.setdefault(
-    "xdg", types.SimpleNamespace(xdg_config_home=lambda: os.path.expanduser("~"))
+    "xdg", types.SimpleNamespace(xdg_config_home=lambda: str(Path("~").expanduser()))
 )
 
 from talos import ffsetup  # noqa: E402
@@ -135,8 +135,8 @@ def test_init_env_without_symbols(setup, browser_config):
     assert setup.env["MOZ_CRASHREPORTER_DISABLE"] == "1"
     assert "MOZ_CRASHREPORTER" not in setup.env
     assert setup.env["MOZ_DISABLE_NONLOCAL_CONNECTIONS"] == "1"
-    assert setup.env["LD_LIBRARY_PATH"] == os.path.dirname(
-        browser_config["browser_path"]
+    assert setup.env["LD_LIBRARY_PATH"] == str(
+        Path(browser_config["browser_path"]).parent
     )
 
 
@@ -357,7 +357,7 @@ def test_clean_removes_tmp_dir_and_gecko_profile(setup):
 
     setup.clean()
 
-    assert not os.path.exists(setup._tmp_dir)
+    assert not Path(setup._tmp_dir).exists()
     setup.gecko_profile.clean.assert_called_once_with()
 
 

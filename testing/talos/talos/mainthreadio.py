@@ -1,13 +1,12 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-import os
 import re
 from pathlib import Path
 
 from talos import allowlist
 
-SCRIPT_DIR = os.path.realpath(Path(__file__).parent)
+SCRIPT_DIR = Path(__file__).resolve().parent
 
 STAGE_STARTUP = 0
 STAGE_STRINGS = ("startup", "normal", "shutdown")
@@ -50,7 +49,7 @@ NAME_SUBSTITUTIONS = {
 
 TUPLE_EVENT_SOURCE_INDEX = 1
 TUPLE_FILENAME_INDEX = 2
-ALLOWLIST_FILENAME = Path(SCRIPT_DIR, "mtio-allowlist.json")
+ALLOWLIST_FILENAME = SCRIPT_DIR / "mtio-allowlist.json"
 
 
 def parse(logfilename, data):

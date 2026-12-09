@@ -8,7 +8,7 @@ from setuptools import find_packages, setup
 
 try:
     here = Path(__file__).absolute().parent
-    description = open(Path(here, "README")).read()
+    description = Path(here, "README").read_text()
 except OSError:
     description = ""
 

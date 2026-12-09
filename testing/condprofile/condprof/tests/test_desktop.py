@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import asyncio
-import os
 
 import mozunit
 import pytest
@@ -41,7 +40,7 @@ def test_get_browser_makes_firefox_path_absolute(tmp_path, env):
     firefox.write_text("")
     env.firefox = str(firefox)
     with env.get_browser():
-        assert env.firefox == os.path.abspath(str(firefox))
+        assert env.firefox == str(firefox.absolute())
 
 
 def test_get_browser_raises_ioerror_for_missing_binary(tmp_path, env):

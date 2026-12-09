@@ -1271,7 +1271,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         # during APK installation.
         super().clobber()
         upload_dir = self.query_abs_dirs()["abs_blob_upload_dir"]
-        if not os.path.isdir(upload_dir):
+        if not pathlib.Path(upload_dir).is_dir():
             self.mkdir_p(upload_dir)
 
     def install_android_app(self, apk, replace=False):
@@ -1334,7 +1334,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
                     pathlib.Path(
                         _virtualenv_path,
                         "lib",
-                        os.path.basename(_python_interp),
+                        pathlib.Path(_python_interp).name,
                         "site-packages",
                     )
                 )
@@ -1438,10 +1438,10 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
 
     def _artifact_perf_data(self, src, dest):
         dest_dir = pathlib.Path(dest).parent
-        if not os.path.isdir(dest_dir):
+        if not dest_dir.is_dir():
             # create upload dir if it doesn't already exist
             self.info(f"Creating dir: {dest_dir}")
-            os.makedirs(dest_dir)
+            dest_dir.mkdir(parents=True)
         self.info(f"Copying raptor results from {src} to {dest}")
         try:
             copyfile(src, dest)
@@ -1467,7 +1467,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             env["MINIDUMP_STACKWALK"] = self.query_minidump_stackwalk()
         env["MINIDUMP_SAVE_PATH"] = self.query_abs_dirs()["abs_blob_upload_dir"]
         env["RUST_BACKTRACE"] = "full"
-        if not os.path.isdir(env["MOZ_UPLOAD_DIR"]):
+        if not pathlib.Path(env["MOZ_UPLOAD_DIR"]).is_dir():
             self.mkdir_p(env["MOZ_UPLOAD_DIR"])
         env = self.query_env(partial_env=env, log_level=INFO)
         power_profile = self.config.get("power_profile")
@@ -1606,7 +1606,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
 
             # Make individual perfherder data JSON's for each supporting data type
             for file in glob.glob(str(abs_work_dir / "*")):
-                path, filename = os.path.split(file)
+                filename = pathlib.Path(file).name
 
                 if not filename.startswith("raptor-"):
                     continue

@@ -298,13 +298,13 @@ class FFSetup:
                 for _gcda in _gcda_files_found:
                     # want to copy the existing directory structure but put it under archive-dir
                     # need to remove preceding '/' from _gcda file name so can join the path
-                    gcda_archive_file = os.path.join(
+                    gcda_archive_file = os.path.join(  # noqa: PTH118
                         gcov_prefix,
                         gcda_archive_folder_name,
                         self.test_config["name"],
                         _gcda.strip(gcov_prefix + "//"),
                     )
-                    gcda_archive_dest = Path(os.path.dirname(gcda_archive_file))
+                    gcda_archive_dest = Path(os.path.dirname(gcda_archive_file))  # noqa: PTH120
 
                     # create archive folder, mirroring structure
                     if not gcda_archive_dest.exists():

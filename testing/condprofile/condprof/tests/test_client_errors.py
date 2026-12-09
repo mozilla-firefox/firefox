@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import tarfile
+from pathlib import Path
 
 import mozunit
 import pytest
@@ -15,7 +16,7 @@ from mozprofile.prefs import Preferences
 
 from condprof import client
 
-PROFILE_FOR_TESTS = os.path.join(os.path.dirname(__file__), "profile")
+PROFILE_FOR_TESTS = str(Path(__file__).parent / "profile")
 ARCHIVE = re.compile(client.ARTIFACTS_SERVICE + "/.*tgz")
 LATEST = re.compile(client.ROOT_URL + r"/v1/task/gecko\.v2\.[^/]*\.latest\..*tgz")
 BY_DATE = re.compile(client.ROOT_URL + r"/v1/task/gecko\.v2\.[^/]*\.pushdate\..*tgz")

@@ -2,7 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import json
-import os
 import re
 from pathlib import Path
 from urllib.parse import (
@@ -26,8 +25,8 @@ from utils import (
 )
 
 here = Path(__file__).absolute().parent
-raptor_toml = Path(here, "raptor.toml")
-tests_dir = Path(here, "tests")
+raptor_toml = here / "raptor.toml"
+tests_dir = here / "tests"
 LOG = RaptorLogger(component="raptor-manifest")
 
 LIVE_SITE_TIMEOUT_MULTIPLIER = 1.2
@@ -396,8 +395,7 @@ def get_raptor_test_list(args, oskey):
     if len(tests_to_run) == 0:
         _toml = args.test + ".toml"
         for next_test in available_tests:
-            head, tail = os.path.split(next_test["manifest"])
-            if tail == _toml:
+            if Path(next_test["manifest"]).name == _toml:
                 # subtest comes from matching test toml file name, so add it
                 tests_to_run.append(next_test)
 

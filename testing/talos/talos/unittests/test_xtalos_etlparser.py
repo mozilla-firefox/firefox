@@ -4,6 +4,7 @@ import os
 import runpy
 import sys
 import types
+from pathlib import Path
 from unittest import mock
 
 import mozunit
@@ -245,13 +246,13 @@ def test_etlparser_to_stdout_without_errors(workdir, capsys):
     assert "thread, stage, counter, value\n" in out
     assert OUTPUT_HEADER in out
     assert "TEST-UNEXPECTED-FAIL" not in out
-    assert not os.path.exists("errors.txt")
+    assert not Path("errors.txt").exists()
 
 
 def test_etlparser_errors_without_error_file(workdir, capsys):
     run_etlparser(error_filename=None, approot=None)
     assert "TEST-UNEXPECTED-FAIL" in capsys.readouterr().out
-    assert not os.path.exists("errors.txt")
+    assert not Path("errors.txt").exists()
 
 
 def test_upload_file_prints_nothing_without_upload_dir(workdir, monkeypatch, capsys):
@@ -405,7 +406,7 @@ def test_main_passes_parsed_arguments_to_etlparser(tmp_path):
     with mock.patch.object(etlparser, "etlparser") as parse:
         etlparser.main(argv)
     args = parse.call_args.args
-    assert args[:2] == (os.path.abspath(str(xperf)), "test.etl")
+    assert args[:2] == (str(xperf.absolute()), "test.etl")
     assert int(args[2]) == 100
     assert args[3:] == (None, None, "o.csv", None, None, True, True)
     assert parse.call_args.kwargs == {"debug": True}

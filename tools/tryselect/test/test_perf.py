@@ -36,8 +36,8 @@ from tryselect.selectors.perfselector.classification import (
 )
 from tryselect.selectors.perfselector.perfpushinfo import PerfPushInfo
 
-here = os.path.abspath(os.path.dirname(__file__))
-FTG_SAMPLE_PATH = pathlib.Path(here, "full-task-graph-perf-test.json")
+here = pathlib.Path(__file__).absolute().parent
+FTG_SAMPLE_PATH = here / "full-task-graph-perf-test.json"
 
 TASKS = [
     "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-motionmark-animometer-1-3",

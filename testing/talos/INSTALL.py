@@ -30,9 +30,9 @@ VIRTUALENV = "https://raw.github.com/pypa/virtualenv/1.10/virtualenv.py"
 def which(binary, path=os.environ["PATH"]):
     dirs = path.split(os.pathsep)
     for dir in dirs:
-        if os.path.isfile(Path(dir, path)):
+        if Path(dir, path).is_file():
             return str(Path(dir, path))
-        if os.path.isfile(Path(dir, path + ".exe")):
+        if Path(dir, path + ".exe").is_file():
             return str(Path(dir, path + ".exe"))
 
 
