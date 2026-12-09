@@ -83,7 +83,9 @@ typedef enum JSGCParamKey {
   /**
    * Maximum size of the generational GC nurseries.
    *
-   * This will be rounded to the nearest gc::ChunkSize.
+   * This will be rounded to the nearest gc::ChunkSize. The JS engine may limit
+   * itself to smaller values if many runtimes are running in a process, for
+   * example via workers.
    *
    * Prefs: javascript.options.mem.nursery.max_kb and
    *        javascript.options.mem.worker.nursery.max_kb.
