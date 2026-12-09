@@ -127,59 +127,6 @@ VertexInfo write_vertex(vec2 local_pos,
     return vi;
 }
 
-RectWithEndpoint clip_and_init_antialiasing(RectWithEndpoint segment_rect,
-                                            RectWithEndpoint prim_rect,
-                                            RectWithEndpoint clip_rect,
-                                            int edge_flags,
-                                            float z,
-                                            Transform transform,
-                                            PictureTask task) {
-#ifdef SWGL_ANTIALIAS
-    // Check if the bounds are smaller than the unmodified segment rect. If so,
-    // it is safe to enable AA on those edges.
-    bvec4 clipped = bvec4(greaterThan(clip_rect.p0, segment_rect.p0),
-                          lessThan(clip_rect.p1, segment_rect.p1));
-    swgl_antiAlias(edge_flags | (clipped.x ? 1 : 0) | (clipped.y ? 2 : 0) |
-                   (clipped.z ? 4 : 0) | (clipped.w ? 8 : 0));
-#endif
-
-    segment_rect.p0 = clamp(segment_rect.p0, clip_rect.p0, clip_rect.p1);
-    segment_rect.p1 = clamp(segment_rect.p1, clip_rect.p0, clip_rect.p1);
-
-#ifndef SWGL_ANTIALIAS
-    prim_rect.p0 = clamp(prim_rect.p0, clip_rect.p0, clip_rect.p1);
-    prim_rect.p1 = clamp(prim_rect.p1, clip_rect.p0, clip_rect.p1);
-
-    // Select between the segment and prim edges based on edge mask.
-    // We must perform the bitwise-and for each component individually, as a
-    // vector bitwise-and followed by conversion to bvec4 causes shader
-    // compilation crashes on some Adreno devices. See bug 1715746.
-    bvec4 clip_edge_mask = bvec4(bool(edge_flags & 1), bool(edge_flags & 2), bool(edge_flags & 4), bool(edge_flags & 8));
-    rectangle_aa_vertex(mix(
-        vec4(vec2(-1e16), vec2(1e16)),
-        vec4(segment_rect.p0, segment_rect.p1),
-        clip_edge_mask
-    ));
-
-    // As this is a transform shader, extrude by 2 (local space) pixels
-    // in each direction. This gives enough space around the edge to
-    // apply distance anti-aliasing. Technically, it:
-    // (a) slightly over-estimates the number of required pixels in the simple case.
-    // (b) might not provide enough edge in edge case perspective projections.
-    // However, it's fast and simple. If / when we ever run into issues, we
-    // can do some math on the projection matrix to work out a variable
-    // amount to extrude.
-
-    // Only extrude along edges where we are going to apply AA.
-    float extrude_amount = 2.0;
-    vec4 extrude_distance = mix(vec4(0.0), vec4(extrude_amount), clip_edge_mask);
-    segment_rect.p0 -= extrude_distance.xy;
-    segment_rect.p1 += extrude_distance.zw;
-#endif
-
-    return segment_rect;
-}
-
 void write_clip(vec4 raster_pos, ClipArea area, PictureTask task) {
 #ifdef SWGL_CLIP_MASK
     swgl_clipMask(

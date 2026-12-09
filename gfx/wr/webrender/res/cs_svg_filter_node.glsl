@@ -46,7 +46,6 @@ flat varying highp vec4 vInput1UvRect;
 flat varying highp vec4 vInput2UvRect;
 flat varying mediump ivec4 vData;
 flat varying mediump vec4 vFilterData0;
-flat varying mediump vec4 vFilterData1;
 
 // x: Filter input count, y: Filter kind.
 // Packed in to a vector to work around bug 1630356.
@@ -57,7 +56,6 @@ flat varying mediump ivec2 vFilterInputCountFilterKindVec;
 flat varying mediump vec2 vFloat0;
 
 flat varying mediump mat4 vColorMat;
-flat varying mediump ivec4 vFuncs;
 
 // must match add_svg_filter_node_instances in render_target.rs
 #define FILTER_IDENTITY 0
@@ -567,12 +565,6 @@ vec3 LinearToSrgb(vec3 color) {
 vec4 sampleInUvRect(sampler2D tex, vec2 uv, vec4 uvRect) {
     vec2 clamped = clamp(uv.xy, uvRect.xy, uvRect.zw);
     return texture(tex, clamped);
-}
-
-vec4 sampleInUvRectRepeat(sampler2D tex, vec2 uv, vec4 uvRect) {
-    vec2 size = (uvRect.zw - uvRect.xy);
-    vec2 tiled = uv.xy - floor((uv.xy - uvRect.xy) / size) * size;
-    return texture(tex, tiled);
 }
 
 void main(void) {

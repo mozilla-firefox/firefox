@@ -22,12 +22,6 @@ ImageSource fetch_image_source(int address) {
     return ImageSource(uv_rect, data[1]);
 }
 
-ImageSource fetch_image_source_direct(ivec2 address) {
-    vec4 data[2] = fetch_from_gpu_buffer_2f_direct(address);
-    RectWithEndpoint uv_rect = RectWithEndpoint(data[0].xy, data[0].zw);
-    return ImageSource(uv_rect, data[1]);
-}
-
 // Fetch optional extra data for a texture cache resource. This can contain
 // a polygon defining a UV rect within the texture cache resource.
 // Note: the polygon coordinates are in homogeneous space.

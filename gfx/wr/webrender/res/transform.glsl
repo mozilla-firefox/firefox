@@ -12,10 +12,6 @@ uniform HIGHP_SAMPLER_FLOAT sampler2D sTransformPalette;
 // See GpuTransformId.
 #define TRANSFORM_INDEX_MASK 0x003fffff
 
-void rectangle_aa_vertex(vec4 local_bounds) {
-    vTransformBounds = local_bounds;
-}
-
 struct Transform {
     mat4 m;
     mat4 inv_m;
@@ -48,58 +44,9 @@ Transform fetch_transform(int id) {
     return transform;
 }
 
-// Return the intersection of the plane (set up by "normal" and "point")
-// with the ray (set up by "ray_origin" and "ray_dir"),
-// writing the resulting scaler into "t".
-bool ray_plane(vec3 normal, vec3 pt, vec3 ray_origin, vec3 ray_dir, out float t)
-{
-    float denom = dot(normal, ray_dir);
-    if (abs(denom) > 1e-6) {
-        vec3 d = pt - ray_origin;
-        t = dot(d, normal) / denom;
-        return t >= 0.0;
-    }
-
-    return false;
-}
-
-// Apply the inverse transform "inv_transform"
-// to the reference point "ref" in CSS space,
-// producing a local point on a Transform plane,
-// set by a base point "a" and a normal "n".
-vec4 untransform(vec2 ref, vec3 n, vec3 a, mat4 inv_transform) {
-    vec3 p = vec3(ref, -10000.0);
-    vec3 d = vec3(0, 0, 1.0);
-
-    float t = 0.0;
-    // get an intersection of the Transform plane with Z axis vector,
-    // originated from the "ref" point
-    ray_plane(n, a, p, d, t);
-    float z = p.z + d.z * t; // Z of the visible point on the Transform
-
-    vec4 r = inv_transform * vec4(ref, z, 1.0);
-    return r;
-}
-
-// Given a CSS space position, transform it back into the Transform space.
-vec4 get_node_pos(vec2 pos, Transform transform) {
-    // get a point on the scroll node plane
-    vec4 ah = transform.m * vec4(0.0, 0.0, 0.0, 1.0);
-    vec3 a = ah.xyz / ah.w;
-
-    // get the normal to the scroll node plane
-    vec3 n = transpose(mat3(transform.inv_m)) * vec3(0.0, 0.0, 1.0);
-    return untransform(pos, n, a, transform.inv_m);
-}
-
 #endif //WR_VERTEX_SHADER
 
 #ifdef WR_FRAGMENT_SHADER
-
-// Assume transform bounds are set to a large scale to signal they are invalid.
-bool has_valid_transform_bounds() {
-    return vTransformBounds.w < 1.0e15;
-}
 
 float rectangle_aa_fragment(vec2 local_pos) {
     // Ideally we want to track distances in screen space after transformation
@@ -130,14 +77,6 @@ float rectangle_aa_fragment(vec2 local_pos) {
 
     // Only apply AA to fragments outside the signed distance field.
     return distance_aa_xy(aa_range, d);
-}
-
-float rectangle_aa_rough_fragment(vec2 local_pos) {
-    return point_inside_rect(
-        local_pos,
-        vTransformBounds.xy,
-        vTransformBounds.zw
-    );
 }
 
 #endif //WR_FRAGMENT_SHADER

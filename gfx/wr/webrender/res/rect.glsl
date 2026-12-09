@@ -12,11 +12,6 @@ struct RectWithEndpoint {
     vec2 p1;
 };
 
-float point_inside_rect(vec2 p, vec2 p0, vec2 p1) {
-    vec2 s = step(p0, p) - step(p1, p);
-    return s.x * s.y;
-}
-
 vec2 signed_distance_rect_xy(vec2 pos, vec2 p0, vec2 p1) {
     // Instead of using a true signed distance to rect here, we just use the
     // simpler approximation of the maximum distance on either axis from the
