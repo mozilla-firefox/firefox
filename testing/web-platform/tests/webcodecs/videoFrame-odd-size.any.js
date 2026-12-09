@@ -194,3 +194,77 @@ promise_test(async t => {
   assert_layout_equals(layout, kOddFrameRegionLayout);
   assert_buffer_equals(data, kOddFrameRegionData);
 }, 'Test I420 copyTo with a visibleRect ending at an odd coded edge.');
+
+// An even-sized frame whose copied region has an odd width and height. Each
+// chroma sample covers two columns and two rows, so a 3x3 region at x = 2 needs
+// chroma columns 1-2 and rows 0-1, whose last column and row also cover luma
+// outside the region.
+const kEvenFrameLuma = [
+  1,   2,   3,   4,   5,   6,
+  7,   8,   9,   10,  11,  12,
+  13,  14,  15,  16,  17,  18,
+  19,  20,  21,  22,  23,  24,
+];
+const kEvenFrameU = [
+  101, 102, 103,
+  104, 105, 106,
+];
+const kEvenFrameV = [
+  201, 202, 203,
+  204, 205, 206,
+];
+const kEvenFrameInit = {timestamp: 0, codedWidth: 6, codedHeight: 4};
+const kOddRegion = {x: 2, y: 0, width: 3, height: 3};
+const kOddRegionLuma = [3, 4, 5, 9, 10, 11, 15, 16, 17];
+const kOddRegionU = [102, 103, 105, 106];
+const kOddRegionV = [202, 203, 205, 206];
+
+function interleave(u, v) {
+  return u.flatMap((sample, i) => [sample, v[i]]);
+}
+
+const kOddRegionCases = {
+  I420: {
+    frameData: [...kEvenFrameLuma, ...kEvenFrameU, ...kEvenFrameV],
+    regionData: [...kOddRegionLuma, ...kOddRegionU, ...kOddRegionV],
+    regionLayout: [
+      {offset: 0, stride: 3},
+      {offset: 9, stride: 2},
+      {offset: 13, stride: 2},
+    ],
+  },
+  NV12: {
+    frameData: [...kEvenFrameLuma, ...interleave(kEvenFrameU, kEvenFrameV)],
+    regionData: [...kOddRegionLuma, ...interleave(kOddRegionU, kOddRegionV)],
+    regionLayout: [{offset: 0, stride: 3}, {offset: 9, stride: 4}],
+  },
+};
+
+for (const [format, {frameData, regionData, regionLayout}] of Object.entries(
+         kOddRegionCases)) {
+  const init = {...kEvenFrameInit, format};
+  const expected = new Uint8Array(regionData);
+
+  promise_test(async t => {
+    const frame = new VideoFrame(
+        new Uint8Array(frameData), {...init, visibleRect: kOddRegion});
+    t.add_cleanup(() => frame.close());
+    assert_equals(frame.allocationSize(), expected.length, 'allocationSize()');
+    const data = new Uint8Array(expected.length);
+    const layout = await frame.copyTo(data);
+    assert_layout_equals(layout, regionLayout);
+    assert_buffer_equals(data, expected);
+  }, `Test ${format} copyTo with odd-sized visibleRect.`);
+
+  promise_test(async t => {
+    const frame = new VideoFrame(new Uint8Array(frameData), init);
+    t.add_cleanup(() => frame.close());
+    const options = {rect: kOddRegion};
+    assert_equals(
+        frame.allocationSize(options), expected.length, 'allocationSize()');
+    const data = new Uint8Array(expected.length);
+    const layout = await frame.copyTo(data, options);
+    assert_layout_equals(layout, regionLayout);
+    assert_buffer_equals(data, expected);
+  }, `Test ${format} copyTo with odd-sized rect.`);
+}
