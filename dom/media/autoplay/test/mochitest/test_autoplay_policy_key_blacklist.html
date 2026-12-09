@@ -32,6 +32,10 @@
           // activation state isn't tainted by preceeding tests.
           let child = window.open(child_url, "", "width=500,height=500");
           await once(child, "load");
+          // The keys are synthesized in the popup's chrome window. Until its
+          // <browser> is focused, which can happen after the popup's load event,
+          // they reach the chrome document instead of the popup.
+          await SimpleTest.promiseFocus(child);
           child.postMessage(message, window.origin);
           await nextWindowMessage();
           child.close();
