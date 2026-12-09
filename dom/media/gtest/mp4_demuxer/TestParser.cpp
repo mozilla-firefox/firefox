@@ -13,6 +13,7 @@
 #include "js/Conversions.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/gtest/MozAssertions.h"
+#include "mozilla/gtest/ScopedPrefSetter.h"
 
 class TestStream;
 namespace mozilla {
@@ -846,6 +847,9 @@ TEST(MoofParser, CompositionGapClosedWithinMoof)
   }
 }
 
+static constexpr const char* kFrameEndsAcrossFragmentsPref =
+    "media.mp4.frame-ends-across-fragments.enabled";
+
 // The bound is the longest duration of the moof. The file is the one of
 // CompositionGapFilledByNextMoof, except that the frame at 1024 has a duration
 // of 7680 ticks. The bound is then 7680, so in moof 1 alone that frame covers
@@ -856,6 +860,7 @@ TEST(MoofParser, CompositionGapClosedWithinMoof)
 //   with moof 2        [ I ] [ B ][ B ] [ P ]
 TEST(MoofParser, CompositionGapBoundRaisedByLongSample)
 {
+  ScopedPrefSetter pref(kFrameEndsAcrossFragmentsPref, true);
   nsTArray<uint8_t> buffer =
       ReadTestFile("test_case_1955763-long-sample-duration.mp4");
   ASSERT_FALSE(buffer.IsEmpty());
@@ -901,6 +906,7 @@ TEST(MoofParser, CompositionGapBoundRaisedByLongSample)
 //   moof 2              [blu]                [grn]
 TEST(MoofParser, SampleEndsInNextMoof)
 {
+  ScopedPrefSetter pref(kFrameEndsAcrossFragmentsPref, true);
   nsTArray<uint8_t> buffer = ReadTestFile("test_case_1955763-long-frame.mp4");
   ASSERT_FALSE(buffer.IsEmpty());
   RefPtr<ByteStream> stream =
@@ -934,6 +940,7 @@ TEST(MoofParser, SampleEndsInNextMoof)
 // parser does: the samples keep the ends set inside each moof.
 TEST(MoofParser, SampleEndsInNextMoofNotForAllTracks)
 {
+  ScopedPrefSetter pref(kFrameEndsAcrossFragmentsPref, true);
   nsTArray<uint8_t> buffer = ReadTestFile("test_case_1955763-long-frame.mp4");
   ASSERT_FALSE(buffer.IsEmpty());
   RefPtr<ByteStream> stream =
@@ -964,6 +971,7 @@ TEST(MoofParser, SampleEndsInNextMoofNotForAllTracks)
 // starts.
 TEST(MoofParser, SampleEndsWithBFramesInLaterMoofs)
 {
+  ScopedPrefSetter pref(kFrameEndsAcrossFragmentsPref, true);
   nsTArray<uint8_t> buffer =
       ReadTestFile("test_case_1955763-one-frame-per-moof.mp4");
   ASSERT_FALSE(buffer.IsEmpty());
