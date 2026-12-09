@@ -1855,6 +1855,9 @@ const tilePropType = PropTypes.oneOfType([
     // Only applies when 'layout' is 'carousel'. Accessible name for the
     // carousel pill navigation.
     pill_nav_label: localizableThingPropTypes,
+    // Screen-reader-only accessible name for the group of options. Unlike
+    // `subtitle`, it is not rendered visibly.
+    legend: localizableThingPropTypes,
     // Tile configurations needed for the tile type.
     data: PropTypes.oneOfType([
       singleSelectDataPropTypes,
