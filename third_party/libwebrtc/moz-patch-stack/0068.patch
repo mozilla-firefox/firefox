@@ -127,7 +127,7 @@ index 87ee39e142..0dc7dee71d 100644
      TimeDelta total_decode_time = TimeDelta::Zero();
      // https://w3c.github.io/webrtc-stats/#dom-rtcinboundrtpstreamstats-totalprocessingdelay
 diff --git a/modules/video_coding/packet_buffer.cc b/modules/video_coding/packet_buffer.cc
-index 420a200ba9..3a31d21048 100644
+index e1e572ea2f..b62b0d07fc 100644
 --- a/modules/video_coding/packet_buffer.cc
 +++ b/modules/video_coding/packet_buffer.cc
 @@ -122,25 +122,27 @@ PacketBuffer::InsertResult PacketBuffer::InsertPacket(
