@@ -21,6 +21,8 @@ subsuite = "mozharness"
 
 ["test_mozilla_raptor_detect.py"]
 
+["test_mozilla_raptor_multi_build.py"]
+
 ["test_mozilla_structured.py"]
 
 ["test_mozilla_talos.py"]
