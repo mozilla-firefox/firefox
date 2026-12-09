@@ -1,0 +1,83 @@
+# What the detect modes need on top of the other Raptor requirements:
+# mozdetect, which compares the two builds, pinned along with everything it
+# pulls in.
+#
+# Generated with `uv pip compile --universal --python-version 3.10
+# --no-annotate` from `mozdetect==0.3.0`, constrained by
+# ../config/requirements-raptor.txt, the pins of requirements.txt, and the
+# visual metrics modules that the Raptor mozharness script installs, apart
+# from its scipy 1.9.3 for Python 3.11 and older: mozdetect needs at least
+# 1.10.1, so those get the 1.15.2 of the newer versions.
+# pyqt5-qt5 is also constrained to 5.15.2 on Windows, the last version with
+# wheels for it, and to 5.15.19 elsewhere.
+certifi==2026.10.23
+cffi==1.16.0 ; platform_python_implementation != 'PyPy'
+cfgv==3.5.0
+charset-normalizer==2.0.12
+contourpy==1.3.2 ; python_full_version < '3.12'
+contourpy==1.4.0 ; python_full_version >= '3.12'
+cryptography==42.0.8
+cycler==0.12.1
+db-dtypes==1.4.2 ; python_full_version < '3.12'
+db-dtypes==1.9.0 ; python_full_version >= '3.12'
+distlib==0.4.4
+filelock==3.32.7 ; python_full_version < '3.11'
+filelock==4.2.10 ; python_full_version >= '3.11'
+fonttools==4.65.0 ; python_full_version < '3.11'
+fonttools==4.68.0 ; python_full_version >= '3.11'
+google-api-core==2.30.3
+google-auth==2.62.2
+google-cloud-bigquery==3.47.0
+google-cloud-core==2.8.0
+google-crc32c==1.9.0
+google-resumable-media==2.11.0
+googleapis-common-protos==1.76.0
+grpcio==1.74.0 ; python_full_version < '3.13'
+grpcio==1.85.1 ; python_full_version >= '3.13'
+grpcio-status==1.74.0 ; python_full_version < '3.13'
+grpcio-status==1.85.1 ; python_full_version >= '3.13'
+identify==2.6.20
+idna==3.3
+kiwisolver==1.5.1
+matplotlib==3.10.9 ; python_full_version < '3.12'
+matplotlib==3.11.2 ; python_full_version >= '3.12'
+mozdetect==0.3.0
+nodeenv==1.12.0
+numpy==1.23.5 ; python_full_version < '3.12'
+numpy==2.2.3 ; python_full_version >= '3.12'
+packaging==26.3
+pandas==2.3.3 ; python_full_version < '3.12' or python_full_version >= '3.14'
+pandas==3.1.1 ; python_full_version >= '3.12' and python_full_version < '3.14'
+pillow==9.2.0 ; python_full_version < '3.12'
+pillow==11.1.0 ; python_full_version >= '3.12'
+platformdirs==4.12.4 ; python_full_version < '3.11'
+platformdirs==4.14.5 ; python_full_version >= '3.11'
+pre-commit==4.6.2 ; python_full_version < '3.11'
+pre-commit==4.7.0 ; python_full_version >= '3.11'
+prettytable==3.17.0
+proto-plus==1.29.0
+protobuf==6.33.6 ; python_full_version < '3.13'
+protobuf==7.36.2 ; python_full_version >= '3.13'
+pyarrow==25.0.1 ; python_full_version < '3.11'
+pyarrow==26.0.1 ; python_full_version >= '3.11'
+pyasn1==0.4.8
+pyasn1-modules==0.2.8
+pycparser==2.22 ; platform_python_implementation != 'PyPy'
+pyparsing==3.3.3
+pyqt5==5.15.11
+pyqt5-qt5==5.15.2 ; sys_platform == 'win32'
+pyqt5-qt5==5.15.19 ; sys_platform != 'win32'
+pyqt5-sip==12.20.1
+python-dateutil==2.9.0.post0
+python-discovery==1.9.5 ; python_full_version >= '3.11'
+pytz==2026.6 ; python_full_version < '3.12' or python_full_version >= '3.14'
+pyyaml==6.0.2
+requests==2.32.3
+scipy==1.15.2
+six==1.16.0
+typing-extensions==4.16.0 ; python_full_version >= '3.13'
+tzdata==2026.6 ; python_full_version < '3.12' or python_full_version >= '3.14' or sys_platform == 'emscripten' or sys_platform == 'win32'
+urllib3==1.26.17
+virtualenv==20.33.1 ; python_full_version < '3.11'
+virtualenv==21.15.6 ; python_full_version >= '3.11'
+wcwidth==0.1.7
