@@ -19,9 +19,13 @@ ChromeUtils.defineESModuleGetters(lazy, {
   Sqlite: "resource://gre/modules/Sqlite.sys.mjs",
 });
 
-export var PlacesDBUtils = {
-  _isShuttingDown: false,
+function isShuttingDown() {
+  return Services.startup.isInOrBeyondShutdownPhase(
+    Ci.nsIAppStartup.SHUTDOWN_PHASE_APPSHUTDOWNCONFIRMED
+  );
+}
 
+export var PlacesDBUtils = {
   _clearTaskQueue: false,
   clearPendingTasks() {
     PlacesDBUtils._clearTaskQueue = true;
@@ -100,6 +104,9 @@ export var PlacesDBUtils = {
     let logs = [];
 
     async function check(dbName) {
+      if (isShuttingDown()) {
+        throw new Error(`Shutting down, will not check ${dbName}`);
+      }
       try {
         await integrity(dbName);
         logs.push(`The ${dbName} database is sane`);
@@ -1364,16 +1371,10 @@ export var PlacesDBUtils = {
    *   - logs: An array of strings containing the messages logged by the task.
    */
   async runTasks(tasks) {
-    if (!this._registeredShutdownObserver) {
-      this._registeredShutdownObserver = true;
-      lazy.PlacesUtils.registerShutdownFunction(() => {
-        this._isShuttingDown = true;
-      });
-    }
     PlacesDBUtils._clearTaskQueue = false;
     let tasksMap = new Map();
     for (let task of tasks) {
-      if (PlacesDBUtils._isShuttingDown) {
+      if (isShuttingDown()) {
         tasksMap.set(task.name, {
           succeeded: false,
           logs: ["Shutting down, will not schedule the task."],
@@ -1455,16 +1456,41 @@ async function integrity(dbName) {
   // database on next startup.
   let path = PathUtils.join(PathUtils.profileDir, dbName);
   let db = await lazy.Sqlite.openConnection({ path });
+  let shutdownClient;
+  let blocker = () => db.interrupt();
+  // Interrupting only stops the running statement, so also check for shutdown
+  // before starting each statement.
+  let abortOnShutdown = () => {
+    if (isShuttingDown()) {
+      throw Components.Exception("Shutting down", Cr.NS_ERROR_ABORT);
+    }
+  };
   try {
+    // App shutdown is confirmed before Places waits for its clients, so this
+    // also avoids adding a blocker once that phase is over.
+    abortOnShutdown();
+    try {
+      shutdownClient = lazy.PlacesUtils.history.shutdownClient.jsclient;
+    } catch (ex) {
+      // The Places service is broken, check without a shutdown blocker.
+    }
+    shutdownClient?.addBlocker(
+      `PlacesDBUtils: ${dbName} integrity check`,
+      blocker
+    );
     if (await check(db)) {
       return;
     }
 
     // We stopped due to an integrity corruption, try to fix it if possible.
     // First, try to reindex, this often fixes simple indices problems.
+    abortOnShutdown();
     try {
       await db.execute("REINDEX");
     } catch (ex) {
+      if (ex.result == Cr.NS_ERROR_ABORT) {
+        throw ex;
+      }
       throw Components.Exception(
         "Impossible to reindex database",
         Cr.NS_ERROR_FILE_CORRUPTED
@@ -1472,6 +1498,7 @@ async function integrity(dbName) {
     }
 
     // Check again.
+    abortOnShutdown();
     if (!(await check(db))) {
       throw Components.Exception(
         "The database is still corrupt",
@@ -1479,6 +1506,7 @@ async function integrity(dbName) {
       );
     }
   } finally {
+    shutdownClient?.removeBlocker(blocker);
     await db.close();
   }
 }

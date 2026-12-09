@@ -879,29 +879,6 @@ export var PlacesUtils = {
   SYNC_BOOKMARK_VALIDATORS,
   SYNC_CHANGE_RECORD_VALIDATORS,
 
-  QueryInterface: ChromeUtils.generateQI(["nsIObserver"]),
-
-  _shutdownFunctions: [],
-  registerShutdownFunction(aFunc) {
-    // If this is the first registered function, add the shutdown observer.
-    if (!this._shutdownFunctions.length) {
-      Services.obs.addObserver(this, this.TOPIC_SHUTDOWN);
-    }
-    this._shutdownFunctions.push(aFunc);
-  },
-
-  // nsIObserver
-  observe(aSubject, aTopic) {
-    switch (aTopic) {
-      case this.TOPIC_SHUTDOWN:
-        Services.obs.removeObserver(this, this.TOPIC_SHUTDOWN);
-        while (this._shutdownFunctions.length) {
-          this._shutdownFunctions.shift().apply(this);
-        }
-        break;
-    }
-  },
-
   /**
    * Determines whether or not a ResultNode is a host container.
    *
