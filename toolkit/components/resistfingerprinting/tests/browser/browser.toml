@@ -84,7 +84,13 @@ support-files = ["file_pdf.pdf"]
 
 ["browser_service_worker_overrides.js"]
 
+["browser_service_worker_partitioned_exemption.js"]
+
 ["browser_service_worker_randomization_key_originattrs.js"]
+
+["browser_service_worker_realm_options.js"]
+
+["browser_service_worker_target_state.js"]
 
 ["browser_service_worker_timer_precision.js"]
 
