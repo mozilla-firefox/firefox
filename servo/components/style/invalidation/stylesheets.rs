@@ -8,7 +8,6 @@
 #![deny(unsafe_code)]
 
 use crate::Atom;
-use crate::LocalName as SelectorLocalName;
 use crate::context::QuirksMode;
 use crate::data::ElementData;
 use crate::derives::*;
@@ -16,18 +15,17 @@ use crate::device::Device;
 use crate::dom::{TDocument, TElement, TNode};
 use crate::invalidation::element::element_wrapper::{ElementSnapshot, ElementWrapper, Snapshots};
 use crate::invalidation::element::restyle_hints::RestyleHint;
-use crate::selector_map::{MaybeCaseInsensitiveHashMap, PrecomputedHashMap, PrecomputedHashSet};
+use crate::selector_map::PrecomputedHashSet;
 use crate::selector_parser::{SelectorImpl, Snapshot, SnapshotMap};
 use crate::shared_lock::SharedRwLockReadGuard;
-use crate::simple_buckets_map::SimpleBucketsMap;
+use crate::simple_buckets_map::{SimpleBucketKey, SimpleBucketsMap};
 use crate::stylesheets::{
     CssRule, CssRuleRef, CustomMediaMap, EffectiveRules, EffectiveRulesIterator,
     StylesheetInDocument,
 };
 use crate::stylist::CascadeDataDifference;
-use crate::values::AtomIdent;
 use crate::values::specified::position::PositionTryFallbacksItem;
-use selectors::parser::{Component, LocalName, Selector};
+use selectors::parser::Selector;
 
 /// The kind of change that happened for a given rule.
 #[repr(u32)]
@@ -46,37 +44,11 @@ pub enum RuleChangeKind {
     PositionTryDeclarations,
 }
 
-/// A style sheet invalidation represents a kind of element or subtree that may
-/// need to be restyled. Whether it represents a whole subtree or just a single
-/// element is determined by the given InvalidationKind in
-/// StylesheetInvalidationSet's maps.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Invalidation<'a> {
-    /// An element with a given id.
-    ID(&'a AtomIdent),
-    /// An element with a given class name.
-    Class(&'a AtomIdent),
-    /// An element with a given local name.
-    LocalName {
-        name: &'a SelectorLocalName,
-        lower_name: &'a SelectorLocalName,
-    },
-}
-
-impl Invalidation<'_> {
-    fn is_id(&self) -> bool {
-        matches!(*self, Invalidation::ID(..))
-    }
-
-    fn is_id_or_class(&self) -> bool {
-        matches!(*self, Invalidation::ID(..) | Invalidation::Class(..))
-    }
-}
-
 /// Whether we should invalidate just the element, or the whole subtree within
 /// it.
-#[derive(Clone, Copy, Debug, Eq, MallocSizeOf, Ord, PartialEq, PartialOrd)]
+#[derive(Clone, Copy, Debug, Default, Eq, MallocSizeOf, Ord, PartialEq, PartialOrd)]
 enum InvalidationKind {
+    #[default]
     None = 0,
     Element,
     Scope,
@@ -203,45 +175,32 @@ impl StylesheetInvalidationSet {
         debug_assert!(!self.style_fully_invalid);
 
         let mut kind = InvalidationKind::None;
+        let is_scope = self.buckets.lookup(element, quirks_mode, |entry| {
+            kind |= *entry;
+            kind.is_scope()
+        });
+        if is_scope {
+            return kind;
+        }
+
+        let Some(snapshot) = snapshot else {
+            return kind;
+        };
 
         if !self.buckets.classes.is_empty() {
-            element.each_class(|c| {
+            snapshot.each_class(|c| {
                 kind.add(self.buckets.classes.get(c, quirks_mode));
             });
 
             if kind.is_scope() {
                 return kind;
             }
-
-            if let Some(snapshot) = snapshot {
-                snapshot.each_class(|c| {
-                    kind.add(self.buckets.classes.get(c, quirks_mode));
-                });
-
-                if kind.is_scope() {
-                    return kind;
-                }
-            }
         }
 
-        if !self.buckets.ids.is_empty() {
-            if let Some(id) = element.id() {
-                kind.add(self.buckets.ids.get(id, quirks_mode));
-                if kind.is_scope() {
-                    return kind;
-                }
-            }
-
-            if let Some(old_id) = snapshot.and_then(|s| s.id_attr()) {
-                kind.add(self.buckets.ids.get(old_id, quirks_mode));
-                if kind.is_scope() {
-                    return kind;
-                }
-            }
-        }
-
-        if !self.buckets.local_names.is_empty() {
-            kind.add(self.buckets.local_names.get(element.local_name()));
+        if !self.buckets.ids.is_empty()
+            && let Some(old_id) = snapshot.id_attr()
+        {
+            kind.add(self.buckets.ids.get(old_id, quirks_mode));
         }
 
         kind
@@ -362,48 +321,20 @@ impl StylesheetInvalidationSet {
         data.hint.contains(RestyleHint::RESTYLE_SELF) || any_children_invalid
     }
 
-    /// TODO(emilio): Reuse the bucket stuff from selectormap? That handles :is() / :where() etc.
-    fn scan_component<'a>(
-        component: &'a Component<SelectorImpl>,
-        invalidation: &mut Option<Invalidation<'a>>,
-    ) {
-        match *component {
-            Component::LocalName(LocalName {
-                ref name,
-                ref lower_name,
-            }) => {
-                if invalidation.is_none() {
-                    *invalidation = Some(Invalidation::LocalName { name, lower_name });
-                }
-            },
-            Component::Class(ref class) => {
-                if invalidation.is_none_or(|s| !s.is_id_or_class()) {
-                    *invalidation = Some(Invalidation::Class(class));
-                }
-            },
-            Component::ID(ref id) if invalidation.is_none_or(|s| !s.is_id()) => {
-                *invalidation = Some(Invalidation::ID(id));
-            },
-            _ => {
-                // Ignore everything else, at least for now.
-            },
-        }
-    }
-
     /// Collect invalidations for a given selector.
     ///
-    /// We look at the outermost local name, class, or ID selector to the left
-    /// of an ancestor combinator, in order to restyle only a given subtree.
+    /// We look at the local name, class, or ID selectors to the left of an
+    /// ancestor combinator, in order to restyle only a given subtree.
     ///
     /// If the selector has no ancestor combinator, then we do the same for
     /// the only sequence it has, but record it as an element invalidation
     /// instead of a subtree invalidation.
     ///
-    /// We prefer IDs to classs, and classes to local names, on the basis
-    /// that the former should be more specific than the latter. We also
-    /// prefer to generate subtree invalidations for the outermost part
-    /// of the selector, to reduce the amount of traversal we need to do
-    /// when flushing invalidations.
+    /// We key each invalidation on its most specific simple selector, see
+    /// `SimpleBucketKey::keep_most_specific`. We also prefer subtree invalidations, since
+    /// flushing them doesn't traverse the subtrees they restyle.
+    ///
+    /// TODO(emilio): Reuse the bucket stuff from selectormap? That handles :is() / :where() etc.
     fn collect_invalidations(
         &mut self,
         selector: &Selector<SelectorImpl>,
@@ -414,29 +345,24 @@ impl StylesheetInvalidationSet {
             selector
         );
 
-        let mut element_invalidation: Option<Invalidation> = None;
-        let mut subtree_invalidation: Option<Invalidation> = None;
-
-        let mut scan_for_element_invalidation = true;
-        let mut scan_for_subtree_invalidation = false;
-
+        let mut element_invalidation = None;
+        let mut subtree_invalidation = None;
+        let mut is_element = true;
+        let mut is_ancestor = false;
         let mut iter = selector.iter();
-
         loop {
-            for component in &mut iter {
-                if scan_for_element_invalidation {
-                    Self::scan_component(component, &mut element_invalidation);
-                } else if scan_for_subtree_invalidation {
-                    Self::scan_component(component, &mut subtree_invalidation);
+            for key in iter.by_ref().filter_map(SimpleBucketKey::for_component) {
+                if is_element {
+                    SimpleBucketKey::keep_most_specific(&mut element_invalidation, key);
+                } else if is_ancestor {
+                    SimpleBucketKey::keep_most_specific(&mut subtree_invalidation, key);
                 }
             }
-            match iter.next_sequence() {
-                None => break,
-                Some(combinator) => {
-                    scan_for_subtree_invalidation = combinator.is_ancestor();
-                },
-            }
-            scan_for_element_invalidation = false;
+            let Some(combinator) = iter.next_sequence() else {
+                break;
+            };
+            is_element = false;
+            is_ancestor = combinator.is_ancestor();
         }
 
         if let Some(s) = subtree_invalidation {
@@ -461,46 +387,12 @@ impl StylesheetInvalidationSet {
 
     fn insert_invalidation(
         &mut self,
-        invalidation: Invalidation,
+        invalidation: SimpleBucketKey,
         kind: InvalidationKind,
         quirks_mode: QuirksMode,
     ) -> bool {
-        fn insert_atom(
-            map: &mut MaybeCaseInsensitiveHashMap<Atom, InvalidationKind>,
-            key: &AtomIdent,
-            kind: InvalidationKind,
-            quirks_mode: QuirksMode,
-        ) -> bool {
-            match map.try_get_or_insert_with(&key.0, quirks_mode, || InvalidationKind::None) {
-                Ok(existing) => {
-                    *existing |= kind;
-                    true
-                },
-                Err(..) => false,
-            }
-        }
-
-        fn insert_local_name(
-            map: &mut PrecomputedHashMap<SelectorLocalName, InvalidationKind>,
-            key: &SelectorLocalName,
-            kind: InvalidationKind,
-        ) -> bool {
-            if map.try_reserve(1).is_err() {
-                return false;
-            }
-            *map.entry_ref(key).or_insert(InvalidationKind::None) |= kind;
-            true
-        }
-
-        match invalidation {
-            Invalidation::Class(c) => insert_atom(&mut self.buckets.classes, c, kind, quirks_mode),
-            Invalidation::ID(i) => insert_atom(&mut self.buckets.ids, i, kind, quirks_mode),
-            Invalidation::LocalName { name, lower_name } => {
-                insert_local_name(&mut self.buckets.local_names, name, kind)
-                    && (name == lower_name
-                        || insert_local_name(&mut self.buckets.local_names, lower_name, kind))
-            },
-        }
+        self.buckets
+            .try_update(invalidation, quirks_mode, |existing| *existing |= kind)
     }
 
     /// Collects invalidations for a given CSS rule, if not fully invalid already.

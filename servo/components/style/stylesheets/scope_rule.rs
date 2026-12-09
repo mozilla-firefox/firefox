@@ -14,7 +14,7 @@ use crate::selector_parser::{SelectorImpl, SelectorParser};
 use crate::shared_lock::{
     DeepCloneWithLock, Locked, SharedRwLock, SharedRwLockReadGuard, ToCssWithGuard,
 };
-use crate::simple_buckets_map::SimpleBucketsMap;
+use crate::simple_buckets_map::{SimpleBucketKey, SimpleBucketsMap};
 use crate::stylesheets::CssRules;
 use cssparser::{Parser, SourceLocation, ToCss};
 #[cfg(feature = "gecko")]
@@ -26,6 +26,7 @@ use selectors::context::{MatchingContext, QuirksMode};
 use selectors::matching::matches_selector;
 use selectors::parser::{Component, ParseRelative, Selector, SelectorList};
 use servo_arc::Arc;
+use smallvec::SmallVec;
 use std::fmt::{self, Write};
 use style_traits::{CssStringWriter, CssWriter, ParseError};
 
@@ -385,44 +386,30 @@ impl ScopeSubjectMap {
         selectors: &SelectorList<SelectorImpl>,
         quirks_mode: QuirksMode,
     ) -> bool {
-        let mut is_any = false;
-        for selector in selectors.slice().iter() {
-            is_any = is_any || self.add_selector(selector, quirks_mode);
-        }
-        is_any
+        selectors
+            .slice()
+            .iter()
+            .any(|selector| self.add_selector(selector, quirks_mode))
     }
 
     fn add_selector(&mut self, selector: &Selector<SelectorImpl>, quirks_mode: QuirksMode) -> bool {
-        let mut is_any = true;
-        let iter = selector.iter();
-        for c in iter {
-            let component_any = match c {
-                Component::Class(cls) => self
-                    .buckets
-                    .classes
-                    .try_get_or_insert_with(&cls.0, quirks_mode, || ())
-                    .is_err(),
-                Component::ID(id) => self
-                    .buckets
-                    .ids
-                    .try_get_or_insert_with(&id.0, quirks_mode, || ())
-                    .is_err(),
-                Component::LocalName(local_name) => {
-                    self.buckets
-                        .local_names
-                        .entry_ref(&local_name.lower_name)
-                        .or_insert(());
-                    false
-                },
-                Component::Is(list) | Component::Where(list) => {
-                    self.add_selector_list(list, quirks_mode)
-                },
-                _ => true,
-            };
-
-            is_any = is_any && component_any;
+        let mut key = None;
+        let mut lists = SmallVec::<[&SelectorList<SelectorImpl>; 2]>::new();
+        for component in selector.iter() {
+            if let Component::Is(list) | Component::Where(list) = component {
+                lists.push(list);
+            } else if let Some(k) = SimpleBucketKey::for_component(component) {
+                SimpleBucketKey::keep_most_specific(&mut key, k);
+            }
         }
-        is_any
+        // The subject has every key of the compound and matches every list, so the most specific
+        // key is enough, or else one list whose selectors all have keys.
+        if let Some(key) = key {
+            return !self.buckets.try_update(key, quirks_mode, |_| {});
+        }
+        lists
+            .into_iter()
+            .all(|list| self.add_selector_list(list, quirks_mode))
     }
 
     /// Shrink the map as much as possible.
@@ -438,31 +425,7 @@ impl ScopeSubjectMap {
 
     /// Could a given element possibly be a scope root?
     fn early_reject<E: TElement>(&self, element: E, quirks_mode: QuirksMode) -> bool {
-        if self.any {
-            return false;
-        }
-
-        if let Some(id) = element.id()
-            && self.buckets.ids.get(id, quirks_mode).is_some()
-        {
-            return false;
-        }
-
-        let mut found = false;
-        element.each_class(|cls| {
-            if self.buckets.classes.get(cls, quirks_mode).is_some() {
-                found = true;
-            }
-        });
-        if found {
-            return false;
-        }
-
-        if self.buckets.local_names.get(element.local_name()).is_some() {
-            return false;
-        }
-
-        true
+        !self.any && !self.buckets.lookup(element, quirks_mode, |_| true)
     }
 }
 
