@@ -366,8 +366,8 @@
       add_task(async function test_new_composer_draws_again() {
         Services.prefs.setBoolPref(TIP_PREF, false);
         // The module's Math.random can't be spied on from here, so check that
-        // ten composers don't all draw the same three.
-        let seen = new Set();
+        // ten composers don't all show the examples in the same order.
+        let orders = new Set();
         for (let i = 0; i < 10; i++) {
           let composer = await createComposer();
           await pillsReady(composer);
@@ -379,10 +379,13 @@
             ids.every(id => id.startsWith("widget-composer-example-")),
             "example ids"
           );
-          ids.forEach(id => seen.add(id));
+          orders.add(ids.join());
           composer.remove();
         }
-        ok(seen.size > 3, `composers draw their own set (${seen.size} seen)`);
+        ok(
+          orders.size > 1,
+          `composers shuffle their own order (${orders.size} seen)`
+        );
       });
     </script>
   </body>

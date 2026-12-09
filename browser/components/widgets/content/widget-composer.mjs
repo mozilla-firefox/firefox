@@ -21,11 +21,7 @@ XPCOMUtils.defineLazyPreferenceGetter(lazy, "promptTipSeen", TIP_PREF, false);
 
 const EXAMPLE_IDS = [
   "widget-composer-example-plants",
-  "widget-composer-example-fitness",
-  "widget-composer-example-trivia",
   "widget-composer-example-books",
-  "widget-composer-example-recipe",
-  "widget-composer-example-packing",
   "widget-composer-example-word",
 ];
 

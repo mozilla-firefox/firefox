@@ -142,25 +142,13 @@ widget-composer-examples-intro = Start with these examples, or write your own…
 
 widget-composer-example-plants =
   .label = A plant watering schedule
-  .prompt = Make a plant watering schedule where I list my plants, how often each needs water, and check off the ones I watered today.
-widget-composer-example-fitness =
-  .label = A daily fitness tracker
-  .prompt = Make a daily fitness tracker where I log my workout type and minutes each day and see my weekly total.
-widget-composer-example-trivia =
-  .label = A movie trivia quiz
-  .prompt = Make a movie trivia quiz with ten multiple-choice questions, a running score, and a new set of questions each time.
+  .prompt = Make a plant watering schedule that starts with three plants due today: a monstera every 7 days, basil every 2 days and a cactus every 3 weeks. I can add, edit and remove plants and check off the ones I water.
 widget-composer-example-books =
   .label = A book reading log
-  .prompt = Make a book reading log where I add titles, track the page I’m on, and mark books as finished with a star rating.
-widget-composer-example-recipe =
-  .label = A recipe scaler
-  .prompt = Make a recipe scaler where I enter ingredients and amounts, choose how many servings I need, and see the amounts adjust.
-widget-composer-example-packing =
-  .label = A packing checklist
-  .prompt = Make a packing checklist for a trip with sections for clothes, toiletries, and documents, where I can add items and check them off.
+  .prompt = Make a book reading log that starts with Pride and Prejudice at page 120 of 432 and The Hobbit finished with 5 stars. I can add, edit and remove books, update my page and rate finished books.
 widget-composer-example-word =
   .label = A word of the day
-  .prompt = Make a word of the day widget that shows a new word each day with its meaning and an example sentence.
+  .prompt = Make a word of the day widget that picks a new word each day from a built-in list of 30 words and shows its meaning and an example sentence, with arrows to go back through the past week’s words.
 
 ##
 
