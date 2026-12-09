@@ -8,6 +8,7 @@ import android.annotation.SuppressLint
 import android.text.SpannableString
 import android.text.Spanned
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.util.regex.Pattern
 import mozilla.components.support.ktx.util.URLStringUtils
 import mozilla.components.support.ktx.util.URLStringUtils.isSearchTerm
 import mozilla.components.support.ktx.util.URLStringUtils.isURLLike
@@ -26,7 +27,7 @@ class URLStringUtilsTest {
 
     @Before
     fun configurePatternFlags() {
-        URLStringUtils.flags = URLStringUtils.UNICODE_CHARACTER_CLASS
+        URLStringUtils.flags = Pattern.UNICODE_CHARACTER_CLASS
     }
 
     @Test

@@ -48,7 +48,6 @@ class CFRPopupShape(
     private val indicatorArrowHeight: Dp,
     private val cornerRadius: Dp,
 ) : Shape {
-    @Suppress("LongMethod")
     override fun createOutline(
         size: Size,
         layoutDirection: LayoutDirection,
@@ -63,147 +62,183 @@ class CFRPopupShape(
 
         // All outlines are drawn in a LTR space but with accounting for the LTR direction.
         return when (indicatorDirection) {
-            UP -> {
+            UP ->
                 Outline.Generic(
-                    path =
-                        Path().apply {
-                            reset()
-
-                            lineTo(0f, size.height - cornerRadiusPx)
-                            quadraticTo(
-                                0f,
-                                size.height,
-                                cornerRadiusPx,
-                                size.height,
-                            )
-
-                            lineTo(size.width - cornerRadiusPx, size.height)
-                            quadraticTo(
-                                size.width,
-                                size.height,
-                                size.width,
-                                size.height - cornerRadiusPx,
-                            )
-
-                            if (layoutDirection == LayoutDirection.Ltr) {
-                                lineTo(size.width, cornerRadiusPx + indicatorArrowHeightPx)
-                                quadraticTo(
-                                    size.width,
-                                    indicatorArrowHeightPx,
-                                    size.width - cornerRadiusPx,
-                                    indicatorArrowHeightPx,
-                                )
-
-                                lineTo(indicatorArrowStartOffsetPx + indicatorArrowBasePx, indicatorArrowHeightPx)
-                                lineTo(indicatorArrowStartOffsetPx + indicatorArrowBasePx / 2, 0f)
-                                lineTo(indicatorArrowStartOffsetPx, indicatorArrowHeightPx)
-
-                                lineTo(indicatorCornerRadiusPx, indicatorArrowHeightPx)
-                                quadraticTo(
-                                    0f,
-                                    indicatorArrowHeightPx,
-                                    0f,
-                                    indicatorArrowHeightPx + indicatorCornerRadiusPx,
-                                )
-                            } else {
-                                lineTo(size.width, indicatorCornerRadiusPx + indicatorArrowHeightPx)
-                                quadraticTo(
-                                    size.width,
-                                    indicatorArrowHeightPx,
-                                    size.width - indicatorCornerRadiusPx,
-                                    indicatorArrowHeightPx,
-                                )
-
-                                val indicatorEnd = size.width - indicatorArrowStartOffsetPx
-                                lineTo(indicatorEnd, indicatorArrowHeightPx)
-                                lineTo(indicatorEnd - indicatorArrowBasePx / 2, 0f)
-                                lineTo(indicatorEnd - indicatorArrowBasePx, indicatorArrowHeightPx)
-
-                                lineTo(cornerRadiusPx, indicatorArrowHeightPx)
-                                quadraticTo(
-                                    0f,
-                                    indicatorArrowHeightPx,
-                                    0f,
-                                    indicatorArrowHeightPx + cornerRadiusPx,
-                                )
-                            }
-
-                            close()
-                        }
+                    Path().apply {
+                        drawUpIndicatorOutline(
+                            size,
+                            layoutDirection,
+                            indicatorArrowStartOffsetPx,
+                            indicatorArrowHeightPx,
+                            indicatorArrowBasePx,
+                            cornerRadiusPx,
+                            indicatorCornerRadiusPx,
+                        )
+                    }
                 )
-            }
-            DOWN -> {
-                val messageBodyHeightPx = size.height - indicatorArrowHeightPx
-
+            DOWN ->
                 Outline.Generic(
-                    path =
-                        Path().apply {
-                            reset()
-
-                            if (layoutDirection == LayoutDirection.Ltr) {
-                                lineTo(0f, messageBodyHeightPx - indicatorCornerRadiusPx)
-                                quadraticTo(
-                                    0f,
-                                    size.height - indicatorArrowHeightPx,
-                                    indicatorCornerRadiusPx,
-                                    size.height - indicatorArrowHeightPx,
-                                )
-
-                                lineTo(indicatorArrowStartOffsetPx, messageBodyHeightPx)
-                                lineTo(indicatorArrowStartOffsetPx + indicatorArrowBasePx / 2, size.height)
-                                lineTo(indicatorArrowStartOffsetPx + indicatorArrowBasePx, messageBodyHeightPx)
-
-                                lineTo(size.width - cornerRadiusPx, messageBodyHeightPx)
-                                quadraticTo(
-                                    size.width,
-                                    messageBodyHeightPx,
-                                    size.width,
-                                    messageBodyHeightPx - cornerRadiusPx,
-                                )
-                            } else {
-                                lineTo(0f, messageBodyHeightPx - cornerRadiusPx)
-                                quadraticTo(
-                                    0f,
-                                    messageBodyHeightPx,
-                                    cornerRadiusPx,
-                                    messageBodyHeightPx,
-                                )
-
-                                val indicatorStartPx = size.width - indicatorArrowStartOffsetPx - indicatorArrowBasePx
-                                lineTo(indicatorStartPx, messageBodyHeightPx)
-                                lineTo(indicatorStartPx + indicatorArrowBasePx / 2, size.height)
-                                lineTo(indicatorStartPx + indicatorArrowBasePx, messageBodyHeightPx)
-
-                                lineTo(size.width - indicatorCornerRadiusPx, messageBodyHeightPx)
-                                quadraticTo(
-                                    size.width,
-                                    messageBodyHeightPx,
-                                    size.width,
-                                    messageBodyHeightPx - indicatorCornerRadiusPx,
-                                )
-                            }
-
-                            lineTo(size.width, cornerRadiusPx)
-                            quadraticTo(
-                                size.width,
-                                0f,
-                                size.width - cornerRadiusPx,
-                                0f,
-                            )
-
-                            lineTo(cornerRadiusPx, 0f)
-                            quadraticTo(
-                                0f,
-                                0f,
-                                0f,
-                                cornerRadiusPx,
-                            )
-
-                            close()
-                        }
+                    Path().apply {
+                        drawDownIndicatorOutline(
+                            size,
+                            layoutDirection,
+                            indicatorArrowStartOffsetPx,
+                            indicatorArrowHeightPx,
+                            indicatorArrowBasePx,
+                            cornerRadiusPx,
+                            indicatorCornerRadiusPx,
+                        )
+                    }
                 )
-            }
         }
+    }
+
+    private fun Path.drawUpIndicatorOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        indicatorArrowStartOffsetPx: Float,
+        indicatorArrowHeightPx: Float,
+        indicatorArrowBasePx: Int,
+        cornerRadiusPx: Float,
+        indicatorCornerRadiusPx: Float,
+    ) {
+        reset()
+
+        lineTo(0f, size.height - cornerRadiusPx)
+        quadraticTo(
+            0f,
+            size.height,
+            cornerRadiusPx,
+            size.height,
+        )
+
+        lineTo(size.width - cornerRadiusPx, size.height)
+        quadraticTo(
+            size.width,
+            size.height,
+            size.width,
+            size.height - cornerRadiusPx,
+        )
+
+        if (layoutDirection == LayoutDirection.Ltr) {
+            lineTo(size.width, cornerRadiusPx + indicatorArrowHeightPx)
+            quadraticTo(
+                size.width,
+                indicatorArrowHeightPx,
+                size.width - cornerRadiusPx,
+                indicatorArrowHeightPx,
+            )
+
+            lineTo(indicatorArrowStartOffsetPx + indicatorArrowBasePx, indicatorArrowHeightPx)
+            lineTo(indicatorArrowStartOffsetPx + indicatorArrowBasePx / 2, 0f)
+            lineTo(indicatorArrowStartOffsetPx, indicatorArrowHeightPx)
+
+            lineTo(indicatorCornerRadiusPx, indicatorArrowHeightPx)
+            quadraticTo(
+                0f,
+                indicatorArrowHeightPx,
+                0f,
+                indicatorArrowHeightPx + indicatorCornerRadiusPx,
+            )
+        } else {
+            lineTo(size.width, indicatorCornerRadiusPx + indicatorArrowHeightPx)
+            quadraticTo(
+                size.width,
+                indicatorArrowHeightPx,
+                size.width - indicatorCornerRadiusPx,
+                indicatorArrowHeightPx,
+            )
+
+            val indicatorEnd = size.width - indicatorArrowStartOffsetPx
+            lineTo(indicatorEnd, indicatorArrowHeightPx)
+            lineTo(indicatorEnd - indicatorArrowBasePx / 2, 0f)
+            lineTo(indicatorEnd - indicatorArrowBasePx, indicatorArrowHeightPx)
+
+            lineTo(cornerRadiusPx, indicatorArrowHeightPx)
+            quadraticTo(
+                0f,
+                indicatorArrowHeightPx,
+                0f,
+                indicatorArrowHeightPx + cornerRadiusPx,
+            )
+        }
+
+        close()
+    }
+
+    private fun Path.drawDownIndicatorOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        indicatorArrowStartOffsetPx: Float,
+        indicatorArrowHeightPx: Float,
+        indicatorArrowBasePx: Int,
+        cornerRadiusPx: Float,
+        indicatorCornerRadiusPx: Float,
+    ) {
+        val messageBodyHeightPx = size.height - indicatorArrowHeightPx
+
+        reset()
+
+        if (layoutDirection == LayoutDirection.Ltr) {
+            lineTo(0f, messageBodyHeightPx - indicatorCornerRadiusPx)
+            quadraticTo(
+                0f,
+                size.height - indicatorArrowHeightPx,
+                indicatorCornerRadiusPx,
+                size.height - indicatorArrowHeightPx,
+            )
+
+            lineTo(indicatorArrowStartOffsetPx, messageBodyHeightPx)
+            lineTo(indicatorArrowStartOffsetPx + indicatorArrowBasePx / 2, size.height)
+            lineTo(indicatorArrowStartOffsetPx + indicatorArrowBasePx, messageBodyHeightPx)
+
+            lineTo(size.width - cornerRadiusPx, messageBodyHeightPx)
+            quadraticTo(
+                size.width,
+                messageBodyHeightPx,
+                size.width,
+                messageBodyHeightPx - cornerRadiusPx,
+            )
+        } else {
+            lineTo(0f, messageBodyHeightPx - cornerRadiusPx)
+            quadraticTo(
+                0f,
+                messageBodyHeightPx,
+                cornerRadiusPx,
+                messageBodyHeightPx,
+            )
+
+            val indicatorStartPx = size.width - indicatorArrowStartOffsetPx - indicatorArrowBasePx
+            lineTo(indicatorStartPx, messageBodyHeightPx)
+            lineTo(indicatorStartPx + indicatorArrowBasePx / 2, size.height)
+            lineTo(indicatorStartPx + indicatorArrowBasePx, messageBodyHeightPx)
+
+            lineTo(size.width - indicatorCornerRadiusPx, messageBodyHeightPx)
+            quadraticTo(
+                size.width,
+                messageBodyHeightPx,
+                size.width,
+                messageBodyHeightPx - indicatorCornerRadiusPx,
+            )
+        }
+
+        lineTo(size.width, cornerRadiusPx)
+        quadraticTo(
+            size.width,
+            0f,
+            size.width - cornerRadiusPx,
+            0f,
+        )
+
+        lineTo(cornerRadiusPx, 0f)
+        quadraticTo(
+            0f,
+            0f,
+            0f,
+            cornerRadiusPx,
+        )
+
+        close()
     }
 
     companion object {

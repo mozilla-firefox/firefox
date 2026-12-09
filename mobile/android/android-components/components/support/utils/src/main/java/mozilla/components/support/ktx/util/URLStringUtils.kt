@@ -16,6 +16,7 @@ import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 import java.util.regex.Pattern
 
+/** Helpers for checking, normalizing and formatting strings that may be URLs. */
 object URLStringUtils {
     /**
      * Determine whether a string is a URL.
@@ -135,15 +136,9 @@ object URLStringUtils {
     // Mirrors IPv4LikeRegex in docshell/base/URIFixup.sys.mjs, which also accepts a shorthand with two dots.
     private val ipv4Like by lazy { Regex("(\\d{1,3}\\.){2,3}\\d{1,3}") }
 
-    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE) internal const val UNICODE_CHARACTER_CLASS: Int = 0x100
-
     // To run tests on a non-Android device (like a computer), Pattern.compile
-    // requires a flag to enable unicode support. Set a value like flags here with a local
-    // copy of UNICODE_CHARACTER_CLASS. Use a local copy because that constant is not
-    // available on Android platforms < 24 (Fenix targets 21). At runtime this is not an issue
-    // because, again, Android REs are always unicode compliant.
-    // NB: The value has to go through an intermediate variable; otherwise, the linter will
-    // complain that this value is not one of the predefined enums that are allowed.
+    // requires a flag to enable unicode support, so tests set this to Pattern.UNICODE_CHARACTER_CLASS.
+    // At runtime this is not an issue because Android regular expressions are always unicode compliant.
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE) internal var flags = 0
 
     private const val SCHEME_SEPARATOR = "://"

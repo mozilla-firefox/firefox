@@ -24,6 +24,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import mozilla.components.concept.fetch.Client
 import mozilla.components.concept.fetch.Request
+import mozilla.components.concept.fetch.Response
 import mozilla.components.concept.fetch.isSuccess
 import mozilla.components.feature.addons.Addon
 import mozilla.components.feature.addons.AddonsProvider
@@ -106,7 +107,6 @@ class AMOAddonsProvider(
      *   or a timeout.
      */
     @Throws(IOException::class)
-    @Suppress("NestedBlockDepth", "CognitiveComplexMethod")
     override suspend fun getFeaturedAddons(
         allowCache: Boolean,
         readTimeoutInSeconds: Long?,
@@ -131,23 +131,24 @@ class AMOAddonsProvider(
                 fetchFeaturedAddons(readTimeoutInSeconds, language)
             } catch (e: IOException) {
                 logger.error("Failed to fetch available add-ons", e)
-                if (allowCache) {
-                    val cacheLastUpdated = getCacheLastUpdated(context, language, useFallbackFile = true)
-                    if (cacheLastUpdated > -1) {
-                        val cache = readFromDiskCache(language, useFallbackFile = true)
-                        cache?.let {
-                            logger.info(
-                                "Falling back to available add-ons cache from ${
-                                SimpleDateFormat("yyyy-MM-dd'T'HH:mm'Z'", Locale.US).format(cacheLastUpdated)
-                            }"
-                            )
-                            return@withContext it
-                        }
-                    }
-                }
-                throw e
+                val fallbackAddons = if (allowCache) readFallbackCache(language) else null
+                fallbackAddons ?: throw e
             }
         }
+
+    private suspend fun readFallbackCache(language: String?): List<Addon>? {
+        val cacheLastUpdated = getCacheLastUpdated(context, language, useFallbackFile = true)
+        if (cacheLastUpdated <= -1) {
+            return null
+        }
+        return readFromDiskCache(language, useFallbackFile = true)?.also {
+            logger.info(
+                "Falling back to available add-ons cache from ${
+                SimpleDateFormat("yyyy-MM-dd'T'HH:mm'Z'", Locale.US).format(cacheLastUpdated)
+            }"
+            )
+        }
+    }
 
     override suspend fun getAddonByID(
         id: String,
@@ -184,7 +185,6 @@ class AMOAddonsProvider(
                 }
         }
 
-    @Suppress("CognitiveComplexMethod")
     private suspend fun fetchFeaturedAddons(
         readTimeoutInSeconds: Long?,
         language: String?,
@@ -201,7 +201,8 @@ class AMOAddonsProvider(
                     Request(
                         // NB: The trailing slash after addons is important to prevent a redirect and additional request
                         url =
-                            "$serverURL/$API_VERSION/accounts/account/$collectionUser/collections/$collectionName/addons/" +
+                            "$serverURL/$API_VERSION/accounts/account/$collectionUser" +
+                                "/collections/$collectionName/addons/" +
                                 "?page_size=$PAGE_SIZE" +
                                 "&sort=${sortOption.value}" +
                                 langParam,
@@ -209,27 +210,28 @@ class AMOAddonsProvider(
                         conservative = true,
                     )
                 )
-                .use { response ->
-                    if (response.isSuccess) {
-                        val responseBody = response.body.string(Charsets.UTF_8)
-                        return@withContext try {
-                            JSONObject(responseBody).getAddonsFromCollection(language).loadIcons().also {
-                                if (maxCacheAgeInMinutes > 0) {
-                                    writeToDiskCache(responseBody, language)
-                                }
-                                deleteUnusedCacheFiles(language)
-                            }
-                        } catch (e: JSONException) {
-                            throw IOException(e)
-                        }
-                    } else {
-                        val errorMessage =
-                            "Failed to fetch featured add-ons from collection. " + "Status code: ${response.status}"
-                        logger.error(errorMessage)
-                        throw IOException(errorMessage)
-                    }
-                }
+                .use { response -> response.toFeaturedAddons(language) }
         }
+
+    private suspend fun Response.toFeaturedAddons(language: String?): List<Addon> {
+        if (!isSuccess) {
+            val errorMessage = "Failed to fetch featured add-ons from collection. " + "Status code: $status"
+            logger.error(errorMessage)
+            throw IOException(errorMessage)
+        }
+
+        val responseBody = body.string(Charsets.UTF_8)
+        return try {
+            JSONObject(responseBody).getAddonsFromCollection(language).loadIcons().also {
+                if (maxCacheAgeInMinutes > 0) {
+                    writeToDiskCache(responseBody, language)
+                }
+                deleteUnusedCacheFiles(language)
+            }
+        } catch (e: JSONException) {
+            throw IOException(e)
+        }
+    }
 
     /** Loads the add-on icon for the given [iconUrl] and stores it in the cache. */
     @VisibleForTesting

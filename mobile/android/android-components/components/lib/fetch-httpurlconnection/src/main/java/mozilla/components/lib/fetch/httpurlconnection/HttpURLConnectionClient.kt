@@ -48,6 +48,7 @@ class HttpURLConnectionClient : Client() {
     }
 
     companion object {
+        /** Returns the default [CookieManager], creating a new one as the default [CookieHandler] if none is set. */
         fun getOrCreateCookieManager(): CookieManager {
             if (CookieHandler.getDefault() == null) {
                 CookieHandler.setDefault(CookieManager())

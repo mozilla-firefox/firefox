@@ -81,15 +81,9 @@ class WebURLFinder {
 
         private val autolinkWebUrlExplicitUnicode by lazy {
             // To run tests on a non-Android device (like a computer), Pattern.compile
-            // requires a flag to enable unicode support. Set a value like flags here with a local
-            // copy of UNICODE_CHARACTER_CLASS. Use a local copy because that constant is not
-            // available on Android platforms < 24 (Fenix targets 21). At runtime this is not an issue
-            // because, again, Android REs are always unicode compliant.
-            // NB: The value has to go through an intermediate variable; otherwise, the linter will
-            // complain that this value is not one of the predefined enums that are allowed.
-            @Suppress("MagicNumber") val unicodeCharacterClassFlag: Int = 0x100
-            var regexFlags = unicodeCharacterClassFlag
-            Pattern.compile(AUTOLINK_WEB_URL_PATTERN, regexFlags)
+            // requires a flag to enable unicode support. At runtime this is not an issue
+            // because Android regular expressions are always unicode compliant.
+            Pattern.compile(AUTOLINK_WEB_URL_PATTERN, Pattern.UNICODE_CHARACTER_CLASS)
         }
 
         /**
