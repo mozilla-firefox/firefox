@@ -27,6 +27,7 @@
 
 import {
   AGENT_COMMANDS,
+  isAgentCommandItemAvailable,
   parseAgentCommand,
 } from "chrome://browser/content/aiwindow/modules/AgentCommands.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
@@ -36,6 +37,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/models/agents/MonitorAgent.sys.mjs",
   MonitorUIUtils:
     "moz-src:///browser/components/aiwindow/ui/modules/MonitorUIUtils.sys.mjs",
+  Research:
+    "moz-src:///browser/components/aiwindow/models/agents/Research.sys.mjs",
   SmartWindowAvailability:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowAvailability.sys.mjs",
   IntervalSchedule:
@@ -179,7 +182,35 @@ export class AgentUI {
    */
   static #COMMAND_HANDLERS = {
     [AGENT_COMMANDS.WATCH]: this.#handleMonitorCommand.bind(this),
+    [AGENT_COMMANDS.RESEARCH]: this.#handleResearchCommand.bind(this),
   };
+
+  /**
+   * Starts research on the topic typed after /research
+   *
+   * @param {AgentCommandContext} context
+   * @param {string} context.text - The parsed command, its prompt is the topic
+   * @param {Conversation} context.conversation - The conversation the command was submitted in
+   */
+  static #handleResearchCommand({ text, conversation }) {
+    if (!conversation) {
+      return;
+    }
+    const { prompt: topic, raw } = text;
+    if (raw) {
+      const userMessage = conversation.addUserMessage(raw);
+      conversation.emit("chat-conversation:message-update", userMessage);
+    }
+    // TODO: bug 2101655 - Replace this direct start with the research setup
+    // card. List the window's http(s) tabs (isAllowedURLProtocol, titles
+    // through sanitizeUntrustedContent) in ai-website-confirmation, keep the
+    // tabs the user confirms, ask Research.generateQuestions, then call
+    // startReport with { topic, tabs, answers, conversation } when the last
+    // answer comes in.
+    lazy.Research.startReport({ topic, conversation }).catch(error =>
+      lazy.console.error("Research failed to start", error)
+    );
+  }
 
   /**
    * Handles the monitor create card for the current page
@@ -1025,7 +1056,6 @@ export class AgentUI {
    * Routes a smartbar submission to an agent when it is an agent command
 
    * @param {object} context
-   * @param {string} [context.command] - Explicit command id from the palette
    * @param {string} context.value - Raw smartbar input
    * @param {string} [context.contextPageUrl] - Current page URL to seed the agent
    * @param {object} context.conversation - The active ChatConversation
@@ -1034,7 +1064,6 @@ export class AgentUI {
    * @returns {boolean} True when the input was recognized and handled as a command
    */
   static tryHandleCommand({
-    command,
     value,
     contextPageUrl,
     conversation,
@@ -1045,17 +1074,8 @@ export class AgentUI {
       return false;
     }
 
-    // An explicit command from the palette takes priority
-    const parsed = parseAgentCommand(value);
-    const parsedCommand = command
-      ? {
-          command,
-          prompt: parsed?.prompt ?? "",
-          raw: value.trim(),
-        }
-      : parsed;
-
-    if (!parsedCommand) {
+    const parsedCommand = parseAgentCommand(value);
+    if (!parsedCommand || !isAgentCommandItemAvailable(parsedCommand.command)) {
       return false;
     }
 

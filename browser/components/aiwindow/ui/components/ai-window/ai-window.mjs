@@ -2078,7 +2078,6 @@ export class AIWindow extends MozLitElement {
     const {
       value,
       action,
-      command,
       contextMentions = [],
       contextPageUrl,
       detectedIntent,
@@ -2102,7 +2101,6 @@ export class AIWindow extends MozLitElement {
     const handledCommand =
       action === ACTION.CHAT &&
       lazy.AgentUI.tryHandleCommand({
-        command,
         value,
         contextPageUrl,
         conversation: this.#conversation,

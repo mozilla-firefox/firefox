@@ -349,6 +349,38 @@ describe("Smartbar command palette", () => {
         );
       });
     });
+
+    describe("with research enabled", () => {
+      usePrefs([["browser.smartwindow.research.enabled", true]]);
+
+      it("lists /research after /watch", async () => {
+        await typeInSmartbar(sidebarBrowser, "/");
+        await waitForPanelOpen(sidebarBrowser);
+
+        const groups = await getCommandGroups(sidebarBrowser);
+        Assert.deepEqual(
+          groups.flatMap(group => group.items.map(item => item.id)),
+          ["watch", "research"],
+          "The palette lists /research after /watch when research is enabled"
+        );
+      });
+    });
+
+    describe("with research disabled", () => {
+      usePrefs([["browser.smartwindow.research.enabled", false]]);
+
+      it("only lists /watch", async () => {
+        await typeInSmartbar(sidebarBrowser, "/");
+        await waitForPanelOpen(sidebarBrowser);
+
+        const groups = await getCommandGroups(sidebarBrowser);
+        Assert.deepEqual(
+          groups.flatMap(group => group.items.map(item => item.id)),
+          ["watch"],
+          "The palette only lists /watch when research is disabled"
+        );
+      });
+    });
   });
 });
 

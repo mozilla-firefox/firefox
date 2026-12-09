@@ -17,7 +17,7 @@
  */
 export const AGENT_COMMANDS = Object.freeze({
   WATCH: "watch",
-  RESEARCH: "research", //not in use
+  RESEARCH: "research",
   SCHEDULE: "schedule", //not in use
 });
 
@@ -27,7 +27,27 @@ export const AGENT_COMMANDS = Object.freeze({
  *   command can be typed as, the first one is shown in the palette
  * @property {string} descriptionL10nId - Palette description
  * @property {string} icon - Palette icon
+ * @property {() => boolean} [isAvailable] - Whether the command can run right
+ *   now, on top of the checks shared by every agent command. Always available
+ *   when omitted.
  */
+
+let lazyPrefs;
+
+/**
+ * Lazy getters for the prefs the commands read, created on first use since
+ * this module also loads in unprivileged content
+ *
+ * @returns {{researchEnabled: boolean}}
+ */
+function getLazyPrefs() {
+  lazyPrefs ??= ChromeUtils.importESModule(
+    "resource://gre/modules/XPCOMUtils.sys.mjs"
+  ).XPCOMUtils.declareLazy({
+    researchEnabled: { pref: "browser.smartwindow.research.enabled" },
+  });
+  return lazyPrefs;
+}
 
 /**
  * Palette metadata per command, keyed by its id, in the order the palette
@@ -42,6 +62,15 @@ export const AGENT_COMMAND_ITEMS = new Map([
       keywordsL10nId: "smartbar-command-watch-keywords",
       descriptionL10nId: "smartbar-command-watch-description",
       icon: "chrome://browser/content/aiwindow/assets/agent-watch.svg",
+    },
+  ],
+  [
+    AGENT_COMMANDS.RESEARCH,
+    {
+      keywordsL10nId: "smartbar-command-research-keywords",
+      descriptionL10nId: "smartbar-command-research-description",
+      icon: "chrome://global/skin/icons/search-glass.svg",
+      isAvailable: () => getLazyPrefs().researchEnabled,
     },
   ],
 ]);
@@ -102,7 +131,10 @@ function toKeywordList(translated, id) {
  */
 function loadKeywordsByCommand() {
   const ids = [...AGENT_COMMAND_ITEMS.keys()];
-  const l10n = new Localization(["preview/aiWindow.ftl"], true);
+  const l10n = new Localization(
+    ["browser/aiWindow.ftl", "preview/aiWindow.ftl"],
+    true
+  );
   const translatedKeywords = l10n.formatValuesSync(
     ids.map(id => ({ id: AGENT_COMMAND_ITEMS.get(id).keywordsL10nId }))
   );
@@ -164,6 +196,18 @@ function getKeywords() {
 }
 
 /**
+ * Whether the id is a known command that is available right now
+ *
+ * @param {Values<typeof AGENT_COMMANDS>} id - Command id, e.g. from
+ *   parseAgentCommand
+ * @returns {boolean}
+ */
+export function isAgentCommandItemAvailable(id) {
+  const item = AGENT_COMMAND_ITEMS.get(id);
+  return !!item && (item.isAvailable?.() ?? true);
+}
+
+/**
  * The keyword shown in the palette and inserted when a command is picked
  *
  * @param {Values<typeof AGENT_COMMANDS>} id
@@ -174,7 +218,8 @@ export function getAgentCommandKeyword(id) {
 }
 
 /**
- * Command ids with a keyword starting with the typed query, in palette order
+ * Available command ids with a keyword starting with the typed query, in
+ * palette order
  *
  * @param {string} query - Text typed after the "/" trigger
  * @returns {Array<Values<typeof AGENT_COMMANDS>>}
@@ -182,7 +227,11 @@ export function getAgentCommandKeyword(id) {
 export function matchAgentCommands(query) {
   const prefix = toKeyword(query);
   return [...getKeywords().keywordsByCommand]
-    .filter(([, keywords]) => keywords.some(k => k.startsWith(prefix)))
+    .filter(
+      ([id, keywords]) =>
+        isAgentCommandItemAvailable(id) &&
+        keywords.some(k => k.startsWith(prefix))
+    )
     .map(([id]) => id);
 }
 

@@ -46,7 +46,6 @@ describe("the /watch command", () => {
       ).formatValueSync("smartwindow-agent-monitor-setup");
 
       const handled = AgentUI.tryHandleCommand({
-        command: AGENT_COMMANDS.WATCH,
         value: `${WATCH_COMMAND} the price drops below $200`,
         contextPageUrl: "https://example.com/product",
         conversation,
@@ -98,10 +97,7 @@ describe("the /watch command", () => {
       it("should refuse an internal about: page with a message", async () => {
         const contextPageUrl = "about:firefoxview#history";
 
-        const { handled, l10nMessages } = tryWatchCommand(
-          AGENT_COMMANDS.WATCH,
-          contextPageUrl
-        );
+        const { handled, l10nMessages } = tryWatchCommand(contextPageUrl);
 
         Assert.ok(
           handled,
@@ -121,10 +117,7 @@ describe("the /watch command", () => {
       it("should refuse a chrome: page with a message", async () => {
         const contextPageUrl = "chrome://browser/content/browser.xhtml";
 
-        const { handled, l10nMessages } = tryWatchCommand(
-          AGENT_COMMANDS.WATCH,
-          contextPageUrl
-        );
+        const { handled, l10nMessages } = tryWatchCommand(contextPageUrl);
 
         Assert.ok(
           handled,
@@ -144,10 +137,7 @@ describe("the /watch command", () => {
       it("should refuse an empty page URL with a message", async () => {
         const contextPageUrl = "";
 
-        const { handled, l10nMessages } = tryWatchCommand(
-          AGENT_COMMANDS.WATCH,
-          contextPageUrl
-        );
+        const { handled, l10nMessages } = tryWatchCommand(contextPageUrl);
 
         Assert.ok(
           handled,
@@ -167,10 +157,7 @@ describe("the /watch command", () => {
       it("should refuse an invalid URL with a message", async () => {
         const contextPageUrl = "not a url";
 
-        const { handled, l10nMessages } = tryWatchCommand(
-          AGENT_COMMANDS.WATCH,
-          contextPageUrl
-        );
+        const { handled, l10nMessages } = tryWatchCommand(contextPageUrl);
 
         Assert.ok(
           handled,
@@ -192,7 +179,6 @@ describe("the /watch command", () => {
       const { conversation, seeded, l10nMessages } = makeConversationStub();
 
       const handled = AgentUI.tryHandleCommand({
-        command: AGENT_COMMANDS.WATCH,
         value: `${WATCH_COMMAND} the price drops`,
         contextPageUrl: "about:firefoxview#history",
         conversation,
@@ -431,8 +417,7 @@ describe("the /watch command", () => {
     });
   });
 
-  // The region gate has to stop the command before it reaches a handler, both
-  // for an explicit palette pick and for a `/watch` the user typed by hand.
+  // The region gate has to stop the command before it reaches a handler.
   describe("in an unsupported region", () => {
     let prefsPushed = false;
     let listMonitors;
@@ -460,45 +445,23 @@ describe("the /watch command", () => {
 
     const sandbox = useSandbox();
 
-    it("should ignore a /watch picked from the palette", async () => {
+    it("should ignore /watch", async () => {
       const { handled, assistantMessages, l10nMessages } = tryWatchCommand(
-        AGENT_COMMANDS.WATCH,
         "https://example.com/product"
       );
 
       Assert.ok(
         !handled,
-        "The /watch command is not handled in an unsupported region for a palette pick"
+        "The /watch command is not handled in an unsupported region"
       );
       Assert.ok(
         listMonitors.notCalled,
-        "No watch card is seeded in an unsupported region for a palette pick"
+        "No watch card is seeded in an unsupported region"
       );
       Assert.deepEqual(
         [...assistantMessages, ...l10nMessages],
         [],
-        "No chat message is added in an unsupported region for a palette pick"
-      );
-    });
-
-    it("should ignore a /watch typed by hand", async () => {
-      const { handled, assistantMessages, l10nMessages } = tryWatchCommand(
-        undefined,
-        "https://example.com/product"
-      );
-
-      Assert.ok(
-        !handled,
-        "The /watch command is not handled in an unsupported region for typed input"
-      );
-      Assert.ok(
-        listMonitors.notCalled,
-        "No watch card is seeded in an unsupported region for typed input"
-      );
-      Assert.deepEqual(
-        [...assistantMessages, ...l10nMessages],
-        [],
-        "No chat message is added in an unsupported region for typed input"
+        "No chat message is added in an unsupported region"
       );
     });
   });
@@ -537,7 +500,6 @@ describe("the /watch command", () => {
       const { conversation, seeded } = makeConversationStub();
 
       const handled = AgentUI.tryHandleCommand({
-        command: AGENT_COMMANDS.WATCH,
         value: `${WATCH_COMMAND} the price drops`,
         contextPageUrl: "https://example.com/product",
         conversation,
@@ -582,10 +544,7 @@ describe("the /watch command", () => {
     const sandbox = useSandbox();
 
     it("should be ignored", async () => {
-      const { handled } = tryWatchCommand(
-        AGENT_COMMANDS.WATCH,
-        "https://example.com/product"
-      );
+      const { handled } = tryWatchCommand("https://example.com/product");
 
       Assert.ok(
         !handled,
@@ -671,6 +630,72 @@ describe("the /watch command", () => {
   });
 });
 
+describe("the /research command", () => {
+  const PREF_RESEARCH_ENABLED = "browser.smartwindow.research.enabled";
+  const { Research } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/models/agents/Research.sys.mjs"
+  );
+  let startReport;
+
+  /**
+   * Submits /research input to AgentUI with the research pref set.
+   *
+   * @param {boolean} researchEnabled - Value of the research pref
+   * @returns {Promise<{handled: boolean, conversation: object}>}
+   */
+  async function submitResearchCommand(researchEnabled) {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        [PREF_AGENT_ENABLED, true],
+        [PREF_RESEARCH_ENABLED, researchEnabled],
+      ],
+    });
+    try {
+      const { conversation } = makeConversationStub();
+      const handled = AgentUI.tryHandleCommand({
+        value: "/research camping gear",
+        contextPageUrl: "https://example.com/product",
+        conversation,
+      });
+      return { handled, conversation };
+    } finally {
+      await SpecialPowers.popPrefEnv();
+    }
+  }
+
+  beforeEach(() => {
+    startReport = sinon.stub(Research, "startReport").resolves();
+  });
+
+  afterEach(() => {
+    startReport.restore();
+  });
+
+  it("should start a report on the typed topic", async () => {
+    const { handled, conversation } = await submitResearchCommand(true);
+
+    Assert.ok(handled, "The /research command is handled");
+    Assert.ok(startReport.calledOnce, "startReport is called once");
+    Assert.equal(
+      startReport.firstCall.args[0].topic,
+      "camping gear",
+      "startReport receives the topic typed after /research"
+    );
+    Assert.equal(
+      startReport.firstCall.args[0].conversation,
+      conversation,
+      "startReport receives the conversation"
+    );
+  });
+
+  it("should be ignored when research is disabled", async () => {
+    const { handled } = await submitResearchCommand(false);
+
+    Assert.ok(!handled, "The /research command is not handled");
+    Assert.ok(startReport.notCalled, "startReport is not called");
+  });
+});
+
 /**
  * Stands in for the conversation AgentUI handles commands and updates for.
  *
@@ -703,17 +728,15 @@ function makeConversationStub() {
  * can't be watched before its first await, so those messages are known on
  * return, but a card is seeded only after it awaits the stored monitors.
  *
- * @param {string} [command] - The palette pick, or undefined for typed input
  * @param {string} contextPageUrl - The page the command is run on
  * @returns {object} Whether the command was handled, and the assistant and
  *   Fluent messages added before the handler's first await
  */
-function tryWatchCommand(command, contextPageUrl) {
+function tryWatchCommand(contextPageUrl) {
   const { conversation, assistantMessages, l10nMessages } =
     makeConversationStub();
 
   const handled = AgentUI.tryHandleCommand({
-    command,
     value: `${WATCH_COMMAND} the price drops`,
     contextPageUrl,
     conversation,

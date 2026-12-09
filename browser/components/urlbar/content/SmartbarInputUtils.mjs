@@ -8,6 +8,7 @@ import { createCommandsPlugin } from "chrome://browser/content/multilineeditor/p
 import {
   AGENT_COMMAND_ITEMS,
   getAgentCommandKeyword,
+  isAgentCommandItemAvailable,
   matchAgentCommands,
   parseAgentCommand,
 } from "chrome://browser/content/aiwindow/modules/AgentCommands.mjs";
@@ -86,7 +87,7 @@ export function getAgentCommandId(value) {
     return null;
   }
   const parsed = parseAgentCommand(value);
-  return parsed && AGENT_COMMAND_ITEMS.has(parsed.command)
+  return parsed && isAgentCommandItemAvailable(parsed.command)
     ? parsed.command
     : null;
 }

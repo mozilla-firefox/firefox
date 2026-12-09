@@ -1661,20 +1661,24 @@ async function promiseSmartbarSuggestionsClose(browser) {
 
 /**
  * Switches the app locale to a mock locale that copies the en-US
- * preview/aiWindow.ftl, with the /watch command keywords replaced. Keywords
- * are cached per locale, so use a different locale for each keyword list.
+ * browser/aiWindow.ftl and preview/aiWindow.ftl, with the /watch command
+ * keywords replaced in whichever file holds them. Keywords are cached per
+ * locale, so use a different locale for each keyword list.
  *
  * @param {string} locale - Mock app locale, e.g. "fr"
  * @param {string} keywords - Value of smartbar-command-watch-keywords
  * @returns {Promise<Function>} Restores the original locales and sources
  */
 async function setLocalizedWatchKeywords(locale, keywords) {
-  const response = await fetch(
-    "resource://app/localization/en-US/preview/aiWindow.ftl"
-  );
-  const source = (await response.text()).replace(
-    /^smartbar-command-watch-keywords = .*$/m,
-    `smartbar-command-watch-keywords = ${keywords}`
+  const files = await Promise.all(
+    ["browser/aiWindow.ftl", "preview/aiWindow.ftl"].map(async file => {
+      const response = await fetch(`resource://app/localization/en-US/${file}`);
+      const source = (await response.text()).replace(
+        /^smartbar-command-watch-keywords = .*$/m,
+        `smartbar-command-watch-keywords = ${keywords}`
+      );
+      return { path: `/localization/${locale}/${file}`, source };
+    })
   );
   const sourceName = "test-agent-command-keywords";
   L10nRegistry.getInstance().registerSources([
@@ -1683,7 +1687,7 @@ async function setLocalizedWatchKeywords(locale, keywords) {
       "app",
       [locale],
       "/localization/{locale}/",
-      [{ path: `/localization/${locale}/preview/aiWindow.ftl`, source }]
+      files
     ),
   ]);
   const { availableLocales, requestedLocales } = Services.locale;

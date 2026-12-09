@@ -422,6 +422,11 @@ smartbar-command-watch-description = Get notified when pages change
 # Footer note shown at the bottom of the command palette, hinting that more
 # task command types will be added later.
 smartbar-command-coming-soon = More types of tasks are coming soon
+# Comma separated list of keywords that start the research command, which
+# researches a topic the user types after it. Follows the same rules as
+# smartbar-command-watch-keywords, with "research" as the English keyword.
+smartbar-command-research-keywords = research
+smartbar-command-research-description = Compare options and get a report with sources
 
 ## Smart Page generated pages
 
