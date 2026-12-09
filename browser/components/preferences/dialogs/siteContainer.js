@@ -53,11 +53,15 @@ function setSiteError(l10nId) {
   if (l10nId) {
     gSiteInput.inputEl.setAttribute("aria-invalid", "true");
     document.l10n.setAttributes(gSiteError, l10nId);
-  } else {
-    gSiteInput.inputEl.removeAttribute("aria-invalid");
-    gSiteError.removeAttribute("data-l10n-id");
-    gSiteError.textContent = "";
+    document.l10n
+      .translateElements([gSiteError])
+      .catch(console.error)
+      .then(() => window.resizeDialog?.());
+    return;
   }
+  gSiteInput.inputEl.removeAttribute("aria-invalid");
+  gSiteError.removeAttribute("data-l10n-id");
+  gSiteError.textContent = "";
   window.resizeDialog?.();
 }
 
