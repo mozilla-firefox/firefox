@@ -65,17 +65,27 @@ nsresult AudioSegment::Resample(nsAutoRef<SpeexResamplerState>& aResampler,
       }
       aResampler.own(state);
       *aResamplerChannelCount = channels;
+#ifdef DEBUG
+    } else {
+      uint32_t inRate, outRate;
+      speex_resampler_get_rate(aResampler, &inRate, &outRate);
+      MOZ_ASSERT(inRate == aInRate && outRate == aOutRate);
+#endif
     }
     output.SetLength(channels);
     bufferPtrs.SetLength(channels);
-    // Round up in 64 bits, and reject a size that will not fit in uint32_t,
-    // which would otherwise silently drop part of the chunk. Clearing keeps
-    // mDuration the sum of the chunk durations.
+    // Round up the output buffer allocation frame count so that the speex
+    // resampler always consumes all input frames in the chunk.
+    // The last frame of the output buffers may or may not be used, depending on
+    // the phase of the resampler state.
+    // Calculate in 64 bits, and reject a size that will not fit in uint32_t,
+    // which would otherwise silently drop part of the chunk.
     CheckedUint32 outSizeChecked =
         ((CheckedInt<uint64_t>(c.mDuration) * aOutRate + (aInRate - 1)) /
          aInRate)
             .toChecked<uint32_t>();
     if (!outSizeChecked.isValid()) {
+      // Clearing keeps mDuration equal to the sum of the chunk durations.
       Clear();
       return NS_ERROR_DOM_MEDIA_OVERFLOW_ERR;
     }
@@ -83,14 +93,12 @@ nsresult AudioSegment::Resample(nsAutoRef<SpeexResamplerState>& aResampler,
     for (uint32_t i = 0; i < channels; i++) {
       T* out = output[i].AppendElements(outSize);
       uint32_t outFrames = outSize;
-
-      // Speex overwrites this count, so reset it for each channel: sharing one
-      // variable would resample later channels from fewer frames and leave
-      // their buffers short of the duration the chunk advertises.
       uint32_t inFrames = c.mDuration;
       const T* in = static_cast<const T*>(c.mChannelData[i]);
       dom::WebAudioUtils::SpeexResamplerProcess(aResampler.get(), i, in,
                                                 &inFrames, out, &outFrames);
+      // Speex overwrote this count, but outFrames was chosen so that all
+      // available input frames were consumed.
       MOZ_ASSERT(inFrames == c.mDuration);
 
       bufferPtrs[i] = out;

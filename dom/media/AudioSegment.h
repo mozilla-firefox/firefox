@@ -356,6 +356,8 @@ class AudioSegment final : public MediaSegmentBase<AudioSegment, AudioChunk> {
   // Rates must be non-zero. Clears the segment and returns an error if the
   // output size is not representable or the sample rates are outside the range
   // supported by the resampler.
+  // If aResampler is non-null, then aInRate and aOutRate must match those of
+  // the resampler.
   [[nodiscard]] nsresult ResampleChunks(
       nsAutoRef<SpeexResamplerState>& aResampler,
       uint32_t* aResamplerChannelCount, uint32_t aInRate, uint32_t aOutRate);
