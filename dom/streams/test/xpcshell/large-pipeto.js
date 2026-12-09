@@ -9,46 +9,56 @@ function init(array) {
   }
 }
 
-// The construction of the file below ends up with 12 instances
-// of the array buffer -- we want this to be larger than 2**32 bytes
-// to exercise potential truncation of nsIInputStream::Read's count
-// parameter.
-const ABLENGTH = (2 ** 32 + 8) / 12;
+// The file below, PARTS copies of a PART_LENGTH blob, is larger than 2**32
+// bytes to exercise potential truncation of nsIInputStream::Read's count
+// parameter. The parts all share a single copy of the data, so that the file
+// costs little memory.
+const PART_LENGTH = 2 ** 20;
+const PARTS = 2 ** 12 + 1;
 
-// Get a large file (bigger than 2GB!)
+// Get a large file (bigger than 4GB!)
 function get_file() {
-  const array = new ArrayBuffer(ABLENGTH);
-  const buff = new Uint8Array(array);
+  const buff = new Uint8Array(PART_LENGTH);
 
   // Stamp with pattern.
   init(buff);
 
-  const blob = new Blob([buff, buff], {});
-  return new File([blob, blob, blob, blob, blob, blob], {});
+  const blob = new Blob([buff]);
+  return new File(new Array(PARTS).fill(blob), "large");
 }
 
-// Verify that the chunks the stream recieve correspond to the initialization
+function expected_byte(index) {
+  return index % 256;
+}
+
+// Coprime to the 256-byte pattern so that the samples cover every byte value.
+const VERIFY_STRIDE = 64 * 1024 + 1;
+
+// Verify that the chunks the stream receives are contiguous slices of the
+// file. Checking every byte in JS takes most of the test's run time, so only
+// every VERIFY_STRIDE-th byte and the last byte of each chunk are checked;
+// the total length is checked once the stream is done.
 function verify_chunk(chunk, verification_state) {
-  for (var j = 0; j < chunk.length; j++) {
-    // If we don't match the fill pattern.
-    if (chunk[j] != verification_state.expected) {
-      // we ran out of array buffer; so we should be looking at the first byte of the array again.
-      if (
-        verification_state.total_index % ABLENGTH != 0 ||
-        chunk[j] != 0 /* ASSUME THAT THE INITIALIZATION OF THE BUFFER IS ZERO */
-      ) {
-        throw new Error(
-          `Mismatch: chunk[${j}] (${chunk[j]}) != ${verification_state.expected} (total_index ${verification_state.total_index})`
-        );
-      }
-      // Reset the fill expectation to 1 for next round.
-      verification_state.expected = 1;
-    } else {
-      // We are inside regular fill section
-      verification_state.expected = (verification_state.expected + 1) % 256;
+  const start = verification_state.total_index;
+  const check = j => {
+    if (chunk[j] != expected_byte(start + j)) {
+      throw new Error(
+        `Mismatch: chunk[${j}] (${chunk[j]}) != ${expected_byte(start + j)} (total_index ${start + j})`
+      );
     }
-    verification_state.total_index++;
+  };
+  for (let j = 0; j < chunk.length; j += VERIFY_STRIDE) {
+    check(j);
   }
+  check(chunk.length - 1);
+  verification_state.total_index += chunk.length;
+
+  // Each 256 MiB chunk stays alive until the cycle collector frees what holds
+  // it, which xpcshell rarely runs on its own. Without this, the chunks of a
+  // whole file pile up and several instances of the test running in parallel
+  // run out of memory.
+  Cu.forceCC();
+  Cu.forceGC();
 }
 
 // Pipe To Testing: Win32 can't handle the file size created in this test and OOMs.
@@ -58,7 +68,6 @@ add_task(
   },
   async () => {
     var chunk_verification_state = {
-      expected: 0,
       total_index: 0,
     };
 
@@ -71,6 +80,7 @@ add_task(
         },
       })
     );
+    Assert.equal(chunk_verification_state.total_index, file.size);
   }
 );
 
@@ -83,7 +93,6 @@ add_task(
     var file = get_file();
 
     var chunk_verification_state = {
-      expected: 0,
       total_index: 0,
     };
 
@@ -97,5 +106,6 @@ add_task(
       var chunk = res.value;
       verify_chunk(chunk, chunk_verification_state);
     }
+    Assert.equal(chunk_verification_state.total_index, file.size);
   }
 );
