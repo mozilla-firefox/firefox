@@ -807,11 +807,7 @@ IntersectionOutput DOMIntersectionObserver::Intersect(
   const bool isSimilarOrigin =
       target && SimilarOrigin(*target, aInput.mRootNode) ==
                     BrowsingContextOrigin::Similar;
-  // GetOopIframeMetrics gives a null root and an empty visible rect when an
-  // out-of-process iframe is out of view or has no pres shell, root frame or
-  // BrowserChild. Only then is there a remote rect without a root frame: go on
-  // to compute targetRect and report a non-intersecting entry.
-  if (!aInput.mRootFrame && !aInput.mRemoteDocumentVisibleRect) {
+  if (!aInput.mRootFrame) {
     return {isSimilarOrigin};
   }
 
@@ -843,10 +839,9 @@ IntersectionOutput DOMIntersectionObserver::Intersect(
   // NOTE(emilio): We also do this if target is the implicit root, pending
   // clarification in
   // https://github.com/w3c/IntersectionObserver/issues/456.
-  if (aInput.mRootFrame &&
-      (aInput.mRootFrame == aTargetFrame ||
-       !nsLayoutUtils::IsAncestorFrameCrossDocInProcessConsideringContinuations(
-           aInput.mRootFrame, aTargetFrame))) {
+  if (aInput.mRootFrame == aTargetFrame ||
+      !nsLayoutUtils::IsAncestorFrameCrossDocInProcessConsideringContinuations(
+          aInput.mRootFrame, aTargetFrame)) {
     return {isSimilarOrigin};
   }
 
@@ -890,11 +885,6 @@ IntersectionOutput DOMIntersectionObserver::Intersect(
   // https://drafts.csswg.org/css-contain-2/#close-to-the-viewport
   MOZ_ASSERT_IF(aIsForProximityToViewport == IsForProximityToViewport::Yes,
                 aBoxToUse == BoxToUse::OverflowClip);
-
-  if (!aInput.mRootFrame) {
-    return {isSimilarOrigin, rootBounds, targetRect, Nothing(),
-            /* mPreservesAxisAlignedRectangles= */ false};
-  }
 
   // 2.2.8. Let intersectionRect be the result of running the compute the
   // intersection algorithm on target and observer’s intersection root.
