@@ -746,20 +746,48 @@ TEST_F(AudioSinkWrapperReuseTest, StreamRecreatedAcrossSeekWhenReuseDisabled) {
 // A sink stashed for seek reuse but never resumed, because shutdown happens
 // first, must be torn down, not leaked.
 TEST_F(AudioSinkWrapperReuseTest, StashedSinkDiscardedOnShutdown) {
-  CreateWrapper();
-  Start(media::TimeUnit::Zero());
-  EXPECT_EQ(mInits, 1);
+  CreateWrapper(ReuseStream::Enabled, MockCubeb::RunningMode::Manual);
+  ASSERT_FALSE(
+      PlayAudioFromStart(kBufferFrames, kCallbackFrames, kPreSeekDataValue)
+          .IsEmpty());
 
   // Seek with reuse enabled and stop, so the sink is stashed with its stream
   // kept alive.
   SeekStop();
-  EXPECT_EQ(mDestroys, 0) << "stream should be stashed, not destroyed";
+  ASSERT_EQ(mDestroys, 0) << "stream should be stashed, not destroyed";
+  mAudioQueue.Reset();
 
   // Shut down instead of resuming.
   mWrapper->Shutdown();
+  mWrapperShutDown = true;
   ProcessPending();
   EXPECT_EQ(mDestroys, 1) << "stashed stream must be destroyed on shutdown";
-  mWrapperShutDown = true;
+  EXPECT_EQ(mAudioQueue.GetSize(), 0u);
+}
+
+TEST_F(AudioSinkWrapperReuseTest, ShutdownAfterSeekRequeuesOnlyPostSeekAudio) {
+  CreateWrapper(ReuseStream::Enabled, MockCubeb::RunningMode::Manual);
+  ASSERT_FALSE(PlayPreSeekThenSeek(kBufferFrames, kCallbackFrames,
+                                   kPreSeekDataValue, kCallbackFrames,
+                                   kPostSeekDataValue,
+                                   media::TimeUnit::FromSeconds(10))
+                   .IsEmpty());
+  ASSERT_EQ(mDestroys, 0);
+  ASSERT_EQ(mAudioQueue.GetSize(), 0u);
+
+  mWrapper->SetVolume(0.0);
+  ProcessPending();
+  EXPECT_EQ(mDestroys, 1);
+
+  uint32_t recoveredFrames = 0;
+  while (RefPtr<AudioData> packet = mAudioQueue.PopFront()) {
+    recoveredFrames += packet->Frames();
+    const auto samples = packet->Data();
+    EXPECT_TRUE(std::all_of(
+        samples.begin(), samples.end(),
+        [](AudioDataValue aSample) { return aSample == kPostSeekDataValue; }));
+  }
+  EXPECT_EQ(recoveredFrames, static_cast<uint32_t>(kCallbackFrames));
 }
 
 // A stream that fails or reaches end-of-stream while stashed for reuse cannot

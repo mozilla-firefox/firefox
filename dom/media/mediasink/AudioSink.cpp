@@ -214,6 +214,7 @@ void AudioSink::ReenqueueUnplayedAudioDataIfNeeded() {
   // This is OK: the AudioStream has been shut down. ShutDown guarantees that
   // the audio callback thread won't call back again.
   mProcessedSPSCQueue->ResetConsumerThreadId();
+  DiscardPreSeekSamples();
 
   // construct an AudioData
   int sampleInRingbuffer = mProcessedSPSCQueue->AvailableRead();
@@ -427,21 +428,7 @@ TimeUnit AudioSink::GetEndTime() const {
   return std::min(mLastEndTime, played);
 }
 
-uint32_t AudioSink::PopFrames(AudioDataValue* aBuffer, uint32_t aFrames,
-                              bool aAudioThreadChanged) {
-  // This is safe, because we have the guarantee, by the OS, that audio
-  // callbacks are never called concurrently. Audio thread changes can only
-  // happen when not using cubeb remoting, and often when changing audio device
-  // at the system level.
-  if (aAudioThreadChanged) {
-    mProcessedSPSCQueue->ResetConsumerThreadId();
-  }
-
-  // Drop the stale pre-seek audio still queued when the stream was reused
-  // without stopping, so only post-seek audio plays. The boundary is an
-  // absolute push count; dropping until this thread's own popped count reaches
-  // it is race-free against the concurrent producer (a remaining-count would
-  // not be).
+void AudioSink::DiscardPreSeekSamples() {
   if (int64_t discardUntil = mDiscardUpToSampleCount;
       mTotalSamplesPopped < discardUntil) {
     // Skip without copying: a null destination advances the read index with no
@@ -454,6 +441,18 @@ uint32_t AudioSink::PopFrames(AudioDataValue* aBuffer, uint32_t aFrames,
         "Dropping stale pre-seek audio: requested {}, dropped {} samples",
         toDrop, dropped);
   }
+}
+
+uint32_t AudioSink::PopFrames(AudioDataValue* aBuffer, uint32_t aFrames,
+                              bool aAudioThreadChanged) {
+  // This is safe, because we have the guarantee, by the OS, that audio
+  // callbacks are never called concurrently. Audio thread changes can only
+  // happen when not using cubeb remoting, and often when changing audio device
+  // at the system level.
+  if (aAudioThreadChanged) {
+    mProcessedSPSCQueue->ResetConsumerThreadId();
+  }
+  DiscardPreSeekSamples();
 
   TRACE_COMMENT("AudioSink::PopFrames", "%u frames (ringbuffer: %u/%u)",
                 aFrames, SampleToFrame(mProcessedSPSCQueue->AvailableRead()),
