@@ -12,9 +12,8 @@ use crate::print_tree::{PrintableTree, PrintTree, PrintTreePrinter};
 use crate::scene::SceneProperties;
 use crate::spatial_node::{ReferenceFrameInfo, SpatialNode, SpatialNodeDescriptor, SpatialNodeType, StickyFrameInfo};
 use crate::spatial_node::{ScrollFrameInfo, ScrollFrameKind, SceneSpatialNode, SpatialNodeInfo};
-use crate::util::{FastTransform, LayoutToWorldFastTransform, MatrixHelpers, ScaleOffset, scale_factors};
+use crate::util::{FastTransform, MatrixHelpers, ScaleOffset, scale_factors};
 use smallvec::SmallVec;
-use crate::util::TransformedRectKind;
 use peek_poke::PeekPoke;
 
 
@@ -551,7 +550,6 @@ pub struct SpatialTree {
 #[cfg_attr(feature = "capture", derive(Serialize))]
 #[cfg_attr(feature = "replay", derive(Deserialize))]
 pub struct TransformUpdateState {
-    pub parent_reference_frame_transform: LayoutToWorldFastTransform,
     pub parent_accumulated_scroll_offset: LayoutVector2D,
     pub nearest_scrolling_ancestor_offset: LayoutVector2D,
     pub nearest_scrolling_ancestor_viewport: LayoutRect,
@@ -771,7 +769,6 @@ impl SpatialTree {
                 viewport_transform: ScaleOffset::identity(),
                 content_transform: ScaleOffset::identity(),
                 coordinate_system_id: CoordinateSystemId(0),
-                transform_kind: TransformedRectKind::AxisAligned,
                 parent,
                 children: Vec::new(),
                 pipeline_id: descriptor.pipeline_id,
@@ -1073,7 +1070,6 @@ impl SpatialTree {
         assert!(self.update_state_stack.is_empty());
 
         let state = TransformUpdateState {
-            parent_reference_frame_transform: LayoutVector2D::zero().into(),
             parent_accumulated_scroll_offset: LayoutVector2D::zero(),
             nearest_scrolling_ancestor_offset: LayoutVector2D::zero(),
             nearest_scrolling_ancestor_viewport: LayoutRect::zero(),
@@ -1211,7 +1207,6 @@ impl SpatialTree {
         face
     }
 
-    #[allow(dead_code)]
     pub fn print_to_string(&self) -> String {
         let mut result = String::new();
 
@@ -1227,7 +1222,6 @@ impl SpatialTree {
         result
     }
 
-    #[allow(dead_code)]
     pub fn print(&self) {
         let result = self.print_to_string();
         // If running in Gecko, set RUST_LOG=webrender::spatial_tree=debug

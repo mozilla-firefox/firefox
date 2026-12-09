@@ -157,14 +157,6 @@ impl VertexAttribute {
         }
     }
 
-    pub const fn i32x2(name: &'static str) -> Self {
-        VertexAttribute {
-            name,
-            count: 2,
-            kind: VertexAttributeKind::I32,
-        }
-    }
-
     pub const fn i32(name: &'static str) -> Self {
         VertexAttribute {
             name,
@@ -765,8 +757,6 @@ pub struct DeviceOptions {
 
 #[derive(Debug)]
 pub struct Capabilities {
-    /// Whether multisampled render targets are supported.
-    pub supports_multisampling: bool,
     /// Whether upload buffers can stay mapped while the GPU reads from them.
     pub supports_persistent_upload_buffers: bool,
     /// Whether advanced blend equations are supported.
@@ -781,8 +771,6 @@ pub struct Capabilities {
     pub supports_upload_buffer_offsets: bool,
     /// Whether offscreen render targets can be partially updated.
     pub supports_render_target_partial_update: bool,
-    /// Whether we can use SSBOs.
-    pub supports_shader_storage_object: bool,
     /// Whether we are able to ue glClear to clear regions of an alpha render target.
     /// If false, we must use a shader to clear instead.
     pub supports_alpha_target_clears: bool,
@@ -794,12 +782,6 @@ pub struct Capabilities {
     pub prefers_clear_scissor: bool,
     /// Whether the driver can reliably upload data to R8 format textures.
     pub supports_r8_texture_upload: bool,
-    /// Whether clip-masking is supported natively by the GL implementation
-    /// rather than emulated in shaders.
-    pub uses_native_clip_mask: bool,
-    /// Whether anti-aliasing is supported natively by the GL implementation
-    /// rather than emulated in shaders.
-    pub uses_native_antialiasing: bool,
     /// If true, external textures can be used as normal. If false, external
     /// textures can only be rendered with certain shaders, and must first be
     /// copied in to regular textures for others.

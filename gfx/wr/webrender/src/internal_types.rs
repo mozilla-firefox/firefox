@@ -614,9 +614,6 @@ pub struct TextureCacheCopy {
 /// important to allow coalescing of certain allocation operations.
 #[derive(Default)]
 pub struct TextureUpdateList {
-    /// Indicates that there was some kind of cleanup clear operation. Used for
-    /// sanity checks.
-    pub clears_shared_cache: bool,
     /// Commands to alloc/realloc/free the textures. Processed first.
     pub allocations: Vec<TextureCacheAllocation>,
     /// Commands to update the contents of the textures. Processed second.
@@ -630,7 +627,6 @@ impl TextureUpdateList {
     /// Mints a new `TextureUpdateList`.
     pub fn new() -> Self {
         TextureUpdateList {
-            clears_shared_cache: false,
             allocations: Vec::new(),
             updates: FastHashMap::default(),
             copies: FastHashMap::default(),
@@ -640,12 +636,6 @@ impl TextureUpdateList {
     /// Returns true if this is a no-op (no updates to be applied).
     pub fn is_nop(&self) -> bool {
         self.allocations.is_empty() && self.updates.is_empty()
-    }
-
-    /// Sets the clears_shared_cache flag for renderer-side sanity checks.
-    #[inline]
-    pub fn note_clear(&mut self) {
-        self.clears_shared_cache = true;
     }
 
     /// Pushes an update operation onto the list.

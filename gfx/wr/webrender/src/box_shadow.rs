@@ -209,7 +209,7 @@ pub fn prepare_box_shadow(
     // Scale to device pixels for the render task.
     let blur_radius_dp = blur_radius * 0.5;
     let mut content_scale = LayoutToWorldScale::new(1.0) * device_pixel_scale;
-    content_scale.0 = clamp_to_scale_factor(content_scale.0, false);
+    content_scale.0 = clamp_to_scale_factor(content_scale.0);
 
     // Pre-reduce content_scale so the blur sigma is already within
     // MAX_BLUR_STD_DEVIATION, eliminating downscale passes inside new_blur.

@@ -305,7 +305,6 @@ impl DebugRenderer {
         self.tri_indices.push(vertex_count + 3);
     }
 
-    #[allow(dead_code)]
     pub fn add_line(&mut self, x0: i32, y0: i32, color0: ColorU, x1: i32, y1: i32, color1: ColorU) {
         self.line_vertices
             .push(DebugColorVertex::new(x0 as f32, y0 as f32, color0));

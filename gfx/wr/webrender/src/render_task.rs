@@ -125,13 +125,6 @@ pub enum RenderTaskLocation {
 }
 
 impl RenderTaskLocation {
-    /// Returns true if this is a dynamic location.
-    pub fn is_dynamic(&self) -> bool {
-        match *self {
-            RenderTaskLocation::Dynamic { .. } => true,
-            _ => false,
-        }
-    }
 
     pub fn size(&self) -> DeviceIntSize {
         match self {
@@ -346,14 +339,6 @@ impl RenderTaskKind {
     pub fn can_use_shared_surface(&self) -> bool {
         match self {
             &RenderTaskKind::Picture(ref info) => info.can_use_shared_surface,
-            _ => true,
-        }
-    }
-
-    pub fn should_advance_pass(&self) -> bool {
-        match self {
-            &RenderTaskKind::Image(..) => false,
-            &RenderTaskKind::Cached(..) => false,
             _ => true,
         }
     }

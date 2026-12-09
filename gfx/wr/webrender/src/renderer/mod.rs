@@ -956,14 +956,6 @@ impl Renderer {
         self.device.api_info()
     }
 
-    pub fn preferred_color_format(&self) -> ImageFormat {
-        self.device.preferred_color_formats().external
-    }
-
-    pub fn required_texture_stride_alignment(&self, format: ImageFormat) -> usize {
-        self.device.required_transfer_stride().num_bytes(format).get()
-    }
-
     pub fn set_clear_color(&mut self, color: ColorF) {
         self.clear_color = color;
     }

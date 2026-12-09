@@ -21,7 +21,7 @@ use crate::composite::{ExternalSurfaceDependency, NativeSurfaceId, NativeTileId}
 use crate::composite::{CompositorClipIndex, CompositorTransformIndex};
 use crate::composite::{CompositeTileDescriptor, CompositeTile};
 use crate::gpu_types::ZBufferId;
-use crate::internal_types::{FastHashMap, FastHashSet, FrameId, Filter};
+use crate::internal_types::{FastHashMap, FastHashSet, Filter};
 use crate::invalidation::{InvalidationReason, DirtyRegion, PrimitiveCompareResult};
 use crate::invalidation::cached_surface::{CachedSurface, TileUpdateDirtyContext, TileUpdateDirtyState, PrimitiveDependencyInfo};
 use crate::invalidation::vert_buffer::{CornersCache, VertRange};
@@ -271,10 +271,6 @@ pub struct Tile {
     pub tile_offset: TileOffset,
     /// The current device space rect of this tile.
     pub device_tile_rect: DeviceRect,
-    /// The device space dirty rect for this tile.
-    /// TODO(gw): We have multiple dirty rects available due to the quadtree above. In future,
-    ///           expose these as multiple dirty rects, which will help in some cases.
-    pub device_dirty_rect: DeviceRect,
     /// Device space rect that contains valid pixels region of this tile.
     pub device_valid_rect: DeviceRect,
     /// Handle to the backing surface for this tile.
@@ -307,7 +303,6 @@ impl Tile {
             tile_offset,
             device_tile_rect: DeviceRect::zero(),
             device_valid_rect: DeviceRect::zero(),
-            device_dirty_rect: DeviceRect::zero(),
             surface: None,
             is_visible: false,
             is_occluded: false,
@@ -434,7 +429,6 @@ impl Tile {
         self.cached_surface.pre_update(
             ctx.background_color,
             self.cached_surface.local_rect,
-            ctx.frame_id,
             self.is_visible,
         );
     }
@@ -891,8 +885,6 @@ pub struct TileCacheInstance {
     tile_size_override: Option<DeviceIntSize>,
     /// A cache of compositor surfaces that are retained between frames
     pub external_native_surface_cache: FastHashMap<ExternalNativeSurfaceKey, ExternalNativeSurface>,
-    /// Current frame ID of this tile cache instance. Used for book-keeping / garbage collecting
-    frame_id: FrameId,
     /// Registered transform in CompositeState for this picture cache
     pub transform_index: CompositorTransformIndex,
     /// Current transform mapping local picture space to compositor surface raster space
@@ -1029,7 +1021,6 @@ impl TileCacheInstance {
             compare_cache: FastHashMap::default(),
             tile_size_override: None,
             external_native_surface_cache: FastHashMap::default(),
-            frame_id: FrameId::INVALID,
             transform_index: CompositorTransformIndex::INVALID,
             raster_to_device: ScaleOffset::identity(),
             local_to_raster: ScaleOffset::identity(),
@@ -1527,10 +1518,6 @@ impl TileCacheInstance {
             }
         }
 
-        // Advance the current frame ID counter for this picture cache (must be done
-        // after any retained prev state is taken above).
-        self.frame_id.advance();
-
         // At the start of the frame, step through each current compositor surface
         // and mark it as unused. Later, this is used to free old compositor surfaces.
         // TODO(gw): In future, we might make this more sophisticated - for example,
@@ -1733,7 +1720,6 @@ impl TileCacheInstance {
             background_color: self.background_color,
             global_screen_device_rect: frame_context.global_screen_device_rect,
             tile_size: self.tile_size,
-            frame_id: self.frame_id,
             local_to_raster: self.local_to_raster,
         };
 
@@ -3681,9 +3667,6 @@ struct TilePreUpdateContext {
 
     /// Current size of tiles in picture units.
     tile_size: PictureSize,
-
-    /// The current frame id for this picture cache
-    frame_id: FrameId,
 
     /// Maps picture-space coords to raster space, for caching per-tile raster rects.
     local_to_raster: ScaleOffset,

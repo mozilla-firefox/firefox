@@ -139,16 +139,6 @@ impl<T> Storage<T> {
         self.close_range(range)
     }
 
-    /// Direct `&mut Vec<T>` access to the backing storage, for builders
-    /// that push into multiple arenas in interleaved fashion and need to
-    /// hold split borrows on the underlying `Vec`s simultaneously.
-    /// Callers must only append; mutating or removing existing entries
-    /// invalidates previously-issued `Index`/`Range` handles. Pair with
-    /// `open_range`/`close_range` to capture the appended span.
-    pub fn data_mut(&mut self) -> &mut Vec<T> {
-        &mut self.data
-    }
-
     pub fn open_range(&mut self) -> OpenRange<T> {
         #[cfg(debug_assertions)]
         {

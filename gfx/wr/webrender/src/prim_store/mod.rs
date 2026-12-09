@@ -61,10 +61,6 @@ impl PrimitiveOpacity {
         PrimitiveOpacity { is_opaque: true }
     }
 
-    pub fn translucent() -> PrimitiveOpacity {
-        PrimitiveOpacity { is_opaque: false }
-    }
-
     pub fn from_alpha(alpha: f32) -> PrimitiveOpacity {
         PrimitiveOpacity {
             is_opaque: alpha >= 1.0,
@@ -878,7 +874,6 @@ impl PrimitiveScratchBuffer {
         self.push_debug_rect(left_edge * DevicePixelScale::new(1.0), 1, border, border);
     }
 
-    #[allow(dead_code)]
     pub fn push_debug_rect(
         &mut self,
         rect: DeviceRect,
@@ -894,7 +889,6 @@ impl PrimitiveScratchBuffer {
         });
     }
 
-    #[allow(dead_code)]
     pub fn push_debug_string(
         &mut self,
         position: DevicePoint,
@@ -908,7 +902,6 @@ impl PrimitiveScratchBuffer {
         });
     }
 
-    #[allow(dead_code)]
     pub fn log(
         &mut self,
         msg: String,

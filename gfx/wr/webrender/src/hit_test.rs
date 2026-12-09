@@ -163,14 +163,12 @@ impl HitTestingItem {
 /// Statistics about allocation sizes of current hit tester,
 /// used to pre-allocate size of the next hit tester.
 pub struct HitTestingSceneStats {
-    pub clip_nodes_count: usize,
     pub items_count: usize,
 }
 
 impl HitTestingSceneStats {
     pub fn empty() -> Self {
         HitTestingSceneStats {
-            clip_nodes_count: 0,
             items_count: 0,
         }
     }
@@ -208,7 +206,6 @@ impl HitTestingScene {
     /// Get stats about the current scene allocation sizes.
     pub fn get_stats(&self) -> HitTestingSceneStats {
         HitTestingSceneStats {
-            clip_nodes_count: 0,
             items_count: self.items.len(),
         }
     }

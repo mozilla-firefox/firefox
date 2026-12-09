@@ -837,7 +837,6 @@ impl RenderTaskGraphBuilder {
 
 impl RenderTaskGraph {
     /// Print the render task graph to console
-    #[allow(dead_code)]
     pub fn print(
         &self,
     ) {

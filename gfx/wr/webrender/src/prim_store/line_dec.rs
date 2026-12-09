@@ -102,8 +102,8 @@ impl LineDecorationData {
         // power-of-2 boundary ensures we never scale up, only down --- avoiding
         // jaggies. It also ensures we never scale down by more than a factor of
         // 2, avoiding bad downscaling quality.
-        let scale_width = clamp_to_scale_factor(local_to_device_scale.0, false);
-        let scale_height = clamp_to_scale_factor(local_to_device_scale.1, false);
+        let scale_width = clamp_to_scale_factor(local_to_device_scale.0);
+        let scale_height = clamp_to_scale_factor(local_to_device_scale.1);
         // Pick the maximum dimension as scale
         let scale_factor = LayoutToDeviceScale::new(scale_width.max(scale_height));
 

@@ -2,7 +2,7 @@ use api::units::{LayoutToPictureTransform, PicturePixel, PictureToLayoutTransfor
 use crate::{FastHashMap, frame_allocator::FrameMemory, gpu_types::VECS_PER_TRANSFORM};
 use crate::internal_types::FrameVec;
 use crate::spatial_tree::{SpatialNodeIndex, SpatialTree};
-use crate::util::{TransformedRectKind, MatrixHelpers};
+use crate::util::MatrixHelpers;
 
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -31,15 +31,6 @@ impl GpuTransformId {
     /// If *not* set, the transform can be represented as a 2d scale + offset.
     const SCALE_OFFSET_2D_BIT: u32 = 1 << 22;
 
-    /// Extract the transform kind from the id.
-    pub fn transform_kind(&self) -> TransformedRectKind {
-        if (self.0 & Self::AXIS_ALIGNED_2D_BIT) == 0 {
-            TransformedRectKind::AxisAligned
-        } else {
-            TransformedRectKind::Complex
-        }
-    }
-
     /// Note: There are transformations that preserve axis-alignment without
     /// being scale + offsets.
     pub fn is_2d_axis_aligned(&self) -> bool {
@@ -58,13 +49,6 @@ impl GpuTransformId {
         }
     }
 
-    /// Override the kind of transform stored in this id. This can be useful in
-    /// cases where we don't want shaders to consider certain transforms axis-
-    /// aligned (i.e. perspective warp) even though we may still want to for the
-    /// general case.
-    pub fn override_transform_kind(&self, kind: TransformedRectKind) -> Self {
-        GpuTransformId((self.0 & (1 << 23)) | ((kind as u32) << 23))
-    }
 }
 
 impl std::fmt::Debug for GpuTransformId {

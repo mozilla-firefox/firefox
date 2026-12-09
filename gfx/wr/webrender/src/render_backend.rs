@@ -469,9 +469,6 @@ struct Document {
     frame_is_valid: bool,
     hit_tester_is_valid: bool,
     rendered_frame_is_valid: bool,
-    /// We track this information to be able to display debugging information from the
-    /// renderer.
-    has_built_scene: bool,
 
     data_stores: DataStores,
 
@@ -530,7 +527,6 @@ impl Document {
             frame_is_valid: false,
             hit_tester_is_valid: false,
             rendered_frame_is_valid: false,
-            has_built_scene: false,
             data_stores: DataStores::default(),
             spatial_tree: SpatialTree::new(),
             minimap_data: FastHashMap::default(),
@@ -669,8 +665,6 @@ impl Document {
 
         self.frame_is_valid = true;
         self.dirty_rects_are_valid = true;
-
-        self.has_built_scene = false;
 
         let frame_build_time_ms =
             profiler::ns_to_ms(zeitstempel::now() - frame_build_start_time);
@@ -1476,7 +1470,6 @@ impl RenderBackend {
                 None,
                 txn.invalidate_rendered_frame,
                 frame_counter,
-                has_built_scene,
                 None,
             );
 
@@ -1653,7 +1646,6 @@ impl RenderBackend {
                                 None,
                                 true,
                                 frame_counter,
-                                false,
                                 None,
                             );
 
@@ -1700,7 +1692,6 @@ impl RenderBackend {
                                 None,
                                 true,
                                 frame_counter,
-                                false,
                                 None,
                             );
 
@@ -2032,7 +2023,6 @@ impl RenderBackend {
                 txn.generate_frame.id(),
                 txn.invalidate_rendered_frame,
                 frame_counter,
-                false,
                 txn.creation_time,
             );
         }
@@ -2071,7 +2061,6 @@ impl RenderBackend {
                     None,
                     false,
                     frame_counter,
-                    false,
                     None);
             }
             match built_frame {
@@ -2098,7 +2087,6 @@ impl RenderBackend {
         generated_frame_id: Option<u64>,
         invalidate_rendered_frame: bool,
         frame_counter: &mut u32,
-        has_built_scene: bool,
         start_time: Option<u64>
     ) -> bool {
         let update_doc_start = zeitstempel::now();
@@ -2131,8 +2119,6 @@ impl RenderBackend {
                 frame_ops.append(&mut sampler.sample(document_id, generated_frame_id));
             }
         }
-
-        doc.has_built_scene |= has_built_scene;
 
         // TODO: this scroll variable doesn't necessarily mean we scrolled. It is only used
         // for something wrench specific and we should remove it.
@@ -2684,7 +2670,6 @@ impl RenderBackend {
                     doc.dynamic_properties = properties;
                     doc.frame_is_valid = false;
                     doc.rendered_frame_is_valid = false;
-                    doc.has_built_scene = false;
                     doc.hit_tester_is_valid = false;
                 }
                 Vacant(entry) => {
@@ -2701,7 +2686,6 @@ impl RenderBackend {
                         frame_is_valid: false,
                         hit_tester_is_valid: false,
                         rendered_frame_is_valid: false,
-                        has_built_scene: false,
                         data_stores,
                         scratch: ScratchBuffer::default(),
                         spatial_tree: frame_spatial_tree,

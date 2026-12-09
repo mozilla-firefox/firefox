@@ -94,9 +94,6 @@ impl GpuBufferHandle {
         Self(addr | epoch)
     }
 
-    pub fn address_unchecked(&self) -> GpuBufferAddress {
-        GpuBufferAddress(self.0 & !Self::EPOCH_MASK)
-    }
 }
 
 impl std::fmt::Debug for GpuBufferHandle {
@@ -135,17 +132,8 @@ impl GpuBufferAddress {
         GpuBufferAddress(val)
     }
 
-    #[allow(dead_code)]
     pub fn as_int(self) -> i32 {
         self.0 as i32
-    }
-
-    #[allow(dead_code)]
-    pub fn uv(self) -> (u16, u16) {
-        (
-            (self.0 as usize % MAX_VERTEX_TEXTURE_WIDTH) as u16,
-            (self.0 as usize / MAX_VERTEX_TEXTURE_WIDTH) as u16,
-        )
     }
 
     pub const INVALID: GpuBufferAddress = GpuBufferAddress(u32::MAX - 1);
@@ -448,7 +436,6 @@ impl<T> GpuBufferBuilderImpl<T> where T: Texel + std::convert::From<DeviceIntRec
         }
     }
 
-    #[allow(dead_code)]
     pub fn push_blocks(
         &mut self,
         blocks: &[T],
@@ -616,15 +603,6 @@ impl<T> GpuBufferBuilderImpl<T> where T: Texel + std::convert::From<DeviceIntRec
         GpuBufferAddress(handle.0 & !GpuBufferHandle::EPOCH_MASK)
     }
 
-    /// Panics if the handle cannot be used this frame.
-    #[allow(unused)]
-    pub fn check_handle(&self, handle: GpuBufferHandle) {
-        if handle == GpuBufferHandle::INVALID {
-            return;
-        }
-        let epoch = handle.0 & GpuBufferHandle::EPOCH_MASK;
-        assert!(self.epoch == epoch);
-    }
 }
 
 impl GpuBufferBuilderF {

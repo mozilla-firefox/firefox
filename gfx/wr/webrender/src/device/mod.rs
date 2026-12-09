@@ -254,10 +254,6 @@ pub trait GpuBackend {
     #[cfg(feature = "debugger")]
     fn shader_source_override(&self, name: &str) -> Option<&str>;
 
-    /// Whether any override is installed.
-    #[cfg(feature = "debugger")]
-    fn has_shader_source_overrides(&self) -> bool;
-
     /// Install `source` as the override for `name`.
     #[cfg(feature = "debugger")]
     fn set_shader_source_override(&mut self, name: &str, source: String);

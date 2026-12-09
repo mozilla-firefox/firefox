@@ -127,16 +127,6 @@ impl BatchTextures {
         }
     }
 
-    /// An untextured primitive with optional clip mask
-    pub fn prim_untextured(
-        clip_mask: TextureSource,
-    ) -> BatchTextures {
-        BatchTextures {
-            input: TextureSet::UNTEXTURED,
-            clip_mask,
-        }
-    }
-
     /// A composite style effect with single input texture
     pub fn composite_rgb(
         texture: TextureSource,

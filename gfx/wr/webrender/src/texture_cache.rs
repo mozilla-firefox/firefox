@@ -690,7 +690,6 @@ impl TextureCache {
 
         // Free the picture and shared textures
         self.shared_textures.clear(&mut self.pending_updates);
-        self.pending_updates.note_clear();
     }
 
     /// Called at the beginning of each frame.

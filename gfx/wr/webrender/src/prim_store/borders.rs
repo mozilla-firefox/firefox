@@ -143,8 +143,8 @@ impl BorderRasterization {
             || prim_spatial_node.is_ancestor_or_self_zooming;
         let (scale_width, scale_height) = if scale_may_change {
             (
-                clamp_to_scale_factor(raster_scale.0, false),
-                clamp_to_scale_factor(raster_scale.1, false),
+                clamp_to_scale_factor(raster_scale.0),
+                clamp_to_scale_factor(raster_scale.1),
             )
         } else {
             (raster_scale.0.abs(), raster_scale.1.abs())

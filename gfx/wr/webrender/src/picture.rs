@@ -1878,17 +1878,6 @@ fn prepare_tiled_picture_surface(
                     .map_to_device_rect(&tile.cached_surface.local_dirty_rect),
             );
 
-            // Update the device dirty rect
-            let device_dirty_rect = map_pic_to_device
-                .map(&tile.cached_surface.local_dirty_rect)
-                .expect("bug");
-
-            let device_rect = tile.device_tile_rect.round();
-            tile.device_dirty_rect = device_dirty_rect
-                .round_out()
-                .intersection(&device_rect)
-                .unwrap_or_else(DeviceRect::zero);
-
             if tile.cached_surface.is_valid {
                 if frame_context.fb_config.testing {
                     debug_info.add_tile(

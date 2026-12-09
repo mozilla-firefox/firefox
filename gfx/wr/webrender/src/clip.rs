@@ -1459,7 +1459,6 @@ pub struct ClipChainInstance {
     // covers pixels; the rect that situates its pattern contributes nothing to
     // it beyond that extent.
     pub local_coverage_rect: LayoutRect,
-    pub has_non_local_clips: bool,
     // If true, this clip chain requires allocation
     // of a clip mask.
     pub needs_mask: bool,
@@ -1479,7 +1478,6 @@ impl ClipChainInstance {
             },
             local_clip_rect: LayoutRect::zero(),
             local_coverage_rect: LayoutRect::zero(),
-            has_non_local_clips: false,
             needs_mask: false,
             pic_coverage_rect: PictureRect::zero(),
             pic_spatial_node_index: SpatialNodeIndex::INVALID,
@@ -1909,7 +1907,6 @@ impl ClipStore {
         // Run through the clip nodes, and see which ones affect this prim region.
 
         let first_clip_node_index = self.clip_node_instances.len() as u32;
-        let mut has_non_local_clips = false;
         let mut needs_mask = false;
 
         // For each potential clip node
@@ -1922,18 +1919,15 @@ impl ClipStore {
                     node.item.kind.get_clip_result(&local_bounding_rect, node_info.clip_rect)
                 }
                 ClipSpaceConversion::ScaleOffset(ref scale_offset) => {
-                    has_non_local_clips = true;
                     node.item.kind.get_clip_result(&scale_offset.unmap_rect(&local_bounding_rect), node_info.clip_rect)
                 }
                 ClipSpaceConversion::Indeterminate => {
                     // Can't tell whether the clip affects the primitive, so
                     // assume it does. A mask is always a safe answer.
-                    has_non_local_clips = true;
                     self.raster_clip_stats.indeterminate += 1;
                     ClipResult::Partial
                 }
                 ClipSpaceConversion::Transform(ref transform) => {
-                    has_non_local_clips = true;
                     self.raster_clip_stats.projections += 1;
                     node.item.kind.get_clip_result_complex(
                         transform,
@@ -2016,7 +2010,6 @@ impl ClipStore {
         // Return a valid clip chain instance
         Some(ClipChainInstance {
             clips_range,
-            has_non_local_clips,
             local_clip_rect,
             local_coverage_rect: local_bounding_rect,
             pic_coverage_rect,

@@ -430,14 +430,6 @@ pub fn lerp(a: f32, b: f32, t: f32) -> f32 {
     (b - a) * t + a
 }
 
-#[repr(u32)]
-#[derive(Copy, Clone, PartialEq, Eq, Hash, Debug)]
-#[cfg_attr(feature = "capture", derive(Serialize))]
-#[cfg_attr(feature = "replay", derive(Deserialize))]
-pub enum TransformedRectKind {
-    AxisAligned = 0,
-    Complex = 1,
-}
 
 #[inline(always)]
 pub fn pack_as_float(value: u32) -> f32 {
@@ -987,7 +979,6 @@ where
 
 #[derive(Debug)]
 pub struct Recycler {
-    pub num_allocations: usize,
 }
 
 impl Recycler {
@@ -1001,7 +992,6 @@ impl Recycler {
 
     pub fn new() -> Self {
         Recycler {
-            num_allocations: 0,
         }
     }
 
@@ -1016,7 +1006,6 @@ impl Recycler {
             // more memory than they need.
             //TODO: use `shrink_to` when it's stable
             *vec = Vec::with_capacity(vec.len() + vec.len() * Self::MIN_EXTRA_CAPACITY_PERCENT / 100);
-            self.num_allocations += 1;
         } else {
             vec.clear();
         }
@@ -1132,7 +1121,7 @@ fn scale_factors_large() {
 /// modification:
 ///
 /// * logs are taken in base 2 instead of base e.
-pub fn clamp_to_scale_factor(val: f32, round_down: bool) -> f32 {
+pub fn clamp_to_scale_factor(val: f32) -> f32 {
     // Arbitary scale factor limitation. We can increase this
     // for better scaling performance at the cost of worse
     // quality.
@@ -1155,13 +1144,9 @@ pub fn clamp_to_scale_factor(val: f32, round_down: bool) -> f32 {
     // next integer value.
     let power = if (power - power.round()).abs() < 1e-5 {
         power.round()
-    } else if inverse != round_down {
-        // Use floor when we are either inverted or rounding down, but
-        // not both.
+    } else if inverse {
         power.floor()
     } else {
-        // Otherwise, ceil when we are not inverted and not rounding
-        // down, or we are inverted and rounding down.
         power.ceil()
     };
 

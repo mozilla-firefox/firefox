@@ -11,7 +11,7 @@ use crate::spatial_tree::{CoordinateSystem, SpatialNodeIndex, TransformUpdateSta
 use crate::spatial_tree::CoordinateSystemId;
 use euclid::{Vector2D, SideOffsets2D};
 use crate::scene::SceneProperties;
-use crate::util::{LayoutFastTransform, MatrixHelpers, ScaleOffset, TransformedRectKind};
+use crate::util::{LayoutFastTransform, MatrixHelpers, ScaleOffset};
 use crate::util::VectorHelpers;
 
 /// Defines the content of a spatial node. If the values in the descriptor don't
@@ -179,8 +179,6 @@ pub struct SpatialNode {
     /// The axis-aligned coordinate system id of this node.
     pub coordinate_system_id: CoordinateSystemId,
 
-    /// The current transform kind of this node.
-    pub transform_kind: TransformedRectKind,
 
     /// Pipeline that this layer belongs to
     pub pipeline_id: PipelineId,
@@ -626,13 +624,6 @@ impl SpatialNode {
                 self.viewport_transform.offset += self.slice_root_snap_offset.to_untyped();
             }
         }
-
-        //TODO: remove the field entirely?
-        self.transform_kind = if self.coordinate_system_id.0 == 0 {
-            TransformedRectKind::AxisAligned
-        } else {
-            TransformedRectKind::Complex
-        };
     }
 
     fn calculate_sticky_offset(

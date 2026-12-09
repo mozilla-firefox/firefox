@@ -38,7 +38,6 @@ use serde::Serialize;
 
 /// Specifies how this Picture should be composited
 /// onto the target it belongs to.
-#[allow(dead_code)]
 #[derive(Debug, Clone)]
 #[cfg_attr(feature = "capture", derive(Serialize))]
 pub enum PictureCompositeMode {

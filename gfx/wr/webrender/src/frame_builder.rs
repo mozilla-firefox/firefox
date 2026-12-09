@@ -123,7 +123,6 @@ pub struct FrameBuildingContext<'a> {
     pub scene_properties: &'a SceneProperties,
     pub global_screen_device_rect: DeviceRect,
     pub spatial_tree: &'a SpatialTree,
-    pub max_local_clip: LayoutRect,
     pub debug_flags: DebugFlags,
     pub debug_override: &'a SceneDebugOverride,
     pub fb_config: &'a FrameBuilderConfig,
@@ -335,8 +334,6 @@ impl FrameBuilder {
 
         let root_spatial_node_index = spatial_tree.root_reference_frame_index();
 
-        const MAX_CLIP_COORD: f32 = 1.0e9;
-
         // Reset all plane splitters. These are retained from frame to frame to reduce
         // per-frame allocations
         self.plane_splitters.resize_with(scene.num_plane_splitters, BspSplitter::new);
@@ -348,10 +345,6 @@ impl FrameBuilder {
             scene_properties,
             global_screen_device_rect,
             spatial_tree,
-            max_local_clip: LayoutRect {
-                min: LayoutPoint::new(-MAX_CLIP_COORD, -MAX_CLIP_COORD),
-                max: LayoutPoint::new(MAX_CLIP_COORD, MAX_CLIP_COORD),
-            },
             debug_flags,
             debug_override,
             fb_config: &scene.config,

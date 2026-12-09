@@ -166,96 +166,94 @@ pub const VERTICES: usize = 34;
 pub const PRIMITIVES: usize = 35;
 pub const VISIBLE_PRIMITIVES: usize = 36;
 
-pub const USED_TARGETS: usize = 37;
-pub const CREATED_TARGETS: usize = 38;
-pub const PICTURE_CACHE_SLICES: usize = 39;
+pub const PICTURE_CACHE_SLICES: usize = 37;
 
-pub const COLOR_PASSES: usize = 40;
-pub const ALPHA_PASSES: usize = 41;
-pub const PICTURE_TILES: usize = 42;
-pub const RENDERED_PICTURE_TILES: usize = 43;
+pub const COLOR_PASSES: usize = 38;
+pub const ALPHA_PASSES: usize = 39;
+pub const PICTURE_TILES: usize = 40;
+pub const RENDERED_PICTURE_TILES: usize = 41;
 
-pub const FONT_TEMPLATES: usize = 44;
-pub const FONT_TEMPLATES_MEM: usize = 45;
-pub const IMAGE_TEMPLATES: usize = 46;
-pub const IMAGE_TEMPLATES_MEM: usize = 47;
+pub const FONT_TEMPLATES: usize = 42;
+pub const FONT_TEMPLATES_MEM: usize = 43;
+pub const IMAGE_TEMPLATES: usize = 44;
+pub const IMAGE_TEMPLATES_MEM: usize = 45;
 
 // Atlas items represents the area occupied by items in the cache textures.
 // The actual texture memory allocated is ATLAS_TEXTURES_MEM.
-pub const ATLAS_ITEMS_MEM: usize = 48;
-pub const ATLAS_A8_PIXELS: usize = 49;
-pub const ATLAS_A8_TEXTURES: usize = 50;
-pub const ATLAS_A16_PIXELS: usize = 51;
-pub const ATLAS_A16_TEXTURES: usize = 52;
-pub const ATLAS_RGBA8_LINEAR_PIXELS: usize = 53;
-pub const ATLAS_RGBA8_LINEAR_TEXTURES: usize = 54;
-pub const ATLAS_RGBA8_NEAREST_PIXELS: usize = 55;
-pub const ATLAS_RGBA8_NEAREST_TEXTURES: usize = 56;
-pub const ATLAS_RGBA8_GLYPHS_PIXELS: usize = 57;
-pub const ATLAS_RGBA8_GLYPHS_TEXTURES: usize = 58;
-pub const ATLAS_A8_GLYPHS_PIXELS: usize = 59;
-pub const ATLAS_A8_GLYPHS_TEXTURES: usize = 60;
-pub const ATLAS_COLOR8_LINEAR_PRESSURE: usize = 61;
-pub const ATLAS_COLOR8_NEAREST_PRESSURE: usize = 62;
-pub const ATLAS_COLOR8_GLYPHS_PRESSURE: usize = 63;
-pub const ATLAS_ALPHA8_PRESSURE: usize = 64;
-pub const ATLAS_ALPHA8_GLYPHS_PRESSURE: usize = 65;
-pub const ATLAS_ALPHA16_PRESSURE: usize = 66;
-pub const ATLAS_STANDALONE_PRESSURE: usize = 67;
+pub const ATLAS_ITEMS_MEM: usize = 46;
+pub const ATLAS_A8_PIXELS: usize = 47;
+pub const ATLAS_A8_TEXTURES: usize = 48;
+pub const ATLAS_A16_PIXELS: usize = 49;
+pub const ATLAS_A16_TEXTURES: usize = 50;
+pub const ATLAS_RGBA8_LINEAR_PIXELS: usize = 51;
+pub const ATLAS_RGBA8_LINEAR_TEXTURES: usize = 52;
+pub const ATLAS_RGBA8_NEAREST_PIXELS: usize = 53;
+pub const ATLAS_RGBA8_NEAREST_TEXTURES: usize = 54;
+pub const ATLAS_RGBA8_GLYPHS_PIXELS: usize = 55;
+pub const ATLAS_RGBA8_GLYPHS_TEXTURES: usize = 56;
+pub const ATLAS_A8_GLYPHS_PIXELS: usize = 57;
+pub const ATLAS_A8_GLYPHS_TEXTURES: usize = 58;
+pub const ATLAS_COLOR8_LINEAR_PRESSURE: usize = 59;
+pub const ATLAS_COLOR8_NEAREST_PRESSURE: usize = 60;
+pub const ATLAS_COLOR8_GLYPHS_PRESSURE: usize = 61;
+pub const ATLAS_ALPHA8_PRESSURE: usize = 62;
+pub const ATLAS_ALPHA8_GLYPHS_PRESSURE: usize = 63;
+pub const ATLAS_ALPHA16_PRESSURE: usize = 64;
+pub const ATLAS_STANDALONE_PRESSURE: usize = 65;
 
-pub const TEXTURE_CACHE_EVICTION_COUNT: usize = 68;
-pub const TEXTURE_CACHE_YOUNGEST_EVICTION: usize = 69;
-pub const EXTERNAL_IMAGE_BYTES: usize = 70;
-pub const ATLAS_TEXTURES_MEM: usize = 71;
-pub const STANDALONE_TEXTURES_MEM: usize = 72;
-pub const PICTURE_TILES_MEM: usize = 73;
-pub const RENDER_TARGET_MEM: usize = 74;
+pub const TEXTURE_CACHE_EVICTION_COUNT: usize = 66;
+pub const TEXTURE_CACHE_YOUNGEST_EVICTION: usize = 67;
+pub const EXTERNAL_IMAGE_BYTES: usize = 68;
+pub const ATLAS_TEXTURES_MEM: usize = 69;
+pub const STANDALONE_TEXTURES_MEM: usize = 70;
+pub const PICTURE_TILES_MEM: usize = 71;
+pub const RENDER_TARGET_MEM: usize = 72;
 
-pub const ALPHA_TARGETS_SAMPLERS: usize = 75;
-pub const TRANSPARENT_PASS_SAMPLERS: usize = 76;
-pub const OPAQUE_PASS_SAMPLERS: usize = 77;
-pub const TOTAL_SAMPLERS: usize = 78;
+pub const ALPHA_TARGETS_SAMPLERS: usize = 73;
+pub const TRANSPARENT_PASS_SAMPLERS: usize = 74;
+pub const OPAQUE_PASS_SAMPLERS: usize = 75;
+pub const TOTAL_SAMPLERS: usize = 76;
 
-pub const INTERNED_PRIMITIVES: usize = 79;
-pub const INTERNED_CLIPS: usize = 80;
-pub const INTERNED_TEXT_RUNS: usize = 81;
-pub const INTERNED_NORMAL_BORDERS: usize = 82;
-pub const INTERNED_IMAGE_BORDERS: usize = 83;
-pub const INTERNED_IMAGES: usize = 84;
-pub const INTERNED_YUV_IMAGES: usize = 85;
-pub const INTERNED_LINE_DECORATIONS: usize = 86;
-pub const INTERNED_LINEAR_GRADIENTS: usize = 87;
-pub const INTERNED_RADIAL_GRADIENTS: usize = 88;
-pub const INTERNED_CONIC_GRADIENTS: usize = 89;
-pub const INTERNED_PICTURES: usize = 90;
-pub const INTERNED_FILTER_DATA: usize = 91;
-pub const INTERNED_BACKDROP_CAPTURES: usize = 92;
-pub const INTERNED_BACKDROP_RENDERS: usize = 93;
-pub const INTERNED_BOX_SHADOWS: usize = 94;
-pub const DEPTH_TARGETS_MEM: usize = 95;
+pub const INTERNED_PRIMITIVES: usize = 77;
+pub const INTERNED_CLIPS: usize = 78;
+pub const INTERNED_TEXT_RUNS: usize = 79;
+pub const INTERNED_NORMAL_BORDERS: usize = 80;
+pub const INTERNED_IMAGE_BORDERS: usize = 81;
+pub const INTERNED_IMAGES: usize = 82;
+pub const INTERNED_YUV_IMAGES: usize = 83;
+pub const INTERNED_LINE_DECORATIONS: usize = 84;
+pub const INTERNED_LINEAR_GRADIENTS: usize = 85;
+pub const INTERNED_RADIAL_GRADIENTS: usize = 86;
+pub const INTERNED_CONIC_GRADIENTS: usize = 87;
+pub const INTERNED_PICTURES: usize = 88;
+pub const INTERNED_FILTER_DATA: usize = 89;
+pub const INTERNED_BACKDROP_CAPTURES: usize = 90;
+pub const INTERNED_BACKDROP_RENDERS: usize = 91;
+pub const INTERNED_BOX_SHADOWS: usize = 92;
+pub const DEPTH_TARGETS_MEM: usize = 93;
 
-pub const SHADER_BUILD_TIME: usize = 96;
+pub const SHADER_BUILD_TIME: usize = 94;
 
-pub const RENDER_REASON_SCENE: usize = 97;
-pub const RENDER_REASON_ANIMATED_PROPERTY: usize = 98;
-pub const RENDER_REASON_RESOURCE_UPDATE: usize = 99;
-pub const RENDER_REASON_ASYNC_IMAGE: usize = 100;
-pub const RENDER_REASON_CLEAR_RESOURCES: usize = 101;
-pub const RENDER_REASON_APZ: usize = 102;
-pub const RENDER_REASON_RESIZE: usize = 103;
-pub const RENDER_REASON_WIDGET: usize = 104;
-pub const RENDER_REASON_TEXTURE_CACHE_FLUSH: usize = 105;
-pub const RENDER_REASON_SNAPSHOT: usize = 106;
-pub const RENDER_REASON_POST_RESOURCE_UPDATE_HOOKS: usize = 107;
-pub const RENDER_REASON_CONFIG_CHANGE: usize = 108;
-pub const RENDER_REASON_CONTENT_SYNC: usize = 109;
-pub const RENDER_REASON_FLUSH: usize = 110;
-pub const RENDER_REASON_TESTING: usize = 111;
-pub const RENDER_REASON_OTHER: usize = 112;
-pub const RENDER_REASON_VSYNC: usize = 113;
-pub const RENDER_REASON_SKIPPED_COMPOSITE: usize = 114;
-pub const RENDER_REASON_START_OBSERVING_VSYNC: usize = 115;
-pub const RENDER_REASON_ASYNC_IMAGE_COMPOSITE_UNTIL: usize = 116;
+pub const RENDER_REASON_SCENE: usize = 95;
+pub const RENDER_REASON_ANIMATED_PROPERTY: usize = 96;
+pub const RENDER_REASON_RESOURCE_UPDATE: usize = 97;
+pub const RENDER_REASON_ASYNC_IMAGE: usize = 98;
+pub const RENDER_REASON_CLEAR_RESOURCES: usize = 99;
+pub const RENDER_REASON_APZ: usize = 100;
+pub const RENDER_REASON_RESIZE: usize = 101;
+pub const RENDER_REASON_WIDGET: usize = 102;
+pub const RENDER_REASON_TEXTURE_CACHE_FLUSH: usize = 103;
+pub const RENDER_REASON_SNAPSHOT: usize = 104;
+pub const RENDER_REASON_POST_RESOURCE_UPDATE_HOOKS: usize = 105;
+pub const RENDER_REASON_CONFIG_CHANGE: usize = 106;
+pub const RENDER_REASON_CONTENT_SYNC: usize = 107;
+pub const RENDER_REASON_FLUSH: usize = 108;
+pub const RENDER_REASON_TESTING: usize = 109;
+pub const RENDER_REASON_OTHER: usize = 110;
+pub const RENDER_REASON_VSYNC: usize = 111;
+pub const RENDER_REASON_SKIPPED_COMPOSITE: usize = 112;
+pub const RENDER_REASON_START_OBSERVING_VSYNC: usize = 113;
+pub const RENDER_REASON_ASYNC_IMAGE_COMPOSITE_UNTIL: usize = 114;
 
 const _: () = assert!(
     RENDER_REASON_SCENE + RenderReasons::NUM_BITS as usize - 1 ==
@@ -263,59 +261,59 @@ const _: () = assert!(
 );
 const _: () = assert!(RenderReasons::all().bits() == (1 << RenderReasons::NUM_BITS) - 1);
 
-pub const TEXTURES_CREATED: usize = 117;
-pub const TEXTURES_DELETED: usize = 118;
+pub const TEXTURES_CREATED: usize = 115;
+pub const TEXTURES_DELETED: usize = 116;
 
-pub const SLOW_FRAME_CPU_COUNT: usize = 119;
-pub const SLOW_FRAME_GPU_COUNT: usize = 120;
-pub const SLOW_FRAME_BUILD_COUNT: usize = 121;
-pub const SLOW_UPLOAD_COUNT: usize = 122;
-pub const SLOW_RENDER_COUNT: usize = 123;
-pub const SLOW_DRAW_CALLS_COUNT: usize = 124;
-pub const SLOW_TARGETS_COUNT: usize = 125;
-pub const SLOW_BLOB_COUNT: usize = 126;
-pub const SLOW_SCROLL_AFTER_SCENE_COUNT: usize = 127;
+pub const SLOW_FRAME_CPU_COUNT: usize = 117;
+pub const SLOW_FRAME_GPU_COUNT: usize = 118;
+pub const SLOW_FRAME_BUILD_COUNT: usize = 119;
+pub const SLOW_UPLOAD_COUNT: usize = 120;
+pub const SLOW_RENDER_COUNT: usize = 121;
+pub const SLOW_DRAW_CALLS_COUNT: usize = 122;
+pub const SLOW_TARGETS_COUNT: usize = 123;
+pub const SLOW_BLOB_COUNT: usize = 124;
+pub const SLOW_SCROLL_AFTER_SCENE_COUNT: usize = 125;
 
-pub const GPU_BUFFER_MEM: usize = 128;
-pub const GPU_TOTAL_MEM: usize = 129;
+pub const GPU_BUFFER_MEM: usize = 126;
+pub const GPU_TOTAL_MEM: usize = 127;
 
-pub const FRAME_SEND_TIME: usize = 130;
-pub const UPDATE_DOCUMENT_TIME: usize = 131;
+pub const FRAME_SEND_TIME: usize = 128;
+pub const UPDATE_DOCUMENT_TIME: usize = 129;
 
-pub const COMPOSITOR_SURFACE_UNDERLAYS: usize = 132;
-pub const COMPOSITOR_SURFACE_OVERLAYS: usize = 133;
-pub const COMPOSITOR_SURFACE_BLITS: usize = 134;
+pub const COMPOSITOR_SURFACE_UNDERLAYS: usize = 130;
+pub const COMPOSITOR_SURFACE_OVERLAYS: usize = 131;
+pub const COMPOSITOR_SURFACE_BLITS: usize = 132;
 
 /// Primitives visited by the visibility pass (all prims of every visible
 /// cluster it walks). Compare against `VISIBLE_PRIMITIVES` to see how much of
 /// each pass's traversal produces a draw.
-pub const VISIBILITY_VISITED_PRIMS: usize = 135;
+pub const VISIBILITY_VISITED_PRIMS: usize = 133;
 /// Primitives visited by the prepare pass. Lower than
 /// `VISIBILITY_VISITED_PRIMS` when prepare prunes whole picture subtrees whose
 /// surface has no dirty intersection.
-pub const PREPARE_VISITED_PRIMS: usize = 136;
+pub const PREPARE_VISITED_PRIMS: usize = 134;
 /// Total (primitive, command buffer) pairs emitted by prepare. Divided by
 /// `VISIBLE_PRIMITIVES` this is the average per-prim fan-out across dirty
 /// tiles and surface tasks.
-pub const PREPARE_CMD_TARGETS: usize = 137;
+pub const PREPARE_CMD_TARGETS: usize = 135;
 /// Pictures that prepare obtained a context for this frame.
-pub const PREPARE_PICTURES: usize = 138;
+pub const PREPARE_PICTURES: usize = 136;
 
 /// New entries added to any interner by the scene build applied this frame.
 /// Only set on frames that applied a scene build, so an absent value means no
 /// scene was built. A repaint that changes nothing an interning key can see
 /// (notably a pure scroll, whose external scroll offset is normalised out in
 /// the display list builder) must report zero.
-pub const INTERN_INSERTIONS: usize = 139;
+pub const INTERN_INSERTIONS: usize = 137;
 /// Entries garbage-collected from any interner by the scene build applied this
 /// frame. Counterpart to `INTERN_INSERTIONS`; a churning key shows up as both.
-pub const INTERN_REMOVALS: usize = 140;
+pub const INTERN_REMOVALS: usize = 138;
 /// Coordinates in the display list that were not whole app units on the grid its
 /// builder declared. Scroll offset normalization is exact only on that grid, so a
 /// non-zero value means those positions drift with the scroll offset and will
 /// churn interning and invalidation. Should be zero; useful when investigating
 /// unexplained invalidation.
-pub const OFF_GRID_COORDS: usize = 141;
+pub const OFF_GRID_COORDS: usize = 139;
 
 // The four counters below measure what moving culling and clipping from the root
 // reference frame to each surface's raster space changes.
@@ -325,29 +323,29 @@ pub const OFF_GRID_COORDS: usize = 141;
 /// systems (`ClipSpaceConversion::Transform`). Expected to fall as visibility
 /// space moves towards each surface's raster space, since a raster root inside a
 /// 3D context shares a coordinate system with the content it rasterizes.
-pub const VIS_CLIP_PROJECTIONS: usize = 142;
+pub const VIS_CLIP_PROJECTIONS: usize = 140;
 /// Projections from the count above that could not be computed, which degrade an
 /// exact accept/reject into "needs a clip mask". Each one is an avoidable mask.
-pub const VIS_CLIP_PROJECTION_FAILS: usize = 143;
+pub const VIS_CLIP_PROJECTION_FAILS: usize = 141;
 /// Primitives rejected outright by a clip via the projected path. This is the
 /// counter that says content stopped being drawn, so it must not rise without an
 /// explanation.
-pub const VIS_CLIP_REJECTS: usize = 144;
+pub const VIS_CLIP_REJECTS: usize = 142;
 /// Surfaces whose culling rect fell back to `max_rect` because the screen rect
 /// had no pre-image in visibility space. Zero while visibility space is
 /// axis-aligned with the screen.
-pub const VIS_CULLING_RECT_FALLBACKS: usize = 145;
+pub const VIS_CULLING_RECT_FALLBACKS: usize = 143;
 /// Clips whose space cannot be related to the surface's raster space at all, so
 /// a mask is assumed. Non-zero only for a clip outside the 3D context that
 /// established the surface's raster root.
-pub const VIS_CLIP_INDETERMINATE: usize = 146;
-pub const INTERNED_PATHS: usize = 147;
+pub const VIS_CLIP_INDETERMINATE: usize = 144;
+pub const INTERNED_PATHS: usize = 145;
 /// Primitives filled with `QuadRenderStrategy::Path` this frame.
-pub const PATH_FILLS: usize = 148;
+pub const PATH_FILLS: usize = 146;
 /// Path clip mask sub-tasks rasterized this frame.
-pub const PATH_CLIPS: usize = 149;
+pub const PATH_CLIPS: usize = 147;
 
-pub const NUM_PROFILER_EVENTS: usize = 150;
+pub const NUM_PROFILER_EVENTS: usize = 148;
 
 pub struct Profiler {
     counters: Vec<Counter>,
@@ -450,8 +448,6 @@ impl Profiler {
             int("Primitives", "", PRIMITIVES, expected(10..5000)),
             int("Visible primitives", "", VISIBLE_PRIMITIVES, expected(1..5000)),
 
-            int("Used targets", "", USED_TARGETS, expected(1..4)),
-            int("Created targets", "", CREATED_TARGETS, expected(0..3)),
             int("Picture cache slices", "", PICTURE_CACHE_SLICES, expected(0..5)),
 
             int("Color passes", "", COLOR_PASSES, expected(1..4)),
