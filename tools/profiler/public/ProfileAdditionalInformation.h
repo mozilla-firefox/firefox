@@ -40,8 +40,7 @@ struct JSSourceEntry {
       : id(std::move(aId)), sourceData(std::move(aSourceData)) {}
 
   // Size of the data written inline in an IPC message. The source map URL and
-  // the source text are excluded, as they're sent in a BigBuffer, which uses
-  // shared memory above BigBuffer::kShmemThreshold.
+  // the source text are excluded, as they're sent in shared memory.
   size_t InlineIPCSize() const {
     return id.Length() + 3 * sizeof(uint32_t) +
            sourceData.filePathLength() * sizeof(char);
@@ -51,6 +50,15 @@ struct JSSourceEntry {
 // This structure contains additional information gathered while generating the
 // profile json and iterating the buffer.
 struct ProfileGenerationAdditionalInformation {
+  // The source map URLs and the source text of all the JS sources in one IPC
+  // message are limited to this many bytes in total. Sources past that limit
+  // are sent without their source map URL and text. The receiving process
+  // maps all of these bytes as a single shared memory region, and a 32-bit
+  // parent process can't always find enough address space for a very large
+  // one.
+  static constexpr size_t kMaxIPCSourceBufferLength =
+      (sizeof(void*) == 4 ? 16 : 64) * 1024 * 1024;
+
   ProfileGenerationAdditionalInformation() = default;
   explicit ProfileGenerationAdditionalInformation(
       SharedLibraryInfo&& aSharedLibraries,
@@ -86,6 +94,10 @@ struct ProfileGenerationAdditionalInformation {
   void FinishGathering() { mSharedLibraries.DeduplicateEntries(); }
 
   void ToJSValue(JSContext* aCx, JS::MutableHandle<JS::Value> aRetVal) const;
+
+  const nsTArray<JSSourceEntry>& JSSourceEntries() const {
+    return mJSSourceEntries;
+  }
 
   friend IPC::ParamTraits<mozilla::ProfileGenerationAdditionalInformation>;
 
