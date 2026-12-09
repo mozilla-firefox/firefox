@@ -47,6 +47,8 @@ subsuite = "taskgraph"
 
 ["test_transforms_perftest.py"]
 
+["test_transforms_raptor.py"]
+
 ["test_transforms_raptor_ab.py"]
 
 ["test_transforms_repackage_partner.py"]

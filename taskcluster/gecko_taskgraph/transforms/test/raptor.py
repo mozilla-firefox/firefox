@@ -23,6 +23,11 @@ SP3_CRITICAL_TESTS = [
     "test-android-hw-a55-14-0-aarch64-shippable/opt-browsertime-benchmark-speedometer3-mobile-fenix",
 ]
 
+# The detect modes run the tests on two builds, and make the ones that restart
+# the browser run more browser cycles.
+DETECT_MODE_MAX_RUN_TIME = 10800  # seconds
+MULTI_BUILD_SCRIPT = "raptor_multi_build_script.py"
+
 # Tests that run on the Speedometer 3 harness, and therefore share its native
 # profiling setup, its power measurements and its longer run times.
 SPEEDOMETER_3_HARNESS_TEST_NAMES = ("speedometer3", "speedometer-experimental")
@@ -867,6 +872,59 @@ def mark_ab_profiles_support(config, tests):
             and uses_speedometer_3_harness(test)
         ):
             test.setdefault("attributes", {})["supports_ab_profiles"] = True
+        yield test
+
+
+@transforms.add
+def handle_detect_mode(config, tests):
+    """Runs the tasks that use a detect mode with the mozharness script that
+    tests more than one build, and gives them the time that it takes.
+
+    A detect mode is requested for a task with the --detect-mode mozharness
+    option, or for all the tasks of a try push by setting
+    MOZ_RAPTOR_DETECT_MODE in their environment. Only Firefox desktop tasks
+    use them, and not the ones that profile the browser. A task that has the
+    option without being one of those fails the generation of the task graph.
+    """
+    try_config = config.params.get("try_task_config", {})
+    detect_push = bool(try_config.get("env", {}).get("MOZ_RAPTOR_DETECT_MODE"))
+    # The tasks of a try push that uses the Gecko profiler only get the
+    # --gecko-profile option from a transform that runs after this one.
+    profiling_push = bool(try_config.get("gecko-profile"))
+    profiling_args = (
+        "--gecko-profile",
+        "--etw-profile",
+        "--samply-profile",
+        "--perf-profile",
+    )
+
+    for test in tests:
+        extra_options = test.get("mozharness", {}).get("extra-options", [])
+        has_detect_mode = any(
+            option.startswith("--detect-mode") for option in extra_options
+        )
+        can_detect = (
+            test.get("app") == "firefox"
+            and "android" not in test["test-platform"]
+            and not any(arg in extra_options for arg in profiling_args)
+        )
+        # A task that has the option keeps the script that knows it on a push
+        # that profiles, the script is what leaves its detect mode out then.
+        if can_detect and (has_detect_mode or (detect_push and not profiling_push)):
+            test["mozharness"]["script"] = MULTI_BUILD_SCRIPT
+            test["max-run-time"] = max(test["max-run-time"], DETECT_MODE_MAX_RUN_TIME)
+        elif has_detect_mode:
+            raise Exception(
+                f"{test['test-name']} has a detect mode, but it can't use one. "
+                "They are only for the Firefox desktop tasks that don't profile "
+                "the browser."
+            )
+        elif any(option.startswith("--extra-build") for option in extra_options):
+            raise Exception(
+                f"{test['test-name']} has an extra build to test, but it doesn't "
+                "use a detect mode. Only the tasks that use one are run with "
+                f"{MULTI_BUILD_SCRIPT}, which is what installs the extra builds."
+            )
         yield test
 
 
