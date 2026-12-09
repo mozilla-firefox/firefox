@@ -61,10 +61,18 @@ function makeChan(uri) {
 }
 
 add_task(async function test_mlkem_success() {
+  do_get_profile();
+  Services.fog.initializeFOG();
+
   let listener = new Http3Listener();
   listener.expectedKeaGroup = "mlkem768x25519";
   let chan = makeChan("https://foo.example.com");
   await chanPromise(chan, listener);
+
+  Assert.equal(
+    Glean.tls.signatureScheme.get("quic", "RSA-PSS-SHA256").testGetValue(),
+    1
+  );
 });
 
 add_task(async function test_mlkem_on_retry() {

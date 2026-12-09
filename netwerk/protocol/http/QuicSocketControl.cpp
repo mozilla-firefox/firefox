@@ -99,7 +99,8 @@ void QuicSocketControl::SetInfo(uint16_t aCipherSuite,
     mCipherSuite.emplace(aCipherSuite);
     mProtocolVersion.emplace(aProtocolVersion & 0xFF);
     mKeaGroupName.emplace(getKeaGroupName(aKeaGroupName));
-    mSignatureSchemeName.emplace(getSignatureName(aSignatureScheme));
+    mSignatureSchemeName.emplace(
+        SignatureSchemeToName((SSLSignatureScheme)aSignatureScheme));
     mIsAcceptedEch.emplace(aEchAccepted);
   }
 }

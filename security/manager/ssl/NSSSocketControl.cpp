@@ -792,7 +792,8 @@ void NSSSocketControl::SetPreliminaryHandshakeInfo(
   mCipherSuite.emplace(channelInfo.cipherSuite);
   mProtocolVersion.emplace(channelInfo.protocolVersion & 0xFF);
   mKeaGroupName.emplace(getKeaGroupName(channelInfo.keaGroup));
-  mSignatureSchemeName.emplace(getSignatureName(channelInfo.signatureScheme));
+  mSignatureSchemeName.emplace(
+      SignatureSchemeToName(channelInfo.signatureScheme));
   mIsDelegatedCredential.emplace(channelInfo.peerDelegCred);
   mIsAcceptedEch.emplace(channelInfo.echAccepted);
 }

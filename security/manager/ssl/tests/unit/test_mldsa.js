@@ -17,6 +17,8 @@ const MLDSA_CERTS = [
 
 add_setup(async function () {
   do_get_profile();
+  Services.fog.initializeFOG();
+
   // The only end-entity certificate this server has is an ML-DSA-44 one, so
   // it has no signature algorithm to offer a client that doesn't do ML-DSA.
   await asyncStartTLSTestServer("BadCertAndPinningServer", "test_mldsa");
@@ -56,4 +58,9 @@ add_task(async function test_mldsa_enabled() {
   clearSessionCache();
   Services.prefs.setBoolPref("security.tls.enable_mldsa", true);
   await asyncConnectTo("ee.example.com", PRErrorCodeSuccess);
+
+  Assert.equal(
+    Glean.tls.signatureScheme.get("tls1.3", "ML-DSA-44").testGetValue(),
+    1
+  );
 });

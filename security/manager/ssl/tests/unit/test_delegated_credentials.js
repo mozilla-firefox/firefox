@@ -21,30 +21,31 @@ function shouldNotBeDelegatedCredential(aTransportSecurityInfo) {
 
 do_get_profile();
 
-add_tls_server_setup(
-  "DelegatedCredentialsServer",
-  "test_delegated_credentials"
-);
+add_setup(async function setup() {
+  Services.fog.initializeFOG();
+  await asyncStartTLSTestServer(
+    "DelegatedCredentialsServer",
+    "test_delegated_credentials"
+  );
+});
 
 // Test:
 // Server certificate supports DC
 // Server DC support enabled
 // Client DC support disabled
 // Result: Successful connection without DC
-add_test(function () {
+add_task(async function test_client_disabled() {
   clearSessionCache();
   Services.prefs.setBoolPref(
     "security.tls.enable_delegated_credentials",
     false
   );
-  run_next_test();
+  await asyncConnectTo(
+    "delegated-enabled.example.com",
+    PRErrorCodeSuccess,
+    shouldNotBeDelegatedCredential
+  );
 });
-add_connection_test(
-  "delegated-enabled.example.com",
-  PRErrorCodeSuccess,
-  null,
-  shouldNotBeDelegatedCredential
-);
 
 // Test:
 // Server certificate does not support DC
@@ -52,40 +53,51 @@ add_connection_test(
 // Client DC support enabled
 // Result: SSL_ERROR_DC_INVALID_KEY_USAGE from client when
 //         checking DC against EE cert, no DC in aTransportSecurityInfo.
-add_test(function () {
+add_task(async function test_server_certificate_no_dc_support() {
   clearSessionCache();
   Services.prefs.setBoolPref("security.tls.enable_delegated_credentials", true);
-  run_next_test();
+  await asyncConnectTo(
+    "standard-enabled.example.com",
+    SSL_ERROR_DC_INVALID_KEY_USAGE,
+    // We'll never |mHaveCipherSuiteAndProtocol|,
+    // and therefore can't check IsDelegatedCredential
+    null
+  );
 });
-add_connection_test(
-  "standard-enabled.example.com",
-  SSL_ERROR_DC_INVALID_KEY_USAGE,
-  null,
-  // We'll never |mHaveCipherSuiteAndProtocol|,
-  // and therefore can't check IsDelegatedCredential
-  null
-);
 
 // Test:
 // Server certificate supports DC
 // Server DC support disabled
 // Client DC support enabled
 // Result: Successful connection without DC
-add_connection_test(
-  "delegated-disabled.example.com",
-  PRErrorCodeSuccess,
-  null,
-  shouldNotBeDelegatedCredential
-);
+add_task(async function test_server_disabled() {
+  await asyncConnectTo(
+    "delegated-disabled.example.com",
+    PRErrorCodeSuccess,
+    shouldNotBeDelegatedCredential
+  );
+});
 
 // Test:
 // Server certificate supports DC
 // Server DC support enabled
 // Client DC support enabled
 // Result: Successful connection with DC
-add_connection_test(
-  "delegated-enabled.example.com",
-  PRErrorCodeSuccess,
-  null,
-  shouldBeDelegatedCredential
-);
+add_task(async function test_dc_enabled() {
+  await asyncConnectTo(
+    "delegated-enabled.example.com",
+    PRErrorCodeSuccess,
+    shouldBeDelegatedCredential
+  );
+});
+
+add_task(function test_telemetry() {
+  Assert.equal(
+    Glean.tls.signatureScheme.get("tls1.3", "ECDSA-P256-SHA256").testGetValue(),
+    2
+  );
+  Assert.equal(
+    Glean.tls.signatureScheme.get("tls1.3", "ECDSA-P384-SHA384").testGetValue(),
+    1
+  );
+});

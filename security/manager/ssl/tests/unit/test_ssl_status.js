@@ -5,9 +5,10 @@
 
 do_get_profile();
 
-function run_test() {
+add_task(async function run_test() {
+  Services.fog.initializeFOG();
   Services.prefs.setIntPref("security.OCSP.enabled", 1);
-  add_tls_server_setup("BadCertAndPinningServer", "bad_certs");
+  await asyncStartTLSTestServer("BadCertAndPinningServer", "bad_certs");
 
   let fakeOCSPResponder = new HttpServer();
   fakeOCSPResponder.registerPrefixHandler("/", function (request, response) {
@@ -17,10 +18,9 @@ function run_test() {
 
   // Test successful connection (both handshakeCertificates and
   // succeededCertChain should be set as expected).
-  add_connection_test(
+  await asyncConnectTo(
     "good.include-subdomains.pinning.example.com",
     PRErrorCodeSuccess,
-    null,
     function withSecurityInfo(aSecInfo) {
       ok(
         areCertArraysEqual(
@@ -41,10 +41,9 @@ function run_test() {
 
   // Test failed connection (handshakeCertificates should be set as expected,
   // succeededCertChain should be null)
-  add_connection_test(
+  await asyncConnectTo(
     "expired.example.com",
     SEC_ERROR_EXPIRED_CERTIFICATE,
-    null,
     function withSecurityInfo(aSecInfo) {
       equal(
         aSecInfo.succeededCertChain.length,
@@ -62,10 +61,9 @@ function run_test() {
   );
 
   // Test non-overrideable error (handshakeCertificates should be non-null).
-  add_connection_test(
+  await asyncConnectTo(
     "inadequatekeyusage.example.com",
     SEC_ERROR_INADEQUATE_KEY_USAGE,
-    null,
     function withSecurityInfo(securityInfo) {
       ok(
         areCertArraysEqual(
@@ -79,12 +77,11 @@ function run_test() {
 
   // Ensure the correct handshakeCertificates is set on cert error override.
   // First, add a certificate error override.
-  add_cert_override_test("expired.example.com", SEC_ERROR_EXPIRED_CERTIFICATE);
+  await certOverrideTest("expired.example.com", SEC_ERROR_EXPIRED_CERTIFICATE);
   // Then, connect again and validate handshakeCertificates.
-  add_connection_test(
+  await asyncConnectTo(
     "expired.example.com",
     PRErrorCodeSuccess,
-    null,
     function withSecurityInfo(aSecInfo) {
       equal(
         aSecInfo.succeededCertChain.length,
@@ -101,5 +98,8 @@ function run_test() {
     }
   );
 
-  run_next_test();
-}
+  Assert.equal(
+    Glean.tls.signatureScheme.get("tls1.3", "RSA-PSS-SHA256").testGetValue(),
+    2
+  );
+});

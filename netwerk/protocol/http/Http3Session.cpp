@@ -26,6 +26,7 @@
 #include "mozilla/glean/NetwerkDnsMetrics.h"
 #include "mozilla/glean/NetwerkMetrics.h"
 #include "mozilla/glean/NetwerkProtocolHttpMetrics.h"
+#include "mozilla/glean/SecurityManagerSslMetrics.h"
 #include "mozilla/net/DNS.h"
 #include "nsHttpConnectionMgr.h"
 #include "nsHttpHandler.h"
@@ -33,6 +34,7 @@
 #include "nsIHttpActivityObserver.h"
 #include "nsIOService.h"
 #include "nsITLSSocketControl.h"
+#include "nsNSSCallbacks.h"
 #include "nsNetAddr.h"
 #include "nsQueryObject.h"
 #include "nsSocketTransportService2.h"
@@ -3091,6 +3093,12 @@ void Http3Session::SetSecInfo() {
 
     if (mTokenAccepted) {
       RecordTokenResumption(secInfo.resumed ? "resumed"_ns : "not_resumed"_ns);
+    }
+    if (!secInfo.resumed) {
+      glean::tls::signature_scheme
+          .Get("quic"_ns, SignatureSchemeToName(
+                              (SSLSignatureScheme)secInfo.signature_scheme))
+          .Add();
     }
   }
 
