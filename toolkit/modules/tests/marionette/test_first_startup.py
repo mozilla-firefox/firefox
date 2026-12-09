@@ -9,10 +9,19 @@ class TestFirstStartup(MarionetteTestCase):
     def setUp(self):
         MarionetteTestCase.setUp(self)
         self.marionette.quit()
+        self.orig_prefs = self.marionette.instance.prefs
+        self.orig_app_args = self.marionette.instance.app_args
         self.marionette.instance.prefs = {
             "browser.startup.homepage_override.mstone": ""
         }
         self.marionette.instance.app_args = ["-first-startup"]
+
+    def tearDown(self):
+        self.marionette.quit()
+        self.marionette.instance.prefs = self.orig_prefs
+        self.marionette.instance.app_args = self.orig_app_args
+        self.marionette.start_session()
+        MarionetteTestCase.tearDown(self)
 
     def test_new_profile(self):
         """Test launching with --first-startup when a new profile was created.

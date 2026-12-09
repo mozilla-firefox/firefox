@@ -225,7 +225,6 @@ MOZ_DECL_IMPORTED_WIN32_FN(DeleteObject);
 MOZ_DECL_IMPORTED_WIN32_FN(ReleaseDC);
 MOZ_DECL_IMPORTED_WIN32_FN(MonitorFromWindow);
 MOZ_DECL_IMPORTED_WIN32_FN(GetMonitorInfoW);
-MOZ_DECL_IMPORTED_WIN32_FN(SetWindowLongPtrW);
 MOZ_DECL_IMPORTED_WIN32_FN(StretchDIBits);
 MOZ_DECL_IMPORTED_WIN32_FN(CreateSolidBrush);
 MOZ_DECL_IMPORTED_WIN32_FN(DwmGetWindowAttribute);
@@ -351,10 +350,13 @@ static Result<Ok, PreXULSkeletonUIError> GetSkeletonUILock() {
   uint32_t binPathHash = HashString(binPath.get(), wcslen(binPath.get()));
   swprintf(installHash.get(), hexHashSize, L"%08x", binPathHash);
 
-  std::wstring lockFilePath;
-  lockFilePath.append(localAppDataPath.get());
-  lockFilePath.append(
-      L"\\" MOZ_APP_VENDOR L"\\" MOZ_APP_BASENAME L"\\SkeletonUILock-");
+  // The directory may not exist yet, e.g. if only -profile has ever been used.
+  std::wstring lockFilePath(localAppDataPath.get());
+  lockFilePath.append(L"\\" MOZ_APP_VENDOR);
+  ::CreateDirectoryW(lockFilePath.c_str(), nullptr);
+  lockFilePath.append(L"\\" MOZ_APP_BASENAME);
+  ::CreateDirectoryW(lockFilePath.c_str(), nullptr);
+  lockFilePath.append(L"\\SkeletonUILock-");
   lockFilePath.append(installHash.get());
 
   // We intentionally leak this file - that is okay, and (kind of) the point.
@@ -1529,7 +1531,6 @@ Result<Ok, PreXULSkeletonUIError> LoadGdi32AndUser32Procedures() {
   MOZ_LOAD_OR_FAIL(user32Dll, LoadCursorW);
   MOZ_LOAD_OR_FAIL(user32Dll, MonitorFromWindow);
   MOZ_LOAD_OR_FAIL(user32Dll, GetMonitorInfoW);
-  MOZ_LOAD_OR_FAIL(user32Dll, SetWindowLongPtrW);
   MOZ_LOAD_OR_FAIL(gdi32Dll, StretchDIBits);
   MOZ_LOAD_OR_FAIL(gdi32Dll, CreateSolidBrush);
   MOZ_LOAD_OR_FAIL(gdi32Dll, DeleteObject);
@@ -1688,6 +1689,7 @@ static Result<Ok, PreXULSkeletonUIError> ValidateCmdlineArguments(
     }
 
     bool approved = false;
+    int j = 0;
     for (const char* approvedArg : approvedArguments) {
       // We do a case-insensitive compare here with _stricmp. Even though some
       // of these arguments are *not* read as case-insensitive, others *are*.
@@ -1699,11 +1701,12 @@ static Result<Ok, PreXULSkeletonUIError> ValidateCmdlineArguments(
       if (!_stricmp(flag, approvedArg)) {
         approved = true;
 
-        if (i == profileArgIndex) {
+        if (j == profileArgIndex) {
           *explicitProfile = true;
         }
         break;
       }
+      ++j;
     }
 
     if (!approved) {
@@ -2118,6 +2121,7 @@ static Result<Ok, PreXULSkeletonUIError> CreateAndStorePreXULSkeletonUIImpl(
       "CreatePreXULSkeletonUI", OTHER,
       MarkerTiming::IntervalUntilNowFrom(skeletonStart));
 
+  sPreXULSkeletonUIShown = true;
   return Ok();
 }
 
