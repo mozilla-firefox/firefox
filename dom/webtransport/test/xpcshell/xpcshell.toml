@@ -27,7 +27,6 @@ skip-if = [
 ]
 
 ["test_simple_conn.js"]
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64' && debug", # Bug 1982953
   "os == 'android' && os_version == '14' && arch == 'x86_64' && opt", # Bug 1982953
@@ -35,7 +34,6 @@ skip-if = [
 ]
 
 ["test_simple_stream.js"]
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64' && debug", # Bug 1982953
   "os == 'android' && os_version == '14' && arch == 'x86_64' && opt", # Bug 1982953
@@ -43,7 +41,6 @@ skip-if = [
 ]
 
 ["test_multiple_streams.js"]
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64' && debug", # Bug 1982953
   "os == 'android' && os_version == '14' && arch == 'x86_64' && opt", # Bug 1982953
@@ -51,7 +48,6 @@ skip-if = [
 ]
 
 ["test_session_api.js"]
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64' && debug", # Bug 1982953
   "os == 'android' && os_version == '14' && arch == 'x86_64' && opt", # Bug 1982953
