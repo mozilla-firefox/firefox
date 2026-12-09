@@ -236,7 +236,6 @@ rtc_library("event_tracer") {
     "//third_party/abseil-cpp/absl/base:nullability",
     "//third_party/abseil-cpp/absl/strings:string_view",
   ]
-  if (!build_with_mozilla) {
   all_dependent_configs = [ "//third_party/perfetto/gn:public_config" ]
   if (rtc_use_perfetto) {
     if (build_with_chromium) {
@@ -250,7 +249,6 @@ rtc_library("event_tracer") {
     }
   } else {
     deps += [ "//third_party/perfetto/include/perfetto/tracing" ]
-  }
   }
 }
 

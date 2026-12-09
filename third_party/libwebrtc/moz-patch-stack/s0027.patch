@@ -69,11 +69,11 @@ Bug 1883116 - (fix-3d9c3687a4) Supporting change of call_factory.cc to create_ca
 Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/b86cb7278bc4e557104cec0313d83511b9c8f40d
 ---
  .gn                                           |  2 +
- BUILD.gn                                      | 50 ++++++++++++++++++-
+ BUILD.gn                                      | 52 ++++++++++++++++++-
  api/BUILD.gn                                  | 35 ++++++++++++-
  api/rtp_sender_interface.h                    |  4 +-
  api/rtp_sender_setparameters_callback.cc      | 27 ++++++++++
- api/rtp_sender_setparameters_callback.h       | 28 +++++++++++
+ api/rtp_sender_setparameters_callback.h       | 28 ++++++++++
  api/task_queue/BUILD.gn                       |  2 +
  api/transport/BUILD.gn                        |  2 +
  call/BUILD.gn                                 |  2 +-
@@ -81,11 +81,11 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/b86cb7278bc4e5571
  call/video_send_stream.h                      |  2 +-
  common_audio/BUILD.gn                         |  4 --
  common_audio/fir_filter_avx2.cc               |  2 +
- media/BUILD.gn                                | 31 ++++++++++++
+ media/BUILD.gn                                | 31 +++++++++++
  media/base/media_channel.h                    |  3 --
  media/base/media_channel_impl.cc              |  9 ----
  modules/audio_coding/BUILD.gn                 |  2 +-
- modules/audio_device/BUILD.gn                 | 14 ++++--
+ modules/audio_device/BUILD.gn                 | 14 +++--
  modules/audio_processing/aec3/BUILD.gn        | 13 ++---
  .../aec3/adaptive_fir_filter_avx2.cc          |  2 +-
  .../audio_processing/agc2/rnn_vad/BUILD.gn    |  2 +-
@@ -99,7 +99,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/b86cb7278bc4e5571
  test/BUILD.gn                                 | 10 ++++
  video/BUILD.gn                                |  4 +-
  webrtc.gni                                    | 32 ++++++++----
- 31 files changed, 292 insertions(+), 90 deletions(-)
+ 31 files changed, 293 insertions(+), 91 deletions(-)
  create mode 100644 api/rtp_sender_setparameters_callback.cc
  create mode 100644 api/rtp_sender_setparameters_callback.h
 
@@ -117,7 +117,7 @@ index 026340da6a..e6c204e288 100644
    # TODO(https://bugs.webrtc.org/14437):  Remove this section if general
    # Chromium fix resolves the problem.
 diff --git a/BUILD.gn b/BUILD.gn
-index 90ede66fc3..3dd0a146b0 100644
+index 90ede66fc3..e2e60fc516 100644
 --- a/BUILD.gn
 +++ b/BUILD.gn
 @@ -39,7 +39,7 @@ if (is_android) {
@@ -186,7 +186,7 @@ index 90ede66fc3..3dd0a146b0 100644
  
      if (rtc_include_builtin_audio_codecs) {
        deps += [
-@@ -600,8 +633,23 @@ if (!build_with_chromium) {
+@@ -600,15 +633,30 @@ if (!build_with_chromium) {
  
      if (build_with_mozilla) {
        deps += [
@@ -210,6 +210,14 @@ index 90ede66fc3..3dd0a146b0 100644
        ]
      }
  
+     if (rtc_include_internal_audio_device) {
+       deps += [ "api/audio:create_audio_device_module" ]
+     }
+-    if (!build_with_chromium) {
++    if (!build_with_chromium && !build_with_mozilla) {
+       if (is_android) {
+         deps += [ "sdk/android" ]
+       }
 diff --git a/api/BUILD.gn b/api/BUILD.gn
 index c5aff921cb..8ac0a18be1 100644
 --- a/api/BUILD.gn
