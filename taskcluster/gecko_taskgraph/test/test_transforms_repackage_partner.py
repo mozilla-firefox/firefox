@@ -42,7 +42,15 @@ def test_repackage_fetch_source(
             "build_type": "opt",
             "artifact_prefix": "releng/partner",
         },
-        task={},
+        task={
+            "extra": {
+                "treeherder": {
+                    "machine": {"platform": platform.removesuffix("-shippable")},
+                    "collection": {"opt": True},
+                    "tier": 1,
+                },
+            },
+        },
         dependencies=dependencies,
     )
     repack_id = "acme/one/en-US"
@@ -68,7 +76,15 @@ def test_repackage_fetch_source(
             else "try",
             "release_partners": [],
             "release_partner_config": {
-                kind: {"acme": {"one": {"repack_stub_installer": stub_installer}}}
+                kind: {
+                    "acme": {
+                        "one": {
+                            "repack_stub_installer": stub_installer,
+                            "platforms": [platform],
+                            "locales": ["en-US"],
+                        },
+                    },
+                },
             },
         }),
     )
