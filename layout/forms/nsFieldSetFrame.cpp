@@ -441,9 +441,7 @@ void nsFieldSetFrame::Reflow(nsPresContext* aPresContext,
   // Whether we can propagate a break-before from our children to our parent.
   const bool canBreakBefore =
       aReflowInput.AvailableBSize() != NS_UNCONSTRAINEDSIZE &&
-      !(HasAnyStateBits(NS_FRAME_OUT_OF_FLOW) &&
-        aReflowInput.mStyleDisplay->IsAbsolutelyPositionedStyle()) &&
-      !prevInFlow && !aReflowInput.mFlags.mIsTopOfPage;
+      CanBreakBefore(aReflowInput);
   if (reflowLegend) {
     ReflowOutput legendDesiredSize(aReflowInput);
 

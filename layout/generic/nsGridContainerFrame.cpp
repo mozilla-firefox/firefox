@@ -7534,7 +7534,8 @@ nscoord nsGridContainerFrame::ReflowInFragmentainer(
       if (disp->BreakBefore()) {
         // Propagate break-before on the first row to the container unless we're
         // already at top-of-page.
-        if ((itemStartRow == 0 && !isTopOfPage) || avoidBreakInside) {
+        if ((itemStartRow == 0 && CanBreakBefore(*aState.mReflowInput)) ||
+            avoidBreakInside) {
           aStatus.SetInlineLineBreakBeforeAndReset();
           return aState.mFragBStart;
         }
