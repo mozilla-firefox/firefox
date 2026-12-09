@@ -27,7 +27,6 @@ import { prefs } from "../../utils/prefs";
 import {
   loadGeneratedSourceText,
   loadOriginalSourceText,
-  loadHtmlSourceText,
 } from "./loadSourceText";
 import { removeSources } from "./removeSources";
 import { mapFrames } from "../pause/index";
@@ -39,7 +38,6 @@ import {
 
 import {
   getFirstSourceActorForGeneratedSource,
-  getSourceActorsForSource,
   getSource,
   getSelectedLocation,
   canPrettyPrintSource,
@@ -97,7 +95,7 @@ export async function prettyPrintSourceTextContent(
   const url = getPrettyOriginalSourceURL(generatedSource);
 
   let prettyPrintWorkerResult;
-  if (generatedSource.isHTML || generatedSource.isNonFrameTargetInlineSource) {
+  if (generatedSource.isHTML) {
     prettyPrintWorkerResult = await prettyPrintHtmlFile({
       prettyPrintWorker,
       generatedSource,
@@ -338,19 +336,17 @@ export async function doPrettyPrintSource(
   const { dispatch, getState } = thunkArgs;
   recordEvent("pretty_print");
 
-  assert(!source.isOriginal);
+  assert(
+    !source.isOriginal,
+    "Pretty-printing only allowed on generated sources"
+  );
 
   const sourceActor = getFirstSourceActorForGeneratedSource(
     getState(),
     source.id
   );
 
-  // HTML sources text content is stored per source and not per source actor.
-  if (source.isHTML) {
-    await dispatch(loadHtmlSourceText(source));
-  } else {
-    await dispatch(loadGeneratedSourceText(sourceActor));
-  }
+  await dispatch(loadGeneratedSourceText(sourceActor));
 
   // Just after having retrieved the minimized text content,
   // verify if the source can really be pretty printed.
@@ -422,14 +418,7 @@ export const prettyPrintSource = memoizeableAction("prettyPrintSource", {
 });
 
 export function prettyPrintAndSelectSource(source) {
-  return async ({ dispatch, getState }) => {
-    // If the source is an HTML file and it has no inline scripts, we don't want to pretty print it.
-    if (
-      source.isHTML &&
-      !getSourceActorsForSource(getState(), source.id).length
-    ) {
-      return source;
-    }
+  return async ({ dispatch }) => {
     const prettySource = await dispatch(prettyPrintSource({ source }));
 
     // Select the pretty/original source based on the location we may
