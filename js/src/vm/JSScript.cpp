@@ -2446,6 +2446,10 @@ bool SharedImmutableScriptData::shareScriptData(
 
   SharedImmutableScriptData::Hasher::Lookup lookup(data);
 
+  // If we find a matching entry, we keep a reference here so that we don't
+  // free the duplicate until after we've released the lock.
+  RefPtr<SharedImmutableScriptData> duplicate;
+
   Maybe<AutoLockGlobalScriptData> lock;
   js::SharedImmutableScriptDataTable& table =
       fc->scriptDataTableHolder()->getMaybeLocked(lock);
@@ -2453,6 +2457,7 @@ bool SharedImmutableScriptData::shareScriptData(
   SharedImmutableScriptDataTable::AddPtr p = table.lookupForAdd(lookup);
   if (p) {
     MOZ_ASSERT(data != *p);
+    duplicate = std::move(sisd);
     sisd = *p;
   } else {
     if (!table.add(p, data)) {
