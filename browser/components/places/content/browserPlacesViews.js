@@ -1376,8 +1376,10 @@ class PlacesToolbar extends PlacesViewBase {
 
     let dwu = window.windowUtils;
 
-    let { visibleCount, measuredCount, scrollWidth } =
-      await window.promiseDocumentFlushed(() => {
+    /** @type {{visibleCount: number, measuredCount: number, scrollWidth: number}} */
+    let measurement;
+    try {
+      measurement = await window.promiseDocumentFlushed(() => {
         let scrollRect = dwu.getBoundsWithoutFlushing(this._rootElt);
         let count = 0;
         for (let child of this._rootElt.children) {
@@ -1397,24 +1399,22 @@ class PlacesToolbar extends PlacesViewBase {
           scrollWidth: scrollRect.width,
         };
       });
+    } catch (ex) {
+      console.error(ex);
+      this.#retryUpdateNodesVisibility();
+      return;
+    } finally {
+      this.#updatingNodesVisibility = false;
+    }
 
-    this.#updatingNodesVisibility = false;
     if (!this._isAlive) {
       return;
     }
 
+    let { visibleCount, measuredCount, scrollWidth } = measurement;
     if (!scrollWidth) {
       // The element may have no layout frame (display:none ancestor) yet.
-      // Reschedule once to allow layout to complete. If it's still frameless
-      // on the retry, give up to avoid looping indefinitely.
-      if (!this.#pendingVisibilityRetry) {
-        this.#pendingVisibilityRetry = true;
-        window.requestAnimationFrame(() => {
-          if (this._isAlive) {
-            this.updateNodesVisibility();
-          }
-        });
-      }
+      this.#retryUpdateNodesVisibility();
       return;
     }
 
@@ -1430,6 +1430,22 @@ class PlacesToolbar extends PlacesViewBase {
         return;
       }
       this._applyChildVisibility(visibleCount);
+    });
+  }
+
+  /**
+   * Schedules one more visibility update after a failed measurement. If that
+   * one fails too, gives up to avoid looping indefinitely.
+   */
+  #retryUpdateNodesVisibility() {
+    if (this.#pendingVisibilityRetry) {
+      return;
+    }
+    this.#pendingVisibilityRetry = true;
+    window.requestAnimationFrame(() => {
+      if (this._isAlive) {
+        this.updateNodesVisibility();
+      }
     });
   }
 
