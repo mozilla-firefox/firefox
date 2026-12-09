@@ -1,11 +1,17 @@
-from shutil import copyfile
+from pathlib import Path
 
 import pytest
+
+# Firefox's own reader mode test pages (readerModeArticleShort.html is STARfox's
+# article_page.html, byte for byte).
+READER_PAGES = (
+    Path(__file__).resolve().parents[4] / "toolkit/components/reader/tests/browser"
+)
 
 
 @pytest.fixture()
 def html_filename():
-    return "article_page.html"
+    return "readerModeArticleShort.html"
 
 
 @pytest.fixture()
@@ -27,7 +33,5 @@ def add_to_prefs_list():
 
 
 @pytest.fixture()
-def local_doc_path(tmp_path, html_filename):
-    loc = tmp_path / html_filename
-    copyfile(f"data/pages/{html_filename}", loc)
-    return f"file://{loc}"
+def local_doc_path(html_filename):
+    return (READER_PAGES / html_filename).as_uri()
