@@ -292,7 +292,8 @@ class Selection final : public nsSupportsWeakReference,
 
   already_AddRefed<StaticRange> GetComposedRange(
       const AbstractRange* aRange,
-      const Sequence<OwningNonNull<ShadowRoot>>& aShadowRoots) const;
+      const Sequence<OwningNonNull<ShadowRoot>>& aShadowRoots,
+      CallerType aCallerType) const;
 
  public:
   nsresult RemoveCollapsedRanges();
@@ -522,7 +523,8 @@ class Selection final : public nsSupportsWeakReference,
 
   void GetType(nsAString& aOutType) const;
 
-  nsRange* GetRangeAt(uint32_t aIndex, mozilla::ErrorResult& aRv);
+  already_AddRefed<nsRange> GetRangeAt(uint32_t aIndex, CallerType aCallerType,
+                                       mozilla::ErrorResult& aRv);
   MOZ_CAN_RUN_SCRIPT void AddRangeJS(nsRange& aRange,
                                      mozilla::ErrorResult& aRv);
 
@@ -539,7 +541,7 @@ class Selection final : public nsSupportsWeakReference,
       const ShadowRootOrGetComposedRangesOptions&
           aShadowRootOrGetComposedRangesOptions,
       const Sequence<OwningNonNull<ShadowRoot>>& aShadowRoots,
-      nsTArray<RefPtr<StaticRange>>& aComposedRanges);
+      nsTArray<RefPtr<StaticRange>>& aComposedRanges, CallerType aCallerType);
 
   /**
    * Whether Stringify should flush layout or not.

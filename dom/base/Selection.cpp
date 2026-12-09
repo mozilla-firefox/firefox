@@ -2395,9 +2395,23 @@ void Selection::RemoveAllRanges(ErrorResult& aRv) {
   RemoveAllRangesInternal(aRv);
 }
 
+// Moves a point in chrome-only access content to offset 0 of its closest
+// non-chrome-only access ancestor, or of the document if there is none.
+static void RetargetOutOfChromeOnlyAccessContent(nsINode*& aNode,
+                                                 uint32_t& aOffset) {
+  if (!aNode->ChromeOnlyAccess()) {
+    return;
+  }
+  nsIContent* const content =
+      aNode->AsContent()->FindFirstNonChromeOnlyAccessContent();
+  aNode = content ? static_cast<nsINode*>(content) : aNode->OwnerDoc();
+  aOffset = 0;
+}
+
 already_AddRefed<StaticRange> Selection::GetComposedRange(
     const AbstractRange* aRange,
-    const Sequence<OwningNonNull<ShadowRoot>>& aShadowRoots) const {
+    const Sequence<OwningNonNull<ShadowRoot>>& aShadowRoots,
+    CallerType aCallerType) const {
   // If aIsEndNode is true, this method does the Step 5.1 and 5.2
   // in https://www.w3.org/TR/selection-api/#dom-selection-getcomposedranges,
   // otherwise it does the Step 3.1 and 3.2.
@@ -2438,6 +2452,10 @@ already_AddRefed<StaticRange> Selection::GetComposedRange(
   uint32_t startOffset = aRange->MayCrossShadowBoundaryStartOffset();
   nsINode* endNode = aRange->GetMayCrossShadowBoundaryEndContainer();
   uint32_t endOffset = aRange->MayCrossShadowBoundaryEndOffset();
+  if (aCallerType != CallerType::System) {
+    RetargetOutOfChromeOnlyAccessContent(startNode, startOffset);
+    RetargetOutOfChromeOnlyAccessContent(endNode, endOffset);
+  }
 
   reScope(startNode, startOffset, false /* aIsEndNode */);
   reScope(endNode, endOffset, true /* aIsEndNode */);
@@ -2453,14 +2471,15 @@ void Selection::GetComposedRanges(
     const ShadowRootOrGetComposedRangesOptions&
         aShadowRootOrGetComposedRangesOptions,
     const Sequence<OwningNonNull<ShadowRoot>>& aShadowRoots,
-    nsTArray<RefPtr<StaticRange>>& aComposedRanges) {
+    nsTArray<RefPtr<StaticRange>>& aComposedRanges, CallerType aCallerType) {
   aComposedRanges.SetCapacity(mStyledRanges.Length());
 
   auto GetComposedRangesForAllRanges =
-      [this, &aComposedRanges](
-          const Sequence<OwningNonNull<ShadowRoot>>& aShadowRoots) {
+      [this, &aComposedRanges,
+       aCallerType](const Sequence<OwningNonNull<ShadowRoot>>& aShadowRoots) {
         for (const auto& range : this->mStyledRanges.Ranges()) {
-          aComposedRanges.AppendElement(GetComposedRange(range, aShadowRoots));
+          aComposedRanges.AppendElement(
+              GetComposedRange(range, aShadowRoots, aCallerType));
         }
       };
 
@@ -2960,14 +2979,28 @@ void Selection::GetType(nsAString& aOutType) const {
   }
 }
 
-nsRange* Selection::GetRangeAt(uint32_t aIndex, ErrorResult& aRv) {
-  nsRange* range = GetRangeAt(aIndex);
+already_AddRefed<nsRange> Selection::GetRangeAt(uint32_t aIndex,
+                                                CallerType aCallerType,
+                                                ErrorResult& aRv) {
+  RefPtr<nsRange> range = GetRangeAt(aIndex);
   if (!range) {
     aRv.ThrowIndexSizeError(nsPrintfCString("%u is out of range", aIndex));
     return nullptr;
   }
 
-  return range;
+  if (aCallerType == CallerType::System ||
+      (!range->GetStartContainer()->ChromeOnlyAccess() &&
+       !range->GetEndContainer()->ChromeOnlyAccess())) {
+    return range.forget();
+  }
+
+  nsINode* startNode = range->GetStartContainer();
+  uint32_t startOffset = range->StartOffset();
+  nsINode* endNode = range->GetEndContainer();
+  uint32_t endOffset = range->EndOffset();
+  RetargetOutOfChromeOnlyAccessContent(startNode, startOffset);
+  RetargetOutOfChromeOnlyAccessContent(endNode, endOffset);
+  return nsRange::Create(startNode, startOffset, endNode, endOffset, aRv);
 }
 
 AbstractRange* Selection::GetAbstractRangeAt(uint32_t aIndex) const {
