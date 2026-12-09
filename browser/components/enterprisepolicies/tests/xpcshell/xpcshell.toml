@@ -39,6 +39,8 @@ support-files = [
 
 ["test_exempt_domain_file_type_pairs_from_file_type_download_warnings.js"]
 
+["test_extension_install_lists.js"]
+
 ["test_extensions.js"]
 
 ["test_extensions_uninstall.js"]
