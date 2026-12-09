@@ -130,12 +130,23 @@ drag_and_drop:
       - smoke
     tier: 2
 find_toolbar:
+  test_find_in_pdf:
+    result: pass
+    splits:
+      - tree-stable
+    tier: 2
   test_find_in_txt_file:
     result: pass
     splits:
       - diagnostic
       - tree-stable
       - functional1
+    tier: 2
+  test_find_on_page_with_iframe:
+    result: pass
+    splits:
+      - functional1
+      - tree-stable
     tier: 2
   test_find_on_page_with_rtl_language:
     result: pass
@@ -146,7 +157,15 @@ find_toolbar:
   test_find_text_on_buttons:
     result: pass
     splits:
+      - tree-stable
       - functional1
+    tier: 2
+    exclusions:
+      - linux
+  test_find_toolbar_nav:
+    result: pass
+    splits:
+      - tree-stable
     tier: 2
   test_find_toolbar_persists_after_back_forward:
     result: pass
@@ -154,6 +173,13 @@ find_toolbar:
       - tree-stable
       - functional1
     tier: 2
+  test_find_toolbar_search:
+    result: pass
+    splits:
+      - tree-stable
+    tier: 2
+    exclusions:
+      - linux
   test_find_word_with_special_characters:
     result: pass
     splits:

@@ -600,6 +600,10 @@ drag_and_drop:
     - nightly
     tier: 2
 find_toolbar:
+  test_find_in_pdf:
+    result: pass
+    splits:
+    - tree-stable
   test_find_in_txt_file:
     result: pass
     splits:

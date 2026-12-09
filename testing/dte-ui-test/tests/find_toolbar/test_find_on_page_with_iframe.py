@@ -1,13 +1,11 @@
 import json
-from pathlib import Path
-from shutil import copyfile
+import logging
 
 import pytest
 from auto_fxui.browser_object import FindToolbar
 from auto_fxui.page_object import GenericPage
 from selenium.webdriver import Firefox
 
-DATA_PAGES = Path(__file__).resolve().parents[2] / "data" / "pages"
 PARENT_HTML = "find_in_iframe_page.html"
 FRAME_HTML = "find_in_iframe_frame.html"
 SEARCH_TERM = "language"
@@ -22,6 +20,14 @@ def test_case():
 
 
 @pytest.fixture()
+def local_filenames():
+    return [
+        "find_in_iframe_frame.html",
+        "find_in_iframe_page.html",
+    ]
+
+
+@pytest.fixture()
 def temp_selectors():
     return {
         "content-iframe": {
@@ -30,14 +36,6 @@ def temp_selectors():
             "groups": ["doNotCache"],
         }
     }
-
-
-@pytest.fixture()
-def local_doc_path(tmp_path: Path) -> str:
-    """Copy the page and the page it frames into a temp folder"""
-    for filename in (PARENT_HTML, FRAME_HTML):
-        copyfile(DATA_PAGES / filename, tmp_path / filename)
-    return (tmp_path / PARENT_HTML).as_uri()
 
 
 @pytest.fixture()
@@ -87,9 +85,12 @@ def test_find_on_page_with_iframe(
     # All matches are found, parent and iframe
     find_toolbar.open_with_key_combo()
     find_toolbar.find(SEARCH_TERM)
-    find_toolbar.expect(
-        lambda _: _match_args(find_toolbar).get("total") == TOTAL_MATCHES
-    )
+
+    def _get_match_total(_):
+        logging.warning(f"{_match_args(find_toolbar).get('total')} {TOTAL_MATCHES}")
+        return _match_args(find_toolbar).get("total") == TOTAL_MATCHES
+
+    find_toolbar.expect(_get_match_total)
 
     # First match is in the parent, and is the only highlight
     find_toolbar.rewind_to_first_match()

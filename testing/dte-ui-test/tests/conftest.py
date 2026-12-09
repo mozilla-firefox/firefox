@@ -3,7 +3,7 @@ import os
 import platform
 import re
 from pathlib import Path
-from shutil import rmtree
+from shutil import copyfile, rmtree
 from subprocess import run
 
 import pytest
@@ -26,6 +26,8 @@ MARKERS = [
     "locale_gb: tests run in GB locale versions",
     "noxvfb: tests that should not run in xvfb sessions",
 ]
+
+TESTING_BASE = os.path.join("testing", "dte-ui-test")
 
 
 def pytest_configure(config):
@@ -233,6 +235,14 @@ def delete_files(downloads_folder, delete_files_regex_string):
     _delete_files()
     yield True
     _delete_files()
+
+
+@pytest.fixture()
+def local_doc_path(tmp_path, local_filenames):
+    for local_filename in local_filenames:
+        loc = tmp_path / local_filename
+        copyfile(os.path.join(TESTING_BASE, "data", "pages", local_filename), loc)
+    return f"file://{loc}"
 
 
 @pytest.fixture()
