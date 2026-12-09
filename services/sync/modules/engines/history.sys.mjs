@@ -76,15 +76,6 @@ HistoryEngine.prototype = {
     return newSyncID;
   },
 
-  async resetSyncID() {
-    // First, delete the collection on the server. It's fine if we're
-    // interrupted here: on the next sync, we'll detect that our old sync ID is
-    // now stale, and start over as a first sync.
-    await this._deleteServerCollection();
-    // Then, reset our local sync ID.
-    return this.resetLocalSyncID();
-  },
-
   async resetLocalSyncID() {
     let newSyncID = await lazy.PlacesSyncUtils.history.resetSyncId();
     this._log.debug("Assigned new sync ID ${newSyncID}", { newSyncID });

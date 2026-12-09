@@ -393,6 +393,7 @@ async function test_restoreOrImport(engine, { replace }) {
   _(`Ensure that ${verbing} from a backup will reupload all records.`);
 
   let server = await serverForFoo(engine);
+  server.requireConfirmedCollectionDelete = true;
   await SyncTestingInfrastructure(server);
 
   let collection = server.user("foo").collection("bookmarks");

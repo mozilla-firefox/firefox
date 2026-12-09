@@ -212,12 +212,6 @@ BridgedEngine.prototype = {
     return syncID;
   },
 
-  async resetSyncID() {
-    await this._deleteServerCollection();
-    let newSyncID = await this.resetLocalSyncID();
-    return newSyncID;
-  },
-
   async resetLocalSyncID() {
     let newSyncID = await this._bridge.resetSyncId();
     return newSyncID;

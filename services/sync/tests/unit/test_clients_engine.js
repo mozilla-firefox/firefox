@@ -677,9 +677,9 @@ add_task(async function test_process_incoming_commands() {
   await cleanup();
 });
 
-add_task(async function test_perDevice_wipeEngine_skips_disabled_engine() {
-  _("Per-device clients only wipe engines they sync");
-  Services.prefs.setBoolPref("services.sync.perDeviceEngineChoices", true);
+add_task(async function test_wipeEngine_skips_disabled_engine() {
+  _("Clients only wipe engines they sync, even without per-device choices");
+  Services.prefs.setBoolPref("services.sync.perDeviceEngineChoices", false);
   let wipeClient = sinon.stub(Service, "wipeClient");
   let enabled = false;
   let get = sinon.stub(Service.engineManager, "get").returns({
