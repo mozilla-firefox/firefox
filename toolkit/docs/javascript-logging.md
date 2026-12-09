@@ -79,6 +79,25 @@ lazy.logConsole.debug("foo", 123)
 **Note:** Workers are not able to access preferences, and therefore must use
 `maxLogLevel` rather than `maxLogLevelPref`.
 
+The `logModule` is the name of the
+[MOZ_LOG module](/xpcom/logging.md)
+of the console, and is printed before each message. A `prefix` may be printed
+after it, for instance to print parts only known at run time:
+
+```js
+console.createInstance({
+  logModule: "Sqlite",
+  prefix: `Connection ${connectionName}`,
+});
+```
+
+The `logModule` must be a string literal, see
+[valid-log-module](/code-quality/lint/linters/eslint-plugin-mozilla/rules/valid-log-module.md).
+A `prefix` without a `logModule` is deprecated, see
+[console-prefix-requires-log-module](/code-quality/lint/linters/eslint-plugin-mozilla/rules/console-prefix-requires-log-module.md).
+The modules used in the tree can be found with
+[this searchfox query](https://searchfox.org/firefox-main/search?q=logModule%3A&path=%2Ajs&case=true).
+
 ### Other Options to console.createInstance
 
 `console.createInstance` may be passed other options. See

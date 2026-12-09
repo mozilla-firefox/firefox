@@ -61,7 +61,10 @@ terms:
 - A log module and its level, separated by a colon (`:`), such as
   `example_module:5` to enable the module `example_module` at logging level
   `5` (verbose). This [searchfox query](https://searchfox.org/mozilla-central/search?q=LazyLogModule+.*%5C%28%22&path=&case=true&regexp=true)
-  returns the complete list of modules available.
+  returns the list of modules available in C++, and
+  [this one](https://searchfox.org/firefox-main/search?q=logModule%3A&path=%2Ajs&case=true)
+  the modules of JavaScript, named by the `logModule` given to
+  `console.createInstance`.
 - A special string in the following table, to configure the logging behaviour.
   Some configuration switch take an integer parameter, in which case it's
   separated from the string by a colon (`:`). Most switches only apply in a
@@ -440,7 +443,10 @@ Any call made to a `console` API from JavaScript will be logged through the
 - Privileged context can use a specific module name by instantiating their own
   console object:
   `const logger = console.createInstance({ logModule: "module-name" })`,
-  `logModule` value will be used as the MOZ_LOG module name.
+  `logModule` value will be used as the MOZ_LOG module name. It must be a
+  string literal that MOZ_LOG can parse, as the
+  [valid-log-module](/code-quality/lint/linters/eslint-plugin-mozilla/rules/valid-log-module.md)
+  ESLint rule requires.
 
 More info about `console.createInstance` is available on the
 [JavaScript Logging page](/toolkit/javascript-logging.md)
