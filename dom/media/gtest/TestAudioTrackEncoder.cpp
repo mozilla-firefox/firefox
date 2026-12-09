@@ -222,6 +222,32 @@ TEST(OpusAudioTrackEncoder, FrameEncode)
   EXPECT_EQ(five + encoder.GetLookahead(), totalDuration);
 }
 
+TEST(OpusAudioTrackEncoder, ResampleConsumesFrameAfterFullOutput)
+{
+  // Speex copies input in blocks of this many frames (buffer_size in
+  // resample.c), and stops once its output buffer is full. At this ratio, the
+  // last output frame of a first call one frame longer than a block comes from
+  // the first block, so the last input frame is alone in the next block.
+  const int32_t speexBlockFrames = 160;
+  const int32_t channels = 2;
+  // Not an Opus rate, so it is resampled to 48 kHz.
+  const TrackRate sampleRate = 88200;
+  MediaQueue<EncodedFrame> frames;
+  TestOpusTrackEncoder encoder(sampleRate, frames);
+  EXPECT_TRUE(encoder.TestOpusRawCreation(channels));
+
+  // Less than a packet, so it is all resampled in one call at the end of the
+  // stream, which asserts that every input frame is consumed.
+  AudioGenerator<AudioDataValue> generator(channels, sampleRate);
+  AudioSegment segment;
+  generator.Generate(segment, speexBlockFrames + 1);
+  encoder.AppendAudioSegment(std::move(segment));
+  encoder.NotifyEndOfStream();
+
+  EXPECT_TRUE(encoder.IsEncodingComplete());
+  EXPECT_TRUE(frames.IsFinished());
+}
+
 TEST(OpusAudioTrackEncoder, DefaultInitDuration)
 {
   const TrackRate rate = 44100;

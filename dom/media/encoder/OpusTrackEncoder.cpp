@@ -330,17 +330,20 @@ nsresult OpusTrackEncoder::Encode(AudioSegment* aSegment) {
     if (mResampler) {
       AutoTArray<AudioDataValue, 9600> resamplingDest;
       uint32_t inframes = frameCopied;
-      uint32_t outframes = inframes * kOpusSamplingRate / mTrackRate + 1;
-
-      // We want to consume all the input data, so we slightly oversize the
-      // resampled data buffer so we can fit the output data in. We cannot
-      // really predict the output frame count at each call.
+      // We want to consume all the input data, so we size the resampled data
+      // buffer one frame above the most speex can output: it stops once the
+      // output buffer is full, even if input frames that would produce no more
+      // output remain.
+      uint32_t outframes =
+          (inframes * kOpusSamplingRate + mTrackRate - 1) / mTrackRate + 1;
       resamplingDest.SetLength(outframes * mChannels);
 
       float* in = reinterpret_cast<float*>(pcm.Elements());
       float* out = reinterpret_cast<float*>(resamplingDest.Elements());
       speex_resampler_process_interleaved_float(mResampler, in, &inframes, out,
                                                 &outframes);
+      MOZ_ASSERT(inframes == static_cast<uint32_t>(frameCopied),
+                 "the resampler must consume every input frame");
 
       MOZ_ASSERT(pcm.Length() >= mResampledLeftover.Length());
       PodCopy(pcm.Elements(), mResampledLeftover.Elements(),

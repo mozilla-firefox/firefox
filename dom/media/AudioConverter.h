@@ -180,9 +180,12 @@ class AudioConverter {
       outputBuffer = &temp2;
     }
     if (!frames) {
-      frames = DrainResampler(outputBuffer->Data());
+      frames = DrainResampler(outputBuffer->Data(),
+                              outputBuffer->Length() / mOut.Channels());
     } else {
-      frames = ResampleAudio(outputBuffer->Data(), temp1.Data(), frames);
+      frames = ResampleAudio(outputBuffer->Data(),
+                             outputBuffer->Length() / mOut.Channels(),
+                             temp1.Data(), frames);
     }
     MOZ_ALWAYS_TRUE(outputBuffer->SetLength(FramesOutToSamples(frames)));
     return AudioDataBuffer<Format, Value>(std::move(*outputBuffer));
@@ -198,7 +201,7 @@ class AudioConverter {
     }
     size_t frames = ProcessInternal(aBuffer, aBuffer, aFrames);
     if (frames && mIn.Rate() != mOut.Rate()) {
-      frames = ResampleAudio(aBuffer, aBuffer, aFrames);
+      frames = ResampleAudio(aBuffer, aFrames, aBuffer, aFrames);
     }
     return frames;
   }
@@ -244,9 +247,12 @@ class AudioConverter {
       }
     }
     if (!frames) {
-      frames = DrainResampler(aOutBuffer.Elements());
+      frames = DrainResampler(aOutBuffer.Elements(),
+                              aOutBuffer.Length() / mOut.Channels());
     } else {
-      frames = ResampleAudio(aOutBuffer.Elements(), aInBuffer, frames);
+      frames = ResampleAudio(aOutBuffer.Elements(),
+                             aOutBuffer.Length() / mOut.Channels(), aInBuffer,
+                             frames);
     }
     // Update with the actual buffer length
     if (!setLengthFallible(FramesOutToSamples(frames))) {
@@ -294,10 +300,12 @@ class AudioConverter {
 
   // Resampler context.
   SpeexResamplerState* mResampler;
-  size_t ResampleAudio(void* aOut, const void* aIn, size_t aFrames);
+  // aOutFrames is the number of frames aOut can hold.
+  size_t ResampleAudio(void* aOut, size_t aOutFrames, const void* aIn,
+                       size_t aFrames);
   bool ResampleRecipientFrames(size_t aFrames, uint32_t* aOutFrames) const;
   void RecreateResampler();
-  size_t DrainResampler(void* aOut);
+  size_t DrainResampler(void* aOut, size_t aOutFrames);
 };
 
 }  // namespace mozilla

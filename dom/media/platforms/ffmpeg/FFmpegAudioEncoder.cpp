@@ -380,16 +380,19 @@ Result<MediaDataEncoder::EncodedData, MediaResult> FFmpegAudioEncoder<
       return Err(MediaResult(NS_ERROR_DOM_MEDIA_OVERFLOW_ERR,
                              "Audio resampler input too large"_ns));
     }
-    // Oversize the output by floor + 1 per channel: +1 keeps capacity >= 1
-    // (speex consumes nothing at 0 capacity) and rounds up, so the single speex
-    // call below consumes every input frame. Compute in 64-bit so the
-    // inputFrames * codecRate product does not wrap before the division brings
-    // it back into range; CheckedUint32 then rejects a result too large to
-    // hold.
-    uint64_t scaledOutputFrames = static_cast<uint64_t>(inputFrames.value()) *
-                                      mConfig.mSampleRate /
-                                      AssertedCast<uint32_t>(mInputSampleRate) +
-                                  1u;
+    // Size the output one frame above the most speex can produce, the rounded
+    // up ratio: speex stops once the output buffer is full, even if input
+    // frames that would produce no more output remain, so the extra frame lets
+    // the single speex call below consume every input frame. Compute in 64-bit
+    // so the inputFrames * codecRate product does not wrap before the division
+    // brings it back into range; CheckedUint32 then rejects a result too large
+    // to hold.
+    const uint64_t inputRate = AssertedCast<uint32_t>(mInputSampleRate);
+    uint64_t scaledOutputFrames =
+        (static_cast<uint64_t>(inputFrames.value()) * mConfig.mSampleRate +
+         inputRate - 1) /
+            inputRate +
+        1u;
     CheckedUint32 outputFrames(scaledOutputFrames);
     CheckedUint32 outputSamples = outputFrames * channels;
     if (!outputSamples.isValid()) {

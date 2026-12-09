@@ -356,8 +356,8 @@ size_t AudioConverter::DownmixAudio(void* aOut, const void* aIn,
   return aFrames;
 }
 
-size_t AudioConverter::ResampleAudio(void* aOut, const void* aIn,
-                                     size_t aFrames) {
+size_t AudioConverter::ResampleAudio(void* aOut, size_t aOutFrames,
+                                     const void* aIn, size_t aFrames) {
   if (!mResampler) {
     return 0;
   }
@@ -365,6 +365,10 @@ size_t AudioConverter::ResampleAudio(void* aOut, const void* aIn,
   if (!ResampleRecipientFrames(aFrames, &outframes)) {
     return 0;
   }
+  // Never let speex write past aOut, which can hold fewer frames than outframes
+  // when downsampling a very short input in place. That input is shorter than
+  // a speex block, so speex still consumes all of it.
+  outframes = std::min<size_t>(outframes, aOutFrames);
   CheckedUint32 inframesChecked(aFrames);
   if (!inframesChecked.isValid()) {
     return 0;
@@ -413,7 +417,7 @@ void AudioConverter::RecreateResampler() {
   }
 }
 
-size_t AudioConverter::DrainResampler(void* aOut) {
+size_t AudioConverter::DrainResampler(void* aOut, size_t aOutFrames) {
   if (!mResampler) {
     return 0;
   }
@@ -423,7 +427,7 @@ size_t AudioConverter::DrainResampler(void* aOut) {
     // OOM
     return 0;
   }
-  frames = ResampleAudio(aOut, buffer.Data(), frames);
+  frames = ResampleAudio(aOut, aOutFrames, buffer.Data(), frames);
   // Tore down the resampler as it's easier than handling follow-up.
   RecreateResampler();
   return frames;
@@ -492,10 +496,14 @@ bool AudioConverter::ResampleRecipientFrames(size_t aFrames,
     // We drain by pushing in get_input_latency() samples of 0
     aFrames = speex_resampler_get_input_latency(mResampler);
   }
-  CheckedInt<uint64_t> numerator = CheckedInt<uint64_t>(aFrames) * mOut.Rate();
+  CheckedInt<uint64_t> numerator =
+      CheckedInt<uint64_t>(aFrames) * mOut.Rate() + (mIn.Rate() - 1);
   if (!numerator.isValid()) {
     return false;
   }
+  // Speex stops once the output buffer is full, even if input frames that
+  // would produce no more output remain, so allow one frame more than the most
+  // it can output.
   CheckedUint32 outFrames(numerator.value() / mIn.Rate());
   outFrames += 1u;
   if (!outFrames.isValid()) {

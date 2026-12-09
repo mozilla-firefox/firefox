@@ -2002,6 +2002,41 @@ TEST_F(MediaDataEncoderTest, SmallDownsampledInput) {
   WaitForShutdown(e);
 }
 
+TEST_F(MediaDataEncoderTest, DownsampledInputConsumesFrameAfterFullOutput) {
+  ScopedPrefSetter encoderEnabled("media.ffmpeg.encoder.enabled", true);
+
+  // Above libopus's highest rate, 48 kHz, so FFmpegAudioEncoder downsamples to
+  // it.
+  constexpr uint32_t kInputRate = 88200;
+  // Speex copies input in blocks of this many frames (buffer_size in
+  // resample.c), and stops once its output buffer is full. At this ratio, the
+  // last output frame of a first call one frame longer than a block comes from
+  // the first block, so the last input frame is alone in the next block.
+  constexpr size_t kSpeexBlockFrames = 160;
+  constexpr size_t kInputFrames = kSpeexBlockFrames + 1;
+  constexpr uint32_t kChannels = 2;
+  RefPtr<MediaDataEncoder> e =
+      CreateAudioEncoder(CodecType::Opus, kChannels, kInputRate,
+                         128000 /* bitrate */, BitrateMode::Constant);
+  if (!e) {
+    return;
+  }
+  EXPECT_TRUE(EnsureInit(e));
+
+  AlignedAudioBuffer data(kInputFrames * kChannels);
+  ASSERT_TRUE(!!data);
+  nsTArray<RefPtr<MediaData>> batch;
+  batch.AppendElement(
+      MakeRefPtr<AudioData>(0, media::TimeUnit::Zero(kInputRate),
+                            std::move(data), kChannels, kInputRate));
+
+  // Encode asserts that the resampler consumes every input frame.
+  EXPECT_TRUE(WaitFor(e->Encode(std::move(batch))).isOk());
+  EXPECT_TRUE(WaitFor(e->Drain()).isOk());
+
+  WaitForShutdown(e);
+}
+
 static already_AddRefed<MediaDataEncoder> CreateAV1Encoder(
     Usage aUsage = Usage::Realtime,
     EncoderConfig::SampleFormat aFormat =
