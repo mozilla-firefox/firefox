@@ -21,6 +21,13 @@ class EmptyDatabaseError extends Error {
   }
 }
 
+class InvalidRecordIdError extends Error {
+  constructor(cid, id) {
+    super(`"${cid}" record id must be a string (got ${JSON.stringify(id)})`);
+    this.name = "InvalidRecordIdError";
+  }
+}
+
 /**
  * Database is a tiny wrapper with the objective
  * of providing major kinto-offline-client collection API.
@@ -105,6 +112,10 @@ export class Database {
   async importChanges(metadata, timestamp, records = [], options = {}) {
     const { clear = false } = options;
     const _cid = this.identifier;
+    const invalid = records.find(r => typeof r.id != "string");
+    if (invalid) {
+      throw new InvalidRecordIdError(_cid, invalid.id);
+    }
     try {
       await executeIDB(
         ["collections", "timestamps", "records"],
