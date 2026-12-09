@@ -228,7 +228,8 @@ class IonIC {
   // should either be an output register or a temp.
   Register scratchRegisterForEntryJump();
 
-  void trace(JSTracer* trc, IonScript* ionScript);
+  void trace(JSTracer* trc, IonScript* ionScript,
+             const gc::AutoMarkingLock& lock);
 
   void attachCacheIRStub(JSContext* cx, const CacheIRWriter& writer,
                          CacheKind kind, IonScript* ionScript, bool* attached);

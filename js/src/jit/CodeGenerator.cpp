@@ -18089,11 +18089,11 @@ bool CodeGenerator::link(JSContext* cx) {
 
   RootedBuffer<IonScript> ionScript(cx);
   ionScript = IonScript::New(
-      cx, compilationId, graph.localSlotsSize(), argumentSlots, frameDepth_,
-      snapshots_.listSize(), snapshots_.RVATableSize(), recovers_.size(),
-      graph.numConstants(), numNurseryObjects, safepointIndices_.length(),
-      osiIndices_.length(), icList_.length(), runtimeData_.length(),
-      safepoints_.size());
+      cx, script->jitScript(), compilationId, graph.localSlotsSize(),
+      argumentSlots, frameDepth_, snapshots_.listSize(),
+      snapshots_.RVATableSize(), recovers_.size(), graph.numConstants(),
+      numNurseryObjects, safepointIndices_.length(), osiIndices_.length(),
+      icList_.length(), runtimeData_.length(), safepoints_.size());
   if (!ionScript) {
     return false;
   }

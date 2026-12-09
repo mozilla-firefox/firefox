@@ -77,7 +77,7 @@ class InliningRoot {
         inlinedScripts_(cx),
         totalBytecodeSize_(owningScript->length()) {}
 
-  void trace(JSTracer* trc);
+  void trace(JSTracer* trc, const gc::AutoMarkingLock& lock);
   bool traceWeak(JSTracer* trc);
 
   bool addInlinedScript(js::UniquePtr<ICScript> icScript);

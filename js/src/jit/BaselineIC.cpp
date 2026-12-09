@@ -547,7 +547,8 @@ static void TryAttachStub(const char* name, JSContext* cx, BaselineFrame* frame,
 }
 
 void ICFallbackStub::unlinkStub(Zone* zone, ICEntry* icEntry,
-                                ICCacheIRStub* prev, ICCacheIRStub* stub) {
+                                ICCacheIRStub* prev, ICCacheIRStub* stub,
+                                const gc::AutoMarkingLock& lock) {
   // We are removing edges from ICStub to gcthings. Perform a barrier to let the
   // GC know about those edges.
   PreWriteBarrier(zone, stub);
@@ -586,7 +587,8 @@ void ICFallbackStub::discardStubs(Zone* zone, ICEntry* icEntry,
                                   const gc::AutoMarkingLock& lock) {
   ICStub* stub = icEntry->firstStub();
   while (stub != this) {
-    unlinkStub(zone, icEntry, /* prev = */ nullptr, stub->toCacheIRStub());
+    unlinkStub(zone, icEntry, /* prev = */ nullptr, stub->toCacheIRStub(),
+               lock);
     stub = stub->toCacheIRStub()->next();
   }
   clearMayHaveFoldedStub();

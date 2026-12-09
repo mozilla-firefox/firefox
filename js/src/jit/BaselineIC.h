@@ -263,7 +263,7 @@ class ICFallbackStub final : public ICStub {
   void trackNotAttached();
 
   void unlinkStub(Zone* zone, ICEntry* icEntry, ICCacheIRStub* prev,
-                  ICCacheIRStub* stub);
+                  ICCacheIRStub* stub, const gc::AutoMarkingLock& lock);
   void unlinkStubUnbarriered(ICEntry* icEntry, ICCacheIRStub* prev,
                              ICCacheIRStub* stub);
 };

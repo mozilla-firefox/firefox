@@ -29,6 +29,7 @@ class CodegenSafepointIndex;
 class SafepointIndex;
 class OsiIndex;
 class IonIC;
+class JitScript;
 
 // An IonScript attaches Ion-generated information to a JSScript. The header
 // structure is followed by several arrays of data. These trailing arrays have a
@@ -132,14 +133,13 @@ class MOZ_EMPTY_BASES alignas(8) IonScript final
   // a LOOPENTRY pc other than osrPc_.
   uint32_t osrPcMismatchCounter_ = 0;
 
+  // The JitScript that owns this IonScript.
+  JitScript* jitScript_ = nullptr;
+
 #ifdef DEBUG
   // A hash of the ICScripts used in this compilation.
   mozilla::HashNumber icHash_ = 0;
 #endif
-
-  // Lock used to synchronise IonIC stub chain mutation on the main thread with
-  // a concurrent marking thread tracing the ICs.
-  gc::MarkingLock markingLock_;
 
   // End of fields.
 
@@ -274,18 +274,19 @@ class MOZ_EMPTY_BASES alignas(8) IonScript final
   IonScript(IonCompilationId compilationId, uint32_t localSlotsSize,
             uint32_t argumentSlotsSize, uint32_t frameSize);
 
-  static IonScript* New(JSContext* cx, IonCompilationId compilationId,
-                        uint32_t localSlotsSize, uint32_t argumentSlotsSize,
-                        uint32_t frameSize, size_t snapshotsListSize,
-                        size_t snapshotsRVATableSize, size_t recoversSize,
-                        size_t constants, size_t nurseryObjects,
-                        size_t safepointIndices, size_t osiIndices,
-                        size_t icEntries, size_t runtimeSize,
+  static IonScript* New(JSContext* cx, JitScript* jitScript,
+                        IonCompilationId compilationId, uint32_t localSlotsSize,
+                        uint32_t argumentSlotsSize, uint32_t frameSize,
+                        size_t snapshotsListSize, size_t snapshotsRVATableSize,
+                        size_t recoversSize, size_t constants,
+                        size_t nurseryObjects, size_t safepointIndices,
+                        size_t osiIndices, size_t icEntries, size_t runtimeSize,
                         size_t safepointsSize);
 
   static void Destroy(JS::Zone* zone, IonScript* script);
 
   void trace(JSTracer* trc);
+  void trace(JSTracer* trc, const gc::AutoMarkingLock& lock);
   void traceWeak(JSTracer* trc);
 
   static inline size_t offsetOfInvalidationCount() {
@@ -403,7 +404,13 @@ class MOZ_EMPTY_BASES alignas(8) IonScript final
   void copyICEntries(const uint32_t* icEntries);
   void copySafepoints(const SafepointWriter* writer);
 
-  gc::MarkingLock& markingLock() { return markingLock_; }
+  JitScript* jitScript() const {
+    MOZ_ASSERT(jitScript_);
+    return jitScript_;
+  }
+
+  // Get the marking lock of the owning JitScript.
+  gc::MarkingLock& markingLock();
 
   bool invalidated() const { return invalidationCount_ != 0; }
 

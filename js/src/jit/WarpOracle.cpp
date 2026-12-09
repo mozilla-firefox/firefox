@@ -1745,16 +1745,18 @@ AbortReasonOr<bool> WarpScriptOracle::maybeInlineCall(
         // If we monomorphically inline mutually recursive functions,
         // we can reach this point more than once for the same stub.
         // We should only unlink the stub once.
+        gc::AutoMarkingLock lock(cx_->zone(), icScript_->markingLock());
         ICEntry* entry = icScript_->icEntryForStub(fallbackStub);
         MOZ_ASSERT_IF(entry->firstStub() != stub,
                       entry->firstStub() == stub->next());
         if (entry->firstStub() == stub) {
-          fallbackStub->unlinkStub(cx_->zone(), entry, /*prev=*/nullptr, stub);
+          fallbackStub->unlinkStub(cx_->zone(), entry, /*prev=*/nullptr, stub,
+                                   lock);
         }
         targetScript->setUninlineable();
         info_->inlineScriptTree()->removeCallee(inlineScriptTree);
         if (isTrialInlined) {
-          icScript_->removeInlinedChild(loc.bytecodeToOffset(script_));
+          icScript_->removeInlinedChild(loc.bytecodeToOffset(script_), lock);
         }
         fallbackStub->setTrialInliningState(TrialInliningState::Failure);
         oracle_->ignoreFailedICHash();

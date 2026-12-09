@@ -10068,7 +10068,7 @@ static bool ResetFallbackStubStates(JSContext* cx, unsigned argc, Value* vp) {
     stub->discardStubs(zone, &icScript->icEntry(i), lock);
 
     if (icScript->hasInlinedChild(stub->pcOffset())) {
-      icScript->removeInlinedChild(stub->pcOffset());
+      icScript->removeInlinedChild(stub->pcOffset(), lock);
     }
 
     stub->state().reset();

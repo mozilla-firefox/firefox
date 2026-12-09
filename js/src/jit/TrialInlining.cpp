@@ -148,7 +148,7 @@ bool TrialInliner::replaceICStub(ICEntry& entry, ICFallbackStub* fallback,
     lock.emplace(cx()->zone(), icScript_->markingLock());
   }
   MOZ_ASSERT(fallback->trialInliningState() == TrialInliningState::Candidate);
-  icScript_->removeInlinedChild(fallback->pcOffset());
+  icScript_->removeInlinedChild(fallback->pcOffset(), *lock);
 
   if (result == ICAttachResult::OOM) {
     ReportOutOfMemory(cx());
@@ -855,14 +855,17 @@ ICScript* TrialInliner::createInlinedICScript(JSScript* targetScript,
 
   uint32_t pcOffset = loc.bytecodeToOffset(script_);
   ICScript* result = inlinedICScript.get();
-  if (!icScript_->addInlinedChild(cx(), std::move(inlinedICScript), pcOffset)) {
-    return nullptr;
-  }
-  MOZ_ASSERT(result->numICEntries() == targetScript->numICEntries());
-
-  if (targetScript->needsFunctionEnvironmentObjects()) {
+  {
     gc::AutoMarkingLock lock(cx()->zone(), icScript_->markingLock());
-    result->ensureEnvAllocSite(root->owningScript(), lock);
+    if (!icScript_->addInlinedChild(cx(), std::move(inlinedICScript), pcOffset,
+                                    lock)) {
+      return nullptr;
+    }
+    MOZ_ASSERT(result->numICEntries() == targetScript->numICEntries());
+
+    if (targetScript->needsFunctionEnvironmentObjects()) {
+      result->ensureEnvAllocSite(root->owningScript(), lock);
+    }
   }
 
   root->addToTotalBytecodeSize(targetScript->length());
@@ -1104,10 +1107,10 @@ bool InliningRoot::addInlinedScript(UniquePtr<ICScript> icScript) {
   return inlinedScripts_.append(std::move(icScript));
 }
 
-void InliningRoot::trace(JSTracer* trc) {
+void InliningRoot::trace(JSTracer* trc, const gc::AutoMarkingLock& lock) {
   TraceEdge(trc, &owningScript_, "inlining-root-owning-script");
   for (auto& inlinedScript : inlinedScripts_) {
-    inlinedScript->trace(trc);
+    inlinedScript->trace(trc, lock);
   }
 }
 

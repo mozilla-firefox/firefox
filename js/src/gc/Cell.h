@@ -1030,9 +1030,10 @@ class AtomRefLock : public LightLock {
 // marking. This is only intended for use where lock-free approaches are
 // infeasible.
 //
-// Currently this is used for ICScript only. The lock must be taken when
-// mutating data structures owned by ICScript on the main thread. Reading is
-// safe and doesn't require the lock.
+// Currently this is used for JitScript, which has a single lock covering all
+// data traced by JitScript::trace. The lock must be taken when mutating its
+// data structures on the main thread. Reading is safe and doesn't require the
+// lock.
 //
 // This is a no op outside concurrent marking builds.
 class MOZ_RAII AutoMarkingLock {

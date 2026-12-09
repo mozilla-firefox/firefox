@@ -733,7 +733,8 @@ IonScript::IonScript(IonCompilationId compilationId, uint32_t localSlotsSize,
       frameSize_(frameSize),
       compilationId_(compilationId) {}
 
-IonScript* IonScript::New(JSContext* cx, IonCompilationId compilationId,
+IonScript* IonScript::New(JSContext* cx, JitScript* jitScript,
+                          IonCompilationId compilationId,
                           uint32_t localSlotsSize, uint32_t argumentSlotsSize,
                           uint32_t frameSize, size_t snapshotsListSize,
                           size_t snapshotsRVATableSize, size_t recoversSize,
@@ -821,6 +822,8 @@ IonScript* IonScript::New(JSContext* cx, IonCompilationId compilationId,
 
   script->allocBytes_ = offsetCursor;
 
+  script->jitScript_ = jitScript;
+
   MOZ_ASSERT(script->numConstants() == constants);
   MOZ_ASSERT(script->runtimeSize() == runtimeSize);
   MOZ_ASSERT(script->numNurseryObjects() == nurseryObjects);
@@ -836,7 +839,16 @@ IonScript* IonScript::New(JSContext* cx, IonCompilationId compilationId,
   return script;
 }
 
+gc::MarkingLock& IonScript::markingLock() {
+  return jitScript()->markingLock();
+}
+
 void IonScript::trace(JSTracer* trc) {
+  gc::AutoMarkingLock lock(trc, markingLock());
+  trace(trc, lock);
+}
+
+void IonScript::trace(JSTracer* trc, const gc::AutoMarkingLock& lock) {
   TraceEdge(trc, &method_, "method");
 
   for (size_t i = 0; i < numConstants(); i++) {
@@ -849,7 +861,7 @@ void IonScript::trace(JSTracer* trc) {
 
   // Trace caches so that the JSScript pointer can be updated if moved.
   for (size_t i = 0; i < numICs(); i++) {
-    getICFromIndex(i).trace(trc, this);
+    getICFromIndex(i).trace(trc, this, lock);
   }
 }
 
