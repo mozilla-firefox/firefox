@@ -39,9 +39,6 @@ for f in $files; do
             version=$(curl -s https://product-details.mozilla.org/1.0/firefox_versions.json | jq -r  .FIREFOX_ESR)
             version=${version%%.*}
             path=mozilla-esr${version}
-            # unset enable_always_target to fall back to the default, to avoid
-            # generating a broken graph with esr115 params
-            filter="$filter | del(.enable_always_target)"
             ;;
         autoland)
             path=autoland

@@ -8,6 +8,8 @@ build_date: 1794941989
 build_number: 1
 do_not_optimize: []
 dontbuild: false
+enable_always_target:
+  - docker-image
 existing_tasks:
   attribution-macosx64-ach-shippable/opt: GKoQ5m22RoWRkIr2pznnEQ
   attribution-macosx64-af-shippable/opt: LrxzWcNHShmlhUmAHhDaIA

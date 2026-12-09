@@ -8,6 +8,8 @@ build_date: 1794941989
 build_number: 1
 do_not_optimize: []
 dontbuild: false
+enable_always_target:
+  - docker-image
 existing_tasks:
   build-linux64-aarch64-shippable/opt: V2dYHB9_Q9Kolbr1sHQpcg
   build-linux64-aarch64-shippable/opt-upload-symbols: IkKpQcszRBWtFGQ8XxwT9Q
