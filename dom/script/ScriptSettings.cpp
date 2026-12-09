@@ -219,11 +219,25 @@ nsIGlobalObject* GetIncumbentGlobal() {
   return IncumbentGlobalFor(JS::GetScriptedCallerGlobal(cx));
 }
 
+static bool IsCurrentGlobal(JSContext* aCx, JSObject* aGlobal) {
+  return aGlobal && aGlobal == JS::CurrentGlobalOrNull(aCx);
+}
+
 JSObject* GetIncumbentGlobalJSObject(JSContext* aCx) {
   MOZ_ASSERT(aCx == danger::GetJSContext());
 
-  nsIGlobalObject* global =
-      IncumbentGlobalFor(JS::GetScriptedCallerGlobal(aCx));
+  JS::Rooted<JSObject*> callerGlobal(aCx, JS::GetScriptedCallerGlobal(aCx));
+
+  // ClampToSubject can only substitute the current global, so the current
+  // global is always kept.
+  if (IsCurrentGlobal(aCx, callerGlobal)) {
+    MOZ_ASSERT(
+        IncumbentGlobalFor(callerGlobal)->GetGlobalJSObjectPreserveColor() ==
+        callerGlobal);
+    return callerGlobal;
+  }
+
+  nsIGlobalObject* global = IncumbentGlobalFor(callerGlobal);
   return global ? global->GetGlobalJSObject() : nullptr;
 }
 
