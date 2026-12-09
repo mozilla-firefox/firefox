@@ -18,6 +18,7 @@
 #include "mozilla/layers/WebRenderCanvasRenderer.h"
 #include "mozilla/webgpu/CanvasContext.h"
 #include "nsDisplayList.h"
+#include "nsImageRenderer.h"
 #include "nsLayoutUtils.h"
 #include "nsStyleUtil.h"
 
@@ -90,120 +91,9 @@ class nsDisplayCanvas final : public nsPaintedDisplayItem {
       wr::IpcResourceUpdateQueue& aResources, const StackingContextHelper& aSc,
       mozilla::layers::RenderRootStateManager* aManager,
       nsDisplayListBuilder* aDisplayListBuilder) override {
-    HTMLCanvasElement* element =
-        static_cast<HTMLCanvasElement*>(mFrame->GetContent());
-    element->HandlePrintCallback(mFrame->PresContext());
-
-    if (element->IsOffscreen()) {
-      // If we are offscreen, then we either display via an ImageContainer
-      // which is updated asynchronously, likely from a worker thread, or a
-      // CompositableHandle managed inside the compositor process. There is
-      // nothing to paint until the owner attaches it.
-
-      element->FlushOffscreenCanvas();
-
-      auto* canvasFrame = static_cast<nsHTMLCanvasFrame*>(mFrame);
-      nsRect dest = canvasFrame->GetDestRect(
-          mFrame->GetContentRectRelativeToSelf() + ToReferenceFrame());
-      LayoutDeviceRect bounds = LayoutDeviceRect::FromAppUnits(
-          dest, mFrame->PresContext()->AppUnitsPerDevPixel());
-
-      RefPtr<ImageContainer> container = element->GetImageContainer();
-      if (container) {
-        MOZ_ASSERT(container->IsAsync());
-        aManager->CommandBuilder().PushImage(this, container, aBuilder,
-                                             aResources, aSc, bounds, bounds);
-        return Ok();
-      }
-
-      return Ok();
-    }
-
-    switch (element->GetCurrentContextType()) {
-      case CanvasContextType::Canvas2D:
-      case CanvasContextType::WebGL1:
-      case CanvasContextType::WebGL2:
-      case CanvasContextType::WebGPU: {
-        bool isRecycled;
-        RefPtr<WebRenderCanvasData> canvasData =
-            aManager->CommandBuilder()
-                .CreateOrRecycleWebRenderUserData<WebRenderCanvasData>(
-                    this, &isRecycled);
-        auto* canvasFrame = static_cast<nsHTMLCanvasFrame*>(mFrame);
-        if (!canvasFrame->UpdateWebRenderCanvasData(aDisplayListBuilder,
-                                                    canvasData)) {
-          return Ok();
-        }
-        WebRenderCanvasRendererAsync* data = canvasData->GetCanvasRenderer();
-        MOZ_ASSERT(data);
-        data->UpdateCompositableClient();
-
-        // Push IFrame for async image pipeline.
-        // XXX Remove this once partial display list update is supported.
-        nsRect dest = canvasFrame->GetDestRect(
-            mFrame->GetContentRectRelativeToSelf() + ToReferenceFrame());
-        LayoutDeviceRect bounds = LayoutDeviceRect::FromAppUnits(
-            dest, mFrame->PresContext()->AppUnitsPerDevPixel());
-
-        // We don't push a stacking context for this async image pipeline here.
-        // Instead, we do it inside the iframe that hosts the image. As a
-        // result, a bunch of the calculations normally done as part of that
-        // stacking context need to be done manually and pushed over to the
-        // parent side, where it will be done when we build the display list for
-        // the iframe. That happens in WebRenderCompositableHolder.s2);
-        aBuilder.PushIFrame(bounds, !BackfaceIsHidden(),
-                            data->GetPipelineId().ref(),
-                            /*ignoreMissingPipelines*/ true);
-
-        LayoutDeviceRect scBounds(LayoutDevicePoint(0, 0), bounds.Size());
-        auto filter = wr::ToImageRendering(mFrame->UsedImageRendering());
-        auto mixBlendMode = wr::MixBlendMode::Normal;
-        aManager->WrBridge()->AddWebRenderParentCommand(
-            OpUpdateAsyncImagePipeline(data->GetPipelineId().value(), scBounds,
-                                       wr::WrRotation::Degree0, filter,
-                                       mixBlendMode));
-
-        ContainerTimingHelpers::MaybeProcessPaintForContainer(
-            element, canvasFrame, dest - ToReferenceFrame());
-        break;
-      }
-      case CanvasContextType::ImageBitmap: {
-        nsHTMLCanvasFrame* canvasFrame =
-            static_cast<nsHTMLCanvasFrame*>(mFrame);
-        CSSIntSize canvasSizeInPx = canvasFrame->GetCanvasSize();
-        if (canvasSizeInPx.width <= 0 || canvasSizeInPx.height <= 0) {
-          return Ok();
-        }
-        bool isRecycled;
-        RefPtr<WebRenderCanvasData> canvasData =
-            aManager->CommandBuilder()
-                .CreateOrRecycleWebRenderUserData<WebRenderCanvasData>(
-                    this, &isRecycled);
-        if (!canvasFrame->UpdateWebRenderCanvasData(aDisplayListBuilder,
-                                                    canvasData)) {
-          canvasData->ClearImageContainer();
-          return Ok();
-        }
-
-        nsRect dest = canvasFrame->GetDestRect(
-            mFrame->GetContentRectRelativeToSelf() + ToReferenceFrame());
-
-        LayoutDeviceRect bounds = LayoutDeviceRect::FromAppUnits(
-            dest, mFrame->PresContext()->AppUnitsPerDevPixel());
-
-        aManager->CommandBuilder().PushImage(
-            this, canvasData->GetImageContainer(), aBuilder, aResources, aSc,
-            bounds, bounds);
-
-        ContainerTimingHelpers::MaybeProcessPaintForContainer(
-            element, canvasFrame, dest - ToReferenceFrame());
-        break;
-      }
-      case CanvasContextType::NoContext:
-        break;
-      default:
-        MOZ_ASSERT_UNREACHABLE("unknown canvas context type");
-    }
+    static_cast<nsHTMLCanvasFrame*>(mFrame)->CreateWebRenderCommandsForCanvas(
+        WebRenderImageItemInfo(this), ToReferenceFrame(), aBuilder, aResources,
+        aSc, aManager, aDisplayListBuilder);
     return Ok();
   }
 
@@ -211,103 +101,14 @@ class nsDisplayCanvas final : public nsPaintedDisplayItem {
   // MaybeModified (if GetContext() was called on the canvas) as a standin for
   // "white"
   bool IsContentful() const override {
-    nsHTMLCanvasFrame* f = static_cast<nsHTMLCanvasFrame*>(Frame());
-    HTMLCanvasElement* canvas = HTMLCanvasElement::FromNode(f->GetContent());
+    auto* f = static_cast<nsHTMLCanvasFrame*>(Frame());
+    auto* canvas = HTMLCanvasElement::FromNode(f->GetContent());
     return canvas->MaybeModified();
   }
 
   void Paint(nsDisplayListBuilder* aBuilder, gfxContext* aCtx) override {
-    auto* f = static_cast<nsHTMLCanvasFrame*>(Frame());
-    auto* canvas = HTMLCanvasElement::FromNode(f->GetContent());
-
-    CSSIntSize canvasSizeInPx = f->GetCanvasSize();
-    nsPresContext* presContext = f->PresContext();
-    canvas->HandlePrintCallback(presContext);
-
-    if (canvasSizeInPx.width <= 0 || canvasSizeInPx.height <= 0) {
-      return;
-    }
-
-    nsRect dest = f->GetDestRect(mFrame->GetContentRectRelativeToSelf() +
-                                 ToReferenceFrame());
-    if (dest.IsEmpty()) {
-      return;
-    }
-
-    gfxContextMatrixAutoSaveRestore saveMatrix(aCtx);
-
-    if (RefPtr<layers::Image> image = canvas->GetAsImage()) {
-      gfxRect destGFXRect = presContext->AppUnitsToGfxUnits(dest);
-
-      // Transform the canvas into the right place
-      gfxPoint p = destGFXRect.TopLeft();
-      Matrix transform = Matrix::Translation(p.x, p.y);
-      transform.PreScale(destGFXRect.Width() / canvasSizeInPx.width,
-                         destGFXRect.Height() / canvasSizeInPx.height);
-
-      aCtx->SetMatrix(
-          gfxUtils::SnapTransformTranslation(aCtx->CurrentMatrix(), nullptr));
-
-      RefPtr<gfx::SourceSurface> surface = image->GetAsSourceSurface();
-      if (!surface || !surface->IsValid()) {
-        return;
-      }
-
-      transform = gfxUtils::SnapTransform(
-          transform, gfxRect(0, 0, canvasSizeInPx.width, canvasSizeInPx.height),
-          nullptr);
-      aCtx->Multiply(transform);
-
-      aCtx->GetDrawTarget()->FillRect(
-          Rect(0, 0, canvasSizeInPx.width, canvasSizeInPx.height),
-          SurfacePattern(surface, ExtendMode::CLAMP, Matrix(),
-                         nsLayoutUtils::GetSamplingFilterForFrame(f)));
-
-      ContainerTimingHelpers::MaybeProcessPaintForContainer(
-          canvas, f, dest - ToReferenceFrame());
-      return;
-    }
-
-    if (canvas->IsOffscreen()) {
-      return;
-    }
-
-    auto renderer = MakeRefPtr<CanvasRenderer>();
-    if (!canvas->InitializeCanvasRenderer(aBuilder, renderer)) {
-      return;
-    }
-    renderer->FirePreTransactionCallback();
-    const auto snapshot = renderer->BorrowSnapshot();
-    if (!snapshot) {
-      return;
-    }
-    const auto& surface = snapshot->mSurf;
-    DrawTarget& dt = *aCtx->GetDrawTarget();
-    gfx::Rect destRect =
-        NSRectToSnappedRect(dest, presContext->AppUnitsPerDevPixel(), dt);
-
-    if (!renderer->YIsDown()) {
-      // Calculate y-coord that is as far below the bottom of destGFXRect as
-      // the origin was above the top, then reflect about that.
-      float y = destRect.Y() + destRect.YMost();
-      Matrix transform = Matrix::Translation(0.0f, y).PreScale(1.0f, -1.0f);
-      aCtx->Multiply(transform);
-    }
-
-    const Rect srcRect(surface->GetRect());
-    if (!presContext->IsPrintingOrPrintPreview() ||
-        !canvas->GetMozPrintCallback() ||
-        !dt.TryToReplaySurface(surface, destRect, srcRect)) {
-      dt.DrawSurface(
-          surface, destRect, srcRect,
-          DrawSurfaceOptions(nsLayoutUtils::GetSamplingFilterForFrame(f)));
-    }
-
-    renderer->FireDidTransactionCallback();
-    renderer->ResetDirty();
-
-    ContainerTimingHelpers::MaybeProcessPaintForContainer(
-        canvas, f, dest - ToReferenceFrame());
+    static_cast<nsHTMLCanvasFrame*>(mFrame)->PaintCanvas(
+        *aCtx, ToReferenceFrame(), aBuilder);
   }
 };
 
@@ -433,6 +234,212 @@ void nsHTMLCanvasFrame::Reflow(nsPresContext* aPresContext,
   NS_FRAME_TRACE(NS_FRAME_TRACE_CALLS,
                  ("exit nsHTMLCanvasFrame::Reflow: size=%d,%d",
                   aMetrics.ISize(wm), aMetrics.BSize(wm)));
+}
+
+void nsHTMLCanvasFrame::CreateWebRenderCommandsForCanvas(
+    const WebRenderImageItemInfo& aItem, const nsPoint& aToReferenceFrame,
+    wr::DisplayListBuilder& aBuilder, wr::IpcResourceUpdateQueue& aResources,
+    const StackingContextHelper& aSc, RenderRootStateManager* aManager,
+    nsDisplayListBuilder* aDisplayListBuilder) {
+  auto* element = HTMLCanvasElement::FromNode(GetContent());
+  element->HandlePrintCallback(PresContext());
+
+  if (element->IsOffscreen()) {
+    // If we are offscreen, then we either display via an ImageContainer
+    // which is updated asynchronously, likely from a worker thread, or a
+    // CompositableHandle managed inside the compositor process. There is
+    // nothing to paint until the owner attaches it.
+
+    element->FlushOffscreenCanvas();
+
+    nsRect dest =
+        GetDestRect(GetContentRectRelativeToSelf() + aToReferenceFrame);
+    LayoutDeviceRect bounds = LayoutDeviceRect::FromAppUnits(
+        dest, PresContext()->AppUnitsPerDevPixel());
+
+    RefPtr<ImageContainer> container = element->GetImageContainer();
+    if (container) {
+      MOZ_ASSERT(container->IsAsync());
+      aManager->CommandBuilder().PushImage(aItem, container, aBuilder,
+                                           aResources, aSc, bounds, bounds);
+      return;
+    }
+
+    return;
+  }
+
+  switch (element->GetCurrentContextType()) {
+    case CanvasContextType::Canvas2D:
+    case CanvasContextType::WebGL1:
+    case CanvasContextType::WebGL2:
+    case CanvasContextType::WebGPU: {
+      RefPtr<WebRenderCanvasData> canvasData =
+          aManager->CommandBuilder()
+              .CreateOrRecycleWebRenderUserData<WebRenderCanvasData>(
+                  aItem.mPerFrameKey, aItem.mFrame);
+      if (!UpdateWebRenderCanvasData(aDisplayListBuilder, canvasData)) {
+        return;
+      }
+      WebRenderCanvasRendererAsync* data = canvasData->GetCanvasRenderer();
+      MOZ_ASSERT(data);
+      data->UpdateCompositableClient();
+
+      // Push IFrame for async image pipeline.
+      // XXX Remove this once partial display list update is supported.
+      nsRect dest =
+          GetDestRect(GetContentRectRelativeToSelf() + aToReferenceFrame);
+      LayoutDeviceRect bounds = LayoutDeviceRect::FromAppUnits(
+          dest, PresContext()->AppUnitsPerDevPixel());
+
+      // We don't push a stacking context for this async image pipeline here.
+      // Instead, we do it inside the iframe that hosts the image. As a
+      // result, a bunch of the calculations normally done as part of that
+      // stacking context need to be done manually and pushed over to the
+      // parent side, where it will be done when we build the display list for
+      // the iframe. That happens in WebRenderCompositableHolder.s2);
+      aBuilder.PushIFrame(bounds, !aItem.mBackfaceHidden,
+                          data->GetPipelineId().ref(),
+                          /*ignoreMissingPipelines*/ true);
+
+      LayoutDeviceRect scBounds(LayoutDevicePoint(0, 0), bounds.Size());
+      auto filter = wr::ToImageRendering(UsedImageRendering());
+      auto mixBlendMode = wr::MixBlendMode::Normal;
+      aManager->WrBridge()->AddWebRenderParentCommand(
+          OpUpdateAsyncImagePipeline(data->GetPipelineId().value(), scBounds,
+                                     wr::WrRotation::Degree0, filter,
+                                     mixBlendMode));
+
+      ContainerTimingHelpers::MaybeProcessPaintForContainer(
+          element, this, dest - aToReferenceFrame);
+      break;
+    }
+    case CanvasContextType::ImageBitmap: {
+      CSSIntSize canvasSizeInPx = GetCanvasSize();
+      if (canvasSizeInPx.width <= 0 || canvasSizeInPx.height <= 0) {
+        return;
+      }
+      RefPtr<WebRenderCanvasData> canvasData =
+          aManager->CommandBuilder()
+              .CreateOrRecycleWebRenderUserData<WebRenderCanvasData>(
+                  aItem.mPerFrameKey, aItem.mFrame);
+      if (!UpdateWebRenderCanvasData(aDisplayListBuilder, canvasData)) {
+        canvasData->ClearImageContainer();
+        return;
+      }
+
+      nsRect dest =
+          GetDestRect(GetContentRectRelativeToSelf() + aToReferenceFrame);
+
+      LayoutDeviceRect bounds = LayoutDeviceRect::FromAppUnits(
+          dest, PresContext()->AppUnitsPerDevPixel());
+
+      aManager->CommandBuilder().PushImage(
+          aItem, canvasData->GetImageContainer(), aBuilder, aResources, aSc,
+          bounds, bounds);
+
+      ContainerTimingHelpers::MaybeProcessPaintForContainer(
+          element, this, dest - aToReferenceFrame);
+      break;
+    }
+    case CanvasContextType::NoContext:
+      break;
+    default:
+      MOZ_ASSERT_UNREACHABLE("unknown canvas context type");
+  }
+}
+
+void nsHTMLCanvasFrame::PaintCanvas(gfxContext& aCtx,
+                                    const nsPoint& aToReferenceFrame,
+                                    nsDisplayListBuilder* aBuilder) {
+  auto* canvas = HTMLCanvasElement::FromNode(GetContent());
+
+  CSSIntSize canvasSizeInPx = GetCanvasSize();
+  nsPresContext* presContext = PresContext();
+  canvas->HandlePrintCallback(presContext);
+
+  if (canvasSizeInPx.width <= 0 || canvasSizeInPx.height <= 0) {
+    return;
+  }
+
+  nsRect dest = GetDestRect(GetContentRectRelativeToSelf() + aToReferenceFrame);
+  if (dest.IsEmpty()) {
+    return;
+  }
+
+  gfxContextMatrixAutoSaveRestore saveMatrix(&aCtx);
+
+  if (RefPtr<layers::Image> image = canvas->GetAsImage()) {
+    gfxRect destGFXRect = presContext->AppUnitsToGfxUnits(dest);
+
+    // Transform the canvas into the right place
+    gfxPoint p = destGFXRect.TopLeft();
+    Matrix transform = Matrix::Translation(p.x, p.y);
+    transform.PreScale(destGFXRect.Width() / canvasSizeInPx.width,
+                       destGFXRect.Height() / canvasSizeInPx.height);
+
+    aCtx.SetMatrix(
+        gfxUtils::SnapTransformTranslation(aCtx.CurrentMatrix(), nullptr));
+
+    RefPtr<gfx::SourceSurface> surface = image->GetAsSourceSurface();
+    if (!surface || !surface->IsValid()) {
+      return;
+    }
+
+    transform = gfxUtils::SnapTransform(
+        transform, gfxRect(0, 0, canvasSizeInPx.width, canvasSizeInPx.height),
+        nullptr);
+    aCtx.Multiply(transform);
+
+    aCtx.GetDrawTarget()->FillRect(
+        Rect(0, 0, canvasSizeInPx.width, canvasSizeInPx.height),
+        SurfacePattern(surface, ExtendMode::CLAMP, Matrix(),
+                       nsLayoutUtils::GetSamplingFilterForFrame(this)));
+
+    ContainerTimingHelpers::MaybeProcessPaintForContainer(
+        canvas, this, dest - aToReferenceFrame);
+    return;
+  }
+
+  if (canvas->IsOffscreen()) {
+    return;
+  }
+
+  auto renderer = MakeRefPtr<CanvasRenderer>();
+  if (!canvas->InitializeCanvasRenderer(aBuilder, renderer)) {
+    return;
+  }
+  renderer->FirePreTransactionCallback();
+  const auto snapshot = renderer->BorrowSnapshot();
+  if (!snapshot) {
+    return;
+  }
+  const auto& surface = snapshot->mSurf;
+  DrawTarget& dt = *aCtx.GetDrawTarget();
+  gfx::Rect destRect =
+      NSRectToSnappedRect(dest, presContext->AppUnitsPerDevPixel(), dt);
+
+  if (!renderer->YIsDown()) {
+    // Calculate y-coord that is as far below the bottom of destGFXRect as
+    // the origin was above the top, then reflect about that.
+    float y = destRect.Y() + destRect.YMost();
+    Matrix transform = Matrix::Translation(0.0f, y).PreScale(1.0f, -1.0f);
+    aCtx.Multiply(transform);
+  }
+
+  const Rect srcRect(surface->GetRect());
+  if (!presContext->IsPrintingOrPrintPreview() ||
+      !canvas->GetMozPrintCallback() ||
+      !dt.TryToReplaySurface(surface, destRect, srcRect)) {
+    dt.DrawSurface(
+        surface, destRect, srcRect,
+        DrawSurfaceOptions(nsLayoutUtils::GetSamplingFilterForFrame(this)));
+  }
+
+  renderer->FireDidTransactionCallback();
+  renderer->ResetDirty();
+
+  ContainerTimingHelpers::MaybeProcessPaintForContainer(
+      canvas, this, dest - aToReferenceFrame);
 }
 
 bool nsHTMLCanvasFrame::UpdateWebRenderCanvasData(

@@ -13,8 +13,21 @@
 #include "nsStringFwd.h"
 #include "nsTArrayForwardDeclare.h"
 
+class gfxContext;
 class nsPresContext;
-class nsDisplayItem;
+
+namespace mozilla {
+struct WebRenderImageItemInfo;
+namespace layers {
+class ImageContainer;
+class RenderRootStateManager;
+class StackingContextHelper;
+}  // namespace layers
+namespace wr {
+class DisplayListBuilder;
+class IpcResourceUpdateQueue;
+}  // namespace wr
+}  // namespace mozilla
 
 class nsVideoFrame : public nsContainerFrame,
                      public nsIReflowCallback,
@@ -85,6 +98,15 @@ class nsVideoFrame : public nsContainerFrame,
   nsIContent* GetCaptionOverlay() const { return mCaptionDiv; }
   nsIContent* GetVideoControls() const;
 
+  void CreateWebRenderCommandsForVideo(
+      const mozilla::WebRenderImageItemInfo& aItem,
+      const nsPoint& aToReferenceFrame,
+      mozilla::wr::DisplayListBuilder& aBuilder,
+      mozilla::wr::IpcResourceUpdateQueue& aResources,
+      const mozilla::layers::StackingContextHelper& aSc,
+      mozilla::layers::RenderRootStateManager* aManager);
+  void PaintVideo(gfxContext& aCtx, const nsPoint& aToReferenceFrame);
+
   // Sets the mPosterImage's src attribute to be the video's poster attribute.
   // Only valid on frames for video elements, not audio elements.
   void UpdatePosterSource(bool aNotify);
@@ -98,6 +120,9 @@ class nsVideoFrame : public nsContainerFrame,
   // nsAudioFrame (which is still an nsVideoFrame) to render controls for an
   // audio element.
   bool HasVideoElement() const { return !mIsAudio; }
+
+  already_AddRefed<mozilla::layers::ImageContainer> GetVideoImageContainer(
+      const nsPoint& aToReferenceFrame, gfxRect& aDestGFXRect, nsRect& aDest);
 
   // Returns true if there is video data to render. Can return false
   // when we're the frame for an audio element, or we've created a video

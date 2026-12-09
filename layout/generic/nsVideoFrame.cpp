@@ -23,6 +23,7 @@
 #include "nsIContentInlines.h"
 #include "nsIImageLoadingContent.h"
 #include "nsImageFrame.h"
+#include "nsImageRenderer.h"
 #include "nsLayoutUtils.h"
 #include "nsPresContext.h"
 #include "nsStyleUtil.h"
@@ -592,67 +593,15 @@ class nsDisplayVideo final : public nsPaintedDisplayItem {
 
   NS_DISPLAY_DECL_NAME("Video", TYPE_VIDEO)
 
-  already_AddRefed<ImageContainer> GetImageContainer(gfxRect& aDestGFXRect,
-                                                     nsRect& aDest) {
-    auto* f = static_cast<nsVideoFrame*>(Frame());
-    nsRect area = f->InkOverflowRectRelativeToSelf() + ToReferenceFrame();
-    auto* element = static_cast<HTMLVideoElement*>(f->GetContent());
-
-    Maybe<CSSIntSize> videoSizeInPx = element->GetVideoSize();
-    if (videoSizeInPx.isNothing() || area.IsEmpty()) {
-      return nullptr;
-    }
-
-    RefPtr<ImageContainer> container = element->GetImageContainer();
-    if (!container) {
-      return nullptr;
-    }
-
-    // Retrieve the size of the decoded video frame, before being scaled
-    // by pixel aspect ratio.
-    mozilla::gfx::IntSize frameSize = container->GetCurrentSize();
-    if (frameSize.width == 0 || frameSize.height == 0) {
-      // No image, or zero-sized image. Don't render.
-      return nullptr;
-    }
-
-    aDest = f->GetDestRect(f->GetContentRectRelativeToSelf());
-    aDestGFXRect =
-        f->PresContext()->AppUnitsToGfxUnits(aDest + ToReferenceFrame());
-    aDestGFXRect.Round();
-    if (aDestGFXRect.IsEmpty()) {
-      return nullptr;
-    }
-
-    return container.forget();
-  }
-
   WebRenderCommandsResult CreateWebRenderCommands(
       mozilla::wr::DisplayListBuilder& aBuilder,
       mozilla::wr::IpcResourceUpdateQueue& aResources,
       const mozilla::layers::StackingContextHelper& aSc,
       mozilla::layers::RenderRootStateManager* aManager,
       nsDisplayListBuilder* aDisplayListBuilder) override {
-    auto* element = static_cast<HTMLVideoElement*>(Frame()->GetContent());
-    gfxRect destGFXRect;
-    nsRect dest;
-    RefPtr<ImageContainer> container = GetImageContainer(destGFXRect, dest);
-    if (!container) {
-      return Ok();
-    }
-
-    container->SetRotation(element->RotationDegrees());
-
-    // If the image container is empty, we don't want to fallback. Any other
-    // failure will be due to resource constraints and fallback is unlikely to
-    // help us. Hence we can ignore the return value from PushImage.
-    LayoutDeviceRect rect(destGFXRect.x, destGFXRect.y, destGFXRect.width,
-                          destGFXRect.height);
-    aManager->CommandBuilder().PushImage(this, container, aBuilder, aResources,
-                                         aSc, rect, rect);
-
-    dom::ContainerTimingHelpers::MaybeProcessPaintForContainer(element, Frame(),
-                                                               dest);
+    static_cast<nsVideoFrame*>(Frame())->CreateWebRenderCommandsForVideo(
+        WebRenderImageItemInfo(this), ToReferenceFrame(), aBuilder, aResources,
+        aSc, aManager);
     return Ok();
   }
 
@@ -673,58 +622,124 @@ class nsDisplayVideo final : public nsPaintedDisplayItem {
   }
 
   void Paint(nsDisplayListBuilder* aBuilder, gfxContext* aCtx) override {
-    auto* element = static_cast<HTMLVideoElement*>(Frame()->GetContent());
-    gfxRect destGFXRect;
-    nsRect dest;
-    RefPtr<ImageContainer> container = GetImageContainer(destGFXRect, dest);
-    if (!container) {
-      return;
-    }
-
-    VideoRotation rotationDeg = element->RotationDegrees();
-    Matrix preTransform = ComputeRotationMatrix(
-        destGFXRect.Width(), destGFXRect.Height(), rotationDeg);
-    Matrix transform =
-        preTransform * Matrix::Translation(destGFXRect.x, destGFXRect.y);
-
-    AutoLockImage autoLock(container);
-    layers::Image* image = autoLock.GetImage(TimeStamp::Now());
-    if (!image) {
-      return;
-    }
-    RefPtr<gfx::SourceSurface> surface = image->GetAsSourceSurface();
-    if (!surface || !surface->IsValid()) {
-      return;
-    }
-    gfx::IntSize size = surface->GetSize();
-
-    IntSize scaleToSize(static_cast<int32_t>(destGFXRect.Width()),
-                        static_cast<int32_t>(destGFXRect.Height()));
-    // scaleHint is set regardless of rotation, so swap w/h if needed.
-    SwapScaleWidthHeightForRotation(scaleToSize, rotationDeg);
-    transform.PreScale(scaleToSize.width / double(size.Width()),
-                       scaleToSize.height / double(size.Height()));
-
-    gfxContextMatrixAutoSaveRestore saveMatrix(aCtx);
-    aCtx->SetMatrix(
-        gfxUtils::SnapTransformTranslation(aCtx->CurrentMatrix(), nullptr));
-
-    transform = gfxUtils::SnapTransform(
-        transform, gfxRect(0, 0, size.width, size.height), nullptr);
-    aCtx->Multiply(ThebesMatrix(transform));
-
-    aCtx->GetDrawTarget()->FillRect(
-        Rect(0, 0, size.width, size.height),
-        SurfacePattern(surface, ExtendMode::CLAMP, Matrix(),
-                       nsLayoutUtils::GetSamplingFilterForFrame(Frame())),
-        DrawOptions());
-
-    dom::ContainerTimingHelpers::MaybeProcessPaintForContainer(element, Frame(),
-                                                               dest);
+    static_cast<nsVideoFrame*>(Frame())->PaintVideo(*aCtx, ToReferenceFrame());
   }
 };
 
 }  // namespace mozilla
+
+already_AddRefed<ImageContainer> nsVideoFrame::GetVideoImageContainer(
+    const nsPoint& aToReferenceFrame, gfxRect& aDestGFXRect, nsRect& aDest) {
+  nsRect area = InkOverflowRectRelativeToSelf() + aToReferenceFrame;
+  auto* element = static_cast<HTMLVideoElement*>(GetContent());
+
+  Maybe<CSSIntSize> videoSizeInPx = element->GetVideoSize();
+  if (videoSizeInPx.isNothing() || area.IsEmpty()) {
+    return nullptr;
+  }
+
+  RefPtr<ImageContainer> container = element->GetImageContainer();
+  if (!container) {
+    return nullptr;
+  }
+
+  // Retrieve the size of the decoded video frame, before being scaled
+  // by pixel aspect ratio.
+  mozilla::gfx::IntSize frameSize = container->GetCurrentSize();
+  if (frameSize.width == 0 || frameSize.height == 0) {
+    // No image, or zero-sized image. Don't render.
+    return nullptr;
+  }
+
+  aDest = GetDestRect(GetContentRectRelativeToSelf());
+  aDestGFXRect = PresContext()->AppUnitsToGfxUnits(aDest + aToReferenceFrame);
+  aDestGFXRect.Round();
+  if (aDestGFXRect.IsEmpty()) {
+    return nullptr;
+  }
+
+  return container.forget();
+}
+
+void nsVideoFrame::CreateWebRenderCommandsForVideo(
+    const WebRenderImageItemInfo& aItem, const nsPoint& aToReferenceFrame,
+    wr::DisplayListBuilder& aBuilder, wr::IpcResourceUpdateQueue& aResources,
+    const StackingContextHelper& aSc, RenderRootStateManager* aManager) {
+  auto* element = static_cast<HTMLVideoElement*>(GetContent());
+  gfxRect destGFXRect;
+  nsRect dest;
+  RefPtr<ImageContainer> container =
+      GetVideoImageContainer(aToReferenceFrame, destGFXRect, dest);
+  if (!container) {
+    return;
+  }
+
+  container->SetRotation(element->RotationDegrees());
+
+  // If the image container is empty, we don't want to fallback. Any other
+  // failure will be due to resource constraints and fallback is unlikely to
+  // help us. Hence we can ignore the return value from PushImage.
+  LayoutDeviceRect rect(destGFXRect.x, destGFXRect.y, destGFXRect.width,
+                        destGFXRect.height);
+  aManager->CommandBuilder().PushImage(aItem, container, aBuilder, aResources,
+                                       aSc, rect, rect);
+
+  dom::ContainerTimingHelpers::MaybeProcessPaintForContainer(element, this,
+                                                             dest);
+}
+
+void nsVideoFrame::PaintVideo(gfxContext& aCtx,
+                              const nsPoint& aToReferenceFrame) {
+  auto* element = static_cast<HTMLVideoElement*>(GetContent());
+  gfxRect destGFXRect;
+  nsRect dest;
+  RefPtr<ImageContainer> container =
+      GetVideoImageContainer(aToReferenceFrame, destGFXRect, dest);
+  if (!container) {
+    return;
+  }
+
+  VideoRotation rotationDeg = element->RotationDegrees();
+  Matrix preTransform = ComputeRotationMatrix(
+      destGFXRect.Width(), destGFXRect.Height(), rotationDeg);
+  Matrix transform =
+      preTransform * Matrix::Translation(destGFXRect.x, destGFXRect.y);
+
+  AutoLockImage autoLock(container);
+  layers::Image* image = autoLock.GetImage(TimeStamp::Now());
+  if (!image) {
+    return;
+  }
+  RefPtr<gfx::SourceSurface> surface = image->GetAsSourceSurface();
+  if (!surface || !surface->IsValid()) {
+    return;
+  }
+  gfx::IntSize size = surface->GetSize();
+
+  IntSize scaleToSize(static_cast<int32_t>(destGFXRect.Width()),
+                      static_cast<int32_t>(destGFXRect.Height()));
+  // scaleHint is set regardless of rotation, so swap w/h if needed.
+  SwapScaleWidthHeightForRotation(scaleToSize, rotationDeg);
+  transform.PreScale(scaleToSize.width / double(size.Width()),
+                     scaleToSize.height / double(size.Height()));
+
+  gfxContextMatrixAutoSaveRestore saveMatrix(&aCtx);
+  aCtx.SetMatrix(
+      gfxUtils::SnapTransformTranslation(aCtx.CurrentMatrix(), nullptr));
+
+  transform = gfxUtils::SnapTransform(
+      transform, gfxRect(0, 0, size.width, size.height), nullptr);
+  aCtx.Multiply(ThebesMatrix(transform));
+
+  aCtx.GetDrawTarget()->FillRect(
+      Rect(0, 0, size.width, size.height),
+      SurfacePattern(surface, ExtendMode::CLAMP, Matrix(),
+                     nsLayoutUtils::GetSamplingFilterForFrame(this)),
+      DrawOptions());
+
+  dom::ContainerTimingHelpers::MaybeProcessPaintForContainer(element, this,
+                                                             dest);
+}
 
 void nsVideoFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
                                     const nsDisplayListSet& aLists) {
