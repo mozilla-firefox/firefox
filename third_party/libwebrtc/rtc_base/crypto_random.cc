@@ -8,13 +8,14 @@
  *  be found in the AUTHORS file in the root of the source tree.
  */
 
-#include "rtc_base/helpers.h"
+#include "rtc_base/crypto_random.h"
 
 #include <openssl/rand.h>
 
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <utility>
 
 #include "absl/strings/string_view.h"
 #include "rtc_base/checks.h"
@@ -222,10 +223,6 @@ uint32_t CreateRandomNonZeroId() {
 double CreateRandomDouble() {
   return CreateRandomId() / (std::numeric_limits<uint32_t>::max() +
                              std::numeric_limits<double>::epsilon());
-}
-
-double GetNextMovingAverage(double prev_average, double cur, double ratio) {
-  return (ratio * prev_average + cur) / (ratio + 1);
 }
 
 }  // namespace rtc

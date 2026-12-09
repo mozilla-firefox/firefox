@@ -22,6 +22,18 @@
 # changes to stick? As of bug 928195, this shouldn't be necessary! Please
 # don't change CLOBBER for WebIDL changes any more.
 
+Modified build files in third_party/libwebrtc - Bug 1909234 - Vendor libwebrtc from 79492bfe99
+Modified build files in third_party/libwebrtc - Bug 1909234 - Vendor libwebrtc from bd49fa619b
+Modified build files in third_party/libwebrtc - Bug 1909234 - Vendor libwebrtc from 49c860fd61
+Modified build files in third_party/libwebrtc - Bug 1909234 - Vendor libwebrtc from 61fff586b1
+Modified build files in third_party/libwebrtc - Bug 1909234 - (fix-4fec6f9c67dc) Hollow out the new ssl_adapter lib. r=mjf
+Modified build files in third_party/libwebrtc - Bug 1909234 - Vendor libwebrtc from 71ad98b2ab
+Modified build files in third_party/libwebrtc - Bug 1909234 - Vendor libwebrtc from 30f1cb318b
+Modified build files in third_party/libwebrtc - Bug 1909234 - Vendor libwebrtc from 0596503938
+Modified build files in third_party/libwebrtc - Bug 1909234 - Vendor libwebrtc from c78f25b7f0
+Modified build files in third_party/libwebrtc - Bug 1909234 - Vendor libwebrtc from c7fd5afd45
+Modified build files in third_party/libwebrtc - Bug 1909234 - Vendor libwebrtc from a45c7056ad
+Merge day clobber 2024-08-05
 Modified build files in third_party/libwebrtc - Bug 1903098 - Vendor libwebrtc from 8b7d89a85f
 Modified build files in third_party/libwebrtc - Bug 1903098 - Vendor libwebrtc from 111d957ada
 Modified build files in third_party/libwebrtc - Bug 1903098 - Vendor libwebrtc from 569849e885
@@ -30,4 +42,5 @@ Modified build files in third_party/libwebrtc - Bug 1903098 - Vendor libwebrtc f
 Modified build files in third_party/libwebrtc - Bug 1903098 - Vendor libwebrtc from 0afde7614d
 Modified build files in third_party/libwebrtc - Bug 1903098 - Vendor libwebrtc from de7e4ad1b1
 Modified build files in third_party/libwebrtc - Bug 1903098 - Vendor libwebrtc from 29d4062ff6
+Modified build files in third_party/libwebrtc - Bug 1909234 - Vendor libwebrtc from 67fd83eae2
 Merge day clobber 2026-12-03
