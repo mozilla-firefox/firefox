@@ -309,11 +309,11 @@ describe("getWidgetOrder", () => {
       "clocks",
       "privacy",
       "crossword",
-      "pictureOfTheDay",
       "recentSearches",
+      "pictureOfTheDay",
+      "solitaire",
       "horoscopes",
       "travel",
-      "solitaire",
       "wrexhamAFC",
     ]);
   });
@@ -321,16 +321,16 @@ describe("getWidgetOrder", () => {
   it("appends missing registry IDs after saved ones", () => {
     expect(getWidgetOrder("weather")).toEqual([
       "weather",
-      "pictureOfTheDay",
-      "clocks",
-      "lists",
-      "focusTimer",
+      "recentSearches",
       "privacy",
       "crossword",
-      "recentSearches",
+      "pictureOfTheDay",
+      "clocks",
+      "focusTimer",
+      "lists",
+      "solitaire",
       "horoscopes",
       "travel",
-      "solitaire",
       "wrexhamAFC",
     ]);
   });
@@ -340,15 +340,15 @@ describe("getWidgetOrder", () => {
       "unknownWidget",
       "lists",
       "weather",
+      "recentSearches",
+      "privacy",
+      "crossword",
       "pictureOfTheDay",
       "clocks",
       "focusTimer",
-      "privacy",
-      "crossword",
-      "recentSearches",
+      "solitaire",
       "horoscopes",
       "travel",
-      "solitaire",
       "wrexhamAFC",
     ]);
   });
@@ -372,15 +372,15 @@ describe("getWidgetOrder", () => {
     expect(result).toEqual([
       "focusTimer",
       "lists",
+      "recentSearches",
+      "privacy",
+      "crossword",
       "pictureOfTheDay",
       "clocks",
       "weather",
-      "privacy",
-      "crossword",
-      "recentSearches",
+      "solitaire",
       "horoscopes",
       "travel",
-      "solitaire",
       "wrexhamAFC",
     ]);
     expect(result.length).toBe(registryIds.length);
@@ -401,14 +401,14 @@ describe("resolveWidgetOrder", () => {
       "weather",
       "lists",
       "focusTimer",
-      "pictureOfTheDay",
-      "clocks",
+      "recentSearches",
       "privacy",
       "crossword",
-      "recentSearches",
+      "pictureOfTheDay",
+      "clocks",
+      "solitaire",
       "horoscopes",
       "travel",
-      "solitaire",
       "wrexhamAFC",
     ]);
   });
@@ -423,14 +423,14 @@ describe("resolveWidgetOrder", () => {
       "focusTimer",
       "weather",
       "lists",
-      "pictureOfTheDay",
-      "clocks",
+      "recentSearches",
       "privacy",
       "crossword",
-      "recentSearches",
+      "pictureOfTheDay",
+      "clocks",
+      "solitaire",
       "horoscopes",
       "travel",
-      "solitaire",
       "wrexhamAFC",
     ]);
   });
@@ -510,14 +510,14 @@ describe("resolveWidgetOrder", () => {
       "lists",
       "focusTimer",
       "weather",
-      "pictureOfTheDay",
-      "clocks",
+      "recentSearches",
       "privacy",
       "crossword",
-      "recentSearches",
+      "pictureOfTheDay",
+      "clocks",
+      "solitaire",
       "horoscopes",
       "travel",
-      "solitaire",
       "wrexhamAFC",
     ]);
   });
@@ -1115,7 +1115,7 @@ describe("resolveSidebarWidget", () => {
 
   it("returns only the first qualifying widget in registry order", () => {
     const both = { ...weatherSmall, ...privacySmall };
-    expect(resolveSidebarWidget(both)).toBe(weatherWidget);
+    expect(resolveSidebarWidget(both)).toBe(privacyWidget);
   });
 });
 

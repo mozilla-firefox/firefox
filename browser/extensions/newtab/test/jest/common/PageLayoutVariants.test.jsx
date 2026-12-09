@@ -1231,17 +1231,17 @@ describe("the thematic spaces variant", () => {
         "crossword",
       ]);
       expect(resolveThematicSpaceWidgets(CONFIG, "living", ALL_ON)).toEqual([
-        "lists",
         "focusTimer",
+        "lists",
       ]);
     });
 
     // So turning a widget on from the customize menu is never invisible.
     it("adds the unassigned widgets to Home", () => {
       expect(resolveThematicSpaceWidgets(CONFIG, "home", ALL_ON)).toEqual([
+        "privacy",
         "pictureOfTheDay",
         "clocks",
-        "privacy",
       ]);
     });
 
@@ -1270,10 +1270,10 @@ describe("the thematic spaces variant", () => {
         "pictureOfTheDay",
       ]);
       expect(resolveThematicSpaceWidgets(config, "living", ALL_ON)).toEqual([
-        "clocks",
-        "lists",
-        "focusTimer",
         "privacy",
+        "clocks",
+        "focusTimer",
+        "lists",
       ]);
     });
 
