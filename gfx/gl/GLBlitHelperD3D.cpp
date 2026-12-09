@@ -86,6 +86,7 @@ class BindAnglePlanes final {
   EGLStreamKHR mStreams[3];
   RefPtr<IDXGIKeyedMutex> mMutexList[3];
   bool mSuccess;
+  bool mStreamsAcquired = false;
 
  public:
   BindAnglePlanes(const GLBlitHelper* const parent, const uint8_t numPlanes,
@@ -117,6 +118,7 @@ class BindAnglePlanes final {
     }
 
     if (mSuccess) {
+      mStreamsAcquired = true;
       for (uint8_t i = 0; i < mNumPlanes; i++) {
         NOTE_IF_FALSE(egl->fStreamConsumerAcquireKHR(mStreams[i]));
 
@@ -124,9 +126,11 @@ class BindAnglePlanes final {
         texD3DList[i]->QueryInterface(IID_IDXGIKeyedMutex,
                                       (void**)getter_AddRefs(mutex));
         if (mutex) {
+          // WAIT_TIMEOUT and WAIT_ABANDONED are not failure codes.
           const auto hr = mutex->AcquireSync(0, 100);
-          if (FAILED(hr)) {
+          if (hr != S_OK) {
             NS_WARNING("BindAnglePlanes failed to acquire KeyedMutex.");
+            mutex = nullptr;
             mSuccess = false;
           }
         }
@@ -139,12 +143,14 @@ class BindAnglePlanes final {
     const auto& gle = GLContextEGL::Cast(gl);
     const auto& egl = gle->mEgl;
 
-    if (mSuccess) {
+    if (mStreamsAcquired) {
       for (uint8_t i = 0; i < mNumPlanes; i++) {
         NOTE_IF_FALSE(egl->fStreamConsumerReleaseKHR(mStreams[i]));
-        if (mMutexList[i]) {
-          mMutexList[i]->ReleaseSync(0);
-        }
+      }
+    }
+    for (uint8_t i = 0; i < mNumPlanes; i++) {
+      if (mMutexList[i]) {
+        mMutexList[i]->ReleaseSync(0);
       }
     }
 
