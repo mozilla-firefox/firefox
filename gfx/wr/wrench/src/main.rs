@@ -1079,14 +1079,6 @@ impl ApplicationHandler for WrenchApp {
                         wrench.api.send_debug_cmd(DebugCommand::SetFlags(show.debug_flags));
                         show.do_render = true;
                     }
-                    Key::Character("g") | Key::Character("G") => {
-                        show.debug_flags.toggle(DebugFlags::GPU_CACHE_DBG);
-                        wrench.api.send_debug_cmd(DebugCommand::SetFlags(show.debug_flags));
-                        let mut txn = Transaction::new();
-                        txn.set_root_pipeline(wrench.root_pipeline_id);
-                        wrench.api.send_transaction(wrench.document_id, txn);
-                        show.do_frame = true;
-                    }
                     Key::Character("m") | Key::Character("M") => {
                         wrench.api.notify_memory_pressure();
                         show.do_render = true;

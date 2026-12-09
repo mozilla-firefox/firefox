@@ -759,8 +759,6 @@ bitflags! {
         const ECHO_DRIVER_MESSAGES  = 1 << 7;
         /// Show an overlay displaying overdraw amount.
         const SHOW_OVERDRAW         = 1 << 8;
-        /// Display the contents of GPU cache.
-        const GPU_CACHE_DBG         = 1 << 9;
         /// Clear evicted parts of the texture cache for debugging purposes.
         const TEXTURE_CACHE_DBG_CLEAR_EVICTED = 1 << 10;
         /// Show picture caching debug overlay
@@ -782,13 +780,9 @@ bitflags! {
         const DISABLE_TEXT_PRIMS = 1 << 18;
         ///
         const DISABLE_GRADIENT_PRIMS = 1 << 19;
-        ///
-        const OBSCURE_IMAGES = 1 << 20;
         /// Taint the transparent area of the glyphs with a random opacity to easily
         /// see when glyphs are re-rasterized.
         const GLYPH_FLASHING = 1 << 21;
-        /// The profiler only displays information that is out of the ordinary.
-        const SMART_PROFILER        = 1 << 22;
         /// If set, dump picture cache invalidation debug to console.
         const INVALIDATION_DBG = 1 << 23;
         /// Collect and dump profiler statistics to captures.

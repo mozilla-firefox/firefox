@@ -97,7 +97,7 @@ subcommands:
           - surface:
               short: s
               long: surface
-              help: 'What rendered surface to save as PNG, one of: screen, gpu-cache'
+              help: 'What rendered surface to save as PNG, one of: screen'
               takes_value: true
           - INPUT:
               help: The input YAML file

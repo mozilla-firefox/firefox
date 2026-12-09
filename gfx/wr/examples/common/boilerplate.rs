@@ -374,8 +374,6 @@ impl<'a, E: Example> ApplicationHandler for App<'a, E> {
                         self.debug_flags.toggle(
                             DebugFlags::GPU_TIME_QUERIES | DebugFlags::GPU_SAMPLE_QUERIES
                         ),
-                    Key::Character("g") | Key::Character("G") =>
-                        self.debug_flags.toggle(DebugFlags::GPU_CACHE_DBG),
                     Key::Character("m") | Key::Character("M") =>
                         api.notify_memory_pressure(),
                     Key::Character("c") | Key::Character("C") => {
