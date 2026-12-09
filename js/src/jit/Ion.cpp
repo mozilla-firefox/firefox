@@ -632,11 +632,16 @@ void JitCodeHeader::init(JitCode* jitCode) {
 
 template <AllowGC allowGC>
 JitCode* JitCode::New(JSContext* cx, uint8_t* code, uint32_t totalSize,
-                      uint32_t headerSize, ExecutablePool* pool,
-                      CodeKind kind) {
+                      uint32_t headerSize, uint32_t insnSize,
+                      uint32_t jumpRelocTableBytes,
+                      uint32_t dataRelocTableBytes, ExecutablePool* pool,
+                      CodeKind kind, uint8_t localTracingSlots) {
   uint32_t bufferSize = totalSize - headerSize;
-  JitCode* codeObj =
-      cx->newCell<JitCode, allowGC>(code, bufferSize, headerSize, pool, kind);
+  MOZ_ASSERT(insnSize + jumpRelocTableBytes + dataRelocTableBytes <=
+             bufferSize);
+  JitCode* codeObj = cx->newCell<JitCode, allowGC>(
+      code, bufferSize, headerSize, insnSize, jumpRelocTableBytes,
+      dataRelocTableBytes, pool, kind, localTracingSlots);
   if (!codeObj) {
     // The caller already allocated `totalSize` bytes of executable memory.
     pool->release(totalSize, kind);
@@ -648,26 +653,30 @@ JitCode* JitCode::New(JSContext* cx, uint8_t* code, uint32_t totalSize,
   return codeObj;
 }
 
-template JitCode* JitCode::New<CanGC>(JSContext* cx, uint8_t* code,
-                                      uint32_t bufferSize, uint32_t headerSize,
-                                      ExecutablePool* pool, CodeKind kind);
+template JitCode* JitCode::New<CanGC>(
+    JSContext* cx, uint8_t* code, uint32_t totalSize, uint32_t headerSize,
+    uint32_t insnSize, uint32_t jumpRelocTableBytes,
+    uint32_t dataRelocTableBytes, ExecutablePool* pool, CodeKind kind,
+    uint8_t localTracingSlots);
 
-template JitCode* JitCode::New<NoGC>(JSContext* cx, uint8_t* code,
-                                     uint32_t bufferSize, uint32_t headerSize,
-                                     ExecutablePool* pool, CodeKind kind);
+template JitCode* JitCode::New<NoGC>(
+    JSContext* cx, uint8_t* code, uint32_t totalSize, uint32_t headerSize,
+    uint32_t insnSize, uint32_t jumpRelocTableBytes,
+    uint32_t dataRelocTableBytes, ExecutablePool* pool, CodeKind kind,
+    uint8_t localTracingSlots);
 
 void JitCode::copyFrom(MacroAssembler& masm) {
   // Store the JitCode pointer in the JitCodeHeader so we can recover the
   // gcthing from relocation tables.
   JitCodeHeader::FromExecutable(raw())->init(this);
 
-  insnSize_ = masm.instructionsSize();
+  MOZ_ASSERT(insnSize_ == masm.instructionsSize());
   masm.executableCopy(raw());
 
-  jumpRelocTableBytes_ = masm.jumpRelocationTableBytes();
+  MOZ_ASSERT(jumpRelocTableBytes_ == masm.jumpRelocationTableBytes());
   masm.copyJumpRelocationTable(raw() + jumpRelocTableOffset());
 
-  dataRelocTableBytes_ = masm.dataRelocationTableBytes();
+  MOZ_ASSERT(dataRelocTableBytes_ == masm.dataRelocationTableBytes());
   masm.copyDataRelocationTable(raw() + dataRelocTableOffset());
 
   masm.processCodeLabels(raw());
@@ -718,12 +727,11 @@ void JitCode::finalize(JS::GCContext* gcx) {
                                                headerSize_ + bufferSize_))) {
     pool_->addRef();
   }
-  setHeaderPtr(nullptr);
 
   pool_->release(headerSize_ + bufferSize_, CodeKind(kind_));
   zone()->decJitMemory(headerSize_ + bufferSize_);
 
-  pool_ = nullptr;
+  // GC thing memory is unconditionally poisoned after the finalizer has run.
 }
 
 IonScript::IonScript(IonCompilationId compilationId, uint32_t localSlotsSize,

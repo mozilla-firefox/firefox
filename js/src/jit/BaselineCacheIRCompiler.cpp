@@ -287,13 +287,12 @@ JitCode* BaselineCacheIRCompiler::compile() {
   perfSpewer_.endRecording();
 
   Linker linker(masm);
-  JitCode* newStubCode = linker.newCode(cx_, CodeKind::Baseline);
+  JitCode* newStubCode =
+      linker.newCode(cx_, CodeKind::Baseline, localTracingSlots_);
   if (!newStubCode) {
     cx_->recoverFromOutOfMemory();
     return nullptr;
   }
-
-  newStubCode->setLocalTracingSlots(localTracingSlots_);
 
   return newStubCode;
 }

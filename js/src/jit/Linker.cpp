@@ -12,7 +12,8 @@
 namespace js {
 namespace jit {
 
-JitCode* Linker::newCode(JSContext* cx, CodeKind kind) {
+JitCode* Linker::newCode(JSContext* cx, CodeKind kind,
+                         uint8_t localTracingSlots) {
   JS::AutoAssertNoGC nogc(cx);
   if (masm.oom()) {
     return fail(cx);
@@ -53,8 +54,10 @@ JitCode* Linker::newCode(JSContext* cx, CodeKind kind) {
   codeStart = (uint8_t*)AlignBytes((uintptr_t)codeStart, CodeAlignment);
   MOZ_ASSERT(codeStart + masm.bytesNeeded() <= result + bytesNeeded);
   uint32_t headerSize = codeStart - result;
-  JitCode* code =
-      JitCode::New<NoGC>(cx, codeStart, bytesNeeded, headerSize, pool, kind);
+  JitCode* code = JitCode::New<NoGC>(
+      cx, codeStart, bytesNeeded, headerSize, masm.instructionsSize(),
+      masm.jumpRelocationTableBytes(), masm.dataRelocationTableBytes(), pool,
+      kind, localTracingSlots);
   if (!code) {
     return fail(cx);
   }

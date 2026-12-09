@@ -640,13 +640,12 @@ JitCode* IonCacheIRCompiler::compile(IonICStub* stub) {
   perfSpewer_.endRecording();
 
   Linker linker(masm);
-  Rooted<JitCode*> newStubCode(cx_, linker.newCode(cx_, CodeKind::Ion));
+  Rooted<JitCode*> newStubCode(
+      cx_, linker.newCode(cx_, CodeKind::Ion, localTracingSlots_));
   if (!newStubCode) {
     cx_->recoverFromOutOfMemory();
     return nullptr;
   }
-
-  newStubCode->setLocalTracingSlots(localTracingSlots_);
 
   for (CodeOffset offset : nextCodeOffsets_) {
     Assembler::PatchDataWithValueCheck(CodeLocationLabel(newStubCode, offset),
