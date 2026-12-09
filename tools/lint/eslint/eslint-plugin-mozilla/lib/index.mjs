@@ -44,6 +44,9 @@ let plugin = {
       .default,
     "balanced-observers": (await import("./rules/balanced-observers.mjs"))
       .default,
+    "console-prefix-requires-log-module": (
+      await import("./rules/console-prefix-requires-log-module.mjs")
+    ).default,
     "import-browser-window-globals": (
       await import("./rules/import-browser-window-globals.mjs")
     ).default,

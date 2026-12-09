@@ -67,6 +67,7 @@ export async function runBackgroundTask(_commandLine) {
   });
   logModuleAsPrefix.log("log-module-as-prefix");
 
+  // eslint-disable-next-line mozilla/console-prefix-requires-log-module
   const prefixOnly = console.createInstance({ prefix: "prefix-only" });
   prefixOnly.log("prefix-only");
 

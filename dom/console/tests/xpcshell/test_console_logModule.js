@@ -41,6 +41,7 @@ add_task(async function test_logModule_names_the_module() {
 
 add_task(async function test_prefix_alone_names_the_module() {
   let ci = console.createInstance({
+    // eslint-disable-next-line mozilla/console-prefix-requires-log-module
     prefix: "testVerbose",
     maxLogLevel: "Off",
   });
@@ -85,6 +86,7 @@ add_task(async function test_printed_prefix() {
     {
       create: dump =>
         console.createInstance({
+          // eslint-disable-next-line mozilla/console-prefix-requires-log-module
           prefix: "Some prefix",
           maxLogLevel: "All",
           dump,
