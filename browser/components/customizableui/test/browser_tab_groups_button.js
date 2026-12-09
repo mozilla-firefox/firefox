@@ -88,14 +88,12 @@ add_task(async function test_panel_contents() {
   }
 });
 
-function assertButtonAfterAlltabs(message) {
-  let alltabs = CustomizableUI.getPlacementOfWidget("alltabs-button");
-  let placement = CustomizableUI.getPlacementOfWidget(TAB_GROUPS_BUTTON_ID);
-  Assert.equal(placement?.area, alltabs.area, `${message}: same area`);
+function assertButtonBefore(widgetId, message) {
+  let navbar = CustomizableUI.getWidgetIdsInArea(CustomizableUI.AREA_NAVBAR);
   Assert.equal(
-    placement?.position,
-    alltabs.position + 1,
-    `${message}: right after List All Tabs`
+    navbar[navbar.indexOf(widgetId) - 1],
+    TAB_GROUPS_BUTTON_ID,
+    message
   );
 }
 
@@ -106,7 +104,10 @@ add_task(async function test_auto_add_places_button_once() {
   });
 
   TabGroupsToolbarButton.maybeAddTabGroupsButton();
-  assertButtonAfterAlltabs("Auto-add places the button");
+  assertButtonBefore(
+    "fxa-toolbar-menu-button",
+    "Auto-add places the button before the account button"
+  );
   Assert.ok(
     Services.prefs.getBoolPref(TAB_GROUPS_BUTTON_INTRODUCED),
     "Auto-add sets the introduced pref"
@@ -124,23 +125,15 @@ add_task(async function test_auto_add_places_button_once() {
 });
 
 add_task(async function test_auto_add_falls_back_to_navbar() {
-  let assertButtonBeforeExtensions = message => {
-    let navbar = CustomizableUI.getWidgetIdsInArea(CustomizableUI.AREA_NAVBAR);
-    Assert.equal(
-      navbar[navbar.indexOf("unified-extensions-button") - 1],
-      TAB_GROUPS_BUTTON_ID,
-      message
-    );
-  };
-
   CustomizableUI.reset();
   await SpecialPowers.pushPrefEnv({
     set: [[TAB_GROUPS_BUTTON_INTRODUCED, false]],
   });
-  CustomizableUI.removeWidgetFromArea("alltabs-button");
+  CustomizableUI.removeWidgetFromArea("fxa-toolbar-menu-button");
   TabGroupsToolbarButton.maybeAddTabGroupsButton();
-  assertButtonBeforeExtensions(
-    "Without List All Tabs, the button goes before the extensions button"
+  assertButtonBefore(
+    "unified-extensions-button",
+    "Without the account button, the button goes before the extensions button"
   );
   await SpecialPowers.popPrefEnv();
 
@@ -149,12 +142,13 @@ add_task(async function test_auto_add_falls_back_to_navbar() {
     set: [[TAB_GROUPS_BUTTON_INTRODUCED, false]],
   });
   CustomizableUI.addWidgetToArea(
-    "alltabs-button",
+    "fxa-toolbar-menu-button",
     CustomizableUI.AREA_FIXED_OVERFLOW_PANEL
   );
   TabGroupsToolbarButton.maybeAddTabGroupsButton();
-  assertButtonBeforeExtensions(
-    "With List All Tabs in the overflow menu, the button goes before the extensions button"
+  assertButtonBefore(
+    "unified-extensions-button",
+    "With the account button in the overflow menu, the button goes before the extensions button"
   );
 
   await SpecialPowers.popPrefEnv();
@@ -257,7 +251,10 @@ add_task(async function test_auto_add_on_tab_group_create() {
     {}
   );
   await done;
-  assertButtonAfterAlltabs("Creating a tab group adds the button");
+  assertButtonBefore(
+    "fxa-toolbar-menu-button",
+    "Creating a tab group adds the button before the account button"
+  );
 
   await TabGroupTestUtils.removeTabGroup(created.group);
   await SpecialPowers.popPrefEnv();

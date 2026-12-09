@@ -13,7 +13,7 @@ const lazy = XPCOMUtils.declareLazy({
 });
 
 const WIDGET_ID = "tab-groups-button";
-const ANCHOR_WIDGET_ID = "alltabs-button";
+const ANCHOR_WIDGET_ID = "fxa-toolbar-menu-button";
 const EXTENSIONS_WIDGET_ID = "unified-extensions-button";
 const WIDGET_ENABLED_PREF = "browser.toolbars.tab-groups.enabled";
 const INTRODUCED_PREF = "browser.toolbarbuttons.introduced.tab-groups-button";
@@ -50,8 +50,8 @@ export const TabGroupsToolbarButton = {
     }
   },
   /**
-   * Places the button after the List All Tabs button, or before the
-   * extensions button if List All Tabs isn't placed somewhere visible.
+   * Places the button before the account button, or before the extensions
+   * button if the account button isn't in the nav-bar.
    */
   maybeAddTabGroupsButton() {
     if (
@@ -62,28 +62,14 @@ export const TabGroupsToolbarButton = {
     }
     if (!lazy.CustomizableUI.getPlacementOfWidget(WIDGET_ID)) {
       let anchor = lazy.CustomizableUI.getPlacementOfWidget(ANCHOR_WIDGET_ID);
-      let win = lazy.BrowserWindowTracker.getTopWindow({
-        allowFromInactiveWorkspace: true,
-      });
-      if (
-        anchor &&
-        win &&
-        lazy.CustomizableUI.widgetIsLikelyVisible(ANCHOR_WIDGET_ID, win)
-      ) {
-        lazy.CustomizableUI.addWidgetToArea(
-          WIDGET_ID,
-          anchor.area,
-          anchor.position + 1
-        );
-      } else {
-        let extensions =
-          lazy.CustomizableUI.getPlacementOfWidget(EXTENSIONS_WIDGET_ID);
-        lazy.CustomizableUI.addWidgetToArea(
-          WIDGET_ID,
-          lazy.CustomizableUI.AREA_NAVBAR,
-          extensions?.position
-        );
+      if (anchor?.area != lazy.CustomizableUI.AREA_NAVBAR) {
+        anchor = lazy.CustomizableUI.getPlacementOfWidget(EXTENSIONS_WIDGET_ID);
       }
+      lazy.CustomizableUI.addWidgetToArea(
+        WIDGET_ID,
+        lazy.CustomizableUI.AREA_NAVBAR,
+        anchor?.position
+      );
     }
     Services.prefs.setBoolPref(INTRODUCED_PREF, true);
   },
