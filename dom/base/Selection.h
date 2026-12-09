@@ -403,8 +403,7 @@ class Selection final : public nsSupportsWeakReference,
         anchor.GetContainer()->ChromeOnlyAccess()) {
       return 0;
     }
-    const Maybe<uint32_t> offset =
-        anchor.Offset(RangeBoundary::OffsetFilter::kValidOffsets);
+    const Maybe<uint32_t> offset = anchor.ValidOffset();
     return offset ? *offset : 0;
   }
   nsINode* GetFocusNode(CallerType aCallerType = CallerType::System) const {
@@ -423,8 +422,7 @@ class Selection final : public nsSupportsWeakReference,
         focus.GetContainer()->ChromeOnlyAccess()) {
       return 0;
     }
-    const Maybe<uint32_t> offset =
-        focus.Offset(RangeBoundary::OffsetFilter::kValidOffsets);
+    const Maybe<uint32_t> offset = focus.ValidOffset();
     return offset ? *offset : 0;
   }
 
@@ -435,8 +433,7 @@ class Selection final : public nsSupportsWeakReference,
 
   uint32_t MayCrossShadowBoundaryAnchorOffset() const {
     const RangeBoundary& anchor = AnchorRef(AllowRangeCrossShadowBoundary::Yes);
-    const Maybe<uint32_t> offset =
-        anchor.Offset(RangeBoundary::OffsetFilter::kValidOffsets);
+    const Maybe<uint32_t> offset = anchor.ValidOffset();
     return offset ? *offset : 0;
   }
 
@@ -447,8 +444,7 @@ class Selection final : public nsSupportsWeakReference,
 
   uint32_t MayCrossShadowBoundaryFocusOffset() const {
     const RangeBoundary& focus = FocusRef(AllowRangeCrossShadowBoundary::Yes);
-    const Maybe<uint32_t> offset =
-        focus.Offset(RangeBoundary::OffsetFilter::kValidOffsets);
+    const Maybe<uint32_t> offset = focus.ValidOffset();
     return offset ? *offset : 0;
   }
 

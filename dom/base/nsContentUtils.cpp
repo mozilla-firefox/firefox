@@ -4342,18 +4342,13 @@ Maybe<int32_t> nsContentUtils::ComparePoints(
   }
   MOZ_ASSERT(aBoundary1.GetTreeKind() == aBoundary2.GetTreeKind());
 
-  const auto kValidOrInvalidOffsets1 =
-      RangeBoundaryBase<PT1, RT1>::OffsetFilter::kValidOrInvalidOffsets;
-  const auto kValidOrInvalidOffsets2 =
-      RangeBoundaryBase<PT2, RT2>::OffsetFilter::kValidOrInvalidOffsets;
-
   // RangeBoundaryBase instances may be initialized only with a child node or an
   // offset in the container.  If both instances have computed offset, we can
   // use ComparePointsWithIndices() which works with offsets.
   if (aBoundary1.HasOffset() && aBoundary2.HasOffset()) {
     return ComparePointsWithIndices<aKind>(
-        aBoundary1.GetContainer(), *aBoundary1.Offset(kValidOrInvalidOffsets1),
-        aBoundary2.GetContainer(), *aBoundary2.Offset(kValidOrInvalidOffsets2),
+        aBoundary1.GetContainer(), aBoundary1.ValidOrInvalidOffset(),
+        aBoundary2.GetContainer(), aBoundary2.ValidOrInvalidOffset(),
         aIndexCache, aAncestorLimiter);
   }
 
@@ -4464,7 +4459,7 @@ Maybe<int32_t> nsContentUtils::ComparePoints(
           *closestCommonAncestor
                   ->ComputeIndexOf<TreeKindToCompareChildren<aKind>()>(
                       closestCommonAncestorChild2) ==
-              *aBoundary1.Offset(kValidOrInvalidOffsets1));
+              aBoundary1.ValidOrInvalidOffset());
       return Some(-1);
     }
     // ComputeIndexInParentNode() is the index in the regular child list, which
@@ -4475,7 +4470,7 @@ Maybe<int32_t> nsContentUtils::ComparePoints(
         closestCommonAncestorChild2->IsRootOfNativeAnonymousSubtree();
     MOZ_ASSERT_IF(
         !child2IsNAC && *comp < 0 && aKind != TreeKind::FlatForSelection,
-        *aBoundary1.Offset(kValidOrInvalidOffsets1) <
+        aBoundary1.ValidOrInvalidOffset() <
             *closestCommonAncestor
                  ->ComputeIndexOf<TreeKindToCompareChildren<aKind>()>(
                      closestCommonAncestorChild2));
@@ -4484,7 +4479,7 @@ Maybe<int32_t> nsContentUtils::ComparePoints(
         *closestCommonAncestor
                 ->ComputeIndexOf<TreeKindToCompareChildren<aKind>()>(
                     closestCommonAncestorChild2) <
-            *aBoundary1.Offset(kValidOrInvalidOffsets1));
+            aBoundary1.ValidOrInvalidOffset());
     return comp;
   }
 
@@ -4530,7 +4525,7 @@ Maybe<int32_t> nsContentUtils::ComparePoints(
                   *closestCommonAncestor
                           ->ComputeIndexOf<TreeKindToCompareChildren<aKind>()>(
                               closestCommonAncestorChild1) ==
-                      *aBoundary2.Offset(kValidOrInvalidOffsets2));
+                      aBoundary2.ValidOrInvalidOffset());
     return Some(1);
   }
   // ComputeIndexInParentNode() is the index in the regular child list, which
@@ -4543,10 +4538,10 @@ Maybe<int32_t> nsContentUtils::ComparePoints(
       *closestCommonAncestor
               ->ComputeIndexOf<TreeKindToCompareChildren<aKind>()>(
                   closestCommonAncestorChild1) <
-          *aBoundary2.Offset(kValidOrInvalidOffsets2));
+          aBoundary2.ValidOrInvalidOffset());
   MOZ_ASSERT_IF(
       !child1IsNAC && *comp > 0 && aKind != TreeKind::FlatForSelection,
-      *aBoundary2.Offset(kValidOrInvalidOffsets2) <
+      aBoundary2.ValidOrInvalidOffset() <
           *closestCommonAncestor
                ->ComputeIndexOf<TreeKindToCompareChildren<aKind>()>(
                    closestCommonAncestorChild1));

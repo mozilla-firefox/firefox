@@ -1155,8 +1155,7 @@ AccessibleCaretManager::GetFirstVisibleLeafFrameOrUnselectableChildFrame(
     }
   }
   if (aOutOffsetInContent) {
-    *aOutOffsetInContent = static_cast<int32_t>(
-        *shrunkenStart.Offset(RawRangeBoundary::OffsetFilter::kValidOffsets));
+    *aOutOffsetInContent = static_cast<int32_t>(*shrunkenStart.ValidOffset());
   }
   if (nsIContent* const child = shrunkenStart.GetChildAtOffset()) {
     if (nsIFrame* const childFrame = child->GetPrimaryFrame()) {
@@ -1184,8 +1183,7 @@ AccessibleCaretManager::GetFirstVisibleLeafFrameOrUnselectableChildFrame(
     return {};
   }
   MOZ_ASSERT(frame->IsSelectable());
-  const uint32_t offsetInFrameContent =
-      *shrunkenStart.Offset(RawRangeBoundary::OffsetFilter::kValidOffsets);
+  const uint32_t offsetInFrameContent = *shrunkenStart.ValidOffset();
   nsIFrame* const frameAtOffset = GetChildFrameContainingOffset(
       frame, offsetInFrameContent, CaretAssociationHint::After);
   MOZ_ASSERT(frameAtOffset);
@@ -1219,8 +1217,7 @@ AccessibleCaretManager::GetLastVisibleLeafFrameOrUnselectableChildFrame(
     }
   }
   if (aOutOffsetInContent) {
-    *aOutOffsetInContent = static_cast<int32_t>(
-        *shrunkenEnd.Offset(RawRangeBoundary::OffsetFilter::kValidOffsets));
+    *aOutOffsetInContent = static_cast<int32_t>(*shrunkenEnd.ValidOffset());
   }
   if (nsIContent* const previousSiblingOfChildAtOffset = shrunkenEnd.Ref()) {
     if (nsIFrame* const childFrame =
@@ -1250,8 +1247,7 @@ AccessibleCaretManager::GetLastVisibleLeafFrameOrUnselectableChildFrame(
     return {};
   }
   MOZ_ASSERT(frame->IsSelectable());
-  const uint32_t offsetInFrameContent =
-      *shrunkenEnd.Offset(RawRangeBoundary::OffsetFilter::kValidOffsets);
+  const uint32_t offsetInFrameContent = *shrunkenEnd.ValidOffset();
   nsIFrame* const frameAtOffset = GetChildFrameContainingOffset(
       frame, offsetInFrameContent, CaretAssociationHint::Before);
   MOZ_ASSERT(frameAtOffset);

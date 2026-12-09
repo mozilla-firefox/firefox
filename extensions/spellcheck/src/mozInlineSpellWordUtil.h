@@ -41,9 +41,7 @@ struct NodeOffset {
   template <typename PT, typename RT>
   explicit NodeOffset(const mozilla::RangeBoundaryBase<PT, RT>& aBoundary)
       : mNode(aBoundary.GetContainer()),
-        mOffset(
-            *aBoundary.Offset(mozilla::RangeBoundaryBase<
-                              PT, RT>::OffsetFilter::kValidOrInvalidOffsets)) {}
+        mOffset(aBoundary.ValidOrInvalidOffset()) {}
 
   bool operator==(const NodeOffset& aOther) const {
     return mNode == aOther.mNode && mOffset == aOther.mOffset;

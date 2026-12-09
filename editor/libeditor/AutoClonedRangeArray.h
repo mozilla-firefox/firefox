@@ -302,11 +302,7 @@ class MOZ_STACK_CLASS AutoClonedRangeArray {
     return AnchorRef().IsSet() ? AnchorRef().GetContainer() : nullptr;
   }
   [[nodiscard]] uint32_t GetAnchorOffset() const {
-    return AnchorRef().IsSet()
-               ? AnchorRef()
-                     .Offset(RangeBoundary::OffsetFilter::kValidOffsets)
-                     .valueOr(0)
-               : 0;
+    return AnchorRef().IsSet() ? AnchorRef().ValidOffset().valueOr(0) : 0;
   }
   [[nodiscard]] nsIContent* GetChildAtAnchorOffset() const {
     return AnchorRef().IsSet() ? AnchorRef().GetChildAtOffset() : nullptr;
@@ -324,11 +320,7 @@ class MOZ_STACK_CLASS AutoClonedRangeArray {
     return FocusRef().IsSet() ? FocusRef().GetContainer() : nullptr;
   }
   [[nodiscard]] uint32_t FocusOffset() const {
-    return FocusRef().IsSet()
-               ? FocusRef()
-                     .Offset(RangeBoundary::OffsetFilter::kValidOffsets)
-                     .valueOr(0)
-               : 0;
+    return FocusRef().IsSet() ? FocusRef().ValidOffset().valueOr(0) : 0;
   }
   [[nodiscard]] nsIContent* GetChildAtFocusOffset() const {
     return FocusRef().IsSet() ? FocusRef().GetChildAtOffset() : nullptr;

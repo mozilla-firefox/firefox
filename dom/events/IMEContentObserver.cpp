@@ -2479,8 +2479,7 @@ void IMEContentObserver::PendingTextChange::Point::Set(
   mContainer = aPoint.GetContainer();
   if (mContainer->IsText()) {
     mRef = nullptr;
-    mOffset =
-        *aPoint.Offset(RawRangeBoundary::OffsetFilter::kValidOrInvalidOffsets);
+    mOffset = aPoint.ValidOrInvalidOffset();
     return;
   }
   mRef = aPoint.Ref();
@@ -2495,8 +2494,7 @@ Maybe<int32_t> IMEContentObserver::PendingTextChange::Point::Compare(
   // Avoid walking the ancestors in such cases.
   if (aPoint.GetContainer() == mContainer) {
     if (mContainer->IsText()) {
-      const uint32_t offset = *aPoint.Offset(
-          RawRangeBoundary::OffsetFilter::kValidOrInvalidOffsets);
+      const uint32_t offset = aPoint.ValidOrInvalidOffset();
       return Some(offset < mOffset ? -1 : (offset > mOffset ? 1 : 0));
     }
     if (aPoint.Ref() == mRef) {

@@ -221,9 +221,7 @@ void CrossShadowBoundaryRange::CharacterDataChanged(
         // smaller than the offset of aBoundary, it means the characters
         // before the selected content is changed (i.e, removed), so the
         // offset of aBoundary needs to be adjusted.
-        aInfo.mChangeStart <
-            *aBoundary.Offset(
-                RangeBoundary::OffsetFilter::kValidOrInvalidOffsets)) {
+        aInfo.mChangeStart < aBoundary.ValidOrInvalidOffset()) {
       RawRangeBoundary newStart =
           Range::ComputeNewBoundaryWhenBoundaryInsideChangedText(
               aInfo, aBoundary.AsRaw());

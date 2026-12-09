@@ -246,8 +246,7 @@ RangeBoundary TextDirectiveUtil::MoveToNextBoundaryPoint(
   MOZ_DIAGNOSTIC_ASSERT(aPoint.IsSetAndValid());
   Text* node = Text::FromNode(aPoint.GetContainer());
   MOZ_ASSERT(node);
-  uint32_t pos =
-      *aPoint.Offset(RangeBoundary::OffsetFilter::kValidOrInvalidOffsets);
+  uint32_t pos = aPoint.ValidOrInvalidOffset();
   if (!node) {
     return RangeBoundary{};
   }
