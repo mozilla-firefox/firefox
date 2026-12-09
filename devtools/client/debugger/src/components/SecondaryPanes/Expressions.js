@@ -285,6 +285,7 @@ class Expressions extends Component {
           className: "expression-content",
         },
         React.createElement(ObjectInspector, {
+          targetFront: expression.targetFront,
           roots: [root],
           autoExpandDepth: 0,
           disableWrap: true,

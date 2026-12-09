@@ -166,7 +166,7 @@ async function generatePreviewsForBinding(
       bindingData.value,
       ref,
       client,
-      selectedFrame.thread
+      selectedFrame
     );
 
     // Variable with same name exists, display value of current or
@@ -195,10 +195,16 @@ async function generatePreviewsForBinding(
  * @param {string} value - Binding value which is the Enviroment object actor form
  * @param {object} ref - Binding reference
  * @param {object} client - Client object for loading properties
- * @param {string} thread - Thread used to get the expression values
+ * @param {object} selectedFrame - The currently selected frame from which the values come from
  * @returns
  */
-async function getExpressionNameAndValue(name, value, ref, client, thread) {
+async function getExpressionNameAndValue(
+  name,
+  value,
+  ref,
+  client,
+  selectedFrame
+) {
   let displayName = name;
   let displayValue = value;
   // We want to show values of properties of objects only and not
@@ -211,7 +217,7 @@ async function getExpressionNameAndValue(name, value, ref, client, thread) {
         path: name,
         contents: { value },
       },
-      thread
+      selectedFrame
     );
   }
 

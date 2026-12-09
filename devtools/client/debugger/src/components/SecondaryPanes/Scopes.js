@@ -297,6 +297,9 @@ class Scopes extends PureComponent {
           className: "pane scopes-list",
         },
         React.createElement(ObjectInspector, {
+          targetFront: selectedFrame.targetFront,
+          frame: selectedFrame,
+
           roots: scopes,
           autoExpandAll: false,
           autoExpandDepth: 1,
@@ -304,7 +307,6 @@ class Scopes extends PureComponent {
           createElement: tagName => document.createElement(tagName),
           disableWrap: true,
           dimTopLevelWindow: true,
-          frame: selectedFrame,
           mayUseCustomFormatter: true,
           openLink,
           onDOMNodeClick: grip => openElementInInspector(grip),

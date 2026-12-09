@@ -38,6 +38,7 @@ function update(state = initialExpressionState(), action) {
       return updateExpressionInList(state, action.input, {
         input: action.input,
         value: action.value,
+        targetFront: action.targetFront,
         updating: false,
       });
 
@@ -49,6 +50,7 @@ function update(state = initialExpressionState(), action) {
           updateExpressionInList(_state, input, {
             input,
             value: results[index],
+            targetFront: action.targetFront,
             updating: false,
           }),
         state

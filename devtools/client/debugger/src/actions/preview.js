@@ -48,11 +48,11 @@ export function getTracerPreview(target, tokenPos, editor) {
       return null;
     }
 
-    const trace = getAllTraces(getState())[selectedTraceIndex];
+    const traceResource = getAllTraces(getState())[selectedTraceIndex];
 
     // We may be selecting a mutation trace, which doesn't expose any value,
     // so only consider method calls.
-    if (trace[TRACER_FIELDS_INDEXES.TYPE] != "enter") {
+    if (traceResource[TRACER_FIELDS_INDEXES.TYPE] != "enter") {
       return null;
     }
 
@@ -75,8 +75,8 @@ export function getTracerPreview(target, tokenPos, editor) {
       }
     }
 
-    const argumentValues = trace[TRACER_FIELDS_INDEXES.ENTER_ARGS];
-    const argumentNames = trace[TRACER_FIELDS_INDEXES.ENTER_ARG_NAMES];
+    const argumentValues = traceResource[TRACER_FIELDS_INDEXES.ENTER_ARGS];
+    const argumentNames = traceResource[TRACER_FIELDS_INDEXES.ENTER_ARG_NAMES];
     if (!argumentNames || !argumentValues) {
       return null;
     }
@@ -105,6 +105,8 @@ export function getTracerPreview(target, tokenPos, editor) {
       tokenPos,
       cursorPos: target.getBoundingClientRect(),
       expression,
+      // Note that `trace` is a JSTRACER_TRACE ressource.
+      targetFront: traceResource.targetFront,
       root,
       resultGrip,
     };
@@ -212,6 +214,7 @@ export function getPausedPreview(target, tokenPos, editor) {
       tokenPos,
       cursorPos: target.getBoundingClientRect(),
       expression,
+      targetFront: selectedFrame?.targetFront || thread.targetFront,
       root,
       resultGrip,
     };
@@ -251,6 +254,7 @@ export function getExceptionPreview(target, tokenPos, editor) {
       target,
       tokenPos,
       cursorPos: target.getBoundingClientRect(),
+      targetFront: exception.targetFront,
       exception,
     };
   };

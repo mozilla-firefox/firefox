@@ -36,7 +36,7 @@ export function setupCreate(dependencies) {
   store = dependencies.store;
 }
 
-export async function createFrame(thread, frame, index = 0) {
+export async function createFrame(targetFront, frame, index = 0) {
   // Because of throttling, the source related to the top frame may be available a bit late.
   const sourceActor = await waitForSourceActorToBeRegisteredInStore(
     frame.where.actor
@@ -51,7 +51,8 @@ export async function createFrame(thread, frame, index = 0) {
 
   return {
     id: frame.actorID,
-    thread,
+    targetFront,
+    thread: targetFront.threadFront.actorID,
     displayName: frame.displayName,
     location,
     generatedLocation: location,
@@ -501,10 +502,10 @@ export function createStyleSheetActor(stylesheetResource, styleSheetObject) {
  * Create a pause info object passed to paused action from
  * the THREAD_STATE "paused" resource.
  */
-export async function createPause(threadActorID, pausedThreadState) {
-  const frame = await createFrame(threadActorID, pausedThreadState.frame);
+export async function createPause(targetFront, pausedThreadState) {
+  const frame = await createFrame(targetFront, pausedThreadState.frame);
   return {
-    thread: threadActorID,
+    thread: targetFront.threadFront.actorID,
     frame,
     why: pausedThreadState.why,
   };
@@ -522,6 +523,7 @@ export function createThread(targetFront) {
 
   return {
     actor: targetFront.targetForm.threadActor,
+    targetFront,
     url: targetFront.url,
     isTopLevel: targetFront.isTopLevel,
     targetType: targetFront.targetType,

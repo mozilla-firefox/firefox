@@ -346,7 +346,9 @@ async function getFrames(thread) {
   const response = await threadFront.getFrames(0, CALL_STACK_PAGE_SIZE);
 
   return Promise.all(
-    response.frames.map((frame, i) => createFrame(thread, frame, i))
+    response.frames.map((frame, i) =>
+      createFrame(threadFront.targetFront, frame, i)
+    )
   );
 }
 
