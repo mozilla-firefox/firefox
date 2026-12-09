@@ -51,6 +51,40 @@ own bucket.
 
 If `USE_SCCACHE` is set but no bucket could be found, the build fails.
 
+### Reading the other region's bucket
+
+On GCP, builds run in both `us-central1` and `us-east1`. If each region only
+read its own bucket, a change would be compiled once in each of them.
+
+So for these two regions, `build/mozconfig.cache` also sets the other region's
+bucket as a fallback, with `SCCACHE_GCS_FALLBACK_BUCKET` and the credentials
+of its service account in `SCCACHE_GCS_FALLBACK_CREDENTIALS_URL`. When a
+compilation misses in the local bucket, sccache looks it up in the fallback
+bucket, and on a hit, copies the result into the local bucket. Writes only go
+to the local bucket: sccache only reads the fallback bucket, but the
+credentials it gets for it can write to it.
+
+```{mermaid}
+sequenceDiagram
+    participant B as Build in us-east1
+    participant L as sccache-l3-us-east1
+    participant F as sccache-l3-us-central1
+    B->>L: lookup
+    L-->>B: miss
+    B->>F: lookup (read-only)
+    alt hit
+        F-->>B: object
+        B->>L: copy object
+    else miss
+        F-->>B: miss
+        B->>B: compile
+        B->>L: write result
+    end
+```
+
+The fallback bucket is always of the same level as the local one, so a try
+build (level 1) never reads the level 3 caches.
+
 ## Running the sccache server
 
 `build/mozconfig.cache` sets `MOZBUILD_MANAGE_SCCACHE_DAEMON` to the sccache
