@@ -15,6 +15,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from base_python_support import test_platform_from_label
+from detect import DETECT_BASE_DIR
 from logger.logger import RaptorLogger
 from mozperfcommon.detect import XtremeRegression
 from output import BrowsertimeOutput, RaptorOutput
@@ -48,6 +49,7 @@ class PerftestResultsHandler(metaclass=ABCMeta):
         conditioned_profile=None,
         cold=False,
         chimera=False,
+        detect_mode=None,
         fission=True,
         perfstats=False,
         test_bytecode_cache=False,
@@ -72,6 +74,7 @@ class PerftestResultsHandler(metaclass=ABCMeta):
         self.browser_name = None
         self.cold = cold
         self.chimera = chimera
+        self.detect_mode = detect_mode
         self.perfstats = perfstats
         self.test_bytecode_cache = test_bytecode_cache
         self.simpleperf = simpleperf
@@ -81,6 +84,9 @@ class PerftestResultsHandler(metaclass=ABCMeta):
         self.existing_results = None
         self.extra_summary_methods = extra_summary_methods
         self.xtreme_regressions = []
+        # The measurements that regressed in a detect mode, for each of the
+        # suites that regressed enough for the run to fail.
+        self.detect_failures = {}
         self.perfherder_extra_options = perfherder_extra_options
 
     @abstractmethod
@@ -121,6 +127,8 @@ class PerftestResultsHandler(metaclass=ABCMeta):
                 extra_options.append("samply-profile")
             if self.perf_profile:
                 extra_options.append("perf-profile")
+            if self.detect_mode:
+                extra_options.append(f"detect-{self.detect_mode}")
             extra_options.append("webrender")
         else:
             for modifier, name in modifiers:
@@ -352,9 +360,11 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
 
     def __init__(self, config, root_results_dir=None):
         super().__init__(**config)
+        self._config = config
         self._root_results_dir = root_results_dir
         self.browsertime_visualmetrics = False
         self.failed_vismets = []
+        self.summarized_results = {}
         if not Path(self._root_results_dir).exists():
             Path(self._root_results_dir).mkdir()
 
@@ -543,6 +553,25 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
         if Path(test_result_dir).exists():
             shutil.rmtree(test_result_dir)
         return test_result_dir
+
+    def detect_base_handler(self):
+        """Returns a handler for the results of the base build of a detect mode.
+
+        Those are kept apart from the results of the build being tested, in
+        their own folder of the results, and are never output as perfherder data.
+        """
+        handler = BrowsertimeResultsHandler(
+            self._config,
+            root_results_dir=str(Path(self._root_results_dir, DETECT_BASE_DIR)),
+        )
+        if self.existing_results is not None:
+            handler.use_existing_results(
+                str(Path(self.existing_results, DETECT_BASE_DIR))
+            )
+        handler.browsertime_visualmetrics = self.browsertime_visualmetrics
+        handler.perfstats = self.perfstats
+        handler.add_browser_meta(self.browser_name, self.browser_version)
+        return handler
 
     def result_dir_for_test_profiling(self, test):
         profiling_dir = Path(self.result_dir_for_test(test), "profiling")
@@ -922,9 +951,9 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
 
                 result_data["files"][filetype][idx] = str(pathlib.Path(*parts[:]))
 
-    def summarize_and_output(self, test_config, tests, test_names):
+    def summarize(self, test_config, tests, test_names):
         """
-        Retrieve, process, and output the browsertime test results (pageload, benchmark,
+        Retrieve, and process the browsertime test results (pageload, benchmark,
         power and custom data).
 
         The Raptor framework either ran a single test - or - an entire suite of tests.
@@ -943,8 +972,10 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
 
         For each test URL that was measured, find the resulting 'browsertime.json' file, and pull
         out the values that we care about.
+
+        Returns the summarized output, and the video jobs for the visual metrics task. Both
+        are None if the results of a test are missing.
         """
-        # summarize the browsertime result data, write to file and output PERFHERDER_DATA
         LOG.info("retrieving browsertime test results")
 
         # video_jobs is populated with video files produced by browsertime, we
@@ -961,7 +992,7 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
                 LOG.info(f"found browsertime results at {bt_res_json}")
             else:
                 LOG.critical(f"unable to find browsertime results at {bt_res_json}")
-                return False
+                return None, None
 
             try:
                 with builtins.open(bt_res_json, encoding="utf8") as f:
@@ -1223,6 +1254,17 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
         )
         output.set_browser_meta(self.browser_name, self.browser_version)
         output.summarize(test_names)
+
+        return output, video_jobs
+
+    def summarize_and_output(self, test_config, tests, test_names):
+        """Summarize the browsertime test results, write them to file and output
+        PERFHERDER_DATA."""
+        output, video_jobs = self.summarize(test_config, tests, test_names)
+        if output is None:
+            return False
+
+        self.summarized_results = output.summarized_results
         success, out_perfdata = output.output(test_names)
 
         if len(self.failed_vismets) > 0:
@@ -1234,7 +1276,7 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
         validate_success = True
         if not self.gecko_profile:
             validate_success = self._validate_treeherder_data(output, out_perfdata)
-            if validate_success and not run_local:
+            if validate_success and not test_config.get("run_local", False):
                 self._detect_xtreme_regressions(output, out_perfdata)
 
         if len(video_jobs) > 0:

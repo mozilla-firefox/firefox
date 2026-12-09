@@ -45,7 +45,8 @@ RUNNER_ARGS = (
     "gecko_profile_features extra_profiler_run etw_profile samply_profile perf_profile "
     "symbols_path host live_sites cold is_release_build debug_mode post_startup_delay "
     "activity intent device_name disable_perf_tuning conditioned_profile "
-    "install_extensions test_bytecode_cache chimera project verbose fission "
+    "install_extensions test_bytecode_cache chimera detect_mode base_binary "
+    "project verbose fission "
     "extra_summary_methods benchmark_repository benchmark_revision benchmark_branch "
     "page_timeout clean screenshot_on_failure power_test simpleperf perfherder_extra_options"
 ).split()
@@ -87,9 +88,11 @@ def run_main(monkeypatch):
         klass_side_effect=None,
         result_dir="does-not-exist",
         xtreme_regressions=None,
+        detect_failures=None,
     ):
         instance = mock.MagicMock()
         instance.results_handler.xtreme_regressions = xtreme_regressions or []
+        instance.results_handler.detect_failures = detect_failures or {}
         instance.results_handler.result_dir.return_value = str(result_dir)
         instance.run_tests.return_value = success
         instance.get_page_timeout_list.return_value = timeouts or []
@@ -247,6 +250,19 @@ def test_main_exits_on_xtreme_regressions(run_main):
     assert r.exit_code == 1
     (error,) = r.log.critical.call_args.args
     assert isinstance(error, raptor_main.XtremeRegressionError)
+    r.view.assert_not_called()
+
+
+def test_main_exits_on_detect_failures(run_main):
+    """Check that main exits with code 1 when a detect mode found regressions."""
+    r = run_main(make_args(), detect_failures={"speedometer3": ["score", "total"]})
+
+    assert r.exit_code == 1
+    (error,) = r.log.critical.call_args.args
+    assert error == (
+        "TEST-UNEXPECTED-FAIL | detect | speedometer3 regressed in 2 "
+        "measurement(s): score, total"
+    )
     r.view.assert_not_called()
 
 

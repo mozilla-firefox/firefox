@@ -1,5 +1,7 @@
 import json
 import sys
+import threading
+from argparse import ArgumentParser, Namespace
 from pathlib import Path
 from unittest import mock
 
@@ -12,7 +14,9 @@ raptor_dir = str(here.parent / "raptor")
 sys.path.insert(0, raptor_dir)
 
 import detect
-from cmdline import DETECT_MODES
+from cmdline import DETECT_MODES, create_parser, verify_options
+from perftest import Perftest
+from results import BrowsertimeResultsHandler
 
 
 class FakeComparison:
@@ -468,6 +472,71 @@ def test_find_failures(min_regressions, expected):
     assert detect.DetectMode().find_failures(comparisons, min_regressions) == expected
 
 
+def verify_detect_options(**options):
+    defaults = {
+        "app": "firefox",
+        "gecko_profile": False,
+        "page_cycles": 1,
+        "page_timeout": 60000,
+        "debug": "True",
+        "chimera": False,
+        "browsertime_video": False,
+        "browsertime_visualmetrics": False,
+        "fission": True,
+        "test_bytecode_cache": False,
+        "webext": False,
+        "extra_prefs": [],
+        "benchmark_repository": None,
+        "benchmark_revision": None,
+        "benchmark_branch": None,
+        "post_startup_delay": None,
+        "power_test": False,
+        "simpleperf": False,
+    }
+    verify_options(ArgumentParser(), Namespace(**{**defaults, **options}))
+
+
+def test_detect_mode_options(tmp_path):
+    binary = tmp_path / "firefox"
+    binary.touch()
+    base_binary = tmp_path / "base" / "firefox"
+    base_binary.parent.mkdir()
+    base_binary.touch()
+
+    verify_detect_options(
+        binary=str(binary), detect_mode="sequence", base_binary=str(base_binary)
+    )
+
+    for options in (
+        # The mode, and the base build go together.
+        {"detect_mode": "sequence", "base_binary": None},
+        {"detect_mode": None, "base_binary": str(base_binary)},
+        {"detect_mode": "sequence", "base_binary": str(tmp_path / "missing")},
+        # The two builds can't share an install directory.
+        {"detect_mode": "sequence", "base_binary": str(binary)},
+        {
+            "detect_mode": "sequence",
+            "base_binary": str(base_binary),
+            "gecko_profile": True,
+        },
+        {
+            "detect_mode": "sequence",
+            "base_binary": str(base_binary),
+            "app": "chrome",
+        },
+    ):
+        with pytest.raises(SystemExit):
+            verify_detect_options(**{"binary": str(binary), **options})
+
+
+def test_detect_mode_has_to_be_known():
+    parser = create_parser()
+    args = parser.parse_args(["--test", "speedometer3", "--detect-mode", "sequence"])
+    assert args.detect_mode == "sequence"
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--test", "speedometer3", "--detect-mode", "unknown"])
+
+
 def test_detect_modes_are_the_ones_of_the_cmdline():
     assert set(detect.MODES) == set(DETECT_MODES)
 
@@ -476,6 +545,243 @@ def test_sequence_mode_runs_the_new_build_first():
     runs = []
     detect.SequenceMode().run({}, ["cmd"], lambda *run: runs.append(run))
     assert runs == [(detect.NEW_BUILD, ["cmd"]), (detect.BASE_BUILD, ["cmd"])]
+
+
+@pytest.fixture
+def detect_browsertime(ConcreteBrowsertime, browsertime_options, tmp_path, monkeypatch):
+    monkeypatch.setenv("MOZ_UPLOAD_DIR", str(tmp_path))
+    with mock.patch("detect.get_detector", return_value=FakeDetector()):
+        return ConcreteBrowsertime(
+            detect_mode="sequence",
+            base_binary="path/to/base",
+            **browsertime_options,
+        )
+
+
+def test_detect_base_command(detect_browsertime, mock_test, tmp_path):
+    cmd = [
+        "node",
+        "browsertime.js",
+        "--firefox.binaryPath",
+        "path/to/new",
+        "--resultDir",
+        "new-results",
+        "--iterations",
+        "5",
+    ]
+    results_root = tmp_path / "browsertime-results"
+    stale_results = results_root / detect.DETECT_BASE_DIR / mock_test["name"]
+    stale_results.mkdir(parents=True)
+
+    base_cmd = detect_browsertime._compose_detect_base_cmd(mock_test, cmd)
+
+    assert base_cmd == [
+        "node",
+        "browsertime.js",
+        "--firefox.binaryPath",
+        "path/to/base",
+        "--resultDir",
+        str(stale_results),
+        "--iterations",
+        "5",
+    ]
+    assert cmd[3] == "path/to/new"
+    assert not stale_results.exists()
+    assert detect_browsertime.results_handler.result_dir_for_test(mock_test) == str(
+        results_root / mock_test["name"]
+    )
+
+
+def test_detect_tests_are_copied_with_what_cannot_be(detect_browsertime):
+    class SupportClass:
+        def __init__(self):
+            self.lock = threading.Lock()
+            self.raw_result = [1]
+
+    test = {"name": "speedometer3", "measure": ["fcp"], "support_class": SupportClass()}
+
+    (base_test,) = detect_browsertime._copy_detect_tests([test])
+
+    assert base_test["measure"] == ["fcp"]
+    assert base_test["measure"] is not test["measure"]
+    assert base_test["support_class"] is not test["support_class"]
+    assert base_test["support_class"].raw_result == [1]
+    assert base_test["support_class"].raw_result is not test["support_class"].raw_result
+    assert base_test["support_class"].lock is test["support_class"].lock
+
+
+@pytest.fixture
+def playback_builds(detect_browsertime, tmp_path):
+    new_dir = tmp_path / "new" / "firefox"
+    base_dir = tmp_path / "base" / "firefox"
+    (new_dir / "distribution").mkdir(parents=True)
+    base_dir.mkdir(parents=True)
+    detect_browsertime.config["binary"] = str(new_dir / "firefox")
+    detect_browsertime.config["base_binary"] = str(base_dir / "firefox")
+    return new_dir / "distribution" / "policies.json", base_dir
+
+
+PLAYBACK_TEST = {"playback": "mitmproxy", "playback_pageset_manifest": "manifest"}
+
+
+def test_detect_base_gets_its_own_playback(
+    detect_browsertime, playback_builds, tmp_path
+):
+    policies, base_dir = playback_builds
+    playback = mock.Mock(policies_dir=str(policies.parent), playback_mode="proxy")
+    base_playback = mock.Mock(upload_dir=str(tmp_path / "upload"))
+
+    with mock.patch("perftest.get_playback", return_value=playback):
+        with mock.patch(
+            "browsertime.base.get_playback", return_value=base_playback
+        ) as get_base_playback:
+            detect_browsertime.start_playback(dict(PLAYBACK_TEST))
+
+    assert get_base_playback.call_args.args[0]["binary"] == str(base_dir / "firefox")
+    assert detect_browsertime.config["binary"] != str(base_dir / "firefox")
+    assert base_playback.upload_dir == str(tmp_path / "upload" / detect.DETECT_BASE_DIR)
+    assert Path(base_playback.upload_dir).is_dir()
+    base_playback.start.assert_called_once()
+
+    with mock.patch.object(Perftest, "run_test_teardown"):
+        detect_browsertime.run_test_teardown({})
+    playback.stop.assert_called_once()
+    base_playback.stop.assert_called_once()
+    assert detect_browsertime.playback is None
+    assert detect_browsertime._detect_base_playback is None
+
+
+def test_detect_base_shares_direct_playback(detect_browsertime, playback_builds):
+    policies, base_dir = playback_builds
+    policies.write_text("certificate on")
+    base_policies = base_dir / "distribution" / "policies.json"
+
+    def stop():
+        policies.write_text("certificate off")
+
+    playback = mock.Mock(
+        policies_dir=str(policies.parent), playback_mode="direct", stop=stop
+    )
+    with mock.patch("perftest.get_playback", return_value=playback):
+        with mock.patch("browsertime.base.get_playback") as get_base_playback:
+            detect_browsertime.start_playback(dict(PLAYBACK_TEST))
+    get_base_playback.assert_not_called()
+    assert base_policies.read_text() == "certificate on"
+
+    with mock.patch.object(Perftest, "run_test_teardown"):
+        detect_browsertime.run_test_teardown({})
+    assert base_policies.read_text() == "certificate off"
+
+
+def test_detect_base_playback_policies_next_to_the_binary_directory(
+    detect_browsertime, tmp_path
+):
+    # On macOS, the binary is in Contents/MacOS and the policies in
+    # Contents/Resources.
+    new_dir = tmp_path / "new" / "Firefox.app" / "Contents"
+    base_dir = tmp_path / "base" / "Firefox.app" / "Contents"
+    detect_browsertime.config["binary"] = str(new_dir / "MacOS" / "firefox")
+    detect_browsertime.config["base_binary"] = str(base_dir / "MacOS" / "firefox")
+    policies_dir = new_dir / "Resources" / "distribution"
+    detect_browsertime.playback = mock.Mock(policies_dir=str(policies_dir))
+
+    assert detect_browsertime._detect_base_playback_policies() == (
+        str(policies_dir / "policies.json"),
+        str(base_dir / "Resources" / "distribution" / "policies.json"),
+    )
+
+
+def test_playback_policies_without_detect_mode(
+    ConcreteBrowsertime, browsertime_options
+):
+    browsertime = ConcreteBrowsertime(**browsertime_options)
+    assert browsertime.detect_mode is None
+    browsertime.playback = mock.Mock(policies_dir="path/to/policies")
+    assert browsertime._detect_base_playback_policies() is None
+
+
+def test_detect_results_are_tagged(detect_browsertime, tmp_path):
+    assert "detect-sequence" in detect_browsertime.results_handler.build_extra_options()
+
+    handler = BrowsertimeResultsHandler(
+        {"app": "firefox"}, root_results_dir=str(tmp_path / "other-results")
+    )
+    assert "detect-sequence" not in handler.build_extra_options()
+
+
+def process_detect_results(browsertime, tests, base_output):
+    base_handler = mock.Mock()
+    base_handler.summarize.return_value = (base_output, [])
+    browsertime.results_handler.detect_base_handler = mock.Mock(
+        return_value=base_handler
+    )
+    with mock.patch.object(Perftest, "process_results", return_value=True):
+        with mock.patch(
+            "detect.base_detect_mode.get_detector", return_value=FakeDetector()
+        ):
+            return browsertime.process_results(tests), base_handler
+
+
+def test_detect_results_are_compared(detect_browsertime, mock_test, tmp_path):
+    detect_browsertime.results_handler.summarized_results = perfherder_data([
+        subtest("fcp", [4, 5, 6])
+    ])
+    base_output = mock.Mock(
+        summarized_results=perfherder_data([subtest("fcp", [1, 2, 3])])
+    )
+    tests = [mock_test]
+
+    with mock.patch(
+        "detect.compare_and_report", wraps=detect.compare_and_report
+    ) as report:
+        success, base_handler = process_detect_results(
+            detect_browsertime, tests, base_output
+        )
+
+    assert success
+    assert report.call_args.kwargs["browser_cycles"] == {mock_test["name"]: 1}
+    assert report.call_args.kwargs["mode"] is detect_browsertime.detect_mode
+    assert report.call_args.kwargs["min_regressions"] == {}
+    assert detect_browsertime.results_handler.detect_failures == {
+        "speedometer3": ["fcp"]
+    }
+    # The base build is processed from its own copy of the tests.
+    base_tests = base_handler.summarize.call_args.args[1]
+    assert base_tests == tests
+    assert base_tests[0] is not tests[0]
+    with (tmp_path / detect.DETECT_COMPARISON_FILE).open() as f:
+        assert json.load(f)["summary"]["regression"] == 1
+
+
+def test_detect_results_fail_from_the_regressions_of_the_test(
+    detect_browsertime, mock_test, tmp_path
+):
+    detect_browsertime.results_handler.summarized_results = perfherder_data([
+        subtest("fcp", [4, 5, 6])
+    ])
+    base_output = mock.Mock(
+        summarized_results=perfherder_data([subtest("fcp", [1, 2, 3])])
+    )
+    mock_test["name"] = "speedometer3"
+    mock_test["detect_min_regressions"] = "2"
+
+    success, _ = process_detect_results(detect_browsertime, [mock_test], base_output)
+
+    assert success
+    assert detect_browsertime.results_handler.detect_failures == {}
+    with (tmp_path / detect.DETECT_COMPARISON_FILE).open() as f:
+        assert json.load(f)["summary"]["regression"] == 1
+
+
+def test_detect_fails_without_base_results(detect_browsertime, mock_test, tmp_path):
+    detect_browsertime.results_handler.summarized_results = perfherder_data([
+        subtest("fcp", [4, 5, 6])
+    ])
+
+    success, _ = process_detect_results(detect_browsertime, [mock_test], None)
+
+    assert not success
+    assert not (tmp_path / detect.DETECT_COMPARISON_FILE).exists()
 
 
 if __name__ == "__main__":

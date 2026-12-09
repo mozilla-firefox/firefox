@@ -12,6 +12,7 @@ from logger.logger import RaptorLogger
 
 LOG = RaptorLogger(component="raptor-detect")
 
+DETECT_BASE_DIR = "detect-base"
 DETECTOR_NAME = "mwu"
 
 COMPARED = "compared"
@@ -27,7 +28,13 @@ BROWSER_CYCLES = "browser cycles"
 # the difference between them is.
 MIN_SAMPLES = 8
 
-# How many measurements of a test have to regress for the run to fail.
+# How many browser cycles the tests that restart the browser run at least on
+# each build in a detect mode. A change of a few percent only gets detected
+# reliably with this many of them.
+DETECT_BROWSER_CYCLES = 20
+
+# How many measurements of a test have to regress for the run to fail. A test
+# sets another number with `detect_min_regressions` in its manifest.
 DETECT_MIN_REGRESSIONS = 1
 
 NEW_BUILD = "new"
@@ -95,8 +102,9 @@ class DetectMode:
     """How a test is run on the builds of a detect mode, and how their results
     are compared.
 
-    A mode has a `name`, which has to be one of the DETECT_MODES of
-    cmdline.py. It's used once it's added to the MODES of detect_mode.py.
+    A mode is picked with --detect-mode by its `name`, which has to be one of
+    the DETECT_MODES of cmdline.py. It's used once it's added to the MODES of
+    detect_mode.py.
     """
 
     name = None

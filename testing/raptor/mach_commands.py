@@ -70,6 +70,7 @@ class RaptorRunner(MozbuildObject):
         self.browsertime_node = kwargs["browsertime_node"]
         self.clean = kwargs["clean"]
         self.screenshot_on_failure = kwargs["screenshot_on_failure"]
+        self.detect_mode = kwargs["detect_mode"]
 
         if Conditions.is_android(self) or kwargs["app"] in ANDROID_BROWSERS:
             self.binary_path = None
@@ -128,6 +129,7 @@ class RaptorRunner(MozbuildObject):
             "mozbuild_path": get_state_dir(),
             "clean": self.clean,
             "screenshot_on_failure": self.screenshot_on_failure,
+            "detect_mode": self.detect_mode,
         }
 
         sys.path.insert(0, str(Path(self.topsrcdir, "tools", "browsertime")))
@@ -254,7 +256,12 @@ class RaptorRunner(MozbuildObject):
 
     def run_mozharness(self):
         sys.path.insert(0, self.mozharness_dir)
-        from mozharness.mozilla.testing.raptor import Raptor
+        if self.detect_mode:
+            from mozharness.mozilla.testing.raptor_multi_build import (
+                RaptorMultiBuild as Raptor,
+            )
+        else:
+            from mozharness.mozilla.testing.raptor import Raptor
 
         raptor_mh = Raptor(
             config=self.args["config"],

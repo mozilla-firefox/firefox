@@ -15,6 +15,7 @@ from urllib.parse import (
 
 from cmdline import GECKO_PROFILER_APPS, TRACE_APPS
 from constants.raptor_tests_constants import YOUTUBE_PLAYBACK_MEASURE
+from detect import DETECT_BROWSER_CYCLES
 from logger.logger import RaptorLogger
 from manifestparser import TestManifest
 from support_class_utils import import_support_class
@@ -538,6 +539,19 @@ def get_raptor_test_list(args, oskey):
             LOG.info(
                 f"setting browser-cycles to {args.browser_cycles} as specified "
                 "on cmd line"
+            )
+        elif getattr(args, "detect_mode", None) and (
+            args.cold or next_test.get("cold")
+        ):
+            next_test["browser_cycles"] = int(
+                next_test.get(
+                    "detect_browser_cycles",
+                    max(int(next_test.get("browser_cycles", 1)), DETECT_BROWSER_CYCLES),
+                )
+            )
+            LOG.info(
+                f"setting browser-cycles to {next_test['browser_cycles']} because "
+                "a detect mode is used"
             )
         elif int(next_test.get("browser_cycles", 1)) > max_browser_cycles:
             next_test["browser_cycles"] = max_browser_cycles

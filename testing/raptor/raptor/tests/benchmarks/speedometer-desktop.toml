@@ -46,6 +46,7 @@ preferences = [
 alert_threshold = 0.5
 subtest_alert_threshold = 2.0
 browser_cycles = 5
+detect_min_regressions = 5
 owner = "Performance Team"
 cold = true
 host_from_parent = false

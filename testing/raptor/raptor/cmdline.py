@@ -223,6 +223,23 @@ def create_parser(mach_interface=False):
         help="Run tests in chimera mode. Each browser cycle will run a cold and warm test.",
     )
     add_arg(
+        "--detect-mode",
+        dest="detect_mode",
+        default=None,
+        choices=DETECT_MODES,
+        help="Run each test on a base build as well as on the build being tested, on "
+        "the same machine, and compare the results of the two with the mozdetect `mwu` "
+        "CI detector. The comparison is written to detect-comparison.json. With "
+        "`sequence`, each test is run on --binary, and then on --base-binary. "
+        "Only available for Firefox desktop.",
+    )
+    add_arg(
+        "--base-binary",
+        dest="base_binary",
+        default=None,
+        help="Path to the Firefox executable to use as the base build of --detect-mode.",
+    )
+    add_arg(
         "--is-release-build",
         dest="is_release_build",
         default=False,
@@ -709,6 +726,24 @@ def verify_options(parser, args):
     if args.app in DESKTOP_APPS:
         if not os.path.isfile(args.binary):
             parser.error("{binary} does not exist!".format(**ctx))
+
+    base_binary = getattr(args, "base_binary", None)
+    if getattr(args, "detect_mode", None):
+        if args.app != FIREFOX:
+            parser.error("--detect-mode is only available for Firefox desktop")
+        if not base_binary:
+            parser.error("--detect-mode requires --base-binary.")
+        if not Path(base_binary).is_file():
+            parser.error(f"The base binary {base_binary} does not exist!")
+        if Path(base_binary).samefile(args.binary):
+            parser.error(
+                "--base-binary is the same binary as --binary. Copy the build "
+                "to another directory to compare it against itself."
+            )
+        if args.gecko_profile:
+            parser.error("--detect-mode cannot be used with --gecko-profile.")
+    elif base_binary:
+        parser.error("--base-binary requires --detect-mode.")
 
     # if geckoProfile specified but running on Chrom[e|ium], not supported
     if args.gecko_profile and args.app in CHROMIUM_DISTROS:

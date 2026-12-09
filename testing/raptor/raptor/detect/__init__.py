@@ -20,6 +20,8 @@ from .base_detect_mode import (
     BASE_BUILD,
     BROWSER_CYCLES,
     COMPARED,
+    DETECT_BASE_DIR,
+    DETECT_BROWSER_CYCLES,
     INCONCLUSIVE,
     NEW_BUILD,
     NO_CHANGE,

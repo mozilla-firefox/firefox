@@ -3474,6 +3474,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 * **benchmark port**: 62763
 * **browser cycles**: 5
 * **cold**: true
+* **detect min regressions**: 5
 * **expected**: pass
 * **expose browser profiler**: true
 * **gather cpuTime**: true
@@ -4632,7 +4633,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 * **gecko profile interval**: 1
 * **gecko profile threads**: GeckoMain,Compositor,Renderer,TaskController,StyleThread
 * **host from parent**: false
-* **link searchfox**: {searchfox}`testing/raptor/raptor/tests/benchmarks/speedometer-desktop.toml#57`
+* **link searchfox**: {searchfox}`testing/raptor/raptor/tests/benchmarks/speedometer-desktop.toml#58`
 * **lower is better**: false
 * **page cycles**: 5
 * **page timeout**: 600000

@@ -9,18 +9,21 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import signal
 import sys
 import tempfile
 from abc import ABCMeta, abstractmethod
-from copy import deepcopy
+from copy import copy, deepcopy
 
+import detect
 import mozcrash
 import mozprocess
 from benchmark import Benchmark
 from cmdline import CHROME_ANDROID_APPS, DESKTOP_APPS, FIREFOX_ANDROID_APPS
 from logger.logger import RaptorLogger
 from manifestparser.util import evaluate_list_from_string
+from mozproxy import get_playback
 from perftest import GECKO_PROFILER_APPS, TRACE_APPS, Perftest
 from results import BrowsertimeResultsHandler
 from utils import bool_from_str, view_gecko_profile_from_raptor
@@ -80,6 +83,17 @@ class Browsertime(Perftest, metaclass=ABCMeta):
 
         # Setup browsertime-specific settings for result parsing
         self.results_handler.browsertime_visualmetrics = self.browsertime_visualmetrics
+
+        self.detect_mode = None
+        self._detect_base_playback = None
+        if self.config.get("detect_mode"):
+            # Fail before running anything if the comparison can't be made.
+            detect.get_detector()
+            self.detect_mode = detect.MODES[self.config["detect_mode"]]()
+            LOG.info(
+                f"Using the {self.detect_mode.name} detect mode, with the base build: "
+                f"{detect.get_build_info(self.config['base_binary'])}"
+            )
 
         # For debugging.
         for k in (
@@ -223,9 +237,16 @@ class Browsertime(Perftest, metaclass=ABCMeta):
         super().run_test_teardown(test)
 
         # If we were using a playback tool, stop it
-        if self.playback is not None:
-            self.playback.stop()
-            self.playback = None
+        try:
+            if self.playback is not None:
+                base_policies = self._detect_base_playback_policies()
+                self.playback.stop()
+                self._copy_detect_base_playback_policies(base_policies)
+                self.playback = None
+        finally:
+            if self._detect_base_playback is not None:
+                self._detect_base_playback.stop()
+                self._detect_base_playback = None
 
         # Stop the benchmark server if we're running a benchmark test
         if self.benchmark:
@@ -615,6 +636,158 @@ class Browsertime(Perftest, metaclass=ABCMeta):
             test.get("support_class").modify_command(cmd, test)
 
         return cmd
+
+    def start_playback(self, test):
+        super().start_playback(test)
+        if not self.detect_mode or not getattr(self.playback, "policies_dir", None):
+            return
+
+        # The playback tool points Firefox at itself, and has it trust its
+        # certificate, with a policies file in the install directory of the
+        # build being tested. The base build is installed elsewhere, and loads
+        # the live sites unless it gets policies of its own.
+        if self.playback.playback_mode == "direct":
+            # The ports to use come from the profile, which the builds share.
+            self._copy_detect_base_playback_policies(
+                self._detect_base_playback_policies()
+            )
+            return
+
+        self._detect_base_playback = get_playback(
+            dict(self.config, binary=self.config["base_binary"])
+        )
+        upload_dir = pathlib.Path(
+            self._detect_base_playback.upload_dir
+            or self._detect_base_playback.mozproxy_dir,
+            detect.DETECT_BASE_DIR,
+        )
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        self._detect_base_playback.upload_dir = str(upload_dir)
+        self._detect_base_playback.start()
+
+    def _detect_base_playback_policies(self):
+        """Returns where the playback tool keeps its policies, and where the
+        base build of a detect mode has to find them, when the two share it.
+
+        :return tuple: The policies file of the build being tested, and the
+            one of the base build. None if there's nothing to copy.
+        """
+        policies_dir = getattr(self.playback, "policies_dir", None)
+        if (
+            not self.detect_mode
+            or not policies_dir
+            or self._detect_base_playback is not None
+        ):
+            return None
+
+        policies = pathlib.Path(policies_dir, "policies.json").absolute()
+        new_dirs = pathlib.Path(self.config["binary"]).absolute().parents
+        base_dirs = pathlib.Path(self.config["base_binary"]).absolute().parents
+        # The policies are under the directory of the binary, or under the one
+        # that holds it on macOS.
+        for new_dir, base_dir in zip(new_dirs, base_dirs):
+            if policies.is_relative_to(new_dir):
+                return str(policies), str(base_dir / policies.relative_to(new_dir))
+        return None
+
+    def _copy_detect_base_playback_policies(self, policies):
+        if policies is None:
+            return
+        source, destination = policies
+        LOG.info(f"Copying the playback policies for the base build: {destination}")
+        pathlib.Path(destination).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, destination)
+
+    def _compose_detect_base_cmd(self, test, cmd):
+        """Returns the browsertime command for the base build of a detect mode.
+
+        It's the command used for the build being tested, with the binary and
+        the result directory swapped for the ones of the base build.
+        """
+        results_handler = self.results_handler.detect_base_handler()
+        results_handler.remove_result_dir_for_test(test)
+
+        base_cmd = list(cmd)
+        for option, value in (
+            ("--firefox.binaryPath", self.config["base_binary"]),
+            ("--resultDir", results_handler.result_dir_for_test(test)),
+        ):
+            base_cmd[base_cmd.index(option) + 1] = value
+        return base_cmd
+
+    @staticmethod
+    def _copy_detect_tests(tests):
+        """Returns a copy of the tests to parse the results of the base build with.
+
+        Parsing results changes the tests, and their support classes, so each
+        of the two builds needs its own. What a support class holds that can't
+        be copied, like the processes it started, is shared by the two.
+        """
+        base_tests = []
+        for test in tests:
+            support_class = test.get("support_class")
+            base_test = deepcopy({
+                key: value for key, value in test.items() if key != "support_class"
+            })
+            if support_class is not None:
+                base_test["support_class"] = copy(support_class)
+                for name, value in vars(support_class).items():
+                    try:
+                        setattr(base_test["support_class"], name, deepcopy(value))
+                    except Exception:
+                        pass
+            base_tests.append(base_test)
+        return base_tests
+
+    def process_results(self, tests):
+        if not self.detect_mode:
+            return super().process_results(tests)
+
+        base_tests = None
+        try:
+            base_tests = self._copy_detect_tests(tests)
+        except Exception as e:
+            LOG.critical(
+                f"TEST-UNEXPECTED-FAIL | detect | failed to copy the tests for the "
+                f"base build: {e}"
+            )
+        success = super().process_results(tests)
+        if base_tests is None:
+            return False
+        try:
+            self._compare_detect_results(base_tests)
+        except Exception as e:
+            LOG.critical(
+                f"TEST-UNEXPECTED-FAIL | detect | failed to compare the builds: {e}"
+            )
+            return False
+        return success
+
+    def _compare_detect_results(self, base_tests):
+        base_output, _ = self.results_handler.detect_base_handler().summarize(
+            self.config, base_tests, self._test_names
+        )
+        if base_output is None or not base_output.summarized_results:
+            raise detect.DetectError("no results were found for the base build")
+        if not self.results_handler.summarized_results:
+            raise detect.DetectError("no results were found for the build being tested")
+
+        self.results_handler.detect_failures = detect.compare_and_report(
+            base_output.summarized_results,
+            self.results_handler.summarized_results,
+            self.artifact_dir,
+            detect.get_build_info(self.config["base_binary"]),
+            detect.get_build_info(self.config["binary"]),
+            browser_cycles={
+                test["name"]: int(test.get("browser_cycles", 1)) for test in base_tests
+            },
+            mode=self.detect_mode,
+            min_regressions={
+                test["name"]: int(test["detect_min_regressions"])
+                for test in base_tests
+                if "detect_min_regressions" in test
+            },
+        )
 
     def _compose_gecko_profiler_cmds(self, test, priority1_options):
         """Modify the command line options for running the gecko profiler
@@ -1175,64 +1348,82 @@ class Browsertime(Perftest, metaclass=ABCMeta):
                 else:
                     cmd.extend(["--android.usbPowerTesting", "true"])
 
-            is_browsertime_process_completed = False
-            browsertime_process_attempt_count = 1
+            def _run_browsertime(browsertime_cmd):
+                is_browsertime_process_completed = False
+                browsertime_process_attempt_count = 1
 
-            while (
-                not is_browsertime_process_completed
-                and browsertime_process_attempt_count <= BROWSERTIME_MAX_ATTEMPTS
-            ):
-                LOG.info(
-                    f"Running browsertime process, attempt {browsertime_process_attempt_count}/{BROWSERTIME_MAX_ATTEMPTS}"
-                )
-                self.browsertime_failure = ""
-                browsertime_mozprocess = mozprocess.run_and_wait(
-                    cmd,
-                    output_line_handler=_create_line_handler(),
-                    env=env,
-                    timeout=proc_timeout,
-                    timeout_handler=timeout_handler,
-                    output_timeout=output_timeout,
-                    output_timeout_handler=output_timeout_handler,
-                    text=False,
-                )
-
-                if self.output_timed_out:
-                    self.get_failure_screenshot()
-                    raise Exception(
-                        f"Browsertime process timed out after waiting {output_timeout} seconds "
-                        "for output"
+                while (
+                    not is_browsertime_process_completed
+                    and browsertime_process_attempt_count <= BROWSERTIME_MAX_ATTEMPTS
+                ):
+                    LOG.info(
+                        f"Running browsertime process, attempt {browsertime_process_attempt_count}/{BROWSERTIME_MAX_ATTEMPTS}"
                     )
-                if self.timed_out:
-                    self.get_failure_screenshot()
-                    raise Exception(
-                        f"Browsertime process timed out after {proc_timeout} seconds"
+                    self.browsertime_failure = ""
+                    browsertime_mozprocess = mozprocess.run_and_wait(
+                        browsertime_cmd,
+                        output_line_handler=_create_line_handler(),
+                        env=env,
+                        timeout=proc_timeout,
+                        timeout_handler=timeout_handler,
+                        output_timeout=output_timeout,
+                        output_timeout_handler=output_timeout_handler,
+                        text=False,
                     )
 
-                if self.browsertime_failure:
-                    self.get_failure_screenshot()
-
-                if self.browsertime_fatal_setup_error:
-                    raise Exception(self.browsertime_fatal_setup_error)
-
-                if browsertime_mozprocess.returncode != 0:
-                    browsertime_process_attempt_count += 1
-
-                    if browsertime_process_attempt_count <= BROWSERTIME_MAX_ATTEMPTS:
-                        self.browsertime_failure = f"Browsertime process exited with code {browsertime_mozprocess.returncode}"
-                        LOG.warning(
-                            f"Browsertime process exited with code "
-                            f"{browsertime_mozprocess.returncode}, retrying..."
-                        )
-                        continue
-                    else:
+                    if self.output_timed_out:
                         self.get_failure_screenshot()
-                        raise Exception(self.browsertime_failure)
+                        raise Exception(
+                            f"Browsertime process timed out after waiting {output_timeout} seconds "
+                            "for output"
+                        )
+                    if self.timed_out:
+                        self.get_failure_screenshot()
+                        raise Exception(
+                            f"Browsertime process timed out after {proc_timeout} seconds"
+                        )
 
-                else:
-                    is_browsertime_process_completed = True
-                    LOG.info("Browsertime process completed successfully")
-                    break
+                    if self.browsertime_failure:
+                        self.get_failure_screenshot()
+
+                    if self.browsertime_fatal_setup_error:
+                        raise Exception(self.browsertime_fatal_setup_error)
+
+                    if browsertime_mozprocess.returncode != 0:
+                        browsertime_process_attempt_count += 1
+
+                        if (
+                            browsertime_process_attempt_count
+                            <= BROWSERTIME_MAX_ATTEMPTS
+                        ):
+                            self.browsertime_failure = f"Browsertime process exited with code {browsertime_mozprocess.returncode}"
+                            LOG.warning(
+                                f"Browsertime process exited with code "
+                                f"{browsertime_mozprocess.returncode}, retrying..."
+                            )
+                            continue
+                        else:
+                            self.get_failure_screenshot()
+                            raise Exception(self.browsertime_failure)
+
+                    else:
+                        is_browsertime_process_completed = True
+                        LOG.info("Browsertime process completed successfully")
+                        break
+
+            def _run_detect_build(build, build_cmd):
+                if build == detect.BASE_BUILD:
+                    build_cmd = self._compose_detect_base_cmd(test, build_cmd)
+                LOG.info(
+                    f"Running the test on the {build} build: "
+                    f"{' '.join([str(c) for c in build_cmd])}"
+                )
+                _run_browsertime(build_cmd)
+
+            if self.detect_mode:
+                self.detect_mode.run(test, cmd, _run_detect_build)
+            else:
+                _run_browsertime(cmd)
 
             # We've run the main browsertime process, now we need to run the
             # browsertime one more time if the profiler wasn't enabled already

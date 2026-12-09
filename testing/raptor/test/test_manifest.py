@@ -295,6 +295,40 @@ def test_get_raptor_test_list_extra_profiler_run_enabled(mock_info, create_args)
 
 
 @patch("logger.logger.RaptorLogger.info")
+@pytest.mark.parametrize(
+    "test, cold, browser_cycles, expected",
+    [
+        ("speedometer3", False, None, 20),
+        # Tests that already run more browser cycles than that keep them.
+        ("amazon", True, None, 25),
+        # The command line still has the last word.
+        ("speedometer3", False, 3, 3),
+        # These don't restart the browser, so there are no cycles to add.
+        ("amazon", False, None, 1),
+        ("sunspider", False, None, 1),
+    ],
+)
+def test_get_raptor_test_list_detect_mode_browser_cycles(
+    mock_info, create_args, test, cold, browser_cycles, expected
+):
+    settings = {
+        "test": test,
+        "cold": cold,
+        "etw_profile": False,
+        "samply_profile": False,
+        "perf_profile": False,
+        "simpleperf": False,
+    }
+    args = create_args(
+        browser_cycles=browser_cycles, detect_mode="sequence", **settings
+    )
+
+    test_list = get_raptor_test_list(args, mozinfo.os)
+    assert len(test_list) == 1
+    assert test_list[0]["browser_cycles"] == expected
+
+
+@patch("logger.logger.RaptorLogger.info")
 def test_get_raptor_test_list_extra_profiler_run_disabled(mock_info, create_args):
     args = create_args(test="amazon", browser_cycles=1)
 

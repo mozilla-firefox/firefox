@@ -1204,6 +1204,19 @@ def test_run_test_retries_then_succeeds(make_bt, make_test_dict, fake_run):
     bt.get_failure_screenshot.assert_not_called()
 
 
+def test_run_test_detect_mode_retries_the_build_that_failed(
+    make_bt, make_test_dict, fake_run
+):
+    """Check that a detect mode runs both builds, and only retries the one that failed."""
+    with mock.patch.object(bt_base.detect, "get_detector"):
+        bt = make_bt(detect_mode="sequence", base_binary="path/to/base")
+    bt.get_failure_screenshot = mock.Mock()
+    bt._compose_detect_base_cmd = mock.Mock(return_value=["base-cmd"])
+    run = fake_run(returncodes=[0, 1, 0])
+    bt.run_test(make_test_dict, TIMEOUT)
+    assert [call["cmd"] == ["base-cmd"] for call in run.calls] == [False, True, True]
+
+
 def test_run_test_gives_up_after_max_attempts(make_bt, make_test_dict, fake_run):
     """Check that run_test raises the browsertime error after the last attempt."""
     bt = make_bt()
