@@ -1,0 +1,21 @@
+# The decoder device reuse pref is only read at startup.
+
+[DEFAULT]
+run-if = ["os == 'win' && mda_gpu"]
+subsuite = "media"
+tags = "media-gpu"
+prefs = [
+  "gfx.direct3d11.reuse-decoder-device-force-enabled=true",
+  "media.ffvpx-hw.enabled=true",
+]
+support-files = [
+  "gizmo.webm",
+  "gizmo.webm^headers^",
+  "gizmo_av1_8bit_420.webm",
+  "gizmo_av1_8bit_420.webm^headers^",
+  "gizmo_av1_10bit_420.webm",
+  "gizmo_av1_10bit_420.webm^headers^",
+]
+
+["test_hw_video_decoding_ffvpx_separate_textures.html"]
+scheme = "https"

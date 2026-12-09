@@ -98,6 +98,7 @@ MOCHITEST_MANIFESTS += [
     "test/mochitest_compat.toml",
     "test/mochitest_eme.toml",
     "test/mochitest_eme_compat.toml",
+    "test/mochitest_hw_ffvpx_d3d11.toml",
     "test/mochitest_media_engine.toml",
     "test/mochitest_media_recorder.toml",
     "test/mochitest_seek.toml",

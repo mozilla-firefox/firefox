@@ -1,0 +1,188 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+<title>Test ffvpx D3D11 hardware decoding into separate textures</title>
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+<link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css"/>
+<script type="application/javascript">
+/**
+ * With the decoder device shared with the compositor, this test checks that
+ * ffvpx D3D11VA decodes VP9 and AV1 into separate textures when
+ * media.ffvpx-hw.d3d11-separate-textures is on, and into a texture array when
+ * it is off. A frame that is decoded from reference frames must be the same
+ * picture in both modes.
+ */
+
+add_task(async function testSeparateTexturesAndTextureArray() {
+  const FILES = [
+    "gizmo.webm",
+    "gizmo_av1_8bit_420.webm",
+    "gizmo_av1_10bit_420.webm",
+  ];
+  const SEPARATE_TEXTURES_DECODER =
+    "ffvpx video decoder - D3D11, separate textures";
+  const TEXTURE_ARRAY_DECODER = "ffvpx video decoder - D3D11, texture array";
+  for (const file of FILES) {
+    const separateTextures = await decodeFrame(file, true);
+    // The decoder uses separate textures only when the GPU driver supports
+    // them for this stream.
+    if (!separateTextures.decoder.startsWith(SEPARATE_TEXTURES_DECODER)) {
+      todo(
+        false,
+        `${file}: the GPU does not support separate textures, decoder '${separateTextures.decoder}'`
+      );
+      continue;
+    }
+    const textureArray = await decodeFrame(file, false);
+    ok(
+      textureArray.decoder.startsWith(TEXTURE_ARRAY_DECODER),
+      `${file}: decoder '${textureArray.decoder}' with the pref off`
+    );
+    comparePictures(file, separateTextures.pixels, textureArray.pixels);
+  }
+});
+
+// Plays the file with the separate textures pref set to the given value,
+// checks the decoder before and after a seek to the middle, and returns the
+// decoder name and the pixels of the frame there. The files only have a
+// keyframe at the start, so that frame is decoded from reference frames.
+async function decodeFrame(file, useSeparateTextures) {
+  const SEPARATE_TEXTURES = "media.ffvpx-hw.d3d11-separate-textures";
+  const MIN_FRAMES_AFTER_SEEK = 5;
+  info(`Testing ${file} with ${SEPARATE_TEXTURES}=${useSeparateTextures}`);
+  await SpecialPowers.pushPrefEnv({
+    set: [[SEPARATE_TEXTURES, useSeparateTextures]],
+  });
+  const video = document.createElement("video");
+  const onError = () =>
+    ok(false, `${file}: video error: ${video.error?.message}`);
+  video.addEventListener("error", onError);
+  document.body.appendChild(video);
+  video.src = file;
+  ok(
+    await video.play().then(
+      () => true,
+      () => false
+    ),
+    "video started playing"
+  );
+  const decoder = await checkDecoder(video);
+
+  video.pause();
+  const seekTime = video.duration / 2;
+  video.currentTime = seekTime;
+  await new Promise(r => video.addEventListener("seeked", r, { once: true }));
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const pixels = getPixels(video);
+  // A paused video releases its decoder, so only check the decoder when it
+  // plays again.
+  const outputAfterSeek = (await getReaderDebugInfo(video))
+    .videoNumSamplesOutputTotal;
+
+  // An ended video is paused and releases its decoder too, so keep it playing.
+  video.loop = true;
+  await video.play();
+  let outputAfterPlay;
+  do {
+    await new Promise(r =>
+      video.addEventListener("timeupdate", r, { once: true })
+    );
+    outputAfterPlay = (await getReaderDebugInfo(video))
+      .videoNumSamplesOutputTotal;
+  } while (outputAfterPlay - outputAfterSeek < MIN_FRAMES_AFTER_SEEK);
+  info(
+    `decoder kept outputting frames after the seek (${outputAfterSeek} -> ${outputAfterPlay})`
+  );
+  is(
+    await checkDecoder(video),
+    decoder,
+    `${file}: same decoder after the seek`
+  );
+
+  await cleanUp(video, onError);
+  return { decoder, pixels };
+}
+
+// Stops and removes the video, so that its decoder shuts down now, and
+// restores the pref that decodeFrame() set.
+async function cleanUp(video, onError) {
+  video.removeEventListener("error", onError);
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+  video.remove();
+  await SpecialPowers.popPrefEnv();
+}
+
+async function getReaderDebugInfo(video) {
+  const debugInfo = await SpecialPowers.wrap(video).mozRequestDebugInfo();
+  return debugInfo.decoder.reader;
+}
+
+// Checks that the GPU process decodes the video with the ffvpx D3D11 decoder
+// in hardware, and returns the decoder name.
+async function checkDecoder(video) {
+  const reader = await getReaderDebugInfo(video);
+  const name = reader.videoDecoderName;
+  ok(
+    name.startsWith("ffvpx video decoder - D3D11") &&
+      name.includes("(GPU remote)"),
+    `Playback running by decoder '${name}'`
+  );
+  ok(reader.videoHardwareAccelerated, "video is hardware accelerated");
+  return name;
+}
+
+function getPixels(video) {
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(video, 0, 0);
+  return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+}
+
+function comparePictures(file, separateTextures, textureArray) {
+  // The two modes can read the picture back in different ways, which can round
+  // some RGB values differently. A wrong reference frame changes large areas.
+  const FUZZY_MAX_DIFF = 4;
+  const FUZZY_MAX_DIFFERENT_RATIO = 0.001;
+  is(
+    separateTextures.length,
+    textureArray.length,
+    `${file}: pictures have the same size`
+  );
+  if (separateTextures.length != textureArray.length) {
+    return;
+  }
+  let totalDiff = 0,
+    maxDiff = 0,
+    different = 0,
+    count = 0;
+  const distinctValues = new Set();
+  for (let i = 0; i < separateTextures.length; i++) {
+    // Skip alpha.
+    if (i % 4 == 3) {
+      continue;
+    }
+    const diff = Math.abs(separateTextures[i] - textureArray[i]);
+    totalDiff += diff;
+    maxDiff = Math.max(maxDiff, diff);
+    if (diff > FUZZY_MAX_DIFF) {
+      different++;
+    }
+    distinctValues.add(separateTextures[i]);
+    count++;
+  }
+  ok(distinctValues.size > 16, `${file}: picture is not blank`);
+  // Both modes run the same decoder on the same bitstream.
+  ok(
+    different <= count * FUZZY_MAX_DIFFERENT_RATIO,
+    `${file}: same picture in both modes (${different} of ${count} values differ by more than ${FUZZY_MAX_DIFF}, mean diff ${totalDiff / count}, max diff ${maxDiff})`
+  );
+}
+</script>
+</head>
+<body>
+</body>
+</html>
