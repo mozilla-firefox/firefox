@@ -7,9 +7,8 @@
  * The pending loader (chat-assistant-loader spinner) is only shown while the
  * assistant is generating AND there is nothing else on screen communicating
  * progress. It is suppressed once an action log is processing (its shimmering
- * label conveys progress), while the auto model is picked (its action log
- * stands in) and once the assistant reply is streaming (its text is visible).
- * It is hidden entirely when the assistant is not generating.
+ * label conveys progress) and once the assistant reply is streaming (its text
+ * is visible). It is hidden entirely when the assistant is not generating.
  */
 add_task(async function test_loader_suppression_across_states() {
   await SpecialPowers.pushPrefEnv({
@@ -120,16 +119,10 @@ add_task(async function test_loader_suppression_across_states() {
 
       Assert.ok(!loader(), "Spinner is hidden once generation finishes");
 
-      // State 5: the auto model is picked -> its action log replaces the
-      // loader, then goes on to list the turn’s steps.
+      // State 5: the auto model is picked -> the spinner shows until the
+      // tool's action log replaces it, which then lists the model as a step.
       const actionCards = () =>
         chatContent.shadowRoot.querySelectorAll("ai-action-result");
-      dispatch({
-        role: "loading",
-        convId: "c1",
-        isDecidingModel: true,
-        content: { body: "" },
-      });
       dispatch({
         role: "user",
         convId: "c1",
@@ -139,15 +132,12 @@ add_task(async function test_loader_suppression_across_states() {
       setGenerating(true);
       await settle();
 
-      const card = actionCards()[1];
-      Assert.ok(card, "An action log shows while the model is picked");
+      Assert.ok(loader(), "The spinner shows while the model is picked");
       Assert.equal(
-        card.wrappedJSObject.labelL10nId,
-        "action-log-deciding-model",
-        "The action log says the model is being picked"
+        actionCards().length,
+        1,
+        "No action log shows while the model is picked"
       );
-      Assert.ok(card.hasAttribute("is-loading"), "The action log is loading");
-      Assert.ok(!loader(), "The action log replaces the spinner");
 
       dispatch({
         role: "tool",
@@ -162,11 +152,9 @@ add_task(async function test_loader_suppression_across_states() {
         },
       });
       await settle();
-      Assert.equal(
-        actionCards()[1],
-        card,
-        "The same action log shows the tool"
-      );
+      const card = actionCards()[1];
+      Assert.ok(card, "The tool's action log shows");
+      Assert.ok(!loader(), "The action log replaces the spinner");
       Assert.equal(
         card.wrappedJSObject.labelL10nId,
         "action-log-getting-open-tabs",

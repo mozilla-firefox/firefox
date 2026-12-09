@@ -109,7 +109,7 @@ describe("Action log model step", () => {
         const { respond } = await engineManager.captureRequest({
           purpose: "chat",
         });
-        await assertPendingIndicator(browser, true);
+        await assertLoaderShows(browser);
         respond("Hello.");
 
         Assert.deepEqual(
@@ -156,7 +156,7 @@ describe("Action log model step", () => {
       }
     });
 
-    it("stops deciding the model when a hidden tool call ends the turn", async () => {
+    it("lists the model Auto picked after a hidden tool call", async () => {
       await typeInSmartbar(browser, "hello");
       await submitSmartbar(browser);
       await engineManager.respondToWithToolCall({
@@ -166,7 +166,7 @@ describe("Action log model step", () => {
       const { respond } = await engineManager.captureRequest({
         purpose: "chat",
       });
-      await assertPendingIndicator(browser, false);
+      await assertLoaderShows(browser);
       respond("Hello.");
 
       Assert.deepEqual(
@@ -174,30 +174,6 @@ describe("Action log model step", () => {
         MODEL_ONLY_ACTION_LOG,
         "The reply still lists the model Auto picked"
       );
-    });
-
-    it("keeps deciding the model after the next prompt dismisses an Undo card", async () => {
-      await typeInSmartbar(browser, "close my tabs");
-      await submitSmartbar(browser);
-      await engineManager.respondTo({ purpose: "chat", response: "Closed." });
-      await getActionLogs(browser, "Closed.");
-
-      // The next prompt dismisses the Undo card and updates the message.
-      const reply = AIWindow.getActiveConversation(win).messages.findLast(
-        m => m.content.body === "Closed."
-      );
-      reply.toolUIData = {
-        uiType: "ai-action-result",
-        properties: { confirmedData: { operationIds: ["close-1"] } },
-      };
-
-      await typeInSmartbar(browser, "hello");
-      await submitSmartbar(browser);
-      const { respond } = await engineManager.captureRequest({
-        purpose: "chat",
-      });
-      await assertPendingIndicator(browser, true);
-      respond("Hello.");
     });
   });
 
@@ -287,7 +263,7 @@ describe("Action log model step", () => {
       const { respond } = await engineManager.captureRequest({
         purpose: "chat",
       });
-      await assertPendingIndicator(browser, false);
+      await assertLoaderShows(browser);
       respond("Hello.");
 
       Assert.deepEqual(
@@ -389,35 +365,19 @@ async function getToolTurnSteps(browser, engineManager, tabModelChoice) {
 }
 
 /**
- * Asserts which pending indicator shows before the model answers.
+ * Waits for the loader to show before the model answers.
  *
  * @param {MozBrowser} browser
- * @param {boolean} isDecidingModel - Whether the "Deciding best model" action
- *   log shows instead of the loader
  */
-async function assertPendingIndicator(browser, isDecidingModel) {
-  await SpecialPowers.spawn(
-    await getAichatBrowser(browser),
-    [isDecidingModel],
-    async expectDeciding => {
-      const shadowRoot = await ContentTaskUtils.waitForCondition(
-        () => content.document.querySelector("ai-chat-content")?.shadowRoot,
-        "The chat content is defined"
-      );
-      await ContentTaskUtils.waitForCondition(
-        () =>
-          !!shadowRoot.querySelector("chat-assistant-loader") !==
-          expectDeciding,
-        "The pending indicator shows"
-      );
-      const actionLog = [...shadowRoot.querySelectorAll("ai-action-result")].at(
-        -1
-      );
-      Assert.equal(
-        actionLog?.wrappedJSObject.labelL10nId === "action-log-deciding-model",
-        expectDeciding,
-        "The action log shows only while Auto picks the model"
-      );
-    }
-  );
+async function assertLoaderShows(browser) {
+  await SpecialPowers.spawn(await getAichatBrowser(browser), [], async () => {
+    const shadowRoot = await ContentTaskUtils.waitForCondition(
+      () => content.document.querySelector("ai-chat-content")?.shadowRoot,
+      "The chat content is defined"
+    );
+    await ContentTaskUtils.waitForCondition(
+      () => shadowRoot.querySelector("chat-assistant-loader"),
+      "The loader shows before the model answers"
+    );
+  });
 }
