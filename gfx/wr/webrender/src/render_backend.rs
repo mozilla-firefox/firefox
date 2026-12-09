@@ -1493,14 +1493,13 @@ impl RenderBackend {
                 None => {},
             }
 
-            let msg = ResultMsg::PublishPipelineInfo(doc.updated_pipeline_info());
-            self.result_tx.send(msg).unwrap();
 
             // Publish the frame
             self.frame_publish_id.advance();
             let msg = ResultMsg::PublishDocument(
                 self.frame_publish_id,
                 document_id,
+                doc.updated_pipeline_info(),
                 rendered_document,
                 pending_update,
             );
@@ -1905,6 +1904,7 @@ impl RenderBackend {
                     let msg_publish = ResultMsg::PublishDocument(
                         self.frame_publish_id,
                         id,
+                        PipelineInfo::default(),
                         RenderedDocument {
                             frame,
                             is_new_scene: true,
