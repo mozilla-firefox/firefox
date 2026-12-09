@@ -51,6 +51,12 @@ var generateActorSpec = function (actorDesc) {
   }
   registeredTypes.get(actorSpec.typeName).actorSpec = actorSpec;
 
+  // Pass an optional boolean for parent process actors
+  // to be allowed to be managed by a target actor whose actor ID prefix
+  // isn't matching the children's front's one.
+  registeredTypes.get(actorSpec.typeName).bypassActorIDCheck =
+    actorDesc.bypassActorIDCheck;
+
   return actorSpec;
 };
 

@@ -329,6 +329,7 @@ types.addActorType = function (name) {
         form = identityWrite(v);
       }
 
+      const parentFront = ctx.marshallPool();
       if (!front) {
         // If front isn't instantiated yet, create one.
         // Try lazy loading front if not already loaded.
@@ -338,7 +339,6 @@ types.addActorType = function (name) {
           lazyLoadFront(name);
         }
 
-        const parentFront = ctx.marshallPool();
         const targetFront = parentFront.isTargetFront
           ? parentFront
           : parentFront.targetFront;
@@ -349,8 +349,21 @@ types.addActorType = function (name) {
         front = new Class(ctx.conn, targetFront, parentFront);
         front.actorID = actorID;
 
-        parentFront.manage(front, form, ctx);
+        parentFront.manage(front, form, ctx, type);
       } else if (form) {
+        // Ensure that each new Front relates to its parent by matching their actor IDs.
+        // Front.manage() will execute similar check, but we can't only do this check from this method
+        // as target scoped actors (like console, inspector,...) aren't going through this protocol.js logic.
+        const prefix = parentFront.actorID.substr(
+          0,
+          parentFront.actorID.lastIndexOf("/")
+        );
+        if (!actorID.startsWith(prefix)) {
+          throw new Error(
+            `Parent front (${parentFront.actorID}) can't manage ${actorID} because of prefix mismatch: ${prefix}`
+          );
+        }
+
         front.form(form, ctx);
       }
 
