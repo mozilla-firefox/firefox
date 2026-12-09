@@ -508,4 +508,41 @@ TEST(AudioSegment, ResampleChunksAcceptsRepresentableSize)
   EXPECT_LE(s.GetDuration(), maxOutputFrames);
 }
 
+// Downsampling must consume every input frame even when the output buffer,
+// sized as ceil(in * outRate / inRate), fills before the resampler's last
+// internal input block. 88200 -> 48000 with 160n + 1 frame chunks hit this.
+TEST(AudioSegment, ResampleChunksConsumesAllInput)
+{
+  const uint32_t channels = 2;
+  const uint32_t inRate = 88200;
+  const uint32_t outRate = 48000;
+  const uint32_t bufferSize = 160;  // speex buffer_size
+  AudioGenerator<AudioDataValue> generator(channels, inRate);
+
+  const uint32_t numRate = 147;  // inRate / GCF(inRate, outRate)
+  // Iterate over every phase of the resampler.
+  for (uint32_t firstFrames = 0; firstFrames < numRate; ++firstFrames) {
+    nsAutoRef<SpeexResamplerState> resampler;
+    uint32_t resamplerChannelCount = 0;
+    uint64_t totalIn = 0;
+    uint64_t totalOut = 0;
+    for (uint32_t frames : {firstFrames, bufferSize + 1}) {
+      AudioSegment segment;
+      generator.Generate(segment, frames);
+      ASSERT_EQ(segment.GetDuration(), frames);
+      ASSERT_EQ(segment.ResampleChunks(resampler, &resamplerChannelCount,
+                                       inRate, outRate),
+                NS_OK);
+      totalIn += frames;
+      totalOut += segment.GetDuration();
+      // A fresh resampler, unconstricted by output buffer size, emits one frame
+      // per output period that starts within the input received so far:
+      // ceil(totalIn * outRate / inRate)
+      EXPECT_EQ(totalOut, (totalIn * outRate + inRate - 1) / inRate)
+          << "first chunk " << firstFrames << ", after " << totalIn
+          << " input frames";
+    }
+  }
+}
+
 }  // namespace audio_segment
