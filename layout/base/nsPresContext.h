@@ -1276,7 +1276,7 @@ class nsPresContext : public nsISupports,
   AutoTArray<TransactionInvalidations, 4> mTransactions;
 
   // text performance metrics
-  mozilla::UniquePtr<gfxTextPerfMetrics> mTextPerf;
+  RefPtr<gfxTextPerfMetrics> mTextPerf;
 
   mozilla::UniquePtr<gfxMissingFontRecorder> mMissingFonts;
 

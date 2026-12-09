@@ -468,6 +468,8 @@ class gfxFontCache final
 
 class gfxTextPerfMetrics {
  public:
+  NS_INLINE_DECL_THREADSAFE_REFCOUNTING(gfxTextPerfMetrics)
+
   struct TextCounts {
     uint32_t numContentTextRuns;
     uint32_t numChromeTextRuns;
@@ -484,15 +486,15 @@ class gfxTextPerfMetrics {
     uint32_t genericLookups;
   };
 
-  uint32_t reflowCount;
+  uint32_t reflowCount = 0;
 
   // counts per reflow operation
-  TextCounts current;
+  TextCounts current = {0};
 
   // totals for the lifetime of a document
-  TextCounts cumulative;
+  TextCounts cumulative = {0};
 
-  gfxTextPerfMetrics() { memset(this, 0, sizeof(gfxTextPerfMetrics)); }
+  gfxTextPerfMetrics() = default;
 
   // add current totals to cumulative ones
   void Accumulate() {
@@ -516,6 +518,9 @@ class gfxTextPerfMetrics {
     cumulative.genericLookups += current.genericLookups;
     memset(&current, 0, sizeof(current));
   }
+
+ private:
+  ~gfxTextPerfMetrics() = default;
 };
 
 namespace mozilla {
