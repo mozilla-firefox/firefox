@@ -43,7 +43,7 @@ add_setup(async function () {
 async function captureFollowUpRequest(mockEngineManager, browser) {
   const inputCta = browser.contentDocument
     .querySelector("ai-window")
-    .shadowRoot.querySelector("#ai-window-smartbar input-cta");
+    .smartbar.querySelector("input-cta");
   return Promise.race([
     mockEngineManager.captureRequest({ purpose: "chat" }),
     BrowserTestUtils.waitForMutationCondition(
@@ -695,7 +695,7 @@ async function confirmTabGroup(aichatBrowser, { chatTab = null } = {}) {
   if (chatTab) {
     const inputCta = chatTab.linkedBrowser.contentDocument
       .querySelector("ai-window")
-      .shadowRoot.querySelector("#ai-window-smartbar input-cta");
+      .smartbar.querySelector("input-cta");
     await BrowserTestUtils.waitForMutationCondition(
       inputCta,
       { attributeFilter: ["action"] },

@@ -9,7 +9,7 @@ async function getSelectionStart(browser) {
   return SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar to be rendered"
     );
     return smartbar.inputField.selectionStart;
@@ -61,7 +61,7 @@ add_task(async function test_smartbar_keyboard_horizontal_arrows() {
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar to be rendered"
     );
     smartbar.inputField.setSelectionRange(0, 0);
@@ -87,7 +87,7 @@ add_task(async function test_smartbar_keyboard_vertical_arrows() {
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar to be rendered"
     );
 
@@ -123,7 +123,7 @@ add_task(async function test_smartbar_sidebar_keyboard_horizontal_arrows() {
   await SpecialPowers.spawn(sidebarBrowser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement?.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement?.smartbar,
       "Sidebar smartbar should be loaded"
     );
     smartbar.inputField.setSelectionRange(0, 0);
@@ -152,7 +152,7 @@ add_task(async function test_smartbar_sidebar_keyboard_vertical_arrows() {
   await SpecialPowers.spawn(sidebarBrowser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement?.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement?.smartbar,
       "Sidebar smartbar should be loaded"
     );
 
@@ -195,7 +195,7 @@ add_task(async function test_input_cta_dropdown_keeps_suggestions_open() {
     async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
       const smartbar = await ContentTaskUtils.waitForCondition(
-        () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+        () => aiWindowElement.smartbar,
         "Wait for Smartbar"
       );
       const inputCta = smartbar.querySelector("input-cta");
@@ -246,9 +246,7 @@ add_task(async function test_smartbar_tab_from_last_result_to_action_button() {
   // Pre-select the last suggestion so a single Tab triggers the transition.
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     // Land on the very last selectable element (which may be a menu
     // button within the last row, not the row content), so Tab hits
     // the cycle boundary.
@@ -260,9 +258,7 @@ add_task(async function test_smartbar_tab_from_last_result_to_action_button() {
 
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     Assert.ok(
       smartbar.hasAttribute("open"),
       "Suggestions view should stay open when focus moves to action buttons"
@@ -290,9 +286,7 @@ add_task(
     // Move focus to the last action button (input-cta) with view open.
     await SpecialPowers.spawn(browser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.shadowRoot.querySelector(
-        "#ai-window-smartbar"
-      );
+      const smartbar = aiWindowElement.smartbar;
       smartbar.focusLastActionButton();
     });
 
@@ -302,9 +296,7 @@ add_task(
     for (let i = 0; i < 5; i++) {
       const wrapped = await SpecialPowers.spawn(browser, [], async () => {
         const aiWindowElement = content.document.querySelector("ai-window");
-        const smartbar = aiWindowElement.shadowRoot.querySelector(
-          "#ai-window-smartbar"
-        );
+        const smartbar = aiWindowElement.smartbar;
         return smartbar.view.selectedRowIndex === 0;
       });
       if (wrapped) {
@@ -315,9 +307,7 @@ add_task(
 
     await SpecialPowers.spawn(browser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.shadowRoot.querySelector(
-        "#ai-window-smartbar"
-      );
+      const smartbar = aiWindowElement.smartbar;
       Assert.equal(
         smartbar.view.selectedRowIndex,
         0,
@@ -344,9 +334,7 @@ add_task(
 
     await SpecialPowers.spawn(browser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.shadowRoot.querySelector(
-        "#ai-window-smartbar"
-      );
+      const smartbar = aiWindowElement.smartbar;
       smartbar.focusFirstActionButton();
     });
 
@@ -358,9 +346,7 @@ add_task(
 
     await SpecialPowers.spawn(browser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.shadowRoot.querySelector(
-        "#ai-window-smartbar"
-      );
+      const smartbar = aiWindowElement.smartbar;
       const lastIndex = smartbar.view.visibleRowCount - 1;
       await ContentTaskUtils.waitForCondition(
         () => smartbar.view.selectedRowIndex === lastIndex,
@@ -386,9 +372,7 @@ add_task(async function test_smartbar_tab_skips_disabled_first_action_button() {
 
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     // Disable the first button so Tab should skip past it.
     smartbar.querySelector("context-icon-button").disabled = true;
     // Land on the very last selectable element (which may be a menu
@@ -420,7 +404,7 @@ add_task(async function test_smartbar_shift_tab_preserves_context_chips() {
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar to be rendered"
     );
     smartbar.addContextMention({
@@ -446,9 +430,7 @@ add_task(async function test_smartbar_shift_tab_preserves_context_chips() {
 
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const chipContainer = smartbar.querySelector(
       ".smartbar-context-chips-header"
     );
@@ -474,9 +456,7 @@ add_task(
     // Pre-select the first suggestion so Shift+Tab triggers the wrap.
     await SpecialPowers.spawn(browser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.shadowRoot.querySelector(
-        "#ai-window-smartbar"
-      );
+      const smartbar = aiWindowElement.smartbar;
       smartbar.view.selectedRowIndex = 0;
     });
 
@@ -507,9 +487,7 @@ add_task(async function test_smartbar_escape_from_action_button_closes_view() {
   // Move focus to the first action button with view open.
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     smartbar.focusFirstActionButton();
   });
 
@@ -517,9 +495,7 @@ add_task(async function test_smartbar_escape_from_action_button_closes_view() {
 
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     await ContentTaskUtils.waitForCondition(
       () => !smartbar.hasAttribute("open"),
       "Escape from an action button should close the suggestions view"
@@ -544,9 +520,7 @@ add_task(
 
     await SpecialPowers.spawn(browser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.shadowRoot.querySelector(
-        "#ai-window-smartbar"
-      );
+      const smartbar = aiWindowElement.smartbar;
 
       // Stub the view to claim SPACE should activate the selected element.
       // This isolates SmartbarInput's _on_beforeinput from result-menu wiring.

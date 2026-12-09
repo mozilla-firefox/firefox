@@ -30,9 +30,7 @@ add_task(async function test_smartbar_selection_does_not_show_smart_cursor() {
   const spy = sinon.spy(GenAI, "handleShortcutsMessage");
 
   await SpecialPowers.spawn(browser, [], async () => {
-    const smartbar = content.document
-      .querySelector("ai-window")
-      .shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = content.document.querySelector("ai-window").smartbar;
     const input =
       smartbar.inputField.shadowRoot.querySelector("[contenteditable]");
     const y = input.getBoundingClientRect().height / 2;

@@ -36,7 +36,7 @@ async function focusSmartbar(browser, how) {
   return SpecialPowers.spawn(browser, [how], async focusMethod => {
     const aiWindowElement = content.document.querySelector("ai-window");
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar to be rendered"
     );
     const background = smartbar.querySelector(".urlbar-background");
@@ -104,7 +104,7 @@ async function getAutoFocusOutline(browser) {
   return SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar to be rendered"
     );
     await ContentTaskUtils.waitForCondition(
@@ -136,9 +136,7 @@ add_setup(async function () {
  */
 async function resetSmartbar() {
   await SpecialPowers.spawn(browser, [], async () => {
-    const smartbar = content.document
-      .querySelector("ai-window")
-      .shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = content.document.querySelector("ai-window").smartbar;
     smartbar.unsuppressStartQuery();
     smartbar.view.close();
     smartbar.inputField.blur();
@@ -198,9 +196,7 @@ add_task(async function test_smartbar_ring_hidden_when_tabbing_to_button() {
 
   const outlineOnButton = await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     EventUtils.synthesizeKey("KEY_Tab", {}, content);
     await ContentTaskUtils.waitForCondition(
       () =>
@@ -233,9 +229,7 @@ add_task(async function test_smartbar_ring_while_view_open_until_arrowing() {
 
   const result = await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const background = smartbar.querySelector(".urlbar-background");
     const state = () => {
       const style = content.getComputedStyle(background);
@@ -320,9 +314,7 @@ add_task(async function test_smartbar_ring_on_click() {
       [suppressQueries],
       async suppress => {
         const aiWindowElement = content.document.querySelector("ai-window");
-        const smartbar = aiWindowElement.shadowRoot.querySelector(
-          "#ai-window-smartbar"
-        );
+        const smartbar = aiWindowElement.smartbar;
         const background = smartbar.querySelector(".urlbar-background");
         const outlineOf = () => {
           const style = content.getComputedStyle(background);
@@ -386,7 +378,7 @@ add_task(async function test_smartbar_contrast_indicator_on_any_focus() {
     await SpecialPowers.spawn(browser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
       const smartbar = await ContentTaskUtils.waitForCondition(
-        () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+        () => aiWindowElement.smartbar,
         "Wait for Smartbar to be rendered"
       );
       const probe = content.document.createElement("div");
@@ -462,9 +454,7 @@ add_task(async function test_smartbar_action_buttons_keep_view_open() {
 
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
 
     const buttonHosts = [
       smartbar.querySelector("context-icon-button"),
@@ -533,7 +523,7 @@ add_task(async function test_smartbar_button_container_click_no_focus() {
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar to be rendered"
     );
 
@@ -608,10 +598,7 @@ add_task(async function test_smartbar_autofocus_can_be_disabled() {
     [],
     async () => {
       const smartbar = await ContentTaskUtils.waitForCondition(
-        () =>
-          content.document
-            .querySelector("ai-window")
-            ?.shadowRoot?.querySelector("#ai-window-smartbar"),
+        () => content.document.querySelector("ai-window")?.smartbar,
         "Wait for Smartbar to be rendered"
       );
       return smartbar.focused;

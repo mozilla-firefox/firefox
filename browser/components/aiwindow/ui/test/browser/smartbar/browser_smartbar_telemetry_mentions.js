@@ -124,7 +124,7 @@ describe("Smartbar mention telemetry", () => {
       await SpecialPowers.spawn(browser, [], async () => {
         const editor = content.document
           .querySelector("ai-window")
-          .shadowRoot.querySelector("#ai-window-smartbar moz-multiline-editor");
+          .smartbar.querySelector("moz-multiline-editor");
         await ContentTaskUtils.waitForMutationCondition(
           editor.shadowRoot,
           { childList: true, subtree: true },

@@ -114,9 +114,7 @@ add_task(async function test_mentions_insert_on_click() {
   await typeInSmartbar(browser, "@");
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const panelList = smartbar.querySelector("smartwindow-panel-list");
     const panel = panelList.shadowRoot.querySelector("panel-list");
 
@@ -183,9 +181,7 @@ add_task(async function test_panel_shows_unified_group() {
 
   const groupInfo = await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const panelList = smartbar.querySelector("smartwindow-panel-list");
     const panel = panelList.shadowRoot.querySelector("panel-list");
 
@@ -252,9 +248,7 @@ add_task(async function test_deduplication_by_url() {
 
   const itemInfo = await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const panelList = smartbar.querySelector("smartwindow-panel-list");
     const items = panelList.groups[0]?.items || [];
 
@@ -321,9 +315,7 @@ add_task(async function test_maxResults_total_limit() {
 
   const itemInfo = await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const panelList = smartbar.querySelector("smartwindow-panel-list");
     const groups = panelList.groups;
 
@@ -359,7 +351,7 @@ add_task(async function test_mentions_filter_letter_reaches_editor() {
   // item by the first letter of its label would swallow this keystroke.
   let state = await SpecialPowers.spawn(browser, [], async () => {
     const aiWindow = content.document.querySelector("ai-window");
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = aiWindow.smartbar;
     const panel = smartbar
       .querySelector("smartwindow-panel-list")
       .shadowRoot.querySelector("panel-list");
@@ -414,9 +406,7 @@ add_task(async function test_mentions_shows_tab_groups_section() {
 
   const info = await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const panelList = smartbar.querySelector("smartwindow-panel-list");
     const shadow = panelList.shadowRoot;
 
@@ -486,9 +476,7 @@ add_task(async function test_tab_group_inline_mention_carries_color() {
 
   const mentions = await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const editor = smartbar.querySelector("moz-multiline-editor");
 
     editor.value = "summarize ";
@@ -539,9 +527,7 @@ add_task(async function test_tab_group_inline_mention_renders_icon() {
 
   const chip = await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const editor = smartbar.querySelector("moz-multiline-editor");
 
     editor.value = "summarize ";
@@ -620,9 +606,7 @@ add_task(async function test_selecting_tab_group_inserts_inline_mention() {
     [group.id],
     async groupId => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.shadowRoot.querySelector(
-        "#ai-window-smartbar"
-      );
+      const smartbar = aiWindowElement.smartbar;
       const panelList = smartbar.querySelector("smartwindow-panel-list");
       const shadow = panelList.shadowRoot;
 

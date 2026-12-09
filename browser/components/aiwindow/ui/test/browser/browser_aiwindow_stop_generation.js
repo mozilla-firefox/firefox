@@ -24,9 +24,7 @@ PromiseTestUtils.allowMatchingRejectionsGlobally(
 async function waitForStopButton(browser) {
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const inputCta = smartbar.querySelector("input-cta");
     await ContentTaskUtils.waitForCondition(
       () => inputCta.getAttribute("action") == "stop",
@@ -48,9 +46,7 @@ add_task(async function test_stop_button_appears_during_generation() {
 
     const action = await SpecialPowers.spawn(browser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.shadowRoot.querySelector(
-        "#ai-window-smartbar"
-      );
+      const smartbar = aiWindowElement.smartbar;
       return smartbar.querySelector("input-cta").getAttribute("action");
     });
 
@@ -80,9 +76,7 @@ add_task(async function test_stop_button_stops_generation() {
     // Stop button should disappear and CTA should be restored.
     const stopButtonGone = await SpecialPowers.spawn(browser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.shadowRoot.querySelector(
-        "#ai-window-smartbar"
-      );
+      const smartbar = aiWindowElement.smartbar;
       const inputCta = smartbar.querySelector("input-cta");
       await ContentTaskUtils.waitForCondition(
         () => inputCta.getAttribute("action") != "stop",
@@ -144,9 +138,7 @@ add_task(
 
       const action = await SpecialPowers.spawn(browser, [], async () => {
         const aiWindowElement = content.document.querySelector("ai-window");
-        const smartbar = aiWindowElement.shadowRoot.querySelector(
-          "#ai-window-smartbar"
-        );
+        const smartbar = aiWindowElement.smartbar;
         const inputCta = smartbar.querySelector("input-cta");
         await ContentTaskUtils.waitForMutationCondition(
           inputCta,

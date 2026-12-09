@@ -129,9 +129,7 @@ add_task(async function test_classic_mode_smartbar_toggle_button() {
       "Toggle button should be visible in Classic Window"
     );
 
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     Assert.ok(smartbar?.hidden, "Smartbar should be hidden in Classic Window");
 
     button.click();
@@ -150,9 +148,7 @@ add_task(async function test_classic_mode_smartbar_toggle_button() {
       "ai-window element should still be visible after toggling back to Smart Window"
     );
 
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     await ContentTaskUtils.waitForCondition(
       () => smartbar && !smartbar.hidden,
       "Smartbar should be visible after toggling back to Smart Window"

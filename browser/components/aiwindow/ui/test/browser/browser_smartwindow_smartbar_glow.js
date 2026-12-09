@@ -29,7 +29,7 @@ describe("smartbar-glow", () => {
     await SpecialPowers.spawn(aiWin.gBrowser.selectedBrowser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
       const smartbar = await ContentTaskUtils.waitForCondition(
-        () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+        () => aiWindowElement.smartbar,
         "Wait for Smartbar to be rendered"
       );
 
@@ -61,7 +61,7 @@ describe("smartbar-glow", () => {
     await SpecialPowers.spawn(aiWin.gBrowser.selectedBrowser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
       const smartbar = await ContentTaskUtils.waitForCondition(
-        () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+        () => aiWindowElement.smartbar,
         "Wait for Smartbar to be rendered"
       );
       const glow = smartbar.querySelector("smartwindow-smartbar-glow");

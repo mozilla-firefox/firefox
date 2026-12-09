@@ -26,9 +26,7 @@ async function getChatHeaderMenuRoot(aiWindow) {
 }
 
 async function getSmartbarCta(aiWindow) {
-  const inputCta = aiWindow.shadowRoot
-    .querySelector("#ai-window-smartbar")
-    .querySelector("input-cta");
+  const inputCta = aiWindow.smartbar.querySelector("input-cta");
   const mozButton = await TestUtils.waitForCondition(
     () => inputCta.shadowRoot.querySelector("moz-button"),
     "Wait for the CTA button"

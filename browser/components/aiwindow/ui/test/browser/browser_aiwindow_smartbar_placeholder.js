@@ -33,10 +33,9 @@ async function assertSmartbarHasPlaceholderAnimation(
     browser,
     [shouldAnimatePlaceholder],
     async shouldAnimate => {
-      const smartbarEditor = ContentTaskUtils.querySelectorDeep(
-        content.document,
-        "#ai-window-smartbar moz-multiline-editor"
-      );
+      const smartbarEditor = content.document
+        .querySelector("ai-window")
+        .smartbar.querySelector("moz-multiline-editor");
       Assert.equal(
         smartbarEditor.showPlaceholderAnimation,
         shouldAnimate,

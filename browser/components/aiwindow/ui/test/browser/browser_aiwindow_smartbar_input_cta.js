@@ -183,10 +183,7 @@ add_task(async function test_smartbar_manual_pick_locks_through_typing() {
 
   // Continued typing must not override the locked choice with the live guess.
   await typeInSmartbar(browser, " please");
-  const smartbar = BrowserTestUtils.querySelectorDeep(
-    browser.contentDocument,
-    "#ai-window-smartbar"
-  );
+  const smartbar = browser.contentDocument.querySelector("ai-window").smartbar;
   Assert.equal(
     smartbar.smartbarAction,
     "search",
@@ -224,10 +221,7 @@ add_task(async function test_smartbar_go_guardrail() {
 
   // "Go" is blocked while the text isn't URL-shaped: the primary button is
   // inert and submitting does nothing.
-  const smartbar = BrowserTestUtils.querySelectorDeep(
-    browser.contentDocument,
-    "#ai-window-smartbar"
-  );
+  const smartbar = browser.contentDocument.querySelector("ai-window").smartbar;
   const inputCta = smartbar.querySelector("input-cta");
   await BrowserTestUtils.waitForMutationCondition(
     inputCta,
@@ -259,10 +253,7 @@ add_task(async function test_smartbar_cta_intent() {
   const win = await openAIWindow();
   const browser = win.gBrowser.selectedBrowser;
 
-  const smartbar = BrowserTestUtils.querySelectorDeep(
-    browser.contentDocument,
-    "#ai-window-smartbar"
-  );
+  const smartbar = browser.contentDocument.querySelector("ai-window").smartbar;
   const inputCta = smartbar.querySelector("input-cta");
   const TEST_QUERIES = [
     { query: "Search for weather", expectedAction: "search" },
@@ -460,10 +451,7 @@ add_task(async function test_smartbar_selected_row_overrides_locked_action() {
 
   await stubLoadURL(browser, { captureURL: true });
 
-  const smartbar = BrowserTestUtils.querySelectorDeep(
-    browser.contentDocument,
-    "#ai-window-smartbar"
-  );
+  const smartbar = browser.contentDocument.querySelector("ai-window").smartbar;
 
   const rowIndex = await TestUtils.waitForCondition(() => {
     const rows = [...smartbar.querySelectorAll(".urlbarView-row")];

@@ -68,7 +68,7 @@ async function dispatchSmartbarCommit(browser, value, action) {
     const aiWindowElement = content.document.querySelector("ai-window");
 
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar to be rendered"
     );
     const commitEvent = new content.CustomEvent("smartbar-commit", {
@@ -110,9 +110,7 @@ add_task(
       [],
       async () => {
         const aiWindowElement = content.document.querySelector("ai-window");
-        const smartbar = aiWindowElement.shadowRoot.querySelector(
-          "#ai-window-smartbar"
-        );
+        const smartbar = aiWindowElement.smartbar;
         return smartbar.smartbarAction;
       }
     );
@@ -167,9 +165,7 @@ add_task(async function test_smartbar_click_on_suggestion_is_registered() {
     // `browser.contentWindow`.
     const aiWindowElement =
       browser.contentWindow.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const pickElementStub = sb.stub(smartbar, "pickElement");
     const firstSuggestion = smartbar.querySelector(".urlbarView-row");
 
@@ -204,9 +200,7 @@ add_task(async function test_smartbar_click_on_suggestion_navigates() {
 
     const aiWindowElement =
       browser.contentWindow.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const loadURLStub = sb
       .stub(smartbar.parentController, "loadURL")
       .returns({});
@@ -262,9 +256,7 @@ add_task(
           "chrome://browser/content/urlbar/UrlbarShared.mjs"
         );
         const aiWindowElement = content.document.querySelector("ai-window");
-        const smartbar = aiWindowElement.shadowRoot.querySelector(
-          "#ai-window-smartbar"
-        );
+        const smartbar = aiWindowElement.smartbar;
 
         const urlRow = await ContentTaskUtils.waitForCondition(() => {
           for (const row of smartbar.querySelectorAll(".urlbarView-row")) {
@@ -333,9 +325,7 @@ add_task(async function test_smartbar_enter_in_chat_mode_commits_chat() {
 
     const committedAction = await SpecialPowers.spawn(browser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.shadowRoot.querySelector(
-        "#ai-window-smartbar"
-      );
+      const smartbar = aiWindowElement.smartbar;
 
       let action = null;
       content.document.addEventListener(
@@ -393,9 +383,7 @@ add_task(
 
       const viewIsOpen = await SpecialPowers.spawn(browser, [], async () => {
         const aiWindowElement = content.document.querySelector("ai-window");
-        const smartbar = aiWindowElement.shadowRoot.querySelector(
-          "#ai-window-smartbar"
-        );
+        const smartbar = aiWindowElement.smartbar;
         return smartbar.view.isOpen;
       });
 
@@ -427,9 +415,7 @@ add_task(
 
       const viewIsOpen = await SpecialPowers.spawn(browser, [], async () => {
         const aiWindowElement = content.document.querySelector("ai-window");
-        const smartbar = aiWindowElement.shadowRoot.querySelector(
-          "#ai-window-smartbar"
-        );
+        const smartbar = aiWindowElement.smartbar;
         smartbar.inputField.blur();
         smartbar.dispatchEvent(
           new content.MouseEvent("mousedown", { bubbles: true })
@@ -511,9 +497,7 @@ add_task(
       browser,
       [FIREFOX_SUGGEST_LABEL],
       async groupLabel => {
-        const smartbar = content.document
-          .querySelector("ai-window")
-          .shadowRoot.querySelector("#ai-window-smartbar");
+        const smartbar = content.document.querySelector("ai-window").smartbar;
         // Wait for the history results
         await ContentTaskUtils.waitForCondition(
           () =>
@@ -555,9 +539,7 @@ async function assertSmartbarSuggestionsVisible(
 ) {
   const contentWindow = browser.contentWindow;
   const aiWindowElement = contentWindow.document.querySelector("ai-window");
-  const smartbarElement = aiWindowElement.shadowRoot.querySelector(
-    "#ai-window-smartbar"
-  );
+  const smartbarElement = aiWindowElement.smartbar;
   const urlbarView = smartbarElement.querySelector(".urlbarView");
 
   Assert.equal(

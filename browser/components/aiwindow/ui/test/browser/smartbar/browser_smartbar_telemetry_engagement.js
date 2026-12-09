@@ -70,9 +70,7 @@ describe("Smartbar engagement telemetry", () => {
         browser,
         [UrlbarShared.RESULT_TYPE.SEARCH],
         async searchResultType => {
-          const smartbar = content.document
-            .querySelector("ai-window")
-            .shadowRoot.querySelector("#ai-window-smartbar");
+          const smartbar = content.document.querySelector("ai-window").smartbar;
           const fallbackRow = await ContentTaskUtils.waitForCondition(
             () =>
               [...smartbar.querySelectorAll(".urlbarView-row")].find(

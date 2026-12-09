@@ -985,7 +985,7 @@ export const AIWindowTestUtils = {
     await SpecialPowers.spawn(browser, [value, action], async (val, act) => {
       const aiWindowElement = content.document.querySelector("ai-window");
       const smartbar = await ContentTaskUtils.waitForCondition(
-        () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+        () => aiWindowElement.smartbar,
         "Wait for Smartbar to be rendered"
       );
       const commitEvent = new content.CustomEvent("smartbar-commit", {
@@ -1019,7 +1019,7 @@ export const AIWindowTestUtils = {
     await SpecialPowers.spawn(sidebarBrowser, [message], async msg => {
       const aiWindowElement = content.document.querySelector("ai-window");
       const smartbar = await ContentTaskUtils.waitForCondition(
-        () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+        () => aiWindowElement.smartbar,
         `${msg}: wait for Smartbar`
       );
       // Smartbar lives in ai-window's shadow root, so document.activeElement
@@ -1103,9 +1103,9 @@ export const AIWindowTestUtils = {
       await ContentTaskUtils.waitForMutationCondition(
         aiWindow.shadowRoot,
         { childList: true, subtree: true },
-        () => aiWindow.shadowRoot.querySelector("#ai-window-smartbar")
+        () => aiWindow.smartbar
       );
-      const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+      const smartbar = aiWindow.smartbar;
       const inputCta = smartbar.querySelector("input-cta");
       const mozButton = inputCta.shadowRoot.querySelector("moz-button");
 
@@ -1141,9 +1141,9 @@ export const AIWindowTestUtils = {
       await ContentTaskUtils.waitForMutationCondition(
         aiWindow.shadowRoot,
         { childList: true, subtree: true },
-        () => aiWindow.shadowRoot.querySelector("#ai-window-smartbar")
+        () => aiWindow.smartbar
       );
-      const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+      const smartbar = aiWindow.smartbar;
       await ContentTaskUtils.waitForCondition(
         () => smartbar.smartbarAction === action,
         `Wait for smartbar action to be "${action}"`

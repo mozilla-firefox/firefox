@@ -69,9 +69,7 @@ add_task(async function test_mentions_insert_from_context_button() {
 
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const contextButton = smartbar.querySelector("context-icon-button");
     const button = contextButton.shadowRoot.querySelector("moz-button");
     button.click();
@@ -117,9 +115,7 @@ add_task(async function test_tab_group_selection_from_context_button() {
 
   const chip = await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const contextButton = smartbar.querySelector("context-icon-button");
     contextButton.shadowRoot.querySelector("moz-button").click();
 
@@ -171,9 +167,7 @@ add_task(async function test_default_context_chip_sidebar_mode() {
 
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     // TODO (Bug 2017728): Update this test to open the sidebar via AIWindowUI.openSidebar()
     smartbar.isSidebarMode = true;
 
@@ -206,9 +200,7 @@ add_task(async function test_no_default_context_chip_fullpage_mode() {
 
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
 
     const chipContainer = smartbar.querySelector(
       ".smartbar-context-chips-header"
@@ -229,9 +221,7 @@ add_task(async function test_context_mentions_added_smartbar_header_fullpage() {
 
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const contextButton = smartbar.querySelector("context-icon-button");
     const button = contextButton.shadowRoot.querySelector("moz-button");
     button.click();
@@ -268,7 +258,7 @@ add_task(async function test_context_mentions_added_smartbar_header_sidebar() {
   await SpecialPowers.spawn(sidebarBrowser, [], async () => {
     const smartbar = await ContentTaskUtils.waitForCondition(() => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      return aiWindowElement?.shadowRoot?.querySelector("#ai-window-smartbar");
+      return aiWindowElement?.smartbar;
     }, "Sidebar smartbar should be loaded");
     const contextButton = smartbar.querySelector("context-icon-button");
     const button = contextButton.shadowRoot.querySelector("moz-button");
@@ -312,9 +302,7 @@ add_task(
 
     await SpecialPowers.spawn(browser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.shadowRoot.querySelector(
-        "#ai-window-smartbar"
-      );
+      const smartbar = aiWindowElement.smartbar;
       const chipContainer = smartbar.querySelector(
         ".smartbar-context-chips-header"
       );
@@ -348,9 +336,7 @@ add_task(
 
     await SpecialPowers.spawn(browser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.shadowRoot.querySelector(
-        "#ai-window-smartbar"
-      );
+      const smartbar = aiWindowElement.smartbar;
 
       const testUrl = "https://example.com/";
       smartbar.addContextMention({
@@ -409,9 +395,7 @@ add_task(async function test_context_mentions_cleared_after_chat_submit() {
 
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
 
     smartbar.addContextMention({
       type: "tab",
@@ -434,9 +418,7 @@ add_task(async function test_context_mentions_cleared_after_chat_submit() {
 
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const chipContainer = smartbar.querySelector(
       ".smartbar-context-chips-header"
     );
@@ -460,9 +442,7 @@ add_task(
       async () => {
         const smartbar = await ContentTaskUtils.waitForCondition(() => {
           const aiWindowElement = content.document.querySelector("ai-window");
-          return aiWindowElement?.shadowRoot?.querySelector(
-            "#ai-window-smartbar"
-          );
+          return aiWindowElement?.smartbar;
         }, "Sidebar smartbar should be loaded");
 
         const chipContainer = smartbar.querySelector(
@@ -499,9 +479,7 @@ add_task(
 
     await SpecialPowers.spawn(sidebarBrowser, [implicitUrl], async url => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.shadowRoot.querySelector(
-        "#ai-window-smartbar"
-      );
+      const smartbar = aiWindowElement.smartbar;
       const chipContainer = smartbar.querySelector(
         ".smartbar-context-chips-header"
       );
@@ -529,9 +507,7 @@ add_task(
     await SpecialPowers.spawn(sidebarBrowser, [], async () => {
       const smartbar = await ContentTaskUtils.waitForCondition(() => {
         const aiWindowElement = content.document.querySelector("ai-window");
-        return aiWindowElement?.shadowRoot?.querySelector(
-          "#ai-window-smartbar"
-        );
+        return aiWindowElement?.smartbar;
       }, "Sidebar smartbar should be loaded");
 
       const chipContainer = smartbar.querySelector(
@@ -560,9 +536,7 @@ add_task(
 
     await SpecialPowers.spawn(sidebarBrowser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.shadowRoot.querySelector(
-        "#ai-window-smartbar"
-      );
+      const smartbar = aiWindowElement.smartbar;
       const chipContainer = smartbar.querySelector(
         ".smartbar-context-chips-header"
       );

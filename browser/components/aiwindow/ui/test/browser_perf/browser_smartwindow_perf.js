@@ -227,7 +227,7 @@ async function runTurn(browser, text) {
     async (prompt, timeoutMs) => {
       const aiWindow = content.document.querySelector("ai-window");
       const bar = await ContentTaskUtils.waitForCondition(() => {
-        const el = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+        const el = aiWindow.smartbar;
         return el && el.inputField && el;
       }, "Wait for the smartbar");
       bar.value = prompt.slice(0, -1);
@@ -258,7 +258,7 @@ async function runTurn(browser, text) {
   // The action dropdown keeps focus, so the input is refocused before Enter.
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindow = content.document.querySelector("ai-window");
-    const bar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const bar = aiWindow.smartbar;
     bar.inputField.focus();
     await ContentTaskUtils.waitForCondition(
       () => bar.matches(":focus-within"),

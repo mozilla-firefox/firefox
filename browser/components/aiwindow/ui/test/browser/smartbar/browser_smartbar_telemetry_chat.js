@@ -83,15 +83,12 @@ describe("Smartbar chat telemetry", () => {
         { label: "Group one", color: "blue" }
       );
       await SpecialPowers.spawn(browser, [group.id], async groupId => {
-        content.document
-          .querySelector("ai-window")
-          .shadowRoot.querySelector("#ai-window-smartbar")
-          .addContextMention({
-            type: "tabGroup",
-            groupId,
-            label: "Group one",
-            color: "blue",
-          });
+        content.document.querySelector("ai-window").smartbar.addContextMention({
+          type: "tabGroup",
+          groupId,
+          label: "Group one",
+          color: "blue",
+        });
       });
       await typeInSmartbar(browser, "summarize these");
       await waitForSmartbarAction(browser, "chat");

@@ -183,9 +183,7 @@ describe("AI Tab page actions", () => {
         await SpecialPowers.spawn(browser, [], async () => {
           await ContentTaskUtils.waitForCondition(
             () =>
-              content.document
-                .querySelector("ai-window")
-                ?.shadowRoot?.querySelector("#ai-window-smartbar")?.focused,
+              content.document.querySelector("ai-window")?.smartbar?.focused,
             "Smartbar receives focus when returning home after deleting a page"
           );
         });

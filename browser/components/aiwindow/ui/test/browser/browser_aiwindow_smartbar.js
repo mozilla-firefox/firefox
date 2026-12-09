@@ -63,7 +63,7 @@ async function dispatchSmartbarCommit(browser, value, action) {
     const aiWindowElement = content.document.querySelector("ai-window");
 
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar to be rendered"
     );
     const commitEvent = new content.CustomEvent("smartbar-commit", {
@@ -234,9 +234,7 @@ add_task(async function test_smartbar_runs_search_for_initial_prompt() {
     const browser = win.gBrowser.selectedBrowser;
     const aiWindowElement =
       browser.contentWindow.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
 
     const lastSearchBefore = smartbar._lastSearchString;
     await typeInSmartbar(browser, "Initial prompt");
@@ -269,9 +267,7 @@ add_task(async function test_smartbar_suppresses_search_for_followup_prompts() {
     await dispatchSmartbarCommit(browser, prompt, "chat");
     const aiWindowElement =
       browser.contentWindow.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
 
     const lastSearchBefore = smartbar._lastSearchString;
     await typeInSmartbar(browser, prompt);
@@ -343,9 +339,7 @@ add_task(async function test_smartbar_cleared_after_chat_action() {
     const browser = win.gBrowser.selectedBrowser;
     const aiWindowElement =
       browser.contentWindow.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const intialPrompt = "First prompt";
     await typeInSmartbar(browser, intialPrompt);
     Assert.equal(smartbar.value, intialPrompt, "Smartbar should have value");
@@ -402,11 +396,9 @@ add_task(async function test_smartbar_max_length_is_set() {
     await ContentTaskUtils.waitForMutationCondition(
       aiWindowElement.shadowRoot,
       { childList: true, subtree: true },
-      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar")
+      () => aiWindowElement.smartbar
     );
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const editor = smartbar.querySelector("moz-multiline-editor");
     await ContentTaskUtils.waitForMutationCondition(
       editor,
