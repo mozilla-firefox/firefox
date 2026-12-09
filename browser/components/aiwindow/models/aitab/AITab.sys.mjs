@@ -129,13 +129,17 @@ const HISTORY_LIMIT_ERROR = "No more modifications are supported";
  */
 
 /**
- * The aitab prompt set: a conversation wired to the aitab model, and the two
+ * The aitab prompt set: a conversation wired to the aitab model, and the
  * prompt templates to render into it.
  *
  * @typedef {object} PromptSet
  * @property {Conversation} conversation - Conversation wired to the aitab
  *   model: the one being continued, or a fresh one.
- * @property {string} system - System-instructions template, taking `{schemas}`.
+ * @property {string} system - System-instructions template, taking `{schemas}`
+ *   and optionally `{pageTypeInstructions}`.
+ * @property {string} addendum - The page type's system prompt addendum
+ *   template, filled into the system prompt's `{pageTypeInstructions}`, or ""
+ *   when there is none.
  * @property {string} user - User-data template, taking `{focus}` and `{pageContent}`.
  */
 
@@ -441,6 +445,7 @@ export class AITab {
       focus: focusText,
       modifyInstructions: instructions,
       priorConversation: prior?.conversation,
+      pageType: effectivePageType,
       allowedLinks: conversation?.securityProperties.untrustedInput
         ? AITab.#allowedLinks({ conversation, readUrls, prior })
         : null,
@@ -737,6 +742,8 @@ export class AITab {
    *   surface `priorConversation` already produced.
    * @param {Conversation} [options.priorConversation] The conversation to
    *   continue; a fresh one is built when there is none.
+   * @param {number} options.pageType One of AITAB_PAGE_TYPES, which picks the
+   *   system prompt addendum if needed.
    * @param {Set<string>|null} options.allowedLinks URLs the surface may link
    *   to, as expandSurfaceUrlTokens takes them.
    * @param {AbortSignal} [options.signal] - Cancels the generation.
@@ -750,6 +757,7 @@ export class AITab {
     focus,
     modifyInstructions,
     priorConversation,
+    pageType,
     allowedLinks,
     signal,
     stats,
@@ -757,8 +765,8 @@ export class AITab {
     try {
       const { env } = await AITabValidation.loadAssets();
 
-      const { conversation, system, user } =
-        await AITab.#resolvePromptSet(priorConversation);
+      const { conversation, system, addendum, user } =
+        await AITab.#resolvePromptSet(priorConversation, pageType);
       const isoTimestamp = lazy.getLocalIsoTime() ?? "";
       const promptEnv = {
         locale: Services.locale.appLocale,
@@ -767,10 +775,15 @@ export class AITab {
       };
       // An upsert at index 0, so a continued conversation is re-pointed at
       // today's catalog rather than the one it was first generated against.
+      // The system prompt can be rendered with an optional addendum containing
+      // additional instructions for specific page types, like digests.
       conversation.setSystemMessage(
         lazy.renderPrompt(system, {
           ...promptEnv,
           schemas: AITab.#schemaText(env),
+          pageTypeInstructions: addendum
+            ? lazy.renderPrompt(addendum, promptEnv)
+            : "",
         })
       );
 
@@ -913,9 +926,10 @@ export class AITab {
    * @param {Conversation} [existing] - Conversation to render the templates
    *   into, for a modification, which gets an aitab engine attached; a fresh
    *   one is built when there is none.
+   * @param {number} pageType - One of AITAB_PAGE_TYPES.
    * @returns {Promise<PromptSet>}
    */
-  static async #resolvePromptSet(existing) {
+  static async #resolvePromptSet(existing, pageType) {
     let conversation = existing;
     if (conversation) {
       const { engine, parameters } = await lazy.buildEngineForFeature(
@@ -926,13 +940,41 @@ export class AITab {
     } else {
       conversation = await lazy.buildConversation(lazy.MODEL_FEATURES.AITAB);
     }
-    const [{ prompt: system }, { prompt: user }] = await Promise.all([
+    const [{ prompt: system }, addendum, { prompt: user }] = await Promise.all([
       lazy.loadPrompt(lazy.MODEL_FEATURES.AITAB, {
         module: "system-instructions",
       }),
+      AITab.#loadSystemPromptAddendum(pageType),
       lazy.loadPrompt(lazy.MODEL_FEATURES.AITAB, { module: "user-data" }),
     ]);
-    return { conversation, system, user };
+    return { conversation, system, addendum, user };
+  }
+
+  /**
+   * Load the optional system prompt addendum for a page type (see
+   * AITabPageTypeDescriptor.systemPromptAddendum).
+   *
+   * @param {number} pageType - One of AITAB_PAGE_TYPES.
+   * @returns {Promise<string>} The addendum template, or "" when the page type
+   *   has none or no record exists for it.
+   */
+  static async #loadSystemPromptAddendum(pageType) {
+    const module = getAITabPageType(pageType)?.systemPromptAddendum;
+    if (!module) {
+      return "";
+    }
+    try {
+      const { prompt } = await lazy.loadPrompt(lazy.MODEL_FEATURES.AITAB, {
+        module,
+      });
+      return prompt;
+    } catch (error) {
+      if (error?.clientReason !== "v2ModuleUnavailable") {
+        throw error;
+      }
+      lazy.console.warn(`No ${module} prompt record; generating without it`);
+      return "";
+    }
   }
 
   /**

@@ -29,6 +29,9 @@ export const DEFAULT_AITAB_PAGE_TYPE = AITAB_PAGE_TYPES.CHAT;
  *   new version, from chat or from the page's own controls.
  * @property {number} sourceTextBudget - Total characters of source text sent
  *   to the model for one generation, shared among the sources.
+ * @property {string|null} systemPromptAddendum - Name of an optional aitab prompt
+ *   module filled into the system prompt's `{pageTypeInstructions}` for pages
+ *   of this type, or null for none.
  */
 
 // Sized so that ten long pages still get about 2,500 characters each: below
@@ -45,18 +48,21 @@ const DESCRIPTORS = new Map(
       name: "chat",
       editable: true,
       sourceTextBudget: DEFAULT_SOURCE_TEXT_BUDGET,
+      systemPromptAddendum: null,
     },
     {
       type: AITAB_PAGE_TYPES.RESEARCH,
       name: "research",
       editable: false,
       sourceTextBudget: DEFAULT_SOURCE_TEXT_BUDGET,
+      systemPromptAddendum: null,
     },
     {
       type: AITAB_PAGE_TYPES.DIGEST,
       name: "digest",
       editable: false,
       sourceTextBudget: DEFAULT_SOURCE_TEXT_BUDGET,
+      systemPromptAddendum: "system-instructions-digest",
     },
   ].map(descriptor => [descriptor.type, Object.freeze(descriptor)])
 );

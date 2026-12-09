@@ -33,6 +33,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/aiwindow/ui/modules/UrlTokenizer.sys.mjs",
   UrlTokenizer:
     "moz-src:///browser/components/aiwindow/ui/modules/UrlTokenizer.sys.mjs",
+  AITAB_PAGE_TYPES:
+    "moz-src:///browser/components/aiwindow/ui/modules/AITabPageTypes.sys.mjs",
+  loadPrompt:
+    "moz-src:///browser/components/aiwindow/models/PromptLoader.sys.mjs",
 });
 
 add_setup(async function () {
@@ -1123,5 +1127,35 @@ add_task(async function test_closed_page_in_history_gets_url_token() {
     await PlacesUtils.history.clear();
     await lazy.AITabStore.destroyDatabase();
     await stopServing();
+  }
+});
+
+add_task(async function test_generateAITab_digest_system_prompt_addendum() {
+  const { prompt: addendum } = await lazy.loadPrompt(
+    lazy.MODEL_FEATURES.AITAB,
+    { module: "system-instructions-digest" }
+  );
+  const { DIGEST, CHAT } = lazy.AITAB_PAGE_TYPES;
+  for (const [pageType, expected, description] of [
+    [DIGEST, true, "A digest page's system prompt has the digest addendum"],
+    [CHAT, false, "A chat page's system prompt has no digest addendum"],
+  ]) {
+    const mockEngine = new lazy.MockEngineManager();
+    try {
+      const generation = lazy.AITab.generateAITab(
+        { rawContent: "Lisbon trams run again.", pageType },
+        lazy.newConversation()
+      );
+      const { request, respond } = await mockEngine.captureRequest({
+        purpose: lazy.MODEL_FEATURES.AITAB,
+      });
+      const system = request.args.find(m => m.role === "system").content;
+      Assert.equal(system.includes(addendum), expected, description);
+      respond(JSON.stringify(GENERATED_SURFACE));
+      const result = await generation;
+      Assert.ok(!result.error, `Generation succeeds: ${result.error}`);
+    } finally {
+      await mockEngine.cleanupMocks();
+    }
   }
 });
