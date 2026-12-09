@@ -463,6 +463,43 @@ static DXGI_FORMAT d3d11va_map_sw_to_hw_format(enum AVPixelFormat pix_fmt)
     }
 }
 
+#define D3D11VA_MAX_SEPARATE_TEXTURES 64
+
+static int d3d11va_init_separate_textures(AVCodecContext *avctx,
+                                          const AVD3D11VAFramesContext *frames_hwctx,
+                                          const D3D11_VIDEO_DECODER_CONFIG *config,
+                                          const GUID *decoder_guid)
+{
+    FFDXVASharedContext *sctx = DXVA_SHARED_CONTEXT(avctx);
+
+    /* The pool must not create more textures than the view table holds. */
+    if (frames_hwctx->max_separate_textures <= 0 ||
+        frames_hwctx->max_separate_textures > D3D11VA_MAX_SEPARATE_TEXTURES) {
+        av_log(avctx, AV_LOG_ERROR, "AVD3D11VAFramesContext.max_separate_textures "
+               "must be between 1 and %d.\n", D3D11VA_MAX_SEPARATE_TEXTURES);
+        return AVERROR(EINVAL);
+    }
+
+    /* Bit 14 of ConfigDecoderSpecific: the accelerator accepts decoder output
+     * textures that are not texture arrays. */
+    if (!(config->ConfigDecoderSpecific & (1 << 14))) {
+        av_log(avctx, AV_LOG_ERROR, "AVD3D11VAFramesContext.texture not set, "
+               "and the decoder does not support separate textures.\n");
+        return AVERROR(EINVAL);
+    }
+
+    sctx->d3d11_views = av_calloc(D3D11VA_MAX_SEPARATE_TEXTURES,
+                                  sizeof(sctx->d3d11_views[0]));
+    sctx->d3d11_view_textures = av_calloc(D3D11VA_MAX_SEPARATE_TEXTURES,
+                                          sizeof(sctx->d3d11_view_textures[0]));
+    if (!sctx->d3d11_views || !sctx->d3d11_view_textures)
+        return AVERROR(ENOMEM);
+    sctx->nb_d3d11_views = 0;
+    sctx->d3d11_separate_textures = 1;
+    sctx->d3d11_decoder_guid = *decoder_guid;
+    return 0;
+}
+
 static int d3d11va_create_decoder(AVCodecContext *avctx)
 {
     FFDXVASharedContext *sctx = DXVA_SHARED_CONTEXT(avctx);
@@ -479,11 +516,8 @@ static int d3d11va_create_decoder(AVCodecContext *avctx)
     HRESULT hr;
     int ret;
 
-    if (!frames_hwctx->texture) {
-        av_log(avctx, AV_LOG_ERROR, "AVD3D11VAFramesContext.texture not set.\n");
-        return AVERROR(EINVAL);
-    }
-    ID3D11Texture2D_GetDesc(frames_hwctx->texture, &texdesc);
+    if (frames_hwctx->texture)
+        ID3D11Texture2D_GetDesc(frames_hwctx->texture, &texdesc);
 
     guid_count = ID3D11VideoDevice_GetVideoDecoderProfileCount(device_hwctx->video_device);
     guid_list = av_malloc_array(guid_count, sizeof(*guid_list));
@@ -516,26 +550,33 @@ static int d3d11va_create_decoder(AVCodecContext *avctx)
     if (ret < 0)
         return AVERROR(EINVAL);
 
-    sctx->d3d11_views = av_calloc(texdesc.ArraySize, sizeof(sctx->d3d11_views[0]));
-    if (!sctx->d3d11_views)
-        return AVERROR(ENOMEM);
-    sctx->nb_d3d11_views = texdesc.ArraySize;
+    if (!frames_hwctx->texture) {
+        ret = d3d11va_init_separate_textures(avctx, frames_hwctx, &config,
+                                             &decoder_guid);
+        if (ret < 0)
+            return ret;
+    } else {
+        sctx->d3d11_views = av_calloc(texdesc.ArraySize, sizeof(sctx->d3d11_views[0]));
+        if (!sctx->d3d11_views)
+            return AVERROR(ENOMEM);
+        sctx->nb_d3d11_views = texdesc.ArraySize;
 
-    for (i = 0; i < sctx->nb_d3d11_views; i++) {
-        D3D11_VIDEO_DECODER_OUTPUT_VIEW_DESC viewDesc = {
-            .DecodeProfile = decoder_guid,
-            .ViewDimension = D3D11_VDOV_DIMENSION_TEXTURE2D,
-            .Texture2D = {
-                .ArraySlice = i,
+        for (i = 0; i < sctx->nb_d3d11_views; i++) {
+            D3D11_VIDEO_DECODER_OUTPUT_VIEW_DESC viewDesc = {
+                .DecodeProfile = decoder_guid,
+                .ViewDimension = D3D11_VDOV_DIMENSION_TEXTURE2D,
+                .Texture2D = {
+                    .ArraySlice = i,
+                }
+            };
+            hr = ID3D11VideoDevice_CreateVideoDecoderOutputView(device_hwctx->video_device,
+                                                                (ID3D11Resource*) frames_hwctx->texture,
+                                                                &viewDesc,
+                                                                (ID3D11VideoDecoderOutputView**) &sctx->d3d11_views[i]);
+            if (FAILED(hr)) {
+                av_log(avctx, AV_LOG_ERROR, "Could not create the decoder output view %d\n", i);
+                return AVERROR_UNKNOWN;
             }
-        };
-        hr = ID3D11VideoDevice_CreateVideoDecoderOutputView(device_hwctx->video_device,
-                                                            (ID3D11Resource*) frames_hwctx->texture,
-                                                            &viewDesc,
-                                                            (ID3D11VideoDecoderOutputView**) &sctx->d3d11_views[i]);
-        if (FAILED(hr)) {
-            av_log(avctx, AV_LOG_ERROR, "Could not create the decoder output view %d\n", i);
-            return AVERROR_UNKNOWN;
         }
     }
 
@@ -742,6 +783,8 @@ int ff_dxva2_decode_uninit(AVCodecContext *avctx)
             ID3D11VideoDecoderOutputView_Release(sctx->d3d11_views[i]);
     }
     av_freep(&sctx->d3d11_views);
+    av_freep(&sctx->d3d11_view_textures);
+    sctx->nb_d3d11_views = 0;
 #endif
 
 #if CONFIG_DXVA2
@@ -752,9 +795,57 @@ int ff_dxva2_decode_uninit(AVCodecContext *avctx)
     return 0;
 }
 
+#if CONFIG_D3D11VA
+/* Returns the surface index of the separate texture of the frame, and
+ * creates its decoder output view when the texture is seen the first time. */
+static int d3d11va_get_separate_texture_index(const AVCodecContext *avctx,
+                                              const AVFrame *frame)
+{
+    FFDXVASharedContext *sctx = DXVA_SHARED_CONTEXT(avctx);
+    ID3D11Texture2D *texture = (ID3D11Texture2D *)frame->data[0];
+    AVHWFramesContext *frames_ctx;
+    AVD3D11VADeviceContext *device_hwctx;
+    D3D11_VIDEO_DECODER_OUTPUT_VIEW_DESC viewDesc = { 0 };
+    HRESULT hr;
+    int i;
+
+    for (i = 0; i < sctx->nb_d3d11_views; i++) {
+        if (sctx->d3d11_view_textures[i] == texture)
+            return i;
+    }
+    if (sctx->nb_d3d11_views >= D3D11VA_MAX_SEPARATE_TEXTURES) {
+        av_log((void *)avctx, AV_LOG_ERROR, "Too many decoder textures\n");
+        sctx->d3d11_view_error = 1;
+        return -1;
+    }
+
+    frames_ctx = (AVHWFramesContext *)avctx->hw_frames_ctx->data;
+    device_hwctx = frames_ctx->device_ctx->hwctx;
+    viewDesc.DecodeProfile = sctx->d3d11_decoder_guid;
+    viewDesc.ViewDimension = D3D11_VDOV_DIMENSION_TEXTURE2D;
+    viewDesc.Texture2D.ArraySlice = 0;
+    hr = ID3D11VideoDevice_CreateVideoDecoderOutputView(
+        device_hwctx->video_device, (ID3D11Resource *)texture, &viewDesc,
+        &sctx->d3d11_views[sctx->nb_d3d11_views]);
+    if (FAILED(hr)) {
+        av_log((void *)avctx, AV_LOG_ERROR,
+               "Could not create the decoder output view (hr=0x%lX)\n", hr);
+        sctx->d3d11_view_error = 1;
+        return -1;
+    }
+    sctx->d3d11_view_textures[sctx->nb_d3d11_views] = texture;
+    return sctx->nb_d3d11_views++;
+}
+#endif
+
 static void *get_surface(const AVCodecContext *avctx, const AVFrame *frame)
 {
 #if CONFIG_D3D11VA
+    if (frame->format == AV_PIX_FMT_D3D11 &&
+        DXVA_SHARED_CONTEXT(avctx)->d3d11_separate_textures) {
+        int index = d3d11va_get_separate_texture_index(avctx, frame);
+        return index < 0 ? NULL : DXVA_SHARED_CONTEXT(avctx)->d3d11_views[index];
+    }
     if (frame->format == AV_PIX_FMT_D3D11) {
         FFDXVASharedContext *sctx = DXVA_SHARED_CONTEXT(avctx);
         intptr_t index = (intptr_t)frame->data[1];
@@ -781,6 +872,11 @@ unsigned ff_dxva2_get_surface_index(const AVCodecContext *avctx,
     }
 #endif
 #if CONFIG_D3D11VA
+    if (avctx->pix_fmt == AV_PIX_FMT_D3D11 &&
+        DXVA_SHARED_CONTEXT(avctx)->d3d11_separate_textures) {
+        int index = d3d11va_get_separate_texture_index(avctx, frame);
+        return index < 0 ? 0 : index;
+    }
     if (avctx->pix_fmt == AV_PIX_FMT_D3D11)
         return (intptr_t)frame->data[1];
     if (avctx->pix_fmt == AV_PIX_FMT_D3D11VA_VLD) {
@@ -909,6 +1005,16 @@ int ff_dxva2_common_end_frame(AVCodecContext *avctx, AVFrame *frame,
     HRESULT hr = -1;
     unsigned type;
     FFDXVASharedContext *sctx = DXVA_SHARED_CONTEXT(avctx);
+
+#if CONFIG_D3D11VA
+    /* A missing view would give the accelerator a NULL output view, or
+     * surface index 0 of another texture for a reference frame. */
+    if (sctx->d3d11_separate_textures &&
+        (!get_surface(avctx, frame) || sctx->d3d11_view_error)) {
+        sctx->d3d11_view_error = 0;
+        return AVERROR(EINVAL);
+    }
+#endif
 
     if (sctx->decoder_ref) {
         result = frame_add_buf(frame, sctx->decoder_ref);

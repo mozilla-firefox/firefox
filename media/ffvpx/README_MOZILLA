@@ -199,6 +199,13 @@ Finally, apply the patches:
 - dxva2-bind-shader-resource.patch to add `D3D11_BIND_SHADER_RESOURCE` to the
   bind flags of the D3D11VA decoder frames pool, so the compositor can sample
   the decoded textures directly instead of going through a copy.
+- d3d11va-separate-textures.patch to let the D3D11VA hwaccel decode into a
+  frames context without an array texture, with one decoder output view per
+  separate texture, when the decoder configuration supports it
+  (ConfigDecoderSpecific bit 14). Reading a slice of an array texture on the
+  compositor device waits for pending decodes into other slices (bug 1978703).
+  It also adds `max_separate_textures` to `AVD3D11VAFramesContext`, to cap the
+  number of separate textures that the frames pool allocates.
 - parseutils-no-random-seed.patch to stub out the `av_get_random_seed()`
   call in `av_parse_color()`'s "random"/"bikeshed" branch, which
   Gecko never reaches. This keeps `random_seed.c` / `sha.c` out of the

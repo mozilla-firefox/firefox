@@ -284,6 +284,10 @@ static int dxva2_av1_start_frame(AVCodecContext *avctx,
         return -1;
     av_assert0(ctx_pic);
 
+#if CONFIG_D3D11VA
+    DXVA_SHARED_CONTEXT(avctx)->d3d11_view_error = 0;
+#endif
+
     /* Fill up DXVA_PicParams_AV1 */
     if (ff_dxva2_av1_fill_picture_parameters(avctx, ctx, &ctx_pic->pp) < 0)
         return -1;

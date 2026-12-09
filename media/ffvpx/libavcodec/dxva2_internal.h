@@ -100,6 +100,17 @@ typedef struct FFDXVASharedContext {
     ID3D11VideoDecoderOutputView  **d3d11_views;
     int                          nb_d3d11_views;
     ID3D11Texture2D                *d3d11_texture;
+    /* Set when the frames context has no array texture and each frame is a
+     * separate texture. d3d11_view_textures[i] is the texture of
+     * d3d11_views[i], and i is the surface index of that texture. The view
+     * holds a reference to its texture, so a texture in the table stays alive
+     * and its address is not reused while the table exists.
+     * d3d11_view_error is set when a view for the current picture cannot be
+     * created, and makes its end_frame fail. start_frame clears it. */
+    int                             d3d11_separate_textures;
+    ID3D11Texture2D               **d3d11_view_textures;
+    GUID                            d3d11_decoder_guid;
+    int                             d3d11_view_error;
 #endif
 
 #if CONFIG_DXVA2

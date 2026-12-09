@@ -255,8 +255,14 @@ static AVBufferRef *d3d11va_pool_alloc(void *opaque, size_t size)
     AVD3D11VAFramesContext *hwctx = &s->p;
     D3D11_TEXTURE2D_DESC  texDesc;
 
-    if (!hwctx->texture)
+    if (!hwctx->texture) {
+        if (hwctx->max_separate_textures > 0 &&
+            s->nb_surfaces_used >= hwctx->max_separate_textures) {
+            av_log(ctx, AV_LOG_ERROR, "Separate texture pool size exceeded.\n");
+            return NULL;
+        }
         return d3d11va_alloc_single(ctx);
+    }
 
     ID3D11Texture2D_GetDesc(hwctx->texture, &texDesc);
 
