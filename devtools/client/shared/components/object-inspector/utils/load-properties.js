@@ -33,7 +33,7 @@ const {
   nodeIsLongString,
 } = require("resource://devtools/client/shared/components/object-inspector/utils/node.js");
 
-function loadItemProperties(item, client, loadedProperties, threadActorID, options = {}) {
+function loadItemProperties(item, client, loadedProperties, targetFront, selectedFrame, options = {}) {
   const gripItem = getClosestGripNode(item);
   const value = getValue(gripItem);
   let front = getFront(gripItem);
@@ -46,7 +46,8 @@ function loadItemProperties(item, client, loadedProperties, threadActorID, optio
     if (!front) {
       front = client.createObjectFront(
         value,
-        client.getFrontByID(threadActorID)
+        targetFront,
+        selectedFrame
       );
     }
 

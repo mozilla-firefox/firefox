@@ -67,6 +67,7 @@ class CustomFormatter extends Component {
         }
         front = this.props.client.createObjectFront(
           this.props.object,
+          this.props.targetFront,
           this.props.frame
         );
       }

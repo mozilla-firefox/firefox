@@ -155,7 +155,7 @@ class ObjectInspectorItem extends Component {
         if (receiverGrip) {
           Object.assign(repProps, {
             onInvokeGetterButtonClick: () =>
-              this.props.invokeGetter(item, receiverGrip.actor),
+              this.props.invokeGetter(this.props.targetFront, this.props.frame, item, receiverGrip.actor),
           });
         }
       }

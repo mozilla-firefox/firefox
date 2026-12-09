@@ -99,7 +99,8 @@ export async function buildMappedScopes(
     generatedAstBindings = buildGeneratedBindingList(
       generatedScopes,
       generatedAstScopes,
-      frame.this
+      frame.this,
+      frame
     );
   } else {
     generatedAstBindings = buildFakeBindingList(generatedAstScopes);
@@ -112,6 +113,7 @@ export async function buildMappedScopes(
       originalRanges,
       originalAstScopes,
       generatedAstBindings,
+      frame,
       thunkArgs
     );
 
@@ -134,6 +136,7 @@ async function mapOriginalBindingsToGenerated(
   originalRanges,
   originalAstScopes,
   generatedAstBindings,
+  frame,
   thunkArgs
 ) {
   const expressionLookup = {};
@@ -161,6 +164,7 @@ async function mapOriginalBindingsToGenerated(
         binding,
         originalRanges,
         generatedAstBindings,
+        frame,
         thunkArgs
       );
 
@@ -409,6 +413,7 @@ async function findGeneratedBinding(
   originalBinding,
   originalRanges,
   generatedAstBindings,
+  frame,
   thunkArgs
 ) {
   // If there are no references to the implicits, then we have no way to
@@ -462,7 +467,10 @@ async function findGeneratedBinding(
     const range = findMatchingRange(originalRanges, pos);
     if (range && hasValidIdent(range, pos)) {
       if (originalBinding.type === "import") {
-        genContent = await findGeneratedImportReference(applicableBindings);
+        genContent = await findGeneratedImportReference(
+          frame,
+          applicableBindings
+        );
       } else {
         genContent = await findGeneratedReference(applicableBindings);
       }
@@ -516,7 +524,8 @@ async function findGeneratedBinding(
         // match the import declaration location
         genContent = await findGeneratedImportDeclaration(
           applicableDeclBindings,
-          importName
+          importName,
+          frame
         );
       }
     }

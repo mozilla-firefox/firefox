@@ -30,28 +30,27 @@ function currentThreadFront() {
  * Create an object front for the passed grip
  *
  * @param {object} grip
+ * @param {TargetFront} targetFront: the target from which this grip originates.
  * @param {object} frame: An optional frame that will manage the created object front.
- *                        if not passed, the current thread front will manage the object.
+ *                        if not passed, the target's thread front will manage the object.
+ *                        This is a debugger reducer's Frame object.
  * @returns {ObjectFront}
  */
-function createObjectFront(grip, frame) {
+function createObjectFront(grip, targetFront, frame) {
   if (!grip.actor) {
     throw new Error("Actor is missing");
   }
-  const threadFront = frame?.thread
-    ? lookupThreadFront(frame.thread)
-    : currentThreadFront();
-  const frameFront = frame ? threadFront.getActorByID(frame.id) : null;
-  return commands.client.createObjectFront(grip, threadFront, frameFront);
+  return commands.client.createObjectFront(grip, targetFront, frame);
 }
 
-async function loadObjectProperties(root, threadActorID) {
+async function loadObjectProperties(root, selectedFrame) {
   const { utils } = objectInspector;
   const properties = await utils.loadProperties.loadItemProperties(
     root,
     commands.client,
     undefined,
-    threadActorID
+    selectedFrame.targetFront,
+    selectedFrame
   );
   return utils.node.getChildren({
     item: root,
@@ -187,7 +186,7 @@ async function addWatchpoint(object, property, label, watchpointType) {
   if (!currentTarget().getTrait("watchpoints")) {
     return;
   }
-  const objectFront = createObjectFront(object);
+  const objectFront = createObjectFront(object, currentTarget());
   await objectFront.addWatchpoint(property, label, watchpointType);
 }
 
@@ -195,7 +194,7 @@ async function removeWatchpoint(object, property) {
   if (!currentTarget().getTrait("watchpoints")) {
     return;
   }
-  const objectFront = createObjectFront(object);
+  const objectFront = createObjectFront(object, currentTarget());
   await objectFront.removeWatchpoint(property);
 }
 

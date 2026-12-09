@@ -32,7 +32,7 @@ export async function findGeneratedReference(applicableBindings) {
   return null;
 }
 
-export async function findGeneratedImportReference(applicableBindings) {
+export async function findGeneratedImportReference(frame, applicableBindings) {
   // When wrapped, for instance as `Object(ns.default)`, the `Object` binding
   // will be the first in the list. To avoid resolving `Object` as the
   // value of the import itself, we potentially skip the first binding.
@@ -61,7 +61,7 @@ export async function findGeneratedImportReference(applicableBindings) {
   }
 
   for (const applicable of applicableBindings) {
-    const result = await mapImportReferenceToDescriptor(applicable);
+    const result = await mapImportReferenceToDescriptor(frame, applicable);
     if (result) {
       return result;
     }
@@ -77,7 +77,8 @@ export async function findGeneratedImportReference(applicableBindings) {
  */
 export async function findGeneratedImportDeclaration(
   applicableBindings,
-  importName
+  importName,
+  frame
 ) {
   // We can adjust this number as we go, but these are a decent start as a
   // general heuristic to assume the bindings were bad or just map a chunk of
@@ -117,7 +118,7 @@ export async function findGeneratedImportDeclaration(
       continue;
     }
 
-    const desc = await readDescriptorProperty(namespaceDesc, importName);
+    const desc = await readDescriptorProperty(frame, namespaceDesc, importName);
     const expression = `${binding.name}.${importName}`;
 
     if (desc) {
@@ -173,7 +174,7 @@ async function mapBindingReferenceToDescriptor({
  * evaluate accessed properties within the mapped range to resolve the actual
  * imported value.
  */
-async function mapImportReferenceToDescriptor({ binding, range }) {
+async function mapImportReferenceToDescriptor(frame, { binding, range }) {
   if (binding.loc.type !== "ref") {
     return null;
   }
@@ -251,7 +252,7 @@ async function mapImportReferenceToDescriptor({ binding, range }) {
         continue;
       }
 
-      desc = await readDescriptorProperty(desc, op.property);
+      desc = await readDescriptorProperty(frame, desc, op.property);
       expression += `.${op.property}`;
     }
   }
@@ -279,7 +280,7 @@ function isObjectValue(desc) {
   );
 }
 
-async function readDescriptorProperty(desc, property) {
+async function readDescriptorProperty(frame, desc, property) {
   if (!desc) {
     return null;
   }
@@ -300,6 +301,10 @@ async function readDescriptorProperty(desc, property) {
     return desc;
   }
 
-  const objectFront = clientCommands.createObjectFront(desc.value);
+  const objectFront = clientCommands.createObjectFront(
+    desc.value,
+    frame.targetFront,
+    frame
+  );
   return (await objectFront.getProperty(property)).descriptor;
 }

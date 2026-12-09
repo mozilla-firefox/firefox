@@ -10,7 +10,8 @@ import { getOptimizedOutGrip } from "./optimizedOut";
 export function buildGeneratedBindingList(
   scopes,
   generatedAstScopes,
-  thisBinding
+  thisBinding,
+  frame
 ) {
   // The server's binding data doesn't include general 'this' binding
   // information, so we manually inject the one 'this' binding we have into
@@ -92,8 +93,11 @@ export function buildGeneratedBindingList(
               name,
               loc,
               desc: async () => {
-                const objectFront =
-                  clientCommands.createObjectFront(globalGrip);
+                const objectFront = clientCommands.createObjectFront(
+                  globalGrip,
+                  frame.targetFront,
+                  frame
+                );
                 return (await objectFront.getProperty(name)).descriptor;
               },
             });

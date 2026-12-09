@@ -17,10 +17,10 @@ const { getLoadedProperties } = require("resource://devtools/client/shared/compo
  * This action is responsible for expanding a given node, which also means that
  * it will call the action responsible to fetch properties.
  */
-function nodeExpand(node, actor, options) {
+function nodeExpand(node, actor, targetFront, selectedFrame, options) {
   return async ({ dispatch }) => {
     dispatch({ type: "NODE_EXPAND", data: { node } });
-    dispatch(nodeLoadProperties(node, actor, options));
+    dispatch(nodeLoadProperties(node, actor, targetFront, selectedFrame, options));
   };
 }
 
@@ -36,7 +36,7 @@ function nodeCollapse(node) {
  * symbols for a given node. If we do, it will call the appropriate ObjectFront
  * functions.
  */
-function nodeLoadProperties(node, actor, options) {
+function nodeLoadProperties(node, actor, targetFront, selectedFrame, options) {
   return async ({ dispatch, client, getState }) => {
     const state = getState();
     const loadedProperties = getLoadedProperties(state);
@@ -49,7 +49,8 @@ function nodeLoadProperties(node, actor, options) {
         node,
         client,
         loadedProperties,
-        null,
+        targetFront,
+        selectedFrame,
         options,
       );
 
@@ -195,12 +196,12 @@ async function releaseActors(client, oldRoots, newRoots = []) {
   await Promise.all(actorIdsToRelease.map(client.releaseActor));
 }
 
-function invokeGetter(node, receiverId) {
+function invokeGetter(targetFront, frame, node, receiverId) {
   return async ({ dispatch, client, _getState }) => {
     try {
       const objectFront =
         getParentFront(node) ||
-        client.createObjectFront(getParentGripValue(node));
+        client.createObjectFront(getParentGripValue(node), targetFront, frame);
       const getterName = node.propertyName || node.name;
 
       const result = await objectFront.getPropertyValue(getterName, receiverId);
@@ -222,7 +223,6 @@ module.exports = {
   invokeGetter,
   nodeExpand,
   nodeCollapse,
-  nodeLoadProperties,
   nodePropertiesLoaded,
   rootsChanged,
   addWatchpoint,
