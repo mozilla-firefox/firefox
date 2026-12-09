@@ -38,9 +38,9 @@ speedometer-experimental:
     description: Speedometer benchmark suite, experimental subtests
     fetch:
         type: static-url
-        url: https://github.com/mozilla/Speedometer/archive/1d752b614d159039740216ce82e399b4e92ec8ed.tar.gz
-        sha256: 7b695b8f2125b1b4ca6f48f207c8731511d019dadd2a648e497211dd6e7c55d7
-        size: 76323761
+        url: https://github.com/mozilla/Speedometer/archive/f314402e20a0c3f43cfab2fd942cae7629d5617c.tar.gz
+        sha256: e2fa02f96ad45aac09c7311aa8c4103b4c074cffdc9614927f98b0d7eb919a1a
+        size: 76581796
         artifact-name: speedometer-experimental.tar.zst
         strip-components: 1
         add-prefix: Speedometer/

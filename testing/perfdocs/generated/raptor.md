@@ -2491,7 +2491,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 * **page timeout**: 600000
 * **preferences**: media.autoplay.default=0 media.autoplay.blocking_policy=0 media.allowed-to-play.enabled=true media.block-autoplay-until-in-foreground=false
 * **repository**: https://github.com/mozilla/Speedometer
-* **repository revision**: 1d752b614d159039740216ce82e399b4e92ec8ed
+* **repository revision**: f314402e20a0c3f43cfab2fd942cae7629d5617c
 * **subtest lower is better**: true
 * **subtest unit**: ms
 * **support class**: speedometer3.py
