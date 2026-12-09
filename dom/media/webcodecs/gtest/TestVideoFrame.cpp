@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include <iterator>
+#include <limits>
 
 #include "2D.h"
 #include "ImageContainer.h"
@@ -105,6 +106,37 @@ static void ExpectAllocationResult(VideoFrame* aFrame,
     EXPECT_TRUE(rv.ErrorCodeIs(aExpected.as<nsresult>()));
     rv.SuppressException();
   }
+}
+
+// Copies aFrame with the default copyTo() options into aCopy, which is sized to
+// the frame's allocation size. It returns void so that it can use gtest's
+// fatal assertions.
+static void CopyFrame(VideoFrame* aFrame, nsTArray<uint8_t>& aCopy) {
+  AutoJSAPI jsapi;
+  ASSERT_TRUE(jsapi.Init(xpc::PrivilegedJunkScope()));
+  JSContext* cx = jsapi.cx();
+  RootedDictionary<VideoFrameCopyToOptions> options(cx);
+  ErrorResult rv;
+  const uint32_t size = aFrame->AllocationSize(options, rv);
+  ASSERT_FALSE(rv.Failed());
+
+  JS::Rooted<JSObject*> arrayBuffer(cx, JS::NewArrayBuffer(cx, size));
+  ASSERT_TRUE(arrayBuffer);
+  MaybeSharedArrayBufferOrMaybeSharedArrayBufferView destination;
+  JS::Rooted<JS::Value> value(cx, JS::ObjectValue(*arrayBuffer));
+  ASSERT_TRUE(destination.Init(cx, value));
+
+  RefPtr<Promise> promise = aFrame->CopyTo(destination, options, rv);
+  ASSERT_FALSE(rv.Failed());
+  ASSERT_TRUE(promise);
+  ASSERT_EQ(promise->State(), Promise::PromiseState::Resolved);
+
+  bool isShared = false;
+  size_t length = 0;
+  uint8_t* data = nullptr;
+  JS::GetArrayBufferLengthAndData(arrayBuffer, &length, &isShared, &data);
+  ASSERT_TRUE(data);
+  aCopy.ReplaceElementsAt(0, aCopy.Length(), data, length);
 }
 
 TEST(VideoFrameTest, PreservesCodedSizeWithoutRequery)
@@ -279,12 +311,24 @@ TEST(VideoFrameTest, AcceptsChromaUnalignedNativeVisibleRect)
 
 TEST(VideoFrameTest, AcceptsChromaAlignedOddPictureExtent)
 {
-  const IntRect kPictureRect(16, 16, 289, 209);
+  constexpr int32_t kPictureWidth = 289;
+  constexpr int32_t kPictureHeight = 209;
+  // Each chroma sample covers 2x2 luma samples, so the last chroma column and
+  // row cover only the last luma column and row.
+  constexpr uint32_t kChromaWidth = (kPictureWidth + 1) / 2;
+  constexpr uint32_t kChromaHeight = (kPictureHeight + 1) / 2;
+  constexpr uint32_t kLumaBytes = kPictureWidth * kPictureHeight;
+  constexpr uint32_t kChromaBytes = 2 * kChromaWidth * kChromaHeight;
+  const IntRect kPictureRect(16, 16, kPictureWidth, kPictureHeight);
   const IntSize kCodedSize(kPictureRect.XMost(), kPictureRect.YMost());
+  // Its Cb and Cr differ, so a swapped chroma plane is detectable.
+  const auto& kColor = YUVBufferGenerator::kChannelColors[static_cast<size_t>(
+      YUVBufferGenerator::ChannelColorIndex::Red)];
 
   for (const VideoPixelFormat format : kSubsampledFormats) {
+    SCOPED_TRACE(static_cast<int>(format));
     YUVBufferGenerator generator;
-    ASSERT_TRUE(generator.Init(kPictureRect));
+    ASSERT_TRUE(generator.Init(kPictureRect, kColor));
     RefPtr<Image> image = GenerateYUVImage(generator, format);
     ASSERT_TRUE(image);
 
@@ -294,8 +338,21 @@ TEST(VideoFrameTest, AcceptsChromaAlignedOddPictureExtent)
     RefPtr<VideoFrame> frame = result.unwrap();
     EXPECT_EQ(frame->NativeCodedSize(), kCodedSize);
     EXPECT_EQ(frame->NativeVisibleRect(), kPictureRect);
-    // TODO: (bug 2068332) Verify that AllocationSize returns the expected size
-    // for a chroma-aligned odd picture extent.
+    ExpectAllocationResult(frame, AsVariant(kLumaBytes + kChromaBytes));
+
+    nsTArray<uint8_t> copy;
+    CopyFrame(frame, copy);
+    ASSERT_EQ(copy.Length(), kLumaBytes + kChromaBytes);
+    for (uint32_t i = 0; i < kLumaBytes; ++i) {
+      ASSERT_EQ(copy[i], kColor.mY) << "luma byte " << i;
+    }
+    for (uint32_t i = 0; i < kChromaBytes; ++i) {
+      // I420 stores the Cb plane then the Cr plane; NV12 interleaves them.
+      const bool isCb =
+          format == VideoPixelFormat::NV12 ? i % 2 == 0 : i < kChromaBytes / 2;
+      ASSERT_EQ(copy[kLumaBytes + i], isCb ? kColor.mCb : kColor.mCr)
+          << "chroma byte " << i;
+    }
     frame->Close();
   }
 }
@@ -708,4 +765,207 @@ TEST(VideoFrameTest, CopyToBGRAAlignedStride)
   }
 
   frame->Close();
+}
+
+// Keep it in sync with kStrideAlign in FFmpegUtils.h.
+constexpr int32_t kDecoderStrideAlignment = 64;
+
+// The largest luma plane of a padded test image, and its chroma plane.
+constexpr int32_t kMaxLumaWidth = 48;
+constexpr int32_t kMaxLumaHeight = 5;
+constexpr int32_t kMaxChromaWidth = (kMaxLumaWidth + 1) / 2;
+constexpr int32_t kMaxChromaHeight = (kMaxLumaHeight + 1) / 2;
+// Every row of a test image, including an interleaved NV12 chroma row, has
+// padding.
+static_assert(kMaxLumaWidth < kDecoderStrideAlignment);
+static_assert(2 * kMaxChromaWidth < kDecoderStrideAlignment);
+
+// The sample values of a padded test image. Each sample holds its row-major
+// index in its plane, so a shifted or truncated copy is detectable. Cb holds
+// the index in the low 7 bits and Cr also sets the top bit, so a swapped copy
+// is detectable too.
+static_assert(kMaxLumaWidth * kMaxLumaHeight <= 0x100);
+static_assert(kMaxChromaWidth * kMaxChromaHeight <= 0x80);
+static uint8_t LumaAt(int32_t aRow, int32_t aCol) {
+  MOZ_ASSERT(aRow < kMaxLumaHeight && aCol < kMaxLumaWidth);
+  return static_cast<uint8_t>(aRow * kMaxLumaWidth + aCol);
+}
+static uint8_t CbAt(int32_t aRow, int32_t aCol) {
+  MOZ_ASSERT(aRow < kMaxChromaHeight && aCol < kMaxChromaWidth);
+  return static_cast<uint8_t>(aRow * kMaxChromaWidth + aCol);
+}
+static uint8_t CrAt(int32_t aRow, int32_t aCol) {
+  return static_cast<uint8_t>(0x80 | CbAt(aRow, aCol));
+}
+
+// Returns an I420 or NV12 image like a decoder's: planes covering the picture's
+// end at padded strides, holding LumaAt, CbAt and CrAt.
+static RefPtr<Image> CreatePaddedYUVImage(VideoPixelFormat aFormat,
+                                          const IntRect& aPictureRect) {
+  MOZ_ASSERT(aFormat == VideoPixelFormat::I420 ||
+             aFormat == VideoPixelFormat::NV12);
+  const bool interleaved = aFormat == VideoPixelFormat::NV12;
+  const IntSize lumaSize(aPictureRect.XMost(), aPictureRect.YMost());
+  const IntSize chromaSize =
+      ChromaSize(lumaSize, ChromaSubsampling::HALF_WIDTH_AND_HEIGHT);
+  const int32_t chromaSampleBytes = interleaved ? 2 : 1;
+  const int32_t lumaStride =
+      GetAlignedStride<kDecoderStrideAlignment>(lumaSize.width, 1).value();
+  const int32_t chromaStride = GetAlignedStride<kDecoderStrideAlignment>(
+                                   chromaSize.width, chromaSampleBytes)
+                                   .value();
+  const size_t lumaPlaneBytes = size_t(lumaStride) * lumaSize.height;
+  const size_t chromaPlaneBytes = size_t(chromaStride) * chromaSize.height;
+  nsTArray<uint8_t> buffer;
+  buffer.SetLength(lumaPlaneBytes + chromaPlaneBytes * (interleaved ? 1 : 2));
+  memset(buffer.Elements(), kSentinel, buffer.Length());
+
+  uint8_t* luma = buffer.Elements();
+  uint8_t* cb = luma + lumaPlaneBytes;
+  uint8_t* cr = interleaved ? cb + 1 : cb + chromaPlaneBytes;
+  for (int32_t row = 0; row < lumaSize.height; ++row) {
+    for (int32_t col = 0; col < lumaSize.width; ++col) {
+      luma[row * lumaStride + col] = LumaAt(row, col);
+    }
+  }
+  for (int32_t row = 0; row < chromaSize.height; ++row) {
+    for (int32_t col = 0; col < chromaSize.width; ++col) {
+      const int32_t offset = row * chromaStride + col * chromaSampleBytes;
+      cb[offset] = CbAt(row, col);
+      cr[offset] = CrAt(row, col);
+    }
+  }
+
+  PlanarYCbCrData data;
+  data.mPictureRect = aPictureRect;
+  data.mYChannel = luma;
+  data.mYStride = lumaStride;
+  data.mCbChannel = cb;
+  data.mCrChannel = cr;
+  data.mCbSkip = data.mCrSkip = interleaved ? 1 : 0;
+  data.mCbCrStride = chromaStride;
+  data.mChromaSubsampling = ChromaSubsampling::HALF_WIDTH_AND_HEIGHT;
+  data.mYUVColorSpace = YUVColorSpace::BT709;
+
+  if (interleaved) {
+    auto image = MakeRefPtr<NVImage>();
+    if (NS_FAILED(image->SetData(data))) {
+      return nullptr;
+    }
+    return image;
+  }
+  auto image = MakeRefPtr<RecyclingPlanarYCbCrImage>(new BufferRecycleBin());
+  if (NS_FAILED(image->CopyData(data))) {
+    return nullptr;
+  }
+  return image;
+}
+
+// Returns the tightly packed copy of aRect that copyTo() should produce: the Y
+// rows, then the Cb and Cr rows, which NV12 interleaves.
+static nsTArray<uint8_t> ExpectedCopy(VideoPixelFormat aFormat,
+                                      const IntRect& aRect) {
+  MOZ_ASSERT(aRect.X() % 2 == 0 && aRect.Y() % 2 == 0);
+  const IntRect chromaRect(
+      aRect.TopLeft() / 2,
+      ChromaSize(aRect.Size(), ChromaSubsampling::HALF_WIDTH_AND_HEIGHT));
+  nsTArray<uint8_t> expected;
+  for (int32_t row = aRect.Y(); row < aRect.YMost(); ++row) {
+    for (int32_t col = aRect.X(); col < aRect.XMost(); ++col) {
+      expected.AppendElement(LumaAt(row, col));
+    }
+  }
+  if (aFormat == VideoPixelFormat::NV12) {
+    for (int32_t row = chromaRect.Y(); row < chromaRect.YMost(); ++row) {
+      for (int32_t col = chromaRect.X(); col < chromaRect.XMost(); ++col) {
+        expected.AppendElement(CbAt(row, col));
+        expected.AppendElement(CrAt(row, col));
+      }
+    }
+    return expected;
+  }
+  for (const auto sampleAt : {CbAt, CrAt}) {
+    for (int32_t row = chromaRect.Y(); row < chromaRect.YMost(); ++row) {
+      for (int32_t col = chromaRect.X(); col < chromaRect.XMost(); ++col) {
+        expected.AppendElement(sampleAt(row, col));
+      }
+    }
+  }
+  return expected;
+}
+
+TEST(VideoFrameTest, CopiesOddPictureExtentWithPaddedStrides)
+{
+  // Odd width, odd height, and both, at the coded origin and at an even one.
+  const IntRect kPictureRects[] = {
+      IntRect(0, 0, 47, 4), IntRect(0, 0, 48, 5), IntRect(0, 0, 47, 5),
+      IntRect(2, 2, 5, 3),  IntRect(4, 2, 1, 1),
+  };
+
+  for (const IntRect& pictureRect : kPictureRects) {
+    for (const VideoPixelFormat format : kSubsampledFormats) {
+      SCOPED_TRACE(testing::Message()
+                   << "format " << static_cast<int>(format) << ", picture "
+                   << pictureRect.X() << "," << pictureRect.Y() << " "
+                   << pictureRect.Width() << "x" << pictureRect.Height());
+      RefPtr<Image> image = CreatePaddedYUVImage(format, pictureRect);
+      ASSERT_TRUE(image);
+
+      auto result = CreateTestVideoFrame(image, pictureRect, pictureRect.Size(),
+                                         Some(format));
+      ASSERT_TRUE(result.isOk());
+      RefPtr<VideoFrame> frame = result.unwrap();
+      EXPECT_EQ(frame->NativeCodedSize(),
+                IntSize(pictureRect.XMost(), pictureRect.YMost()));
+
+      const nsTArray<uint8_t> expected = ExpectedCopy(format, pictureRect);
+      ExpectAllocationResult(frame, AsVariant(uint32_t(expected.Length())));
+      nsTArray<uint8_t> copy;
+      CopyFrame(frame, copy);
+      EXPECT_EQ(copy, expected);
+      frame->Close();
+    }
+  }
+}
+
+TEST(VideoFrameTest, ComputesAllocationSizeOfOddExtentsAtInt32Limits)
+{
+  constexpr int32_t kMax = std::numeric_limits<int32_t>::max();
+  // An extent of kMax rounds up to (kMax + 1) / 2 chroma samples, so in I420
+  // and NV12 a rect one sample across the other axis needs
+  // kMax + 2 * (kMax + 1) / 2 bytes, the largest allocation size there is. Two
+  // samples across overflow it.
+  constexpr uint32_t kThinRectBytes = std::numeric_limits<uint32_t>::max();
+  static_assert(uint64_t(kMax) + 2 * ((uint64_t(kMax) + 1) / 2) ==
+                kThinRectBytes);
+  const IntSize kCodedSize(kMax, kMax);
+  const IntRect kCodedRect(IntPoint(), kCodedSize);
+  const struct {
+    IntRect mVisibleRect;
+    AllocationResult mExpected;
+  } kCases[] = {
+      {IntRect(0, 0, kMax, 1), AsVariant(kThinRectBytes)},
+      {IntRect(0, 0, 1, kMax), AsVariant(kThinRectBytes)},
+      {IntRect(0, 0, kMax, 2),
+       AsVariant(NS_ERROR_INTERNAL_ERRORRESULT_TYPEERROR)},
+      {IntRect(0, 0, 2, kMax),
+       AsVariant(NS_ERROR_INTERNAL_ERRORRESULT_TYPEERROR)},
+      {IntRect(kMax - 1, kMax - 1, 1, 1), AsVariant(uint32_t(3))},
+  };
+
+  for (const VideoPixelFormat format : kSubsampledFormats) {
+    auto image = MakeRefPtr<DummyTestImage>(Some(kCodedSize), kCodedRect);
+    for (const auto& c : kCases) {
+      SCOPED_TRACE(testing::Message()
+                   << "format " << static_cast<int>(format) << ", rect "
+                   << c.mVisibleRect.X() << "," << c.mVisibleRect.Y() << " "
+                   << c.mVisibleRect.Width() << "x" << c.mVisibleRect.Height());
+      auto result = CreateTestVideoFrame(image, c.mVisibleRect,
+                                         c.mVisibleRect.Size(), Some(format));
+      ASSERT_TRUE(result.isOk());
+      RefPtr<VideoFrame> frame = result.unwrap();
+      ExpectAllocationResult(frame, c.mExpected);
+      frame->Close();
+    }
+  }
 }
