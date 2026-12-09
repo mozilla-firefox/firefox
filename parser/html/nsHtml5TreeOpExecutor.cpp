@@ -738,8 +738,9 @@ void nsHtml5TreeOpExecutor::RunFlushLoop() {
         if (MOZ_UNLIKELY(iter == last)) {
           break;
         } else if (MOZ_UNLIKELY(interrupted) ||
-                   MOZ_UNLIKELY(nsContentSink::DidProcessATokenImpl() ==
-                                NS_ERROR_HTMLPARSER_INTERRUPTED)) {
+                   (iter->CanYieldParserAfterwards() &&
+                    MOZ_UNLIKELY(nsContentSink::DidProcessATokenImpl() ==
+                                 NS_ERROR_HTMLPARSER_INTERRUPTED))) {
           autoFlush.SetNumberOfOpsToRemove((iter - first) + 1);
 
           nsHtml5TreeOpExecutor::ContinueInterruptedParsingAsync();
