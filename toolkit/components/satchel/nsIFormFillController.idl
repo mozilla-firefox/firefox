@@ -67,8 +67,9 @@ interface nsIFormFillController : nsISupports
 
   /*
    * Whether the focus that just moved to `element` was caused by the user,
-   * such as keyboard focus navigation or a mouse press on `element`.
-   * Script-driven focus returns false.
+   * such as keyboard focus navigation, an accessibility client such as a
+   * screen reader, or a mouse press on `element`. Script-driven focus returns
+   * false.
    *
    * Must be called synchronously while the focus event is dispatched.
    *

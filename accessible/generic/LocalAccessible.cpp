@@ -816,7 +816,7 @@ void LocalAccessible::TakeFocus() const {
     dom::AutoHandlingUserInputStatePusher inputStatePusher(true);
     // XXXbz: Can we actually have a non-element content here?
     RefPtr<dom::Element> element = dom::Element::FromNodeOrNull(focusContent);
-    fm->SetFocus(element, 0);
+    fm->SetFocus(element, nsIFocusManager::FLAG_BYACCESSIBILITY);
   }
 }
 

@@ -238,3 +238,41 @@ add_task(async function test_user_tab_opens_popup() {
     }
   );
 });
+
+/**
+ * Activates the element with the given id through the accessibility API, the
+ * way a screen reader does, from the content process of `browser`.
+ *
+ * @param {Browser} browser
+ * @param {string} id
+ */
+async function activateByAccessibility(browser, id) {
+  await SpecialPowers.spawn(browser, [id], async elementId => {
+    const accService = Cc["@mozilla.org/accessibilityService;1"].getService(
+      Ci.nsIAccessibilityService
+    );
+    const element = content.document.getElementById(elementId);
+    let accessible;
+    await ContentTaskUtils.waitForCondition(
+      () => (accessible = accService.getAccessibleFor(element)),
+      "The element has an accessible"
+    );
+    accessible.doAction(0);
+  });
+}
+
+add_task(async function test_accessibility_activation_opens_popup() {
+  await BrowserTestUtils.withNewTab(
+    { gBrowser, url: CC_FORM_URL },
+    async browser => {
+      await waitForAutoCompletePopupOpen(browser, () =>
+        activateByAccessibility(browser, "cc-number")
+      );
+      ok(
+        getDisplayedPopupItems(browser).length,
+        "Activating the field from an accessibility client opens the popup"
+      );
+      await closePopup(browser);
+    }
+  );
+});

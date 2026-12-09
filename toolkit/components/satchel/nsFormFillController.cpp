@@ -1247,7 +1247,8 @@ nsFormFillController::IsFocusedByUser(Element* aElement, bool* aResult) {
   if (method & nsIFocusManager::FLAG_BYJS) {
     return NS_OK;
   }
-  if (method & nsIFocusManager::FLAG_BYKEY) {
+  if (method &
+      (nsIFocusManager::FLAG_BYKEY | nsIFocusManager::FLAG_BYACCESSIBILITY)) {
     *aResult = true;
     return NS_OK;
   }

@@ -260,8 +260,14 @@ interface nsIFocusManager : nsISupports
   /** Focus is changing due to a long press operation by touch or mouse. */
   const unsigned long FLAG_BYLONGPRESS = 1 << 19;
 
+  /**
+   * Focus is changing because an accessibility client, such as a screen
+   * reader, asked for it.
+   */
+  const unsigned long FLAG_BYACCESSIBILITY = 1 << 20;
+
   /** Mask with all the focus methods. */
-  const unsigned long METHOD_MASK = FLAG_BYMOUSE | FLAG_BYKEY | FLAG_BYMOVEFOCUS | FLAG_BYTOUCH | FLAG_BYJS | FLAG_BYLONGPRESS;
+  const unsigned long METHOD_MASK = FLAG_BYMOUSE | FLAG_BYKEY | FLAG_BYMOVEFOCUS | FLAG_BYTOUCH | FLAG_BYJS | FLAG_BYLONGPRESS | FLAG_BYACCESSIBILITY;
 
   /** Mask with all the focus methods, plus the SHOW / NOSHOWRING flags. */
   const unsigned long METHODANDRING_MASK = METHOD_MASK | FLAG_SHOWRING | FLAG_NOSHOWRING;
