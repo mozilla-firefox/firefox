@@ -556,10 +556,11 @@ MessageProcessedResult DecoderTemplate<DecoderType>::ProcessConfigureMessage(
                  self->QueueATask("Configure: output drained data",
                                   [self = RefPtr{self}, data = std::move(data),
                                    config = RefPtr{self->mActiveConfig},
+                                   gen = self->mResetGeneration,
                                    om = std::move(outMarker)]()
                                       MOZ_CAN_RUN_SCRIPT_BOUNDARY mutable {
                                         self->OutputDecodedData(std::move(data),
-                                                                *config);
+                                                                *config, gen);
                                       });
                }
                self->ConfigureDecoderAgent();
