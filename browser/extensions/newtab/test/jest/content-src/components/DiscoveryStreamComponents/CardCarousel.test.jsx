@@ -201,6 +201,11 @@ describe("<CardCarousel />", () => {
           .querySelector(".ds-carousel-rotation-control")
           .getAttribute("data-l10n-id")
       ).toBe("newtab-carousel-play");
+      expect(
+        container
+          .querySelector(".ds-carousel-rotation-control")
+          .getAttribute("iconsrc")
+      ).toBe("resource://content-accessible/media/play-fill.svg");
     });
 
     it("rotates once the user presses play", async () => {

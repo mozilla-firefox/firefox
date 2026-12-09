@@ -1467,6 +1467,9 @@ describe("<FocusTimer> Nova behaviour", () => {
       expect(button.getAttribute("data-l10n-id")).toBe(
         "newtab-widget-timer-start-aria"
       );
+      expect(button.getAttribute("iconsrc")).toBe(
+        "resource://content-accessible/media/play-fill.svg"
+      );
       expect(JSON.parse(button.getAttribute("data-l10n-args"))).toEqual({
         minutes: 25,
       });
@@ -1487,6 +1490,9 @@ describe("<FocusTimer> Nova behaviour", () => {
       const button = container.querySelector(".focus-timer-play-button");
       expect(button.getAttribute("data-l10n-id")).toBe(
         "newtab-widget-timer-pause-aria"
+      );
+      expect(button.getAttribute("iconsrc")).toBe(
+        "resource://content-accessible/media/pause-fill.svg"
       );
     });
   });

@@ -799,15 +799,6 @@ export class PrefsFeed {
       // app.update.channel is "default" on local builds, so it can't tell
       // Nightly apart.
       isNightlyBuild: AppConstants.NIGHTLY_BUILD,
-      /**
-       * @backward-compat { version 162 }
-       * play-fill.svg and pause-fill.svg moved from chrome://global/skin/media/
-       * to resource://content-accessible/media/ in Firefox 162 (bug 2093279).
-       */
-      mediaIconsPath:
-        Services.vc.compare(AppConstants.MOZ_APP_VERSION, "162.0a1") >= 0
-          ? "resource://content-accessible/media"
-          : "chrome://global/skin/media",
     });
 
     // Save the geo pref if we have it
