@@ -277,7 +277,10 @@ def use_profile_data(config, jobs):
 
         if job.get("use-sccache"):
             raise Exception(
-                "use-sccache is incompatible with use-pgo in {}".format(job["name"])
+                "use-sccache is not supported with use-pgo in {}: the profile "
+                "changes on every push, so the cache would only miss".format(
+                    job["name"]
+                )
             )
 
         yield job

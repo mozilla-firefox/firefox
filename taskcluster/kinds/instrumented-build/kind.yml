@@ -36,10 +36,7 @@ task-defaults:
         actions: [get-secrets, build]
         script: mozharness/scripts/fx_desktop_build.py
         secrets: true
-    use-sccache:
-        by-release-level:
-            production: false
-            staging: true
+    use-sccache: true
     fetches:
         toolchain:
             - linux64-sccache
