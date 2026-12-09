@@ -11,7 +11,11 @@ from taskgraph.util.schema import Schema, optionally_keyed_by, resolve_keyed_by
 from taskgraph.util.treeherder import join_symbol, split_symbol
 
 from gecko_taskgraph.transforms.test import TestDescriptionSchema
-from gecko_taskgraph.util.perftest import is_external_browser
+from gecko_taskgraph.util.perftest import (
+    DETECT_TASK_SUFFIX,
+    is_detect_task,
+    is_external_browser,
+)
 
 transforms = TransformSequence()
 task_transforms = TransformSequence()
@@ -27,6 +31,14 @@ SP3_CRITICAL_TESTS = [
 # the browser run more browser cycles.
 DETECT_MODE_MAX_RUN_TIME = 10800  # seconds
 MULTI_BUILD_SCRIPT = "raptor_multi_build_script.py"
+
+DETECT_TASK_TEST_NAMES = ("browsertime-benchmark-firefox-speedometer3",)
+DETECT_TASK_PLATFORMS = (
+    "linux2404-64-shippable/opt",
+    "macosx1500-aarch64-shippable/opt",
+    "windows11-64-24h2-shippable/opt",
+)
+DETECT_TASK_MODE = "sequence"
 
 # Tests that run on the Speedometer 3 harness, and therefore share its native
 # profiling setup, its power measurements and its longer run times.
@@ -511,7 +523,7 @@ def setup_lull_schedule(config, tasks):
 def setup_autoland_retriggers(config, tasks):
 
     def _allow_task_duplicates(label):
-        if "android" in label:
+        if "android" in label or is_detect_task(label):
             return False
         if any(sp3_test in label for sp3_test in SP3_CRITICAL_TESTS):
             return True
@@ -872,6 +884,37 @@ def mark_ab_profiles_support(config, tests):
             and uses_speedometer_3_harness(test)
         ):
             test.setdefault("attributes", {})["supports_ab_profiles"] = True
+        yield test
+
+
+@transforms.add
+def add_detect_tasks(config, tests):
+    """Adds a task that runs a test in a detect mode.
+
+    It's a copy of the task that runs the test, so the build being tested is
+    measured the same way by the two. It only runs on autoland.
+    """
+    for test in tests:
+        if (
+            test["test-name"] not in DETECT_TASK_TEST_NAMES
+            or test["test-platform"] not in DETECT_TASK_PLATFORMS
+        ):
+            yield test
+            continue
+
+        detect_test = deepcopy(test)
+        detect_test["test-name"] += DETECT_TASK_SUFFIX
+        detect_test["try-name"] += DETECT_TASK_SUFFIX
+        group, symbol = split_symbol(detect_test["treeherder-symbol"])
+        detect_test["treeherder-symbol"] = join_symbol(
+            group, f"{symbol}{DETECT_TASK_SUFFIX}"
+        )
+        detect_test["mozharness"]["extra-options"].append(
+            f"--detect-mode={DETECT_TASK_MODE}"
+        )
+        detect_test["run-on-projects"] = ["autoland-only"]
+        yield detect_test
+
         yield test
 
 

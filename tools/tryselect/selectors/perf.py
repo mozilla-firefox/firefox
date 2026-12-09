@@ -1591,8 +1591,13 @@ class PerfParser(CompareParser):
             categories = PerfParser.get_categories(**kwargs)
             PerfParser.build_category_description(base_cmd, categories)
 
+            # A detect task compares the build it tests against a base build of
+            # its own, it has nothing to add to a comparison of two pushes.
+            category_tasks = [
+                task for task in all_tasks if not task.endswith("-detect")
+            ]
             selected_tasks, selected_categories, queries = PerfParser.get_perf_tasks(
-                base_cmd, all_tasks, categories, query=query
+                base_cmd, category_tasks, categories, query=query
             )
         else:
             selected_tasks = PerfParser.get_tasks(base_cmd, queries, query, all_tasks)

@@ -162,5 +162,67 @@ def test_detect_mode_without_try_config():
     assert next(raptor.handle_detect_mode(config, [test]))["max-run-time"] == 2100
 
 
+def run_add_detect_tasks(**test):
+    test = {
+        "test-name": "browsertime-benchmark-firefox-speedometer3",
+        "try-name": "browsertime-benchmark-firefox-speedometer3",
+        "test-platform": "linux2404-64-shippable/opt",
+        "treeherder-symbol": "Btime(sp3)",
+        "run-on-projects": ["trunk"],
+        "tier": 1,
+        "mozharness": {"extra-options": ["--test=speedometer3"]},
+        **test,
+    }
+    return list(raptor.add_detect_tasks(SimpleNamespace(params={}), [test]))
+
+
+@pytest.mark.parametrize("platform", raptor.DETECT_TASK_PLATFORMS)
+def test_detect_task_is_added(platform):
+    detect_test, test = run_add_detect_tasks(**{"test-platform": platform})
+
+    assert test["test-name"] == "browsertime-benchmark-firefox-speedometer3"
+    assert test["run-on-projects"] == ["trunk"]
+    assert test["mozharness"]["extra-options"] == ["--test=speedometer3"]
+
+    assert detect_test["test-name"] == test["test-name"] + "-detect"
+    assert detect_test["try-name"] == test["try-name"] + "-detect"
+    assert detect_test["treeherder-symbol"] == "Btime(sp3-detect)"
+    assert detect_test["run-on-projects"] == ["autoland-only"]
+    assert detect_test["tier"] == test["tier"]
+    # It runs the same test, with the same options.
+    assert detect_test["mozharness"]["extra-options"] == [
+        "--test=speedometer3",
+        "--detect-mode=sequence",
+    ]
+
+
+@pytest.mark.parametrize(
+    "test",
+    [
+        {"test-name": "browsertime-benchmark-firefox-speedometer3-a11y"},
+        {"test-name": "browsertime-benchmark-firefox-speedometer3-native-profiling"},
+        {"test-name": "browsertime-benchmark-chrome-speedometer3"},
+        {"test-platform": "windows11-64-24h2-hw-ref-shippable/opt"},
+        {"test-platform": "linux2404-64/opt"},
+    ],
+)
+def test_detect_task_is_only_added_for_its_test_and_platform(test):
+    assert len(run_add_detect_tasks(**test)) == 1
+
+
+@pytest.mark.parametrize(
+    "label, expected",
+    [
+        (raptor.SP3_CRITICAL_TESTS[1], 12),
+        (raptor.SP3_CRITICAL_TESTS[1] + "-detect", None),
+    ],
+)
+def test_detect_task_is_not_duplicated_on_autoland(label, expected):
+    config = SimpleNamespace(params={"project": "autoland"})
+    (task,) = raptor.setup_autoland_retriggers(config, [{"label": label}])
+
+    assert task["attributes"].get("task_duplicates") == expected
+
+
 if __name__ == "__main__":
     mozunit.main()

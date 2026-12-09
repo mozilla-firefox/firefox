@@ -2109,6 +2109,26 @@ def test_worker_type_filters_perf_tasks(tmp_path, worker_types, expected_tasks):
     assert list(get_tasks.call_args[0][3]) == expected_tasks
 
 
+def test_detect_tasks_are_left_out_of_the_categories(tmp_path):
+    tasks = [
+        "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+        "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3-detect",
+    ]
+    with mock.patch("tryselect.selectors.perf.PerfParser.perf_push_to_try"), mock.patch(
+        "tryselect.selectors.perf.fzf_bootstrap"
+    ), mock.patch(
+        "tryselect.selectors.perf.setup_tasks_for_fzf",
+        return_value=(tasks, str(tmp_path)),
+    ), mock.patch(
+        "tryselect.selectors.perf.PerfParser.build_category_description"
+    ), mock.patch(
+        "tryselect.selectors.perf.PerfParser.get_perf_tasks", return_value=([], [], [])
+    ) as get_perf_tasks:
+        run()
+
+    assert get_perf_tasks.call_args[0][1] == tasks[:1]
+
+
 def test_worker_type_without_matching_tasks(tmp_path):
     (tmp_path / "full_task_set").write_text(
         json.dumps({"task-talos": {"task": {"workerType": "t-linux-talos-1804"}}})

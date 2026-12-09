@@ -33,6 +33,7 @@ from gecko_taskgraph.util.attributes import (
 )
 from gecko_taskgraph.util.constants import TEST_KINDS
 from gecko_taskgraph.util.hg import find_hg_revision_push_info, get_hg_commit_message
+from gecko_taskgraph.util.perftest import is_detect_task
 from gecko_taskgraph.util.platforms import platform_family
 from gecko_taskgraph.util.taskcluster import find_task, insert_index
 
@@ -912,6 +913,10 @@ def target_tasks_general_perf_testing(full_task_graph, parameters, graph_config)
 
         try_name = attributes.get("raptor_try_name")
 
+        # The detect tasks only run on autoland
+        if is_detect_task(try_name):
+            return False
+
         if "tp6-bench" in try_name:
             return False
 
@@ -1513,6 +1518,10 @@ def target_tasks_daily_beta_perf(full_task_graph, parameters, graph_config):
         if not platform:
             return False
 
+        # The detect tasks only run on autoland
+        if is_detect_task(try_name):
+            return False
+
         # Bug 2014270 - Disable speedometer2 on production branches
         if "speedometer2" in try_name:
             return False
@@ -1591,6 +1600,10 @@ def target_tasks_weekly_release_perf(full_task_graph, parameters, graph_config):
         if attributes.get("unittest_suite") not in ("raptor", "awsy"):
             return False
         if not platform:
+            return False
+
+        # The detect tasks only run on autoland
+        if is_detect_task(try_name):
             return False
 
         # Bug 2014270 - Disable speedometer2 on production branches
@@ -1827,6 +1840,9 @@ def retrigger_perftests_autoland_commits(full_task_graph, parameters, graph_conf
     """
     retrigger_count = 4
     for name, task in full_task_graph.tasks.items():
+        # The detect tasks compare two builds from enough data of their own
+        if is_detect_task(task.label):
+            continue
         if (
             (
                 "perftest-android-hw-a55-aarch64-shippable-startup-fenix" in task.label

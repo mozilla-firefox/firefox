@@ -705,6 +705,41 @@ def test_general_perf_testing_selects_safari_video_playback_latency():
     assert _raptor_label(vpl_safari, _MACOS) in selected
 
 
+_SP3 = "browsertime-benchmark-firefox-speedometer3"
+_DETECT_PLATFORMS = (
+    "linux2404-64-shippable/opt",
+    "macosx1500-aarch64-shippable/opt",
+    "windows11-64-24h2-shippable/opt",
+)
+
+
+@pytest.mark.parametrize(
+    "method", ["general_perf_testing", "daily_beta_perf", "weekly_release_perf"]
+)
+@pytest.mark.parametrize("platform", _DETECT_PLATFORMS)
+def test_perf_crons_leave_the_detect_tasks_out(monkeypatch, method, platform):
+    monkeypatch.setattr(target_tasks, "cron_index_exists", lambda *args: False)
+    tasks = [_raptor_task(_SP3, platform), _raptor_task(f"{_SP3}-detect", platform)]
+    graph = TaskGraph(
+        {t.label: t for t in tasks}, Graph(nodes={t.label for t in tasks}, edges=set())
+    )
+
+    assert set(get_method(method)(graph, {}, {})) == {_raptor_label(_SP3, platform)}
+
+
+def test_autoland_retriggers_leave_the_detect_tasks_out():
+    platform = "windows11-64-24h2-shippable/opt"
+    tasks = [_raptor_task(_SP3, platform), _raptor_task(f"{_SP3}-detect", platform)]
+    graph = TaskGraph(
+        {t.label: t for t in tasks}, Graph(nodes={t.label for t in tasks}, edges=set())
+    )
+
+    selected = set(get_method("retrigger-perftests-autoland")(graph, {}, {}))
+
+    assert selected == {_raptor_label(_SP3, platform)}
+    assert "task_duplicates" not in tasks[1].attributes
+
+
 def test_only_the_car_cron_selects_ab_profiles_tasks():
     platform = "windows11-64-24h2-shippable/opt"
     car = _raptor_task("browsertime-benchmark-custom-car-speedometer3", platform)
