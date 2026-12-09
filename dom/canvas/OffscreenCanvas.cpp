@@ -8,6 +8,8 @@
 
 #include "mozilla/Atomics.h"
 #include "mozilla/CheckedInt.h"
+#include "mozilla/StaticPrefs_dom.h"
+#include "mozilla/StaticPrefs_webgl.h"
 #include "mozilla/dom/BlobImpl.h"
 #include "mozilla/dom/OffscreenCanvasBinding.h"
 #include "mozilla/dom/OffscreenCanvasDisplayHelper.h"
@@ -16,6 +18,7 @@
 #include "mozilla/dom/WorkerPrivate.h"
 #include "mozilla/dom/WorkerRef.h"
 #include "mozilla/dom/WorkerScope.h"
+#include "mozilla/gfx/gfxVars.h"
 #include "mozilla/layers/ImageBridgeChild.h"
 #include "mozilla/Telemetry.h"
 #include "mozilla/webgpu/CanvasContext.h"
@@ -170,9 +173,17 @@ void OffscreenCanvas::GetContext(
       contextType = CanvasContextType::WebGL1;
       break;
     case OffscreenRenderingContextId::Webgl2:
+      if (!StaticPrefs::webgl_enable_webgl2()) {
+        aResult.SetNull();
+        return;
+      }
       contextType = CanvasContextType::WebGL2;
       break;
     case OffscreenRenderingContextId::Webgpu:
+      if (!StaticPrefs::dom_webgpu_enabled() || !gfx::gfxVars::AllowWebGPU()) {
+        aResult.SetNull();
+        return;
+      }
       contextType = CanvasContextType::WebGPU;
       break;
     default:
