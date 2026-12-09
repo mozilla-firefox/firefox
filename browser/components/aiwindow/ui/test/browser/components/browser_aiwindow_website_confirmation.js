@@ -21,22 +21,14 @@ const PROGRAMMATIC_TABS = [
 ];
 
 describe("ai-website-confirmation", () => {
-  let tab;
   let browser;
 
   beforeEach(async () => {
-    tab = await openComponentTestPage(
+    const tab = await openComponentTestPage(
       "test_website_confirmation_page.html",
       "ai-website-confirmation"
     );
     browser = tab.linkedBrowser;
-  });
-
-  afterEach(async () => {
-    if (tab) {
-      await BrowserTestUtils.removeTab(tab);
-    }
-    tab = null;
   });
 
   it("renders the tabs it was given", async () => {

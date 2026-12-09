@@ -6,20 +6,14 @@
 const TEST_PAGE = getRootDirectory(gTestPath) + "test_kit_mention_page.html";
 
 describe("kit-mention", () => {
+  const tabs = useTabs();
   let tab;
 
   beforeEach(async () => {
-    tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PAGE);
+    tab = await tabs.open(TEST_PAGE);
     await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
       await content.customElements.whenDefined("kit-mention");
     });
-  });
-
-  afterEach(() => {
-    if (tab) {
-      BrowserTestUtils.removeTab(tab);
-      tab = null;
-    }
   });
 
   it("renders no image before a trigger", async () => {

@@ -5,18 +5,12 @@
 
 const isWindows = AppConstants.platform == "win";
 
-let win;
-
-add_setup(async function () {
-  win = await withMockedEngines(openSharedAIWindow);
-});
-
 describe("Smartbar keyboard navigation", () => {
+  const page = useSharedAIWindow();
   let browser;
 
   beforeEach(async () => {
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
+    browser = page.browser;
   });
 
   describe("on the full page", () => {
@@ -105,12 +99,7 @@ describe("Smartbar keyboard navigation", () => {
     let sidebarBrowser;
 
     beforeEach(async () => {
-      ({ sidebarBrowser } = await openAIWindowSidebar(win));
-    });
-
-    afterEach(() => {
-      AIWindowUI.closeSidebar(win);
-      sidebarBrowser = null;
+      ({ sidebarBrowser } = await page.openSidebar());
     });
 
     it("moves the cursor with the horizontal arrows", async () => {

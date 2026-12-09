@@ -19,30 +19,29 @@ const rejectedResultSelector =
   "#feature-callout:not(.hidden) .SMARTWINDOW_SIDEBAR_AUTO_OPEN_REJECTED_CALLOUT";
 
 describe("sidebar auto-open pref prompt", () => {
-  let win, askButton, mockEngineManager;
+  const tabs = useTabs();
+  let win, askButton;
 
   beforeEach(async () => {
     Services.prefs.clearUserPref("browser.smartwindow.sidebar.emptyCloseCount");
     await lazy.ASRouter.resetMessageState();
+  });
 
-    mockEngineManager = new MockEngineManager();
-    win = await openAIWindow();
+  afterEach(async () => {
+    Services.prefs.clearUserPref("browser.smartwindow.sidebar.emptyCloseCount");
+    await lazy.ASRouter.resetMessageState();
+  });
+
+  const testWindow = useAIWindowPerTest({ engine: true });
+
+  beforeEach(async () => {
+    ({ win } = testWindow);
     askButton = win.document.getElementById("smartwindow-ask-button-inner");
 
     await promiseNavigateAndLoad(
       win.gBrowser.selectedBrowser,
       "https://example.com/"
     );
-  });
-
-  afterEach(async () => {
-    Services.prefs.clearUserPref("browser.smartwindow.sidebar.emptyCloseCount");
-
-    await lazy.ASRouter.resetMessageState();
-    await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.cleanupMocks();
-
-    win = null;
   });
 
   describe("when a user closes the sidebar enough times to trigger prompt", () => {
@@ -55,15 +54,7 @@ describe("sidebar auto-open pref prompt", () => {
     });
 
     describe("when the browser.smartwindow.sidebar.openByDefault pref is already disabled", () => {
-      beforeEach(async () => {
-        await SpecialPowers.pushPrefEnv({
-          set: [["browser.smartwindow.sidebar.openByDefault", false]],
-        });
-      });
-
-      afterEach(async () => {
-        await SpecialPowers.popPrefEnv();
-      });
+      usePrefs([["browser.smartwindow.sidebar.openByDefault", false]]);
 
       it("does not open the auto-open pref prompt", async () => {
         await triggerAutoOpenPrompt(win, askButton);
@@ -81,10 +72,11 @@ describe("sidebar auto-open pref prompt", () => {
       if (!AIWindowUI.isSidebarOpen(win)) {
         EventUtils.synthesizeMouseAtCenter(askButton, {}, win);
       }
-      await BrowserTestUtils.waitForMutationCondition(
+      await waitForAttribute(
         win.document.getElementById(AIWindowUI.BOX_ID),
-        { attributes: true, attributeFilter: ["collapsed"] },
-        () => AIWindowUI.isSidebarOpen(win)
+        "collapsed",
+        () => AIWindowUI.isSidebarOpen(win),
+        "Wait for the sidebar to open"
       );
 
       const sidebarBrowser = win.document.getElementById("ai-window-browser");
@@ -114,10 +106,11 @@ describe("sidebar auto-open pref prompt", () => {
 
       // Close the non-empty sidebar.
       EventUtils.synthesizeMouseAtCenter(askButton, {}, win);
-      await BrowserTestUtils.waitForMutationCondition(
+      await waitForAttribute(
         win.document.getElementById(AIWindowUI.BOX_ID),
-        { attributes: true, attributeFilter: ["collapsed"] },
-        () => !AIWindowUI.isSidebarOpen(win)
+        "collapsed",
+        () => !AIWindowUI.isSidebarOpen(win),
+        "Wait for the sidebar to close"
       );
 
       Assert.equal(
@@ -152,10 +145,11 @@ describe("sidebar auto-open pref prompt", () => {
       );
 
       EventUtils.synthesizeMouseAtCenter(askButton, {}, win);
-      await BrowserTestUtils.waitForMutationCondition(
+      await waitForAttribute(
         win.document.getElementById(AIWindowUI.BOX_ID),
-        { attributes: true, attributeFilter: ["collapsed"] },
-        () => !AIWindowUI.isSidebarOpen(win)
+        "collapsed",
+        () => !AIWindowUI.isSidebarOpen(win),
+        "Wait for the sidebar to close"
       );
 
       Assert.equal(
@@ -182,10 +176,6 @@ describe("sidebar auto-open pref prompt", () => {
         "browser.smartwindow.sidebar.openByDefault",
         true
       );
-
-      if (newTab) {
-        BrowserTestUtils.removeTab(newTab);
-      }
     });
 
     it("toggles the auto open pref", async () => {
@@ -236,12 +226,6 @@ describe("sidebar auto-open pref prompt", () => {
         resultCallout = await waitForCallout(win, acceptedResultSelector);
       });
 
-      afterEach(async () => {
-        if (newTab) {
-          BrowserTestUtils.removeTab(newTab);
-        }
-      });
-
       it("has a link to the Settings page", async () => {
         const anchorTag = resultCallout.querySelector(
           "a.text-link[data-l10n-name='settings']"
@@ -261,6 +245,7 @@ describe("sidebar auto-open pref prompt", () => {
         anchorTag.click();
 
         newTab = await newTabPromise;
+        tabs.track(newTab);
 
         Assert.equal(
           newTab.linkedBrowser.currentURI.spec,
@@ -320,12 +305,6 @@ describe("sidebar auto-open pref prompt", () => {
         resultCallout = await waitForCallout(win, acceptedResultSelector);
       });
 
-      afterEach(async () => {
-        if (newTab) {
-          BrowserTestUtils.removeTab(newTab);
-        }
-      });
-
       it("has a link to the Settings page", async () => {
         const anchorTag = resultCallout.querySelector(
           "a.text-link[data-l10n-name='settings']"
@@ -345,6 +324,7 @@ describe("sidebar auto-open pref prompt", () => {
         anchorTag.click();
 
         newTab = await newTabPromise;
+        tabs.track(newTab);
 
         Assert.equal(
           newTab.linkedBrowser.currentURI.spec,

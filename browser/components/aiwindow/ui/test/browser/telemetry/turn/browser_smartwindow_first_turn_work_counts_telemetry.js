@@ -3,34 +3,15 @@
 
 "use strict";
 
-let sharedWindow;
-
-add_setup(async function () {
-  sharedWindow = await withMockedEngines(openSharedAIWindow);
-});
-
 // Incomplete usage stays out of token totals, genuine zero counts are kept, and
 // execution failures are told apart from rejected tool calls.
 describe("First-turn work count telemetry", () => {
-  let engineManager = null;
-  let browser;
-
-  beforeEach(async () => {
-    engineManager = new MockEngineManager();
-    await openOnlyAIWindowTab(sharedWindow);
-    browser = sharedWindow.gBrowser.selectedBrowser;
-    Services.fog.testResetFOG();
-  });
-
-  afterEach(async () => {
-    await engineManager?.cleanupMocks();
-    engineManager = null;
-    Services.fog.testResetFOG();
-  });
+  const page = useSharedAIWindow({ engine: true });
+  useTelemetry();
 
   describe("when a chat model response has no usage", () => {
     it("omits the token total when the tool call response has none", async () => {
-      const extra = await completeToolTurn(browser, engineManager, {
+      const extra = await completeToolTurn(page.browser, page.engine, {
         initialTokens: undefined,
         finalTokens: 7,
       });
@@ -47,7 +28,7 @@ describe("First-turn work count telemetry", () => {
     });
 
     it("omits the token total when the final response has none", async () => {
-      const extra = await completeToolTurn(browser, engineManager, {
+      const extra = await completeToolTurn(page.browser, page.engine, {
         initialTokens: 3,
         finalTokens: undefined,
       });
@@ -66,7 +47,7 @@ describe("First-turn work count telemetry", () => {
 
   describe("when every chat model response has usage", () => {
     it("records a genuine zero token total", async () => {
-      const extra = await completeToolTurn(browser, engineManager, {
+      const extra = await completeToolTurn(page.browser, page.engine, {
         initialTokens: 0,
         finalTokens: 0,
       });
@@ -84,7 +65,7 @@ describe("First-turn work count telemetry", () => {
     });
 
     it("counts a tool that fails to execute", async () => {
-      const extra = await completeToolTurn(browser, engineManager, {
+      const extra = await completeToolTurn(page.browser, page.engine, {
         initialTokens: 3,
         finalTokens: 7,
         toolName: "unknown_tool",
@@ -103,7 +84,7 @@ describe("First-turn work count telemetry", () => {
     });
 
     it("does not count a tool call rejected for malformed arguments", async () => {
-      const extra = await completeToolTurn(browser, engineManager, {
+      const extra = await completeToolTurn(page.browser, page.engine, {
         initialTokens: 3,
         finalTokens: 7,
         args: "{",

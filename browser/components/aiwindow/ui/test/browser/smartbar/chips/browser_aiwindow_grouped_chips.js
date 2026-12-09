@@ -16,41 +16,23 @@
 
 /* global ContentTaskUtils */
 
-const { PromiseTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/PromiseTestUtils.sys.mjs"
-);
-
 // AI chat content loads Fluent strings asynchronously, which may not complete
 // before the test finishes.
 PromiseTestUtils.allowMatchingRejectionsGlobally(
   /Missing message.*smartwindow-messages-document-title/
 );
 
-let win;
-
-add_setup(async function () {
-  win = await withMockedEngines(openSharedAIWindow);
-});
-
 describe("Grouped context chips in the chat bubble", () => {
-  let restoreSignIn;
-  let mockEngineManager;
+  const page = useSharedAIWindow({ engine: true });
   let browser;
 
   beforeEach(async () => {
-    restoreSignIn = skipSignIn();
-    mockEngineManager = new MockEngineManager();
-    await openOnlyAIWindowSmartbar(win);
-    browser = win.gBrowser.selectedBrowser;
-  });
-
-  afterEach(async () => {
-    await mockEngineManager.cleanupMocks();
-    restoreSignIn();
+    browser = page.browser;
+    await waitForSmartbar(browser);
   });
 
   it("renders a single chip for one website", async () => {
-    await sendMessageWithChips(browser, mockEngineManager, 1);
+    await sendMessageWithChips(browser, page.engine, 1);
 
     const info = await getBubbleChipInfo(browser);
     Assert.equal(
@@ -62,7 +44,7 @@ describe("Grouped context chips in the chat bubble", () => {
   });
 
   it("renders two chips for two websites", async () => {
-    await sendMessageWithChips(browser, mockEngineManager, 2);
+    await sendMessageWithChips(browser, page.engine, 2);
 
     const info = await getBubbleChipInfo(browser);
     Assert.equal(
@@ -74,7 +56,7 @@ describe("Grouped context chips in the chat bubble", () => {
   });
 
   it("groups three websites", async () => {
-    await sendMessageWithChips(browser, mockEngineManager, 3);
+    await sendMessageWithChips(browser, page.engine, 3);
 
     const info = await getBubbleChipInfo(browser);
     Assert.ok(
@@ -89,9 +71,7 @@ describe("Grouped context chips in the chat bubble", () => {
   });
 
   it("renders a tab group as a single chip", async () => {
-    await sendMessageWithMentions(browser, mockEngineManager, [
-      TRIP_PLANNING_GROUP,
-    ]);
+    await sendMessageWithMentions(browser, page.engine, [TRIP_PLANNING_GROUP]);
 
     const info = await getBubbleChipInfo(browser);
     Assert.equal(
@@ -147,7 +127,7 @@ describe("Grouped context chips in the chat bubble", () => {
   });
 
   it("groups a tab group with tabs", async () => {
-    await sendMessageWithMentions(browser, mockEngineManager, [
+    await sendMessageWithMentions(browser, page.engine, [
       TRIP_PLANNING_GROUP,
       { type: "tab", url: CHIPS[0].url, label: CHIPS[0].label },
       { type: "tab", url: CHIPS[1].url, label: CHIPS[1].label },
@@ -213,25 +193,21 @@ describe("Grouped context chips in the chat bubble", () => {
     let tabs;
     let group;
 
-    beforeEach(() => {
-      tabs = CHIPS.slice(0, 2).map(chip =>
-        BrowserTestUtils.addTab(win.gBrowser, chip.url)
+    beforeEach(async () => {
+      tabs = await Promise.all(
+        CHIPS.slice(0, 2).map(chip =>
+          page.openTab(chip.url, { background: true })
+        )
       );
-      group = win.gBrowser.addTabGroup(tabs, {
+      group = page.win.gBrowser.addTabGroup(tabs, {
         label: TRIP_PLANNING_GROUP.label,
         color: TRIP_PLANNING_GROUP.color,
       });
       group.collapsed = true;
     });
 
-    afterEach(() => {
-      for (const tab of tabs) {
-        BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
-      }
-    });
-
     it("opens the group when its chip is clicked", async () => {
-      await sendMessageWithMentions(browser, mockEngineManager, [
+      await sendMessageWithMentions(browser, page.engine, [
         { ...TRIP_PLANNING_GROUP, groupId: group.id },
       ]);
       await getBubbleChipInfo(browser);
@@ -255,7 +231,7 @@ describe("Grouped context chips in the chat bubble", () => {
       );
 
       await TestUtils.waitForCondition(
-        () => win.gBrowser.selectedTab == tabs[0],
+        () => page.win.gBrowser.selectedTab == tabs[0],
         "Clicking the chip selects the group's first tab"
       );
       Assert.ok(!group.collapsed, "Clicking the chip expands the group");

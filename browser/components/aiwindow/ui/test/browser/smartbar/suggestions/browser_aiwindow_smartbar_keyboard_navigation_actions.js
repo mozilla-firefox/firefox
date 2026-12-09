@@ -8,18 +8,12 @@
 
 "use strict";
 
-let win;
-
-add_setup(async function () {
-  win = await withMockedEngines(openSharedAIWindow);
-});
-
 describe("Smartbar action button keyboard navigation", () => {
+  const page = useSharedAIWindow();
   let browser;
 
   beforeEach(async () => {
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
+    browser = page.browser;
   });
 
   describe("with the suggestions open", () => {
@@ -209,17 +203,17 @@ describe("Smartbar action button keyboard navigation", () => {
 
       await BrowserTestUtils.synthesizeKey("KEY_Escape", {}, browser);
 
-      await SpecialPowers.spawn(browser, [], async () => {
-        const smartbar = content.document.querySelector("ai-window").smartbar;
-        await ContentTaskUtils.waitForCondition(
-          () => !smartbar.hasAttribute("open"),
-          "Escape from an action button should close the suggestions view"
-        );
-        Assert.ok(
-          smartbar.matches(":focus-within"),
-          "Focus should return inside the smartbar input after Escape"
-        );
-      });
+      const { smartbar } = page;
+      await waitForAttribute(
+        smartbar,
+        "open",
+        () => !smartbar.hasAttribute("open"),
+        "Escape from an action button should close the suggestions view"
+      );
+      Assert.ok(
+        smartbar.matches(":focus-within"),
+        "Focus should return inside the smartbar input after Escape"
+      );
     });
   });
 

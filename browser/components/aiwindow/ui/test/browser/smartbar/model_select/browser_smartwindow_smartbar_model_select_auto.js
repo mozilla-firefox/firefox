@@ -9,41 +9,29 @@
 
 let win;
 
+useFilePrefs([
+  ["browser.smartwindow.firstrun.modelChoice", DEFAULT_MODEL_CHOICE_ID],
+]);
+
 add_setup(async function () {
   _clearModelsDataCacheForTesting();
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.smartwindow.firstrun.modelChoice", DEFAULT_MODEL_CHOICE_ID],
-    ],
-  });
   win = await withMockedEngines(openSharedAIWindow);
 });
 
 describe("Auto in the Smartbar model select", () => {
-  let engineManager;
   let browser;
-  let prefsPushed = false;
 
-  beforeEach(async () => {
-    engineManager = new MockEngineManager();
-    await SpecialPowers.pushPrefEnv({
-      set: [
-        [AUTO_MODEL_PREF, true],
-        ["browser.smartwindow.firstrun.modelChoice", DEFAULT_MODEL_CHOICE_ID],
-      ],
-    });
-    prefsPushed = true;
-  });
+  usePrefs([
+    [AUTO_MODEL_PREF, true],
+    ["browser.smartwindow.firstrun.modelChoice", DEFAULT_MODEL_CHOICE_ID],
+  ]);
 
   afterEach(async () => {
-    await engineManager.cleanupMocks();
     _setRemoteClientForTesting({ get: async () => MOCK_RS_RECORDS });
     _clearModelsDataCacheForTesting();
-    if (prefsPushed) {
-      await SpecialPowers.popPrefEnv();
-      prefsPushed = false;
-    }
   });
+
+  const mock = useMockEngine();
 
   describe("when the Auto pref is off", () => {
     beforeEach(async () => {
@@ -174,17 +162,18 @@ describe("Auto in the Smartbar model select", () => {
       );
     });
 
-    it("loads the routed model's system prompt when switching to Auto", async () => {
-      const sandbox = sinon.createSandbox();
-      const loadSystemPrompt = sandbox.spy(
-        ChatConversation.prototype,
-        "loadSystemPrompt"
-      );
-      try {
+    describe("after a first turn", () => {
+      const sandbox = useSandbox();
+
+      it("loads the routed model's system prompt when switching to Auto", async () => {
+        const loadSystemPrompt = sandbox.spy(
+          ChatConversation.prototype,
+          "loadSystemPrompt"
+        );
         Services.fog.testResetFOG();
         await typeInSmartbar(browser, "First message");
         await submitSmartbar(browser);
-        await engineManager.respondTo({ purpose: "chat", response: "Hi." });
+        await mock.engine.respondTo({ purpose: "chat", response: "Hi." });
         await TestUtils.waitForCondition(
           () => Glean.smartWindow.modelResponse.testGetValue()?.length,
           "Wait for the first turn to complete"
@@ -202,9 +191,7 @@ describe("Auto in the Smartbar model select", () => {
           { model: MOCK_AUTO_RS_RECORD.inference_model },
           "Switching to Auto loads the routed model's system prompt"
         );
-      } finally {
-        sandbox.restore();
-      }
+      });
     });
   });
 
@@ -252,87 +239,85 @@ describe("Auto in the Smartbar model select", () => {
 // The sidebar's one ai-window follows whichever tab is selected, so each test
 // gets a window of its own.
 describe("Auto in the sidebar model select", () => {
+  const page = useModelChoiceWindow({
+    enabled: true,
+    modelChoice: DEFAULT_MODEL_CHOICE_ID,
+    engine: true,
+  });
+
   it("drops the focused tab's Auto choice when the pref turns off", async () => {
-    await withModelChoiceWindow({ enabled: true }, async ({ win: testWin }) => {
-      const tabA = await BrowserTestUtils.openNewForegroundTab(
-        testWin.gBrowser,
-        "https://example.com/"
-      );
-      const tabB = await BrowserTestUtils.openNewForegroundTab(
-        testWin.gBrowser,
-        "https://example.org/"
-      );
-      const browserSidebar = await waitForSidebarReady(testWin);
-      const defaultModel = FALLBACK_MODELS[DEFAULT_MODEL_CHOICE_ID].model;
+    const testWin = page.win;
+    const tabA = await BrowserTestUtils.openNewForegroundTab(
+      testWin.gBrowser,
+      "https://example.com/"
+    );
+    const tabB = await BrowserTestUtils.openNewForegroundTab(
+      testWin.gBrowser,
+      "https://example.org/"
+    );
+    const browserSidebar = await waitForSidebarReady(testWin);
+    const defaultModel = FALLBACK_MODELS[DEFAULT_MODEL_CHOICE_ID].model;
 
-      await waitForSelectedModel(browserSidebar, defaultModel);
-      await switchSmartbarModel(browserSidebar, "4");
-      await waitForSelectedModel(browserSidebar, "auto");
+    await waitForSelectedModel(browserSidebar, defaultModel);
+    await switchSmartbarModel(browserSidebar, "4");
+    await waitForSelectedModel(browserSidebar, "auto");
 
-      Services.prefs.setBoolPref(AUTO_MODEL_PREF, false);
-      await waitForSelectedModel(browserSidebar, defaultModel);
+    Services.prefs.setBoolPref(AUTO_MODEL_PREF, false);
+    await waitForSelectedModel(browserSidebar, defaultModel);
 
-      await BrowserTestUtils.switchTab(testWin.gBrowser, tabA);
-      await waitForSelectedModel(browserSidebar, defaultModel);
-      await BrowserTestUtils.switchTab(testWin.gBrowser, tabB);
-      await waitForSelectedModel(browserSidebar, defaultModel);
+    await BrowserTestUtils.switchTab(testWin.gBrowser, tabA);
+    await waitForSelectedModel(browserSidebar, defaultModel);
+    await BrowserTestUtils.switchTab(testWin.gBrowser, tabB);
+    await waitForSelectedModel(browserSidebar, defaultModel);
 
-      // Tab B dropped its override, so it follows a new default.
-      await SpecialPowers.pushPrefEnv({
-        set: [["browser.smartwindow.firstrun.modelChoice", "3"]],
-      });
-      try {
-        await waitForSelectedModel(browserSidebar, FALLBACK_MODELS["3"].model);
-      } finally {
-        await SpecialPowers.popPrefEnv();
-      }
-    });
+    // Tab B dropped its override, so it follows a new default.
+    Services.prefs.setStringPref(
+      "browser.smartwindow.firstrun.modelChoice",
+      "3"
+    );
+    await waitForSelectedModel(browserSidebar, FALLBACK_MODELS["3"].model);
   });
 
   it("ignores a background tab's Auto choice when the pref turns off", async () => {
-    await withModelChoiceWindow({ enabled: true }, async ({ win: testWin }) => {
-      const tabA = await BrowserTestUtils.openNewForegroundTab(
-        testWin.gBrowser,
-        "https://example.com/"
-      );
-      const tabB = await BrowserTestUtils.openNewForegroundTab(
-        testWin.gBrowser,
-        "https://example.org/"
-      );
-      const browserSidebar = await waitForSidebarReady(testWin);
-      const defaultModel = FALLBACK_MODELS[DEFAULT_MODEL_CHOICE_ID].model;
+    const testWin = page.win;
+    const tabA = await BrowserTestUtils.openNewForegroundTab(
+      testWin.gBrowser,
+      "https://example.com/"
+    );
+    const tabB = await BrowserTestUtils.openNewForegroundTab(
+      testWin.gBrowser,
+      "https://example.org/"
+    );
+    const browserSidebar = await waitForSidebarReady(testWin);
+    const defaultModel = FALLBACK_MODELS[DEFAULT_MODEL_CHOICE_ID].model;
 
-      await waitForSelectedModel(browserSidebar, defaultModel);
-      await switchSmartbarModel(browserSidebar, "4");
-      await waitForSelectedModel(browserSidebar, "auto");
+    await waitForSelectedModel(browserSidebar, defaultModel);
+    await switchSmartbarModel(browserSidebar, "4");
+    await waitForSelectedModel(browserSidebar, "auto");
 
-      // Turn Auto off while tab B, which keeps the Auto override, is in the
-      // background.
-      await BrowserTestUtils.switchTab(testWin.gBrowser, tabA);
-      await waitForSelectedModel(browserSidebar, defaultModel);
-      Services.prefs.setBoolPref(AUTO_MODEL_PREF, false);
-      await TestUtils.waitForCondition(
-        () =>
-          !(
-            AUTO_MODEL_CHOICE_ID in
-            browserSidebar.contentDocument.querySelector("ai-window")
-              .availableModels
-          ),
-        "Wait for Auto to leave the available models"
-      );
+    // Turn Auto off while tab B, which keeps the Auto override, is in the
+    // background.
+    await BrowserTestUtils.switchTab(testWin.gBrowser, tabA);
+    await waitForSelectedModel(browserSidebar, defaultModel);
+    Services.prefs.setBoolPref(AUTO_MODEL_PREF, false);
+    await TestUtils.waitForCondition(
+      () =>
+        !(
+          AUTO_MODEL_CHOICE_ID in
+          browserSidebar.contentDocument.querySelector("ai-window")
+            .availableModels
+        ),
+      "Wait for Auto to leave the available models"
+    );
 
-      await BrowserTestUtils.switchTab(testWin.gBrowser, tabB);
-      await waitForSelectedModel(browserSidebar, defaultModel);
+    await BrowserTestUtils.switchTab(testWin.gBrowser, tabB);
+    await waitForSelectedModel(browserSidebar, defaultModel);
 
-      await SpecialPowers.pushPrefEnv({
-        set: [["browser.smartwindow.firstrun.modelChoice", "3"]],
-      });
-      try {
-        await waitForSelectedModel(browserSidebar, FALLBACK_MODELS["3"].model);
-      } finally {
-        await SpecialPowers.popPrefEnv();
-      }
-    });
+    Services.prefs.setStringPref(
+      "browser.smartwindow.firstrun.modelChoice",
+      "3"
+    );
+    await waitForSelectedModel(browserSidebar, FALLBACK_MODELS["3"].model);
   });
 });
 

@@ -7,32 +7,25 @@
 // window, and the messages and scroll positions these tests leave in it would
 // otherwise carry over to the next test.
 describe("jump-to-bottom button in the sidebar chat", () => {
-  let mockEngineManager;
+  const page = useAIWindowPerTest({ engine: true });
   let win;
   let sidebarBrowser;
   let aichatBrowser;
 
   beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-    ({ win, sidebarBrowser } = await openAIWindowWithSidebar());
+    ({ win, sidebarBrowser } = await openAIWindowSidebar(page.win));
     aichatBrowser = await getAichatBrowser(sidebarBrowser);
-  });
-
-  afterEach(async () => {
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
-      win = null;
-    }
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
   });
 
   it("starts hidden and disabled", async () => {
     await SpecialPowers.spawn(aichatBrowser, [], async () => {
-      const chatContent = await ContentTaskUtils.waitForCondition(
-        () => content.document.querySelector("ai-chat-content"),
-        "Wait for ai-chat-content"
+      const find = () => content.document.querySelector("ai-chat-content");
+      await ContentTaskUtils.waitForMutationCondition(
+        content.document,
+        { childList: true, subtree: true },
+        find
       );
+      const chatContent = find();
       await chatContent.updateComplete;
 
       const btn = chatContent.shadowRoot.querySelector(
@@ -54,10 +47,13 @@ describe("jump-to-bottom button in the sidebar chat", () => {
 
   it("stays hidden while an empty chat is shorter than its padding", async () => {
     await SpecialPowers.spawn(aichatBrowser, [], async () => {
-      const chatContent = await ContentTaskUtils.waitForCondition(
-        () => content.document.querySelector("ai-chat-content"),
-        "Wait for ai-chat-content"
+      const find = () => content.document.querySelector("ai-chat-content");
+      await ContentTaskUtils.waitForMutationCondition(
+        content.document,
+        { childList: true, subtree: true },
+        find
       );
+      const chatContent = find();
       await chatContent.updateComplete;
       const wrapper = chatContent.shadowRoot.querySelector(
         ".chat-content-wrapper"
@@ -114,9 +110,10 @@ describe("jump-to-bottom button in the sidebar chat", () => {
 
         wrapper.scrollTop = maxScroll - threshold - 1;
 
-        await ContentTaskUtils.waitForCondition(
-          () => btn.hasAttribute("visible"),
-          "Button should be visible when scrolled just past the 50% threshold"
+        await ContentTaskUtils.waitForMutationCondition(
+          btn,
+          { attributes: true, attributeFilter: ["visible"] },
+          () => btn.hasAttribute("visible")
         );
       });
     });
@@ -135,9 +132,10 @@ describe("jump-to-bottom button in the sidebar chat", () => {
         wrapper.scrollTop = wrapper.scrollHeight;
         await new Promise(r => content.requestAnimationFrame(r));
         wrapper.scrollTop = 0;
-        await ContentTaskUtils.waitForCondition(
-          () => btn.hasAttribute("visible"),
-          "Button should become visible after scrolling up"
+        await ContentTaskUtils.waitForMutationCondition(
+          btn,
+          { attributes: true, attributeFilter: ["visible"] },
+          () => btn.hasAttribute("visible")
         );
         Assert.ok(
           !btn.hasAttribute("disabled"),
@@ -146,9 +144,10 @@ describe("jump-to-bottom button in the sidebar chat", () => {
 
         btn.click();
 
-        await ContentTaskUtils.waitForCondition(
-          () => !btn.hasAttribute("visible"),
-          "Button should hide after clicking to scroll to bottom"
+        await ContentTaskUtils.waitForMutationCondition(
+          btn,
+          { attributes: true, attributeFilter: ["visible"] },
+          () => !btn.hasAttribute("visible")
         );
         Assert.ok(
           btn.hasAttribute("disabled"),
@@ -168,7 +167,7 @@ describe("jump-to-bottom button in the sidebar chat", () => {
    * happen through the production path.
    */
   it("is hidden after switching to a tab with an empty conversation", async () => {
-    await mockEngineManager.respondTo({
+    await page.engine.respondTo({
       purpose: "convo-starters-sidebar",
       response: "A suggested conversation starter.",
     });
@@ -178,18 +177,28 @@ describe("jump-to-bottom button in the sidebar chat", () => {
     for (let i = 0; i < 6; i++) {
       await typeInSmartbar(sidebarBrowser, `message ${i}`);
       await submitSmartbar(sidebarBrowser);
-      await mockEngineManager.respondTo({
+      await page.engine.respondTo({
         purpose: "chat",
         response: `Response ${i}. `.repeat(20),
       });
-      await TestUtils.waitForCondition(async () => {
-        const messages = await getSidebarChatMessages(sidebarBrowser);
-        return (
-          messages.filter(m => m.role === "assistant" && m.hasRendered)
-            .length ===
-          i + 1
-        );
-      }, `Assistant reply ${i} should render`);
+      await SpecialPowers.spawn(aichatBrowser, [i], async turn => {
+        await ContentTaskUtils.waitForCondition(() => {
+          const messages =
+            content.document
+              .querySelector("ai-chat-content")
+              ?.shadowRoot?.querySelectorAll("ai-chat-message") ?? [];
+          return (
+            [...messages].filter(
+              el =>
+                el.wrappedJSObject.role === "assistant" &&
+                el.shadowRoot?.querySelector(
+                  ".message-assistant, .message-user"
+                )
+            ).length ===
+            turn + 1
+          );
+        }, `Assistant reply ${turn} should render`);
+      });
     }
     const conv1Id = await getConversationId(sidebarBrowser);
     await SpecialPowers.spawn(aichatBrowser, [], async () => {
@@ -209,9 +218,10 @@ describe("jump-to-bottom button in the sidebar chat", () => {
       // The last reply auto-scrolled to the bottom, so scrolling up reveals the
       // button.
       wrapper.scrollTop = 0;
-      await ContentTaskUtils.waitForCondition(
-        () => jumpButton.hasAttribute("visible"),
-        "Button should be visible after scrolling up"
+      await ContentTaskUtils.waitForMutationCondition(
+        jumpButton,
+        { attributes: true, attributeFilter: ["visible"] },
+        () => jumpButton.hasAttribute("visible")
       );
     });
 
@@ -231,9 +241,10 @@ describe("jump-to-bottom button in the sidebar chat", () => {
       const jumpButton = chatContent.shadowRoot.querySelector(
         ".jump-to-bottom-button"
       );
-      await ContentTaskUtils.waitForCondition(
-        () => !jumpButton.hasAttribute("visible"),
-        "Button should hide once the conversation is empty"
+      await ContentTaskUtils.waitForMutationCondition(
+        jumpButton,
+        { attributes: true, attributeFilter: ["visible"] },
+        () => !jumpButton.hasAttribute("visible")
       );
       Assert.ok(
         jumpButton.hasAttribute("disabled"),
@@ -250,10 +261,13 @@ describe("jump-to-bottom button in the sidebar chat", () => {
  */
 async function showOverflowingChat(aichatBrowser) {
   await SpecialPowers.spawn(aichatBrowser, [], async () => {
-    const chatContent = await ContentTaskUtils.waitForCondition(
-      () => content.document.querySelector("ai-chat-content"),
-      "Wait for ai-chat-content"
+    const find = () => content.document.querySelector("ai-chat-content");
+    await ContentTaskUtils.waitForMutationCondition(
+      content.document,
+      { childList: true, subtree: true },
+      find
     );
+    const chatContent = find();
     await chatContent.updateComplete;
     const wrapper = chatContent.shadowRoot.querySelector(
       ".chat-content-wrapper"

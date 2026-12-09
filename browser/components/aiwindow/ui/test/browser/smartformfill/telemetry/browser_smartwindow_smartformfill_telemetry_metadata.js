@@ -16,8 +16,11 @@ const SOURCE_TAB_URL = "https://example.net/";
 
 describe("Smart Form Fill metadata telemetry", () => {
   describe("classification", () => {
-    it("records one classification flow per form", async () => {
-      await withFormPage({}, async ({ win, browser, actor }) => {
+    describe("on the form page", () => {
+      const formPage = useFormPage();
+
+      it("records one classification flow per form", async () => {
+        const { win, browser, actor } = formPage;
         await runRoundOnForm(browser, actor, "#email");
         await closeFormReview(win, browser);
         await runRoundOnForm(browser, actor, "#reason");
@@ -102,10 +105,9 @@ describe("Smart Form Fill metadata telemetry", () => {
           );
         }
       });
-    });
 
-    it("starts a new flow when the form's fields change", async () => {
-      await withFormPage({}, async ({ win, browser, actor }) => {
+      it("starts a new flow when the form's fields change", async () => {
+        const { win, browser, actor } = formPage;
         await runRoundOnForm(browser, actor);
 
         // That a changed form is asked about again is covered by
@@ -126,51 +128,46 @@ describe("Smart Form Fill metadata telemetry", () => {
           "A form whose fields changed starts a new flow"
         );
       });
-    });
 
-    it("records the error of a failed classification", async () => {
-      const failure = new Error("Error");
-      failure.clientReason = "connectionFailure";
+      it("records the error of a failed classification", async () => {
+        const failure = new Error("Error");
+        failure.clientReason = "connectionFailure";
 
-      await withFormPage(
-        {
+        const { browser, actor } = formPage;
+        formPage.fake({
           classifyFields: async (request, { onDispatch }) => {
             onDispatch?.(TEST_MODEL_INFO);
 
             throw failure;
           },
-        },
-        async ({ browser, actor }) => {
-          await runRoundOnForm(browser, actor);
+        });
+        await runRoundOnForm(browser, actor);
 
-          const responses = await waitForEvents("formFillClassifyResponse", 1);
+        const responses = await waitForEvents("formFillClassifyResponse", 1);
 
-          for (const response of responses) {
-            Assert.equal(
-              response.error,
-              "true",
-              `Flow ${response.flow_id} is reported as failed`
-            );
-            Assert.equal(
-              response.error_message,
-              "connectionFailure",
-              `Flow ${response.flow_id} reports what the failure was attributed to`
-            );
-          }
-
+        for (const response of responses) {
           Assert.equal(
-            recordedExtras("formRelevantTabsOutcome").length,
-            0,
-            "Expected no tab outcome when classification fails, no fill can run"
+            response.error,
+            "true",
+            `Flow ${response.flow_id} is reported as failed`
+          );
+          Assert.equal(
+            response.error_message,
+            "connectionFailure",
+            `Flow ${response.flow_id} reports what the failure was attributed to`
           );
         }
-      );
+
+        Assert.equal(
+          recordedExtras("formRelevantTabsOutcome").length,
+          0,
+          "Expected no tab outcome when classification fails, no fill can run"
+        );
+      });
     });
 
     describe("counting classified fields", () => {
-      beforeEach(() => {
-        Services.fog.testResetFOG();
-      });
+      useTelemetry();
 
       // A field is either named, explicitly declined, or missing from the answer,
       // and each of the three lands in at most one of the two counters.
@@ -237,44 +234,45 @@ describe("Smart Form Fill metadata telemetry", () => {
   });
 
   describe("relevant tabs", () => {
+    const formPage = useFormPage();
+
     it("records the relevant tabs request of a round", async () => {
-      await withFormPage({}, async ({ browser, actor }) => {
-        await runRoundOnForm(browser, actor);
+      const { browser, actor } = formPage;
+      await runRoundOnForm(browser, actor);
 
-        const requests = await waitForEvents("formRelevantTabsRequest", 1);
+      const requests = await waitForEvents("formRelevantTabsRequest", 1);
 
-        Assert.equal(requests.length, 1, "The round records one request");
+      Assert.equal(requests.length, 1, "The round records one request");
 
-        const responses = await waitForEvents("formRelevantTabsResponse", 1);
+      const responses = await waitForEvents("formRelevantTabsResponse", 1);
 
-        for (const request of requests) {
-          Assert.equal(
-            request.model,
-            TEST_MODEL_INFO.model,
-            "The request reports the model it was dispatched with"
-          );
-          Assert.equal(
-            request.prompt_version,
-            TEST_MODEL_INFO.promptVersion,
-            "The request reports the prompt version it was dispatched with"
-          );
-          Assert.greater(
-            Number(request.tabs_sent),
-            0,
-            "The request reports the tabs the model got to choose from"
-          );
+      for (const request of requests) {
+        Assert.equal(
+          request.model,
+          TEST_MODEL_INFO.model,
+          "The request reports the model it was dispatched with"
+        );
+        Assert.equal(
+          request.prompt_version,
+          TEST_MODEL_INFO.promptVersion,
+          "The request reports the prompt version it was dispatched with"
+        );
+        Assert.greater(
+          Number(request.tabs_sent),
+          0,
+          "The request reports the tabs the model got to choose from"
+        );
 
-          const response = responses.find(
-            candidate => candidate.flow_id === request.flow_id
-          );
-          Assert.ok(response, `Flow ${request.flow_id} recorded its response`);
-          Assert.equal(
-            response.error,
-            "false",
-            "A successful round records no error"
-          );
-        }
-      });
+        const response = responses.find(
+          candidate => candidate.flow_id === request.flow_id
+        );
+        Assert.ok(response, `Flow ${request.flow_id} recorded its response`);
+        Assert.equal(
+          response.error,
+          "false",
+          "A successful round records no error"
+        );
+      }
     });
 
     it("records the error of a failed relevant tabs request", async () => {
@@ -284,84 +282,78 @@ describe("Smart Form Fill metadata telemetry", () => {
       failure.name = "TabFailure";
       failure.error = "a backend message that must not be recorded";
 
-      await withFormPage(
-        {
-          findRelevantTabs: async (request, { onDispatch }) => {
-            onDispatch?.(TEST_MODEL_INFO);
+      const { browser, actor } = formPage;
+      formPage.fake({
+        findRelevantTabs: async (request, { onDispatch }) => {
+          onDispatch?.(TEST_MODEL_INFO);
 
-            throw failure;
-          },
+          throw failure;
         },
-        async ({ browser, actor }) => {
-          await runRoundOnForm(browser, actor);
+      });
+      await runRoundOnForm(browser, actor);
 
-          // Losing the tab selection is not fatal: the round goes on without tabs
-          // as context, so the only thing to check is that the failure was
-          // reported rather than the round looking like a success.
-          const responses = await waitForEvents("formRelevantTabsResponse", 1);
+      // Losing the tab selection is not fatal: the round goes on without tabs
+      // as context, so the only thing to check is that the failure was
+      // reported rather than the round looking like a success.
+      const responses = await waitForEvents("formRelevantTabsResponse", 1);
 
-          for (const response of responses) {
-            Assert.equal(
-              response.error,
-              "true",
-              `Flow ${response.flow_id} is reported as failed`
-            );
-            Assert.equal(
-              response.error_message,
-              "genericError",
-              `Flow ${response.flow_id} reports a failure it cannot attribute as the catch-all`
-            );
-            Assert.strictEqual(
-              response.tabs_selected,
-              undefined,
-              "No answer came back, so no selected tab count is reported"
-            );
-            Assert.strictEqual(
-              response.tabs_used,
-              undefined,
-              "No answer came back, so no used tab count is reported"
-            );
-          }
-        }
-      );
+      for (const response of responses) {
+        Assert.equal(
+          response.error,
+          "true",
+          `Flow ${response.flow_id} is reported as failed`
+        );
+        Assert.equal(
+          response.error_message,
+          "genericError",
+          `Flow ${response.flow_id} reports a failure it cannot attribute as the catch-all`
+        );
+        Assert.strictEqual(
+          response.tabs_selected,
+          undefined,
+          "No answer came back, so no selected tab count is reported"
+        );
+        Assert.strictEqual(
+          response.tabs_used,
+          undefined,
+          "No answer came back, so no used tab count is reported"
+        );
+      }
     });
 
     it("records tabs that were never offered as selected but not used", async () => {
-      await withFormPage(
-        {
-          // The response schema does not constrain the ids to the ones that were
-          // offered, so the model can answer with one that was never in the list.
-          findRelevantTabs: async (request, { onDispatch }) => {
-            onDispatch?.(TEST_MODEL_INFO);
+      const { browser, actor } = formPage;
+      formPage.fake({
+        // The response schema does not constrain the ids to the ones that were
+        // offered, so the model can answer with one that was never in the list.
+        findRelevantTabs: async (request, { onDispatch }) => {
+          onDispatch?.(TEST_MODEL_INFO);
 
-            return {
-              selectedTabs: [
-                { id: "made-up-1", relevance: "high" },
-                { id: "made-up-2", relevance: "high" },
-                { id: "made-up-3", relevance: "medium" },
-              ],
-            };
-          },
+          return {
+            selectedTabs: [
+              { id: "made-up-1", relevance: "high" },
+              { id: "made-up-2", relevance: "high" },
+              { id: "made-up-3", relevance: "medium" },
+            ],
+          };
         },
-        async ({ browser, actor }) => {
-          await runRoundOnForm(browser, actor);
+      });
+      await runRoundOnForm(browser, actor);
 
-          const [response] = await waitForEvents("formRelevantTabsResponse", 1);
+      const [response] = await waitForEvents("formRelevantTabsResponse", 1);
 
-          const { tabs_selected, tabs_used, tabs_high, tabs_medium, tabs_low } =
-            response;
-          Assert.deepEqual(
-            { tabs_selected, tabs_used, tabs_high, tabs_medium, tabs_low },
-            {
-              tabs_selected: "3",
-              tabs_used: "0",
-              tabs_high: "2",
-              tabs_medium: "1",
-              tabs_low: "0",
-            },
-            "Expected relevance counts over all 3 selected tabs, and tabs_used to exclude unoffered ones"
-          );
-        }
+      const { tabs_selected, tabs_used, tabs_high, tabs_medium, tabs_low } =
+        response;
+      Assert.deepEqual(
+        { tabs_selected, tabs_used, tabs_high, tabs_medium, tabs_low },
+        {
+          tabs_selected: "3",
+          tabs_used: "0",
+          tabs_high: "2",
+          tabs_medium: "1",
+          tabs_low: "0",
+        },
+        "Expected relevance counts over all 3 selected tabs, and tabs_used to exclude unoffered ones"
       );
     });
 
@@ -375,8 +367,10 @@ describe("Smart Form Fill metadata telemetry", () => {
         "medium",
         ...Array(MAX_SELECTED_TABS - 1).fill("high"),
       ];
-      const { offered, usedUrls, extra } =
-        await runRoundAnsweringRelevance(relevanceByIndex);
+      const { offered, usedUrls, extra } = await runRoundAnsweringRelevance(
+        formPage,
+        relevanceByIndex
+      );
 
       Assert.equal(
         offered.length,
@@ -424,83 +418,62 @@ function recordClassifyResponse(type) {
  * Opens tabs the relevant-tab request can be answered with, leaving the form
  * page selected. Foreground tabs because addTab races its own load.
  *
- * @param {Window} win
- * @param {MozBrowser} browser The form page's browser.
+ * @param {object} formPage The test's form page, from useFormPage.
  * @param {number} count How many tabs to open.
- * @returns {Promise<Array<MozTabbrowserTab>>} The opened tabs.
  */
-async function openSourceTabs(win, browser, count) {
+async function openSourceTabs(formPage, count) {
+  const { win, browser } = formPage;
   const formTab = win.gBrowser.getTabForBrowser(browser);
-  const tabs = [];
 
   for (let index = 0; index < count; index++) {
-    tabs.push(
-      await BrowserTestUtils.openNewForegroundTab(
-        win.gBrowser,
-        `${SOURCE_TAB_URL}?source=${index}`
-      )
-    );
+    await formPage.openTab(`${SOURCE_TAB_URL}?source=${index}`);
   }
 
   if (win.gBrowser.selectedTab !== formTab) {
     await BrowserTestUtils.switchTab(win.gBrowser, formTab);
   }
-
-  return tabs;
 }
 
 /**
  * Runs one round answering the relevant-tab request with the given relevance
  * per offered tab.
  *
+ * @param {object} formPage The test's form page, from useFormPage.
  * @param {Array<string>} relevanceByIndex Relevance to answer per offered tab.
  * @returns {Promise<{offered: Array<object>, usedUrls: Array<string>,
  *   extra: object}>} The tabs the request offered, the urls that became
  *   context, and the recorded response event's extras.
  */
-async function runRoundAnsweringRelevance(relevanceByIndex) {
+async function runRoundAnsweringRelevance(formPage, relevanceByIndex) {
   let offered = [];
   let usedUrls = [];
   let extra;
 
-  await withFormPage(
-    {
-      findRelevantTabs: async (request, { onDispatch }) => {
-        onDispatch?.(TEST_MODEL_INFO);
+  const { browser, actor } = formPage;
+  formPage.fake({
+    findRelevantTabs: async (request, { onDispatch }) => {
+      onDispatch?.(TEST_MODEL_INFO);
 
-        offered = request.tabs.slice(0, relevanceByIndex.length);
+      offered = request.tabs.slice(0, relevanceByIndex.length);
 
-        return {
-          selectedTabs: offered.map((tab, index) => ({
-            id: tab.id,
-            relevance: relevanceByIndex[index],
-            reason: "Test source",
-          })),
-        };
-      },
-
-      generateFormValues: async (request, { onDispatch } = {}) => {
-        usedUrls = request.context.relevantTabs.map(({ url }) => url);
-        return generateEveryValue(request, { onDispatch });
-      },
+      return {
+        selectedTabs: offered.map((tab, index) => ({
+          id: tab.id,
+          relevance: relevanceByIndex[index],
+          reason: "Test source",
+        })),
+      };
     },
-    async ({ win, browser, actor }) => {
-      const sourceTabs = await openSourceTabs(
-        win,
-        browser,
-        relevanceByIndex.length
-      );
 
-      try {
-        await runRoundOnForm(browser, actor);
-        [extra] = await waitForEvents("formRelevantTabsResponse", 1);
-      } finally {
-        for (const tab of sourceTabs) {
-          BrowserTestUtils.removeTab(tab);
-        }
-      }
-    }
-  );
+    generateFormValues: async (request, { onDispatch } = {}) => {
+      usedUrls = request.context.relevantTabs.map(({ url }) => url);
+      return generateEveryValue(request, { onDispatch });
+    },
+  });
+  await openSourceTabs(formPage, relevanceByIndex.length);
+
+  await runRoundOnForm(browser, actor);
+  [extra] = await waitForEvents("formRelevantTabsResponse", 1);
 
   return { offered, usedUrls, extra };
 }

@@ -10,8 +10,6 @@
 
 "use strict";
 
-let win;
-
 add_setup(async function () {
   gIntentEngineStub.resolves({
     run({ args: [[query]] }) {
@@ -44,16 +42,14 @@ add_setup(async function () {
       ];
     },
   });
-
-  win = await withMockedEngines(openSharedAIWindow);
 });
 
 describe("Smartbar suggestions view", () => {
+  const page = useSharedAIWindow();
   let browser;
 
   beforeEach(async () => {
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
+    browser = page.browser;
   });
 
   it("opens below the input on the full page", async () => {
@@ -68,12 +64,7 @@ describe("Smartbar suggestions view", () => {
     let sidebarBrowser;
 
     beforeEach(async () => {
-      ({ sidebarBrowser } = await openAIWindowSidebar(win));
-    });
-
-    afterEach(() => {
-      AIWindowUI.closeSidebar(win);
-      sidebarBrowser = null;
+      ({ sidebarBrowser } = await page.openSidebar());
     });
 
     it("stays hidden but still classifies the intent", async () => {
@@ -97,16 +88,7 @@ describe("Smartbar suggestions view", () => {
   });
 
   describe("clicking a suggestion", () => {
-    let sb;
-
-    beforeEach(() => {
-      sb = sinon.createSandbox();
-    });
-
-    afterEach(() => {
-      sb.restore();
-      sb = null;
-    });
+    const sb = useSandbox();
 
     it("picks the clicked suggestion", async () => {
       await promiseSmartbarSuggestionsOpen(browser, () =>
@@ -210,23 +192,15 @@ describe("Smartbar suggestions view", () => {
             return null;
           }, "Wait for the navigation URL suggestion row");
 
-          let action = null;
-          smartbar.addEventListener(
-            "smartbar-commit",
-            e => {
-              action = e.detail.action;
-            },
-            { once: true }
+          const committed = ContentTaskUtils.waitForEvent(
+            smartbar,
+            "smartbar-commit"
           );
 
           EventUtils.synthesizeMouseAtCenter(urlRow, {}, content);
 
-          await ContentTaskUtils.waitForCondition(
-            () => action !== null,
-            "Wait for the smartbar-commit event"
-          );
-
-          return action;
+          const { detail } = await committed;
+          return detail.action;
         }
       );
 
@@ -269,24 +243,21 @@ describe("Smartbar suggestions view", () => {
         typeInSmartbar(browser, searchQuery)
       );
 
-      const labelCount = await SpecialPowers.spawn(
-        browser,
-        [FIREFOX_SUGGEST_LABEL],
-        async groupLabel => {
-          const smartbar = content.document.querySelector("ai-window").smartbar;
-          // Wait for the history results
-          await ContentTaskUtils.waitForCondition(
-            () =>
-              smartbar.querySelector(
-                '.urlbarView-row[type="history"], .urlbarView-row[type="adaptive-history"]'
-              ),
-            "Wait for rows to render"
-          );
-          return [...smartbar.querySelectorAll(".urlbarView-row")].filter(
-            row => row.getAttribute("label") === groupLabel
-          ).length;
-        }
+      const { smartbar } = page;
+      // Wait for the history results
+      await waitForChange(
+        smartbar,
+        () =>
+          smartbar.querySelector(
+            '.urlbarView-row[type="history"], .urlbarView-row[type="adaptive-history"]'
+          ),
+        "Wait for rows to render"
       );
+      const labelCount = [
+        ...smartbar.querySelectorAll(".urlbarView-row"),
+      ].filter(
+        row => row.getAttribute("label") === FIREFOX_SUGGEST_LABEL
+      ).length;
       Assert.equal(
         labelCount,
         1,

@@ -42,7 +42,6 @@ const DEFAULT_PROVIDER_STUB_RETURN = [
 ];
 
 let win;
-let mockEngine;
 
 add_setup(async function () {
   const providerStub = sinon.stub(
@@ -58,17 +57,14 @@ add_setup(async function () {
 });
 
 describe("Smartbar context chips in the full page", () => {
+  useMockEngine();
   let smartbar;
   let chipContainer;
 
   beforeEach(async () => {
-    mockEngine = new MockEngineManager();
-    smartbar = await openOnlyAIWindowSmartbar(win);
+    await openOnlyAIWindowTab(win);
+    smartbar = await waitForSmartbar(win.gBrowser.selectedBrowser);
     chipContainer = smartbar.querySelector(".smartbar-context-chips-header");
-  });
-
-  afterEach(async () => {
-    await mockEngine.cleanupMocks();
   });
 
   it("shows no default chip", () => {
@@ -90,23 +86,18 @@ describe("Smartbar context chips in the full page", () => {
   });
 
   describe("with a tab group", () => {
-    let groupedTab;
+    const tabs = useTabs();
     let group;
 
     beforeEach(async () => {
-      groupedTab = BrowserTestUtils.addTab(
-        win.gBrowser,
-        "https://example.com/grouped"
-      );
-      await BrowserTestUtils.browserLoaded(groupedTab.linkedBrowser);
+      const groupedTab = await tabs.open("https://example.com/grouped", {
+        win,
+        background: true,
+      });
       group = win.gBrowser.addTabGroup([groupedTab], {
         label: "Trip planning",
         color: "blue",
       });
-    });
-
-    afterEach(() => {
-      BrowserTestUtils.removeTab(groupedTab, { skipSessionStore: true });
     });
 
     it("adds the tab group picked from the + button", async () => {
@@ -162,13 +153,11 @@ describe("Smartbar context chips in the full page", () => {
       1,
       "Should have context mention in smartbar header"
     );
-    await BrowserTestUtils.waitForMutationCondition(
+    const websiteChip = await waitForChange(
       chipContainer.shadowRoot,
-      { childList: true, subtree: true },
-      () => chipContainer.shadowRoot.querySelector("smartwindow-chip")
+      () => chipContainer.shadowRoot.querySelector("smartwindow-chip"),
+      "The website chip renders"
     );
-    const websiteChip =
-      chipContainer.shadowRoot.querySelector("smartwindow-chip");
 
     websiteChip.shadowRoot.querySelector(".chip-remove").click();
 
@@ -234,12 +223,12 @@ describe("Smartbar context chips in the full page", () => {
 });
 
 describe("Smartbar context chips in the sidebar", () => {
+  useMockEngine();
   let sidebarBrowser;
   let smartbar;
   let chipContainer;
 
   beforeEach(async () => {
-    mockEngine = new MockEngineManager();
     await openOnlyAIWindowTab(win);
     ({ sidebarBrowser } = await openAIWindowSidebar(win, "about:blank"));
     smartbar = await TestUtils.waitForCondition(
@@ -251,10 +240,6 @@ describe("Smartbar context chips in the sidebar", () => {
       () => chipContainer.websites?.length === 1,
       "Wait for the implicit current-tab chip"
     );
-  });
-
-  afterEach(async () => {
-    await mockEngine.cleanupMocks();
   });
 
   it("adds a tab picked from the + button next to the current tab", async () => {
@@ -342,12 +327,12 @@ function clickContextButton(smartbar) {
  */
 async function clickPanelItem(smartbar, selector) {
   const shadow = smartbar.querySelector("smartwindow-panel-list").shadowRoot;
-  await BrowserTestUtils.waitForMutationCondition(
+  const item = await waitForChange(
     shadow,
-    { childList: true, subtree: true },
-    () => shadow.querySelector(selector)
+    () => shadow.querySelector(selector),
+    `The panel offers ${selector}`
   );
-  shadow.querySelector(selector).click();
+  item.click();
 }
 
 /**

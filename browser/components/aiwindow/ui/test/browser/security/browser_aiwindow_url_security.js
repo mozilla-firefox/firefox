@@ -23,27 +23,12 @@
 const SEEN_URL = "https://trusted.example.com/page";
 const UNSEEN_URL = "https://untrusted.example.com/page";
 
-let win;
-
-add_setup(async function () {
-  win = await withMockedEngines(openSharedAIWindow);
-});
-
 describe("Link unfurling in an ai-chat-message", () => {
+  const tabs = useTabs();
   let tab;
 
   beforeEach(async () => {
-    tab = await BrowserTestUtils.openNewForegroundTab(
-      gBrowser,
-      "about:aichatcontent"
-    );
-  });
-
-  afterEach(() => {
-    if (tab) {
-      BrowserTestUtils.removeTab(tab);
-      tab = null;
-    }
+    tab = await tabs.open("about:aichatcontent");
   });
 
   it("discloses every link when no URL has been seen", async () => {
@@ -132,22 +117,11 @@ describe("Link unfurling in an ai-chat-message", () => {
 });
 
 describe("Link unfurling in a Smart Window chat", () => {
-  let restoreSignIn;
-  let mockEngineManager;
+  const page = useSharedAIWindow({ engine: true });
   let browser;
 
-  beforeEach(async () => {
-    restoreSignIn = skipSignIn();
-    mockEngineManager = new MockEngineManager();
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
-  });
-
-  afterEach(async () => {
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
-    restoreSignIn?.();
-    restoreSignIn = null;
+  beforeEach(() => {
+    browser = page.browser;
   });
 
   /**
@@ -171,10 +145,12 @@ describe("Link unfurling in a Smart Window chat", () => {
       "Inner browser should have privilegedabout remote type."
     );
     await SpecialPowers.spawn(innerBC, [], async () => {
-      const chatContent = await ContentTaskUtils.waitForCondition(
-        () => content.document.querySelector("ai-chat-content"),
-        "ai-chat-content should exist in nested browser"
+      await ContentTaskUtils.waitForMutationCondition(
+        content.document,
+        { childList: true, subtree: true },
+        () => content.document.querySelector("ai-chat-content")
       );
+      const chatContent = content.document.querySelector("ai-chat-content");
       Assert.ok(chatContent, "ai-chat-content should exist");
       await ContentTaskUtils.waitForCondition(
         () => chatContent.shadowRoot?.querySelector(".chat-content-wrapper"),
@@ -247,18 +223,14 @@ describe("Link unfurling in a Smart Window chat", () => {
     await typeInSmartbar(browser, "hello");
     await submitSmartbar(browser);
 
-    await mockEngineManager.respondTo({
+    await page.engine.respondTo({
       purpose: "chat",
       response: "Oops: [click](http://[unclosed)",
     });
 
-    await getAichatBrowser(browser);
     // If #isSettingsURL throws on a null-parsed URL then getAssistantMessage()
     // never completes and no assistant message appears.
-    await TestUtils.waitForCondition(async () => {
-      const messages = await getSidebarChatMessages(browser);
-      return messages.some(m => m.role === "assistant" && m.hasRendered);
-    }, "Assistant message should render without throwing for a malformed URL");
+    await waitForAssistantReply(browser);
   });
 });
 

@@ -3,21 +3,8 @@
 
 "use strict";
 
-const { PageExtractorParent } = ChromeUtils.importESModule(
-  "resource://gre/actors/PageExtractorParent.sys.mjs"
-);
-
 describe("Smart Form Fill form review generation", () => {
-  let context;
-
-  beforeEach(async () => {
-    context = await setupFormReviewTest();
-  });
-
-  afterEach(async () => {
-    await cleanupFormReviewTest(context);
-    context = null;
-  });
+  const context = useFormReviewTest();
 
   it("shows progress while suggestions are generated", async () => {
     const { dialog, reviewBrowser } = await openFormReview(context);
@@ -34,7 +21,7 @@ describe("Smart Form Fill form review generation", () => {
     );
     await tabToFormReviewElement(reviewBrowser, ".form-review-stop");
 
-    await respondWithGeneratedFields(context.mockEngineManager, []);
+    await respondWithGeneratedFields(context.engine, []);
     await waitForFormReviewState(reviewBrowser, FORM_REVIEW_STATES.FINAL);
 
     const dialogClosed = waitForFormReviewClose(context.win, dialog);
@@ -48,16 +35,13 @@ describe("Smart Form Fill form review generation", () => {
   it("shows generated suggestions for review", async () => {
     const { dialog, reviewBrowser } = await openFormReview(context);
 
-    const [generatedField] = await respondWithGeneratedFields(
-      context.mockEngineManager,
-      [
-        {
-          action: "generate",
-          value: "generated@example.com",
-          confidence: "high",
-        },
-      ]
-    );
+    const [generatedField] = await respondWithGeneratedFields(context.engine, [
+      {
+        action: "generate",
+        value: "generated@example.com",
+        confidence: "high",
+      },
+    ]);
     await waitForFormReviewState(reviewBrowser, FORM_REVIEW_STATES.REVIEW);
 
     const snapshot = await getFormReviewSnapshot(reviewBrowser);
@@ -89,7 +73,7 @@ describe("Smart Form Fill form review generation", () => {
     const { dialog, reviewBrowser } = await openFormReview(context);
 
     await makeFormReviewFieldsScrollable(reviewBrowser);
-    await respondWithGeneratedFields(context.mockEngineManager, [
+    await respondWithGeneratedFields(context.engine, [
       {
         action: "generate",
         value: "generated@example.com",
@@ -123,7 +107,7 @@ describe("Smart Form Fill form review generation", () => {
   it("shows the no-suggestions result", async () => {
     const { dialog, reviewBrowser } = await openFormReview(context);
 
-    await respondWithGeneratedFields(context.mockEngineManager, []);
+    await respondWithGeneratedFields(context.engine, []);
     await waitForFormReviewState(reviewBrowser, FORM_REVIEW_STATES.FINAL);
 
     const snapshot = await getFormReviewSnapshot(reviewBrowser);
@@ -150,40 +134,37 @@ describe("Smart Form Fill form review generation", () => {
     const getTextStub = sinon
       .stub(PageExtractorParent.prototype, "getText")
       .resolves({ text: "extracted page text", links: [] });
+    onTestFinished(() => getTextStub.restore());
 
-    try {
-      const { dialog, reviewBrowser } = await openFormReview(context);
+    const { dialog, reviewBrowser } = await openFormReview(context);
 
-      await respondWithGeneratedFields(context.mockEngineManager, []);
-      await waitForFormReviewState(reviewBrowser, FORM_REVIEW_STATES.FINAL);
+    await respondWithGeneratedFields(context.engine, []);
+    await waitForFormReviewState(reviewBrowser, FORM_REVIEW_STATES.FINAL);
 
-      Assert.ok(
-        getTextStub.called,
-        "Smart Form Fill should request page extraction"
-      );
-      Assert.ok(
-        getTextStub
-          .getCalls()
-          .every(call => call.args[0]?.removeBoilerplate === true),
-        "Every extraction call should request boilerplate removal"
-      );
+    Assert.ok(
+      getTextStub.called,
+      "Smart Form Fill should request page extraction"
+    );
+    Assert.ok(
+      getTextStub
+        .getCalls()
+        .every(call => call.args[0]?.removeBoilerplate === true),
+      "Every extraction call should request boilerplate removal"
+    );
 
-      const dialogClosed = waitForFormReviewClose(context.win, dialog);
-      await activateFormReviewButton(
-        reviewBrowser,
-        "ai-smart-form-fill-close-review-button"
-      );
-      await dialogClosed;
-    } finally {
-      getTextStub.restore();
-    }
+    const dialogClosed = waitForFormReviewClose(context.win, dialog);
+    await activateFormReviewButton(
+      reviewBrowser,
+      "ai-smart-form-fill-close-review-button"
+    );
+    await dialogClosed;
   });
 
   it("shows the generation-failure result", async () => {
     const { dialog, reviewBrowser } = await openFormReview(context);
 
     const { reject } = await captureFormReviewRequest(
-      context.mockEngineManager,
+      context.engine,
       FORM_VALUES_SCHEMA
     );
     reject(new Error("Generation failed"));

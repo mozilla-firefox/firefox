@@ -31,23 +31,15 @@ const ROWS = [
 ];
 
 describe("aitab-table", () => {
-  let tab = null;
+  const tabs = useTabs();
   let browser = null;
 
   beforeEach(async () => {
-    tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PAGE);
+    const tab = await tabs.open(TEST_PAGE);
     browser = tab.linkedBrowser;
     await SpecialPowers.spawn(browser, [], async () => {
       await content.customElements.whenDefined("aitab-table");
     });
-  });
-
-  afterEach(() => {
-    if (tab) {
-      BrowserTestUtils.removeTab(tab);
-    }
-    tab = null;
-    browser = null;
   });
 
   it("should render the heading, description, columns and rows", async () => {

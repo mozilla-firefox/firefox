@@ -7,7 +7,10 @@ const SUPPORTED_REGIONS_PREF = "browser.smartwindow.agent.supportedRegions";
 const TEST_REGION = "US";
 const TEST_MARKETS = JSON.stringify([[TEST_REGION, ["en-*"]]]);
 
-let win;
+useFilePrefs([
+  ["browser.smartwindow.agent.enabled", true],
+  [SUPPORTED_REGIONS_PREF, TEST_MARKETS],
+]);
 
 add_setup(async function () {
   const originalRegion = Region.home;
@@ -15,21 +18,14 @@ add_setup(async function () {
   registerCleanupFunction(() => {
     Region._setHomeRegion(originalRegion, false);
   });
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.smartwindow.agent.enabled", true],
-      [SUPPORTED_REGIONS_PREF, TEST_MARKETS],
-    ],
-  });
-  win = await openSharedAIWindow();
 });
 
 describe("Smartbar command palette", () => {
+  const page = useSharedAIWindow();
   let browser;
 
-  beforeEach(async () => {
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
+  beforeEach(() => {
+    browser = page.browser;
   });
 
   describe("in the full page", () => {
@@ -64,13 +60,13 @@ describe("Smartbar command palette", () => {
 
       await pressEnterInSmartbar(browser);
 
-      await SpecialPowers.spawn(browser, [], async () => {
-        const aiWindow = content.document.querySelector("ai-window");
-        await ContentTaskUtils.waitForCondition(
-          () => aiWindow.classList.contains("chat-active"),
-          "Running a command switches the new tab into the chat view"
-        );
-      });
+      const { aiWindow } = page;
+      await waitForAttribute(
+        aiWindow,
+        "class",
+        () => aiWindow.classList.contains("chat-active"),
+        "Running a command switches the new tab into the chat view"
+      );
     });
   });
 
@@ -78,11 +74,7 @@ describe("Smartbar command palette", () => {
     let sidebarBrowser;
 
     beforeEach(async () => {
-      ({ sidebarBrowser } = await openAIWindowSidebar(win));
-    });
-
-    afterEach(() => {
-      AIWindowUI.closeSidebar(win);
+      ({ sidebarBrowser } = await page.openSidebar());
     });
 
     it("opens with the tasks group when / is typed", async () => {
@@ -269,15 +261,7 @@ describe("Smartbar command palette", () => {
     });
 
     describe("with the agent disabled", () => {
-      beforeEach(async () => {
-        await SpecialPowers.pushPrefEnv({
-          set: [["browser.smartwindow.agent.enabled", false]],
-        });
-      });
-
-      afterEach(async () => {
-        await SpecialPowers.popPrefEnv();
-      });
+      usePrefs([["browser.smartwindow.agent.enabled", false]]);
 
       it("stays closed when / is typed", async () => {
         await typeInSmartbar(sidebarBrowser, "/");
@@ -298,17 +282,13 @@ describe("Smartbar command palette", () => {
     // A mock "fr" locale where the watch command is localized as
     // "/surveiller".
     describe("in another locale", () => {
-      let pushedPrefs = false;
+      usePrefs([
+        [SUPPORTED_REGIONS_PREF, JSON.stringify([["US", ["en-*", "fr"]]])],
+      ]);
       let restoreLocale;
 
       beforeEach(async () => {
-        await SpecialPowers.pushPrefEnv({
-          set: [
-            [SUPPORTED_REGIONS_PREF, JSON.stringify([["US", ["en-*", "fr"]]])],
-          ],
-        });
-        pushedPrefs = true;
-        restoreLocale = await useLocalizedWatchKeywords(
+        restoreLocale = await setLocalizedWatchKeywords(
           "fr",
           "surveiller, guetter"
         );
@@ -317,10 +297,6 @@ describe("Smartbar command palette", () => {
       afterEach(async () => {
         restoreLocale?.();
         restoreLocale = null;
-        if (pushedPrefs) {
-          await SpecialPowers.popPrefEnv();
-          pushedPrefs = false;
-        }
       });
 
       it("labels the command with its first localized keyword", async () => {

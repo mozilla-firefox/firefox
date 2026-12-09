@@ -6,23 +6,15 @@
 const CONFIRMATION_ID = "test-action-confirmation";
 
 describe("ai-action-confirmation", () => {
-  let tab;
   let browser;
 
   beforeEach(async () => {
-    tab = await openComponentTestPage(
+    const tab = await openComponentTestPage(
       "test_ai_action_confirmation_page.html",
       "ai-action-confirmation",
       "ai-action-confirmation-tab-row"
     );
     browser = tab.linkedBrowser;
-  });
-
-  afterEach(async () => {
-    if (tab) {
-      await BrowserTestUtils.removeTab(tab);
-    }
-    tab = null;
   });
 
   describe("label", () => {

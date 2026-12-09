@@ -6,22 +6,14 @@
 const ICON = "chrome://branding/content/icon16.png";
 
 describe("smartwindow-panel-list", () => {
-  let tab;
   let browser;
 
   beforeEach(async () => {
-    tab = await openComponentTestPage(
+    const tab = await openComponentTestPage(
       "test_smartwindow_panel_list_page.html",
       "smartwindow-panel-list"
     );
     browser = tab.linkedBrowser;
-  });
-
-  afterEach(() => {
-    if (tab) {
-      BrowserTestUtils.removeTab(tab);
-    }
-    tab = null;
   });
 
   describe("rendering", () => {
@@ -323,47 +315,47 @@ describe("smartwindow-panel-list", () => {
     });
 
     it("repositions when the groups shrink", async () => {
-      await SpecialPowers.spawn(browser, [], async () => {
-        const panelEl = content.document.getElementById("test-panel");
-        const panelList = panelEl.shadowRoot.querySelector("panel-list");
-        // Position near the bottom so setAlign() picks valign=top (panel opens
-        // above anchor). This is the condition where repositioning is necessary.
-        panelEl.style.position = "fixed";
-        panelEl.style.bottom = "10px";
-        panelEl.style.left = "10px";
-        panelEl.sidebarMode = true;
-        panelEl.anchor = panelEl;
-        panelEl.groups = [
-          {
-            items: [
-              { id: "tab1", label: "Tab 1" },
-              { id: "tab2", label: "Tab 2" },
-              { id: "tab3", label: "Tab 3" },
-              { id: "tab4", label: "Tab 4" },
-            ],
-          },
-        ];
-        await panelEl.updateComplete;
-        const shown = new Promise(resolve =>
-          panelList.addEventListener("shown", resolve, { once: true })
-        );
-        await panelEl.show();
-        await shown;
-        const topBefore = parseFloat(panelList.style.top);
+      const panelEl = browser.contentDocument.getElementById("test-panel");
+      const panelList = panelEl.shadowRoot.querySelector("panel-list");
+      // Position near the bottom so setAlign() picks valign=top (panel opens
+      // above anchor). This is the condition where repositioning is necessary.
+      panelEl.style.position = "fixed";
+      panelEl.style.bottom = "10px";
+      panelEl.style.left = "10px";
+      panelEl.sidebarMode = true;
+      panelEl.anchor = panelEl;
+      panelEl.groups = [
+        {
+          items: [
+            { id: "tab1", label: "Tab 1" },
+            { id: "tab2", label: "Tab 2" },
+            { id: "tab3", label: "Tab 3" },
+            { id: "tab4", label: "Tab 4" },
+          ],
+        },
+      ];
+      await panelEl.updateComplete;
+      const shown = new Promise(resolve =>
+        panelList.addEventListener("shown", resolve, { once: true })
+      );
+      await panelEl.show();
+      await shown;
+      const topBefore = parseFloat(panelList.style.top);
 
-        panelEl.groups = [{ items: [{ id: "tab1", label: "Tab 1" }] }];
-        await panelEl.updateComplete;
+      panelEl.groups = [{ items: [{ id: "tab1", label: "Tab 1" }] }];
+      await panelEl.updateComplete;
 
-        await ContentTaskUtils.waitForCondition(
-          () => parseFloat(panelList.style.top) !== topBefore,
-          "Wait for the panel to move"
-        );
-        Assert.notEqual(
-          parseFloat(panelList.style.top),
-          topBefore,
-          "Panel should reposition when groups shrink in sidebar mode"
-        );
-      });
+      await waitForAttribute(
+        panelList,
+        "style",
+        () => parseFloat(panelList.style.top) !== topBefore,
+        "Wait for the panel to move"
+      );
+      Assert.notEqual(
+        parseFloat(panelList.style.top),
+        topBefore,
+        "Panel should reposition when groups shrink in sidebar mode"
+      );
     });
   });
 

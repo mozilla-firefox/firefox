@@ -11,7 +11,6 @@ const { gDevTools } = devtoolsRequire(
 );
 
 let win;
-let mockEngine;
 
 add_setup(async function () {
   // Closing the sidebar and opening the devtools toolbox set prefs at runtime.
@@ -26,26 +25,21 @@ add_setup(async function () {
       Services.prefs.clearUserPref(pref);
     }
   });
-
-  win = await openSidebarTestWindow();
 });
 
 describe("Smart Window sidebar", () => {
-  beforeEach(() => {
-    mockEngine = new MockEngineManager();
-  });
+  const page = useSidebarTestWindow({ engine: true });
 
-  afterEach(async () => {
-    await mockEngine.cleanupMocks();
+  beforeEach(() => {
+    ({ win } = page);
   });
 
   describe("for a tab with a conversation", () => {
     let chatTab;
 
     beforeEach(async () => {
-      await openOnlyAIWindowTab(win);
       chatTab = win.gBrowser.selectedTab;
-      await chatAndBrowseAway(win, mockEngine, "https://example.com/");
+      await chatAndBrowseAway(win, page.engine, "https://example.com/");
     });
 
     it("opens when browsing away from the chat", async () => {
@@ -154,10 +148,6 @@ describe("Smart Window sidebar", () => {
   });
 
   describe("for a tab with an empty conversation", () => {
-    beforeEach(async () => {
-      await openOnlyAIWindowTab(win);
-    });
-
     it("opens when browsing to a site", async () => {
       await promiseNavigateAndLoad(
         win.gBrowser.selectedBrowser,
@@ -195,24 +185,14 @@ describe("Smart Window sidebar", () => {
   // The window's sidebar width and docked toolbox can't be reset reliably, so
   // these tests use a window each.
   describe("splitter", () => {
+    const splitter = useAIWindowPerTest();
     let splitterWin;
 
     beforeEach(async () => {
-      splitterWin = await openAIWindow();
-      await promiseNavigateAndLoad(
-        splitterWin.gBrowser.selectedBrowser,
+      ({ win: splitterWin } = await splitter.openSidebar(
         "https://example.com/"
-      );
-      AIWindowUI.openSidebar(splitterWin, null);
+      ));
       await waitForSidebarOpen(splitterWin);
-    });
-
-    afterEach(async () => {
-      if (splitterWin) {
-        AIWindowUI.closeSidebar(splitterWin);
-        await BrowserTestUtils.closeWindow(splitterWin);
-        splitterWin = null;
-      }
     });
 
     // Attempting to overdrag the sidebar does not extend into the content area.
@@ -279,8 +259,9 @@ describe("Smart Window sidebar", () => {
  */
 async function clickNewChatButton(chromeWin) {
   const sidebarAIWindow = await waitForSidebarAIWindow(chromeWin);
-  const newChatButton = await TestUtils.waitForCondition(
-    () => sidebarAIWindow.shadowRoot?.querySelector(".new-chat-icon-button"),
+  const newChatButton = await waitForChange(
+    sidebarAIWindow.shadowRoot,
+    () => sidebarAIWindow.shadowRoot.querySelector(".new-chat-icon-button"),
     "Wait for the sidebar New Chat button"
   );
   newChatButton.click();

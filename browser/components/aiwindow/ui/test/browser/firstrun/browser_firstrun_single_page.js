@@ -4,32 +4,17 @@
 "use strict";
 
 describe("Single-page onboarding", () => {
-  let sandbox;
-  let tab;
+  usePrefs([
+    ["browser.smartwindow.firstrun.singlePageWithAutoModel", true],
+    ["browser.smartwindow.firstrun.autoAdvanceMS", 0],
+    ["browser.smartwindow.firstrun.modelChoice", ""],
+    ["browser.smartwindow.firstrun.hasCompleted", false],
+  ]);
 
-  beforeEach(async () => {
-    sandbox = sinon.createSandbox();
-    await SpecialPowers.pushPrefEnv({
-      set: [
-        ["browser.smartwindow.firstrun.singlePageWithAutoModel", true],
-        ["browser.smartwindow.firstrun.autoAdvanceMS", 0],
-        ["browser.smartwindow.firstrun.modelChoice", ""],
-        ["browser.smartwindow.firstrun.hasCompleted", false],
-      ],
-    });
-  });
-
-  afterEach(async () => {
-    if (tab) {
-      BrowserTestUtils.removeTab(tab);
-      tab = null;
-    }
-    sandbox.restore();
-    await SpecialPowers.flushPrefEnv();
-  });
+  const sandbox = useSandbox();
 
   it("is selected by the pref", async () => {
-    tab = await openFirstrunPage();
+    const tab = await openFirstrunPage();
 
     await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
       await ContentTaskUtils.waitForCondition(
@@ -68,81 +53,76 @@ describe("Single-page onboarding", () => {
   });
 
   describe("defaults", () => {
-    beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [
-          ["browser.smartwindow.memories.generateFromConversation", true],
-          ["browser.smartwindow.memories.generateFromHistory", false],
-        ],
+    usePrefs([
+      ["browser.smartwindow.memories.generateFromConversation", true],
+      ["browser.smartwindow.memories.generateFromHistory", false],
+    ]);
+
+    describe("outside the EEA", () => {
+      useHomeRegion("US");
+
+      it("to Auto outside the EEA", async () => {
+        const tab = await openFirstrunPage();
+
+        Assert.deepEqual(
+          await getSinglePageOnboardingDefaults(tab),
+          {
+            modelChoiceId: "4",
+            recommendedModelChoiceId: "4",
+            memoriesChoice: "chats",
+            isDefaultWindow: true,
+          },
+          "Outside the EEA defaults to Auto, current memories prefs and default window"
+        );
       });
     });
 
-    it("to Auto outside the EEA", async () => {
-      withHomeRegion("US");
+    describe("in the EEA", () => {
+      useHomeRegion("DE");
 
-      tab = await openFirstrunPage();
+      it("to the promoted Mistral model in the EEA", async () => {
+        const tab = await openFirstrunPage();
 
-      Assert.deepEqual(
-        await getSinglePageOnboardingDefaults(tab),
-        {
-          modelChoiceId: "4",
-          recommendedModelChoiceId: "4",
-          memoriesChoice: "chats",
-          isDefaultWindow: true,
-        },
-        "Outside the EEA defaults to Auto, current memories prefs and default window"
-      );
-    });
-
-    it("to the promoted Mistral model in the EEA", async () => {
-      withHomeRegion("DE");
-
-      tab = await openFirstrunPage();
-
-      Assert.deepEqual(
-        await getSinglePageOnboardingDefaults(tab),
-        {
-          modelChoiceId: "3",
-          recommendedModelChoiceId: "3",
-          memoriesChoice: "chats",
-          isDefaultWindow: true,
-        },
-        "In the EEA the promoted Mistral model is the default"
-      );
+        Assert.deepEqual(
+          await getSinglePageOnboardingDefaults(tab),
+          {
+            modelChoiceId: "3",
+            recommendedModelChoiceId: "3",
+            memoriesChoice: "chats",
+            isDefaultWindow: true,
+          },
+          "In the EEA the promoted Mistral model is the default"
+        );
+      });
     });
   });
 
   describe("when launched in a Smart Window", () => {
     const explainerURL = "https://example.com/";
     let openLinkIn;
-    let restoreSignIn;
 
-    beforeEach(async () => {
-      Services.fog.testResetFOG();
-      await SpecialPowers.pushPrefEnv({
-        set: [
-          ["browser.smartwindow.enabled", true],
-          ["browser.smartwindow.firstrun.explainerURL", explainerURL],
-          ["browser.smartwindow.isDefaultWindow", true],
-          ["browser.smartwindow.memories.generateFromConversation", true],
-          ["browser.smartwindow.memories.generateFromHistory", true],
-        ],
-      });
-      withHomeRegion("US");
+    useHomeRegion("US");
+    usePrefs([
+      ["browser.smartwindow.firstrun.explainerURL", explainerURL],
+      ["browser.smartwindow.isDefaultWindow", true],
+      ["browser.smartwindow.memories.generateFromConversation", true],
+      ["browser.smartwindow.memories.generateFromHistory", true],
+    ]);
+
+    beforeEach(() => {
       openLinkIn = sandbox.stub(window, "openLinkIn").returns(null);
-      restoreSignIn = skipSignIn();
     });
+
+    useSkipSignIn();
+
+    useTelemetry();
 
     afterEach(() => {
       AIWindow.toggleAIWindow(window, false);
-      restoreSignIn();
     });
 
     it("saves the choices and opens the explainer", async () => {
-      tab = await BrowserTestUtils.openNewForegroundTab(
-        gBrowser,
-        "about:blank"
-      );
+      const tab = await useTabs().open("about:blank");
       await launchFirstrun(tab);
       await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
         await ContentTaskUtils.waitForCondition(
@@ -204,128 +184,123 @@ describe("Single-page onboarding", () => {
       );
     });
 
-    it("records changed choices in telemetry", async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [["browser.smartwindow.firstrun.autoAdvanceMS", 100]],
-      });
-      tab = await BrowserTestUtils.openNewForegroundTab(
-        gBrowser,
-        "about:blank"
-      );
-      await launchFirstrun(tab);
+    describe("with the welcome shown", () => {
+      usePrefs([["browser.smartwindow.firstrun.autoAdvanceMS", 100]]);
 
-      await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
-        await ContentTaskUtils.waitForCondition(
-          () =>
-            content.document
-              .querySelector("smartwindow-onboarding")
-              ?.shadowRoot?.getElementById("save"),
-          "Setup is rendered"
-        );
-        const { shadowRoot } = content.document.querySelector(
-          "smartwindow-onboarding"
-        );
-        const model = shadowRoot.getElementById("model");
-        const memories = shadowRoot.getElementById("memories");
-        const toggle = shadowRoot.getElementById("default-window");
-        await Promise.all([
-          model.updateComplete,
-          memories.updateComplete,
-          toggle.updateComplete,
-        ]);
-        const selectOption = async (select, value) => {
-          EventUtils.synthesizeMouseAtCenter(select.button, {}, content);
+      it("records changed choices in telemetry", async () => {
+        const tab = await useTabs().open("about:blank");
+        await launchFirstrun(tab);
+
+        await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
           await ContentTaskUtils.waitForCondition(
-            () => select.panelOpen,
-            `${select.id} menu is shown`
+            () =>
+              content.document
+                .querySelector("smartwindow-onboarding")
+                ?.shadowRoot?.getElementById("save"),
+            "Setup is rendered"
           );
+          const { shadowRoot } = content.document.querySelector(
+            "smartwindow-onboarding"
+          );
+          const model = shadowRoot.getElementById("model");
+          const memories = shadowRoot.getElementById("memories");
+          const toggle = shadowRoot.getElementById("default-window");
+          await Promise.all([
+            model.updateComplete,
+            memories.updateComplete,
+            toggle.updateComplete,
+          ]);
+          const selectOption = async (select, value) => {
+            EventUtils.synthesizeMouseAtCenter(select.button, {}, content);
+            await ContentTaskUtils.waitForCondition(
+              () => select.panelOpen,
+              `${select.id} menu is shown`
+            );
+            EventUtils.synthesizeMouseAtCenter(
+              select.shadowRoot.querySelector(`[data-value="${value}"]`),
+              {},
+              content
+            );
+            await ContentTaskUtils.waitForCondition(
+              () => !select.panelOpen,
+              `${select.id} menu is hidden`
+            );
+          };
+          await selectOption(model, "2");
+          await selectOption(memories, "browsing");
+          EventUtils.synthesizeMouseAtCenter(toggle.buttonEl, {}, content);
+          await toggle.updateComplete;
           EventUtils.synthesizeMouseAtCenter(
-            select.shadowRoot.querySelector(`[data-value="${value}"]`),
+            shadowRoot.getElementById("save"),
             {},
             content
           );
-          await ContentTaskUtils.waitForCondition(
-            () => !select.panelOpen,
-            `${select.id} menu is hidden`
+        });
+
+        await TestUtils.waitForCondition(
+          () => Glean.smartWindow.onboardingComplete.testGetValue()?.length,
+          "Completion is recorded"
+        );
+        Assert.deepEqual(
+          Glean.smartWindow.onboardingScreenImpression
+            .testGetValue()
+            .map(e => e.extra.message_id),
+          ["AI_WINDOW_SINGLE_PAGE_0_WELCOME", "AI_WINDOW_SINGLE_PAGE_1_SETUP"],
+          "Welcome and setup impressions are recorded"
+        );
+        Assert.deepEqual(
+          Glean.smartWindow.onboardingModelSelected
+            .testGetValue()
+            .map(e => e.extra),
+          [{ model: "2" }],
+          "Model change is recorded"
+        );
+        Assert.deepEqual(
+          Glean.smartWindow.onboardingMemoriesSettings
+            .testGetValue()
+            .map(e => e.extra),
+          [{ source: "memories-browsing" }],
+          "Memories change is recorded as checkbox ids"
+        );
+        Assert.deepEqual(
+          Glean.smartWindow.onboardingSetdefaultSettings
+            .testGetValue()
+            .map(e => e.extra),
+          [{ source: "" }],
+          "Default window toggle is recorded"
+        );
+        Assert.deepEqual(
+          Glean.smartWindow.onboardingComplete.testGetValue().map(e => e.extra),
+          [
+            {
+              model: "2",
+              memory_source: "memories-browsing",
+              setdefault_source: "",
+            },
+          ],
+          "Completion records the final choices"
+        );
+        for (const navigate of [
+          "onboardingModelNavigate",
+          "onboardingMemoriesNavigate",
+          "onboardingSetdefaultNavigate",
+          "onboardingBackNavigate",
+        ]) {
+          Assert.equal(
+            Glean.smartWindow[navigate].testGetValue(),
+            null,
+            `${navigate} is not recorded`
           );
-        };
-        await selectOption(model, "2");
-        await selectOption(memories, "browsing");
-        EventUtils.synthesizeMouseAtCenter(toggle.buttonEl, {}, content);
-        await toggle.updateComplete;
-        EventUtils.synthesizeMouseAtCenter(
-          shadowRoot.getElementById("save"),
-          {},
-          content
+        }
+        await TestUtils.waitForCondition(
+          () => tab.linkedBrowser.currentURI.spec === AIWindow.newTabURL,
+          "Navigates to the Smart Window new tab page"
         );
       });
-
-      await TestUtils.waitForCondition(
-        () => Glean.smartWindow.onboardingComplete.testGetValue()?.length,
-        "Completion is recorded"
-      );
-      Assert.deepEqual(
-        Glean.smartWindow.onboardingScreenImpression
-          .testGetValue()
-          .map(e => e.extra.message_id),
-        ["AI_WINDOW_SINGLE_PAGE_0_WELCOME", "AI_WINDOW_SINGLE_PAGE_1_SETUP"],
-        "Welcome and setup impressions are recorded"
-      );
-      Assert.deepEqual(
-        Glean.smartWindow.onboardingModelSelected
-          .testGetValue()
-          .map(e => e.extra),
-        [{ model: "2" }],
-        "Model change is recorded"
-      );
-      Assert.deepEqual(
-        Glean.smartWindow.onboardingMemoriesSettings
-          .testGetValue()
-          .map(e => e.extra),
-        [{ source: "memories-browsing" }],
-        "Memories change is recorded as checkbox ids"
-      );
-      Assert.deepEqual(
-        Glean.smartWindow.onboardingSetdefaultSettings
-          .testGetValue()
-          .map(e => e.extra),
-        [{ source: "" }],
-        "Default window toggle is recorded"
-      );
-      Assert.deepEqual(
-        Glean.smartWindow.onboardingComplete.testGetValue().map(e => e.extra),
-        [
-          {
-            model: "2",
-            memory_source: "memories-browsing",
-            setdefault_source: "",
-          },
-        ],
-        "Completion records the final choices"
-      );
-      for (const navigate of [
-        "onboardingModelNavigate",
-        "onboardingMemoriesNavigate",
-        "onboardingSetdefaultNavigate",
-        "onboardingBackNavigate",
-      ]) {
-        Assert.equal(
-          Glean.smartWindow[navigate].testGetValue(),
-          null,
-          `${navigate} is not recorded`
-        );
-      }
-      await TestUtils.waitForCondition(
-        () => tab.linkedBrowser.currentURI.spec === AIWindow.newTabURL,
-        "Navigates to the Smart Window new tab page"
-      );
     });
 
     it("records the defaults when the welcome is skipped", async () => {
-      tab = await BrowserTestUtils.openNewForegroundTab(
-        gBrowser,
-        "about:blank"
-      );
+      const tab = await useTabs().open("about:blank");
       await launchFirstrun(tab);
 
       await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {

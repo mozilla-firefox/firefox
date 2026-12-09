@@ -27,11 +27,9 @@ const VISITED_URL = PAGE_URL + "hello";
 
 let win;
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.ml.enable", true]],
-  });
+useFilePrefs([["browser.ml.enable", true]]);
 
+add_setup(async function () {
   const fakeIntentEngine = {
     run({ args: [[query]] }) {
       const searchKeywords = ["search", "hello"];
@@ -58,20 +56,17 @@ add_setup(async function () {
 
   await Services.fog.testFlushAllChildren();
   Services.fog.testResetFOG();
-
-  win = await withMockedEngines(openSharedAIWindow);
 });
 
 describe("Ask result in the urlbar of a Smart Window", () => {
-  let restoreSignIn;
-  let mockEngineManager;
   let aiWindow;
 
-  beforeEach(async () => {
-    restoreSignIn = skipSignIn();
-    mockEngineManager = new MockEngineManager();
-    aiWindow = await openOnlyAIWindowTab(win);
-    Services.fog.testResetFOG();
+  const page = useSharedAIWindow({ engine: true });
+  useTelemetry();
+
+  beforeEach(() => {
+    win = page.win;
+    aiWindow = page.browser.contentDocument.querySelector("ai-window");
   });
 
   afterEach(async () => {
@@ -82,10 +77,6 @@ describe("Ask result in the urlbar of a Smart Window", () => {
       AIWindowUI.closeSidebar(win);
       await waitForSidebarClosed(win);
     }
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
-    restoreSignIn?.();
-    restoreSignIn = null;
   });
 
   describe("on a web page", () => {
@@ -154,7 +145,7 @@ describe("Ask result in the urlbar of a Smart Window", () => {
         2,
         "The selected result should be in the correct position."
       );
-      await mockEngineManager.captureRequest({ purpose: "chat" });
+      await page.engine.captureRequest({ purpose: "chat" });
       Assert.ok(
         AIWindowUI.isSidebarOpen(win),
         "The chat should start in the sidebar on a web page."
@@ -175,7 +166,7 @@ describe("Ask result in the urlbar of a Smart Window", () => {
     }
     EventUtils.synthesizeKey("VK_RETURN", {}, win);
 
-    await mockEngineManager.captureRequest({ purpose: "chat" });
+    await page.engine.captureRequest({ purpose: "chat" });
     Assert.ok(
       aiWindow.classList.contains("chat-active"),
       "The chat should start in the fullpage assistant."

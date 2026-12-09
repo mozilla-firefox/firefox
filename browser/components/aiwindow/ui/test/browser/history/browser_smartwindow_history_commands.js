@@ -11,17 +11,11 @@ add_setup(async function () {
 
 describe("History commands", () => {
   describe("in a Smart Window", () => {
-    let sandbox;
+    const sandbox = useSandbox();
     let openTab;
 
     beforeEach(() => {
-      sandbox = sinon.createSandbox();
       openTab = sandbox.stub(win.FirefoxViewHandler, "openTab");
-    });
-
-    afterEach(() => {
-      sandbox?.restore();
-      sandbox = null;
     });
 
     it("opens the Firefox View history section from Show All History", () => {

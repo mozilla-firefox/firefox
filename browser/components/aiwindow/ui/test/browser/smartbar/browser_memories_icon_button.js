@@ -7,20 +7,14 @@ const TEST_PAGE =
   "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/smartbar/test_memories_icon_button_page.html";
 
 describe("memories-icon-button", () => {
+  const tabs = useTabs();
   let tab;
 
   beforeEach(async () => {
-    tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PAGE);
+    tab = await tabs.open(TEST_PAGE);
     await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
       await content.customElements.whenDefined("memories-icon-button");
     });
-  });
-
-  afterEach(() => {
-    if (tab) {
-      BrowserTestUtils.removeTab(tab);
-      tab = null;
-    }
   });
 
   it("unpresses and fires a change event when clicked", async () => {

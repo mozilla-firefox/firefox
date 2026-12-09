@@ -8,34 +8,23 @@ const PREF_MEMORIES_CONVERSATION =
 const PREF_MEMORIES_HISTORY =
   "browser.smartwindow.memories.generateFromHistory";
 
-let win;
-
-add_setup(async function () {
-  win = await withMockedEngines(openSharedAIWindow);
-});
-
 describe("Memories button with stored memories", () => {
-  let mockEngine;
+  const sandbox = useSandbox();
   let getAllMemories;
 
   beforeEach(() => {
-    mockEngine = new MockEngineManager();
-    getAllMemories = sinon
+    getAllMemories = sandbox
       .stub(MemoriesManager, "getAllMemories")
       .resolves([{ memory_summary: "test memory" }]);
   });
 
-  afterEach(async () => {
-    getAllMemories.restore();
-    await mockEngine.cleanupMocks();
-  });
+  const page = useSharedAIWindow({ engine: true });
 
   describe("in the sidebar", () => {
     let sidebarBrowser;
 
     beforeEach(async () => {
-      await openOnlyAIWindowTab(win);
-      ({ sidebarBrowser } = await openAIWindowSidebar(win));
+      ({ sidebarBrowser } = await page.openSidebar());
       await TestUtils.waitForCondition(
         () => getMemoriesButton(sidebarBrowser),
         "Wait for the sidebar's memories button"
@@ -90,8 +79,7 @@ describe("Memories button with stored memories", () => {
     let browser;
 
     beforeEach(async () => {
-      await openOnlyAIWindowTab(win);
-      browser = win.gBrowser.selectedBrowser;
+      browser = page.browser;
       await TestUtils.waitForCondition(
         () => getMemoriesButton(browser),
         "Wait for the full page's memories button"

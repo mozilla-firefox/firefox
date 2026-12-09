@@ -2,23 +2,13 @@
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 "use strict";
 
-const { ChatMessage, ChatStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
-);
-
-let win;
-
-add_setup(async function () {
-  win = await openSharedAIWindow();
-});
-
 describe("Smart Window conversation state on the host browser", () => {
+  const page = useSharedAIWindow();
   let tab;
   let browser;
 
-  beforeEach(async () => {
-    await openOnlyAIWindowTab(win);
-    tab = win.gBrowser.selectedTab;
+  beforeEach(() => {
+    tab = page.win.gBrowser.selectedTab;
     browser = tab.linkedBrowser;
   });
 
@@ -59,28 +49,22 @@ describe("Smart Window conversation state on the host browser", () => {
   });
 
   describe("with the tab's conversation saved", () => {
-    let sb;
+    const sb = useSandbox();
     let mockConversation;
 
     beforeEach(async () => {
       await waitForConversationId(browser);
-      sb = sinon.createSandbox();
       mockConversation = createMockConversation();
       sb.stub(ChatStore, "findConversationById").resolves(mockConversation);
       browser.setAttribute("data-conversation-id", mockConversation.id);
-    });
-
-    afterEach(() => {
-      sb?.restore();
-      sb = null;
     });
 
     // After navigating away from the Smart Window and pressing back, the Smart
     // Window reloads and looks up the conversation using the ID preserved on the
     // host browser element.
     it("looks the conversation up by the preserved id after back navigation", async () => {
-      win.dispatchEvent(
-        new win.CustomEvent("ai-window:opened-conversation", {
+      page.win.dispatchEvent(
+        new page.win.CustomEvent("ai-window:opened-conversation", {
           detail: {
             mode: "fullpage",
             conversationId: mockConversation.id,
@@ -110,8 +94,10 @@ describe("Smart Window conversation state on the host browser", () => {
 
       await goBackToSmartWindow(browser);
 
-      await TestUtils.waitForCondition(
-        () => hasChatActive(browser),
+      await waitForChange(
+        browser.contentDocument,
+        () =>
+          AIWindowUI.findAiWindow(browser)?.classList.contains("chat-active"),
         "chat-active should be applied when restoring a conversation via back navigation"
       );
     });
@@ -150,10 +136,11 @@ describe("Smart Window conversation state on the host browser", () => {
 
     // The stale ID gets replaced with a fresh one once the store lookup fails —
     // wait for that replacement as the signal that cleanup has completed.
-    await BrowserTestUtils.waitForMutationCondition(
+    await waitForAttribute(
       browser,
-      { attributes: true, attributeFilter: ["data-conversation-id"] },
-      () => browser.getAttribute("data-conversation-id") !== staleId
+      "data-conversation-id",
+      () => browser.getAttribute("data-conversation-id") !== staleId,
+      "Wait for a new conversation ID"
     );
     Assert.notStrictEqual(
       browser.getAttribute("data-conversation-id"),
@@ -167,37 +154,30 @@ describe("Smart Window conversation state on the host browser", () => {
   });
 
   describe("with the store lookup still pending", () => {
-    let sb;
     let releaseLookup;
-    let restoreSignIn;
-    let mockEngineManager;
+    const mock = useMockEngine();
+    const sb = useSandbox();
 
     beforeEach(async () => {
       await waitForConversationId(browser);
       browser.removeAttribute("data-conversation-id");
       releaseLookup = Promise.withResolvers();
-      sb = sinon.createSandbox();
       sb.stub(ChatStore, "findConversationById").callsFake(async () => {
         await releaseLookup.promise;
         return null;
       });
-      restoreSignIn = skipSignIn();
-      mockEngineManager = new MockEngineManager();
       await promiseNavigateAndLoad(browser, AIWINDOW_URL);
     });
 
     afterEach(async () => {
       releaseLookup?.resolve();
-      sb?.restore();
-      restoreSignIn?.();
-      await mockEngineManager?.cleanupMocks();
-      sb = releaseLookup = restoreSignIn = mockEngineManager = null;
+      releaseLookup = null;
     });
 
     // The store doesn't have a fresh conversation until its first message is
     // saved, so a lookup that returns after the chat starts finds nothing.
     it("keeps chat-active when a fresh conversation's chat starts first", async () => {
-      await sendChatTurn(browser, mockEngineManager, "Hello", "Hi there");
+      await sendChatTurn(browser, mock.engine, "Hello", "Hi there");
       Assert.ok(
         await hasChatActive(browser),
         "chat-active should be applied once the chat starts"
@@ -216,41 +196,14 @@ describe("Smart Window conversation state on the host browser", () => {
 });
 
 /**
- * @param {string} [id]
- * @returns {ChatConversation} A conversation with one user message and its
- *   reply.
- */
-function createMockConversation(id = "test-conv-id") {
-  const conversation = new ChatConversation({
-    id,
-    title: "Test Conversation",
-    pageUrl: new URL("https://example.com/"),
-  });
-
-  conversation.messages = [
-    new ChatMessage({
-      ordinal: 0,
-      role: MESSAGE_ROLE.USER,
-      content: { text: "Hello" },
-    }),
-    new ChatMessage({
-      ordinal: 1,
-      role: MESSAGE_ROLE.ASSISTANT,
-      content: { text: "Hi there" },
-    }),
-  ];
-
-  return conversation;
-}
-
-/**
  * @param {MozBrowser} browser - The tab's browser
  */
 function waitForConversationId(browser) {
-  return BrowserTestUtils.waitForMutationCondition(
+  return waitForAttribute(
     browser,
-    { attributes: true, attributeFilter: ["data-conversation-id"] },
-    () => browser.hasAttribute("data-conversation-id")
+    "data-conversation-id",
+    () => browser.hasAttribute("data-conversation-id"),
+    "Wait for the conversation ID on the browser"
   );
 }
 

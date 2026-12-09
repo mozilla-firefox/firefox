@@ -11,22 +11,17 @@ add_setup(async function () {
 
 // The sidebar is window state, so each test opens a window of its own.
 describe("Smartbar telemetry in the sidebar", () => {
-  let win;
+  const page = useAIWindowPerTest();
   let sidebarBrowser;
 
   beforeEach(async () => {
-    ({ win, sidebarBrowser } = await openAIWindowWithSidebar(
+    ({ sidebarBrowser } = await openAIWindowSidebar(
+      page.win,
       "https://example.com/"
     ));
-    await resetTelemetry();
   });
 
-  afterEach(async () => {
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
-      win = null;
-    }
-  });
+  useTelemetry();
 
   it("records an abandonment with the Smart Window extra keys", async () => {
     await typeInSmartbar(sidebarBrowser, "test");
@@ -54,7 +49,7 @@ describe("Smartbar telemetry in the sidebar", () => {
   it("records mention_start when @ is typed", async () => {
     await typeInSmartbar(sidebarBrowser, "@");
 
-    await waitForMentionsOpen(sidebarBrowser);
+    await waitForPanelOpen(sidebarBrowser);
 
     const events = Glean.smartWindow.mentionStart.testGetValue();
     Assert.equal(events.length, 1, "Should have mention_start events");

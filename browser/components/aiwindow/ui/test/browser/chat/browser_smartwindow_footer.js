@@ -7,22 +7,16 @@
  * Tests for <smartwindow-footer> component.
  */
 
-let win;
-
-add_setup(async function () {
-  win = await openSharedAIWindow();
-});
-
 describe("Smart Window full page footer", () => {
-  let sb;
+  const page = useSharedAIWindow();
+  const sb = useSandbox();
   let aiWindow;
   let footer;
   let openTab;
 
   beforeEach(async () => {
-    sb = sinon.createSandbox();
-    openTab = sb.stub(win.FirefoxViewHandler, "openTab");
-    aiWindow = await openOnlyAIWindowTab(win);
+    openTab = sb.stub(page.win.FirefoxViewHandler, "openTab");
+    aiWindow = page.browser.contentDocument.querySelector("ai-window");
     footer = await TestUtils.waitForCondition(
       () => aiWindow.shadowRoot?.querySelector("smartwindow-footer"),
       "Wait for smartwindow-footer element"
@@ -31,11 +25,6 @@ describe("Smart Window full page footer", () => {
       () => footer.shadowRoot,
       "Footer should have shadowRoot"
     );
-  });
-
-  afterEach(() => {
-    sb?.restore();
-    sb = null;
   });
 
   describe("handleActionClick", () => {
@@ -117,7 +106,8 @@ describe("Smart Window full page footer", () => {
     let chatsButton;
 
     beforeEach(async () => {
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        footer.shadowRoot,
         () => footer.shadowRoot.querySelectorAll("moz-button").length === 2,
         "Footer should render two moz-button elements"
       );
@@ -172,7 +162,8 @@ describe("Smart Window full page footer", () => {
     it("is removed when showFooter is false", async () => {
       aiWindow.showFooter = false;
 
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        aiWindow.shadowRoot,
         () => !aiWindow.shadowRoot?.querySelector("smartwindow-footer"),
         "Footer should be removed when showFooter is false"
       );
@@ -181,7 +172,8 @@ describe("Smart Window full page footer", () => {
     describe("once hidden", () => {
       beforeEach(async () => {
         aiWindow.showFooter = false;
-        await TestUtils.waitForCondition(
+        await waitForChange(
+          aiWindow.shadowRoot,
           () => !aiWindow.shadowRoot?.querySelector("smartwindow-footer"),
           "Footer should be removed when showFooter is false"
         );
@@ -190,7 +182,8 @@ describe("Smart Window full page footer", () => {
       it("comes back when showFooter is true", async () => {
         aiWindow.showFooter = true;
 
-        await TestUtils.waitForCondition(
+        await waitForChange(
+          aiWindow.shadowRoot,
           () => aiWindow.shadowRoot?.querySelector("smartwindow-footer"),
           "Footer should reappear when showFooter is true"
         );

@@ -23,7 +23,9 @@ add_setup(async function () {
     gBrowser,
     GROUPED_CHIPS_PAGE
   );
-  registerCleanupFunction(() => BrowserTestUtils.removeTab(tab));
+  registerCleanupFunction(() =>
+    BrowserTestUtils.removeTab(tab, { skipSessionStore: true })
+  );
   contentDoc = tab.linkedBrowser.contentDocument;
   await tab.linkedBrowser.contentWindow.customElements.whenDefined(
     "ai-grouped-chip-container"
@@ -35,14 +37,6 @@ describe("Grouped chips panel", () => {
   let trigger;
   let panel;
   let panelList;
-
-  afterEach(async () => {
-    if (panelList?.hasAttribute("open")) {
-      await clickTrigger(trigger, panelList, "hidden");
-    }
-    grouped?.remove();
-    grouped = null;
-  });
 
   describe("with tabs", () => {
     beforeEach(async () => {
@@ -162,7 +156,8 @@ describe("Grouped chips panel", () => {
 });
 
 /**
- * Adds an `ai-grouped-chip-container` to the test page. The chips are set
+ * Adds an `ai-grouped-chip-container` to the test page, removed after the
+ * test. The chips are set
  * before it connects, so the first render shows the grouped chips rather than
  * the panel's empty state.
  *
@@ -174,14 +169,22 @@ async function addGroupedChips(chips) {
   grouped.chips = chips;
   contentDoc.body.appendChild(grouped);
   await grouped.updateComplete;
+  const trigger = grouped.shadowRoot.querySelector("#grouped-chips-trigger");
+  const panelList = BrowserTestUtils.querySelectorDeep(
+    grouped.shadowRoot,
+    "panel-list"
+  );
+  onTestFinished(async () => {
+    if (panelList.hasAttribute("open")) {
+      await clickTrigger(trigger, panelList, "hidden");
+    }
+    grouped.remove();
+  });
   return {
     grouped,
-    trigger: grouped.shadowRoot.querySelector("#grouped-chips-trigger"),
+    trigger,
     panel: grouped.shadowRoot.querySelector("smartwindow-panel-list"),
-    panelList: BrowserTestUtils.querySelectorDeep(
-      grouped.shadowRoot,
-      "panel-list"
-    ),
+    panelList,
   };
 }
 

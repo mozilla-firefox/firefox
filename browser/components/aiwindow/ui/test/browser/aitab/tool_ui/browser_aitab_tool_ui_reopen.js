@@ -3,9 +3,6 @@
 
 "use strict";
 
-const { ChatStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
-);
 const { ToolUI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/ToolUI.sys.mjs"
 );
@@ -16,11 +13,11 @@ describe("AITab ToolUI when reopening a chat", () => {
   let slug;
 
   beforeEach(async () => {
-    const { win, mockEngine } = context;
-    const generationRequest = await startAITabGeneration(win, mockEngine);
+    const { win, engine } = context;
+    const generationRequest = await startAITabGeneration(win, engine);
     generationRequest.respond(JSON.stringify(SURFACE));
     await waitForAITabCardState(win.gBrowser.selectedBrowser, STATE_CHOOSE);
-    const conversation = AIWindow.getActiveConversation(win);
+    const conversation = getChatConversation(win.gBrowser.selectedBrowser);
     [{ slug }] = await AITabStore.getAITabPagesByConvId(conversation.id);
     await TestUtils.waitForCondition(async () => {
       saved = await ChatStore.findConversationById(conversation.id);
@@ -38,10 +35,7 @@ describe("AITab ToolUI when reopening a chat", () => {
   });
 
   async function reopenSavedConversation() {
-    const tab = await BrowserTestUtils.openNewForegroundTab(
-      context.win.gBrowser,
-      AIWINDOW_URL
-    );
+    const tab = await context.openTab(AIWINDOW_URL);
     const chatBrowser = await getAichatBrowser(tab.linkedBrowser);
     await TestUtils.waitForCondition(
       () => chatBrowser.currentURI.spec === "about:aichatcontent",
@@ -67,23 +61,19 @@ describe("AITab ToolUI when reopening a chat", () => {
     Assert.equal(card.title, "Lisbon hotels", "The card still names the page");
     Assert.ok(!card.hasTitleLink, "The page title is no longer a link");
     Assert.equal(card.buttonCount, 0, "The open buttons are gone");
-    BrowserTestUtils.removeTab(tab);
   });
 
-  it("keeps offering to open a page that still exists", async () => {
-    const sandbox = sinon.createSandbox();
-    const check = sandbox.spy(ToolUI, "markDeletedAITabCards");
-    let tab;
-    try {
-      tab = await reopenSavedConversation();
-      await check.lastCall.returnValue;
-    } finally {
-      sandbox.restore();
-    }
-    const card = await waitForAITabCardState(tab.linkedBrowser, STATE_CHOOSE);
+  describe("when the page still exists", () => {
+    const sandbox = useSandbox();
 
-    Assert.equal(card.heading, "smartwindow-aitab-response-card-title");
-    Assert.equal(card.buttonCount, 2);
-    BrowserTestUtils.removeTab(tab);
+    it("keeps offering to open a page that still exists", async () => {
+      const check = sandbox.spy(ToolUI, "markDeletedAITabCards");
+      const tab = await reopenSavedConversation();
+      await check.lastCall.returnValue;
+      const card = await waitForAITabCardState(tab.linkedBrowser, STATE_CHOOSE);
+
+      Assert.equal(card.heading, "smartwindow-aitab-response-card-title");
+      Assert.equal(card.buttonCount, 2);
+    });
   });
 });

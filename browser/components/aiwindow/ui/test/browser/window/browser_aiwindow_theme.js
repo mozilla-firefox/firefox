@@ -8,32 +8,29 @@ function hasBrightText(win) {
 }
 
 describe("AI window theme", () => {
-  let aiWin;
+  describe("with the OS in light mode", () => {
+    const page = useAIWindowPerTest({
+      prefs: [["ui.systemUsesDarkTheme", 0]],
+    });
 
-  afterEach(async () => {
-    await BrowserTestUtils.closeWindow(aiWin);
-    await SpecialPowers.popPrefEnv();
+    it("should follow OS light mode", () => {
+      Assert.ok(
+        !hasBrightText(page.win),
+        "AI window should not have brighttext when OS is light"
+      );
+    });
   });
 
-  it("should follow OS light mode", async () => {
-    await SpecialPowers.pushPrefEnv({
-      set: [["ui.systemUsesDarkTheme", 0]],
+  describe("with the OS in dark mode", () => {
+    const page = useAIWindowPerTest({
+      prefs: [["ui.systemUsesDarkTheme", 1]],
     });
-    aiWin = await openAIWindow();
-    Assert.ok(
-      !hasBrightText(aiWin),
-      "AI window should not have brighttext when OS is light"
-    );
-  });
 
-  it("should follow OS dark mode", async () => {
-    await SpecialPowers.pushPrefEnv({
-      set: [["ui.systemUsesDarkTheme", 1]],
+    it("should follow OS dark mode", () => {
+      Assert.ok(
+        hasBrightText(page.win),
+        "AI window should have brighttext when OS is dark"
+      );
     });
-    aiWin = await openAIWindow();
-    Assert.ok(
-      hasBrightText(aiWin),
-      "AI window should have brighttext when OS is dark"
-    );
   });
 });

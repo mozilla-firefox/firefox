@@ -3,11 +3,7 @@
 
 "use strict";
 
-const { SpecialMessageActions } = ChromeUtils.importESModule(
-  "resource://messaging-system/lib/SpecialMessageActions.sys.mjs"
-);
-
-let win;
+useFilePrefs([["browser.smartwindow.autoTabGrouping.enabled", true]]);
 
 add_setup(async function setup() {
   // head.js restores the manager after the file.
@@ -20,17 +16,13 @@ add_setup(async function setup() {
     },
   };
   Services.fog.testResetFOG();
-  win = await openSharedGroupingWindow();
 });
 
 describe("Organize Tabs callout", () => {
-  beforeEach(async () => {
-    await openOnlyAIWindowTab(win);
-    await navigateToContent(win);
-  });
+  const page = useSharedAIWindow();
 
-  afterEach(async () => {
-    await closePanelIfOpen(win);
+  beforeEach(async () => {
+    await navigateToContent(page.win);
   });
 
   it("opens the panel from its primary action", async () => {
@@ -39,12 +31,16 @@ describe("Organize Tabs callout", () => {
         type: "OPEN_ORGANIZE_TABS_PANEL",
         data: { source: "callout_click" },
       },
-      win.gBrowser.selectedBrowser
+      page.browser
     );
 
-    const panel = await TestUtils.waitForCondition(
-      () => win.document.getElementById("smartwindow-group-tabs-panel"),
+    await waitForChange(
+      page.win.document.getElementById("mainPopupSet"),
+      () => page.win.document.getElementById("smartwindow-group-tabs-panel"),
       "The callout's primary action opened the Organize Tabs panel"
+    );
+    const panel = page.win.document.getElementById(
+      "smartwindow-group-tabs-panel"
     );
     await TestUtils.waitForCondition(
       () => panel.state === "open",

@@ -10,16 +10,17 @@ add_setup(async function () {
 });
 
 describe("Auto Tab Grouping toolbar button", () => {
-  let mockEngineManager;
+  useMockEngine();
 
   beforeEach(async () => {
     await resetGroupingWindow(win);
-    mockEngineManager = setupAutoTabGroupingTest();
+    setupAutoTabGroupingTest();
   });
+
+  useTelemetry();
 
   afterEach(async () => {
     await closePanelIfOpen(win);
-    await mockEngineManager.cleanupMocks();
   });
 
   describe("viewing existing tab groups", () => {
@@ -48,7 +49,8 @@ describe("Auto Tab Grouping toolbar button", () => {
       const panel = await openPanelWithSuggestions(win);
 
       panel.querySelector(".swgt-create-all").click();
-      const row = await TestUtils.waitForCondition(
+      const row = await waitForChange(
+        panel,
         () => panel.querySelector(".swgt-view-tab-groups"),
         "The row appears once the created groups exist"
       );
@@ -104,7 +106,8 @@ describe("Auto Tab Grouping toolbar button", () => {
           panel._flyoutPanel.querySelectorAll(".tab-group-row").length === 1,
         "The list stays open, without the group that is gone"
       );
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        panel,
         () => panel.querySelectorAll(".swgt-recent-row").length === 1,
         "'Just created' drops it too"
       );
@@ -118,7 +121,8 @@ describe("Auto Tab Grouping toolbar button", () => {
       const panel = await openPanelWithSuggestions(win);
 
       panel.querySelector(".swgt-create-all").click();
-      const row = await TestUtils.waitForCondition(
+      const row = await waitForChange(
+        panel,
         () => panel.querySelector(".swgt-view-tab-groups"),
         "The row appears once the created groups exist"
       );

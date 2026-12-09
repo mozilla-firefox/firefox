@@ -19,16 +19,14 @@ add_setup(async function () {
 });
 
 describe("Monitor panel", () => {
-  let sandbox;
-
-  beforeEach(() => {
-    sandbox = sinon.createSandbox();
+  afterEach(() => {
+    AIWindowToolbarButtons.clearMonitorAttention();
   });
+
+  const sandbox = useSandbox();
 
   afterEach(async () => {
     await closeMonitorPanel(win);
-    sandbox.restore();
-    AIWindowToolbarButtons.clearMonitorAttention();
   });
 
   describe("when the button is clicked", () => {
@@ -99,7 +97,8 @@ describe("Monitor panel", () => {
     it("keeps working after a click lands while it is opening", async () => {
       MonitorPanel.toggleMonitorPanel(win);
       MonitorPanel.toggleMonitorPanel(win);
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        win.document.getElementById("mainPopupSet"),
         () => !win.document.getElementById(PANEL_ID),
         "Panel hidden before it was shown is still removed from the DOM"
       );
@@ -189,7 +188,6 @@ describe("Monitor panel", () => {
 
     it("offers no explanation while there is still room", async () => {
       sandbox.restore();
-      sandbox = sinon.createSandbox();
       sandbox.stub(MonitorAgent, "listMonitors").resolves([monitor(1)]);
 
       const { panel, contents } = await openMonitorPanel(win, 1);
@@ -245,7 +243,11 @@ describe("Monitor panel", () => {
         ],
         "The scheduled time of day is passed to the string"
       );
-      await TestUtils.waitForCondition(() => metas.every(m => m.textContent));
+      await BrowserTestUtils.waitForMutationCondition(
+        contents.shadowRoot,
+        { childList: true, subtree: true, characterData: true },
+        () => metas.every(m => m.textContent)
+      );
       const chips = [...rows].map(row =>
         row.querySelector("monitor-status-chip")
       );
@@ -255,7 +257,7 @@ describe("Monitor panel", () => {
         "Rows wear the same status pill the task cards do"
       );
       await TestUtils.waitForCondition(() =>
-        chips.every(chip => chip.shadowRoot.querySelector("span")?.textContent)
+        chips.every(chip => chip.shadowRoot?.querySelector("span")?.textContent)
       );
       Assert.deepEqual(
         chips.map(chip => chip.shadowRoot.querySelector("span").textContent),

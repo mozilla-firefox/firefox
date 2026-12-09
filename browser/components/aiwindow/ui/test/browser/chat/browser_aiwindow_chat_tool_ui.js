@@ -10,29 +10,15 @@ const UNCHECKED_TAB = {
   checked: false,
 };
 
-let win;
-
-add_setup(async function () {
-  win = await withMockedEngines(openSharedAIWindow);
-});
-
 describe("tool UI in the Smart Window chat", () => {
-  let restoreSignIn;
-  let mockEngineManager;
+  const page = useSharedAIWindow({ engine: true });
   let aichatBrowser;
 
   beforeEach(async () => {
-    restoreSignIn = skipSignIn();
-    mockEngineManager = new MockEngineManager();
-    await openOnlyAIWindowTab(win);
-    aichatBrowser = await getAichatBrowser(win.gBrowser.selectedBrowser);
+    aichatBrowser = await getAichatBrowser(page.browser);
   });
 
   afterEach(async () => {
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
-    restoreSignIn?.();
-    restoreSignIn = null;
     aichatBrowser = null;
   });
 

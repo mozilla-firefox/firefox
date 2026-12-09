@@ -9,40 +9,19 @@
 
 "use strict";
 
-const { PromiseTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/PromiseTestUtils.sys.mjs"
-);
-
 // AI chat content loads Fluent strings asynchronously, which may not complete
 // before the test finishes.
 PromiseTestUtils.allowMatchingRejectionsGlobally(
   /Missing message.*smartwindow-messages-document-title/
 );
 
-let win;
-
-add_setup(async function () {
-  win = await withMockedEngines(openSharedAIWindow);
-});
-
 describe("Smartbar in chat-active state", () => {
+  const page = useSharedAIWindow({ engine: true });
   let browser;
-  let mockEngineManager;
-  let restoreSignIn;
 
   beforeEach(async () => {
-    restoreSignIn = skipSignIn();
-    mockEngineManager = new MockEngineManager();
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
-    await enterChatActiveState(browser, mockEngineManager);
-  });
-
-  afterEach(async () => {
-    restoreSignIn?.();
-    restoreSignIn = null;
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
+    browser = page.browser;
+    await enterChatActiveState(browser, page.engine);
   });
 
   it("navigates for a URL", async () => {
@@ -100,7 +79,7 @@ describe("Smartbar in chat-active state", () => {
     );
     const { called } = await getStubLoadURLResult(browser);
     Assert.ok(!called, `_loadURL should NOT be called for input "${input}"`);
-    await finishChatTurn(browser, mockEngineManager);
+    await finishChatTurn(browser, page.engine);
   });
 
   // A URL mixed with extra words is not a navigation intent — the smart bar
@@ -122,7 +101,7 @@ describe("Smartbar in chat-active state", () => {
     );
     const { called } = await getStubLoadURLResult(browser);
     Assert.ok(!called, `_loadURL should NOT be called for input "${input}"`);
-    await finishChatTurn(browser, mockEngineManager);
+    await finishChatTurn(browser, page.engine);
   });
 });
 
@@ -156,17 +135,17 @@ async function enterChatActiveState(browser, mockEngineManager) {
     );
   });
 
-  await SpecialPowers.spawn(browser, [], async () => {
-    const aiWindow = content.document.querySelector("ai-window");
-    await ContentTaskUtils.waitForCondition(
-      () => aiWindow.classList.contains("chat-active"),
-      "Wait for chat-active class"
-    );
-    Assert.ok(
-      aiWindow.smartbar._permanentlySuppressStartQuery,
-      "smartbar queries should be permanently suppressed in chat-active state"
-    );
-  });
+  const aiWindow = AIWindowUI.findAiWindow(browser);
+  await waitForAttribute(
+    aiWindow,
+    "class",
+    () => aiWindow.classList.contains("chat-active"),
+    "Wait for chat-active class"
+  );
+  Assert.ok(
+    aiWindow.smartbar._permanentlySuppressStartQuery,
+    "smartbar queries should be permanently suppressed in chat-active state"
+  );
 }
 
 /**
@@ -182,13 +161,12 @@ async function finishChatTurn(browser, mockEngineManager) {
     purpose: "chat",
     response: "Second response from mock.",
   });
-  await SpecialPowers.spawn(browser, [], async () => {
-    const inputCta = content.document
-      .querySelector("ai-window")
-      .smartbar.querySelector("input-cta");
-    await ContentTaskUtils.waitForCondition(
-      () => inputCta.getAttribute("action") != "stop",
-      "Smartbar should return to idle before teardown"
-    );
-  });
+  const inputCta =
+    AIWindowUI.findAiWindow(browser).smartbar.querySelector("input-cta");
+  await waitForAttribute(
+    inputCta,
+    "action",
+    () => inputCta.getAttribute("action") != "stop",
+    "Smartbar should return to idle before teardown"
+  );
 }

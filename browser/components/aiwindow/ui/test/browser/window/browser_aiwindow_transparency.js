@@ -27,20 +27,10 @@ describe("Smart Window browser transparency", () => {
   });
 
   describe("in a new tab", () => {
-    let tab;
-
-    afterEach(() => {
-      if (tab) {
-        BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
-        tab = null;
-      }
-    });
+    const tabs = useTabs();
 
     it("is on for the Smart Window page", async () => {
-      tab = await BrowserTestUtils.openNewForegroundTab(
-        win.gBrowser,
-        AIWINDOW_URL
-      );
+      const tab = await tabs.open(AIWINDOW_URL, { win });
 
       Assert.ok(
         isBrowserTransparent(tab.linkedBrowser),
@@ -54,10 +44,7 @@ describe("Smart Window browser transparency", () => {
     });
 
     it("is on for the first run page", async () => {
-      tab = await BrowserTestUtils.openNewForegroundTab(
-        win.gBrowser,
-        FIRSTRUN_URL
-      );
+      const tab = await tabs.open(FIRSTRUN_URL, { win });
 
       Assert.ok(
         isBrowserTransparent(tab.linkedBrowser),

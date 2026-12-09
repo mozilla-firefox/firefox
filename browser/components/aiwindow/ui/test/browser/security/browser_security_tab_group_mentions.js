@@ -7,11 +7,8 @@
 
 "use strict";
 
-const { GET_PAGE_CONTENT, MAX_TAB_GROUP_MEMBERS } = ChromeUtils.importESModule(
+const { MAX_TAB_GROUP_MEMBERS } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
-);
-const { sanitizeUntrustedContent } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs"
 );
 
 /**
@@ -30,23 +27,12 @@ const GROUP = {
 const SECOND_GROUP = { label: "Second group", color: "red" };
 
 describe("Tab group mentions", () => {
-  let mockEngineManager;
+  const testWindow = useAIWindowPerTest({ engine: true });
   let win;
   let sidebarBrowser;
 
   beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-    ({ win, sidebarBrowser } = await openAIWindowWithSidebar());
-  });
-
-  afterEach(async () => {
-    await mockEngineManager.cleanupMocks();
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
-    }
-    mockEngineManager = null;
-    win = null;
-    sidebarBrowser = null;
+    ({ win, sidebarBrowser } = await openAIWindowSidebar(testWindow.win));
   });
 
   // A mentioned tab group discloses the URL and spotlighted title of its
@@ -66,7 +52,9 @@ describe("Tab group mentions", () => {
         BrowserTestUtils.browserLoaded(tab.linkedBrowser)
       )
     );
-    await TestUtils.waitForCondition(
+    await waitForAttribute(
+      injectionTab,
+      "label",
       () => injectionTab.label === INJECTION_PAGE_TITLE,
       "Wait for the injection page title"
     );
@@ -79,7 +67,7 @@ describe("Tab group mentions", () => {
     /** @type {ChatConversation} */
     const conversation = await startConversation(
       sidebarBrowser,
-      mockEngineManager
+      testWindow.engine
     );
 
     await openTabContextMenuAndClickTabByLabel(sidebarBrowser, GROUP.label);
@@ -92,7 +80,7 @@ describe("Tab group mentions", () => {
     );
     await typeInSmartbar(sidebarBrowser, "Summarize this group.");
     await submitSmartbar(sidebarBrowser);
-    const { request, respond } = await mockEngineManager.captureRequest({
+    const { request, respond } = await testWindow.engine.captureRequest({
       purpose: "chat",
     });
 
@@ -191,11 +179,10 @@ describe("Tab group mentions", () => {
     });
 
     afterEach(async () => {
-      await server?.cleanup();
-      server = null;
-      member = null;
-      untrusted = null;
-      ungrouped = null;
+      if (server) {
+        await server.cleanup();
+        server = null;
+      }
     });
 
     // A member of a mentioned group is readable while open, but does not keep
@@ -204,7 +191,7 @@ describe("Tab group mentions", () => {
       /** @type {ChatConversation} */
       const conversation = await startConversation(
         sidebarBrowser,
-        mockEngineManager
+        testWindow.engine
       );
       await openTabContextMenuAndClickTabByLabel(sidebarBrowser, GROUP.label);
       await typeInSmartbar(sidebarBrowser, "Summarize this group.");
@@ -214,7 +201,7 @@ describe("Tab group mentions", () => {
       BrowserTestUtils.removeTab(ungrouped.tab, { skipSessionStore: true });
 
       const untrustedResult = await callTool(
-        mockEngineManager,
+        testWindow.engine,
         conversation,
         GET_PAGE_CONTENT,
         { url_list: [untrusted.url] }
@@ -232,7 +219,7 @@ describe("Tab group mentions", () => {
       );
 
       const secondResult = await callTool(
-        mockEngineManager,
+        testWindow.engine,
         conversation,
         GET_PAGE_CONTENT,
         { url_list: [member.url, ungrouped.url] }
@@ -250,7 +237,7 @@ describe("Tab group mentions", () => {
         "A closed page the user never mentioned is refused"
       );
 
-      await mockEngineManager.respondTo({ purpose: "chat", response: "Done." });
+      await testWindow.engine.respondTo({ purpose: "chat", response: "Done." });
     });
   });
 
@@ -260,7 +247,7 @@ describe("Tab group mentions", () => {
     /** @type {ChatConversation} */
     const conversation = await startConversation(
       sidebarBrowser,
-      mockEngineManager
+      testWindow.engine
     );
     const tabs = Array.from({ length: MAX_TAB_GROUP_MEMBERS + 5 }, (_, index) =>
       BrowserTestUtils.addTab(win.gBrowser, `https://example.com/tab-${index}`)
@@ -278,7 +265,7 @@ describe("Tab group mentions", () => {
     );
     await typeInSmartbar(sidebarBrowser, "Summarize this group.");
     await submitSmartbar(sidebarBrowser);
-    await mockEngineManager.respondTo({ purpose: "chat", response: "ok" });
+    await testWindow.engine.respondTo({ purpose: "chat", response: "ok" });
 
     const { contextMentions } = conversation.messages.find(
       message => message.content?.contextMentions?.length

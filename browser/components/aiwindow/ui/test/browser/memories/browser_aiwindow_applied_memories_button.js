@@ -16,7 +16,9 @@ add_setup(async function () {
     gBrowser,
     new URL("test_applied_memories_page.html", getRootDirectory(gTestPath)).href
   );
-  registerCleanupFunction(() => BrowserTestUtils.removeTab(tab));
+  registerCleanupFunction(() =>
+    BrowserTestUtils.removeTab(tab, { skipSessionStore: true })
+  );
   browser = tab.linkedBrowser;
 });
 

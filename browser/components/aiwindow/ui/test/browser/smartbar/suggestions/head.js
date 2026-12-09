@@ -9,10 +9,6 @@ Services.scriptloader.loadSubScript(
   this
 );
 
-const { MockEngineManager } = ChromeUtils.importESModule(
-  "resource://testing-common/AIWindowTestUtils.sys.mjs"
-);
-
 /**
  * Asserts the Smartbar suggestions view position and visibility. When the
  * view is visible, also checks that it opens on the expected side of the

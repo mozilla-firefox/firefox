@@ -5,35 +5,25 @@
 
 let win;
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      // Closing an empty sidebar counts up this pref.
-      ["browser.smartwindow.sidebar.emptyCloseCount", 0],
-      ["sidebar.revamp", true],
-      ["browser.ml.chat.enabled", true],
-    ],
-  });
-  win = await openSidebarTestWindow();
-  await win.SidebarController.promiseInitialized;
-});
+useFilePrefs([
+  // Closing an empty sidebar counts up this pref.
+  ["browser.smartwindow.sidebar.emptyCloseCount", 0],
+  ["sidebar.revamp", true],
+  ["browser.ml.chat.enabled", true],
+]);
 
 describe("Smart Window sidebar", () => {
-  let mockEngine;
+  const page = useSidebarTestWindow({ engine: true });
 
-  beforeEach(() => {
-    mockEngine = new MockEngineManager();
+  add_setup(async () => {
+    await page.win.SidebarController.promiseInitialized;
   });
 
-  afterEach(async () => {
-    await mockEngine.cleanupMocks();
+  beforeEach(() => {
+    ({ win } = page);
   });
 
   describe("toggle keybinding", () => {
-    beforeEach(async () => {
-      await openOnlyAIWindowTab(win);
-    });
-
     it("leaves the sidebar closed on the full page", () => {
       Assert.ok(!AIWindowUI.isSidebarOpen(win), "Should have sidebar closed");
 
@@ -46,7 +36,7 @@ describe("Smart Window sidebar", () => {
     });
 
     it("toggles the sidebar and focuses its Smartbar again", async () => {
-      const { sidebarBrowser } = await openAIWindowSidebar(win);
+      const { sidebarBrowser } = await page.openSidebar();
       const box = win.document.getElementById(AIWindowUI.BOX_ID);
       Assert.ok(AIWindowUI.isSidebarOpen(win), "Should have sidebar open");
 
@@ -58,25 +48,27 @@ describe("Smart Window sidebar", () => {
         );
         smartbar.inputField.blur();
         await ContentTaskUtils.waitForCondition(
-          () => !smartbar.contains(aiWindow.shadowRoot.activeElement),
+          () => !smartbar.contains(aiWindow.shadowRoot?.activeElement),
           "Smartbar should be blurred before re-open"
         );
       });
 
       triggerSidebarToggleKeybind(win);
-      await BrowserTestUtils.waitForMutationCondition(
+      await waitForAttribute(
         box,
-        { attributes: true, attributeFilter: ["collapsed"] },
-        () => !AIWindowUI.isSidebarOpen(win)
+        "collapsed",
+        () => !AIWindowUI.isSidebarOpen(win),
+        "Wait for the sidebar to close"
       );
 
       Assert.ok(!AIWindowUI.isSidebarOpen(win), "Should toggle sidebar closed");
 
       triggerSidebarToggleKeybind(win);
-      await BrowserTestUtils.waitForMutationCondition(
+      await waitForAttribute(
         box,
-        { attributes: true, attributeFilter: ["collapsed"] },
-        () => AIWindowUI.isSidebarOpen(win)
+        "collapsed",
+        () => AIWindowUI.isSidebarOpen(win),
+        "Wait for the sidebar to open"
       );
 
       Assert.ok(AIWindowUI.isSidebarOpen(win), "Should toggle sidebar open");
@@ -84,7 +76,7 @@ describe("Smart Window sidebar", () => {
         const aiWindow = content.document.querySelector("ai-window");
         const smartbar = aiWindow.smartbar;
         await ContentTaskUtils.waitForCondition(
-          () => smartbar.contains(aiWindow.shadowRoot.activeElement),
+          () => smartbar.contains(aiWindow.shadowRoot?.activeElement),
           "Smartbar should be focused after re-opening the sidebar"
         );
       });
@@ -92,10 +84,6 @@ describe("Smart Window sidebar", () => {
   });
 
   describe("classic sidebars in a Smart Window", () => {
-    beforeEach(async () => {
-      await openOnlyAIWindowTab(win);
-    });
-
     afterEach(() => {
       if (win.SidebarController.isOpen) {
         win.SidebarController.hide();
@@ -138,28 +126,16 @@ describe("Smart Window sidebar", () => {
   });
 
   describe("with vertical tabs", () => {
-    let verticalTabsWin;
-
-    beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [["sidebar.verticalTabs", true]],
-      });
-      verticalTabsWin = await BrowserTestUtils.openNewBrowserWindow({
-        aiWindow: true,
-      });
-      await verticalTabsWin.SidebarController.promiseInitialized;
+    const verticalTabs = useAIWindowPerTest({
+      prefs: [["sidebar.verticalTabs", true]],
     });
 
-    afterEach(async () => {
-      if (verticalTabsWin) {
-        await BrowserTestUtils.closeWindow(verticalTabsWin);
-        verticalTabsWin = null;
-      }
-      await SpecialPowers.popPrefEnv();
+    beforeEach(async () => {
+      await verticalTabs.win.SidebarController.promiseInitialized;
     });
 
     it("hides the AI chat tool", () => {
-      const aiChatTool = findAIChatTool(verticalTabsWin);
+      const aiChatTool = findAIChatTool(verticalTabs.win);
 
       Assert.ok(
         aiChatTool,

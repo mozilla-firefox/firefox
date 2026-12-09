@@ -31,17 +31,11 @@ const PREAMBLE_TOOL_MESSAGE = {
 };
 
 describe("action log in the chat content", () => {
-  let tab;
   let browser;
 
   beforeEach(async () => {
-    tab = await openChatContentTab();
+    const tab = await openChatContentTab();
     browser = tab.linkedBrowser;
-  });
-
-  afterEach(() => {
-    BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
-    tab = null;
   });
 
   it("renders above the assistant bubble of its turn", async () => {

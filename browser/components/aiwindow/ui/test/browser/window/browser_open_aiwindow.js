@@ -3,9 +3,6 @@
 
 "use strict";
 
-const { PromiseTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/PromiseTestUtils.sys.mjs"
-);
 // AI chat content loads Fluent strings asynchronously, which may not complete
 // before the test finishes. This is expected and doesn't affect test behavior.
 PromiseTestUtils.allowMatchingRejectionsGlobally(
@@ -117,16 +114,7 @@ describe("Opening Smart and Classic Windows", () => {
   });
 
   describe("from a Classic Window's app menu", () => {
-    let restoreSignIn;
-
-    beforeEach(() => {
-      restoreSignIn = skipSignIn();
-    });
-
-    afterEach(() => {
-      restoreSignIn?.();
-      restoreSignIn = null;
-    });
+    useSkipSignIn();
 
     it("opens a Smart Window from the Smart Window item", async () => {
       closeMenu = await openHamburgerMenu(window);

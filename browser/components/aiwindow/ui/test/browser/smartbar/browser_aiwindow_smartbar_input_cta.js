@@ -13,20 +13,18 @@ ChromeUtils.defineESModuleGetters(this, {
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
 });
 
-let win;
-
 add_setup(async function () {
-  useKeywordIntentEngine();
-  win = await openSharedAIWindow();
+  stubKeywordIntentEngine();
 });
 
 describe("Smartbar input CTA", () => {
+  const page = useSharedAIWindow();
   let browser;
   let smartbar;
   let inputCta;
 
   beforeEach(async () => {
-    ({ browser, smartbar, inputCta } = await openInputCtaTab(win));
+    ({ browser, smartbar, inputCta } = await getInputCta(page.browser));
   });
 
   it("labels Search with the default engine", async () => {
@@ -194,12 +192,16 @@ describe("Smartbar input CTA", () => {
 
     await typeInSmartbar(browser, query);
 
-    await TestUtils.waitForCondition(
+    await waitForAttribute(
+      inputCta,
+      "action",
       () => inputCta.action == "search",
       `The CTA shows search for "${query}"`
     );
     await clearSmartbarByBackspace(browser, smartbar, query.length);
-    await TestUtils.waitForCondition(
+    await waitForAttribute(
+      inputCta,
+      "action",
       () => inputCta.action == "chat",
       `The CTA falls back to chat after clearing "${query}"`
     );
@@ -210,12 +212,16 @@ describe("Smartbar input CTA", () => {
 
     await typeInSmartbar(browser, query);
 
-    await TestUtils.waitForCondition(
+    await waitForAttribute(
+      inputCta,
+      "action",
       () => inputCta.action == "chat",
       `The CTA shows chat for "${query}"`
     );
     await clearSmartbarByBackspace(browser, smartbar, query.length);
-    await TestUtils.waitForCondition(
+    await waitForAttribute(
+      inputCta,
+      "action",
       () => inputCta.action == "chat",
       `The CTA falls back to chat after clearing "${query}"`
     );
@@ -226,12 +232,16 @@ describe("Smartbar input CTA", () => {
 
     await typeInSmartbar(browser, query);
 
-    await TestUtils.waitForCondition(
+    await waitForAttribute(
+      inputCta,
+      "action",
       () => inputCta.action == "navigate",
       `The CTA shows navigate for "${query}"`
     );
     await clearSmartbarByBackspace(browser, smartbar, query.length);
-    await TestUtils.waitForCondition(
+    await waitForAttribute(
+      inputCta,
+      "action",
       () => inputCta.action == "chat",
       `The CTA falls back to chat after clearing "${query}"`
     );
@@ -239,8 +249,8 @@ describe("Smartbar input CTA", () => {
 
   // The AI chat provider adds no result for a URL, even when it finishes last.
   describe("with a slow AI chat provider", () => {
+    const sandbox = useSandbox();
     let releaseChat;
-    let startQuery;
 
     beforeEach(() => {
       const { UrlbarProviderAiChat } = ChromeUtils.importESModule(
@@ -248,20 +258,17 @@ describe("Smartbar input CTA", () => {
       );
       const { promise: chatReleased, resolve } = Promise.withResolvers();
       releaseChat = resolve;
-      const stub = sinon
+      const startQuery = sandbox
         .stub(UrlbarProviderAiChat.prototype, "startQuery")
         .callsFake(async function (...args) {
           await chatReleased;
-          return stub.wrappedMethod.apply(this, args);
+          return startQuery.wrappedMethod.apply(this, args);
         });
-      startQuery = stub;
     });
 
     afterEach(() => {
       releaseChat?.();
-      startQuery?.restore();
       releaseChat = null;
-      startQuery = null;
     });
 
     it("navigates once the chat provider finishes without a result", async () => {
@@ -303,7 +310,10 @@ describe("Smartbar input CTA", () => {
       );
       engineId = SearchService.getEngineByName(engineName).id;
       // A new page lists the engine installed after the outer setup's page.
-      ({ browser, smartbar, inputCta } = await openInputCtaTab(win));
+      await openOnlyAIWindowTab(page.win);
+      ({ browser, smartbar, inputCta } = await getInputCta(
+        page.win.gBrowser.selectedBrowser
+      ));
     });
 
     afterEach(async () => {
@@ -413,16 +423,14 @@ describe("Smartbar input CTA", () => {
   });
 
   describe("in the sidebar with a dark theme", () => {
-    let pushedPrefs = false;
+    // A dark palette, so a black icon fill differs from the button text
+    // color.
+    usePrefs([["ui.systemUsesDarkTheme", 1]]);
     let sidebarBrowser;
     let mainButton;
 
     beforeEach(async () => {
-      // A dark palette, so a black icon fill differs from the button text
-      // color.
-      await SpecialPowers.pushPrefEnv({ set: [["ui.systemUsesDarkTheme", 1]] });
-      pushedPrefs = true;
-      ({ sidebarBrowser } = await openAIWindowSidebar(win));
+      ({ sidebarBrowser } = await openAIWindowSidebar(page.win));
     });
 
     afterEach(async () => {
@@ -434,11 +442,7 @@ describe("Smartbar input CTA", () => {
         sidebarBrowser.browsingContext.forcedColorsOverride = "none";
         sidebarBrowser = null;
       }
-      AIWindowUI.closeSidebar(win);
-      if (pushedPrefs) {
-        await SpecialPowers.popPrefEnv();
-        pushedPrefs = false;
-      }
+      AIWindowUI.closeSidebar(page.win);
     });
 
     it("fills the compact Ask icon with the text color in forced colors", async () => {
@@ -484,19 +488,18 @@ describe("Smartbar input CTA", () => {
 });
 
 /**
- * Makes a fresh Smart Window page the window's only tab.
+ * Waits for a Smart Window page's Smartbar.
  *
- * @param {ChromeWindow} chromeWin
+ * @param {MozBrowser} browser
  * @returns {Promise<{browser: MozBrowser, smartbar: Element, inputCta: Element}>}
  */
-async function openInputCtaTab(chromeWin) {
-  const aiWindow = await openOnlyAIWindowTab(chromeWin);
+async function getInputCta(browser) {
   const smartbar = await TestUtils.waitForCondition(
-    () => aiWindow.smartbar,
+    () => browser.contentDocument?.querySelector("ai-window")?.smartbar,
     "Wait for the Smartbar"
   );
   return {
-    browser: chromeWin.gBrowser.selectedBrowser,
+    browser,
     smartbar,
     inputCta: smartbar.querySelector("input-cta"),
   };
@@ -530,7 +533,7 @@ async function selectSmartbarSearchEngine(browser, engineName) {
   );
   const mozButton = BrowserTestUtils.querySelectorDeep(inputCta, "moz-button");
   const chevronButton = await TestUtils.waitForCondition(
-    () => mozButton.shadowRoot.querySelector("#chevron-button"),
+    () => mozButton.shadowRoot?.querySelector("#chevron-button"),
     "Wait for the chevron button"
   );
   const [mainPanel, searchSubpanel] =
@@ -543,12 +546,15 @@ async function selectSmartbarSearchEngine(browser, engineName) {
   mainPanel.querySelector('panel-item[icon="search-with"]').click();
   await subpanelShown;
 
-  const engineItem = await TestUtils.waitForCondition(
-    () =>
-      [...searchSubpanel.querySelectorAll('panel-item[icon="engine"]')].find(
-        item => !engineName || item.textContent.includes(engineName)
-      ),
-    "Wait for the engine in the Search with submenu"
+  const find = () =>
+    [...searchSubpanel.querySelectorAll('panel-item[icon="engine"]')].find(
+      item => !engineName || item.textContent.includes(engineName)
+    );
+  await BrowserTestUtils.waitForMutationCondition(
+    searchSubpanel,
+    { childList: true, subtree: true, characterData: true },
+    find
   );
+  const engineItem = find();
   engineItem.click();
 }

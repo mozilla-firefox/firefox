@@ -4,24 +4,15 @@
 "use strict";
 
 let win;
-let mockEngine;
-
-add_setup(async function () {
-  win = await openSidebarTestWindow();
-});
 
 describe("Sidebar closed by the user", () => {
+  const page = useSidebarTestWindow({ engine: true });
   let chatTab;
 
   beforeEach(async () => {
-    mockEngine = new MockEngineManager();
-    await openOnlyAIWindowTab(win);
+    ({ win } = page);
     chatTab = win.gBrowser.selectedTab;
-    await chatAndBrowseAway(win, mockEngine, "https://example.com/");
-  });
-
-  afterEach(async () => {
-    await mockEngine.cleanupMocks();
+    await chatAndBrowseAway(win, page.engine, "https://example.com/");
   });
 
   it("stays closed after the Ask button closed it", async () => {
@@ -38,8 +29,9 @@ describe("Sidebar closed by the user", () => {
   // across tab switches the same way the toolbar Ask button toggle does.
   it("stays closed after its X button closed it", async () => {
     const sidebarAIWindow = await waitForSidebarAIWindow(win);
-    const closeButton = await TestUtils.waitForCondition(
-      () => sidebarAIWindow.shadowRoot?.querySelector(".close-sidebar-button"),
+    const closeButton = await waitForChange(
+      sidebarAIWindow.shadowRoot,
+      () => sidebarAIWindow.shadowRoot.querySelector(".close-sidebar-button"),
       "Wait for sidebar close button"
     );
     closeButton.click();

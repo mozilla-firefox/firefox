@@ -8,16 +8,9 @@ const { ASRouter } = ChromeUtils.importESModule(
 );
 
 describe("Smart Window init", () => {
-  let sandbox;
+  const sandbox = useSandbox();
 
-  beforeEach(() => {
-    sandbox = sinon.createSandbox();
-  });
-
-  afterEach(async () => {
-    await closeTestWindows();
-    sandbox.restore();
-  });
+  afterEach(closeTestWindows);
 
   it("sends ASRouter the smartWindowNewTab trigger when a Smart Window opens", async () => {
     const sendTrigger = sandbox.stub(ASRouter, "sendTriggerMessage");

@@ -7,31 +7,14 @@
 // any window size the harness gives us.
 const LONG_MESSAGE = "Lorem ipsum dolor sit amet ".repeat(200);
 
-let win;
-
-add_setup(async function () {
-  win = await withMockedEngines(openSharedAIWindow);
-});
-
 describe("chat content overflow", () => {
-  let restoreSignIn;
-  let mockEngineManager;
+  const page = useSharedAIWindow({ engine: true });
   let browser;
   let aichatBrowser;
 
   beforeEach(async () => {
-    restoreSignIn = skipSignIn();
-    mockEngineManager = new MockEngineManager();
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
+    browser = page.browser;
     aichatBrowser = await getAichatBrowser(browser);
-  });
-
-  afterEach(async () => {
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
-    restoreSignIn?.();
-    restoreSignIn = null;
   });
 
   /**
@@ -43,7 +26,7 @@ describe("chat content overflow", () => {
   it("sets the overflowing attribute once the first reply overflows", async () => {
     await sendChatTurn(
       browser,
-      mockEngineManager,
+      page.engine,
       "Tell me a long story",
       LONG_MESSAGE
     );
@@ -66,9 +49,10 @@ describe("chat content overflow", () => {
         chatContentWrapper.clientHeight + 10,
         "Sanity check: a single reply overflows the scroll container"
       );
-      await ContentTaskUtils.waitForCondition(
-        () => chatContentWrapper.hasAttribute("overflowing"),
-        "Wait for the overflowing attribute"
+      await ContentTaskUtils.waitForMutationCondition(
+        chatContentWrapper,
+        { attributes: true, attributeFilter: ["overflowing"] },
+        () => chatContentWrapper.hasAttribute("overflowing")
       );
       Assert.ok(
         chatContentWrapper.hasAttribute("overflowing"),
@@ -91,7 +75,7 @@ describe("chat content overflow", () => {
 
     await sendChatTurn(
       browser,
-      mockEngineManager,
+      page.engine,
       "List 1000 digits of pi",
       longWord
     );
@@ -132,7 +116,7 @@ describe("chat content overflow", () => {
   it("leaves the overflowing attribute unset for a short conversation", async () => {
     await sendChatTurn(
       browser,
-      mockEngineManager,
+      page.engine,
       "hello this should be a short message that doesn't trigger the overflowing attribute.",
       "Hello from mock."
     );

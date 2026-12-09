@@ -4,24 +4,15 @@
 "use strict";
 
 let win;
-let mockEngine;
-
-add_setup(async function () {
-  win = await openSidebarTestWindow();
-});
 
 describe("Sidebar across tab switches", () => {
+  const page = useSidebarTestWindow({ engine: true });
   let chatTab;
 
   beforeEach(async () => {
-    mockEngine = new MockEngineManager();
-    await openOnlyAIWindowTab(win);
+    ({ win } = page);
     chatTab = win.gBrowser.selectedTab;
-    await chatAndBrowseAway(win, mockEngine, "https://example.com/");
-  });
-
-  afterEach(async () => {
-    await mockEngine.cleanupMocks();
+    await chatAndBrowseAway(win, page.engine, "https://example.com/");
   });
 
   it("reopens when switching back to the tab with a conversation", async () => {
@@ -41,7 +32,7 @@ describe("Sidebar across tab switches", () => {
 
   it("stays open between tabs with different conversations", async () => {
     const otherChatTab = await openAIWindowPageTab(win);
-    await chatAndBrowseAway(win, mockEngine, "https://example.org/");
+    await chatAndBrowseAway(win, page.engine, "https://example.org/");
 
     await BrowserTestUtils.switchTab(win.gBrowser, chatTab);
     Assert.ok(

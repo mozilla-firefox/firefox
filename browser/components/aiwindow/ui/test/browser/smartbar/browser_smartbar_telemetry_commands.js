@@ -5,34 +5,30 @@
 
 const TEST_REGION = "US";
 
-let win;
+useFilePrefs([
+  ["browser.smartwindow.agent.enabled", true],
+  [
+    "browser.smartwindow.agent.supportedRegions",
+    JSON.stringify([[TEST_REGION, ["en-*"]]]),
+  ],
+]);
 
 add_setup(async function () {
   await setupSmartbarTelemetry();
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.smartwindow.agent.enabled", true],
-      [
-        "browser.smartwindow.agent.supportedRegions",
-        JSON.stringify([[TEST_REGION, ["en-*"]]]),
-      ],
-    ],
-  });
   const originalRegion = Region.home;
   Region._setHomeRegion(TEST_REGION, false);
   registerCleanupFunction(() => {
     Region._setHomeRegion(originalRegion, false);
   });
-  win = await openSharedAIWindow();
 });
 
 describe("Smartbar agent command telemetry", () => {
+  const page = useSharedAIWindow();
+  useTelemetry();
   let browser;
 
-  beforeEach(async () => {
-    await resetTelemetry();
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
+  beforeEach(() => {
+    browser = page.browser;
   });
 
   // Typing past the "/" covers that agent_command_start fires only once.

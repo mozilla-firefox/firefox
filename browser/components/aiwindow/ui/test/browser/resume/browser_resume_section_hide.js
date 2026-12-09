@@ -62,20 +62,19 @@ describe("Hiding the resume section", () => {
   // cards are shown - a later empty state should be a fresh occurrence, not
   // still-suppressed from before.
   describe("while it is empty", () => {
-    let sandbox;
     let stubs;
 
+    usePrefs(RESUME_ACTIVITY_PREFS);
+    const sandbox = useSandbox();
+
     beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({ set: RESUME_ACTIVITY_PREFS });
-      sandbox = sinon.createSandbox();
       ResumeActivity.hideSectionForSession();
       stubs = await stubResumeActivityGeneration(sandbox);
     });
 
     afterEach(async () => {
       await stubs?.cleanup();
-      sandbox.restore();
-      await SpecialPowers.popPrefEnv();
+      stubs = null;
     });
 
     it("clears once real cards are shown", async () => {
@@ -97,11 +96,15 @@ describe("Hiding the resume section", () => {
 
       const aiWindow = await openOnlyAIWindowTab(win);
 
-      const section = await TestUtils.waitForCondition(
+      // The resume section should render its empty state, not stay
+      // suppressed.
+      const section = await waitForChange(
+        aiWindow.shadowRoot,
         () => aiWindow.shadowRoot.querySelector("smartwindow-resume-section"),
-        "The resume section should render its empty state, not stay suppressed"
+        "Wait for smartwindow-resume-section element"
       );
-      const heading = await TestUtils.waitForCondition(
+      const heading = await waitForChange(
+        section.shadowRoot,
         () => section.shadowRoot.querySelector(".resume-section-empty-heading"),
         "Wait for the empty-state heading to render"
       );

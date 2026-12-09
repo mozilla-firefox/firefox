@@ -6,38 +6,16 @@
 const PREF_NAME = "browser.smartwindow.chat.interactionCount";
 const MAX_INTERACTION_COUNT = 1000;
 
-let win;
-
-add_setup(async function () {
-  win = await openSharedAIWindow();
-});
-
 describe("Smartbar chat interaction count", () => {
   let browser;
-  let sb;
-  let fetchWithHistoryStub;
+  const page = useSharedAIWindow({ engine: true });
 
-  beforeEach(async () => {
-    sb = sinon.createSandbox();
-    fetchWithHistoryStub = sb.stub(Chat, "fetchWithHistory");
-    sb.stub(openAIEngine, "build").resolves({});
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
-  });
-
-  afterEach(() => {
-    sb?.restore();
-    sb = null;
+  beforeEach(() => {
+    browser = page.browser;
   });
 
   describe("from zero", () => {
-    beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({ set: [[PREF_NAME, 0]] });
-    });
-
-    afterEach(async () => {
-      await SpecialPowers.popPrefEnv();
-    });
+    usePrefs([[PREF_NAME, 0]]);
 
     it("increments on each chat commit", async () => {
       assertInteractionCount(0, "Initial count should be 0");
@@ -50,6 +28,7 @@ describe("Smartbar chat interaction count", () => {
 
       await waitForInteractionCount(1);
       assertInteractionCount(1, "Count should increment to 1");
+      await page.engine.respondTo({ purpose: "chat", response: "Reply" });
 
       await AIWindowTestUtils.dispatchSmartbarCommit(
         browser,
@@ -63,15 +42,7 @@ describe("Smartbar chat interaction count", () => {
   });
 
   describe("at the maximum", () => {
-    beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [[PREF_NAME, MAX_INTERACTION_COUNT]],
-      });
-    });
-
-    afterEach(async () => {
-      await SpecialPowers.popPrefEnv();
-    });
+    usePrefs([[PREF_NAME, MAX_INTERACTION_COUNT]]);
 
     it("stays at the maximum after a chat commit", async () => {
       assertInteractionCount(
@@ -86,10 +57,7 @@ describe("Smartbar chat interaction count", () => {
       );
 
       // The count is recorded before the chat request starts.
-      await TestUtils.waitForCondition(
-        () => fetchWithHistoryStub.called,
-        "Wait for the commit to start a chat request"
-      );
+      await page.engine.captureRequest({ purpose: "chat" });
       assertInteractionCount(
         MAX_INTERACTION_COUNT,
         `Count should not exceed max of ${MAX_INTERACTION_COUNT}`

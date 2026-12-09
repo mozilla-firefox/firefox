@@ -1,52 +1,81 @@
 /* Any copyright is dedicated to the Public Domain.
  * https://creativecommons.org/publicdomain/zero/1.0/ */
 
-/**
- * @import { MockOpenAIServerOptions } from "resource://testing-common/AIWindowTestUtils.sys.mjs"
- */
-
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
+  AITabStore:
+    "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs",
   AIWindow:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
+  AIWindowTestUtils: "resource://testing-common/AIWindowTestUtils.sys.mjs",
   AIWindowToolbarButtons:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindowToolbarButtons.sys.mjs",
   AIWindowUI:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs",
-  AIWindowTestUtils: "resource://testing-common/AIWindowTestUtils.sys.mjs",
+  AssistantRoleOpts:
+    "moz-src:///browser/components/aiwindow/ui/modules/ChatMessage.sys.mjs",
   AuthProvider:
     "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs",
   Chat: "moz-src:///browser/components/aiwindow/models/Chat.sys.mjs",
   ChatConversation:
     "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs",
+  ChatMessage:
+    "moz-src:///browser/components/aiwindow/ui/modules/ChatMessage.sys.mjs",
+  ChatStore:
+    "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs",
+  Conversation:
+    "moz-src:///browser/components/aiwindow/models/Conversation.sys.mjs",
+  DIGEST_STATUS:
+    "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs",
+  DigestManager:
+    "moz-src:///browser/components/aiwindow/models/memories/digests/DigestManager.sys.mjs",
   GET_OPEN_TABS: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  GET_PAGE_CONTENT:
+    "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
   getModelForChoice:
     "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
   IntentClassifier:
     "moz-src:///browser/components/aiwindow/models/IntentClassifier.sys.mjs",
   MemoriesManager:
     "moz-src:///browser/components/aiwindow/models/memories/MemoriesManager.sys.mjs",
-  NewTabPagePreloading:
-    "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs",
   MEMORY_SENSITIVITY_CATEGORY_NOT_SENSITIVE:
     "moz-src:///browser/components/aiwindow/models/memories/MemoriesConstants.sys.mjs",
+  MemoryStore:
+    "moz-src:///browser/components/aiwindow/models/memories/MemoryStore.sys.mjs",
   MENTION_TYPE:
     "moz-src:///browser/components/urlbar/SmartbarMentionsPanelSearch.sys.mjs",
   MESSAGE_ROLE:
     "moz-src:///browser/components/aiwindow/ui/modules/ChatEnums.sys.mjs",
+  MLTestUtils: "resource://testing-common/MLTestUtils.sys.mjs",
+  MockEngineManager: "resource://testing-common/AIWindowTestUtils.sys.mjs",
+  MODEL_FEATURES: "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
+  NewTabPagePreloading:
+    "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs",
   openAIEngine: "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
-  SmartbarMentionsPanelSearch:
-    "moz-src:///browser/components/urlbar/SmartbarMentionsPanelSearch.sys.mjs",
+  PageExtractorParent: "resource://gre/actors/PageExtractorParent.sys.mjs",
   PlacesTestUtils: "resource://testing-common/PlacesTestUtils.sys.mjs",
+  PromiseTestUtils: "resource://testing-common/PromiseTestUtils.sys.mjs",
   promptRecordVersion: "resource://testing-common/AIWindowTestUtils.sys.mjs",
   Region: "resource://gre/modules/Region.sys.mjs",
+  RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
+  sanitizeUntrustedContent:
+    "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs",
   SearchTestUtils: "resource://testing-common/SearchTestUtils.sys.mjs",
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
   SessionWindowUI:
     "moz-src:///browser/components/sessionstore/SessionWindowUI.sys.mjs",
   sinon: "resource://testing-common/Sinon.sys.mjs",
+  SmartbarMentionsPanelSearch:
+    "moz-src:///browser/components/urlbar/SmartbarMentionsPanelSearch.sys.mjs",
+  SpecialMessageActions:
+    "resource://messaging-system/lib/SpecialMessageActions.sys.mjs",
+  TabStateFlusher:
+    "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs",
+  toolFns: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  ToolTabActions:
+    "moz-src:///browser/components/aiwindow/ui/modules/ToolTabActions.sys.mjs",
 });
 
 SearchTestUtils.init(this);
@@ -308,7 +337,65 @@ const MOCK_RS_RECORDS = [
 // a window left open would query the restored default engine.
 const gSharedWindows = new Set();
 
+const gTestCleanups = [];
+let gInTest = false;
+// True while the test file loads and its describe callbacks register hooks.
+let gCollectingTests = true;
+
+/**
+ * Runs `cleanup` after the running test, once the `afterEach` hooks of its
+ * `describe`s are done. Cleanups run in reverse order, and a failing one
+ * doesn't stop the rest. For setup in an `add_setup`, use
+ * `registerCleanupFunction` instead.
+ *
+ * @param {Function} cleanup - May return a promise.
+ */
+function onTestFinished(cleanup) {
+  if (!gInTest) {
+    throw new Error(
+      "onTestFinished only works in a test or its hooks; use registerCleanupFunction in add_setup"
+    );
+  }
+  gTestCleanups.push(cleanup);
+}
+
+/**
+ * Runs `cleanup` once the running test finishes, or once the file's tests are
+ * done when called outside a test, for helpers that can run in either.
+ *
+ * @param {Function} cleanup - May return a promise.
+ */
+function cleanupAfterScope(cleanup) {
+  if (gInTest) {
+    gTestCleanups.push(cleanup);
+  } else {
+    registerCleanupFunction(cleanup);
+  }
+}
+
+// Every describe inherits hooks registered outside of one: this beforeEach
+// runs first and this afterEach last.
+beforeEach(() => {
+  gInTest = true;
+});
+
+afterEach(async () => {
+  while (gTestCleanups.length) {
+    const cleanup = gTestCleanups.pop();
+    try {
+      await cleanup();
+    } catch (error) {
+      Assert.ok(false, `Test cleanup failed: ${error}`);
+    }
+  }
+  gInTest = false;
+});
+
 add_setup(async function () {
+  gCollectingTests = false;
+  // Glean drops stored events once 500 pile up, which test-verify's repeated
+  // runs in one browser reach.
+  Services.fog.testResetFOG();
   registerCleanupFunction(async () => {
     for (const win of gSharedWindows) {
       await BrowserTestUtils.closeWindow(win);
@@ -497,9 +584,6 @@ async function openSharedAIWindow() {
  * @returns {Promise<T>}
  */
 async function withMockedEngines(task) {
-  const { MockEngineManager } = ChromeUtils.importESModule(
-    "resource://testing-common/AIWindowTestUtils.sys.mjs"
-  );
   const mockEngine = new MockEngineManager();
   try {
     return await task(mockEngine);
@@ -527,6 +611,350 @@ async function openOnlyAIWindowTab(win) {
   return TestUtils.waitForCondition(
     () => tab.linkedBrowser.contentDocument?.querySelector("ai-window"),
     "Wait for ai-window element"
+  );
+}
+
+/**
+ * Shares one Smart Window among the tests of the enclosing `describe`, opened
+ * before the file's tests with its model requests mocked. Each test starts on
+ * a fresh Smart Window tab in the focused window, and the menus and panels it
+ * leaves open close after it, even when it fails.
+ *
+ * The window opens in an `add_setup`, so a file's own `add_setup` that must
+ * run first, such as one pushing prefs the window reads, has to come before
+ * the `describe`. Prefs the window only reads when it opens need
+ * `useAIWindowPerTest({ prefs })` instead of `usePrefs`.
+ *
+ * @param {object} [options]
+ * @param {boolean|object} [options.engine] - Gives each test a mock engine,
+ *   as `page.engine`; an object is passed to `useMockEngine()`.
+ * @returns {AIWindowTestPage}
+ */
+function useSharedAIWindow({ engine } = {}) {
+  const context = new AIWindowTestPage(
+    engine ? useMockEngine(engine === true ? {} : engine) : null
+  );
+
+  add_setup(async () => {
+    context.win = await withMockedEngines(openSharedAIWindow);
+  });
+
+  beforeEach(async () => {
+    await SimpleTest.promiseFocus(context.win);
+    await openOnlyAIWindowTab(context.win);
+    context.browser = context.win.gBrowser.selectedBrowser;
+  });
+
+  afterEach(async () => {
+    await closeOpenPopups(context.win);
+  });
+
+  return context;
+}
+
+/**
+ * Closes the menus and panels left open in a window.
+ *
+ * @param {ChromeWindow} win
+ */
+async function closeOpenPopups(win) {
+  for (const popup of win.document.querySelectorAll("menupopup, panel")) {
+    if (popup.state == "open" || popup.state == "showing") {
+      const hidden = BrowserTestUtils.waitForPopupEvent(popup, "hidden");
+      popup.hidePopup();
+      await hidden;
+    }
+  }
+}
+
+/**
+ * Opens a Smart Window before each test of the enclosing `describe` and closes
+ * it after, for tests of the window itself or of state a test can't restore.
+ * With `useMockEngine()` instead of the `engine` option, call it after
+ * `useMockEngine()`, so the window closes before the mock is cleaned up.
+ *
+ * @param {object} [options] - Options for `openAIWindow`, and:
+ * @param {Array<[string, any]>|object} [options.prefs] - Prefs the window
+ *   reads when it opens, pushed before it opens and popped after it closes.
+ * @param {boolean|object} [options.engine] - Gives each test a mock engine,
+ *   created before the window opens and cleaned up after it closes, as
+ *   `page.engine`; an object is passed to `useMockEngine()`.
+ * @returns {AIWindowTestPage}
+ */
+function useAIWindowPerTest({ prefs, engine, ...openOptions } = {}) {
+  const context = new AIWindowTestPage(
+    engine ? useMockEngine(engine === true ? {} : engine) : null
+  );
+  if (prefs) {
+    usePrefs(prefs);
+  }
+
+  beforeEach(async () => {
+    context.win = await openAIWindow(openOptions);
+    context.browser = context.win.gBrowser.selectedBrowser;
+  });
+
+  afterEach(async () => {
+    if (context.win) {
+      await BrowserTestUtils.closeWindow(context.win);
+    }
+    context.win = null;
+    context.browser = null;
+  });
+
+  return context;
+}
+
+/**
+ * The Smart Window that `useSharedAIWindow()` or `useAIWindowPerTest()` gives
+ * the tests of a `describe`. Directory helpers add their own fields to it.
+ */
+class AIWindowTestPage {
+  /** @type {?ChromeWindow} */
+  win = null;
+
+  /** @type {?MozBrowser} The running test's Smart Window tab browser. */
+  browser = null;
+
+  #mock = null;
+
+  /**
+   * @param {?{engine: ?MockEngineManager}} mock - From `useMockEngine()`.
+   */
+  constructor(mock) {
+    this.#mock = mock;
+  }
+
+  /**
+   * @returns {?MockEngineManager} The running test's mock engine, with the
+   *   window helper's `engine` option.
+   */
+  get engine() {
+    return this.#mock?.engine ?? null;
+  }
+
+  /**
+   * @returns {?AIWindow} The running test's ai-window element, which tests
+   *   can read directly since the Smart Window page runs in the parent process.
+   */
+  get aiWindow() {
+    return AIWindowUI.findAiWindow(this.browser);
+  }
+
+  /**
+   * @returns {?Element} The running test's Smartbar.
+   */
+  get smartbar() {
+    return this.aiWindow?.smartbar ?? null;
+  }
+
+  /**
+   * Opens a tab in this window, removed after the test.
+   *
+   * @param {string} url
+   * @param {object} [options] - As for `useTabs().open`.
+   * @returns {Promise<MozTabbrowserTab>}
+   */
+  openTab(url, options) {
+    return useTabs().open(url, { win: this.win, ...options });
+  }
+
+  /**
+   * Opens this window's Smart Window sidebar, closed after the test.
+   *
+   * @param {string} [url] - The page to load in the tab first.
+   * @returns {Promise<{win: ChromeWindow, sidebarBrowser: MozBrowser}>}
+   */
+  async openSidebar(url) {
+    const { win } = this;
+    cleanupAfterScope(() => {
+      if (!win.closed && AIWindowUI.isSidebarOpen(win)) {
+        AIWindowUI.closeSidebar(win);
+      }
+    });
+    return openAIWindowSidebar(win, url);
+  }
+}
+
+/**
+ * Opens tabs that are removed without session history, unless the test already
+ * closed them. Called in a `describe`, it removes them in an `afterEach` at
+ * that point among the describe's hooks; called in a test or hook, once the
+ * test is done.
+ *
+ * @returns {{open: Function, track: Function}}
+ */
+function useTabs() {
+  const remove = tab => {
+    const win = tab.documentGlobal;
+    if (tab.isConnected && win && !win.closed && !win.closing && !tab.closing) {
+      BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
+    }
+  };
+  let opened = null;
+  if (gCollectingTests) {
+    opened = [];
+    afterEach(() => {
+      for (const tab of opened.splice(0).reverse()) {
+        remove(tab);
+      }
+    });
+  }
+  const removeAfter = tab =>
+    opened ? opened.push(tab) : cleanupAfterScope(() => remove(tab));
+  return {
+    /**
+     * @param {string} url
+     * @param {object} [options]
+     * @param {ChromeWindow} [options.win] - Defaults to the test's window.
+     * @param {boolean} [options.background] - Leaves the selected tab selected.
+     * @returns {Promise<MozTabbrowserTab>} The tab, once its page has loaded.
+     */
+    async open(url, { win = window, background = false } = {}) {
+      let tab;
+      if (background) {
+        tab = BrowserTestUtils.addTab(win.gBrowser, url);
+        removeAfter(tab);
+        await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
+      } else {
+        tab = await BrowserTestUtils.openNewForegroundTab(win.gBrowser, url);
+        removeAfter(tab);
+      }
+      return tab;
+    },
+
+    /**
+     * Removes a tab the test didn't open itself, such as one a click opened,
+     * after the test.
+     *
+     * @param {MozTabbrowserTab} tab
+     * @returns {MozTabbrowserTab} The same tab.
+     */
+    track(tab) {
+      removeAfter(tab);
+      return tab;
+    },
+  };
+}
+
+/**
+ * Waits for anything under a node in a parent-process document to change
+ * until `condition` passes: children, attributes or text.
+ *
+ * @param {Node} node - The closest node containing every change.
+ * @param {Function} condition - Returns a truthy value once done.
+ * @param {string} msg - What is being waited for.
+ * @returns {Promise<any>} The value `condition` returned.
+ */
+function waitForChange(node, condition, msg) {
+  return BrowserTestUtils.waitForMutationCondition(
+    node,
+    { childList: true, subtree: true, attributes: true, characterData: true },
+    condition,
+    { msg }
+  );
+}
+
+/**
+ * Waits for an attribute of a chrome element to change until `condition`
+ * passes.
+ *
+ * @param {Element} element
+ * @param {string} name - The attribute's name.
+ * @param {Function} condition - Returns a truthy value once done.
+ * @param {string} msg - What is being waited for.
+ * @returns {Promise<any>} The value `condition` returned.
+ */
+function waitForAttribute(element, name, condition, msg) {
+  return BrowserTestUtils.waitForMutationCondition(
+    element,
+    { attributes: true, attributeFilter: [name] },
+    condition,
+    { msg }
+  );
+}
+
+/**
+ * Gives the tests of the enclosing `describe` one sinon sandbox, restored after
+ * each test.
+ *
+ * @returns {object} The sinon sandbox.
+ */
+function useSandbox() {
+  const sandbox = sinon.createSandbox();
+  afterEach(() => {
+    sandbox.restore();
+  });
+  return sandbox;
+}
+
+/**
+ * Sets the home region for each test of the enclosing `describe`, and restores
+ * it after.
+ *
+ * @param {string} region - A region code, such as "US".
+ */
+function useHomeRegion(region) {
+  let originalRegion;
+  let changed = false;
+  beforeEach(() => {
+    originalRegion = Region.home;
+    Region._setHomeRegion(region, false);
+    changed = true;
+  });
+  afterEach(() => {
+    if (!changed) {
+      return;
+    }
+    changed = false;
+    Region._setHomeRegion(originalRegion ?? "", false);
+    if (!originalRegion) {
+      Services.prefs.clearUserPref("browser.search.region");
+    }
+  });
+}
+
+/**
+ * Resets Glean before each test of the enclosing `describe`. Call it after the
+ * window helpers, so the events of opening the test's tab don't count.
+ */
+function useTelemetry() {
+  beforeEach(() => {
+    Services.fog.testResetFOG();
+  });
+}
+
+/**
+ * @param {MozBrowser} browser - A Smart Window tab's browser, or its sidebar's.
+ * @returns {?ChatConversation} The conversation that browser's page shows. In
+ *   a window with the sidebar open, `AIWindow.getActiveConversation` can
+ *   return the tab page's conversation instead of the sidebar's.
+ */
+function getChatConversation(browser) {
+  return AIWindowUI.findAiWindow(browser)?.conversation ?? null;
+}
+
+/**
+ * Waits for the chat to render an assistant reply.
+ *
+ * @param {MozBrowser} browser - A Smart Window tab's browser, or its sidebar's.
+ * @returns {Promise<{message: string}>} The reply's message.
+ */
+async function waitForAssistantReply(browser) {
+  const aichatBrowser = await getAichatBrowser(browser);
+  return SpecialPowers.spawn(aichatBrowser, [], () =>
+    ContentTaskUtils.waitForCondition(() => {
+      const reply = Array.from(
+        content.document
+          .querySelector("ai-chat-content")
+          ?.shadowRoot?.querySelectorAll("ai-chat-message") ?? []
+      ).find(
+        el =>
+          el.wrappedJSObject.role === "assistant" &&
+          el.shadowRoot?.querySelector(".message-assistant, .message-user")
+      );
+      return reply && { message: reply.wrappedJSObject.message };
+    }, "Wait for the assistant's reply to render")
   );
 }
 
@@ -736,49 +1164,49 @@ async function stubResumeActivityGeneration(sb, { token } = {}) {
 }
 
 /**
- * Shared setup/teardown for tests that click a resume card: enables the
- * memories prefs, stores a journey so a real card renders,
- * opens the AI Window, and hands the caller its first card. `run`
- * supplies whatever additional stubs it needs (engine build, fetchWithHistory,
- * etc.) via its own sandbox before calling this.
+ * Has each test of the enclosing `describe` start on a fresh Smart Window tab
+ * showing a resume card, for tests that click one: enables the memories prefs
+ * and stores a journey so a real card renders, undoing both after the test.
+ * Stubs the page needs when it opens go in a `beforeEach` declared before this.
  *
- * @param {object} sb - Sinon sandbox, owned and restored by the caller
- * @param {Function} run - Async callback invoked with
- *   {win, browser, aiWindow, resumeCard, since}, where `since` is a
- *   Date.now() value taken before the stub ran
- * @param {object} [options]
- * @param {?string} [options.token] - Token for mock-server-backed
- *   chat completion.
+ * @param {() => ChromeWindow} getWindow - Returns the window to open the tab
+ *   in, such as the file's shared window.
+ * @returns {AIWindowTestPage} The running test's page, with its first resume
+ *   card as `resumeCard`.
  */
-async function testResumeActivityClick(sb, run, { token } = {}) {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.smartwindow.memories.generateFromConversation", true],
-      ["browser.smartwindow.memories.generateFromHistory", true],
-    ],
+function useResumeActivityCard(getWindow) {
+  const context = Object.assign(new AIWindowTestPage(null), {
+    resumeCard: null,
   });
-  const since = Date.now();
-  const resumeActivityStubs = await stubResumeActivityGeneration(sb, {
-    token,
-  });
-  let win;
-  try {
-    win = await openAIWindow();
-    const browser = win.gBrowser.selectedBrowser;
-    const aiWindow = browser.contentDocument.querySelector("ai-window");
-    await waitForResumeCards(browser);
-    const resumeCard = await TestUtils.waitForCondition(
-      () => getResumeCardElements(aiWindow)[0],
+  const sandbox = sinon.createSandbox();
+  let stubs = null;
+  usePrefs([
+    ["browser.smartwindow.memories.generateFromConversation", true],
+    ["browser.smartwindow.memories.generateFromHistory", true],
+  ]);
+
+  beforeEach(async () => {
+    stubs = await stubResumeActivityGeneration(sandbox);
+    context.win = getWindow();
+    await openOnlyAIWindowTab(context.win);
+    context.browser = context.win.gBrowser.selectedBrowser;
+    await waitForResumeCards(context.browser);
+    context.resumeCard = await TestUtils.waitForCondition(
+      () => getResumeCardElements(context.aiWindow)[0],
       "Wait for a resume card to render"
     );
-    await run({ win, browser, aiWindow, resumeCard, since });
-  } finally {
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
-    }
-    await resumeActivityStubs.cleanup();
-    await SpecialPowers.popPrefEnv();
-  }
+  });
+
+  afterEach(async () => {
+    await stubs?.cleanup();
+    stubs = null;
+    sandbox.restore();
+    context.win = null;
+    context.browser = null;
+    context.resumeCard = null;
+  });
+
+  return context;
 }
 
 /**
@@ -790,6 +1218,120 @@ async function testResumeActivityClick(sb, run, { token } = {}) {
 function skipSignIn() {
   const stub = sinon.stub(AuthProvider, "maybeSignIn").resolves(true);
   return () => stub.restore();
+}
+
+/**
+ * Skips the sign-in flow in each test of the enclosing `describe`.
+ */
+function useSkipSignIn() {
+  let restore = null;
+  beforeEach(() => {
+    restore = skipSignIn();
+  });
+  afterEach(() => {
+    restore?.();
+    restore = null;
+  });
+}
+
+/**
+ * Pushes prefs for the whole file, before any window a later `add_setup`
+ * opens, such as the one `useSharedAIWindow()` shares. The harness pops them
+ * once the file's tests are done.
+ *
+ * @param {Array<[string, any]>|object} prefs - Prefs to set, or a `pushPrefEnv` environment.
+ */
+function useFilePrefs(prefs) {
+  add_setup(async () => {
+    await SpecialPowers.pushPrefEnv(prefEnv(prefs));
+  });
+}
+
+/**
+ * Pushes prefs before each test of the enclosing describe and pops them after
+ * it, once its nested describes' afterEach have run.
+ *
+ * @param {Array<[string, any]>|object} prefs - Prefs to set, or a `pushPrefEnv` environment.
+ */
+function usePrefs(prefs) {
+  let pushed = false;
+  beforeEach(async () => {
+    await SpecialPowers.pushPrefEnv(prefEnv(prefs));
+    pushed = true;
+  });
+  afterEach(async () => {
+    if (pushed) {
+      await SpecialPowers.popPrefEnv();
+      pushed = false;
+    }
+  });
+}
+
+/**
+ * @param {Array<[string, any]>|{set?: Array, clear?: Array}} prefs - Prefs to
+ *   set, or a `pushPrefEnv` environment that also clears some.
+ * @returns {object} The environment for `SpecialPowers.pushPrefEnv`.
+ */
+function prefEnv(prefs) {
+  return Array.isArray(prefs) ? { set: prefs } : prefs;
+}
+
+/**
+ * Gives each test in the enclosing `describe` its own MockEngineManager, and
+ * skips sign-in, undoing both once the test ends.
+ *
+ * @param {object} [options]
+ * @param {boolean} [options.signIn] - Leaves sign-in alone, for tests that
+ *   stub `AuthProvider.maybeSignIn` themselves.
+ * @returns {{engine: ?MockEngineManager}} Holds the running test's mock.
+ */
+function useMockEngine({ signIn = false } = {}) {
+  const mock = { engine: null };
+  let restoreSignIn = null;
+
+  beforeEach(() => {
+    mock.engine = new MockEngineManager();
+    if (!signIn) {
+      restoreSignIn = skipSignIn();
+    }
+  });
+
+  afterEach(async () => {
+    restoreSignIn?.();
+    restoreSignIn = null;
+    await mock.engine?.cleanupMocks();
+    mock.engine = null;
+  });
+
+  return mock;
+}
+
+/**
+ * @param {string} [id]
+ * @returns {ChatConversation} A conversation with one user message and its
+ *   reply.
+ */
+function createMockConversation(id = "test-conv-id") {
+  const conversation = new ChatConversation({
+    id,
+    title: "Test Conversation",
+    pageUrl: new URL("https://example.com/"),
+  });
+
+  conversation.messages = [
+    new ChatMessage({
+      ordinal: 0,
+      role: MESSAGE_ROLE.USER,
+      content: { text: "Hello" },
+    }),
+    new ChatMessage({
+      ordinal: 1,
+      role: MESSAGE_ROLE.ASSISTANT,
+      content: { text: "Hi there" },
+    }),
+  ];
+
+  return conversation;
 }
 
 /**
@@ -850,19 +1392,32 @@ async function openTabContextMenuAndClickTabByLabel(sidebarBrowser, label) {
  * @param {string} message - The assertion message
  */
 async function assertSmartbarValue(browser, expectedValue, message) {
-  await SpecialPowers.spawn(
-    browser,
-    [expectedValue, message],
-    async (val, msg) => {
-      const aiWindow = content.document.querySelector("ai-window");
-      await ContentTaskUtils.waitForMutationCondition(
-        aiWindow.shadowRoot,
-        { childList: true, subtree: true },
-        () => aiWindow.smartbar
-      );
-      const smartbar = aiWindow.smartbar;
-      Assert.equal(smartbar.value, val, msg);
-    }
+  const aiWindow = await AIWindowUI.waitForAiWindow(browser);
+  const smartbar = await waitForChange(
+    aiWindow.shadowRoot,
+    () => aiWindow.smartbar,
+    "Wait for the Smartbar"
+  );
+  Assert.equal(smartbar.value, expectedValue, message);
+}
+
+/**
+ * Waits for the Smartbar to stop generating.
+ *
+ * @param {MozBrowser} browser - A Smart Window tab's browser, or its sidebar's.
+ * @param {string} [msg]
+ */
+async function waitForSmartbarIdle(
+  browser,
+  msg = "The Smartbar finishes generating"
+) {
+  const inputCta =
+    AIWindowUI.findAiWindow(browser).smartbar.querySelector("input-cta");
+  await waitForAttribute(
+    inputCta,
+    "action",
+    () => inputCta.getAttribute("action") !== "stop",
+    msg
   );
 }
 
@@ -881,41 +1436,30 @@ async function submitSmartbar(
   browser,
   { useButton = false, action = "chat" } = {}
 ) {
-  await SpecialPowers.spawn(
-    browser,
-    [useButton, action],
-    async (clickButton, pickedAction) => {
-      const aiWindow = content.document.querySelector("ai-window");
-      await ContentTaskUtils.waitForMutationCondition(
-        aiWindow.shadowRoot,
-        { childList: true, subtree: true },
-        () => aiWindow.smartbar
-      );
-      const smartbar = aiWindow.smartbar;
-      const inputCta = smartbar.querySelector("input-cta");
-      if (!clickButton) {
-        await ContentTaskUtils.waitForCondition(
-          () => inputCta.getAttribute("action") !== "stop",
-          "Wait for generation to complete before submitting via Enter"
-        );
-      }
-      const shownAction = inputCta.getAttribute("action");
-      if (pickedAction && shownAction && shownAction != "stop") {
-        inputCta.shadowRoot
-          .querySelector(`panel-item[icon="${pickedAction}"]`)
-          .click();
-      }
-      if (clickButton) {
-        const mozButton = inputCta.shadowRoot.querySelector("moz-button");
-        const button = mozButton.shadowRoot.querySelector("button");
-        button.click();
-      } else {
-        const inputField = smartbar.inputField;
-        inputField.focus();
-        EventUtils.synthesizeKey("KEY_Enter", {}, content);
-      }
-    }
+  const aiWindow = await AIWindowUI.waitForAiWindow(browser);
+  const smartbar = await waitForChange(
+    aiWindow.shadowRoot,
+    () => aiWindow.smartbar,
+    "Wait for the Smartbar"
   );
+  const inputCta = smartbar.querySelector("input-cta");
+  if (!useButton) {
+    await waitForSmartbarIdle(
+      browser,
+      "Wait for generation to complete before submitting via Enter"
+    );
+  }
+  const shownAction = inputCta.getAttribute("action");
+  if (action && shownAction && shownAction != "stop") {
+    inputCta.shadowRoot.querySelector(`panel-item[icon="${action}"]`).click();
+  }
+  if (useButton) {
+    const mozButton = inputCta.shadowRoot.querySelector("moz-button");
+    mozButton.shadowRoot.querySelector("button").click();
+  } else {
+    smartbar.inputField.focus();
+    EventUtils.synthesizeKey("KEY_Enter", {}, browser.contentWindow);
+  }
 }
 
 /**
@@ -1124,7 +1668,7 @@ async function promiseSmartbarSuggestionsClose(browser) {
  * @param {string} keywords - Value of smartbar-command-watch-keywords
  * @returns {Promise<Function>} Restores the original locales and sources
  */
-async function useLocalizedWatchKeywords(locale, keywords) {
+async function setLocalizedWatchKeywords(locale, keywords) {
   const response = await fetch(
     "resource://app/localization/en-US/preview/aiWindow.ftl"
   );
@@ -1154,38 +1698,12 @@ async function useLocalizedWatchKeywords(locale, keywords) {
 }
 
 /**
- * Wait for panel list to be visible.
+ * Waits for the Smartbar's panel list, such as the mentions list, to open.
  *
  * @param {MozBrowser} browser - The browser element
  * @returns {Promise<boolean>} True if panel is visible
  */
 async function waitForPanelOpen(browser) {
-  return SpecialPowers.spawn(browser, [], async () => {
-    const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.smartbar,
-      "Wait for Smartbar to be rendered"
-    );
-    const panelList = smartbar.querySelector("smartwindow-panel-list");
-    const panel = panelList.shadowRoot.querySelector("panel-list");
-
-    await ContentTaskUtils.waitForMutationCondition(
-      panel,
-      { attributes: true, attributeFilter: ["open"] },
-      () => panel.hasAttribute("open")
-    );
-
-    return panel.hasAttribute("open");
-  });
-}
-
-/**
- * Wait for the mentions panel list to be visible.
- *
- * @param {MozBrowser} browser - The browser element
- * @returns {Promise<boolean>} True if mentions are open
- */
-async function waitForMentionsOpen(browser) {
   return SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
     const smartbar = await ContentTaskUtils.waitForCondition(
@@ -1466,7 +1984,7 @@ function spawnBounded(
 
 /**
  * Opens a test page from this directory in a new tab and waits for the
- * components it hosts to be defined.
+ * components it hosts to be defined. The tab is removed after the test.
  *
  * @param {string} page - The page's file name.
  * @param {...string} elementNames - The components' custom element names.
@@ -1477,6 +1995,7 @@ async function openComponentTestPage(page, ...elementNames) {
     gBrowser,
     new URL(page, getRootDirectory(gTestPath)).href
   );
+  useTabs().track(tab);
   await SpecialPowers.spawn(tab.linkedBrowser, [elementNames], async names => {
     await Promise.all(
       names.map(name => content.customElements.whenDefined(name))

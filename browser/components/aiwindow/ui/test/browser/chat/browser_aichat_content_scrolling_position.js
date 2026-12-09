@@ -9,8 +9,7 @@ const LONG_MESSAGE = "Lorem ipsum dolor sit amet ".repeat(15);
 // window, and the conversations and scroll positions these tests leave in it
 // would otherwise carry over to the next test.
 describe("sidebar chat scroll position after switching tabs", () => {
-  let restoreSignIn;
-  let mockEngineManager;
+  const page = useAIWindowPerTest({ engine: true });
   let win;
   let sidebarBrowser;
   let aichatBrowser;
@@ -18,31 +17,18 @@ describe("sidebar chat scroll position after switching tabs", () => {
   let conversationId;
 
   beforeEach(async () => {
-    restoreSignIn = skipSignIn();
-    mockEngineManager = new MockEngineManager();
-    ({ win, sidebarBrowser } = await openAIWindowWithSidebar());
+    ({ win, sidebarBrowser } = await openAIWindowSidebar(page.win));
     aichatBrowser = await getAichatBrowser(sidebarBrowser);
     chatTab = win.gBrowser.selectedTab;
     for (let i = 0; i < 4; i++) {
       await sendChatTurn(
         sidebarBrowser,
-        mockEngineManager,
+        page.engine,
         `Turn ${i}: ${LONG_MESSAGE}`,
         LONG_MESSAGE
       );
     }
     conversationId = await getConversationId(sidebarBrowser);
-  });
-
-  afterEach(async () => {
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
-      win = null;
-    }
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
-    restoreSignIn?.();
-    restoreSignIn = null;
   });
 
   it("restores the position of a chat left scrolled up", async () => {

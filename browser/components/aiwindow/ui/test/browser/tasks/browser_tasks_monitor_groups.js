@@ -52,11 +52,7 @@ describe("when the Tasks page lists monitors", () => {
   let gTab;
 
   beforeEach(async () => {
-    gTab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_URL);
-  });
-
-  afterEach(() => {
-    BrowserTestUtils.removeTab(gTab);
+    gTab = await useTabs().open(TEST_URL);
   });
 
   describe("with active and paused monitors", () => {

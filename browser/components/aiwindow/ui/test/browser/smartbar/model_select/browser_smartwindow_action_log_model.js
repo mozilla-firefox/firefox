@@ -3,10 +3,6 @@
 
 "use strict";
 
-const { ChatStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
-);
-
 // Routes the auto model to a model no other choice uses, so its name can only
 // come from the auto model’s record.
 const ROUTED_AUTO_RS_RECORD = {
@@ -26,10 +22,9 @@ const MODEL_ONLY_ACTION_LOG = [
   },
 ];
 
-let win;
+useFilePrefs([[AUTO_MODEL_PREF, true]]);
 
 add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({ set: [[AUTO_MODEL_PREF, true]] });
   _setRemoteClientForTesting({
     get: async () => [...MOCK_RS_RECORDS, ROUTED_AUTO_RS_RECORD],
   });
@@ -41,42 +36,25 @@ add_setup(async function () {
 });
 
 describe("Action log model step", () => {
-  let engineManager;
   let browser;
-  let prefsPushed = false;
-
-  beforeEach(() => {
-    engineManager = new MockEngineManager();
-  });
-
-  // Each test closes its window before popping its model choice: popping it
-  // with a shared window still open leaked that window until shutdown on debug.
-  afterEach(async () => {
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
-      win = null;
-    }
-    if (prefsPushed) {
-      await SpecialPowers.popPrefEnv();
-      prefsPushed = false;
-    }
-    await engineManager.cleanupMocks();
-  });
 
   describe("when Auto is the default model", () => {
-    beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [
-          ["browser.smartwindow.firstrun.modelChoice", AUTO_MODEL_CHOICE_ID],
-        ],
-      });
-      prefsPushed = true;
-      win = await openAIWindow();
-      browser = win.gBrowser.selectedBrowser;
+    // Each test closes its window before popping its model choice: popping it
+    // with a shared window still open leaked that window until shutdown on
+    // debug.
+    const page = useAIWindowPerTest({
+      engine: true,
+      prefs: [
+        ["browser.smartwindow.firstrun.modelChoice", AUTO_MODEL_CHOICE_ID],
+      ],
+    });
+
+    beforeEach(() => {
+      browser = page.browser;
     });
 
     it("names the model Auto picked as the first step of a tool turn", async () => {
-      const steps = await getToolTurnSteps(browser, engineManager);
+      const steps = await getToolTurnSteps(browser, page.engine);
 
       Assert.deepEqual(
         steps.map(({ id }) => id),
@@ -91,7 +69,7 @@ describe("Action log model step", () => {
     });
 
     it("hides the model step when a preset is picked in the smartbar", async () => {
-      const steps = await getToolTurnSteps(browser, engineManager, "3");
+      const steps = await getToolTurnSteps(browser, page.engine, "3");
 
       Assert.deepEqual(
         steps.map(({ id }) => id),
@@ -101,69 +79,63 @@ describe("Action log model step", () => {
     });
 
     it("lists the model Auto picked for a reply without tools, also once reopened", async () => {
-      let convId;
-      try {
-        Services.fog.testResetFOG();
-        await typeInSmartbar(browser, "hello");
-        await submitSmartbar(browser);
-        const { respond } = await engineManager.captureRequest({
-          purpose: "chat",
-        });
-        await assertLoaderShows(browser);
-        respond("Hello.");
+      Services.fog.testResetFOG();
+      await typeInSmartbar(browser, "hello");
+      await submitSmartbar(browser);
+      const { respond } = await page.engine.captureRequest({
+        purpose: "chat",
+      });
+      await assertLoaderShows(browser);
+      respond("Hello.");
 
-        Assert.deepEqual(
-          await getActionLogs(browser, "Hello."),
-          MODEL_ONLY_ACTION_LOG,
-          "The action log lists the model Auto picked"
-        );
-        Assert.equal(
-          Glean.smartWindow.timeToFirstActionLog.testGetValue(),
-          undefined,
-          "The model step alone does not record action-log latency"
-        );
+      Assert.deepEqual(
+        await getActionLogs(browser, "Hello."),
+        MODEL_ONLY_ACTION_LOG,
+        "The action log lists the model Auto picked"
+      );
+      Assert.equal(
+        Glean.smartWindow.timeToFirstActionLog.testGetValue(),
+        undefined,
+        "The model step alone does not record action-log latency"
+      );
 
-        convId = await getConversationId(browser);
-        let saved;
-        await TestUtils.waitForCondition(async () => {
-          saved = await ChatStore.findConversationById(convId);
-          return saved?.messages.some(m => m.content.body === "Hello.");
-        }, "The reply is saved");
+      const convId = await getConversationId(browser);
+      onTestFinished(() => ChatStore.deleteConversationById(convId));
+      let saved;
+      await TestUtils.waitForCondition(async () => {
+        saved = await ChatStore.findConversationById(convId);
+        return saved?.messages.some(m => m.content.body === "Hello.");
+      }, "The reply is saved");
 
-        // The stored reply, not the current choice, decides the action log.
-        Services.prefs.setStringPref(
-          "browser.smartwindow.firstrun.modelChoice",
-          "3"
-        );
-        const tab = await BrowserTestUtils.openNewForegroundTab(
-          win.gBrowser,
-          AIWINDOW_URL
-        );
-        await getAichatBrowser(tab.linkedBrowser);
-        tab.linkedBrowser.contentDocument
-          .querySelector("ai-window")
-          .openConversation(saved);
+      // The stored reply, not the current choice, decides the action log.
+      Services.prefs.setStringPref(
+        "browser.smartwindow.firstrun.modelChoice",
+        "3"
+      );
+      const tab = await BrowserTestUtils.openNewForegroundTab(
+        page.win.gBrowser,
+        AIWINDOW_URL
+      );
+      await getAichatBrowser(tab.linkedBrowser);
+      tab.linkedBrowser.contentDocument
+        .querySelector("ai-window")
+        .openConversation(saved);
 
-        Assert.deepEqual(
-          await getActionLogs(tab.linkedBrowser, "Hello."),
-          MODEL_ONLY_ACTION_LOG,
-          "A reopened chat still lists the model Auto picked"
-        );
-      } finally {
-        if (convId) {
-          await ChatStore.deleteConversationById(convId);
-        }
-      }
+      Assert.deepEqual(
+        await getActionLogs(tab.linkedBrowser, "Hello."),
+        MODEL_ONLY_ACTION_LOG,
+        "A reopened chat still lists the model Auto picked"
+      );
     });
 
     it("lists the model Auto picked after a hidden tool call", async () => {
       await typeInSmartbar(browser, "hello");
       await submitSmartbar(browser);
-      await engineManager.respondToWithToolCall({
+      await page.engine.respondToWithToolCall({
         toolName: "get_skill",
         toolParams: { name: "missing" },
       });
-      const { respond } = await engineManager.captureRequest({
+      const { respond } = await page.engine.captureRequest({
         purpose: "chat",
       });
       await assertLoaderShows(browser);
@@ -178,19 +150,19 @@ describe("Action log model step", () => {
   });
 
   describe("when a preset is the default model", () => {
-    beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [["browser.smartwindow.firstrun.modelChoice", "3"]],
-      });
-      prefsPushed = true;
-      win = await openAIWindow();
-      browser = win.gBrowser.selectedBrowser;
+    const page = useAIWindowPerTest({
+      engine: true,
+      prefs: [["browser.smartwindow.firstrun.modelChoice", "3"]],
+    });
+
+    beforeEach(() => {
+      browser = page.browser;
     });
 
     it("names the model Auto picked when Auto is picked in the smartbar", async () => {
       const steps = await getToolTurnSteps(
         browser,
-        engineManager,
+        page.engine,
         AUTO_MODEL_CHOICE_ID
       );
 
@@ -207,7 +179,7 @@ describe("Action log model step", () => {
     });
 
     it("hides the model step of a tool turn", async () => {
-      const steps = await getToolTurnSteps(browser, engineManager);
+      const steps = await getToolTurnSteps(browser, page.engine);
 
       Assert.deepEqual(
         steps.map(({ id }) => id),
@@ -217,50 +189,44 @@ describe("Action log model step", () => {
     });
 
     it("lists the model of a reply retried with Auto", async () => {
-      let convId;
-      try {
-        await typeInSmartbar(browser, "fail this request");
-        await submitSmartbar(browser);
-        await engineManager.captureRequest({ purpose: "chat" });
-        engineManager.engines.get("chat").rejectAllRequests();
-        const aiWindow = browser.contentDocument.querySelector("ai-window");
-        await TestUtils.waitForCondition(
-          () => !aiWindow.isGenerating,
-          "The request fails"
+      await typeInSmartbar(browser, "fail this request");
+      await submitSmartbar(browser);
+      await page.engine.captureRequest({ purpose: "chat" });
+      page.engine.engines.get("chat").rejectAllRequests();
+      const aiWindow = browser.contentDocument.querySelector("ai-window");
+      await TestUtils.waitForCondition(
+        () => !aiWindow.isGenerating,
+        "The request fails"
+      );
+
+      await switchSmartbarModel(browser, AUTO_MODEL_CHOICE_ID);
+      aiWindow.handleFooterAction({ action: "retry-after-error" });
+      await page.engine.respondTo({
+        purpose: "chat",
+        response: "Recovered.",
+      });
+
+      Assert.deepEqual(
+        await getActionLogs(browser, "Recovered."),
+        MODEL_ONLY_ACTION_LOG,
+        "The retried reply lists the model Auto picked"
+      );
+
+      const convId = await getConversationId(browser);
+      onTestFinished(() => ChatStore.deleteConversationById(convId));
+      await TestUtils.waitForCondition(async () => {
+        const saved = await ChatStore.findConversationById(convId);
+        const reply = saved?.messages.find(
+          m => m.content.body === "Recovered."
         );
-
-        await switchSmartbarModel(browser, AUTO_MODEL_CHOICE_ID);
-        aiWindow.handleFooterAction({ action: "retry-after-error" });
-        await engineManager.respondTo({
-          purpose: "chat",
-          response: "Recovered.",
-        });
-
-        Assert.deepEqual(
-          await getActionLogs(browser, "Recovered."),
-          MODEL_ONLY_ACTION_LOG,
-          "The retried reply lists the model Auto picked"
-        );
-
-        convId = await getConversationId(browser);
-        await TestUtils.waitForCondition(async () => {
-          const saved = await ChatStore.findConversationById(convId);
-          const reply = saved?.messages.find(
-            m => m.content.body === "Recovered."
-          );
-          return reply?.params?.modelChoiceId === AUTO_MODEL_CHOICE_ID;
-        }, "The retried reply is saved with the model choice that answered");
-      } finally {
-        if (convId) {
-          await ChatStore.deleteConversationById(convId);
-        }
-      }
+        return reply?.params?.modelChoiceId === AUTO_MODEL_CHOICE_ID;
+      }, "The retried reply is saved with the model choice that answered");
     });
 
     it("shows no action log for a reply without tools", async () => {
       await typeInSmartbar(browser, "hello");
       await submitSmartbar(browser);
-      const { respond } = await engineManager.captureRequest({
+      const { respond } = await page.engine.captureRequest({
         purpose: "chat",
       });
       await assertLoaderShows(browser);
@@ -269,6 +235,7 @@ describe("Action log model step", () => {
       Assert.deepEqual(
         await getActionLogs(browser, "Hello."),
         [],
+
         "A preset reply has no action log"
       );
     });
@@ -301,9 +268,10 @@ async function getActionLogs(browser, reply) {
       const actionLogs = Array.from(
         shadowRoot.querySelectorAll("ai-action-result")
       );
-      await ContentTaskUtils.waitForCondition(
-        () => actionLogs.every(log => !log.hasAttribute("shimmering")),
-        "The action logs are complete"
+      await ContentTaskUtils.waitForMutationCondition(
+        shadowRoot,
+        { attributes: true, attributeFilter: ["shimmering"], subtree: true },
+        () => actionLogs.every(log => !log.hasAttribute("shimmering"))
       );
 
       const toL10n = el => ({
@@ -313,8 +281,10 @@ async function getActionLogs(browser, reply) {
       const result = [];
       for (const log of actionLogs) {
         log.shadowRoot.querySelector(".action-result-header").click();
-        await ContentTaskUtils.waitForCondition(() =>
-          log.shadowRoot?.querySelector(".action-result-expanded")
+        await ContentTaskUtils.waitForMutationCondition(
+          log.shadowRoot,
+          { childList: true, subtree: true },
+          () => log.shadowRoot.querySelector(".action-result-expanded")
         );
         result.push({
           label: toL10n(log.shadowRoot.querySelector(".action-result-label")),
@@ -375,9 +345,10 @@ async function assertLoaderShows(browser) {
       () => content.document.querySelector("ai-chat-content")?.shadowRoot,
       "The chat content is defined"
     );
-    await ContentTaskUtils.waitForCondition(
-      () => shadowRoot.querySelector("chat-assistant-loader"),
-      "The loader shows before the model answers"
+    await ContentTaskUtils.waitForMutationCondition(
+      shadowRoot,
+      { childList: true, subtree: true },
+      () => !!shadowRoot.querySelector("chat-assistant-loader")
     );
   });
 }

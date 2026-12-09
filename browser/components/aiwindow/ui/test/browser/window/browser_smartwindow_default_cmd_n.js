@@ -8,18 +8,12 @@
  * regardless of whether the current window is a Smart Window or Classic Window.
  */
 describe("Cmd+N with Smart Window as the default window", () => {
-  let restoreSignIn;
-
   usePrefs([[PREF_IS_DEFAULT_WINDOW, true]]);
 
-  beforeEach(() => {
-    restoreSignIn = skipSignIn();
-  });
+  useSkipSignIn();
 
   afterEach(async () => {
     await closeTestWindows();
-    restoreSignIn?.();
-    restoreSignIn = null;
   });
 
   it("opens a Smart Window from a Classic Window", async () => {

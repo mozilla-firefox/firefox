@@ -18,22 +18,20 @@ const {
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
 );
 
-const { MockEngineManager, MockSearchManager } = ChromeUtils.importESModule(
+const { MockSearchManager } = ChromeUtils.importESModule(
   "resource://testing-common/AIWindowTestUtils.sys.mjs"
 );
 
 /**
  * Sends search_the_web requests to the mocked search provider for the rest of
- * the file. Call it from add_setup.
+ * the file.
  */
-async function setupMockSearchProvider() {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      [SEARCH_QUERY_ENDPOINT_PREF, "https://search.example.test/v1/search"],
-      [SEARCH_QUERY_APIKEY_PREF, "mock-search-api-key"],
-      [SEARCH_THE_WEB_FAST_PREF, true],
-    ],
-  });
+function useMockSearchProvider() {
+  useFilePrefs([
+    [SEARCH_QUERY_ENDPOINT_PREF, "https://search.example.test/v1/search"],
+    [SEARCH_QUERY_APIKEY_PREF, "mock-search-api-key"],
+    [SEARCH_THE_WEB_FAST_PREF, true],
+  ]);
 }
 
 const SERP_URL = "https://example.org/";

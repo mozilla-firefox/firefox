@@ -35,15 +35,7 @@ add_setup(async function () {
 });
 
 describe("Smart Window Top Sites", () => {
-  let sandbox;
-
-  beforeEach(() => {
-    sandbox = sinon.createSandbox();
-  });
-
-  afterEach(() => {
-    sandbox.restore();
-  });
+  const sandbox = useSandbox();
 
   it("render after starters resolve", async () => {
     sandbox.stub(AboutNewTab, "getTopSites").returns(SAMPLE_SITES);
@@ -161,13 +153,7 @@ describe("Smart Window Top Sites", () => {
   });
 
   describe("with the hide pref off", () => {
-    beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({ set: [[HIDE_TOP_SITES_PREF, false]] });
-    });
-
-    afterEach(async () => {
-      await SpecialPowers.popPrefEnv();
-    });
+    usePrefs([[HIDE_TOP_SITES_PREF, false]]);
 
     it("hide when the hide pref turns on", async () => {
       sandbox.stub(AboutNewTab, "getTopSites").returns(SAMPLE_SITES);
@@ -187,15 +173,7 @@ describe("Smart Window Top Sites", () => {
     });
 
     describe("and Shortcuts on in the New Tab settings", () => {
-      beforeEach(async () => {
-        await SpecialPowers.pushPrefEnv({
-          set: [[TOPSITES_FEED_ENABLED_PREF, true]],
-        });
-      });
-
-      afterEach(async () => {
-        await SpecialPowers.popPrefEnv();
-      });
+      usePrefs([[TOPSITES_FEED_ENABLED_PREF, true]]);
 
       it("hide when Shortcuts turn off", async () => {
         sandbox.stub(AboutNewTab, "getTopSites").returns(SAMPLE_SITES);
@@ -299,9 +277,7 @@ describe("Smart Window Top Sites", () => {
   });
 
   describe("telemetry", () => {
-    beforeEach(() => {
-      Services.fog.testResetFOG();
-    });
+    useTelemetry();
 
     it("records enabled and one impression", async () => {
       sandbox.stub(AboutNewTab, "getTopSites").returns(SAMPLE_SITES);
@@ -382,13 +358,7 @@ describe("Smart Window Top Sites", () => {
     });
 
     describe("with the hide pref on", () => {
-      beforeEach(async () => {
-        await SpecialPowers.pushPrefEnv({ set: [[HIDE_TOP_SITES_PREF, true]] });
-      });
-
-      afterEach(async () => {
-        await SpecialPowers.popPrefEnv();
-      });
+      usePrefs([[HIDE_TOP_SITES_PREF, true]]);
 
       it("records enabled as false and no impression", async () => {
         sandbox.stub(AboutNewTab, "getTopSites").returns(SAMPLE_SITES);

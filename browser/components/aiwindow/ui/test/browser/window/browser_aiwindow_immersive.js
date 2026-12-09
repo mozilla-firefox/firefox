@@ -23,18 +23,13 @@ describe("Smart Window immersive view", () => {
   });
 
   describe("in a Smart Window", () => {
-    let win, chromeRoot, mockEngine;
+    let win, chromeRoot;
 
-    beforeEach(async () => {
-      mockEngine = new MockEngineManager();
-      win ??= await openSharedAIWindow();
+    const page = useSharedAIWindow({ engine: true });
+
+    beforeEach(() => {
+      win = page.win;
       chromeRoot = win.document.documentElement;
-      await openOnlyAIWindowTab(win);
-    });
-
-    afterEach(async () => {
-      await mockEngine?.cleanupMocks();
-      mockEngine = null;
     });
 
     describe("on the first run page", () => {

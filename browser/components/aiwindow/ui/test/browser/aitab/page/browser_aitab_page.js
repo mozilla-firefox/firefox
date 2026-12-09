@@ -7,39 +7,17 @@ const AITAB_PREF = "browser.smartwindow.aitab.enabled";
 const PAGE_NAME = "hotels_san_francisco_1.html";
 const PAGE_URL = `about:smartpage?page=${PAGE_NAME}`;
 
-const { AITabStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs"
-);
 const { ConversationStore } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/ConversationStore.sys.mjs"
-);
-const { Conversation } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Conversation.sys.mjs"
 );
 
 describe("about:smartpage", () => {
   describe("with AI Tab enabled", () => {
-    let prefsPushed;
-    let tab;
-
-    beforeEach(async () => {
-      prefsPushed = false;
-      tab = null;
-      await SpecialPowers.pushPrefEnv({ set: [[AITAB_PREF, true]] });
-      prefsPushed = true;
-    });
-
-    afterEach(async () => {
-      if (tab) {
-        BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
-      }
-      if (prefsPushed) {
-        await SpecialPowers.popPrefEnv();
-      }
-    });
+    usePrefs([[AITAB_PREF, true]]);
+    const tabs = useTabs();
 
     it("registers the AITab actor", async () => {
-      tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, PAGE_URL);
+      const tab = await tabs.open(PAGE_URL);
       const browser = tab.linkedBrowser;
 
       Assert.ok(
@@ -50,7 +28,7 @@ describe("about:smartpage", () => {
 
     describe("without a stored page", () => {
       it("shows the unavailable state, listing every reason, for an unknown page name", async () => {
-        tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, PAGE_URL);
+        const tab = await tabs.open(PAGE_URL);
         const browser = tab.linkedBrowser;
 
         await SpecialPowers.spawn(browser, [PAGE_NAME], async pageName => {
@@ -85,9 +63,10 @@ describe("about:smartpage", () => {
           Assert.equal(reasons.length, 3, "Every possible reason is listed");
           // Resolved text: an unresolved Fluent term renders as its braces,
           // which the l10n IDs alone cannot show.
-          await ContentTaskUtils.waitForCondition(
-            () => [...reasons].every(reason => reason.querySelector("strong")),
-            "Each reason is localized with a bold lead-in"
+          await ContentTaskUtils.waitForMutationCondition(
+            error.shadowRoot,
+            { childList: true, subtree: true },
+            () => [...reasons].every(reason => reason.querySelector("strong"))
           );
           for (const reason of reasons) {
             Assert.ok(
@@ -101,8 +80,7 @@ describe("about:smartpage", () => {
       it("refuses a page name shaped like a path rather than looking it up", async () => {
         const pathLikeName = "../../../etc/passwd";
 
-        tab = await BrowserTestUtils.openNewForegroundTab(
-          gBrowser,
+        const tab = await tabs.open(
           `about:smartpage?page=${encodeURIComponent(pathLikeName)}`
         );
         const browser = tab.linkedBrowser;
@@ -142,10 +120,7 @@ describe("about:smartpage", () => {
       });
 
       it("shows the unavailable state for a URL without a page name", async () => {
-        tab = await BrowserTestUtils.openNewForegroundTab(
-          gBrowser,
-          "about:smartpage"
-        );
+        const tab = await tabs.open("about:smartpage");
         const browser = tab.linkedBrowser;
 
         await SpecialPowers.spawn(browser, [], async () => {
@@ -176,7 +151,7 @@ describe("about:smartpage", () => {
     });
 
     it("renders the header, typed blocks and footer of a page config", async () => {
-      tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, PAGE_URL);
+      const tab = await tabs.open(PAGE_URL);
       const browser = tab.linkedBrowser;
 
       await SpecialPowers.spawn(browser, [PAGE_CONFIG], async config => {
@@ -221,9 +196,10 @@ describe("about:smartpage", () => {
         const brand = footer.shadowRoot.querySelector(".aitab-footer-brand");
         // Resolved text: the credit only resolves if the page loads the file
         // that defines the brand term.
-        await ContentTaskUtils.waitForCondition(
-          () => brand.textContent,
-          "The footer credit is localized"
+        await ContentTaskUtils.waitForMutationCondition(
+          brand,
+          { childList: true, characterData: true, subtree: true },
+          () => brand.textContent
         );
         Assert.equal(
           brand.textContent,
@@ -248,10 +224,7 @@ describe("about:smartpage", () => {
 
       // The tab has to be on the page being deleted: the parent reads the name
       // from the tab URL rather than from the message.
-      tab = await BrowserTestUtils.openNewForegroundTab(
-        gBrowser,
-        "about:smartpage?page=twice_page"
-      );
+      const tab = await tabs.open("about:smartpage?page=twice_page");
       const browser = tab.linkedBrowser;
 
       const actor =
@@ -277,25 +250,24 @@ describe("about:smartpage", () => {
       AITabStore.getBySlug = () => {
         throw new Error("simulated store failure");
       };
-
-      try {
-        tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, PAGE_URL);
-        const browser = tab.linkedBrowser;
-
-        const state = await getPageState(browser);
-
-        Assert.equal(
-          state.status,
-          "error",
-          "A store that throws renders the error state, not an empty page"
-        );
-        Assert.ok(
-          state.errorRendered,
-          "The error component is rendered for the error state"
-        );
-      } finally {
+      onTestFinished(() => {
         AITabStore.getBySlug = original;
-      }
+      });
+
+      const tab = await tabs.open(PAGE_URL);
+      const browser = tab.linkedBrowser;
+
+      const state = await getPageState(browser);
+
+      Assert.equal(
+        state.status,
+        "error",
+        "A store that throws renders the error state, not an empty page"
+      );
+      Assert.ok(
+        state.errorRendered,
+        "The error component is rendered for the error state"
+      );
     });
 
     describe("in history", () => {
@@ -325,7 +297,7 @@ describe("about:smartpage", () => {
           events => events.some(event => event.url == url && event.title)
         );
 
-        tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, url);
+        await tabs.open(url);
 
         await Promise.all([visited, titled]);
 
@@ -354,7 +326,7 @@ describe("about:smartpage", () => {
           events => events.some(event => event.url == url)
         );
 
-        tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, url);
+        const tab = await tabs.open(url);
         const browser = tab.linkedBrowser;
 
         await faviconChanged;
@@ -385,7 +357,7 @@ describe("about:smartpage", () => {
           visits => visits.some(visit => visit.url == PAGE_URL)
         );
 
-        tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, PAGE_URL);
+        const tab = await tabs.open(PAGE_URL);
         const browser = tab.linkedBrowser;
 
         await visited;
@@ -415,19 +387,7 @@ describe("about:smartpage", () => {
   });
 
   describe("with AI Tab disabled", () => {
-    let prefsPushed;
-
-    beforeEach(async () => {
-      prefsPushed = false;
-      await SpecialPowers.pushPrefEnv({ set: [[AITAB_PREF, false]] });
-      prefsPushed = true;
-    });
-
-    afterEach(async () => {
-      if (prefsPushed) {
-        await SpecialPowers.popPrefEnv();
-      }
-    });
+    usePrefs([[AITAB_PREF, false]]);
 
     it("cannot be loaded", async () => {
       Assert.throws(

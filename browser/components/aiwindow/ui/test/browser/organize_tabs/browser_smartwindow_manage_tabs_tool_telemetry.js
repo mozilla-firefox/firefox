@@ -7,12 +7,8 @@ const { UI_TYPES, ToolUI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/ToolUI.sys.mjs"
 );
 
-// Import toolFns to drive the manageTabs function
 const { ToolUITelemetry } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/ToolUITelemetry.sys.mjs"
-);
-const { toolFns } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
 );
 
 const { ChatConversation } = ChromeUtils.importESModule(
@@ -29,23 +25,20 @@ const { ChatConversation } = ChromeUtils.importESModule(
 // A second tab makes these tests not test “close all tabs”.
 const KEEP_URL = "https://example.org/keep";
 
-let win;
+// Set up test preferences to avoid network issues
+useFilePrefs([["dom.security.https_first", false]]);
 
 add_setup(async function () {
-  // Set up test preferences to avoid network issues
-  await SpecialPowers.pushPrefEnv({
-    set: [["dom.security.https_first", false]],
-  });
   await Services.fog.testFlushAllChildren();
   Services.fog.testResetFOG();
-  win = await withMockedEngines(openSharedAIWindow);
 });
+
+const page = useSharedAIWindow();
 
 describe("manage_tabs telemetry funnel", () => {
   let conversation;
 
   beforeEach(async () => {
-    await openOnlyAIWindowTab(win);
     conversation = new ChatConversation({});
   });
 
@@ -64,7 +57,7 @@ describe("manage_tabs telemetry funnel", () => {
     );
 
     await TestUtils.waitForCondition(
-      () => !win.gBrowser.tabs.includes(tab),
+      () => !page.win.gBrowser.tabs.includes(tab),
       "The targeted tab is really closed"
     );
     Assert.equal(submits.length, 1, "Records exactly one submit");
@@ -113,7 +106,7 @@ describe("manage_tabs telemetry funnel", () => {
       }
     );
 
-    Assert.ok(win.gBrowser.tabs.includes(tab), "The tab is left open");
+    Assert.ok(page.win.gBrowser.tabs.includes(tab), "The tab is left open");
     Assert.equal(submits.length, 1, "Records one submit for the deferred call");
     Assert.equal(
       completes.length,
@@ -225,7 +218,7 @@ describe("manage_tabs telemetry funnel", () => {
           updateData: { reason: "auto_cancel", actionType: "close_tabs" },
         },
         conversation,
-        win,
+        page.win,
         "sidebar"
       );
     });
@@ -434,7 +427,10 @@ describe("manage_tabs telemetry funnel", () => {
   it("records no complete for opening tabs", async () => {
     const url = "https://example.com/funnel-open";
     const toolCallId = "funnel-open";
-    const tab = await BrowserTestUtils.openNewForegroundTab(win.gBrowser, url);
+    const tab = await BrowserTestUtils.openNewForegroundTab(
+      page.win.gBrowser,
+      url
+    );
     ToolUI.registerTabKeys(
       toolCallId,
       new Map([["tok-open", tab.permanentKey]])
@@ -455,7 +451,7 @@ describe("manage_tabs telemetry funnel", () => {
           updateData: { selectedTabs: [{ token: "tok-open", url }] },
         },
         conversation,
-        win,
+        page.win,
         "sidebar"
       )
     );
@@ -479,14 +475,13 @@ describe("manage_tabs telemetry funnel", () => {
       // Mark the tab as closing without removing it, so it is still
       // resolvable by permanentKey but rejected by the service's validation.
       busy.closing = true;
-      try {
-        await updateCard(conversation, uiData, toolCallId, {
-          updateType: "confirmation-tab-selection",
-          updateData: { selectedTabs: offeredTabs(uiData) },
-        });
-      } finally {
+      onTestFinished(() => {
         busy.closing = false;
-      }
+      });
+      await updateCard(conversation, uiData, toolCallId, {
+        updateType: "confirmation-tab-selection",
+        updateData: { selectedTabs: offeredTabs(uiData) },
+      });
     });
 
     Assert.equal(completes.length, 1, "Records one complete");
@@ -549,7 +544,7 @@ describe("manage_tabs telemetry funnel", () => {
 
   it("normalizes an unknown action", async () => {
     const url = "https://example.com/funnel-unknown";
-    await BrowserTestUtils.openNewForegroundTab(win.gBrowser, url);
+    await BrowserTestUtils.openNewForegroundTab(page.win.gBrowser, url);
 
     const { submits, completes } = await captureFunnel(conversation, () =>
       toolFns.manageTabs(
@@ -594,9 +589,11 @@ describe("manage_tabs telemetry funnel", () => {
 async function openTabsAndKeepOne(urls) {
   const tabs = [];
   for (const url of urls) {
-    tabs.push(await BrowserTestUtils.openNewForegroundTab(win.gBrowser, url));
+    tabs.push(
+      await BrowserTestUtils.openNewForegroundTab(page.win.gBrowser, url)
+    );
   }
-  await BrowserTestUtils.openNewForegroundTab(win.gBrowser, KEEP_URL);
+  await BrowserTestUtils.openNewForegroundTab(page.win.gBrowser, KEEP_URL);
   return tabs;
 }
 
@@ -668,7 +665,7 @@ async function updateCard(conversation, uiData, toolCallId, update) {
   await ToolUI.handleUpdate(
     { messageId: message.id, toolCallId, ...update },
     conversation,
-    win,
+    page.win,
     "sidebar"
   );
   return message;
@@ -720,7 +717,7 @@ async function autoCancelCard(conversation, action, url) {
   const message = conversation.addAssistantMessage("text", "Confirm?");
   message.toolUIData = { toolCallId, uiType: uiData.uiType };
 
-  await ToolUI.autoCancelActiveConfirmation(conversation, win, "sidebar");
+  await ToolUI.autoCancelActiveConfirmation(conversation, page.win, "sidebar");
   await Services.fog.testFlushAllChildren();
 
   return {

@@ -179,6 +179,11 @@ export class MockEngineManager {
   createEngine;
   /** @type {sinon.SinonStub} The `AuthProvider.getToken` stub. */
   getToken;
+  /**
+   * @type {sinon.SinonStub} `Chat.fetchWithHistory`, which still runs each chat
+   *   turn against the mocked engines, so tests can read what was sent.
+   */
+  fetchWithHistory;
   #nextToolCallId = 0;
 
   /**
@@ -200,6 +205,7 @@ export class MockEngineManager {
         this.#chatTurns.add(turn);
         return turn;
       });
+    this.fetchWithHistory = fetchWithHistory;
     gCreateEngineStub?.restore();
     // Not in #sandbox: this stub outlives cleanupMocks() so that later engines
     // fail on use, until the file ends or the next manager replaces it.
@@ -968,6 +974,12 @@ export const AIWindowTestUtils = {
         `aichat-browser loaded ${aichatBrowser.currentURI.spec} instead of about:aichatcontent`
       );
     }
+
+    // Right after the load, ai-chat-content can still be an element without
+    // its class and shadow root.
+    await context().window.SpecialPowers.spawn(aichatBrowser, [], async () => {
+      await content.customElements.whenDefined("ai-chat-content");
+    });
 
     return aichatBrowser;
   },

@@ -4,17 +4,11 @@
 "use strict";
 
 describe("ai-chat-content messages", () => {
-  let tab;
   let browser;
 
   beforeEach(async () => {
-    tab = await openChatContentTab();
+    const tab = await openChatContentTab();
     browser = tab.linkedBrowser;
-  });
-
-  afterEach(() => {
-    BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
-    tab = null;
   });
 
   describe("aiChatContentActor:message event", () => {
@@ -132,9 +126,10 @@ describe("ai-chat-content messages", () => {
 
       await SpecialPowers.spawn(browser, [], async () => {
         const chatContent = content.document.querySelector("ai-chat-content");
-        await ContentTaskUtils.waitForCondition(
-          () => !chatContent.shadowRoot?.querySelector("chat-assistant-loader"),
-          "loading indicator should be cleared when conversation changes"
+        await ContentTaskUtils.waitForMutationCondition(
+          chatContent.shadowRoot,
+          { childList: true, subtree: true },
+          () => !chatContent.shadowRoot?.querySelector("chat-assistant-loader")
         );
       });
     });
@@ -261,26 +256,16 @@ describe("ai-chat-content messages", () => {
 });
 
 describe("assistant response announcer", () => {
+  const mock = useMockEngine();
   let win;
-  let restoreSignIn;
-  let mockEngineManager;
   let browser;
 
   beforeEach(async () => {
-    restoreSignIn = skipSignIn();
-    mockEngineManager = new MockEngineManager();
     // Opened after the about:aichatcontent tabs above, so it keeps the focus
     // typing in the Smartbar needs.
     win ??= await openSharedAIWindow();
     await openOnlyAIWindowTab(win);
     browser = win.gBrowser.selectedBrowser;
-  });
-
-  afterEach(async () => {
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
-    restoreSignIn?.();
-    restoreSignIn = null;
   });
 
   it("announces a completed reply", async () => {
@@ -323,7 +308,7 @@ describe("assistant response announcer", () => {
       });
     });
 
-    await mockEngineManager.respondTo({
+    await mock.engine.respondTo({
       purpose: "chat",
       response: "**Final** answer\n\nSecond paragraph",
     });

@@ -3,15 +3,13 @@
 
 "use strict";
 
-let win;
-
-add_setup(async function () {
-  win = await openSharedAIWindow();
-});
-
 describe("Ctrl+L in a Smart Window", () => {
-  beforeEach(async () => {
-    await openOnlyAIWindowTab(win);
+  let win;
+
+  const page = useSharedAIWindow();
+
+  beforeEach(() => {
+    win = page.win;
   });
 
   it("focuses the URL bar on a web page", async () => {

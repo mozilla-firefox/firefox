@@ -5,10 +5,6 @@
 
 const PREF_HAS_SEEN_MEMORIES = "browser.smartwindow.memories.hasSeenMemories";
 
-const { AssistantRoleOpts } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/ui/modules/ChatMessage.sys.mjs"
-);
-
 function emitAssistantReplyWithMemories(conversation, submitType) {
   conversation.lastSubmitType = submitType;
   const memories = [{ id: "memory-1", memory_summary: "User is vegan" }];
@@ -24,20 +20,16 @@ function emitAssistantReplyWithMemories(conversation, submitType) {
 }
 
 describe("memories applied callout", () => {
-  let win;
   let conversation;
 
-  beforeEach(async () => {
-    await SpecialPowers.pushPrefEnv({
-      set: [[PREF_HAS_SEEN_MEMORIES, false]],
-    });
-    win = await openAIWindow();
+  const page = useSharedAIWindow();
+  // After the previous test's tab is gone: delivering its reply again once its
+  // chat loads would set the pref.
+  usePrefs([[PREF_HAS_SEEN_MEMORIES, false]]);
 
-    const browser = win.gBrowser.selectedBrowser;
-    const aiWindow = await TestUtils.waitForCondition(
-      () => browser.contentDocument?.querySelector("ai-window"),
-      "Wait for ai-window element"
-    );
+  beforeEach(async () => {
+    const { browser } = page;
+    const aiWindow = browser.contentDocument.querySelector("ai-window");
 
     conversation = new ChatConversation({});
     conversation.addUserMessage("Pick up where I left off");
@@ -45,16 +37,13 @@ describe("memories applied callout", () => {
 
     const chatBrowser = await getAichatBrowser(browser);
     await SpecialPowers.spawn(chatBrowser, [], async () => {
-      await ContentTaskUtils.waitForCondition(
-        () => content.document.querySelector("ai-chat-content"),
-        "Wait for ai-chat-content so dispatched messages are delivered"
+      // Dispatched messages are only delivered once ai-chat-content exists.
+      await ContentTaskUtils.waitForMutationCondition(
+        content.document,
+        { childList: true, subtree: true },
+        () => content.document.querySelector("ai-chat-content")
       );
     });
-  });
-
-  afterEach(async () => {
-    await BrowserTestUtils.closeWindow(win);
-    await SpecialPowers.popPrefEnv();
   });
 
   it("shows on the first reply that applies memories", async () => {

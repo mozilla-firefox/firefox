@@ -18,9 +18,6 @@ const { AutoTabGroupingSuggestions } = ChromeUtils.importESModule(
 const { TabGroupTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/TabGroupTestUtils.sys.mjs"
 );
-const { MockEngineManager } = ChromeUtils.importESModule(
-  "resource://testing-common/AIWindowTestUtils.sys.mjs"
-);
 
 function fakeTwoGroupManager() {
   return {
@@ -81,8 +78,10 @@ async function openGroupingWindowWithTabs() {
 
 async function openPanel(win) {
   AutoTabGrouping.toggleGroupTabsPanel(win);
-  const panel = await TestUtils.waitForCondition(() =>
-    win.document.getElementById("smartwindow-group-tabs-panel")
+  const panel = await waitForChange(
+    win.document.getElementById("mainPopupSet"),
+    () => win.document.getElementById("smartwindow-group-tabs-panel"),
+    "The panel is added"
   );
   await TestUtils.waitForCondition(
     () => panel.state === "open",
@@ -93,7 +92,8 @@ async function openPanel(win) {
 
 async function openPanelWithSuggestions(win) {
   const panel = await openPanel(win);
-  await TestUtils.waitForCondition(
+  await waitForChange(
+    panel,
     () => panel.querySelectorAll(".swgt-suggestion").length === 2,
     "Two suggested group rows render once clustering finishes"
   );
@@ -109,7 +109,8 @@ async function openPanelWithSuggestions(win) {
  */
 async function showViewTabGroupsRow(panel) {
   panel.querySelector(".swgt-suggestion").click();
-  return TestUtils.waitForCondition(
+  return waitForChange(
+    panel,
     () => panel.querySelector(".swgt-view-tab-groups"),
     "The row appears once the created group exists"
   );
@@ -117,26 +118,26 @@ async function showViewTabGroupsRow(panel) {
 
 async function closePanel(win) {
   AutoTabGrouping.toggleGroupTabsPanel(win);
-  await TestUtils.waitForCondition(
-    () => !win.document.getElementById("smartwindow-group-tabs-panel")
+  await waitForChange(
+    win.document.getElementById("mainPopupSet"),
+    () => !win.document.getElementById("smartwindow-group-tabs-panel"),
+    "The panel is removed"
   );
 }
 
-add_setup(async function setup() {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.smartwindow.firstrun.hasCompleted", true],
-      ["browser.ml.enable", true],
-      ["browser.ml.modelHubRootUrl", "http://localhost:0/"],
-      ["browser.tabs.groups.smart.enabled", true],
-      ["browser.tabs.groups.smart.userEnabled", true],
-      ["browser.tabs.groups.smart.optin", true],
-      // Navigating a Smart Window off about:aiwindow opens the sidebar, whose
-      // composer then takes focus out of the panel a test has just opened.
-      ["browser.smartwindow.sidebar.openByDefault", false],
-    ],
-  });
+useFilePrefs([
+  ["browser.smartwindow.firstrun.hasCompleted", true],
+  ["browser.ml.enable", true],
+  ["browser.ml.modelHubRootUrl", "http://localhost:0/"],
+  ["browser.tabs.groups.smart.enabled", true],
+  ["browser.tabs.groups.smart.userEnabled", true],
+  ["browser.tabs.groups.smart.optin", true],
+  // Navigating a Smart Window off about:aiwindow opens the sidebar, whose
+  // composer then takes focus out of the panel a test has just opened.
+  ["browser.smartwindow.sidebar.openByDefault", false],
+]);
 
+add_setup(async function setup() {
   const originalManager = AutoTabGroupingSuggestions._manager;
   const originalLlmLabel = AutoTabGroupingSuggestions._llmLabelForGroup;
   AutoTabGroupingSuggestions._llmLabelForGroup = async () => {
@@ -151,14 +152,11 @@ add_setup(async function setup() {
 });
 
 function setupAutoTabGroupingTest() {
-  const mockEngineManager = new MockEngineManager();
   AutoTabGroupingSuggestions._manager = fakeTwoGroupManager();
   AutoTabGroupingSuggestions._preloadPromise = null;
-  Services.fog.testResetFOG();
-  return mockEngineManager;
 }
 
-async function cleanupAutoTabGroupingTest(win, mockEngineManager) {
+async function cleanupAutoTabGroupingTest(win) {
   if (win) {
     await BrowserTestUtils.closeWindow(win);
   }
@@ -166,7 +164,6 @@ async function cleanupAutoTabGroupingTest(win, mockEngineManager) {
   // Popping the feature pref while the window is alive would tear the widget
   // down under a panel that may still be open.
   await SpecialPowers.popPrefEnv();
-  await mockEngineManager.cleanupMocks();
 }
 
 /**

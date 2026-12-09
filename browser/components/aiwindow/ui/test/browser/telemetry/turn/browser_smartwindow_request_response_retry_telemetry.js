@@ -4,16 +4,15 @@
 "use strict";
 
 describe("SmartWindowRequestResponseTelemetry", () => {
-  setupRequestResponseTelemetry();
+  useRequestResponseTelemetry();
+  const smartWindow = useAIWindowPerTest({ engine: true });
 
   it("records is_retry true on a retried turn and false on the initial turn", async () => {
-    mockEngineManager = new MockEngineManager();
-    win = await openAIWindow();
-    const browser = win.gBrowser.selectedBrowser;
+    const { browser } = smartWindow;
 
     await typeInSmartbar(browser, "first attempt");
     await submitSmartbar(browser);
-    await mockEngineManager.respondTo({
+    await smartWindow.engine.respondTo({
       purpose: "chat",
       response: "Reply from mock.",
     });
@@ -33,7 +32,7 @@ describe("SmartWindowRequestResponseTelemetry", () => {
       messageId: lastAssistant.id,
     });
 
-    await mockEngineManager.respondTo({
+    await smartWindow.engine.respondTo({
       purpose: "chat",
       response: "Reply from mock.",
     });
@@ -59,13 +58,11 @@ describe("SmartWindowRequestResponseTelemetry", () => {
   });
 
   it("records retry orchestration failure in model_response with is_retry true", async () => {
-    mockEngineManager = new MockEngineManager();
-    win = await openAIWindow();
-    const browser = win.gBrowser.selectedBrowser;
+    const { browser } = smartWindow;
 
     await typeInSmartbar(browser, "first attempt");
     await submitSmartbar(browser);
-    await mockEngineManager.respondTo({
+    await smartWindow.engine.respondTo({
       purpose: "chat",
       response: "Reply from mock.",
     });
@@ -110,13 +107,11 @@ describe("SmartWindowRequestResponseTelemetry", () => {
   });
 
   it("preserves retryInvalidMessage clientReason when retryMessage rejects with one", async () => {
-    mockEngineManager = new MockEngineManager();
-    win = await openAIWindow();
-    const browser = win.gBrowser.selectedBrowser;
+    const { browser } = smartWindow;
 
     await typeInSmartbar(browser, "first attempt");
     await submitSmartbar(browser);
-    await mockEngineManager.respondTo({
+    await smartWindow.engine.respondTo({
       purpose: "chat",
       response: "Reply from mock.",
     });

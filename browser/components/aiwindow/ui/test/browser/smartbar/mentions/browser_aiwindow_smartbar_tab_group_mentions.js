@@ -13,26 +13,14 @@ const URL_ONE = "https://example.com/one";
 const URL_TWO = "https://example.com/two";
 const URL_THREE = "https://example.com/three";
 
-let win;
-
-add_setup(async function () {
-  win = await openSharedAIWindow();
-});
-
 describe("Smartbar tab group mentions", () => {
+  const page = useSharedAIWindow({ engine: true });
   let aiWindow;
   let browser;
-  let mockEngineManager;
 
   beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-    aiWindow = await openOnlySmartbarTab(win);
-    browser = win.gBrowser.selectedBrowser;
-  });
-
-  afterEach(async () => {
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
+    browser = page.browser;
+    aiWindow = await waitForSmartbarEditor(browser);
   });
 
   describe("as context chips and inline mentions", () => {
@@ -42,8 +30,8 @@ describe("Smartbar tab group mentions", () => {
     let groupTwoMention;
 
     beforeEach(async () => {
-      groupOne = await addTabsInNewGroup(win, [URL_ONE], GROUP_ONE);
-      groupTwo = await addTabsInNewGroup(win, [URL_TWO], GROUP_TWO);
+      groupOne = await addTabsInNewGroup(page.win, [URL_ONE], GROUP_ONE);
+      groupTwo = await addTabsInNewGroup(page.win, [URL_TWO], GROUP_TWO);
       groupOneMention = {
         type: "tabGroup",
         groupId: groupOne.id,
@@ -102,7 +90,7 @@ describe("Smartbar tab group mentions", () => {
       beforeEach(async () => {
         await removeSmartbarContextChip(browser, GROUP_TWO.label);
         const tab = BrowserTestUtils.addTab(
-          win.gBrowser,
+          page.win.gBrowser,
           "data:text/html,<title>Tab</title>"
         );
         await BrowserTestUtils.waitForMutationCondition(
@@ -142,7 +130,7 @@ describe("Smartbar tab group mentions", () => {
 
       it("sends each group once, expanded to its tabs", async () => {
         await submitSmartbar(browser);
-        await mockEngineManager.respondTo({ purpose: "chat", response: "ok" });
+        await page.engine.respondTo({ purpose: "chat", response: "ok" });
 
         const { conversation } = aiWindow;
         Assert.deepEqual(
@@ -181,8 +169,12 @@ describe("Smartbar tab group mentions", () => {
     let groupTwo;
 
     beforeEach(async () => {
-      groupOne = await addTabsInNewGroup(win, [URL_ONE, URL_TWO], GROUP_ONE);
-      groupTwo = await addTabsInNewGroup(win, [URL_THREE], GROUP_TWO);
+      groupOne = await addTabsInNewGroup(
+        page.win,
+        [URL_ONE, URL_TWO],
+        GROUP_ONE
+      );
+      groupTwo = await addTabsInNewGroup(page.win, [URL_THREE], GROUP_TWO);
       await addContextMentions(browser, [
         { type: "tabGroup", groupId: groupOne.id, ...GROUP_ONE },
         { type: "tab", url: URL_TWO, label: "Two" },
@@ -195,7 +187,7 @@ describe("Smartbar tab group mentions", () => {
 
     it("expands only the open group's other tabs", async () => {
       await submitSmartbar(browser);
-      await mockEngineManager.respondTo({ purpose: "chat", response: "ok" });
+      await page.engine.respondTo({ purpose: "chat", response: "ok" });
 
       Assert.deepEqual(
         sentMentions(aiWindow.conversation, 0),
@@ -231,7 +223,7 @@ describe("Smartbar tab group mentions", () => {
 
     it("shows the groups and the tab in the sent message", async () => {
       await submitSmartbar(browser);
-      await mockEngineManager.respondTo({ purpose: "chat", response: "ok" });
+      await page.engine.respondTo({ purpose: "chat", response: "ok" });
 
       Assert.deepEqual(
         await getUserMessageChipTypes(browser, 0),
@@ -242,13 +234,13 @@ describe("Smartbar tab group mentions", () => {
 
     it("expands the header's tab group chips for a quick prompt", async () => {
       await submitSmartbar(browser);
-      await mockEngineManager.respondTo({ purpose: "chat", response: "ok" });
+      await page.engine.respondTo({ purpose: "chat", response: "ok" });
       await addContextMentions(browser, [
         { type: "tabGroup", groupId: groupOne.id, ...GROUP_ONE },
       ]);
 
       aiWindow.onQuickPromptClicked("summarize these", false);
-      await mockEngineManager.respondTo({ purpose: "chat", response: "ok" });
+      await page.engine.respondTo({ purpose: "chat", response: "ok" });
 
       Assert.ok(
         sentMentions(aiWindow.conversation, 1).some(

@@ -5,29 +5,17 @@
 
 let win;
 
+useFilePrefs(MEMORIES_OFF_PREFS);
+
 add_setup(async function () {
-  await pushStarterPrefs();
   win = await openSharedAIWindow();
 });
 
 describe("Clicking a starter prompt", () => {
-  let sandbox;
-
-  beforeEach(() => {
-    sandbox = sinon.createSandbox();
-  });
-
-  afterEach(() => {
-    sandbox.restore();
-  });
+  const sandbox = useSandbox();
 
   describe("on a new Smart Window page", () => {
-    let fetchWithHistory;
-
-    beforeEach(() => {
-      fetchWithHistory = sandbox.stub(Chat, "fetchWithHistory").resolves();
-      sandbox.stub(openAIEngine, "build").resolves({});
-    });
+    const mock = useMockEngine();
 
     it("submits the prompt's text as the user message", async () => {
       const { aiWindow, buttons } = await openStartersPage(win);
@@ -36,10 +24,10 @@ describe("Clicking a starter prompt", () => {
       buttons[0].click();
 
       await TestUtils.waitForCondition(
-        () => pageTurns(fetchWithHistory, aiWindow).length === 1,
+        () => pageTurns(mock.engine.fetchWithHistory, aiWindow).length === 1,
         "fetchWithHistory should be called after clicking prompt"
       );
-      const userMessage = pageTurns(fetchWithHistory, aiWindow)[0]
+      const userMessage = pageTurns(mock.engine.fetchWithHistory, aiWindow)[0]
         .args[0].conversation.getMessagesInChatCompletionsFormat()
         .findLast(message => message.role === "user");
       Assert.equal(
@@ -54,10 +42,10 @@ describe("Clicking a starter prompt", () => {
 
       buttons[0].click();
 
-      await BrowserTestUtils.waitForMutationCondition(
+      await waitForChange(
         aiWindow.shadowRoot,
-        { childList: true, subtree: true },
-        () => !aiWindow.shadowRoot.querySelector("smartwindow-prompts")
+        () => !aiWindow.shadowRoot.querySelector("smartwindow-prompts"),
+        "Wait for the starter prompts to go away"
       );
     });
 
@@ -70,7 +58,7 @@ describe("Clicking a starter prompt", () => {
       buttons[0].click();
 
       await TestUtils.waitForCondition(
-        () => pageTurns(fetchWithHistory, aiWindow).length === 1,
+        () => pageTurns(mock.engine.fetchWithHistory, aiWindow).length === 1,
         "fetchWithHistory should be called after clicking prompt"
       );
       Assert.ok(
@@ -80,13 +68,7 @@ describe("Clicking a starter prompt", () => {
     });
 
     describe("with memories on", () => {
-      beforeEach(async () => {
-        await SpecialPowers.pushPrefEnv({ set: MEMORIES_ON_PREFS });
-      });
-
-      afterEach(async () => {
-        await SpecialPowers.popPrefEnv();
-      });
+      usePrefs(MEMORIES_ON_PREFS);
 
       it("fetches memories once", async () => {
         const injectMemories = sandbox

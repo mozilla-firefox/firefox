@@ -3,10 +3,6 @@
 
 "use strict";
 
-const { PromiseTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/PromiseTestUtils.sys.mjs"
-);
-
 PromiseTestUtils.allowMatchingRejectionsGlobally(
   /conversationState\.map is not a function/
 );
@@ -16,28 +12,24 @@ PromiseTestUtils.allowMatchingRejectionsGlobally(
   /setHTML failed for telemetry test/
 );
 
-let win;
-
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      // Errors that earlier files and test-verify reruns recorded count toward
-      // the per-session cap.
-      ["browser.smartwindow.telemetry.clientErrorCap", 1000],
-      ["browser.smartwindow.firstrun.modelChoice", "0"],
-    ],
-  });
-  win = await openTelemetryWindow();
-});
+useFilePrefs([
+  // Errors that earlier files and test-verify reruns recorded count toward
+  // the per-session cap.
+  ["browser.smartwindow.telemetry.clientErrorCap", 1000],
+  ["browser.smartwindow.firstrun.modelChoice", "0"],
+]);
 
 describe("Smart Window client_error telemetry", () => {
   describe("on the Smart Window page", () => {
+    const page = useSharedAIWindow();
     let browser;
     let aiWindow;
     let chatId;
 
-    beforeEach(async () => {
-      ({ browser, aiWindow, chatId } = await openTelemetryPage(win));
+    beforeEach(() => {
+      browser = page.browser;
+      aiWindow = browser.contentDocument.querySelector("ai-window");
+      chatId = aiWindow.conversationId.toString();
     });
 
     it("records an uncaught error with its file and line", async () => {
@@ -133,25 +125,14 @@ describe("Smart Window client_error telemetry", () => {
   });
 
   describe("on a chat content page without a Smart Window", () => {
-    let tab;
+    const tabs = useTabs();
     let browser;
     let recordedBefore;
 
     beforeEach(async () => {
-      tab = await BrowserTestUtils.openNewForegroundTab(
-        gBrowser,
-        "about:aichatcontent"
-      );
+      const tab = await tabs.open("about:aichatcontent");
       browser = tab.linkedBrowser;
       recordedBefore = countClientErrors();
-    });
-
-    afterEach(() => {
-      if (tab) {
-        BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
-      }
-      tab = null;
-      browser = null;
     });
 
     it("relays an error the chat content dispatches", async () => {

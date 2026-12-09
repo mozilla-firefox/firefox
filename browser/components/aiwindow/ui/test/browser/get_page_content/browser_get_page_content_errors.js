@@ -3,47 +3,30 @@
 
 "use strict";
 
-const { MockEngineManager } = ChromeUtils.importESModule(
-  "resource://testing-common/AIWindowTestUtils.sys.mjs"
-);
-const { GET_PAGE_CONTENT } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
-);
-
 describe("Get Page Content errors", () => {
-  let mockEngineManager;
-  let win;
-  let sidebarBrowser;
+  const testWindow = useAIWindowPerTest({ engine: true });
   let conversation;
 
   beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-    ({ win, sidebarBrowser } = await openAIWindowWithSidebar());
+    const { sidebarBrowser } = await openAIWindowSidebar(testWindow.win);
 
     await typeInSmartbar(sidebarBrowser, "What does that page say?");
     await submitSmartbar(sidebarBrowser);
 
     conversation = await TestUtils.waitForCondition(
-      () => AIWindow.getActiveConversation(win),
+      () => getChatConversation(sidebarBrowser),
       "The Smartbar submission creates a conversation"
     );
   });
 
-  afterEach(async () => {
-    await mockEngineManager.cleanupMocks();
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
-    }
-    mockEngineManager = null;
-    win = null;
-    sidebarBrowser = null;
+  afterEach(() => {
     conversation = null;
   });
 
   it("reports the correct URL when a stored Smart Page is missing", async () => {
     const missing = "about:smartpage?page=missing-content-test";
 
-    await mockEngineManager.respondTo({
+    await testWindow.engine.respondTo({
       purpose: "chat",
       response: {
         text: "",
@@ -79,7 +62,7 @@ describe("Get Page Content errors", () => {
   });
 
   it("blocks other about URLs", async () => {
-    await mockEngineManager.respondTo({
+    await testWindow.engine.respondTo({
       purpose: "chat",
       response: {
         text: "",

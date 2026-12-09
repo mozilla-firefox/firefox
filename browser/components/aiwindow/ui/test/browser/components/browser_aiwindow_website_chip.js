@@ -4,22 +4,14 @@
 "use strict";
 
 describe("smartwindow-chip", () => {
-  let tab;
   let browser;
 
   beforeEach(async () => {
-    tab = await openComponentTestPage(
+    const tab = await openComponentTestPage(
       "test_website_chip_page.html",
       "smartwindow-chip"
     );
     browser = tab.linkedBrowser;
-  });
-
-  afterEach(async () => {
-    if (tab) {
-      await BrowserTestUtils.removeTab(tab);
-    }
-    tab = null;
   });
 
   describe("in-line", () => {

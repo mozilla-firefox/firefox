@@ -10,42 +10,27 @@
 
 "use strict";
 
-let win;
-
 add_setup(async function () {
-  useKeywordIntentEngine();
-  win = await openSharedAIWindow();
+  stubKeywordIntentEngine();
 });
 
 describe("Smartbar in the Smart Window", () => {
+  const page = useSharedAIWindow();
   let aiWindow;
   let browser;
   let smartbar;
 
   beforeEach(async () => {
-    aiWindow = await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
+    aiWindow = page.browser.contentDocument.querySelector("ai-window");
+    browser = page.browser;
     smartbar = await TestUtils.waitForCondition(
       () => aiWindow.smartbar,
       "Wait for the Smartbar"
     );
   });
 
-  describe("with chat responses stubbed", () => {
-    let sb;
-    let fetchWithHistoryStub;
-
-    beforeEach(() => {
-      sb = sinon.createSandbox();
-      fetchWithHistoryStub = sb.stub(Chat, "fetchWithHistory");
-      // prevent title generation network requests
-      sb.stub(openAIEngine, "build").resolves({});
-    });
-
-    afterEach(() => {
-      sb?.restore();
-      sb = null;
-    });
+  describe("with a mocked model", () => {
+    const mock = useMockEngine();
 
     it("submits a committed prompt to the chat", async () => {
       await AIWindowTestUtils.dispatchSmartbarCommit(
@@ -54,11 +39,13 @@ describe("Smartbar in the Smart Window", () => {
         "chat"
       );
 
-      await TestUtils.waitForCondition(
-        () => fetchWithHistoryStub.calledOnce,
+      await mock.engine.captureRequest({ purpose: "chat" });
+      Assert.ok(
+        mock.engine.fetchWithHistory.calledOnce,
         "Should call fetchWithHistory once"
       );
-      const conversation = fetchWithHistoryStub.firstCall.args[0].conversation;
+      const conversation =
+        mock.engine.fetchWithHistory.firstCall.args[0].conversation;
       const messages = conversation.getMessagesInChatCompletionsFormat();
       const userMessage = messages.findLast(message => message.role === "user");
       Assert.equal(
@@ -72,8 +59,8 @@ describe("Smartbar in the Smart Window", () => {
       await AIWindowTestUtils.dispatchSmartbarCommit(browser, "", "chat");
 
       Assert.ok(
-        !fetchWithHistoryStub.called,
-        "fetchWithHistoryStub should not be called for empty prompts"
+        !mock.engine.fetchWithHistory.called,
+        "fetchWithHistory should not be called for empty prompts"
       );
     });
 
@@ -90,7 +77,7 @@ describe("Smartbar in the Smart Window", () => {
 
       await loaded;
       Assert.ok(
-        !fetchWithHistoryStub.called,
+        !mock.engine.fetchWithHistory.called,
         "fetchWithHistory should not be called for navigate action"
       );
       Assert.equal(
@@ -116,6 +103,7 @@ describe("Smartbar in the Smart Window", () => {
       const prompt = "Follow-up prompt";
       await typeInSmartbar(browser, prompt);
       await AIWindowTestUtils.dispatchSmartbarCommit(browser, prompt, "chat");
+      await mock.engine.respondTo({ purpose: "chat", response: "Reply" });
       const lastSearchBefore = smartbar._lastSearchString;
 
       await typeInSmartbar(browser, prompt);
@@ -132,11 +120,14 @@ describe("Smartbar in the Smart Window", () => {
       const followupPrompt = "Follow-up prompt";
       await typeInSmartbar(browser, initialPrompt);
       await submitSmartbar(browser);
+      await mock.engine.respondTo({ purpose: "chat", response: "Reply" });
 
       await typeInSmartbar(browser, followupPrompt);
       await submitSmartbar(browser);
+      await mock.engine.captureRequest({ purpose: "chat" });
 
-      const conversation = fetchWithHistoryStub.firstCall.args[0].conversation;
+      const conversation =
+        mock.engine.fetchWithHistory.lastCall.args[0].conversation;
       const messages = conversation.getMessagesInChatCompletionsFormat();
       const initialUserMessage = messages.find(
         message => message.content === initialPrompt
@@ -271,11 +262,7 @@ describe("Smartbar in the Smart Window", () => {
     let sidebarBrowser;
 
     beforeEach(async () => {
-      ({ sidebarBrowser } = await openAIWindowSidebar(win));
-    });
-
-    afterEach(() => {
-      AIWindowUI.closeSidebar(win);
+      ({ sidebarBrowser } = await page.openSidebar());
     });
 
     it("puts the Smartbar after the prompts", async () => {
@@ -307,7 +294,7 @@ async function getPromptsAndSmartbarSlot(browser) {
     "Wait for smartwindow-prompts"
   );
   const smartbarSlot = await TestUtils.waitForCondition(
-    () => aiWindow.shadowRoot.querySelector("#smartbar-slot"),
+    () => aiWindow.shadowRoot?.querySelector("#smartbar-slot"),
     "Wait for #smartbar-slot"
   );
   return { prompts, smartbarSlot };

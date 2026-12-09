@@ -7,14 +7,7 @@ const TEST_PAGE =
   getRootDirectory(gTestPath) + "test_chat_assistant_error.html";
 
 describe("chat assistant error", () => {
-  let tab;
-
-  afterEach(() => {
-    if (tab) {
-      BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
-      tab = null;
-    }
-  });
+  const tabs = useTabs();
 
   /**
    * Tests if the error component is cleared when a new user message is sent
@@ -25,10 +18,7 @@ describe("chat assistant error", () => {
     let actor;
 
     beforeEach(async () => {
-      tab = await BrowserTestUtils.openNewForegroundTab(
-        gBrowser,
-        "about:aichatcontent"
-      );
+      const tab = await tabs.open("about:aichatcontent");
       browser = tab.linkedBrowser;
       actor =
         browser.browsingContext.currentWindowGlobal.getActor("AIChatContent");
@@ -84,7 +74,7 @@ describe("chat assistant error", () => {
     let browser;
 
     beforeEach(async () => {
-      tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PAGE);
+      const tab = await tabs.open(TEST_PAGE);
       browser = tab.linkedBrowser;
     });
 

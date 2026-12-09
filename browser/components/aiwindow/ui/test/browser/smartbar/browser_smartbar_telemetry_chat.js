@@ -3,21 +3,19 @@
 
 "use strict";
 
-let win;
 let expectedModel;
 
 add_setup(async function () {
   expectedModel = await setupSmartbarTelemetry();
-  win = await openSharedAIWindow();
 });
 
 describe("Smartbar chat telemetry", () => {
+  const page = useSharedAIWindow();
+  useTelemetry();
   let browser;
 
-  beforeEach(async () => {
-    await resetTelemetry();
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
+  beforeEach(() => {
+    browser = page.browser;
   });
 
   describe("when a chat is submitted", () => {
@@ -27,7 +25,11 @@ describe("Smartbar chat telemetry", () => {
 
       await submitSmartbar(browser, { action: null });
 
-      const events = Glean.smartWindow.chatSubmit.testGetValue();
+      // A submit can wait for a pending query.
+      const events = await TestUtils.waitForCondition(
+        () => Glean.smartWindow.chatSubmit.testGetValue(),
+        "Wait for the chat_submit event"
+      );
       Assert.equal(events.length, 1, "Should have one chat_submit event");
       const extra = events[0].extra;
       Assert.ok(extra.chat_id, "chat_submit has chat_id");
@@ -67,7 +69,10 @@ describe("Smartbar chat telemetry", () => {
 
       await submitSmartbar(browser, { useButton: true, action: null });
 
-      const events = Glean.smartWindow.chatSubmit.testGetValue();
+      const events = await TestUtils.waitForCondition(
+        () => Glean.smartWindow.chatSubmit.testGetValue(),
+        "Wait for the chat_submit event"
+      );
       Assert.equal(events.length, 1, "Should have one chat_submit event");
       Assert.equal(
         events[0].extra.submit_type,
@@ -78,7 +83,7 @@ describe("Smartbar chat telemetry", () => {
 
     it("counts a mentioned tab group as one tab", async () => {
       const group = await addTabsInNewGroup(
-        win,
+        page.win,
         ["https://example.com/one", "https://example.com/two"],
         { label: "Group one", color: "blue" }
       );

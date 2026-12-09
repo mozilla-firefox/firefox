@@ -14,15 +14,7 @@ const { MESSAGE_ROLE } = ChromeUtils.importESModule(
 );
 
 describe("duplicate Smart Window chat tabs", () => {
-  let win;
-
-  beforeEach(async () => {
-    win = await openAIWindow();
-  });
-
-  afterEach(async () => {
-    await BrowserTestUtils.closeWindow(win);
-  });
+  const page = useSharedAIWindow();
 
   // Give the tab a conversation the user has started, as opposed to the empty
   // one every new Smart Window tab holds.
@@ -40,7 +32,7 @@ describe("duplicate Smart Window chat tabs", () => {
       }),
     ];
     AIWindow._aiWindowTabStateManagers
-      .get(win)
+      .get(page.win)
       .setTabStateConversation(tab, conversation);
   }
 
@@ -56,7 +48,7 @@ describe("duplicate Smart Window chat tabs", () => {
   // A chat tab is the Smart Window new-tab page with a conversation open in it.
   async function openChatTab(conversationId) {
     const tab = await BrowserTestUtils.openNewForegroundTab(
-      win.gBrowser,
+      page.win.gBrowser,
       AIWINDOW_URL
     );
     if (conversationId) {
@@ -66,7 +58,7 @@ describe("duplicate Smart Window chat tabs", () => {
   }
 
   it("tells chat tabs apart by their conversation", async () => {
-    const newTab = win.gBrowser.selectedTab;
+    const newTab = page.win.gBrowser.selectedTab;
     const chatA = await openChatTab("a");
     const chatB = await openChatTab("b");
 
@@ -77,14 +69,14 @@ describe("duplicate Smart Window chat tabs", () => {
     );
     await waitForNoConversation(newTab);
     Assert.deepEqual(
-      win.gBrowser.getAllDuplicateTabsToClose(),
+      page.win.gBrowser.getAllDuplicateTabsToClose(),
       [],
       "Chat tabs with different conversations are not duplicates of each other, or of the empty new tab"
     );
     Assert.deepEqual(
       [
-        ...win.gBrowser.getDuplicateTabsToClose(chatA),
-        ...win.gBrowser.getDuplicateTabsToClose(chatB),
+        ...page.win.gBrowser.getDuplicateTabsToClose(chatA),
+        ...page.win.gBrowser.getDuplicateTabsToClose(chatB),
       ],
       [],
       "Nor does either chat tab have duplicates of its own"
@@ -92,48 +84,40 @@ describe("duplicate Smart Window chat tabs", () => {
 
     const chatA2 = await openChatTab("a");
     Assert.deepEqual(
-      win.gBrowser.getAllDuplicateTabsToClose(),
+      page.win.gBrowser.getAllDuplicateTabsToClose(),
       [chatA],
       "A second tab on the same conversation is a duplicate, and the older one goes"
     );
     Assert.deepEqual(
-      win.gBrowser.getDuplicateTabsToClose(chatA2),
+      page.win.gBrowser.getDuplicateTabsToClose(chatA2),
       [chatA],
       "The same holds when closing the duplicates of one tab"
     );
   });
 
   it("still treats empty new tabs and web pages as duplicates", async () => {
-    const newTab = win.gBrowser.selectedTab;
+    const newTab = page.win.gBrowser.selectedTab;
     const secondNewTab = await openChatTab();
     await waitForNoConversation(secondNewTab);
     Assert.deepEqual(
-      win.gBrowser.getAllDuplicateTabsToClose(),
+      page.win.gBrowser.getAllDuplicateTabsToClose(),
       [newTab],
       "Two new tabs whose conversations are still empty are duplicates"
     );
-    await BrowserTestUtils.removeTab(secondNewTab);
+    await BrowserTestUtils.removeTab(secondNewTab, { skipSessionStore: true });
 
-    const pageA = await BrowserTestUtils.openNewForegroundTab(
-      win.gBrowser,
-      "https://example.com/"
-    );
+    const pageA = await page.openTab("https://example.com/");
     attachConversation(pageA, "sidebar");
-    const pageB = await BrowserTestUtils.openNewForegroundTab(
-      win.gBrowser,
-      "https://example.com/"
-    );
+    await page.openTab("https://example.com/");
     Assert.equal(
       AIWindow.getChatTabConversationId(pageA),
       null,
       "A web page with a sidebar conversation is still that web page"
     );
     Assert.deepEqual(
-      win.gBrowser.getAllDuplicateTabsToClose(),
+      page.win.gBrowser.getAllDuplicateTabsToClose(),
       [pageA],
       "Two tabs on the same page are duplicates whatever their sidebars hold"
     );
-    await BrowserTestUtils.removeTab(pageB);
-    await BrowserTestUtils.removeTab(pageA);
   });
 });

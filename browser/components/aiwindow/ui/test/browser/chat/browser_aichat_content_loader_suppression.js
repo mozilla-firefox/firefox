@@ -11,11 +11,10 @@
  * is visible). It is hidden entirely when the assistant is not generating.
  */
 describe("chat-assistant-loader", () => {
-  let tab;
   let browser;
 
   beforeEach(async () => {
-    tab = await openChatContentTab();
+    const tab = await openChatContentTab();
     browser = tab.linkedBrowser;
     await dispatchToChatContent(browser, [
       [
@@ -29,11 +28,6 @@ describe("chat-assistant-loader", () => {
       ],
       ["set-generating", { isGenerating: true }],
     ]);
-  });
-
-  afterEach(() => {
-    BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
-    tab = null;
   });
 
   it("shows while generating with only the prompt on screen", async () => {

@@ -6,25 +6,19 @@
 const TEST_PAGE = "test_assistant_message_footer_page.html";
 
 describe("assistant-message-footer", () => {
-  let tab;
   let browser;
 
   beforeEach(async () => {
-    tab = await openComponentTestPage(TEST_PAGE, "assistant-message-footer");
+    const tab = await openComponentTestPage(
+      TEST_PAGE,
+      "assistant-message-footer"
+    );
     browser = tab.linkedBrowser;
     await SpecialPowers.spawn(browser, [], async () => {
       const footer = content.document.getElementById("footer");
       footer.messageId = "msg-1";
       await footer.updateComplete;
     });
-  });
-
-  afterEach(() => {
-    if (tab) {
-      BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
-      tab = null;
-    }
-    browser = null;
   });
 
   it("renders copy, retry and applied memories buttons", async () => {
@@ -171,33 +165,23 @@ describe("assistant-message-footer", () => {
 });
 
 describe("assistant-message-footer in a Smart Window chat", () => {
-  let restoreSignIn;
-  let mockEngineManager;
+  const mock = useMockEngine();
   let win;
+  let browser;
 
   beforeEach(async () => {
-    restoreSignIn = skipSignIn();
-    mockEngineManager = new MockEngineManager();
-    win = await openAIWindow();
-  });
-
-  afterEach(async () => {
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
-      win = null;
-    }
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
-    restoreSignIn?.();
-    restoreSignIn = null;
+    // Opened after the component test pages above, so it keeps the focus
+    // typing in the Smartbar needs.
+    win ??= await openSharedAIWindow();
+    await openOnlyAIWindowTab(win);
+    browser = win.gBrowser.selectedBrowser;
   });
 
   it("shows up once the reply's last chunk arrives", async () => {
-    const browser = win.gBrowser.selectedBrowser;
     await typeInSmartbar(browser, "hello");
     await submitSmartbar(browser);
 
-    await mockEngineManager.respondTo({
+    await mock.engine.respondTo({
       purpose: "chat",
       response: "Hello from mock.",
     });

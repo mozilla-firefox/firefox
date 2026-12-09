@@ -3,10 +3,6 @@
 
 "use strict";
 
-const { SpecialMessageActions } = ChromeUtils.importESModule(
-  "resource://messaging-system/lib/SpecialMessageActions.sys.mjs"
-);
-
 const { FxAccounts } = ChromeUtils.importESModule(
   "resource://gre/modules/FxAccounts.sys.mjs"
 );
@@ -23,17 +19,8 @@ const PREF_CONSENT_TIME = "browser.smartwindow.tos.consentTime";
 const CONSENT_TIME = 1735689600;
 
 describe("AuthProvider.runSignInFlow", () => {
-  let sb;
-
-  beforeEach(() => {
-    Services.fog.testResetFOG();
-    sb = sinon.createSandbox();
-  });
-
-  afterEach(() => {
-    sb?.restore();
-    sb = null;
-  });
+  useTelemetry();
+  const sb = useSandbox();
 
   describe("before first run is completed", () => {
     usePrefs([["browser.smartwindow.firstrun.hasCompleted", false]]);
@@ -181,17 +168,8 @@ describe("AuthProvider.runSignInFlow", () => {
 });
 
 describe("AuthProvider.maybeSignIn", () => {
-  let sb;
-
-  beforeEach(() => {
-    Services.fog.testResetFOG();
-    sb = sinon.createSandbox();
-  });
-
-  afterEach(() => {
-    sb?.restore();
-    sb = null;
-  });
+  useTelemetry();
+  const sb = useSandbox();
 
   describe("without Terms of Use consent", () => {
     usePrefs([[PREF_CONSENT_TIME, 0]]);
@@ -298,18 +276,8 @@ describe("AuthProvider.maybeSignIn", () => {
 });
 
 describe("AuthProvider.promptSignIn", () => {
-  let sb;
-
   usePrefs([[PREF_CONSENT_TIME, CONSENT_TIME]]);
-
-  beforeEach(() => {
-    sb = sinon.createSandbox();
-  });
-
-  afterEach(() => {
-    sb?.restore();
-    sb = null;
-  });
+  const sb = useSandbox();
 
   it("runs the sign-in flow for reason none when the user has access", async () => {
     const runSignInFlow = stubAuthProvider(sb, { signedIn: true });

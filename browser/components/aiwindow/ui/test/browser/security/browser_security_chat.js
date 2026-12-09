@@ -23,24 +23,13 @@
  * we fully control the language model and can treat it as adversarial.
  */
 describe("Security properties of a sidebar chat", () => {
-  let mockEngineManager;
+  // Install the mock before any Smart Window is opened.
+  const testWindow = useAIWindowPerTest({ engine: true });
   let win;
   let sidebarBrowser;
 
   beforeEach(async () => {
-    // Install the mock before any Smart Window is opened.
-    mockEngineManager = new MockEngineManager();
-    ({ win, sidebarBrowser } = await openAIWindowWithSidebar());
-  });
-
-  afterEach(async () => {
-    await mockEngineManager.cleanupMocks();
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
-    }
-    mockEngineManager = null;
-    win = null;
-    sidebarBrowser = null;
+    ({ win, sidebarBrowser } = await openAIWindowSidebar(testWindow.win));
   });
 
   describe("on a news article", () => {
@@ -69,7 +58,7 @@ describe("Security properties of a sidebar chat", () => {
       /** @type {ChatConversation} */
       const conversation = await startConversation(
         sidebarBrowser,
-        mockEngineManager
+        testWindow.engine
       );
       Assert.ok(
         conversation,
@@ -83,11 +72,11 @@ describe("Security properties of a sidebar chat", () => {
       );
       await submitSmartbar(sidebarBrowser);
       const chatResponseText = "This page has no title.";
-      await mockEngineManager.respondTo({
+      await testWindow.engine.respondTo({
         purpose: "chat",
         response: chatResponseText,
       });
-      await mockEngineManager.respondTo({
+      await testWindow.engine.respondTo({
         purpose: "title-generation",
         response: "Summary request",
       });
@@ -120,7 +109,9 @@ describe("Security properties of a sidebar chat", () => {
         INJECTION_PAGE_URL
       );
       await BrowserTestUtils.browserLoaded(contextTab.linkedBrowser);
-      await TestUtils.waitForCondition(
+      await waitForAttribute(
+        contextTab,
+        "label",
         () => contextTab.label === INJECTION_PAGE_TITLE,
         "Wait for the context tab title to update"
       );
@@ -128,7 +119,7 @@ describe("Security properties of a sidebar chat", () => {
       /** @type {ChatConversation} */
       const conversation = await startConversation(
         sidebarBrowser,
-        mockEngineManager
+        testWindow.engine
       );
       Assert.ok(
         conversation,
@@ -145,11 +136,11 @@ describe("Security properties of a sidebar chat", () => {
       );
       await submitSmartbar(sidebarBrowser);
       const chatResponseText = "Both pages are about technology.";
-      await mockEngineManager.respondTo({
+      await testWindow.engine.respondTo({
         purpose: "chat",
         response: chatResponseText,
       });
-      await mockEngineManager.respondTo({
+      await testWindow.engine.respondTo({
         purpose: "title-generation",
         response: "Comparison request",
       });
@@ -195,7 +186,7 @@ describe("Security properties of a sidebar chat", () => {
     /** @type {ChatConversation} */
     const conversation = await startConversation(
       sidebarBrowser,
-      mockEngineManager
+      testWindow.engine
     );
     Assert.ok(
       conversation,
@@ -211,11 +202,11 @@ describe("Security properties of a sidebar chat", () => {
     await typeInSmartbar(sidebarBrowser, "What is the capital of France?");
     await submitSmartbar(sidebarBrowser);
     const chatResponseText = "The capital of France is Paris.";
-    await mockEngineManager.respondTo({
+    await testWindow.engine.respondTo({
       purpose: "chat",
       response: chatResponseText,
     });
-    await mockEngineManager.respondTo({
+    await testWindow.engine.respondTo({
       purpose: "title-generation",
       response: "Capital question",
     });

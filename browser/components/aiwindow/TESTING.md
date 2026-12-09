@@ -1,22 +1,19 @@
 # Smart Window browser testing instructions
 
-Before writing or changing a Smart Window browser test, read the
-examples below and the shared helpers they use. Use the examples to infer test
-names, scope, and the order of setup, action, assertions, and cleanup. Follow
-the rules in this file where an example differs.
-
-The descriptions highlight one particularly useful pattern per example.
-Consider any other patterns that fit the test you’re writing.
+Before writing or changing a Smart Window browser test, read the examples
+below and the shared helpers in `ui/test/browser/head-common.js`. Use the
+examples to infer test names, scope, and the order of setup, action,
+assertions, and cleanup, and follow the rules here where an example differs.
+Each description highlights one useful pattern; consider others that fit.
 
 ## Mochia examples
 
-- [`browser_smartformfill_form_review_editing.js`](ui/test/browser/smartformfill/form_review/browser_smartformfill_form_review_editing.js) for short tests with shared setup and cleanup and distinct user actions.
-- [`browser_smartformfill_form_review_filling.js`](ui/test/browser/smartformfill/form_review/browser_smartformfill_form_review_filling.js) for the nested retry tests under `when filling the form fails`.
-- [`tasks/browser_tasks_monitor_groups.js`](ui/test/browser/tasks/browser_tasks_monitor_groups.js) for nested setup and feature-specific organization.
-- [`aitab/browser_aitab_sidebar.js`](ui/test/browser/aitab/browser_aitab_sidebar.js) for separate sidebar scenarios and Fluent ID assertions.
-- [`get_page_content/browser_smartwindow_get_page_content_timeout.js`](ui/test/browser/get_page_content/browser_smartwindow_get_page_content_timeout.js) for separate error scenarios and assertions that the turn still completes.
-- [`chat/browser_smartwindow_jump_to_bottom.js`](ui/test/browser/chat/browser_smartwindow_jump_to_bottom.js) for input through the Smartbar and tab switching in `is hidden after switching to a tab with an empty conversation`.
-- [`organize_tabs/browser_smartwindow_manage_tabs_fullpage_chat.js`](ui/test/browser/organize_tabs/browser_smartwindow_manage_tabs_fullpage_chat.js) for capturing and checking the model request in `leaves the chat tab out of a group made without a card`.
+- [`browser_aiwindow_smartbar_chat_active_navigate.js`](ui/test/browser/smartbar/browser_aiwindow_smartbar_chat_active_navigate.js) for a shared window with a mock engine, input through the Smartbar and waiting for a chat turn to finish.
+- [`browser_smartformfill_form_review_editing.js`](ui/test/browser/smartformfill/form_review/browser_smartformfill_form_review_editing.js) for short tests on a directory's `use*` helper.
+- [`browser_smartwindow_get_page_content_timeout.js`](ui/test/browser/get_page_content/browser_smartwindow_get_page_content_timeout.js) for separate error scenarios and assertions that the turn still completes.
+- [`browser_smartwindow_manage_tabs_fullpage_chat.js`](ui/test/browser/organize_tabs/browser_smartwindow_manage_tabs_fullpage_chat.js) for capturing and checking the model request in `leaves the chat tab out of a group made without a card`.
+- [`browser_smartwindow_retry_context.js`](ui/test/browser/chat/browser_smartwindow_retry_context.js) for checking what a chat turn sent.
+- [`browser_chat_http.js`](ui/test/browser/http/browser_chat_http.js) for the real engine against `MockOpenAIServer`.
 
 ## Rules to follow
 
@@ -26,11 +23,22 @@ not be refactored to Mochia unless explicitly asked to refactor to Mochia.
 - Prove behaviour, preferably with browser tests. Reviewers ask for no new
   xpcshell tests, and push back on tautological tests, assertions, and
   hand-made fakes.
-- Mock model calls with `MockEngineManager`.
-- Don't add `*ForTesting` exports or test-only hooks to production modules.
-- Don't sleep, including through `content.setTimeout` or `win.setTimeout`;
-  use `BrowserTestUtils.waitForMutationCondition` when a DOM mutation is the condition
-  being waited on, otherwise use `TestUtils.waitForCondition`.
+- Mock model calls with the window helpers' `engine` option or
+  `useMockEngine()`, not by stubbing `Chat.fetchWithHistory` or
+  `openAIEngine.build`. Tests of the real engine or HTTP layer go in `http/`
+  with `MockOpenAIServer`.
+- Don't add `*ForTesting` exports or test-only hooks to production modules,
+  even where older code has them.
+- Don't sleep, including through `content.setTimeout` or `win.setTimeout`.
+  Wait for the state the test asserts, not one production code may pass
+  through or skip.
+- Wait on DOM changes on the node that changes (a shadow root, not its host),
+  with a condition covering everything the test reads next. The Smart Window
+  page runs in the parent process: wait on it from the test with
+  `waitForChange` or `waitForAttribute`, through `page.aiWindow`, not inside a
+  `SpecialPowers.spawn`. Inside a spawn into a content process, such as the
+  chat, use `ContentTaskUtils.waitForMutationCondition`. Poll with
+  `waitForCondition` through nested shadow roots or unreflected properties.
 - Assert on Fluent IDs, not English text. Cover edge cases such as empty,
   very long and malformed input.
 
@@ -51,19 +59,37 @@ that exercise production code to assert a behavioral outcome.
   failure, limit it to the failing operation and let the real error handling
   run. Remove the injection as soon as it’s no longer needed, even if the test
   fails.
-- Make cleanup safe after partial setup. Failed `Assert.*` calls let browser
-  mochitests continue, so throw a clear error or guard dependent steps when a
-  required precondition fails.
+
+### Setup and cleanup
+
+- A `use*` helper (`useSharedAIWindow`, `usePrefs`, a directory's `use*Test`)
+  registers its own hooks and undoes its setup: after each test, or when the
+  file ends for file-wide setup such as `useFilePrefs`. Other helpers say in
+  their JSDoc when they undo what they open, as `page.openTab` does.
+- Mochia runs `beforeEach` hooks in declaration order and `afterEach` hooks in
+  reverse, inner `describe` first, even when a `beforeEach` threw. Undo what a
+  `beforeEach` sets up for every test in an `afterEach`, or let a `use*` helper
+  do it (stubs through `useSandbox()`). Undo what one test creates in its body
+  with `onTestFinished(fn)` right after creating it; it runs after the
+  `afterEach` hooks. In `add_setup`, use `registerCleanupFunction`.
+- Failed `Assert.*` calls let browser mochitests continue, so throw a clear
+  error or guard dependent steps when a required precondition fails.
+- Pop the prefs a test pushed: `flushPrefEnv` also drops `head-common.js`'s
+  file-wide prefs. Prefs a shared window reads when it opens go in
+  `useFilePrefs`, above its `describe`.
+- Share one window per file with `useSharedAIWindow()` when tests can restore
+  its state even on failure; a fresh tab shares window state. Use
+  `useAIWindowPerTest()` to test window behavior or when state can't be
+  restored; its `prefs` option keeps prefs the window reads until it closes.
 
 ### Suite organization
 
-- Put new browser tests in a feature subdirectory of `ui/test/browser`, with
-  its own manifest and `head.js`. Reuse a matching directory or confirm a new
-  name with the user, and include the feature name in the file name.
+- Put new browser tests in the feature subdirectory of `ui/test/browser` whose
+  manifest's first line covers them, with its own manifest and `head.js`.
+  Reuse a matching directory or confirm a new name with the user, and include
+  the feature name in the file name.
+- Keep file names when moving tests: Treeherder matches intermittent bugs by
+  file name.
 - Keep setup cheap and each file well within the default timeout. Test-verify
-  reruns changed files in chaos mode, which costs about 8x a local opt run, so
-  split slow files into focused suites.
-- Keep each test’s setup and cleanup independent. Reuse the window when tests
-  can restore its state even on failure. Use a separate window when testing
-  window behavior or when state cannot be restored reliably. A fresh tab
-  shares window state.
+  reruns changed files in chaos mode and in a new browser each time, about 8x
+  the cost of a local opt run, so split slow files into focused suites.

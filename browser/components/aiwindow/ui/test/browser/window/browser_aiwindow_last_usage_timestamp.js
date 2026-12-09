@@ -6,17 +6,14 @@
 const PREF_LAST_USAGE_TIME = "browser.smartwindow.lastSmartWindowUsageTime";
 
 describe("Smart Window last usage time", () => {
-  let restoreSignIn;
-
   beforeEach(() => {
     Services.prefs.clearUserPref(PREF_LAST_USAGE_TIME);
-    restoreSignIn = skipSignIn();
   });
+
+  useSkipSignIn();
 
   afterEach(async () => {
     await closeTestWindows();
-    restoreSignIn?.();
-    restoreSignIn = null;
   });
 
   it("is recorded when a Smart Window switches to Classic", async () => {

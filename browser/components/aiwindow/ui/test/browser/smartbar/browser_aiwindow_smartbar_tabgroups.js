@@ -12,37 +12,36 @@ ChromeUtils.defineESModuleGetters(this, {
   TabGroupTestUtils: "resource://testing-common/TabGroupTestUtils.sys.mjs",
 });
 
-let win;
+useFilePrefs([["browser.tabs.groups.enabled", true]]);
 
 add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.tabs.groups.enabled", true]],
-  });
   registerCleanupFunction(() => TabGroupTestUtils.forgetSavedTabGroups());
-  win = await openSharedAIWindow();
 });
 
 describe("Smartbar tab group action", () => {
+  const page = useSharedAIWindow();
   let chatBrowser;
   let tabGroup;
   let color;
 
-  beforeEach(async () => {
-    await openOnlyAIWindowTab(win);
-    chatBrowser = win.gBrowser.selectedBrowser;
+  beforeEach(() => {
+    chatBrowser = page.browser;
     const aboutRobotsTab = BrowserTestUtils.addTab(
-      win.gBrowser,
+      page.win.gBrowser,
       "about:robots"
     );
     const aboutMozillaTab = BrowserTestUtils.addTab(
-      win.gBrowser,
+      page.win.gBrowser,
       "about:mozilla"
     );
-    color = win.customElements.get("tabgroup-menu").COLORS[0];
-    tabGroup = win.gBrowser.addTabGroup([aboutRobotsTab, aboutMozillaTab], {
-      color,
-      label: "About Pages",
-    });
+    color = page.win.customElements.get("tabgroup-menu").COLORS[0];
+    tabGroup = page.win.gBrowser.addTabGroup(
+      [aboutRobotsTab, aboutMozillaTab],
+      {
+        color,
+        label: "About Pages",
+      }
+    );
     tabGroup.collapsed = true;
   });
 

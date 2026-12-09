@@ -3,9 +3,6 @@
 
 "use strict";
 
-const { PromiseTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/PromiseTestUtils.sys.mjs"
-);
 // AI chat content loads Fluent strings asynchronously, which may not complete
 // before the test finishes. This is expected and doesn't affect test behavior.
 PromiseTestUtils.allowMatchingRejectionsGlobally(
@@ -13,16 +10,7 @@ PromiseTestUtils.allowMatchingRejectionsGlobally(
 );
 
 describe("AIWindowUI", () => {
-  let mockEngine;
-
-  beforeEach(() => {
-    mockEngine = new MockEngineManager();
-  });
-
-  afterEach(async () => {
-    await mockEngine?.cleanupMocks();
-    mockEngine = null;
-  });
+  useMockEngine();
 
   it("names the sidebar elements", () => {
     is(AIWindowUI.BOX_ID, "ai-window-box", "BOX_ID constant is correct");
@@ -136,16 +124,15 @@ describe("AIWindowUI", () => {
   describe("sidebar in a Smart Window for a returning user", () => {
     let win;
 
-    beforeEach(async () => {
-      win = await openAIWindow();
+    const page = useAIWindowPerTest();
+
+    beforeEach(() => {
+      win = page.win;
     });
 
-    afterEach(async () => {
-      if (win) {
-        win.document.getElementById(AIWindowUI.BROWSER_ID)?.remove();
-        await BrowserTestUtils.closeWindow(win);
-        win = null;
-      }
+    afterEach(() => {
+      win?.document.getElementById(AIWindowUI.BROWSER_ID)?.remove();
+      win = null;
     });
 
     it("opens on a web page", async () => {

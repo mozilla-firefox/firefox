@@ -17,33 +17,20 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 describe("about:smartpage store integration", () => {
-  let prefsPushed;
-  let tab;
+  usePrefs([[AITAB_PREF, true]]);
 
   beforeEach(async () => {
-    prefsPushed = false;
-    tab = null;
-    await SpecialPowers.pushPrefEnv({ set: [[AITAB_PREF, true]] });
-    prefsPushed = true;
     await lazy.AITabStore.destroyDatabase();
   });
 
   afterEach(async () => {
-    if (tab) {
-      await BrowserTestUtils.removeTab(tab);
-      tab = null;
-    }
     await lazy.AITabStore.destroyDatabase();
-    if (prefsPushed) {
-      await SpecialPowers.popPrefEnv();
-    }
   });
 
+  const tabs = useTabs();
+
   it("shows the unavailable state for an unknown slug", async () => {
-    tab = await BrowserTestUtils.openNewForegroundTab(
-      gBrowser,
-      `about:smartpage?page=${UNKNOWN_SLUG}`
-    );
+    const tab = await tabs.open(`about:smartpage?page=${UNKNOWN_SLUG}`);
 
     await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
       await content.customElements.whenDefined("aitab-page");
@@ -70,24 +57,16 @@ describe("about:smartpage store integration", () => {
   });
 
   describe("refreshing a generated page", () => {
-    let context = null;
+    const context = useAITabGenerationChat();
     let destination = null;
 
-    beforeEach(async () => {
-      context = {};
-      setupAITabGenerationMocks(context);
-      await openAITabGenerationChat(context);
-    });
-
+    // Close the window the page moved to before the chat window and its mock
+    // engine go.
     afterEach(async () => {
       if (destination && !destination.closed) {
         await BrowserTestUtils.closeWindow(destination);
       }
       destination = null;
-      if (context) {
-        await cleanupAITabGeneration(context);
-        context = null;
-      }
     });
 
     it("renders a revision when the user returns to the page tab", async () => {
@@ -206,10 +185,7 @@ describe("about:smartpage store integration", () => {
     });
 
     it("loads the stored page through the actor pair", async () => {
-      tab = await BrowserTestUtils.openNewForegroundTab(
-        gBrowser,
-        `about:smartpage?page=${STORED_SLUG}`
-      );
+      const tab = await tabs.open(`about:smartpage?page=${STORED_SLUG}`);
 
       await SpecialPowers.spawn(
         tab.linkedBrowser,
@@ -256,7 +232,7 @@ describe("about:smartpage store integration", () => {
 
   describe("page actions by page type", () => {
     it("offers refresh on a chat page", async () => {
-      tab = await openStoredPageOfType(lazy.AITAB_PAGE_TYPES.CHAT);
+      const tab = await openStoredPageOfType(tabs, lazy.AITAB_PAGE_TYPES.CHAT);
       const actions = await readPageActions(tab.linkedBrowser);
 
       Assert.ok(actions.editable, "A chat page is sent as editable");
@@ -265,7 +241,10 @@ describe("about:smartpage store integration", () => {
     });
 
     it("does not offer refresh on a digest page", async () => {
-      tab = await openStoredPageOfType(lazy.AITAB_PAGE_TYPES.DIGEST);
+      const tab = await openStoredPageOfType(
+        tabs,
+        lazy.AITAB_PAGE_TYPES.DIGEST
+      );
       const actions = await readPageActions(tab.linkedBrowser);
 
       Assert.ok(!actions.editable, "A digest page is sent as not editable");
@@ -277,7 +256,10 @@ describe("about:smartpage store integration", () => {
     });
 
     it("does not offer refresh on a research page", async () => {
-      tab = await openStoredPageOfType(lazy.AITAB_PAGE_TYPES.RESEARCH);
+      const tab = await openStoredPageOfType(
+        tabs,
+        lazy.AITAB_PAGE_TYPES.RESEARCH
+      );
       const actions = await readPageActions(tab.linkedBrowser);
 
       Assert.ok(!actions.editable, "A research page is sent as not editable");
@@ -306,10 +288,11 @@ async function focusWindow(win) {
 /**
  * Stores a page of the given type and opens it in a new foreground tab.
  *
+ * @param {{open: Function}} tabs - From `useTabs()`.
  * @param {number} pageType - One of AITAB_PAGE_TYPES.
  * @returns {Promise<MozTabbrowserTab>} The tab showing the page.
  */
-async function openStoredPageOfType(pageType) {
+async function openStoredPageOfType(tabs, pageType) {
   await lazy.AITabStore.create({
     convId: "page-type-conversation",
     slug: STORED_SLUG,
@@ -318,10 +301,7 @@ async function openStoredPageOfType(pageType) {
     components: { surface: makeAITabSurface("Typed AI Tab") },
   });
 
-  return BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    `about:smartpage?page=${STORED_SLUG}`
-  );
+  return tabs.open(`about:smartpage?page=${STORED_SLUG}`);
 }
 
 /**

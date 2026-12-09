@@ -4,34 +4,28 @@
 "use strict";
 
 let win;
-let mockEngine;
-
-add_setup(async function () {
-  win = await openSidebarTestWindow();
-});
 
 describe("Sidebar memories toggle across tab switches", () => {
+  const page = useSidebarTestWindow({ engine: true });
   let chatTab;
 
   beforeEach(async () => {
-    mockEngine = new MockEngineManager();
-    await openOnlyAIWindowTab(win);
+    ({ win } = page);
     chatTab = win.gBrowser.selectedTab;
-    await chatAndBrowseAway(win, mockEngine, "https://example.com/");
-  });
-
-  afterEach(async () => {
-    await mockEngine.cleanupMocks();
+    await chatAndBrowseAway(win, page.engine, "https://example.com/");
   });
 
   it("stays on for the conversation it was turned on for", async () => {
     const sidebarAIWindow = await waitForSidebarAIWindow(win);
-    const memoriesButton = await TestUtils.waitForCondition(
-      () => sidebarAIWindow.shadowRoot?.querySelector("memories-icon-button"),
+    const memoriesButton = await waitForChange(
+      sidebarAIWindow.shadowRoot,
+      () => sidebarAIWindow.shadowRoot.querySelector("memories-icon-button"),
       "Wait for memories button to be available"
     );
     memoriesButton.click();
-    await TestUtils.waitForCondition(
+    await waitForAttribute(
+      memoriesButton,
+      "pressed",
       () => memoriesButton.pressed,
       "Memories button is pressed after clicking"
     );
@@ -43,11 +37,18 @@ describe("Sidebar memories toggle across tab switches", () => {
     );
     await BrowserTestUtils.switchTab(win.gBrowser, chatTab);
 
-    await TestUtils.waitForCondition(
+    await BrowserTestUtils.waitForMutationCondition(
+      sidebarAIWindow.shadowRoot,
+      {
+        attributes: true,
+        attributeFilter: ["pressed"],
+        childList: true,
+        subtree: true,
+      },
       () =>
-        sidebarAIWindow.shadowRoot?.querySelector("memories-icon-button")
+        sidebarAIWindow.shadowRoot.querySelector("memories-icon-button")
           ?.pressed,
-      "Memories button is still pressed after switching back"
+      { msg: "Memories button is still pressed after switching back" }
     );
   });
 });

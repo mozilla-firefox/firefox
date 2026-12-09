@@ -7,42 +7,23 @@ const { GENERATE_AITAB } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
 );
 
-const { MODEL_FEATURES } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"
-);
-
 const CHAT_URL = "https://example.org/only-mentioned-in-chat";
 const SMART_PAGE_URL = "about:smartpage?page=some_page";
 
 const tabUrl = index => `https://example.com/?tab=${index}`;
 
 describe("when selecting URLs to build an AITab", () => {
-  let gWin;
-  let gMockEngineManager;
-  let gCleanup;
-
-  beforeEach(async () => {
-    ({
-      win: gWin,
-      mockEngineManager: gMockEngineManager,
-      cleanup: gCleanup,
-    } = await openAITabTestWindow());
-  });
-
-  afterEach(async () => {
-    await gCleanup?.();
-    gCleanup = null;
-  });
+  const page = useSharedAITabWindow({ engine: true });
 
   describe("from the tab context menu", () => {
     async function createAITabFromTabMenu(urlsOldestFirst) {
-      const tabs = await openTabsOldestFirst(gWin, urlsOldestFirst);
-      await selectTabs(gWin, tabs);
-      const menu = await openTabContextMenu(gWin, tabs.at(-1));
-      return activateAndWaitForAITabCreation(gWin, () =>
+      const tabs = await openTabsOldestFirst(page.win, urlsOldestFirst);
+      await selectTabs(page.win, tabs);
+      const menu = await openTabContextMenu(page.win, tabs.at(-1));
+      return activateAndWaitForAITabCreation(page.win, () =>
         activateItemAndWait(
           menu,
-          gWin.document.getElementById("context_createAITab")
+          page.win.document.getElementById("context_createAITab")
         )
       );
     }
@@ -56,7 +37,7 @@ describe("when selecting URLs to build an AITab", () => {
       await assertAITabCreatedFrom(
         tab,
         [tabUrl(2), tabUrl(1), tabUrl(0)],
-        gMockEngineManager
+        page.engine
       );
     });
 
@@ -67,11 +48,7 @@ describe("when selecting URLs to build an AITab", () => {
         tabUrl(0),
         tabUrl(1),
       ]);
-      await assertAITabCreatedFrom(
-        tab,
-        [tabUrl(1), tabUrl(0)],
-        gMockEngineManager
-      );
+      await assertAITabCreatedFrom(tab, [tabUrl(1), tabUrl(0)], page.engine);
     });
 
     it("should list a page open in two selected tabs once", async () => {
@@ -81,11 +58,7 @@ describe("when selecting URLs to build an AITab", () => {
         tabUrl(1),
         tabUrl(0),
       ]);
-      await assertAITabCreatedFrom(
-        tab,
-        [tabUrl(0), tabUrl(1)],
-        gMockEngineManager
-      );
+      await assertAITabCreatedFrom(tab, [tabUrl(0), tabUrl(1)], page.engine);
     });
 
     it("should drop about:smartpage without a page name", async () => {
@@ -97,7 +70,7 @@ describe("when selecting URLs to build an AITab", () => {
       await assertAITabCreatedFrom(
         tab,
         [SMART_PAGE_URL, tabUrl(0)],
-        gMockEngineManager
+        page.engine
       );
     });
   });
@@ -105,14 +78,14 @@ describe("when selecting URLs to build an AITab", () => {
   describe("from the chat", () => {
     it("should use a URL from the chat message after a tab was mentioned", async () => {
       const mentionedTabUrl = tabUrl(0);
-      await openTabsOldestFirst(gWin, [mentionedTabUrl]);
+      await openTabsOldestFirst(page.win, [mentionedTabUrl]);
 
-      const browser = gWin.gBrowser.selectedBrowser;
+      const browser = page.win.gBrowser.selectedBrowser;
       await insertInlineMention(browser);
       await typeInSmartbar(browser, ` make a page with ${CHAT_URL}`);
       await submitSmartbar(browser);
 
-      const { request, respond } = await gMockEngineManager.captureRequest({
+      const { request, respond } = await page.engine.captureRequest({
         purpose: MODEL_FEATURES.CHAT,
       });
       const userPrompt = request.args.findLast(m => m.role === "user").content;
@@ -150,7 +123,7 @@ describe("when selecting URLs to build an AITab", () => {
         ],
       });
       const { request: generationRequest, respond: respondToGeneration } =
-        await gMockEngineManager.captureRequest({
+        await page.engine.captureRequest({
           purpose: MODEL_FEATURES.AITAB,
         });
       const sourcePrompt = generationRequest.args.findLast(
@@ -170,7 +143,10 @@ describe("when selecting URLs to build an AITab", () => {
       const title = "A page from the mention and chat URL";
       respondToGeneration(JSON.stringify(makeAITabSurface(title)));
       await waitForAITabReadyCard(browser, title);
-      await waitForAITabPromptComplete(browser);
+      await waitForSmartbarIdle(
+        browser,
+        "The smartbar finishes processing the prompt"
+      );
     });
   });
 });

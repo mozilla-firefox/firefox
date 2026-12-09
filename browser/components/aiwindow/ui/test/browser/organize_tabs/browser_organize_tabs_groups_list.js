@@ -10,16 +10,17 @@ add_setup(async function () {
 });
 
 describe("Auto Tab Grouping toolbar button", () => {
-  let mockEngineManager;
+  useMockEngine();
 
   beforeEach(async () => {
     await resetGroupingWindow(win);
-    mockEngineManager = setupAutoTabGroupingTest();
+    setupAutoTabGroupingTest();
   });
+
+  useTelemetry();
 
   afterEach(async () => {
     await closePanelIfOpen(win);
-    await mockEngineManager.cleanupMocks();
   });
 
   describe("viewing existing tab groups", () => {
@@ -37,7 +38,8 @@ describe("Auto Tab Grouping toolbar button", () => {
       );
 
       panel.querySelector(".swgt-create-all").click();
-      const row = await TestUtils.waitForCondition(
+      const row = await waitForChange(
+        panel,
         () => panel.querySelector(".swgt-view-tab-groups"),
         "The row appears once the created groups exist"
       );
@@ -83,7 +85,8 @@ describe("Auto Tab Grouping toolbar button", () => {
       );
       Assert.ok(group, "Each row names a tab group");
       groupRows[1].click();
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        win.document.getElementById("mainPopupSet"),
         () => !win.document.getElementById("smartwindow-group-tabs-panel"),
         "Selecting a group closes the panel"
       );
@@ -103,7 +106,8 @@ describe("Auto Tab Grouping toolbar button", () => {
       );
 
       const panel = await openPanel(win);
-      const row = await TestUtils.waitForCondition(
+      const row = await waitForChange(
+        panel,
         () => panel.querySelector(".swgt-view-tab-groups"),
         "The row appears for the open and the saved group"
       );
@@ -191,7 +195,8 @@ describe("Auto Tab Grouping toolbar button", () => {
         new win.MouseEvent("mouseover", { bubbles: true })
       );
       suggestion.dispatchEvent(new win.MouseEvent("mouseenter"));
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        panel._flyoutPanel,
         () => panel._flyoutPanel.querySelector(".swgt-flyout-tab"),
         "Moving on to a suggestion replaces the list with its tabs"
       );
@@ -223,7 +228,8 @@ describe("Auto Tab Grouping toolbar button", () => {
         new win.MouseEvent("mouseover", { bubbles: true })
       );
       suggestion.dispatchEvent(new win.MouseEvent("mouseenter"));
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        panel._flyoutPanel,
         () => panel._flyoutPanel.querySelector(".swgt-flyout-tab"),
         "The suggestion's tabs replace the list the click opened"
       );

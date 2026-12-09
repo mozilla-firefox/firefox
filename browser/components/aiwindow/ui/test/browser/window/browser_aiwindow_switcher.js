@@ -3,9 +3,6 @@
 
 "use strict";
 
-const { PromiseTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/PromiseTestUtils.sys.mjs"
-);
 // AI chat content loads Fluent strings asynchronously, which may not complete
 // before the test finishes. This is expected and doesn't affect test behavior.
 PromiseTestUtils.allowMatchingRejectionsGlobally(
@@ -49,7 +46,7 @@ async function switchWindowFromPanel(win, aiWindow) {
 }
 
 describe("When the window switcher button exists", () => {
-  let win, restoreSignIn;
+  let win;
 
   beforeEach(async () => {
     await SpecialPowers.pushPrefEnv({
@@ -61,14 +58,14 @@ describe("When the window switcher button exists", () => {
       ],
       clear: [["browser.startup.homepage"]],
     });
-    restoreSignIn = skipSignIn();
   });
+
+  useSkipSignIn();
 
   afterEach(async () => {
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
-    restoreSignIn();
     await SpecialPowers.popPrefEnv();
     win = null;
   });
@@ -86,9 +83,15 @@ describe("When the window switcher button exists", () => {
 
       Services.prefs.setBoolPref("browser.smartwindow.enabled", true);
 
-      await TestUtils.waitForCondition(
-        () => !win.document.getElementById("ai-window-toggle")?.hidden,
-        "Window switcher button should be visible when Smart Window is enabled"
+      await BrowserTestUtils.waitForMutationCondition(
+        win.document.documentElement,
+        {
+          attributes: true,
+          attributeFilter: ["hidden"],
+          childList: true,
+          subtree: true,
+        },
+        () => !win.document.getElementById("ai-window-toggle")?.hidden
       );
     });
 
@@ -206,10 +209,10 @@ describe("When the window switcher button exists", () => {
 
       Services.prefs.setBoolPref("sidebar.verticalTabs", true);
 
-      await BrowserTestUtils.waitForMutationCondition(
+      await waitForChange(
         navBar,
-        { childList: true, subtree: true },
-        () => button.closest("#nav-bar") === navBar
+        () => button.closest("#nav-bar") === navBar,
+        "Wait for the switcher to move to the nav-bar"
       );
 
       Assert.equal(
@@ -220,10 +223,10 @@ describe("When the window switcher button exists", () => {
 
       Services.prefs.setBoolPref("sidebar.verticalTabs", false);
 
-      await BrowserTestUtils.waitForMutationCondition(
+      await waitForChange(
         tabsToolbar,
-        { childList: true, subtree: true },
-        () => button.closest("#TabsToolbar") === tabsToolbar
+        () => button.closest("#TabsToolbar") === tabsToolbar,
+        "Wait for the switcher to move back to the TabsToolbar"
       );
 
       Assert.equal(
@@ -246,7 +249,8 @@ describe("When the window switcher button exists", () => {
 
       Services.prefs.setStringPref("browser.ai.control.smartWindow", "blocked");
 
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        win.document.documentElement,
         () => !win.document.getElementById("ai-window-toggle"),
         "Switcher button should not exist when Smart Window AI control is blocked"
       );
@@ -263,7 +267,8 @@ describe("When the window switcher button exists", () => {
 
       Services.prefs.setStringPref("browser.ai.control.default", "blocked");
 
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        win.document.documentElement,
         () => !win.document.getElementById("ai-window-toggle"),
         "Switcher button should not exist when global AI control is blocked"
       );
@@ -273,14 +278,16 @@ describe("When the window switcher button exists", () => {
       Services.prefs.setStringPref("browser.ai.control.default", "blocked");
       win = await BrowserTestUtils.openNewBrowserWindow();
 
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        win.document.documentElement,
         () => !win.document.getElementById("ai-window-toggle"),
         "Switcher button should not exist while global AI control is blocked"
       );
 
       Services.prefs.setStringPref("browser.ai.control.default", "available");
 
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        win.document.documentElement,
         () => win.document.getElementById("ai-window-toggle"),
         "Switcher button should be recreated after unblocking the global AI control"
       );

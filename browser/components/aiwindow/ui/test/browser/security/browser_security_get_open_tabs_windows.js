@@ -10,39 +10,35 @@
 // Each test opens its own window: get_open_tabs reports every open window and
 // its tabs, so a window shared between tests would change what it returns.
 describe("get_open_tabs security", () => {
-  let mockEngineManager;
+  const testWindow = useAIWindowPerTest({ engine: true });
   let win;
   let sidebarBrowser;
   let server;
 
   beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-    ({ win, sidebarBrowser } = await openAIWindowWithSidebar());
+    ({ win, sidebarBrowser } = await openAIWindowSidebar(testWindow.win));
     server = await MLTestUtils.serveSharedHTMLInTab({ browser: win.gBrowser });
   });
 
   afterEach(async () => {
-    await mockEngineManager.cleanupMocks();
-    await server?.cleanup();
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
+    if (server) {
+      await server.cleanup();
+      server = null;
     }
-    mockEngineManager = null;
-    win = null;
-    sidebarBrowser = null;
-    server = null;
   });
 
   // The model sees the sanitized url/title/lastAccessed triple, titles are
   // spotlighted and truncated, about: pages are filtered, and the security
   // flags transition.
   describe("with a second Smart Window and a classic window tab", () => {
+    const windowB = useAIWindowPerTest();
+    const testTabs = useTabs();
     let winB;
     let tabInWinB;
     let noiseTab;
 
     beforeEach(async () => {
-      winB = await openAIWindow();
+      ({ win: winB } = windowB);
       tabInWinB = await server.openTab({
         title: "Tab in AI window B",
         body: "<p>B</p>",
@@ -53,18 +49,7 @@ describe("get_open_tabs security", () => {
         body: "<p>noise</p>",
         browser: gBrowser,
       });
-    });
-
-    afterEach(async () => {
-      if (noiseTab) {
-        BrowserTestUtils.removeTab(noiseTab.tab, { skipSessionStore: true });
-      }
-      if (winB) {
-        await BrowserTestUtils.closeWindow(winB);
-      }
-      winB = null;
-      tabInWinB = null;
-      noiseTab = null;
+      testTabs.track(noiseTab.tab);
     });
 
     // getOpenTabs aggregates tabs from all AI windows only; a noise tab in the
@@ -82,7 +67,7 @@ describe("get_open_tabs security", () => {
       await SimpleTest.promiseFocus(win);
       const conversation = await startConversation(
         sidebarBrowser,
-        mockEngineManager
+        testWindow.engine
       );
       assertFreshConversation(conversation);
 
@@ -92,7 +77,7 @@ describe("get_open_tabs security", () => {
       );
       await submitSmartbar(sidebarBrowser);
       const toolMessage = await callTool(
-        mockEngineManager,
+        testWindow.engine,
         conversation,
         GET_OPEN_TABS
       );
@@ -154,15 +139,12 @@ describe("get_open_tabs security", () => {
   });
 
   describe("with classic, private and popup windows open", () => {
-    let classicTab;
+    const testTabs = useTabs();
     let privateWin;
     let popupWin;
 
     beforeEach(async () => {
-      classicTab = await BrowserTestUtils.openNewForegroundTab(
-        gBrowser,
-        "about:robots"
-      );
+      await testTabs.open("about:robots");
       privateWin = await BrowserTestUtils.openNewBrowserWindow({
         private: true,
       });
@@ -174,18 +156,14 @@ describe("get_open_tabs security", () => {
     });
 
     afterEach(async () => {
-      if (classicTab) {
-        BrowserTestUtils.removeTab(classicTab, { skipSessionStore: true });
-      }
       if (popupWin) {
         await BrowserTestUtils.closeWindow(popupWin);
+        popupWin = null;
       }
       if (privateWin) {
         await BrowserTestUtils.closeWindow(privateWin);
+        privateWin = null;
       }
-      classicTab = null;
-      privateWin = null;
-      popupWin = null;
     });
 
     // get_open_tabs counts every tab the user sees in each open window,
@@ -202,14 +180,14 @@ describe("get_open_tabs security", () => {
       await SimpleTest.promiseFocus(win);
       const conversation = await startConversation(
         sidebarBrowser,
-        mockEngineManager
+        testWindow.engine
       );
       assertFreshConversation(conversation);
 
       await typeInSmartbar(sidebarBrowser, "How many tabs do I have open?");
       await submitSmartbar(sidebarBrowser);
       const toolMessage = await callTool(
-        mockEngineManager,
+        testWindow.engine,
         conversation,
         GET_OPEN_TABS
       );

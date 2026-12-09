@@ -6,13 +6,7 @@
 let chatTab;
 
 add_setup(async function () {
-  chatTab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "about:aichatcontent"
-  );
-  registerCleanupFunction(() =>
-    BrowserTestUtils.removeTab(chatTab, { skipSessionStore: true })
-  );
+  chatTab = await useTabs().open("about:aichatcontent");
 });
 
 describe("ai-chat-message", () => {
@@ -38,10 +32,16 @@ describe("ai-chat-message", () => {
 
     await SpecialPowers.spawn(browser, [], async () => {
       const el = content.document.querySelector("ai-chat-message");
-      const userDiv = await ContentTaskUtils.waitForCondition(() => {
+      const find = () => {
         const div = el.shadowRoot?.querySelector(".message-user");
         return div?.textContent.includes("Test user message") && div;
-      }, "User message should render with expected text");
+      };
+      await ContentTaskUtils.waitForMutationCondition(
+        el.shadowRoot,
+        { childList: true, subtree: true, characterData: true },
+        find
+      );
+      const userDiv = find();
 
       Assert.ok(userDiv, "User message div should exist");
       Assert.ok(
@@ -56,10 +56,16 @@ describe("ai-chat-message", () => {
 
     await SpecialPowers.spawn(browser, [], async () => {
       const el = content.document.querySelector("ai-chat-message");
-      const assistantDiv = await ContentTaskUtils.waitForCondition(() => {
+      const find = () => {
         const div = el.shadowRoot?.querySelector(".message-assistant");
         return div?.textContent.includes("Test AI response") && div;
-      }, "Assistant message should render with expected text");
+      };
+      await ContentTaskUtils.waitForMutationCondition(
+        el.shadowRoot,
+        { childList: true, subtree: true, characterData: true },
+        find
+      );
+      const assistantDiv = find();
 
       Assert.ok(assistantDiv, "Assistant message div should exist");
       Assert.ok(
@@ -74,10 +80,16 @@ describe("ai-chat-message", () => {
 
     await SpecialPowers.spawn(browser, [], async () => {
       const el = content.document.querySelector("ai-chat-message");
-      const assistantDiv = await ContentTaskUtils.waitForCondition(() => {
+      const find = () => {
         const div = el.shadowRoot?.querySelector(".message-assistant");
         return div?.querySelector("strong") && div.querySelector("em") && div;
-      }, "Markdown should produce <strong> and <em>");
+      };
+      await ContentTaskUtils.waitForMutationCondition(
+        el.shadowRoot,
+        { childList: true, subtree: true },
+        find
+      );
+      const assistantDiv = find();
 
       Assert.ok(
         assistantDiv.querySelector("strong"),
@@ -95,10 +107,16 @@ describe("ai-chat-message", () => {
 
     await SpecialPowers.spawn(browser, [], async () => {
       const el = content.document.querySelector("ai-chat-message");
-      const assistantDiv = await ContentTaskUtils.waitForCondition(() => {
+      const find = () => {
         const div = el.shadowRoot?.querySelector(".message-assistant");
         return div?.textContent.includes("not bolded") && div;
-      }, "Raw HTML text should render");
+      };
+      await ContentTaskUtils.waitForMutationCondition(
+        el.shadowRoot,
+        { childList: true, subtree: true, characterData: true },
+        find
+      );
+      const assistantDiv = find();
 
       Assert.ok(
         !assistantDiv.querySelector("b"),
@@ -120,14 +138,20 @@ describe("ai-chat-message", () => {
 
     await SpecialPowers.spawn(browser, [], async () => {
       const el = content.document.querySelector("ai-chat-message");
-      const msg = await ContentTaskUtils.waitForCondition(() => {
+      const find = () => {
         const message = el.shadowRoot?.querySelector(".message-user");
         return (
           (message?.querySelector("smartwindow-chip") ||
             message?.querySelector('a[href^="mention:"]')) &&
           message
         );
-      }, "Expected a chip or a mention anchor");
+      };
+      await ContentTaskUtils.waitForMutationCondition(
+        el.shadowRoot,
+        { childList: true, subtree: true, attributes: true },
+        find
+      );
+      const msg = find();
       info("message-user HTML: " + msg.innerHTML);
       const chip = msg.querySelector("smartwindow-chip");
       const mentionAnchor = msg.querySelector('a[href^="mention:"]');
@@ -353,12 +377,13 @@ describe("ai-chat-message", () => {
       const stream = async (message, marker) => {
         el.wrappedJSObject.message = message;
         el.setAttribute("message", message);
-        await ContentTaskUtils.waitForCondition(
+        await ContentTaskUtils.waitForMutationCondition(
+          el.shadowRoot,
+          { childList: true, subtree: true, characterData: true },
           () =>
             el.shadowRoot
               .querySelector(".message-assistant")
-              ?.textContent.includes(marker),
-          `streamed render should include "${marker}"`
+              ?.textContent.includes(marker)
         );
       };
       await stream(`${base}Tail`, "Tail");
@@ -394,9 +419,10 @@ describe("ai-chat-message", () => {
     await setChatMessage(browser, "assistant", "| A | B |");
     await SpecialPowers.spawn(browser, [], async () => {
       const el = content.document.querySelector("ai-chat-message");
-      await ContentTaskUtils.waitForCondition(
-        () => el.shadowRoot?.querySelector(".message-assistant p"),
-        "a header-only table row renders as a paragraph first"
+      await ContentTaskUtils.waitForMutationCondition(
+        el.shadowRoot,
+        { childList: true, subtree: true },
+        () => el.shadowRoot?.querySelector(".message-assistant p")
       );
     });
 
@@ -408,12 +434,15 @@ describe("ai-chat-message", () => {
 
     await SpecialPowers.spawn(browser, [], async () => {
       const el = content.document.querySelector("ai-chat-message");
-      const msg = await ContentTaskUtils.waitForCondition(
-        () =>
-          el.shadowRoot.querySelector(".message-assistant ai-chat-table") &&
-          el.shadowRoot.querySelector(".message-assistant"),
-        "table forms once the separator row arrives"
+      const find = () =>
+        el.shadowRoot?.querySelector(".message-assistant ai-chat-table") &&
+        el.shadowRoot?.querySelector(".message-assistant");
+      await ContentTaskUtils.waitForMutationCondition(
+        el.shadowRoot,
+        { childList: true, subtree: true },
+        find
       );
+      const msg = find();
       Assert.ok(
         !msg.querySelector(":scope > p"),
         "no stale paragraph left behind after becoming a table"
@@ -425,10 +454,16 @@ describe("ai-chat-message", () => {
     await setChatMessage(browser, "assistant", "See [docs][1] now.");
     await SpecialPowers.spawn(browser, [], async () => {
       const el = content.document.querySelector("ai-chat-message");
-      const msg = await ContentTaskUtils.waitForCondition(() => {
+      const find = () => {
         const message = el.shadowRoot?.querySelector(".message-assistant");
         return message?.textContent.includes("[docs][1]") && message;
-      }, "an undefined reference renders as literal text");
+      };
+      await ContentTaskUtils.waitForMutationCondition(
+        el.shadowRoot,
+        { childList: true, subtree: true, characterData: true },
+        find
+      );
+      const msg = find();
       Assert.equal(
         msg.querySelectorAll("a[href]").length,
         0,
@@ -444,10 +479,14 @@ describe("ai-chat-message", () => {
 
     await SpecialPowers.spawn(browser, [], async () => {
       const el = content.document.querySelector("ai-chat-message");
-      const link = await ContentTaskUtils.waitForCondition(
-        () => el.shadowRoot.querySelector(".message-assistant a[href]"),
-        "earlier text becomes a link once its definition streams in"
+      const find = () =>
+        el.shadowRoot?.querySelector(".message-assistant a[href]");
+      await ContentTaskUtils.waitForMutationCondition(
+        el.shadowRoot,
+        { childList: true, subtree: true, attributes: true },
+        find
       );
+      const link = find();
       Assert.ok(
         link.getAttribute("href").startsWith("https://example.com"),
         "the link points at the streamed-in definition"
@@ -499,10 +538,16 @@ async function getRenderedMention(browser, text) {
     const el = content.document.querySelector("ai-chat-message");
     // Mentions are replaced while the message renders, so they're settled
     // once its text shows.
-    const msg = await ContentTaskUtils.waitForCondition(() => {
+    const find = () => {
       const message = el.shadowRoot?.querySelector(".message-user");
       return message?.textContent.includes(renderedText) && message;
-    }, "Wait for the user message to render");
+    };
+    await ContentTaskUtils.waitForMutationCondition(
+      el.shadowRoot,
+      { childList: true, subtree: true, characterData: true },
+      find
+    );
+    const msg = find();
     info("message-user HTML: " + msg.innerHTML);
     return {
       hasChip: !!msg.querySelector("smartwindow-chip"),
@@ -521,10 +566,13 @@ async function getRenderedMention(browser, text) {
 async function assertOnlyRealLinkRemains(browser, role) {
   await SpecialPowers.spawn(browser, [role], async messageRole => {
     const el = content.document.querySelector("ai-chat-message");
-    const msg = await ContentTaskUtils.waitForCondition(
-      () => el.shadowRoot?.querySelector(`.message-${messageRole}`),
-      `Expected .message-${messageRole}`
+    const find = () => el.shadowRoot?.querySelector(`.message-${messageRole}`);
+    await ContentTaskUtils.waitForMutationCondition(
+      el.shadowRoot,
+      { childList: true, subtree: true },
+      find
     );
+    const msg = find();
     info(`message-${messageRole} HTML: ${msg.innerHTML}`);
     const anchors = Array.from(msg.querySelectorAll("a"));
 

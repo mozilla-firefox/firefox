@@ -7,8 +7,8 @@ describe("AITab ToolUI card", () => {
   const context = useAITabToolUIWindow();
 
   it("shows an action log while the page is being created", async () => {
-    const { win, mockEngine } = context;
-    await startAITabGeneration(win, mockEngine);
+    const { win, engine } = context;
+    await startAITabGeneration(win, engine);
     const loading = await waitForAITabActionLog(
       win.gBrowser.selectedBrowser,
       "smartwindow-aitab-creating"
@@ -20,9 +20,9 @@ describe("AITab ToolUI card", () => {
   });
 
   it("shows the ready card and commits extracted page security flags when the AITab page is generated", async () => {
-    const { win, mockEngine } = context;
-    const generationRequest = await startAITabGeneration(win, mockEngine);
-    const conversation = AIWindow.getActiveConversation(win);
+    const { win, engine } = context;
+    const generationRequest = await startAITabGeneration(win, engine);
+    const conversation = getChatConversation(win.gBrowser.selectedBrowser);
     Assert.ok(
       JSON.stringify(generationRequest.request.args).includes(
         "Test page for context URL chip"
@@ -71,34 +71,31 @@ describe("AITab ToolUI card", () => {
   });
 
   it("emits only the current target from Open here", async () => {
-    const { win, mockEngine } = context;
-    const requestedAction = await clickAITabAction(win, mockEngine, 0);
+    const { win, engine } = context;
+    const requestedAction = await clickAITabAction(win, engine, 0);
     Assert.deepEqual(requestedAction, { openTarget: "current" });
   });
 
   it("emits only the new target from Open in new tab", async () => {
-    const { win, mockEngine } = context;
-    const requestedAction = await clickAITabAction(win, mockEngine, 1);
+    const { win, engine } = context;
+    const requestedAction = await clickAITabAction(win, engine, 1);
     Assert.deepEqual(requestedAction, { openTarget: "new" });
   });
 
   it("keeps the complete state after returning to the chat tab", async () => {
-    const { win, mockEngine } = context;
+    const { win, engine } = context;
     Services.fog.testResetFOG();
-    const generationRequest = await startAITabGeneration(win, mockEngine);
+    const generationRequest = await startAITabGeneration(win, engine);
     generationRequest.respond(JSON.stringify(SURFACE));
     const chatTab = win.gBrowser.selectedTab;
     await waitForAITabCardState(chatTab.linkedBrowser, STATE_CHOOSE);
     const initialTabCount = win.gBrowser.tabs.length;
 
-    await SpecialPowers.spawn(chatTab.linkedBrowser, [], async () => {
-      const aiWindow = content.document.querySelector("ai-window");
-      const chatBrowser = aiWindow.shadowRoot.querySelector("#aichat-browser");
-      await SpecialPowers.spawn(chatBrowser, [], async () => {
-        const chatContent = content.document.querySelector("ai-chat-content");
-        const card = chatContent.shadowRoot.querySelector("aitab-tool-ui");
-        card.shadowRoot.querySelectorAll("moz-button")[1].click();
-      });
+    const chatBrowser = await getAichatBrowser(chatTab.linkedBrowser);
+    await SpecialPowers.spawn(chatBrowser, [], async () => {
+      const chatContent = content.document.querySelector("ai-chat-content");
+      const card = chatContent.shadowRoot.querySelector("aitab-tool-ui");
+      card.shadowRoot.querySelectorAll("moz-button")[1].click();
     });
 
     await TestUtils.waitForCondition(
@@ -135,7 +132,7 @@ describe("AITab ToolUI card", () => {
     );
     Assert.equal(revisited[1].extra.card_state, STATE_COMPLETE);
     Assert.equal(revisited[1].extra.open_target, "new");
-    BrowserTestUtils.removeTab(newTab);
+    BrowserTestUtils.removeTab(newTab, { skipSessionStore: true });
   });
 });
 
@@ -153,27 +150,20 @@ async function clickAITabAction(win, mockEngine, buttonIndex) {
   generationRequest.respond(JSON.stringify(SURFACE));
   await waitForAITabCardState(win.gBrowser.selectedBrowser, STATE_CHOOSE);
 
-  return SpecialPowers.spawn(
-    win.gBrowser.selectedBrowser,
-    [buttonIndex],
-    async actionIndex => {
-      const aiWindow = content.document.querySelector("ai-window");
-      const chatBrowser = aiWindow.shadowRoot.querySelector("#aichat-browser");
-      return SpecialPowers.spawn(chatBrowser, [actionIndex], async index => {
-        const chatContent = content.document.querySelector("ai-chat-content");
-        const card = chatContent.shadowRoot.querySelector("aitab-tool-ui");
-        let requestedAction;
-        card.addEventListener(
-          "aitab-open-request",
-          event => {
-            event.stopImmediatePropagation();
-            requestedAction = event.detail;
-          },
-          { capture: true, once: true }
-        );
-        card.shadowRoot.querySelectorAll("moz-button")[index].click();
-        return requestedAction;
-      });
-    }
-  );
+  const chatBrowser = await getAichatBrowser(win.gBrowser.selectedBrowser);
+  return SpecialPowers.spawn(chatBrowser, [buttonIndex], async index => {
+    const chatContent = content.document.querySelector("ai-chat-content");
+    const card = chatContent.shadowRoot.querySelector("aitab-tool-ui");
+    let requestedAction;
+    card.addEventListener(
+      "aitab-open-request",
+      event => {
+        event.stopImmediatePropagation();
+        requestedAction = event.detail;
+      },
+      { capture: true, once: true }
+    );
+    card.shadowRoot.querySelectorAll("moz-button")[index].click();
+    return requestedAction;
+  });
 }

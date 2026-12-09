@@ -11,37 +11,25 @@ const { GenAI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/genai/GenAI.sys.mjs"
 );
 
-let win;
-
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.ml.chat.shortcuts.smartwindow", true],
-      ["browser.ml.chat.shortcuts.debounce", 0],
-    ],
-  });
-  win = await openSharedAIWindow();
-});
+useFilePrefs([
+  ["browser.ml.chat.shortcuts.smartwindow", true],
+  ["browser.ml.chat.shortcuts.debounce", 0],
+]);
 
 describe("Smartbar text selection", () => {
+  const page = useSharedAIWindow();
   let browser;
-  let spy;
 
-  beforeEach(async () => {
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
-  });
-
-  afterEach(() => {
-    spy?.restore();
-    spy = null;
+  beforeEach(() => {
+    browser = page.browser;
   });
 
   it("does not show the smart cursor", async () => {
     await promiseSmartbarSuggestionsOpen(browser, () =>
       typeInSmartbar(browser, "tell me a random fact")
     );
-    spy = sinon.spy(GenAI, "handleShortcutsMessage");
+    const spy = sinon.spy(GenAI, "handleShortcutsMessage");
+    onTestFinished(() => spy.restore());
 
     await SpecialPowers.spawn(browser, [], async () => {
       const smartbar = content.document.querySelector("ai-window").smartbar;
@@ -55,7 +43,7 @@ describe("Smartbar text selection", () => {
 
     await TestUtils.waitForCondition(() => spy.callCount, "shortcut");
     Assert.equal(
-      win.document.getElementById("selection-shortcut-action-panel").state,
+      page.win.document.getElementById("selection-shortcut-action-panel").state,
       "closed",
       "Smart cursor does not show for selection"
     );
