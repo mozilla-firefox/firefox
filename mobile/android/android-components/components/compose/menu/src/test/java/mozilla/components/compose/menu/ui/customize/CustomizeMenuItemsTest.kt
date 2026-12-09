@@ -1587,6 +1587,39 @@ class CustomizeMenuItemsTest {
         }
     }
 
+    @Test
+    fun `GIVEN no shown nor hidden items THEN it has no entries`() {
+        val items = CustomizeMenuItems(shown = emptyList(), hidden = emptyList(), expandedIds = emptySet())
+
+        assertTrue(items.isEmpty)
+    }
+
+    @Test
+    fun `GIVEN only items the app does not show THEN it has no entries`() {
+        val items =
+            CustomizeMenuItems(
+                shown = listOf(CustomizableMenuItem(id = "app hidden", item = null)),
+                hidden = listOf(CustomizableMenuItem(id = "other app hidden", item = null)),
+                expandedIds = emptySet(),
+            )
+
+        assertTrue(items.isEmpty)
+    }
+
+    @Test
+    fun `GIVEN only shown items THEN it has entries`() {
+        val items = CustomizeMenuItems(shown = listOf(a), hidden = emptyList(), expandedIds = emptySet())
+
+        assertFalse(items.isEmpty)
+    }
+
+    @Test
+    fun `GIVEN only hidden items THEN it has entries`() {
+        val items = CustomizeMenuItems(shown = emptyList(), hidden = listOf(a), expandedIds = emptySet())
+
+        assertFalse(items.isEmpty)
+    }
+
     private fun <T> List<T>.isSubsequenceOf(other: List<T>): Boolean {
         var index = 0
         for (element in other) {

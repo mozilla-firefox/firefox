@@ -172,6 +172,8 @@ internal data class CustomizeMenuItems(
 
     override val hiddenKeys: List<Any> = hiddenRows.map { it.key }
 
+    override val isEmpty: Boolean = shownRows.isEmpty() && hiddenRows.isEmpty()
+
     /** Index in the list of the hidden items title, after the drag bar and the rows of the shown items. */
     override val hiddenTitleIndex: Int = 1 + shownRows.size
 

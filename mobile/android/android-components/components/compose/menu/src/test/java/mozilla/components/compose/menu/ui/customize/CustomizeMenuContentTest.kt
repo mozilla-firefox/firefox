@@ -134,6 +134,47 @@ class CustomizeMenuContentTest {
     }
 
     @Test
+    fun `GIVEN no sections yet THEN the hidden sections title, the hide section area and the button to reset the menu are not shown`() {
+        setContent(menuState(shown = emptyList(), isCustomized = true))
+
+        composeTestRule.onNodeWithText(hiddenSectionsTitle).assertDoesNotExist()
+        composeTestRule.onNodeWithText(dragToHide).assertDoesNotExist()
+        composeTestRule.onNodeWithText(resetToDefault).assertDoesNotExist()
+    }
+
+    @Test
+    fun `WHEN the sections arrive THEN they are shown above the hide section area and the button to reset the menu`() {
+        val store = setContent(menuState(shown = emptyList(), isCustomized = true))
+
+        composeTestRule.runOnIdle {
+            store.dispatch(
+                CustomizableMenuAction.Update(
+                    items = listOf(row("Shown")),
+                    mandatoryGroupIds = emptySet(),
+                    hiddenGroupIds = emptySet(),
+                    isCustomized = true,
+                )
+            )
+        }
+        composeTestRule.waitForIdle()
+
+        val shownBounds = sectionText("Shown").getUnclippedBoundsInRoot()
+        val dragToHideBounds = composeTestRule.onNodeWithText(dragToHide).getUnclippedBoundsInRoot()
+        val resetBounds = composeTestRule.onNodeWithText(resetToDefault).getUnclippedBoundsInRoot()
+        assertTrue(shownBounds.bottom <= dragToHideBounds.top)
+        assertTrue(dragToHideBounds.bottom <= resetBounds.top)
+    }
+
+    @Test
+    fun `GIVEN only hidden sections THEN they are shown below the hidden sections title`() {
+        setContent(menuState(shown = emptyList(), hidden = listOf(row("Hidden"))))
+
+        val hiddenTitleBounds = composeTestRule.onNodeWithText(hiddenSectionsTitle).getUnclippedBoundsInRoot()
+        val hiddenBounds = sectionText("Hidden").getUnclippedBoundsInRoot()
+        assertTrue(hiddenTitleBounds.bottom <= hiddenBounds.top)
+    }
+
+    @Test
     fun `GIVEN more sections than fit on the screen WHEN scrolling to the last one THEN it is shown`() {
         setContent(menuState(shown = List(10) { row("Shown $it") }, hidden = List(10) { row("Hidden $it") }))
 

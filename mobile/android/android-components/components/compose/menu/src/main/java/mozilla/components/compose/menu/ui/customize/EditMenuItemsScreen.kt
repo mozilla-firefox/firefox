@@ -94,55 +94,57 @@ private fun EditMenuItemsList(
     val onShowActions = remember { { id: String -> actionsItemId.value = id } }
     val actions = rememberEditMenuItemsActions(store, menuItems, dragState, announcer, onShowActions)
 
-    LazyColumn(
-        modifier =
-            Modifier.fillMaxSize()
-                .onGloballyPositioned(dragState.interactionState::updateListLayoutCoordinates)
-                .semantics { collectionInfo = CollectionInfo(rowCount = -1, columnCount = 1) },
-        state = dragState.listState,
-        userScrollEnabled = !dragState.isDragging,
-        contentPadding =
-            PaddingValues.Absolute(
-                left = leftPadding,
-                right = rightPadding,
-                bottom = AcornTheme.layout.space.static300,
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        item(key = DRAG_BAR) {
-            CustomizeMenuDragBar(
-                text = stringResource(R.string.mozac_menu_customize_drag_items_to_reorder),
-                onPreviewClick = { store.dispatch(PreviewClicked) },
-            )
-        }
-
-        editMenuItemRows(menuItems.shownRows, firstIndex = 1, dragState, itemSpacing, actions, actionsItemId.value)
-
-        item(key = HIDDEN_TITLE) {
-            HiddenSectionsItem(
-                title = stringResource(R.string.mozac_menu_customize_hidden_items),
-                dragState = dragState,
-                itemSpacing = itemSpacing,
-            )
-        }
-
-        if (!dragState.hasHiddenItems) {
-            item(key = DROP_AREA) {
-                DropAreaItem(
-                    text = stringResource(R.string.mozac_menu_customize_drag_items_to_hide),
-                    dragState = dragState,
+    if (!menuItems.isEmpty) {
+        LazyColumn(
+            modifier =
+                Modifier.fillMaxSize()
+                    .onGloballyPositioned(dragState.interactionState::updateListLayoutCoordinates)
+                    .semantics { collectionInfo = CollectionInfo(rowCount = -1, columnCount = 1) },
+            state = dragState.listState,
+            userScrollEnabled = !dragState.isDragging,
+            contentPadding =
+                PaddingValues.Absolute(
+                    left = leftPadding,
+                    right = rightPadding,
+                    bottom = AcornTheme.layout.space.static300,
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            item(key = DRAG_BAR) {
+                CustomizeMenuDragBar(
+                    text = stringResource(R.string.mozac_menu_customize_drag_items_to_reorder),
+                    onPreviewClick = { store.dispatch(PreviewClicked) },
                 )
             }
-        }
 
-        editMenuItemRows(
-            menuItems.hiddenRows,
-            dragState.firstHiddenIndex,
-            dragState,
-            itemSpacing,
-            actions,
-            actionsItemId.value,
-        )
+            editMenuItemRows(menuItems.shownRows, firstIndex = 1, dragState, itemSpacing, actions, actionsItemId.value)
+
+            item(key = HIDDEN_TITLE) {
+                HiddenSectionsItem(
+                    title = stringResource(R.string.mozac_menu_customize_hidden_items),
+                    dragState = dragState,
+                    itemSpacing = itemSpacing,
+                )
+            }
+
+            if (!dragState.hasHiddenItems) {
+                item(key = DROP_AREA) {
+                    DropAreaItem(
+                        text = stringResource(R.string.mozac_menu_customize_drag_items_to_hide),
+                        dragState = dragState,
+                    )
+                }
+            }
+
+            editMenuItemRows(
+                menuItems.hiddenRows,
+                dragState.firstHiddenIndex,
+                dragState,
+                itemSpacing,
+                actions,
+                actionsItemId.value,
+            )
+        }
     }
 
     EditMenuItemActionsSheetOf(

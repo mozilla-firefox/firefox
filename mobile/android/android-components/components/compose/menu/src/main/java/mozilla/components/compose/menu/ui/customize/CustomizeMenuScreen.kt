@@ -141,70 +141,75 @@ private fun CustomizeMenuList(
         announcer.announce(moveAnnouncement)
     }
 
-    LazyColumn(
-        modifier =
-            Modifier.fillMaxSize()
-                .onGloballyPositioned(dragState.interactionState::updateListLayoutCoordinates)
-                // Not all items are menu sections so avoid having them all counted and read to the user.
-                // Each section tells separately of its position among the shown ones.
-                .semantics { collectionInfo = CollectionInfo(rowCount = -1, columnCount = 1) },
-        state = listState,
-        userScrollEnabled = !dragState.isDragging,
-        contentPadding =
-            PaddingValues.Absolute(
-                left = leftPadding,
-                right = rightPadding,
-                bottom = AcornTheme.layout.space.static300,
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        item(key = DRAG_BAR) { DragBarItem(onPreviewClick = { store.dispatch(PreviewClicked) }) }
+    if (!dragState.items.isEmpty) {
+        LazyColumn(
+            modifier =
+                Modifier.fillMaxSize()
+                    .onGloballyPositioned(dragState.interactionState::updateListLayoutCoordinates)
+                    // Not all items are menu sections so avoid having them all counted and read to the user.
+                    // Each section tells separately of its position among the shown ones.
+                    .semantics { collectionInfo = CollectionInfo(rowCount = -1, columnCount = 1) },
+            state = listState,
+            userScrollEnabled = !dragState.isDragging,
+            contentPadding =
+                PaddingValues.Absolute(
+                    left = leftPadding,
+                    right = rightPadding,
+                    bottom = AcornTheme.layout.space.static300,
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            item(key = DRAG_BAR) { DragBarItem(onPreviewClick = { store.dispatch(PreviewClicked) }) }
 
-        customizeMenuGroups(
-            menuGroups = dragState.items.shown,
-            dragState = dragState,
-            firstIndex = 1,
-            itemSpacing = itemSpacing,
-            onMove = onMove,
-            highlightedGroupId = actionsGroupId,
-            onShowActions = { actionsGroupId = it },
-            editAction = { id ->
-                { store.dispatch(EditGroupItemsClicked(id)) }.takeIf { id in menuState.editableGroupIds }
-            },
-        )
-
-        item(key = HIDDEN_TITLE) {
-            HiddenSectionsItem(
-                title = stringResource(R.string.mozac_menu_customize_hidden_sections),
+            customizeMenuGroups(
+                menuGroups = dragState.items.shown,
                 dragState = dragState,
+                firstIndex = 1,
                 itemSpacing = itemSpacing,
+                onMove = onMove,
+                highlightedGroupId = actionsGroupId,
+                onShowActions = { actionsGroupId = it },
+                editAction = { id ->
+                    { store.dispatch(EditGroupItemsClicked(id)) }.takeIf { id in menuState.editableGroupIds }
+                },
             )
-        }
 
-        if (!dragState.hasHiddenItems) {
-            item(key = DROP_AREA) {
-                DropAreaItem(text = stringResource(R.string.mozac_menu_customize_drag_to_hide), dragState = dragState)
-            }
-        }
-
-        customizeMenuGroups(
-            menuGroups = dragState.items.hidden,
-            dragState = dragState,
-            firstIndex = dragState.firstHiddenIndex,
-            itemSpacing = itemSpacing,
-            onMove = onMove,
-            highlightedGroupId = actionsGroupId,
-            onShowActions = { actionsGroupId = it },
-            isHidden = true,
-        )
-
-        if (menuState.isCustomized) {
-            item(key = RESET_BUTTON) {
-                ResetButtonItem(
+            item(key = HIDDEN_TITLE) {
+                HiddenSectionsItem(
+                    title = stringResource(R.string.mozac_menu_customize_hidden_sections),
                     dragState = dragState,
                     itemSpacing = itemSpacing,
-                    onClick = onResetToDefaultClick,
                 )
+            }
+
+            if (!dragState.hasHiddenItems) {
+                item(key = DROP_AREA) {
+                    DropAreaItem(
+                        text = stringResource(R.string.mozac_menu_customize_drag_to_hide),
+                        dragState = dragState,
+                    )
+                }
+            }
+
+            customizeMenuGroups(
+                menuGroups = dragState.items.hidden,
+                dragState = dragState,
+                firstIndex = dragState.firstHiddenIndex,
+                itemSpacing = itemSpacing,
+                onMove = onMove,
+                highlightedGroupId = actionsGroupId,
+                onShowActions = { actionsGroupId = it },
+                isHidden = true,
+            )
+
+            if (menuState.isCustomized) {
+                item(key = RESET_BUTTON) {
+                    ResetButtonItem(
+                        dragState = dragState,
+                        itemSpacing = itemSpacing,
+                        onClick = onResetToDefaultClick,
+                    )
+                }
             }
         }
     }

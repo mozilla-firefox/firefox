@@ -35,6 +35,10 @@ class MenuBuilder(
     val menuStructure: Flow<List<MenuItemsGroup>> =
         itemsFromProviders().map { items -> configuration.toGroups(items) }.distinctUntilChanged()
 
+    /** The menu to show right now, as [menuStructure] first emits it, without waiting for a coroutine. */
+    val currentMenuStructure: List<MenuItemsGroup>
+        get() = configuration.toGroups(registry.providers.mapValues { (_, provider) -> provider.itemsFlow.value })
+
     /**
      * What the feature owning each configured item currently offers for it, keyed by [FenixMenuItem.id] and re-emitted
      * whenever any one of them changes. An item that should not be shown for now is offered as an empty list, meaning

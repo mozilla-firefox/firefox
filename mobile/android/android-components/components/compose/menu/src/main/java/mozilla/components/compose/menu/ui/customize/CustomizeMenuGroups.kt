@@ -34,6 +34,8 @@ internal data class CustomizeMenuGroups(
 ) : HideableListItems {
     override val hiddenKeys: List<Any> = hidden.map { it.id }
 
+    override val isEmpty: Boolean = shown.isEmpty() && hidden.isEmpty()
+
     /** Index in the list of the hidden sections title, after the drag bar and the shown groups. */
     override val hiddenTitleIndex: Int
         get() = 1 + shown.size

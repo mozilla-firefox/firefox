@@ -209,6 +209,92 @@ class MenuBuilderTest {
             )
         }
 
+    @Test
+    fun `WHEN a provider offers an item THEN the current menu shows it in the section it is configured in`() {
+        val builder = createSingleSectionMenuBuilder(Row, providing = readerViewItem)
+
+        assertEquals(
+            listOf(MenuItemsGroup.Row(id = MENU_GROUP_ID, items = listOf(readerViewItem))),
+            builder.currentMenuStructure,
+        )
+    }
+
+    @Test
+    fun `GIVEN a provider offers no items WHEN building the current menu THEN don't show the section it would be in`() {
+        val builder = createSingleSectionMenuBuilder(Row, providing = null)
+
+        assertTrue(builder.currentMenuStructure.isEmpty())
+    }
+
+    @Test
+    fun `WHEN an item changes THEN the current menu has it`() {
+        val provided = MutableStateFlow<List<MenuItem>>(emptyList())
+        val builder =
+            createMenuBuilder(
+                resolver = { FakeMenuItemProvider(provided) },
+                configuration = sectionOf(Row),
+            )
+
+        assertTrue(builder.currentMenuStructure.isEmpty())
+
+        provided.value = listOf(readerViewItem)
+
+        assertEquals(listOf(readerViewItem), builder.currentMenuStructure.single().items)
+    }
+
+    @Test
+    fun `GIVEN an item expanding to others WHEN building the current menu THEN show inside it what their providers offer`() {
+        val builder = createExpandingMenuBuilder(expandingTo = MutableStateFlow(listOf(findInPageItem)))
+
+        val shown = builder.currentMenuStructure.single().items.single()
+
+        assertEquals(moreItem.copy(subMenuItems = listOf(findInPageItem)), shown)
+    }
+
+    @Test
+    fun `GIVEN nothing is offered for what an item expands to WHEN building the current menu THEN don't show the item`() {
+        val builder = createExpandingMenuBuilder(expandingTo = MutableStateFlow(emptyList()))
+
+        assertTrue(builder.currentMenuStructure.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a configuration other than the registry's WHEN building the current menu THEN build only its sections`() {
+        val registry =
+            MenuItemsRegistry(
+                configuration = sectionOf(Row),
+                resolver = { FakeMenuItemProvider(MutableStateFlow(listOf(readerViewItem))) },
+            )
+        val configuration =
+            listOf(
+                MenuSectionConfiguration(
+                    id = "other",
+                    presentationMode = Grid,
+                    items = listOf(CustomizeReaderView),
+                )
+            )
+
+        val builder = MenuBuilder(registry, configuration)
+
+        assertEquals(
+            listOf(MenuItemsGroup.Grid(id = "other", items = listOf(readerViewItem))),
+            builder.currentMenuStructure,
+        )
+    }
+
+    @Test
+    fun `WHEN building the default menu THEN the current menu is the one the menu structure first shows`() = runTest {
+        val configuration =
+            BrowserMenuConfiguration.customizableSections(isToolbarAtBottom = false, isExpandedToolbarEnabled = false)
+        val builder =
+            createMenuBuilder(
+                resolver = { FakeMenuItemProvider(MutableStateFlow(listOf(readerViewItem))) },
+                configuration = configuration,
+            )
+
+        assertEquals(builder.menuStructure.first(), builder.currentMenuStructure)
+    }
+
     private suspend fun buildBrowserMenu(
         configuration: List<MenuSectionConfiguration>,
         notOffering: Set<FenixMenuItem>,

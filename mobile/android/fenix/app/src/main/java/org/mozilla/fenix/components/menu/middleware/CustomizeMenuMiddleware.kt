@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import mozilla.components.compose.menu.data.MenuItemsGroup
 import mozilla.components.compose.menu.store.CustomizableMenuAction
 import mozilla.components.compose.menu.store.CustomizableMenuAction.AttemptedRemovalOfMandatorySection
 import mozilla.components.compose.menu.store.CustomizableMenuAction.BackPressed
@@ -114,19 +115,40 @@ class CustomizeMenuMiddleware(
         }
     }
 
-    private fun showInitialMenuStructure(store: Store<CustomizableMenuState, CustomizableMenuAction>) = scope.launch {
-        val customization = repository.customizedMenuInfo.filterNotNull().first()
-        val sectionsCustomization = repository.customizedSectionsInfo.filterNotNull().first()
-        dispatchMenuStructure(store, customization, sectionsCustomization)
+    private fun showInitialMenuStructure(store: Store<CustomizableMenuState, CustomizableMenuAction>) {
+        val customization = repository.customizedMenuInfo.value
+        val sectionsCustomization = repository.customizedSectionsInfo.value
+        if (customization != null && sectionsCustomization != null) {
+            dispatchMenuStructure(
+                store,
+                customization,
+                sectionsCustomization,
+                menuBuilderFor(sectionsCustomization).currentMenuStructure,
+            )
+        } else {
+            scope.launch {
+                val loadedCustomization = repository.customizedMenuInfo.filterNotNull().first()
+                val loadedSectionsCustomization = repository.customizedSectionsInfo.filterNotNull().first()
+                dispatchMenuStructure(
+                    store,
+                    loadedCustomization,
+                    loadedSectionsCustomization,
+                    menuBuilderFor(loadedSectionsCustomization).menuStructure.first(),
+                )
+            }
+        }
     }
 
-    private suspend fun dispatchMenuStructure(
+    private fun menuBuilderFor(sectionsCustomization: Map<String, CustomizedSectionInfo>) =
+        MenuBuilder(registry, BrowserMenuConfiguration.allSections(sectionsCustomization))
+
+    private fun dispatchMenuStructure(
         store: Store<CustomizableMenuState, CustomizableMenuAction>,
         customization: CustomizedMenuInfo,
         sectionsCustomization: Map<String, CustomizedSectionInfo>,
+        menuStructure: List<MenuItemsGroup>,
     ) {
-        val sections = BrowserMenuConfiguration.allSections(sectionsCustomization)
-        val groups = MenuBuilder(registry, sections).menuStructure.first().associateBy { it.id }
+        val groups = menuStructure.associateBy { it.id }
         val shownSections =
             BrowserMenuConfiguration.customizableSections(isToolbarAtBottom, isExpandedToolbarEnabled, customization)
         val hiddenSections = BrowserMenuConfiguration.hiddenSections(customization)
@@ -161,6 +183,6 @@ class CustomizeMenuMiddleware(
         repository.reset()
 
         val defaultInfo = BrowserMenuConfiguration.defaultMenuInfo(isToolbarAtBottom, isExpandedToolbarEnabled)
-        dispatchMenuStructure(store, defaultInfo, emptyMap())
+        dispatchMenuStructure(store, defaultInfo, emptyMap(), menuBuilderFor(emptyMap()).menuStructure.first())
     }
 }

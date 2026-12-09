@@ -99,6 +99,40 @@ class EditMenuItemsContentTest {
     }
 
     @Test
+    fun `GIVEN no items yet THEN the drag bar, the hidden items title and the area to hide items are not shown`() {
+        setContent(CustomizableMenuItemsState())
+
+        composeTestRule.onNodeWithText(dragToReorder).assertDoesNotExist()
+        composeTestRule.onNodeWithText(hiddenItemsTitle).assertDoesNotExist()
+        composeTestRule.onNodeWithText(dragToHide).assertDoesNotExist()
+    }
+
+    @Test
+    fun `WHEN the items arrive THEN they are shown below the drag bar and above the area to hide items`() {
+        val store = setContent(CustomizableMenuItemsState())
+
+        composeTestRule.runOnIdle {
+            store.dispatch(CustomizableMenuItemsAction.Update(items = listOf(item("Shown")), hiddenItems = emptyList()))
+        }
+        composeTestRule.waitForIdle()
+
+        val dragBarBounds = composeTestRule.onNodeWithText(dragToReorder).getUnclippedBoundsInRoot()
+        val shownBounds = rowOf("Shown").getUnclippedBoundsInRoot()
+        val dragToHideBounds = composeTestRule.onNodeWithText(dragToHide).getUnclippedBoundsInRoot()
+        assertTrue(dragBarBounds.bottom <= shownBounds.top)
+        assertTrue(shownBounds.bottom <= dragToHideBounds.top)
+    }
+
+    @Test
+    fun `GIVEN only hidden items THEN they are shown below the hidden items title`() {
+        setContent(CustomizableMenuItemsState(hiddenItems = listOf(item("Hidden"))))
+
+        val titleBounds = composeTestRule.onNodeWithText(hiddenItemsTitle).getUnclippedBoundsInRoot()
+        val hiddenBounds = rowOf("Hidden").getUnclippedBoundsInRoot()
+        assertTrue(titleBounds.bottom <= hiddenBounds.top)
+    }
+
+    @Test
     fun `GIVEN an item the app does not show THEN it is not shown`() {
         setContent(
             CustomizableMenuItemsState(

@@ -7,6 +7,8 @@ package mozilla.components.compose.menu.ui.customize
 import mozilla.components.compose.menu.data.MenuItemsGroup
 import mozilla.components.compose.menu.ui.customize.CustomizeMenuItemKey.HIDDEN_TITLE
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CustomizeMenuGroupsTest {
@@ -133,6 +135,21 @@ class CustomizeMenuGroupsTest {
     @Test
     fun `WHEN a group is moved next to an item which is not a group THEN nothing changes`() {
         assertEquals(groups, groups.moveGroup(sourceId = "a", targetKey = "unknown", placeAfter = false))
+    }
+
+    @Test
+    fun `GIVEN no shown nor hidden groups THEN it has no entries`() {
+        assertTrue(CustomizeMenuGroups(shown = emptyList(), hidden = emptyList()).isEmpty)
+    }
+
+    @Test
+    fun `GIVEN only shown groups THEN it has entries`() {
+        assertFalse(CustomizeMenuGroups(shown = groups("a"), hidden = emptyList()).isEmpty)
+    }
+
+    @Test
+    fun `GIVEN only hidden groups THEN it has entries`() {
+        assertFalse(CustomizeMenuGroups(shown = emptyList(), hidden = groups("a")).isEmpty)
     }
 
     private fun groups(vararg ids: String) = ids.map { MenuItemsGroup.Row(id = it, items = emptyList()) }
