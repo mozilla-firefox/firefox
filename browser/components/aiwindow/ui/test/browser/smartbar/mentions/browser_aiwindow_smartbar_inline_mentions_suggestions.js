@@ -9,19 +9,17 @@
 
 "use strict";
 
-let win;
-
 add_setup(async function () {
   await stubMentionSearch();
-  win = await openSharedAIWindow();
 });
 
 describe("Smartbar suggestions with mentions", () => {
+  const page = useSharedAIWindow();
   let browser;
 
   beforeEach(async () => {
-    await openOnlySmartbarTab(win);
-    browser = win.gBrowser.selectedBrowser;
+    browser = page.browser;
+    await waitForSmartbarEditor(browser);
   });
 
   it("closes the suggestions view when the mentions panel opens", async () => {
@@ -31,7 +29,7 @@ describe("Smartbar suggestions with mentions", () => {
 
     await typeInSmartbar(browser, " @");
 
-    await waitForMentionsOpen(browser);
+    await waitForPanelOpen(browser);
     await promiseSmartbarSuggestionsClose(browser);
     Assert.ok(
       !(await isSmartbarSuggestionsOpen(browser)),
@@ -41,7 +39,7 @@ describe("Smartbar suggestions with mentions", () => {
 
   it("reopens the suggestions view once the @ trigger is removed", async () => {
     await typeInSmartbar(browser, "test @");
-    await waitForMentionsOpen(browser);
+    await waitForPanelOpen(browser);
     await promiseSmartbarSuggestionsClose(browser);
 
     await promiseSmartbarSuggestionsOpen(browser, () =>
@@ -68,7 +66,7 @@ describe("Smartbar suggestions with mentions", () => {
 
   it("shows the suggestions view once the inline mention is removed", async () => {
     await typeInSmartbar(browser, "test @");
-    await waitForMentionsOpen(browser);
+    await waitForPanelOpen(browser);
     await selectFirstMentionPanelItem(browser);
     await waitForMentionInserted(browser);
     // Deletes the space inserted after the mention.

@@ -3,7 +3,7 @@
 
 "use strict";
 
-const { ChatStore, ChatConversation } = ChromeUtils.importESModule(
+const { ChatConversation } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
 );
 

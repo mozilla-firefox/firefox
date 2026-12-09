@@ -14,10 +14,6 @@ ChromeUtils.defineESModuleGetters(this, {
   PanelTestProvider: "resource:///modules/asrouter/PanelTestProvider.sys.mjs",
 });
 
-const { MockEngineManager } = ChromeUtils.importESModule(
-  "resource://testing-common/AIWindowTestUtils.sys.mjs"
-);
-
 const MESSAGE_ID = "SMARTWINDOW_AITAB_SPLITVIEW_TEST";
 const CALLOUT_SELECTOR = `#feature-callout:not(.hidden) .${MESSAGE_ID}_SCREEN`;
 const PROMPT =
@@ -25,30 +21,19 @@ const PROMPT =
 
 let win;
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.smartwindow.aitab.enabled", true],
-      ["browser.smartwindow.sidebar.openByDefault", false],
-      ["browser.tabs.splitView.enabled", true],
-    ],
-  });
-  win = await withMockedEngines(openSharedAIWindow);
-});
+useFilePrefs([
+  ["browser.smartwindow.aitab.enabled", true],
+  ["browser.smartwindow.sidebar.openByDefault", false],
+  ["browser.tabs.splitView.enabled", true],
+]);
 
 describe("AI Tab feature callout", () => {
-  let restoreSignIn;
-  let mockEngineManager;
+  const page = useSharedAIWindow({ engine: true });
   let featureCallout;
 
   beforeEach(async () => {
-    restoreSignIn = skipSignIn();
-    mockEngineManager = new MockEngineManager();
-    await openOnlyAIWindowTab(win);
-    await promiseNavigateAndLoad(
-      win.gBrowser.selectedBrowser,
-      "https://example.com/"
-    );
+    win = page.win;
+    await promiseNavigateAndLoad(page.browser, "https://example.com/");
   });
 
   afterEach(async () => {
@@ -60,10 +45,6 @@ describe("AI Tab feature callout", () => {
       AIWindowUI.closeSidebar(win);
       await waitForSidebarClosed(win);
     }
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
-    restoreSignIn?.();
-    restoreSignIn = null;
   });
 
   describe("anchor", () => {
@@ -149,7 +130,7 @@ describe("AI Tab feature callout", () => {
         "The request is attributed to the messaging system"
       );
       Assert.equal(win.gBrowser.tabs.length, tabCount, "No tab is opened");
-      const { respond } = await mockEngineManager.captureRequest({
+      const { respond } = await page.engine.captureRequest({
         purpose: "chat",
       });
       respond("Mock AI Tab reply.");
@@ -170,7 +151,7 @@ describe("AI Tab feature callout", () => {
         "The user turn is the message prompt alone"
       );
       Assert.equal(win.gBrowser.tabs.length, tabCount, "No tab is opened");
-      const { respond } = await mockEngineManager.captureRequest({
+      const { respond } = await page.engine.captureRequest({
         purpose: "chat",
       });
       respond("Mock AI Tab reply.");
@@ -197,10 +178,7 @@ async function showCallout() {
     theme: { preset: "chrome" },
   });
   await callout.showFeatureCallout(await getTestMessage());
-  await TestUtils.waitForCondition(
-    () => win.document.querySelector(CALLOUT_SELECTOR),
-    "The AI Tab callout is showing"
-  );
+  await waitForCallout(true, "The AI Tab callout is showing");
   return callout;
 }
 
@@ -209,9 +187,26 @@ async function showCallout() {
  */
 async function endCallout(callout) {
   callout.endTour(true);
-  await TestUtils.waitForCondition(
-    () => !win.document.querySelector(CALLOUT_SELECTOR),
-    "The AI Tab callout is gone"
+  await waitForCallout(false, "The AI Tab callout is gone");
+}
+
+/**
+ * Waits for the callout to show or to go.
+ *
+ * @param {boolean} shown - Whether to wait for it to show.
+ * @param {string} msg
+ */
+function waitForCallout(shown, msg) {
+  return BrowserTestUtils.waitForMutationCondition(
+    win.document.documentElement,
+    {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class"],
+    },
+    () => !!win.document.querySelector(CALLOUT_SELECTOR) == shown,
+    { msg }
   );
 }
 
@@ -237,10 +232,7 @@ function getSidebarConversation() {
  */
 async function clickPrimaryAndGetUserMessage(previousConversation) {
   win.document.querySelector(`${CALLOUT_SELECTOR} .primary`).click();
-  await TestUtils.waitForCondition(
-    () => !win.document.querySelector(CALLOUT_SELECTOR),
-    "The primary button dismisses the callout"
-  );
+  await waitForCallout(false, "The primary button dismisses the callout");
   await waitForSidebarReady(win);
   let conversation;
   await TestUtils.waitForCondition(() => {

@@ -11,25 +11,29 @@ const { FxaSignedInWatcher } = ChromeUtils.importESModule(
 );
 
 describe("SmartWindowSwitcherTelemetry", () => {
-  let sb;
   let win;
+  let newWin;
   let fxaSignedIn;
 
-  beforeEach(async () => {
-    sb = sinon.createSandbox();
+  const sb = useSandbox();
 
-    Services.fog.testResetFOG();
+  beforeEach(async () => {
     sb.stub(AuthProvider, "isSignedIn").resolves(true);
     fxaSignedIn = true;
     sb.stub(FxaSignedInWatcher, "signedIn").get(() => fxaSignedIn);
   });
 
+  useTelemetry();
+
   afterEach(async () => {
+    if (newWin) {
+      await BrowserTestUtils.closeWindow(newWin);
+      newWin = null;
+    }
     if (win) {
       await BrowserTestUtils.closeWindow(win);
       win = null;
     }
-    sb.restore();
   });
 
   describe("launch_command_invoked event", () => {
@@ -75,31 +79,26 @@ describe("SmartWindowSwitcherTelemetry", () => {
         true,
         "keyboard_shortcut"
       );
-      const newWin = await newWinPromise;
+      newWin = await newWinPromise;
 
-      try {
-        Assert.ok(launched, "Smart Window was launched");
+      Assert.ok(launched, "Smart Window was launched");
 
-        await TestUtils.waitForCondition(
-          () =>
-            Glean.smartWindow.launchCommandInvoked.testGetValue()?.length > 0,
-          "Wait for launch_command_invoked event"
-        );
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.launchCommandInvoked.testGetValue()?.length > 0,
+        "Wait for launch_command_invoked event"
+      );
 
-        const events = Glean.smartWindow.launchCommandInvoked.testGetValue();
-        Assert.equal(
-          events[0].extra.trigger,
-          "keyboard_shortcut",
-          "trigger is correct"
-        );
-        Assert.equal(
-          events[0].extra.new_window,
-          "true",
-          "new_window is true when opening a new window"
-        );
-      } finally {
-        await BrowserTestUtils.closeWindow(newWin);
-      }
+      const events = Glean.smartWindow.launchCommandInvoked.testGetValue();
+      Assert.equal(
+        events[0].extra.trigger,
+        "keyboard_shortcut",
+        "trigger is correct"
+      );
+      Assert.equal(
+        events[0].extra.new_window,
+        "true",
+        "new_window is true when opening a new window"
+      );
     });
 
     it("records fxa=false when the user is not signed in", async () => {
@@ -130,55 +129,58 @@ describe("SmartWindowSwitcherTelemetry", () => {
       );
     });
 
-    it("records launch_command_invoked when the first window is promoted at startup", async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [["browser.smartwindow.isDefaultWindow", true]],
+    describe("as the default window", () => {
+      usePrefs([["browser.smartwindow.isDefaultWindow", true]]);
+
+      it("records launch_command_invoked when the first window is promoted at startup", async () => {
+        sb.stub(AuthProvider, "maybeSignIn").resolves(true);
+        win = await BrowserTestUtils.openNewBrowserWindow();
+
+        await AIWindow.onFirstWindowReady(win);
+
+        await TestUtils.waitForCondition(
+          () =>
+            Glean.smartWindow.launchCommandInvoked.testGetValue()?.length > 0,
+          "Wait for launch_command_invoked event"
+        );
+
+        const events = Glean.smartWindow.launchCommandInvoked.testGetValue();
+        Assert.equal(
+          events.length,
+          1,
+          "One launch_command_invoked was recorded"
+        );
+        Assert.equal(events[0].extra.trigger, "startup", "trigger is startup");
+        Assert.equal(
+          events[0].extra.new_window,
+          "false",
+          "new_window is false when promoting the first window"
+        );
       });
-      sb.stub(AuthProvider, "maybeSignIn").resolves(true);
-      win = await BrowserTestUtils.openNewBrowserWindow();
-
-      await AIWindow.onFirstWindowReady(win);
-
-      await TestUtils.waitForCondition(
-        () => Glean.smartWindow.launchCommandInvoked.testGetValue()?.length > 0,
-        "Wait for launch_command_invoked event"
-      );
-
-      const events = Glean.smartWindow.launchCommandInvoked.testGetValue();
-      Assert.equal(events.length, 1, "One launch_command_invoked was recorded");
-      Assert.equal(events[0].extra.trigger, "startup", "trigger is startup");
-      Assert.equal(
-        events[0].extra.new_window,
-        "false",
-        "new_window is false when promoting the first window"
-      );
-
-      await SpecialPowers.popPrefEnv();
     });
 
-    it("does not record when Smart Window is blocked by AI controls", async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [["browser.ai.control.smartWindow", "blocked"]],
+    describe("with Smart Window blocked by AI controls", () => {
+      usePrefs([["browser.ai.control.smartWindow", "blocked"]]);
+
+      it("does not record when Smart Window is blocked by AI controls", async () => {
+        win = await BrowserTestUtils.openNewBrowserWindow();
+
+        const launched = await AIWindow.launchWindow(
+          win.gBrowser.selectedBrowser,
+          false,
+          "menu"
+        );
+        Assert.ok(!launched, "Smart Window was not launched");
+
+        // Yield to give any async telemetry recording a chance to occur.
+        await new Promise(resolve => Services.tm.dispatchToMainThread(resolve));
+
+        Assert.equal(
+          Glean.smartWindow.launchCommandInvoked.testGetValue() ?? null,
+          null,
+          "No launch_command_invoked event was recorded"
+        );
       });
-      win = await BrowserTestUtils.openNewBrowserWindow();
-
-      const launched = await AIWindow.launchWindow(
-        win.gBrowser.selectedBrowser,
-        false,
-        "menu"
-      );
-      Assert.ok(!launched, "Smart Window was not launched");
-
-      // Yield to give any async telemetry recording a chance to occur.
-      await new Promise(resolve => Services.tm.dispatchToMainThread(resolve));
-
-      Assert.equal(
-        Glean.smartWindow.launchCommandInvoked.testGetValue() ?? null,
-        null,
-        "No launch_command_invoked event was recorded"
-      );
-
-      await SpecialPowers.popPrefEnv();
     });
   });
 
@@ -252,31 +254,27 @@ describe("SmartWindowSwitcherTelemetry", () => {
     it("records open_window from trigger new_window", async () => {
       win = await openAIWindow();
 
-      const newWin = OpenBrowserWindow({ openerWindow: win });
-      try {
-        await TestUtils.topicObserved(
-          "browser-delayed-startup-finished",
-          subject => subject == newWin
-        );
+      newWin = OpenBrowserWindow({ openerWindow: win });
+      await TestUtils.topicObserved(
+        "browser-delayed-startup-finished",
+        subject => subject == newWin
+      );
 
-        await TestUtils.waitForCondition(
-          () =>
-            Glean.smartWindow.openWindow
-              .testGetValue()
-              ?.find(e => e.extra.trigger === "new_window"),
-          "Wait for new_window open_window event"
-        );
+      await TestUtils.waitForCondition(
+        () =>
+          Glean.smartWindow.openWindow
+            .testGetValue()
+            ?.find(e => e.extra.trigger === "new_window"),
+        "Wait for new_window open_window event"
+      );
 
-        const newWindowEvent = Glean.smartWindow.openWindow
-          .testGetValue()
-          .find(e => e.extra.trigger === "new_window");
-        Assert.ok(
-          newWindowEvent,
-          "open_window event with new_window trigger was recorded"
-        );
-      } finally {
-        await BrowserTestUtils.closeWindow(newWin);
-      }
+      const newWindowEvent = Glean.smartWindow.openWindow
+        .testGetValue()
+        .find(e => e.extra.trigger === "new_window");
+      Assert.ok(
+        newWindowEvent,
+        "open_window event with new_window trigger was recorded"
+      );
     });
 
     it("records open_window from trigger undo_close", async () => {
@@ -292,34 +290,43 @@ describe("SmartWindowSwitcherTelemetry", () => {
 
       Services.fog.testResetFOG();
 
-      let restoredWin;
-      try {
-        restoredWin = SessionStore.undoCloseWindow(0);
-        await BrowserTestUtils.waitForEvent(restoredWin, "load");
+      newWin = SessionStore.undoCloseWindow(0);
+      await BrowserTestUtils.waitForEvent(newWin, "load");
 
-        await TestUtils.waitForCondition(
-          () => Glean.smartWindow.openWindow.testGetValue()?.length > 0,
-          "Wait for open_window event from undo close window"
-        );
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.openWindow.testGetValue()?.length > 0,
+        "Wait for open_window event from undo close window"
+      );
 
-        const events = Glean.smartWindow.openWindow.testGetValue();
-        Assert.equal(events?.length, 1, "One open_window event was recorded");
-        Assert.equal(
-          events[0].extra.trigger,
-          "undo_close",
-          "trigger is undo_close"
-        );
-        Assert.equal(events[0].extra.fxa, "true", "fxa is correct");
-      } finally {
-        await BrowserTestUtils.closeWindow(restoredWin);
-      }
+      const events = Glean.smartWindow.openWindow.testGetValue();
+      Assert.equal(events?.length, 1, "One open_window event was recorded");
+      Assert.equal(
+        events[0].extra.trigger,
+        "undo_close",
+        "trigger is undo_close"
+      );
+      Assert.equal(events[0].extra.fxa, "true", "fxa is correct");
     });
 
-    it("records onboarding=true when firstrun has not been completed", async () => {
-      try {
+    describe("onboarding", () => {
+      let prefsPushed = false;
+
+      afterEach(async () => {
+        if (win) {
+          await BrowserTestUtils.closeWindow(win);
+          win = null;
+        }
+        if (prefsPushed) {
+          prefsPushed = false;
+          await SpecialPowers.popPrefEnv();
+        }
+      });
+
+      it("records onboarding=true when firstrun has not been completed", async () => {
         await SpecialPowers.pushPrefEnv({
           set: [["browser.smartwindow.firstrun.hasCompleted", false]],
         });
+        prefsPushed = true;
 
         win = await BrowserTestUtils.openNewBrowserWindow();
         AIWindow.toggleAIWindow(win, true, "menu");
@@ -335,16 +342,13 @@ describe("SmartWindowSwitcherTelemetry", () => {
           "true",
           "onboarding is true when firstrun has not been completed"
         );
-      } finally {
-        await SpecialPowers.popPrefEnv();
-      }
-    });
+      });
 
-    it("records onboarding=false when firstrun has been completed", async () => {
-      try {
+      it("records onboarding=false when firstrun has been completed", async () => {
         await SpecialPowers.pushPrefEnv({
           set: [["browser.smartwindow.firstrun.hasCompleted", true]],
         });
+        prefsPushed = true;
 
         win = await BrowserTestUtils.openNewBrowserWindow();
         AIWindow.toggleAIWindow(win, true, "menu");
@@ -360,9 +364,7 @@ describe("SmartWindowSwitcherTelemetry", () => {
           "false",
           "onboarding is false when firstrun has been completed"
         );
-      } finally {
-        await SpecialPowers.popPrefEnv();
-      }
+      });
     });
   });
 
@@ -393,9 +395,12 @@ describe("SmartWindowSwitcherTelemetry", () => {
 
     it("records non-zero duration_ms after the window is active", async () => {
       win = await openAIWindow();
+      const openedAt = Date.now();
 
-      // Yield to let some time pass since the window became active.
-      await new Promise(resolve => win.setTimeout(resolve, 5));
+      await TestUtils.waitForCondition(
+        () => Date.now() > openedAt,
+        "Wait for the clock to pass the window's activation time"
+      );
 
       AIWindow.toggleAIWindow(win, false);
 
@@ -482,30 +487,20 @@ describe("SmartWindowSwitcherTelemetry", () => {
       SmartWindowTelemetry.lastUriLoadTimestamp = 0;
     });
 
-    afterEach(async () => {
-      // Popping the model choice while the window is open can leak it.
-      if (win) {
-        await BrowserTestUtils.closeWindow(win);
-        win = null;
-      }
-      await SpecialPowers.popPrefEnv();
+    const smartWindow = useAIWindowPerTest({
+      prefs: [["browser.smartwindow.firstrun.modelChoice", "1"]],
     });
 
     it("records uri_load from location change", async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [["browser.smartwindow.firstrun.modelChoice", "1"]],
-      });
       const expectedModel = await modelFor("1");
+      const { browser } = smartWindow;
 
-      win = await openAIWindow();
-      const browser = win.gBrowser.selectedBrowser;
-
-      win.dispatchEvent(
-        new win.CustomEvent("ai-window:opened-conversation", {
+      smartWindow.win.dispatchEvent(
+        new smartWindow.win.CustomEvent("ai-window:opened-conversation", {
           detail: {
             mode: "fullpage",
             conversationId: "test-conv-id",
-            tab: win.gBrowser.selectedTab,
+            tab: smartWindow.win.gBrowser.selectedTab,
           },
         })
       );
@@ -529,27 +524,12 @@ describe("SmartWindowSwitcherTelemetry", () => {
     });
 
     it("records uri_load from open link", async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [["browser.smartwindow.firstrun.modelChoice", "1"]],
-      });
       const expectedModel = await modelFor("1");
+      const { browser } = smartWindow;
 
-      win = await openAIWindow();
-      const browser = win.gBrowser.selectedBrowser;
+      sb.stub(smartWindow.win, "switchToTabHavingURI").returns(true);
 
-      sb.stub(win, "switchToTabHavingURI").returns(true);
-
-      const aichatBrowser = await TestUtils.waitForCondition(
-        () =>
-          browser.contentDocument
-            ?.querySelector("ai-window")
-            ?.shadowRoot?.querySelector("#aichat-browser"),
-        "Wait for aichat-browser to be created"
-      );
-
-      if (aichatBrowser.currentURI?.spec !== "about:aichatcontent") {
-        await BrowserTestUtils.browserLoaded(aichatBrowser);
-      }
+      const aichatBrowser = await getAichatBrowser(browser);
 
       await SpecialPowers.spawn(aichatBrowser, [], async () => {
         content.windowGlobalChild

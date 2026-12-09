@@ -4,31 +4,11 @@
 "use strict";
 
 describe("AIChatContent actor", () => {
-  let tab;
-
-  afterEach(() => {
-    if (tab) {
-      BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
-      tab = null;
-    }
-  });
+  const tabs = useTabs();
 
   describe("when Smart Window is enabled", () => {
-    beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [["browser.smartwindow.enabled", true]],
-      });
-    });
-
-    afterEach(async () => {
-      await SpecialPowers.popPrefEnv();
-    });
-
     it("is registered on about:aichatcontent", async () => {
-      tab = await BrowserTestUtils.openNewForegroundTab(
-        gBrowser,
-        "about:aichatcontent"
-      );
+      const tab = await tabs.open("about:aichatcontent");
 
       const actor =
         tab.linkedBrowser.browsingContext.currentWindowGlobal.getActor(
@@ -39,21 +19,10 @@ describe("AIChatContent actor", () => {
   });
 
   describe("when Smart Window is disabled", () => {
-    beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [["browser.smartwindow.enabled", false]],
-      });
-    });
-
-    afterEach(async () => {
-      await SpecialPowers.popPrefEnv();
-    });
+    usePrefs([["browser.smartwindow.enabled", false]]);
 
     it("is not available on about:aichatcontent", async () => {
-      tab = await BrowserTestUtils.openNewForegroundTab(
-        gBrowser,
-        "about:aichatcontent"
-      );
+      const tab = await tabs.open("about:aichatcontent");
 
       Assert.throws(
         () =>

@@ -12,13 +12,12 @@ const NAMING_PURPOSE = "auto-tab-grouping";
 // runs after this file loads.
 const gLlmLabelForGroup = AutoTabGroupingSuggestions._llmLabelForGroup;
 
+useFilePrefs([
+  ["browser.smartwindow.autoTabGrouping.minTabsPerGroup", 2],
+  ["browser.smartwindow.autoTabGrouping.maxGroups", 3],
+]);
+
 add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.smartwindow.autoTabGrouping.minTabsPerGroup", 2],
-      ["browser.smartwindow.autoTabGrouping.maxGroups", 3],
-    ],
-  });
   // The LLM naming call itself is NOT stubbed here, only its network boundary
   // (via MockEngineManager), so _llmLabelForGroup runs for real: prompt load,
   // title sanitization/cap, rendering, and response post-processing.
@@ -26,18 +25,8 @@ add_setup(async function () {
 });
 
 describe("Auto Tab Grouping LLM group labels", () => {
-  let mockEngine;
+  const mock = useMockEngine();
   let manager;
-
-  beforeEach(() => {
-    mockEngine = new MockEngineManager();
-  });
-
-  afterEach(async () => {
-    manager?.restore();
-    manager = null;
-    await mockEngine.cleanupMocks();
-  });
 
   it("uses the model's label for the real tab titles", async () => {
     manager = installManager({
@@ -49,7 +38,7 @@ describe("Auto Tab Grouping LLM group labels", () => {
     });
 
     const proposalsPromise = AutoTabGroupingSuggestions.buildProposals([]);
-    const { request, respond } = await mockEngine.captureRequest({
+    const { request, respond } = await mock.engine.captureRequest({
       purpose: NAMING_PURPOSE,
     });
 
@@ -93,7 +82,7 @@ describe("Auto Tab Grouping LLM group labels", () => {
 
     it("truncates an over-long label", async () => {
       const proposalsPromise = AutoTabGroupingSuggestions.buildProposals([]);
-      const { respond } = await mockEngine.captureRequest({
+      const { respond } = await mock.engine.captureRequest({
         purpose: NAMING_PURPOSE,
       });
 
@@ -114,7 +103,7 @@ describe("Auto Tab Grouping LLM group labels", () => {
 
     it("drops a group the model declines to label", async () => {
       const proposalsPromise = AutoTabGroupingSuggestions.buildProposals([]);
-      const { respond } = await mockEngine.captureRequest({
+      const { respond } = await mock.engine.captureRequest({
         purpose: NAMING_PURPOSE,
       });
 
@@ -133,7 +122,7 @@ describe("Auto Tab Grouping LLM group labels", () => {
 
     it("falls back to the on-device label when the model call fails", async () => {
       const proposalsPromise = AutoTabGroupingSuggestions.buildProposals([]);
-      const { reject } = await mockEngine.captureRequest({
+      const { reject } = await mock.engine.captureRequest({
         purpose: NAMING_PURPOSE,
       });
 
@@ -167,7 +156,7 @@ function makeTab(label, url) {
  *
  * @param {object} cluster - The one cluster to propose
  * @param {string} [onDeviceLabel] - The on-device model's label
- * @returns {{onDeviceCalls: () => number, restore: () => void}}
+ * @returns {{onDeviceCalls: () => number}}
  */
 function installManager(cluster, onDeviceLabel = "On-Device Label") {
   const original = AutoTabGroupingSuggestions._manager;
@@ -182,11 +171,9 @@ function installManager(cluster, onDeviceLabel = "On-Device Label") {
     },
   };
   AutoTabGroupingSuggestions._labelCache.clear();
-  return {
-    onDeviceCalls: () => onDeviceCalls,
-    restore() {
-      AutoTabGroupingSuggestions._manager = original;
-      AutoTabGroupingSuggestions._labelCache.clear();
-    },
-  };
+  onTestFinished(() => {
+    AutoTabGroupingSuggestions._manager = original;
+    AutoTabGroupingSuggestions._labelCache.clear();
+  });
+  return { onDeviceCalls: () => onDeviceCalls };
 }

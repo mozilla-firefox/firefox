@@ -9,9 +9,6 @@ Services.scriptloader.loadSubScript(
   this
 );
 
-const { MockEngineManager } = ChromeUtils.importESModule(
-  "resource://testing-common/AIWindowTestUtils.sys.mjs"
-);
 const TOOLBAR_PREF = "browser.smartwindow.actionsToolbar.enabled";
 const PROMPT_PREF = "browser.smartwindow.actionsToolbar.prompt";
 const CONSENT_PREF = "browser.smartwindow.tos.consentTime";
@@ -21,18 +18,14 @@ const OTHER_URL = "https://example.org/";
 const STARTER = "What is this page about";
 const STARTER_PURPOSE = "convo-starters-sidebar";
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      [TOOLBAR_PREF, true],
-      ["browser.smartwindow.actionsToolbar.actionCount", 3],
-      [CONSENT_PREF, 1],
-      [PROMPT_PREF, ""],
-      // The sidebar's own starter requests would share the mocked purpose.
-      ["browser.smartwindow.sidebar.openByDefault", false],
-    ],
-  });
-});
+useFilePrefs([
+  [TOOLBAR_PREF, true],
+  ["browser.smartwindow.actionsToolbar.actionCount", 3],
+  [CONSENT_PREF, 1],
+  [PROMPT_PREF, ""],
+  // The sidebar's own starter requests would share the mocked purpose.
+  ["browser.smartwindow.sidebar.openByDefault", false],
+]);
 
 /**
  * Opens a Smart Window, closed after the file's tests.
@@ -76,16 +69,43 @@ async function respondWithStarter(win, mockEngine) {
     purpose: STARTER_PURPOSE,
   });
   respond(STARTER);
-  const button = await TestUtils.waitForCondition(() => {
-    const found = win.document.querySelector(`#${TOOLBAR_ID} moz-button`);
-    return (
-      isToolbarShown(win) &&
-      found?.label === STARTER &&
-      !found.disabled &&
-      found
-    );
-  }, "Waiting for the starter to render");
+  const button = await waitForToolbar(
+    win,
+    () => {
+      const found = win.document.querySelector(`#${TOOLBAR_ID} moz-button`);
+      return (
+        isToolbarShown(win) &&
+        found?.label === STARTER &&
+        !found.disabled &&
+        found
+      );
+    },
+    "Waiting for the starter to render"
+  );
   return { request, button };
+}
+
+/**
+ * Waits for the toolbar's buttons or visibility to change until `condition`
+ * holds. The toolbar must already be in the window.
+ *
+ * @param {ChromeWindow} win
+ * @param {Function} condition
+ * @param {string} msg - What the wait is for.
+ * @returns {Promise<any>} The value `condition` returned.
+ */
+function waitForToolbar(win, condition, msg) {
+  return BrowserTestUtils.waitForMutationCondition(
+    win.document.getElementById(TOOLBAR_ID),
+    {
+      attributes: true,
+      attributeFilter: ["hidden", "label", "disabled"],
+      childList: true,
+      subtree: true,
+    },
+    condition,
+    { msg }
+  );
 }
 
 function toolbarLabels(win) {

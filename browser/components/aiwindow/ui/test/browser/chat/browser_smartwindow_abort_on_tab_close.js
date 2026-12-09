@@ -3,37 +3,22 @@
 
 "use strict";
 
-let win;
-
-add_setup(async function () {
-  win = await withMockedEngines(openSharedAIWindow);
-});
-
 describe("closing the tab a sidebar chat was sent from", () => {
-  let mockEngineManager;
-  let restoreSignIn;
+  const page = useSharedAIWindow({ engine: true });
   let sidebarBrowser;
   let tab;
 
   beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-    restoreSignIn = skipSignIn();
-    await openOnlyAIWindowTab(win);
-    tab = win.gBrowser.selectedTab;
-    ({ sidebarBrowser } = await openAIWindowSidebar(win));
+    tab = page.win.gBrowser.selectedTab;
+    ({ sidebarBrowser } = await page.openSidebar());
     // Keep the window alive after removing the captured tab; otherwise window
     // teardown would abort the request and mask whether the per-tab listener
     // actually fires.
-    await BrowserTestUtils.openNewForegroundTab(win.gBrowser, "about:blank");
-    win.gBrowser.selectedTab = tab;
-  });
-
-  afterEach(async () => {
-    AIWindowUI.closeSidebar(win);
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
-    restoreSignIn?.();
-    restoreSignIn = null;
+    await BrowserTestUtils.openNewForegroundTab(
+      page.win.gBrowser,
+      "about:blank"
+    );
+    page.win.gBrowser.selectedTab = tab;
   });
 
   // Closing the website tab that owns the captured browsingContext aborts the
@@ -58,7 +43,7 @@ describe("closing the tab a sidebar chat was sent from", () => {
       "Signal should be aborted after the captured tab is closed"
     );
     Assert.ok(
-      !win.closed,
+      !page.win.closed,
       "Window should remain open; abort came from the single tab close"
     );
   });

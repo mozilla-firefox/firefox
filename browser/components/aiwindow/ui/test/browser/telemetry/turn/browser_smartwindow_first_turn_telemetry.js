@@ -4,11 +4,13 @@
 "use strict";
 
 describe("First-turn completion telemetry in the full page", () => {
+  const turn = useTurnCompletion("home");
+
   it("records each turn's completion without tool use, excluding retries", async () => {
-    await testTurnCompletion("home", { useTool: false });
+    await testTurnCompletion(turn, { useTool: false });
   });
 
   it("records each turn's completion with tool use, excluding retries", async () => {
-    await testTurnCompletion("home", { useTool: true });
+    await testTurnCompletion(turn, { useTool: true });
   });
 });

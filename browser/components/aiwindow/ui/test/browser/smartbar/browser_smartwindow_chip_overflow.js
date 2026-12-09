@@ -21,12 +21,11 @@ const FIXTURE_WIDTHS = { wide: "900px", narrow: "400px" };
 let gTestBrowser = null;
 
 add_setup(async function () {
-  const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PAGE);
+  const tab = await useTabs().open(TEST_PAGE);
   gTestBrowser = tab.linkedBrowser;
   await SpecialPowers.spawn(gTestBrowser, [], async () => {
     await content.customElements.whenDefined("website-chip-container");
   });
-  registerCleanupFunction(() => BrowserTestUtils.removeTab(tab));
 });
 
 describe("Chip row overflow", () => {

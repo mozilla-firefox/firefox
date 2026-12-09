@@ -3,34 +3,24 @@
 
 "use strict";
 
-let win;
 let expectedModel;
 
 add_setup(async function () {
   expectedModel = await setupSmartbarTelemetry();
-  win = await openSharedAIWindow();
 });
 
 describe("Smartbar engagement telemetry", () => {
+  const page = useSharedAIWindow({ engine: true });
+  useTelemetry();
   let browser;
-  let sandbox;
 
-  beforeEach(async () => {
-    sandbox = sinon.createSandbox();
-    await resetTelemetry();
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
-  });
-
-  afterEach(() => {
-    sandbox.restore();
+  beforeEach(() => {
+    browser = page.browser;
   });
 
   // TODO (bug 2025792): Add tests for `extra_key`s `bounce` and `disable`.
   describe("urlbar engagement", () => {
     it("carries the Smart Window extra keys for a chat", async () => {
-      sandbox.stub(Chat, "fetchWithHistory");
-      sandbox.stub(openAIEngine, "build");
       await typeInSmartbar(browser, "tell me a joke");
 
       await submitSmartbar(browser, { action: null });

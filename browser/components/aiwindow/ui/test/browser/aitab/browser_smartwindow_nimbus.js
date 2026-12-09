@@ -27,13 +27,10 @@ describe("Smart Window Nimbus features", () => {
 
   describe("smartWindow aiTabMenus", () => {
     describe("when the menus are disabled", () => {
-      beforeEach(async () => {
-        await SpecialPowers.pushPrefEnv({ set: [[PREF_AITAB_MENUS, false]] });
-      });
+      usePrefs([[PREF_AITAB_MENUS, false]]);
 
       afterEach(async () => {
         await unenroll?.();
-        await SpecialPowers.popPrefEnv();
       });
 
       it("enables them while enrolled", async () => {
@@ -54,13 +51,10 @@ describe("Smart Window Nimbus features", () => {
     });
 
     describe("when the menus are enabled", () => {
-      beforeEach(async () => {
-        await SpecialPowers.pushPrefEnv({ set: [[PREF_AITAB_MENUS, true]] });
-      });
+      usePrefs([[PREF_AITAB_MENUS, true]]);
 
       afterEach(async () => {
         await unenroll?.();
-        await SpecialPowers.popPrefEnv();
       });
 
       it("disables them while enrolled", async () => {
@@ -123,15 +117,10 @@ describe("Smart Window Nimbus features", () => {
     });
 
     describe("when Smart Window is disabled", () => {
-      beforeEach(async () => {
-        await SpecialPowers.pushPrefEnv({
-          set: [[PREF_SMARTWINDOW_ENABLED, false]],
-        });
-      });
+      usePrefs([[PREF_SMARTWINDOW_ENABLED, false]]);
 
       afterEach(async () => {
         await unenroll?.();
-        await SpecialPowers.popPrefEnv();
       });
 
       // isDefaultWindow requires browser.smartwindow.enabled, and enrollment
@@ -149,16 +138,11 @@ describe("Smart Window Nimbus features", () => {
 
   describe("smartWindow enabled", () => {
     describe("when Smart Window is disabled", () => {
-      beforeEach(async () => {
-        await SpecialPowers.pushPrefEnv({
-          set: [[PREF_SMARTWINDOW_ENABLED, false]],
-        });
-      });
+      usePrefs([[PREF_SMARTWINDOW_ENABLED, false]]);
 
       afterEach(async () => {
         await unenroll?.();
         Services.prefs.clearUserPref(PREF_SMARTWINDOW_ENABLED);
-        await SpecialPowers.popPrefEnv();
       });
 
       it("turns on browser.smartwindow.enabled through AIWindow.onNimbusUpdate", async () => {
@@ -172,17 +156,6 @@ describe("Smart Window Nimbus features", () => {
     });
 
     describe("when Smart Window is enabled", () => {
-      beforeEach(async () => {
-        await SpecialPowers.pushPrefEnv({
-          set: [[PREF_SMARTWINDOW_ENABLED, true]],
-        });
-      });
-
-      afterEach(async () => {
-        await unenroll?.();
-        await SpecialPowers.popPrefEnv();
-      });
-
       // The pref is only ever flipped on, never off.
       it("does not turn browser.smartwindow.enabled off when false", async () => {
         unenroll = await enroll("smartWindow", { enabled: false });

@@ -3,10 +3,6 @@
 
 "use strict";
 
-const { SpecialMessageActions } = ChromeUtils.importESModule(
-  "resource://messaging-system/lib/SpecialMessageActions.sys.mjs"
-);
-
 const TITLED_PAGE_URL =
   "https://example.com/browser/browser/components/aiwindow/ui/test/browser/smartbar/test_context_url_page.html";
 
@@ -18,10 +14,9 @@ add_setup(async function () {
 });
 
 describe("Monitor panel create view", () => {
-  let sandbox;
+  const sandbox = useSandbox();
 
   beforeEach(async () => {
-    sandbox = sinon.createSandbox();
     sandbox.stub(MonitorAgent, "listMonitors").resolves([]);
     await promiseNavigateAndLoad(
       win.gBrowser.selectedBrowser,
@@ -31,7 +26,6 @@ describe("Monitor panel create view", () => {
 
   afterEach(async () => {
     await closeMonitorPanel(win);
-    sandbox.restore();
   });
 
   it("opens from the Create new task row", async () => {
@@ -139,7 +133,8 @@ describe("Monitor panel create view", () => {
       const form = await openCreateView(contents);
 
       // pageUrls is seeded a render before the chip is drawn, so wait for it.
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        form.shadowRoot,
         () => pageChips(form).length === 1,
         "Waiting for the seeded page to render as a chip"
       );

@@ -6,21 +6,15 @@
 const PASTE_TEXT = "context-menu paste text";
 const PASTE_URL = "https://example.com/";
 
-let win;
-
-add_setup(async function () {
-  win = await openSharedAIWindow();
-});
-
 describe("Smartbar text context menu", () => {
-  let sb;
+  const page = useSharedAIWindow();
+  const sb = useSandbox();
   let editor;
   let smartbar;
   let menupopup;
 
   beforeEach(async () => {
-    sb = sinon.createSandbox();
-    ({ editor, smartbar, menupopup } = await setupSmartbar(win));
+    ({ editor, smartbar, menupopup } = await setupSmartbar(page.browser));
   });
 
   afterEach(async () => {
@@ -32,7 +26,6 @@ describe("Smartbar text context menu", () => {
       menupopup.hidePopup();
       await popupHidden;
     }
-    sb.restore();
   });
 
   /**
@@ -175,14 +168,15 @@ describe("Smartbar text context menu", () => {
  * Returns the Smartbar, its multiline editor and the text context menu popup
  * for a fresh Smart Window page, with the Smartbar focused.
  *
- * @param {ChromeWindow} smartWindow
+ * @param {MozBrowser} browser - The page's browser.
  * @returns {Promise<{editor: Element, smartbar: Element, menupopup: Element}>}
  */
-async function setupSmartbar(smartWindow) {
-  const smartbar = await openOnlyAIWindowSmartbar(smartWindow);
-  const editor = await TestUtils.waitForCondition(
+async function setupSmartbar(browser) {
+  const smartbar = await waitForSmartbar(browser);
+  const editor = await waitForChange(
+    smartbar,
     () => smartbar.querySelector("moz-multiline-editor"),
-    "Wait for multiline editor"
+    "The Smartbar editor renders"
   );
 
   smartbar.focus();

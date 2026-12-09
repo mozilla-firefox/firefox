@@ -120,79 +120,77 @@ describe("Smartbar focus", () => {
         typeInSmartbar(browser, "aaaaaaaaaaaaaa")
       );
 
-      const result = await SpecialPowers.spawn(browser, [], async () => {
-        const aiWindowElement = content.document.querySelector("ai-window");
-        const smartbar = aiWindowElement.smartbar;
-        const background = smartbar.querySelector(".urlbar-background");
-        const state = () => {
-          const style = content.getComputedStyle(background);
-          return {
-            bar: {
-              style: style.outlineStyle,
-              width: style.outlineWidth,
-              color: style.outlineColor,
-            },
-            gradientBorder:
-              content.getComputedStyle(background, "::after").display != "none",
-            open: smartbar.hasAttribute("open"),
-          };
-        };
-        const hasActiveDescendant = () =>
-          smartbar.inputField.hasAttribute("aria-activedescendant");
-        const whileTyping = state();
-
-        EventUtils.synthesizeKey("KEY_ArrowDown", {}, content);
-        await ContentTaskUtils.waitForCondition(
-          hasActiveDescendant,
-          "Wait for a result to get keyboard selection"
-        );
-        const afterArrowDown = state();
-
-        EventUtils.sendString("b", content);
-        await ContentTaskUtils.waitForCondition(
-          () => !hasActiveDescendant(),
-          "Wait for typing to move the selection back to the input"
-        );
-        const afterTypingAgain = state();
-
-        smartbar.view.close();
-        await ContentTaskUtils.waitForCondition(
-          () => !smartbar.hasAttribute("open"),
-          "Wait for the view to close"
-        );
+      const { smartbar } = AIWindowUI.findAiWindow(browser);
+      const win = browser.contentWindow;
+      const background = smartbar.querySelector(".urlbar-background");
+      const state = () => {
+        const style = win.getComputedStyle(background);
         return {
-          whileTyping,
-          afterArrowDown,
-          afterTypingAgain,
-          afterClose: state(),
-          focused: smartbar.focused,
+          bar: {
+            style: style.outlineStyle,
+            width: style.outlineWidth,
+            color: style.outlineColor,
+          },
+          gradientBorder:
+            win.getComputedStyle(background, "::after").display != "none",
+          open: smartbar.hasAttribute("open"),
         };
-      });
+      };
+      const hasActiveDescendant = () =>
+        smartbar.inputField.hasAttribute("aria-activedescendant");
+      const whileTyping = state();
 
-      Assert.ok(result.whileTyping.open, "Sanity check: the view is open");
+      EventUtils.synthesizeKey("KEY_ArrowDown", {}, win);
+      await waitForAttribute(
+        smartbar.inputField,
+        "aria-activedescendant",
+        hasActiveDescendant,
+        "Wait for a result to get keyboard selection"
+      );
+      const afterArrowDown = state();
+
+      EventUtils.sendString("b", win);
+      await waitForAttribute(
+        smartbar.inputField,
+        "aria-activedescendant",
+        () => !hasActiveDescendant(),
+        "Wait for typing to move the selection back to the input"
+      );
+      const afterTypingAgain = state();
+
+      smartbar.view.close();
+      await waitForAttribute(
+        smartbar,
+        "open",
+        () => !smartbar.hasAttribute("open"),
+        "Wait for the view to close"
+      );
+      const afterClose = state();
+
+      Assert.ok(whileTyping.open, "Sanity check: the view is open");
       Assert.ok(
-        isVisibleOutline(result.whileTyping.bar),
+        isVisibleOutline(whileTyping.bar),
         "The ring stays while the user types with the view open"
       );
       Assert.ok(
-        !result.whileTyping.gradientBorder,
+        !whileTyping.gradientBorder,
         "The ring replaces the gradient border while the view is open"
       );
       Assert.ok(
-        !isVisibleOutline(result.afterArrowDown.bar),
+        !isVisibleOutline(afterArrowDown.bar),
         "The ring goes away once the user arrows into the results"
       );
       Assert.ok(
-        result.afterArrowDown.gradientBorder,
+        afterArrowDown.gradientBorder,
         "The gradient border shows while a result has keyboard selection"
       );
       Assert.ok(
-        isVisibleOutline(result.afterTypingAgain.bar),
+        isVisibleOutline(afterTypingAgain.bar),
         "The ring comes back when the user types again"
       );
-      Assert.ok(result.focused, "Sanity check: the input keeps focus");
+      Assert.ok(smartbar.focused, "Sanity check: the input keeps focus");
       Assert.ok(
-        isVisibleOutline(result.afterClose.bar),
+        isVisibleOutline(afterClose.bar),
         "The ring stays after the view closes"
       );
     });
@@ -425,21 +423,8 @@ describe("Smartbar focus", () => {
     });
 
     describe("with new tab auto-focus disabled", () => {
-      let tab;
-
-      beforeEach(async () => {
-        await SpecialPowers.pushPrefEnv({
-          set: [["browser.smartwindow.newtab.focusSmartbar", false]],
-        });
-      });
-
-      afterEach(async () => {
-        if (tab) {
-          BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
-          tab = null;
-        }
-        await SpecialPowers.popPrefEnv();
-      });
+      usePrefs([["browser.smartwindow.newtab.focusSmartbar", false]]);
+      const tabs = useTabs();
 
       it("leaves the focus in the address bar on a new tab", async () => {
         const win = browser.documentGlobal;
@@ -451,7 +436,7 @@ describe("Smartbar focus", () => {
 
         win.BrowserCommands.openTab();
 
-        tab = await opened;
+        const tab = tabs.track(await opened);
         const smartbarFocused = await SpecialPowers.spawn(
           tab.linkedBrowser,
           [],
@@ -512,41 +497,42 @@ async function getAutoFocusOutline(pageBrowser) {
  * @returns {Promise<{rightAfterClick: object, whileTyping: object, open: boolean}>}
  */
 async function clickAndTypeInSmartbar(pageBrowser, { suppressQueries }) {
-  return SpecialPowers.spawn(pageBrowser, [suppressQueries], async suppress => {
-    const smartbar = content.document.querySelector("ai-window").smartbar;
-    const background = smartbar.querySelector(".urlbar-background");
-    const outlineOf = () => {
-      const style = content.getComputedStyle(background);
-      return {
-        style: style.outlineStyle,
-        width: style.outlineWidth,
-        color: style.outlineColor,
-      };
-    };
-    if (suppress) {
-      smartbar.suppressStartQuery({ permanent: true });
-    }
-    smartbar.inputField.blur();
-    await ContentTaskUtils.waitForCondition(
-      () => !smartbar.focused,
-      "Wait for Smartbar to lose focus"
-    );
-
-    EventUtils.synthesizeMouseAtCenter(smartbar.inputField, {}, content);
-    const rightAfterClick = outlineOf();
-    EventUtils.sendString("draft", content);
-    await ContentTaskUtils.waitForCondition(
-      () => smartbar.hasAttribute("usertyping"),
-      "Wait for the typed text"
-    );
-    await smartbar.lastQueryContextPromise;
-
+  const { smartbar } = AIWindowUI.findAiWindow(pageBrowser);
+  const win = pageBrowser.contentWindow;
+  const background = smartbar.querySelector(".urlbar-background");
+  const outlineOf = () => {
+    const style = win.getComputedStyle(background);
     return {
-      rightAfterClick,
-      whileTyping: outlineOf(),
-      open: smartbar.hasAttribute("open"),
+      style: style.outlineStyle,
+      width: style.outlineWidth,
+      color: style.outlineColor,
     };
-  });
+  };
+  if (suppressQueries) {
+    smartbar.suppressStartQuery({ permanent: true });
+  }
+  smartbar.inputField.blur();
+  await TestUtils.waitForCondition(
+    () => !smartbar.focused,
+    "Wait for Smartbar to lose focus"
+  );
+
+  EventUtils.synthesizeMouseAtCenter(smartbar.inputField, {}, win);
+  const rightAfterClick = outlineOf();
+  EventUtils.sendString("draft", win);
+  await waitForAttribute(
+    smartbar,
+    "usertyping",
+    () => smartbar.hasAttribute("usertyping"),
+    "Wait for the typed text"
+  );
+  await smartbar.lastQueryContextPromise;
+
+  return {
+    rightAfterClick,
+    whileTyping: outlineOf(),
+    open: smartbar.hasAttribute("open"),
+  };
 }
 
 /**

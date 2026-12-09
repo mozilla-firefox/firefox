@@ -6,10 +6,10 @@
 /**
  * Responds to the pending value-generation request with test values.
  *
- * @param {MockEngineManager} mockEngineManager Mock model manager.
+ * @param {MockEngineManager} engine Mock model manager.
  */
-async function respondWithGeneratedValues(mockEngineManager) {
-  const { request, respond } = await mockEngineManager.captureRequest({
+async function respondWithGeneratedValues(engine) {
+  const { request, respond } = await engine.captureRequest({
     purpose: SMART_FORM_FILL_MODEL_PURPOSE,
   });
   const schemaName = getModelRequestSchema(request);
@@ -38,24 +38,24 @@ async function respondWithGeneratedValues(mockEngineManager) {
 /**
  * Rejects the next pending request for a metadata schema.
  *
- * @param {MockEngineManager} mockEngineManager Mock model manager.
+ * @param {MockEngineManager} engine Mock model manager.
  * @param {string} schemaName Schema whose request should be rejected.
  * @param {Error} error Error used to reject the request.
  *
  * @returns {boolean} Whether a matching request was rejected.
  */
-function rejectPendingMetadataRequest(mockEngineManager, schemaName, error) {
-  const engine = mockEngineManager.engines.get(SMART_FORM_FILL_MODEL_PURPOSE);
-  if (!engine) {
+function rejectPendingMetadataRequest(engine, schemaName, error) {
+  const purposeEngine = engine.engines.get(SMART_FORM_FILL_MODEL_PURPOSE);
+  if (!purposeEngine) {
     return false;
   }
 
-  for (const [requestId, { request, reject }] of engine.runRequests) {
+  for (const [requestId, { request, reject }] of purposeEngine.runRequests) {
     if (getModelRequestSchema(request) !== schemaName) {
       continue;
     }
 
-    engine.runRequests.delete(requestId);
+    purposeEngine.runRequests.delete(requestId);
     reject(error);
     return true;
   }
@@ -93,7 +93,7 @@ async function waitForHiddenSmartFormFillEntry(popup) {
  *
  * @param {Window} win AI Window containing the form.
  * @param {string} selector Selector for the field to focus.
- * @param {MockEngineManager} mockEngineManager Mock model manager.
+ * @param {MockEngineManager} engine Mock model manager.
  *
  * @returns {Promise<{
  *   browser: MozBrowser,
@@ -101,12 +101,12 @@ async function waitForHiddenSmartFormFillEntry(popup) {
  *   item: Element | null
  * }>} Autocomplete elements after classification fails.
  */
-async function failFieldClassification(win, selector, mockEngineManager) {
+async function failFieldClassification(win, selector, engine) {
   const { browser, popup } = await openLoadingAutocomplete(win, selector);
   const handledSchemas = new Set();
 
   await TestUtils.waitForCondition(() => {
-    settlePendingMetadataRequests(mockEngineManager, handledSchemas, null, [
+    settlePendingMetadataRequests(engine, handledSchemas, null, [
       FIELD_CLASSIFICATION_SCHEMA,
     ]);
     return [FIELD_CLASSIFICATION_SCHEMA, RELEVANT_TABS_SCHEMA].every(schema =>
@@ -120,21 +120,13 @@ async function failFieldClassification(win, selector, mockEngineManager) {
 }
 
 describe("Smart Form Fill metadata lifecycle", () => {
-  let context;
+  const context = useSmartFormFillAutocompleteTest();
   let win;
-  let mockEngineManager;
+  let engine;
 
   beforeEach(async () => {
-    context = await setupSmartFormFillAutocompleteTest();
-    ({ win, mockEngineManager } = context);
+    ({ win, engine } = context);
     await promiseNavigateAndLoad(win.gBrowser.selectedBrowser, FORM_URL);
-  });
-
-  afterEach(async () => {
-    await cleanupSmartFormFillAutocompleteTest(context);
-    context = null;
-    win = null;
-    mockEngineManager = null;
   });
 
   it("does not request model metadata before field focus", async () => {
@@ -142,19 +134,15 @@ describe("Smart Form Fill metadata lifecycle", () => {
     await getAichatBrowser(win.document.getElementById("ai-window-browser"));
     await waitForSmartFormFillProvider(browser, "#email");
 
-    const engine = mockEngineManager.engines.get(SMART_FORM_FILL_MODEL_PURPOSE);
+    const purposeEngine = engine.engines.get(SMART_FORM_FILL_MODEL_PURPOSE);
     Assert.ok(
-      !engine?.runRequests.size,
+      !purposeEngine?.runRequests.size,
       "Preparing the form should not start Smart Form Fill model requests"
     );
   });
 
   it("hides the autocomplete entry once the user types in the field", async () => {
-    const { browser, popup } = await openAutocomplete(
-      win,
-      "#email",
-      mockEngineManager
-    );
+    const { browser, popup } = await openAutocomplete(win, "#email", engine);
 
     await BrowserTestUtils.synthesizeKey("a", {}, browser);
     const item = await waitForHiddenSmartFormFillEntry(popup);
@@ -166,11 +154,7 @@ describe("Smart Form Fill metadata lifecycle", () => {
   });
 
   it("hides the autocomplete entry when field classification fails", async () => {
-    const { item } = await failFieldClassification(
-      win,
-      "#email",
-      mockEngineManager
-    );
+    const { item } = await failFieldClassification(win, "#email", engine);
 
     Assert.ok(
       !item || item.collapsed,
@@ -179,11 +163,7 @@ describe("Smart Form Fill metadata lifecycle", () => {
   });
 
   it("keeps the autocomplete entry hidden for other fields in the form", async () => {
-    const { browser } = await failFieldClassification(
-      win,
-      "#email",
-      mockEngineManager
-    );
+    const { browser } = await failFieldClassification(win, "#email", engine);
     await closeAutocomplete(browser);
 
     const popup = browser.autoCompletePopup;
@@ -210,20 +190,16 @@ describe("Smart Form Fill metadata lifecycle", () => {
       "The classification failure should hide SFF for the entire form"
     );
 
-    const engine = mockEngineManager.engines.get(SMART_FORM_FILL_MODEL_PURPOSE);
+    const purposeEngine = engine.engines.get(SMART_FORM_FILL_MODEL_PURPOSE);
     Assert.equal(
-      engine.runRequests.size,
+      purposeEngine.runRequests.size,
       0,
       "Focusing another field should not repeat the failed classification"
     );
   });
 
   it("retries classification after the form structure changes", async () => {
-    const { browser } = await failFieldClassification(
-      win,
-      "#email",
-      mockEngineManager
-    );
+    const { browser } = await failFieldClassification(win, "#email", engine);
     await closeAutocomplete(browser);
 
     await SpecialPowers.spawn(browser, [], () => {
@@ -239,11 +215,7 @@ describe("Smart Form Fill metadata lifecycle", () => {
       content.document.querySelector("form").append(label);
     });
 
-    const { handledSchemas } = await openAutocomplete(
-      win,
-      "#phone",
-      mockEngineManager
-    );
+    const { handledSchemas } = await openAutocomplete(win, "#phone", engine);
     Assert.ok(
       handledSchemas.has(FIELD_CLASSIFICATION_SCHEMA),
       "The form structure change should trigger a new classification request"
@@ -251,11 +223,7 @@ describe("Smart Form Fill metadata lifecycle", () => {
   });
 
   it("reclassifies a form after a field is removed", async () => {
-    const { browser } = await failFieldClassification(
-      win,
-      "#email",
-      mockEngineManager
-    );
+    const { browser } = await failFieldClassification(win, "#email", engine);
     await closeAutocomplete(browser);
 
     await SpecialPowers.spawn(browser, [], () => {
@@ -288,7 +256,7 @@ describe("Smart Form Fill metadata lifecycle", () => {
       }
     );
 
-    const requests = await captureMetadataRequests(mockEngineManager);
+    const requests = await captureMetadataRequests(engine);
     await rowUpdated;
     await row.updateComplete;
 
@@ -310,7 +278,7 @@ describe("Smart Form Fill metadata lifecycle", () => {
     await TestUtils.waitForCondition(
       () =>
         rejectPendingMetadataRequest(
-          mockEngineManager,
+          engine,
           RELEVANT_TABS_SCHEMA,
           retryableError
         ),
@@ -320,7 +288,7 @@ describe("Smart Form Fill metadata lifecycle", () => {
     const handledSchemas = new Set();
     await TestUtils.waitForCondition(() => {
       settlePendingMetadataRequests(
-        mockEngineManager,
+        engine,
         handledSchemas,
         null,
         [],
@@ -331,7 +299,7 @@ describe("Smart Form Fill metadata lifecycle", () => {
 
     const metadata = await waitForMetadataAndUpdatedRow(
       popup,
-      mockEngineManager,
+      engine,
       [RELEVANT_TABS_SCHEMA],
       null,
       []
@@ -350,7 +318,7 @@ describe("Smart Form Fill metadata lifecycle", () => {
     await TestUtils.waitForCondition(
       () =>
         rejectPendingMetadataRequest(
-          mockEngineManager,
+          engine,
           FIELD_CLASSIFICATION_SCHEMA,
           retryableError
         ),
@@ -361,7 +329,7 @@ describe("Smart Form Fill metadata lifecycle", () => {
     let row;
     await TestUtils.waitForCondition(() => {
       settlePendingMetadataRequests(
-        mockEngineManager,
+        engine,
         handledSchemas,
         null,
         [],
@@ -375,7 +343,7 @@ describe("Smart Form Fill metadata lifecycle", () => {
 
     const metadata = await waitForMetadataAndUpdatedRow(
       popup,
-      mockEngineManager,
+      engine,
       [FIELD_CLASSIFICATION_SCHEMA],
       null,
       []
@@ -397,7 +365,7 @@ describe("Smart Form Fill metadata lifecycle", () => {
 
     await TestUtils.waitForCondition(() => {
       settlePendingMetadataRequests(
-        mockEngineManager,
+        engine,
         handledSchemas,
         SOURCE_URL,
         [],
@@ -412,9 +380,9 @@ describe("Smart Form Fill metadata lifecycle", () => {
 
     EventUtils.synthesizeMouseAtCenter(item, {}, win);
 
-    const engine = mockEngineManager.engines.get(SMART_FORM_FILL_MODEL_PURPOSE);
-    const pendingSchemas = [...engine.runRequests.values()].map(({ request }) =>
-      getModelRequestSchema(request)
+    const purposeEngine = engine.engines.get(SMART_FORM_FILL_MODEL_PURPOSE);
+    const pendingSchemas = [...purposeEngine.runRequests.values()].map(
+      ({ request }) => getModelRequestSchema(request)
     );
     Assert.deepEqual(
       pendingSchemas,
@@ -424,7 +392,7 @@ describe("Smart Form Fill metadata lifecycle", () => {
 
     await TestUtils.waitForCondition(() => {
       settlePendingMetadataRequests(
-        mockEngineManager,
+        engine,
         handledSchemas,
         null,
         [],
@@ -433,6 +401,6 @@ describe("Smart Form Fill metadata lifecycle", () => {
       return handledSchemas.has(FIELD_CLASSIFICATION_SCHEMA);
     }, "Waiting for field classification to resolve");
 
-    await respondWithGeneratedValues(mockEngineManager);
+    await respondWithGeneratedValues(engine);
   });
 });

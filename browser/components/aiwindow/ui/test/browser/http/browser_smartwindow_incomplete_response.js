@@ -10,13 +10,11 @@
  * engine.
  */
 
-const { ChatStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
-);
-
 const PARTIAL_REPLY = "The first step is";
 
 describe("Smart Window incomplete replies", () => {
+  useTelemetry();
+
   describe("a reply cut off before the model finished", () => {
     it("shows the retryable error when the model hit its length limit", async () => {
       await assertCutOffReply("length");
@@ -71,11 +69,10 @@ async function runTurn(finishReason) {
   await MockOpenAIServer.withServer(
     { streamChunks: [PARTIAL_REPLY], finishReason },
     async () => {
-      Services.fog.testResetFOG();
       const win = await openAIWindow();
       try {
         const browser = win.gBrowser.selectedBrowser;
-        const aiWindow = browser.contentDocument.querySelector("ai-window");
+        const aiWindow = AIWindowUI.findAiWindow(browser);
         let completions = 0;
         aiWindow.conversation.on(
           "chat-conversation:message-complete",
@@ -218,11 +215,10 @@ async function assertRetryRegenerates(failure, serverOptions) {
       },
     },
     async () => {
-      Services.fog.testResetFOG();
       const win = await openAIWindow();
       try {
         const browser = win.gBrowser.selectedBrowser;
-        const aiWindow = browser.contentDocument.querySelector("ai-window");
+        const aiWindow = AIWindowUI.findAiWindow(browser);
         const aichatBrowser = await getAichatBrowser(browser);
 
         await typeInSmartbar(browser, "How do I set up my router?");

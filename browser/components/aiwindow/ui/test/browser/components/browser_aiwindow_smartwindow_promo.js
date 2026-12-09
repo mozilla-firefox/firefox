@@ -11,28 +11,18 @@ const { SmartWindowNewTabPromo } = ChromeUtils.importESModule(
 );
 
 describe("SmartWindowNewTabPromo", () => {
-  let sb;
-  let win;
+  const sb = useSandbox();
 
-  beforeEach(async () => {
-    sb = sinon.createSandbox();
+  beforeEach(() => {
     sb.stub(ASRouter, "getMessageById");
     sb.stub(ASRouter, "addImpression");
     sb.stub(ASRouter, "dispatchCFRAction");
-    win = await openAIWindow();
   });
 
-  afterEach(async () => {
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
-    }
-    win = null;
-    sb?.restore();
-    sb = null;
-  });
+  const page = useAIWindowPerTest();
 
   it("shows the promo in the tab's ai-window and hides it", async () => {
-    const browser = win.gBrowser.selectedBrowser;
+    const { browser } = page;
     const aiWindow = await AIWindowUI.waitForAiWindow(browser);
 
     await SmartWindowNewTabPromo.showPromo(browser, {
@@ -53,22 +43,14 @@ describe("SmartWindowNewTabPromo", () => {
 });
 
 describe("smartwindow-promo", () => {
-  let tab;
   let browser;
 
   beforeEach(async () => {
-    tab = await openComponentTestPage(
+    const tab = await openComponentTestPage(
       "test_smartwindow_promo_page.html",
       "smartwindow-promo"
     );
     browser = tab.linkedBrowser;
-  });
-
-  afterEach(async () => {
-    if (tab) {
-      await BrowserTestUtils.removeTab(tab);
-    }
-    tab = null;
   });
 
   it("hides the dismiss button by default", async () => {

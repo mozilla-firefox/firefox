@@ -3,19 +3,14 @@
 
 "use strict";
 
-let win;
-
-add_setup(async function () {
-  win = await withMockedEngines(openSharedAIWindow);
-});
-
 describe("New chat button", () => {
-  let mockEngineManager;
-  let aiWindow;
+  let win, aiWindow;
 
-  beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-    aiWindow = await openOnlyAIWindowTab(win);
+  const page = useSharedAIWindow({ engine: true });
+
+  beforeEach(() => {
+    win = page.win;
+    aiWindow = page.browser.contentDocument.querySelector("ai-window");
   });
 
   afterEach(async () => {
@@ -23,8 +18,6 @@ describe("New chat button", () => {
       AIWindowUI.closeSidebar(win);
       await waitForSidebarClosed(win);
     }
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
   });
 
   it("is in the sidebar with its l10n ID", async () => {

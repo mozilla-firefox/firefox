@@ -3,14 +3,8 @@
 
 "use strict";
 
-const { DigestManager } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/memories/digests/DigestManager.sys.mjs"
-);
 const { PlacesTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/PlacesTestUtils.sys.mjs"
-);
-const { DIGEST_STATUS } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs"
 );
 
 const FORM_PAGE =
@@ -86,16 +80,14 @@ async function clickSubmit(win, el) {
   EventUtils.synthesizeMouseAtCenter(button, {}, win);
 }
 
-add_setup(async function () {
-  // macOS opens select dropdowns as native menus, which synthesized keys
-  // can't drive.
-  await SpecialPowers.pushPrefEnv({
-    set: [["widget.macos.allow-native-select", false]],
-  });
-});
+// macOS opens select dropdowns as native menus, which synthesized keys
+// can't drive.
+useFilePrefs([["widget.macos.allow-native-select", false]]);
 
 describe("smartwindow-digest-form", () => {
-  let tab, win, el;
+  let win, el;
+
+  const tabs = useTabs();
 
   /**
    * Opens the test page with a digest form on it, set up the way a host sets
@@ -104,7 +96,7 @@ describe("smartwindow-digest-form", () => {
    * @param {object} props - Properties to set on the form before it renders.
    */
   async function openForm(props) {
-    tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, FORM_PAGE);
+    const tab = await tabs.open(FORM_PAGE);
     win = tab.linkedBrowser.contentWindow;
     await win.customElements.whenDefined("smartwindow-digest-form");
     el = win.document.createElement("smartwindow-digest-form");
@@ -118,10 +110,6 @@ describe("smartwindow-digest-form", () => {
   });
 
   afterEach(async () => {
-    if (tab) {
-      BrowserTestUtils.removeTab(tab);
-    }
-    tab = win = el = null;
     await deleteAllDigests();
   });
 
@@ -185,7 +173,7 @@ describe("smartwindow-digest-form", () => {
       await clickSubmit(win, el);
       const description = $(el, ".description-input");
       await TestUtils.waitForCondition(
-        () => el.shadowRoot.activeElement == description,
+        () => el.shadowRoot?.activeElement == description,
         "Focus moves to the description"
       );
 
@@ -306,15 +294,6 @@ describe("smartwindow-digest-form", () => {
   });
 
   describe("memory-tooltip", () => {
-    let settingsTab;
-
-    afterEach(() => {
-      if (settingsTab) {
-        BrowserTestUtils.removeTab(settingsTab);
-      }
-      settingsTab = null;
-    });
-
     it("opens on click, closes on Escape and links to memory settings", async () => {
       await openForm({ digest: await suggestedDigest() });
       const button = $(el, ".memory-tooltip-trigger");
@@ -346,9 +325,15 @@ describe("smartwindow-digest-form", () => {
         () => tooltip.matches(":popover-open"),
         "The memory-tooltip opens again"
       );
-      const link = tooltip.querySelector("a");
-      await TestUtils.waitForCondition(
-        () => link.getBoundingClientRect().width,
+      // Fluent fills in the link's text, and so its width, after the tooltip
+      // renders.
+      const paragraph = tooltip.querySelector("[data-l10n-id]");
+      const link = await waitForChange(
+        paragraph,
+        () => {
+          const anchor = paragraph.querySelector("a");
+          return anchor?.getBoundingClientRect().width && anchor;
+        },
         "The memories link has rendered"
       );
       const newTab = BrowserTestUtils.waitForNewTab(
@@ -359,7 +344,7 @@ describe("smartwindow-digest-form", () => {
         true
       );
       EventUtils.synthesizeMouseAtCenter(link, {}, win);
-      settingsTab = await newTab;
+      const settingsTab = tabs.track(await newTab);
       ok(
         settingsTab.linkedBrowser.currentURI.spec.includes("manageMemories"),
         "The link opens the memory settings"

@@ -3,35 +3,21 @@
 
 "use strict";
 
-const { PromiseTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/PromiseTestUtils.sys.mjs"
-);
-
 // AI chat content loads Fluent strings asynchronously, which may not complete
 // before the test finishes. This is expected and doesn't affect test behavior.
 PromiseTestUtils.allowMatchingRejectionsGlobally(
   /Missing message.*smartwindow-messages-document-title/
 );
 
-let win;
-
-add_setup(async function () {
-  win = await withMockedEngines(openSharedAIWindow);
-});
-
 describe("stopping generation from the Smartbar", () => {
-  let mockEngineManager;
+  const page = useSharedAIWindow({ engine: true });
   let browser;
 
-  beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
+  beforeEach(() => {
+    browser = page.browser;
   });
 
   afterEach(async () => {
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
     browser = null;
   });
 
@@ -54,7 +40,7 @@ describe("stopping generation from the Smartbar", () => {
     await waitForStopButton(browser);
     await typeInSmartbar(browser, "second message");
 
-    await mockEngineManager.respondTo({
+    await page.engine.respondTo({
       purpose: "chat",
       response: ["Hello", " from", " mock."],
     });
@@ -87,23 +73,17 @@ describe("stopping generation from the Smartbar", () => {
     });
 
     it("replaces the stop button", async () => {
-      const stopButtonGone = await SpecialPowers.spawn(
-        browser,
-        [],
-        async () => {
-          const inputCta = content.document
-            .querySelector("ai-window")
-            .smartbar.querySelector("input-cta");
-          await ContentTaskUtils.waitForCondition(
-            () => inputCta.getAttribute("action") != "stop",
-            "Stop button should disappear after clicking stop"
-          );
-          return inputCta.getAttribute("action") != "stop";
-        }
+      const inputCta = page.smartbar.querySelector("input-cta");
+      await waitForAttribute(
+        inputCta,
+        "action",
+        () => inputCta.getAttribute("action") != "stop",
+        "Stop button should disappear after clicking stop"
       );
 
-      Assert.ok(
-        stopButtonGone,
+      Assert.notEqual(
+        inputCta.getAttribute("action"),
+        "stop",
         "Stop button should disappear after clicking stop"
       );
     });
@@ -114,10 +94,13 @@ describe("stopping generation from the Smartbar", () => {
         aichatBrowser,
         [],
         async () => {
-          const chatContent = await ContentTaskUtils.waitForCondition(
-            () => content.document.querySelector("ai-chat-content"),
-            "Wait for ai-chat-content"
+          const find = () => content.document.querySelector("ai-chat-content");
+          await ContentTaskUtils.waitForMutationCondition(
+            content.document,
+            { childList: true, subtree: true },
+            find
           );
+          const chatContent = find();
           await ContentTaskUtils.waitForCondition(
             () =>
               !chatContent.shadowRoot?.querySelector("chat-assistant-loader"),
@@ -140,15 +123,14 @@ describe("stopping generation from the Smartbar", () => {
  * @param {MozBrowser} browser
  */
 async function waitForStopButton(browser) {
-  await SpecialPowers.spawn(browser, [], async () => {
-    const inputCta = content.document
-      .querySelector("ai-window")
-      .smartbar.querySelector("input-cta");
-    await ContentTaskUtils.waitForCondition(
-      () => inputCta.getAttribute("action") == "stop",
-      "Wait for stop button to appear"
-    );
-  });
+  const inputCta =
+    AIWindowUI.findAiWindow(browser).smartbar.querySelector("input-cta");
+  await waitForAttribute(
+    inputCta,
+    "action",
+    () => inputCta.getAttribute("action") == "stop",
+    "Wait for stop button to appear"
+  );
 }
 
 /**

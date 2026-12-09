@@ -9,8 +9,6 @@
 
 const PREFIX = "exa";
 
-let win;
-
 add_setup(async function () {
   await PlacesTestUtils.addVisits([
     {
@@ -25,16 +23,14 @@ add_setup(async function () {
   registerCleanupFunction(async () => {
     await PlacesUtils.history.clear();
   });
-
-  win = await withMockedEngines(openSharedAIWindow);
 });
 
 describe("Smartbar autofill", () => {
+  const page = useSharedAIWindow();
   let browser;
 
   beforeEach(async () => {
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
+    browser = page.browser;
   });
 
   it("selects the autofilled suffix of a typed prefix", async () => {

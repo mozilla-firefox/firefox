@@ -4,18 +4,17 @@
 "use strict";
 
 describe("SmartWindowRequestResponseTelemetry", () => {
-  setupRequestResponseTelemetry();
+  const mock = useRequestResponseTelemetry({ mockEngine: true });
 
   it("records model_request and model_response on success", async () => {
     sb.stub(AuthProvider, "currentProviderName").get(() => "guest");
 
-    mockEngineManager = new MockEngineManager();
     win = await openAIWindow();
     const browser = win.gBrowser.selectedBrowser;
 
     await typeInSmartbar(browser, "testing telemetry");
     await submitSmartbar(browser);
-    await mockEngineManager.respondTo({
+    await mock.engine.respondTo({
       purpose: "chat",
       response: "Hello from mock.",
     });
@@ -156,7 +155,6 @@ describe("SmartWindowRequestResponseTelemetry", () => {
   });
 
   it("separate conversations have isolated IDs", async () => {
-    mockEngineManager = new MockEngineManager();
     const buildSpy = sb.spy(openAIEngine, "build");
     win = await openAIWindow();
     const browser = win.gBrowser.selectedBrowser;
@@ -164,7 +162,7 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     // -- Conversation A --
     await typeInSmartbar(browser, "conversation A");
     await submitSmartbar(browser);
-    await mockEngineManager.respondTo({
+    await mock.engine.respondTo({
       purpose: "chat",
       response: "Response.",
     });
@@ -177,7 +175,7 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     const chatIdA = chatSubmitsA[0].extra.chat_id;
 
     const aiWindowElement = browser.contentDocument.querySelector("ai-window");
-    await mockEngineManager.respondTo({
+    await mock.engine.respondTo({
       purpose: "title-generation",
       response: "Conversation A",
     });
@@ -201,7 +199,7 @@ describe("SmartWindowRequestResponseTelemetry", () => {
       () => Glean.smartWindow.chatSubmit.testGetValue()?.length >= 2,
       "Wait for conversation B chat_submit"
     );
-    await mockEngineManager.respondTo({
+    await mock.engine.respondTo({
       purpose: "chat",
       response: "Response.",
     });

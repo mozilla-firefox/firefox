@@ -5,39 +5,36 @@
 
 let win;
 
+// These tests need motion. Push it once for the file: on Windows each change
+// of this pref took about twice as long as the one before it, so flipping it
+// around every test timed the file out.
+useFilePrefs([["ui.prefersReducedMotion", 0]]);
+
 add_setup(async function () {
   registerCleanupFunction(() => {
     Services.prefs.clearUserPref("browser.smartwindow.sidebar.emptyCloseCount");
   });
-
-  // These tests need motion. Push it once for the file: on Windows each change
-  // of this pref took about twice as long as the one before it, so flipping it
-  // around every test timed the file out.
-  await SpecialPowers.pushPrefEnv({ set: [["ui.prefersReducedMotion", 0]] });
-  win = await openSidebarTestWindow();
-  await TestUtils.waitForCondition(
-    () => !win.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    "Wait for reduced motion to turn off"
-  );
 });
 
 describe("Smart Window sidebar slide animation", () => {
+  const page = useSidebarTestWindow({ engine: true });
   let box;
-  let mockEngine;
+
+  add_setup(async () => {
+    await TestUtils.waitForCondition(
+      () => !page.win.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      "Wait for reduced motion to turn off"
+    );
+  });
 
   beforeEach(async () => {
-    mockEngine = new MockEngineManager();
+    ({ win } = page);
     box = win.document.getElementById(AIWindowUI.BOX_ID);
-    await openOnlyAIWindowTab(win);
     await promiseNavigateAndLoad(
       win.gBrowser.selectedBrowser,
       "https://example.com/"
     );
     Assert.ok(AIWindowUI.isSidebarOpen(win), "Sidebar should start open");
-  });
-
-  afterEach(async () => {
-    await mockEngine.cleanupMocks();
   });
 
   it("slides closed from the Close button", async () => {

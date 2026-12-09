@@ -2,34 +2,14 @@
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 "use strict";
 
-let win;
-
-add_setup(async function () {
-  win = await withMockedEngines(openSharedAIWindow);
-});
-
 describe("#aichat-browser in the tab order", () => {
-  let restoreSignIn;
-  let mockEngineManager;
-
-  beforeEach(() => {
-    restoreSignIn = skipSignIn();
-    mockEngineManager = new MockEngineManager();
-  });
-
-  afterEach(async () => {
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
-    restoreSignIn?.();
-    restoreSignIn = null;
-  });
+  const page = useSharedAIWindow({ engine: true });
 
   describe("on the full page", () => {
     let browser;
 
-    beforeEach(async () => {
-      await openOnlyAIWindowTab(win);
-      browser = win.gBrowser.selectedBrowser;
+    beforeEach(() => {
+      browser = page.browser;
     });
 
     // Empty Smart Window in fullpage mode previously left the embedded chat
@@ -66,23 +46,22 @@ describe("#aichat-browser in the tab order", () => {
       await typeInSmartbar(browser, "start a chat");
 
       await submitSmartbar(browser);
-      await mockEngineManager.respondTo({
+      await page.engine.respondTo({
         purpose: "chat",
         response: "Hello from mock.",
       });
 
-      const tabindex = await SpecialPowers.spawn(browser, [], async () => {
-        const aiWindow = content.document.querySelector("ai-window");
-        await ContentTaskUtils.waitForCondition(
-          () => aiWindow.classList.contains("chat-active"),
-          "chat-active should be applied after submitting a prompt"
-        );
-        return aiWindow.shadowRoot
-          .querySelector("#aichat-browser")
-          .getAttribute("tabindex");
-      });
+      const { aiWindow } = page;
+      await waitForAttribute(
+        aiWindow,
+        "class",
+        () => aiWindow.classList.contains("chat-active"),
+        "chat-active should be applied after submitting a prompt"
+      );
       Assert.equal(
-        tabindex,
+        aiWindow.shadowRoot
+          .querySelector("#aichat-browser")
+          .getAttribute("tabindex"),
         null,
         "#aichat-browser should rejoin tab order while chat is active"
       );
@@ -95,34 +74,22 @@ describe("#aichat-browser in the tab order", () => {
   // so in the sidebar the whole "Create a task" panel was skipped by
   // Tab/Shift+Tab until a click focused it (bug 2073449).
   describe("in the sidebar", () => {
-    let originalRegion;
-    let pushedPrefs = false;
+    useHomeRegion("US");
+    usePrefs([
+      ["browser.smartwindow.agent.enabled", true],
+      [
+        "browser.smartwindow.agent.supportedRegions",
+        JSON.stringify([["US", ["en-*"]]]),
+      ],
+    ]);
     let sidebarBrowser;
 
     beforeEach(async () => {
-      originalRegion = Region.home;
-      Region._setHomeRegion("US", false);
-      await SpecialPowers.pushPrefEnv({
-        set: [
-          ["browser.smartwindow.agent.enabled", true],
-          [
-            "browser.smartwindow.agent.supportedRegions",
-            JSON.stringify([["US", ["en-*"]]]),
-          ],
-        ],
-      });
-      pushedPrefs = true;
-      await openOnlyAIWindowTab(win);
-      ({ sidebarBrowser } = await openAIWindowSidebar(win));
+      ({ sidebarBrowser } = await openAIWindowSidebar(page.win));
     });
 
-    afterEach(async () => {
-      AIWindowUI.closeSidebar(win);
-      if (pushedPrefs) {
-        await SpecialPowers.popPrefEnv();
-        pushedPrefs = false;
-      }
-      Region._setHomeRegion(originalRegion, false);
+    afterEach(() => {
+      AIWindowUI.closeSidebar(page.win);
     });
 
     it("rejoins after a /watch command", async () => {
@@ -145,25 +112,25 @@ describe("#aichat-browser in the tab order", () => {
       await typeInSmartbar(sidebarBrowser, "/watch");
       await waitForPanelOpen(sidebarBrowser);
 
-      await SpecialPowers.spawn(sidebarBrowser, [], async () => {
-        const aiWindow = content.document.querySelector("ai-window");
-        const smartbar = aiWindow.smartbar;
-        smartbar.inputField.view.focus();
-        EventUtils.synthesizeKey("KEY_Enter", {}, content);
+      const aiWindow = AIWindowUI.findAiWindow(sidebarBrowser);
+      const smartbar = aiWindow.smartbar;
+      smartbar.inputField.view.focus();
+      EventUtils.synthesizeKey("KEY_Enter", {}, sidebarBrowser.contentWindow);
 
-        await ContentTaskUtils.waitForCondition(
-          () => aiWindow.classList.contains("chat-active"),
-          "Running /watch switches the sidebar into the chat view"
-        );
+      await waitForAttribute(
+        aiWindow,
+        "class",
+        () => aiWindow.classList.contains("chat-active"),
+        "Running /watch switches the sidebar into the chat view"
+      );
 
-        const aichatBrowser =
-          aiWindow.shadowRoot.querySelector("#aichat-browser");
-        Assert.equal(
-          aichatBrowser.getAttribute("tabindex"),
-          null,
-          "#aichat-browser rejoins tab order so keyboard users can reach the task panel"
-        );
-      });
+      const aichatBrowser =
+        aiWindow.shadowRoot.querySelector("#aichat-browser");
+      Assert.equal(
+        aichatBrowser.getAttribute("tabindex"),
+        null,
+        "#aichat-browser rejoins tab order so keyboard users can reach the task panel"
+      );
     });
   });
 });

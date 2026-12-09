@@ -3,25 +3,12 @@
 
 "use strict";
 
-let win;
-
-add_setup(async function () {
-  win = await openSharedAIWindow();
-});
-
 describe("Smart Window close tabs tool UI", () => {
-  let restoreSignIn;
+  const page = useSharedAIWindow({ engine: true });
   let aichatBrowser;
 
   beforeEach(async () => {
-    restoreSignIn = skipSignIn();
-    await openOnlyAIWindowTab(win);
-    aichatBrowser = await getAichatBrowser(win.gBrowser.selectedBrowser);
-  });
-
-  afterEach(() => {
-    restoreSignIn?.();
-    restoreSignIn = null;
+    aichatBrowser = await getAichatBrowser(page.browser);
   });
 
   it("renders the website confirmation from tool UI data", async () => {

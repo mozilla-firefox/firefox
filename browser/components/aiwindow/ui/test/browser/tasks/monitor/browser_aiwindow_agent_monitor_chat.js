@@ -44,37 +44,15 @@ const DISPLAY_MONITOR_CARD = {
   },
 };
 
-let win;
-
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.smartwindow.agent.enabled", true]],
-  });
-  win = await withMockedEngines(openSharedAIWindow);
-});
+useFilePrefs([["browser.smartwindow.agent.enabled", true]]);
 
 describe("Agent monitor card in a Smart Window chat", () => {
-  let restoreSignIn;
-  let mockEngineManager;
-
-  beforeEach(() => {
-    restoreSignIn = skipSignIn();
-    mockEngineManager = new MockEngineManager();
-  });
-
-  afterEach(async () => {
-    restoreSignIn?.();
-    restoreSignIn = null;
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
-  });
-
   describe("on the full page", () => {
+    const page = useSharedAIWindow({ engine: true });
     let aichatBrowser;
 
     beforeEach(async () => {
-      await openOnlyAIWindowTab(win);
-      aichatBrowser = await getAichatBrowser(win.gBrowser.selectedBrowser);
+      aichatBrowser = await getAichatBrowser(page.browser);
     });
 
     describe("in create mode", () => {
@@ -120,10 +98,10 @@ describe("Agent monitor card in a Smart Window chat", () => {
 
           // Keyboard users must land on the task name field without a click.
           await ContentTaskUtils.waitForCondition(() => {
-            const nameInput = card.shadowRoot.querySelector(
+            const nameInput = card.shadowRoot?.querySelector(
               ".monitor-name-input"
             );
-            return nameInput && card.shadowRoot.activeElement === nameInput;
+            return nameInput && card.shadowRoot?.activeElement === nameInput;
           }, "The task name field is focused when a create card is seeded");
         });
       });
@@ -407,17 +385,7 @@ describe("Agent monitor card in a Smart Window chat", () => {
       let pageTab;
 
       beforeEach(async () => {
-        pageTab = await BrowserTestUtils.openNewForegroundTab(
-          gBrowser,
-          OPEN_URL
-        );
-      });
-
-      afterEach(() => {
-        if (pageTab) {
-          BrowserTestUtils.removeTab(pageTab, { skipSessionStore: true });
-          pageTab = null;
-        }
+        pageTab = await useTabs().open(OPEN_URL);
       });
 
       it("labels the open page's chip with its tab title and others with the hostname", async () => {
@@ -451,9 +419,15 @@ describe("Agent monitor card in a Smart Window chat", () => {
               ),
             ].map(chip => chip.getAttribute("label"));
 
-          await ContentTaskUtils.waitForCondition(
-            () => chipLabels()[0] === title,
-            "Wait for the open tab's title to reach its chip"
+          await ContentTaskUtils.waitForMutationCondition(
+            card.shadowRoot,
+            {
+              attributes: true,
+              attributeFilter: ["label"],
+              childList: true,
+              subtree: true,
+            },
+            () => chipLabels()[0] === title
           );
           Assert.deepEqual(
             chipLabels(),
@@ -469,22 +443,14 @@ describe("Agent monitor card in a Smart Window chat", () => {
   // so a dropdown placed against the top of the viewport is painted over and the
   // header's buttons take the clicks meant for its first row (bug 2073461).
   describe("in the sidebar, with the time dropdown open", () => {
-    let sidebarWin;
+    const sidebarWin = useAIWindowPerTest({ engine: true });
     let sidebarBrowser;
     let aichatBrowser;
 
     beforeEach(async () => {
-      sidebarWin = await openAIWindow();
-      ({ sidebarBrowser } = await openAIWindowSidebar(sidebarWin));
+      ({ sidebarBrowser } = await openAIWindowSidebar(sidebarWin.win));
       aichatBrowser = await getAichatBrowser(sidebarBrowser);
       await setupConversationWithToolUI(aichatBrowser, MONITOR_CARD);
-    });
-
-    afterEach(async () => {
-      if (sidebarWin) {
-        await BrowserTestUtils.closeWindow(sidebarWin);
-        sidebarWin = null;
-      }
     });
 
     it("keeps a list opening up clear of the header", async () => {
@@ -582,19 +548,26 @@ function getDisplayCardActionDetail(
       );
 
       card.shadowRoot.querySelector(".chev").click();
-      await ContentTaskUtils.waitForCondition(
-        () => card.shadowRoot?.querySelector(".watch-expand"),
-        "Wait for the expanded body"
+      await ContentTaskUtils.waitForMutationCondition(
+        card.shadowRoot,
+        { childList: true, subtree: true },
+        () => card.shadowRoot?.querySelector(".watch-expand")
       );
 
       if (args.edit) {
         card.shadowRoot.querySelector("#edit-button").click();
-        await ContentTaskUtils.waitForCondition(
+        await ContentTaskUtils.waitForMutationCondition(
+          card.shadowRoot,
+          {
+            attributes: true,
+            attributeFilter: ["data-l10n-id"],
+            childList: true,
+            subtree: true,
+          },
           () =>
             card.shadowRoot?.querySelector(
               'moz-button[data-l10n-id="ai-tasks-alert-save-button"]'
-            ),
-          "Wait for edit mode Save button"
+            )
         );
       }
 

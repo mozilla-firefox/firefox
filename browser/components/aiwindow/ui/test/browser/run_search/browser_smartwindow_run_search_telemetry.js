@@ -3,29 +3,24 @@
 
 "use strict";
 
-add_setup(async function () {
-  await setupMockSearchProvider();
-  Services.fog.testResetFOG();
-});
+useMockSearchProvider();
 
 // The search hands the chat off to the window's sidebar, so the test opens a
 // window of its own.
 describe("run_search telemetry", () => {
-  let sandbox;
-  let mockEngineManager;
+  const mock = useMockEngine();
+  const sandbox = useSandbox();
   let mockSearchManager;
   let win;
 
   beforeEach(() => {
-    sandbox = sinon.createSandbox();
-    mockEngineManager = new MockEngineManager();
     mockSearchManager = new MockSearchManager();
   });
 
   afterEach(async () => {
     await AIWindowTestUtils.cleanupSearchHandoff({
       win,
-      engineManager: mockEngineManager,
+      engineManager: mock.engine,
       searchManager: mockSearchManager,
       sandbox,
     });
@@ -67,7 +62,7 @@ describe("run_search telemetry", () => {
       "search the web for something",
       "chat"
     );
-    const pending = await mockEngineManager.captureRequest({
+    const pending = await mock.engine.captureRequest({
       purpose: "chat",
     });
     const requestCapturedAt = ChromeUtils.now();
@@ -94,7 +89,7 @@ describe("run_search telemetry", () => {
       response: "upstream exploded",
       status: 503,
     });
-    const continuation = await mockEngineManager.captureRequest({
+    const continuation = await mock.engine.captureRequest({
       purpose: "chat",
     });
 

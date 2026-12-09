@@ -20,6 +20,7 @@ let existingTab;
 let containerTab;
 let win;
 let sidebarBrowser;
+const tabs = useTabs();
 
 /**
  * Creates an <ai-chat-message> with a markdown link, waits for it to render,
@@ -59,10 +60,14 @@ async function clickRenderedLink(browserOrBC, url, eventOptions = {}) {
       elJS.message = md;
       el.setAttribute("message", md);
 
-      await ContentTaskUtils.waitForCondition(() => {
-        const msg = el.shadowRoot?.querySelector(".message-assistant");
-        return msg?.querySelector("a[href]");
-      }, "Rendered markdown link should appear in shadow DOM");
+      await ContentTaskUtils.waitForMutationCondition(
+        el.shadowRoot,
+        { childList: true, subtree: true, attributes: true },
+        () => {
+          const msg = el.shadowRoot?.querySelector(".message-assistant");
+          return msg?.querySelector("a[href]");
+        }
+      );
 
       const link = el.shadowRoot.querySelector(".message-assistant a[href]");
 
@@ -85,15 +90,13 @@ async function clickRenderedLink(browserOrBC, url, eventOptions = {}) {
 }
 
 describe("aichat container tab behavior", () => {
-  let mockEngineManager;
+  const page = useAIWindowPerTest({
+    engine: true,
+    prefs: [["privacy.userContext.enabled", true]],
+  });
 
   beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-
-    await SpecialPowers.pushPrefEnv({
-      set: [["privacy.userContext.enabled", true]],
-    });
-    ({ win, sidebarBrowser } = await openAIWindowWithSidebar());
+    ({ win, sidebarBrowser } = await openAIWindowSidebar(page.win));
     containerTab = BrowserTestUtils.addTab(win.gBrowser, "about:blank", {
       userContextId: 1,
     });
@@ -105,17 +108,6 @@ describe("aichat container tab behavior", () => {
     win.gBrowser.selectedTab = containerTab;
   });
 
-  afterEach(async () => {
-    await BrowserTestUtils.closeWindow(win);
-    await SpecialPowers.popPrefEnv();
-    await mockEngineManager.cleanupMocks();
-
-    win = null;
-    sidebarBrowser = null;
-    containerTab = null;
-    mockEngineManager = null;
-  });
-
   it("should open link in the container of the selected tab", async () => {
     const newTabPromise = BrowserTestUtils.waitForNewTab(win.gBrowser);
 
@@ -123,27 +115,18 @@ describe("aichat container tab behavior", () => {
 
     await clickRenderedLink(aichatBrowser, TEST_URL, { accelKey: true });
 
-    const newTab = await newTabPromise;
+    const newTab = tabs.track(await newTabPromise);
     Assert.equal(
       newTab.userContextId,
       1,
       "New tab should open in the same container as the selected tab"
     );
-    BrowserTestUtils.removeTab(newTab);
   });
 });
 
 describe("aichat open link", () => {
   beforeEach(async () => {
-    chatTab = await BrowserTestUtils.openNewForegroundTab(
-      gBrowser,
-      "about:aichatcontent"
-    );
-  });
-
-  afterEach(async () => {
-    BrowserTestUtils.removeTab(chatTab);
-    chatTab = null;
+    chatTab = await tabs.open("about:aichatcontent");
   });
 
   describe("aichat link navigation behavior", () => {
@@ -175,10 +158,7 @@ describe("aichat open link", () => {
     });
 
     it("should switch to an already-open tab with the same URL", async () => {
-      existingTab = await BrowserTestUtils.openNewForegroundTab(
-        gBrowser,
-        TEST_URL
-      );
+      existingTab = await tabs.open(TEST_URL);
       gBrowser.selectedTab = chatTab;
 
       Assert.equal(
@@ -200,9 +180,6 @@ describe("aichat open link", () => {
         initialTabCount,
         "No additional tab should be created"
       );
-
-      BrowserTestUtils.removeTab(existingTab);
-      existingTab = null;
     });
   });
 
@@ -273,9 +250,8 @@ describe("aichat open link", () => {
         );
       });
 
-      const newTab = await newTabPromise;
+      const newTab = tabs.track(await newTabPromise);
       Assert.ok(newTab, "A new tab should open for about:preferences URLs");
-      BrowserTestUtils.removeTab(newTab);
     });
 
     it("should open about:settings links in a new tab", async () => {
@@ -290,9 +266,8 @@ describe("aichat open link", () => {
         );
       });
 
-      const newTab = await newTabPromise;
+      const newTab = tabs.track(await newTabPromise);
       Assert.ok(newTab, "A new tab should open for about:settings URLs");
-      BrowserTestUtils.removeTab(newTab);
     });
 
     it("should open about:smartwindowtasks links in a new tab", async () => {
@@ -307,21 +282,19 @@ describe("aichat open link", () => {
         );
       });
 
-      const newTab = await newTabPromise;
+      const newTab = tabs.track(await newTabPromise);
       Assert.ok(newTab, "A new tab should open for about:smartwindowtasks url");
-      BrowserTestUtils.removeTab(newTab);
     });
 
-    // TODO (bug 2071035): Replace the text link with the UI that lets users
-    // choose whether to open the page in this tab or a new tab.
-    it("should open about:smartpage links in a new tab", async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [["browser.smartwindow.aitab.enabled", true]],
-      });
-      const url = "about:smartpage?page=dashboard";
+    describe("with smart pages enabled", () => {
+      usePrefs([["browser.smartwindow.aitab.enabled", true]]);
 
-      try {
+      // TODO (bug 2071035): Replace the text link with the UI that lets users
+      // choose whether to open the page in this tab or a new tab.
+      it("should open about:smartpage links in a new tab", async () => {
+        const url = "about:smartpage?page=dashboard";
         const newTabPromise = BrowserTestUtils.waitForNewTab(gBrowser, url);
+
         await SpecialPowers.spawn(chatTab.linkedBrowser, [url], targetUrl => {
           content.document.dispatchEvent(
             new content.CustomEvent("AIChatContent:OpenLink", {
@@ -331,19 +304,13 @@ describe("aichat open link", () => {
           );
         });
 
-        const newTab = await newTabPromise;
+        const newTab = tabs.track(await newTabPromise);
         Assert.ok(newTab, "The smartpage opens in a new tab");
-        BrowserTestUtils.removeTab(newTab);
-      } finally {
-        await SpecialPowers.popPrefEnv();
-      }
+      });
     });
 
     it("should switch to an existing about:preferences tab instead of opening a new one", async () => {
-      const prefsTab = await BrowserTestUtils.openNewForegroundTab(
-        gBrowser,
-        "about:preferences"
-      );
+      const prefsTab = await tabs.open("about:preferences");
       gBrowser.selectedTab = chatTab;
       const initialTabCount = gBrowser.tabs.length;
 
@@ -365,7 +332,6 @@ describe("aichat open link", () => {
         initialTabCount,
         "No new tab should open when preferences is already open"
       );
-      BrowserTestUtils.removeTab(prefsTab);
     });
 
     it("should block other about: URLs", async () => {
@@ -413,9 +379,10 @@ describe("aichat open link", () => {
           message.seenUrls = Cu.cloneInto(new Set(seen ? [url] : []), content);
           message.message = `View [Dashboard](${url})`;
 
-          await ContentTaskUtils.waitForCondition(
-            () => el.shadowRoot?.querySelector(".message-assistant a"),
-            "The smartpage link renders"
+          await ContentTaskUtils.waitForMutationCondition(
+            el.shadowRoot,
+            { childList: true, subtree: true },
+            () => el.shadowRoot?.querySelector(".message-assistant a")
           );
           const link = el.shadowRoot.querySelector(".message-assistant a");
           Assert.equal(
@@ -443,9 +410,13 @@ describe("aichat open link", () => {
         const md = `Go to [Manage memories](about:preferences#manageMemories)`;
         elJS.message = md;
 
-        await ContentTaskUtils.waitForCondition(() => {
-          return el.shadowRoot?.querySelector(".message-assistant a[href]");
-        }, "about:preferences link should render with href");
+        await ContentTaskUtils.waitForMutationCondition(
+          el.shadowRoot,
+          { childList: true, subtree: true, attributes: true },
+          () => {
+            return el.shadowRoot?.querySelector(".message-assistant a[href]");
+          }
+        );
 
         const link = el.shadowRoot.querySelector(
           `.message-assistant a[href="about:preferences#manageMemories"]`
@@ -469,13 +440,16 @@ describe("aichat open link", () => {
         elJS.trustedUrls = Cu.cloneInto([], content);
         elJS.message = `See [config](about:config) for details`;
 
-        await ContentTaskUtils.waitForCondition(() => {
-          const msg = el.shadowRoot?.querySelector(".message-assistant");
-          return msg?.querySelector("a");
-        }, "link element should exist");
+        await ContentTaskUtils.waitForMutationCondition(
+          el.shadowRoot,
+          { childList: true, subtree: true },
+          () => {
+            const msg = el.shadowRoot?.querySelector(".message-assistant");
+            return msg?.querySelector("a");
+          }
+        );
 
-        // Give rendering a tick to process links
-        await new Promise(r => content.setTimeout(r, 50));
+        await elJS.updateComplete;
 
         const link = el.shadowRoot.querySelector(
           `.message-assistant a[href="about:config"]`
@@ -505,12 +479,13 @@ describe("aichat open link", () => {
           content
         );
 
-        await ContentTaskUtils.waitForCondition(
+        await ContentTaskUtils.waitForMutationCondition(
+          el.shadowRoot,
+          { childList: true, subtree: true, attributes: true },
           () =>
             el.shadowRoot?.querySelector(
               `.message-assistant a[href="about:smartwindowtasks"]`
-            ),
-          "Localized message link should render with its href"
+            )
         );
 
         const link = el.shadowRoot.querySelector(
@@ -528,10 +503,7 @@ describe("aichat open link", () => {
 
   describe("aichat preferSwitchToTab", () => {
     it("should switch to an existing tab when one matches the URL", async () => {
-      existingTab = await BrowserTestUtils.openNewForegroundTab(
-        gBrowser,
-        TEST_URL
-      );
+      existingTab = await tabs.open(TEST_URL);
       gBrowser.selectedTab = chatTab;
       const initialTabCount = gBrowser.tabs.length;
 
@@ -557,16 +529,10 @@ describe("aichat open link", () => {
         initialTabCount,
         "No new tab should be created when an existing one matches"
       );
-
-      BrowserTestUtils.removeTab(existingTab);
-      existingTab = null;
     });
 
     it("should open a new tab on accelKey-click even when a matching tab is already open", async () => {
-      existingTab = await BrowserTestUtils.openNewForegroundTab(
-        gBrowser,
-        TEST_URL
-      );
+      existingTab = await tabs.open(TEST_URL);
       gBrowser.selectedTab = chatTab;
 
       Assert.equal(
@@ -580,7 +546,7 @@ describe("aichat open link", () => {
       await clickRenderedLink(chatTab.linkedBrowser, TEST_URL, {
         accelKey: true,
       });
-      const newTab = await newTabPromise;
+      const newTab = tabs.track(await newTabPromise);
 
       Assert.ok(
         newTab && newTab !== existingTab,
@@ -591,10 +557,6 @@ describe("aichat open link", () => {
         initialTabCount + 1,
         "Exactly one new tab should be created"
       );
-
-      BrowserTestUtils.removeTab(newTab);
-      BrowserTestUtils.removeTab(existingTab);
-      existingTab = null;
     });
 
     it("should open in a new tab when no existing tab matches", async () => {
@@ -618,7 +580,7 @@ describe("aichat open link", () => {
         }
       );
 
-      const newTab = await newTabPromise;
+      const newTab = tabs.track(await newTabPromise);
       Assert.ok(newTab, "A new tab should open when no existing tab matches");
       Assert.equal(
         gBrowser.tabs.length,
@@ -630,8 +592,6 @@ describe("aichat open link", () => {
         chatTab,
         "The chat tab should not be navigated; the new tab opens alongside"
       );
-
-      BrowserTestUtils.removeTab(newTab);
     });
   });
 });

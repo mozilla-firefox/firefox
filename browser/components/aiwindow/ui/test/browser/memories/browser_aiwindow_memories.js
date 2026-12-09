@@ -7,11 +7,7 @@ const { MemoriesSchedulers } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/memories/MemoriesSchedulers.sys.mjs"
 );
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.smartwindow.enabled", true]],
-  });
-
+add_setup(function () {
   registerCleanupFunction(() => {
     AIWindow.uninit();
     AIWindow.init(window);
@@ -19,14 +15,14 @@ add_setup(async function () {
 });
 
 describe("MemoriesSchedulers scheduling from AIWindow", () => {
+  const sandbox = useSandbox();
   let stub;
 
   beforeEach(() => {
-    stub = sinon.stub(MemoriesSchedulers, "maybeRunAndSchedule");
+    stub = sandbox.stub(MemoriesSchedulers, "maybeRunAndSchedule");
   });
 
   afterEach(() => {
-    stub.restore();
     if (AIWindow.isAIWindowActive(window)) {
       AIWindow.toggleAIWindow(window, false);
     }

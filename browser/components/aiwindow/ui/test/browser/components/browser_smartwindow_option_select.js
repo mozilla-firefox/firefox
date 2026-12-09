@@ -4,11 +4,10 @@
 "use strict";
 
 describe("smartwindow-option-select", () => {
-  let tab;
   let browser;
 
   beforeEach(async () => {
-    tab = await openComponentTestPage(
+    const tab = await openComponentTestPage(
       "test_smartwindow_option_select_page.html",
       "smartwindow-option-select"
     );
@@ -32,10 +31,6 @@ describe("smartwindow-option-select", () => {
       select.value = "a";
       await select.updateComplete;
     });
-  });
-
-  afterEach(() => {
-    BrowserTestUtils.removeTab(tab);
   });
 
   it("exposes items as menuitemradio with aria-checked", async () => {
@@ -140,7 +135,7 @@ describe("smartwindow-option-select", () => {
     await SpecialPowers.spawn(browser, [], async () => {
       const select = content.document.getElementById("test-select");
       await ContentTaskUtils.waitForCondition(
-        () => select.shadowRoot.activeElement?.matches(".option-item"),
+        () => select.shadowRoot?.activeElement?.matches(".option-item"),
         "An option is focused once the menu is open"
       );
     });

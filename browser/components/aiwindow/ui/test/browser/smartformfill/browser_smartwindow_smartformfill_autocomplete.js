@@ -95,28 +95,20 @@ function assertPreviewedFields(browser, previewed) {
 }
 
 describe("Smart Form Fill autocomplete row item menu", () => {
-  let context;
+  const context = useSmartFormFillAutocompleteTest();
   let win;
-  let mockEngineManager;
+  let engine;
 
   beforeEach(async () => {
-    context = await setupSmartFormFillAutocompleteTest();
-    ({ win, mockEngineManager } = context);
+    ({ win, engine } = context);
 
     const tabUpdated = waitForTabChange("TabAttrModified");
     await promiseNavigateAndLoad(win.gBrowser.selectedBrowser, FORM_URL);
     await tabUpdated;
   });
 
-  afterEach(async () => {
-    await cleanupSmartFormFillAutocompleteTest(context);
-    context = null;
-    win = null;
-    mockEngineManager = null;
-  });
-
   it("renders the fixed label and no-tabs guidance", async () => {
-    const { row } = await openAutocomplete(win, "#email", mockEngineManager);
+    const { row } = await openAutocomplete(win, "#email", engine);
 
     Assert.equal(
       row.renderRoot.querySelector(".sources-label").textContent,
@@ -133,7 +125,7 @@ describe("Smart Form Fill autocomplete row item menu", () => {
   });
 
   it("shows empty-source guidance when relevant tabs fail", async () => {
-    const { row } = await openAutocomplete(win, "#email", mockEngineManager, {
+    const { row } = await openAutocomplete(win, "#email", engine, {
       failedSchemas: [RELEVANT_TABS_SCHEMA],
     });
 
@@ -145,7 +137,7 @@ describe("Smart Form Fill autocomplete row item menu", () => {
   });
 
   it("renders the source pill row", async () => {
-    const login = lazy.LoginTestUtils.testData.formLogin({
+    const savedLogin = lazy.LoginTestUtils.testData.formLogin({
       origin: "https://example.com",
       formActionOrigin: "https://example.com",
       username: "saved@example.com",
@@ -153,77 +145,69 @@ describe("Smart Form Fill autocomplete row item menu", () => {
       usernameField: "email",
       passwordField: "password",
     });
-    await Services.logins.addLoginAsync(login);
+    await Services.logins.addLoginAsync(savedLogin);
+    onTestFinished(() => Services.logins.removeLoginAsync(savedLogin));
 
-    let browser;
-    try {
-      const sourceTabUpdated = waitForTabChange("TabAttrModified");
-      const sourceTab = await BrowserTestUtils.openNewForegroundTab(
-        win.gBrowser,
-        SOURCE_URL
-      );
-      await sourceTabUpdated;
+    const sourceTabUpdated = waitForTabChange("TabAttrModified");
+    const sourceTab = await BrowserTestUtils.openNewForegroundTab(
+      win.gBrowser,
+      SOURCE_URL
+    );
+    await sourceTabUpdated;
 
-      const formTabUpdated = waitForTabChange("TabAttrModified");
-      await BrowserTestUtils.openNewForegroundTab(win.gBrowser, FORM_URL);
-      await formTabUpdated;
+    const formTabUpdated = waitForTabChange("TabAttrModified");
+    await BrowserTestUtils.openNewForegroundTab(win.gBrowser, FORM_URL);
+    await formTabUpdated;
 
-      const result = await openAutocomplete(win, "#email", mockEngineManager, {
-        selectedSourceUrl: SOURCE_URL,
-      });
-      ({ browser } = result);
-      const { popup, item, row } = result;
+    const result = await openAutocomplete(win, "#email", engine, {
+      selectedSourceUrl: SOURCE_URL,
+    });
+    const { browser, popup, item, row } = result;
 
-      const contentMetadata = await getContentSmartFormFillMetadata(
-        browser,
-        "#email"
-      );
-      Assert.ok(
-        !Object.hasOwn(contentMetadata, "sources"),
-        "Source metadata should not be exposed to the content process"
-      );
+    const contentMetadata = await getContentSmartFormFillMetadata(
+      browser,
+      "#email"
+    );
+    Assert.ok(
+      !Object.hasOwn(contentMetadata, "sources"),
+      "Source metadata should not be exposed to the content process"
+    );
 
-      const pill = row.renderRoot.querySelector(".sources-pill");
+    const pill = row.renderRoot.querySelector(".sources-pill");
 
-      Assert.ok(pill, "The relevant source should render as a pill");
-      Assert.equal(
-        pill.querySelector(".source-label").textContent.trim(),
-        lazy.sanitizeUntrustedContent(sourceTab.label),
-        "The sources pill should show the tab title"
-      );
-      Assert.equal(
-        pill.querySelector(".source-favicon").getAttribute("src"),
-        `page-icon:${SOURCE_URL}`,
-        "The sources pill should use the tab favicon"
-      );
-      Assert.ok(
-        row.renderRoot.querySelector("moz-button.secondary-action"),
-        "The edit-sources action should be rendered"
-      );
+    Assert.ok(pill, "The relevant source should render as a pill");
+    Assert.equal(
+      pill.querySelector(".source-label").textContent.trim(),
+      lazy.sanitizeUntrustedContent(sourceTab.label),
+      "The sources pill should show the tab title"
+    );
+    Assert.equal(
+      pill.querySelector(".source-favicon").getAttribute("src"),
+      `page-icon:${SOURCE_URL}`,
+      "The sources pill should use the tab favicon"
+    );
+    Assert.ok(
+      row.renderRoot.querySelector("moz-button.secondary-action"),
+      "The edit-sources action should be rendered"
+    );
 
-      const loginFooter = popup.querySelector('[originaltype="loginsFooter"]');
-      Assert.ok(loginFooter, "LoginManager rows should remain in the popup");
+    const loginFooter = popup.querySelector('[originaltype="loginsFooter"]');
+    Assert.ok(loginFooter, "LoginManager rows should remain in the popup");
 
-      const displayedItems = [
-        ...popup.querySelectorAll(".autocomplete-row-item"),
-      ].filter(candidate => !candidate.collapsed);
+    const displayedItems = [
+      ...popup.querySelectorAll(".autocomplete-row-item"),
+    ].filter(candidate => !candidate.collapsed);
 
-      Assert.less(
-        displayedItems.indexOf(item),
-        displayedItems.indexOf(loginFooter),
-        "Smart Form Fill should appear before the LoginManager footer"
-      );
-    } finally {
-      if (browser) {
-        await closeAutocomplete(browser);
-      }
-      await Services.logins.removeLoginAsync(login);
-    }
+    Assert.less(
+      displayedItems.indexOf(item),
+      displayedItems.indexOf(loginFooter),
+      "Smart Form Fill should appear before the LoginManager footer"
+    );
   });
 
   it("updates its guidance when tabs are opened and closed", async () => {
     const formTab = win.gBrowser.selectedTab;
-    let result = await openAutocomplete(win, "#email", mockEngineManager);
+    let result = await openAutocomplete(win, "#email", engine);
 
     Assert.equal(
       getSourcesValue(result.row),
@@ -244,7 +228,7 @@ describe("Smart Form Fill autocomplete row item menu", () => {
     await tabUpdated;
     await BrowserTestUtils.switchTab(win.gBrowser, formTab);
 
-    result = await openAutocomplete(win, "#email", mockEngineManager, {
+    result = await openAutocomplete(win, "#email", engine, {
       expectedSchemas: [RELEVANT_TABS_SCHEMA],
     });
     Assert.equal(
@@ -261,10 +245,10 @@ describe("Smart Form Fill autocomplete row item menu", () => {
     await closeAutocomplete(result.browser);
 
     const tabClosed = waitForTabChange("TabClose");
-    await BrowserTestUtils.removeTab(sourceTab);
+    await BrowserTestUtils.removeTab(sourceTab, { skipSessionStore: true });
     await tabClosed;
 
-    result = await openAutocomplete(win, "#email", mockEngineManager, {
+    result = await openAutocomplete(win, "#email", engine, {
       expectedSchemas: [RELEVANT_TABS_SCHEMA],
     });
     Assert.equal(
@@ -279,10 +263,9 @@ describe("Smart Form Fill autocomplete row item menu", () => {
   });
 
   describe("with a saved address", () => {
+    usePrefs([["extensions.formautofill.addresses.supported", "on"]]);
+
     beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [["extensions.formautofill.addresses.supported", "on"]],
-      });
       await formAutofillStorage.initialize();
       await formAutofillStorage.addresses.add(TEST_ADDRESS);
 
@@ -296,14 +279,13 @@ describe("Smart Form Fill autocomplete row item menu", () => {
 
     afterEach(async () => {
       await formAutofillStorage.addresses.removeAll();
-      await SpecialPowers.popPrefEnv();
     });
 
     it("drops the address preview left by the previously hovered row", async () => {
       const { browser, popup, item } = await openAutocomplete(
         win,
         "#first-name",
-        mockEngineManager
+        engine
       );
 
       const addressItem = popup.querySelector('[originaltype="autofill"]');

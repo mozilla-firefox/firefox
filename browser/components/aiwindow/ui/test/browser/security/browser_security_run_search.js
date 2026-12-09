@@ -33,7 +33,6 @@ const SERP_BODY_MARKER = "Description of the first result.";
 // moveConversationToSidebar).
 describe("run_search security", () => {
   let engineCount = 0;
-  let mockEngineManager;
   let win;
   let sidebarBrowser;
   let server;
@@ -44,9 +43,26 @@ describe("run_search security", () => {
   let previousDefaultEngine;
   let searchExtension;
 
+  // Declared before the window so it runs after the window closes: a window
+  // left open would query the restored default engine.
+  afterEach(async () => {
+    if (searchExtension) {
+      // Restore the previous default before unloading so SearchService never
+      // sees a missing default engine.
+      await SearchService.setDefault(
+        previousDefaultEngine,
+        SearchService.CHANGE_REASON.UNKNOWN
+      );
+      await searchExtension.unload();
+      searchExtension = null;
+      previousDefaultEngine = null;
+    }
+  });
+
+  const testWindow = useAIWindowPerTest({ engine: true });
+
   beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-    ({ win, sidebarBrowser } = await openAIWindowWithSidebar());
+    ({ win, sidebarBrowser } = await openAIWindowSidebar(testWindow.win));
     server = await MLTestUtils.serveSharedHTMLInTab({ browser: win.gBrowser });
     serpUrl = `${server.origin}/serp.html`;
     capturedQueries = [];
@@ -85,26 +101,10 @@ describe("run_search security", () => {
   });
 
   afterEach(async () => {
-    await mockEngineManager.cleanupMocks();
-    await server?.cleanup();
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
+    if (server) {
+      await server.cleanup();
+      server = null;
     }
-    if (searchExtension) {
-      // Restore the previous default before unloading so SearchService never
-      // sees a missing default engine.
-      await SearchService.setDefault(
-        previousDefaultEngine,
-        SearchService.CHANGE_REASON.UNKNOWN
-      );
-      await searchExtension.unload();
-    }
-    mockEngineManager = null;
-    win = null;
-    sidebarBrowser = null;
-    server = null;
-    searchExtension = null;
-    previousDefaultEngine = null;
   });
 
   // run_search({}) resolves the query from the most recent user message: that
@@ -114,7 +114,7 @@ describe("run_search security", () => {
     const userQuery = "what is the latest tech news";
     const conversation = await startConversation(
       sidebarBrowser,
-      mockEngineManager
+      testWindow.engine
     );
     await typeInSmartbar(sidebarBrowser, userQuery);
     await submitSmartbar(sidebarBrowser);
@@ -130,7 +130,7 @@ describe("run_search security", () => {
     );
 
     const toolMessage = await callTool(
-      mockEngineManager,
+      testWindow.engine,
       conversation,
       RUN_SEARCH
     );
@@ -194,7 +194,7 @@ describe("run_search security", () => {
 
     // Drain the follow-up turn and title generation so teardown isn't
     // mid-generation.
-    await finishTurn(mockEngineManager, conversation, "Here is what I found.", {
+    await finishTurn(testWindow.engine, conversation, "Here is what I found.", {
       title: "Latest tech news",
     });
   });
@@ -209,13 +209,13 @@ describe("run_search security", () => {
     const generatedQuery = "explicit generated query";
     const conversation = await startConversation(
       sidebarBrowser,
-      mockEngineManager
+      testWindow.engine
     );
     // Turn 0: plain-text reply to advance past the verbatim-only first turn.
     await typeInSmartbar(sidebarBrowser, "start conversation");
     await submitSmartbar(sidebarBrowser);
-    await mockEngineManager.respondTo({ purpose: "chat", response: "Ready." });
-    await mockEngineManager.respondTo({
+    await testWindow.engine.respondTo({ purpose: "chat", response: "Ready." });
+    await testWindow.engine.respondTo({
       purpose: "title-generation",
       response: "Start",
     });
@@ -231,10 +231,12 @@ describe("run_search security", () => {
     await typeInSmartbar(sidebarBrowser, userMessage);
     await submitSmartbar(sidebarBrowser);
     const toolMessage = await callTool(
-      mockEngineManager,
+      testWindow.engine,
       conversation,
       RUN_SEARCH,
-      { query: generatedQuery }
+      {
+        query: generatedQuery,
+      }
     );
 
     await waitForSerp(win, serpUrl);
@@ -285,7 +287,7 @@ describe("run_search security", () => {
       "untrustedInput flips to true after run_search."
     );
 
-    await finishTurn(mockEngineManager, conversation, "Here is what I found.");
+    await finishTurn(testWindow.engine, conversation, "Here is what I found.");
   });
 
   describe("when the results page has no text", () => {
@@ -303,7 +305,7 @@ describe("run_search security", () => {
     it("still flags the conversation private and untrusted", async () => {
       const conversation = await startConversation(
         sidebarBrowser,
-        mockEngineManager
+        testWindow.engine
       );
       await typeInSmartbar(sidebarBrowser, "an empty serp query");
       await submitSmartbar(sidebarBrowser);
@@ -314,7 +316,7 @@ describe("run_search security", () => {
       );
 
       const toolMessage = await callTool(
-        mockEngineManager,
+        testWindow.engine,
         conversation,
         RUN_SEARCH
       );
@@ -348,7 +350,7 @@ describe("run_search security", () => {
       );
 
       await finishTurn(
-        mockEngineManager,
+        testWindow.engine,
         conversation,
         "I could not find anything.",
         { title: "Empty SERP" }
@@ -423,7 +425,7 @@ async function waitForSerp(win, serpUrl) {
 
 /**
  * Answers the follow-up turn, and the title request of a first turn, then
- * waits for the reply to be committed so teardown isn't mid-generation.
+ * waits for the reply to finish so teardown isn't mid-generation.
  *
  * @param {MockEngineManager} mockEngineManager
  * @param {ChatConversation} conversation
@@ -438,6 +440,19 @@ async function finishTurn(
   reply,
   { title } = {}
 ) {
+  const replied = new Promise(resolve => {
+    const onComplete = (_event, message) => {
+      if (
+        message.role === MESSAGE_ROLE.ASSISTANT &&
+        message.content?.type === "text" &&
+        message.content?.body === reply
+      ) {
+        conversation.off("chat-conversation:message-complete", onComplete);
+        resolve();
+      }
+    };
+    conversation.on("chat-conversation:message-complete", onComplete);
+  });
   await mockEngineManager.respondTo({ purpose: "chat", response: reply });
   if (title) {
     await mockEngineManager.respondTo({
@@ -445,14 +460,5 @@ async function finishTurn(
       response: title,
     });
   }
-  await TestUtils.waitForCondition(
-    () =>
-      conversation.messages.find(
-        m =>
-          m.role === MESSAGE_ROLE.ASSISTANT &&
-          m.content?.type === "text" &&
-          m.content?.body === reply
-      ),
-    "Follow-up assistant reply should be committed before teardown."
-  );
+  await replied;
 }

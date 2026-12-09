@@ -5,49 +5,9 @@ const { AIWindowUI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs"
 );
 
-const { ChatConversation } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs"
-);
-
-const { ChatMessage } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/ui/modules/ChatMessage.sys.mjs"
-);
-
-const { ChatStore, MESSAGE_ROLE } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
-);
-
 const { AgentUI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/AgentUI.sys.mjs"
 );
-
-const lazy = {};
-ChromeUtils.defineESModuleGetters(lazy, {
-  sinon: "resource://testing-common/Sinon.sys.mjs",
-});
-
-function createMockConversation(id = "test-conv-id") {
-  const conversation = new ChatConversation({
-    id,
-    title: "Test Conversation",
-    pageUrl: new URL("https://example.com/"),
-  });
-
-  conversation.messages = [
-    new ChatMessage({
-      ordinal: 0,
-      role: MESSAGE_ROLE.USER,
-      content: { text: "Hello" },
-    }),
-    new ChatMessage({
-      ordinal: 1,
-      role: MESSAGE_ROLE.ASSISTANT,
-      content: { text: "Hi there" },
-    }),
-  ];
-
-  return conversation;
-}
 
 /**
  * Waits for the Smartbar to clear after a commit. Enter can be held until a
@@ -107,7 +67,7 @@ async function switchAwayAndBack(win, tab) {
     () => AIWindowUI.isSidebarOpen(win),
     "Sidebar should reopen after switching back"
   );
-  await BrowserTestUtils.removeTab(blankTab);
+  await BrowserTestUtils.removeTab(blankTab, { skipSessionStore: true });
 }
 
 /**
@@ -148,20 +108,26 @@ async function getSidebarContextChips(win) {
 
 describe("Smartbar tab state input tracking", () => {
   describe("when one tab has a sidebar", () => {
-    let win, browser, tab, sandbox, sidebarBrowser;
+    const sandbox = useSandbox();
+    let win, browser, tab, sidebarBrowser, mockConversation;
 
-    beforeEach(async () => {
-      sandbox = lazy.sinon.createSandbox();
-
-      const mockConversation = createMockConversation();
+    beforeEach(() => {
+      mockConversation = createMockConversation();
       sandbox
         .stub(ChatStore, "findConversationById")
         .resolves(mockConversation);
       sandbox.stub(Chat, "fetchWithHistory");
       sandbox.stub(openAIEngine, "build").resolves({});
+    });
 
-      win = await openAIWindow();
-      browser = win.gBrowser.selectedBrowser;
+    afterEach(() => {
+      mockConversation = null;
+    });
+
+    const page = useAIWindowPerTest();
+
+    beforeEach(async () => {
+      ({ win, browser } = page);
       tab = win.gBrowser.selectedTab;
 
       await navigateFromFullpage(win, browser, mockConversation);
@@ -170,14 +136,11 @@ describe("Smartbar tab state input tracking", () => {
     });
 
     afterEach(async () => {
-      await BrowserTestUtils.removeTab(tab);
-      await BrowserTestUtils.closeWindow(win);
-      sandbox.restore();
+      await BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
       win = null;
       browser = null;
       tab = null;
       sidebarBrowser = null;
-      sandbox = null;
     });
 
     it("should start with empty input after navigating from fullpage", async () => {
@@ -281,28 +244,27 @@ describe("Smartbar tab state input tracking", () => {
   });
 
   describe("when navigating away from the fullpage AI window", () => {
-    let win, browser, tab, sandbox;
+    const sandbox = useSandbox();
+    let win, browser, tab;
 
-    beforeEach(async () => {
-      sandbox = lazy.sinon.createSandbox();
-
+    beforeEach(() => {
       const mockConversation = createMockConversation();
       sandbox
         .stub(ChatStore, "findConversationById")
         .resolves(mockConversation);
       sandbox.stub(Chat, "fetchWithHistory");
       sandbox.stub(openAIEngine, "build").resolves({});
+    });
 
-      win = await openAIWindow();
-      browser = win.gBrowser.selectedBrowser;
+    const page = useAIWindowPerTest();
+
+    beforeEach(() => {
+      ({ win, browser } = page);
       tab = win.gBrowser.selectedTab;
     });
 
     afterEach(async () => {
-      sandbox.restore();
-      sandbox = null;
-      await BrowserTestUtils.removeTab(tab);
-      await BrowserTestUtils.closeWindow(win);
+      await BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
       win = null;
       browser = null;
       tab = null;
@@ -343,13 +305,12 @@ describe("Smartbar tab state input tracking", () => {
   });
 
   describe("when switching between two tabs with sidebars", () => {
-    let win, tabA, tabB, browserA, conversationA, sandbox, sidebarBrowser;
+    const sandbox = useSandbox();
+    let win, tabA, tabB, browserA, conversationA, conversationB, sidebarBrowser;
 
-    beforeEach(async () => {
-      sandbox = lazy.sinon.createSandbox();
-
+    beforeEach(() => {
       conversationA = createMockConversation("conv-a");
-      const conversationB = createMockConversation("conv-b");
+      conversationB = createMockConversation("conv-b");
 
       const findStub = sandbox.stub(ChatStore, "findConversationById");
       findStub.withArgs("conv-a").resolves(conversationA);
@@ -357,35 +318,35 @@ describe("Smartbar tab state input tracking", () => {
 
       sandbox.stub(Chat, "fetchWithHistory");
       sandbox.stub(openAIEngine, "build").resolves({});
+    });
 
-      win = await openAIWindow();
-      browserA = win.gBrowser.selectedBrowser;
+    afterEach(() => {
+      conversationA = null;
+      conversationB = null;
+    });
+
+    const page = useAIWindowPerTest();
+
+    beforeEach(async () => {
+      ({ win, browser: browserA } = page);
       tabA = win.gBrowser.selectedTab;
 
       await navigateFromFullpage(win, browserA, conversationA);
 
       sidebarBrowser = await waitForSidebarReady(win);
 
-      tabB = await BrowserTestUtils.openNewForegroundTab(
-        win.gBrowser,
-        "https://example.org/"
-      );
+      tabB = await page.openTab("https://example.org/");
 
       AIWindowUI.openSidebar(win, conversationB);
     });
 
     afterEach(async () => {
-      await BrowserTestUtils.removeTab(tabA);
-      await BrowserTestUtils.removeTab(tabB);
-      await BrowserTestUtils.closeWindow(win);
-      sandbox.restore();
+      await BrowserTestUtils.removeTab(tabA, { skipSessionStore: true });
       win = null;
       tabA = null;
       tabB = null;
       browserA = null;
-      conversationA = null;
       sidebarBrowser = null;
-      sandbox = null;
     });
 
     it("should restore each tab's stored input on switch", async () => {

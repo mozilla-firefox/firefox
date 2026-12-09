@@ -10,22 +10,14 @@ const EXA_LINK = {
 };
 
 describe("ai-action-result", () => {
-  let tab;
   let browser;
 
   beforeEach(async () => {
-    tab = await openComponentTestPage(
+    const tab = await openComponentTestPage(
       "test_ai_action_result_page.html",
       "ai-action-result"
     );
     browser = tab.linkedBrowser;
-  });
-
-  afterEach(async () => {
-    if (tab) {
-      await BrowserTestUtils.removeTab(tab);
-    }
-    tab = null;
   });
 
   describe("labels", () => {
@@ -243,39 +235,40 @@ describe("ai-action-result", () => {
       ],
     });
 
-    await SpecialPowers.spawn(browser, [], async () => {
-      const el = content.document.getElementById("test-action-result");
-      const shadow = el.shadowRoot;
-      await ContentTaskUtils.waitForCondition(
-        () =>
-          shadow.querySelector(".action-result-label").textContent.trim() ==
-          "Searching the web with Exa",
-        "Pending label is translated with its link"
-      );
+    const el = browser.contentDocument.getElementById("test-action-result");
+    const shadow = el.shadowRoot;
+    await waitForChange(
+      shadow,
+      () =>
+        shadow.querySelector(".action-result-label")?.textContent.trim() ==
+        "Searching the web with Exa",
+      "Pending label is translated with its link"
+    );
 
-      el.isLoading = false;
-      el.labelL10nId = "action-log-completed-steps";
-      el.labelL10nArgs = { count: 1 };
-      el.labelLink = null;
+    el.isLoading = false;
+    el.labelL10nId = "action-log-completed-steps";
+    el.labelL10nArgs = { count: 1 };
+    el.labelLink = null;
 
-      await ContentTaskUtils.waitForCondition(
-        () =>
-          shadow.querySelector(".action-result-label").textContent.trim() ==
-          "Completed 1 step",
-        "Completed label replaces the linked pending label"
-      );
+    await waitForChange(
+      shadow,
+      () =>
+        shadow.querySelector(".action-result-label")?.textContent.trim() ==
+        "Completed 1 step",
+      "Completed label replaces the linked pending label"
+    );
 
-      shadow.querySelector(".action-result-header").click();
-      await el.updateComplete;
+    shadow.querySelector(".action-result-header").click();
+    await el.updateComplete;
 
-      await ContentTaskUtils.waitForCondition(
-        () =>
-          shadow
-            .querySelector(".action-result-expanded-row-label")
-            ?.textContent.trim() == "Searched the web with Exa",
-        "Expanded row renders after the linked label completes"
-      );
-    });
+    await waitForChange(
+      shadow,
+      () =>
+        shadow
+          .querySelector(".action-result-expanded-row-label")
+          ?.textContent.trim() == "Searched the web with Exa",
+      "Expanded row renders after the linked label completes"
+    );
   });
 
   describe("toggle", () => {
@@ -448,32 +441,32 @@ describe("ai-action-result", () => {
         isLoading: false,
       });
 
-      await SpecialPowers.spawn(browser, [], async () => {
-        const el = content.document.getElementById("test-action-result");
-        const shadow = el.shadowRoot;
-        await ContentTaskUtils.waitForCondition(
-          () => !el.hasAttribute("shimmering"),
-          "shimmering clears once the action completes"
-        );
-        Assert.ok(
-          !el.hasAttribute("is-loading"),
-          "is-loading is removed once completed"
-        );
-        Assert.equal(
-          shadow.querySelector(".action-result-label").textContent.trim(),
-          "Completed 2 steps",
-          "The label swaps to the completed text"
-        );
-        // The chevron returns once the card is interactive again.
-        Assert.notEqual(
-          content.getComputedStyle(
-            shadow.querySelector(".action-result-header"),
-            "::after"
-          ).display,
-          "none",
-          "The expand chevron is shown again once completed"
-        );
-      });
+      const el = browser.contentDocument.getElementById("test-action-result");
+      const shadow = el.shadowRoot;
+      await waitForAttribute(
+        el,
+        "shimmering",
+        () => !el.hasAttribute("shimmering"),
+        "shimmering clears once the action completes"
+      );
+      Assert.ok(
+        !el.hasAttribute("is-loading"),
+        "is-loading is removed once completed"
+      );
+      Assert.equal(
+        shadow.querySelector(".action-result-label").textContent.trim(),
+        "Completed 2 steps",
+        "The label swaps to the completed text"
+      );
+      // The chevron returns once the card is interactive again.
+      Assert.notEqual(
+        browser.contentWindow.getComputedStyle(
+          shadow.querySelector(".action-result-header"),
+          "::after"
+        ).display,
+        "none",
+        "The expand chevron is shown again once completed"
+      );
     });
 
     it("expands while still loading", async () => {

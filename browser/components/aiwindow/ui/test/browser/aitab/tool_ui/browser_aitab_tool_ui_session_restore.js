@@ -3,34 +3,18 @@
 
 "use strict";
 
-const { ChatStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
-);
-const { TabStateFlusher } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs"
-);
-
 describe("AITab ToolUI session restore", () => {
-  let prefsPushed = false;
-
-  // Registered before useAITabToolUIWindow so the sidebar pref is set before
-  // its window opens, and the chat database is destroyed after it closes.
-  beforeEach(async () => {
-    await SpecialPowers.pushPrefEnv({
-      set: [["browser.smartwindow.sidebar.openByDefault", true]],
-    });
-    prefsPushed = true;
-  });
-
+  // Registered before useAITabToolUIWindow so the chat database is destroyed
+  // after its window closes.
   afterEach(async () => {
     await ChatStore.destroyDatabase();
-    if (prefsPushed) {
-      prefsPushed = false;
-      await SpecialPowers.popPrefEnv();
-    }
   });
 
-  const context = useAITabToolUIWindow();
+  // The test closes its window and opens another.
+  const context = useAITabToolUIWindow({
+    windowPerTest: true,
+    prefs: [["browser.smartwindow.sidebar.openByDefault", true]],
+  });
 
   it("restores a pending AI tab into an existing Smart Window tab", async () => {
     const { sidebarBrowser: sourceSidebarBrowser } = await openAIWindowSidebar(
@@ -39,7 +23,7 @@ describe("AITab ToolUI session restore", () => {
     );
     const generationRequest = await startSidebarAITabGeneration(
       sourceSidebarBrowser,
-      context.mockEngine
+      context.engine
     );
     generationRequest.respond(JSON.stringify(SURFACE));
     await waitForPendingAITabPersisted(sourceSidebarBrowser);
@@ -50,17 +34,27 @@ describe("AITab ToolUI session restore", () => {
     SessionStore.setTabState(tab, savedTabState);
     await restored;
 
-    const sidebarBrowser = await TestUtils.waitForCondition(
+    const sidebarBrowser = await waitForChange(
+      context.win.document.documentElement,
       () => context.win.document.getElementById("ai-window-browser"),
       "The restored tab should open the Smart Window sidebar"
     );
-    await getAichatBrowser(sidebarBrowser);
-    await TestUtils.waitForCondition(async () => {
-      const messages = await getSidebarChatMessages(sidebarBrowser);
-      return messages.some(
-        m => m.role === "user" && m.message === "Create an AI tab"
-      );
-    }, "The saved conversation's user message should be rendered");
+    const chatBrowser = await getAichatBrowser(sidebarBrowser);
+    await SpecialPowers.spawn(chatBrowser, [], () =>
+      ContentTaskUtils.waitForCondition(
+        () =>
+          Array.from(
+            content.document
+              .querySelector("ai-chat-content")
+              ?.shadowRoot?.querySelectorAll("ai-chat-message") ?? []
+          ).some(
+            el =>
+              el.wrappedJSObject.role === "user" &&
+              el.wrappedJSObject.message === "Create an AI tab"
+          ),
+        "The saved conversation's user message should be rendered"
+      )
+    );
     const card = await readAITabCard(sidebarBrowser);
     Assert.ok(card, "The restored conversation should contain the AI-tab card");
   });
@@ -134,7 +128,9 @@ async function saveTabStateAndReopenWindow(context) {
   context.win = await openAIWindow();
   await getAichatBrowser(context.win.gBrowser.selectedBrowser);
   await TestUtils.waitForCondition(
-    () => AIWindow.getActiveConversation(context.win)?.messageCount === 0,
+    () =>
+      getChatConversation(context.win.gBrowser.selectedBrowser)
+        ?.messageCount === 0,
     "The Smart Window start tab should have an empty cached conversation"
   );
   return savedTabState;

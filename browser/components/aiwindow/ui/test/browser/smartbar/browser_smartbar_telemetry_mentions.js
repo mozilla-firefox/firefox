@@ -3,28 +3,25 @@
 
 "use strict";
 
-let win;
-
 add_setup(async function () {
   await setupSmartbarTelemetry();
-  win = await openSharedAIWindow();
 });
 
 describe("Smartbar mention telemetry", () => {
+  const page = useSharedAIWindow();
+  useTelemetry();
   let browser;
 
   beforeEach(async () => {
-    await resetTelemetry();
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
-    await addBackgroundTab(win, "https://example.com/");
+    browser = page.browser;
+    await addBackgroundTab(page.win, "https://example.com/");
   });
 
   describe("when @ is typed", () => {
     it("records mention_start", async () => {
       await typeInSmartbar(browser, "@");
 
-      await waitForMentionsOpen(browser);
+      await waitForPanelOpen(browser);
 
       const events = Glean.smartWindow.mentionStart.testGetValue();
       Assert.equal(events.length, 1, "Should have mention_start events");
@@ -49,7 +46,7 @@ describe("Smartbar mention telemetry", () => {
 
     it("records mention_select when a tab is picked", async () => {
       await typeInSmartbar(browser, "@");
-      await waitForMentionsOpen(browser);
+      await waitForPanelOpen(browser);
 
       await clickFirstPanelItem(browser);
 
@@ -88,8 +85,9 @@ describe("Smartbar mention telemetry", () => {
   describe("with a mention inserted", () => {
     beforeEach(async () => {
       await insertMention(browser);
-      await resetTelemetry();
     });
+
+    useTelemetry();
 
     it("records mention_remove when it is backspaced away", async () => {
       await BrowserTestUtils.synthesizeKey("KEY_Backspace", {}, browser);
@@ -117,9 +115,9 @@ describe("Smartbar mention telemetry", () => {
     });
 
     it("counts the mentions left when one of two is removed", async () => {
-      await addBackgroundTab(win, "https://example.org/");
+      await addBackgroundTab(page.win, "https://example.org/");
       await typeInSmartbar(browser, " @");
-      await waitForMentionsOpen(browser);
+      await waitForPanelOpen(browser);
       await clickFirstPanelItem(browser);
       await SpecialPowers.spawn(browser, [], async () => {
         const editor = content.document
@@ -155,7 +153,7 @@ describe("Smartbar mention telemetry", () => {
  */
 async function insertMention(browser) {
   await typeInSmartbar(browser, "@");
-  await waitForMentionsOpen(browser);
+  await waitForPanelOpen(browser);
   await clickFirstPanelItem(browser);
   await waitForMentionInserted(browser);
 }

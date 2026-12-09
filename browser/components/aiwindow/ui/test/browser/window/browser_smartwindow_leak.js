@@ -7,18 +7,14 @@
  * Test for memory leaks from loading the smart window page.
  */
 describe("Smart Window page leaks", () => {
-  let tab;
+  const tabs = useTabs();
 
   beforeEach(async () => {
-    tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, AIWINDOW_URL);
+    await tabs.open(AIWINDOW_URL);
   });
 
   afterEach(() => {
     AIWindow.toggleAIWindow(window, false);
-    if (tab) {
-      BrowserTestUtils.removeTab(tab);
-      tab = null;
-    }
   });
 
   it("switches the window to Smart and back while the page is open", () => {

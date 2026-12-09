@@ -9,25 +9,6 @@ Services.scriptloader.loadSubScript(
   this
 );
 
-const { MockEngineManager } = ChromeUtils.importESModule(
-  "resource://testing-common/AIWindowTestUtils.sys.mjs"
-);
-const { MemoryStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/memories/MemoryStore.sys.mjs"
-);
-
-/**
- * Clears FOG, then opens the Smart Window that the file's tests share. A reset
- * per file keeps each test-verify run's events below the 500 at which Glean
- * submits the "events" ping and drops them, so tests need not reset FOG.
- *
- * @returns {Promise<ChromeWindow>}
- */
-function openTelemetryWindow() {
-  Services.fog.testResetFOG();
-  return openSharedAIWindow();
-}
-
 /**
  * Opens a fresh Smart Window full page in the shared window.
  *
@@ -78,24 +59,24 @@ function waitForChatEvents(metric, chatId) {
  * @param {string} action - The smartbar action, such as "chat".
  */
 async function dispatchSmartbarCommit(browser, value, action) {
-  await SpecialPowers.spawn(browser, [value, action], async (val, act) => {
-    const aiWindow = await ContentTaskUtils.waitForCondition(
-      () => content.document.querySelector("ai-window"),
-      "Wait for ai-window element"
-    );
-    const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindow.smartbar,
-      "Wait for Smartbar to be rendered"
-    );
+  const doc = browser.contentDocument;
+  const aiWindow = await waitForChange(
+    doc,
+    () => doc.querySelector("ai-window"),
+    "Wait for the ai-window element"
+  );
+  const smartbar = await TestUtils.waitForCondition(
+    () => aiWindow.smartbar,
+    "Wait for Smartbar to be rendered"
+  );
 
-    smartbar.ownerDocument.dispatchEvent(
-      new content.CustomEvent("smartbar-commit", {
-        detail: { value: val, action: act },
-        bubbles: true,
-        composed: true,
-      })
-    );
-  });
+  smartbar.ownerDocument.dispatchEvent(
+    new browser.contentWindow.CustomEvent("smartbar-commit", {
+      detail: { value, action },
+      bubbles: true,
+      composed: true,
+    })
+  );
 }
 
 /**

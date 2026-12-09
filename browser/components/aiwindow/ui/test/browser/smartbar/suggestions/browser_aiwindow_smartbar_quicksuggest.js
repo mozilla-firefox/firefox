@@ -18,8 +18,6 @@ const { UrlbarTestUtils } = ChromeUtils.importESModule(
 );
 UrlbarTestUtils.init(this);
 
-let win;
-
 add_setup(async function () {
   await QuickSuggestTestUtils.ensureQuickSuggestInit({
     remoteSettingsRecords: [
@@ -54,16 +52,14 @@ add_setup(async function () {
       ["suggest.wikipedia", true],
     ],
   });
-
-  win = await withMockedEngines(openSharedAIWindow);
 });
 
 describe("Smartbar Firefox Suggest results", () => {
+  const page = useSharedAIWindow();
   let browser;
 
   beforeEach(async () => {
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
+    browser = page.browser;
   });
 
   it("keeps a non-sponsored suggestion", async () => {
@@ -81,17 +77,17 @@ describe("Smartbar Firefox Suggest results", () => {
   it("filters a sponsored suggestion the classic urlbar shows", async () => {
     // Classic urlbar does not filter sponsored results.
     await UrlbarTestUtils.promiseAutocompleteResultPopup({
-      window: win,
+      window: page.win,
       value: "sponsored",
     });
     const urlbarUrls = [];
     for (
       let resultIndex = 0;
-      resultIndex < UrlbarTestUtils.getResultCount(win);
+      resultIndex < UrlbarTestUtils.getResultCount(page.win);
       resultIndex++
     ) {
       const details = await UrlbarTestUtils.getDetailsOfResultAt(
-        win,
+        page.win,
         resultIndex
       );
       urlbarUrls.push(details.url);

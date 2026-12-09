@@ -10,20 +10,18 @@
 
 "use strict";
 
-let win;
-
 add_setup(async function () {
   await stubMentionSearch();
-  win = await openSharedAIWindow();
 });
 
 describe("Smartbar inline mention context", () => {
+  const page = useSharedAIWindow();
   let aiWindow;
   let browser;
 
   beforeEach(async () => {
-    aiWindow = await openOnlySmartbarTab(win);
-    browser = win.gBrowser.selectedBrowser;
+    browser = page.browser;
+    aiWindow = await waitForSmartbarEditor(browser);
   });
 
   describe("getAllMentions", () => {
@@ -90,21 +88,12 @@ describe("Smartbar inline mention context", () => {
   });
 
   describe("when submitted", () => {
-    let sb;
-    let mockEngineManager;
+    const sb = useSandbox();
+    const mock = useMockEngine();
 
     beforeEach(async () => {
-      sb = sinon.createSandbox();
-      mockEngineManager = new MockEngineManager();
       await insertInlineMention(browser);
       await typeInSmartbar(browser, " please summarize");
-    });
-
-    afterEach(async () => {
-      await mockEngineManager?.cleanupMocks();
-      mockEngineManager = null;
-      sb?.restore();
-      sb = null;
     });
 
     // Inline @mention must reach the prompt builder as part of
@@ -117,7 +106,7 @@ describe("Smartbar inline mention context", () => {
 
       await submitSmartbar(browser);
       // Ensure the prompt builder has run.
-      await mockEngineManager.respondTo({ purpose: "chat", response: "ok" });
+      await mock.engine.respondTo({ purpose: "chat", response: "ok" });
 
       const { contextMentions } = injectSpy.firstCall.args[0].content;
       Assert.equal(
@@ -137,7 +126,7 @@ describe("Smartbar inline mention context", () => {
     it("passes the mention to the model as its URL token", async () => {
       await submitSmartbar(browser);
 
-      const { request } = await mockEngineManager.captureRequest({
+      const { request } = await mock.engine.captureRequest({
         purpose: "chat",
       });
       const requestText = JSON.stringify(request);

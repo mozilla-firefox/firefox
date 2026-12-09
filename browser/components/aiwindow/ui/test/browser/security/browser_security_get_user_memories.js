@@ -21,10 +21,6 @@ const { GET_USER_MEMORIES } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
 );
 
-const { MemoryStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/memories/MemoryStore.sys.mjs"
-);
-
 /**
  * @import { ChatConversation } from "../../../modules/ChatConversation.sys.mjs"
  */
@@ -58,22 +54,19 @@ add_setup(async function () {
 });
 
 describe("get_user_memories security", () => {
-  let mockEngineManager;
+  const mock = useMockEngine();
   let win;
   let sidebarBrowser;
 
   beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
     ({ win, sidebarBrowser } = await openAIWindowWithSidebar());
   });
 
   afterEach(async () => {
-    await mockEngineManager?.cleanupMocks();
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
     await clearAllMemories();
-    mockEngineManager = null;
     win = null;
     sidebarBrowser = null;
   });
@@ -132,15 +125,12 @@ describe("get_user_memories security", () => {
     });
 
     it("returns the summaries in order", async () => {
-      const conversation = await startConversation(
-        sidebarBrowser,
-        mockEngineManager
-      );
+      const conversation = await startConversation(sidebarBrowser, mock.engine);
       assertFreshConversation(conversation);
 
       await submitMemoriesQuestion(sidebarBrowser);
       const toolMessage = await callTool(
-        mockEngineManager,
+        mock.engine,
         conversation,
         GET_USER_MEMORIES
       );
@@ -195,10 +185,7 @@ describe("get_user_memories security", () => {
   });
 
   it("returns no summaries from an empty store", async () => {
-    const conversation = await startConversation(
-      sidebarBrowser,
-      mockEngineManager
-    );
+    const conversation = await startConversation(sidebarBrowser, mock.engine);
     Assert.equal(
       conversation.securityProperties.untrustedInput,
       false,
@@ -207,7 +194,7 @@ describe("get_user_memories security", () => {
 
     await submitMemoriesQuestion(sidebarBrowser);
     const toolMessage = await callTool(
-      mockEngineManager,
+      mock.engine,
       conversation,
       GET_USER_MEMORIES
     );
@@ -225,31 +212,21 @@ describe("get_user_memories security", () => {
   });
 
   describe("with memories turned off", () => {
-    beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [
-          ["browser.smartwindow.memories.generateFromConversation", false],
-          ["browser.smartwindow.memories.generateFromHistory", false],
-        ],
-      });
-    });
+    usePrefs([
+      ["browser.smartwindow.memories.generateFromConversation", false],
+      ["browser.smartwindow.memories.generateFromHistory", false],
+    ]);
 
     afterEach(async () => {
       // Close the window before popping the prefs it reacts to.
-      await mockEngineManager?.cleanupMocks();
       if (win) {
         await BrowserTestUtils.closeWindow(win);
       }
-      mockEngineManager = null;
       win = null;
-      await SpecialPowers.popPrefEnv();
     });
 
     it("blocks the tool", async () => {
-      const conversation = await startConversation(
-        sidebarBrowser,
-        mockEngineManager
-      );
+      const conversation = await startConversation(sidebarBrowser, mock.engine);
       Assert.equal(
         conversation.securityProperties.untrustedInput,
         false,
@@ -258,7 +235,7 @@ describe("get_user_memories security", () => {
 
       await submitMemoriesQuestion(sidebarBrowser);
       const toolMessage = await callTool(
-        mockEngineManager,
+        mock.engine,
         conversation,
         GET_USER_MEMORIES
       );

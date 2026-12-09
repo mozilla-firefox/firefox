@@ -42,23 +42,15 @@ async function clickButton(notification, l10nId) {
 }
 
 describe("AITabCreationNotification", () => {
+  usePrefs([["browser.smartwindow.aitab.enabled", true]]);
+  useTelemetry();
+  const tabs = useTabs();
   let gTab;
   let gNotification;
 
   beforeEach(async () => {
-    await SpecialPowers.pushPrefEnv({
-      set: [["browser.smartwindow.aitab.enabled", true]],
-    });
-    Services.fog.testResetFOG();
-    gTab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_URL);
+    gTab = await tabs.open(TEST_URL);
     gNotification = new AITabCreationNotification(gTab);
-  });
-
-  afterEach(async () => {
-    while (gBrowser.tabs.length > 1) {
-      BrowserTestUtils.removeTab(gBrowser.tabs.at(-1));
-    }
-    await SpecialPowers.popPrefEnv();
   });
 
   describe("while the page is created", () => {
@@ -172,7 +164,7 @@ describe("AITabCreationNotification", () => {
         getNotification(gTab, "aitab-ready"),
         "smartwindow-aitab-ready-notification-open-new"
       );
-      const newTab = await opened;
+      const newTab = tabs.track(await opened);
       Assert.equal(gBrowser.selectedTab, newTab, "The new tab is selected");
       Assert.equal(
         gBrowser.tabs.indexOf(newTab),
@@ -198,7 +190,7 @@ describe("AITabCreationNotification", () => {
 
     beforeEach(async () => {
       await gNotification.showCreating({ onStop() {} });
-      BrowserTestUtils.removeTab(gTab);
+      BrowserTestUtils.removeTab(gTab, { skipSessionStore: true });
       gSelectedTab = gBrowser.selectedTab;
     });
 

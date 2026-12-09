@@ -6,9 +6,6 @@
 const { ChatMessage } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/ChatMessage.sys.mjs"
 );
-const { ChatStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
-);
 
 describe("followup tokens", () => {
   describe("ChatMessage.addTokens with followup and other tokens", () => {
@@ -176,38 +173,22 @@ describe("followup tokens", () => {
   });
 
   describe("a saved conversation without followups", () => {
-    let restoreSignIn;
-    let win;
-    let conversationId;
+    useSkipSignIn();
 
-    beforeEach(async () => {
-      restoreSignIn = skipSignIn();
-      win = await openAIWindow();
-    });
-
-    afterEach(async () => {
-      if (conversationId) {
-        await ChatStore.deleteConversationById(conversationId);
-        conversationId = null;
-      }
-      if (win) {
-        await BrowserTestUtils.closeWindow(win);
-        win = null;
-      }
-      restoreSignIn?.();
-      restoreSignIn = null;
-    });
+    const page = useAIWindowPerTest();
 
     it("renders with no followup suggestions once reloaded", async () => {
-      const browser = win.gBrowser.selectedBrowser;
-      await BrowserTestUtils.waitForMutationCondition(
+      const browser = page.browser;
+      await waitForAttribute(
         browser,
-        { attributes: true, attributeFilter: ["data-conversation-id"] },
-        () => browser.hasAttribute("data-conversation-id")
+        "data-conversation-id",
+        () => browser.hasAttribute("data-conversation-id"),
+        "Wait for the conversation ID on the browser"
       );
-      conversationId = browser.getAttribute("data-conversation-id");
+      const conversationId = browser.getAttribute("data-conversation-id");
       Assert.ok(conversationId, "Should have a conversation ID");
       await saveConversationWithoutFollowUps(conversationId);
+      onTestFinished(() => ChatStore.deleteConversationById(conversationId));
 
       await promiseNavigateAndLoad(browser, AIWINDOW_URL);
 

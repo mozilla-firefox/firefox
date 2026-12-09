@@ -7,10 +7,6 @@ const { ToolUITelemetry } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/ToolUITelemetry.sys.mjs"
 );
 
-add_setup(() => {
-  Services.fog.testResetFOG();
-});
-
 describe("ToolUITelemetry", () => {
   describe("recordBrowserActionPrompt", () => {
     it("records the prompt's extras", () => {

@@ -3,12 +3,6 @@
 
 "use strict";
 
-let win;
-
-add_setup(async function () {
-  win = await openSharedAIWindow();
-});
-
 /**
  * The chat content document uses --ai-background-color as its background so a
  * blur effect masks content overflow at the edges of ai-chat-content. The
@@ -17,11 +11,11 @@ add_setup(async function () {
  * Window's background color, --lwt-accent-color.
  */
 describe("--ai-background-color in the chat content", () => {
+  const page = useSharedAIWindow();
   let aichatBrowser;
 
   beforeEach(async () => {
-    await openOnlyAIWindowTab(win);
-    aichatBrowser = await getAichatBrowser(win.gBrowser.selectedBrowser);
+    aichatBrowser = await getAichatBrowser(page.browser);
     await SpecialPowers.spawn(aichatBrowser, [], async () => {
       await ContentTaskUtils.waitForCondition(
         () =>
@@ -35,8 +29,8 @@ describe("--ai-background-color in the chat content", () => {
 
   it("matches the Smart Window's --lwt-accent-color", async () => {
     // --lwt-accent-color gets the ai window background color from the manifest
-    const lwtAccentColor = win
-      .getComputedStyle(win.document.documentElement)
+    const lwtAccentColor = page.win
+      .getComputedStyle(page.win.document.documentElement)
       .getPropertyValue("--lwt-accent-color");
 
     await SpecialPowers.spawn(aichatBrowser, [lwtAccentColor], expected => {
@@ -69,10 +63,13 @@ describe("--ai-background-color in the chat content", () => {
 
   it("cascades to ai-chat-content", async () => {
     await SpecialPowers.spawn(aichatBrowser, [], async () => {
-      const chatContent = await ContentTaskUtils.waitForCondition(
-        () => content.document.querySelector("ai-chat-content"),
-        "Wait for ai-chat-content element"
+      const find = () => content.document.querySelector("ai-chat-content");
+      await ContentTaskUtils.waitForMutationCondition(
+        content.document,
+        { childList: true, subtree: true },
+        find
       );
+      const chatContent = find();
 
       Assert.ok(chatContent, "ai-chat-content should exist");
       Assert.equal(

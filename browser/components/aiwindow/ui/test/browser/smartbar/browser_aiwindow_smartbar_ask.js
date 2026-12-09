@@ -5,18 +5,12 @@
 
 const QUERY = "tell me a random fact about something";
 
-let win;
-
-add_setup(async function () {
-  win = await openSharedAIWindow();
-});
-
 describe("Smartbar Ask row and query", () => {
+  const page = useSharedAIWindow();
   let browser;
 
-  beforeEach(async () => {
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
+  beforeEach(() => {
+    browser = page.browser;
   });
 
   // Arrowing down to an "Ask" row in the smartbar should not delete the typed
@@ -26,38 +20,35 @@ describe("Smartbar Ask row and query", () => {
       typeInSmartbar(browser, QUERY)
     );
 
-    await SpecialPowers.spawn(browser, [QUERY], async expectedQuery => {
-      const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.smartbar;
-      const selectedType = () =>
-        smartbar
-          .querySelector(".urlbarView-row[selected]")
-          ?.getAttribute("type");
-      Assert.equal(
-        selectedType(),
-        "ai_chat",
-        "Initial selection should be the AI_CHAT heuristic row"
-      );
+    const { smartbar } = page;
+    const selectedType = () =>
+      smartbar.querySelector(".urlbarView-row[selected]")?.getAttribute("type");
+    Assert.equal(
+      selectedType(),
+      "ai_chat",
+      "Initial selection should be the AI_CHAT heuristic row"
+    );
 
-      // ArrowDown away from AI_CHAT to the next row.
-      EventUtils.synthesizeKey("KEY_ArrowDown", {}, content);
-      await ContentTaskUtils.waitForCondition(
-        () => selectedType() !== "ai_chat",
-        "Selection should move away from ai_chat"
-      );
-      // ArrowDown again to wrap back to the AI_CHAT row.
-      EventUtils.synthesizeKey("KEY_ArrowDown", {}, content);
-      await ContentTaskUtils.waitForCondition(
-        () => selectedType() === "ai_chat",
-        "Selection should wrap back to ai_chat"
-      );
+    // ArrowDown away from AI_CHAT to the next row.
+    EventUtils.synthesizeKey("KEY_ArrowDown", {}, browser.contentWindow);
+    await waitForChange(
+      smartbar,
+      () => selectedType() !== "ai_chat",
+      "Selection should move away from ai_chat"
+    );
+    // ArrowDown again to wrap back to the AI_CHAT row.
+    EventUtils.synthesizeKey("KEY_ArrowDown", {}, browser.contentWindow);
+    await waitForChange(
+      smartbar,
+      () => selectedType() === "ai_chat",
+      "Selection should wrap back to ai_chat"
+    );
 
-      Assert.equal(
-        smartbar.value,
-        expectedQuery,
-        "Smartbar value should be preserved after arrowing to the Ask row"
-      );
-    });
+    Assert.equal(
+      smartbar.value,
+      QUERY,
+      "Smartbar value should be preserved after arrowing to the Ask row"
+    );
   });
 
   // Clicking into the smartbar input when it is not focused inserts a caret.
@@ -88,23 +79,7 @@ describe("Smartbar Ask row and query", () => {
   });
 
   describe("submitting to the chat", () => {
-    let sb;
-    let fetchWithHistoryStub;
-    let fetched;
-
-    beforeEach(() => {
-      sb = sinon.createSandbox();
-      fetched = Promise.withResolvers();
-      fetchWithHistoryStub = sb
-        .stub(Chat, "fetchWithHistory")
-        .callsFake(() => fetched.resolve());
-      sb.stub(openAIEngine, "build").resolves({});
-    });
-
-    afterEach(() => {
-      sb?.restore();
-      sb = null;
-    });
+    const mock = useMockEngine();
 
     // Verified via the Chat.fetchWithHistory call-site (integration-level
     // check).
@@ -133,12 +108,9 @@ describe("Smartbar Ask row and query", () => {
           "Smartbar should be cleared after clicking the AI_CHAT row"
         );
       });
-      await TestUtils.waitForCondition(
-        () => fetchWithHistoryStub.calledOnce,
-        "fetchWithHistory should be called after picking the AI_CHAT row"
-      );
+      await mock.engine.captureRequest({ purpose: "chat" });
       Assert.equal(
-        getSubmittedPrompt(fetchWithHistoryStub),
+        getSubmittedPrompt(mock.engine.fetchWithHistory),
         query,
         "Chat conversation should contain the picked query"
       );
@@ -157,9 +129,9 @@ describe("Smartbar Ask row and query", () => {
 
       await submitSmartbar(browser, { useButton: true, action: null });
 
-      await fetched.promise;
+      await mock.engine.captureRequest({ purpose: "chat" });
       Assert.equal(
-        getSubmittedPrompt(fetchWithHistoryStub),
+        getSubmittedPrompt(mock.engine.fetchWithHistory),
         QUERY,
         "Conversation contains the query"
       );
@@ -186,9 +158,9 @@ describe("Smartbar Ask row and query", () => {
 
       await submitSmartbar(browser);
 
-      await fetched.promise;
+      await mock.engine.captureRequest({ purpose: "chat" });
       Assert.equal(
-        getSubmittedPrompt(fetchWithHistoryStub),
+        getSubmittedPrompt(mock.engine.fetchWithHistory),
         QUERY,
         "Conversation contains the query"
       );
@@ -223,9 +195,9 @@ describe("Smartbar Ask row and query", () => {
 
       await submitSmartbar(browser);
 
-      await fetched.promise;
+      await mock.engine.captureRequest({ purpose: "chat" });
       Assert.equal(
-        getSubmittedPrompt(fetchWithHistoryStub),
+        getSubmittedPrompt(mock.engine.fetchWithHistory),
         QUERY,
         "Conversation contains the query"
       );
@@ -287,9 +259,9 @@ describe("Smartbar Ask row and query", () => {
             "Smartbar should be cleared after pressing Enter on the AI_CHAT row"
           );
         });
-        await fetched.promise;
+        await mock.engine.captureRequest({ purpose: "chat" });
         Assert.equal(
-          getSubmittedPrompt(fetchWithHistoryStub),
+          getSubmittedPrompt(mock.engine.fetchWithHistory),
           query,
           "Chat conversation should contain the picked result query"
         );
@@ -311,11 +283,11 @@ async function blurSmartbar(browser) {
 }
 
 /**
- * @param {sinon.SinonStub} fetchWithHistoryStub - The stubbed chat request.
+ * @param {sinon.SinonStub} fetchWithHistory - The mock engine's chat turns.
  * @returns {string} The last user message of the first chat request.
  */
-function getSubmittedPrompt(fetchWithHistoryStub) {
-  const { conversation } = fetchWithHistoryStub.firstCall.args[0];
+function getSubmittedPrompt(fetchWithHistory) {
+  const { conversation } = fetchWithHistory.firstCall.args[0];
   return conversation
     .getMessagesInChatCompletionsFormat()
     .findLast(m => m.role === "user").content;

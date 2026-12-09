@@ -6,38 +6,21 @@
 const OPEN_BY_DEFAULT_PREF = "browser.smartwindow.sidebar.openByDefault";
 
 let win;
-let mockEngine;
-
-add_setup(async function () {
-  win = await openSidebarTestWindow();
-});
 
 describe("Sidebar openByDefault pref", () => {
+  const page = useSidebarTestWindow({ engine: true });
   let chatTab;
 
   beforeEach(async () => {
-    mockEngine = new MockEngineManager();
-    await openOnlyAIWindowTab(win);
+    ({ win } = page);
     chatTab = win.gBrowser.selectedTab;
   });
 
-  afterEach(async () => {
-    await mockEngine.cleanupMocks();
-  });
-
   describe("when false", () => {
-    beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [[OPEN_BY_DEFAULT_PREF, false]],
-      });
-    });
-
-    afterEach(async () => {
-      await SpecialPowers.popPrefEnv();
-    });
+    usePrefs([[OPEN_BY_DEFAULT_PREF, false]]);
 
     it("keeps the sidebar closed browsing away from a conversation", async () => {
-      await chatAndBrowseAway(win, mockEngine, "https://example.com/");
+      await chatAndBrowseAway(win, page.engine, "https://example.com/");
       await TestUtils.waitForTick();
 
       Assert.ok(
@@ -52,7 +35,7 @@ describe("Sidebar openByDefault pref", () => {
 
     beforeEach(async () => {
       prefPushed = false;
-      await chatAndBrowseAway(win, mockEngine, "https://example.com/");
+      await chatAndBrowseAway(win, page.engine, "https://example.com/");
       await TestUtils.waitForCondition(
         () => AIWindowUI.isSidebarOpen(win),
         "Sidebar should open when sidebar.openByDefault pref is true"

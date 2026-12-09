@@ -9,23 +9,12 @@
  * come from aiwindow/ui/modules/ChatUtils.sys.mjs::getCurrentTabUrl()
  */
 
-let win;
-let mockEngine;
-
-add_setup(async function () {
-  win = await withMockedEngines(openSharedAIWindow);
-});
-
 describe("Smartbar current tab context chip", () => {
+  const page = useSharedAIWindow({ engine: true });
   let sidebarBrowser;
 
   beforeEach(async () => {
-    mockEngine = new MockEngineManager();
-    sidebarBrowser = await openOnlyPageTab(win, EXAMPLE_DOMAIN_PAGE);
-  });
-
-  afterEach(async () => {
-    await mockEngine.cleanupMocks();
+    sidebarBrowser = await loadPageWithSidebar(page.win, EXAMPLE_DOMAIN_PAGE);
   });
 
   it("shows the page title", async () => {
@@ -34,7 +23,7 @@ describe("Smartbar current tab context chip", () => {
       EXAMPLE_DOMAIN_PAGE
     );
 
-    Assert.ok(AIWindowUI.isSidebarOpen(win), "The page opens the sidebar");
+    Assert.ok(AIWindowUI.isSidebarOpen(page.win), "The page opens the sidebar");
     Assert.deepEqual(labels, ["Example Domain"], "The chip shows the title");
   });
 
@@ -46,12 +35,12 @@ describe("Smartbar current tab context chip", () => {
     );
 
     await promiseNavigateAndLoad(
-      win.gBrowser.selectedBrowser,
+      page.win.gBrowser.selectedBrowser,
       WEBSITE_TITLE_PAGE
     );
 
     await TestUtils.waitForCondition(
-      () => win.gBrowser.selectedTab.label === "Website Title",
+      () => page.win.gBrowser.selectedTab.label === "Website Title",
       "Wait for tab title to update to 'Website Title'"
     );
     const labels = await getSmartbarContextChipLabels(

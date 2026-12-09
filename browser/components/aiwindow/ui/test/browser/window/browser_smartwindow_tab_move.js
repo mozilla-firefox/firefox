@@ -3,10 +3,6 @@
 
 "use strict";
 
-const { TabStateFlusher } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs"
-);
-
 // Drag a tab out of a smart window to detach it into a new window.
 // The detached window should still be a smart window.
 describe("Detaching a tab from a Smart Window", () => {
@@ -56,20 +52,18 @@ describe("Detaching a tab from a Smart Window", () => {
 });
 
 describe("Moving a Smart Window page to another window", () => {
-  let mockEngineManager;
   let smartWin;
   let smartTab;
 
+  const page = useAIWindowPerTest({ engine: true });
+
   beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-    smartWin = closeAfterTest(await openAIWindow());
+    smartWin = page.win;
     smartTab = await addSmartTab(smartWin);
   });
 
   afterEach(async () => {
     await closeTestWindows();
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
   });
 
   // Move a smart tab without conversation to a classic window.
@@ -210,22 +204,14 @@ describe("Moving a Smart Window page to another window", () => {
   // Drag a smart tab with an active conversation to a classic window and back to a smart window.
   // The conversation should be restored in the re-adopted smart tab.
   describe("with a saved conversation", () => {
-    let restoreSignIn;
-
     beforeEach(async () => {
-      restoreSignIn = skipSignIn();
       await BrowserTestUtils.switchTab(smartWin.gBrowser, smartTab);
-    });
-
-    afterEach(() => {
-      restoreSignIn?.();
-      restoreSignIn = null;
     });
 
     it("restores the conversation once moved to a Classic Window and back", async () => {
       await typeInSmartbar(smartTab.linkedBrowser, "hello");
       await submitSmartbar(smartTab.linkedBrowser);
-      await mockEngineManager.respondTo({ purpose: "chat", response: "Mock" });
+      await page.engine.respondTo({ purpose: "chat", response: "Mock" });
       const conversationId = smartTab.linkedBrowser.getAttribute(
         "data-conversation-id"
       );
@@ -307,13 +293,15 @@ async function adoptTabToWindow(tab, targetWin) {
  * @param {MozTabbrowserTab} tab
  */
 async function assertToggleButtonVisibility(tab) {
-  await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
-    await ContentTaskUtils.waitForCondition(() => {
-      const el = content.document.querySelector("ai-window");
-      const btn = el?.shadowRoot?.querySelector("#smartbar-toggle-button");
+  const root = AIWindowUI.findAiWindow(tab.linkedBrowser).shadowRoot;
+  await waitForChange(
+    root,
+    () => {
+      const btn = root.querySelector("#smartbar-toggle-button");
       return btn && !btn.hidden;
-    }, "Toggle button should be visible");
-  });
+    },
+    "Wait for the Smartbar toggle button to show"
+  );
 }
 
 /**

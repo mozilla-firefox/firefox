@@ -7,46 +7,33 @@
  * manage_tabs requests made from a fullpage chat, with only the model mocked.
  */
 
-/**
- * @type {import("../../../../../../../toolkit/components/ml/tests/MLTestUtils.sys.mjs")}
- */
-const { MLTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/MLTestUtils.sys.mjs"
-);
-
 const { GROUP_TABS, manageTabsAction } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/ManageTabs.sys.mjs"
 );
 
-let win;
 let server;
 
+useFilePrefs([["dom.security.https_first", false]]);
+
 add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["dom.security.https_first", false]],
-  });
   Services.fog.testResetFOG();
-  win = await withMockedEngines(openSharedAIWindow);
-  server = await MLTestUtils.serveSharedHTMLInTab({ browser: win.gBrowser });
-  registerCleanupFunction(() => server.cleanup());
 });
 
 describe("manage_tabs from a full-page chat", () => {
-  let mockEngineManager;
+  const page = useSharedAIWindow({ engine: true });
   let chatTab;
   let browser;
 
-  beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-    await openOnlyAIWindowTab(win);
-    await SimpleTest.promiseFocus(win);
-    chatTab = win.gBrowser.selectedTab;
-    browser = chatTab.linkedBrowser;
+  add_setup(async function () {
+    server = await MLTestUtils.serveSharedHTMLInTab({
+      browser: page.win.gBrowser,
+    });
+    registerCleanupFunction(() => server.cleanup());
   });
 
-  afterEach(async () => {
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
+  beforeEach(async () => {
+    chatTab = page.win.gBrowser.selectedTab;
+    browser = page.browser;
   });
 
   // Without a card nobody can choose the chat tab, so grouping one tab must
@@ -54,11 +41,11 @@ describe("manage_tabs from a full-page chat", () => {
   it("leaves the chat tab out of a group made without a card", async () => {
     const requested = await server.openTab({ title: "Requested tab" });
     await server.openTab({ title: "Other tab" });
-    win.gBrowser.selectedTab = chatTab;
+    page.win.gBrowser.selectedTab = chatTab;
 
     const { conversation, request, respond } = await askWithOpenTabs(
       browser,
-      mockEngineManager
+      page.engine
     );
 
     // A real model can only use tokens from get_open_tabs.
@@ -99,10 +86,10 @@ describe("manage_tabs from a full-page chat", () => {
   it("offers the chat tab unticked on a group card", async () => {
     const requested = await server.openTab({ title: "Requested tab" });
     await server.openTab({ title: "Other tab" });
-    win.gBrowser.selectedTab = chatTab;
+    page.win.gBrowser.selectedTab = chatTab;
     const { conversation, respond } = await askWithOpenTabs(
       browser,
-      mockEngineManager
+      page.engine
     );
     const requestedToken = conversation.urlToToken.get(requested.url);
 
@@ -154,7 +141,7 @@ describe("manage_tabs from a full-page chat", () => {
     await typeInSmartbar(browser, "hello");
     await submitSmartbar(browser);
 
-    const { request } = await mockEngineManager.captureRequest({
+    const { request } = await page.engine.captureRequest({
       purpose: "chat",
     });
     Assert.ok(
@@ -169,7 +156,7 @@ describe("manage_tabs from a full-page chat", () => {
 
   it("offers the chat tab ticked when the call includes it", async () => {
     const requested = await server.openTab({ title: "Requested tab" });
-    win.gBrowser.selectedTab = chatTab;
+    page.win.gBrowser.selectedTab = chatTab;
     const { conversation } = browser.contentDocument.querySelector("ai-window");
     conversation.addUserMessage("Group these tabs");
 
@@ -195,26 +182,18 @@ describe("manage_tabs from a full-page chat", () => {
   });
 
   describe("when include_chat_tab is offered", () => {
-    beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [["browser.smartwindow.manageTabs.includeChatTab", true]],
-      });
-    });
-
-    afterEach(async () => {
-      await SpecialPowers.popPrefEnv();
-    });
+    usePrefs([["browser.smartwindow.manageTabs.includeChatTab", true]]);
 
     // A chat about the same topic belongs in the group, so the model can
     // include it even without a card.
     it("groups the chat tab when the model includes it", async () => {
       const requested = await server.openTab({ title: "Requested tab" });
       const other = await server.openTab({ title: "Other tab" });
-      win.gBrowser.selectedTab = chatTab;
+      page.win.gBrowser.selectedTab = chatTab;
 
       const { conversation, request, respond } = await askWithOpenTabs(
         browser,
-        mockEngineManager
+        page.engine
       );
 
       Assert.ok(
@@ -247,7 +226,7 @@ describe("manage_tabs from a full-page chat", () => {
       await typeInSmartbar(browser, "hello");
       await submitSmartbar(browser);
 
-      const followUp = await mockEngineManager.captureRequest({
+      const followUp = await page.engine.captureRequest({
         purpose: "chat",
       });
       Assert.ok(
@@ -265,10 +244,10 @@ describe("manage_tabs from a full-page chat", () => {
   // went wrong.
   it("lets the model reply when manage_tabs fails", async () => {
     const requested = await server.openTab({ title: "Requested tab" });
-    win.gBrowser.selectedTab = chatTab;
+    page.win.gBrowser.selectedTab = chatTab;
     const { conversation, respond } = await askWithOpenTabs(
       browser,
-      mockEngineManager
+      page.engine
     );
     const requestedToken = conversation.urlToToken.get(requested.url);
     // Tab was closed after submission, but before a reply.
@@ -282,7 +261,7 @@ describe("manage_tabs from a full-page chat", () => {
       })
     );
 
-    const followUp = await captureFollowUpRequest(mockEngineManager, browser);
+    const followUp = await captureFollowUpRequest(page.engine, browser);
     Assert.ok(
       JSON.stringify(followUp.request.args).includes(
         "None of the provided URL tokens match an open tab"
@@ -298,10 +277,10 @@ describe("manage_tabs from a full-page chat", () => {
 
   it("ends the turn without a follow-up while a card is shown", async () => {
     const requested = await server.openTab({ title: "Requested tab" });
-    win.gBrowser.selectedTab = chatTab;
+    page.win.gBrowser.selectedTab = chatTab;
     const { conversation, respond } = await askWithOpenTabs(
       browser,
-      mockEngineManager
+      page.engine
     );
     const requestedToken = conversation.urlToToken.get(requested.url);
 
@@ -314,7 +293,7 @@ describe("manage_tabs from a full-page chat", () => {
     );
 
     await Assert.rejects(
-      captureFollowUpRequest(mockEngineManager, browser),
+      captureFollowUpRequest(page.engine, browser),
       /Generation ended without a follow-up request/,
       "The model gets no further turn while the card is shown"
     );
@@ -323,9 +302,13 @@ describe("manage_tabs from a full-page chat", () => {
   // The model did not receive any context for the current tab and asking to
   // close it fails: The user should still receive a reply.
   it("replies when asked to close the full-page chat tab", async () => {
-    Assert.deepEqual(win.gBrowser.tabs, [chatTab], "Only the chat tab is open");
+    Assert.deepEqual(
+      page.win.gBrowser.tabs,
+      [chatTab],
+      "Only the chat tab is open"
+    );
     const { conversation, openTabsResult, request, respond } =
-      await askWithOpenTabs(browser, mockEngineManager);
+      await askWithOpenTabs(browser, page.engine);
     Assert.deepEqual(
       openTabsResult.content.body.tabs,
       [],
@@ -345,7 +328,7 @@ describe("manage_tabs from a full-page chat", () => {
       })
     );
 
-    const followUp = await captureFollowUpRequest(mockEngineManager, browser);
+    const followUp = await captureFollowUpRequest(page.engine, browser);
     Assert.ok(
       JSON.stringify(followUp.request.args).includes(
         "No valid URLs were provided to manage_tabs"
@@ -358,7 +341,7 @@ describe("manage_tabs from a full-page chat", () => {
 
     await waitForReply(browser, reply);
     Assert.ok(
-      win.gBrowser.tabs.includes(chatTab) && !chatTab.closing,
+      page.win.gBrowser.tabs.includes(chatTab) && !chatTab.closing,
       "The chat tab stays open"
     );
   });
@@ -369,8 +352,8 @@ describe("manage_tabs from a full-page chat", () => {
     await pinTabFromContextMenu(first.tab);
     await pinTabFromContextMenu(second.tab);
     await pinTabFromContextMenu(chatTab);
-    win.gBrowser.selectedTab = chatTab;
-    const aichatBrowser = await requestGroupTabs(browser, mockEngineManager, [
+    page.win.gBrowser.selectedTab = chatTab;
+    const aichatBrowser = await requestGroupTabs(browser, page.engine, [
       first.url,
       second.url,
     ]);
@@ -409,14 +392,14 @@ describe("manage_tabs from a full-page chat", () => {
     const ungrouped = await server.openTab({ title: "Ungrouped tab" });
     const kept = await server.openTab({ title: "Kept tab" });
     const lone = await server.openTab({ title: "Lone tab" });
-    const oldGroup = win.gBrowser.addTabGroup([grouped.tab, kept.tab], {
+    const oldGroup = page.win.gBrowser.addTabGroup([grouped.tab, kept.tab], {
       label: "Old group",
     });
-    const loneGroup = win.gBrowser.addTabGroup([lone.tab], {
+    const loneGroup = page.win.gBrowser.addTabGroup([lone.tab], {
       label: "Lone group",
     });
-    win.gBrowser.selectedTab = chatTab;
-    const aichatBrowser = await requestGroupTabs(browser, mockEngineManager, [
+    page.win.gBrowser.selectedTab = chatTab;
+    const aichatBrowser = await requestGroupTabs(browser, page.engine, [
       grouped.url,
       lone.url,
       ungrouped.url,
@@ -534,10 +517,11 @@ async function captureFollowUpRequest(mockEngineManager, browser) {
     .smartbar.querySelector("input-cta");
   return Promise.race([
     mockEngineManager.captureRequest({ purpose: "chat" }),
-    BrowserTestUtils.waitForMutationCondition(
+    waitForAttribute(
       inputCta,
-      { attributeFilter: ["action"] },
-      () => inputCta.getAttribute("action") !== "stop"
+      "action",
+      () => inputCta.getAttribute("action") !== "stop",
+      "Generation ends"
     ).then(() => {
       throw new Error("Generation ended without a follow-up request");
     }),
@@ -551,14 +535,23 @@ async function captureFollowUpRequest(mockEngineManager, browser) {
  * @param {string} reply
  */
 async function waitForReply(browser, reply) {
-  await TestUtils.waitForCondition(
-    async () =>
-      (await getSidebarChatMessages(browser)).some(
-        ({ role, message, hasRendered }) =>
-          role === "assistant" && message === reply && hasRendered
-      ),
-    "The reply is shown in the chat"
-  );
+  const aichatBrowser = await getAichatBrowser(browser);
+  await SpecialPowers.spawn(aichatBrowser, [reply], async text => {
+    await ContentTaskUtils.waitForCondition(
+      () =>
+        Array.from(
+          content.document
+            .querySelector("ai-chat-content")
+            ?.shadowRoot?.querySelectorAll("ai-chat-message") ?? []
+        ).some(
+          el =>
+            el.wrappedJSObject.role === "assistant" &&
+            el.wrappedJSObject.message === text &&
+            el.shadowRoot?.querySelector(".message-assistant, .message-user")
+        ),
+      "The reply is shown in the chat"
+    );
+  });
 }
 
 /**
@@ -579,11 +572,7 @@ async function pinTabFromContextMenu(tab) {
   const hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
   menu.activateItem(tabWin.document.getElementById("context_pinTab"));
   await hidden;
-  await BrowserTestUtils.waitForMutationCondition(
-    tab,
-    { attributeFilter: ["pinned"] },
-    () => tab.pinned
-  );
+  await waitForAttribute(tab, "pinned", () => tab.pinned, "The tab is pinned");
 }
 
 /**
@@ -624,10 +613,11 @@ async function confirmTabGroup(aichatBrowser, { chatTab = null } = {}) {
     const inputCta = chatTab.linkedBrowser.contentDocument
       .querySelector("ai-window")
       .smartbar.querySelector("input-cta");
-    await BrowserTestUtils.waitForMutationCondition(
+    await waitForAttribute(
       inputCta,
-      { attributeFilter: ["action"] },
-      () => inputCta.getAttribute("action") !== "stop"
+      "action",
+      () => inputCta.getAttribute("action") !== "stop",
+      "Generation ends"
     );
   }
   await SpecialPowers.spawn(

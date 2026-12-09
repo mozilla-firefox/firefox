@@ -3,17 +3,12 @@
 
 "use strict";
 
-let win;
-
-add_setup(async function () {
-  win = await openSharedAIWindow();
-});
-
 describe("Smart Window disclaimer", () => {
+  const page = useSharedAIWindow();
   let aiWindow;
 
   beforeEach(async () => {
-    aiWindow = await openOnlyAIWindowTab(win);
+    aiWindow = page.browser.contentDocument.querySelector("ai-window");
     await aiWindow.updateComplete;
   });
 
@@ -52,9 +47,9 @@ describe("Smart Window disclaimer", () => {
  * @param {boolean} shown - Whether to wait for it to be rendered
  */
 function waitForDisclaimer(aiWindow, shown) {
-  return BrowserTestUtils.waitForMutationCondition(
+  return waitForChange(
     aiWindow.shadowRoot,
-    { childList: true, subtree: true },
-    () => !!aiWindow.shadowRoot.querySelector(".disclaimer") === shown
+    () => !!aiWindow.shadowRoot.querySelector(".disclaimer") === shown,
+    `Wait for the disclaimer to be ${shown ? "shown" : "hidden"}`
   );
 }

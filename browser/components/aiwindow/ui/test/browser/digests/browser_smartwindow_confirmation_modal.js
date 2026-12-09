@@ -15,7 +15,9 @@ const CARD_L10N_IDS = {
 const DEFAULT_CANCEL_L10N_ID = "smartwindow-confirmation-cancel";
 
 describe("smartwindow-confirmation-modal", () => {
-  let tab, win, modal;
+  let win, modal;
+
+  const tabs = useTabs();
 
   const dialog = () => modal.shadowRoot.querySelector("dialog");
   const card = () => modal.querySelector("smartwindow-confirmation-card");
@@ -42,7 +44,7 @@ describe("smartwindow-confirmation-modal", () => {
   }
 
   beforeEach(async () => {
-    tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, MODAL_PAGE);
+    const tab = await tabs.open(MODAL_PAGE);
     win = tab.linkedBrowser.contentWindow;
     await win.customElements.whenDefined("smartwindow-confirmation-modal");
     modal = win.document.createElement("smartwindow-confirmation-modal");
@@ -54,11 +56,6 @@ describe("smartwindow-confirmation-modal", () => {
     modal.append(confirmationCard);
     win.document.body.appendChild(modal);
     await modal.open();
-  });
-
-  afterEach(() => {
-    BrowserTestUtils.removeTab(tab);
-    tab = win = modal = null;
   });
 
   describe("opening", () => {
@@ -131,7 +128,7 @@ describe("smartwindow-confirmation-modal", () => {
       );
       await SimpleTest.promiseFocus(win);
       await TestUtils.waitForCondition(
-        () => card().shadowRoot.activeElement == inCard(".cancel-button"),
+        () => card().shadowRoot?.activeElement == inCard(".cancel-button"),
         "Cancel has focus"
       );
       await new Promise(resolve => win.requestAnimationFrame(resolve));

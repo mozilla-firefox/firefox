@@ -16,28 +16,13 @@ add_setup(async function () {
 });
 
 describe("Smartbar mention suggestions", () => {
-  let tabs;
-
-  beforeEach(() => {
-    tabs = [];
-  });
-
-  afterEach(() => {
-    for (const tab of tabs) {
-      BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
-    }
-  });
+  const tabs = useTabs();
 
   describe("from open tabs", () => {
     it("filters out new tab pages", async () => {
-      tabs.push(await addLoadedTab("about:newtab"));
-      tabs.push(await addLoadedTab("about:home"));
-      tabs.push(
-        await BrowserTestUtils.openNewForegroundTab(
-          win.gBrowser,
-          "https://example.com/page"
-        )
-      );
+      tabs.track(await addLoadedTab("about:newtab"));
+      tabs.track(await addLoadedTab("about:home"));
+      await tabs.open("https://example.com/page", { win });
 
       const urls = queryMentionUrls();
 
@@ -60,25 +45,10 @@ describe("Smartbar mention suggestions", () => {
     });
 
     it("filters out chat tabs", async () => {
-      tabs.push(
-        await BrowserTestUtils.openNewForegroundTab(
-          win.gBrowser,
-          "https://example.com/page"
-        )
-      );
-      tabs.push(
-        await BrowserTestUtils.openNewForegroundTab(
-          win.gBrowser,
-          "about:aichatcontent"
-        )
-      );
+      await tabs.open("https://example.com/page", { win });
+      await tabs.open("about:aichatcontent", { win });
       // A query or ref should not let an excluded page through.
-      tabs.push(
-        await BrowserTestUtils.openNewForegroundTab(
-          win.gBrowser,
-          "about:aichatcontent?foo#bar"
-        )
-      );
+      await tabs.open("about:aichatcontent?foo#bar", { win });
 
       const urls = queryMentionUrls();
 

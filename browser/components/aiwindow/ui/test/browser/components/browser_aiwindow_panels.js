@@ -3,33 +3,14 @@
 
 "use strict";
 
-const { MockEngineManager } = ChromeUtils.importESModule(
-  "resource://testing-common/AIWindowTestUtils.sys.mjs"
-);
-
-let win;
-
-add_setup(async function () {
-  win = await withMockedEngines(openSharedAIWindow);
-});
-
 describe("Smartbar CTA dropdown", () => {
-  let mockEngineManager;
-  let restoreSignIn;
-  let aiWindow;
+  let browser, aiWindow;
+
+  const page = useSharedAIWindow({ engine: true });
 
   beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-    restoreSignIn = skipSignIn();
-    await openOnlyAIWindowTab(win);
-    aiWindow = await AIWindowUI.waitForAiWindow(win.gBrowser.selectedBrowser);
-  });
-
-  afterEach(async () => {
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
-    restoreSignIn?.();
-    restoreSignIn = null;
+    browser = page.browser;
+    aiWindow = await AIWindowUI.waitForAiWindow(browser);
   });
 
   /**
@@ -39,9 +20,8 @@ describe("Smartbar CTA dropdown", () => {
    * clearing `open` - leaving it painted at a position that no longer resolves.
    */
   it("closes a panel left open in the chat header", async () => {
-    const browser = win.gBrowser.selectedBrowser;
     // The chat header is only shown once a chat is under way.
-    await startChat(browser, aiWindow, mockEngineManager);
+    await startChat(browser, aiWindow, page.engine);
     await typeInSmartbar(browser, "tell me a joke");
     const { panel: ctaPanel, chevron } = await getSmartbarCta(aiWindow);
     const menuRoot = await getChatHeaderMenuRoot(aiWindow);
@@ -82,7 +62,9 @@ async function startChat(browser, aiWindow, mockEngineManager) {
     purpose: "chat",
     response: "Hello from mock.",
   });
-  await TestUtils.waitForCondition(
+  await waitForAttribute(
+    aiWindow,
+    "class",
     () => aiWindow.classList.contains("chat-active"),
     "chat-active should be applied after the first reply"
   );

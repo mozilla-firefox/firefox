@@ -9,10 +9,6 @@ Services.scriptloader.loadSubScript(
   this
 );
 
-const { MockEngineManager } = ChromeUtils.importESModule(
-  "resource://testing-common/AIWindowTestUtils.sys.mjs"
-);
-
 // What the stubbed mention search offers after typing @.
 const MENTION_SUGGESTIONS = [
   {
@@ -61,14 +57,13 @@ async function stubMentionSearch() {
 }
 
 /**
- * Replaces the window's tabs with a fresh Smart Window page and waits for its
- * Smartbar editor.
+ * Waits for a Smart Window page's Smartbar editor.
  *
- * @param {ChromeWindow} win
+ * @param {MozBrowser} browser - The page's browser.
  * @returns {Promise<Element>} The page's ai-window element.
  */
-async function openOnlySmartbarTab(win) {
-  const aiWindow = await openOnlyAIWindowTab(win);
+async function waitForSmartbarEditor(browser) {
+  const aiWindow = browser.contentDocument.querySelector("ai-window");
   await TestUtils.waitForCondition(
     () => aiWindow.smartbar?.inputField?.view,
     "Wait for the Smartbar editor"

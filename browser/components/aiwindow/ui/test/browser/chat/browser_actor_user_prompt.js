@@ -4,27 +4,15 @@
 "use strict";
 
 describe("AIChatContent actor dispatch", () => {
-  let tab;
+  const tabs = useTabs();
   let browser;
   let actor;
 
   beforeEach(async () => {
-    tab = await BrowserTestUtils.openNewForegroundTab(
-      gBrowser,
-      "about:aichatcontent"
-    );
+    const tab = await tabs.open("about:aichatcontent");
     browser = tab.linkedBrowser;
     actor =
       browser.browsingContext.currentWindowGlobal.getActor("AIChatContent");
-  });
-
-  afterEach(() => {
-    if (tab) {
-      BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
-      tab = null;
-    }
-    browser = null;
-    actor = null;
   });
 
   it("completes for a user prompt", async () => {
@@ -67,9 +55,10 @@ describe("AIChatContent actor dispatch", () => {
 
       await SpecialPowers.spawn(browser, [], async () => {
         const contentEl = content.document.querySelector("ai-chat-content");
-        await ContentTaskUtils.waitForCondition(
-          () => contentEl.shadowRoot?.querySelector("ai-chat-message"),
-          "Wait for the previous user message to render"
+        await ContentTaskUtils.waitForMutationCondition(
+          contentEl.shadowRoot,
+          { childList: true, subtree: true },
+          () => contentEl.shadowRoot?.querySelector("ai-chat-message")
         );
         await contentEl.updateComplete;
         Assert.ok(
@@ -150,9 +139,10 @@ describe("AIChatContent actor dispatch", () => {
 
         await SpecialPowers.spawn(browser, [], async () => {
           const contentEl = content.document.querySelector("ai-chat-content");
-          await ContentTaskUtils.waitForCondition(
-            () => !contentEl.shadowRoot.querySelector("chat-assistant-loader"),
-            "Loader hides when isGenerating becomes false"
+          await ContentTaskUtils.waitForMutationCondition(
+            contentEl.shadowRoot,
+            { childList: true, subtree: true },
+            () => !contentEl.shadowRoot.querySelector("chat-assistant-loader")
           );
         });
       });

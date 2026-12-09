@@ -12,8 +12,9 @@
 
 let browser;
 
+useFilePrefs([["ui.useAccessibilityTheme", 1]]);
+
 add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({ set: [["ui.useAccessibilityTheme", 1]] });
   const win = await openSharedAIWindow();
   browser = win.gBrowser.selectedBrowser;
 });

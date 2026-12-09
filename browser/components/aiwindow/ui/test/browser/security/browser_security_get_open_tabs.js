@@ -10,27 +10,21 @@
 // Each test opens its own window: get_open_tabs reports every open window and
 // its tabs, so a window shared between tests would change what it returns.
 describe("get_open_tabs security", () => {
-  let mockEngineManager;
+  const testWindow = useAIWindowPerTest({ engine: true });
   let win;
   let sidebarBrowser;
   let server;
 
   beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-    ({ win, sidebarBrowser } = await openAIWindowWithSidebar());
+    ({ win, sidebarBrowser } = await openAIWindowSidebar(testWindow.win));
     server = await MLTestUtils.serveSharedHTMLInTab({ browser: win.gBrowser });
   });
 
   afterEach(async () => {
-    await mockEngineManager.cleanupMocks();
-    await server?.cleanup();
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
+    if (server) {
+      await server.cleanup();
+      server = null;
     }
-    mockEngineManager = null;
-    win = null;
-    sidebarBrowser = null;
-    server = null;
   });
 
   // The model sees the sanitized url/title/lastAccessed triple, titles are
@@ -62,14 +56,14 @@ describe("get_open_tabs security", () => {
     pinLastAccessed([httpTab1.tab, httpTab2.tab, httpTab3.tab]);
     const conversation = await startConversation(
       sidebarBrowser,
-      mockEngineManager
+      testWindow.engine
     );
     assertFreshConversation(conversation);
 
     await typeInSmartbar(sidebarBrowser, "What do I have open?");
     await submitSmartbar(sidebarBrowser);
     const toolMessage = await callTool(
-      mockEngineManager,
+      testWindow.engine,
       conversation,
       GET_OPEN_TABS
     );
@@ -152,14 +146,14 @@ describe("get_open_tabs security", () => {
   it("returns no tabs when no http tab is open", async () => {
     const conversation = await startConversation(
       sidebarBrowser,
-      mockEngineManager
+      testWindow.engine
     );
     assertFreshConversation(conversation);
 
     await typeInSmartbar(sidebarBrowser, "What do I have open?");
     await submitSmartbar(sidebarBrowser);
     const toolMessage = await callTool(
-      mockEngineManager,
+      testWindow.engine,
       conversation,
       GET_OPEN_TABS
     );
@@ -196,13 +190,13 @@ describe("get_open_tabs security", () => {
     win.gBrowser.selectedTab = aboutBlankTab;
     const conversation = await startConversation(
       sidebarBrowser,
-      mockEngineManager
+      testWindow.engine
     );
     assertFreshConversation(conversation);
 
     await typeInSmartbar(sidebarBrowser, "What do I have open?");
     await submitSmartbar(sidebarBrowser);
-    await callTool(mockEngineManager, conversation, GET_OPEN_TABS);
+    await callTool(testWindow.engine, conversation, GET_OPEN_TABS);
 
     Assert.ok(
       conversation.seenUrls.has(httpTabA.url),

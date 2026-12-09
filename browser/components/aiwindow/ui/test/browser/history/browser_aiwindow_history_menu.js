@@ -8,10 +8,6 @@ const { ChatStore, ChatConversation, MESSAGE_ROLE } =
     "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
   );
 
-const { MockEngineManager } = ChromeUtils.importESModule(
-  "resource://testing-common/AIWindowTestUtils.sys.mjs"
-);
-
 let win;
 
 add_setup(async function () {
@@ -19,11 +15,9 @@ add_setup(async function () {
 });
 
 describe("Fullpage history menu", () => {
-  let sb;
   let menuRoot;
 
   beforeEach(async () => {
-    sb = sinon.createSandbox();
     sb.stub(openAIEngine, "build");
     await cleanUpConversations();
     await openOnlyAIWindowTab(win);
@@ -32,10 +26,10 @@ describe("Fullpage history menu", () => {
   });
 
   afterEach(async () => {
-    sb?.restore();
-    sb = null;
     await cleanUpConversations();
   });
+
+  const sb = useSandbox();
 
   describe("Chat history", () => {
     /**
@@ -51,7 +45,8 @@ describe("Fullpage history menu", () => {
         "fullpage-chats-menu"
       );
 
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        menuRoot,
         () => menuRoot.querySelectorAll(".history-menu-chat").length,
         "Recent chats should be listed"
       );
@@ -112,7 +107,8 @@ describe("Fullpage history menu", () => {
         "fullpage-chats-menu"
       );
 
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        menuRoot,
         () => menuRoot.querySelector(".history-menu-chat"),
         "Recent chat item should be rendered"
       );
@@ -157,12 +153,9 @@ describe("Fullpage history menu", () => {
 });
 
 describe("Reopening a sidebar chat from the history menu", () => {
-  let restoreSignIn = null;
-  let mockEngineManager = null;
+  const mock = useMockEngine();
 
   beforeEach(async () => {
-    restoreSignIn = skipSignIn();
-    mockEngineManager = new MockEngineManager();
     await cleanUpConversations();
     await openOnlyAIWindowTab(win);
   });
@@ -170,10 +163,6 @@ describe("Reopening a sidebar chat from the history menu", () => {
   afterEach(async () => {
     AIWindowUI.closeSidebar(win);
     await cleanUpConversations();
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
-    restoreSignIn?.();
-    restoreSignIn = null;
   });
 
   /**
@@ -186,8 +175,8 @@ describe("Reopening a sidebar chat from the history menu", () => {
     const { sidebarBrowser } = await openAIWindowSidebar(win, pageUrl);
     await typeInSmartbar(sidebarBrowser, "What is this page about?");
     await submitSmartbar(sidebarBrowser);
-    await mockEngineManager.respondTo({ purpose: "chat", response: "Hello" });
-    const convId = AIWindow.getActiveConversation(win).id;
+    await mock.engine.respondTo({ purpose: "chat", response: "Hello" });
+    const convId = getChatConversation(sidebarBrowser).id;
     let saved;
     await TestUtils.waitForCondition(async () => {
       saved = await ChatStore.findConversationById(convId);
@@ -208,7 +197,8 @@ describe("Reopening a sidebar chat from the history menu", () => {
       "[data-l10n-id='aiwindow-fullpage-chat-history']",
       "fullpage-chats-menu"
     );
-    await TestUtils.waitForCondition(
+    await waitForChange(
+      menuRoot,
       () => menuRoot.querySelector(".history-menu-chat"),
       "Recent chat item should be rendered"
     );
@@ -234,12 +224,26 @@ describe("Reopening a sidebar chat from the history menu", () => {
       convId,
       "The reopened chat should be shown in the sidebar"
     );
-    await TestUtils.waitForCondition(async () => {
-      const messages = await getSidebarChatMessages(reopenedSidebar);
-      return messages.some(
-        m => m.role == "user" && m.message == "What is this page about?"
-      );
-    }, "The reopened chat's prompt should be rendered in the sidebar");
+    const reopenedChat = await getAichatBrowser(reopenedSidebar);
+    await SpecialPowers.spawn(
+      reopenedChat,
+      ["What is this page about?"],
+      async prompt => {
+        await ContentTaskUtils.waitForCondition(
+          () =>
+            Array.from(
+              content.document
+                .querySelector("ai-chat-content")
+                ?.shadowRoot?.querySelectorAll("ai-chat-message") ?? []
+            ).some(
+              el =>
+                el.wrappedJSObject.role == "user" &&
+                el.wrappedJSObject.message == prompt
+            ),
+          "The reopened chat's prompt should be rendered in the sidebar"
+        );
+      }
+    );
   });
 });
 

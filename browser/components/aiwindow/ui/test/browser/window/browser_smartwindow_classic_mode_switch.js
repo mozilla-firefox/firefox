@@ -2,39 +2,24 @@
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 "use strict";
 
-add_setup(async function setup() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.smartwindow.sidebar.openByDefault", true]],
-  });
-});
+useFilePrefs([["browser.smartwindow.sidebar.openByDefault", true]]);
 
 describe("Switching a Smart Window to Classic", () => {
-  let mockEngineManager;
   let win;
 
-  beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-    win = await openAIWindow();
-  });
+  const page = useAIWindowPerTest({ engine: true });
 
-  afterEach(async () => {
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
-      win = null;
-    }
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
+  beforeEach(() => {
+    win = page.win;
   });
 
   // Switching to classic mode tears down tab state management
   describe("after a chat on a web page", () => {
-    let newTab;
-
     beforeEach(async () => {
       const browser = win.gBrowser.selectedBrowser;
       await typeInSmartbar(browser, "hello");
       await submitSmartbar(browser);
-      await mockEngineManager.respondTo({ purpose: "chat", response: "Mock" });
+      await page.engine.respondTo({ purpose: "chat", response: "Mock" });
       await SpecialPowers.spawn(browser, [], async () => {
         const el = content.document.querySelector("ai-window");
         await ContentTaskUtils.waitForCondition(
@@ -46,10 +31,6 @@ describe("Switching a Smart Window to Classic", () => {
     });
 
     afterEach(async () => {
-      if (newTab) {
-        BrowserTestUtils.removeTab(newTab);
-        newTab = null;
-      }
       // Navigate away from the remote page before closing so the content
       // process shuts down cleanly and doesn't leave an unhandled rejection.
       if (win) {
@@ -82,8 +63,7 @@ describe("Switching a Smart Window to Classic", () => {
       // AsyncTabSwitch.sys.mjs:380
       //  let isLocalAbout = requestedBrowser.currentURI.schemeIs("about")
       //
-      newTab = BrowserTestUtils.addTab(win.gBrowser, AIWINDOW_URL);
-      await BrowserTestUtils.browserLoaded(newTab.linkedBrowser);
+      const newTab = await page.openTab(AIWINDOW_URL, { background: true });
 
       await BrowserTestUtils.switchTab(win.gBrowser, newTab);
       await TestUtils.waitForTick();
@@ -113,79 +93,74 @@ describe("Switching a Smart Window to Classic", () => {
         aiWindowElement.classList.add("chat-active");
       });
       AIWindow.toggleAIWindow(win, false);
-      await BrowserTestUtils.waitForMutationCondition(
+      await waitForAttribute(
         win.document.documentElement,
-        { attributes: true, attributeFilter: ["ai-window"] },
-        () => !AIWindowTestUtils.isAIWindow(win)
+        "ai-window",
+        () => !AIWindowTestUtils.isAIWindow(win),
+        "Wait for the window to switch to Classic"
       );
     });
 
     it("shows the Smartbar toggle button instead of the Smartbar", async () => {
-      await SpecialPowers.spawn(browser, [], async () => {
-        const aiWindowElement = content.document.querySelector("ai-window");
-        Assert.ok(
-          aiWindowElement && !aiWindowElement.hidden,
-          "ai-window element should be visible in Classic Window after toggle from Smart Window"
-        );
+      const aiWindowElement = page.aiWindow;
+      Assert.ok(
+        aiWindowElement && !aiWindowElement.hidden,
+        "ai-window element should be visible in Classic Window after toggle from Smart Window"
+      );
 
-        const button = await ContentTaskUtils.waitForCondition(
-          () =>
-            aiWindowElement.shadowRoot?.querySelector(
-              "#smartbar-toggle-button"
-            ),
-          "Toggle button should be in DOM in Classic Window"
-        );
-        Assert.ok(
-          !button.hidden,
-          "Toggle button should be visible in Classic Window"
-        );
-        Assert.ok(
-          aiWindowElement.smartbar?.hidden,
-          "Smartbar should be hidden in Classic Window"
-        );
-      });
+      const root = aiWindowElement.shadowRoot;
+      const button = await waitForChange(
+        root,
+        () => root.querySelector("#smartbar-toggle-button"),
+        "Wait for the Smartbar toggle button"
+      );
+      Assert.ok(
+        !button.hidden,
+        "Toggle button should be visible in Classic Window"
+      );
+      Assert.ok(
+        aiWindowElement.smartbar?.hidden,
+        "Smartbar should be hidden in Classic Window"
+      );
     });
 
     it("switches back to a Smart Window from the toggle button", async () => {
-      await SpecialPowers.spawn(browser, [], async () => {
-        const aiWindowElement = content.document.querySelector("ai-window");
-        const button = await ContentTaskUtils.waitForCondition(
-          () =>
-            aiWindowElement.shadowRoot?.querySelector(
-              "#smartbar-toggle-button"
-            ),
-          "Toggle button should be in DOM in Classic Window"
-        );
-
-        button.click();
-      });
-
-      await BrowserTestUtils.waitForMutationCondition(
-        win.document.documentElement,
-        { attributes: true, attributeFilter: ["ai-window"] },
-        () => AIWindowTestUtils.isAIWindow(win)
+      const root = page.aiWindow.shadowRoot;
+      const button = await waitForChange(
+        root,
+        () => root.querySelector("#smartbar-toggle-button"),
+        "Wait for the Smartbar toggle button"
       );
-      await SpecialPowers.spawn(browser, [], async () => {
-        const aiWindowElement = content.document.querySelector("ai-window");
-        Assert.ok(
-          aiWindowElement && !aiWindowElement.hidden,
-          "ai-window element should still be visible after toggling back to Smart Window"
-        );
 
-        const smartbar = aiWindowElement.smartbar;
-        await ContentTaskUtils.waitForCondition(
-          () => smartbar && !smartbar.hidden,
-          "Smartbar should be visible after toggling back to Smart Window"
-        );
+      button.click();
 
-        const toggleButton = aiWindowElement.shadowRoot.querySelector(
-          "#smartbar-toggle-button"
-        );
-        Assert.ok(
-          toggleButton?.hidden,
-          "Toggle button should be hidden in Smart Window"
-        );
-      });
+      await waitForAttribute(
+        win.document.documentElement,
+        "ai-window",
+        () => AIWindowTestUtils.isAIWindow(win),
+        "Wait for the window to switch back to Smart"
+      );
+      const aiWindowElement = page.aiWindow;
+      Assert.ok(
+        aiWindowElement && !aiWindowElement.hidden,
+        "ai-window element should still be visible after toggling back to Smart Window"
+      );
+
+      const smartbar = page.smartbar;
+      await waitForAttribute(
+        smartbar,
+        "hidden",
+        () => !smartbar.hidden,
+        "Wait for the Smartbar to show"
+      );
+
+      const toggleButton = aiWindowElement.shadowRoot.querySelector(
+        "#smartbar-toggle-button"
+      );
+      Assert.ok(
+        toggleButton?.hidden,
+        "Toggle button should be hidden in Smart Window"
+      );
     });
   });
 });

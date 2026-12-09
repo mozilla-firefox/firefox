@@ -6,7 +6,7 @@
 async function openGeneratedFormReview(context) {
   const review = await openFormReview(context);
 
-  await respondWithGeneratedFields(context.mockEngineManager, [
+  await respondWithGeneratedFields(context.engine, [
     {
       action: "generate",
       value: "generated@example.com",
@@ -47,23 +47,25 @@ function stubFillFailures(browser) {
 // A retry resolves without leaving the final state, so its outcome has to be
 // observed through the rendered strings rather than a state transition.
 async function waitForFormReviewL10nId(reviewBrowser, l10nId) {
-  await TestUtils.waitForCondition(async () => {
-    const { l10nIds } = await getFormReviewSnapshot(reviewBrowser);
-    return l10nIds.includes(l10nId);
-  }, `Waiting for the review dialog to render "${l10nId}"`);
+  await SpecialPowers.spawn(reviewBrowser, [l10nId], async id => {
+    const review = Cu.waiveXrays(
+      content.document.querySelector("ai-sff-form-review")
+    );
+    await ContentTaskUtils.waitForMutationCondition(
+      Cu.unwaiveXrays(review.renderRoot),
+      {
+        attributes: true,
+        attributeFilter: ["data-l10n-id"],
+        childList: true,
+        subtree: true,
+      },
+      () => review.renderRoot.querySelector(`[data-l10n-id="${id}"]`)
+    );
+  });
 }
 
 describe("Smart Form Fill form review filling", () => {
-  let context;
-
-  beforeEach(async () => {
-    context = await setupFormReviewTest();
-  });
-
-  afterEach(async () => {
-    await cleanupFormReviewTest(context);
-    context = null;
-  });
+  const context = useFormReviewTest();
 
   it("fills a generated suggestion after review", async () => {
     const { dialog, reviewBrowser } = await openGeneratedFormReview(context);

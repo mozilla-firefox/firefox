@@ -8,25 +8,12 @@
 
 "use strict";
 
-let win;
-
-add_setup(async function () {
-  win = await withMockedEngines(openSharedAIWindow);
-});
-
 describe("Smartbar suggestions view with a chat", () => {
-  let mockEngineManager;
+  const page = useSharedAIWindow({ engine: true });
   let browser;
 
   beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
-  });
-
-  afterEach(async () => {
-    await mockEngineManager?.cleanupMocks();
-    mockEngineManager = null;
+    browser = page.browser;
   });
 
   it("closes after submitting the first prompt", async () => {
@@ -56,35 +43,26 @@ describe("Smartbar suggestions view with a chat", () => {
     await waitForSmartbarAction(browser, "chat");
     await stubLoadURL(browser);
 
-    const committedAction = await SpecialPowers.spawn(browser, [], async () => {
-      const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.smartbar;
+    const { smartbar } = page;
 
-      let action = null;
-      content.document.addEventListener(
-        "smartbar-commit",
-        e => {
-          action = e.detail.action;
-        },
-        { once: true }
-      );
+    const committed = BrowserTestUtils.waitForEvent(
+      browser.contentDocument,
+      "smartbar-commit"
+    );
 
-      const inputCta = smartbar.querySelector("input-cta");
-      await ContentTaskUtils.waitForCondition(
-        () => inputCta.getAttribute("action") !== "stop",
-        "Wait for generation to complete before submitting via Enter"
-      );
+    const inputCta = smartbar.querySelector("input-cta");
+    await waitForAttribute(
+      inputCta,
+      "action",
+      () => inputCta.getAttribute("action") !== "stop",
+      "Wait for generation to complete before submitting via Enter"
+    );
 
-      smartbar.inputField.focus();
-      EventUtils.synthesizeKey("KEY_Enter", {}, content);
+    smartbar.inputField.focus();
+    EventUtils.synthesizeKey("KEY_Enter", {}, browser.contentWindow);
 
-      await ContentTaskUtils.waitForCondition(
-        () => action !== null,
-        "Wait for the smartbar-commit event"
-      );
-
-      return action;
-    });
+    const { detail } = await committed;
+    const committedAction = detail.action;
 
     Assert.equal(
       committedAction,
@@ -104,9 +82,11 @@ describe("Smartbar suggestions view with a chat", () => {
       );
       aiWindowElement =
         browser.contentWindow.document.querySelector("ai-window");
-      await TestUtils.waitForCondition(
+      await waitForAttribute(
+        aiWindowElement,
+        "class",
         () => aiWindowElement.classList.contains("chat-active"),
-        "Wait for the chat layout to be active"
+        "chat-active is applied"
       );
     });
 

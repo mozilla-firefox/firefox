@@ -16,14 +16,6 @@ add_setup(async function () {
 });
 
 describe("smartwindow-resume-section", () => {
-  afterEach(() => {
-    for (const section of gSharedDoc.body.querySelectorAll(
-      ":scope > smartwindow-resume-section"
-    )) {
-      section.remove();
-    }
-  });
-
   it("renders nothing without cards or an empty reason", async () => {
     const el = await createResumeSection(gSharedDoc, []);
 
@@ -261,6 +253,7 @@ async function createResumeSection(doc, cards, { emptyReason, loading } = {}) {
     el.loading = loading;
   }
   doc.body.appendChild(el);
+  onTestFinished(() => el.remove());
   await el.updateComplete;
   return el;
 }

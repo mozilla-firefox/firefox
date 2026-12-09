@@ -9,26 +9,14 @@
 // test_AITabDelete.js cover the SQL; this covers the wiring between the
 // component, the actor pair and the two stores.
 //
-// Everything runs in a real Smart Window, shared through openSharedAIWindow()
-// from head.js. Setting browser.smartwindow.enabled on an ordinary window is
+// Everything runs in a real Smart Window, shared through useSharedAIWindow()
+// from head-common.js. Setting browser.smartwindow.enabled on an ordinary window is
 // not enough: the tab reconciliation swaps the tab out from under a running
 // content task, and the home page load hands off to about:newtab.
 
-const { AITabStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs"
-);
 const { ConversationStore } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/ConversationStore.sys.mjs"
 );
-const { Conversation } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Conversation.sys.mjs"
-);
-const { MockEngineManager } = ChromeUtils.importESModule(
-  "resource://testing-common/AIWindowTestUtils.sys.mjs"
-);
-
-// AIWINDOW_URL, openAIWindow, openSharedAIWindow and openOnlyAIWindowTab come
-// from head.js.
 
 const AITAB_PREF = "browser.smartwindow.aitab.enabled";
 const CONV_ID = "conv-delete-flow";
@@ -36,17 +24,13 @@ const SLUG = "delete_flow";
 const PAGE_URL = `about:smartpage?page=${SLUG}`;
 const BYSTANDER_SLUG = "bystander_page";
 
-let gMockEngineManager;
-let win;
+useFilePrefs([[AITAB_PREF, true]]);
 
-add_setup(async function () {
-  gMockEngineManager = new MockEngineManager();
-  registerCleanupFunction(() => gMockEngineManager.cleanupMocks());
-  await SpecialPowers.pushPrefEnv({ set: [[AITAB_PREF, true]] });
-  win = await openSharedAIWindow();
-});
+const tabs = useTabs();
 
 describe("AI Tab page actions", () => {
+  useMockEngine();
+
   beforeEach(seedPage);
 
   afterEach(async () => {
@@ -56,12 +40,12 @@ describe("AI Tab page actions", () => {
   });
 
   describe("in a page tab of the shared window", () => {
+    const page = useSharedAIWindow();
     let browser;
 
     beforeEach(async () => {
       browser = null;
-      await openOnlyAIWindowTab(win);
-      browser = await openSeededPage(win);
+      browser = await openSeededPage(page.win);
     });
 
     describe("from the delete dialog", () => {
@@ -80,9 +64,15 @@ describe("AI Tab page actions", () => {
           Assert.ok(cancelButton, "The dialog offers a way out");
 
           EventUtils.synthesizeMouseAtCenter(cancelButton, {}, content);
-          await ContentTaskUtils.waitForCondition(
-            () => !actions.shadowRoot.querySelector("dialog[open]"),
-            "The dialog closes"
+          await ContentTaskUtils.waitForMutationCondition(
+            actions.shadowRoot,
+            {
+              childList: true,
+              subtree: true,
+              attributes: true,
+              attributeFilter: ["open"],
+            },
+            () => !actions.shadowRoot.querySelector("dialog[open]")
           );
         });
 
@@ -152,21 +142,7 @@ describe("AI Tab page actions", () => {
     });
 
     describe("when new tabs do not focus the smartbar", () => {
-      let prefsPushed = false;
-
-      beforeEach(async () => {
-        await SpecialPowers.pushPrefEnv({
-          set: [["browser.smartwindow.newtab.focusSmartbar", false]],
-        });
-        prefsPushed = true;
-      });
-
-      afterEach(async () => {
-        if (prefsPushed) {
-          prefsPushed = false;
-          await SpecialPowers.popPrefEnv();
-        }
-      });
+      usePrefs([["browser.smartwindow.newtab.focusSmartbar", false]]);
 
       it("focuses the smartbar once a delete sends the tab home", async () => {
         const navigated = BrowserTestUtils.browserLoaded(
@@ -253,13 +229,6 @@ describe("AI Tab page actions", () => {
     describe("opening a link", () => {
       const ALLOWED = "https://example.com/allowed";
 
-      afterEach(() => {
-        const tab = findTabShowing(ALLOWED);
-        if (tab) {
-          BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
-        }
-      });
-
       // A link's href comes from the model, so this check is what keeps model
       // output from becoming a document: without it, data: renders
       // model-supplied markup in a tab of its own. Nothing below AITabParent
@@ -285,14 +254,11 @@ describe("AI Tab page actions", () => {
   // Closing the window is the scenario under test, so it cannot be the shared
   // one.
   describe("when the page's window closes midway through a delete", () => {
+    const sandbox = useSandbox();
     let pageWin;
-    let sandbox;
     let releaseDelete;
 
     beforeEach(async () => {
-      pageWin = null;
-      sandbox = null;
-      releaseDelete = null;
       await PlacesUtils.history.clear();
     });
 
@@ -301,13 +267,13 @@ describe("AI Tab page actions", () => {
         await BrowserTestUtils.closeWindow(pageWin);
       }
       releaseDelete?.();
-      sandbox?.restore();
+      pageWin = null;
+      releaseDelete = null;
       await PlacesUtils.history.clear();
     });
 
     it("still removes the page from history", async () => {
       await PlacesTestUtils.addVisits([PAGE_URL]);
-      sandbox = sinon.createSandbox();
       const { promise: stalled, resolve } = Promise.withResolvers();
       releaseDelete = resolve;
       const conversationDelete = sandbox
@@ -422,9 +388,15 @@ function openDeleteDialog(browser) {
     );
 
     EventUtils.synthesizeMouseAtCenter(deleteButton, {}, content);
-    await ContentTaskUtils.waitForCondition(
-      () => actions.shadowRoot?.querySelector("dialog[open]"),
-      "The confirmation dialog opens"
+    await ContentTaskUtils.waitForMutationCondition(
+      actions.shadowRoot,
+      {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["open"],
+      },
+      () => actions.shadowRoot.querySelector("dialog[open]")
     );
   });
 }
@@ -456,9 +428,11 @@ async function assertLinkRefused(browser, refusedURL, allowedURL) {
     }
   });
 
-  await TestUtils.waitForCondition(
-    () => findTabShowing(allowedURL),
-    "The allowed link opens a tab"
+  tabs.track(
+    await TestUtils.waitForCondition(
+      () => findTabShowing(allowedURL),
+      "The allowed link opens a tab"
+    )
   );
   Assert.equal(
     countTabs(),

@@ -3,34 +3,30 @@
 
 "use strict";
 
-const { ToolTabActions } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/ui/modules/ToolTabActions.sys.mjs"
-);
-
 let win;
 
+useFilePrefs(RESUME_ACTIVITY_PREFS);
+
 add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({ set: RESUME_ACTIVITY_PREFS });
   win = await openSharedAIWindow();
 });
 
 describe("Resume card telemetry", () => {
-  let sandbox;
   let stubs;
   let aiWindow;
   let section;
   let since;
 
-  beforeEach(() => {
-    sandbox = sinon.createSandbox();
-    Services.fog.testResetFOG();
-    since = Date.now();
-  });
+  useTelemetry();
+  const sandbox = useSandbox();
 
   afterEach(async () => {
     await stubs?.cleanup();
     stubs = null;
-    sandbox.restore();
+  });
+
+  beforeEach(() => {
+    since = Date.now();
   });
 
   describe("actions", () => {
@@ -111,8 +107,9 @@ describe("Resume card telemetry", () => {
       stubs = await stubResumeActivityGenerationPool(sandbox, 3);
       aiWindow = await openOnlyAIWindowTab(win);
       ({ section } = await waitForResumeCard(aiWindow));
-      Services.fog.testResetFOG();
     });
+
+    useTelemetry();
 
     afterEach(async () => {
       await TestUtils.waitForCondition(
@@ -262,7 +259,8 @@ function cardAt(section, index) {
 }
 
 function waitForCardCount(section, count, message) {
-  return TestUtils.waitForCondition(
+  return waitForChange(
+    section.shadowRoot,
     () =>
       section.shadowRoot.querySelectorAll("smartwindow-resume-card").length ===
       count,

@@ -13,41 +13,33 @@ const CUSTOM_MODEL_FULL_NAME =
 
 let win;
 
+useFilePrefs([
+  ["browser.smartwindow.firstrun.modelChoice", DEFAULT_MODEL_CHOICE_ID],
+]);
+
 add_setup(async function () {
   _clearModelsDataCacheForTesting();
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.smartwindow.firstrun.modelChoice", DEFAULT_MODEL_CHOICE_ID],
-    ],
-  });
   win = await withMockedEngines(openSharedAIWindow);
 });
 
 describe("Smartbar model select", () => {
-  let mockEngineManager;
+  const mock = useMockEngine();
   let browser;
   let prefsPushed = false;
-
-  beforeEach(() => {
-    mockEngineManager = new MockEngineManager();
-  });
 
   afterEach(async () => {
     if (prefsPushed) {
       await SpecialPowers.popPrefEnv();
       prefsPushed = false;
     }
-    await mockEngineManager.cleanupMocks();
   });
 
   describe("with the preset models", () => {
+    usePrefs([
+      ["browser.smartwindow.firstrun.modelChoice", DEFAULT_MODEL_CHOICE_ID],
+    ]);
+
     beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [
-          ["browser.smartwindow.firstrun.modelChoice", DEFAULT_MODEL_CHOICE_ID],
-        ],
-      });
-      prefsPushed = true;
       browser = await openModelSelectTab();
     });
 
@@ -133,7 +125,7 @@ describe("Smartbar model select", () => {
     it("sends the next turn to the new model with the earlier messages", async () => {
       await typeInSmartbar(browser, "First message");
       await submitSmartbar(browser);
-      const firstRequest = await mockEngineManager.captureRequest({
+      const firstRequest = await mock.engine.captureRequest({
         purpose: "chat",
       });
       const firstModel = getLastChatEngineOptions().modelId;
@@ -143,7 +135,7 @@ describe("Smartbar model select", () => {
 
       await typeInSmartbar(browser, "Second message");
       await submitSmartbar(browser);
-      const secondRequest = await mockEngineManager.captureRequest({
+      const secondRequest = await mock.engine.captureRequest({
         purpose: "chat",
       });
       const secondModel = getLastChatEngineOptions().modelId;
@@ -197,11 +189,9 @@ describe("Smartbar model select", () => {
   });
 
   describe("with a custom endpoint", () => {
+    usePrefs([["browser.smartwindow.customEndpoint", CUSTOM_ENDPOINT]]);
+
     beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [["browser.smartwindow.customEndpoint", CUSTOM_ENDPOINT]],
-      });
-      prefsPushed = true;
       browser = await openModelSelectTab();
     });
 
@@ -217,15 +207,13 @@ describe("Smartbar model select", () => {
   });
 
   describe("with a custom model name", () => {
+    usePrefs([
+      ["browser.smartwindow.customEndpoint", CUSTOM_ENDPOINT],
+      ["browser.smartwindow.model", CUSTOM_MODEL_FULL_NAME],
+      ["browser.smartwindow.firstrun.modelChoice", "0"],
+    ]);
+
     beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [
-          ["browser.smartwindow.customEndpoint", CUSTOM_ENDPOINT],
-          ["browser.smartwindow.model", CUSTOM_MODEL_FULL_NAME],
-          ["browser.smartwindow.firstrun.modelChoice", "0"],
-        ],
-      });
-      prefsPushed = true;
       browser = await openModelSelectTab();
     });
 
@@ -324,15 +312,13 @@ describe("Smartbar model select", () => {
   });
 
   describe("when switching between a preset and a custom model", () => {
+    usePrefs([
+      ["browser.smartwindow.customEndpoint", CUSTOM_ENDPOINT],
+      ["browser.smartwindow.model", "custom-model"],
+      ["browser.smartwindow.apiKey", "custom-key"],
+    ]);
+
     beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [
-          ["browser.smartwindow.customEndpoint", CUSTOM_ENDPOINT],
-          ["browser.smartwindow.model", "custom-model"],
-          ["browser.smartwindow.apiKey", "custom-key"],
-        ],
-      });
-      prefsPushed = true;
       browser = await openModelSelectTab();
     });
 
@@ -344,7 +330,7 @@ describe("Smartbar model select", () => {
       // Test initial preset turn
       await typeInSmartbar(browser, "Preset message");
       await submitSmartbar(browser);
-      const presetRequest = await mockEngineManager.captureRequest({
+      const presetRequest = await mock.engine.captureRequest({
         purpose: "chat",
       });
       const presetBaseURL = getLastChatEngineOptions().baseURL;
@@ -360,7 +346,7 @@ describe("Smartbar model select", () => {
       await switchSmartbarModel(browser, "0");
       await typeInSmartbar(browser, "Custom message");
       await submitSmartbar(browser);
-      const customRequest = await mockEngineManager.captureRequest({
+      const customRequest = await mock.engine.captureRequest({
         purpose: "chat",
       });
       const customBaseURL = getLastChatEngineOptions().baseURL;
@@ -505,22 +491,4 @@ async function assertShortenedButtonLabel(browser, name, expected) {
     expected,
     `Button should shorten "${name}" to "${expected}"`
   );
-}
-
-/**
- * Waits for the smartbar to return to idle after a turn completes.
- *
- * @param {MozBrowser} browser - The browser element
- */
-async function waitForSmartbarIdle(browser) {
-  await SpecialPowers.spawn(browser, [], async () => {
-    const inputCta = ContentTaskUtils.querySelectorDeep(
-      content.document,
-      "input-cta"
-    );
-    await ContentTaskUtils.waitForCondition(
-      () => inputCta.getAttribute("action") !== "stop",
-      "Smartbar should return to idle after generating"
-    );
-  });
 }

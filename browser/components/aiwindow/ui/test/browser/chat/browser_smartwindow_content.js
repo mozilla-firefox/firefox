@@ -3,38 +3,26 @@
 
 "use strict";
 
-let win;
-
-add_setup(async function () {
-  win = await openSharedAIWindow();
-});
-
 describe("smartwindow-content attribute", () => {
-  beforeEach(async () => {
-    await openOnlyAIWindowTab(win);
-  });
+  const page = useSharedAIWindow();
 
   it("is set on the Smart Window page's browser", async () => {
-    const browser = win.gBrowser.selectedBrowser;
+    const browser = page.browser;
 
-    await BrowserTestUtils.waitForMutationCondition(
+    await waitForAttribute(
       browser,
-      { attributes: true, attributeFilter: ["smartwindow-content"] },
-      () => browser.hasAttribute("smartwindow-content")
+      "smartwindow-content",
+      () => browser.hasAttribute("smartwindow-content"),
+      "Wait for the smartwindow-content attribute"
     );
   });
 
   it("is not set on a regular page's browser", async () => {
-    const tab = await BrowserTestUtils.openNewForegroundTab(
-      win.gBrowser,
-      "https://example.com/"
-    );
+    const tab = await page.openTab("https://example.com/");
 
     Assert.ok(
       !tab.linkedBrowser.hasAttribute("smartwindow-content"),
       "Regular browser shouldn't have the smartwindow-content attribute"
     );
-
-    BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
   });
 });

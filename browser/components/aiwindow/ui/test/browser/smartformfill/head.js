@@ -9,9 +9,6 @@ Services.scriptloader.loadSubScript(
   this
 );
 
-const { MockEngineManager } = ChromeUtils.importESModule(
-  "resource://testing-common/AIWindowTestUtils.sys.mjs"
-);
 const { UrlTokenizer } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/UrlTokenizer.sys.mjs"
 );
@@ -67,99 +64,53 @@ const SMART_FORM_FILL_REMOTE_SETTINGS_RECORDS = [
 ];
 
 /**
- * @typedef {object} SmartFormFillAutocompleteTestContext
- * @property {string} originalRegion - Region to restore during cleanup.
- * @property {MockEngineManager|null} mockEngineManager - Manager for mocked
- *   model requests.
- * @property {Window|null} win - AI Window used by the test.
- * @property {boolean} prefEnvPushed - Whether the test prefs were pushed.
- */
-
-/**
- * Sets up the shared Smart Form Fill autocomplete test environment.
+ * Gives each test in the enclosing `describe` the shared Smart Form Fill
+ * autocomplete test environment, and restores it after the test, including
+ * when its setup threw partway through.
  *
- * @returns {Promise<SmartFormFillAutocompleteTestContext>} Test environment
- *   state needed for cleanup.
+ * @returns {AIWindowTestPage} The running test's page, whose `engine` is its
+ *   mock engine.
  */
-async function setupSmartFormFillAutocompleteTest() {
-  const context = {
-    originalRegion: Region.home,
-    mockEngineManager: null,
-    win: null,
-    prefEnvPushed: false,
-  };
+function useSmartFormFillAutocompleteTest() {
+  useHomeRegion("US");
 
-  try {
-    Region._setHomeRegion("US", false);
-
-    await SpecialPowers.pushPrefEnv({
-      set: [
-        [SMART_FORM_FILL_PREF, true],
-        // The test forms are smaller than the minimum the feature ships with.
-        [MIN_FORM_FIELDS_PREF, 1],
-        ["signon.rememberSignons", true],
-        ["signon.showAutoCompleteFooter", true],
-        // Autofilling a saved login writes to the field asynchronously, which
-        // cancels an autocomplete search that is already in flight. These tests
-        // only need the login to exist so its footer row shows up.
-        ["signon.autofillForms", false],
-      ],
-    });
-    context.prefEnvPushed = true;
-
+  beforeEach(() => {
     _setRemoteClientForTesting({
       get: async () => [
         ...MOCK_RS_RECORDS,
         ...SMART_FORM_FILL_REMOTE_SETTINGS_RECORDS,
       ],
     });
-
-    context.win = await openAIWindow();
-    context.mockEngineManager = new MockEngineManager();
-
-    return context;
-  } catch (error) {
-    await cleanupSmartFormFillAutocompleteTest(context);
-    throw error;
-  }
-}
-
-/**
- * Restores state created by setupSmartFormFillAutocompleteTest(), including
- * when it threw partway through.
- *
- * @param {SmartFormFillAutocompleteTestContext|null|undefined} context Test
- *   environment state.
- */
-async function cleanupSmartFormFillAutocompleteTest(context) {
-  if (!context) {
-    return;
-  }
-
-  _setRemoteClientForTesting({
-    get: async () => MOCK_RS_RECORDS,
   });
 
-  await context.mockEngineManager?.cleanupMocks();
+  afterEach(() => {
+    _setRemoteClientForTesting({
+      get: async () => MOCK_RS_RECORDS,
+    });
+  });
 
-  try {
-    if (context.win && !context.win.closed) {
-      await closeAutocomplete(context.win.gBrowser.selectedBrowser);
-    }
-  } finally {
-    try {
-      if (context.prefEnvPushed) {
-        context.prefEnvPushed = false;
-        await SpecialPowers.popPrefEnv();
-      }
-    } finally {
-      Region._setHomeRegion(context.originalRegion, false);
+  const page = useAIWindowPerTest({
+    engine: true,
+    prefs: [
+      [SMART_FORM_FILL_PREF, true],
+      // The test forms are smaller than the minimum the feature ships with.
+      [MIN_FORM_FIELDS_PREF, 1],
+      ["signon.rememberSignons", true],
+      ["signon.showAutoCompleteFooter", true],
+      // Autofilling a saved login writes to the field asynchronously, which
+      // cancels an autocomplete search that is already in flight. These tests
+      // only need the login to exist so its footer row shows up.
+      ["signon.autofillForms", false],
+    ],
+  });
 
-      if (context.win && !context.win.closed) {
-        await BrowserTestUtils.closeWindow(context.win);
-      }
+  afterEach(async () => {
+    if (page.win && !page.win.closed) {
+      await closeAutocomplete(page.win.gBrowser.selectedBrowser);
     }
-  }
+  });
+
+  return page;
 }
 
 /**
@@ -248,7 +199,7 @@ function respondToMetadataRequest(
  * Captures and answers metadata requests made through the Smart Form Fill
  * model integration.
  *
- * @param {MockEngineManager} mockEngineManager Mock model manager.
+ * @param {MockEngineManager} engine Mock model manager.
  * @param {object} [options] Request capture options.
  * @param {Array<string>} [options.expectedSchemas] Schemas to capture.
  * @param {string | null} [options.selectedSourceUrl] Source tab to select.
@@ -256,7 +207,7 @@ function respondToMetadataRequest(
  * @returns {Promise<Map<string, object>>} Request data by schema.
  */
 async function captureMetadataRequests(
-  mockEngineManager,
+  engine,
   {
     expectedSchemas = [FIELD_CLASSIFICATION_SCHEMA, RELEVANT_TABS_SCHEMA],
     selectedSourceUrl = null,
@@ -265,7 +216,7 @@ async function captureMetadataRequests(
   const requestDataBySchema = new Map();
 
   while (expectedSchemas.some(schema => !requestDataBySchema.has(schema))) {
-    const { request, respond } = await mockEngineManager.captureRequest({
+    const { request, respond } = await engine.captureRequest({
       purpose: SMART_FORM_FILL_MODEL_PURPOSE,
     });
     const schemaName = getModelRequestSchema(request);
@@ -295,7 +246,7 @@ async function captureMetadataRequests(
 /**
  * Settles all pending Smart Form Fill metadata requests.
  *
- * @param {MockEngineManager} mockEngineManager Mock model manager.
+ * @param {MockEngineManager} engine Mock model manager.
  * @param {Set<string>} handledSchemas Schemas handled by this test flow.
  * @param {string | null | undefined} selectedSourceUrl Source tab to select.
  * @param {Array<string>} failedSchemas Schemas whose requests should fail.
@@ -304,19 +255,21 @@ async function captureMetadataRequests(
  *   data by schema.
  */
 function settlePendingMetadataRequests(
-  mockEngineManager,
+  engine,
   handledSchemas,
   selectedSourceUrl,
   failedSchemas,
   schemasToSettle = [FIELD_CLASSIFICATION_SCHEMA, RELEVANT_TABS_SCHEMA],
   requestDataBySchema = null
 ) {
-  const engine = mockEngineManager.engines.get(SMART_FORM_FILL_MODEL_PURPOSE);
-  if (!engine) {
+  const purposeEngine = engine.engines.get(SMART_FORM_FILL_MODEL_PURPOSE);
+  if (!purposeEngine) {
     return;
   }
 
-  for (const [requestId, { request, reject }] of [...engine.runRequests]) {
+  for (const [requestId, { request, reject }] of [
+    ...purposeEngine.runRequests,
+  ]) {
     const schemaName = getModelRequestSchema(request);
     if (!schemasToSettle.includes(schemaName)) {
       continue;
@@ -326,13 +279,13 @@ function settlePendingMetadataRequests(
     requestDataBySchema?.set(schemaName, requestData);
 
     if (failedSchemas.includes(schemaName)) {
-      engine.runRequests.delete(requestId);
+      purposeEngine.runRequests.delete(requestId);
       reject(new Error(`Test failure for ${schemaName}`));
     } else {
       respondToMetadataRequest(
         schemaName,
         requestData,
-        response => engine.respond(requestId, response),
+        response => purposeEngine.respond(requestId, response),
         selectedSourceUrl
       );
     }
@@ -344,7 +297,7 @@ function settlePendingMetadataRequests(
  * Resolves expected metadata requests and waits for the refreshed row.
  *
  * @param {XULPopupElement} popup Autocomplete popup.
- * @param {MockEngineManager} mockEngineManager Mock model manager.
+ * @param {MockEngineManager} engine Mock model manager.
  * @param {Array<string>} expectedSchemas Schemas expected by the test.
  * @param {string | null | undefined} selectedSourceUrl Source tab to select.
  * @param {Array<string>} failedSchemas Schemas whose requests should fail.
@@ -357,7 +310,7 @@ function settlePendingMetadataRequests(
  */
 async function waitForMetadataAndUpdatedRow(
   popup,
-  mockEngineManager,
+  engine,
   expectedSchemas,
   selectedSourceUrl,
   failedSchemas
@@ -368,7 +321,7 @@ async function waitForMetadataAndUpdatedRow(
 
   await TestUtils.waitForCondition(() => {
     settlePendingMetadataRequests(
-      mockEngineManager,
+      engine,
       handledSchemas,
       selectedSourceUrl,
       failedSchemas,
@@ -545,10 +498,10 @@ async function openLoadingAutocomplete(win, selector) {
 
   let item = popup.querySelector('[originaltype="smartFormFill"]');
   if (!item) {
-    await BrowserTestUtils.waitForMutationCondition(
+    item = await waitForChange(
       popup.richlistbox,
-      { childList: true, subtree: true },
-      () => (item = popup.querySelector('[originaltype="smartFormFill"]'))
+      () => popup.querySelector('[originaltype="smartFormFill"]'),
+      "The Smart Form Fill autocomplete row"
     );
   }
 
@@ -560,7 +513,7 @@ async function openLoadingAutocomplete(win, selector) {
  *
  * @param {Window} win AI Window containing the form.
  * @param {string} selector Selector for the field to focus.
- * @param {MockEngineManager} mockEngineManager Mock model manager.
+ * @param {MockEngineManager} engine Mock model manager.
  * @param {object} [options] Metadata response options.
  * @param {Array<string>} [options.expectedSchemas] Schemas expected by the
  *   test.
@@ -579,7 +532,7 @@ async function openLoadingAutocomplete(win, selector) {
 async function openAutocomplete(
   win,
   selector,
-  mockEngineManager,
+  engine,
   {
     expectedSchemas = [FIELD_CLASSIFICATION_SCHEMA, RELEVANT_TABS_SCHEMA],
     failedSchemas = [],
@@ -589,7 +542,7 @@ async function openAutocomplete(
   const { browser, popup, item } = await openLoadingAutocomplete(win, selector);
   const metadata = await waitForMetadataAndUpdatedRow(
     popup,
-    mockEngineManager,
+    engine,
     expectedSchemas,
     selectedSourceUrl,
     failedSchemas

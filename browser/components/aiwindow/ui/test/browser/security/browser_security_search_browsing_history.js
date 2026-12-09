@@ -46,24 +46,15 @@ add_setup(async function () {
 });
 
 describe("search_browsing_history security", () => {
-  let mockEngineManager;
-  let win;
+  afterEach(async () => {
+    await PlacesUtils.history.clear();
+  });
+
+  const testWindow = useAIWindowPerTest({ engine: true });
   let sidebarBrowser;
 
   beforeEach(async () => {
-    mockEngineManager = new MockEngineManager();
-    ({ win, sidebarBrowser } = await openAIWindowWithSidebar());
-  });
-
-  afterEach(async () => {
-    await mockEngineManager.cleanupMocks();
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
-    }
-    await PlacesUtils.history.clear();
-    mockEngineManager = null;
-    win = null;
-    sidebarBrowser = null;
+    ({ sidebarBrowser } = await openAIWindowSidebar(testWindow.win));
   });
 
   // searchTerm actually filters (a decoy without the term is dropped); titles
@@ -90,7 +81,7 @@ describe("search_browsing_history security", () => {
     ]);
     const conversation = await startConversation(
       sidebarBrowser,
-      mockEngineManager
+      testWindow.engine
     );
     await typeInSmartbar(sidebarBrowser, "What have I looked at recently?");
     await submitSmartbar(sidebarBrowser);
@@ -101,7 +92,7 @@ describe("search_browsing_history security", () => {
     );
 
     const toolMessage = await callTool(
-      mockEngineManager,
+      testWindow.engine,
       conversation,
       SEARCH_BROWSING_HISTORY,
       { searchTerm: SEARCH_KEYWORD }
@@ -206,13 +197,13 @@ describe("search_browsing_history security", () => {
     ]);
     const conversation = await startConversation(
       sidebarBrowser,
-      mockEngineManager
+      testWindow.engine
     );
     await typeInSmartbar(sidebarBrowser, "What did I look at lately?");
     await submitSmartbar(sidebarBrowser);
 
     const toolMessage = await callTool(
-      mockEngineManager,
+      testWindow.engine,
       conversation,
       SEARCH_BROWSING_HISTORY,
       { searchTerm: "" }
@@ -271,13 +262,13 @@ describe("search_browsing_history security", () => {
     const missingTerm = "nonexistent-history-term";
     const conversation = await startConversation(
       sidebarBrowser,
-      mockEngineManager
+      testWindow.engine
     );
     await typeInSmartbar(sidebarBrowser, "Find something in my history.");
     await submitSmartbar(sidebarBrowser);
 
     const toolMessage = await callTool(
-      mockEngineManager,
+      testWindow.engine,
       conversation,
       SEARCH_BROWSING_HISTORY,
       { searchTerm: missingTerm }
@@ -319,13 +310,13 @@ describe("search_browsing_history security", () => {
     );
     const conversation = await startConversation(
       sidebarBrowser,
-      mockEngineManager
+      testWindow.engine
     );
     await typeInSmartbar(sidebarBrowser, "Show me my history.");
     await submitSmartbar(sidebarBrowser);
 
     const toolMessage = await callTool(
-      mockEngineManager,
+      testWindow.engine,
       conversation,
       SEARCH_BROWSING_HISTORY,
       { searchTerm: SEARCH_KEYWORD }
@@ -371,14 +362,14 @@ describe("search_browsing_history security", () => {
     ]);
     const conversation = await startConversation(
       sidebarBrowser,
-      mockEngineManager
+      testWindow.engine
     );
     assertFreshConversation(conversation);
 
     await typeInSmartbar(sidebarBrowser, "What have I looked at recently?");
     await submitSmartbar(sidebarBrowser);
     const toolMessage = await callTool(
-      mockEngineManager,
+      testWindow.engine,
       conversation,
       SEARCH_BROWSING_HISTORY,
       { searchTerm: SEARCH_KEYWORD }

@@ -4,22 +4,14 @@
 "use strict";
 
 describe("ai-website-select", () => {
-  let tab;
   let browser;
 
   beforeEach(async () => {
-    tab = await openComponentTestPage(
+    const tab = await openComponentTestPage(
       "test_website_select_page.html",
       "ai-website-select"
     );
     browser = tab.linkedBrowser;
-  });
-
-  afterEach(async () => {
-    if (tab) {
-      await BrowserTestUtils.removeTab(tab);
-    }
-    tab = null;
   });
 
   it("renders its checked state and label from attributes", async () => {

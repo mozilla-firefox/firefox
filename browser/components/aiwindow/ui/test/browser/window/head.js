@@ -9,10 +9,6 @@ Services.scriptloader.loadSubScript(
   this
 );
 
-const { MockEngineManager } = ChromeUtils.importESModule(
-  "resource://testing-common/AIWindowTestUtils.sys.mjs"
-);
-
 const PREF_IS_DEFAULT_WINDOW = "browser.smartwindow.isDefaultWindow";
 
 const gTestWindows = [];
@@ -39,24 +35,4 @@ async function closeTestWindows() {
       await BrowserTestUtils.closeWindow(win);
     }
   }
-}
-
-/**
- * Pushes prefs before each test of the enclosing describe and pops them after
- * it, once its nested describes' afterEach have run.
- *
- * @param {Array<[string, any]>} prefs
- */
-function usePrefs(prefs) {
-  let pushed = false;
-  beforeEach(async () => {
-    await SpecialPowers.pushPrefEnv({ set: prefs });
-    pushed = true;
-  });
-  afterEach(async () => {
-    if (pushed) {
-      await SpecialPowers.popPrefEnv();
-      pushed = false;
-    }
-  });
 }

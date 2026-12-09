@@ -3,9 +3,7 @@
 
 "use strict";
 
-add_setup(async function () {
-  await setupMockSearchProvider();
-});
+useMockSearchProvider();
 
 // The search hands the chat off to the window's sidebar, which another test
 // can't get back to a known state, so each test opens a window of its own.
@@ -19,23 +17,21 @@ describe("run_search from a Smart Window chat", () => {
    * window.
    */
   describe("when the search hands off to the sidebar", () => {
-    let sandbox;
+    const mock = useMockEngine();
+    const sandbox = useSandbox();
     let handoffSpy;
     let searchManager;
-    let engineManager;
     let win;
 
     beforeEach(() => {
-      sandbox = sinon.createSandbox();
       handoffSpy = sandbox.spy(AIWindow, "openSidebarAndContinue");
       searchManager = new MockSearchManager();
-      engineManager = new MockEngineManager();
     });
 
     afterEach(async () => {
       await AIWindowTestUtils.cleanupSearchHandoff({
         win,
-        engineManager,
+        engineManager: mock.engine,
         searchManager,
         sandbox,
       });
@@ -63,7 +59,7 @@ describe("run_search from a Smart Window chat", () => {
         "chat"
       );
       const continuation = await AIWindowTestUtils.captureSearchHandoff(
-        engineManager,
+        mock.engine,
         searchManager,
         "test search query"
       );
@@ -74,7 +70,7 @@ describe("run_search from a Smart Window chat", () => {
 
       const sidebarBrowser = win.document.getElementById("ai-window-browser");
       await AIWindowTestUtils.completeSearchHandoff(
-        engineManager,
+        mock.engine,
         sidebarBrowser,
         continuation,
         "Here are your search results."
@@ -118,7 +114,7 @@ describe("run_search from a Smart Window chat", () => {
         "chat"
       );
       const continuation = await AIWindowTestUtils.captureSearchHandoff(
-        engineManager,
+        mock.engine,
         searchManager,
         "sidebar search query"
       );
@@ -127,7 +123,7 @@ describe("run_search from a Smart Window chat", () => {
       Assert.ok(handoffSpy.calledOnce, "The handoff continues in the sidebar");
 
       await AIWindowTestUtils.completeSearchHandoff(
-        engineManager,
+        mock.engine,
         sidebarBrowser,
         continuation,
         "Sidebar search results."
@@ -138,24 +134,11 @@ describe("run_search from a Smart Window chat", () => {
   });
 
   describe("when the search runs beside the sidebar", () => {
-    let sandbox;
-    let win;
-
-    beforeEach(() => {
-      sandbox = sinon.createSandbox();
-    });
-
-    afterEach(async () => {
-      sandbox.restore();
-      if (win) {
-        await BrowserTestUtils.closeWindow(win);
-      }
-      win = null;
-    });
+    const testWindow = useAIWindowPerTest();
+    const sandbox = useSandbox();
 
     it("shows the sidebar's searching indicator until it finishes", async () => {
-      let sidebarBrowser;
-      ({ win, sidebarBrowser } = await openAIWindowWithSidebar());
+      const { win, sidebarBrowser } = await openAIWindowSidebar(testWindow.win);
       const aiWindow = AIWindowUI.findAiWindow(sidebarBrowser);
       const indicatorSpy = sandbox.spy(aiWindow, "showSearchingIndicator");
       await driveRunSearch(win.gBrowser.selectedBrowser, " test query ");
@@ -174,28 +157,15 @@ describe("run_search from a Smart Window chat", () => {
   // Bug 2037648: when the assistant kicks off a search, the load must not
   // steal keyboard focus into the loaded search results.
   describe("when the assistant loads the search results", () => {
-    let sandbox;
-    let win;
-
-    beforeEach(async () => {
-      sandbox = sinon.createSandbox();
-      win = await openAIWindow();
-    });
-
-    afterEach(async () => {
-      sandbox.restore();
-      if (win) {
-        await BrowserTestUtils.closeWindow(win);
-      }
-      win = null;
-    });
+    const testWindow = useAIWindowPerTest();
+    const sandbox = useSandbox();
 
     it("skips focusing the loaded search results", async () => {
       const loadSearchStub = sandbox
         .stub(SearchUIUtils, "loadSearch")
         .resolves();
 
-      await AIWindow.performSearch("flights SFO to Boston", win);
+      await AIWindow.performSearch("flights SFO to Boston", testWindow.win);
 
       Assert.ok(
         loadSearchStub.calledOnce,

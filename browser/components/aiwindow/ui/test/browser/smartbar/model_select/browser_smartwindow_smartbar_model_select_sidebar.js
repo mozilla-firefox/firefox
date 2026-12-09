@@ -7,51 +7,28 @@
 
 "use strict";
 
+useFilePrefs([
+  ["browser.smartwindow.firstrun.modelChoice", DEFAULT_MODEL_CHOICE_ID],
+]);
+
 add_setup(async function () {
   _clearModelsDataCacheForTesting();
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.smartwindow.firstrun.modelChoice", DEFAULT_MODEL_CHOICE_ID],
-    ],
-  });
 });
 
 describe("Smartbar model select", () => {
-  let mockEngineManager;
-  let prefsPushed = false;
-
-  beforeEach(() => {
-    mockEngineManager = new MockEngineManager();
-  });
-
-  afterEach(async () => {
-    if (prefsPushed) {
-      await SpecialPowers.popPrefEnv();
-      prefsPushed = false;
-    }
-    await mockEngineManager.cleanupMocks();
-  });
-
   // The sidebar's one ai-window follows whichever tab is selected, so each
   // test gets a window of its own.
   describe("in the sidebar", () => {
+    const page = useAIWindowPerTest({
+      engine: true,
+      prefs: [
+        ["browser.smartwindow.firstrun.modelChoice", DEFAULT_MODEL_CHOICE_ID],
+      ],
+    });
     let sidebarWin;
 
-    beforeEach(async () => {
-      sidebarWin = null;
-      await SpecialPowers.pushPrefEnv({
-        set: [
-          ["browser.smartwindow.firstrun.modelChoice", DEFAULT_MODEL_CHOICE_ID],
-        ],
-      });
-      prefsPushed = true;
-      sidebarWin = await openAIWindow();
-    });
-
-    afterEach(async () => {
-      if (sidebarWin) {
-        await BrowserTestUtils.closeWindow(sidebarWin);
-      }
+    beforeEach(() => {
+      sidebarWin = page.win;
     });
 
     it("follows a default change in the full page and the sidebar", async () => {

@@ -3,21 +3,18 @@
 
 "use strict";
 
-let win;
-
 add_setup(async function () {
   await setupSmartbarTelemetry();
-  win = await openSharedAIWindow();
 });
 
 describe("Smartbar add tabs telemetry", () => {
+  const page = useSharedAIWindow();
+  useTelemetry();
   let browser;
 
   beforeEach(async () => {
-    await resetTelemetry();
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
-    await addBackgroundTab(win, "https://example.com/");
+    browser = page.browser;
+    await addBackgroundTab(page.win, "https://example.com/");
   });
 
   describe("add tabs button", () => {

@@ -10,10 +10,16 @@ const { MAX_SELECTED_TABS } = ChromeUtils.importESModule(
 const OTHER_SOURCE_URL = "https://example.net/";
 
 async function getSmartFormFillRow(popup) {
-  let item;
-  await TestUtils.waitForCondition(
-    () => (item = popup.querySelector('[originaltype="smartFormFill"]')),
-    "Waiting for the Smart Form Fill autocomplete row"
+  const item = await BrowserTestUtils.waitForMutationCondition(
+    popup.richlistbox,
+    {
+      attributes: true,
+      attributeFilter: ["originaltype"],
+      childList: true,
+      subtree: true,
+    },
+    () => popup.querySelector('[originaltype="smartFormFill"]'),
+    { msg: "Waiting for the Smart Form Fill autocomplete row" }
   );
 
   const row = item.querySelector("autocomplete-row-item");
@@ -35,7 +41,9 @@ async function openTabSelector(win, browser, row) {
   Assert.ok(item, "The Smart Form Fill autocomplete item should be available");
 
   EventUtils.synthesizeMouseAtCenter(row, { type: "mousemove" }, win);
-  await TestUtils.waitForCondition(
+  await waitForAttribute(
+    item,
+    "selected",
     () => item.hasAttribute("selected"),
     "Waiting for the Smart Form Fill row to be pointer-selected"
   );
@@ -150,15 +158,14 @@ async function openForm(win) {
 }
 
 describe("Smart Form Fill tab selector", () => {
-  let context;
-  let mockEngineManager;
+  const context = useSmartFormFillAutocompleteTest();
+  let engine;
   let otherTab;
   let sourceTab;
   let win;
 
   beforeEach(async () => {
-    context = await setupSmartFormFillAutocompleteTest();
-    ({ win, mockEngineManager } = context);
+    ({ win, engine } = context);
 
     const sourceTabUpdated = waitForTabChange("TabAttrModified");
     sourceTab = await BrowserTestUtils.openNewForegroundTab(
@@ -175,21 +182,13 @@ describe("Smart Form Fill tab selector", () => {
     await otherTabUpdated;
   });
 
-  afterEach(async () => {
-    await cleanupSmartFormFillAutocompleteTest(context);
-
-    context = null;
-    mockEngineManager = null;
-    win = null;
-  });
-
   it("renders the initial tab selection", async () => {
     await openForm(win);
 
     const { browser, popup, row } = await openAutocomplete(
       win,
       "#email",
-      mockEngineManager,
+      engine,
       { selectedSourceUrl: SOURCE_URL }
     );
     const { dialogManager, dialogWindow, tabSelector } = await openTabSelector(
@@ -238,7 +237,7 @@ describe("Smart Form Fill tab selector", () => {
     const { browser, popup, row } = await openAutocomplete(
       win,
       "#email",
-      mockEngineManager,
+      engine,
       { selectedSourceUrl: SOURCE_URL }
     );
     const { dialogManager, dialogWindow, tabSelector } = await openTabSelector(
@@ -273,7 +272,7 @@ describe("Smart Form Fill tab selector", () => {
     const { browser, popup, row } = await openAutocomplete(
       win,
       "#email",
-      mockEngineManager,
+      engine,
       { selectedSourceUrl: SOURCE_URL }
     );
     const { dialogManager, dialogWindow, tabSelector } = await openTabSelector(
@@ -322,7 +321,7 @@ describe("Smart Form Fill tab selector", () => {
     const { browser, popup, row } = await openAutocomplete(
       win,
       "#email",
-      mockEngineManager,
+      engine,
       { selectedSourceUrl: SOURCE_URL }
     );
     const { dialogManager, dialogWindow, tabSelector } = await openTabSelector(
@@ -363,7 +362,7 @@ describe("Smart Form Fill tab selector", () => {
     const { browser, popup, row } = await openAutocomplete(
       win,
       "#email",
-      mockEngineManager,
+      engine,
       { selectedSourceUrl: SOURCE_URL }
     );
     const { dialogManager, dialogWindow, tabSelector } = await openTabSelector(
@@ -403,7 +402,7 @@ describe("Smart Form Fill tab selector", () => {
     const { browser, popup, row } = await openAutocomplete(
       win,
       "#email",
-      mockEngineManager,
+      engine,
       { selectedSourceUrl: SOURCE_URL }
     );
     const { dialogManager, dialogWindow, tabSelector } = await openTabSelector(

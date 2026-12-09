@@ -1,23 +1,11 @@
-const { ChatStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
-);
-
-let gAiWindow;
+const page = useAIWindowPerTest();
 
 describe("recent chats", () => {
   let historyMenu = null;
 
-  beforeEach(async () => {
-    gAiWindow = await openAIWindow();
-  });
-
   afterEach(async () => {
     historyMenu = null;
     await ChatStore.deleteAllConversations();
-    if (gAiWindow) {
-      await BrowserTestUtils.closeWindow(gAiWindow);
-      gAiWindow = null;
-    }
   });
 
   describe("clicking history menu with chats in history", () => {
@@ -34,10 +22,10 @@ describe("recent chats", () => {
     });
 
     it("shows only the 4 most recent conversations", async () => {
-      await BrowserTestUtils.waitForMutationCondition(
+      await waitForChange(
         historyMenu,
-        { childList: true },
-        () => historyMenu.querySelectorAll(".recent-chat-item").length
+        () => historyMenu.querySelectorAll(".recent-chat-item").length,
+        "Recent chats fill the history menu"
       );
 
       const recentChatItems = historyMenu.querySelectorAll(".recent-chat-item");
@@ -79,10 +67,10 @@ describe("recent chats", () => {
     it("opens a chat without a page in a full window tab", async () => {
       // const historyMenu = await openHistoryMenu();
 
-      await BrowserTestUtils.waitForMutationCondition(
+      await waitForChange(
         historyMenu,
-        { childList: true },
-        () => historyMenu.querySelectorAll(".recent-chat-item").length
+        () => historyMenu.querySelectorAll(".recent-chat-item").length,
+        "Recent chats fill the history menu"
       );
 
       const recentChatItem = historyMenu.querySelector(".recent-chat-item");
@@ -94,7 +82,9 @@ describe("recent chats", () => {
       const expectedConversationId =
         recentChatItem.getAttribute("data-conv-id");
 
-      const newTab = await triggerMenuItem(historyMenu, recentChatItem);
+      const newTab = useTabs().track(
+        await triggerMenuItem(historyMenu, recentChatItem)
+      );
 
       await BrowserTestUtils.waitForMutationCondition(
         newTab.linkedBrowser,
@@ -107,8 +97,6 @@ describe("recent chats", () => {
         expectedConversationId,
         "The tab should have the conversation loaded"
       );
-
-      await BrowserTestUtils.removeTab(newTab);
     });
   });
 
@@ -119,10 +107,10 @@ describe("recent chats", () => {
     });
 
     it("opens the conversation in the sidebar", async () => {
-      await BrowserTestUtils.waitForMutationCondition(
+      await waitForChange(
         historyMenu,
-        { childList: true },
-        () => historyMenu.querySelectorAll(".recent-chat-item").length
+        () => historyMenu.querySelectorAll(".recent-chat-item").length,
+        "Recent chats fill the history menu"
       );
 
       const recentChatItem = historyMenu.querySelector(".recent-chat-item");
@@ -134,12 +122,12 @@ describe("recent chats", () => {
       const expectedConversationId =
         recentChatItem.getAttribute("data-conv-id");
 
-      const newTab = await triggerMenuItem(historyMenu, recentChatItem);
+      useTabs().track(await triggerMenuItem(historyMenu, recentChatItem));
 
       const sidebarBrowser =
-        gAiWindow.document.getElementById("ai-window-browser");
+        page.win.document.getElementById("ai-window-browser");
       await TestUtils.waitForCondition(
-        () => AIWindowUI.isSidebarOpen(gAiWindow),
+        () => AIWindowUI.isSidebarOpen(page.win),
         "Sidebar should open"
       );
 
@@ -148,8 +136,6 @@ describe("recent chats", () => {
         expectedConversationId,
         "Sidebar should open the selected conversation ID"
       );
-
-      await BrowserTestUtils.removeTab(newTab);
     });
   });
 
@@ -166,23 +152,23 @@ describe("recent chats", () => {
     });
 
     it("opens the last page a prompt was submitted on", async () => {
-      await BrowserTestUtils.waitForMutationCondition(
+      await waitForChange(
         historyMenu,
-        { childList: true },
-        () => historyMenu.querySelectorAll(".recent-chat-item").length
+        () => historyMenu.querySelectorAll(".recent-chat-item").length,
+        "Recent chats fill the history menu"
       );
 
       const recentChatItem = historyMenu.querySelector(".recent-chat-item");
 
-      const newTab = await triggerMenuItem(historyMenu, recentChatItem);
+      const newTab = useTabs().track(
+        await triggerMenuItem(historyMenu, recentChatItem)
+      );
 
       Assert.equal(
         newTab.linkedBrowser.currentURI.spec,
         "https://example.com/",
         "The tab should open the last page a prompt was submitted on"
       );
-
-      await BrowserTestUtils.removeTab(newTab);
     });
   });
 });
@@ -207,7 +193,7 @@ async function addTestConversations(pageUrl) {
  * @returns {Promise<Element>} The History menu popup
  */
 async function openHistoryMenu() {
-  const historyMenu = gAiWindow.document.getElementById("historyMenuPopup");
+  const historyMenu = page.win.document.getElementById("historyMenuPopup");
   Assert.ok(!!historyMenu, "History menu popup should be in DOM");
 
   if (AppConstants.platform === "macosx") {
@@ -217,13 +203,13 @@ async function openHistoryMenu() {
     // exist). Instead, we populate the menu by calling AIWindow.appMenu()
     // directly with a synthetic event, which mirrors what the native menubar
     // code path does via nsMenuX::OnOpen() -> popupshowing -> browser-menubar.js.
-    const event = new gAiWindow.Event("popupshowing", { bubbles: true });
+    const event = new page.win.Event("popupshowing", { bubbles: true });
     Object.defineProperty(event, "target", { value: historyMenu });
-    await AIWindow.appMenu(event, gAiWindow);
+    await AIWindow.appMenu(event, page.win);
     return historyMenu;
   }
 
-  const historyMenubarItem = gAiWindow.document.getElementById("history-menu");
+  const historyMenubarItem = page.win.document.getElementById("history-menu");
   const menuShown = BrowserTestUtils.waitForEvent(historyMenu, "popupshown");
   historyMenubarItem.openMenu(true);
   await menuShown;
@@ -246,7 +232,7 @@ async function closeHistoryMenu(historyMenu) {
     return;
   }
 
-  const historyMenubarItem = gAiWindow.document.getElementById("history-menu");
+  const historyMenubarItem = page.win.document.getElementById("history-menu");
   const menuClosed = BrowserTestUtils.waitForEvent(historyMenu, "popuphidden");
   historyMenubarItem.openMenu(false);
   await menuClosed;
@@ -260,10 +246,10 @@ async function closeHistoryMenu(historyMenu) {
  * @returns {Promise<MozTabbrowserTab>} The opened tab
  */
 async function triggerMenuItem(menu, menuItem) {
-  const newTabPromise = BrowserTestUtils.waitForNewTab(gAiWindow.gBrowser);
+  const newTabPromise = BrowserTestUtils.waitForNewTab(page.win.gBrowser);
 
   if (AppConstants.platform === "macosx") {
-    menuItem.dispatchEvent(new gAiWindow.Event("command", { bubbles: true }));
+    menuItem.dispatchEvent(new page.win.Event("command", { bubbles: true }));
     return newTabPromise;
   }
 

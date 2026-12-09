@@ -10,13 +10,6 @@ Services.scriptloader.loadSubScript(
 );
 
 /**
- * @type {import("../../AIWindowTestUtils.sys.mjs")}
- */
-const { MockEngineManager } = ChromeUtils.importESModule(
-  "resource://testing-common/AIWindowTestUtils.sys.mjs"
-);
-
-/**
  * Action log that the parent attaches to a get_open_tabs tool message.
  */
 const OPEN_TABS_ACTION_LOG = {
@@ -32,15 +25,13 @@ const OPEN_TABS_ACTION_LOG = {
 
 /**
  * Opens about:aichatcontent in a new tab of the test window, outside a Smart
- * Window, and waits for its ai-chat-content element to be defined.
+ * Window, and waits for its ai-chat-content element to be defined. The tab is
+ * removed after the test.
  *
  * @returns {Promise<MozTabbrowserTab>}
  */
 async function openChatContentTab() {
-  const tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "about:aichatcontent"
-  );
+  const tab = await useTabs().open("about:aichatcontent");
   await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
     await content.customElements.whenDefined("ai-chat-content");
   });

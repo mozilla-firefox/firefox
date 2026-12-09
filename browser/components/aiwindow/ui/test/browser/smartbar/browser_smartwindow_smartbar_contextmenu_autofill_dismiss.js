@@ -18,26 +18,20 @@ ChromeUtils.defineESModuleGetters(lazy, {
   UrlbarUtils: "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs",
 });
 
-let win;
+useFilePrefs([
+  ["browser.urlbar.autoFill", true],
+  ["browser.urlbar.autoFill.adaptiveHistory.enabled", true],
+  ["browser.urlbar.autoFill.adaptiveHistory.minCharsThreshold", 0],
+  ["browser.urlbar.autoFill.adaptiveHistory.useCountThreshold", 0],
+  ["browser.urlbar.suggest.quicksuggest.sponsored", false],
+  ["browser.urlbar.suggest.quicksuggest.nonsponsored", false],
+]);
 
 add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.urlbar.autoFill", true],
-      ["browser.urlbar.autoFill.adaptiveHistory.enabled", true],
-      ["browser.urlbar.autoFill.adaptiveHistory.minCharsThreshold", 0],
-      ["browser.urlbar.autoFill.adaptiveHistory.useCountThreshold", 0],
-      ["browser.urlbar.suggest.quicksuggest.sponsored", false],
-      ["browser.urlbar.suggest.quicksuggest.nonsponsored", false],
-    ],
-  });
-
   registerCleanupFunction(async () => {
     await lazy.PlacesUtils.history.clear();
     await lazy.PlacesUtils.bookmarks.eraseEverything();
   });
-
-  win = await openSharedAIWindow();
 });
 
 describe("Smartbar context menu on an adaptive autofill", () => {
@@ -46,13 +40,17 @@ describe("Smartbar context menu on an adaptive autofill", () => {
   beforeEach(async () => {
     await lazy.PlacesUtils.history.clear();
     await addAdaptiveHistoryEntry(ADAPTIVE_URL, ADAPTIVE_INPUT);
-    await openOnlyAIWindowTab(win);
-    browser = win.gBrowser.selectedBrowser;
-    await typeInSmartbar(browser, SEARCH_STRING);
   });
 
   afterEach(async () => {
     await lazy.PlacesUtils.history.clear();
+  });
+
+  const page = useSharedAIWindow();
+
+  beforeEach(async () => {
+    browser = page.browser;
+    await typeInSmartbar(browser, SEARCH_STRING);
   });
 
   it("blocks the autofilled page when Dismiss is picked", async () => {

@@ -14,20 +14,14 @@ const SOURCES = [
 ];
 
 describe("chat-assistant-citations", () => {
-  let tab;
   let browser;
 
   beforeEach(async () => {
-    tab = await openComponentTestPage(TEST_PAGE, "chat-assistant-citations");
+    const tab = await openComponentTestPage(
+      TEST_PAGE,
+      "chat-assistant-citations"
+    );
     browser = tab.linkedBrowser;
-  });
-
-  afterEach(() => {
-    if (tab) {
-      BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
-      tab = null;
-    }
-    browser = null;
   });
 
   it("renders nothing for an empty list", async () => {

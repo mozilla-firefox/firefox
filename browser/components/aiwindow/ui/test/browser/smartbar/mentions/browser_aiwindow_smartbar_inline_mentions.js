@@ -10,26 +10,25 @@
 
 "use strict";
 
-let win;
 let providerStub;
 
 add_setup(async function () {
   await Services.fog.testFlushAllChildren();
   Services.fog.testResetFOG();
   providerStub = await stubMentionSearch();
-  win = await openSharedAIWindow();
 });
 
 describe("Smartbar inline mentions", () => {
+  const page = useSharedAIWindow();
   let browser;
 
   beforeEach(async () => {
-    await openOnlySmartbarTab(win);
-    browser = win.gBrowser.selectedBrowser;
+    browser = page.browser;
+    await waitForSmartbarEditor(browser);
   });
 
   it("opens after typing @ without leading text", async () => {
-    const mentionsOpen = waitForMentionsOpen(browser);
+    const mentionsOpen = waitForPanelOpen(browser);
 
     await typeInSmartbar(browser, "@");
 
@@ -40,7 +39,7 @@ describe("Smartbar inline mentions", () => {
   });
 
   it("opens after typing @ with leading text", async () => {
-    const mentionsOpen = waitForMentionsOpen(browser);
+    const mentionsOpen = waitForPanelOpen(browser);
 
     await typeInSmartbar(browser, "test @");
 
@@ -51,7 +50,7 @@ describe("Smartbar inline mentions", () => {
   });
 
   it("shows mention suggestions in the panel", async () => {
-    const panelVisible = waitForMentionsOpen(browser);
+    const panelVisible = waitForPanelOpen(browser);
 
     await typeInSmartbar(browser, "@");
 
@@ -68,7 +67,7 @@ describe("Smartbar inline mentions", () => {
 
   it("inserts a mention when a suggestion is clicked", async () => {
     await typeInSmartbar(browser, "@");
-    await waitForMentionsOpen(browser);
+    await waitForPanelOpen(browser);
 
     await selectFirstMentionPanelItem(browser);
 
@@ -80,7 +79,7 @@ describe("Smartbar inline mentions", () => {
 
   it("inserts a mention when Enter is pressed on a suggestion", async () => {
     await typeInSmartbar(browser, "@");
-    await waitForMentionsOpen(browser);
+    await waitForPanelOpen(browser);
 
     await BrowserTestUtils.synthesizeKey("KEY_ArrowDown", {}, browser);
     await BrowserTestUtils.synthesizeKey("KEY_Enter", {}, browser);
@@ -93,7 +92,7 @@ describe("Smartbar inline mentions", () => {
 
   it("lets a filter letter reach the editor while the panel is open", async () => {
     await typeInSmartbar(browser, "@");
-    await waitForMentionsOpen(browser);
+    await waitForPanelOpen(browser);
 
     // The suggestion titles all start with "P", so a panel-list that picked an
     // item by the first letter of its label would swallow this keystroke.
@@ -167,7 +166,7 @@ describe("Smartbar inline mentions", () => {
     it("lists them in a single Recent tabs group", async () => {
       await typeInSmartbar(browser, "@");
 
-      await waitForMentionsOpen(browser);
+      await waitForPanelOpen(browser);
 
       const headers = await getMentionPanelHeaders(browser);
       Assert.equal(headers.length, 1, "Panel should show single unified group");
@@ -220,7 +219,7 @@ describe("Smartbar inline mentions", () => {
     it("lists the URL once", async () => {
       await typeInSmartbar(browser, "@");
 
-      await waitForMentionsOpen(browser);
+      await waitForPanelOpen(browser);
 
       const urls = await getMentionPanelItemIds(browser);
       Assert.equal(
@@ -244,10 +243,9 @@ describe("Smartbar inline mentions", () => {
   });
 
   describe("with more tabs than browser.urlbar.mentions.maxResults", () => {
-    beforeEach(async () => {
-      await SpecialPowers.pushPrefEnv({
-        set: [["browser.urlbar.mentions.maxResults", 3]],
-      });
+    usePrefs([["browser.urlbar.mentions.maxResults", 3]]);
+
+    beforeEach(() => {
       const openTabs = Array.from({ length: 5 }, (_, i) => ({
         url: `https://example.com/tab${i + 1}`,
         title: `Tab ${i + 1}`,
@@ -265,15 +263,14 @@ describe("Smartbar inline mentions", () => {
       providerStub.returns([...openTabs, ...closedTabs]);
     });
 
-    afterEach(async () => {
+    afterEach(() => {
       providerStub.returns(MENTION_SUGGESTIONS);
-      await SpecialPowers.popPrefEnv();
     });
 
     it("limits the single group to maxResults", async () => {
       await typeInSmartbar(browser, "@");
 
-      await waitForMentionsOpen(browser);
+      await waitForPanelOpen(browser);
 
       const groups = await SpecialPowers.spawn(browser, [], () =>
         content.document
@@ -294,16 +291,20 @@ describe("Smartbar inline mentions", () => {
     let group;
 
     beforeEach(async () => {
-      group = await addTabsInNewGroup(win, ["https://example.com/grouped"], {
-        label: "Trip planning",
-        color: "blue",
-      });
+      group = await addTabsInNewGroup(
+        page.win,
+        ["https://example.com/grouped"],
+        {
+          label: "Trip planning",
+          color: "blue",
+        }
+      );
     });
 
     it("shows a Groups section above the Tabs section", async () => {
       await typeInSmartbar(browser, "@");
 
-      await waitForMentionsOpen(browser);
+      await waitForPanelOpen(browser);
 
       const panel = await SpecialPowers.spawn(browser, [], async () => {
         const shadow = content.document
@@ -372,7 +373,7 @@ describe("Smartbar inline mentions", () => {
 
     it("inserts an inline tab group mention when the group is selected", async () => {
       await typeInSmartbar(browser, "@");
-      await waitForMentionsOpen(browser);
+      await waitForPanelOpen(browser);
 
       const result = await SpecialPowers.spawn(browser, [], async () => {
         const smartbar = content.document.querySelector("ai-window").smartbar;

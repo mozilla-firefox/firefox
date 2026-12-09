@@ -5,23 +5,17 @@
 
 describe("AITab ToolUI failure cleanup", () => {
   const context = useAITabToolUIWindow();
-  let sandbox;
+  const sandbox = useSandbox();
   let generationRequest;
   let conversation;
   let browser;
 
   beforeEach(async () => {
-    const { win, mockEngine } = context;
-    sandbox = sinon.createSandbox();
-    generationRequest = await startAITabGeneration(win, mockEngine);
+    const { win, engine } = context;
+    generationRequest = await startAITabGeneration(win, engine);
     browser = win.gBrowser.selectedBrowser;
-    conversation = AIWindow.getActiveConversation(win);
+    conversation = getChatConversation(browser);
     await waitForAITabActionLog(browser, "smartwindow-aitab-creating");
-  });
-
-  afterEach(() => {
-    sandbox?.restore();
-    sandbox = null;
   });
 
   it("updates the action log and retains the generation error", async () => {
@@ -48,7 +42,7 @@ describe("AITab ToolUI failure cleanup", () => {
 
   async function checkFailure(response, expectedError) {
     generationRequest.respond(response);
-    const followUp = await context.mockEngine.captureRequest({
+    const followUp = await context.engine.captureRequest({
       purpose: "chat",
     });
     const toolMessage = conversation.messages.find(

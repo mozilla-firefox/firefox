@@ -10,12 +10,12 @@ describe("AITab ToolUI navigation", () => {
   let initialTabCount;
 
   beforeEach(async () => {
-    const { win, mockEngine } = context;
-    const generationRequest = await startAITabGeneration(win, mockEngine);
+    const { win, engine } = context;
+    const generationRequest = await startAITabGeneration(win, engine);
     generationRequest.respond(JSON.stringify(SURFACE));
     chatTab = win.gBrowser.selectedTab;
     await waitForAITabCardState(chatTab.linkedBrowser, STATE_CHOOSE);
-    const conversation = AIWindow.getActiveConversation(win);
+    const conversation = getChatConversation(chatTab.linkedBrowser);
     const [page] = await AITabStore.getAITabPagesByConvId(conversation.id);
     viewerURL = `about:smartpage?page=${page.slug}`;
     initialTabCount = win.gBrowser.tabs.length;
@@ -86,7 +86,7 @@ describe("AITab ToolUI navigation", () => {
 
     await BrowserTestUtils.switchTab(win.gBrowser, chatTab);
     await waitForAITabCardState(chatTab.linkedBrowser, STATE_COMPLETE);
-    BrowserTestUtils.removeTab(pageTab);
+    BrowserTestUtils.removeTab(pageTab, { skipSessionStore: true });
 
     const reopened = BrowserTestUtils.waitForNewTab(
       win.gBrowser,
