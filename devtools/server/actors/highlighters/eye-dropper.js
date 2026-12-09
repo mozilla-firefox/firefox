@@ -32,10 +32,10 @@ loader.lazyGetter(
       { global: "contextual" }
     ).EyeDropperMagnifier
 );
-loader.lazyGetter(this, "l10n", () =>
-  Services.strings.createBundle(
-    "chrome://devtools-shared/locale/eyedropper.properties"
-  )
+loader.lazyGetter(
+  this,
+  "HighlightersBundle",
+  () => new Localization(["devtools/shared/highlighters.ftl"], true)
 );
 
 const ZOOM_LEVEL_PREF = "devtools.eyedropper.zoom";
@@ -440,7 +440,7 @@ class EyeDropper extends EventEmitter {
 
     // Provide some feedback.
     this.getElement("eye-dropper-color-value").setTextContent(
-      "✓ " + l10n.GetStringFromName("colorValue.copied")
+      "✓ " + HighlightersBundle.formatValueSync("eyedropper-color-copied")
     );
 
     // Hide the tool after a delay.

@@ -64,3 +64,7 @@ simple-highlighters-message = When prefers-reduced-motion is enabled, a simpler 
 # Text displayed in a button inside the "simple-highlighters-message" toolbox
 # notification. "Settings" here refers to the DevTools settings panel.
 simple-highlighters-settings-button = Open Settings
+
+# Text displayed in the Eyedropper, after a checkmark, when the user selects a
+# color and it is copied to the clipboard.
+eyedropper-color-copied = copied
