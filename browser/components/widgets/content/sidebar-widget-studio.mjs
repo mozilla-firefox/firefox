@@ -247,8 +247,12 @@ export class SidebarWidgetStudio extends SidebarPage {
     </panel-list>`;
   }
 
+  #showsActions(widget) {
+    return !widget.enabled && widget.id == this.focusedWidgetId;
+  }
+
   #cardActionsTemplate(widget) {
-    if (widget.enabled || widget.id != this.focusedWidgetId) {
+    if (!this.#showsActions(widget)) {
       return nothing;
     }
     // Clicks focus this wrapper which keeps the buttons shown.
@@ -561,6 +565,7 @@ export class SidebarWidgetStudio extends SidebarPage {
         src=${widget.src}
         size=${this.#sizeOf(widget)}
         ?collapsed=${widget.enabled}
+        ?selected=${this.#showsActions(widget)}
         >${this.#collapsedHeaderTemplate(widget)}${this.#cardMenuTemplate(
           widget
         )}</moz-widget

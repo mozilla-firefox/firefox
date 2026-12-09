@@ -64,6 +64,11 @@
   inline-size: 100%;
 }
 
+::slotted(moz-widget[selected]) {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-outline-offset);
+}
+
 ::slotted(moz-widget[collapsed]) {
   --button-border-radius: var(--border-radius-circle);
 }

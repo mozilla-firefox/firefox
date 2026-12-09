@@ -576,12 +576,18 @@ add_task(
 
     card().frame.focus();
     await TestUtils.waitForCondition(button, "Shown on focus");
+    button().focus();
+    await panel.updateComplete;
+    let outlineStyle = () =>
+      panel.documentGlobal.getComputedStyle(card()).outlineStyle;
+    isnot(outlineStyle(), "none", "Outlined while the buttons are shown");
 
     panel.composer.focus();
     await TestUtils.waitForCondition(
       () => !button(),
       "Hidden on focus outside"
     );
+    is(outlineStyle(), "none", "Not outlined once the buttons are hidden");
 
     card().frame.focus();
     await TestUtils.waitForCondition(button, "Shown on focus again");
