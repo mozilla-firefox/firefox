@@ -147,12 +147,6 @@ policy-EncryptedMediaExtensions = Enable or disable Encrypted Media Extensions a
 
 policy-ExemptDomainFileTypePairsFromFileTypeDownloadWarnings = Disable warnings based on file extension for specific file types on domains.
 
-policy-ExtensionInstallAllowlist = Extension IDs that are exempt from blocking all extensions with “*” in the extension install blocklist.
-
-policy-ExtensionInstallBlocklist = Extension IDs that can’t be installed. Use “*” to block all extensions.
-
-policy-ExtensionInstallForcelist = Extension IDs that are installed automatically and can’t be disabled or removed.
-
 # A “locked” extension can’t be disabled or removed by the user. This policy
 # takes 3 keys (“Install”, ”Uninstall”, ”Locked”), you can either keep them in
 # English or translate them as verbs.

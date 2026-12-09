@@ -2121,62 +2121,6 @@
       }
     },
 
-    "ExtensionInstallAllowlist": {
-      "type": "array",
-      "x-category": "Extensions",
-      "x-compatibility": {
-        "firefox": { "version_added": "164" },
-        "firefox_esr": { "version_added": false },
-        "firefox_enterprise": { "version_added": false }
-      },
-      "x-restart-required": false,
-      "description": "Extension IDs that are exempt from a `*` entry in `ExtensionInstallBlocklist`. Listing the same extension in both means it is blocked, matching Chrome, which reads the allowlist before the blocklist. This is folded into `ExtensionSettings` as `installation_mode: allowed`, and any `ExtensionSettings` entry for the same extension takes precedence.",
-      "examples": [
-        ["uBlock0@raymondhill.net", "{446900e4-71c2-419f-a6a7-df9c091e268b}"]
-      ],
-      "items": {
-        "type": "string"
-      }
-    },
-
-    "ExtensionInstallBlocklist": {
-      "type": "array",
-      "x-category": "Extensions",
-      "x-compatibility": {
-        "firefox": { "version_added": "164" },
-        "firefox_esr": { "version_added": false },
-        "firefox_enterprise": { "version_added": false }
-      },
-      "x-restart-required": false,
-      "description": "Extension IDs that cannot be installed, and are uninstalled if already present. Use `*` to block every extension, then use `ExtensionInstallAllowlist` or `ExtensionInstallForcelist` to allow specific extensions. This is folded into `ExtensionSettings` as `installation_mode: blocked`, and any `ExtensionSettings` entry for the same extension takes precedence.",
-      "examples": [["*"], ["bad-addon@example.com"]],
-      "items": {
-        "type": "string"
-      }
-    },
-
-    "ExtensionInstallForcelist": {
-      "type": "array",
-      "x-category": "Extensions",
-      "x-compatibility": {
-        "firefox": { "version_added": "164" },
-        "firefox_esr": { "version_added": false },
-        "firefox_enterprise": { "version_added": false }
-      },
-      "x-restart-required": false,
-      "description": "Extension IDs that are silently installed and cannot be disabled or uninstalled. A forcelisted extension is installed even if `ExtensionInstallBlocklist` also lists it or blocks everything with `*`. Extensions are downloaded from addons.mozilla.org unless the ID is followed by `;` and a URL. A URL ending in `.xpi` is used as `install_url`, anything else is treated as an update manifest and used as `update_url`. This is folded into `ExtensionSettings` as `installation_mode: force_installed`, and any `ExtensionSettings` entry for the same extension takes precedence.",
-      "examples": [
-        [
-          "uBlock0@raymondhill.net",
-          "self-hosted@example.com;https://example.com/addon.xpi",
-          "self-hosted2@example.com;https://example.com/updates.json"
-        ]
-      ],
-      "items": {
-        "type": "string"
-      }
-    },
-
     "Extensions": {
       "type": "object",
       "x-category": "Extensions",
