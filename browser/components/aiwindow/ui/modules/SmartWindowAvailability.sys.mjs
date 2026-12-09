@@ -11,7 +11,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 ChromeUtils.defineLazyGetter(lazy, "console", () =>
-  console.createInstance({ prefix: "SmartWindowAvailability" })
+  console.createInstance({ logModule: "SmartWindowAvailability" })
 );
 
 const REGION_UPDATED_TOPIC = "browser-region-updated";
