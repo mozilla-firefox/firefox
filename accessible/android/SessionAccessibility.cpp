@@ -26,13 +26,16 @@
 #include "mozilla/dom/DocumentInlines.h"
 #include "mozilla/dom/MouseEventBinding.h"
 #include "mozilla/dom/WindowGlobalParent.h"
+#include "mozilla/intl/FluentArg.h"
 #include "mozilla/jni/GeckoBundleUtils.h"
 #include "mozilla/jni/NativesInlines.h"
 #include "mozilla/widget/GeckoViewSupport.h"
 #include "nsAccUtils.h"
 #include "nsAccessibilityService.h"
+#include "nsContentUtils.h"
 #include "nsIAccessiblePivot.h"
 #include "nsThreadUtils.h"
+#include "nsWhitespaceTokenizer.h"
 
 #ifdef DEBUG
 #  include <android/log.h>
@@ -62,6 +65,64 @@ class Settings final
   }
 };
 
+constinit static nsTHashMap<nsStringHashKey, nsString> sLocalizedStrings;
+
+static void PreloadString(
+    const nsAString& aToken, const nsACString& aL10nId,
+    const nsTArray<mozilla::intl::FluentArg>& aArgs = {}) {
+  nsAutoString localized;
+  if (NS_SUCCEEDED(nsContentUtils::FormatFluentString(
+          mozilla::dom::FluentResourceFile::DOM_ACCESSIBLE, aL10nId, aArgs,
+          localized))) {
+    sLocalizedStrings.InsertOrUpdate(aToken, localized);
+  }
+}
+
+static bool LocalizeString(const nsAString& aToken, nsAString& aLocalized) {
+  MOZ_ASSERT(XRE_IsParentProcess());
+
+  auto str = sLocalizedStrings.Lookup(aToken);
+  if (str) {
+    aLocalized.Assign(*str);
+  } else {
+  }
+
+  return !!str;
+}
+
+static void GetRoleDescription(role aRole, AccAttributes* aAttributes,
+                               nsAString& aGeckoRole,
+                               nsAString& aRoleDescription) {
+  if (aRole == roles::HEADING && aAttributes) {
+    // The heading level is an attribute, so we need that.
+    nsAutoString headingLevel;
+    if (aAttributes->GetAttribute(nsGkAtoms::level, headingLevel)) {
+      nsAutoString token(u"heading-");
+      token.Append(headingLevel);
+      if (LocalizeString(token, aRoleDescription)) {
+        return;
+      }
+    }
+  }
+
+  if ((aRole == roles::LANDMARK || aRole == roles::REGION) && aAttributes) {
+    nsAutoString xmlRoles;
+    if (aAttributes->GetAttribute(nsGkAtoms::xmlroles, xmlRoles)) {
+      nsWhitespaceTokenizer tokenizer(xmlRoles);
+      while (tokenizer.hasMoreTokens()) {
+        if (LocalizeString(tokenizer.nextToken(), aRoleDescription)) {
+          return;
+        }
+      }
+    }
+  }
+
+  GetAccService()->GetStringRole(aRole, aGeckoRole);
+  nsAutoString stringRoleToken(aGeckoRole);
+  stringRoleToken.StripWhitespace();
+  LocalizeString(stringRoleToken, aRoleDescription);
+}
+
 SessionAccessibility::SessionAccessibility(
     jni::NativeWeakPtr<widget::GeckoViewSupport> aWindow,
     java::SessionAccessibility::NativeProvider::Param aSessionAccessibility)
@@ -88,6 +149,94 @@ void SessionAccessibility::Init() {
   java::SessionAccessibility::NativeProvider::Natives<
       SessionAccessibility>::Init();
   Settings::Init();
+}
+
+void SessionAccessibility::InitLocalizedStrings() {
+  PreloadString(u"stateRequired"_ns, "a11y-android-state-required"_ns);
+  PreloadString(u"statePartiallyChecked"_ns,
+                "a11y-android-state-partially-checked"_ns);
+
+  for (int32_t level = 1; level <= 6; level++) {
+    nsAutoString token;
+    token.AppendPrintf("heading-%d", level);
+
+    nsAutoString levelString;
+    levelString.AppendInt(level);
+    AutoTArray<intl::FluentArg, 1> args;
+    args.AppendElement(intl::FluentArg("level"_ns, levelString));
+    PreloadString(token, "a11y-android-heading-level"_ns, args);
+  }
+
+  struct RoleString {
+    role mRole;
+    nsLiteralCString mL10nId;
+  };
+  static const RoleString kRoleStrings[] = {
+      {roles::MENUBAR, "a11y-android-role-menubar"_ns},
+      {roles::SCROLLBAR, "a11y-android-role-scrollbar"_ns},
+      {roles::ALERT, "a11y-role-alert"_ns},
+      {roles::MENUPOPUP, "a11y-android-role-menupopup"_ns},
+      {roles::DOCUMENT, "a11y-role-document"_ns},
+      {roles::PANE, "a11y-android-role-pane"_ns},
+      {roles::DIALOG, "a11y-role-dialog"_ns},
+      {roles::SEPARATOR, "a11y-role-separator"_ns},
+      {roles::TOOLBAR, "a11y-android-role-toolbar"_ns},
+      {roles::STATUSBAR, "a11y-android-role-statusbar"_ns},
+      {roles::COLUMNHEADER, "a11y-android-role-columnheader"_ns},
+      {roles::ROWHEADER, "a11y-android-role-rowheader"_ns},
+      {roles::LINK, "a11y-android-role-link"_ns},
+      {roles::OUTLINE, "a11y-android-role-outline"_ns},
+      {roles::OUTLINEITEM, "a11y-android-role-outlineitem"_ns},
+      {roles::PAGETAB, "a11y-role-tab"_ns},
+      {roles::PROPERTYPAGE, "a11y-android-role-propertypage"_ns},
+      {roles::COMBOBOX, "a11y-android-role-combobox"_ns},
+      {roles::SPINBUTTON, "a11y-android-role-spinbutton"_ns},
+      {roles::DIAGRAM, "a11y-android-role-diagram"_ns},
+      {roles::ANIMATION, "a11y-android-role-animation"_ns},
+      {roles::BUTTONMENU, "a11y-android-role-buttonmenu"_ns},
+      {roles::WHITESPACE, "a11y-android-role-whitespace"_ns},
+      {roles::PAGETABLIST, "a11y-android-role-pagetablist"_ns},
+      {roles::CANVAS, "a11y-android-role-canvas"_ns},
+      {roles::CHECK_MENU_ITEM, "a11y-android-role-checkmenuitem"_ns},
+      {roles::RADIO_MENU_ITEM, "a11y-android-role-radiomenuitem"_ns},
+      {roles::TEXT_CONTAINER, "a11y-android-role-textcontainer"_ns},
+      {roles::TOGGLE_BUTTON, "a11y-android-role-togglebutton"_ns},
+      {roles::TREE_TABLE, "a11y-android-role-treetable"_ns},
+      {roles::CAPTION, "a11y-android-role-caption"_ns},
+      {roles::HEADING, "a11y-role-heading"_ns},
+      {roles::COMBOBOX_LIST, "a11y-android-role-comboboxlist"_ns},
+      {roles::COMBOBOX_OPTION, "a11y-android-role-comboboxoption"_ns},
+      {roles::IMAGE_MAP, "a11y-android-role-imagemap"_ns},
+      {roles::OPTION, "a11y-android-role-listboxoption"_ns},
+      {roles::LISTBOX, "a11y-android-role-listbox"_ns},
+      {roles::FLAT_EQUATION, "a11y-android-role-flatequation"_ns},
+      {roles::NOTE, "a11y-role-note"_ns},
+      {roles::FIGURE, "a11y-role-figure"_ns},
+      {roles::DEFINITION_LIST, "a11y-android-role-definitionlist"_ns},
+      {roles::TERM, "a11y-role-term"_ns},
+      {roles::DEFINITION, "a11y-role-definition"_ns},
+      {roles::SUMMARY, "a11y-role-summary"_ns},
+      {roles::MATHML_TABLE, "a11y-android-role-mathmltable"_ns},
+      {roles::MATHML_CELL, "a11y-android-role-mathmlcell"_ns},
+      {roles::MATHML_ENCLOSED, "a11y-android-role-mathmlenclosed"_ns},
+      {roles::MATHML_FRACTION, "a11y-android-role-mathmlfraction"_ns},
+      {roles::MATHML_ROOT, "a11y-android-role-mathmlroot"_ns},
+      {roles::MATHML_SQUARE_ROOT, "a11y-android-role-mathmlsquareroot"_ns},
+      {roles::SUBSCRIPT, "a11y-android-role-subscript"_ns},
+      {roles::SUPERSCRIPT, "a11y-android-role-superscript"_ns},
+      {roles::NAVIGATION, "a11y-landmark-navigation"_ns},
+      {roles::REGION, "a11y-landmark-region"_ns},
+  };
+  for (const RoleString& entry : kRoleStrings) {
+    nsAutoString token;
+    GetAccService()->GetStringRole(entry.mRole, token);
+    token.StripWhitespace();
+    PreloadString(token, entry.mL10nId);
+  }
+}
+
+void SessionAccessibility::ClearLocalizedStrings() {
+  sLocalizedStrings.Clear();
 }
 
 void SessionAccessibility::GetNodeInfo(int32_t aID,
@@ -844,8 +993,7 @@ void SessionAccessibility::PopulateNodeInfo(
   nsAutoString geckoRole;
   nsAutoString roleDescription;
   if (virtualViewID != kNoID) {
-    AccessibleWrap::GetRoleDescription(role, attributes, geckoRole,
-                                       roleDescription);
+    GetRoleDescription(role, attributes, geckoRole, roleDescription);
   }
 
   int32_t inputType = 0;

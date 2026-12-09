@@ -10,10 +10,6 @@
 #include "Units.h"
 #include "nsStringFwd.h"
 
-#if defined(ANDROID)
-#  include "nsTArray.h"
-#endif
-
 #ifdef MOZ_WIDGET_COCOA
 #  include "mozilla/a11y/Role.h"
 #  include "nsTArray.h"
@@ -131,8 +127,6 @@ void PlatformAnnouncementEvent(Accessible* aTarget,
 void PlatformScrollingEvent(Accessible* aTarget, uint32_t aEventType,
                             uint32_t aScrollX, uint32_t aScrollY,
                             uint32_t aMaxScrollX, uint32_t aMaxScrollY);
-
-bool LocalizeString(const nsAString& aToken, nsAString& aLocalized);
 #endif
 
 #ifdef MOZ_WIDGET_COCOA

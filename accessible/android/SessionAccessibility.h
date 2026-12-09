@@ -38,6 +38,8 @@ class SessionAccessibility final
   }
 
   static void Init();
+  static void InitLocalizedStrings();
+  static void ClearLocalizedStrings();
   static RefPtr<SessionAccessibility> GetInstanceFor(Accessible* aAccessible);
   static RefPtr<SessionAccessibility> GetInstanceFor(PresShell* aPresShell);
 

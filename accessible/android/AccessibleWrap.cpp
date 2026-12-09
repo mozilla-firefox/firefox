@@ -12,7 +12,6 @@
 #include "JavaBuiltins.h"
 #include "LocalAccessible-inl.h"
 #include "Pivot.h"
-#include "Platform.h"
 #include "RootAccessible.h"
 #include "SessionAccessibility.h"
 #include "TextLeafAccessible.h"
@@ -28,7 +27,6 @@
 #include "nsIAccessibleAnnouncementEvent.h"
 #include "nsIAccessiblePivot.h"
 #include "nsTextEquivUtils.h"
-#include "nsWhitespaceTokenizer.h"
 
 // icu TRUE conflicting with java::sdk::Boolean::TRUE()
 // https://searchfox.org/mozilla-central/rev/ce02064d8afc8673cef83c92896ee873bd35e7ae/intl/icu/source/common/unicode/umachine.h#265
@@ -297,39 +295,6 @@ uint32_t AccessibleWrap::GetFlags(Accessible* aAccessible) {
   }
 
   return flags;
-}
-
-void AccessibleWrap::GetRoleDescription(role aRole, AccAttributes* aAttributes,
-                                        nsAString& aGeckoRole,
-                                        nsAString& aRoleDescription) {
-  if (aRole == roles::HEADING && aAttributes) {
-    // The heading level is an attribute, so we need that.
-    nsAutoString headingLevel;
-    if (aAttributes->GetAttribute(nsGkAtoms::level, headingLevel)) {
-      nsAutoString token(u"heading-");
-      token.Append(headingLevel);
-      if (LocalizeString(token, aRoleDescription)) {
-        return;
-      }
-    }
-  }
-
-  if ((aRole == roles::LANDMARK || aRole == roles::REGION) && aAttributes) {
-    nsAutoString xmlRoles;
-    if (aAttributes->GetAttribute(nsGkAtoms::xmlroles, xmlRoles)) {
-      nsWhitespaceTokenizer tokenizer(xmlRoles);
-      while (tokenizer.hasMoreTokens()) {
-        if (LocalizeString(tokenizer.nextToken(), aRoleDescription)) {
-          return;
-        }
-      }
-    }
-  }
-
-  GetAccService()->GetStringRole(aRole, aGeckoRole);
-  nsAutoString stringRoleToken(aGeckoRole);
-  stringRoleToken.StripWhitespace();
-  LocalizeString(stringRoleToken, aRoleDescription);
 }
 
 int32_t AccessibleWrap::AndroidClass(Accessible* aAccessible) {
