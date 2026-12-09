@@ -2229,19 +2229,6 @@ function OnProcessCrashed(subject, topic) {
       g.expectedCrashDumpFiles.push(id + "-" + name + ".dmp");
     }
   }
-
-  // Desktop quits from ContentCrashHandlers.sys.mjs. GeckoView only reports
-  // crashes of a session's browser, which ours is not, so quit here instead.
-  if (
-    Services.appinfo.OS == "Android" &&
-    propbag.get("abnormal") &&
-    Services.env.exists("MOZ_CRASHREPORTER_SHUTDOWN")
-  ) {
-    logger.info(
-      "A content process crashed and MOZ_CRASHREPORTER_SHUTDOWN is set, shutting down"
-    );
-    Services.startup.quit(Ci.nsIAppStartup.eForceQuit);
-  }
 }
 
 function RegisterProcessCrashObservers() {
