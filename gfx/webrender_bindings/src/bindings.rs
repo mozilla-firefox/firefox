@@ -3262,36 +3262,6 @@ pub extern "C" fn wr_dp_define_path_clip(
     WrClipId::from_webrender(clip_id)
 }
 
-/// Define a clip to the stroke of a path. The commands, points, `aabb` and
-/// `rect` are as for `wr_dp_define_path_clip`, and `rect` must also contain
-/// the stroke.
-#[no_mangle]
-pub extern "C" fn wr_dp_define_stroke_clip(
-    state: &mut WrState,
-    space: WrSpatialId,
-    commands: *const PathCommand,
-    command_count: usize,
-    points: *const LayoutPoint,
-    point_count: usize,
-    aabb: LayoutRect,
-    rect: LayoutRect,
-    style: StrokeStyle,
-) -> WrClipId {
-    debug_assert!(unsafe { is_in_main_thread() });
-
-    let commands = unsafe { make_slice(commands, command_count) };
-    let points = unsafe { make_slice(points, point_count) };
-    let space = space.to_webrender(state.pipeline_id);
-
-    let clip_id = state.frame_builder.dl_builder.define_clip_stroke(
-        space,
-        &Path::from_slices(commands, points, aabb),
-        rect,
-        style,
-    );
-    WrClipId::from_webrender(clip_id)
-}
-
 #[no_mangle]
 pub extern "C" fn wr_dp_get_accumulated_scroll_offset(state: &mut WrState, space: WrSpatialId) -> LayoutVector2D {
     debug_assert!(unsafe { is_in_main_thread() });

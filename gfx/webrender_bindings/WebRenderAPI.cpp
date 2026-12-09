@@ -1412,16 +1412,6 @@ wr::WrClipId DisplayListBuilder::DefinePathClip(
                                 aRect, aFillRule);
 }
 
-wr::WrClipId DisplayListBuilder::DefineStrokeClip(
-    Span<const wr::PathCommand> aCommands, Span<const wr::LayoutPoint> aPoints,
-    const wr::LayoutRect& aAabb, const wr::LayoutRect& aRect,
-    const wr::StrokeStyle& aStyle) {
-  return wr_dp_define_stroke_clip(mWrState, mCurrentSpaceAndClipChain.space,
-                                  aCommands.Elements(), aCommands.Length(),
-                                  aPoints.Elements(), aPoints.Length(), aAabb,
-                                  aRect, aStyle);
-}
-
 wr::WrClipId DisplayListBuilder::DefineBorderClip(
     const wr::LayoutRect& aRect, const wr::LayoutSideOffsets& aWidths,
     const Range<const wr::BorderSide>& aSides, const wr::BorderRadius& aRadius,

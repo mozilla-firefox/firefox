@@ -9075,14 +9075,6 @@
   value: true
   mirror: always
 
-# Use WebRender to render SVG paths that only have a solid color stroke, with
-# WebRender stroke clips instead of blob images. Requires gfx.webrender.paths
-# (or gfx.webrender.paths.swgl).
-- name: gfx.webrender.path-stroke
-  type: bool
-  value: true
-  mirror: always
-
 # When gl debug message is a high severity message, forwward it to gfx critical
 # note.
 - name: gfx.webrender.gl-debug-message-critical-note

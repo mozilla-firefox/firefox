@@ -9,7 +9,6 @@
 
 #include <limits>
 
-#include "mozilla/Maybe.h"
 #include "mozilla/gfx/2D.h"
 #include "mozilla/webrender/WebRenderTypes.h"
 #include "nsTArray.h"
@@ -19,8 +18,7 @@ namespace wr {
 class DisplayListBuilder;
 }
 
-// Records the commands of a path, to define a WebRender path or stroke clip
-// with them.
+// Records the commands of a path, to define a WebRender path clip with them.
 class WrPathRecorder final : public gfx::PathBuilder {
  public:
   MOZ_DECLARE_REFCOUNTED_VIRTUAL_TYPENAME(WrPathRecorder, override)
@@ -56,7 +54,7 @@ class WrPathRecorder final : public gfx::PathBuilder {
 
   // The rect that positions the clip defined by DefineClip. It contains the
   // path and its anti-aliasing. Only valid if !IsEmptyOrNonFinite().
-  wr::LayoutRect ClipRect() const { return ClipRect(0.0f); }
+  wr::LayoutRect ClipRect() const;
 
   // Defines a clip to the inside of the recorded path. Makes the points
   // relative to the clip rect's origin in place, so that a path that only
@@ -64,24 +62,7 @@ class WrPathRecorder final : public gfx::PathBuilder {
   wr::WrClipId DefineClip(wr::DisplayListBuilder& aBuilder,
                           wr::FillRule aFillRule);
 
-  struct StrokeClip {
-    wr::WrClipId mClipId;
-    // Contains the stroke, in the same space as the recorded points.
-    wr::LayoutRect mRect;
-  };
-
-  // Defines a clip to the stroke of the recorded path, positioned like
-  // DefineClip. aStyle is in the space of the recorded points. Returns
-  // Nothing() if there is nothing to stroke.
-  Maybe<StrokeClip> DefineStrokeClip(wr::DisplayListBuilder& aBuilder,
-                                     const wr::StrokeStyle& aStyle);
-
  private:
-  // ClipRect(), inflated by aOutset on top of the anti-aliasing.
-  wr::LayoutRect ClipRect(float aOutset) const;
-  // Makes the points relative to aRect's origin, and returns their bounds
-  // relative to it.
-  wr::LayoutRect MakeRelativeTo(const wr::LayoutRect& aRect);
   void BeginSubPath(const gfx::Point& aPoint);
   // Drawing after a Close() resumes from the closed sub-path's first point.
   void EnsureSubPath();

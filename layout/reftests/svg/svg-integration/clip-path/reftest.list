@@ -56,6 +56,6 @@ fuzzy(0-64,0-146) == clip-path-inset-002b.html clip-path-inset-002-ref.html
 fuzzy(0-64,0-146) == clip-path-inset-002c.html clip-path-inset-002-ref.html
 fuzzy(0-64,0-340) == clip-path-inset-003.html clip-path-inset-003-ref.html
 
-fuzzy(0-53,0-1121) == clip-path-stroke-001.html clip-path-stroke-001-ref.html
+fuzzy(0-1,0-17) == clip-path-stroke-001.html clip-path-stroke-001-ref.html
 
 == clip-path-transform-001.html clip-path-transform-001-ref.html
