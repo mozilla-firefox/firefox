@@ -59,13 +59,6 @@ gfx::SurfaceFormat MacIOSurfaceTextureHostOGL::GetFormat() const {
   return mSurface->GetFormat();
 }
 
-gfx::SurfaceFormat MacIOSurfaceTextureHostOGL::GetReadFormat() const {
-  if (!mSurface) {
-    return gfx::SurfaceFormat::UNKNOWN;
-  }
-  return mSurface->GetReadFormat();
-}
-
 gfx::IntSize MacIOSurfaceTextureHostOGL::GetSize() const {
   if (!mSurface) {
     return gfx::IntSize();

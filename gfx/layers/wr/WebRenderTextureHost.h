@@ -35,12 +35,6 @@ class WebRenderTextureHost final : public TextureHost {
 
   virtual bool IsValid() override;
 
-  // Return the format used for reading the texture. Some hardware specific
-  // textureHosts use their special data representation internally, but we could
-  // treat these textureHost as the read-format when we read them.
-  // Please check TextureHost::GetReadFormat().
-  gfx::SurfaceFormat GetReadFormat() const override;
-
   already_AddRefed<gfx::DataSourceSurface> GetAsSurface(
       gfx::DataSourceSurface* aSurface) override;
 

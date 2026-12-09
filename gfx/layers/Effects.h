@@ -165,35 +165,6 @@ inline already_AddRefed<TexturedEffect> CreateTexturedEffect(
   return result.forget();
 }
 
-inline already_AddRefed<TexturedEffect> CreateTexturedEffect(
-    TextureHost* aHost, TextureSource* aSource,
-    const gfx::SamplingFilter aSamplingFilter, bool isAlphaPremultiplied) {
-  MOZ_ASSERT(aHost);
-  MOZ_ASSERT(aSource);
-
-  RefPtr<TexturedEffect> result;
-
-  switch (aHost->GetReadFormat()) {
-    case gfx::SurfaceFormat::YUV420:
-      result = new EffectYCbCr(aSource, aHost->GetYUVColorSpace(),
-                               aHost->GetColorRange(), aHost->GetColorDepth(),
-                               aSamplingFilter);
-      break;
-    case gfx::SurfaceFormat::NV12:
-    case gfx::SurfaceFormat::P010:
-    case gfx::SurfaceFormat::P016:
-      result = new EffectNV12(aSource, aHost->GetYUVColorSpace(),
-                              aHost->GetColorRange(), aHost->GetColorDepth(),
-                              aSamplingFilter);
-      break;
-    default:
-      result = CreateTexturedEffect(aHost->GetReadFormat(), aSource,
-                                    aSamplingFilter, isAlphaPremultiplied);
-      break;
-  }
-  return result.forget();
-}
-
 /**
  * Create a textured effect based on aSource format.
  *
