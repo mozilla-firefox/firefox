@@ -52,6 +52,10 @@
   --box-group-max-height: 280px;
 }
 
+.tab-selector-tab-item {
+  overflow-wrap: anywhere;
+}
+
 .tab-selector-actions {
   flex-shrink: 0;
 }

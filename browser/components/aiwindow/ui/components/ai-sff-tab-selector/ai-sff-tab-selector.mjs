@@ -87,6 +87,7 @@ export class AiSffTabSelector extends MozLitElement {
           tab => tab.id,
           tab => html`
             <moz-box-item
+              class="tab-selector-tab-item"
               .label=${tab.title || tab.url}
               .description=${tab.url}
               .iconSrc=${tab.favicon}
