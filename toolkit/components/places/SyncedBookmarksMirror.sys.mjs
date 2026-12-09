@@ -728,12 +728,18 @@ export class SyncedBookmarksMirror {
           }
         },
       };
-      op = this.merger.merge(localTimeSeconds, remoteTimeSeconds, callback);
+      // Don't dispatch for an already aborted signal: the merge could finish
+      // on the storage thread before `op.cancel()` reaches it.
       if (signal.aborted) {
-        op.cancel();
-      } else {
-        signal.addEventListener("abort", onAbort);
+        reject(
+          new SyncedBookmarksMirror.InterruptedError(
+            "Interrupted before merging"
+          )
+        );
+        return;
       }
+      op = this.merger.merge(localTimeSeconds, remoteTimeSeconds, callback);
+      signal.addEventListener("abort", onAbort);
     });
   }
 

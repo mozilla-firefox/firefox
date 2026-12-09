@@ -79,12 +79,38 @@ add_task(async function test_abort_merging() {
   controller.abort();
   await Assert.rejects(
     buf.apply({ signal: controller.signal }),
-    ex => ex.name == "InterruptedError",
-    "Should abort merge when signaled"
+    ex =>
+      ex.name == "InterruptedError" &&
+      ex.message == "Interrupted before merging",
+    "Should not dispatch a merge for an already aborted signal"
   );
 
-  // Even though the merger is already finalized on the Rust side, the DB
-  // connection is still open on the JS side. Finalizing `buf` closes it.
+  await buf.finalize();
+  await PlacesUtils.bookmarks.eraseEverything();
+  await PlacesSyncUtils.bookmarks.reset();
+});
+
+add_task(async function test_abort_dispatched_merge() {
+  let buf = await openMirror("abort_dispatched_merge");
+
+  // Keep the storage thread busy, so that the merge is still queued behind
+  // this statement when we abort it. The test relies on this query being slow
+  // (about 300ms), so don't make it faster.
+  let busy = buf.db.execute(`
+    WITH RECURSIVE counter(n) AS (
+      SELECT 1 UNION ALL SELECT n + 1 FROM counter WHERE n < 2000000
+    )
+    SELECT COUNT(*) FROM counter`);
+  let controller = new AbortController();
+  let applyPromise = buf.apply({ signal: controller.signal });
+  controller.abort();
+  await Assert.rejects(
+    applyPromise,
+    ex => ex.name == "InterruptedError" && ex.message == "Operation aborted",
+    "Should abort a dispatched merge in Rust when signaled"
+  );
+  await busy;
+
   await buf.finalize();
   await PlacesUtils.bookmarks.eraseEverything();
   await PlacesSyncUtils.bookmarks.reset();
