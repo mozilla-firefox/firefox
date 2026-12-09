@@ -83,13 +83,8 @@ jest.mock("content-src/components/MessageWrapper/MessageWrapper", () => ({
 jest.mock(
   "content-src/components/ExternalComponentWrapper/ExternalComponentWrapper",
   () => ({
-    ExternalComponentWrapper: ({ type, className }) => (
-      <div
-        data-testid="asrouter-message"
-        data-type={type}
-        className={className}
-      />
-    ),
+    ExternalComponentWrapper: require("test/jest/test-utils")
+      .MockExternalComponentWrapper,
   })
 );
 
@@ -396,7 +391,7 @@ describe("<DiscoveryStreamBase> ASRouterNewTabMessage positions", () => {
 
   function findPositionIndices(container) {
     const messageElement = container.querySelector(
-      "[data-testid='asrouter-message']"
+      "[data-type='ASROUTER_NEWTAB_MESSAGE']"
     );
     const topSitesElement = container.querySelector(".ds-layout-topsites");
     const widgetsElement = container.querySelector(".ds-layout-widgets");
@@ -423,7 +418,7 @@ describe("<DiscoveryStreamBase> ASRouterNewTabMessage positions", () => {
   it("does not render ASRouterNewTabMessage when there is no message", () => {
     const { container } = mountForPositionTest(null);
     expect(
-      container.querySelectorAll("[data-testid='asrouter-message']")
+      container.querySelectorAll("[data-type='ASROUTER_NEWTAB_MESSAGE']")
     ).toHaveLength(0);
   });
 
@@ -432,7 +427,7 @@ describe("<DiscoveryStreamBase> ASRouterNewTabMessage positions", () => {
       makeMessages({ isVisible: false })
     );
     expect(
-      container.querySelectorAll("[data-testid='asrouter-message']")
+      container.querySelectorAll("[data-type='ASROUTER_NEWTAB_MESSAGE']")
     ).toHaveLength(0);
   });
 
@@ -448,7 +443,7 @@ describe("<DiscoveryStreamBase> ASRouterNewTabMessage positions", () => {
         makeMessages({ position })
       );
       expect(
-        container.querySelectorAll("[data-testid='asrouter-message']")
+        container.querySelectorAll("[data-type='ASROUTER_NEWTAB_MESSAGE']")
       ).toHaveLength(1);
       unmount();
     }
@@ -493,7 +488,7 @@ describe("<DiscoveryStreamBase> ASRouterNewTabMessage positions", () => {
       }
     );
     expect(
-      container.querySelectorAll("[data-testid='asrouter-message']")
+      container.querySelectorAll("[data-type='ASROUTER_NEWTAB_MESSAGE']")
     ).toHaveLength(0);
   });
 

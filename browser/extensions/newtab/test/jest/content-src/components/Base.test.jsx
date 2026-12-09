@@ -17,6 +17,14 @@ import {
   WithDsAdmin,
 } from "content-src/components/Base/Base";
 
+jest.mock(
+  "content-src/components/ExternalComponentWrapper/ExternalComponentWrapper",
+  () => ({
+    ExternalComponentWrapper: require("test/jest/test-utils")
+      .MockExternalComponentWrapper,
+  })
+);
+
 // The legacy Enzyme suite used shallow(), which never mounted BaseContent's
 // descendants. RTL renders the full tree, so every render is wrapped in a Redux
 // Provider whose store carries safe string defaults (sectionOrder / wallpaper)
@@ -2172,15 +2180,6 @@ describe("<Base> Nova logo placement with the search bar in variant B", () => {
     },
   });
 
-  // The component has no module to load here, which the wrapper reports.
-  let consoleErrorSpy;
-  beforeEach(() => {
-    consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
-  });
-  afterEach(() => {
-    consoleErrorSpy.mockRestore();
-  });
-
   it("anchors the Logo to the sidebar when the search bar is in variant B", () => {
     const { container, unmount } = renderNova(
       { showSearch: true },
@@ -2277,16 +2276,6 @@ describe("<Base> Nova layout with a multistage message", () => {
     isVisible: true,
     messageData: { content: { messageType: "ASRouterMultistageMessage" } },
   };
-
-  // The message and search components have no module to load here,
-  // which the wrapper reports.
-  let consoleErrorSpy;
-  beforeEach(() => {
-    consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
-  });
-  afterEach(() => {
-    consoleErrorSpy.mockRestore();
-  });
 
   it.each([
     ["the default search", []],
