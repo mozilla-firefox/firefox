@@ -13,6 +13,8 @@ prefs = "browser.crashReports.onDemand=true"
 
 ["test_GeckoViewAutocomplete_CreditCard.js"]
 
+["test_GeckoViewProgress.js"]
+
 ["test_GeckoViewTrackingDB.js"]
 
 ["test_RemoteSettingsCrashPull.js"]

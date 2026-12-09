@@ -195,7 +195,7 @@ class Tracker {
   QueryInterface = ChromeUtils.generateQI(["nsIWebProgressListener"]);
 }
 
-class ProgressTracker extends Tracker {
+export class ProgressTracker extends Tracker {
   constructor(aModule) {
     super(aModule);
 
@@ -351,7 +351,7 @@ class ProgressTracker extends Tracker {
 
     switch (aEvent.name) {
       case "DOMContentLoaded":
-        needsUpdate = needsUpdate || !data.parsed;
+        needsUpdate = !data.parsed;
         // if page_load.progressbar_completion is set to 1, we complete the page load progress when
         // DOMContentLoaded is received.
         if (this._progressBarCompletion == 1) {
@@ -359,24 +359,29 @@ class ProgressTracker extends Tracker {
         } else {
           data.parsed = true;
         }
+        this._eventReceived.add(aEvent.name);
         break;
       case "MozAfterPaint":
-        needsUpdate = needsUpdate || !data.firstPaint;
         // if page_load.progressbar_completion is set to 2, we complete the page load progress at
         // the first MozAfterPaint after DOMContentLoaded is received.
         if (this._progressBarCompletion == 2 && data.parsed) {
+          needsUpdate = true;
           data.completeProgress = true;
+          this._eventReceived.add(aEvent.name);
         } else {
+          needsUpdate = !data.firstPaint;
           data.firstPaint = true;
+          if (this._progressBarCompletion != 2) {
+            this._eventReceived.add(aEvent.name);
+          }
         }
         break;
       case "pageshow":
-        needsUpdate = needsUpdate || !data.pageShow;
+        needsUpdate = !data.pageShow;
         data.pageShow = true;
+        this._eventReceived.add(aEvent.name);
         break;
     }
-
-    this._eventReceived.add(aEvent.name);
 
     if (needsUpdate) {
       this.updateProgress();

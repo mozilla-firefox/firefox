@@ -769,9 +769,9 @@ class ProgressDelegateTest : BaseSessionTest() {
         val lastProgressBeforeCompletion = progressChanges[completionIndex - 1]
 
         assertThat(
-            "Last progress before completion should be less than 80",
+            "Last progress before completion should be less than or equal to 80",
             lastProgressBeforeCompletion,
-            lessThan(80),
+            lessThanOrEqualTo(80),
         )
     }
 
