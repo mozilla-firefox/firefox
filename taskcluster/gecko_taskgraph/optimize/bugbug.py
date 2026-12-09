@@ -156,42 +156,98 @@ class BugBugPushSchedules(OptimizationStrategy):
         self.max_tasks = max_tasks
         self.timedout = False
 
-    def should_remove_task(self, task, params, importance):
-        project = params["project"]
-
-        if project not in SUPPORTED_PROJECTS:
-            return False
-
+    def _get_data(self, params):
+        """Return the merged bugbug replies for the pushes to consider."""
         current_push_id = int(params["pushlog_id"])
-
-        rev = push_rev(params)
-
-        if self.timedout:
-            return registry[self.fallback].should_remove_task(task, params, importance)
-
-        data = {}
-
         start_push_id = current_push_id - self.num_pushes + 1
         if self.num_pushes != 1:
             push_data = get_push_data(
-                params["head_repository"], project, start_push_id, current_push_id - 1
+                params["head_repository"],
+                params["project"],
+                start_push_id,
+                current_push_id - 1,
             )
 
+        data = {}
         for push_id in range(start_push_id, current_push_id + 1):
             if push_id == current_push_id:
                 rev = push_rev(params)
             else:
                 rev = push_data[push_id]["changesets"][-1]
 
-            try:
-                new_data = push_schedules(params["project"], rev)
-                merge_bugbug_replies(data, new_data)
-            except (BugbugTimeoutException, RetryError):
-                if not self.fallback:
-                    raise
+            merge_bugbug_replies(data, push_schedules(params["project"], rev))
 
-                self.timedout = True
-                return self.should_remove_task(task, params, importance)
+        return data
+
+    def _get_selectable_groups(self, data):
+        """Return the groups that can be selected, with their confidence, and
+        the groups confidence threshold."""
+        groups = data.get("groups", {})
+        groups_threshold = get_confidence_threshold(
+            data, "groups", self.confidence_threshold
+        )
+        if self.max_groups is None:
+            return groups, groups_threshold
+
+        selectable_groups = {
+            g: groups[g]
+            for g in cap_by_confidence(
+                {g: c for g, c in groups.items() if c >= groups_threshold},
+                self.max_groups,
+            )
+        }
+        return selectable_groups, groups_threshold
+
+    @staticmethod
+    def _matches_configs(label, configs):
+        # Configurations returned by bugbug are in a format such as
+        # `test-windows10-64/opt-*-e10s`, while task labels are like
+        # test-windows10-64-qr/opt-mochitest-browser-chrome-e10s-6.
+        # In order to match the strings, we need to ignore the chunk number
+        # from the task label.
+        parts = label.split("-")
+        label_without_chunk_number = "-".join(
+            parts[:-1] if parts[-1].isdigit() else parts
+        )
+        return any(fnmatch(label_without_chunk_number, config) for config in configs)
+
+    @staticmethod
+    def _store_importance(data, test_manifests, importance):
+        """Store group importance so future optimizers can access it."""
+        groups = data.get("groups", {})
+        ct_high, ct_medium, ct_low = (
+            get_confidence_threshold(data, "groups", ct)
+            for ct in (CT_HIGH, CT_MEDIUM, CT_LOW)
+        )
+        for manifest in test_manifests:
+            if manifest not in groups:
+                continue
+
+            confidence = groups[manifest]
+            if confidence >= ct_high:
+                importance[manifest] = "high"
+            elif confidence >= ct_medium:
+                importance[manifest] = "medium"
+            elif confidence >= ct_low:
+                importance[manifest] = "low"
+            else:
+                importance[manifest] = "lowest"
+
+    def should_remove_task(self, task, params, importance):
+        if params["project"] not in SUPPORTED_PROJECTS:
+            return False
+
+        if self.timedout:
+            return registry[self.fallback].should_remove_task(task, params, importance)
+
+        try:
+            data = self._get_data(params)
+        except (BugbugTimeoutException, RetryError):
+            if not self.fallback:
+                raise
+
+            self.timedout = True
+            return self.should_remove_task(task, params, importance)
 
         key = "reduced_tasks" if self.use_reduced_tasks else "tasks"
         tasks_threshold = get_confidence_threshold(
@@ -219,19 +275,7 @@ class BugBugPushSchedules(OptimizationStrategy):
             return False
 
         # If a task contains more than one group, use the max confidence.
-        groups = data.get("groups", {})
-        groups_threshold = get_confidence_threshold(
-            data, "groups", self.confidence_threshold
-        )
-        selectable_groups = groups
-        if self.max_groups is not None:
-            selectable_groups = {
-                g: groups[g]
-                for g in cap_by_confidence(
-                    {g: c for g, c in groups.items() if c >= groups_threshold},
-                    self.max_groups,
-                )
-            }
+        selectable_groups, groups_threshold = self._get_selectable_groups(data)
         confidences = [c for g, c in selectable_groups.items() if g in test_manifests]
         if not confidences or max(confidences) < groups_threshold:
             return True
@@ -239,49 +283,17 @@ class BugBugPushSchedules(OptimizationStrategy):
         # If the task configuration doesn't match the ones selected by bugbug for
         # the manifests, optimize out.
         if self.select_configs:
-            selected_groups = [
-                g
+            config_groups = data.get("config_groups", {})
+            configs = [
+                config
                 for g, c in selectable_groups.items()
                 if g in test_manifests and c > groups_threshold
+                for config in config_groups.get(g, [])
             ]
-
-            config_groups = data.get("config_groups", defaultdict(list))
-
-            # Configurations returned by bugbug are in a format such as
-            # `test-windows10-64/opt-*-e10s`, while task labels are like
-            # test-windows10-64-qr/opt-mochitest-browser-chrome-e10s-6.
-            # In order to match the strings, we need to ignore the chunk number
-            # from the task label.
-            parts = task.label.split("-")
-            label_without_chunk_number = "-".join(
-                parts[:-1] if parts[-1].isdigit() else parts
-            )
-
-            if not any(
-                fnmatch(label_without_chunk_number, config)
-                for group in selected_groups
-                for config in config_groups[group]
-            ):
+            if not self._matches_configs(task.label, configs):
                 return True
 
-        # Store group importance so future optimizers can access it.
-        ct_high, ct_medium, ct_low = (
-            get_confidence_threshold(data, "groups", ct)
-            for ct in (CT_HIGH, CT_MEDIUM, CT_LOW)
-        )
-        for manifest in test_manifests:
-            if manifest not in groups:
-                continue
-
-            confidence = groups[manifest]
-            if confidence >= ct_high:
-                importance[manifest] = "high"
-            elif confidence >= ct_medium:
-                importance[manifest] = "medium"
-            elif confidence >= ct_low:
-                importance[manifest] = "low"
-            else:
-                importance[manifest] = "lowest"
+        self._store_importance(data, test_manifests, importance)
 
         return False
 
