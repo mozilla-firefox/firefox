@@ -57,18 +57,6 @@ enum class ImageFormat {
   SURFACE_TEXTURE,
 
   /**
-   * The D3D9_RGB32_TEXTURE format creates a D3D9SurfaceImage, and wraps a
-   * IDirect3DTexture9 in RGB32 layout.
-   */
-  D3D9_RGB32_TEXTURE,
-
-  /**
-   * An Image type carries an opaque handle once for each stream.
-   * The opaque handle would be a platform specific identifier.
-   */
-  OVERLAY_IMAGE,
-
-  /**
    * A share handle to a ID3D11Texture2D.
    */
   D3D11_SHARE_HANDLE_TEXTURE,

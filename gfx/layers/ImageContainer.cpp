@@ -85,11 +85,6 @@ static void CopyPlane(uint8_t* aDst, const uint8_t* aSrc,
                       const gfx::IntSize& aSize, int32_t aStride, int32_t aSkip,
                       int32_t aBytesPerElement);
 
-RefPtr<PlanarYCbCrImage> ImageFactory::CreatePlanarYCbCrImage(
-    const gfx::IntSize& aScaleHint, BufferRecycleBin* aRecycleBin) {
-  return MakeRefPtr<RecyclingPlanarYCbCrImage>(aRecycleBin);
-}
-
 BufferRecycleBin::BufferRecycleBin()
     : mLock("mozilla.layers.BufferRecycleBin.mLock")
       // This member is only valid when the bin is not empty and will be
@@ -209,7 +204,6 @@ ImageContainer::ImageContainer(ImageUsageType aUsageType, Mode aFlag)
       mGenerationCounter(++sGenerationCounter),
       mPaintCount(0),
       mDroppedImageCount(0),
-      mImageFactory(new ImageFactory()),
       mRotation(VideoRotation::kDegree_0),
       mRecycleBin(MakeRefPtr<BufferRecycleBin>()),
       mCurrentProducerID(-1) {
@@ -366,7 +360,7 @@ RefPtr<PlanarYCbCrImage> ImageContainer::CreatePlanarYCbCrImage() {
   if (mRecycleAllocator) {
     return MakeRefPtr<SharedPlanarYCbCrImage>(mRecycleAllocator);
   }
-  return mImageFactory->CreatePlanarYCbCrImage(mScaleHint, mRecycleBin);
+  return MakeRefPtr<RecyclingPlanarYCbCrImage>(mRecycleBin);
 }
 
 RefPtr<SharedRGBImage> ImageContainer::CreateSharedRGBImage() {
@@ -603,40 +597,6 @@ void ImageContainer::EnsureRecycleAllocatorForRDD(
 }
 
 #ifdef XP_WIN
-already_AddRefed<D3D11RecycleAllocator>
-ImageContainer::GetD3D11RecycleAllocator(KnowsCompositor* aKnowsCompositor,
-                                         gfx::SurfaceFormat aPreferredFormat) {
-  MOZ_ASSERT(aKnowsCompositor);
-
-  if (!aKnowsCompositor->SupportsD3D11()) {
-    return nullptr;
-  }
-
-  RefPtr<ID3D11Device> device = gfx::DeviceManagerDx::Get()->GetImageDevice();
-  if (!device) {
-    return nullptr;
-  }
-
-  RecursiveMutexAutoLock lock(mRecursiveMutex);
-  if (mD3D11RecycleAllocator && mD3D11RecycleAllocator->mDevice == device &&
-      mD3D11RecycleAllocator->GetKnowsCompositor() == aKnowsCompositor) {
-    return do_AddRef(mD3D11RecycleAllocator);
-  }
-
-  mD3D11RecycleAllocator = MakeRefPtr<D3D11RecycleAllocator>(
-      aKnowsCompositor, device, aPreferredFormat);
-
-  if (device != DeviceManagerDx::Get()->GetCompositorDevice()) {
-    RefPtr<SyncObjectClient> syncObject =
-        SyncObjectClient::CreateSyncObjectClient(
-            aKnowsCompositor->GetTextureFactoryIdentifier().mSyncHandle,
-            device);
-    mD3D11RecycleAllocator->SetSyncObject(syncObject);
-  }
-
-  return do_AddRef(mD3D11RecycleAllocator);
-}
-
 already_AddRefed<D3D11YCbCrRecycleAllocator>
 ImageContainer::GetD3D11YCbCrRecycleAllocator(
     KnowsCompositor* aKnowsCompositor) {
