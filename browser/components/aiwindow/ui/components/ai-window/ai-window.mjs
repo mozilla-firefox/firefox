@@ -1258,8 +1258,9 @@ export class AIWindow extends MozLitElement {
    */
   async #loadPendingConversation() {
     const conversationId = this.#getPendingConversationId();
-    if (!conversationId) {
-      // No externally-provided ID — stamp the fresh constructor conversation
+    if (!conversationId || conversationId == this.#conversation.id) {
+      // No externally-provided ID, or the one an earlier call stamped, which
+      // the store may not have yet — stamp the fresh constructor conversation
       // onto the host browser so navigating away and back can recover it,
       // and record it in history.state for session/undo-close restore.
       this.#hostBrowser?.setAttribute(

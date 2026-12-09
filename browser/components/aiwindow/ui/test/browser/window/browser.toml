@@ -1,0 +1,54 @@
+# Smart Window startup, window switching, shortcuts and window-level UI tests.
+[DEFAULT]
+support-files = [
+  "head.js",
+  "../head-common.js",
+]
+
+["browser_aiwindow_account_auth.js"]
+
+["browser_aiwindow_aifeature_contract.js"]
+
+["browser_aiwindow_immersive.js"]
+
+["browser_aiwindow_integration.js"]
+
+["browser_aiwindow_last_usage_timestamp.js"]
+
+["browser_aiwindow_new_chat_button.js"]
+
+["browser_aiwindow_newtab_preload.js"]
+
+["browser_aiwindow_session_restore.js"]
+
+["browser_aiwindow_switcher.js"]
+
+["browser_aiwindow_theme.js"]
+
+["browser_aiwindow_transparency.js"]
+
+["browser_aiwindow_urlbar_chat.js"]
+
+["browser_aiwindowui.js"]
+
+["browser_open_aiwindow.js"]
+
+["browser_smartwindow_beta_badge.js"]
+
+["browser_smartwindow_bookmarks_toolbar.js"]
+
+["browser_smartwindow_classic_mode_switch.js"]
+
+["browser_smartwindow_default_cmd_n.js"]
+
+["browser_smartwindow_default_startup.js"]
+
+["browser_smartwindow_init.js"]
+
+["browser_smartwindow_leak.js"]
+
+["browser_smartwindow_sanitize.js"]
+
+["browser_smartwindow_shortcut.js"]
+
+["browser_smartwindow_tab_move.js"]

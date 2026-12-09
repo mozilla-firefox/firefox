@@ -3,8 +3,8 @@
 
 "use strict";
 
-/* import-globals-from ../head.js */
+/* import-globals-from ../head-common.js */
 Services.scriptloader.loadSubScript(
-  new URL("../head.js", getRootDirectory(gTestPath)).href,
+  new URL("head-common.js", getRootDirectory(gTestPath)).href,
   this
 );

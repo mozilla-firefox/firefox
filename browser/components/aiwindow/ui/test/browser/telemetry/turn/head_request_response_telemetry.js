@@ -3,7 +3,7 @@
 
 "use strict";
 
-/* import-globals-from ../../head.js */
+/* import-globals-from ../../head-common.js */
 
 const { PromiseTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/PromiseTestUtils.sys.mjs"

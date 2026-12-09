@@ -1,10 +1,15 @@
+# Smart Window tab organizing, tab grouping and tab management tool tests.
 [DEFAULT]
-# Panel animations take about a fifth of these files' runtime.
-prefs = ["ui.prefersReducedMotion=1"]
 support-files = [
   "head.js",
-  "!/browser/components/aiwindow/ui/test/browser/head.js",
+  "../head-common.js",
 ]
+
+["browser_aiwindow_auto_tab_grouping_labeling.js"]
+
+["browser_aiwindow_organize_tabs_callout.js"]
+
+["browser_aiwindow_tab_close_integration.js"]
 
 ["browser_organize_tabs_duplicates.js"]
 
@@ -21,3 +26,9 @@ support-files = [
 ["browser_organize_tabs_suggestions.js"]
 
 ["browser_organize_tabs_visibility.js"]
+
+["browser_smartwindow_manage_tabs_fullpage_chat.js"]
+
+["browser_smartwindow_manage_tabs_tool.js"]
+
+["browser_smartwindow_manage_tabs_tool_telemetry.js"]

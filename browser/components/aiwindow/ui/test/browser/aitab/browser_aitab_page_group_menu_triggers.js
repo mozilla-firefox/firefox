@@ -17,7 +17,7 @@ const TEST_URL = "https://example.com/";
 const TEST_URL2 = "https://example.org/";
 // A page with real body content, needed to synthesize a contextmenu event.
 const TEST_PAGE_URL =
-  "https://example.com/browser/browser/components/aiwindow/ui/test/browser/test_context_url_page.html";
+  "https://example.com/browser/browser/components/aiwindow/ui/test/browser/smartbar/test_context_url_page.html";
 
 async function openPageContextMenu(win) {
   const menu = win.document.getElementById("contentAreaContextMenu");

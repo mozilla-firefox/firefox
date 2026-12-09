@@ -8,7 +8,7 @@ const { SpecialMessageActions } = ChromeUtils.importESModule(
 );
 
 const TITLED_PAGE_URL =
-  "https://example.com/browser/browser/components/aiwindow/ui/test/browser/test_context_url_page.html";
+  "https://example.com/browser/browser/components/aiwindow/ui/test/browser/smartbar/test_context_url_page.html";
 
 let win;
 

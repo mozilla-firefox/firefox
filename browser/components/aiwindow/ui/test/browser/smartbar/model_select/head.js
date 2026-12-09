@@ -3,9 +3,9 @@
 
 "use strict";
 
-/* import-globals-from ../../head.js */
+/* import-globals-from ../../head-common.js */
 Services.scriptloader.loadSubScript(
-  "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/head.js",
+  new URL("head-common.js", getRootDirectory(gTestPath)).href,
   this
 );
 
@@ -106,5 +106,24 @@ async function waitForSelectedModel(browser, expectedModel) {
       { attributes: true },
       () => aiWindowElement.selectedModelId === expected
     );
+  });
+}
+
+/**
+ * Gets the smartbar model select data.
+ *
+ * @param {MozBrowser} browser - The browser element
+ * @returns {Promise<object>} Returns model select data
+ */
+async function getSmartbarModelSelectData(browser) {
+  return SpecialPowers.spawn(browser, [], async () => {
+    const aiWindowElement = content.document.querySelector("ai-window");
+    const smartbar = aiWindowElement.smartbar;
+    const modelSelect = smartbar.querySelector("input-model-select");
+
+    return {
+      availableModels: modelSelect.availableModels,
+      selectedModelId: aiWindowElement.selectedModelId,
+    };
   });
 }

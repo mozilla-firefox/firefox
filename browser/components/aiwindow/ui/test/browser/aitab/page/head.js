@@ -3,7 +3,7 @@
 
 "use strict";
 
-/* import-globals-from ../../head.js */
+/* import-globals-from ../../head-common.js */
 /* import-globals-from ../head.js */
 Services.scriptloader.loadSubScript(
   "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/aitab/head.js",

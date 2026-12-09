@@ -1,12 +1,17 @@
+# Smart Window telemetry tests that span features; first-turn telemetry is in turn/.
 [DEFAULT]
-prefs = [
-  # A preloaded new tab can take the page openOnlyAIWindowTab opens.
-  "browser.newtab.preload=false",
-]
 support-files = [
   "head.js",
-  "!/browser/components/aiwindow/ui/test/browser/head.js",
+  "../head-common.js",
 ]
+
+["browser_smartwindow_client_error_telemetry.js"]
+
+["browser_smartwindow_metrics_telemetry.js"]
+
+["browser_smartwindow_switcher_telemetry.js"]
+
+["browser_smartwindow_uitool_telemetry.js"]
 
 ["browser_telemetry_memories.js"]
 

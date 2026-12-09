@@ -402,7 +402,7 @@ describe("Agent monitor card in a Smart Window chat", () => {
 
     describe("with a watched page open in a tab", () => {
       const OPEN_URL =
-        "https://example.com/browser/browser/components/aiwindow/ui/test/browser/test_context_url_page.html";
+        "https://example.com/browser/browser/components/aiwindow/ui/test/browser/smartbar/test_context_url_page.html";
       const CLOSED_URL = "https://example.org/not-open";
       let pageTab;
 

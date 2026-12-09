@@ -3,17 +3,8 @@
 
 "use strict";
 
-/* import-globals-from ../head.js */
-Services.scriptloader.loadSubScript(
-  new URL("../head.js", getRootDirectory(gTestPath)).href,
-  this
-);
-
 const { Region } = ChromeUtils.importESModule(
   "resource://gre/modules/Region.sys.mjs"
-);
-const { MockEngineManager } = ChromeUtils.importESModule(
-  "resource://testing-common/AIWindowTestUtils.sys.mjs"
 );
 
 // Trailing slash needed, see promiseNavigateAndLoad in head.js

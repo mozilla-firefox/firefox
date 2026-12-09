@@ -8,7 +8,7 @@ const TEST_REGION = "US";
 const TEST_MARKETS = JSON.stringify([[TEST_REGION, ["en-*"]]]);
 const TASKS_URL = "about:smartwindowtasks";
 const OPEN_URL =
-  "https://example.com/browser/browser/components/aiwindow/ui/test/browser/test_context_url_page.html";
+  "https://example.com/browser/browser/components/aiwindow/ui/test/browser/smartbar/test_context_url_page.html";
 
 // Pin the home region so the region gate is deterministic. Individual tests
 // control support via the SUPPORTED_REGIONS_PREF pref.

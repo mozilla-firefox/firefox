@@ -3,9 +3,9 @@
 
 "use strict";
 
-/* import-globals-from ../head.js */
+/* import-globals-from ../head-common.js */
 Services.scriptloader.loadSubScript(
-  new URL("../head.js", getRootDirectory(gTestPath)).href,
+  new URL("head-common.js", getRootDirectory(gTestPath)).href,
   this
 );
 
@@ -22,7 +22,6 @@ async function pushStarterPrefs() {
     set: [
       ["browser.smartwindow.memories.generateFromConversation", false],
       ["browser.smartwindow.memories.generateFromHistory", false],
-      ["places.semanticHistory.smartwindow.featureGate", false],
     ],
   });
 }

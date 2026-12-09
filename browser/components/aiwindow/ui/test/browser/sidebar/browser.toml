@@ -1,12 +1,13 @@
+# Smart Window sidebar chat across tabs, navigation and prefs tests.
 [DEFAULT]
-prefs = [
-  # A preloaded new tab can take the page openOnlyAIWindowTab opens.
-  "browser.newtab.preload=false",
-]
 support-files = [
   "head.js",
-  "!/browser/components/aiwindow/ui/test/browser/head.js",
+  "../head-common.js",
 ]
+
+["browser_aiwindow_ask_button.js"]
+
+["browser_sidebar_aiwindow.js"]
 
 ["browser_sidebar_close_across_tab_switch.js"]
 
@@ -17,3 +18,11 @@ support-files = [
 ["browser_sidebar_tab_switching_memories.js"]
 
 ["browser_sidebar_tab_switching_starters.js"]
+
+["browser_smartwindow_sidebar.js"]
+
+["browser_smartwindow_sidebar_auto_open_pref_prompt.js"]
+
+["browser_smartwindow_sidebar_prefs.js"]
+
+["browser_smartwindow_sidebar_slide.js"]

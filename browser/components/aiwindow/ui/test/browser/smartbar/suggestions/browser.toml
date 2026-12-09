@@ -1,0 +1,18 @@
+# Smartbar suggestion and keyboard navigation tests.
+[DEFAULT]
+support-files = [
+  "head.js",
+  "../../head-common.js",
+]
+
+["browser_aiwindow_smartbar_autofill.js"]
+
+["browser_aiwindow_smartbar_keyboard_navigation.js"]
+
+["browser_aiwindow_smartbar_keyboard_navigation_actions.js"]
+
+["browser_aiwindow_smartbar_quicksuggest.js"]
+
+["browser_aiwindow_smartbar_suggestions.js"]
+
+["browser_aiwindow_smartbar_suggestions_chat.js"]
