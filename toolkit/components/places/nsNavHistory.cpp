@@ -652,6 +652,7 @@ nsNavHistory::ExecuteQuery(nsINavHistoryQuery* aQuery,
                   targetFolderTitle, dateAdded, lastModified);
     if (NS_SUCCEEDED(rv) &&
         targetFolderType == nsINavBookmarksService::TYPE_FOLDER) {
+      options->SetResultType(nsINavHistoryQueryOptions::RESULTS_AS_URI);
       auto* node = new nsNavHistoryFolderResultNode(
           targetFolderId, *targetFolderGuid, targetFolderId, *targetFolderGuid,
           targetFolderTitle, options);
