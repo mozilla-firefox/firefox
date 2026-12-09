@@ -87,6 +87,28 @@ class TestMarionette(MarionetteTestCase):
         )
         self.assertEqual(exit_code, EXIT_CODE_NOT_AVAILABLE)
 
+    @run_if_manage_instance("Only runnable if Marionette manages the instance")
+    def test_system_allocated_port(self):
+        requested_port = self.marionette.requested_port
+        self.marionette.requested_port = 0
+        self.marionette.instance.marionette_port = 0
+
+        try:
+            for in_app in [False, True]:
+                self.marionette.restart(in_app=in_app, clean=not in_app)
+
+                self.assertNotEqual(self.marionette.port, 0)
+                self.assertEqual(
+                    self.marionette.port,
+                    Marionette.read_active_port(self.marionette.profile_path),
+                )
+                self.assertEqual(1, self.marionette.execute_script("return 1"))
+        finally:
+            self.marionette.requested_port = requested_port
+            self.marionette.instance.marionette_port = requested_port
+            self.marionette.restart(in_app=False, clean=True)
+            self.assertEqual(self.marionette.port, requested_port)
+
     def test_single_active_session(self):
         self.assertEqual(1, self.marionette.execute_script("return 1"))
 

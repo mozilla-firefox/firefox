@@ -574,6 +574,7 @@ class Marionette:
         baseurl=None,
         socket_timeout=None,
         startup_timeout=None,
+        profile_path=None,
         **instance_args,
     ):
         """Construct a holder for the Marionette connection.
@@ -584,12 +585,16 @@ class Marionette:
         :param host: Host where the Marionette server listens.
             Defaults to 127.0.0.1.
         :param port: Port where the Marionette server listens.
-            Defaults to port 2828.
+            Defaults to port 2828. If set to 0 the server uses a system
+            allocated port, which is read from the ``MarionetteActivePort``
+            file in the profile once the server is ready.
         :param baseurl: Where to look for files served from Marionette's
             www directory.
         :param socket_timeout: Timeout for Marionette socket operations.
         :param startup_timeout: Seconds to wait for a connection with
             binary.
+        :param profile_path: Path to the profile of the running instance.
+            Required for port 0 if Marionette doesn't manage the instance.
         :param bin: Path to browser binary.  If any truthy value is given
             this will attempt to start a Gecko instance with the specified
             `app`.
@@ -598,9 +603,8 @@ class Marionette:
         :param instance_args: Arguments to pass to ``instance_class``.
         """
         self.host = "127.0.0.1"  # host
-        if int(port) == 0:
-            port = Marionette.check_port_available(port)
-        self.port = self.local_port = int(port)
+        self.requested_port = self.port = int(port)
+        self._profile_path = profile_path
         self.bin = bin
         self.client = None
         self.instance = None
@@ -632,8 +636,13 @@ class Marionette:
 
         if self.bin:
             self.instance = GeckoInstance.create(
-                app, host=self.host, port=self.port, bin=self.bin, **instance_args
+                app,
+                host=self.host,
+                port=self.requested_port,
+                bin=self.bin,
+                **instance_args,
             )
+            self.requested_port = self.port = self.instance.marionette_port
             self.start_binary(self.startup_timeout)
 
     @property
@@ -646,15 +655,20 @@ class Marionette:
 
     @property
     def profile_path(self):
-        if self.instance and self.instance.profile:
-            return self.instance.profile.profile
+        if self.instance:
+            if self.instance.profile:
+                return self.instance.profile.profile
+            return None
+
+        return self._profile_path
 
     def start_binary(self, timeout):
         try:
-            self.check_port_available(self.port, host=self.host)
+            if self.requested_port != 0:
+                self.check_port_available(self.requested_port, host=self.host)
         except OSError:
             _, value, tb = sys.exc_info()
-            msg = f"Port {self.host}:{self.port} is unavailable ({value})"
+            msg = f"Port {self.host}:{self.requested_port} is unavailable ({value})"
             raise OSError(msg).with_traceback(tb)
 
         try:
@@ -711,6 +725,21 @@ class Marionette:
             s.close()
             return port
 
+    @staticmethod
+    def read_active_port(profile_path):
+        """Read the port from the ``MarionetteActivePort`` file of a profile.
+
+        Return None if the file doesn't exist yet or has no valid content.
+        """
+        if not profile_path:
+            return None
+
+        try:
+            with open(os.path.join(profile_path, "MarionetteActivePort")) as f:
+                return int(f.readline())
+        except (OSError, ValueError):
+            return None
+
     def raise_for_port(self, timeout=None, check_process_status=True):
         """Raise socket.timeout if no connection can be established.
 
@@ -722,6 +751,12 @@ class Marionette:
         if timeout is None:
             timeout = self.startup_timeout
 
+        if self.requested_port == 0 and self.profile_path is None:
+            raise ValueError(
+                "A profile path is required to read the system allocated port "
+                "if Marionette doesn't manage the instance"
+            )
+
         runner = None
         if self.instance is not None:
             runner = self.instance.runner
@@ -730,21 +765,24 @@ class Marionette:
         starttime = datetime.datetime.now()
         timeout_time = starttime + datetime.timedelta(seconds=timeout)
 
-        client = transport.TcpTransport(self.host, self.port, 0.5)
-
         connected = False
         while datetime.datetime.now() < timeout_time:
             # If the instance we want to connect to is not running return immediately
             if check_process_status and runner is not None and not runner.is_running():
                 break
 
-            try:
-                client.connect()
-                return True
-            except OSError:
-                pass
-            finally:
-                client.close()
+            port = self.requested_port or self.read_active_port(self.profile_path)
+
+            if port:
+                client = transport.TcpTransport(self.host, port, 0.5)
+                try:
+                    client.connect()
+                    self.port = port
+                    return True
+                except OSError:
+                    pass
+                finally:
+                    client.close()
 
             time.sleep(poll_interval)
 
@@ -754,7 +792,8 @@ class Marionette:
                 raise OSError(f"Process crashed (Exit code: {runner.wait(0)})")
 
             raise socket.timeout(
-                f"Timed out waiting for connection on {self.host}:{self.port}!"
+                "Timed out waiting for connection on "
+                f"{self.host}:{self.requested_port or self.port}!"
             )
 
     @do_process_check
