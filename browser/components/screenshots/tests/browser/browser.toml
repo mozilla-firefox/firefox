@@ -47,6 +47,11 @@ skip-if = [
 
 ["browser_screenshots_focus_test.js"]
 
+["browser_screenshots_fullscreen_menubar_shift_mac.js"]
+run-if = [
+  "os == 'mac'",
+]
+
 ["browser_screenshots_overlay_during_reload.js"]
 
 ["browser_screenshots_overlay_panel_sync.js"]

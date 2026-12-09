@@ -1103,6 +1103,7 @@ menupopup::part(drop-indicator) {
   position: relative;
   max-height: 0;
   z-index: var(--browser-stack-z-index-screenshots-panel); /* Above the web content in this stack. */
+  translate: 0 var(--fullscreen-menubar-shift, 0);
 }
 
 #widget-overflow .webextension-popup-browser {
