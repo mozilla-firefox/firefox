@@ -10,8 +10,8 @@ origin:
     SQLite is a C-language library that implements a small, fast,
     self-contained, high-reliability, full-featured, SQL database engine.
   url: https://www.sqlite.org/
-  release: version-3.53.4 (2026-07-24T19:02:57Z).
-  revision: version-3.53.4
+  release: version-3.55.0 (2026-12-07T14:18:39Z).
+  revision: version-3.55.0
   license: Public Domain
   license-file: LICENSE.md
   notes: >
