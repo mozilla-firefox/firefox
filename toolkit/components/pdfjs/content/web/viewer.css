@@ -6997,6 +6997,7 @@ button.hasPopupMenu {
   );
   --sidebar-toolbar-bg-color: light-dark(rgb(245 246 247), rgb(50 50 52));
   --toolbar-bg-color: light-dark(rgb(249 249 250), rgb(56 56 61));
+  --toolbar-bg-image: none;
   --toolbar-border-color: light-dark(rgb(184 184 184), rgb(12 12 13));
   --toolbar-box-shadow: 0 1px 0 var(--toolbar-border-color);
   --toolbar-border-bottom: none;
@@ -7104,7 +7105,16 @@ button.hasPopupMenu {
       transparent
     );
     --sidebar-toolbar-bg-color: var(--toolbar-background-color);
-    --toolbar-bg-color: var(--toolbar-background-color);
+    --toolbar-bg-color: var(--toolbox-background-color);
+    --toolbar-bg-image:
+      image(var(--toolbar-background-color)),
+      linear-gradient(
+        96deg,
+        color-mix(var(--toolbox-background-gradient-leading) 50%, transparent)
+          39.84%,
+        color-mix(var(--toolbox-background-gradient-trailing) 50%, transparent)
+          101.72%
+      );
     --toolbar-border-color: var(--border-color-deemphasized);
     --toggled-btn-color: var(--toolbarbutton-icon-fill);
     --toggled-btn-text-color: var(--text-color);
@@ -8525,6 +8535,8 @@ dialog :link {
   box-sizing: border-box;
   font: message-box;
   background-color: var(--toolbar-bg-color);
+  background-image: var(--toolbar-bg-image);
+  background-attachment: fixed;
   box-shadow: var(--toolbar-box-shadow);
   border-bottom: var(--toolbar-border-bottom);
 

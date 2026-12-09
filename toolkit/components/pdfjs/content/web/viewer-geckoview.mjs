@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.359
- * pdfjsBuild = 7c583ba16
+ * pdfjsVersion = 7.0.382
+ * pdfjsBuild = c1e4e22a2
  */
 
 ;// ./web/ui_utils.js
@@ -906,7 +906,7 @@ const {
 } = globalThis.pdfjsLib;
 
 ;// ./web/internal_evt.js
-const INTERNAL_EVT = "cb1e4b88-db08-4b2f-854f-6dbe319cb901";
+const INTERNAL_EVT = "8d5266ec-e0e3-4755-a1aa-820b5c68176d";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -1561,7 +1561,7 @@ class L10n {
   }
   async translateOnce(element) {
     try {
-      await this.#l10n.translateElements([element]);
+      await this.#l10n.translateElements(Array.isArray(element) ? element : [element]);
     } catch (ex) {
       console.error("translateOnce:", ex);
     }
@@ -9028,7 +9028,7 @@ class PDFViewer {
   #savedPageViews = null;
   #deletedPageNumbers = null;
   constructor(options) {
-    const viewerVersion = "7.0.359";
+    const viewerVersion = "7.0.382";
     if (version !== viewerVersion) {
       throw new Error(`The API version "${version}" does not match the Viewer version "${viewerVersion}".`);
     }
@@ -9817,6 +9817,7 @@ class PDFViewer {
       }
       viewer.append(spread);
     }
+    this.l10n.translateOnce(state.pages.map(pageView => pageView.div));
     this.l10n.resume();
     state.scrollDown = pageNumber >= state.previousPageNumber;
     state.previousPageNumber = pageNumber;

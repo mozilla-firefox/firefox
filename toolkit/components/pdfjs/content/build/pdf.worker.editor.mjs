@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.359
- * pdfjsBuild = 7c583ba16
+ * pdfjsVersion = 7.0.382
+ * pdfjsBuild = c1e4e22a2
  */
 export const __webpack_esm_ids__ = ["editor"];
 export const __webpack_esm_modules__ = {

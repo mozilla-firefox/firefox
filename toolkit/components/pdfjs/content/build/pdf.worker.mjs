@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.359
- * pdfjsBuild = 7c583ba16
+ * pdfjsVersion = 7.0.382
+ * pdfjsBuild = c1e4e22a2
  */
 /******/ var __webpack_modules__ = ({
 
@@ -4794,7 +4794,9 @@ class BaseStream {
 
 // EXPORTS
 __webpack_require__.d(__webpack_exports__, {
+  JoiningForm: () => (/* binding */ JoiningForm),
   bidi: () => (/* binding */ bidi),
+  getJoiningForms: () => (/* binding */ getJoiningForms),
   getLogicalDirection: () => (/* binding */ getLogicalDirection),
   getMirroredChar: () => (/* binding */ getMirroredChar),
   getVisualPositions: () => (/* binding */ getVisualPositions),
@@ -4829,6 +4831,12 @@ const BidiClassRanges = {
   PDI: [0x2069, 0x2069]
 };
 const BidiMirroringPairs = [0x0028, 0x0029, 0x003c, 0x003e, 0x005b, 0x005d, 0x007b, 0x007d, 0x00ab, 0x00bb, 0x0f3a, 0x0f3b, 0x0f3c, 0x0f3d, 0x169b, 0x169c, 0x2039, 0x203a, 0x2045, 0x2046, 0x207d, 0x207e, 0x208d, 0x208e, 0x2208, 0x220b, 0x2209, 0x220c, 0x220a, 0x220d, 0x2215, 0x29f5, 0x221f, 0x2bfe, 0x2220, 0x29a3, 0x2221, 0x299b, 0x2222, 0x29a0, 0x2224, 0x2aee, 0x223c, 0x223d, 0x2243, 0x22cd, 0x2245, 0x224c, 0x2252, 0x2253, 0x2254, 0x2255, 0x2264, 0x2265, 0x2266, 0x2267, 0x2268, 0x2269, 0x226a, 0x226b, 0x226e, 0x226f, 0x2270, 0x2271, 0x2272, 0x2273, 0x2274, 0x2275, 0x2276, 0x2277, 0x2278, 0x2279, 0x227a, 0x227b, 0x227c, 0x227d, 0x227e, 0x227f, 0x2280, 0x2281, 0x2282, 0x2283, 0x2284, 0x2285, 0x2286, 0x2287, 0x2288, 0x2289, 0x228a, 0x228b, 0x228f, 0x2290, 0x2291, 0x2292, 0x2298, 0x29b8, 0x22a2, 0x22a3, 0x22a6, 0x2ade, 0x22a8, 0x2ae4, 0x22a9, 0x2ae3, 0x22ab, 0x2ae5, 0x22b0, 0x22b1, 0x22b2, 0x22b3, 0x22b4, 0x22b5, 0x22b6, 0x22b7, 0x22b8, 0x27dc, 0x22c9, 0x22ca, 0x22cb, 0x22cc, 0x22d0, 0x22d1, 0x22d6, 0x22d7, 0x22d8, 0x22d9, 0x22da, 0x22db, 0x22dc, 0x22dd, 0x22de, 0x22df, 0x22e0, 0x22e1, 0x22e2, 0x22e3, 0x22e4, 0x22e5, 0x22e6, 0x22e7, 0x22e8, 0x22e9, 0x22ea, 0x22eb, 0x22ec, 0x22ed, 0x22f0, 0x22f1, 0x22f2, 0x22fa, 0x22f3, 0x22fb, 0x22f4, 0x22fc, 0x22f6, 0x22fd, 0x22f7, 0x22fe, 0x2308, 0x2309, 0x230a, 0x230b, 0x2329, 0x232a, 0x2768, 0x2769, 0x276a, 0x276b, 0x276c, 0x276d, 0x276e, 0x276f, 0x2770, 0x2771, 0x2772, 0x2773, 0x2774, 0x2775, 0x27c3, 0x27c4, 0x27c5, 0x27c6, 0x27c8, 0x27c9, 0x27cb, 0x27cd, 0x27d5, 0x27d6, 0x27dd, 0x27de, 0x27e2, 0x27e3, 0x27e4, 0x27e5, 0x27e6, 0x27e7, 0x27e8, 0x27e9, 0x27ea, 0x27eb, 0x27ec, 0x27ed, 0x27ee, 0x27ef, 0x2983, 0x2984, 0x2985, 0x2986, 0x2987, 0x2988, 0x2989, 0x298a, 0x298b, 0x298c, 0x298d, 0x2990, 0x298e, 0x298f, 0x2991, 0x2992, 0x2993, 0x2994, 0x2995, 0x2996, 0x2997, 0x2998, 0x29a4, 0x29a5, 0x29a8, 0x29a9, 0x29aa, 0x29ab, 0x29ac, 0x29ad, 0x29ae, 0x29af, 0x29c0, 0x29c1, 0x29c4, 0x29c5, 0x29cf, 0x29d0, 0x29d1, 0x29d2, 0x29d4, 0x29d5, 0x29d8, 0x29d9, 0x29da, 0x29db, 0x29e8, 0x29e9, 0x29f8, 0x29f9, 0x29fc, 0x29fd, 0x2a2b, 0x2a2c, 0x2a2d, 0x2a2e, 0x2a34, 0x2a35, 0x2a3c, 0x2a3d, 0x2a64, 0x2a65, 0x2a79, 0x2a7a, 0x2a7b, 0x2a7c, 0x2a7d, 0x2a7e, 0x2a7f, 0x2a80, 0x2a81, 0x2a82, 0x2a83, 0x2a84, 0x2a85, 0x2a86, 0x2a87, 0x2a88, 0x2a89, 0x2a8a, 0x2a8b, 0x2a8c, 0x2a8d, 0x2a8e, 0x2a8f, 0x2a90, 0x2a91, 0x2a92, 0x2a93, 0x2a94, 0x2a95, 0x2a96, 0x2a97, 0x2a98, 0x2a99, 0x2a9a, 0x2a9b, 0x2a9c, 0x2a9d, 0x2a9e, 0x2a9f, 0x2aa0, 0x2aa1, 0x2aa2, 0x2aa6, 0x2aa7, 0x2aa8, 0x2aa9, 0x2aaa, 0x2aab, 0x2aac, 0x2aad, 0x2aaf, 0x2ab0, 0x2ab1, 0x2ab2, 0x2ab3, 0x2ab4, 0x2ab5, 0x2ab6, 0x2ab7, 0x2ab8, 0x2ab9, 0x2aba, 0x2abb, 0x2abc, 0x2abd, 0x2abe, 0x2abf, 0x2ac0, 0x2ac1, 0x2ac2, 0x2ac3, 0x2ac4, 0x2ac5, 0x2ac6, 0x2ac7, 0x2ac8, 0x2ac9, 0x2aca, 0x2acb, 0x2acc, 0x2acd, 0x2ace, 0x2acf, 0x2ad0, 0x2ad1, 0x2ad2, 0x2ad3, 0x2ad4, 0x2ad5, 0x2ad6, 0x2aec, 0x2aed, 0x2af7, 0x2af8, 0x2af9, 0x2afa, 0x2e02, 0x2e03, 0x2e04, 0x2e05, 0x2e09, 0x2e0a, 0x2e0c, 0x2e0d, 0x2e1c, 0x2e1d, 0x2e20, 0x2e21, 0x2e22, 0x2e23, 0x2e24, 0x2e25, 0x2e26, 0x2e27, 0x2e28, 0x2e29, 0x2e55, 0x2e56, 0x2e57, 0x2e58, 0x2e59, 0x2e5a, 0x2e5b, 0x2e5c, 0x3008, 0x3009, 0x300a, 0x300b, 0x300c, 0x300d, 0x300e, 0x300f, 0x3010, 0x3011, 0x3014, 0x3015, 0x3016, 0x3017, 0x3018, 0x3019, 0x301a, 0x301b, 0xfe59, 0xfe5a, 0xfe5b, 0xfe5c, 0xfe5d, 0xfe5e, 0xfe64, 0xfe65, 0xff08, 0xff09, 0xff1c, 0xff1e, 0xff3b, 0xff3d, 0xff5b, 0xff5d, 0xff5f, 0xff60, 0xff62, 0xff63];
+const ArabicJoiningRanges = {
+  U: [0x0600, 0x0605, 0x06dd, 0x06dd, 0x0890, 0x0891, 0x08e2, 0x08e2, 0x200c, 0x200c, 0x2066, 0x2069],
+  D: [0x0620, 0x0620, 0x0626, 0x0626, 0x0628, 0x0628, 0x062a, 0x062e, 0x0633, 0x063f, 0x0641, 0x0647, 0x0649, 0x064a, 0x066e, 0x066f, 0x0678, 0x0687, 0x069a, 0x06bf, 0x06c1, 0x06c2, 0x06cc, 0x06cc, 0x06ce, 0x06ce, 0x06d0, 0x06d1, 0x06fa, 0x06fc, 0x06ff, 0x06ff, 0x0750, 0x0758, 0x075c, 0x076a, 0x076d, 0x0770, 0x0772, 0x0772, 0x0775, 0x0777, 0x077a, 0x077f, 0x0886, 0x0886, 0x0889, 0x088d, 0x088f, 0x088f, 0x08a0, 0x08a9, 0x08af, 0x08b0, 0x08b3, 0x08b8, 0x08ba, 0x08c8, 0x10ec3, 0x10ec4, 0x10ec6, 0x10ec7],
+  R: [0x0622, 0x0625, 0x0627, 0x0627, 0x0629, 0x0629, 0x062f, 0x0632, 0x0648, 0x0648, 0x0671, 0x0673, 0x0675, 0x0677, 0x0688, 0x0699, 0x06c0, 0x06c0, 0x06c3, 0x06cb, 0x06cd, 0x06cd, 0x06cf, 0x06cf, 0x06d2, 0x06d3, 0x06d5, 0x06d5, 0x06ee, 0x06ef, 0x0759, 0x075b, 0x076b, 0x076c, 0x0771, 0x0771, 0x0773, 0x0774, 0x0778, 0x0779, 0x0870, 0x0882, 0x088e, 0x088e, 0x08aa, 0x08ac, 0x08ae, 0x08ae, 0x08b1, 0x08b2, 0x08b9, 0x08b9, 0x10ec2, 0x10ec2],
+  C: [0x0640, 0x0640, 0x0883, 0x0885, 0x200d, 0x200d]
+};
 
 ;// ./src/core/bidi.js
 
@@ -4899,6 +4907,49 @@ function isRtlCodePoint(codePoint) {
 }
 function isStrongLtrCodePoint(codePoint) {
   return getCodePointClass(codePoint) === "L";
+}
+const JoiningForm = {
+  NONE: 0,
+  ISOLATED: 1,
+  INITIAL: 2,
+  MEDIAL: 3,
+  FINAL: 4
+};
+const TRANSPARENT_REGEXP = /[\p{Mn}\p{Me}\p{Cf}]/u;
+let joiningTypes = null;
+function getJoiningType(codePoint) {
+  if (!joiningTypes) {
+    joiningTypes = new Map();
+    for (const [type, ranges] of Object.entries(ArabicJoiningRanges)) {
+      for (let i = 0, ii = ranges.length; i < ii; i += 2) {
+        for (let cp = ranges[i]; cp <= ranges[i + 1]; cp++) {
+          joiningTypes.set(cp, type);
+        }
+      }
+    }
+  }
+  return joiningTypes.get(codePoint) ?? (TRANSPARENT_REGEXP.test(String.fromCodePoint(codePoint)) ? "T" : "U");
+}
+function getJoiningForms(codePoints) {
+  const forms = new Uint8Array(codePoints.length);
+  let previous = -1,
+    joinsNext = false;
+  for (let i = 0, ii = codePoints.length; i < ii; i++) {
+    const type = getJoiningType(codePoints[i]);
+    if (type === "T") {
+      continue;
+    }
+    const joined = joinsNext && type !== "U";
+    if (type === "D" || type === "R") {
+      forms[i] = joined ? JoiningForm.FINAL : JoiningForm.ISOLATED;
+    }
+    if (joined && forms[previous]) {
+      forms[previous] = forms[previous] === JoiningForm.FINAL ? JoiningForm.MEDIAL : JoiningForm.INITIAL;
+    }
+    previous = i;
+    joinsNext = type === "D" || type === "C";
+  }
+  return forms;
 }
 function isOdd(i) {
   return (i & 1) !== 0;
@@ -9954,7 +10005,8 @@ class ColorSpaceUtils {
       xref,
       resources,
       pdfFunctionFactory,
-      globalColorSpaceCache
+      globalColorSpaceCache,
+      seenObjId: new Set()
     };
     let csName, csRef;
     if (cs instanceof primitives.Ref) {
@@ -9996,8 +10048,21 @@ class ColorSpaceUtils {
       xref,
       resources,
       pdfFunctionFactory,
-      globalColorSpaceCache
+      globalColorSpaceCache,
+      seenObjId
     } = options;
+    let objId;
+    if (cs instanceof primitives.Ref) {
+      objId = cs.toString();
+    } else if (cs instanceof primitives.Dict) {
+      objId = cs.objId;
+    }
+    if (objId) {
+      if (seenObjId.has(objId)) {
+        throw new util.FormatError(`Circular color space: ${objId}`);
+      }
+      seenObjId.add(objId);
+    }
     cs = xref.fetchIfRef(cs);
     if (cs instanceof primitives.Name) {
       switch (cs.name) {
@@ -17439,7 +17504,7 @@ class PartialEvaluator {
               transform[1] = -transform[1];
             }
             if (actualText) {
-              actualText.addGlyph(loadedName, transform, rise, extent, charSpacingUnits, spaceWidth, vertical);
+              actualText.addGlyph(loadedName, transform, rise, extent, charSpacingUnits, spaceWidth, vertical, isWhitespace);
             } else {
               textRuns.addGlyph(loadedName, transform, rise, unicode, glyph.isUnicodeVisual, extent, charSpacingUnits, spaceWidth, vertical);
               textLayerFonts?.addGlyph(font, unicode, extent);
@@ -36400,8 +36465,7 @@ function compileSystemFontInfo(info) {
       stringsLength: styleStringsLength
     } = encodeStrings(["style", "weight"], info.style));
   }
-  const lengthEstimate = 4 + stringsLength + styleStringsLength;
-  const buffer = new ArrayBuffer(lengthEstimate);
+  const buffer = new ArrayBuffer(4 + stringsLength + styleStringsLength);
   const data = new Uint8Array(buffer);
   const view = new DataView(buffer);
   let offset = 0;
@@ -36410,8 +36474,8 @@ function compileSystemFontInfo(info) {
   if (encodedStyleStrings) {
     offset = writeStrings(encodedStyleStrings, data, view, offset);
   }
-  ;(0,util.assert)(offset <= buffer.byteLength, "compileSystemFontInfo: Buffer overflow");
-  return buffer.transferToFixedLength(offset);
+  ;(0,util.assert)(offset === buffer.byteLength, "compileSystemFontInfo: Buffer overflow");
+  return buffer;
 }
 function compileFontInfo(font) {
   function writeArray(arr, arrLen, writerName, increment) {
@@ -36444,8 +36508,7 @@ function compileFontInfo(font) {
     encodedStrings,
     stringsLength
   } = encodeStrings(FONT_INFO.strings, font);
-  const lengthEstimate = FONT_INFO.OFFSET_STRINGS + 4 + stringsLength + 4 + (systemFontInfoBuffer?.byteLength ?? 0) + 4 + (cssFontInfoBuffer?.byteLength ?? 0) + 4 + (font.data?.length ?? 0);
-  const buffer = new ArrayBuffer(lengthEstimate);
+  const buffer = new ArrayBuffer(FONT_INFO.OFFSET_STRINGS + 4 + stringsLength + 4 + (systemFontInfoBuffer?.byteLength ?? 0) + 4 + (cssFontInfoBuffer?.byteLength ?? 0) + 4 + (font.data?.length ?? 0));
   const data = new Uint8Array(buffer);
   const view = new DataView(buffer);
   let offset = 0;
@@ -36480,8 +36543,8 @@ function compileFontInfo(font) {
     data.set(font.data, offset + 4);
     offset += 4 + font.data.length;
   }
-  ;(0,util.assert)(offset <= buffer.byteLength, "compileFontInfo: Buffer overflow");
-  return buffer.transferToFixedLength(offset);
+  ;(0,util.assert)(offset === buffer.byteLength, "compileFontInfo: Buffer overflow");
+  return buffer;
 }
 function compilePatternInfo(ir) {
   let kind,
@@ -44084,6 +44147,9 @@ const FIRST_FIXED_SPACE = 0x2002;
 const LAST_FIXED_SPACE = 0x200a;
 const ZERO_WIDTH_REGEXP = /^[\p{Mn}\p{Default_Ignorable_Code_Point}]+$/u;
 const SARA_AM_DECOMPOSITIONS = new Map([[0x0e33, [0x0e4d, 0x0e32]], [0x0eb3, [0x0ecd, 0x0eb2]]]);
+const FORM_FEATURES = [null, "isol", "init", "medi", "fina"];
+const LAM = 0x0644;
+const LAM_ALEFS = new Set(["\u0644\u0622", "\u0644\u0623", "\u0644\u0625", "\u0644\u0627"]);
 const DEBUG_STROKE_WIDTH = 80;
 let nameTable;
 let postTable;
@@ -44132,6 +44198,13 @@ function isZeroWidth(text) {
 function getKerningKey(left, right) {
   return left * KERNING_KEY_FACTOR + right;
 }
+function getFormKey(codePoint, form) {
+  return codePoint * FORM_FEATURES.length + form;
+}
+function parseFormKey(key) {
+  const form = key % FORM_FEATURES.length;
+  return [(key - form) / FORM_FEATURES.length, form];
+}
 function getAdvanceCodePoint(char) {
   const codePoint = char.codePointAt(0);
   return SARA_AM_DECOMPOSITIONS.get(codePoint)?.[1] ?? codePoint;
@@ -44174,7 +44247,8 @@ function createStats() {
     advances: new Map(),
     ligatures: new Map(),
     kerning: new Map(),
-    spaceGaps: []
+    spaceGaps: [],
+    joining: null
   };
 }
 function getAscentRatio({
@@ -44300,6 +44374,38 @@ function getAdvances(stats) {
   }
   return advances;
 }
+function getMostFrequentValues(samples) {
+  return new Map(samples.entries().map(([key, counts]) => [key, getMostFrequent(counts)]));
+}
+function getJoiningSubstitutions(forms, lamAlefs, advances, advanceScale) {
+  const lamForms = new Set(lamAlefs.keys().map(key => getFormKey(LAM, parseFormKey(key)[1])));
+  for (const key of lamForms) {
+    forms.getOrInsert(key, advances.get(LAM));
+  }
+  const rules = [],
+    codePoints = new Set();
+  const addRule = (feature, input, advance) => rules.push({
+    feature,
+    input,
+    units: toFontUnits(advance / advanceScale)
+  });
+  for (const [key, advance] of forms) {
+    const [codePoint, form] = parseFormKey(key);
+    if (advance !== advances.get(codePoint) || lamForms.has(key)) {
+      codePoints.add(codePoint);
+      addRule(FORM_FEATURES[form], [key], advance);
+    }
+  }
+  for (const [key, advance] of lamAlefs) {
+    const [alef, form] = parseFormKey(key);
+    addRule("rlig", [getFormKey(LAM, form), getFormKey(alef, bidi.JoiningForm.FINAL)], advance);
+  }
+  return rules.length ? {
+    rules,
+    codePoints,
+    length: getSubstitutionLength(getLookups(rules))
+  } : null;
+}
 function createBoxGlyph(width, yMin, yMax) {
   const xMax = Math.min(width, 0x7fff);
   const s = Math.min(DEBUG_STROKE_WIDTH, Math.floor(xMax / 4));
@@ -44324,8 +44430,34 @@ function createBoxGlyph(width, yMin, yMax) {
   }
   return glyph;
 }
-function getSubstitutionLookupSize(length) {
-  return length === 1 ? 22 : 28 + 2 * length;
+function getLigatureSize(componentCount) {
+  return 4 + 2 * componentCount;
+}
+function getLookupSize(rules) {
+  if (rules[0].input.length === 1) {
+    return 18 + 4 * rules.length;
+  }
+  let size = 18 + 6 * new Set(rules.map(({
+    input
+  }) => input[0])).size;
+  for (const {
+    input
+  } of rules) {
+    size += getLigatureSize(input.length);
+  }
+  return size;
+}
+function getLookups(rules) {
+  return Map.groupBy(rules, ({
+    feature
+  }) => feature);
+}
+function getSubstitutionLength(lookups) {
+  let length = LAYOUT_HEADER_SIZE;
+  for (const lookup of lookups.values()) {
+    length += LAYOUT_FEATURE_SIZE + getLookupSize(lookup);
+  }
+  return length;
 }
 function getSubstitutionCodePoints(text) {
   if (!/^\p{L}[\p{L}\p{M}]*$/u.test(text)) {
@@ -44371,7 +44503,9 @@ function addLigature(metrics, text, width) {
   if (!codePoints) {
     return null;
   }
-  const length = (substitutions?.length ?? LAYOUT_HEADER_SIZE) + LAYOUT_FEATURE_SIZE + getSubstitutionLookupSize(codePoints.length);
+  const length = (substitutions?.length ?? metrics.joining?.length ?? LAYOUT_HEADER_SIZE) + LAYOUT_FEATURE_SIZE + getLookupSize([{
+    input: codePoints
+  }]);
   if (length > 0xffff) {
     return null;
   }
@@ -44415,60 +44549,110 @@ function createLayoutTable(tags, length) {
   for (let i = 0; i < count; i++) {
     table.setInt16(i);
   }
+  const lookups = tags.keys().toArray().sort((a, b) => tags[a] < tags[b] ? -1 : 1);
   table.setInt16(count);
   let featureOffset = 2 + 6 * count;
-  for (const tag of tags) {
-    table.setArray((0,util.stringToBytes)(tag));
+  for (const lookup of lookups) {
+    table.setArray((0,util.stringToBytes)(tags[lookup]));
     table.setInt16(featureOffset);
     featureOffset += 6;
   }
-  for (let i = 0; i < count; i++) {
+  for (const lookup of lookups) {
     table.setInt16(0);
     table.setInt16(1);
-    table.setInt16(i);
+    table.setInt16(lookup);
   }
   table.setInt16(count);
   return table;
 }
-function createLigatureSubstitution({
-  rules,
-  length
-}, firstGlyphId, charCodeToGlyphId) {
-  const tags = Array.from(rules.values(), rule => rule.feature);
-  const gsub = createLayoutTable(tags, length);
-  let offset = 2 + 2 * rules.size;
-  for (const {
-    codePoints
-  } of rules.values()) {
-    gsub.setInt16(offset);
-    offset += getSubstitutionLookupSize(codePoints.length);
+function writeLookupHeader(table, type, flags = 0) {
+  table.setInt16(type);
+  table.setInt16(flags);
+  table.setInt16(1);
+  table.setInt16(8);
+}
+function writeCoverage(table, glyphIds) {
+  table.setInt16(1);
+  table.setInt16(glyphIds.length);
+  for (const glyphId of glyphIds) {
+    table.setInt16(glyphId);
   }
-  let glyphId = firstGlyphId;
+}
+function writeSingleSubstitution(gsub, rules) {
+  const count = rules.length;
+  writeLookupHeader(gsub, 1);
+  gsub.setInt16(2);
+  gsub.setInt16(6 + 2 * count);
+  gsub.setInt16(count);
   for (const {
-    codePoints
-  } of rules.values()) {
-    const single = codePoints.length === 1;
-    gsub.setInt16(single ? 1 : 4);
-    gsub.setInt16(0);
-    gsub.setInt16(1);
-    gsub.setInt16(8);
-    gsub.setInt16(single ? 2 : 1);
-    gsub.setInt16(8);
-    gsub.setInt16(1);
-    gsub.setInt16(single ? glyphId : 14);
-    gsub.setInt16(1);
-    gsub.setInt16(1);
-    gsub.setInt16(charCodeToGlyphId.get(codePoints[0]));
-    if (!single) {
-      gsub.setInt16(1);
-      gsub.setInt16(4);
+    glyphId
+  } of rules) {
+    gsub.setInt16(glyphId);
+  }
+  writeCoverage(gsub, rules.map(({
+    input
+  }) => input[0]));
+}
+function writeLigatureSubstitution(gsub, rules) {
+  const sets = Map.groupBy(rules, ({
+    input
+  }) => input[0]);
+  const count = sets.size;
+  writeLookupHeader(gsub, 4);
+  gsub.setInt16(1);
+  gsub.setInt16(6 + 2 * count);
+  gsub.setInt16(count);
+  let offset = 10 + 4 * count;
+  for (const set of sets.values()) {
+    gsub.setInt16(offset);
+    offset += 2;
+    for (const {
+      input
+    } of set) {
+      offset += getLigatureSize(input.length);
+    }
+  }
+  writeCoverage(gsub, sets.keys().toArray());
+  for (const set of sets.values()) {
+    gsub.setInt16(set.length);
+    let ligatureOffset = 2 + 2 * set.length;
+    for (const {
+      input
+    } of set) {
+      gsub.setInt16(ligatureOffset);
+      ligatureOffset += getLigatureSize(input.length) - 2;
+    }
+    for (const {
+      input,
+      glyphId
+    } of set) {
       gsub.setInt16(glyphId);
-      gsub.setInt16(codePoints.length);
-      for (let i = 1; i < codePoints.length; i++) {
-        gsub.setInt16(charCodeToGlyphId.get(codePoints[i]));
+      gsub.setInt16(input.length);
+      for (let i = 1; i < input.length; i++) {
+        gsub.setInt16(input[i]);
       }
     }
-    glyphId++;
+  }
+}
+function createSubstitutionTable(rules) {
+  const lookups = getLookups(rules);
+  const length = getSubstitutionLength(lookups);
+  if (length > 0xffff) {
+    return null;
+  }
+  const gsub = createLayoutTable(lookups.keys().toArray(), length);
+  let offset = 2 + 2 * lookups.size;
+  for (const lookup of lookups.values()) {
+    gsub.setInt16(offset);
+    offset += getLookupSize(lookup);
+  }
+  for (const lookup of lookups.values()) {
+    lookup.sort((a, b) => a.input[0] - b.input[0]);
+    if (lookup[0].input.length === 1) {
+      writeSingleSubstitution(gsub, lookup);
+    } else {
+      writeLigatureSubstitution(gsub, lookup);
+    }
   }
   return gsub.data;
 }
@@ -44484,10 +44668,7 @@ function createKerningPositioning(pairs) {
   const lookupHeaderLength = 8;
   const gpos = createLayoutTable(["kern"], LAYOUT_HEADER_SIZE + LAYOUT_FEATURE_SIZE + lookupHeaderLength + pairPosLength);
   gpos.setInt16(4);
-  gpos.setInt16(2);
-  gpos.setInt16(0x0008);
-  gpos.setInt16(1);
-  gpos.setInt16(lookupHeaderLength);
+  writeLookupHeader(gpos, 2, 0x0008);
   const pairPos = gpos.length;
   gpos.skip(pairPosLength);
   const data = gpos.data;
@@ -44549,9 +44730,16 @@ function addKerningTable(builder, codePointPairs, charCodeToGlyphId) {
   }
   builder.addTable("kern", data);
 }
-function buildTextLayerFont(advances, ascent, drawBoxes = false, advanceScale = 1, kerning, substitutions) {
+function buildTextLayerFont(advances, ascent, drawBoxes = false, advanceScale = 1, kerning, substitutions, joining) {
   const ligatures = substitutions?.rules;
   const distinct = new Set();
+  for (const {
+    input
+  } of joining?.rules ?? []) {
+    for (const key of input) {
+      distinct.add(parseFormKey(key)[0]);
+    }
+  }
   if (ligatures) {
     for (const {
       codePoints
@@ -44599,18 +44787,40 @@ function buildTextLayerFont(advances, ascent, drawBoxes = false, advanceScale = 
     firstChar = Math.min(firstChar, char);
     lastChar = Math.max(lastChar, char);
   }
-  const firstLigatureGlyphId = hmtxAdvances.length;
+  const rules = [];
   let maxContext = 1;
-  if (ligatures) {
+  function addRule(feature, input, units) {
+    advanceSum += units;
+    advanceMax = Math.max(advanceMax, units);
+    maxContext = Math.max(maxContext, input.length);
+    const glyphId = hmtxAdvances.push(units) - 1;
+    rules.push({
+      feature,
+      input,
+      glyphId
+    });
+    return glyphId;
+  }
+  if (joining) {
+    const formGlyphIds = new Map();
+    const getGlyphId = key => formGlyphIds.get(key) ?? charCodeToGlyphId.get(parseFormKey(key)[0]);
     for (const {
-      units,
-      codePoints
-    } of ligatures.values()) {
-      hmtxAdvances.push(units);
-      advanceSum += units;
-      advanceMax = Math.max(advanceMax, units);
-      maxContext = Math.max(maxContext, codePoints.length);
+      feature,
+      input,
+      units
+    } of joining.rules) {
+      const glyphId = addRule(feature, input.map(getGlyphId), units);
+      if (input.length === 1) {
+        formGlyphIds.set(input[0], glyphId);
+      }
     }
+  }
+  for (const {
+    feature,
+    units,
+    codePoints
+  } of ligatures?.values() ?? []) {
+    addRule(feature, codePoints.map(cp => charCodeToGlyphId.get(cp)), units);
   }
   const numGlyphs = hmtxAdvances.length;
   if (numGlyphs > 0xffff) {
@@ -44699,8 +44909,12 @@ function buildTextLayerFont(advances, ascent, drawBoxes = false, advanceScale = 
   if (pairs.length) {
     addKerningTable(builder, pairs, charCodeToGlyphId);
   }
-  if (ligatures?.size) {
-    builder.addTable("GSUB", createLigatureSubstitution(substitutions, firstLigatureGlyphId, charCodeToGlyphId));
+  if (rules.length) {
+    const gsub = createSubstitutionTable(rules);
+    if (!gsub) {
+      return null;
+    }
+    builder.addTable("GSUB", gsub);
   }
   return builder.toArray();
 }
@@ -44716,6 +44930,9 @@ class TextLayerFonts {
   }
   #getStats(font) {
     return this.#stats.getOrInsertComputed(font, createStats);
+  }
+  #getAdvanceCodePoints(text) {
+    return this.#advanceCodePoints.getOrInsertComputed(text, getAdvanceCodePoints);
   }
   addGlyph(font, unicode, advance) {
     if (!unicode) {
@@ -44750,15 +44967,45 @@ class TextLayerFonts {
       addCount(ligatures, text, advance);
     }
   }
+  addJoiningForms(font, glyphs) {
+    const codePoints = [],
+      starts = [];
+    for (const glyph of glyphs) {
+      starts.push(codePoints.length);
+      for (const char of glyph.unicode ?? glyph) {
+        codePoints.push(char.codePointAt(0));
+      }
+    }
+    const forms = (0,bidi.getJoiningForms)(codePoints);
+    const joining = this.#getStats(font).joining ??= {
+      forms: new Map(),
+      lamAlefs: new Map()
+    };
+    for (let i = 0, ii = glyphs.length; i < ii; i++) {
+      const start = starts[i];
+      const form = forms[start];
+      if (!form) {
+        continue;
+      }
+      const {
+        unicode,
+        advance
+      } = glyphs[i];
+      if (LAM_ALEFS.has(unicode)) {
+        addCount(joining.lamAlefs, getFormKey(codePoints[start + 1], form), advance);
+      } else if (unicode.length === 1 || this.#getAdvanceCodePoints(unicode).length === 1) {
+        addCount(joining.forms, getFormKey(codePoints[start], form), advance);
+      }
+    }
+  }
   addSpaceGap(font, gap) {
     if (Number.isFinite(gap)) {
       this.#getStats(font).spaceGaps.push(gap);
     }
   }
   addKerning(font, leftText, rightText, advance) {
-    const codePoints = this.#advanceCodePoints;
-    const left = codePoints.getOrInsertComputed(leftText, getAdvanceCodePoints).at(-1);
-    const right = codePoints.getOrInsertComputed(rightText, getAdvanceCodePoints)[0];
+    const left = this.#getAdvanceCodePoints(leftText).at(-1);
+    const right = this.#getAdvanceCodePoints(rightText)[0];
     if (left !== undefined && right !== undefined) {
       addKerningSample(this.#getStats(font).kerning, getKerningKey(left, right), advance);
     }
@@ -44772,32 +45019,45 @@ class TextLayerFonts {
       return null;
     }
     const advances = getAdvances(stats);
+    const forms = stats.joining && getMostFrequentValues(stats.joining.forms);
+    const lamAlefs = stats.joining && getMostFrequentValues(stats.joining.lamAlefs);
+    const advanceMaps = forms ? [advances, forms, lamAlefs] : [advances];
     let advanceScale = 1;
-    for (const advance of advances.values()) {
-      if (!Number.isFinite(advance) || advance < 0) {
-        return null;
-      }
-      while (advance > MAX_ADVANCE * advanceScale) {
-        advanceScale *= 2;
+    for (const widths of advanceMaps) {
+      for (const advance of widths.values()) {
+        if (!Number.isFinite(advance) || advance < 0) {
+          return null;
+        }
+        while (advance > MAX_ADVANCE * advanceScale) {
+          advanceScale *= 2;
+        }
       }
     }
     advances.getOrInsert(0x20, Math.max(DEFAULT_SPACE_ADVANCE, advanceScale * 1000 / UNITS_PER_EM));
-    const kerning = selectKerningPairs(stats.kerning);
-    for (const [key, value] of advances) {
-      const advance = quantizeAdvance(value, advanceScale);
-      if (advance === 0 && value > 0) {
-        return null;
+    for (const widths of advanceMaps) {
+      for (const [key, value] of widths) {
+        const advance = quantizeAdvance(value, advanceScale);
+        if (advance === 0 && value > 0) {
+          return null;
+        }
+        widths.set(key, advance);
       }
-      advances.set(key, advance);
     }
+    const joining = forms && getJoiningSubstitutions(forms, lamAlefs, advances, advanceScale);
+    const kerning = selectKerningPairs(stats.kerning);
     for (const [key, value] of kerning) {
-      kerning.set(key, quantizeAdvance(value, advanceScale));
+      if (joining?.codePoints.has(Math.floor(key / KERNING_KEY_FACTOR)) || joining?.codePoints.has(key % KERNING_KEY_FACTOR)) {
+        kerning.delete(key);
+      } else {
+        kerning.set(key, quantizeAdvance(value, advanceScale));
+      }
     }
     return {
       advances,
       kerning,
       advanceScale,
       spaceAdvance: advances.get(0x20),
+      joining,
       substitutions: null
     };
   }
@@ -44810,9 +45070,10 @@ class TextLayerFonts {
       advances,
       kerning,
       advanceScale,
-      substitutions
+      substitutions,
+      joining
     } = metrics;
-    const data = buildTextLayerFont(advances, ascent, this.#drawBoxes, advanceScale, kerning, substitutions);
+    const data = buildTextLayerFont(advances, ascent, this.#drawBoxes, advanceScale, kerning, substitutions, joining);
     if (!data) {
       return null;
     }
@@ -44835,6 +45096,7 @@ var string_utils = __webpack_require__(5389);
 const SIMPLE_ASCII = /^[\x20-\x7e]+$/;
 const SIMPLE_TEXT = /^[[ \p{scx=Latin}\p{scx=Greek}\p{scx=Cyrillic}\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Thai}\p{scx=Lao}[\p{scx=Common}&&[\p{L}\p{N}]]\p{Mn}\p{P}\p{S}]--[\p{Emoji_Presentation}\p{Variation_Selector}]]+$/v;
 const SIMPLE_RTL_TEXT = /^[ \ufb50-\ufdff\ufe70-\ufefc\p{sc=Hebr}\p{Mn}\p{P}]+$/u;
+const ARABIC_REGEXP = /\p{sc=Arabic}/u;
 const MIN_SPACE_GAP = 30;
 const MIN_CSS_SPACING = 1 / 160;
 const MAX_GLYPH_OVERLAP = 200;
@@ -44907,6 +45169,7 @@ function createActualTextState() {
 }
 class ActualText {
   #first = null;
+  #firstIsWhitespace = false;
   #positions;
   #start = 0;
   #end = 0;
@@ -44920,7 +45183,7 @@ class ActualText {
       centers: []
     } : null;
   }
-  addGlyph(fontName, transform, rise, advance, charSpacing, spaceWidth, vertical) {
+  addGlyph(fontName, transform, rise, advance, charSpacing, spaceWidth, vertical, isWhitespace) {
     const axis = vertical ? 2 : 0;
     const sign = vertical ? -1 : 1;
     const a = sign * transform[axis],
@@ -44941,7 +45204,7 @@ class ActualText {
       }
     }
     const first = this.#first;
-    if (!first) {
+    if (!first || this.#firstIsWhitespace && !isWhitespace) {
       this.#first = {
         fontName,
         transform: transform.slice(),
@@ -44955,6 +45218,8 @@ class ActualText {
         vertical,
         charSpacing
       };
+      this.#firstIsWhitespace = isWhitespace;
+      this.#start = 0;
       this.#end = Math.max(0, advance);
       return;
     }
@@ -45295,7 +45560,18 @@ function hasSimpleGlyphOrder({
   str,
   dir
 }, parts, visualText) {
-  return dir === "rtl" ? SIMPLE_RTL_TEXT.test(str) && str === parts.toReversed().join("") : (SIMPLE_ASCII.test(str) || SIMPLE_TEXT.test(str)) && str === visualText;
+  return dir === "rtl" ? SIMPLE_RTL_TEXT.test(str) && isReversedText(str, parts) : (SIMPLE_ASCII.test(str) || SIMPLE_TEXT.test(str)) && str === visualText;
+}
+function isReversedText(str, parts) {
+  let offset = 0;
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const part = parts[i];
+    if (!str.startsWith(part, offset)) {
+      return false;
+    }
+    offset += part.length;
+  }
+  return offset === str.length;
 }
 function widthFittedItem(item, metrics, visualText) {
   const {
@@ -45474,7 +45750,7 @@ function measureGlyphGaps(glyphs, first, last, font, tolerance) {
   }
   return true;
 }
-function getBidiRun(run, unmirrored, onMirror) {
+function getBidiRun(run, unmirrored, fonts, font) {
   const {
     glyphs,
     vertical
@@ -45506,11 +45782,16 @@ function getBidiRun(run, unmirrored, onMirror) {
   if (unmirrored) {
     parts.reverse();
   }
+  const onMirror = fonts && ((glyph, unicode) => fonts.addGlyph(font, unicode, glyph.advance));
   Object.assign(fullItem, (0,bidi.bidi)(parts, -1, vertical, onMirror));
+  const text = parts.map(part => part.unicode ?? part);
+  if (fonts && fullItem.dir === "rtl" && ARABIC_REGEXP.test(fullItem.str) && isReversedText(fullItem.str, text)) {
+    fonts.addJoiningForms(font, parts.reverse());
+  }
   return {
     run,
     item: fullItem,
-    text: parts.map(part => part.unicode ?? part),
+    text,
     unmirrored
   };
 }
@@ -45889,7 +46170,7 @@ class TextExtraction {
         intersectRun(intersector, run);
         continue;
       }
-      items[i] = getBidiRun(run, unmirrored, fonts && ((glyph, unicode) => fonts.addGlyph(font, unicode, glyph.advance)));
+      items[i] = getBidiRun(run, unmirrored, fonts, font);
     }
     if (intersector) {
       return;
@@ -48694,7 +48975,7 @@ class WorkerMessageHandler {
       docId,
       apiVersion
     } = docParams;
-    const workerVersion = "7.0.359";
+    const workerVersion = "7.0.382";
     if (apiVersion !== workerVersion) {
       throw new Error(`The API version "${apiVersion}" does not match the Worker version "${workerVersion}".`);
     }

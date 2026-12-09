@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.359
- * pdfjsBuild = 7c583ba16
+ * pdfjsVersion = 7.0.382
+ * pdfjsBuild = c1e4e22a2
  */
 /******/ (() => { // webpackBootstrap
 /******/ 	"use strict";
@@ -3626,6 +3626,14 @@ class Util {
     }
     return buf.join("");
   }
+  static #normalizeYear(year) {
+    if (year < 50) {
+      year += 2000;
+    } else if (year < 100) {
+      year += 1900;
+    }
+    return year;
+  }
   #createDateActions(cFormat) {
     const actions = [];
     cFormat.replaceAll(/(d+)|(m+)|(y+)|(H+)|(M+)|(s+)/g, function (_, d, m, y, H, M, s) {
@@ -3647,12 +3655,7 @@ class Util {
         });
       } else if (y) {
         actions.push((n, data) => {
-          if (n < 50) {
-            n += 2000;
-          } else if (n < 100) {
-            n += 1900;
-          }
-          data.year = n;
+          data.year = Util.#normalizeYear(n);
           return true;
         });
       } else if (H) {
@@ -3772,7 +3775,7 @@ class Util {
       yy: {
         pattern: "(\\d{2})",
         action: (value, data) => {
-          data.year = 2000 + parseInt(value);
+          data.year = Util.#normalizeYear(parseInt(value));
         }
       },
       HH: {
