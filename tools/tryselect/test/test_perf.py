@@ -387,6 +387,13 @@ TEST_CATEGORIES = {
 }
 
 
+@pytest.fixture(autouse=True)
+def selection_history_file(tmp_path, monkeypatch):
+    path = tmp_path / "try_perf_selection_history.json"
+    monkeypatch.setattr(perf_selector, "history_file", path)
+    return path
+
+
 @contextlib.contextmanager
 def category_reset():
     try:
@@ -2367,6 +2374,228 @@ def test_run_rejects_unsupported_try_remote():
     push._is_hg_try.cache_clear()
 
     perf_run.assert_not_called()
+
+
+def make_tasks(i):
+    return [f"task-{i}-a", f"task-{i}-b"]
+
+
+def make_categories(i, defaults=None):
+    return {
+        f"category {i} {name}": {
+            "tasks": [f"task-{i}-{name}"],
+            "try-config-defaults": defaults or {},
+        }
+        for name in ("a", "b")
+    }
+
+
+def test_get_perf_tasks_categories():
+    setup_perfparser()
+    categories = {
+        "Pageload linux": {
+            "queries": {"raptor": ["'tp6"]},
+            "tasks": [],
+            "try-config-defaults": {"rebuild": 4},
+        },
+        "Benchmarks linux": {"queries": {"raptor": ["'benchmark"]}, "tasks": []},
+    }
+    with mock.patch(
+        "tryselect.selectors.perf.run_fzf",
+        side_effect=[("", ["Pageload linux"]), ("'tp6", TASKS[:2])],
+    ):
+        tasks, selected_categories, _ = PerfParser.get_perf_tasks(
+            [], set(TASKS), categories
+        )
+
+    assert tasks == set(TASKS[:2])
+    assert selected_categories == {
+        "Pageload linux": {
+            "tasks": sorted(TASKS[:2]),
+            "try-config-defaults": {"rebuild": 4},
+        }
+    }
+
+
+def test_save_selection_history(selection_history_file):
+    for i in range(12):
+        PerfParser.save_selection(make_tasks(i), make_categories(i))
+    PerfParser.save_selection(make_tasks(5), make_categories(5))
+
+    history = json.loads(selection_history_file.read_text())
+    assert len(history) == perf_selector.MAX_SELECTION_HISTORY
+    assert history == [
+        {"date": mock.ANY, "tasks": make_tasks(i), "categories": make_categories(i)}
+        for i in [5, 11, 10, 9, 8, 7, 6, 4, 3, 2]
+    ]
+
+
+def test_list_selection_history():
+    with mock.patch("tryselect.selectors.perf.print") as perf_print:
+        run(list_again=True)
+        assert perf_print.call_args_list[0][0][0] == (
+            "No perf selections found in history."
+        )
+
+    PerfParser.save_selection(make_tasks(0), {})
+    PerfParser.save_selection(make_tasks(1), make_categories(1))
+    with mock.patch("tryselect.selectors.perf.print") as perf_print, mock.patch(
+        "tryselect.selectors.perf.PerfParser.perf_push_to_try"
+    ) as perf_push_to_try_mock:
+        run(list_again=True)
+        lines = [call[0][0] for call in perf_print.call_args_list]
+        assert lines[0].startswith("0. [")
+        assert lines[0].endswith("] (2 tasks) category 1 a, category 1 b")
+        assert lines[1:3] == ["    task-1-a", "    task-1-b"]
+        assert lines[3].startswith("1. [")
+        assert lines[3].endswith("] (2 tasks) ")
+        assert perf_push_to_try_mock.call_count == 0
+
+
+@pytest.mark.parametrize(
+    "options, categories, fzf_input, fzf_output, expected_tasks, expected_categories",
+    [
+        (
+            {"again": True},
+            make_categories(1),
+            None,
+            None,
+            ["task-1-a", "task-1-b"],
+            make_categories(1),
+        ),
+        ({"again_index": 1}, {}, None, None, ["task-0-a", "task-0-b"], {}),
+        (
+            {"edit_again": True},
+            make_categories(1),
+            ["category 1 a", "category 1 b"],
+            ["category 1 b"],
+            ["task-1-b"],
+            {"category 1 b": {"tasks": ["task-1-b"], "try-config-defaults": {}}},
+        ),
+        (
+            {"edit_again": True},
+            {},
+            ["task-1-a", "task-1-b"],
+            ["task-1-b"],
+            ["task-1-b"],
+            {},
+        ),
+    ],
+)
+def test_again(
+    selection_history_file,
+    options,
+    categories,
+    fzf_input,
+    fzf_output,
+    expected_tasks,
+    expected_categories,
+):
+    PerfParser.save_selection(make_tasks(0), {})
+    PerfParser.save_selection(make_tasks(1), categories)
+    history = selection_history_file.read_text()
+
+    try_config_params = {"try_task_config": {"rebuild": 5}}
+    with mock.patch(
+        "tryselect.selectors.perf.PerfParser.perf_push_to_try"
+    ) as perf_push_to_try_mock, mock.patch(
+        "tryselect.selectors.perf.setup_tasks_for_fzf"
+    ) as setup_tasks_mock, mock.patch(
+        "tryselect.selectors.perf.fzf_bootstrap", return_value="fzf"
+    ) as fzf_bootstrap_mock, mock.patch(
+        "tryselect.selectors.perf.run_fzf", return_value=["", fzf_output]
+    ) as fzf:
+        PerfParser.run(
+            try_config_params=try_config_params,
+            single_run=True,
+            extra_args=["verbose"],
+            **options,
+        )
+
+        assert setup_tasks_mock.call_count == 0
+        assert fzf_bootstrap_mock.call_count == int(bool(fzf_input))
+        assert fzf.call_count == int(bool(fzf_input))
+        if fzf_input:
+            assert fzf.call_args[0][1] == fzf_input
+
+        assert perf_push_to_try_mock.call_count == 1
+        args = perf_push_to_try_mock.call_args[0]
+        assert args[0] == expected_tasks
+        assert args[1] == expected_categories
+        assert args[3] == try_config_params
+        assert args[5] is True
+        assert args[6] == ["verbose"]
+
+    assert selection_history_file.read_text() == history
+
+
+@pytest.mark.parametrize(
+    "options, try_config_params, expected_rebuild",
+    [
+        ({"again": True}, None, 4),
+        ({"edit_again": True}, None, 4),
+        ({"again": True}, {"try_task_config": {"rebuild": 2}}, 2),
+    ],
+)
+def test_again_category_defaults(options, try_config_params, expected_rebuild):
+    PerfParser.save_selection(make_tasks(1), make_categories(1, {"rebuild": 4}))
+
+    with mock.patch(
+        "tryselect.selectors.perf.PerfParser.perf_push_to_try"
+    ) as perf_push_to_try_mock, mock.patch(
+        "tryselect.selectors.perf.fzf_bootstrap", return_value="fzf"
+    ), mock.patch(
+        "tryselect.selectors.perf.run_fzf", return_value=["", ["category 1 a"]]
+    ):
+        PerfParser.run(try_config_params=try_config_params, **options)
+
+        assert perf_push_to_try_mock.call_args[0][3] == {
+            "try_task_config": {"rebuild": expected_rebuild}
+        }
+
+
+@pytest.mark.parametrize("index", [2, -1])
+def test_again_invalid_index(index):
+    PerfParser.save_selection(make_tasks(0), {})
+    with mock.patch(
+        "tryselect.selectors.perf.PerfParser.perf_push_to_try"
+    ) as perf_push_to_try_mock, mock.patch(
+        "tryselect.selectors.perf.print"
+    ) as perf_print:
+        PerfParser.run(again_index=index)
+        assert perf_push_to_try_mock.call_count == 0
+        assert perf_print.call_args[0][0].startswith(f"Invalid --index {index}")
+
+
+@pytest.mark.parametrize("dry_run", [True, False])
+def test_selection_saved_on_push(selection_history_file, tmp_path, dry_run):
+    setup_perfparser()
+    with mock.patch(
+        "tryselect.selectors.perf.PerfParser.perf_push_to_try"
+    ) as perf_push_to_try_mock, mock.patch(
+        "tryselect.selectors.perf.setup_tasks_for_fzf",
+        return_value=(TASKS, str(tmp_path)),
+    ), mock.patch(
+        "tryselect.selectors.perf.fzf_bootstrap", return_value="fzf"
+    ), mock.patch(
+        "tryselect.selectors.perf.PerfParser.get_perf_tasks",
+        return_value=(set(TASKS[:2]), make_categories(1, {"rebuild": 4}), ["'query"]),
+    ), mock.patch("tryselect.selectors.perf.PerfParser.build_category_description"):
+        PerfParser.run(
+            dry_run=dry_run,
+            try_config_params={"try_task_config": {"env": {"FOO": "1"}}},
+            extra_args=["verbose"],
+        )
+        assert perf_push_to_try_mock.call_count == 1
+
+    if dry_run:
+        assert not selection_history_file.exists()
+        return
+
+    history = json.loads(selection_history_file.read_text())
+    assert len(history) == 1
+    assert history[0]["tasks"] == sorted(TASKS[:2])
+    assert history[0]["categories"] == make_categories(1, {"rebuild": 4})
 
 
 if __name__ == "__main__":

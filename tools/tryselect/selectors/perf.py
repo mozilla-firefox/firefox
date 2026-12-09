@@ -46,6 +46,8 @@ build = MozbuildObject.from_environment(cwd=str(here))
 vcs = get_repository_object(build.topsrcdir)
 
 cache_file = pathlib.Path(get_state_dir(), "try_perf_revision_cache.json")
+history_file = pathlib.Path(get_state_dir(), "try_perf_selection_history.json")
+MAX_SELECTION_HISTORY = 10
 PREVIEW_SCRIPT = pathlib.Path(
     build.topsrcdir, "tools/tryselect/selectors/perf_preview.py"
 )
@@ -333,6 +335,47 @@ class PerfParser(CompareParser):
                 "(e.g. amazon, or speedometer3).",
             },
         ],
+        [
+            ["--again"],
+            {
+                "action": "store_true",
+                "default": False,
+                "help": f"Re-run one of the last {MAX_SELECTION_HISTORY} perf "
+                "selections without opening the selection interface. Use --index "
+                "to pick which one, and --list to see them.",
+            },
+        ],
+        [
+            ["--index"],
+            {
+                "type": int,
+                "default": None,
+                "dest": "again_index",
+                "help": "Index of the selection to re-run with --again, where 0 "
+                "is the most recent (default 0). Implies --again.",
+            },
+        ],
+        [
+            ["--edit"],
+            {
+                "action": "store_true",
+                "default": False,
+                "dest": "edit_again",
+                "help": "Adjust the categories (or the tasks, if no categories "
+                "were selected) of the selection re-run with --again before "
+                "pushing. Implies --again.",
+            },
+        ],
+        [
+            ["--list"],
+            {
+                "action": "store_true",
+                "default": False,
+                "dest": "list_again",
+                "help": f"List the last {MAX_SELECTION_HISTORY} perf selections "
+                "that can be re-run with --again, and exit.",
+            },
+        ],
     ]
 
     def validate(self, args):
@@ -360,12 +403,15 @@ class PerfParser(CompareParser):
         selected_tasks = set()
         queries = []
 
-        selected_categories = PerfParser.get_tasks(
+        # Maps the selected categories to their tasks and try config defaults
+        # so we can trigger them later with the --again flag
+        selected_categories = {}
+        categories_to_run = PerfParser.get_tasks(
             base_cmd, queries, query, perf_categories
         )
 
         for category, category_info in perf_categories.items():
-            if category not in selected_categories:
+            if category not in categories_to_run:
                 continue
             print(f"Gathering tasks for {category} category")
 
@@ -406,6 +452,10 @@ class PerfParser(CompareParser):
                         + ", ".join(category_info["tasks"] - category_tasks)
                     )
 
+            selected_categories[category] = {
+                "tasks": sorted(category_tasks),
+                "try-config-defaults": category_info.get("try-config-defaults", {}),
+            }
             if not category_tasks:
                 print(f"Could not find any tasks for category {category}")
             else:
@@ -1160,6 +1210,115 @@ class PerfParser(CompareParser):
         with cache_file.open(mode="w") as f:
             json.dump(cache_data, f, indent=4)
 
+    def load_selection_history():
+        if not history_file.is_file():
+            return []
+        try:
+            with history_file.open("r") as f:
+                history = json.load(f)
+        except ValueError:
+            return []
+        return history if isinstance(history, list) else []
+
+    def save_selection(tasks, categories):
+        """Add a selection to the front of the history used by --again.
+
+        :param tasks list: The selected tasks.
+        :param categories dict: The selected categories mapped to their tasks
+            and try config defaults, empty if the tasks weren't selected
+            through categories.
+        """
+        tasks = sorted(tasks)
+        history = [
+            entry
+            for entry in PerfParser.load_selection_history()
+            if entry["tasks"] != tasks
+        ]
+        history.insert(
+            0,
+            {
+                "date": datetime.now().isoformat(" ", "seconds"),
+                "tasks": tasks,
+                "categories": categories,
+            },
+        )
+        with history_file.open("w") as f:
+            json.dump(history[:MAX_SELECTION_HISTORY], f, indent=4)
+
+    def list_selection_history():
+        history = PerfParser.load_selection_history()
+        if not history:
+            print("No perf selections found in history.")
+            return
+
+        for i, entry in enumerate(history):
+            tasks = entry["tasks"]
+            s = "" if len(tasks) == 1 else "s"
+            categories = ", ".join(entry.get("categories") or [])
+            print(f"{i}. [{entry['date']}] ({len(tasks)} task{s}) {categories}")
+            for task in tasks[:10]:
+                print(f"    {task}")
+            if len(tasks) > 10:
+                print(f"    ... and {len(tasks) - 10} more")
+
+    def get_again_selection(fzf, index, edit):
+        """Get the selection to re-run with --again from the history.
+
+        :param fzf str: Path to fzf, only used when editing the selection.
+        :param index int: Index of the selection in the history.
+        :param edit bool: Let the user adjust the selection first, through its
+            categories if it has any, and through its tasks otherwise.
+        :return tuple: The tasks, and the categories mapped to their tasks and
+            try config defaults. The tasks are empty if the selection couldn't
+            be found or nothing remains selected.
+        """
+        history = PerfParser.load_selection_history()
+        if not history:
+            print(f"No perf selections found in history: {history_file}")
+            return [], {}
+        if not 0 <= index < len(history):
+            print(
+                f"Invalid --index {index}, there are {len(history)} perf "
+                "selections in history (see --list)."
+            )
+            return [], {}
+
+        tasks = history[index]["tasks"]
+        categories = history[index].get("categories") or {}
+        if edit:
+            base_cmd = build_base_cmd(fzf, preview_script=PREVIEW_SCRIPT)
+            base_cmd[base_cmd.index("--header") + 1] = (
+                f"Select the previously selected {'categories' if categories else 'tasks'}"
+                " to run again (ctrl-a selects all)"
+            )
+            _, selected = run_fzf(base_cmd, sorted(categories or tasks))
+            if categories:
+                categories = {category: categories[category] for category in selected}
+                tasks = sorted({
+                    task
+                    for category_info in categories.values()
+                    for task in category_info["tasks"]
+                })
+            else:
+                tasks = selected
+
+        if not tasks:
+            print("No tasks selected")
+        return tasks, categories
+
+    def exceeds_max_tasks(selected_tasks, rebuild):
+        total_task_count = len(selected_tasks) * rebuild
+        if total_task_count <= MAX_PERF_TASKS:
+            return False
+        print(
+            "\n\n----------------------------------------------------------------------------------------------\n"
+            f"You have selected {total_task_count} total test runs! (selected tasks({len(selected_tasks)}) * rebuild"
+            f" count({rebuild}) \nThese tests won't be triggered as the current maximum for a single ./mach try "
+            f"perf run is {MAX_PERF_TASKS}. \nIf this was unexpected, please file a bug in Testing :: Performance."
+            "\n----------------------------------------------------------------------------------------------\n\n"
+        )
+        return True
+
     def setup_try_config(try_config_params, extra_args):
         """
         Setup the try config for a push.
@@ -1529,16 +1688,52 @@ class PerfParser(CompareParser):
         full_task_graph=True,
         **kwargs,
     ):
-        # Setup fzf
-        fzf = fzf_bootstrap(update)
-
-        if not fzf:
-            print(FZF_NOT_FOUND)
+        if kwargs.get("list_again"):
+            PerfParser.list_selection_history()
             return
+
+        again_index = kwargs.get("again_index")
+        edit_again = kwargs.get("edit_again", False)
+        again = kwargs.get("again") or again_index is not None or edit_again
+
+        # Setup fzf
+        fzf = None
+        if not again or edit_again:
+            fzf = fzf_bootstrap(update)
+            if not fzf:
+                print(FZF_NOT_FOUND)
+                return
 
         if clear_cache:
             print(f"Removing cached {cache_file} file")
             cache_file.unlink(missing_ok=True)
+
+        if again:
+            selected_tasks, selected_categories = PerfParser.get_again_selection(
+                fzf, again_index or 0, edit_again
+            )
+            if not selected_tasks:
+                return
+            if selected_categories:
+                try_config_params = PerfParser._apply_category_defaults(
+                    selected_categories,
+                    selected_categories,
+                    try_config_params,
+                    selected_tasks,
+                )
+            if PerfParser.exceeds_max_tasks(selected_tasks, rebuild):
+                return
+            return PerfParser.push_selection(
+                selected_tasks,
+                selected_categories,
+                [],
+                None,
+                try_config_params,
+                dry_run,
+                single_run,
+                push_to_vcs,
+                **kwargs,
+            )
 
         all_tasks, cache_dir = setup_tasks_for_fzf(
             not dry_run,
@@ -1573,7 +1768,7 @@ class PerfParser(CompareParser):
 
         # Perform the selection, then push to try and return the revisions
         queries = []
-        selected_categories = []
+        selected_categories = {}
         alert_summary_id = kwargs.get("alert")
         if alert_summary_id:
             alert_tasks = requests.get(
@@ -1622,20 +1817,38 @@ class PerfParser(CompareParser):
                 selected_categories, categories, try_config_params, selected_tasks
             )
 
-        total_task_count = len(selected_tasks) * rebuild
-        if total_task_count > MAX_PERF_TASKS:
-            print(
-                "\n\n----------------------------------------------------------------------------------------------\n"
-                f"You have selected {total_task_count} total test runs! (selected tasks({len(selected_tasks)}) * rebuild"
-                f" count({rebuild}) \nThese tests won't be triggered as the current maximum for a single ./mach try "
-                f"perf run is {MAX_PERF_TASKS}. \nIf this was unexpected, please file a bug in Testing :: Performance."
-                "\n----------------------------------------------------------------------------------------------\n\n"
-            )
+        if PerfParser.exceeds_max_tasks(selected_tasks, rebuild):
             return
 
         if detect_changes:
             PerfParser.inject_change_detector(base_cmd, all_tasks, selected_tasks)
 
+        if not dry_run:
+            PerfParser.save_selection(selected_tasks, selected_categories)
+
+        PerfParser.push_selection(
+            selected_tasks,
+            selected_categories,
+            queries,
+            alert_summary_id,
+            try_config_params,
+            dry_run,
+            single_run,
+            push_to_vcs,
+            **kwargs,
+        )
+
+    def push_selection(
+        selected_tasks,
+        selected_categories,
+        queries,
+        alert_summary_id,
+        try_config_params,
+        dry_run,
+        single_run,
+        push_to_vcs,
+        **kwargs,
+    ):
         PerfParser.get_majority_framework(selected_tasks)
         PerfParser.perf_push_to_try(
             selected_tasks,
