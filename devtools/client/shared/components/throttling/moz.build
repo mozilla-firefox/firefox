@@ -4,6 +4,7 @@
 
 DevToolsModules(
     "actions.js",
+    "l10n.js",
     "NetworkThrottlingMenu.js",
     "profiles.js",
     "reducer.js",

@@ -10,10 +10,7 @@ const Bps = 1 / 8;
 const KBps = K * Bps;
 const MBps = M * Bps;
 
-const { LocalizationHelper } = require("resource://devtools/shared/l10n.js");
-const L10N = new LocalizationHelper(
-  "devtools/client/locales/network-throttling.properties"
-);
+const L10N = require("resource://devtools/client/shared/components/throttling/l10n.js");
 
 /**
  * Predefined network throttling profiles.
@@ -31,35 +28,33 @@ class ThrottlingProfile {
   get description() {
     const download = this.#toDescriptionData(this.download);
     const upload = this.#toDescriptionData(this.upload);
-    return L10N.getFormatStr(
-      "throttling.profile.description",
-      download.value,
-      download.unit,
-      upload.value,
-      upload.unit,
-      this.latency
-    );
+    return L10N.getStr("network-throttling-profile-description", {
+      downloadValue: download.value,
+      downloadUnit: download.unit,
+      uploadValue: upload.value,
+      uploadUnit: upload.unit,
+      latency: String(this.latency),
+    });
   }
 
   get menuItemLabel() {
     const download = this.#toDescriptionData(this.download);
     const upload = this.#toDescriptionData(this.upload);
-    return L10N.getFormatStr(
-      "throttling.profile.label",
-      this.id,
-      download.value,
-      download.unit,
-      upload.value,
-      upload.unit,
-      this.latency
-    );
+    return L10N.getStr("network-throttling-profile-label", {
+      name: this.id,
+      downloadValue: download.value,
+      downloadUnit: download.unit,
+      uploadValue: upload.value,
+      uploadUnit: upload.unit,
+      latency: String(this.latency),
+    });
   }
 
   #toDescriptionData(val) {
     if (val % MBps === 0) {
-      return { value: val / MBps, unit: "Mbps" };
+      return { value: String(val / MBps), unit: "Mbps" };
     }
-    return { value: val / KBps, unit: "Kbps" };
+    return { value: String(val / KBps), unit: "Kbps" };
   }
 }
 

@@ -15,12 +15,9 @@ const throttlingProfiles = require("resource://devtools/client/shared/components
 const Types = require("resource://devtools/client/shared/components/throttling/types.js");
 
 // Localization
-const { LocalizationHelper } = require("resource://devtools/shared/l10n.js");
-const L10N = new LocalizationHelper(
-  "devtools/client/locales/network-throttling.properties"
-);
-const NO_THROTTLING_LABEL = L10N.getStr("responsive.noThrottling");
-const OFFLINE_LABEL = L10N.getStr("responsive.offline");
+const L10N = require("resource://devtools/client/shared/components/throttling/l10n.js");
+const NO_THROTTLING_LABEL = L10N.getStr("network-throttling-no-throttling");
+const OFFLINE_LABEL = L10N.getStr("network-throttling-offline");
 
 loader.lazyGetter(this, "MenuItem", () => {
   const menuItemClass = require("resource://devtools/client/shared/components/menu/MenuItem.js");
