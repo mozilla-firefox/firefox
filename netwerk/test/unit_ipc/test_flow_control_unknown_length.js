@@ -13,9 +13,45 @@ const { HttpServer } = ChromeUtils.importESModule(
  */
 
 const CHUNK_SIZE = 64 * 1024;
-const CHUNK_COUNT = 64;
+const CHUNK_COUNT = 32;
 
 let httpserver;
+let signalFile;
+
+// Counts the bytes the parent channel delivers to HttpChannelParent, and
+// creates signalFile once a full send window has gone to the child. With flow
+// control the parent has suspended the channel by then.
+const responseObserver = {
+  observe(subject) {
+    let channel = subject.QueryInterface(Ci.nsIHttpChannel);
+    if (!channel.URI.spec.endsWith("/stream")) {
+      return;
+    }
+    Services.obs.removeObserver(responseObserver, "http-on-examine-response");
+    let windowBytes =
+      Services.prefs.getIntPref("network.http.send_window_size") * 1024;
+    let received = 0;
+    let originalListener;
+    originalListener = channel
+      .QueryInterface(Ci.nsITraceableChannel)
+      .setNewListener({
+        QueryInterface: ChromeUtils.generateQI(["nsIStreamListener"]),
+        onStartRequest(request) {
+          originalListener.onStartRequest(request);
+        },
+        onDataAvailable(request, stream, offset, count) {
+          originalListener.onDataAvailable(request, stream, offset, count);
+          received += count;
+          if (received >= windowBytes && !signalFile.exists()) {
+            signalFile.create(Ci.nsIFile.NORMAL_FILE_TYPE, 0o644);
+          }
+        },
+        onStopRequest(request, status) {
+          originalListener.onStopRequest(request, status);
+        },
+      });
+  },
+};
 
 function handler(metadata, response) {
   response.setStatusLine(metadata.httpVersion, 200, "OK");
@@ -30,13 +66,16 @@ function handler(metadata, response) {
 }
 
 function run_test() {
-  do_get_profile();
+  signalFile = do_get_profile();
+  signalFile.append("flow_control_signal");
   Services.fog.initializeFOG();
   Services.fog.testResetFOG();
 
   httpserver = new HttpServer();
   httpserver.registerPathHandler("/stream", handler);
   httpserver.start(-1);
+
+  Services.obs.addObserver(responseObserver, "http-on-examine-response");
 
   run_test_in_child("child_flow_control_unknown_length.js", () => {
     do_await_remote_message("done").then(bytes => {
@@ -52,8 +91,9 @@ function run_test() {
       );
       sendCommand("finish();", () => httpserver.stop(do_test_finished));
     });
+    let uri = `http://localhost:${httpserver.identity.primaryPort}/stream`;
     sendCommand(
-      `makeRequest("http://localhost:${httpserver.identity.primaryPort}/stream");`
+      `makeRequest(${JSON.stringify(uri)}, ${JSON.stringify(signalFile.path)});`
     );
   });
 }
