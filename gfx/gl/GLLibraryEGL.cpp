@@ -44,6 +44,15 @@
 #  include <gdk/gdk.h>
 #endif  // MOZ_WAYLAND
 
+#ifdef MOZ_WIDGET_ANDROID
+#  include <sys/system_properties.h>
+
+#  include "mozilla/jni/Utils.h"
+#  include "nsIFile.h"
+#  include "nsXPCOM.h"
+#  include "nsXULAppAPI.h"
+#endif
+
 #include <mutex>  // for call_once
 
 namespace mozilla {
@@ -954,6 +963,89 @@ static void MarkExtensions(const char* rawExtString, bool shouldDumpExts,
 
 // -
 
+#ifdef MOZ_WIDGET_ANDROID
+// Samsung's Android 14 Vulkan driver keeps its pipeline cache under
+// $ANDROID_DATA/data/<process name>/cache, which doesn't exist for our GPU
+// process. Redirect ANDROID_DATA while eglInitialize() loads the driver.
+class MOZ_RAII AutoSamsungShaderCacheWorkaround final {
+ public:
+  AutoSamsungShaderCacheWorkaround() {
+    if (!XRE_IsGPUProcess()) {
+      return;
+    }
+    if (jni::GetAPIVersion() != 34) {
+      return;
+    }
+    char vulkanHw[PROP_VALUE_MAX] = {};
+    __system_property_get("ro.hardware.vulkan", vulkanHw);
+    if (strcmp(vulkanHw, "samsung") != 0) {
+      return;
+    }
+
+    // The driver reads the name from /proc/self/cmdline (up to 255 bytes, or
+    // /proc/self/comm if 10 or fewer). Only a ":"-suffixed name misses the
+    // app's real cache directory.
+    char processName[256] = {};
+    if (FILE* f = fopen("/proc/self/cmdline", "r")) {
+      fread(processName, 1, sizeof(processName) - 1, f);
+      fclose(f);
+    }
+    if (strlen(processName) <= 10 || !strchr(processName, ':')) {
+      return;
+    }
+
+    const char* cacheDirectory = getenv("CACHE_DIRECTORY");
+    if (!cacheDirectory || !*cacheDirectory) {
+      return;
+    }
+    const nsPrintfCString base("%s/scpc", cacheDirectory);
+
+    const nsPrintfCString cacheDir("%s/data/%s/cache", base.get(), processName);
+    nsCOMPtr<nsIFile> dir;
+    if (NS_FAILED(NS_NewNativeLocalFile(cacheDir, getter_AddRefs(dir)))) {
+      return;
+    }
+    const nsresult rv = dir->Create(nsIFile::DIRECTORY_TYPE, 0700);
+    if (NS_FAILED(rv) && rv != NS_ERROR_FILE_ALREADY_EXISTS) {
+      return;
+    }
+
+    // We use putenv() rather than setenv() because putenv() swaps the environ
+    // pointer in one store, whereas bionic's setenv() may overwrite the
+    // existing entry in place while other threads read it. putenv() takes the
+    // full "ANDROID_DATA=..." string, which is never freed as other threads may
+    // still hold it after we restore.
+    static char* const sOverrideEntry = [&]() -> char* {
+      char* entry;
+      return asprintf(&entry, "ANDROID_DATA=%s", base.get()) >= 0 ? entry
+                                                                  : nullptr;
+    }();
+    if (!sOverrideEntry) {
+      return;
+    }
+
+    // getenv() returns a pointer to the value within the "ANDROID_DATA=..."
+    // environ entry. Step back over the "ANDROID_DATA=" prefix to recover the
+    // entry itself, which we pass to putenv() on destruction to restore it.
+    const char* androidData = getenv("ANDROID_DATA");
+    if (!androidData) {
+      return;
+    }
+    mOldEntry = Some(const_cast<char*>(androidData) - strlen("ANDROID_DATA="));
+    putenv(sOverrideEntry);
+  }
+
+  ~AutoSamsungShaderCacheWorkaround() {
+    if (mOldEntry) {
+      putenv(*mOldEntry);
+    }
+  }
+
+ private:
+  Maybe<char*> mOldEntry;
+};
+#endif
+
 // static
 std::shared_ptr<EglDisplay> EglDisplay::Create(
     GLLibraryEGL& lib, const EGLDisplay display, const bool isWarp,
@@ -969,8 +1061,13 @@ std::shared_ptr<EglDisplay> EglDisplay::Create(
     }
   }
 
-  if (!lib.fInitialize(display, nullptr, nullptr)) {
-    return nullptr;
+  {
+#ifdef MOZ_WIDGET_ANDROID
+    AutoSamsungShaderCacheWorkaround samsungShaderCacheWorkaround;
+#endif
+    if (!lib.fInitialize(display, nullptr, nullptr)) {
+      return nullptr;
+    }
   }
 
   static std::once_flag sMesaLeakFlag;
