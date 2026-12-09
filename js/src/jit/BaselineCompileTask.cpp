@@ -133,8 +133,8 @@ void js::AttachFinishedBaselineCompilations(JSContext* cx,
       HelperThreadState().remove(finished, &i);
       rt->jitRuntime()->numFinishedOffThreadTasksRef(lock)--;
       {
+        AutoUnlockHelperThreadState unlock(lock);
         if (!task->failed()) {
-          AutoUnlockHelperThreadState unlock(lock);
           task->finishOnMainThread(cx);
         }
         BaselineCompileTask::FinishOffThreadTask(task);
