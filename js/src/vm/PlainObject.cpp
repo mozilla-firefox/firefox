@@ -185,31 +185,40 @@ SharedShape* js::NewPlainObjectWithPropsCache::lookup(
 
 enum class KeysKind { UniqueNames, Unknown };
 
-template <KeysKind Kind>
+template <KeysKind Kind, PlainObjectProto Proto>
 static PlainObject* NewPlainObjectWithProperties(
     JSContext* cx, Handle<IdValueVector> properties,
     const NewObjectOptions& options) {
-  auto& cache = cx->realm()->newPlainObjectWithPropsCache;
+  // The cache only holds objects with %Object.prototype% as prototype.
+  if constexpr (Proto == PlainObjectProto::ObjectPrototype) {
+    auto& cache = cx->realm()->newPlainObjectWithPropsCache;
 
-  // If we recently created an object with these properties, we can use that
-  // Shape directly.
-  if (SharedShape* shape = cache.lookup(properties)) {
-    Rooted<SharedShape*> shapeRoot(cx, shape);
-    PlainObject* obj =
-        PlainObject::createWithShape(cx, shapeRoot, options.newKind);
-    if (!obj) {
-      return nullptr;
+    // If we recently created an object with these properties, we can use that
+    // Shape directly.
+    if (SharedShape* shape = cache.lookup(properties)) {
+      Rooted<SharedShape*> shapeRoot(cx, shape);
+      PlainObject* obj =
+          PlainObject::createWithShape(cx, shapeRoot, options.newKind);
+      if (!obj) {
+        return nullptr;
+      }
+      MOZ_ASSERT(obj->slotSpan() == properties.length());
+      for (size_t i = 0; i < properties.length(); i++) {
+        obj->initSlot(i, properties[i].get().value);
+      }
+      return obj;
     }
-    MOZ_ASSERT(obj->slotSpan() == properties.length());
-    for (size_t i = 0; i < properties.length(); i++) {
-      obj->initSlot(i, properties[i].get().value);
-    }
-    return obj;
   }
 
   gc::AllocKind allocKind = gc::GetGCObjectKind(properties.length());
-  Rooted<PlainObject*> obj(cx, NewPlainObject(cx, {.newKind = options.newKind,
-                                                   .allocKind = allocKind}));
+  NewObjectOptions newOptions = {.newKind = options.newKind,
+                                 .allocKind = allocKind};
+  Rooted<PlainObject*> obj(cx);
+  if constexpr (Proto == PlainObjectProto::Null) {
+    obj = NewPlainObjectWithProto(cx, nullptr, newOptions);
+  } else {
+    obj = NewPlainObject(cx, newOptions);
+  }
   if (!obj) {
     return nullptr;
   }
@@ -259,10 +268,12 @@ static PlainObject* NewPlainObjectWithProperties(
     }
   }
 
-  if (canCache && !obj->inDictionaryMode()) {
-    MOZ_ASSERT(obj->getDenseInitializedLength() == 0);
-    MOZ_ASSERT(obj->slotSpan() == properties.length());
-    cache.add(obj->sharedShape());
+  if constexpr (Proto == PlainObjectProto::ObjectPrototype) {
+    if (canCache && !obj->inDictionaryMode()) {
+      MOZ_ASSERT(obj->getDenseInitializedLength() == 0);
+      MOZ_ASSERT(obj->slotSpan() == properties.length());
+      cx->realm()->newPlainObjectWithPropsCache.add(obj->sharedShape());
+    }
   }
 
   return obj;
@@ -271,13 +282,20 @@ static PlainObject* NewPlainObjectWithProperties(
 PlainObject* js::NewPlainObjectWithUniqueNames(
     JSContext* cx, Handle<IdValueVector> properties,
     const NewObjectOptions& options) {
-  return NewPlainObjectWithProperties<KeysKind::UniqueNames>(cx, properties,
-                                                             options);
+  return NewPlainObjectWithProperties<KeysKind::UniqueNames,
+                                      PlainObjectProto::ObjectPrototype>(
+      cx, properties, options);
 }
 
 PlainObject* js::NewPlainObjectWithMaybeDuplicateKeys(
     JSContext* cx, Handle<IdValueVector> properties,
-    const NewObjectOptions& options) {
-  return NewPlainObjectWithProperties<KeysKind::Unknown>(cx, properties,
-                                                         options);
+    const NewObjectOptions& options, PlainObjectProto proto) {
+  if (proto == PlainObjectProto::Null) {
+    return NewPlainObjectWithProperties<KeysKind::Unknown,
+                                        PlainObjectProto::Null>(cx, properties,
+                                                                options);
+  }
+  return NewPlainObjectWithProperties<KeysKind::Unknown,
+                                      PlainObjectProto::ObjectPrototype>(
+      cx, properties, options);
 }

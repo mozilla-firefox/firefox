@@ -40,6 +40,7 @@
 #include "vm/ErrorReporting.h"   // ReportCompileErrorLatin1, ErrorMetadata
 #include "vm/JSAtomUtils.h"      // AtomizeChars
 #include "vm/JSContext.h"        // JSContext
+#include "vm/JSObject.h"         // FreezeObject
 #include "vm/PlainObject.h"  // NewPlainObjectWithMaybeDuplicateKeys, NewPlainObjectWithProto
 #include "vm/Realm.h"  // JS::Realm
 #include "vm/StringType.h"  // JSString, JSAtom, JSLinearString, NewStringCopyN, NameToId
@@ -646,6 +647,7 @@ JSONFullParseHandlerAnyChar::JSONFullParseHandlerAnyChar(
     : cx(other.cx),
       v(other.v),
       parseType(other.parseType),
+      options(other.options),
       gcHeap(cx, 1),
       freeElements(std::move(other.freeElements)),
       freeProperties(std::move(other.freeProperties)) {}
@@ -720,15 +722,25 @@ inline bool JSONFullParseHandlerAnyChar::finishObject(
   if (gcHeap == gc::Heap::Tenured) {
     newKind = TenuredObject;
   }
+  PlainObjectProto proto = options.nullPrototypeObjects
+                               ? PlainObjectProto::Null
+                               : PlainObjectProto::ObjectPrototype;
   // properties is traced in the parser; see JSONParser<CharT>::trace()
   JSObject* obj = NewPlainObjectWithMaybeDuplicateKeys(
       cx, Handle<IdValueVector>::fromMarkedLocation(properties),
-      {.newKind = newKind});
+      {.newKind = newKind}, proto);
   if (!obj) {
     return false;
   }
 
   vp.setObject(*obj);
+  if (options.freeze) {
+    Rooted<JSObject*> rootedObj(cx, obj);
+    if (!FreezeObject(cx, rootedObj)) {
+      return false;
+    }
+  }
+
   if (!freeProperties.append(properties)) {
     return false;
   }
@@ -778,6 +790,13 @@ inline bool JSONFullParseHandlerAnyChar::finishArray(
   }
 
   vp.setObject(*obj);
+  if (options.freeze) {
+    Rooted<JSObject*> rootedObj(cx, obj);
+    if (!FreezeObject(cx, rootedObj)) {
+      return false;
+    }
+  }
+
   if (!freeElements.append(elements)) {
     return false;
   }

@@ -10302,6 +10302,13 @@
   mirror: always
   set_spidermonkey_pref: startup
   fuzzing_safe: false
+
+  # Experimental support for the JSON.parse options argument in JavaScript.
+- name: javascript.options.experimental.json_parse_options
+  type: bool
+  value: false
+  mirror: always
+  set_spidermonkey_pref: startup
 #endif  // NIGHTLY_BUILD
 
   # Experimental support for RegExp Buffer Boundaries in JavaScript.

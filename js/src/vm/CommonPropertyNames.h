@@ -183,6 +183,7 @@
   MACRO_(fractionalSecond, "fractionalSecond")                                 \
   MACRO_(fractionalSecondDigits, "fractionalSecondDigits")                     \
   MACRO_(frame, "frame")                                                       \
+  MACRO_(freeze, "freeze")                                                     \
   MACRO_(from, "from")                                                         \
   MACRO_(fromBase64, "fromBase64")                                             \
   MACRO_(fromHex, "fromHex")                                                   \
@@ -356,6 +357,7 @@
   MACRO_(notes, "notes")                                                       \
   MACRO_(Now, "Now")                                                           \
   MACRO_(null, "null")                                                         \
+  MACRO_(nullPrototypeObjects, "nullPrototypeObjects")                         \
   MACRO_(numberingSystem, "numberingSystem")                                   \
   MACRO_(numeric, "numeric")                                                   \
   MACRO_(object_Arguments_, "[object Arguments]")                              \

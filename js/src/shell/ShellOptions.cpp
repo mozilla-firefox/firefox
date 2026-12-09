@@ -639,6 +639,8 @@ bool shell::InitOptionParser() {
                               "Enable Iterator Chunking") ||
       !gOptions.addBoolOption('\0', "enable-iterator-join",
                               "Enable Iterator.join") ||
+      !gOptions.addBoolOption('\0', "enable-json-parse-options",
+                              "Enable the JSON.parse options argument") ||
       !gOptions.addBoolOption('\0', "enable-iterator-includes",
                               "Enable Iterator.prototype.includes") ||
       !gOptions.addBoolOption('\0', "enable-intl-locale-info",
@@ -993,6 +995,9 @@ bool shell::SetGlobalOptionsPreJSInit() {
   }
   if (gOptions.getBoolOption("enable-promise-allkeyed")) {
     JS::Prefs::setAtStartup_experimental_promise_allkeyed(true);
+  }
+  if (gOptions.getBoolOption("enable-json-parse-options")) {
+    JS::Prefs::setAtStartup_experimental_json_parse_options(true);
   }
   if (gOptions.getBoolOption("enable-error-stack-trace-limit")) {
     JS::Prefs::setAtStartup_experimental_error_stack_trace_limit(true);

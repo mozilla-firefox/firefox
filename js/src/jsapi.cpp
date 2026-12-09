@@ -3893,7 +3893,7 @@ JS_PUBLIC_API bool JS_ParseJSON(JSContext* cx, const char16_t* chars,
   AssertHeapIsIdle();
   CHECK_THREAD(cx);
   return ParseJSONWithReviver(cx, mozilla::Range<const char16_t>(chars, len),
-                              NullHandleValue, vp);
+                              NullHandleValue, JSONParseOptions(), vp);
 }
 
 JS_PUBLIC_API bool JS_ParseJSON(JSContext* cx, HandleString str,
@@ -3906,7 +3906,7 @@ JS_PUBLIC_API bool JS_ParseJSON(JSContext* cx, const Latin1Char* chars,
   AssertHeapIsIdle();
   CHECK_THREAD(cx);
   return ParseJSONWithReviver(cx, mozilla::Range<const Latin1Char>(chars, len),
-                              NullHandleValue, vp);
+                              NullHandleValue, JSONParseOptions(), vp);
 }
 
 JS_PUBLIC_API bool JS_ParseJSONWithReviver(JSContext* cx, const char16_t* chars,
@@ -3915,7 +3915,7 @@ JS_PUBLIC_API bool JS_ParseJSONWithReviver(JSContext* cx, const char16_t* chars,
   AssertHeapIsIdle();
   CHECK_THREAD(cx);
   return ParseJSONWithReviver(cx, mozilla::Range<const char16_t>(chars, len),
-                              reviver, vp);
+                              reviver, JSONParseOptions(), vp);
 }
 
 JS_PUBLIC_API bool JS_ParseJSONWithReviver(JSContext* cx, HandleString str,
@@ -3931,9 +3931,10 @@ JS_PUBLIC_API bool JS_ParseJSONWithReviver(JSContext* cx, HandleString str,
   }
 
   return stableChars.isLatin1()
-             ? ParseJSONWithReviver(cx, stableChars.latin1Range(), reviver, vp)
+             ? ParseJSONWithReviver(cx, stableChars.latin1Range(), reviver,
+                                    JSONParseOptions(), vp)
              : ParseJSONWithReviver(cx, stableChars.twoByteRange(), reviver,
-                                    vp);
+                                    JSONParseOptions(), vp);
 }
 
 /************************************************************************/
