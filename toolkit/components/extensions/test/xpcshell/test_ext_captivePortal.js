@@ -33,7 +33,11 @@ httpserver.registerPathHandler("/captive.txt", (request, response) => {
 });
 
 registerCleanupFunction(() => {
-  Services.prefs.clearUserPref(PREF_CAPTIVE_ENABLED);
+  // The service is enabled by default with firefox-appdir = "browser". Stop it,
+  // as otherwise it keeps polling the portal we left it locked in, at the
+  // default non-local URL once PREF_CAPTIVE_ENDPOINT is cleared.
+  Services.prefs.setBoolPref(PREF_CAPTIVE_ENABLED, false);
+
   Services.prefs.clearUserPref(PREF_CAPTIVE_TESTMODE);
   Services.prefs.clearUserPref(PREF_CAPTIVE_ENDPOINT);
   Services.prefs.clearUserPref(PREF_CAPTIVE_CANONICAL_CONTENT);
