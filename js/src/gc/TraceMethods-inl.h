@@ -59,7 +59,8 @@ void js::gc::MarkingTracerT<opts>::eagerlyMarkChildren(Shape* shape) {
   BaseShape* base = shape->headerPtrForTracing();
   markAndTraverseEdge(shape, base);
 
-  if (shape->isNative()) {
+  bool isNative = shape->immutableFlagsForTracing() & Shape::IS_NATIVE_BIT;
+  if (isNative) {
     if (PropMap* map = shape->asNative().propMap_.getForTracing()) {
       markAndTraverseEdge(shape, map);
     }

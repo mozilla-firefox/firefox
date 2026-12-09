@@ -934,7 +934,10 @@ bool MarkingTracerT<opts>::onEdge(T** thingp, const char* name) {
 template <uint32_t opts>
 JSTracer::TraceBufferResult MarkingTracerT<opts>::onBufferEdge(
     void** bufferp, const char* name) {
-  return BufferAllocator::MarkBuffer(this, bufferp, name);
+  auto result = BufferAllocator::MarkBuffer(this, bufferp, name);
+  // Initialization fence for subsequent marking of buffer contents.
+  MemoryAcquireFence<opts>(this->runtime());
+  return result;
 }
 
 #define INSTANTIATE_ONEDGE_METHOD(name, type, _1, _2)                 \
@@ -1790,6 +1793,8 @@ inline bool MarkingTracerT<opts>::processMarkStackTop(SliceBudget& budget) {
 
       case SlotsOrElementsKind::Elements: {
         base = nobj->elements_.getForTracing();
+        // Elements header initialization fence.
+        MemoryAcquireFence<opts>(this->runtime());
         end = ObjectElements::fromElements(base)
                   ->initializedLength.getForTracing();
         break;
