@@ -358,7 +358,6 @@ class GeckoInstance:
     def profile_args(self):
         args = {"preferences": deepcopy(self.required_prefs)}
         args["preferences"]["marionette.port"] = self.marionette_port
-        args["preferences"]["marionette.defaultPrefs.port"] = self.marionette_port
 
         if self.prefs:
             args["preferences"].update(self.prefs)

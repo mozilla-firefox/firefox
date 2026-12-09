@@ -29,7 +29,6 @@ class ArchiveNotFound(Exception):
 
 DEFAULT_PREFS = {
     "focusmanager.testmode": True,
-    "marionette.defaultPrefs.port": 2828,
     "marionette.port": 2828,
     "remote.log.level": "Trace",
     "marionette.log.truncate": False,
