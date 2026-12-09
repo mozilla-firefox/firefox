@@ -323,7 +323,7 @@ class TestOption(unittest.TestCase):
         # For usability reasons, we raise TypeError when attempting to compare
         # against a non-tuple.
         with self.assertRaisesRegex(TypeError, "cannot compare a"):
-            val == "foo"
+            self.assertEqual(val, "foo")
 
         # But we allow empty option values to compare otherwise we can't
         # easily compare value-less types like PositiveOptionValue and
