@@ -6,6 +6,7 @@
 
 #include "WrPathRecorder.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "mozilla/AppUnits.h"
@@ -88,7 +89,7 @@ void WrPathRecorder::Transform(const gfx::Matrix& aTransform) {
   }
 }
 
-wr::LayoutRect WrPathRecorder::ClipRect() const {
+wr::LayoutRect WrPathRecorder::ClipRect(float aOutset) const {
   // Path clips are positioned by a rect that also clips their content.
   // Inflate it so that it does not clip the path's anti-aliasing.
   // WebRender stores the origin of the rect in app units, so it is aligned to
@@ -98,9 +99,20 @@ wr::LayoutRect WrPathRecorder::ClipRect() const {
     const float auPerPx = float(AppUnitsPerCSSPixel());
     return std::floor(aValue * auPerPx) / auPerPx;
   };
+  const float outset = aOutset + 1.0f;
   return wr::LayoutRect{
-      wr::LayoutPoint{alignDown(mMin.x - 1.0f), alignDown(mMin.y - 1.0f)},
-      wr::LayoutPoint{mMax.x + 1.0f, mMax.y + 1.0f}};
+      wr::LayoutPoint{alignDown(mMin.x - outset), alignDown(mMin.y - outset)},
+      wr::LayoutPoint{mMax.x + outset, mMax.y + outset}};
+}
+
+wr::LayoutRect WrPathRecorder::MakeRelativeTo(const wr::LayoutRect& aRect) {
+  const gfx::Point origin(aRect.min.x, aRect.min.y);
+  for (auto& point : mPoints) {
+    point.x -= origin.x;
+    point.y -= origin.y;
+  }
+  return wr::LayoutRect{wr::LayoutPoint{mMin.x - origin.x, mMin.y - origin.y},
+                        wr::LayoutPoint{mMax.x - origin.x, mMax.y - origin.y}};
 }
 
 wr::WrClipId WrPathRecorder::DefineClip(wr::DisplayListBuilder& aBuilder,
@@ -111,16 +123,36 @@ wr::WrClipId WrPathRecorder::DefineClip(wr::DisplayListBuilder& aBuilder,
   }
 
   const wr::LayoutRect rect = ClipRect();
-  const gfx::Point origin(rect.min.x, rect.min.y);
-  for (auto& point : mPoints) {
-    point.x -= origin.x;
-    point.y -= origin.y;
-  }
-  const wr::LayoutRect aabb{
-      wr::LayoutPoint{mMin.x - origin.x, mMin.y - origin.y},
-      wr::LayoutPoint{mMax.x - origin.x, mMax.y - origin.y}};
-
+  const wr::LayoutRect aabb = MakeRelativeTo(rect);
   return aBuilder.DefinePathClip(mCommands, mPoints, aabb, rect, aFillRule);
+}
+
+Maybe<WrPathRecorder::StrokeClip> WrPathRecorder::DefineStrokeClip(
+    wr::DisplayListBuilder& aBuilder, const wr::StrokeStyle& aStyle) {
+  MOZ_ASSERT(!mInSubPath, "Finish() must be called first");
+  if (IsEmptyOrNonFinite() || !(aStyle.width > 0.0f) ||
+      !std::isfinite(aStyle.width)) {
+    return Nothing();
+  }
+
+  // How far the stroke can reach past the points: half of the width, scaled
+  // by the miter limit for miter joins, and by sqrt(2) for the corners of
+  // square caps.
+  float reach = 1.0f;
+  if (aStyle.line_join == wr::LineJoin::Miter ||
+      aStyle.line_join == wr::LineJoin::MiterClip) {
+    reach = std::max(reach, aStyle.miter_limit);
+  }
+  if (aStyle.line_cap == wr::LineCap::Square) {
+    reach = std::max(reach, std::sqrt(2.0f));
+  }
+
+  StrokeClip clip;
+  clip.mRect = ClipRect(aStyle.width * 0.5f * reach);
+  const wr::LayoutRect aabb = MakeRelativeTo(clip.mRect);
+  clip.mClipId =
+      aBuilder.DefineStrokeClip(mCommands, mPoints, aabb, clip.mRect, aStyle);
+  return Some(clip);
 }
 
 void WrPathRecorder::BeginSubPath(const gfx::Point& aPoint) {

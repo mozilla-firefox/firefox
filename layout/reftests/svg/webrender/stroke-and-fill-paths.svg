@@ -1,0 +1,29 @@
+<!-- Any copyright is dedicated to the Public Domain.
+     http://creativecommons.org/publicdomain/zero/1.0/ -->
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400">
+  <title>Paths with both a fill and a solid color stroke</title>
+  <defs>
+    <linearGradient id="g" x1="0" x2="1">
+      <stop offset="0" stop-color="orange"/>
+      <stop offset="1" stop-color="purple"/>
+    </linearGradient>
+  </defs>
+  <!-- fill and stroke, in both paint orders -->
+  <path d="M 20 100 L 70 20 L 120 100 Z" fill="yellow" stroke="blue" stroke-width="10"/>
+  <path d="M 160 100 L 210 20 L 260 100 Z" fill="yellow" stroke="blue" stroke-width="10" paint-order="stroke"/>
+  <!-- a polyline only setting a stroke still has the default black fill -->
+  <polyline points="300,100 340,20 380,100 420,20" stroke="green" stroke-width="6" stroke-linejoin="round"/>
+  <!-- even-odd fill with a stroke -->
+  <path d="M 450 20 h 100 v 80 h -100 z M 470 40 h 60 v 40 h -60 z" fill="teal" fill-rule="evenodd" stroke="maroon" stroke-width="4"/>
+  <!-- semi-transparent fill and stroke, and element opacity -->
+  <path d="M 20 140 C 60 120 100 220 140 200 L 140 240 L 20 240 Z" fill="red" fill-opacity="0.5" stroke="black" stroke-width="8" stroke-opacity="0.5"/>
+  <path d="M 160 140 C 200 120 240 220 280 200 L 280 240 L 160 240 Z" fill="red" stroke="black" stroke-width="8" opacity="0.5"/>
+  <!-- gradient fill with a stroke -->
+  <polygon points="300,140 420,160 400,240 320,230" fill="url(#g)" stroke="navy" stroke-width="6"/>
+  <!-- rotated -->
+  <g transform="translate(500 200) rotate(20)">
+    <path d="M -40 -30 L 40 -30 L 20 30 L -40 30 Z" fill="pink" stroke="purple" stroke-width="6" stroke-linejoin="bevel"/>
+  </g>
+  <!-- a line with the default fill only paints its stroke -->
+  <line x1="20" y1="300" x2="200" y2="360" stroke="navy" stroke-width="10" stroke-linecap="round"/>
+</svg>

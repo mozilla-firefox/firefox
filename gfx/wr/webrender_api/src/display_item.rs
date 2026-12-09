@@ -2358,6 +2358,7 @@ impl From<FillRule> for u8 {
 /// End cap as defined by the SVG specification.
 ///
 /// See: <https://svgwg.org/specs/strokes/#StrokeLinecapProperty>
+#[repr(u8)]
 #[derive(Clone, Copy, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize, Eq, Hash)]
 pub enum LineCap {
     /// The stroke for each sub-path does not extend beyond its two endpoints.
@@ -2380,6 +2381,7 @@ pub enum LineCap {
 /// Line join as defined by the SVG specification.
 ///
 /// See: <https://svgwg.org/specs/strokes/#StrokeLinejoinProperty>
+#[repr(u8)]
 #[derive(Clone, Copy, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize, Eq, Hash)]
 pub enum LineJoin {
     /// A sharp corner is to be used to join path segments.
@@ -2400,6 +2402,7 @@ pub enum LineJoin {
 ///
 /// Equality and hashing compare the floats bit for bit, so that the style can
 /// be part of an interning key.
+#[repr(C)]
 #[derive(Clone, Copy, Debug, Deserialize, MallocSizeOf, Serialize)]
 pub struct StrokeStyle {
     pub width: f32,
