@@ -2719,33 +2719,6 @@ bool VideoFrame::Format::IsValidSize(const gfx::IntSize& aSize) const {
   return false;
 }
 
-Result<size_t, MediaResult> VideoFrame::Format::ByteCount(
-    const gfx::IntSize& aSize) const {
-  MOZ_ASSERT(IsValidSize(aSize));
-
-  CheckedInt<size_t> bytes;
-
-  for (const Format::Plane& p : Planes()) {
-    const gfx::IntSize factor = SampleSize(p);
-
-    gfx::IntSize planeSize{aSize.Width() / factor.Width(),
-                           aSize.Height() / factor.Height()};
-
-    CheckedInt<size_t> planeBytes(planeSize.Width());
-    planeBytes *= planeSize.Height();
-    planeBytes *= SampleBytes(p);
-
-    bytes += planeBytes;
-  }
-
-  if (!bytes.isValid()) {
-    return Err(MediaResult(NS_ERROR_DOM_MEDIA_OVERFLOW_ERR,
-                           "VideoFrame buffer size overflow"_ns));
-  }
-
-  return bytes.value();
-}
-
 bool VideoFrame::Format::IsYUV() const { return IsYUVFormat(mFormat); }
 
 /*

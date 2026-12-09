@@ -1,6 +1,6 @@
 <script>
 document.addEventListener("DOMContentLoaded", () => {
-  // Test ByteCount overflow - NO try/catch so crash propagates
+  // Test buffer size overflow - NO try/catch so crash propagates
   const frame = new VideoFrame(new Uint8Array(64), {
     format: "RGBA",
     codedWidth: 2147483647,
