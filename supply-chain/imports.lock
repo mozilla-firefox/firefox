@@ -64,6 +64,13 @@ user-id = 106639
 user-login = "afranchuk"
 user-name = "Alex Franchuk"
 
+[[publisher.canonical_json]]
+version = "0.7.0"
+when = "2026-04-28"
+user-id = 97694
+user-login = "leplatrem"
+user-name = "Mathieu Leplatre"
+
 [[publisher.cc]]
 version = "1.0.89"
 when = "2024-03-04"
