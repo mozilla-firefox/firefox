@@ -138,8 +138,7 @@ export class SmartWindowDigestForm extends MozLitElement {
     this.frequency = schedule.type ?? DIGEST_SCHEDULE_TYPE.DAILY;
     this.weekday = schedule.weekday ?? new Date().getDay();
     this.hour = schedule.hour ?? DEFAULT_HOUR;
-    // Not saved yet: DigestStore gets a length field in bug 2085182.
-    this.length = DIGEST_LENGTH.STANDARD;
+    this.length = digest.length ?? DIGEST_LENGTH.STANDARD;
     this.fieldErrors = { description: null, sources: null };
     this.saving = false;
   }
@@ -362,6 +361,7 @@ export class SmartWindowDigestForm extends MozLitElement {
       description: this.description.trim(),
       domains: this.domains,
       schedule: this.#buildSchedule(),
+      length: this.length,
     };
     this.saving = true;
     try {

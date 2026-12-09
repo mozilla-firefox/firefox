@@ -6,9 +6,10 @@
 const { DigestStore, DigestStoreImpl } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/memories/digests/DigestStore.sys.mjs"
 );
-const { DIGEST_STATUS, DIGEST_SCHEDULE_TYPE } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs"
-);
+const { DIGEST_LENGTH, DIGEST_STATUS, DIGEST_SCHEDULE_TYPE } =
+  ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs"
+  );
 
 const { MEMORY_FILTER_COMPARATOR } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/memories/MemoryStoreConstants.sys.mjs"
@@ -80,6 +81,7 @@ describe("DigestStore", () => {
         id: "all-null",
         ai_tab_slug: null,
         schedule: null,
+        length: null,
         last_run_time: null,
         last_read_time: null,
         next_run_time: null,
@@ -87,6 +89,7 @@ describe("DigestStore", () => {
       const allSet = makeDigest({
         id: "all-set",
         ai_tab_slug: "lisbon-news",
+        length: DIGEST_LENGTH.SHORT,
         last_run_time: 2000,
         last_read_time: 2500,
         next_run_time: 3000,
@@ -99,7 +102,22 @@ describe("DigestStore", () => {
       Assert.deepEqual(
         await store.getDigests(),
         [allNull, allSet],
-        "ai_tab_slug, schedule, last_run_time, last_read_time, and next_run_time load unchanged whether null or set"
+        "ai_tab_slug, schedule, length, last_run_time, last_read_time, and next_run_time load unchanged whether null or set"
+      );
+    });
+
+    it("should load a digest saved before length existed with a null length", async () => {
+      const withoutLength = makeDigest();
+      delete withoutLength.length;
+      await IOUtils.writeJSON(
+        path,
+        { version: 1, digests: [withoutLength] },
+        { compress: true }
+      );
+      Assert.deepEqual(
+        await store.getDigests(),
+        [{ ...withoutLength, length: null }],
+        "A digest without a length loads with a null length"
       );
     });
 
@@ -183,6 +201,7 @@ describe("DigestStore", () => {
           ai_tab_slug: null,
           domains: [],
           schedule: null,
+          length: null,
           last_run_time: null,
           last_read_time: null,
           next_run_time: null,
@@ -258,6 +277,9 @@ describe("DigestStore", () => {
         { domains: ["visitlisboa.com", 42] },
         { title: "" },
         { description: 42 },
+        { length: "long" },
+        { length: "" },
+        { length: undefined },
         { last_run_time: -1 },
         { last_run_time: 1.5 },
         { last_run_time: undefined },
@@ -1309,7 +1331,10 @@ describe("DigestStore", () => {
     });
 
     it("should drop digests missing required fields", async () => {
-      const invalidDigests = Object.keys(makeDigest()).map(field => {
+      const fields = Object.keys(makeDigest()).filter(
+        field => field !== "length"
+      );
+      const invalidDigests = fields.map(field => {
         const digest = makeDigest({ id: `missing-${field}` });
         delete digest[field];
         return digest;
@@ -1330,6 +1355,7 @@ describe("DigestStore", () => {
         { title: 42 },
         { description: null },
         { domains: [42] },
+        { length: "long" },
         { last_run_time: -1 },
         { last_read_time: "1000" },
         { next_run_time: "1000" },
@@ -1540,6 +1566,7 @@ function makeDigest(overrides = {}) {
       hour: 9,
       minute: 30,
     },
+    length: DIGEST_LENGTH.STANDARD,
     last_run_time: null,
     last_read_time: null,
     next_run_time: 1000,

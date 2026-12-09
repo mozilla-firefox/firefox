@@ -3,6 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import {
+  DIGEST_LENGTH,
   DIGEST_SCHEDULE_TYPE,
   DIGEST_STATUS,
 } from "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs";
@@ -47,6 +48,7 @@ const DIGEST_STORE_VERSION = 1;
  * @property {string} description - Description of the digest.
  * @property {string[]} domains - Domains the digest draws from; empty if none.
  * @property {DigestSchedule|null} schedule - When the digest should run, or null if no schedule has been chosen yet, as for a new suggestion.
+ * @property {string|null} length - One of {@link DIGEST_LENGTH}, or null if no length has been chosen yet.
  * @property {number|null} last_run_time - When the digest last ran, in milliseconds since Unix epoch or null if it has never run.
  * @property {number|null} last_read_time - When unread last changed from true to false, in milliseconds since Unix epoch or null if the user has never read the digest.
  * @property {number|null} next_run_time - When the digest is next due to run, in milliseconds since Unix epoch or null if it has no scheduled run.
@@ -111,12 +113,20 @@ const FIELD_VALIDATORS = new Map([
   ["description", nonblankString],
   ["domains", value => Array.isArray(value) && value.every(nonblankString)],
   ["schedule", value => value === null || isValidSchedule(value)],
+  [
+    "length",
+    value => value === null || Object.values(DIGEST_LENGTH).includes(value),
+  ],
   ["last_run_time", value => value === null || timestamp(value)],
   ["last_read_time", value => value === null || timestamp(value)],
   ["next_run_time", value => value === null || timestamp(value)],
   ["created_at", timestamp],
   ["updated_at", timestamp],
 ]);
+
+// Values for fields added after DIGEST_STORE_VERSION 1, for saved digests
+// that predate them
+const LOAD_DEFAULTS = new Map([["length", null]]);
 
 // Fields addDigest requires when creating a new digest
 const REQUIRED_FIELDS = ["memory_id", "title", "description"];
@@ -235,10 +245,13 @@ function sanitizeDigest(record) {
   }
   const clean = {};
   for (const [field, validate] of FIELD_VALIDATORS) {
-    if (!Object.hasOwn(record, field) || !validate(record[field])) {
+    const value = Object.hasOwn(record, field)
+      ? record[field]
+      : LOAD_DEFAULTS.get(field);
+    if (value === undefined || !validate(value)) {
       return null;
     }
-    clean[field] = record[field];
+    clean[field] = value;
   }
   return clean;
 }
@@ -352,6 +365,7 @@ export class DigestStoreImpl extends JSONFileStoreBase {
    * - no associated AI tab
    * - empty domains array
    * - no schedule
+   * - no length
    * - never run
    * - never read
    * - not scheduled
@@ -391,6 +405,7 @@ export class DigestStoreImpl extends JSONFileStoreBase {
       ai_tab_slug: null,
       domains: [],
       schedule: null,
+      length: null,
       last_run_time: null,
       last_read_time: null,
       next_run_time: null,

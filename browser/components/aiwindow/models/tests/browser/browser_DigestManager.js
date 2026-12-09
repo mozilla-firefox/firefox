@@ -9,9 +9,10 @@ const { DigestManager } = ChromeUtils.importESModule(
 const { DigestStore } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/memories/digests/DigestStore.sys.mjs"
 );
-const { DIGEST_STATUS, DIGEST_SCHEDULE_TYPE } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs"
-);
+const { DIGEST_LENGTH, DIGEST_STATUS, DIGEST_SCHEDULE_TYPE } =
+  ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs"
+  );
 const { MEMORY_FILTER_COMPARATOR } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/memories/MemoryStoreConstants.sys.mjs"
 );
@@ -508,6 +509,7 @@ add_task(async function test_edit_digest_rejects_invalid_values() {
     { description: "  " },
     { domains: "timeout.com" },
     { domains: [""] },
+    { length: "long" },
   ];
   for (const edits of invalidEditValues) {
     await Assert.rejects(
@@ -520,6 +522,26 @@ add_task(async function test_edit_digest_rejects_invalid_values() {
     await DigestManager.getDigestById(created.id),
     created,
     "Rejected edits change nothing"
+  );
+
+  await resetStore();
+});
+
+/**
+ * Tests editDigest saves a digest's length
+ */
+add_task(async function test_edit_digest_length() {
+  const created = await DigestManager.createDigest(makeDigestPartial());
+  Assert.strictEqual(created.length, null, "A new digest has no length");
+
+  const edited = await DigestManager.editDigest(created.id, {
+    length: DIGEST_LENGTH.SHORT,
+  });
+  Assert.equal(edited.length, DIGEST_LENGTH.SHORT, "The length is saved");
+  Assert.equal(
+    (await DigestManager.getDigestById(created.id)).length,
+    DIGEST_LENGTH.SHORT,
+    "The stored digest has the new length"
   );
 
   await resetStore();

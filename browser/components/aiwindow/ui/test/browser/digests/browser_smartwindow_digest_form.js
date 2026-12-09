@@ -428,6 +428,29 @@ describe("smartwindow-digest-form", () => {
       );
     });
 
+    it("loads and saves the length", async () => {
+      const existing = await DigestManager.enableDigest(
+        (await suggestedDigest()).id
+      );
+      await openForm({ mode: "edit", digest: existing });
+      is(dropdown(el, "length").value, "standard", "No length shows Standard");
+
+      await chooseOption(win, dropdown(el, "length"), "short");
+      const saved = BrowserTestUtils.waitForEvent(
+        el,
+        "digest-form:save-success"
+      );
+      await clickSubmit(win, el);
+      await saved;
+
+      const stored = await DigestManager.getDigestById(existing.id);
+      is(stored.length, "short", "The chosen length is saved");
+
+      el.digest = stored;
+      await el.updateComplete;
+      is(dropdown(el, "length").value, "short", "The stored length is loaded");
+    });
+
     it("saves an on-demand digest without a time", async () => {
       const existing = await DigestManager.enableDigest(
         (await suggestedDigest()).id

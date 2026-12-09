@@ -23,8 +23,7 @@ export const DIGEST_SCHEDULE_TYPE = Object.freeze({
 });
 
 /**
- * Digest lengths. Not stored yet: DigestStore gets a length field in
- * bug 2085182.
+ * Digest lengths
  */
 export const DIGEST_LENGTH = Object.freeze({
   STANDARD: "standard",

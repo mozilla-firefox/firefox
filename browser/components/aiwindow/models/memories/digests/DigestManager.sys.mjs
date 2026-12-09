@@ -90,6 +90,7 @@ const EDITABLE_FIELDS = new Set([
   "description",
   "schedule",
   "domains",
+  "length",
 ]);
 
 /**
@@ -304,7 +305,7 @@ export const DigestManager = {
    * Create a suggested digest or an enabled one with enableNow.
    *
    * @param {object} fields - memory_id, title, and description, and
-   *   optionally schedule and domains; see {@link Digest}.
+   *   optionally schedule, domains, and length; see {@link Digest}.
    * @param {object} [options]
    * @param {boolean} [options.enableNow=false] - Enable the digest and
    *   schedule its next run, as {@link DigestManager.enableDigest} does. The
@@ -335,7 +336,8 @@ export const DigestManager = {
    * changes nothing.
    *
    * @param {string} id - Digest ID
-   * @param {object} edits - Any of title, description, schedule, and domains.
+   * @param {object} edits - Any of title, description, schedule, domains, and
+   *   length.
    * @returns {Promise<Digest|null>} The edited digest, or null if no digest
    *   has that id.
    * @throws {TypeError} Rejects any other field, invalid fields, and
