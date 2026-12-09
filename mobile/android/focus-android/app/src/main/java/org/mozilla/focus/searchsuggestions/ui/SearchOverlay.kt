@@ -72,7 +72,7 @@ private fun SearchOverlayContent(
 ) {
     when (state) {
         is State.Disabled,
-        is State.NoSuggestionsAPI -> {
+        is State.NoSuggestionsApi -> {
             if (query.isNullOrEmpty()) {
                 TopSitesOverlay(modifier = Modifier.fillMaxWidth())
             }

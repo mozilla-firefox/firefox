@@ -66,7 +66,7 @@ class SearchSuggestionsFragment : Fragment() {
             when (state) {
                 is State.ReadyForSuggestions -> { // Handled by Jetpack Compose implementation
                 }
-                is State.NoSuggestionsAPI -> binding.noSuggestionsContainer.isVisible = state.givePrompt
+                is State.NoSuggestionsApi -> binding.noSuggestionsContainer.isVisible = state.givePrompt
                 is State.Disabled -> binding.enableSearchSuggestionsContainer.isVisible = state.givePrompt
             }
         }

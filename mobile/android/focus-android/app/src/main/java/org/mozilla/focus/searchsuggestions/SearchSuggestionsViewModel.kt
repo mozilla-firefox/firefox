@@ -21,7 +21,7 @@ sealed class State {
     data class Disabled(val givePrompt: Boolean) : State()
 
     /** The selected search engine does not provide a suggestions API. */
-    data class NoSuggestionsAPI(val givePrompt: Boolean) : State()
+    data class NoSuggestionsApi(val givePrompt: Boolean) : State()
 
     /** Ready to fetch and display search suggestions. */
     object ReadyForSuggestions : State()
@@ -125,7 +125,7 @@ class SearchSuggestionsViewModel(application: Application) : AndroidViewModel(ap
                     State.ReadyForSuggestions
                 } else {
                     val givePrompt = !preferences.userHasDismissedNoSuggestionsMessage()
-                    State.NoSuggestionsAPI(givePrompt)
+                    State.NoSuggestionsApi(givePrompt)
                 }
             } else {
                 val givePrompt = !preferences.hasUserToggledSearchSuggestions()

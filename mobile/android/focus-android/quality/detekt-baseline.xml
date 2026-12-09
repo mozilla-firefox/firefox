@@ -2,6 +2,5 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ClassAcronymCasing:SearchSuggestionsViewModel.kt$State$NoSuggestionsAPI : State</ID>
   </CurrentIssues>
 </SmellBaseline>
