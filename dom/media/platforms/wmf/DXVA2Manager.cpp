@@ -11,6 +11,7 @@
 #include "GfxDriverInfo.h"
 #include "ImageContainer.h"
 #include "MFTDecoder.h"
+#include "MediaCodecsSupport.h"
 #include "MediaTelemetryConstants.h"
 #include "PerformanceRecorder.h"
 #include "VPXDecoder.h"
@@ -374,26 +375,24 @@ class D3D11DXVA2Manager : public DXVA2Manager {
   void BeforeShutdownVideoMFTDecoder() override;
 
   bool SupportsZeroCopyNV12Texture() override {
-    // The maximum number of video frames for which the client can use with zero
-    // video frame copy. If the usage count exceeds the maximum count, the zero
-    // video frame copy is disabled to prevent run out of video frames at
-    // decoder. The max count is set to prevent accidental disabling of the zero
-    // video frame copy during normal video playback. During normal video
-    // playback, ZeroCopyUsageInfo::GetRefCount() was around 5 to 8. The maximum
-    // count is set sufficiently higher than the GetRefCount() during normal
-    // video playback.
-    const int maxVideoFrameUsageCount = 14;
-
     if (mZeroCopyUsageInfo->SupportsZeroCopyNV12Texture()) {
       if (mDevice != DeviceManagerDx::Get()->GetCompositorDevice()) {
         mZeroCopyUsageInfo->DisableZeroCopyNV12Texture();
-      } else if (mZeroCopyUsageInfo->GetRefCount() > maxVideoFrameUsageCount) {
+      } else if (mZeroCopyUsageInfo->GetRefCount() > kMaxVideoFrameUsageCount) {
         mZeroCopyUsageInfo->DisableZeroCopyNV12Texture(
             ZeroCopyUsageInfo::DisableReason::UsingTooManyFrames);
       }
     }
     return mZeroCopyUsageInfo->SupportsZeroCopyNV12Texture();
   }
+
+  bool CanUseOneMoreZeroCopyNV12Texture() const override {
+    return mZeroCopyUsageInfo->GetRefCount() < kMaxVideoFrameUsageCount;
+  }
+
+  bool SupportsSeparateDecoderTextures(
+      media::MediaCodec aCodec, int aProfile, gfx::ColorDepth aColorDepth,
+      const gfx::IntSize& aSize) const override;
 
   ID3D11Device* GetD3D11Device() override { return mDevice; }
 
@@ -442,6 +441,15 @@ class D3D11DXVA2Manager : public DXVA2Manager {
   Maybe<gfx::HDRMetadata> mHDRMetadata;
   gfx::SurfaceFormat mSurfaceFormat;
   std::list<ThreadSafeWeakPtr<layers::IMFSampleWrapper>> mIMFSampleWrappers;
+  // The maximum number of video frames for which the client can use with zero
+  // video frame copy. If the usage count exceeds the maximum count, the zero
+  // video frame copy is disabled to prevent run out of video frames at
+  // decoder. The max count is set to prevent accidental disabling of the zero
+  // video frame copy during normal video playback. During normal video
+  // playback, ZeroCopyUsageInfo::GetRefCount() was around 5 to 8. The maximum
+  // count is set sufficiently higher than the GetRefCount() during normal
+  // video playback.
+  static constexpr int kMaxVideoFrameUsageCount = 14;
   RefPtr<layers::ZeroCopyUsageInfo> mZeroCopyUsageInfo;
   uint32_t mVendorID = 0;
   RefPtr<layers::FenceD3D11> mWriteFence;
@@ -1185,6 +1193,55 @@ D3D11DXVA2Manager::ConfigureForSize(gfx::SurfaceFormat aSurfaceFormat,
       static_cast<uint8_t>(mTransferFunction),
       static_cast<uint8_t>(mSurfaceFormat));
   return S_OK;
+}
+
+bool D3D11DXVA2Manager::SupportsSeparateDecoderTextures(
+    media::MediaCodec aCodec, int aProfile, gfx::ColorDepth aColorDepth,
+    const gfx::IntSize& aSize) const {
+  // ConfigDecoderSpecific bit that tells that the accelerator supports
+  // separate decoder textures and recommends them over a texture array
+  // (DXVA specifications for VP8/VP9 and AV1, section 1.9.3).
+  static constexpr UINT kConfigSeparateTextures = 1 << 14;
+
+  D3D11_VIDEO_DECODER_DESC desc = {};
+  if (aCodec == media::MediaCodec::VP9 && aProfile == 0) {
+    desc.Guid = DXVA2_ModeVP9_VLD_Profile0;
+  } else if (aCodec == media::MediaCodec::VP9 && aProfile == 2) {
+    desc.Guid = DXVA2_ModeVP9_VLD_10bit_Profile2;
+  } else if (aCodec == media::MediaCodec::AV1 && aProfile == 0) {
+    desc.Guid = DXVA2_ModeAV1_VLD_Profile0;
+  } else {
+    return false;
+  }
+  if (aColorDepth == gfx::ColorDepth::COLOR_8) {
+    desc.OutputFormat = DXGI_FORMAT_NV12;
+  } else if (aColorDepth == gfx::ColorDepth::COLOR_10) {
+    desc.OutputFormat = DXGI_FORMAT_P010;
+  } else {
+    return false;
+  }
+  desc.SampleWidth = aSize.width;
+  desc.SampleHeight = aSize.height;
+
+  RefPtr<ID3D11VideoDevice> videoDevice;
+  if (FAILED(mDevice->QueryInterface(
+          static_cast<ID3D11VideoDevice**>(getter_AddRefs(videoDevice))))) {
+    return false;
+  }
+  UINT configCount = 0;
+  if (FAILED(videoDevice->GetVideoDecoderConfigCount(&desc, &configCount)) ||
+      configCount == 0) {
+    return false;
+  }
+  // The decoder can pick any of these configurations.
+  for (UINT i = 0; i < configCount; i++) {
+    D3D11_VIDEO_DECODER_CONFIG config = {};
+    if (FAILED(videoDevice->GetVideoDecoderConfig(&desc, i, &config)) ||
+        !(config.ConfigDecoderSpecific & kConfigSeparateTextures)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 bool D3D11DXVA2Manager::CanCreateDecoder(

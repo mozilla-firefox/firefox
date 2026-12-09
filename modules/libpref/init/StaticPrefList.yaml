@@ -13212,6 +13212,15 @@
 #endif
   mirror: always
 
+#if defined(XP_WIN)
+# Whether ffvpx D3D11VA decodes each frame into its own texture when the
+# driver supports it, instead of into one texture array.
+- name: media.ffvpx-hw.d3d11-separate-textures
+  type: RelaxedAtomicBool
+  value: true
+  mirror: always
+#endif
+
 # Provide minimal HW support for codecs that are otherwise unavailable on
 # Android, e.g. H264 and HEVC.
 #if defined(ANDROID)

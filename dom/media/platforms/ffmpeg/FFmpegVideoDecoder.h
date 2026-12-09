@@ -104,10 +104,17 @@ class FFmpegVideoDecoder<LIBAV_VER>
   void InitCodecContext() MOZ_REQUIRES(sMutex) override;
   nsCString GetDescriptionName() const override {
 #ifdef USING_MOZFFVPX
-    return "ffvpx video decoder"_ns;
+    nsCString name("ffvpx video decoder"_ns);
 #else
-    return "ffmpeg video decoder"_ns;
+    nsCString name("ffmpeg video decoder"_ns);
 #endif
+#ifdef MOZ_ENABLE_D3D11VA
+    if (mD3D11VADeviceContext) {
+      name.Append(mUseSeparateTextures ? " - D3D11, separate textures"_ns
+                                       : " - D3D11, texture array"_ns);
+    }
+#endif
+    return name;
   }
   nsCString GetCodecName() const override;
   ConversionRequired NeedsConversion() const override {
@@ -243,7 +250,16 @@ class FFmpegVideoDecoder<LIBAV_VER>
 #endif
 
 #ifdef MOZ_ENABLE_D3D11VA
+ public:
+  // Called from the get_format callback to give FFmpeg a frames pool of
+  // separate textures when mUseSeparateTextures is set and the stream
+  // allows it. Otherwise FFmpeg uses its default texture array.
+  void MaybeUseSeparateTextures(AVCodecContext* aCodecContext);
+
+ private:
   MediaResult InitD3D11VADecoder();
+  bool SupportsSeparateTextures(int aProfile, gfx::ColorDepth aColorDepth,
+                                const gfx::IntSize& aSize) const;
 
   MediaResult CreateImageD3D11(int64_t aOffset, int64_t aPts, int64_t aDuration,
                                MediaDataDecoder::DecodedData& aResults);
@@ -254,6 +270,10 @@ class FFmpegVideoDecoder<LIBAV_VER>
   UniquePtr<DXVA2Manager> mDXVA2Manager;
   // Number of HW Textures are already in use by Gecko
   std::atomic<uint8_t> mNumOfHWTexturesInUse{0};
+  // True when each decoded frame has its own texture instead of being a
+  // slice of one texture array. Decided at init, and cleared if a later
+  // stream configuration does not allow it.
+  std::atomic<bool> mUseSeparateTextures{false};
 #endif
 
 #ifdef MOZ_WIDGET_ANDROID

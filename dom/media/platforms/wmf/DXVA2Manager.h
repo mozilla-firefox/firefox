@@ -13,6 +13,10 @@
 
 namespace mozilla {
 
+namespace media {
+enum class MediaCodec : int;
+}  // namespace media
+
 namespace layers {
 class Image;
 class ImageContainer;
@@ -90,6 +94,20 @@ class DXVA2Manager {
   virtual void BeforeShutdownVideoMFTDecoder() {}
 
   virtual bool SupportsZeroCopyNV12Texture() { return false; }
+
+  // Whether one more zero-copy NV12 texture stays within the usage limit of
+  // SupportsZeroCopyNV12Texture(), which turns zero-copy off when exceeded.
+  virtual bool CanUseOneMoreZeroCopyNV12Texture() const { return false; }
+
+  // Whether every decoder configuration for this VP9 or AV1 profile, color
+  // depth and size sets ConfigDecoderSpecific bit 14, so that each frame can
+  // be decoded into its own texture instead of into a slice of one texture
+  // array. The DXVA specifications call this an array of textures.
+  virtual bool SupportsSeparateDecoderTextures(
+      media::MediaCodec aCodec, int aProfile, gfx::ColorDepth aColorDepth,
+      const gfx::IntSize& aSize) const {
+    return false;
+  }
 
   static bool IsNV12Supported(uint32_t aVendorID, uint32_t aDeviceID,
                               const nsAString& aDriverVersionString);
