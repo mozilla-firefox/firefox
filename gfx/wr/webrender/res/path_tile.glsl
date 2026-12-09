@@ -15,6 +15,11 @@
 #define PATH_FILL_RULE_NONZERO 1
 #define PATH_FILL_INVERTED 2
 
+// This limit is already enforced in path_tiler.rs, but giving the shader
+// compiler proof that the loop is has a bound prevents some of them from
+// miscompiling.
+#define MAX_EDGES_PER_TILE 4096
+
 // The edges of all path tiles, one per texel. See GpuBufferBlockEdge.
 uniform sampler2D sPathEdges;
 
@@ -190,9 +195,7 @@ float path_tile_coverage(
     float winding_number = float(backdrop);
 #endif
 
-    // This isn't necessary but to be on the safe side and make sure we don't accidentally
-    // hang from of some corrupted data, restrict the loop to a large-ish number of segments.
-    HIGHP_FS_ADDRESS int end = min(edges.y, edges.x + 512);
+    HIGHP_FS_ADDRESS int end = min(edges.y, edges.x + MAX_EDGES_PER_TILE);
     for (HIGHP_FS_ADDRESS int edge_idx = edges.x; edge_idx < end; edge_idx++) {
         ivec2 edge_uv = ivec2(
             int(uint(edge_idx) % WR_MAX_VERTEX_TEXTURE_WIDTH),
