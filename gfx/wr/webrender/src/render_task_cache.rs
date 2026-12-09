@@ -3,17 +3,15 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 
-use api::{DirtyRect, ImageDescriptor, ImageDescriptorFlags, SnapshotImageKey};
+use api::{DirtyRect, ImageDescriptor, ImageDescriptorFlags};
 use api::units::*;
 use crate::border::BorderSegmentCacheKey;
 use crate::box_shadow::BoxShadowCacheKey;
 use crate::device::TextureFilter;
 use crate::freelist::{FreeList, FreeListHandle, WeakFreeListHandle};
 use crate::internal_types::FastHashMap;
-use crate::prim_store::image::ImageCacheKey;
 use crate::prim_store::line_dec::LineDecorationCacheKey;
 use crate::quad::QuadCacheKey;
-use crate::resource_cache::CacheItem;
 use std::mem;
 use crate::surface::SurfaceBuilder;
 use crate::texture_cache::{TextureCache, TextureCacheHandle, Eviction, TargetShader};
@@ -41,10 +39,8 @@ pub enum RenderTaskParent {
 #[cfg_attr(feature = "replay", derive(Deserialize))]
 pub enum RenderTaskCacheKeyKind {
     BoxShadow(BoxShadowCacheKey),
-    Image(ImageCacheKey),
     BorderSegment(BorderSegmentCacheKey),
     LineDecoration(LineDecorationCacheKey),
-    Snapshot(SnapshotImageKey),
     Quad(QuadCacheKey),
 }
 
@@ -350,26 +346,6 @@ impl RenderTaskCache {
             .expect("bug: invalid render task cache handle")
     }
 
-    #[allow(dead_code)]
-    pub fn get_cache_item_for_render_task(&self,
-                                          texture_cache: &TextureCache,
-                                          key: &RenderTaskCacheKey)
-                                          -> CacheItem {
-        // Get the texture cache handle for this cache key.
-        let handle = self.map.get(key).unwrap();
-        let cache_entry = self.cache_entries.get(handle);
-        texture_cache.get(&cache_entry.handle)
-    }
-
-    #[allow(dead_code)]
-    pub fn get_allocated_size_for_render_task(&self,
-                                              texture_cache: &TextureCache,
-                                              key: &RenderTaskCacheKey)
-                                              -> Option<usize> {
-        let handle = self.map.get(key).unwrap();
-        let cache_entry = self.cache_entries.get(handle);
-        texture_cache.get_allocated_size(&cache_entry.handle)
-    }
 }
 
 // TODO(gw): Rounding the content rect here to device pixels is not

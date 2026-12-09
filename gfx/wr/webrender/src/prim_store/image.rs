@@ -22,16 +22,6 @@ use crate::resource_cache::ImageRequest;
 use crate::visibility::compute_surface_visible_rect;
 use crate::{image_tiling, quad};
 
-// Key that identifies a unique (partial) image that is being
-// stored in the render task cache.
-#[derive(Debug, Copy, Clone, Eq, Hash, PartialEq)]
-#[cfg_attr(feature = "capture", derive(Serialize))]
-#[cfg_attr(feature = "replay", derive(Deserialize))]
-pub struct ImageCacheKey {
-    pub request: ImageRequest,
-    pub texel_rect: Option<DeviceIntRect>,
-}
-
 // `StretchSizeKey` now lives in `webrender_api::key_types` so builder-side
 // interning keys can reference it. The resolved `StretchSize` below (and its
 // frame-build `resolve`) stay here. Re-exported to keep existing references

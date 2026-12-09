@@ -25,8 +25,6 @@ impl Command {
     const CMD_DRAW_SIMPLE_PRIM: u32 = 0x00000000;
     /// Change the current spatial node.
     const CMD_SET_SPATIAL_NODE: u32 = 0x10000000;
-    /// Draw a primitive, that has a single GPU buffer addresses.
-    const CMD_DRAW_INSTANCE: u32 = 0x30000000;
     /// Draw a generic quad primitive
     const CMD_DRAW_QUAD: u32 = 0x40000000;
     /// Set a list of variable-length segments
@@ -56,9 +54,6 @@ impl Command {
         Command(Command::CMD_SET_SEGMENTS | count as u32)
     }
 
-    fn draw_instance(draw_index: storage::Index<PrimitiveDrawHeader>) -> Self {
-        Command(Command::CMD_DRAW_INSTANCE | draw_index.0)
-    }
 
     /// Encode drawing a 3d-split-composite prim.
     fn draw_split_composite(draw_index: storage::Index<PrimitiveDrawHeader>) -> Self {
@@ -107,17 +102,6 @@ bitflags! {
     }
 }
 
-bitflags! {
-    /// Defines the space that a quad primitive is drawn in
-    #[repr(transparent)]
-    #[cfg_attr(feature = "capture", derive(Serialize))]
-    #[cfg_attr(feature = "replay", derive(Deserialize))]
-    #[derive(Debug, Copy, PartialEq, Eq, Clone, PartialOrd, Ord, Hash)]
-    pub struct MaskFlags : i32 {
-        const PRIM_SPACE = 1 << 0;
-    }
-}
-
 /// The unpacked equivalent to a `Command`.
 ///
 /// Each variant carries an `Index<PrimitiveDrawHeader>` identifying which
@@ -139,11 +123,6 @@ pub enum PrimitiveCommand {
         // The picture's unclipped local rect, used to map plane positions to
         // texture coordinates.
         pattern_rect: LayoutRect,
-    },
-    Instance {
-        draw_index: storage::Index<PrimitiveDrawHeader>,
-        device_rect: DeviceRect,
-        gpu_buffer_address: GpuBufferAddress,
     },
     Quad {
         pattern: PatternKind,
@@ -220,18 +199,6 @@ impl PrimitiveCommand {
 
     pub fn path(path_index: u32, device_rect: DeviceRect) -> Self {
         PrimitiveCommand::Path { path_index, device_rect }
-    }
-
-    pub fn instance(
-        draw_index: storage::Index<PrimitiveDrawHeader>,
-        device_rect: DeviceRect,
-        gpu_buffer_address: GpuBufferAddress,
-    ) -> Self {
-        PrimitiveCommand::Instance {
-            draw_index,
-            device_rect,
-            gpu_buffer_address,
-        }
     }
 }
 
@@ -357,11 +324,6 @@ impl CommandBuffer {
                 self.commands.push(Command::data(src_task_id.sub_rect_index as u32));
                 push_rect(&mut self.commands, &pattern_rect);
             }
-            PrimitiveCommand::Instance { draw_index, device_rect, gpu_buffer_address } => {
-                self.commands.push(Command::draw_instance(draw_index));
-                push_rect(&mut self.commands, &device_rect);
-                self.commands.push(Command::data(gpu_buffer_address.as_u32()));
-            }
             PrimitiveCommand::Quad { pattern, pattern_input, device_rect, gpu_buffer_address, transform_id, quad_flags, edge_flags, src_color_task_ids, blend_mode } => {
                 self.commands.push(Command::draw_quad());
                 push_rect(&mut self.commands, &device_rect);
@@ -464,18 +426,6 @@ impl CommandBuffer {
                     );
                     f(&cmd, current_spatial_node_index, &segments);
                     segments.clear()
-                }
-                Command::CMD_DRAW_INSTANCE => {
-                    let draw_index = storage::Index::from_u32(param);
-                    let device_rect = read_rect(&mut cmd_iter);
-                    let data = cmd_iter.next().unwrap();
-                    let gpu_buffer_address = GpuBufferAddress::from_u32(data.0);
-                    let cmd = PrimitiveCommand::instance(
-                        draw_index,
-                        device_rect,
-                        gpu_buffer_address,
-                    );
-                    f(&cmd, current_spatial_node_index, &[]);
                 }
                 Command::CMD_DRAW_PATH => {
                     let device_rect = read_rect(&mut cmd_iter);

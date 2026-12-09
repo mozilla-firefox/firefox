@@ -359,7 +359,6 @@ impl AlphaBatchList {
     pub fn set_params_and_get_batch(
         &mut self,
         key: BatchKey,
-        features: BatchFeatures,
         // The bounding box of everything at this Z plane. We expect potentially
         // multiple primitive segments coming with the same `z_id`.
         z_bounding_rect: &DeviceRect,
@@ -419,7 +418,6 @@ impl AlphaBatchList {
         }
 
         let batch = &mut self.batches[self.current_batch_index];
-        batch.features |= features;
         batch.key.textures.merge(&key.textures);
 
         batch
@@ -466,7 +464,6 @@ impl OpaqueBatchList {
     pub fn set_params_and_get_batch(
         &mut self,
         key: BatchKey,
-        features: BatchFeatures,
         // The bounding box of everything at the current Z, whatever it is. We expect potentially
         // multiple primitive segments produced by a primitive, which we allow to check
         // `current_batch_index` instead of iterating the batches.
@@ -510,7 +507,6 @@ impl OpaqueBatchList {
         }
 
         let batch = &mut self.batches[self.current_batch_index];
-        batch.features |= features;
         batch.key.textures.merge(&key.textures);
 
         batch
@@ -545,28 +541,6 @@ pub struct PrimitiveBatch {
     pub key: BatchKey,
     pub instances: FrameVec<PrimitiveInstanceData>,
     pub readback: Option<InlineReadback>,
-    pub features: BatchFeatures,
-}
-
-bitflags! {
-    /// Features of the batch that, if not requested, may allow a fast-path.
-    ///
-    /// Rather than breaking batches when primitives request different features,
-    /// we always request the minimum amount of features to satisfy all items in
-    /// the batch.
-    /// The goal is to let the renderer be optionally select more specialized
-    /// versions of a shader if the batch doesn't require code certain code paths.
-    /// Not all shaders necessarily implement all of these features.
-    #[cfg_attr(feature = "capture", derive(Serialize))]
-    #[cfg_attr(feature = "replay", derive(Deserialize))]
-    #[derive(Debug, Copy, PartialEq, Eq, Clone, PartialOrd, Ord, Hash)]
-    pub struct BatchFeatures: u8 {
-        const ALPHA_PASS = 1 << 0;
-        const ANTIALIASING = 1 << 1;
-        const REPETITION = 1 << 2;
-        /// Indicates a primitive in this batch may use a clip mask.
-        const CLIP_MASK = 1 << 3;
-    }
 }
 
 impl PrimitiveBatch {
@@ -575,13 +549,11 @@ impl PrimitiveBatch {
             key,
             instances: FrameVec::new_in(allocator),
             readback: None,
-            features: BatchFeatures::empty(),
         }
     }
 
     fn merge(&mut self, other: PrimitiveBatch) {
         self.instances.extend(other.instances);
-        self.features |= other.features;
         self.key.textures.merge(&other.key.textures);
     }
 }
@@ -718,19 +690,17 @@ impl AlphaBatchBuilder {
     pub fn push_single_instance(
         &mut self,
         key: BatchKey,
-        features: BatchFeatures,
         bounding_rect: &DeviceRect,
         z_id: ZBufferId,
         instance: PrimitiveInstanceData,
     ) {
-        self.set_params_and_get_batch(key, features, None, bounding_rect, z_id)
+        self.set_params_and_get_batch(key, None, bounding_rect, z_id)
             .push(instance);
     }
 
     pub fn set_params_and_get_batch(
         &mut self,
         key: BatchKey,
-        features: BatchFeatures,
         readback: Option<&InlineReadback>,
         bounding_rect: &DeviceRect,
         z_id: ZBufferId,
@@ -738,11 +708,11 @@ impl AlphaBatchBuilder {
         let batch = match key.blend_mode {
             BlendMode::None if readback.is_none() => {
                 self.opaque_batch_list
-                    .set_params_and_get_batch(key, features, bounding_rect)
+                    .set_params_and_get_batch(key, bounding_rect)
             }
             _ => {
                 let batch = self.alpha_batch_list
-                    .set_params_and_get_batch(key, features, bounding_rect, z_id);
+                    .set_params_and_get_batch(key, bounding_rect, z_id);
 
                 if let Some(readback) = readback {
                     // Sanity check. A batch can only have a one or no inline readback.
@@ -802,7 +772,6 @@ impl BatchBuilder {
     fn add_split_composite_instance_to_batches(
         &mut self,
         batch_key: BatchKey,
-        features: BatchFeatures,
         bounding_rect: &DeviceRect,
         z_id: ZBufferId,
         prim_header_index: PrimitiveHeaderIndex,
@@ -812,7 +781,6 @@ impl BatchBuilder {
 
         self.batcher.push_single_instance(
             batch_key,
-            features,
             bounding_rect,
             z_id,
             PrimitiveInstanceData::from(SplitCompositeInstance {
@@ -872,14 +840,12 @@ impl BatchBuilder {
         // batches are selected first and removed afterwards if they are empty.
         let alpha_batch = self.batcher.alpha_batch_list.set_params_and_get_batch(
             BatchKey::new(BatchKind::Path, prim.blend_mode, BatchTextures::empty()),
-            BatchFeatures::empty(),
             &bounding_rect,
             z_id,
         );
         let opaque_batch = if is_opaque {
             Some(&mut self.batcher.opaque_batch_list.set_params_and_get_batch(
                 BatchKey::new(BatchKind::Path, BlendMode::None, BatchTextures::empty()),
-                BatchFeatures::empty(),
                 &bounding_rect,
             ).instances)
         } else {
@@ -953,7 +919,7 @@ impl BatchBuilder {
                 let (clip_task_address, clip_mask_texture_id) = ctx.get_prim_clip_task_and_texture(
                     prim_info.clip_task_index,
                     render_tasks,
-                ).unwrap();
+                );
 
                 let (uv_rect_address, texture) = render_tasks.resolve_location(*src_task_id).unwrap();
                 let textures = BatchTextures::prim_textured(texture, clip_mask_texture_id);
@@ -984,7 +950,6 @@ impl BatchBuilder {
 
                 self.add_split_composite_instance_to_batches(
                     key,
-                    BatchFeatures::CLIP_MASK,
                     device_rect,
                     z_id,
                     prim_header_index,
@@ -992,9 +957,6 @@ impl BatchBuilder {
                 );
 
                 return;
-            }
-            PrimitiveCommand::Instance { draw_index, device_rect, .. } => {
-                (draw_index, device_rect)
             }
             PrimitiveCommand::Quad { pattern, pattern_input, device_rect, gpu_buffer_address, quad_flags, edge_flags, transform_id, src_color_task_ids, blend_mode } => {
                 let bounding_rect = device_rect;
@@ -1029,7 +991,6 @@ impl BatchBuilder {
                         |key, instance| {
                             let batch = self.batcher.set_params_and_get_batch(
                                 key,
-                                BatchFeatures::empty(),
                                 readback.as_ref(),
                                 bounding_rect,
                                 z_id,
@@ -1074,7 +1035,6 @@ impl BatchBuilder {
                             |key, instance| {
                                 let batch = self.batcher.set_params_and_get_batch(
                                     key,
-                                    BatchFeatures::empty(),
                                     readback.as_ref(),
                                     &segment_rect,
                                     z_id,
@@ -1123,12 +1083,6 @@ impl BatchBuilder {
         let prim_info = ctx.scratch.frame.draw(*draw_index);
 
         let z_id = z_generator.next();
-
-        let mut batch_features = BatchFeatures::empty();
-        // Check if the primitive might require a clip mask.
-        if prim_info.clip_task_index != ClipTaskIndex::INVALID {
-            batch_features |= BatchFeatures::CLIP_MASK;
-        }
 
         if !bounding_rect.is_empty() {
             // The command's device rect was mapped out of the picture-space
@@ -1195,7 +1149,7 @@ impl BatchBuilder {
                 let (clip_task_address, clip_mask_texture_id) = ctx.get_prim_clip_task_and_texture(
                     prim_info.clip_task_index,
                     render_tasks,
-                ).unwrap();
+                );
 
                 // The run_scratch.used_font.clone() is here instead of inline in the `fetch_glyph`
                 // function call to work around a miscompilation.
@@ -1374,7 +1328,6 @@ impl BatchBuilder {
 
                         let batch = &mut batcher.alpha_batch_list.set_params_and_get_batch(
                             key,
-                            batch_features,
                             &tight_bounding_rect,
                             z_id,
                         ).instances;
@@ -1466,46 +1419,26 @@ impl ClipMaskInstanceList {
 
 
 impl<'a, 'rc> RenderTargetContext<'a, 'rc> {
-    /// Retrieve the GPU task address for a given clip task instance.
-    /// Returns None if the segment was completely clipped out.
-    /// Returns Some(OPAQUE_TASK_ADDRESS) if no clip mask is needed.
-    /// Returns Some(task_address) if there was a valid clip mask.
-    fn get_clip_task_and_texture(
+    /// Retrieve the GPU task address and texture of the clip mask for a
+    /// non-segmented primitive, or OPAQUE_TASK_ADDRESS if it needs none.
+    fn get_prim_clip_task_and_texture(
         &self,
         clip_task_index: ClipTaskIndex,
-        offset: i32,
         render_tasks: &RenderTaskGraph,
-    ) -> Option<(RenderTaskAddress, TextureSource)> {
-        match self.scratch.frame.clip_mask_instances[clip_task_index.0 as usize + offset as usize] {
+    ) -> (RenderTaskAddress, TextureSource) {
+        match self.scratch.frame.clip_mask_instances[clip_task_index.0 as usize] {
             ClipMaskKind::Mask(task_id) => {
-                Some((
+                (
                     task_id.into(),
                     TextureSource::TextureCache(
                         render_tasks[task_id].get_target_texture(),
                         Swizzle::default(),
                     )
-                ))
+                )
             }
             ClipMaskKind::None => {
-                Some((OPAQUE_TASK_ADDRESS, TextureSource::Invalid))
-            }
-            ClipMaskKind::Clipped => {
-                None
+                (OPAQUE_TASK_ADDRESS, TextureSource::Invalid)
             }
         }
-    }
-
-    /// Helper function to get the clip task address for a
-    /// non-segmented primitive.
-    fn get_prim_clip_task_and_texture(
-        &self,
-        clip_task_index: ClipTaskIndex,
-        render_tasks: &RenderTaskGraph,
-    ) -> Option<(RenderTaskAddress, TextureSource)> {
-        self.get_clip_task_and_texture(
-            clip_task_index,
-            0,
-            render_tasks,
-        )
     }
 }

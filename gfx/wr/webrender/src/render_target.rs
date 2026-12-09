@@ -161,7 +161,6 @@ pub struct RenderTarget {
     pub horizontal_blurs: FastHashMap<TextureSource, FrameVec<BlurInstance>>,
     pub scalings: FastHashMap<TextureSource, FrameVec<ScalingInstance>>,
     pub svg_nodes: FrameVec<(BatchTextures, FrameVec<SVGFEFilterInstance>)>,
-    pub blits: FrameVec<BlitJob>,
     alpha_tasks: FrameVec<RenderTaskId>,
 
     pub prim_instances: [FastHashMap<TextureSet, FrameVec<PrimitiveInstanceData>>; NUM_PATTERNS],
@@ -223,7 +222,6 @@ impl RenderTarget {
             horizontal_blurs: FastHashMap::default(),
             scalings: FastHashMap::default(),
             svg_nodes: memory.new_vec(),
-            blits: memory.new_vec(),
             alpha_tasks: memory.new_vec(),
             used_rect,
             clear_color: Some(ColorF::TRANSPARENT),
@@ -552,14 +550,6 @@ impl RenderTarget {
                     task.children.first().map(|&child| &render_tasks[child]),
                     &ctx.frame_memory,
                 );
-            }
-            RenderTaskKind::Blit(ref task_info) => {
-                let target_rect = task.get_target_rect();
-                self.blits.push(BlitJob {
-                    source: task_info.source,
-                    source_rect: task_info.source_rect,
-                    target_rect,
-                });
             }
             RenderTaskKind::LineDecoration(ref info) => {
                 self.clears.push((target_rect, ColorF::TRANSPARENT));
@@ -904,16 +894,6 @@ fn add_svg_filter_node_instances(
     vec.push(instance);
 
     instances.push((textures, vec));
-}
-
-// Information required to do a blit from a source to a target.
-#[cfg_attr(feature = "capture", derive(Serialize))]
-#[cfg_attr(feature = "replay", derive(Deserialize))]
-pub struct BlitJob {
-    pub source: RenderTaskId,
-    // Normalized region within the source task to blit from
-    pub source_rect: DeviceIntRect,
-    pub target_rect: DeviceIntRect,
 }
 
 #[cfg_attr(feature = "capture", derive(Serialize))]

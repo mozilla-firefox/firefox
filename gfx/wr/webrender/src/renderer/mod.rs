@@ -49,7 +49,7 @@ use core::time::Duration;
 
 use crate::pattern::PatternKind;
 use crate::render_api::{DebugCommand, ApiMsg, MemoryReport};
-use crate::batch::{AlphaBatchContainer, BatchKind, BatchFeatures, BatchTextures, TextureSet};
+use crate::batch::{AlphaBatchContainer, BatchKind, BatchTextures, TextureSet};
 use crate::batch::ClipMaskInstanceList;
 #[cfg(any(feature = "capture", feature = "replay"))]
 use crate::capture::{CaptureConfig, ExternalCaptureImage, PlainExternalImage};
@@ -85,7 +85,7 @@ use crate::render_task_graph::RenderTaskGraph;
 use crate::render_task::{RenderTask, RenderTaskKind, ReadbackTask};
 use crate::screen_capture::AsyncScreenshotGrabber;
 use crate::render_target::{RenderTarget, PictureCacheTarget, PictureCacheTargetKind};
-use crate::render_target::{RenderTargetKind, BlitJob};
+use crate::render_target::RenderTargetKind;
 use crate::telemetry::Telemetry;
 use crate::tile_cache::PictureCacheDebugInfo;
 use crate::util::drain_filter;
@@ -106,11 +106,12 @@ use std::{
     ffi::c_void,
     mem,
     num::NonZeroUsize,
-    path::PathBuf,
     rc::Rc,
 };
 #[cfg(any(feature = "capture", feature = "replay"))]
 use std::collections::hash_map::Entry;
+#[cfg(any(feature = "capture", feature = "replay"))]
+use std::path::PathBuf;
 
 mod composite;
 mod debug;
@@ -211,10 +212,6 @@ const GPU_TAG_INDIRECT_MASK: GpuProfileTag = GpuProfileTag {
 const GPU_TAG_BLUR: GpuProfileTag = GpuProfileTag {
     label: "Blur",
     color: debug_colors::VIOLET,
-};
-const GPU_TAG_BLIT: GpuProfileTag = GpuProfileTag {
-    label: "Blit",
-    color: debug_colors::LIME,
 };
 const GPU_TAG_SCALE: GpuProfileTag = GpuProfileTag {
     label: "Scale",
@@ -731,7 +728,6 @@ pub struct Renderer {
     /// True if there are any TextureCacheUpdate pending.
     pending_texture_cache_updates: bool,
     pending_native_surface_updates: Vec<NativeSurfaceOperation>,
-    pending_shader_updates: Vec<PathBuf>,
     active_documents: FastHashMap<DocumentId, RenderedDocument>,
 
     shaders: Rc<RefCell<Shaders>>,
@@ -1138,43 +1134,6 @@ impl Renderer {
 
                     self.device.end_frame();
                 }
-                ResultMsg::RenderDocumentOffscreen(document_id, mut offscreen_doc, resources) => {
-                    // Flush pending operations if needed (See comment in the match arm for
-                    // PublishPipelineInfo).
-
-                    // Borrow-ck dance.
-                    let prev_doc = self.active_documents.remove(&document_id);
-                    if let Some(mut prev_doc) = prev_doc {
-                        if self.frame_must_be_drawn(&prev_doc) {
-                            prev_doc.render_reasons |= RenderReasons::TEXTURE_CACHE_FLUSH;
-                            self.render_impl(
-                                document_id,
-                                &mut prev_doc,
-                                None,
-                                0,
-                            ).ok();
-                        }
-
-                        self.active_documents.insert(document_id, prev_doc);
-                    }
-
-                    // Now update resources and render the offscreen frame.
-
-                    self.pending_texture_cache_updates |= !resources.texture_updates.updates.is_empty();
-                    self.pending_texture_updates.push(resources.texture_updates);
-                    self.pending_native_surface_updates.extend(resources.native_surface_updates);
-
-                    if self.debug_flags.contains(DebugFlags::SKIP_RENDERING) {
-                        self.apply_pending_resource_updates();
-                    } else {
-                        self.render_impl(
-                            document_id,
-                            &mut offscreen_doc,
-                            None,
-                            0,
-                        ).unwrap();
-                    }
-                }
                 ResultMsg::AppendNotificationRequests(mut notifications) => {
                     // We need to know specifically if there are any pending
                     // TextureCacheUpdate updates in any of the entries in
@@ -1192,9 +1151,6 @@ impl Renderer {
                 }
                 ResultMsg::ForceRedraw => {
                     self.force_redraw = true;
-                }
-                ResultMsg::RefreshShader(path) => {
-                    self.pending_shader_updates.push(path);
                 }
                 ResultMsg::SetParameter(ref param) => {
                     if let Parameter::Int(IntParameter::PathAaSamples, samples) = *param {
@@ -2185,7 +2141,6 @@ impl Renderer {
                     TextureCacheAllocationKind::Alloc(_) => {
                         assert!(old.is_none(), "Renderer and backend disagree!");
                     }
-                    TextureCacheAllocationKind::Reset(_) |
                     TextureCacheAllocationKind::Free => {
                         assert!(old.is_some(), "Renderer and backend disagree!");
                     }
@@ -2207,12 +2162,11 @@ impl Renderer {
                     pending_deletes.push((old.texture, info));
                 }
             }
-            // Look for any alloc or reset that has matching alloc info and save it from being deleted.
+            // Look for any alloc that has matching alloc info and save it from being deleted.
             let mut reused_textures = VecDeque::with_capacity(pending_deletes.len());
             for allocation in &update_list.allocations {
                 match allocation.kind {
-                    TextureCacheAllocationKind::Alloc(ref info) |
-                    TextureCacheAllocationKind::Reset(ref info) => {
+                    TextureCacheAllocationKind::Alloc(ref info) => {
                         reused_textures.push_back(
                             pending_deletes.iter()
                                 .position(|(_, old_info)| *old_info == *info)
@@ -2236,12 +2190,10 @@ impl Renderer {
             for allocation in update_list.allocations {
                 match allocation.kind {
                     TextureCacheAllocationKind::Alloc(_) => add_event_marker("TextureCacheAlloc"),
-                    TextureCacheAllocationKind::Reset(_) => add_event_marker("TextureCacheReset"),
                     TextureCacheAllocationKind::Free => {}
                 };
                 match allocation.kind {
-                    TextureCacheAllocationKind::Alloc(ref info) |
-                    TextureCacheAllocationKind::Reset(ref info) => {
+                    TextureCacheAllocationKind::Alloc(ref info) => {
                         let create_cache_texture_start = zeitstempel::now();
                         // Create a new native texture, as requested by the texture cache.
                         // If we managed to reuse a deleted texture, then prefer that instead.
@@ -2822,54 +2774,6 @@ impl Renderer {
         }
     }
 
-    fn handle_blits(
-        &mut self,
-        blits: &[BlitJob],
-        render_tasks: &RenderTaskGraph,
-        draw_target: DrawTarget,
-    ) {
-        if blits.is_empty() {
-            return;
-        }
-
-        let _timer = self.gpu_profiler.start_timer(GPU_TAG_BLIT);
-
-        // TODO(gw): For now, we don't bother batching these by source texture.
-        //           If if ever shows up as an issue, we can easily batch them.
-        for blit in blits {
-            let (source, source_rect) = {
-                // A blit from the child render task into this target.
-                // TODO(gw): Support R8 format here once we start
-                //           creating mips for alpha masks.
-                let task = &render_tasks[blit.source];
-                let source_rect = blit.source_rect.translate(task.get_target_rect().min.to_vector());
-                let source_texture = task.get_texture_source();
-
-                (source_texture, source_rect)
-            };
-
-            let (texture, swizzle) = self.texture_resolver
-                .resolve(&source)
-                .expect("BUG: invalid source texture");
-
-            if swizzle != Swizzle::default() {
-                error!("Swizzle {:?} can't be handled by a blit", swizzle);
-            }
-
-            let read_target = DrawTarget::from_texture(
-                texture,
-                false,
-            );
-
-            self.device.blit_render_target(
-                read_target.into(),
-                read_target.to_framebuffer_rect(source_rect),
-                draw_target,
-                draw_target.to_framebuffer_rect(blit.target_rect),
-                TextureFilter::Linear,
-            );
-        }
-    }
 
     fn handle_scaling(
         &mut self,
@@ -3106,7 +3010,7 @@ impl Renderer {
                     }
 
                     self.shaders.borrow_mut()
-                        .get(&batch.key, batch.features, self.debug_flags)
+                        .get(&batch.key, self.debug_flags)
                         .bind(
                             &mut self.device, projection, None,
                             &mut self.renderer_errors,
@@ -3143,11 +3047,7 @@ impl Renderer {
                 }
 
                 let mut shaders = shaders_rc.borrow_mut();
-                let shader = shaders.get(
-                    &batch.key,
-                    batch.features | BatchFeatures::ALPHA_PASS,
-                    self.debug_flags,
-                );
+                let shader = shaders.get(&batch.key, self.debug_flags);
 
                 if batch.key.blend_mode != prev_blend_mode {
                     match batch.key.blend_mode {
@@ -3464,13 +3364,6 @@ impl Renderer {
                 self.device.set_depth_write(false);
             }
         }
-
-        // Handle any blits from the texture cache to this target.
-        self.handle_blits(
-            &target.blits,
-            render_tasks,
-            draw_target,
-        );
 
         // Draw any borders for this target.
         if !target.border_segments_solid.is_empty() ||

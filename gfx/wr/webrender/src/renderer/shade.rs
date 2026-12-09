@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 use api::{ImageBufferKind, units::DeviceSize};
-use crate::batch::{BatchKey, BatchKind, BatchFeatures};
+use crate::batch::{BatchKey, BatchKind};
 use crate::composite::{CompositeFeatures, CompositeSurfaceFormat};
 use crate::device::{Device, Program, ShaderError, VertexDescriptor};
 use crate::pattern::PatternKind;
@@ -1148,17 +1148,15 @@ impl Shaders {
     pub fn get(
         &mut self,
         key: &BatchKey,
-        features: BatchFeatures,
         debug_flags: DebugFlags,
     ) -> &mut LazilyCompiledShader {
-        let shader_handle = self.get_handle(key, features, debug_flags);
+        let shader_handle = self.get_handle(key, debug_flags);
         self.loader.get(shader_handle)
     }
 
     pub fn get_handle(
         &mut self,
         key: &BatchKey,
-        _features: BatchFeatures,
         debug_flags: DebugFlags,
     ) -> ShaderHandle {
         match key.kind {

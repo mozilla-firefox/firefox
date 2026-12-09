@@ -230,8 +230,6 @@ pub enum ClipMaskKind {
     Mask(RenderTaskId),
     /// The segment has no clip mask.
     None,
-    /// The segment is made invisible / clipped completely.
-    Clipped,
 }
 
 // `NinePatchDescriptor` now lives in `webrender_api` so builder-side interning
