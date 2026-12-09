@@ -8034,16 +8034,17 @@ export class Tabbrowser {
     // so we need to toggle 'hidden' to make swapping work in this case.
     ourBrowserContainer.hidden = otherBrowserContainer.hidden = false;
 
+    // Swap permanentKey properties before the docshells. The docshell swap
+    // notifies observers that read the permanentKey of each new embedder.
+    let ourPermanentKey = ourBrowser.permanentKey;
+    ourBrowser.permanentKey = aOtherBrowser.permanentKey;
+    aOtherBrowser.permanentKey = ourPermanentKey;
+
     // Swap the docshells
     ourBrowser.swapDocShells(aOtherBrowser);
 
     ourBrowserContainer.hidden = ourBrowserContainerWasHidden;
     otherBrowserContainer.hidden = otherBrowserContainerWasHidden;
-
-    // Swap permanentKey properties.
-    let ourPermanentKey = ourBrowser.permanentKey;
-    ourBrowser.permanentKey = aOtherBrowser.permanentKey;
-    aOtherBrowser.permanentKey = ourPermanentKey;
 
     // Restore the progress listener
     tabListener = new TabProgressListener(

@@ -1638,10 +1638,7 @@ class _SessionStore {
         // moved to a new window.
         if (detail.adoptedBy) {
           this.#moveCustomTabValue(tab, detail.adoptedBy);
-          this.#onMoveToNewWindow(
-            tab.linkedBrowser,
-            detail.adoptedBy.linkedBrowser
-          );
+          this.#onMoveToNewWindow(tab.linkedBrowser);
         } else if (!detail.skipSessionStore) {
           // `skipSessionStore` is set by tab close callers to indicate that we
           // shouldn't record the closed tab.
@@ -3187,23 +3184,13 @@ class _SessionStore {
   }
 
   /**
-   * Flush and copy tab state when moving a tab to a new window.
+   * Flush tab state when moving a tab to a new window.
    *
    * @param {MozBrowser} aFromBrowser
    *        Browser reference.
-   * @param {MozBrowser} aToBrowser
-   *        Browser reference.
    */
-  #onMoveToNewWindow(aFromBrowser, aToBrowser) {
-    lazy.TabStateFlusher.flush(aFromBrowser).then(() => {
-      let tabState = lazy.TabStateCache.get(aFromBrowser.permanentKey);
-      if (!tabState) {
-        throw new Error(
-          "Unexpected undefined tabState for onMoveToNewWindow aFromBrowser"
-        );
-      }
-      lazy.TabStateCache.update(aToBrowser.permanentKey, tabState);
-    });
+  #onMoveToNewWindow(aFromBrowser) {
+    lazy.TabStateFlusher.flush(aFromBrowser);
   }
 
   /**

@@ -421,3 +421,67 @@ add_task(async function test_dragging_zoom_handling() {
   await BrowserTestUtils.closeWindow(win1);
   await BrowserTestUtils.closeWindow(win2);
 });
+
+/**
+ * Tests that the session state of a tab follows the tab when it is the last
+ * tab of its window and is dragged into another window.
+ */
+add_task(async function test_dragging_last_tab_keeps_session_history() {
+  const { TabStateFlusher } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs"
+  );
+  const FIRST_URL = "https://example.com/";
+  const SECOND_URL = "https://example.org/";
+
+  let win1 = await BrowserTestUtils.openNewBrowserWindow();
+  let win2 = await BrowserTestUtils.openNewBrowserWindow();
+
+  let tab1 = win1.gBrowser.selectedTab;
+  await BrowserTestUtils.loadURIString({
+    browser: tab1.linkedBrowser,
+    uriString: FIRST_URL,
+  });
+  let tab2 = win2.gBrowser.selectedTab;
+
+  let win1Closed = BrowserTestUtils.domWindowClosed(win1);
+  let effect = EventUtils.synthesizeDrop(
+    tab1,
+    tab2,
+    [[{ type: TAB_DROP_TYPE, data: tab1 }]],
+    null,
+    win1,
+    win2
+  );
+  is(effect, "move", "Tab should be moved from win1 to win2.");
+  await win1Closed;
+
+  let movedTab = win2.gBrowser.selectedTab;
+  let movedBrowser = movedTab.linkedBrowser;
+  is(
+    movedBrowser.currentURI.spec,
+    FIRST_URL,
+    "The dragged tab is selected in win2"
+  );
+
+  await TabStateFlusher.flush(movedBrowser);
+  let entries = JSON.parse(SessionStore.getTabState(movedTab)).entries;
+  Assert.deepEqual(
+    entries.map(entry => entry.url),
+    [FIRST_URL],
+    "The dragged tab keeps its session history"
+  );
+
+  await BrowserTestUtils.loadURIString({
+    browser: movedBrowser,
+    uriString: SECOND_URL,
+  });
+  await TabStateFlusher.flush(movedBrowser);
+  entries = JSON.parse(SessionStore.getTabState(movedTab)).entries;
+  Assert.deepEqual(
+    entries.map(entry => entry.url),
+    [FIRST_URL, SECOND_URL],
+    "The dragged tab records navigations after the move"
+  );
+
+  await BrowserTestUtils.closeWindow(win2);
+});
