@@ -3035,7 +3035,7 @@ mozilla::ipc::IPCResult BrowserParent::RecvOnProgressChange(
   // BrowserParent.
   // FIXME: In the future, consider merging in progress change information from
   // oop subframes.
-  if (!GetBrowsingContext()->IsTopContent() ||
+  if (mIsDestroyed || !GetBrowsingContext()->IsTopContent() ||
       !GetBrowsingContext()->GetWebProgress()) {
     return IPC_OK();
   }
@@ -3108,6 +3108,10 @@ mozilla::ipc::IPCResult BrowserParent::RecvOnLocationChange(
 
 mozilla::ipc::IPCResult BrowserParent::RecvOnStatusChange(
     const nsString& aMessage) {
+  if (mIsDestroyed) {
+    return IPC_OK();
+  }
+
   // NOTE: As nsBrowserStatusFilter discarded which BrowsingContext the status
   // change was delivered to, we always deliver to the root BrowsingContext.
   if (auto* listener = GetBrowsingContext()->Top()->GetWebProgress()) {
@@ -3141,7 +3145,7 @@ mozilla::ipc::IPCResult BrowserParent::RecvNotifyContentBlockingEvent(
     const Maybe<CanvasFingerprintingEvent>& aCanvasFingerprintingEvent) {
   RefPtr<BrowsingContext> bc = GetBrowsingContext();
 
-  if (!bc || bc->IsDiscarded()) {
+  if (mIsDestroyed || !bc || bc->IsDiscarded()) {
     return IPC_OK();
   }
 
@@ -3196,6 +3200,12 @@ bool BrowserParent::ReceiveProgressListenerData(
   *aBrowsingContext = nullptr;
   *aRequest = nullptr;
 
+  if (mIsDestroyed) {
+    MOZ_LOG(gBCWebProgressLog, LogLevel::Warning,
+            ("WebProgress Ignored: BrowserParent is destroyed"));
+    return false;
+  }
+
   // Look up the BrowsingContext which this notification was fired for.
   if (aWebProgressData.browsingContext().IsNullOrDiscarded()) {
     MOZ_LOG(gBCWebProgressLog, LogLevel::Warning,
@@ -3221,6 +3231,11 @@ bool BrowserParent::ReceiveProgressListenerData(
   // The current process for this BrowsingContext may have changed since the
   // notification was fired. Don't fire events for it anymore, as ownership of
   // the BrowsingContext has been moved elsewhere.
+  if (!browsingContext->IsOwnedByProcess(Manager()->ChildID())) {
+    MOZ_LOG(gBCWebProgressLog, LogLevel::Warning,
+            ("WebProgress Ignored: BrowsingContext owned by another process"));
+    return false;
+  }
   if (RefPtr<WindowGlobalParent> current =
           browsingContext->GetCurrentWindowGlobal();
       current && current->GetBrowserParent() != this) {

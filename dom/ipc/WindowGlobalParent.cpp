@@ -268,7 +268,8 @@ void WindowGlobalParent::Init() {
     (void)otherContent->SendCreateWindowContext(ipcinit);
   });
 
-  if (!BrowsingContext()->IsDiscarded()) {
+  if (!BrowsingContext()->IsDiscarded() &&
+      (!cp || GetBrowsingContext()->IsOwnedByProcess(processId))) {
     MOZ_ALWAYS_SUCCEEDS(
         BrowsingContext()->SetCurrentInnerWindowId(InnerWindowId()));
   }
