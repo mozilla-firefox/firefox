@@ -153,6 +153,7 @@ class OutputHandler:
         # between tests, which crashes are blamed on too.
         self.lastTestSeen = None
         self.scope = None
+        self.running_test = None
 
     def __call__(self, line):
         # need to return processed messages to appease remoteautomation.py
@@ -171,11 +172,34 @@ class OutputHandler:
                 for k, v in data["results"].items():
                     self.results[k] += v
             else:
-                self.log.log_raw(data)
+                self.process_message(data)
         else:
             self.verbatim(json.dumps(data))
 
         return [data]
+
+    @property
+    def is_test_running(self):
+        return self.running_test is not None
+
+    def process_message(self, message):
+        if message["action"] == "test_start":
+            self.running_test = message["test"]
+        elif message["action"] == "test_end":
+            self.running_test = None
+        self.log.log_raw(message)
+
+    def end_running_test(self, status, message):
+        """Give a result to the test that the application did not finish."""
+        if not self.is_test_running:
+            return
+        self.process_message({
+            "action": "test_end",
+            "test": self.running_test,
+            "status": status,
+            "expected": "PASS",
+            "message": message,
+        })
 
     def write(self, data):
         return self.__call__(data)

@@ -2,6 +2,8 @@
 subsuite = "reftest"
 sequential = true
 
+["test_output_handler.py"]
+
 ["test_python_manifest_parser.py"]
 
 ["test_reftest_manifest_parser.py"]

@@ -115,8 +115,12 @@ def test_output_crash(runtests):
         for l in filter_action("log", lines)
     )
 
-    lines = filter_action("test_end", lines)
-    assert len(lines) == 0
+    test_start = filter_action("test_start", lines)
+    test_end = filter_action("test_end", lines)
+    assert len(test_start) == len(test_end) == 1
+    assert test_end[0]["status"] == "CRASH"
+    assert test_end[0]["expected"] == "PASS"
+    assert test_end[0]["test"] == test_start[0]["test"] == crash[0]["test"]
 
 
 @pytest.mark.skip_mozinfo("!asan")

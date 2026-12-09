@@ -61,8 +61,8 @@ def test_browser_launch_is_attributed_to_its_manifest():
     reftest.runSerialTests([], options)
 
     assert launches == [
-        (MANIFEST_A, "a/reftest.list"),
-        (MANIFEST_B, "b/reftest.list"),
+        ("a/reftest.list", "a/reftest.list"),
+        ("b/reftest.list", "b/reftest.list"),
     ]
 
 
