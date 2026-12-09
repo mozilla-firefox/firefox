@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { ExtensionTaskScheduler } from "resource://gre/modules/ExtensionTaskScheduler.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
@@ -19,6 +20,16 @@ const lazy = XPCOMUtils.declareLazy({
 
 const SCHEMA_VERSION = 1;
 const KVSTORE_DIRNAME = "extension-store-menus";
+
+// Persisted extension menus are kept in memory until the extension unloads,
+// and are read when an extension starts. Menu changes are written via a
+// per-extension DeferredTask, which writes with a delay, or immediately when
+// the extension unloads (e.g. as part of a browser restart).
+// These queues here sequence the scheduled writes and reads, such that the
+// async write at extension unload (#shutdownBlockerFn via close) completes
+// before the next startup (in case of extension update/reload), or before
+// the menu removal task after uninstall (clearPersistedMenusOnUninstall).
+const taskQueues = new ExtensionTaskScheduler();
 
 /**
  * MenuId represent the type of the ids associated to the extension
@@ -96,9 +107,11 @@ class ExtensionMenusStore {
    * @returns {Promise<boolean>} true if the store includes data for the given
    * extension, false otherwise.
    */
-  async hasExtensionData(extensionId) {
-    await this.#lazyInit();
-    return this.#store.has(extensionId);
+  hasExtensionData(extensionId) {
+    return taskQueues.runReadTask(extensionId, async () => {
+      await this.#lazyInit();
+      return this.#store.has(extensionId);
+    });
   }
 
   /**
@@ -109,7 +122,13 @@ class ExtensionMenusStore {
    * @param {string} currentExtensionVersion The current extension version
    * @returns {Promise<Map>} A map of persisted menu details.
    */
-  async getPersistedMenus(extensionId, currentExtensionVersion) {
+  getPersistedMenus(extensionId, currentExtensionVersion) {
+    return taskQueues.runReadTask(extensionId, () =>
+      this.#getPersistedMenus(extensionId, currentExtensionVersion)
+    );
+  }
+
+  async #getPersistedMenus(extensionId, currentExtensionVersion) {
     await this.#lazyInit();
 
     let value;
@@ -185,7 +204,13 @@ class ExtensionMenusStore {
    *
    * @param {string} extensionId An extension ID
    */
-  async clearPersistedMenusOnUninstall(extensionId) {
+  clearPersistedMenusOnUninstall(extensionId) {
+    return taskQueues.runWriteTask(extensionId, () =>
+      this.#clearPersistedMenus(extensionId)
+    );
+  }
+
+  async #clearPersistedMenus(extensionId) {
     const { storePath } = this;
     const kvstoreDirExists = await IOUtils.exists(storePath);
     if (!kvstoreDirExists) {
@@ -243,7 +268,7 @@ class ExtensionMenusManager {
     }
 
     const shutdownBlockerFn = this.#shutdownBlockerFn;
-    shutdownBlockerFn().then(() => {
+    taskQueues.runWriteTask(this.extensionId, shutdownBlockerFn).then(() => {
       lazy.AsyncShutdown.profileBeforeChange.removeBlocker(shutdownBlockerFn);
     });
   }
