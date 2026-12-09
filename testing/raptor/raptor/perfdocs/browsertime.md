@@ -250,6 +250,39 @@ For example, the following will select all `Pageload` categories to run on deskt
 
 If you exclude the `-q "..."` option, an interface similar to the fuzzy interface will open, and show all available categories.
 
+## Detect Modes
+
+A detect mode tests two builds in the same task, on the same machine: the build being tested, and a base build to compare it against. Both builds are measured on the same hardware, so the difference between them depends less on the machine than a comparison against results from another task does. The detect modes are only available for Firefox on desktop.
+
+The mode is chosen with `--detect-mode`. There is one of them at the moment:
+
+- `sequence`: each test is run on the build being tested, and then on the base build.
+
+Locally, provide the base build with `--base-binary`:
+
+```
+./mach raptor -t speedometer3 --detect-mode sequence --base-binary /path/to/base/firefox
+```
+
+Once a test has run on the two builds, the replicates of each subtest are compared using the `mwu` CI detector from [mozdetect](https://github.com/mozilla/mozdetect), which is installed into the Raptor virtualenv for these runs from the pinned requirements in `testing/raptor/requirements-detect.txt`. The comparison is logged, and written to `detect-comparison.json` in `testing/mozharness/build` (the `public/test_info/detect-comparison.json` artifact in CI). The Browsertime results of the base build are found in `browsertime-results/detect-base`. The Perfherder data only contains the results of the build being tested, and has the `detect-sequence` extra option.
+
+In CI, a detect mode is requested with the `--detect-mode` mozharness option, or by setting `MOZ_RAPTOR_DETECT_MODE` in the environment of the task (e.g. `./mach try fuzzy --env MOZ_RAPTOR_DETECT_MODE=sequence`). Those tasks run with the mozharness script that tests more than one build, `raptor_multi_build_script.py`, which installs the base build next to the build being tested. The base build is picked by the task:
+
+- On try, it's the closest build to the base revision of the push, on the branch that this revision landed on: autoland, or mozilla-central.
+- On the other branches, it's the build that was tested the last time the task ran successfully on an earlier push.
+
+The task fails if the base build can't be found, or downloaded. The exception is a task that has not run successfully on an earlier push in the last 60 days, like a new task on its first run: it has no build to compare against, so a warning is logged and the test runs without the detect mode. A warning is also logged when the build that was found on try is not a build of the base revision itself, since the comparison then includes what changed between the two. Use `--extra-build base=<installer URL>` to provide the installer of a specific base build instead.
+
+Some things to keep in mind with these runs:
+
+- The detector only reports a change when the Mann-Whitney U p-value is at most 0.001, and the Cliff's delta is at least 0.4. It can't find one when either build has fewer than 8 values, so a measurement with fewer than that from either build is reported as `inconclusive` unless a change was found.
+- The task fails when the detector reports enough regressions for a test: one measurement by default, or the number that the test sets with `detect_min_regressions` in its manifest (5 for Speedometer 3). The summary of a test counts as a measurement, like each of its subtests. The regressions that were found are logged either way, and the ones that fail the task are listed under `failures` in `detect-comparison.json`. Improvements never fail the task.
+- When a test runs several browser cycles, the median of the replicates of each browser cycle is what gets compared instead of the replicates themselves, since the replicates of a browser cycle all come from the same browser session. A small change is only detected from enough browser cycles, so the tests that restart their browser run at least 20 of them on each build, unless `--browser-cycles` is provided. A test whose browser cycles take long can set another number with `detect_browser_cycles` in its manifest. The tasks that use a detect mode in CI are given a longer max run time for those.
+- A test that keeps a single browser session has its replicates compared. Those all come from one session of each build, so a difference between the two sessions can't be told apart from a difference between the builds.
+- When a test fails to run on one of the builds, it's only run again on that build. The two builds can't share an install directory.
+- Visual metrics that are computed in a separate task are not part of the comparison.
+- The `detect-sequence` extra option gives the results of these runs their own signatures in Perfherder. A try push that uses a detect mode can't be compared in PerfCompare against a push that doesn't.
+
 ## Visual Metrics
 
 The following visual metrics are collected in all page load tests: `ContentfulSpeedIndex, PerceptualSpeedIndex, SpeedIndex, FirstVisualChange, LastVisualChange`
