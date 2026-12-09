@@ -1,37 +1,247 @@
-app_version: '120.0'
+android_perftest_backstop: true
+app_version: 161.0.1
 backstop: true
-base_ref: default
+base_ref: ''
 base_repository: https://hg.mozilla.org/mozilla-unified
-base_rev: 3754b381e2fe9455a74abec4a11ba211bf8ba62f
-build_date: 1700142353
+base_rev: 4aa61035d7b78f4895726cea4492b7cc8de3a359
+build_date: 1795979754
 build_number: 1
 do_not_optimize: []
+dontbuild: false
 enable_always_target:
   - docker-image
 existing_tasks: {}
 files_changed:
-  - dom/html/HTMLDetailsElement.cpp
-  - gfx/thebes/gfxUserFontSet.cpp
+  - mobile/android/android-components/components/browser/errorpages/src/main/res/values-brh/strings.xml
+  - mobile/android/android-components/components/browser/errorpages/src/main/res/values-el/strings.xml
+  - mobile/android/android-components/components/browser/errorpages/src/main/res/values-es/strings.xml
+  - mobile/android/android-components/components/browser/errorpages/src/main/res/values-lv/strings.xml
+  - mobile/android/android-components/components/browser/errorpages/src/main/res/values-ug/strings.xml
+  - mobile/android/android-components/components/compose/base/src/main/res/values-brh/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-ar/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-be/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-bg/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-bqi/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-brh/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-ca/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-cs/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-cy/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-de/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-dsb/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-el/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-en-rGB/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-es-rAR/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-es-rMX/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-es/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-eu/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-fa/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-fi/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-fr/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-fy-rNL/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-gl/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-hi-rIN/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-hr/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-hsb/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-hu/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-hy-rAM/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-ia/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-it/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-iw/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-ja/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-ka/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-kk/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-kmr/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-ko/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-lv/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-nb-rNO/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-nl/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-nn-rNO/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-pa-rIN/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-pl/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-pt-rBR/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-pt-rPT/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-sk/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-sv-rSE/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-tg/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-tr/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-ug/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-zh-rTW/strings.xml
+  - mobile/android/android-components/components/feature/addons/src/main/res/values-brh/strings.xml
+  - mobile/android/android-components/components/feature/addons/src/main/res/values-es-rMX/strings.xml
+  - mobile/android/android-components/components/feature/addons/src/main/res/values-es/strings.xml
+  - mobile/android/android-components/components/feature/addons/src/main/res/values-hi-rIN/strings.xml
+  - mobile/android/android-components/components/feature/addons/src/main/res/values-si/strings.xml
+  - mobile/android/android-components/components/feature/addons/src/main/res/values-ug/strings.xml
+  - mobile/android/android-components/components/feature/app-links/src/main/res/values-brh/strings.xml
+  - mobile/android/android-components/components/feature/autofill/src/main/res/values-brh/strings.xml
+  - mobile/android/android-components/components/feature/autofill/src/main/res/values-si/strings.xml
+  - mobile/android/android-components/components/feature/downloads/src/main/res/values-brh/strings.xml
+  - mobile/android/android-components/components/feature/importer/src/main/res/values-es-rMX/strings.xml
+  - mobile/android/android-components/components/feature/importer/src/main/res/values-es/strings.xml
+  - mobile/android/android-components/components/feature/importer/src/main/res/values-hi-rIN/strings.xml
+  - mobile/android/android-components/components/feature/importer/src/main/res/values-kmr/strings.xml
+  - mobile/android/android-components/components/feature/importer/src/main/res/values-pa-rIN/strings.xml
+  - mobile/android/android-components/components/feature/importer/src/main/res/values-ug/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-be/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-bqi/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-brh/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-ca/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-cs/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-es-rMX/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-es/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-fa/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-fi/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-fy-rNL/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-hi-rIN/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-hr/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-kmr/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-nb-rNO/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-nn-rNO/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-pa-rIN/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-tr/strings.xml
+  - mobile/android/android-components/components/feature/listentopage/src/main/res/values-ug/strings.xml
+  - mobile/android/android-components/components/feature/media/src/main/res/values-brh/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-bqi/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-brh/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-cs/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-el/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-es-rMX/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-es/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-fa/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-fy-rNL/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-hi-rIN/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-hr/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-iw/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-kmr/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-nb-rNO/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-nn-rNO/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-pa-rIN/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-tg/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-tr/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-ug/strings.xml
+  - mobile/android/android-components/components/feature/readerview/src/main/res/values-brh/strings.xml
+  - mobile/android/android-components/components/feature/sitepermissions/src/main/res/values-brh/strings.xml
+  - mobile/android/android-components/components/feature/summarize/src/main/res/values-brh/strings.xml
+  - mobile/android/android-components/components/feature/summarize/src/main/res/values-sq/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-ar/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-be/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-bg/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-bqi/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-brh/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-ca/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-cak/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-co/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-cs/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-cy/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-da/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-de/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-dsb/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-el/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-en-rCA/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-en-rGB/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-eo/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-es-rAR/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-es-rCL/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-es-rES/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-es-rMX/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-es/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-et/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-eu/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-fa/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-fi/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-fr/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-fur/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-fy-rNL/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-gl/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-gn/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-hi-rIN/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-hr/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-hsb/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-hu/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-hy-rAM/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-ia/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-in/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-is/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-it/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-iw/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-ja/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-ka/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-kk/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-kmr/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-ko/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-lv/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-ml/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-nb-rNO/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-nl/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-nn-rNO/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-pa-rIN/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-pl/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-pt-rBR/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-pt-rPT/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-rm/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-ro/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-ru/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-sat/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-sc/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-si/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-sk/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-skr/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-sl/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-sq/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-sr/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-sv-rSE/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-tg/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-th/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-tr/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-trs/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-tt/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-ug/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-uk/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-vi/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-zh-rCN/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-zh-rTW/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-be/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-cs/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-el/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-en-rGB/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-eu/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-fy-rNL/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-hi-rIN/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-hr/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-hu/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-it/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-iw/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-ka/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-kk/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-ko/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-nb-rNO/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-nl/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-pa-rIN/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-pl/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-si/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-sv-rSE/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-tr/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-vi/strings.xml
 filters:
   - target_tasks_method
-head_git_repository: https://github.com/mozilla-firefox/firefox
-head_git_rev: f18a08cd59a4c299c1f9bd6ed0d735647ca58d5b
 head_git_ref: refs/heads/release
-head_ref: 5ae4969c2b0450edbe68bd94b613f1f30f8a3fcb
+head_git_repository: https://github.com/mozilla-firefox/firefox
+head_git_rev: 8c6023a92c3a0dcd8dd64522562d9ffdc26cba51
+head_ref: 6422d0b1aff976775b756cd1b33a134470a687a1
 head_repository: https://hg.mozilla.org/releases/mozilla-release
-head_rev: 5ae4969c2b0450edbe68bd94b613f1f30f8a3fcb
+head_rev: 6422d0b1aff976775b756cd1b33a134470a687a1
 head_tag: ''
 hg_branch: default
 level: '3'
-moz_build_date: '20231116134553'
+moz_build_date: '20261129191554'
 next_version: null
 optimize_strategies: null
 optimize_target_tasks: true
 owner: user@example.com
 phabricator_diff: null
 project: mozilla-release
-pushdate: 1700142353
-pushlog_id: '3240'
+pushdate: 1795979754
+pushlog_id: '6566'
 release_enable_emefree: false
 release_enable_partner_attribution: false
 release_enable_partner_repack: false
@@ -43,10 +253,10 @@ release_partners: []
 release_product: null
 release_type: release
 repository_type: hg
+shipping: false
 target_tasks_method: mozilla_release_tasks
 tasks_for: hg-push
 test_manifest_loader: default
 try_mode: null
-try_options: null
 try_task_config: {}
-version: '120.0'
+version: 161.0.1

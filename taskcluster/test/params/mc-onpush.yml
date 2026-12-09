@@ -1,37 +1,111 @@
-app_version: 122.0a1
+android_perftest_backstop: true
+app_version: 163.0a1
 backstop: true
-base_ref: default
+base_ref: ''
 base_repository: https://hg.mozilla.org/mozilla-unified
-base_rev: ef0b50d89a7f6107932087c2c1adc2f6fd9ab06a
-build_date: 1700646764
+base_rev: 692bfc17f274de9fa0a821e8f976d79caffd5868
+build_date: 1796010349
 build_number: 1
 do_not_optimize: []
+dontbuild: false
 enable_always_target:
   - docker-image
 existing_tasks: {}
 files_changed:
-  - dom/html/HTMLDetailsElement.cpp
-  - gfx/thebes/gfxUserFontSet.cpp
+  - browser/components/aiwindow/TESTING.md
+  - browser/components/aiwindow/models/tests/browser/browser_DigestManager.js
+  - browser/components/aiwindow/models/tests/browser/browser_conversation.js
+  - browser/components/aiwindow/models/tests/browser/browser_conversation_stream.js
+  - browser/components/aiwindow/models/tests/browser/head.js
+  - browser/components/aiwindow/ui/moz.build
+  - browser/components/aiwindow/ui/test/AIWindowTestUtils.sys.mjs
+  - browser/components/aiwindow/ui/test/MockOpenAIServer.sys.mjs
+  - browser/components/aiwindow/ui/test/browser/browser_aiwindow_monitor_suggest_panel.js
+  - browser/components/aiwindow/ui/test/browser/browser_smartwindow.toml
+  - browser/components/aiwindow/ui/test/browser/browser_smartwindow_digest_form.js
+  - browser/components/aiwindow/ui/test/browser/browser_smartwindow_first_character_telemetry.js
+  - browser/components/aiwindow/ui/test/browser/browser_smartwindow_request_response_telemetry.js
+  - browser/components/aiwindow/ui/test/browser/head.js
+  - browser/components/aiwindow/ui/test/browser/http/browser.toml
+  - browser/components/aiwindow/ui/test/browser/http/browser_chat_http.js
+  - browser/components/aiwindow/ui/test/browser/http/browser_conversation_idle_shutdown.js
+  - browser/components/aiwindow/ui/test/browser/http/browser_smartwindow_first_character_telemetry.js
+  - browser/components/aiwindow/ui/test/browser/http/browser_smartwindow_request_response_flow_telemetry.js
+  - browser/components/aiwindow/ui/test/browser/http/head.js
+  - browser/components/aiwindow/ui/test/browser_perf/browser_smartwindow_perf.js
+  - browser/components/aiwindow/ui/test/browser_perf/head.js
+  - browser/extensions/newtab/common/Actions.mjs
+  - browser/extensions/newtab/content-src/components/CustomizeMenu/ContentSection/ContentSection.jsx
+  - browser/extensions/newtab/content-src/components/CustomizeMenu/CustomizeMenu.jsx
+  - browser/extensions/newtab/content-src/components/CustomizeMenu/_CustomizeMenu.scss
+  - browser/extensions/newtab/content-src/components/Nova/CustomizeMenu/WidgetsManagementPanel/WidgetsManagementPanel.jsx
+  - browser/extensions/newtab/data/content/assets/sparkles-16.svg
+  - browser/extensions/newtab/lib/PlacesFeed.sys.mjs
+  - browser/extensions/newtab/lib/PrefsFeed.sys.mjs
+  - browser/extensions/newtab/test/jest/content-src/components/CustomizeMenu/ContentSection.test.jsx
+  - browser/extensions/newtab/test/jest/content-src/components/CustomizeMenu/CustomizeMenu.test.jsx
+  - browser/extensions/newtab/test/jest/content-src/components/Nova/CustomizeMenu/WidgetsManagementPanel/WidgetsManagementPanel.test.jsx
+  - browser/extensions/newtab/test/jest/lib/PrefsFeed.test.js
+  - browser/extensions/newtab/test/xpcshell/test_PlacesFeed.js
+  - browser/locales-preview/newtabPreview.ftl
+  - browser/locales/l10n-changesets.json
+  - mobile/locales/l10n-changesets.json
+  - taskcluster/gecko_taskgraph/target_tasks.py
+  - taskcluster/kinds/browsertime/desktop.yml
+  - taskcluster/kinds/browsertime/mobile.yml
+  - taskcluster/test_configs/os-integration.yml
+  - taskcluster/test_configs/test-sets.yml
+  - testing/perfdocs/generated/raptor-metrics.md
+  - testing/perfdocs/generated/raptor.md
+  - testing/perfdocs/generated/webextension.md
+  - testing/performance/pageload_sites.json
+  - testing/raptor/browsertime/pageload_sites.json
+  - testing/raptor/raptor/perfdocs/config.yml
+  - testing/raptor/raptor/perfdocs/webextension.md
+  - testing/raptor/raptor/raptor.toml
+  - testing/raptor/raptor/tests/interactive/browsertime-responsiveness.toml
+  - testing/raptor/raptor/tests/tp6/desktop/browsertime-tp6.toml
+  - testing/raptor/raptor/tests/tp6/mobile/browsertime-tp6m.toml
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm11-windows-firefox-cnn.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm11-windows-firefox-ebay.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm6-android-fenix-amazon.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm6-android-fenix-booking.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm6-android-fenix-ebay-kleinanzeigen-search.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm6-android-fenix-ebay-kleinanzeigen.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm6-android-fenix-espn.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm6-android-fenix-google-maps.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm6-android-fenix-reddit.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm6-android-fenix-stackoverflow.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm6-android-fenix-youtube.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm6-windows-firefox-reddit-billgates-ama.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm6-windows-firefox-reddit-billgates-post.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm7-linux-firefox-cnn-nav.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm7-linux-firefox-wikia.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm7-linux-firefox-youtube.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm8-android-fenix-bild-de.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm8-darwin-firefox-expedia.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm8-linux-firefox-cnn.manifest
+  - testing/raptor/raptor/tooltool-manifests/playback/mitm8-linux-firefox-ebay.manifest
 filters:
   - target_tasks_method
-head_git_repository: https://github.com/mozilla-firefox/firefox
-head_git_rev: 4b4e59946a3db5ddf42ea730fc44c22a99877303
 head_git_ref: refs/heads/main
-head_ref: ed20a8b98a8f2d8593dbbbd9b5df993e3e91433f
+head_git_repository: https://github.com/mozilla-firefox/firefox
+head_git_rev: 7de980e71adb1c292815c0c307fe6d58903f5698
+head_ref: 1262eb727b7d29cd3d72f81633778eeea20592a2
 head_repository: https://hg.mozilla.org/mozilla-central
-head_rev: ed20a8b98a8f2d8593dbbbd9b5df993e3e91433f
+head_rev: 1262eb727b7d29cd3d72f81633778eeea20592a2
 head_tag: ''
 hg_branch: default
 level: '3'
-moz_build_date: '20231122095244'
+moz_build_date: '20261130034549'
 next_version: null
 optimize_strategies: null
 optimize_target_tasks: true
 owner: user@example.com
 phabricator_diff: null
 project: mozilla-central
-pushdate: 1700646764
-pushlog_id: '41359'
+pushdate: 1796010349
+pushlog_id: '45911'
 release_enable_emefree: false
 release_enable_partner_attribution: false
 release_enable_partner_repack: false
@@ -43,10 +117,10 @@ release_partners: []
 release_product: null
 release_type: nightly
 repository_type: hg
+shipping: false
 target_tasks_method: mozilla_central_tasks
 tasks_for: hg-push
 test_manifest_loader: default
 try_mode: null
-try_options: null
 try_task_config: {}
-version: 122.0a1
+version: 163.0a1

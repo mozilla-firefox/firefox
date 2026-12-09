@@ -1,36 +1,39 @@
-app_version: 128.0a1
+android_perftest_backstop: false
+app_version: 163.0a1
 backstop: false
-base_ref: default
+base_ref: ''
 base_repository: https://hg.mozilla.org/mozilla-unified
-base_rev: 1d5b46fd5546c7898c65da40fd0b4bce217e3b7c
-build_date: 1716964291
+base_rev: 6ddebfd4c227b0809fb049e6d71320980fded7ee
+build_date: 1796020188
 build_number: 1
 do_not_optimize: []
+dontbuild: false
 enable_always_target:
   - docker-image
 existing_tasks: {}
 files_changed:
-  - security/sandbox/linux/launch/SandboxLaunch.cpp
+  - python/mozperftest/mozperftest/system/macos.py
+  - python/mozperftest/mozperftest/tests/test_macos.py
 filters:
   - target_tasks_method
-head_git_repository: https://github.com/mozilla-firefox/firefox
-head_git_rev: b55a8f9566f4ecfdba1440257c81684833598b4b
 head_git_ref: refs/heads/autoland
-head_ref: 00327c4fd62255eb3ab07a275d90ad09cce51ac3
+head_git_repository: https://github.com/mozilla-firefox/firefox
+head_git_rev: 63455eb05515af0da7862971d9d80f25c8af09e0
+head_ref: e9c9829e54056714f84b0240a306b29e6a391f69
 head_repository: https://hg.mozilla.org/integration/autoland
-head_rev: 00327c4fd62255eb3ab07a275d90ad09cce51ac3
+head_rev: e9c9829e54056714f84b0240a306b29e6a391f69
 head_tag: ''
 hg_branch: default
 level: '3'
-moz_build_date: '20240529063131'
+moz_build_date: '20261130062948'
 next_version: null
 optimize_strategies: gecko_taskgraph.optimize:project.autoland
 optimize_target_tasks: true
 owner: user@example.com
 phabricator_diff: null
 project: autoland
-pushdate: 1716964291
-pushlog_id: '206790'
+pushdate: 1796020188
+pushlog_id: '290195'
 release_enable_emefree: false
 release_enable_partner_attribution: false
 release_enable_partner_repack: false
@@ -42,10 +45,10 @@ release_partners: []
 release_product: null
 release_type: ''
 repository_type: hg
+shipping: false
 target_tasks_method: l10n_bump
 tasks_for: cron
 test_manifest_loader: bugbug
 try_mode: null
-try_options: null
 try_task_config: {}
-version: 128.0a1
+version: 163.0a1

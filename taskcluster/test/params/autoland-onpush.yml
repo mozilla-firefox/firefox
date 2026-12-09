@@ -1,37 +1,59 @@
-app_version: 122.0a1
-backstop: false
-base_ref: default
+android_perftest_backstop: false
+app_version: 163.0a1
+backstop: true
+base_ref: ''
 base_repository: https://hg.mozilla.org/mozilla-unified
-base_rev: 3b64e05dd5c201542820e1535bb531167b00de0f
-build_date: 1700673784
+base_rev: cf015a74256b2800b179b4f4ab2afd511e4094b3
+build_date: 1796025027
 build_number: 1
 do_not_optimize: []
+dontbuild: false
 enable_always_target:
   - docker-image
 existing_tasks: {}
 files_changed:
-  - dom/html/HTMLDetailsElement.cpp
-  - gfx/thebes/gfxUserFontSet.cpp
+  - toolkit/components/pdfjs/content/PdfJsVersion.sys.mjs
+  - toolkit/components/pdfjs/content/build/pdf.mjs
+  - toolkit/components/pdfjs/content/build/pdf.renderer.mjs
+  - toolkit/components/pdfjs/content/build/pdf.scripting.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.crypto.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.editor.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.flatten.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.jbig2.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.jpeg.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.openjpeg.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.postscript.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.print-appearances.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.qcms.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.rich-text.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.writer.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.xfa.mjs
+  - toolkit/components/pdfjs/content/web/viewer-geckoview.css
+  - toolkit/components/pdfjs/content/web/viewer-geckoview.mjs
+  - toolkit/components/pdfjs/content/web/viewer.css
+  - toolkit/components/pdfjs/content/web/viewer.mjs
+  - toolkit/components/pdfjs/moz.yaml
 filters:
   - target_tasks_method
-head_git_repository: https://github.com/mozilla-firefox/firefox
-head_git_rev: f18a08cd59a4c299c1f9bd6ed0d735647ca58d5b
-head_ref: e14c826ee0f326bf1b454fd5b68bc4a7a7c356d2
 head_git_ref: refs/heads/autoland
+head_git_repository: https://github.com/mozilla-firefox/firefox
+head_git_rev: d1313403a14814ffd4a0b1625b65ab6abd27d558
+head_ref: dd6fd66d3b4cb2f94009fbbb31816f52a26a18f8
 head_repository: https://hg.mozilla.org/integration/autoland
-head_rev: e14c826ee0f326bf1b454fd5b68bc4a7a7c356d2
+head_rev: dd6fd66d3b4cb2f94009fbbb31816f52a26a18f8
 head_tag: ''
 hg_branch: default
 level: '3'
-moz_build_date: '20231122172304'
+moz_build_date: '20261130075027'
 next_version: null
 optimize_strategies: gecko_taskgraph.optimize:project.autoland
 optimize_target_tasks: true
 owner: user@example.com
 phabricator_diff: null
 project: autoland
-pushdate: 1700673784
-pushlog_id: '195464'
+pushdate: 1796025027
+pushlog_id: '290199'
 release_enable_emefree: false
 release_enable_partner_attribution: false
 release_enable_partner_repack: false
@@ -43,10 +65,10 @@ release_partners: []
 release_product: null
 release_type: ''
 repository_type: hg
+shipping: false
 target_tasks_method: autoland_tasks
 tasks_for: hg-push
 test_manifest_loader: bugbug
 try_mode: null
-try_options: null
 try_task_config: {}
-version: 122.0a1
+version: 163.0a1

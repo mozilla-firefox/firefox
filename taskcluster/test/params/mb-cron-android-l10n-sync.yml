@@ -1,10 +1,10 @@
 android_perftest_backstop: true
-app_version: '150.0'
+app_version: '162.0'
 backstop: true
 base_ref: ''
 base_repository: https://hg.mozilla.org/mozilla-unified
-base_rev: 9e645d471130b8ec116abf03fcb40647cd854f69
-build_date: 1776276856
+base_rev: dc70b5fe7928cc2825210c21a9ed2ac019662a1c
+build_date: 1795989169
 build_number: 1
 do_not_optimize: []
 dontbuild: false
@@ -12,41 +12,32 @@ enable_always_target:
   - docker-image
 existing_tasks: {}
 files_changed:
-  - mobile/android/fenix/app/src/main/res/raw/initial_experiments.json
+  - netwerk/dns/effective_tld_names.dat
   - security/ct/CTKnownLogs.h
   - security/manager/tools/log_list.json
   - services/settings/dumps/blocklists/addons-bloomfilters.json
-  - services/settings/dumps/main/ai-window-prompts.json
-  - taskcluster/docs/parameters.rst
-  - taskcluster/gecko_taskgraph/actions/merge_automation.py
-  - taskcluster/gecko_taskgraph/actions/release_promotion.py
-  - taskcluster/gecko_taskgraph/actions/run_nightly.py
-  - taskcluster/gecko_taskgraph/actions/scriptworker_canary.py
-  - taskcluster/gecko_taskgraph/decision.py
-  - taskcluster/gecko_taskgraph/morph.py
-  - taskcluster/gecko_taskgraph/parameters.py
-  - taskcluster/gecko_taskgraph/test/test_util_backstop.py
-  - taskcluster/gecko_taskgraph/util/backstop.py
+  - services/settings/dumps/main/devtools-compatibility-browsers.json
+  - services/settings/dumps/security-state/intermediates.json
 filters:
   - target_tasks_method
-head_git_repository: https://github.com/mozilla-firefox/firefox
-head_git_rev: c034b1c857d52dac5ca28b11e94c996d1c8d5e59
 head_git_ref: refs/heads/beta
-head_ref: eab1c14b7eb1edad6b10f299cccef8def55a4a0f
+head_git_repository: https://github.com/mozilla-firefox/firefox
+head_git_rev: 2112d6f6541277ff9422da6e9a594eb13ae9eb88
+head_ref: 259b891978e1629f65d8a5424222c61e07ca847f
 head_repository: https://hg.mozilla.org/releases/mozilla-beta
-head_rev: eab1c14b7eb1edad6b10f299cccef8def55a4a0f
+head_rev: 259b891978e1629f65d8a5424222c61e07ca847f
 head_tag: ''
 hg_branch: default
 level: '3'
-moz_build_date: '20260415181416'
+moz_build_date: '20261129215249'
 next_version: null
 optimize_strategies: gecko_taskgraph.optimize:project.beta
 optimize_target_tasks: true
 owner: user@example.com
 phabricator_diff: null
 project: mozilla-beta
-pushdate: 1776276856
-pushlog_id: '25814'
+pushdate: 1795989169
+pushlog_id: '29666'
 release_enable_emefree: false
 release_enable_partner_attribution: false
 release_enable_partner_repack: false
@@ -58,9 +49,10 @@ release_partners: []
 release_product: null
 release_type: beta
 repository_type: hg
+shipping: false
 target_tasks_method: android-l10n-sync
 tasks_for: cron
 test_manifest_loader: default
 try_mode: null
 try_task_config: {}
-version: 150.0b11
+version: 162.0b4

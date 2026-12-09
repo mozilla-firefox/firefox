@@ -1,10 +1,10 @@
 android_perftest_backstop: true
-app_version: '150.0'
+app_version: '162.0'
 backstop: true
 base_ref: ''
 base_repository: https://hg.mozilla.org/mozilla-unified
-base_rev: eab1c14b7eb1edad6b10f299cccef8def55a4a0f
-build_date: 1776330259
+base_rev: 259b891978e1629f65d8a5424222c61e07ca847f
+build_date: 1796004944
 build_number: 1
 do_not_optimize: []
 dontbuild: false
@@ -12,28 +12,40 @@ enable_always_target:
   - docker-image
 existing_tasks: {}
 files_changed:
-  - browser/locales/l10n-changesets.json
-  - mobile/locales/l10n-changesets.json
+  - mobile/android/android-components/components/browser/errorpages/src/main/res/values-lv/strings.xml
+  - mobile/android/android-components/components/browser/menu/src/main/res/values-lv/strings.xml
+  - mobile/android/android-components/components/browser/menu2/src/main/res/values-lv/strings.xml
+  - mobile/android/android-components/components/browser/toolbar/src/main/res/values-lv/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-pl/strings.xml
+  - mobile/android/android-components/components/compose/menu/src/main/res/values-ru/strings.xml
+  - mobile/android/android-components/components/feature/downloads/src/main/res/values-si/strings.xml
+  - mobile/android/android-components/components/feature/prompts/src/main/res/values-nn-rNO/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-lv/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-nn-rNO/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-pl/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-ru/strings.xml
+  - mobile/android/fenix/app/src/main/res/values-si/strings.xml
+  - mobile/android/focus-android/app/src/main/res/values-co/strings.xml
 filters:
   - target_tasks_method
-head_git_repository: https://github.com/mozilla-firefox/firefox
-head_git_rev: d0946d7b67ad6a52d9cc9faf1aadcb7d6f678bd0
 head_git_ref: refs/heads/beta
-head_ref: 510e56232e8a126f822c61d157502dc4ff99ebac
+head_git_repository: https://github.com/mozilla-firefox/firefox
+head_git_rev: 92204fb48f491a43625ad94ba125707c433dd072
+head_ref: be86fc620bcc47034eb1dcb26b2e3e7d14836b37
 head_repository: https://hg.mozilla.org/releases/mozilla-beta
-head_rev: 510e56232e8a126f822c61d157502dc4ff99ebac
+head_rev: be86fc620bcc47034eb1dcb26b2e3e7d14836b37
 head_tag: ''
 hg_branch: default
 level: '3'
-moz_build_date: '20260416090419'
+moz_build_date: '20261130021544'
 next_version: null
 optimize_strategies: gecko_taskgraph.optimize:project.beta
 optimize_target_tasks: true
 owner: user@example.com
 phabricator_diff: null
 project: mozilla-beta
-pushdate: 1776330259
-pushlog_id: '25818'
+pushdate: 1796004944
+pushlog_id: '29667'
 release_enable_emefree: false
 release_enable_partner_attribution: false
 release_enable_partner_repack: false
@@ -45,9 +57,10 @@ release_partners: []
 release_product: null
 release_type: beta
 repository_type: hg
+shipping: false
 target_tasks_method: mozilla_beta_tasks
 tasks_for: hg-push
 test_manifest_loader: default
 try_mode: null
 try_task_config: {}
-version: 150.0b11
+version: 162.0b4

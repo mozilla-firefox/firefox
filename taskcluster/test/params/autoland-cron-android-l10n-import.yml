@@ -1,53 +1,51 @@
 android_perftest_backstop: false
-app_version: 141.0a1
+app_version: 163.0a1
 backstop: false
-base_ref: default
+base_ref: ''
 base_repository: https://hg.mozilla.org/mozilla-unified
-base_rev: b0ddf05b46762d8b4ae3bbad2b615c46d14b6570
-build_date: 1748905274
+base_rev: c6f4d1900cfed88f14fa434d1403a505f821914b
+build_date: 1795996615
 build_number: 1
 do_not_optimize: []
+dontbuild: false
 enable_always_target:
   - docker-image
 existing_tasks: {}
 files_changed:
-  - dom/media/webrtc/jsapi/DefaultCodecPreferences.cpp
-  - dom/media/webrtc/jsapi/DefaultCodecPreferences.h
-  - dom/media/webrtc/jsapi/PeerConnectionCtx.cpp
-  - dom/media/webrtc/jsapi/PeerConnectionCtx.h
-  - dom/media/webrtc/jsapi/PeerConnectionImpl.cpp
-  - dom/media/webrtc/jsapi/RTCRtpReceiver.cpp
-  - dom/media/webrtc/jsapi/RTCRtpSender.cpp
-  - dom/media/webrtc/jsep/JsepCodecDescription.h
-  - dom/media/webrtc/sdp/SdpEnum.h
-  - dom/media/webrtc/tests/mochitests/test_peerConnection_getParameters.html
-  - media/webrtc/signaling/gtest/MockJsepCodecPreferences.h
-  - media/webrtc/signaling/gtest/jsep_session_unittest.cpp
-  - media/webrtc/signaling/gtest/jsep_track_unittest.cpp
-  - media/webrtc/signaling/gtest/moz.build
-  - testing/web-platform/meta/webrtc/protocol/codecs-filtered-by-direction.https.html.ini
-  - testing/web-platform/meta/webrtc/protocol/h264-unidirectional-codec-offer.https.html.ini
-  - testing/web-platform/tests/webrtc/protocol/h264-unidirectional-codec-offer.https.html
+  - browser/extensions/newtab/common/Actions.mjs
+  - browser/extensions/newtab/content-src/components/CustomizeMenu/ContentSection/ContentSection.jsx
+  - browser/extensions/newtab/content-src/components/CustomizeMenu/CustomizeMenu.jsx
+  - browser/extensions/newtab/content-src/components/CustomizeMenu/_CustomizeMenu.scss
+  - browser/extensions/newtab/content-src/components/Nova/CustomizeMenu/WidgetsManagementPanel/WidgetsManagementPanel.jsx
+  - browser/extensions/newtab/data/content/assets/sparkles-16.svg
+  - browser/extensions/newtab/lib/PlacesFeed.sys.mjs
+  - browser/extensions/newtab/lib/PrefsFeed.sys.mjs
+  - browser/extensions/newtab/test/jest/content-src/components/CustomizeMenu/ContentSection.test.jsx
+  - browser/extensions/newtab/test/jest/content-src/components/CustomizeMenu/CustomizeMenu.test.jsx
+  - browser/extensions/newtab/test/jest/content-src/components/Nova/CustomizeMenu/WidgetsManagementPanel/WidgetsManagementPanel.test.jsx
+  - browser/extensions/newtab/test/jest/lib/PrefsFeed.test.js
+  - browser/extensions/newtab/test/xpcshell/test_PlacesFeed.js
+  - browser/locales-preview/newtabPreview.ftl
 filters:
   - target_tasks_method
-head_git_repository: https://github.com/mozilla-firefox/firefox
-head_git_rev: b55a8f9566f4ecfdba1440257c81684833598b4b
 head_git_ref: refs/heads/autoland
-head_ref: 940df9f637e9e936b14e2618013bdb60c6698c9c
+head_git_repository: https://github.com/mozilla-firefox/firefox
+head_git_rev: 9489e5dfa936f22d625316e0220714808f4920a5
+head_ref: b37a8cbbcb976512f053e9eb8c5a51336dcbd420
 head_repository: https://hg.mozilla.org/integration/autoland
-head_rev: 940df9f637e9e936b14e2618013bdb60c6698c9c
+head_rev: b37a8cbbcb976512f053e9eb8c5a51336dcbd420
 head_tag: ''
 hg_branch: default
 level: '3'
-moz_build_date: '20250602230114'
+moz_build_date: '20261129235655'
 next_version: null
 optimize_strategies: gecko_taskgraph.optimize:project.autoland
 optimize_target_tasks: true
 owner: user@example.com
 phabricator_diff: null
 project: autoland
-pushdate: 1748905274
-pushlog_id: '232990'
+pushdate: 1795996615
+pushlog_id: '290184'
 release_enable_emefree: false
 release_enable_partner_attribution: false
 release_enable_partner_repack: false
@@ -59,10 +57,10 @@ release_partners: []
 release_product: null
 release_type: ''
 repository_type: hg
+shipping: false
 target_tasks_method: android-l10n-import
 tasks_for: cron
 test_manifest_loader: bugbug
 try_mode: null
-try_options: null
 try_task_config: {}
-version: 141.0a1
+version: 163.0a1

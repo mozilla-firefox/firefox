@@ -1,37 +1,87 @@
-app_version: 122.0a1
+android_perftest_backstop: true
+app_version: 163.0a1
 backstop: true
-base_ref: default
+base_ref: ''
 base_repository: https://hg.mozilla.org/mozilla-unified
-base_rev: 27366586a33a4d0f53cd466bbca28d1edfacf09c
-build_date: 1700591478
+base_rev: 8fd2974ac2f9ee795bea470bf1fb7b86f5d8def1
+build_date: 1795988159
 build_number: 1
 do_not_optimize: []
+dontbuild: false
 enable_always_target:
   - docker-image
 existing_tasks: {}
 files_changed:
-  - dom/html/HTMLDetailsElement.cpp
-  - gfx/thebes/gfxUserFontSet.cpp
+  - build/moz.configure/toolchain.configure
+  - docs/setup/configuring_build_options.md
+  - dom/base/Selection.cpp
+  - dom/base/Selection.h
+  - dom/base/test/mochitest.toml
+  - dom/base/test/test_selection_listener_range_order.html
+  - gfx/layers/opengl/TextureHostOGL.cpp
+  - gfx/layers/opengl/TextureHostOGL.h
+  - gfx/webrender_bindings/RenderAndroidHardwareBufferTextureHost.cpp
+  - ipc/glue/InputStreamParams.ipdlh
+  - ipc/glue/InputStreamUtils.cpp
+  - js/xpconnect/src/xpc.msg
+  - mobile/android/android-components/plugins/dependencies/src/main/java/ApplicationServices.kt
+  - mobile/android/android-components/plugins/dependencies/src/main/java/moz.yaml
+  - netwerk/base/nsBufferedStreams.cpp
+  - netwerk/base/nsBufferedStreams.h
+  - netwerk/protocol/http/ZeroRttHandle.cpp
+  - netwerk/protocol/http/nsHttpTransaction.cpp
+  - python/mozbuild/mozbuild/test/configure/test_toolchain_configure.py
+  - testing/web-platform/meta/content-security-policy/url-hashes/tentative/url-strings.https.window.js.ini
+  - testing/web-platform/tests/content-security-policy/url-hashes/tentative/url-strings.https.window.js
+  - toolkit/components/pdfjs/content/PdfJsVersion.sys.mjs
+  - toolkit/components/pdfjs/content/build/pdf.mjs
+  - toolkit/components/pdfjs/content/build/pdf.renderer.mjs
+  - toolkit/components/pdfjs/content/build/pdf.scripting.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.crypto.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.editor.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.flatten.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.jbig2.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.jpeg.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.openjpeg.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.postscript.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.print-appearances.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.qcms.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.rich-text.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.writer.mjs
+  - toolkit/components/pdfjs/content/build/pdf.worker.xfa.mjs
+  - toolkit/components/pdfjs/content/web/viewer-geckoview.mjs
+  - toolkit/components/pdfjs/content/web/viewer.mjs
+  - toolkit/components/pdfjs/moz.yaml
+  - xpcom/base/ErrorList.py
+  - xpcom/io/InputStreamLengthWrapper.cpp
+  - xpcom/io/InputStreamLengthWrapper.h
+  - xpcom/io/SlicedInputStream.cpp
+  - xpcom/io/SlicedInputStream.h
+  - xpcom/io/nsMultiplexInputStream.cpp
+  - xpcom/io/nsMultiplexInputStream.h
+  - xpcom/io/nsStorageStream.cpp
+  - xpcom/tests/gtest/TestSlicedInputStream.cpp
 filters:
   - target_tasks_method
-head_git_repository: https://github.com/mozilla-firefox/firefox
-head_git_rev: f594acb4e221939ee193159d529203b889830861
 head_git_ref: refs/heads/main
-head_ref: 7bc9f9c659dd5c04c341cef4f898cb08574d9cdd
+head_git_repository: https://github.com/mozilla-firefox/firefox
+head_git_rev: 9524b5d509db43918c44aec3edaf5b9e09fc6a04
+head_ref: 692bfc17f274de9fa0a821e8f976d79caffd5868
 head_repository: https://hg.mozilla.org/mozilla-central
-head_rev: 7bc9f9c659dd5c04c341cef4f898cb08574d9cdd
+head_rev: 692bfc17f274de9fa0a821e8f976d79caffd5868
 head_tag: ''
 hg_branch: default
 level: '3'
-moz_build_date: '20231121183118'
+moz_build_date: '20261129213559'
 next_version: null
 optimize_strategies: null
 optimize_target_tasks: true
 owner: user@example.com
 phabricator_diff: null
 project: mozilla-central
-pushdate: 1700591478
-pushlog_id: '41357'
+pushdate: 1795988159
+pushlog_id: '45910'
 release_enable_emefree: false
 release_enable_partner_attribution: false
 release_enable_partner_repack: false
@@ -43,10 +93,10 @@ release_partners: []
 release_product: null
 release_type: nightly
 repository_type: hg
+shipping: false
 target_tasks_method: system_symbols
 tasks_for: cron
 test_manifest_loader: default
 try_mode: null
-try_options: null
 try_task_config: {}
-version: 122.0a1
+version: 163.0a1
