@@ -1,0 +1,4 @@
+# mozilla shim
+
+config("public_config") {
+}
