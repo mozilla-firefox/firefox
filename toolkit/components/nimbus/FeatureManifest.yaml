@@ -2298,19 +2298,19 @@ creditcards-cvv-capture:
         branch: default
         pref: extensions.formautofill.creditCards.cvv.supported
 
-creditcards-nickname:
-  description: Nicknames for saved credit cards
+creditcards-label:
+  description: Labels for saved credit cards
   owner: mtigley@mozilla.com
   hasExposure: false
   variables:
     enabled:
       description: >-
-        If true, users can give a saved credit card a nickname, which is shown
+        If true, users can give a saved credit card a label, which is shown
         alongside the card in Firefox.
       type: boolean
       setPref:
         branch: default
-        pref: extensions.formautofill.creditCards.nickname.enabled
+        pref: extensions.formautofill.creditCards.label.enabled
 
 autofill-ml:
   description: Machine-learning based form field detection for autofill

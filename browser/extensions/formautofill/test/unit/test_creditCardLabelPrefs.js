@@ -2,8 +2,8 @@
 http://creativecommons.org/publicdomain/zero/1.0/ */
 
 /**
- * Test that credit card nicknames are only supported when the pref is set,
- * either directly or by enrolling in the creditcards-nickname Nimbus feature.
+ * Test that credit card labels are only supported when the pref is set,
+ * either directly or by enrolling in the creditcards-label Nimbus feature.
  */
 
 "use strict";
@@ -17,7 +17,7 @@ const { NimbusTestUtils } = ChromeUtils.importESModule(
 
 NimbusTestUtils.init(this);
 
-const NICKNAME_PREF = "extensions.formautofill.creditCards.nickname.enabled";
+const LABEL_PREF = "extensions.formautofill.creditCards.label.enabled";
 
 add_setup(async function () {
   const { cleanup } = await NimbusTestUtils.setupTest();
@@ -26,31 +26,31 @@ add_setup(async function () {
 
 add_task(function test_defaultValue() {
   Assert.ok(
-    !Services.prefs.prefHasUserValue(NICKNAME_PREF),
+    !Services.prefs.prefHasUserValue(LABEL_PREF),
     "The pref has no user value"
   );
   Assert.ok(
-    !Services.prefs.getBoolPref(NICKNAME_PREF),
+    !Services.prefs.getBoolPref(LABEL_PREF),
     "The pref defaults to false"
   );
   Assert.ok(
-    !FormAutofill.isCreditCardNicknameSupported,
-    "Nicknames are not available by default"
+    !FormAutofill.isCreditCardLabelSupported,
+    "Labels are not available by default"
   );
 });
 
 add_task(function test_prefValues() {
   for (let value of [true, false]) {
-    Services.prefs.setBoolPref(NICKNAME_PREF, value);
+    Services.prefs.setBoolPref(LABEL_PREF, value);
     Assert.equal(
-      FormAutofill.isCreditCardNicknameSupported,
+      FormAutofill.isCreditCardLabelSupported,
       value,
       `The getter follows the pref when it is ${value}`
     );
   }
-  Services.prefs.clearUserPref(NICKNAME_PREF);
+  Services.prefs.clearUserPref(LABEL_PREF);
   Assert.ok(
-    !FormAutofill.isCreditCardNicknameSupported,
+    !FormAutofill.isCreditCardLabelSupported,
     "The getter is false again once the pref is cleared"
   );
 });
@@ -58,26 +58,26 @@ add_task(function test_prefValues() {
 add_task(async function test_nimbusEnrollment() {
   for (let isRollout of [true, false]) {
     const cleanup = await NimbusTestUtils.enrollWithFeatureConfig(
-      { featureId: "creditcards-nickname", value: { enabled: true } },
+      { featureId: "creditcards-label", value: { enabled: true } },
       { isRollout }
     );
     Assert.ok(
-      Services.prefs.getBoolPref(NICKNAME_PREF),
+      Services.prefs.getBoolPref(LABEL_PREF),
       `Enrolling in ${isRollout ? "a rollout" : "an experiment"} sets the pref`
     );
     Assert.ok(
-      FormAutofill.isCreditCardNicknameSupported,
-      "Nicknames are available while enrolled"
+      FormAutofill.isCreditCardLabelSupported,
+      "Labels are available while enrolled"
     );
 
     await cleanup();
     Assert.ok(
-      !Services.prefs.getBoolPref(NICKNAME_PREF),
+      !Services.prefs.getBoolPref(LABEL_PREF),
       "Unenrolling restores the default"
     );
     Assert.ok(
-      !FormAutofill.isCreditCardNicknameSupported,
-      "Nicknames are not available after unenrolling"
+      !FormAutofill.isCreditCardLabelSupported,
+      "Labels are not available after unenrolling"
     );
   }
 });

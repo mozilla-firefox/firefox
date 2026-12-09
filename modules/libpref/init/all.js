@@ -4211,9 +4211,9 @@ pref("extensions.formautofill.creditCards.cvv.supported", "off");
 // CVVs are only captured and stored when both prefs are true; see
 // FormAutofill.isAutofillCreditCardCVVEnabled.
 pref("extensions.formautofill.creditCards.cvv.enabled", true);
-// Whether users can give saved credit cards a nickname. Set through the Nimbus
-// feature creditcards-nickname.
-pref("extensions.formautofill.creditCards.nickname.enabled", false);
+// Whether users can give saved credit cards a label. Set through the Nimbus
+// feature creditcards-label.
+pref("extensions.formautofill.creditCards.label.enabled", false);
 
 // Leave a field whose autocomplete attribute is present but cannot be parsed
 // into a known field name, e.g. autocomplete="shopify checkout", out of
