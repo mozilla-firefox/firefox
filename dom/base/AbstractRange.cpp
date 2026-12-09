@@ -316,27 +316,27 @@ nsresult AbstractRange::SetStartAndEndInternal(
       NS_WARN_IF(!aEndBoundary.IsSet())) {
     return NS_ERROR_INVALID_ARG;
   }
+  if (MOZ_UNLIKELY(!aStartBoundary.IsSetAndValid() ||
+                   !aEndBoundary.IsSetAndValid())) {
+    return NS_ERROR_INVALID_ARG;
+  }
 
   nsINode* newStartRoot =
       RangeUtils::ComputeRootNode(aStartBoundary.GetContainer());
   if (!newStartRoot) {
     return NS_ERROR_DOM_INVALID_NODE_TYPE_ERR;
   }
-  if (!aStartBoundary.IsSetAndValid()) {
-    return NS_ERROR_DOM_INDEX_SIZE_ERR;
-  }
 
   if (aStartBoundary.GetContainer() == aEndBoundary.GetContainer()) {
-    if (!aEndBoundary.IsSetAndValid()) {
-      return NS_ERROR_DOM_INDEX_SIZE_ERR;
-    }
     // XXX: Offsets - handle this more efficiently.
     // If the end offset is less than the start offset, this should be
     // collapsed at the end offset.
-    if (*aStartBoundary.Offset(
-            RangeBoundaryBase<SPT, SRT>::OffsetFilter::kValidOffsets) >
-        *aEndBoundary.Offset(
-            RangeBoundaryBase<EPT, ERT>::OffsetFilter::kValidOffsets)) {
+    if (aStartBoundary != aEndBoundary &&
+        *aStartBoundary.Offset(
+            RangeBoundaryBase<SPT, SRT>::OffsetFilter::kValidOrInvalidOffsets) >
+            *aEndBoundary.Offset(
+                RangeBoundaryBase<EPT,
+                                  ERT>::OffsetFilter::kValidOrInvalidOffsets)) {
       aRange->DoSetRange(aEndBoundary, aEndBoundary, newStartRoot);
     } else {
       aRange->DoSetRange(aStartBoundary, aEndBoundary, newStartRoot);
@@ -348,9 +348,6 @@ nsresult AbstractRange::SetStartAndEndInternal(
       RangeUtils::ComputeRootNode(aEndBoundary.GetContainer());
   if (!newEndRoot) {
     return NS_ERROR_DOM_INVALID_NODE_TYPE_ERR;
-  }
-  if (!aEndBoundary.IsSetAndValid()) {
-    return NS_ERROR_DOM_INDEX_SIZE_ERR;
   }
 
   // Different root
