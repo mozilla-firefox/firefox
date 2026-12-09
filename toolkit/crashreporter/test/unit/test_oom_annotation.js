@@ -25,7 +25,9 @@ add_task(async function run_test() {
             ["OOMAllocationSize", true],
             ["SystemMemoryUsePercentage", false],
             ["TotalVirtualMemory", true],
-            ["AvailableVirtualMemory", false],
+            // TODO: reinstate the check for `AvailableVirtualMemory` once
+            // rust-minidump supports inferring it from the dump. We'll have to
+            // tweak this test to run the `minidump-analyzer` first.
             ["TotalPageFile", false],
             ["AvailablePageFile", false],
             ["TotalPhysicalMemory", true],
