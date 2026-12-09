@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
@@ -88,7 +89,7 @@ private fun EditMenuItemsList(
     leftPadding: Dp,
     rightPadding: Dp,
 ) {
-    val itemSpacing = AcornTheme.layout.space.static50
+    val itemSpacing = AcornTheme.layout.space.static150
     val announcer = rememberA11yUpdatesAnnouncer()
     val actionsItemId = rememberSaveable { mutableStateOf<String?>(null) }
     val onShowActions = remember { { id: String -> actionsItemId.value = id } }
@@ -114,6 +115,7 @@ private fun EditMenuItemsList(
                 CustomizeMenuDragBar(
                     text = stringResource(R.string.mozac_menu_customize_drag_items_to_reorder),
                     onPreviewClick = { store.dispatch(PreviewClicked) },
+                    modifier = Modifier.overlapBelow(itemSpacing - AcornTheme.layout.space.static100),
                 )
             }
 
@@ -221,6 +223,11 @@ private fun rememberEditMenuItemsActions(
             announce = { announcement -> if (!interactionState.isDragging()) announcer.announce(announcement) },
         )
     }
+}
+
+private fun Modifier.overlapBelow(by: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, (placeable.height - by.roundToPx()).coerceAtLeast(0)) { placeable.place(0, 0) }
 }
 
 private fun ListInteractionState.isDragging() = draggedItem != InteractionState.List.None
