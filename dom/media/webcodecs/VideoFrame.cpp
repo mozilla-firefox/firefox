@@ -1029,13 +1029,6 @@ static Result<RefPtr<VideoFrame>, MediaResult> CreateVideoFrameFromBuffer(
   Maybe<gfx::IntSize> displaySize = std::get<2>(init);
 
   VideoFrame::Format format(aInit.mFormat);
-  // TODO: Spec doesn't ask for this in ctor but Pixel Format does. See
-  // https://github.com/w3c/webcodecs/issues/512
-  // This comment should be removed once the issue is resolved.
-  if (!format.IsValidSize(codedSize)) {
-    return Err(MediaResult(NS_ERROR_INVALID_ARG,
-                           "coded width and/or height is invalid"_ns));
-  }
 
   gfx::IntRect parsedRect = MOZ_TRY(ParseVisibleRect(
       gfx::IntRect({0, 0}, codedSize), visibleRect, codedSize, format));
@@ -2274,6 +2267,9 @@ void VideoFrame::CloseIfNeeded() {
  * bits. The pixel layouts for a 4 x 2 image in the spec are illustrated below:
  * [1] https://w3c.github.io/webcodecs/#pixel-format
  *
+ * A sub-sampled plane's width and height round up: a 5 x 3 I420 image has 3 x 2
+ * U and V planes.
+ *
  * I420 - 3 planes: Y, U, V (YUV 4:2:0)
  * ------
  *     <- width ->
@@ -2684,39 +2680,6 @@ gfx::IntSize VideoFrame::Format::SampleSize(const Plane& aPlane) const {
   }
   MOZ_ASSERT_UNREACHABLE("invalid plane");
   return {0, 0};
-}
-
-bool VideoFrame::Format::IsValidSize(const gfx::IntSize& aSize) const {
-  switch (mFormat) {
-    case VideoPixelFormat::I420:
-    case VideoPixelFormat::I420P10:
-    case VideoPixelFormat::I420P12:
-    case VideoPixelFormat::I420A:
-    case VideoPixelFormat::I420AP10:
-    case VideoPixelFormat::I420AP12:
-    case VideoPixelFormat::NV12:
-      return (aSize.Width() % 2 == 0) && (aSize.Height() % 2 == 0);
-    case VideoPixelFormat::I422:
-    case VideoPixelFormat::I422P10:
-    case VideoPixelFormat::I422P12:
-    case VideoPixelFormat::I422A:
-    case VideoPixelFormat::I422AP10:
-    case VideoPixelFormat::I422AP12:
-      return aSize.Height() % 2 == 0;
-    case VideoPixelFormat::I444:
-    case VideoPixelFormat::I444P10:
-    case VideoPixelFormat::I444P12:
-    case VideoPixelFormat::I444A:
-    case VideoPixelFormat::I444AP10:
-    case VideoPixelFormat::I444AP12:
-    case VideoPixelFormat::RGBA:
-    case VideoPixelFormat::RGBX:
-    case VideoPixelFormat::BGRA:
-    case VideoPixelFormat::BGRX:
-      return true;
-  }
-  MOZ_ASSERT_UNREACHABLE("unsupported format");
-  return false;
 }
 
 bool VideoFrame::Format::IsYUV() const { return IsYUVFormat(mFormat); }

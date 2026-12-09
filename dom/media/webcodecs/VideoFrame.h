@@ -212,7 +212,6 @@ class VideoFrame final : public nsISupports,
     const char* PlaneName(const Plane& aPlane) const;
     uint32_t SampleBytes(const Plane& aPlane) const;
     gfx::IntSize SampleSize(const Plane& aPlane) const;
-    bool IsValidSize(const gfx::IntSize& aSize) const;
 
    private:
     friend class Resource;
