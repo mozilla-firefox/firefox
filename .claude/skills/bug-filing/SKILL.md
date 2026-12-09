@@ -68,7 +68,7 @@ created under their own account with a chance to review and adjust.
    Attaching a file to an existing bug is the one post you make yourself, and
    only once the user approves it (see below).
 
-   Run the helper script with each Bugzilla
+   Run the helper script in the background, passing each Bugzilla
    `enter_bug.cgi` field as a `field=value` argument; it URL-encodes the values and
    opens the form in the browser (cross-platform, so Linux, macOS, and Windows all work):
    ```
@@ -99,8 +99,18 @@ created under their own account with a chance to review and adjust.
    was meant to read.
 
    Tell the user they can edit the form before submitting it, or ask you for
-   changes; for changes, run the script again with the revised draft. Once they
-   submit the form, they provide the bug number.
+   changes; for changes, stop the waiting script and run it again with the
+   revised draft.
+
+5. **Report the bug number.** When the user submits, the script prints
+   `Filed bug <id>: <url>` and exits; take the number from that line. Ask the
+   user for it if the script says it isn't waiting or timed out, or if they say
+   they filed it before the script reported it.
+
+   A form opened by a script that has since exited still redirects to its
+   callback, so submitting it ends on a connection error. The bug was filed
+   anyway: its number is the `bug_id=` in the address bar. If the user reports
+   such an error, tell them that.
 
 ## Attaching a file to an existing bug
 
