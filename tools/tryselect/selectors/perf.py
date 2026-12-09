@@ -1314,6 +1314,17 @@ class PerfParser(CompareParser):
                     )
                     base_run_flag = PerfParser.push_info.base_revision
 
+                if base_run_flag and not (dry_run or single_run):
+                    cached_push = (
+                        base_run_flag if push_to_vcs else f"Lando job {base_run_flag}"
+                    )
+                    print(
+                        f"Reusing the cached base push ({cached_push}) for base "
+                        f"revision {compare_commit} instead of pushing it again. "
+                        f"Use --clear-cache to delete the cache ({cache_file}) and "
+                        f"push a new base."
+                    )
+
             if not (dry_run or single_run or base_run_flag):
                 # Setup the base revision, and try config. This lets us change the options
                 # we run the tests with through the PERF_FLAGS environment variable.
