@@ -22,8 +22,9 @@ interface nsISiteContainerService : nsISupports {
 
   /**
    * Decides which container a top-level navigation to aURI should load in:
-   * the container associated with aURI's host, or aBaselineUserContextId when
-   * the host is not associated with any container.
+   * the container associated with aURI's host, else the one associated with
+   * its closest parent domain whose association includes subdomains, else
+   * aBaselineUserContextId.
    */
   unsigned long containerForNavigation(in nsIURI aURI,
                                        in unsigned long aBaselineUserContextId);

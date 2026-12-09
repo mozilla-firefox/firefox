@@ -81,7 +81,7 @@ add_task(function oneToOne() {
   );
   Assert.deepEqual(
     cis.getSiteAssociations(3),
-    [{ site: "example.com", userContextId: 3 }],
+    [{ site: "example.com", userContextId: 3, includeSubdomains: false }],
     "Container 3 owns the host"
   );
 });
@@ -343,4 +343,113 @@ add_task(function nativeInterface() {
 
   ContextualIdentityService.removeSiteAssociation("native.example");
   equal(svc.lookup("native.example"), 0, "Association removed via CIS is gone");
+});
+
+// An association that includes subdomains also routes their navigations.
+add_task(function includeSubdomains() {
+  let { cis } = freshService();
+  let navigate = host =>
+    cis.containerForNavigation(Services.io.newURI(`https://${host}/`), 0);
+
+  cis.setSiteAssociation("example.com", 2, true);
+  equal(navigate("example.com"), 2, "The host itself is routed");
+  equal(navigate("www.example.com"), 2, "A subdomain is routed");
+  equal(navigate("a.b.example.com"), 2, "A deeper subdomain is routed");
+  equal(navigate("notexample.com"), 0, "A sibling domain is not routed");
+  equal(
+    cis.getSiteAssociation("www.example.com"),
+    0,
+    "getSiteAssociation stays an exact match"
+  );
+
+  cis.setSiteAssociation("www.example.com", 3);
+  equal(navigate("www.example.com"), 3, "An exact association wins");
+  equal(
+    navigate("cdn.www.example.com"),
+    2,
+    "An exact association without subdomains does not cover them"
+  );
+
+  cis.setSiteAssociation("only.example", 2);
+  equal(
+    navigate("www.only.example"),
+    0,
+    "Subdomains are not covered by default"
+  );
+});
+
+// Changing only the subdomains flag is a change, and notifies.
+add_task(function toggleSubdomains() {
+  let { cis } = freshService();
+  let navigate = host =>
+    cis.containerForNavigation(Services.io.newURI(`https://${host}/`), 0);
+
+  cis.setSiteAssociation("example.com", 2, false);
+  let changed = recordNotifications(() =>
+    cis.setSiteAssociation("example.com", 2, true)
+  );
+  equal(changed.length, 1, "Turning subdomains on notifies");
+  equal(navigate("www.example.com"), 2, "Subdomains are now routed");
+
+  let noop = recordNotifications(() =>
+    cis.setSiteAssociation("example.com", 2)
+  );
+  equal(noop.length, 0, "Omitting the flag keeps the association as it is");
+  equal(navigate("www.example.com"), 2, "Subdomains are still routed");
+
+  cis.setSiteAssociation("example.com", 3);
+  equal(
+    navigate("www.example.com"),
+    3,
+    "Moving to another container keeps the flag"
+  );
+});
+
+// An IP address has no subdomains, and a public suffix must not cover them.
+add_task(function ipAddressSubdomains() {
+  let { cis } = freshService();
+
+  ok(cis.siteCanIncludeSubdomains("example.com"), "A domain can");
+  ok(cis.siteCanIncludeSubdomains("localhost"), "An unknown suffix can");
+  ok(!cis.siteCanIncludeSubdomains("com"), "A TLD cannot");
+  ok(!cis.siteCanIncludeSubdomains("co.uk"), "A public suffix cannot");
+  ok(!cis.siteCanIncludeSubdomains("CO.UK"), "A non-normalized suffix cannot");
+  ok(!cis.siteCanIncludeSubdomains("公司.cn"), "An IDN suffix cannot");
+  ok(!cis.siteCanIncludeSubdomains("github.io"), "A private suffix cannot");
+  ok(!cis.siteCanIncludeSubdomains("192.168.0.1"), "An IP address cannot");
+
+  cis.setSiteAssociation("192.168.0.1", 2, true);
+  Assert.deepEqual(
+    cis.getSiteAssociations(2),
+    [{ site: "192.168.0.1", userContextId: 2, includeSubdomains: false }],
+    "The IP address is associated, but without subdomains"
+  );
+});
+
+// A fully qualified name is a different site from its dotless counterpart.
+add_task(function fullyQualifiedDomainNames() {
+  let { cis } = freshService();
+  let navigate = host =>
+    cis.containerForNavigation(Services.io.newURI(`https://${host}/`), 0);
+
+  cis.setSiteAssociation("example.com.", 2);
+  equal(navigate("example.com."), 2, "The FQDN is routed");
+  equal(navigate("example.com"), 0, "The dotless host is not routed");
+
+  cis.setSiteAssociation("example.com.", 2, true);
+  equal(navigate("www.example.com."), 2, "A subdomain of the FQDN is routed");
+  equal(
+    navigate("www.example.com"),
+    0,
+    "A subdomain of the dotless host is not routed"
+  );
+
+  ok(!cis.siteCanIncludeSubdomains("com."), "A TLD FQDN cannot");
+  cis.setSiteAssociation("com.", 3, true);
+  Assert.deepEqual(
+    cis.getSiteAssociations(3),
+    [{ site: "com.", userContextId: 3, includeSubdomains: false }],
+    "The TLD FQDN is associated, but without subdomains"
+  );
+  equal(navigate("other.com."), 0, "The TLD FQDN does not cover subdomains");
 });
