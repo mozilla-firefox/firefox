@@ -341,7 +341,7 @@ const BorderRadius = {
 
 /** @type {PropertyTypeConfig} */
 const FlexBasis = {
-  allow: ["auto", "fit-content", "min-content", "max-content"],
+  allow: ["auto", "fit-content", "min-content", "max-content", "0"],
   allowUnits: true,
   allowedUnits: ["%"],
   tokenTypes: ["size", "icon-size"],

@@ -100,8 +100,8 @@
 }
 
 .tab-preview-container-icon {
-  width: 16px;
-  height: 16px;
+  width: var(--icon-size);
+  height: var(--icon-size);
   background-image: var(--identity-icon);
   -moz-context-properties: fill;
   fill: var(--identity-color);

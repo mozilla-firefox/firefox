@@ -868,7 +868,7 @@ address-footer {
     inline-size: var(--icon-size-xlarge);
     block-size: var(--icon-size-xlarge);
     background-image: url("chrome://global/skin/icons/check.svg");
-    background-size: var(--icon-size-default);
+    background-size: var(--icon-size);
     background-position: center;
     background-repeat: no-repeat;
     -moz-context-properties: fill;
@@ -1129,7 +1129,7 @@ address-footer {
       inset-inline-start: calc(50% - var(--selection-callout-link-hit-size) / 2);
       width: var(--selection-callout-link-hit-size);
       height: var(--selection-callout-link-hit-size);
-      border-radius: 50%;
+      border-radius: var(--border-radius-circle);
     }
 
     &:hover::before {
