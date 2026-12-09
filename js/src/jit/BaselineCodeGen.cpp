@@ -7573,7 +7573,7 @@ bool BaselineInterpreterGenerator::generate(JSContext* cx,
         return false;
       }
 
-      code->setHasBytecodeMap();
+      code->setHasBytecodeMapUnlocked();
     }
 
     // Patch loads now that we know the tableswitch base address.

@@ -62,7 +62,8 @@ bool AddBaselineJitcodeGlobalEntry(JSContext* cx, JSScript* script,
     return false;
   }
 
-  code->setHasBytecodeMap();
+  gc::AutoMarkingLock lock(code->zone(), code->markingLock());
+  code->setHasBytecodeMap(lock);
   return true;
 }
 

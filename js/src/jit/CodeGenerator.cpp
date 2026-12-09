@@ -18067,7 +18067,7 @@ bool CodeGenerator::link(JSContext* cx) {
     }
 
     // Mark the jitcode as having a bytecode map.
-    code->setHasBytecodeMap();
+    code->setHasBytecodeMapUnlocked();
   } else {
     // Add a dumy jitcodeGlobalTable entry.
     auto entry = MakeJitcodeGlobalEntry<DummyEntry>(cx, code, code->raw(),
@@ -18084,7 +18084,7 @@ bool CodeGenerator::link(JSContext* cx) {
     }
 
     // Mark the jitcode as having a bytecode map.
-    code->setHasBytecodeMap();
+    code->setHasBytecodeMapUnlocked();
   }
 
   RootedBuffer<IonScript> ionScript(cx);
