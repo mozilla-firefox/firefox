@@ -38,6 +38,10 @@
 #    include <sys/types.h>
 #  endif  // !defined(__wasi__)
 
+#  if defined(XP_LINUX) && defined(__riscv) && !defined(MAP_FIXED_NOREPLACE)
+#    define MAP_FIXED_NOREPLACE 0x100000
+#  endif
+
 #endif  // !XP_WIN
 
 #if defined(XP_WIN) && !defined(MOZ_MEMORY)
@@ -345,6 +349,50 @@ static inline uint64_t GetNumberInRange(uint64_t minNum, uint64_t maxNum) {
 #  ifndef XP_WIN
 static inline uint64_t FindAddressLimitInner(size_t highBit, size_t tries);
 
+#    if defined(XP_LINUX) && defined(__riscv)
+/*
+ * On riscv64 Linux the user address space ends at 2^38, 2^47 or 2^56 (Sv39,
+ * Sv48 or Sv57). Hints cannot tell these apart reliably: some kernels keep a
+ * mapping with a hint below 2^47 under 2^38, and with the bottom-up layout a
+ * hint that cannot be honored falls back to a low address. A fixed mapping
+ * does not depend on either. It fails with ENOMEM exactly when the address is
+ * past the end of the address space.
+ *
+ * Returns 0 if the limit could not be determined this way.
+ */
+static size_t FindAddressLimitByFixedMapping() {
+  // A fixed mapping can also fail with ENOMEM because of RLIMIT_AS or the
+  // mapping count limit, in which case an ordinary mapping fails too.
+  void* region =
+      mmap(nullptr, allocGranularity, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
+  if (region == MAP_FAILED) {
+    return 0;
+  }
+  munmap(region, allocGranularity);
+
+  for (size_t bits : {38, 47, 56}) {
+    void* desired = reinterpret_cast<void*>(UINT64_C(1) << bits);
+    region = mmap(desired, allocGranularity, PROT_NONE,
+                  MAP_PRIVATE | MAP_ANON | MAP_FIXED_NOREPLACE, -1, 0);
+    if (region == MAP_FAILED) {
+      if (errno == ENOMEM) {
+        return bits;
+      }
+      if (errno != EEXIST) {
+        return 0;
+      }
+      continue;
+    }
+    munmap(region, allocGranularity);
+    if (region != desired) {
+      // The kernel predates MAP_FIXED_NOREPLACE and took this as a hint.
+      return 0;
+    }
+  }
+  return 0;
+}
+#    endif
+
 /*
  * The address range available to applications depends on both hardware and
  * kernel configuration. For example, AArch64 on Linux uses addresses with
@@ -360,6 +408,12 @@ static inline uint64_t FindAddressLimitInner(size_t highBit, size_t tries);
  * We return the number of bits of an address that may be set.
  */
 static size_t FindAddressLimit() {
+#    if defined(XP_LINUX) && defined(__riscv)
+  if (size_t bits = FindAddressLimitByFixedMapping()) {
+    return bits;
+  }
+#    endif
+
   // Use 32 bits as a lower bound in case we keep getting nullptr.
   uint64_t low = 31;
   uint64_t highestSeen = (UINT64_C(1) << 32) - allocGranularity - 1;
