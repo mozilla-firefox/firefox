@@ -39,6 +39,11 @@ run-sequentially = ["true"] # fails 70% of the time in parallel
 
 ["test_autoconfig_profile_prefs.js"]
 run-sequentially = ["true"] # shares GreD/autoconfig.cfg with the other tests
+skip-if = [
+  # all.js sets useMacPlists, so resetPrefs() trips the debug `once` pref
+  # check (Bug 2089009).
+  "os == 'mac' && debug && artifact",
+]
 
 ["test_autoconfig_sysconfd.js"]
 run-if = [
