@@ -12,6 +12,10 @@ const { ClientEnvironmentBase } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/utils/ClientEnvironment.sys.mjs"
 );
 
+const { MockRegistry } = ChromeUtils.importESModule(
+  "resource://testing-common/MockRegistry.sys.mjs"
+);
+
 add_task(async function setup() {
   // Trigger a proper telemetry init.
   do_get_profile(true);
@@ -160,3 +164,46 @@ add_task(async function test_prefs() {
 
   Assert.ok(usageReportingSubmitted, "'usage-reporting' ping submitted");
 });
+
+add_task(
+  { skip_if: () => AppConstants.platform != "win" },
+  function test_windows_backup_state() {
+    const kRoot = Ci.nsIWindowsRegKey.ROOT_KEY_CURRENT_USER;
+    const kParent = "Software\\Microsoft\\Windows\\CurrentVersion";
+    const kKey = `${kParent}\\AppListBackup`;
+    const kValue = "IsBackupEnabledAndMSAAttached";
+
+    let registry = new MockRegistry();
+    registry.setValue(kRoot, kParent, "Unrelated", "x");
+    registerCleanupFunction(() => registry.shutdown());
+
+    function check(enabled, error, message) {
+      Services.fog.testResetFOG();
+      UsageReporting._recordWindowsBackupState();
+      Assert.strictEqual(
+        Glean.usage.windowsBackupEnabled.testGetValue("usage-reporting"),
+        enabled,
+        `${message}: enabled`
+      );
+      Assert.strictEqual(
+        Glean.usage.windowsBackupError.testGetValue("usage-reporting"),
+        error,
+        `${message}: error`
+      );
+    }
+
+    check(false, "key-missing", "Missing key");
+
+    registry.setValue(kRoot, kKey, "Unrelated", "x");
+    check(false, "value-missing", "Missing value");
+
+    registry.setValue(kRoot, kKey, kValue, "1");
+    check(false, "read-failed", "Value with a string type");
+
+    registry.setValue(kRoot, kKey, kValue, 0, Ci.nsIWindowsRegKey.TYPE_INT);
+    check(false, null, "Backup disabled");
+
+    registry.setValue(kRoot, kKey, kValue, 1, Ci.nsIWindowsRegKey.TYPE_INT);
+    check(true, null, "Backup enabled");
+  }
+);
