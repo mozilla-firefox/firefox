@@ -26,6 +26,7 @@ add_task(async function test_svg_masked_animation() {
       set: [
         ["gfx.webrender.svg-simple-clips", hasNativeClip],
         ["gfx.webrender.svg-mask-propagates-activity", hasNativeClip],
+        ["gfx.webrender.path-stroke", false],
       ],
     });
 

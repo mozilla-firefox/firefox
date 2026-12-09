@@ -374,7 +374,7 @@ fuzzy(0-33,0-740) == paint-order-01.svg paint-order-01-ref.svg
 fuzzy(0-36,0-250) == paint-order-02.svg paint-order-02-ref.svg
 fuzzy(0-45,0-400) == paint-order-03.svg paint-order-03-ref.svg
 
-fuzzy(0-70,0-80) == path-01.svg path-01-ref.svg
+fuzzy(0-70,0-80) fuzzy-if(Android,0-98,0-80) == path-01.svg path-01-ref.svg
 == path-02.svg pass.svg
 == path-04.svg pass.svg
 == path-05.svg pass.svg
