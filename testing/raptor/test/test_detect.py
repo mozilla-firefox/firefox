@@ -12,6 +12,7 @@ raptor_dir = str(here.parent / "raptor")
 sys.path.insert(0, raptor_dir)
 
 import detect
+from cmdline import DETECT_MODES
 
 
 class FakeComparison:
@@ -131,6 +132,15 @@ def test_compare_matches_subtests():
     assert comparisons[None]["status"] == detect.VALUE_ONLY
     assert comparisons[None]["delta_percentage"] == pytest.approx(20)
     assert comparisons[None]["unit"] == "score"
+
+    assert detect.summarize(comparisons.values()) == {
+        "regression": 1,
+        "improvement": 1,
+        detect.NO_CHANGE: 0,
+        detect.INCONCLUSIVE: 1,
+        detect.VALUE_ONLY: 1,
+        detect.SKIPPED: 3,
+    }
 
 
 def test_compare_summarizes_browser_cycles():
@@ -275,6 +285,7 @@ def test_compare_is_inconclusive_without_enough_samples():
     assert comparisons["few-replicates"]["direction"] == detect.INCONCLUSIVE
     assert comparisons["few-but-changed"]["direction"] == "regression"
     assert comparisons["enough"]["direction"] == detect.NO_CHANGE
+    assert detect.summarize(comparisons.values())[detect.INCONCLUSIVE] == 2
 
 
 def test_compare_has_no_delta_from_a_base_of_zero():
@@ -371,6 +382,64 @@ def test_get_detector_when_mozdetect_fails_to_load(tmp_path, monkeypatch):
         detect.get_detector()
 
 
+def test_compare_and_report(tmp_path):
+    base = perfherder_data([subtest("fcp", [1, 2, 3])])
+    new = perfherder_data([subtest("fcp", [4, 5, 6])])
+
+    with mock.patch(
+        "detect.base_detect_mode.get_detector", return_value=FakeDetector()
+    ):
+        failures = detect.compare_and_report(
+            base,
+            new,
+            str(tmp_path),
+            {"binary": "base"},
+            {"binary": "new"},
+            detect.SequenceMode(),
+        )
+
+    with (tmp_path / detect.DETECT_COMPARISON_FILE).open() as f:
+        report = json.load(f)
+    assert failures == {"speedometer3": ["fcp"]}
+    assert report["failures"] == failures
+    assert report["base"] == {"binary": "base"}
+    assert report["new"] == {"binary": "new"}
+    assert report["mode"] == "sequence"
+    assert report["summary"]["regression"] == 1
+    assert [comparison["subtest"] for comparison in report["comparisons"]] == ["fcp"]
+
+
+def test_compare_and_report_writes_the_comparison_before_logging_it(tmp_path):
+    data = perfherder_data([subtest("fcp", [100] * 8)])
+
+    with mock.patch(
+        "detect.base_detect_mode.get_detector", return_value=FakeDetector()
+    ), mock.patch("detect.compare.log_comparisons", side_effect=KeyError("pvalue")):
+        with pytest.raises(KeyError):
+            detect.compare_and_report(
+                data, data, str(tmp_path), {}, {}, detect.SequenceMode()
+            )
+
+    with (tmp_path / detect.DETECT_COMPARISON_FILE).open() as f:
+        assert json.load(f)["mode"] == "sequence"
+
+
+def test_compare_and_report_compares_with_the_mode(tmp_path):
+    class Mode(detect.DetectMode):
+        name = "other"
+
+        def compare(self, base_data, new_data, browser_cycles=None):
+            return []
+
+    data = perfherder_data([subtest("fcp", [100] * 8)])
+
+    assert detect.compare_and_report(data, data, str(tmp_path), {}, {}, Mode()) == {}
+    with (tmp_path / detect.DETECT_COMPARISON_FILE).open() as f:
+        report = json.load(f)
+    assert report["mode"] == "other"
+    assert report["comparisons"] == []
+
+
 @pytest.mark.parametrize(
     "min_regressions, expected",
     [
@@ -397,6 +466,16 @@ def test_find_failures(min_regressions, expected):
     comparisons = detect.DetectMode().compare(base, new, detector=FakeDetector())
 
     assert detect.DetectMode().find_failures(comparisons, min_regressions) == expected
+
+
+def test_detect_modes_are_the_ones_of_the_cmdline():
+    assert set(detect.MODES) == set(DETECT_MODES)
+
+
+def test_sequence_mode_runs_the_new_build_first():
+    runs = []
+    detect.SequenceMode().run({}, ["cmd"], lambda *run: runs.append(run))
+    assert runs == [(detect.NEW_BUILD, ["cmd"]), (detect.BASE_BUILD, ["cmd"])]
 
 
 if __name__ == "__main__":

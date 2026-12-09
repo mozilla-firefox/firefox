@@ -30,3 +30,10 @@ from .base_detect_mode import (
     DetectMode,
     get_detector,
 )
+from .compare import (
+    DETECT_COMPARISON_FILE,
+    compare_and_report,
+    get_build_info,
+    summarize,
+)
+from .detect_mode import MODES, SequenceMode

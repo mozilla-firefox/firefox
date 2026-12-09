@@ -94,6 +94,9 @@ def _suite_key(suite):
 class DetectMode:
     """How a test is run on the builds of a detect mode, and how their results
     are compared.
+
+    A mode has a `name`, which has to be one of the DETECT_MODES of
+    cmdline.py. It's used once it's added to the MODES of detect_mode.py.
     """
 
     name = None
