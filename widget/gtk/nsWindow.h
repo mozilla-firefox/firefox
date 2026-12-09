@@ -828,6 +828,8 @@ class nsWindow : public nsIWidget {
 
   void CreateCompositor(int aWidth, int aHeight) override;
   void DestroyCompositor() override;
+  void NotifyCompositorSessionLost(
+      mozilla::layers::CompositorSession* aSession) override;
 #ifdef MOZ_WAYLAND
   void CloseNativeLayerRootRemoteWaylandParent();
 #endif
