@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 .downloadBlockedBadge {
-  background-repeat: no-repeat;
   width: var(--size-item-small);
   height: var(--size-item-small);
   margin: 0;
@@ -12,13 +11,13 @@
 
 #downloadsListBox > richlistitem[verdict="Insecure"] .downloadBlockedBadge,
 #downloadsListBox > richlistitem[verdict="Malware"] .downloadBlockedBadge {
-  background-image: url("chrome://global/skin/icons/error.svg");
+  content: url("chrome://global/skin/icons/error.svg");
   -moz-context-properties: fill;
   fill: var(--icon-color-critical);
 }
 
 #downloadsListBox > richlistitem[verdict="Uncommon"] .downloadBlockedBadge {
-  background-image: url("chrome://global/skin/icons/info-filled.svg");
+  content: url("chrome://global/skin/icons/info-filled.svg");
   -moz-context-properties: fill;
   fill: var(--icon-color-information);
 }
@@ -34,6 +33,6 @@
 #downloadsListBox > richlistitem[verdict="PotentiallyUnwanted"] .downloadBlockedBadge,
 #downloadsListBox > richlistitem[verdict="DownloadSpam"] .downloadBlockedBadge {
   -moz-context-properties: fill;
-  background-image: url("chrome://global/skin/icons/warning.svg");
+  content: url("chrome://global/skin/icons/warning.svg");
   fill: var(--icon-color-warning);
 }

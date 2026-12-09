@@ -4,7 +4,8 @@
 
 /*** Downloads Panel ***/
 
-#downloadsListBox > richlistitem:not([selected]) button {
+#downloadsListBox > richlistitem:not([selected]) .downloadButton,
+#downloadsListBox.allDownloadsListBox > richlistitem:not([selected]) .downloadButton {
   /* Only focus buttons in the selected item. */
   -moz-user-focus: none;
 }
@@ -29,7 +30,7 @@
 
 /*** Downloads View ***/
 
-#downloadsListBox.allDownloadsListBox > richlistitem button {
+#downloadsListBox.allDownloadsListBox > richlistitem .downloadButton {
   /* These buttons should never get focus, as that would "disable"
      the downloads view controller (it's only used when the richlistbox
      is focused). */
@@ -73,6 +74,18 @@
   display: none;
 }
 
+.downloadContainer {
+  display: flex;
+  flex-direction: column;
+  text-align: start;
+}
+
+.downloadDetails {
+  overflow: hidden;
+  text-wrap: nowrap;
+  text-overflow: ellipsis;
+}
+
 /*** Downloads panel ***/
 
 #downloadsPanel[hasdownloads] #emptyDownloads,
@@ -103,4 +116,10 @@
 .downloadMainArea,
 .downloadContainer {
   min-width: 0;
+  flex: 1;
+}
+
+.downloadMainArea {
+  display: flex;
+  align-items: center;
 }

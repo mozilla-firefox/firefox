@@ -78,7 +78,6 @@
 
 #downloadsListBox:focus-visible > richlistitem[selected],
 #downloadsListBox[force-focus-visible]:focus > richlistitem[selected],
-.downloadButton:focus-visible,
 #downloadsSummary:focus-visible,
 .downloadsPanelFooterButton:focus-visible {
   outline: var(--focus-outline);
@@ -153,84 +152,17 @@
   display: none;
 }
 
-.downloadButton {
-  appearance: none;
+/*** Button and button icons ***/
+
+.downloadButton::part(button) {
   min-width: var(--size-item-large);
   height: var(--size-item-large);
   margin: 0;
   margin-inline-start: var(--space-xsmall);
-  border: 1px solid transparent;
-  padding: 0;
-  color: var(--button-text-color-ghost);
-  background-color: var(--button-background-color-ghost);
-  border-radius: var(--border-radius-circle);
-  --button-background-color-hover: var(--button-background-color-ghost-hover);
-  --button-hover-color: var(--button-text-color-ghost-hover);
-  --button-background-color-active: var(--button-background-color-ghost-active);
-  --button-active-color: var(--button-text-color-ghost-active);
 }
 
-.downloadButton > .button-box > .button-icon {
-  width: var(--size-item-small);
-  height: var(--size-item-small);
-  margin: 1px;
-  -moz-context-properties: fill;
-  fill: currentColor;
-}
-
-.downloadButton > .button-box > .button-text {
-  margin: 0 !important;
-  padding: 0;
-}
-
-@media (prefers-contrast) {
-  .downloadButton {
-    background-color: ButtonFace;
-    color: ButtonText;
-    border-color: currentColor;
-    --button-background-color-hover: SelectedItem;
-    --button-hover-color: SelectedItemText;
-    --button-background-color-active: ButtonFace;
-    --button-active-color: ButtonText;
-  }
-}
-
-.downloadButton:hover:not(:active) {
-  background-color: var(--button-background-color-hover);
-  color: var(--button-hover-color);
-  border-color: var(--button-background-color-hover);
-}
-.downloadButton:hover:active {
-  background-color: var(--button-background-color-active);
-  color: var(--button-active-color);
-}
-
-/*** Button icons ***/
-
-.downloadIconCancel > .button-box > .button-icon {
-  list-style-image: url("chrome://global/skin/icons/close.svg");
-}
-
-.downloadIconShow > .button-box > .button-icon {
-  list-style-image: url("chrome://global/skin/icons/folder.svg");
-}
-
-@media (-moz-platform: macos) {
-  .downloadIconShow > .button-box > .button-icon {
-    list-style-image: url("chrome://global/skin/icons/search-glass.svg");
-  }
-}
-
-.downloadIconRetry > .button-box > .button-icon {
-  list-style-image: url("chrome://global/skin/icons/reload.svg");
-}
-
-.downloadIconSubviewArrow > .button-box > .button-icon {
-  list-style-image: url("chrome://global/skin/icons/arrow-left.svg");
-}
-
-.downloadIconSubviewArrow > .button-box > .button-icon:-moz-locale-dir(ltr) {
-  list-style-image: url("chrome://global/skin/icons/arrow-right.svg");
+.downloadButton[flip-for-rtl]:-moz-locale-dir(rtl)::part(button) {
+  transform: scaleX(-1);
 }
 
 /*** Blocked subview ***/
