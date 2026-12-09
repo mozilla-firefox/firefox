@@ -1,5 +1,3 @@
-from copy import deepcopy
-
 import pytest
 from tests.bidi import any_string, recursive_compare
 from webdriver.bidi.error import UnsupportedOperationException
@@ -51,34 +49,10 @@ async def test_locate_in_parent_process_context(parent_process_context):
         )
 
 
-async def test_locate_in_privilegedabout_context(configuration, geckodriver):
-    # Runs in a "privilegedabout" process with a content principal.
-    url = "about:certificate"
+async def test_locate_in_privilegedabout_context(privilegedabout_context):
+    bidi_session, context_id = privilegedabout_context
 
-    config = deepcopy(configuration)
-    config["capabilities"]["moz:firefoxOptions"]["args"].append(url)
-    config["capabilities"]["moz:firefoxOptions"]["androidIntentArguments"] = [
-        "-d",
-        url,
-    ]
-    config["capabilities"]["webSocketUrl"] = True
-
-    driver = geckodriver(config=config, force_new=True)
-
-    try:
-        driver.new_session()
-
-        bidi_session = driver.session.bidi_session
-        await bidi_session.start()
-
-        contexts = await bidi_session.browsing_context.get_tree(max_depth=0)
-        page_context = next((ctx for ctx in contexts if ctx["url"] == url), None)
-        assert page_context is not None, f"No context found with URL {url}"
-
-        with pytest.raises(UnsupportedOperationException):
-            await bidi_session.browsing_context.locate_nodes(
-                context=page_context["context"],
-                locator={"type": "css", "value": "iframe"},
-            )
-    finally:
-        await driver.stop()
+    with pytest.raises(UnsupportedOperationException):
+        await bidi_session.browsing_context.locate_nodes(
+            context=context_id, locator={"type": "css", "value": "iframe"}
+        )

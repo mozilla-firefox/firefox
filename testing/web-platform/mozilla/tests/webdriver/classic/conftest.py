@@ -1,5 +1,6 @@
 import base64
 import os
+from contextlib import asynccontextmanager
 from copy import deepcopy
 
 import pytest
@@ -62,25 +63,51 @@ def install_new_tab_extension(session):
     uninstall_addon(session, addon_id)
 
 
+@asynccontextmanager
+async def _start_session_with_url(configuration, geckodriver, page_url):
+    """Start a new geckodriver session with the given URL opened via command
+    line argument and yield the session. Stops the driver when the context
+    manager exits."""
+    config = deepcopy(configuration)
+    config["capabilities"]["moz:firefoxOptions"]["args"].append(page_url)
+    config["capabilities"]["moz:firefoxOptions"]["androidIntentArguments"] = [
+        "-d",
+        page_url,
+    ]
+
+    driver = geckodriver(config=config, force_new=True)
+
+    try:
+        driver.new_session()
+
+        assert driver.session.url == page_url
+
+        yield driver.session
+
+    finally:
+        await driver.stop()
+
+
 @pytest_asyncio.fixture
 async def parent_process_session(configuration, geckodriver):
     """Start a new geckodriver session with about:about opened via command
     line argument and return the session. Stops the driver on teardown."""
-    config = deepcopy(configuration)
-    config["capabilities"]["moz:firefoxOptions"]["args"].append("about:about")
-    config["capabilities"]["moz:firefoxOptions"]["androidIntentArguments"] = [
-        "-d",
-        "about:about",
-    ]
+    async with _start_session_with_url(
+        configuration, geckodriver, "about:about"
+    ) as session:
+        yield session
 
-    driver = geckodriver(config=config, force_new=True)
-    driver.new_session()
 
-    assert driver.session.url == "about:about"
-
-    yield driver.session
-
-    await driver.stop()
+@pytest_asyncio.fixture
+async def privilegedabout_session(configuration, geckodriver):
+    """Start a new geckodriver session with about:certificate opened via
+    command line argument and return the session. The page runs in a
+    "privilegedabout" process with a content principal. Stops the driver on
+    teardown."""
+    async with _start_session_with_url(
+        configuration, geckodriver, "about:certificate"
+    ) as session:
+        yield session
 
 
 @pytest.fixture

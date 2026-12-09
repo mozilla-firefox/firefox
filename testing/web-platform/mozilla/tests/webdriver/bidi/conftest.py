@@ -1,5 +1,6 @@
 import base64
 import os
+from contextlib import asynccontextmanager
 from copy import deepcopy
 
 import pytest
@@ -117,19 +118,20 @@ async def new_session(bidi_client, browser):
         await bidi_session.session.end()
 
 
-@pytest_asyncio.fixture
-async def parent_process_context(configuration, geckodriver):
-    """Start a geckodriver session with about:about opened via command line
-    argument and return the BiDi session and the parent process context id.
+@asynccontextmanager
+async def _start_session_with_url(configuration, geckodriver, page_url):
+    """Start a new geckodriver session with the given URL opened via command
+    line argument and yield the BiDi session and the id of the context which
+    has the URL loaded. Stops the driver when the context manager exits.
 
     Note: This uses geckodriver instead of the browser/new_session fixture
     because the browser fixture doesn't support Android yet (bug 2040886).
     """
     config = deepcopy(configuration)
-    config["capabilities"]["moz:firefoxOptions"]["args"].append("about:about")
+    config["capabilities"]["moz:firefoxOptions"]["args"].append(page_url)
     config["capabilities"]["moz:firefoxOptions"]["androidIntentArguments"] = [
         "-d",
-        "about:about",
+        page_url,
     ]
     config["capabilities"]["webSocketUrl"] = True
 
@@ -142,15 +144,36 @@ async def parent_process_context(configuration, geckodriver):
         await bidi_session.start()
 
         contexts = await bidi_session.browsing_context.get_tree(max_depth=0)
-        page_context = next(
-            (ctx for ctx in contexts if ctx["url"] == "about:about"), None
-        )
-        assert page_context is not None, "No context found with URL about:about"
+        page_context = next((ctx for ctx in contexts if ctx["url"] == page_url), None)
+        assert page_context is not None, f"No context found with URL {page_url}"
 
         yield bidi_session, page_context["context"]
 
     finally:
         await driver.stop()
+
+
+@pytest_asyncio.fixture
+async def parent_process_context(configuration, geckodriver):
+    """Start a geckodriver session with about:about opened via command line
+    argument and return the BiDi session and the parent process context id.
+    """
+    async with _start_session_with_url(
+        configuration, geckodriver, "about:about"
+    ) as result:
+        yield result
+
+
+@pytest_asyncio.fixture
+async def privilegedabout_context(configuration, geckodriver):
+    """Start a geckodriver session with about:certificate opened via command
+    line argument and return the BiDi session and the id of the context,
+    which runs in a "privilegedabout" process with a content principal.
+    """
+    async with _start_session_with_url(
+        configuration, geckodriver, "about:certificate"
+    ) as result:
+        yield result
 
 
 @pytest.fixture(name="add_browser_capabilities")

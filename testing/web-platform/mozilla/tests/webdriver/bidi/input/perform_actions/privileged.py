@@ -1,5 +1,3 @@
-from copy import deepcopy
-
 import pytest
 from webdriver.bidi.error import UnsupportedOperationException
 from webdriver.bidi.modules.input import Actions, get_element_origin
@@ -55,36 +53,11 @@ async def test_click_parent_process_context(parent_process_context):
         await bidi_session.input.perform_actions(actions=actions, context=context_id)
 
 
-async def test_click_privilegedabout_context(configuration, geckodriver):
-    # Runs in a "privilegedabout" process with a content principal.
-    url = "about:certificate"
+async def test_click_privilegedabout_context(privilegedabout_context):
+    bidi_session, context_id = privilegedabout_context
 
-    config = deepcopy(configuration)
-    config["capabilities"]["moz:firefoxOptions"]["args"].append(url)
-    config["capabilities"]["moz:firefoxOptions"]["androidIntentArguments"] = [
-        "-d",
-        url,
-    ]
-    config["capabilities"]["webSocketUrl"] = True
+    actions = Actions()
+    actions.add_pointer()
 
-    driver = geckodriver(config=config, force_new=True)
-
-    try:
-        driver.new_session()
-
-        bidi_session = driver.session.bidi_session
-        await bidi_session.start()
-
-        contexts = await bidi_session.browsing_context.get_tree(max_depth=0)
-        page_context = next((ctx for ctx in contexts if ctx["url"] == url), None)
-        assert page_context is not None, f"No context found with URL {url}"
-
-        actions = Actions()
-        actions.add_pointer()
-
-        with pytest.raises(UnsupportedOperationException):
-            await bidi_session.input.perform_actions(
-                actions=actions, context=page_context["context"]
-            )
-    finally:
-        await driver.stop()
+    with pytest.raises(UnsupportedOperationException):
+        await bidi_session.input.perform_actions(actions=actions, context=context_id)
