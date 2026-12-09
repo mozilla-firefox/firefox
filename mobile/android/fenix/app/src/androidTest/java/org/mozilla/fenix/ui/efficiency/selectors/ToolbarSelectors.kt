@@ -170,6 +170,13 @@ object ToolbarSelectors : SelectorContainer {
             groups = setOf(Group.EXPANDED_TOOLBAR_ITEM),
         )
 
+    val EXPANDED_TOOLBAR_TRANSLATE_BUTTON =
+        Selector(
+            strategy = SelectorStrategy.UIAUTOMATOR_WITH_DESCRIPTION_CONTAINS,
+            value = getStringResource(R.string.browser_menu_translate_page_2),
+            description = "Expanded toolbar translate button",
+        )
+
     val EXPANDED_TOOLBAR_BACK_BUTTON =
         Selector(
             strategy = SelectorStrategy.UIAUTOMATOR_WITH_DESCRIPTION_CONTAINS,

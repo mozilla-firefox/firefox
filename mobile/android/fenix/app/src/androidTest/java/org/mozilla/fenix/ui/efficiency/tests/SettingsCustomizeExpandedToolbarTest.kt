@@ -14,10 +14,12 @@ import org.mozilla.fenix.helpers.AppAndSystemHelper.enableOrDisableBackGestureNa
 import org.mozilla.fenix.helpers.AppAndSystemHelper.setScreenOrientation
 import org.mozilla.fenix.helpers.Constants
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
+import org.mozilla.fenix.helpers.TestAssetHelper.firstForeignWebPageAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.tallPageAsset
 import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
 import org.mozilla.fenix.ui.efficiency.helpers.SwipeDirection
+import org.mozilla.fenix.ui.efficiency.helpers.TranslationEngineState
 import org.mozilla.fenix.ui.efficiency.navigation.LaunchConfig
 import org.mozilla.fenix.ui.efficiency.selectors.BookmarksSelectors
 import org.mozilla.fenix.ui.efficiency.selectors.BrowserPageSelectors
@@ -28,6 +30,7 @@ import org.mozilla.fenix.ui.efficiency.selectors.SettingsCustomizeSelectors
 import org.mozilla.fenix.ui.efficiency.selectors.ShareOverlaySelectors
 import org.mozilla.fenix.ui.efficiency.selectors.TabDrawerSelectors
 import org.mozilla.fenix.ui.efficiency.selectors.ToolbarSelectors
+import org.mozilla.fenix.ui.efficiency.selectors.TranslationsSelectors
 
 class SettingsCustomizeExpandedToolbarTest : BaseTest(LaunchConfig(shouldUseExpandedToolbar = true)) {
 
@@ -493,5 +496,42 @@ class SettingsCustomizeExpandedToolbarTest : BaseTest(LaunchConfig(shouldUseExpa
             .mozVerify(SearchBarSelectors.AWESOMEBAR_SUGGESTION)
             .mozVerify(SearchBarSelectors.SEARCH_SUGGESTION_WITH_TEXT(firstWebPage.url.toString()))
             .mozVerifyKeyboardVisible()
+    }
+
+    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3908987
+    @Critical
+    @Test
+    fun verifyTheExpandedToolbarLayoutTranslationShortcutOptionTest() {
+        val testPage = mockWebServer.firstForeignWebPageAsset
+
+        composeRule.activityRule.applySettingsExceptions {
+            it.enableOrDisablePageLoadTranslationsPrompt(true)
+        }
+
+        TranslationEngineState.forceSupported()
+
+        on.settingsCustomize.navigateToPage()
+        on.settingsCustomize.verifyOptionIsSelected(SettingsCustomizeSelectors.TOOLBAR_POSITION_TOP)
+        on.settingsCustomize
+            .verifyOptionIsSelected(SettingsCustomizeSelectors.SHORTCUT_ADD_BOOKMARK)
+            .mozClick(SettingsCustomizeSelectors.SHORTCUT_TRANSLATE)
+        on.settingsCustomize.verifyOptionIsSelected(SettingsCustomizeSelectors.SHORTCUT_TRANSLATE)
+        on.home.navigateToPage()
+        on.browserPage
+            .navigateToPage(testPage.url.toString())
+            .verifyTranslationSheetWithReload(testPage.url.toString())
+            .mozSwipeElementUntilAbsent(
+                TranslationsSelectors.TRANSLATION_SHEET_HANDLE,
+                SwipeDirection.DOWN,
+                maxSwipes = 3,
+            )
+            .mozVerify(ToolbarSelectors.EXPANDED_TOOLBAR_TRANSLATE_BUTTON)
+            .mozVerify(ToolbarSelectors.EXPANDED_TOOLBAR_SHARE_BUTTON)
+            .mozVerify(ToolbarSelectors.NEW_TAB_BUTTON)
+            .mozVerify(ToolbarSelectors.TAB_COUNTER_ANY_LAYOUT)
+            .mozVerify(ToolbarSelectors.MAIN_MENU_BUTTON)
+        on.browserPage.mozClick(ToolbarSelectors.EXPANDED_TOOLBAR_TRANSLATE_BUTTON)
+        on.browserPage.verifyTranslationSheetWithReload(testPage.url.toString()).translatePageFromSheet()
+        on.browserPage.verifyPageContent("Article of the day")
     }
 }

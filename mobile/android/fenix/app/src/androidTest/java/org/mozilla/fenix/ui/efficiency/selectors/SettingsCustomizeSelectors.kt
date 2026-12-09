@@ -124,6 +124,14 @@ object SettingsCustomizeSelectors : SelectorContainer {
             scrollDirection = SwipeDirection.UP,
         )
 
+    val SHORTCUT_TRANSLATE =
+        Selector(
+            strategy = SelectorStrategy.ESPRESSO_BY_TEXT,
+            value = getStringResource(R.string.toolbar_customize_shortcut_translate),
+            description = "Translate simple toolbar shortcut option",
+            scrollDirection = SwipeDirection.UP,
+        )
+
     val SHORTCUT_NONE =
         Selector(
             strategy = SelectorStrategy.ESPRESSO_BY_TEXT,
