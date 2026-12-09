@@ -171,7 +171,7 @@ class ExtensionSidebar extends EventEmitter {
    * ObjectPreview React Component, which shows the passed value grip
    * in the sidebar.
    */
-  setExpressionResult(expressionResult, rootTitle) {
+  setExpressionResult(targetFront, expressionResult, rootTitle) {
     if (this.removed) {
       throw new Error(
         "Unable to set an object preview on a removed ExtensionSidebar"
@@ -179,7 +179,12 @@ class ExtensionSidebar extends EventEmitter {
     }
 
     this.store.dispatch(
-      updateExpressionResultView(this.id, expressionResult, rootTitle)
+      updateExpressionResultView(
+        this.id,
+        targetFront,
+        expressionResult,
+        rootTitle
+      )
     );
   }
 

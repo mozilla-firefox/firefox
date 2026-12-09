@@ -156,7 +156,11 @@ add_task(async function testSidebarSetExpressionResult() {
     }
   );
 
-  sidebar.setExpressionResult(evalResult, "Expected Root Title");
+  sidebar.setExpressionResult(
+    toolbox.target,
+    evalResult,
+    "Expected Root Title"
+  );
 
   // Wait the ObjectInspector component to be rendered and test its content.
   await testSetExpressionSidebarPanel(sidebarPanelContent, {
@@ -167,7 +171,7 @@ add_task(async function testSidebarSetExpressionResult() {
 
   info("Testing sidebar.setExpressionResult without rootTitle");
 
-  sidebar.setExpressionResult(evalResult);
+  sidebar.setExpressionResult(toolbox.target, evalResult);
 
   // Wait the ObjectInspector component to be rendered and test its content.
   await testSetExpressionSidebarPanel(sidebarPanelContent, {
@@ -227,7 +231,7 @@ add_task(async function testSidebarSetExpressionResult() {
       consoleFront,
     }
   );
-  sidebar.setExpressionResult(evalResult);
+  sidebar.setExpressionResult(toolbox.target, evalResult);
 
   await TestUtils.waitForCondition(() => {
     const longStringEl = sidebarPanelContent.querySelector(
@@ -249,7 +253,7 @@ add_task(async function testSidebarSetExpressionResult() {
       consoleFront,
     }
   );
-  sidebar.setExpressionResult(evalResult);
+  sidebar.setExpressionResult(toolbox.target, evalResult);
   const numberEl = await TestUtils.waitForCondition(
     () => sidebarPanelContent.querySelector(".objectBox-number"),
     "Wait for the result number element to be rendered"
@@ -276,7 +280,7 @@ add_task(async function testSidebarDOMNodeHighlighting() {
     }
   );
 
-  sidebar.setExpressionResult(evalResult);
+  sidebar.setExpressionResult(toolbox.target, evalResult);
 
   // Wait the DOM node to be rendered inside the component.
   await waitForObjectInspector(sidebarPanelContent, "node");

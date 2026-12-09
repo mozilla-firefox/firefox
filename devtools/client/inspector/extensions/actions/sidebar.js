@@ -26,10 +26,16 @@ module.exports = {
   /**
    * Update the sidebar with an expression result.
    */
-  updateExpressionResultView(sidebarId, expressionResult, rootTitle) {
+  updateExpressionResultView(
+    sidebarId,
+    targetFront,
+    expressionResult,
+    rootTitle
+  ) {
     return {
       type: EXTENSION_SIDEBAR_EXPRESSION_RESULT_VIEW_UPDATE,
       sidebarId,
+      targetFront,
       expressionResult,
       rootTitle,
     };

@@ -46,6 +46,7 @@ class ObjectValueGripView extends PureComponent {
   static get propTypes() {
     return {
       rootTitle: PropTypes.string,
+      targetFront: PropTypes.object,
       expressionResult: PropTypes.oneOfType([
         PropTypes.string,
         PropTypes.number,
@@ -57,7 +58,8 @@ class ObjectValueGripView extends PureComponent {
   }
 
   render() {
-    const { expressionResult, serviceContainer, rootTitle } = this.props;
+    const { targetFront, expressionResult, serviceContainer, rootTitle } =
+      this.props;
 
     const isFront =
       expressionResult instanceof ObjectFront ||
@@ -70,6 +72,11 @@ class ObjectValueGripView extends PureComponent {
       // TODO: we disable focus since it's not currently working well in ObjectInspector.
       // Let's remove the property below when problem are fixed in OI.
       disabledFocus: true,
+
+      // Extension sidebars only evaluates in targets and never in a paused frame,
+      // so that we only pass a target front (and not a frame)
+      targetFront,
+
       roots: [
         {
           path: expressionResult?.actorID || JSON.stringify(expressionResult),
