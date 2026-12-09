@@ -485,10 +485,6 @@ run-if = [
 ]
 
 ["test_ext_permissions_api.js"]
-run-sequentially = [
-  "os == 'mac'", # frequent parallel fail on Mac
-  "os == 'linux'", # frequent parallel fail on Linux
-]
 run-if = [
   "appname != 'thunderbird'",
 ]

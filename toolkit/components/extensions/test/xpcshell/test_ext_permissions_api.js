@@ -499,6 +499,13 @@ add_task(
     let before = pr.testGetValue() ?? 0;
     info(`Glean value permissions_request before: ${before}`);
 
+    function keepBackgroundAliveUntil(ext, promise) {
+      ext.extension.emit("background-script-idle-waituntil", {
+        promise,
+        reason: "test",
+      });
+    }
+
     async function background() {
       browser.test.onMessage.addListener(async () => {
         browser.test.log("Calling permissions.request().");
@@ -515,30 +522,61 @@ add_task(
       },
       background,
     });
+
+    // Prevent the 100ms idle timeout from triggering before the permissions
+    // request is shown.
+    let promptShown = Promise.withResolvers();
+    extension.extension.once("background-script-started", () => {
+      keepBackgroundAliveUntil(extension, promptShown.promise);
+    });
+
     await extension.startup();
 
-    function obs(subject, _topic) {
+    let promptStart;
+    let userInputFinished = Promise.withResolvers();
+    function onPermissionPrompt(subject) {
+      promptStart = ChromeUtils.now();
+      promptShown.resolve();
       info("Waiting 200ms, normally the bg page would idle out.");
       // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-      setTimeout(() => subject.wrappedJSObject.resolve(true), 200);
+      setTimeout(() => {
+        // Prevent the 100ms idle timeout from triggering after the permissions
+        // prompt was approved as well.
+        keepBackgroundAliveUntil(extension, userInputFinished.promise);
+
+        subject.wrappedJSObject.resolve(true);
+      }, 200);
     }
 
     info("Setup permissions prompt observer.");
-    Services.obs.addObserver(obs, "webextension-optional-permission-prompt");
+    Services.obs.addObserver(
+      onPermissionPrompt,
+      "webextension-optional-permission-prompt"
+    );
 
+    let promptDuration;
     await withHandlingUserInput(extension, async () => {
       extension.sendMessage("request");
       await extension.awaitMessage("done");
+      promptDuration = ChromeUtils.now() - promptStart;
     });
+    userInputFinished.resolve();
     info("permissions.request() resolved successfully, bg page not suspended.");
 
     let count = pr.testGetValue() - before;
-    // Because this "counter" measures time in increments of
-    // background.idle.timeout, we know it should take at least 200ms,
-    // but we need to leave slack of up to 500ms for slow test runs.
-    ok(count >= 2 && count <= 5, `permissions_request counter: ${count}.`);
+    // This "counter" measures the time the prompt was open in increments of
+    // background.idle.timeout: at least 200ms, at most the time it took the
+    // test to see permissions.request() resolve.
+    let maxCount = Math.round(promptDuration / 100);
+    ok(
+      count >= 2 && count <= maxCount,
+      `permissions_request counter: ${count}, at most ${maxCount}.`
+    );
 
-    Services.obs.removeObserver(obs, "webextension-optional-permission-prompt");
+    Services.obs.removeObserver(
+      onPermissionPrompt,
+      "webextension-optional-permission-prompt"
+    );
     await extension.unload();
   }
 );
