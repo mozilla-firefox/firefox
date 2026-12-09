@@ -1501,7 +1501,7 @@ html {
   --message-bar-icon-color: light-dark(var(--color-blue-60), var(--color-blue-20));
   --multi-select-card-background-color: light-dark(color-mix(in srgb, var(--color-white) 30%, transparent), color-mix(in srgb, var(--color-violet-80) 80%, transparent));
   --multi-select-card-border-color: var(--card-border-color);
-  --multi-select-notice-background-color: light-dark(color-mix(in srgb, var(--color-violet-10) 40%, transparent), color-mix(in srgb, var(--color-violet-80) 30%, transparent));
+  --multi-select-notice-background-color: light-dark(color-mix(in srgb, var(--color-violet-0) 90%, transparent), color-mix(in srgb, var(--onboarding-dark-backdrop-color) 80%, transparent));
   --multi-select-notice-border-color: light-dark(color-mix(in srgb, var(--color-violet-70) 15%, transparent), color-mix(in srgb, var(--color-violet-30) 10%, transparent));
   --multi-select-notice-icon-color: light-dark(var(--color-violet-70), var(--color-violet-30));
   --single-select-notice-icon-background-color: var(--background-color-information);
@@ -4939,6 +4939,40 @@ html {
     border-color: ButtonText;
   }
 }
+.onboardingContainer .multi-select-container.select-card .multi-select-item-group {
+  border-radius: var(--border-radius-medium);
+  background-color: var(--multi-select-card-background-color);
+  border: 1px solid var(--multi-select-card-border-color);
+}
+@media (forced-colors) {
+  .onboardingContainer .multi-select-container.select-card .multi-select-item-group {
+    background-color: ButtonFace;
+    border-color: ButtonText;
+  }
+}
+.onboardingContainer .multi-select-container.select-card .multi-select-item-group .checkbox-container.multi-select-item {
+  background-color: transparent;
+  border: none;
+}
+.onboardingContainer .multi-select-container.select-card .multi-select-item-group .multi-select-notice-region:not(:empty) {
+  margin-block-start: 0;
+}
+.onboardingContainer .multi-select-container.select-card .multi-select-item-group .multi-select-notice {
+  margin-inline: var(--space-medium);
+  margin-block: 0 var(--space-medium);
+  border-radius: var(--border-radius-small);
+}
+@media (forced-colors) {
+  .onboardingContainer .multi-select-container.select-card .multi-select-item-group .multi-select-notice {
+    background-color: Canvas;
+    color: CanvasText;
+  }
+}
+@media not (forced-colors) {
+  .onboardingContainer .multi-select-container.select-card .multi-select-item-group .multi-select-notice {
+    border: none;
+  }
+}
 .onboardingContainer .multi-select-container.grouped-card {
   border-radius: var(--border-radius-medium);
   background-color: var(--multi-select-card-background-color);
@@ -4991,8 +5025,8 @@ html {
 .onboardingContainer .multi-select-container .multi-select-notice {
   display: flex;
   align-items: center;
-  gap: var(--space-small);
-  padding: var(--space-large);
+  gap: var(--space-medium);
+  padding: var(--space-xlarge);
   border: 1px solid var(--multi-select-notice-border-color);
   border-radius: var(--border-radius-medium);
   background-color: var(--multi-select-notice-background-color);

@@ -341,11 +341,10 @@ html {
   --multi-select-card-background-color: light-dark(color-mix(in srgb, var(--color-white) 30%, transparent), color-mix(in srgb, var(--color-violet-80) 80%, transparent));
   // The spec sheet asks for the standard card border in both modes.
   --multi-select-card-border-color: var(--card-border-color);
-  // The notice reads as a lighter panel than the card row it belongs to: the
-  // dark values sample as the card colour at 30% over the screen backdrop, with
-  // a faint violet border. Light values are chosen to keep the same
-  // relationship; design has only specified the dark ones.
-  --multi-select-notice-background-color: light-dark(color-mix(in srgb, var(--color-violet-10) 40%, transparent), color-mix(in srgb, var(--color-violet-80) 30%, transparent));
+  // The notice reads as a darker panel inset in the card it belongs to: the
+  // dark value is the screen backdrop at 80%. The light value is a violet tint
+  // chosen to keep the same relationship; design has only specified the dark one.
+  --multi-select-notice-background-color: light-dark(color-mix(in srgb, var(--color-violet-0) 90%, transparent), color-mix(in srgb, var(--onboarding-dark-backdrop-color) 80%, transparent));
   --multi-select-notice-border-color: light-dark(color-mix(in srgb, var(--color-violet-70) 15%, transparent), color-mix(in srgb, var(--color-violet-30) 10%, transparent));
   --multi-select-notice-icon-color: light-dark(var(--color-violet-70), var(--color-violet-30));
   --single-select-notice-icon-background-color: var(--background-color-information);
@@ -3853,6 +3852,36 @@ html {
         padding: 22px;
         font-size: 16px;
       }
+
+      // An item with an unchecked notice has one card around both the checkbox
+      // row and an inset notice
+      .multi-select-item-group {
+        @include multi-select-card-surface;
+
+        .checkbox-container.multi-select-item {
+          background-color: transparent;
+          border: none;
+        }
+
+        .multi-select-notice-region:not(:empty) {
+          margin-block-start: 0;
+        }
+
+        .multi-select-notice {
+          margin-inline: var(--space-medium);
+          margin-block: 0 var(--space-medium);
+          border-radius: var(--border-radius-small);
+
+          @media (forced-colors) {
+            background-color: Canvas;
+            color: CanvasText;
+          }
+
+          @media not (forced-colors) {
+            border: none;
+          }
+        }
+      }
     }
 
     // One card wrapping the whole group instead of one per item, for items
@@ -3881,8 +3910,8 @@ html {
     .multi-select-notice {
       display: flex;
       align-items: center;
-      gap: var(--space-small);
-      padding: var(--space-large);
+      gap: var(--space-medium);
+      padding: var(--space-xlarge);
       border: 1px solid var(--multi-select-notice-border-color);
       border-radius: var(--border-radius-medium);
       background-color: var(--multi-select-notice-background-color);

@@ -366,14 +366,57 @@ add_task(async function test_card_multiselect_design() {
       label.getBoundingClientRect().left,
       "Checkbox renders after the label visually"
     );
-    // Rows span the full width of the container.
+    // An item with an unchecked notice has a card around both the
+    // checkbox row and the notice. Card spans full width of the container.
     const container = content.document.querySelector(
       ".multi-select-container.select-card"
     );
+    const card = item.closest(".multi-select-item-group") ?? item;
     is(
-      Math.round(item.getBoundingClientRect().width),
+      Math.round(card.getBoundingClientRect().width),
       Math.round(container.getBoundingClientRect().width),
-      "Card row spans the full container width"
+      "Card spans the full container width"
+    );
+  });
+
+  await onButtonClick(browser, "input#checkbox-default");
+
+  // One card wraps the row and its inset notice.
+  await SpecialPowers.spawn(browser, [], async () => {
+    const notice = content.document.querySelector(".multi-select-notice");
+    const group = notice.closest(".multi-select-item-group");
+    const row = group.querySelector(".multi-select-item");
+    const style = el => content.getComputedStyle(el);
+
+    isnot(
+      style(group).backgroundColor,
+      "rgba(0, 0, 0, 0)",
+      "The item group is a filled card"
+    );
+    is(
+      style(row).backgroundColor,
+      "rgba(0, 0, 0, 0)",
+      "The row inside the group is not filled separately"
+    );
+    is(style(row).borderTopWidth, "0px", "The row has no border");
+    is(style(notice).borderTopWidth, "0px", "The inset notice has no border");
+
+    const groupRect = group.getBoundingClientRect();
+    const noticeRect = notice.getBoundingClientRect();
+    Assert.greater(
+      noticeRect.left,
+      groupRect.left,
+      "Notice is inset from the card's inline-start edge"
+    );
+    Assert.less(
+      noticeRect.right,
+      groupRect.right,
+      "Notice is inset from the card's inline-end edge"
+    );
+    Assert.less(
+      noticeRect.bottom,
+      groupRect.bottom,
+      "Notice is inset from the card's bottom edge"
     );
   });
 });
