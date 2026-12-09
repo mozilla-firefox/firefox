@@ -45,6 +45,8 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = XPCOMUtils.declareLazy({
   AIWindow:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
+  AIWindowUI:
+    "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   AITab: "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs",
@@ -1000,33 +1002,13 @@ export class RunSearch {
     return result;
   }
 
-  // TODO - this may be dead code. The fetch with history already yields a
-  // searching state, and the sidebar implementation may not need this at all.
-  // Revisit this in the future:
-  // https://bugzilla.mozilla.org/show_bug.cgi?id=2016252 to find a more
-  // concrete way to target what side bar needs to show the indicator, if any
-  // at all. My guess is that this might be here because of the move to sidebar
-  // implementation, and the indicator state does not "transfer over". Possibly
-  // look into tapping into something more concrete like the conversation state
-  // in the AIWindow store to trigger this kind of UI state instead of trying
-  // to directly manipulate the sidebar UI from here.
+  // A full-page chat has moved to the sidebar by now, and its page is the one
+  // navigating to the results, so the indicator goes to the sidebar directly.
+  // TODO Bug 2016252: have ai-window show it from the pending tool call.
   static #showSearchingIndicator(win, isSearching, searchQuery) {
-    try {
-      const sidebar = win.document.getElementById("ai-window-box");
-      if (!sidebar) {
-        return;
-      }
-      const aiBrowser = sidebar.querySelector("#ai-window-browser");
-      if (!aiBrowser?.contentDocument) {
-        return;
-      }
-      const aiWindow = aiBrowser.contentDocument.querySelector("ai-window");
-      if (aiWindow?.showSearchingIndicator) {
-        aiWindow.showSearchingIndicator(isSearching, searchQuery);
-      }
-    } catch {
-      // Sidebar may not be available
-    }
+    lazy.AIWindowUI.findAiWindow(
+      win.document.getElementById(lazy.AIWindowUI.BROWSER_ID)
+    )?.showSearchingIndicator(isSearching, searchQuery);
   }
 
   static async #moveToSidebarIfNeeded(win, tab) {

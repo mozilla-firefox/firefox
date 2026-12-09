@@ -5,6 +5,8 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  AIWindowUI:
+    "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs",
   ASRouter: "resource:///modules/asrouter/ASRouter.sys.mjs",
   RemoteL10n: "resource:///modules/asrouter/RemoteL10n.sys.mjs",
   SpecialMessageActions:
@@ -24,11 +26,8 @@ export const SmartWindowNewTabPromo = {
   TEMPLATE: "smart_window_newtab_promo",
 
   async showPromo(browser, message, _trigger, _force) {
-    if (!browser) {
-      return;
-    }
-    const aiWindow = browser.contentDocument?.querySelector("ai-window");
-    if (!aiWindow?.documentGlobal || !message?.id) {
+    const aiWindow = lazy.AIWindowUI.findAiWindow(browser);
+    if (!aiWindow || !message?.id) {
       return;
     }
 
