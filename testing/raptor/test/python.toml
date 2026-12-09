@@ -17,6 +17,8 @@ subsuite = "raptor"
 
 ["test_cmdline.py"]
 
+["test_detect.py"]
+
 ["test_etw_profile.py"]
 
 ["test_filters.py"]

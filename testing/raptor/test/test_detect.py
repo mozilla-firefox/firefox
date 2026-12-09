@@ -1,0 +1,329 @@
+import json
+import sys
+from pathlib import Path
+from unittest import mock
+
+import mozunit
+import pytest
+
+# need this so the raptor unit tests can find raptor/raptor classes
+here = Path(__file__).absolute().parent
+raptor_dir = str(here.parent / "raptor")
+sys.path.insert(0, raptor_dir)
+
+import detect
+
+
+class FakeComparison:
+    def __init__(self, base, new, lower_is_better):
+        self.base = base
+        self.new = new
+        self.lower_is_better = lower_is_better
+        self.described = False
+        # Stands in for the size of the change.
+        self.changed = abs(sum(new) - sum(base)) / max(sum(base), 1) >= 0.4
+
+    def as_dict(self):
+        direction = "no change"
+        if self.changed:
+            is_lower = sum(self.new) < sum(self.base)
+            is_better = is_lower == self.lower_is_better
+            direction = "improvement" if is_better else "regression"
+        return {
+            "base": list(self.base),
+            "new": list(self.new),
+            "base_count": len(self.base),
+            "new_count": len(self.new),
+            "base_median": float(self.base[0]),
+            "new_median": float(self.new[0]),
+            "delta_percentage": float("nan"),
+            "pvalue": 0.5,
+            "cliffs_delta": None,
+            "direction": direction,
+            "described": self.described,
+        }
+
+
+class FakeDetector:
+    def detect_changes(self, groups=None, lower_is_better=True):
+        return FakeComparison(groups[0], groups[1], lower_is_better)
+
+    def describe_distributions(self, comparison, groups=None):
+        comparison.described = True
+        return comparison
+
+
+def perfherder_data(subtests, **suite):
+    return {
+        "framework": {"name": "browsertime"},
+        "suites": [
+            {
+                "name": "speedometer3",
+                "extraOptions": ["fission", "detect-sequence", "webrender"],
+                "lowerIsBetter": False,
+                "unit": "score",
+                "subtests": subtests,
+                **suite,
+            }
+        ],
+    }
+
+
+def subtest(name, replicates, **kwargs):
+    return {
+        "name": name,
+        "replicates": replicates,
+        "lowerIsBetter": True,
+        "unit": "ms",
+        **kwargs,
+    }
+
+
+def by_name(comparisons):
+    return {comparison["subtest"]: comparison for comparison in comparisons}
+
+
+def test_compare_matches_subtests():
+    base = perfherder_data(
+        [subtest("same", [1, 2, 3]), subtest("slower", [1, 2, 3])], value=10
+    )
+    new = perfherder_data(
+        [
+            subtest("slower", [4, 5, 6]),
+            subtest("same", [1, 2, 3]),
+            subtest("only-in-new", [1, 2, 3]),
+            subtest("higher-is-better", [4, 5, 6], lowerIsBetter=False),
+            subtest("no-replicates", []),
+        ],
+        value=12,
+    )
+    base["suites"][0]["subtests"].append(subtest("higher-is-better", [1, 2, 3]))
+    base["suites"][0]["subtests"].append(subtest("no-replicates", [1]))
+    base["suites"][0]["subtests"].append(subtest("only-in-base", [1, 2, 3]))
+
+    comparisons = by_name(
+        detect.DetectMode().compare(base, new, detector=FakeDetector())
+    )
+
+    assert comparisons["same"]["status"] == detect.COMPARED
+    assert comparisons["same"]["direction"] == detect.INCONCLUSIVE
+    assert not comparisons["same"]["described"]
+
+    assert comparisons["slower"]["direction"] == "regression"
+    assert comparisons["slower"]["described"]
+    assert comparisons["slower"]["suite"] == "speedometer3"
+    assert comparisons["slower"]["unit"] == "ms"
+    # Values that can't be written as JSON are dropped.
+    assert comparisons["slower"]["delta_percentage"] is None
+
+    assert comparisons["higher-is-better"]["direction"] == "improvement"
+    assert comparisons["higher-is-better"]["lowerIsBetter"] is False
+
+    assert comparisons["only-in-new"]["status"] == detect.SKIPPED
+    assert comparisons["only-in-new"]["reason"] == "missing from the base results"
+    # What the new build stopped producing is reported too.
+    assert comparisons["only-in-base"]["status"] == detect.SKIPPED
+    assert comparisons["only-in-base"]["reason"] == "missing from the new results"
+    assert comparisons["only-in-base"]["unit"] == "ms"
+    assert comparisons["no-replicates"]["status"] == detect.SKIPPED
+
+    # The suite only has a single value from each build.
+    assert comparisons[None]["status"] == detect.VALUE_ONLY
+    assert comparisons[None]["delta_percentage"] == pytest.approx(20)
+    assert comparisons[None]["unit"] == "score"
+
+
+def test_compare_only_matches_suites_with_same_options():
+    base = perfherder_data([subtest("fcp", [1, 2, 3])])
+    new = perfherder_data([subtest("fcp", [4, 5, 6])])
+    new["suites"][0]["extraOptions"] = [
+        "fission",
+        "detect-sequence",
+        "webrender",
+        "warm",
+    ]
+
+    comparisons = detect.DetectMode().compare(base, new, detector=FakeDetector())
+
+    assert [comparison["status"] for comparison in comparisons] == [detect.SKIPPED] * 2
+    assert [comparison["reason"] for comparison in comparisons] == [
+        "missing from the base results",
+        "missing from the new results",
+    ]
+    assert [comparison["subtest"] for comparison in comparisons] == [None, None]
+
+
+def test_compare_with_mozdetect():
+    pytest.importorskip("mozdetect")
+
+    base_replicates = [100 + (i % 5) for i in range(20)]
+    base = perfherder_data([
+        subtest("regressed", base_replicates),
+        subtest("unchanged", base_replicates),
+        subtest("improved", base_replicates, lowerIsBetter=False),
+    ])
+    new = perfherder_data([
+        subtest("regressed", [value + 20 for value in base_replicates]),
+        subtest("unchanged", list(reversed(base_replicates))),
+        subtest(
+            "improved",
+            [value + 20 for value in base_replicates],
+            lowerIsBetter=False,
+        ),
+    ])
+
+    comparisons = by_name(detect.DetectMode().compare(base, new))
+
+    assert comparisons["regressed"]["direction"] == "regression"
+    assert comparisons["regressed"]["delta_percentage"] > 0
+    assert comparisons["regressed"]["median_diff_ci"] is not None
+    assert comparisons["unchanged"]["direction"] == "no change"
+    assert comparisons["improved"]["direction"] == "improvement"
+    json.dumps(list(comparisons.values()), allow_nan=False)
+
+
+def test_compare_is_inconclusive_without_enough_samples():
+    base = perfherder_data([
+        subtest("few-replicates", [10] * 7),
+        subtest("few-but-changed", [10] * 7),
+        subtest("enough", [10] * 9),
+    ])
+    new = perfherder_data([
+        subtest("few-replicates", [11] * 7),
+        subtest("few-but-changed", [20] * 7),
+        subtest("enough", [11] * 9),
+    ])
+
+    comparisons = by_name(
+        detect.DetectMode().compare(base, new, detector=FakeDetector())
+    )
+
+    assert comparisons["few-replicates"]["direction"] == detect.INCONCLUSIVE
+    assert comparisons["few-but-changed"]["direction"] == "regression"
+    assert comparisons["enough"]["direction"] == detect.NO_CHANGE
+
+
+def test_compare_has_no_delta_from_a_base_of_zero():
+    class ZeroDelta(FakeComparison):
+        def as_dict(self):
+            return {**super().as_dict(), "delta_percentage": 0.0}
+
+    class Detector(FakeDetector):
+        def detect_changes(self, groups=None, lower_is_better=True):
+            return ZeroDelta(groups[0], groups[1], lower_is_better)
+
+    base = perfherder_data([subtest("zero", [0] * 8), subtest("fcp", [10] * 8)])
+    new = perfherder_data([subtest("zero", [5] * 8), subtest("fcp", [20] * 8)])
+
+    comparisons = by_name(detect.DetectMode().compare(base, new, detector=Detector()))
+
+    assert comparisons["zero"]["direction"] == "regression"
+    assert comparisons["zero"]["delta_percentage"] is None
+    assert comparisons["fcp"]["delta_percentage"] == 0.0
+
+
+def test_compare_drops_values_that_are_not_finite_from_lists():
+    class Interval(FakeComparison):
+        def as_dict(self):
+            return {
+                **super().as_dict(),
+                "median_diff_ci": (float("nan"), 1.5),
+                "bounds": [float("inf"), {"low": float("-inf")}],
+            }
+
+    class Detector(FakeDetector):
+        def detect_changes(self, groups=None, lower_is_better=True):
+            return Interval(groups[0], groups[1], lower_is_better)
+
+    base = perfherder_data([subtest("fcp", [10] * 8)])
+    new = perfherder_data([subtest("fcp", [20] * 8)])
+
+    comparisons = by_name(detect.DetectMode().compare(base, new, detector=Detector()))
+
+    assert comparisons["fcp"]["median_diff_ci"] == [None, 1.5]
+    assert comparisons["fcp"]["bounds"] == [None, {"low": None}]
+    json.dumps(list(comparisons.values()), allow_nan=False)
+
+
+def test_compare_drops_single_values_that_are_not_finite():
+    base = perfherder_data([], value=float("nan"))
+    new = perfherder_data([], value=12.0)
+
+    comparisons = by_name(
+        detect.DetectMode().compare(base, new, detector=FakeDetector())
+    )
+
+    assert comparisons[None]["status"] == detect.VALUE_ONLY
+    assert comparisons[None]["base_value"] is None
+    assert comparisons[None]["new_value"] == 12.0
+    assert comparisons[None]["delta_percentage"] is None
+    json.dumps(list(comparisons.values()), allow_nan=False)
+
+
+def test_compare_skips_measurement_that_fails():
+    class Detector(FakeDetector):
+        def detect_changes(self, groups=None, **kwargs):
+            if None in groups[1]:
+                raise TypeError("bad replicate")
+            return super().detect_changes(groups=groups, **kwargs)
+
+    base = perfherder_data([subtest("bad", [1, 2, 3]), subtest("fcp", [1, 2, 3])])
+    new = perfherder_data([subtest("bad", [1, None, 3]), subtest("fcp", [4, 5, 6])])
+
+    comparisons = by_name(detect.DetectMode().compare(base, new, detector=Detector()))
+
+    assert comparisons["bad"]["status"] == detect.SKIPPED
+    assert comparisons["bad"]["reason"] == "TypeError: bad replicate"
+    assert comparisons["fcp"]["direction"] == "regression"
+
+
+def test_get_detector_without_mozdetect():
+    with mock.patch.dict(sys.modules, {"mozdetect": None}):
+        with pytest.raises(detect.DetectError, match="mozdetect is required"):
+            detect.get_detector()
+
+
+def test_get_detector_when_mozdetect_fails_to_load(tmp_path, monkeypatch):
+    (tmp_path / "mozdetect").mkdir()
+    (tmp_path / "mozdetect" / "__init__.py").write_text(
+        'raise ValueError("numpy.dtype size changed")\n'
+    )
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.delitem(sys.modules, "mozdetect", raising=False)
+
+    with pytest.raises(
+        detect.DetectError, match="ValueError: numpy.dtype size changed"
+    ):
+        detect.get_detector()
+
+
+@pytest.mark.parametrize(
+    "min_regressions, expected",
+    [
+        (None, {"speedometer3": ["slower", "slowest"]}),
+        ({"speedometer3": 2}, {"speedometer3": ["slower", "slowest"]}),
+        ({"speedometer3": 3}, {}),
+        # The suites that don't set it fail from their first regression.
+        ({"other": 3}, {"speedometer3": ["slower", "slowest"]}),
+    ],
+)
+def test_find_failures(min_regressions, expected):
+    base = perfherder_data([
+        subtest("slower", [100] * 8),
+        subtest("slowest", [100] * 8),
+        subtest("faster", [100] * 8),
+        subtest("same", [100] * 8),
+    ])
+    new = perfherder_data([
+        subtest("slower", [150] * 8),
+        subtest("slowest", [200] * 8),
+        subtest("faster", [50] * 8),
+        subtest("same", [100] * 8),
+    ])
+    comparisons = detect.DetectMode().compare(base, new, detector=FakeDetector())
+
+    assert detect.DetectMode().find_failures(comparisons, min_regressions) == expected
+
+
+if __name__ == "__main__":
+    mozunit.main()
