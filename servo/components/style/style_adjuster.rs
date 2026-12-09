@@ -671,6 +671,8 @@ impl<'a, 'b: 'a> StyleAdjuster<'a, 'b> {
         if self.style.is_floating() || self.style.is_absolutely_positioned() {
             return false;
         }
+        // NOTE: When changing conditions based on parent_display, make sure to update
+        // PrivateMatchMethods::accumulate_damage_for, for the flag to actually make it.
         let parent_display = layout_parent_style.get_box().clone_display();
         if layout_parent_style
             .flags

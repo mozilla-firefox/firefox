@@ -797,11 +797,18 @@ trait PrivateMatchMethods: TElement {
             if old_display.is_contents() || new_display.is_contents() {
                 return ChildRestyleRequirement::MustCascadeChildren;
             }
-            // Line break suppression may also be affected if the display
-            // type changes from ruby to non-ruby.
+            // Even if SHOULD_SUPPRESS_LINEBREAK doesn't change, whether children get it can depend on
+            // our display, see StyleAdjuster::should_suppress_linebreak.
             #[cfg(feature = "gecko")]
             {
                 if old_display.is_ruby_type() != new_display.is_ruby_type() {
+                    return ChildRestyleRequirement::MustCascadeChildren;
+                }
+                if new_values
+                    .flags
+                    .contains(ComputedValueFlags::SHOULD_SUPPRESS_LINEBREAK)
+                    && old_display.is_line_participant() != new_display.is_line_participant()
+                {
                     return ChildRestyleRequirement::MustCascadeChildren;
                 }
             }
