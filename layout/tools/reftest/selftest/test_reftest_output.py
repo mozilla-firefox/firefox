@@ -40,6 +40,21 @@ def test_output_pass(runtests):
     assert all(t["status"] == "PASS" for t in test_end)
 
 
+# Print reftests only run where printing to a PDF file is supported.
+@pytest.mark.skip_mozinfo("os != 'win' && os != 'mac'")
+def test_output_print(runtests):
+    status, lines = runtests("reftest-print.list")
+    assert status == 0
+
+    test_status = filter_action("test_status", lines)
+    assert len(test_status) == 2
+    assert all(t["status"] == "PASS" for t in test_status)
+
+    test_end = filter_action("test_end", lines)
+    assert len(test_end) == 1
+    assert test_end[0]["status"] == "PASS"
+
+
 def test_output_fail(runtests):
     formatter = pytest.importorskip("output").ReftestFormatter()
 
