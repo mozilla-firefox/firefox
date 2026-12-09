@@ -133,7 +133,8 @@ async function waitForSources(dbg, ...sources) {
 }
 
 /**
- * Waits for a source to be loaded.
+ * Waits for a source to be loaded and any source actors
+ * to be registered for it (for html sources).
  *
  * @memberof mochitest/waits
  * @param {object} dbg
@@ -141,12 +142,16 @@ async function waitForSources(dbg, ...sources) {
  * @return {Promise}
  * @static
  */
-function waitForSource(dbg, url) {
-  return waitForState(
+async function waitForSource(dbg, url) {
+  const source = await waitForState(
     dbg,
     () => findSource(dbg, url, { silent: true }),
     "source exists"
   );
+  if (source.isHTML || source.isNonFrameTargetInlineSource) {
+    await waitForSourceActors(dbg, source);
+  }
+  return source;
 }
 
 async function waitForElement(dbg, name, ...args) {
@@ -229,6 +234,24 @@ async function waitForSelectedLocation(dbg, line, column) {
 }
 
 /**
+ * Wait for at least one source actor to be registered for a given source.
+ *
+ * An html source is created as soon as its target is available, before the
+ * source actors of its inline <script>'s are registered. Anything which needs
+ * to run code against the source, like setting a breakpoint, has to wait for
+ * those actors.
+ *
+ * @param {object} dbg
+ * @param {object} source
+ */
+function waitForSourceActors(dbg, source) {
+  return waitFor(
+    () => !!dbg.selectors.getSourceActorsForSource(source.id).length,
+    `source actors for ${source.url}`
+  );
+}
+
+/**
  * Wait for a given source to be selected and ready.
  *
  * @memberof mochitest/waits
@@ -275,8 +298,11 @@ function waitForSelectedSource(dbg, sourceOrUrl) {
       }
 
       // Finaly wait for breakable lines to be set
-      if (location.source.isHTML) {
-        // For HTML sources we need to wait for each source actor to be processed.
+      if (
+        location.source.isHTML ||
+        location.source.isNonFrameTargetInlineSource
+      ) {
+        // For HTML sources and for content process target sources we need to wait for each source actor to be processed.
         // getBreakableLines will return the aggregation without being able to know
         // if that's complete, with all the source actors.
         const sourceActors = getSourceActorsForSource(location.source.id);
@@ -3066,10 +3092,16 @@ async function waitForNodeToGainFocus(dbg, index) {
   });
 }
 
-async function assertNodeIsFocused(dbg, index) {
+async function assertNodeIsFocused(dbg, index, expectedNodeValue) {
   await waitForNodeToGainFocus(dbg, index);
   const node = findElement(dbg, "sourceNode", index);
   ok(node.classList.contains("focused"), `node ${index} is focused`);
+  if (expectedNodeValue) {
+    ok(
+      node.innerText.includes(expectedNodeValue),
+      `The node displayed value "${expectedNodeValue}" is correct`
+    );
+  }
 }
 
 /**
