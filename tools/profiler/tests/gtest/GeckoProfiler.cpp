@@ -2673,7 +2673,7 @@ TEST(GeckoProfiler, Markers)
       /* NetworkLoadType aType */ net::NetworkLoadType::LOAD_START,
       /* mozilla::TimeStamp aStart */ ts1,
       /* mozilla::TimeStamp aEnd */ ts2,
-      /* int64_t aCount */ 56,
+      /* uint64_t aCount */ 56,
       /* nsICacheInfoChannel::CacheDisposition aCacheDisposition */
       nsICacheInfoChannel::kCacheHit,
       /* uint64_t aInnerWindowID */ 78,
@@ -2702,7 +2702,7 @@ TEST(GeckoProfiler, Markers)
       /* NetworkLoadType aType */ net::NetworkLoadType::LOAD_STOP,
       /* mozilla::TimeStamp aStart */ ts1,
       /* mozilla::TimeStamp aEnd */ ts2,
-      /* int64_t aCount */ 56,
+      /* uint64_t aCount */ 56,
       /* nsICacheInfoChannel::CacheDisposition aCacheDisposition */
       nsICacheInfoChannel::kCacheUnresolved,
       /* uint64_t aInnerWindowID */ 78,
@@ -2739,7 +2739,7 @@ TEST(GeckoProfiler, Markers)
       /* NetworkLoadType aType */ net::NetworkLoadType::LOAD_REDIRECT,
       /* mozilla::TimeStamp aStart */ ts1,
       /* mozilla::TimeStamp aEnd */ ts2,
-      /* int64_t aCount */ 56,
+      /* uint64_t aCount */ 56,
       /* nsICacheInfoChannel::CacheDisposition aCacheDisposition */
       nsICacheInfoChannel::kCacheUnresolved,
       /* uint64_t aInnerWindowID */ 78,
@@ -2775,7 +2775,7 @@ TEST(GeckoProfiler, Markers)
       /* NetworkLoadType aType */ net::NetworkLoadType::LOAD_REDIRECT,
       /* mozilla::TimeStamp aStart */ ts1,
       /* mozilla::TimeStamp aEnd */ ts2,
-      /* int64_t aCount */ 56,
+      /* uint64_t aCount */ 56,
       /* nsICacheInfoChannel::CacheDisposition aCacheDisposition */
       nsICacheInfoChannel::kCacheUnresolved,
       /* uint64_t aInnerWindowID */ 78,
@@ -2811,7 +2811,7 @@ TEST(GeckoProfiler, Markers)
       /* NetworkLoadType aType */ net::NetworkLoadType::LOAD_REDIRECT,
       /* mozilla::TimeStamp aStart */ ts1,
       /* mozilla::TimeStamp aEnd */ ts2,
-      /* int64_t aCount */ 56,
+      /* uint64_t aCount */ 56,
       /* nsICacheInfoChannel::CacheDisposition aCacheDisposition */
       nsICacheInfoChannel::kCacheUnresolved,
       /* uint64_t aInnerWindowID */ 78,
@@ -2847,7 +2847,7 @@ TEST(GeckoProfiler, Markers)
       /* NetworkLoadType aType */ net::NetworkLoadType::LOAD_REDIRECT,
       /* mozilla::TimeStamp aStart */ ts1,
       /* mozilla::TimeStamp aEnd */ ts2,
-      /* int64_t aCount */ 56,
+      /* uint64_t aCount */ 56,
       /* nsICacheInfoChannel::CacheDisposition aCacheDisposition */
       nsICacheInfoChannel::kCacheUnresolved,
       /* uint64_t aInnerWindowID */ 78,
@@ -2883,7 +2883,7 @@ TEST(GeckoProfiler, Markers)
       /* NetworkLoadType aType */ net::NetworkLoadType::LOAD_START,
       /* mozilla::TimeStamp aStart */ ts1,
       /* mozilla::TimeStamp aEnd */ ts2,
-      /* int64_t aCount */ 56,
+      /* uint64_t aCount */ 56,
       /* nsICacheInfoChannel::CacheDisposition aCacheDisposition */
       nsICacheInfoChannel::kCacheUnresolved,
       /* uint64_t aInnerWindowID */ 78,
@@ -2914,7 +2914,7 @@ TEST(GeckoProfiler, Markers)
       /* NetworkLoadType aType */ net::NetworkLoadType::LOAD_START,
       /* mozilla::TimeStamp aStart */ ts1,
       /* mozilla::TimeStamp aEnd */ ts2,
-      /* int64_t aCount */ 56,
+      /* uint64_t aCount */ 56,
       /* nsICacheInfoChannel::CacheDisposition aCacheDisposition */
       nsICacheInfoChannel::kCacheHit,
       /* uint64_t aInnerWindowID */ 78,
@@ -2935,7 +2935,7 @@ TEST(GeckoProfiler, Markers)
       /* NetworkLoadType aType */ net::NetworkLoadType::LOAD_START,
       /* mozilla::TimeStamp aStart */ ts1,
       /* mozilla::TimeStamp aEnd */ ts2,
-      /* int64_t aCount */ 56,
+      /* uint64_t aCount */ 56,
       /* nsICacheInfoChannel::CacheDisposition aCacheDisposition */
       nsICacheInfoChannel::kCacheHit,
       /* uint64_t aInnerWindowID */ 78,
@@ -2953,7 +2953,7 @@ TEST(GeckoProfiler, Markers)
       /* NetworkLoadType aType */ net::NetworkLoadType::LOAD_START,
       /* mozilla::TimeStamp aStart */ ts1,
       /* mozilla::TimeStamp aEnd */ ts2,
-      /* int64_t aCount */ 56,
+      /* uint64_t aCount */ 56,
       /* nsICacheInfoChannel::CacheDisposition aCacheDisposition */
       nsICacheInfoChannel::kCacheHit,
       /* uint64_t aInnerWindowID */ 78,
