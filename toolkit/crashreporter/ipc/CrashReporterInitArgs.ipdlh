@@ -6,7 +6,7 @@
 
 namespace CrashReporter {
 
-#if defined(XP_LINUX) && defined(MOZ_CRASHREPORTER) && defined(MOZ_OXIDIZED_BREAKPAD)
+#if defined(XP_LINUX) && defined(MOZ_CRASHREPORTER)
 
 struct AuxvInfo {
     uintptr_t programHeaderCount;
@@ -20,12 +20,12 @@ struct CrashReporterInitArgs {
     AuxvInfo auxvInfo;
 };
 
-#else // defined(XP_LINUX) && defined(MOZ_CRASHREPORTER) && defined(MOZ_OXIDIZED_BREAKPAD)
+#else // defined(XP_LINUX) && defined(MOZ_CRASHREPORTER)
 
 struct CrashReporterInitArgs {
     NativeThreadId threadId;
 };
 
-#endif // defined(XP_LINUX) && defined(MOZ_CRASHREPORTER) && defined(MOZ_OXIDIZED_BREAKPAD)
+#endif // defined(XP_LINUX) && defined(MOZ_CRASHREPORTER)
 
 } // namespace CrashReporter

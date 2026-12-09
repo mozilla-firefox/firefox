@@ -44,10 +44,7 @@
 #include "common/linux/eintr_wrapper.h"
 #include "common/linux/ignore_ret.h"
 #include "third_party/lss/linux_syscall_support.h"
-
-#if defined(MOZ_OXIDIZED_BREAKPAD)
-#  include "mozilla/toolkit/crashreporter/rust_minidump_writer_linux_ffi_generated.h"
-#endif
+#include "mozilla/toolkit/crashreporter/rust_minidump_writer_linux_ffi_generated.h"
 
 namespace google_breakpad {
 
@@ -60,7 +57,6 @@ static bool CreateStreamSocketPair(UniqueFd (&pair)[2]);
 static bool TakeOrCreateStreamSocketPair(UniqueFd (&pre_pair)[2],
                                          UniqueFd (&pair)[2]);
 
-#if defined(MOZ_OXIDIZED_BREAKPAD)
 constexpr uint8_t POST_FORK_SYNC_BYTE = 0xaa; // arbitrary value
 
 static bool ForkAndLaunchExecutor(UniqueFd executor_endpoint) {
@@ -128,7 +124,6 @@ static bool ForkAndLaunchExecutor(UniqueFd executor_endpoint) {
 
   return WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
-#endif  // defined(MOZ_OXIDIZED_BREAKPAD)
 
 class CrashGenerationClientImpl : public CrashGenerationClient {
  public:
@@ -183,12 +178,10 @@ class CrashGenerationClientImpl : public CrashGenerationClient {
       return true;
     }
 
-#if defined(MOZ_OXIDIZED_BREAKPAD)
     switch(static_cast<GenerationClientAction>(action_byte)) {
       case GenerationClientAction::ForkAndLaunchExecutor:
         return ForkAndLaunchExecutor(std::move(client_endpoint));
     }
-#endif
 
     return false;
   }

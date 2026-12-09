@@ -28,10 +28,8 @@
 #  include <mach/mach.h>
 #elif defined(XP_LINUX)
 #  include <signal.h>
-#  if defined(MOZ_OXIDIZED_BREAKPAD)
 struct DirectAuxvDumpInfo;
-#  endif  // defined(MOZ_OXIDIZED_BREAKPAD)
-#endif    // defined(XP_LINUX)
+#endif  // defined(XP_LINUX)
 
 class nsIFile;
 
@@ -61,12 +59,12 @@ typedef int FileHandle;
 const FileHandle kInvalidFileHandle = -1;
 #endif
 
-#if defined(XP_LINUX) && defined(MOZ_OXIDIZED_BREAKPAD)
+#if defined(XP_LINUX)
 void GetCurrentProcessAuxvInfo(DirectAuxvDumpInfo* aAuxvInfo);
 void RegisterChildAuxvInfo(pid_t aChildPid,
                            const DirectAuxvDumpInfo& aAuxvInfo);
 void UnregisterChildAuxvInfo(pid_t aChildPid);
-#endif  // defined(XP_LINUX) && defined(MOZ_OXIDIZED_BREAKPAD)
+#endif  // defined(XP_LINUX)
 
 /**
  * Returns true if the crash reporter is using the dummy implementation.
