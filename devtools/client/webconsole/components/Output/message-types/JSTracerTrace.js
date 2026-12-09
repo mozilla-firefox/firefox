@@ -47,6 +47,7 @@ function JSTracerTrace(props) {
     prefix,
     depth,
     source,
+    targetFront,
 
     // Attribute specific to DOM event
     eventName,
@@ -77,6 +78,7 @@ function JSTracerTrace(props) {
       setExpanded,
       type: "",
       useQuotes: true,
+      targetFront,
 
       // Disable custom formatter for now in traces
       customFormat: false,

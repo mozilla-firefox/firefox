@@ -49,6 +49,10 @@ class ObjectInspectorItem extends Component {
 
   static propTypes = {
     item: PropTypes.object.isRequired,
+    // The target from which the displayed objects comes from.
+    targetFront: PropTypes.object.isRequired,
+    // If paused, and the displayed object comes from a paused frame.
+    frame: PropTypes.object,
     depth: PropTypes.number.isRequired,
     expanded: PropTypes.bool,
     focused: PropTypes.bool,

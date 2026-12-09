@@ -99,6 +99,7 @@ class CSSWarning extends Component {
     } = this.props;
 
     const {
+      targetFront,
       id: messageId,
       indent,
       cssSelectors,
@@ -138,6 +139,7 @@ class CSSWarning extends Component {
         GripMessageBody({
           dispatch,
           escapeWhitespace: false,
+          targetFront,
           grip: cssMatchingElements,
           serviceContainer,
           setExpanded,

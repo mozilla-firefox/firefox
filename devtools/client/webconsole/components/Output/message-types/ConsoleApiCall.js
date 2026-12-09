@@ -50,6 +50,7 @@ function ConsoleApiCall(props) {
     setExpanded,
   } = props;
   const {
+    targetFront,
     id: messageId,
     indent,
     source,
@@ -68,6 +69,7 @@ function ConsoleApiCall(props) {
   const messageBodyConfig = {
     dispatch,
     messageId,
+    targetFront,
     parameters,
     userProvidedStyles,
     serviceContainer,
@@ -114,6 +116,7 @@ function ConsoleApiCall(props) {
     messageBody = GripMessageBody({
       dispatch,
       messageId,
+      targetFront,
       grip: messageText,
       serviceContainer,
       useQuotes: false,
@@ -129,6 +132,7 @@ function ConsoleApiCall(props) {
       dispatch,
       id: message.id,
       serviceContainer,
+      targetFront,
       parameters: message.parameters,
     });
   }
@@ -174,6 +178,7 @@ function formatReps(options = {}) {
     loadedObjectProperties,
     loadedObjectEntries,
     messageId,
+    targetFront,
     parameters,
     serviceContainer,
     userProvidedStyles,
@@ -190,6 +195,7 @@ function formatReps(options = {}) {
       GripMessageBody({
         dispatch,
         messageId,
+        targetFront,
         grip: parameters[i],
         key: i,
         userProvidedStyle: userProvidedStyles ? userProvidedStyles[i] : null,

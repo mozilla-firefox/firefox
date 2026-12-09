@@ -32,6 +32,7 @@ class CustomFormatter extends Component {
       autoExpandDepth: PropTypes.number,
       client: PropTypes.object,
       createElement: PropTypes.func,
+      targetFront: PropTypes.object,
       frame: PropTypes.object,
       front: PropTypes.object,
       object: PropTypes.object.isRequired,
@@ -218,6 +219,7 @@ function renderJsonMl(jsonMl, props, index = 0) {
           childElement = createElement(objectInspector.ObjectInspector, {
             ...props,
             mode: props.mode == MODE.LONG ? MODE.SHORT : MODE.TINY,
+            targetFront: props.targetFront,
             roots: [
               {
                 path: `${

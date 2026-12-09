@@ -40,6 +40,7 @@ class ConsoleTable extends Component {
   static get propTypes() {
     return {
       dispatch: PropTypes.func.isRequired,
+      targetFront: PropTypes.object.isRequired,
       parameters: PropTypes.array.isRequired,
       serviceContainer: PropTypes.object.isRequired,
       id: PropTypes.string.isRequired,
@@ -70,7 +71,7 @@ class ConsoleTable extends Component {
   }
 
   getRows(columns, items) {
-    const { dispatch, serviceContainer, setExpanded } = this.props;
+    const { dispatch, serviceContainer, setExpanded, targetFront } = this.props;
 
     const rows = [];
     items.forEach(item => {
@@ -82,6 +83,7 @@ class ConsoleTable extends Component {
           typeof cellValue === "undefined"
             ? ""
             : GripMessageBody({
+                targetFront,
                 grip: cellValue,
                 mode: MODE.SHORT,
                 useQuotes: false,
