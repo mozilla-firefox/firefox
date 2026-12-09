@@ -19,6 +19,7 @@ EXTRA_PATHS = (
     "testing/mozbase/mozfile",
     "third_party/python/filelock",
     "third_party/python/jsmin",
+    "third_party/python/packaging",
 )
 sys.path[:0] = [os.path.join(topsrcdir, p) for p in EXTRA_PATHS]
 
