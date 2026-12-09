@@ -41,8 +41,7 @@ class Linker {
   // macro assember buffer.
   //
   // This method cannot GC. Errors are reported to the context.
-  JitCode* newCode(JSContext* cx, CodeKind kind,
-                   uint8_t localTracingSlots = 0);
+  JitCode* newCode(JSContext* cx, CodeKind kind, uint8_t localTracingSlots = 0);
 };
 
 }  // namespace jit

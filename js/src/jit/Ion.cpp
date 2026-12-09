@@ -653,17 +653,21 @@ JitCode* JitCode::New(JSContext* cx, uint8_t* code, uint32_t totalSize,
   return codeObj;
 }
 
-template JitCode* JitCode::New<CanGC>(
-    JSContext* cx, uint8_t* code, uint32_t totalSize, uint32_t headerSize,
-    uint32_t insnSize, uint32_t jumpRelocTableBytes,
-    uint32_t dataRelocTableBytes, ExecutablePool* pool, CodeKind kind,
-    uint8_t localTracingSlots);
+template JitCode* JitCode::New<CanGC>(JSContext* cx, uint8_t* code,
+                                      uint32_t totalSize, uint32_t headerSize,
+                                      uint32_t insnSize,
+                                      uint32_t jumpRelocTableBytes,
+                                      uint32_t dataRelocTableBytes,
+                                      ExecutablePool* pool, CodeKind kind,
+                                      uint8_t localTracingSlots);
 
-template JitCode* JitCode::New<NoGC>(
-    JSContext* cx, uint8_t* code, uint32_t totalSize, uint32_t headerSize,
-    uint32_t insnSize, uint32_t jumpRelocTableBytes,
-    uint32_t dataRelocTableBytes, ExecutablePool* pool, CodeKind kind,
-    uint8_t localTracingSlots);
+template JitCode* JitCode::New<NoGC>(JSContext* cx, uint8_t* code,
+                                     uint32_t totalSize, uint32_t headerSize,
+                                     uint32_t insnSize,
+                                     uint32_t jumpRelocTableBytes,
+                                     uint32_t dataRelocTableBytes,
+                                     ExecutablePool* pool, CodeKind kind,
+                                     uint8_t localTracingSlots);
 
 void JitCode::copyFrom(MacroAssembler& masm) {
   // Store the JitCode pointer in the JitCodeHeader so we can recover the
@@ -851,9 +855,7 @@ IonScript* IonScript::New(JSContext* cx, JitScript* jitScript,
   return script;
 }
 
-gc::MarkingLock& IonScript::markingLock() {
-  return jitScript()->markingLock();
-}
+gc::MarkingLock& IonScript::markingLock() { return jitScript()->markingLock(); }
 
 void IonScript::trace(JSTracer* trc) {
   gc::AutoMarkingLock lock(trc, markingLock());
