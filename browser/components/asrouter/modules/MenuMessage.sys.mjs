@@ -287,12 +287,6 @@ export const MenuMessage = {
         `${message.content.imageWidth}px`
       );
     }
-    if (message.content.imageHeight !== undefined) {
-      msgElement.style.setProperty(
-        "--image-height",
-        `${message.content.imageHeight}px`
-      );
-    }
     if (message.content.logoWidth !== undefined) {
       msgElement.style.setProperty(
         "--logo-width",

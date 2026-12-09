@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2019-09/schema",
   "$id": "file:///BookmarksBarButton.schema.json",
   "title": "BookmarksBarButton",
-  "description": "A template with a label and a special message action (currently only supports OPEN_URL)",
+  "description": "A template with a label and a special message action (supports OPEN_URL, SET_PREF and MULTI_ACTION)",
   "allOf": [
     {
       "$ref": "file:///FxMSCommon.schema.json#/$defs/Message"
@@ -17,6 +17,36 @@
     "content": {
       "type": "object",
       "properties": {
+        "label": {
+          "type": "object",
+          "properties": {
+            "string_id": {
+              "type": "string",
+              "description": "Fluent ID of the button label."
+            },
+            "raw": {
+              "type": "string",
+              "description": "Plain text button label."
+            },
+            "tooltiptext": {
+              "type": "string",
+              "description": "Tooltip text for the button."
+            }
+          }
+        },
+        "logo": {
+          "type": "object",
+          "properties": {
+            "imageURL": {
+              "type": "string",
+              "description": "URL of the button icon."
+            }
+          }
+        },
+        "expiry_ms": {
+          "type": "number",
+          "description": "Time in milliseconds after the button is first shown before it is removed."
+        },
         "action": {
           "type": "object",
           "properties": {
@@ -26,12 +56,21 @@
             },
             "data": {
               "type": "object"
+            },
+            "navigate": {
+              "type": "boolean",
+              "description": "If true, remove the button after it is clicked. Same effect as `dismiss` for this surface."
+            },
+            "dismiss": {
+              "type": "boolean",
+              "description": "If true, remove the button after it is clicked. Same effect as `navigate` for this surface."
             }
           },
           "required": ["type"],
           "additionalProperties": true
         }
       },
+      "required": ["action"],
       "additionalProperties": true
     }
   },

@@ -10,18 +10,8 @@
       "type": "object",
       "properties": {
         "target": {
-          "type": "string"
-        },
-        "action": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string"
-            }
-          },
-          "additionalProperties": true,
-          "required": ["id"],
-          "description": "Optional action to take in addition to showing the notification"
+          "type": "string",
+          "description": "ID of the toolbar element where the badge is displayed."
         },
         "delay": {
           "type": "number",

@@ -73,7 +73,7 @@
       "$schema": "https://json-schema.org/draft/2019-09/schema",
       "$id": "file:///BookmarksBarButton.schema.json",
       "title": "BookmarksBarButton",
-      "description": "A template with a label and a special message action (currently only supports OPEN_URL)",
+      "description": "A template with a label and a special message action (supports OPEN_URL, SET_PREF and MULTI_ACTION)",
       "allOf": [
         {
           "$ref": "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json#/$defs/Message"
@@ -88,6 +88,36 @@
         "content": {
           "type": "object",
           "properties": {
+            "label": {
+              "type": "object",
+              "properties": {
+                "string_id": {
+                  "type": "string",
+                  "description": "Fluent ID of the button label."
+                },
+                "raw": {
+                  "type": "string",
+                  "description": "Plain text button label."
+                },
+                "tooltiptext": {
+                  "type": "string",
+                  "description": "Tooltip text for the button."
+                }
+              }
+            },
+            "logo": {
+              "type": "object",
+              "properties": {
+                "imageURL": {
+                  "type": "string",
+                  "description": "URL of the button icon."
+                }
+              }
+            },
+            "expiry_ms": {
+              "type": "number",
+              "description": "Time in milliseconds after the button is first shown before it is removed."
+            },
             "action": {
               "type": "object",
               "properties": {
@@ -97,6 +127,14 @@
                 },
                 "data": {
                   "type": "object"
+                },
+                "navigate": {
+                  "type": "boolean",
+                  "description": "If true, remove the button after it is clicked. Same effect as `dismiss` for this surface."
+                },
+                "dismiss": {
+                  "type": "boolean",
+                  "description": "If true, remove the button after it is clicked. Same effect as `navigate` for this surface."
                 }
               },
               "required": [
@@ -105,6 +143,9 @@
               "additionalProperties": true
             }
           },
+          "required": [
+            "action"
+          ],
           "additionalProperties": true
         }
       },
@@ -166,8 +207,7 @@
                               "description": "Where to open ('tab', 'tabshifted', 'current', etc.)",
                               "properties": {
                                 "where": {
-                                  "type": "string",
-                                  "description": "Where to open - e.g. 'tab', 'window', etc."
+                                  "$ref": "file:///InfoBar.schema.json#/$defs/linkWhere"
                                 }
                               },
                               "additionalProperties": false
@@ -219,9 +259,17 @@
             },
             "priority": {
               "description": "Infobar priority level https://searchfox.org/mozilla-central/rev/3aef835f6cb12e607154d56d68726767172571e4/toolkit/content/widgets/notificationbox.js#387",
-              "type": "number",
-              "minumum": 0,
-              "exclusiveMaximum": 10
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9
+            },
+            "icon": {
+              "description": "The URL of the icon passed to the infobar notification.",
+              "type": "string"
+            },
+            "attributes": {
+              "description": "Fluent arguments used to fill in placeholders in the localized string.",
+              "type": "object"
             },
             "dismissable": {
               "description": "Should the infobar include an X dismiss button, defaults to true",
@@ -453,6 +501,18 @@
           "type": "string",
           "format": "uri"
         },
+        "linkWhere": {
+          "description": "Where to open the link. Defaults to 'tab'.",
+          "type": "string",
+          "enum": [
+            "chromeless",
+            "current",
+            "save",
+            "tab",
+            "tabshifted",
+            "window"
+          ]
+        },
         "localizableTextWithHref": {
           "description": "Everything a localizableText allows, plus a required href",
           "allOf": [
@@ -464,6 +524,9 @@
               "properties": {
                 "href": {
                   "$ref": "file:///InfoBar.schema.json#/$defs/linkUrl"
+                },
+                "where": {
+                  "$ref": "file:///InfoBar.schema.json#/$defs/linkWhere"
                 }
               },
               "required": [
@@ -482,6 +545,9 @@
             },
             "href": {
               "$ref": "file:///InfoBar.schema.json#/$defs/linkUrl"
+            },
+            "where": {
+              "$ref": "file:///InfoBar.schema.json#/$defs/linkWhere"
             }
           },
           "required": [
@@ -670,7 +736,13 @@
               "type": "boolean",
               "description": "If true, the message will be shown even when the user is signed in. For 'fxa_cta' messages. Defaults to 'false'."
             }
-          }
+          },
+          "required": [
+            "messageType",
+            "primaryText",
+            "primaryActionText",
+            "closeAction"
+          ]
         },
         "template": {
           "type": "string",
@@ -1177,11 +1249,6 @@
               "$ref": "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json#/$defs/localizableText",
               "description": "Id of localized string or message override of toast notification body"
             },
-            "icon_url": {
-              "description": "The URL of the image used as an icon of the toast notification.",
-              "type": "string",
-              "format": "moz-url-format"
-            },
             "image_url": {
               "description": "The URL of an image to be displayed as part of the notification.",
               "type": "string",
@@ -1232,7 +1299,7 @@
               "description": "An identifying tag for the toast notification."
             },
             "data": {
-              "type": "object",
+              "type": "string",
               "description": "Arbitrary data associated with the toast notification."
             },
             "actions": {
@@ -1317,20 +1384,8 @@
           "type": "object",
           "properties": {
             "target": {
-              "type": "string"
-            },
-            "action": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                }
-              },
-              "additionalProperties": true,
-              "required": [
-                "id"
-              ],
-              "description": "Optional action to take in addition to showing the notification"
+              "type": "string",
+              "description": "ID of the toolbar element where the badge is displayed."
             },
             "delay": {
               "type": "number",

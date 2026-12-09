@@ -119,7 +119,13 @@
           "type": "boolean",
           "description": "If true, the message will be shown even when the user is signed in. For 'fxa_cta' messages. Defaults to 'false'."
         }
-      }
+      },
+      "required": [
+        "messageType",
+        "primaryText",
+        "primaryActionText",
+        "closeAction"
+      ]
     },
     "template": {
       "type": "string",

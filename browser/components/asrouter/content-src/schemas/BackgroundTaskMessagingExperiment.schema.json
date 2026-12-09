@@ -44,11 +44,6 @@
               "$ref": "chrome://browser/content/asrouter/schemas/BackgroundTaskMessagingExperiment.schema.json#/$defs/localizableText",
               "description": "Id of localized string or message override of toast notification body"
             },
-            "icon_url": {
-              "description": "The URL of the image used as an icon of the toast notification.",
-              "type": "string",
-              "format": "moz-url-format"
-            },
             "image_url": {
               "description": "The URL of an image to be displayed as part of the notification.",
               "type": "string",
@@ -99,7 +94,7 @@
               "description": "An identifying tag for the toast notification."
             },
             "data": {
-              "type": "object",
+              "type": "string",
               "description": "Arbitrary data associated with the toast notification."
             },
             "actions": {
