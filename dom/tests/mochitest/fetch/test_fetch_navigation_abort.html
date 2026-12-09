@@ -1,0 +1,138 @@
+<!--
+  Any copyright is dedicated to the Public Domain.
+  http://creativecommons.org/publicdomain/zero/1.0/
+-->
+<!DOCTYPE HTML>
+<html>
+<head>
+  <title>A fetch cancelled by its document navigating away</title>
+  <script src="/tests/SimpleTest/SimpleTest.js"></script>
+  <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css" />
+</head>
+<body>
+<script>
+
+SimpleTest.requestFlakyTimeout("Checks that promises stay pending for a while; setTimeout is required.");
+
+const HELD = "file_fetch_navigation_held.sjs";
+const TIMEOUT_PREF = "dom.fetch.navigation_abort_settle_timeout_ms";
+
+function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function hold(kind) {
+  const id = `${kind}-${Math.random().toString().slice(2)}`;
+  const release = () => fetch(`${HELD}?release=${id}`);
+  SimpleTest.registerCleanupFunction(release);
+  return {
+    url: `${HELD}?hold=${id}&kind=${kind}`,
+    arrived: () => fetch(`${HELD}?wait=${id}`),
+    release,
+  };
+}
+
+function loaded(iframe) {
+  return new Promise(resolve =>
+    iframe.addEventListener("load", resolve, { once: true }));
+}
+
+async function openIframe() {
+  const iframe = document.createElement("iframe");
+  iframe.src = `${HELD}?page`;
+  const load = loaded(iframe);
+  document.body.append(iframe);
+  await load;
+  SimpleTest.registerCleanupFunction(() => iframe.remove());
+  return iframe;
+}
+
+// Records how |promise| settles, with handlers created in |realm|'s global.
+function observe(promise, realm) {
+  const outcomes = [];
+  let done;
+  const settled = new Promise(resolve => (done = resolve));
+  const recorder = new realm.Function("outcomes", "done", "entry",
+    "return value => { outcomes.push(entry); done(value); };");
+  promise.then(recorder(outcomes, done, "resolved"),
+               recorder(outcomes, done, "rejected"));
+  return { outcomes, settled };
+}
+
+// Starts a fetch in |iframe| and navigates it to a held response, returning
+// once the navigation request has reached the server.
+async function fetchThenNavigate(iframe, realm) {
+  const win = iframe.contentWindow;
+  const fetchRequest = hold("text");
+  const observed = observe(win.fetch(fetchRequest.url), realm);
+  await fetchRequest.arrived();
+
+  const navigation = hold("navigation");
+  win.location.href = navigation.url;
+  await navigation.arrived();
+  await delay(500);
+  isDeeply(observed.outcomes, [],
+           "The fetch doesn't settle while the navigation is pending");
+  return { observed, fetchRequest, navigation };
+}
+
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({ set: [[TIMEOUT_PREF, 60000]] });
+});
+
+add_task(async function same_realm_handlers_never_run() {
+  const iframe = await openIframe();
+  const { observed, fetchRequest, navigation } =
+    await fetchThenNavigate(iframe, iframe.contentWindow);
+
+  const navigated = loaded(iframe);
+  await navigation.release();
+  await navigated;
+  is(iframe.contentDocument.body.textContent, "Navigated",
+     "The navigation commits");
+  await fetchRequest.release();
+  await delay(1000);
+  isDeeply(observed.outcomes, [],
+           "Handlers from the navigated document's realm never run");
+});
+
+add_task(async function parent_realm_handlers_see_rejection() {
+  const iframe = await openIframe();
+  const { observed, navigation } = await fetchThenNavigate(iframe, window);
+
+  const navigated = loaded(iframe);
+  await navigation.release();
+  await navigated;
+  const reason = await observed.settled;
+  isDeeply(observed.outcomes, ["rejected"],
+           "Handlers from the parent's realm see the fetch reject once the " +
+           "navigation commits");
+  is(reason.name, "TypeError", "The fetch rejects with a TypeError");
+});
+
+add_task(async function no_content_navigation_times_out() {
+  const timeout = 500;
+  await SpecialPowers.pushPrefEnv({ set: [[TIMEOUT_PREF, timeout]] });
+
+  const iframe = await openIframe();
+  const win = iframe.contentWindow;
+  const originalDocument = win.document;
+  const fetchRequest = hold("text");
+  const observed = observe(win.fetch(fetchRequest.url), win);
+  await fetchRequest.arrived();
+
+  const start = performance.now();
+  win.location.href = `${HELD}?no-content`;
+  const reason = await observed.settled;
+  // The timer may fire slightly early, and performance.now() is clamped.
+  ok(performance.now() - start >= timeout - 10,
+     "The fetch is held until the timeout expires");
+  isDeeply(observed.outcomes, ["rejected"],
+           "The fetch rejects once the timeout expires");
+  is(reason.name, "TypeError", "The fetch rejects with a TypeError");
+  is(win.document, originalDocument, "The 204 response didn't navigate");
+});
+
+</script>
+</body>
+</html>
