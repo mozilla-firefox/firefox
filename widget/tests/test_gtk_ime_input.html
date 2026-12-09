@@ -302,5 +302,31 @@ add_task(function test_bug640884() {
 });
 
 
+// Commit should not fail if no composition was ever started.
+add_task(async function test_bug1097238() {
+  await using _pref = await SpecialPowers.prefEnv({
+    set: [["intl.ime.use_composition_events_for_insert_text", true]]
+  });
+
+  emulator.sendKeyPress("a", true);
+  emulator.sendKeyRelease("a", false);
+  emulator.sendKeyPress("b", () => {
+    emulator.sendCommitSignal("foo");
+    return true;
+  });
+  emulator.sendKeyRelease("b", false);
+  is(input.value, "foo", "Final value is correct.");
+  checkEvents([
+    {type:"keydown", key:"Process"},
+    {type:"keyup", key:"a"},
+    {type:"keydown", key:"Process"},
+    {type:"compositionstart", data:""},
+    {type:"compositionupdate", data:"foo"},
+    {type:"input", data:"foo"},
+    {type:"compositionend", data:"foo"},
+    {type:"input", data:"foo"},
+    {type:"keyup", key:"b"},
+  ], "Test for bug 1097238");
+});
 </script>
 </body>
