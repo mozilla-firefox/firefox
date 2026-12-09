@@ -1195,6 +1195,77 @@ TEST(AppleVTEncoderTest, ReadsBackIOSurfaceWithoutPixelFormat)
             kCVPixelFormatType_32BGRA);
 }
 
+static already_AddRefed<AppleVTEncoder> CreateInitializedAppleVTEncoder(
+    TaskQueue* aTaskQueue, const gfx::IntSize& aSize) {
+  const EncoderConfig config(
+      CodecType::H264, aSize, Usage::Record,
+      EncoderConfig::SampleFormat(ImagePixelFormat::BGRA), FRAME_RATE,
+      KEYFRAME_INTERVAL, BIT_RATE, 0, 0, BIT_RATE_MODE,
+      HardwarePreference::None, ScalabilityMode::None,
+      AsVariant(kH264SpecificAVCC));
+  RefPtr<AppleVTEncoder> encoder = new AppleVTEncoder(config, aTaskQueue);
+  if (WaitFor(encoder->Init()).isErr()) {
+    WaitForShutdown(encoder);
+    return nullptr;
+  }
+  return encoder.forget();
+}
+
+// VideoToolbox can report an error on the task queue before
+// VTCompressionSessionEncodeFrame returns. The error must reject the encode.
+TEST(AppleVTEncoderTest, RejectsEncodeOnErrorReportedWhileEncoding)
+{
+  const gfx::IntSize size(640, 480);
+  constexpr int32_t kCornerMarkerSize = 80;
+  UniquePtr<RawBgrxFrame> pattern =
+      CreateCornerPattern(size, kCornerMarkerSize);
+  ASSERT_TRUE(pattern);
+  RefPtr<TaskQueue> taskQueue = TaskQueue::Create(
+      GetMediaThreadPool(MediaThreadType::PLATFORM_ENCODER), __func__);
+  RefPtr<AppleVTEncoder> encoder =
+      CreateInitializedAppleVTEncoder(taskQueue, size);
+  auto cleanup = MakeScopeExit([&] {
+    if (encoder) {
+      WaitForShutdown(encoder);
+      encoder = nullptr;
+    }
+    taskQueue->BeginShutdown();
+    taskQueue->AwaitShutdownAndIdle();
+  });
+  ASSERT_TRUE(encoder);
+  RefPtr<MutateOnUnmapDataSourceSurface> surface;
+  RefPtr<MediaData> frame = CreateSourceSurfaceFrame(*pattern, &surface);
+  ASSERT_TRUE(frame);
+
+  auto result = WaitFor(InvokeAsync(taskQueue, __func__, [&] {
+    encoder->OutputFrame(kVTVideoEncoderMalfunctionErr, 0, nullptr, nullptr);
+    nsTArray<RefPtr<MediaData>> samples;
+    samples.AppendElement(frame);
+    return encoder->ProcessEncode(std::move(samples));
+  }));
+  EXPECT_TRUE(result.isErr());
+}
+
+TEST(AppleVTEncoderTest, RejectsDrainAfterError)
+{
+  RefPtr<TaskQueue> taskQueue = TaskQueue::Create(
+      GetMediaThreadPool(MediaThreadType::PLATFORM_ENCODER), __func__);
+  RefPtr<AppleVTEncoder> encoder =
+      CreateInitializedAppleVTEncoder(taskQueue, gfx::IntSize(640, 480));
+  auto cleanup = MakeScopeExit([&] {
+    if (encoder) {
+      WaitForShutdown(encoder);
+      encoder = nullptr;
+    }
+    taskQueue->BeginShutdown();
+    taskQueue->AwaitShutdownAndIdle();
+  });
+  ASSERT_TRUE(encoder);
+
+  encoder->OutputFrame(kVTVideoEncoderMalfunctionErr, 0, nullptr, nullptr);
+  EXPECT_TRUE(WaitFor(encoder->Drain()).isErr());
+}
+
 }  // namespace mozilla
 #endif
 

@@ -848,18 +848,18 @@ void AppleVTEncoder::OutputFrame(OSStatus aStatus, VTEncodeInfoFlags aFlags,
   LOGV("status: {}, flags: {}, buffer {}", aStatus, aFlags, fmt::ptr(aBuffer));
 
   if (aStatus != noErr) {
-    ProcessOutput(nullptr, EncodeResult::EncodeError);
+    DispatchOutput(nullptr, EncodeResult::EncodeError);
     return;
   }
 
   if (aFlags & kVTEncodeInfo_FrameDropped) {
-    ProcessOutput(nullptr, EncodeResult::FrameDropped,
-                  aSourceFrameRefcon == kForcedKeyframeRefcon);
+    DispatchOutput(nullptr, EncodeResult::FrameDropped,
+                   aSourceFrameRefcon == kForcedKeyframeRefcon);
     return;
   }
 
   if (!aBuffer) {
-    ProcessOutput(nullptr, EncodeResult::EmptyBuffer);
+    DispatchOutput(nullptr, EncodeResult::EmptyBuffer);
     return;
   }
 
@@ -892,23 +892,32 @@ void AppleVTEncoder::OutputFrame(OSStatus aStatus, VTEncodeInfoFlags aFlags,
   LOGV("Make a {} output[time: {}, duration: {}]: {}",
        asAnnexB ? "AnnexB" : "AVCC", output->mTime.ToString().get(),
        output->mDuration.ToString().get(), succeeded ? "succeed" : "failed");
-  ProcessOutput(succeeded ? std::move(output) : nullptr, EncodeResult::Success);
+  DispatchOutput(succeeded ? std::move(output) : nullptr,
+                 EncodeResult::Success);
+}
+
+void AppleVTEncoder::DispatchOutput(RefPtr<MediaRawData>&& aOutput,
+                                    EncodeResult aResult,
+                                    bool aWasForcedKeyframe) {
+  // VideoToolbox calls OutputFrame on its own thread, or on the task queue
+  // before VTCompressionSessionEncodeFrame or
+  // VTCompressionSessionCompleteFrames returns. Processing the latter inline
+  // would put them ahead of the outputs already dispatched, and out of decode
+  // order.
+  LOGV("Dispatch ProcessOutput to task queue{}",
+       mTaskQueue->IsCurrentThreadIn() ? " from the task queue" : "");
+  nsresult rv = mTaskQueue->Dispatch(
+      NewRunnableMethod<RefPtr<MediaRawData>, EncodeResult, bool>(
+          "AppleVTEncoder::ProcessOutput", this, &AppleVTEncoder::ProcessOutput,
+          std::move(aOutput), aResult, aWasForcedKeyframe));
+  MOZ_DIAGNOSTIC_ASSERT(NS_SUCCEEDED(rv));
+  (void)rv;
 }
 
 void AppleVTEncoder::ProcessOutput(RefPtr<MediaRawData>&& aOutput,
                                    EncodeResult aResult,
                                    bool aWasForcedKeyframe) {
-  if (!mTaskQueue->IsCurrentThreadIn()) {
-    LOGV("Dispatch ProcessOutput to task queue");
-    nsresult rv = mTaskQueue->Dispatch(
-        NewRunnableMethod<RefPtr<MediaRawData>, EncodeResult, bool>(
-            "AppleVTEncoder::ProcessOutput", this,
-            &AppleVTEncoder::ProcessOutput, std::move(aOutput), aResult,
-            aWasForcedKeyframe));
-    MOZ_DIAGNOSTIC_ASSERT(NS_SUCCEEDED(rv));
-    (void)rv;
-    return;
-  }
+  AssertOnTaskQueue();
 
   if (aResult != EncodeResult::Success) {
     switch (aResult) {
@@ -1007,9 +1016,6 @@ RefPtr<MediaDataEncoder::EncodePromise> AppleVTEncoder::ProcessEncode(
   auto p = MakeRefPtr<EncodePromise::Private>(__func__);
   mEncodePromises.push_back(p);
 
-  MOZ_ASSERT(mEncodeState == EncodeState::NotEncoding);
-  mEncodeState = EncodeState::Encoding;
-
   for (const auto& sample : aSamples) {
     const auto* videoSample = sample->As<const VideoData>();
     AutoCVBufferRef<CVImageBufferRef> buffer(
@@ -1018,7 +1024,6 @@ RefPtr<MediaDataEncoder::EncodePromise> AppleVTEncoder::ProcessEncode(
       LOGE("Failed to allocate buffer");
       mError =
           MediaResult(NS_ERROR_OUT_OF_MEMORY, "failed to allocate buffer"_ns);
-      mEncodeState = EncodeState::NotEncoding;
       MaybeResolveOrRejectEncodePromises();
       return p;
     }
@@ -1035,23 +1040,20 @@ RefPtr<MediaDataEncoder::EncodePromise> AppleVTEncoder::ProcessEncode(
       LOGE("VTCompressionSessionEncodeFrame error: {}", status);
       mError = MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR,
                            "VTCompressionSessionEncodeFrame error"_ns);
-      mEncodeState = EncodeState::NotEncoding;
-      MaybeResolveOrRejectEncodePromises();
-      return p;
-    }
-
-    if (NS_FAILED(mError.Code())) {
-      mEncodeState = EncodeState::NotEncoding;
       MaybeResolveOrRejectEncodePromises();
       return p;
     }
   }
 
-  auto encodeState = mEncodeState;
-  mEncodeState = EncodeState::NotEncoding;
-
   if (mConfig.mUsage != Usage::Realtime) {
-    MaybeResolveOrRejectEncodePromises();
+    // Settle the promise after the outputs and errors that VideoToolbox
+    // produced while encoding, which are dispatched to the task queue.
+    nsresult rv = mTaskQueue->Dispatch(
+        NS_NewRunnableFunction(__func__, [self = RefPtr{this}]() {
+          self->MaybeResolveOrRejectEncodePromises();
+        }));
+    MOZ_DIAGNOSTIC_ASSERT(NS_SUCCEEDED(rv));
+    (void)rv;
     return p;
   }
 
@@ -1065,9 +1067,6 @@ RefPtr<MediaDataEncoder::EncodePromise> AppleVTEncoder::ProcessEncode(
   // Workaround for real-time encoding in OS versions < 11.
   if (!mTimer && !MaybeArmTimer()) {
     MaybeResolveOrRejectEncodePromises(/* aResolveAll */ true);
-  }
-  if (encodeState == EncodeState::ResolveOrReject) {
-    MaybeResolveOrRejectEncodePromises();
   }
   return p;
 }
@@ -1310,8 +1309,7 @@ RefPtr<MediaDataEncoder::EncodePromise> AppleVTEncoder::ProcessDrain() {
         __func__);
   }
 
-  // Resolve the pending encode promise if any. If an error occurred, we can
-  // still try to drain any completed frames for the caller.
+  // Resolve the pending encode promise if any.
   MaybeResolveOrRejectEncodePromises(/* aResolveAll */ true);
 
   OSStatus status =
@@ -1330,6 +1328,12 @@ RefPtr<MediaDataEncoder::EncodePromise> AppleVTEncoder::ProcessDrain() {
   // after them to resolve the promise with those frames.
   nsresult rv = mTaskQueue->Dispatch(
       NS_NewRunnableFunction(__func__, [self = RefPtr{this}]() {
+        if (NS_FAILED(self->mError)) {
+          LOGE("Rejecting drain promise with error: {}",
+               self->mError.Description().get());
+          self->mDrainPromise.RejectIfExists(self->mError, __func__);
+          return;
+        }
         LOGV("Resolve drain promise with {} encoded outputs",
              self->mEncodedData.Length());
         self->mDrainPromise.ResolveIfExists(std::move(self->mEncodedData),
@@ -1380,17 +1384,6 @@ void AppleVTEncoder::MaybeResolveOrRejectEncodePromises(
   if (mTimer) {
     mTimer->Cancel();
     mTimer = nullptr;
-  }
-
-  switch (mEncodeState) {
-    case EncodeState::NotEncoding:
-      break;
-    case EncodeState::Encoding:
-      LOGV("Encoding in progress, defer resolve or reject to after complete");
-      mEncodeState = EncodeState::ResolveOrReject;
-      return;
-    case EncodeState::ResolveOrReject:
-      return;
   }
 
   if (mEncodePromises.empty()) {

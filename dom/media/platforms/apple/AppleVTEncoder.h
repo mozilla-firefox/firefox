@@ -61,6 +61,7 @@ class AppleVTEncoder final : public MediaDataEncoder {
  private:
   FRIEND_TEST(AppleVTEncoderTest, CopiesPackedInputBeforeUnmap);
   FRIEND_TEST(AppleVTEncoderTest, ReadsBackIOSurfaceWithoutPixelFormat);
+  FRIEND_TEST(AppleVTEncoderTest, RejectsEncodeOnErrorReportedWhileEncoding);
 
   enum class EncodeResult { Success, EncodeError, FrameDropped, EmptyBuffer };
 
@@ -69,8 +70,10 @@ class AppleVTEncoder final : public MediaDataEncoder {
   RefPtr<ReconfigurationPromise> ProcessReconfigure(
       const RefPtr<const EncoderConfigurationChangeList>&
           aConfigurationChanges);
+  void DispatchOutput(RefPtr<MediaRawData>&& aOutput, EncodeResult aResult,
+                      bool aWasForcedKeyframe = false);
   void ProcessOutput(RefPtr<MediaRawData>&& aOutput, EncodeResult aResult,
-                     bool aWasForcedKeyframe = false);
+                     bool aWasForcedKeyframe);
   bool MaybeArmTimer();
   void MaybeResolveOrRejectEncodePromises(bool aResolveAll = false);
   RefPtr<EncodePromise> ProcessDrain();
@@ -94,17 +97,10 @@ class AppleVTEncoder final : public MediaDataEncoder {
 
   void AssertOnTaskQueue() { MOZ_ASSERT(mTaskQueue->IsCurrentThreadIn()); }
 
-  enum class EncodeState : uint8_t {
-    NotEncoding,
-    Encoding,
-    ResolveOrReject,
-  };
-
   EncoderConfig mConfig;
   const RefPtr<TaskQueue> mTaskQueue;
   const bool mHardwareNotAllowed;
   // The following are accessed only in mTaskQueue.
-  EncodeState mEncodeState = EncodeState::NotEncoding;
   EncodedData mEncodedData;
   MozPromiseHolder<EncodePromise> mDrainPromise;
   std::deque<RefPtr<EncodePromise::Private>> mEncodePromises;
