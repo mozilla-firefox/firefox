@@ -456,8 +456,6 @@ void TextureHost::EnsureRenderTexture(
   CreateRenderTexture(mExternalImageId.ref());
 }
 
-TextureSource::TextureSource() : mCompositableCount(0) {}
-
 TextureSource::~TextureSource() = default;
 BufferTextureHost::BufferTextureHost(const BufferDescriptor& aDesc,
                                      TextureFlags aFlags)

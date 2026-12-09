@@ -60,7 +60,6 @@ class DMABUFTextureHostOGL : public TextureHost {
 
  protected:
   const SurfaceDescriptorDMABuf mDescriptor;
-  RefPtr<GLTextureSource> mTextureSource;
   RefPtr<DMABufSurface> mSurface;
 };
 

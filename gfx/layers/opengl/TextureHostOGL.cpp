@@ -162,10 +162,7 @@ static gl::TextureImage::Flags FlagsToGLFlags(TextureFlags aFlags) {
 
 TextureImageTextureSourceOGL::TextureImageTextureSourceOGL(
     CompositorOGL* aCompositor, TextureFlags aFlags)
-    : mGL(aCompositor->gl()),
-      mCompositor(aCompositor),
-      mFlags(aFlags),
-      mIterating(false) {
+    : mGL(aCompositor->gl()), mCompositor(aCompositor), mFlags(aFlags) {
   if (mCompositor) {
     mCompositor->RegisterTextureSource(this);
   }
@@ -243,9 +240,6 @@ void TextureImageTextureSourceOGL::EnsureBuffer(const IntSize& aSize,
 
 gfx::IntSize TextureImageTextureSourceOGL::GetSize() const {
   if (mTexImage) {
-    if (mIterating) {
-      return mTexImage->GetTileRect().Size();
-    }
     return mTexImage->GetSize();
   }
   NS_WARNING("Trying to query the size of an empty TextureSource.");
@@ -260,10 +254,6 @@ gfx::SurfaceFormat TextureImageTextureSourceOGL::GetFormat() const {
   return gfx::SurfaceFormat::UNKNOWN;
 }
 
-gfx::IntRect TextureImageTextureSourceOGL::GetTileRect() {
-  return mTexImage->GetTileRect();
-}
-
 void TextureImageTextureSourceOGL::BindTexture(
     GLenum aTextureUnit, gfx::SamplingFilter aSamplingFilter) {
   MOZ_ASSERT(mTexImage,
@@ -272,55 +262,6 @@ void TextureImageTextureSourceOGL::BindTexture(
   mTexImage->BindTexture(aTextureUnit);
   SetSamplingFilter(mGL, aSamplingFilter);
 }
-
-////////////////////////////////////////////////////////////////////////
-// GLTextureSource
-
-GLTextureSource::GLTextureSource(TextureSourceProvider* aProvider,
-                                 GLuint aTextureHandle, GLenum aTarget,
-                                 gfx::IntSize aSize, gfx::SurfaceFormat aFormat)
-    : GLTextureSource(aProvider->GetGLContext(), aTextureHandle, aTarget, aSize,
-                      aFormat) {}
-
-GLTextureSource::GLTextureSource(GLContext* aGL, GLuint aTextureHandle,
-                                 GLenum aTarget, gfx::IntSize aSize,
-                                 gfx::SurfaceFormat aFormat)
-    : mGL(aGL),
-      mTextureHandle(aTextureHandle),
-      mTextureTarget(aTarget),
-      mSize(aSize),
-      mFormat(aFormat) {
-  MOZ_COUNT_CTOR(GLTextureSource);
-}
-
-GLTextureSource::~GLTextureSource() {
-  MOZ_COUNT_DTOR(GLTextureSource);
-  DeleteTextureHandle();
-}
-
-void GLTextureSource::DeallocateDeviceData() { DeleteTextureHandle(); }
-
-void GLTextureSource::DeleteTextureHandle() {
-  GLContext* gl = this->gl();
-  if (mTextureHandle != 0 && gl && gl->MakeCurrent()) {
-    gl->fDeleteTextures(1, &mTextureHandle);
-  }
-  mTextureHandle = 0;
-}
-
-void GLTextureSource::BindTexture(GLenum aTextureUnit,
-                                  gfx::SamplingFilter aSamplingFilter) {
-  MOZ_ASSERT(mTextureHandle != 0);
-  GLContext* gl = this->gl();
-  if (!gl || !gl->MakeCurrent()) {
-    return;
-  }
-  gl->fActiveTexture(aTextureUnit);
-  gl->fBindTexture(mTextureTarget, mTextureHandle);
-  ApplySamplingFilterToBoundTexture(gl, aSamplingFilter, mTextureTarget);
-}
-
-bool GLTextureSource::IsValid() const { return !!gl() && mTextureHandle != 0; }
 
 ////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////

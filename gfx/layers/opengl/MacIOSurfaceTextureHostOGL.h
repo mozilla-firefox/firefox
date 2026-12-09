@@ -76,9 +76,6 @@ class MacIOSurfaceTextureHostOGL : public TextureHost {
 
   const SurfaceDescriptorMacIOSurface mDescriptor;
   const RefPtr<MacIOSurface> mSurface;
-
- protected:
-  RefPtr<GLTextureSource> mTextureSource;
 };
 
 }  // namespace layers

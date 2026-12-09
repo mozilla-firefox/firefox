@@ -57,7 +57,6 @@ class AndroidImageConsumer;
 class AndroidImageReader;
 class SurfaceDescriptorAndroidHardwareBuffer;
 class TextureImageTextureSourceOGL;
-class GLTextureSource;
 
 void ApplySamplingFilterToBoundTexture(gl::GLContext* aGL,
                                        gfx::SamplingFilter aSamplingFilter,
@@ -111,8 +110,6 @@ class TextureSourceOGL {
     return nullptr;
   }
 
-  virtual GLTextureSource* AsGLTextureSource() { return nullptr; }
-
   void SetSamplingFilter(gl::GLContext* aGL,
                          gfx::SamplingFilter aSamplingFilter) {
     if (mHasCachedSamplingFilter && mCachedSamplingFilter == aSamplingFilter) {
@@ -133,15 +130,11 @@ class TextureSourceOGL {
 /**
  * A TextureSource backed by a TextureImage.
  *
- * Depending on the underlying TextureImage, may support texture tiling, so
- * make sure to check AsBigImageIterator() and use the texture accordingly.
- *
  * This TextureSource can be used without a TextureHost and manage it's own
  * GL texture(s).
  */
 class TextureImageTextureSourceOGL final : public DataTextureSource,
-                                           public TextureSourceOGL,
-                                           public BigImageIterator {
+                                           public TextureSourceOGL {
  public:
   explicit TextureImageTextureSourceOGL(
       CompositorOGL* aCompositor, TextureFlags aFlags = TextureFlags::DEFAULT);
@@ -177,23 +170,6 @@ class TextureImageTextureSourceOGL final : public DataTextureSource,
 
   GLenum GetWrapMode() const override { return mTexImage->GetWrapMode(); }
 
-  // BigImageIterator
-
-  BigImageIterator* AsBigImageIterator() override { return this; }
-
-  void BeginBigImageIteration() override {
-    mTexImage->BeginBigImageIteration();
-    mIterating = true;
-  }
-
-  void EndBigImageIteration() override { mIterating = false; }
-
-  gfx::IntRect GetTileRect() override;
-
-  size_t GetTileCount() override { return mTexImage->GetTileCount(); }
-
-  bool NextTile() override { return mTexImage->NextTile(); }
-
   gl::GLContext* gl() const { return mGL; }
 
  protected:
@@ -203,73 +179,6 @@ class TextureImageTextureSourceOGL final : public DataTextureSource,
   RefPtr<gl::GLContext> mGL;
   RefPtr<CompositorOGL> mCompositor;
   TextureFlags mFlags;
-  bool mIterating;
-};
-
-/**
- * A texture source for GL textures.
- *
- * It does not own any GL texture, and attaches its shared handle to one of
- * the compositor's temporary textures when binding.
- *
- * The shared texture handle is owned by the TextureHost.
- */
-class GLTextureSource : public DataTextureSource, public TextureSourceOGL {
- public:
-  GLTextureSource(TextureSourceProvider* aProvider, GLuint aTextureHandle,
-                  GLenum aTarget, gfx::IntSize aSize,
-                  gfx::SurfaceFormat aFormat);
-
-  GLTextureSource(gl::GLContext* aGL, GLuint aTextureHandle, GLenum aTarget,
-                  gfx::IntSize aSize, gfx::SurfaceFormat aFormat);
-
-  virtual ~GLTextureSource();
-
-  const char* Name() const override { return "GLTextureSource"; }
-
-  GLTextureSource* AsGLTextureSource() override { return this; }
-
-  TextureSourceOGL* AsSourceOGL() override { return this; }
-
-  void BindTexture(GLenum activetex,
-                   gfx::SamplingFilter aSamplingFilter) override;
-
-  bool IsValid() const override;
-
-  gfx::IntSize GetSize() const override { return mSize; }
-
-  gfx::SurfaceFormat GetFormat() const override { return mFormat; }
-
-  GLenum GetTextureTarget() const override { return mTextureTarget; }
-
-  GLenum GetWrapMode() const override { return LOCAL_GL_CLAMP_TO_EDGE; }
-
-  void DeallocateDeviceData() override;
-
-  void SetSize(gfx::IntSize aSize) { mSize = aSize; }
-
-  void SetFormat(gfx::SurfaceFormat aFormat) { mFormat = aFormat; }
-
-  GLuint GetTextureHandle() const { return mTextureHandle; }
-
-  gl::GLContext* gl() const { return mGL; }
-
-  bool Update(gfx::DataSourceSurface* aSurface,
-              nsIntRegion* aDestRegion = nullptr,
-              gfx::IntPoint* aSrcOffset = nullptr,
-              gfx::IntPoint* aDstOffset = nullptr) override {
-    return false;
-  }
-
- protected:
-  void DeleteTextureHandle();
-
-  RefPtr<gl::GLContext> mGL;
-  RefPtr<CompositorOGL> mCompositor;
-  GLuint mTextureHandle;
-  GLenum mTextureTarget;
-  gfx::IntSize mSize;
-  gfx::SurfaceFormat mFormat;
 };
 
 ////////////////////////////////////////////////////////////////////////

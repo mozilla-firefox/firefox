@@ -348,9 +348,6 @@ class Compositor : public TextureSourceProvider {
   gfx::DeviceColor mClearColor;
 
   bool mRecordFrames = false;
-
- private:
-  static LayersBackend sBackend;
 };
 
 // Returns the number of rects. (Up to 4)

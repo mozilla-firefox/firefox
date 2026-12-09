@@ -83,22 +83,6 @@ class WrappingTextureSourceYCbCrBasic;
 class TextureHostWrapperD3D11;
 
 /**
- * A view on a TextureHost where the texture is internally represented as tiles
- * (contrast with a tiled buffer, where each texture is a tile). For iteration
- * by the texture's buffer host. This is only useful when the underlying surface
- * is too big to fit in one device texture, which forces us to split it in
- * smaller parts. Tiled Compositable is a different thing.
- */
-class BigImageIterator {
- public:
-  virtual void BeginBigImageIteration() = 0;
-  virtual void EndBigImageIteration() {};
-  virtual gfx::IntRect GetTileRect() = 0;
-  virtual size_t GetTileCount() = 0;
-  virtual bool NextTile() = 0;
-};
-
-/**
  * TextureSource is the interface for texture objects that can be composited
  * by a given compositor backend. Since the drawing APIs are different
  * between backends, the TextureSource interface is split into different
@@ -110,8 +94,6 @@ class BigImageIterator {
 class TextureSource : public RefCounted<TextureSource> {
  public:
   MOZ_DECLARE_REFCOUNTED_VIRTUAL_TYPENAME(TextureSource)
-
-  TextureSource();
 
   virtual ~TextureSource();
 
@@ -151,14 +133,6 @@ class TextureSource : public RefCounted<TextureSource> {
    */
   virtual DataTextureSource* AsDataTextureSource() { return nullptr; }
 
-  /**
-   * Overload this if the TextureSource supports big textures that don't fit in
-   * one device texture and must be tiled internally.
-   */
-  virtual BigImageIterator* AsBigImageIterator() { return nullptr; }
-
-  virtual void Unbind() {}
-
   void SetNextSibling(TextureSource* aTexture) { mNextSibling = aTexture; }
 
   TextureSource* GetNextSibling() const { return mNextSibling; }
@@ -179,32 +153,8 @@ class TextureSource : public RefCounted<TextureSource> {
     return nullptr;
   }
 
-  void AddCompositableRef() { ++mCompositableCount; }
-
-  void ReleaseCompositableRef() {
-    --mCompositableCount;
-    MOZ_ASSERT(mCompositableCount >= 0);
-  }
-
-  // When iterating as a BigImage, this creates temporary TextureSources
-  // wrapping individual tiles.
-  virtual RefPtr<TextureSource> ExtractCurrentTile() {
-    NS_WARNING("Implementation does not expose tile sources");
-    return nullptr;
-  }
-
-  int NumCompositableRefs() const { return mCompositableCount; }
-
-  // The direct-map cpu buffer should be alive when gpu uses it. And it
-  // should not be updated while gpu reads it. This Sync() function
-  // implements this synchronized behavior by allowing us to check if
-  // the GPU is done with the texture, and block on it if aBlocking is
-  // true.
-  virtual bool Sync(bool aBlocking) { return true; }
-
  protected:
   RefPtr<TextureSource> mNextSibling;
-  int mCompositableCount;
 };
 
 /// Equivalent of a RefPtr<TextureSource>, that calls AddCompositableRef and
@@ -281,7 +231,6 @@ class CompositableTextureRef {
   RefPtr<T> mRef;
 };
 
-typedef CompositableTextureRef<TextureSource> CompositableTextureSourceRef;
 typedef CompositableTextureRef<TextureHost> CompositableTextureHostRef;
 
 /**
@@ -291,7 +240,7 @@ typedef CompositableTextureRef<TextureHost> CompositableTextureHostRef;
  */
 class DataTextureSource : public TextureSource {
  public:
-  DataTextureSource() : mOwner(0), mUpdateSerial(0) {}
+  DataTextureSource() : mUpdateSerial(0) {}
 
   const char* Name() const override { return "DataTextureSource"; }
 
@@ -335,24 +284,7 @@ class DataTextureSource : public TextureSource {
   };
 #endif
 
-  void SetOwner(TextureHost* aOwner) {
-    auto newOwner = (uintptr_t)aOwner;
-    if (newOwner != mOwner) {
-      mOwner = newOwner;
-      SetUpdateSerial(0);
-    }
-  }
-
-  bool IsOwnedBy(TextureHost* aOwner) const {
-    return mOwner == (uintptr_t)aOwner;
-  }
-
-  bool HasOwner() const { return !IsOwnedBy(nullptr); }
-
  private:
-  // We store mOwner as an integer rather than as a pointer to make it clear
-  // it is not intended to be dereferenced.
-  uintptr_t mOwner;
   uint32_t mUpdateSerial;
 };
 

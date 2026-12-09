@@ -400,7 +400,6 @@ UNIFIED_SOURCES += [
     "ipc/CanvasTranslator.cpp",
     "ipc/CompositableForwarder.cpp",
     "ipc/CompositableTransactionParent.cpp",
-    "ipc/CompositorBench.cpp",
     "ipc/CompositorBridgeChild.cpp",
     "ipc/CompositorBridgeParent.cpp",
     "ipc/CompositorManagerChild.cpp",
