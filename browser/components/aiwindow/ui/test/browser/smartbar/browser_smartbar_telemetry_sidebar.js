@@ -33,10 +33,7 @@ describe("Smartbar telemetry in the sidebar", () => {
     await waitForSmartbarAction(sidebarBrowser, "chat");
 
     await SpecialPowers.spawn(sidebarBrowser, [], async () => {
-      content.document
-        .querySelector("ai-window")
-        .shadowRoot.querySelector("#ai-window-smartbar")
-        .blur();
+      content.document.querySelector("ai-window").smartbar.blur();
     });
 
     const events = Glean.urlbar.abandonment.testGetValue() ?? [];

@@ -99,9 +99,7 @@ describe("Smartbar add tabs telemetry", () => {
       await SpecialPowers.spawn(browser, [], async () => {
         content.document
           .querySelector("ai-window")
-          .shadowRoot.querySelector(
-            "#ai-window-smartbar website-chip-container"
-          )
+          .smartbar.querySelector("website-chip-container")
           .shadowRoot.querySelector("smartwindow-chip")
           .shadowRoot.querySelector(".chip-remove")
           .click();

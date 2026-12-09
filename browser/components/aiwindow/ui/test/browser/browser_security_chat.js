@@ -326,7 +326,7 @@ add_task(async function test_security_chat_no_private_data_without_tab_info() {
   await SpecialPowers.spawn(sidebarBrowser, [], async () => {
     const smartbar = await ContentTaskUtils.waitForCondition(() => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      return aiWindowElement?.shadowRoot?.querySelector("#ai-window-smartbar");
+      return aiWindowElement?.smartbar;
     }, "Sidebar smartbar should be loaded");
 
     const chipContainer = smartbar.querySelector(

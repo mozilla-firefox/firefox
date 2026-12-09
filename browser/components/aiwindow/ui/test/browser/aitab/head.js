@@ -176,7 +176,7 @@ async function waitForAITabReadyCard(browser, title) {
 async function waitForAITabPromptComplete(browser) {
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindow = content.document.querySelector("ai-window");
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = aiWindow.smartbar;
     const inputCta = smartbar.querySelector("input-cta");
     await ContentTaskUtils.waitForCondition(
       () => inputCta.getAttribute("action") !== "stop",

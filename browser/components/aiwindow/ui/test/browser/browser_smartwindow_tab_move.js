@@ -48,7 +48,7 @@ async function assertSmartBarVisibility(tab) {
   await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
     await ContentTaskUtils.waitForCondition(() => {
       const el = content.document.querySelector("ai-window");
-      const smartbar = el?.shadowRoot?.querySelector("#ai-window-smartbar");
+      const smartbar = el?.smartbar;
       return smartbar && !smartbar.hidden;
     }, "Smartbar should be visible");
   });
@@ -201,7 +201,7 @@ add_task(async function test_smarttab_with_conversation_becomes_classic() {
 
   await SpecialPowers.spawn(reAdoptedTab.linkedBrowser, [], async () => {
     const el = content.document.querySelector("ai-window");
-    const smartbar = el.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = el.smartbar;
     await ContentTaskUtils.waitForCondition(
       () => smartbar.smartbarAction === "chat",
       "CTA button should show 'chat' action after typing"

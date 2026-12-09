@@ -9,15 +9,6 @@ const { MockEngineManager } = ChromeUtils.importESModule(
   "resource://testing-common/AIWindowTestUtils.sys.mjs"
 );
 
-async function waitForAIWindow(browser) {
-  await SpecialPowers.spawn(browser, [], async () => {
-    await ContentTaskUtils.waitForCondition(
-      () => content.document.querySelector("ai-window:defined"),
-      "Wait for ai-window to be defined"
-    );
-  });
-}
-
 // Empty Smart Window in fullpage mode previously left the embedded chat
 // <browser> as a 0-height tab stop between the New Chat button and the
 // smartbar. Verify it is now skipped while no chat is active.
@@ -29,7 +20,7 @@ add_task(async function test_aichat_browser_not_tabbable_when_chat_inactive() {
   try {
     win = await openAIWindow();
     const browser = win.gBrowser.selectedBrowser;
-    await waitForAIWindow(browser);
+    await AIWindowUI.waitForAiWindow(browser);
 
     const result = await SpecialPowers.spawn(browser, [], async () => {
       const aiWindow = content.document.querySelector("ai-window");
@@ -72,7 +63,7 @@ add_task(async function test_aichat_browser_tabbable_when_chat_active() {
   try {
     win = await openAIWindow();
     const browser = win.gBrowser.selectedBrowser;
-    await waitForAIWindow(browser);
+    await AIWindowUI.waitForAiWindow(browser);
 
     await typeInSmartbar(browser, "start a chat");
     await submitSmartbar(browser);
@@ -154,7 +145,7 @@ add_task(async function test_aichat_browser_tabbable_after_sidebar_command() {
 
     await SpecialPowers.spawn(sidebarBrowser, [], async () => {
       const aiWindow = content.document.querySelector("ai-window");
-      const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+      const smartbar = aiWindow.smartbar;
       smartbar.inputField.view.focus();
       EventUtils.synthesizeKey("KEY_Enter", {}, content);
 

@@ -100,9 +100,7 @@ add_task(async function test_suggestions_hidden_when_inline_mentions_exists() {
 
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const panelList = smartbar.querySelector("smartwindow-panel-list");
     const panel = panelList.shadowRoot.querySelector("panel-list");
     const firstItem = panel.querySelector(
@@ -129,9 +127,7 @@ add_task(async function test_suggestions_show_after_inline_mentions_removed() {
 
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const panelList = smartbar.querySelector("smartwindow-panel-list");
     const panel = panelList.shadowRoot.querySelector("panel-list");
     const firstItem = panel.querySelector(

@@ -27,9 +27,7 @@ UrlbarTestUtils.init(this);
 function getSmartbarResultUrls(browser) {
   return SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     await smartbar.lastQueryContextPromise;
     return [...smartbar.querySelectorAll(".urlbarView-row")]
       .map(

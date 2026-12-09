@@ -19,7 +19,7 @@ async function setupSmartbar(win) {
     "Wait for ai-window element"
   );
   const smartbar = await TestUtils.waitForCondition(
-    () => aiWindow.shadowRoot?.querySelector("#ai-window-smartbar"),
+    () => aiWindow.smartbar,
     "Wait for Smartbar to be rendered"
   );
   const editor = await TestUtils.waitForCondition(

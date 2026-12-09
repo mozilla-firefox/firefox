@@ -26,9 +26,7 @@ add_task(async function test_smartbar_renders_switch_tab_chiclet() {
 
   await SpecialPowers.spawn(chatBrowser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
 
     const switchTabRow = await ContentTaskUtils.waitForCondition(
       () => smartbar.querySelector('.urlbarView-row[type="switchtab"]'),

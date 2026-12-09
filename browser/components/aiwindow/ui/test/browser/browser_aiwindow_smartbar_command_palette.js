@@ -35,7 +35,7 @@ add_setup(async function () {
 async function getCommandGroups(browser) {
   return SpecialPowers.spawn(browser, [], async () => {
     const aiWindow = content.document.querySelector("ai-window");
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = aiWindow.smartbar;
     const panelList = smartbar.querySelector("smartwindow-panel-list");
     return panelList.groups;
   });
@@ -49,7 +49,7 @@ add_task(async function test_command_palette_keyboard_navigation() {
 
   await SpecialPowers.spawn(sidebarBrowser, [], async () => {
     const aiWindow = content.document.querySelector("ai-window");
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = aiWindow.smartbar;
     const panelList = smartbar.querySelector("smartwindow-panel-list");
 
     // The first command is selected by default
@@ -106,7 +106,7 @@ add_task(async function test_command_palette_escape_closes() {
 
   await SpecialPowers.spawn(sidebarBrowser, [], async () => {
     const aiWindow = content.document.querySelector("ai-window");
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = aiWindow.smartbar;
 
     smartbar.inputField.view.focus();
     EventUtils.synthesizeKey("KEY_Escape", {}, content);
@@ -156,7 +156,7 @@ add_task(async function test_command_palette_opens_in_full_page() {
 
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindow = content.document.querySelector("ai-window");
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = aiWindow.smartbar;
     await ContentTaskUtils.waitForCondition(
       () => !smartbar.view?.isOpen,
       "The urlbar results view stays closed while the command palette is open"
@@ -183,7 +183,7 @@ add_task(async function test_command_activates_chat_view_in_full_page() {
 
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindow = content.document.querySelector("ai-window");
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = aiWindow.smartbar;
     smartbar.inputField.view.focus();
     EventUtils.synthesizeKey("KEY_Enter", {}, content);
 
@@ -210,7 +210,7 @@ add_task(async function test_command_palette_filters_by_query() {
   await typeInSmartbar(sidebarBrowser, "xyz");
   await SpecialPowers.spawn(sidebarBrowser, [], async () => {
     const aiWindow = content.document.querySelector("ai-window");
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = aiWindow.smartbar;
     const panelList = smartbar.querySelector("smartwindow-panel-list");
     await ContentTaskUtils.waitForCondition(
       () => !panelList.groups.length,
@@ -229,7 +229,7 @@ add_task(async function test_command_selection_submits_to_chat() {
 
   await SpecialPowers.spawn(sidebarBrowser, [], async () => {
     const aiWindow = content.document.querySelector("ai-window");
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = aiWindow.smartbar;
     const panelList = smartbar.querySelector("smartwindow-panel-list");
     const panel = panelList.shadowRoot.querySelector("panel-list");
 
@@ -275,7 +275,7 @@ add_task(async function test_shift_enter_does_not_complete_command() {
 
   await SpecialPowers.spawn(sidebarBrowser, [], async () => {
     const aiWindow = content.document.querySelector("ai-window");
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = aiWindow.smartbar;
 
     smartbar.inputField.view.focus();
     EventUtils.synthesizeKey("KEY_Enter", { shiftKey: true }, content);
@@ -306,7 +306,7 @@ add_task(async function test_modifier_keys_do_not_complete_command() {
 
   await SpecialPowers.spawn(sidebarBrowser, [], async () => {
     const aiWindow = content.document.querySelector("ai-window");
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = aiWindow.smartbar;
 
     smartbar.inputField.view.focus();
 
@@ -329,7 +329,7 @@ add_task(async function test_unknown_command_does_not_block_submit() {
 
   await SpecialPowers.spawn(sidebarBrowser, [], async () => {
     const aiWindow = content.document.querySelector("ai-window");
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = aiWindow.smartbar;
     await ContentTaskUtils.waitForCondition(
       () => smartbar.inputField.isHandlingCommands === false,
       "Unknown '/wats' does not keep the command palette handling input"
@@ -373,7 +373,7 @@ add_task(async function test_palette_hidden_when_agent_disabled() {
 
   await SpecialPowers.spawn(sidebarBrowser, [], async () => {
     const aiWindow = content.document.querySelector("ai-window");
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = aiWindow.smartbar;
     const panelList = smartbar.querySelector("smartwindow-panel-list");
 
     await ContentTaskUtils.waitForCondition(
@@ -469,7 +469,7 @@ add_task(async function test_command_selection_submits_localized_keyword() {
     [],
     async () => {
       const aiWindow = content.document.querySelector("ai-window");
-      const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+      const smartbar = aiWindow.smartbar;
       let committed = null;
       aiWindow.ownerDocument.addEventListener(
         "smartbar-commit",

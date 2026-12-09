@@ -15,7 +15,7 @@ async function dispatchSmartbarCommitAndWait(browser, value, action) {
     const aiWindowElement = content.document.querySelector("ai-window");
 
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar to be rendered"
     );
     const commitEvent = new content.CustomEvent("smartbar-commit", {

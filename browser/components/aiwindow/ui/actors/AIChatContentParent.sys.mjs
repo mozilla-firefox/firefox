@@ -298,12 +298,9 @@ export class AIChatContentParent extends JSWindowActorParent {
   }
 
   #getAIWindowElement() {
-    const browser = this.browsingContext.embedderElement;
-    const root = browser?.getRootNode?.();
-    if (root?.host?.localName === "ai-window") {
-      return root.host;
-    }
-    return browser?.ownerDocument?.querySelector("ai-window") ?? null;
+    return lazy.AIWindowUI.findAiWindowHosting(
+      this.browsingContext.embedderElement
+    );
   }
 
   #handleFollowUpFromChild(data) {

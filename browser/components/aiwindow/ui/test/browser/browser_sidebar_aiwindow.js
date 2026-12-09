@@ -52,7 +52,7 @@ add_task(
       await SpecialPowers.spawn(sidebarBrowser, [], async () => {
         const aiWindow = content.document.querySelector("ai-window");
         const smartbar = await ContentTaskUtils.waitForCondition(
-          () => aiWindow.shadowRoot?.querySelector("#ai-window-smartbar"),
+          () => aiWindow.smartbar,
           "Wait for Smartbar to be rendered"
         );
         smartbar.inputField.blur();
@@ -80,9 +80,7 @@ add_task(
 
       await SpecialPowers.spawn(sidebarBrowser, [], async () => {
         const aiWindow = content.document.querySelector("ai-window");
-        const smartbar = aiWindow.shadowRoot.querySelector(
-          "#ai-window-smartbar"
-        );
+        const smartbar = aiWindow.smartbar;
         await ContentTaskUtils.waitForCondition(
           () => smartbar.contains(aiWindow.shadowRoot.activeElement),
           "Smartbar should be focused after re-opening the sidebar"

@@ -42,9 +42,7 @@ add_task(async function test_smartbar_renders_tabgroup_action() {
 
   await SpecialPowers.spawn(chatBrowser, [color], async groupColor => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
 
     const BUTTON_SELECTOR = '.urlbarView-action-btn[data-action^="tabgroup-"]';
     const results = smartbar.querySelector(".urlbarView-results");

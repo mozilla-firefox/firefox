@@ -804,7 +804,7 @@ async function openTabContextMenuAndClickTabByLabel(sidebarBrowser, label) {
       "Wait for ai-window"
     );
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar"
     );
     const contextButton = smartbar.querySelector("context-icon-button");
@@ -860,9 +860,9 @@ async function submitSmartbar(
       await ContentTaskUtils.waitForMutationCondition(
         aiWindow.shadowRoot,
         { childList: true, subtree: true },
-        () => aiWindow.shadowRoot.querySelector("#ai-window-smartbar")
+        () => aiWindow.smartbar
       );
-      const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+      const smartbar = aiWindow.smartbar;
       const inputCta = smartbar.querySelector("input-cta");
       if (!clickButton) {
         await ContentTaskUtils.waitForCondition(
@@ -941,9 +941,9 @@ async function stubLoadURL(browser, { captureURL = false } = {}) {
     await ContentTaskUtils.waitForMutationCondition(
       aiWindow.shadowRoot,
       { childList: true, subtree: true },
-      () => aiWindow.shadowRoot.querySelector("#ai-window-smartbar")
+      () => aiWindow.smartbar
     );
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = aiWindow.smartbar;
     if (capture) {
       content._stubLoadURLCalled = false;
       content._stubLoadedURL = null;
@@ -982,8 +982,8 @@ async function getStubLoadURLResult(browser) {
 async function stubOpenSERP(browser) {
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindow = content.document.querySelector("ai-window");
-    const smartbar = await ContentTaskUtils.waitForCondition(() =>
-      ContentTaskUtils.querySelectorDeep(aiWindow, "#ai-window-smartbar")
+    const smartbar = await ContentTaskUtils.waitForCondition(
+      () => aiWindow.smartbar
     );
     content._stubOpenSERPCalled = false;
     content._stubOpenSERPTerms = null;
@@ -1028,9 +1028,9 @@ async function assertSmartbarValue(browser, expectedValue, message) {
       await ContentTaskUtils.waitForMutationCondition(
         aiWindow.shadowRoot,
         { childList: true, subtree: true },
-        () => aiWindow.shadowRoot.querySelector("#ai-window-smartbar")
+        () => aiWindow.smartbar
       );
-      const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+      const smartbar = aiWindow.smartbar;
       Assert.equal(smartbar.value, val, msg);
     }
   );
@@ -1046,7 +1046,7 @@ async function typeInSmartbar(browser, text) {
   await SpecialPowers.spawn(browser, [text], async searchText => {
     const aiWindowElement = content.document.querySelector("ai-window");
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar to be rendered"
     );
     info("typeInSmartbar: smartbar found, calling focus()");
@@ -1087,7 +1087,7 @@ async function promiseSmartbarSuggestionsOpen(browser, openFn) {
   const opened = SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar to be rendered"
     );
     if (smartbar.view.isOpen) {
@@ -1112,7 +1112,7 @@ async function promiseSmartbarSuggestionsClose(browser) {
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar to be rendered"
     );
     if (!smartbar.view.isOpen) {
@@ -1174,7 +1174,7 @@ async function waitForPanelOpen(browser) {
   return SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar to be rendered"
     );
     const panelList = smartbar.querySelector("smartwindow-panel-list");
@@ -1200,7 +1200,7 @@ async function waitForMentionsOpen(browser) {
   return SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar to be rendered"
     );
     const panelList = smartbar.querySelector("smartwindow-panel-list");
@@ -1225,9 +1225,7 @@ async function waitForMentionsOpen(browser) {
 async function waitForMentionInserted(browser) {
   return SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const editor = smartbar.querySelector("moz-multiline-editor");
 
     await ContentTaskUtils.waitForMutationCondition(
@@ -1248,9 +1246,7 @@ async function waitForMentionInserted(browser) {
 async function selectFirstMentionPanelItem(browser) {
   await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const panelList = smartbar.querySelector("smartwindow-panel-list");
     const panel = panelList.shadowRoot.querySelector("panel-list");
     const firstItem = panel.querySelector(
@@ -1282,9 +1278,7 @@ async function insertInlineMention(browser) {
 async function getSmartbarContextChips(browser) {
   return SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const chipContainer = smartbar.querySelector(
       ".smartbar-context-chips-header"
     );
@@ -1325,9 +1319,7 @@ async function addTabsInNewGroup(win, urls, group) {
 async function switchSmartbarModel(browser, modelChoiceId) {
   return SpecialPowers.spawn(browser, [modelChoiceId], async choiceId => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const modelSelect = smartbar.querySelector("input-model-select");
     const triggerButton = modelSelect.shadowRoot.querySelector("moz-button");
     const panelList = modelSelect.shadowRoot.querySelector("panel-list");

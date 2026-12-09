@@ -27,9 +27,7 @@ add_task(async function test_arrow_to_ask_preserves_value() {
 
   await SpecialPowers.spawn(browser, [query], async expectedQuery => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
 
     const selectedType = () =>
       smartbar.querySelector(".urlbarView-row[selected]")?.getAttribute("type");
@@ -84,9 +82,7 @@ add_task(async function test_click_ask_row_picks_result() {
 
     await SpecialPowers.spawn(browser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.shadowRoot.querySelector(
-        "#ai-window-smartbar"
-      );
+      const smartbar = aiWindowElement.smartbar;
 
       const aiChatRow = smartbar.querySelector(
         '.urlbarView-row[type="ai_chat"]'
@@ -161,9 +157,7 @@ add_task(async function test_enter_non_heuristic_ask_row_picks_result() {
 
     await SpecialPowers.spawn(browser, [], async () => {
       const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = aiWindowElement.shadowRoot.querySelector(
-        "#ai-window-smartbar"
-      );
+      const smartbar = aiWindowElement.smartbar;
       const view = smartbar.querySelector(".urlbarView-results");
       const getSelectedResultType = () =>
         smartbar
@@ -229,10 +223,7 @@ add_task(async function test_blur_then_ask_button_still_asks() {
     );
 
     await SpecialPowers.spawn(browser, [], async () => {
-      content.document
-        .querySelector("ai-window")
-        .shadowRoot.querySelector("#ai-window-smartbar")
-        .inputField.blur();
+      content.document.querySelector("ai-window").smartbar.inputField.blur();
     });
     await promiseSmartbarSuggestionsClose(browser);
     await assertSmartbarValue(
@@ -276,10 +267,7 @@ add_task(async function test_blur_then_commit_still_asks() {
     );
 
     await SpecialPowers.spawn(browser, [], async () => {
-      content.document
-        .querySelector("ai-window")
-        .shadowRoot.querySelector("#ai-window-smartbar")
-        .inputField.blur();
+      content.document.querySelector("ai-window").smartbar.inputField.blur();
     });
     await promiseSmartbarSuggestionsClose(browser);
     await assertSmartbarValue(
@@ -289,9 +277,7 @@ add_task(async function test_blur_then_commit_still_asks() {
     );
 
     await SpecialPowers.spawn(browser, [], async () => {
-      const smartbar = content.document
-        .querySelector("ai-window")
-        .shadowRoot.querySelector("#ai-window-smartbar");
+      const smartbar = content.document.querySelector("ai-window").smartbar;
       EventUtils.synthesizeMouseAtCenter(smartbar.inputField, {}, content);
       await ContentTaskUtils.waitForCondition(
         () => smartbar.focused,
@@ -348,9 +334,7 @@ add_task(async function test_escape_then_commit_still_asks() {
       "Escape should not discard the query"
     );
     await SpecialPowers.spawn(browser, [], async () => {
-      const smartbar = content.document
-        .querySelector("ai-window")
-        .shadowRoot.querySelector("#ai-window-smartbar");
+      const smartbar = content.document.querySelector("ai-window").smartbar;
       Assert.equal(
         smartbar.selectionStart,
         smartbar.selectionEnd,
@@ -386,17 +370,12 @@ add_task(async function test_refocus_click_does_not_select_all() {
   );
 
   await SpecialPowers.spawn(browser, [], async () => {
-    content.document
-      .querySelector("ai-window")
-      .shadowRoot.querySelector("#ai-window-smartbar")
-      .inputField.blur();
+    content.document.querySelector("ai-window").smartbar.inputField.blur();
   });
   await promiseSmartbarSuggestionsClose(browser);
 
   await SpecialPowers.spawn(browser, [query.length], async length => {
-    const smartbar = content.document
-      .querySelector("ai-window")
-      .shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = content.document.querySelector("ai-window").smartbar;
     const y = smartbar.inputField.getBoundingClientRect().height / 2;
     EventUtils.synthesizeMouse(smartbar.inputField, 100, y, {}, content);
     await ContentTaskUtils.waitForMutationCondition(

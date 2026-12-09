@@ -148,9 +148,7 @@ describe("Smartbar agent command telemetry", () => {
     await waitForPanelItem(browser);
 
     await SpecialPowers.spawn(browser, [], async () => {
-      const smartbar = content.document
-        .querySelector("ai-window")
-        .shadowRoot.querySelector("#ai-window-smartbar");
+      const smartbar = content.document.querySelector("ai-window").smartbar;
       smartbar.inputField.focus();
       for (let i = 0; i < "/watch".length; i++) {
         EventUtils.synthesizeKey("KEY_Backspace", {}, content);

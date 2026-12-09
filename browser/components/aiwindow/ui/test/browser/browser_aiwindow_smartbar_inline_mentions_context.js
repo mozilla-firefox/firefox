@@ -88,9 +88,7 @@ add_task(async function test_select_covers_trailing_inline_mention() {
 
   const result = await SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const editor = smartbar.querySelector("moz-multiline-editor");
 
     editor.value = "hello";
@@ -224,9 +222,7 @@ add_task(async function test_inline_mention_passed_to_model_as_url() {
 async function getEditorInlineMentions(browser) {
   return SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const editor = smartbar.querySelector("moz-multiline-editor");
     return editor.getAllMentions();
   });

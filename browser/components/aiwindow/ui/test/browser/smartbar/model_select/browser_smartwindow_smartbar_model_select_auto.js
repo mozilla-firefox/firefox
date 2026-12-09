@@ -377,10 +377,7 @@ async function getModelSelectContents(browser) {
   return SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
     const modelSelect = await ContentTaskUtils.waitForCondition(
-      () =>
-        aiWindowElement.shadowRoot
-          .querySelector("#ai-window-smartbar")
-          ?.querySelector("input-model-select"),
+      () => aiWindowElement.smartbar?.querySelector("input-model-select"),
       "Wait for the model select"
     );
     await ContentTaskUtils.waitForCondition(

@@ -86,7 +86,7 @@ async function waitForPanelItem(browser, { click = false } = {}) {
   await SpecialPowers.spawn(browser, [click], async shouldClick => {
     const panel = content.document
       .querySelector("ai-window")
-      .shadowRoot.querySelector("#ai-window-smartbar smartwindow-panel-list")
+      .smartbar.querySelector("smartwindow-panel-list")
       .shadowRoot.querySelector("panel-list");
     const selector = "panel-item:not(.panel-section-header)";
     await ContentTaskUtils.waitForMutationCondition(
@@ -118,7 +118,7 @@ async function clickAddTabsButton(browser) {
   await SpecialPowers.spawn(browser, [], async () => {
     content.document
       .querySelector("ai-window")
-      .shadowRoot.querySelector("#ai-window-smartbar context-icon-button")
+      .smartbar.querySelector("context-icon-button")
       .shadowRoot.querySelector("moz-button")
       .click();
   });
@@ -134,7 +134,7 @@ async function openActionMenu(browser, pickIcon) {
   await SpecialPowers.spawn(browser, [pickIcon], async icon => {
     const inputCta = content.document
       .querySelector("ai-window")
-      .shadowRoot.querySelector("#ai-window-smartbar input-cta");
+      .smartbar.querySelector("input-cta");
     const mozButton = inputCta.shadowRoot.querySelector("moz-button");
     const chevronButton = await ContentTaskUtils.waitForCondition(
       () => mozButton.shadowRoot.querySelector("#chevron-button"),
@@ -182,7 +182,7 @@ async function getSmartbarContextChipLabels(browser, expectedUrl) {
       "Wait for ai-window to be rendered"
     );
     const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowElement.smartbar,
       "Wait for Smartbar to be rendered"
     );
     const chipContainer = await ContentTaskUtils.waitForCondition(

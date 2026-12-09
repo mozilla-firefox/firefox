@@ -61,7 +61,7 @@ async function enterChatActiveState(browser, mockEngineManager) {
       () => aiWindow.classList.contains("chat-active"),
       "Wait for chat-active class"
     );
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = aiWindow.smartbar;
     Assert.ok(
       smartbar._permanentlySuppressStartQuery,
       "smartbar queries should be permanently suppressed in chat-active state"
@@ -119,7 +119,7 @@ async function assertChatInputStaysChat(input) {
 
     const commitPromise = SpecialPowers.spawn(browser, [], async () => {
       const aiWindow = content.document.querySelector("ai-window");
-      const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+      const smartbar = aiWindow.smartbar;
       return new Promise(resolve => {
         smartbar.addEventListener(
           "smartbar-commit",
@@ -155,10 +155,7 @@ async function assertChatInputStaysChat(input) {
     // which would surface as an uncaught rejection.
     await SpecialPowers.spawn(browser, [], async () => {
       const aiWindow = content.document.querySelector("ai-window");
-      const inputCta = ContentTaskUtils.querySelectorDeep(
-        aiWindow,
-        "#ai-window-smartbar input-cta"
-      );
+      const inputCta = aiWindow.smartbar.querySelector("input-cta");
       await ContentTaskUtils.waitForCondition(
         () => inputCta.getAttribute("action") != "stop",
         "Smartbar should return to idle before teardown"

@@ -71,9 +71,7 @@ describe("Smartbar model select", () => {
         [FALLBACK_MODELS[DEFAULT_MODEL_CHOICE_ID].brandName.toLowerCase()],
         async iconName => {
           const aiWindowElement = content.document.querySelector("ai-window");
-          const smartbar = aiWindowElement.shadowRoot.querySelector(
-            "#ai-window-smartbar"
-          );
+          const smartbar = aiWindowElement.smartbar;
           const modelSelect = smartbar.querySelector("input-model-select");
           const triggerButton =
             modelSelect.shadowRoot.querySelector("moz-button");
@@ -624,9 +622,7 @@ async function openModelSelectTab() {
 async function getCheckedModelChoiceIds(browser) {
   return SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const modelSelect = smartbar.querySelector("input-model-select");
     const triggerButton = modelSelect.shadowRoot.querySelector("moz-button");
     const panelList = modelSelect.shadowRoot.querySelector("panel-list");
@@ -689,9 +685,7 @@ function getLastChatEngineOptions() {
 async function getCustomModelLabels(browser) {
   return SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const modelSelect = smartbar.querySelector("input-model-select");
     await ContentTaskUtils.waitForCondition(
       () => modelSelect.shadowRoot?.querySelector("moz-button"),
@@ -760,9 +754,7 @@ async function waitForSmartbarIdle(browser) {
 async function getSmartbarModelSelectData(browser) {
   return SpecialPowers.spawn(browser, [], async () => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const modelSelect = smartbar.querySelector("input-model-select");
 
     return {

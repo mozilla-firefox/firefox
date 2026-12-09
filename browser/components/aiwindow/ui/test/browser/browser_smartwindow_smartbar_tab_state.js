@@ -73,9 +73,7 @@ async function waitForSidebarAIWindow(win) {
  */
 async function waitForSmartbarCleared(browser) {
   await SpecialPowers.spawn(browser, [], async () => {
-    const smartbar = content.document
-      .querySelector("ai-window")
-      .shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = content.document.querySelector("ai-window").smartbar;
     await ContentTaskUtils.waitForCondition(
       () => smartbar.value === "",
       "Smartbar should be cleared after commit"
@@ -98,10 +96,10 @@ async function getSidebarInputValue(win) {
   return SpecialPowers.spawn(sidebarBrowser, [], async () => {
     const aiWindowEl = content.document.querySelector("ai-window");
     await ContentTaskUtils.waitForCondition(
-      () => aiWindowEl.shadowRoot?.querySelector("#ai-window-smartbar"),
+      () => aiWindowEl.smartbar,
       "Smartbar should be rendered"
     );
-    const smartbar = aiWindowEl.shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = aiWindowEl.smartbar;
     return smartbar?.value ?? "";
   });
 }
@@ -158,10 +156,8 @@ async function getSidebarContextChips(win) {
     return null;
   }
   const sidebarBrowser = win.document.getElementById(AIWindowUI.BROWSER_ID);
-  const smartbar = BrowserTestUtils.querySelectorDeep(
-    sidebarBrowser.contentDocument,
-    "#ai-window-smartbar"
-  );
+  const smartbar =
+    sidebarBrowser.contentDocument.querySelector("ai-window").smartbar;
   return smartbar.contextChips.map(c => c.url);
 }
 
@@ -266,10 +262,8 @@ describe("Smartbar tab state input tracking", () => {
     it("should not submit when re-selecting the current action from the dropdown", async () => {
       await typeInSmartbar(sidebarBrowser, "hello");
 
-      const smartbar = BrowserTestUtils.querySelectorDeep(
-        sidebarBrowser.contentDocument,
-        "#ai-window-smartbar"
-      );
+      const smartbar =
+        sidebarBrowser.contentDocument.querySelector("ai-window").smartbar;
       const panelItem = BrowserTestUtils.querySelectorDeep(
         sidebarBrowser.contentDocument,
         `panel-item[icon="chat"]`
@@ -433,10 +427,8 @@ describe("Smartbar tab state input tracking", () => {
     });
 
     it("should restore each tab's stored context chips on switch", async () => {
-      const smartbar = BrowserTestUtils.querySelectorDeep(
-        sidebarBrowser.contentDocument,
-        "#ai-window-smartbar"
-      );
+      const smartbar =
+        sidebarBrowser.contentDocument.querySelector("ai-window").smartbar;
       const tabBChip = {
         type: "tab",
         url: "https://example.com",
@@ -478,10 +470,8 @@ describe("Smartbar tab state input tracking", () => {
     });
 
     it("should restore a tab's stored context chips when the sidebar reopens", async () => {
-      const smartbar = BrowserTestUtils.querySelectorDeep(
-        sidebarBrowser.contentDocument,
-        "#ai-window-smartbar"
-      );
+      const smartbar =
+        sidebarBrowser.contentDocument.querySelector("ai-window").smartbar;
       const tabBChip = {
         type: "tab",
         url: "https://example.com",
@@ -506,10 +496,8 @@ describe("Smartbar tab state input tracking", () => {
     });
 
     it("should clear the context chips when smartbar is submitted, even after switching tabs", async () => {
-      const smartbar = BrowserTestUtils.querySelectorDeep(
-        sidebarBrowser.contentDocument,
-        "#ai-window-smartbar"
-      );
+      const smartbar =
+        sidebarBrowser.contentDocument.querySelector("ai-window").smartbar;
       const tabBChip = {
         type: "tab",
         url: "https://example.com",

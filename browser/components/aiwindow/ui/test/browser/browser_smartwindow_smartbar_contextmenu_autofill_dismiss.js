@@ -32,9 +32,7 @@ async function addAdaptiveHistoryEntry(url, input, useCount = 3) {
 async function triggerContextMenuCommand(browser, anonid) {
   await SpecialPowers.spawn(browser, [anonid], async itemAnonid => {
     const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
+    const smartbar = aiWindowElement.smartbar;
     const menupopup = content.EditContextMenu.popup;
 
     await ContentTaskUtils.waitForCondition(

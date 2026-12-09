@@ -19,9 +19,7 @@ const URL_THREE = "https://example.com/three";
 
 function addContextMentions(browser, mentions) {
   return SpecialPowers.spawn(browser, [mentions], async chips => {
-    const smartbar = content.document
-      .querySelector("ai-window")
-      .shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = content.document.querySelector("ai-window").smartbar;
     for (const chip of chips) {
       smartbar.addContextMention(chip);
     }
@@ -66,9 +64,7 @@ add_task(async function test_tab_group_context_mentions() {
       browser,
       [groupOneMention, groupTwoMention],
       async (chipOne, chipTwo) => {
-        const smartbar = content.document
-          .querySelector("ai-window")
-          .shadowRoot.querySelector("#ai-window-smartbar");
+        const smartbar = content.document.querySelector("ai-window").smartbar;
         smartbar.addContextMention(chipOne);
         smartbar.addContextMention(chipTwo);
         smartbar.addContextMention({ ...chipOne, label: "Added twice" });
@@ -249,9 +245,7 @@ add_task(async function test_expanded_tab_group_members() {
  */
 async function removeSmartbarContextChip(browser, label) {
   await SpecialPowers.spawn(browser, [label], async chipLabel => {
-    const smartbar = content.document
-      .querySelector("ai-window")
-      .shadowRoot.querySelector("#ai-window-smartbar");
+    const smartbar = content.document.querySelector("ai-window").smartbar;
     const container = smartbar.querySelector(".smartbar-context-chips-header");
     const chip = () =>
       [...container.shadowRoot.querySelectorAll("smartwindow-chip")].find(

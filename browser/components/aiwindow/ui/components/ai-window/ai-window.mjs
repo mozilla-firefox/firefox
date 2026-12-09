@@ -815,6 +815,11 @@ export class AIWindow extends MozLitElement {
     return this.#conversation;
   }
 
+  /** @returns {?SmartbarInput} The Smartbar, once it has been created. */
+  get smartbar() {
+    return this.#smartbar;
+  }
+
   /** Whether the next message sent from this chat would use memories. */
   get memoriesEnabled() {
     return this.#memoriesToggled ?? this.#memoriesIconShown;

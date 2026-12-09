@@ -49,10 +49,7 @@ const GROUPED_CHIPS_PAGE =
  */
 async function sendMessageWithChips(browser, mockEngineManager, count) {
   const chips = CHIPS.slice(0, count);
-  const smartbar = BrowserTestUtils.querySelectorDeep(
-    browser.contentDocument,
-    "#ai-window-smartbar"
-  );
+  const smartbar = browser.contentDocument.querySelector("ai-window").smartbar;
 
   for (const chip of chips) {
     smartbar.addContextMention({
@@ -205,10 +202,7 @@ add_task(async function test_grouped_chips_three_chips_group() {
  * @param {object[]} mentions - Context mentions to add
  */
 async function sendMessageWithMentions(browser, mockEngineManager, mentions) {
-  const smartbar = BrowserTestUtils.querySelectorDeep(
-    browser.contentDocument,
-    "#ai-window-smartbar"
-  );
+  const smartbar = browser.contentDocument.querySelector("ai-window").smartbar;
 
   for (const mention of mentions) {
     smartbar.addContextMention(mention);

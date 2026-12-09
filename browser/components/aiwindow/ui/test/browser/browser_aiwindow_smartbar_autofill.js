@@ -42,7 +42,7 @@ async function openWindowWithAutofill() {
     [PREFIX],
     async typedPrefix => {
       const aiWindow = content.document.querySelector("ai-window");
-      const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+      const smartbar = aiWindow.smartbar;
 
       await ContentTaskUtils.waitForCondition(
         () =>
@@ -75,7 +75,7 @@ add_task(async function test_autofill_suffix_reapply() {
     [autofilledValue, typedValue],
     async (autofilled, typed) => {
       const aiWindow = content.document.querySelector("ai-window");
-      const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+      const smartbar = aiWindow.smartbar;
 
       await ContentTaskUtils.waitForCondition(
         () =>

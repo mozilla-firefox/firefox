@@ -28,10 +28,6 @@ const SAMPLE_SITES = [
   { url: "https://example.org/", label: "Example Org" },
 ];
 
-function getAiWindow(browser) {
-  return browser.contentDocument?.querySelector("ai-window");
-}
-
 function getTopSiteTiles(aiWindow) {
   const el = aiWindow?.shadowRoot?.querySelector("smartwindow-topsites");
   if (!el) {
@@ -41,10 +37,7 @@ function getTopSiteTiles(aiWindow) {
 }
 
 async function getResolvedAiWindow(browser) {
-  const aiWindow = await TestUtils.waitForCondition(
-    () => getAiWindow(browser),
-    "ai-window element should connect"
-  );
+  const aiWindow = await AIWindowUI.waitForAiWindow(browser);
   // Let the natural starter flow settle so it cannot asynchronously flip
   // startersResolved out from under the assertions below.
   await TestUtils.waitForCondition(
@@ -251,10 +244,7 @@ add_task(async function test_topsites_revealed_in_background_tab() {
     bgTab = BrowserTestUtils.addTab(win.gBrowser, AIWINDOW_URL);
     await BrowserTestUtils.browserLoaded(bgTab.linkedBrowser);
 
-    const aiWindow = await TestUtils.waitForCondition(
-      () => getAiWindow(bgTab.linkedBrowser),
-      "background ai-window element should connect"
-    );
+    const aiWindow = await AIWindowUI.waitForAiWindow(bgTab.linkedBrowser);
 
     Assert.ok(
       bgTab.linkedBrowser.contentDocument.hidden,
