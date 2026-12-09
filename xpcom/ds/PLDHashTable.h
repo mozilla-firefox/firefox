@@ -318,8 +318,10 @@ class PLDHashTable {
     constexpr EntryStore() : mEntryStore(nullptr) {}
 
     ~EntryStore() {
-      free(mEntryStore);
-      mEntryStore = nullptr;
+      if (mEntryStore) {
+        free(mEntryStore);
+        mEntryStore = nullptr;
+      }
     }
 
     char* Get() const { return mEntryStore; }
