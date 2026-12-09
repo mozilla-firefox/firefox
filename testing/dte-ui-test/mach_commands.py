@@ -3,11 +3,14 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 # ---
 import traceback
+from contextlib import ExitStack
 from os import environ
 from pathlib import Path
 from shutil import copyfile
 
+import mozfile
 import mozinfo
+import mozinstall
 import yaml
 from mach.decorators import Command, CommandArgument
 
@@ -107,6 +110,62 @@ def move_tests(manifest: dict, condition: str, overwrite=False) -> list:
         copyfile(src_test, dst_test)
 
 
+def get_tests(manifest: dict, kwargs: dict) -> list:
+    base_conditions = "" if kwargs["allow_nonpass"] else "result=pass"
+
+    if conditions := kwargs.get("select"):
+        if base_conditions:
+            conditions = ",".join(base_conditions, conditions)
+    else:
+        conditions = base_conditions
+
+    if kwargs.get("select_splits"):
+        splits = kwargs["select_splits"].split(",")
+        selected = select_by_split(manifest, splits, conditions)
+        if not selected:
+            raise ValueError("All tests eliminated by command line arguments")
+        return [str(dte_root / test) for test in selected]
+    if kwargs.get("select"):
+        selected = select(manifest, conditions)
+        if not selected:
+            raise ValueError("All tests eliminated by command line arguments")
+        return [
+            str(dte_root / test) for test in selected if (dte_root / test).is_file()
+        ]
+    return []
+
+
+def install_executables(fx_install_dir=None):
+    fetches_dir = Path(environ["MOZ_FETCHES_DIR"])  # checked in build()
+    if fetches_dir:
+        suffix = ".exe" if mozinfo.os == "win" else ""
+        environ["GECKODRIVER_LOC"] = str(
+            (Path(fetches_dir) / f"geckodriver{suffix}").resolve(strict=True)
+        )
+        if mozinfo.os == "mac":
+            # Install dmg if in MacOS
+            if fx_install_dir is None:
+                raise ValueError(
+                    "Must have install dir for fetch-based MacOS Fx installs."
+                )
+            fx_dmg_loc = Path(fetches_dir) / "target.dmg"
+
+            try:
+                install_loc = Path(fx_install_dir) / "firefox"
+                binary = mozinstall.get_binary(install_loc, "firefox")
+            except mozinstall.InvalidBinary:
+                install_loc = mozinstall.install(
+                    fx_dmg_loc,
+                    Path(fx_install_dir) / "firefox",
+                )
+                binary = mozinstall.get_binary(install_loc, "firefox")
+        elif mozinfo.os == "linux":
+            binary = Path(fetches_dir) / "firefox" / "firefox"
+        elif mozinfo.os == "win":
+            binary = Path(fetches_dir) / "firefox" / "firefox.exe"
+        environ["BUILD_FX_LOC"] = str(binary)
+
+
 @Command(
     "dte-ui-test",
     category="testing",
@@ -156,22 +215,12 @@ def build(command_context, binary_path, **kwargs):
             return 1
 
     cmd = ["testing/dte-ui-test/"]
-    flags = ["-s", "-n", "auto"]
-    conditions = "" if kwargs["allow_nonpass"] else "result=pass"
+    flags = ["-s"] if environ.get("DTE_DEBUG") else ["-s", "-n", "auto"]
+    cmd = get_tests(manifest, kwargs) or cmd
 
-    if kwargs.get("select_splits"):
-        splits = kwargs["select_splits"].split(",")
-        selected = select_by_split(manifest, splits, conditions)
-        if not selected:
-            raise ValueError("All tests eliminated by command line arguments")
-        cmd = [str(dte_root / test) for test in selected]
-    if kwargs.get("select"):
-        if conditions:
-            conditions = ",".join([conditions, kwargs["select"]])
-        selected = select(manifest, conditions)
-        if not selected:
-            raise ValueError("All tests eliminated by command line arguments")
-        cmd = [str(dte_root / test) for test in selected if (dte_root / test).is_file()]
+    if kwargs.get("dry_run"):
+        print("pytest " + " ".join(cmd + flags))
+        return 0
 
     if kwargs.get("local") and binary_path is None:
         environ["LOCAL_FX"] = command_context.get_binary_path()
@@ -179,7 +228,11 @@ def build(command_context, binary_path, **kwargs):
     if binary_path is not None:
         environ["LOCAL_FX"] = binary_path
 
-    if kwargs.get("dry_run"):
-        print("pytest " + " ".join(cmd + flags))
-        return 0
-    return pytest.main(cmd + flags)
+    with ExitStack() as stack:
+        if environ.get("MOZ_FETCHES_DIR"):
+            if mozinfo.os == "mac":
+                install_executables(stack.enter_context(mozfile.TemporaryDirectory()))
+            else:
+                install_executables()
+
+        return pytest.main(cmd + flags)
