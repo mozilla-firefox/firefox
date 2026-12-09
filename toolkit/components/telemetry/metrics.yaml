@@ -919,7 +919,6 @@ usage:
       - usage-reporting
     description: |
       Tracks if Windows Backup is enabled and configured to back up applications.
-      False when the state cannot be detected, see `usage.windows_backup_error`.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1968600
     data_reviews:
@@ -928,26 +927,6 @@ usage:
       - technical
     notification_emails:
       - install-update@mozilla.com
-    expires: never
-  windows_backup_error:
-    type: string
-    lifetime: application
-    send_in_pings:
-      - usage-reporting
-    description: |
-      Why the Windows Backup state could not be detected. Only set when
-      detection fails. One of `key-missing` (the AppListBackup registry key
-      does not exist), `value-missing` (the IsBackupEnabledAndMSAAttached
-      value does not exist) or `read-failed` (reading the registry failed
-      or the value is not a number).
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1972245
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1972245
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - desktop-integrations@mozilla.com
     expires: never
   windows_user_profile_age_in_days:
     type: quantity

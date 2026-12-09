@@ -85,7 +85,24 @@ export var UsageReporting = {
             `${SLUG}: Unable to determine the age of the windows user profile: ${err}`
           );
         }
-        this._recordWindowsBackupState();
+        try {
+          let wrk = Cc["@mozilla.org/windows-registry-key;1"].createInstance(
+            Ci.nsIWindowsRegKey
+          );
+          wrk.open(
+            wrk.ROOT_KEY_CURRENT_USER,
+            "Software\\Microsoft\\Windows\\CurrentVersion\\AppListBackup",
+            wrk.ACCESS_ALL
+          );
+          Glean.usage.windowsBackupEnabled.set(
+            wrk.readIntValue("IsBackupEnabledAndMSAAttached") != 0
+          );
+          wrk.close();
+        } catch (err) {
+          this._log.info(
+            `${SLUG}: Unable to detect Windows Backup state: ${err}`
+          );
+        }
       }
       Glean.usage.appBuild.set(Services.appinfo.appBuildID);
       Glean.usage.appDisplayVersion.set(lazy.ClientEnvironmentBase.version);
@@ -100,48 +117,6 @@ export var UsageReporting = {
       Glean.usage.firstRunDate.set(usageFirstRunUs);
     })();
     return this._initPromise;
-  },
-
-  /**
-   * Records whether Windows Backup is enabled. When the state cannot be
-   * detected, the boolean is false and the reason is recorded.
-   */
-  _recordWindowsBackupState() {
-    let reason;
-    let parent;
-    let child;
-    try {
-      parent = Cc["@mozilla.org/windows-registry-key;1"].createInstance(
-        Ci.nsIWindowsRegKey
-      );
-      parent.open(
-        parent.ROOT_KEY_CURRENT_USER,
-        "Software\\Microsoft\\Windows\\CurrentVersion",
-        parent.ACCESS_READ
-      );
-      if (!parent.hasChild("AppListBackup")) {
-        reason = "key-missing";
-      } else {
-        child = parent.openChild("AppListBackup", parent.ACCESS_READ);
-        if (!child.hasValue("IsBackupEnabledAndMSAAttached")) {
-          reason = "value-missing";
-        } else {
-          Glean.usage.windowsBackupEnabled.set(
-            child.readIntValue("IsBackupEnabledAndMSAAttached") != 0
-          );
-        }
-      }
-    } catch (e) {
-      reason = "read-failed";
-      this._log.info(`Unable to detect Windows Backup state: ${e}`);
-    } finally {
-      child?.close();
-      parent?.close();
-    }
-    if (reason) {
-      Glean.usage.windowsBackupEnabled.set(false);
-      Glean.usage.windowsBackupError.set(reason);
-    }
   },
 
   /**
