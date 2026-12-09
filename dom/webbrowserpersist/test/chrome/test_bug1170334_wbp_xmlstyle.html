@@ -1,31 +1,23 @@
 <!DOCTYPE HTML>
 <html>
 <!--
-https://bugzilla.mozilla.org/show_bug.cgi?id=1192654
+https://bugzilla.mozilla.org/show_bug.cgi?id=1170334
 -->
 <head>
-  <title>Test for Bug 1192654 (nsWebBrowser vs. nonpersistable subdocuments)</title>
+  <title>Test for Bug 1170334 (nsWebBrowserPersist vs. XML stylesheets)</title>
   <script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"></script>
   <link rel="stylesheet" type="text/css" href="chrome://mochikit/content/tests/SimpleTest/test.css" />
 </head>
 <body>
-<a target="_blank" href="https://bugzilla.mozilla.org/show_bug.cgi?id=1192654">Mozilla Bug 1192654</a>
+<a target="_blank" href="https://bugzilla.mozilla.org/show_bug.cgi?id=1170334">Mozilla Bug 1170334</a>
 <p id="display"></p>
 <pre id="results"></pre>
 <div id="content">
-  <!-- The outer iframe uses a data URI for simplicity; this would
-       also work if it were loaded from a support file by relative
-       URI.  The inner iframe (the one nsWebBrowserPersist traverses)
-       uses a data URI because data: is a non-persistable scheme and
-       thus triggers the bug.
-    -->
-  <iframe src="data:text/html,<iframe%20src=%22data:text/plain,Example%22>"
-	  id="iframe"></iframe>
+  <iframe src="bug1170334_iframe.xml" id="iframe"></iframe>
 </div>
 <pre id="test">
 <script class="testbody" type="text/javascript">
-const nameStem = "test_bug1192654_" + Date.now();
-const { Ci, Cc, Cu, Cr } = SpecialPowers;
+const nameStem = "test_bug1170334_" + Date.now();
 let iframe = document.getElementById("iframe");
 
 SimpleTest.waitForExplicitFinish();
@@ -42,25 +34,32 @@ iframe.onload = function iframe_onload1() {
   let tmpDir = tmp.clone();
   tmpDir.append(nameStem + "_files");
 
+  // When the document in the iframe is saved, try to load the result.
   wbp.progressListener = {
     onProgressChange() {},
     onLocationChange() {},
     onStatusChange() {},
     onSecurityChange() {},
     onContentBlockingEvent() {},
-    onStateChange: wbp_stateChange,
+    onStateChange: function wbp_stateChange(_wbp, _req, state, status) {
+      if ((state & Ci.nsIWebProgressListener.STATE_STOP) == 0) {
+        return;
+      }
+      is(status, Cr.NS_OK, "nsWebBrowserPersist status");
+      iframe.onload = function iframe_onload2() {
+        let elem = iframe.contentDocument.documentElement;
+        is(elem && elem.tagName, "thing", "document element tag");
+        if (elem && elem.tagName == "parsererror") {
+          ok(false, "Parser error: " + elem.textContent);
+        }
+
+        cleanUp();
+        SimpleTest.finish();
+      };
+      iframe.src = SpecialPowers.Services.io.newFileURI(tmpFile).spec;
+    },
   };
-  SimpleTest.registerCleanupFunction(cleanUp);
-
   wbp.saveDocument(doc, tmpFile, tmpDir, null, 0, 0);
-
-  function wbp_stateChange(_wbp, _req, state, status) {
-    if ((state & Ci.nsIWebProgressListener.STATE_STOP) == 0) {
-      return;
-    }
-    is(status, Cr.NS_OK, "nsWebBrowserPersist status");
-    SimpleTest.finish();
-  }
 
   function cleanUp() {
     if (tmpFile.exists()) {

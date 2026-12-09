@@ -3,5 +3,3 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 MOCHITEST_MANIFESTS += ["mochitest.toml"]
-MOCHITEST_CHROME_MANIFESTS += ["chrome.toml"]
-BROWSER_CHROME_MANIFESTS += ["browser.toml"]

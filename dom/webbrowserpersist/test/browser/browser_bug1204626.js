@@ -1,9 +1,9 @@
 /* eslint-disable mozilla/no-arbitrary-setTimeout */
 "use strict";
 const contentBase =
-  "https://example.com/browser/toolkit/components/windowcreator/test/";
+  "https://example.com/browser/dom/webbrowserpersist/test/browser/";
 const chromeBase =
-  "chrome://mochitests/content/browser/toolkit/components/windowcreator/test/";
+  "chrome://mochitests/content/browser/dom/webbrowserpersist/test/browser/";
 const testPageURL = contentBase + "bug1204626_doc0.html";
 
 function one_test(delay, continuation) {

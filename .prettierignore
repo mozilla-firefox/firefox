@@ -973,7 +973,6 @@ toolkit/components/url-classifier/tests/mochitest/sandboxed.html
 toolkit/components/url-classifier/tests/mochitest/test_classifier.html
 toolkit/components/url-classifier/tests/mochitest/test_classifier_worker.html
 toolkit/components/url-classifier/tests/mochitest/trackerFrame.html
-toolkit/components/windowcreator/test/file_form_state.html
 toolkit/components/windowcreator/test/test_window_open_position_constraint.html
 toolkit/components/windowcreator/test/test_window_open_units.html
 toolkit/components/windowwatcher/test/file_storage_copied.html

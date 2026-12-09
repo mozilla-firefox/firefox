@@ -54,3 +54,6 @@ SOURCE_HEADERS += [
     "WebBrowserPersistSerializeChild.h",
     "WebBrowserPersistSerializeParent.h",
 ]
+
+MOCHITEST_CHROME_MANIFESTS += ["test/chrome/chrome.toml"]
+BROWSER_CHROME_MANIFESTS += ["test/browser/browser.toml"]
