@@ -79,6 +79,114 @@ function isEmptyObject(obj) {
   return true;
 }
 
+const EXTENSION_SETTINGS_ID_PATTERN = "^(?!\\*$).*$";
+
+const EXTENSION_LIST_POLICIES = [
+  "ExtensionInstallAllowlist",
+  "ExtensionInstallBlocklist",
+  "ExtensionInstallForcelist",
+];
+
+// Chrome's extension list policies are all subsets of ExtensionSettings, so we
+// turn them into ExtensionSettings rather than implement them separately.
+// Chrome parses them in this order and parses ExtensionSettings last, so a
+// configured ExtensionSettings wins per property.
+//
+// Everything here has already been validated, and the result is applied
+// without being validated again, so entries synthesized from the forcelist
+// are put through the ExtensionSettings subschema to pick up its checks and
+// hydration.
+function mergeExtensionListPolicies(
+  parsedPolicies,
+  extensionSettingsSchema,
+  reportError
+) {
+  // The subschema a configured per-extension entry is held to, keyed in
+  // policies-schema.json by the pattern matching every id but "*", which
+  // has its own narrower schema. Nothing here writes to "*".
+  let perIdSchema =
+    extensionSettingsSchema.patternProperties?.[EXTENSION_SETTINGS_ID_PATTERN];
+  let settings = {};
+  let update = (id, values) => {
+    settings[id] = { ...settings[id], ...values };
+  };
+  let entries = policyName => parsedPolicies[policyName] ?? [];
+
+  for (let id of entries("ExtensionInstallAllowlist")) {
+    if (id != "*") {
+      update(id, { installation_mode: "allowed" });
+    }
+  }
+  for (let id of entries("ExtensionInstallBlocklist")) {
+    update(id, { installation_mode: "blocked" });
+  }
+  for (let entry of entries("ExtensionInstallForcelist")) {
+    // Chrome's format is "<id>;<update_url>". Firefox can install from either
+    // an XPI (install_url) or an update manifest (update_url), so route the URL
+    // based on what it points at. Without a URL, the extension comes from AMO.
+    let separator = entry.indexOf(";");
+    let id = (separator == -1 ? entry : entry.slice(0, separator)).trim();
+    let url = (separator == -1 ? "" : entry.slice(separator + 1)).trim();
+    if (!id || id == "*") {
+      continue;
+    }
+    let values = { installation_mode: "force_installed" };
+    if (url) {
+      if (isXPI(url) && !URL.canParse(url)) {
+        // Reported here rather than left to the schema, which would name
+        // update_url and send the admin looking at the wrong field.
+        reportError(
+          "ExtensionInstallForcelist",
+          `Ignoring "${entry}": "${url}" is not a valid URL.`
+        );
+        continue;
+      }
+      // install_url is an unvalidated string, so a URL only goes there
+      // once it parses. Everything else goes to update_url, which the
+      // schema checks.
+      values[isXPI(url) ? "install_url" : "update_url"] = url;
+    }
+    // Held to the same subschema as a configured entry, so update_url gets
+    // the schema's checks and hydration instead of a looser second copy of
+    // them here. A bad entry is dropped rather than falling back to AMO,
+    // which would install whatever is published under this ID.
+    let { valid, parsedValue, error } = lazy.PolicySchemaValidator.validate(
+      values,
+      perIdSchema,
+      {
+        allowAdditionalProperties: true,
+        policyName: "ExtensionInstallForcelist",
+      }
+    );
+    if (!valid) {
+      reportError(
+        "ExtensionInstallForcelist",
+        `Ignoring "${entry}": ${error.message}`
+      );
+      continue;
+    }
+    update(id, parsedValue);
+  }
+
+  for (let [id, values] of Object.entries(
+    parsedPolicies.ExtensionSettings ?? {}
+  )) {
+    // install_url and update_url both name where the extension comes
+    // from, and install_url is consulted first, so a configured entry
+    // naming either one replaces both.
+    if (settings[id] && (values.install_url || values.update_url)) {
+      delete settings[id].install_url;
+      delete settings[id].update_url;
+    }
+    update(id, values);
+  }
+  return settings;
+}
+
+function isXPI(url) {
+  return (URL.parse(url)?.pathname ?? url).toLowerCase().endsWith(".xpi");
+}
+
 export function EnterprisePoliciesManager() {
   // Promises of the async policy callbacks run so far.
   this._pendingCallbacks = [];
@@ -208,6 +316,12 @@ EnterprisePoliciesManager.prototype = {
       "resource:///modules/policies/schema.sys.mjs"
     );
 
+    // ExtensionSettings is what actually applies the extension list policies,
+    // so hold its callbacks back until the merged value is ready.
+    let mergeExtensionLists = EXTENSION_LIST_POLICIES.some(
+      policyName => policyName in unparsedPolicies
+    );
+
     for (let policyName of Object.keys(unparsedPolicies)) {
       let policySchema = schema.properties[policyName];
       let policyParameters = unparsedPolicies[policyName];
@@ -260,19 +374,29 @@ EnterprisePoliciesManager.prototype = {
       this._parsedPolicies[policyName] = parsedParameters;
       lazy.PolicyFailures.clear(policyName);
 
-      for (let timing of Object.keys(this._callbacks)) {
-        let policyCallback = policyImpl[timing];
-        if (policyCallback) {
-          this._schedulePolicyCallback(
-            timing,
-            policyName,
-            policyCallback.bind(
-              policyImpl,
-              this /* the EnterprisePoliciesManager */,
-              parsedParameters
-            )
-          );
-        }
+      if (mergeExtensionLists && policyName == "ExtensionSettings") {
+        continue;
+      }
+
+      this._schedulePolicy(policyName, policyImpl, parsedParameters);
+    }
+
+    // Applied but deliberately not recorded in _parsedPolicies, so
+    // about:policies keeps showing only what was configured.
+    let extensionSettingsImpl = lazy.Policies.ExtensionSettings;
+    if (mergeExtensionLists && extensionSettingsImpl) {
+      let settings = mergeExtensionListPolicies(
+        this._parsedPolicies,
+        schema.properties.ExtensionSettings,
+        (name, message) => this._reportPolicyError(name, message)
+      );
+      // Nothing survived validation, so leave ExtensionSettings unapplied.
+      if (Object.keys(settings).length) {
+        this._schedulePolicy(
+          "ExtensionSettings",
+          extensionSettingsImpl,
+          settings
+        );
       }
     }
 
@@ -320,6 +444,24 @@ EnterprisePoliciesManager.prototype = {
     // The content of the tabs themselves have not necessarily
     // finished loading.
     onAllWindowsRestored: [],
+  },
+
+  // Schedules every timing callback a policy implements.
+  _schedulePolicy(policyName, policyImpl, parameters) {
+    for (let timing of Object.keys(this._callbacks)) {
+      let policyCallback = policyImpl[timing];
+      if (policyCallback) {
+        this._schedulePolicyCallback(
+          timing,
+          policyName,
+          policyCallback.bind(
+            policyImpl,
+            this /* the EnterprisePoliciesManager */,
+            parameters
+          )
+        );
+      }
+    }
   },
 
   _schedulePolicyCallback(timing, policyName, callback) {
