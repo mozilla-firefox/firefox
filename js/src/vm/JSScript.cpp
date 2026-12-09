@@ -2470,24 +2470,42 @@ bool SharedImmutableScriptData::shareScriptData(
   return true;
 }
 
-static void SweepScriptDataTable(SharedImmutableScriptDataTable& table) {
+using ScriptDataVector =
+    Vector<SharedImmutableScriptData*, 8, SystemAllocPolicy>;
+
+static void SweepScriptDataTable(SharedImmutableScriptDataTable& table,
+                                 ScriptDataVector* toRelease) {
   // Entries are removed from the table when their reference count is one,
   // i.e. when the only reference to them is from the table entry.
+  //
+  // If |toRelease| is non-null, removed entries are appended to it instead of
+  // being released immediately.
 
   for (auto iter = table.modIter(); !iter.done(); iter.next()) {
     SharedImmutableScriptData* sharedData = iter.get();
     if (sharedData->refCount() == 1) {
-      sharedData->Release();
+      if (!toRelease || !toRelease->append(sharedData)) {
+        sharedData->Release();
+      }
       iter.remove();
     }
   }
 }
 
 void js::SweepScriptData(JSRuntime* rt) {
-  SweepScriptDataTable(rt->scriptDataTableHolder().getWithoutLock());
+  SweepScriptDataTable(rt->scriptDataTableHolder().getWithoutLock(),
+                       /* toRelease = */ nullptr);
 
-  AutoLockGlobalScriptData lock;
-  SweepScriptDataTable(js::globalSharedScriptDataTableHolder.get(lock));
+  // Release entries removed from the global table after unlocking.
+  ScriptDataVector toRelease;
+  {
+    AutoLockGlobalScriptData lock;
+    SweepScriptDataTable(js::globalSharedScriptDataTableHolder.get(lock),
+                         &toRelease);
+  }
+  for (SharedImmutableScriptData* sharedData : toRelease) {
+    sharedData->Release();
+  }
 }
 
 inline size_t PrivateScriptData::allocationSize() const { return endOffset(); }
