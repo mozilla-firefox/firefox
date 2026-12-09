@@ -4,13 +4,16 @@
 
 import json
 import math
+from collections import defaultdict
 from datetime import datetime
 from time import mktime
 
 import pytest
 from mozunit import main
-from taskgraph.optimize.base import registry
+from taskgraph.graph import Graph
+from taskgraph.optimize.base import OptimizationStrategy, registry
 from taskgraph.task import Task
+from taskgraph.taskgraph import TaskGraph
 from taskgraph.util.copy import deepcopy
 from taskgraph.util.python_path import find_object
 from taskgraph.util.yaml import load_yaml
@@ -23,6 +26,7 @@ from gecko_taskgraph.optimize.bugbug import (
     BugBugPushSchedules,
     DisperseGroups,
     SkipUnlessDebug,
+    _fallback_cost,
     merge_bugbug_replies,
 )
 from gecko_taskgraph.optimize.docs import SkipUnlessSphinxJs
@@ -34,6 +38,7 @@ from gecko_taskgraph.optimize.perf_batching import (
     SkipUnlessTimeSinceLastBatch,
 )
 from gecko_taskgraph.optimize.strategies import SkipUnlessMissing, SkipUnlessSchedules
+from gecko_taskgraph.util import chunking
 from gecko_taskgraph.util.backstop import BACKSTOP_PUSH_INTERVAL
 from gecko_taskgraph.util.bugbug import (
     BUGBUG_BASE_URL,
@@ -432,6 +437,362 @@ def test_bugbug_max_groups_and_tasks(responses, params):
         "task-4-label",
         "task-6-label",
         "task-7-label",
+    ]
+
+
+# Tasks used by the tests of the fallback of the configuration selection.
+# Browser-chrome tasks (BC_*) run a/browser.toml, plain mochitest tasks run
+# c/mochitest.toml and web-platform-tests tasks (WPT_*) run the /dom/foo group.
+BC_LINUX_X11_OPT = "test-linux2404-64/opt-mochitest-browser-chrome-1"
+BC_LINUX_X11_DEBUG = "test-linux2404-64/debug-mochitest-browser-chrome-1"
+BC_LINUX_WAYLAND_OPT = "test-linux2404-64-wayland/opt-mochitest-browser-chrome-1"
+BC_WINDOWS_OPT = "test-windows11-64-24h2/opt-mochitest-browser-chrome-1"
+BC_MAC_OPT = "test-macosx1500-aarch64/opt-mochitest-browser-chrome-1"
+PLAIN_LINUX_OPT = "test-linux2404-64/opt-mochitest-plain-1"
+PLAIN_GPU_LINUX_OPT = "test-linux2404-64/opt-mochitest-plain-gpu-1"
+WPT_LINUX_OPT = "test-linux2404-64/opt-web-platform-tests-1"
+WPT_WINDOWS_OPT = "test-windows11-64-24h2/opt-web-platform-tests-1"
+
+
+def _config_selection_task(
+    label,
+    os_name,
+    os_version,
+    build_type,
+    suite="mochitest-browser-chrome",
+    manifests=("a/browser.toml",),
+    **platform,
+):
+    return {
+        "label": label,
+        "attributes": {
+            "test_manifests": list(manifests),
+            "unittest_suite": suite,
+        },
+        "task": {
+            "extra": {
+                "test-setting": {
+                    "platform": {
+                        "arch": "x86_64",
+                        "os": {"name": os_name, "version": os_version},
+                        **platform,
+                    },
+                    "build": {"type": build_type},
+                    "runtime": {},
+                }
+            },
+            "payload": {"env": {}},
+        },
+    }
+
+
+config_selection_tasks = list(
+    generate_tasks(
+        _config_selection_task(BC_LINUX_X11_OPT, "linux", "2404", "opt", display="x11"),
+        _config_selection_task(
+            BC_LINUX_X11_DEBUG, "linux", "2404", "debug", display="x11"
+        ),
+        _config_selection_task(
+            BC_LINUX_WAYLAND_OPT, "linux", "2404", "opt", display="wayland"
+        ),
+        _config_selection_task(BC_WINDOWS_OPT, "windows", "11", "opt"),
+        _config_selection_task(BC_MAC_OPT, "macosx", "1500", "opt", arch="aarch64"),
+        _config_selection_task(
+            PLAIN_LINUX_OPT,
+            "linux",
+            "2404",
+            "opt",
+            suite="mochitest-plain",
+            manifests=["c/mochitest.toml"],
+            display="x11",
+        ),
+        _config_selection_task(
+            PLAIN_GPU_LINUX_OPT,
+            "linux",
+            "2404",
+            "opt",
+            suite="mochitest-plain-gpu",
+            manifests=["c/mochitest.toml"],
+            display="x11",
+        ),
+        _config_selection_task(
+            WPT_LINUX_OPT,
+            "linux",
+            "2404",
+            "opt",
+            suite="web-platform-tests",
+            manifests=["/dom/foo"],
+            display="x11",
+        ),
+        _config_selection_task(
+            WPT_WINDOWS_OPT,
+            "windows",
+            "11",
+            "opt",
+            suite="web-platform-tests",
+            manifests=["/dom/foo"],
+        ),
+    )
+)
+
+# Only BC_LINUX_WAYLAND_OPT and BC_MAC_OPT run the tests with this annotation.
+WAYLAND_AND_MAC_ONLY = {
+    "skip-if": "debug\nos == 'linux' && display == 'x11'\nos == 'win'"
+}
+
+
+def _test(path, manifest, **annotations):
+    return {
+        "name": path,
+        "srcdir_relpath": path,
+        "manifest_relpath": manifest,
+        **annotations,
+    }
+
+
+# The tests run by each suite, as returned by DefaultLoader.get_tests.
+config_selection_tests = {
+    "mochitest-browser-chrome": [
+        _test("a/browser_runs_everywhere.js", "a/browser.toml"),
+        _test(
+            "a/browser_wayland_and_mac_only.js",
+            "a/browser.toml",
+            **WAYLAND_AND_MAC_ONLY,
+        ),
+        _test(
+            "a/browser_skipped_everywhere.js", "a/browser.toml", **{"skip-if": "true"}
+        ),
+        # A test listed in a/browser.toml from outside of its directory.
+        _test(
+            "shared/browser_wayland_and_mac_only.js",
+            "a/browser.toml",
+            **WAYLAND_AND_MAC_ONLY,
+        ),
+    ],
+    # c/mochitest.toml contains tests run by different suites.
+    "mochitest-plain": [_test("c/test_plain.html", "c/mochitest.toml")],
+    "mochitest-plain-gpu": [
+        _test("c/test_gpu.html", "c/mochitest.toml", subsuite="gpu"),
+    ],
+    "web-platform-tests": [
+        {
+            "name": "/dom/foo/test.html",
+            "srcdir_relpath": "testing/web-platform/tests/dom/foo/test.html",
+            "manifest": "/dom/foo",
+            "manifest_relpath": "testing/web-platform/tests/dom/foo",
+        }
+    ],
+}
+
+
+class FakeLoader:
+    def get_tests(self, suite):
+        return config_selection_tests.get(suite, [])
+
+
+@pytest.fixture
+def config_selection_metadata(monkeypatch):
+    # Like the real tests metadata, it doesn't contain web-platform-tests.
+    tests_by_path = defaultdict(list)
+    for suite, tests in config_selection_tests.items():
+        if suite != "web-platform-tests":
+            for test in tests:
+                tests_by_path[test["srcdir_relpath"]].append(test)
+
+    monkeypatch.setattr(chunking.resolver, "_tests_by_path", tests_by_path)
+    monkeypatch.setattr(
+        chunking, "get_manifest_loader", lambda name, params: FakeLoader()
+    )
+
+
+# The configurations bugbug selects for each group, unless a test case overrides
+# them. Each matches the Linux x11 opt task of the group, so BC_LINUX_X11_OPT is
+# the only selected task running a/browser.toml.
+DEFAULT_CONFIG_GROUPS = {
+    "a/browser.toml": ["test-linux2404-64/opt-mochitest-browser-chrome"],
+    "c/mochitest.toml": ["test-linux2404-64/opt-mochitest-plain"],
+    "/dom/foo": ["test-linux2404-64/opt-web-platform-tests"],
+}
+
+
+def _add_config_selection_response(responses, params, config_groups):
+    responses.add(
+        responses.GET,
+        BUGBUG_BASE_URL + "/push/{branch}/{head_rev}/schedules".format(**params),
+        json={
+            "groups": {g: 0.9 for g in config_groups},
+            "config_groups": config_groups,
+        },
+        status=200,
+    )
+
+
+def _config_selection_graph():
+    return TaskGraph(
+        {t.label: t for t in config_selection_tasks},
+        Graph(frozenset(t.label for t in config_selection_tasks), frozenset()),
+    )
+
+
+@pytest.mark.parametrize(
+    "files_changed,config_groups,fallback",
+    [
+        pytest.param(
+            ["a/browser_wayland_and_mac_only.js"],
+            {},
+            # The cheapest of the configurations running the test.
+            [BC_LINUX_WAYLAND_OPT],
+            id="modified test skipped on the selected config",
+        ),
+        pytest.param(
+            ["a/browser_wayland_and_mac_only.js"],
+            {
+                "a/browser.toml": [
+                    "test-macosx1500-aarch64/opt-mochitest-browser-chrome"
+                ]
+            },
+            [],
+            id="modified test run on the selected config",
+        ),
+        pytest.param(
+            ["a/browser_runs_everywhere.js", "a/browser_wayland_and_mac_only.js"],
+            {},
+            [],
+            id="one of the modified tests run on the selected config",
+        ),
+        pytest.param(
+            ["a/head.js"],
+            {},
+            [],
+            id="no test of the manifest modified",
+        ),
+        pytest.param(
+            ["a/browser_skipped_everywhere.js"],
+            {},
+            [],
+            id="modified test skipped everywhere",
+        ),
+        pytest.param(
+            ["a/browser_wayland_and_mac_only.js"],
+            {"a/browser.toml": ["test-unknown/opt-mochitest-browser-chrome"]},
+            [BC_LINUX_WAYLAND_OPT],
+            id="selected config matching no task",
+        ),
+        pytest.param(
+            ["shared/browser_wayland_and_mac_only.js"],
+            {},
+            [BC_LINUX_WAYLAND_OPT],
+            id="modified test outside of the manifest directory",
+        ),
+        pytest.param(
+            ["c/test_gpu.html"],
+            {},
+            [PLAIN_GPU_LINUX_OPT],
+            id="modified test of a subsuite the selected config doesn't run",
+        ),
+        pytest.param(
+            ["c/test_plain.html"],
+            {},
+            [],
+            id="modified test of the subsuite the selected config runs",
+        ),
+        pytest.param(
+            ["testing/web-platform/tests/dom/foo/test.html"],
+            {"/dom/foo": ["test-unknown/opt-web-platform-tests"]},
+            [WPT_LINUX_OPT],
+            id="modified web-platform-test, selected config matching no task",
+        ),
+    ],
+)
+def test_bugbug_select_configs_fallback(
+    config_selection_metadata,
+    responses,
+    params,
+    files_changed,
+    config_groups,
+    fallback,
+):
+    """Check the tasks kept, besides the ones matching the configurations
+    selected by bugbug, so that a task runs the modified tests."""
+    params["files_changed"] = files_changed
+    _add_config_selection_response(
+        responses, params, {**DEFAULT_CONFIG_GROUPS, **config_groups}
+    )
+
+    graph = _config_selection_graph()
+    labels = list(graph.tasks)
+    args = {label: {} for label in labels}
+    opt = BugBugPushSchedules(0.1, False, True, None, 1, True)
+    removed_by_config = OptimizationStrategy.should_remove_tasks(
+        opt, graph, labels, params, args
+    )
+    removed = opt.should_remove_tasks(graph, labels, params, args)
+
+    assert removed <= removed_by_config
+    assert sorted(removed_by_config - removed) == sorted(fallback)
+    for label in fallback:
+        assert args[label]
+
+
+def test_bugbug_select_configs_fallback_failure(
+    config_selection_metadata, monkeypatch, responses, params
+):
+    def raise_error(*args, **kwargs):
+        raise KeyError("test-setting")
+
+    monkeypatch.setattr(chunking, "guess_mozinfo_from_task", raise_error)
+    params["files_changed"] = ["a/browser_wayland_and_mac_only.js"]
+    _add_config_selection_response(responses, params, DEFAULT_CONFIG_GROUPS)
+
+    graph = _config_selection_graph()
+    labels = list(graph.tasks)
+    args = {label: {} for label in labels}
+    opt = BugBugPushSchedules(0.1, False, True, None, 1, True)
+
+    assert opt.should_remove_tasks(
+        graph, labels, params, args
+    ) == OptimizationStrategy.should_remove_tasks(opt, graph, labels, params, args)
+
+
+def test_bugbug_select_configs_fallback_cost():
+    def task(label, os, opt=True, tier=1, provisioner="gecko-t", variant=None):
+        return (
+            {
+                "label": label,
+                "attributes": {"unittest_variant": variant},
+                "task": {
+                    "provisionerId": provisioner,
+                    "extra": {"treeherder": {"tier": tier}},
+                },
+            },
+            {"os": os, "opt": opt},
+        )
+
+    tasks = [
+        task("mac-opt", "mac", provisioner="releng-hardware"),
+        task("linux-opt-tier2", "linux", tier=2),
+        task("android-hw-opt", "android", provisioner="proj-autophone"),
+        task("linux-debug", "linux", opt=False),
+        task("android-opt", "android"),
+        task("windows-opt", "win"),
+        task("linux-opt-variant", "linux", variant="headless"),
+        task("linux-opt", "linux"),
+    ]
+    mozinfos = {definition["label"]: mozinfo for definition, mozinfo in tasks}
+    ranked = sorted(
+        generate_tasks(*(definition for definition, _ in tasks)),
+        key=lambda t: _fallback_cost(t, mozinfos[t.label]),
+    )
+
+    assert [t.label for t in ranked] == [
+        "linux-opt",
+        "linux-opt-variant",
+        "windows-opt",
+        "android-opt",
+        "linux-debug",
+        "android-hw-opt",
+        "mac-opt",
+        "linux-opt-tier2",
     ]
 
 
