@@ -70,6 +70,7 @@ marionette-unittest:
     test-manifest-loader: null  # don't load in taskgraph
     mozharness:
         extra-options:
+            - --marionette-address=localhost:0
             - --subsuite=marionette-unittest
             - --test-manifest=unit/unit-tests.toml
 

@@ -286,6 +286,13 @@ class BaseMarionetteArguments(ArgumentParser):
             "--address", help="host:port of running Gecko instance to connect to"
         )
         self.add_argument(
+            "--port",
+            help="Port for the launched Gecko instance to listen on. Use 0 for a "
+            "system allocated port. Defaults to 2828. Ignored if --address is given.",
+            default=2828,
+            type=int,
+        )
+        self.add_argument(
             "--emulator",
             action="store_true",
             help="If no --address is given, then the harness will launch an "
@@ -625,6 +632,7 @@ class BaseMarionetteTestRunner:
     def __init__(
         self,
         address=None,
+        port=2828,
         app=None,
         app_args=None,
         debugger=None,
@@ -666,6 +674,7 @@ class BaseMarionetteTestRunner:
         self.extra_kwargs = kwargs
         self.test_kwargs = deepcopy(kwargs)
         self.address = address
+        self.port = port
         self.app = app
         self.app_args = app_args or []
         self.debugger = debugger
@@ -862,7 +871,7 @@ class BaseMarionetteTestRunner:
                 )
             kwargs.update({
                 "host": "127.0.0.1",
-                "port": 2828,
+                "port": self.port,
                 "app": self.app,
                 "app_args": self.app_args,
                 "debugger_info": debugger_info,

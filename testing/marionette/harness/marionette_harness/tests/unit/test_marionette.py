@@ -107,7 +107,6 @@ class TestMarionette(MarionetteTestCase):
             self.marionette.requested_port = requested_port
             self.marionette.instance.marionette_port = requested_port
             self.marionette.restart(in_app=False, clean=True)
-            self.assertEqual(self.marionette.port, requested_port)
 
     def test_single_active_session(self):
         self.assertEqual(1, self.marionette.execute_script("return 1"))

@@ -200,6 +200,21 @@ def test_build_kwargs_with_binary_or_address(
         expected_driver_args.assert_keys_not_in(built_kwargs)
 
 
+@pytest.mark.parametrize("port", [0, 2829])
+def test_build_kwargs_with_custom_port(expected_driver_args, build_kwargs_using, port):
+    built_kwargs = build_kwargs_using({
+        "binary": "/path/to/firefox",
+        "port": port,
+        "emulator": None,
+    })
+    expected_driver_args.update({
+        "bin": "/path/to/firefox",
+        "host": "127.0.0.1",
+        "port": port,
+    })
+    expected_driver_args.assert_matches(built_kwargs)
+
+
 @pytest.mark.parametrize("address", ["host:123", None])
 @pytest.mark.parametrize("emulator", [True, False, None])
 def test_build_kwargs_with_emulator_or_address(
