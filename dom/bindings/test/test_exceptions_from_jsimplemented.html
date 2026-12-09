@@ -9,38 +9,43 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=923010
   <script src="/tests/SimpleTest/SimpleTest.js"></script>
   <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css"/>
   <script type="application/javascript">
-  /** Test for Bug 923010 */
-  try {
-    var conn = new RTCPeerConnection();
 
-    var candidate = new RTCIceCandidate({candidate: "x" });
-    conn.addIceCandidate(candidate)
-    .then(function() {
-      ok(false, "addIceCandidate succeeded when it should have failed");
-    }, function(reason) {
-      is(reason.lineNumber, 17, "Rejection should have been on line 17");
-      is(reason.message,
-         "Invalid candidate (both sdpMid and sdpMLineIndex are null).",
-         "Should have the rejection we expect");
-    })
-    .catch(function(reason) {
+  async function test() {
+    try {
+      /** Test for Bug 923010 */
+      var conn = new RTCPeerConnection();
+
+      // Must pass either an sdpMid or sdpMLineIndex, otherwise this throws.
+      // We're not interested in testing the RTCIceCandidate c'tor, we're
+      // interested in testing whether a promise failure (from addIceCandidate)
+      // has the desired information.
+      var candidate = new RTCIceCandidate({candidate: "x", sdpMid: "foo" });
+      try {
+        await conn.addIceCandidate(candidate);
+        ok(false, "addIceCandidate succeeded when it should have failed");
+      } catch (reason) {
+        is(reason.lineNumber, 24, "Rejection should be from the correct line");
+        is(reason.message,
+          "No remoteDescription.",
+          "Should have the rejection we expect");
+      }
+
+      conn.close();
+      try {
+        conn.addTransceiver("audio");
+        ok(false, "That call to addTransceiver should have thrown");
+      } catch (e) {
+        is(e.lineNumber, 35, "Exception should be from the correct line");
+        is(e.message,
+          "Peer connection is closed",
+          "Should have the exception we expect");
+      }
+    } catch (reason) {
       ok(false, "unexpected error: " + reason);
-    });
-  } catch (e) {
-    // b2g has no WebRTC, apparently
-    todo(false, "No WebRTC on b2g yet");
+    }
   }
 
-  conn.close();
-  try {
-      conn.addTransceiver("audio");
-      ok(false, "That call to addTransceiver should have thrown");
-    } catch (e) {
-      is(e.lineNumber, 36, "Exception should have been on line 36");
-      is(e.message,
-         "Peer connection is closed",
-         "Should have the exception we expect");
-    }
+  test();
 
   </script>
 </head>
