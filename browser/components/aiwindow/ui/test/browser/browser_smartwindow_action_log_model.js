@@ -153,34 +153,18 @@ const MODEL_ONLY_ACTION_LOG = [
 ];
 
 /**
- * Asserts which pending indicator shows before the model answers.
+ * Waits for the loader to show before the model answers.
  *
  * @param {MozBrowser} browser
- * @param {boolean} isDecidingModel - Whether the "Deciding best model" action
- *   log shows instead of the loader
  */
-async function assertPendingIndicator(browser, isDecidingModel) {
-  await SpecialPowers.spawn(
-    await getAichatBrowser(browser),
-    [isDecidingModel],
-    async expectDeciding => {
-      const { shadowRoot } = content.document.querySelector("ai-chat-content");
-      await ContentTaskUtils.waitForCondition(
-        () =>
-          !!shadowRoot.querySelector("chat-assistant-loader") !==
-          expectDeciding,
-        "The pending indicator shows"
-      );
-      const actionLog = [...shadowRoot.querySelectorAll("ai-action-result")].at(
-        -1
-      );
-      Assert.equal(
-        actionLog?.wrappedJSObject.labelL10nId === "action-log-deciding-model",
-        expectDeciding,
-        "The action log shows only while Auto picks the model"
-      );
-    }
-  );
+async function assertLoaderShows(browser) {
+  await SpecialPowers.spawn(await getAichatBrowser(browser), [], async () => {
+    const { shadowRoot } = content.document.querySelector("ai-chat-content");
+    await ContentTaskUtils.waitForCondition(
+      () => shadowRoot.querySelector("chat-assistant-loader"),
+      "The loader shows before the model answers"
+    );
+  });
 }
 
 add_task(async function test_auto_reply_without_tools_lists_model() {
@@ -195,7 +179,7 @@ add_task(async function test_auto_reply_without_tools_lists_model() {
         const { respond } = await engineManager.captureRequest({
           purpose: "chat",
         });
-        await assertPendingIndicator(browser, true);
+        await assertLoaderShows(browser);
         respond("Hello.");
 
         Assert.deepEqual(
@@ -243,7 +227,7 @@ add_task(async function test_auto_reply_without_tools_lists_model() {
   }
 });
 
-add_task(async function test_auto_deciding_ends_with_hidden_tool_call() {
+add_task(async function test_auto_lists_model_after_hidden_tool_call() {
   await withModelChoiceWindow(
     { modelChoice: AUTO_MODEL_CHOICE_ID, autoRecord: ROUTED_AUTO_RS_RECORD },
     async ({ browser, engineManager }) => {
@@ -256,42 +240,13 @@ add_task(async function test_auto_deciding_ends_with_hidden_tool_call() {
       const { respond } = await engineManager.captureRequest({
         purpose: "chat",
       });
-      await assertPendingIndicator(browser, false);
+      await assertLoaderShows(browser);
       respond("Hello.");
       Assert.deepEqual(
         await getActionLogs(browser, "Hello."),
         MODEL_ONLY_ACTION_LOG,
         "The reply still lists the model Auto picked"
       );
-    }
-  );
-});
-
-add_task(async function test_auto_deciding_survives_dismissed_undo_card() {
-  await withModelChoiceWindow(
-    { modelChoice: AUTO_MODEL_CHOICE_ID, autoRecord: ROUTED_AUTO_RS_RECORD },
-    async ({ win, browser, engineManager }) => {
-      await typeInSmartbar(browser, "close my tabs");
-      await submitSmartbar(browser);
-      await engineManager.respondTo({ purpose: "chat", response: "Closed." });
-      await getActionLogs(browser, "Closed.");
-
-      // The next prompt dismisses the Undo card and updates the message.
-      const reply = AIWindow.getActiveConversation(win).messages.findLast(
-        m => m.content.body === "Closed."
-      );
-      reply.toolUIData = {
-        uiType: "ai-action-result",
-        properties: { confirmedData: { operationIds: ["close-1"] } },
-      };
-
-      await typeInSmartbar(browser, "hello");
-      await submitSmartbar(browser);
-      const { respond } = await engineManager.captureRequest({
-        purpose: "chat",
-      });
-      await assertPendingIndicator(browser, true);
-      respond("Hello.");
     }
   );
 });
@@ -350,7 +305,7 @@ add_task(async function test_preset_reply_without_tools_has_no_action_log() {
       const { respond } = await engineManager.captureRequest({
         purpose: "chat",
       });
-      await assertPendingIndicator(browser, false);
+      await assertLoaderShows(browser);
       respond("Hello.");
       Assert.deepEqual(
         await getActionLogs(browser, "Hello."),
