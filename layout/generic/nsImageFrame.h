@@ -154,12 +154,17 @@ class nsImageFrame : public nsAtomicContainerFrame, public nsIReflowCallback {
                                    const nsRect& aDirtyRect, nsPoint aPt,
                                    uint32_t aFlags);
 
+  // Paints the current image, or the previous one while the current one isn't
+  // ready.
+  void PaintContentImage(gfxContext& aRenderingContext, const nsPoint& aPt,
+                         const nsRect& aDirtyRect, uint32_t aDecodeFlags);
+
   ImgDrawResult DisplayAltFeedbackWithoutLayer(
-      nsDisplayItem*, mozilla::wr::DisplayListBuilder&,
-      mozilla::wr::IpcResourceUpdateQueue&,
-      const mozilla::layers::StackingContextHelper&,
-      mozilla::layers::RenderRootStateManager*, nsDisplayListBuilder*,
-      nsPoint aPt, uint32_t aFlags);
+      const mozilla::WebRenderImageItemInfo& aItem, const nsPoint& aPt,
+      mozilla::wr::DisplayListBuilder& aBuilder,
+      mozilla::wr::IpcResourceUpdateQueue& aResources,
+      const mozilla::layers::StackingContextHelper& aSc,
+      mozilla::layers::RenderRootStateManager* aManager, uint32_t aFlags);
 
   /**
    * Return a map element associated with this image.
@@ -210,7 +215,41 @@ class nsImageFrame : public nsAtomicContainerFrame, public nsIReflowCallback {
 
   nsSize GetComputedSize() const { return mComputedSize; }
 
+  // The item BuildDisplayList appends to the content list for the image
+  // itself, if any. Has no side effects.
+  enum class DisplayType : uint8_t { None, AltFeedback, Image, Gradient };
+  DisplayType GetDisplayType() const;
+
+  // For a loaded image (mImage is non-null).
+  mozilla::WebRenderCommandsResult CreateWebRenderCommandsForImage(
+      const mozilla::WebRenderImageItemInfo& aItem,
+      const nsPoint& aToReferenceFrame,
+      mozilla::wr::DisplayListBuilder& aBuilder,
+      mozilla::wr::IpcResourceUpdateQueue& aResources,
+      const mozilla::layers::StackingContextHelper& aSc,
+      mozilla::layers::RenderRootStateManager* aManager, uint32_t aDecodeFlags);
+
+  // Returns false if WebRender can't draw the gradient.
+  bool CreateWebRenderCommandsForGradient(
+      const mozilla::WebRenderImageItemInfo& aItem,
+      const nsPoint& aToReferenceFrame,
+      mozilla::wr::DisplayListBuilder& aBuilder,
+      mozilla::wr::IpcResourceUpdateQueue& aResources,
+      const mozilla::layers::StackingContextHelper& aSc,
+      mozilla::layers::RenderRootStateManager* aManager,
+      uint32_t aRendererFlags);
+
+  // For a view transition pseudo-element image (mImage is null).
+  void CreateWebRenderCommandsForViewTransition(
+      const mozilla::WebRenderImageItemInfo& aItem,
+      const nsPoint& aToReferenceFrame,
+      mozilla::wr::DisplayListBuilder& aBuilder,
+      mozilla::wr::IpcResourceUpdateQueue& aResources,
+      mozilla::layers::RenderRootStateManager* aManager);
+
  private:
+  nsRect GetDestRectViewTransition(const nsPoint& aToReferenceFrame);
+
   friend nsIFrame* NS_NewImageFrame(mozilla::PresShell*, ComputedStyle*);
   friend nsIFrame* NS_NewXULImageFrame(mozilla::PresShell*, ComputedStyle*);
   friend nsIFrame* NS_NewImageFrameForContentProperty(mozilla::PresShell*,
@@ -457,7 +496,6 @@ class nsDisplayImage final : public nsPaintedDisplayItem {
    *         Not necessarily contained in this item's bounds.
    */
   nsRect GetDestRect() const;
-  nsRect GetDestRectViewTransition() const;
 
   nsRect GetBounds(bool* aSnap) const {
     *aSnap = true;
@@ -474,11 +512,6 @@ class nsDisplayImage final : public nsPaintedDisplayItem {
       mozilla::wr::DisplayListBuilder&, mozilla::wr::IpcResourceUpdateQueue&,
       const StackingContextHelper&, mozilla::layers::RenderRootStateManager*,
       nsDisplayListBuilder*) final;
-
-  void MaybeCreateWebRenderCommandsForViewTransition(
-      mozilla::wr::DisplayListBuilder&, mozilla::wr::IpcResourceUpdateQueue&,
-      const StackingContextHelper&, mozilla::layers::RenderRootStateManager*,
-      nsDisplayListBuilder*);
 
   nsImageFrame* Frame() const {
     MOZ_ASSERT(mFrame->IsImageFrame() || mFrame->IsImageControlFrame());

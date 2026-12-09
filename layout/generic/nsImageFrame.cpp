@@ -153,25 +153,33 @@ WebRenderCommandsResult nsDisplayGradient::CreateWebRenderCommands(
     const StackingContextHelper& aSc, layers::RenderRootStateManager* aManager,
     nsDisplayListBuilder* aDisplayListBuilder) {
   auto* frame = static_cast<nsImageFrame*>(Frame());
-  nsImageRenderer imageRenderer(frame, frame->GetImageFromStyle(),
-                                aDisplayListBuilder->GetImageRendererFlags());
-  nsSize size = frame->GetSize();
-  imageRenderer.SetPreferredSize({}, size);
-
-  ImgDrawResult result;
-  if (!imageRenderer.PrepareImage()) {
-    result = imageRenderer.PrepareResult();
-  } else {
-    nsRect dest(ToReferenceFrame(), size);
-    result = imageRenderer.BuildWebRenderDisplayItemsForLayer(
-        frame->PresContext(), aBuilder, aResources, aSc, aManager, this, dest,
-        dest, dest.TopLeft(), dest, dest.Size(),
-        /* aOpacity = */ 1.0f);
-    if (result == ImgDrawResult::NOT_SUPPORTED) {
-      return Err("gradient image layer is not supported");
-    }
+  if (!frame->CreateWebRenderCommandsForGradient(
+          WebRenderImageItemInfo(this), ToReferenceFrame(), aBuilder,
+          aResources, aSc, aManager,
+          aDisplayListBuilder->GetImageRendererFlags())) {
+    return Err("gradient image layer is not supported");
   }
   return Ok();
+}
+
+bool nsImageFrame::CreateWebRenderCommandsForGradient(
+    const WebRenderImageItemInfo& aItem, const nsPoint& aToReferenceFrame,
+    wr::DisplayListBuilder& aBuilder, wr::IpcResourceUpdateQueue& aResources,
+    const StackingContextHelper& aSc, RenderRootStateManager* aManager,
+    uint32_t aRendererFlags) {
+  nsImageRenderer imageRenderer(this, GetImageFromStyle(), aRendererFlags);
+  nsSize size = GetSize();
+  imageRenderer.SetPreferredSize({}, size);
+
+  if (!imageRenderer.PrepareImage()) {
+    return true;
+  }
+  nsRect dest(aToReferenceFrame, size);
+  ImgDrawResult result = imageRenderer.BuildWebRenderDisplayItemsForLayer(
+      PresContext(), aBuilder, aResources, aSc, aManager, aItem, dest, dest,
+      dest.TopLeft(), dest, dest.Size(),
+      /* aOpacity = */ 1.0f);
+  return result != ImgDrawResult::NOT_SUPPORTED;
 }
 
 // sizes (pixels) for image icon, padding and border frame
@@ -1904,8 +1912,8 @@ class nsDisplayAltFeedback final : public nsPaintedDisplayItem {
         imgIContainer::FLAG_SYNC_DECODE | imgIContainer::FLAG_ASYNC_NOTIFY;
     nsImageFrame* f = static_cast<nsImageFrame*>(mFrame);
     ImgDrawResult result = f->DisplayAltFeedbackWithoutLayer(
-        this, aBuilder, aResources, aSc, aManager, aDisplayListBuilder,
-        ToReferenceFrame(), flags);
+        WebRenderImageItemInfo(this), ToReferenceFrame(), aBuilder, aResources,
+        aSc, aManager, flags);
 
     if (result != ImgDrawResult::SUCCESS) {
       return Err("alt feedback could not be fully drawn");
@@ -2064,10 +2072,10 @@ ImgDrawResult nsImageFrame::DisplayAltFeedback(gfxContext& aRenderingContext,
 }
 
 ImgDrawResult nsImageFrame::DisplayAltFeedbackWithoutLayer(
-    nsDisplayItem* aItem, wr::DisplayListBuilder& aBuilder,
-    wr::IpcResourceUpdateQueue& aResources, const StackingContextHelper& aSc,
-    layers::RenderRootStateManager* aManager,
-    nsDisplayListBuilder* aDisplayListBuilder, nsPoint aPt, uint32_t aFlags) {
+    const WebRenderImageItemInfo& aItem, const nsPoint& aPt,
+    wr::DisplayListBuilder& aBuilder, wr::IpcResourceUpdateQueue& aResources,
+    const StackingContextHelper& aSc, layers::RenderRootStateManager* aManager,
+    uint32_t aFlags) {
   // Whether we draw the broken or loading icon.
   bool isLoading = mKind != Kind::ImageLoadingContent ||
                    ImageOk(mContent->AsElement()->State());
@@ -2131,9 +2139,8 @@ ImgDrawResult nsImageFrame::DisplayAltFeedbackWithoutLayer(
     MOZ_ASSERT(recessedBorder.mBorderImageSource.IsNone());
 
     nsRect rect = nsRect(aPt, GetSize());
-    (void)nsCSSRendering::CreateWebRenderCommandsForBorderWithStyleBorder(
-        aItem, this, rect, aBuilder, aResources, aSc, aManager,
-        aDisplayListBuilder, recessedBorder);
+    nsCSSRendering::CreateWebRenderCommandsForNullBorder(
+        nullptr, this, rect, aBuilder, aResources, aSc, recessedBorder);
   }
 
   // Adjust the inner rect to account for the one pixel recessed border,
@@ -2197,8 +2204,9 @@ ImgDrawResult nsImageFrame::DisplayAltFeedbackWithoutLayer(
                                         getter_AddRefs(provider));
       if (provider) {
         bool wrResult = aManager->CommandBuilder().PushImageProvider(
-            aItem, provider, result, aBuilder, aResources, destRect, bounds,
-            rasterizedForDest && !region);
+            this, aItem.mPerFrameKey, aItem.mBackfaceHidden,
+            /* aAntialiased */ false, provider, result, aBuilder, aResources,
+            destRect, bounds, rasterizedForDest && !region);
         result &= wrResult ? ImgDrawResult::SUCCESS : ImgDrawResult::NOT_READY;
       } else {
         // We don't use &= here because we want the result to be NOT_READY so
@@ -2210,7 +2218,7 @@ ImgDrawResult nsImageFrame::DisplayAltFeedbackWithoutLayer(
     // If we could not draw the icon, just draw some graffiti in the mean time.
     if (result == ImgDrawResult::NOT_READY) {
       auto color = wr::ColorF{1.0f, 0.0f, 0.0f, 1.0f};
-      bool isBackfaceVisible = !aItem->BackfaceIsHidden();
+      bool isBackfaceVisible = !aItem.mBackfaceHidden;
 
       nscoord iconXPos = flushRight ? inner.XMost() - size : inner.x;
 
@@ -2256,8 +2264,7 @@ ImgDrawResult nsImageFrame::DisplayAltFeedbackWithoutLayer(
   // Draw text
   if (!inner.IsEmpty()) {
     auto textDrawer = MakeRefPtr<TextDrawTarget>(
-        aBuilder, aResources, aSc, aManager, aItem->Frame(),
-        aItem->BackfaceIsHidden(), inner,
+        aBuilder, aResources, aSc, aManager, this, aItem.mBackfaceHidden, inner,
         /* aCallerDoesSaveRestore = */ true);
     MOZ_ASSERT(textDrawer->IsValid());
     if (textDrawer->IsValid()) {
@@ -2320,26 +2327,34 @@ void nsImageFrame::AssertSyncDecodingHintIsInSync() const {
 #endif
 
 void nsDisplayImage::Paint(nsDisplayListBuilder* aBuilder, gfxContext* aCtx) {
-  auto* frame = Frame();
-  frame->AssertSyncDecodingHintIsInSync();
+  Frame()->PaintContentImage(*aCtx, ToReferenceFrame(),
+                             GetPaintRect(aBuilder, aCtx),
+                             aBuilder->GetImageDecodeFlags());
+}
 
-  auto* image = frame->mImage.get();
-  auto* prevImage = frame->mPrevImage.get();
+void nsImageFrame::PaintContentImage(gfxContext& aRenderingContext,
+                                     const nsPoint& aPt,
+                                     const nsRect& aDirtyRect,
+                                     uint32_t aDecodeFlags) {
+  AssertSyncDecodingHintIsInSync();
+
+  auto* image = mImage.get();
+  auto* prevImage = mPrevImage.get();
   if (!image) {
     return;
   }
 
   const bool oldImageIsDifferent =
-      OldImageHasDifferentRatio(*frame, *image, prevImage);
+      OldImageHasDifferentRatio(*this, *image, prevImage);
 
-  uint32_t flags = aBuilder->GetImageDecodeFlags();
-  if (oldImageIsDifferent || frame->mForceSyncDecoding ||
-      frame->UsedImageDecoding() == StyleImageDecoding::Sync) {
+  uint32_t flags = aDecodeFlags;
+  if (oldImageIsDifferent || mForceSyncDecoding ||
+      UsedImageDecoding() == StyleImageDecoding::Sync) {
     flags |= imgIContainer::FLAG_SYNC_DECODE;
   }
 
-  ImgDrawResult result = frame->PaintImage(
-      *aCtx, ToReferenceFrame(), GetPaintRect(aBuilder, aCtx), image, flags);
+  ImgDrawResult result =
+      PaintImage(aRenderingContext, aPt, aDirtyRect, image, flags);
 
   if (result == ImgDrawResult::NOT_READY ||
       result == ImgDrawResult::INCOMPLETE ||
@@ -2347,9 +2362,7 @@ void nsDisplayImage::Paint(nsDisplayListBuilder* aBuilder, gfxContext* aCtx) {
     // If the current image failed to paint because it's still loading or
     // decoding, try painting the previous image.
     if (prevImage) {
-      result =
-          frame->PaintImage(*aCtx, ToReferenceFrame(),
-                            GetPaintRect(aBuilder, aCtx), prevImage, flags);
+      (void)PaintImage(aRenderingContext, aPt, aDirtyRect, prevImage, flags);
     }
   }
 }
@@ -2359,12 +2372,12 @@ nsRect nsDisplayImage::GetDestRect() const {
   return f->GetDestRect(f->GetContentRectRelativeToSelf() + ToReferenceFrame());
 }
 
-nsRect nsDisplayImage::GetDestRectViewTransition() const {
-  nsRect destRect = GetDestRect();
-  auto* image = static_cast<nsImageFrame*>(mFrame);
-
-  auto* name = image->GetViewTransitionName();
-  auto* vt = image->PresContext()->Document()->GetActiveViewTransition();
+nsRect nsImageFrame::GetDestRectViewTransition(
+    const nsPoint& aToReferenceFrame) {
+  nsRect destRect =
+      GetDestRect(GetContentRectRelativeToSelf() + aToReferenceFrame);
+  auto* name = GetViewTransitionName();
+  auto* vt = PresContext()->Document()->GetActiveViewTransition();
 
   if (!name || !vt) {
     return destRect;
@@ -2378,7 +2391,7 @@ nsRect nsDisplayImage::GetDestRectViewTransition() const {
   nsSize borderBoxSize;
   Maybe<nsRect> activeRect;
 
-  if (image->Style()->GetPseudoType() == PseudoStyleType::ViewTransitionOld) {
+  if (Style()->GetPseudoType() == PseudoStyleType::ViewTransitionOld) {
     inkOverflowRect = vt->GetOldInkOverflowRect(name).value();
     borderBoxSize = vt->GetOldBorderBoxSize(name).value();
     activeRect = vt->GetOldActiveRect(name);
@@ -2423,25 +2436,24 @@ nsRegion nsDisplayImage::GetOpaqueRegion(nsDisplayListBuilder* aBuilder,
   return nsRegion();
 }
 
-void nsDisplayImage::MaybeCreateWebRenderCommandsForViewTransition(
+void nsImageFrame::CreateWebRenderCommandsForViewTransition(
+    const WebRenderImageItemInfo& aItem, const nsPoint& aToReferenceFrame,
     wr::DisplayListBuilder& aBuilder, wr::IpcResourceUpdateQueue& aResources,
-    const StackingContextHelper& aSc, RenderRootStateManager* aManager,
-    nsDisplayListBuilder* aDisplayListBuilder) {
-  auto* frame = Frame();
-  MOZ_ASSERT(!frame->mImage);
-  auto key = frame->GetViewTransitionImageKey(aManager, aResources);
+    RenderRootStateManager* aManager) {
+  MOZ_ASSERT(!mImage);
+  auto key = GetViewTransitionImageKey(aManager, aResources);
   if (NS_WARN_IF(key == kNoKey)) {
     return;
   }
-  VT_LOG_DEBUG("GetViewTransitionImageKey(%s) = %s", frame->ListTag().get(),
+  VT_LOG_DEBUG("GetViewTransitionImageKey(%s) = %s", ListTag().get(),
                ToString(key).c_str());
-  nsRect destAppUnits = GetDestRectViewTransition();
-  const int32_t factor = mFrame->PresContext()->AppUnitsPerDevPixel();
+  nsRect destAppUnits = GetDestRectViewTransition(aToReferenceFrame);
+  const int32_t factor = PresContext()->AppUnitsPerDevPixel();
   const auto destRect =
       wr::ToLayoutRect(LayoutDeviceRect::FromAppUnits(destAppUnits, factor));
-  auto rendering = wr::ToImageRendering(frame->UsedImageRendering());
+  auto rendering = wr::ToImageRendering(UsedImageRendering());
   aBuilder.PushDebug(1);
-  aBuilder.PushImage(destRect, destRect, !BackfaceIsHidden(),
+  aBuilder.PushImage(destRect, destRect, !aItem.mBackfaceHidden,
                      /* aForceAntiAliasing = */ false, rendering, key);
 }
 
@@ -2452,26 +2464,39 @@ WebRenderCommandsResult nsDisplayImage::CreateWebRenderCommands(
   auto* frame = Frame();
   auto* image = frame->mImage.get();
   if (!image) {
-    MaybeCreateWebRenderCommandsForViewTransition(
-        aBuilder, aResources, aSc, aManager, aDisplayListBuilder);
+    frame->CreateWebRenderCommandsForViewTransition(
+        WebRenderImageItemInfo(this), ToReferenceFrame(), aBuilder, aResources,
+        aManager);
     return Ok();
   }
 
-  if (nsImageMap* map = frame->GetImageMap(); map && map->HasFocus()) {
+  return frame->CreateWebRenderCommandsForImage(
+      WebRenderImageItemInfo(this), ToReferenceFrame(), aBuilder, aResources,
+      aSc, aManager, aDisplayListBuilder->GetImageDecodeFlags());
+}
+
+WebRenderCommandsResult nsImageFrame::CreateWebRenderCommandsForImage(
+    const WebRenderImageItemInfo& aItem, const nsPoint& aToReferenceFrame,
+    wr::DisplayListBuilder& aBuilder, wr::IpcResourceUpdateQueue& aResources,
+    const StackingContextHelper& aSc, RenderRootStateManager* aManager,
+    uint32_t aDecodeFlags) {
+  MOZ_ASSERT(mImage);
+  if (nsImageMap* map = GetImageMap(); map && map->HasFocus()) {
     // We can't draw some of the focus areas (in particular, PolyArea would be
     // somewhat hard to do).
     return Err("focused image map area cannot be drawn");
   }
 
-  auto* prevImage = frame->mPrevImage.get();
+  auto* image = mImage.get();
+  auto* prevImage = mPrevImage.get();
 
-  frame->AssertSyncDecodingHintIsInSync();
+  AssertSyncDecodingHintIsInSync();
   const bool oldImageIsDifferent =
-      OldImageHasDifferentRatio(*frame, *image, prevImage);
+      OldImageHasDifferentRatio(*this, *image, prevImage);
 
-  uint32_t flags = aDisplayListBuilder->GetImageDecodeFlags();
-  if (oldImageIsDifferent || frame->mForceSyncDecoding ||
-      frame->UsedImageDecoding() == StyleImageDecoding::Sync) {
+  uint32_t flags = aDecodeFlags;
+  if (oldImageIsDifferent || mForceSyncDecoding ||
+      UsedImageDecoding() == StyleImageDecoding::Sync) {
     flags |= imgIContainer::FLAG_SYNC_DECODE;
   }
   if (StaticPrefs::image_svg_blob_image() &&
@@ -2479,27 +2504,28 @@ WebRenderCommandsResult nsDisplayImage::CreateWebRenderCommands(
     flags |= imgIContainer::FLAG_RECORD_BLOB;
   }
 
-  const nsRect destAppUnits = GetDestRect();
-  const int32_t factor = mFrame->PresContext()->AppUnitsPerDevPixel();
+  const nsRect destAppUnits =
+      GetDestRect(GetContentRectRelativeToSelf() + aToReferenceFrame);
+  const int32_t factor = PresContext()->AppUnitsPerDevPixel();
   const auto destRect = LayoutDeviceRect::FromAppUnits(destAppUnits, factor);
 
   SVGImageContext svgContext;
   Maybe<ImageIntRegion> region;
   bool rasterizedForDest = false;
   IntSize decodeSize = nsLayoutUtils::ComputeImageContainerDrawingParameters(
-      image, mFrame, destRect, destRect, aBuilder, aSc, flags, svgContext,
-      region, &rasterizedForDest);
+      image, this, destRect, destRect, aBuilder, aSc, flags, svgContext, region,
+      &rasterizedForDest);
 
   RefPtr<image::WebRenderImageProvider> provider;
   ImgDrawResult drawResult =
       image->GetImageProvider(aManager->LayerManager(), decodeSize, svgContext,
                               region, flags, getter_AddRefs(provider));
 
-  if (nsCOMPtr<imgIRequest> currentRequest = frame->GetCurrentRequest()) {
-    Element* element = frame->GetContent()->AsElement();
-    nsRect rectRelativeToSelf = destAppUnits - ToReferenceFrame();
+  if (nsCOMPtr<imgIRequest> currentRequest = GetCurrentRequest()) {
+    Element* element = GetContent()->AsElement();
+    nsRect rectRelativeToSelf = destAppUnits - aToReferenceFrame;
 
-    ContainerTimingHelpers::MaybeProcessPaintForContainer(element, frame,
+    ContainerTimingHelpers::MaybeProcessPaintForContainer(element, this,
                                                           rectRelativeToSelf);
     LCPHelpers::FinalizeLCPEntryForImage(
         element, static_cast<imgRequestProxy*>(currentRequest.get()),
@@ -2557,15 +2583,16 @@ WebRenderCommandsResult nsDisplayImage::CreateWebRenderCommands(
   // We should forget about it. We need to update the frame as well because the
   // display item may get recreated.
   if (updatePrevImage) {
-    frame->mPrevImage = frame->mImage;
+    mPrevImage = mImage;
   }
 
   // If the image provider is null, we don't want to fallback. Any other
   // failure will be due to resource constraints and fallback is unlikely to
   // help us. Hence we can ignore the return value from PushImage.
   aManager->CommandBuilder().PushImageProvider(
-      this, provider, drawResult, aBuilder, aResources, destRect, destRect,
-      rasterizedForDest && !region);
+      this, aItem.mPerFrameKey, aItem.mBackfaceHidden,
+      /* aAntialiased */ false, provider, drawResult, aBuilder, aResources,
+      destRect, destRect, rasterizedForDest && !region);
   return Ok();
 }
 
@@ -2633,6 +2660,48 @@ already_AddRefed<imgIRequest> nsImageFrame::GetCurrentRequest() const {
   return request.forget();
 }
 
+nsImageFrame::DisplayType nsImageFrame::GetDisplayType() const {
+  if (mComputedSize.IsEmpty()) {
+    return DisplayType::None;
+  }
+  const bool imageOK = mKind != Kind::ImageLoadingContent ||
+                       ImageOk(mContent->AsElement()->State());
+
+  nsCOMPtr<imgIRequest> currentRequest = GetCurrentRequest();
+
+  const bool isViewTransition = mKind == Kind::ViewTransition;
+  const bool isImageFromStyle = mKind != Kind::ImageLoadingContent &&
+                                mKind != Kind::XULImage && !isViewTransition;
+  const bool drawAltFeedback = [&] {
+    if (!imageOK) {
+      return true;
+    }
+    if (isImageFromStyle && !GetImageFromStyle()->IsImageRequestType()) {
+      // If we're a gradient, we don't need to draw alt feedback.
+      return false;
+    }
+    if (isViewTransition) {
+      // Same for view transitions.
+      return false;
+    }
+    // XXX(seth): The SizeIsAvailable check here should not be necessary - the
+    // intention is that a non-null mImage means we have a size, but there is
+    // currently some code that violates this invariant.
+    return !mImage || !SizeIsAvailable(currentRequest);
+  }();
+
+  if (drawAltFeedback) {
+    return DisplayType::AltFeedback;
+  }
+  if (mImage || isViewTransition) {
+    return DisplayType::Image;
+  }
+  if (isImageFromStyle) {
+    return DisplayType::Gradient;
+  }
+  return DisplayType::None;
+}
+
 void nsImageFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
                                     const nsDisplayListSet& aLists) {
   if (!IsVisibleForPainting()) {
@@ -2661,33 +2730,8 @@ void nsImageFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
   }
 
   if (!mComputedSize.IsEmpty()) {
-    const bool imageOK = mKind != Kind::ImageLoadingContent ||
-                         ImageOk(mContent->AsElement()->State());
-
-    nsCOMPtr<imgIRequest> currentRequest = GetCurrentRequest();
-
-    const bool isViewTransition = mKind == Kind::ViewTransition;
-    const bool isImageFromStyle = mKind != Kind::ImageLoadingContent &&
-                                  mKind != Kind::XULImage && !isViewTransition;
-    const bool drawAltFeedback = [&] {
-      if (!imageOK) {
-        return true;
-      }
-      if (isImageFromStyle && !GetImageFromStyle()->IsImageRequestType()) {
-        // If we're a gradient, we don't need to draw alt feedback.
-        return false;
-      }
-      if (isViewTransition) {
-        // Same for view transitions.
-        return false;
-      }
-      // XXX(seth): The SizeIsAvailable check here should not be necessary - the
-      // intention is that a non-null mImage means we have a size, but there is
-      // currently some code that violates this invariant.
-      return !mImage || !SizeIsAvailable(currentRequest);
-    }();
-
-    if (drawAltFeedback) {
+    const DisplayType displayType = GetDisplayType();
+    if (displayType == DisplayType::AltFeedback) {
       // No image yet, or image load failed. Draw the alt-text and an icon
       // indicating the status
       aLists.Content()->AppendNewToTop<nsDisplayAltFeedback>(aBuilder, this);
@@ -2695,6 +2739,7 @@ void nsImageFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
       // This image is visible (we are being asked to paint it) but it's not
       // decoded yet. And we are not going to ask the image to draw, so this
       // may be the only chance to tell it that it should decode.
+      nsCOMPtr<imgIRequest> currentRequest = GetCurrentRequest();
       if (currentRequest) {
         uint32_t status = 0;
         currentRequest->GetImageStatus(&status);
@@ -2707,9 +2752,9 @@ void nsImageFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
         }
       }
     } else {
-      if (mImage || isViewTransition) {
+      if (displayType == DisplayType::Image) {
         aLists.Content()->AppendNewToTop<nsDisplayImage>(aBuilder, this);
-      } else if (isImageFromStyle) {
+      } else if (displayType == DisplayType::Gradient) {
         aLists.Content()->AppendNewToTop<nsDisplayGradient>(aBuilder, this);
       }
 
