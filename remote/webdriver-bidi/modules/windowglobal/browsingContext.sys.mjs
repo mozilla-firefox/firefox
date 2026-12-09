@@ -62,7 +62,8 @@ class BrowsingContextModule extends WindowGlobalBiDiModule {
     contextNodes,
     selector,
     maxReturnedNodeCount,
-    returnedNodes
+    returnedNodes,
+    lookup
   ) {
     if (returnedNodes === null) {
       returnedNodes = [];
@@ -73,7 +74,7 @@ class BrowsingContextModule extends WindowGlobalBiDiModule {
 
       if (contextNode.nodeType === ELEMENT_NODE) {
         if ("role" in selector) {
-          const role = await lazy.accessibility.getComputedRole(contextNode);
+          const role = await lookup.getComputedRole(contextNode);
 
           if (selector.role !== role) {
             match = false;
@@ -81,7 +82,7 @@ class BrowsingContextModule extends WindowGlobalBiDiModule {
         }
 
         if ("name" in selector) {
-          const name = await lazy.accessibility.getAccessibleName(contextNode);
+          const name = await lookup.getAccessibleName(contextNode);
           if (selector.name !== name) {
             match = false;
           }
@@ -106,7 +107,8 @@ class BrowsingContextModule extends WindowGlobalBiDiModule {
         childNodes,
         selector,
         maxReturnedNodeCount,
-        returnedNodes
+        returnedNodes,
+        lookup
       );
     }
 
@@ -189,7 +191,8 @@ class BrowsingContextModule extends WindowGlobalBiDiModule {
       contextNodes,
       selector,
       maxReturnedNodeCount,
-      null
+      null,
+      new lazy.accessibility.AccessibleLookup()
     );
   }
 

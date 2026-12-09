@@ -122,81 +122,124 @@ function waitForDocumentAccessibility(doc) {
 }
 
 /**
+ * Retrieves Accessibles and their properties for elements. If an Accessible
+ * cannot be found, pending accessibility updates are forced, but only if
+ * updates haven't already been forced during the lifetime of this instance.
+ * This allows many elements to be queried without forcing updates for each element that has no Accessible.
+ *
+ * A lookup should only be used for a single operation; e.g. searching the tree
+ * for an Accessible matching specific criteria. Once updates have been forced,
+ * later DOM/layout changes may not be picked up for elements which did not yet
+ * have an Accessible. Most callers will want the convenience methods in accessibility; e.g. accessibility.getAccessible.
+ */
+accessibility.AccessibleLookup = class {
+  #flushed = false;
+
+  /**
+   * Retrieve the Accessible for the provided element.
+   *
+   * @param {Element} element
+   *     The element for which we need to retrieve the accessible.
+   *
+   * @returns {nsIAccessible|null}
+   *     The Accessible object corresponding to the provided element or null if
+   *     the accessibility service is not available.
+   */
+  async getAccessible(element) {
+    if (!accessibility.service) {
+      return null;
+    }
+
+    // First, wait for accessibility to be ready for the element's document.
+    await waitForDocumentAccessibility(element.ownerDocument);
+
+    const acc = accessibility.service.getAccessibleFor(element);
+    if (acc || this.#flushed) {
+      return acc;
+    }
+
+    // The Accessible doesn't exist yet. This can happen because a11y tree
+    // mutations happen during refresh driver ticks. Stop the refresh driver
+    // from doing its regular ticks and force two refresh driver ticks: the
+    // first to let layout update and notify a11y, and the second to let a11y
+    // process updates.
+    const windowUtils = element.documentGlobal.windowUtils;
+    windowUtils.advanceTimeAndRefresh(0);
+    windowUtils.advanceTimeAndRefresh(0);
+    // Go back to normal refresh driver ticks.
+    windowUtils.restoreNormalRefresh();
+    this.#flushed = true;
+    return accessibility.service.getAccessibleFor(element);
+  }
+
+  /**
+   * Retrieve the accessible name for the provided element.
+   *
+   * @param {Element} element
+   *     The element for which we need to retrieve the accessible name.
+   *
+   * @returns {string}
+   *     The accessible name.
+   */
+  async getAccessibleName(element) {
+    const accessible = await this.getAccessible(element);
+    if (!accessible) {
+      return "";
+    }
+
+    // If name is null (absent), expose the empty string.
+    if (accessible.name === null) {
+      return "";
+    }
+
+    return accessible.name;
+  }
+
+  /**
+   * Compute the role for the provided element.
+   *
+   * @param {Element} element
+   *     The element for which we need to compute the role.
+   *
+   * @returns {string}
+   *     The computed role.
+   */
+  async getComputedRole(element) {
+    const accessible = await this.getAccessible(element);
+    if (!accessible) {
+      // If it's not in the a11y tree, it's probably presentational.
+      return "none";
+    }
+
+    return accessible.computedARIARole;
+  }
+};
+
+/**
  * Retrieve the Accessible for the provided element.
  *
- * @param {Element} element
- *     The element for which we need to retrieve the accessible.
- *
- * @returns {nsIAccessible|null}
- *     The Accessible object corresponding to the provided element or null if
- *     the accessibility service is not available.
+ * @see accessibility.AccessibleLookup#getAccessible
  */
-accessibility.getAccessible = async function (element) {
-  if (!accessibility.service) {
-    return null;
-  }
-
-  // First, wait for accessibility to be ready for the element's document.
-  await waitForDocumentAccessibility(element.ownerDocument);
-
-  const acc = accessibility.service.getAccessibleFor(element);
-  if (acc) {
-    return acc;
-  }
-
-  // The Accessible doesn't exist yet. This can happen because a11y tree
-  // mutations happen during refresh driver ticks. Stop the refresh driver from
-  // doing its regular ticks and force two refresh driver ticks: the first to
-  // let layout update and notify a11y, and the second to let a11y process
-  // updates.
-  const windowUtils = element.documentGlobal.windowUtils;
-  windowUtils.advanceTimeAndRefresh(0);
-  windowUtils.advanceTimeAndRefresh(0);
-  // Go back to normal refresh driver ticks.
-  windowUtils.restoreNormalRefresh();
-  return accessibility.service.getAccessibleFor(element);
+accessibility.getAccessible = function (element) {
+  return new accessibility.AccessibleLookup().getAccessible(element);
 };
 
 /**
  * Retrieve the accessible name for the provided element.
  *
- * @param {Element} element
- *     The element for which we need to retrieve the accessible name.
- *
- * @returns {string}
- *     The accessible name.
+ * @see accessibility.AccessibleLookup#getAccessibleName
  */
-accessibility.getAccessibleName = async function (element) {
-  const accessible = await accessibility.getAccessible(element);
-  if (!accessible) {
-    return "";
-  }
-
-  // If name is null (absent), expose the empty string.
-  if (accessible.name === null) {
-    return "";
-  }
-
-  return accessible.name;
+accessibility.getAccessibleName = function (element) {
+  return new accessibility.AccessibleLookup().getAccessibleName(element);
 };
 
 /**
  * Compute the role for the provided element.
  *
- * @param {Element} element
- *     The element for which we need to compute the role.
- *
- * @returns {string}
- *     The computed role.
+ * @see accessibility.AccessibleLookup#getComputedRole
  */
-accessibility.getComputedRole = async function (element) {
-  const accessible = await accessibility.getAccessible(element);
-  if (!accessible) {
-    // If it's not in the a11y tree, it's probably presentational.
-    return "none";
-  }
-
-  return accessible.computedARIARole;
+accessibility.getComputedRole = function (element) {
+  return new accessibility.AccessibleLookup().getComputedRole(element);
 };
 
 // Data structures to map between Accessibles and globally unique ids. These ids
