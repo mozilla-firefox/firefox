@@ -34,6 +34,13 @@ sealed class NavigationStep {
     object WaitForIdle : NavigationStep()
 
     /**
+     * Waits until [selector] is present, bounded by [timeout]. Use before a step that acts on an element the previous
+     * step raises asynchronously, where probing too early would see it absent and skip the work (e.g. backing out of a
+     * search bar that enters edit mode a beat after a new tab opens).
+     */
+    data class WaitUntilPresent(val selector: Selector, val timeout: Long = 5_000) : NavigationStep()
+
+    /**
      * Presses back until [selector] is no longer present, bounded by [maxPresses]. Use for multi-screen back-out flows
      * (e.g. nested Settings) where a fixed count of [PressBack] is unreliable because a press issued before the
      * previous transition settles gets swallowed.

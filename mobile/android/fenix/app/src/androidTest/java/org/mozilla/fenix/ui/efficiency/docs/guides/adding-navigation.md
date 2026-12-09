@@ -32,10 +32,10 @@ singleton registry or register routes in an initializer.
 ## NavigationStep types
 
 The step types include `Click`, `LongClick`, `ClickIfPresent`, `Swipe`, `EnterText`, `EnterTextValue`,
-`PressEnter`, `PressBack`, `PressBackUntilGone`, `OpenNotificationsTray`, `LaunchCustomTab`, and
-`WaitForIdle`. Compose the smallest sequence that represents the user's observable route. If a needed
-operation is missing, treat that as a shared harness gap rather than embedding raw framework calls in the
-route.
+`PressEnter`, `PressBack`, `PressBackUntilGone`, `OpenNotificationsTray`, `LaunchCustomTab`,
+`WaitUntilPresent`, and `WaitForIdle`. Compose the smallest sequence that represents the user's observable
+route. If a needed operation is missing, treat that as a shared harness gap rather than embedding raw
+framework calls in the route.
 
 ## State constraints and path requests
 

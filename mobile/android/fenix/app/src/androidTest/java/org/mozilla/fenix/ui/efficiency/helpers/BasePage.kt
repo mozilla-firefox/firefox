@@ -261,6 +261,7 @@ abstract class BasePage(protected val composeRule: AndroidComposeTestRule<HomeAc
                             mDevice.waitForIdle()
                         }
                         is NavigationStep.WaitForIdle -> composeRule.waitForIdle()
+                        is NavigationStep.WaitUntilPresent -> mozVerify(navigationStep.selector, navigationStep.timeout)
                         is NavigationStep.PressBackUntilGone ->
                             mozPressBackUntilGone(navigationStep.selector, navigationStep.maxPresses)
                     }
