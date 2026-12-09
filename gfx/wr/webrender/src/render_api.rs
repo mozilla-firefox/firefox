@@ -6,7 +6,6 @@
 
 use std::cell::Cell;
 use std::fmt;
-use std::marker::PhantomData;
 use std::path::PathBuf;
 use std::sync::Arc;
 use derive_more::AddAssign;
@@ -16,7 +15,7 @@ use crate::api::{BuiltDisplayList, IdNamespace, ExternalScrollId, Parameter, Boo
 use crate::api::{FontKey, FontInstanceKey, NativeFontHandle};
 use crate::api::{BlobImageData, BlobImageKey, ImageData, ImageDescriptor, ImageKey, Epoch, QualitySettings};
 use crate::api::{BlobImageParams, BlobImageRequest, BlobImageResult, AsyncBlobImageRasterizer, BlobImageHandler};
-use crate::api::{DocumentId, EmbedPolicy, PipelineId, PropertyBindingId, PropertyBindingKey, ExternalEvent};
+use crate::api::{DocumentId, EmbedPolicy, PipelineId, PropertyBindingId, ExternalEvent};
 use crate::api::{HitTestResult, HitTesterRequest, ApiHitTester, PropertyValue, DynamicProperties};
 use crate::api::{SampledScrollOffset, TileSize, NotificationRequest, DebugFlags};
 use crate::api::{GlyphDimensionRequest, GlyphIndexRequest, GlyphIndex, GlyphDimensions};
@@ -358,10 +357,6 @@ impl Transaction {
         );
     }
 
-    /// Add a set of persistent resource updates to apply as part of this transaction.
-    pub fn update_resources(&mut self, mut resources: Vec<ResourceUpdate>) {
-        self.resource_updates.append(&mut resources);
-    }
 
     // Note: Gecko uses this to get notified when a transaction that contains
     // potentially long blob rasterization or scene build is ready to be rendered.
@@ -660,13 +655,6 @@ impl Transaction {
     }
 }
 
-///
-pub struct DocumentTransaction {
-    ///
-    pub document_id: DocumentId,
-    ///
-    pub transaction: Transaction,
-}
 
 /// Represents a transaction in the format sent through the channel.
 pub struct TransactionMsg {
@@ -1030,9 +1018,6 @@ pub enum DebugCommand {
     ClearCaches(ClearCache),
     /// Sets the maximum amount of existing batches to visit before creating a new one.
     SetBatchingLookback(u32),
-    /// Causes the scene builder to pause for a given amount of milliseconds each time it
-    /// processes a transaction.
-    SimulateLongSceneBuild(u32),
     /// Set an override tile size to use for picture caches
     SetPictureTileSize(Option<DeviceIntSize>),
     /// Set an override for max off-screen surface size
@@ -1499,19 +1484,6 @@ impl RenderApi {
             let _ = self.api_sender.send(
                 ApiMsg::UnregisterWindow(self.backend_id, None),
             );
-        }
-    }
-
-    /// Create a new unique key that can be used for
-    /// animated property bindings.
-    pub fn generate_property_binding_key<T: Copy>(&self) -> PropertyBindingKey<T> {
-        let new_id = self.next_unique_id();
-        PropertyBindingKey {
-            id: PropertyBindingId {
-                namespace: self.namespace_id,
-                uid: new_id,
-            },
-            _phantom: PhantomData,
         }
     }
 

@@ -15,8 +15,8 @@
 //! See also webrender/doc/coordinate-spaces.md
 
 pub use app_units::Au;
-use euclid::{Length, Rect, Scale, Size2D, Transform3D, Translation2D};
-use euclid::{Point2D, Point3D, Vector2D, Vector3D, SideOffsets2D, Box2D};
+use euclid::{Rect, Scale, Size2D, Transform3D, Translation2D};
+use euclid::{Point2D, Vector2D, Vector3D, SideOffsets2D, Box2D};
 use euclid::HomogeneousVector;
 use peek_poke::PeekPoke;
 // local imports
@@ -30,7 +30,6 @@ pub struct DevicePixel;
 pub type DeviceIntRect = Box2D<i32, DevicePixel>;
 pub type DeviceIntPoint = Point2D<i32, DevicePixel>;
 pub type DeviceIntSize = Size2D<i32, DevicePixel>;
-pub type DeviceIntLength = Length<i32, DevicePixel>;
 pub type DeviceIntSideOffsets = SideOffsets2D<i32, DevicePixel>;
 pub type DeviceIntVector2D = Vector2D<i32, DevicePixel>;
 
@@ -54,15 +53,9 @@ pub type FramebufferIntRect = Box2D<i32, FramebufferPixel>;
 #[derive(Hash, Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub struct PicturePixel;
 
-pub type PictureIntRect = Box2D<i32, PicturePixel>;
-pub type PictureIntPoint = Point2D<i32, PicturePixel>;
-pub type PictureIntSize = Size2D<i32, PicturePixel>;
 pub type PictureRect = Box2D<f32, PicturePixel>;
 pub type PicturePoint = Point2D<f32, PicturePixel>;
 pub type PictureSize = Size2D<f32, PicturePixel>;
-pub type PicturePoint3D = Point3D<f32, PicturePixel>;
-pub type PictureVector2D = Vector2D<f32, PicturePixel>;
-pub type PictureVector3D = Vector3D<f32, PicturePixel>;
 pub type PictureBox2D = Box2D<f32, PicturePixel>;
 
 /// Geometry gets rasterized in a given root coordinate space. This
@@ -71,15 +64,8 @@ pub type PictureBox2D = Box2D<f32, PicturePixel>;
 #[derive(Hash, Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub struct RasterPixel;
 
-pub type RasterIntRect = Box2D<i32, RasterPixel>;
-pub type RasterIntPoint = Point2D<i32, RasterPixel>;
-pub type RasterIntSize = Size2D<i32, RasterPixel>;
 pub type RasterRect = Box2D<f32, RasterPixel>;
 pub type RasterPoint = Point2D<f32, RasterPixel>;
-pub type RasterSize = Size2D<f32, RasterPixel>;
-pub type RasterPoint3D = Point3D<f32, RasterPixel>;
-pub type RasterVector2D = Vector2D<f32, RasterPixel>;
-pub type RasterVector3D = Vector3D<f32, RasterPixel>;
 
 /// Geometry in a stacking context's local coordinate space (logical pixels).
 #[derive(Hash, Clone, Copy, Debug, Eq, MallocSizeOf, PartialEq, Ord, PartialOrd, Deserialize, Serialize, PeekPoke)]
@@ -87,27 +73,21 @@ pub struct LayoutPixel;
 
 pub type LayoutRect = Box2D<f32, LayoutPixel>;
 pub type LayoutPoint = Point2D<f32, LayoutPixel>;
-pub type LayoutPoint3D = Point3D<f32, LayoutPixel>;
 pub type LayoutVector2D = Vector2D<f32, LayoutPixel>;
 pub type LayoutVector3D = Vector3D<f32, LayoutPixel>;
 pub type LayoutSize = Size2D<f32, LayoutPixel>;
 pub type LayoutSideOffsets = SideOffsets2D<f32, LayoutPixel>;
 
 pub type LayoutIntRect = Box2D<i32, LayoutPixel>;
-pub type LayoutIntPoint = Point2D<i32, LayoutPixel>;
-pub type LayoutIntSize = Size2D<i32, LayoutPixel>;
 
 /// Geometry in the document's coordinate space (logical pixels).
 #[derive(Hash, Clone, Copy, Debug, Eq, MallocSizeOf, PartialEq, Ord, PartialOrd, Serialize, Deserialize)]
 pub struct WorldPixel;
 
 pub type WorldRect = Box2D<f32, WorldPixel>;
-pub type WorldIntRect = Box2D<i32, WorldPixel>;
 pub type WorldPoint = Point2D<f32, WorldPixel>;
 pub type WorldSize = Size2D<f32, WorldPixel>;
-pub type WorldPoint3D = Point3D<f32, WorldPixel>;
 pub type WorldVector2D = Vector2D<f32, WorldPixel>;
-pub type WorldVector3D = Vector3D<f32, WorldPixel>;
 
 /// Offset in number of tiles.
 #[derive(Hash, Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
@@ -125,19 +105,11 @@ pub type LayoutToDeviceScale = Scale<f32, LayoutPixel, DevicePixel>;
 
 pub type LayoutTransform = Transform3D<f32, LayoutPixel, LayoutPixel>;
 pub type LayoutToWorldTransform = Transform3D<f32, LayoutPixel, WorldPixel>;
-pub type WorldToLayoutTransform = Transform3D<f32, WorldPixel, LayoutPixel>;
 
 pub type LayoutToPictureTransform = Transform3D<f32, LayoutPixel, PicturePixel>;
 pub type PictureToLayoutTransform = Transform3D<f32, PicturePixel, LayoutPixel>;
 
 pub type LayoutToRasterTransform = Transform3D<f32, LayoutPixel, RasterPixel>;
-pub type RasterToLayoutTransform = Transform3D<f32, RasterPixel, LayoutPixel>;
-
-pub type PictureToRasterTransform = Transform3D<f32, PicturePixel, RasterPixel>;
-pub type RasterToPictureTransform = Transform3D<f32, RasterPixel, PicturePixel>;
-
-/// Scaling ratio from picture pixels to raster pixels (e.g. if scaling a picture surface up/down).
-pub type RasterPixelScale = Scale<f32, PicturePixel, RasterPixel>;
 
 // Fixed position coordinates, to avoid float precision errors.
 pub type LayoutPointAu = Point2D<Au, LayoutPixel>;
@@ -339,16 +311,6 @@ impl<U> RectExt for Box2D<f32, U> {
 }
 
 // A few helpers to convert to cast between coordinate spaces that are often equivalent.
-
-#[inline]
-pub fn layout_rect_as_picture_rect(layout_rect: &LayoutRect) -> PictureRect {
-    layout_rect.cast_unit()
-}
-
-#[inline]
-pub fn layout_vector_as_picture_vector(layout_vector: LayoutVector2D) -> PictureVector2D {
-    layout_vector.cast_unit()
-}
 
 #[inline]
 pub fn device_size_as_framebuffer_size(framebuffer_size: DeviceIntSize) -> FramebufferIntSize {

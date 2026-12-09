@@ -255,16 +255,6 @@ impl ColorDepth {
             ColorDepth::Color16 => 16,
         }
     }
-    /// 10 and 12 bits images are encoded using 16 bits integer, we need to
-    /// rescale the 10 or 12 bits value to extend to 16 bits.
-    pub fn rescaling_factor(self) -> f32 {
-        match self {
-            ColorDepth::Color8 => 1.0,
-            ColorDepth::Color10 => 64.0,
-            ColorDepth::Color12 => 16.0,
-            ColorDepth::Color16 => 1.0,
-        }
-    }
 }
 
 bitflags! {
@@ -336,14 +326,6 @@ impl ImageDescriptor {
         self.compute_stride() * self.size.height
     }
 
-    /// Computes the bounding rectangle for the image, rooted at (0, 0).
-    pub fn full_rect(&self) -> DeviceIntRect {
-        DeviceIntRect::from_origin_and_size(
-            DeviceIntPoint::zero(),
-            self.size,
-        )
-    }
-
     /// Returns true if this descriptor is opaque
     pub fn is_opaque(&self) -> bool {
         self.flags.contains(ImageDescriptorFlags::IS_OPAQUE)
@@ -393,10 +375,6 @@ impl ImageData {
         ImageData::Raw(Arc::new(bytes))
     }
 
-    /// Mints a new raw ImageData from Arc-ed bytes.
-    pub fn new_shared(bytes: Arc<Vec<u8>>) -> Self {
-        ImageData::Raw(bytes)
-    }
 }
 
 /// The resources exposed by the resource cache available for use by the blob rasterizer.

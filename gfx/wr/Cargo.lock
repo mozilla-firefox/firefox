@@ -6244,7 +6244,6 @@ dependencies = [
  "app_units",
  "bincode",
  "bitflags 2.11.0",
- "byteorder",
  "euclid",
  "malloc_size_of_derive",
  "peek-poke",

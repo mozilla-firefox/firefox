@@ -1412,7 +1412,6 @@ impl Renderer {
                 panic!("Capture commands are not welcome here! Did you build with 'capture' feature?")
             }
             DebugCommand::ClearCaches(_)
-            | DebugCommand::SimulateLongSceneBuild(_)
             | DebugCommand::SetBatchingLookback(_) => {}
             DebugCommand::SetFlags(flags) => {
                 self.set_debug_flags(flags);

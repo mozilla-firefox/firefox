@@ -1791,10 +1791,6 @@ impl RenderBackend {
 
                         return RenderBackendStatus::Continue;
                     }
-                    DebugCommand::SimulateLongSceneBuild(time_ms) => {
-                        let _ = self.scene_tx.send(SceneBuilderRequest::SimulateLongSceneBuild(time_ms));
-                        return RenderBackendStatus::Continue;
-                    }
                     #[cfg(feature = "debugger")]
                     DebugCommand::SetSceneDebugOverride(ref debug_override, ref tx) => {
                         let mut result = Err("No document".to_string());

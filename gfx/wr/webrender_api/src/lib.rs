@@ -11,7 +11,6 @@
 //! `webrender` crate directly, and so this distinction is not really relevant
 //! there.
 
-#![cfg_attr(feature = "nightly", feature(nonzero))]
 #![allow(
     clippy::float_cmp,
     clippy::too_many_arguments,
@@ -29,9 +28,6 @@ pub extern crate euclid;
 extern crate app_units;
 #[macro_use]
 extern crate bitflags;
-extern crate byteorder;
-#[cfg(feature = "nightly")]
-extern crate core;
 #[macro_use]
 extern crate malloc_size_of_derive;
 extern crate serde;
@@ -859,17 +855,6 @@ impl core::fmt::Debug for DebugFlags {
             bitflags::parser::to_writer(self, f)
         }
     }
-}
-
-///
-#[derive(Clone, Copy, Debug)]
-pub enum ScrollLocation {
-    /// Scroll by a certain amount.
-    Delta(LayoutVector2D),
-    /// Scroll to very top of element.
-    Start,
-    /// Scroll to very bottom of element.
-    End,
 }
 
 /// Crash annotations included in crash reports.

@@ -164,13 +164,6 @@ define_string_enum!(
     ]
 );
 
-define_string_enum!(
-    ColorSpace,
-    [
-        Srgb = "srgb",
-        LinearRgb = "linear-rgb"
-    ]
-);
 
 // Rotate around `axis` by `degrees` angle
 fn make_rotation(

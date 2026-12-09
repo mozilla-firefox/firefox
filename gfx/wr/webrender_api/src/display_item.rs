@@ -606,13 +606,6 @@ pub struct BorderDisplayItem {
 }
 
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, PeekPoke)]
-pub enum BorderRadiusKind {
-    Uniform,
-    NonUniform,
-}
-
-#[repr(C)]
 #[derive(Clone, Copy, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize, PeekPoke)]
 pub struct BorderRadius {
     pub top_left: LayoutSize,
@@ -854,7 +847,7 @@ pub struct ConicGradientDisplayItem {
 pub struct BackdropFilterDisplayItem {
     pub common: CommonItemProperties,
 }
-// IMPLICIT: filters: Vec<FilterOp>, filter_datas: Vec<FilterData>, filter_primitives: Vec<FilterPrimitive>
+// IMPLICIT: filters: Vec<FilterOp>, filter_datas: Vec<FilterData>
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize, PeekPoke)]
 pub struct ReferenceFrameDescriptor {
@@ -1012,7 +1005,7 @@ pub struct StackingContext {
     /// shadowed content, so they can be snapped relative to it.
     pub shadow_offset: LayoutVector2D,
 }
-// IMPLICIT: filters: Vec<FilterOp>, filter_datas: Vec<FilterData>, filter_primitives: Vec<FilterPrimitive>
+// IMPLICIT: filters: Vec<FilterOp>, filter_datas: Vec<FilterData>
 
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, MallocSizeOf, PartialEq, Serialize, PeekPoke)]
@@ -1121,213 +1114,6 @@ pub enum MixBlendMode {
     Color = 14,
     Luminosity = 15,
     PlusLighter = 16,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, MallocSizeOf, PartialEq, Serialize, PeekPoke)]
-pub enum ColorSpace {
-    Srgb,
-    LinearRgb,
-}
-
-/// Available composite operoations for the composite filter primitive
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize, PeekPoke)]
-pub enum CompositeOperator {
-    Over,
-    In,
-    Atop,
-    Out,
-    Xor,
-    Lighter,
-    Arithmetic([f32; 4]),
-}
-
-impl CompositeOperator {
-    // This must stay in sync with the composite operator defines in cs_svg_filter.glsl
-    pub fn as_int(&self) -> u32 {
-        match self {
-            CompositeOperator::Over => 0,
-            CompositeOperator::In => 1,
-            CompositeOperator::Out => 2,
-            CompositeOperator::Atop => 3,
-            CompositeOperator::Xor => 4,
-            CompositeOperator::Lighter => 5,
-            CompositeOperator::Arithmetic(..) => 6,
-        }
-    }
-}
-
-/// An input to a SVG filter primitive.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, MallocSizeOf, PartialEq, Serialize, PeekPoke)]
-pub enum FilterPrimitiveInput {
-    /// The input is the original graphic that the filter is being applied to.
-    Original,
-    /// The input is the output of the previous filter primitive in the filter primitive chain.
-    Previous,
-    /// The input is the output of the filter primitive at the given index in the filter primitive chain.
-    OutputOfPrimitiveIndex(usize),
-}
-
-impl FilterPrimitiveInput {
-    /// Gets the index of the input.
-    /// Returns `None` if the source graphic is the input.
-    pub fn to_index(self, cur_index: usize) -> Option<usize> {
-        match self {
-            FilterPrimitiveInput::Previous if cur_index > 0 => Some(cur_index - 1),
-            FilterPrimitiveInput::OutputOfPrimitiveIndex(index) => Some(index),
-            _ => None,
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize, PeekPoke)]
-pub struct BlendPrimitive {
-    pub input1: FilterPrimitiveInput,
-    pub input2: FilterPrimitiveInput,
-    pub mode: MixBlendMode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize, PeekPoke)]
-pub struct FloodPrimitive {
-    pub color: ColorF,
-}
-
-impl FloodPrimitive {
-    pub fn sanitize(&mut self) {
-        self.color.r = self.color.r.clamp(0.0, 1.0);
-        self.color.g = self.color.g.clamp(0.0, 1.0);
-        self.color.b = self.color.b.clamp(0.0, 1.0);
-        self.color.a = self.color.a.clamp(0.0, 1.0);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize, PeekPoke)]
-pub struct BlurPrimitive {
-    pub input: FilterPrimitiveInput,
-    pub width: f32,
-    pub height: f32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize, PeekPoke)]
-pub struct OpacityPrimitive {
-    pub input: FilterPrimitiveInput,
-    pub opacity: f32,
-}
-
-impl OpacityPrimitive {
-    pub fn sanitize(&mut self) {
-        self.opacity = self.opacity.clamp(0.0, 1.0);
-    }
-}
-
-/// cbindgen:derive-eq=false
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize, PeekPoke)]
-pub struct ColorMatrixPrimitive {
-    pub input: FilterPrimitiveInput,
-    pub matrix: [f32; 20],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize, PeekPoke)]
-pub struct DropShadowPrimitive {
-    pub input: FilterPrimitiveInput,
-    pub shadow: Shadow,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize, PeekPoke)]
-pub struct ComponentTransferPrimitive {
-    pub input: FilterPrimitiveInput,
-    // Component transfer data is stored in FilterData.
-}
-
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize, PeekPoke)]
-pub struct IdentityPrimitive {
-    pub input: FilterPrimitiveInput,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize, PeekPoke)]
-pub struct OffsetPrimitive {
-    pub input: FilterPrimitiveInput,
-    pub offset: LayoutVector2D,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize, PeekPoke)]
-pub struct CompositePrimitive {
-    pub input1: FilterPrimitiveInput,
-    pub input2: FilterPrimitiveInput,
-    pub operator: CompositeOperator,
-}
-
-/// See: https://github.com/eqrion/cbindgen/issues/9
-/// cbindgen:derive-eq=false
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, PeekPoke)]
-pub enum FilterPrimitiveKind {
-    Identity(IdentityPrimitive),
-    Blend(BlendPrimitive),
-    Flood(FloodPrimitive),
-    Blur(BlurPrimitive),
-    // TODO: Support animated opacity?
-    Opacity(OpacityPrimitive),
-    /// cbindgen:derive-eq=false
-    ColorMatrix(ColorMatrixPrimitive),
-    DropShadow(DropShadowPrimitive),
-    ComponentTransfer(ComponentTransferPrimitive),
-    Offset(OffsetPrimitive),
-    Composite(CompositePrimitive),
-}
-
-impl Default for FilterPrimitiveKind {
-    fn default() -> Self {
-        FilterPrimitiveKind::Identity(IdentityPrimitive::default())
-    }
-}
-
-impl FilterPrimitiveKind {
-    pub fn sanitize(&mut self) {
-        match self {
-            FilterPrimitiveKind::Flood(flood) => flood.sanitize(),
-            FilterPrimitiveKind::Opacity(opacity) => opacity.sanitize(),
-
-            // No sanitization needed.
-            FilterPrimitiveKind::Identity(..) |
-            FilterPrimitiveKind::Blend(..) |
-            FilterPrimitiveKind::ColorMatrix(..) |
-            FilterPrimitiveKind::Offset(..) |
-            FilterPrimitiveKind::Composite(..) |
-            FilterPrimitiveKind::Blur(..) |
-            FilterPrimitiveKind::DropShadow(..) |
-            // Component transfer's filter data is sanitized separately.
-            FilterPrimitiveKind::ComponentTransfer(..) => {}
-        }
-    }
-}
-
-/// SVG Filter Primitive.
-/// See: https://github.com/eqrion/cbindgen/issues/9
-/// cbindgen:derive-eq=false
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize, PeekPoke)]
-pub struct FilterPrimitive {
-    pub kind: FilterPrimitiveKind,
-    pub color_space: ColorSpace,
-}
-
-impl FilterPrimitive {
-    pub fn sanitize(&mut self) {
-        self.kind.sanitize();
-    }
 }
 
 #[repr(C)]
@@ -2580,7 +2366,6 @@ impl_default_for_enums! {
     NinePatchBorderSource => Image(ImageKey::default(), ImageRendering::Auto),
     BorderDetails => Normal(NormalBorder::default()),
     BorderKind => Normal(crate::interning::Handle::INVALID),
-    BorderRadiusKind => Uniform,
     BorderStyle => None,
     BoxShadowClipMode => Outset,
     ExtendMode => Clamp,
@@ -2604,8 +2389,5 @@ impl_default_for_enums! {
     YuvRangedColorSpace => Rec601Narrow,
     ColorRange => Limited,
     YuvData => NV12(ImageKey::default(), ImageKey::default()),
-    YuvFormat => NV12,
-    FilterPrimitiveInput => Original,
-    ColorSpace => Srgb,
-    CompositeOperator => Over
+    YuvFormat => NV12
 }
