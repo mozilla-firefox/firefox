@@ -724,8 +724,10 @@ async function StartCurrentTest() {
   g.testLog = [];
   g.currentTestStatus = "PASS";
 
+  const stopOnFailure = g.runUntilFailure && HasUnexpectedResult();
+
   // make sure we don't run tests that are expected to kill the browser
-  while (g.urls.length) {
+  while (g.urls.length && !stopOnFailure) {
     var test = g.urls[0];
     logger.testStart(test.identifier);
     if (test.skip) {
@@ -747,10 +749,7 @@ async function StartCurrentTest() {
     }
   }
 
-  if (
-    (!g.urls.length && g.repeat == 0) ||
-    (g.runUntilFailure && HasUnexpectedResult())
-  ) {
+  if ((!g.urls.length && g.repeat == 0) || stopOnFailure) {
     await RestoreChangedPreferences();
     DoneTests();
   } else if (!g.urls.length && g.repeat > 0) {

@@ -55,6 +55,13 @@ def test_output_print(runtests):
     assert test_end[0]["status"] == "PASS"
 
 
+def test_output_run_until_failure(runtests):
+    status, lines = runtests("reftest-fail.list", runUntilFailure=True)
+
+    assert len(filter_action("test_start", lines)) == 1
+    assert len(filter_action("test_end", lines)) == 1
+
+
 def test_output_fail(runtests):
     formatter = pytest.importorskip("output").ReftestFormatter()
 
