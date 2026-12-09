@@ -1102,8 +1102,15 @@ static ALWAYS_INLINE WideRGBA8 pathTileOutput(uint32_t*, Float mask) {
   return pack_pixels_RGBA8(vec4(inv, inv, inv, mask));
 }
 
+// The output of ps_path_tile: the premultiplied color scaled by the coverage.
+static ALWAYS_INLINE WideRGBA8 pathTileColorOutput(const vec4_scalar& color,
+                                                   Float mask) {
+  return pack_pixels_RGBA8(
+      vec4(color.x * mask, color.y * mask, color.z * mask, color.w * mask));
+}
+
 // Commits a span of a row of a path tile, with the same output as the
-// fragment shader of cs_path_tile.
+// fragment shader of cs_path_tile, or of ps_path_tile if COLOR is true.
 //
 // Instead of testing every sample against every edge, each row of samples is
 // treated as a scanline: an edge changes the winding number of the samples of
@@ -1113,10 +1120,11 @@ static ALWAYS_INLINE WideRGBA8 pathTileOutput(uint32_t*, Float mask) {
 // affects a sample are the same as in path_tile.glsl.
 //
 // tile holds the first and end edge, the backdrop and the fill rule, as in the
-// vTileData varying of cs_path_tile.
-template <int SAMPLES, bool BLEND, typename S, typename P>
-static int blendPathTile(S sampler, vec2 uv, ivec4_scalar tile, P* buf,
-                         int span) {
+// vTileData varying of cs_path_tile and ps_path_tile. color is the
+// premultiplied fill color, only used if COLOR is true.
+template <int SAMPLES, bool BLEND, bool COLOR, typename S, typename P>
+static int blendPathTile(S sampler, vec2 uv, ivec4_scalar tile,
+                         const vec4_scalar& color, P* buf, int span) {
   const vec2_scalar* samples =
       SAMPLES == 8 ? pathTileSamples8 : pathTileSamples4;
   constexpr int MAX_LEN = 32;
@@ -1126,15 +1134,41 @@ static int blendPathTile(S sampler, vec2 uv, ivec4_scalar tile, P* buf,
   int endEdge = tile.y;
   bool nonZero = (tile.w & 1) != 0;
   bool inverted = (tile.w & 2) != 0;
+  // The vast majority of pixels touched by this shader are either fully
+  // covered or not covered at all. Taking advantage of that and skipping
+  // blending whenever possible makes a big difference for performance.
+  //
   // The blend modes of clip masks (see cs_path_tile) leave the destination
   // unchanged where the coverage is zero and set it to zero where the coverage
   // is one.
-  // The vast majority of pixels touched by this shader are either fully opaque
-  // or fully transparent. Taking advantage of that and skipping blending whenever
-  // possible makes a big difference for performance.
   bool destOutOrMultiply =
-      BLEND && (blend_key == BLEND_KEY(GL_ZERO, GL_ONE_MINUS_SRC_ALPHA) ||
-                blend_key == BLEND_KEY(GL_ZERO, GL_SRC_COLOR));
+      !COLOR && BLEND &&
+      (blend_key == BLEND_KEY(GL_ZERO, GL_ONE_MINUS_SRC_ALPHA) ||
+       blend_key == BLEND_KEY(GL_ZERO, GL_SRC_COLOR));
+  // With the premultiplied alpha blend mode, color fills leave the destination
+  // unchanged where the coverage is zero, and replace it with the color where
+  // the coverage is one if the color is opaque.
+  bool colorOver =
+      COLOR && BLEND && blend_key == BLEND_KEY(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+  bool skipUncovered = destOutOrMultiply || colorOver;
+  bool replaceCovered = colorOver && color.w >= 1.0f;
+
+  auto output = [&](Float mask) {
+    if constexpr (COLOR) {
+      return pathTileColorOutput(color, mask);
+    } else {
+      return pathTileOutput(buf, mask);
+    }
+  };
+  auto commitCovered = [&](P* dst, int len) {
+    if (destOutOrMultiply) {
+      memset(dst, 0, len * sizeof(P));
+    } else if (replaceCovered) {
+      commit_solid_span<false>(dst, output(Float(1.0f)), len);
+    } else {
+      commit_solid_span<BLEND>(dst, output(Float(1.0f)), len);
+    }
+  };
 
   // If the tile has no edges it is either fully in or fully out. Skip the complex
   // parts of the shader. Most pixels take this fast path.
@@ -1142,13 +1176,9 @@ static int blendPathTile(S sampler, vec2 uv, ivec4_scalar tile, P* buf,
   if (tileHasNoEdges) {
     bool inside = nonZero ? tile.z != 0 : (tile.z & 1) != 0;
     if (inside != inverted) {
-      if (destOutOrMultiply) {
-        memset(buf, 0, span * sizeof(P));
-      } else {
-        commit_solid_span<BLEND>(buf, pathTileOutput(buf, Float{1.0f, 1.0f, 1.0f, 1.0f}), span);
-      }
-    } else if (!destOutOrMultiply) {
-      commit_solid_span<BLEND>(buf, pathTileOutput(buf, Float{0.0f, 0.0f, 0.0f, 0.0f}), span);
+      commitCovered(buf, span);
+    } else if (!skipUncovered) {
+      commit_solid_span<BLEND>(buf, output(Float(0.0f)), span);
     }
     return span;
   }
@@ -1244,12 +1274,13 @@ static int blendPathTile(S sampler, vec2 uv, ivec4_scalar tile, P* buf,
         total += covered;
         mask[j] = float(covered) * (1.0f / SAMPLES);
       }
-      if (destOutOrMultiply && total == 0) {
+      if (skipUncovered && total == 0) {
         // The destination is left unchanged.
-      } else if (destOutOrMultiply && total == 4 * SAMPLES) {
-        memset(buf, 0, 4 * sizeof(P));
+      } else if ((destOutOrMultiply || replaceCovered) &&
+                 total == 4 * SAMPLES) {
+        commitCovered(buf, 4);
       } else {
-        commit_blend_span<BLEND>(buf, pathTileOutput(buf, mask));
+        commit_blend_span<BLEND>(buf, output(mask));
       }
       buf += 4;
     }
@@ -1260,29 +1291,32 @@ static int blendPathTile(S sampler, vec2 uv, ivec4_scalar tile, P* buf,
 
 // Commit an entire span of a path tile with the given number of samples per
 // pixel (4 or 8).
-#define swgl_commitPathTile(format, s, p, tile, samples)                   \
-  do {                                                                     \
-    int drawn = 0;                                                         \
-    if (samples == 8) {                                                    \
-      drawn = blend_key                                                    \
-                  ? blendPathTile<8, true>(s, p, tile, swgl_Out##format,   \
-                                           swgl_SpanLength)                \
-                  : blendPathTile<8, false>(s, p, tile, swgl_Out##format,  \
-                                            swgl_SpanLength);              \
-    } else {                                                               \
-      drawn = blend_key                                                    \
-                  ? blendPathTile<4, true>(s, p, tile, swgl_Out##format,   \
-                                           swgl_SpanLength)                \
-                  : blendPathTile<4, false>(s, p, tile, swgl_Out##format,  \
-                                            swgl_SpanLength);              \
-    }                                                                      \
-    swgl_Out##format += drawn;                                             \
-    swgl_SpanLength -= drawn;                                              \
+#define swgl_commitPathTileImpl(format, s, p, tile, samples, is_color, color)  \
+  do {                                                                         \
+    int drawn = 0;                                                             \
+    vec4_scalar c = force_scalar(color);                                       \
+    if (samples == 8) {                                                        \
+      drawn = blend_key ? blendPathTile<8, true, is_color>(                    \
+                              s, p, tile, c, swgl_Out##format, swgl_SpanLength) \
+                        : blendPathTile<8, false, is_color>(                   \
+                              s, p, tile, c, swgl_Out##format, swgl_SpanLength); \
+    } else {                                                                   \
+      drawn = blend_key ? blendPathTile<4, true, is_color>(                    \
+                              s, p, tile, c, swgl_Out##format, swgl_SpanLength) \
+                        : blendPathTile<4, false, is_color>(                   \
+                              s, p, tile, c, swgl_Out##format, swgl_SpanLength); \
+    }                                                                          \
+    swgl_Out##format += drawn;                                                 \
+    swgl_SpanLength -= drawn;                                                  \
   } while (0)
 #define swgl_commitPathTileRGBA8(s, p, tile, samples) \
-  swgl_commitPathTile(RGBA8, s, p, tile, samples)
+  swgl_commitPathTileImpl(RGBA8, s, p, tile, samples, false, vec4_scalar(0.0f))
 #define swgl_commitPathTileR8(s, p, tile, samples) \
-  swgl_commitPathTile(R8, s, p, tile, samples)
+  swgl_commitPathTileImpl(R8, s, p, tile, samples, false, vec4_scalar(0.0f))
+// Commit an entire span of a path tile filled with the given premultiplied
+// color, with the same output as the fragment shader of ps_path_tile.
+#define swgl_commitPathTileColorRGBA8(s, p, tile, samples, color) \
+  swgl_commitPathTileImpl(RGBA8, s, p, tile, samples, true, color)
 
 // Convert and pack planar YUV samples to RGB output using a color space
 static ALWAYS_INLINE PackedRGBA8 convertYUV(const YUVMatrix& rgb_from_ycbcr,

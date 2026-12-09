@@ -44,4 +44,18 @@ void main(void) {
     oFragColor = vColor * coverage;
 }
 
+#ifdef SWGL_DRAW_SPAN
+#if defined(WR_FEATURE_PATH_SSAA8)
+#define PATH_SAMPLES 8
+#elif defined(WR_FEATURE_PATH_SSAA4)
+#define PATH_SAMPLES 4
+#endif
+
+#ifdef PATH_SAMPLES
+void swgl_drawSpanRGBA8() {
+    swgl_commitPathTileColorRGBA8(sPathEdges, vUv, vTileData, PATH_SAMPLES, vColor);
+}
+#endif
+#endif
+
 #endif
