@@ -337,7 +337,7 @@ class SocksClient {
 class SocksTestServer {
   constructor() {
     this.client_connections = new Set();
-    this.listener = new TCPServerSocket(-1, { binaryType: "arraybuffer" }, -1);
+    this.listener = new TCPServerSocket(0, { binaryType: "arraybuffer" });
     this.listener.onconnect = event => {
       let client = new SocksClient(this, event.socket);
       this.client_connections.add(client);
