@@ -13,6 +13,7 @@ support-files = [
   "shims_test_2.html",
   "shims_test_3.html",
   "smartblock_embed_test.html",
+  "smartblock_embed_createtweet_test.html",
   "smartblock_embed_link_container_test.html",
   "smartblock_embed_iframe_test.html",
   "embed_test.js",
@@ -53,6 +54,8 @@ skip-if = [
   "os == 'mac' && os_version == '10.15' && arch == 'x86_64'", # Bug 1945222
   "os == 'mac' && os_version == '15.30' && arch == 'aarch64' && opt", # Bug 1945222
 ]
+
+["browser_smartblockembeds_createtweet.js"]
 
 ["browser_smartblockembeds_iframe.js"]
 

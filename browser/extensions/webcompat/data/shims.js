@@ -1038,6 +1038,8 @@ const AVAILABLE_SHIMS = [
     matches: [
       "https://platform.twitter.com/widgets.js",
       "https://platform.x.com/widgets.js",
+      "https://platform.twitter.com/widgets.js?*",
+      "https://platform.x.com/widgets.js?*",
       {
         patterns: [
           // Sites which bundle their own copy of widgets.js never request the

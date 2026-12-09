@@ -11,4 +11,5 @@ embedHelperLib.initEmbedShim({
   embedLogoURL: "https://smartblock.firefox.etp/instagram.svg", // Use Instagram logo as test shim
   embedSelector: ".broken-embed-content",
   isTestShim: true,
+  stubTwitterWidgets: true,
 });

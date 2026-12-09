@@ -20,4 +20,5 @@ embedHelperLib.initEmbedShim({
   embedSelector:
     '.twitter-tweet, .twitter-timeline, .twitter-video, .tweet-embed, amp-twitter, iframe[src*="platform.twitter.com/embed/"], iframe[src*="platform.x.com/embed/"], embed-component[media-url*="twitter.com/"], embed-component[media-url*="x.com/"]',
   isTestShim: false,
+  stubTwitterWidgets: true,
 });

@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf8" />
+  </head>
+  <body>
+    <div class="tweet-wrapper" data-tweet-id="12345">
+      <a class="tweet-fallback" href="https://example.com/">Post</a>
+    </div>
+  </body>
+  <script src="https://itisatracker.org/browser/browser/extensions/webcompat/tests/browser/embed_test.js"></script>
+  <script>
+    // Mimics ProBoards, which polls for twttr.widgets and then calls
+    // createTweet() once per container.
+    let tries = 20;
+    function renderTweets() {
+      if (window.twttr?.widgets === undefined && tries--) {
+        setTimeout(renderTweets, 100);
+        return;
+      }
+      for (const el of document.querySelectorAll(".tweet-wrapper")) {
+        window.twttr.widgets
+          .createTweet(el.dataset.tweetId, el)
+          .then(tweet => tweet.classList.add("resolved-tweet"));
+      }
+    }
+    renderTweets();
+    window.twttr?.ready?.(() => document.body.classList.add("ready-before-load"));
+    window.addEventListener("testEmbedScriptFinished", () => {
+      window.twttr.ready(() => document.body.classList.add("ready-after-load"));
+    });
+  </script>
+</html>

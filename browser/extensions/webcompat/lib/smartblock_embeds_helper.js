@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* globals browser exportFunction Sanitizer */
+/* globals browser cloneInto exportFunction Sanitizer */
 
 "use strict";
 
@@ -19,6 +19,7 @@ const embedHelperLib = (() => {
   let modifiedContainers = [];
   let observerTimeout;
   let newEmbedObserver;
+  let unblockedShims = new Set();
 
   function sendMessageToAddon(message, shimId) {
     return browser.runtime.sendMessage({ message, shimId });
@@ -34,6 +35,8 @@ const embedHelperLib = (() => {
     }
 
     if (topic === "smartblock:unblock-embed") {
+      unblockedShims.add(handlingShimId);
+
       if (newEmbedObserver) {
         newEmbedObserver.disconnect();
         newEmbedObserver = null;
@@ -483,6 +486,81 @@ const embedHelperLib = (() => {
   }
 
   /**
+   * Defines a stand-in for the twttr API of platform.twitter.com/widgets.js,
+   * for pages which create embeds with twttr.widgets.createTweet() and friends
+   * rather than with markup. Each target element gets a placeholder, and the
+   * calls are replayed through twttr._e once the real script loads on opt-in.
+   *
+   * @param {object} SHIM_INFO - Information about the shim wrapped in an object.
+   */
+  function stubTwitterWidgets(SHIM_INFO) {
+    const win = window.wrappedJSObject;
+    if (win.twttr?.widgets) {
+      return;
+    }
+
+    const queue = [];
+    const twttr = win.twttr || (win.twttr = cloneInto({}, window));
+    if (!Array.isArray(twttr._e)) {
+      twttr._e = cloneInto([], window);
+    }
+    twttr._e.push(
+      exportFunction(() => {
+        for (const { ns, method, args, resolve, reject } of queue.splice(0)) {
+          try {
+            const result = win.twttr[ns][method](...args);
+            if (resolve) {
+              result.then(resolve, reject);
+            }
+          } catch (e) {
+            reject?.(e);
+          }
+        }
+      }, window)
+    );
+    twttr.ready ??= exportFunction(fn => {
+      if (Array.isArray(twttr._e)) {
+        twttr._e.push(fn);
+      } else {
+        fn(win.twttr);
+      }
+    }, window);
+
+    const widgets = { load: () => win.Promise.resolve() };
+    for (const method of [
+      "createTweet",
+      "createTweetEmbed",
+      "createVideo",
+      "createTimeline",
+    ]) {
+      widgets[method] = (...args) =>
+        new win.Promise(
+          exportFunction((resolve, reject) => {
+            queue.push({ ns: "widgets", method, args, resolve, reject });
+            const el = args[1];
+            if (
+              el instanceof Element &&
+              !unblockedShims.has(SHIM_INFO.shimId)
+            ) {
+              const slot = document.createElement("div");
+              el.append(slot);
+              createShimPlaceholders([slot], SHIM_INFO);
+            }
+          }, window)
+        );
+    }
+    twttr.widgets = cloneInto(widgets, window, { cloneFunctions: true });
+
+    const events = {};
+    for (const method of ["bind", "unbind"]) {
+      events[method] = (...args) => {
+        queue.push({ ns: "events", method, args });
+      };
+    }
+    twttr.events = cloneInto(events, window, { cloneFunctions: true });
+  }
+
+  /**
    * Initializes a smartblock embeds shim on the page.
    *
    * @param {object} SHIM_INFO - Information about the shim wrapped in an object.
@@ -496,6 +574,10 @@ const embedHelperLib = (() => {
     }
 
     prevRanShims.add(shimId);
+
+    if (SHIM_INFO.stubTwitterWidgets) {
+      stubTwitterWidgets(SHIM_INFO);
+    }
 
     // Listen for messages from the background script.
     browser.runtime.onMessage.addListener(request => {

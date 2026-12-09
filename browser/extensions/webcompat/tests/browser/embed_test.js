@@ -14,6 +14,21 @@ document.querySelectorAll(".broken-embed-content").forEach(embedContainer => {
   embedContainer.replaceWith(contentDiv);
 });
 
+// Stand in for widgets.js when the page uses the twttr stub of the test shim.
+if (Array.isArray(window.twttr?._e)) {
+  window.twttr.widgets = {
+    createTweet(id, el) {
+      let tweet = document.createElement("div");
+      tweet.classList.add("loaded-embed-content");
+      tweet.textContent = `Tweet ${id}`;
+      el.appendChild(tweet);
+      return Promise.resolve(tweet);
+    },
+  };
+  window.twttr._e.forEach(fn => fn(window.twttr));
+  delete window.twttr._e;
+}
+
 const finishedEvent = new Event("testEmbedScriptFinished", {
   bubbles: true,
 });
