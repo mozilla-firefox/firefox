@@ -498,7 +498,7 @@ void AndroidImageReader::DisconnectRemoteLocked() {
 AndroidImageReaderImage::AndroidImageReaderImage(
     AndroidImageReaderClient* aClient, const gfx::IntSize& aSize,
     bool aHasAlpha)
-    : Image(nullptr, ImageFormat::ANDROID_IMAGE_READER),
+    : Image(ImageFormat::ANDROID_IMAGE_READER),
       mImageReaderId(aClient->mImageReaderId),
       mFrameId(AndroidMediaCodecFrameId::GetNext()),
       mSize(aSize),

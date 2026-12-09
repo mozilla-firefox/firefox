@@ -85,7 +85,7 @@ bool DcompSurfaceTexture::Serialize(SurfaceDescriptor& aOutDescriptor) {
 DcompSurfaceImage::DcompSurfaceImage(HANDLE aHandle, gfx::IntSize aSize,
                                      gfx::SurfaceFormat aFormat,
                                      KnowsCompositor* aKnowsCompositor)
-    : Image(nullptr, ImageFormat::DCOMP_SURFACE),
+    : Image(ImageFormat::DCOMP_SURFACE),
       mTextureClient(DcompSurfaceTexture::CreateTextureClient(
           aHandle, aSize, aFormat, aKnowsCompositor)) {
   // Dcomp surface supports DXGI_FORMAT_B8G8R8A8_UNORM,

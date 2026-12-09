@@ -722,7 +722,7 @@ class OffsetPictureSurfaceImage final : public Image {
  public:
   OffsetPictureSurfaceImage(const IntRect& aPicture,
                             mozilla::gfx::SourceSurface* aSurface)
-      : Image(nullptr, mozilla::ImageFormat::MOZ2D_SURFACE),
+      : Image(mozilla::ImageFormat::MOZ2D_SURFACE),
         mPicture(aPicture),
         mSurface(aSurface) {}
 

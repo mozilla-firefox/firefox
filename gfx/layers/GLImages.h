@@ -23,7 +23,7 @@ namespace layers {
 
 class GLImage : public Image {
  public:
-  explicit GLImage(ImageFormat aFormat) : Image(nullptr, aFormat) {}
+  explicit GLImage(ImageFormat aFormat) : Image(aFormat) {}
 
   already_AddRefed<gfx::SourceSurface> GetAsSourceSurface() override;
 

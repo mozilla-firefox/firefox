@@ -28,7 +28,7 @@ D3D11ShareHandleImage::D3D11ShareHandleImage(
     gfx::ColorSpace2 aColorSpace, gfx::ColorRange aColorRange,
     gfx::TransferFunction aTransferFunction,
     const Maybe<gfx::HDRMetadata>& aHDRMetadata, gfx::ColorDepth aColorDepth)
-    : Image(nullptr, ImageFormat::D3D11_SHARE_HANDLE_TEXTURE),
+    : Image(ImageFormat::D3D11_SHARE_HANDLE_TEXTURE),
       mSize(aSize),
       mPictureRect(aRect),
       mColorSpace(aColorSpace),

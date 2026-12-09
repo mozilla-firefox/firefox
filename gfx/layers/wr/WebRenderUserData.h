@@ -152,8 +152,6 @@ class WebRenderImageData : public WebRenderUserData {
   static UserDataType Type() { return UserDataType::eImage; }
   Maybe<wr::ImageKey> GetImageKey() { return mKey; }
   void SetImageKey(const wr::ImageKey& aKey);
-  already_AddRefed<ImageClient> GetImageClient();
-
   Maybe<wr::ImageKey> UpdateImageKey(ImageContainer* aContainer,
                                      wr::IpcResourceUpdateQueue& aResources,
                                      bool aFallback = false);
@@ -229,10 +227,6 @@ class WebRenderFallbackData : public WebRenderUserData {
   Maybe<wr::BlobImageKey> GetBlobImageKey() { return mBlobKey; }
   void SetBlobImageKey(const wr::BlobImageKey& aKey);
   Maybe<wr::ImageKey> GetImageKey();
-
-  /// Create a WebRenderImageData to manage the image we are about to render
-  /// into.
-  WebRenderImageData* PaintIntoImage();
 
   gfx::DrawEventRecorderPrivate_ExternalSurfacesHolder mExternalSurfaces;
   UniquePtr<nsDisplayItemGeometry> mGeometry;

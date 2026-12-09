@@ -45,7 +45,7 @@ D3D11ZeroCopyTextureImage::D3D11ZeroCopyTextureImage(
     const gfx::TransferFunction aTransferFunction,
     const Maybe<gfx::HDRMetadata>& aHDRMetadata,
     const gfx::ColorDepth aColorDepth)
-    : Image(nullptr, ImageFormat::D3D11_TEXTURE_ZERO_COPY),
+    : Image(ImageFormat::D3D11_TEXTURE_ZERO_COPY),
       mTexture(aTexture),
       mArrayIndex(aArrayIndex),
       mSize(aSize),

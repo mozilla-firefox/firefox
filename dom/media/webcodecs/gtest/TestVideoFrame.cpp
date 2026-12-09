@@ -40,7 +40,7 @@ class DummyTestImage final : public Image {
  public:
   explicit DummyTestImage(Maybe<IntSize> aAddressableSize, IntRect aPictureRect,
                           bool aIsValid = true)
-      : Image(nullptr, ImageFormat::MOZ2D_SURFACE),
+      : Image(ImageFormat::MOZ2D_SURFACE),
         mAddressableSize(aAddressableSize),
         mPictureRect(aPictureRect),
         mIsValid(aIsValid) {}

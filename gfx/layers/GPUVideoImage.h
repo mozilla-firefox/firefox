@@ -50,7 +50,7 @@ class GPUVideoImage final : public Image {
                 gfx::ColorSpace2 aColorPrimaries,
                 gfx::TransferFunction aTransferFunction,
                 gfx::ColorRange aColorRange)
-      : Image(nullptr, ImageFormat::GPU_VIDEO),
+      : Image(ImageFormat::GPU_VIDEO),
         mSize(aSize),
         mColorDepth(aColorDepth),
         mColorSpace(aColorPrimaries),

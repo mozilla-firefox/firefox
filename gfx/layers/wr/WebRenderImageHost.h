@@ -36,8 +36,6 @@ class WebRenderImageHost : public CompositableHost, public ImageComposite {
   void Dump(std::stringstream& aStream, const char* aPrefix = "",
             bool aDumpHtml = false) override;
 
-  void CleanupResources() override;
-
   void OnReleased() override;
 
   uint32_t GetDroppedFrames() override { return GetDroppedFramesAndReset(); }

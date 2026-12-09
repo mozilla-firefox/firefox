@@ -17,7 +17,7 @@ namespace layers {
 class MacIOSurfaceImage : public Image {
  public:
   explicit MacIOSurfaceImage(MacIOSurface* aSurface)
-      : Image(nullptr, ImageFormat::MAC_IOSURFACE), mSurface(aSurface) {
+      : Image(ImageFormat::MAC_IOSURFACE), mSurface(aSurface) {
     if (aSurface) {
       mPictureRect = gfx::IntRect(
           gfx::IntPoint{}, gfx::IntSize(aSurface->GetDevicePixelWidth(0),

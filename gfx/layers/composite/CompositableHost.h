@@ -90,11 +90,6 @@ class CompositableHost {
   const AsyncCompositableRef& GetAsyncRef() const { return mAsyncRef; }
   void SetAsyncRef(const AsyncCompositableRef& aRef) { mAsyncRef = aRef; }
 
-  /// Called when shutting down the layer tree.
-  /// This is a good place to clear all potential gpu resources before the
-  /// widget is is destroyed.
-  virtual void CleanupResources() {}
-
   virtual void OnReleased() {}
 
   virtual uint32_t GetDroppedFrames() { return 0; }

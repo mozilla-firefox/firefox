@@ -294,11 +294,6 @@ bool WebRenderImageHost::WaitForPendingRemoteTexture() {
   return true;
 }
 
-void WebRenderImageHost::CleanupResources() {
-  ImageComposite::ClearImages();
-  SetCurrentTextureHost(nullptr);
-}
-
 void WebRenderImageHost::RemoveTextureHost(TextureHost* aTexture) {
   RemoveImagesWithTextureHost(aTexture);
 }

@@ -33,7 +33,7 @@ extern mozilla::LazyLogModule gDmabufLog;
 #endif /* MOZ_LOGGING */
 
 DMABUFSurfaceImage::DMABUFSurfaceImage(DMABufSurface* aSurface)
-    : Image(nullptr, ImageFormat::DMABUF), mSurface(aSurface) {
+    : Image(ImageFormat::DMABUF), mSurface(aSurface) {
   DMABUF_LOG("DMABUFSurfaceImage::DMABUFSurfaceImage (%p) aSurface %p UID %d\n",
              this, aSurface, aSurface->GetUID());
   mSurface->GlobalRefAdd();

@@ -829,7 +829,7 @@ std::ostream& operator<<(std::ostream& aOut, const PlanarYCbCrData& aData) {
 }
 
 PlanarYCbCrImage::PlanarYCbCrImage()
-    : Image(nullptr, ImageFormat::PLANAR_YCBCR),
+    : Image(ImageFormat::PLANAR_YCBCR),
       mOffscreenFormat(SurfaceFormat::UNKNOWN),
       mBufferSize(0) {}
 
@@ -942,14 +942,9 @@ size_t RecyclingPlanarYCbCrImage::SizeOfExcludingThis(
   // - mData - just wraps mBuffer
   // - Surfaces should be reported under gfx-surfaces-*:
   //   - mSourceSurface
-  // - Base class:
-  //   - mImplData is not used
   // Not owned:
   // - mRecycleBin
   size_t size = aMallocSizeOf(mBuffer.get());
-
-  // Could add in the future:
-  // - mBackendData (from base class)
 
   return size;
 }
@@ -1131,7 +1126,7 @@ already_AddRefed<gfx::SourceSurface> PlanarYCbCrImage::GetAsSourceSurface() {
 
 PlanarYCbCrImage::~PlanarYCbCrImage() = default;
 
-NVImage::NVImage() : Image(nullptr, ImageFormat::NV_IMAGE), mBufferSize(0) {}
+NVImage::NVImage() : Image(ImageFormat::NV_IMAGE), mBufferSize(0) {}
 
 NVImage::~NVImage() = default;
 
@@ -1363,13 +1358,13 @@ UniquePtr<uint8_t[]> NVImage::AllocateBuffer(uint32_t aSize) {
 
 SourceSurfaceImage::SourceSurfaceImage(const gfx::IntSize& aSize,
                                        gfx::SourceSurface* aSourceSurface)
-    : Image(nullptr, ImageFormat::MOZ2D_SURFACE),
+    : Image(ImageFormat::MOZ2D_SURFACE),
       mSize(aSize),
       mSourceSurface(aSourceSurface),
       mTextureFlags(TextureFlags::DEFAULT) {}
 
 SourceSurfaceImage::SourceSurfaceImage(gfx::SourceSurface* aSourceSurface)
-    : Image(nullptr, ImageFormat::MOZ2D_SURFACE),
+    : Image(ImageFormat::MOZ2D_SURFACE),
       mSize(aSourceSurface->GetSize()),
       mSourceSurface(aSourceSurface),
       mTextureFlags(TextureFlags::DEFAULT) {}

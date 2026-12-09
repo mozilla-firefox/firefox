@@ -51,14 +51,14 @@ class TextureClientForRawBufferAccessAllocationHelper
 };
 
 SharedRGBImage::SharedRGBImage(ImageClient* aCompositable)
-    : Image(nullptr, ImageFormat::SHARED_RGB),
+    : Image(ImageFormat::SHARED_RGB),
       mCompositable(aCompositable),
       mSourceSurface("SharedRGBImage::mSourceSurface") {
   MOZ_COUNT_CTOR(SharedRGBImage);
 }
 
 SharedRGBImage::SharedRGBImage(TextureClientRecycleAllocator* aRecycleAllocator)
-    : Image(nullptr, ImageFormat::SHARED_RGB),
+    : Image(ImageFormat::SHARED_RGB),
       mRecycleAllocator(aRecycleAllocator),
       mSourceSurface("SharedRGBImage::mSourceSurface") {
   MOZ_COUNT_CTOR(SharedRGBImage);

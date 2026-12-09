@@ -14,7 +14,6 @@
 #include "mozilla/Assertions.h"  // for MOZ_ASSERT_HELPER2
 #include "mozilla/Atomics.h"
 #include "mozilla/DataMutex.h"  // for DataMutex
-#include "mozilla/EnumeratedArray.h"
 #include "mozilla/Mutex.h"           // for Mutex
 #include "mozilla/RecursiveMutex.h"  // for RecursiveMutex, etc
 #include "mozilla/ThreadSafeWeakPtr.h"
@@ -72,13 +71,6 @@ class MacIOSurfaceRecycleAllocator;
 class SurfaceDescriptorBuffer;
 enum class VideoBridgeSource : uint8_t;
 
-struct ImageBackendData {
-  virtual ~ImageBackendData() = default;
-
- protected:
-  ImageBackendData() = default;
-};
-
 /* Forward declarations for Image derivatives. */
 class GLImage;
 class SharedRGBImage;
@@ -110,7 +102,6 @@ class Image {
 
  public:
   ImageFormat GetFormat() const { return mFormat; }
-  void* GetImplData() const { return mImplData; }
 
   virtual gfx::IntSize GetSize() const = 0;
   virtual gfx::IntPoint GetOrigin() const { return gfx::IntPoint(0, 0); }
@@ -124,13 +115,6 @@ class Image {
   virtual Maybe<gfx::IntSize> GetAddressableSize() const;
   virtual gfx::ColorDepth GetColorDepth() const {
     return gfx::ColorDepth::COLOR_8;
-  }
-
-  ImageBackendData* GetBackendData(LayersBackend aBackend) {
-    return mBackendData[aBackend].get();
-  }
-  void SetBackendData(LayersBackend aBackend, ImageBackendData* aData) {
-    mBackendData[aBackend] = mozilla::WrapUnique(aData);
   }
 
   int32_t GetSerial() const { return mSerial; }
@@ -204,21 +188,12 @@ class Image {
   Maybe<SurfaceDescriptor> GetDescFromTexClient(
       TextureClient* tcOverride = nullptr);
 
-  Image(void* aImplData, ImageFormat aFormat)
-      : mImplData(aImplData),
-        mSerial(++sSerialCounter),
-        mFormat(aFormat),
-        mIsDRM(false) {}
+  explicit Image(ImageFormat aFormat)
+      : mSerial(++sSerialCounter), mFormat(aFormat), mIsDRM(false) {}
 
   // Protected destructor, to discourage deletion outside of Release():
   virtual ~Image() = default;
 
-  mozilla::EnumeratedArray<mozilla::layers::LayersBackend,
-                           UniquePtr<ImageBackendData>,
-                           size_t(mozilla::layers::LayersBackend::LAYERS_LAST)>
-      mBackendData;
-
-  void* mImplData;
   int32_t mSerial;
   ImageFormat mFormat;
   bool mIsDRM;

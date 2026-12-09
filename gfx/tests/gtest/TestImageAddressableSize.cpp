@@ -39,7 +39,7 @@ namespace {
 class GeometryImage final : public Image {
  public:
   GeometryImage(IntSize aSize, IntRect aPictureRect)
-      : Image(nullptr, ImageFormat::MOZ2D_SURFACE),
+      : Image(ImageFormat::MOZ2D_SURFACE),
         mSize(aSize),
         mPictureRect(aPictureRect) {}
 
