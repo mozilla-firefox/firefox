@@ -27,10 +27,6 @@ mozilla::LazyLogModule gAudioSinkLog("AudioSink");
   MOZ_LOG_FMT(gAudioSinkLog, LogLevel::Verbose, "AudioSink={} " msg, \
               fmt::ptr(this), ##__VA_ARGS__)
 
-// The amount of audio frames that is used to fuzz rounding errors.
-static const int64_t AUDIO_FUZZ_FRAMES = 1;
-static_assert(AudioSink::kMaxHeldGapFrames > AUDIO_FUZZ_FRAMES);
-
 using media::TimeUnit;
 
 AudioSink::AudioSink(AbstractThread* aThread,
@@ -613,7 +609,7 @@ void AudioSink::NotifyAudioNeeded() {
       return;
     }
 
-    if (missingFrames.value() > AUDIO_FUZZ_FRAMES) {
+    if (missingFrames.value() > kAudioFuzzFrames) {
       // The next audio packet begins some time after the end of the last packet
       // we pushed to the audio hardware. We must push frames into the audio
       // hardware so that the next audio packet begins playback at the correct
@@ -637,19 +633,12 @@ void AudioSink::NotifyAudioNeeded() {
       SINK_LOG("Gap in the audio input, push {} frames of {}", framesToFill,
                holdFirstFrame ? "the next packet's first frame" : "silence");
 
-      AlignedAudioBuffer gapBuffer(framesToFill * data->mChannels);
+      AlignedAudioBuffer gapBuffer =
+          CreateGapBuffer(*data, framesToFill, holdFirstFrame);
       if (!gapBuffer) {
         NS_WARNING("OOM in AudioSink");
         mErrored = true;
         return;
-      }
-      if (holdFirstFrame) {
-        const Span<AudioDataValue> firstFrame =
-            data->Data().To(data->mChannels);
-        for (int64_t i = 0; i < framesToFill; i++) {
-          std::copy_n(firstFrame.Elements(), data->mChannels,
-                      gapBuffer.Data() + i * data->mChannels);
-        }
       }
       if (mConverter->InputConfig() != mConverter->OutputConfig()) {
         gapBuffer = mConverter->Process(AudioSampleBuffer(std::move(gapBuffer)))
@@ -719,6 +708,27 @@ already_AddRefed<AudioData> AudioSink::CreateAudioFromBuffer(
                     mOutputChannels, mOutputRate);
   MOZ_DIAGNOSTIC_ASSERT(duration == data->mDuration, "must be equal");
   return data.forget();
+}
+
+/* static */
+AlignedAudioBuffer AudioSink::CreateGapBuffer(const AudioData& aNextPacket,
+                                              int64_t aFrames,
+                                              bool aHoldFirstFrame) {
+  MOZ_ASSERT(!aHoldFirstFrame || aNextPacket.Frames());
+  const uint32_t channels = aNextPacket.mChannels;
+  const CheckedInt<size_t> samples = CheckedInt<size_t>(aFrames) * channels;
+  if (!samples.isValid()) {
+    return AlignedAudioBuffer();
+  }
+  AlignedAudioBuffer buffer(samples.value());
+  if (buffer && aHoldFirstFrame) {
+    const Span<AudioDataValue> firstFrame = aNextPacket.Data().To(channels);
+    for (int64_t i = 0; i < aFrames; i++) {
+      std::copy_n(firstFrame.Elements(), channels,
+                  buffer.Data() + i * channels);
+    }
+  }
+  return buffer;
 }
 
 uint32_t AudioSink::DrainConverter(uint32_t aMaxFrames) {
