@@ -30,7 +30,6 @@ import {
   getBlackBoxRanges,
   getSource,
   hasSourceActor,
-  isPrettyPrinted,
   getPendingSelectedLocation,
   getPendingBreakpointsForSource,
   getSelectedLocation,
@@ -295,10 +294,6 @@ export function newGeneratedSources(sourceResources) {
 
     const newSourcesObj = {};
     const newSourceActors = [];
-    // HTML sources are created along with their target, before their inline scripts.
-    // A pretty printed HTML source can only be pretty printed once it has inline script
-    // source actors, so it has to be checked again when receiving its first ones.
-    const prettyPrintedHtmlSources = new Set();
 
     for (const sourceResource of sourceResources) {
       // By the time we process the sources, the related target
@@ -309,9 +304,8 @@ export function newGeneratedSources(sourceResources) {
         continue;
       }
       const id = makeScriptSourceId(sourceResource);
-      const existingSource = getSource(getState(), id);
 
-      if (!existingSource && !newSourcesObj[id]) {
+      if (!getSource(getState(), id) && !newSourcesObj[id]) {
         newSourcesObj[id] = createGeneratedSource(sourceResource);
       }
 
@@ -326,13 +320,6 @@ export function newGeneratedSources(sourceResources) {
             getSource(getState(), id) || newSourcesObj[id]
           )
         );
-        if (
-          existingSource?.isHTML &&
-          !newSourcesObj[id] &&
-          isPrettyPrinted(getState(), existingSource)
-        ) {
-          prettyPrintedHtmlSources.add(existingSource);
-        }
       }
     }
 
@@ -340,9 +327,8 @@ export function newGeneratedSources(sourceResources) {
 
     dispatch({ type: "ADD_SOURCES", sources: newSources });
     dispatch(insertSourceActors(newSourceActors));
-    await dispatch(
-      checkNewSources([...newSources, ...prettyPrintedHtmlSources])
-    );
+
+    await dispatch(checkNewSources(newSources));
 
     (async () => {
       await dispatch(loadSourceMapsForSourceActors(newSourceActors));
@@ -361,8 +347,7 @@ export function newGeneratedSources(sourceResources) {
         }
         if (
           selectedLocation?.source == sourceActor.sourceObject &&
-          (sourceActor.sourceObject.isHTML ||
-            sourceActor.sourceObject.isNonFrameTargetInlineSource) &&
+          sourceActor.sourceObject.isHTML &&
           !sourceActor.sourceObject.isStyleSheet
         ) {
           await dispatch(
@@ -438,7 +423,7 @@ export function newStyleSheetSources(styleSheetResources) {
  *    The blackboxing is per Source Actor and so we need to notify them individually
  *    if the source used to be ignored.
  */
-export function checkNewSources(sources) {
+function checkNewSources(sources) {
   return async ({ dispatch }) => {
     // Waiting for `checkSelectedSource` completion is important for pretty printed sources.
     // `checkPendingBreakpoints`, which is called after this method, is expected to be called

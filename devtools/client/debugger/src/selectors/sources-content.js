@@ -22,8 +22,8 @@ export function getSourceTextContentForSource(
   source,
   sourceActor = null
 ) {
-  if (source.isOriginal || source.isHTML) {
-    return state.sourcesContent.mutableSourceTextContentMapBySourceId.get(
+  if (source.isOriginal) {
+    return state.sourcesContent.mutableOriginalSourceTextContentMapBySourceId.get(
       source.id
     );
   }
@@ -31,7 +31,7 @@ export function getSourceTextContentForSource(
   if (!sourceActor) {
     sourceActor = getFirstSourceActorForGeneratedSource(state, source.id);
   }
-  return state.sourcesContent.mutableSourceTextContentMapBySourceActorId.get(
+  return state.sourcesContent.mutableGeneratedSourceTextContentMapBySourceActorId.get(
     sourceActor.id
   );
 }

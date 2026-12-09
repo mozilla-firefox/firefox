@@ -750,10 +750,7 @@ class Editor extends PureComponent {
     let mode;
     if (selectedSource.isStyleSheet) {
       mode = SourceEditor.modes.css;
-    } else if (
-      selectedSource.isHTML ||
-      selectedSource.isNonFrameTargetInlineSource
-    ) {
+    } else if (selectedSource.isHTML) {
       mode = SourceEditor.modes.html;
     } else if (isVueSingleFileComponent(selectedSourceTextContent.value)) {
       mode = SourceEditor.modes.vue;

@@ -57,7 +57,7 @@ add_task(async function testStylesheetOpenAndEditTelemetry() {
   await selectSourceFromSourceTreeWithIndex(
     dbg,
     "style.css",
-    4,
+    3,
     "Select the style sheet"
   );
 

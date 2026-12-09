@@ -80,7 +80,7 @@ add_task(async function testSourcemappedStyleSheets() {
   await selectSourceFromSourceTreeWithIndex(
     dbg,
     "sourcemaps.scss",
-    5,
+    4,
     "Select the scss file"
   );
 
