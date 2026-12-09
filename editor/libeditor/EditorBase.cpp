@@ -1024,7 +1024,8 @@ nsresult EditorBase::DoTransactionInternal(nsITransaction* aTransaction) {
         NS_SUCCEEDED(rvIgnored),
         "EditorBase::DoTransactionInternal() failed, but ignored");
 
-    if (mTransactionManager) {
+    // A transient placeholder transaction is never put on the undo stack.
+    if (mTransactionManager && !placeholderTransaction->IsTransient()) {
       if (nsCOMPtr<nsITransaction> topTransaction =
               mTransactionManager->PeekUndoStack()) {
         if (RefPtr<EditTransactionBase> topTransactionBase =
@@ -1065,7 +1066,12 @@ nsresult EditorBase::DoTransactionInternal(nsITransaction* aTransaction) {
     // get the selection and start a batch change
     SelectionBatcher selectionBatcher(SelectionRef(), __FUNCTION__);
 
-    if (mTransactionManager) {
+    // Nothing in the batch of a transient placeholder transaction is stored
+    // for undo, even if undo is enabled during the batch.
+    const bool storeForUndo =
+        mTransactionManager &&
+        (!mPlaceholderTransaction || !mPlaceholderTransaction->IsTransient());
+    if (storeForUndo) {
       RefPtr<TransactionManager> transactionManager(mTransactionManager);
       nsresult rv = transactionManager->DoTransaction(aTransaction);
       if (NS_FAILED(rv)) {
@@ -1344,15 +1350,21 @@ void EditorBase::BeginPlaceholderTransaction(nsStaticAtom& aTransactionName,
     BeginUpdateViewBatch(aRequesterFuncName);
     mPlaceholderTransaction = nullptr;
     mPlaceholderName = &aTransactionName;
-    mSelState.emplace();
-    mSelState->SaveSelection(SelectionRef());
-    // Composition transaction can modify multiple nodes and it merges text
-    // node for ime into single text node.
-    // So if current selection is into IME text node, it might be failed
-    // to restore selection by UndoTransaction.
-    // So we need update selection by range updater.
-    if (mPlaceholderName == nsGkAtoms::IMETxnName) {
-      RangeUpdaterRef().RegisterSelectionState(*mSelState);
+    // The placeholder transaction uses the selection state only for undoing
+    // and merging transactions in the undo stack, so don't save it while undo
+    // is disabled.
+    MOZ_ASSERT(mSelState.isNothing());
+    if (IsUndoRedoEnabled()) {
+      mSelState.emplace();
+      mSelState->SaveSelection(SelectionRef());
+      // Composition transaction can modify multiple nodes and it merges text
+      // node for ime into single text node.
+      // So if current selection is into IME text node, it might be failed
+      // to restore selection by UndoTransaction.
+      // So we need update selection by range updater.
+      if (mPlaceholderName == nsGkAtoms::IMETxnName) {
+        RangeUpdaterRef().RegisterSelectionState(*mSelState);
+      }
     }
   }
   mPlaceholderBatch++;

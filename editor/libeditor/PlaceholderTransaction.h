@@ -33,16 +33,13 @@ class PlaceholderTransaction final : public EditAggregateTransaction,
    *
    * @param aEditorBase     The editor.
    * @param aName           The name of creating transaction.
-   * @param aSelState       The selection state of aEditorBase.
+   * @param aSelState       The selection state of aEditorBase if saved.
    */
   static already_AddRefed<PlaceholderTransaction> Create(
       EditorBase& aEditorBase, nsStaticAtom& aName,
       Maybe<SelectionState>&& aSelState) {
-    // Make sure to move aSelState into a local variable to null out the
-    // original Maybe<SelectionState> variable.
-    Maybe<SelectionState> selState(std::move(aSelState));
     RefPtr<PlaceholderTransaction> transaction =
-        new PlaceholderTransaction(aEditorBase, aName, std::move(selState));
+        new PlaceholderTransaction(aEditorBase, aName, std::move(aSelState));
     return transaction.forget();
   }
 
@@ -55,6 +52,13 @@ class PlaceholderTransaction final : public EditAggregateTransaction,
   NS_DECL_EDITTRANSACTIONBASE_GETASMETHODS_OVERRIDE(PlaceholderTransaction)
 
   MOZ_CAN_RUN_SCRIPT NS_IMETHOD RedoTransaction() override;
+  NS_IMETHOD GetIsTransient(bool* aIsTransient) override {
+    *aIsTransient = IsTransient();
+    return NS_OK;
+  }
+  // Without the start selection, this can be neither undone, redone nor
+  // merged.
+  [[nodiscard]] bool IsTransient() const { return mStartSel.isNothing(); }
   NS_IMETHOD Merge(nsITransaction* aTransaction, bool* aDidMerge) override;
 
   void AppendChild(EditTransactionBase& aTransaction);
@@ -83,9 +87,10 @@ class PlaceholderTransaction final : public EditAggregateTransaction,
   // These next two members store the state of the selection in a safe way.
   // Selection at the start of the transaction is stored, as is the selection
   // at the end.  This is so that UndoTransaction() and RedoTransaction() can
-  // restore the selection properly.
+  // restore the selection properly.  Neither is stored if undo was disabled
+  // when the placeholder batch started.
 
-  SelectionState mStartSel;
+  Maybe<SelectionState> mStartSel;
   SelectionState mEndSel;
 
   // Do we auto absorb any and all transaction?

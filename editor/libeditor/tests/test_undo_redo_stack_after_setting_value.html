@@ -142,6 +142,26 @@ SimpleTest.waitForFocus(() => {
     is(inputEvents.length, 1,
        `Only one "input" event should be fired when undoing on <${editableElement.tagName.toLowerCase()}> element`);
     checkInputEvent(inputEvents[0], "historyUndo", null, `when undoing on <${editableElement.tagName.toLowerCase()}> element`);
+    is(editableElement.selectionStart, 3,
+       `${editableElement.tagName}: selectionStart should be restored by undo after setting value`);
+    is(editableElement.selectionEnd, 3,
+       `${editableElement.tagName}: selectionEnd should be restored by undo after setting value`);
+
+    beforeInputEvents = [];
+    inputEvents = [];
+    synthesizeKey("Z", { accelKey: true, shiftKey: true });
+    is(editableElement.value, "defa",
+       `${editableElement.tagName}: redo should work after setting value`);
+    is(beforeInputEvents.length, 1,
+       `Only one "beforeinput" event should be fired when redoing on <${editableElement.tagName.toLowerCase()}> element`);
+    checkInputEvent(beforeInputEvents[0], "historyRedo", null, `when redoing on <${editableElement.tagName.toLowerCase()}> element`);
+    is(inputEvents.length, 1,
+       `Only one "input" event should be fired when redoing on <${editableElement.tagName.toLowerCase()}> element`);
+    checkInputEvent(inputEvents[0], "historyRedo", null, `when redoing on <${editableElement.tagName.toLowerCase()}> element`);
+    is(editableElement.selectionStart, 4,
+       `${editableElement.tagName}: selectionStart should be restored by redo after setting value`);
+    is(editableElement.selectionEnd, 4,
+       `${editableElement.tagName}: selectionEnd should be restored by redo after setting value`);
 
     // Disable undo/redo.
     editor.enableUndo(false);
