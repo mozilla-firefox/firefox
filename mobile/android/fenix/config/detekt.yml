@@ -602,6 +602,8 @@ style:
     imports:
       - value: 'mozilla.components.browser.menu.*'
         reason: 'browser-menu is deprecated in Fenix. Use the compose-base DropdownMenu or the Compose main menu instead.'
+      - value: 'mozilla.telemetry.glean.testing.GleanTestRule'
+        reason: 'Use org.mozilla.fenix.helpers.FenixGleanTestRule, which registers the app pings and handles the WorkManager lifecycle.'
     forbiddenPatterns: ''
   ForbiddenMethodCall:
     active: false

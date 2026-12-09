@@ -12,7 +12,6 @@ import junit.framework.TestCase.assertTrue
 import mozilla.components.lib.state.Store
 import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.ui.icons.R as iconsR
-import mozilla.telemetry.glean.testing.GleanTestRule
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -22,11 +21,12 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.components.appstate.setup.checklist.ChecklistItem
+import org.mozilla.fenix.helpers.FenixGleanTestRule
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class SetupChecklistTelemetryMiddlewareTest {
-    @get:Rule val gleanTestRule = GleanTestRule(testContext)
+    @get:Rule val gleanTestRule = FenixGleanTestRule(testContext)
 
     private lateinit var telemetry: SetupChecklistTelemetryRecorder
     private lateinit var middleware: SetupChecklistTelemetryMiddleware
