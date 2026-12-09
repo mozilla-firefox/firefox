@@ -558,6 +558,7 @@ skip-if = [
 ]
 
 ["test_ext_proxy_socks.js"]
+run-sequentially = ["true"] # TCPServerSocket fails otherwise
 
 ["test_ext_proxy_speculative.js"]
 
