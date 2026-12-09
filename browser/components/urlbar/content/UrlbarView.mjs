@@ -398,7 +398,8 @@ export class UrlbarView {
         }
         if (
           result.source == UrlbarShared.RESULT_SOURCE.OTHER_LOCAL &&
-          result.heuristic
+          (result.heuristic ||
+            result.providerName == "UrlbarProviderSearchModeUrl")
         ) {
           return "visiturl";
         }
@@ -3342,7 +3343,13 @@ export class UrlbarView {
       return { id: "urlbar-group-shortcuts" };
     }
 
-    if (!this.#queryContext?.searchString || row.result.heuristic) {
+    if (
+      !this.#queryContext?.searchString ||
+      row.result.heuristic ||
+      // The result to visit a URL typed in search mode goes with the heuristic
+      // search for it.
+      row.result.providerName == "UrlbarProviderSearchModeUrl"
+    ) {
       return null;
     }
 

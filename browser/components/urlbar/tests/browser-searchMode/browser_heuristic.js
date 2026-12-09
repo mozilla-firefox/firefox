@@ -351,7 +351,8 @@ add_task(async function remoteUrl() {
 });
 
 // Types a URL in a remote engine search mode with navigation enabled in search
-// mode.  The heuristic should visit it.
+// mode.  The heuristic should search for it, and another result should visit
+// it.
 add_task(async function remoteUrlNavigationEnabled() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.urlbar.unifiedSearchButton.always", true]],
@@ -359,8 +360,26 @@ add_task(async function remoteUrlNavigationEnabled() {
 
   // eslint-disable-next-line sdl/no-insecure-url
   const expectedUrl = "http://example.org/";
-  for (let closeView of [false, true]) {
-    info(`Pressing Enter with the view ${closeView ? "closed" : "open"}`);
+  // Visiting the URL adds it to history, which shouldn't make it the heuristic
+  // with historyInSearchMode either.
+  for (let { historyInSearchMode, visit, closeView } of [
+    { historyInSearchMode: false, visit: false, closeView: false },
+    { historyInSearchMode: false, visit: false, closeView: true },
+    { historyInSearchMode: false, visit: true, closeView: false },
+    { historyInSearchMode: true, visit: false, closeView: false },
+    { historyInSearchMode: true, visit: true, closeView: false },
+  ]) {
+    info(
+      `historyInSearchMode = ${historyInSearchMode}, ${visit ? "visiting" : "searching"}, view ${closeView ? "closed" : "open"}`
+    );
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        [
+          "browser.urlbar.unifiedSearchButton.historyInSearchMode",
+          historyInSearchMode,
+        ],
+      ],
+    });
     await BrowserTestUtils.withNewTab("about:blank", async () => {
       await UrlbarTestUtils.promiseAutocompleteResultPopup({
         window,
@@ -373,28 +392,56 @@ add_task(async function remoteUrlNavigationEnabled() {
       let result = await UrlbarTestUtils.getDetailsOfResultAt(window, 0);
       Assert.equal(
         result.type,
-        UrlbarShared.RESULT_TYPE.URL,
-        "Result type should be URL"
+        UrlbarShared.RESULT_TYPE.SEARCH,
+        "Result type should be SEARCH"
       );
-      Assert.equal(result.url, expectedUrl, "Result URL is the typed URL");
       Assert.ok(result.heuristic, "Result should be heuristic");
 
-      if (closeView) {
+      let visitIndex = -1;
+      for (let i = 1; i < UrlbarTestUtils.getResultCount(window); i++) {
+        result = await UrlbarTestUtils.getDetailsOfResultAt(window, i);
+        if (
+          result.type == UrlbarShared.RESULT_TYPE.URL &&
+          result.url == expectedUrl
+        ) {
+          visitIndex = i;
+          break;
+        }
+      }
+      Assert.greater(visitIndex, 0, "A result should visit the typed URL");
+      Assert.equal(
+        UrlbarTestUtils.getRowAt(window, visitIndex).getAttribute("type"),
+        "url",
+        "The visit row should be a typed URL, not history"
+      );
+
+      if (visit) {
+        UrlbarTestUtils.setSelectedRowIndex(window, visitIndex);
+      } else if (closeView) {
         await UrlbarTestUtils.promisePopupClose(window);
       }
 
-      // Schemeless HTTPS-First may upgrade the load, so check only the host.
       let loadPromise = BrowserTestUtils.browserLoaded(
         gBrowser.selectedBrowser
       );
       EventUtils.synthesizeKey("KEY_Enter");
       await loadPromise;
-      Assert.equal(
-        gBrowser.currentURI.host,
-        "example.org",
-        "The typed URL should have loaded"
-      );
+      if (visit) {
+        // Schemeless HTTPS-First may upgrade the load, so check only the host.
+        Assert.equal(
+          gBrowser.currentURI.host,
+          "example.org",
+          "The typed URL should have loaded"
+        );
+      } else {
+        Assert.equal(
+          gBrowser.currentURI.spec,
+          "https://example.com/?q=example.org",
+          "Engine's SERP should have loaded"
+        );
+      }
     });
+    await SpecialPowers.popPrefEnv();
   }
 
   await SpecialPowers.popPrefEnv();

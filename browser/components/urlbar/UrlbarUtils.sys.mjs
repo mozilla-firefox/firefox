@@ -38,6 +38,7 @@ const lazy = XPCOMUtils.declareLazy({
   SearchSuggestionController:
     "moz-src:///toolkit/components/search/SearchSuggestionController.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
+  UrlbarResult: "chrome://browser/content/urlbar/UrlbarResult.mjs",
   UrlUtils: "resource://gre/modules/UrlUtils.sys.mjs",
   blobAsDataURL: "moz-src:///toolkit/modules/FaviconUtils.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
@@ -1185,6 +1186,138 @@ export var UrlbarUtils = {
       return ["", str];
     }
     return [prefix, str.substring(prefix.length)];
+  },
+
+  /**
+   * Returns a result to visit the search string if it looks like a URL,
+   * regardless of search mode.
+   *
+   * @param {UrlbarQueryContext} queryContext
+   * @param {object} [options]
+   * @param {boolean} [options.heuristic]
+   *   Whether the result is the heuristic result.
+   * @param {number} [options.suggestedIndex]
+   *   The result's suggested index.
+   * @returns {?UrlbarResult}
+   */
+  typedUrlResult(
+    queryContext,
+    { heuristic = true, suggestedIndex = undefined } = {}
+  ) {
+    // The user may have typed something like "word?" to run a search.  We
+    // should not convert that to a URL.  We should also never convert actual
+    // URLs into URL results when a search mode restriction token was typed.
+    if (
+      UrlbarShared.SEARCH_MODE_RESTRICT.has(
+        /** @type {Values<typeof UrlbarShared.RESTRICT_TOKENS>} */ (
+          queryContext.restrictToken?.value
+        )
+      )
+    ) {
+      return null;
+    }
+
+    let unescapedSearchString = UrlbarShared.unEscapeURIForUI(
+      queryContext.searchString
+    );
+    let [prefix, suffix] = this.stripURLPrefix(unescapedSearchString);
+    if (!suffix && prefix) {
+      // The user just typed a stripped protocol, don't build a non-sense url
+      // like http://http/ for it.
+      return null;
+    }
+
+    let searchUrl = queryContext.trimmedSearchString;
+
+    // Search for email addresses rather than visiting them as a URL with user
+    // info, unless the user typed a protocol.
+    if (
+      !prefix &&
+      queryContext.keywordEnabled &&
+      UrlbarShared.shouldSearchEmailAddress(searchUrl)
+    ) {
+      return null;
+    }
+
+    if (queryContext.fixupError) {
+      if (
+        queryContext.fixupError == Cr.NS_ERROR_MALFORMED_URI &&
+        !queryContext.keywordEnabled
+      ) {
+        return new lazy.UrlbarResult({
+          type: UrlbarShared.RESULT_TYPE.URL,
+          source: UrlbarShared.RESULT_SOURCE.OTHER_LOCAL,
+          heuristic,
+          suggestedIndex,
+          payload: {
+            title: searchUrl,
+            url: searchUrl,
+          },
+        });
+      }
+
+      return null;
+    }
+
+    // If the URI cannot be fixed or the preferred URI would do a keyword search,
+    // that basically means this isn't useful to us. Note that
+    // fixupInfo.keywordAsSent will never be true if the keyword.enabled pref
+    // is false or there are no engines, so in that case we will always return
+    // a "visit".
+    if (!queryContext.fixupInfo?.href || queryContext.fixupInfo?.isSearch) {
+      return null;
+    }
+
+    let uri = new URL(queryContext.fixupInfo.href);
+    // Check the host, as "http:///" is a valid nsIURI, but not useful to us.
+    // But, some schemes are expected to have no host. So we check just against
+    // schemes we know should have a host. This allows new schemes to be
+    // implemented without us accidentally blocking access to them.
+    let hostExpected = ["http:", "https:", "ftp:", "chrome:"].includes(
+      uri.protocol
+    );
+    if (hostExpected && !uri.host) {
+      return null;
+    }
+
+    // getFixupURIInfo() escaped the URI, so it may not be pretty.  Embed the
+    // escaped URL in the result since that URL should be "canonical".  But
+    // pass the pretty, unescaped URL as the result's title, since it is
+    // displayed to the user.
+    let escapedURL = uri.toString();
+    let displayURL = UrlbarShared.prepareUrlForDisplay(uri, {
+      trimURL: false,
+      // If the user didn't type a protocol, and we added one, don't show it,
+      // as https-first may upgrade it, potentially breaking expectations.
+      schemeless: !prefix,
+    });
+
+    // We don't know if this url is in Places or not, and checking that would
+    // be expensive. Thus we also don't know if we may have an icon.
+    // If we'd just try to fetch the icon for the typed string, we'd cause icon
+    // flicker, since the url keeps changing while the user types.
+    // By default we won't provide an icon, but for the subset of urls with a
+    // host we'll check for a typed slash and set favicon for the host part.
+    let iconUri;
+    if (hostExpected && (searchUrl.endsWith("/") || uri.pathname.length > 1)) {
+      // Look for an icon with the entire URL except for the pathname, including
+      // scheme, usernames, passwords, hostname, and port.
+      let pathIndex = uri.toString().lastIndexOf(uri.pathname);
+      let prePath = uri.toString().slice(0, pathIndex);
+      iconUri = `page-icon:${prePath}/`;
+    }
+
+    return new lazy.UrlbarResult({
+      type: UrlbarShared.RESULT_TYPE.URL,
+      source: UrlbarShared.RESULT_SOURCE.OTHER_LOCAL,
+      heuristic,
+      suggestedIndex,
+      payload: {
+        title: displayURL,
+        url: escapedURL,
+        icon: iconUri,
+      },
+    });
   },
 
   /**

@@ -1000,7 +1000,7 @@ add_task(async function url_in_search_mode() {
     ],
   });
 
-  let checkVisit = async sapName => {
+  let checkSearchThenVisit = async sapName => {
     context = createContext(query, {
       isPrivate: false,
       sapName,
@@ -1010,26 +1010,29 @@ add_task(async function url_in_search_mode() {
     await check_results({
       context,
       matches: [
+        makeSearchResult(context, {
+          engineName: SUGGESTIONS_ENGINE_NAME,
+          heuristic: true,
+        }),
         makeVisitResult(context, {
           source: UrlbarShared.RESULT_SOURCE.OTHER_LOCAL,
           uri: `http://${query}/`,
           title: `${query}/`,
-          heuristic: true,
-        }),
-        makeSearchResult(context, {
-          engineName: SUGGESTIONS_ENGINE_NAME,
+          tags: null,
+          suggestedIndex: 1,
+          providerName: "UrlbarProviderSearchModeUrl",
         }),
       ],
     });
   };
 
-  info("A URL is visited in the newtab search bar's engine search mode");
-  await checkVisit("newtab_searchbar");
+  info("A URL is offered in the newtab search bar's engine search mode");
+  await checkSearchThenVisit("newtab_searchbar");
 
   Services.prefs.setBoolPref("browser.urlbar.unifiedSearchButton.always", true);
 
-  info("A URL is visited in an engine search mode with navigation enabled");
-  await checkVisit("urlbar");
+  info("A URL is offered in an engine search mode with navigation enabled");
+  await checkSearchThenVisit("urlbar");
 
   info("A URL is visited in a local search mode");
   context = createContext(query, {
@@ -1086,29 +1089,31 @@ add_task(async function url_search_in_search_mode() {
     await check_results({
       context,
       matches: [
+        makeSearchResult(context, {
+          engineName: SUGGESTIONS_ENGINE_NAME,
+          heuristic: true,
+        }),
         makeVisitResult(context, {
           source: UrlbarShared.RESULT_SOURCE.OTHER_LOCAL,
           uri,
           title,
           iconUri,
-          heuristic: true,
-        }),
-        makeSearchResult(context, {
-          engineName: SUGGESTIONS_ENGINE_NAME,
+          tags: null,
           suggestedIndex: 1,
+          providerName: "UrlbarProviderSearchModeUrl",
         }),
       ],
     });
   };
 
-  info("A search is offered for an origin");
+  info("A visit is offered for an origin");
   await checkUrl("mozilla.org", {
     uri: "http://mozilla.org/",
     title: "mozilla.org/",
     sources: [UrlbarShared.RESULT_SOURCE.SEARCH],
   });
 
-  info("A search is offered for a URL with a path");
+  info("A visit is offered for a URL with a path");
   await checkUrl("mozilla.org/foo", {
     uri: "http://mozilla.org/foo",
     title: "mozilla.org/foo",
@@ -1116,7 +1121,7 @@ add_task(async function url_search_in_search_mode() {
     sources: [UrlbarShared.RESULT_SOURCE.SEARCH],
   });
 
-  info("A search is offered for a URL with a scheme");
+  info("A visit is offered for a URL with a scheme");
   await checkUrl("https://mozilla.org/foo", {
     uri: "https://mozilla.org/foo",
     title: "https://mozilla.org/foo",
@@ -1124,7 +1129,7 @@ add_task(async function url_search_in_search_mode() {
     sources: [UrlbarShared.RESULT_SOURCE.SEARCH],
   });
 
-  info("A search is offered with historyInSearchMode enabled");
+  info("A visit is offered with historyInSearchMode enabled");
   Services.prefs.setBoolPref(
     "browser.urlbar.unifiedSearchButton.historyInSearchMode",
     true
@@ -1198,16 +1203,18 @@ add_task(async function url_search_in_search_mode_dedupes_form_history() {
   await check_results({
     context,
     matches: [
+      makeSearchResult(context, {
+        engineName: SUGGESTIONS_ENGINE_NAME,
+        heuristic: true,
+      }),
       makeVisitResult(context, {
         source: UrlbarShared.RESULT_SOURCE.OTHER_LOCAL,
         uri: `http://${query}`,
         title: query,
         iconUri: "page-icon:http://mozilla.org/",
-        heuristic: true,
-      }),
-      makeSearchResult(context, {
-        engineName: SUGGESTIONS_ENGINE_NAME,
+        tags: null,
         suggestedIndex: 1,
+        providerName: "UrlbarProviderSearchModeUrl",
       }),
       makeFormHistoryResult(context, {
         suggestion: `${query}bar`,

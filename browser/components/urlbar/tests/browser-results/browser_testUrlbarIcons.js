@@ -180,10 +180,18 @@ add_task(async function test_icon_updates() {
   EventUtils.synthesizeKey("KEY_Backspace");
   await UrlbarTestUtils.promiseSearchComplete(window);
   EventUtils.sendString("m");
+  await UrlbarTestUtils.promiseSearchComplete(window);
 
-  await TestUtils.waitForCondition(
-    () => getSwitcherIconUrl(window) == UrlbarShared.ICON.GLOBE,
-    "Icon switches back to globe when user has typed"
+  // The visited URL isn't the heuristic in search mode, so the engine icon
+  // stays.
+  Assert.equal(
+    window.gURLBar.view.getResultAtIndex(0)?.type,
+    UrlbarShared.RESULT_TYPE.SEARCH,
+    "The heuristic is a search after the user has typed"
+  );
+  Assert.ok(
+    await UrlbarTestUtils.searchModeSwitcherIconIs(window, DEFAULT_ENGINE_ICON),
+    "Icon stays the engine icon when the user has typed"
   );
 
   await UrlbarTestUtils.exitSearchMode(window, { backspace: true });
