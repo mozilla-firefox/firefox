@@ -24,6 +24,16 @@ SOURCES += [
 
 FINAL_LIBRARY = 'xul'
 
+LICENSES += ["libmkv"]
+LICENSES["libmkv"].title = "libMKV License"
+LICENSES["libmkv"].notice = """
+<p>This license applies to files in the directory <code>media/libmkv</code>.</p>
+"""
+
+LICENSED_UNDER += [
+    "libmkv",
+]
+
 # We allow warnings for third-party code that can be updated from upstream.
 AllowCompilerWarnings()
 

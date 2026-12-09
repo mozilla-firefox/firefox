@@ -29,7 +29,7 @@ origin:
   # https://spdx.org/licenses/
   # Multiple licenses can be specified (as a YAML list)
   # A "LICENSE" file must exist containing the full license text
-  license: "BSD-3-Clause-Clear"
+  license: "BSD-3-Clause"
 
   license-file: LICENSE
 
