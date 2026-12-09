@@ -1425,7 +1425,8 @@ class gfxFontGroup final : public gfxTextRunFactory {
   uint64_t mCurrGeneration = 0;  // track the current user font set generation,
                                  // rebuild font list if needed
 
-  gfxTextPerfMetrics* mTextPerf;
+  // Font groups may outlive the presentation context that created them.
+  RefPtr<gfxTextPerfMetrics> mTextPerf;
 
   // cache the most recent pref font to avoid general pref font lookup
   FontFamily mLastPrefFamily;
