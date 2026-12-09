@@ -133,6 +133,72 @@ def test_compare_matches_subtests():
     assert comparisons[None]["unit"] == "score"
 
 
+def test_compare_summarizes_browser_cycles():
+    # Each of the 8 browser cycles starts with a slow replicate.
+    base = perfherder_data([
+        subtest("per-cycle", [50 + cycle for cycle in range(8)]),
+        subtest("in-cycle", [90, 10, 11] * 8),
+        subtest("uneven", [90, 10, 11] * 8 + [10]),
+    ])
+    new = perfherder_data([
+        subtest("per-cycle", [60 + cycle for cycle in range(8)]),
+        subtest("in-cycle", [95, 12, 13] * 8),
+        subtest("uneven", [95, 12, 13] * 8 + [12]),
+    ])
+
+    comparisons = by_name(
+        detect.DetectMode().compare(
+            base, new, detector=FakeDetector(), browser_cycles={"speedometer3": 8}
+        )
+    )
+
+    assert comparisons["in-cycle"]["compared"] == detect.BROWSER_CYCLES
+    assert comparisons["in-cycle"]["base"] == [11] * 8
+    assert comparisons["in-cycle"]["new"] == [13] * 8
+    assert comparisons["per-cycle"]["compared"] == detect.BROWSER_CYCLES
+    assert comparisons["per-cycle"]["base"] == [50 + cycle for cycle in range(8)]
+    # These can't be split evenly into the browser cycles.
+    assert comparisons["uneven"]["compared"] == detect.REPLICATES
+    assert comparisons["uneven"]["base_count"] == 25
+
+
+@pytest.mark.parametrize("browser_cycles", [None, {}, {"speedometer3": 1}])
+def test_compare_replicates_without_browser_cycles(browser_cycles):
+    base = perfherder_data([subtest("in-cycle", [90, 10, 11] * 4)])
+    new = perfherder_data([subtest("in-cycle", [95, 12, 13] * 4)])
+
+    comparisons = by_name(
+        detect.DetectMode().compare(
+            base, new, detector=FakeDetector(), browser_cycles=browser_cycles
+        )
+    )
+
+    assert comparisons["in-cycle"]["compared"] == detect.REPLICATES
+    assert comparisons["in-cycle"]["base"] == [90, 10, 11] * 4
+
+
+def test_compare_browser_cycles_with_mozdetect():
+    pytest.importorskip("mozdetect")
+
+    # A 4% change, in replicates that spread by much more than that within
+    # each of the browser cycles.
+    spread = [30, -8, 4, -6, 9, -3, 7, -9, 2, -5]
+    base_replicates = [
+        100 + cycle % 3 + offset for cycle in range(20) for offset in spread
+    ]
+    base = perfherder_data([subtest("slower", base_replicates)])
+    new = perfherder_data([subtest("slower", [value + 4 for value in base_replicates])])
+
+    without_cycles = by_name(detect.DetectMode().compare(base, new))
+    with_cycles = by_name(
+        detect.DetectMode().compare(base, new, browser_cycles={"speedometer3": 20})
+    )
+
+    assert without_cycles["slower"]["direction"] == "no change"
+    assert with_cycles["slower"]["direction"] == "regression"
+    assert with_cycles["slower"]["base_count"] == 20
+
+
 def test_compare_only_matches_suites_with_same_options():
     base = perfherder_data([subtest("fcp", [1, 2, 3])])
     new = perfherder_data([subtest("fcp", [4, 5, 6])])
@@ -184,20 +250,28 @@ def test_compare_with_mozdetect():
 
 def test_compare_is_inconclusive_without_enough_samples():
     base = perfherder_data([
+        subtest("few-cycles", [90, 10, 11] * 4),
         subtest("few-replicates", [10] * 7),
         subtest("few-but-changed", [10] * 7),
         subtest("enough", [10] * 9),
     ])
     new = perfherder_data([
+        subtest("few-cycles", [95, 12, 13] * 4),
         subtest("few-replicates", [11] * 7),
         subtest("few-but-changed", [20] * 7),
         subtest("enough", [11] * 9),
     ])
 
     comparisons = by_name(
-        detect.DetectMode().compare(base, new, detector=FakeDetector())
+        detect.DetectMode().compare(
+            base, new, detector=FakeDetector(), browser_cycles={"speedometer3": 4}
+        )
     )
 
+    # The cycles are compared even when there are too few of them to tell.
+    assert comparisons["few-cycles"]["compared"] == detect.BROWSER_CYCLES
+    assert comparisons["few-cycles"]["base"] == [11] * 4
+    assert comparisons["few-cycles"]["direction"] == detect.INCONCLUSIVE
     assert comparisons["few-replicates"]["direction"] == detect.INCONCLUSIVE
     assert comparisons["few-but-changed"]["direction"] == "regression"
     assert comparisons["enough"]["direction"] == detect.NO_CHANGE

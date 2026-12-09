@@ -5,6 +5,7 @@
 """The base of the detect modes: how the two builds are run, and compared."""
 
 import math
+import statistics
 import threading
 
 from logger.logger import RaptorLogger
@@ -18,6 +19,9 @@ VALUE_ONLY = "value-only"
 SKIPPED = "skipped"
 NO_CHANGE = "no change"
 INCONCLUSIVE = "inconclusive"
+
+REPLICATES = "replicates"
+BROWSER_CYCLES = "browser cycles"
 
 # The detector can't report a change from fewer samples than this, whatever
 # the difference between them is.
@@ -106,12 +110,13 @@ class DetectMode:
         """
         raise NotImplementedError()
 
-    def compare(self, base_data, new_data, detector=None):
+    def compare(self, base_data, new_data, detector=None, browser_cycles=None):
         """Compares the results of the two builds of a detect mode run.
 
         :param dict base_data: The perfherder data of the base build.
         :param dict new_data: The perfherder data of the new build.
         :param detector: The mozdetect detector to compare the replicates with.
+        :param dict browser_cycles: The number of browser cycles that each suite ran.
 
         :return list: A comparison for each of the suites, and subtests of the
             two builds that could be compared.
@@ -161,6 +166,7 @@ class DetectMode:
                         base,
                         new,
                         lower_is_better,
+                        browser_cycles=(browser_cycles or {}).get(suite["name"]),
                     )
                 except Exception as e:
                     comparison = {
@@ -180,7 +186,9 @@ class DetectMode:
 
         return comparisons
 
-    def _compare_measurement(self, detector, base, new, lower_is_better):
+    def _compare_measurement(
+        self, detector, base, new, lower_is_better, browser_cycles=None
+    ):
         """Compares a measurement of the base build against the one of the new build.
 
         :param detector: The mozdetect detector to compare the replicates with.
@@ -189,6 +197,7 @@ class DetectMode:
         :param dict new: The suite, or subtest of the new build. None if the new
             build didn't produce it.
         :param bool lower_is_better: Whether a drop in the measurement is an improvement.
+        :param int browser_cycles: How many browser cycles the replicates come from.
 
         :return dict: The outcome of the comparison, None if there is nothing in
             the measurement to compare.
@@ -201,14 +210,26 @@ class DetectMode:
         base_replicates = base.get("replicates") or []
         new_replicates = new.get("replicates") or []
         if base_replicates and new_replicates:
-            groups = [base_replicates, new_replicates]
+            compared = BROWSER_CYCLES
+            groups = [
+                self._summarize_browser_cycles(replicates, browser_cycles)
+                for replicates in (base_replicates, new_replicates)
+            ]
+            if None in groups:
+                compared = REPLICATES
+                groups = [base_replicates, new_replicates]
+
             comparison = detector.detect_changes(
                 groups=groups, lower_is_better=lower_is_better
             )
             if comparison is not None:
                 if comparison.changed:
                     detector.describe_distributions(comparison, groups=groups)
-                result = {"status": COMPARED, **_finite(comparison.as_dict())}
+                result = {
+                    "status": COMPARED,
+                    "compared": compared,
+                    **_finite(comparison.as_dict()),
+                }
                 # Without enough samples the detector can't report a change, so
                 # not finding one says nothing about the builds.
                 if (
@@ -236,6 +257,31 @@ class DetectMode:
                 (new_value - base_value) / base_value * 100 if base_value else None
             ),
         })
+
+    def _summarize_browser_cycles(self, replicates, browser_cycles):
+        """Returns the median of the replicates of each browser cycle.
+
+        The replicates of a browser cycle come from the same browser session, so
+        they are not independent samples of a build: they spread far more than the
+        cycles do from each other, and what sets a session apart from another
+        would be taken for a difference between the builds. The browser cycles are
+        what gets compared when a test has more than one. That holds with fewer
+        than MIN_SAMPLES of them too: the comparison is then inconclusive, the
+        replicates are not compared in their place.
+
+        :param list replicates: The replicates, in the order they were measured.
+        :param int browser_cycles: How many browser cycles the replicates come from.
+
+        :return list: The medians, or None if the replicates can't be split evenly
+            into several browser cycles.
+        """
+        if not browser_cycles or browser_cycles < 2 or len(replicates) % browser_cycles:
+            return None
+        size = len(replicates) // browser_cycles
+        return [
+            statistics.median(replicates[start : start + size])
+            for start in range(0, len(replicates), size)
+        ]
 
     def find_failures(self, comparisons, min_regressions=None):
         """Returns the suites that regressed enough for the run to fail.

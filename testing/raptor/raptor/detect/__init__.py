@@ -18,10 +18,12 @@ How the two builds are run is up to the mode, each of them is a DetectMode.
 
 from .base_detect_mode import (
     BASE_BUILD,
+    BROWSER_CYCLES,
     COMPARED,
     INCONCLUSIVE,
     NEW_BUILD,
     NO_CHANGE,
+    REPLICATES,
     SKIPPED,
     VALUE_ONLY,
     DetectError,
