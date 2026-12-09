@@ -8,6 +8,7 @@ var { XPCOMUtils } = ChromeUtils.importESModule(
 const lazy = XPCOMUtils.declareLazy({
   ContextualIdentityService:
     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
+  NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   PageThumbs: "resource://gre/modules/PageThumbs.sys.mjs",
   PageWireframes:
     "moz-src:///browser/components/sessionstore/PageWireframes.sys.mjs",
@@ -636,6 +637,16 @@ class TabPanel extends HoverPanel {
     indicator.hidden = false;
   }
 
+  #updateSharingIndicator() {
+    const indicator = /** @type {HTMLElement} */ (
+      this.panelElement.querySelector(".tab-preview-sharing-indicator")
+    );
+    indicator.hidden = !(
+      this.#tab?.hasAttribute("is-being-shared") &&
+      lazy.NimbusFeatures.screenSharing.getVariable("enabled")
+    );
+  }
+
   /**
    * Opens the tab note menu in the context of the current tab. Since only
    * one panel should be open at a time, this also closes the tab hover preview
@@ -660,6 +671,7 @@ class TabPanel extends HoverPanel {
       this.#displayURI;
 
     this.#updateContainerIndicator();
+    this.#updateSharingIndicator();
 
     if (lazy.Tabbrowser.prefs.showPidAndActiveness) {
       this.panelElement.querySelector(".tab-preview-pid").textContent =

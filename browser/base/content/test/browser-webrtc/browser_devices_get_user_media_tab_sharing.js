@@ -113,3 +113,231 @@ add_task(async function testTabSharing() {
   await recordingEndedPromise;
   BrowserTestUtils.removeTab(sharedTab);
 });
+
+async function addTabToShare() {
+  let tab = BrowserTestUtils.addTab(
+    gBrowser,
+    `data:text/html,<title>${SHARED_TAB_TITLE}</title>`
+  );
+  await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
+  return tab;
+}
+
+/**
+ * Shares aSharedTab with the page in aBrowser through the screen sharing picker.
+ *
+ * This drives the screen sharing doorhanger, which the Screensharing Revamp
+ * replaces with a tab dialog. Update it to use the new UI once that ships:
+ * https://bugzilla.mozilla.org/show_bug.cgi?id=2100091
+ *
+ * @param {Element} aBrowser - The browser requesting screen sharing.
+ * @param {Element} aSharedTab - The tab to share.
+ */
+async function shareTab(aBrowser, aSharedTab) {
+  let menuitem = await openPickerAndFindTab(
+    aBrowser,
+    aSharedTab.linkedBrowser.browserId
+  );
+  ok(menuitem, "The picker lists the tab to share");
+  menuitem.doCommand();
+  let observerPromise1 = expectObserverCalled("getUserMedia:response:allow");
+  let observerPromise2 = expectObserverCalled("recording-device-events");
+  await promiseMessage(
+    "ok",
+    () => PopupNotifications.panel.firstElementChild.button.click(),
+    1,
+    aBrowser
+  );
+  await observerPromise1;
+  await observerPromise2;
+}
+
+async function waitForBeingShared(aTab, aShared) {
+  return BrowserTestUtils.waitForMutationCondition(
+    aTab,
+    { attributes: true },
+    () => aTab.hasAttribute("is-being-shared") == aShared,
+    {
+      msg: `Waiting for is-being-shared to be ${aShared ? "set" : "removed"}`,
+    }
+  );
+}
+
+/**
+ * Tests that the shared tab, not the sharing tab, gets is-being-shared, and
+ * that it is removed once the stream is closed.
+ */
+add_task(async function testSharedTabAttribute() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["media.getusermedia.browser.enabled", true]],
+  });
+  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PAGE);
+  let browser = tab.linkedBrowser;
+  let sharedTab = await addTabToShare();
+
+  await shareTab(browser, sharedTab);
+  await waitForBeingShared(sharedTab, true);
+  ok(
+    sharedTab.hasAttribute("is-being-shared"),
+    "The shared tab is marked as being shared"
+  );
+  ok(
+    !tab.hasAttribute("is-being-shared"),
+    "The tab doing the sharing is not marked as being shared"
+  );
+
+  await closeStream(false, null, true);
+  await waitForBeingShared(sharedTab, false);
+  ok(
+    !sharedTab.hasAttribute("is-being-shared"),
+    "The shared tab is no longer marked once the stream is closed"
+  );
+
+  BrowserTestUtils.removeTab(sharedTab);
+  BrowserTestUtils.removeTab(tab);
+});
+
+/**
+ * Tests that is-being-shared is removed when the tab doing the sharing closes.
+ */
+add_task(async function testSharedTabAttributeOnSharingTabClose() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["media.getusermedia.browser.enabled", true]],
+  });
+  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PAGE);
+  let browser = tab.linkedBrowser;
+  let sharedTab = await addTabToShare();
+
+  await shareTab(browser, sharedTab);
+  await waitForBeingShared(sharedTab, true);
+
+  let recordingEndedPromise = expectObserverCalled(
+    "recording-window-ended",
+    1,
+    browser.browsingContext
+  );
+  BrowserTestUtils.removeTab(tab);
+  await recordingEndedPromise;
+  await waitForBeingShared(sharedTab, false);
+  ok(
+    !sharedTab.hasAttribute("is-being-shared"),
+    "The shared tab is no longer marked once the sharing tab is closed"
+  );
+
+  BrowserTestUtils.removeTab(sharedTab);
+});
+
+/**
+ * Tests that is-being-shared is removed when the shared tab is unloaded.
+ */
+add_task(async function testSharedTabAttributeOnSharedTabUnload() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["media.getusermedia.browser.enabled", true]],
+  });
+  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PAGE);
+  let browser = tab.linkedBrowser;
+  let sharedTab = await addTabToShare();
+
+  await shareTab(browser, sharedTab);
+  await waitForBeingShared(sharedTab, true);
+
+  ok(gBrowser.discardBrowser(sharedTab), "The shared tab was unloaded");
+  ok(
+    !sharedTab.hasAttribute("is-being-shared"),
+    "The shared tab is no longer marked once it is unloaded"
+  );
+
+  await closeStream(false, null, true);
+  ok(
+    !sharedTab.hasAttribute("is-being-shared"),
+    "The unloaded tab is still not marked once the stream is closed"
+  );
+
+  BrowserTestUtils.removeTab(sharedTab);
+  BrowserTestUtils.removeTab(tab);
+});
+
+/**
+ * Tests that is-being-shared follows the shared tab into a new window, and is
+ * still removed from it once the stream is closed.
+ */
+add_task(async function testSharedTabAttributeAfterTearOff() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["media.getusermedia.browser.enabled", true]],
+  });
+  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PAGE);
+  let browser = tab.linkedBrowser;
+  let sharedTab = await addTabToShare();
+
+  await shareTab(browser, sharedTab);
+  await waitForBeingShared(sharedTab, true);
+
+  let win = gBrowser.replaceTabWithWindow(sharedTab);
+  await whenDelayedStartupFinished(win);
+  let movedTab = win.gBrowser.selectedTab;
+  ok(
+    movedTab.hasAttribute("is-being-shared"),
+    "The torn off tab is still marked as being shared"
+  );
+
+  await closeStream(
+    false,
+    null,
+    true,
+    browser.browsingContext,
+    browser.browsingContext
+  );
+  await waitForBeingShared(movedTab, false);
+  ok(
+    !movedTab.hasAttribute("is-being-shared"),
+    "The torn off tab is no longer marked once the stream is closed"
+  );
+
+  await BrowserTestUtils.closeWindow(win);
+  BrowserTestUtils.removeTab(tab);
+});
+
+/**
+ * Tests that sharing a camera and microphone does not mark any tab as being
+ * shared.
+ */
+add_task(async function testNoSharedTabAttributeForCamera() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [PREF_PERMISSION_FAKE, true],
+      [PREF_AUDIO_LOOPBACK, ""],
+      [PREF_VIDEO_LOOPBACK, ""],
+      [PREF_FAKE_STREAMS, true],
+      [PREF_FOCUS_SOURCE, false],
+    ],
+  });
+  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PAGE);
+  let browser = tab.linkedBrowser;
+
+  let promise = promisePopupNotificationShown("webRTC-shareDevices");
+  let observerPromise = expectObserverCalled("getUserMedia:request");
+  await promiseRequestDevice(true, true, null, null, browser);
+  await promise;
+  await observerPromise;
+  checkDeviceSelectors(["microphone", "camera"]);
+
+  let observerPromise1 = expectObserverCalled("getUserMedia:response:allow");
+  let observerPromise2 = expectObserverCalled("recording-device-events");
+  await promiseMessage(
+    "ok",
+    () => PopupNotifications.panel.firstElementChild.button.click(),
+    1,
+    browser
+  );
+  await observerPromise1;
+  await observerPromise2;
+  await checkSharingUI({ audio: true, video: true });
+
+  ok(
+    !gBrowser.tabs.some(t => t.hasAttribute("is-being-shared")),
+    "No tab is marked as being shared"
+  );
+
+  await closeStream(false, null, true);
+  BrowserTestUtils.removeTab(tab);
+});

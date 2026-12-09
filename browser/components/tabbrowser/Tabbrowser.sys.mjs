@@ -3865,6 +3865,7 @@ export class Tabbrowser {
     let attributesToRemove = [
       "activemedia-blocked",
       "busy",
+      "is-being-shared",
       "pendingicon",
       "progress",
       "soundplaying",
@@ -7856,6 +7857,10 @@ export class Tabbrowser {
       modifiedAttrs.push("sharing");
       ourBrowser._sharingState = otherBrowser._sharingState;
       lazy.webrtcUI.swapBrowserForNotification(otherBrowser, ourBrowser);
+    }
+    if (aOtherTab.hasAttribute("is-being-shared")) {
+      aOurTab.toggleAttribute("is-being-shared", true);
+      modifiedAttrs.push("is-being-shared");
     }
     if (aOtherTab.hasAttribute("pictureinpicture")) {
       aOurTab.toggleAttribute("pictureinpicture", true);

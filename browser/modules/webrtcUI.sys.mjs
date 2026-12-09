@@ -481,6 +481,7 @@ export var webrtcUI = {
     }
 
     this._setSharedData();
+    this._updateSharedTabs();
     if (
       Services.prefs.getBoolPref(
         "privacy.webrtc.allowSilencingNotifications",
@@ -523,6 +524,47 @@ export var webrtcUI = {
 
     this.updateGlobalIndicator();
     this._setSharedData();
+    this._updateSharedTabs();
+  },
+
+  // browserIds of the tabs currently captured by a "browser" media source.
+  _sharedTabBrowserIds: new Set(),
+
+  /**
+   * Sets the is-being-shared attribute on tabs whose content is being
+   * captured by a tab-sharing stream, and removes it from tabs that no
+   * longer are. This is the tab being shared, not the tab doing the sharing.
+   */
+  _updateSharedTabs() {
+    let sharedIds = new Set();
+    for (let { state } of this._streams) {
+      for (let { mediaSource, rawId } of state.devices) {
+        if (mediaSource == "browser") {
+          sharedIds.add(Number(rawId));
+        }
+      }
+    }
+
+    let setShared = (browserId, shared) => {
+      let browser =
+        BrowsingContext.getCurrentTopByBrowserId(browserId)?.embedderElement;
+      let gBrowser = browser?.documentGlobal.gBrowser;
+      let tab = gBrowser?.getTabForBrowser(browser);
+      if (tab && tab.hasAttribute("is-being-shared") != shared) {
+        tab.toggleAttribute("is-being-shared", shared);
+        gBrowser._tabAttrModified(tab, ["is-being-shared"]);
+      }
+    };
+
+    for (let id of this._sharedTabBrowserIds) {
+      if (!sharedIds.has(id)) {
+        setShared(id, false);
+      }
+    }
+    for (let id of sharedIds) {
+      setShared(id, true);
+    }
+    this._sharedTabBrowserIds = sharedIds;
   },
 
   /**

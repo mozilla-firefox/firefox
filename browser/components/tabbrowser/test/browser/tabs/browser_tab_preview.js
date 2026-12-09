@@ -27,6 +27,10 @@ const { TabNotes } = ChromeUtils.importESModule(
   "moz-src:///browser/components/tabnotes/TabNotes.sys.mjs"
 );
 
+const { NimbusTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/NimbusTestUtils.sys.mjs"
+);
+
 ChromeUtils.defineLazyGetter(this, "SidebarTestUtils", () => {
   const { SidebarTestUtils: utils } = ChromeUtils.importESModule(
     "resource://testing-common/SidebarTestUtils.sys.mjs"
@@ -388,6 +392,88 @@ add_task(async function tabContainerIndicatorTests() {
   await closeTabPreviews();
 
   BrowserTestUtils.removeTab(containerTab);
+  BrowserTestUtils.removeTab(plainTab);
+
+  await resetState();
+});
+
+/**
+ * Verify the "This tab is being shared" indicator:
+ *
+ * 1. It is hidden while the screenSharing feature is disabled
+ * 2. It is shown for tabs with the is-being-shared attribute
+ * 3. It is hidden for tabs without the attribute
+ * 4. It updates while the panel is open
+ * 5. It stays below the tab title, with tab notes enabled or disabled
+ */
+add_task(async function tabSharingIndicatorTests() {
+  const sharedTab = await addTabTo(gBrowser, "about:blank");
+  const plainTab = await addTabTo(gBrowser, "about:blank");
+  sharedTab.toggleAttribute("is-being-shared", true);
+
+  const previewContainer = document.getElementById(TAB_PREVIEW_PANEL_ID);
+  const indicator = previewContainer.querySelector(
+    ".tab-preview-sharing-indicator"
+  );
+  const textContainer = previewContainer.querySelector(
+    ".tab-preview-text-container"
+  );
+
+  await openTabPreview(sharedTab);
+  Assert.ok(
+    indicator.hidden,
+    "Sharing indicator is hidden while the feature is disabled"
+  );
+  await closeTabPreviews();
+
+  const doExperimentCleanup = await NimbusTestUtils.enrollWithFeatureConfig({
+    featureId: "screenSharing",
+    value: { enabled: true },
+  });
+
+  await openTabPreview(sharedTab);
+  Assert.ok(!indicator.hidden, "Sharing indicator is shown for a shared tab");
+  Assert.equal(
+    document.l10n.getAttributes(indicator).id,
+    "tab-preview-is-being-shared",
+    "Sharing indicator has the expected string"
+  );
+  await closeTabPreviews();
+
+  await openTabPreview(plainTab);
+  Assert.ok(indicator.hidden, "Sharing indicator is hidden for a plain tab");
+
+  plainTab.toggleAttribute("is-being-shared", true);
+  gBrowser._tabAttrModified(plainTab, ["is-being-shared"]);
+  await TestUtils.waitForCondition(
+    () => !indicator.hidden,
+    "Sharing indicator appears when the tab starts being shared"
+  );
+
+  plainTab.removeAttribute("is-being-shared");
+  gBrowser._tabAttrModified(plainTab, ["is-being-shared"]);
+  await TestUtils.waitForCondition(
+    () => indicator.hidden,
+    "Sharing indicator disappears when the tab stops being shared"
+  );
+  await closeTabPreviews();
+
+  for (let notesEnabled of [false, true]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.tabs.notes.enabled", notesEnabled]],
+    });
+    await openTabPreview(sharedTab);
+    Assert.greaterOrEqual(
+      indicator.getBoundingClientRect().top,
+      textContainer.getBoundingClientRect().bottom,
+      `Sharing indicator is below the title with notes enabled: ${notesEnabled}`
+    );
+    await closeTabPreviews();
+    await SpecialPowers.popPrefEnv();
+  }
+
+  await doExperimentCleanup();
+  BrowserTestUtils.removeTab(sharedTab);
   BrowserTestUtils.removeTab(plainTab);
 
   await resetState();
