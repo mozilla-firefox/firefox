@@ -188,9 +188,6 @@ class CompositableForwarder : public KnowsCompositor {
 
  protected:
   virtual FwdTransactionCounter& GetFwdTransactionCounter() = 0;
-
-  nsTArray<RefPtr<TextureClient>> mTexturesToRemove;
-  nsTArray<RefPtr<CompositableClient>> mCompositableClientsToRemove;
 };
 
 }  // namespace layers

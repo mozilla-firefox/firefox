@@ -86,14 +86,6 @@ CompositableHandle CompositableClient::GetAsyncHandle() const {
   return CompositableHandle();
 }
 
-already_AddRefed<TextureClient> CompositableClient::CreateBufferTextureClient(
-    gfx::SurfaceFormat aFormat, gfx::IntSize aSize,
-    gfx::BackendType aMoz2DBackend, TextureFlags aTextureFlags) {
-  return TextureClient::CreateForRawBufferAccess(GetForwarder(), aFormat, aSize,
-                                                 aMoz2DBackend,
-                                                 aTextureFlags | mTextureFlags);
-}
-
 already_AddRefed<TextureClient>
 CompositableClient::CreateTextureClientForDrawing(
     gfx::SurfaceFormat aFormat, gfx::IntSize aSize, BackendSelector aSelector,
@@ -118,13 +110,6 @@ void CompositableClient::ClearCachedResources() {
   }
 }
 
-void CompositableClient::HandleMemoryPressure() {
-  auto l = mTextureClientRecycler.Lock();
-  if (*l) {
-    (*l)->ShrinkToMinimumSize();
-  }
-}
-
 void CompositableClient::RemoveTexture(TextureClient* aTexture) {
   mForwarder->RemoveTextureFromCompositable(this, aTexture);
 }
@@ -141,29 +126,6 @@ TextureClientRecycleAllocator* CompositableClient::GetTextureClientRecycler() {
 
   *l = new layers::TextureClientRecycleAllocator(mForwarder);
   return *l;
-}
-
-void CompositableClient::DumpTextureClient(std::stringstream& aStream,
-                                           TextureClient* aTexture,
-                                           TextureDumpMode aCompress) {
-  if (!aTexture) {
-    return;
-  }
-  RefPtr<gfx::DataSourceSurface> dSurf = aTexture->GetAsSurface();
-  if (!dSurf) {
-    return;
-  }
-  if (aCompress == TextureDumpMode::Compress) {
-    aStream << gfxUtils::GetAsLZ4Base64Str(dSurf).get();
-  } else {
-    aStream << gfxUtils::GetAsDataURI(dSurf).get();
-  }
-}
-
-AutoRemoveTexture::~AutoRemoveTexture() {
-  if (mCompositable && mTexture && mCompositable->IsConnected()) {
-    mCompositable->RemoveTexture(mTexture);
-  }
 }
 
 }  // namespace layers
