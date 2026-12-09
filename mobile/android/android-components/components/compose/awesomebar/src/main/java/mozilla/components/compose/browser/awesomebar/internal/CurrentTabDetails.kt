@@ -51,7 +51,7 @@ import mozilla.components.compose.browser.awesomebar.internal.CurrentTabDetailsI
 import mozilla.components.compose.browser.awesomebar.internal.CurrentTabDetailsInteractions.DetailsClicked
 import mozilla.components.compose.browser.awesomebar.internal.CurrentTabDetailsInteractions.EditClicked
 import mozilla.components.compose.browser.awesomebar.internal.CurrentTabDetailsInteractions.ShareClicked
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.components.ui.icons.R as iconsR
 
 /**
@@ -141,7 +141,7 @@ internal fun CurrentTabDetails(
                 }
 
                 Text(
-                    text = URLStringUtils.toDisplayUrl(currentTabData.url).toString(),
+                    text = UrlStringUtils.toDisplayUrl(currentTabData.url).toString(),
                     modifier = Modifier.testTag(CURRENT_URL_IN_SITE_DETAILS),
                     style = AcornTheme.typography.body2,
                     overflow = TextOverflow.Ellipsis,

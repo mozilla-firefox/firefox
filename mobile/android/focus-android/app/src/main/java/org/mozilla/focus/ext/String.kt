@@ -9,7 +9,7 @@ import androidx.core.graphics.toColorInt
 import androidx.core.net.toUri
 import kotlin.text.append
 import mozilla.components.support.ktx.android.net.hostWithoutCommonPrefixes
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 
 // Extension functions for the String class
 
@@ -19,7 +19,7 @@ import mozilla.components.support.ktx.util.URLStringUtils
  * Spec: https://github.com/mozilla-mobile/focus-android/issues/1231#issuecomment-326237077
  */
 fun String.beautifyUrl(): String {
-    if (isNullOrEmpty() || !URLStringUtils.isHttpOrHttps(this)) {
+    if (isNullOrEmpty() || !UrlStringUtils.isHttpOrHttps(this)) {
         return this
     }
 

@@ -33,7 +33,7 @@ import mozilla.components.support.ktx.android.graphics.toSampledBitmap
 import mozilla.components.support.ktx.android.net.commonPrefixes
 import mozilla.components.support.ktx.android.net.hostWithoutCommonPrefixes
 import mozilla.components.support.ktx.util.RegistrableDomainSpan
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.components.support.ktx.util.applyRegistrableDomainSpan
 
 /** A collection of regular expressions used in the `is*` methods below. */
@@ -79,7 +79,7 @@ fun String.toShortUrl(publicSuffixList: PublicSuffixList): String {
             inputString.startsWith(FILE_PREFIX) ||
             uri.port !in -1..MAX_VALID_PORT
     ) {
-        return URLStringUtils.toLosslessDisplayUrl(inputString)
+        return UrlStringUtils.toLosslessDisplayUrl(inputString)
     }
 
     if (
@@ -130,7 +130,7 @@ fun String.isIpv4OrIpv6(): Boolean {
 }
 
 /** Checks if this String is a URL. */
-fun String.isUrl() = URLStringUtils.isURLLike(this)
+fun String.isUrl() = UrlStringUtils.isURLLike(this)
 
 /** Checks if this String is a URL of a content resource. */
 fun String.isContentUrl() = this.startsWith("content://")
@@ -153,9 +153,9 @@ fun String.toNormalizedUrl(): String {
     // Most commonly we'll encounter http or https schemes.
     // For these, avoid running through toNormalizedURL as an optimization.
     return if (!s.startsWith("http://") && !s.startsWith("https://")) {
-        URLStringUtils.toNormalizedURL(s)
+        UrlStringUtils.toNormalizedURL(s)
     } else {
-        URLStringUtils.encodeSpacesAfterAuthority(s)
+        UrlStringUtils.encodeSpacesAfterAuthority(s)
     }
 }
 

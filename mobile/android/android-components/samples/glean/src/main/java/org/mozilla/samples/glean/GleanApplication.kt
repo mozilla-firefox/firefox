@@ -7,7 +7,7 @@ package org.mozilla.samples.glean
 import android.app.Application
 import android.content.Context
 import androidx.core.content.edit
-import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient
+import mozilla.components.lib.fetch.httpurlconnection.HttpUrlConnectionClient
 import mozilla.components.service.glean.net.ConceptFetchHttpUploader
 import mozilla.components.service.nimbus.Nimbus
 import mozilla.components.service.nimbus.NimbusApi
@@ -49,7 +49,7 @@ class GleanApplication : Application() {
 
         // Initialize the Glean library. Ideally, this is the first thing that
         // must be done right after enabling logging.
-        val client by lazy { HttpURLConnectionClient() }
+        val client by lazy { HttpUrlConnectionClient() }
         val httpClient = ConceptFetchHttpUploader.fromClient(client)
         val config = Configuration(httpClient = httpClient)
         Glean.initialize(
@@ -79,7 +79,7 @@ class GleanApplication : Application() {
      */
     private fun initNimbus(isFirstRun: Boolean) {
         RustLog.enable()
-        RustHttpConfig.setClient(lazy { HttpURLConnectionClient() })
+        RustHttpConfig.setClient(lazy { HttpUrlConnectionClient() })
         val appInfo =
             NimbusAppInfo(
                 appName = "samples-glean",

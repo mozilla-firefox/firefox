@@ -103,7 +103,7 @@ import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.base.textfield.TextField
 import mozilla.components.compose.base.utils.BackInvokedHandler
 import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_SEARCH_BOX
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.bookmarks.BookmarksTestTag.BOOKMARK_PLACEHOLDER
@@ -357,7 +357,7 @@ private fun BookmarksSearchListContent(
             FaviconListItem(
                 label = item.title,
                 url = item.previewImageUrl,
-                description = URLStringUtils.toLosslessDisplayUrl(item.url),
+                description = UrlStringUtils.toLosslessDisplayUrl(item.url),
                 onClick = { onBookmarkClicked(item) },
                 modifier = Modifier.width(FirefoxTheme.layout.size.containerMaxWidth).testTag(BOOKMARK_SEARCH_ITEM),
             )
@@ -491,7 +491,7 @@ private fun BookmarksListContent(
                     label = item.title,
                     url = item.previewImageUrl,
                     isSelected = isSelected,
-                    description = URLStringUtils.toLosslessDisplayUrl(item.url),
+                    description = UrlStringUtils.toLosslessDisplayUrl(item.url),
                     onClick = { dispatcher.invoke(BookmarkClicked(item)) },
                     onLongClick = { dispatcher.invoke(BookmarkLongClicked(item)) },
                     modifier =

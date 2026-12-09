@@ -18,7 +18,7 @@ import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.toolbar.Toolbar
 import mozilla.components.concept.toolbar.Toolbar.Highlight
 import mozilla.components.concept.toolbar.Toolbar.SiteTrackingProtection
-import mozilla.components.feature.toolbar.internal.URLRenderer
+import mozilla.components.feature.toolbar.internal.UrlRenderer
 import mozilla.components.lib.state.ext.flowScoped
 import mozilla.components.support.ktx.kotlin.isContentUrl
 
@@ -34,7 +34,7 @@ class ToolbarPresenter(
     urlRenderConfiguration: ToolbarFeature.UrlRenderConfiguration? = null,
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
 ) {
-    @VisibleForTesting internal var renderer = URLRenderer(toolbar, urlRenderConfiguration)
+    @VisibleForTesting internal var renderer = UrlRenderer(toolbar, urlRenderConfiguration)
 
     private var scope: CoroutineScope? = null
 

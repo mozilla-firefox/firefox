@@ -19,7 +19,7 @@ import mozilla.components.concept.fetch.Response
 import mozilla.components.feature.awesomebar.facts.AwesomeBarFacts
 import mozilla.components.feature.search.SearchUseCases
 import mozilla.components.feature.search.ext.createSearchEngine
-import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient
+import mozilla.components.lib.fetch.httpurlconnection.HttpUrlConnectionClient
 import mozilla.components.support.base.Component
 import mozilla.components.support.base.facts.Action
 import mozilla.components.support.base.facts.processor.CollectionProcessor
@@ -62,7 +62,7 @@ class SearchSuggestionProviderTest {
 
             val useCase: SearchUseCases.SearchUseCase = mock()
 
-            val provider = SearchSuggestionProvider(searchEngine, useCase, HttpURLConnectionClient())
+            val provider = SearchSuggestionProvider(searchEngine, useCase, HttpUrlConnectionClient())
 
             try {
                 val suggestions = provider.onInputChanged("fire")
@@ -127,7 +127,7 @@ class SearchSuggestionProviderTest {
                 SearchSuggestionProvider(
                     searchEngine,
                     useCase,
-                    HttpURLConnectionClient(),
+                    HttpUrlConnectionClient(),
                     mode = SearchSuggestionProvider.Mode.MULTIPLE_SUGGESTIONS,
                 )
 
@@ -198,7 +198,7 @@ class SearchSuggestionProviderTest {
                 SearchSuggestionProvider(
                     searchEngine,
                     useCase,
-                    HttpURLConnectionClient(),
+                    HttpUrlConnectionClient(),
                     mode = SearchSuggestionProvider.Mode.MULTIPLE_SUGGESTIONS,
                     limit = 5,
                 )
@@ -238,7 +238,7 @@ class SearchSuggestionProviderTest {
 
             val useCase: SearchUseCases.SearchUseCase = mock()
 
-            val provider = SearchSuggestionProvider(searchEngine, useCase, HttpURLConnectionClient(), limit = 5)
+            val provider = SearchSuggestionProvider(searchEngine, useCase, HttpUrlConnectionClient(), limit = 5)
 
             try {
                 val suggestions = provider.onInputChanged("fire")
@@ -285,7 +285,7 @@ class SearchSuggestionProviderTest {
                     suggestUrl = server.url("/").toString(),
                 )
 
-            val provider = SearchSuggestionProvider(searchEngine, mock(), HttpURLConnectionClient())
+            val provider = SearchSuggestionProvider(searchEngine, mock(), HttpUrlConnectionClient())
             try {
                 val suggestions = provider.onInputChanged("fire")
                 assertEquals(1, suggestions.size)
@@ -319,7 +319,7 @@ class SearchSuggestionProviderTest {
                 SearchSuggestionProvider(
                     searchEngine,
                     mock(),
-                    HttpURLConnectionClient(),
+                    HttpUrlConnectionClient(),
                     icon = paramIcon,
                 )
 
@@ -377,7 +377,7 @@ class SearchSuggestionProviderTest {
 
             val useCase: SearchUseCases.SearchUseCase = mock()
 
-            val provider = SearchSuggestionProvider(searchEngine, useCase, HttpURLConnectionClient())
+            val provider = SearchSuggestionProvider(searchEngine, useCase, HttpUrlConnectionClient())
 
             try {
                 val suggestions = provider.onInputChanged("fire")
@@ -447,7 +447,7 @@ class SearchSuggestionProviderTest {
                 SearchSuggestionProvider(
                     searchEngine,
                     useCase,
-                    HttpURLConnectionClient(),
+                    HttpUrlConnectionClient(),
                     mode = SearchSuggestionProvider.Mode.MULTIPLE_SUGGESTIONS,
                 )
 
@@ -492,7 +492,7 @@ class SearchSuggestionProviderTest {
                 SearchSuggestionProvider(
                     searchEngine,
                     useCase,
-                    HttpURLConnectionClient(),
+                    HttpUrlConnectionClient(),
                     mode = SearchSuggestionProvider.Mode.MULTIPLE_SUGGESTIONS,
                     limit = 3,
                     showDescription = false,
@@ -537,7 +537,7 @@ class SearchSuggestionProviderTest {
                 SearchSuggestionProvider(
                     searchEngine,
                     mock(),
-                    HttpURLConnectionClient(),
+                    HttpUrlConnectionClient(),
                     mode = SearchSuggestionProvider.Mode.MULTIPLE_SUGGESTIONS,
                     engine = engine,
                     limit = 3,
@@ -575,7 +575,7 @@ class SearchSuggestionProviderTest {
                 SearchSuggestionProvider(
                     searchEngine,
                     mock(),
-                    HttpURLConnectionClient(),
+                    HttpUrlConnectionClient(),
                     engine = engine,
                 )
 
@@ -614,7 +614,7 @@ class SearchSuggestionProviderTest {
                 SearchSuggestionProvider(
                     searchEngine,
                     useCase,
-                    HttpURLConnectionClient(),
+                    HttpUrlConnectionClient(),
                     mode = SearchSuggestionProvider.Mode.MULTIPLE_SUGGESTIONS,
                     filterExactMatch = true,
                 )
@@ -658,7 +658,7 @@ class SearchSuggestionProviderTest {
                 SearchSuggestionProvider(
                     searchEngine,
                     useCase,
-                    HttpURLConnectionClient(),
+                    HttpUrlConnectionClient(),
                     filterExactMatch = true,
                 )
 

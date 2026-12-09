@@ -17,14 +17,14 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class HttpUrlConnectionFetchTestCases : mozilla.components.tooling.fetch.tests.FetchTestCases() {
-    override fun createNewClient(): Client = HttpURLConnectionClient()
+    override fun createNewClient(): Client = HttpUrlConnectionClient()
 
     // Inherits test methods from generic test suite base class
 
     @Test
     fun `Client instance`() {
         // We need at least one test case defined here so that this is recognized as test class.
-        assertIs<HttpURLConnectionClient>(createNewClient())
+        assertIs<HttpUrlConnectionClient>(createNewClient())
     }
 
     @Test

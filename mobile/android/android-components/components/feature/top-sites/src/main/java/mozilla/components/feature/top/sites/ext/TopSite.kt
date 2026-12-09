@@ -6,7 +6,7 @@ package mozilla.components.feature.top.sites.ext
 
 import mozilla.components.feature.top.sites.TopSite
 import mozilla.components.support.ktx.kotlin.getRepresentativeSnippet
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 
 /**
  * Returns true if the given url is in the list top site and false otherwise.
@@ -16,7 +16,7 @@ import mozilla.components.support.ktx.util.URLStringUtils
 fun List<TopSite>.hasUrl(url: String): Boolean {
     for (topSite in this) {
         // Strip the https/http and WWW prefixes from the urls.
-        if (URLStringUtils.toDisplayUrl(topSite.url) == URLStringUtils.toDisplayUrl(url)) {
+        if (UrlStringUtils.toDisplayUrl(topSite.url) == UrlStringUtils.toDisplayUrl(url)) {
             return true
         }
     }

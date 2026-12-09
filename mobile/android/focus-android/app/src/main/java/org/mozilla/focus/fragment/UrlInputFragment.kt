@@ -29,7 +29,7 @@ import mozilla.components.feature.top.sites.TopSitesConfig
 import mozilla.components.feature.top.sites.TopSitesFeature
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import mozilla.components.support.ktx.android.view.hideKeyboard
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.components.support.utils.StatusBarUtils
 import mozilla.components.support.utils.ThreadUtils
 import mozilla.telemetry.glean.private.NoExtras
@@ -554,7 +554,7 @@ class UrlInputFragment : BaseFragment(), View.OnClickListener {
 
             binding.browserToolbar.hideKeyboard()
 
-            val isUrl = URLStringUtils.isURLLike(input)
+            val isUrl = UrlStringUtils.isURLLike(input)
             if (isUrl) {
                 openUrl(input)
             } else {
@@ -585,7 +585,7 @@ class UrlInputFragment : BaseFragment(), View.OnClickListener {
         if (alwaysSearch) {
             search(query)
         } else {
-            if (URLStringUtils.isURLLike(query)) {
+            if (UrlStringUtils.isURLLike(query)) {
                 openUrl(query)
             } else {
                 search(query)
@@ -619,7 +619,7 @@ class UrlInputFragment : BaseFragment(), View.OnClickListener {
     }
 
     private fun openUrl(url: String) {
-        val normalizedUrl = URLStringUtils.toNormalizedURL(url)
+        val normalizedUrl = UrlStringUtils.toNormalizedURL(url)
         when (normalizedUrl) {
             "focus:about" -> {
                 requireComponents.appStore.dispatch(AppAction.OpenSettings(Screen.Settings.Page.About))

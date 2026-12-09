@@ -108,7 +108,7 @@ import mozilla.components.feature.summarize.R as summariesR
 import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.lib.publicsuffixlist.PublicSuffixList
 import mozilla.components.lib.state.Middleware
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.components.support.test.middleware.CaptureActionsMiddleware
 import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.support.utils.ClipboardHandler
@@ -396,7 +396,7 @@ class BrowserToolbarMiddlewareTest {
                 PageOrigin(
                     hint = R.string.search_hint,
                     title = null,
-                    url = URLStringUtils.toDisplayUrl(tab.getUrl()!!).toString(),
+                    url = UrlStringUtils.toDisplayUrl(tab.getUrl()!!).toString(),
                     contextualMenuOptions = ContextualMenuOption.entries,
                     onClick = OriginClicked,
                 )

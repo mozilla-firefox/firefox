@@ -28,7 +28,7 @@ import mozilla.components.concept.sync.DeviceType
 import mozilla.components.concept.sync.OAuthAccount
 import mozilla.components.concept.sync.Profile
 import mozilla.components.feature.qr.QrFeature
-import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient
+import mozilla.components.lib.fetch.httpurlconnection.HttpUrlConnectionClient
 import mozilla.components.service.fxa.FxaAuthData
 import mozilla.components.service.fxa.FxaService
 import mozilla.components.service.fxa.ServerConfig
@@ -79,7 +79,7 @@ open class MainActivity : AppCompatActivity(), LoginFragment.OnLoginCompleteList
         window.setupPersistentInsets(true)
 
         RustLog.enable()
-        RustHttpConfig.setClient(lazy { HttpURLConnectionClient() })
+        RustHttpConfig.setClient(lazy { HttpUrlConnectionClient() })
 
         Log.addSink(AndroidLogSink())
 

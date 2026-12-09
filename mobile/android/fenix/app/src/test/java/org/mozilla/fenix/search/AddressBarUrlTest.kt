@@ -6,7 +6,7 @@ package org.mozilla.fenix.search
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.support.ktx.kotlin.toNormalizedUrl
-import mozilla.components.support.ktx.util.URLStringUtils.toLosslessEditableUrl
+import mozilla.components.support.ktx.util.UrlStringUtils.toLosslessEditableUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -41,8 +41,8 @@ import mozilla.components.compose.base.textfield.TextField
 import mozilla.components.compose.base.textfield.rememberSyncedTextFieldState
 import mozilla.components.compose.base.theme.PreviewThemeProvider
 import mozilla.components.compose.base.theme.Theme
-import mozilla.components.support.ktx.util.URLStringUtils.isHttpOrHttps
-import mozilla.components.support.ktx.util.URLStringUtils.isValidHost
+import mozilla.components.support.ktx.util.UrlStringUtils.isHttpOrHttps
+import mozilla.components.support.ktx.util.UrlStringUtils.isValidHost
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.theme.FirefoxTheme

@@ -3,13 +3,13 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import kotlin.test.assertNotNull
-import mozilla.components.browser.icons.decoder.ICOIconDecoder
+import mozilla.components.browser.icons.decoder.IcoIconDecoder
 import mozilla.components.browser.icons.decoder.ico.decodeDirectoryEntries
 import mozilla.components.support.images.DesiredSize
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class ICOIconDecoderTest {
+class IcoIconDecoderTest {
     @Test
     fun testIconSizesOfMicrosoftFavicon() {
         val icon = loadIcon("microsoft_favicon.ico")
@@ -44,7 +44,7 @@ class ICOIconDecoderTest {
     fun testBestMicrosoftIconTarget192Max256() {
         val icon = loadIcon("microsoft_favicon.ico")
 
-        val decoder = ICOIconDecoder()
+        val decoder = IcoIconDecoder()
         val bitmap = decoder.decode(icon, DesiredSize(192, 192, 256, 2.0f))
 
         assertNotNull(bitmap)
@@ -57,7 +57,7 @@ class ICOIconDecoderTest {
     fun testBestMicrosoftIconTarget64Max120() {
         val icon = loadIcon("microsoft_favicon.ico")
 
-        val decoder = ICOIconDecoder()
+        val decoder = IcoIconDecoder()
         val bitmap = decoder.decode(icon, DesiredSize(64, 64, 120, 2.0f))
 
         assertNotNull(bitmap)

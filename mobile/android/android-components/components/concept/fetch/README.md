@@ -101,7 +101,7 @@ Interceptors are a powerful mechanism to monitor, modify, retry, redirect or rec
 The `withInterceptors()` extension method can be used to create a wrapped `Client` that will use the provided interceptors for requests.
 
 ```kotlin
-val response = HttpURLConnectionClient()
+val response = HttpUrlConnectionClient()
   .withInterceptors(LoggingInterceptor(), RetryInterceptor())
   .fetch(request)
 ```

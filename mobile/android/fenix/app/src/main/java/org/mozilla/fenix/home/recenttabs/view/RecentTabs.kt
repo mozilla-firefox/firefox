@@ -51,7 +51,7 @@ import mozilla.components.compose.base.menu.MenuItem
 import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.base.utils.inComposePreview
 import mozilla.components.support.ktx.kotlin.trimmed
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import org.mozilla.fenix.components.components
 import org.mozilla.fenix.compose.Image
 import org.mozilla.fenix.compose.TabThumbnail
@@ -152,7 +152,7 @@ private fun RecentTabItem(
 
             Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static100))
 
-            val displayUrl = URLStringUtils.toLosslessDisplayUrl(tab.state.content.url).trimmed()
+            val displayUrl = UrlStringUtils.toLosslessDisplayUrl(tab.state.content.url).trimmed()
 
             Column(
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(),

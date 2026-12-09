@@ -28,7 +28,7 @@ import mozilla.components.concept.sync.Profile
 import mozilla.components.concept.sync.SyncConfig
 import mozilla.components.concept.sync.SyncEngine
 import mozilla.components.lib.dataprotect.SecureAbove22Preferences
-import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient
+import mozilla.components.lib.fetch.httpurlconnection.HttpUrlConnectionClient
 import mozilla.components.service.fxa.FirefoxAccount
 import mozilla.components.service.fxa.FxaAuthData
 import mozilla.components.service.fxa.FxaService
@@ -80,7 +80,7 @@ class MainActivity : AppCompatActivity(), LoginFragment.OnLoginCompleteListener,
         window.setupPersistentInsets()
 
         AppServicesInitializer.init(AppServicesInitializer.Config(null))
-        RustHttpConfig.setClient(lazy { HttpURLConnectionClient() })
+        RustHttpConfig.setClient(lazy { HttpUrlConnectionClient() })
 
         Log.addSink(AndroidLogSink())
 

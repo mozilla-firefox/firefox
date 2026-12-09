@@ -13,7 +13,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
 import java.util.concurrent.TimeUnit
-import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient
+import mozilla.components.lib.fetch.httpurlconnection.HttpUrlConnectionClient
 import mozilla.components.service.pocket.PocketStoriesConfig
 import mozilla.components.service.pocket.update.ContentRecommendationsRefreshWorker.Companion.REFRESH_WORK_TAG
 import mozilla.components.support.base.worker.Frequency
@@ -40,7 +40,7 @@ class ContentRecommendationsRefreshSchedulerTest {
 
     @Test
     fun `WHEN periodic work is started THEN work is queued`() {
-        val client: HttpURLConnectionClient = mock()
+        val client: HttpUrlConnectionClient = mock()
         val scheduler =
             spy(
                 ContentRecommendationsRefreshScheduler(

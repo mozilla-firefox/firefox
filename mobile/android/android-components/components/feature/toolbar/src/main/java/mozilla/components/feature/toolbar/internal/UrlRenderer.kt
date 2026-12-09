@@ -29,7 +29,7 @@ private const val BLOB_URL_PREFIX = "blob:"
  *
  * This "renderer" will create a (potentially) colored URL (using spans) in a coroutine and set it on the [Toolbar].
  */
-internal class URLRenderer(
+internal class UrlRenderer(
     private val toolbar: Toolbar,
     private val configuration: ToolbarFeature.UrlRenderConfiguration?,
 ) {

@@ -23,10 +23,18 @@ permalink: /changelog/
 * **ui-widgets**
   * ⚠️ **Breaking change**: Removed `WidgetSiteItemView` with its `mozac_widget_site_item` layout, `mozac_widget_site_item_*` dimens and `Mozac.Widgets.SiteItem.Label` and `Mozac.Widgets.SiteItem.Caption` styles, the `Mozac.Widgets.TestTheme` theme and the `mozac_caption_text_color` attribute. Use the Compose `ListItem` components instead. ui-widgets no longer depends on ui-colors, ui-icons or `androidx.constraintlayout`, so apps that relied on getting them through ui-widgets need to depend on them directly. [Bug 2102558](https://bugzilla.mozilla.org/show_bug.cgi?id=2102558)
   * ⚠️ **Breaking change**: Removed the unused `Mozac.Widgets.DestructiveButton` and `Mozac.Widgets.PositiveButton` styles, the `mozac_destructive_button_text_color` color, the `mozac_accent` and `mozac_contrast_text` attributes and the `mozac_material_ripple_minimum_interaction_size` drawable. [Bug 2102642](https://bugzilla.mozilla.org/show_bug.cgi?id=2102642)
+* **browser-icons**
+  * ⚠️ **Breaking change**: Renamed `ICOIconDecoder` to `IcoIconDecoder`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
 * **compose-browser-toolbar**
   * ⚠️ **Breaking change**: Renamed `BrowserToolbarCFR` to `BrowserToolbarCfr`, and `BrowserDisplayToolbarAction.ToolbarCFRShown` and `ToolbarCFRDismissed` to `ToolbarCfrShown` and `ToolbarCfrDismissed`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
 * **compose-cfr**
   * ⚠️ **Breaking change**: Renamed `CFRPopup`, `CFRPopupProperties`, `CFRPopupBackground` and `CFRPopupShape` to `CfrPopup`, `CfrPopupProperties`, `CfrPopupBackground` and `CfrPopupShape`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
+* **feature-addons**
+  * ⚠️ **Breaking change**: Renamed `AMOAddonsProvider` to `AmoAddonsProvider`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
+* **lib-fetch-httpurlconnection**
+  * ⚠️ **Breaking change**: Renamed `HttpURLConnectionClient` to `HttpUrlConnectionClient`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
+* **support-utils**
+  * ⚠️ **Breaking change**: Renamed `URLStringUtils`, `WebURLFinder` and `CreditCardIIN` to `UrlStringUtils`, `WebUrlFinder` and `CreditCardIin`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
 
 # 163.0
 * **compose-base**

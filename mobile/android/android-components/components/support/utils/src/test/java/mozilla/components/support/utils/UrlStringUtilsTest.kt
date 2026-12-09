@@ -9,12 +9,12 @@ import android.text.SpannableString
 import android.text.Spanned
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.regex.Pattern
-import mozilla.components.support.ktx.util.URLStringUtils
-import mozilla.components.support.ktx.util.URLStringUtils.isSearchTerm
-import mozilla.components.support.ktx.util.URLStringUtils.isURLLike
-import mozilla.components.support.ktx.util.URLStringUtils.toLosslessDisplayUrl
-import mozilla.components.support.ktx.util.URLStringUtils.toLosslessEditableUrl
-import mozilla.components.support.ktx.util.URLStringUtils.toNormalizedURL
+import mozilla.components.support.ktx.util.UrlStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils.isSearchTerm
+import mozilla.components.support.ktx.util.UrlStringUtils.isURLLike
+import mozilla.components.support.ktx.util.UrlStringUtils.toLosslessDisplayUrl
+import mozilla.components.support.ktx.util.UrlStringUtils.toLosslessEditableUrl
+import mozilla.components.support.ktx.util.UrlStringUtils.toNormalizedURL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -23,11 +23,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class URLStringUtilsTest {
+class UrlStringUtilsTest {
 
     @Before
     fun configurePatternFlags() {
-        URLStringUtils.flags = Pattern.UNICODE_CHARACTER_CLASS
+        UrlStringUtils.flags = Pattern.UNICODE_CHARACTER_CLASS
     }
 
     @Test
@@ -256,91 +256,91 @@ class URLStringUtilsTest {
 
     @Test
     fun stripUrlSchemeUrlWithHttps() {
-        val testDisplayUrl = URLStringUtils.toDisplayUrl("https://mozilla.com")
+        val testDisplayUrl = UrlStringUtils.toDisplayUrl("https://mozilla.com")
         assertEquals("mozilla.com", testDisplayUrl)
     }
 
     @Test
     fun stripTrailingSlash() {
-        val testDisplayUrl = URLStringUtils.toDisplayUrl("mozilla.com/")
+        val testDisplayUrl = UrlStringUtils.toDisplayUrl("mozilla.com/")
         assertEquals("mozilla.com", testDisplayUrl)
     }
 
     @Test
     fun stripUrlSchemeUrlWithHttpsAndTrailingSlash() {
-        val testDisplayUrl = URLStringUtils.toDisplayUrl("https://mozilla.com/")
+        val testDisplayUrl = UrlStringUtils.toDisplayUrl("https://mozilla.com/")
         assertEquals("mozilla.com", testDisplayUrl)
     }
 
     @Test
     fun stripUrlSchemeUrlWithHttp() {
-        val testDisplayUrl = URLStringUtils.toDisplayUrl("http://mozilla.com")
+        val testDisplayUrl = UrlStringUtils.toDisplayUrl("http://mozilla.com")
         assertEquals("mozilla.com", testDisplayUrl)
     }
 
     @Test
     fun stripUrlSubdomainUrlWithHttps() {
-        val testDisplayUrl = URLStringUtils.toDisplayUrl("https://www.mozilla.com")
+        val testDisplayUrl = UrlStringUtils.toDisplayUrl("https://www.mozilla.com")
         assertEquals("mozilla.com", testDisplayUrl)
     }
 
     @Test
     fun stripUrlSubdomainUrlWithHttp() {
-        val testDisplayUrl = URLStringUtils.toDisplayUrl("http://www.mozilla.com")
+        val testDisplayUrl = UrlStringUtils.toDisplayUrl("http://www.mozilla.com")
         assertEquals("mozilla.com", testDisplayUrl)
     }
 
     @Test
     fun stripUrlSchemeUrlWithHttpsFollowedByHttp() {
-        val testDisplayUrl = URLStringUtils.toDisplayUrl("https://http://mozilla.com")
+        val testDisplayUrl = UrlStringUtils.toDisplayUrl("https://http://mozilla.com")
         assertEquals("http://mozilla.com", testDisplayUrl)
     }
 
     @Test
     fun stripUrlSchemeUrlWithHttpFollowedByHttps() {
-        val testDisplayUrl = URLStringUtils.toDisplayUrl("http://https://mozilla.com")
+        val testDisplayUrl = UrlStringUtils.toDisplayUrl("http://https://mozilla.com")
         assertEquals("https://mozilla.com", testDisplayUrl)
     }
 
     @Test
     fun stripUrlSchemeAndSubdomainUrlNoMatch() {
-        val testDisplayUrl = URLStringUtils.toDisplayUrl("zzz://www.mozillahttp://.com")
+        val testDisplayUrl = UrlStringUtils.toDisplayUrl("zzz://www.mozillahttp://.com")
         assertEquals("zzz://www.mozillahttp://.com", testDisplayUrl)
     }
 
     @Test
     fun toDisplayUrlDoesNotAddImplicitDirectionalMarks() {
-        val testDisplayUrl = URLStringUtils.toDisplayUrl("http://ختار.ار/www.mozilla.org/1")
+        val testDisplayUrl = UrlStringUtils.toDisplayUrl("http://ختار.ار/www.mozilla.org/1")
         assertEquals("ختار.ار/www.mozilla.org/1", testDisplayUrl)
     }
 
     @Test
     fun toDisplayUrlHandlesBlankStrings() {
-        assertEquals("", URLStringUtils.toDisplayUrl(""))
+        assertEquals("", UrlStringUtils.toDisplayUrl(""))
 
-        assertEquals("  ", URLStringUtils.toDisplayUrl("  "))
+        assertEquals("  ", UrlStringUtils.toDisplayUrl("  "))
     }
 
     @Test
     fun isHttpOrHttpsUrl() {
-        assertFalse(URLStringUtils.isHttpOrHttps(""))
-        assertFalse(URLStringUtils.isHttpOrHttps("     "))
-        assertFalse(URLStringUtils.isHttpOrHttps("mozilla.org"))
-        assertFalse(URLStringUtils.isHttpOrHttps("httpstrf://example.org"))
-        assertTrue(URLStringUtils.isHttpOrHttps("https://www.mozilla.org"))
-        assertTrue(URLStringUtils.isHttpOrHttps("http://example.org"))
-        assertTrue(URLStringUtils.isHttpOrHttps("http://192.168.0.1"))
+        assertFalse(UrlStringUtils.isHttpOrHttps(""))
+        assertFalse(UrlStringUtils.isHttpOrHttps("     "))
+        assertFalse(UrlStringUtils.isHttpOrHttps("mozilla.org"))
+        assertFalse(UrlStringUtils.isHttpOrHttps("httpstrf://example.org"))
+        assertTrue(UrlStringUtils.isHttpOrHttps("https://www.mozilla.org"))
+        assertTrue(UrlStringUtils.isHttpOrHttps("http://example.org"))
+        assertTrue(UrlStringUtils.isHttpOrHttps("http://192.168.0.1"))
     }
 
     @Test
     fun isValidSearchQueryUrl() {
-        assertTrue(URLStringUtils.isValidSearchQueryUrl("https://example.com/search/?q=%s"))
-        assertTrue(URLStringUtils.isValidSearchQueryUrl("http://example.com/search/?q=%s"))
-        assertTrue(URLStringUtils.isValidSearchQueryUrl("http-test-site.com/search/?q=%s"))
-        assertFalse(URLStringUtils.isValidSearchQueryUrl("httpss://example.com/search/?q=%s"))
-        assertTrue(URLStringUtils.isValidSearchQueryUrl("example.com/search/?q=%s"))
-        assertTrue(URLStringUtils.isValidSearchQueryUrl(" example.com/search/?q=%s "))
-        assertFalse(URLStringUtils.isValidSearchQueryUrl("htps://example.com/search/?q=%s"))
+        assertTrue(UrlStringUtils.isValidSearchQueryUrl("https://example.com/search/?q=%s"))
+        assertTrue(UrlStringUtils.isValidSearchQueryUrl("http://example.com/search/?q=%s"))
+        assertTrue(UrlStringUtils.isValidSearchQueryUrl("http-test-site.com/search/?q=%s"))
+        assertFalse(UrlStringUtils.isValidSearchQueryUrl("httpss://example.com/search/?q=%s"))
+        assertTrue(UrlStringUtils.isValidSearchQueryUrl("example.com/search/?q=%s"))
+        assertTrue(UrlStringUtils.isValidSearchQueryUrl(" example.com/search/?q=%s "))
+        assertFalse(UrlStringUtils.isValidSearchQueryUrl("htps://example.com/search/?q=%s"))
     }
 
     @Test
@@ -417,14 +417,14 @@ class URLStringUtilsTest {
     fun toDisplayUrlAppliesLosslessFormattingAndKeepsSpans() {
         assertEquals(
             "example.com/тест%20file",
-            URLStringUtils.toDisplayUrl("https://example.com/%D1%82%D0%B5%D1%81%D1%82%20file").toString(),
+            UrlStringUtils.toDisplayUrl("https://example.com/%D1%82%D0%B5%D1%81%D1%82%20file").toString(),
         )
 
         val marked = SpannableString("https://example.com/%D1%82%D0%B5%D1%81%D1%82")
         val span = Any()
         marked.setSpan(span, "https://".length, "https://example.com".length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
 
-        val displayed = URLStringUtils.toDisplayUrl(marked)
+        val displayed = UrlStringUtils.toDisplayUrl(marked)
         assertEquals("example.com/тест", displayed.toString())
         val spanned = displayed as Spanned
         assertEquals(0, spanned.getSpanStart(span))

@@ -22,7 +22,7 @@ internal const val ZERO_BYTE = 0.toByte()
  * An ICO file is a container format that may hold up to 255 images in either BMP or PNG format. A mixture of image
  * types may not exist.
  */
-class ICOIconDecoder : ImageDecoder {
+class IcoIconDecoder : ImageDecoder {
     override fun decode(data: ByteArray, desiredSize: DesiredSize): Bitmap? {
         val (targetSize, _, maxSize, maxScaleFactor) = desiredSize
         val entries = decodeDirectoryEntries(data, maxSize)

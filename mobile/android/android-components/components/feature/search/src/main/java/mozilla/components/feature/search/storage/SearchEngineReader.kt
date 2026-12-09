@@ -21,7 +21,7 @@ import mozilla.appservices.search.SearchEngineDefinition
 import mozilla.appservices.search.SearchEngineDefinitionV3
 import mozilla.appservices.search.SearchEngineUrls
 import mozilla.appservices.search.SearchUrlParam
-import mozilla.components.browser.icons.decoder.ICOIconDecoder
+import mozilla.components.browser.icons.decoder.IcoIconDecoder
 import mozilla.components.browser.icons.decoder.SvgIconDecoder
 import mozilla.components.browser.state.search.SearchAccessPoint
 import mozilla.components.browser.state.search.SearchEngine
@@ -475,7 +475,7 @@ internal class SearchEngineReader(
                             DesiredSize(TARGET_SIZE, TARGET_SIZE, MAX_SIZE, 2.0f),
                         ) ?: defaultIcon
                 "image/x-icon" ->
-                    ICOIconDecoder()
+                    IcoIconDecoder()
                         .decode(
                             attachmentModel,
                             DesiredSize(TARGET_SIZE, TARGET_SIZE, MAX_SIZE, 2.0f),

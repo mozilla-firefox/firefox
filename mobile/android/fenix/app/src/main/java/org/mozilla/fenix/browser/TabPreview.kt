@@ -45,7 +45,7 @@ import mozilla.components.feature.summarize.R as summariesR
 import mozilla.components.support.ktx.android.view.toScope
 import mozilla.components.support.ktx.kotlin.applyRegistrableDomainSpan
 import mozilla.components.support.ktx.kotlin.isContentUrl
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode.Normal
@@ -579,7 +579,7 @@ constructor(
                 ""
             } else {
                 val spannedUrl = url.applyRegistrableDomainSpan(context.components.publicSuffixList)
-                URLStringUtils.toDisplayUrl(spannedUrl)
+                UrlStringUtils.toDisplayUrl(spannedUrl)
             }
 
         return PageOrigin(

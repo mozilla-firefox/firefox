@@ -40,7 +40,7 @@ import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.State
 import mozilla.components.lib.state.Store
 import mozilla.components.lib.state.ext.flow
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.components.support.utils.ClipboardHandler
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.Awesomebar
@@ -206,7 +206,7 @@ class FenixSearchMiddleware(
                             query =
                                 BrowserToolbarQuery(
                                     if (action.suggestion.flags.any { flag -> flag in URL_SUGGESTION_FLAGS }) {
-                                        URLStringUtils.toLosslessEditableUrl(it)
+                                        UrlStringUtils.toLosslessEditableUrl(it)
                                     } else {
                                         it
                                     }
@@ -621,7 +621,7 @@ class FenixSearchMiddleware(
         val searchTerms = session.content.searchTerms
         val currentInput =
             when (searchTerms.isEmpty()) {
-                true -> session.getUrl()?.let(URLStringUtils::toLosslessEditableUrl)
+                true -> session.getUrl()?.let(UrlStringUtils::toLosslessEditableUrl)
                 else -> searchTerms
             }
 

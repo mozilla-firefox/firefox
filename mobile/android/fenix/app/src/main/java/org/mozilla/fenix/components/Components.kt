@@ -22,7 +22,7 @@ import mozilla.components.concept.ai.controls.AIFeatureBlock
 import mozilla.components.concept.ai.controls.AIFeatureRegistry
 import mozilla.components.concept.integrity.RequestHashProvider
 import mozilla.components.feature.addons.AddonManager
-import mozilla.components.feature.addons.amo.AMOAddonsProvider
+import mozilla.components.feature.addons.amo.AmoAddonsProvider
 import mozilla.components.feature.addons.update.DefaultAddonUpdater
 import mozilla.components.feature.autofill.AutofillConfiguration
 import mozilla.components.feature.summarize.PageSummaryFeature
@@ -209,7 +209,7 @@ class Components(
     val addonsProvider by lazy {
         // Check if we have a customized (overridden) AMO collection (supported in Nightly & Beta)
         if (FeatureFlags.customExtensionCollectionFeature && settings.amoCollectionOverrideConfigured()) {
-            AMOAddonsProvider(
+            AmoAddonsProvider(
                 context,
                 core.client,
                 collectionUser = settings.overrideAmoUser,
@@ -218,7 +218,7 @@ class Components(
         }
         // Use build config otherwise
         else if (BuildConfig.AMO_COLLECTION_USER.isNotEmpty() && BuildConfig.AMO_COLLECTION_NAME.isNotEmpty()) {
-            AMOAddonsProvider(
+            AmoAddonsProvider(
                 context,
                 core.client,
                 serverURL = BuildConfig.AMO_SERVER_URL,
@@ -229,7 +229,7 @@ class Components(
         }
         // Fall back to defaults
         else {
-            AMOAddonsProvider(context, core.client, maxCacheAgeInMinutes = AMO_COLLECTION_MAX_CACHE_AGE)
+            AmoAddonsProvider(context, core.client, maxCacheAgeInMinutes = AMO_COLLECTION_MAX_CACHE_AGE)
         }
     }
 

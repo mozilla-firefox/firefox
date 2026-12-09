@@ -35,7 +35,7 @@ import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import mozilla.components.compose.base.list.FaviconListItem
 import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import org.mozilla.fenix.R
 import org.mozilla.fenix.tabhistory.TabHistoryInteractor
 import org.mozilla.fenix.tabhistory.TabHistoryItem
@@ -122,7 +122,7 @@ private fun TabHistoryListItem(item: TabHistoryItem, onClick: () -> Unit) {
                 .semantics(mergeDescendants = true) {
                     selected = item.isSelected
                 },
-        description = URLStringUtils.toLosslessDisplayUrl(item.url),
+        description = UrlStringUtils.toLosslessDisplayUrl(item.url),
         onClick = onClick,
     )
 }

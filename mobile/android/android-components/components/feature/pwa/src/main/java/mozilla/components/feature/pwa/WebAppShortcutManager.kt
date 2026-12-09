@@ -21,7 +21,7 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
 import java.util.UUID
 import mozilla.components.browser.icons.BrowserIcons
-import mozilla.components.browser.icons.decoder.ICOIconDecoder
+import mozilla.components.browser.icons.decoder.IcoIconDecoder
 import mozilla.components.browser.icons.extension.toIconRequest
 import mozilla.components.browser.icons.generator.DefaultIconGenerator
 import mozilla.components.browser.icons.loader.DataUriIconLoader
@@ -284,7 +284,7 @@ private fun webAppIcons(
         decoders =
             listOf(
                 AndroidImageDecoder(),
-                ICOIconDecoder(),
+                IcoIconDecoder(),
             ),
         processors =
             listOf(

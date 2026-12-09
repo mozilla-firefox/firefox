@@ -14,12 +14,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class ICOIconDecoderTest {
+class IcoIconDecoderTest {
 
     @Test
     fun `Decoding microsoft favicon`() {
         val icon = loadIcon("microsoft_favicon.ico")
-        val decoder = ICOIconDecoder()
+        val decoder = IcoIconDecoder()
 
         val bitmap = decoder.decode(icon, DesiredSize(192, 192, 1024, 2.0f))
         assertNotNull(bitmap)
@@ -28,7 +28,7 @@ class ICOIconDecoderTest {
     @Test
     fun `Decoding golem favicon`() {
         val icon = loadIcon("golem_favicon.ico")
-        val decoder = ICOIconDecoder()
+        val decoder = IcoIconDecoder()
 
         val bitmap = decoder.decode(icon, DesiredSize(192, 192, 1024, 2.0f))
         assertNotNull(bitmap)
@@ -37,7 +37,7 @@ class ICOIconDecoderTest {
     @Test
     fun `Decoding nivida favicon`() {
         val icon = loadIcon("nvidia_favicon.ico")
-        val decoder = ICOIconDecoder()
+        val decoder = IcoIconDecoder()
 
         val bitmap = decoder.decode(icon, DesiredSize(96, 96, 1024, 2.0f))
         assertNotNull(bitmap)

@@ -85,7 +85,7 @@ class ClipboardHandler(val context: Context) {
                 return null
             }
 
-            val finder = WebURLFinder(it)
+            val finder = WebUrlFinder(it)
             finder.bestWebURL()
         }
     }

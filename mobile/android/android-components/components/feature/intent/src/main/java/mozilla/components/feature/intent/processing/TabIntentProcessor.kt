@@ -34,7 +34,7 @@ import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.ktx.kotlin.isUrl
 import mozilla.components.support.ktx.kotlin.toNormalizedUrl
 import mozilla.components.support.utils.SafeIntent
-import mozilla.components.support.utils.WebURLFinder
+import mozilla.components.support.utils.WebUrlFinder
 
 /**
  * Processor for intents which should trigger session-related actions.
@@ -155,7 +155,7 @@ class TabIntentProcessor(
         return if (extraText.isNullOrBlank()) {
             false
         } else {
-            val url = WebURLFinder(extraText).bestWebURL()
+            val url = WebUrlFinder(extraText).bestWebURL()
             val source = SessionState.Source.External.ActionSend(intent.externalPackage())
             if (url != null) {
                 addNewTab(url, source)

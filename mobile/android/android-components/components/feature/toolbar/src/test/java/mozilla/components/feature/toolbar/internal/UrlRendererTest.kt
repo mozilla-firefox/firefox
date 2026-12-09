@@ -31,14 +31,14 @@ import org.robolectric.annotation.Implements
 
 @RunWith(AndroidJUnit4::class)
 @Config(shadows = [ShadowInetAddresses::class])
-class URLRendererTest {
+class UrlRendererTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val testScope = CoroutineScope(testDispatcher)
 
     @Test
     fun `Lifecycle methods start and stop job`() {
-        val renderer = URLRenderer(FakeToolbar(), getConfiguration())
+        val renderer = UrlRenderer(FakeToolbar(), getConfiguration())
 
         assertNull(renderer.job)
 
@@ -557,7 +557,7 @@ class URLRendererTest {
     ): SpannableStringBuilder {
         val toolbar: Toolbar = FakeToolbar(url = "")
 
-        val renderer = URLRenderer(toolbar, getConfiguration(renderStyle))
+        val renderer = UrlRenderer(toolbar, getConfiguration(renderStyle))
 
         renderer.updateUrl(url)
 
@@ -615,7 +615,7 @@ class URLRendererTest {
         val toolbar: Toolbar = FakeToolbar(url = testUrl)
 
         val renderer =
-            URLRenderer(
+            UrlRenderer(
                 toolbar,
                 getConfiguration(renderStyle = ToolbarFeature.RenderStyle.RegistrableDomain),
             )

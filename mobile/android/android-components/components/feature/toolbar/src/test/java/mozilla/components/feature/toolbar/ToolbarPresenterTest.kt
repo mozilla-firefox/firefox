@@ -21,7 +21,7 @@ import mozilla.components.browser.state.state.createCustomTab
 import mozilla.components.browser.state.state.createTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.toolbar.Toolbar
-import mozilla.components.feature.toolbar.internal.URLRenderer
+import mozilla.components.feature.toolbar.internal.UrlRenderer
 import mozilla.components.support.test.any
 import mozilla.components.support.test.mock
 import org.junit.Test
@@ -473,7 +473,7 @@ class ToolbarPresenterTest {
             val store = BrowserStore()
             val presenter = ToolbarPresenter(mock(), store, mainDispatcher = testDispatcher)
 
-            val renderer: URLRenderer = mock()
+            val renderer: UrlRenderer = mock()
             presenter.renderer = renderer
 
             presenter.start()

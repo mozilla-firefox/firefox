@@ -4,8 +4,8 @@
 
 package org.mozilla.fenix.search
 
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 
 /** Whether [input] is [canonicalUrl], as stored or as the address bar shows it for editing. */
 internal fun isCurrentUrl(input: String, canonicalUrl: String?): Boolean =
-    canonicalUrl != null && (input == canonicalUrl || input == URLStringUtils.toLosslessEditableUrl(canonicalUrl))
+    canonicalUrl != null && (input == canonicalUrl || input == UrlStringUtils.toLosslessEditableUrl(canonicalUrl))

@@ -59,7 +59,7 @@ import mozilla.components.feature.toolbar.ToolbarAutocompleteFeature
 import mozilla.components.support.ktx.android.content.res.resolveAttribute
 import mozilla.components.support.ktx.android.view.hideKeyboard
 import mozilla.components.support.ktx.android.view.setupPersistentInsets
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.components.ui.colors.R as colorsR
 import mozilla.components.ui.icons.R as iconsR
 import mozilla.components.ui.tabcounter.TabCounterView
@@ -363,7 +363,7 @@ class ToolbarActivity : AppCompatActivity() {
             )
 
         binding.toolbar.display.urlFormatter = { url ->
-            URLStringUtils.toDisplayUrl(url)
+            UrlStringUtils.toDisplayUrl(url)
         }
 
         binding.toolbar.display.setUrlBackground(AppCompatResources.getDrawable(this, R.drawable.fenix_url_background))

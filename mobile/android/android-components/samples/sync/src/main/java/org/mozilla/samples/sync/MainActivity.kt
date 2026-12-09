@@ -37,7 +37,7 @@ import mozilla.components.concept.sync.SyncConfig
 import mozilla.components.concept.sync.SyncEngine
 import mozilla.components.concept.sync.TabPrivacy
 import mozilla.components.lib.dataprotect.SecureAbove22Preferences
-import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient
+import mozilla.components.lib.fetch.httpurlconnection.HttpUrlConnectionClient
 import mozilla.components.service.fxa.FxaAuthData
 import mozilla.components.service.fxa.FxaService
 import mozilla.components.service.fxa.ServerConfig
@@ -126,7 +126,7 @@ class MainActivity :
         window.setupPersistentInsets()
 
         AppServicesInitializer.init(AppServicesInitializer.Config(null))
-        RustHttpConfig.setClient(lazy { HttpURLConnectionClient() })
+        RustHttpConfig.setClient(lazy { HttpUrlConnectionClient() })
 
         Log.addSink(AndroidLogSink())
 

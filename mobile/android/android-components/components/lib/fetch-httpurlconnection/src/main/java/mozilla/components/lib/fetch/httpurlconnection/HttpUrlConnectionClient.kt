@@ -19,10 +19,10 @@ import mozilla.components.concept.fetch.MutableHeaders
 import mozilla.components.concept.fetch.Request
 import mozilla.components.concept.fetch.Response
 import mozilla.components.concept.fetch.isDataUri
-import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient.Companion.getOrCreateCookieManager
+import mozilla.components.lib.fetch.httpurlconnection.HttpUrlConnectionClient.Companion.getOrCreateCookieManager
 
 /** [HttpURLConnection] implementation of [Client]. */
-class HttpURLConnectionClient : Client() {
+class HttpUrlConnectionClient : Client() {
     private val defaultHeaders: Headers =
         MutableHeaders(
             "User-Agent" to "MozacFetch/${BuildConfig.LIBRARY_VERSION}",

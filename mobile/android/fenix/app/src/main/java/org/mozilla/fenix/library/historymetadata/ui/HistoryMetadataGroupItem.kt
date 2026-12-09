@@ -18,7 +18,7 @@ import mozilla.components.compose.base.list.SelectableFaviconListItem
 import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
 import mozilla.components.concept.storage.HistoryMetadataKey
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.library.history.History
@@ -44,7 +44,7 @@ internal fun HistoryMetadataGroupItem(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val displayUrl = remember(item.url) { URLStringUtils.toLosslessDisplayUrl(item.url) }
+    val displayUrl = remember(item.url) { UrlStringUtils.toLosslessDisplayUrl(item.url) }
 
     SelectableFaviconListItem(
         label = item.title,

@@ -17,7 +17,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.favicon.Favicon
 import mozilla.components.compose.base.list.FaviconListItem
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -53,7 +53,7 @@ internal fun BasicTabListItem(
         url = url,
         modifier = modifier,
         faviconShape = faviconShape,
-        description = URLStringUtils.toLosslessDisplayUrl(url),
+        description = UrlStringUtils.toLosslessDisplayUrl(url),
         faviconPainter = faviconPainter,
         onClick = onClick,
         iconPainter =

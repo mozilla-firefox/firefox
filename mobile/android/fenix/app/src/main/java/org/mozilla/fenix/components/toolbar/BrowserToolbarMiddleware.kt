@@ -93,7 +93,7 @@ import mozilla.components.support.ktx.kotlin.applyRegistrableDomainSpan
 import mozilla.components.support.ktx.kotlin.getOrigin
 import mozilla.components.support.ktx.kotlin.isContentUrl
 import mozilla.components.support.ktx.kotlin.isUrl
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.components.support.utils.ClipboardHandler
 import mozilla.components.ui.icons.R as iconsR
 import mozilla.components.ui.tabcounter.R as tabcounterR
@@ -1092,7 +1092,7 @@ class BrowserToolbarMiddleware(
             } else if (searchTerms.isNotBlank()) {
                 searchTerms
             } else {
-                URLStringUtils.toDisplayUrl(originalUrl)
+                UrlStringUtils.toDisplayUrl(originalUrl)
             }
         }
         val displayUrl =

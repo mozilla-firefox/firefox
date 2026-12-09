@@ -40,7 +40,7 @@ import mozilla.components.compose.browser.awesomebar.AwesomeBarOrientation
 import mozilla.components.compose.browser.awesomebar.AwesomeBarTestTags
 import mozilla.components.compose.browser.awesomebar.R
 import mozilla.components.concept.awesomebar.AwesomeBar
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.components.ui.icons.R as iconsR
 
 // We only show one row of text, covering at max screen width.
@@ -108,13 +108,13 @@ private val AwesomeBar.Suggestion.hasBrowserOwnedUrl
 internal fun AwesomeBar.Suggestion.displayTitle(): String? {
     if (title.isNullOrEmpty() || !hasBrowserOwnedUrl) return title
     val prefix = URL_TITLE_PREFIXES.firstOrNull { description?.startsWith(it + title) == true } ?: return title
-    return URLStringUtils.toLosslessDisplayUrl(prefix + title).removePrefix(prefix)
+    return UrlStringUtils.toLosslessDisplayUrl(prefix + title).removePrefix(prefix)
 }
 
 /** The description to show, with the URL of a bookmark or history entry made readable. */
 internal fun AwesomeBar.Suggestion.displayDescription(): String? =
     if (hasBrowserOwnedUrl) {
-        description?.let(URLStringUtils::toLosslessDisplayUrl)
+        description?.let(UrlStringUtils::toLosslessDisplayUrl)
     } else {
         description
     }

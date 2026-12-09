@@ -17,7 +17,7 @@ import java.util.regex.Pattern
  * Android versions. The original code can be found here:
  * http://androidxref.com/8.0.0_r4/xref/frameworks/base/core/java/android/util/Patterns.java
  */
-class WebURLFinder {
+class WebUrlFinder {
     private val candidates: List<String>
 
     constructor(string: String?) {
@@ -70,7 +70,7 @@ class WebURLFinder {
 
     @SuppressWarnings("LargeClass")
     companion object {
-        // Taken from mozilla.components.support.ktx.util.URLStringUtils. See documentation
+        // Taken from mozilla.components.support.ktx.util.UrlStringUtils. See documentation
         // there for a complete description.
         private const val AUTOLINK_WEB_URL_PATTERN =
             "(\\w+-+)*[\\w\\[]+(://[/]*|:|\\.)(\\w+-+)*[\\w\\[:]+([\\S&&[^\\w-]]\\S*)?"

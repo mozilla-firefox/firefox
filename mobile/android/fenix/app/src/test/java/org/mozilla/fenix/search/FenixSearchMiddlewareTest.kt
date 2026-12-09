@@ -43,7 +43,7 @@ import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession.LoadUrlFlags
 import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.feature.tabs.TabsUseCases
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.components.support.test.middleware.CaptureActionsMiddleware
 import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.support.utils.ClipboardHandler
@@ -873,7 +873,7 @@ class FenixSearchMiddlewareTest {
         val url = "https://example.com/a%20b?token=secret%20value"
         val store =
             buildStore(initialState = buildEmptySearchState().copy(currentTabData = CurrentTabData("", url, null)))
-        store.dispatch(SearchFragmentAction.UpdateQuery(URLStringUtils.toLosslessEditableUrl(url)))
+        store.dispatch(SearchFragmentAction.UpdateQuery(UrlStringUtils.toLosslessEditableUrl(url)))
         assertFalse(store.state.shouldShowSearchSuggestions)
         assertFalse(store.state.showSearchSuggestionsHint)
     }

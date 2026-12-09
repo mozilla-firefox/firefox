@@ -21,7 +21,7 @@ import mozilla.components.lib.crash.Crash
 import mozilla.components.lib.crash.CrashReporter
 import mozilla.components.lib.crash.service.CrashReporterService
 import mozilla.components.lib.crash.service.GleanCrashReporterService
-import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient
+import mozilla.components.lib.fetch.httpurlconnection.HttpUrlConnectionClient
 import mozilla.components.service.glean.net.ConceptFetchHttpUploader
 import mozilla.components.support.base.log.Log
 import mozilla.components.support.base.log.sink.AndroidLogSink
@@ -72,7 +72,7 @@ class CrashApplication : Application() {
                 .install(this)
 
         // Initialize Glean for recording by the GleanCrashReporterService
-        val httpClient = ConceptFetchHttpUploader(lazy { HttpURLConnectionClient() })
+        val httpClient = ConceptFetchHttpUploader(lazy { HttpUrlConnectionClient() })
         val config = Configuration(httpClient = httpClient)
         Glean.initialize(
             applicationContext,

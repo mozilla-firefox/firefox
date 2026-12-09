@@ -6,7 +6,7 @@ package mozilla.components.support.utils
 
 import android.annotation.SuppressLint
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import mozilla.components.support.utils.WebURLFinder.Companion.isValidWebURL
+import mozilla.components.support.utils.WebUrlFinder.Companion.isValidWebURL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -15,19 +15,19 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class WebURLFinderTest {
+class WebUrlFinderTest {
     private fun find(string: String?): String? {
         // Test with explicit unicode support. Implicit unicode support is available in Android
-        // but not on host systems where testing will take place. See the comment in WebURLFinder
+        // but not on host systems where testing will take place. See the comment in WebUrlFinder
         // for additional information.
-        return WebURLFinder(string, true).bestWebURL()
+        return WebUrlFinder(string, true).bestWebURL()
     }
 
     private fun find(strings: List<String>): String? {
         // Test with explicit unicode support. Implicit unicode support is available in Android
-        // but not on host systems where testing will take place. See the comment in WebURLFinder
+        // but not on host systems where testing will take place. See the comment in WebUrlFinder
         // for additional information.
-        return WebURLFinder(strings, true).bestWebURL()
+        return WebUrlFinder(strings, true).bestWebURL()
     }
 
     fun testNoEmail() {
@@ -132,7 +132,7 @@ class WebURLFinderTest {
 
     @Test
     fun isUrlLikeEmulated() {
-        // autolinkWebUrlPattern uses a copy of the regex from URLStringUtils,
+        // autolinkWebUrlPattern uses a copy of the regex from UrlStringUtils,
         // so here we emulate isURLLike() and copy its tests.
         val isURLLike: (String) -> Boolean = {
             find("random_text $it other_random_text") == it.trim()

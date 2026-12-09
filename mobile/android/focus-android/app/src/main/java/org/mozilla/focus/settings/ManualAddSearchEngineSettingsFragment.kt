@@ -36,7 +36,7 @@ import mozilla.components.concept.fetch.Request
 import mozilla.components.concept.fetch.Request.Redirect.FOLLOW
 import mozilla.components.feature.search.ext.createSearchEngine
 import mozilla.components.support.ktx.android.view.hideKeyboard
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.focus.GleanMetrics.SearchEngines
 import org.mozilla.focus.R
@@ -210,7 +210,7 @@ class ManualAddSearchEngineSettingsFragment : BaseSettingsFragment() {
          * @param ioDispatcher The [CoroutineDispatcher] on which to perform the network operation. Defaults to
          *   [Dispatchers.IO].
          * @return `true` if the search query URL is valid, `false` otherwise (e.g., malformed URL, network error, etc).
-         * @see URLStringUtils.toNormalizedURL
+         * @see UrlStringUtils.toNormalizedURL
          * @see SEARCH_QUERY_VALIDATION_TIMEOUT_MILLIS
          * @see VALID_RESPONSE_CODE_UPPER_BOUND
          */
@@ -224,7 +224,7 @@ class ManualAddSearchEngineSettingsFragment : BaseSettingsFragment() {
                 // (see SearchEngine.buildSearchUrl).
                 val encodedTestQuery = Uri.encode("testSearchEngineValidation")
 
-                val normalizedHttpsSearchURLStr = URLStringUtils.toNormalizedURL(query)
+                val normalizedHttpsSearchURLStr = UrlStringUtils.toNormalizedURL(query)
                 val searchURLStr = normalizedHttpsSearchURLStr.replace("%s".toRegex(), encodedTestQuery)
 
                 try {

@@ -24,7 +24,7 @@ import mozilla.components.concept.sync.PeriodicSyncConfig
 import mozilla.components.concept.sync.Profile
 import mozilla.components.concept.sync.SyncConfig
 import mozilla.components.concept.sync.SyncEngine
-import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient
+import mozilla.components.lib.fetch.httpurlconnection.HttpUrlConnectionClient
 import mozilla.components.lib.state.ext.flow
 import mozilla.components.service.fxa.FxaAuthData
 import mozilla.components.service.fxa.FxaService
@@ -102,7 +102,7 @@ open class MainActivity : AppCompatActivity(), LoginFragment.OnLoginCompleteList
 
         // initializing app services
         AppServicesInitializer.init(AppServicesInitializer.Config(null))
-        RustHttpConfig.setClient(lazy { HttpURLConnectionClient() })
+        RustHttpConfig.setClient(lazy { HttpUrlConnectionClient() })
 
         // enabling logging
         RustLog.enable()
