@@ -115,6 +115,7 @@ function createFakeSearchContext() {
   const fakeTab = { selected: true };
   const fakeWin = {
     closed: false,
+    document: { getElementById: () => null },
     gBrowser: {
       getTabForBrowser: () => fakeTab,
       addProgressListener(listener) {

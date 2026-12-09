@@ -41,6 +41,38 @@ async function setPromoMessage(browser, message) {
   });
 }
 
+add_task(async function test_new_tab_promo_shows_in_ai_window() {
+  const { ASRouter } = ChromeUtils.importESModule(
+    "resource:///modules/asrouter/ASRouter.sys.mjs"
+  );
+  const { SmartWindowNewTabPromo } = ChromeUtils.importESModule(
+    "resource:///modules/asrouter/SmartWindowNewTabPromo.sys.mjs"
+  );
+  const sandbox = sinon.createSandbox();
+  sandbox.stub(ASRouter, "getMessageById");
+  sandbox.stub(ASRouter, "addImpression");
+  sandbox.stub(ASRouter, "dispatchCFRAction");
+  const win = await openAIWindow();
+  const browser = win.gBrowser.selectedBrowser;
+  const aiWindow = await AIWindowUI.waitForAiWindow(browser);
+
+  await SmartWindowNewTabPromo.showPromo(browser, {
+    id: "TEST_SMART_WINDOW_PROMO",
+    content: { heading: "Heading", message: "Body" },
+  });
+  Assert.equal(
+    aiWindow.promoMessage?.heading,
+    "Heading",
+    "showPromo gives the promo to the tab's ai-window"
+  );
+
+  SmartWindowNewTabPromo.hide(aiWindow);
+  Assert.equal(aiWindow.promoMessage, null, "hide removes the promo");
+
+  sandbox.restore();
+  await BrowserTestUtils.closeWindow(win);
+});
+
 add_task(async function test_dismiss_button_hidden_by_default() {
   const { tab, browser } = await openTestPage(TEST_PAGE);
 

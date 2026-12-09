@@ -204,3 +204,42 @@ add_task(
     }
   }
 );
+
+add_task(async function test_run_search_shows_sidebar_searching_indicator() {
+  const { win, sidebarBrowser } = await openAIWindowWithSidebar();
+  const sandbox = sinon.createSandbox();
+  try {
+    const aiWindow = AIWindowUI.findAiWindow(sidebarBrowser);
+    const indicatorSpy = sandbox.spy(aiWindow, "showSearchingIndicator");
+    sandbox.stub(AIWindow, "performSearch").callsFake(async (_query, w) => {
+      BrowserTestUtils.startLoadingURIString(
+        w.gBrowser.selectedBrowser,
+        "https://example.org/"
+      );
+    });
+
+    await RunSearch.runSearch(
+      { query: " test query " },
+      win.gBrowser.selectedBrowser.browsingContext,
+      {
+        securityProperties: {
+          setPrivateData() {},
+          setUntrustedInput() {},
+        },
+        addSeenUrls() {},
+      }
+    );
+
+    Assert.deepEqual(
+      indicatorSpy.args,
+      [
+        [true, "test query"],
+        [false, null],
+      ],
+      "The indicator shows the trimmed query, then hides"
+    );
+  } finally {
+    sandbox.restore();
+    await BrowserTestUtils.closeWindow(win);
+  }
+});
