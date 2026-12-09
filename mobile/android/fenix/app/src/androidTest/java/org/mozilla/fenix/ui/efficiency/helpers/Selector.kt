@@ -91,6 +91,9 @@ enum class SelectorStrategy {
     ESPRESSO_BY_ID_WITH_DESCENDANT_TEXT,
     ESPRESSO_BY_ID_WITH_SIBLING_TEXT,
     ESPRESSO_BY_TEXT,
+
+    // A view with the text value, inside the view tagged secondaryValue.
+    ESPRESSO_BY_TEXT_UNDER_TAG,
     ESPRESSO_BY_TEXT_WITH_SIBLING_TEXT,
     ESPRESSO_BY_CONTENT_DESC,
     ESPRESSO_BY_RES_NAME,

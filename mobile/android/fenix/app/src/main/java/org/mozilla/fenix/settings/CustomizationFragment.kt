@@ -327,8 +327,7 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
     }
 
     private fun updateHomepageSearchPositionVisibility() {
-        val settings = requireComponents.settings
-        val isVisible = settings.enableHomepageCustomization && settings.toolbarPosition == ToolbarPosition.TOP
+        val isVisible = requireComponents.settings.toolbarPosition == ToolbarPosition.TOP
 
         requirePreference<Preference>(R.string.pref_key_homepage_search_location_header).isVisible = isVisible
         radioHomepageSearchMiddle.isVisible = isVisible

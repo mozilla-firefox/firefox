@@ -20,15 +20,18 @@ import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.matcher.ViewMatchers.hasDescendant
 import androidx.test.espresso.matcher.ViewMatchers.hasSibling
+import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withResourceName
+import androidx.test.espresso.matcher.ViewMatchers.withTagValue
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiSelector
 import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.equalTo
 import org.mozilla.fenix.ui.efficiency.helpers.Selector
 
 /**
@@ -65,6 +68,7 @@ object Resolvers {
         return when (locator.extra) {
             Extra.SIBLING_TEXT -> onView(allOf(base, hasSibling(withText(second))))
             Extra.DESCENDANT_TEXT -> onView(allOf(base, hasDescendant(withText(second))))
+            Extra.ANCESTOR_TAG -> onView(allOf(base, isDescendantOfA(withTagValue(equalTo(second)))))
             else -> onView(base)
         }
     }

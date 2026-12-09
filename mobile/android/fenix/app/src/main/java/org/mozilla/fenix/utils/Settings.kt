@@ -3564,13 +3564,6 @@ class Settings(
             default = { FxNimbus.features.uninstallSurvey.value().enabled },
         )
 
-    /** Indicates if Homepage Customization is enabled. */
-    var enableHomepageCustomization by
-        booleanPreference(
-            key = appContext.getPreferenceKey(R.string.pref_key_enable_homepage_customization),
-            default = { FxNimbus.features.homepageCustomization.value().enabled },
-        )
-
     /** Indicates if trending and recent searches are shown on the Homepage Search. */
     var enableHomepageTrendingRecentSearch by
         booleanPreference(

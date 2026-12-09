@@ -107,6 +107,7 @@ constructor(
 
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
+        holder.itemView.tag = key
 
         bindRadioButton(holder)
 

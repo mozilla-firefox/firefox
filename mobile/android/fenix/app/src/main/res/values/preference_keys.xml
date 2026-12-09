@@ -531,7 +531,6 @@
     <string name="pref_key_enable_persistent_onboarding" translatable="false">pref_key_enable_persistent_onboarding</string>
     <string name="pref_key_show_debug_info" translatable="false">pref_key_show_debug_info</string>
     <string name="pref_key_enable_uninstall_survey" translatable="false">pref_key_enable_uninstall_survey</string>
-    <string name="pref_key_enable_homepage_customization" translatable="false">pref_key_enable_homepage_customization</string>
     <string name="pref_key_enable_homepage_trending_recent_search" translatable="false">pref_key_enable_homepage_trending_recent_search</string>
     <!-- Renamed when menu customization moved to Nimbus, so that values saved from the old XML default of false are ignored. -->
     <string name="pref_key_enable_menu_customization_screen" translatable="false">pref_key_enable_menu_customization_screen_v2</string>

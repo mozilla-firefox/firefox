@@ -1417,15 +1417,6 @@ features:
         value:
           enabled: true
 
-  homepage-customization:
-    no-lint: [MISSING_CONTACTS]
-    description: Feature to enable Homepage Customization for users on Firefox on Android.
-    variables:
-      enabled:
-        description: If true, Homepage Customization is enabled.
-        type: Boolean
-        default: true
-
   homepage-trending-recent-search:
     no-lint: [MISSING_CONTACTS]
     description: Feature to show trending and recent searches on the Homepage Search for users on Firefox on Android.

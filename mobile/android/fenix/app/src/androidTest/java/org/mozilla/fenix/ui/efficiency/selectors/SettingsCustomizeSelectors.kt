@@ -86,8 +86,9 @@ object SettingsCustomizeSelectors : SelectorContainer {
 
     val TOOLBAR_POSITION_TOP =
         Selector(
-            strategy = SelectorStrategy.ESPRESSO_BY_TEXT,
+            strategy = SelectorStrategy.ESPRESSO_BY_TEXT_UNDER_TAG,
             value = getStringResource(R.string.preference_top_toolbar),
+            secondaryValue = getStringResource(R.string.pref_key_toolbar_top),
             description = "Top toolbar position option",
             scrollDirection = SwipeDirection.UP,
         )

@@ -71,6 +71,7 @@ class SettingsCustomizeTest {
                 verifyAddressBarPositionPreference("Bottom")
                 clickTopToolbarToggle()
                 verifyAddressBarPositionPreference("Top")
+                verifyHomepageSearchPositionPreference("Top")
             }
             .goBack {}
             .goBack(composeTestRule) {

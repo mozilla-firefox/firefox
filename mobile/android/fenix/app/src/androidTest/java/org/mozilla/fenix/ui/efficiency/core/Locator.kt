@@ -123,6 +123,7 @@ val STRATEGY_LOCATORS: Map<SelectorStrategy, Locator> =
         SelectorStrategy.ESPRESSO_BY_ID_WITH_SIBLING_TEXT to
             Locator(Layer.ESPRESSO, Handle.ID, extra = Extra.SIBLING_TEXT),
         SelectorStrategy.ESPRESSO_BY_TEXT to Locator(Layer.ESPRESSO, Handle.TEXT),
+        SelectorStrategy.ESPRESSO_BY_TEXT_UNDER_TAG to Locator(Layer.ESPRESSO, Handle.TEXT, extra = Extra.ANCESTOR_TAG),
         SelectorStrategy.ESPRESSO_BY_TEXT_WITH_SIBLING_TEXT to
             Locator(Layer.ESPRESSO, Handle.TEXT, extra = Extra.SIBLING_TEXT),
         SelectorStrategy.ESPRESSO_BY_CONTENT_DESC to Locator(Layer.ESPRESSO, Handle.DESC),
