@@ -91,7 +91,7 @@ function interfaceHasProperty(interfaceName, propertyName) {
   // any parents as well.
   if (!interfaceInfo.consts.find(e => e.name === propertyName)) {
     if (interfaceInfo.parent && interfaceInfo.parent != "nsISupports") {
-      return interfaceHasProperty(interfaceName.parent, propertyName);
+      return interfaceHasProperty(interfaceInfo.parent, propertyName);
     }
     return false;
   }
