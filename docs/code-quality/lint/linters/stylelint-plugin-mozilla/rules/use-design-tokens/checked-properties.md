@@ -171,7 +171,7 @@ Every checked property also accepts `inherit`, `initial`, `revert`, `revert-laye
 
 - **Properties:** `flex-basis`
 - **Token categories:** `size`, `icon-size`
-- **Non-token values:** `auto`, `fit-content`, `min-content`, `max-content`
+- **Non-token values:** `auto`, `fit-content`, `min-content`, `max-content`, `0`
 - **Units:** `%`
 
 (use-design-tokens-flex-shorthand)=
@@ -180,7 +180,7 @@ Every checked property also accepts `inherit`, `initial`, `revert`, `revert-laye
 
 - **Properties:** `flex`
 - **Token categories:** `size`, `icon-size`
-- **Non-token values:** `none`, `0`, `1`, `2`, `3`, `4`, `100`, `1000`, `10000`, `auto`, `fit-content`, `min-content`, `max-content`
+- **Non-token values:** `none`, `0`, `1`, `2`, `3`, `4`, `100`, `1000`, `10000`, `auto`, `fit-content`, `min-content`, `max-content`, `0`
 - **Units:** `%`
 
 (use-design-tokens-font-size)=
