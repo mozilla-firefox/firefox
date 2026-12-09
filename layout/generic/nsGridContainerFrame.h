@@ -107,6 +107,7 @@ class nsGridContainerFrame final : public nsContainerFrame,
   void Init(nsIContent* aContent, nsContainerFrame* aParent,
             nsIFrame* aPrevInFlow) override;
   void DidSetComputedStyle(ComputedStyle* aOldStyle) override;
+  void UnionChildOverflow(mozilla::OverflowAreas&, bool aAsIfScrolled) final;
 
   nscoord IntrinsicISize(const mozilla::IntrinsicSizeInput& aInput,
                          mozilla::IntrinsicISizeType aType) override;
@@ -400,6 +401,37 @@ class nsGridContainerFrame final : public nsContainerFrame,
                               const LogicalRect& aContentArea,
                               nscoord aContentBSize, ReflowOutput& aDesiredSize,
                               nsReflowStatus& aStatus);
+
+  // The grid area of a scrolled grid container inflated by its padding, as
+  // computed by its last reflow, if the grid area goes beyond its content box.
+  // It's part of its scrollable overflow.
+  NS_DECLARE_FRAME_PROPERTY_DELETABLE(GridAreaWithPaddingProperty, LogicalRect)
+
+  /**
+   * If we're a scrolled grid container, computes our grid area inflated by
+   * our padding from the tracks in aGridRI, and unions it with the rest of our
+   * scrollable overflow into aOverflowAreas: see
+   * UnionScrollContainerOverflow(). Stores it in GridAreaWithPaddingProperty
+   * for UnionChildOverflow() if the grid area goes beyond aContentBox, our
+   * content box relative to our border-box.
+   */
+  void UpdateGridAreaOverflow(const GridReflowInput& aGridRI,
+                              const LogicalRect& aContentBox,
+                              const nsSize& aContainerSize,
+                              mozilla::OverflowAreas& aOverflowAreas);
+
+  /**
+   * Unions into aOverflowAreas the scrollable overflow we have as a scrolled
+   * grid container besides our children's overflow areas: aGridAreaWithPadding,
+   * our grid area inflated by our padding, and our grid items' margin boxes.
+   * Also unions the overflow areas of our principal child list if
+   * aUnionGridItemOverflowAreas is true.
+   * https://drafts.csswg.org/css-grid-2/#overflow
+   * https://drafts.csswg.org/css-overflow-3/#scrollable
+   */
+  void UnionScrollContainerOverflow(mozilla::OverflowAreas& aOverflowAreas,
+                                    const nsRect& aGridAreaWithPadding,
+                                    bool aUnionGridItemOverflowAreas) const;
 
   /**
    * Helper to implement IntrinsicISize().
