@@ -56,5 +56,23 @@ def test_finished_test_keeps_its_result(handler):
     assert handler.records[-1]["status"] == "PASS"
 
 
+def test_unfinished_suite_is_ended(handler):
+    feed(handler, action="suite_start", tests={"a/reftest.list": [TEST]})
+
+    handler.end_running_suite()
+
+    assert [r["action"] for r in handler.records] == ["suite_start", "suite_end"]
+    assert handler.records[-1]["extra"]["results"] == {"UnexpectedFail": 1}
+
+
+def test_finished_suite_is_not_ended_twice(handler):
+    feed(handler, action="suite_start", tests={"a/reftest.list": [TEST]})
+    feed(handler, action="suite_end")
+
+    handler.end_running_suite()
+
+    assert [r["action"] for r in handler.records] == ["suite_start", "suite_end"]
+
+
 if __name__ == "__main__":
     mozunit.main()

@@ -1000,11 +1000,10 @@ class RefTest:
                     "Skip": 0,
                     "Slow": 0,
                 }
-            # When running by manifest, runSerialTests logs suite_end after the
-            # last manifest. Logging it here would end the suite early.
-            if not self.run_by_manifest:
-                # log suite_end to wrap up, this is usually done with in in-browser harness
-                self.log.suite_end(extra={"results": self.outputHandler.results})
+
+        # Only ends a suite that the application started. When running by
+        # manifest, runSerialTests starts and ends it.
+        self.outputHandler.end_running_suite()
 
         if not status and crashed:
             status = 1
@@ -1122,29 +1121,32 @@ class RefTest:
 
         overall = 0
         status = -1
-        for manifest, tests in tests_by_manifest.items():
-            if self.getGtkTheme() != self.gtkTheme:
-                self.log.error(
-                    "Theme (%s) has changed to (%s), terminating job as this is unstable"
-                    % (self.gtkTheme, self.getGtkTheme())
-                )
-                return 1
+        try:
+            for manifest, tests in tests_by_manifest.items():
+                if self.getGtkTheme() != self.gtkTheme:
+                    self.log.error(
+                        "Theme (%s) has changed to (%s), terminating job as this is unstable"
+                        % (self.gtkTheme, self.getGtkTheme())
+                    )
+                    return 1
 
-            manifest_id = tests[0]["manifestID"]
-            self.log.group_start(name=manifest_id)
-            self.log.info(f"Running tests in {manifest}")
-            self.currentManifestID = manifest_id
-            self.lastTestSeen = manifest_id
-            self.outputHandler.lastTestSeen = self.lastTestSeen
-            self.outputHandler.scope = manifest_id
-            status = run(tests=tests, leakScope=manifest_id)
-            overall = overall or status
-            self.log.group_end(name=manifest_id)
-        if status == -1:
-            # we didn't run anything
-            overall = 1
-
-        self.log.suite_end(extra={"results": self.outputHandler.results})
+                manifest_id = tests[0]["manifestID"]
+                self.log.group_start(name=manifest_id)
+                try:
+                    self.log.info(f"Running tests in {manifest}")
+                    self.currentManifestID = manifest_id
+                    self.lastTestSeen = manifest_id
+                    self.outputHandler.lastTestSeen = self.lastTestSeen
+                    self.outputHandler.scope = manifest_id
+                    status = run(tests=tests, leakScope=manifest_id)
+                    overall = overall or status
+                finally:
+                    self.log.group_end(name=manifest_id)
+            if status == -1:
+                # we didn't run anything
+                overall = 1
+        finally:
+            self.log.suite_end(extra={"results": self.outputHandler.results})
         return overall
 
     def copyExtraFilesToProfile(self, options, profile):

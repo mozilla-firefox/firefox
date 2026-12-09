@@ -123,6 +123,24 @@ def test_output_crash(runtests):
     assert test_end[0]["test"] == test_start[0]["test"] == crash[0]["test"]
 
 
+@pytest.mark.skip_mozinfo("!crashreporter")
+def test_output_crash_when_the_application_runs_the_suite(runtests):
+    status, lines = runtests(
+        "reftest-crash.list",
+        suite="crashtest",
+        environment=["MOZ_CRASHREPORTER_SHUTDOWN=1"],
+    )
+    assert status == 245
+
+    assert len(filter_action("crash", lines)) == 1
+    assert len(filter_action("suite_start", lines)) == 1
+    assert len(filter_action("suite_end", lines)) == 1
+    assert not any("suite_end" in l["message"] for l in filter_action("log", lines))
+
+    test_end = filter_action("test_end", lines)
+    assert [t["status"] for t in test_end] == ["CRASH"]
+
+
 @pytest.mark.skip_mozinfo("!asan")
 def test_output_asan(runtests):
     status, lines = runtests(

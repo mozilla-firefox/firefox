@@ -462,6 +462,7 @@ class RemoteReftest(RefTest):
         )
         if crashed:
             status = 1
+        self.outputHandler.end_running_suite()
 
         self.cleanup(profile.profile)
         return status

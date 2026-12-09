@@ -91,7 +91,7 @@ class ReftestFormatter(TbplFormatter):
 
     def suite_end(self, data):
         lines = []
-        summary = data["extra"]["results"]
+        summary = defaultdict(int, data["extra"]["results"])
         summary["success"] = summary["Pass"] + summary["LoadOnly"]
         lines.append(
             "Successful: %(success)s (%(Pass)s pass, %(LoadOnly)s load only)" % summary
@@ -154,6 +154,7 @@ class OutputHandler:
         self.lastTestSeen = None
         self.scope = None
         self.running_test = None
+        self.suite_running = False
 
     def __call__(self, line):
         # need to return processed messages to appease remoteautomation.py
@@ -187,6 +188,10 @@ class OutputHandler:
             self.running_test = message["test"]
         elif message["action"] == "test_end":
             self.running_test = None
+        elif message["action"] == "suite_start":
+            self.suite_running = True
+        elif message["action"] == "suite_end":
+            self.suite_running = False
         self.log.log_raw(message)
 
     def end_running_test(self, status, message):
@@ -200,6 +205,16 @@ class OutputHandler:
             "expected": "PASS",
             "message": message,
         })
+
+    def end_running_suite(self):
+        """End the suite that the application started and did not end."""
+        if not self.suite_running:
+            return
+        self.suite_running = False
+        if not self.results:
+            # Its counts went away with the application.
+            self.results["UnexpectedFail"] = 1
+        self.log.suite_end(extra={"results": self.results})
 
     def write(self, data):
         return self.__call__(data)
