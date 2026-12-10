@@ -22,11 +22,11 @@ import org.mozilla.fenix.components.menu.store.MenuAction.CustomizeMenuBannerCli
 import org.mozilla.fenix.components.menu.store.MenuAction.CustomizeMenuBannerDismissed
 import org.mozilla.fenix.utils.Settings
 
-@VisibleForTesting internal const val MAX_CUSTOMIZE_MENU_BANNER_VIEWS = 3
+@VisibleForTesting internal const val MAX_CUSTOMIZE_MENU_BANNER_VIEWS = 5
 
 /**
- * The browser menu being built, as far as [CustomizeMenuBannerMenuItemProvider] needs to know to decide whether it
- * shows the banner promoting the menu customization.
+ * The browser or home menu being built, as far as [CustomizeMenuBannerMenuItemProvider] needs to know to decide whether
+ * it shows the banner promoting the menu customization.
  *
  * @property customizationInfo The user's customization of the browser menu, `null` if it was never customized.
  * @property customizedSectionsInfo The items of each section chosen by the user, keyed by section id, empty if they
@@ -52,16 +52,18 @@ class CustomizeMenuBannerSession(
 /**
  * [MenuItemProvider] for the promotional banner encouraging the user to customize the browser menu.
  *
- * The banner is only offered in the menu of a browser tab, described by a [session]. A newly opened menu offers it
- * while it is eligible, counting a view each time, up to [MAX_CUSTOMIZE_MENU_BANNER_VIEWS] views. A menu restored from
- * a saved state offers it only if it did before, the user didn't dismiss it since and the banner proposing to make this
- * the default browser isn't shown, without counting a view, so recreating the menu, for example on rotation, neither
- * counts it again nor brings back a dismissed banner.
+ * The banner is only offered in the menu of a browser tab or of the home screen, described by a [session]. Both menus
+ * share the same views count and dismissal. A newly opened menu offers it while it is eligible, counting a view each
+ * time, up to [MAX_CUSTOMIZE_MENU_BANNER_VIEWS] views. A menu restored from a saved state offers it only if it did
+ * before, the user didn't dismiss it since and the banner proposing to make this the default browser isn't shown,
+ * without counting a view, so recreating the menu, for example on rotation, neither counts it again nor brings back a
+ * dismissed banner.
  *
  * @param settings [Settings] storing whether the banner can still be shown and how many menus showed it.
  * @param target [MenuTarget] for which this menu item would be shown for.
  * @param isToolbarAtBottom Whether the toolbar is shown at the bottom of the screen.
- * @param session [CustomizeMenuBannerSession] describing the menu being built, `null` if it is not a browser menu.
+ * @param session [CustomizeMenuBannerSession] describing the menu being built, `null` if it is neither a browser nor a
+ *   home menu.
  * @param isBannerFeatureEnabled Whether the banner may be shown at all, by default whether menu customization is
  *   enabled by Nimbus or the secret setting. If not, the provider neither offers it nor changes any of its settings.
  */
@@ -77,7 +79,7 @@ class CustomizeMenuBannerMenuItemProvider(
 
     /** Whether the menu described by [session] shows the banner, reported to [session] to be saved for a restore. */
     private fun isShownIn(session: CustomizeMenuBannerSession): Boolean {
-        if (target != MenuTarget.BrowserTab || !isBannerFeatureEnabled) return false
+        if ((target != MenuTarget.BrowserTab && target != MenuTarget.Home) || !isBannerFeatureEnabled) return false
 
         val isShown =
             if (session.isRestored) {

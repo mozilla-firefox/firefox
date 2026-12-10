@@ -11218,22 +11218,26 @@ customize_menu:
     type: event
     description: |
       The user started customizing the browser menu by tapping "Customize menu", either in the popup shown after long
-      pressing the browser menu or the home menu, in the customization settings, or in the promotional menu banner.
+      pressing the browser menu or the home menu, in the customization settings, or in the promotional banner of the
+      browser or home menu.
     extra_keys:
       source:
         type: string
         description: |
           Where the user tapped "Customize menu". One of: `browser_menu` (the popup shown after long pressing the
           browser menu), `home_menu` (the popup shown after long pressing the home menu), `settings` (the customization
-          settings), or `menu_banner` (the promotional banner in the browser menu).
+          settings), `browser_menu_banner` (the promotional banner in the browser menu), or `home_menu_banner` (the
+          promotional banner in the home menu).
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2086548
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2092105
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2102851
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102852
     data_reviews:
       - https://phabricator.services.mozilla.com/D339827
       - https://phabricator.services.mozilla.com/D343470
       - https://phabricator.services.mozilla.com/D350539
+      - https://phabricator.services.mozilla.com/D350544
     data_sensitivity:
       - interaction
     notification_emails:
@@ -11246,10 +11250,17 @@ customize_menu:
     type: event
     description: |
       The promotional banner for customizing the browser menu was shown.
+    extra_keys:
+      source:
+        type: string
+        description: |
+          Which menu showed the banner. One of: `browser_menu` or `home_menu`.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2092105
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102852
     data_reviews:
       - https://phabricator.services.mozilla.com/D343470
+      - https://phabricator.services.mozilla.com/D350544
     data_sensitivity:
       - interaction
     notification_emails:
@@ -11262,10 +11273,17 @@ customize_menu:
     type: event
     description: |
       The user dismissed the promotional banner for customizing the browser menu.
+    extra_keys:
+      source:
+        type: string
+        description: |
+          Which menu the banner was dismissed from. One of: `browser_menu` or `home_menu`.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2092105
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102852
     data_reviews:
       - https://phabricator.services.mozilla.com/D343470
+      - https://phabricator.services.mozilla.com/D350544
     data_sensitivity:
       - interaction
     notification_emails:

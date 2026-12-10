@@ -18,6 +18,7 @@ import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration.
 import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration.TOOLS_GROUP_ID
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Bookmarks
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.CustomizeHomepage
+import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.CustomizeMenuBanner
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.DefaultBrowserBanner
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Downloads
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Extensions
@@ -42,7 +43,7 @@ class HomeMenuConfigurationTest {
     fun `WHEN building the home menu THEN show only what needs no page, grouped as before`() {
         assertEquals(
             listOf(
-                section(PROMO_BANNER_GROUP_ID, Row, DefaultBrowserBanner),
+                section(PROMO_BANNER_GROUP_ID, Row, DefaultBrowserBanner, CustomizeMenuBanner),
                 section(VPN_GROUP_ID, Row, IPProtection),
                 section(EXTENSIONS_GROUP_ID, Row, Extensions),
                 section(LIBRARY_GROUP_ID, Grid, History, Bookmarks, Downloads, Passwords),

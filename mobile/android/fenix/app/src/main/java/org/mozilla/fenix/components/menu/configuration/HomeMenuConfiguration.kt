@@ -10,6 +10,7 @@ import org.mozilla.fenix.components.menu.CustomizedMenuInfo
 import org.mozilla.fenix.components.menu.CustomizedSectionInfo
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Bookmarks
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.CustomizeHomepage
+import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.CustomizeMenuBanner
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.DefaultBrowserBanner
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Downloads
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Extensions
@@ -110,7 +111,7 @@ object HomeMenuConfiguration {
             MenuSectionConfiguration(
                 id = PROMO_BANNER_GROUP_ID,
                 presentationMode = Row,
-                items = listOf(DefaultBrowserBanner),
+                items = listOf(DefaultBrowserBanner, CustomizeMenuBanner),
             ),
             MenuSectionConfiguration(
                 id = VPN_GROUP_ID,
