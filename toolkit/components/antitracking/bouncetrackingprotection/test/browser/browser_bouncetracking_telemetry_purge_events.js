@@ -98,3 +98,54 @@ add_task(async function test_purge_event() {
 add_task(async function test_purge_event_dry_run() {
   await runTest(true);
 });
+
+async function runTestPrivateBrowsing(useDryRunMode) {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [
+        "privacy.bounceTrackingProtection.mode",
+        useDryRunMode
+          ? Ci.nsIBounceTrackingProtection.MODE_ENABLED_DRY_RUN
+          : Ci.nsIBounceTrackingProtection.MODE_ENABLED,
+      ],
+    ],
+  });
+
+  await runTestBounce({
+    bounceType: "server",
+    setState: "cookie-server",
+    originAttributes: { privateBrowsingId: 1 },
+  });
+
+  is(
+    Glean.bounceTrackingProtection.purgeCount[
+      useDryRunMode ? "dry" : "success"
+    ].testGetValue(),
+    1,
+    "The private browsing bounce tracker should have been purged."
+  );
+  is(
+    Glean.bounceTrackingProtection.purgeAction.testGetValue(),
+    null,
+    "There should be no purge events for private browsing purges."
+  );
+
+  Services.fog.testResetFOG();
+
+  await SpecialPowers.popPrefEnv();
+}
+
+/**
+ * Tests that purge events are not recorded for private browsing.
+ */
+add_task(async function test_purge_event_private_browsing() {
+  await runTestPrivateBrowsing(false);
+});
+
+/**
+ * Tests that purge events are not recorded for private browsing in dry-run
+ * mode.
+ */
+add_task(async function test_purge_event_private_browsing_dry_run() {
+  await runTestPrivateBrowsing(true);
+});
