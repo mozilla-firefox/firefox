@@ -526,8 +526,7 @@ nsresult nsHtml5TreeOperation::FosterParent(nsIContent* aNode,
   nsIContent* foster = aTable->GetParent();
 
   if (IsPossibleFosterParent(foster)) {
-    if (MOZ_UNLIKELY(aNode->HasChildren()) &&
-        aTable->IsInclusiveDescendantOf(aNode)) {
+    if (MOZ_UNLIKELY(!CanInsert(aNode, foster))) {
       // "If it is not possible to insert element at the adjusted insertion
       // location, abort these steps."
       // But see https://github.com/whatwg/html/issues/12494
@@ -549,8 +548,7 @@ nsresult nsHtml5TreeOperation::FosterParent(nsIContent* aNode,
     return NS_OK;
   }
 
-  if (MOZ_UNLIKELY(aNode->HasChildren()) &&
-      aParent->IsInclusiveDescendantOf(aNode)) {
+  if (MOZ_UNLIKELY(!CanInsert(aNode, aParent))) {
     // "If it is not possible to insert element at the adjusted insertion
     // location, abort these steps."
     // But see https://github.com/whatwg/html/issues/12494
