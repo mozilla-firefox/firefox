@@ -457,7 +457,20 @@ struct MOZ_STACK_CLASS WordSplitState {
         mDOMWordOffset(0),
         mCurCharClass(CHAR_CLASS_END_OF_INPUT) {}
 
-  CharClass ClassifyCharacter(int32_t aIndex, bool aRecurse) const;
+  /**
+   * How treat the conditional punctuation such as an apostrophe or a middle
+   * dot.
+   */
+  enum class TreatConditionalPunctuationAs {
+    // Always treat them as a word separator
+    Separator,
+    // Treat them as a part of word if and only if both sides are a part of
+    // word. For example, "o'clock" should be treated as a word.
+    MaybeMiddleOfWord,
+  };
+  CharClass ClassifyCharacter(int32_t aIndex,
+                              TreatConditionalPunctuationAs) const;
+
   void Advance();
   void AdvanceThroughSeparators();
   void AdvanceThroughWord();
@@ -483,8 +496,9 @@ struct MOZ_STACK_CLASS WordSplitState {
 
 // WordSplitState::ClassifyCharacter
 template <class T>
-CharClass WordSplitState<T>::ClassifyCharacter(int32_t aIndex,
-                                               bool aRecurse) const {
+CharClass WordSplitState<T>::ClassifyCharacter(
+    int32_t aIndex,
+    TreatConditionalPunctuationAs aTreatConditionalPunctuationAs) const {
   MOZ_ASSERT(aIndex >= 0 && aIndex <= int32_t(mDOMWordText.Length()),
              "Index out of range");
   if (aIndex == int32_t(mDOMWordText.Length())) return CHAR_CLASS_SEPARATOR;
@@ -502,16 +516,19 @@ CharClass WordSplitState<T>::ClassifyCharacter(int32_t aIndex,
   // If conditional punctuation is surrounded immediately on both sides by word
   // characters it also counts as a word character.
   if (IsConditionalPunctuation(mDOMWordText[aIndex])) {
-    if (!aRecurse) {
+    if (aTreatConditionalPunctuationAs ==
+        TreatConditionalPunctuationAs::Separator) {
       // not allowed to look around, this punctuation counts like a separator
       return CHAR_CLASS_SEPARATOR;
     }
 
     // check the left-hand character
     if (aIndex == 0) return CHAR_CLASS_SEPARATOR;
-    if (ClassifyCharacter(aIndex - 1, false) != CHAR_CLASS_WORD)
+    if (ClassifyCharacter(aIndex - 1,
+                          TreatConditionalPunctuationAs::Separator) !=
+        CHAR_CLASS_WORD)
       return CHAR_CLASS_SEPARATOR;
-    // If the previous charatcer is a word-char, make sure that it's not a
+    // If the previous character is a word-char, make sure that it's not a
     // special dot character.
     if (mDOMWordText[aIndex - 1] == '.') return CHAR_CLASS_SEPARATOR;
 
@@ -520,9 +537,11 @@ CharClass WordSplitState<T>::ClassifyCharacter(int32_t aIndex,
       return CHAR_CLASS_SEPARATOR;
     }
 
-    if (ClassifyCharacter(aIndex + 1, false) != CHAR_CLASS_WORD)
+    if (ClassifyCharacter(aIndex + 1,
+                          TreatConditionalPunctuationAs::Separator) !=
+        CHAR_CLASS_WORD)
       return CHAR_CLASS_SEPARATOR;
-    // If the next charatcer is a word-char, make sure that it's not a
+    // If the next character is a word-char, make sure that it's not a
     // special dot character.
     if (mDOMWordText[aIndex + 1] == '.') return CHAR_CLASS_SEPARATOR;
 
@@ -535,7 +554,8 @@ CharClass WordSplitState<T>::ClassifyCharacter(int32_t aIndex,
   // abbreviations
   if (aIndex > 0 && mDOMWordText[aIndex] == '.' &&
       mDOMWordText[aIndex - 1] != '.' &&
-      ClassifyCharacter(aIndex - 1, false) != CHAR_CLASS_WORD) {
+      ClassifyCharacter(aIndex - 1, TreatConditionalPunctuationAs::Separator) !=
+          CHAR_CLASS_WORD) {
     return CHAR_CLASS_WORD;
   }
 
@@ -547,13 +567,17 @@ CharClass WordSplitState<T>::ClassifyCharacter(int32_t aIndex,
     // Don't break on hyphens, as hunspell handles them on its own.
     if (aIndex > 0 && mDOMWordText[aIndex] == '-' &&
         mDOMWordText[aIndex - 1] != '-' &&
-        ClassifyCharacter(aIndex - 1, false) == CHAR_CLASS_WORD) {
+        ClassifyCharacter(aIndex - 1,
+                          TreatConditionalPunctuationAs::Separator) ==
+            CHAR_CLASS_WORD) {
       // A hyphen is only meaningful as a separator inside a word
       // if the previous and next characters are a word character.
       if (aIndex == int32_t(mDOMWordText.Length()) - 1)
         return CHAR_CLASS_SEPARATOR;
       if (mDOMWordText[aIndex + 1] != '.' &&
-          ClassifyCharacter(aIndex + 1, false) == CHAR_CLASS_WORD)
+          ClassifyCharacter(aIndex + 1,
+                            TreatConditionalPunctuationAs::Separator) ==
+              CHAR_CLASS_WORD)
         return CHAR_CLASS_WORD;
     }
     return CHAR_CLASS_SEPARATOR;
@@ -574,7 +598,8 @@ void WordSplitState<T>::Advance() {
   if (mDOMWordOffset >= (int32_t)mDOMWordText.Length())
     mCurCharClass = CHAR_CLASS_END_OF_INPUT;
   else
-    mCurCharClass = ClassifyCharacter(mDOMWordOffset, true);
+    mCurCharClass = ClassifyCharacter(
+        mDOMWordOffset, TreatConditionalPunctuationAs::MaybeMiddleOfWord);
 }
 
 // WordSplitState::AdvanceThroughSeparators
@@ -608,9 +633,12 @@ bool WordSplitState<T>::IsSpecialWord() const {
       // symbol, but when you type another letter "fhsgfh@g" that first word
       // need to be unmarked misspelled. It doesn't do this. it only checks the
       // current position for potentially removing a spelling range.
-      if (i > 0 && ClassifyCharacter(i - 1, false) == CHAR_CLASS_WORD &&
+      if (i > 0 &&
+          ClassifyCharacter(i - 1, TreatConditionalPunctuationAs::Separator) ==
+              CHAR_CLASS_WORD &&
           i < (int32_t)mDOMWordText.Length() - 1 &&
-          ClassifyCharacter(i + 1, false) == CHAR_CLASS_WORD) {
+          ClassifyCharacter(i + 1, TreatConditionalPunctuationAs::Separator) ==
+              CHAR_CLASS_WORD) {
         return true;
       }
     } else if (mDOMWordText[i] == ':' && firstColon < 0) {
@@ -669,12 +697,16 @@ Maybe<int32_t> WordSplitState<T>::FindOffsetOfLastDOMWordSeparatorSequence(
   for (int32_t i = aBeforeOffset - 1; i >= 0; --i) {
     if (IsDOMWordSeparator(mDOMWordText[i]) ||
         (!IsAmbiguousDOMWordSeprator(mDOMWordText[i]) &&
-         ClassifyCharacter(i, true) == CHAR_CLASS_SEPARATOR)) {
+         ClassifyCharacter(i,
+                           TreatConditionalPunctuationAs::MaybeMiddleOfWord) ==
+             CHAR_CLASS_SEPARATOR)) {
       // Be greedy, find as many separators as we can
       for (int32_t j = i - 1; j >= 0; --j) {
         if (IsDOMWordSeparator(mDOMWordText[j]) ||
             (!IsAmbiguousDOMWordSeprator(mDOMWordText[j]) &&
-             ClassifyCharacter(j, true) == CHAR_CLASS_SEPARATOR)) {
+             ClassifyCharacter(
+                 j, TreatConditionalPunctuationAs::MaybeMiddleOfWord) ==
+                 CHAR_CLASS_SEPARATOR)) {
           i = j;
         } else {
           break;
@@ -1191,7 +1223,10 @@ nsresult mozInlineSpellWordUtil::SplitDOMWordAndAppendTo(
     int32_t aStart, int32_t aEnd, nsTArray<RealWord>& aRealWords) const {
   nsDependentSubstring targetText(mSoftText.GetValue(), aStart, aEnd - aStart);
   WordSplitState<nsDependentSubstring> state(targetText);
-  state.mCurCharClass = state.ClassifyCharacter(0, true);
+  using TreatConditionalPunctuationAs =
+      WordSplitState<nsDependentSubstring>::TreatConditionalPunctuationAs;
+  state.mCurCharClass = state.ClassifyCharacter(
+      0, TreatConditionalPunctuationAs::MaybeMiddleOfWord);
 
   state.AdvanceThroughSeparators();
   if (state.mCurCharClass != CHAR_CLASS_END_OF_INPUT && state.IsSpecialWord()) {
