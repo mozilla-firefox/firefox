@@ -109,7 +109,8 @@ add_task(async function test_datepicker_keyboard_nav() {
     const input = content.document.querySelector("input");
     const shadowRoot = SpecialPowers.wrap(input).openOrClosedShadowRoot;
     // Separators "/" are odd children of the wrapper
-    const monthField = shadowRoot.getElementById("edit-wrapper").children[0];
+    const monthField =
+      shadowRoot.getElementById("edit-wrapper-date").children[0];
     // Testing the focus position within content:
     Assert.equal(
       input,
@@ -179,7 +180,7 @@ add_task(async function test_datepicker_keyboard_nav() {
     const input = content.document.querySelector("input");
     const shadowRoot = SpecialPowers.wrap(input).openOrClosedShadowRoot;
     // Separators "/" are odd children of the wrapper
-    const dayField = shadowRoot.getElementById("edit-wrapper").children[2];
+    const dayField = shadowRoot.getElementById("edit-wrapper-date").children[2];
     // Testing the focus position within content:
     Assert.equal(
       input,

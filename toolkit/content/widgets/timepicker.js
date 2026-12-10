@@ -103,7 +103,16 @@ function TimePicker(context) {
         format,
         showSeconds,
         showMilliseconds,
+        dir,
       } = this.props;
+      if (dir == "rtl") {
+        // Force the direction to be "ltr", so that the elements are not
+        // reversed per the format specified in the locale. By using "embed",
+        // the text inside the element is still displayed based on its
+        // directionality.
+        this.context.style.unicodeBidi = "embed";
+        this.context.style.direction = "ltr";
+      }
       const now = new Date();
 
       let defaultMin = 0;

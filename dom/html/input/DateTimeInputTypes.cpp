@@ -91,15 +91,24 @@ bool DateTimeInputTypeBase::HasBadInput() const {
 
   bool allEmpty = true;
   // Empty field does not imply bad input, but incomplete field does.
-  for (Element* child = editWrapperElement->GetFirstElementChild(); child;
-       child = child->GetNextElementSibling()) {
-    if (!child->ClassList()->Contains(u"datetime-edit-field"_ns)) {
+  for (Element* wrapper = editWrapperElement->GetFirstElementChild(); wrapper;
+       wrapper = wrapper->GetNextElementSibling()) {
+    if (!wrapper->ClassList()->Contains(u"datetime-input-edit-wrapper"_ns)) {
       continue;
     }
-    nsAutoString value;
-    child->GetAttr(nsGkAtoms::value, value);
-    if (!value.IsEmpty()) {
-      allEmpty = false;
+    for (Element* child = wrapper->GetFirstElementChild(); child;
+         child = child->GetNextElementSibling()) {
+      if (!child->ClassList()->Contains(u"datetime-edit-field"_ns)) {
+        continue;
+      }
+      nsAutoString value;
+      child->GetAttr(nsGkAtoms::value, value);
+      if (!value.IsEmpty()) {
+        allEmpty = false;
+        break;
+      }
+    }
+    if (!allEmpty) {
       break;
     }
   }

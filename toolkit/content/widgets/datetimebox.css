@@ -19,9 +19,13 @@
   align-items: center;
 }
 
-.datetime-input-edit-wrapper {
-  overflow: hidden;
+#edit-wrapper {
   flex-grow: 1;
+  overflow: hidden;
+}
+
+.datetime-input-edit-wrapper {
+  unicode-bidi: isolate;
 }
 
 .datetime-edit-field {

@@ -28,6 +28,8 @@ skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && opt && a11y_checks && swgl && verify-standalone",
 ]
 
+["browser_datetime_field_order.js"]
+
 ["browser_datetime_showPicker.js"]
 # do not skip
 
