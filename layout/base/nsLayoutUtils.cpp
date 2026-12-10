@@ -7687,8 +7687,8 @@ static bool IsInLetterFrame(nsIFrame* aFrame) {
 
 /* static */
 void nsLayoutUtils::AssertTreeOnlyEmptyNextInFlows(nsIFrame* aSubtreeRoot) {
-  NS_ASSERTION(aSubtreeRoot->GetPrevInFlow(),
-               "frame tree not empty, but caller reported complete status");
+  MOZ_ASSERT(aSubtreeRoot->GetPrevInFlow(),
+             "frame tree not empty, but caller reported complete status");
 
   // Also assert that text frames map no text.
   auto [start, end] = aSubtreeRoot->GetOffsets();
@@ -7699,8 +7699,8 @@ void nsLayoutUtils::AssertTreeOnlyEmptyNextInFlows(nsIFrame* aSubtreeRoot) {
   // done this, GetOffsets returns incorrect values.
   // For examples, see list of tests in
   // https://bugzilla.mozilla.org/show_bug.cgi?id=619021#c29
-  NS_ASSERTION(start == end || IsInLetterFrame(aSubtreeRoot),
-               "frame tree not empty, but caller reported complete status");
+  MOZ_ASSERT(start == end || IsInLetterFrame(aSubtreeRoot),
+             "frame tree not empty, but caller reported complete status");
 
   for (const auto& childList : aSubtreeRoot->ChildLists()) {
     for (nsIFrame* child : childList.mList) {
