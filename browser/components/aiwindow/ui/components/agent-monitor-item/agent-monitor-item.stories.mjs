@@ -5,7 +5,7 @@
 import { html } from "chrome://global/content/vendor/lit.all.mjs";
 import "chrome://browser/content/aiwindow/components/agent-monitor-item.mjs";
 
-window.MozXULElement.insertFTLIfNeeded("preview/aiWindow.ftl");
+window.MozXULElement.insertFTLIfNeeded("browser/aiWindow.ftl");
 
 export default {
   title: "Domain-specific UI Widgets/AI Window/Agent Monitor Item",

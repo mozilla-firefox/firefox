@@ -41,7 +41,7 @@ describe("agent-monitor-item", () => {
         await chip.updateComplete;
         Assert.equal(
           chip.shadowRoot.querySelector("span").dataset.l10nId,
-          "ai-tasks-alert-status-watching",
+          "smartwindow-tasks-status-active",
           "The chip states the status in words"
         );
 
@@ -212,7 +212,7 @@ describe("agent-monitor-item", () => {
             };
 
             const pauseButton = shadow.querySelector(
-              'moz-button[data-l10n-id="ai-tasks-alert-pause-button"]'
+              'moz-button[data-l10n-id="smartwindow-tasks-pause-button"]'
             );
             Assert.ok(pauseButton, "Active monitor shows a Pause button");
             await clickWhenLaidOut(pauseButton);
@@ -227,7 +227,7 @@ describe("agent-monitor-item", () => {
             await el.updateComplete;
 
             const resumeButton = shadow.querySelector(
-              'moz-button[data-l10n-id="ai-tasks-alert-resume-button"]'
+              'moz-button[data-l10n-id="smartwindow-tasks-resume-button"]'
             );
             Assert.ok(resumeButton, "Paused monitor shows a Resume button");
             await clickWhenLaidOut(resumeButton);
@@ -261,7 +261,7 @@ describe("agent-monitor-item", () => {
 
           Assert.equal(
             button().getAttribute("data-l10n-id"),
-            "ai-tasks-alert-resume-button",
+            "smartwindow-tasks-resume-button",
             "A paused monitor offers Resume"
           );
           Assert.ok(
@@ -286,7 +286,7 @@ describe("agent-monitor-item", () => {
           await el.updateComplete;
           Assert.equal(
             button().getAttribute("data-l10n-id"),
-            "ai-tasks-alert-pause-button",
+            "smartwindow-tasks-pause-button",
             "An active monitor offers Pause"
           );
           Assert.ok(!button().disabled, "Pause stays available at the limit");
@@ -311,7 +311,7 @@ describe("agent-monitor-item", () => {
           );
 
           const checkNowButton = shadow.querySelector(
-            'moz-button[data-l10n-id="ai-tasks-alert-check-now-button"]'
+            'moz-button[data-l10n-id="smartwindow-tasks-check-now-button"]'
           );
 
           await ContentTaskUtils.waitForCondition(() => {
@@ -345,14 +345,16 @@ describe("agent-monitor-item", () => {
           const shadow = el.shadowRoot;
 
           const checkRow = shadow
-            .querySelector('[data-l10n-id^="ai-tasks-alert-schedule-"]')
+            .querySelector(
+              '[data-l10n-id^="smartwindow-tasks-details-schedule-"]'
+            )
             ?.closest(".monitor-row");
           Assert.ok(checkRow, "Expanded display shows a Check row");
           Assert.equal(
             checkRow
               .querySelector("[data-l10n-id]")
               .getAttribute("data-l10n-id"),
-            "ai-tasks-alert-schedule-weekly-monday",
+            "smartwindow-tasks-details-schedule-weekly-monday",
             "Check row uses the correct localization ID for weekly Monday schedule"
           );
         });
@@ -496,7 +498,7 @@ describe("agent-monitor-item", () => {
 
           // Save dispatches submit
           const saveButton = shadow.querySelector(
-            'moz-button[data-l10n-id="ai-tasks-alert-save-button"]'
+            'moz-button[data-l10n-id="smartwindow-tasks-form-save-button"]'
           );
           saveButton.click();
           await el.updateComplete;
@@ -515,7 +517,7 @@ describe("agent-monitor-item", () => {
           );
 
           const deleteButton = shadow.querySelector(
-            'moz-button[data-l10n-id="ai-tasks-alert-delete-button"]'
+            'moz-button[data-l10n-id="smartwindow-tasks-delete-button"]'
           );
           deleteButton.click();
           await el.updateComplete;
@@ -619,9 +621,9 @@ describe("agent-monitor-item", () => {
           Assert.deepEqual(
             Array.from(badges, badge => badge.getAttribute("data-l10n-id")),
             [
-              "ai-tasks-alert-condition-could-not-check",
-              "ai-tasks-alert-condition-met",
-              "ai-tasks-alert-condition-not-met",
+              "smartwindow-tasks-history-could-not-check",
+              "smartwindow-tasks-history-match",
+              "smartwindow-tasks-history-no-match",
             ],
             "A failed run reads Couldn't check, alongside the two success states"
           );
@@ -629,7 +631,7 @@ describe("agent-monitor-item", () => {
           const rows = shadow.querySelectorAll(".history-item");
           Assert.equal(
             rows[0].lastElementChild.getAttribute("data-l10n-id"),
-            "ai-tasks-alert-history-error-rate-limit",
+            "smartwindow-tasks-history-error-rate-limit",
             "The note explains the failure the error code names"
           );
           Assert.ok(
@@ -642,12 +644,20 @@ describe("agent-monitor-item", () => {
             "A successful run still shows the model's explanation"
           );
 
+          const chip = shadow.querySelector(
+            ".monitor-card-head-right .last-result"
+          );
           Assert.equal(
-            shadow
-              .querySelector(".monitor-card-head-right .last-result")
-              .getAttribute("data-l10n-id"),
-            "ai-tasks-alert-last-result-could-not-check",
+            chip.getAttribute("data-l10n-id"),
+            "smartwindow-tasks-last-result-could-not-check",
             "The header chip reports the most recent run's failure too"
+          );
+          await content.document.l10n.translateElements([chip]);
+          Assert.ok(chip.title, "The header chip has a tooltip");
+          Assert.equal(
+            chip.title,
+            chip.textContent,
+            "The tooltip shows the full result when the chip is truncated"
           );
         });
       });
@@ -677,12 +687,12 @@ describe("agent-monitor-item", () => {
 
           Assert.equal(
             row.querySelector(".condition-badge").getAttribute("data-l10n-id"),
-            "ai-tasks-alert-condition-could-not-check",
+            "smartwindow-tasks-history-could-not-check",
             "An entry with no error code still reads Couldn't check"
           );
           Assert.equal(
             row.lastElementChild.getAttribute("data-l10n-id"),
-            "ai-tasks-alert-history-error-unknown",
+            "smartwindow-tasks-history-error-unknown",
             "It falls back to the generic explanation"
           );
         });
@@ -701,7 +711,7 @@ describe("agent-monitor-item", () => {
           browser,
           "budget",
           "budget_exceeded",
-          "ai-tasks-alert-history-error-budget"
+          "smartwindow-tasks-history-error-budget"
         );
       });
 
@@ -710,7 +720,7 @@ describe("agent-monitor-item", () => {
           browser,
           "throttle",
           "rate_limit",
-          "ai-tasks-alert-history-error-rate-limit"
+          "smartwindow-tasks-history-error-rate-limit"
         );
       });
 
@@ -719,7 +729,7 @@ describe("agent-monitor-item", () => {
           browser,
           "throttle",
           "fastly_rate_limit",
-          "ai-tasks-alert-history-error-connection-blocked"
+          "smartwindow-tasks-history-error-connection-blocked"
         );
       });
 
@@ -728,7 +738,7 @@ describe("agent-monitor-item", () => {
           browser,
           "throttle",
           "global_budget_exceeded",
-          "ai-tasks-alert-history-error-service-budget"
+          "smartwindow-tasks-history-error-service-budget"
         );
       });
 
@@ -818,7 +828,7 @@ describe("agent-monitor-item", () => {
         );
         // Start monitoring
         const createButton = shadow.querySelector(
-          'moz-button[data-l10n-id="ai-tasks-alert-create-button"]'
+          'moz-button[data-l10n-id="smartwindow-tasks-form-create-button"]'
         );
         createButton.click();
         await el.updateComplete;
@@ -972,7 +982,7 @@ describe("agent-monitor-item", () => {
         );
 
         const startButton = shadow.querySelector(
-          'moz-button[data-l10n-id="ai-tasks-alert-create-button"]'
+          'moz-button[data-l10n-id="smartwindow-tasks-form-create-button"]'
         );
 
         startButton.click();
@@ -989,9 +999,9 @@ describe("agent-monitor-item", () => {
         Assert.deepEqual(
           errorIds,
           [
-            "ai-tasks-alert-error-condition-required",
-            "ai-tasks-alert-error-name-required",
-            "ai-tasks-alert-error-no-pages",
+            "smartwindow-tasks-form-error-condition-required",
+            "smartwindow-tasks-form-error-name-required",
+            "smartwindow-tasks-form-error-no-pages",
           ],
           "Empty submit surfaces name, condition and pages errors"
         );
@@ -1246,7 +1256,7 @@ describe("agent-monitor-item", () => {
             shadow
               .querySelector(".error-message")
               ?.getAttribute("data-l10n-id"),
-            "ai-tasks-alert-error-invalid-url",
+            "smartwindow-tasks-form-error-invalid-url",
             "A value that is not a URL shows the invalid-URL error"
           );
           Assert.equal(
@@ -1296,7 +1306,7 @@ describe("agent-monitor-item", () => {
             shadow
               .querySelector(".error-message")
               ?.getAttribute("data-l10n-id"),
-            "ai-tasks-alert-error-duplicate-url",
+            "smartwindow-tasks-form-error-duplicate-url",
             "The same host in a different case is rejected as a duplicate"
           );
           Assert.deepEqual(
@@ -1341,7 +1351,7 @@ describe("agent-monitor-item", () => {
           const urlInput = shadow.querySelector("moz-input-url.page-url-input");
           const addButton = shadow.querySelector("moz-button.add-page-btn");
           const startButton = shadow.querySelector(
-            'moz-button[data-l10n-id="ai-tasks-alert-create-button"]'
+            'moz-button[data-l10n-id="smartwindow-tasks-form-create-button"]'
           );
 
           // A valid page is added, then invalid text is typed but never committed
@@ -1364,7 +1374,7 @@ describe("agent-monitor-item", () => {
             shadow
               .querySelector(".error-message")
               ?.getAttribute("data-l10n-id"),
-            "ai-tasks-alert-error-invalid-url",
+            "smartwindow-tasks-form-error-invalid-url",
             "Submit surfaces the uncommitted url's error"
           );
           Assert.ok(
@@ -1442,7 +1452,7 @@ describe("agent-monitor-item", () => {
         await el.updateComplete;
         Assert.equal(
           shadow.querySelector(".error-message")?.getAttribute("data-l10n-id"),
-          "ai-tasks-alert-error-max-urls",
+          "smartwindow-tasks-form-error-max-urls",
           "Adding past the cap shows the max-pages error"
         );
         Assert.equal(
@@ -1482,7 +1492,7 @@ describe("agent-monitor-item", () => {
         );
         shadow
           .querySelector(
-            'moz-button[data-l10n-id="ai-tasks-alert-create-button"]'
+            'moz-button[data-l10n-id="smartwindow-tasks-form-create-button"]'
           )
           .click();
         await el.updateComplete;

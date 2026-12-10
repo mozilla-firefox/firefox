@@ -291,7 +291,7 @@ add_task(function test_ChatConversation_addAssistantWithL10nMessage() {
   conversation.on("chat-conversation:message-complete", onComplete);
 
   const message = conversation.addAssistantWithL10nMessage(
-    "smartwindow-agent-monitor-limit-reached",
+    "smartwindow-tasks-chat-limit-reached",
     { count: 5 },
     { l10nName: "tasks", href: "about:smartwindowtasks" }
   );
@@ -304,7 +304,7 @@ add_task(function test_ChatConversation_addAssistantWithL10nMessage() {
     soft.deepEqual(message.content, {
       type: "text",
       body: "",
-      l10nId: "smartwindow-agent-monitor-limit-reached",
+      l10nId: "smartwindow-tasks-chat-limit-reached",
       l10nArgs: { count: 5 },
       link: { l10nName: "tasks", href: "about:smartwindowtasks" },
     });

@@ -212,7 +212,9 @@ async function createFromCard(chat, schedule = null) {
     card.shadowRoot.querySelector("moz-input-text").focus();
     EventUtils.sendString("Watches", content);
     card.shadowRoot
-      .querySelector('moz-button[data-l10n-id="ai-tasks-alert-create-button"]')
+      .querySelector(
+        'moz-button[data-l10n-id="smartwindow-tasks-form-create-button"]'
+      )
       .click();
     await ContentTaskUtils.waitForMutationCondition(
       card,
@@ -235,7 +237,7 @@ async function readConfirmation(chat) {
       chat.sidebarBrowser.contentDocument
         .querySelector("ai-window")
         ?.conversation?.messages.find(m =>
-          m.content?.l10nId?.startsWith("smartwindow-agent-monitor-watching")
+          m.content?.l10nId?.startsWith("smartwindow-tasks-chat-watching")
         ),
     "Waiting for the task confirmation"
   );

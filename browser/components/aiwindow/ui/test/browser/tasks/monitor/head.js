@@ -49,10 +49,10 @@ const SHOES_MEMORY = "Wears size ten shoes";
 
 // Fluent ids of what the button and its error line read
 const SUGGEST_L10N_IDS = {
-  first: "ai-tasks-alert-suggest-button",
-  generating: "ai-tasks-alert-suggest-generating-button",
-  retry: "ai-tasks-alert-suggest-retry-button",
-  failed: "ai-tasks-alert-error-suggestion-failed",
+  first: "smartwindow-tasks-form-suggest-button",
+  generating: "smartwindow-tasks-form-suggest-generating-button",
+  retry: "smartwindow-tasks-form-suggest-retry-button",
+  failed: "smartwindow-tasks-form-error-suggestion-failed",
 };
 
 /**

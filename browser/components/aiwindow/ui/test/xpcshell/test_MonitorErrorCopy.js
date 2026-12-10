@@ -14,7 +14,7 @@ const { MONITOR_ERROR_L10N_IDS, monitorErrorL10nId } =
 
 const localization = new Localization(
   [
-    "preview/aiWindow.ftl",
+    "browser/aiWindow.ftl",
     "branding/brand.ftl",
     "toolkit/branding/brandings.ftl",
   ],

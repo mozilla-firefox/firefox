@@ -9,8 +9,8 @@ const { SUGGESTION_TIMEOUT_MS } = ChromeUtils.importESModule(
 
 // The spinner the button shows while it waits
 const LOADING_ICON = "chrome://global/skin/icons/loading.svg";
-const GENERATING_L10N_ID = "ai-tasks-alert-suggest-generating-button";
-const FAILED_L10N_ID = "ai-tasks-alert-error-suggestion-failed";
+const GENERATING_L10N_ID = "smartwindow-tasks-form-suggest-generating-button";
+const FAILED_L10N_ID = "smartwindow-tasks-form-error-suggestion-failed";
 
 const SUGGESTION_PAGE = "https://example.com/trail-runner";
 const OTHER_PAGE = "https://example.com/trail-runner-3";

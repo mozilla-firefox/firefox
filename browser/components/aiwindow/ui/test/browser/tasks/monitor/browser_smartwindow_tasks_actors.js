@@ -24,7 +24,7 @@ describe("the Smart Window tasks page", () => {
       it("should localize the interrupted check error", async () => {
         await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
           const message = await content.document.l10n.formatValue(
-            "ai-tasks-alert-history-error-interrupted"
+            "smartwindow-tasks-history-error-interrupted"
           );
 
           Assert.ok(message, "The interrupted check error should be localized");

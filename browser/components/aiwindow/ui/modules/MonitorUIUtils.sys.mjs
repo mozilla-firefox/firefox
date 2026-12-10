@@ -4,7 +4,7 @@
 
 const localization = new Localization(
   [
-    "preview/aiWindow.ftl",
+    "browser/aiWindow.ftl",
     "branding/brand.ftl",
     "toolkit/branding/brandings.ftl",
   ],
@@ -61,17 +61,18 @@ function getOpenTabTitles() {
   return titles;
 }
 
-export const DAILY_SCHEDULE_L10N_ID = "ai-tasks-alert-schedule-daily-at";
+export const DAILY_SCHEDULE_L10N_ID =
+  "smartwindow-tasks-details-schedule-daily";
 
 // Indexed by the weekday values used by the scheduler (0 = Sunday)
 export const WEEKLY_SCHEDULE_L10N_IDS = Object.freeze([
-  "ai-tasks-alert-schedule-weekly-sunday",
-  "ai-tasks-alert-schedule-weekly-monday",
-  "ai-tasks-alert-schedule-weekly-tuesday",
-  "ai-tasks-alert-schedule-weekly-wednesday",
-  "ai-tasks-alert-schedule-weekly-thursday",
-  "ai-tasks-alert-schedule-weekly-friday",
-  "ai-tasks-alert-schedule-weekly-saturday",
+  "smartwindow-tasks-details-schedule-weekly-sunday",
+  "smartwindow-tasks-details-schedule-weekly-monday",
+  "smartwindow-tasks-details-schedule-weekly-tuesday",
+  "smartwindow-tasks-details-schedule-weekly-wednesday",
+  "smartwindow-tasks-details-schedule-weekly-thursday",
+  "smartwindow-tasks-details-schedule-weekly-friday",
+  "smartwindow-tasks-details-schedule-weekly-saturday",
 ]);
 
 /**
@@ -215,9 +216,9 @@ export const MonitorUIUtils = {
       if (!skipConfirmation) {
         // Localize the prompt strings
         const [title, message, deleteButton] = await localization.formatValues([
-          { id: "ai-tasks-alert-delete-confirmation-title" },
-          { id: "ai-tasks-alert-delete-confirmation-message" },
-          { id: "ai-tasks-alert-delete-confirm-button" },
+          { id: "smartwindow-tasks-delete-dialog-title" },
+          { id: "smartwindow-tasks-delete-dialog-message" },
+          { id: "smartwindow-tasks-delete-dialog-confirm-button" },
         ]);
 
         // Set up the button flags for the prompt

@@ -14,12 +14,12 @@ export default {
   },
   parameters: {
     fluent: `
-ai-tasks-group-monitors-active = Monitors · Active
-ai-tasks-group-monitors-paused = Monitors · Paused
-ai-tasks-group-count-of-limit = { $count } of { $limit }
-ai-tasks-group-count = { $count }
-ai-tasks-group-show-more = Show { $count } more
-ai-tasks-group-show-less = Show less
+smartwindow-tasks-page-group-active = Active
+smartwindow-tasks-page-group-paused = Paused
+smartwindow-tasks-page-group-count-of-limit = { $count } of { $limit }
+smartwindow-tasks-page-group-count = { $count }
+smartwindow-tasks-page-group-show-more = Show { $count } more
+smartwindow-tasks-page-group-show-less = Show less
     `,
   },
 };
@@ -39,8 +39,8 @@ const Template = ({ headingL10nId, countL10nId, itemCount, limit }) => html`
 
 export const Active = Template.bind({});
 Active.args = {
-  headingL10nId: "ai-tasks-group-monitors-active",
-  countL10nId: "ai-tasks-group-count-of-limit",
+  headingL10nId: "smartwindow-tasks-page-group-active",
+  countL10nId: "smartwindow-tasks-page-group-count-of-limit",
   itemCount: 3,
   limit: 15,
 };
@@ -53,7 +53,7 @@ ActiveWithShowMore.args = {
 
 export const Paused = Template.bind({});
 Paused.args = {
-  headingL10nId: "ai-tasks-group-monitors-paused",
-  countL10nId: "ai-tasks-group-count",
+  headingL10nId: "smartwindow-tasks-page-group-paused",
+  countL10nId: "smartwindow-tasks-page-group-count",
   itemCount: 2,
 };

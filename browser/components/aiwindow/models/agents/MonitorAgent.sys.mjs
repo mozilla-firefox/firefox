@@ -40,9 +40,9 @@ export {
 // Notification body shown for each auto-expiry reason.
 const EXPIRY_BODY_IDS = Object.freeze({
   [MONITOR_EXPIRY_REASONS.NO_MATCH]:
-    "ai-tasks-monitor-expired-notification-body-no-match",
+    "smartwindow-tasks-notification-expired-no-match-body",
   [MONITOR_EXPIRY_REASONS.MAX_AGE]:
-    "ai-tasks-monitor-expired-notification-body-max-age",
+    "smartwindow-tasks-notification-expired-max-age-body",
 });
 
 const lazy = XPCOMUtils.declareLazy({
@@ -58,7 +58,7 @@ const lazy = XPCOMUtils.declareLazy({
     }),
   l10n: () =>
     new Localization(
-      ["preview/aiWindow.ftl", "toolkit/branding/brandings.ftl"],
+      ["browser/aiWindow.ftl", "toolkit/branding/brandings.ftl"],
       true
     ),
 });
@@ -1006,7 +1006,7 @@ export const MonitorAgent = {
       actions: [
         {
           action: NOTIFICATION_ACTIONS.RESUME,
-          titleId: "ai-tasks-monitor-expired-notification-resume",
+          titleId: "smartwindow-tasks-notification-resume",
         },
       ],
       onClick: action => {
@@ -1066,7 +1066,7 @@ export const MonitorAgent = {
     const executionSeq = monitor.runCount;
     const shown = this._showMonitorAlert(monitor, {
       text: entry.resultExplanation,
-      textId: "ai-tasks-monitor-notification-body",
+      textId: "smartwindow-tasks-notification-match-body",
       textArgs: { pageCount: monitor.watchUrls.length },
       ...this._runNotificationActions(
         monitor,
@@ -1122,7 +1122,7 @@ export const MonitorAgent = {
     // localized copy rather than anything the run produced.
     const executionSeq = monitor.runCount;
     const shown = this._showMonitorAlert(monitor, {
-      textId: "ai-tasks-monitor-error-notification-body",
+      textId: "smartwindow-tasks-notification-error-body",
       ...this._runNotificationActions(
         monitor,
         NOTIFICATION_TYPES.RUN_FAILED,
@@ -1170,11 +1170,11 @@ export const MonitorAgent = {
       actions: [
         {
           action: NOTIFICATION_ACTIONS.SNOOZE,
-          titleId: "ai-tasks-monitor-notification-snooze",
+          titleId: "smartwindow-tasks-notification-snooze",
         },
         {
           action: NOTIFICATION_ACTIONS.DISMISS,
-          titleId: "ai-tasks-monitor-notification-dismiss",
+          titleId: "smartwindow-tasks-notification-dismiss",
         },
       ],
       onClick: action => {
@@ -1211,11 +1211,14 @@ export const MonitorAgent = {
    */
   _notifyMonitorCreated(monitor) {
     const executionSeq = monitor.runCount;
+    const extraCount = monitor.watchUrls.length - 1;
     const shown = this._showMonitorAlert(monitor, {
-      textId: "ai-tasks-monitor-created-notification-body",
+      textId: extraCount
+        ? "smartwindow-tasks-notification-created-body"
+        : "smartwindow-tasks-notification-created-single-body",
       textArgs: {
         site: URL.parse(monitor.watchUrls[0])?.hostname ?? "",
-        extraCount: monitor.watchUrls.length - 1,
+        extraCount,
       },
       onClick: action => {
         if (!action) {
@@ -1265,7 +1268,7 @@ export const MonitorAgent = {
     try {
       const [titleFallback, body, ...actionTitles] = lazy.l10n.formatValuesSync(
         [
-          "ai-tasks-monitor-notification-title",
+          "smartwindow-tasks-notification-match-title",
           { id: textId, args: textArgs },
           ...actions.map(({ titleId }) => titleId),
         ]

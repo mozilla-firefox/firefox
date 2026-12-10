@@ -133,24 +133,24 @@ export class MonitorsDisplay extends MozLitElement {
       <div class="monitors-section">
         ${this.monitors.length
           ? html`
-              <p data-l10n-id="ai-task-page-description"></p>
+              <p data-l10n-id="smartwindow-tasks-page-description"></p>
 
               ${this.groupTemplate(
-                "ai-tasks-group-monitors-active",
-                "ai-tasks-group-count-of-limit",
+                "smartwindow-tasks-page-group-active",
+                "smartwindow-tasks-page-group-count-of-limit",
                 activeMonitors,
                 { limit: this.activeLimit }
               )}
               ${this.groupTemplate(
-                "ai-tasks-group-monitors-paused",
-                "ai-tasks-group-count",
+                "smartwindow-tasks-page-group-paused",
+                "smartwindow-tasks-page-group-count",
                 pausedMonitors
               )}
             `
           : html` <section class="no-monitors-wrapper">
               <div class="no-monitors-container">
-                <h2 data-l10n-id="ai-task-page-no-alerts-title"></h2>
-                <p data-l10n-id="ai-task-page-no-alerts"></p>
+                <h2 data-l10n-id="smartwindow-tasks-page-empty-title"></h2>
+                <p data-l10n-id="smartwindow-tasks-page-empty-description"></p>
               </div>
             </section>`}
       </div>

@@ -434,7 +434,7 @@ class ToolbarButtons {
     }
     lazy.CustomizableUI.createWidget({
       id: MONITOR_WIDGET_ID,
-      l10nId: "smartwindow-monitor-button",
+      l10nId: "smartwindow-tasks-button",
       defaultArea: lazy.CustomizableUI.AREA_NAVBAR,
       removable: true,
       showInPrivateBrowsing: false,

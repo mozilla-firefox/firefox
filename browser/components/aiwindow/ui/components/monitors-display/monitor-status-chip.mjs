@@ -6,8 +6,8 @@ import { html, nothing } from "chrome://global/content/vendor/lit.all.mjs";
 import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 
 const STATUS_L10N_IDS = {
-  watching: "ai-tasks-alert-status-watching",
-  paused: "ai-tasks-alert-status-paused",
+  watching: "smartwindow-tasks-status-active",
+  paused: "smartwindow-tasks-status-paused",
 };
 
 /**

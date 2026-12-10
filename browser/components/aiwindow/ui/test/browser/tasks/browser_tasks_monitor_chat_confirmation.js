@@ -18,7 +18,7 @@ describe("Watch task confirmation in chat", () => {
     const { l10nId, l10nArgs, text } = await readConfirmation(chat);
     Assert.equal(
       l10nId,
-      "smartwindow-agent-monitor-watching-daily",
+      "smartwindow-tasks-chat-watching-daily",
       "A daily task gets the daily confirmation"
     );
     Assert.equal(
@@ -48,7 +48,7 @@ describe("Watch task confirmation in chat", () => {
     const { l10nId, l10nArgs, text } = await readConfirmation(chat);
     Assert.equal(
       l10nId,
-      "smartwindow-agent-monitor-watching-weekly",
+      "smartwindow-tasks-chat-watching-weekly",
       "A weekly task gets the weekly confirmation"
     );
     Assert.equal(

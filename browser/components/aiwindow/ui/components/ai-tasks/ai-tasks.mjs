@@ -45,13 +45,13 @@ const MONITOR_ACTIONS = {
 };
 
 const WEEKDAYS = [
-  { value: 0, ftlId: "ai-tasks-alert-weekday-sunday" },
-  { value: 1, ftlId: "ai-tasks-alert-weekday-monday" },
-  { value: 2, ftlId: "ai-tasks-alert-weekday-tuesday" },
-  { value: 3, ftlId: "ai-tasks-alert-weekday-wednesday" },
-  { value: 4, ftlId: "ai-tasks-alert-weekday-thursday" },
-  { value: 5, ftlId: "ai-tasks-alert-weekday-friday" },
-  { value: 6, ftlId: "ai-tasks-alert-weekday-saturday" },
+  { value: 0, ftlId: "smartwindow-tasks-form-weekday-sunday" },
+  { value: 1, ftlId: "smartwindow-tasks-form-weekday-monday" },
+  { value: 2, ftlId: "smartwindow-tasks-form-weekday-tuesday" },
+  { value: 3, ftlId: "smartwindow-tasks-form-weekday-wednesday" },
+  { value: 4, ftlId: "smartwindow-tasks-form-weekday-thursday" },
+  { value: 5, ftlId: "smartwindow-tasks-form-weekday-friday" },
+  { value: 6, ftlId: "smartwindow-tasks-form-weekday-saturday" },
 ];
 
 /**
@@ -538,10 +538,10 @@ export class AITasks extends MozLitElement {
               <div class="unavailable-container">
                 <h2
                   data-l10n-id=${this._constants.isBlocked
-                    ? "ai-tasks-blocked-title"
-                    : "ai-tasks-no-monitors-title"}
+                    ? "smartwindow-tasks-page-blocked-title"
+                    : "smartwindow-tasks-page-unavailable-title"}
                 ></h2>
-                <p data-l10n-id="ai-tasks-no-monitors-message">
+                <p data-l10n-id="smartwindow-tasks-page-unavailable-message">
                   <a
                     href=${this._constants.smartWindowSupportUrl}
                     data-l10n-name="smart-window-link"
@@ -556,14 +556,14 @@ export class AITasks extends MozLitElement {
               <div class="header">
                 <div class="title-container">
                   <monitor-icon></monitor-icon>
-                  <h2 data-l10n-id="ai-tasks-page-title"></h2>
+                  <h2 data-l10n-id="smartwindow-tasks-page-title"></h2>
                 </div>
 
                 <moz-button
                   iconSrc="chrome://global/skin/icons/plus.svg"
                   type="primary"
                   class="add-task-button"
-                  data-l10n-id="ai-tasks-add-alert-button"
+                  data-l10n-id="smartwindow-tasks-page-create-button"
                   ?disabled=${this.isMaxMonitorsReached}
                   @click=${() => this.openDialog()}
                 ></moz-button>

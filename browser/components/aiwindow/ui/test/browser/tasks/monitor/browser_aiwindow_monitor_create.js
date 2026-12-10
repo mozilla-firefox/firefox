@@ -113,7 +113,7 @@ describe("Monitor creation on the Tasks page", () => {
         const pageInput = cardShadow.querySelector("moz-input-url");
         const cancelButton = cardShadow.querySelector("#cancel-create-button");
         const startButton = cardShadow.querySelector(
-          'moz-button[data-l10n-id="ai-tasks-alert-create-button"]'
+          'moz-button[data-l10n-id="smartwindow-tasks-form-create-button"]'
         );
 
         Assert.ok(nameInput, "Name input exists");
@@ -183,7 +183,7 @@ describe("Monitor creation on the Tasks page", () => {
         const pageInput = cardShadow.querySelector("moz-input-url");
         const addPageButton = cardShadow.querySelector(".add-page-btn");
         const startButton = cardShadow.querySelector(
-          'moz-button[data-l10n-id="ai-tasks-alert-create-button"]'
+          'moz-button[data-l10n-id="smartwindow-tasks-form-create-button"]'
         );
 
         const errorIds = () =>
@@ -203,9 +203,9 @@ describe("Monitor creation on the Tasks page", () => {
         Assert.deepEqual(
           errorIds(),
           [
-            "ai-tasks-alert-error-condition-required",
-            "ai-tasks-alert-error-name-required",
-            "ai-tasks-alert-error-no-pages",
+            "smartwindow-tasks-form-error-condition-required",
+            "smartwindow-tasks-form-error-name-required",
+            "smartwindow-tasks-form-error-no-pages",
           ],
           "Submitting empty surfaces name, condition and pages errors"
         );
@@ -216,7 +216,7 @@ describe("Monitor creation on the Tasks page", () => {
         await cardJS.updateComplete;
         Assert.ok(
           !cardShadow.querySelector(
-            "[data-l10n-id='ai-tasks-alert-error-name-required']"
+            "[data-l10n-id='smartwindow-tasks-form-error-name-required']"
           ),
           "Name error clears once a name is entered"
         );
@@ -225,7 +225,7 @@ describe("Monitor creation on the Tasks page", () => {
         await cardJS.updateComplete;
         Assert.ok(
           !cardShadow.querySelector(
-            "[data-l10n-id='ai-tasks-alert-error-condition-required']"
+            "[data-l10n-id='smartwindow-tasks-form-error-condition-required']"
           ),
           "Condition error clears once a description is entered"
         );
@@ -348,7 +348,7 @@ describe("Monitor creation on the Tasks page", () => {
             const alertTextarea = cardShadow.querySelector("moz-textarea");
             const pageInput = cardShadow.querySelector("moz-input-url");
             const startButton = cardShadow.querySelector(
-              'moz-button[data-l10n-id="ai-tasks-alert-create-button"]'
+              'moz-button[data-l10n-id="smartwindow-tasks-form-create-button"]'
             );
 
             // Fill in the form

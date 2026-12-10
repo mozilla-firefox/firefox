@@ -425,7 +425,7 @@ describe("action log in the chat content", () => {
         id: "msg-l10n",
         content: {
           body: "",
-          l10nId: "smartwindow-agent-monitor-limit-reached",
+          l10nId: "smartwindow-tasks-chat-limit-reached",
           l10nArgs: { count: 3 },
         },
       }),

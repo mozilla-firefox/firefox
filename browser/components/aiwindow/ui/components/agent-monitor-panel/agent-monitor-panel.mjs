@@ -144,7 +144,7 @@ export class AgentMonitorPanel extends MozLitElement {
     if (lastRun.status === "error") {
       return html`<span
         class="monitor-row-result could-not-check"
-        data-l10n-id="smartwindow-monitor-panel-result-could-not-check"
+        data-l10n-id="smartwindow-tasks-panel-result-could-not-check"
       ></span>`;
     }
     if (lastRun.conditionMet) {
@@ -152,12 +152,12 @@ export class AgentMonitorPanel extends MozLitElement {
         ${isNewMatch
           ? html`<span class="monitor-row-match-dot" aria-hidden="true"></span>`
           : nothing}
-        <span data-l10n-id="smartwindow-monitor-panel-result-match"></span>
+        <span data-l10n-id="smartwindow-tasks-panel-result-match"></span>
       </span>`;
     }
     return html`<span
       class="monitor-row-result no-match"
-      data-l10n-id="smartwindow-monitor-panel-result-no-match"
+      data-l10n-id="smartwindow-tasks-panel-result-no-match"
     ></span>`;
   }
 
@@ -216,12 +216,12 @@ export class AgentMonitorPanel extends MozLitElement {
         ${this.monitors.length
           ? html`
               ${this.#renderSection(
-                "smartwindow-monitor-panel-new-matches",
+                "smartwindow-tasks-panel-new-matches",
                 newMatches,
                 true
               )}
               ${this.#renderSection(
-                "smartwindow-monitor-panel-watching",
+                "smartwindow-tasks-panel-recent",
                 recent,
                 false
               )}
@@ -230,16 +230,16 @@ export class AgentMonitorPanel extends MozLitElement {
               <div class="monitor-empty-kit" aria-hidden="true"></div>
               <h2
                 class="monitor-empty-title"
-                data-l10n-id="smartwindow-monitor-panel-empty-title"
+                data-l10n-id="smartwindow-tasks-panel-empty-title"
               ></h2>
               <span
                 class="monitor-empty-description"
-                data-l10n-id="smartwindow-monitor-panel-empty-description"
+                data-l10n-id="smartwindow-tasks-panel-empty-description"
               ></span>
               <moz-button
                 class="monitor-empty-watch"
                 type="primary"
-                data-l10n-id="smartwindow-monitor-panel-empty-watch"
+                data-l10n-id="smartwindow-tasks-panel-empty-watch"
                 data-l10n-attrs="label"
                 @click=${() =>
                   this.#dispatch("agent-monitor-panel:create-task", {})}
@@ -268,15 +268,15 @@ export class AgentMonitorPanel extends MozLitElement {
           class="monitor-footer-row"
           aria-disabled=${atLimit ? "true" : nothing}
           data-l10n-id=${atLimit
-            ? "smartwindow-monitor-panel-create-at-limit"
-            : "smartwindow-monitor-panel-create"}
+            ? "smartwindow-tasks-panel-create-at-limit"
+            : "smartwindow-tasks-panel-create"}
           @click=${() => this.#onCreateClick(atLimit)}
         ></button>
         <button
           type="button"
           class="monitor-footer-row"
           @click=${() => this.#dispatch("agent-monitor-panel:manage-tasks", {})}
-          data-l10n-id="smartwindow-monitor-panel-manage"
+          data-l10n-id="smartwindow-tasks-panel-manage"
         ></button>
       </div>
     `;

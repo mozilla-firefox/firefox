@@ -258,12 +258,12 @@ add_task(function test_getScheduleL10n() {
       time: "08:30",
       weekday: "1",
     }).id,
-    "ai-tasks-alert-schedule-weekly-monday",
+    "smartwindow-tasks-details-schedule-weekly-monday",
     "A weekly schedule uses its weekday's string"
   );
   Assert.equal(
     MonitorUIUtils.getScheduleL10n({ frequency: "daily", time: "08:30" }).id,
-    "ai-tasks-alert-schedule-daily-at",
+    "smartwindow-tasks-details-schedule-daily",
     "A daily schedule uses the daily string"
   );
 });

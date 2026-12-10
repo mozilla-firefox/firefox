@@ -124,7 +124,7 @@ describe("Agent monitor card in a Smart Window chat", () => {
             true
           );
           const startButton = card.shadowRoot.querySelector(
-            'moz-button[data-l10n-id="ai-tasks-alert-create-button"]'
+            'moz-button[data-l10n-id="smartwindow-tasks-form-create-button"]'
           );
           Assert.ok(startButton, "Create alert button exists");
 
@@ -273,7 +273,7 @@ describe("Agent monitor card in a Smart Window chat", () => {
       it("dispatches an update-watch update when an edit is saved", async () => {
         const detail = await getDisplayCardActionDetail(
           aichatBrowser,
-          'moz-button[data-l10n-id="ai-tasks-alert-save-button"]',
+          'moz-button[data-l10n-id="smartwindow-tasks-form-save-button"]',
           {
             edit: true,
           }
@@ -300,7 +300,7 @@ describe("Agent monitor card in a Smart Window chat", () => {
       it("dispatches a delete-watch update when Delete is pressed", async () => {
         const detail = await getDisplayCardActionDetail(
           aichatBrowser,
-          'moz-button[data-l10n-id="ai-tasks-alert-delete-button"]'
+          'moz-button[data-l10n-id="smartwindow-tasks-delete-button"]'
         );
 
         Assert.ok(detail, "ToolUIUpdate fires on delete");
@@ -319,7 +319,7 @@ describe("Agent monitor card in a Smart Window chat", () => {
       it("dispatches a pause-watch update when Pause is pressed", async () => {
         const detail = await getDisplayCardActionDetail(
           aichatBrowser,
-          'moz-button[data-l10n-id="ai-tasks-alert-pause-button"]'
+          'moz-button[data-l10n-id="smartwindow-tasks-pause-button"]'
         );
 
         Assert.ok(detail, "ToolUIUpdate fires on pause");
@@ -338,7 +338,7 @@ describe("Agent monitor card in a Smart Window chat", () => {
       it("dispatches a check-watch update when Check now is pressed", async () => {
         const detail = await getDisplayCardActionDetail(
           aichatBrowser,
-          'moz-button[data-l10n-id="ai-tasks-alert-check-now-button"]',
+          'moz-button[data-l10n-id="smartwindow-tasks-check-now-button"]',
           {}
         );
 
@@ -500,7 +500,7 @@ describe("Agent monitor card in a Smart Window chat", () => {
       );
       Assert.lessOrEqual(
         Math.round(corrected.bottom),
-        viewportHeight,
+        Math.round(viewportHeight),
         "Moving the list down keeps it inside the viewport"
       );
     });
@@ -566,7 +566,7 @@ function getDisplayCardActionDetail(
           },
           () =>
             card.shadowRoot?.querySelector(
-              'moz-button[data-l10n-id="ai-tasks-alert-save-button"]'
+              'moz-button[data-l10n-id="smartwindow-tasks-form-save-button"]'
             )
         );
       }

@@ -33,8 +33,8 @@ const TASKS_PAGE_URL = "about:smartwindowtasks";
 
 // The header names whichever view is showing.
 const VIEW_TITLE_L10N_IDS = {
-  list: "smartwindow-monitor-panel-title",
-  create: "smartwindow-monitor-panel-create-title",
+  list: "smartwindow-tasks-panel-title",
+  create: "smartwindow-tasks-panel-create-title",
 };
 
 /**

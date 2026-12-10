@@ -35,13 +35,14 @@
   display: flex;
   gap: var(--space-small);
   flex: 1;
-  min-width: 0;
+  min-width: 50%;
 }
 
 .monitor-card-head-right {
   display: flex;
   gap: var(--space-small);
   align-items: center;
+  min-width: 0;
 }
 
 .spacer {
@@ -275,14 +276,15 @@ moz-input-text::part(label),
 }
 
 .last-result {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xsmall);
+  display: inline-block;
   font-size: var(--font-size-small);
   padding: var(--space-xxsmall) var(--space-small);
   border-radius: var(--border-radius-circle);
   white-space: nowrap;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--text-color-deemphasized);
 
   &.match {
@@ -422,8 +424,6 @@ hr.rule {
 .task-header {
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--text-color-deemphasized);
   margin-block-end: var(--space-small);
 }
