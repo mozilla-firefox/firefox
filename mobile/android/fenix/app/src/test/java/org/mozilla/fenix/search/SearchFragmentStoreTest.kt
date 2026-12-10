@@ -1051,6 +1051,7 @@ class SearchFragmentStoreTest {
             every { settings.showNonSponsoredSuggestions } returns true
             every { settings.trendingSearchSuggestionsEnabled } returns true
             every { settings.shouldShowRecentSearchSuggestions } returns true
+            every { settings.shouldShowShortcutSuggestions } returns true
             every { settings.isSearchOptimizationEnabled } returns true
             every { settings.shouldShowSearchOptimizationCards } returns true
             every { settings.shouldShowSearchOptimizationStockCard } returns true
@@ -1085,6 +1086,7 @@ class SearchFragmentStoreTest {
             assertFalse(store.state.showFlightsSuggestions)
             assertFalse(store.state.showTrendingSearches)
             assertTrue(store.state.showRecentSearches)
+            assertTrue(store.state.showShortcutsSuggestions)
         }
 
     @Test

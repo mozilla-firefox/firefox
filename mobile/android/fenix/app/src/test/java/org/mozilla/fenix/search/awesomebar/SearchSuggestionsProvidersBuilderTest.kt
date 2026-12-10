@@ -24,6 +24,7 @@ import mozilla.components.feature.awesomebar.provider.SearchTermSuggestionsProvi
 import mozilla.components.feature.awesomebar.provider.SessionSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.SportsOnlineSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.StocksOnlineSuggestionProvider
+import mozilla.components.feature.awesomebar.provider.TopSitesSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.TrendingSearchProvider
 import mozilla.components.feature.fxsuggest.FxSuggestSuggestionProvider
 import mozilla.components.feature.syncedtabs.SyncedTabsStorageSuggestionProvider
@@ -1520,6 +1521,26 @@ class SearchSuggestionsProvidersBuilderTest {
     }
 
     @Test
+    fun `GIVEN should show shortcuts suggestions WHEN configuring providers THEN add the top sites suggestion provider`() {
+        every { components.settings } returns mockk(relaxed = true)
+        val state = getSearchProviderState(showShortcutsSuggestions = true)
+
+        val result = builder.getProvidersToAdd(state)
+
+        assertEquals(1, result.filterIsInstance<TopSitesSuggestionProvider>().size)
+    }
+
+    @Test
+    fun `GIVEN should not show shortcuts suggestions WHEN configuring providers THEN don't add the top sites suggestion provider`() {
+        every { components.settings } returns mockk(relaxed = true)
+        val state = getSearchProviderState(showShortcutsSuggestions = false)
+
+        val result = builder.getProvidersToAdd(state)
+
+        assertEquals(0, result.filterIsInstance<TopSitesSuggestionProvider>().size)
+    }
+
+    @Test
     fun `GIVEN should show recent searches WHEN configuring providers THEN add the recent search suggestions provider`() {
         val settings: Settings = mockk(relaxed = true)
         every { components.settings } returns settings
@@ -1662,6 +1683,7 @@ private fun getSearchProviderState(
     showFlightsSuggestions: Boolean = true,
     showTrendingSearches: Boolean = true,
     showRecentSearches: Boolean = true,
+    showShortcutsSuggestions: Boolean = true,
 ) =
     SearchProviderState(
         showSearchTermHistory = showSearchTermHistory,
@@ -1681,5 +1703,6 @@ private fun getSearchProviderState(
         showFlightsSuggestions = showFlightsSuggestions,
         showTrendingSearches = showTrendingSearches,
         showRecentSearches = showRecentSearches,
+        showShortcutsSuggestions = showShortcutsSuggestions,
         searchEngineSource = searchEngineSource,
     )
