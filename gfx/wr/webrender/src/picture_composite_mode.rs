@@ -975,10 +975,14 @@ fn map_svgfe_subregions(
 
 /// The clipped, unclipped and source local rects of a surface for
 /// `composite_mode`, given the region of it that is needed, `local_clip_rect`.
+/// `local_prim_coverage_rect` is the visible part of the picture primitive that
+/// draws this surface, in the surface's local space. An SVG filter graph only
+/// produces the part of its output that lands in it.
 fn surface_local_rects(
     composite_mode: &PictureCompositeMode,
     surface: &SurfaceInfo,
     local_clip_rect: PictureRect,
+    local_prim_coverage_rect: Option<PictureRect>,
 ) -> Option<(PictureRect, PictureRect, PictureRect)> {
     Some(match composite_mode {
         PictureCompositeMode::SVGFEGraph(ref filters, _) => {
@@ -992,9 +996,16 @@ fn surface_local_rects(
 
             let prim_subregion = get_coverage_target_svgfe(filters, surface.clipped_local_rect.cast_unit());
 
+            let svgfe_clip_rect = match local_prim_coverage_rect {
+                Some(rect) => rect
+                    .intersection(&local_clip_rect)
+                    .unwrap_or(PictureRect::zero()),
+                None => local_clip_rect,
+            };
+
             let visible_subregion: LayoutRect =
                 prim_subregion.cast_unit()
-                .intersection(&local_clip_rect)
+                .intersection(&svgfe_clip_rect)
                 .unwrap_or(PictureRect::zero())
                 .cast_unit();
 
@@ -1107,6 +1118,7 @@ pub fn get_surface_rects(
     spatial_tree: &SpatialTree,
     max_surface_size: f32,
     force_scissor_rect: bool,
+    prim_coverage_rect: Option<PictureRect>,
 ) -> Option<SurfaceAllocInfo> {
     let parent_surface = &surfaces[parent_surface_index.0];
 
@@ -1123,6 +1135,9 @@ pub fn get_surface_rects(
         .unmap(&parent_clipping_rect)
         .unwrap_or(PictureRect::max_rect())
         .cast_unit();
+
+    let local_prim_coverage_rect = prim_coverage_rect
+        .and_then(|rect| local_to_parent.unmap(&rect));
 
     // Without a bound on what can be visible (e.g. under perspective), keep
     // deciding from the dirty region rather than from the whole surface.
@@ -1149,14 +1164,14 @@ pub fn get_surface_rects(
     }
 
     let (clipped_local, unclipped_local, source_local) =
-        surface_local_rects(composite_mode, surface, local_clip_rect)?;
+        surface_local_rects(composite_mode, surface, local_clip_rect, local_prim_coverage_rect)?;
 
     // The scale a surface too large for `max_surface_size` is reduced to must
     // not depend on the part of it being drawn, which follows the dirty region:
     // a partial repaint would otherwise draw at a different scale than the rest
     // of the surface. Decide it from the part that can be visible instead.
     let (stable_clipped_local, stable_source_local) =
-        surface_local_rects(composite_mode, surface, local_culling_rect)
+        surface_local_rects(composite_mode, surface, local_culling_rect, local_prim_coverage_rect)
             .map_or((clipped_local, source_local), |(clipped, _, source)| (clipped, source));
 
     let mut clipped = surface.map_to_device_rect(&clipped_local.cast_unit());
