@@ -11,6 +11,7 @@ import os
 import pathlib
 import re
 import sys
+import time
 
 import mozcrash
 import mozinfo
@@ -18,6 +19,7 @@ import mozprocess
 from mozfile import load_source
 from mozlog import commandline
 from mozrunner.utils import get_stack_fixer_function
+from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
 from suites import get_gtest_suites, suite_filters
 
 HERE = os.path.abspath(os.path.dirname(__file__))
@@ -161,7 +163,14 @@ class GTests:
         if combine_suites:
             result = run_test_process("gtest", env)
         else:
+            start = time.monotonic()
             suites = get_gtest_suites(args, cwd, env)
+            SystemResourceMonitor.forward_marker(
+                "gtest",
+                start,
+                time.monotonic(),
+                {"type": "Text", "text": "list suites"},
+            )
             # Some suites have side-effects like emitting PERFHERDER_DATA, so
             # don't short-circuit on the first failure.
             results = [
