@@ -1861,8 +1861,9 @@ object is invoked.
 
 The complete list of valid deprecation tags is maintained in
 [nsDeprecatedOperationList.inc](https://searchfox.org/firefox-main/source/dom/base/nsDeprecatedOperationList.inc).
-Each new tag requires that a localized string be defined, containing the
-deprecation message to display.
+Each new tag requires that a Fluent message be defined in
+[deprecations.ftl](https://searchfox.org/firefox-main/source/dom/locales/en-US/dom/deprecations.ftl),
+containing the deprecation message to display.
 
 ### `[CrossOriginReadable]`
 

@@ -506,21 +506,17 @@ def parse_use_counters():
     operation_list_path = os.path.join(
         buildconfig.topsrcdir, "dom", "base", "nsDeprecatedOperationList.inc"
     )
-    operation_regex = re.compile("^DEPRECATED_OPERATION\\(([^)]+)\\)")
+    operation_regex = re.compile(r"^DEPRECATED_OPERATION\(\s*(\w+)", re.MULTILINE)
     ops_page = []
     ops_doc = []
     with open(operation_list_path) as f:
-        for line in f:
-            match = operation_regex.search(line)
-            if not match:
-                # No macro, probably whitespace or comment.
-                continue
-
-            op = match.group(1)
-            op_name = to_snake_case(op)
-            enum_name = f"eUseCounter_{op}"
-            ops_page.append((enum_name, op_name, f"Whether a page used {op}."))
-            ops_doc.append((enum_name, op_name, f"Whether a document used {op}."))
+        operation_list = f.read()
+    for match in operation_regex.finditer(operation_list):
+        op = match.group(1)
+        op_name = to_snake_case(op)
+        enum_name = f"eUseCounter_{op}"
+        ops_page.append((enum_name, op_name, f"Whether a page used {op}."))
+        ops_doc.append((enum_name, op_name, f"Whether a document used {op}."))
 
     import sys
 

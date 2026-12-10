@@ -1449,9 +1449,8 @@ class nsContentUtils {
 
   /**
    * Queue a deprecation report for a deprecated operation, to be delivered
-   * through the Reporting API. The localized warning message for the operation
-   * is looked up in Fluent if it has been migrated, or in the DOM properties
-   * file otherwise.
+   * through the Reporting API, with the localized warning message for the
+   * operation. Nothing is reported if the operation has no warning message.
    *   @param aGlobal The global object the report is associated with. It is
    *          also used to decide whether to localize the message in en-US.
    *   @param aURI URI to attribute the report to. If it uses the data scheme,
@@ -1628,12 +1627,10 @@ class nsContentUtils {
       const Document* aDocument, nsAString& aResult);
 
   /**
-   * If the warning for aOperation has been migrated to Fluent, sets its message
-   * identifier (in FluentResourceFile::DOM_DEPRECATIONS) and arguments, and
-   * returns true. aParams are the positional parameters passed to
-   * Document::WarnOnceAbout. This is transitional: once all deprecation
-   * warnings are migrated, the identifiers should move to
-   * nsDeprecatedOperationList.inc.
+   * If aOperation has a warning message, sets its identifier (in
+   * FluentResourceFile::DOM_DEPRECATIONS) and arguments, as defined in
+   * nsDeprecatedOperationList.inc, and returns true. aParams are the positional
+   * parameters passed to Document::WarnOnceAbout.
    */
   static bool GetDeprecationFluentMessage(
       mozilla::dom::DeprecatedOperations aOperation,

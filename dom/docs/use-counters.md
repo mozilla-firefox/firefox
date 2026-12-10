@@ -54,8 +54,12 @@ Then run `./mach gen-use-counter-metrics` and build as normal.
 Use counters for deprecated DOM operations are declared in
 {searchfox}`nsDeprecatedOperationList.inc <dom/base/nsDeprecatedOperationList.inc>`.
 To add a use counter for a deprecated DOM operation, you'll add an invocation of the
-`DEPRECATED_OPERATION(DeprecationReference)` macro.
-The provided parameter must have the same value of the deprecation note added to the *IDL* file.
+`DEPRECATED_OPERATION(DeprecationReference, l10nId, url)` macro.
+The first parameter must have the same value of the deprecation note added to the *IDL* file.
+`l10nId` is the identifier of the warning message, defined in
+{searchfox}`deprecations.ftl <dom/locales/en-US/dom/deprecations.ftl>`, and `url` is an
+optional URL (or `nullptr`) passed to the message as `$url`. If the warning is reported
+with parameters, list the names of the corresponding Fluent variables after `url`.
 
 See [bug 1860635](https://bugzilla.mozilla.org/show_bug.cgi?id=1860635) for a sample
 deprecated operation.

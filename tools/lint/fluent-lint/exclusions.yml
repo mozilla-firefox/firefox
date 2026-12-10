@@ -219,7 +219,9 @@ TE02:
     messages: []
     files: []
 TE03:
-    messages: []
+    messages:
+        # dom/deprecations.ftl
+        - dom-deprecated-mathml-math-variant
     files: []
 TE04:
     messages: []

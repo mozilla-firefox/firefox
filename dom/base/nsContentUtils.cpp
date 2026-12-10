@@ -6128,44 +6128,36 @@ nsresult nsContentUtils::ReportToConsoleByWindowID(
 
 namespace {
 
-#define DEPRECATED_OPERATION(_op) #_op,
+#define DEPRECATED_OPERATION(_op, ...) #_op,
 static const char* kDeprecatedOperations[] = {
 #include "nsDeprecatedOperationList.inc"
     nullptr};
 #undef DEPRECATED_OPERATION
 
-}  // anonymous namespace
-
-// Deprecated operations whose warning has been migrated to Fluent, in
-// FluentResourceFile::DOM_DEPRECATIONS.
+#define DEPRECATED_OPERATION(_op, _l10nId, _url, ...) \
+  {DeprecatedOperations::e##_op, _l10nId, _url, {__VA_ARGS__}},
 static constexpr FluentWarningMessage<DeprecatedOperations>
     kDeprecationFluentMessages[] = {
-        {DeprecatedOperations::eUseOfCaptureEvents,
-         "dom-deprecated-capture-events",
-         "https://developer.mozilla.org/docs/Web/API/EventTarget/"
-         "addEventListener",
-         {}},
-        {DeprecatedOperations::eUseOfReleaseEvents,
-         "dom-deprecated-release-events",
-         "https://developer.mozilla.org/docs/Web/API/EventTarget/"
-         "removeEventListener",
-         {}},
-        {DeprecatedOperations::eIDBObjectStoreMozGetAll,
-         "dom-deprecated-idb-object-store-moz-get-all",
-         nullptr,
-         {}},
-        {DeprecatedOperations::eMathML_DeprecatedMoExplicitAccent,
-         "dom-deprecated-mathml-mo-explicit-accent",
-         nullptr,
-         {"attribute", "element"}},
+#include "nsDeprecatedOperationList.inc"
 };
+#undef DEPRECATED_OPERATION
+
+static_assert(std::size(kDeprecationFluentMessages) ==
+              size_t(DeprecatedOperations::eDeprecatedOperationCount));
+
+}  // anonymous namespace
 
 /* static */
 bool nsContentUtils::GetDeprecationFluentMessage(
     DeprecatedOperations aOperation, const nsTArray<nsString>& aParams,
     nsACString& aL10nId, nsTArray<intl::FluentArg>& aArgs) {
-  return GetFluentWarningMessage(kDeprecationFluentMessages, aOperation,
-                                 aParams, aL10nId, aArgs);
+  const FluentWarningMessage<DeprecatedOperations>& message =
+      kDeprecationFluentMessages[static_cast<size_t>(aOperation)];
+  if (!message.mL10nId) {
+    return false;
+  }
+  GetFluentWarningMessage(message, aParams, aL10nId, aArgs);
+  return true;
 }
 
 /* static */
@@ -6186,22 +6178,13 @@ void nsContentUtils::ReportDeprecation(
 
   // XXX do we really want the localized string for deprecation report?
   nsAutoString msg;
-  nsresult rv;
   nsAutoCString l10nId;
   AutoTArray<intl::FluentArg, 2> l10nArgs;
-  if (GetDeprecationFluentMessage(aOperation, aParams, l10nId, l10nArgs)) {
-    rv = FormatMaybeLocalizedFluentString(FluentResourceFile::DOM_DEPRECATIONS,
-                                          l10nId, l10nArgs, aGlobal, msg);
-  } else {
-    nsAutoCString key;
-    key.AssignLiteral(operation, strlen(operation));
-    key.AppendLiteral("Warning");
-    rv = FormatLocalizedString(
-        ShouldResistFingerprinting(aGlobal, RFPTarget::JSLocale)
-            ? PropertiesFile::DOM_PROPERTIES_en_US
-            : PropertiesFile::DOM_PROPERTIES,
-        key.get(), aParams, msg);
+  if (!GetDeprecationFluentMessage(aOperation, aParams, l10nId, l10nArgs)) {
+    return;
   }
+  nsresult rv = FormatMaybeLocalizedFluentString(
+      FluentResourceFile::DOM_DEPRECATIONS, l10nId, l10nArgs, aGlobal, msg);
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return;
   }

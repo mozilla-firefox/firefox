@@ -19,8 +19,7 @@ namespace mozilla::dom {
 
 /**
  * Describes the Fluent message for a warning in one of the warning lists
- * (deprecated operations, document warnings) that has been migrated from
- * dom.properties. Tables of these are looked up with GetFluentWarningMessage.
+ * (deprecated operations, document warnings).
  */
 template <typename Warning>
 struct FluentWarningMessage {
@@ -33,6 +32,30 @@ struct FluentWarningMessage {
 };
 
 /**
+ * Sets the message identifier and arguments of aMessage, converting the
+ * positional aParams to named arguments.
+ */
+template <typename Warning>
+void GetFluentWarningMessage(const FluentWarningMessage<Warning>& aMessage,
+                             const nsTArray<nsString>& aParams,
+                             nsACString& aL10nId,
+                             nsTArray<intl::FluentArg>& aArgs) {
+  aL10nId.AssignASCII(aMessage.mL10nId);
+  if (aMessage.mUrl) {
+    aArgs.EmplaceBack("url"_ns, nsDependentCString(aMessage.mUrl));
+  }
+  size_t argCount = 0;
+  while (argCount < std::size(aMessage.mArgNames) &&
+         aMessage.mArgNames[argCount]) {
+    ++argCount;
+  }
+  MOZ_ASSERT(argCount == aParams.Length(), "Unexpected number of parameters");
+  for (size_t i = 0; i < std::min(argCount, size_t(aParams.Length())); ++i) {
+    aArgs.EmplaceBack(nsDependentCString(aMessage.mArgNames[i]), aParams[i]);
+  }
+}
+
+/**
  * Looks up aWarning in aMessages. If found, sets its message identifier and
  * arguments, converting the positional aParams to named arguments, and returns
  * true.
@@ -43,23 +66,10 @@ bool GetFluentWarningMessage(
     const nsTArray<nsString>& aParams, nsACString& aL10nId,
     nsTArray<intl::FluentArg>& aArgs) {
   for (const FluentWarningMessage<Warning>& message : aMessages) {
-    if (message.mWarning != aWarning) {
-      continue;
+    if (message.mWarning == aWarning) {
+      GetFluentWarningMessage(message, aParams, aL10nId, aArgs);
+      return true;
     }
-    aL10nId.AssignASCII(message.mL10nId);
-    if (message.mUrl) {
-      aArgs.EmplaceBack("url"_ns, nsDependentCString(message.mUrl));
-    }
-    size_t argCount = 0;
-    while (argCount < std::size(message.mArgNames) &&
-           message.mArgNames[argCount]) {
-      ++argCount;
-    }
-    MOZ_ASSERT(argCount == aParams.Length(), "Unexpected number of parameters");
-    for (size_t i = 0; i < std::min(argCount, size_t(aParams.Length())); ++i) {
-      aArgs.EmplaceBack(nsDependentCString(message.mArgNames[i]), aParams[i]);
-    }
-    return true;
   }
   return false;
 }

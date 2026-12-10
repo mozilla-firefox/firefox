@@ -15081,12 +15081,6 @@ ContentList* Document::ImageMapList() {
   return mImageMaps;
 }
 
-#define DEPRECATED_OPERATION(_op) #_op "Warning",
-static const char* kDeprecationWarnings[] = {
-#include "nsDeprecatedOperationList.inc"
-    nullptr};
-#undef DEPRECATED_OPERATION
-
 #define DOCUMENT_WARNING(_op) #_op "Warning",
 static const char* kDocumentWarnings[] = {
 #include "nsDocumentWarningList.inc"
@@ -15095,8 +15089,8 @@ static const char* kDocumentWarnings[] = {
 
 static UseCounter OperationToUseCounter(DeprecatedOperations aOperation) {
   switch (aOperation) {
-#define DEPRECATED_OPERATION(_op)    \
-  case DeprecatedOperations::e##_op: \
+#define DEPRECATED_OPERATION(_op, ...) \
+  case DeprecatedOperations::e##_op:   \
     return eUseCounter_##_op;
 #include "nsDeprecatedOperationList.inc"
 #undef DEPRECATED_OPERATION
@@ -15124,17 +15118,13 @@ void Document::WarnOnceAbout(
       asError ? nsIScriptError::errorFlag : nsIScriptError::warningFlag;
   nsAutoCString l10nId;
   AutoTArray<intl::FluentArg, 2> l10nArgs;
-  if (nsContentUtils::GetDeprecationFluentMessage(aOperation, aParams, l10nId,
-                                                  l10nArgs)) {
-    nsContentUtils::ReportToConsole(flags, "DOM Core"_ns, this,
-                                    FluentResourceFile::DOM_DEPRECATIONS,
-                                    l10nId, l10nArgs, aLocation);
+  if (!nsContentUtils::GetDeprecationFluentMessage(aOperation, aParams, l10nId,
+                                                   l10nArgs)) {
     return;
   }
-  nsContentUtils::ReportToConsole(
-      flags, "DOM Core"_ns, this, PropertiesFile::DOM_PROPERTIES,
-      kDeprecationWarnings[static_cast<size_t>(aOperation)], aParams,
-      aLocation);
+  nsContentUtils::ReportToConsole(flags, "DOM Core"_ns, this,
+                                  FluentResourceFile::DOM_DEPRECATIONS, l10nId,
+                                  l10nArgs, aLocation);
 }
 
 void Document::WarnOnceAndReportAbout(

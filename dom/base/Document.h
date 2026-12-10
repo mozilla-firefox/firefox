@@ -369,7 +369,7 @@ class ResizeObserver;
 class ResizeObserverController;
 class PostMessageEvent;
 
-#define DEPRECATED_OPERATION(_op) e##_op,
+#define DEPRECATED_OPERATION(_op, ...) e##_op,
 enum class DeprecatedOperations : uint16_t {
 #include "nsDeprecatedOperationList.inc"
   eDeprecatedOperationCount
