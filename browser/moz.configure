@@ -118,6 +118,23 @@ def nsis_installer_defines(
 set_config("NSIS_INSTALLER_DEFINES", nsis_installer_defines)
 
 
+# Without a compile environment the toolchain copies of these aren't found:
+# artifact builds of sanitizer builds get them from the downloaded package.
+@depends(llvm_symbolizer, asan | tsan, artifact_builds, target)
+def packaged_llvm_symbolizer(llvm_symbolizer, sanitizer, artifact_builds, target):
+    if artifact_builds and sanitizer:
+        return "llvm-symbolizer.exe" if target.kernel == "WINNT" else "llvm-symbolizer"
+    return llvm_symbolizer
+
+
+@depends(clang_rt_asan_lib_path, asan, artifact_builds, target)
+def packaged_clang_rt_asan_lib(clang_rt_asan_lib_path, asan, artifact_builds, target):
+    if artifact_builds and asan and target.kernel == "WINNT":
+        cpu = {"x86": "i386"}.get(target.cpu, target.cpu)
+        return f"clang_rt.asan_dynamic-{cpu}.dll"
+    return clang_rt_asan_lib_path
+
+
 @depends(
     moz_app_name,
     moz_app_displayname,
@@ -138,8 +155,8 @@ set_config("NSIS_INSTALLER_DEFINES", nsis_installer_defines)
     notification_server_flag,
     push_notification_helper_flag,
     nsis,
-    llvm_symbolizer,
-    clang_rt_asan_lib_path,
+    packaged_llvm_symbolizer,
+    packaged_clang_rt_asan_lib,
     moz_no_debug_rtl,
     win32_redist_dir,
     msvc_c_runtime_dll,

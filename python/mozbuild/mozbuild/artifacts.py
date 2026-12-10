@@ -745,6 +745,7 @@ class LinuxArtifactJob(ArtifactJob):
         "{product}/plugin-container",
         "{product}/updater",
         "{product}/gfxtest",
+        "{product}/llvm-symbolizer",
         "{product}/**/*.so",
         # Preserve signatures when present.
         "{product}/**/*.sig",
@@ -846,6 +847,7 @@ class MacArtifactJob(ArtifactJob):
                 "{product}",
                 "{product}-bin",
                 "*.dylib",
+                "llvm-symbolizer",
                 "nmhproxy",
                 "pingsender",
                 "plugin-container.app/Contents/MacOS/plugin-container",
