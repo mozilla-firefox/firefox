@@ -16,7 +16,7 @@ let l10n;
 const kMaxLabels = 5;
 
 function validateRelatedOrigins(origins, callerOrigin) {
-  const labelsSeen = [];
+  const labelsSeen = new Set();
 
   for (const originItem of origins) {
     let url;
@@ -44,7 +44,7 @@ function validateRelatedOrigins(origins, callerOrigin) {
       continue;
     }
 
-    if (labelsSeen.length >= kMaxLabels && !labelsSeen.includes(label)) {
+    if (labelsSeen.size >= kMaxLabels && !labelsSeen.has(label)) {
       continue;
     }
 
@@ -52,8 +52,8 @@ function validateRelatedOrigins(origins, callerOrigin) {
       return true;
     }
 
-    if (labelsSeen.length < kMaxLabels) {
-      labelsSeen.push(label);
+    if (labelsSeen.size < kMaxLabels) {
+      labelsSeen.add(label);
     }
   }
 
