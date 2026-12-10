@@ -1060,7 +1060,12 @@ class ScriptMixin(PlatformMixin):
             int: -1 on error
             None: on success
         """
+        with resource_marker("copytree", f"{src} to {dest}"):
+            return self._copytree(src, dest, overwrite, log_level, error_level)
 
+    def _copytree(
+        self, src, dest, overwrite="no_overwrite", log_level=INFO, error_level=ERROR
+    ):
         self.info(f"copying tree: {src} to {dest}")
         try:
             if overwrite == "clobber" or not os.path.exists(dest):
@@ -1074,12 +1079,12 @@ class ScriptMixin(PlatformMixin):
                     if not os.path.exists(abs_dest_f):
                         if os.path.isdir(abs_src_f):
                             self.mkdir_p(abs_dest_f)
-                            self.copytree(abs_src_f, abs_dest_f, overwrite="clobber")
+                            self._copytree(abs_src_f, abs_dest_f, overwrite="clobber")
                         else:
                             shutil.copy2(abs_src_f, abs_dest_f)
                     elif overwrite == "no_overwrite":  # destination path exists
                         if os.path.isdir(abs_src_f) and os.path.isdir(abs_dest_f):
-                            self.copytree(
+                            self._copytree(
                                 abs_src_f, abs_dest_f, overwrite="no_overwrite"
                             )
                         else:
@@ -1093,7 +1098,7 @@ class ScriptMixin(PlatformMixin):
 
                         if os.path.isdir(abs_src_f):
                             self.mkdir_p(abs_dest_f)
-                            self.copytree(
+                            self._copytree(
                                 abs_src_f, abs_dest_f, overwrite="overwrite_if_exists"
                             )
                         else:

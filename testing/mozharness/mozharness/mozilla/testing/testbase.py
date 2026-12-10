@@ -19,6 +19,7 @@ from mozharness.base.python import (
     VirtualenvMixin,
     virtualenv_config_options,
 )
+from mozharness.base.script import resource_marker
 from mozharness.lib.python.authentication import get_credentials
 from mozharness.mozilla.automation import TBPL_WARNING, AutomationMixin
 from mozharness.mozilla.structuredlog import StructuredOutputParser
@@ -703,9 +704,10 @@ Did you run with --create-virtualenv? Is mozinstall in virtualenv_modules?"""
             cmd.append("--no-verify")
         cmd.extend([installer_path, "--destination", target_dir])
         # TODO we'll need some error checking here
-        return self.get_output_from_command(
-            cmd, halt_on_failure=True, fatal_exit_code=3
-        )
+        with resource_marker("install", installer_path):
+            return self.get_output_from_command(
+                cmd, halt_on_failure=True, fatal_exit_code=3
+            )
 
     def install(self):
         self.binary_path = self.install_app(app=self.config.get("application"))
