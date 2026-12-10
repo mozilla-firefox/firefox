@@ -34,6 +34,41 @@ XPCOMUtils.defineLazyPreferenceGetter(
   5000
 );
 
+// The files in sessionstore-backups that hold a full session state: the
+// recovery, recoveryBackup, cleanBackup and upgradeBackup files of
+// SessionFile.Paths.
+const SESSION_FILE_NAMES = [
+  "recovery.jsonlz4",
+  "recovery.baklz4",
+  "previous.jsonlz4",
+];
+const UPGRADE_BACKUP_PREFIX = "upgrade.jsonlz4-";
+
+/**
+ * Removes sessionStorage from closed tabs, whose tab state is nested under
+ * `state`.
+ *
+ * @param {object[]} [closedTabs]
+ */
+function removeClosedTabsStorage(closedTabs) {
+  closedTabs?.forEach(closedTab => delete closedTab.state?.storage);
+}
+
+/**
+ * Removes sessionStorage from every tab of a window state, including its
+ * closed tabs and the tabs of its saved and closed tab groups. A closed
+ * window keeps its tab groups in `groups` as saved tab groups, tabs included.
+ *
+ * @param {object} win
+ */
+function removeWindowStorage(win) {
+  win.tabs?.forEach(tab => delete tab.storage);
+  removeClosedTabsStorage(win._closedTabs);
+  for (let groups of [win.groups, win.closedGroups]) {
+    groups?.forEach(group => removeClosedTabsStorage(group.tabs));
+  }
+}
+
 /**
  * Class representing Session store related files within a user profile.
  */
@@ -56,12 +91,42 @@ export class SessionStoreBackupResource extends BackupResource {
     return false;
   }
 
-  get #sessionStore() {
-    return this._sessionStore || lazy.SessionStore;
+  /**
+   * A deep copy of the current session state. Always use this to avoid mutating
+   * real session state.
+   *
+   * @type {object}
+   */
+  get #sessionStoreState() {
+    let sessionStore = this._sessionStore || lazy.SessionStore;
+    return structuredClone(sessionStore.getCurrentState(true));
   }
 
-  get filteredSessionStoreState() {
-    let sessionStoreState = this.#sessionStore.getCurrentState(true);
+  /**
+   * Removes, in place, the data that must not end up in a backup from a
+   * session state: cookies, sessionStorage and private windows. Only ever
+   * called on a copy - #sessionStoreState or a state read from a file.
+   *
+   * @param {object} sessionStoreState
+   * @returns {object}
+   */
+  filterSessionStoreState(sessionStoreState) {
+    // SessionStore holds back the previous session in deferredInitialState
+    // when it only restores part of it at startup, like pinned tabs, or when
+    // the first window is private. Write it as the session, like SessionSaver
+    // does.
+    if (sessionStoreState.deferredInitialState) {
+      sessionStoreState.windows =
+        sessionStoreState.deferredInitialState.windows || [];
+      delete sessionStoreState.deferredInitialState;
+    }
+
+    // A previous session that the user can still restore is a full session
+    // state of its own.
+    if (sessionStoreState.lastSessionState) {
+      this.filterSessionStoreState(sessionStoreState.lastSessionState);
+    }
+
     // Preserving session cookies in a backup used on a different machine
     // may break behavior for websites. So we leave them out of the backup.
     sessionStoreState.cookies = [];
@@ -72,22 +137,12 @@ export class SessionStoreBackupResource extends BackupResource {
       sessionStoreState.windows = sessionStoreState.windows.filter(
         w => !w?.isPrivate
       );
-      sessionStoreState.windows.forEach(win => {
-        if (win.tabs) {
-          win.tabs.forEach(tab => delete tab.storage);
-        }
-        if (win._closedTabs) {
-          win._closedTabs.forEach(closedTab => delete closedTab.state.storage);
-        }
-      });
+      sessionStoreState.windows.forEach(removeWindowStorage);
     }
-    if (sessionStoreState.savedGroups) {
-      sessionStoreState.savedGroups.forEach(group => {
-        if (group.tabs) {
-          group.tabs.forEach(tab => delete tab.state.storage);
-        }
-      });
-    }
+    sessionStoreState._closedWindows?.forEach(removeWindowStorage);
+    sessionStoreState.savedGroups?.forEach(group =>
+      removeClosedTabsStorage(group.tabs)
+    );
 
     return sessionStoreState;
   }
@@ -120,12 +175,40 @@ export class SessionStoreBackupResource extends BackupResource {
 
     let sessionStorePath = PathUtils.join(stagingPath, "sessionstore.jsonlz4");
 
-    await IOUtils.writeJSON(sessionStorePath, this.filteredSessionStoreState, {
-      compress: true,
-    });
-    await BackupResource.copyFiles(profilePath, stagingPath, [
-      "sessionstore-backups",
-    ]);
+    await IOUtils.writeJSON(
+      sessionStorePath,
+      this.filterSessionStoreState(this.#sessionStoreState),
+      {
+        compress: true,
+      }
+    );
+    let backupsSrc = PathUtils.join(profilePath, "sessionstore-backups");
+    if (await IOUtils.exists(backupsSrc)) {
+      let backupsDest = PathUtils.join(stagingPath, "sessionstore-backups");
+      await IOUtils.makeDirectory(backupsDest);
+      for (let path of await IOUtils.getChildren(backupsSrc)) {
+        let name = PathUtils.filename(path);
+        if (
+          !SESSION_FILE_NAMES.includes(name) &&
+          !name.startsWith(UPGRADE_BACKUP_PREFIX)
+        ) {
+          continue;
+        }
+
+        // These files hold session cookies and sessionStorage, so they are
+        // filtered before being written to the staging folder.
+        try {
+          let state = await IOUtils.readJSON(path, { decompress: true });
+          await IOUtils.writeJSON(
+            PathUtils.join(backupsDest, name),
+            this.filterSessionStoreState(state),
+            { compress: true }
+          );
+        } catch (e) {
+          lazy.logConsole.error(`Failed to filter ${name}, skipping it.`, e);
+        }
+      }
+    }
 
     return null;
   }
@@ -142,9 +225,8 @@ export class SessionStoreBackupResource extends BackupResource {
   async measure(profilePath = PathUtils.profileDir) {
     // Get the current state of the session store JSON and
     // measure it's uncompressed size.
-    let sessionStoreJson = this.#sessionStore.getCurrentState(true);
     let sessionStoreSize = new TextEncoder().encode(
-      JSON.stringify(sessionStoreJson)
+      JSON.stringify(this.#sessionStoreState)
     ).byteLength;
     let sessionStoreNearestTenKb = bytesToFuzzyKilobytes(sessionStoreSize);
 

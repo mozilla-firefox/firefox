@@ -58,6 +58,35 @@ const mockSessionStore = {
               },
             },
           ],
+          groups: [
+            {
+              id: "saved-in-window",
+              tabs: [
+                {
+                  state: {
+                    groupTabData: "hi I am a tab of a saved group",
+                    storage: {
+                      message: "I don't get serialized!",
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+          closedGroups: [
+            {
+              id: "closed-in-window",
+              tabs: [
+                {
+                  state: {
+                    storage: {
+                      message: "I don't get serialized either!",
+                    },
+                  },
+                },
+              ],
+            },
+          ],
         },
         {
           tabs: [
@@ -141,8 +170,43 @@ add_setup(() => {
   // let's use the SessionStoreBackupResource's filtering
   sessionStoreBackupResource = new SessionStoreBackupResource(mockSessionStore);
 
-  filteredMockSessionData =
-    sessionStoreBackupResource.filteredSessionStoreState;
+  filteredMockSessionData = sessionStoreBackupResource.filterSessionStoreState(
+    mockSessionStore.getCurrentState(true)
+  );
+});
+
+/**
+ * Test that backing up never modifies the state handed out by SessionStore,
+ * only a copy of it.
+ */
+add_task(async function test_backup_does_not_modify_session_store_state() {
+  let liveState = mockSessionStore.getCurrentState(true);
+  let expected = structuredClone(liveState);
+  let resource = new SessionStoreBackupResource({
+    getCurrentState: () => liveState,
+  });
+
+  let sourcePath = await IOUtils.createUniqueDirectory(
+    PathUtils.tempDir,
+    "SessionStoreBackupResource-src"
+  );
+  let stagingPath = await IOUtils.createUniqueDirectory(
+    PathUtils.tempDir,
+    "SessionStoreBackupResource-stage"
+  );
+  await resource.backup(stagingPath, sourcePath, false /* isEncrypted */);
+  Assert.deepEqual(liveState, expected, "the backup left the state untouched");
+  let staged = await IOUtils.readJSON(
+    PathUtils.join(stagingPath, "sessionstore.jsonlz4"),
+    { decompress: true }
+  );
+  Assert.deepEqual(staged, filteredMockSessionData, "the backup is filtered");
+
+  await resource.measure(sourcePath);
+  Assert.deepEqual(liveState, expected, "measuring left the state untouched");
+
+  await maybeRemovePath(stagingPath);
+  await maybeRemovePath(sourcePath);
 });
 
 /**
@@ -181,9 +245,19 @@ add_task(async function test_backups_have_correct_window_state() {
     "does not contain win 0 tab storage"
   );
   Assert.equal(
-    filteredMockSessionData.windows[0]._closedTabs[0].storage,
+    filteredMockSessionData.windows[0]._closedTabs[0].state.storage,
     undefined,
     "does not contain win 0 closed tab storage"
+  );
+  Assert.equal(
+    filteredMockSessionData.windows[0].groups[0].tabs[0].state.storage,
+    undefined,
+    "does not contain win 0 saved group tab storage"
+  );
+  Assert.equal(
+    filteredMockSessionData.windows[0].closedGroups[0].tabs[0].state.storage,
+    undefined,
+    "does not contain win 0 closed group tab storage"
   );
   Assert.equal(
     filteredMockSessionData.savedGroups.length,
