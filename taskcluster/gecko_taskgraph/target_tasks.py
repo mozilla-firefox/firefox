@@ -290,10 +290,9 @@ def accept_raptor_android_build(platform):
         return False
     if "shippable" not in platform:
         return False
-    if "p6" in platform and "aarch64" in platform:
-        return True
-    if "s24" in platform and "aarch64" in platform:
-        return True
+    # Bug 2096592 - p6 and s24 are disabled until their Python is upgraded.
+    if "p6" in platform or "s24" in platform:
+        return False
     if "a55" in platform and "aarch64" in platform:
         return True
     return False

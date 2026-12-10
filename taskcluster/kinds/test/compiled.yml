@@ -119,7 +119,8 @@ jittest:
             1proc:
                 by-test-platform:
                     android-hw-.*-aarch64(-qr)?/debug: ['mozilla-central', 'release']
-                    android-hw-.*-arm7(-qr)?/debug: ['mozilla-central', 'release']
+                    # Disabled for bug 2096592.
+                    android-hw-p6.*: []
                     default: built-projects
             default: []
     chunks:
@@ -160,7 +161,8 @@ jittest-all:
     run-on-projects:
         by-variant:
             inc-origin-init: []
-            default: ['mozilla-central', 'release']
+            # Disabled for bug 2096592.
+            default: []
     chunks:
         by-test-platform:
             android-.*/opt: 3

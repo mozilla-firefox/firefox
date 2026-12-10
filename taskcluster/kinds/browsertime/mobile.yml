@@ -395,17 +395,19 @@ browsertime-benchmark-speedometer3-mobile:
             fenix:
                 by-test-platform:
                     android-hw-a55.*nightlyasrelease.*: [trunk-only]
-                    android-hw-p6.*nightlyasrelease.*: [mozilla-central]
-                    android-hw-s24.*nightlyasrelease.*: [mozilla-central]
+                    # Bug 2096592 - p6 and s24 are disabled.
+                    android-hw-p6.*nightlyasrelease.*: []
+                    android-hw-s24.*nightlyasrelease.*: []
                     android-hw-a55.*shippable.*: [trunk-only]
-                    android-hw-p6.*shippable.*: [mozilla-central]
-                    android-hw-s24.*shippable.*: [mozilla-central]
+                    android-hw-p6.*shippable.*: []
+                    android-hw-s24.*shippable.*: []
                     android-em-14-arm64.*shippable.*: [autoland]
                     default: []
             chrome-m:
                 by-test-platform:
-                    android-hw-p6.*shippable.*: [mozilla-central]
-                    android-hw-s24.*shippable.*: [mozilla-central]
+                    # Bug 2096592 - p6 and s24 are disabled.
+                    android-hw-p6.*shippable.*: []
+                    android-hw-s24.*shippable.*: []
                     android-em-14-arm64.*shippable.*: []
                     default: []
             default: []
