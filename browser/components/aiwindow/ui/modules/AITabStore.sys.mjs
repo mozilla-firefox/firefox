@@ -55,8 +55,6 @@ import {
 
 // How far #mintSlug will count before giving up on a readable slug.
 const MAX_SLUG_SUFFIX = 50;
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * @param {Date} date
@@ -413,9 +411,7 @@ class AITabStore extends SQLiteStoreBase {
    */
   async #mintSlug(base) {
     const dated = `${base}_${formatLocalDate(new Date())}`;
-    // The slug is the host of the page's ai: origin, and UUID-shaped hosts
-    // are reserved for AI tasks.
-    const candidates = UUID_REGEX.test(base) ? [dated] : [base, dated];
+    const candidates = [base, dated];
     for (let suffix = 1; suffix <= MAX_SLUG_SUFFIX; suffix++) {
       candidates.push(`${dated}_${suffix}`);
     }

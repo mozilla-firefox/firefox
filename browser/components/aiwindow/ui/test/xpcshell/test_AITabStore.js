@@ -174,21 +174,6 @@ add_task(async function test_minted_slugs_keep_counting() {
   }
 });
 
-add_task(async function test_uuid_shaped_slugs_are_not_minted() {
-  // UUID-shaped ai: hosts are reserved for AI tasks, whatever their case.
-  for (const uuid of [
-    "14b87955-c9a2-48b9-8efb-32fc8d029dc8",
-    "24B87955-C9A2-48B9-8EFB-32FC8D029DC8",
-  ]) {
-    const page = await AITabStore.create({
-      convId: `conv-uuid-${uuid}`,
-      slug: uuid,
-      title: uuid,
-    });
-    Assert.equal(page.slug, `${uuid}_${todaySlugDate()}`, uuid);
-  }
-});
-
 add_task(async function test_create_inserts_first_version() {
   const created = await AITabStore.create({
     convId: "conv-create",

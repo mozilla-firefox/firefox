@@ -9,8 +9,6 @@ support-files = [
 
 ["browser_aitab_context_urls.js"]
 
-["browser_aitab_converter.js"]
-
 ["browser_aitab_creation_notification.js"]
 
 ["browser_aitab_heading_font.js"]

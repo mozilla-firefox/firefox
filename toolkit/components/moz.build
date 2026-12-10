@@ -16,7 +16,6 @@ DIRS += [
     "aboutcheckerboard",
     "aboutmemory",
     "aboutprocesses",
-    "ai",
     "alerts",
     "antitracking",
     "apppicker",
