@@ -662,6 +662,8 @@ exports.AnimationsActor = class AnimationsActor extends Actor {
     this.targetActor.on("navigate", this.onNavigate);
   }
 
+  #observingViewTransition = false;
+
   destroy() {
     super.destroy();
     this.targetActor.off("will-navigate", this.onWillNavigate);
@@ -704,6 +706,7 @@ exports.AnimationsActor = class AnimationsActor extends Actor {
     if (viewTransitionNode) {
       rawNode = viewTransitionNode;
     }
+    this.#observingViewTransition = !!viewTransitionNode;
 
     const animations = rawNode.getAnimations({ subtree: true });
 
@@ -735,10 +738,17 @@ exports.AnimationsActor = class AnimationsActor extends Actor {
     // stopAnimationsUpdates is called.
     this.stopAnimationsUpdates();
     this.observer = new win.MutationObserver(this.onAnimationMutation);
-    this.observer.observe(rawNode, {
-      animations: true,
-      subtree: true,
-    });
+
+    this.observer.observe(
+      // Animations on view transition pseudo elements are reported on their
+      // originating element, so we have to observe the documentElement and filter out
+      // unrelated mutations in onAnimationMutation).
+      this.#observingViewTransition ? win.document.documentElement : rawNode,
+      {
+        animations: true,
+        subtree: true,
+      }
+    );
 
     return this.actors;
   }
@@ -864,6 +874,13 @@ exports.AnimationsActor = class AnimationsActor extends Actor {
    * @returns {boolean}
    */
   #shouldIgnoreAnimation(animation, win) {
+    if (
+      this.#observingViewTransition &&
+      !animation.effect?.pseudoElement?.startsWith("::view-transition")
+    ) {
+      return true;
+    }
+
     // We don't support scroll animation at the moment (see Bug 1350461)
     if (
       win.ScrollTimeline &&

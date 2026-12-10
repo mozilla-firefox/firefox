@@ -52,9 +52,45 @@ add_task(async function () {
 
   // we get all the view transition animations, even those on elements who are not children
   // of the currently selected node
+  const viewTransitionItems = TEST_DATA.filter(s =>
+    s.startsWith("::view-transition")
+  );
+  await checkAllAnimations(panel, viewTransitionItems);
+
+  info("Add JS-triggered animation on ::view-transition pseudo element");
+  await SpecialPowers.spawn(gBrowser.selectedBrowser, [], () => {
+    content.document.documentElement.animate(
+      {
+        translate: [`-100vw`, `0px`],
+      },
+      {
+        id: "js-vt-1",
+        duration: 2000,
+        easing: "ease-in",
+        pseudoElement: "::view-transition-group(my-vt)",
+      }
+    );
+    content.document.documentElement.animate(
+      {
+        translate: [`-100vw`, `0px`],
+      },
+      {
+        id: "js-vt-2",
+        duration: 2000,
+        easing: "linear",
+        pseudoElement: "::view-transition-group(root)",
+      }
+    );
+  });
+
+  info("Wait for the new animation to be displayed");
   await checkAllAnimations(
     panel,
-    TEST_DATA.filter(s => s.startsWith("::view-transition"))
+    [
+      "::view-transition-group(my-vt): js-vt-1",
+      "::view-transition-group(root): js-vt-2",
+      ...viewTransitionItems,
+    ].sort()
   );
 
   info(
