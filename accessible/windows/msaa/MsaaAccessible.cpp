@@ -967,13 +967,13 @@ class AccessibleEnumerator final : public IEnumVARIANT {
 
   // IEnumVARIANT
   STDMETHODIMP Next(unsigned long celt, VARIANT FAR* rgvar,
-                    unsigned long FAR* pceltFetched);
-  STDMETHODIMP Skip(unsigned long celt);
-  STDMETHODIMP Reset() {
+                    unsigned long FAR* pceltFetched) override;
+  STDMETHODIMP Skip(unsigned long celt) override;
+  STDMETHODIMP Reset() override {
     mCurIndex = 0;
     return S_OK;
   }
-  STDMETHODIMP Clone(IEnumVARIANT FAR * FAR * ppenum);
+  STDMETHODIMP Clone(IEnumVARIANT FAR * FAR * ppenum) override;
 
  private:
   nsTArray<RefPtr<MsaaAccessible>> mArray;

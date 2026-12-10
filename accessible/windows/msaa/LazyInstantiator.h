@@ -89,20 +89,22 @@ class LazyInstantiator final : public IAccessible,
                             void** aOutInterface) override;
 
   // IRawElementProviderSimple
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_ProviderOptions(
-      /* [retval][out] */ __RPC__out enum ProviderOptions* aProviderOptions);
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_ProviderOptions(
+      /* [retval][out] */ __RPC__out enum ProviderOptions* aProviderOptions)
+      override;
 
-  virtual HRESULT STDMETHODCALLTYPE GetPatternProvider(
+  HRESULT STDMETHODCALLTYPE GetPatternProvider(
       /* [in] */ PATTERNID aPatternId,
-      /* [retval][out] */ __RPC__deref_out_opt IUnknown** aPatternProvider);
+      /* [retval][out] */ __RPC__deref_out_opt IUnknown** aPatternProvider)
+      override;
 
-  virtual HRESULT STDMETHODCALLTYPE GetPropertyValue(
+  HRESULT STDMETHODCALLTYPE GetPropertyValue(
       /* [in] */ PROPERTYID aPropertyId,
-      /* [retval][out] */ __RPC__out VARIANT* aPropertyValue);
+      /* [retval][out] */ __RPC__out VARIANT* aPropertyValue) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_HostRawElementProvider(
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_HostRawElementProvider(
       /* [retval][out] */ __RPC__deref_out_opt IRawElementProviderSimple**
-          aRawElmProvider);
+          aRawElmProvider) override;
 
   /**
    * We cache the result of UIA detection because it could be expensive if a

@@ -28,76 +28,79 @@ class UiaTextRange : public ITextRangeProvider {
   DECL_IUNKNOWN
 
   // ITextRangeProvider
-  virtual HRESULT STDMETHODCALLTYPE Clone(
-      /* [retval][out] */ __RPC__deref_out_opt ITextRangeProvider** aRetVal);
+  HRESULT STDMETHODCALLTYPE Clone(
+      /* [retval][out] */ __RPC__deref_out_opt ITextRangeProvider** aRetVal)
+      override;
 
-  virtual HRESULT STDMETHODCALLTYPE Compare(
+  HRESULT STDMETHODCALLTYPE Compare(
       /* [in] */ __RPC__in_opt ITextRangeProvider* aRange,
-      /* [retval][out] */ __RPC__out BOOL* aRetVal);
+      /* [retval][out] */ __RPC__out BOOL* aRetVal) override;
 
-  virtual HRESULT STDMETHODCALLTYPE CompareEndpoints(
+  HRESULT STDMETHODCALLTYPE CompareEndpoints(
       /* [in] */ enum TextPatternRangeEndpoint aEndpoint,
       /* [in] */ __RPC__in_opt ITextRangeProvider* aTargetRange,
       /* [in] */ enum TextPatternRangeEndpoint aTargetEndpoint,
-      /* [retval][out] */ __RPC__out int* aRetVal);
+      /* [retval][out] */ __RPC__out int* aRetVal) override;
 
-  virtual HRESULT STDMETHODCALLTYPE ExpandToEnclosingUnit(
-      /* [in] */ enum TextUnit aUnit);
+  HRESULT STDMETHODCALLTYPE ExpandToEnclosingUnit(
+      /* [in] */ enum TextUnit aUnit) override;
 
-  virtual HRESULT STDMETHODCALLTYPE FindAttribute(
+  HRESULT STDMETHODCALLTYPE FindAttribute(
       /* [in] */ TEXTATTRIBUTEID aAttributeId,
       /* [in] */ VARIANT aVal,
       /* [in] */ BOOL aBackward,
-      /* [retval][out] */ __RPC__deref_out_opt ITextRangeProvider** aRetVal);
+      /* [retval][out] */ __RPC__deref_out_opt ITextRangeProvider** aRetVal)
+      override;
 
-  virtual HRESULT STDMETHODCALLTYPE FindText(
+  HRESULT STDMETHODCALLTYPE FindText(
       /* [in] */ __RPC__in BSTR aText,
       /* [in] */ BOOL aBackward,
       /* [in] */ BOOL aIgnoreCase,
-      /* [retval][out] */ __RPC__deref_out_opt ITextRangeProvider** aRetVal);
+      /* [retval][out] */ __RPC__deref_out_opt ITextRangeProvider** aRetVal)
+      override;
 
-  virtual HRESULT STDMETHODCALLTYPE GetAttributeValue(
+  HRESULT STDMETHODCALLTYPE GetAttributeValue(
       /* [in] */ TEXTATTRIBUTEID aAttributeId,
-      /* [retval][out] */ __RPC__out VARIANT* aRetVal);
+      /* [retval][out] */ __RPC__out VARIANT* aRetVal) override;
 
-  virtual HRESULT STDMETHODCALLTYPE GetBoundingRectangles(
-      /* [retval][out] */ __RPC__deref_out_opt SAFEARRAY** aRetVal);
+  HRESULT STDMETHODCALLTYPE GetBoundingRectangles(
+      /* [retval][out] */ __RPC__deref_out_opt SAFEARRAY** aRetVal) override;
 
-  virtual HRESULT STDMETHODCALLTYPE GetEnclosingElement(
+  HRESULT STDMETHODCALLTYPE GetEnclosingElement(
       /* [retval][out] */ __RPC__deref_out_opt IRawElementProviderSimple**
-          aRetVal);
+          aRetVal) override;
 
-  virtual HRESULT STDMETHODCALLTYPE GetText(
+  HRESULT STDMETHODCALLTYPE GetText(
       /* [in] */ int aMaxLength,
-      /* [retval][out] */ __RPC__deref_out_opt BSTR* aRetVal);
+      /* [retval][out] */ __RPC__deref_out_opt BSTR* aRetVal) override;
 
-  virtual HRESULT STDMETHODCALLTYPE Move(
+  HRESULT STDMETHODCALLTYPE Move(
       /* [in] */ enum TextUnit aUnit,
       /* [in] */ int aCount,
-      /* [retval][out] */ __RPC__out int* aRetVal);
+      /* [retval][out] */ __RPC__out int* aRetVal) override;
 
-  virtual HRESULT STDMETHODCALLTYPE MoveEndpointByUnit(
+  HRESULT STDMETHODCALLTYPE MoveEndpointByUnit(
       /* [in] */ enum TextPatternRangeEndpoint aEndpoint,
       /* [in] */ enum TextUnit aUnit,
       /* [in] */ int aCount,
-      /* [retval][out] */ __RPC__out int* aRetVal);
+      /* [retval][out] */ __RPC__out int* aRetVal) override;
 
-  virtual HRESULT STDMETHODCALLTYPE MoveEndpointByRange(
+  HRESULT STDMETHODCALLTYPE MoveEndpointByRange(
       /* [in] */ enum TextPatternRangeEndpoint aEndpoint,
       /* [in] */ __RPC__in_opt ITextRangeProvider* aTargetRange,
-      /* [in] */ enum TextPatternRangeEndpoint aTargetEndpoint);
+      /* [in] */ enum TextPatternRangeEndpoint aTargetEndpoint) override;
 
-  virtual HRESULT STDMETHODCALLTYPE Select(void);
+  HRESULT STDMETHODCALLTYPE Select(void) override;
 
-  virtual HRESULT STDMETHODCALLTYPE AddToSelection(void);
+  HRESULT STDMETHODCALLTYPE AddToSelection(void) override;
 
-  virtual HRESULT STDMETHODCALLTYPE RemoveFromSelection(void);
+  HRESULT STDMETHODCALLTYPE RemoveFromSelection(void) override;
 
-  virtual HRESULT STDMETHODCALLTYPE ScrollIntoView(
-      /* [in] */ BOOL aAlignToTop);
+  HRESULT STDMETHODCALLTYPE ScrollIntoView(
+      /* [in] */ BOOL aAlignToTop) override;
 
-  virtual HRESULT STDMETHODCALLTYPE GetChildren(
-      /* [retval][out] */ __RPC__deref_out_opt SAFEARRAY** aRetVal);
+  HRESULT STDMETHODCALLTYPE GetChildren(
+      /* [retval][out] */ __RPC__deref_out_opt SAFEARRAY** aRetVal) override;
 
  private:
   void SetRange(const TextLeafRange& aRange);

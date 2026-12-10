@@ -21,70 +21,80 @@ class sdnAccessible final : public ISimpleDOMNode {
   // IUnknown
   DECL_IUNKNOWN
 
-  virtual /* [id][propget] */ HRESULT STDMETHODCALLTYPE get_nodeInfo(
+  /* [id][propget] */ HRESULT STDMETHODCALLTYPE get_nodeInfo(
       /* [out] */ BSTR __RPC_FAR* aNodeName,
       /* [out] */ short __RPC_FAR* aNameSpaceID,
       /* [out] */ BSTR __RPC_FAR* aNodeValue,
       /* [out] */ unsigned int __RPC_FAR* aNumChildren,
       /* [out] */ unsigned int __RPC_FAR* aUniqueID,
-      /* [out][retval] */ unsigned short __RPC_FAR* aNodeType);
+      /* [out][retval] */ unsigned short __RPC_FAR* aNodeType) override;
 
-  virtual /* [id][propget] */ HRESULT STDMETHODCALLTYPE get_attributes(
+  /* [id][propget] */ HRESULT STDMETHODCALLTYPE get_attributes(
       /* [in] */ unsigned short aMaxAttribs,
       /* [length_is][size_is][out] */ BSTR __RPC_FAR* aAttribNames,
       /* [length_is][size_is][out] */ short __RPC_FAR* aNameSpaceIDs,
       /* [length_is][size_is][out] */ BSTR __RPC_FAR* aAttribValues,
-      /* [out][retval] */ unsigned short __RPC_FAR* aNumAttribs);
+      /* [out][retval] */ unsigned short __RPC_FAR* aNumAttribs) override;
 
-  virtual /* [id][propget] */ HRESULT STDMETHODCALLTYPE get_attributesForNames(
+  /* [id][propget] */ HRESULT STDMETHODCALLTYPE get_attributesForNames(
       /* [in] */ unsigned short aMaxAttribs,
       /* [length_is][size_is][in] */ BSTR __RPC_FAR* aAttribNames,
       /* [length_is][size_is][in] */ short __RPC_FAR* aNameSpaceID,
-      /* [length_is][size_is][retval] */ BSTR __RPC_FAR* aAttribValues);
+      /* [length_is][size_is][retval] */ BSTR __RPC_FAR* aAttribValues)
+      override;
 
-  virtual /* [id][propget] */ HRESULT STDMETHODCALLTYPE get_computedStyle(
+  /* [id][propget] */ HRESULT STDMETHODCALLTYPE get_computedStyle(
       /* [in] */ unsigned short aMaxStyleProperties,
       /* [in] */ boolean aUseAlternateView,
       /* [length_is][size_is][out] */ BSTR __RPC_FAR* aStyleProperties,
       /* [length_is][size_is][out] */ BSTR __RPC_FAR* aStyleValues,
-      /* [out][retval] */ unsigned short __RPC_FAR* aNumStyleProperties);
+      /* [out][retval] */ unsigned short __RPC_FAR* aNumStyleProperties)
+      override;
 
-  virtual /* [id][propget] */ HRESULT STDMETHODCALLTYPE
-  get_computedStyleForProperties(
+  /* [id][propget] */ HRESULT STDMETHODCALLTYPE get_computedStyleForProperties(
       /* [in] */ unsigned short aNumStyleProperties,
       /* [in] */ boolean aUseAlternateView,
       /* [length_is][size_is][in] */ BSTR __RPC_FAR* aStyleProperties,
-      /* [length_is][size_is][out][retval] */ BSTR __RPC_FAR* aStyleValues);
+      /* [length_is][size_is][out][retval] */ BSTR __RPC_FAR* aStyleValues)
+      override;
 
-  virtual HRESULT STDMETHODCALLTYPE scrollTo(/* [in] */ boolean aScrollTopLeft);
+  HRESULT STDMETHODCALLTYPE
+  scrollTo(/* [in] */ boolean aScrollTopLeft) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_parentNode(
-      /* [out][retval] */ ISimpleDOMNode __RPC_FAR * __RPC_FAR * aNode);
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_parentNode(
+      /* [out][retval] */ ISimpleDOMNode __RPC_FAR * __RPC_FAR *
+      aNode) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_firstChild(
-      /* [out][retval] */ ISimpleDOMNode __RPC_FAR * __RPC_FAR * aNode);
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_firstChild(
+      /* [out][retval] */ ISimpleDOMNode __RPC_FAR * __RPC_FAR *
+      aNode) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_lastChild(
-      /* [out][retval] */ ISimpleDOMNode __RPC_FAR * __RPC_FAR * aNode);
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_lastChild(
+      /* [out][retval] */ ISimpleDOMNode __RPC_FAR * __RPC_FAR *
+      aNode) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_previousSibling(
-      /* [out][retval] */ ISimpleDOMNode __RPC_FAR * __RPC_FAR * aNode);
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_previousSibling(
+      /* [out][retval] */ ISimpleDOMNode __RPC_FAR * __RPC_FAR *
+      aNode) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_nextSibling(
-      /* [out][retval] */ ISimpleDOMNode __RPC_FAR * __RPC_FAR * aNode);
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_nextSibling(
+      /* [out][retval] */ ISimpleDOMNode __RPC_FAR * __RPC_FAR *
+      aNode) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_childAt(
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_childAt(
       /* [in] */ unsigned aChildIndex,
-      /* [out][retval] */ ISimpleDOMNode __RPC_FAR * __RPC_FAR * aNode);
+      /* [out][retval] */ ISimpleDOMNode __RPC_FAR * __RPC_FAR *
+          aNode) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_innerHTML(
-      /* [out][retval] */ BSTR __RPC_FAR* aInnerHTML);
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_innerHTML(
+      /* [out][retval] */ BSTR __RPC_FAR* aInnerHTML) override;
 
-  virtual /* [local][propget] */ HRESULT STDMETHODCALLTYPE get_localInterface(
-      /* [retval][out] */ void __RPC_FAR * __RPC_FAR * aLocalInterface);
+  /* [local][propget] */ HRESULT STDMETHODCALLTYPE get_localInterface(
+      /* [retval][out] */ void __RPC_FAR * __RPC_FAR *
+      aLocalInterface) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_language(
-      /* [out][retval] */ BSTR __RPC_FAR* aLanguage);
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_language(
+      /* [out][retval] */ BSTR __RPC_FAR* aLanguage) override;
 
  private:
   RefPtr<MsaaAccessible> mMsaa;

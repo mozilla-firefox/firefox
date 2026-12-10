@@ -37,21 +37,21 @@ class ia2AccessibleHypertext : public ia2AccessibleText,
   FORWARD_IACCESSIBLETEXT(ia2AccessibleText)
 
   // IAccessibleHypertext
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_nHyperlinks(
-      /* [retval][out] */ long* hyperlinkCount);
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_nHyperlinks(
+      /* [retval][out] */ long* hyperlinkCount) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_hyperlink(
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_hyperlink(
       /* [in] */ long index,
-      /* [retval][out] */ IAccessibleHyperlink** hyperlink);
+      /* [retval][out] */ IAccessibleHyperlink** hyperlink) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_hyperlinkIndex(
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_hyperlinkIndex(
       /* [in] */ long charIndex,
-      /* [retval][out] */ long* hyperlinkIndex);
+      /* [retval][out] */ long* hyperlinkIndex) override;
 
   // IAccessibleHypertext2
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_hyperlinks(
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_hyperlinks(
       /* [out, size_is(,*nHyperlinks)] */ IAccessibleHyperlink*** hyperlinks,
-      /* [out, retval] */ long* nHyperlinks);
+      /* [out, retval] */ long* nHyperlinks) override;
 
  protected:
   using MsaaAccessible::MsaaAccessible;

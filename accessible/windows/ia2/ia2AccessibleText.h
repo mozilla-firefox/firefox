@@ -140,102 +140,105 @@ class ia2AccessibleText : public IAccessibleText {
 }  // namespace mozilla
 
 #define FORWARD_IACCESSIBLETEXT(Class)                                         \
-  virtual HRESULT STDMETHODCALLTYPE addSelection(long startOffset,             \
-                                                 long endOffset) {             \
+  HRESULT STDMETHODCALLTYPE addSelection(long startOffset, long endOffset)     \
+      override {                                                               \
     return Class::addSelection(startOffset, endOffset);                        \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE get_attributes(                            \
-      long offset, long* startOffset, long* endOffset, BSTR* textAttributes) { \
+  HRESULT STDMETHODCALLTYPE get_attributes(                                    \
+      long offset, long* startOffset, long* endOffset, BSTR* textAttributes)   \
+      override {                                                               \
     return Class::get_attributes(offset, startOffset, endOffset,               \
                                  textAttributes);                              \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE get_caretOffset(long* offset) {            \
+  HRESULT STDMETHODCALLTYPE get_caretOffset(long* offset) override {           \
     return Class::get_caretOffset(offset);                                     \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE get_characterExtents(                      \
+  HRESULT STDMETHODCALLTYPE get_characterExtents(                              \
       long offset, enum IA2CoordinateType coordType, long* x, long* y,         \
-      long* width, long* height) {                                             \
+      long* width, long* height) override {                                    \
     return Class::get_characterExtents(offset, coordType, x, y, width,         \
                                        height);                                \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE get_nSelections(long* nSelections) {       \
+  HRESULT STDMETHODCALLTYPE get_nSelections(long* nSelections) override {      \
     return Class::get_nSelections(nSelections);                                \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE get_offsetAtPoint(                         \
-      long x, long y, enum IA2CoordinateType coordType, long* offset) {        \
+  HRESULT STDMETHODCALLTYPE get_offsetAtPoint(                                 \
+      long x, long y, enum IA2CoordinateType coordType, long* offset)          \
+      override {                                                               \
     return Class::get_offsetAtPoint(x, y, coordType, offset);                  \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE get_selection(                             \
-      long selectionIndex, long* startOffset, long* endOffset) {               \
+  HRESULT STDMETHODCALLTYPE get_selection(                                     \
+      long selectionIndex, long* startOffset, long* endOffset) override {      \
     return Class::get_selection(selectionIndex, startOffset, endOffset);       \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE get_text(long startOffset, long endOffset, \
-                                             BSTR* text) {                     \
+  HRESULT STDMETHODCALLTYPE get_text(long startOffset, long endOffset,         \
+                                     BSTR* text) override {                    \
     return Class::get_text(startOffset, endOffset, text);                      \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE get_textBeforeOffset(                      \
+  HRESULT STDMETHODCALLTYPE get_textBeforeOffset(                              \
       long offset, enum IA2TextBoundaryType boundaryType, long* startOffset,   \
-      long* endOffset, BSTR* text) {                                           \
+      long* endOffset, BSTR* text) override {                                  \
     return Class::get_textBeforeOffset(offset, boundaryType, startOffset,      \
                                        endOffset, text);                       \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE get_textAfterOffset(                       \
+  HRESULT STDMETHODCALLTYPE get_textAfterOffset(                               \
       long offset, enum IA2TextBoundaryType boundaryType, long* startOffset,   \
-      long* endOffset, BSTR* text) {                                           \
+      long* endOffset, BSTR* text) override {                                  \
     return Class::get_textAfterOffset(offset, boundaryType, startOffset,       \
                                       endOffset, text);                        \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE get_textAtOffset(                          \
+  HRESULT STDMETHODCALLTYPE get_textAtOffset(                                  \
       long offset, enum IA2TextBoundaryType boundaryType, long* startOffset,   \
-      long* endOffset, BSTR* text) {                                           \
+      long* endOffset, BSTR* text) override {                                  \
     return Class::get_textAtOffset(offset, boundaryType, startOffset,          \
                                    endOffset, text);                           \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE removeSelection(long selectionIndex) {     \
+  HRESULT STDMETHODCALLTYPE removeSelection(long selectionIndex) override {    \
     return Class::removeSelection(selectionIndex);                             \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE setCaretOffset(long offset) {              \
+  HRESULT STDMETHODCALLTYPE setCaretOffset(long offset) override {             \
     return Class::setCaretOffset(offset);                                      \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE setSelection(                              \
-      long selectionIndex, long startOffset, long endOffset) {                 \
+  HRESULT STDMETHODCALLTYPE setSelection(                                      \
+      long selectionIndex, long startOffset, long endOffset) override {        \
     return Class::setSelection(selectionIndex, startOffset, endOffset);        \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE get_nCharacters(long* nCharacters) {       \
+  HRESULT STDMETHODCALLTYPE get_nCharacters(long* nCharacters) override {      \
     return Class::get_nCharacters(nCharacters);                                \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE scrollSubstringTo(                         \
-      long startIndex, long endIndex, enum IA2ScrollType scrollType) {         \
+  HRESULT STDMETHODCALLTYPE scrollSubstringTo(long startIndex, long endIndex,  \
+                                              enum IA2ScrollType scrollType)   \
+      override {                                                               \
     return Class::scrollSubstringTo(startIndex, endIndex, scrollType);         \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE scrollSubstringToPoint(                    \
+  HRESULT STDMETHODCALLTYPE scrollSubstringToPoint(                            \
       long startIndex, long endIndex, enum IA2CoordinateType coordinateType,   \
-      long x, long y) {                                                        \
+      long x, long y) override {                                               \
     return Class::scrollSubstringToPoint(startIndex, endIndex, coordinateType, \
                                          x, y);                                \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE get_newText(IA2TextSegment* newText) {     \
+  HRESULT STDMETHODCALLTYPE get_newText(IA2TextSegment* newText) override {    \
     return Class::get_newText(newText);                                        \
   }                                                                            \
                                                                                \
-  virtual HRESULT STDMETHODCALLTYPE get_oldText(IA2TextSegment* oldText) {     \
+  HRESULT STDMETHODCALLTYPE get_oldText(IA2TextSegment* oldText) override {    \
     return Class::get_oldText(oldText);                                        \
   }
 

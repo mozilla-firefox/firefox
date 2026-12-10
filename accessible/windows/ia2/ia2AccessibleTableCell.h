@@ -24,38 +24,38 @@ class ia2AccessibleTableCell : public IAccessibleTableCell,
 
   // IAccessibleTableCell
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_table(
-      /* [out, retval] */ IUnknown** table);
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_table(
+      /* [out, retval] */ IUnknown** table) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_columnExtent(
-      /* [out, retval] */ long* nColumnsSpanned);
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_columnExtent(
+      /* [out, retval] */ long* nColumnsSpanned) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_columnHeaderCells(
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_columnHeaderCells(
       /* [out, size_is(,*nColumnHeaderCells,)] */ IUnknown*** cellAccessibles,
-      /* [out, retval] */ long* nColumnHeaderCells);
+      /* [out, retval] */ long* nColumnHeaderCells) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_columnIndex(
-      /* [out, retval] */ long* columnIndex);
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_columnIndex(
+      /* [out, retval] */ long* columnIndex) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_rowExtent(
-      /* [out, retval] */ long* nRowsSpanned);
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_rowExtent(
+      /* [out, retval] */ long* nRowsSpanned) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_rowHeaderCells(
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_rowHeaderCells(
       /* [out, size_is(,*nRowHeaderCells,)] */ IUnknown*** cellAccessibles,
-      /* [out, retval] */ long* nRowHeaderCells);
+      /* [out, retval] */ long* nRowHeaderCells) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_rowIndex(
-      /* [out, retval] */ long* rowIndex);
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_rowIndex(
+      /* [out, retval] */ long* rowIndex) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_rowColumnExtents(
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_rowColumnExtents(
       /* [out] */ long* row,
       /* [out] */ long* column,
       /* [out] */ long* rowExtents,
       /* [out] */ long* columnExtents,
-      /* [out, retval] */ boolean* isSelected);
+      /* [out, retval] */ boolean* isSelected) override;
 
-  virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_isSelected(
-      /* [out, retval] */ boolean* isSelected);
+  /* [propget] */ HRESULT STDMETHODCALLTYPE get_isSelected(
+      /* [out, retval] */ boolean* isSelected) override;
 
  protected:
   using ia2AccessibleHypertext::ia2AccessibleHypertext;
