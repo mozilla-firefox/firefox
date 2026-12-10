@@ -3602,11 +3602,7 @@ export class TelemetryFeed {
     const position = rows.findIndex(row => row?.url === url);
     if (position !== -1) {
       const row = rows[position];
-      const sponsored = !!(
-        row.sponsored_position ||
-        row.sponsored_tile_id ||
-        row.type === "SPOC"
-      );
+      const sponsored = !!(row.sponsored_position || row.sponsored_tile_id);
       this.#trackBrowserOpen(
         createdTabBrowser,
         sponsored ? "topsite_sponsored" : "topsite_organic",

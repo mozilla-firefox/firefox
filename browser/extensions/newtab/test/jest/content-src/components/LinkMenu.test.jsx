@@ -633,18 +633,5 @@ describe("<LinkMenu>", () => {
         url: "https://sponsor.example.com",
       });
     });
-
-    it("should use the shim report url for SPOC tiles", () => {
-      const action = clickReportTileAd({
-        url: "https://sponsor.example.com",
-        type: "SPOC",
-        sponsored_position: 1,
-        shim: { report: "https://ads.mozilla.org/v1/spoc-report" },
-      });
-
-      expect(action.data.reporting_url).toBe(
-        "https://ads.mozilla.org/v1/spoc-report"
-      );
-    });
   });
 });

@@ -254,18 +254,6 @@ describe("<TopSiteLink>", () => {
       const result = ref.current._allowDrop(event);
       expect(result).toBe(false);
     });
-    it("should not be droppable for link.type", () => {
-      rerender(
-        <TopSiteLink
-          isDraggable={true}
-          onDragEvent={() => {}}
-          link={{ type: "SPOC" }}
-          ref={ref}
-        />
-      );
-      const result = ref.current._allowDrop(event);
-      expect(result).toBe(false);
-    });
   });
   describe("#onDragEvent", () => {
     let ref;
@@ -334,27 +322,6 @@ describe("<TopSiteLink>", () => {
           isDraggable={true}
           onDragEvent={() => {}}
           link={{ sponsored_position: 1 }}
-          ref={ref}
-        />
-      );
-      ref.current.onDragEvent({
-        type: "dragstart",
-        preventDefault,
-        target: { blur },
-      });
-      expect(preventDefault).toHaveBeenCalledTimes(1);
-      expect(blur).toHaveBeenCalledTimes(1);
-      expect(ref.current.dragged).toBeUndefined();
-    });
-    it("should prevent dragging with link.shim from dragstart", () => {
-      const preventDefault = jest.fn();
-      // eslint-disable-next-line no-shadow
-      const blur = jest.fn();
-      rerender(
-        <TopSiteLink
-          isDraggable={true}
-          onDragEvent={() => {}}
-          link={{ type: "SPOC" }}
           ref={ref}
         />
       );
@@ -590,19 +557,6 @@ describe("<TopSite>", () => {
       );
     });
 
-    it("should show the option for a SPOC tile with a shim report url", () => {
-      const ids = menuOptionIds({
-        link: {
-          ...DEFAULT_LINK,
-          type: "SPOC",
-          sponsored_position: 1,
-          shim: { report: "https://ads.mozilla.org/v1/spoc-report" },
-        },
-        reportTileAdsEnabled: true,
-      });
-      expect(ids).toContain("newtab-menu-report-this-ad");
-    });
-
     it("should not show the option when the pref is off", () => {
       const ids = menuOptionIds({ link: SPONSORED_LINK });
       expect(ids).toContain("newtab-menu-dismiss");
@@ -757,52 +711,6 @@ describe("<TopSite>", () => {
       expect(action.data.value.icon_type).toBe("tippytop");
       expect(action.data.value.search_vendor).toBe("google");
     });
-    it("should dispatch a UserEventAction with the right data for SPOC top site", () => {
-      const siteInfo = {
-        id: 1,
-        iconType: "custom_screenshot",
-        type: "SPOC",
-        pos: 1,
-        label: "test advertiser",
-        shim: { click: "shim_click_id" },
-      };
-      const dispatch = clickLink({
-        link: Object.assign({}, link, siteInfo),
-        index: 0,
-      });
-
-      const [[action]] = dispatch.mock.calls;
-      expect(action.type).toBe(at.TELEMETRY_USER_EVENT);
-      expect(action.data.event).toBe("CLICK");
-      expect(action.data.source).toBe("TOP_SITES");
-      expect(action.data.action_position).toBe(0);
-      expect(action.data.value.card_type).toBe("spoc");
-      expect(action.data.value.icon_type).toBe("custom_screenshot");
-
-      // Pocket SPOC click event.
-      const [, , [pocketClick]] = dispatch.mock.calls;
-      expect(pocketClick.type).toBe(at.TELEMETRY_IMPRESSION_STATS);
-      expect(pocketClick.data.click).toBe(0);
-      expect(pocketClick.data.source).toBe("TOP_SITES");
-
-      const [, , , [dsUserEvent]] = dispatch.mock.calls;
-      expect(dsUserEvent.type).toBe(at.DISCOVERY_STREAM_USER_EVENT);
-      expect(dsUserEvent.data.event).toBe("CLICK");
-      expect(dsUserEvent.data.action_position).toBe(1);
-      expect(dsUserEvent.data.source).toBe("TOP_SITES");
-      expect(dsUserEvent.data.value.card_type).toBe("spoc");
-      expect(dsUserEvent.data.value.tile_id).toBe(1);
-      expect(dsUserEvent.data.value.shim).toBe("shim_click_id");
-
-      // Topsite SPOC click event.
-      const [, , , , [sponsoredClick]] = dispatch.mock.calls;
-      expect(sponsoredClick.type).toBe(at.TOP_SITES_SPONSORED_IMPRESSION_STATS);
-      expect(sponsoredClick.data.type).toBe("click");
-      expect(sponsoredClick.data.tile_id).toBe(1);
-      expect(sponsoredClick.data.source).toBe("newtab");
-      expect(sponsoredClick.data.position).toBe(1);
-      expect(sponsoredClick.data.advertiser_name).toBe("test advertiser");
-    });
     it("should dispatch OPEN_LINK with the right data", () => {
       const dispatch = clickLink({
         link: Object.assign({}, link, { typedBonus: true }),
@@ -832,18 +740,6 @@ describe("<TopSite>", () => {
       const [, [action]] = dispatch.mock.calls;
       expect(action.data).toHaveProperty("dwell_label", "topsite_sponsored");
       expect(action.data).toHaveProperty("is_sponsored", true);
-    });
-    it("should label a SPOC tile's OPEN_LINK for dwell time", () => {
-      const dispatch = clickLink({
-        link: Object.assign({}, link, { type: "SPOC" }),
-        index: 3,
-      });
-
-      const [, [action]] = dispatch.mock.calls;
-      expect(action.data).toHaveProperty("dwell_label", "topsite_sponsored");
-      // A Pocket-sponsored top site sets no sponsored_tile_id, which is why
-      // the label cannot be derived from is_sponsored.
-      expect(action.data).toHaveProperty("is_sponsored", false);
     });
   });
 });
@@ -1129,7 +1025,7 @@ describe("<TopSiteList>", () => {
     const rows = [
       { url: "https://sponsored01.com", sponsored_position: 1 },
       { url: "https://sponsored02.com", sponsored_position: 2 },
-      { url: "https://sponsored03.com", type: "SPOC" },
+      { url: "https://sponsored03.com", sponsored_position: 3 },
       { url: "https://foo.com" },
       { url: "https://bar.com" },
     ];
