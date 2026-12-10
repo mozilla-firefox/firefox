@@ -841,12 +841,17 @@ class MetricControllerTest {
         val itemsToEvents =
             listOf(
                 CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_FORM_DETECTED to CreditCards.formDetected,
+                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SUCCESS to CreditCards.autofilled,
                 CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_PROMPT_SHOWN to
                     CreditCards.autofillPromptShown,
                 CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_PROMPT_EXPANDED to
                     CreditCards.autofillPromptExpanded,
                 CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_PROMPT_DISMISSED to
                     CreditCards.autofillPromptDismissed,
+                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_CREATED to CreditCards.savePromptCreate,
+                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_UPDATED to CreditCards.savePromptUpdate,
+                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN to
+                    CreditCards.savePromptShown,
             )
 
         itemsToEvents.forEach { (item, event) ->
@@ -858,119 +863,6 @@ class MetricControllerTest {
             assertEquals(1, event.testGetValue()!!.size)
             assertEquals(null, event.testGetValue()!!.single().extra)
         }
-    }
-
-    @Test
-    fun `WHEN processing a CreditCardAutofillDialog success fact THEN autofill is recorded with the CVV extra`() {
-        val controller = createReleaseMetricController()
-        listOf(true, false).forEach { cardHasCvv ->
-            val fact =
-                Fact(
-                    Component.FEATURE_PROMPTS,
-                    Action.INTERACTION,
-                    CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SUCCESS,
-                    metadata = mapOf(CreditCardAutofillDialogFacts.MetadataKeys.CARD_HAS_CVV to cardHasCvv),
-                )
-            controller.run {
-                fact.process()
-            }
-        }
-
-        val events = CreditCards.autofilled.testGetValue()!!
-        assertEquals(2, events.size)
-        assertEquals("true", events[0].extra?.get("card_has_cvv"))
-        assertEquals("false", events[1].extra?.get("card_has_cvv"))
-    }
-
-    @Test
-    fun `WHEN processing a CreditCardAutofillDialog save prompt shown fact THEN savePromptShown is recorded with the card status`() {
-        val controller = createReleaseMetricController()
-        val fact =
-            Fact(
-                Component.FEATURE_PROMPTS,
-                Action.DISPLAY,
-                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN,
-                metadata =
-                    mapOf(
-                        CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to
-                            CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITHOUT_CVV
-                    ),
-            )
-
-        controller.run {
-            fact.process()
-        }
-
-        val event = CreditCards.savePromptShown.testGetValue()!!.single()
-        assertEquals("existing_card_without_cvv", event.extra?.get("card_status"))
-    }
-
-    @Test
-    fun `WHEN processing a CreditCardAutofillDialog save prompt dismissed fact THEN savePromptDismissed is recorded with its extras`() {
-        val controller = createReleaseMetricController()
-        val fact =
-            Fact(
-                Component.FEATURE_PROMPTS,
-                Action.CANCEL,
-                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_DISMISSED,
-                metadata =
-                    mapOf(
-                        CreditCardAutofillDialogFacts.MetadataKeys.DISMISS_METHOD to
-                            CreditCardAutofillDialogFacts.DismissMethod.OUTSIDE_SHEET,
-                        CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to
-                            CreditCardAutofillDialogFacts.CardStatus.NEW_CARD,
-                    ),
-            )
-
-        controller.run {
-            fact.process()
-        }
-
-        val event = CreditCards.savePromptDismissed.testGetValue()!!.single()
-        assertEquals("outside_sheet", event.extra?.get("method"))
-        assertEquals("new_card", event.extra?.get("card_status"))
-    }
-
-    @Test
-    fun `WHEN processing CreditCardAutofillDialog create and update facts THEN they are recorded with the toggle state`() {
-        val controller = createReleaseMetricController()
-        listOf(
-                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_CREATED to true,
-                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_UPDATED to false,
-            )
-            .forEach { (item, saveSecurityCode) ->
-                val fact =
-                    Fact(
-                        Component.FEATURE_PROMPTS,
-                        Action.CONFIRM,
-                        item,
-                        metadata =
-                            mapOf(CreditCardAutofillDialogFacts.MetadataKeys.SAVE_SECURITY_CODE to saveSecurityCode),
-                    )
-                controller.run {
-                    fact.process()
-                }
-            }
-
-        assertEquals("true", CreditCards.savePromptCreate.testGetValue()!!.single().extra?.get("save_security_code"))
-        assertEquals("false", CreditCards.savePromptUpdate.testGetValue()!!.single().extra?.get("save_security_code"))
-    }
-
-    @Test
-    fun `WHEN processing CreditCardAutofillDialog create and update facts without a toggle state THEN they have no extras`() {
-        val controller = createReleaseMetricController()
-        listOf(
-                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_CREATED,
-                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_UPDATED,
-            )
-            .forEach { item ->
-                controller.run {
-                    Fact(Component.FEATURE_PROMPTS, Action.CONFIRM, item).process()
-                }
-            }
-
-        assertNull(CreditCards.savePromptCreate.testGetValue()!!.single().extra)
-        assertNull(CreditCards.savePromptUpdate.testGetValue()!!.single().extra)
     }
 
     @Test

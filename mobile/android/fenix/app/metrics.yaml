@@ -14782,20 +14782,12 @@ credit_cards:
     type: event
     description: |
       User has autofilled a credit card.
-    extra_keys:
-      card_has_cvv:
-        description: |
-          True if the selected credit card has a saved security code (CVV).
-          This does not tell if the payment form had a security code field.
-        type: boolean
     bugs:
       - https://github.com/mozilla-mobile/fenix/issues/18711
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2086227
     data_reviews:
       - https://github.com/mozilla-mobile/fenix/pull/20909
       - https://github.com/mozilla-mobile/fenix/pull/26123#issuecomment-1190794469
       - https://github.com/mozilla-mobile/firefox-android/pull/2597
-      - https://phabricator.services.mozilla.com/D350822
     data_sensitivity:
       - interaction
     notification_emails:
@@ -14898,21 +14890,12 @@ credit_cards:
     type: event
     description: |
       User saved a credit card using the autofill save prompt.
-    extra_keys:
-      save_security_code:
-        description: |
-          The state of the "Save security codes" toggle in the prompt when
-          the user tapped the button. Not set when the prompt did not show the
-          toggle.
-        type: boolean
     bugs:
       - https://github.com/mozilla-mobile/fenix/issues/25397
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2086227
     data_reviews:
       - https://github.com/mozilla-mobile/fenix/pull/25411
       - https://github.com/mozilla-mobile/fenix/pull/26123#issuecomment-1190794469
       - https://github.com/mozilla-mobile/firefox-android/pull/2597
-      - https://phabricator.services.mozilla.com/D350927
     data_sensitivity:
       - interaction
     notification_emails:
@@ -14925,21 +14908,12 @@ credit_cards:
     type: event
     description: |
       User updated a credit card using the autofill save prompt.
-    extra_keys:
-      save_security_code:
-        description: |
-          The state of the "Save security codes" toggle in the prompt when
-          the user tapped the button. Not set when the prompt did not show the
-          toggle.
-        type: boolean
     bugs:
       - https://github.com/mozilla-mobile/fenix/issues/25397
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2086227
     data_reviews:
       - https://github.com/mozilla-mobile/fenix/pull/25411
       - https://github.com/mozilla-mobile/fenix/pull/26123#issuecomment-1190794469
       - https://github.com/mozilla-mobile/firefox-android/pull/2597
-      - https://phabricator.services.mozilla.com/D350927
     data_sensitivity:
       - interaction
     notification_emails:
@@ -14952,59 +14926,11 @@ credit_cards:
     type: event
     description: |
       The credit card autofill save prompt is shown.
-
-      Since Firefox 164, the prompt records this event after it checks if
-      the card is new or already saved. A prompt that is closed before the
-      check finishes is not counted.
-    extra_keys:
-      card_status:
-        description: |
-          The card in the prompt. One of `new_card` (the card is not saved),
-          `existing_card_without_cvv` (the card is saved without a security
-          code), `existing_card_with_cvv` (the card is saved with a security
-          code, for example when the user changed the security code after
-          autofill) or `unknown` (the prompt could not check the card).
-        type: string
     bugs:
       - https://github.com/mozilla-mobile/fenix/issues/26089
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2086227
     data_reviews:
       - https://github.com/mozilla-mobile/fenix/pull/26095
       - https://github.com/mozilla-mobile/firefox-android/pull/2597
-      - https://phabricator.services.mozilla.com/D350909
-    data_sensitivity:
-      - interaction
-    notification_emails:
-      - android-probes@mozilla.com
-    expires: never
-    metadata:
-      tags:
-        - Autofill
-  save_prompt_dismissed:
-    type: event
-    description: |
-      The user dismissed the credit card autofill save prompt without saving.
-      A prompt that is dismissed before it checks if the card is new or
-      already saved is not counted, the same as in
-      `credit_cards.save_prompt_shown`.
-    extra_keys:
-      method:
-        description: |
-          How the user dismissed the prompt. One of `dismiss_button` (the
-          dismiss or "Not now" button, or the close action of the sheet handle
-          with a screen reader) or `outside_sheet` (a tap outside the sheet, a
-          swipe down or the back button).
-        type: string
-      card_status:
-        description: |
-          The card in the prompt, with the same values as `card_status` in
-          `credit_cards.save_prompt_shown`. `unknown` when the prompt could
-          not check the card.
-        type: string
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2086227
-    data_reviews:
-      - https://phabricator.services.mozilla.com/D350923
     data_sensitivity:
       - interaction
     notification_emails:

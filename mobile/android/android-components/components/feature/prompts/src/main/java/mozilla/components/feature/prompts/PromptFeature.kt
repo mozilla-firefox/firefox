@@ -94,6 +94,7 @@ import mozilla.components.feature.prompts.emailmask.EmailMaskDelegate
 import mozilla.components.feature.prompts.emailmask.EmailMaskPromptViewListener
 import mozilla.components.feature.prompts.ext.executeIfWindowedPrompt
 import mozilla.components.feature.prompts.facts.emitAddressSaveShownFact
+import mozilla.components.feature.prompts.facts.emitCreditCardSaveShownFact
 import mozilla.components.feature.prompts.facts.emitPromptConfirmedFact
 import mozilla.components.feature.prompts.facts.emitPromptDismissedFact
 import mozilla.components.feature.prompts.facts.emitPromptDisplayedFact
@@ -986,6 +987,8 @@ private constructor(
 
                         return
                     }
+
+                    emitCreditCardSaveShownFact()
 
                     CreditCardSaveDialogFragment.newInstance(
                         sessionId = session.id,

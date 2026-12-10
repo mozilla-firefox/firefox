@@ -9,8 +9,9 @@ import mozilla.components.concept.storage.LoginValidationDelegate
 import mozilla.components.feature.prompts.login.LoginExceptions
 
 /** Test prompt feature that allows testers to override the specific functionality they like */
-internal class TestPromptFeature(override val creditCardValidationDelegate: CreditCardValidationDelegate? = null) :
-    Prompter {
+internal class TestPromptFeature : Prompter {
+    override val creditCardValidationDelegate: CreditCardValidationDelegate?
+        get() = null
 
     override val loginValidationDelegate: LoginValidationDelegate?
         get() = null

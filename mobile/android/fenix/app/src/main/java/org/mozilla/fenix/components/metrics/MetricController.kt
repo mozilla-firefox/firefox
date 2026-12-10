@@ -238,11 +238,7 @@ internal class ReleaseMetricController(
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_FORM_DETECTED ->
                 CreditCards.formDetected.record(NoExtras())
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SUCCESS ->
-                CreditCards.autofilled.record(
-                    CreditCards.AutofilledExtra(
-                        cardHasCvv = metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_HAS_CVV) as? Boolean
-                    )
-                )
+                CreditCards.autofilled.record(NoExtras())
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_PROMPT_SHOWN ->
                 CreditCards.autofillPromptShown.record(NoExtras())
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_PROMPT_EXPANDED ->
@@ -250,33 +246,11 @@ internal class ReleaseMetricController(
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_PROMPT_DISMISSED ->
                 CreditCards.autofillPromptDismissed.record(NoExtras())
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_CREATED ->
-                CreditCards.savePromptCreate.record(
-                    CreditCards.SavePromptCreateExtra(
-                        saveSecurityCode =
-                            metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.SAVE_SECURITY_CODE) as? Boolean
-                    )
-                )
+                CreditCards.savePromptCreate.record(NoExtras())
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_UPDATED ->
-                CreditCards.savePromptUpdate.record(
-                    CreditCards.SavePromptUpdateExtra(
-                        saveSecurityCode =
-                            metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.SAVE_SECURITY_CODE) as? Boolean
-                    )
-                )
+                CreditCards.savePromptUpdate.record(NoExtras())
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN ->
-                CreditCards.savePromptShown.record(
-                    CreditCards.SavePromptShownExtra(
-                        cardStatus = metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS) as? String
-                    )
-                )
-            Component.FEATURE_PROMPTS to
-                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_DISMISSED ->
-                CreditCards.savePromptDismissed.record(
-                    CreditCards.SavePromptDismissedExtra(
-                        method = metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.DISMISS_METHOD) as? String,
-                        cardStatus = metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS) as? String,
-                    )
-                )
+                CreditCards.savePromptShown.record(NoExtras())
 
             Component.FEATURE_PROMPTS to AddressAutofillDialogFacts.Items.AUTOFILL_ADDRESS_FORM_DETECTED ->
                 Addresses.formDetected.record(NoExtras())

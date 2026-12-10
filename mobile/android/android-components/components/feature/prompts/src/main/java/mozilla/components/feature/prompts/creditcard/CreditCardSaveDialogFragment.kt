@@ -43,12 +43,8 @@ import mozilla.components.feature.prompts.dialog.KEY_PROMPT_UID
 import mozilla.components.feature.prompts.dialog.KEY_SESSION_ID
 import mozilla.components.feature.prompts.dialog.KEY_SHOULD_DISMISS_ON_LOAD
 import mozilla.components.feature.prompts.dialog.PromptDialogFragment
-import mozilla.components.feature.prompts.facts.CreditCardAutofillDialogFacts
-import mozilla.components.feature.prompts.facts.creditCardStatus
 import mozilla.components.feature.prompts.facts.emitCreditCardAutofillCreatedFact
 import mozilla.components.feature.prompts.facts.emitCreditCardAutofillUpdatedFact
-import mozilla.components.feature.prompts.facts.emitCreditCardSaveDismissedFact
-import mozilla.components.feature.prompts.facts.emitCreditCardSaveShownFact
 import mozilla.components.support.ktx.android.content.appName
 import mozilla.components.support.ktx.android.view.toScope
 import mozilla.components.support.utils.creditCardIssuerNetwork
@@ -57,8 +53,6 @@ import mozilla.components.support.utils.ext.getParcelableCompat
 private const val KEY_CREDIT_CARD = "KEY_CREDIT_CARD"
 private const val KEY_SECURITY_CODE_SAVE_ENABLED = "KEY_SECURITY_CODE_SAVE_ENABLED"
 private const val KEY_SAVE_SECURITY_CODE = "KEY_SAVE_SECURITY_CODE"
-private const val KEY_SAVE_SHOWN_FACT_EMITTED = "KEY_SAVE_SHOWN_FACT_EMITTED"
-private const val KEY_CARD_STATUS = "KEY_CARD_STATUS"
 
 /**
  * [android.support.v4.app.DialogFragment] implementation to display a dialog that allows user to save a new credit card
@@ -75,10 +69,6 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
     internal val isSecurityCodeSaveEnabled by lazy { safeArguments.getBoolean(KEY_SECURITY_CODE_SAVE_ENABLED) }
 
     private val initialSaveSecurityCode by lazy { safeArguments.getBoolean(KEY_SAVE_SECURITY_CODE) }
-
-    private var isSaveShownFactEmitted = false
-
-    private var cardStatus = CreditCardAutofillDialogFacts.CardStatus.UNKNOWN
 
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     internal var confirmResult: Result by mutableStateOf(Result.CanBeCreated)
@@ -133,7 +123,7 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
         var checkedCard by remember { mutableStateOf<CreditCardEntry?>(null) }
 
         LaunchedEffect(card) {
-            onCardChecked(checkIfCardIsNewOrSaved(card))
+            checkIfCardIsNewOrSaved(card)
             checkedCard = card
         }
         LaunchedEffect(isEditing) { isCancelable = !isEditing }
@@ -178,34 +168,6 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
                     )
                 }
             }
-        }
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        isSaveShownFactEmitted = savedInstanceState?.getBoolean(KEY_SAVE_SHOWN_FACT_EMITTED) ?: false
-        savedInstanceState?.getString(KEY_CARD_STATUS)?.let { cardStatus = it }
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putBoolean(KEY_SAVE_SHOWN_FACT_EMITTED, isSaveShownFactEmitted)
-        outState.putString(KEY_CARD_STATUS, cardStatus)
-    }
-
-    /**
-     * Called when the prompt has checked if the card is new or saved. [result] is null when the check could not run,
-     * and the last known card status is kept. The shown fact is emitted only for the first check, so a check after an
-     * edit or a configuration change does not count the prompt again.
-     */
-    @VisibleForTesting
-    internal fun onCardChecked(result: Result?) {
-        if (result != null) {
-            cardStatus = creditCardStatus(result)
-        }
-        if (!isSaveShownFactEmitted) {
-            emitCreditCardSaveShownFact(cardStatus)
-            isSaveShownFactEmitted = true
         }
     }
 
@@ -255,7 +217,7 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
             value = card.copy(cardCvv = card.cardCvv.takeIf { saveSecurityCode }),
         )
         dismiss()
-        emitSaveUpdateFact(saveSecurityCode.takeIf { isSecurityCodeSaveEnabled })
+        emitSaveUpdateFact()
     }
 
     @VisibleForTesting
@@ -265,22 +227,17 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
             promptRequestUID = promptRequestUID,
         )
         dismiss()
-        maybeEmitDismissedFact(CreditCardAutofillDialogFacts.DismissMethod.DISMISS_BUTTON)
     }
 
-    /**
-     * Emit the save or update fact based on the confirm action for the credit card.
-     *
-     * @param saveSecurityCode The state of the "Save security codes" toggle, or null when it was not shown.
-     */
+    /** Emit the save or update fact based on the confirm action for the credit card. */
     @VisibleForTesting
-    internal fun emitSaveUpdateFact(saveSecurityCode: Boolean?) {
+    internal fun emitSaveUpdateFact() {
         when (confirmResult) {
             is Result.CanBeCreated -> {
-                emitCreditCardAutofillCreatedFact(saveSecurityCode)
+                emitCreditCardAutofillCreatedFact()
             }
             is Result.CanBeUpdated -> {
-                emitCreditCardAutofillUpdatedFact(saveSecurityCode)
+                emitCreditCardAutofillUpdatedFact()
             }
         }
     }
@@ -291,23 +248,12 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
             sessionId = sessionId,
             promptRequestUID = promptRequestUID,
         )
-        maybeEmitDismissedFact(CreditCardAutofillDialogFacts.DismissMethod.OUTSIDE_SHEET)
-    }
-
-    /**
-     * Emits the dismissed fact only when the shown fact was emitted, so that every dismissed prompt is also counted as
-     * shown.
-     */
-    private fun maybeEmitDismissedFact(dismissMethod: String) {
-        if (isSaveShownFactEmitted) {
-            emitCreditCardSaveDismissedFact(dismissMethod, cardStatus)
-        }
     }
 
     /** Updates the dialog based on whether a save or update credit card state should be displayed. */
     private fun updateUI(view: View) =
         view.toScope().launch(Main) {
-            when (checkIfCardIsNewOrSaved(creditCard).also(::onCardChecked) ?: return@launch) {
+            when (checkIfCardIsNewOrSaved(creditCard) ?: return@launch) {
                 is Result.CanBeCreated ->
                     setViewText(
                         view = view,

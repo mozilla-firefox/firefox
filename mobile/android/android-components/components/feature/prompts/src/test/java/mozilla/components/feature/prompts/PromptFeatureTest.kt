@@ -70,6 +70,7 @@ import mozilla.components.feature.prompts.dialog.SaveLoginDialogFragment
 import mozilla.components.feature.prompts.dialog.WebAuthnRelatedOriginDialogFragment
 import mozilla.components.feature.prompts.emailmask.EmailMaskDelegate
 import mozilla.components.feature.prompts.facts.AddressAutofillDialogFacts
+import mozilla.components.feature.prompts.facts.CreditCardAutofillDialogFacts
 import mozilla.components.feature.prompts.file.FilePicker.Companion.FILE_PICKER_ACTIVITY_REQUEST_CODE
 import mozilla.components.feature.prompts.login.LoginDelegate
 import mozilla.components.feature.prompts.login.LoginPicker
@@ -3563,6 +3564,61 @@ class PromptFeatureTest {
 
         assertEquals(false, reportedValue)
     }
+
+    @Test
+    fun `WHEN SaveCreditCard is handled THEN the credit card save prompt shown fact is emitted`() =
+        runTest(testDispatcher) {
+            val feature =
+                PromptFeature(
+                    activity = mock(),
+                    store = store,
+                    fragmentManager = fragmentManager,
+                    tabsUseCases = mock(),
+                    creditCardValidationDelegate = mock(),
+                    isCreditCardAutofillEnabled = { true },
+                    fileUploadsDirCleaner = mock(),
+                    isEmailMaskFeatureEnabled = { false },
+                    isSuggestEmailMaskEnabled = { false },
+                    onNeedToRequestPermissions = {},
+                )
+            val creditCardEntry =
+                CreditCardEntry(
+                    guid = "1",
+                    name = "CC",
+                    number = "4111111111111110",
+                    expiryMonth = "5",
+                    expiryYear = "2030",
+                    cardType = "",
+                    cardCvv = null,
+                )
+            val request =
+                PromptRequest.SaveCreditCard(
+                    creditCard = creditCardEntry,
+                    onConfirm = {},
+                    onDismiss = {},
+                )
+            val session: TabSessionState = mock()
+            val sessionId = "sessionId"
+            `when`(session.id).thenReturn(sessionId)
+
+            CollectionProcessor.withFactCollection { facts ->
+                feature.handleDialogsRequest(
+                    promptRequest = request,
+                    session = session,
+                )
+
+                val fact =
+                    facts.find {
+                        it.item == CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN
+                    }!!
+                assertEquals(Component.FEATURE_PROMPTS, fact.component)
+                assertEquals(Action.DISPLAY, fact.action)
+                assertEquals(
+                    CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN,
+                    fact.item,
+                )
+            }
+        }
 
     @Test
     fun `GIVEN isAddressAutofillEnabled is false WHEN SaveAddress request is handled THEN dismiss SaveAddress`() =

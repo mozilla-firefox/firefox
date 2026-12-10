@@ -16,8 +16,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.material.R as materialR
 import kotlin.test.assertNotNull
-import kotlinx.coroutines.awaitCancellation
-import mozilla.components.concept.storage.CreditCard
 import mozilla.components.concept.storage.CreditCardEntry
 import mozilla.components.concept.storage.CreditCardValidationDelegate
 import mozilla.components.feature.prompts.PromptFeature
@@ -57,10 +55,6 @@ class CreditCardSaveDialogFragmentTest {
             cardCvv = null,
         )
     private val sessionId = "sessionId"
-    private val pendingValidationDelegate =
-        object : CreditCardValidationDelegate {
-            override suspend fun shouldCreateOrUpdate(creditCard: CreditCardEntry) = awaitCancellation()
-        }
     private val promptRequestUID = "uid"
 
     @Test
@@ -313,7 +307,7 @@ class CreditCardSaveDialogFragmentTest {
         fragment.confirmResult = CreditCardValidationDelegate.Result.CanBeCreated
 
         CollectionProcessor.withFactCollection { facts ->
-            fragment.emitSaveUpdateFact(saveSecurityCode = null)
+            fragment.emitSaveUpdateFact()
 
             assertEquals(1, facts.size)
             val fact = facts.single()
@@ -343,7 +337,7 @@ class CreditCardSaveDialogFragmentTest {
         fragment.confirmResult = CreditCardValidationDelegate.Result.CanBeUpdated(mock())
 
         CollectionProcessor.withFactCollection { facts ->
-            fragment.emitSaveUpdateFact(saveSecurityCode = null)
+            fragment.emitSaveUpdateFact()
 
             assertEquals(1, facts.size)
             val fact = facts.single()
@@ -353,149 +347,6 @@ class CreditCardSaveDialogFragmentTest {
                 CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_UPDATED,
                 fact.item,
             )
-        }
-    }
-
-    @Test
-    fun `WHEN the card is checked more than once THEN the save prompt shown fact is emitted once`() {
-        val scenario = launchSecurityCodeFragment(TestPromptFeature(pendingValidationDelegate), true)
-
-        CollectionProcessor.withFactCollection { facts ->
-            scenario.onFragment {
-                it.onCardChecked(CreditCardValidationDelegate.Result.CanBeCreated)
-                it.onCardChecked(CreditCardValidationDelegate.Result.CanBeUpdated(mock()))
-            }
-
-            val fact = facts.single()
-            assertEquals(CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN, fact.item)
-            assertEquals(
-                CreditCardAutofillDialogFacts.CardStatus.NEW_CARD,
-                fact.metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS),
-            )
-        }
-    }
-
-    @Test
-    fun `GIVEN the save prompt shown fact was emitted WHEN the fragment is recreated THEN it is not emitted again`() {
-        val scenario = launchSecurityCodeFragment(TestPromptFeature(pendingValidationDelegate), true)
-        scenario.onFragment { it.onCardChecked(CreditCardValidationDelegate.Result.CanBeCreated) }
-
-        CollectionProcessor.withFactCollection { facts ->
-            scenario.recreate()
-            scenario.onFragment {}
-
-            assertTrue(facts.isEmpty())
-        }
-    }
-
-    @Test
-    fun `GIVEN the fragment is recreated before the card is checked WHEN it has no feature THEN the save prompt shown fact is emitted with an unknown status`() {
-        val scenario = launchSecurityCodeFragment(TestPromptFeature(pendingValidationDelegate), true)
-
-        CollectionProcessor.withFactCollection { facts ->
-            scenario.recreate()
-            scenario.onFragment {}
-
-            assertEquals(
-                CreditCardAutofillDialogFacts.CardStatus.UNKNOWN,
-                facts.single().metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS),
-            )
-        }
-    }
-
-    @Test
-    fun `WHEN the dismiss button is clicked THEN the save prompt dismissed fact is emitted with the card status`() {
-        val scenario = launchSecurityCodeFragment(TestPromptFeature(pendingValidationDelegate), true)
-        scenario.onFragment { it.onCardChecked(CreditCardValidationDelegate.Result.CanBeCreated) }
-
-        CollectionProcessor.withFactCollection { facts ->
-            scenario.onFragment { it.onDismissClicked() }
-
-            val fact = facts.single()
-            assertEquals(CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_DISMISSED, fact.item)
-            assertEquals(
-                mapOf(
-                    CreditCardAutofillDialogFacts.MetadataKeys.DISMISS_METHOD to
-                        CreditCardAutofillDialogFacts.DismissMethod.DISMISS_BUTTON,
-                    CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to
-                        CreditCardAutofillDialogFacts.CardStatus.NEW_CARD,
-                ),
-                fact.metadata,
-            )
-        }
-    }
-
-    @Test
-    fun `GIVEN the fragment was recreated WHEN the sheet is cancelled THEN the save prompt dismissed fact keeps the card status`() {
-        val savedCard =
-            CreditCard(
-                guid = "1",
-                billingName = "Banana Apple",
-                cardNumber = "4111111111111110",
-                cardNumberLast4 = "1110",
-                expiryMonth = 5,
-                expiryYear = 2030,
-                cardType = "amex",
-                cardCvv = "123",
-            )
-        val scenario = launchSecurityCodeFragment(TestPromptFeature(pendingValidationDelegate), true)
-        scenario.onFragment { it.onCardChecked(CreditCardValidationDelegate.Result.CanBeUpdated(savedCard)) }
-        scenario.recreate()
-
-        CollectionProcessor.withFactCollection { facts ->
-            scenario.onFragment { it.onCancel(it.requireDialog()) }
-
-            val fact = facts.single()
-            assertEquals(CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_DISMISSED, fact.item)
-            assertEquals(
-                mapOf(
-                    CreditCardAutofillDialogFacts.MetadataKeys.DISMISS_METHOD to
-                        CreditCardAutofillDialogFacts.DismissMethod.OUTSIDE_SHEET,
-                    CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to
-                        CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITH_CVV,
-                ),
-                fact.metadata,
-            )
-        }
-    }
-
-    @Test
-    fun `GIVEN the card was not checked yet WHEN the prompt is dismissed THEN no save prompt dismissed fact is emitted`() {
-        val scenario = launchSecurityCodeFragment(TestPromptFeature(pendingValidationDelegate), true)
-
-        CollectionProcessor.withFactCollection { facts ->
-            scenario.onFragment {
-                it.onCancel(it.requireDialog())
-                it.onDismissClicked()
-            }
-
-            assertTrue(
-                facts.none { it.item == CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_DISMISSED }
-            )
-        }
-    }
-
-    @Test
-    fun `GIVEN security code saving is enabled WHEN save is clicked THEN the save fact reports the toggle state`() {
-        val scenario = launchSecurityCodeFragment(TestPromptFeature(pendingValidationDelegate), true)
-
-        CollectionProcessor.withFactCollection { facts ->
-            scenario.onFragment { it.onSaveClicked(saveSecurityCode = false) }
-
-            val fact = facts.single { it.item == CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_CREATED }
-            assertEquals(mapOf(CreditCardAutofillDialogFacts.MetadataKeys.SAVE_SECURITY_CODE to false), fact.metadata)
-        }
-    }
-
-    @Test
-    fun `GIVEN security code saving is disabled WHEN save is clicked THEN the save fact has no toggle state`() {
-        val scenario = launchSecurityCodeFragment(TestPromptFeature(), false)
-
-        CollectionProcessor.withFactCollection { facts ->
-            scenario.onFragment { it.onSaveClicked(saveSecurityCode = true) }
-
-            val fact = facts.single { it.item == CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_CREATED }
-            assertNull(fact.metadata)
         }
     }
 

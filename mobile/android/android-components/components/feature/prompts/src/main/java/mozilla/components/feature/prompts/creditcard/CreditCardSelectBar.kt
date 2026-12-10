@@ -51,7 +51,7 @@ constructor(
     private val listAdapter = CreditCardsAdapter { creditCard ->
         selectablePromptListener?.apply {
             onOptionSelect(creditCard)
-            emitSuccessfulCreditCardAutofillSuccessFact(cardHasCvv = !creditCard.cardCvv.isNullOrEmpty())
+            emitSuccessfulCreditCardAutofillSuccessFact()
         }
     }
 
