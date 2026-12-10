@@ -142,11 +142,9 @@ unified-extensions-item {
     list-style-image: var(--webextension-toolbar-image-dark, inherit);
   }
   toolbaritem:is([overflowedItem="true"], [cui-areatype="panel"]) > .unified-extensions-item-row-wrapper > & {
-    list-style-image: var(--webextension-menupanel-image, inherit);
-    :root[lwt-popup="dark"] & {
-      /* separate image used for dark toolbars */
-      list-style-image: var(--webextension-menupanel-image-dark, inherit);
-    }
+    /* global-shared.css sets the panel's color-scheme from lwt-popup, and
+     * leaves it inherited from the root when the theme has no popup colors. */
+    list-style-image: light-dark(var(--webextension-menupanel-image), var(--webextension-menupanel-image-dark));
   }
 
   > .toolbarbutton-badge-stack > .toolbarbutton-icon {

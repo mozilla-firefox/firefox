@@ -19,6 +19,16 @@ const DEFAULT_ICON = "default.png";
 const LIGHT_THEME_ICON = "black.png";
 const DARK_THEME_ICON = "white.png";
 
+add_setup(async function pin_light_system_theme() {
+  // The unified extensions panel follows the system color scheme when the
+  // theme has no popup colors, so we pin the Firefox instance in light mode
+  // to ensure the test will run with the same setup also when the operating
+  // system may have dark mode enabled.
+  await SpecialPowers.pushPrefEnv({
+    set: [["ui.systemUsesDarkTheme", 0]],
+  });
+});
+
 async function testBrowserAction(extension, expectedIcon) {
   const browserActionWidget = getBrowserActionWidget(extension);
   await promiseAnimationFrame();
@@ -38,6 +48,7 @@ async function testStaticTheme(options) {
     themeIcons,
     withDefaultIcon,
     expectedIcon,
+    expectedLwtPopupAttribute,
     defaultArea = "navbar",
   } = options;
 
@@ -98,12 +109,28 @@ async function testStaticTheme(options) {
   // Confirm that the correct icon is used when the theme is loaded.
   await testBrowserAction(extension, expectedIcon);
 
+  // "dark", "light" or "unset" when the theme has no popup colors.
+  if (expectedLwtPopupAttribute) {
+    is(
+      document.documentElement.getAttribute("lwt-popup") ?? "unset",
+      expectedLwtPopupAttribute,
+      "Expected lwt-popup attribute value"
+    );
+  }
+
   await theme.unload();
 
   // Confirm that the browser action has the correct default icon when the theme is unloaded.
   await testBrowserAction(extension, expectedDefaultIcon);
 
   await extension.unload();
+
+  const { panel } = window.gUnifiedExtensions;
+  if (panel.state != "closed") {
+    const hidden = BrowserTestUtils.waitForPopupEvent(panel, "hidden");
+    panel.hidePopup();
+    await hidden;
+  }
 }
 
 add_task(async function browseraction_theme_icons_light_theme() {
@@ -243,8 +270,9 @@ add_task(async function browseraction_theme_icons_overflow_panel() {
     popup_text: "#fff",
   };
   await testStaticTheme({
-    themeData,
     expectedIcon: LIGHT_THEME_ICON,
+    expectedLwtPopupAttribute: "dark",
+    themeData,
     themeIcons: [
       {
         dark: LIGHT_THEME_ICON,
@@ -255,8 +283,9 @@ add_task(async function browseraction_theme_icons_overflow_panel() {
     withDefaultIcon: true,
   });
   await testStaticTheme({
-    themeData,
     expectedIcon: LIGHT_THEME_ICON,
+    expectedLwtPopupAttribute: "dark",
+    themeData,
     themeIcons: [
       {
         dark: LIGHT_THEME_ICON,
@@ -272,8 +301,9 @@ add_task(async function browseraction_theme_icons_overflow_panel() {
   });
 
   await testStaticTheme({
-    themeData,
     expectedIcon: DARK_THEME_ICON,
+    expectedLwtPopupAttribute: "dark",
+    themeData,
     defaultArea: "menupanel",
     themeIcons: [
       {
@@ -285,8 +315,59 @@ add_task(async function browseraction_theme_icons_overflow_panel() {
     withDefaultIcon: true,
   });
   await testStaticTheme({
-    themeData,
     expectedIcon: DARK_THEME_ICON,
+    expectedLwtPopupAttribute: "dark",
+    themeData,
+    defaultArea: "menupanel",
+    themeIcons: [
+      {
+        dark: LIGHT_THEME_ICON,
+        light: DARK_THEME_ICON,
+        size: 16,
+      },
+      {
+        dark: LIGHT_THEME_ICON,
+        light: DARK_THEME_ICON,
+        size: 32,
+      },
+    ],
+  });
+});
+
+// Bug 2096267: themes without popup colors (e.g. the built-in Dark theme) get
+// no lwt-popup attribute. The dark lwt-popup case is covered by
+// browseraction_theme_icons_overflow_panel.
+add_task(async function browseraction_theme_icons_menupanel_no_popup_colors() {
+  await testStaticTheme({
+    expectedIcon: DARK_THEME_ICON,
+    expectedLwtPopupAttribute: "unset",
+    themeData: DARK_THEME_COLORS,
+    defaultArea: "menupanel",
+    themeIcons: [
+      {
+        dark: LIGHT_THEME_ICON,
+        light: DARK_THEME_ICON,
+        size: 16,
+      },
+      {
+        dark: LIGHT_THEME_ICON,
+        light: DARK_THEME_ICON,
+        size: 32,
+      },
+    ],
+  });
+});
+
+// A light lwt-popup must win over the dark scheme of the rest of the theme.
+add_task(async function browseraction_theme_icons_menupanel_light_popup() {
+  await testStaticTheme({
+    expectedIcon: LIGHT_THEME_ICON,
+    expectedLwtPopupAttribute: "light",
+    themeData: {
+      ...DARK_THEME_COLORS,
+      popup: "#fff",
+      popup_text: "#000",
+    },
     defaultArea: "menupanel",
     themeIcons: [
       {
