@@ -18,6 +18,7 @@ shellcheck:
     excludecodes: ['1090', '1091']
     type: external
     payload: shell:lint
+    setup: shell:setup
 ---
 install-script-ascii:
     description: >-

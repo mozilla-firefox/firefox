@@ -122,15 +122,20 @@ def get_shellcheck_binary():
     return which("shellcheck")
 
 
+def setup(root, log, **lintargs):
+    if get_shellcheck_binary():
+        return
+    if "MOZ_AUTOMATION" in os.environ:
+        log.error(SHELLCHECK_NOT_FOUND)
+        return 1
+    # Skip rather than fail locally until bug 2103328 bootstraps shellcheck.
+    log.warning(SHELLCHECK_NOT_FOUND)
+    return -1
+
+
 def lint(paths, config, **lintargs):
     log = lintargs["log"]
     binary = get_shellcheck_binary()
-
-    if not binary:
-        print(SHELLCHECK_NOT_FOUND)
-        if "MOZ_AUTOMATION" in os.environ:
-            return 1
-        return []
 
     config["root"] = lintargs["root"]
 
