@@ -1676,7 +1676,26 @@ bool ScriptLoader::ProcessExternalScript(nsIScriptElement* aElement,
     LOG(("ScriptLoadRequest (%p): Created request for external script",
          request.get()));
 
-    nsresult rv = StartLoad(request);
+    // A module that is already fetching or fetched is reused from the module
+    // map without opening a channel, so check the content policy here, as is
+    // done when a preload is used above.
+    nsresult rv = NS_OK;
+    if (request->IsModuleRequest() &&
+        mModuleLoader->ModuleMapContainsRequestURL(
+            request->AsModuleRequest())) {
+      rv = CheckContentPolicy(aElement, nonce, request, request->FetchOptions(),
+                              request->URI());
+      if (NS_FAILED(rv)) {
+        LOG(("ScriptLoader (%p): content policy check failed for module map",
+             this));
+      }
+    }
+
+    if (NS_SUCCEEDED(rv)) {
+      rv = StartLoad(request);
+    }
+
+    // rv is from either the content policy check or StartLoad.
     if (NS_FAILED(rv)) {
       ReportErrorToConsole(request, rv);
       // The script never loads, so nothing else unblocks rendering for it.
