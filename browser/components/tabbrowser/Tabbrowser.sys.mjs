@@ -1771,6 +1771,13 @@ export class Tabbrowser {
       : "";
   }
 
+  /**
+   * Returns the `TabDialogBox` of the given browser, creating it on first use.
+   * It opens tab-level and content-level dialogs over the browser's content.
+   *
+   * @param {MozBrowser} aBrowser
+   * @throws {Error} If `aBrowser` is missing.
+   */
   getTabDialogBox(aBrowser) {
     // Must not use `this`: ContentDispatchChooser reads this method off
     // window.gBrowser and calls it without a receiver.
@@ -1786,12 +1793,19 @@ export class Tabbrowser {
     return aBrowser.tabDialogBox;
   }
 
+  /**
+   * Returns the tab of the browser that dispatched an audio playback event.
+   *
+   * @param {Event} aEvent
+   * @returns {MozTabbrowserTab|null}
+   *   The tab, or null for an untrusted event.
+   */
   #getTabFromAudioEvent(aEvent) {
     if (!aEvent.isTrusted) {
       return null;
     }
 
-    var browser = aEvent.originalTarget;
+    var browser = /** @type {MozBrowser} */ (aEvent.originalTarget);
     var tab = this.getTabForBrowser(browser);
     return tab;
   }
@@ -10245,13 +10259,26 @@ export class Tabbrowser {
     return labelArray.join("\n");
   }
 
+  /**
+   * Fills in the tab tooltip from its `popupshowing` event. Over a tab's audio
+   * button, the tooltip names the mute or unmute action. Elsewhere on the tab,
+   * it shows the tab's title and state, unless
+   * `browser.tabs.hoverPreview.enabled` shows the tab preview instead. It
+   * cancels the tooltip when the trigger is not in a tab.
+   *
+   * @param {Event & { target: XULPopupElement }} event
+   */
   createTooltip(event) {
     event.stopPropagation();
-    let tab = event.target.triggerNode?.closest("tab");
+    let triggerNode = /** @type {Element|null} */ (event.target.triggerNode);
+    let tab = /** @type {MozTabbrowserTab|null} */ (
+      triggerNode?.closest("tab")
+    );
     if (!tab) {
-      if (event.target.triggerNode?.getRootNode()?.host?.closest("tab")) {
+      let host = /** @type {ShadowRoot} */ (triggerNode?.getRootNode())?.host;
+      if (host?.closest("tab")) {
         // Check if triggerNode is within shadowRoot of moz-button
-        tab = event.target.triggerNode?.getRootNode().host.closest("tab");
+        tab = /** @type {MozTabbrowserTab} */ (host.closest("tab"));
       } else {
         event.preventDefault();
         return;
@@ -10324,16 +10351,23 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Shows the notification that the page in the given browser tried to reload
+   * or redirect itself and was stopped, with a button that lets it go ahead.
+   *
+   * @param {JSWindowActorParent} actor
+   *   The refresh blocker actor, which the button tells to go ahead.
+   * @param {MozBrowser} browser
+   * @param {object} data
+   * @param {string} data.URI
+   *   The URI the page tried to reload or redirect to.
+   * @param {number} data.delay
+   *   The delay in milliseconds before the page would have reloaded or
+   *   redirected.
+   * @param {boolean} data.sameURI
+   *   True for a reload, false for a redirect.
+   */
   refreshBlocked(actor, browser, data) {
-    // The data object is expected to contain the following properties:
-    //  - URI (string)
-    //     The URI that a page is attempting to refresh or redirect to.
-    //  - delay (int)
-    //     The delay (in milliseconds) before the page was going to
-    //     reload or redirect.
-    //  - sameURI (bool)
-    //     true if we're refreshing the page. false if we're redirecting.
-
     let notificationBox = this.getNotificationBox(browser);
     let notification =
       notificationBox.getNotificationWithValue("refresh-blocked");
@@ -10856,6 +10890,12 @@ export class Tabbrowser {
   }
 
   #tabContextMenuTranslated = false;
+  /**
+   * Localizes the tab context menu, which loads its strings only when it is
+   * first needed. The first `contextmenu`, `mouseover` or `focus` event on the
+   * tab strip calls this, and so does the all tabs menu when it first shows,
+   * since its rows open the same menu.
+   */
   translateTabContextMenu() {
     if (this.#tabContextMenuTranslated) {
       return;
