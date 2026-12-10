@@ -2037,8 +2037,13 @@ void nsBlockFrame::Reflow(nsPresContext* aPresContext, ReflowOutput& aMetrics,
       }
       if (line->HasLineClampEllipsis()) {
         // The balance target should be the first line past the clamp point.
+        // Save the current line in case the next line is not an inline.
+        nsLineBox* prevLine = line;
         iter.Next();
         line = iter.GetCurrentLine();
+        if (!line) {
+          line = prevLine;
+        }
 
         nsIFrame* firstChild = line->mFirstChild;
         if (firstChild && firstChild->IsTextFrame()) {
