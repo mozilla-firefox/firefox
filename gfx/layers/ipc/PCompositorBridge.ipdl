@@ -7,6 +7,7 @@ include LayersMessages;
 include PlatformWidgetTypes;
 include PCompositorBridgeTypes;
 include protocol PAPZ;
+include protocol PAPZBridge;
 include protocol PBrowser;
 include protocol PCompositorManager;
 include protocol PCompositorWidget;
@@ -124,6 +125,10 @@ parent:
 
   // Must be called after Initialize(), and only succeeds if AsyncPanZoomEnabled() is true.
   async PAPZ(LayersId layersId);
+
+  // Must be called after Initialize(), and only for top-level compositors and
+  // when using a GPU process.
+  async InitAPZBridge(Endpoint<PAPZBridgeParent> endpoint);
 
   // The child is about to be destroyed, so perform any necessary cleanup.
   sync WillClose();

@@ -14,25 +14,19 @@
 namespace mozilla {
 namespace layers {
 
-/* static */
-void APZBridgeParent::Create(const LayersId& aLayersId,
-                             Endpoint<PAPZBridgeParent>&& aEndpoint) {
-  auto parent = MakeRefPtr<APZBridgeParent>(aLayersId);
-  if (!aEndpoint.Bind(parent)) {
+APZBridgeParent::APZBridgeParent(const LayersId& aLayersId,
+                                 RefPtr<IAPZCTreeManager>&& aTreeManager)
+    : mTreeManager(std::move(aTreeManager)), mLayersId(aLayersId) {
+  MOZ_RELEASE_ASSERT(XRE_IsGPUProcess());
+  MOZ_RELEASE_ASSERT(mTreeManager);
+}
+
+void APZBridgeParent::Open(Endpoint<PAPZBridgeParent>&& aEndpoint) {
+  MOZ_RELEASE_ASSERT(NS_IsMainThread());
+  if (!aEndpoint.Bind(this)) {
     // We can't recover from this.
     MOZ_CRASH("Failed to bind APZBridgeParent to endpoint");
   }
-
-  CompositorBridgeParent::SetAPZBridgeParent(aLayersId, std::move(parent));
-}
-
-APZBridgeParent::APZBridgeParent(const LayersId& aLayersId) {
-  MOZ_RELEASE_ASSERT(XRE_IsGPUProcess());
-  MOZ_RELEASE_ASSERT(NS_IsMainThread());
-
-  mLayersId = aLayersId;
-  mTreeManager = CompositorBridgeParent::GetAPZCTreeManager(aLayersId);
-  MOZ_RELEASE_ASSERT(mTreeManager);
 }
 
 APZBridgeParent::~APZBridgeParent() = default;

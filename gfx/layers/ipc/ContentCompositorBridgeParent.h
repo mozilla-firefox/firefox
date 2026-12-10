@@ -36,6 +36,10 @@ class ContentCompositorBridgeParent final : public CompositorBridgeParentBase {
       const LayersId& aRootLayerTreeId) override {
     return IPC_FAIL_NO_REASON(this);
   }
+  mozilla::ipc::IPCResult RecvInitAPZBridge(
+      Endpoint<PAPZBridgeParent>&& aEndpoint) override {
+    return IPC_FAIL(this, "Must only be called for top-level compositors");
+  }
   mozilla::ipc::IPCResult RecvWillClose() override { return IPC_OK(); }
   mozilla::ipc::IPCResult RecvPause() override { return IPC_OK(); }
   mozilla::ipc::IPCResult RecvResume() override { return IPC_OK(); }
