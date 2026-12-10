@@ -32,6 +32,10 @@ This mozlint linter can be run using mach:
 This linter is enabled by default, and will run if you make changes to
 `moz.build` files.
 
+The config has two extra properties available: `allowlist` to provide a
+different path for the allowlist and `repository` to move the repository root
+to a subfolder when looking for `moz.build` files.
+
 ## Sources
 
 - {searchfox}`Configuration (YAML) <tools/lint/extra-js-modules.yml>`

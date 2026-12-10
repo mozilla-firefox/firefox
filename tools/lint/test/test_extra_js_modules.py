@@ -14,6 +14,18 @@ fixed = 0
 MOZBUILD_RESULTS = (
     [
         (
+            "repository/moz.build",
+            2,
+            "New files may not be added to EXTRA_JS_MODULES: "
+            "repository/TopLevelRepository.sys.mjs",
+        ),
+        (
+            "repository/subfolder/moz.build",
+            2,
+            "New files may not be added to EXTRA_JS_MODULES: "
+            "repository/subfolder/NestedRepository.sys.mjs",
+        ),
+        (
             "sub/final/moz.build",
             3,
             "New files may not be added to EXTRA_PP_JS_MODULES: sub/final/NewPP.sys.mjs",
@@ -129,6 +141,14 @@ def test_lint_extra_js_modules_syntax_error(lint, root, config, tmp_path):
         *MOZBUILD_RESULTS,
         SYNTAX_ERROR_RESULT,
     ])
+
+
+def test_lint_extra_js_modules_repository_config(lint, paths, root, config):
+    config = dict(
+        config, allowlist="../repository/allowlist.txt", repository="../repository"
+    )
+    results = lint(paths("repository/subfolder"), config=config, root=root + "/sub")
+    assert summarize(results, root) == []
 
 
 if __name__ == "__main__":

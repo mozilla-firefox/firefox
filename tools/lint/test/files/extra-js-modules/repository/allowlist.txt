@@ -1,0 +1,3 @@
+# Allow list for the nested repository test.
+../repository/subfolder/NestedRepository.sys.mjs
+../repository/TopLevelRepository.sys.mjs
