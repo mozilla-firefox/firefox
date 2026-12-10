@@ -1323,7 +1323,7 @@ win64-asan/opt:
         job-name: win64-asan-opt
     treeherder:
         platform: windows2012-64/asan
-        symbol: Bo
+        symbol: B
         tier: 1
     worker:
         max-run-time: 7200

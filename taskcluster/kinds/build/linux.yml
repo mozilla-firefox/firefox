@@ -797,7 +797,7 @@ linux64-asan/opt:
         skip-upload-crashsymbols: true
     treeherder:
         platform: linux64/asan
-        symbol: Bo
+        symbol: B
     worker:
         env:
             PERFHERDER_EXTRA_OPTIONS: "opt asan"
@@ -842,7 +842,7 @@ linux64-tsan/opt:
         skip-upload-crashsymbols: true
     treeherder:
         platform: linux64/tsan
-        symbol: Bo
+        symbol: B
     worker:
         env:
             PERFHERDER_EXTRA_OPTIONS: "opt tsan"
