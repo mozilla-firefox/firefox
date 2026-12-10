@@ -15,6 +15,12 @@ def stackwalk(tmpdir_factory):
     return stackwalk
 
 
+@pytest.fixture(autouse=True)
+def remove_extracted_symbols():
+    yield
+    mozcrash.mozcrash._remove_extracted_symbols()
+
+
 @pytest.fixture
 def check_for_crashes(tmpdir, stackwalk, monkeypatch):
     monkeypatch.delenv("MINIDUMP_SAVE_PATH", raising=False)

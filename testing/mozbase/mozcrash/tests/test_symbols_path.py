@@ -1,10 +1,13 @@
 #!/usr/bin/env python
 # coding=UTF-8
 
+import os
 import zipfile
 from io import BytesIO
+from pathlib import Path
 from urllib.parse import urlunsplit
 
+import mozcrash
 import mozhttpd
 import mozunit
 
@@ -56,6 +59,48 @@ def test_symbols_path_url(check_for_crashes, minidump_files):
 
     assert 1 == check_for_crashes(symbols_path=symbol_url)
     assert data["retrieved"]
+
+
+def test_symbols_path_url_fetched_once(check_for_crashes, minidump_files, tmpdir):
+    """Test that a symbols URL is only fetched once when checking for crashes
+    several times."""
+    retrieved = 0
+
+    def get_symbols(req):
+        nonlocal retrieved
+        retrieved += 1
+        zdata = BytesIO()
+        with zipfile.ZipFile(zdata, "w") as z:
+            z.writestr("symbols.txt", "abc/xyz")
+        return (200, {}, zdata.getvalue())
+
+    httpd = mozhttpd.MozHttpd(
+        port=0,
+        urlhandlers=[{"method": "GET", "path": "/symbols", "function": get_symbols}],
+    )
+    httpd.start()
+    host, port = httpd.httpd.server_address
+    symbol_url = urlunsplit(("http", f"{host}:{port}", "/symbols", "", ""))
+
+    assert 1 == check_for_crashes(symbols_path=symbol_url, keep=True)
+    assert 1 == check_for_crashes(symbols_path=symbol_url)
+    assert retrieved == 1
+
+
+def test_symbols_path_file_url(check_for_crashes, minidump_files, tmpdir, capsys):
+    """Test that a file: URL to a symbols zip is extracted."""
+    symbols_zip = tmpdir.join("symbols.zip")
+    with zipfile.ZipFile(str(symbols_zip), "w") as z:
+        z.writestr("symbols.txt", "abc/xyz")
+
+    assert 1 == check_for_crashes(
+        symbols_path=Path(str(symbols_zip)).as_uri(), quiet=False
+    )
+    extracted = list(mozcrash.mozcrash._extracted_symbols.values())
+    assert len(extracted) == 1
+    assert os.path.isfile(os.path.join(extracted[0], "symbols.txt"))
+    out, _ = capsys.readouterr()
+    assert extracted[0] in out
 
 
 def test_symbols_path_list(check_for_crashes, minidump_files, tmpdir, capsys):

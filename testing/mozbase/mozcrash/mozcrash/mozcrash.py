@@ -2,6 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this file,
 # You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import atexit
 import glob
 import json
 import os
@@ -11,6 +12,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import traceback
 import zipfile
 from collections import namedtuple
@@ -245,6 +247,41 @@ ABORT_SUBSTRINGS = (
 )
 
 
+# Symbols zips are extracted once per process, as harnesses check for crashes
+# after every test or manifest.
+_extracted_symbols = {}
+_extracted_symbols_lock = threading.Lock()
+
+
+@atexit.register
+def _remove_extracted_symbols():
+    for path in _extracted_symbols.values():
+        mozfile.remove(path)
+    _extracted_symbols.clear()
+
+
+@retriable(attempts=5, sleeptime=5, sleepscale=2)
+def _fetch_symbols(url, extract_path):
+    get_logger().info(f"Downloading symbols from: {url}")
+    with urlopen(url) as data, tempfile.TemporaryFile() as symbols_file:
+        shutil.copyfileobj(data, symbols_file)
+        with zipfile.ZipFile(symbols_file, "r") as zfile:
+            mozfile.extract_zip(zfile, extract_path)
+
+
+def _get_extracted_symbols(url):
+    with _extracted_symbols_lock:
+        if url not in _extracted_symbols:
+            extract_path = tempfile.mkdtemp()
+            try:
+                _fetch_symbols(url, extract_path)
+            except Exception:
+                mozfile.remove(extract_path)
+                raise
+            _extracted_symbols[url] = extract_path
+        return _extracted_symbols[url]
+
+
 class CrashInfo:
     """Get information about a crash based on dump files.
 
@@ -278,7 +315,6 @@ class CrashInfo:
             self.symbols_paths = [p for p in symbols_path if p]
         else:
             self.symbols_paths = [symbols_path] if symbols_path else []
-        self.downloaded_symbols_path = None
         self.brief_output = False
         self.keep = keep
         self.use_debug_symbols = False
@@ -314,38 +350,16 @@ class CrashInfo:
         self.logger = get_logger()
         self._dump_files = None
 
-    @retriable(attempts=5, sleeptime=5, sleepscale=2)
     def _get_symbols(self):
         if not self.symbols_paths:
             self.logger.warning(
                 "No local symbols_path provided, only http symbols will be used."
             )
 
-        urls = [p for p in self.symbols_paths if mozfile.is_url(p)]
-        if not urls:
-            return
-
-        # Extract all symbols to a single temporary directory (which we'll
-        # delete after processing all crashes).
-        extract_path = tempfile.mkdtemp()
-        try:
-            for url in urls:
-                self.logger.info(f"Downloading symbols from: {url}")
-                # Get the symbols and write them to a temporary zipfile
-                data = urlopen(url)
-                with tempfile.TemporaryFile() as symbols_file:
-                    symbols_file.write(data.read())
-                    with zipfile.ZipFile(symbols_file, "r") as zfile:
-                        mozfile.extract_zip(zfile, extract_path)
-        except Exception:
-            mozfile.remove(extract_path)
-            raise
-
-        self.downloaded_symbols_path = extract_path
-        # This updates self.symbols_paths so we only download once.
         self.symbols_paths = [
-            p for p in self.symbols_paths if not mozfile.is_url(p)
-        ] + [extract_path]
+            _get_extracted_symbols(p) if mozfile.is_url(p) else p
+            for p in self.symbols_paths
+        ]
 
     @property
     def dump_files(self):
@@ -387,9 +401,6 @@ class CrashInfo:
         for path, extra in self.dump_files:
             rv = self._process_dump_file(path, extra)
             yield rv
-
-        if self.downloaded_symbols_path:
-            mozfile.remove(self.downloaded_symbols_path)
 
     def _process_dump_file(self, path, extra):
         """Process a single dump file using self.stackwalk_binary, and return a
