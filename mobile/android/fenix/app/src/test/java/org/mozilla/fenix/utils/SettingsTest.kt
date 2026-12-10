@@ -45,6 +45,7 @@ import org.mozilla.fenix.nimbus.DefaultBrowserPrompt
 import org.mozilla.fenix.nimbus.FakeNimbusEventStore
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.nimbus.PowerSavingMode
+import org.mozilla.fenix.nimbus.TopSitesSuggestions
 import org.mozilla.fenix.settings.PhoneFeature
 import org.mozilla.fenix.settings.ShortcutType
 import org.mozilla.fenix.settings.deletebrowsingdata.DeleteBrowsingDataOnQuitType
@@ -82,6 +83,7 @@ class SettingsTest {
     @After
     fun tearDown() {
         FxNimbus.features.powerSavingMode.withCachedValue(null)
+        FxNimbus.features.topSitesSuggestions.withCachedValue(null)
     }
 
     @Test
@@ -1278,6 +1280,23 @@ class SettingsTest {
         every { settings.shouldUseExpandedToolbar } returns true
 
         assertEquals(64, settings.getBrowserToolbarHeight(testContext))
+    }
+
+    @Test
+    fun `GIVEN the secret setting is not set WHEN checking shortcut suggestions THEN follow the Nimbus feature`() {
+        FxNimbus.features.topSitesSuggestions.withCachedValue(TopSitesSuggestions(enabled = false))
+        assertFalse(settings.shouldShowShortcutSuggestions)
+
+        FxNimbus.features.topSitesSuggestions.withCachedValue(TopSitesSuggestions(enabled = true))
+        assertTrue(settings.shouldShowShortcutSuggestions)
+    }
+
+    @Test
+    fun `GIVEN the secret setting is set WHEN checking shortcut suggestions THEN ignore the Nimbus feature`() {
+        FxNimbus.features.topSitesSuggestions.withCachedValue(TopSitesSuggestions(enabled = true))
+        settings.shouldShowShortcutSuggestions = false
+
+        assertFalse(settings.shouldShowShortcutSuggestions)
     }
 
     @Test

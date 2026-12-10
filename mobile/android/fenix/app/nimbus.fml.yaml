@@ -1426,6 +1426,17 @@ features:
         type: Boolean
         default: true
 
+  top-sites-suggestions:
+    no-lint: [MISSING_CONTACTS]
+    description: >
+      Feature to show the frecent and pinned top sites as suggestions when searching from a website
+      for users on Firefox for Android.
+    variables:
+      enabled:
+        description: If true, top sites suggestions are shown when searching from a website.
+        type: Boolean
+        default: false
+
   collections-to-tab-groups-migration:
     no-lint:
       - MISSING_CONTACTS
