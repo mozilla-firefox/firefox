@@ -100,11 +100,4 @@ interface imgICache : nsISupports
    * last-pb-context-exited notification is observed.
    */
   void respectPrivacyNotifications();
-
-  /**
-   * Clear the image cache for a document.  Controlled documents are responsible
-   * for doing this manually when they get destroyed.
-   */
-  [noscript, notxpcom]
-  void clearCacheForControlledDocument(in Document doc);
 };

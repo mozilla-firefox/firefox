@@ -35,7 +35,6 @@
 #include "domstubs.h"
 #include "gfxPlatform.h"
 #include "imgIContainer.h"
-#include "imgLoader.h"
 #include "imgRequestProxy.h"
 #include "js/TelemetryTimers.h"
 #include "js/Value.h"
@@ -8667,10 +8666,6 @@ void Document::SetScriptGlobalObject(
     }
 
     if (GetController().isSome()) {
-      if (imgLoader* loader = nsContentUtils::GetImgLoaderForDocument(this)) {
-        loader->ClearCacheForControlledDocument(this);
-      }
-
       // We may become controlled again if this document comes back out
       // of bfcache.  Clear our state to allow that to happen.  Only
       // clear this flag if we are actually controlled, though, so pages

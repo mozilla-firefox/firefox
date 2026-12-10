@@ -10,7 +10,7 @@
 #include "mozilla/StorageAccess.h"
 #include "mozilla/StoragePrincipalHelper.h"
 #include "mozilla/dom/Document.h"
-#include "mozilla/dom/ServiceWorkerManager.h"
+#include "mozilla/dom/ServiceWorkerDescriptor.h"
 #include "nsContentUtils.h"
 #include "nsHashKeys.h"
 #include "nsLayoutUtils.h"
@@ -34,7 +34,7 @@ static nsIPrincipal* GetPartitionPrincipal(Document* aDocument) {
 ImageCacheKey::ImageCacheKey(nsIURI* aURI, CORSMode aCORSMode,
                              Document* aDocument)
     : mURI(aURI),
-      mControlledDocument(GetSpecialCaseDocumentToken(aDocument)),
+      mControllerId(GetControllerId(aDocument)),
       mLoaderPrincipal(GetLoaderPrincipal(aDocument)),
       mPartitionPrincipal(GetPartitionPrincipal(aDocument)),
       mCORSMode(aCORSMode),
@@ -47,9 +47,7 @@ ImageCacheKey::ImageCacheKey(const ImageCacheKey& aOther) = default;
 ImageCacheKey::ImageCacheKey(ImageCacheKey&& aOther) = default;
 
 bool ImageCacheKey::operator==(const ImageCacheKey& aOther) const {
-  // Don't share the image cache between a controlled document and anything
-  // else.
-  if (mControlledDocument != aOther.mControlledDocument) {
+  if (mControllerId != aOther.mControllerId) {
     return false;
   }
 
@@ -82,26 +80,20 @@ void ImageCacheKey::EnsureHash() const {
   // lets implementations cache the hash so we don't rescan a potentially very
   // large spec (such as a data: URI) more than once.
   mHash.emplace(
-      AddToHash(mURI->SpecHash(), mControlledDocument, mAppType, mCORSMode));
+      AddToHash(mURI->SpecHash(), mControllerId, mAppType, mCORSMode));
 }
 
 /* static */
-void* ImageCacheKey::GetSpecialCaseDocumentToken(Document* aDocument) {
-  // Cookie-averse documents can never have storage granted to them.  Since they
-  // may not have inner windows, they would require special handling below, so
-  // just bail out early here.
-  if (!aDocument || aDocument->IsCookieAverse()) {
-    return nullptr;
+uint64_t ImageCacheKey::GetControllerId(Document* aDocument) {
+  if (!aDocument) {
+    return 0;
   }
 
-  // For controlled documents, we cast the pointer into a void* to avoid
-  // dereferencing it (since we only use it for comparisons).
-  RefPtr<ServiceWorkerManager> swm = ServiceWorkerManager::GetInstance();
-  if (swm && aDocument->GetController().isSome()) {
-    return aDocument;
+  if (Maybe<ServiceWorkerDescriptor> controller = aDocument->GetController()) {
+    return controller->Id();
   }
 
-  return nullptr;
+  return 0;
 }
 
 /* static */

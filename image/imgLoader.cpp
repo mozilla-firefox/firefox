@@ -1615,25 +1615,6 @@ imgLoader::FindEntryProperties(nsIURI* uri, Document* aDoc,
   return NS_OK;
 }
 
-NS_IMETHODIMP_(void)
-imgLoader::ClearCacheForControlledDocument(Document* aDoc) {
-  MOZ_ASSERT(aDoc);
-  AutoTArray<RefPtr<imgCacheEntry>, 128> entriesToBeRemoved;
-  for (const auto& entry : mCache) {
-    const auto& key = entry.GetKey();
-    if (key.ControlledDocument() == aDoc) {
-      entriesToBeRemoved.AppendElement(entry.GetData());
-    }
-  }
-  for (auto& entry : entriesToBeRemoved) {
-    if (!RemoveFromCache(entry)) {
-      NS_WARNING(
-          "Couldn't remove an entry from the cache in "
-          "ClearCacheForControlledDocument()\n");
-    }
-  }
-}
-
 void imgLoader::Shutdown() {
   NS_IF_RELEASE(gNormalLoader);
   gNormalLoader = nullptr;

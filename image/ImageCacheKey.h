@@ -27,8 +27,8 @@ namespace image {
  *
  * We key the cache on the initial URI (before any redirects), with some
  * canonicalization applied. See ComputeHash() for the details.
- * Controlled documents do not share their cache entries with
- * non-controlled documents, or other controlled documents.
+ * Controlled documents use the id of the controller service worker to separate
+ * cache entries.
  */
 class ImageCacheKey final {
  public:
@@ -53,14 +53,9 @@ class ImageCacheKey final {
 
   CORSMode GetCORSMode() const { return mCORSMode; }
 
-  /// A token indicating which service worker controlled document this entry
-  /// belongs to, if any.
-  void* ControlledDocument() const { return mControlledDocument; }
-
  private:
-  // For ServiceWorker we need to use the document as
-  // token for the key. All those exceptions are handled by this method.
-  static void* GetSpecialCaseDocumentToken(dom::Document* aDocument);
+  // For ServiceWorker we need to include the controller id in the key.
+  static uint64_t GetControllerId(dom::Document* aDocument);
 
   // The AppType of the docshell an image is loaded in can influence whether the
   // image is allowed to load. The specific AppType is fetched by this method.
@@ -69,7 +64,7 @@ class ImageCacheKey final {
   void EnsureHash() const;
 
   nsCOMPtr<nsIURI> mURI;
-  void* mControlledDocument;
+  uint64_t mControllerId;
   nsCOMPtr<nsIPrincipal> mLoaderPrincipal;
   nsCOMPtr<nsIPrincipal> mPartitionPrincipal;
   mutable Maybe<PLDHashNumber> mHash;
