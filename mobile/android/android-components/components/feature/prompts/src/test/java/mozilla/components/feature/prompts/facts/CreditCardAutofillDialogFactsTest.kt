@@ -132,7 +132,7 @@ class CreditCardAutofillDialogFactsTest {
     }
 
     @Test
-    fun `Emits facts for save prompt shown events with the card status`() {
+    fun `WHEN the card status is computed THEN a saved card is reported with whether it has a CVV`() {
         val savedCard =
             CreditCard(
                 guid = "1",
@@ -145,26 +145,56 @@ class CreditCardAutofillDialogFactsTest {
                 cardCvv = null,
             )
 
-        CollectionProcessor.withFactCollection { facts ->
-            emitCreditCardSaveShownFact(Result.CanBeCreated)
-            emitCreditCardSaveShownFact(Result.CanBeUpdated(savedCard))
-            emitCreditCardSaveShownFact(Result.CanBeUpdated(savedCard.copy(cardCvv = "123")))
-            emitCreditCardSaveShownFact(null)
+        assertEquals(CreditCardAutofillDialogFacts.CardStatus.NEW_CARD, creditCardStatus(Result.CanBeCreated))
+        assertEquals(
+            CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITHOUT_CVV,
+            creditCardStatus(Result.CanBeUpdated(savedCard)),
+        )
+        assertEquals(
+            CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITH_CVV,
+            creditCardStatus(Result.CanBeUpdated(savedCard.copy(cardCvv = "123"))),
+        )
+    }
 
-            assertEquals(4, facts.size)
-            facts.forEach {
-                assertEquals(Component.FEATURE_PROMPTS, it.component)
-                assertEquals(Action.DISPLAY, it.action)
-                assertEquals(CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN, it.item)
-            }
+    @Test
+    fun `Emits facts for save prompt shown events with the card status`() {
+        CollectionProcessor.withFactCollection { facts ->
+            emitCreditCardSaveShownFact(CreditCardAutofillDialogFacts.CardStatus.NEW_CARD)
+
+            val fact = facts.single()
+            assertEquals(Component.FEATURE_PROMPTS, fact.component)
+            assertEquals(Action.DISPLAY, fact.action)
+            assertEquals(CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN, fact.item)
             assertEquals(
-                listOf(
-                    CreditCardAutofillDialogFacts.CardStatus.NEW_CARD,
-                    CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITHOUT_CVV,
-                    CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITH_CVV,
-                    CreditCardAutofillDialogFacts.CardStatus.UNKNOWN,
+                mapOf(
+                    CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to
+                        CreditCardAutofillDialogFacts.CardStatus.NEW_CARD
                 ),
-                facts.map { it.metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS) },
+                fact.metadata,
+            )
+        }
+    }
+
+    @Test
+    fun `Emits facts for save prompt dismissed events with the dismiss method and card status`() {
+        CollectionProcessor.withFactCollection { facts ->
+            emitCreditCardSaveDismissedFact(
+                CreditCardAutofillDialogFacts.DismissMethod.OUTSIDE_SHEET,
+                CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITH_CVV,
+            )
+
+            val fact = facts.single()
+            assertEquals(Component.FEATURE_PROMPTS, fact.component)
+            assertEquals(Action.CANCEL, fact.action)
+            assertEquals(CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_DISMISSED, fact.item)
+            assertEquals(
+                mapOf(
+                    CreditCardAutofillDialogFacts.MetadataKeys.DISMISS_METHOD to
+                        CreditCardAutofillDialogFacts.DismissMethod.OUTSIDE_SHEET,
+                    CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to
+                        CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITH_CVV,
+                ),
+                fact.metadata,
             )
         }
     }

@@ -22,12 +22,14 @@ class CreditCardAutofillDialogFacts {
         const val AUTOFILL_CREDIT_CARD_CREATED = "autofill_credit_card_created"
         const val AUTOFILL_CREDIT_CARD_UPDATED = "autofill_credit_card_updated"
         const val AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN = "autofill_credit_card_save_prompt_shown"
+        const val AUTOFILL_CREDIT_CARD_SAVE_PROMPT_DISMISSED = "autofill_credit_card_save_prompt_dismissed"
     }
 
     /** Keys used in the metadata of the emitted facts. */
     object MetadataKeys {
         const val CARD_HAS_CVV = "card_has_cvv"
         const val CARD_STATUS = "card_status"
+        const val DISMISS_METHOD = "dismiss_method"
     }
 
     /** Values of [MetadataKeys.CARD_STATUS]. */
@@ -36,6 +38,12 @@ class CreditCardAutofillDialogFacts {
         const val EXISTING_CARD_WITHOUT_CVV = "existing_card_without_cvv"
         const val EXISTING_CARD_WITH_CVV = "existing_card_with_cvv"
         const val UNKNOWN = "unknown"
+    }
+
+    /** Values of [MetadataKeys.DISMISS_METHOD]. */
+    object DismissMethod {
+        const val DISMISS_BUTTON = "dismiss_button"
+        const val OUTSIDE_SHEET = "outside_sheet"
     }
 }
 
@@ -107,24 +115,40 @@ internal fun emitCreditCardAutofillUpdatedFact() {
 }
 
 /**
- * @param result Whether the card in the prompt is new or an update to a saved card. A saved card is reported with
- *   whether it already has a security code (CVV). Null when the prompt could not check the card.
+ * Returns the [CreditCardAutofillDialogFacts.CardStatus] for [result]: a new card, or a saved card with or without a
+ * security code (CVV).
  */
-internal fun emitCreditCardSaveShownFact(result: Result?) {
-    val cardStatus =
-        when (result) {
-            null -> CreditCardAutofillDialogFacts.CardStatus.UNKNOWN
-            is Result.CanBeCreated -> CreditCardAutofillDialogFacts.CardStatus.NEW_CARD
-            is Result.CanBeUpdated ->
-                if (result.foundCreditCard.cardCvv.isNullOrEmpty()) {
-                    CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITHOUT_CVV
-                } else {
-                    CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITH_CVV
-                }
-        }
+internal fun creditCardStatus(result: Result): String =
+    when (result) {
+        is Result.CanBeCreated -> CreditCardAutofillDialogFacts.CardStatus.NEW_CARD
+        is Result.CanBeUpdated ->
+            if (result.foundCreditCard.cardCvv.isNullOrEmpty()) {
+                CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITHOUT_CVV
+            } else {
+                CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITH_CVV
+            }
+    }
+
+internal fun emitCreditCardSaveShownFact(cardStatus: String) {
     emitCreditCardAutofillDialogFact(
         Action.DISPLAY,
         CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN,
         metadata = mapOf(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to cardStatus),
+    )
+}
+
+/**
+ * @param dismissMethod One of [CreditCardAutofillDialogFacts.DismissMethod].
+ * @param cardStatus One of [CreditCardAutofillDialogFacts.CardStatus].
+ */
+internal fun emitCreditCardSaveDismissedFact(dismissMethod: String, cardStatus: String) {
+    emitCreditCardAutofillDialogFact(
+        Action.CANCEL,
+        CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_DISMISSED,
+        metadata =
+            mapOf(
+                CreditCardAutofillDialogFacts.MetadataKeys.DISMISS_METHOD to dismissMethod,
+                CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to cardStatus,
+            ),
     )
 }

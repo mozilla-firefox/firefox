@@ -259,6 +259,14 @@ internal class ReleaseMetricController(
                         cardStatus = metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS) as? String
                     )
                 )
+            Component.FEATURE_PROMPTS to
+                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_DISMISSED ->
+                CreditCards.savePromptDismissed.record(
+                    CreditCards.SavePromptDismissedExtra(
+                        method = metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.DISMISS_METHOD) as? String,
+                        cardStatus = metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS) as? String,
+                    )
+                )
 
             Component.FEATURE_PROMPTS to AddressAutofillDialogFacts.Items.AUTOFILL_ADDRESS_FORM_DETECTED ->
                 Addresses.formDetected.record(NoExtras())
