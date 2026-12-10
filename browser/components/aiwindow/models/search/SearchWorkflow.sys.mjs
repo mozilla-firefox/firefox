@@ -291,6 +291,19 @@ function isValidHttpUrl(url) {
 }
 
 /**
+ * Whether a search result can be answered from and cited: it has an http(s)
+ * URL and a snippet longer than MIN_SNIPPET_LENGTH.
+ *
+ * @param {SearchResult} result
+ * @returns {boolean}
+ */
+function isUsableSearchResult(result) {
+  return (
+    isValidHttpUrl(result?.url) && result?.snippet?.length > MIN_SNIPPET_LENGTH
+  );
+}
+
+/**
  * Renders the user message handed to the model: the query, optional caller
  * context, the current date for freshness judgements, and the formatted
  * search results (each tagged with a result id).
@@ -742,11 +755,7 @@ async function runFastSearchFlow(toolParams, conversation, stats) {
     stats.retrieved = retrieved.length;
 
     const kept = retrieved
-      .filter(
-        item =>
-          isValidHttpUrl(item?.url) &&
-          item?.snippet?.length > MIN_SNIPPET_LENGTH
-      )
+      .filter(isUsableSearchResult)
       .slice(0, MAX_RESULTS_RETURNED);
 
     if (!kept.length) {

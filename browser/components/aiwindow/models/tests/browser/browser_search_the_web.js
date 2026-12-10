@@ -45,6 +45,10 @@ const {
   "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs"
 );
 
+const { ExaSearchProvider } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/search/SearchProviders.sys.mjs"
+);
+
 const { MockEngineManager, MockSearchManager } = ChromeUtils.importESModule(
   "resource://testing-common/AIWindowTestUtils.sys.mjs"
 );
@@ -283,6 +287,70 @@ add_task(async function test_search_the_web_end_to_end() {
     mockSearchManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
     await new Promise(resolve => pageServer.stop(resolve));
+  }
+});
+
+add_task(async function test_exa_search_filters() {
+  await pushSearchPrefs();
+  const mockSearchManager = new MockSearchManager();
+  const provider = new ExaSearchProvider();
+  const query = "widget news";
+
+  try {
+    const searchPromise = provider.search(query, {
+      maxResults: 5,
+      includeDomains: [" widgets.example.com ", "news.example.com"],
+      excludeDomains: ["spam.example.com"],
+      startPublishedDate: Date.UTC(2026, 0, 2, 3, 4, 5),
+    });
+    const search = await mockSearchManager.captureRequest();
+    Assert.deepEqual(
+      JSON.parse(search.request.options.body),
+      {
+        query,
+        max_results: 5,
+        includeDomains: ["widgets.example.com", "news.example.com"],
+        excludeDomains: ["spam.example.com"],
+        startPublishedDate: "2026-01-02T03:04:05.000Z",
+      },
+      "Filters are sent at the top level of the body, domains trimmed"
+    );
+    search.respond({ results: [] });
+    await searchPromise;
+
+    const emptyPromise = provider.search(query, {
+      includeDomains: [],
+      excludeDomains: [],
+    });
+    const emptySearch = await mockSearchManager.captureRequest();
+    Assert.deepEqual(
+      JSON.parse(emptySearch.request.options.body),
+      { query, max_results: ExaSearchProvider.MAX_RESULTS },
+      "Empty domain lists are left out of the body"
+    );
+    emptySearch.respond({ results: [] });
+    await emptyPromise;
+
+    for (const options of [
+      { includeDomains: "widgets.example.com" },
+      { excludeDomains: ["spam.example.com", " "] },
+      { startPublishedDate: "2026-01-02T03:04:05Z" },
+      { startPublishedDate: new Date(Date.UTC(2026, 0, 2, 3, 4, 5)) },
+      { startPublishedDate: NaN },
+      { startPublishedDate: Infinity },
+      { startPublishedDate: 8.64e15 + 1 },
+    ]) {
+      await Assert.rejects(
+        provider.search(query, options),
+        /ExaSearchProvider\.search: \w+ must be/,
+        `Rejects invalid filter ${JSON.stringify(options)}`
+      );
+    }
+    mockSearchManager.assertAllRequestsHandled();
+  } finally {
+    mockSearchManager.rejectAllRequests();
+    mockSearchManager.cleanupMocks();
+    await SpecialPowers.popPrefEnv();
   }
 });
 

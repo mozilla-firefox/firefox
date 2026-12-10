@@ -107,11 +107,18 @@ export class ExaSearchProvider extends SearchProvider {
    * @param {number} [options.maxResults] - Number of results to request,
    *   clamped to [1, ExaSearchProvider.MAX_RESULTS]. Defaults to
    *   ExaSearchProvider.MAX_RESULTS.
+   * @param {string[]} [options.includeDomains] - Only return results from
+   *   these domains.
+   * @param {string[]} [options.excludeDomains] - Never return results from
+   *   these domains.
+   * @param {number} [options.startPublishedDate] - Only return results
+   *   published on or after this time, in epoch milliseconds.
    * @returns {Promise<{results: SearchResult[], raw: object, status: number}>}
    *   Normalized result list, the raw MLPA JSON response, and the HTTP status.
    * @throws {Error} On missing configuration, non-2xx response, network
    *   failure, or timeout; those errors carry `searchErrorCategory` and
-   *   `httpStatus`. Also throws on an empty query, which carries neither.
+   *   `httpStatus`. Also throws on an empty query or an invalid filter, which
+   *   carry neither.
    */
   async search(query, options = {}) {
     if (typeof query !== "string" || !query.trim()) {
@@ -119,6 +126,7 @@ export class ExaSearchProvider extends SearchProvider {
         "ExaSearchProvider.search: query must be a non-empty string"
       );
     }
+    const filters = ExaSearchProvider._buildFilters(options);
 
     const endpoint = Services.prefs.getStringPref(
       SEARCH_QUERY_ENDPOINT_PREF,
@@ -165,7 +173,7 @@ export class ExaSearchProvider extends SearchProvider {
           "service-type": "search",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ query, max_results: maxResults }),
+        body: JSON.stringify({ query, max_results: maxResults, ...filters }),
         signal: controller.signal,
       });
     } catch (err) {
@@ -212,6 +220,55 @@ export class ExaSearchProvider extends SearchProvider {
       raw,
       status: response.status,
     };
+  }
+
+  /**
+   * Builds the optional Exa filter fields of the request body. Unset filters
+   * and empty domain lists are left out.
+   *
+   * @param {object} options - The options passed to search.
+   * @param {string[]} [options.includeDomains]
+   * @param {string[]} [options.excludeDomains]
+   * @param {number} [options.startPublishedDate] - Epoch milliseconds.
+   * @returns {object} Filter fields, keyed as MLPA /v1/search expects.
+   * @throws {Error} On a domain list that is not an array of non-empty
+   *   strings, or a start date that is not a representable epoch time in
+   *   milliseconds.
+   */
+  static _buildFilters({ includeDomains, excludeDomains, startPublishedDate }) {
+    const filters = {};
+    for (const [key, domains] of Object.entries({
+      includeDomains,
+      excludeDomains,
+    })) {
+      if (domains === undefined) {
+        continue;
+      }
+      if (
+        !Array.isArray(domains) ||
+        !domains.every(domain => typeof domain === "string" && domain.trim())
+      ) {
+        throw new Error(
+          `ExaSearchProvider.search: ${key} must be an array of non-empty strings`
+        );
+      }
+      if (domains.length) {
+        filters[key] = domains.map(domain => domain.trim());
+      }
+    }
+    if (startPublishedDate !== undefined) {
+      const date = new Date(startPublishedDate);
+      if (
+        typeof startPublishedDate !== "number" ||
+        !Number.isFinite(date.getTime())
+      ) {
+        throw new Error(
+          "ExaSearchProvider.search: startPublishedDate must be a valid epoch time in milliseconds"
+        );
+      }
+      filters.startPublishedDate = date.toISOString();
+    }
+    return filters;
   }
 
   /**
