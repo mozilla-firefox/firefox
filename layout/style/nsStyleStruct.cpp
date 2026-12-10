@@ -2637,7 +2637,6 @@ nsChangeHint nsStyleDisplay::CalcDifference(
   if (mClear != aNewData.mClear || mBreakInside != aNewData.mBreakInside ||
       mBreakBefore != aNewData.mBreakBefore ||
       mBreakAfter != aNewData.mBreakAfter ||
-      mContentVisibility != aNewData.mContentVisibility ||
       mAppearance != aNewData.mAppearance ||
       mDefaultAppearance != aNewData.mDefaultAppearance ||
       mOrient != aNewData.mOrient) {
@@ -2773,6 +2772,7 @@ nsChangeHint nsStyleDisplay::CalcDifference(
   // ScrollContainerFrame::DidSetComputedStyle.
   if (!hint && (mWillChange != aNewData.mWillChange ||
                 mOverflowAnchor != aNewData.mOverflowAnchor ||
+                mContentVisibility != aNewData.mContentVisibility ||
                 mContainerType != aNewData.mContainerType ||
                 mContain != aNewData.mContain ||
                 mContainerName != aNewData.mContainerName ||
