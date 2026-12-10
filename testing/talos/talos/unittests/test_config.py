@@ -308,7 +308,6 @@ class PyTest_get_config:
         cls.argv_tp5o_scroll_paint_skip = (
             "--activeTests tp5o_scroll_paint_skip -e /some/random/path".split()
         )
-        cls.argv_v8_7 = "--activeTests v8_7 -e /some/random/path".split()
         cls.argv_kraken = "--activeTests kraken -e /some/random/path".split()
         cls.argv_basic_compositor_video = (
             "--activeTests basic_compositor_video -e /some/random/path".split()
@@ -1072,22 +1071,6 @@ class PyTest_get_config:
         }
         assert test_config["filters"] is not None
         assert test_config["unit"] == "1/FPS"
-
-    def test_v8_7_has_expected_attributes(self):
-        config = get_config(self.argv_v8_7)
-        test_config = config["tests"][0]
-
-        assert test_config["name"] == "v8_7"
-        assert test_config["tpmanifest"] != "${talos}/tests/v8_7/v8.manifest"
-        assert test_config["gecko_profile_interval"] == 1
-        assert test_config["gecko_profile_entries"] == DEFAULT_GECKO_PROFILE_ENTRIES
-        assert test_config["tpcycles"] == 1
-        assert test_config["resolution"] == 20
-        assert test_config["tpmozafterpaint"] is False
-        assert test_config["preferences"] == {"dom.send_after_paint_to_content": False}
-        assert test_config["filters"] is not None
-        assert test_config["unit"] == "score"
-        assert test_config["lower_is_better"] is False
 
     def test_kraken_has_expected_attributes(self):
         config = get_config(self.argv_kraken)

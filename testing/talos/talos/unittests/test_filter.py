@@ -79,11 +79,5 @@ def test_ignore_min_max_do_not_mutate():
     assert filter.ignore([7], max) == [7]
 
 
-def test_v8_subtest():
-    assert filter.v8_subtest([1, 1], "Richards") == pytest.approx(35302.0)
-    with pytest.raises(KeyError):
-        filter.v8_subtest([1], "Unknown")
-
-
 if __name__ == "__main__":
     mozunit.main()

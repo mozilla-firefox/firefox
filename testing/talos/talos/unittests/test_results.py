@@ -116,12 +116,6 @@ def test_filter_and_values_apply_filters_and_drop_negative_pages():
     assert r.values("t", filters) == [[{"filtered": 2.0, "value": 2.0}, "p1"]]
 
 
-def test_results_filter_v8_subtest_uses_page():
-    r = results.TsResults("Richards,1,1")
-    vals = r.filter("t", filter.v8_subtest.prepare("ignored"))
-    assert vals[0][0]["value"] == pytest.approx(35302.0)
-
-
 def test_browser_log_ts_format_parses_times_and_returns_ts_results():
     log = results.BrowserLogResults(ts_log("1|2"))
     assert log.format == "tsformat"

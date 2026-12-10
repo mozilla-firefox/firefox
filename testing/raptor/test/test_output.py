@@ -327,7 +327,6 @@ def named(values, name="x"):
 @pytest.mark.parametrize(
     "testname,vals,unit,expected",
     [
-        ("raptor-v8_7-firefox", named([1, 4]), None, 200),
         ("speedometer3", [[1, "a"], [42, "score"]], None, 42),
         ("speedometer-experimental", [[7, "score"]], None, 7),
         (

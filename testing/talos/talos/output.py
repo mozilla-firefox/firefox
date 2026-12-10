@@ -240,12 +240,6 @@ class Output:
         return bool([i for i in memory_metric if i in resultName])
 
     @classmethod
-    def v8_Metric(cls, val_list):
-        results = [i for i, j in val_list]
-        score = 100 * filter.geometric_mean(results)
-        return score
-
-    @classmethod
     def JS_Metric(cls, val_list):
         """kraken benchmark score: sum of the subtest values"""
         results = [i for i, j in val_list]
@@ -269,9 +263,7 @@ class Output:
         return 100
 
     def construct_results(self, vals, testname):
-        if testname.startswith("v8_7"):
-            return self.v8_Metric(vals)
-        elif testname.startswith("kraken"):
+        if testname.startswith("kraken"):
             return self.JS_Metric(vals)
         elif testname.startswith("ares6"):
             return self.benchmark_score(vals)

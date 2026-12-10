@@ -3,6 +3,7 @@ browser/components/topsites/content/tippytop/favicons/
 browser/components/topsites/content/tippytop/images/
 browser/extensions/formautofill/content/third-party/
 browser/extensions/formautofill/test/fixtures/third_party/
+build/pgo/v8-logo.png
 devtools/client/inspector/markup/test/events/lib_*
 devtools/client/jsonview/lib/require.js
 devtools/client/shared/build/babel.js
@@ -170,7 +171,6 @@ testing/talos/talos/tests/dromaeo/
 testing/talos/talos/tests/kraken/
 testing/talos/talos/tests/offscreencanvas/benchmarks/video/demuxer_mp4.js
 testing/talos/talos/tests/offscreencanvas/benchmarks/video/mp4box.all.min.js
-testing/talos/talos/tests/v8_7/
 testing/web-platform/tests/resources/webidl2/
 testing/web-platform/tests/tools/third_party/
 testing/web-platform/mozilla/tests/webgpu/

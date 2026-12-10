@@ -14,7 +14,7 @@ import json
 import re
 from pathlib import Path
 
-from talos import filter, output, utils
+from talos import output, utils
 
 
 class TalosResults:
@@ -133,11 +133,7 @@ class Results:
 
             # apply the summarization filters
             for f in remaining_filters:
-                if f.func.__name__ == "v8_subtest":
-                    # for v8_subtest we need to page for reference data
-                    data = filter.v8_subtest(data, page)
-                else:
-                    data = f.apply(data)
+                data = f.apply(data)
 
             summary = {
                 "filtered": data,  # backward compatibility with perfherder

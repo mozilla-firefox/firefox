@@ -211,7 +211,7 @@ prepending a `%` in front of the line:
 ```
 
 Example:
-{searchfox}`v8.manifest <testing/talos/talos/tests/v8_7/v8.manifest>`
+{searchfox}`kraken.manifest <testing/talos/talos/tests/kraken/kraken.manifest>`
 
 The file you created should be referenced in your test config inside of
 {searchfox}`test.py <testing/talos/talos/test.py>`.
@@ -9700,32 +9700,6 @@ For the sample commands found below, note that the capitalization used is import
 :::
 
 
-::::
-
-(v8_7)=
-
-::::{dropdown} v8_7
-:class-container: anchor-id-v8_7
-
-* **Command to Run Locally**
-
-  ```
-  ./mach talos-test -a v8_7
-  ```
-
-* description:
-      | This is the V8 (version 7) javascript benchmark taken verbatim and slightly modified
-        to fit into our pageloader extension and Talos harness. The previous version of this
-        test is V8 version 5 which was run on selective branches and operating systems.
-* contact: No longer being maintained by any team/individual
-* gecko_profile_interval: 1
-* lower_is_better: False
-* preferences: {'dom.send_after_paint_to_content': False}
-* resolution: 20
-* tpcycles: 1
-* tpmanifest: ${talos}/tests/v8_7/v8.manifest
-* tpmozafterpaint: False
-* unit: score
 ::::
 
 

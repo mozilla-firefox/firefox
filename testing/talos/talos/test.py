@@ -1080,27 +1080,6 @@ class tp5o_scroll_paint_skip(tp5o_scroll):
 
 
 @register_test()
-class v8_7(PageloaderTest):
-    """
-    This is the V8 (version 7) javascript benchmark taken verbatim and
-    slightly modified to fit into our pageloader extension and talos harness.
-
-    The previous version of this test is V8 version 5 which was run on
-    selective branches and operating systems.
-    """
-
-    tpmanifest = "${talos}/tests/v8_7/v8.manifest"
-    gecko_profile_interval = 1
-    tpcycles = 1
-    resolution = 20
-    tpmozafterpaint = False
-    preferences = {"dom.send_after_paint_to_content": False}
-    filters = filter.v8_subtest.prepare()
-    unit = "score"
-    lower_is_better = False
-
-
-@register_test()
 class kraken(PageloaderTest):
     """
     This is the Kraken javascript benchmark taken verbatim and slightly

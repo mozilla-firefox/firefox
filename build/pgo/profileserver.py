@@ -84,7 +84,7 @@ IMAGES = {
         # RGBA PNG
         "testing/web-platform/tests/jpegxl/resources/conformance_sunset_logo.png",
         # Palette PNG logo with transparency
-        "testing/talos/talos/tests/v8_7/v8-logo.png",
+        "build/pgo/v8-logo.png",
         # RGB PNG screenshot
         "dom/media/test/reftest/uneven_frame_durations_3.8s_frame.png",
         # Palette PNG diagram

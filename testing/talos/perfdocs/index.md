@@ -211,7 +211,7 @@ prepending a `%` in front of the line:
 ```
 
 Example:
-{searchfox}`v8.manifest <testing/talos/talos/tests/v8_7/v8.manifest>`
+{searchfox}`kraken.manifest <testing/talos/talos/tests/kraken/kraken.manifest>`
 
 The file you created should be referenced in your test config inside of
 {searchfox}`test.py <testing/talos/talos/test.py>`.

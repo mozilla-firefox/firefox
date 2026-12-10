@@ -1288,9 +1288,3 @@ suites:
                         instance of the browser. (Measures ctrl-n performance.)
                 - **Example Data**
                     * [209.219, 222.180, 225.299, 225.970, 228.090, 229.450, 230.625, 236.315, 239.804, 242.795, 244.5, 244.770, 250.524, 251.785, 253.074, 255.349, 264.729, 266.014, 269.399, 326.190]
-            v8_7: >
-                - description:
-                      | This is the V8 (version 7) javascript benchmark taken verbatim and slightly modified
-                        to fit into our pageloader extension and Talos harness. The previous version of this
-                        test is V8 version 5 which was run on selective branches and operating systems.
-                - contact: No longer being maintained by any team/individual

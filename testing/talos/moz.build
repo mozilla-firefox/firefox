@@ -45,9 +45,6 @@ with Files("talos/tests/tabswitch/**"):
 with Files("talos/tests/tart/**"):
     BUG_COMPONENT = ("Firefox", "Tabbed Browser")
 
-with Files("talos/tests/v8_7/**"):
-    BUG_COMPONENT = ("Core", "JavaScript Engine")
-
 with Files("talos/tests/video/**"):
     BUG_COMPONENT = ("Core", "Audio/Video: Playback")
 

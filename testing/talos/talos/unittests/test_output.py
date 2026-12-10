@@ -185,9 +185,6 @@ def test_short_name_and_memory_metric():
 
 def test_metric_functions_compute_scores_from_value_pairs():
     vals = [[1, "a"], [7, "geomean"], [3, "geomean"]]
-    assert output.Output.v8_Metric(vals) == pytest.approx(
-        100 * filter.geometric_mean([1, 7, 3])
-    )
     assert output.Output.JS_Metric(vals) == 11
     assert output.Output.benchmark_score(vals) == 5
     assert output.Output.damp_score(vals) == 100
@@ -196,7 +193,6 @@ def test_metric_functions_compute_scores_from_value_pairs():
 @pytest.mark.parametrize(
     "testname,expected",
     [
-        ("v8_7", 100 * filter.geometric_mean([1, 3])),
         ("kraken", 4),
         ("ares6", 3),
         ("jetstream", 3),

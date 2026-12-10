@@ -367,9 +367,6 @@ class PerftestOutput(metaclass=ABCMeta):
                 return [i for i, j in vals]
             return [i for i, j in vals if j == value]
 
-        if testname.startswith("raptor-v8_7"):
-            return 100 * filters.geometric_mean(_filter(vals))
-
         if testname in ("speedometer3", "speedometer-experimental"):
             score = None
             for val, name in vals:
