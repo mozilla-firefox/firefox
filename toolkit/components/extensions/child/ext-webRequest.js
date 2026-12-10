@@ -42,7 +42,7 @@ this.webRequest = class extends ExtensionAPI {
           cancelSuspendOnActiveStreamFilter
         );
         extension.off("background-script-suspend", onSuspend);
-        extension.off("background-script-suspend-canceled", onSuspend);
+        extension.off("background-script-suspend-canceled", onSuspendCanceled);
       },
     });
     extension.on(
