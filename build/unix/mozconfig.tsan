@@ -4,9 +4,10 @@ export LLVM_SYMBOLIZER="$MOZ_FETCHES_DIR/llvm-symbolizer/bin/llvm-symbolizer"
 ac_add_options --enable-thread-sanitizer
 
 # These are required by TSan
-ac_add_options --disable-jemalloc
 ac_add_options --disable-crashreporter
 ac_add_options --disable-profiling
 
 # Keep symbols to symbolize TSan traces
-ac_add_options --disable-install-strip
+if test -z "$USE_ARTIFACT"; then
+  ac_add_options --disable-install-strip
+fi

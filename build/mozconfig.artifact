@@ -5,3 +5,7 @@ ac_add_options --enable-artifact-builds
 ac_add_options --enable-artifact-build-symbols
 
 . "$topsrcdir/build/mozconfig.no-compile"
+
+if test -n "$MOZ_ARTIFACT_JOB"; then
+  ac_add_options --with-artifact-job="$MOZ_ARTIFACT_JOB"
+fi

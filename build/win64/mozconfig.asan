@@ -9,7 +9,6 @@ fi
 ac_add_options --enable-address-sanitizer
 
 # Mandatory options required for ASan builds
-ac_add_options --disable-jemalloc
 ac_add_options --disable-crashreporter
 ac_add_options --disable-profiling
 

@@ -1,4 +1,6 @@
-ac_add_options --enable-debug-symbols=-gline-tables-only
+if test -z "$USE_ARTIFACT"; then
+  ac_add_options --enable-debug-symbols=-gline-tables-only
+fi
 
 . $topsrcdir/build/unix/mozconfig.linux
 . $topsrcdir/build/unix/mozconfig.tsan
@@ -16,6 +18,13 @@ ac_add_options MOZ_TELEMETRY_REPORTING=
 unset RUSTFMT
 
 # Current Rust Nightly has warnings
-ac_add_options --disable-warnings-as-errors
+if test -z "$USE_ARTIFACT"; then
+  ac_add_options --disable-warnings-as-errors
+fi
 
 . "$topsrcdir/build/mozconfig.common.override"
+
+# Sanitizer builds don't publish the crash reporter symbols.
+if test -n "$USE_ARTIFACT"; then
+  ac_add_options --disable-artifact-build-symbols
+fi

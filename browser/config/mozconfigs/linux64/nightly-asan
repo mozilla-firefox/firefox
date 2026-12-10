@@ -1,7 +1,9 @@
-ac_add_options --enable-debug-symbols=-gline-tables-only
+if test -z "$USE_ARTIFACT"; then
+  ac_add_options --enable-debug-symbols=-gline-tables-only
 
-# ASan specific options on Linux
-ac_add_options --enable-valgrind
+  # ASan specific options on Linux
+  ac_add_options --enable-valgrind
+fi
 
 . $topsrcdir/build/unix/mozconfig.asan
 
@@ -23,3 +25,8 @@ export MOZ_PKG_SPECIAL=asan
 ac_add_options MOZ_TELEMETRY_REPORTING=
 
 . "$topsrcdir/build/mozconfig.common.override"
+
+# Sanitizer builds don't publish the crash reporter symbols.
+if test -n "$USE_ARTIFACT"; then
+  ac_add_options --disable-artifact-build-symbols
+fi
