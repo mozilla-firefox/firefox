@@ -1,0 +1,14 @@
+# Any copyright is dedicated to the Public Domain.
+# http://creativecommons.org/publicdomain/zero/1.0/
+
+DIRS += ["deeper"]
+
+GENERATED_FILES += ["gen.h"]
+GENERATED_FILES["gen.h"].script = "gen.py:main"
+GENERATED_FILES["gen.h"].inputs = ["gen.h.in"]
+
+XPCSHELL_TESTS_MANIFESTS += ["xpcshell.toml"]
+
+with Files("*.cpp"):
+    BUG_COMPONENT = ("Core", "General")
+    SCHEDULES.inclusive += ["docs"]

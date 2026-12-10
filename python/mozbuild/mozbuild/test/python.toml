@@ -135,6 +135,8 @@ subsuite = "mozbuild"
 
 ["frontend/test_reader.py"]
 
+["frontend/test_reader_parallel.py"]
+
 ["frontend/test_sandbox.py"]
 
 ["repackaging/test_deb.py"]

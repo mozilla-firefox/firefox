@@ -1,0 +1,16 @@
+# Any copyright is dedicated to the Public Domain.
+# http://creativecommons.org/publicdomain/zero/1.0/
+
+DIRS += ["deep"]
+
+Library("a1")
+
+DEFINES["A1"] = True
+DEFINES["A1_VALUE"] = "value"
+
+EXPORTS += ["a1.h"]
+EXPORTS.mozilla += ["mozilla_a1.h"]
+
+UNIFIED_SOURCES += ["a1.cpp", "b1.cpp"]
+SOURCES += ["!generated.cpp", "c1.cpp"]
+SOURCES["c1.cpp"].flags += ["-DC1"]

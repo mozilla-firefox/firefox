@@ -18,18 +18,21 @@ It does this by examining specific variables populated during execution.
 
 import ast
 import functools
+import gc
 import inspect
 import logging
 import os
+import pickle
 import re
 import sys
 import textwrap
 import time
 import traceback
 import types
+import weakref
 from collections import defaultdict
 from concurrent.futures.process import ProcessPoolExecutor
-from io import StringIO
+from io import BytesIO, StringIO
 from itertools import chain
 
 import mozpack.path as mozpath
@@ -43,6 +46,7 @@ from mozbuild.util import (
     EmptyValue,
     HierarchicalStringList,
     ReadOnlyDefaultDict,
+    class_factory_call,
     cpu_count,
 )
 
@@ -74,6 +78,110 @@ def log(logger, level, action, params, formatter):
 
 def _init_gyp_worker(env):
     os.environ.update(env)
+
+
+def _new_object(cls, base, value, attrs):
+    if base is None:
+        obj = object.__new__(cls)
+    elif value is None:
+        obj = base.__new__(cls)
+    else:
+        obj = base.__new__(cls, value)
+    if attrs:
+        obj.__dict__.update(attrs)
+    return obj
+
+
+def _set_object_state(obj, state):
+    attrs, slots, items = state
+    if isinstance(obj, dict):
+        dict.update(obj, items)
+    elif isinstance(obj, list):
+        list.extend(obj, items)
+    if attrs:
+        obj.__dict__.update(attrs)
+    for k, v in slots.items():
+        object.__setattr__(obj, k, v)
+
+
+def _call_class_factory(factory, args, kwargs):
+    return factory(*args, **kwargs)
+
+
+class _ContextPickler(pickle.Pickler):
+    """Pickler for the contexts a worker process reads.
+
+    Objects that both processes have (the config, the finder, ...) are sent
+    as their index in ``shared``. Classes created by ``class_factory``
+    functions are sent as the call that created them. Other mozbuild objects
+    are rebuilt without calling their constructors or their overridden
+    mutators, which validate, normalize or have side effects, all of which
+    already happened in the worker.
+    """
+
+    def __init__(self, file, shared):
+        super().__init__(file, protocol=pickle.HIGHEST_PROTOCOL)
+        self._shared = {id(o): i for i, o in enumerate(shared)}
+
+    def persistent_id(self, obj):
+        return self._shared.get(id(obj))
+
+    def reducer_override(self, obj):
+        cls = type(obj)
+        if isinstance(obj, type):
+            if call := class_factory_call(obj):
+                return _call_class_factory, call
+            return NotImplemented
+        if cls is weakref.ref:
+            # Contexts have weak references to the sandbox that filled them,
+            # which doesn't outlive the reading.
+            return type(None), ()
+        if not cls.__module__.startswith(("mozbuild.", "mozpack.")):
+            return NotImplemented
+        attrs = getattr(obj, "__dict__", None)
+        items = None
+        # Attributes of str and tuple subclasses (e.g. Path) may be needed to
+        # hash them, so set them when creating the object, before it's used.
+        # They are copied, so that when the object is in its own attributes,
+        # its copy there isn't created from the dict that is still empty.
+        if isinstance(obj, str):
+            args = (cls, str, str(obj), dict(attrs) if attrs else None)
+            attrs = None
+        elif isinstance(obj, tuple):
+            args = (cls, tuple, tuple(obj), dict(attrs) if attrs else None)
+            attrs = None
+        elif isinstance(obj, dict):
+            args = (cls, dict, None, None)
+            items = dict(obj)
+        elif isinstance(obj, list):
+            args = (cls, list, None, None)
+            items = list(obj)
+        else:
+            args = (cls, None, None, None)
+        slots = {}
+        for c in cls.__mro__:
+            names = c.__dict__.get("__slots__", ())
+            for name in (names,) if isinstance(names, str) else names:
+                if name in ("__dict__", "__weakref__"):
+                    continue
+                try:
+                    slots[name] = object.__getattribute__(obj, name)
+                except AttributeError:
+                    pass
+        return _new_object, args, (attrs, slots, items), None, None, _set_object_state
+
+
+class _ContextUnpickler(pickle.Unpickler):
+    def __init__(self, file, shared):
+        super().__init__(file)
+        self._shared = shared
+
+    def persistent_load(self, pid):
+        return self._shared[pid]
+
+
+class _SubtreeError(Exception):
+    pass
 
 
 class EmptyConfig:
@@ -883,6 +991,8 @@ class BuildReader:
             "CC": mozshellutil.quote(*config.substs.get("CC", ())),
             "CFLAGS": mozshellutil.quote(*config.substs.get("CC_BASE_FLAGS", ())),
         }
+        self._max_workers = max_workers
+        self._gyp_env = gyp_env
         self._gyp_worker_pool = ProcessPoolExecutor(
             max_workers=max_workers,
             initializer=_init_gyp_worker,
@@ -893,6 +1003,11 @@ class BuildReader:
         self._file_count = 0
         self._gyp_execution_time = 0.0
         self._gyp_file_count = 0
+        # State of the parallel reading, see _read_top.
+        self._defer_gyp = False
+        self._defer_depth = None
+        self._deferred_reads = []
+        self._shared = None
 
     def summary(self):
         return ExecutionSummary(
@@ -909,7 +1024,7 @@ class BuildReader:
             execution_time=self._gyp_execution_time,
         )
 
-    def read_topsrcdir(self):
+    def read_topsrcdir(self, parallel=False):
         """Read the tree of linked moz.build files.
 
         This starts with the tree's top-most moz.build file and descends into
@@ -917,9 +1032,18 @@ class BuildReader:
 
         This is a generator of Context instances. As each moz.build file is
         read, a new Context is created and emitted.
+
+        With ``parallel``, most moz.build files are read in worker processes.
+        The same contexts are emitted in the same order, but a consumer
+        modifying a context doesn't affect the reading of the directories
+        below it. The reading time in summary() is then the time this process
+        spends reading and waiting for the workers.
         """
-        path = mozpath.join(self.config.topsrcdir, "moz.build")
-        yield from self.read_mozbuild(path, self.config)
+        if parallel and self._max_workers > 1:
+            yield from self._read_topsrcdir_parallel()
+        else:
+            path = mozpath.join(self.config.topsrcdir, "moz.build")
+            yield from self.read_mozbuild(path, self.config)
         all_gyp_paths = set()
         for g in self._gyp_processors:
             for gyp_context in g.results:
@@ -1119,6 +1243,176 @@ class BuildReader:
             for name, key, value in assignments:
                 yield p, name, key, value
 
+    # Depth of the moz.build files below which _read_topsrcdir_parallel reads
+    # each subtree in a worker process.
+    PARALLEL_READ_DEPTH = 2
+
+    # The BuildReader of a worker process of _read_topsrcdir_parallel.
+    _worker_reader = None
+
+    @staticmethod
+    def _init_worker(config, finder, gyp_env):
+        _init_gyp_worker(gyp_env)
+        reader = BuildReader._worker_reader = BuildReader(
+            config, finder or default_finder
+        )
+        # The main process creates the GYP processors.
+        reader._defer_gyp = True
+        reader._read_top()
+
+    @staticmethod
+    def _read_subtree_in_worker(index, path):
+        return BuildReader._worker_reader._read_subtree(index, path)
+
+    def _read_top(self):
+        """Reads the moz.build files down to PARALLEL_READ_DEPTH, in the main
+        process and in each worker process of _read_topsrcdir_parallel.
+
+        Returns the contexts read, where each subtree below them is replaced
+        by its index in self._deferred_reads. Reading is deterministic, so the
+        processes get the same subtrees, and equivalent objects to share in
+        self._shared.
+        """
+        self._defer_depth = self.PARALLEL_READ_DEPTH
+        try:
+            items = list(
+                self.read_mozbuild(
+                    mozpath.join(self.config.topsrcdir, "moz.build"), self.config
+                )
+            )
+        finally:
+            self._defer_depth = None
+        # The js/src config is created while reading.
+        configs = {id(self.config): self.config}
+        for item in items:
+            if isinstance(item, Context):
+                configs.setdefault(id(item.config), item.config)
+        self._shared = [
+            self.finder,
+            VARIABLES,
+            *(c.VARIABLES for c in SUBCONTEXTS.values()),
+            *configs.values(),
+        ]
+        return items
+
+    def _read_subtree(self, index, path):
+        """Reads a subtree in a worker process.
+
+        Returns the pickled contexts, or the error message if reading fails.
+        """
+        child_path, config, metadata, stack = self._deferred_reads[index]
+        if child_path != path:
+            raise Exception(
+                f"A worker process found {child_path} instead of {path} "
+                "while reading moz.build files"
+            )
+        self._read_files = {}
+        self._file_count = 0
+        self._execution_stack = list(stack)
+        try:
+            contexts = list(self.read_mozbuild(path, config, metadata=metadata))
+        except BuildReaderError as e:
+            return str(e)
+        data = BytesIO()
+        _ContextPickler(data, self._shared).dump((
+            contexts,
+            self._read_files,
+            self._file_count,
+        ))
+        return data.getvalue()
+
+    def _read_topsrcdir_parallel(self):
+        """Reads the top of the tree, and the subtrees below it in worker
+        processes, which read the top of the tree too. Yields the same
+        contexts in the same order as read_mozbuild."""
+        # Each worker reads the top of the tree again, and past that number,
+        # the main process unpickling their contexts is the bottleneck.
+        max_workers = min(self._max_workers, 16)
+        pool = ProcessPoolExecutor(
+            max_workers=max_workers,
+            initializer=BuildReader._init_worker,
+            initargs=(
+                self.config,
+                None if self.finder is default_finder else self.finder,
+                self._gyp_env,
+            ),
+        )
+        # The GYP processors use the same pool, as forking the workers of a
+        # second pool while the threads of this one run could deadlock.
+        self._gyp_worker_pool.shutdown()
+        self._gyp_worker_pool = pool
+        try:
+            error = None
+            self._defer_gyp = True
+            try:
+                items = self._read_top()
+                futures = [
+                    pool.submit(BuildReader._read_subtree_in_worker, i, read[0])
+                    for i, read in enumerate(self._deferred_reads)
+                ]
+                for item in items:
+                    if isinstance(item, int):
+                        contexts = self._receive_subtree(futures[item])
+                    else:
+                        contexts = (item,)
+                    for context in contexts:
+                        yield context
+                        if not isinstance(context, SubContext):
+                            self._add_gyp_processors(context)
+            except (BuildReaderError, SandboxValidationError, _SubtreeError) as e:
+                error = e
+            finally:
+                self._defer_gyp = False
+            # Outside of the except block, so that the error isn't chained to
+            # the one the serial reading raises.
+            if error:
+                pool.shutdown(cancel_futures=True)
+                self._raise_serial_error(error)
+        except BaseException:
+            pool.shutdown(cancel_futures=True)
+            raise
+
+    def _receive_subtree(self, future):
+        start = time.monotonic()
+        result = future.result()
+        if isinstance(result, str):
+            raise _SubtreeError(result)
+        # Unpickling only creates objects that stay alive, but the garbage
+        # collections it triggers go through all the objects of the contexts
+        # received before, which makes it 5 times slower.
+        gc_was_enabled = gc.isenabled()
+        gc.disable()
+        try:
+            contexts, read_files, file_count = _ContextUnpickler(
+                BytesIO(result), self._shared
+            ).load()
+        finally:
+            if gc_was_enabled:
+                gc.enable()
+        if read_files.keys() & self._read_files.keys():
+            raise _SubtreeError("A directory was added to DIRS twice")
+        self._read_files.update(read_files)
+        self._file_count += file_count
+        self._execution_time += time.monotonic() - start
+        return contexts
+
+    def _raise_serial_error(self, error):
+        """Reads the tree serially, to raise the same error from the same
+        place as read_topsrcdir without ``parallel``. Errors in the parallel
+        reading can differ, because it doesn't read files in the same order.
+        """
+        reader = BuildReader(self.config, self.finder)
+        try:
+            for _ in reader.read_mozbuild(
+                mozpath.join(self.config.topsrcdir, "moz.build"), self.config
+            ):
+                pass
+        finally:
+            reader._gyp_worker_pool.shutdown(cancel_futures=True)
+        raise Exception(
+            "Reading moz.build files in parallel failed, but not serially"
+        ) from error
+
     def read_mozbuild(self, path, config, descend=True, metadata={}):
         """Read and process a mozbuild file, descending into children.
 
@@ -1253,7 +1547,8 @@ class BuildReader:
         # We need the list of directories pre-gyp processing for later.
         dirs = list(context.get("DIRS", []))
 
-        self._add_gyp_processors(context)
+        if not self._defer_gyp:
+            self._add_gyp_processors(context)
 
         yield from sandbox.subcontexts
 
@@ -1303,6 +1598,16 @@ class BuildReader:
                     f"File already read. A directory should not be added to DIRS twice: {child_relpath} is referred from {prev_parent} as '{prev_path}', and {relpath} as '{path}'"
                 )
             self._read_files[child_relpath] = (relpath, path)
+
+            if self._defer_depth and len(self._execution_stack) >= self._defer_depth:
+                self._deferred_reads.append((
+                    child_path,
+                    context.config,
+                    child_metadata,
+                    list(self._execution_stack),
+                ))
+                yield len(self._deferred_reads) - 1
+                continue
 
             yield from self.read_mozbuild(
                 child_path, context.config, metadata=child_metadata

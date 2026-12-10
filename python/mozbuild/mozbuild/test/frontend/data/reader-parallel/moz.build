@@ -1,0 +1,15 @@
+# Any copyright is dedicated to the Public Domain.
+# http://creativecommons.org/publicdomain/zero/1.0/
+
+
+@template
+def Library(name):
+    """Template defined at the top, used in the subtrees read in workers."""
+    LIBRARY_NAME = name
+    SOURCES += ["%s.cpp" % name]
+
+
+with Files("**"):
+    BUG_COMPONENT = ("Firefox Build System", "General")
+
+DIRS += ["a", "b"]
