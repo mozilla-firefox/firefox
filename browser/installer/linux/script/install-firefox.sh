@@ -850,26 +850,118 @@ tarball_install_to() {
     run_sudo ln -sf "$_install_dir/firefox" "/usr/local/bin/${_pkg_bin}"
 }
 
+# Sets _brand_shortcut_name and _brand_full_name to the names $CHANNEL's
+# desktop entry shows, as in the deb and rpm packages.
+channel_to_brand_names() {
+    case "$CHANNEL" in
+        release|beta|esr)
+            _brand_shortcut_name="Firefox"
+            _brand_full_name="Mozilla Firefox"
+            ;;
+        devedition)
+            _brand_shortcut_name="Firefox Developer Edition"
+            _brand_full_name="Firefox Developer Edition"
+            ;;
+        nightly)
+            _brand_shortcut_name="Firefox Nightly"
+            _brand_full_name="Firefox Nightly"
+            ;;
+        *)  error "Unsupported channel: $CHANNEL" ;;
+    esac
+}
+
+tarball_desktop_file() {
+    echo "/usr/local/share/applications/$(channel_to_package).desktop"
+}
+
+# Prints the desktop entry of the deb and rpm packages, in all their locales,
+# with placeholders for what differs between channels and install locations,
+# and its non-ASCII characters as printf %b escapes. build-install-script.py
+# adds it to the published script; the source tree's copy prints nothing.
+tarball_desktop_entry_template() {
+    # BEGIN GENERATED DESKTOP ENTRY (build-install-script.py)
+    :
+    # END GENERATED DESKTOP ENTRY
+}
+
+tarball_has_desktop_entry() {
+    [ -n "$(tarball_desktop_entry_template)" ]
+}
+
+# Prints the desktop entry of the Firefox installed to $1. Desktop entries
+# can't use relative paths, which is why the tarball doesn't ship one.
+tarball_desktop_entry() {
+    local _install_dir="$1" _wmclass _brand_shortcut_name _brand_full_name
+    _wmclass="$(sed -n 's/^RemotingName=//p' "$_install_dir/application.ini")"
+    channel_to_brand_names
+    printf '%b\n' "$(tarball_desktop_entry_template)" | sed \
+        -e "s|@EXEC@|$_install_dir/firefox|g" \
+        -e "s|@ICON@|$_install_dir/browser/chrome/icons/default/default128.png|g" \
+        -e "s|@WMCLASS@|$_wmclass|g" \
+        -e "s|@BRAND_SHORTCUT_NAME@|$_brand_shortcut_name|g" \
+        -e "s|@BRAND_FULL_NAME@|$_brand_full_name|g"
+}
+
+# Updates the cache that associates the MimeType of the desktop entries in $1
+# with their applications.
+update_desktop_database() {
+    if check_cmd update-desktop-database; then
+        run_sudo update-desktop-database -q "$1" || \
+            warn "update-desktop-database failed for $1"
+    fi
+}
+
+tarball_install_desktop_entry() {
+    local _install_dir="$1" _desktop_file="$2" _desktop_dir
+    _desktop_dir="$(dirname "$_desktop_file")"
+    [ -d "$_desktop_dir" ] || run_sudo install -d -m 0755 "$_desktop_dir"
+    tarball_desktop_entry "$_install_dir" | run_sudo tee "$_desktop_file" >/dev/null
+    run_sudo chmod 644 "$_desktop_file"
+    update_desktop_database "$_desktop_dir"
+}
+
+# Returns 0 if a tarball install of $CHANNEL added its launcher, which would
+# hide the launcher of the channel's deb or rpm package.
+tarball_launcher_installed() {
+    grep -q "^Exec=/opt/$(channel_to_package)/firefox %u$" "$(tarball_desktop_file)" 2>/dev/null
+}
+
+tarball_remove_launcher() {
+    local _desktop_file
+    _desktop_file="$(tarball_desktop_file)"
+    run_sudo rm -f "$_desktop_file"
+    update_desktop_database "$(dirname "$_desktop_file")"
+}
+
 plan_tarball() {
     local _pkg_bin
     _pkg_bin="$(channel_to_package)"
     plan_step "Download Firefox ($CHANNEL, $DETECTED_LOCALE) from download.mozilla.org"
     plan_step "Install it to /opt/${_pkg_bin}, replacing what is there"
     plan_step "Link /usr/local/bin/${_pkg_bin} to it"
+    if tarball_has_desktop_entry; then
+        plan_step "Add its launcher $(tarball_desktop_file)"
+    fi
 }
 
 install_tarball() {
     info "Installing Firefox ($CHANNEL) via tarball..."
     need_cmd tar
-    local _tmpdir _pkg_bin _install_dir
+    local _tmpdir _pkg_bin _install_dir _desktop_file
     _tmpdir="$(mktemp -d)"
     # shellcheck disable=SC2064
     trap "rm -rf '$_tmpdir'" EXIT
     _pkg_bin="$(channel_to_package)"
     _install_dir="/opt/${_pkg_bin}"
+    _desktop_file="$(tarball_desktop_file)"
     info "Downloading Firefox ($CHANNEL)..."
     tarball_download_and_extract "$(tarball_build_url)" "$_tmpdir"
     tarball_install_to "$_tmpdir" "$_install_dir" "$_pkg_bin"
+    if tarball_has_desktop_entry; then
+        tarball_install_desktop_entry "$_install_dir" "$_desktop_file"
+    else
+        warn "No launcher added: this copy of install-firefox.sh wasn't built by build-install-script.py"
+    fi
     rm -rf "$_tmpdir"
     trap - EXIT
     ok "Firefox ($CHANNEL, $ARCH, $DETECTED_LOCALE) installed via tarball"
@@ -911,6 +1003,13 @@ print_plan() {
     _plan="$("plan_$INSTALL_METHOD")" || exit 1
     info "To install Firefox ($CHANNEL, $ARCH, $DETECTED_LOCALE) via $INSTALL_METHOD, this script will:"
     printf "%s\n" "$_plan"
+    case "$INSTALL_METHOD" in
+        apt|rpm)
+            if tarball_launcher_installed; then
+                plan_step "Remove the launcher $(tarball_desktop_file) of the tarball install in /opt/$(channel_to_package), so the package's launcher shows"
+            fi
+            ;;
+    esac
     if [ "$(id -u)" -ne 0 ]; then
         info "Commands that change the system run with sudo."
     fi
@@ -921,8 +1020,12 @@ install_firefox() {
     confirm "Proceed?" || error "Installation declined"
     if [ "$VERBOSE" = true ]; then set -x; fi
     case "$INSTALL_METHOD" in
-        apt)     install_apt ;;
-        rpm)     install_rpm ;;
+        apt|rpm)
+            "install_$INSTALL_METHOD"
+            if tarball_launcher_installed; then
+                tarball_remove_launcher
+            fi
+            ;;
         flatpak) install_flatpak ;;
         snap)    install_snap ;;
         tarball) install_tarball ;;

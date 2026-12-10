@@ -32,7 +32,10 @@ tearDown() {
         download_to_stdout check_url need_cmd find_l10n_package zypper dnf tar gpg snap mktemp \
         _apt_l10n_check _rpm_l10n_check _rpm_l10n_stub apt_verify_gpg_fingerprint stdin_is_tty confirm \
         tarball_download_and_extract tarball_install_to tarball_build_url \
-        install_snap verify_install detect_os 2>/dev/null || true
+        install_snap verify_install detect_os \
+        tarball_install_desktop_entry update-desktop-database tarball_desktop_entry_template \
+        tarball_desktop_file tarball_remove_launcher \
+        2>/dev/null || true
     rm -f "${SHUNIT_TMPDIR}/flag.tmp" 2>/dev/null || true
     unset _OS_RELEASE 2>/dev/null || true
 }
@@ -1055,12 +1058,177 @@ testInstallTarballOrchestration() {
     tarball_build_url() { echo "https://fake.url/firefox.tar"; }
     tarball_download_and_extract() { echo "tarball_download_and_extract $*" >> "$_calls"; }
     tarball_install_to() { echo "tarball_install_to $*" >> "$_calls"; }
+    tarball_install_desktop_entry() { echo "tarball_install_desktop_entry $*" >> "$_calls"; }
     need_cmd() { return 0; }
-    export -f tarball_build_url tarball_download_and_extract tarball_install_to need_cmd
+    export -f tarball_build_url tarball_download_and_extract tarball_install_to \
+        tarball_install_desktop_entry need_cmd
+    _stub_desktop_entry_template
     CHANNEL=release install_tarball
     assertTrue "download_and_extract called" \
         "grep -q tarball_download_and_extract '$_calls'"
     assertTrue "install_to called" "grep -q tarball_install_to '$_calls'"
+    assertEquals "desktop entry installed last" \
+        "tarball_install_desktop_entry /opt/firefox /usr/local/share/applications/firefox.desktop" \
+        "$(tail -n 1 "$_calls")"
+}
+
+testInstallTarballFromSourceTree() {
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp" _out
+    tarball_build_url() { echo "https://fake.url/firefox.tar"; }
+    tarball_download_and_extract() { echo "download" >> "$_calls"; }
+    tarball_install_to() { echo "install" >> "$_calls"; }
+    tarball_install_desktop_entry() { echo "desktop entry" >> "$_calls"; }
+    need_cmd() { return 0; }
+    _out="$(CHANNEL=release install_tarball 2>&1)"
+    assertTrue "installed" "grep -q install '$_calls'"
+    assertFalse "no desktop entry" "grep -q 'desktop entry' '$_calls'"
+    assertContains "says why" "$_out" "No launcher added"
+}
+
+testSourceTreeHasNoDesktopEntry() {
+    assertFalse "source tree's script has no desktop entry" tarball_has_desktop_entry
+}
+
+testChannelToBrandNamesRelease() {
+    CHANNEL=release channel_to_brand_names
+    assertEquals "release shortcut name" "Firefox" "$_brand_shortcut_name"
+    assertEquals "release full name" "Mozilla Firefox" "$_brand_full_name"
+}
+
+testChannelToBrandNamesNightly() {
+    CHANNEL=nightly channel_to_brand_names
+    assertEquals "nightly shortcut name" "Firefox Nightly" "$_brand_shortcut_name"
+    assertEquals "nightly full name" "Firefox Nightly" "$_brand_full_name"
+}
+
+testChannelToBrandNamesDevedition() {
+    CHANNEL=devedition channel_to_brand_names
+    assertEquals "devedition shortcut name" "Firefox Developer Edition" "$_brand_shortcut_name"
+    assertEquals "devedition full name" "Firefox Developer Edition" "$_brand_full_name"
+}
+
+testTarballDesktopFile() {
+    CHANNEL=release
+    assertEquals "release desktop file" \
+        "/usr/local/share/applications/firefox.desktop" "$(tarball_desktop_file)"
+    CHANNEL=nightly
+    assertEquals "nightly desktop file" \
+        "/usr/local/share/applications/firefox-nightly.desktop" "$(tarball_desktop_file)"
+}
+
+# Gives tarball_desktop_entry_template the output build-install-script.py
+# gives it, in short.
+_stub_desktop_entry_template() {
+    tarball_desktop_entry_template() {
+        cat <<'DESKTOPEOF'
+[Desktop Entry]
+Version=1.0
+Type=Application
+Exec=@EXEC@ %u
+Icon=@ICON@
+StartupWMClass=@WMCLASS@
+Actions=new-private-window;
+Name=@BRAND_SHORTCUT_NAME@
+X-GNOME-FullName=@BRAND_FULL_NAME@
+
+[Desktop Action new-private-window]
+Exec=@EXEC@ --private-window %u
+Name=New Private Window
+Name[fr]=Nouvelle fen\0303\0252tre priv\0303\0251e
+DESKTOPEOF
+    }
+}
+
+# Creates the files of an installed tarball that its desktop entry uses.
+_fake_tarball_install() {
+    mkdir -p "$1/browser/chrome/icons/default"
+    printf '[App]\nName=Firefox\nRemotingName=%s\n' "$2" > "$1/application.ini"
+}
+
+testTarballDesktopEntry() {
+    local _dir="${SHUNIT_TMPDIR}/opt/firefox-nightly" _entry
+    _fake_tarball_install "$_dir" firefox-nightly
+    _stub_desktop_entry_template
+    CHANNEL=nightly
+    _entry="$(tarball_desktop_entry "$_dir")"
+    assertContains "absolute Exec" "$_entry" "
+Exec=$_dir/firefox %u
+"
+    assertContains "absolute action Exec" "$_entry" "
+Exec=$_dir/firefox --private-window %u
+"
+    assertContains "absolute Icon" "$_entry" "
+Icon=$_dir/browser/chrome/icons/default/default128.png
+"
+    assertContains "WM class from application.ini" "$_entry" "
+StartupWMClass=firefox-nightly
+"
+    assertContains "channel's brand" "$_entry" "
+Name=Firefox Nightly
+"
+    assertContains "escapes decoded" "$_entry" "
+Name[fr]=Nouvelle fen$(printf '\303\252')tre priv$(printf '\303\251')e
+"
+    assertNotContains "no placeholder left" "$_entry" "@"
+}
+
+testTarballDesktopEntryValidates() {
+    if ! command -v desktop-file-validate >/dev/null 2>&1; then
+        startSkipping
+    fi
+    local _channel _dir
+    _stub_desktop_entry_template
+    for _channel in release beta devedition nightly esr; do
+        _dir="${SHUNIT_TMPDIR}/opt/$_channel"
+        _fake_tarball_install "$_dir" "firefox-$_channel"
+        CHANNEL=$_channel tarball_desktop_entry "$_dir" > "$_dir/firefox.desktop"
+        assertTrue "$_channel desktop entry is valid" \
+            "desktop-file-validate '$_dir/firefox.desktop'"
+    done
+}
+
+testTarballInstallDesktopEntry() {
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    local _dir="${SHUNIT_TMPDIR}/opt/firefox"
+    local _apps="${SHUNIT_TMPDIR}/applications"
+    _fake_tarball_install "$_dir" firefox
+    run_sudo() { echo "run_sudo $1" >> "$_calls"; "$@"; }
+    check_cmd() { [ "$1" = update-desktop-database ]; }
+    update-desktop-database() { echo "update-desktop-database $*" >> "$_calls"; }
+    _stub_desktop_entry_template
+    CHANNEL=release
+    (umask 077 && tarball_install_desktop_entry "$_dir" "$_apps/firefox.desktop")
+    assertTrue "desktop file written" "grep -q '^Exec=$_dir/firefox %u$' '$_apps/firefox.desktop'"
+    assertEquals "readable by all users" "644" "$(stat -c %a "$_apps/firefox.desktop")"
+    assertEquals "applications dir readable by all users" "755" "$(stat -c %a "$_apps")"
+    assertTrue "written as root" "! grep -v '^run_sudo\|^update-desktop-database' '$_calls'"
+    assertTrue "MIME cache updated" \
+        "grep -q 'update-desktop-database -q $_apps' '$_calls'"
+}
+
+testTarballInstallDesktopEntryKeepsExistingDirMode() {
+    local _dir="${SHUNIT_TMPDIR}/opt/firefox"
+    local _apps="${SHUNIT_TMPDIR}/applications-existing"
+    _fake_tarball_install "$_dir" firefox
+    mkdir -p "$_apps" && chmod 2775 "$_apps"
+    run_sudo() { "$@"; }
+    check_cmd() { return 1; }
+    _stub_desktop_entry_template
+    CHANNEL=release
+    tarball_install_desktop_entry "$_dir" "$_apps/firefox.desktop"
+    assertEquals "existing dir mode kept" "2775" "$(stat -c %a "$_apps")"
+}
+
+testTarballInstallDesktopEntryWithoutUpdateDesktopDatabase() {
+    local _dir="${SHUNIT_TMPDIR}/opt/firefox"
+    local _apps="${SHUNIT_TMPDIR}/applications-no-udd"
+    _fake_tarball_install "$_dir" firefox
+    run_sudo() { "$@"; }
+    check_cmd() { return 1; }
+    _stub_desktop_entry_template
+    CHANNEL=release
+    tarball_install_desktop_entry "$_dir" "$_apps/firefox.desktop"
+    assertTrue "installed" "[ -f '$_apps/firefox.desktop' ]"
 }
 
 testParseArgsInstallMethodSnap() {
@@ -1354,6 +1522,72 @@ testPlanTarball() {
     assertContains "download" "$_plan" "Download Firefox (esr, de)"
     assertContains "install dir" "$_plan" "/opt/firefox-esr"
     assertContains "link" "$_plan" "/usr/local/bin/firefox-esr"
+    assertNotContains "source tree's script: no launcher" "$_plan" "launcher"
+    _stub_desktop_entry_template
+    assertContains "launcher" "$(plan_tarball)" \
+        "Add its launcher /usr/local/share/applications/firefox-esr.desktop"
+}
+
+# Points tarball_desktop_file at a launcher whose Exec is $1.
+_fake_tarball_launcher() {
+    local _file="${SHUNIT_TMPDIR}/applications-launcher/firefox.desktop"
+    mkdir -p "$(dirname "$_file")"
+    printf '[Desktop Entry]\nExec=%s %%u\n' "$1" > "$_file"
+    tarball_desktop_file() { echo "${SHUNIT_TMPDIR}/applications-launcher/firefox.desktop"; }
+}
+
+testTarballLauncherInstalled() {
+    CHANNEL=release
+    _fake_tarball_launcher /opt/firefox/firefox
+    assertTrue "tarball launcher" tarball_launcher_installed
+    _fake_tarball_launcher /usr/bin/firefox
+    assertFalse "someone else's launcher" tarball_launcher_installed
+    rm -f "$(tarball_desktop_file)"
+    assertFalse "no launcher" tarball_launcher_installed
+}
+
+testPrintPlanPackageOverTarballLauncher() {
+    INSTALL_METHOD=apt CHANNEL=release DISTRO=debian DISTRO_VERSION=12
+    id() { echo 0; }
+    _fake_tarball_launcher /opt/firefox/firefox
+    assertContains "removal planned" "$(print_plan)" \
+        "Remove the launcher $(tarball_desktop_file) of the tarball install in /opt/firefox"
+    rm -f "$(tarball_desktop_file)"
+    assertNotContains "nothing to remove" "$(print_plan)" "Remove the launcher"
+}
+
+testInstallFirefoxPackageRemovesTarballLauncher() {
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    install_rpm() { echo "install_rpm" >> "$_calls"; }
+    tarball_remove_launcher() { echo "remove launcher" >> "$_calls"; }
+    print_plan() { :; }
+    INSTALL_METHOD=rpm CHANNEL=release
+    _fake_tarball_launcher /opt/firefox/firefox
+    install_firefox
+    assertEquals "removed after the install" "install_rpm
+remove launcher" "$(cat "$_calls")"
+}
+
+testInstallFirefoxTarballKeepsItsLauncher() {
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    install_tarball() { echo "install_tarball" >> "$_calls"; }
+    tarball_remove_launcher() { echo "remove launcher" >> "$_calls"; }
+    print_plan() { :; }
+    INSTALL_METHOD=tarball CHANNEL=release
+    _fake_tarball_launcher /opt/firefox/firefox
+    install_firefox
+    assertFalse "not removed" "grep -q 'remove launcher' '$_calls'"
+}
+
+testTarballRemoveLauncher() {
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    run_sudo() { echo "run_sudo $1" >> "$_calls"; "$@"; }
+    check_cmd() { [ "$1" = update-desktop-database ]; }
+    update-desktop-database() { echo "update-desktop-database $*" >> "$_calls"; }
+    _fake_tarball_launcher /opt/firefox/firefox
+    tarball_remove_launcher
+    assertFalse "launcher removed" "[ -e '$(tarball_desktop_file)' ]"
+    assertTrue "MIME cache updated" "grep -q 'update-desktop-database -q' '$_calls'"
 }
 
 testPrintPlanSudo() {
