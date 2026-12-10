@@ -504,20 +504,31 @@ CharClass WordSplitState<T>::ClassifyCharacter(
   if (aIndex >= mDOMWordText.Length()) {
     return CHAR_CLASS_SEPARATOR;
   }
+  const char16_t ch = GetUnicharAt(aIndex);
 
   // this will classify the character, we want to treat "ignorable" characters
   // such as soft hyphens, and also ZWJ and ZWNJ as word characters.
-  const nsUGenCategory charCategory =
-      mozilla::unicode::GetGenCategory(GetUnicharAt(aIndex));
-  if (charCategory == nsUGenCategory::kLetter ||
-      IsIgnorableCharacter(mDOMWordText[aIndex]) ||
-      mDOMWordText[aIndex] == 0x200C /* ZWNJ */ ||
-      mDOMWordText[aIndex] == 0x200D /* ZWJ */)
+  const nsUGenCategory charCategory = mozilla::unicode::GetGenCategory(ch);
+  if (charCategory == nsUGenCategory::kLetter || IsIgnorableCharacter(ch) ||
+      ch == 0x200C /* ZWNJ */ || ch == 0x200D /* ZWJ */) {
     return CHAR_CLASS_WORD;
+  }
+
+  const auto UnsafeSeparatorCharForRecursiveCall = [](char16_t aChar) {
+    return aChar == '.' || aChar == '-';
+  };
+  const auto ClassifyCharacterSafer =
+      [this, &UnsafeSeparatorCharForRecursiveCall](size_t aIndex) {
+        MOZ_ASSERT(aIndex < mDOMWordText.Length());
+        return UnsafeSeparatorCharForRecursiveCall(mDOMWordText[aIndex])
+                   ? CHAR_CLASS_SEPARATOR
+                   : ClassifyCharacter(
+                         aIndex, TreatConditionalPunctuationAs::Separator);
+      };
 
   // If conditional punctuation is surrounded immediately on both sides by word
   // characters it also counts as a word character.
-  if (IsConditionalPunctuation(mDOMWordText[aIndex])) {
+  if (IsConditionalPunctuation(ch)) {
     if (aTreatConditionalPunctuationAs ==
         TreatConditionalPunctuationAs::Separator) {
       // not allowed to look around, this punctuation counts like a separator
@@ -529,22 +540,20 @@ CharClass WordSplitState<T>::ClassifyCharacter(
     }
 
     // check the left-hand character
-    if (ClassifyCharacter(aIndex - 1,
-                          TreatConditionalPunctuationAs::Separator) !=
-        CHAR_CLASS_WORD)
+    if (ClassifyCharacterSafer(aIndex - 1) != CHAR_CLASS_WORD) {
       return CHAR_CLASS_SEPARATOR;
+    }
     // If the previous character is a word-char, make sure that it's not a
     // special dot character.
-    if (mDOMWordText[aIndex - 1] == '.') return CHAR_CLASS_SEPARATOR;
+    MOZ_ASSERT(mDOMWordText[aIndex - 1] != '.');
 
     // now we know left char is a word-char, check the right-hand character
-    if (ClassifyCharacter(aIndex + 1,
-                          TreatConditionalPunctuationAs::Separator) !=
-        CHAR_CLASS_WORD)
+    if (ClassifyCharacterSafer(aIndex + 1) != CHAR_CLASS_WORD) {
       return CHAR_CLASS_SEPARATOR;
+    }
     // If the next character is a word-char, make sure that it's not a
     // special dot character.
-    if (mDOMWordText[aIndex + 1] == '.') return CHAR_CLASS_SEPARATOR;
+    MOZ_ASSERT(mDOMWordText[aIndex + 1] != '.');
 
     // char on either side is a word, this counts as a word
     return CHAR_CLASS_WORD;
@@ -555,40 +564,46 @@ CharClass WordSplitState<T>::ClassifyCharacter(
                               charCategory == nsUGenCategory::kPunctuation ||
                               charCategory == nsUGenCategory::kSymbol;
   if (!maybeSeparator) {
-    MOZ_ASSERT(mDOMWordText[aIndex] != '.');
-    MOZ_ASSERT(mDOMWordText[aIndex] != '-');
+    MOZ_ASSERT(!UnsafeSeparatorCharForRecursiveCall(ch));
     return CHAR_CLASS_WORD;
   }
 
-  // all other punctuation
-  if (aIndex == 0 || aIndex + 1 == mDOMWordText.Length()) {
+  if (aIndex == 0 || aIndex + 1 == mDOMWordText.Length() ||
+      !UnsafeSeparatorCharForRecursiveCall(ch)) {
     return CHAR_CLASS_SEPARATOR;
   }
 
-  if (mDOMWordText[aIndex] == '.') {
+  if (ch == '.') {
     // The dot character, if appearing at the end of a word, should
-    // be considered part of that word.  Example: "etc.", or abbreviations
-    if (mDOMWordText[aIndex - 1] != '.' &&
-        ClassifyCharacter(aIndex - 1,
-                          TreatConditionalPunctuationAs::Separator) !=
-            CHAR_CLASS_WORD) {
-      return CHAR_CLASS_WORD;
-    }
-  } else if (mDOMWordText[aIndex] == '-') {
-    // Don't break around a hyphen if it connects two words like "check-in".
-    if (mDOMWordText[aIndex - 1] != '-' &&
-        ClassifyCharacter(aIndex - 1,
-                          TreatConditionalPunctuationAs::Separator) ==
-            CHAR_CLASS_WORD) {
-      // A hyphen is only meaningful as a separator inside a word
-      // if the previous and next characters are a word character.
-      if (mDOMWordText[aIndex + 1] != '.' &&
-          ClassifyCharacter(aIndex + 1,
-                            TreatConditionalPunctuationAs::Separator) ==
-              CHAR_CLASS_WORD)
+    // be considered part of that word. For example: "etc.", or abbreviations
+    // like "P.S".
+    if (mDOMWordText[aIndex + 1] != '.') {
+      const auto prevCharCategory = ClassifyCharacterSafer(aIndex - 1);
+      if (prevCharCategory != CHAR_CLASS_WORD) {
         return CHAR_CLASS_WORD;
+      }
     }
+    return CHAR_CLASS_SEPARATOR;
   }
+
+  if (ch == '-') {
+    // Don't break around a hyphen if it connects two words like "check-in".
+    // A hyphen is only meaningful as a separator inside a word if the previous
+    // and next characters are a word character.
+    if (mDOMWordText[aIndex - 1] != '-' && mDOMWordText[aIndex + 1] != '.') {
+      const auto prevCharCategory = ClassifyCharacterSafer(aIndex - 1);
+      if (prevCharCategory == CHAR_CLASS_WORD) {
+        const auto nextCharCategory = ClassifyCharacterSafer(aIndex + 1);
+        if (nextCharCategory == CHAR_CLASS_WORD) {
+          return CHAR_CLASS_WORD;
+        }
+      }
+    }
+    return CHAR_CLASS_SEPARATOR;
+  }
+
+  MOZ_MAKE_COMPILER_ASSUME_IS_UNREACHABLE(
+      "Maintain UnsafeSeparatorCharForRecursiveCall()");
   return CHAR_CLASS_SEPARATOR;
 }
 
