@@ -14907,11 +14907,26 @@ credit_cards:
     type: event
     description: |
       The credit card autofill save prompt is shown.
+
+      Since Firefox 164, the prompt records this event after it checks if
+      the card is new or already saved. A prompt that is closed before the
+      check finishes is not counted.
+    extra_keys:
+      card_status:
+        description: |
+          The card in the prompt. One of `new_card` (the card is not saved),
+          `existing_card_without_cvv` (the card is saved without a security
+          code), `existing_card_with_cvv` (the card is saved with a security
+          code, for example when the user changed the security code after
+          autofill) or `unknown` (the prompt could not check the card).
+        type: string
     bugs:
       - https://github.com/mozilla-mobile/fenix/issues/26089
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2086227
     data_reviews:
       - https://github.com/mozilla-mobile/fenix/pull/26095
       - https://github.com/mozilla-mobile/firefox-android/pull/2597
+      - https://phabricator.services.mozilla.com/D350909
     data_sensitivity:
       - interaction
     notification_emails:
