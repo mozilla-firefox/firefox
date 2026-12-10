@@ -287,6 +287,12 @@ class nsCocoaWindow final : public nsIWidget {
       uint32_t aAdditionalFlags,
       nsISynthesizedEventCallback* aCallback) override;
   void DispatchDirectTouchInput(mozilla::MultiTouchInput& aInput);
+  // Whether a finger is down on a touch display or an iPad through Sidecar.
+  static bool IsDirectTouchActive();
+  // Cancels the direct touches that are down. A native menu that opens now
+  // runs its own event loop, so we'd never see the finger lift that ends
+  // those touches.
+  static void CancelDirectTouches();
   nsresult SynthesizeNativeTouchPoint(
       uint32_t aPointerId, TouchPointerState aPointerState,
       LayoutDeviceIntPoint aPoint, double aPointerPressure,
