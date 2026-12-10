@@ -102,7 +102,7 @@ const MAX_RESULTS_RETURNED = 3;
 
 // Per-snippet character cap, mirroring how GetPageContent owns its own
 // MAX_CHARACTERS for extracted page text.
-const MAX_SNIPPET_LENGTH = 2000;
+export const MAX_SNIPPET_LENGTH = 2000;
 
 // Shorter than this and the snippet is a stub ("Sign in", "404") with nothing
 // for the assistant to answer from, so the result is dropped.
@@ -260,7 +260,7 @@ function resultIdFor(index) {
  * @param {unknown} text
  * @returns {{text: string, droppedChars: number}}
  */
-function normalizeAndTruncateText(text) {
+export function normalizeAndTruncateText(text) {
   if (typeof text !== "string" || !text) {
     return { text: "", droppedChars: 0 };
   }
@@ -297,7 +297,7 @@ function isValidHttpUrl(url) {
  * @param {SearchResult} result
  * @returns {boolean}
  */
-function isUsableSearchResult(result) {
+export function isUsableSearchResult(result) {
   return (
     isValidHttpUrl(result?.url) && result?.snippet?.length > MIN_SNIPPET_LENGTH
   );
