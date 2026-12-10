@@ -242,7 +242,6 @@ def test_run_tests_configures_browser_and_test_then_reports_success(env, capsys)
     bc = env.browser_config
     test = env.config["tests"][0]
     assert test["is_first_test"] is True
-    assert test["profile"] is None
     assert test["cleanup"] == utils.here + "/cleanup.py"
     assert bc["extra_args"] == []
     assert bc["process"] == "firefox"

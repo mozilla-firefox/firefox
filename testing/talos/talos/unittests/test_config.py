@@ -81,7 +81,6 @@ class mock_test(PageloaderTest):
         "alert_threshold",
         "unit",
         "webextensions",
-        "profile",
         "tpmozafterpaint",
         "url",
     ]
@@ -266,9 +265,6 @@ class PyTest_get_config:
         cls.argv_ts_paint_webext = (
             "--activeTests ts_paint_webext -e /some/random/path".split()
         )
-        cls.argv_ts_paint_heavy = (
-            "--activeTests ts_paint_heavy -e /some/random/path".split()
-        )
         cls.argv_sessionrestore = (
             "--activeTests sessionrestore -e /some/random/path".split()
         )
@@ -415,27 +411,6 @@ class PyTest_get_config:
             "xpinstall.signatures.required": False,
             "extensions.blocklist.enabled": True,
         }
-
-    def test_ts_paint_heavy_has_expected_attributes(self):
-        config = get_config(self.argv_ts_paint_heavy)
-        test_config = config["tests"][0]
-
-        assert test_config["name"] == "ts_paint_heavy"
-        assert test_config["cycles"] == 20
-        assert test_config["timeout"] == 150
-        assert test_config["gecko_profile_startup"] is True
-        assert test_config["gecko_profile_entries"] == DEFAULT_GECKO_PROFILE_ENTRIES
-        assert (
-            test_config["url"] != "startup_test/tspaint_test.html"
-        )  # interpolation was done
-        assert test_config["xperf_counters"] == []
-        # TODO: this doesn't work; is this a bug?
-        # assert test_config['win7_counters'] == []
-        assert test_config["filters"] is not None
-        assert test_config["tpmozafterpaint"] is True
-        # assert test_config['mainthread'] is False
-        # assert test_config['unit'] == 'ms'
-        assert test_config["profile"] == "simple"
 
     def test_sessionrestore_has_expected_attributes(self):
         config = get_config(self.argv_sessionrestore)

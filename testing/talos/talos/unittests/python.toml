@@ -23,8 +23,6 @@ subsuite = "talos"
 
 ["test_gecko_profile.py"]
 
-["test_heavy.py"]
-
 ["test_mainthreadio.py"]
 
 ["test_output.py"]

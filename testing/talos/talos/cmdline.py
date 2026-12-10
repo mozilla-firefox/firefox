@@ -298,12 +298,6 @@ def create_parser(mach_interface=False):
         dest="no_upload_results",
         help="If given, it disables uploading of talos results.",
     )
-    add_arg(
-        "--profile",
-        type=str,
-        default=None,
-        help="Downloads a profile from TaskCluster and uses it",
-    )
     debug_options = parser.add_argument_group("Command Arguments for debugging")
     debug_options.add_argument(
         "--debug",

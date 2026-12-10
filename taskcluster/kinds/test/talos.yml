@@ -348,36 +348,6 @@ talos-g5-profiling:
             - --gecko-profile
     max-run-time: 1800
 
-talos-h1:
-    description: Talos h1
-    try-name: h1
-    treeherder-symbol: T(h1)
-    run-on-projects:
-        by-test-platform:
-            linux(?!.*shippable).*: []
-            macosx(?!.*shippable).*: []
-            windows(?!.*shippable).*: []
-            default: [trunk]
-    mozharness:
-        extra-options:
-            - --suite=h1
-    max-run-time: 1800
-
-talos-h2:
-    description: Talos h2
-    try-name: h2
-    treeherder-symbol: T(h2)
-    run-on-projects:
-        by-test-platform:
-            linux(?!.*shippable).*: []
-            macosx(?!.*shippable).*: []
-            windows(?!.*shippable).*: []
-            default: [trunk]
-    max-run-time: 7200
-    mozharness:
-        extra-options:
-            - --suite=h2
-
 talos-motionmark:
     description: Talos motionmark
     try-name: motionmark

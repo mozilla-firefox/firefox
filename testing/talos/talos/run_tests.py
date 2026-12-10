@@ -147,9 +147,6 @@ def run_tests(config, browser_config):
         test["setup"] = utils.interpolate(test["setup"])
         test["cleanup"] = utils.interpolate(test["cleanup"])
 
-        if not test.get("profile", False):
-            test["profile"] = config.get("profile")
-
     if mozinfo.os == "win":
         browser_config["extra_args"] = ["-wait-for-browser", "-no-deelevate"]
     else:

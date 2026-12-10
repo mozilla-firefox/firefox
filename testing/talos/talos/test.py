@@ -123,7 +123,6 @@ class TsBase(Test):
         "fnbpaint",
         "tphero",
         "tpmanifest",
-        "profile",
         "firstpaint",
         "userready",
         "testeventmap",
@@ -184,15 +183,6 @@ class ts_paint(TsBase):
 class ts_paint_webext(ts_paint):
     webextensions = "${talos}/webextensions/dummy/dummy.xpi"
     preferences = {"xpinstall.signatures.required": False}
-
-
-@register_test()
-class ts_paint_heavy(ts_paint):
-    """
-    ts_paint test ran against a heavy-user profile
-    """
-
-    profile = "simple"
 
 
 @register_test()
@@ -364,7 +354,6 @@ class PageloaderTest(Test):
         "alert_threshold",
         "unit",
         "webextensions",
-        "profile",
         "suite_should_alert",
         "subtest_alerts",
         "perfherder_framework",

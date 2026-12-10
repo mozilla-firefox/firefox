@@ -161,7 +161,6 @@ class PyTestTsBase:
         "fnbpaint",
         "tphero",
         "tpmanifest",
-        "profile",
         "firstpaint",
         "userready",
         "testeventmap",

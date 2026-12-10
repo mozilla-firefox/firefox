@@ -62,7 +62,6 @@ def browser_config(tmp_path):
 def test_config():
     return {
         "name": "ts_paint",
-        "profile": None,
         "profile_path": "${talos}/base_profile",
         "extensions": None,
         "preferences": {},
@@ -203,22 +202,6 @@ def test_init_profile_keeps_full_webserver_url(
     assert profile.merge.call_args[1]["interpolation"] == {
         "webserver": "https://example.com"
     }
-
-
-def test_init_profile_downloads_heavy_profile(
-    setup, profile, profile_data, test_config, tmp_path
-):
-    test_config["profile"] = "simple"
-    downloaded = str(tmp_path / "simple")
-
-    with mock.patch.object(
-        ffsetup.heavy, "download_profile", return_value=downloaded
-    ) as download:
-        setup._init_profile()
-
-    download.assert_called_once_with("simple")
-    assert test_config["profile_path"] == downloaded
-    assert profile.clone.call_args[0][0] == os.path.normpath(downloaded)
 
 
 def test_init_profile_installs_webextensions(

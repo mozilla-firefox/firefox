@@ -161,7 +161,6 @@ There are two different species of Talos tests:
 
 In addition we have some variations on existing tests:
 
-- [Heavy]: Run tests with the heavy user profile instead of a blank one
 - [WebExtension]: Run tests with a WebExtension to see the perf impacts extension have
 - [Real-world WebExtensions]: Run tests with a set of 5 popular real-world WebExtensions installed and enabled.
 
@@ -223,23 +222,6 @@ tpmanifest = "${talos}/page_load_test/svgx/svgx.manifest"
 tpcycles = 1  # run a single cycle
 tppagecycles = 25  # load each page 25 times before moving onto the next page
 ```
-
-### Heavy
-
-All our testing is done with empty blank profiles, this is not ideal for
-finding issues for end users. We recently undertook a task to create a
-daily update to a profile so it is modern and relevant. It browses a
-variety of web pages, and have history and cache to give us a more
-realistic scenario.
-
-The toolchain is documented on
-[github](https://github.com/tarekziade/heavy-profile) and was added
-to Talos in [bug
-1407398](https://bugzilla.mozilla.org/show_bug.cgi?id=1407398).
-
-Currently we have issues with this on windows (takes too long to unpack
-the files from the profile), so we have turned this off there. Our goal
-is to run this on basic pageload and startup tests.
 
 ### WebExtension
 

@@ -18,7 +18,7 @@ import mozrunner
 from mozlog import get_proxy_logger
 from mozprofile.profile import Profile
 
-from talos import heavy, utils
+from talos import utils
 from talos.gecko_profile import GeckoProfile
 from talos.utils import TalosError, run_in_debug_mode
 
@@ -96,11 +96,6 @@ class FFSetup:
         extensions = self.browser_config["extensions"][:]
         if self.test_config.get("extensions"):
             extensions.extend(self.test_config["extensions"])
-
-        # downloading a profile instead of using the empty one
-        if self.test_config["profile"] is not None:
-            path = heavy.download_profile(self.test_config["profile"])
-            self.test_config["profile_path"] = path
 
         profile_path = os.path.normpath(self.test_config["profile_path"])
         LOG.info(f"Cloning profile located at {profile_path}")

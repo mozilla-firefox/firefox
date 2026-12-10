@@ -1151,9 +1151,6 @@ suites:
                     * (and/or maybe tpaint?) will regress if a new element is added to the
                         browser window (e.g. browser.xul) and it's frame gets created. Fix
                         this by ensuring it's display:none by default.
-            ts_paint_heavy: >
-                - [ts_paint](#ts_paint) test run against a heavy user profile.
-                - contact: :mconley, Firefox Desktop Front-end team,
             ts_paint_webext: >
                 - contact: :mconley, Firefox Desktop Front-end team,
             tscrollx: >

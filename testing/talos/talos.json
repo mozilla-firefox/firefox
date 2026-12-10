@@ -119,9 +119,6 @@
         "\"c:/Program Files (x86)/Windows Kits/10/Windows Performance Toolkit/xperf.exe\""
       ]
     },
-    "h1": {
-      "tests": ["ts_paint_heavy"]
-    },
     "realworld-webextensions": {
       "tests": ["startup_about_home_paint_realworld_webextensions"],
       "webextensions_zip": "webextensions.zip"
