@@ -31,6 +31,7 @@ task-defaults:
         skip-unless-changed:
             - browser/installer/linux/mach_commands.py
             - browser/installer/linux/script/install-firefox.sh
+            - browser/installer/linux/script/install-firefox-test-locale.py
             - taskcluster/docker/el-base/Dockerfile
             - taskcluster/docker/el-raw/Dockerfile
             - taskcluster/gecko_taskgraph/transforms/linux_install_test.py

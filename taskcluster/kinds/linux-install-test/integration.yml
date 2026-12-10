@@ -33,7 +33,6 @@ distros:
     channels: [release, beta, devedition, nightly, esr]
     locales: [en-US, fr, ja]
 
-    # TODO: add snap distro once a suitable CI worker image with snapd is available
     distros:
         debian-12:
             symbol: deb12
@@ -129,6 +128,50 @@ distros:
             channels: [release, beta]
             locales: [en-US]  # flatpak ignores locale; en-US avoids redundant tasks
             max-run-time: 1800
+
+        # snapd needs systemd and can't run in docker-worker, so snap is tested
+        # on the generic-worker VM pools also used by snap-upstream-test.
+        # The worker images ship an old snapd that can't run the current
+        # firefox snap's hooks (unknown "kerberos-tickets" interface, hooks
+        # denied by AppArmor), so snapd is updated first, as snap-upstream-test
+        # does. On old snapd the first refresh can fail spuriously (bug 1873359),
+        # so that refresh is allowed to fail.
+        # The snap includes every locale and install-firefox.sh rejects --lang
+        # for it, so the script runs without --lang. The locale check then
+        # starts the snap with LANG set to each locale and checks that the UI
+        # is shown in it.
+        ubuntu-2204-snap: &snap-distro
+            symbol: ub22
+            worker-type: t-linux-2204-wayland-snap
+            worker:
+                os-groups: [snap_sudo]
+            run:
+                run-as-root: false
+            pre-install: >-
+                (sudo snap install snapd || true) &&
+                (sudo snap refresh snapd || true) &&
+                snap version
+            methods: [snap]
+            architectures: [x64]
+            channels: [release, beta, nightly, esr]
+            lang-arg: false
+            verify-locale:
+                binary: /snap/bin/firefox
+            # The latest/edge (nightly) snap ships no usable language packs:
+            # upstream's nightly snapcraft.yaml derives the locale code from
+            # the XPI file name, which is firefox-<version>.<locale>.langpack.xpi
+            # on latest-mozilla-central-l10n (not <locale>.xpi as on
+            # candidates), so Firefox only offers en-US. Skip the non-en-US
+            # nightly locale checks until that is fixed upstream.
+            matrix-exclude:
+                - {channel: nightly, locale: fr}
+                - {channel: nightly, locale: ja}
+            max-run-time: 1800
+
+        ubuntu-2404-snap:
+            <<: *snap-distro
+            symbol: ub24
+            worker-type: t-linux-2404-wayland-snap
 
 debian-12-x64-apt-release-env:
     description: "Test install-firefox.sh: apt release on debian-12 (auto-detect locale from env)"
@@ -327,6 +370,22 @@ alma-10-a64-rpm-release-upgrade:
     treeherder:
         platform: linux64-aarch64/opt
         symbol: inst-rpm(alm10-a64-rel-upg)
+
+debian-12-x64-snap-release-lang-rejected:
+    description: "Test install-firefox.sh: --lang is rejected with --install-method snap"
+    worker-type: b-linux
+    worker:
+        docker-image: {in-tree: debian12-base}
+    run:
+        command: >-
+            apt-get update -qq && apt-get install -y -qq curl &&
+            if sh $MOZ_FETCHES_DIR/install-firefox.sh --install-method snap --lang fr --yes > out.txt 2>&1;
+            then cat out.txt; echo "expected install-firefox.sh to fail"; exit 1; fi;
+            cat out.txt &&
+            grep -q -- "--lang is not supported with snap" out.txt
+    treeherder:
+        platform: linux64/opt
+        symbol: inst-snap(deb12-x64-rel-lang)
 
 debian-12-x64-tarball-release-reinstall:
     description: "Test install-firefox.sh: tarball release reinstall over existing /opt/firefox"

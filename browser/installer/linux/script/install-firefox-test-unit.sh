@@ -31,7 +31,8 @@ tearDown() {
         sleep id sudo _flaky install_apt install_rpm install_flatpak install_tarball \
         download_to_stdout check_url need_cmd find_l10n_package zypper dnf tar gpg snap mktemp \
         _apt_l10n_check _rpm_l10n_check _rpm_l10n_stub apt_verify_gpg_fingerprint stdin_is_tty confirm \
-        tarball_download_and_extract tarball_install_to tarball_build_url 2>/dev/null || true
+        tarball_download_and_extract tarball_install_to tarball_build_url \
+        install_snap verify_install detect_os 2>/dev/null || true
     rm -f "${SHUNIT_TMPDIR}/flag.tmp" 2>/dev/null || true
     unset _OS_RELEASE 2>/dev/null || true
 }
@@ -1361,6 +1362,71 @@ testInstallTarballAccepted() {
     need_cmd() { return 0; }
     echo y | install_tarball >/dev/null
     assertTrue "accepted: installed" "grep -q install '$_calls'"
+}
+
+testCheckLangSupportedSnapWithLangErrors() {
+    INSTALL_METHOD=snap
+    LANG_OVERRIDE=fr
+    local _err
+    _err="$( (check_lang_supported) 2>&1 )"
+    assertFalse "snap + --lang is rejected" '( check_lang_supported >/dev/null 2>&1 )'
+    assertContains "error explains why" "$_err" "--lang is not supported with snap"
+}
+
+testCheckLangSupportedSnapWithoutLang() {
+    INSTALL_METHOD=snap
+    LANG_OVERRIDE=""
+    assertTrue "snap without --lang is accepted" '( check_lang_supported >/dev/null 2>&1 )'
+}
+
+testCheckLangSupportedOtherMethodsWithLang() {
+    local _m
+    LANG_OVERRIDE=fr
+    for _m in apt rpm flatpak tarball; do
+        INSTALL_METHOD=$_m
+        assertTrue "$_m + --lang is accepted" '( check_lang_supported >/dev/null 2>&1 )'
+    done
+}
+
+# main() requires curl or wget; stub check_cmd so these tests don't depend on
+# the host having one (the CI image has neither).
+testMainRejectsLangWithForcedSnap() {
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    local _err
+    _OS_RELEASE=/nonexistent
+    check_cmd() { [ "$1" = "curl" ]; }
+    install_snap() { echo "install_snap" >> "$_calls"; }
+    detect_os() { :; }
+    export -f check_cmd install_snap detect_os
+    _err="$( (main --install-method snap --lang ja) 2>&1 )"
+    assertFalse "main exits non-zero" \
+        '( main --install-method snap --lang ja >/dev/null 2>&1 )'
+    assertContains "rejected because of --lang" "$_err" "--lang is not supported with snap"
+    assertFalse "nothing installed" "[ -e '$_calls' ]"
+}
+
+testMainRejectsLangWithDetectedSnap() {
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    _OS_RELEASE=/nonexistent
+    check_cmd() { [ "$1" = "snap" ] || [ "$1" = "curl" ]; }
+    install_snap() { echo "install_snap" >> "$_calls"; }
+    detect_os() { :; }
+    export -f check_cmd install_snap detect_os
+    assertFalse "main exits non-zero when snap is auto-detected" \
+        '( main --lang fr >/dev/null 2>&1 )'
+    assertFalse "nothing installed" "[ -e '$_calls' ]"
+}
+
+testMainSnapWithoutLangInstalls() {
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    _OS_RELEASE=/nonexistent
+    check_cmd() { [ "$1" = "curl" ]; }
+    install_snap() { echo "install_snap" >> "$_calls"; }
+    verify_install() { :; }
+    detect_os() { :; }
+    export -f check_cmd install_snap verify_install detect_os
+    assertTrue "main succeeds" '( main --install-method snap >/dev/null 2>&1 )'
+    assertTrue "snap installed" "grep -q install_snap '$_calls'"
 }
 
 . shunit2

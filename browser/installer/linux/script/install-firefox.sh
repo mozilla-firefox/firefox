@@ -8,7 +8,7 @@
 # Options:
 #   --channel <release|beta|devedition|nightly|esr>   Choose Firefox channel (default: release)
 #   --install-method <method>          Force install method: apt, rpm, flatpak, tarball, snap
-#   --lang <locale>                    Force locale (e.g. fr, de, ja)
+#   --lang <locale>                    Force locale (e.g. fr, de, ja); not supported with snap
 #   -y, --yes                          Install without asking for approval
 #   -v, --verbose                      Enable verbose output
 #   -h, --help                         Show this help
@@ -198,7 +198,8 @@ Usage: curl --proto '=https' --tlsv1.2 -sSf <url>/install-firefox.sh -o install-
 Options:
   --channel <release|beta|devedition|nightly|esr>   Choose Firefox channel (default: release)
   --install-method <method>          Force install method: apt, rpm, flatpak, tarball, snap
-  --lang <locale>                    Force locale (e.g. fr, de, ja)
+  --lang <locale>                    Force locale (e.g. fr, de, ja); not supported with snap,
+                                     which includes all locales and follows the system locale
   -y, --yes                          Install without asking for approval
   -v, --verbose                      Enable verbose output (shell trace + sudo command logging)
   -h, --help                         Show this help
@@ -796,6 +797,14 @@ detect_best_method() {
     info "Selected install method: $INSTALL_METHOD"
 }
 
+# The Firefox snap bundles every language pack and follows the system locale
+# (LANG/LC_*), so there is nothing for --lang to install.
+check_lang_supported() {
+    if [ -n "$LANG_OVERRIDE" ] && [ "$INSTALL_METHOD" = "snap" ]; then
+        error "--lang is not supported with snap: the Firefox snap includes all locales and follows the system locale (LANG). Remove --lang or use another --install-method."
+    fi
+}
+
 install_firefox() {
     if [ "$VERBOSE" = true ]; then set -x; fi
     case "$INSTALL_METHOD" in
@@ -855,8 +864,9 @@ main() {
     need_cmd mktemp
 
     detect_os
-    detect_locale
     detect_best_method
+    check_lang_supported
+    detect_locale
     install_firefox
     verify_install
 }
