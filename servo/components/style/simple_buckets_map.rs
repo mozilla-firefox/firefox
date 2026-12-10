@@ -19,6 +19,12 @@ pub enum SimpleBucketKey<'a> {
         name: &'a LocalName,
         lower_name: &'a LocalName,
     },
+    /// An attribute, whose local name an element matches as is or in ASCII lowercase depending
+    /// on whether it's an HTML element in an HTML document.
+    Attribute {
+        name: &'a LocalName,
+        lower_name: &'a LocalName,
+    },
     /// A class.
     Class(&'a Atom),
     /// An ID.
@@ -28,6 +34,9 @@ pub enum SimpleBucketKey<'a> {
 impl<'a> SimpleBucketKey<'a> {
     /// Returns the key that the given component requires, if any.
     pub fn for_component(component: &'a Component<SelectorImpl>) -> Option<Self> {
+        if let Some((name, lower_name)) = component.attribute_local_names() {
+            return Some(Self::Attribute { name, lower_name });
+        }
         Some(match *component {
             Component::LocalName(ref local_name) => Self::LocalName {
                 name: &local_name.name,
@@ -43,8 +52,9 @@ impl<'a> SimpleBucketKey<'a> {
     fn specificity(&self) -> u8 {
         match *self {
             Self::LocalName { .. } => 0,
-            Self::Class(..) => 1,
-            Self::ID(..) => 2,
+            Self::Attribute { .. } => 1,
+            Self::Class(..) => 2,
+            Self::ID(..) => 3,
         }
     }
 
@@ -63,6 +73,7 @@ pub struct SimpleBucketsMap<T> {
     pub classes: MaybeCaseInsensitiveHashMap<Atom, T>,
     pub ids: MaybeCaseInsensitiveHashMap<Atom, T>,
     pub local_names: PrecomputedHashMap<LocalName, T>,
+    pub attributes: PrecomputedHashMap<LocalName, T>,
 }
 
 impl<T> Default for SimpleBucketsMap<T> {
@@ -74,6 +85,7 @@ impl<T> Default for SimpleBucketsMap<T> {
             classes: Default::default(),
             ids: Default::default(),
             local_names: Default::default(),
+            attributes: Default::default(),
         }
     }
 }
@@ -85,6 +97,7 @@ impl<T> SimpleBucketsMap<T> {
         self.classes.clear();
         self.ids.clear();
         self.local_names.clear();
+        self.attributes.clear();
     }
 
     /// Shrink the capacity of the map if needed.
@@ -93,12 +106,16 @@ impl<T> SimpleBucketsMap<T> {
         self.classes.shrink_if_needed();
         self.ids.shrink_if_needed();
         self.local_names.shrink_if_needed();
+        self.attributes.shrink_if_needed();
     }
 
     /// Returns whether there's nothing in the map.
     #[inline(always)]
     pub fn is_empty(&self) -> bool {
-        self.classes.is_empty() && self.ids.is_empty() && self.local_names.is_empty()
+        self.classes.is_empty()
+            && self.ids.is_empty()
+            && self.local_names.is_empty()
+            && self.attributes.is_empty()
     }
 
     /// Calls `f` with the entries of the keys that the element has, until it returns true.
@@ -121,6 +138,18 @@ impl<T> SimpleBucketsMap<T> {
             let mut done = false;
             element.each_class(|class| {
                 if !done && let Some(entry) = self.classes.get(class, quirks_mode) {
+                    done = f(entry);
+                }
+            });
+            if done {
+                return true;
+            }
+        }
+
+        if !self.attributes.is_empty() {
+            let mut done = false;
+            element.each_attr_name(|name| {
+                if !done && let Some(entry) = self.attributes.get(name) {
                     done = f(entry);
                 }
             });
@@ -173,6 +202,9 @@ impl<T: Default> SimpleBucketsMap<T> {
         let (map, name, lower_name) = match key {
             SimpleBucketKey::LocalName { name, lower_name } => {
                 (&mut self.local_names, name, lower_name)
+            },
+            SimpleBucketKey::Attribute { name, lower_name } => {
+                (&mut self.attributes, name, lower_name)
             },
             SimpleBucketKey::Class(class) => {
                 return update_atom(&mut self.classes, class, quirks_mode, f);

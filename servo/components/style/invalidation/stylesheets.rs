@@ -163,6 +163,10 @@ impl StylesheetInvalidationSet {
             " > resulting local name invalidations: {:?}",
             self.buckets.local_names
         );
+        debug!(
+            " > resulting attribute invalidations: {:?}",
+            self.buckets.attributes
+        );
         debug!(" > style_fully_invalid: {}", self.style_fully_invalid);
     }
 
@@ -211,6 +215,15 @@ impl StylesheetInvalidationSet {
             && let Some(old_id) = snapshot.id_attr()
         {
             kind.add(self.buckets.ids.get(old_id, quirks_mode));
+            if kind.is_scope() {
+                return kind;
+            }
+        }
+
+        if !self.buckets.attributes.is_empty() {
+            snapshot.each_attr_changed(|name| {
+                kind.add(self.buckets.attributes.get(name));
+            });
         }
 
         kind
@@ -341,7 +354,8 @@ impl StylesheetInvalidationSet {
     /// If the selector has no ancestor combinator, then we do the same for
     /// the only sequence it has, but record it as an element invalidation
     /// instead of a subtree invalidation. The element that originates a pseudo-element counts as
-    /// the subject, but its invalidation restyles its pseudo-elements too.
+    /// the subject, but its invalidation restyles its pseudo-elements too. Element invalidations
+    /// may also be keyed on an attribute.
     ///
     /// We key each invalidation on its most specific simple selector, see
     /// `SimpleBucketKey::keep_most_specific`. We also prefer subtree invalidations, since
@@ -368,7 +382,9 @@ impl StylesheetInvalidationSet {
             for key in iter.by_ref().filter_map(SimpleBucketKey::for_component) {
                 if is_element_or_pseudo {
                     SimpleBucketKey::keep_most_specific(&mut element_invalidation, key);
-                } else if is_ancestor {
+                } else if is_ancestor && !matches!(key, SimpleBucketKey::Attribute { .. }) {
+                    // Attributes like `dir` or `lang` are often on the root element, so a
+                    // subtree invalidation keyed on them could restyle the whole document.
                     SimpleBucketKey::keep_most_specific(&mut subtree_invalidation, key);
                 }
             }
