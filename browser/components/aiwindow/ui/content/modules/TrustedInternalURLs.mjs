@@ -44,13 +44,23 @@ export function isTasksURL(url) {
  * @param {?URL} url
  * @returns {?string}
  */
+/**
+ * Whether a string is usable as the name of a generated page.
+ *
+ * @param {string} pageName
+ * @returns {boolean}
+ */
+export function isSmartPageName(pageName) {
+  return PAGE_NAME_REGEX.test(pageName);
+}
+
 export function getSmartPageName(url) {
   if (url?.protocol !== "about:" || url.pathname !== "smartpage") {
     return null;
   }
 
   const pageName = url.searchParams.get("page");
-  return pageName && PAGE_NAME_REGEX.test(pageName) ? pageName : null;
+  return pageName && isSmartPageName(pageName) ? pageName : null;
 }
 
 /**

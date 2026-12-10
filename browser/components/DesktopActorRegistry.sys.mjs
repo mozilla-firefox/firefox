@@ -288,14 +288,18 @@ let JSWINDOWACTORS = {
         "moz-src:///browser/components/aiwindow/ui/actors/AITabChild.sys.mjs",
       events: {
         "AITab:GetPage": { wantUntrusted: true },
+        "AITab:GetPageInfo": { wantUntrusted: true },
+        "AITab:HydratePage": { wantUntrusted: true },
         "AITab:GetHeadingFont": { wantUntrusted: true },
         "AITab:DeletePage": { wantUntrusted: true },
         "AITab:OpenLink": { wantUntrusted: true },
         "AITab:RecordView": { wantUntrusted: true },
       },
     },
-    matches: ["about:smartpage", "about:smartpage?*"],
-    remoteTypes: ["privilegedabout"],
+    matches: ["about:smartpage", "about:smartpage?*", "ai://*/*"],
+    remoteTypes: ["privilegedabout", "webIsolated"],
+    // ai: AITab documents run in web content processes.
+    safeForUntrustedWebProcess: true,
     enablePreference: "browser.smartwindow.aitab.enabled",
   },
 

@@ -14170,8 +14170,8 @@ bool Document::CanRewriteURL(nsIURI* aTargetURL, bool aReportErrors) const {
   // If the URI isn't allowed to change path with pushState, we know it doesn't
   // match (as we checked EqualsExceptRef above), so return immediately.
   if (scheme != "http"_ns && scheme != "https"_ns &&
-      scheme != "moz-extension"_ns && scheme != "chrome"_ns &&
-      scheme != "resource"_ns) {
+      scheme != "moz-extension"_ns && scheme != "ai"_ns &&
+      scheme != "chrome"_ns && scheme != "resource"_ns) {
     return false;
   }
 

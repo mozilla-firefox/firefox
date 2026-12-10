@@ -5,7 +5,10 @@
 import { AITabStore } from "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs";
 import { isAITabPageEditable } from "moz-src:///browser/components/aiwindow/ui/modules/AITabPageTypes.sys.mjs";
 import { getHeadingFont } from "moz-src:///browser/components/aiwindow/ui/modules/AITabHeadingFont.sys.mjs";
-import { getSmartPageName } from "chrome://browser/content/aiwindow/modules/TrustedInternalURLs.mjs";
+import {
+  getSmartPageName,
+  isSmartPageName,
+} from "chrome://browser/content/aiwindow/modules/TrustedInternalURLs.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 /**
@@ -167,6 +170,10 @@ export class AITabParent extends JSWindowActorParent {
           this.#initialPageLoad = undefined;
         });
         return this.#initialPageLoad;
+      case "AITab:GetPageInfo":
+        return this.#handleGetPageInfo();
+      case "AITab:HydratePage":
+        return this.#handleHydratePage(data);
       case "AITab:GetHeadingFont":
         return { font: await this.#headingFontPromise };
       case "AITab:DeletePage":
@@ -184,9 +191,10 @@ export class AITabParent extends JSWindowActorParent {
   }
 
   /**
-   * The slug and URL of the page this tab is showing, read from the tab's URL.
-   * The URL is kept so deleting the page also removes that exact URL from
-   * history.
+   * The slug and URL of the page this tab is showing. The slug of an ai:
+   * AITab document is the host of its principal, the slug of about:smartpage
+   * is read from the URL. The URL is kept so deleting the page also removes
+   * that exact URL from history.
    *
    * Read this as soon as a message from the page arrives. The tab can close
    * while a store call is pending, and reading browsingContext after that
@@ -197,8 +205,28 @@ export class AITabParent extends JSWindowActorParent {
    */
   get #currentPage() {
     const url = this.browsingContext?.currentURI?.spec;
-    const pageName = url && getSmartPageName(URL.parse(url));
+    if (!url) {
+      return null;
+    }
+
+    let pageName;
+    if (this.#isAITabDocument) {
+      const { host } = this.manager.documentPrincipal;
+      pageName = isSmartPageName(host) ? host : null;
+    } else {
+      pageName = getSmartPageName(URL.parse(url));
+    }
     return pageName ? { pageName, url } : null;
+  }
+
+  /**
+   * Whether this actor serves an ai: AITab document, which reads its page
+   * from its own origin rather than from this actor.
+   *
+   * @returns {boolean}
+   */
+  get #isAITabDocument() {
+    return !!this.manager?.documentPrincipal?.schemeIs("ai");
   }
 
   /**
@@ -254,13 +282,20 @@ export class AITabParent extends JSWindowActorParent {
       return;
     }
 
+    this.#pageUuid = pageData.uuid;
+    if (this.#isAITabDocument) {
+      this.sendAsyncMessage("AITab:RefreshPageData", null);
+      return;
+    }
+
+    // Legacy about:smartpage path, to be removed once pages are always served
+    // from their ai: origin.
     const page = this.#getPageForUI(pageData);
     if (!page) {
       return;
     }
 
     this.sendAsyncMessage("AITab:RefreshPageData", page);
-    this.#pageUuid = pageData.uuid;
   }
 
   /**
@@ -376,6 +411,44 @@ export class AITabParent extends JSWindowActorParent {
     } catch (error) {
       console.error("Failed to retrieve AI Tab page:", error);
       return { success: false, error: "Failed to retrieve page" };
+    }
+  }
+
+  /**
+   * Presentation details of a AITab document, whose content the document
+   * reads from its own origin.
+   *
+   * @returns {Promise<{createdAtLabel: string, editable: boolean}>}
+   */
+  async #handleGetPageInfo() {
+    const pageDataResults = await this.#getPageData();
+    const pageData = pageDataResults?.pageData;
+    if (!pageData) {
+      return { createdAtLabel: "", editable: false };
+    }
+
+    this.#storeFavicon(pageDataResults.url).catch(console.error);
+    this.#pageUuid = pageData.uuid;
+    return {
+      createdAtLabel: formatCreatedAt(pageData.createdAt),
+      editable: isAITabPageEditable(pageData.pageType),
+    };
+  }
+
+  /**
+   * Prepares the surface an ai: AITab document read from its own origin
+   * for rendering. The surface comes from a web content process, so a
+   * surface A2UI cannot hydrate is rejected with a generic error.
+   *
+   * @param {{surface: import("../../models/aitab/AITab.sys.mjs").A2UISurface}} data
+   * @returns {{page: HydratedAITabData}}
+   */
+  #handleHydratePage(data) {
+    try {
+      return { page: new lazy.A2UI(data?.surface).toUI() };
+    } catch (error) {
+      console.error("Could not hydrate the AITab surface:", error);
+      throw new Error("Invalid AITab surface");
     }
   }
 

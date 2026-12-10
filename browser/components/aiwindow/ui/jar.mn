@@ -67,6 +67,7 @@ browser.jar:
   content/browser/aiwindow/components/aitab-timeline.mjs            (components/aitab-page/aitab-timeline/aitab-timeline.mjs)
   content/browser/aiwindow/components/aitab-tool-ui.css             (components/aitab-tool-ui/aitab-tool-ui.css)
   content/browser/aiwindow/components/aitab-tool-ui.mjs             (components/aitab-tool-ui/aitab-tool-ui.mjs)
+  content/browser/aiwindow/components/aitab.mjs                     (components/aitab-page/aitab.mjs)
   content/browser/aiwindow/components/applied-memories-button.css   (components/ai-chat-content/chat-assistant-footer/applied-memories-button.css)
   content/browser/aiwindow/components/applied-memories-button.mjs   (components/ai-chat-content/chat-assistant-footer/applied-memories-button.mjs)
   content/browser/aiwindow/components/assistant-message-footer.css  (components/ai-chat-content/chat-assistant-footer/assistant-message-footer.css)

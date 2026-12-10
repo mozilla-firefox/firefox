@@ -107,11 +107,15 @@ static constexpr StaticSchemeAtomSet kPermittedSchemes{
     nsGkAtoms::file, nsGkAtoms::ftp,   nsGkAtoms::data};
 
 // Known schemes that are followed by "://" instead of ":".
+// "ai:" urls are expected to be matched by internal callers only (e.g.
+// JSWindowActor "matches"), see ai_scheme_is_not_a_permitted_origin in
+// test_ext_permission_warnings.js for tests covering privileged and
+// non-privileged extensions requesting access to "ai://..." urls.
 static constexpr StaticSchemeAtomSet kHostLocatorSchemes{
-    nsGkAtoms::http,          nsGkAtoms::https,   nsGkAtoms::ws,
-    nsGkAtoms::wss,           nsGkAtoms::file,    nsGkAtoms::ftp,
-    nsGkAtoms::moz_extension, nsGkAtoms::chrome,  nsGkAtoms::resource,
-    nsGkAtoms::moz,           nsGkAtoms::moz_icon};
+    nsGkAtoms::http,          nsGkAtoms::https,    nsGkAtoms::ws,
+    nsGkAtoms::wss,           nsGkAtoms::file,     nsGkAtoms::ftp,
+    nsGkAtoms::moz_extension, nsGkAtoms::chrome,   nsGkAtoms::resource,
+    nsGkAtoms::moz,           nsGkAtoms::moz_icon, nsGkAtoms::ai};
 
 static constexpr StaticSchemeAtomSet kWildcardSchemes{
     nsGkAtoms::http, nsGkAtoms::https, nsGkAtoms::ws, nsGkAtoms::wss};

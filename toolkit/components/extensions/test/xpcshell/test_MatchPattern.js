@@ -226,6 +226,18 @@ add_task(async function test_MatchPattern_matches() {
     options: { restrictSchemes: false },
   });
 
+  invalid({ pattern: "ai://*/*" });
+  pass({
+    url: "ai://cookie-recipes/",
+    pattern: ["ai://*/*"],
+    options: { restrictSchemes: false },
+  });
+  fail({
+    url: "ai://other-page/",
+    pattern: ["ai://cookie-recipes/*"],
+    options: { restrictSchemes: false },
+  });
+
   // Matchers for schemes without host should ignore ignorePath.
   pass({
     url: "about:reader?http://e.com/",
