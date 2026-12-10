@@ -168,23 +168,20 @@ nsTArray<RefPtr<nsRange>> FragmentDirective::FindTextFragmentsInDocument() {
 
 /* static */ nsresult FragmentDirective::GetSpecIgnoringFragmentDirective(
     nsCOMPtr<nsIURI>& aURI, nsACString& aSpecIgnoringFragmentDirective) {
-  bool hasRef = false;
-  if (aURI->GetHasRef(&hasRef); !hasRef) {
-    return aURI->GetSpec(aSpecIgnoringFragmentDirective);
-  }
-
   nsAutoCString ref;
   nsresult rv = aURI->GetRef(ref);
   if (NS_FAILED(rv)) {
     return rv;
   }
 
+  if (!ParseAndRemoveFragmentDirectiveFromFragmentString(ref)) {
+    return aURI->GetSpec(aSpecIgnoringFragmentDirective);
+  }
+
   rv = aURI->GetSpecIgnoringRef(aSpecIgnoringFragmentDirective);
   if (NS_FAILED(rv)) {
     return rv;
   }
-
-  ParseAndRemoveFragmentDirectiveFromFragmentString(ref);
 
   if (!ref.IsEmpty()) {
     aSpecIgnoringFragmentDirective.Append('#');
