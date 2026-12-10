@@ -2,10 +2,12 @@
 
 var notificationURL =
   "https://example.org/browser/browser/base/content/test/browser-alerts/file_dom_notifications.html";
-// BrowserGlue passes "privacy-permissions" to openPreferences when the
-// notifications-open-settings observer fires; the Settings Redesign
-// LegacyPaneMappings shim routes that to the permissionsData pane.
+// BrowserGlue passes "panePermissionsData-notifications" to openPreferences
+// when the notifications-open-settings observer fires. The page rewrites the
+// hash to the pane and opens the notifications dialog.
 var expectedURL = "about:preferences#permissionsData";
+var dialogURL =
+  "chrome://browser/content/preferences/dialogs/sitePermissions.xhtml";
 
 add_task(async function test_settingsOpen_observer() {
   info(
@@ -23,6 +25,13 @@ add_task(async function test_settingsOpen_observer() {
         () => true
       );
       let tabPromise = BrowserTestUtils.waitForNewTab(gBrowser, expectedURL);
+      let dialogPromise = BrowserTestUtils.promiseAlertDialogOpen(
+        null,
+        dialogURL,
+        {
+          isSubDialog: true,
+        }
+      );
       info("simulate a notifications-open-settings notification");
       let uri = NetUtil.newURI("https://example.com");
       let principal = Services.scriptSecurityManager.createContentPrincipal(
@@ -33,6 +42,12 @@ add_task(async function test_settingsOpen_observer() {
       let tab = await tabPromise;
       ok(tab, "The notification settings tab opened");
       await syncPaneLoadedPromise;
+      let dialogWin = await dialogPromise;
+      is(
+        dialogWin.document.documentURI,
+        dialogURL,
+        "The notifications dialog opened"
+      );
       BrowserTestUtils.removeTab(tab);
     }
   );
@@ -53,6 +68,13 @@ add_task(
 
     try {
       let windowPromise = BrowserTestUtils.waitForNewWindow();
+      let dialogPromise = BrowserTestUtils.promiseAlertDialogOpen(
+        null,
+        dialogURL,
+        {
+          isSubDialog: true,
+        }
+      );
       let principal =
         Services.scriptSecurityManager.createContentPrincipalFromOrigin(
           "https://example.com"
@@ -67,6 +89,12 @@ add_task(
       await TestUtils.waitForCondition(
         () => win.gBrowser.selectedBrowser.currentURI.spec == expectedURL,
         "The new window shows the notification settings"
+      );
+      let dialogWin = await dialogPromise;
+      is(
+        dialogWin.document.documentURI,
+        dialogURL,
+        "The notifications dialog opened"
       );
       await BrowserTestUtils.closeWindow(win);
     } finally {
@@ -102,6 +130,13 @@ add_task(async function test_settingsOpen_button() {
       );
       let closePromise = promiseWindowClosed(alertWindow);
       let tabPromise = BrowserTestUtils.waitForNewTab(gBrowser, expectedURL);
+      let dialogPromise = BrowserTestUtils.promiseAlertDialogOpen(
+        null,
+        dialogURL,
+        {
+          isSubDialog: true,
+        }
+      );
       let openSettingsMenuItem = alertWindow.document.getElementById(
         "openSettingsMenuItem"
       );
@@ -112,6 +147,12 @@ add_task(async function test_settingsOpen_button() {
       ok(tab, "The notification settings tab opened");
 
       await syncPaneLoadedPromise;
+      let dialogWin = await dialogPromise;
+      is(
+        dialogWin.document.documentURI,
+        dialogURL,
+        "The notifications dialog opened"
+      );
       await closePromise;
       BrowserTestUtils.removeTab(tab);
     }
@@ -144,6 +185,13 @@ add_task(
           () => true
         );
         let tabPromise = BrowserTestUtils.waitForNewTab(gBrowser, expectedURL);
+        let dialogPromise = BrowserTestUtils.promiseAlertDialogOpen(
+          null,
+          dialogURL,
+          {
+            isSubDialog: true,
+          }
+        );
         let principal =
           Services.scriptSecurityManager.createContentPrincipalFromOrigin(
             "https://example.com"
@@ -162,6 +210,12 @@ add_task(
           "The pref was turned off"
         );
         await syncPaneLoadedPromise;
+        let dialogWin = await dialogPromise;
+        is(
+          dialogWin.document.documentURI,
+          dialogURL,
+          "The notifications dialog opened"
+        );
         BrowserTestUtils.removeTab(tab);
       }
     );
