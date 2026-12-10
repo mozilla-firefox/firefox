@@ -411,7 +411,6 @@ class SingleTestMixin:
         mozinfo.update({"http2": self.config.get("useHttp2Server", False)})
         mozinfo.update({"http3": self.config.get("useHttp3Server", False)})
         mozinfo.update({"xorigin": self.config.get("enable_xorigin_tests", False)})
-        mozinfo.update({"condprof": self.config.get("conditioned_profile", False)})
 
         mozinfo.update({"verify": True})
         # Each test runs in a new browser without the tests of its manifest,

@@ -360,15 +360,6 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
                 },
             ],
             [
-                ["--conditioned-profile"],
-                {
-                    "action": "store_true",
-                    "default": False,
-                    "dest": "conditioned_profile",
-                    "help": "run tests with a conditioned profile",
-                },
-            ],
-            [
                 ["--tag"],
                 {
                     "action": "append",
@@ -883,9 +874,6 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
 
             if c["crash_as_pass"]:
                 base_cmd.append("--crash-as-pass")
-
-            if c["conditioned_profile"]:
-                base_cmd.append("--conditioned-profile")
 
             if suite_category not in c["suite_definitions"]:
                 self.fatal("'%s' not defined in the config!")
