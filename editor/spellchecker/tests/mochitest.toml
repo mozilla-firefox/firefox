@@ -111,4 +111,6 @@ support-files = ["multiple_content_languages_subframe.html"]
 
 ["test_spellcheck_selection.html"]
 
+["test_spellcheck_WordSplitState_ClassifyCharacter_recursive_calls.html"]
+
 ["test_suggest.html"]

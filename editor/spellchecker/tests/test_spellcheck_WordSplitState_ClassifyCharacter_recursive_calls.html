@@ -1,0 +1,35 @@
+<!doctype html>
+<html class="reftests-wait">
+<!--
+https://bugzilla.mozilla.org/show_bug.cgi?id=2100733
+-->
+<head>
+<meta charset="utf-8">
+<title>Test for bug 2100733</title>
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+<link rel="stylesheet" href="/tests/SimpleTest/test.css">
+<script>
+"use strict";
+
+SimpleTest.waitForExplicitFinish();
+SimpleTest.waitForFocus(() => {
+  const textarea = document.querySelector("textarea");
+  const editor = SpecialPowers.wrap(textarea).editor;
+  const spellChecker = SpecialPowers.Cu.createSpellChecker();
+  textarea.value = "a" + "-.".repeat(75000) + "@a";
+  spellChecker.InitSpellChecker(editor, false);
+  textarea.focus();
+  const { onSpellCheck } = SpecialPowers.ChromeUtils.importESModule(
+    "resource://testing-common/AsyncSpellCheckTestHelper.sys.mjs"
+  );
+  onSpellCheck(textarea, () => {
+    ok(true, "Shouldn't crash");
+    SimpleTest.finish();
+  });
+});
+</script>
+</head>
+<body>
+  <textarea></textarea>
+</body>
+</html>
