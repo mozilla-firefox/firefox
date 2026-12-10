@@ -149,6 +149,50 @@ inline static bool IsUnconditionalBranchImm(const uint32_t aInst) {
   return (aInst & 0xFC000000U) == 0x14000000U;
 }
 
+/**
+ * Returns true if |aInst| is BR or BLR through register |aReg|.
+ */
+inline static bool IsBranchToRegister(const uint32_t aInst,
+                                      const uint32_t aReg) {
+  MOZ_ASSERT(aReg < 32);
+  return (aInst & 0xFFDFFC1FU) == 0xD61F0000U && ((aInst >> 5) & 0x1F) == aReg;
+}
+
+/**
+ * Recognizes an import forwarding stub such as kernel32's CloseHandle:
+ *   adrp xN, page
+ *   ldr  xN, [xN, #imm]
+ *   br   xN
+ * and returns the address of the import slot that it branches through.
+ *
+ * @param aPC     The address of the first instruction.
+ * @param aInsts  The first three instructions at |aPC|.
+ */
+inline static Maybe<uintptr_t> GetImportStubSlot(const uintptr_t aPC,
+                                                 const uint32_t (&aInsts)[3]) {
+  Result<LoadOrBranch, PCRelCheckError> adrp = CheckForPCRel(aPC, aInsts[0]);
+  if (adrp.isErr() || adrp.inspect().mType != LoadOrBranch::Type::Load) {
+    return Nothing();
+  }
+
+  const uint32_t reg = adrp.inspect().mDestReg;
+
+  // LDR Xt, [Xn, #imm] (64-bit, unsigned offset) with Xt == Xn == reg
+  const uint32_t ldr = aInsts[1];
+  if ((ldr & 0xFFC00000U) != 0xF9400000U || (ldr & 0x1F) != reg ||
+      ((ldr >> 5) & 0x1F) != reg) {
+    return Nothing();
+  }
+
+  // BR reg, but not BLR, since we need a tail call.
+  if (!IsBranchToRegister(aInsts[2], reg) || (aInsts[2] & 0x00200000U)) {
+    return Nothing();
+  }
+
+  const uintptr_t offset = ((ldr >> 10) & 0xFFF) << 3;
+  return Some(adrp.inspect().mAbsAddress + offset);
+}
+
 inline static Maybe<uint32_t> BuildUnconditionalBranchImm(
     const uintptr_t aPC, const uintptr_t aTarget) {
   SaturateIntPtr saturated(aTarget);

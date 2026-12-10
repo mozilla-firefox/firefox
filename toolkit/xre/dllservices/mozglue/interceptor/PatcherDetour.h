@@ -1744,6 +1744,12 @@ class WindowsDllDetourPatcher final
         // At this point we have determined that there is no decoder available
         // for the current, PC-relative, instruction.
 
+        // The trampoline uses x16 to branch back to the original function, so
+        // we must not resume at an instruction that branches through x16.
+        if (arm64::IsBranchToRegister(curInst, 16)) {
+          return;
+        }
+
         // origBytes is now pointing one instruction past the one that we
         // need the trampoline to jump back to.
         if (!origBytes.BackUpOneInstruction()) {

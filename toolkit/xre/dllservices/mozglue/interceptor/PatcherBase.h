@@ -7,6 +7,10 @@
 
 #include "mozilla/interceptor/TargetFunction.h"
 
+#if defined(_M_ARM64)
+#  include "mozilla/interceptor/Arm64.h"
+#endif  // defined(_M_ARM64)
+
 namespace mozilla {
 namespace interceptor {
 
@@ -100,7 +104,21 @@ class WindowsDllPatcherBase {
         currAddr = nextAddr;
       }
     }
-#endif  // defined(_M_IX86) || defined(_M_X64)
+#elif defined(_M_ARM64)
+    // If the function is a stub that branches through an import slot, such as
+    // those used by kernel32 to forward to kernelbase, we resolve the
+    // redirected address from the import slot.
+    ReadOnlyTargetFunction<MMPolicyT> currFunc(mVMPolicy, currAddr);
+    uint32_t insts[3];
+    for (uint32_t& inst : insts) {
+      inst = currFunc.ReadNextInstruction();
+    }
+
+    if (Maybe<uintptr_t> slot = arm64::GetImportStubSlot(currAddr, insts)) {
+      ReadOnlyTargetFunction<MMPolicyT> slotPtr(mVMPolicy, slot.value());
+      currAddr = slotPtr.template ChasePointer<uintptr_t>();
+    }
+#endif
 
     if (currAddr != reinterpret_cast<uintptr_t>(aOriginalFunction) &&
         !mVMPolicy.IsPageAccessible(currAddr)) {

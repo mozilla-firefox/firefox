@@ -168,10 +168,64 @@ bool TestCheckForAbsB() {
   return true;
 }
 
+bool TestGetImportStubSlot() {
+  // kernel32!CloseHandle on Windows 11 ARM64, at kernel32+0x73690:
+  //   adrp x16, kernel32+0xfe000
+  //   ldr  x16, [x16, #0xc48]
+  //   br   x16
+  constexpr uintptr_t kStubPC = 0x180073690;
+  const uint32_t stub[3] = {0xf0000450, 0xf9462610, 0xd61f0200};
+  Maybe<uintptr_t> slot = GetImportStubSlot(kStubPC, stub);
+  if (slot.isNothing()) {
+    TEST_FAILED("Failed to recognize an import forwarding stub.\n");
+  }
+  if (slot.value() != 0x1800fec48) {
+    TEST_FAILED("Computed a wrong import slot address, got %p.\n",
+                slot.value());
+  }
+
+  // ldr x17, [x16, #0xc48]
+  const uint32_t wrongLdrReg[3] = {0xf0000450, 0xf9462611, 0xd61f0200};
+  if (GetImportStubSlot(kStubPC, wrongLdrReg).isSome()) {
+    TEST_FAILED("Recognized a stub whose ldr uses a different register.\n");
+  }
+
+  // br x17
+  const uint32_t wrongBrReg[3] = {0xf0000450, 0xf9462610, 0xd61f0220};
+  if (GetImportStubSlot(kStubPC, wrongBrReg).isSome()) {
+    TEST_FAILED("Recognized a stub whose br uses a different register.\n");
+  }
+
+  // blr x16
+  const uint32_t blr[3] = {0xf0000450, 0xf9462610, 0xd63f0200};
+  if (GetImportStubSlot(kStubPC, blr).isSome()) {
+    TEST_FAILED("Recognized a stub that ends with blr.\n");
+  }
+
+  TEST_PASS("Properly recognized import forwarding stubs.\n");
+  return true;
+}
+
+bool TestIsBranchToRegister() {
+  if (!IsBranchToRegister(0xd61f0200, 16) ||
+      !IsBranchToRegister(0xd63f0200, 16)) {
+    TEST_FAILED("Failed to recognize br x16 or blr x16.\n");
+  }
+  // br x17, ret
+  if (IsBranchToRegister(0xd61f0220, 16) ||
+      IsBranchToRegister(0xd65f03c0, 30)) {
+    TEST_FAILED("Recognized br x17 as using x16, or ret as br.\n");
+  }
+
+  TEST_PASS("Properly recognized branches to registers.\n");
+  return true;
+}
+
 int wmain(int argc, wchar_t* argv[]) {
   if (!TestCheckForPCRelAdrp() || !TestCheckForPCRelAdr() ||
       !TestCheckForPCRelBlr() || !TestCheckForPCRelBr() ||
-      !TestCheckForAbsB()) {
+      !TestCheckForAbsB() || !TestGetImportStubSlot() ||
+      !TestIsBranchToRegister()) {
     return -1;
   }
   return 0;
