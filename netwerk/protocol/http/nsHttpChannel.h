@@ -548,6 +548,9 @@ class nsHttpChannel final : public HttpBaseChannel,
   void DiscardCacheEntryCheckState();
   [[nodiscard]] nsresult OpenCacheInputStream(nsICacheEntry* cacheEntry,
                                               bool startBuffering);
+  // Whether the alt-data producer binding recorded in aCacheEntry permits this
+  // channel to consume its alt-data.
+  bool AltDataProducerMatches(nsICacheEntry* aCacheEntry);
 
   void SetOriginHeader();
   void SetDoNotTrack();

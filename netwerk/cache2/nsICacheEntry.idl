@@ -303,6 +303,12 @@ interface nsICacheEntry : nsISupports
    *        an error is thrown. If the size isn't known in advance, -1 should be
    *        passed.
    *
+   * @param remoteType
+   *        Remote type of the producer, or empty for parent-produced data.
+   * @param origin
+   *        Origin of the producing principal, or empty if unknown.
+   *        The producer binding is recorded atomically with opening the stream.
+   *
    * @throws
    *    - NS_ERROR_NOT_AVAILABLE if the real data hasn't been written.
    *    - NS_ERROR_IN_PROGRESS when the writing regular content or alt-data to
@@ -310,7 +316,10 @@ interface nsICacheEntry : nsISupports
    *
    * If there is alt-data already saved, it will be overwritten.
    */
-  nsIAsyncOutputStream openAlternativeOutputStream(in ACString type, in long long predictedSize);
+  nsIAsyncOutputStream openAlternativeOutputStream(in ACString type,
+                                                  in long long predictedSize,
+                                                  [optional] in ACString remoteType,
+                                                  [optional] in ACString origin);
 
   /**
    * Opens and returns an input stream that can be used to read the alternative
