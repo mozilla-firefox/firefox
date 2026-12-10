@@ -8,7 +8,9 @@
 import errno
 import hashlib
 import logging
+import multiprocessing
 import os
+import pickle
 import sys
 from concurrent import futures
 
@@ -37,8 +39,10 @@ class WebIDLPool:
 
     GeneratorState = None
 
-    def __init__(self, GeneratorState, *, processes=None):
-        if processes is None:
+    def __init__(self, GeneratorState, *, input_count, processes=None):
+        if input_count < 2:
+            processes = 1
+        elif processes is None:
             processes = DEFAULT_PROCESS_COUNT
 
         # As a special case, don't spawn an extra process if processes=1
@@ -56,11 +60,17 @@ class WebIDLPool:
                 initializer=WebIDLPool._init,
                 initargs=(GeneratorState,),
             )
-        else:
+        elif multiprocessing.get_start_method() == "fork":
             self.executor = futures.ProcessPoolExecutor(
                 max_workers=processes,
                 initializer=WebIDLPool._init,
                 initargs=(GeneratorState,),
+            )
+        else:
+            self.executor = futures.ProcessPoolExecutor(
+                max_workers=processes,
+                initializer=WebIDLPool._init_pickled,
+                initargs=(pickle.dumps(GeneratorState),),
             )
 
     def run(self, filenames):
@@ -80,6 +90,10 @@ class WebIDLPool:
     @staticmethod
     def _init(GeneratorState):
         WebIDLPool.GeneratorState = GeneratorState
+
+    @staticmethod
+    def _init_pickled(state):
+        WebIDLPool._init(pickle.loads(state))
 
     @staticmethod
     def _run(filename):
@@ -386,7 +400,9 @@ class WebIDLCodegenManager(LoggingMixin):
         # a) that `self' is serializable and b) that `self' is unchanged by
         # _generate_build_files_for_webidl(...)
         ordered_changed_inputs = sorted(changed_inputs)
-        with WebIDLPool(self, processes=processes) as pool:
+        with WebIDLPool(
+            self, input_count=len(ordered_changed_inputs), processes=processes
+        ) as pool:
             generation_results = pool.run(ordered_changed_inputs)
 
         # Generate bindings from .webidl files.

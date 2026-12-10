@@ -7,6 +7,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import mozpack.path as mozpath
 from mozfile import NamedTemporaryFile, json, load_source
@@ -158,11 +159,14 @@ class TestWebIDLCodegenManager(unittest.TestCase):
         m1.generate_build_files()
 
         m2 = WebIDLCodegenManager(**args)
-        result = m2.generate_build_files()
+        with mock.patch("mozwebidlcodegen.futures") as futures:
+            result = m2.generate_build_files()
 
         self.assertEqual(len(result.inputs), 0)
         self.assertEqual(len(result.created), 0)
         self.assertEqual(len(result.updated), 0)
+        futures.ProcessPoolExecutor.assert_not_called()
+        futures.ThreadPoolExecutor.assert_not_called()
 
     def test_output_file_regenerated(self):
         """If an output file disappears, it is regenerated."""
@@ -200,10 +204,13 @@ class TestWebIDLCodegenManager(unittest.TestCase):
 
         with MockedOpen({child_path: child_content + "\n/* */"}):
             m2 = WebIDLCodegenManager(**args)
-            result = m2.generate_build_files()
+            with mock.patch("mozwebidlcodegen.futures") as futures:
+                result = m2.generate_build_files()
             self.assertEqual(result.inputs, set([child_path]))
             self.assertEqual(len(result.updated), 0)
             self.assertEqual(len(result.created), 0)
+            futures.ProcessPoolExecutor.assert_not_called()
+            futures.ThreadPoolExecutor.assert_not_called()
 
     def test_rebuild_dependencies(self):
         """Ensure an input file used by others results in others rebuilding."""
