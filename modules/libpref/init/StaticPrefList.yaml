@@ -16174,6 +16174,12 @@
   value: true
   mirror: always
 
+# Enables loading ai: URLs, which serve AI-generated content.
+- name: network.ai-scheme.enabled
+  type: RelaxedAtomicBool
+  value: false
+  mirror: always
+
 # Enable 103 Early Hint status code (RFC 8297)
 - name: network.early-hints.enabled
   type: RelaxedAtomicBool
