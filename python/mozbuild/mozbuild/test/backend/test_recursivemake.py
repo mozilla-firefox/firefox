@@ -1161,7 +1161,7 @@ class TestRecursiveMakeBackend(BackendTester):
         self.assertNotIn("globalgen_sources", webidlsrcs_contents)
 
         backend_file = backend._backend_files[bindings_dir]
-        backend_mk_contents = backend_file.fh.getvalue().decode("utf-8")
+        backend_mk_contents = backend_file.content()
         self.assertIn("CPPSRCS += RegisterBindings.cpp", backend_mk_contents)
         self.assertIn("CPPSRCS += $(unified_binding_cpp_files)", backend_mk_contents)
 
@@ -3043,6 +3043,47 @@ class TestRecursiveMakeBackend(BackendTester):
             rust("rust-program-output-category"),
             [{"cargo_file": "without-output-category/Cargo.toml", "features": []}],
         )
+
+    def _consume_with_writers(self, name, writers):
+        env, objs = self._emit(name)
+        backend = RecursiveMakeBackend(env)
+        backend._directory_files_writer_count = writers
+        backend.consume(objs)
+        return env
+
+    def test_directory_files_in_workers(self):
+        """backend.mk files and Makefiles are the same whether they are
+        written in worker processes or not."""
+
+        def read_files(env):
+            files = {}
+            for dirpath, _, filenames in os.walk(env.topobjdir):
+                for f in filenames:
+                    path = mozpath.join(dirpath, f)
+                    if f.startswith("backend.RecursiveMakeBackend"):
+                        continue
+                    with open(path, encoding="utf-8") as fh:
+                        content = fh.read()
+                    for topobjdir in (env.topobjdir, mozpath.normsep(env.topobjdir)):
+                        content = content.replace(topobjdir, "$OBJDIR")
+                    files[mozpath.relpath(path, env.topobjdir)] = content
+            return files
+
+        serial = read_files(self._consume_with_writers("stub0", 1))
+        parallel = read_files(self._consume_with_writers("stub0", 4))
+        self.assertIn("dir1/Makefile", serial)
+        self.assertIn("dir2/backend.mk", serial)
+        self.assertEqual(serial, parallel)
+
+    def test_makefile_in_moz_build_variable(self):
+        """Errors in worker processes are raised."""
+        for writers in (1, 4):
+            with self.assertRaisesRegex(
+                Exception,
+                "Variable DIRS is defined in .*/dir1/Makefile.in. It should only "
+                "be defined in moz.build files.",
+            ):
+                self._consume_with_writers("makefile-in-moz-build-variable", writers)
 
 
 if __name__ == "__main__":
