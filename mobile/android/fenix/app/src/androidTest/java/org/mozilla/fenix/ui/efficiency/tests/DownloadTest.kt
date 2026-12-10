@@ -9,14 +9,17 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.mozilla.fenix.customannotations.Critical
+import org.mozilla.fenix.customannotations.SkipLeaks
 import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.Constants
 import org.mozilla.fenix.helpers.TestAssetHelper.downloadPageAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.loremIpsumAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.waitingTime
 import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
+import org.mozilla.fenix.ui.efficiency.helpers.Selector
 import org.mozilla.fenix.ui.efficiency.selectors.DownloadsSelectors
 import org.mozilla.fenix.ui.efficiency.selectors.NotificationSelectors
+import org.mozilla.fenix.ui.efficiency.selectors.SettingsAdvancedDownloadSettingsSelectors
 import org.mozilla.fenix.ui.efficiency.selectors.ShareOverlaySelectors
 
 class DownloadTest : BaseTest() {
@@ -211,6 +214,73 @@ class DownloadTest : BaseTest() {
         on.downloads.verifyDownloadedFileStillExistsOnStorage(downloadFile)
     }
 
+    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3978400
+    // SkipLeaks: this flow exposes a real BrowserFragment leak (bug 2103297) that the shark analyzer
+    // then crashes on (bug 2103298); neither is caused by this test.
+    @SkipLeaks(
+        reasons =
+            [
+                "https://bugzilla.mozilla.org/show_bug.cgi?id=2103297",
+                "https://bugzilla.mozilla.org/show_bug.cgi?id=2103298",
+            ]
+    )
+    @Critical
+    @Test
+    fun verifyDeleteFromDeviceTest() {
+        val downloadFile = "zip_small.zip"
+        downloadFileAndSelectCleanupOption(
+            downloadFile,
+            SettingsAdvancedDownloadSettingsSelectors.DELETE_FROM_DEVICE_OPTION,
+        )
+
+        // Behavior preset, so deleting skips the per-delete dialog, shows the Undo snackbar, and removes
+        // the file from storage after the undo window elapses.
+        on.downloads
+            .navigateToPage()
+            .verifyDownloadedFileExistsInDownloadsList(downloadFile)
+            .mozClick(DownloadsSelectors.DOWNLOADED_FILE_LIST_ITEM_MENU(downloadFile))
+            .mozClick(DownloadsSelectors.DELETE_DOWNLOAD_ITEM_MENU_OPTION)
+            .mozVerify(DownloadsSelectors.DELETE_DOWNLOAD_SNACKBAR_MESSAGE(downloadFile))
+            .mozVerifyElementsByGroup(DownloadsSelectors.Group.EMPTY_DOWNLOADS)
+        on.downloads.verifyDownloadedFileIsDeletedFromStorage(downloadFile)
+    }
+
+    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3978401
+    // SkipLeaks: this flow exposes a real BrowserFragment leak (bug 2103297) that the shark analyzer
+    // then crashes on (bug 2103298); neither is caused by this test.
+    @SkipLeaks(
+        reasons =
+            [
+                "https://bugzilla.mozilla.org/show_bug.cgi?id=2103297",
+                "https://bugzilla.mozilla.org/show_bug.cgi?id=2103298",
+            ]
+    )
+    @Critical
+    @Test
+    fun verifyRemoveFromDownloadHistoryTest() {
+        val downloadFile = "zip_small.zip"
+        downloadFileAndSelectCleanupOption(
+            downloadFile,
+            SettingsAdvancedDownloadSettingsSelectors.REMOVE_FROM_DOWNLOAD_HISTORY_OPTION,
+        )
+
+        // Behavior preset, so deleting skips the per-delete dialog. Delete + Undo (file returns), then
+        // delete again; the file leaves the list but stays on storage.
+        on.downloads
+            .navigateToPage()
+            .verifyDownloadedFileExistsInDownloadsList(downloadFile)
+            .mozClick(DownloadsSelectors.DOWNLOADED_FILE_LIST_ITEM_MENU(downloadFile))
+            .mozClick(DownloadsSelectors.DELETE_DOWNLOAD_ITEM_MENU_OPTION)
+            .mozClick(DownloadsSelectors.UNDO_DELETE_SNACKBAR_BUTTON)
+        on.downloads
+            .verifyDownloadedFileExistsInDownloadsList(downloadFile)
+            .mozClick(DownloadsSelectors.DOWNLOADED_FILE_LIST_ITEM_MENU(downloadFile))
+            .mozClick(DownloadsSelectors.DELETE_DOWNLOAD_ITEM_MENU_OPTION)
+            .mozVerify(DownloadsSelectors.DELETE_DOWNLOAD_SNACKBAR_MESSAGE(downloadFile))
+            .mozVerifyElementsByGroup(DownloadsSelectors.Group.EMPTY_DOWNLOADS)
+        on.downloads.verifyDownloadedFileStillExistsOnStorage(downloadFile)
+    }
+
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2298617
     @Critical
     @Test
@@ -279,5 +349,22 @@ class DownloadTest : BaseTest() {
         on.home.navigateToPage()
         on.downloads.navigateToPage().mozVerifyElementAbsent(DownloadsSelectors.DOWNLOADED_FILE_LIST_ITEM(downloadFile))
         on.downloads.verifyDownloadedFileStillExistsOnStorage(downloadFile)
+    }
+
+    /**
+     * Download [downloadFile], then open Advanced Download Settings and select [option] (the delete-behavior radio).
+     */
+    private fun downloadFileAndSelectCleanupOption(downloadFile: String, option: Selector) {
+        val downloadTestPage = mockWebServer.downloadPageAsset.url.toString()
+
+        on.browserPage
+            .navigateToPage(downloadTestPage)
+            .clickDownloadLink(downloadFile, downloadTestPage)
+            .verifyDownloadPrompt()
+            .clickDownloadPromptConfirmButton()
+
+        // Enter Settings from Home; routing onward through SettingsPage stalls on its sync-debug anchor (bug 2103822).
+        on.home.navigateToPage()
+        on.settingsAdvancedDownloadSettings.navigateToPage().mozClick(option).mozVerifyElementIsSelected(option)
     }
 }
