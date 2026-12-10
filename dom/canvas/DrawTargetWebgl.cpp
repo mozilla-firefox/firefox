@@ -602,15 +602,6 @@ bool SharedContextWebgl::Initialize() {
     mUseUploadBuffer = false;
   }
 
-  // Disable PBO upload path on Qualcomm GPUs on Android due to broken uploads
-  // into shared textures, which show the image uploaded after them or nothing.
-  // Broken on Adreno 710 and 830 with recent drivers, fine on Adreno 620 with
-  // an older driver. It is unknown whether the GPU generation or the driver
-  // version matters, so this applies to all Qualcomm GPUs. See bug 2103000.
-  if (kIsAndroid && initResult.vendor == gl::GLVendor::Qualcomm) {
-    mUseUploadBuffer = false;
-  }
-
   if (kIsMacOS) {
     mRasterizationTruncates = initResult.vendor == gl::GLVendor::ATI;
   }
@@ -2645,18 +2636,25 @@ bool SharedContextWebgl::UploadSurface(DataSourceSurface* aData,
         return false;
       }
       // If the existing buffer doesn't have enough room left for this upload
-      // then orphan it and create a new one.
+      // then replace it with a new one. Orphaning the existing buffer is not
+      // sufficient, as on some drivers unsynchronized writes following the
+      // orphan can clobber data from pending uploads.
       if (!mUploadBuffer || requiredSize.value() > kUploadBufferSize) {
+        ClearUploadBuffer();
+        mUploadBuffer = mWebgl->CreateBuffer();
         if (!mUploadBuffer) {
-          mUploadBuffer = mWebgl->CreateBuffer();
-          if (!mUploadBuffer) {
-            return false;
-          }
-          AddUntrackedTextureMemory(mUploadBuffer);
+          return false;
         }
         mWebgl->BindBuffer(LOCAL_GL_PIXEL_UNPACK_BUFFER, mUploadBuffer);
-        mWebgl->BufferData(LOCAL_GL_PIXEL_UNPACK_BUFFER, kUploadBufferSize,
-                           nullptr, LOCAL_GL_STREAM_DRAW);
+        mWebgl->UninitializedBufferData_SizeOnly(LOCAL_GL_PIXEL_UNPACK_BUFFER,
+                                                 kUploadBufferSize,
+                                                 LOCAL_GL_STREAM_DRAW);
+        if (!mUploadBuffer->ByteLength()) {
+          mWebgl->BindBuffer(LOCAL_GL_PIXEL_UNPACK_BUFFER, nullptr);
+          mUploadBuffer = nullptr;
+          return false;
+        }
+        AddUntrackedTextureMemory(mUploadBuffer);
         uploadOffset = 0;
         requiredSize = range.Length();
       } else {
