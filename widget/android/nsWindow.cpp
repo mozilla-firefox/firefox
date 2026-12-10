@@ -558,7 +558,8 @@ class NPZCSupport final
 
  public:
   int32_t HandleMouseEvent(int32_t aAction, int64_t aTime, int32_t aMetaState,
-                           float aX, float aY, int buttons, int32_t aToolType) {
+                           float aX, float aY, int buttons, int32_t aToolType,
+                           float aOrientation, float aTilt) {
     MOZ_ASSERT(AndroidBridge::IsJavaUiThread());
 
     RefPtr<IAPZCTreeManager> controller;
@@ -636,11 +637,15 @@ class NPZCSupport final
       return INPUT_RESULT_IGNORED;
     }
 
-    PostInputEvent([input = std::move(input), result,
+    PostInputEvent([input = std::move(input), result, aOrientation, aTilt,
                     clickCount = sLastClickCount](nsWindow* window) {
       WidgetMouseEvent mouseEvent =
           input.ToWidgetEvent<WidgetMouseEvent>(window);
       mouseEvent.mClickCount = clickCount;
+      if (input.mInputSource == MouseEvent_Binding::MOZ_SOURCE_PEN) {
+        auto [tiltX, tiltY] = ConvertToTiltXY(aOrientation, aTilt);
+        mouseEvent.mTilt.emplace(tiltX, tiltY);
+      }
       window->ProcessUntransformedAPZEvent(&mouseEvent, result);
       if (MouseInput::SECONDARY_BUTTON == input.mButtonType) {
         if ((StaticPrefs::ui_context_menus_after_mouseup() &&
@@ -713,16 +718,16 @@ class NPZCSupport final
     return std::make_pair(angle, radius);
   }
 
-  static void SetTiltXY(float aOrientation, float aTilt,
-                        SingleTouchData& aSingleTouchData) {
+  static std::pair<int32_t, int32_t> ConvertToTiltXY(float aOrientation,
+                                                     float aTilt) {
     float r = sinf(aTilt);
     float z = cosf(aTilt);
 
     float x = atan2f(sinf(-aOrientation) * r, z);
     float y = atan2f(cosf(-aOrientation) * r, z);
 
-    aSingleTouchData.mTiltX = int32_t(floorf(x * 180.0 / std::numbers::pi));
-    aSingleTouchData.mTiltY = int32_t(floorf(y * 180.0 / std::numbers::pi));
+    return std::make_pair(int32_t(floorf(x * 180.0 / std::numbers::pi)),
+                          int32_t(floorf(y * 180.0 / std::numbers::pi)));
   }
 
   void HandleMotionEvent(
@@ -832,7 +837,9 @@ class NPZCSupport final
       ScreenIntPoint point(int32_t(floorf(x[i])), int32_t(floorf(y[i])));
       SingleTouchData singleTouchData(pointerId[i], point, radius, orien,
                                       pressure[i]);
-      SetTiltXY(orientation[i], tilt[i], singleTouchData);
+      auto [tiltX, tiltY] = ConvertToTiltXY(orientation[i], tilt[i]);
+      singleTouchData.mTiltX = tiltX;
+      singleTouchData.mTiltY = tiltY;
 
       for (size_t historyIndex = 0; historyIndex < historySize;
            historyIndex++) {

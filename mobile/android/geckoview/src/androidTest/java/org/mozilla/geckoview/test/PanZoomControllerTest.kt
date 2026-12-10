@@ -1,3 +1,6 @@
+/* Any copyright is dedicated to the Public Domain.
+http://creativecommons.org/publicdomain/zero/1.0/ */
+
 package org.mozilla.geckoview.test
 
 import android.os.SystemClock
@@ -12,6 +15,7 @@ import org.hamcrest.Matchers.greaterThan
 import org.hamcrest.Matchers.greaterThanOrEqualTo
 import org.hamcrest.Matchers.lessThan
 import org.hamcrest.Matchers.lessThanOrEqualTo
+import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.geckoview.GeckoResult
@@ -1071,13 +1075,17 @@ class PanZoomControllerTest : BaseSessionTest() {
     fun stylusHoverOnPointerEvent() {
         setupDocument(TOUCH_HTML_PATH)
 
-        val pointerType =
+        val pointerMove =
             mainSession.evaluatePromiseJS(
                 """
                 new Promise(resolve =>
                     document.documentElement.addEventListener(
                         "pointermove",
-                        e => resolve(e.pointerType),
+                        e => resolve({
+                            pointerType: e.pointerType,
+                            tiltX: e.tiltX,
+                            tiltY: e.tiltY
+                        }),
                         { once: true }))
                 """
                     .trimIndent()
@@ -1087,9 +1095,15 @@ class PanZoomControllerTest : BaseSessionTest() {
         pointerProperties[0].id = 0
         pointerProperties[0].toolType = MotionEvent.TOOL_TYPE_STYLUS
 
-        val pointerCoords = arrayOf(MotionEvent.PointerCoords())
-        pointerCoords[0].x = 50.0f
-        pointerCoords[0].y = 50.0f
+        val pointerCoords =
+            arrayOf(
+                MotionEvent.PointerCoords().apply {
+                    x = 50.0f
+                    y = 50.0f
+                    orientation = 0.0f
+                    setAxisValue(MotionEvent.AXIS_TILT, (Math.PI / 4).toFloat()) // 45 deg
+                }
+            )
 
         val time = SystemClock.uptimeMillis()
         val hover =
@@ -1111,6 +1125,13 @@ class PanZoomControllerTest : BaseSessionTest() {
             )
         mainSession.panZoomController.onMotionEvent(hover)
 
-        assertThat("A hovering stylus should be reported as a pen", pointerType.value, equalTo("pen"))
+        val result = pointerMove.value as JSONObject
+        assertThat(
+            "A hovering stylus should be reported as a pen",
+            result.getString("pointerType"),
+            equalTo("pen"),
+        )
+        assertThat("tiltX should be 0", result.getDouble("tiltX"), equalTo(0.0))
+        assertThat("tiltY should be 45", result.getDouble("tiltY"), equalTo(45.0))
     }
 }
