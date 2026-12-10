@@ -76,8 +76,6 @@ tags = "os_integration"
 
 ["browser_bookmark_folder_moveability.js"]
 
-["browser_bookmark_menu_alignmentcorner.js"]
-
 ["browser_bookmark_menu_ctrl_click.js"]
 
 ["browser_bookmark_menu_drag_into_subfolder.js"]
