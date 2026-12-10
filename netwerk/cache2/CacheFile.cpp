@@ -992,9 +992,16 @@ nsresult CacheFile::OpenAlternativeOutputStream(
   }
 
   // Publish the producer binding and the new alt-data under the same lock.
-  rv = mMetadata->SetElement(
-      "alt-data-from-child",
-      aRemoteType.IsEmpty() ? nullptr : PromiseFlatCString(aRemoteType).get());
+  // Each producer kind is marked explicitly, so alt-data whose binding is
+  // missing can't be mistaken for alt-data the parent wrote.
+  rv = mMetadata->SetElement("alt-data-from-parent",
+                             aRemoteType.IsEmpty() ? "1" : nullptr);
+  if (NS_SUCCEEDED(rv)) {
+    rv = mMetadata->SetElement("alt-data-from-child",
+                               aRemoteType.IsEmpty()
+                                   ? nullptr
+                                   : PromiseFlatCString(aRemoteType).get());
+  }
   if (NS_SUCCEEDED(rv)) {
     rv = mMetadata->SetElement(
         "alt-data-principal",
