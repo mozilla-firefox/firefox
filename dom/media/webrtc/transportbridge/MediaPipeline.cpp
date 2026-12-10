@@ -768,7 +768,7 @@ MediaPipelineTransmit::MediaPipelineTransmit(
       mWatchManager(this, AbstractThread::MainThread()),
       mIsVideo(aIsVideo),
       mListener(MakeRefPtr<PipelineListener>(mConduit)),
-      mDomTrack(nullptr, "MediaPipelineTransmit::mDomTrack"),
+      mIntendedDomTrack(nullptr, "MediaPipelineTransmit::mIntendedDomTrack"),
       mSendTrackOverride(nullptr, "MediaPipelineTransmit::mSendTrackOverride") {
   if (!IsVideo()) {
     mAudioProcessing =
@@ -778,7 +778,8 @@ MediaPipelineTransmit::MediaPipelineTransmit(
 
   mWatchManager.Watch(mActive, &MediaPipeline::UpdateActive);
   mWatchManager.Watch(mActive, &MediaPipelineTransmit::UpdateSendState);
-  mWatchManager.Watch(mDomTrack, &MediaPipelineTransmit::UpdateSendState);
+  mWatchManager.Watch(mIntendedDomTrack,
+                      &MediaPipelineTransmit::UpdateSendState);
   mWatchManager.Watch(mSendTrackOverride,
                       &MediaPipelineTransmit::UpdateSendState);
 
@@ -817,7 +818,7 @@ MediaPipelineTransmit::~MediaPipelineTransmit() {
   mFrameListener.DisconnectIfExists();
 
   MOZ_ASSERT(!mTransmitting);
-  MOZ_ASSERT(!mDomTrack.Ref());
+  MOZ_ASSERT(!mDomTrack);
 }
 
 void MediaPipelineTransmit::InitControl(
@@ -828,10 +829,11 @@ void MediaPipelineTransmit::InitControl(
 void MediaPipelineTransmit::Shutdown() {
   MediaPipeline::Shutdown();
   mWatchManager.Shutdown();
-  if (mDomTrack.Ref()) {
-    mDomTrack.Ref()->RemovePrincipalChangeObserver(this);
+  if (mDomTrack) {
+    mDomTrack->RemovePrincipalChangeObserver(this);
     mDomTrack = nullptr;
   }
+  mIntendedDomTrack = nullptr;
   mUnsettingSendTrack = false;
   UpdateSendState();
   MOZ_ASSERT(!mTransmitting);
@@ -849,9 +851,9 @@ std::string MediaPipelineTransmit::GenerateDescription() const {
   description << mPc << "| ";
   description << (mIsVideo ? "Transmit video[" : "Transmit audio[");
 
-  if (mDomTrack.Ref()) {
+  if (mIntendedDomTrack.Ref()) {
     nsString nsTrackId;
-    mDomTrack.Ref()->GetId(nsTrackId);
+    mIntendedDomTrack.Ref()->GetId(nsTrackId);
     description << NS_ConvertUTF16toUTF8(nsTrackId).get();
   } else if (mSendTrackOverride.Ref()) {
     description << "override " << mSendTrackOverride.Ref().get();
@@ -875,17 +877,18 @@ void MediaPipeline::UpdateActive() {
 void MediaPipelineTransmit::UpdateSendState() {
   MOZ_ASSERT(NS_IsMainThread());
 
-  // This runs because either mActive, mDomTrack or mSendTrackOverride changed,
-  // or because mSendTrack was unset async. Based on these inputs this method
-  // is responsible for hooking up mSendTrack to mListener in order to feed data
-  // to the conduit.
+  // This runs because either mActive, mIntendedDomTrack or mSendTrackOverride
+  // changed, or because mSendTrack was unset async. Based on these inputs this
+  // method is responsible for hooking up mSendTrack to mListener in order to
+  // feed data to the conduit.
   //
   // If we are inactive, or if the send track does not match what we want to
-  // send (mDomTrack or mSendTrackOverride), we must stop feeding data to the
-  // conduit. NB that removing the listener from mSendTrack is async, and we
-  // must wait for it to resolve before adding mListener to another track.
+  // send (mIntendedDomTrack or mSendTrackOverride), we must stop feeding data
+  // to the conduit. NB that removing the listener from mSendTrack is async, and
+  // we must wait for it to resolve before adding mListener to another track.
   // mUnsettingSendTrack gates us until the listener has been removed from
-  // mSendTrack.
+  // mSendTrack. Only then is mDomTrack assigned from mIntendedDomTrack, right
+  // before mListener is added to a new send track.
   //
   // If we are active and the send track does match what we want to send, we
   // make sure mListener is added to the send track. Either now, or if we're
@@ -901,32 +904,45 @@ void MediaPipelineTransmit::UpdateSendState() {
   const bool wasTransmitting = mTransmitting;
 
   const bool haveLiveSendTrack = mSendTrack && !mSendTrack->IsDestroyed();
-  const bool haveLiveDomTrack = mDomTrack.Ref() && !mDomTrack.Ref()->Ended();
+  const bool haveLiveIntendedDomTrack =
+      mIntendedDomTrack.Ref() && !mIntendedDomTrack.Ref()->Ended();
   const bool haveLiveOverrideTrack =
       mSendTrackOverride.Ref() && !mSendTrackOverride.Ref()->IsDestroyed();
   const bool mustRemoveSendTrack =
       haveLiveSendTrack && !mSendTrackOverride.Ref() &&
-      (!haveLiveDomTrack || mDomTrack.Ref()->GetTrack() != mSendPortSource);
+      (!haveLiveIntendedDomTrack || mDomTrack != mIntendedDomTrack.Ref());
 
-  mTransmitting = mActive && (haveLiveDomTrack || haveLiveOverrideTrack) &&
+  mTransmitting = mActive &&
+                  (haveLiveIntendedDomTrack || haveLiveOverrideTrack) &&
                   !mustRemoveSendTrack;
 
   MOZ_LOG_FMT(gMediaPipelineLog, LogLevel::Debug,
               "MediaPipeline {} UpdateSendState wasTransmitting={}, active={}, "
-              "sendTrack={} ({}), domTrack={} ({}), "
+              "sendTrack={} ({}), domTrack={}, intendedDomTrack={} ({}), "
               "sendTrackOverride={} ({}), mustRemove={}, mTransmitting={}",
               fmt::ptr(this), wasTransmitting, mActive.Ref(),
               fmt::ptr(mSendTrack.get()), haveLiveSendTrack ? "live" : "ended",
-              fmt::ptr(mDomTrack.Ref().get()),
-              haveLiveDomTrack ? "live" : "ended",
+              fmt::ptr(mDomTrack.get()),
+              fmt::ptr(mIntendedDomTrack.Ref().get()),
+              haveLiveIntendedDomTrack ? "live" : "ended",
               fmt::ptr(mSendTrackOverride.Ref().get()),
               haveLiveOverrideTrack ? "live" : "ended", mustRemoveSendTrack,
               mTransmitting);
 
   if (!wasTransmitting && mTransmitting) {
+    if (mDomTrack != mIntendedDomTrack.Ref()) {
+      if (mDomTrack) {
+        mDomTrack->RemovePrincipalChangeObserver(this);
+      }
+      mDomTrack = mIntendedDomTrack.Ref();
+      if (mDomTrack) {
+        mDomTrack->AddPrincipalChangeObserver(this);
+        PrincipalChanged(mDomTrack);
+      }
+    }
     MOZ_LOG_FMT(gMediaPipelineLog, LogLevel::Debug,
                 "Attaching pipeline {} to track {} conduit type={}",
-                fmt::ptr(this), fmt::ptr(mDomTrack.Ref().get()),
+                fmt::ptr(this), fmt::ptr(mDomTrack.get()),
                 mIsVideo ? "video" : "audio");
     if (mDescriptionInvalidated) {
       // Only update the description when we attach to a track, as detaching is
@@ -944,13 +960,12 @@ void MediaPipelineTransmit::UpdateSendState() {
       // manually calling SetSendTrack.
       mSendTrack = mSendTrackOverride.Ref();
     } else {
-      mSendTrack = mDomTrack.Ref()->Graph()->CreateForwardedInputTrack(
-          mDomTrack.Ref()->GetTrack()->mType);
-      mSendPortSource = mDomTrack.Ref()->GetTrack();
-      mSendPort = mSendTrack->AllocateInputPort(mSendPortSource.get());
+      mSendTrack = mDomTrack->Graph()->CreateForwardedInputTrack(
+          mDomTrack->GetTrack()->mType);
+      mSendPort = mSendTrack->AllocateInputPort(mDomTrack->GetTrack());
     }
-    if (mIsVideo) {
-      mConverter->SetTrackingId(mDomTrack.Ref()->GetSource().mTrackingId);
+    if (mIsVideo && mDomTrack) {
+      mConverter->SetTrackingId(mDomTrack->GetSource().mTrackingId);
     }
     mSendTrack->QueueSetAutoend(false);
     if (mIsVideo) {
@@ -962,7 +977,7 @@ void MediaPipelineTransmit::UpdateSendState() {
   if (wasTransmitting && !mTransmitting) {
     MOZ_LOG_FMT(gMediaPipelineLog, LogLevel::Debug,
                 "Detaching pipeline {} from track {} conduit type={}",
-                fmt::ptr(this), fmt::ptr(mDomTrack.Ref().get()),
+                fmt::ptr(this), fmt::ptr(mDomTrack.get()),
                 mIsVideo ? "video" : "audio");
     mUnsettingSendTrack = true;
     if (mIsVideo) {
@@ -982,7 +997,6 @@ void MediaPipelineTransmit::UpdateSendState() {
       mSendTrack->Destroy();
       mSendPort->Destroy();
       mSendPort = nullptr;
-      mSendPortSource = nullptr;
     }
   }
 }
@@ -996,35 +1010,34 @@ bool MediaPipelineTransmit::Transmitting() const {
 bool MediaPipelineTransmit::IsVideo() const { return mIsVideo; }
 
 void MediaPipelineTransmit::PrincipalChanged(dom::MediaStreamTrack* aTrack) {
-  MOZ_ASSERT(aTrack && aTrack == mDomTrack.Ref());
+  MOZ_ASSERT(aTrack && aTrack == mDomTrack);
 
   PeerConnectionWrapper pcw(mPc);
-  if (pcw.impl()) {
-    Document* doc = pcw.impl()->GetParentObject()->GetExtantDoc();
-    if (doc) {
-      UpdateSinkIdentity(doc->NodePrincipal(), pcw.impl()->GetPeerIdentity());
-    } else {
-      MOZ_LOG_FMT(gMediaPipelineLog, LogLevel::Info,
-                  "Can't update sink principal; document gone");
-    }
+  Document* doc =
+      pcw.impl() ? pcw.impl()->GetParentObject()->GetExtantDoc() : nullptr;
+  if (!doc) {
+    MOZ_LOG_FMT(gMediaPipelineLog, LogLevel::Info,
+                "Can't update sink principal; document gone");
+    mListener->SetEnabled(false);
+    return;
   }
+  UpdateSinkIdentity(doc->NodePrincipal(), pcw.impl()->GetPeerIdentity());
 }
 
 void MediaPipelineTransmit::UpdateSinkIdentity(
     nsIPrincipal* aPrincipal, const PeerIdentity* aSinkIdentity) {
   MOZ_ASSERT(NS_IsMainThread());
 
-  if (!mDomTrack.Ref()) {
-    // Nothing to do here
+  if (!mDomTrack) {
     return;
   }
 
-  bool enableTrack = aPrincipal->Subsumes(mDomTrack.Ref()->GetPrincipal());
+  bool enableTrack = aPrincipal->Subsumes(mDomTrack->GetPrincipal());
   if (!enableTrack) {
     // first try didn't work, but there's a chance that this is still available
     // if our track is bound to a peerIdentity, and the peer connection (our
     // sink) is bound to the same identity, then we can enable the track.
-    const PeerIdentity* trackIdentity = mDomTrack.Ref()->GetPeerIdentity();
+    const PeerIdentity* trackIdentity = mDomTrack->GetPeerIdentity();
     if (aSinkIdentity && trackIdentity) {
       enableTrack = (*aSinkIdentity == *trackIdentity);
     }
@@ -1043,10 +1056,6 @@ void MediaPipelineTransmit::TransportReady_s() {
 nsresult MediaPipelineTransmit::SetTrack(
     const RefPtr<MediaStreamTrack>& aDomTrack) {
   MOZ_ASSERT(NS_IsMainThread());
-  if (mDomTrack.Ref()) {
-    mDomTrack.Ref()->RemovePrincipalChangeObserver(this);
-  }
-
   if (aDomTrack) {
     nsString nsTrackId;
     aDomTrack->GetId(nsTrackId);
@@ -1058,18 +1067,9 @@ nsresult MediaPipelineTransmit::SetTrack(
   }
 
   mDescriptionInvalidated = true;
-  mDomTrack = aDomTrack;
-  if (mDomTrack.Ref()) {
-    mDomTrack.Ref()->AddPrincipalChangeObserver(this);
-    PrincipalChanged(mDomTrack.Ref());
-  }
+  mIntendedDomTrack = aDomTrack;
 
   return NS_OK;
-}
-
-RefPtr<dom::MediaStreamTrack> MediaPipelineTransmit::GetTrack() const {
-  MOZ_ASSERT(NS_IsMainThread());
-  return mDomTrack;
 }
 
 void MediaPipelineTransmit::SetSendTrackOverride(

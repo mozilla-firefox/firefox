@@ -311,9 +311,6 @@ class MediaPipelineTransmit
   // Replace a track with a different one.
   nsresult SetTrack(const RefPtr<dom::MediaStreamTrack>& aDomTrack);
 
-  // Used to correlate stats
-  RefPtr<dom::MediaStreamTrack> GetTrack() const;
-
   // For test use only. This allows a send track to be set without a
   // corresponding dom track.
   void SetSendTrackOverride(const RefPtr<ProcessedMediaTrack>& aSendTrack);
@@ -340,11 +337,15 @@ class MediaPipelineTransmit
   RefPtr<AudioProxyThread> mAudioProcessing;
   RefPtr<VideoFrameConverter> mConverter;
   MediaEventListener mFrameListener;
-  Watchable<RefPtr<dom::MediaStreamTrack>> mDomTrack;
+  // The MediaStreamTrack we've been told to send.
+  Watchable<RefPtr<dom::MediaStreamTrack>> mIntendedDomTrack;
+  // The MediaStreamTrack we are currently sending, i.e. the one feeding
+  // mSendTrack. Only assigned from mIntendedDomTrack when we start
+  // transmitting, so it can differ from it while detaching or detached. Main
+  // thread only.
+  RefPtr<dom::MediaStreamTrack> mDomTrack;
   // Input port connecting mDomTrack's MediaTrack to mSendTrack.
   RefPtr<MediaInputPort> mSendPort;
-  // The source track of the mSendTrack. Main thread only.
-  RefPtr<ProcessedMediaTrack> mSendPortSource;
   // True if a parameter affecting mDescription has changed. To avoid updating
   // the description unnecessarily. Main thread only.
   bool mDescriptionInvalidated = true;
