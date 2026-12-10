@@ -758,6 +758,11 @@ fn specific_bucket_for<'a>(
     bucket_matches: &mut BucketMatches,
     nested: bool,
 ) -> Bucket<'a> {
+    if let Some((name, lower_name)) = component.attribute_local_names() {
+        // Depends on the attribute value, or might have namespaced attributes (ugh!).
+        *bucket_matches = BucketMatches::Unknown;
+        return Bucket::Attribute { name, lower_name };
+    }
     match *component {
         Component::Root => Bucket::Root,
         Component::ID(ref id) => {
@@ -773,33 +778,6 @@ fn specific_bucket_for<'a>(
                 *bucket_matches = BucketMatches::Unknown;
             }
             Bucket::Class(class)
-        },
-        Component::AttributeInNoNamespace { ref local_name, .. } => {
-            // Depends on the attribute value, or might have namespaced attributes (ugh!).
-            *bucket_matches = BucketMatches::Unknown;
-            Bucket::Attribute {
-                name: local_name,
-                lower_name: local_name,
-            }
-        },
-        Component::AttributeInNoNamespaceExists {
-            ref local_name,
-            ref local_name_lower,
-        } => {
-            // Might have namespaced attributes (ugh!).
-            *bucket_matches = BucketMatches::Unknown;
-            Bucket::Attribute {
-                name: local_name,
-                lower_name: local_name_lower,
-            }
-        },
-        Component::AttributeOther(ref selector) => {
-            // Depends on the attribute value, or might have namespaced attributes (ugh!).
-            *bucket_matches = BucketMatches::Unknown;
-            Bucket::Attribute {
-                name: &selector.local_name,
-                lower_name: &selector.local_name_lower,
-            }
         },
         Component::LocalName(ref selector) => {
             if selector.name != selector.lower_name {
