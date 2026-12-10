@@ -33,15 +33,8 @@ PASSWORD = secrets.token_urlsafe(24)
 TIMEOUT = 900
 
 SUDO_PROMPT = re.compile(rb"\[sudo\] password for \S+:|^Password:", re.M)
-# apt, dnf, zypper, flatpak and install-firefox.sh's own confirm() prompts:
-# only the latter should show.
-APPROVAL_PROMPT = re.compile(rb"\[Y/n\]|\[y/N\]|\[y/n/[^\]]*\] \([^)]*\): ")
-# zypper -y still prints its prompt, followed by the answer it chose itself.
-ZYPPER_AUTO_ANSWER = re.compile(rb"[A-Za-z]")
-# What may follow zypper's prompt before its own answer, if any, arrives: a
-# read can end in the middle of an escape sequence.
-PARTIAL_ESCAPE = re.compile(rb"(\x1b(\[[0-9;?]*)?)?")
-PLAN = re.compile(rb"this script will:\n(  - .*\n)+")
+# apt, dnf, zypper, flatpak and install-firefox.sh's own confirm() prompts.
+APPROVAL_PROMPT = re.compile(rb"\[Y/n\]|\[y/N\]|\[y/n/[^\]]*\]")
 # zypper colors its prompt, which splits "[y/n/...]" with escape sequences.
 ANSI_ESCAPE = re.compile(rb"\x1b\[[0-9;?]*[A-Za-z]")
 # openSUSE's default sudoers has "Defaults targetpw": sudo asks for root's
@@ -117,15 +110,6 @@ def answer_prompts(fd, buf, answer, counts):
     counts["sudo"] and counts["approval"] are incremented per prompt."""
     while prompt := next_prompt(buf):
         is_sudo, match = prompt
-        if match.group().endswith(b": ") and not is_sudo:
-            if PARTIAL_ESCAPE.fullmatch(buf, match.end()):
-                # Wait for the rest of the line, to see whether zypper
-                # answered itself. A zypper prompt waiting for the user, which
-                # the script must not cause, times the test out.
-                return buf[match.start() :]
-            if ZYPPER_AUTO_ANSWER.match(buf, match.end()):
-                buf = buf[match.end() :]
-                continue
         if is_sudo:
             counts["sudo"] += 1
             os.write(fd, PASSWORD.encode() + b"\n")
@@ -157,8 +141,7 @@ def become_user(name):
 def run_in_pty(argv, answer, user=None):
     """Runs argv in a pseudo terminal, as `user` if given, answering every
     sudo prompt with PASSWORD and every approval prompt with `answer`. Returns
-    (exit status, number of sudo prompts, number of approval prompts, what
-    argv printed until the first approval prompt)."""
+    (exit status, number of sudo prompts, number of approval prompts)."""
     pid, fd = pty.fork()
     if pid == 0:
         try:
@@ -168,15 +151,12 @@ def run_in_pty(argv, answer, user=None):
         finally:
             os._exit(127)
     buf = b""
-    before_approval = b""
     counts = {"sudo": 0, "approval": 0}
     deadline = time.time() + TIMEOUT
     try:
         while data := read_output(fd, deadline):
             sys.stdout.buffer.write(data)
             sys.stdout.flush()
-            if not counts["approval"]:
-                before_approval += data
             buf = answer_prompts(fd, ANSI_ESCAPE.sub(b"", buf + data), answer, counts)
     except TimeoutError:
         os.kill(pid, 9)
@@ -184,7 +164,7 @@ def run_in_pty(argv, answer, user=None):
     finally:
         code = wait_exit(pid)
         os.close(fd)
-    return code, counts["sudo"], counts["approval"], before_approval
+    return code, counts["sudo"], counts["approval"]
 
 
 def log_cleanup(msg):
@@ -580,20 +560,18 @@ def test_no_terminal_refuses(script, method):
 def test_prompt(script, method, as_user, piped, answer):
     approves = answer == "y"
     before = snapshot()
-    code, sudo_n, approval_n, before_approval = run_in_pty(
+    code, sudo_n, approval_n = run_in_pty(
         script_cmd(script, method, piped), answer, USER if as_user else None
     )
     assert (code == 0) == approves
-    assert approval_n == 1, "asked for approval once"
-    assert PLAN.search(before_approval.replace(b"\r\n", b"\n")), (
-        "the plan is shown before asking"
-    )
-    if as_user and approves:
-        assert sudo_n >= 1, "sudoer is asked for the password"
+    assert approval_n >= 1, "asked for approval"
+    if as_user:
+        if approves:
+            assert sudo_n >= 1, "sudoer is asked for the password"
     else:
-        assert sudo_n == 0, "no password is asked before approval, nor as root"
+        assert sudo_n == 0, "root is not asked for a password"
     assert firefox_installed(method) == approves
-    if not approves:
+    if not approves and method in ("apt", "tarball"):
         assert system_changes(before, snapshot()) == {}, "nothing changed when declined"
 
 

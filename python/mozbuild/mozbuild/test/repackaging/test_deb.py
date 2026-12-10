@@ -141,51 +141,6 @@ Name[zh_TW]=zh-TW-desktop-action-open-profile-manager
 """
 
 
-def test_generate_desktop_entry_with_given_brand_ftl(monkeypatch, tmp_path):
-    brand_ftl = str(tmp_path / "brand.ftl")
-
-    def check_call(cmd, cwd=None):
-        if cmd[1:3] == ["reset", "--hard"]:
-            ftl = os.path.join(
-                cwd, "zh-TW", "browser", "browser", "linuxDesktopEntry.ftl"
-            )
-            os.makedirs(os.path.dirname(ftl))
-            with open(ftl, "w", encoding="utf-8") as f:
-                f.write(ZH_TW_FTL)
-
-    monkeypatch.setattr(desktop_file.subprocess, "check_call", check_call)
-    monkeypatch.setattr(
-        desktop_file.json,
-        "load",
-        lambda f: {"zh-TW": {"platforms": ["linux"], "revision": "default"}},
-    )
-    copies = []
-    monkeypatch.setattr(
-        desktop_file.shutil, "copyfile", lambda src, dest: copies.append((src, dest))
-    )
-
-    desktop_file.generate_browser_desktop_entry_file_text(
-        lambda *args: None,
-        {"PKG_NAME": "@EXEC@", "Icon": "@ICON@", "REMOTING_NAME": "@WMCLASS@"},
-        "firefox",
-        "nightly",
-        lambda locales, resources, loader: Mock(format_value=lambda value: value),
-        Mock(),
-        brand_ftl,
-    )
-
-    brand_copies = sorted(
-        os.path.relpath(dest, os.path.dirname(os.path.dirname(dest)))
-        for src, dest in copies
-        if src == brand_ftl
-    )
-    assert brand_copies == [
-        os.path.join("en-US", "brand.ftl"),
-        os.path.join("zh-TW", "brand.ftl"),
-    ]
-    assert not any("branding" in src for src, dest in copies)
-
-
 def test_generate_deb_desktop_entry_file_text(monkeypatch):
 
     def check_call(cmd=[], cwd=None):

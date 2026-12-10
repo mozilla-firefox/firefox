@@ -17,7 +17,6 @@ def generate_browser_desktop_entry_file_text(
     release_type,
     fluent_localization,
     fluent_resource_loader,
-    en_US_brand_fluent_filename=None,
 ):
     desktop_entry = generate_browser_desktop_entry(
         log,
@@ -26,7 +25,6 @@ def generate_browser_desktop_entry_file_text(
         release_type,
         fluent_localization,
         fluent_resource_loader,
-        en_US_brand_fluent_filename,
     )
     desktop_entry_file_text = "\n".join(desktop_entry)
     return desktop_entry_file_text
@@ -39,28 +37,15 @@ def generate_browser_desktop_entry(
     release_type,
     fluent_localization,
     fluent_resource_loader,
-    en_US_brand_fluent_filename=None,
 ):
-    """en_US_brand_fluent_filename is the path of an en-US brand.ftl to use
-    instead of the one of the release's branding directory."""
     localizations = _create_fluent_localizations(
-        fluent_resource_loader,
-        fluent_localization,
-        release_type,
-        release_product,
-        log,
-        en_US_brand_fluent_filename,
+        fluent_resource_loader, fluent_localization, release_type, release_product, log
     )
     return _generate_browser_desktop_entry(build_variables, localizations)
 
 
 def _create_fluent_localizations(
-    fluent_resource_loader,
-    fluent_localization,
-    release_type,
-    release_product,
-    log,
-    en_US_brand_fluent_filename,
+    fluent_resource_loader, fluent_localization, release_type, release_product, log
 ):
     brand_fluent_filename = "brand.ftl"
     l10n_central_repo = "https://github.com/mozilla-l10n/firefox-l10n"
@@ -76,10 +61,9 @@ def _create_fluent_localizations(
     )
     locales = ["en-US"]
     locales.extend(linux_l10n_changesets.keys())
-    if not en_US_brand_fluent_filename:
-        en_US_brand_fluent_filename = _get_en_US_brand_fluent_filename(
-            brand_fluent_filename, release_type, release_product
-        )
+    en_US_brand_fluent_filename = _get_en_US_brand_fluent_filename(
+        brand_fluent_filename, release_type, release_product
+    )
 
     all_revisions = {val["revision"] for val in linux_l10n_changesets.values()}
     assert len(all_revisions) == 1

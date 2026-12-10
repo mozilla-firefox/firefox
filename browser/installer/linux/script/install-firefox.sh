@@ -45,8 +45,6 @@ ARCH=""
 DISTRO=""
 DISTRO_VERSION=""
 DETECTED_LOCALE=""
-# Mozilla's release signing key: signs the tarballs and the RPM packages.
-RELEASE_KEY_FINGERPRINT="14F26682D0916CDD81E37B6D61B7B526D98F0353"
 
 info()  { printf "[info] %s\n" "$*"; }
 ok()    { printf "[ok] %s\n" "$*"; }
@@ -115,28 +113,26 @@ confirm() {
     esac
 }
 
-# Runs a package manager subcommand ($1 $2) that installs software, once,
-# without asking: the user approved the plan already. Returns its exit status.
+# Runs a package manager subcommand ($1 $2) that installs software, once.
+# With --yes it is auto-approved; otherwise the package manager shows what it
+# is going to install and asks for approval. Returns its exit status.
 pkg_try_install() {
     local _mgr="$1" _subcmd="$2"
     shift 2
-    run_sudo "$_mgr" "$_subcmd" -y "$@"
+    if [ "$ASSUME_YES" = true ]; then
+        run_sudo "$_mgr" "$_subcmd" -y "$@"
+    else
+        run_sudo "$_mgr" "$_subcmd" "$@"
+    fi
 }
 
-# Like pkg_try_install, but retried, and exits on failure.
+# Like pkg_try_install, but exits on failure. With --yes it is retried first;
+# otherwise a declined install is not asked again.
 pkg_install() {
-    retry pkg_try_install "$@"
-}
-
-# Prints one step of the plan shown before asking for approval.
-plan_step() {
-    printf "  - %s\n" "$*"
-}
-
-# Prints the step installing the language pack, if one may be installed.
-plan_l10n_step() {
-    if [ "$DETECTED_LOCALE" != "en-US" ]; then
-        plan_step "Install its language pack for $DETECTED_LOCALE, if there is one"
+    if [ "$ASSUME_YES" = true ]; then
+        retry pkg_try_install "$@"
+    else
+        pkg_try_install "$@" || error "$1 $2 did not complete (declined or failed)"
     fi
 }
 
@@ -383,16 +379,12 @@ apt_use_modern_keyring() {
     return 0
 }
 
-# Prints the fingerprint of the primary key in key file $1.
-key_file_fingerprint() {
-    gpg --with-colons --show-keys "$1" 2>/dev/null | awk -F: '/^fpr:/{print $10; exit}'
-}
-
 apt_verify_gpg_fingerprint() {
     local _keyring="$1"
     local _expected="35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3"
     local _actual
-    _actual="$(key_file_fingerprint "$_keyring")"
+    _actual="$(gpg --with-colons --show-keys "$_keyring" 2>/dev/null \
+        | awk -F: '/^fpr:/{print $10; exit}')"
     if [ "$_actual" != "$_expected" ]; then
         run_sudo rm -f "$_keyring"
         error "GPG key fingerprint mismatch: expected $_expected, got $_actual"
@@ -508,26 +500,13 @@ apt_install_packages() {
     fi
 }
 
-plan_apt() {
-    if apt_use_modern_keyring; then
-        plan_step "Remove other Mozilla APT sources (packages.mozilla.org) and the legacy key /etc/apt/trusted.gpg.d/packages.mozilla.org.gpg, if any"
-        plan_step "Add Mozilla's signing key to /etc/apt/keyrings/packages.mozilla.org.asc, if missing"
-    else
-        plan_step "Add Mozilla's signing key to apt's trusted keys (apt-key)"
-    fi
-    if [ "$(apt_source_format)" = "deb822" ] && apt_use_modern_keyring; then
-        plan_step "Add Mozilla's APT repository to /etc/apt/sources.list.d/mozilla.sources"
-    else
-        plan_step "Add Mozilla's APT repository to /etc/apt/sources.list.d/mozilla.list"
-    fi
-    plan_step "Prefer packages from Mozilla's repository over the distribution's, in /etc/apt/preferences.d/mozilla"
-    plan_step "Update apt's package lists, then install the $(channel_to_package) package and its dependencies with apt-get"
-    plan_l10n_step
-}
-
 install_apt() {
     info "Installing Firefox ($CHANNEL) via apt..."
     need_cmd apt-get
+    # apt doesn't always ask (no extra dependencies, APT::Get::Assume-Yes),
+    # so ask once here, before anything on the system changes.
+    confirm "Add Mozilla's APT repository and install Firefox ($CHANNEL) from it?" || \
+        error "Installation declined"
     export DEBIAN_FRONTEND=noninteractive
     local _repo_url="https://packages.mozilla.org/apt"
     local _key_url="https://packages.mozilla.org/apt/repo-signing-key.gpg"
@@ -553,28 +532,6 @@ rpm_detect_pkg_manager() {
     else
         error "No supported RPM package manager found (dnf, yum, zypper)"
     fi
-}
-
-# Downloads Mozilla's RPM signing key, checks its fingerprint and imports it
-# into rpm, so that dnf, run with -y, doesn't import the repo file's gpgkey
-# unchecked.
-rpm_import_signing_key() {
-    local _key_url="$1"
-    local _tmpkey _actual
-    _tmpkey="$(mktemp)"
-    download "$_key_url" "$_tmpkey"
-    if check_cmd gpg; then
-        _actual="$(key_file_fingerprint "$_tmpkey")"
-        if [ "$_actual" != "$RELEASE_KEY_FINGERPRINT" ]; then
-            rm -f "$_tmpkey"
-            error "GPG key fingerprint mismatch: expected $RELEASE_KEY_FINGERPRINT, got ${_actual:-<none>}"
-        fi
-        info "GPG key fingerprint verified: $_actual"
-    else
-        warn "gpg not found, skipping key fingerprint verification"
-    fi
-    run_sudo rpm --import "$_tmpkey"
-    rm -f "$_tmpkey"
 }
 
 rpm_add_repository() {
@@ -604,7 +561,6 @@ gpgkey=${_gpg_key}
 priority=10
 REPOEOF
         fi
-        rpm_import_signing_key "$_gpg_key"
     fi
 }
 
@@ -625,20 +581,6 @@ rpm_install_packages() {
         pkg_try_install "$_pkg_manager" install "$_l10n_pkg" || \
             warn "Could not install language pack $_l10n_pkg; Firefox is installed without it"
     fi
-}
-
-plan_rpm() {
-    local _pkg_manager
-    _pkg_manager="$(rpm_detect_pkg_manager)" || exit 1
-    if [ "$_pkg_manager" = "zypper" ]; then
-        plan_step "Add Mozilla's RPM repository to zypper as mozilla-firefox, if missing, and import its signing key"
-        plan_step "Install the $(channel_to_package) package and its dependencies with zypper, replacing files of conflicting packages (e.g. the distribution's MozillaFirefox)"
-    else
-        plan_step "Add Mozilla's RPM repository in /etc/yum.repos.d/mozilla-firefox.repo, if missing"
-        plan_step "Download Mozilla's signing key, check its fingerprint and import it into rpm"
-        plan_step "Install the $(channel_to_package) package and its dependencies with $_pkg_manager"
-    fi
-    plan_l10n_step
 }
 
 install_rpm() {
@@ -703,16 +645,6 @@ flatpak_install_or_update() {
     fi
 }
 
-plan_flatpak() {
-    local _branch
-    _branch="$(channel_to_flatpak_branch)" || exit 1
-    plan_step "Add the flathub flatpak remote (system-wide), if missing"
-    if [ -n "$_branch" ]; then
-        plan_step "Add the flathub-beta flatpak remote (system-wide), if missing"
-    fi
-    plan_step "Install or update org.mozilla.firefox${_branch:+//$_branch} (system-wide) and the runtimes it needs"
-}
-
 install_flatpak() {
     info "Installing Firefox ($CHANNEL) via flatpak..."
     need_cmd flatpak
@@ -723,17 +655,12 @@ install_flatpak() {
     ok "Firefox ($CHANNEL, $ARCH, $DETECTED_LOCALE) installed via flatpak"
 }
 
-plan_snap() {
-    local _channel
-    _channel="$(channel_to_snap_channel)" || exit 1
-    plan_step "Install or refresh the firefox snap from channel $_channel"
-}
-
 install_snap() {
     info "Installing Firefox ($CHANNEL) via snap..."
     need_cmd snap
     local _channel
     _channel="$(channel_to_snap_channel)"
+    confirm "Install the Firefox snap from channel $_channel?" || error "Installation declined"
     if snap list firefox >/dev/null 2>&1; then
         retry run_sudo snap refresh firefox --channel="$_channel"
     else
@@ -794,7 +721,7 @@ tarball_verify_gpg() {
     local _sig_url="$2"
     local _key_url="$3"
     local _gpgdir="$4"  # Created and cleaned up by install_tarball's EXIT trap
-    local _expected="$RELEASE_KEY_FINGERPRINT"
+    local _expected="14F26682D0916CDD81E37B6D61B7B526D98F0353"
     local _actual
     chmod 700 "$_gpgdir"
     download_to_stdout "$_key_url" \
@@ -850,14 +777,6 @@ tarball_install_to() {
     run_sudo ln -sf "$_install_dir/firefox" "/usr/local/bin/${_pkg_bin}"
 }
 
-plan_tarball() {
-    local _pkg_bin
-    _pkg_bin="$(channel_to_package)"
-    plan_step "Download Firefox ($CHANNEL, $DETECTED_LOCALE) from download.mozilla.org"
-    plan_step "Install it to /opt/${_pkg_bin}, replacing what is there"
-    plan_step "Link /usr/local/bin/${_pkg_bin} to it"
-}
-
 install_tarball() {
     info "Installing Firefox ($CHANNEL) via tarball..."
     need_cmd tar
@@ -867,6 +786,8 @@ install_tarball() {
     trap "rm -rf '$_tmpdir'" EXIT
     _pkg_bin="$(channel_to_package)"
     _install_dir="/opt/${_pkg_bin}"
+    confirm "Download Firefox ($CHANNEL, $DETECTED_LOCALE) and install it to $_install_dir?" || \
+        error "Installation declined"
     info "Downloading Firefox ($CHANNEL)..."
     tarball_download_and_extract "$(tarball_build_url)" "$_tmpdir"
     tarball_install_to "$_tmpdir" "$_install_dir" "$_pkg_bin"
@@ -905,20 +826,7 @@ check_lang_supported() {
     fi
 }
 
-# Prints what installing Firefox will change on the system.
-print_plan() {
-    local _plan
-    _plan="$("plan_$INSTALL_METHOD")" || exit 1
-    info "To install Firefox ($CHANNEL, $ARCH, $DETECTED_LOCALE) via $INSTALL_METHOD, this script will:"
-    printf "%s\n" "$_plan"
-    if [ "$(id -u)" -ne 0 ]; then
-        info "Commands that change the system run with sudo."
-    fi
-}
-
 install_firefox() {
-    print_plan
-    confirm "Proceed?" || error "Installation declined"
     if [ "$VERBOSE" = true ]; then set -x; fi
     case "$INSTALL_METHOD" in
         apt)     install_apt ;;
