@@ -33,21 +33,6 @@ static int32_t GetAppUnitsFromDisplayItem(nsDisplayItem* aItem) {
   return frame->PresContext()->AppUnitsPerDevPixel();
 }
 
-static void CreateWebRenderCommands(wr::DisplayListBuilder& aBuilder,
-                                    nsDisplayItem* aItem, const nsRect& aArea,
-                                    const gfx::CompositorHitTestInfo& aFlags,
-                                    const ViewID& aViewId) {
-  const Maybe<SideBits> sideBits =
-      aBuilder.GetContainingFixedPosSideBits(aItem->GetActiveScrolledRoot());
-
-  const LayoutDeviceRect devRect =
-      LayoutDeviceRect::FromAppUnits(aArea, GetAppUnitsFromDisplayItem(aItem));
-  const wr::LayoutRect rect = wr::ToLayoutRect(devRect);
-
-  aBuilder.PushHitTest(rect, rect, !aItem->BackfaceIsHidden(), aViewId, aFlags,
-                       sideBits.valueOr(SideBits::eNone));
-}
-
 HitTestInfoManager::HitTestInfoManager()
     : mFlags(gfx::CompositorHitTestInvisibleToHit),
       mViewId(ScrollableLayerGuid::NULL_SCROLL_ID),
@@ -86,23 +71,42 @@ bool HitTestInfoManager::ProcessItem(
   const nsRect& area = hitTestInfo.Area();
   const gfx::CompositorHitTestInfo& flags = hitTestInfo.Info();
 
-  if (flags == gfx::CompositorHitTestInvisibleToHit || area.IsEmpty()) {
+  const auto viewId =
+      hitTestInfo.GetViewId(aBuilder, aItem->GetActiveScrolledRoot());
+  const Maybe<SideBits> sideBits =
+      aBuilder.GetContainingFixedPosSideBits(aItem->GetActiveScrolledRoot());
+  return ProcessArea(area, flags, viewId, sideBits.valueOr(SideBits::eNone),
+                     aItem->BackfaceIsHidden(),
+                     GetAppUnitsFromDisplayItem(aItem), aBuilder);
+}
+
+bool HitTestInfoManager::ProcessArea(const nsRect& aArea,
+                                     const gfx::CompositorHitTestInfo& aFlags,
+                                     const ViewID& aViewId, SideBits aSideBits,
+                                     bool aBackfaceHidden,
+                                     int32_t aAppUnitsPerDevPixel,
+                                     wr::DisplayListBuilder& aBuilder) {
+  if (aFlags == gfx::CompositorHitTestInvisibleToHit || aArea.IsEmpty()) {
     return false;
   }
 
-  const auto viewId =
-      hitTestInfo.GetViewId(aBuilder, aItem->GetActiveScrolledRoot());
   const auto spaceAndClipChain = aBuilder.CurrentSpaceAndClipChain();
 
-  if (!Update(area, flags, viewId, spaceAndClipChain)) {
+  if (!Update(aArea, aFlags, aViewId, spaceAndClipChain)) {
     // The previous hit test information is still valid.
     return false;
   }
 
-  HITTEST_INFO_LOG("+ [%d, %d, %d, %d]: flags: 0x%x, viewId: %lu\n", area.x,
-                   area.y, area.width, area.height, flags.serialize(), viewId);
+  HITTEST_INFO_LOG("+ [%d, %d, %d, %d]: flags: 0x%x, viewId: %lu\n", aArea.x,
+                   aArea.y, aArea.width, aArea.height, aFlags.serialize(),
+                   aViewId);
 
-  CreateWebRenderCommands(aBuilder, aItem, area, flags, viewId);
+  const LayoutDeviceRect devRect =
+      LayoutDeviceRect::FromAppUnits(aArea, aAppUnitsPerDevPixel);
+  const wr::LayoutRect rect = wr::ToLayoutRect(devRect);
+
+  aBuilder.PushHitTest(rect, rect, !aBackfaceHidden, aViewId, aFlags,
+                       aSideBits);
 
   return true;
 }
@@ -120,12 +124,19 @@ void HitTestInfoManager::ProcessItemAsImage(
   const auto* asr = aItem->GetActiveScrolledRoot();
   SideBits sideBits =
       aBuilder.GetContainingFixedPosSideBits(asr).valueOr(SideBits::eNone);
+  ProcessAreaAsImage(aRect, sideBits, aItem->BackfaceIsHidden(), aBuilder);
+}
+
+void HitTestInfoManager::ProcessAreaAsImage(const wr::LayoutRect& aRect,
+                                            SideBits aSideBits,
+                                            bool aBackfaceHidden,
+                                            wr::DisplayListBuilder& aBuilder) {
   gfx::CompositorHitTestInfo hitInfo = mFlags;
   if (hitInfo.contains(gfx::CompositorHitTestFlags::eVisibleToHitTest)) {
     hitInfo += gfx::CompositorHitTestFlags::eIrregularArea;
   }
-  aBuilder.PushHitTest(aRect, aRect, !aItem->BackfaceIsHidden(), mViewId,
-                       hitInfo, sideBits);
+  aBuilder.PushHitTest(aRect, aRect, !aBackfaceHidden, mViewId, hitInfo,
+                       aSideBits);
 }
 
 /**

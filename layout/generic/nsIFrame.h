@@ -159,6 +159,7 @@ struct PeekOffsetStruct;
 
 namespace layers {
 class Layer;
+enum class ScrollDirection : uint8_t;
 class LayerManager;
 }  // namespace layers
 
@@ -5373,6 +5374,40 @@ class nsIFrame : public nsQueryFrame {
    */
   mozilla::gfx::CompositorHitTestInfo
   GetCompositorHitTestInfoWithoutPointerEvents(nsDisplayListBuilder* aBuilder);
+
+  /**
+   * The display list builder state that GetCompositorHitTestInfo depends on.
+   */
+  struct CompositorHitTestContext {
+    bool mInsidePointerEventsNoneDoc = false;
+    bool mInViewTransitionCapture = false;
+    bool mBuildingNonLayerizedScrollbar = false;
+    bool mAncestorHasApzAwareEventHandler = false;
+    bool mTouchEventPrefEnabledDoc = false;
+    mozilla::gfx::CompositorHitTestInfo mInheritedInfo;
+    mozilla::Maybe<mozilla::layers::ScrollDirection> mScrollbarDirection;
+    // Whether the scrollbar being built has a scroll target (the scroll
+    // frame is active), so its thumb gets a layer.
+    bool mScrollbarTargetActive = false;
+  };
+  static CompositorHitTestContext GetCompositorHitTestContext(
+      nsDisplayListBuilder* aBuilder);
+  mozilla::gfx::CompositorHitTestInfo GetCompositorHitTestInfo(
+      const CompositorHitTestContext& aContext);
+  mozilla::gfx::CompositorHitTestInfo
+  GetCompositorHitTestInfoWithoutPointerEvents(
+      const CompositorHitTestContext& aContext);
+
+  /**
+   * Returns the hit test area of the frame, relative to the frame.
+   */
+  nsRect GetCompositorHitTestAreaRelativeToSelf();
+
+  /**
+   * Whether the frame's content, or its shadow root or display: contents
+   * ancestors, have APZ-aware event listeners.
+   */
+  bool IsSelfOrAncestorApzAware() const;
 
   /**
    * Copies aWM to mWritingMode on 'this' and all its ancestors.

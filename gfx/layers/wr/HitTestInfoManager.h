@@ -58,6 +58,27 @@ class HitTestInfoManager {
                           wr::DisplayListBuilder& aBuilder,
                           nsDisplayListBuilder* aDisplayListBuilder);
 
+  /**
+   * ProcessItem without a display item: hit testing information with area
+   * aArea (in aAppUnitsPerDevPixel units), flags aFlags, scroll target
+   * aViewId and fixed-pos sides aSideBits. Returns true if a hit test item
+   * was pushed.
+   */
+  bool ProcessArea(const nsRect& aArea,
+                   const gfx::CompositorHitTestInfo& aFlags,
+                   const ScrollableLayerGuid::ViewID& aViewId,
+                   SideBits aSideBits, bool aBackfaceHidden,
+                   int32_t aAppUnitsPerDevPixel,
+                   wr::DisplayListBuilder& aBuilder);
+
+  /**
+   * ProcessItemAsImage without a display item, for an item with children
+   * pushed as an image with rect aRect.
+   */
+  void ProcessAreaAsImage(const wr::LayoutRect& aRect, SideBits aSideBits,
+                          bool aBackfaceHidden,
+                          wr::DisplayListBuilder& aBuilder);
+
  private:
   bool Update(const nsRect& aArea, const gfx::CompositorHitTestInfo& aFlags,
               const ScrollableLayerGuid::ViewID& aViewId,

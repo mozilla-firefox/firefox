@@ -320,6 +320,42 @@ static bool UsesCustomScrollbarMediator(nsIFrame* scrollbarBox) {
   return false;
 }
 
+layers::ScrollbarData nsSliderFrame::GetThumbScrollbarData(
+    nsIFrame* aThumb, ScrollDirection aDirection,
+    layers::ScrollableLayerGuid::ViewID aScrollTargetId) {
+  const nsRect thumbRect(aThumb->GetRect());
+  nsRect sliderTrack = GetRect();
+  const bool isHorizontal = aDirection == ScrollDirection::eHorizontal;
+  const OuterCSSCoord thumbLength = OuterCSSPixel::FromAppUnits(
+      isHorizontal ? thumbRect.width : thumbRect.height);
+  const OuterCSSCoord minThumbLength =
+      OuterCSSPixel::FromAppUnits(mThumbMinLength);
+
+  nsIFrame* scrollbarBox = Scrollbar();
+  bool isAsyncDraggable = !UsesCustomScrollbarMediator(scrollbarBox);
+
+  nsPoint scrollPortOrigin;
+  if (ScrollContainerFrame* scrollContainerFrame =
+          do_QueryFrame(scrollbarBox->GetParent())) {
+    scrollPortOrigin = scrollContainerFrame->GetScrollPortRect().TopLeft();
+  } else {
+    isAsyncDraggable = false;
+  }
+
+  // This rect is the range in which the scroll thumb can slide in.
+  sliderTrack = sliderTrack + scrollbarBox->GetPosition() - scrollPortOrigin;
+  const OuterCSSCoord sliderTrackStart =
+      OuterCSSPixel::FromAppUnits(isHorizontal ? sliderTrack.x : sliderTrack.y);
+  const OuterCSSCoord sliderTrackLength = OuterCSSPixel::FromAppUnits(
+      isHorizontal ? sliderTrack.width : sliderTrack.height);
+  const OuterCSSCoord thumbStart =
+      OuterCSSPixel::FromAppUnits(isHorizontal ? thumbRect.x : thumbRect.y);
+
+  return ScrollbarData::CreateForThumb(
+      aDirection, GetThumbRatio(), thumbStart, thumbLength, minThumbLength,
+      isAsyncDraggable, sliderTrackStart, sliderTrackLength, aScrollTargetId);
+}
+
 void nsSliderFrame::BuildDisplayListForThumb(nsDisplayListBuilder* aBuilder,
                                              nsIFrame* aThumb,
                                              const nsDisplayListSet& aLists) {
@@ -347,32 +383,6 @@ void nsSliderFrame::BuildDisplayListForThumb(nsDisplayListBuilder* aBuilder,
     const Maybe<ScrollDirection> scrollDirection =
         aBuilder->GetCurrentScrollbarDirection();
     MOZ_ASSERT(scrollDirection.isSome());
-    const bool isHorizontal = *scrollDirection == ScrollDirection::eHorizontal;
-    const OuterCSSCoord thumbLength = OuterCSSPixel::FromAppUnits(
-        isHorizontal ? thumbRect.width : thumbRect.height);
-    const OuterCSSCoord minThumbLength =
-        OuterCSSPixel::FromAppUnits(mThumbMinLength);
-
-    nsIFrame* scrollbarBox = Scrollbar();
-    bool isAsyncDraggable = !UsesCustomScrollbarMediator(scrollbarBox);
-
-    nsPoint scrollPortOrigin;
-    if (ScrollContainerFrame* scrollContainerFrame =
-            do_QueryFrame(scrollbarBox->GetParent())) {
-      scrollPortOrigin = scrollContainerFrame->GetScrollPortRect().TopLeft();
-    } else {
-      isAsyncDraggable = false;
-    }
-
-    // This rect is the range in which the scroll thumb can slide in.
-    sliderTrack = sliderTrack + scrollbarBox->GetPosition() - scrollPortOrigin;
-    const OuterCSSCoord sliderTrackStart = OuterCSSPixel::FromAppUnits(
-        isHorizontal ? sliderTrack.x : sliderTrack.y);
-    const OuterCSSCoord sliderTrackLength = OuterCSSPixel::FromAppUnits(
-        isHorizontal ? sliderTrack.width : sliderTrack.height);
-    const OuterCSSCoord thumbStart =
-        OuterCSSPixel::FromAppUnits(isHorizontal ? thumbRect.x : thumbRect.y);
-
     const nsRect overflow = aThumb->InkOverflowRectRelativeToParent();
     nsSize refSize = aBuilder->RootReferenceFrame()->GetSize();
     nsRect dirty = aBuilder->GetVisibleRect().Intersect(thumbRect);
@@ -421,11 +431,8 @@ void nsSliderFrame::BuildDisplayListForThumb(nsDisplayListBuilder* aBuilder,
         /* aIndex = */ nsDisplayOwnLayer::OwnLayerForScrollThumb, &masterList,
         ownLayerASR, nsDisplayItem::ContainerASRType::AncestorOfContained,
         nsDisplayOwnLayerFlags::None,
-        ScrollbarData::CreateForThumb(*scrollDirection, GetThumbRatio(),
-                                      thumbStart, thumbLength, minThumbLength,
-                                      isAsyncDraggable, sliderTrackStart,
-                                      sliderTrackLength, scrollTargetId),
-        true, false);
+        GetThumbScrollbarData(aThumb, *scrollDirection, scrollTargetId), true,
+        false);
 
     return;
   }
