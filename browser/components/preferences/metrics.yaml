@@ -143,15 +143,17 @@ security.doh.settings:
         type: string
 
 intl.ui.browser_language:
-  add_dialog:
+  manage_main:
     type: event
     description: >
       User interactions for the browser language within about-preferences
       in the main pane and in the browser language dialog. Each dialog
-      event has a value which is a monotonically increasing number that
-      links it with other events related to the same dialog instance.
+      event (on the dialog object, and the manage and search methods of
+      the main object) has a value which is a monotonically increasing
+      number that links it with other events related to the same dialog
+      instance.
       This event was generated to correspond to the Legacy Telemetry event
-      intl.ui.browserLanguage.add#dialog.
+      intl.ui.browserLanguage.manage#main.
     bugs: &intl_ui_browserLanguage_manage_bugs
       - https://bugzil.la/1486507
       - https://bugzil.la/1553311
@@ -181,6 +183,47 @@ intl.ui.browser_language:
       - flod@mozilla.com
       - mstriemer@mozilla.com
     expires: 185
+    extra_keys: &intl_ui_browserLanguage_manage_extra
+      value:
+        description: >
+          The `value` of the event. Mirrors to the Legacy Telemetry
+          event's `value` parameter.
+        type: string
+    telemetry_mirror: IntlUiBrowserlanguage_Manage_Main
+
+  search_main:
+    type: event
+    description: >
+      User interactions for the browser language within about-preferences
+      in the main pane and in the browser language dialog. Each dialog
+      event (on the dialog object, and the manage and search methods of
+      the main object) has a value which is a monotonically increasing
+      number that links it with other events related to the same dialog
+      instance.
+      This event was generated to correspond to the Legacy Telemetry event
+      intl.ui.browserLanguage.search#main.
+    bugs: *intl_ui_browserLanguage_manage_bugs
+    data_reviews: *intl_ui_browserLanguage_manage_data_reviews
+    notification_emails: *intl_ui_browserLanguage_manage_emails
+    expires: 185
+    extra_keys: *intl_ui_browserLanguage_manage_extra
+    telemetry_mirror: IntlUiBrowserlanguage_Search_Main
+
+  add_dialog:
+    type: event
+    description: >
+      User interactions for the browser language within about-preferences
+      in the main pane and in the browser language dialog. Each dialog
+      event (on the dialog object, and the manage and search methods of
+      the main object) has a value which is a monotonically increasing
+      number that links it with other events related to the same dialog
+      instance.
+      This event was generated to correspond to the Legacy Telemetry event
+      intl.ui.browserLanguage.add#dialog.
+    bugs: *intl_ui_browserLanguage_manage_bugs
+    data_reviews: *intl_ui_browserLanguage_manage_data_reviews
+    notification_emails: *intl_ui_browserLanguage_manage_emails
+    expires: 185
     extra_keys:
       value:
         description: >
@@ -198,8 +241,10 @@ intl.ui.browser_language:
     description: >
       User interactions for the browser language within about-preferences
       in the main pane and in the browser language dialog. Each dialog
-      event has a value which is a monotonically increasing number that
-      links it with other events related to the same dialog instance.
+      event (on the dialog object, and the manage and search methods of
+      the main object) has a value which is a monotonically increasing
+      number that links it with other events related to the same dialog
+      instance.
       This event was generated to correspond to the Legacy Telemetry event
       intl.ui.browserLanguage.reorder#main.
     bugs: *intl_ui_browserLanguage_manage_bugs
@@ -213,8 +258,10 @@ intl.ui.browser_language:
     description: >
       User interactions for the browser language within about-preferences
       in the main pane and in the browser language dialog. Each dialog
-      event has a value which is a monotonically increasing number that
-      links it with other events related to the same dialog instance.
+      event (on the dialog object, and the manage and search methods of
+      the main object) has a value which is a monotonically increasing
+      number that links it with other events related to the same dialog
+      instance.
       This event was generated to correspond to the Legacy Telemetry event
       intl.ui.browserLanguage.apply#main.
     bugs: *intl_ui_browserLanguage_manage_bugs

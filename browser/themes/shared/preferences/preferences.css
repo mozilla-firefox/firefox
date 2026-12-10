@@ -316,6 +316,10 @@ radio {
   margin: 4px 0;
 }
 
+#activeLanguages > richlistitem {
+  padding: 0.3em;
+}
+
 /** SRD applications section START **/
 #applicationsHandlersView {
   --box-group-max-height: 500px;
@@ -686,6 +690,53 @@ menulist[indicator="true"] > menupopup menuitem[indicator="true"]:not([image]) >
   margin-inline-start: 4px;
 }
 
+#primaryBrowserLocale {
+  margin-inline-start: 0;
+  min-width: 20em;
+}
+
+#availableLanguages,
+#availableLocales {
+  margin-inline-start: 0;
+}
+
+#availableLanguages,
+#availableLocales,
+#activeLanguages,
+#selectedLocales {
+  margin-inline-end: 4px;
+}
+
+#activeLanguages,
+#selectedLocales {
+  min-height: 15em;
+  contain: size;
+}
+
+#selectedLocales > richlistitem {
+  padding-inline-start: 13px;
+}
+
+#warning-message {
+  margin-block-start: 8px;
+}
+
+.action-button {
+  margin-inline-end: 0;
+}
+
+.languages-grid {
+  flex: 1;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  grid-template-columns: 1fr auto;
+}
+
+/* Menulist styles */
+.label-item {
+  font-size: 0.8em;
+}
+
 richlistitem .text-link {
   color: inherit;
   text-decoration: underline;
@@ -901,6 +952,37 @@ setting-group[groupid="aiStatesDescription"] {
   ul {
     margin: 0;
   }
+}
+
+#translations-manage-install-list {
+  height: 220px;
+  overflow: auto;
+  background-color: var(--background-color-box);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-small);
+  resize: vertical;
+  margin: 4px 0;
+}
+
+.translations-manage-language:first-child {
+  border-block-end: 1px solid var(--border-color);
+  padding: 8px;
+  margin-block-end: 8px;
+}
+
+.translations-manage-language {
+  align-items: center;
+  padding: 0 8px;
+}
+
+.translations-manage-language > label {
+  flex: 1;
+  margin: 0 15px;
+}
+
+#translations-manage-error {
+  color: var(--text-color-error);
+  margin: var(--space-large) 0;
 }
 
 .translations-download-language-error {
