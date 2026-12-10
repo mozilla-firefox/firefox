@@ -1690,10 +1690,10 @@ void IMContextWrapper::OnSelectionChange(
     if (!aIMENotification.mSelectionChangeData.HasRange()) [[unlikely]] {
       return false;
     }
-    return aIMENotification.mSelectionChangeData.StartOffset() >=
-               mCompositionStart &&
-           aIMENotification.mSelectionChangeData.EndOffset() <=
-               mCompositionStart + mDispatchedCompositionString.Length();
+    return !(aIMENotification.mSelectionChangeData.StartOffset() >=
+                 mCompositionStart &&
+             aIMENotification.mSelectionChangeData.EndOffset() <=
+                 mCompositionStart + mDispatchedCompositionString.Length());
   }();
   mContentSelection =
       Some(ContentSelection(aIMENotification.mSelectionChangeData));

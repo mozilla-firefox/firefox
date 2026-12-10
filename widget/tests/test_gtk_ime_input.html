@@ -16,7 +16,15 @@
 const IBUS_IGNORED_MASK = 1 << 25;
 
 const input = document.querySelector("input");
-const emulator = new GtkIMContextEmulatorBase();
+// This is set to true when gtk_im_context_reset is called, and
+// back to false at the start of every task.
+let didResetIME = false;
+
+const emulator = new class extends GtkIMContextEmulatorBase {
+  onReset() {
+    didResetIME = true;
+  }
+}();
 let events = [];
 
 for (const type of ["compositionstart", "compositionupdate", "compositionend", "keydown",  "keyup", "input"]) {
@@ -69,6 +77,7 @@ SimpleTest.registerTaskCleanupFunction(() => {
   emulator.setContextID("");
   events = [];
   input.focus();
+  didResetIME = false;
 });
 emulator.attachForTestTo(window);
 input.focus();
@@ -327,6 +336,45 @@ add_task(async function test_bug1097238() {
     {type:"input", data:"foo"},
     {type:"keyup", key:"b"},
   ], "Test for bug 1097238");
+});
+
+// On changing the selection we should reset the IME if
+// there is a composition or the surrounding text has been retrieved
+// (bug 1138159). However, we should never reset the IME if the
+// selection is changed to somewhere inside the composition.
+add_task(async function test_selection_change_resetting_IME() {
+  input.value = "foo";
+  input.selectionStart = input.selectionEnd = 1;
+  // Wait for selection change notification to be delivered
+  await new Promise(r => SimpleTest.executeSoon(r));
+  is(didResetIME, false, "Should not reset IME if surrounding text was not retrieved and there is no composition.");
+
+  emulator.sendRetrieveSurroundingSignal();
+  didResetIME = false;
+  input.selectionStart = input.selectionEnd = 2;
+  // Wait for selection change notification to be delivered
+  await new Promise(r => SimpleTest.executeSoon(r));
+  ok(didResetIME, "Should reset IME if surrounding text was retrieved and there is no composition.");
+
+  emulator.sendPreeditStartSignal();
+  emulator.sendPreeditChangedSignal("abc", 0);
+  didResetIME = false;
+  input.selectionStart = input.selectionEnd = 0;
+  // Wait for selection change notification to be delivered
+  await new Promise(r => SimpleTest.executeSoon(r));
+  ok(didResetIME, "Should reset IME if surrounding text was not retrieved and there is a composition.");
+  emulator.sendPreeditEndSignal();
+
+  input.value = "foo";
+  input.selectionStart = input.selectionEnd = 3;
+  emulator.sendPreeditStartSignal();
+  emulator.sendPreeditChangedSignal("abc", 0);
+  didResetIME = false;
+  input.selectionStart = input.selectionEnd = 4;
+  // Wait for selection change notification to be delivered
+  await new Promise(r => SimpleTest.executeSoon(r));
+  is(didResetIME, false, "Should not reset IME if the new selection range is inside the composition string.");
+  emulator.sendPreeditEndSignal();
 });
 </script>
 </body>
