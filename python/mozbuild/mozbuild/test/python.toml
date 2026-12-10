@@ -123,6 +123,8 @@ subsuite = "mozbuild"
 
 ["frontend/test_emitter.py"]
 
+["frontend/test_emitter_parallel.py"]
+
 ["frontend/test_file_info_reviewers.py"]
 
 ["frontend/test_gyp_reader.py"]

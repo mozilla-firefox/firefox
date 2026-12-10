@@ -23,7 +23,7 @@ from mach.util import resource_marker
 from mozbuild.backend import backends, get_backend_class
 from mozbuild.backend.configenvironment import ConfigEnvironment
 from mozbuild.base import MachCommandConditions
-from mozbuild.frontend.emitter import TreeMetadataEmitter
+from mozbuild.frontend.emitter import ContextEmitter, TreeMetadataEmitter
 from mozbuild.frontend.reader import BuildReader
 from mozbuild.mozinfo import write_mozinfo
 from mozbuild.util import FileAvoidWrite
@@ -219,7 +219,9 @@ def config_status(
     reader = BuildReader(env)
     emitter = TreeMetadataEmitter(env)
     # This won't actually do anything because of the magic of generators.
-    definitions = emitter.emit(reader.read_topsrcdir(parallel=True))
+    definitions = emitter.emit(
+        reader.read_topsrcdir(parallel=True, process=ContextEmitter(env))
+    )
 
     log_level = logging.DEBUG if options.verbose else logging.INFO
     log_manager.add_terminal_logging(level=log_level)

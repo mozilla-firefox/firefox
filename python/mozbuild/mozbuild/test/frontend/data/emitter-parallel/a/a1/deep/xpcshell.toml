@@ -1,0 +1,4 @@
+[DEFAULT]
+support-files = ["support.txt"]
+
+["test_deep.js"]

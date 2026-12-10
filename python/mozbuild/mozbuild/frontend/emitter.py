@@ -89,7 +89,7 @@ from .data import (
 )
 from .jar_manifest import jar_manifest_defines, parse_jar_manifest
 from .l10n_manifest import emit_l10n_manifest_contexts
-from .reader import SandboxValidationError
+from .reader import ProcessedContext, SandboxValidationError
 
 
 def _check_unique_binary(binaries, context, program, kind):
@@ -142,6 +142,35 @@ class _SharedStateUpdate:
         self.args = args
 
 
+class _WorkerError:
+    """What ContextEmitter returns when emit_from_context raises."""
+
+    __slots__ = ("traceback",)
+
+    def __init__(self, traceback):
+        self.traceback = traceback
+
+
+class ContextEmitter:
+    """Calls TreeMetadataEmitter.emit_from_context in the worker processes of
+    BuildReader.read_topsrcdir, for TreeMetadataEmitter.emit to use the
+    result: the emitted objects and the time it took."""
+
+    def __init__(self, config):
+        self._config = config
+        self._emitter = None
+
+    def __call__(self, context):
+        if self._emitter is None:
+            self._emitter = TreeMetadataEmitter(self._config)
+        start = time.monotonic()
+        try:
+            objs = list(self._emitter.emit_from_context(context))
+        except Exception:
+            return _WorkerError(traceback.format_exc())
+        return objs, time.monotonic() - start
+
+
 class TreeMetadataEmitter(LoggingMixin):
     """Converts the executed mozbuild files into data structures.
 
@@ -180,22 +209,32 @@ class TreeMetadataEmitter(LoggingMixin):
         self._external_paths = set(mozpath.normsep(d) for d in paths)
 
         self._emitter_time = 0.0
+        self._worker_emitter_time = 0.0
         self._object_count = 0
         self._file_existence = _FileExistenceCache()
 
     def summary(self):
-        return ExecutionSummary(
+        summary = ExecutionSummary(
             "Processed into {object_count:d} build config descriptors in "
             "{execution_time:.2f}s",
             execution_time=self._emitter_time,
             object_count=self._object_count,
         )
+        if self._worker_emitter_time:
+            summary.extend(
+                ", and {worker_time:.2f}s in worker processes",
+                worker_time=self._worker_emitter_time,
+            )
+        return summary
 
     def emit(self, output, emitfn=None):
         """Convert the BuildReader output into data structures.
 
         The return value from BuildReader.read_topsrcdir() (a generator) is
         typically fed into this function.
+
+        emitfn is not called for the ProcessedContext instances in output,
+        whose objects were already emitted.
         """
         contexts = {}
         emitfn = emitfn or self.emit_from_context
@@ -205,25 +244,40 @@ class TreeMetadataEmitter(LoggingMixin):
                 self._object_count += 1
                 yield o
 
-        for out in output:
+        for item in output:
             # Nothing in sub-contexts is currently of interest to us. Filter
             # them all out.
-            if isinstance(out, SubContext):
+            if isinstance(item, SubContext):
                 continue
 
-            if isinstance(out, Context):
-                # Keep all contexts around, we will need them later.
-                contexts[os.path.normcase(out.objdir)] = out
-
-                start = time.monotonic()
-                objs = self._apply_shared_state_updates(emitfn(out))
-                self._emitter_time += time.monotonic() - start
-
-                for o in emit_objs(objs):
-                    yield o
-
+            if isinstance(item, ProcessedContext):
+                out, objs = item.context, item.result
+            elif isinstance(item, Context):
+                out, objs = item, None
             else:
-                raise Exception("Unhandled output type: %s" % type(out))
+                raise Exception(f"Unhandled output type: {type(item)}")
+
+            # Keep all contexts around, we will need them later.
+            contexts[os.path.normcase(out.objdir)] = out
+
+            start = time.monotonic()
+            if isinstance(objs, tuple):
+                objs, worker_time = objs
+                self._worker_emitter_time += worker_time
+            elif isinstance(objs, _WorkerError):
+                # Raise the error from here, as when not using workers.
+                list(self.emit_from_context(out))
+                raise Exception(
+                    f"Processing {out.main_path} failed in a worker process, but not "
+                    f"in the main process:\n{objs.traceback}"
+                )
+            objs = self._apply_shared_state_updates(
+                emitfn(out) if objs is None else objs
+            )
+            self._emitter_time += time.monotonic() - start
+
+            for o in emit_objs(objs):
+                yield o
 
         # Don't emit Linkable objects when COMPILE_ENVIRONMENT is not set
         if self.config.substs.get("COMPILE_ENVIRONMENT"):
