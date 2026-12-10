@@ -112,14 +112,18 @@ pub fn for_each_border_image_segment(
     let sy = src_image_size.height as f32 / nine_patch.height as f32;
 
     // src
+
+    // The slices come=ing from the display list are not guaranteed to be containted in
+    // the source image, so we clamp them. Per spec, slices larger than the image are
+    // treated as 100%.
     let src_x0 = 0;
-    let src_x1 = (nine_patch.slice.left as f32 * sx).round() as i32;
-    let src_x2 = (w as f32 - nine_patch.slice.right as f32 * sx).round() as i32;
+    let src_x1 = ((nine_patch.slice.left as f32 * sx).round() as i32).clamp(0, w);
+    let src_x2 = ((w as f32 - nine_patch.slice.right as f32 * sx).round() as i32).clamp(0, w);
     let src_x3 = w;
 
     let src_y0 = 0;
-    let src_y1 = (nine_patch.slice.top as f32 * sy).round() as i32;
-    let src_y2 = (h as f32 - nine_patch.slice.bottom as f32 * sy).round() as i32;
+    let src_y1 = ((nine_patch.slice.top as f32 * sy).round() as i32).clamp(0, h);
+    let src_y2 = ((h as f32 - nine_patch.slice.bottom as f32 * sy).round() as i32).clamp(0, h);
     let src_y3 = h;
 
     // dst

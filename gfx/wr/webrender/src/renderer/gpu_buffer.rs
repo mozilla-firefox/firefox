@@ -545,11 +545,13 @@ impl<T> GpuBufferBuilderImpl<T> where T: Texel + std::convert::From<DeviceIntRec
                     let sub = &render_tasks.sub_rects[block.task_id.sub_rect_index as usize];
                     let w = task_target_rect.width() as f32;
                     let h = task_target_rect.height() as f32;
+                    // Clamped so the sub-rect can't reach outside of the
+                    // external image's uv rect.
                     [
-                        sub.sub_rect.min.x / w,
-                        sub.sub_rect.min.y / h,
-                        sub.sub_rect.max.x / w,
-                        sub.sub_rect.max.y / h,
+                        (sub.sub_rect.min.x / w).clamp(0.0, 1.0),
+                        (sub.sub_rect.min.y / h).clamp(0.0, 1.0),
+                        (sub.sub_rect.max.x / w).clamp(0.0, 1.0),
+                        (sub.sub_rect.max.y / h).clamp(0.0, 1.0),
                     ]
                 } else {
                     [0.0, 0.0, 1.0, 1.0]
