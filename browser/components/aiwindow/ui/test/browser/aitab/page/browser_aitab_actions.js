@@ -14,6 +14,9 @@
 // not enough: the tab reconciliation swaps the tab out from under a running
 // content task, and the home page load hands off to about:newtab.
 
+const { AIStorage } = ChromeUtils.importESModule(
+  "moz-src:///toolkit/components/ai/AIStorage.sys.mjs"
+);
 const { ConversationStore } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/ConversationStore.sys.mjs"
 );
@@ -163,6 +166,52 @@ describe("AI Tab page actions", () => {
             "Smartbar receives focus when returning home after deleting a page"
           );
         });
+      });
+    });
+
+    describe("with the ai: scheme enabled", () => {
+      let prefsPushed = false;
+
+      beforeEach(async () => {
+        await SpecialPowers.pushPrefEnv({
+          set: [["network.ai-scheme.enabled", true]],
+        });
+        prefsPushed = true;
+      });
+
+      afterEach(async () => {
+        if (prefsPushed) {
+          prefsPushed = false;
+          await SpecialPowers.popPrefEnv();
+        }
+      });
+
+      it("clears the ai: origin of the deleted page", async () => {
+        await AIStorage.put(
+          SLUG,
+          "/index.aitab",
+          "{}",
+          "application/vnd.mozilla.aitab+json"
+        );
+        const actor =
+          browser.browsingContext.currentWindowGlobal.getActor("AITab");
+
+        const result = await actor.receiveMessage({
+          name: "AITab:DeletePage",
+        });
+        Assert.ok(result.success, "The delete reports success");
+
+        const channel = NetUtil.newChannel({
+          uri: `ai://${SLUG}/`,
+          loadUsingSystemPrincipal: true,
+        });
+        const status = await new Promise(resolve =>
+          NetUtil.asyncFetch(channel, (stream, aStatus) => resolve(aStatus))
+        );
+        Assert.ok(
+          !Components.isSuccessCode(status),
+          "The ai: origin of the deleted page is empty"
+        );
       });
     });
 
