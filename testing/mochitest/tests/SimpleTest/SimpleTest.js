@@ -1523,25 +1523,12 @@ SimpleTest.finish = function () {
         );
       }
     } else if (workers.length) {
-      let FULL_PROFILE_WORKERS_TO_IGNORE = new Set();
-      if (parentRunner.conditionedProfile) {
-        // Full profile has service workers in the profile, without clearing the
-        // profile service workers will be leftover.
-        for (const knownWorker of parentRunner.conditionedProfile
-          .knownServiceWorkers) {
-          FULL_PROFILE_WORKERS_TO_IGNORE.add(knownWorker.scriptSpec);
-        }
-      } else {
-        SimpleTest.ok(
-          false,
-          "This test left a service worker registered without cleaning it up"
-        );
-      }
+      SimpleTest.ok(
+        false,
+        "This test left a service worker registered without cleaning it up"
+      );
 
       for (let worker of workers) {
-        if (FULL_PROFILE_WORKERS_TO_IGNORE.has(worker.scriptSpec)) {
-          continue;
-        }
         SimpleTest.ok(
           false,
           `Left over worker: ${worker.scriptSpec} (scope: ${worker.scope})`

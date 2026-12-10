@@ -122,7 +122,6 @@ TestRunner.slowestTestURL = "";
 TestRunner.interactiveDebugger = false;
 TestRunner.cleanupCrashes = false;
 TestRunner.timeoutAsPass = false;
-TestRunner.conditionedProfile = false;
 TestRunner.comparePrefs = false;
 
 TestRunner._expectingProcessCrash = false;
