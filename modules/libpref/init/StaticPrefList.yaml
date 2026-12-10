@@ -14071,7 +14071,7 @@
 # inside it. Used by the MP4 parser and by the MSE track buffer.
 - name: media.mp4.frame-ends-across-fragments.enabled
   type: RelaxedAtomicBool
-  value: true
+  value: @IS_NIGHTLY_BUILD@
   mirror: always
 
 # Error/warning handling, Decoder Doctor.
