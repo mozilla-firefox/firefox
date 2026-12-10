@@ -6,6 +6,7 @@ package mozilla.components.service.fxa.store
 
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,7 @@ class SyncStoreSupport(
     private val store: SyncStore,
     private val fxaAccountManager: Lazy<FxaAccountManager>,
     private val lifecycleOwner: LifecycleOwner = ProcessLifecycleOwner.get(),
+    private val scope: CoroutineScope = lifecycleOwner.lifecycleScope,
     private val autoPause: Boolean = false,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
@@ -63,6 +65,12 @@ class SyncStoreSupport(
                 mainDispatcher,
             )
         accountManager.register(accountObserver, owner = lifecycleOwner, autoPause = autoPause)
+
+        scope.launch(mainDispatcher) {
+            accountManager.syncConnectionState.collect {
+                store.dispatch(SyncAction.UpdateSyncConnectionState(it))
+            }
+        }
     }
 }
 

@@ -7,6 +7,7 @@ package mozilla.components.service.fxa.store
 import mozilla.components.concept.sync.ConstellationState
 import mozilla.components.lib.state.Action
 import mozilla.components.service.fxa.manager.AccountState
+import mozilla.components.service.fxa.sync.SyncConnectionState
 
 /** Actions for updating the global [SyncState] via [SyncStore]. */
 sealed class SyncAction : Action {
@@ -21,4 +22,7 @@ sealed class SyncAction : Action {
 
     /** Update the [SyncState.constellationState] of the [SyncStore]. */
     data class UpdateDeviceConstellation(val deviceConstellation: ConstellationState) : SyncAction()
+
+    /** Update the [SyncState.syncConnectionState] of the [SyncStore]. */
+    data class UpdateSyncConnectionState(val syncConnectionState: SyncConnectionState) : SyncAction()
 }

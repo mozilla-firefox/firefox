@@ -20,6 +20,10 @@
     <attr name="mozac_ic_avatar_warning_bg_fill_critical" format="reference"/>
     <attr name="mozac_ic_avatar_warning_fill_critical" format="reference"/>
 
+    <!-- Account Sync Avatar badge fill colors -->
+    <attr name="mozac_ic_avatar_warning_fill_warning" format="reference"/>
+    <attr name="mozac_ic_avatar_sync_fill_success" format="reference"/>
+
     <!-- Lock slash critical fill colors for mozac_ic_lock_slash_multicolor_24 -->
     <attr name="mozac_ic_lock_slash_bg_fill_critical" format="reference"/>
     <attr name="mozac_ic_lock_slash_fill_critical" format="reference"/>

@@ -1,0 +1,17 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="1"
+        android:translateY="1">
+        <path
+            android:fillColor="?attr/mozac_ic_avatar_sync_fill_success"
+            android:fillType="evenOdd"
+            android:pathData="M18,13.001C20.757,13.001 23,15.244 23,18.001C23,20.758 20.757,23.001 18,23.001C15.243,23.001 13,20.758 13,18.001C13,15.244 15.243,13.001 18,13.001ZM19.962,16.924C20.139,17.246 20.249,17.609 20.249,18.002C20.249,19.231 19.257,20.232 18.032,20.25V19.595C18.032,19.288 17.66,19.135 17.444,19.353L16.424,20.384C16.291,20.518 16.291,20.733 16.424,20.867L17.444,21.898C17.66,22.116 18.032,21.963 18.032,21.656V21C19.671,20.983 21,19.644 21,18.001C21,17.4 20.818,16.842 20.513,16.373L19.962,16.924ZM18.556,14.103C18.34,13.885 17.968,14.038 17.968,14.345V15.001C16.329,15.018 15,16.358 15,18.001C15,18.602 15.183,19.16 15.487,19.629L16.038,19.077C15.861,18.755 15.751,18.392 15.751,17.999C15.751,16.771 16.743,15.768 17.968,15.75V16.406C17.968,16.713 18.34,16.866 18.556,16.648L19.576,15.617C19.709,15.483 19.709,15.268 19.576,15.134L18.556,14.103Z" />
+    </group>
+</vector>

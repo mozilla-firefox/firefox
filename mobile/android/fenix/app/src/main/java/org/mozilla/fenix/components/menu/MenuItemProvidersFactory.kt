@@ -363,6 +363,7 @@ class MenuItemProvidersFactory(
                     accessPoint = accessPoint,
                     target = target,
                     scope = menuViewScope,
+                    settings = settings,
                 )
 
             FenixMenuItem.CustomizeHomepage -> CustomizeHomepageMenuItemProvider(target = target)

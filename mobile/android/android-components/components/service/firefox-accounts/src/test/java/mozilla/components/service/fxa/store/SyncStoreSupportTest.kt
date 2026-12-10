@@ -5,7 +5,9 @@
 package mozilla.components.service.fxa.store
 
 import androidx.lifecycle.LifecycleOwner
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import mozilla.components.concept.sync.AuthFlowError
 import mozilla.components.concept.sync.AuthType
@@ -17,6 +19,7 @@ import mozilla.components.concept.sync.Profile
 import mozilla.components.service.fxa.manager.AccountState
 import mozilla.components.service.fxa.manager.FxaAccountManager
 import mozilla.components.service.fxa.manager.SCOPE_PROFILE
+import mozilla.components.service.fxa.sync.SyncConnectionState
 import mozilla.components.support.test.any
 import mozilla.components.support.test.coMock
 import mozilla.components.support.test.eq
@@ -61,6 +64,7 @@ class SyncStoreSupportTest {
                 store = store,
                 fxaAccountManager = lazyOf(accountManager),
                 lifecycleOwner = lifecycleOwner,
+                scope = TestScope(testDispatcher),
                 autoPause = autoPause,
                 ioDispatcher = testDispatcher,
                 mainDispatcher = testDispatcher,
@@ -68,12 +72,37 @@ class SyncStoreSupportTest {
     }
 
     @Test
-    fun `GIVEN integration WHEN initialize is called THEN observers registered`() {
+    fun `GIVEN integration WHEN initialize is called THEN observers registered`() = runTest {
         integration.initialize()
 
         verify(accountManager).registerForSyncEvents(any(), eq(lifecycleOwner), eq(autoPause))
         verify(accountManager).register(any(), eq(lifecycleOwner), eq(autoPause))
     }
+
+    @Test
+    fun `WHEN the account manager emits a sync connection state THEN the store reflects it`() =
+        runTest(testDispatcher) {
+            val connectionState = MutableStateFlow<SyncConnectionState>(SyncConnectionState.Connected)
+            whenever(accountManager.syncConnectionState).thenReturn(connectionState)
+            val integration =
+                SyncStoreSupport(
+                    store = store,
+                    fxaAccountManager = lazyOf(accountManager),
+                    lifecycleOwner = lifecycleOwner,
+                    scope = backgroundScope,
+                    mainDispatcher = testDispatcher,
+                )
+
+            integration.initialize()
+            testScheduler.runCurrent()
+
+            assertEquals(SyncConnectionState.Connected, store.state.syncConnectionState)
+
+            connectionState.value = SyncConnectionState.Disconnected
+            testScheduler.runCurrent()
+
+            assertEquals(SyncConnectionState.Disconnected, store.state.syncConnectionState)
+        }
 
     @Test
     fun `GIVEN sync observer WHEN onStarted observed THEN sync status updated`() {

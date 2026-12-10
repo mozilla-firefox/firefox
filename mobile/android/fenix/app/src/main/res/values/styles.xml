@@ -158,6 +158,8 @@
         <item name="mozac_ic_extensions_warning_fill_critical">?attr/colorError</item>
         <item name="mozac_ic_avatar_warning_bg_fill_critical">?attr/colorOnSurfaceVariant</item>
         <item name="mozac_ic_avatar_warning_fill_critical">?attr/colorError</item>
+        <item name="mozac_ic_avatar_warning_fill_warning">?attr/colorWarning</item>
+        <item name="mozac_ic_avatar_sync_fill_success">?attr/colorSuccess</item>
         <item name="mozac_ic_lock_slash_bg_fill_critical">?attr/colorOnSurfaceVariant</item>
         <item name="mozac_ic_lock_slash_fill_critical">?attr/colorError</item>
 
@@ -488,6 +490,8 @@
         <item name="mozac_ic_extensions_warning_fill_critical">?attr/colorError</item>
         <item name="mozac_ic_avatar_warning_bg_fill_critical">?attr/colorOnSurfaceVariant</item>
         <item name="mozac_ic_avatar_warning_fill_critical">?attr/colorError</item>
+        <item name="mozac_ic_avatar_warning_fill_warning">?attr/colorWarning</item>
+        <item name="mozac_ic_avatar_sync_fill_success">?attr/colorSuccess</item>
         <item name="mozac_ic_lock_slash_bg_fill_critical">?attr/colorOnSurfaceVariant</item>
         <item name="mozac_ic_lock_slash_fill_critical">?attr/colorError</item>
 
