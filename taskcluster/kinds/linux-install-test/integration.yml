@@ -14,8 +14,23 @@ task-defaults:
             - artifact: install-firefox.sh
               extract: false
     install-script-command: sh $MOZ_FETCHES_DIR/install-firefox.sh --yes
+    post-install:
+        # The tarball install adds a desktop entry, whose Exec must point at
+        # the installed Firefox. desktop-file-utils is installed after Firefox,
+        # so that it doesn't change what the script installs.
+        tarball: >-
+            set -- /usr/local/share/applications/firefox*.desktop &&
+            test $# -eq 1 && test -f "$1" &&
+            grep -q '^Exec=/opt/firefox[a-z-]*/firefox %u$' "$1" &&
+            if command -v apt-get >/dev/null; then apt-get install -y -qq desktop-file-utils;
+            elif command -v dnf >/dev/null; then dnf install -y -q desktop-file-utils;
+            else zypper --non-interactive install desktop-file-utils; fi &&
+            desktop-file-validate "$1"
     optimization:
         skip-unless-changed:
+            - browser/installer/linux/script/build-install-script.py
+            - browser/locales/en-US/browser/linuxDesktopEntry.ftl
+            - python/mozbuild/mozbuild/repackaging/desktop_file.py
             - taskcluster/kinds/linux-install-test/integration.yml
             - taskcluster/kinds/source-artifact/kind.yml
 

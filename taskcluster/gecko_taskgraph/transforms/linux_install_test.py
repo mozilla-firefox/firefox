@@ -14,6 +14,8 @@ class TaskSchema(Schema, forbid_unknown_fields=False, kw_only=True, rename="keba
     install_script_command: Optional[str] = None
     lang_env: Optional[str] = None
     pre_install: Optional[str] = None
+    # Commands run after the install, by install method.
+    post_install: Optional[dict[str, str]] = None
     lang_arg: Optional[bool] = None
     verify_locale: Optional[dict] = None
     matrix_exclude: Optional[list[dict[str, str]]] = None
@@ -152,6 +154,7 @@ def build_run_command(config, tasks):
     for task in tasks:
         method = task.get("install-method")
         pre_install = task.pop("pre-install", None)
+        post_install = task.pop("post-install", {}).get(method)
         fx_cmd = task.pop("install-script-command", None)
         lang_env = task.pop("lang-env", None)
         lang_arg = task.pop("lang-arg", True)
@@ -177,10 +180,10 @@ def build_run_command(config, tasks):
             cmd = f"{fx_cmd} {fx_args} --lang {{matrix[locale]}}"
         else:
             cmd = f"{fx_cmd} {fx_args}"
-        parts = [pre_install, cmd] if pre_install else [cmd]
+        parts = [pre_install, cmd, post_install]
         if verify_locale is not None:
             parts.append(_locale_check_command(config.params, verify_locale))
-        task.setdefault("run", {})["command"] = " && ".join(parts)
+        task.setdefault("run", {})["command"] = " && ".join(p for p in parts if p)
 
         yield task
 

@@ -26,6 +26,7 @@ import pytest
 
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "install-firefox.sh")
 METHOD_ENV = "INSTALL_FIREFOX_TEST_METHOD"
+SCRIPT_ENV = "INSTALL_FIREFOX_TEST_SCRIPT"
 METHODS = ["apt", "flatpak", "rpm", "tarball"]
 USER = "fxtester"
 SUDOERS_FILE = f"/etc/sudoers.d/{USER}"
@@ -53,6 +54,8 @@ TARGETPW = re.compile(r"(?<![!\w])targetpw\b")
 WATCHED_PATHS = [
     "/opt/firefox*",
     "/usr/local/bin/firefox*",
+    "/usr/local/share/applications",
+    "/usr/local/share/applications/*",
     "/etc/apt/sources.list",
     "/etc/apt/sources.list.d/*",
     "/etc/apt/preferences.d/*",
@@ -542,7 +545,7 @@ def script(method):
         cleanup_step(cleanup, f"Removing {workdir}", remove_path, workdir)
         os.chmod(workdir, 0o755)
         script = os.path.join(workdir, "install-firefox.sh")
-        shutil.copy(SCRIPT, script)
+        shutil.copy(os.environ.get(SCRIPT_ENV, SCRIPT), script)
         os.chmod(script, 0o644)
         create_sudoer(cleanup)
         yield script
@@ -600,6 +603,13 @@ def test_prompt(script, method, as_user, piped, answer):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--install-method", required=True, choices=METHODS)
+    parser.add_argument(
+        "--script",
+        help="install-firefox.sh to test, e.g. the one build-install-script.py writes "
+        "(default: the source tree's)",
+    )
     args = parser.parse_args()
     os.environ[METHOD_ENV] = args.install_method
+    if args.script:
+        os.environ[SCRIPT_ENV] = args.script
     sys.exit(pytest.main(["-v", "-s", "-p", "no:cacheprovider", __file__]))
