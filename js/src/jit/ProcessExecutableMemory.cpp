@@ -39,6 +39,16 @@
 #  include <valgrind/valgrind.h>
 #endif
 
+#if defined(JS_HW_INDIRECT_TARGETS) && defined(JS_CODEGEN_ARM64) && \
+    !defined(JS_SIMULATOR_ARM64) && defined(XP_LINUX)
+#  define USE_PROT_BTI
+#  include "jit/arm64/Architecture-arm64.h"
+// The sysroot headers may predate PROT_BTI.
+#  ifndef PROT_BTI
+#    define PROT_BTI 0x10
+#  endif
+#endif
+
 using namespace js;
 using namespace js::jit;
 
@@ -506,9 +516,19 @@ static void DeallocateProcessExecutableMemory(void* addr, size_t bytes) {
   MOZ_ASSERT(!result || errno == ENOMEM);
 }
 
+static unsigned ProtExecFlags() {
+#  ifdef USE_PROT_BTI
+  // Map JIT code as BTI guarded if the kernel/CPU supports it.
+  if (ARM64Flags::GetCPUFeatures().Has(vixl::CPUFeatures::kBTI)) {
+    return PROT_EXEC | PROT_BTI;
+  }
+#  endif
+  return PROT_EXEC;
+}
+
 static unsigned ProtectionSettingToFlags(ProtectionSetting protection) {
   if (!JitOptions.writeProtectCode) {
-    return PROT_READ | PROT_WRITE | PROT_EXEC;
+    return PROT_READ | PROT_WRITE | ProtExecFlags();
   }
 #  ifdef MOZ_VALGRIND
   // If we're configured for Valgrind and running on it, use a slacker
@@ -531,7 +551,7 @@ static unsigned ProtectionSettingToFlags(ProtectionSetting protection) {
     case ProtectionSetting::Writable:
       return PROT_READ | PROT_WRITE;
     case ProtectionSetting::Executable:
-      return PROT_READ | PROT_EXEC;
+      return PROT_READ | ProtExecFlags();
   }
   MOZ_CRASH();
 }
