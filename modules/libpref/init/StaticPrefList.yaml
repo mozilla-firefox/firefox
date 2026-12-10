@@ -14324,6 +14324,12 @@
   value: true
   mirror: always
 
+# Enables webrtc-identity support.
+- name: media.peerconnection.identity
+  type: RelaxedAtomicBool
+  value: false
+  mirror: always
+
 - name: media.peerconnection.video.use_rtx
   type: RelaxedAtomicBool
   value: true
