@@ -55,21 +55,6 @@ created under their own account with a chance to review and adjust.
      pref, and flag names) in backticks so they render as code in the filed bug.
    - For a test-failure bug, include a link to the test's dashboard:
      `https://tests.firefox.dev/test.html?test=<path>`.
-   - Link evidence, as Markdown links, so that the reader can easily verify any
-     factual statements:
-     - Code: link the function or variable name to its Searchfox permalink,
-       for example [`SUPPORTED_DEVICES`](<permalink>).
-     - A performance claim: Always support your findings with a profile which
-       shows the relevant thread and time range; use
-       `profiler-cli ... --short-permalink` with a zoom and/or filter.
-       A local profile has to be uploaded first; ask the user before uploading,
-       because the profile becomes public.
-     - A CI job: "...: [job](<push view>), [log](<log view>), [task](<task>)".
-       The job link is the Treeherder push view with the job selected
-       (`selectedTaskRun=<taskId>.<run>`), the log link is
-       `logviewer?repo=<repo>&job_id=<jobId>`, and the task link is
-       `https://firefox-ci-tc.services.mozilla.com/tasks/<taskId>`.
-       Never leave a bare task ID or push number.
 
 4. **Open the prefilled form.** Don't print the draft or ask for approval first: the
    user reviews it in the form, and nothing is filed until they submit it. Printing
