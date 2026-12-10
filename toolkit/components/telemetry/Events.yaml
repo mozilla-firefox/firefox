@@ -879,15 +879,12 @@ intl.ui.browserLanguage:
   action:
     description: >
       User interactions for the browser language within about-preferences in the main pane and in
-      the browser language dialog. Each dialog event (on the dialog object, and the manage and
-      search methods of the main object) has a value which is a monotonically increasing number
-      that links it with other events related to the same dialog instance.
+      the browser language dialog. Each dialog event has a value which is a monotonically
+      increasing number that links it with other events related to the same dialog instance.
     objects:
       - dialog
       - main
     methods:
-      - manage
-      - search
       - add
       - reorder
       - apply
