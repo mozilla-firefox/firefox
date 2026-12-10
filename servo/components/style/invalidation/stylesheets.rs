@@ -25,7 +25,7 @@ use crate::stylesheets::{
 };
 use crate::stylist::CascadeDataDifference;
 use crate::values::specified::position::PositionTryFallbacksItem;
-use selectors::parser::Selector;
+use selectors::parser::{Combinator, Selector};
 
 /// The kind of change that happened for a given rule.
 #[repr(u32)]
@@ -44,13 +44,14 @@ pub enum RuleChangeKind {
     PositionTryDeclarations,
 }
 
-/// Whether we should invalidate just the element, or the whole subtree within
-/// it.
+/// Whether we should invalidate just the element, its pseudo-elements too, or the whole subtree
+/// within it.
 #[derive(Clone, Copy, Debug, Default, Eq, MallocSizeOf, Ord, PartialEq, PartialOrd)]
 enum InvalidationKind {
     #[default]
     None = 0,
     Element,
+    ElementAndPseudos,
     Scope,
 }
 
@@ -65,6 +66,15 @@ impl InvalidationKind {
     #[inline]
     fn is_scope(self) -> bool {
         matches!(self, Self::Scope)
+    }
+
+    fn restyle_hint(self) -> RestyleHint {
+        match self {
+            Self::None => RestyleHint::empty(),
+            // process_invalidations_in_subtree invalidates the pseudo-elements itself.
+            Self::Element | Self::ElementAndPseudos => RestyleHint::RESTYLE_SELF,
+            Self::Scope => RestyleHint::restyle_subtree(),
+        }
     }
 
     #[inline]
@@ -240,12 +250,15 @@ impl StylesheetInvalidationSet {
 
         let quirks_mode = root.as_node().owner_doc().quirks_mode();
         let snapshots = snapshots.map(Snapshots::new);
-        self.process_invalidations_in_subtree(root, snapshots.as_ref(), quirks_mode)
+        self.process_invalidations_in_subtree(root, snapshots.as_ref(), quirks_mode, false)
     }
 
     /// Process style invalidations in a given subtree. This traverses the
     /// subtree looking for elements that match the invalidations in our hash
     /// map members.
+    ///
+    /// `parent_pseudos_invalid` is whether the parent was invalidated along with its
+    /// pseudo-elements.
     ///
     /// Returns whether it invalidated at least one element's style.
     #[allow(unsafe_code)]
@@ -254,6 +267,7 @@ impl StylesheetInvalidationSet {
         element: E,
         snapshots: Option<&Snapshots>,
         quirks_mode: QuirksMode,
+        parent_pseudos_invalid: bool,
     ) -> bool
     where
         E: TElement,
@@ -279,23 +293,17 @@ impl StylesheetInvalidationSet {
         let element_wrapper = snapshots.map(|s| ElementWrapper::new(element, s));
         let snapshot = element_wrapper.as_ref().and_then(|e| e.snapshot());
 
-        match self.invalidation_kind_for(element, snapshot, quirks_mode) {
-            InvalidationKind::None => {},
-            InvalidationKind::Element => {
-                debug!(
-                    "process_invalidations_in_subtree: {:?} matched self",
-                    element
-                );
-                data.hint.insert(RestyleHint::RESTYLE_SELF);
-            },
-            InvalidationKind::Scope => {
-                debug!(
-                    "process_invalidations_in_subtree: {:?} matched subtree",
-                    element
-                );
-                data.hint.insert(RestyleHint::restyle_subtree());
+        let mut kind = self.invalidation_kind_for(element, snapshot, quirks_mode);
+        // Pseudo-elements can have pseudo-elements of their own, like `::before::marker`.
+        if parent_pseudos_invalid && data.styles.primary().is_pseudo_style() {
+            kind |= InvalidationKind::ElementAndPseudos;
+        }
+        if kind != InvalidationKind::None {
+            debug!("process_invalidations_in_subtree: {element:?} matched {kind:?}");
+            data.hint.insert(kind.restyle_hint());
+            if kind.is_scope() {
                 return true;
-            },
+            }
         }
 
         let mut any_children_invalid = false;
@@ -306,8 +314,12 @@ impl StylesheetInvalidationSet {
                 None => continue,
             };
 
-            any_children_invalid |=
-                self.process_invalidations_in_subtree(child, snapshots, quirks_mode);
+            any_children_invalid |= self.process_invalidations_in_subtree(
+                child,
+                snapshots,
+                quirks_mode,
+                kind == InvalidationKind::ElementAndPseudos,
+            );
         }
 
         if any_children_invalid {
@@ -328,7 +340,8 @@ impl StylesheetInvalidationSet {
     ///
     /// If the selector has no ancestor combinator, then we do the same for
     /// the only sequence it has, but record it as an element invalidation
-    /// instead of a subtree invalidation.
+    /// instead of a subtree invalidation. The element that originates a pseudo-element counts as
+    /// the subject, but its invalidation restyles its pseudo-elements too.
     ///
     /// We key each invalidation on its most specific simple selector, see
     /// `SimpleBucketKey::keep_most_specific`. We also prefer subtree invalidations, since
@@ -346,13 +359,14 @@ impl StylesheetInvalidationSet {
         );
 
         let mut element_invalidation = None;
+        let mut element_kind = InvalidationKind::Element;
         let mut subtree_invalidation = None;
-        let mut is_element = true;
+        let mut is_element_or_pseudo = true;
         let mut is_ancestor = false;
         let mut iter = selector.iter();
         loop {
             for key in iter.by_ref().filter_map(SimpleBucketKey::for_component) {
-                if is_element {
+                if is_element_or_pseudo {
                     SimpleBucketKey::keep_most_specific(&mut element_invalidation, key);
                 } else if is_ancestor {
                     SimpleBucketKey::keep_most_specific(&mut subtree_invalidation, key);
@@ -361,7 +375,10 @@ impl StylesheetInvalidationSet {
             let Some(combinator) = iter.next_sequence() else {
                 break;
             };
-            is_element = false;
+            is_element_or_pseudo &= combinator == Combinator::PseudoElement;
+            if is_element_or_pseudo {
+                element_kind = InvalidationKind::ElementAndPseudos;
+            }
             is_ancestor = combinator.is_ancestor();
         }
 
@@ -374,7 +391,7 @@ impl StylesheetInvalidationSet {
 
         if let Some(s) = element_invalidation {
             debug!(" > Found element invalidation: {:?}", s);
-            if self.insert_invalidation(s, InvalidationKind::Element, quirks_mode) {
+            if self.insert_invalidation(s, element_kind, quirks_mode) {
                 return;
             }
         }
