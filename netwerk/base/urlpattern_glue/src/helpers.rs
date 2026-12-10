@@ -154,17 +154,17 @@ pub fn spidermonkey_regexp_parse(pattern: &str, flags: &str) -> Result<SpiderMon
     Ok(SpiderMonkeyRegexp(pattern.to_string(), regexp_wrapper))
 }
 
-pub fn spidermonkey_regexp_matches<'a>(
+pub fn spidermonkey_regexp_matches(
     regexp: &SpiderMonkeyRegexp,
-    text: &'a str,
+    text: &str,
     match_only: bool,
 ) -> Option<Vec<Option<String>>> {
-    let mut regexp_wrapper = regexp.1;
+    let regexp_wrapper = regexp.1;
     let mut match_result = false;
     let mut results: ThinVec<MaybeString> = ThinVec::new();
     let success = unsafe {
         matches_regexp_ffi(
-            &mut regexp_wrapper,
+            &raw const regexp_wrapper,
             text.as_ptr(),
             text.len(),
             match_only,
@@ -195,9 +195,9 @@ pub fn spidermonkey_regexp_matches<'a>(
 // performs the match on the inner matcher of a component with a given input string
 // this function was adapted from
 // https://github.com/denoland/rust-urlpattern/blob/main/src/matcher.rs
-pub fn matcher_matches<'a>(
+pub fn matcher_matches(
     matcher: *mut UrlPatternMatcherPtr,
-    mut input: &'a str,
+    mut input: &str,
     match_only: bool,
 ) -> Option<Vec<Option<String>>> {
     let matcher: &Matcher = unsafe { &*(matcher as *const _ as *const Matcher) };
@@ -422,10 +422,10 @@ impl From<quirks::UrlPatternInit> for UrlPatternInit {
 }
 
 // easily convert from glue::options to crate lib options
-impl Into<urlpattern::UrlPatternOptions> for UrlPatternOptions {
-    fn into(self) -> urlpattern::UrlPatternOptions {
-        urlpattern::UrlPatternOptions {
-            ignore_case: self.ignore_case,
+impl From<UrlPatternOptions> for urlpattern::UrlPatternOptions {
+    fn from(options: UrlPatternOptions) -> Self {
+        Self {
+            ignore_case: options.ignore_case,
             regex_syntax: RegexSyntax::Rust,
         }
     }

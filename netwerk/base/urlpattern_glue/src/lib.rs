@@ -137,8 +137,8 @@ pub unsafe extern "C" fn urlpattern_component_is_regexp_string_empty(
 ) -> bool {
     let component = &*(component_ptr as *const Component);
     match &component.regexp {
-        Ok(regexp) => return regexp.pattern_string() == "^$",
-        Err(_) => return false,
+        Ok(regexp) => regexp.pattern_string() == "^$",
+        Err(_) => false,
     }
 }
 
@@ -234,12 +234,8 @@ pub unsafe extern "C" fn urlpattern_process_match_input_from_string(
             let tuple_soi_and_string = tuple_struct.1;
             let string = match tuple_soi_and_string.0 {
                 quirks::StringOrInit::String(x) => x,
-                _ => {
-                    assert!(
-                        false,
-                        "Pulling init out of StringOrInit shouldn't happen in _from_string"
-                    );
-                    return false;
+                quirks::StringOrInit::Init(_) => {
+                    unreachable!("process_match_input returned Init for a String input")
                 }
             };
             let base = match tuple_soi_and_string.1 {
@@ -291,12 +287,8 @@ pub unsafe extern "C" fn urlpattern_process_match_input_from_init(
         let tuple_soi_and_string = tuple_struct.1;
         let init = match tuple_soi_and_string.0 {
             quirks::StringOrInit::Init(x) => x,
-            _ => {
-                assert!(
-                    false,
-                    "Pulling string out of StringOrInit shouldn't happen in _from_init"
-                );
-                return false;
+            quirks::StringOrInit::String(_) => {
+                unreachable!("process_match_input returned String for an Init input")
             }
         };
 
@@ -315,8 +307,8 @@ pub unsafe extern "C" fn urlpattern_process_match_input_from_init(
             },
         };
         unsafe { *res = tmp };
-        return true;
+        true
     } else {
-        return false;
+        false
     }
 }
