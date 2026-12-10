@@ -42,8 +42,15 @@ class RemoteStreamGetter final : public nsICancelable {
   RequestOrReason GetAsync(nsIStreamListener* aListener, nsIChannel* aChannel,
                            Method aMethod);
 
-  // Handle an input stream being returned from the parent
-  void OnStream(const Maybe<RemoteStreamInfo>& aStreamInfo);
+  // Same as above, but waits for a stream produced in the current process
+  // instead of requesting it from the parent.
+  RequestOrReason GetAsync(nsIStreamListener* aListener, nsIChannel* aChannel,
+                           RemoteStreamPromise* aPromise);
+
+  // Handle an input stream being returned from the parent. aNoStreamResult is
+  // the status the request fails with when aStreamInfo is Nothing().
+  void OnStream(const Maybe<RemoteStreamInfo>& aStreamInfo,
+                nsresult aNoStreamResult = NS_ERROR_FILE_ACCESS_DENIED);
 
   static void CancelRequest(nsIStreamListener* aListener, nsIChannel* aChannel,
                             nsresult aResult);

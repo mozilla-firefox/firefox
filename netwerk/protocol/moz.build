@@ -4,6 +4,7 @@
 
 DIRS += [
     "about",
+    "ai",
     "data",
     "file",
     "http",
