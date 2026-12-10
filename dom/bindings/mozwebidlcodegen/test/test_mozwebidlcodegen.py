@@ -2,7 +2,9 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import gc
 import os
+import pickle
 import shutil
 import sys
 import tempfile
@@ -12,7 +14,11 @@ from unittest import mock
 import mozpack.path as mozpath
 from mozfile import NamedTemporaryFile, json, load_source
 from mozunit import MockedOpen, main
-from mozwebidlcodegen import WebIDLCodegenManager, WebIDLCodegenManagerState
+from mozwebidlcodegen import (
+    WebIDLCodegenManager,
+    WebIDLCodegenManagerState,
+    WebIDLPool,
+)
 
 OUR_DIR = mozpath.abspath(mozpath.dirname(__file__))
 TOPSRCDIR = mozpath.normpath(mozpath.join(OUR_DIR, "..", "..", "..", ".."))
@@ -167,6 +173,15 @@ class TestWebIDLCodegenManager(unittest.TestCase):
         self.assertEqual(len(result.updated), 0)
         futures.ProcessPoolExecutor.assert_not_called()
         futures.ThreadPoolExecutor.assert_not_called()
+
+    def test_pickled_init_disables_gc(self):
+        self.addCleanup(
+            setattr, WebIDLPool, "GeneratorState", WebIDLPool.GeneratorState
+        )
+        self.addCleanup(gc.enable if gc.isenabled() else gc.disable)
+        gc.enable()
+        WebIDLPool._init_pickled(pickle.dumps(None))
+        self.assertFalse(gc.isenabled())
 
     def test_output_file_regenerated(self):
         """If an output file disappears, it is regenerated."""

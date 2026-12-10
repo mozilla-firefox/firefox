@@ -6,6 +6,7 @@
 # the build system.
 
 import errno
+import gc
 import hashlib
 import logging
 import multiprocessing
@@ -93,6 +94,10 @@ class WebIDLPool:
 
     @staticmethod
     def _init_pickled(state):
+        # The calling process runs with garbage collection off (see
+        # mozbuild.action.webidl). A spawned worker starts with it on, and
+        # collecting over the unpickled state costs more than it frees.
+        gc.disable()
         WebIDLPool._init(pickle.loads(state))
 
     @staticmethod
