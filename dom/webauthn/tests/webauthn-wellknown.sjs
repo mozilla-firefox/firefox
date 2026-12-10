@@ -205,6 +205,24 @@ function handleRequest(request, response) {
         })
       );
       break;
+    case "duplicate_labels":
+      // Repeated labels occupy a single labelsSeen slot, so the caller is
+      // still within the limit as the 5th distinct label.
+      response.write(
+        JSON.stringify({
+          origins: [
+            "https://example1.com",
+            "https://www.example1.com",
+            "https://example2.com",
+            "https://sub.example2.com",
+            "https://www.example2.com",
+            "https://example3.com",
+            "https://example4.com",
+            "https://example.com",
+          ],
+        })
+      );
+      break;
     case "mixed_valid_invalid":
       // Invalid URLs are skipped; the valid caller origin is found.
       response.write(
