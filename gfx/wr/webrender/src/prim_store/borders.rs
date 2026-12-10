@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-use api::{ColorF, NormalBorder};
+use api::{ColorF, ExternalImageData, ExternalImageType, ImageBufferKind, NormalBorder};
 use api::units::*;
 use smallvec::SmallVec;
 use crate::border::{NormalBorderSegment, MAX_BORDER_RESOLUTION};
@@ -310,7 +310,19 @@ impl ImageBorderData {
     pub fn update(
         &self,
         frame_state: &mut FrameBuildingState,
-    ) -> (RenderTaskId, DeviceIntSize, bool) {
+    ) -> Option<(RenderTaskId, DeviceIntSize, bool)> {
+        let properties = frame_state.resource_cache.get_image_properties(self.request.key);
+
+        // Image borders only support sources that are sampled as regular 2D
+        // textures.
+        if let Some(ExternalImageData { image_type: ExternalImageType::TextureHandle(kind), .. }) =
+            properties.as_ref().and_then(|properties| properties.external_image)
+        {
+            if kind != ImageBufferKind::Texture2D {
+                return None;
+            }
+        }
+
         let size = frame_state.resource_cache.request_image(
             self.request,
             &mut frame_state.frame_gpu_data.f32,
@@ -320,13 +332,11 @@ impl ImageBorderData {
             RenderTask::new_image(size, self.request, false)
         );
 
-        let is_opaque = frame_state
-            .resource_cache
-            .get_image_properties(self.request.key)
+        let is_opaque = properties
             .map(|properties| properties.descriptor.is_opaque())
             .unwrap_or(true);
 
-        (task_id, size, is_opaque)
+        Some((task_id, size, is_opaque))
     }
 }
 
