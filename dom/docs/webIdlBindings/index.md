@@ -171,8 +171,9 @@ below](#c-reflections-of-webidl-constructs). In addition to those, all [methods 
 allowed to throw](#throws-getterthrows-setterthrows) will get an `ErrorResult&` argument
 appended to their argument list. Non-static methods that use certain
 Web IDL types like `any` or `object` will get a `JSContext*`
-argument prepended to the argument list. Static methods will be passed a
-[`const GlobalObject&`](#globalobject) for the relevant global and
+argument prepended to the argument list.
+Static methods will be passed a [`const GlobalObject&`](#globalobject)
+for the method's global (i.e. the current global object) and
 can get a `JSContext*` by calling `Context()` on it.
 
 The name of the C++ method is simply the name of the Web IDL operation
@@ -250,9 +251,9 @@ whose type is the attribute's type.
 A Web IDL constructor is turned into a static class method named
 `Constructor`. The arguments of this method will be the arguments of
 the Web IDL constructor, with a
-[`const GlobalObject&`](#globalobject) for the relevant global
+[`const GlobalObject&`](#globalobject) for the constructor function's global
 prepended. For the non-worker case, the global is typically the inner
-window for the DOM Window the constructor function is attached to. If a
+window for the DOM Window to which the constructor function belongs. If a
 `JSContext*` is also needed due to some of the argument types, it will
 come after the global. The return value of the constructor for
 `MyInterface` is exactly the same as that of a method returning an
