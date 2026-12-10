@@ -9,6 +9,7 @@
 #include "mozilla/ContentPrincipal.h"
 #include "mozilla/NullPrincipal.h"
 #include "mozilla/ipc/IPCStreamUtils.h"
+#include "mozilla/net/AIProtocolHandler.h"
 #include "mozilla/net/CookieServiceParent.h"
 #include "mozilla/net/ExtensionProtocolHandler.h"
 #include "mozilla/net/HttpChannelParent.h"
@@ -782,6 +783,44 @@ mozilla::ipc::IPCResult NeckoParent::RecvGetMozNewTabWallpaperStream(
         (void)NS_WARN_IF(NS_FAILED(aRv));
         aResolver(Nothing());
       });
+
+  return IPC_OK();
+}
+
+mozilla::ipc::IPCResult NeckoParent::RecvGetAIStream(
+    nsIURI* aURI, const LoadInfoArgs& aLoadInfoArgs,
+    GetAIStreamResolver&& aResolver) {
+  if (!aURI || !aURI->SchemeIs("ai")) {
+    return IPC_FAIL(this, "Malformed ai: request");
+  }
+
+  ContentParent* contentParent = ContentParent::Cast(Manager());
+
+  nsCOMPtr<nsILoadInfo> loadInfo;
+  nsresult rv = mozilla::ipc::LoadInfoArgsToLoadInfo(
+      aLoadInfoArgs, contentParent->GetRemoteType(), getter_AddRefs(loadInfo));
+  if (NS_FAILED(rv)) {
+    return IPC_FAIL(this, "ai: request must include loadInfo");
+  }
+
+  // A process that is not allowed to read the URI is not necessarily
+  // compromised: a window can have Fission disabled even when it is enabled
+  // globally. The request is refused without terminating the sender.
+  if (!AIProtocolHandler::CanBeLoadedBy(aURI, contentParent, loadInfo)) {
+    aResolver(Nothing());
+    return IPC_OK();
+  }
+
+  AIProtocolHandler::NewStream(aURI, loadInfo)
+      ->Then(
+          GetCurrentSerialEventTarget(), __func__,
+          [aResolver](const RemoteStreamInfo& aInfo) {
+            aResolver(Some(aInfo));
+          },
+          [aResolver](nsresult aRv) {
+            (void)NS_WARN_IF(NS_FAILED(aRv));
+            aResolver(Nothing());
+          });
 
   return IPC_OK();
 }

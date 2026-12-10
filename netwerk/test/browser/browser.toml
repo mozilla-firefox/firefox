@@ -145,6 +145,8 @@ support-files = ["early_hint_preload_test_helper.sys.mjs",]
 
 ["browser_accept_language_override.js"]
 
+["browser_ai_protocol.js"]
+
 ["browser_akamai_waf_telemetry.js"]
 support-files = ["!/netwerk/test/unit/http2-ca.pem"] # for node server
 
