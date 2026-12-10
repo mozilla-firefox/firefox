@@ -576,6 +576,10 @@ static Maybe<nsRect> ComputeTheIntersection(
     MOZ_ASSERT(aRoot->PresContext()->IsRootContentDocumentInProcess() &&
                !aRoot->PresContext()->IsRootContentDocumentCrossProcess());
 
+    if (aRemoteDocumentVisibleRect->IsEmpty()) {
+      return Nothing();
+    }
+
     intersectionRect = intersectionRectRelativeToRoot.EdgeInclusiveIntersection(
         *aRemoteDocumentVisibleRect);
   } else if (aTarget->HasAnyStateBits(NS_FRAME_IN_POPUP)) {
@@ -669,7 +673,14 @@ static Maybe<OopIframeMetrics> GetOopIframeMetrics(
   Maybe<LayoutDeviceRect> remoteDocumentVisibleRect =
       browserChild->GetTopLevelViewportVisibleRectInSelfCoords();
   if (!remoteDocumentVisibleRect) {
-    return Some(OopIframeMetrics{});
+    // Without the transform from the parent we know nothing yet. With it, no
+    // visible rect means that nothing of this document is visible: keep the
+    // root so the target is still measured, with an empty visible rect.
+    if (!browserChild->GetTopLevelViewportVisibleRectInBrowserCoords()) {
+      return Some(OopIframeMetrics{});
+    }
+    return Some(
+        OopIframeMetrics{inProcessRootFrame, inProcessRootRect, nsRect()});
   }
 
   return Some(OopIframeMetrics{
