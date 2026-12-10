@@ -11620,6 +11620,10 @@ class TabProgressListener {
           }
         }
 
+        if (!isReload) {
+          this._tab.description = undefined;
+        }
+
         // Note that we're not updating for same-document loads, despite
         // the `title` argument to `history.pushState/replaceState`. For
         // context, see https://bugzilla.mozilla.org/show_bug.cgi?id=585653

@@ -55,3 +55,29 @@ add_task(async function multiple_tabs() {
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
   await PlacesUtils.history.clear();
 });
+
+/**
+ * Tests that a tab keeps its description on reload and drops it when it
+ * navigates to another page.
+ */
+add_task(async function description_on_reload_and_navigation() {
+  const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PATH);
+  await TestUtils.waitForCondition(
+    () => tab.description == "og:description",
+    "Waiting for the tab's description"
+  );
+
+  tab.linkedBrowser.reload();
+  await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
+  is(tab.description, "og:description", "A reload keeps the description");
+
+  BrowserTestUtils.startLoadingURIString(
+    tab.linkedBrowser,
+    "https://example.com/"
+  );
+  await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
+  is(tab.description, undefined, "The description was cleared");
+
+  BrowserTestUtils.removeTab(tab);
+  await PlacesUtils.history.clear();
+});
