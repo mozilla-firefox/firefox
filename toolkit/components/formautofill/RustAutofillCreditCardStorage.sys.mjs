@@ -62,6 +62,7 @@ const logger = console.createInstance({
 const JS_TO_RUST_STRING_FIELD = {
   "cc-name": "ccName",
   "cc-type": "ccType",
+  "cc-label": "ccLabel",
 };
 
 // Split from the strings above only because these columns are i64: an empty
@@ -90,7 +91,7 @@ const VALID_FIELDS = [
 ];
 
 const storedFields = new Set([
-  ...VALID_FIELDS.filter(field => field != "cc-csc"),
+  ...VALID_FIELDS.filter(field => field != "cc-csc" && field != "cc-label"),
   ...INTERNAL_FIELDS,
 ]);
 
@@ -114,7 +115,8 @@ const storedFields = new Set([
  * The name components and cc-exp are excluded for that reason.
  *
  * cc-csc is excluded too: the copy out of this store leaves it behind -- see
- * _recordForMigrationExport.
+ * _recordForMigrationExport. So is cc-label, which the JSON store keeps only
+ * as an unknown field.
  *
  * cc-number is included, but compared by its cleartext rather than its mask
  * -- see AutofillStorageMigrator.#verify.
@@ -235,7 +237,7 @@ function creditCardToJsRecord(creditCard) {
 
   for (const [jsKey, rustKey] of Object.entries(JS_TO_RUST_STRING_FIELD)) {
     const value = creditCard[rustKey];
-    if (value !== undefined && value !== "") {
+    if (value != null && value !== "") {
       record[jsKey] = value;
     }
   }
@@ -480,7 +482,8 @@ export class RustAutofillCreditCardsAdapter extends RustAutofillAdapterBase {
    * CreditCardsBase.getMatchRecords.
    *
    * The secrets are compared in the clear: the stored record does not hold
-   * them.
+   * them. The label is not compared: it names the card for the user and is
+   * no part of the card, so the same card under another label still matches.
    *
    * @param {object} record A normalised credit card record.
    * @yields {object} Each stored record the given one is a subset of.
@@ -490,11 +493,13 @@ export class RustAutofillCreditCardsAdapter extends RustAutofillAdapterBase {
     for await (const { candidate, secrets } of this.#duplicates(record)) {
       const stored = this._recordFromRust(candidate);
       if (
-        this._validFields.every(field =>
-          agrees(
-            field,
-            SECRET_FIELDS.has(field) ? secrets[field] : stored[field]
-          )
+        this._validFields.every(
+          field =>
+            field == "cc-label" ||
+            agrees(
+              field,
+              SECRET_FIELDS.has(field) ? secrets[field] : stored[field]
+            )
         )
       ) {
         yield stored;

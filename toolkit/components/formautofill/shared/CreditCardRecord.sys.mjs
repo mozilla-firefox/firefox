@@ -125,6 +125,7 @@ export class CreditCardRecord {
     this.#normalizeCCExpirationDateFields(creditCard);
     this.#normalizeCCTypeFields(creditCard);
     this.#normalizeCCSecurityCodeFields(creditCard);
+    this.#normalizeCCLabelFields(creditCard);
   }
 
   static #normalizeCCNameFields(creditCard) {
@@ -183,6 +184,12 @@ export class CreditCardRecord {
       creditCard["cc-csc"] = securityCode;
     } else {
       delete creditCard["cc-csc"];
+    }
+  }
+
+  static #normalizeCCLabelFields(creditCard) {
+    if (creditCard["cc-label"]) {
+      creditCard["cc-label"] = String(creditCard["cc-label"]).trim();
     }
   }
 }

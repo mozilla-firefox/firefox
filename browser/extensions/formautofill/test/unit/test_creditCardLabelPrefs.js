@@ -55,6 +55,29 @@ add_task(function test_prefValues() {
   );
 });
 
+add_task(function test_availabilityNeedsTheRustStore() {
+  const RUST_ACTIVE_PREF =
+    "extensions.formautofill.creditCards.storage.rust.active";
+  registerCleanupFunction(() => {
+    Services.prefs.clearUserPref(RUST_ACTIVE_PREF);
+    Services.prefs.clearUserPref(LABEL_PREF);
+  });
+
+  for (let enabled of [true, false]) {
+    for (let rustActive of [true, false]) {
+      Services.prefs.setBoolPref(LABEL_PREF, enabled);
+      Services.prefs.setBoolPref(RUST_ACTIVE_PREF, rustActive);
+      Assert.equal(
+        FormAutofill.isCreditCardLabelAvailable,
+        enabled && rustActive,
+        `Availability with the pref ${enabled} and the Rust store ${rustActive}`
+      );
+    }
+  }
+  Services.prefs.clearUserPref(RUST_ACTIVE_PREF);
+  Services.prefs.clearUserPref(LABEL_PREF);
+});
+
 add_task(async function test_nimbusEnrollment() {
   for (let isRollout of [true, false]) {
     const cleanup = await NimbusTestUtils.enrollWithFeatureConfig(
