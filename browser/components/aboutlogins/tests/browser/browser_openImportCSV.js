@@ -42,13 +42,13 @@ class CsvImportHelper {
   /**
    * Clicks the 3 dot menu and then "Import from a file..." and then it serves a CSV file.
    * It also does the needed assertions and telemetry validations.
-   * If you await for it to return, it will have processed the CSV file already.
+   * If you await for it to return, the import result will have reached the page.
    *
    * @param {browser} browser
    *        The browser object.
    * @param {string[]} linesInFile
    *        An array of strings to be used to generate the CSV file. Each string is a line.
-   * @returns {Promise} A promise that is resolved when the picker selects the file.
+   * @returns {Promise} A promise that is resolved when the import result has reached the page.
    */
   static async clickImportFromCsvMenu(browser, linesInFile) {
     MockFilePicker.init();
@@ -71,6 +71,15 @@ class CsvImportHelper {
       return menuButton.shadowRoot.querySelector(".menuitem-import-file");
     }
 
+    // The event doesn't bubble, so it only reaches the browser in the capture phase.
+    let importResultReceived = BrowserTestUtils.waitForContentEvent(
+      browser,
+      "AboutLoginsChromeToContent",
+      true,
+      event =>
+        event.detail.messageType == "ImportPasswordsDialog" ||
+        event.detail.messageType == "ImportPasswordsErrorDialog"
+    );
     BrowserTestUtils.synthesizeMouseAtCenter(getImportMenuItem, {}, browser);
 
     async function waitForFilePicker() {
@@ -88,6 +97,8 @@ class CsvImportHelper {
     }
 
     await waitForFilePicker();
+    info("Waiting for the import result");
+    await importResultReceived;
   }
 
   /**
@@ -159,23 +170,6 @@ class CsvImportHelper {
         l10nDescription,
       };
     });
-  }
-
-  /**
-   * An utility method to wait until CSV import is complete.
-   *
-   * @returns {Promise} A promise that gets resolved when the import is complete.
-   */
-  static async waitForImportToComplete() {
-    info("Waiting for the import to complete");
-    TestUtils.waitForCondition(() => {
-      return (
-        Glean.pwmgr.mgmtMenuItemUsedImportCsvComplete.testGetValue()?.length ==
-        1
-      );
-    }, "Waiting for the import to complete.");
-    // TODO: We have to sleep a bit here or the next open of the import menu fails for some reason.
-    await new Promise(resolve => setTimeout(resolve, 100)); // eslint-disable-line mozilla/no-arbitrary-setTimeout
   }
 
   /**
@@ -261,7 +255,6 @@ add_task(async function test_open_import_one_item_from_csv() {
         "url,username,password,httpRealm,formActionOrigin,guid,timeCreated,timeLastUsed,timePasswordChanged",
         `https://example.com,joe${random}@example.com,qwerty,My realm,,{${random}-e194-4279-ae1b-d7d281bb46f0},1589617814635,1589710449871,1589617846802`,
       ]);
-      await CsvImportHelper.waitForImportToComplete();
 
       let summary =
         await CsvImportHelper.getCsvImportSuccessDialogData(browser);
@@ -293,14 +286,12 @@ add_task(async function test_open_import_all_four_categories() {
       ];
 
       await CsvImportHelper.clickImportFromCsvMenu(browser, initialCsvData);
-      await CsvImportHelper.waitForImportToComplete();
       await BrowserTestUtils.synthesizeMouseAtCenter(
         "dismiss-button",
         {},
         browser
       );
       await CsvImportHelper.clickImportFromCsvMenu(browser, updatedCsvData);
-      await CsvImportHelper.waitForImportToComplete();
 
       let summary =
         await CsvImportHelper.getCsvImportSuccessDialogData(browser);
@@ -338,14 +329,12 @@ add_task(async function test_open_import_all_four_detailed_report() {
       ];
 
       await CsvImportHelper.clickImportFromCsvMenu(browser, initialCsvData);
-      await CsvImportHelper.waitForImportToComplete();
       await BrowserTestUtils.synthesizeMouseAtCenter(
         "dismiss-button",
         {},
         browser
       );
       await CsvImportHelper.clickImportFromCsvMenu(browser, updatedCsvData);
-      await CsvImportHelper.waitForImportToComplete();
       const reportTab = await CsvImportHelper.clickDetailedReport(browser);
       const report = await CsvImportHelper.getDetailedReportData();
       BrowserTestUtils.removeTab(reportTab);
