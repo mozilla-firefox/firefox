@@ -9607,6 +9607,22 @@ already_AddRefed<Element> Document::CreateElementNS(
   return element.forget();
 }
 
+nsINode* Document::CreateElementAndAppendChildAt(
+    nsINode& aParentNode, const nsAString& aTagName,
+    const ElementCreationOptionsOrString& aOptions, ErrorResult& aRv) {
+  if (aParentNode.OwnerDoc() != this) {
+    aRv.Throw(NS_ERROR_INVALID_ARG);
+    return nullptr;
+  }
+
+  RefPtr<Element> element = CreateElement(aTagName, aOptions, aRv);
+  if (aRv.Failed()) {
+    return nullptr;
+  }
+
+  return aParentNode.AppendChild(*element, aRv);
+}
+
 already_AddRefed<Element> Document::CreateXULElement(
     const nsAString& aTagName, const ElementCreationOptionsOrString& aOptions,
     ErrorResult& aRv) {
