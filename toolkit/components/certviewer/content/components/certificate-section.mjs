@@ -28,7 +28,6 @@ class CertificateSection extends HTMLElement {
     this.shadowRoot.appendChild(this.certificateTabsSection.tabsElement);
     this.infoGroupsContainers = new InfoGroupContainer();
 
-    this.ready = Promise.resolve();
     this.render();
   }
 
