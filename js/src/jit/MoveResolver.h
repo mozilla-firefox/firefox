@@ -46,6 +46,9 @@ class MoveOperand {
 
   static_assert(std::max(Registers::Total, FloatRegisters::Total) <= UINT8_MAX,
                 "Any register code must fit in code_");
+#ifdef JS_HAS_HIDDEN_SP
+  static_assert(HiddenSPEncoding <= UINT8_MAX, "HiddenSP must fit in code_");
+#endif
 
  public:
   MoveOperand() = delete;
@@ -96,9 +99,13 @@ class MoveOperand {
     MOZ_ASSERT(isFloatReg());
     return FloatRegister::FromCode(code_);
   }
-  Register base() const {
+  RegisterOrSP base() const {
     MOZ_ASSERT(isMemoryOrEffectiveAddress());
+#ifdef JS_HAS_HIDDEN_SP
+    return RegisterOrSP(code_);
+#else
     return Register::FromCode(code_);
+#endif
   }
   int32_t disp() const {
     MOZ_ASSERT(isMemoryOrEffectiveAddress());

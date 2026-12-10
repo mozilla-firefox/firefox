@@ -32,13 +32,11 @@ MoveOperand::MoveOperand(MacroAssembler& masm, const ABIArg& arg) : disp_(0) {
       break;
     case ABIArg::Stack:
       kind_ = Kind::Memory;
-      if (IsHiddenSP(masm.getStackPointer())) {
-        MOZ_CRASH(
-            "Hidden SP cannot be represented as register code on this "
-            "platform");
-      } else {
-        code_ = AsRegister(masm.getStackPointer()).code();
-      }
+#ifdef JS_HAS_HIDDEN_SP
+      code_ = masm.getStackPointer().code;
+#else
+      code_ = masm.getStackPointer().code();
+#endif
       disp_ = arg.offsetFromArgBase();
       break;
     case ABIArg::Uninitialized:
