@@ -220,6 +220,12 @@ run-if = [
   "os == 'mac'", # Cocoa widget test
 ]
 
+["test_native_menu_closed.xhtml"]
+run-if = [
+  "os == 'mac'", # Cocoa widget test
+]
+support-files = ["window_native_menu_closed.xhtml"]
+
 ["test_native_menus.xhtml"]
 run-if = [
   "os == 'mac'", # Cocoa widget test

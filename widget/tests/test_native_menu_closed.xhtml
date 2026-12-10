@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="chrome://global/skin" type="text/css"?>
+<?xml-stylesheet href="chrome://mochikit/content/tests/SimpleTest/test.css"
+                 type="text/css"?>
+
+<window title="Native menu closed state test" onload="runTests()"
+  xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul">
+
+<script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"/>
+
+<command id="cmd_OpenModal" oncommand="openModal()"/>
+
+<popupset>
+  <menupopup id="rootMenupopup">
+    <menuitem label="Open modal" command="cmd_OpenModal"/>
+  </menupopup>
+</popupset>
+
+<script>
+<![CDATA[
+SimpleTest.waitForExplicitFinish();
+
+function openModal() {
+  const chromeWindow = window.browsingContext.topChromeWindow;
+
+  chromeWindow.openDialog(
+    "window_native_menu_closed.xhtml",
+    null,
+    "modal,centerscreen,titlebar"
+  );
+}
+
+async function runTests() {
+  const popup = document.getElementById("rootMenupopup");
+  const item = popup.firstElementChild;
+
+  const shown = new Promise(resolve => {
+    popup.addEventListener("popupshown", resolve, { once: true });
+  });
+
+  popup.openPopupAtScreen(100, 100, true);
+  await shown;
+
+  const hidden = new Promise(resolve => {
+    popup.addEventListener("popuphidden", resolve, { once: true });
+  });
+
+  popup.activateItem(item);
+
+  await hidden;
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  is(popup.state, "closed", "The original popup is closed");
+
+  SimpleTest.finish();
+}
+]]>
+</script>
+
+</window>
