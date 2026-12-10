@@ -931,7 +931,15 @@ void WebGLTexture::TexParameter(TexTarget texTarget, GLenum pname,
   bool paramBadValue = false;
 
   switch (pname) {
-    case LOCAL_GL_TEXTURE_BASE_LEVEL:
+    case LOCAL_GL_TEXTURE_BASE_LEVEL: {
+      if (mContext->gl->Renderer() == gl::GLRenderer::GalliumLlvmpipe ||
+          mContext->gl->Renderer() == gl::GLRenderer::GalliumSoftpipe) {
+        paramBadValue |= param.i > 0;
+      }
+
+      paramBadValue |= (param.i < 0);
+    } break;
+
     case LOCAL_GL_TEXTURE_MAX_LEVEL:
       paramBadValue = (param.i < 0);
       break;
