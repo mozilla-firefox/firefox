@@ -19,8 +19,8 @@
   --smartbar-max-visible-rows: 9;
   --smartbar-max-width: calc(var(--size-item-xlarge) * 12);
   --smartbar-outline: var(--smartbar-outline-width) solid var(--smartbar-outline-color);
-  --smartbar-outline-color: light-dark(var(--color-violet-30), var(--color-violet-50));
-  --smartbar-outline-width: var(--focus-outline-width);
+  --smartbar-outline-color: var(--toolbar-field-border-color-focus);
+  --smartbar-outline-width: var(--urlbar-input-container-border-width-open);
   --smartbar-cta-icon-fill: var(--icon-color);
   --smartbar-scroll-mask-height: calc(var(--urlbarview-row-min-height) * 1.5);
   @media not (prefers-contrast) {
@@ -29,12 +29,6 @@
 
   @media not (prefers-contrast) {
     --toolbar-field-border-color: transparent;
-  }
-
-  /* Match the address bar's focus border. */
-  @media -moz-pref("browser.nova.enabled") {
-    --smartbar-outline-color: var(--toolbar-field-border-color-focus);
-    --smartbar-outline-width: var(--urlbar-input-container-border-width-open);
   }
 
   @media (prefers-contrast) {
@@ -53,14 +47,20 @@
   --urlbarview-small-font-size: var(--font-size-small);
 
   @media not (prefers-contrast) {
-    --urlbarview-background-color-hover: light-dark(var(--color-violet-0), var(--button-background-color-hover));
-    --urlbarview-background-color-selected: light-dark(var(--color-violet-10), var(--button-background-color-active));
     --urlbarview-text-color-selected: var(--toolbar-field-focus-color);
+    --urlbarview-background-color-hover: light-dark(
+      color-mix(in srgb, var(--color-violet-desaturated-40) 25%, transparent),
+      color-mix(in srgb, var(--color-violet-30) 20%, transparent)
+    );
+    --urlbarview-background-color-selected: light-dark(
+      color-mix(in srgb, var(--color-violet-desaturated-40) 38%, transparent),
+      color-mix(in srgb, var(--color-violet-30) 40%, transparent)
+    );
   }
 
   @media not (forced-colors) {
     --urlbarview-text-color-secondary: light-dark(color-mix(in srgb, var(--color-gray-100) 69%, transparent), var(--color-violet-desaturated-20));
-    --link-color: light-dark(var(--color-violet-70), var(--color-violet-30));
+    --link-color: var(--color-accent-primary);
     --urlbar-background-border-focused: var(--smartbar-border-style-gradient) transparent;
     --urlbar-background-outline-focused: var(--smartbar-outline);
 
@@ -144,8 +144,11 @@
   }
 
   > .urlbarView {
+    /* The view's max-height budgets the padding, so keep it inside the box. */
+    box-sizing: border-box;
     overflow-y: auto;
     margin: 0;
+    padding: calc(var(--space-medium) - var(--urlbarview-row-gutter)) var(--space-large);
     width: 100%;
     /*
      * Show a maximum of `--smartbar-max-visible-rows` non-rich results before
@@ -186,6 +189,14 @@
       &:not([has-overflow]) {
         mask-image: none;
       }
+    }
+  }
+
+  .urlbarView-row {
+    cursor: pointer;
+
+    &:before {
+      cursor: none;
     }
   }
 
@@ -233,13 +244,7 @@
 
 /* Background: border, glow */
 .smartbar > .urlbar-background {
-  border-radius: var(--border-radius-large);
-
-  /* TODO: Bug 2033070 -  Nova tokens were implemented as the default value for the custom properties, and the fallbacks (and lint exceptions) will need to be removed after launch */
-  @media -moz-pref("browser.nova.enabled") {
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    border-radius: 24px;
-  }
+  border-radius: var(--border-radius-xlarge);
 
   @media not (forced-colors) {
     background-color: var(--smartbar-inactive-background-color);
@@ -328,14 +333,6 @@
   display: none;
 }
 
-/* Results */
-@media not -moz-pref("browser.nova.enabled") {
-  .smartbar .urlbarView-results {
-    padding-block: var(--space-medium);
-    padding-inline: var(--space-large);
-  }
-}
-
 /* Button container */
 .smartbar-button-container {
   padding: var(--space-xsmall) var(--space-large) var(--space-large);
@@ -357,37 +354,4 @@
 /* Context chips */
 .smartbar-context-chips-header {
   position: relative;
-}
-
-@media -moz-pref("browser.nova.enabled") {
-  .smartbar {
-    @media not (prefers-contrast) {
-      --urlbarview-background-color-hover: light-dark(
-        color-mix(in srgb, var(--color-violet-desaturated-40) 25%, transparent),
-        color-mix(in srgb, var(--color-violet-30) 20%, transparent)
-      );
-      --urlbarview-background-color-selected: light-dark(
-        color-mix(in srgb, var(--color-violet-desaturated-40) 38%, transparent),
-        color-mix(in srgb, var(--color-violet-30) 40%, transparent)
-      );
-    }
-
-    @media not (forced-colors) {
-      --link-color: var(--color-accent-primary);
-    }
-  }
-
-  .smartbar > .urlbarView {
-    /* The view's max-height budgets the padding, so keep it inside the box. */
-    box-sizing: border-box;
-    padding: calc(var(--space-medium) - var(--urlbarview-row-gutter)) var(--space-large);
-  }
-
-  .urlbarView-row {
-    cursor: pointer;
-
-    &:before {
-      cursor: none;
-    }
-  }
 }
