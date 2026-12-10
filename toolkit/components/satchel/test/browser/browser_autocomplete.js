@@ -410,10 +410,6 @@ add_task(async function test_can_search_escape_marker() {
 });
 
 add_task(async function test_smart_form_fill_with_form_history_results() {
-  const source = {
-    label: "Source tab",
-    favicon: "page-icon:https://example.com/",
-  };
   const item = {
     style: "smartFormFill",
     value: "",
@@ -421,7 +417,6 @@ add_task(async function test_smart_form_fill_with_form_history_results() {
     label: "Smart Form Fill",
     comment: JSON.stringify({
       type: "smartFormFill",
-      sources: [source],
       sourcesLabel: "Sources:",
       ariaLabel: "Smart Form Fill",
       loading: false,
