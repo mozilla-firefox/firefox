@@ -15,9 +15,6 @@ support-files = [
 ["test_empty_session_write.js"]
 
 ["test_encryption.js"]
-skip-if = [
-  "condprof",
-]
 
 ["test_encryption_pref_locked.js"]
 
