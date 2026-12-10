@@ -48,3 +48,42 @@ struct Template {
   template<class U>
   Template(float); // expected-error {{bad implicit conversion constructor for 'Template'}} expected-note {{consider adding the explicit keyword to the constructor}}
 };
+
+#line 1 "/gecko-clang-plugin-missing-source/fmt/header.h"
+struct ThirdPartyCtor {
+  ThirdPartyCtor(int);
+};
+
+#line 1 "/gecko-clang-plugin-missing-source/first-party/header.h"
+struct FirstPartyCtor {
+  FirstPartyCtor(int); // expected-error {{bad implicit conversion constructor for 'FirstPartyCtor'}} expected-note {{consider adding the explicit keyword to the constructor}}
+};
+
+#line 1 "/gecko-clang-plugin-missing-source/fmt/../first-party/header.h"
+struct NormalizedFirstPartyCtor {
+  NormalizedFirstPartyCtor(int); // expected-error {{bad implicit conversion constructor for 'NormalizedFirstPartyCtor'}} expected-note {{consider adding the explicit keyword to the constructor}}
+};
+
+#line 1 "/gecko-clang-plugin-missing-source/fmt/includer.cpp"
+#define RELATIVE_LINE_MARKER_NAME "relative-line-marker.h"
+#define RELATIVE_LINE_MARKER_IN_THIRD_PARTY 1
+#define RELATIVE_LINE_MARKER_CTOR RelativeThirdPartyCtor
+#include "RelativeLineMarker.h"
+
+#line 1 "/gecko-clang-plugin-missing-source/first-party/includer.cpp"
+#define RELATIVE_LINE_MARKER_NAME "relative-line-marker.h"
+#define RELATIVE_LINE_MARKER_IN_THIRD_PARTY 0
+#define RELATIVE_LINE_MARKER_CTOR RelativeFirstPartyCtor
+#include "RelativeLineMarker.h"
+
+#line 1 "gecko-clang-plugin-missing-source/fmt/relative-includer.cpp"
+#define RELATIVE_LINE_MARKER_NAME "relative-line-marker.h"
+#define RELATIVE_LINE_MARKER_IN_THIRD_PARTY 1
+#define RELATIVE_LINE_MARKER_CTOR RelativeIncluderThirdPartyCtor
+#include "RelativeLineMarker.h"
+
+#line 1 "gecko-clang-plugin-missing-source/fmt/sub/relative-includer.cpp"
+#define RELATIVE_LINE_MARKER_NAME "gecko-clang-plugin-missing-source/fmt/sub/../../first-party/header.h"
+#define RELATIVE_LINE_MARKER_IN_THIRD_PARTY 0
+#define RELATIVE_LINE_MARKER_CTOR RelativeDirectoryFirstPartyCtor
+#include "RelativeLineMarker.h"

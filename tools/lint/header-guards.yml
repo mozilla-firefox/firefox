@@ -6,6 +6,7 @@ header-guards:
   include: ['.']
   exclude:
     - build/clang-plugin/tests/NonParameterTestCases.h
+    - build/clang-plugin/tests/RelativeLineMarker.h
     - config/external/nspr/_pl_bld.h
     - config/external/nspr/_pr_bld.h
     - config/gcc_hidden.h
