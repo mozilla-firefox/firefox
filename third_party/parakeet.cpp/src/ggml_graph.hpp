@@ -51,4 +51,16 @@ Backend& global_backend();
 // handler and aborts. A later global_backend() call recreates it.
 void shutdown_backend();
 
+// Keeps the process-global backend alive. Hold one for as long as an object
+// that uses the backend exists, including while it loads: destroying the last
+// one frees the backend, so its device buffers are gone before the GPU
+// backend's own static state is destroyed at exit.
+class BackendUse {
+public:
+    BackendUse();
+    ~BackendUse();
+    BackendUse(const BackendUse&) = delete;
+    BackendUse& operator=(const BackendUse&) = delete;
+};
+
 } // namespace pk

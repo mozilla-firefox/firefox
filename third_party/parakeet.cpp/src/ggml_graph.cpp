@@ -33,6 +33,8 @@ int g_backend_threads = 0;
 // worker threads), so this lock is uncontended; it only guards against a caller
 // that drives transcribe() concurrently from multiple threads.
 std::mutex g_backend_mutex;
+// Live BackendUse objects. Requires g_backend_mutex.
+int g_backend_uses = 0;
 } // namespace
 
 // Default ggml compute-thread count when --threads is unset. On this class of
@@ -84,6 +86,19 @@ void shutdown_backend() {
     std::lock_guard<std::mutex> lock(g_backend_mutex);
     g_backend.reset();
     g_backend_threads = 0;
+}
+
+BackendUse::BackendUse() {
+    std::lock_guard<std::mutex> lock(g_backend_mutex);
+    ++g_backend_uses;
+}
+
+BackendUse::~BackendUse() {
+    std::lock_guard<std::mutex> lock(g_backend_mutex);
+    if (--g_backend_uses == 0) {
+        g_backend.reset();
+        g_backend_threads = 0;
+    }
 }
 
 bool run_graph(size_t /*mem_bytes*/, int n_threads,
