@@ -365,11 +365,6 @@ add_task(async function testNovaEnrolled() {
     info(
       `Testing HNT nova restore with enrolledInRestore=${enrolledInRestore} restoreActive=${restoreActive}`
     );
-    const cleanupPref = setupPref(
-      HNT_NOVA_PREF,
-      null,
-      enrolledInRestore && restoreActive
-    );
     const { manager, cleanup } = await setupTest({
       populateStore: store => {
         // The user will not still be enrolled in the original rollout.
@@ -417,69 +412,13 @@ add_task(async function testNovaEnrolled() {
       Assert.equal(typeof enrollment, "undefined", "Enrollment does not exist");
     }
 
-    Assert.equal(PrefUtils.getPref(HNT_NOVA_PREF, { branch: "default" }), true);
-    Assert.ok(!Services.prefs.prefHasUserValue(HNT_NOVA_PREF));
-
     await cleanup();
-    cleanupPref();
   }
 
   await doTest(false);
   for (const restoreActive of [true, false]) {
     await doTest(true, restoreActive);
   }
-});
-
-add_task(async function testNovaEnrolledAfterMigration() {
-  info(
-    `Testing enrolling in the HNT nova mitigation after the migration has run`
-  );
-
-  const { manager, cleanup } = await setupTest({
-    secureExperiments: [HNT_NOVA_RESTORE_RECIPE],
-    populateStore: store => {
-      NimbusTestUtils.addEnrollmentForRecipe(
-        NimbusTestUtils.factories.recipe.withFeatureConfig(
-          HNT_NOVA_PREF,
-          { featureId: "no-feature-firefox-desktop" },
-          { isRollout: true }
-        ),
-        {
-          store,
-          active: false,
-        }
-      );
-    },
-  });
-
-  const enrollment = manager.store.get(HNT_NOVA_RESTORE_SLUG);
-  Assert.ok(!!enrollment, "enrollment exists");
-  Assert.ok(enrollment.active, "enrollment is active");
-  Assert.equal(
-    enrollment.prefFlips.originalValues[HNT_NOVA_PREF],
-    null,
-    "Correctly determined original value"
-  );
-
-  Assert.equal(
-    PrefUtils.getPref(HNT_NOVA_PREF),
-    true,
-    "pref true while enrolled"
-  );
-  Assert.ok(
-    !Services.prefs.prefHasUserValue(HNT_NOVA_PREF),
-    "pref has no user branch value"
-  );
-
-  manager.unenroll(HNT_NOVA_RESTORE_SLUG, "test");
-
-  Assert.equal(
-    PrefUtils.getPref(HNT_NOVA_PREF),
-    true,
-    "pref still true after unenrollment"
-  );
-
-  await cleanup();
 });
 
 /*

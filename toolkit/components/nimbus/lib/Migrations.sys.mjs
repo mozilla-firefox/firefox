@@ -399,24 +399,13 @@ function migrateRestorePrefFlipsBug2054546(migration) {
   }
 
   {
-    const originalEnrollment = experimentManager.store.get(
-      "hnt-nova-pref-flip-rollout-content-market-widget-exp-cohort"
+    // browser.newtabpage.activity-stream.nova.enabled was removed in Firefox
+    // 164, so there is no longer a pref to restore.
+    const fixupEnrollment = lazy.ExperimentAPI.manager.store.get(
+      "hnt-nova-pref-flip-restore"
     );
-    if (originalEnrollment) {
-      if (originalEnrollment.active) {
-        unenrollForMigration(originalEnrollment);
-      }
-
-      const fixupEnrollment = lazy.ExperimentAPI.manager.store.get(
-        "hnt-nova-pref-flip-restore"
-      );
-      if (fixupEnrollment?.active) {
-        unenrollForMigration(fixupEnrollment);
-      }
-
-      Services.prefs.clearUserPref(
-        "browser.newtabpage.activity-stream.nova.enabled"
-      );
+    if (fixupEnrollment?.active) {
+      unenrollForMigration(fixupEnrollment);
     }
   }
 
