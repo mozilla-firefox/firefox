@@ -297,7 +297,7 @@ class MozbuildObject(ProcessExecutionMixin):
         dep_file = "%s.in" % backend_file
         return self.build_out_of_date(backend_file, dep_file)
 
-    def ensure_backend_current(self):
+    def ensure_backend_current(self, append_env=None):
         backends = self.substs.get("BUILD_BACKENDS", [])
         if not any(
             self.backend_out_of_date(
@@ -316,6 +316,7 @@ class MozbuildObject(ProcessExecutionMixin):
             [self.substs["PYTHON3"], mozpath.join(self.topobjdir, "config.status")],
             cwd=self.topobjdir,
             pass_thru=True,
+            append_env=append_env,
         )
 
     @property

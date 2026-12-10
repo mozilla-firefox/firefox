@@ -115,6 +115,8 @@ subsuite = "mozbuild"
 
 ["controller/test_jobserver.py"]
 
+["controller/test_resource_markers.py"]
+
 ["controller/test_source_repo.py"]
 
 ["frontend/test_context.py"]

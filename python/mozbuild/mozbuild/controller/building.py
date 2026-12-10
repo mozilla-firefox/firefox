@@ -32,7 +32,7 @@ import mozfile
 import mozpack.path as mozpath
 from mach.mixin.logging import LoggingMixin
 from mach.util import get_state_dir, get_virtualenv_base_dir, resource_marker
-from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
+from mozsystemmonitor.resourcemonitor import FORWARD_ENV, SystemResourceMonitor
 from mozversioncontrol import (
     InvalidRepoPath,
     MissingVCSInfo,
@@ -283,6 +283,7 @@ class BuildMonitor(MozbuildObject):
             metadata={"CPUName": get_cpu_brand()},
         )
         self._resources_started = False
+        self._children_forward_path = None
 
         self.tiers = TierStatus(self.resources, metrics)
 
@@ -331,12 +332,21 @@ class BuildMonitor(MozbuildObject):
         if self.resources.forwarding:
             return
 
+        # Let child processes, like config.status, record markers with
+        # mach.util.resource_marker, as they do in automation where they
+        # forward them to run-task's monitor.
+        self._ensure_build_log_dir_exists()
+        self._children_forward_path = self._get_build_log_filename(
+            construct_log_filename("resource_forward", ".jsonl")
+        )
+        open(self._children_forward_path, "w").close()
+        self.resources.accept_forwarded(self._children_forward_path)
+
         if "MOZ_AUTOMATION" in os.environ and "UPLOAD_PATH" in os.environ:
             self._build_resources_profile_path = mozpath.join(
                 os.environ["UPLOAD_PATH"], "profile_build_resources.json"
             )
         else:
-            self._ensure_build_log_dir_exists()
             self._build_resources_profile_path = self._get_build_log_filename(
                 construct_log_filename("profile")
             )
@@ -439,6 +449,9 @@ class BuildMonitor(MozbuildObject):
             self.resources.stop()
 
         self._resources_started = False
+        if self._children_forward_path:
+            mozfile.remove(self._children_forward_path)
+            self._children_forward_path = None
 
     def finish(self):
         """Record the end of the build."""
@@ -1496,6 +1509,8 @@ class BuildDriver(MozbuildObject):
 
             monitor.start_resource_recording()
             monitor.tiers.begin_setup()
+            if forward_path := monitor.resources.children_forward_path:
+                append_env = {**(append_env or {}), FORWARD_ENV: forward_path}
 
             try:
                 with resource_marker("BuildSetup", "check clobber"):
@@ -1610,7 +1625,7 @@ class BuildDriver(MozbuildObject):
 
                 if not config_rc:
                     with resource_marker("BuildSetup", "ensure backend current"):
-                        self.ensure_backend_current()
+                        self.ensure_backend_current(append_env=append_env)
 
                 write_buildid(self.topobjdir, substs, os.environ, what)
                 write_source_repo(self.topobjdir, self.topsrcdir, substs)
