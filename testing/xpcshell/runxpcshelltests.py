@@ -254,6 +254,8 @@ class XPCShellTestThread(Thread):
         self.event = kwargs.get("event")
         self.done = False  # explicitly set flag so we don't rely on thread.isAlive
         self.timer = None  # Timer used to detect test timeouts
+        # Seconds after launch at which the timer kills the test, None for no timer.
+        self.kill_interval = None
         self.lock = Lock()  # lock used to serialize access to the timer
 
     def run(self):
@@ -353,7 +355,19 @@ class XPCShellTestThread(Thread):
         else:
             popen_func = Popen
 
-        return popen_func(cmd, stdout=stdout, stderr=stderr, env=env, cwd=cwd)
+        proc = popen_func(cmd, stdout=stdout, stderr=stderr, env=env, cwd=cwd)
+        self.startTimeoutTimer(proc)
+        return proc
+
+    def startTimeoutTimer(self, proc):
+        """Start the timer that kills the test if it runs longer than its
+        timeout. launchProcess calls it once the process is launched, so that
+        the time spent launching it isn't counted against the test's timeout.
+        proc is passed to testTimeout, and may be None if launchProcess only
+        returns once the test is done."""
+        if self.kill_interval is not None:
+            self.timer = Timer(self.kill_interval, lambda: self.testTimeout(proc))
+            self.timer.start()
 
     def checkForCrashes(self, dump_directory, symbols_path, test_name=None):
         """
@@ -1172,8 +1186,7 @@ class XPCShellTestThread(Thread):
             self._last_timeout_profile_progress = -1.0
             self._timeout_stall_count = 0
             self._timeout_defer_count = 0
-            self.timer = Timer(kill_interval, lambda: self.testTimeout(proc))
-            self.timer.start()
+            self.kill_interval = kill_interval
             self.env["MOZ_TEST_TIMEOUT_INTERVAL"] = str(testTimeoutInterval)
 
         proc = None

@@ -332,6 +332,8 @@ class RemoteXPCShellTestThread(xpcshell.XPCShellTestThread):
             "remotexpcshelltests.py | %s | %s | Launched Test App"
             % (test_name, str(pid))
         )
+        # There is no proc to give testTimeout: kill() doesn't use one.
+        self.startTimeoutTimer(None)
 
         if self.rpm.wait(timeout, test_name=test_name):
             self.shellReturnCode = 0
