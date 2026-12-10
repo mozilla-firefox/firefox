@@ -15,7 +15,6 @@ import shutil
 import signal
 import subprocess
 import sys
-import tempfile
 import time
 import traceback
 from argparse import Namespace
@@ -220,7 +219,6 @@ class XPCShellTestThread(Thread):
         self.runFailures = kwargs.get("runFailures")
         self.timeoutAsPass = kwargs.get("timeoutAsPass")
         self.crashAsPass = kwargs.get("crashAsPass")
-        self.conditionedProfileDir = kwargs.get("conditionedProfileDir")
         self.profiler = kwargs.get("profiler")
         if self.runFailures:
             self.retry = False
@@ -655,19 +653,6 @@ class XPCShellTestThread(Thread):
                 )
             )
 
-    @property
-    def conditioned_profile_copy(self):
-        """Returns a copy of the original conditioned profile that was created."""
-
-        condprof_copy = os.path.join(tempfile.mkdtemp(), "profile")
-        shutil.copytree(
-            self.conditionedProfileDir,
-            condprof_copy,
-            ignore=shutil.ignore_patterns("lock"),
-        )
-        self.log.info("Created a conditioned-profile copy: %s" % condprof_copy)
-        return condprof_copy
-
     def buildCmdTestFile(self, name):
         """
         Build the command line arguments for the test file.
@@ -701,9 +686,7 @@ class XPCShellTestThread(Thread):
 
         On a remote system, this may be overloaded to use a remote path structure.
         """
-        if self.conditionedProfileDir:
-            profileDir = self.conditioned_profile_copy
-        elif self.interactive or (self.singleFile and not self.selfTest):
+        if self.interactive or (self.singleFile and not self.selfTest):
             profileDir = os.path.join(gettempdir(), self.profileName, "xpcshellprofile")
             try:
                 # This could be left over from previous runs
@@ -1442,7 +1425,6 @@ class XPCShellTests:
         self.nodeProc = {}
         self.http3Server = None
         self.mozHttp2Server = None
-        self.conditioned_profile_dir = None
 
     def getTestManifest(self, manifest):
         if isinstance(manifest, TestManifest):
@@ -1981,7 +1963,6 @@ class XPCShellTests:
 
         self.mozInfo["privateBrowsing"] = os.environ.get("MOZ_PRIVATE_BROWSING") == "1"
 
-        self.mozInfo["condprof"] = options.get("conditionedProfile", False)
         self.mozInfo["msix"] = options.get("variant", "") == "msix"
 
         self.mozInfo["is_ubuntu"] = "Ubuntu" in platform.version()
@@ -2002,87 +1983,6 @@ class XPCShellTests:
 
         mozinfo.update(self.mozInfo)
         return True
-
-    @property
-    def conditioned_profile_copy(self):
-        """Returns a copy of the original conditioned profile that was created."""
-        condprof_copy = os.path.join(tempfile.mkdtemp(), "profile")
-        shutil.copytree(
-            self.conditioned_profile_dir,
-            condprof_copy,
-            ignore=shutil.ignore_patterns("lock"),
-        )
-        self.log.info("Created a conditioned-profile copy: %s" % condprof_copy)
-        return condprof_copy
-
-    def downloadConditionedProfile(self, profile_scenario, app):
-        from condprof.client import get_profile
-        from condprof.util import get_current_platform, get_version
-
-        if self.conditioned_profile_dir:
-            # We already have a directory, so provide a copy that
-            # will get deleted after it's done with
-            return self.conditioned_profile_dir
-
-        # create a temp file to help ensure uniqueness
-        temp_download_dir = tempfile.mkdtemp()
-        self.log.info(
-            f"Making temp_download_dir from inside get_conditioned_profile {temp_download_dir}"
-        )
-        # call condprof's client API to yield our platform-specific
-        # conditioned-profile binary
-        platform = get_current_platform()
-        version = None
-        if isinstance(app, str):
-            version = get_version(app)
-
-        if not profile_scenario:
-            profile_scenario = "settled"
-        try:
-            cond_prof_target_dir = get_profile(
-                temp_download_dir,
-                platform,
-                profile_scenario,
-                repo="mozilla-central",
-                version=version,
-                retries=2,
-            )
-        except Exception:
-            if version is None:
-                # any other error is a showstopper
-                self.log.critical("Could not get the conditioned profile")
-                traceback.print_exc()
-                raise
-            version = None
-            try:
-                self.log.info("Retrying a profile with no version specified")
-                cond_prof_target_dir = get_profile(
-                    temp_download_dir,
-                    platform,
-                    profile_scenario,
-                    repo="mozilla-central",
-                    version=version,
-                )
-            except Exception:
-                self.log.critical("Could not get the conditioned profile")
-                traceback.print_exc()
-                raise
-
-        # now get the full directory path to our fetched conditioned profile
-        self.conditioned_profile_dir = os.path.join(
-            temp_download_dir, cond_prof_target_dir
-        )
-        if not os.path.exists(cond_prof_target_dir):
-            self.log.critical(
-                f"Can't find target_dir {cond_prof_target_dir}, from get_profile()"
-                f"temp_download_dir {temp_download_dir}, platform {platform}, scenario {profile_scenario}"
-            )
-            raise OSError
-
-        self.log.info(
-            f"Original self.conditioned_profile_dir is now set: {self.conditioned_profile_dir}"
-        )
-        return self.conditioned_profile_copy
 
     def runSelfTest(self):
         import unittest
@@ -2288,7 +2188,6 @@ class XPCShellTests:
         self.runFailures = options.get("runFailures")
         self.timeoutAsPass = options.get("timeoutAsPass")
         self.crashAsPass = options.get("crashAsPass")
-        self.conditionedProfile = options.get("conditionedProfile")
         self.repeat = options.get("repeat", 0)
         self.variant = options.get("variant", "")
         self.profiler = options.get("profiler")
@@ -2303,12 +2202,6 @@ class XPCShellTests:
         self.passCount = 0
         self.failCount = 0
         self.todoCount = 0
-
-        if self.conditionedProfile:
-            self.conditioned_profile_dir = self.downloadConditionedProfile(
-                "full", self.appPath
-            )
-            options["self_test"] = False
 
         self.setAbsPath()
 
@@ -2471,7 +2364,6 @@ class XPCShellTests:
             "runFailures": self.runFailures,
             "timeoutAsPass": self.timeoutAsPass,
             "crashAsPass": self.crashAsPass,
-            "conditionedProfileDir": self.conditioned_profile_dir,
             "repeat": self.repeat,
             "profiler": self.profiler,
         }
