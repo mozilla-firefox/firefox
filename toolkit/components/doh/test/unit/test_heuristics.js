@@ -121,6 +121,12 @@ add_task(async function test_canary() {
     "disable_doh",
     "Canary should be triggered"
   );
+  setCanary("127.0.0.2");
+  Assert.equal(
+    await DoHHeuristics.globalCanary(),
+    "disable_doh",
+    "Canary should be triggered"
+  );
   setCanary("::1");
   Assert.equal(
     await DoHHeuristics.globalCanary(),

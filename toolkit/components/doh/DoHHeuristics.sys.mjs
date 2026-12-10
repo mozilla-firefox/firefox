@@ -264,7 +264,7 @@ export async function globalCanary() {
   function isLocal(addr) {
     // hostnameIsLocalIPAddress does not return true for loopback addresses
     // so we specifically handle these.
-    if (addr == "127.0.0.1" || addr == "::1" || addr == "0.0.0.0") {
+    if (addr?.startsWith("127.") || addr == "::1" || addr == "0.0.0.0") {
       return true;
     }
     return Services.io.hostnameIsLocalIPAddress(
