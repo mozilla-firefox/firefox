@@ -9,12 +9,10 @@
 const BROWSER_TOOLBOX_WINDOW_URL =
   "chrome://devtools/content/framework/browser-toolbox/window.html";
 const CHROME_DEBUGGER_PROFILE_NAME = "chrome_debugger_profile";
-const PROCESS_QUIT_TIMEOUT_MS = 5000;
 
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { require } from "resource://devtools/shared/loader/Loader.sys.mjs";
 import { Subprocess } from "resource://gre/modules/Subprocess.sys.mjs";
-import { clearTimeout, setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const {
@@ -96,7 +94,6 @@ export class BrowserToolboxLauncher extends EventEmitter {
   #loader;
   #port;
   #telemetry = new Telemetry();
-  #transports = new Set();
 
   /**
    * Constructor for creating a process that will hold a chrome toolbox.
@@ -174,7 +171,6 @@ export class BrowserToolboxLauncher extends EventEmitter {
       webSocket: chromeDebuggingWebSocket,
     };
     const listener = new SocketListener(this.#devToolsServer, socketOptions);
-    listener.on("accepted", transport => this.#transports.add(transport));
     listener.open();
     this.#listener = listener;
     this.#port = listener.port;
@@ -449,29 +445,8 @@ export class BrowserToolboxLauncher extends EventEmitter {
     // Instead we should let it auto-destroy itself once the last connection is closed.
     this.#devToolsServer = null;
 
-    const transports = [...this.#transports];
-    this.#transports.clear();
-    if (this.#dbgProcess.exitCode === null && transports.length) {
-      // Closing the connections makes the browser toolbox process quit by
-      // itself.
-      for (const transport of transports) {
-        transport.close();
-      }
-
-      let timeoutId;
-      // Wait for the process to exit. If anything goes wrong and it still
-      // runs after the timeout, the kill() below kills it.
-      await Promise.race([
-        this.#dbgProcess.wait(),
-        new Promise(resolve => {
-          timeoutId = setTimeout(resolve, PROCESS_QUIT_TIMEOUT_MS);
-        }),
-      ]);
-      clearTimeout(timeoutId);
-    }
-
-    await this.#dbgProcess.kill();
     this.#dbgProcess.stdout.close();
+    await this.#dbgProcess.kill();
 
     this.#telemetry.toolClosed("jsbrowserdebugger", this);
 
