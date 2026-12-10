@@ -17,6 +17,8 @@ import "chrome://browser/content/widgets/moz-widget.mjs";
 import "chrome://browser/content/widgets/widget-placeholder.mjs";
 
 const CUSTOM_WIDGETS_SUPPORT_PAGE = "firefox-custom-widgets";
+const CUSTOM_WIDGETS_FEEDBACK_URL =
+  "https://connect.mozilla.org/t5/discussions/build-your-own-widgets-in-firefox-labs/td-p/151178";
 
 const DELETE_DIALOG_URL =
   "chrome://browser/content/widgets/delete-widget-dialog.xhtml";
@@ -426,7 +428,7 @@ export class SidebarWidgetStudio extends SidebarPage {
     doc.l10n.setAttributes(shareFeedback, "widget-studio-menu-share-feedback");
     shareFeedback.addEventListener("click", () => {
       Glean.customWidgets.menuClick.record({ item: "share_feedback" });
-      this.#openUrl("https://connect.mozilla.org/");
+      this.#openUrl(CUSTOM_WIDGETS_FEEDBACK_URL);
     });
 
     let about = doc.createElement("panel-item");

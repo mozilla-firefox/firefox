@@ -152,8 +152,11 @@ add_task(async function test_menu_items_open_links() {
       items[0].click();
       await hidden;
       ok(
-        openLink.calledOnceWithExactly("https://connect.mozilla.org/", "tab"),
-        "Share Feedback opens Mozilla Connect in a tab"
+        openLink.calledOnceWithExactly(
+          "https://connect.mozilla.org/t5/discussions/build-your-own-widgets-in-firefox-labs/td-p/151178",
+          "tab"
+        ),
+        "Share Feedback opens the custom widgets discussion on Mozilla Connect in a tab"
       );
       Assert.deepEqual(
         recordedItems(),
