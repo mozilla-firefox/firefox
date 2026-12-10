@@ -26,10 +26,10 @@ from mozfile import json
 # There are various imports in this file in functions to avoid adding
 # dependencies to config.status. See bug 949875.
 
-# Limit the count on Windows, because of bug 1889842 and also the
-# inefficiency of fork on Windows.
 USE_THREADS = hasattr(sys, "_is_gil_enabled") and not sys._is_gil_enabled()
-DEFAULT_PROCESS_COUNT = 4 if sys.platform == "win32" else cpu_count()
+# Each worker that is not forked unpickles the parsed WebIDL, so more than
+# four of them cost more than they save.
+MAX_SPAWNED_WORKERS = 4
 
 
 class WebIDLPool:
@@ -41,10 +41,14 @@ class WebIDLPool:
     GeneratorState = None
 
     def __init__(self, GeneratorState, *, input_count, processes=None):
+        forked = not USE_THREADS and multiprocessing.get_start_method() == "fork"
         if input_count < 2:
             processes = 1
         elif processes is None:
-            processes = DEFAULT_PROCESS_COUNT
+            if USE_THREADS or forked:
+                processes = cpu_count()
+            else:
+                processes = min(MAX_SPAWNED_WORKERS, cpu_count())
 
         # As a special case, don't spawn an extra process if processes=1
         if processes == 1:
@@ -61,7 +65,7 @@ class WebIDLPool:
                 initializer=WebIDLPool._init,
                 initargs=(GeneratorState,),
             )
-        elif multiprocessing.get_start_method() == "fork":
+        elif forked:
             self.executor = futures.ProcessPoolExecutor(
                 max_workers=processes,
                 initializer=WebIDLPool._init,
@@ -367,8 +371,8 @@ class WebIDLCodegenManager(LoggingMixin):
         3. If an output file is missing, ensure it is present by performing
            necessary regeneration.
 
-        if `processes` is set to None, run in parallel using the
-        multiprocess.Pool default. If set to 1, don't use extra processes.
+        if `processes` is set to None, `WebIDLPool` picks the number of
+        workers. If set to 1, don't use extra processes.
         """
         # Despite #1 above, we assume the build system is smart enough to not
         # invoke us if nothing has changed. Therefore, any invocation means
