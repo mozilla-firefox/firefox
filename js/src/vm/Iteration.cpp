@@ -966,34 +966,23 @@ NativeIterator::NativeIterator(JSContext* cx,
     MOZ_ASSERT(uintptr_t(protoShapesEnd()) == uintptr_t(this) + nbytes);
   }
 
-  // Allocate any strings in the nursery until the first minor GC. After this
-  // point they will end up getting tenured anyway because they are reachable
-  // from |propIter| which will be tenured.
-  AutoSelectGCHeap gcHeap(cx);
+  // Allocate the strings in the tenured heap. |propIter| is always tenured so
+  // nursery strings would be tenured by the next minor GC anyway.
+  MOZ_ASSERT(!gc::IsInsideNursery(propIter));
 
-  bool maybeNeedGC = !gc::IsInsideNursery(propIter);
-  uint64_t gcNumber = cx->runtime()->gc.gcNumber();
   size_t numProps = props.length();
   for (size_t i = 0; i < numProps; i++) {
-    JSLinearString* str = IdToString(cx, props[i], gcHeap);
+    JSLinearString* str = IdToString(cx, props[i], gc::Heap::Tenured);
     if (!str) {
       *hadError = true;
       return;
-    }
-    uint64_t newGcNumber = cx->runtime()->gc.gcNumber();
-    if (newGcNumber != gcNumber) {
-      gcNumber = newGcNumber;
-      maybeNeedGC = true;
     }
     // We write to our IteratorProperty children only here and in
     // PropertyIteratorObject::trace. Here we do not need a pre-barrier
     // because we are not overwriting a previous value.
     new (propertiesEnd()) IteratorProperty(str);
     propertyCount_++;
-    if (maybeNeedGC && gc::IsInsideNursery(str)) {
-      maybeNeedGC = false;
-      cx->runtime()->gc.storeBuffer().putWholeCell(propIter);
-    }
+    MOZ_ASSERT(str->isTenured(), "No post barrier needed");
   }
 
   if (hasActualIndices) {

@@ -764,11 +764,16 @@ static_assert(zmij::ecmascript_buffer_size <= JS::MaximumNumberToStringLength,
               "space required by Zmij");
 
 MOZ_ALWAYS_INLINE
-static JSLinearString* LookupInt32ToString(JSContext* cx, int32_t si) {
+static JSLinearString* LookupInt32ToString(JSContext* cx, int32_t si,
+                                           gc::Heap heap) {
   if (StaticStrings::hasInt(si)) {
     return cx->staticStrings().getInt(si);
   }
-  return cx->realm()->dtoaCache.lookup(10, si);
+  JSLinearString* str = cx->realm()->dtoaCache.lookup(10, si);
+  if (str && (heap != gc::Heap::Tenured || str->isTenured())) {
+    return str;
+  }
+  return nullptr;
 }
 
 template <AllowGC allowGC>
@@ -781,7 +786,7 @@ template JSLinearString* js::Int32ToString<NoGC>(JSContext* cx, int32_t si);
 template <AllowGC allowGC>
 JSLinearString* js::Int32ToStringWithHeap(JSContext* cx, int32_t si,
                                           gc::Heap heap) {
-  if (JSLinearString* str = LookupInt32ToString(cx, si)) {
+  if (JSLinearString* str = LookupInt32ToString(cx, si, heap)) {
     return str;
   }
 
@@ -817,7 +822,7 @@ JSLinearString* js::Int32ToStringPure(JSContext* cx, int32_t si) {
 }
 
 JSAtom* js::Int32ToAtom(JSContext* cx, int32_t si) {
-  if (JSLinearString* str = LookupInt32ToString(cx, si)) {
+  if (JSLinearString* str = LookupInt32ToString(cx, si, gc::Heap::Default)) {
     return js::AtomizeString(cx, str);
   }
 
