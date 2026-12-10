@@ -396,7 +396,7 @@ apt_write_source_entry() {
     local _keyring="$1"
     local _repo_url="$2"
     if [ "$(apt_source_format)" = "deb822" ]; then
-        # ${_repo_url} and ${_keyring} are interpolated — safe because both are
+        # ${_repo_url} and ${_keyring} are interpolated - safe because both are
         # hardcoded Mozilla URLs set by the caller, never user-controlled input.
         run_sudo tee /etc/apt/sources.list.d/mozilla.sources >/dev/null <<SRCEOF
 Types: deb
@@ -545,7 +545,7 @@ rpm_add_repository() {
             run_sudo zypper ar -f -p 10 --gpgcheck-allow-unsigned-repo \
                 "$_repo_url" mozilla-firefox
         # Note: unlike the apt path, the downloaded key is not verified against a
-        # hardcoded fingerprint — packages are verified by gpgcheck=1 instead.
+        # hardcoded fingerprint - packages are verified by gpgcheck=1 instead.
         retry run_sudo zypper --gpg-auto-import-keys refresh mozilla-firefox
     else
         local _repo_file="/etc/yum.repos.d/mozilla-firefox.repo"
@@ -577,7 +577,7 @@ rpm_install_packages() {
     fi
     if [ -n "$_l10n_pkg" ]; then
         # Soft fallback: Mozilla RPM repos have fewer l10n packages than apt.
-        # One attempt only — retry would exit 1 on failure, defeating the fallback.
+        # One attempt only - retry would exit 1 on failure, defeating the fallback.
         pkg_try_install "$_pkg_manager" install "$_l10n_pkg" || \
             warn "Could not install language pack $_l10n_pkg; Firefox is installed without it"
     fi
