@@ -1861,6 +1861,23 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Sets the tab's icon and tells progress listeners through
+   * `onLinkIconAvailable`. Only `chrome:`, `about:`, `resource:` and `data:`
+   * URLs are accepted; anything else is reported to the console and ignored,
+   * so a remote icon has to be fetched first, as `LinkHandlerParent` does.
+   * Dispatches `TabAttrModified` for `image` when the icon changed.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @param {string|nsIURI|null} [aIconURL]
+   *   The icon. An empty value or null clears it.
+   * @param {string|nsIURI} [aOriginalURL]
+   *   The URL the icon was loaded from, passed on to the progress listeners.
+   * @param {boolean} [aClearImageFirst]
+   *   Whether to remove the old icon before showing the new one. By default
+   *   the icon is replaced in place, which avoids a flicker when a page sets
+   *   its icon repeatedly.
+   */
   setIcon(
     aTab,
     aIconURL = "",
@@ -1961,11 +1978,31 @@ export class Tabbrowser {
     return lazy.FaviconUtils.getMozRemoteImageURL(aUrl, options);
   }
 
+  /**
+   * The icon URL last passed to `setIcon`, which can differ from the tab's
+   * `image` attribute.
+   *
+   * @param {MozTabbrowserTab} [aTab]
+   *   Defaults to the selected tab.
+   * @returns {string|null}
+   */
   getIcon(aTab) {
     let browser = aTab ? this.getBrowserForTab(aTab) : this.selectedBrowser;
     return browser.mIconURL;
   }
 
+  /**
+   * Records a page's description and preview image, as read from its meta
+   * tags by `ContentMetaChild`: in the Places history entry for `aURL`, and
+   * the description in the tab's `description` property.
+   *
+   * @param {MozTabbrowserTab} [tab]
+   * @param {string} [aURL]
+   *   The page URL. Without one, history isn't updated.
+   * @param {string} [aDescription]
+   * @param {string} [aPreviewImage]
+   *   The preview image URL.
+   */
   setPageInfo(tab, aURL, aDescription, aPreviewImage) {
     if (aURL) {
       let pageInfo = {
@@ -2098,6 +2135,22 @@ export class Tabbrowser {
     return title;
   }
 
+  /**
+   * The window title to show for a browser: its page title, then the profile
+   * name when there are several profiles, then the brand name, joined with
+   * " — ". In a Taskbar Tab window, the Taskbar Tab's title, which includes
+   * the profile and brand names, follows the page title instead.
+   *
+   * The page title is left out when the tab's label isn't a content title,
+   * when the content-title prefs hide it (in a private window, a separate
+   * pref), and while the window is locked. Extension popup and chromeless
+   * windows prefix it with the page's scheme and host to prevent spoofing.
+   * On macOS the brand name shows only without a page title, and a private
+   * window adds a suffix after a page title.
+   *
+   * @param {MozBrowser} browser
+   * @returns {string}
+   */
   getWindowTitleForBrowser(browser) {
     if (!this.#cachedTitleInfo) {
       this.#populateTitleCache();
@@ -2144,6 +2197,9 @@ export class Tabbrowser {
     return parts.filter(p => !!p).join(" — ");
   }
 
+  /**
+   * Updates the window title for the selected tab.
+   */
   updateTitlebar() {
     this.document.title = this.getWindowTitleForBrowser(this.selectedBrowser);
   }
@@ -2850,6 +2906,17 @@ export class Tabbrowser {
   static #nonPrintingRegEx =
     /^[\p{Z}\p{C}\p{M}\u{115f}\u{1160}\u{2800}\u{3164}\u{ffa0}]*$/u;
 
+  /**
+   * Labels a tab from its browser's content title, or in customize mode the
+   * localized customize-mode title. Without a printable title, the label
+   * falls back to the browser's URL, and for a blank page to the empty tab
+   * title. A label set by `setInitialTabTitle` stays until the tab has a
+   * content title.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @returns {boolean}
+   *   Whether the label changed.
+   */
   setTabTitle(aTab) {
     var browser = this.getBrowserForTab(aTab);
     var title = browser.contentTitle;
@@ -2916,10 +2983,18 @@ export class Tabbrowser {
     return this.#setTabLabel(aTab, title, { isContentTitle, isURL });
   }
 
-  // While an auth prompt from a base domain different than the current sites is open, we do not want to show the tab title of the current site,
-  // but of the origin that is requesting authentication.
-  // This is to prevent possible auth spoofing scenarios.
-  // See bug 791594 for reference.
+  /**
+   * Sets a tab's label the way a URL label is set: without its protocol and
+   * leading "www.", clamped in length, and not counted as a content title, so
+   * the window title leaves it out. While a cross-domain auth prompt is open,
+   * `PromptParent` labels the tab with the URL requesting authentication, to
+   * prevent auth spoofing (bug 791594), and restores the old label afterwards.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @param {string} aLabel
+   * @returns {boolean}
+   *   Whether the label changed.
+   */
   setTabLabelForAuthPrompts(aTab, aLabel) {
     return this.#setTabLabel(aTab, aLabel);
   }
