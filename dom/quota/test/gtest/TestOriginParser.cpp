@@ -25,6 +25,24 @@ TEST(DOM_Quota_OriginParser_IsUUIDOrigin, Invalid)
   EXPECT_FALSE(IsUUIDOrigin("uuid+++1ef9867c-e754-4303-a18b-684f0321f6e2"_ns));
 }
 
+TEST(DOM_Quota_OriginParser_ParseOrigin, AIScheme)
+{
+  nsCString spec;
+  OriginAttributes attrs;
+  nsCString originalSuffix;
+
+  EXPECT_EQ(OriginParser::ParseOrigin("ai+++cookie-recipes"_ns, spec, &attrs,
+                                      originalSuffix),
+            OriginParser::ValidOrigin);
+  EXPECT_EQ(spec, "ai://cookie-recipes"_ns);
+
+  EXPECT_EQ(
+      OriginParser::ParseOrigin("ai+++14b87955-c9a2-48b9-8efb-32fc8d029dc8"_ns,
+                                spec, &attrs, originalSuffix),
+      OriginParser::ValidOrigin);
+  EXPECT_EQ(spec, "ai://14b87955-c9a2-48b9-8efb-32fc8d029dc8"_ns);
+}
+
 TEST(DOM_Quota_OriginParser_IsUserContextSuffix, True)
 {
   const uint32_t userContextId = 5;
