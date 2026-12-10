@@ -220,7 +220,7 @@ class Clobberer:
                 ),
             )
 
-        print("Automatically clobbering %s" % self.topobjdir, file=fh)
+        print(f"Automatically clobbering {self.topobjdir}", file=fh)
         try:
             with resource_marker("BuildSetup", "auto clobber"):
                 self.remove_objdir(False)

@@ -137,6 +137,32 @@ BuildOutputResult = namedtuple(
 )
 
 
+class LineWriter(io.TextIOBase):
+    """Text stream passing each line written to it, without its trailing
+    whitespace, to ``callback`` as soon as it is complete. A last incomplete
+    line is passed when the stream is closed."""
+
+    def __init__(self, callback):
+        super().__init__()
+        self._callback = callback
+        self._pending = ""
+
+    def writable(self):
+        return True
+
+    def write(self, s):
+        *lines, self._pending = (self._pending + s).split("\n")
+        for line in lines:
+            self._callback(line.rstrip())
+        return len(s)
+
+    def close(self):
+        if not self.closed and self._pending:
+            self._callback(self._pending.rstrip())
+            self._pending = ""
+        super().close()
+
+
 class TierStatus:
     """Represents the state and progress of tier traversal.
 
@@ -2289,14 +2315,14 @@ class BuildDriver(MozbuildObject):
             # We'll just use an empty substs if there is no config.
             pass
         clobberer = Clobberer(self.topsrcdir, self.topobjdir, substs)
-        clobber_output = io.StringIO()
-        res = clobberer.maybe_do_clobber(os.getcwd(), auto_clobber, clobber_output)
-        clobber_output.seek(0)
-        for line in clobber_output.readlines():
-            msg = line.rstrip()
+
+        def log_clobber_line(msg):
             # Log "Clobber not needed" at INFO level, actual clobber actions at WARNING
             level = logging.INFO if msg == "Clobber not needed." else logging.WARNING
             self.log(level, "clobber", {"msg": msg}, "{msg}")
+
+        with LineWriter(log_clobber_line) as clobber_output:
+            res = clobberer.maybe_do_clobber(os.getcwd(), auto_clobber, clobber_output)
 
         clobber_required, clobber_performed, clobber_message = res
         if clobber_required and not clobber_performed:
