@@ -8,6 +8,10 @@
 
 "use strict";
 
+ChromeUtils.defineESModuleGetters(this, {
+  AITab: "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs",
+});
+
 const TEST_URL = "https://example.com/";
 const OTHER_URL = "https://example.org/";
 
@@ -111,6 +115,10 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
         !getAITabNotification(gTab, "aitab-ready"),
         "No ready infobar appears"
       );
+      Assert.ok(
+        !getAITabNotification(gTab, "aitab-failed"),
+        "No failed infobar appears"
+      );
       Assert.ok(gCreate.notCalled, "No page is saved");
     });
 
@@ -122,7 +130,7 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
       Assert.ok(gCreate.notCalled, "No page is saved");
     });
 
-    it("closes the infobar when it fails", async () => {
+    it("says so in the infobar when it fails", async () => {
       const created = AIWindow.createAITab(page.win, [TEST_URL], "tab_list");
       const { reject } = await page.engine.captureRequest({
         purpose: "aitab",
@@ -134,10 +142,29 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
         "The creating infobar closes"
       );
       Assert.ok(
+        getAITabNotification(gTab, "aitab-failed"),
+        "The failed infobar appears"
+      );
+      Assert.ok(
         !getAITabNotification(gTab, "aitab-ready"),
         "No ready infobar appears"
       );
       Assert.ok(gCreate.notCalled, "No page is saved");
+    });
+
+    it("says so in the infobar when it throws an error", async () => {
+      sandbox
+        .stub(AITab, "generateAITab")
+        .rejects(new Error("Generation threw"));
+      await AIWindow.createAITab(page.win, [TEST_URL], "tab_list");
+      Assert.ok(
+        !getAITabNotification(gTab, "aitab-creating"),
+        "The creating infobar closes"
+      );
+      Assert.ok(
+        getAITabNotification(gTab, "aitab-failed"),
+        "The failed infobar appears"
+      );
     });
 
     it("keeps going when the tab navigates", async () => {

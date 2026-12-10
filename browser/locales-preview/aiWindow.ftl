@@ -116,6 +116,12 @@ smartwindow-aitab-ready-notification-open-current =
     .label = Open in this tab
 smartwindow-aitab-ready-notification-open-new =
     .label = Open in new tab
+# Displayed on the tab when the Smart Page could not be created.
+smartwindow-aitab-failed-notification =
+    .heading = Something went wrong
+    .message = Try again later
+smartwindow-aitab-failed-notification-dismiss =
+    .label = Dismiss
 
 smartwindow-aitab-response-card-title = Your { -smart-page-brand-name } is ready
 # Replaces the title above once the page has been deleted.

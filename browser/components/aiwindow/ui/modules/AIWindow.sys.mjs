@@ -638,8 +638,9 @@ export const AIWindow = {
 
   /**
    * Creates a Smart Page from the given tabs without involving a chat. The
-   * selected tab shows its progress in an infobar, then offers to open it.
-   * Closing that tab or its window stops creation.
+   * selected tab shows its progress in an infobar, then offers to open it or
+   * says it could not be created. Closing that tab or its window stops
+   * creation.
    *
    * @param {Window} win
    * @param {string[]} urls - Non-http(s) URLs are dropped since the model
@@ -684,7 +685,7 @@ export const AIWindow = {
       return;
     }
     if (!result?.uiData) {
-      notification.close();
+      await notification.showFailed();
       return;
     }
     await notification.showReady(result.uiData.properties);

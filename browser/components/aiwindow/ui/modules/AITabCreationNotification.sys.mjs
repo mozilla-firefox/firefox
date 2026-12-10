@@ -10,7 +10,8 @@ const lazy = XPCOMUtils.declareLazy({
 
 /**
  * The infobar a tab shows while a Smart Page requested from a tab menu is
- * created, then once it is ready to open. One instance follows one page.
+ * created, then once it is ready to open or could not be created. One
+ * instance follows one page.
  */
 export class AITabCreationNotification {
   /** @type {MozTabbrowserTab} */
@@ -41,8 +42,9 @@ export class AITabCreationNotification {
   }
 
   /**
-   * Shows that the page is being created. Dismissing the bar leaves creation
-   * running, so the ready bar still appears.
+   * Shows that the page is being created, in place of any bar the tab still
+   * shows for an earlier page that could not be created. Dismissing the bar
+   * leaves creation running, so the ready bar still appears.
    *
    * @param {object} options
    * @param {() => void} options.onStop - Called when the user stops creation.
@@ -51,6 +53,11 @@ export class AITabCreationNotification {
     const box = this.#box;
     if (!box) {
       return;
+    }
+    for (const notification of box.allNotifications) {
+      if (notification.getAttribute("value") == "aitab-failed") {
+        notification.close();
+      }
     }
     this.#creating = await box.appendNotification(
       "aitab-creating",
@@ -65,7 +72,7 @@ export class AITabCreationNotification {
         },
       ]
     );
-    // Creation belongs to the tab rather than to the page it shows, so both
+    // Creation belongs to the tab rather than to the page it shows, so its
     // bars stay when the tab navigates.
     this.#creating.persistence = -1;
   }
@@ -78,7 +85,7 @@ export class AITabCreationNotification {
    * @param {string} page.viewerURL
    */
   async showReady({ title, viewerURL }) {
-    this.close();
+    this.#closeCreating();
     const box = this.#box;
     if (!box) {
       return;
@@ -110,9 +117,33 @@ export class AITabCreationNotification {
   }
 
   /**
-   * Removes the creating bar, if it is still showing.
+   * Replaces the creating bar with one saying the page could not be created.
    */
-  close() {
+  async showFailed() {
+    this.#closeCreating();
+    const box = this.#box;
+    if (!box) {
+      return;
+    }
+    const notification = await box.appendNotification(
+      "aitab-failed",
+      { priority: box.PRIORITY_WARNING_MEDIUM },
+      [
+        {
+          "l10n-id": "smartwindow-aitab-failed-notification-dismiss",
+          callback() {},
+        },
+      ]
+    );
+    notification.persistence = -1;
+    // appendNotification takes no heading, so the bar is localized here.
+    const { l10n } = notification.ownerDocument;
+    l10n.setAttributes(notification, "smartwindow-aitab-failed-notification");
+    await l10n.translateElements([notification]);
+    notification.setAlertRole();
+  }
+
+  #closeCreating() {
     this.#creating?.close();
     this.#creating = null;
   }
