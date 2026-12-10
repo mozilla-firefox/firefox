@@ -546,7 +546,7 @@ samply:
     fetch:
         type: git
         repo: https://github.com/mstange/samply
-        revision: 7003392bdcdd78d7c8fa115c306408abf54a0e1a
+        revision: 478d863d35e2917ddc3a555794a061cae13ec546
 
 nodejs-12-linux64:
     description: nodejs 12 for x64 linux
