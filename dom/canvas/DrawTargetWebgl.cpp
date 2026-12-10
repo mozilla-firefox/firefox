@@ -2739,25 +2739,40 @@ bool SharedContextWebgl::UploadSurface(DataSourceSurface* aData,
 
 bool SharedContextWebgl::UploadSurfaceToHandle(
     const RefPtr<DataSourceSurface>& aData, const IntPoint& aSrcOffset,
-    const RefPtr<TextureHandle>& aHandle) {
+    const RefPtr<TextureHandle>& aHandle, bool aZero) {
   BackingTexture* backing = aHandle->GetBackingTexture();
   RefPtr<WebGLTexture> tex = backing->GetWebGLTexture();
   if (mLastTexture != tex) {
     mWebgl->BindTexture(LOCAL_GL_TEXTURE_2D, tex);
     mLastTexture = tex;
   }
+  bool needZero = true;
   if (!backing->IsInitialized()) {
     backing->MarkInitialized();
     InitTexParameters(tex);
-    if (aHandle->GetSize() != backing->GetSize() &&
-        !UploadSurface(nullptr, backing->GetFormat(),
-                       IntRect(IntPoint(), backing->GetSize()), IntPoint(),
-                       true, true)) {
-      return false;
+    if (aHandle->GetSize() != backing->GetSize()) {
+      if (!UploadSurface(nullptr, backing->GetFormat(),
+                         IntRect(IntPoint(), backing->GetSize()), IntPoint(),
+                         true, true)) {
+        return false;
+      }
+      // Backing texture is zero-initialized.
+      needZero = false;
     }
   }
-  if (!UploadSurface(aData, aHandle->GetFormat(),
-                     IntRect(aSrcOffset, aHandle->GetSize()),
+  IntRect srcRect(aSrcOffset, aHandle->GetSize());
+  if (aZero && needZero) {
+    IntRect dataRect(IntPoint(), aData->GetSize());
+    IntRect handleRect(IntPoint(), aHandle->GetSize());
+    if (!srcRect.SafeIntersect(dataRect).IsEqualEdges(handleRect)) {
+      // Upload won't cover the entire handle, so zero initialize.
+      if (!UploadSurface(nullptr, aHandle->GetFormat(), handleRect,
+                         aHandle->GetBounds().TopLeft(), false, true)) {
+        return false;
+      }
+    }
+  }
+  if (!UploadSurface(aData, aHandle->GetFormat(), srcRect,
                      aHandle->GetBounds().TopLeft(),
                      aHandle->GetSize() == backing->GetSize())) {
     return false;
@@ -3591,11 +3606,9 @@ already_AddRefed<WebGLTexture> SharedContextWebgl::GetFilterInputTexture(
     if (!data) {
       return nullptr;
     }
-    // There is no existing handle. Try to allocate a new one. If the
-    // surface size may change via a forced update, then don't allocate
-    // from a shared texture page.
+    // There is no existing handle. Try to allocate a new one.
     handle = AllocateTextureHandle(mCurrentTarget, format, texSize);
-    if (!handle || !UploadSurfaceToHandle(data, offset, handle)) {
+    if (!handle || !UploadSurfaceToHandle(data, offset, handle, true)) {
       return nullptr;
     }
     // Link the handle to the surface's user data.
