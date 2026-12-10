@@ -164,9 +164,19 @@ def _label(config, job):
     return job.get("label", f"{config.kind}-{job['name']}")
 
 
+# The artifact job guessed from the target would be the plain opt build, so
+# sanitizer builds name theirs with MOZ_ARTIFACT_JOB.
+SANITIZER_ARTIFACT_JOBS = {
+    "linux64-asan-opt",
+    "linux64-tsan-opt",
+    "win64-asan-opt",
+}
+SUPPORTED_ARTIFACT_JOBS = ARTIFACT_JOBS | SANITIZER_ARTIFACT_JOBS
+
+
 def _supports_artifact_build(job, env):
     return (
-        job.get("index", {}).get("job-name") in ARTIFACT_JOBS
+        job.get("index", {}).get("job-name") in SUPPORTED_ARTIFACT_JOBS
         # If tests aren't packaged, then we are not able to rebuild all the packages
         and env.get("MOZ_AUTOMATION_PACKAGE_TESTS") == "1"
     )
@@ -230,6 +240,9 @@ def use_artifact(config, jobs):
         ):
             job["treeherder"]["symbol"] = add_suffix(job["treeherder"]["symbol"], "a")
             job["worker"]["env"]["USE_ARTIFACT"] = "1"
+            job_name = job["index"]["job-name"]
+            if job_name in SANITIZER_ARTIFACT_JOBS:
+                job["worker"]["env"]["MOZ_ARTIFACT_JOB"] = job_name
             job["attributes"]["artifact-build"] = True
             # Artifact builds don't compile anything.
             job["use-sccache"] = False

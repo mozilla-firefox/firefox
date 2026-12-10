@@ -156,6 +156,41 @@ def test_use_artifact_toolchains(run_transform, use_artifact):
         assert job["worker"]["env"]["USE_ARTIFACT"] == "1"
     else:
         assert job == linux_build()
+    assert "MOZ_ARTIFACT_JOB" not in job["worker"]["env"]
+
+
+def run_use_artifact(run_transform, job):
+    params = FakeParameters({
+        "try_task_config": {"use-artifact-builds": True},
+    })
+    [job] = run_transform(use_artifact_transform, [job], kind="build", params=params)
+    return job
+
+
+@pytest.mark.parametrize(
+    "job_name",
+    (
+        "linux64-asan-opt",
+        "linux64-tsan-opt",
+        "win64-asan-opt",
+    ),
+)
+def test_use_artifact_sanitizer(run_transform, job_name):
+    build = linux_build()
+    build["index"]["job-name"] = job_name
+    job = run_use_artifact(run_transform, build)
+    assert job["attributes"]["artifact-build"] is True
+    assert job["treeherder"]["symbol"] == "Ba"
+    assert job["worker"]["env"]["USE_ARTIFACT"] == "1"
+    assert job["worker"]["env"]["MOZ_ARTIFACT_JOB"] == job_name
+
+
+def test_use_artifact_fuzzing_left_alone(run_transform):
+    build = linux_build()
+    build["index"]["job-name"] = "linux64-fuzzing-asan-opt"
+    job = run_use_artifact(run_transform, build)
+    assert "artifact-build" not in job["attributes"]
+    assert "USE_ARTIFACT" not in job["worker"]["env"]
 
 
 def keyed_by_project_build():
