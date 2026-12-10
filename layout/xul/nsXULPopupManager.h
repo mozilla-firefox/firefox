@@ -890,9 +890,6 @@ class nsXULPopupManager final : public nsIDOMEventListener,
   bool IsChildOfDocShell(mozilla::dom::Document* aDoc,
                          nsIDocShellTreeItem* aExpected);
 
-  // Clears persisted native menu members after the menu is closed.
-  void ClearNativeMenuState();
-
   // Finds a chain item in mPopups.
   nsMenuChainItem* FindPopup(Element* aPopup) const;
 

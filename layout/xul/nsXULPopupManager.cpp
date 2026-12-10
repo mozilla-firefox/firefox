@@ -723,25 +723,6 @@ static bool ShouldUseNativeContextMenus() {
 #endif
 }
 
-void nsXULPopupManager::ClearNativeMenuState() {
-  bool shouldHideChain =
-      mNativeMenuActivatedItemCloseMenuMode == Some(CloseMenuMode_Auto);
-
-  mNativeMenu = nullptr;
-  mNativeMenuActivatedItemCloseMenuMode.reset();
-  mNativeMenuSubmenuStates.Clear();
-
-  if (shouldHideChain && mPopups &&
-      mPopups->GetPopupType() == PopupType::Menu) {
-    // A menu item was activated before this menu closed, and the item requested
-    // the entire popup chain to be closed, which includes any open non-native
-    // menus.
-    // Close the non-native menus now. This matches the HidePopup call in
-    // nsXULMenuCommandEvent::Run.
-    HidePopup(mPopups->Element(), {HidePopupOption::HideChain});
-  }
-}
-
 void nsXULPopupManager::ShowMenu(nsIContent* aMenu, bool aSelectFirstItem) {
   auto mayShowResult = MayShowMenu(aMenu);
   if (NS_WARN_IF(!mayShowResult)) {
@@ -805,8 +786,9 @@ bool nsXULPopupManager::ShowNativeMenuInternal(
   // Close any existing native menu
   if (mNativeMenu) {
     NS_WARNING("Native menu still open when trying to open another");
-    RollupNativeMenu();
-    ClearNativeMenuState();
+    RefPtr<NativeMenu> menu = mNativeMenu;
+    (void)menu->Close();
+    mNativeMenu = nullptr;
   }
 
   RefPtr<NativeMenu> menu;
@@ -1004,11 +986,16 @@ void nsXULPopupManager::OnNativeMenuOpened(NativeMenu* aMenu) {
 }
 
 void nsXULPopupManager::OnNativeMenuClosed(NativeMenu* aMenu) {
-  MOZ_ASSERT(aMenu);
+  if (NS_WARN_IF(mNativeMenu != aMenu)) {
+    return;
+  }
 
   RefPtr<nsXULPopupManager> kungFuDeathGrip(this);
 
-  nsCOMPtr<nsIContent> popup = aMenu->Element();
+  bool shouldHideChain =
+      mNativeMenuActivatedItemCloseMenuMode == Some(CloseMenuMode_Auto);
+
+  nsCOMPtr<nsIContent> popup = mNativeMenu->Element();
   nsMenuPopupFrame* popupFrame = GetPopupFrameForContent(popup, true);
   if (popupFrame) {
     if (RefPtr menu = popupFrame->PopupElement().GetContainingMenu()) {
@@ -1018,14 +1005,24 @@ void nsXULPopupManager::OnNativeMenuClosed(NativeMenu* aMenu) {
     popupFrame->ClearAnchorContent();
     popupFrame->SetPopupState(ePopupClosed);
   }
-  if (mNativeMenu == aMenu) {
-    ClearNativeMenuState();
-  }
+  mNativeMenu = nullptr;
+  mNativeMenuActivatedItemCloseMenuMode = Nothing();
+  mNativeMenuSubmenuStates.Clear();
 
   // Stop hiding the menu from accessibility code, in case it gets opened as a
   // non-native menu in the future.
   popup->AsElement()->UnsetAttr(kNameSpaceID_None, nsGkAtoms::aria_hidden,
                                 true);
+
+  if (shouldHideChain && mPopups &&
+      mPopups->GetPopupType() == PopupType::Menu) {
+    // A menu item was activated before this menu closed, and the item requested
+    // the entire popup chain to be closed, which includes any open non-native
+    // menus.
+    // Close the non-native menus now. This matches the HidePopup call in
+    // nsXULMenuCommandEvent::Run.
+    HidePopup(mPopups->Element(), {HidePopupOption::HideChain});
+  }
 }
 
 void nsXULPopupManager::OnNativeSubMenuWillOpen(NativeMenu* aMenu,

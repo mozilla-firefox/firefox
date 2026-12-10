@@ -21,7 +21,9 @@ class Element;
 
 namespace widget {
 
-class NativeMenuMac : public NativeMenu, public nsMenuItemIconX::Listener {
+class NativeMenuMac : public NativeMenu,
+                      public nsMenuItemIconX::Listener,
+                      public nsMenuX::Observer {
  public:
   explicit NativeMenuMac(dom::Element* aElement);
 
@@ -40,22 +42,12 @@ class NativeMenuMac : public NativeMenu, public nsMenuItemIconX::Listener {
   // nsMenuItemIconX::Listener
   void IconUpdated() override;
 
-  // Called when a menu in this menu subtree opens, before popupshowing.
-  // No strong reference is held to the observer during the call.
-  void OnMenuWillOpen(dom::Element* aPopupElement);
-
-  // Called when a menu in this menu subtree opened, after popupshown.
-  // No strong reference is held to the observer during the call.
-  void OnMenuDidOpen(dom::Element* aPopupElement);
-
-  // Called before a menu item is activated.
-  // No strong reference is held to the observer during the call.
+  // nsMenuX::Observer
+  void OnMenuWillOpen(dom::Element* aPopupElement) override;
+  void OnMenuDidOpen(dom::Element* aPopupElement) override;
   void OnMenuWillActivateItem(dom::Element* aPopupElement,
-                              dom::Element* aMenuItemElement);
-
-  // Called when a menu in this menu subtree closed, after popuphidden.
-  // The menu is expected to hold a reference to the observer during the call.
-  void OnMenuClosed(dom::Element* aPopupElement);
+                              dom::Element* aMenuItemElement) override;
+  void OnMenuClosed(dom::Element* aPopupElement) override;
 
   NSMenu* NativeNSMenu() { return mMenu ? mMenu->NativeNSMenu() : nil; }
   void MenuWillOpen();

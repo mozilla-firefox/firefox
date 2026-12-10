@@ -212,6 +212,10 @@ void NativeMenuMac::OnMenuWillActivateItem(dom::Element* aPopupElement,
 }
 
 void NativeMenuMac::OnMenuClosed(dom::Element* aPopupElement) {
+  // Our caller isn't keeping us alive, so make sure we stay alive throughout
+  // this function in case one of the notifications destroys us.
+  RefPtr<NativeMenuMac> kungFuDeathGrip(this);
+
   if (aPopupElement == mElement) {
     OnClosed();
   } else {

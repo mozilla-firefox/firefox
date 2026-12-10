@@ -23,10 +23,6 @@ class nsMenuX;
 class nsMenuItemX;
 class nsIWidget;
 
-namespace mozilla::widget {
-class NativeMenuMac;
-}
-
 // MenuDelegate is used to receive Cocoa notifications for setting
 // up carbon events. Protocol is defined as of 10.6 SDK.
 @interface MenuDelegate : NSObject <NSMenuDelegate> {
@@ -38,14 +34,35 @@ class NativeMenuMac;
 - (void)menu:(NSMenu*)menu willActivateItem:(NSMenuItem*)item;
 @end
 
+class nsMenuXObserver {
+ public:
+  // Called when a menu in this menu subtree opens, before popupshowing.
+  // No strong reference is held to the observer during the call.
+  virtual void OnMenuWillOpen(mozilla::dom::Element* aPopupElement) = 0;
+
+  // Called when a menu in this menu subtree opened, after popupshown.
+  // No strong reference is held to the observer during the call.
+  virtual void OnMenuDidOpen(mozilla::dom::Element* aPopupElement) = 0;
+
+  // Called before a menu item is activated.
+  virtual void OnMenuWillActivateItem(
+      mozilla::dom::Element* aPopupElement,
+      mozilla::dom::Element* aMenuItemElement) = 0;
+
+  // Called when a menu in this menu subtree closed, after popuphidden.
+  // No strong reference is held to the observer during the call.
+  virtual void OnMenuClosed(mozilla::dom::Element* aPopupElement) = 0;
+};
+
 // Once instantiated, this object lives until its DOM node or its parent window
 // is destroyed. Do not hold references to this, they can become invalid any
 // time the DOM node can be destroyed.
 class nsMenuX final : public nsMenuParentX,
                       public nsChangeObserver,
-                      public nsMenuItemIconX::Listener {
+                      public nsMenuItemIconX::Listener,
+                      public nsMenuXObserver {
  public:
-  using NativeMenuMac = mozilla::widget::NativeMenuMac;
+  using Observer = nsMenuXObserver;
 
   // aParent is optional.
   nsMenuX(nsMenuParentX* aParent, nsMenuGroupOwnerX* aMenuGroupOwner,
@@ -71,6 +88,14 @@ class nsMenuX final : public nsMenuParentX,
 
   // nsMenuItemIconX::Listener
   void IconUpdated() override;
+
+  // nsMenuXObserver, to forward notifications from our children to our
+  // observer.
+  void OnMenuWillOpen(mozilla::dom::Element* aPopupElement) override;
+  void OnMenuDidOpen(mozilla::dom::Element* aPopupElement) override;
+  void OnMenuWillActivateItem(mozilla::dom::Element* aPopupElement,
+                              mozilla::dom::Element* aMenuItemElement) override;
+  void OnMenuClosed(mozilla::dom::Element* aPopupElement) override;
 
   bool IsVisible() const { return mVisible; }
 
@@ -195,7 +220,7 @@ class nsMenuX final : public nsMenuParentX,
   // Set an observer that gets notified of menu opening and closing.
   // The menu does not keep a strong reference to the observer. The observer
   // must remove itself before it is destroyed.
-  void SetObserver(NativeMenuMac* aObserver) { mObserver = aObserver; }
+  void SetObserver(Observer* aObserver) { mObserver = aObserver; }
 
   // Stop observing.
   void ClearObserver() { mObserver = nullptr; }
@@ -280,7 +305,7 @@ class nsMenuX final : public nsMenuParentX,
   nsMenuItemIconX::Listener* mIconListener = nullptr;  // [weak]
   mozilla::UniquePtr<nsMenuItemIconX> mIcon;
 
-  NativeMenuMac* mObserver = nullptr;  // non-owning pointer to our observer
+  Observer* mObserver = nullptr;  // non-owning pointer to our observer
 
   // Non-null between a call to MenuOpened() and MenuOpenedAsync().
   RefPtr<mozilla::CancelableRunnable> mPendingAsyncMenuOpenRunnable;
