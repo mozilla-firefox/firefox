@@ -667,6 +667,51 @@ class MozbuildDeletionError(Exception):
     pass
 
 
+_class_factory_calls = {}
+
+
+def _hashable(value):
+    if isinstance(value, dict):
+        return (dict, tuple((k, _hashable(v)) for k, v in value.items()))
+    if isinstance(value, (list, tuple)):
+        return (type(value), tuple(_hashable(v) for v in value))
+    return value
+
+
+def class_factory(func):
+    """Decorator for functions that create classes.
+
+    The created classes are cached by arguments, which can be dicts and lists,
+    and can be pickled as calls to the decorated function, see
+    ``class_factory_call``.
+    """
+    cache = {}
+
+    @functools.wraps(func)
+    def factory(*args, **kwargs):
+        key = (args, tuple(kwargs.items()))
+        try:
+            return cache[key]
+        except KeyError:
+            pass
+        except TypeError:
+            key = _hashable(key)
+            if key in cache:
+                return cache[key]
+        cls = cache[key] = func(*args, **kwargs)
+        _class_factory_calls[cls] = (factory, args, kwargs)
+        return cls
+
+    return factory
+
+
+def class_factory_call(cls):
+    """Returns the ``(factory, args, kwargs)`` call of a ``class_factory``
+    decorated function that created the given class, or None."""
+    return _class_factory_calls.get(cls)
+
+
+@class_factory
 def FlagsFactory(flags):
     """Returns a class which holds optional flags for an item in a list.
 
@@ -727,6 +772,7 @@ class StrictOrderingOnAppendListWithFlags(StrictOrderingOnAppendList):
     """
 
 
+@class_factory
 def StrictOrderingOnAppendListWithFlagsFactory(flags):
     """Returns a StrictOrderingOnAppendList-like object, with optional
     flags on each item.
@@ -961,6 +1007,7 @@ class ReadOnlyKeyedDefaultDict(KeyedDefaultDict, ReadOnlyDict):
     """Like KeyedDefaultDict, but read-only."""
 
 
+@class_factory
 def TypedNamedTuple(name, fields):
     """Factory for named tuple types with strong typing.
 
@@ -1037,7 +1084,7 @@ class HostCCompilerFlag(CompilerFlag): ...
 class HostCxxCompilerFlag(CompilerFlag): ...
 
 
-@functools.cache
+@class_factory
 def TypedList(type, base_class=List):
     """A list with type coercion.
 

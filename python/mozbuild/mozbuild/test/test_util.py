@@ -27,6 +27,8 @@ from mozbuild.util import (
     TypedList,
     TypedNamedTuple,
     UnsortedError,
+    class_factory,
+    class_factory_call,
     expand_variables,
     group_unified_files,
     hash_file,
@@ -657,6 +659,25 @@ class TypedTestStrictOrderingOnAppendList(unittest.TestCase):
             cls(["a", "b", 3])
 
         self.assertEqual(len(l), 3)
+
+
+class TestClassFactory(unittest.TestCase):
+    def test_class_factory(self):
+        @class_factory
+        def Factory(flags, name="foo"):
+            class Cls:
+                pass
+
+            return Cls
+
+        cls = Factory({"a": [1]}, name="bar")
+        self.assertIs(Factory({"a": [1]}, name="bar"), cls)
+        self.assertIsNot(Factory({"a": [2]}, name="bar"), cls)
+        self.assertIsNot(Factory({"a": [1]}), cls)
+        self.assertEqual(
+            class_factory_call(cls), (Factory, ({"a": [1]},), {"name": "bar"})
+        )
+        self.assertIsNone(class_factory_call(int))
 
 
 class TestTypedNamedTuple(unittest.TestCase):
