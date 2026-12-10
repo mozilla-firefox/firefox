@@ -966,6 +966,7 @@ nsresult CacheFile::OpenOutputStream(CacheOutputCloseListener* aCloseListener,
 
 nsresult CacheFile::OpenAlternativeOutputStream(
     CacheOutputCloseListener* aCloseListener, const char* aAltDataType,
+    const nsACString& aRemoteType, const nsACString& aOrigin,
     nsIAsyncOutputStream** _retval) {
   CacheFileAutoLock lock(this);
 
@@ -1021,6 +1022,22 @@ nsresult CacheFile::OpenAlternativeOutputStream(
     }
   } else {
     mAltDataOffset = mDataSize;
+  }
+
+  // Publish the producer binding and the new alt-data under the same lock.
+  rv = mMetadata->SetElement(
+      "alt-data-from-child",
+      aRemoteType.IsEmpty() ? nullptr : PromiseFlatCString(aRemoteType).get());
+  if (NS_SUCCEEDED(rv)) {
+    rv = mMetadata->SetElement(
+        "alt-data-principal",
+        aOrigin.IsEmpty() ? nullptr : PromiseFlatCString(aOrigin).get());
+  }
+  if (NS_FAILED(rv)) {
+    (void)SetAltMetadata(nullptr);
+    mAltDataOffset = -1;
+    mAltDataType.Truncate();
+    return rv;
   }
 
   nsAutoCString altMetadata;
