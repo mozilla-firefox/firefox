@@ -131,8 +131,9 @@ class MOZ_STACK_CLASS Trampoline final {
     const uint32_t kDelta = sizeof(uint32_t) + sizeof(uintptr_t);
 
     if (!mMMPolicy) {
-      // Null tramp, just track offset
-      mOffset += kDelta;
+      // Null tramp, just track offset. The literal itself goes at the end of
+      // the tramp, so only the instruction counts towards the code length.
+      mOffset += sizeof(uint32_t);
       return;
     }
 

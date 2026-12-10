@@ -655,6 +655,27 @@ __declspec(dllexport) MOZ_NAKED void SpareBytesAfterDetourFor10BytePatch() {
 }
 #  endif  // !defined(_M_ARM64)
 
+#  if defined(_M_ARM64)
+constexpr uint32_t kAdrpLoadValue = 0x12345678;
+static uint32_t __attribute__((used)) gAdrpLoadValue = kAdrpLoadValue;
+
+// Loads gAdrpLoadValue through adrp, then branches with cbnz, which we cannot
+// relocate into a trampoline. Only the first 8 bytes can be patched, so the
+// detour must use a 4-byte patch. Returns gAdrpLoadValue if aArg is zero, and
+// zero otherwise.
+__declspec(dllexport) MOZ_NAKED uint32_t AdrpThenCompareAndBranch(uint32_t) {
+  asm volatile(
+      "adrp x9, gAdrpLoadValue;"
+      "ldr w9, [x9, :lo12:gAdrpLoadValue];"
+      "cbnz w0, 1f;"
+      "mov w0, w9;"
+      "ret;"
+      "1:;"
+      "mov w0, wzr;"
+      "ret;");
+}
+#  endif  // defined(_M_ARM64)
+
 #endif  // defined(__clang__)
 
 }  // extern "C"
