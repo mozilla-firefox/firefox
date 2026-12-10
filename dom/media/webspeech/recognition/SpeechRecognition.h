@@ -189,12 +189,12 @@ class SpeechRecognition final
                      const char (&aMessage)[N]) {
     DispatchError(aErrorCode, nsLiteralCString(aMessage));
   }
+  void QueueServiceNotAllowedError(nsLiteralCString aMessage);
   // https://webaudio.github.io/web-speech-api/#start-session-algorithm
   // step 2: "If [[started]] is true and no error event or end event has
-  // fired on it, throw an InvalidStateError and abort these steps." If the
-  // session was actually started (mStarted), this also tears down the
-  // backend and fires "end", so a subsequent start() is allowed again, the
-  // same way it is after stop()/abort().
+  // fired on it, throw an InvalidStateError and abort these steps." This tears
+  // down the active backend and fires "end", so a subsequent start() is
+  // allowed again, the same way it is after stop()/abort().
   void DispatchErrorAndEnd(SpeechRecognitionErrorCode aErrorCode,
                            const nsACString& aMessage);
   void DispatchTrustedEventWithTimestamp(const nsAString& aEventName,

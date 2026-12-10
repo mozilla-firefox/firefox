@@ -58,6 +58,7 @@
 #include "nsServiceManagerUtils.h"
 #include "nsString.h"
 #include "nsTHashMap.h"
+#include "nsThreadUtils.h"
 #include "nsUnicharUtils.h"
 
 // Undo the windows.h damage
@@ -890,14 +891,12 @@ void SpeechRecognition::StartImpl(MediaStreamTrack* aAudioTrack,
   if (!doc || !PermissionsPolicyUtils::IsFeatureAllowed(
                   doc, u"on-device-speech-recognition"_ns)) {
     LOGE("on-device-speech-recognition is not allowed in this document");
-    DispatchErrorAndEnd(SpeechRecognitionErrorCode::Service_not_allowed,
-                        "Local speech recognition is not available"_ns);
+    QueueServiceNotAllowedError("Local speech recognition is not available"_ns);
     return;
   }
 
-  // Step 4.1: "If the user agent determines that local speech recognition is
-  // not available for this.lang [...] fire an event named error [...] with its
-  // error attribute initialized to service-not-allowed".
+  // Step 4.1: If local speech recognition is unavailable for this.lang, queue
+  // a task to fire a service-not-allowed error event.
   // The match is kept rather than discarded: it names the model that will run
   // and its own locale for this language, which is what session_started
   // reports, `lang` being merely what the page asked for.
@@ -917,8 +916,8 @@ void SpeechRecognition::StartImpl(MediaStreamTrack* aAudioTrack,
     glean::media_speech_recognition::init_failure
         .EnumGet(InitFailure::eLanguageNotSupported)
         .Add();
-    DispatchErrorAndEnd(SpeechRecognitionErrorCode::Service_not_allowed,
-                        "No on-device model recognizes this language"_ns);
+    QueueServiceNotAllowedError(
+        "No on-device model recognizes this language"_ns);
     return;
   }
 
@@ -1273,13 +1272,21 @@ void SpeechRecognition::PrincipalChanged(MediaStreamTrack* aMediaStreamTrack) {
   }
 }
 
+void SpeechRecognition::QueueServiceNotAllowedError(nsLiteralCString aMessage) {
+  NS_DispatchToCurrentThread(NS_NewRunnableFunction(
+      "SpeechRecognition::QueueServiceNotAllowedError",
+      [self = RefPtr{this}, aMessage] {
+        self->DispatchError(SpeechRecognitionErrorCode::Service_not_allowed,
+                            aMessage);
+      }));
+}
+
 void SpeechRecognition::DispatchError(SpeechRecognitionErrorCode aErrorCode,
                                       const nsACString& aMessage) {
   MOZ_ASSERT(NS_IsMainThread(), "DispatchError must be on main thread");
 
   glean::media_speech_recognition::error.EnumGet(ErrorCodeLabel(aErrorCode))
       .Add(1);
-  mSessionError = Some(aErrorCode);
 
   RefPtr<SpeechRecognitionErrorEvent> srError =
       new SpeechRecognitionErrorEvent(nullptr, nullptr, nullptr);
@@ -1299,13 +1306,9 @@ void SpeechRecognition::DispatchError(SpeechRecognitionErrorCode aErrorCode,
 void SpeechRecognition::DispatchErrorAndEnd(
     SpeechRecognitionErrorCode aErrorCode, const nsACString& aMessage) {
   AssertIsOnMainThread();
+  MOZ_ASSERT(mStarted);
+  mSessionError = Some(aErrorCode);
   DispatchError(aErrorCode, aMessage);
-  if (!mStarted) {
-    // The session never reached [[started]] == true (e.g. the backend
-    // failed to start before we got there); nothing to tear down and no
-    // "end" event is expected.
-    return;
-  }
   if (mBackend) {
     mBackend->Abort(TrailingEvents::Skip);
     mBackend = nullptr;

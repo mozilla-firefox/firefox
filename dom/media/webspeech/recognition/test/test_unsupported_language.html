@@ -16,7 +16,7 @@ const UNSUPPORTED = "xx-XX";
 
 // Starts a session and reports whether it got going, and the error it failed
 // or ended with, if any. A session refused before it started fires "error"
-// without "end" (see DispatchErrorAndEnd), so either event settles the start;
+// without "end", so either event settles the start;
 // a started one is aborted, as only one runs at a time, and an error firing
 // between the two is reported as well.
 async function startAndWaitForOutcome(lang) {
@@ -72,11 +72,64 @@ add_task(async function install_resolves_false() {
   }), false, "install() resolves false for an unsupported language");
 });
 
+async function checkQueuedStartError(sr) {
+  let earlyError;
+  sr.onerror = event => { earlyError = event; };
+  sr.onstart = () => ok(false, "Recognition must not start");
+  sr.start();
+  await Promise.resolve();
+  ok(!earlyError, "The error waits until after the microtask checkpoint");
+  const event = earlyError ?? await new Promise(resolve => {
+    sr.onerror = resolve;
+  });
+  is(event.error, "service-not-allowed",
+     "start() queues a service-not-allowed error");
+}
+
 add_task(async function start_fails() {
-  const outcome = await startAndWaitForOutcome(UNSUPPORTED);
-  ok(!outcome.started, "start() does not start for an unsupported language");
-  is(outcome.error, "service-not-allowed",
-     "start() fails with service-not-allowed for an unsupported language");
+  const sr = new SpeechRecognition();
+  sr.lang = UNSUPPORTED;
+  await checkQueuedStartError(sr);
+});
+
+add_task(async function start_blocked_by_permissions_policy() {
+  const frame = document.createElement("iframe");
+  frame.allow = "on-device-speech-recognition 'none'";
+  frame.srcdoc = "<!doctype html>";
+  const loaded = new Promise(resolve => { frame.onload = resolve; });
+  document.body.appendChild(frame);
+  await loaded;
+  const sr = new frame.contentWindow.SpeechRecognition();
+  sr.lang = "en-US";
+  await checkQueuedStartError(sr);
+  frame.remove();
+});
+
+add_task(async function retry_before_the_error_is_dispatched() {
+  const sr = new SpeechRecognition();
+  const error = new Promise(resolve => {
+    sr.addEventListener("error", resolve, { once: true });
+  });
+  const started = new Promise(resolve => {
+    sr.onstart = () => resolve(true);
+    sr.onend = () => resolve(false);
+  });
+
+  sr.lang = UNSUPPORTED;
+  sr.start();
+  sr.lang = "en-US";
+  sr.start();
+
+  is((await error).error, "service-not-allowed",
+     "The first start() still reports its error");
+  const didStart = await started;
+  ok(didStart, "The queued error does not end the second session");
+  if (didStart) {
+    await new Promise(resolve => {
+      sr.onend = resolve;
+      sr.abort();
+    });
+  }
 });
 
 add_task(async function region_the_model_lacks_is_still_recognized() {
