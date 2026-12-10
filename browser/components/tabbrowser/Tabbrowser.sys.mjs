@@ -372,6 +372,9 @@ export class Tabbrowser {
   /** @type {WeakSet<MozTabbrowserTab>} */
   static #tabsPendingPermitUnload = new WeakSet();
 
+  /** @type {WeakSet<MozTabbrowserTab>} */
+  static #unloadingTabs = new WeakSet();
+
   /** @type {WeakMap<MozTabbrowserTab, {uriIsAboutBlank: boolean, remoteType: string, usingPreloadedContent: boolean}>} */
   static #browserParams = new WeakMap();
 
@@ -7640,7 +7643,33 @@ export class Tabbrowser {
     return closedCount;
   }
 
-  async explicitUnloadTabs(tabs) {
+  getUnloadableTabs(tabs) {
+    return tabs.filter(
+      t =>
+        t.linkedPanel &&
+        t.linkedBrowser?.isRemoteBrowser &&
+        !Tabbrowser.#unloadingTabs.has(t)
+    );
+  }
+
+  async explicitUnloadTabs(tabs, { openTabIfNeeded = true } = {}) {
+    tabs = this.getUnloadableTabs(tabs);
+    if (!tabs.length) {
+      return;
+    }
+    for (let tab of tabs) {
+      Tabbrowser.#unloadingTabs.add(tab);
+    }
+    try {
+      await this.#explicitUnloadTabs(tabs, { openTabIfNeeded });
+    } finally {
+      for (let tab of tabs) {
+        Tabbrowser.#unloadingTabs.delete(tab);
+      }
+    }
+  }
+
+  async #explicitUnloadTabs(tabs, { openTabIfNeeded }) {
     let unloadBlocked = await this.runBeforeUnloadForTabs(tabs);
     if (unloadBlocked) {
       return;
@@ -7666,6 +7695,8 @@ export class Tabbrowser {
       let newTab = this._findTabToBlurTo(this.selectedTab, tabsToExclude);
       if (newTab) {
         this.selectedTab = newTab;
+      } else if (!openTabIfNeeded) {
+        return;
       } else {
         allTabsUnloaded = true;
         // all tabs are unloaded - show Firefox View if it's present, otherwise open a new tab

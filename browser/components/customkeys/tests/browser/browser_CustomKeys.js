@@ -6,6 +6,9 @@
 const { CustomKeys } = ChromeUtils.importESModule(
   "moz-src:///browser/components/customkeys/CustomKeys.sys.mjs"
 );
+const { sinon } = ChromeUtils.importESModule(
+  "resource://testing-common/Sinon.sys.mjs"
+);
 
 /**
  * Test the behavior of assigning keys, resetting keys, etc. via the CustomKeys module. The UI is tested separately.
@@ -563,6 +566,102 @@ add_task(async function testDuplicateTab() {
   BrowserTestUtils.removeTab(newTab);
   info("Resetting all keys");
   CustomKeys.resetAll();
+});
+
+// Test that key_unloadTab (which has no default binding) can be assigned
+// and unloads the selected tab(s).
+add_task(async function testUnloadTab() {
+  is(
+    CustomKeys.getDefaultKey("key_unloadTab"),
+    null,
+    "key_unloadTab is not customized"
+  );
+  CustomKeys.changeKey("key_unloadTab", {
+    modifiers: consts.unusedModifiers,
+    key: consts.unusedKey,
+  });
+  const spy = sinon.spy(gBrowser, "runBeforeUnloadForTabs");
+  registerCleanupFunction(() => spy.restore());
+  try {
+    await BrowserTestUtils.withNewTab(
+      "https://example.com/",
+      async browser1 => {
+        const tab1 = gBrowser.getTabForBrowser(browser1);
+        ok(tab1.linkedPanel, "Tab1 is initially loaded");
+
+        const discarded1 = BrowserTestUtils.waitForEvent(
+          tab1,
+          "TabBrowserDiscarded"
+        );
+        EventUtils.synthesizeKey(
+          consts.unusedKey,
+          consts.unusedOptions,
+          window
+        );
+        await discarded1;
+        ok(!tab1.linkedPanel, "Tab1 is unloaded");
+
+        await BrowserTestUtils.withNewTab(
+          "https://example.com/",
+          async browser2 => {
+            const tab2 = gBrowser.getTabForBrowser(browser2);
+            await BrowserTestUtils.switchTab(gBrowser, tab1);
+            await TestUtils.waitForCondition(
+              () => tab1.linkedPanel,
+              "Tab1 is loaded again"
+            );
+            gBrowser.addToMultiSelectedTabs(tab1);
+            gBrowser.addToMultiSelectedTabs(tab2);
+            const discardedBoth = Promise.all([
+              BrowserTestUtils.waitForEvent(tab1, "TabBrowserDiscarded"),
+              BrowserTestUtils.waitForEvent(tab2, "TabBrowserDiscarded"),
+            ]);
+            EventUtils.synthesizeKey(
+              consts.unusedKey,
+              consts.unusedOptions,
+              window
+            );
+            await discardedBoth;
+            ok(
+              !tab1.linkedPanel && !tab2.linkedPanel,
+              "Both multiselected tabs are unloaded"
+            );
+          }
+        );
+      }
+    );
+
+    await BrowserTestUtils.withNewTab(
+      "https://example.com/",
+      async browser1 => {
+        const tab1 = gBrowser.getTabForBrowser(browser1);
+        await BrowserTestUtils.withNewTab("about:robots", async browser2 => {
+          const aboutTab = gBrowser.getTabForBrowser(browser2);
+          spy.resetHistory();
+          EventUtils.synthesizeKey(
+            consts.unusedKey,
+            consts.unusedOptions,
+            window
+          );
+          await TestUtils.waitForTick();
+          ok(
+            spy.notCalled,
+            "runBeforeUnloadForTabs is not called for non-remote tab"
+          );
+          is(
+            gBrowser.selectedTab,
+            aboutTab,
+            "Pressing unload shortcut on non-remote tab does not switch tabs"
+          );
+          ok(aboutTab.linkedPanel, "Non-remote tab remains loaded");
+        });
+        ok(tab1.linkedPanel, "Other remote tab remains loaded");
+      }
+    );
+  } finally {
+    spy.restore();
+    CustomKeys.resetAll();
+  }
 });
 
 add_task(async function testCopyTabURL() {

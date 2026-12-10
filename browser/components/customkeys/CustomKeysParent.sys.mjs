@@ -149,6 +149,7 @@ export class CustomKeysParent extends JSWindowActorParent {
     let cat = keys[fileCat];
     add(cat, "key_duplicateTab", "customkeys-file-duplicate-tab");
     add(cat, "key_copyTabURL", "customkeys-file-copy-tab-url");
+    add(cat, "key_unloadTab", "customkeys-file-unload-tab");
     const isMac = AppConstants.platform === "macosx";
     if (!isMac) {
       add(

@@ -219,6 +219,9 @@ document.addEventListener(
               gBrowser.selectedBrowser.contentTitle
             );
             break;
+          case "Browser:UnloadTab":
+            BrowserCommands.unloadTab();
+            break;
           case "Browser:NextTab":
             gBrowser.tabContainer.advanceSelectedTab(
               1,

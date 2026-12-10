@@ -74,6 +74,7 @@ customkeys-reset-all-confirm-button-cancel = Cancel
 
 customkeys-file-duplicate-tab = Duplicate Tab
 customkeys-file-copy-tab-url = Copy Tab URL
+customkeys-file-unload-tab = Unload Tab
 customkeys-file-focus-search = Focus the Search Bar
 
 customkeys-history-reopen-tab = Reopen Last Closed Tab

@@ -77,7 +77,7 @@ addAboutKbTask(async function testInit(tab) {
       "No shortcuts are customized"
     );
     const unassigned = content.document.querySelectorAll(".key:not(.assigned)");
-    is(unassigned.length, 7, "Seven keys are unassigned");
+    is(unassigned.length, 8, "Eight keys are unassigned");
     is(
       unassigned[0].dataset.id,
       "key_duplicateTab",
@@ -90,26 +90,31 @@ addAboutKbTask(async function testInit(tab) {
     );
     is(
       unassigned[2].dataset.id,
+      "key_unloadTab",
+      "key_unloadTab is unassigned"
+    );
+    is(
+      unassigned[3].dataset.id,
       "key_undoCloseTab",
       "key_undoCloseTab is unassigned"
     );
     is(
-      unassigned[3].dataset.id,
+      unassigned[4].dataset.id,
       "key_addTabSplitView",
       "key_addTabSplitView is unassigned"
     );
     is(
-      unassigned[4].dataset.id,
+      unassigned[5].dataset.id,
       "key_separateTabSplitView",
       "key_separateTabSplitView is unassigned"
     );
     is(
-      unassigned[5].dataset.id,
+      unassigned[6].dataset.id,
       "key_reverseTabsSplitView",
       "key_reverseTabsSplitView is unassigned"
     );
     is(
-      unassigned[6].dataset.id,
+      unassigned[7].dataset.id,
       "key_closeTabsSplitView",
       "key_closeTabsSplitView is unassigned"
     );

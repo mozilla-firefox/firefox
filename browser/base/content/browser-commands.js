@@ -116,6 +116,15 @@ var BrowserCommands = {
     duplicateTabIn(gBrowser.selectedTab, "tab");
   },
 
+  unloadTab() {
+    if (!window.toolbar.visible) {
+      return;
+    }
+    gBrowser.explicitUnloadTabs(gBrowser.selectedTabs, {
+      openTabIfNeeded: false,
+    });
+  },
+
   reloadOrDuplicate(aEvent) {
     aEvent = BrowserUtils.getRootEvent(aEvent);
     const accelKeyPressed =

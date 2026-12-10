@@ -884,11 +884,7 @@ export const TabContextMenu = {
     byId("context_reloadSelectedTabs").hidden = !this.multiselected;
     let unloadTabItem = byId("context_unloadTab");
     if (lazy.unloadTabInContextMenu) {
-      // linkedPanel is false if the tab is already unloaded
-      // Cannot unload about: pages, etc., so skip browsers that are not remote
-      let unloadableTabs = this.contextTabs.filter(
-        t => t.linkedPanel && t.linkedBrowser?.isRemoteBrowser
-      );
+      let unloadableTabs = gBrowser.getUnloadableTabs(this.contextTabs);
       unloadTabItem.hidden = unloadableTabs.length === 0;
       unloadTabItem.setAttribute(
         "data-l10n-args",
