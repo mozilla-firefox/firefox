@@ -9,6 +9,7 @@
 
 gbrowser
 opening-tabs
+tabs-opened-by-content
 moving-tabs-between-windows
 api
 tab-events
