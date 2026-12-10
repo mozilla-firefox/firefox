@@ -554,41 +554,38 @@ CharClass WordSplitState<T>::ClassifyCharacter(
                               charCategory == nsUGenCategory::kOther ||
                               charCategory == nsUGenCategory::kPunctuation ||
                               charCategory == nsUGenCategory::kSymbol;
-  MOZ_ASSERT_IF(mDOMWordText[aIndex] == '.', maybeSeparator);
-  MOZ_ASSERT_IF(mDOMWordText[aIndex] == '-', maybeSeparator);
-  if (aIndex == 0 || aIndex + 1 == mDOMWordText.Length()) {
-    return maybeSeparator ? CHAR_CLASS_SEPARATOR : CHAR_CLASS_WORD;
+  if (!maybeSeparator) {
+    MOZ_ASSERT(mDOMWordText[aIndex] != '.');
+    MOZ_ASSERT(mDOMWordText[aIndex] != '-');
+    return CHAR_CLASS_WORD;
   }
 
   // all other punctuation
-  if (maybeSeparator) {
-    // The dot character, if appearing at the end of a word, should
-    // be considered part of that word.  Example: "etc.", or
-    // abbreviations
-    if (mDOMWordText[aIndex] == '.' && mDOMWordText[aIndex - 1] != '.' &&
-        ClassifyCharacter(aIndex - 1,
-                          TreatConditionalPunctuationAs::Separator) !=
-            CHAR_CLASS_WORD) {
-      return CHAR_CLASS_WORD;
-    }
-    // Don't break on hyphens, as hunspell handles them on its own.
-    if (mDOMWordText[aIndex] == '-' && mDOMWordText[aIndex - 1] != '-' &&
-        ClassifyCharacter(aIndex - 1,
-                          TreatConditionalPunctuationAs::Separator) ==
-            CHAR_CLASS_WORD) {
-      // A hyphen is only meaningful as a separator inside a word
-      // if the previous and next characters are a word character.
-      if (mDOMWordText[aIndex + 1] != '.' &&
-          ClassifyCharacter(aIndex + 1,
-                            TreatConditionalPunctuationAs::Separator) ==
-              CHAR_CLASS_WORD)
-        return CHAR_CLASS_WORD;
-    }
+  if (aIndex == 0 || aIndex + 1 == mDOMWordText.Length()) {
     return CHAR_CLASS_SEPARATOR;
   }
 
-  // any other character counts as a word
-  return CHAR_CLASS_WORD;
+  // The dot character, if appearing at the end of a word, should
+  // be considered part of that word.  Example: "etc.", or
+  // abbreviations
+  if (mDOMWordText[aIndex] == '.' && mDOMWordText[aIndex - 1] != '.' &&
+      ClassifyCharacter(aIndex - 1, TreatConditionalPunctuationAs::Separator) !=
+          CHAR_CLASS_WORD) {
+    return CHAR_CLASS_WORD;
+  }
+  // Don't break on hyphens, as hunspell handles them on its own.
+  if (mDOMWordText[aIndex] == '-' && mDOMWordText[aIndex - 1] != '-' &&
+      ClassifyCharacter(aIndex - 1, TreatConditionalPunctuationAs::Separator) ==
+          CHAR_CLASS_WORD) {
+    // A hyphen is only meaningful as a separator inside a word
+    // if the previous and next characters are a word character.
+    if (mDOMWordText[aIndex + 1] != '.' &&
+        ClassifyCharacter(aIndex + 1,
+                          TreatConditionalPunctuationAs::Separator) ==
+            CHAR_CLASS_WORD)
+      return CHAR_CLASS_WORD;
+  }
+  return CHAR_CLASS_SEPARATOR;
 }
 
 // WordSplitState::Advance
