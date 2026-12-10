@@ -13209,7 +13209,7 @@
 #if defined(MOZ_WIDGET_GTK)
   value: true
 #elif defined(XP_WIN)
-  value: @IS_NIGHTLY_BUILD@
+  value: @IS_NIGHTLY_OR_DEV_EDITION@
 #elif defined(ANDROID)
   value: true
 #else
