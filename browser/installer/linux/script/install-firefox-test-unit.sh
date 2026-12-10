@@ -607,6 +607,7 @@ testFindL10nPackageRpm() {
 testInstallFirefoxDispatchRpm() {
     local _calls="${SHUNIT_TMPDIR}/calls.tmp"
     install_rpm() { echo "install_rpm" >> "$_calls"; }; export -f install_rpm
+    check_cmd() { [ "$1" = "dnf" ]; }
     INSTALL_METHOD=rpm
     install_firefox
     assertTrue "install_firefox dispatches to rpm" "grep -q install_rpm '$_calls'"
@@ -654,9 +655,40 @@ testRpmDetectPkgManagerNone() {
 testRpmAddRepositoryDnf() {
     local _calls="${SHUNIT_TMPDIR}/calls.tmp"
     run_sudo() { echo "run_sudo $*" >> "$_calls"; }; export -f run_sudo
+    rpm_import_signing_key() { echo "rpm_import_signing_key $*" >> "$_calls"; }
     rpm_add_repository "dnf" "https://repo.url" "https://gpg.url"
     assertTrue "dnf: repo file written" \
         "grep -q 'run_sudo tee /etc/yum.repos.d/mozilla-firefox.repo' '$_calls'"
+    assertTrue "dnf: signing key checked and imported" \
+        "grep -q '^rpm_import_signing_key https://gpg.url$' '$_calls'"
+    unset -f rpm_import_signing_key
+}
+
+testRpmImportSigningKeyMatch() {
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    download() { echo "download $*" >> "$_calls"; }
+    check_cmd() { return 0; }
+    gpg() { printf 'fpr:::::::::14F26682D0916CDD81E37B6D61B7B526D98F0353:\n'; }
+    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
+    mktemp() { echo "${SHUNIT_TMPDIR}/key.tmp"; }
+    rpm_import_signing_key "https://gpg.url" >/dev/null
+    assertTrue "key downloaded" "grep -q '^download https://gpg.url ' '$_calls'"
+    assertTrue "matching fingerprint: key imported" \
+        "grep -q '^run_sudo rpm --import ${SHUNIT_TMPDIR}/key.tmp$' '$_calls'"
+    unset -f download
+}
+
+testRpmImportSigningKeyMismatch() {
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    download() { :; }
+    check_cmd() { return 0; }
+    gpg() { printf 'fpr:::::::::0000000000000000000000000000000000000000:\n'; }
+    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
+    mktemp() { echo "${SHUNIT_TMPDIR}/key.tmp"; }
+    assertFalse "wrong fingerprint errors" \
+        '( rpm_import_signing_key "https://gpg.url" >/dev/null 2>&1 )'
+    assertFalse "wrong fingerprint: nothing imported" "[ -e '$_calls' ]"
+    unset -f download
 }
 
 testRpmAddRepositoryZypper() {
@@ -1156,6 +1188,28 @@ testMainPipedReadsAnswerFromTerminal() {
     rm -f "$_tty" "$_script"
 }
 
+testMainUnsupportedSetupErrorsBeforeAsking() {
+    local _flatpak="${SHUNIT_TMPDIR}/stubbed-flatpak.sh" _yum="${SHUNIT_TMPDIR}/stubbed-yum.sh"
+    write_stubbed_script "$_flatpak" 'check_cmd() { return 0; }; need_cmd() { :; }'
+    write_stubbed_script "$_yum" \
+        'check_cmd() { [ "$1" = yum ] || [ "$1" = curl ]; }; need_cmd() { :; }'
+    local _tty="${SHUNIT_TMPDIR}/tty.tmp"
+    echo y > "$_tty"
+    local _out _shell
+    # bash, unlike dash, turns off -e in command substitutions.
+    for _shell in sh bash; do
+        _out="$(_TTY="$_tty" "$_shell" "$_flatpak" --channel nightly --install-method flatpak </dev/null 2>&1)"
+        assertEquals "$_shell: unsupported channel exits 1" "1" "$?"
+        assertContains "$_shell: channel error shown" "$_out" "not available as a flatpak"
+        assertNotContains "$_shell: unsupported channel not asked" "$_out" "[y/N]"
+        _out="$(_TTY="$_tty" "$_shell" "$_yum" --install-method rpm </dev/null 2>&1)"
+        assertEquals "$_shell: yum exits 1" "1" "$?"
+        assertContains "$_shell: yum error shown" "$_out" "yum is not supported"
+        assertNotContains "$_shell: yum not asked" "$_out" "[y/N]"
+    done
+    rm -f "$_tty" "$_flatpak" "$_yum"
+}
+
 testMainPipedDoesNotRunTerminalInputAfterwards() {
     local _tty="${SHUNIT_TMPDIR}/tty.tmp"
     printf 'y\necho TERMINAL_INPUT_RAN\n' > "$_tty"
@@ -1220,31 +1274,169 @@ testConfirmSkippedWithYes() {
     assertTrue "--yes approves" 'confirm "Install?" </dev/null'
 }
 
-testPkgInstallAsksPackageManager() {
-    ASSUME_YES=false
-    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
-    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
-    retry() { echo "retry $*" >> "$_calls"; "$@"; }
-    pkg_install apt-get install firefox
-    assertTrue "no -y: package manager asks" "grep -q '^run_sudo apt-get install firefox$' '$_calls'"
-    assertFalse "approval is not retried" "grep -q retry '$_calls'"
-}
-
-testPkgInstallDeclinedErrors() {
-    ASSUME_YES=false
-    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
-    run_sudo() { echo "run_sudo $*" >> "$_calls"; return 1; }
-    assertFalse "declining errors" '( pkg_install dnf install firefox >/dev/null 2>&1 )'
-    assertEquals "declining is not retried" "1" "$(wc -l < "$_calls")"
-}
-
-testPkgInstallYes() {
+testPkgInstallDoesNotAsk() {
     local _calls="${SHUNIT_TMPDIR}/calls.tmp"
     run_sudo() { echo "run_sudo $*" >> "$_calls"; }
     retry() { echo "retry" >> "$_calls"; "$@"; }
     pkg_install zypper install --replacefiles firefox
-    assertTrue "--yes passes -y" "grep -q '^run_sudo zypper install -y --replacefiles firefox$' '$_calls'"
-    assertTrue "--yes retries" "grep -q retry '$_calls'"
+    assertTrue "approved plan: -y passed" "grep -q '^run_sudo zypper install -y --replacefiles firefox$' '$_calls'"
+    assertTrue "approved plan: retried" "grep -q retry '$_calls'"
+}
+
+testPkgInstallFailureErrors() {
+    run_sudo() { return 1; }
+    retry() { "$@" || error "failed"; }
+    assertFalse "failure errors" '( pkg_install dnf install firefox >/dev/null 2>&1 )'
+}
+
+testPlanAptModern() {
+    DISTRO=debian DISTRO_VERSION=13 CHANNEL=beta DETECTED_LOCALE=fr
+    dpkg() { [ "$3" = ge ]; }   # 13 >= 13, not < 11
+    local _plan
+    _plan="$(plan_apt)"
+    assertContains "legacy sources removed" "$_plan" "Remove other Mozilla APT sources"
+    assertContains "key" "$_plan" "/etc/apt/keyrings/packages.mozilla.org.asc"
+    assertContains "deb822 source" "$_plan" "/etc/apt/sources.list.d/mozilla.sources"
+    assertContains "pin" "$_plan" "/etc/apt/preferences.d/mozilla"
+    assertContains "package" "$_plan" "install the firefox-beta package"
+    assertContains "language pack" "$_plan" "language pack for fr"
+}
+
+testPlanAptLegacy() {
+    DISTRO=ubuntu DISTRO_VERSION=20.04 CHANNEL=release DETECTED_LOCALE=en-US
+    dpkg() { [ "$3" = lt ]; }   # 20.04 < 22.04, not >= 25.10
+    local _plan
+    _plan="$(plan_apt)"
+    assertContains "apt-key" "$_plan" "apt-key"
+    assertContains "list source" "$_plan" "/etc/apt/sources.list.d/mozilla.list"
+    assertNotContains "no legacy cleanup" "$_plan" "Remove other"
+    assertNotContains "en-US: no language pack" "$_plan" "language pack"
+}
+
+testPlanRpmDnf() {
+    check_cmd() { [ "$1" = "dnf" ]; }
+    CHANNEL=release DETECTED_LOCALE=en-US
+    local _plan
+    _plan="$(plan_rpm)"
+    assertContains "repo file" "$_plan" "/etc/yum.repos.d/mozilla-firefox.repo"
+    assertContains "installed with dnf" "$_plan" "with dnf"
+    assertContains "key fingerprint checked" "$_plan" "check its fingerprint"
+}
+
+testPlanRpmZypper() {
+    check_cmd() { [ "$1" = "zypper" ]; }
+    CHANNEL=release DETECTED_LOCALE=ja
+    local _plan
+    _plan="$(plan_rpm)"
+    assertContains "zypper repo" "$_plan" "to zypper as mozilla-firefox"
+    assertContains "replaces files" "$_plan" "replacing files"
+    assertContains "language pack" "$_plan" "language pack for ja"
+}
+
+testPlanFlatpakBeta() {
+    CHANNEL=beta
+    local _plan
+    _plan="$(plan_flatpak)"
+    assertContains "flathub" "$_plan" "flathub flatpak remote"
+    assertContains "flathub-beta" "$_plan" "flathub-beta"
+    assertContains "ref" "$_plan" "org.mozilla.firefox//beta"
+}
+
+testPlanSnap() {
+    CHANNEL=nightly
+    assertContains "snap channel" "$(plan_snap)" "channel edge"
+}
+
+testPlanTarball() {
+    CHANNEL=esr DETECTED_LOCALE=de
+    local _plan
+    _plan="$(plan_tarball)"
+    assertContains "download" "$_plan" "Download Firefox (esr, de)"
+    assertContains "install dir" "$_plan" "/opt/firefox-esr"
+    assertContains "link" "$_plan" "/usr/local/bin/firefox-esr"
+}
+
+testPrintPlanSudo() {
+    INSTALL_METHOD=snap CHANNEL=release
+    id() { echo 1000; }
+    assertContains "non-root: sudo mentioned" "$(print_plan)" "with sudo"
+    id() { echo 0; }
+    assertNotContains "root: no sudo" "$(print_plan)" "sudo"
+}
+
+# Stubs every command install-firefox.sh changes the system or downloads
+# with, recording each call to $_calls.
+stub_system_changes() {
+    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
+    retry() { "$@"; }
+    download() { echo "download $*" >> "$_calls"; }
+    download_to_stdout() { echo "download_to_stdout $*" >> "$_calls"; }
+    tarball_download_and_extract() { echo "download" >> "$_calls"; }
+    tarball_install_to() { echo "install" >> "$_calls"; }
+    need_cmd() { return 0; }
+    check_url() { return 0; }
+    mktemp() { echo "${SHUNIT_TMPDIR}/mktemp"; }
+    gpg() { :; }
+    find_l10n_package() { _l10n_pkg=""; }
+    snap() { return 1; }
+    flatpak() { return 1; }
+    zypper() { return 1; }
+    id() { echo 0; }
+    dpkg() { return 1; }
+}
+
+# Runs install_firefox for each method with the answer $1, checking it asks
+# once after showing the plan.
+check_install_firefox_answer() {
+    local _answer="$1" _method _out _status
+    for _method in apt rpm flatpak snap tarball; do
+        rm -f "$_calls"
+        _out="$( (echo "$_answer" | INSTALL_METHOD=$_method install_firefox) 2>&1)"
+        _status=$?
+        assertEquals "$_method: asked once" "1" "$(printf '%s\n' "$_out" | grep -c '\[y/N\]')"
+        assertContains "$_method: plan shown" "$_out" "via $_method, this script will:"
+        assertTrue "$_method: plan shown before the prompt" \
+            "printf '%s\n' \"\$_out\" | sed '/\[y\/N\]/q' | grep -q '^  - '"
+        if [ "$_answer" = y ]; then
+            assertEquals "$_method: approved exits 0" "0" "$_status"
+            assertTrue "$_method: approved changes the system" "[ -s '$_calls' ]"
+            assertFalse "$_method: package managers don't ask again" \
+                "grep -E 'run_sudo ((apt-get|dnf|zypper|flatpak) install|flatpak update) ' '$_calls' | grep -vq ' -y '"
+        else
+            assertEquals "$_method: declined exits 1" "1" "$_status"
+            assertContains "$_method: declined" "$_out" "Installation declined"
+            assertFalse "$_method: declined changes and downloads nothing" "[ -e '$_calls' ]"
+        fi
+    done
+}
+
+testInstallFirefoxDeclinedChangesNothing() {
+    ASSUME_YES=false CHANNEL=release DETECTED_LOCALE=en-US DISTRO=debian DISTRO_VERSION=12
+    check_cmd() { [ "$1" = "dnf" ] || [ "$1" = "curl" ]; }
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    stub_system_changes
+    check_install_firefox_answer n
+}
+
+testInstallFirefoxApprovedAsksOnce() {
+    ASSUME_YES=false CHANNEL=release DETECTED_LOCALE=en-US DISTRO=debian DISTRO_VERSION=12
+    check_cmd() { [ "$1" = "dnf" ] || [ "$1" = "curl" ]; }
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    stub_system_changes
+    apt_setup_modern_keyring() { echo "apt_setup_modern_keyring" >> "$_calls"; }
+    check_install_firefox_answer y
+}
+
+testInstallFirefoxYesDoesNotAsk() {
+    CHANNEL=release DETECTED_LOCALE=en-US
+    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
+    stub_system_changes
+    local _out
+    _out="$(INSTALL_METHOD=snap install_firefox </dev/null 2>&1)"
+    assertEquals "--yes: installs" "0" "$?"
+    assertContains "--yes: plan shown" "$_out" "this script will:"
+    assertNotContains "--yes: not asked" "$_out" "[y/N]"
+    assertTrue "--yes: snap installed" "grep -q 'run_sudo snap install firefox' '$_calls'"
 }
 
 testAptInstallPackagesDoesNotAskAgain() {
@@ -1256,112 +1448,6 @@ testAptInstallPackagesDoesNotAskAgain() {
     apt_install_packages "firefox"
     assertTrue "apt installs with -y after confirm" \
         "grep -q '^run_sudo apt-get install -y firefox firefox-l10n-fr$' '$_calls'"
-}
-
-testInstallAptDeclinedChangesNothing() {
-    ASSUME_YES=false CHANNEL=release
-    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
-    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
-    download() { echo "download $*" >> "$_calls"; }
-    need_cmd() { return 0; }
-    local _out
-    _out="$( (echo n | install_apt) 2>&1)"
-    assertEquals "declined: exits 1" "1" "$?"
-    assertContains "apt prompt shown" "$_out" "Add Mozilla's APT repository and install Firefox (release) from it? [y/N]"
-    assertFalse "declined: no repository, key or package" "[ -e '$_calls' ]"
-    unset -f download
-}
-
-testInstallAptAcceptedAsksOnce() {
-    ASSUME_YES=false CHANNEL=release DETECTED_LOCALE=en-US
-    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
-    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
-    retry() { "$@"; }
-    need_cmd() { return 0; }
-    check_url() { return 0; }
-    apt_use_modern_keyring() { return 0; }
-    apt_setup_modern_keyring() { echo "setup" >> "$_calls"; }
-    local _out
-    _out="$(echo y | install_apt)"
-    assertEquals "asked once" "1" "$(printf '%s\n' "$_out" | grep -c '\[y/N\]')"
-    assertTrue "repository set up" "grep -q '^setup$' '$_calls'"
-    assertTrue "apt installs with -y" "grep -q '^run_sudo apt-get install -y firefox$' '$_calls'"
-    unset -f apt_use_modern_keyring apt_setup_modern_keyring
-}
-
-testRpmInstallPackagesAsks() {
-    ASSUME_YES=false
-    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
-    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
-    rpm_install_packages "dnf" "firefox" "firefox-l10n-fr"
-    assertTrue "dnf asks before installing firefox" "grep -q '^run_sudo dnf install firefox$' '$_calls'"
-    assertTrue "dnf asks before installing l10n" "grep -q '^run_sudo dnf install firefox-l10n-fr$' '$_calls'"
-}
-
-testRpmInstallPackagesZypperAsks() {
-    ASSUME_YES=false
-    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
-    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
-    rpm_install_packages "zypper" "firefox" ""
-    assertTrue "zypper asks before installing" \
-        "grep -q '^run_sudo zypper install --replacefiles firefox$' '$_calls'"
-}
-
-testFlatpakInstallAsks() {
-    ASSUME_YES=false
-    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
-    flatpak() { return 1; }
-    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
-    flatpak_install_or_update ""
-    assertTrue "flatpak asks before installing" \
-        "grep -q '^run_sudo flatpak install --system flathub org.mozilla.firefox$' '$_calls'"
-}
-
-testInstallSnapAsks() {
-    ASSUME_YES=false CHANNEL=release
-    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
-    snap() { return 1; }
-    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
-    need_cmd() { return 0; }
-    local _out
-    _out="$(echo y | install_snap)"
-    assertContains "snap prompt shown" "$_out" "[y/N]"
-    assertTrue "accepted: snap installed" "grep -q 'run_sudo snap install firefox' '$_calls'"
-}
-
-testInstallSnapDeclined() {
-    ASSUME_YES=false CHANNEL=release
-    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
-    snap() { return 1; }
-    run_sudo() { echo "run_sudo $*" >> "$_calls"; }
-    need_cmd() { return 0; }
-    assertFalse "declined: errors" '( echo n | install_snap >/dev/null 2>&1 )'
-    assertFalse "declined: nothing installed" "[ -e '$_calls' ]"
-}
-
-testInstallTarballDeclined() {
-    ASSUME_YES=false CHANNEL=release DETECTED_LOCALE=en-US
-    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
-    tarball_build_url() { echo "https://fake.url/firefox.tar"; }
-    tarball_download_and_extract() { echo "download" >> "$_calls"; }
-    tarball_install_to() { echo "install" >> "$_calls"; }
-    need_cmd() { return 0; }
-    local _out
-    _out="$( (echo n | install_tarball) 2>&1)"
-    assertEquals "declined: exits 1" "1" "$?"
-    assertContains "tarball prompt shown" "$_out" "install it to /opt/firefox? [y/N]"
-    assertFalse "declined: nothing downloaded or installed" "[ -e '$_calls' ]"
-}
-
-testInstallTarballAccepted() {
-    ASSUME_YES=false CHANNEL=release DETECTED_LOCALE=en-US
-    local _calls="${SHUNIT_TMPDIR}/calls.tmp"
-    tarball_build_url() { echo "https://fake.url/firefox.tar"; }
-    tarball_download_and_extract() { echo "download" >> "$_calls"; }
-    tarball_install_to() { echo "install" >> "$_calls"; }
-    need_cmd() { return 0; }
-    echo y | install_tarball >/dev/null
-    assertTrue "accepted: installed" "grep -q install '$_calls'"
 }
 
 testCheckLangSupportedSnapWithLangErrors() {
