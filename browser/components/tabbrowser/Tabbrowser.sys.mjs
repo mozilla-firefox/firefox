@@ -4649,6 +4649,23 @@ export class Tabbrowser {
   }
 
   /**
+   * Shows or hides the footer with the page address in the corner of a tab's
+   * panel, for when the address bar doesn't show the page address, e.g. when a
+   * page loads while the user is editing the address bar value.
+   *
+   * @param {MozTabbrowserTab} tab
+   * @param {boolean} show
+   */
+  toggleAddressFooter(tab, show) {
+    if (show) {
+      this.#insertAddressFooter(tab);
+    }
+    this.document
+      .getElementById(tab.linkedPanel)
+      ?.toggleAttribute("addressfooter", show);
+  }
+
+  /**
    * Opens the split view menu at the given element. The menu's commands act on
    * the active split view, and their telemetry records whether the menu was
    * opened from an address footer or from the toolbar button.
@@ -4658,9 +4675,9 @@ export class Tabbrowser {
    */
   openSplitViewMenu(anchorElement) {
     const menu = this.document.getElementById("split-view-menu");
-    const isFromFooter =
-      anchorElement?.localName === "toolbarbutton" &&
-      anchorElement?.parentElement?.localName === "address-footer";
+    const isFromFooter = anchorElement.classList.contains(
+      "split-view-options-button"
+    );
     menu.setAttribute("data-trigger-source", isFromFooter ? "footer" : "icon");
     menu.openPopup(anchorElement, "after_start");
   }
