@@ -146,7 +146,6 @@ module.exports = [
       "browser/extensions/newtab/content-src/styles/nova/activity-stream.scss",
       "browser/extensions/webcompat/about-compat/aboutCompat.css",
       "browser/themes/osx/places/organizer.css",
-      "browser/themes/shared/preferences/fxaPairDevice.css",
       "browser/themes/shared/preferences/preferences.css",
       "browser/tools/mozscreenshots/mozscreenshots/extension/lib/mozscreenshots-style.css",
       "devtools/client/aboutdebugging/src/base.css",

@@ -3,45 +3,48 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #pairTitle {
-  font-size: 2.1rem;
+  font-size: var(--font-size-xxxlarge);
   font-weight: var(--font-weight-bold);
   text-align: center;
 }
 
 .pairHeading {
-  font-size: 1.08em;
+  font-size: var(--font-size-large);
 }
 
 .menu-icon {
-  width: 20px;
-  height: 20px;
+  width: var(--icon-size-medium);
+  height: var(--icon-size-medium);
   vertical-align: middle;
   -moz-context-properties: fill;
   fill: currentColor;
 }
 
 #qrCodeDisplay {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- No matching size design token */
   width: 450px;
   margin: auto;
 }
 
 #qrWrapper {
   position: relative;
-  width: 200px;
-  height: 200px;
+  width: var(--size-layout-small);
+  height: var(--size-layout-small);
   margin: auto;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- px values allowed for spacing in Bug 2088614 */
   margin-block-start: 28px;
 }
 
 #qrContainer {
-  height: 200px;
-  width: 200px;
+  height: var(--size-layout-small);
+  width: var(--size-layout-small);
   background-size: contain;
   image-rendering: -moz-crisp-edges;
   transition: filter 250ms cubic-bezier(0.07, 0.95, 0, 1);
 }
 
 #qrWrapper:not([pairing-status="ready"]) #qrContainer {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- No matching design token */
   opacity: 0.05;
   filter: blur(3px);
 }
@@ -53,8 +56,8 @@
 #qrSpinner {
   display: block;
   position: absolute;
-  height: 200px;
-  width: 200px;
+  height: var(--size-layout-small);
+  width: var(--size-layout-small);
 }
 
 #qrSpinner::before {
@@ -65,8 +68,8 @@
   background-position: center;
   display: block;
   position: absolute;
-  height: 200px;
-  width: 200px;
+  height: var(--size-layout-small);
+  width: var(--size-layout-small);
   content: "";
   transition: opacity 250ms cubic-bezier(0.07, 0.95, 0, 1);
   will-change: transform;
@@ -82,10 +85,11 @@
   justify-content: center;
   align-items: center;
   flex-direction: column;
-  width: 200px; /* Same as #qrContainer */
+  width: var(--size-layout-small);
   position: absolute;
   inset: 0;
   margin-inline: auto;
+  color: var(--color-accent-primary);
   transition: opacity 250ms cubic-bezier(0.07, 0.95, 0, 1);
   cursor: pointer;
 }
@@ -94,17 +98,18 @@
   text-align: center;
   user-select: none;
   display: block;
-  color: #2484c6;
   cursor: pointer;
 }
 
 #refresh-qr {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- No matching icon size design token */
   width: 36px;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- No matching icon size design token */
   height: 36px;
   background-image: url("chrome://global/skin/icons/reload.svg");
   background-size: contain;
   -moz-context-properties: fill;
-  fill: #2484c6;
+  fill: currentColor;
 }
 
 @keyframes spin {
