@@ -214,3 +214,57 @@ add_task(async function test_no_explicit_toolbar_field_on_dark_toolbar() {
 
   await extension.unload();
 });
+
+add_task(async function test_lwt_has_toolbar_color_attribute() {
+  const TOOLBAR_COLOR = "#666666";
+  let root = document.documentElement;
+
+  let extension = ExtensionTestUtils.loadExtension({
+    manifest: {
+      theme: {
+        colors: {
+          frame: "#333333",
+          toolbar: TOOLBAR_COLOR,
+        },
+      },
+    },
+  });
+
+  await extension.startup();
+
+  Assert.ok(
+    root.hasAttribute("lwt-has-toolbar-color"),
+    "lwt-has-toolbar-color should be set when the theme defines a toolbar color"
+  );
+  Assert.equal(
+    root.style.getPropertyValue("--toolbar-background-color"),
+    hexToCSS(TOOLBAR_COLOR),
+    "toolbar background should be the theme's toolbar color"
+  );
+
+  await extension.unload();
+
+  extension = ExtensionTestUtils.loadExtension({
+    manifest: {
+      theme: {
+        colors: {
+          frame: "#333333",
+        },
+      },
+    },
+  });
+
+  await extension.startup();
+
+  Assert.ok(
+    !root.hasAttribute("lwt-has-toolbar-color"),
+    "lwt-has-toolbar-color should not be set when the theme omits a toolbar color"
+  );
+  Assert.equal(
+    root.style.getPropertyValue("--toolbar-background-color"),
+    "",
+    "toolbar background should be unset when the theme omits a toolbar color"
+  );
+
+  await extension.unload();
+});

@@ -525,6 +525,10 @@ LightweightThemeConsumer.prototype = {
       );
     }
     root.toggleAttribute("lwtheme", hasTheme);
+    root.toggleAttribute(
+      "lwt-has-toolbar-color",
+      !!(hasTheme && theme.toolbarColor)
+    );
     root.toggleAttribute("builtintheme", !!builtinThemeConfig);
 
     let contentThemeData = _getContentProperties(this._doc, hasTheme, theme);

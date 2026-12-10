@@ -1046,7 +1046,7 @@ add_task(async function test_infobar_css_background_fallback_var() {
           const bg = inner.style.getPropertyValue("background-color");
           if (
             bg.includes(
-              "--info-bar-background-color-configurable, var(--info-bar-background-color)"
+              "--info-bar-background-color-configurable, var(--info-bar-chrome-background-color, var(--info-bar-background-color))"
             )
           ) {
             found = true;
@@ -1060,7 +1060,7 @@ add_task(async function test_infobar_css_background_fallback_var() {
 
   Assert.ok(
     found,
-    "infobar.css uses fallback `var(--info-bar-background-color-configurable, var(--info-bar-background-color))` in not(prefers-contrast)"
+    "infobar.css uses fallback `var(--info-bar-background-color-configurable, var(--info-bar-chrome-background-color, var(--info-bar-background-color)))` in not(prefers-contrast)"
   );
 
   // Cleanup

@@ -67,9 +67,10 @@
 @media not (prefers-contrast) {
   :host(.infobar) {
     box-shadow: var(--info-bar-box-shadow);
-    /* if a custom background color is set, use that, otherwise fall back */
-    background-color: var(--info-bar-background-color-configurable, var(--info-bar-background-color));
-    color: var(--info-bar-text-color);
+    /* Message, chrome, then default background. The default has no background-color token. */
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    background-color: var(--info-bar-background-color-configurable, var(--info-bar-chrome-background-color, var(--info-bar-background-color)));
+    color: var(--info-bar-chrome-text-color, var(--info-bar-text-color));
 
     &::before {
       background-image: linear-gradient(0deg, #9059ff 0%, #ff4aa2 52.08%, #ffbd4f 100%);
@@ -79,7 +80,6 @@
 
 @media -moz-pref("browser.nova.enabled") {
   :host(.infobar) {
-    --info-bar-background-color: transparent;
     --info-bar-box-shadow: none;
     --message-bar-icon-container-border: none;
     --message-bar-icon-container-border-radius-start-start: 0;
@@ -95,8 +95,8 @@
     --message-bar-close-margin-inline-end: 0;
 
     border-width: 0;
-    border-radius: 0;
-    border-block-start: var(--border-width) solid var(--info-bar-border-color);
+    border-radius: var(--info-bar-border-radius, 0);
+    border-block-start: var(--info-bar-block-start-border, var(--border-width) solid var(--info-bar-border-color));
 
     .icon-container {
       align-self: flex-start;
@@ -117,7 +117,7 @@
 }
 
 :host([message-bar-type="infobar"]:first-of-type) {
-  margin-block-start: var(--info-bar-margin);
+  margin-block-start: var(--info-bar-margin-block-start, var(--info-bar-margin));
 }
 
 :host([message-bar-type="infobar"]) {

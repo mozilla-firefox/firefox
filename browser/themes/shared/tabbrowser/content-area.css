@@ -575,6 +575,8 @@
   margin: 0;
   border-block-start: none;
   border-block-end: var(--border-width) solid var(--chrome-content-separator-color);
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
   --info-bar-background-color: var(--toolbar-background-color);
 }
 

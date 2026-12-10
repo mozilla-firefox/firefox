@@ -865,7 +865,57 @@ toolbarpaletteitem > #personal-bookmarks > #PlacesToolbar,
   flex-direction: column;
 
   @media -moz-pref("browser.nova.enabled") {
+    --info-bar-chrome-background-color: transparent;
     --info-bar-margin: 0;
+    --info-bar-margin-block-start: 0;
+
+    /* Floating infobars sit on the window, not a second toolbar fill. */
+    @media -moz-pref("sidebar.verticalTabs") {
+      @media not (prefers-contrast) {
+        :root[lwtheme] & {
+          background-color: transparent;
+        }
+      }
+    }
+  }
+}
+
+@media -moz-pref("browser.nova.enabled") {
+  @media not (prefers-contrast) {
+    :root[lwtheme] :is(#notifications-toolbar, .browserContainer > .notificationbox-stack) {
+      --info-bar-block-start-border: none;
+      --info-bar-border-radius: var(--border-radius-xsmall);
+      --info-bar-margin: 4px;
+
+      @media (-moz-platform: macos) {
+        --info-bar-border-radius: var(--border-radius-medium);
+      }
+    }
+
+    /* A theme with a toolbar color keeps the flat infobar in horizontal tabs. */
+    @media not -moz-pref("sidebar.verticalTabs") {
+      :root[lwtheme][lwt-has-toolbar-color] :is(#notifications-toolbar, .browserContainer > .notificationbox-stack) {
+        --info-bar-block-start-border: initial;
+        --info-bar-border-radius: initial;
+        --info-bar-margin: 0;
+      }
+    }
+
+    :root[lwtheme]:not([lwt-has-toolbar-color]) :is(#notifications-toolbar, .browserContainer > .notificationbox-stack) {
+      --info-bar-chrome-background-color: var(--background-color-box);
+      --info-bar-chrome-text-color: var(--text-color);
+    }
+
+    @media -moz-pref("sidebar.verticalTabs") {
+      :root[lwtheme][lwt-has-toolbar-color] :is(#notifications-toolbar, .browserContainer > .notificationbox-stack) {
+        --info-bar-chrome-background-color: var(--toolbar-background-color);
+        --info-bar-chrome-text-color: var(--toolbar-text-color);
+      }
+    }
+  }
+
+  #PersonalToolbar:not([collapsed]) ~ #notifications-toolbar {
+    --info-bar-margin-block-start: var(--info-bar-margin);
   }
 }
 
