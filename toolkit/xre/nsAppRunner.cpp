@@ -5508,9 +5508,7 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
     useXI2 = (*useXI2Env != '0');
   } else {
     // Steam Deck needs multidevice support for touchscreen
-    if (const char* currentDesktop = PR_GetEnv("XDG_CURRENT_DESKTOP")) {
-      useXI2 |= (nsDependentCString(currentDesktop) == "gamescope"_ns);
-    }
+    useXI2 |= mozilla::widget::IsGamescopeSession();
     // We tried 3.24.0+ but had problems, let's retry with newer versions. See
     // bug 1660212.
     useXI2 |= !gtk_check_version(3, 24, 49);

@@ -1121,6 +1121,11 @@ void nsWindow::SetSizeMode(nsSizeMode aMode) {
     return;
   }
 
+  // Gamescope has no window management, so a normal window fills the output.
+  if (aMode == nsSizeMode_Normal && IsGamescopeSession()) {
+    aMode = nsSizeMode_Maximized;
+  }
+
   if (mSizeMode == aMode && mLastSizeModeRequest == aMode) {
     LOG("    already set");
     return;

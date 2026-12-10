@@ -19,6 +19,7 @@
 #include "mozilla/StaticPrefs_widget.h"
 #include "mozilla/UniquePtr.h"
 #include "nsCOMPtr.h"
+#include "nsCharSeparatedTokenizer.h"
 #include "nsDirectoryServiceDefs.h"
 #include "nsGtkKeyUtils.h"
 #include "nsGtkUtils.h"
@@ -620,6 +621,20 @@ bool IsGnomeDesktopEnvironment() {
 bool IsKdeDesktopEnvironment() {
   static bool sIsKde = GetDesktopEnvironmentIdentifier().EqualsLiteral("kde");
   return sIsKde;
+}
+
+bool IsGamescopeSession() {
+  static bool sIsGamescope = [] {
+    const char* env = getenv("XDG_CURRENT_DESKTOP");
+    nsDependentCString currentDesktop(env ? env : "");
+    for (const auto& token : currentDesktop.Split(':')) {
+      if (token.EqualsLiteral("gamescope")) {
+        return true;
+      }
+    }
+    return false;
+  }();
+  return sIsGamescope;
 }
 
 bool IsCancelledGError(GError* aGError) {

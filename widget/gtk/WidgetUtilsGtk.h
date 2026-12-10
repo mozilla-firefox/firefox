@@ -79,6 +79,8 @@ const nsCString& GetDesktopEnvironmentIdentifier();
 bool IsGnomeDesktopEnvironment();
 bool IsKdeDesktopEnvironment();
 
+bool IsGamescopeSession();
+
 // Parse text/uri-list
 nsTArray<nsCString> ParseTextURIList(const nsACString& data);
 
