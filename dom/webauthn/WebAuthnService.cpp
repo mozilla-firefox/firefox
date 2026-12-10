@@ -330,6 +330,29 @@ WebAuthnService::GetIsUVPAA(bool* aAvailable) {
 }
 
 NS_IMETHODIMP
+WebAuthnService::GetClientCapabilities(
+    nsTArray<nsCString>& aClientCapabilities) {
+  nsresult rv = DefaultService()->GetClientCapabilities(aClientCapabilities);
+  NS_ENSURE_SUCCESS(rv, rv);
+
+#ifdef MOZ_WIDGET_ANDROID
+  // Conditional mediation isn't supported on Android, even if the service in
+  // use (e.g. authenticator-rs in tests) could handle it.
+  aClientCapabilities.RemoveElement("conditionalGet"_ns);
+#else
+  if (!StaticPrefs::security_webauthn_enable_conditional_mediation()) {
+    aClientCapabilities.RemoveElement("conditionalGet"_ns);
+  }
+#endif
+  // Related origin requests are checked by Firefox itself, independent of the
+  // service handling the request.
+  if (StaticPrefs::security_webauthn_related_origin_requests_mode() != 0) {
+    aClientCapabilities.AppendElement("relatedOrigins"_ns);
+  }
+  return NS_OK;
+}
+
+NS_IMETHODIMP
 WebAuthnService::HasPendingConditionalGet(uint64_t aBrowsingContextId,
                                           const nsAString& aOrigin,
                                           uint64_t* aRv) {
