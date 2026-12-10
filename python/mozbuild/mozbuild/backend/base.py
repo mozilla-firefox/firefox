@@ -10,6 +10,7 @@ from contextlib import contextmanager
 
 import mozpack.path as mozpath
 from mach.mixin.logging import LoggingMixin
+from mach.util import resource_marker
 
 from mozbuild.base import ExecutionSummary
 
@@ -115,14 +116,20 @@ class BuildBackend(LoggingMixin):
                     mozpath.normsep(p) for p in fh.read().splitlines()
                 )
 
-        for obj in objs:
-            obj_start = time.monotonic()
-            if not self.consume_object(obj) and not isinstance(self, PartialBackend):
-                raise Exception("Unhandled object of type %s" % type(obj))
-            self._execution_time += time.monotonic() - obj_start
+        name = self.__class__.__name__
+        with resource_marker("configure", f"{name} consume build definitions"):
+            for obj in objs:
+                obj_start = time.monotonic()
+                if not self.consume_object(obj) and not isinstance(
+                    self, PartialBackend
+                ):
+                    raise Exception("Unhandled object of type %s" % type(obj))
+                self._execution_time += time.monotonic() - obj_start
 
-            if isinstance(obj, ContextDerived) and not isinstance(self, PartialBackend):
-                self.backend_input_files |= obj.context_all_paths
+                if isinstance(obj, ContextDerived) and not isinstance(
+                    self, PartialBackend
+                ):
+                    self.backend_input_files |= obj.context_all_paths
 
         # Pull in all loaded Python as dependencies so any Python changes that
         # could influence our output result in a rescan.
@@ -131,7 +138,8 @@ class BuildBackend(LoggingMixin):
         )
 
         finished_start = time.monotonic()
-        self.consume_finished()
+        with resource_marker("configure", f"{name} write backend files"):
+            self.consume_finished()
         self._execution_time += time.monotonic() - finished_start
 
         # Purge backend files created in previous run, but not created anymore
@@ -368,7 +376,10 @@ def HybridBackend(*backends):
 
         def consume_finished(self):
             for backend in self._backends:
-                backend.consume_finished()
+                with resource_marker(
+                    "configure", f"{backend.__class__.__name__} write backend files"
+                ):
+                    backend.consume_finished()
 
             for attr in (
                 "_execution_time",

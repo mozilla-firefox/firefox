@@ -16,6 +16,7 @@ from multiprocessing import Pool, get_start_method
 from time import process_time
 
 from mach.logging import LoggingManager
+from mach.util import resource_marker
 
 from mozbuild.backend import backends, get_backend_class
 from mozbuild.backend.configenvironment import ConfigEnvironment
@@ -51,7 +52,6 @@ class BackendPool:
     per_process_definitions = None
 
     def __init__(self, definitions, *, processes=None):
-        definitions = list(definitions)
         BackendPool._init_worker(definitions)
         self.pool = Pool(
             initializer=BackendPool._init_worker,
@@ -188,6 +188,13 @@ def config_status(
 
     print("Reticulating splines...", file=sys.stderr)
 
+    # Reading and emitting all the definitions before the backends consume
+    # them makes them phases of their own in the resource usage profile.
+    with resource_marker(
+        "configure", "read moz.build files and emit build definitions"
+    ):
+        definitions = list(definitions)
+
     # `definitions` objects are unfortunately not picklable, which is a
     # requirement for "spawn" method. It's fine under "fork" method. This
     # basically excludes Windows from our optimization, we can live with it.
@@ -199,9 +206,6 @@ def config_status(
         pool = BackendPool(definitions, processes=processes)
         pool.run(selected_backends)
     else:
-        if len(selected_backends) > 1:
-            definitions = list(definitions)
-
         for backend in selected_backends:
             backend.consume(definitions)
 

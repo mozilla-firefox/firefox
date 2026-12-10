@@ -34,6 +34,7 @@ from itertools import chain
 
 import mozpack.path as mozpath
 import mozshellutil
+from mach.util import record_resource_marker
 from mozpack.files import FileFinder
 
 from mozbuild.backend.configenvironment import ConfigEnvironment
@@ -1237,7 +1238,11 @@ class BuildReader:
             exported_headers = sorted(exported_headers, key=str.lower)
             sandbox["SOURCE_HEADERS"] += exported_headers
 
-        self._execution_time += time.monotonic() - time_start
+        time_end = time.monotonic()
+        self._execution_time += time_end - time_start
+        record_resource_marker(
+            "moz.build", time_start, time_end, {"type": "Text", "text": relpath}
+        )
         self._file_count += len(context.all_paths)
 
         # Yield main context before doing any processing. This gives immediate

@@ -10,6 +10,7 @@ from collections.abc import Iterable
 import gyp
 import gyp.msvs_emulation
 import mozpack.path as mozpath
+from mach.util import resource_marker
 from mozpack.files import FileFinder
 
 from mozbuild.util import expand_variables
@@ -414,9 +415,14 @@ def process_gyp_result(
 
 # A version of gyp.Load that doesn't return the generator (because module objects
 # aren't Pickle-able, and we don't use it anyway).
-def load_gyp(*args):
-    _, flat_list, targets, data = gyp.Load(*args)
+def load_gyp(build_files, *args):
+    with resource_marker("configure", f"load {_gyp_relpath(build_files[0])}"):
+        _, flat_list, targets, data = gyp.Load(build_files, *args)
     return flat_list, targets, data
+
+
+def _gyp_relpath(path):
+    return mozpath.relpath(path, chrome_src)
 
 
 class GypProcessor:
@@ -505,7 +511,8 @@ class GypProcessor:
             # to `result`, which is the only case a gyp processor will
             # contribute significantly to total wall time.
             t0 = time.monotonic()
-            flat_list, targets, data = self._gyp_loader_future.result()
+            with resource_marker("configure", f"wait for {_gyp_relpath(self._path)}"):
+                flat_list, targets, data = self._gyp_loader_future.result()
             self.execution_time += time.monotonic() - t0
             results = []
             for res in process_gyp_result(
