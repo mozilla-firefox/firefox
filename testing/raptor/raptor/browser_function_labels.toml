@@ -602,6 +602,7 @@ funcPrefixes = [
 name = "Asynchronous Canvas work"
 funcPrefixes = [
   "mozilla::layers::CanvasChild::OnTextureForwarded",
+  "mozilla::layers::PCanvasChild::OnMessageReceived", # https://share.firefox.dev/3Vj8KHq
   "mozilla::gfx::DrawTargetWebgl::GetFrontBuffer",
   "blink::Canvas2DLayerBridge::FlushRecording",
   "blink::CanvasRenderingContext2D::FinalizeFrame",
