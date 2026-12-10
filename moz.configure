@@ -282,6 +282,38 @@ wine = check_prog(
 )
 
 
+# Sanitizers
+# ==============================================================
+# The options are available without a compile environment so that artifact
+# builds of sanitizer builds define what their binaries are built with, and
+# accept the options of their mozconfigs.
+option("--enable-address-sanitizer", help="Enable Address Sanitizer")
+
+
+@depends(when="--enable-address-sanitizer")
+def asan():
+    return True
+
+
+set_define("MOZ_ASAN", True, when=asan)
+set_config("MOZ_ASAN", True, when=asan)
+
+option("--enable-thread-sanitizer", help="Enable Thread Sanitizer")
+
+
+@depends(when="--enable-thread-sanitizer")
+def tsan():
+    return True
+
+
+set_define("MOZ_TSAN", True, when=tsan)
+set_config("MOZ_TSAN", True, when=tsan)
+
+option(
+    "--enable-undefined-sanitizer", nargs="*", help="Enable UndefinedBehavior Sanitizer"
+)
+
+
 include("build/moz.configure/toolchain.configure", when="--enable-compile-environment")
 
 include("build/moz.configure/pkg.configure")

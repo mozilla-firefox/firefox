@@ -325,11 +325,17 @@ set_define("MOZ_PROFILER_MEMORY", True)
     "--enable-debug",
     milestone,
     build_project,
+    asan,
+    tsan,
     # Artifact builds are included because the downloaded artifacts can
     # have DMD enabled.
     when=artifact_builds | depends(when="--enable-replace-malloc")(lambda: True),
 )
-def dmd_default(debug, milestone, build_project):
+def dmd_default(debug, milestone, build_project, asan, tsan):
+    # DMD implies profiling, which sanitizer builds disable, and needs jemalloc,
+    # which they don't use.
+    if asan or tsan:
+        return False
     return bool(build_project == "browser" and (debug or milestone.is_nightly))
 
 

@@ -2659,14 +2659,6 @@ set_define("TARGET_XPCOM_ABI", depends(target_xpcom_abi)(lambda v: f'"{v}"'))
 # ASAN
 # ==============================================================
 
-option("--enable-address-sanitizer", help="Enable Address Sanitizer")
-
-
-@depends(when="--enable-address-sanitizer")
-def asan():
-    return True
-
-
 with only_when(asan):
     option(
         env="MOZ_CLANG_RT_ASAN_LIB_PATH",
@@ -2751,9 +2743,6 @@ def asan_flags(c_compiler, target, compilation_flags, linker_flags, build_env):
         linker_flags.ldflags.extend([asan_flag, "-rdynamic"])
 
 
-set_define("MOZ_ASAN", True, when=asan)
-set_config("MOZ_ASAN", True, when=asan)
-
 # MSAN
 # ==============================================================
 
@@ -2779,13 +2768,6 @@ set_define("MOZ_MSAN", True, when=msan)
 # TSAN
 # ==============================================================
 
-option("--enable-thread-sanitizer", help="Enable Thread Sanitizer")
-
-
-@depends(when="--enable-thread-sanitizer")
-def tsan():
-    return True
-
 
 @depends(c_compiler, compilation_flags, linker_flags, when=tsan)
 def tsan_flags(c_compiler, compilation_flags, linker_flags):
@@ -2796,15 +2778,8 @@ def tsan_flags(c_compiler, compilation_flags, linker_flags):
         linker_flags.ldflags.extend(["-fsanitize=thread", "-rdynamic"])
 
 
-set_define("MOZ_TSAN", True, when=tsan)
-set_config("MOZ_TSAN", True, when=tsan)
-
 # UBSAN
 # ==============================================================
-
-option(
-    "--enable-undefined-sanitizer", nargs="*", help="Enable UndefinedBehavior Sanitizer"
-)
 
 
 @depends("--enable-undefined-sanitizer", moz_optimize)
