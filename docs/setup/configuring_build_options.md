@@ -230,16 +230,6 @@ If you set `SCCACHE_BASEDIRS` yourself with one of them, upgrade sccache, or
 also set `SCCACHE_DIRECT=false` and delete the `preprocessor` directory in
 your sccache cache.
 
-sccache also strips the `SCCACHE_BASEDIRS` prefixes from the values of
-environment variables Rust code reads with `env!`, so a crate embedding
-`env!("CARGO_MANIFEST_DIR")` could be reused in another checkout while still
-pointing at the original one. Whenever `SCCACHE_BASEDIRS` is set, the build
-system therefore also sets `SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS` to
-`CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH`, so crates reading those variables,
-and possibly the crates depending on them, are cached per checkout. Set it
-yourself at configure time to override the default, or set it to an empty
-value to disable it.
-
 The build system also sets the local cache directory of sccache, ccache or
 buildcache to `cache/<tool>` in the mozbuild state directory (`~/.mozbuild` by
 default). Set `SCCACHE_DIR`, `CCACHE_DIR` or `BUILDCACHE_DIR` at configure
