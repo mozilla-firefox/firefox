@@ -1436,7 +1436,7 @@ describe("DiscoveryStreamFeed", () => {
         expect(storiesFeedStateSet).toHaveBeenCalledWith("off");
       });
       it("should record off when stories are turned off", async () => {
-        jest.spyOn(feed, "clearSpocs").mockResolvedValue();
+        jest.spyOn(feed, "rotateContextId").mockResolvedValue();
 
         setPref("feeds.section.topstories", false);
         await Promise.resolve();
@@ -2266,10 +2266,11 @@ describe("DiscoveryStreamFeed", () => {
     });
   });
 
-  describe("#clearSpocs", () => {
+  describe("#rotateContextId", () => {
     let defaultState;
     let DiscoveryStream;
     let Prefs;
+    let ContextId;
     beforeEach(() => {
       DiscoveryStream = {
         layout: [],
@@ -2287,6 +2288,11 @@ describe("DiscoveryStreamFeed", () => {
         Prefs,
       };
       feed.store.getState = () => defaultState;
+      ContextId = {
+        rotationEnabled: true,
+        forceRotation: jest.fn(() => Promise.resolve()),
+      };
+      stubGlobals({ ContextId });
     });
 
     const setUnifiedAdsState = values => {
@@ -2295,45 +2301,30 @@ describe("DiscoveryStreamFeed", () => {
           values: {
             "unifiedAds.spocs.enabled": true,
             "unifiedAds.adsFeed.enabled": false,
-            "unifiedAds.endpoint": "https://ads.example/",
-            "unifiedAds.ohttp.enabled": true,
-            // Bug 2068990: this pref is gone, but keep it in the fixture so
-            // these tests fail if a legacy Pocket fall-through comes back.
-            "discoverystream.endpointSpocsClear":
-              "https://spocs.getpocket.com/user",
             ...values,
           },
         },
       });
     };
 
-    it("should not send anything when unified ads spocs are disabled", async () => {
+    it("should not rotate when unified ads spocs are disabled", async () => {
       setUnifiedAdsState({ "unifiedAds.spocs.enabled": false });
       jest.spyOn(feed, "fetchFromEndpoint").mockResolvedValue(null);
 
-      await feed.clearSpocs();
+      await feed.rotateContextId();
 
-      expect(feed.fetchFromEndpoint).not.toHaveBeenCalled();
+      expect(ContextId.forceRotation).not.toHaveBeenCalled();
     });
-    it("should not send anything with no MARS endpoint", async () => {
-      setUnifiedAdsState({ "unifiedAds.endpoint": "" });
-      jest.spyOn(feed, "fetchFromEndpoint").mockResolvedValue(null);
-
-      await feed.clearSpocs();
-
-      expect(feed.fetchFromEndpoint).not.toHaveBeenCalled();
-    });
-    it("should not send anything when AdsFeed handles the DELETE", async () => {
+    it("should not rotate when AdsFeed handles the rotation", async () => {
       setUnifiedAdsState({ "unifiedAds.adsFeed.enabled": true });
       jest.spyOn(feed, "fetchFromEndpoint").mockResolvedValue(null);
 
-      await feed.clearSpocs();
+      await feed.rotateContextId();
 
-      expect(feed.fetchFromEndpoint).not.toHaveBeenCalled();
+      expect(ContextId.forceRotation).not.toHaveBeenCalled();
     });
-
-    it("should properly call clearSpocs when sponsored content is changed", async () => {
-      jest.spyOn(feed, "clearSpocs").mockReturnValue(Promise.resolve());
+    it("should properly call rotateContextId when sponsored content is changed", async () => {
+      jest.spyOn(feed, "rotateContextId").mockReturnValue(Promise.resolve());
       jest.spyOn(feed, "loadSpocs").mockImplementation(() => {});
 
       await feed.onAction({
@@ -2341,7 +2332,7 @@ describe("DiscoveryStreamFeed", () => {
         data: { name: "showSponsored" },
       });
 
-      expect(feed.clearSpocs).not.toHaveBeenCalled();
+      expect(feed.rotateContextId).not.toHaveBeenCalled();
 
       Prefs.values.showSponsored = false;
 
@@ -2350,10 +2341,10 @@ describe("DiscoveryStreamFeed", () => {
         data: { name: "showSponsored" },
       });
 
-      expect(feed.clearSpocs).toHaveBeenCalledTimes(1);
+      expect(feed.rotateContextId).toHaveBeenCalledTimes(1);
     });
-    it("should call clearSpocs when top stories are turned off", async () => {
-      jest.spyOn(feed, "clearSpocs").mockReturnValue(Promise.resolve());
+    it("should call rotateContextId when top stories are turned off", async () => {
+      jest.spyOn(feed, "rotateContextId").mockReturnValue(Promise.resolve());
       Prefs.values["feeds.section.topstories"] = false;
 
       await feed.onAction({
@@ -2361,7 +2352,7 @@ describe("DiscoveryStreamFeed", () => {
         data: { name: "feeds.section.topstories" },
       });
 
-      expect(feed.clearSpocs).toHaveBeenCalledTimes(1);
+      expect(feed.rotateContextId).toHaveBeenCalledTimes(1);
     });
   });
 

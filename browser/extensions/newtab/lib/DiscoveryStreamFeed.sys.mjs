@@ -1435,8 +1435,8 @@ export class DiscoveryStreamFeed {
     // We need to check this after updatePlacements is called,
     // because some of the spoc logic depends on the result of placement updates.
     if (!this.showSponsoredStories) {
-      // Ensure we delete any remote data potentially related to spocs.
-      this.clearSpocs();
+      // Ensure we rotate the context id when the surface is disabled
+      this.rotateContextId();
     }
     // Placements have changed so consider spocs expired, and reload them.
     await this.cache.set("spocs", {});
@@ -1690,46 +1690,22 @@ export class DiscoveryStreamFeed {
     });
   }
 
-  async clearSpocs() {
+  async rotateContextId() {
     const state = this.store.getState();
 
-    // The legacy Pocket ad server this used to delete from is decommissioned,
-    // so there is nothing to clear unless we are talking to MARS.
+    // Exit if UnifiedAds are not enabled
     if (!state.Prefs.values[PREF_UNIFIED_ADS_SPOCS_ENABLED]) {
       return;
     }
 
-    const adsFeedEnabled = state.Prefs.values[PREF_UNIFIED_ADS_ADSFEED_ENABLED];
-    const endpointBaseUrl = state.Prefs.values[PREF_UNIFIED_ADS_ENDPOINT];
-
-    // Exit if there no DELETE endpoint or AdsFeed is enabled (which will handle the DELETE request)
-    if (!endpointBaseUrl || adsFeedEnabled) {
+    // Exit if AdsFeed is enabled (which will handle the rotation request)
+    if (state.Prefs.values[PREF_UNIFIED_ADS_ADSFEED_ENABLED]) {
       return;
     }
 
-    // If rotation is enabled, then the module is going to take care of
-    // sending the request to MARS to delete the context_id. Otherwise,
-    // we do it manually here.
     if (lazy.ContextId.rotationEnabled) {
       await lazy.ContextId.forceRotation();
-      return;
     }
-
-    const headers = new Headers();
-    headers.append("content-type", "application/json");
-    const marsOhttpEnabled = state.Prefs.values[PREF_UNIFIED_ADS_OHTTP];
-
-    await this.fetchFromEndpoint(
-      `${endpointBaseUrl}v1/delete_user`,
-      {
-        method: "DELETE",
-        headers,
-        body: JSON.stringify({
-          context_id: await lazy.ContextId.request(),
-        }),
-      },
-      marsOhttpEnabled
-    );
   }
 
   /*
@@ -2874,7 +2850,7 @@ export class DiscoveryStreamFeed {
       case PREF_SYSTEM_TOPSTORIES:
         if (!this.showStories) {
           // Ensure we delete any remote data potentially related to spocs.
-          this.clearSpocs();
+          this.rotateContextId();
           this.recordStoriesFeedState(STORIES_FEED_STATE.OFF);
         }
         if (action.data.value) {

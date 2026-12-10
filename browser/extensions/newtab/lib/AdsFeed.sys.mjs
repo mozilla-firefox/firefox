@@ -90,24 +90,10 @@ export class AdsFeed {
     );
   }
 
-  async deleteUserAdsData() {
-    const state = this.store.getState();
-    const endpointBaseUrl = state.Prefs.values[PREF_UNIFIED_ADS_ENDPOINT];
-
-    if (!endpointBaseUrl) {
-      return;
+  async rotateContextId() {
+    if (lazy.ContextId.rotationEnabled) {
+      await lazy.ContextId.forceRotation();
     }
-
-    const endpoint = `${endpointBaseUrl}v1/delete_user`;
-    const body = {
-      context_id: await lazy.ContextId.request(),
-    };
-
-    await this.fetch(endpoint, {
-      method: "DELETE",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
   }
 
   isAdsFeedEnabled() {
@@ -155,8 +141,8 @@ export class AdsFeed {
       return adsFeedEnabled;
     }
 
-    // If the AdsFeed is enabled but no placements are enabled, delete user ads data
-    this.deleteUserAdsData();
+    // If the AdsFeed is enabled but no placements are enabled, rotate context id
+    this.rotateContextId();
 
     return false;
   }
@@ -607,7 +593,7 @@ export class AdsFeed {
         if (this.isEnabled()) {
           await this.getAdsData(false);
         } else {
-          await this.deleteUserAdsData();
+          await this.rotateContextId();
           await this.resetAdsFeed();
         }
         break;
@@ -622,7 +608,7 @@ export class AdsFeed {
         if (action.data.value) {
           await this.getAdsData(false);
         } else {
-          await this.deleteUserAdsData();
+          await this.rotateContextId();
           await this.resetAdsFeed();
         }
 
