@@ -8,11 +8,14 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -56,6 +59,9 @@ abstract class BaseComposeFragment : Fragment() {
     /** content of the screen in compose. That will be shown below Toolbar */
     @Composable abstract fun Content()
 
+    /** Actions shown at the end of the top app bar. None by default. */
+    @Composable open fun RowScope.TopBarActions() = Unit
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -71,6 +77,7 @@ abstract class BaseComposeFragment : Fragment() {
                             title = title,
                             modifier = Modifier,
                             onNavigateUpClick = onNavigateUp(),
+                            actions = { TopBarActions() },
                         )
                     },
                 ) { paddingValues ->
@@ -102,11 +109,49 @@ abstract class BaseComposeFragment : Fragment() {
     }
 }
 
+private const val MENU_ITEM_DISABLED_ALPHA = 130f / 255f
+
+/**
+ * Icon action of the top app bar. Disabled icons are semi-transparent like legacy menu items.
+ *
+ * @param iconRes The icon to show.
+ * @param contentDescription Text used by accessibility services to describe the action.
+ * @param onClick Invoked when the action is clicked.
+ * @param modifier Optional [Modifier] to be applied to the action.
+ * @param enabled Whether the action can be clicked.
+ */
+@Composable
+fun TopBarIconAction(
+    @DrawableRes iconRes: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    IconButton(
+        onClick = onClick,
+        contentDescription = contentDescription,
+        modifier = modifier,
+        colors =
+            IconButtonDefaults.iconButtonColors(
+                contentColor = focusColors.toolbarColor,
+                disabledContentColor = focusColors.toolbarColor.copy(alpha = MENU_ITEM_DISABLED_ALPHA),
+            ),
+        enabled = enabled,
+    ) {
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = null,
+        )
+    }
+}
+
 @Composable
 private fun FocusTopAppBar(
     title: String,
     modifier: Modifier = Modifier,
     onNavigateUpClick: () -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     TopAppBar(
         title = {
@@ -124,12 +169,14 @@ private fun FocusTopAppBar(
                 )
             }
         },
+        actions = actions,
         colors =
             TopAppBarDefaults.topAppBarColors(
                 containerColor = colorResource(R.color.settings_background),
                 scrolledContainerColor = colorResource(R.color.settings_background),
                 navigationIconContentColor = focusColors.toolbarColor,
                 titleContentColor = focusColors.toolbarColor,
+                actionIconContentColor = focusColors.toolbarColor,
             ),
     )
 }
