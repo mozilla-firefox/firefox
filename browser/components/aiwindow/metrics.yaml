@@ -4337,9 +4337,11 @@ smart_window:
     bugs: &aitab_complete_bugs
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069132
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2088273
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2088277
     data_reviews: &aitab_complete_data_reviews
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069132
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2088273
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2088277
     data_sensitivity:
       - interaction
     notification_emails: *emails
@@ -4357,6 +4359,12 @@ smart_window:
           conversation_unavailable, pages_unreadable, pages_access_denied,
           nothing_to_change, history_limit, empty_response, invalid_json,
           content_related, invalid_format, or generation_failed
+      retry_reason:
+        type: string
+        description: >
+          Why the model was asked to correct its first reply: invalid_json or
+          invalid_format. Absent when the model was not asked. With
+          is_success, it shows if the correction gave a valid page.
       components_used:
         type: string
         description: >
@@ -4378,12 +4386,14 @@ smart_window:
         unit: characters
         description: >
           Number of characters sent to the model outside of the prompt
-          template (page content, focus and modification instructions)
+          template (page content, focus, modification instructions and the
+          correction request, if there was one)
       num_chars_out:
         type: quantity
         unit: characters
         description: >
-          Number of characters returned by the model
+          Number of characters returned by the model. When the model was
+          asked to correct its first reply, the sum of the two replies.
       seconds_elapsed:
         type: quantity
         unit: seconds

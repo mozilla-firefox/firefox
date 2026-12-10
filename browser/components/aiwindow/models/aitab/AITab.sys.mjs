@@ -4,7 +4,7 @@
 
 /** @import { ChatConversation } from "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs" */
 /** @import { Conversation } from "moz-src:///browser/components/aiwindow/models/Conversation.sys.mjs" */
-/** @import { A2UISurface, ValidationEnv } from "moz-src:///browser/components/aiwindow/models/aitab/AITabValidation.sys.mjs" */
+/** @import { A2UISurface, ValidationEnv, ValidationError } from "moz-src:///browser/components/aiwindow/models/aitab/AITabValidation.sys.mjs" */
 /** @import { AITabSource } from "moz-src:///browser/components/aiwindow/models/aitab/AITabSources.sys.mjs" */
 
 import { isSmartPageURL } from "chrome://browser/content/aiwindow/modules/TrustedInternalURLs.mjs";
@@ -69,6 +69,23 @@ const lazy = XPCOMUtils.declareLazy({
 // instructions apply to: the one the model wrote last.
 const MODIFY_CONTENT_HEADING =
   "## Instructions for modifications from previous response";
+
+// How many times the model is asked to correct a reply that is not valid JSON
+// or a surface that fails validation, before the generation fails with
+// "invalid_json" or "invalid_format". The limit is for the generation, not for
+// each type of failure.
+const MAX_FORMAT_RETRIES = 1;
+// Cap on the validation errors the correction request lists, and on the length
+// of each. One mistake repeated across a table's rows makes one error per row,
+// and an error can quote what the model wrote.
+const MAX_RETRY_ERRORS = 10;
+const MAX_RETRY_ERROR_CHARS = 300;
+// Heading for the correction request. The validation errors follow it.
+const RETRY_CONTENT_HEADING =
+  "## Your previous response did not match the required format";
+// The instruction that closes the correction request.
+const RETRY_INSTRUCTION =
+  "Correct these errors and return the complete JSON object again. Change only what the errors name. Return only the JSON object.";
 
 // Cap on each free-text parameter the model fills in (`focus` and
 // `modifyInstructions`). Both re-enter the generation prompt, and nothing the
@@ -335,7 +352,7 @@ export class AITab {
     }
 
     const startTime = ChromeUtils.now();
-    const stats = { charsRead: 0, charsOut: 0 };
+    const stats = { charsRead: 0, charsOut: 0, retryReason: "" };
     const result = await AITab.#generate(
       {
         urls,
@@ -365,6 +382,9 @@ export class AITab {
     if (result.error) {
       completeExtra.error = result.code;
     }
+    if (stats.retryReason) {
+      completeExtra.retry_reason = stats.retryReason;
+    }
     if (slug) {
       Glean.smartWindow.aitabEditComplete.record(completeExtra);
     } else {
@@ -386,8 +406,9 @@ export class AITab {
    * @param {number} options.pageType - The type for a new page; ignored for a
    *   revision.
    * @param {AbortSignal} [options.signal]
-   * @param {{charsRead: number, charsOut: number}} options.stats - Filled in
-   *   with the characters sent to and received from the model.
+   * @param {{charsRead: number, charsOut: number, retryReason: string}} options.stats -
+   *   Filled in with the characters sent to and received from the model, and
+   *   the error code of a reply that the model was asked to correct.
    * @param {ChatConversation} conversation
    * @returns {Promise<AITabResult|{error: string, code: string}>} On failure,
    *   `code` is the canonical error code reported to telemetry.
@@ -757,8 +778,9 @@ export class AITab {
    * @param {Set<string>|null} options.allowedLinks URLs the surface may link
    *   to, as expandSurfaceUrlTokens takes them.
    * @param {AbortSignal} [options.signal] - Cancels the generation.
-   * @param {{charsRead: number, charsOut: number}} options.stats - Filled in
-   *   with the characters sent to and received from the model.
+   * @param {{charsRead: number, charsOut: number, retryReason: string}} options.stats -
+   *   Filled in with the characters sent to and received from the model, and
+   *   the error code of a reply that the model was asked to correct.
    * @returns {Promise<{surface: A2UISurface, conversation: Conversation}
    *   | {error: string}>}
    */
@@ -826,7 +848,7 @@ export class AITab {
       // URLs only reach the model as tokens, so any link it emits can be traced
       // back to a URL it was actually given.
       const urlTokenizer = new UrlTokenizer();
-      const args = AITab.#tokenizedMessages(conversation, urlTokenizer);
+      let args = AITab.#tokenizedMessages(conversation, urlTokenizer);
 
       // Measured on the wire format, so this is the payload run() sends rather
       // than an estimate of it. Only a continued conversation can reach the
@@ -847,72 +869,123 @@ export class AITab {
       }
 
       stats.charsRead = charsRead;
-      // An AbortSignal cannot be structured-cloned to the engine actor.
-      // We pass it between functions in the calling process to identify
-      // when it's aborted. When that happens, the engine sends a
-      // cancellation message with a request ID so the backend
-      // aborts the HTTP request to the model.
-      const response = await conversation.run({
-        args,
-        token: await lazy.AuthProvider.getToken(),
-        signal,
-      });
+      for (let retries = 0; ; retries++) {
+        // An AbortSignal cannot be structured-cloned to the engine actor.
+        // We pass it between functions in the calling process to identify
+        // when it's aborted. When that happens, the engine sends a
+        // cancellation message with a request ID so the backend
+        // aborts the HTTP request to the model.
+        const response = await conversation.run({
+          args,
+          token: await lazy.AuthProvider.getToken(),
+          signal,
+        });
 
-      if (signal?.aborted) {
-        return CANCELED_RESULT;
+        if (signal?.aborted) {
+          return CANCELED_RESULT;
+        }
+
+        const text = response?.finalOutput?.trim();
+        stats.charsOut += text?.length ?? 0;
+        lazy.console.debug(
+          `model returned ${text?.length || 0} chars`,
+          text ? text.slice(0, 500) : response
+        );
+        if (!text) {
+          return {
+            error: "the model returned an empty response",
+            code: "empty_response",
+          };
+        }
+
+        // What is wrong with the reply, when the model can be asked to
+        // correct it.
+        let failureObject;
+        const parsed = AITabSurface.parsePageConfig(text);
+        if (!parsed) {
+          lazy.console.error("model did not return valid JSON:", text);
+          failureObject = {
+            error: "the model did not return valid JSON",
+            code: "invalid_json",
+            errors: [{ message: AITab.#jsonSyntaxError(text) }],
+          };
+        } else if (parsed.error && typeof parsed.error == "string") {
+          lazy.console.warn("Model returned response error", parsed.error);
+          return {
+            error: sanitizeUntrustedContent(parsed.error),
+            code: "content_related",
+          };
+        } else {
+          const surface = AITabSurface.repairValidations(
+            AITabSurface.expandSurfaceUrlTokens(
+              parsed,
+              urlTokenizer,
+              allowedLinks
+            )
+          );
+
+          const result = AITabValidation.buildSurface(surface, env);
+          if (result.ok) {
+            // Record what the model wrote, with its URLs expanded as the user
+            // turn's are. `run()` does not add its own reply, and a later
+            // modification continues this conversation to revise this
+            // surface, so without this there would be nothing there to revise.
+            conversation.addAssistantMessage(JSON.stringify(result.surface));
+
+            lazy.console.debug("structured surface validated successfully");
+            return { surface: result.surface, conversation };
+          }
+
+          lazy.console.error(
+            "surface failed validation",
+            result.errors,
+            surface
+          );
+          failureObject = {
+            error: "the generated page did not match the required format",
+            code: "invalid_format",
+            errors: result.errors,
+          };
+        }
+
+        // A reply that stopped at the output limit of the model stops at the
+        // same place on a second attempt, so that attempt is not made.
+        const isCutOff = response.finishReason == "length";
+        if (isCutOff || retries >= MAX_FORMAT_RETRIES) {
+          return { error: failureObject.error, code: failureObject.code };
+        }
+
+        // Show the model its own reply and what is wrong with it, so that it
+        // can correct the surface. The two messages go into this request only:
+        // the conversation keeps the user turn and the surface that passes, so
+        // a later modification does not carry the failed attempt.
+        const correction = urlTokenizer.tokenizeText(
+          AITab.#correctionRequest(failureObject.errors)
+        );
+        const retryArgs = [
+          ...args,
+          { role: "assistant", content: text },
+          { role: "user", content: correction },
+        ];
+
+        // The correction request is held to the same ceiling as the history
+        // it adds to. A modification that reaches it has no room left for
+        // another turn; a first generation keeps its own error.
+        const retryLength = JSON.stringify(retryArgs).length;
+        if (retryLength > MAX_HISTORY_CHARS) {
+          lazy.console.warn(
+            `not asking for a correction: the request is ${retryLength} chars`
+          );
+          return priorConversation
+            ? { error: HISTORY_LIMIT_ERROR, code: "history_limit" }
+            : { error: failureObject.error, code: failureObject.code };
+        }
+
+        stats.charsRead += correction.length;
+        stats.retryReason = failureObject.code;
+        args = retryArgs;
+        lazy.console.debug("asking the model to correct the surface");
       }
-
-      const text = response?.finalOutput?.trim();
-      stats.charsOut = text?.length ?? 0;
-      lazy.console.debug(
-        `model returned ${text?.length || 0} chars`,
-        text ? text.slice(0, 500) : response
-      );
-      if (!text) {
-        return {
-          error: "the model returned an empty response",
-          code: "empty_response",
-        };
-      }
-
-      const parsed = AITabSurface.parsePageConfig(text);
-      if (!parsed) {
-        lazy.console.error("model did not return valid JSON:", text);
-        return {
-          error: "the model did not return valid JSON",
-          code: "invalid_json",
-        };
-      }
-
-      if (parsed.error && typeof parsed.error == "string") {
-        lazy.console.warn("Model returned response error", parsed.error);
-        return {
-          error: sanitizeUntrustedContent(parsed.error),
-          code: "content_related",
-        };
-      }
-
-      const surface = AITabSurface.repairValidations(
-        AITabSurface.expandSurfaceUrlTokens(parsed, urlTokenizer, allowedLinks)
-      );
-
-      const result = AITabValidation.buildSurface(surface, env);
-      if (!result.ok) {
-        lazy.console.error("surface failed validation", result.errors, surface);
-        return {
-          error: "the generated page did not match the required format",
-          code: "invalid_format",
-        };
-      }
-
-      // Record what the model wrote, with its URLs expanded as the user turn's
-      // are. `run()` does not add its own reply, and a later modification
-      // continues this conversation to revise this surface, so without this
-      // there would be nothing there to revise.
-      conversation.addAssistantMessage(JSON.stringify(result.surface));
-
-      lazy.console.debug("structured surface validated successfully");
-      return { surface: result.surface, conversation };
     } catch (error) {
       if (signal?.aborted) {
         return CANCELED_RESULT;
@@ -923,6 +996,75 @@ export class AITab {
         code: "generation_failed",
       };
     }
+  }
+
+  /**
+   * The message that asks the model to correct a reply that is not valid JSON
+   * or a surface that failed validation: a heading, the errors, then the
+   * instruction.
+   *
+   * @param {ValidationError[]} errors - The errors buildSurface() returned, or
+   *   one error that has the message of the JSON parser.
+   * @returns {string}
+   */
+  static #correctionRequest(errors) {
+    errors = AITab.#specificErrors(errors);
+    const lines = errors.slice(0, MAX_RETRY_ERRORS).map(error => {
+      const where = [
+        error.component && `id "${error.component}"`,
+        error.dataPath,
+        error.instanceLocation,
+      ].filter(Boolean);
+      const description = String(error.message ?? error.error ?? "invalid");
+      return `- ${[...where, description].join(": ")}`.slice(
+        0,
+        MAX_RETRY_ERROR_CHARS
+      );
+    });
+    if (errors.length > lines.length) {
+      lines.push(`- (${errors.length - lines.length} more errors)`);
+    }
+    return `${RETRY_CONTENT_HEADING}\n\n${lines.join("\n")}\n\n${RETRY_INSTRUCTION}`;
+  }
+
+  /**
+   * The validation errors that name a problem the model can correct. For one
+   * bad value, a JsonSchema validator also reports the keywords around it:
+   * "$ref" and "properties" on the way to it, then "additionalProperties" and
+   * a false schema for the property, because a property that fails its schema
+   * is not counted as a known one. Those are dropped. A false schema with no
+   * other error at its location is a property the schema does not have, and is
+   * kept with a description that says so.
+   *
+   * @param {ValidationError[]} errors - The errors buildSurface() returned.
+   * @returns {ValidationError[]}
+   */
+  static #specificErrors(errors) {
+    const WRAPPERS = new Set([
+      "properties",
+      "additionalProperties",
+      "false",
+      "$ref",
+    ]);
+    const sameValue = (a, b) =>
+      a.component === b.component && a.dataPath === b.dataPath;
+    const specific = errors.filter(error => !WRAPPERS.has(error.keyword));
+    for (const error of errors) {
+      const at = error.instanceLocation;
+      if (
+        error.keyword == "false" &&
+        !specific.some(
+          other =>
+            sameValue(other, error) &&
+            (other.instanceLocation == at ||
+              other.instanceLocation?.startsWith(`${at}/`))
+        )
+      ) {
+        specific.push({ ...error, error: "this property is not allowed" });
+      }
+    }
+    // Never an empty list: the surface did fail validation.
+    return specific.length ? specific : errors;
   }
 
   /**
@@ -1009,6 +1151,27 @@ export class AITab {
       );
     }
     return parts.join("\n\n");
+  }
+
+  /**
+   * Why the span that parsePageConfig() reads from `text` is not JSON, in the
+   * words of the parser.
+   *
+   * @param {string} text
+   * @returns {string}
+   */
+  static #jsonSyntaxError(text) {
+    const start = text.indexOf("{");
+    const end = text.lastIndexOf("}");
+    if (start < 0 || end <= start) {
+      return "the response has no JSON object";
+    }
+    try {
+      JSON.parse(text.slice(start, end + 1));
+    } catch (error) {
+      return `the response is not valid JSON: ${error.message}`;
+    }
+    return "the response is not valid JSON";
   }
 
   /**
