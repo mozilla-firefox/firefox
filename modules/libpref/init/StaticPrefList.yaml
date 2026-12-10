@@ -22334,7 +22334,7 @@
 # Whether to enable swipe-to-nav on touchscreen.
 - name: widget.swipe.touchscreen.enabled
   type: bool
-  value: @IS_NIGHTLY_BUILD@
+  value: true
   mirror: always
 
 # Whether to provide haptic feedback when crossing the swipe navigation threshold.
