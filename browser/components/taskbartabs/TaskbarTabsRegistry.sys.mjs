@@ -212,9 +212,10 @@ export class TaskbarTabsRegistry {
           Current Version: ${kStorageVersion}
           File Version: ${jsonObject.version}`);
     }
-    this.#taskbarTabs = jsonObject.taskbarTabs.map(
-      tt => new TaskbarTab(migrateStoredTaskbarTab(tt))
-    );
+    this.#taskbarTabs = jsonObject.taskbarTabs
+      .map(migrateStoredTaskbarTab)
+      .filter(tt => tt)
+      .map(tt => new TaskbarTab(tt));
   }
 
   toJSON() {
@@ -229,7 +230,7 @@ export class TaskbarTabsRegistry {
   /**
    * Finds or creates a Taskbar Tab based on the provided URL and container.
    *
-   * @param {nsIURI} aUrl - The URL to match or derive the scope and start URL from.
+   * @param {nsIURI} aUri - The URL to match or derive the scope and start URL from.
    * @param {number} aUserContextId - The container to start a Taskbar Tab in.
    * @param {object} aDetails - Additional options to use if it needs to be
    * created.
@@ -238,8 +239,8 @@ export class TaskbarTabsRegistry {
    * @returns {{taskbarTab:TaskbarTab, created:bool}}
    *   The matching or created Taskbar Tab, along with whether it was created.
    */
-  findOrCreateTaskbarTab(aUrl, aUserContextId, { manifest = {} } = {}) {
-    let existing = this.findTaskbarTab(aUrl, aUserContextId);
+  findOrCreateTaskbarTab(aUri, aUserContextId, { manifest = {} } = {}) {
+    let existing = this.findTaskbarTab(aUri, aUserContextId);
     if (existing) {
       return {
         created: false,
@@ -247,7 +248,7 @@ export class TaskbarTabsRegistry {
       };
     }
 
-    let scope = { hostname: aUrl.host };
+    let scope = { hostname: aUri.host };
     if ("scope" in manifest) {
       // Note: manifest.scope will not be set unless the start_url is
       // within scope. As such, this scope always contains the start_url.
@@ -260,13 +261,19 @@ export class TaskbarTabsRegistry {
       };
     }
 
+    // We don't trust the url passed in from the manifest - re-parse it.
+    const manifestStartUrl = parseSameOriginUrlFromManifest(
+      manifest.start_url,
+      URL.fromURI(aUri)
+    );
+
     let id = Services.uuid.generateUUID().toString().slice(1, -1);
     let taskbarTab = new TaskbarTab({
       id,
       scopes: [scope],
       userContextId: aUserContextId,
-      name: manifest.name ?? generateName(aUrl),
-      startUrl: manifest.start_url ?? aUrl.prePath,
+      name: manifest.name ?? generateName(aUri),
+      startUrl: manifestStartUrl?.href ?? aUri.prePath,
     });
     this.#taskbarTabs.push(taskbarTab);
 
@@ -515,9 +522,19 @@ export class TaskbarTabsRegistryStorage {
  *
  * @param {object} aStored - The object stored in the database; this will be
  * mutated as part of migrating it.
- * @returns {object} aStored exactly.
+ * @returns {?object} aStored exactly, or null if it is unusable and should be
+ * dropped from the registry.
  */
 function migrateStoredTaskbarTab(aStored) {
+  // Older entries may hold a start URL that was never normalized. An entry
+  // whose start URL can't be parsed can't be opened or pinned, so drop it.
+  const startUrl = URL.parse(aStored.startUrl);
+  if (!startUrl) {
+    lazy.logConsole.warn(`Dropping ${aStored.id}, invalid start URL.`);
+    return null;
+  }
+  aStored.startUrl = startUrl.href;
+
   if (typeof aStored.name !== "string") {
     try {
       aStored.name = generateName(Services.io.newURI(aStored.startUrl));
@@ -527,6 +544,23 @@ function migrateStoredTaskbarTab(aStored) {
   }
 
   return aStored;
+}
+
+/**
+ * Parses a URL from a Web App Manifest that came from the content process,
+ * accepting it only if it is a string that parses to a URL with the same
+ * origin as aUrl.
+ *
+ * @param {*} aValue - The manifest member value.
+ * @param {URL} aUrl - The URL the manifest was obtained for.
+ * @returns {?URL} The parsed URL, or null if it is unusable.
+ */
+function parseSameOriginUrlFromManifest(aValue, aUrl) {
+  if (typeof aValue !== "string" || !aValue) {
+    return null;
+  }
+  const url = URL.parse(aValue, aUrl);
+  return url?.origin === aUrl.origin ? url : null;
 }
 
 /**

@@ -138,6 +138,11 @@ export const TaskbarTabsPin = {
   },
 };
 
+// Characters a start URL may contain to be placed in shortcut arguments as-is.
+// The URL is already normalized, but each platform has its own command line
+// quoting rules, so don't rely on URL escaping alone.
+const kShortcutUrlAllowedChars = /^[A-Za-z0-9\-._~:\/?#[\]@&=+%]*$/;
+
 /**
  * Fetches the favicon from the provided Taskbar Tab's start url, and saves it
  * to an icon file.
@@ -176,11 +181,18 @@ async function createShortcut(aTaskbarTab, aFileIcon, aRegistry, aWindow) {
   let targetfile = Services.dirsvc.get("XREExeF", Ci.nsIFile);
   let profileFolder = Services.dirsvc.get("ProfD", Ci.nsIFile);
 
+  const url = new URL(aTaskbarTab.startUrl);
+  // if something is weird with the url, use the origin instead,
+  // which only ever contains allowed characters.
+  let startUrl = kShortcutUrlAllowedChars.test(url.href)
+    ? url.href
+    : url.origin;
+
   let args = [
     "-taskbar-tab",
     aTaskbarTab.id,
     "-new-window",
-    aTaskbarTab.startUrl, // In case Taskbar Tabs is disabled, provide fallback url.
+    startUrl, // In case Taskbar Tabs is disabled, provide fallback url.
     "-profile",
     profileFolder.path,
     "-container",
