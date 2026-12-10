@@ -37,7 +37,7 @@ class DcompSurfaceTexture final : public TextureData {
   RemoteDecoderVideoType GetRemoteDecoderVideoType() override {
     return RemoteDecoderVideoType::DcompSurface;
   }
-  void FillInfo(TextureData::Info& aInfo) const {
+  void FillInfo(TextureData::Info& aInfo) const override {
     aInfo.size = mSize;
     aInfo.supportsMoz2D = false;
     aInfo.canExposeMappedData = false;
@@ -73,7 +73,7 @@ class DcompSurfaceImage : public Image {
     return nullptr;
   }
 
-  gfx::IntSize GetSize() const { return mTextureClient->GetSize(); };
+  gfx::IntSize GetSize() const override { return mTextureClient->GetSize(); }
 
   TextureClient* GetTextureClient(KnowsCompositor* aKnowsCompositor) override;
 

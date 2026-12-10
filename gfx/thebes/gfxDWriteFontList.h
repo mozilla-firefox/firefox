@@ -422,10 +422,10 @@ class gfxDWriteFontList final : public gfxPlatformFontList {
     return mForceGDIClassicMaxFontSize;
   }
 
-  virtual void AddSizeOfExcludingThis(mozilla::MallocSizeOf aMallocSizeOf,
-                                      FontListSizes* aSizes) const;
-  virtual void AddSizeOfIncludingThis(mozilla::MallocSizeOf aMallocSizeOf,
-                                      FontListSizes* aSizes) const;
+  void AddSizeOfExcludingThis(mozilla::MallocSizeOf aMallocSizeOf,
+                              FontListSizes* aSizes) const override;
+  void AddSizeOfIncludingThis(mozilla::MallocSizeOf aMallocSizeOf,
+                              FontListSizes* aSizes) const override;
 
  protected:
   FontFamily GetDefaultFontForPlatform(
@@ -450,7 +450,7 @@ class gfxDWriteFontList final : public gfxPlatformFontList {
 
   void GetDirectWriteSubstitutes() MOZ_REQUIRES(mLock);
 
-  virtual bool UsesSystemFallback() { return true; }
+  bool UsesSystemFallback() override { return true; }
 
   void GetFontsFromCollection(IDWriteFontCollection* aCollection)
       MOZ_REQUIRES(mLock);
@@ -490,7 +490,7 @@ class gfxDWriteFontList final : public gfxPlatformFontList {
   FontFamilyTable mHardcodedSubstitutes;
   nsClassHashtable<nsCStringHashKey, nsCString> mHardcodedSubstitutions;
 
-  virtual already_AddRefed<FontInfoData> CreateFontInfoData();
+  already_AddRefed<FontInfoData> CreateFontInfoData() override;
 
   gfxFloat mForceGDIClassicMaxFontSize;
 
