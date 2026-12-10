@@ -7,6 +7,7 @@ import hashlib
 import logging
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from optparse import OptionParser
 
 logger = logging.getLogger("checksums.py")
@@ -56,19 +57,33 @@ def process_files(dirs, output_filename, digests):
         logger.debug('Overwriting existing checksums file "%s"' % output_filename)
     else:
         logger.debug('Creating a new checksums file "%s"' % output_filename)
-    with open(output_filename, "w+") as output:
-        for d in dirs:
-            for root, _, files in os.walk(d):
-                for f in sorted(files):
-                    full = os.path.join(root, f)
-                    rel = os.path.relpath(full, d)
+    files = []
+    for d in dirs:
+        for root, _, names in os.walk(d):
+            for f in sorted(names):
+                full = os.path.join(root, f)
+                files.append((full, os.path.relpath(full, d), os.path.getsize(full)))
 
+    # hashlib releases the GIL while hashing, so each thread hashes on its own core.
+    with ThreadPoolExecutor() as executor:
+        hashes = {
+            (full, digest): executor.submit(digest_file, full, digest)
+            # Start with the largest files, which take the longest.
+            for full, _, _ in sorted(files, key=lambda f: f[2], reverse=True)
+            for digest in digests
+        }
+        try:
+            with open(output_filename, "w+") as output:
+                for full, rel, size in files:
                     for digest in digests:
-                        hash = digest_file(full, digest)
-
                         output.write(
-                            "%s %s %s %s\n" % (hash, digest, os.path.getsize(full), rel)
+                            "%s %s %s %s\n"
+                            % (hashes[full, digest].result(), digest, size, rel)
                         )
+        except BaseException:
+            # Fail without waiting for the remaining files to be hashed.
+            executor.shutdown(wait=False, cancel_futures=True)
+            raise
 
 
 def setup_logging(level=logging.DEBUG):
