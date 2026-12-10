@@ -37,6 +37,8 @@ sealed class MenuItem {
  * @param subMenuItems List of [StandardMenuItem] to show when this item is expanded.
  * @param hideOnExpand Whether to automatically hide the menu item when it is expanded so that only its [subMenuItems]
  *   will remain displayed. This also means that once expanded the list of [subMenuItems] cannot be collapsed again.
+ *   With a touch exploration service on, the accessibility focus moves to the first of the [subMenuItems] when the user
+ *   expands this item.
  * @param role The [Role] of the menu item.
  * @param contentDescription Optional custom content description for the menu item.
  * @param summary An optional summary of the menu item.

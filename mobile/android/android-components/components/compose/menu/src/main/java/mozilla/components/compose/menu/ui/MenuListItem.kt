@@ -48,6 +48,7 @@ import mozilla.components.compose.menu.ui.MenuItemState.ACTIVE
 import mozilla.components.compose.menu.ui.MenuItemState.DEFAULT
 import mozilla.components.compose.menu.ui.MenuItemState.DISABLED
 import mozilla.components.compose.menu.ui.MenuItemState.WARNING
+import mozilla.components.compose.menu.ui.utils.accessibilityFocusTarget
 import mozilla.components.ui.icons.R as iconsR
 
 /**
@@ -70,6 +71,7 @@ import mozilla.components.ui.icons.R as iconsR
  * @param actionButton An optional action button to show.
  * @param trailingIcon An optional icon to show at the end of the menu item, as a hint of what clicking it does.
  * @param state The state of this menu item.
+ * @param isAccessibilityFocusTarget Whether moveAccessibilityFocusToTarget can give this item the accessibility focus.
  */
 @Composable
 internal fun MenuListItem(
@@ -88,6 +90,7 @@ internal fun MenuListItem(
     actionButton: MenuItemActionButton? = null,
     @DrawableRes trailingIcon: Int? = null,
     state: MenuItemState = DEFAULT,
+    isAccessibilityFocusTarget: Boolean = false,
 ) {
     Row(
         modifier =
@@ -122,6 +125,7 @@ internal fun MenuListItem(
                         }
                         contentDescriptionValue?.let { this.contentDescription = it }
                         stateDescriptionValue?.let { this.stateDescription = it }
+                        if (isAccessibilityFocusTarget) accessibilityFocusTarget()
                     }
                     .menuItemClickableBehavior(
                         state = state,
