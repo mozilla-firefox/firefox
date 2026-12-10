@@ -12,5 +12,6 @@ crash-context = "0.8"
 minidump-writer = "0.14"
 crash_helper_common = { path = "../crash_helper_common/" }
 mozannotation_server = { path = "../mozannotation_server/" }
+mozbuild = "0.1"
 libc = "0.2.74"
 anyhow = "1.0"

@@ -151,7 +151,13 @@ pub unsafe extern "C" fn minidump_writer_create(
             match std::env::var("MOZ_CRASHREPORTER_MODULE_LIST_SOURCE").as_deref() {
                 Ok("procmaps") => ModuleListSource::ProcMaps,
                 Ok("rendezvous") => ModuleListSource::DebuggerRendezvous,
-                _ => ModuleListSource::ProcMaps,
+                _ => {
+                    if mozbuild::config::NIGHTLY_BUILD {
+                        ModuleListSource::DebuggerRendezvous
+                    } else {
+                        ModuleListSource::ProcMaps
+                    }
+                }
             },
         );
 

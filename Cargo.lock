@@ -7245,6 +7245,7 @@ dependencies = [
  "libc",
  "minidump-writer",
  "mozannotation_server",
+ "mozbuild",
 ]
 
 [[package]]
