@@ -160,7 +160,6 @@ struct FunctionCall {
       // Builtin calls use the system hardFP setting on ARM32.
 #if defined(JS_CODEGEN_ARM)
       hardFP = ARMFlags::UseHardFpABI();
-      abi.setUseHardFp(hardFP);
 #endif
     } else {
 #if defined(JS_CODEGEN_ARM)

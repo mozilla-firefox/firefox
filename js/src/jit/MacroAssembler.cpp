@@ -5278,13 +5278,6 @@ void MacroAssembler::setupABICallHelper(ABIKind kind) {
 
   // Reinitialize the ABIArg generator.
   abiArgs_ = ABIArgGenerator(kind);
-
-#if defined(JS_CODEGEN_ARM)
-  if (kind != ABIKind::Wasm) {
-    // On ARM, we need to know what ABI we are using.
-    abiArgs_.setUseHardFp(ARMFlags::UseHardFpABI());
-  }
-#endif
 }
 
 void MacroAssembler::setupNativeABICall() {

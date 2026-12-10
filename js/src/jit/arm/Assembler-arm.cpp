@@ -32,14 +32,13 @@ void dbg_break() {}
 
 // The ABIArgGenerator is used for making system ABI calls and for inter-wasm
 // calls. The system ABI can either be SoftFp or HardFp, and inter-wasm calls
-// are always HardFp calls. The initialization defaults to HardFp, and the ABI
-// choice is made before any system ABI calls with the method "setUseHardFp".
+// are always HardFp calls.
 ABIArgGenerator::ABIArgGenerator(ABIKind kind)
     : ABIArgGeneratorShared(kind),
       intRegIndex_(0),
       floatRegIndex_(0),
       current_(),
-      useHardFp_(true) {}
+      useHardFp_(kind == ABIKind::Wasm || ARMFlags::UseHardFpABI()) {}
 
 // See the "Parameter Passing" section of the "Procedure Call Standard for the
 // ARM Architecture" documentation.

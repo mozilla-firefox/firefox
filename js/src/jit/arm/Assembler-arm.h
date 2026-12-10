@@ -152,11 +152,6 @@ class ABIArgGenerator : public ABIArgGeneratorShared {
  public:
   explicit ABIArgGenerator(ABIKind kind);
 
-  void setUseHardFp(bool useHardFp) {
-    MOZ_ASSERT(intRegIndex_ == 0 && floatRegIndex_ == 0);
-    MOZ_ASSERT_IF(kind_ == ABIKind::Wasm, useHardFp);
-    useHardFp_ = useHardFp;
-  }
   ABIArg next(MIRType argType);
   ABIArg& current() { return current_; }
 };

@@ -251,7 +251,6 @@ struct CallCompileState {
       // The system ABI follows the hardFP setting on ARM32.
 #if defined(JS_CODEGEN_ARM)
       hardFP = ARMFlags::UseHardFpABI();
-      abi.setUseHardFp(hardFP);
 #endif
     } else {
 #if defined(JS_CODEGEN_ARM)
