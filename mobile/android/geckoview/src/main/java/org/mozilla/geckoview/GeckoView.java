@@ -1166,7 +1166,7 @@ public class GeckoView extends FrameLayout implements GeckoDisplay.NewSurfacePro
       }
       try {
         mAutofillManager.notifyViewExited(GeckoView.this, data.getId());
-      } catch (final SecurityException e) {
+      } catch (final Exception e) {
         Log.e(LOGTAG, "Failed to call AutofillManager.notifyViewExited: ", e);
       }
     }
@@ -1194,10 +1194,11 @@ public class GeckoView extends FrameLayout implements GeckoDisplay.NewSurfacePro
         mAutofillManager.notifyViewExited(GeckoView.this, focusedData.getId());
         mAutofillManager.notifyViewEntered(
             GeckoView.this, focusedData.getId(), displayRectForId(session, focused));
-      } catch (final SecurityException e) {
+      } catch (final Exception e) {
         Log.e(
             LOGTAG,
-            "Failed to call AutofillManager.notifyViewExited or AutofillManager.notifyViewEntered: ",
+            "Failed to call AutofillManager.notifyViewExited or AutofillManager.notifyViewEntered:"
+                + " ",
             e);
       }
     }
@@ -1214,7 +1215,7 @@ public class GeckoView extends FrameLayout implements GeckoDisplay.NewSurfacePro
       try {
         mAutofillManager.notifyViewEntered(
             GeckoView.this, data.getId(), displayRectForId(session, focused));
-      } catch (final SecurityException e) {
+      } catch (final Exception e) {
         Log.e(LOGTAG, "Failed to call AutofillManager.notifyViewEntered: ", e);
       }
     }
@@ -1237,7 +1238,7 @@ public class GeckoView extends FrameLayout implements GeckoDisplay.NewSurfacePro
       try {
         mAutofillManager.notifyValueChanged(
             GeckoView.this, data.getId(), AutofillValue.forText(data.getValue()));
-      } catch (final SecurityException e) {
+      } catch (final Exception e) {
         Log.e(LOGTAG, "Failed to call AutofillManager.notifyValueChanged: ", e);
       }
     }
@@ -1251,7 +1252,7 @@ public class GeckoView extends FrameLayout implements GeckoDisplay.NewSurfacePro
       try {
         // This line seems necessary for auto-fill to work on the initial page.
         mAutofillManager.cancel();
-      } catch (final SecurityException e) {
+      } catch (final Exception e) {
         Log.e(LOGTAG, "Failed to call AutofillManager.cancel: ", e);
       }
     }
@@ -1267,7 +1268,7 @@ public class GeckoView extends FrameLayout implements GeckoDisplay.NewSurfacePro
       }
       try {
         mAutofillManager.commit();
-      } catch (final SecurityException e) {
+      } catch (final Exception e) {
         Log.e(LOGTAG, "Failed to call AutofillManager.commit: ", e);
       }
     }
@@ -1281,7 +1282,7 @@ public class GeckoView extends FrameLayout implements GeckoDisplay.NewSurfacePro
       try {
         // This line seems necessary for auto-fill to work on the initial page.
         mAutofillManager.cancel();
-      } catch (final SecurityException e) {
+      } catch (final Exception e) {
         Log.e(LOGTAG, "Failed to call AutofillManager.cancel: ", e);
       }
     }
