@@ -18,11 +18,14 @@ support-files = [
 tags = "mtg"
 
 ["test_fingerprints.html"]
+disabled = "webrtc-identity is being unshipped"
 scheme = "https"
 
 ["test_getIdentityAssertion.html"]
+disabled = "webrtc-identity is being unshipped"
 
 ["test_idpproxy.html"]
+disabled = "webrtc-identity is being unshipped"
 support-files = [
   "/.well-known/idp-proxy/idp-redirect-http.js",
   "/.well-known/idp-proxy/idp-redirect-http.js^headers^",
@@ -39,25 +42,30 @@ support-files = [
 ]
 
 ["test_loginNeeded.html"]
+disabled = "webrtc-identity is being unshipped"
 support-files = [
   "/.well-known/idp-proxy/login.html",
   "/.well-known/idp-proxy/idp.sjs",
 ]
 
 ["test_peerConnection_asymmetricIsolation.html"]
+disabled = "webrtc-identity is being unshipped"
 scheme = "https"
 skip-if = [
   "os == 'android'",
 ]
 
 ["test_peerConnection_peerIdentity.html"]
+disabled = "webrtc-identity is being unshipped"
 scheme = "https"
 skip-if = [
   "os == 'android'",
 ]
 
 ["test_setIdentityProvider.html"]
+disabled = "webrtc-identity is being unshipped"
 scheme = "https"
 
 ["test_setIdentityProviderWithErrors.html"]
+disabled = "webrtc-identity is being unshipped"
 scheme = "https"
