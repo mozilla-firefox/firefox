@@ -1286,6 +1286,7 @@ static int blendYUV(uint32_t* buf, int span, sampler2DRect sampler0, vec2 uv0,
   // change in row across the entire span.
   if (sampler0->format == sampler1->format &&
       sampler1->format == sampler2->format &&
+      sampler1->stride == sampler2->stride &&
       sampler1->width == sampler2->width &&
       sampler1->height == sampler2->height && uv_step0.y == 0 &&
       uv_step0.x > 0 && uv_step1.y == 0 && uv_step1.x > 0 &&
