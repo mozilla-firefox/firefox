@@ -18,9 +18,6 @@ add_setup(async function () {
       // message before withTestMessage stubs it, so the card stack would
       // never render in the tab we open.
       ["browser.newtab.preload", false],
-      // @nova-cleanup(remove-pref): Nova is enabled by default starting in
-      // Firefox 151. Remove this pref override once 151 reaches Release.
-      ["browser.newtabpage.activity-stream.nova.enabled", true],
     ],
   });
   BrowserTestUtils.removePreloadedBrowser(gBrowser);

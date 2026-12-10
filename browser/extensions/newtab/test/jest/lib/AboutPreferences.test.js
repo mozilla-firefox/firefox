@@ -17,12 +17,6 @@ describe("AboutPreferences Feed", () => {
   let fakeServices;
   let instance;
 
-  // sinon's `.withArgs(pref, false).returns(value)` becomes a lookup table:
-  // any pref that isn't listed reads back as undefined.
-  const setBoolPrefs = prefs => {
-    fakeServices.prefs.getBoolPref.mockImplementation(pref => prefs[pref]);
-  };
-
   const PREF_BRANCH = "browser.newtabpage.activity-stream.";
 
   beforeEach(() => {
@@ -260,29 +254,7 @@ describe("AboutPreferences Feed", () => {
       return call[0];
     };
 
-    it("should register weather against showWeather prefs when Nova is disabled", () => {
-      setBoolPrefs({
-        "browser.newtabpage.activity-stream.nova.enabled": false,
-      });
-
-      instance._setupHomeGroup({ Preferences });
-
-      const calls = addSetting.mock.calls.map(([{ id, pref }]) => ({
-        id,
-        pref,
-      }));
-      expect(
-        calls.some(
-          c =>
-            c.id === "weatherStandalone" &&
-            c.pref === "browser.newtabpage.activity-stream.showWeather"
-        )
-      ).toBe(true);
-    });
-
-    it("should register weather against widgets.weather.enabled when Nova is enabled", () => {
-      setBoolPrefs({ "browser.newtabpage.activity-stream.nova.enabled": true });
-
+    it("should register weather against widgets.weather.enabled", () => {
       instance._setupHomeGroup({ Preferences });
 
       const calls = addSetting.mock.calls.map(([{ id, pref }]) => ({
@@ -367,8 +339,7 @@ describe("AboutPreferences Feed", () => {
       ).toBe(true);
     });
 
-    it("keeps the weather toggle standalone when Nova is enabled but the widgets system pref is off", () => {
-      setBoolPrefs({ "browser.newtabpage.activity-stream.nova.enabled": true });
+    it("keeps the weather toggle standalone when the widgets system pref is off", () => {
       instance.store.getState = () => ({
         Prefs: {
           values: {
@@ -386,43 +357,14 @@ describe("AboutPreferences Feed", () => {
       ).toBeUndefined();
     });
 
-    it("keeps the weather toggle as a standalone row when Nova is disabled", () => {
-      setBoolPrefs({
-        "browser.newtabpage.activity-stream.nova.enabled": false,
-      });
+    it("registers every setting id once", () => {
+      instance._setupHomeGroup({ Preferences });
 
-      const group = instance._setupHomeGroup({ Preferences });
-
-      const standaloneWeather = group.items.find(
-        i => i.id === "weatherStandalone"
-      );
-      expect(standaloneWeather).toBeDefined();
-      // Standalone, Weather is a top-level toggle like the other rows.
-      expect(standaloneWeather.control).toBe("moz-toggle");
-      expect(
-        group.items.find(i => i.id === "widgets").subcategory
-      ).toBeUndefined();
-    });
-
-    it("registers every setting id once with Nova on and off", () => {
-      for (const novaEnabled of [false, true]) {
-        setBoolPrefs({
-          "browser.newtabpage.activity-stream.nova.enabled": novaEnabled,
-        });
-        addSetting.mockClear();
-
-        instance._setupHomeGroup({ Preferences });
-
-        const ids = addSetting.mock.calls.map(([s]) => s.id);
-        expect(new Set(ids).size).toBe(ids.length);
-      }
+      const ids = addSetting.mock.calls.map(([s]) => s.id);
+      expect(new Set(ids).size).toBe(ids.length);
     });
 
     it("labels standalone Weather with the settings Weather string", () => {
-      setBoolPrefs({
-        "browser.newtabpage.activity-stream.nova.enabled": false,
-      });
-
       const group = instance._setupHomeGroup({ Preferences });
 
       const standalone = group.items.find(i => i.id === "weatherStandalone");
@@ -430,35 +372,28 @@ describe("AboutPreferences Feed", () => {
       expect(standalone.subcategory).toBe("weather");
     });
 
-    it.each([true, false])(
-      "disables the widgets group and standalone weather when Firefox Home is not in use (Nova %s)",
-      novaEnabled => {
-        setBoolPrefs({
-          "browser.newtabpage.activity-stream.nova.enabled": novaEnabled,
-        });
-        instance.store.getState = () => ({
-          Prefs: { values: { "widgets.system.enabled": false } },
-        });
+    it("disables the widgets group and standalone weather when Firefox Home is not in use", () => {
+      instance.store.getState = () => ({
+        Prefs: { values: { "widgets.system.enabled": false } },
+      });
 
-        instance._setupHomeGroup({ Preferences });
+      instance._setupHomeGroup({ Preferences });
 
-        const homeOff = {
-          homepageNewWindows: { value: "blank" },
-          homepageNewTabs: { value: "blank" },
-        };
-        const homeOn = {
-          homepageNewWindows: { value: "home" },
-          homepageNewTabs: { value: "blank" },
-        };
-        expect(findSetting("widgets").disabled(homeOff)).toBe(true);
-        expect(findSetting("widgets").disabled(homeOn)).toBe(false);
-        expect(findSetting("weatherStandalone").disabled(homeOff)).toBe(true);
-        expect(findSetting("weatherStandalone").disabled(homeOn)).toBe(false);
-      }
-    );
+      const homeOff = {
+        homepageNewWindows: { value: "blank" },
+        homepageNewTabs: { value: "blank" },
+      };
+      const homeOn = {
+        homepageNewWindows: { value: "home" },
+        homepageNewTabs: { value: "blank" },
+      };
+      expect(findSetting("widgets").disabled(homeOff)).toBe(true);
+      expect(findSetting("widgets").disabled(homeOn)).toBe(false);
+      expect(findSetting("weatherStandalone").disabled(homeOff)).toBe(true);
+      expect(findSetting("weatherStandalone").disabled(homeOn)).toBe(false);
+    });
 
-    it("lists the rows in the Figma order with Nova on", () => {
-      setBoolPrefs({ "browser.newtabpage.activity-stream.nova.enabled": true });
+    it("lists the rows in the Figma order", () => {
       instance.store.getState = () => ({
         Prefs: { values: { "widgets.system.enabled": true } },
       });
@@ -479,15 +414,12 @@ describe("AboutPreferences Feed", () => {
     });
 
     it("puts standalone Weather in the Widgets slot when the container is hidden", () => {
-      setBoolPrefs({
-        "browser.newtabpage.activity-stream.nova.enabled": false,
-      });
-
       const group = instance._setupHomeGroup({ Preferences });
 
       expect(group.items.map(i => i.id)).toEqual([
         "firefoxHomeDisabledNotice",
         "chooseWallpaper",
+        "firefoxLogo",
         "webSearch",
         "shortcuts",
         "widgets",
@@ -498,8 +430,7 @@ describe("AboutPreferences Feed", () => {
       ]);
     });
 
-    it("manages Weather with the other widgets when Nova is on and the container is visible", () => {
-      setBoolPrefs({ "browser.newtabpage.activity-stream.nova.enabled": true });
+    it("manages Weather with the other widgets when the container is visible", () => {
       instance.store.getState = () => ({
         Prefs: { values: { "widgets.system.enabled": true } },
       });
@@ -515,26 +446,7 @@ describe("AboutPreferences Feed", () => {
       );
     });
 
-    it("keeps the standalone Weather row with Nova off even when the container is visible", () => {
-      setBoolPrefs({
-        "browser.newtabpage.activity-stream.nova.enabled": false,
-      });
-      instance.store.getState = () => ({
-        Prefs: { values: { "widgets.system.enabled": true } },
-      });
-
-      const group = instance._setupHomeGroup({ Preferences });
-
-      expect(
-        group.items.find(i => i.id === "weatherStandalone").subcategory
-      ).toBe("weather");
-      expect(
-        group.items.find(i => i.id === "widgets").subcategory
-      ).toBeUndefined();
-    });
-
     it("manages Weather with the other widgets when only trainhopConfig shows the container", () => {
-      setBoolPrefs({ "browser.newtabpage.activity-stream.nova.enabled": true });
       instance.store.getState = () => ({
         Prefs: {
           values: {
@@ -552,7 +464,6 @@ describe("AboutPreferences Feed", () => {
     });
 
     it("shows standalone Weather when its system pref is on (read live from deps)", () => {
-      setBoolPrefs({ "browser.newtabpage.activity-stream.nova.enabled": true });
       instance.store.getState = () => ({ Prefs: { values: {} } });
 
       instance._setupHomeGroup({ Preferences });
@@ -563,7 +474,6 @@ describe("AboutPreferences Feed", () => {
     });
 
     it("shows standalone Weather when trainhopConfig enables it with the system pref off", () => {
-      setBoolPrefs({ "browser.newtabpage.activity-stream.nova.enabled": true });
       instance.store.getState = () => ({
         Prefs: {
           values: {
@@ -583,7 +493,6 @@ describe("AboutPreferences Feed", () => {
     });
 
     it("nests only a Manage widgets link under Widgets", () => {
-      setBoolPrefs({ "browser.newtabpage.activity-stream.nova.enabled": true });
       instance.store.getState = () => ({
         Prefs: { values: { "widgets.system.enabled": true } },
       });
@@ -603,7 +512,6 @@ describe("AboutPreferences Feed", () => {
     });
 
     it("marks the Firefox Home links with the settings source", () => {
-      setBoolPrefs({ "browser.newtabpage.activity-stream.nova.enabled": true });
       instance.store.getState = () => ({
         Prefs: { values: { "widgets.system.enabled": true } },
       });
@@ -660,19 +568,12 @@ describe("AboutPreferences Feed", () => {
     });
 
     it("registers no setting for any widget other than Weather", () => {
-      for (const novaEnabled of [false, true]) {
-        setBoolPrefs({
-          "browser.newtabpage.activity-stream.nova.enabled": novaEnabled,
-        });
-        addSetting.mockClear();
+      instance._setupHomeGroup({ Preferences });
 
-        instance._setupHomeGroup({ Preferences });
-
-        const ids = addSetting.mock.calls.map(([s]) => s.id);
-        for (const widget of WIDGET_REGISTRY.filter(w => w.id !== "weather")) {
-          expect(ids).not.toContain(widget.id);
-          expect(ids).not.toContain(widget.trainhopEnabledKey);
-        }
+      const ids = addSetting.mock.calls.map(([s]) => s.id);
+      for (const widget of WIDGET_REGISTRY.filter(w => w.id !== "weather")) {
+        expect(ids).not.toContain(widget.id);
+        expect(ids).not.toContain(widget.trainhopEnabledKey);
       }
     });
   });

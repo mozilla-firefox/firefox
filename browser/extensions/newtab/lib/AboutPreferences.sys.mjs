@@ -107,11 +107,6 @@ export class AboutPreferences {
         inverted: true,
       },
       {
-        id: "browser.newtabpage.activity-stream.system.showWeather",
-        type: "bool",
-      },
-      { id: "browser.newtabpage.activity-stream.showWeather", type: "bool" },
-      {
         id: "browser.newtabpage.activity-stream.widgets.system.enabled",
         type: "bool",
       },
@@ -224,27 +219,16 @@ export class AboutPreferences {
       visible: deps => !firefoxHomeActive(deps),
     });
 
-    // @nova-cleanup(remove-conditional): Remove this lookup and inline `true` at every novaEnabled check below.
-    const novaEnabled = Services.prefs.getBoolPref(
-      "browser.newtabpage.activity-stream.nova.enabled",
-      false
-    );
+    // Read once at page load. Weather is one of the widgets, so while the
+    // Widgets container is shown it is managed on New Tab and gets no row here.
+    const weatherNested = isWidgetsContainerVisible(widgetPrefs);
 
-    // Read once at page load. With Nova, Weather is one of the widgets, so
-    // while the Widgets container is shown it is managed on New Tab and gets
-    // no row here. Without Nova it is not a widget and keeps its own row.
-    const weatherNested = novaEnabled && isWidgetsContainerVisible(widgetPrefs);
-
-    // hideLogo only affects rendering when Nova is enabled (see Base.jsx),
-    // so the toggle is registered only in that branch.
-    if (novaEnabled) {
-      Preferences.addSetting({
-        id: "firefoxLogo",
-        pref: "browser.newtabpage.activity-stream.hideLogo",
-        deps: firefoxHomeDeps,
-        disabled: deps => !firefoxHomeActive(deps),
-      });
-    }
+    Preferences.addSetting({
+      id: "firefoxLogo",
+      pref: "browser.newtabpage.activity-stream.hideLogo",
+      deps: firefoxHomeDeps,
+      disabled: deps => !firefoxHomeActive(deps),
+    });
 
     // Search
     Preferences.addSetting({
@@ -288,43 +272,27 @@ export class AboutPreferences {
     });
 
     // Weather's own top-level row, used when the Widgets container is hidden.
-    // @nova-cleanup(remove-conditional): Remove novaEnabled check and else branch; keep only the Nova registration block.
-    if (novaEnabled) {
-      const weatherWidget = WIDGET_REGISTRY.find(w => w.id === "weather");
-      Preferences.addSetting({
-        id: weatherWidget.trainhopEnabledKey,
-        pref: ACTIVITY_STREAM_PREF_BRANCH + weatherWidget.systemEnabledPref,
-      });
-      Preferences.addSetting({
-        id: "weatherStandalone",
-        pref: ACTIVITY_STREAM_PREF_BRANCH + weatherWidget.enabledPref,
-        deps: [weatherWidget.trainhopEnabledKey, ...firefoxHomeDeps],
-        // Shown when the system pref or a trainhop (Nimbus) config enables
-        // Weather. The system pref comes from the live setting value, so the
-        // row reacts without a page refresh. trainhopConfig is read at page
-        // load only.
-        visible: deps =>
-          isWidgetToggleVisible(weatherWidget, {
-            ...widgetPrefs,
-            [weatherWidget.systemEnabledPref]:
-              deps[weatherWidget.trainhopEnabledKey]?.value,
-          }),
-        disabled: deps => !firefoxHomeActive(deps),
-      });
-    } else {
-      Preferences.addSetting({
-        id: "showWeather",
-        pref: "browser.newtabpage.activity-stream.system.showWeather",
-      });
-
-      Preferences.addSetting({
-        id: "weatherStandalone",
-        pref: "browser.newtabpage.activity-stream.showWeather",
-        deps: ["showWeather", ...firefoxHomeDeps],
-        visible: ({ showWeather }) => showWeather.value,
-        disabled: deps => !firefoxHomeActive(deps),
-      });
-    }
+    const weatherWidget = WIDGET_REGISTRY.find(w => w.id === "weather");
+    Preferences.addSetting({
+      id: weatherWidget.trainhopEnabledKey,
+      pref: ACTIVITY_STREAM_PREF_BRANCH + weatherWidget.systemEnabledPref,
+    });
+    Preferences.addSetting({
+      id: "weatherStandalone",
+      pref: ACTIVITY_STREAM_PREF_BRANCH + weatherWidget.enabledPref,
+      deps: [weatherWidget.trainhopEnabledKey, ...firefoxHomeDeps],
+      // Shown when the system pref or a trainhop (Nimbus) config enables
+      // Weather. The system pref comes from the live setting value, so the
+      // row reacts without a page refresh. trainhopConfig is read at page
+      // load only.
+      visible: deps =>
+        isWidgetToggleVisible(weatherWidget, {
+          ...widgetPrefs,
+          [weatherWidget.systemEnabledPref]:
+            deps[weatherWidget.trainhopEnabledKey]?.value,
+        }),
+      disabled: deps => !firefoxHomeActive(deps),
+    });
 
     // Shortcuts
     Preferences.addSetting({
@@ -500,15 +468,11 @@ export class AboutPreferences {
           },
           iconSrc: "chrome://browser/skin/customize.svg",
         },
-        ...(novaEnabled
-          ? [
-              {
-                id: "firefoxLogo",
-                l10nId: "home-prefs-firefox-logo-header",
-                control: "moz-toggle",
-              },
-            ]
-          : []),
+        {
+          id: "firefoxLogo",
+          l10nId: "home-prefs-firefox-logo-header",
+          control: "moz-toggle",
+        },
         {
           id: "webSearch",
           subcategory: "web-search",

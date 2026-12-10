@@ -35,8 +35,6 @@ add_task(async function test_tab_stop_follows_column_count_on_resize() {
 
   await SpecialPowers.pushPrefEnv({
     set: [
-      // @nova-cleanup(remove-pref): Drop this pref; Nova is the only layout.
-      ["browser.newtabpage.activity-stream.nova.enabled", true],
       [
         "browser.newtabpage.activity-stream.discoverystream.sections.enabled",
         true,
