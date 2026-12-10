@@ -31,7 +31,7 @@ except Exception:
 import mozfile
 import mozpack.path as mozpath
 from mach.mixin.logging import LoggingMixin
-from mach.util import get_state_dir, get_virtualenv_base_dir
+from mach.util import get_state_dir, get_virtualenv_base_dir, resource_marker
 from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
 from mozversioncontrol import (
     InvalidRepoPath,
@@ -150,6 +150,19 @@ class TierStatus:
         self.tier_status = {}
         self.resources = resources
         self.metrics = metrics
+        self._setup_active = False
+
+    def begin_setup(self):
+        """Record that the steps preceding the first tier have begun."""
+        self.resources.begin_phase("setup")
+        self._setup_active = True
+
+    def finish_setup(self):
+        """Record that the steps preceding the first tier have finished, if
+        that wasn't already recorded."""
+        if self._setup_active:
+            self._setup_active = False
+            self.resources.finish_phase("setup")
 
     def set_tiers(self, tiers):
         """Record the set of known tiers."""
@@ -163,6 +176,7 @@ class TierStatus:
 
     def begin_tier(self, tier):
         """Record that execution of a tier has begun."""
+        self.finish_setup()
         self.tier_status[tier] = "active"
         t = self.tiers[tier]
         t["begin_time"] = time.monotonic()
@@ -1455,120 +1469,133 @@ class BuildDriver(MozbuildObject):
                     directory = directory[1:]
 
             monitor.start_resource_recording()
+            monitor.tiers.begin_setup()
 
-            if self._check_clobber(self.mozconfig, os.environ):
-                return 1
-
-            self.mach_context.command_attrs["clobber"] = False
-            self.metrics.mozbuild.clobber.set(False)
-            config = None
             try:
-                config = self.config_environment
-            except Exception:
-                # If we don't already have a config environment this is either
-                # a fresh objdir or $OBJDIR/config.status has been removed for
-                # some reason, which indicates a clobber of sorts.
-                self.mach_context.command_attrs["clobber"] = True
-                self.metrics.mozbuild.clobber.set(True)
+                with resource_marker("BuildSetup", "check clobber"):
+                    clobber_failed = self._check_clobber(self.mozconfig, os.environ)
+                if clobber_failed:
+                    return 1
 
-            # Record whether a clobber was requested so we can print
-            # a special message later if the build fails.
-            clobber_requested = False
+                self.mach_context.command_attrs["clobber"] = False
+                self.metrics.mozbuild.clobber.set(False)
+                config = None
+                try:
+                    with resource_marker("BuildSetup", "load config environment"):
+                        config = self.config_environment
+                except Exception:
+                    # If we don't already have a config environment this is either
+                    # a fresh objdir or $OBJDIR/config.status has been removed for
+                    # some reason, which indicates a clobber of sorts.
+                    self.mach_context.command_attrs["clobber"] = True
+                    self.metrics.mozbuild.clobber.set(True)
 
-            # Write out any changes to the current mozconfig in case
-            # they should invalidate configure.
-            self._write_mozconfig_json()
+                # Record whether a clobber was requested so we can print
+                # a special message later if the build fails.
+                clobber_requested = False
 
-            previous_backend = None
-            if config is not None:
-                previous_backend = config.substs.get("BUILD_BACKENDS", [None])[0]
+                # Write out any changes to the current mozconfig in case
+                # they should invalidate configure.
+                self._write_mozconfig_json()
 
-            config_rc = None
-            # Even if we have a config object, it may be out of date
-            # if something that influences its result has changed.
-            if config is None or self.build_out_of_date(
-                mozpath.join(self.topobjdir, "config.status"),
-                mozpath.join(self.topobjdir, "config_status_deps.in"),
-            ):
-                if previous_backend and "Make" not in previous_backend:
-                    clobber_requested = self._clobber_configure()
+                previous_backend = None
+                if config is not None:
+                    previous_backend = config.substs.get("BUILD_BACKENDS", [None])[0]
 
-                if config is None:
-                    self.log(
-                        logging.INFO,
-                        "build_output",
-                        {},
-                        "Config object not found by mach.",
+                config_rc = None
+                # Even if we have a config object, it may be out of date
+                # if something that influences its result has changed.
+                needs_configure = config is None
+                if not needs_configure:
+                    with resource_marker("BuildSetup", "check config.status deps"):
+                        needs_configure = self.build_out_of_date(
+                            mozpath.join(self.topobjdir, "config.status"),
+                            mozpath.join(self.topobjdir, "config_status_deps.in"),
+                        )
+                if needs_configure:
+                    if previous_backend and "Make" not in previous_backend:
+                        with resource_marker("BuildSetup", "clobber configure"):
+                            clobber_requested = self._clobber_configure()
+
+                    if config is None:
+                        self.log(
+                            logging.INFO,
+                            "build_output",
+                            {},
+                            "Config object not found by mach.",
+                        )
+
+                    config_rc = self.configure(
+                        metrics,
+                        buildstatus_messages=True,
+                        line_handler=output.on_stdout_line,
+                        append_env=append_env,
                     )
 
-                config_rc = self.configure(
-                    metrics,
-                    buildstatus_messages=True,
-                    line_handler=output.on_stdout_line,
-                    append_env=append_env,
-                )
+                    if config_rc != 0:
+                        return config_rc
 
-                if config_rc != 0:
-                    return config_rc
+                    config = self.reload_config_environment()
 
-                config = self.reload_config_environment()
+                if config.substs.get("MOZ_USING_CCACHE"):
+                    ccache = config.substs.get("CCACHE")
+                    ccache_start = monitor.ccache_stats(
+                        ccache, config.substs.get("CCACHE_DIR")
+                    )
+                else:
+                    ccache_start = None
 
-            if config.substs.get("MOZ_USING_CCACHE"):
-                ccache = config.substs.get("CCACHE")
-                ccache_start = monitor.ccache_stats(
-                    ccache, config.substs.get("CCACHE_DIR")
-                )
-            else:
-                ccache_start = None
+                # Collect glean metrics
+                substs = config.substs
+                mozbuild_metrics = metrics.mozbuild
+                mozbuild_metrics.compiler.set(substs.get("CC_TYPE", None))
 
-            # Collect glean metrics
-            substs = config.substs
-            mozbuild_metrics = metrics.mozbuild
-            mozbuild_metrics.compiler.set(substs.get("CC_TYPE", None))
+                def get_substs_flag(name):
+                    return bool(substs.get(name, None))
 
-            def get_substs_flag(name):
-                return bool(substs.get(name, None))
+                host = substs.get("host")
+                monitor.resources.metadata["oscpu"] = host
+                target = substs.get("target")
+                if host != target:
+                    monitor.resources.metadata["abi"] = target
 
-            host = substs.get("host")
-            monitor.resources.metadata["oscpu"] = host
-            target = substs.get("target")
-            if host != target:
-                monitor.resources.metadata["abi"] = target
+                product_name = substs.get("MOZ_BUILD_APP")
+                app_displayname = substs.get("MOZ_APP_DISPLAYNAME")
+                if app_displayname:
+                    product_name = app_displayname
+                    app_version = substs.get("MOZ_APP_VERSION")
+                    if app_version:
+                        product_name += " " + app_version
+                monitor.resources.metadata["product"] = product_name
 
-            product_name = substs.get("MOZ_BUILD_APP")
-            app_displayname = substs.get("MOZ_APP_DISPLAYNAME")
-            if app_displayname:
-                product_name = app_displayname
-                app_version = substs.get("MOZ_APP_VERSION")
-                if app_version:
-                    product_name += " " + app_version
-            monitor.resources.metadata["product"] = product_name
+                mozbuild_metrics.artifact.set(get_substs_flag("MOZ_ARTIFACT_BUILDS"))
+                mozbuild_metrics.debug.set(get_substs_flag("MOZ_DEBUG"))
+                mozbuild_metrics.opt.set(get_substs_flag("MOZ_OPTIMIZE"))
+                mozbuild_metrics.ccache.set(get_substs_flag("CCACHE"))
+                using_sccache = get_substs_flag("MOZ_USING_SCCACHE")
+                mozbuild_metrics.sccache.set(using_sccache)
+                mozbuild_metrics.project.set(substs.get("MOZ_BUILD_APP", ""))
+                mozbuild_metrics.target.set(target)
 
-            mozbuild_metrics.artifact.set(get_substs_flag("MOZ_ARTIFACT_BUILDS"))
-            mozbuild_metrics.debug.set(get_substs_flag("MOZ_DEBUG"))
-            mozbuild_metrics.opt.set(get_substs_flag("MOZ_OPTIMIZE"))
-            mozbuild_metrics.ccache.set(get_substs_flag("CCACHE"))
-            using_sccache = get_substs_flag("MOZ_USING_SCCACHE")
-            mozbuild_metrics.sccache.set(using_sccache)
-            mozbuild_metrics.project.set(substs.get("MOZ_BUILD_APP", ""))
-            mozbuild_metrics.target.set(target)
+                all_backends = config.substs.get("BUILD_BACKENDS", [None])
+                active_backend = all_backends[0]
 
-            all_backends = config.substs.get("BUILD_BACKENDS", [None])
-            active_backend = all_backends[0]
+                status = None
 
-            status = None
+                if not config_rc:
+                    with resource_marker("BuildSetup", "ensure backend current"):
+                        self.ensure_backend_current()
 
-            if not config_rc:
-                self.ensure_backend_current()
+                write_buildid(self.topobjdir, substs, os.environ, what)
+                write_source_repo(self.topobjdir, self.topsrcdir, substs)
 
-            write_buildid(self.topobjdir, substs, os.environ, what)
-            write_source_repo(self.topobjdir, self.topsrcdir, substs)
+                jobs = self.resolve_num_jobs(jobs, job_size)
 
-            jobs = self.resolve_num_jobs(jobs, job_size)
-
-            backend_cls = get_backend_class(active_backend)
-            if what:
-                what = backend_cls.resolve_targets(what)
+                backend_cls = get_backend_class(active_backend)
+                if what:
+                    what = backend_cls.resolve_targets(what)
+            finally:
+                monitor.tiers.finish_setup()
 
             if "Make" not in active_backend:
                 status = backend_cls(config).build(
@@ -1967,7 +1994,8 @@ class BuildDriver(MozbuildObject):
             "build",
             get_virtualenv_base_dir(self.topsrcdir),
         )
-        build_site.ensure()
+        with resource_marker("BuildSetup", "ensure build site"):
+            build_site.ensure()
 
         command = [build_site.python_path, mozpath.join(self.topsrcdir, "configure.py")]
         if options:
