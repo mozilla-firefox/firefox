@@ -403,9 +403,6 @@ class BenchmarkSupport(PageloadSupport):
             # pylint --py3k W1619
             return 60 * 1000 / filters.geometric_mean(results) / correctionFactor
 
-        if testname.startswith("raptor-kraken") or "sunspider" in testname:
-            return sum(_filter(vals))
-
         if "unity-webgl" in testname or "webaudio" in testname:
             # webaudio_score and unity_webgl_score: self reported as 'Geometric Mean'
             return filters.mean(_filter(vals, "Geometric Mean"))

@@ -330,8 +330,6 @@ def named(values, name="x"):
         ("raptor-v8_7-firefox", named([1, 4]), None, 200),
         ("speedometer3", [[1, "a"], [42, "score"]], None, 42),
         ("speedometer-experimental", [[7, "score"]], None, 7),
-        ("raptor-kraken-firefox", named([1, 2, 3]), None, 6),
-        ("raptor-sunspider", named([1, 2]), None, 3),
         (
             "unity-webgl",
             [[2, "Geometric Mean"], [4, "Geometric Mean"], [99, "x"]],
@@ -462,21 +460,6 @@ def test_parse_speedometer():
     assert vals == [[1.235, "b"], [2.5, "a"]]
 
 
-def test_parse_ares6():
-    """Check that parseAresSixOutput takes the mean of each subtest's replicates."""
-    test = bench({
-        "ares6": [
-            [{"Air_firstIteration": [1, 3], "Basic_steadyState": [10]}],
-            [{"Air_firstIteration": [5]}],
-        ]
-    })
-    subtests, vals = make_output().parseAresSixOutput(test)
-    assert subtests[0]["name"] == "Air_firstIteration"
-    assert subtests[0]["replicates"] == [1.0, 3.0, 5.0]
-    assert subtests[0]["value"] == 3.0
-    assert vals == [[10.0, "Basic_steadyState"], [3.0, "Air_firstIteration"]]
-
-
 def motionmark_cycle(**subs):
     return [
         {
@@ -603,19 +586,6 @@ def test_parse_wasm(key, method):
     assert vals == [[2.0, "validate"], [10, "__total__"]]
 
 
-@pytest.mark.parametrize(
-    "key,method",
-    [("sunspider", "parseSunspiderOutput"), ("jetstream2", "parseJetstreamTwoOutput")],
-)
-def test_parse_mean_benchmarks(key, method):
-    """Check that the Sunspider and JetStream2 parsers take the mean of replicates."""
-    test = bench({key: [[{"a": [1.0001, 2]}], [{"a": [3], "b": [4]}]]})
-    subtests, vals = getattr(make_output(), method)(test)
-    assert [s["name"] for s in subtests] == ["b", "a"]
-    assert subtests[1]["replicates"] == [1.0, 2.0, 3.0]
-    assert vals == [[4.0, "b"], [2.0, "a"]]
-
-
 def test_parse_assorted_dom():
     """Check that parseAssortedDomOutput only reports the total in the summary values."""
     test = bench({
@@ -720,15 +690,15 @@ def test_raptor_summarize_ttfi_kept_when_valid():
 def test_raptor_summarize_benchmark_real_parser():
     """Check that a Raptor benchmark is parsed and scored end to end."""
     test = bench_test(
-        "raptor-sunspider-firefox",
-        {"sunspider": [[{"a": [1, 3], "b": [4]}]]},
+        "raptor-assorted-dom-firefox",
+        {"assorted-dom": [[{"total": 30, "test": 6}], [{"total": 32, "test": 4}]]},
     )
     out = make_output(results=[test])
-    out.summarize(["raptor-sunspider-firefox"])
+    out.summarize(["raptor-assorted-dom-firefox"])
     suite = out.summarized_results["suites"][0]
     assert suite["tags"] == ["benchmark", "warm"]
-    assert suite["value"] == 6.0
-    assert [s["name"] for s in suite["subtests"]] == ["a", "b"]
+    assert suite["value"] == 31.0
+    assert [s["name"] for s in suite["subtests"]] == ["test", "total"]
 
 
 @pytest.mark.parametrize(
@@ -736,11 +706,8 @@ def test_raptor_summarize_benchmark_real_parser():
     [
         ("youtube-playback-vp9", "parseYoutubePlaybackPerformanceOutput"),
         ("assorted-dom", "parseAssortedDomOutput"),
-        ("ares6", "parseAresSixOutput"),
-        ("jetstream2", "parseJetstreamTwoOutput"),
         ("motionmark", "parseMotionmarkOutput"),
         ("speedometer", "parseSpeedometerOutput"),
-        ("sunspider", "parseSunspiderOutput"),
         ("unity-webgl", "parseUnityWebGLOutput"),
         ("wasm-godot", "parseWASMGodotOutput"),
         ("wasm-misc", "parseWASMMiscOutput"),
@@ -1002,11 +969,11 @@ def test_browsertime_summarize_support_class():
 def test_browsertime_summarize_benchmark_extras():
     """Check that benchmarks get cpuTime and powerUsage subtests and a score."""
     test = bt_test(
-        name="browsertime-sunspider",
+        name="browsertime-assorted-dom",
         type="benchmark",
         gather_cpuTime=True,
         measurements={
-            "sunspider": [[{"a": [1, 3], "b": [4]}]],
+            "assorted-dom": [[{"total": 30, "test": 6}], [{"total": 32, "test": 4}]],
             "cpuTime": [4, 9],
             "powerUsage": [1, 2],
         },
@@ -1018,8 +985,8 @@ def test_browsertime_summarize_benchmark_extras():
     assert subs["cpuTime"]["value"] == 6.0
     assert subs["cpuTime"]["unit"] == "ms"
     assert subs["powerUsage"]["value"] == 1.5
-    assert subs["a"]["value"] == 2.0
-    assert suite["value"] == 6.0
+    assert subs["total"]["value"] == 31.0
+    assert suite["value"] == 31.0
     assert all(s["orderedTrials"] for s in suite["subtests"])
 
 
@@ -1051,16 +1018,13 @@ def test_browsertime_summarize_benchmark_without_metrics_raises():
     "name,key,method",
     [
         ("bt", "speedometer", "parseSpeedometerOutput"),
-        ("bt-ares6", "x", "parseAresSixOutput"),
         ("bt", "motionmark", "parseMotionmarkOutput"),
         ("bt-youtube-playback", "x", "parseYoutubePlaybackPerformanceOutput"),
         ("bt-unity-webgl", "x", "parseUnityWebGLOutput"),
         ("bt", "webaudio", "parseWebaudioOutput"),
         ("bt", "wasm-godot", "parseWASMGodotOutput"),
         ("bt", "wasm-misc", "parseWASMMiscOutput"),
-        ("bt", "sunspider", "parseSunspiderOutput"),
         ("bt", "assorted-dom", "parseAssortedDomOutput"),
-        ("bt", "jetstream2", "parseJetstreamTwoOutput"),
         ("bt-matrix-react-bench", "x", "parseMatrixReactBenchOutput"),
         ("bt-twitch-animation", "x", "parseTwitchAnimationOutput"),
     ],

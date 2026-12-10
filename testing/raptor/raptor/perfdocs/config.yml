@@ -159,9 +159,7 @@ suites:
             into Raptor to run per-commit in our production CI. To update any of these benchmarks,
             see [Updating Benchmark Tests](browsertime.md#updating-benchmark-tests).
         tests:
-            ares6: ""
             assorted-dom: ""
-            jetstream2: ""
             jetstream3: ""
             matrix-react-bench: ""
             media-capabilities: ""
@@ -172,7 +170,6 @@ suites:
             speedometer3: ""
             speedometer3-a11y: "Runs Speedometer 3 with accessibility force enabled at the level a screen reader gets (Firefox: accessibility.force_disabled=-1 and accessibility.enable_all_cache_domains=true, Chrome and Chromium as Release: --force-renderer-accessibility), on desktop and Android."
             stylebench: ""
-            sunspider: ""
             twitch-animation: ""
             unity-webgl: ""
             wasm-godot-baseline: ""

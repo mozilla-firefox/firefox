@@ -1,13 +1,8 @@
 [DEFAULT]
 
-["include:tests/benchmarks/ares6.toml"]
 # raptor-browsertime benchmark tests
 
 ["include:tests/benchmarks/assorted-dom.toml"]
-
-["include:tests/benchmarks/jetstream2-mobile.toml"]
-
-["include:tests/benchmarks/jetstream2.toml"]
 
 ["include:tests/benchmarks/jetstream3-desktop.toml"]
 
@@ -26,8 +21,6 @@
 ["include:tests/benchmarks/speedometer-mobile.toml"]
 
 ["include:tests/benchmarks/stylebench.toml"]
-
-["include:tests/benchmarks/sunspider.toml"]
 
 ["include:tests/benchmarks/twitch-animation.toml"]
 
@@ -50,7 +43,6 @@
 ["include:tests/benchmarks/webaudio.toml"]
 
 ["include:tests/benchmarks/youtube-playback.toml"]
-
 
 ["include:tests/custom/browsertime-custom.toml"]
 # Local custom browsertime tests

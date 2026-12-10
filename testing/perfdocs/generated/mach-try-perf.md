@@ -301,7 +301,7 @@ $ ./mach try perf --no-push
 Artifact builds enabled, pass --no-artifact to disable
 Gathering tasks for Benchmarks desktop category
 Executing queries: 'browsertime 'benchmark, !android 'shippable !-32 !clang, !live, !profil, !chrom
-estimates: Runs 66 tasks (54 selected, 12 dependencies)
+estimates: Runs 57 tasks (45 selected, 12 dependencies)
 estimates: Total task duration 8:45:58
 estimates: In the shortest 38% of durations (thanks!)
 estimates: Should take about 1:04:58 (Finished around 2022-11-22 15:08)
@@ -314,15 +314,12 @@ Calculated try_task_config.json:
         "TRY_SELECTOR": "fuzzy"
     },
     "tasks": [
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-ares6",
         "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-assorted-dom",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-jetstream2",
         "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-matrix-react-bench",
         "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-motionmark-animometer",
         "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-motionmark-htmlsuite",
         "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-speedometer",
         "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-stylebench",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-sunspider",
         "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-twitch-animation",
         "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-unity-webgl",
         "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-webaudio",
@@ -332,15 +329,12 @@ Calculated try_task_config.json:
         "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-misc",
         "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-misc-baseline",
         "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-misc-optimizing",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-ares6",
         "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-assorted-dom",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-jetstream2",
         "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-matrix-react-bench",
         "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-motionmark-animometer",
         "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-motionmark-htmlsuite",
         "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-speedometer",
         "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-stylebench",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-sunspider",
         "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-twitch-animation",
         "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-unity-webgl",
         "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-webaudio",
@@ -350,15 +344,12 @@ Calculated try_task_config.json:
         "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-misc",
         "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-misc-baseline",
         "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-misc-optimizing",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-ares6",
         "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-assorted-dom",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-jetstream2",
         "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-matrix-react-bench",
         "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-motionmark-animometer",
         "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-motionmark-htmlsuite",
         "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-speedometer",
         "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-stylebench",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-sunspider",
         "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-twitch-animation",
         "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-unity-webgl",
         "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-webaudio",

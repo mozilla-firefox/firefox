@@ -305,7 +305,7 @@ def test_get_raptor_test_list_extra_profiler_run_enabled(mock_info, create_args)
         ("speedometer3", False, 3, 3),
         # These don't restart the browser, so there are no cycles to add.
         ("amazon", False, None, 1),
-        ("sunspider", False, None, 1),
+        ("stylebench", False, None, 1),
     ],
 )
 def test_get_raptor_test_list_detect_mode_browser_cycles(

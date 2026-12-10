@@ -473,9 +473,6 @@ class PerftestOutput(metaclass=ABCMeta):
             # pylint --py3k W1619
             return 60 * 1000 / filters.geometric_mean(results) / correctionFactor
 
-        if testname.startswith("raptor-kraken") or "sunspider" in testname:
-            return sum(_filter(vals))
-
         if "unity-webgl" in testname or "webaudio" in testname:
             # webaudio_score and unity_webgl_score: self reported as 'Geometric Mean'
             return filters.mean(_filter(vals, "Geometric Mean"))
@@ -641,113 +638,6 @@ class PerftestOutput(metaclass=ABCMeta):
             vals.append([_subtests[name]["value"], name])
 
         return subtests, vals
-
-    def parseAresSixOutput(self, test):
-        """
-        https://browserbench.org/ARES-6/
-        Every pagecycle will perform the tests from the index page
-        We have 4 main tests per index page:
-        - Air, Basic, Babylon, ML
-        - and from these 4 above, ares6 generates the Overall results
-        Each test has 3 subtests (firstIteration, steadyState, averageWorstCase):
-        - _steadyState
-        - _firstIteration
-        - _averageWorstCase
-        Each index page will run 5 cycles, this is set in glue.js
-
-        {
-            'expected_browser_cycles': 1,
-            'subtest_unit': 'ms',
-            'name': 'raptor-ares6-firefox',
-            'lower_is_better': False,
-            'browser_cycle': '1',
-            'subtest_lower_is_better': True,
-            'cold': False,
-            'browser': 'Firefox 69.0a1 20190531035909',
-            'type': 'benchmark',
-            'page': 'http://127.0.0.1:35369/ARES-6/index.html?raptor',
-            'unit': 'ms',
-            'alert_threshold': 2
-            'measurements': {
-                'ares6': [[{
-                    'Babylon_firstIteration': [
-                        123.68,
-                        168.21999999999997,
-                        127.34000000000003,
-                        113.56,
-                        128.78,
-                        169.44000000000003
-                    ],
-                    'Air_steadyState': [
-                        21.184723618090434,
-                        22.906331658291457,
-                        19.939396984924624,
-                        20.572462311557775,
-                        20.790452261306534,
-                        18.378693467336696
-                    ],
-                    etc.
-                }]]
-            }
-        }
-
-        Details on how /ARES6/index.html is showing the mean on subsequent test results:
-
-        I selected just a small part from the metrics just to be easier to explain
-        what is going on.
-
-        After the raptor GeckoView test finishes, we have these results in the logs:
-
-        Extracted from "INFO - raptor-control-server Info: received webext_results:"
-        'Air_firstIteration': [660.8000000000002, 626.4599999999999, 655.6199999999999,
-        635.9000000000001, 636.4000000000001]
-
-        Extracted from "INFO - raptor-output Info: PERFHERDER_DATA:"
-        {"name": "Air_firstIteration", "lowerIsBetter": true, "alertThreshold": 2.0,
-        "replicates": [660.8, 626.46, 655.62, 635.9, 636.4], "value": 636.4, "unit": "ms"}
-
-        On GeckoView's /ARES6/index.html this is what we see for Air - First Iteration:
-
-        - on 1st test cycle : 660.80 (rounded from 660.8000000000002)
-
-        - on 2nd test cycle : 643.63 , this is coming from
-          (660.8000000000002 + 626.4599999999999) / 2 ,
-          then rounded up to a precision of 2 decimals
-
-        - on 3rd test cycle : 647.63 this is coming from
-          (660.8000000000002 + 626.4599999999999 + 655.6199999999999) / 3 ,
-          then rounded up to a precision of 2 decimals
-
-        - and so on
-        """
-
-        _subtests = {}
-        data = test["measurements"]["ares6"]
-
-        for page_cycle in data:
-            for sub, replicates in page_cycle[0].items():
-                # for each pagecycle, build a list of subtests and append all related replicates
-                if sub not in _subtests:
-                    # subtest not added yet, first pagecycle, so add new one
-                    _subtests[sub] = {
-                        "unit": test["subtest_unit"],
-                        "alertThreshold": float(test["alert_threshold"]),
-                        "lowerIsBetter": test["subtest_lower_is_better"],
-                        "name": sub,
-                        "replicates": [],
-                    }
-                # pylint: disable=W1633
-                _subtests[sub]["replicates"].extend([
-                    float(round(x, 3)) for x in replicates
-                ])
-
-        vals = []
-        for name, subtest_data in _subtests.items():
-            subtest_data["value"] = filters.mean(subtest_data["replicates"])
-            vals.append([subtest_data["value"], name])
-
-        # pylint W1656
-        return list(_subtests.values()), sorted(vals, reverse=True)
 
     def parseMotionmarkOutput(self, test):
         # for motionmark we want the complexity.bootstrap.median value for tests
@@ -1065,39 +955,6 @@ class PerftestOutput(metaclass=ABCMeta):
 
         return subtests, vals
 
-    def parseSunspiderOutput(self, test):
-        _subtests = {}
-        data = test["measurements"]["sunspider"]
-        for page_cycle in data:
-            for sub, replicates in page_cycle[0].items():
-                # for each pagecycle, build a list of subtests and append all related replicates
-                if sub not in _subtests:
-                    # subtest not added yet, first pagecycle, so add new one
-                    _subtests[sub] = {
-                        "unit": test["subtest_unit"],
-                        "alertThreshold": float(test["alert_threshold"]),
-                        "lowerIsBetter": test["subtest_lower_is_better"],
-                        "name": sub,
-                        "replicates": [],
-                    }
-                # pylint: disable=W1633
-                _subtests[sub]["replicates"].extend([
-                    float(round(x, 3)) for x in replicates
-                ])
-
-        subtests = []
-        vals = []
-
-        names = list(_subtests)
-        names.sort(reverse=True)
-        for name in names:
-            _subtests[name]["value"] = filters.mean(_subtests[name]["replicates"])
-            subtests.append(_subtests[name])
-
-            vals.append([_subtests[name]["value"], name])
-
-        return subtests, vals
-
     def parseAssortedDomOutput(self, test):
         # each benchmark 'index' becomes a subtest; each pagecycle / iteration
         # of the test has multiple values
@@ -1141,39 +998,6 @@ class PerftestOutput(metaclass=ABCMeta):
             # only use the 'total's to compute the overall result
             if name == "total":
                 vals.append([_subtests[name]["value"], name])
-
-        return subtests, vals
-
-    def parseJetstreamTwoOutput(self, test):
-        # https://browserbench.org/JetStream/
-
-        _subtests = {}
-        data = test["measurements"]["jetstream2"]
-        for page_cycle in data:
-            for sub, replicates in page_cycle[0].items():
-                # for each pagecycle, build a list of subtests and append all related replicates
-                if sub not in _subtests:
-                    # subtest not added yet, first pagecycle, so add new one
-                    _subtests[sub] = {
-                        "unit": test["subtest_unit"],
-                        "alertThreshold": float(test["alert_threshold"]),
-                        "lowerIsBetter": test["subtest_lower_is_better"],
-                        "name": sub,
-                        "replicates": [],
-                    }
-                # pylint: disable=W1633
-                _subtests[sub]["replicates"].extend([
-                    float(round(x, 3)) for x in replicates
-                ])
-
-        vals = []
-        subtests = []
-        names = list(_subtests)
-        names.sort(reverse=True)
-        for name in names:
-            _subtests[name]["value"] = filters.mean(_subtests[name]["replicates"])
-            subtests.append(_subtests[name])
-            vals.append([_subtests[name]["value"], name])
 
         return subtests, vals
 
@@ -1418,17 +1242,11 @@ class RaptorOutput(PerftestOutput):
                     subtests, vals = self.parseYoutubePlaybackPerformanceOutput(test)
                 elif "assorted-dom" in test["measurements"]:
                     subtests, vals = self.parseAssortedDomOutput(test)
-                elif "ares6" in test["measurements"]:
-                    subtests, vals = self.parseAresSixOutput(test)
-                elif "jetstream2" in test["measurements"]:
-                    subtests, vals = self.parseJetstreamTwoOutput(test)
                 elif "motionmark" in test["measurements"]:
                     subtests, vals = self.parseMotionmarkOutput(test)
                 elif "speedometer" in test["measurements"]:
                     # this includes stylebench
                     subtests, vals = self.parseSpeedometerOutput(test)
-                elif "sunspider" in test["measurements"]:
-                    subtests, vals = self.parseSunspiderOutput(test)
                 elif "unity-webgl" in test["measurements"]:
                     subtests, vals = self.parseUnityWebGLOutput(test)
                 elif "wasm-godot" in test["measurements"]:
@@ -1961,8 +1779,6 @@ class BrowsertimeOutput(PerftestOutput):
                 if "speedometer" in test["measurements"]:
                     # this includes stylebench
                     subtests, vals = self.parseSpeedometerOutput(test)
-                elif "ares6" in test["name"]:
-                    subtests, vals = self.parseAresSixOutput(test)
                 elif "motionmark" in test["measurements"]:
                     subtests, vals = self.parseMotionmarkOutput(test)
                 elif "youtube-playback" in test["name"]:
@@ -1975,12 +1791,8 @@ class BrowsertimeOutput(PerftestOutput):
                     subtests, vals = self.parseWASMGodotOutput(test)
                 elif "wasm-misc" in test["measurements"]:
                     subtests, vals = self.parseWASMMiscOutput(test)
-                elif "sunspider" in test["measurements"]:
-                    subtests, vals = self.parseSunspiderOutput(test)
                 elif "assorted-dom" in test["measurements"]:
                     subtests, vals = self.parseAssortedDomOutput(test)
-                elif "jetstream2" in test["measurements"]:
-                    subtests, vals = self.parseJetstreamTwoOutput(test)
                 elif "matrix-react-bench" in test["name"]:
                     subtests, vals = self.parseMatrixReactBenchOutput(test)
                 elif "twitch-animation" in test["name"]:

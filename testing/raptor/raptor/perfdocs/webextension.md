@@ -400,7 +400,7 @@ We have Firefox desktop Raptor jobs with Gecko-profiling enabled running Nightly
 To tell Raptor to create Gecko profiles during a performance test, just add the '--gecko-profile' flag to the command line, i.e.:
 
 ```
-$ ./mach raptor --test raptor-sunspider --gecko-profile
+$ ./mach raptor --test speedometer3 --gecko-profile
 ```
 
 When the Raptor test is finished, you will be able to find the resulting gecko profiles (ZIP) located locally in:
