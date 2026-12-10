@@ -139,6 +139,8 @@ subsuite = "mozbuild"
 
 ["repackaging/test_flatpak.py"]
 
+["repackaging/test_install_script_desktop_entry.py"]
+
 ["repackaging/test_utils.py"]
 
 ["repackaging/test_rpm.py"]

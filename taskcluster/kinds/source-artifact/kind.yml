@@ -5,12 +5,11 @@
 loader: taskgraph.loader.transform:loader
 
 transforms:
-    - taskgraph.transforms.task_context
     - gecko_taskgraph.transforms.job:transforms
     - gecko_taskgraph.transforms.task:transforms
 
 task-defaults:
-    description: Fetch install-firefox.sh from the pushed revision into artifacts for signing
+    description: Build install-firefox.sh from the pushed revision into artifacts for signing
     # The gate for the whole chain: install-script-signing and
     # beetmover-install-script only run when this one does
     # (if-dependencies), so skip-unless-changed below decides for all three.
@@ -19,19 +18,9 @@ task-defaults:
     treeherder:
         kind: other
         tier: 1
-    task-context:
-        from-object:
-            fetch_command: "mkdir -p /builds/worker/artifacts && curl --fail --location --retry 5 --output /builds/worker/artifacts/install-firefox.sh"
-            script_path: browser/installer/linux/script/install-firefox.sh
-        from-parameters:
-            head_repository: head_repository
-            head_rev: head_rev
-            repository-type: repository_type
-        substitution-fields:
-            - run.command
     worker:
-        docker-image: {in-tree: fetch-more}
-        max-run-time: 600
+        docker-image: {in-tree: debian12-base}
+        max-run-time: 1200
         chain-of-trust: true
         artifacts:
             - name: public/build
@@ -39,10 +28,22 @@ task-defaults:
               path: /builds/worker/artifacts
     run:
         using: run-task
-        checkout: false
+        checkout: true
+        cwd: '{checkout}'
+        command: >-
+            mkdir -p /builds/worker/artifacts &&
+            ./mach python --virtualenv repackage-desktop-file
+            browser/installer/linux/script/build-install-script.py
+            /builds/worker/artifacts/install-firefox.sh
     optimization:
         skip-unless-changed:
+            - browser/installer/linux/script/build-install-script.py
             - browser/installer/linux/script/install-firefox.sh
+            # Not browser/locales/l10n-changesets.json: its daily updates
+            # would republish the script each day for new translations.
+            - browser/locales/en-US/browser/linuxDesktopEntry.ftl
+            - python/mozbuild/mozbuild/repackaging/desktop_file.py
+            - python/sites/repackage-desktop-file.txt
             - taskcluster/kinds/source-artifact/kind.yml
             - taskcluster/kinds/install-script-signing/kind.yml
             - taskcluster/gecko_taskgraph/transforms/install_script_signing.py
@@ -58,8 +59,3 @@ tasks:
         treeherder:
             platform: linux64/opt
             symbol: SA
-        run:
-            command:
-                by-repository-type:
-                    git: "{fetch_command} {head_repository}/raw/{head_rev}/{script_path}"
-                    hg: "{fetch_command} {head_repository}/raw-file/{head_rev}/{script_path}"
