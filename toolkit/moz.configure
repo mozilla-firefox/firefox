@@ -4363,14 +4363,6 @@ option(
 set_define("ENABLE_SYSTEM_EXTENSION_DIRS", True, when="--enable-system-extension-dirs")
 
 
-# Universalchardet
-# ==============================================================
-with only_when(compile_environment):
-    option("--disable-universalchardet", help="Disable universal encoding detection")
-
-    set_config("MOZ_UNIVERSALCHARDET", True, when="--enable-universalchardet")
-
-
 # Disable zipwriter
 # ==============================================================
 with only_when(compile_environment):

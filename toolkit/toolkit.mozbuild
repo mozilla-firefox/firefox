@@ -113,10 +113,8 @@ DIRS += [
     "/layout",
     "/docshell",
     "/xpfe/appshell",
+    "/extensions/universalchardet",
 ]
-
-if CONFIG["MOZ_UNIVERSALCHARDET"]:
-    DIRS += ["/extensions/universalchardet"]
 
 if CONFIG["ACCESSIBILITY"]:
     DIRS += ["/accessible"]
