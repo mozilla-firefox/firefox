@@ -565,25 +565,29 @@ CharClass WordSplitState<T>::ClassifyCharacter(
     return CHAR_CLASS_SEPARATOR;
   }
 
-  // The dot character, if appearing at the end of a word, should
-  // be considered part of that word.  Example: "etc.", or
-  // abbreviations
-  if (mDOMWordText[aIndex] == '.' && mDOMWordText[aIndex - 1] != '.' &&
-      ClassifyCharacter(aIndex - 1, TreatConditionalPunctuationAs::Separator) !=
-          CHAR_CLASS_WORD) {
-    return CHAR_CLASS_WORD;
-  }
-  // Don't break on hyphens, as hunspell handles them on its own.
-  if (mDOMWordText[aIndex] == '-' && mDOMWordText[aIndex - 1] != '-' &&
-      ClassifyCharacter(aIndex - 1, TreatConditionalPunctuationAs::Separator) ==
-          CHAR_CLASS_WORD) {
-    // A hyphen is only meaningful as a separator inside a word
-    // if the previous and next characters are a word character.
-    if (mDOMWordText[aIndex + 1] != '.' &&
-        ClassifyCharacter(aIndex + 1,
-                          TreatConditionalPunctuationAs::Separator) ==
-            CHAR_CLASS_WORD)
+  if (mDOMWordText[aIndex] == '.') {
+    // The dot character, if appearing at the end of a word, should
+    // be considered part of that word.  Example: "etc.", or abbreviations
+    if (mDOMWordText[aIndex - 1] != '.' &&
+        ClassifyCharacter(aIndex - 1,
+                          TreatConditionalPunctuationAs::Separator) !=
+            CHAR_CLASS_WORD) {
       return CHAR_CLASS_WORD;
+    }
+  } else if (mDOMWordText[aIndex] == '-') {
+    // Don't break around a hyphen if it connects two words like "check-in".
+    if (mDOMWordText[aIndex - 1] != '-' &&
+        ClassifyCharacter(aIndex - 1,
+                          TreatConditionalPunctuationAs::Separator) ==
+            CHAR_CLASS_WORD) {
+      // A hyphen is only meaningful as a separator inside a word
+      // if the previous and next characters are a word character.
+      if (mDOMWordText[aIndex + 1] != '.' &&
+          ClassifyCharacter(aIndex + 1,
+                            TreatConditionalPunctuationAs::Separator) ==
+              CHAR_CLASS_WORD)
+        return CHAR_CLASS_WORD;
+    }
   }
   return CHAR_CLASS_SEPARATOR;
 }
