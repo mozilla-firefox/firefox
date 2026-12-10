@@ -508,6 +508,8 @@ skip-if = [
 
 ["test_invalidation_container_query_unparsed_attr.html"]
 
+["test_invalidation_stylesheet_attribute.html"]
+
 ["test_keyframes_rules.html"]
 
 ["test_keyframes_vendor_prefix.html"]

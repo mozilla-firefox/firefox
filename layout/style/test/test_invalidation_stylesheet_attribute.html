@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>
+  Test for bug 2102101: Adding or removing a sheet whose selectors are keyed on
+  an attribute only restyles the elements with that attribute
+</title>
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+<div>
+  <span></span>
+</div>
+<script>
+const utils = SpecialPowers.getDOMWindowUtils(window);
+
+function assertNoRestyle(callback, message) {
+  document.documentElement.offsetTop;
+  const generation = utils.restyleGeneration;
+  callback();
+  document.documentElement.offsetTop;
+  is(utils.restyleGeneration, generation, message);
+}
+
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(`
+  [data-unused] { color: red; }
+  [data-unused]:not(.foo) { color: red; }
+  * > [data-unused] { color: red; }
+  [data-unused]::before { content: ""; }
+`);
+assertNoRestyle(() => document.adoptedStyleSheets = [sheet],
+                "Adding the sheet shouldn't restyle anything");
+assertNoRestyle(() => document.adoptedStyleSheets = [],
+                "Removing the sheet shouldn't restyle anything");
+</script>
