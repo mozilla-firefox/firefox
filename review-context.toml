@@ -245,3 +245,23 @@ when = { any_file = { include = [
 load = [
   { type = "file", path = ".claude/skills/taskgraph-review/SKILL.md" },
 ]
+
+# TypeScript: Triggered when a patch touches a TypeScript project file or the
+# type declarations its projects read, or the linter's own configuration.
+[[rules]]
+name = "TypeScript"
+description = "Checking whether a patch type-checks, and what the typescript linter skips."
+when = { any_file = { include = [
+  "**/tsconfig.json",
+  "**/types/*.ts",
+  "tools/@types/**",
+  "tools/lint/typescript.yml",
+  "tools/lint/typescript/**",
+], exclude = [
+  "third_party/**",
+  "**/test/**",
+  "**/tests/**",
+] } }
+load = [
+  { type = "file", path = ".claude/skills/typescript-verify-patch/SKILL.md" },
+]
