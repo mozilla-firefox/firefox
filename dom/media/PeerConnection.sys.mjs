@@ -378,6 +378,10 @@ export class RTCPeerConnection {
       rtcConfig.iceTransportPolicy = "relay";
     }
 
+    if (!this._identityEnabled) {
+      rtcConfig.peerIdentity = null;
+    }
+
     if (
       !rtcConfig.iceServers ||
       !Services.prefs.getBoolPref(
@@ -449,6 +453,7 @@ export class RTCPeerConnection {
 
       // peerIdentity must match
       if (
+        this._identityEnabled &&
         rtcConfig.peerIdentity &&
         rtcConfig.peerIdentity != this._config.peerIdentity
       ) {
@@ -595,13 +600,19 @@ export class RTCPeerConnection {
   }
 
   _initIdp() {
-    this._resetPeerIdentityPromise();
-    this._lastIdentityValidation = this._win.Promise.resolve();
+    this._identityEnabled = Services.prefs.getBoolPref(
+      "media.peerconnection.identity",
+      false
+    );
+    if (this._identityEnabled) {
+      this._resetPeerIdentityPromise();
+      this._lastIdentityValidation = this._win.Promise.resolve();
 
-    let prefName = "media.peerconnection.identity.timeout";
-    let idpTimeout = Services.prefs.getIntPref(prefName);
-    this._localIdp = new lazy.PeerConnectionIdp(this._win, idpTimeout);
-    this._remoteIdp = new lazy.PeerConnectionIdp(this._win, idpTimeout);
+      let prefName = "media.peerconnection.identity.timeout";
+      let idpTimeout = Services.prefs.getIntPref(prefName);
+      this._localIdp = new lazy.PeerConnectionIdp(this._win, idpTimeout);
+      this._remoteIdp = new lazy.PeerConnectionIdp(this._win, idpTimeout);
+    }
   }
 
   // Add a function to the internal operations chain.
@@ -971,7 +982,7 @@ export class RTCPeerConnection {
         );
     }
     let haveAssertion;
-    if (this._localIdp.enabled) {
+    if (this._identityEnabled && this._localIdp.enabled) {
       haveAssertion = this._getIdentityAssertion();
     }
     await this._getPermission();
@@ -1009,7 +1020,7 @@ export class RTCPeerConnection {
       );
     }
     let haveAssertion;
-    if (this._localIdp.enabled) {
+    if (this._identityEnabled && this._localIdp.enabled) {
       haveAssertion = this._getIdentityAssertion();
     }
     await this._getPermission();
@@ -1123,6 +1134,10 @@ export class RTCPeerConnection {
   }
 
   async _validateIdentity(sdp, origin) {
+    if (!this._identityEnabled) {
+      return;
+    }
+
     // Only run a single identity verification at a time.  We have to do this to
     // avoid problems with the fact that identity validation doesn't block the
     // resolution of setRemoteDescription().
@@ -1249,7 +1264,17 @@ export class RTCPeerConnection {
     });
   }
 
+  _throwIfIdentityDisabled() {
+    if (!this._identityEnabled) {
+      throw new this._win.DOMException(
+        "RTCPeerConnection does not support webrtc-identity",
+        "NotSupportedError"
+      );
+    }
+  }
+
   setIdentityProvider(provider, { protocol, usernameHint, peerIdentity } = {}) {
+    this._throwIfIdentityDisabled();
     this._checkClosed();
     peerIdentity = peerIdentity || this._pc.peerIdentity;
     this._localIdp.setIdentityProvider(
@@ -1269,6 +1294,7 @@ export class RTCPeerConnection {
   }
 
   getIdentityAssertion() {
+    this._throwIfIdentityDisabled();
     this._checkClosed();
     return this._win.Promise.resolve(
       this._chain(() => this._getIdentityAssertion())
@@ -1586,10 +1612,16 @@ export class RTCPeerConnection {
   }
 
   get peerIdentity() {
-    return this._peerIdentity;
+    if (this._identityEnabled) {
+      return this._peerIdentity;
+    }
+    return null;
   }
   get idpLoginUrl() {
-    return this._localIdp.idpLoginUrl;
+    if (this._identityEnabled) {
+      return this._localIdp.idpLoginUrl;
+    }
+    return null;
   }
   get id() {
     return this._pc.id;
