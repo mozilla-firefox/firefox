@@ -1,6 +1,6 @@
 ---
 name: find-reviewer
-description: Find the right reviewer for a Firefox/Gecko change so the user does not have to. Use this primarily when committing changes, to fill in the `r=` part of the commit message automatically instead of leaving it blank or guessing. Also use it when the user asks directly who should review a patch or what reviewer group to use.
+description: Find the right reviewer for a Firefox/Gecko change so the user does not have to. Use this primarily when preparing changes for review, to fill in the `r=` part of the commit message automatically instead of leaving it blank or guessing. Also use it when the user asks directly who should review a patch or what reviewer group to use.
 allowed-tools:
   - Bash(./mach file-info:*)
 ---
@@ -19,14 +19,16 @@ use it unless it appears in `./mach file-info reviewer-groups`.
 
 ## Overview
 
-When committing a Firefox/Gecko change, the `r=` reviewer should be filled in for
-the user, not left to them. This skill determines it from the files the change
-touches: the primary signal is the set of group reviewers that Phabricator's
-Herald rules would automatically attach; when no rule matches, it falls back to
-the individuals and groups that reviewed recent patches to those files.
+When preparing a Firefox/Gecko change for review, the `r=` reviewer should be
+filled in for the user, not left to them. This skill determines it from the
+files the change touches: the primary signal is the set of group reviewers that
+Phabricator's Herald rules would automatically attach; when no rule matches, it
+falls back to the individuals and groups that reviewed recent patches to those
+files.
 
-Use it whenever you are about to write a commit message for a change, and also
-when the user asks directly who should review something.
+Use it when getting a commit message ready for review, and also when the user
+asks directly who should review something. Early commits that may never land
+don't need reviewers.
 
 ## Workflow
 

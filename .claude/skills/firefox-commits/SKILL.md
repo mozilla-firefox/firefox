@@ -20,23 +20,34 @@ history and confuse everybody.
 Commit messages in the Firefox project are written with a very specific format,
 including the bug number and reviewer as the first line, more explanations if
 needed in the body of the commit message. If they have been submitted for review
-already, the final line includes the review identifier / URL. Coding agents have
-been seen inventing bug numbers. This doesn't help anybody: the patch ends up
-attached to an unrelated bug. Take the bug number from a neighboring related
-patch if in a series, or from the bug the user mentioned (the `moz` MCP can
-fetch it to check that it matches the change), or simply ask the user if they
-have one or if they would like to create one. When the user confirms there must
-be no bug, use `No bug - ` as the prefix.
+already, the final line includes the review identifier / URL.
 
 This format is not only expected by Mozilla developers, it is used by numerous
 bits of tooling, be it CI, Phabricator that we use for review, searchfox.org to
 auto-link bug numbers, etc., and so it is beneficial for all parties to respect
 it.
 
-Use the `find-reviewer` skill to determine the reviewer list.
-
 Large patches are frowned upon by reviewers. The `stack-reorganize` skill can
 help splitting things up.
+
+## Bug number and reviewers
+
+These are only needed once the work is headed for review. Early on, commits are
+often checkpoints or experiments that may never land. Use the bug number if it
+is already known, for instance because the user named it, but don't ask the
+user for one or spend effort looking for one, and leave reviewers out. Without
+a bug number, leave the `Bug xxxxx - ` prefix off and write only the summary;
+don't use `No bug - ` as a placeholder. Fill both in once the work is meant to
+land and is done: the user asks to get it ready for review or to submit it, or
+approves a finished change that was always intended for upstream:
+
+- Coding agents have been seen inventing bug numbers. This doesn't help
+  anybody: the patch ends up attached to an unrelated bug. Take the bug number
+  from a neighboring related patch if in a series, or from the bug the user
+  mentioned (the `moz` MCP can fetch it to check that it matches the change),
+  or ask the user if they have one or if they would like to create one. When
+  the user confirms there must be no bug, use `No bug - ` as the prefix.
+- Use the `find-reviewer` skill to determine the reviewer list.
 
 ## Modifying a commit message
 
