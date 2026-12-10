@@ -14,7 +14,7 @@
 
 #include <stddef.h>
 
-static const PRTime kCTExpirationTime = INT64_C(1802064457000000);
+static const PRTime kCTExpirationTime = INT64_C(1802669388000000);
 
 namespace mozilla::ct {
 
@@ -798,7 +798,7 @@ const CTLogInfo kCTLogList[] = {
      "\x5e",
      91},
     {"Microsec Eszigno2026h2", CTLogState::Admissible, CTLogFormat::Tiled,
-     1790084700000,  // 2026-09-22T13:45:00Z
+     1796305800000,  // 2026-12-03T13:50:00Z
      8,              // operated by Microsec
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\xbc\x17\x04\xd3\x54\x16\xf6\x6a\x6e"
@@ -808,7 +808,7 @@ const CTLogInfo kCTLogList[] = {
      "\xea",
      91},
     {"Microsec Eszigno2027h1", CTLogState::Admissible, CTLogFormat::Tiled,
-     1790084700000,  // 2026-09-22T13:45:00Z
+     1796305800000,  // 2026-12-03T13:50:00Z
      8,              // operated by Microsec
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x86\xe1\xbd\x9b\xb0\xfc\x9e\x54\xaa"
@@ -818,7 +818,7 @@ const CTLogInfo kCTLogList[] = {
      "\x27",
      91},
     {"Microsec Eszigno2027h2", CTLogState::Admissible, CTLogFormat::Tiled,
-     1790084700000,  // 2026-09-22T13:45:00Z
+     1796305800000,  // 2026-12-03T13:50:00Z
      8,              // operated by Microsec
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\xfd\x70\xcc\xe2\x8b\x40\x0c\xd6\xa6"
@@ -828,7 +828,7 @@ const CTLogInfo kCTLogList[] = {
      "\x96",
      91},
     {"Microsec Eszigno2028h1", CTLogState::Admissible, CTLogFormat::Tiled,
-     1790084700000,  // 2026-09-22T13:45:00Z
+     1796305800000,  // 2026-12-03T13:50:00Z
      8,              // operated by Microsec
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x69\x87\x73\x04\x55\x83\x23\x73\x1f"
@@ -838,7 +838,7 @@ const CTLogInfo kCTLogList[] = {
      "\x2d",
      91},
     {"Microsec Eszigno2028h2", CTLogState::Admissible, CTLogFormat::Tiled,
-     1790084700000,  // 2026-09-22T13:45:00Z
+     1796305800000,  // 2026-12-03T13:50:00Z
      8,              // operated by Microsec
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x14\xd8\xad\x86\xa0\x39\x11\x6e\xeb"
