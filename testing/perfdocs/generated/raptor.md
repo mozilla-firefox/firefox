@@ -19234,6 +19234,782 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 
 ::::
 
+(opfsAB-c)=
+
+::::{dropdown} opfsAB
+:class-container: anchor-id-opfsAB-c
+
+* **Command to Run Locally**
+
+  ```
+  ./mach raptor -t opfsAB
+  ```
+
+**Owner**: DOM Lifecycle, Workers and Storage Team
+
+**Description**: Measures OPFS getFile() followed by arrayBuffer() on 4 KiB, 1 MiB and 64 MiB files
+
+* **alert threshold**: 2.0
+* **apps**: firefox, chrome
+* **browser cycles**: 1
+* **browsertime args**: --browsertime.operation=arrayBuffer
+* **custom data**: true
+* **expected**: pass
+* **gecko profile entries**: 131072000
+* **gecko profile features**: js,stackwalk,memory
+* **gecko profile threads**: GeckoMain,RemoteLzyStream,StreamTrans
+* **link searchfox**: {searchfox}`testing/raptor/raptor/tests/custom/browsertime-opfs.toml#31`
+* **lower is better**: true
+* **measure**: cpuTime
+* **output timeout**: 2000000
+* **page cycles**: 1
+* **page timeout**: 1800000
+* **playback**: mitmproxy
+* **playback pageset manifest**: mitm8-linux-firefox-example.manifest
+* **subtest unit**: ms
+* **test script**: opfs.js
+* **test summary**: flatten
+* **test url**: <https://www.example.com>
+* **type**: pageload
+* **unit**: ms
+* **use live sites**: false
+* **Test Task**:
+
+:::{list-table} **{ref}`test-linux2404-64-nightlyasrelease/opt <hardware-hpe-moonshot>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsAB**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-chrome-opfsAB**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+* - **browsertime-opfs-firefox-opfsAB**
+  - ❌
+  - ✅
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-linux2404-64/opt <hardware-hpe-moonshot>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsAB**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-macosx1500-aarch64-nightlyasrelease/opt <hardware-mac-mini-m4>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsAB**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-macosx1500-aarch64-shippable/opt <hardware-mac-mini-m4>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-chrome-opfsAB**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+* - **browsertime-opfs-firefox-opfsAB**
+  - ❌
+  - ✅
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-windows11-64-24h2-nightlyasrelease/opt <hardware-nuc13-windows11>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsAB**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-windows11-64-24h2-shippable/opt <hardware-nuc13-windows11>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-chrome-opfsAB**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+* - **browsertime-opfs-firefox-opfsAB**
+  - ❌
+  - ✅
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-windows11-64-24h2/opt <hardware-nuc13-windows11>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsAB**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+::::
+
+(opfsSize-c)=
+
+::::{dropdown} opfsSize
+:class-container: anchor-id-opfsSize-c
+
+* **Command to Run Locally**
+
+  ```
+  ./mach raptor -t opfsSize
+  ```
+
+**Owner**: DOM Lifecycle, Workers and Storage Team
+
+**Description**: Measures OPFS getFile() followed by reading the size of a 64 MiB file without reading its data
+
+* **alert threshold**: 2.0
+* **apps**: firefox, chrome
+* **browser cycles**: 1
+* **browsertime args**: --browsertime.operation=size
+* **custom data**: true
+* **expected**: pass
+* **gecko profile entries**: 131072000
+* **gecko profile features**: js,stackwalk,memory
+* **gecko profile threads**: GeckoMain,RemoteLzyStream,StreamTrans
+* **link searchfox**: {searchfox}`testing/raptor/raptor/tests/custom/browsertime-opfs.toml#34`
+* **lower is better**: true
+* **measure**: cpuTime
+* **output timeout**: 2000000
+* **page cycles**: 1
+* **page timeout**: 1800000
+* **playback**: mitmproxy
+* **playback pageset manifest**: mitm8-linux-firefox-example.manifest
+* **subtest unit**: ms
+* **test script**: opfs.js
+* **test summary**: flatten
+* **test url**: <https://www.example.com>
+* **type**: pageload
+* **unit**: ms
+* **use live sites**: false
+* **Test Task**:
+
+:::{list-table} **{ref}`test-linux2404-64-nightlyasrelease/opt <hardware-hpe-moonshot>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsSize**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-chrome-opfsSize**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+* - **browsertime-opfs-firefox-opfsSize**
+  - ❌
+  - ✅
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-linux2404-64/opt <hardware-hpe-moonshot>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsSize**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-macosx1500-aarch64-nightlyasrelease/opt <hardware-mac-mini-m4>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsSize**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-macosx1500-aarch64-shippable/opt <hardware-mac-mini-m4>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-chrome-opfsSize**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+* - **browsertime-opfs-firefox-opfsSize**
+  - ❌
+  - ✅
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-windows11-64-24h2-nightlyasrelease/opt <hardware-nuc13-windows11>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsSize**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-windows11-64-24h2-shippable/opt <hardware-nuc13-windows11>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-chrome-opfsSize**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+* - **browsertime-opfs-firefox-opfsSize**
+  - ❌
+  - ✅
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-windows11-64-24h2/opt <hardware-nuc13-windows11>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsSize**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+::::
+
+(opfsSlice-c)=
+
+::::{dropdown} opfsSlice
+:class-container: anchor-id-opfsSlice-c
+
+* **Command to Run Locally**
+
+  ```
+  ./mach raptor -t opfsSlice
+  ```
+
+**Owner**: DOM Lifecycle, Workers and Storage Team
+
+**Description**: Measures 4 KiB slice().arrayBuffer() reads of a 64 MiB OPFS file returned by a single getFile()
+
+* **alert threshold**: 2.0
+* **apps**: firefox, chrome
+* **browser cycles**: 1
+* **browsertime args**: --browsertime.operation=slice
+* **custom data**: true
+* **expected**: pass
+* **gecko profile entries**: 131072000
+* **gecko profile features**: js,stackwalk,memory
+* **gecko profile threads**: GeckoMain,RemoteLzyStream,StreamTrans
+* **link searchfox**: {searchfox}`testing/raptor/raptor/tests/custom/browsertime-opfs.toml#37`
+* **lower is better**: true
+* **measure**: cpuTime
+* **output timeout**: 2000000
+* **page cycles**: 1
+* **page timeout**: 1800000
+* **playback**: mitmproxy
+* **playback pageset manifest**: mitm8-linux-firefox-example.manifest
+* **subtest unit**: ms
+* **test script**: opfs.js
+* **test summary**: flatten
+* **test url**: <https://www.example.com>
+* **type**: pageload
+* **unit**: ms
+* **use live sites**: false
+* **Test Task**:
+
+:::{list-table} **{ref}`test-linux2404-64-nightlyasrelease/opt <hardware-hpe-moonshot>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsSlice**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-chrome-opfsSlice**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+* - **browsertime-opfs-firefox-opfsSlice**
+  - ❌
+  - ✅
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-linux2404-64/opt <hardware-hpe-moonshot>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsSlice**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-macosx1500-aarch64-nightlyasrelease/opt <hardware-mac-mini-m4>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsSlice**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-macosx1500-aarch64-shippable/opt <hardware-mac-mini-m4>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-chrome-opfsSlice**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+* - **browsertime-opfs-firefox-opfsSlice**
+  - ❌
+  - ✅
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-windows11-64-24h2-nightlyasrelease/opt <hardware-nuc13-windows11>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsSlice**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-windows11-64-24h2-shippable/opt <hardware-nuc13-windows11>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-chrome-opfsSlice**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+* - **browsertime-opfs-firefox-opfsSlice**
+  - ❌
+  - ✅
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-windows11-64-24h2/opt <hardware-nuc13-windows11>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsSlice**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+::::
+
+(opfsSt-c)=
+
+::::{dropdown} opfsSt
+:class-container: anchor-id-opfsSt-c
+
+* **Command to Run Locally**
+
+  ```
+  ./mach raptor -t opfsSt
+  ```
+
+**Owner**: DOM Lifecycle, Workers and Storage Team
+
+**Description**: Measures OPFS getFile() followed by reading stream() to the end on 4 KiB, 1 MiB and 64 MiB files
+
+* **alert threshold**: 2.0
+* **apps**: firefox, chrome
+* **browser cycles**: 1
+* **browsertime args**: --browsertime.operation=stream
+* **custom data**: true
+* **expected**: pass
+* **gecko profile entries**: 131072000
+* **gecko profile features**: js,stackwalk,memory
+* **gecko profile threads**: GeckoMain,RemoteLzyStream,StreamTrans
+* **link searchfox**: {searchfox}`testing/raptor/raptor/tests/custom/browsertime-opfs.toml#40`
+* **lower is better**: true
+* **measure**: cpuTime
+* **output timeout**: 2000000
+* **page cycles**: 1
+* **page timeout**: 1800000
+* **playback**: mitmproxy
+* **playback pageset manifest**: mitm8-linux-firefox-example.manifest
+* **subtest unit**: ms
+* **test script**: opfs.js
+* **test summary**: flatten
+* **test url**: <https://www.example.com>
+* **type**: pageload
+* **unit**: ms
+* **use live sites**: false
+* **Test Task**:
+
+:::{list-table} **{ref}`test-linux2404-64-nightlyasrelease/opt <hardware-hpe-moonshot>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsSt**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-chrome-opfsSt**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+* - **browsertime-opfs-firefox-opfsSt**
+  - ❌
+  - ✅
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-linux2404-64/opt <hardware-hpe-moonshot>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsSt**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-macosx1500-aarch64-nightlyasrelease/opt <hardware-mac-mini-m4>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsSt**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-macosx1500-aarch64-shippable/opt <hardware-mac-mini-m4>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-chrome-opfsSt**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+* - **browsertime-opfs-firefox-opfsSt**
+  - ❌
+  - ✅
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-windows11-64-24h2-nightlyasrelease/opt <hardware-nuc13-windows11>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsSt**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-windows11-64-24h2-shippable/opt <hardware-nuc13-windows11>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-chrome-opfsSt**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+* - **browsertime-opfs-firefox-opfsSt**
+  - ❌
+  - ✅
+  - ❌
+  - ❌
+:::
+
+
+:::{list-table} **{ref}`test-windows11-64-24h2/opt <hardware-nuc13-windows11>`**
+:widths: 30 15 15 15 15
+:header-rows: 1
+
+* - **Test Name**
+  - mozilla-central
+  - autoland
+  - mozilla-release
+  - mozilla-beta
+* - **browsertime-opfs-firefox-opfsSt**
+  - ❌
+  - ❌
+  - ❌
+  - ❌
+:::
+
+
+::::
+
 (prefetch-conservative-c)=
 
 ::::{dropdown} prefetch-conservative

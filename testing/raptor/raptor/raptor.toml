@@ -76,6 +76,9 @@
 ["include:tests/custom/browsertime-network-bench.toml"]
 # Custom download/upload performance test
 
+["include:tests/custom/browsertime-opfs.toml"]
+# Custom OPFS test
+
 ["include:tests/custom/browsertime-process-switch.toml"]
 # Fission process switch time test
 

@@ -123,6 +123,7 @@ browsertime:
     - browsertime-nav-bench
     - browsertime-nav-bench-a11y
     - browsertime-indexeddb
+    - browsertime-opfs
     - browsertime-video-playback-latency
     - browsertime-network-bench
     - browsertime-webcodecs

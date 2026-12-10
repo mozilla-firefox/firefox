@@ -444,6 +444,7 @@ export default [
       "testing/raptor/browsertime/media_seek.js",
       "testing/raptor/browsertime/motionmark-1-3.js",
       "testing/raptor/browsertime/network_bench.js",
+      "testing/raptor/browsertime/opfs.js",
       "testing/raptor/browsertime/process_switch.js",
       "testing/raptor/browsertime/speculative-connect.js",
       "testing/raptor/browsertime/speedometer3.js",

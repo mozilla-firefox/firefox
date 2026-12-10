@@ -1,0 +1,41 @@
+[DEFAULT]
+apps = "firefox, chrome"
+alert_threshold = 2.0
+browser_cycles = 1
+custom_data = true
+gecko_profile_entries = 131072000 # 1GB
+gecko_profile_features = "js,stackwalk,memory"
+gecko_profile_threads = "GeckoMain,RemoteLzyStream,StreamTrans"
+lower_is_better = true
+measure = "cpuTime"
+output_timeout = 2000000
+owner = "DOM Lifecycle, Workers and Storage Team"
+page_cycles = 1
+page_timeout = 1800000
+subtest_unit = "ms"
+test_script = "opfs.js"
+test_summary = "flatten"
+type = "pageload"
+unit = "ms"
+playback = "mitmproxy"
+playback_pageset_manifest = "mitm8-linux-firefox-example.manifest"
+test_url = "https://www.example.com"
+use_live_sites = false
+
+# Meaning of the OPFS names, all measured from the page:
+#    AB: getFile() then arrayBuffer() on 4 KiB, 1 MiB and 64 MiB files
+#    St: getFile() then stream() read to the end, same files
+#    Slice: one getFile() on the 64 MiB file, then 4 KiB slice().arrayBuffer()
+#    Size: getFile() then size on the 64 MiB file, without reading it
+
+["opfsAB"]
+browsertime_args = "--browsertime.operation=arrayBuffer"
+
+["opfsSize"]
+browsertime_args = "--browsertime.operation=size"
+
+["opfsSlice"]
+browsertime_args = "--browsertime.operation=slice"
+
+["opfsSt"]
+browsertime_args = "--browsertime.operation=stream"
