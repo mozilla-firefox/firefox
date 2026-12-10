@@ -22,6 +22,11 @@ class CreditCardAutofillDialogFacts {
         const val AUTOFILL_CREDIT_CARD_UPDATED = "autofill_credit_card_updated"
         const val AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN = "autofill_credit_card_save_prompt_shown"
     }
+
+    /** Keys used in the metadata of the emitted facts. */
+    object MetadataKeys {
+        const val CARD_HAS_CVV = "card_has_cvv"
+    }
 }
 
 private fun emitCreditCardAutofillDialogFact(
@@ -47,10 +52,12 @@ internal fun emitSuccessfulCreditCardAutofillFormDetectedFact() {
     )
 }
 
-internal fun emitSuccessfulCreditCardAutofillSuccessFact() {
+/** @param cardHasCvv True if the selected credit card has a saved security code (CVV). */
+internal fun emitSuccessfulCreditCardAutofillSuccessFact(cardHasCvv: Boolean) {
     emitCreditCardAutofillDialogFact(
         Action.INTERACTION,
         CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SUCCESS,
+        metadata = mapOf(CreditCardAutofillDialogFacts.MetadataKeys.CARD_HAS_CVV to cardHasCvv),
     )
 }
 

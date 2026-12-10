@@ -30,14 +30,22 @@ class CreditCardAutofillDialogFactsTest {
     @Test
     fun `Emits facts for autofill success events`() {
         CollectionProcessor.withFactCollection { facts ->
-            emitSuccessfulCreditCardAutofillSuccessFact()
+            emitSuccessfulCreditCardAutofillSuccessFact(cardHasCvv = true)
+            emitSuccessfulCreditCardAutofillSuccessFact(cardHasCvv = false)
 
-            assertEquals(1, facts.size)
+            assertEquals(2, facts.size)
 
             facts[0].apply {
                 assertEquals(Component.FEATURE_PROMPTS, component)
                 assertEquals(Action.INTERACTION, action)
                 assertEquals(CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SUCCESS, item)
+                assertEquals(mapOf(CreditCardAutofillDialogFacts.MetadataKeys.CARD_HAS_CVV to true), metadata)
+            }
+            facts[1].apply {
+                assertEquals(Component.FEATURE_PROMPTS, component)
+                assertEquals(Action.INTERACTION, action)
+                assertEquals(CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SUCCESS, item)
+                assertEquals(mapOf(CreditCardAutofillDialogFacts.MetadataKeys.CARD_HAS_CVV to false), metadata)
             }
         }
     }

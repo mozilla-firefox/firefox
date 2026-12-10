@@ -14755,12 +14755,20 @@ credit_cards:
     type: event
     description: |
       User has autofilled a credit card.
+    extra_keys:
+      card_has_cvv:
+        description: |
+          True if the selected credit card has a saved security code (CVV).
+          This does not tell if the payment form had a security code field.
+        type: boolean
     bugs:
       - https://github.com/mozilla-mobile/fenix/issues/18711
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2086227
     data_reviews:
       - https://github.com/mozilla-mobile/fenix/pull/20909
       - https://github.com/mozilla-mobile/fenix/pull/26123#issuecomment-1190794469
       - https://github.com/mozilla-mobile/firefox-android/pull/2597
+      - https://phabricator.services.mozilla.com/D350822
     data_sensitivity:
       - interaction
     notification_emails:
