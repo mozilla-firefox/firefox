@@ -170,7 +170,7 @@ class DrawEventRecorderPrivate : public DrawEventRecorder {
    * @return the previous reference count
    */
   int32_t IncrementUnscaledFontRefCount(const ReferencePtr aUnscaledFont) {
-    NS_ASSERT_OWNINGTHREAD(DrawEventRecorderPrivate);
+    ProcessPendingDeletions();
     int32_t& count = mUnscaledFontRefs.LookupOrInsert(aUnscaledFont, 0);
     return count++;
   }
