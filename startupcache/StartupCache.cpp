@@ -99,7 +99,9 @@ static uint8_t STARTUP_CACHE_WRITE_TIMEOUT = 60;
 
 #define STARTUP_CACHE_NAME "startupCache." SC_WORDSIZE "." SC_ENDIAN
 
-#define INITIAL_WRITE_TOPIC "browser-idle-startup-tasks-finished"
+#ifdef ANDROID
+#  define APP_BACKGROUND_TOPIC "application-background"
+#endif
 
 static inline Result<Ok, nsresult> Write(PRFileDesc* fd, const void* data,
                                          int32_t len) {
@@ -162,7 +164,6 @@ StaticRefPtr<StartupCache> StartupCache::gStartupCache;
 bool StartupCache::gShutdownInitiated;
 bool StartupCache::gIgnoreDiskCache;
 bool StartupCache::gFoundDiskCacheOnInit;
-bool StartupCache::gWantInitialWrite;
 
 NS_IMPL_ISUPPORTS(StartupCache, nsIMemoryReporter)
 
@@ -223,8 +224,11 @@ nsresult StartupCache::Init() {
   }
 
   mListener = new StartupCacheListener();
-  rv = mObserverService->AddObserver(mListener, INITIAL_WRITE_TOPIC, false);
+#ifdef ANDROID
+  // Once the app is in the background, Android can kill it without notice.
+  rv = mObserverService->AddObserver(mListener, APP_BACKGROUND_TOPIC, false);
   NS_ENSURE_SUCCESS(rv, rv);
+#endif
   rv = mObserverService->AddObserver(mListener, NS_XPCOM_SHUTDOWN_OBSERVER_ID,
                                      false);
   NS_ENSURE_SUCCESS(rv, rv);
@@ -242,7 +246,6 @@ nsresult StartupCache::Init() {
   }
 
   gFoundDiskCacheOnInit = rv != NS_ERROR_FILE_NOT_FOUND;
-  gWantInitialWrite = !gFoundDiskCacheOnInit;
 
   // Sometimes we don't have a cache yet, that's ok.
   // If it's corrupted, just remove it and start over.
@@ -670,11 +673,18 @@ void StartupCache::InvalidateCache(bool memoryOnly) {
 
 void StartupCache::CountAllowedInvalidation() { mAllowedInvalidationsCount++; }
 
-void StartupCache::MaybeKickOffInitialWrite() {
-  if (gWantInitialWrite) {
-    gWantInitialWrite = false;
-    MaybeWriteOffMainThread(WriteType::InitialWrite);
+void StartupCache::MaybeWriteOnAppBackground() {
+  // With a cache from an earlier session, only the regular write happens.
+  if (gFoundDiskCacheOnInit) {
+    return;
   }
+  {
+    MutexAutoLock lock(mTableLock);
+    if (!mDirty) {
+      return;
+    }
+  }
+  MaybeWriteOffMainThread(WriteType::InterimWrite);
 }
 
 void StartupCache::MaybeKickOffShutdownWrite() {
@@ -813,9 +823,13 @@ nsresult StartupCacheListener::Observe(nsISupports* subject, const char* topic,
   StartupCache* sc = StartupCache::GetSingleton();
   if (!sc) return NS_OK;
 
-  if (strcmp(topic, INITIAL_WRITE_TOPIC) == 0) {
-    sc->MaybeKickOffInitialWrite();
-  } else if (strcmp(topic, NS_XPCOM_SHUTDOWN_OBSERVER_ID) == 0) {
+#ifdef ANDROID
+  if (strcmp(topic, APP_BACKGROUND_TOPIC) == 0) {
+    sc->MaybeWriteOnAppBackground();
+    return NS_OK;
+  }
+#endif
+  if (strcmp(topic, NS_XPCOM_SHUTDOWN_OBSERVER_ID) == 0) {
     // Do not leave the thread running past xpcom shutdown
     sc->WaitOnPrefetch();
     StartupCache::gShutdownInitiated = true;

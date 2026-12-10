@@ -169,11 +169,10 @@ class StartupCache : public nsIMemoryReporter {
   // switching) count these events in order to allow them.
   void CountAllowedInvalidation();
 
-  // For use during startup - if no cache was found, this kicks off an early
-  // write so that we'll have at least a minimal cache for the next startup
-  // even if the current run is terminated early (which is what happens during
-  // the warm-up run in some of our Android perf CI testing).
-  void MaybeKickOffInitialWrite();
+  // Android only. If no cache was found at startup, this writes the entries
+  // added so far, so that the next startup has a cache even if the app is
+  // killed in the background before the regular write.
+  void MaybeWriteOnAppBackground();
 
   // For use during shutdown - this will write the startupcache's data
   // to disk if the timer hasn't already gone off.
@@ -215,14 +214,11 @@ class StartupCache : public nsIMemoryReporter {
   friend class StartupCacheInfo;
 
   enum class WriteType : uint8_t {
-    // Only used when no cache file exists. The initial write happens promptly
-    // after startup and may not capture all necessary entries because it
-    // happens
-    // so early that some cache additions haven't been observed yet by the time
-    // of the write.
-    InitialWrite,
-    // A regular cache write. Can happen at a later time because we know we
-    // already have at least a minimal startup cache on the disk.
+    // Writes the entries added so far. Unlike RegularWrite, it does not
+    // prevent later writes.
+    InterimWrite,
+    // The last write of the session, after the write timer fires or at
+    // shutdown.
     RegularWrite,
   };
 
@@ -281,7 +277,6 @@ class StartupCache : public nsIMemoryReporter {
   static bool gShutdownInitiated;
   static bool gIgnoreDiskCache;
   static bool gFoundDiskCacheOnInit;
-  static bool gWantInitialWrite;
 
   UniquePtr<Compression::LZ4FrameDecompressionContext> mDecompressionContext;
 #ifdef DEBUG
