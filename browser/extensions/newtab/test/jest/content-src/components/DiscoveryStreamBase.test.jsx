@@ -64,14 +64,6 @@ jest.mock("content-src/components/Widgets/Widgets", () => ({
     <div data-testid="widgets-mock" data-placement={placement ?? ""} />
   ),
 }));
-jest.mock(
-  "content-src/components/CollapsibleSection/CollapsibleSection",
-  () => ({
-    CollapsibleSection: ({ children }) => (
-      <div data-testid="content-feed">{children}</div>
-    ),
-  })
-);
 jest.mock("content-src/components/ErrorBoundary/ErrorBoundary", () => ({
   ErrorBoundary: ({ children }) => <>{children}</>,
 }));
@@ -223,7 +215,9 @@ describe("<DiscoveryStreamBase>", () => {
 
   it("should render nothing with no layout", () => {
     expect(wrapper.container).not.toBeEmptyDOMElement();
-    expect(wrapper.queryByTestId("content-feed")).not.toBeInTheDocument();
+    expect(
+      wrapper.container.querySelector("section.ds-layout")
+    ).not.toBeInTheDocument();
   });
 
   it("should render a HorizontalRule component", () => {
@@ -326,7 +320,7 @@ describe("<DiscoveryStreamBase>", () => {
 describe("<DiscoveryStreamBase> ASRouterNewTabMessage positions", () => {
   // Layout includes TopSites (extracted and rendered separately) plus a
   // HorizontalRule so that layoutRender is non-empty after extraction,
-  // causing the CollapsibleSection (content feed) to render.
+  // causing the content feed to render.
   const POSITION_TEST_LAYOUT = [
     { components: [{ properties: {}, type: "TopSites" }] },
     { components: [{ type: "HorizontalRule" }] },
@@ -409,9 +403,7 @@ describe("<DiscoveryStreamBase> ASRouterNewTabMessage positions", () => {
       const column = container.querySelector(".layout-content-column");
 
       expect(column).not.toBeNull();
-      expect(
-        column.querySelector("[data-testid='content-feed']")
-      ).not.toBeNull();
+      expect(column.querySelector("section.ds-layout")).not.toBeNull();
       expect(column.querySelector(".ds-layout-widgets")).toBeNull();
       expect(container.querySelector(".ds-layout-widgets")).not.toBeNull();
     });

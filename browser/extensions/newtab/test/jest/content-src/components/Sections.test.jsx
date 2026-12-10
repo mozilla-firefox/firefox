@@ -15,7 +15,7 @@ import { Provider } from "react-redux";
 import React from "react";
 
 // Enzyme's shallow()/mount() have no RTL equivalent that renders a connected
-// child (CollapsibleSection, Card, TopSites all use react-redux connect), so
+// child (Card, TopSites all use react-redux connect), so
 // every render is wrapped in a real redux Provider. mountSectionWithProps
 // renders the unconnected <Section> (dispatch passed as a prop, mirroring the
 // legacy test) and mountSectionIntlWithProps renders the connected <SectionIntl>.

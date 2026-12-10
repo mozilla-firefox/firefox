@@ -4,8 +4,8 @@
 
 import { actionCreators as ac, actionTypes as at } from "common/Actions.mjs";
 import { Card, PlaceholderCard } from "content-src/components/Card/Card";
-import { CollapsibleSection } from "content-src/components/CollapsibleSection/CollapsibleSection";
 import { ComponentPerfTimer } from "content-src/components/ComponentPerfTimer/ComponentPerfTimer";
+import { ErrorBoundary } from "content-src/components/ErrorBoundary/ErrorBoundary";
 import { FluentOrText } from "content-src/components/FluentOrText/FluentOrText";
 import { connect } from "react-redux";
 import { MoreRecommendations } from "content-src/components/MoreRecommendations/MoreRecommendations";
@@ -158,7 +158,6 @@ export class Section extends React.PureComponent {
     const {
       id,
       eventSource,
-      title,
       rows,
       emptyState,
       dispatch,
@@ -166,11 +165,6 @@ export class Section extends React.PureComponent {
       read_more_endpoint,
       contextMenuOptions,
       initialized,
-      learnMore,
-      pref,
-      privacyNoticeURL,
-      isFirst,
-      isLast,
     } = this.props;
 
     const waitingForSpoc =
@@ -247,44 +241,35 @@ export class Section extends React.PureComponent {
     // <section> <-- HTML5 element
     return (
       <ComponentPerfTimer {...this.props}>
-        <CollapsibleSection
-          className={sectionClassName}
-          title={title}
-          id={id}
-          eventSource={eventSource}
-          collapsed={this.props.pref.collapsed}
-          showPrefName={(pref && pref.feed) || id}
-          privacyNoticeURL={privacyNoticeURL}
-          Prefs={this.props.Prefs}
-          isFixed={this.props.isFixed}
-          isFirst={isFirst}
-          isLast={isLast}
-          learnMore={learnMore}
-          dispatch={this.props.dispatch}
-          isWebExtension={this.props.isWebExtension}
-        >
-          {!shouldShowEmptyState && <ul className="section-list">{cards}</ul>}
-          {shouldShowEmptyState && (
-            <div className="section-empty-state">
-              <div className="empty-state">
-                <FluentOrText message={emptyState.message}>
-                  <p className="empty-state-message" />
-                </FluentOrText>
-              </div>
+        <section className={sectionClassName} data-section-id={id}>
+          <ErrorBoundary className="section-body-fallback">
+            <div>
+              {!shouldShowEmptyState && (
+                <ul className="section-list">{cards}</ul>
+              )}
+              {shouldShowEmptyState && (
+                <div className="section-empty-state">
+                  <div className="empty-state">
+                    <FluentOrText message={emptyState.message}>
+                      <p className="empty-state-message" />
+                    </FluentOrText>
+                  </div>
+                </div>
+              )}
+              {id === "topstories" && (
+                <div className="top-stories-bottom-container">
+                  <div className="wrapper-more-recommendations">
+                    {shouldShowReadMore && (
+                      <MoreRecommendations
+                        read_more_endpoint={read_more_endpoint}
+                      />
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-          {id === "topstories" && (
-            <div className="top-stories-bottom-container">
-              <div className="wrapper-more-recommendations">
-                {shouldShowReadMore && (
-                  <MoreRecommendations
-                    read_more_endpoint={read_more_endpoint}
-                  />
-                )}
-              </div>
-            </div>
-          )}
-        </CollapsibleSection>
+          </ErrorBoundary>
+        </section>
       </ComponentPerfTimer>
     );
   }

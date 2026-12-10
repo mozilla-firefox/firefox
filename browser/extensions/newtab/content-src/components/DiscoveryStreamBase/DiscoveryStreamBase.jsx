@@ -3,7 +3,6 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { CardGrid } from "content-src/components/DiscoveryStreamComponents/CardGrid/CardGrid";
-import { CollapsibleSection } from "content-src/components/CollapsibleSection/CollapsibleSection";
 import { connect } from "react-redux";
 import { ReportContent } from "../DiscoveryStreamComponents/ReportContent/ReportContent";
 import { Highlights } from "content-src/components/DiscoveryStreamComponents/Highlights/Highlights";
@@ -241,8 +240,6 @@ export class _DiscoveryStreamBase extends React.PureComponent {
     const novaEnabled = true;
     const sectionsEnabled =
       this.props.Prefs.values["discoverystream.sections.enabled"];
-    const topicSelectionEnabled =
-      this.props.Prefs.values["discoverystream.topicSelection.enabled"];
     const reportAdsEnabled =
       this.props.Prefs.values["discoverystream.reportAds.enabled"];
     const spocsEnabled = this.props.Prefs.values["unifiedAds.spocs.enabled"];
@@ -274,7 +271,7 @@ export class _DiscoveryStreamBase extends React.PureComponent {
       return null;
     }
 
-    // Extract TopSites to render before the rest and Message to use for header
+    // Extract TopSites to render before the rest
     const topSites = extractComponent("TopSites");
 
     // There are two ways to enable widgets:
@@ -290,13 +287,7 @@ export class _DiscoveryStreamBase extends React.PureComponent {
       widgetsNimbusEnabled ||
       widgetsSystemPrefsEnabled;
 
-    const message = extractComponent("Message") || {
-      header: {
-        link_text: topStories.learnMore.link.message,
-        link_url: topStories.learnMore.link.href,
-        title: topStories.title,
-      },
-    };
+    extractComponent("Message");
 
     const privacyLinkComponent = extractComponent("PrivacyLink");
     // renderLayout always returns a div, so gate on the same condition
@@ -304,15 +295,6 @@ export class _DiscoveryStreamBase extends React.PureComponent {
     const hasHighlights = Boolean(
       this.props.Sections?.find(s => s.id === "highlights")?.enabled
     );
-    let learnMore = {
-      link: {
-        href: message.header.link_url,
-        message: message.header.link_text,
-      },
-    };
-    let sectionTitle = message.header.title;
-    let subTitle = "";
-
     const { DiscoveryStream } = this.props;
 
     // Widgets, the content feed and Highlights are already three separate boxes
@@ -346,23 +328,11 @@ export class _DiscoveryStreamBase extends React.PureComponent {
           {isLeadSpace && this.props.aboveContentFeed}
 
           {hasFeed && (
-            <CollapsibleSection
-              className="ds-layout"
-              collapsed={topStories.pref.collapsed}
-              dispatch={this.props.dispatch}
-              id={topStories.id}
-              isFixed={true}
-              learnMore={learnMore}
-              privacyNoticeURL={topStories.privacyNoticeURL}
-              showPrefName={topStories.pref.feed}
-              title={sectionTitle}
-              subTitle={subTitle}
-              mayHaveTopicsSelection={topicSelectionEnabled}
-              sectionsEnabled={sectionsEnabled}
-              eventSource="CARDGRID"
-            >
-              {this.renderLayout(rows)}
-            </CollapsibleSection>
+            <section className="ds-layout" data-section-id={topStories.id}>
+              <ErrorBoundary className="section-body-fallback">
+                <div>{this.renderLayout(rows)}</div>
+              </ErrorBoundary>
+            </section>
           )}
           {isLeadSpace &&
             privacyLinkComponent &&

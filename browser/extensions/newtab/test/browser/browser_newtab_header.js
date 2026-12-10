@@ -55,7 +55,7 @@ test_newtab({
       "Pocket section should not be collapsed on load"
     );
 
-    // In Nova, CollapsibleSection hides its .section-title; CardGrid renders .ds-header instead
+    // In Nova, CardGrid renders the .ds-header
     let pocketHeader = content.document.querySelector(
       "section[data-section-id='topstories'] .ds-header"
     );
