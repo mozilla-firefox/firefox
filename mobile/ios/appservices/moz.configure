@@ -1,0 +1,34 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+
+@depends(target)
+def check_target(target):
+    if target.os != "iOS":
+        die("Cannot build mobile/ios/appservices with a target other than an iOS one")
+
+
+fold_libs = dependable(True)
+
+set_config("MOZ_FOLD_LIBS", fold_libs)
+set_config("MOZ_NSS_STATIC", True)
+
+
+include(
+    "../../../build/moz.configure/rust.configure", when="--enable-compile-environment"
+)
+include(
+    "../../../build/moz.configure/nspr.configure", when="--enable-compile-environment"
+)
+include(
+    "../../../build/moz.configure/bindgen.configure",
+    when="--enable-compile-environment",
+)
+include("../../../build/moz.configure/nss.configure")
+
+
+@depends(with_system_nss_option)
+def check_system_nss(system_nss):
+    if system_nss:
+        die("Cannot build mobile/ios/appservices with --with-system-nss")
