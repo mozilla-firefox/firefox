@@ -1253,44 +1253,7 @@ class BuildReader:
         # We need the list of directories pre-gyp processing for later.
         dirs = list(context.get("DIRS", []))
 
-        curdir = mozpath.dirname(path)
-
-        for target_dir in context.get("GYP_DIRS", []):
-            gyp_dir = context["GYP_DIRS"][target_dir]
-            for v in ("input", "variables"):
-                if not getattr(gyp_dir, v):
-                    raise SandboxValidationError(
-                        'Missing value for GYP_DIRS["%s"].%s' % (target_dir, v),
-                        context,
-                    )
-
-            # The make backend assumes contexts for sub-directories are
-            # emitted after their parent, so accumulate the gyp contexts.
-            # We could emit the parent context before processing gyp
-            # configuration, but we need to add the gyp objdirs to that context
-            # first.
-            from .gyp_reader import GypProcessor
-
-            non_unified_sources = set()
-            for s in gyp_dir.non_unified_sources:
-                source = SourcePath(context, s)
-                if not self.finder.get(source.full_path):
-                    raise SandboxValidationError("Cannot find %s." % source, context)
-                non_unified_sources.add(source)
-            action_overrides = {}
-            for action, script in gyp_dir.action_overrides.items():
-                action_overrides[action] = SourcePath(context, script)
-
-            gyp_processor = GypProcessor(
-                context.config,
-                gyp_dir,
-                mozpath.join(curdir, gyp_dir.input),
-                mozpath.join(context.objdir, target_dir),
-                self._gyp_worker_pool,
-                action_overrides,
-                non_unified_sources,
-            )
-            self._gyp_processors.append(gyp_processor)
+        self._add_gyp_processors(context)
 
         yield from sandbox.subcontexts
 
@@ -1346,6 +1309,46 @@ class BuildReader:
             )
 
         self._execution_stack.pop()
+
+    def _add_gyp_processors(self, context):
+        curdir = mozpath.dirname(context.main_path)
+
+        for target_dir in context.get("GYP_DIRS", []):
+            gyp_dir = context["GYP_DIRS"][target_dir]
+            for v in ("input", "variables"):
+                if not getattr(gyp_dir, v):
+                    raise SandboxValidationError(
+                        f'Missing value for GYP_DIRS["{target_dir}"].{v}',
+                        context,
+                    )
+
+            # The make backend assumes contexts for sub-directories are
+            # emitted after their parent, so accumulate the gyp contexts.
+            # We could emit the parent context before processing gyp
+            # configuration, but we need to add the gyp objdirs to that context
+            # first.
+            from .gyp_reader import GypProcessor
+
+            non_unified_sources = set()
+            for s in gyp_dir.non_unified_sources:
+                source = SourcePath(context, s)
+                if not self.finder.get(source.full_path):
+                    raise SandboxValidationError(f"Cannot find {source}.", context)
+                non_unified_sources.add(source)
+            action_overrides = {}
+            for action, script in gyp_dir.action_overrides.items():
+                action_overrides[action] = SourcePath(context, script)
+
+            gyp_processor = GypProcessor(
+                context.config,
+                gyp_dir,
+                mozpath.join(curdir, gyp_dir.input),
+                mozpath.join(context.objdir, target_dir),
+                self._gyp_worker_pool,
+                action_overrides,
+                non_unified_sources,
+            )
+            self._gyp_processors.append(gyp_processor)
 
     def _find_relevant_mozbuilds(self, paths):
         """Given a set of filesystem paths, find all relevant moz.build files.
