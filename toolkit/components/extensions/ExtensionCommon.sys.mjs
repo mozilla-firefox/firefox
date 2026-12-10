@@ -256,6 +256,17 @@ export class EventEmitter {
   }
 
   /**
+   * Returns the number of listeners currently registered for the given event.
+   *
+   * @param {string} event
+   *       The name of the event to count the listeners of.
+   * @returns {number}
+   */
+  count(event) {
+    return this[LISTENERS].get(event)?.size ?? 0;
+  }
+
+  /**
    * Adds the given function as a listener for the given event.
    *
    * The listener function may optionally return a Promise which
