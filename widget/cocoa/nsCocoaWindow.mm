@@ -1798,6 +1798,54 @@ NSGestureRecognizer* gLastDragGesture = nil;  // [weak]
 }
 @end
 
+// Runs the titlebar double-click action for a double tap outside of the
+// window's non-draggable region, like mouseUp: does for a double click.
+@interface MOZTitlebarDoubleTapRecognizer : NSClickGestureRecognizer
+@end
+
+@implementation MOZTitlebarDoubleTapRecognizer
+
+- (instancetype)init {
+  self = [super initWithTarget:nil action:nil];
+  if (self) {
+    self.target = self;
+    self.action = @selector(handleDoubleTap:);
+    self.numberOfClicksRequired = 2;
+    self.allowedTouchTypes = NSTouchTypeMaskDirect;
+    // Only recognize touches. mouseUp: handles double clicks.
+    self.buttonMask = 0;
+  }
+  return self;
+}
+
+// MOZDirectTouchGestureRecognizer handles the same touches, so neither may
+// stop the other.
+- (BOOL)canBePreventedByGestureRecognizer:(NSGestureRecognizer*)aOther {
+  return NO;
+}
+
+- (BOOL)canPreventGestureRecognizer:(NSGestureRecognizer*)aOther {
+  return NO;
+}
+
+- (void)handleDoubleTap:(id)aSender {
+  if (self.state != NSGestureRecognizerStateEnded) {
+    return;
+  }
+  ChildView* view = (ChildView*)self.view;
+  RefPtr<nsCocoaWindow> widget = static_cast<nsCocoaWindow*>([view widget]);
+  if (!widget) {
+    return;
+  }
+  LayoutDeviceIntPoint point =
+      [view convertWindowCoordinates:[self locationInView:nil]];
+  if (!widget->GetNonDraggableRegion().Contains(point.x, point.y)) {
+    nsCocoaUtils::PerformTitlebarDoubleClickAction(view.window);
+  }
+}
+
+@end
+
 @implementation MOZDirectTouchGestureRecognizer
 
 - (instancetype)init {
@@ -2130,6 +2178,13 @@ NSEvent* gLastDragMouseDownEvent = nil;  // [strong]
       [[MOZDirectTouchGestureRecognizer alloc] init];
   [self addGestureRecognizer:recognizer];
   [recognizer release];
+
+  if (@available(macOS 27.0, *)) {
+    MOZTitlebarDoubleTapRecognizer* doubleTapRecognizer =
+        [[MOZTitlebarDoubleTapRecognizer alloc] init];
+    [self addGestureRecognizer:doubleTapRecognizer];
+    [doubleTapRecognizer release];
+  }
 
   return self;
 
