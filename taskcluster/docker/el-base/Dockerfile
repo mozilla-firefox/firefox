@@ -30,7 +30,7 @@ RUN . /etc/os-release && \
         8) \
             dnf install -y git python3 python3.12 && \
             python3.12 -m ensurepip && \
-            python3.12 -m pip install --no-cache-dir mercurial==7.2.2 && \
+            python3.12 -m pip install --no-cache-dir mercurial==7.2.6 && \
             alternatives --set python3 /usr/bin/python3.12 \
             ;; \
         *) \
