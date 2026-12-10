@@ -244,7 +244,9 @@ def use_artifact(config, jobs):
             if job_name in SANITIZER_ARTIFACT_JOBS:
                 job["worker"]["env"]["MOZ_ARTIFACT_JOB"] = job_name
             job["attributes"]["artifact-build"] = True
-            # Artifact builds don't compile anything.
+            # Artifact builds don't compile anything, so they have no full
+            # symbols for upload-symbols to upload.
+            job["attributes"].pop("enable-full-crashsymbols", None)
             job["use-sccache"] = False
             toolchains = job.get("fetches", {}).get("toolchain")
             if toolchains:

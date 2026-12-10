@@ -185,6 +185,13 @@ def test_use_artifact_sanitizer(run_transform, job_name):
     assert job["worker"]["env"]["MOZ_ARTIFACT_JOB"] == job_name
 
 
+def test_use_artifact_no_full_crashsymbols(run_transform):
+    build = linux_build()
+    build["attributes"]["enable-full-crashsymbols"] = True
+    job = run_use_artifact(run_transform, build)
+    assert "enable-full-crashsymbols" not in job["attributes"]
+
+
 def test_use_artifact_fuzzing_left_alone(run_transform):
     build = linux_build()
     build["index"]["job-name"] = "linux64-fuzzing-asan-opt"
