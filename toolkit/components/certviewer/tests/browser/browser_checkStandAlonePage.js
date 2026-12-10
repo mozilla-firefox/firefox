@@ -39,6 +39,35 @@ add_task(async function test_dbItemDisplayed() {
     },
   ];
 
+  await SpecialPowers.spawn(
+    gBrowser.selectedBrowser,
+    [categories],
+    async function (categories) {
+      let aboutCertificateSection = await ContentTaskUtils.waitForCondition(
+        () => content.document.querySelector("about-certificate-section"),
+        "Found aboutCertificateSection."
+      );
+      await ContentTaskUtils.waitForCondition(
+        () => !aboutCertificateSection.hidden,
+        "aboutCertificateSection is visible."
+      );
+
+      let tabs =
+        aboutCertificateSection.shadowRoot.querySelectorAll(".certificate-tab");
+      Assert.greater(tabs.length, 0, "Tabs are displayed.");
+      for (let tab of tabs) {
+        let category = categories.find(
+          ({ id }) => tab.id == `certificate-viewer-tab-${id}`
+        );
+        Assert.equal(
+          tab.textContent,
+          category.tabName,
+          `${category.tabName} tab is translated when the section is shown.`
+        );
+      }
+    }
+  );
+
   let certdb = Cc["@mozilla.org/security/x509certdb;1"].getService(
     Ci.nsIX509CertDB
   );

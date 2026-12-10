@@ -445,18 +445,30 @@ export const adjustCertInformation = cert => {
 // isAboutCertificate means to the standalone page about:certificate, which
 // uses a different customElement than opening a certain certificate
 const render = async (certs, error, isAboutCertificate = false) => {
+  let section;
   if (isAboutCertificate) {
     await customElements.whenDefined("about-certificate-section");
     const AboutCertificateSection = customElements.get(
       "about-certificate-section"
     );
-    document.querySelector("body").append(new AboutCertificateSection());
+    section = new AboutCertificateSection();
   } else {
     await customElements.whenDefined("certificate-section");
     const CertificateSection = customElements.get("certificate-section");
-    document.querySelector("body").append(new CertificateSection(certs, error));
+    section = new CertificateSection(certs, error);
   }
-  return Promise.resolve();
+  // Keep the section hidden until its content is localized, to avoid
+  // flashing untranslated content and layout shifts.
+  section.hidden = true;
+  document.body.append(section);
+  try {
+    await section.ready;
+    await document.l10n.translateRoots();
+  } catch (e) {
+    console.error(e);
+  } finally {
+    section.hidden = false;
+  }
 };
 
 const buildChain = async chain => {
