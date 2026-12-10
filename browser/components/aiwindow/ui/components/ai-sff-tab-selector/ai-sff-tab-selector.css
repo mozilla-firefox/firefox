@@ -9,8 +9,11 @@
   display: grid;
   place-items: center;
   padding: var(--space-xlarge);
+  --tab-selector-dialog-h1-color: var(--text-color);
 
-  --tab-selector-dialog-h1-color: light-dark(var(--color-violet-90), var(--color-violet-0));
+  @media not (forced-colors) {
+    --tab-selector-dialog-h1-color: light-dark(var(--color-violet-90), var(--color-violet-0));
+  }
 }
 
 .tab-selector-dialog {

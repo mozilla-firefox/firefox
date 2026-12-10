@@ -9,22 +9,25 @@
   place-items: center;
   padding: var(--space-xlarge);
   box-sizing: border-box;
+  --sff-icon-color: var(--icon-color);
 
-  --sff-loader-gradient-light: linear-gradient(
-    90deg,
-    var(--color-violet-20) 0%,
-    var(--color-violet-30) 52%,
-    var(--color-purple-40) 72%,
-    var(--color-purple-50) 100%
-  );
-  --sff-loader-gradient-dark: linear-gradient(
-    90deg,
-    var(--color-pink-40) 0%,
-    var(--color-pink-30) 42%,
-    var(--color-violet-30) 62%,
-    var(--color-violet-40) 100%
-  );
-  --sff-icon-color: light-dark(var(--color-violet-80), var(--color-violet-10));
+  @media not (forced-colors) {
+    --sff-loader-gradient-light: linear-gradient(
+      90deg,
+      var(--color-violet-20) 0%,
+      var(--color-violet-30) 52%,
+      var(--color-purple-40) 72%,
+      var(--color-purple-50) 100%
+    );
+    --sff-loader-gradient-dark: linear-gradient(
+      90deg,
+      var(--color-pink-40) 0%,
+      var(--color-pink-30) 42%,
+      var(--color-violet-30) 62%,
+      var(--color-violet-40) 100%
+    );
+    --sff-icon-color: light-dark(var(--color-violet-80), var(--color-violet-10));
+  }
 }
 
 .form-review-dialog {
@@ -153,12 +156,16 @@
 }
 
 .form-review-progress-label {
-  background-image: light-dark(var(--sff-loader-gradient-light), var(--sff-loader-gradient-dark));
-  background-clip: text;
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  color: transparent;
+  color: var(--text-color);
   font-size: var(--font-size-large);
   font-weight: var(--font-weight-semibold);
+
+  @media not (forced-colors) {
+    background-image: light-dark(var(--sff-loader-gradient-light), var(--sff-loader-gradient-dark));
+    background-clip: text;
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    color: transparent;
+  }
 }
 
 /* TODO: Bug 2067227 make the loader a reusable component in aiwindow */

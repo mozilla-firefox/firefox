@@ -95,22 +95,30 @@
  * Smart Form Fill styles
  */
 :host([type="smartFormFill"]) {
-  --sff-pill-bg-color: light-dark(var(--color-violet-desaturated-10), var(--color-violet-desaturated-60));
-  --sff-pill-bg-color-focus: light-dark(var(--color-violet-desaturated-0), var(--color-violet-desaturated-70));
-  --sff-loader-gradient-light: linear-gradient(
-    90deg,
-    var(--color-violet-20) 0%,
-    var(--color-violet-30) 52%,
-    var(--color-purple-40) 72%,
-    var(--color-purple-50) 100%
-  );
-  --sff-loader-gradient-dark: linear-gradient(
-    90deg,
-    var(--color-pink-40) 0%,
-    var(--color-pink-30) 42%,
-    var(--color-violet-30) 62%,
-    var(--color-violet-40) 100%
-  );
+  /* HCM default */
+  --sff-pill-bg-color: var(--button-background-color);
+  --sff-pill-bg-color-focus: var(--button-background-color);
+  --sff-pill-border: var(--border-width) solid var(--button-border-color);
+
+  @media not (forced-colors) {
+    --sff-pill-bg-color: light-dark(var(--color-violet-desaturated-10), var(--color-violet-desaturated-60));
+    --sff-pill-bg-color-focus: light-dark(var(--color-violet-desaturated-0), var(--color-violet-desaturated-70));
+    --sff-pill-border: none;
+    --sff-loader-gradient-light: linear-gradient(
+      90deg,
+      var(--color-violet-20) 0%,
+      var(--color-violet-30) 52%,
+      var(--color-purple-40) 72%,
+      var(--color-purple-50) 100%
+    );
+    --sff-loader-gradient-dark: linear-gradient(
+      90deg,
+      var(--color-pink-40) 0%,
+      var(--color-pink-30) 42%,
+      var(--color-violet-30) 62%,
+      var(--color-violet-40) 100%
+    );
+  }
 
   .row-item moz-button::part(button) {
     cursor: pointer;
@@ -137,6 +145,7 @@
   padding: var(--space-small) var(--space-medium);
   border-radius: var(--border-radius-medium);
   background-color: var(--sff-pill-bg-color);
+  border: var(--sff-pill-border);
 
   &:is(:hover, :active) {
     .sources-count:not(.sources-count-hover) {
@@ -242,8 +251,12 @@
 }
 
 .sff-loader-label {
-  background-image: light-dark(var(--sff-loader-gradient-light), var(--sff-loader-gradient-dark));
-  background-clip: text;
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  color: transparent;
+  color: var(--panel-text-color);
+
+  @media not (forced-colors) {
+    background-image: light-dark(var(--sff-loader-gradient-light), var(--sff-loader-gradient-dark));
+    background-clip: text;
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    color: transparent;
+  }
 }
