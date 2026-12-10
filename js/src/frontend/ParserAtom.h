@@ -16,15 +16,15 @@
 #include "jstypes.h"
 #include "NamespaceImports.h"
 
-#include "frontend/TypedIndex.h"  // TypedIndex
-#include "js/HashTable.h"         // HashMap
-#include "js/ProtoKey.h"          // JS_FOR_EACH_PROTOTYPE
-#include "js/Symbol.h"            // JS_FOR_EACH_WELL_KNOWN_SYMBOL
-#include "js/TypeDecls.h"         // Latin1Char
-#include "js/Utility.h"           // UniqueChars
-#include "js/Vector.h"            // Vector
-#include "threading/Mutex.h"      // Mutex
-#include "util/Text.h"            // InflatedChar16Sequence
+#include "ds/TypedIndex.h"    // TypedIndex
+#include "js/HashTable.h"     // HashMap
+#include "js/ProtoKey.h"      // JS_FOR_EACH_PROTOTYPE
+#include "js/Symbol.h"        // JS_FOR_EACH_WELL_KNOWN_SYMBOL
+#include "js/TypeDecls.h"     // Latin1Char
+#include "js/Utility.h"       // UniqueChars
+#include "js/Vector.h"        // Vector
+#include "threading/Mutex.h"  // Mutex
+#include "util/Text.h"        // InflatedChar16Sequence
 #include "vm/CommonPropertyNames.h"
 #include "vm/StaticStrings.h"
 #include "vm/WellKnownAtom.h"  // WellKnownAtomId, WellKnownAtomInfo
