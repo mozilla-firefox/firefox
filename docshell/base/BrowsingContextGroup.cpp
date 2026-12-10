@@ -374,15 +374,14 @@ bool BrowsingContextGroup::ShouldSuspendAllTopLevelContexts() const {
 BrowsingContextGroup::~BrowsingContextGroup() { Destroy(); }
 
 void BrowsingContextGroup::Destroy() {
-#ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
   if (mDestroyed) {
     MOZ_DIAGNOSTIC_ASSERT(mHosts.Count() == 0);
     MOZ_DIAGNOSTIC_ASSERT(mSubscribers.Count() == 0);
     MOZ_DIAGNOSTIC_ASSERT_IF(sBrowsingContextGroups,
                              !sBrowsingContextGroups->Contains(Id()) ||
                                  *sBrowsingContextGroups->Lookup(Id()) != this);
+    return;
   }
-#endif
   mDestroyed = true;
 
   // Make sure to call `RemoveBrowsingContextGroup` for every entry in both
