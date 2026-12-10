@@ -1566,6 +1566,13 @@ class nsIWidget : public nsSupportsWeakReference {
   virtual bool AsyncPanZoomEnabled() const;
 
   /**
+   * Whether a touch that starts at aPoint should start a drag right away,
+   * because the element there or one of its ancestors has the
+   * touchdownstartsdrag attribute.
+   */
+  bool TouchDownStartsDragAt(const LayoutDeviceIntPoint& aPoint);
+
+  /**
    */
   virtual void SwipeFinished();
 

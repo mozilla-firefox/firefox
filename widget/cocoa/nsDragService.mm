@@ -36,6 +36,7 @@ extern mozilla::LazyLogModule sCocoaLog;
 extern NSPasteboard* globalDragPboard;
 extern ChildView* gLastDragView;
 extern NSEvent* gLastDragMouseDownEvent;
+extern NSGestureRecognizer* gLastDragGesture;
 extern bool gUserCancelledDrag;
 
 // This global makes the transferable array available to Cocoa's promised
@@ -241,12 +242,19 @@ nsresult nsDragSession::InvokeDragSessionImpl(
   MOZ_RELEASE_ASSERT(NS_IsMainThread());
 #endif
 
+  NSGestureRecognizer* dragGesture = nil;
   if (!gLastDragView) {
+    if (@available(macOS 27.0, *)) {
+      dragGesture = gLastDragGesture;
+    }
+  }
+  if (!gLastDragView && !dragGesture) {
     // gLastDragView is non-null between -[ChildView mouseDown:] and -[ChildView
-    // mouseUp:]. If we get here with gLastDragView being null, that means that
-    // the mouse button has already been released. In that case we need to abort
-    // the drag because the OS won't know where to drop whatever's being
-    // dragged, and we might end up with a stuck drag & drop session.
+    // mouseUp:], and gLastDragGesture while the touch that started a touch drag
+    // is down. If we get here with neither, the mouse button or the finger has
+    // already been released. In that case we need to abort the drag because the
+    // OS won't know where to drop whatever's being dragged, and we might end up
+    // with a stuck drag & drop session.
     return NS_ERROR_FAILURE;
   }
 
@@ -286,8 +294,10 @@ nsresult nsDragSession::InvokeDragSessionImpl(
 
   // We need to retain the view and the event during the drag in case either
   // gets destroyed.
-  mNativeDragView = [gLastDragView retain];
-  mNativeDragEvent = [gLastDragMouseDownEvent retain];
+  ChildView* dragView =
+      dragGesture ? (ChildView*)dragGesture.view : gLastDragView;
+  mNativeDragView = [dragView retain];
+  mNativeDragEvent = dragGesture ? nil : [gLastDragMouseDownEvent retain];
 
   NSPasteboardItem* pbItem = [[NSPasteboardItem new] autorelease];
   [pbItem setDataProvider:mNativeDragView forTypes:types];
@@ -305,10 +315,19 @@ nsresult nsDragSession::InvokeDragSessionImpl(
 
   OpenDragPopup();
 
-  mNSDraggingSession = [mNativeDragView
-      beginDraggingSessionWithItems:[NSArray arrayWithObject:dragItem]
-                              event:mNativeDragEvent
-                             source:mNativeDragView];
+  if (dragGesture) {
+    if (@available(macOS 27.0, *)) {
+      mNSDraggingSession =
+          [mNativeDragView beginDraggingSessionWithItems:@[ dragItem ]
+                                                 gesture:dragGesture
+                                                  source:mNativeDragView];
+    }
+  } else {
+    mNSDraggingSession = [mNativeDragView
+        beginDraggingSessionWithItems:[NSArray arrayWithObject:dragItem]
+                                event:mNativeDragEvent
+                               source:mNativeDragView];
+  }
   if (!mNSDraggingSession) {
     // The system refused to start a drag, for example because the mouse button
     // was released before we got here. Fail, so that our caller ends this drag

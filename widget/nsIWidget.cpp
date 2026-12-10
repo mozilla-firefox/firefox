@@ -36,6 +36,8 @@
 #include "mozilla/dom/BrowserParent.h"
 #include "mozilla/dom/ContentChild.h"
 #include "mozilla/dom/Document.h"
+#include "mozilla/dom/Element.h"
+#include "mozilla/dom/MouseEventBinding.h"
 #include "mozilla/dom/SimpleGestureEventBinding.h"
 #include "mozilla/dom/ViewTransition.h"
 #include "mozilla/gfx/2D.h"
@@ -1544,6 +1546,29 @@ void nsIWidget::HandleTouchInputForSwipe(const MultiTouchInput& aInput,
   } else {
     MayStartSwipeForTouchInput(aInput, aResult);
   }
+}
+
+bool nsIWidget::TouchDownStartsDragAt(const LayoutDeviceIntPoint& aPoint) {
+  WidgetMouseEvent hittest(true, eMouseHitTest, this, WidgetMouseEvent::eReal);
+  hittest.mRefPoint = aPoint;
+  hittest.mIgnoreRootScrollFrame = true;
+  hittest.mInputSource = MouseEvent_Binding::MOZ_SOURCE_TOUCH;
+  DispatchInputEvent(&hittest);
+
+  EventTarget* target = hittest.GetDOMEventTarget();
+  nsIContent* content = target ? nsIContent::FromEventTarget(target) : nullptr;
+  if (!content) {
+    return false;
+  }
+  for (Element* element = content->GetAsElementOrParentElement(); element;
+       element = element->GetParentElement()) {
+    nsAutoString startDrag;
+    element->GetAttribute(u"touchdownstartsdrag"_ns, startDrag);
+    if (!startDrag.IsEmpty()) {
+      return true;
+    }
+  }
+  return false;
 }
 
 nsIWidget::ContentAndAPZEventStatus nsIWidget::DispatchTouchInput(

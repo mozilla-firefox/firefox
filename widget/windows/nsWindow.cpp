@@ -4183,31 +4183,7 @@ bool nsWindow::TouchEventShouldStartDrag(EventMessage aEventMessage,
 
   // In chrome UI, allow touchdownstartsdrag attributes
   // to cause any touchdown event to trigger a drag.
-  if (aEventMessage == eMouseDown) {
-    WidgetMouseEvent hittest(true, eMouseHitTest, this,
-                             WidgetMouseEvent::eReal);
-    hittest.mRefPoint = aEventPoint;
-    hittest.mIgnoreRootScrollFrame = true;
-    hittest.mInputSource = MouseEvent_Binding::MOZ_SOURCE_TOUCH;
-    DispatchInputEvent(&hittest);
-
-    if (EventTarget* target = hittest.GetDOMEventTarget()) {
-      if (nsIContent* content = nsIContent::FromEventTarget(target)) {
-        // Check if the element or any parent element has the
-        // attribute we're looking for.
-        for (Element* element = content->GetAsElementOrParentElement(); element;
-             element = element->GetParentElement()) {
-          nsAutoString startDrag;
-          element->GetAttribute(u"touchdownstartsdrag"_ns, startDrag);
-          if (!startDrag.IsEmpty()) {
-            return true;
-          }
-        }
-      }
-    }
-  }
-
-  return false;
+  return aEventMessage == eMouseDown && TouchDownStartsDragAt(aEventPoint);
 }
 
 // Deal with all sort of mouse event
