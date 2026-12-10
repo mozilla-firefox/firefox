@@ -639,6 +639,7 @@ function closingPopupEndsDrag(popup) {
       this.initializeAttributeInheritance();
 
       this.setAttribute("flip", "both");
+      this.setAttribute("positionedevent", "");
       this.setAttribute("side", "top");
       this.setAttribute("position", "bottomright topright");
     }

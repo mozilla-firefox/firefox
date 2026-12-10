@@ -1810,10 +1810,8 @@ void nsXULPopupManager::BeginShowingPopup(const PendingPopup& aPendingPopup,
   }
   // Now check if we need to fire the popuppositioned event. If not, call
   // ShowPopupCallback directly.
-  // The popuppositioned event only fires on arrow panels for now.
-  if (popup->AttrValueIs(kNameSpaceID_None, nsGkAtoms::type, nsGkAtoms::arrow,
-                         eCaseMatters)) {
-    popupFrame->ShowWithPositionedEvent();
+  if (nsXULPopupPositionedEvent::IsWanted(popup)) {
+    popupFrame->ShowWithPositionedEvent(aIsContextMenu, aSelectFirstItem);
     presShell->FrameNeedsReflow(popupFrame, IntrinsicDirty::FrameAndAncestors,
                                 NS_FRAME_HAS_DIRTY_CHILDREN);
   } else {
@@ -2885,10 +2883,16 @@ nsXULPopupHidingEvent::Run() {
   return NS_OK;
 }
 
+bool nsXULPopupPositionedEvent::IsWanted(Element* aPopup) {
+  // TODO(bug 2103466): Make arrow panels opt in with the positionedevent
+  // attribute and remove the type="arrow" check.
+  return aPopup->AttrValueIs(kNameSpaceID_None, nsGkAtoms::type,
+                             nsGkAtoms::arrow, eCaseMatters) ||
+         aPopup->HasAttr(nsGkAtoms::positionedevent);
+}
+
 bool nsXULPopupPositionedEvent::DispatchIfNeeded(Element* aPopup) {
-  // The popuppositioned event only fires on arrow panels for now.
-  if (aPopup->AttrValueIs(kNameSpaceID_None, nsGkAtoms::type, nsGkAtoms::arrow,
-                          eCaseMatters)) {
+  if (IsWanted(aPopup)) {
     nsCOMPtr<nsIRunnable> event =
         MakeAndAddRef<nsXULPopupPositionedEvent>(aPopup);
     aPopup->OwnerDoc()->Dispatch(event.forget());
@@ -2970,7 +2974,8 @@ nsXULPopupPositionedEvent::Run() {
     return NS_OK;
   }
 
-  popupFrame->WillDispatchPopupPositioned();
+  const nsMenuPopupFrame::PendingShowArgs showArgs =
+      popupFrame->WillDispatchPopupPositioned();
 
   // At this point, hidePopup may have been called but it currently has no
   // way to stop this event. However, if hidePopup was called, the popup
@@ -3008,7 +3013,8 @@ nsXULPopupPositionedEvent::Run() {
   // popup rather than opening it. In that case, we are done.
   popupFrame = do_QueryFrame(mPopup->GetPrimaryFrame());
   if (popupFrame && popupFrame->PopupState() == ePopupPositioning) {
-    pm->ShowPopupCallback(mPopup, popupFrame, false, false);
+    pm->ShowPopupCallback(mPopup, popupFrame, showArgs.mIsContextMenu,
+                          showArgs.mSelectFirstItem);
   }
 
   return NS_OK;

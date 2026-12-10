@@ -324,6 +324,10 @@ class nsXULPopupPositionedEvent : public mozilla::Runnable {
 
   NS_IMETHOD Run() override;
 
+  // Whether aPopup receives popuppositioned events: arrow panels, and popups
+  // that opt in with the positionedevent attribute.
+  static bool IsWanted(Element* aPopup);
+
   // Asynchronously dispatch a popuppositioned event at aPopup if this is a
   // panel that should receieve such events. Return true if the event was sent.
   static bool DispatchIfNeeded(Element* aPopup);

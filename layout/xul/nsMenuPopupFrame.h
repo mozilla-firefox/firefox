@@ -446,7 +446,11 @@ class nsMenuPopupFrame final : public nsBlockFrame, public nsIWidgetListener {
     return false;
   }
 
-  void ShowWithPositionedEvent() { mPopupState = ePopupPositioning; }
+  void ShowWithPositionedEvent(bool aIsContextMenu, bool aSelectFirstItem) {
+    mPopupState = ePopupPositioning;
+    mPendingIsContextMenu = aIsContextMenu;
+    mPendingSelectFirstItem = aSelectFirstItem;
+  }
 
   // Checks for the anchor to change and either moves or hides the popup
   // accordingly. The original position of the anchor should be supplied as
@@ -455,7 +459,20 @@ class nsMenuPopupFrame final : public nsBlockFrame, public nsIWidgetListener {
   // with the new rectangle.
   void CheckForAnchorChange(nsRect& aRect);
 
-  void WillDispatchPopupPositioned() { mPendingPositionedEvent = false; }
+  // The ShowPopupCallback arguments to use if the popuppositioned event
+  // completes opening the popup.
+  struct PendingShowArgs {
+    bool mIsContextMenu = false;
+    bool mSelectFirstItem = false;
+  };
+
+  PendingShowArgs WillDispatchPopupPositioned() {
+    mPendingPositionedEvent = false;
+    PendingShowArgs args{mPendingIsContextMenu, mPendingSelectFirstItem};
+    mPendingIsContextMenu = false;
+    mPendingSelectFirstItem = false;
+    return args;
+  }
 
   static void FlipAnchorForRTL(int8_t& aPopupAnchor, int8_t& aPopupAlignment);
 
@@ -652,6 +669,10 @@ class nsMenuPopupFrame final : public nsBlockFrame, public nsIWidgetListener {
 
   // Whether we have a pending `popuppositioned` event.
   bool mPendingPositionedEvent = false;
+
+  // See PendingShowArgs.
+  bool mPendingIsContextMenu = false;
+  bool mPendingSelectFirstItem = false;
 
   // Whether this popup is source of D&D operation. We can't close such
   // popup on Wayland as it cancel whole D&D operation.
