@@ -14949,7 +14949,7 @@ if (IsCSSPropertyPrefEnabled("layout.css.link-parameters.enabled")) {
         .concat(basicShapeXywhRectValues)
         .concat(basicShapeShapeValues)
         .concat(basicShapeShapeValuesWithFillRule)
-        .map(i => `param(--a, ${i})`),
+        .map(i => `param(--a: ${i})`),
       invalid_values: [
         "param(--foo)",
         "param(--foo), param(--bar)",
