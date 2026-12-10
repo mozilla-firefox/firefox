@@ -26,8 +26,9 @@ DIR = os.path.dirname(SUPPORT)
 
 # Strings to use in generated files:
 SUP = "/css/filter-effects/support"
-CROSS_SITE = "http://{{hosts[alt][]}}:{{ports[http][0]}}"
-SAME_SITE = "http://{{hosts[][www]}}:{{ports[http][0]}}"
+CROSS_SITE = "http://{{hosts[alt][]}}:{{ports[http][0]}}"  # different site from the test, which is trivially cross-origin
+SAME_SITE_BUT_CROSS_ORIGIN = "http://{{hosts[][www]}}:{{ports[http][0]}}"  # "www" puts the iframe on the site's www subdomain, which makes it cross-origin
+TOP_ORIGIN = "http://{{hosts[][]}}:{{ports[http][0]}}"  # the test's own origin (for testing nested same-origin iframe inside cross-origin iframe)
 SPEC = "https://drafts.csswg.org/filter-effects-1/#clickjacking-attack"
 REF = "/css/reference/ref-filled-green-100px-square.xht"
 INSTRUCTIONS = "<p>Test passes if there is a filled green square and <strong>no red</strong>.</p>"
@@ -46,7 +47,7 @@ SUPPORT_FILES = {
 # Support files that themselves have nested iframes:
 NESTED = {
     "filtered-iframe-nested-maroon.sub.html": ("maroon", CROSS_SITE),
-    "filtered-iframe-nested-green.sub.html": ("green", "http://{{hosts[][]}}:{{ports[http][0]}}"),
+    "filtered-iframe-nested-green.sub.html": ("green", TOP_ORIGIN),
 }
 
 # SVG filter definitions:
@@ -173,7 +174,7 @@ test(name="filter-url-cross-origin-iframe-001.tentative.sub.html",
 test(name="filter-url-cross-origin-iframe-002.tentative.sub.html",
      title="filter: url() on a same-site cross-origin iframe",
      assertion="An SVG reference filter on a same-site but cross-origin iframe is not applied to the iframe's content.",
-     body=f'<div class="square">\n  {iframe(SAME_SITE + SUP + "/filtered-iframe-green.html", "filter: url(#swap-rg)")}\n</div>')
+     body=f'<div class="square">\n  {iframe(SAME_SITE_BUT_CROSS_ORIGIN + SUP + "/filtered-iframe-green.html", "filter: url(#swap-rg)")}\n</div>')
 
 test(name="filter-url-cross-origin-iframe-003.tentative.html",
      title="filter: url() on a sandboxed iframe",
