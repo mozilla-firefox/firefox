@@ -216,7 +216,7 @@ test(name="filter-url-cross-origin-iframe-006.tentative.sub.html",
      instructions=False,
      ref_body='<div class="square">\n  <div style="background: green"></div>\n</div>')
 
-test(name="filter-url-cross-origin-iframe-007.tentative.sub.html",
+test(name="filter-url-cross-origin-iframe-007.tentative.html",
      title="filter: url() on a same-origin iframe that contains a cross-site iframe",
      assertion="An SVG reference filter on a same-origin iframe applies to that iframe's content, but not to a cross-site iframe nested inside it.",
      body=f'<div class="square">\n  {iframe(SUP + "/filtered-iframe-nested-maroon.sub.html", "filter: url(#swap-rg)")}\n</div>')
