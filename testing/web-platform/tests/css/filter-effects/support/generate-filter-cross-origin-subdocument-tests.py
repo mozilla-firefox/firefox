@@ -26,9 +26,9 @@ DIR = os.path.dirname(SUPPORT)
 
 # Strings to use in generated files:
 SUP = "/css/filter-effects/support"
-CROSS_SITE = "http://{{hosts[alt][]}}:{{ports[http][0]}}"  # different site from the test, which is trivially cross-origin
-SAME_SITE_BUT_CROSS_ORIGIN = "http://{{hosts[][www]}}:{{ports[http][0]}}"  # "www" puts the iframe on the site's www subdomain, which makes it cross-origin
-TOP_ORIGIN = "http://{{hosts[][]}}:{{ports[http][0]}}"  # the test's own origin (for testing nested same-origin iframe inside cross-origin iframe)
+CROSS_SITE = "//{{hosts[alt][]}}:{{location[port]}}"  # different site from the test, which is trivially cross-origin
+SAME_SITE_BUT_CROSS_ORIGIN = "//{{hosts[][www]}}:{{location[port]}}"  # "www" puts the iframe on the site's www subdomain, which makes it cross-origin
+TOP_ORIGIN = "//{{hosts[][]}}:{{location[port]}}"  # the test's own origin (for testing nested same-origin iframe inside cross-origin iframe)
 SPEC = "https://drafts.csswg.org/filter-effects-1/#clickjacking-attack"
 REF = "/css/reference/ref-filled-green-100px-square.xht"
 INSTRUCTIONS = "<p>Test passes if there is a filled green square and <strong>no red</strong>.</p>"
