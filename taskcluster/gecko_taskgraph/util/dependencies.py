@@ -75,6 +75,9 @@ def single_locale_grouping(config, tasks):
     for task in tasks:
         if task.kind not in config.config.get("kind-dependencies", []):
             continue
+        # A build can have several startup tests; beetmover_repackage.py adds them itself.
+        if task.kind == "startup-test":
+            continue
         if skip_only_or_not(config.config, task):
             continue
         platform = task.attributes.get("build_platform")

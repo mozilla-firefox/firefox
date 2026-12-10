@@ -118,7 +118,8 @@ tasks:
         treeherder:
             platform: linux64-aarch64-devedition/opt
 
-    macosx64:
+    macosx64-x86_64:
+        description: Check whether or not the x86_64 code of the universal macOS build crashes on startup
         dependencies:
             repackage: repackage-macosx64-shippable/opt
         run:
@@ -139,7 +140,30 @@ tasks:
                 mozilla-central: high
                 default: null
 
-    macosx64-devedition:
+    macosx64-aarch64:
+        description: Check whether or not the aarch64 code of the universal macOS build crashes on startup
+        dependencies:
+            repackage: repackage-macosx64-shippable/opt
+        run:
+            using: mach
+        extra-config:
+            upstream_kind: repackage
+            upstream_artifact: target.dmg
+            binary: Contents/MacOS/firefox
+        worker-type: t-osx-2700-m4
+        shipping-product: firefox
+        run-on-projects: ['mozilla-central']
+        attributes:
+            build_platform: macosx64-shippable
+        treeherder:
+            platform: osx-aarch64-shippable/opt
+        priority:
+            by-project:
+                mozilla-central: high
+                default: null
+
+    macosx64-x86_64-devedition:
+        description: Check whether or not the x86_64 code of the universal macOS build crashes on startup
         dependencies:
             repackage: repackage-macosx64-devedition/opt
         run:
@@ -155,6 +179,24 @@ tasks:
             build_platform: macosx64-devedition
         treeherder:
             platform: macosx64-devedition/opt
+
+    macosx64-aarch64-devedition:
+        description: Check whether or not the aarch64 code of the universal macOS build crashes on startup
+        dependencies:
+            repackage: repackage-macosx64-devedition/opt
+        run:
+            using: mach
+        extra-config:
+            upstream_kind: repackage
+            upstream_artifact: target.dmg
+            binary: Contents/MacOS/firefox
+        worker-type: t-osx-2700-m4
+        shipping-product: devedition
+        run-on-projects: []
+        attributes:
+            build_platform: macosx64-devedition
+        treeherder:
+            platform: osx-aarch64-devedition/opt
 
     win32:
         dependencies:
