@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 
@@ -194,15 +195,31 @@ class ProfileServerCLI(CLI):
             metavar=None,
             default=None,
         )
+        parser.add_option(
+            "--profdata-archive",
+            dest="profdata_archive",
+            help="Path of a .tar.xz archive to write the merged profile data and the jarlog to.",
+            metavar=None,
+            default=None,
+        )
 
     def extended_corpus_dir(self):
         return self.options.extended_corpus_dir
+
+    def profdata_archive(self):
+        return self.options.profdata_archive
 
 
 if __name__ == "__main__":
     cli = ProfileServerCLI()
     debug_args, interactive = cli.debugger_arguments()
     runner_args = cli.runner_args()
+
+    if cli.profdata_archive():
+        for var in ("LLVM_PROFDATA", "JARLOG_FILE"):
+            if not os.getenv(var):
+                print(f"--profdata-archive requires {var} to be set", file=sys.stderr)
+                sys.exit(1)
 
     build = MozbuildObject.from_environment()
 
@@ -426,3 +443,10 @@ if __name__ == "__main__":
                     env["UPLOAD_PATH"],
                     item_suites(),
                 )
+
+            if cli.profdata_archive():
+                with stage("profdata archive"), tarfile.open(
+                    cli.profdata_archive(), "w:xz"
+                ) as archive:
+                    archive.add(merged_profdata)
+                    archive.add(jarlog, arcname=os.path.basename(jarlog))
