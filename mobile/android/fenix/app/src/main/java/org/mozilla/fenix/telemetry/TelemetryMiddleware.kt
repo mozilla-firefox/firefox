@@ -37,11 +37,13 @@ import org.mozilla.fenix.GleanMetrics.EngineTab as EngineMetrics
 import org.mozilla.fenix.GleanMetrics.Events
 import org.mozilla.fenix.GleanMetrics.Metrics
 import org.mozilla.fenix.GleanMetrics.Pip
+import org.mozilla.fenix.GleanMetrics.TabsTray
 import org.mozilla.fenix.GleanMetrics.Translations
 import org.mozilla.fenix.GleanMetrics.Urlbar
 import org.mozilla.fenix.components.metrics.Event
 import org.mozilla.fenix.components.metrics.MetricController
 import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.ext.potentialInactiveTabs
 import org.mozilla.fenix.utils.Settings
 
 /**
@@ -89,9 +91,14 @@ class TelemetryMiddleware(
         next: (BrowserAction) -> Unit,
         action: BrowserAction,
     ) {
+        var inactiveTabIdsBeforeRemoval = emptyList<String>()
+
         // Pre process actions
 
         when (action) {
+            is TabListAction.RemoveAllNormalTabsAction -> {
+                inactiveTabIdsBeforeRemoval = store.state.potentialInactiveTabs.map { it.id }
+            }
             is TabListAction.RestoreAction -> {
                 if (androidVersionSupportsEngineTabTelemetry && !wasLastExitUserRequested()) {
                     sessionRestoredTabIds.addAll(action.tabs.map { it.state.id })
@@ -139,6 +146,10 @@ class TelemetryMiddleware(
         }
 
         next(action)
+
+        if (action is TabListAction.RemoveAllNormalTabsAction) {
+            recordInactiveTabsRemoved(inactiveTabIdsBeforeRemoval, store.state, ACTION_TYPE_REMOVE_ALL_NORMAL)
+        }
 
         // Post process actions
         when (action) {
@@ -198,6 +209,24 @@ class TelemetryMiddleware(
             else -> {
                 // no-op
             }
+        }
+    }
+
+    /**
+     * Records [TabsTray.inactiveTabsRemoved] for the tabs in [inactiveTabIdsBeforeRemoval], the inactive normal tabs
+     * that existed before the action, that are no longer present in [state], the state after the action was applied.
+     */
+    private fun recordInactiveTabsRemoved(
+        inactiveTabIdsBeforeRemoval: List<String>,
+        state: BrowserState,
+        actionType: String,
+    ) {
+        val openTabIds = state.tabs.mapTo(mutableSetOf()) { it.id }
+        val count = inactiveTabIdsBeforeRemoval.count { it !in openTabIds }
+        if (count > 0) {
+            TabsTray.inactiveTabsRemoved.record(
+                TabsTray.InactiveTabsRemovedExtra(actionType = actionType, count = count)
+            )
         }
     }
 
@@ -283,5 +312,9 @@ class TelemetryMiddleware(
                 )
             )
         }
+    }
+
+    private companion object {
+        const val ACTION_TYPE_REMOVE_ALL_NORMAL = "remove_all_normal"
     }
 }
