@@ -12,8 +12,6 @@
     <ID>ClassAcronymCasing:HitResult.kt$HitResult$PHONE : HitResult</ID>
     <ID>ClassAcronymCasing:HitResult.kt$HitResult$UNKNOWN : HitResult</ID>
     <ID>ClassAcronymCasing:HitResult.kt$HitResult$VIDEO : HitResult</ID>
-    <ID>DisplayedTextCasing:IconsScreen.kt$uppercase()</ID>
-    <ID>DisplayedTextCasing:StatusBadge.kt$uppercase()</ID>
     <ID>ForbiddenSuppress:AbstractFetchDownloadService.kt$AbstractFetchDownloadService.&lt;no name provided&gt;$@Suppress("LongMethod")</ID>
     <ID>ForbiddenSuppress:AcornColorGrid.kt$@Suppress("LongMethod", "MagicNumber")</ID>
     <ID>ForbiddenSuppress:AcornColorGrid.kt$@Suppress("LongParameterList", "LongMethod", "MagicNumber")</ID>
