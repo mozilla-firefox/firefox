@@ -76,9 +76,6 @@ head = "head_addons.js head_amremotesettings.js"
 ["test_addons_glean_ping.js"]
 
 ["test_amo_stats_telemetry.js"]
-skip-if = [
-  "os == 'android'", # bug 1866520 - missing Glean version of stats telemetry
-]
 
 ["test_aom_startup.js"]
 run-if = [

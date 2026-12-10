@@ -5202,7 +5202,7 @@ export class EnvironmentAddonBuilder {
     // if _getActiveTheme returned an empty object we do not set
     // the Glean.addons.theme object metric (given that setting it
     // to null is not a valid value for a Glean object metric).
-    if (addons.theme) {
+    if (addons.theme?.id) {
       Glean.addons.theme.set(addons.theme);
     }
     Glean.addons.activeGMPlugins.set(
