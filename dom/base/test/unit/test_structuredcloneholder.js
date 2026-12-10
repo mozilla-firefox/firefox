@@ -157,3 +157,50 @@ add_task(async function test_structuredCloneHolder_xray() {
     "Deserialized result has the correct principal"
   );
 });
+
+add_task(function test_structuredCloneHolder_gc_scheduling() {
+  const { gcparam } = Cu.getJSTestingFunctions();
+  const originalThreshold = gcparam("mallocThresholdBase");
+
+  try {
+    gcparam("mallocThresholdBase", 1);
+    Cu.forceGC();
+    const majorGCNumber = gcparam("majorGCNumber");
+    for (let i = 0; i < 16_384; i++) {
+      new StructuredCloneHolder("", "", null);
+      if (gcparam("majorGCNumber") > majorGCNumber) {
+        break;
+      }
+    }
+
+    Assert.greater(
+      gcparam("majorGCNumber"),
+      majorGCNumber,
+      "Allocating small clone buffers triggered a major GC"
+    );
+  } finally {
+    gcparam("mallocThresholdBase", originalThreshold);
+  }
+});
+
+add_task(function test_structuredCloneHolder_discard_then_collect() {
+  const data = "x".repeat(1024 * 1024);
+  let holder = new StructuredCloneHolder("", "", data);
+  const size = holder.dataSize;
+  Assert.greater(size, 0, "The holder starts with serialized data");
+
+  Assert.equal(
+    holder.deserialize(global, true),
+    data,
+    "Read without discarding"
+  );
+  Assert.equal(holder.dataSize, size, "The holder retains its data");
+  Assert.equal(holder.deserialize(global), data, "Read and discard the data");
+
+  Cu.forceGC();
+  Assert.equal(holder.dataSize, 0, "The empty holder is still alive after GC");
+
+  // Finalize the empty holder so debug builds can catch a double removal.
+  holder = null;
+  Cu.forceGC();
+});
