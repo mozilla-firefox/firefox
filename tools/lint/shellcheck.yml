@@ -18,3 +18,23 @@ shellcheck:
     excludecodes: ['1090', '1091']
     type: external
     payload: shell:lint
+---
+install-script-ascii:
+    description: >-
+        Use only ASCII characters in install-firefox.sh. linux.firefox.com
+        serves it as text/plain without a charset, so other characters can
+        show as mojibake to people reading the script before running it.
+    level: error
+    include:
+        - browser/installer/linux/script/install-firefox.sh
+    type: external
+    payload: mozcheck:lint
+    setup: mozcheck:setup
+    check: rejected-words
+    check-config:
+        regex-pattern: '[^\x00-\x7F]'
+        ignore-case: false
+        # Report bytes that aren't valid UTF-8 rather than skipping the file.
+        lossy-utf8: true
+    support-files:
+        - 'tools/lint/mozcheck/**'

@@ -60,6 +60,8 @@ skip-if = ["os == 'win'"]
 
 ["test_includes.py"]
 
+["test_install_script_ascii.py"]
+
 ["test_license_declarations.py"]
 
 ["test_ipdl_uriparams.py"]

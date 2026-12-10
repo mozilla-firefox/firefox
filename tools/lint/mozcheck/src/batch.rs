@@ -99,6 +99,11 @@ fn run_rejected_words(files: &[String], linter: &LinterEntry) {
         .get("ignore-case")
         .and_then(serde_json::Value::as_bool)
         .unwrap_or(false);
+    let lossy_utf8 = linter
+        .config
+        .get("lossy-utf8")
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(false);
     let message = linter
         .config
         .get("message")
@@ -123,7 +128,7 @@ fn run_rejected_words(files: &[String], linter: &LinterEntry) {
     };
 
     common::par_map_lint(files, |path| {
-        rejected_words::check_reject_words(path, &re, &linter.name, message, rule)
+        rejected_words::check_reject_words(path, &re, lossy_utf8, &linter.name, message, rule)
     });
 }
 

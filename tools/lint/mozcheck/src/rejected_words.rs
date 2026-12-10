@@ -2,6 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+use std::borrow::Cow;
+
 use regex::RegexBuilder;
 
 use crate::common::{self, LintIssue};
@@ -20,23 +22,37 @@ pub fn run(
 
     let paths = common::read_paths_from_stdin();
     common::par_map_lint(&paths, |path| {
-        check_reject_words(path, &re, linter, message, rule)
+        check_reject_words(path, &re, false, linter, message, rule)
     });
     Ok(())
 }
 
+/// With `lossy_utf8`, invalid UTF-8 bytes are scanned as U+FFFD instead of the
+/// file being skipped.
 pub fn check_reject_words(
     path: &str,
     re: &regex::Regex,
+    lossy_utf8: bool,
     linter: &str,
     message: &str,
     rule: &str,
 ) -> Vec<LintIssue> {
-    let content = match std::fs::read_to_string(path) {
-        Ok(c) => c,
+    let bytes = match std::fs::read(path) {
+        Ok(b) => b,
         Err(e) => {
             eprintln!("Warning: could not read {path}: {e}");
             return Vec::new();
+        }
+    };
+    let content = if lossy_utf8 {
+        String::from_utf8_lossy(&bytes)
+    } else {
+        match std::str::from_utf8(&bytes) {
+            Ok(c) => Cow::Borrowed(c),
+            Err(e) => {
+                eprintln!("Warning: could not read {path}: {e}");
+                return Vec::new();
+            }
         }
     };
 
@@ -81,6 +97,7 @@ mod tests {
         let issues = check_reject_words(
             file_path.to_str().unwrap(),
             &re,
+            false,
             "test-linter",
             "bad word",
             "test-rule",
@@ -107,6 +124,7 @@ mod tests {
         let issues = check_reject_words(
             file_path.to_str().unwrap(),
             &re,
+            false,
             "test-linter",
             "bad word",
             "test-rule",
@@ -116,10 +134,36 @@ mod tests {
     }
 
     #[test]
+    fn test_check_reject_words_invalid_utf8() {
+        let dir = tempfile::tempdir().unwrap();
+        let file_path = dir.path().join("latin1.txt");
+        std::fs::write(&file_path, b"ok\ncaf\xe9 blacklist\n").unwrap();
+
+        let re = RegexBuilder::new(r"[^\x00-\x7F]|blacklist")
+            .build()
+            .unwrap();
+
+        let path = file_path.to_str().unwrap();
+        assert!(check_reject_words(path, &re, false, "test-linter", "msg", "rule").is_empty());
+
+        let issues = check_reject_words(path, &re, true, "test-linter", "msg", "rule");
+
+        let positions: Vec<_> = issues.iter().map(|i| (i.lineno, i.column)).collect();
+        assert_eq!(positions, vec![(Some(2), Some(4)), (Some(2), Some(8))]);
+    }
+
+    #[test]
     fn test_check_reject_words_missing_file() {
         let re = RegexBuilder::new(r"te.t").build().unwrap();
 
-        let issues = check_reject_words("/nonexistent/path.txt", &re, "test-linter", "msg", "rule");
+        let issues = check_reject_words(
+            "/nonexistent/path.txt",
+            &re,
+            false,
+            "test-linter",
+            "msg",
+            "rule",
+        );
 
         assert!(issues.is_empty());
     }

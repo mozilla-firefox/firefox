@@ -644,6 +644,9 @@ shellcheck:
         symbol: misc(shell)
     run:
         mach: lint -v -l shellcheck -f treeherder -f json:/builds/worker/mozlint.json .
+    fetches:
+        toolchain:
+            - linux64-mozcheck
     when:
         files-changed:
             - '**/*.sh'
