@@ -42,6 +42,8 @@ BROWSER_CHROME_MANIFESTS += [
 MARIONETTE_MANIFESTS += ["test/marionette/manifest.toml"]
 XPCSHELL_TESTS_MANIFESTS += ["test/xpcshell/xpcshell.toml"]
 
+XPCOM_MANIFESTS += ["components.conf"]
+
 MOZ_SRC_FILES += [
     "actors/AgentMonitorItemChild.sys.mjs",
     "actors/AgentMonitorItemParent.sys.mjs",
@@ -61,6 +63,7 @@ MOZ_SRC_FILES += [
     "modules/AgentPageDetector.sys.mjs",
     "modules/AgentUI.sys.mjs",
     "modules/AITabConstants.sys.mjs",
+    "modules/AITabConverter.sys.mjs",
     "modules/AITabCreationNotification.sys.mjs",
     "modules/AITabHeadingFont.sys.mjs",
     "modules/AITabMigrations.sys.mjs",
