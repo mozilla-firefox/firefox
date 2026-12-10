@@ -12629,15 +12629,6 @@
   value: false
   mirror: always
 
-# Enable the spec-compliant behavior to consider the first and last inline
-# fragments when computing the inline containing block's rectangle for
-# absolutely positioned frames per
-# https://drafts.csswg.org/css-position-3/#absolute-cb
-- name: layout.abspos.fragment-aware-inline-cb.enabled
-  type: bool
-  value: true
-  mirror: always
-
 #---------------------------------------------------------------------------
 # Prefs starting with "logging."
 #---------------------------------------------------------------------------

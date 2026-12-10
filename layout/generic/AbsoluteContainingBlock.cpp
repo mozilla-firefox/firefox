@@ -254,8 +254,7 @@ static nsIFrame* GetFirstInlineContinuationInNextFragmentainer(
 // walk back to that first fragment rather than the immediate prev-in-flow.
 static nsIFrame* GetFirstContinuationInPrevFragmentainer(
     const nsIFrame* aFrame) {
-  return StaticPrefs::layout_abspos_fragment_aware_inline_cb_enabled() &&
-                 aFrame->IsInlineFrameOrSubclass()
+  return aFrame->IsInlineFrameOrSubclass()
              ? GetFirstInlineContinuationInPrevFragmentainer(aFrame)
              : aFrame->GetPrevInFlow();
 }
@@ -263,8 +262,7 @@ static nsIFrame* GetFirstContinuationInPrevFragmentainer(
 // See the comment in GetFirstContinuationInPrevFragmentainer().
 static nsIFrame* GetFirstContinuationInNextFragmentainer(
     const nsIFrame* aFrame) {
-  return StaticPrefs::layout_abspos_fragment_aware_inline_cb_enabled() &&
-                 aFrame->IsInlineFrameOrSubclass()
+  return aFrame->IsInlineFrameOrSubclass()
              ? GetFirstInlineContinuationInNextFragmentainer(aFrame)
              : aFrame->GetNextInFlow();
 }
@@ -375,8 +373,7 @@ bool AbsoluteContainingBlock::PrepareAbsoluteFrames(
   // Under PrepareReason::Destroy, walk past the fragmentainer boundary as well,
   // to reparent the abspos children in later fragmentainers under us. This is
   // to prevent them from being destroyed along with their containing blocks.
-  if (StaticPrefs::layout_abspos_fragment_aware_inline_cb_enabled() &&
-      aDelegatingFrame->IsInlineFrameOrSubclass() &&
+  if (aDelegatingFrame->IsInlineFrameOrSubclass() &&
       IsFirstInlineContinuationInFragmentainer(aDelegatingFrame)) {
     const nsBlockFrame* myBlock =
         nsLayoutUtils::FindNearestBlockAncestor(aDelegatingFrame);
@@ -441,8 +438,7 @@ void AbsoluteContainingBlock::StealFrame(nsIFrame* aFrame) {
 #ifdef DEBUG
 void AbsoluteContainingBlock::SanityCheckChildLists(
     const nsIFrame* aDelegatingFrame) const {
-  if (StaticPrefs::layout_abspos_fragment_aware_inline_cb_enabled() &&
-      aDelegatingFrame->IsInlineFrameOrSubclass() &&
+  if (aDelegatingFrame->IsInlineFrameOrSubclass() &&
       !IsFirstInlineContinuationInFragmentainer(aDelegatingFrame)) {
     // Only the first inline continuation in a fragmentainer serves as the
     // abspos containing block.
@@ -959,8 +955,7 @@ void AbsoluteContainingBlock::Reflow(nsContainerFrame* aDelegatingFrame,
 
         if (aReflowInput.mFlags.mIsInFragmentainerMeasuringReflow) {
           LogicalPoint unfragPos(containerWM);
-          if (StaticPrefs::layout_abspos_fragment_aware_inline_cb_enabled() &&
-              aDelegatingFrame->IsInlineFrameOrSubclass()) {
+          if (aDelegatingFrame->IsInlineFrameOrSubclass()) {
             // Translate the kid's unfragmented position to the block ancestor's
             // coordinate space so that it is easier to compute its position
             // later in the normal fragmented reflow.
@@ -1969,11 +1964,6 @@ void AbsoluteContainingBlock::ReflowAbsoluteFrame(
         // Don't split if told not to (e.g. for fixed frames)
         aFlags.contains(AbsPosReflowFlag::AllowFragmentation) &&
 
-        // In the legacy (pref-off) behavior, don't split abspos frames whose
-        // containing block is formed by an inline frame.
-        (StaticPrefs::layout_abspos_fragment_aware_inline_cb_enabled() ||
-         !aDelegatingFrame->IsInlineFrameOrSubclass()) &&
-
         // Bug 1588623: Support splitting absolute positioned multicol
         // containers.
         !aKidFrame->IsColumnSetWrapperFrame();
@@ -2102,8 +2092,7 @@ void AbsoluteContainingBlock::ReflowAbsoluteFrame(
       }
       const LogicalSize kidSize = kidDesiredSize.Size(outerWM);
       nsRect kidRect;
-      if (StaticPrefs::layout_abspos_fragment_aware_inline_cb_enabled() &&
-          aDelegatingFrame->IsInlineFrameOrSubclass()) {
+      if (aDelegatingFrame->IsInlineFrameOrSubclass()) {
         nsIFrame* blockAncestor =
             nsLayoutUtils::FindNearestBlockAncestor(aDelegatingFrame);
 

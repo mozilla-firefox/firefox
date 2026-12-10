@@ -2272,8 +2272,7 @@ void nsBlockFrame::Reflow(nsPresContext* aPresContext, ReflowOutput& aMetrics,
   // the bit will be cleared when no abspos descendant is found (we do not
   // proactively traverse this block's subtree to clear the bit when an abspos
   // frame is removed).
-  if (StaticPrefs::layout_abspos_fragment_aware_inline_cb_enabled() &&
-      HasAnyStateBits(NS_BLOCK_HAS_INLINE_ABSPOS_DESCENDANT) &&
+  if (HasAnyStateBits(NS_BLOCK_HAS_INLINE_ABSPOS_DESCENDANT) &&
       !aReflowInput.WillReflowAgainForClearance() &&
       !aPresContext->HasPendingInterrupt()) {
     ReflowAbsoluteDescendantsInInlineFrame(aPresContext, aReflowInput, aMetrics,
