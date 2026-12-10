@@ -195,7 +195,7 @@ add_task(async function test_classic_themes() {
       "--urlbar-border",
     ]) {
       Assert.ok(
-        params.includes(`param(${name}, light-dark(`),
+        params.includes(`param(${name}: light-dark(`),
         `${name} is set for ${themeId}`
       );
     }
@@ -206,20 +206,20 @@ add_task(async function test_classic_themes() {
   );
   Assert.ok(
     blueParams.includes(
-      "param(--tabbar-background, light-dark(linear-gradient(#ABDFFF, #ABDFFF), linear-gradient(#08152C, #08152C)))"
+      "param(--tabbar-background: light-dark(linear-gradient(#ABDFFF, #ABDFFF), linear-gradient(#08152C, #08152C)))"
     ),
     "classic theme tabbar background is taken from its preview colors"
   );
   Assert.ok(
     blueParams.includes(
-      "param(--toolbar-background, light-dark(#E2F7FF, #042356))"
+      "param(--toolbar-background: light-dark(#E2F7FF, #042356))"
     ),
     "classic theme surface colors override the shared Nova surfaces"
   );
   Assert.ok(
     manager
       .getThemePreviewLinkParameters("nova-sun@mozilla.org")
-      .includes("param(--toolbar-background, light-dark(#FFFFFF, #1D1B1F))"),
+      .includes("param(--toolbar-background: light-dark(#FFFFFF, #1D1B1F))"),
     "Nova themes keep the shared surface colors"
   );
 });
@@ -720,7 +720,7 @@ add_task(async function test_getThemePreviewLinkParameters() {
     }
     const linkParameters = manager.getThemePreviewLinkParameters(id);
     Assert.ok(
-      linkParameters?.startsWith("param(--tabbar-background, light-dark("),
+      linkParameters?.startsWith("param(--tabbar-background: light-dark("),
       `${id} has preview link-parameters starting with the tabbar background`
     );
     for (const name of [
@@ -729,7 +729,7 @@ add_task(async function test_getThemePreviewLinkParameters() {
       "--active-tab-stroke",
     ]) {
       Assert.ok(
-        linkParameters.includes(`param(${name}, light-dark(`),
+        linkParameters.includes(`param(${name}: light-dark(`),
         `${id} preview link-parameters include ${name}`
       );
     }

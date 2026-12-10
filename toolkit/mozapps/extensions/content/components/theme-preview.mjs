@@ -72,7 +72,7 @@ export class ThemePreview extends MozLitElement {
       return nothing;
     }
     if (screenshot.url === DEFAULT_THEME_PREVIEW_NOVA_URL) {
-      const rtlFlipParam = "param(--rtl-flip, var(--theme-preview-rtl-flip))";
+      const rtlFlipParam = "param(--rtl-flip: var(--theme-preview-rtl-flip))";
       screenshot.linkParameters = screenshot.linkParameters
         ? `${screenshot.linkParameters}, ${rtlFlipParam}`
         : rtlFlipParam;

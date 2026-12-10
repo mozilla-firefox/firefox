@@ -727,7 +727,7 @@ class ThemesList {
       }
     }
     return Object.entries(params)
-      .map(([name, value]) => `param(${name}, ${value})`)
+      .map(([name, value]) => `param(${name}: ${value})`)
       .join(", ");
   }
 

@@ -40,7 +40,7 @@ const DEFAULT_THEME_PREVIEW_URL =
   "chrome://mozapps/content/extensions/default-theme/preview.svg";
 const DEFAULT_THEME_PREVIEW_NOVA_URL =
   "chrome://mozapps/content/extensions/default-theme/preview-nova.svg";
-const RTL_FLIP_PARAM = "param(--rtl-flip, var(--theme-preview-rtl-flip))";
+const RTL_FLIP_PARAM = "param(--rtl-flip: var(--theme-preview-rtl-flip))";
 
 const CLASSIC_PROTON_ID = "proton-theme@mozilla.org";
 const CLASSIC_BLUE_ID = "{4223a94a-d3f9-40e9-95dd-99aca80ea04b}";
@@ -106,7 +106,7 @@ async function assertNovaThemePreview(card, themeId, themesListManager) {
       : themesListManager.getThemePreviewLinkParameters(themeId);
   if (themeId !== DEFAULT_THEME_ID) {
     Assert.ok(
-      expectedLinkParameters.includes("param(--tabbar-background, light-dark("),
+      expectedLinkParameters.includes("param(--tabbar-background: light-dark("),
       `"${themeId}" has link-parameters for the Nova preview image`
     );
   }
@@ -471,7 +471,7 @@ add_task(async function test_themes_preview_rtl() {
       Assert.ok(
         win
           .getComputedStyle(img)
-          .linkParameters.includes(`param(--rtl-flip, ${expectedRtlFlip})`),
+          .linkParameters.includes(`param(--rtl-flip: ${expectedRtlFlip})`),
         `"${themeId}" preview image has the expected computed --rtl-flip link-parameter (RTL: ${isRTL})`
       );
       Assert.equal(
