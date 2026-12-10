@@ -14,6 +14,7 @@
 #include "mozilla/dom/ScriptSettings.h"
 
 #include "MOZMenuOpeningCoordinator.h"
+#include "NativeMenuMac.h"
 #include "nsMenuItemIconX.h"
 #include "nsMenuItemX.h"
 #include "nsMenuUtilsX.h"
@@ -309,35 +310,6 @@ void nsMenuX::BindToContent(nsIContent* aContent,
   NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
-void nsMenuX::OnMenuWillOpen(dom::Element* aPopupElement) {
-  RefPtr<nsMenuX> kungFuDeathGrip(this);
-  if (mObserver) {
-    mObserver->OnMenuWillOpen(aPopupElement);
-  }
-}
-
-void nsMenuX::OnMenuDidOpen(dom::Element* aPopupElement) {
-  RefPtr<nsMenuX> kungFuDeathGrip(this);
-  if (mObserver) {
-    mObserver->OnMenuDidOpen(aPopupElement);
-  }
-}
-
-void nsMenuX::OnMenuWillActivateItem(dom::Element* aPopupElement,
-                                     dom::Element* aMenuItemElement) {
-  RefPtr<nsMenuX> kungFuDeathGrip(this);
-  if (mObserver) {
-    mObserver->OnMenuWillActivateItem(aPopupElement, aMenuItemElement);
-  }
-}
-
-void nsMenuX::OnMenuClosed(dom::Element* aPopupElement) {
-  RefPtr<nsMenuX> kungFuDeathGrip(this);
-  if (mObserver) {
-    mObserver->OnMenuClosed(aPopupElement);
-  }
-}
-
 void nsMenuX::AddMenuChild(const MenuChild& aChild) {
   NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
 
@@ -521,7 +493,7 @@ nsresult nsMenuX::RemoveAll() {
 
 void nsMenuX::WillInsertChild(const MenuChild& aChild) {
   if (aChild.is<RefPtr<nsMenuX>>()) {
-    aChild.as<RefPtr<nsMenuX>>()->SetObserver(this);
+    aChild.as<RefPtr<nsMenuX>>()->SetObserver(mObserver);
   }
 }
 
@@ -706,6 +678,10 @@ void nsMenuX::FlushMenuClosedRunnable() {
 }
 
 void nsMenuX::MenuClosedAsync() {
+  // Bug 2013692: Keep our observer alive in case the popup manager stops
+  // referencing it while running commands
+  RefPtr<NativeMenuMac> observer = mObserver;
+
   if (mPendingAsyncMenuCloseRunnable) {
     mPendingAsyncMenuCloseRunnable->Cancel();
     mPendingAsyncMenuCloseRunnable = nullptr;
@@ -744,8 +720,8 @@ void nsMenuX::MenuClosedAsync() {
                             &status);
 
   // Notify our observer.
-  if (mObserver && popupContent) {
-    mObserver->OnMenuClosed(popupContent->AsElement());
+  if (observer && popupContent) {
+    observer->OnMenuClosed(popupContent->AsElement());
   }
 
   if (mParent && mParent->AsMenuBar()) {
