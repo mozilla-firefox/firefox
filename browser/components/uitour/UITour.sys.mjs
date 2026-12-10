@@ -242,6 +242,7 @@ export var UITour = {
     );
   },
 
+  // eslint-disable-next-line complexity
   onPageEvent(aEvent, aBrowser) {
     let browser = aBrowser;
     let window = browser.documentGlobal;
@@ -427,6 +428,15 @@ export var UITour = {
 
       case "showReferrals": {
         lazy.Referrals.openReferralsTab(window, "uitour");
+        break;
+      }
+
+      case "showPanel": {
+        if (typeof data.panelId != "string") {
+          lazy.log.warn("showPanel: No panel ID specified");
+          return false;
+        }
+        this.showPanel(window, data).catch(lazy.log.error);
         break;
       }
 
@@ -1535,6 +1545,36 @@ export var UITour = {
 
   showHome(aWindow, aBrowser, aHash) {
     this._showPage(aWindow, aBrowser, "about:home", aHash);
+  },
+
+  /**
+   * Opens a panel subview anchored to a toolbar button.
+   *
+   * @param {ChromeWindow} aWindow
+   * @param {object} aOptions
+   * @param {string} aOptions.panelId - ID of the panelview to show.
+   * @param {string} [aOptions.anchorId] - ID of the node to anchor to.
+   * @param {string} [aOptions.widgetId] - ID of the CustomizableUI widget to
+   *   anchor to, used when anchorId is not given.
+   * @param {boolean} [aOptions.fallbackToAppMenu] - Anchor to the app menu
+   *   button when no other anchor is found.
+   */
+  async showPanel(aWindow, { panelId, anchorId, widgetId, fallbackToAppMenu }) {
+    let anchor;
+    if (typeof anchorId == "string") {
+      anchor = aWindow.document.getElementById(anchorId);
+    } else if (typeof widgetId == "string") {
+      let widget = lazy.CustomizableUI.getWidget(widgetId);
+      anchor = widget?.forWindow(aWindow)?.anchor;
+    }
+    if (!anchor && fallbackToAppMenu) {
+      anchor = aWindow.document.getElementById("PanelUI-menu-button");
+    }
+    if (!anchor) {
+      lazy.log.warn("showPanel: No anchor found for panel", panelId);
+      return;
+    }
+    await aWindow.PanelUI.showSubView(panelId, anchor);
   },
 
   showProtectionReport(aWindow, aBrowser) {
