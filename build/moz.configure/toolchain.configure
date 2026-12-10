@@ -908,25 +908,18 @@ def using_buildcache(ccache, ccache_is_buildcache):
     return ccache and ccache_is_buildcache
 
 
-def get_sccache_version(path):
-    return Version(check_cmd_output(path, "--version").rstrip().split()[-1])
-
-
-@depends(ccache, when=using_sccache)
-def sccache_version(ccache):
-    return get_sccache_version(ccache)
-
-
 option(env="RUSTC_WRAPPER", nargs=1, help="Wrap rust compilation with given tool")
 
 
-@depends(ccache, sccache_version, "RUSTC_WRAPPER")
+@depends(ccache, ccache_is_sccache, "RUSTC_WRAPPER")
 @imports(_from="textwrap", _import="dedent")
 @imports("os")
-def check_sccache_version(ccache, sccache_version, rustc_wrapper):
+def check_sccache_version(ccache, ccache_is_sccache, rustc_wrapper):
     sccache_min_version = Version("0.2.13")
 
-    def check_version(path, version):
+    def check_version(path):
+        out = check_cmd_output(path, "--version")
+        version = Version(out.rstrip().split()[-1])
         if version < sccache_min_version:
             die(
                 dedent(
@@ -942,13 +935,13 @@ def check_sccache_version(ccache, sccache_version, rustc_wrapper):
                 version,
             )
 
-    if sccache_version:
-        check_version(ccache, sccache_version)
+    if ccache and ccache_is_sccache:
+        check_version(ccache)
 
     if rustc_wrapper and (
         os.path.splitext(os.path.basename(rustc_wrapper[0]))[0].lower() == "sccache"
     ):
-        check_version(rustc_wrapper[0], get_sccache_version(rustc_wrapper[0]))
+        check_version(rustc_wrapper[0])
 
 
 set_config("MOZ_USING_CCACHE", using_ccache)
@@ -1342,20 +1335,12 @@ target_multiarch_dir = multiarch_dir(target)
 host_multiarch_dir = multiarch_dir(host)
 
 
-@depends_if(sccache_version)
-def sccache_basedirs_safe(version):
-    # Before 0.20, the preprocessor cache, on by default with the local disk
-    # cache, could hand one checkout's object file to another whose headers
-    # differ: https://github.com/mozilla/sccache/issues/2863
-    return version >= "0.20.0"
-
-
 @depends(
     build_environment,
     target_sysroot.path,
     valid_windows_sdk_dir,
     vc_path,
-    when=sccache_basedirs_safe,
+    when=using_sccache & moz_automation,
 )
 @imports("os")
 def default_sccache_basedirs(build_env, sysroot_path, windows_sdk_dir, vc_path):
@@ -1364,6 +1349,11 @@ def default_sccache_basedirs(build_env, sysroot_path, windows_sdk_dir, vc_path):
     # same cache entries instead of missing on differing absolute paths. These
     # are the same directories as the path remapping below: the object and
     # source directories, plus the sysroot and SDKs.
+    #
+    # This is limited to automation, whose remote cache doesn't use
+    # preprocessor cache mode. Combined with the local disk cache, it can hand
+    # one checkout's object file to another whose headers differ:
+    # https://github.com/mozilla/sccache/issues/2863
     basedirs = [build_env.topobjdir, build_env.topsrcdir]
     if sysroot_path:
         basedirs.append(sysroot_path)

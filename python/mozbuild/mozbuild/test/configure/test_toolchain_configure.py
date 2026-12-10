@@ -7,7 +7,6 @@ import os
 from functools import cache
 from io import StringIO
 
-from buildconfig import topobjdir, topsrcdir
 from mozboot.util import MINIMUM_RUST_VERSION
 from mozpack import path as mozpath
 from mozunit import main
@@ -2287,31 +2286,6 @@ class CompilerCacheDirTest(BaseConfigureTest):
             self.get_cache_dirs("sccache", {"MOZ_AUTOMATION": "1"}),
             dict.fromkeys(self.CACHE_DIR_VARS),
         )
-
-
-class SccacheBasedirsTest(BaseConfigureTest):
-    def get_basedirs(self, version, environ={}):
-        paths = {"/usr/bin/sccache": gen_invoke_compiler_cache(f"sccache {version}\n")}
-        environ = dict(environ, PATH=mozpath.abspath("/usr/bin"))
-        sandbox = self.get_sandbox(
-            paths, {}, ["--disable-bootstrap", "--with-ccache=sccache"], environ
-        )
-        return sandbox.get_config("SCCACHE_BASEDIRS")
-
-    def test_old_sccache(self):
-        self.assertIsNone(self.get_basedirs("0.19.0"))
-
-    def test_fixed_sccache(self):
-        self.assertEqual(
-            self.get_basedirs("0.20.0").split(os.pathsep)[:2],
-            [topobjdir, topsrcdir],
-        )
-
-    def test_explicit(self):
-        for version in ("0.19.0", "0.20.0"):
-            self.assertEqual(
-                self.get_basedirs(version, {"SCCACHE_BASEDIRS": "/custom"}), "/custom"
-            )
 
 
 if __name__ == "__main__":

@@ -212,23 +212,19 @@ When using sccache, because of the operation on the files and storage,
 the initial build of Firefox will be slower.
 :::
 
-With sccache 0.20 or later, the build system sets `SCCACHE_BASEDIRS` to the
-object and source directories, as well as the sysroot and SDKs. sccache
-rewrites paths under those prefixes to be relative before computing cache
-keys, so builds in different checkouts share cache entries instead of missing
-on differing absolute paths. Unless path remapping is enabled, an object file
-reused from another checkout still refers to that checkout's paths in its
-debug information. Set `SCCACHE_BASEDIRS` yourself at configure time
-to override the default. sccache reads it when its server starts, so stop the
-server (`sccache --stop-server`) after it changes.
+In automation, the build system sets `SCCACHE_BASEDIRS` to the object and
+source directories, as well as the sysroot and SDKs. sccache rewrites paths
+under those prefixes to be relative before computing cache keys, so builds in
+different checkouts share cache entries instead of missing on differing
+absolute paths.
 
-Older versions of sccache don't get this default: their preprocessor cache
-mode, which the local disk cache uses by default, can return an object file
-built in another checkout whose headers differ
-([sccache issue 2863](https://github.com/mozilla/sccache/issues/2863)).
-If you set `SCCACHE_BASEDIRS` yourself with one of them, upgrade sccache, or
-also set `SCCACHE_DIRECT=false` and delete the `preprocessor` directory in
-your sccache cache.
+Local builds don't set it by default. With the local disk cache's preprocessor
+cache mode, sccache can return an object file built in another checkout whose
+headers differ ([sccache issue 2863](https://github.com/mozilla/sccache/issues/2863)).
+If you set `SCCACHE_BASEDIRS` yourself, also set `SCCACHE_DIRECT=false` and
+delete the `preprocessor` directory in your sccache cache. sccache reads both
+variables when its server starts, so stop it (`sccache --stop-server`) after
+changing them.
 
 The build system also sets the local cache directory of sccache, ccache or
 buildcache to `cache/<tool>` in the mozbuild state directory (`~/.mozbuild` by
