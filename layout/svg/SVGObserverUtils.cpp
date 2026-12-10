@@ -726,6 +726,15 @@ void SVGPaintingProperty::OnRenderingChange() {
 
   if (frame->HasAnyStateBits(NS_FRAME_SVG_LAYOUT)) {
     frame->InvalidateFrameSubtree();
+  } else if (frame->ShouldPropagateRepaintsToRoot()) {
+    // The root element's clip-path and mask wrap display items of the whole
+    // frame tree, including the canvas background and other viewport items
+    // (see ScrollContainerFrame::MaybeCreateTopLayerAndWrapRootItems), so
+    // those items have to be rebuilt when the referenced resource changes,
+    // just like ApplyRenderingChangeToTree propagates root repaints.
+    if (nsIFrame* rootFrame = frame->PresShell()->GetRootFrame()) {
+      rootFrame->InvalidateFrame();
+    }
   } else {
     for (nsIFrame* f = frame; f;
          f = nsLayoutUtils::GetNextContinuationOrIBSplitSibling(f)) {
