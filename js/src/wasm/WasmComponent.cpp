@@ -13,6 +13,9 @@
 
 #ifdef ENABLE_WASM_COMPONENTS
 
+#  include <algorithm>
+
+#  include "js/CallAndConstruct.h"
 #  include "js/friend/ErrorMessages.h"  // js::GetErrorMessage, JSMSG_*
 #  include "js/Printf.h"                // JS_smprintf
 #  include "js/PropertyAndElement.h"
@@ -21,9 +24,11 @@
 #  include "vm/GlobalObject.h"
 #  include "vm/MutexIDs.h"
 #  include "vm/ObjectOperations.h"
+#  include "wasm/WasmComponentAdapter.h"
 #  include "wasm/WasmJS.h"
 
 #  include "vm/JSAtomUtils-inl.h"
+#  include "vm/JSObject-inl.h"
 #  include "wasm/WasmInstance-inl.h"
 
 using namespace js;
@@ -769,19 +774,17 @@ void wasm::PurgeComponentCanonicalTypes() {
   locked->canonicalTypes_.clearAndCompact();
 }
 
-mozilla::Maybe<FuncType> wasm::FlattenFuncType(
-    const ComponentFuncType& funcType, CanonMode mode, bool* memoryRequired,
-    bool* reallocRequired, bool* tooDeep) {
-  const uint32_t MaxFlatParams = 16;
-  const uint32_t MaxFlatResults = 1;
+mozilla::Maybe<FlattenedFuncType> wasm::FlattenFuncType(
+    const ComponentFuncType& funcType, CanonMode mode, bool* tooDeep) {
+  FlattenedFuncType flattened;
 
   ValTypeVector params;
   ValTypeVector results;
 
   bool paramsHaveStringsOrLists = false;
   bool resultsHaveStringsOrLists = false;
-  if (!FlattenTypes(funcType.paramTypes, &params, &paramsHaveStringsOrLists,
-                    tooDeep, /*depth=*/0)) {
+  if (!FlattenTypes(funcType.paramTypes, &params, &flattened.paramsToFlatParams,
+                    &paramsHaveStringsOrLists, tooDeep, /*depth=*/0)) {
     return mozilla::Nothing();
   }
   if (funcType.resultType.isSome()) {
@@ -795,17 +798,20 @@ mozilla::Maybe<FuncType> wasm::FlattenFuncType(
   // String or list results require memory on lift and realloc on lower.
   if ((mode == CanonMode::Lift && resultsHaveStringsOrLists) ||
       (mode == CanonMode::Lower && paramsHaveStringsOrLists)) {
-    *memoryRequired = true;
+    flattened.memoryRequired = true;
   }
   if ((mode == CanonMode::Lift && paramsHaveStringsOrLists) ||
       (mode == CanonMode::Lower && resultsHaveStringsOrLists)) {
-    *reallocRequired = true;
+    flattened.reallocRequired = true;
   }
 
   // Regardless of lifting or lowering, if there are too many flattened params,
   // values must be passed in memory. Replace the params with a single pointer
   // to memory.
   if (params.length() > MaxFlatParams) {
+    flattened.paramsInMemory = true;
+    flattened.paramsToFlatParams.clear();
+
     params.clear();
     if (!params.append(ValType::i32())) {
       return mozilla::Nothing();
@@ -815,9 +821,9 @@ mozilla::Maybe<FuncType> wasm::FlattenFuncType(
     // on lowered functions they are allocated by the module and read by the
     // host.
     if (mode == CanonMode::Lift) {
-      *reallocRequired = true;
+      flattened.reallocRequired = true;
     } else {
-      *memoryRequired = true;
+      flattened.memoryRequired = true;
     }
   }
 
@@ -830,6 +836,8 @@ mozilla::Maybe<FuncType> wasm::FlattenFuncType(
   // stack space for it, so instead the canonical ABI chooses to make the
   // results an out param.
   if (results.length() > MaxFlatResults) {
+    flattened.resultsInMemory = true;
+
     if (mode == CanonMode::Lift) {
       results.clear();
       if (!results.append(ValType::i32())) {
@@ -842,30 +850,54 @@ mozilla::Maybe<FuncType> wasm::FlattenFuncType(
       results.clear();
     }
 
-    *memoryRequired = true;
+    flattened.memoryRequired = true;
   }
 
   // If realloc is required, memory is always also required.
-  if (*reallocRequired) {
-    *memoryRequired = true;
+  if (flattened.reallocRequired) {
+    flattened.memoryRequired = true;
   }
 
-  return mozilla::Some(FuncType(std::move(params), std::move(results)));
+  // Construct the func type and canonicalize it.
+  flattened.coreFuncTypeDef = TypeContext::canonicalizeSingleType(
+      FuncType(std::move(params), std::move(results)));
+  if (!flattened.coreFuncTypeDef) {
+    return mozilla::Nothing();
+  }
+
+  return mozilla::Some(std::move(flattened));
 }
 
-bool wasm::FlattenTypes(const ComponentTypeVector& types, ValTypeVector* result,
+bool wasm::FlattenTypes(const ComponentTypeVector& types,
+                        ValTypeVector* results,
+                        ValTypeRangeVector* typesToResults,
                         bool* hasStringsOrLists, bool* tooDeep,
                         uint32_t depth) {
   // Pre-reserve at least enough space for a bunch of primitives. We still may
   // exceed the capacity reserved here but at least we can avoid a little bit of
   // allocation. (Appends after this point are not to be considered infallible.)
-  if (!result->reserve(types.length())) {
+  if (!results->reserve(types.length())) {
+    return false;
+  }
+
+  // We do reserve enough space for typesResultIndices for infallible appends.
+  if (typesToResults && !typesToResults->reserve(types.length())) {
     return false;
   }
 
   for (const ComponentType& t : types) {
-    if (!FlattenType(t, result, hasStringsOrLists, tooDeep, depth)) {
+    uint32_t resultStart = results->length();
+
+    // Flatten this type into result.
+    if (!FlattenType(t, results, hasStringsOrLists, tooDeep, depth)) {
       return false;
+    }
+
+    // Record for this type the range of results it was flattened to.
+    uint32_t resultEnd = results->length();
+    if (typesToResults) {
+      typesToResults->infallibleAppend(
+          ValTypeRange(resultStart, resultEnd - resultStart));
     }
   }
 
@@ -884,7 +916,7 @@ static ValType JoinVariantValType(ValType a, ValType b) {
   }
 }
 
-bool wasm::FlattenType(const ComponentType& type, ValTypeVector* result,
+bool wasm::FlattenType(const ComponentType& type, ValTypeVector* results,
                        bool* hasStringsOrLists, bool* tooDeep, uint32_t depth) {
   if (depth > MaxComponentFlatteningDepth) {
     *tooDeep = true;
@@ -906,23 +938,23 @@ bool wasm::FlattenType(const ComponentType& type, ValTypeVector* result,
     case ComponentTypeKind::Enum:
     case ComponentTypeKind::Own:
     case ComponentTypeKind::Borrow: {
-      if (!result->append(ValType::i32())) {
+      if (!results->append(ValType::i32())) {
         return false;
       }
     } break;
     case ComponentTypeKind::U64:
     case ComponentTypeKind::S64: {
-      if (!result->append(ValType::i64())) {
+      if (!results->append(ValType::i64())) {
         return false;
       }
     } break;
     case ComponentTypeKind::F32: {
-      if (!result->append(ValType::f32())) {
+      if (!results->append(ValType::f32())) {
         return false;
       }
     } break;
     case ComponentTypeKind::F64: {
-      if (!result->append(ValType::f64())) {
+      if (!results->append(ValType::f64())) {
         return false;
       }
     } break;
@@ -930,10 +962,10 @@ bool wasm::FlattenType(const ComponentType& type, ValTypeVector* result,
     // Strings are always two i32's
     case ComponentTypeKind::String: {
       *hasStringsOrLists = true;
-      if (!result->append(ValType::i32())) {
+      if (!results->append(ValType::i32())) {
         return false;
       }
-      if (!result->append(ValType::i32())) {
+      if (!results->append(ValType::i32())) {
         return false;
       }
     } break;
@@ -944,34 +976,34 @@ bool wasm::FlattenType(const ComponentType& type, ValTypeVector* result,
     case ComponentTypeKind::List: {
       *hasStringsOrLists = true;
       // This will have to change when support is added for fixed-length lists.
-      if (!result->append(ValType::i32())) {
+      if (!results->append(ValType::i32())) {
         return false;
       }
-      if (!result->append(ValType::i32())) {
+      if (!results->append(ValType::i32())) {
         return false;
       }
     } break;
     case ComponentTypeKind::Record: {
-      if (!FlattenRecord(type.asRecord(), result, hasStringsOrLists, tooDeep,
+      if (!FlattenRecord(type.asRecord(), results, hasStringsOrLists, tooDeep,
                          depth)) {
         return false;
       }
     } break;
     case ComponentTypeKind::Tuple: {
-      if (!FlattenTypes(type.asTuple(), result, hasStringsOrLists, tooDeep,
-                        depth)) {
+      if (!FlattenTypes(type.asTuple(), results, nullptr, hasStringsOrLists,
+                        tooDeep, depth)) {
         return false;
       }
     } break;
     case ComponentTypeKind::Variant: {
       // Flatten the discriminant
-      if (!result->append(ValType::i32())) {
+      if (!results->append(ValType::i32())) {
         return false;
       }
 
       // Flatten all the cases (overlapped, with joins)
       const ComponentVariantCaseVector& cases = type.asVariant();
-      size_t startIndex = result->length();
+      size_t startIndex = results->length();
       for (const ComponentVariantCase& case_ : cases) {
         if (!case_.type) {
           continue;
@@ -984,13 +1016,13 @@ bool wasm::FlattenType(const ComponentType& type, ValTypeVector* result,
         }
         for (size_t i = 0; i < caseFlattened.length(); i++) {
           size_t existingIndex = startIndex + i;
-          if (existingIndex < result->length()) {
+          if (existingIndex < results->length()) {
             // Join the new type with the existing one.
-            (*result)[existingIndex] =
-                JoinVariantValType((*result)[existingIndex], caseFlattened[i]);
+            (*results)[existingIndex] =
+                JoinVariantValType((*results)[existingIndex], caseFlattened[i]);
           } else {
             // Append the new type to the overall list.
-            if (!result->append(caseFlattened[i])) {
+            if (!results->append(caseFlattened[i])) {
               return false;
             }
           }
@@ -999,10 +1031,10 @@ bool wasm::FlattenType(const ComponentType& type, ValTypeVector* result,
     } break;
     case ComponentTypeKind::Option: {
       ComponentType inner = type.asOption();
-      if (!result->append(ValType::i32())) {
+      if (!results->append(ValType::i32())) {
         return false;
       }
-      if (!FlattenType(inner, result, hasStringsOrLists, tooDeep, depth)) {
+      if (!FlattenType(inner, results, hasStringsOrLists, tooDeep, depth)) {
         return false;
       }
     } break;
@@ -1012,14 +1044,14 @@ bool wasm::FlattenType(const ComponentType& type, ValTypeVector* result,
       // case may or may not have a type.
 
       // Discriminant
-      if (!result->append(ValType::i32())) {
+      if (!results->append(ValType::i32())) {
         return false;
       }
 
       // Payload(s)
-      size_t startIndex = result->length();
+      size_t startIndex = results->length();
       if (inner.type.isSome()) {
-        if (!FlattenType(*inner.type, result, hasStringsOrLists, tooDeep,
+        if (!FlattenType(*inner.type, results, hasStringsOrLists, tooDeep,
                          depth)) {
           return false;
         }
@@ -1032,11 +1064,11 @@ bool wasm::FlattenType(const ComponentType& type, ValTypeVector* result,
         }
         for (size_t i = 0; i < errorFlattened.length(); i++) {
           size_t existingIndex = startIndex + i;
-          if (existingIndex < result->length()) {
-            (*result)[existingIndex] =
-                JoinVariantValType((*result)[existingIndex], errorFlattened[i]);
+          if (existingIndex < results->length()) {
+            (*results)[existingIndex] = JoinVariantValType(
+                (*results)[existingIndex], errorFlattened[i]);
           } else {
-            if (!result->append(errorFlattened[i])) {
+            if (!results->append(errorFlattened[i])) {
               return false;
             }
           }
@@ -1052,10 +1084,10 @@ bool wasm::FlattenType(const ComponentType& type, ValTypeVector* result,
 }
 
 bool wasm::FlattenRecord(const ComponentRecordFieldVector& fields,
-                         ValTypeVector* result, bool* hasStringsOrLists,
+                         ValTypeVector* results, bool* hasStringsOrLists,
                          bool* tooDeep, uint32_t depth) {
   for (const ComponentRecordField& field : fields) {
-    if (!FlattenType(field.type, result, hasStringsOrLists, tooDeep, depth)) {
+    if (!FlattenType(field.type, results, hasStringsOrLists, tooDeep, depth)) {
       return false;
     }
   }
@@ -1237,12 +1269,35 @@ ComponentType Component::getType(uint32_t typeIndex) const {
   }
 }
 
+const ComponentLiftedFuncDesc* Component::getLiftedFunc(
+    uint32_t funcIndex) const {
+  // Iteratively look through 'export' to find the original function
+  // definition.
+  while (true) {
+    ComponentItem item = funcs_[funcIndex];
+    MOZ_ASSERT(item.sort() == ComponentSort::Func);
+    switch (item.kind()) {
+      case ComponentItem::ItemKind::Defined:
+        return &definedFuncs_[item.itemIndex()];
+      case ComponentItem::ItemKind::Export:
+        funcIndex = exports_[item.itemIndex()].item().index;
+        break;
+      case ComponentItem::ItemKind::Import:
+      case ComponentItem::ItemKind::Alias:
+        // TODO(wasm-cm): Nested components and re-exported imports.
+        return nullptr;
+      default:
+        MOZ_CRASH();
+    }
+  }
+}
+
 ComponentType Component::getTypeForFunc(uint32_t funcIndex) const {
   ComponentItem item = funcs_[funcIndex];
   MOZ_ASSERT(item.sort() == ComponentSort::Func);
   switch (item.kind()) {
     case ComponentItem::ItemKind::Defined:
-      return getType(definedFuncs_[item.itemIndex()].typeIndex());
+      return definedFuncs_[item.itemIndex()].funcTypeDef();
     case ComponentItem::ItemKind::Import:
       return imports_[item.itemIndex()].externDesc().asFunc();
     case ComponentItem::ItemKind::Export:
@@ -1413,9 +1468,10 @@ ComponentItem Component::resolveSortIndex(ComponentSortIndex sortIndex) const {
 }
 
 bool Component::instantiate(
-    JSContext* cx, HandleObject instanceProto,
+    JSContext* cx, HandleObject instanceProto, HandleObject importObj,
     MutableHandle<WasmComponentInstanceObject*> instance) const {
-  instance.set(WasmComponentInstanceObject::create(cx, instanceProto, this));
+  instance.set(
+      WasmComponentInstanceObject::create(cx, instanceProto, this, importObj));
   if (!instance) {
     return false;
   }
@@ -1426,7 +1482,7 @@ bool Component::instantiate(
 ComponentInstance::ComponentInstance(
     JSContext* cx, Handle<WasmComponentInstanceObject*> object,
     const SharedComponent component)
-    : realm_(cx->realm()), cx_(cx), component_(component) {}
+    : realm_(cx->realm()), cx_(cx), object_(object), component_(component) {}
 
 ComponentInstance::~ComponentInstance() = default;
 
@@ -1448,7 +1504,113 @@ void ComponentInstance::destroy(ComponentInstance* instance) {
 }
 
 void ComponentInstance::tracePrivate(JSTracer* trc) {
+  // This is only called from WasmComponentInstanceObject, so this edge is only
+  // traced to update it after a moving GC.
+  TraceEdge(trc, &object_, "wasm component instance object");
   coreInstanceExports_.trace(trc);
+}
+
+// The JS-API's "find an accessor".
+[[nodiscard]] static bool FindAccessor(JSContext* cx, HandleObject target,
+                                       HandleId key, bool getter,
+                                       MutableHandleValue result) {
+  RootedObject obj(cx, target);
+  Rooted<mozilla::Maybe<PropertyDescriptor>> desc(cx);
+  while (obj) {
+    if (!GetOwnPropertyDescriptor(cx, obj, key, &desc)) {
+      return false;
+    }
+    if (desc.isSome()) {
+      if (!desc->isAccessorDescriptor()) {
+        result.setUndefined();
+        return true;
+      }
+      if (JSObject* accessor = getter ? desc->getter() : desc->setter()) {
+        result.setObject(*accessor);
+      } else {
+        result.setUndefined();
+      }
+      return true;
+    }
+    if (!GetPrototype(cx, obj, &obj)) {
+      return false;
+    }
+  }
+  result.setUndefined();
+  return true;
+}
+
+// Whether reading the imports reads anything from the imports object.
+static bool NeedsImportsObject(const Component& component) {
+  for (const ComponentImport& imp : component.imports()) {
+    const ComponentExternDesc& desc = imp.externDesc();
+    if (desc.sort() != ComponentSort::Type || desc.asType().isAnyResource()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool ComponentInstance::readImports(JSContext* cx,
+                                    ComponentInstantiation& instantiation,
+                                    HandleObject importObj) {
+  if (!importObj && NeedsImportsObject(*component_)) {
+    JS_ReportErrorNumberUTF8(cx, GetErrorMessage, nullptr,
+                             JSMSG_WASM_BAD_IMPORT_ARG);
+    return false;
+  }
+
+  JS::RootedVector<JSObject*>& importValues = instantiation.importValues;
+  if (!importValues.resize(component_->imports().length())) {
+    ReportOutOfMemory(cx);
+    return false;
+  }
+
+  for (size_t i = 0; i < component_->imports().length(); i++) {
+    const ComponentImport& imp = component_->imports()[i];
+    const ComponentExternDesc& desc = imp.externDesc();
+    ComponentNameAttributes attrs = imp.name().attributes;
+
+    if (desc.sort() == ComponentSort::Type) {
+      if (!desc.asType().isAnyResource()) {
+        continue;
+      }
+      JS_ReportErrorASCII(cx, "resource type imports are not supported yet");
+      return false;
+    }
+
+    // Validation only allows importing types and functions.
+    MOZ_RELEASE_ASSERT(desc.sort() == ComponentSort::Func);
+    if (attrs.contains(ComponentNameAttribute::Constructor) ||
+        attrs.contains(ComponentNameAttribute::Method) ||
+        attrs.contains(ComponentNameAttribute::Static)) {
+      JS_ReportErrorASCII(cx,
+                          "resource function imports are not supported yet");
+      return false;
+    }
+
+    Rooted<JSAtom*> name(cx, ComponentJSName(cx, imp.name(), /*isType=*/false));
+    if (!name) {
+      return false;
+    }
+    RootedId nameId(cx, AtomToId(name));
+
+    RootedValue value(cx);
+    bool isGetter = attrs.contains(ComponentNameAttribute::Get);
+    if (isGetter || attrs.contains(ComponentNameAttribute::Set)) {
+      if (!FindAccessor(cx, importObj, nameId, isGetter, &value)) {
+        return false;
+      }
+    } else if (!GetProperty(cx, importObj, importObj, nameId, &value)) {
+      return false;
+    }
+
+    if (IsCallable(value)) {
+      importValues[i].set(&value.toObject());
+    }
+  }
+
+  return true;
 }
 
 // Gets a named property from a plain object. The actual GetProperty call is
@@ -1556,19 +1718,63 @@ void ComponentInstance::tracePrivate(JSTracer* trc) {
   return true;
 }
 
-bool ComponentInstance::getCoreItemJSValue(JSContext* cx,
-                                           ComponentSortIndex sortIndex,
-                                           MutableHandleValue val) const {
+bool ComponentInstance::getLoweredFunc(JSContext* cx,
+                                       ComponentInstantiation& instantiation,
+                                       uint32_t coreFuncIndex,
+                                       const ComponentLoweredFuncDesc& lowered,
+                                       MutableHandleValue val) {
+  // Only lower a function once.
+  JS::RootedVector<JSObject*>& loweredFuncs = instantiation.loweredFuncs;
+  if (loweredFuncs[coreFuncIndex]) {
+    val.setObject(*loweredFuncs[coreFuncIndex]);
+    return true;
+  }
+
+  const TypeDef& coreFuncType = component_->getTypeForCoreFunc(coreFuncIndex);
+  ComponentItem func = component_->funcs()[lowered.funcIndex];
+  if (func.kind() != ComponentItem::ItemKind::Import) {
+    // TODO(wasm-cm): Lowering a function lifted in this component needs an
+    // adapter between two core functions. For now, it just traps.
+    return GenerateDummyLoweredFunc(cx, &coreFuncType, val);
+  }
+
+  // The JS-API links a function that traps for an import that isn't callable.
+  RootedObject hostCallable(cx, instantiation.importValues[func.itemIndex()]);
+  if (!hostCallable) {
+    return GenerateDummyLoweredFunc(cx, &coreFuncType, val);
+  }
+
+  Rooted<WasmComponentInstanceObject*> instanceObj(cx, object());
+  RootedFunction result(cx);
+  if (!CreateLoweredFunction(
+          cx, instanceObj,
+          component_->getTypeForFunc(lowered.funcIndex).asFunc(), lowered,
+          hostCallable, &result)) {
+    return false;
+  }
+  loweredFuncs[coreFuncIndex].set(result);
+  val.setObject(*result);
+  return true;
+}
+
+bool ComponentInstance::getCoreItemJSValue(
+    JSContext* cx, ComponentInstantiation& instantiation,
+    ComponentSortIndex sortIndex, MutableHandleValue val) {
   ComponentItem item = component_->resolveSortIndex(sortIndex);
   switch (item.kind()) {
     case ComponentItem::ItemKind::Defined: {
       // The only core things that can be defined directly in a component,
       // rather than aliased from a core module, are core functions.
       MOZ_RELEASE_ASSERT(item.sort() == ComponentSort::CoreFunction);
+      const ComponentCoreFuncDesc& desc =
+          component_->definedCoreFunc(item.itemIndex());
+      if (desc.payload().is<ComponentLoweredFuncDesc>()) {
+        return getLoweredFunc(cx, instantiation, sortIndex.index,
+                              desc.payload().as<ComponentLoweredFuncDesc>(),
+                              val);
+      }
 
-      // TODO(wasm-cm): Right now we always synthesize a function with the
-      // correct signature that just traps. This will be fleshed out in the
-      // future.
+      // TODO(wasm-cm): Resource builtins just trap for now.
       return GenerateDummyLoweredFunc(
           cx, &component_->getTypeForCoreFunc(sortIndex.index), val);
     }
@@ -1623,8 +1829,9 @@ bool ComponentInstance::instantiateCoreModule(
 }
 
 bool ComponentInstance::instantiateInlineExports(
-    JSContext* cx, const ComponentInlineExports& inlineExports,
-    MutableHandleObject exportsObj) const {
+    JSContext* cx, ComponentInstantiation& instantiation,
+    const ComponentInlineExports& inlineExports,
+    MutableHandleObject exportsObj) {
   // Matches the shape of a core instance's exports object.
   exportsObj.set(NewPlainObjectWithProto(cx, nullptr));
   if (!exportsObj) {
@@ -1637,7 +1844,7 @@ bool ComponentInstance::instantiateInlineExports(
     }
     RootedId id(cx, AtomToId(atom));
     RootedValue val(cx);
-    if (!getCoreItemJSValue(cx, iter.get().value(), &val) ||
+    if (!getCoreItemJSValue(cx, instantiation, iter.get().value(), &val) ||
         !JS_DefinePropertyById(
             cx, exportsObj, id, val,
             JSPROP_ENUMERATE | JSPROP_READONLY | JSPROP_PERMANENT)) {
@@ -1647,7 +1854,14 @@ bool ComponentInstance::instantiateInlineExports(
   return PreventExtensions(cx, exportsObj);
 }
 
-bool ComponentInstance::init(JSContext* cx, MutableHandleObject exportsObj) {
+bool ComponentInstance::init(JSContext* cx, HandleObject importObj,
+                             MutableHandleObject exportsObj) {
+  ComponentInstantiation instantiation(cx);
+
+  if (!readImports(cx, instantiation, importObj)) {
+    return false;
+  }
+
   // TODO(wasm-cm): Support guest resources.
   for (const ComponentExport& exp : component_->exports()) {
     if (exp.externDesc().sort() == ComponentSort::Type &&
@@ -1656,6 +1870,11 @@ bool ComponentInstance::init(JSContext* cx, MutableHandleObject exportsObj) {
                                 JSMSG_WASM_COMPONENT_RESOURCE_EXPORT);
       return false;
     }
+  }
+
+  if (!instantiation.loweredFuncs.resize(component_->coreFuncs().length())) {
+    ReportOutOfMemory(cx);
+    return false;
   }
 
   // We have to instantiate all core instances regardless of whether they are
@@ -1671,7 +1890,8 @@ bool ComponentInstance::init(JSContext* cx, MutableHandleObject exportsObj) {
           return instantiateCoreModule(cx, desc, &exportsObj);
         },
         [&](const ComponentInlineExports& inlineExports) {
-          return instantiateInlineExports(cx, inlineExports, &exportsObj);
+          return instantiateInlineExports(cx, instantiation, inlineExports,
+                                          &exportsObj);
         });
     if (!ok) {
       return false;
@@ -1682,11 +1902,35 @@ bool ComponentInstance::init(JSContext* cx, MutableHandleObject exportsObj) {
     }
   }
 
-  return createExportsObject(cx, exportsObj);
+  return createExportsObject(cx, instantiation, exportsObj);
+}
+
+bool ComponentInstance::createLiftedFunction(
+    JSContext* cx, ComponentInstantiation& instantiation, uint32_t funcIndex,
+    Handle<JSAtom*> name, MutableHandleFunction result) {
+  const ComponentLiftedFuncDesc* lifted = component_->getLiftedFunc(funcIndex);
+  if (!lifted) {
+    JS_ReportErrorASCII(cx,
+                        "exporting imported functions is not supported yet");
+    return false;
+  }
+
+  RootedValue callee(cx);
+  if (!getCoreItemJSValue(cx, instantiation,
+                          ComponentSortIndex(ComponentSort::CoreFunction,
+                                             lifted->coreFuncIndex()),
+                          &callee)) {
+    return false;
+  }
+  RootedFunction calleeFunc(cx, &callee.toObject().as<JSFunction>());
+  Rooted<WasmComponentInstanceObject*> instanceObj(cx, object());
+  return CreateLiftedFunction(cx, instanceObj, *lifted, calleeFunc, name,
+                              result);
 }
 
 bool ComponentInstance::createExportsObject(
-    JSContext* cx, MutableHandleObject exportsObj) const {
+    JSContext* cx, ComponentInstantiation& instantiation,
+    MutableHandleObject exportsObj) {
   using Attr = ComponentNameAttribute;
 
   exportsObj.set(NewPlainObjectWithProto(cx, nullptr));
@@ -1706,8 +1950,15 @@ bool ComponentInstance::createExportsObject(
       return false;
     }
 
+    ComponentSort sort = exp.externDesc().sort();
+    Rooted<JSAtom*> key(
+        cx, ComponentJSName(cx, exp.name(), sort == ComponentSort::Type));
+    if (!key) {
+      return false;
+    }
+
     RootedValue value(cx);
-    switch (exp.externDesc().sort()) {
+    switch (sort) {
       case ComponentSort::CoreModule: {
         RootedObject proto(
             cx, GlobalObject::getOrCreatePrototype(cx, JSProto_WasmModule));
@@ -1725,17 +1976,18 @@ bool ComponentInstance::createExportsObject(
       case ComponentSort::Type:
         MOZ_ASSERT(!exp.externDesc().asType().isAnyResource());
         continue;
-      case ComponentSort::Func:
-        // TODO(wasm-cm): Lift the function.
-        continue;
+      case ComponentSort::Func: {
+        RootedFunction func(cx);
+        if (!createLiftedFunction(cx, instantiation, exp.item().index, key,
+                                  &func)) {
+          return false;
+        }
+        value.setObject(*func);
+      } break;
       default:
         MOZ_CRASH("unexpected export sort");
     }
 
-    JSAtom* key = ComponentJSName(cx, exp.name(), /*isType=*/false);
-    if (!key) {
-      return false;
-    }
     RootedId keyId(cx, AtomToId(key));
     if (!DefineDataProperty(cx, exportsObj, keyId, value, JSPROP_ENUMERATE)) {
       return false;

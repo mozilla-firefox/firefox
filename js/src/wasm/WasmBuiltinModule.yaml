@@ -498,3 +498,179 @@
   uses_memory: false
 
 #endif // ENABLE_WASM_JSPI
+
+#if defined(ENABLE_WASM_COMPONENTS)
+# Builtins for component adapters. See [SMDOC] Component adapters, and
+# WasmComponentBuiltins.h, which has the same sections.
+
+# Scalars.
+- op: ComponentJSValueToInt32
+  symbolic_address:
+    name: ComponentJSValueToInt32
+    type: Args_Int32_GeneralGeneral
+    needs_thunk: true
+  entry: ComponentJSValueToInt32
+  export: componentJSValueToInt32
+  params:
+    - 'externref'
+  result: 'i32'
+  fail_mode: FailOnInstanceFlag
+  uses_memory: false
+
+- op: ComponentJSValueToInt64
+  symbolic_address:
+    name: ComponentJSValueToInt64
+    type: Args_Int64_GeneralGeneral
+    needs_thunk: true
+  entry: ComponentJSValueToInt64
+  export: componentJSValueToInt64
+  params:
+    - 'externref'
+  result: 'i64'
+  fail_mode: FailOnInstanceFlag
+  uses_memory: false
+
+- op: ComponentJSValueToFloat
+  symbolic_address:
+    name: ComponentJSValueToFloat
+    type: Args_Double_IntInt
+    needs_thunk: true
+  entry: ComponentJSValueToFloat
+  export: componentJSValueToFloat
+  params:
+    - 'externref'
+  result: 'f64'
+  fail_mode: FailOnInstanceFlag
+  uses_memory: false
+
+- op: ComponentJSValueToBool
+  symbolic_address:
+    name: ComponentJSValueToBool
+    type: Args_Int32_GeneralGeneral
+    needs_thunk: true
+  entry: ComponentJSValueToBool
+  export: componentJSValueToBool
+  params:
+    - 'externref'
+  result: 'i32'
+  fail_mode: Infallible
+  uses_memory: false
+
+- op: ComponentJSValueToChar
+  symbolic_address:
+    name: ComponentJSValueToChar
+    type: Args_Int32_GeneralGeneral
+    needs_thunk: true
+  entry: ComponentJSValueToChar
+  export: componentJSValueToChar
+  params:
+    - 'externref'
+  result: 'i32'
+  fail_mode: FailOnNegI32
+  uses_memory: false
+
+- op: ComponentBoolToJSValue
+  symbolic_address:
+    name: ComponentBoolToJSValue
+    type: Args_General_GeneralInt32
+    needs_thunk: true
+  entry: ComponentBoolToJSValue
+  export: componentBoolToJSValue
+  params:
+    - 'i32'
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
+
+- op: ComponentS64ToJSValue
+  symbolic_address:
+    name: ComponentS64ToJSValue
+    type: Args_General_GeneralInt64
+    needs_thunk: true
+  entry: ComponentS64ToJSValue
+  export: componentS64ToJSValue
+  params:
+    - 'i64'
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
+
+- op: ComponentU64ToJSValue
+  symbolic_address:
+    name: ComponentU64ToJSValue
+    type: Args_General_GeneralInt64
+    needs_thunk: true
+  entry: ComponentU64ToJSValue
+  export: componentU64ToJSValue
+  params:
+    - 'i64'
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
+
+- op: ComponentFloatToJSValue
+  symbolic_address:
+    name: ComponentFloatToJSValue
+    type: Args_Int_IntDouble
+    needs_thunk: true
+  entry: ComponentFloatToJSValue
+  export: componentFloatToJSValue
+  params:
+    - 'f64'
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
+
+- op: ComponentCharToJSValue
+  symbolic_address:
+    name: ComponentCharToJSValue
+    type: Args_General_GeneralInt32
+    needs_thunk: true
+  entry: ComponentCharToJSValue
+  export: componentCharToJSValue
+  params:
+    - 'i32'
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
+
+- op: ComponentS32ToJSValue
+  symbolic_address:
+    name: ComponentS32ToJSValue
+    type: Args_General_GeneralInt32
+    needs_thunk: true
+  entry: ComponentS32ToJSValue
+  export: componentS32ToJSValue
+  params:
+    - 'i32'
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
+
+- op: ComponentU32ToJSValue
+  symbolic_address:
+    name: ComponentU32ToJSValue
+    type: Args_General_GeneralInt32
+    needs_thunk: true
+  entry: ComponentU32ToJSValue
+  export: componentU32ToJSValue
+  params:
+    - 'i32'
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
+
+# Traps.
+- op: ComponentTrap
+  symbolic_address:
+    name: ComponentTrap
+    type: Args_Int32_GeneralInt32
+    needs_thunk: true
+  entry: ComponentTrap
+  export: componentTrap
+  params:
+    - 'i32'
+  fail_mode: FailOnNegI32
+  uses_memory: false
+
+#endif // ENABLE_WASM_COMPONENTS
