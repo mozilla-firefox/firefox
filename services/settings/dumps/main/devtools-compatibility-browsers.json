@@ -1,6 +1,42 @@
 {
   "data": [
     {
+      "browserid": "opera",
+      "id": "f2d239fa-22ac-42d1-8eaf-925404302863",
+      "last_modified": 1796369016869,
+      "name": "Opera",
+      "schema": 1796342703317,
+      "status": "nightly",
+      "version": "143"
+    },
+    {
+      "browserid": "oculus",
+      "id": "b715eaac-17bd-4ed3-9ce1-24ba4568bbbf",
+      "last_modified": 1796369016863,
+      "name": "Quest Browser",
+      "schema": 1796145745833,
+      "status": "current",
+      "version": "157.0"
+    },
+    {
+      "browserid": "opera",
+      "id": "a4605320-867c-4aef-a1f1-6d1773ca564b",
+      "last_modified": 1796369016850,
+      "name": "Opera",
+      "schema": 1796342703244,
+      "status": "beta",
+      "version": "142"
+    },
+    {
+      "browserid": "opera",
+      "id": "17ca79ab-f1b8-41de-a234-eba8fbbda2e4",
+      "last_modified": 1796369016845,
+      "name": "Opera",
+      "schema": 1796342703166,
+      "status": "current",
+      "version": "141"
+    },
+    {
       "browserid": "firefox_android",
       "id": "1f98b4e4-28e5-4621-a3dd-861ecaa30a72",
       "last_modified": 1795756925497,
@@ -253,15 +289,6 @@
       "version": "27.3"
     },
     {
-      "browserid": "opera",
-      "id": "a4605320-867c-4aef-a1f1-6d1773ca564b",
-      "last_modified": 1795007521032,
-      "name": "Opera",
-      "schema": 1794528305911,
-      "status": "nightly",
-      "version": "142"
-    },
-    {
       "browserid": "webview_ios",
       "id": "0ad1cde4-1e9b-4e03-a81a-31f6d589d9f0",
       "last_modified": 1795007521021,
@@ -278,24 +305,6 @@
       "schema": 1794528306015,
       "status": "beta",
       "version": "27.3"
-    },
-    {
-      "browserid": "opera",
-      "id": "17ca79ab-f1b8-41de-a234-eba8fbbda2e4",
-      "last_modified": 1795007520917,
-      "name": "Opera",
-      "schema": 1794528305858,
-      "status": "beta",
-      "version": "141"
-    },
-    {
-      "browserid": "opera",
-      "id": "40ad919a-f636-4d8c-9acd-1c9123762d84",
-      "last_modified": 1795007520898,
-      "name": "Opera",
-      "schema": 1794528305805,
-      "status": "current",
-      "version": "140"
     },
     {
       "browserid": "safari_ios",
@@ -361,15 +370,6 @@
       "version": "2.9"
     },
     {
-      "browserid": "oculus",
-      "id": "77a75ca3-9282-4e9d-8789-bb7d771ea350",
-      "last_modified": 1773641281295,
-      "name": "Quest Browser",
-      "schema": 1773446703816,
-      "status": "current",
-      "version": "42.0"
-    },
-    {
       "browserid": "nodejs",
       "id": "5ba3aee3-2875-4a2c-938c-0f1f43e28488",
       "last_modified": 1735832995466,
@@ -379,5 +379,5 @@
       "version": "22.3.0"
     }
   ],
-  "timestamp": 1795756925497
+  "timestamp": 1796369016869
 }
