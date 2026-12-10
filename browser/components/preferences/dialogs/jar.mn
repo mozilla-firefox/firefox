@@ -5,8 +5,6 @@
 browser.jar:
    content/browser/preferences/dialogs/applicationManager.xhtml
    content/browser/preferences/dialogs/applicationManager.js
-   content/browser/preferences/dialogs/browserLanguages.xhtml
-   content/browser/preferences/dialogs/browserLanguages.js
    content/browser/preferences/dialogs/colors.css
    content/browser/preferences/dialogs/colors.xhtml
    content/browser/preferences/dialogs/colors.js
@@ -16,8 +14,6 @@ browser.jar:
    content/browser/preferences/dialogs/dohExceptions.js
    content/browser/preferences/dialogs/fonts.xhtml
    content/browser/preferences/dialogs/fonts.js
-   content/browser/preferences/dialogs/languages.xhtml
-   content/browser/preferences/dialogs/languages.js
    content/browser/preferences/dialogs/permissionContainers.js
    content/browser/preferences/dialogs/permissions.xhtml
    content/browser/preferences/dialogs/sitePermissions.xhtml
@@ -36,7 +32,6 @@ browser.jar:
    content/browser/preferences/dialogs/siteDataRemoveSelected.js
    content/browser/preferences/dialogs/syncChooseWhatToSync.xhtml
    content/browser/preferences/dialogs/syncChooseWhatToSync.js
-   content/browser/preferences/dialogs/translations.xhtml
    content/browser/preferences/dialogs/vpnSiteRule.xhtml
    content/browser/preferences/dialogs/vpnSiteRule.js
    content/browser/preferences/dialogs/vpnSiteRule.css
