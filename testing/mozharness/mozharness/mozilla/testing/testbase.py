@@ -809,13 +809,14 @@ Did you run with --create-virtualenv? Is mozinstall in virtualenv_modules?"""
                 "Running pre test command %(name)s with '%(cmd)s'"
                 % {"name": name, "cmd": " ".join(cmd)}
             )
-            self.run_command(
-                cmd,
-                cwd=dirs["abs_work_dir"],
-                error_list=BaseErrorList,
-                halt_on_failure=suite["halt_on_failure"],
-                fatal_exit_code=suite.get("fatal_exit_code", 3),
-            )
+            with resource_marker("pre test command", name):
+                self.run_command(
+                    cmd,
+                    cwd=dirs["abs_work_dir"],
+                    error_list=BaseErrorList,
+                    halt_on_failure=suite["halt_on_failure"],
+                    fatal_exit_code=suite.get("fatal_exit_code", 3),
+                )
 
     def preflight_run_tests(self):
         """preflight commands for all tests"""
