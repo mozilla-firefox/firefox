@@ -89,86 +89,7 @@ from .data import (
 )
 from .jar_manifest import jar_manifest_defines, parse_jar_manifest
 from .l10n_manifest import emit_l10n_manifest_contexts
-from .reader import ProcessedContext, SandboxValidationError
-
-
-def _check_unique_binary(binaries, context, program, kind):
-    if program in binaries:
-        if kind in ("SIMPLE_PROGRAMS", "CPP_UNIT_TESTS", "HOST_SIMPLE_PROGRAMS"):
-            message = 'Cannot use "%s" in %s, because it is already used in %s'
-        else:
-            message = 'Cannot use "%s" as %s name, because it is already used in %s'
-        raise SandboxValidationError(
-            message % (program, kind, binaries[program].relsrcdir), context
-        )
-
-
-class _FileExistenceCache:
-    """Answers os.path.exists for many files with one listing of each of
-    their directories, rather than one stat call each."""
-
-    def __init__(self):
-        self._listings = {}
-
-    def exists(self, path):
-        dirname, name = os.path.split(path)
-        listing = self._listings.get(dirname)
-        if listing is None:
-            try:
-                with os.scandir(dirname) as entries:
-                    listing = {e.name: e.is_symlink() for e in entries}
-            except OSError:
-                listing = {}
-            self._listings[dirname] = listing
-        if listing.get(name) is False:
-            return True
-        # The target of a symbolic link may not exist, and the name may be
-        # listed with another case on case insensitive file systems.
-        return os.path.exists(path)
-
-
-class _SharedStateUpdate:
-    """A change to the state TreeMetadataEmitter keeps across contexts.
-
-    emit_from_context doesn't touch that state: it yields instances of this
-    class, which emit() applies in order, so that what emit_from_context
-    returns for a context doesn't depend on the contexts processed before it.
-    """
-
-    __slots__ = ("method", "args")
-
-    def __init__(self, method, *args):
-        self.method = method
-        self.args = args
-
-
-class _WorkerError:
-    """What ContextEmitter returns when emit_from_context raises."""
-
-    __slots__ = ("traceback",)
-
-    def __init__(self, traceback):
-        self.traceback = traceback
-
-
-class ContextEmitter:
-    """Calls TreeMetadataEmitter.emit_from_context in the worker processes of
-    BuildReader.read_topsrcdir, for TreeMetadataEmitter.emit to use the
-    result: the emitted objects and the time it took."""
-
-    def __init__(self, config):
-        self._config = config
-        self._emitter = None
-
-    def __call__(self, context):
-        if self._emitter is None:
-            self._emitter = TreeMetadataEmitter(self._config)
-        start = time.monotonic()
-        try:
-            objs = list(self._emitter.emit_from_context(context))
-        except Exception:
-            return _WorkerError(traceback.format_exc())
-        return objs, time.monotonic() - start
+from .reader import SandboxValidationError
 
 
 class TreeMetadataEmitter(LoggingMixin):
@@ -190,14 +111,17 @@ class TreeMetadataEmitter(LoggingMixin):
 
         self._libs = defaultdict(list)
         self._binaries = dict()
+        self._compile_dirs = set()
+        self._host_compile_dirs = set()
+        self._wasm_compile_dirs = set()
+        self._asm_compile_dirs = set()
         self._compile_flags = dict()
         self._compile_as_flags = dict()
         self._linkage = []
         self._static_linking_shared = set()
+        self._crate_verified_local = set()
+        self._crate_directories = dict()
         self._idls = defaultdict(set)
-        # The relsrcdir of the context whose test manifests install each
-        # support file, by the key SupportFilesConverter memoizes it with.
-        self._support_files = {}
 
         # Keep track of external paths (third party build systems), starting
         # from what we run a subconfigure in. We'll eliminate some directories
@@ -209,32 +133,22 @@ class TreeMetadataEmitter(LoggingMixin):
         self._external_paths = set(mozpath.normsep(d) for d in paths)
 
         self._emitter_time = 0.0
-        self._worker_emitter_time = 0.0
         self._object_count = 0
-        self._file_existence = _FileExistenceCache()
+        self._test_files_converter = SupportFilesConverter()
 
     def summary(self):
-        summary = ExecutionSummary(
+        return ExecutionSummary(
             "Processed into {object_count:d} build config descriptors in "
             "{execution_time:.2f}s",
             execution_time=self._emitter_time,
             object_count=self._object_count,
         )
-        if self._worker_emitter_time:
-            summary.extend(
-                ", and {worker_time:.2f}s in worker processes",
-                worker_time=self._worker_emitter_time,
-            )
-        return summary
 
     def emit(self, output, emitfn=None):
         """Convert the BuildReader output into data structures.
 
         The return value from BuildReader.read_topsrcdir() (a generator) is
         typically fed into this function.
-
-        emitfn is not called for the ProcessedContext instances in output,
-        whose objects were already emitted.
         """
         contexts = {}
         emitfn = emitfn or self.emit_from_context
@@ -244,40 +158,26 @@ class TreeMetadataEmitter(LoggingMixin):
                 self._object_count += 1
                 yield o
 
-        for item in output:
+        for out in output:
             # Nothing in sub-contexts is currently of interest to us. Filter
             # them all out.
-            if isinstance(item, SubContext):
+            if isinstance(out, SubContext):
                 continue
 
-            if isinstance(item, ProcessedContext):
-                out, objs = item.context, item.result
-            elif isinstance(item, Context):
-                out, objs = item, None
+            if isinstance(out, Context):
+                # Keep all contexts around, we will need them later.
+                contexts[os.path.normcase(out.objdir)] = out
+
+                start = time.monotonic()
+                # We need to expand the generator for the timings to work.
+                objs = list(emitfn(out))
+                self._emitter_time += time.monotonic() - start
+
+                for o in emit_objs(objs):
+                    yield o
+
             else:
-                raise Exception(f"Unhandled output type: {type(item)}")
-
-            # Keep all contexts around, we will need them later.
-            contexts[os.path.normcase(out.objdir)] = out
-
-            start = time.monotonic()
-            if isinstance(objs, tuple):
-                objs, worker_time = objs
-                self._worker_emitter_time += worker_time
-            elif isinstance(objs, _WorkerError):
-                # Raise the error from here, as when not using workers.
-                list(self.emit_from_context(out))
-                raise Exception(
-                    f"Processing {out.main_path} failed in a worker process, but not "
-                    f"in the main process:\n{objs.traceback}"
-                )
-            objs = self._apply_shared_state_updates(
-                emitfn(out) if objs is None else objs
-            )
-            self._emitter_time += time.monotonic() - start
-
-            for o in emit_objs(objs):
-                yield o
+                raise Exception("Unhandled output type: %s" % type(out))
 
         # Don't emit Linkable objects when COMPILE_ENVIRONMENT is not set
         if self.config.substs.get("COMPILE_ENVIRONMENT"):
@@ -297,88 +197,6 @@ class TreeMetadataEmitter(LoggingMixin):
 
         for o in emit_objs(objs):
             yield o
-
-    def _apply_shared_state_updates(self, objs):
-        """Applies the _SharedStateUpdate instances among the given objects,
-        and returns the list of the other objects."""
-        result = []
-        for o in objs:
-            if isinstance(o, _SharedStateUpdate):
-                o.method(self, *o.args)
-            else:
-                result.append(o)
-        return result
-
-    def _add_binary(self, context, program, obj, variable, kind):
-        _check_unique_binary(self._binaries, context, program, kind)
-        self._binaries[program] = obj
-        self._linkage.append((context, obj, variable))
-
-    def _add_library(self, context, name, lib, variable):
-        self._libs[name].append(lib)
-        if variable:
-            self._linkage.append((context, lib, variable))
-
-    def _add_linkage(self, context, obj, variable):
-        self._linkage.append((context, obj, variable))
-
-    def _add_compile_flags(self, objdir, flags, as_flags):
-        if flags is not None:
-            self._compile_flags[objdir] = flags
-        if as_flags is not None:
-            self._compile_as_flags[objdir] = as_flags
-
-    def _add_idls(self, context):
-        idl_vars = (
-            "GENERATED_EVENTS_WEBIDL_FILES",
-            "GENERATED_WEBIDL_FILES",
-            "PREPROCESSED_TEST_WEBIDL_FILES",
-            "PREPROCESSED_WEBIDL_FILES",
-            "TEST_WEBIDL_FILES",
-            "WEBIDL_FILES",
-            "IPDL_SOURCES",
-            "PREPROCESSED_IPDL_SOURCES",
-            "XPCOM_MANIFESTS",
-        )
-        for context_var in idl_vars:
-            for name in context.get(context_var, []):
-                self._idls[context_var].add(mozpath.join(context.srcdir, name))
-        # WEBIDL_EXAMPLE_INTERFACES do not correspond to files.
-        for name in context.get("WEBIDL_EXAMPLE_INTERFACES", []):
-            self._idls["WEBIDL_EXAMPLE_INTERFACES"].add(name)
-
-    def _remove_external_path(self, relobjdir):
-        self._external_paths.discard(relobjdir)
-
-    def _check_program_file(self, context, var, f, basename, localized):
-        """Checks that an objdir file listed in `var` that isn't generated in
-        its own directory is a program defined so far."""
-        bin_suffix = self.config.substs.get("BIN_SUFFIX", "")
-        if not any(basename == k + bin_suffix for k in self._binaries):
-            raise SandboxValidationError(
-                f"Objdir file listed in {var} not in GENERATED_FILES: {f}",
-                context,
-            )
-        if localized:
-            raise SandboxValidationError(
-                f"Objdir file listed in {var} not in LOCALIZED_GENERATED_FILES: {f}",
-                context,
-            )
-
-    def _add_support_files(self, context, keys):
-        relsrcdir = context.relsrcdir
-        for key in keys:
-            other_relsrcdir = self._support_files.setdefault(key, relsrcdir)
-            if other_relsrcdir != relsrcdir:
-                field, pattern, out_dir = key
-                other_mozbuild = mozpath.join(other_relsrcdir, "moz.build")
-                mozbuild = mozpath.join(relsrcdir, "moz.build")
-                raise SandboxValidationError(
-                    f"{pattern} in {field} is installed to {out_dir} by test manifests "
-                    f"of both {other_mozbuild} and {mozbuild}, list them in the same "
-                    "moz.build file.",
-                    context,
-                )
 
     def _emit_libs_derived(self, contexts):
         # First aggregate idl sources.
@@ -893,12 +711,7 @@ class TreeMetadataEmitter(LoggingMixin):
             **static_args,
         )
 
-    def _handle_linkables(
-        self, context, passthru, generated_files, binaries, compile_kinds
-    ):
-        """Yields the objects for the linkables of the context, and
-        _SharedStateUpdate instances. Adds the programs to `binaries`, by name,
-        and the kinds of compilation the context needs to `compile_kinds`."""
+    def _handle_linkables(self, context, passthru, generated_files):
         linkables = []
         host_linkables = []
         wasm_linkables = []
@@ -910,31 +723,25 @@ class TreeMetadataEmitter(LoggingMixin):
                 linkables.append(prog)
 
         def check_unique_binary(program, kind):
-            _check_unique_binary(binaries, context, program, kind)
-
-        def add_binary(program, obj, variable, kind):
-            binaries[program] = obj
-            return _SharedStateUpdate(
-                TreeMetadataEmitter._add_binary,
-                context,
-                program,
-                obj,
-                variable,
-                kind,
-            )
+            if program in self._binaries:
+                raise SandboxValidationError(
+                    'Cannot use "%s" as %s name, '
+                    "because it is already used in %s"
+                    % (program, kind, self._binaries[program].relsrcdir),
+                    context,
+                )
 
         for kind, cls in [("PROGRAM", Program), ("HOST_PROGRAM", HostProgram)]:
             program = context.get(kind)
             if program:
                 check_unique_binary(program, kind)
-                obj = cls(context, program)
-                yield add_binary(
-                    program,
-                    obj,
+                self._binaries[program] = cls(context, program)
+                self._linkage.append((
+                    context,
+                    self._binaries[program],
                     kind.replace("PROGRAM", "USE_LIBS"),
-                    kind,
-                )
-                add_program(obj, kind)
+                ))
+                add_program(self._binaries[program], kind)
 
         all_rust_programs = []
         for kind, cls in [
@@ -974,14 +781,15 @@ class TreeMetadataEmitter(LoggingMixin):
                             f"features for {program} should not contain duplicates: {features}",
                             context,
                         )
-                    obj = cls(context, program, cargo_file, features)
-                    yield add_binary(
-                        program,
-                        obj,
-                        kind.replace("RUST_PROGRAMS", "USE_LIBS"),
-                        kind,
+                    self._binaries[program] = cls(
+                        context, program, cargo_file, features
                     )
-                    add_program(obj, kind)
+                    self._linkage.append((
+                        context,
+                        self._binaries[program],
+                        kind.replace("RUST_PROGRAMS", "USE_LIBS"),
+                    ))
+                    add_program(self._binaries[program], kind)
 
         for kind, cls in [
             ("SIMPLE_PROGRAMS", SimpleProgram),
@@ -989,15 +797,22 @@ class TreeMetadataEmitter(LoggingMixin):
             ("HOST_SIMPLE_PROGRAMS", HostSimpleProgram),
         ]:
             for program in context[kind]:
-                check_unique_binary(program, kind)
-                obj = cls(context, program, is_unit_test=kind == "CPP_UNIT_TESTS")
-                yield add_binary(
-                    program,
-                    obj,
-                    ("HOST_USE_LIBS" if kind == "HOST_SIMPLE_PROGRAMS" else "USE_LIBS"),
-                    kind,
+                if program in self._binaries:
+                    raise SandboxValidationError(
+                        'Cannot use "%s" in %s, '
+                        "because it is already used in %s"
+                        % (program, kind, self._binaries[program].relsrcdir),
+                        context,
+                    )
+                self._binaries[program] = cls(
+                    context, program, is_unit_test=kind == "CPP_UNIT_TESTS"
                 )
-                add_program(obj, kind)
+                self._linkage.append((
+                    context,
+                    self._binaries[program],
+                    ("HOST_USE_LIBS" if kind == "HOST_SIMPLE_PROGRAMS" else "USE_LIBS"),
+                ))
+                add_program(self._binaries[program], kind)
 
         host_libname = context.get("HOST_LIBRARY_NAME")
         libname = context.get("LIBRARY_NAME")
@@ -1016,13 +831,8 @@ class TreeMetadataEmitter(LoggingMixin):
                 lib = HostSharedLibrary(context, host_libname)
             else:
                 lib = HostLibrary(context, host_libname)
-            yield _SharedStateUpdate(
-                TreeMetadataEmitter._add_library,
-                context,
-                host_libname,
-                lib,
-                "HOST_USE_LIBS",
-            )
+            self._libs[host_libname].append(lib)
+            self._linkage.append((context, lib, "HOST_USE_LIBS"))
             host_linkables.append(lib)
 
         final_lib = context.get("FINAL_LIBRARY")
@@ -1182,13 +992,8 @@ class TreeMetadataEmitter(LoggingMixin):
 
             if shared_lib:
                 lib = SharedLibrary(context, libname, **shared_args)
-                yield _SharedStateUpdate(
-                    TreeMetadataEmitter._add_library,
-                    context,
-                    libname,
-                    lib,
-                    "USE_LIBS",
-                )
+                self._libs[libname].append(lib)
+                self._linkage.append((context, lib, "USE_LIBS"))
                 linkables.append(lib)
                 if not lib.installed:
                     generated_files.add(lib.lib_name)
@@ -1232,13 +1037,8 @@ class TreeMetadataEmitter(LoggingMixin):
                     )
                 else:
                     lib = StaticLibrary(context, libname, **static_args)
-                yield _SharedStateUpdate(
-                    TreeMetadataEmitter._add_library,
-                    context,
-                    libname,
-                    lib,
-                    "USE_LIBS",
-                )
+                self._libs[libname].append(lib)
+                self._linkage.append((context, lib, "USE_LIBS"))
                 linkables.append(lib)
 
             if lib_defines:
@@ -1275,11 +1075,9 @@ class TreeMetadataEmitter(LoggingMixin):
                     context,
                 )
             lib = SandboxedWasmLibrary(context, wasm_lib)
-            yield _SharedStateUpdate(
-                TreeMetadataEmitter._add_library, context, libname, lib, None
-            )
+            self._libs[libname].append(lib)
             wasm_linkables.append(lib)
-            compile_kinds.add("wasm")
+            self._wasm_compile_dirs.add(context.objdir)
 
         seen = {}
         for symbol in ("SOURCES", "UNIFIED_SOURCES"):
@@ -1336,12 +1134,12 @@ class TreeMetadataEmitter(LoggingMixin):
 
         # TODO: objdirs with only host things in them shouldn't need target
         # flags.
-        compile_kinds.add("target")
+        self._compile_dirs.add(context.objdir)
 
         if host_linkables or any(
             isinstance(l, (RustLibrary, RustProgram)) for l in linkables
         ):
-            compile_kinds.add("host")
+            self._host_compile_dirs.add(context.objdir)
 
         sources = defaultdict(list)
         gen_sources = defaultdict(list)
@@ -1375,9 +1173,7 @@ class TreeMetadataEmitter(LoggingMixin):
                     if context_flags:
                         all_flags[full_path] = (f, context_flags)
 
-                if isinstance(f, SourcePath) and not self._file_existence.exists(
-                    full_path
-                ):
+                if isinstance(f, SourcePath) and not os.path.exists(full_path):
                     raise SandboxValidationError(
                         "File listed in %s does not exist: '%s'" % (symbol, full_path),
                         context,
@@ -1482,7 +1278,7 @@ class TreeMetadataEmitter(LoggingMixin):
                 if canonical_suffix in (".cpp", ".mm"):
                     cxx_sources[variable] = True
                 elif canonical_suffix in (".s", ".S"):
-                    compile_kinds.add("asm")
+                    self._asm_compile_dirs.add(context.objdir)
                 src_group = by_canonical_suffix[canonical_suffix]
                 obj = klass(
                     context,
@@ -1737,13 +1533,29 @@ class TreeMetadataEmitter(LoggingMixin):
                 for flags in backend_flags:
                     flags.resolve_flags(defines_var, defines_from_obj)
 
-        yield _SharedStateUpdate(TreeMetadataEmitter._add_idls, context)
+        idl_vars = (
+            "GENERATED_EVENTS_WEBIDL_FILES",
+            "GENERATED_WEBIDL_FILES",
+            "PREPROCESSED_TEST_WEBIDL_FILES",
+            "PREPROCESSED_WEBIDL_FILES",
+            "TEST_WEBIDL_FILES",
+            "WEBIDL_FILES",
+            "IPDL_SOURCES",
+            "PREPROCESSED_IPDL_SOURCES",
+            "XPCOM_MANIFESTS",
+        )
+        for context_var in idl_vars:
+            for name in context.get(context_var, []):
+                self._idls[context_var].add(mozpath.join(context.srcdir, name))
+        # WEBIDL_EXAMPLE_INTERFACES do not correspond to files.
+        for name in context.get("WEBIDL_EXAMPLE_INTERFACES", []):
+            self._idls["WEBIDL_EXAMPLE_INTERFACES"].add(name)
 
         local_includes = []
         for local_include in context.get("LOCAL_INCLUDES", []):
             full_path = local_include.full_path
             if not isinstance(local_include, ObjDirPath):
-                if not self._file_existence.exists(full_path):
+                if not os.path.exists(full_path):
                     raise SandboxValidationError(
                         "Path specified in LOCAL_INCLUDES does not exist: %s (resolved to %s)"
                         % (local_include, full_path),
@@ -1780,14 +1592,12 @@ class TreeMetadataEmitter(LoggingMixin):
             "LOCAL_INCLUDES", ["-I%s" % p for p in local_includes]
         )
 
-        binaries = {}
-        compile_kinds = set()
-        yield from self._handle_linkables(
-            context, passthru, generated_files, binaries, compile_kinds
-        )
+        for obj in self._handle_linkables(context, passthru, generated_files):
+            yield obj
 
         generated_files.update([
-            f"{k}{self.config.substs.get('BIN_SUFFIX', '')}" for k in binaries
+            "%s%s" % (k, self.config.substs.get("BIN_SUFFIX", ""))
+            for k in self._binaries.keys()
         ])
 
         # Do not attempt to install SIMPLE_PROGRAMS during the
@@ -1796,7 +1606,7 @@ class TreeMetadataEmitter(LoggingMixin):
         if self.config.substs.get("MOZ_PROFILE_GENERATE"):
             for kind in ("SIMPLE_PROGRAMS", "CPP_UNIT_TESTS"):
                 for name in context[kind]:
-                    program = binaries[name]
+                    program = self._binaries[name]
                     skipped_programs.update((
                         mozpath.join(program.objdir, program.program),
                         program.output_path.full_path,
@@ -1907,7 +1717,7 @@ class TreeMetadataEmitter(LoggingMixin):
 
                     if not isinstance(f, ObjDirPath):
                         path = f.full_path
-                        if "*" not in path and not self._file_existence.exists(path):
+                        if "*" not in path and not os.path.exists(path):
                             raise SandboxValidationError(
                                 "File listed in %s does not exist: %s" % (var, path),
                                 context,
@@ -1923,16 +1733,16 @@ class TreeMetadataEmitter(LoggingMixin):
                         # means we don't fail early if the file isn't actually
                         # created by the other moz.build file.
                         if source_basename not in generated_files and "/" not in f:
-                            # It may still be a program of another directory.
-                            yield _SharedStateUpdate(
-                                TreeMetadataEmitter._check_program_file,
+                            raise SandboxValidationError(
+                                (
+                                    "Objdir file listed in %s not in "
+                                    + "GENERATED_FILES: %s"
+                                )
+                                % (var, f),
                                 context,
-                                var,
-                                f,
-                                source_basename,
-                                var.startswith("LOCALIZED_"),
                             )
-                        elif var.startswith("LOCALIZED_"):
+
+                        if var.startswith("LOCALIZED_"):
                             # Further require that LOCALIZED_FILES are from
                             # LOCALIZED_GENERATED_FILES.
                             if source_basename not in localized_generated_files:
@@ -2021,9 +1831,7 @@ class TreeMetadataEmitter(LoggingMixin):
 
             rust_tests_obj = RustTests(context, rust_tests, features)
             # Add to linkage so USE_LIBS gets processed for build order.
-            yield _SharedStateUpdate(
-                TreeMetadataEmitter._add_linkage, context, rust_tests_obj, "USE_LIBS"
-            )
+            self._linkage.append((context, rust_tests_obj, "USE_LIBS"))
             yield rust_tests_obj
 
         for obj in self._process_test_manifests(context):
@@ -2056,21 +1864,18 @@ class TreeMetadataEmitter(LoggingMixin):
         if passthru.variables:
             yield passthru
 
-        if "target" in compile_kinds or "asm" in compile_kinds:
-            yield _SharedStateUpdate(
-                TreeMetadataEmitter._add_compile_flags,
-                context.objdir,
-                computed_flags if "target" in compile_kinds else None,
-                computed_as_flags if "asm" in compile_kinds else None,
-            )
-        if "target" in compile_kinds:
+        if context.objdir in self._compile_dirs:
+            self._compile_flags[context.objdir] = computed_flags
             yield computed_link_flags
 
-        if "host" in compile_kinds:
+        if context.objdir in self._asm_compile_dirs:
+            self._compile_as_flags[context.objdir] = computed_as_flags
+
+        if context.objdir in self._host_compile_dirs:
             yield computed_host_flags
             yield computed_host_link_flags
 
-        if "wasm" in compile_kinds:
+        if context.objdir in self._wasm_compile_dirs:
             yield computed_wasm_flags
 
     def _create_substitution(self, cls, context, path):
@@ -2236,18 +2041,10 @@ class TreeMetadataEmitter(LoggingMixin):
                 )
 
     def _process_test_manifests(self, context):
-        converter = SupportFilesConverter()
         for prefix, info in TEST_MANIFESTS.items():
             for path, manifest in context.get("%s_MANIFESTS" % prefix, []):
-                for obj in self._process_test_manifest(
-                    context, info, path, manifest, converter
-                ):
+                for obj in self._process_test_manifest(context, info, path, manifest):
                     yield obj
-        keys = converter.memoized_keys()
-        if keys:
-            yield _SharedStateUpdate(
-                TreeMetadataEmitter._add_support_files, context, keys
-            )
 
         for flavor in REFTEST_FLAVORS:
             for path, manifest in context.get("%s_MANIFESTS" % flavor.upper(), []):
@@ -2256,9 +2053,7 @@ class TreeMetadataEmitter(LoggingMixin):
                 ):
                     yield obj
 
-    def _process_test_manifest(
-        self, context, info, manifest_path, mpmanifest, converter
-    ):
+    def _process_test_manifest(self, context, info, manifest_path, mpmanifest):
         flavor, install_root, install_subdir, package_tests = info
 
         path = manifest_path.full_path
@@ -2290,11 +2085,7 @@ class TreeMetadataEmitter(LoggingMixin):
 
             filtered = mpmanifest.tests
 
-            missing = [
-                t["name"]
-                for t in filtered
-                if not self._file_existence.exists(t["path"])
-            ]
+            missing = [t["name"] for t in filtered if not os.path.exists(t["path"])]
             if missing:
                 raise SandboxValidationError(
                     "Test manifest (%s) lists "
@@ -2305,7 +2096,7 @@ class TreeMetadataEmitter(LoggingMixin):
             out_dir = mozpath.join(install_prefix, manifest_reldir)
 
             def process_support_files(test):
-                install_info = converter.convert_support_files(
+                install_info = self._test_files_converter.convert_support_files(
                     test, install_root, manifest_dir, out_dir
                 )
 
@@ -2433,7 +2224,7 @@ class TreeMetadataEmitter(LoggingMixin):
         # the new declaration. Before, we didn't require jar.mn files to
         # declared anywhere (they were discovered). This will detect people
         # relying on the old behavior.
-        if self._file_existence.exists(os.path.join(context.srcdir, "jar.mn")):
+        if os.path.exists(os.path.join(context.srcdir, "jar.mn")):
             if "jar.mn" not in jar_manifests:
                 raise SandboxValidationError(
                     "A jar.mn exists but it "
@@ -2499,9 +2290,7 @@ class TreeMetadataEmitter(LoggingMixin):
 
             src = Path(jar_context, src)
 
-            if "*" not in entry_source and not self._file_existence.exists(
-                src.full_path
-            ):
+            if "*" not in entry_source and not os.path.exists(src.full_path):
                 if e.is_locale:
                     raise SandboxValidationError(
                         f"{path}: Cannot find {entry_source} (tried {src.full_path})",
@@ -2563,8 +2352,6 @@ class TreeMetadataEmitter(LoggingMixin):
         # Some paths have a subconfigure, yet also have a moz.build. Those
         # shouldn't end up in self._external_paths.
         if o.objdir:
-            yield _SharedStateUpdate(
-                TreeMetadataEmitter._remove_external_path, o.relobjdir
-            )
+            self._external_paths -= {o.relobjdir}
 
         yield o

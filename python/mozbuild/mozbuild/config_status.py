@@ -6,16 +6,13 @@
 # drop-in replacement for autoconf 2.13's config.status, with features
 # borrowed from autoconf > 2.5, and additional features.
 
-import gc
 import logging
 import os
 import sys
 import time
 from argparse import ArgumentParser
-from concurrent.futures import ProcessPoolExecutor
-from contextlib import contextmanager
 from itertools import chain
-from multiprocessing import get_context
+from multiprocessing import Pool, get_start_method
 
 from mach.logging import LoggingManager
 from mach.util import resource_marker
@@ -23,7 +20,7 @@ from mach.util import resource_marker
 from mozbuild.backend import backends, get_backend_class
 from mozbuild.backend.configenvironment import ConfigEnvironment
 from mozbuild.base import MachCommandConditions
-from mozbuild.frontend.emitter import ContextEmitter, TreeMetadataEmitter
+from mozbuild.frontend.emitter import TreeMetadataEmitter
 from mozbuild.frontend.reader import BuildReader
 from mozbuild.mozinfo import write_mozinfo
 from mozbuild.util import FileAvoidWrite
@@ -55,13 +52,10 @@ class BackendPool:
 
     def __init__(self, definitions, *, processes=None):
         BackendPool._init_worker(definitions)
-        # Unlike those of multiprocessing.Pool, these worker processes are not
-        # daemonic, so the backends can start processes of their own.
-        self.pool = ProcessPoolExecutor(
-            max_workers=processes,
-            mp_context=get_context("fork"),
+        self.pool = Pool(
             initializer=BackendPool._init_worker,
             initargs=(definitions,),
+            processes=processes,
         )
 
     def run(self, backends):
@@ -72,14 +66,9 @@ class BackendPool:
         # 2. instead of spawning as many processes as backend, we use current
         #    process to handle one of the backend and asynchronously run the
         #    others.
-        with self.pool:
-            futures = [
-                self.pool.submit(BackendPool._run_worker, backend)
-                for backend in backends[1:]
-            ]
-            BackendPool._run_worker(backends[0])
-            for future in futures:
-                future.result()
+        async_tasks = self.pool.map_async(BackendPool._run_worker, backends[1:])
+        BackendPool._run_worker(backends[0])
+        async_tasks.wait()
 
     @staticmethod
     def _init_worker(state):
@@ -97,28 +86,6 @@ def _cpu_time():
     return t.user + t.system + t.children_user + t.children_system
 
 
-@contextmanager
-def _freeze_gc_survivors():
-    """Moves the objects that survive a full garbage collection to the
-    permanent generation, so that later collections don't traverse them again.
-
-    The objects stay frozen afterwards: config_status is the last thing the
-    processes that call it do, and unfreezing them would only make the final
-    collection at exit traverse them.
-    """
-
-    def freeze(phase, info):
-        if phase == "stop" and info["generation"] == 2:
-            gc.freeze()
-
-    gc.callbacks.append(freeze)
-    try:
-        yield
-    finally:
-        gc.callbacks.remove(freeze)
-
-
-@_freeze_gc_survivors()
 def config_status(
     topobjdir=".",
     topsrcdir=".",
@@ -219,9 +186,7 @@ def config_status(
     reader = BuildReader(env)
     emitter = TreeMetadataEmitter(env)
     # This won't actually do anything because of the magic of generators.
-    definitions = emitter.emit(
-        reader.read_topsrcdir(parallel=True, process=ContextEmitter(env))
-    )
+    definitions = emitter.emit(reader.read_topsrcdir(parallel=True))
 
     log_level = logging.DEBUG if options.verbose else logging.INFO
     log_manager.add_terminal_logging(level=log_level)
@@ -239,8 +204,7 @@ def config_status(
     # `definitions` objects are unfortunately not picklable, which is a
     # requirement for "spawn" method. It's fine under "fork" method. This
     # basically excludes Windows from our optimization, we can live with it.
-    # macOS is excluded too, as forking without exec isn't safe there.
-    if len(selected_backends) > 1 and sys.platform.startswith("linux"):
+    if len(selected_backends) > 1 and get_start_method() == "fork":
         # See https://github.com/python/cpython/commit/39889864c09741909da4ec489459d0197ea8f1fc
         # For why we cap the process count. There's also an overhead to setup
         # new processes, and not that many backends anyway.

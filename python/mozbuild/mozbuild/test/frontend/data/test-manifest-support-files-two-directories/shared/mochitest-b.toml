@@ -1,4 +1,0 @@
-[DEFAULT]
-support-files = ["support-file.txt"]
-
-["test_b.js"]

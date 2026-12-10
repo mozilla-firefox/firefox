@@ -106,10 +106,6 @@ class SupportFilesConverter:
             ("generated-files", set()),
         )
 
-    def memoized_keys(self):
-        """Returns the keys of the support files processed so far."""
-        return [key for _, seen in self._fields for key in seen]
-
     def convert_support_files(self, test, install_root, manifest_dir, out_dir):
         # Arguments:
         #  test - The test object to process.
@@ -126,10 +122,9 @@ class SupportFilesConverter:
             value = test.get(field, "")
             for pattern in value.split():
                 # We track uniqueness locally (per test) where duplicates are forbidden,
-                # and across the tests of a moz.build file, where they are permitted. If
-                # a support file appears multiple times for a single test, there are
-                # unnecessary entries in the manifest. But many entries will be shared
-                # across tests that share defaults.
+                # and globally, where they are permitted. If a support file appears multiple
+                # times for a single test, there are unnecessary entries in the manifest. But
+                # many entries will be shared across tests that share defaults.
                 key = field, pattern, out_dir
                 if key in info.seen:
                     raise ValueError(

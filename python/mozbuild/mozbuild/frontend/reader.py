@@ -180,17 +180,6 @@ class _ContextUnpickler(pickle.Unpickler):
         return self._shared[pid]
 
 
-class ProcessedContext:
-    """A context read in a worker process, with what the function given to
-    BuildReader.read_topsrcdir returned for it there."""
-
-    __slots__ = ("context", "result")
-
-    def __init__(self, context, result):
-        self.context = context
-        self.result = result
-
-
 class _SubtreeError(Exception):
     pass
 
@@ -1019,7 +1008,6 @@ class BuildReader:
         self._defer_depth = None
         self._deferred_reads = []
         self._shared = None
-        self._process = None
 
     def summary(self):
         return ExecutionSummary(
@@ -1036,7 +1024,7 @@ class BuildReader:
             execution_time=self._gyp_execution_time,
         )
 
-    def read_topsrcdir(self, parallel=False, process=None):
+    def read_topsrcdir(self, parallel=False):
         """Read the tree of linked moz.build files.
 
         This starts with the tree's top-most moz.build file and descends into
@@ -1050,13 +1038,9 @@ class BuildReader:
         modifying a context doesn't affect the reading of the directories
         below it. The reading time in summary() is then the time this process
         spends reading and waiting for the workers.
-
-        The worker processes call ``process``, a picklable function, with each
-        of the contexts they read other than SubContexts, and these contexts
-        are emitted as ProcessedContext instances holding its result.
         """
         if parallel and self._max_workers > 1:
-            yield from self._read_topsrcdir_parallel(process)
+            yield from self._read_topsrcdir_parallel()
         else:
             path = mozpath.join(self.config.topsrcdir, "moz.build")
             yield from self.read_mozbuild(path, self.config)
@@ -1267,12 +1251,11 @@ class BuildReader:
     _worker_reader = None
 
     @staticmethod
-    def _init_worker(config, finder, gyp_env, process):
+    def _init_worker(config, finder, gyp_env):
         _init_gyp_worker(gyp_env)
         reader = BuildReader._worker_reader = BuildReader(
             config, finder or default_finder
         )
-        reader._process = process
         # The main process creates the GYP processors.
         reader._defer_gyp = True
         reader._read_top()
@@ -1330,22 +1313,15 @@ class BuildReader:
             contexts = list(self.read_mozbuild(path, config, metadata=metadata))
         except BuildReaderError as e:
             return str(e)
-        results = None
-        if self._process:
-            results = [
-                None if isinstance(c, SubContext) else self._process(c)
-                for c in contexts
-            ]
         data = BytesIO()
         _ContextPickler(data, self._shared).dump((
             contexts,
-            results,
             self._read_files,
             self._file_count,
         ))
         return data.getvalue()
 
-    def _read_topsrcdir_parallel(self, process):
+    def _read_topsrcdir_parallel(self):
         """Reads the top of the tree, and the subtrees below it in worker
         processes, which read the top of the tree too. Yields the same
         contexts in the same order as read_mozbuild."""
@@ -1359,7 +1335,6 @@ class BuildReader:
                 self.config,
                 None if self.finder is default_finder else self.finder,
                 self._gyp_env,
-                process,
             ),
         )
         # The GYP processors use the same pool, as forking the workers of a
@@ -1380,11 +1355,8 @@ class BuildReader:
                         contexts = self._receive_subtree(futures[item])
                     else:
                         contexts = (item,)
-                    for out in contexts:
-                        yield out
-                        context = (
-                            out.context if isinstance(out, ProcessedContext) else out
-                        )
+                    for context in contexts:
+                        yield context
                         if not isinstance(context, SubContext):
                             self._add_gyp_processors(context)
             except (BuildReaderError, SandboxValidationError, _SubtreeError) as e:
@@ -1411,7 +1383,7 @@ class BuildReader:
         gc_was_enabled = gc.isenabled()
         gc.disable()
         try:
-            contexts, results, read_files, file_count = _ContextUnpickler(
+            contexts, read_files, file_count = _ContextUnpickler(
                 BytesIO(result), self._shared
             ).load()
         finally:
@@ -1422,12 +1394,7 @@ class BuildReader:
         self._read_files.update(read_files)
         self._file_count += file_count
         self._execution_time += time.monotonic() - start
-        if results is None:
-            return contexts
-        return [
-            c if isinstance(c, SubContext) else ProcessedContext(c, r)
-            for c, r in zip(contexts, results)
-        ]
+        return contexts
 
     def _raise_serial_error(self, error):
         """Reads the tree serially, to raise the same error from the same

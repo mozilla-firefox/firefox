@@ -5,13 +5,9 @@
 import logging
 import os
 import re
-import sys
 from collections import defaultdict, namedtuple
-from concurrent.futures import ProcessPoolExecutor
 from functools import reduce
-from io import StringIO
-from itertools import chain, repeat
-from multiprocessing import get_context
+from itertools import chain
 from operator import itemgetter
 from textwrap import dedent
 
@@ -83,8 +79,7 @@ from ..frontend.data import (
     XPIDLModule,
 )
 from ..makeutil import Makefile
-from ..util import FileAvoidWrite, cpu_count, ensureParentDir, pairwise
-from .base import make_preprocessor
+from ..util import FileAvoidWrite, ensureParentDir, pairwise
 from .common import CommonBackend
 from .make import MakeBackend
 
@@ -141,114 +136,6 @@ def make_quote(s):
     return s.replace("#", r"\#").replace("$", "$$")
 
 
-def _makefile_content(substs, input_path, output_path, topsrcdir, topobjdir, stub):
-    """Returns the content of a Makefile. Makefiles are treated the same as
-    config files, but some additional header and footer is added to the
-    output.
-
-    When the stub argument is True, no source file is used, and a stub
-    makefile with the default header and footer only is created.
-    """
-    pp = make_preprocessor(substs, input_path, output_path, topsrcdir, topobjdir)
-    pp.out = StringIO()
-    pp.handleLine("# THIS FILE WAS AUTOMATICALLY GENERATED. DO NOT MODIFY BY HAND.\n")
-    pp.handleLine("DEPTH := @DEPTH@\n")
-    pp.handleLine("topobjdir := @topobjdir@\n")
-    pp.handleLine("topsrcdir := @top_srcdir@\n")
-    pp.handleLine("srcdir := @srcdir@\n")
-    pp.handleLine("srcdir_rel := @srcdir_rel@\n")
-    pp.handleLine("relativesrcdir := @relativesrcdir@\n")
-    pp.handleLine("include $(DEPTH)/config/autoconf.mk\n")
-    if not stub:
-        pp.do_include(input_path)
-    # Empty line to avoid failures when last line in Makefile.in ends
-    # with a backslash.
-    pp.handleLine("\n")
-    pp.handleLine("include $(topsrcdir)/config/recurse.mk\n")
-    return pp.out.getvalue()
-
-
-def _check_blacklisted_variables(makefile_in, makefile_content):
-    if "EXTERNALLY_MANAGED_MAKE_FILE" in makefile_content:
-        # Bypass the variable restrictions for externally managed makefiles.
-        return
-
-    for line in makefile_content.splitlines():
-        l = line.strip()
-        # Don't check comments
-        if l.startswith("#"):
-            continue
-        for x in chain(_MOZBUILD_ONLY_VARIABLES, DEPRECATED_VARIABLES):
-            if x not in l:
-                continue
-
-            # Finding the variable name in the Makefile is not enough: it
-            # may just appear as part of something else, like DIRS appears
-            # in GENERATED_DIRS.
-            if re.search(rf"\b{x}\s*[:?+]?=", l):
-                if x in _MOZBUILD_ONLY_VARIABLES:
-                    message = MOZBUILD_VARIABLES_MESSAGE
-                else:
-                    message = DEPRECATED_VARIABLES_MESSAGE
-                raise Exception(f"Variable {x} is defined in {makefile_in}. {message}")
-
-
-def _write_file_avoid_write(path, content, dry_run):
-    """Writes a file with FileAvoidWrite, and returns (existed, updated, diff)
-    for BuildBackend._record_written_file."""
-    os.makedirs(mozpath.dirname(path), exist_ok=True)
-    fh = FileAvoidWrite(path, capture_diff=True, dry_run=dry_run)
-    fh.write(content)
-    existed, updated = fh.close()
-    return existed, updated, list(fh.diff) if fh.diff else None
-
-
-def _start_worker():
-    """Does nothing, so that submitting it only starts a worker process, which
-    imports this module."""
-
-
-def _write_directory_files(directories, substs, dry_run):
-    """Writes the backend.mk and Makefile of each of the given directories.
-
-    `directories` is a list of (backend.mk path, backend.mk content, srcdir,
-    objdir, topsrcdir, topobjdir, index of the config in `substs`). Returns,
-    for each directory, a tuple of the results of _write_file_avoid_write for
-    its backend.mk and Makefile, whether the Makefile is a stub because there
-    is no Makefile.in, and whether it has a tools target and a check target.
-
-    This runs in worker processes, which is why it only gets and returns
-    plain data.
-    """
-    results = []
-    for (
-        backend_mk,
-        backend_mk_content,
-        srcdir,
-        objdir,
-        topsrcdir,
-        topobjdir,
-        substs_index,
-    ) in directories:
-        makefile_in = mozpath.join(srcdir, "Makefile.in")
-        makefile = mozpath.join(objdir, "Makefile")
-        stub = not os.path.exists(makefile_in)
-        content = _makefile_content(
-            substs[substs_index], makefile_in, makefile, topsrcdir, topobjdir, stub
-        )
-        # Detect any Makefile.ins that contain variables on the moz.build-only
-        # list.
-        _check_blacklisted_variables(makefile_in, content)
-        results.append((
-            _write_file_avoid_write(backend_mk, backend_mk_content, dry_run),
-            _write_file_avoid_write(makefile, content, dry_run),
-            stub,
-            bool(re.search(r"(?:^|\s)tools.*::", content, re.M)),
-            bool(re.search(r"(?:^|\s)check.*::", content, re.M)),
-        ))
-    return results
-
-
 class BackendMakeFile:
     """Represents a generated backend.mk file.
 
@@ -272,11 +159,10 @@ class BackendMakeFile:
     tree to rebuild!
 
     The solution is to not update the mtimes of backend.mk files unless they
-    actually change. We use FileAvoidWrite to accomplish this, when
-    RecursiveMakeBackend.consume_finished writes the content accumulated here.
+    actually change. We use FileAvoidWrite to accomplish this.
     """
 
-    def __init__(self, srcdir, objdir, environment, topsrcdir, topobjdir):
+    def __init__(self, srcdir, objdir, environment, topsrcdir, topobjdir, dry_run):
         self.topsrcdir = topsrcdir
         self.srcdir = srcdir
         self.objdir = objdir
@@ -286,34 +172,38 @@ class BackendMakeFile:
 
         self.xpt_name = None
 
-        self._content = StringIO()
-        self._content.write("# THIS FILE WAS AUTOMATICALLY GENERATED. DO NOT EDIT.\n")
-        self._content.write("\n")
+        self.fh = FileAvoidWrite(self.name, capture_diff=True, dry_run=dry_run)
+        self.fh.write("# THIS FILE WAS AUTOMATICALLY GENERATED. DO NOT EDIT.\n")
+        self.fh.write("\n")
 
     def write(self, buf):
-        self._content.write(buf)
+        self.fh.write(buf)
 
     def write_once(self, buf):
-        if "\n" + buf not in self._content.getvalue():
+        if "\n" + buf not in self.fh.getvalue().decode():
             self.write(buf)
 
     # For compatibility with makeutil.Makefile
     def add_statement(self, stmt):
         self.write("%s\n" % stmt)
 
-    def content(self):
-        content = self._content.getvalue()
+    def close(self):
         if self.xpt_name:
             # We just recompile all xpidls because it's easier and less error
             # prone.
-            content += (
-                "NONRECURSIVE_TARGETS += export\n"
-                "NONRECURSIVE_TARGETS_export += xpidl\n"
+            self.fh.write("NONRECURSIVE_TARGETS += export\n")
+            self.fh.write("NONRECURSIVE_TARGETS_export += xpidl\n")
+            self.fh.write(
                 "NONRECURSIVE_TARGETS_export_xpidl_DIRECTORY = "
                 "$(DEPTH)/config/makefiles/xpidl\n"
-                "NONRECURSIVE_TARGETS_export_xpidl_TARGETS += xpidl\n"
             )
-        return content
+            self.fh.write("NONRECURSIVE_TARGETS_export_xpidl_TARGETS += xpidl\n")
+
+        return self.fh.close()
+
+    @property
+    def diff(self):
+        return self.fh.diff
 
 
 class RecursiveMakeTraversal:
@@ -479,11 +369,6 @@ class RecursiveMakeBackend(MakeBackend):
         MakeBackend._init(self)
 
         self._backend_files = {}
-        # Started with the first object, so that the worker processes are
-        # ready when consume_finished needs them.
-        self._directory_files_writer = None
-        # More workers didn't make it faster on a 64 core machine.
-        self._directory_files_writer_count = min(cpu_count(), 16)
         self._idl_dirs = set()
 
         self._makefile_in_count = 0
@@ -568,6 +453,7 @@ class RecursiveMakeBackend(MakeBackend):
                 obj.config,
                 obj.topsrcdir,
                 self.environment.topobjdir,
+                self.dry_run,
             )
         return self._backend_files[objdir]
 
@@ -576,21 +462,6 @@ class RecursiveMakeBackend(MakeBackend):
 
         if not isinstance(obj, ContextDerived):
             return False
-
-        if (
-            self._directory_files_writer is None
-            and self._directory_files_writer_count > 1
-        ):
-            mp_context = None
-            if sys.platform.startswith("linux"):
-                mp_context = get_context("forkserver")
-                mp_context.set_forkserver_preload([__name__])
-            self._directory_files_writer = ProcessPoolExecutor(
-                max_workers=self._directory_files_writer_count,
-                mp_context=mp_context,
-            )
-            for _ in range(self._directory_files_writer_count):
-                self._directory_files_writer.submit(_start_worker)
 
         backend_file = self._get_backend_file_for(obj)
 
@@ -1321,10 +1192,93 @@ class RecursiveMakeBackend(MakeBackend):
             rule = makefile.create_rule(["$(all_absolute_unified_files)"])
             rule.add_dependencies(["$(CURDIR)/%: %"])
 
+    def _check_blacklisted_variables(self, makefile_in, makefile_content):
+        if "EXTERNALLY_MANAGED_MAKE_FILE" in makefile_content:
+            # Bypass the variable restrictions for externally managed makefiles.
+            return
+
+        for l in makefile_content.splitlines():
+            l = l.strip()
+            # Don't check comments
+            if l.startswith("#"):
+                continue
+            for x in chain(_MOZBUILD_ONLY_VARIABLES, DEPRECATED_VARIABLES):
+                if x not in l:
+                    continue
+
+                # Finding the variable name in the Makefile is not enough: it
+                # may just appear as part of something else, like DIRS appears
+                # in GENERATED_DIRS.
+                if re.search(r"\b%s\s*[:?+]?=" % x, l):
+                    if x in _MOZBUILD_ONLY_VARIABLES:
+                        message = MOZBUILD_VARIABLES_MESSAGE
+                    else:
+                        message = DEPRECATED_VARIABLES_MESSAGE
+                    raise Exception(
+                        "Variable %s is defined in %s. %s" % (x, makefile_in, message)
+                    )
+
     def consume_finished(self):
         CommonBackend.consume_finished(self)
 
-        self._write_directory_files()
+        for objdir, backend_file in sorted(self._backend_files.items()):
+            srcdir = backend_file.srcdir
+            with self._write_file(fh=backend_file) as bf:
+                makefile_in = mozpath.join(srcdir, "Makefile.in")
+                makefile = mozpath.join(objdir, "Makefile")
+
+                # If Makefile.in exists, use it as a template. Otherwise,
+                # create a stub.
+                stub = not os.path.exists(makefile_in)
+                if not stub:
+                    self.log(
+                        logging.DEBUG,
+                        "substitute_makefile",
+                        {"path": makefile},
+                        "Substituting makefile: {path}",
+                    )
+                    self._makefile_in_count += 1
+
+                    # In the export and libs tiers, we don't skip directories
+                    # containing a Makefile.in.
+                    # topobjdir is handled separatedly, don't do anything for
+                    # it.
+                    if bf.relobjdir:
+                        for tier in ("export", "libs"):
+                            self._no_skip[tier].add(bf.relobjdir)
+                else:
+                    self.log(
+                        logging.DEBUG,
+                        "stub_makefile",
+                        {"path": makefile},
+                        "Creating stub Makefile: {path}",
+                    )
+
+                obj = self.Substitution()
+                obj.output_path = makefile
+                obj.input_path = makefile_in
+                obj.topsrcdir = backend_file.topsrcdir
+                obj.topobjdir = bf.environment.topobjdir
+                obj.config = bf.environment
+                self._create_makefile(obj, stub=stub)
+                with open(obj.output_path, encoding="utf-8") as fh:
+                    topobjdir = self.environment.topobjdir
+                    content = fh.read()
+                    # Directories with a Makefile containing a tools target
+                    # can't be skipped and must run during the 'tools' tier.
+                    if objdir != topobjdir and re.search(
+                        r"(?:^|\s)tools.*::", content, re.M
+                    ):
+                        self._no_skip["tools"].add(mozpath.relpath(objdir, topobjdir))
+
+                    # Directories with a Makefile containing a check target
+                    # can't be skipped and must run during the 'check' tier.
+                    if re.search(r"(?:^|\s)check.*::", content, re.M):
+                        self._no_skip["check"].add(mozpath.relpath(objdir, topobjdir))
+
+                    # Detect any Makefile.ins that contain variables on the
+                    # moz.build-only list
+                    self._check_blacklisted_variables(makefile_in, content)
 
         self._fill_root_mk()
 
@@ -1349,101 +1303,6 @@ class RecursiveMakeBackend(MakeBackend):
         self._write_manifests("built", self._built_install_manifests)
 
         ensureParentDir(mozpath.join(self.environment.topobjdir, "dist", "foo"))
-
-    def _write_directory_files(self):
-        """Writes the backend.mk and Makefile of all directories, in worker
-        processes when there are several CPUs."""
-        backend_files = sorted(self._backend_files.items())
-        substs = []
-        substs_indices = {}
-        directories = []
-        for objdir, backend_file in backend_files:
-            config = backend_file.environment
-            if id(config) not in substs_indices:
-                substs_indices[id(config)] = len(substs)
-                substs.append(dict(config.substs))
-            directories.append((
-                backend_file.name,
-                backend_file.content(),
-                backend_file.srcdir,
-                objdir,
-                backend_file.topsrcdir,
-                config.topobjdir,
-                substs_indices[id(config)],
-            ))
-
-        if self._directory_files_writer:
-            # Several chunks per worker, to balance the load.
-            size = -(-len(directories) // (self._directory_files_writer_count * 4))
-            chunks = [
-                directories[i : i + size] for i in range(0, len(directories), size)
-            ]
-            with self._directory_files_writer as executor:
-                results = list(
-                    chain.from_iterable(
-                        executor.map(
-                            _write_directory_files,
-                            chunks,
-                            repeat(substs),
-                            repeat(self.dry_run),
-                        )
-                    )
-                )
-        else:
-            results = _write_directory_files(directories, substs, self.dry_run)
-
-        topobjdir = self.environment.topobjdir
-        for (objdir, backend_file), (
-            backend_mk_result,
-            makefile_result,
-            stub,
-            has_tools_target,
-            has_check_target,
-        ) in zip(backend_files, results):
-            makefile_in = mozpath.join(backend_file.srcdir, "Makefile.in")
-            makefile = mozpath.join(objdir, "Makefile")
-            if not stub:
-                self.log(
-                    logging.DEBUG,
-                    "substitute_makefile",
-                    {"path": makefile},
-                    "Substituting makefile: {path}",
-                )
-                self._makefile_in_count += 1
-
-                # In the export and libs tiers, we don't skip directories
-                # containing a Makefile.in.
-                # topobjdir is handled separatedly, don't do anything for
-                # it.
-                if backend_file.relobjdir:
-                    for tier in ("export", "libs"):
-                        self._no_skip[tier].add(backend_file.relobjdir)
-                # Adding the Makefile.in here has the desired side-effect
-                # that if the Makefile.in disappears, this will force
-                # moz.build traversal. This means that when we remove empty
-                # Makefile.in files, the old file will get replaced with
-                # the autogenerated one automatically.
-                self.backend_input_files.add(makefile_in)
-            else:
-                self.log(
-                    logging.DEBUG,
-                    "stub_makefile",
-                    {"path": makefile},
-                    "Creating stub Makefile: {path}",
-                )
-            self._record_written_file(makefile, *makefile_result)
-            self._makefile_out_count += 1
-            self._record_written_file(backend_file.name, *backend_mk_result)
-
-            # Directories with a Makefile containing a tools target
-            # can't be skipped and must run during the 'tools' tier.
-            if objdir != topobjdir and has_tools_target:
-                self._no_skip["tools"].add(mozpath.relpath(objdir, topobjdir))
-
-            # Directories with a Makefile containing a check target
-            # can't be skipped and must run during the 'check' tier.
-            if has_check_target:
-                self._no_skip["check"].add(mozpath.relpath(objdir, topobjdir))
 
     def _pretty_path_parts(self, path, backend_file):
         assert isinstance(path, Path)
@@ -1494,7 +1353,7 @@ class RecursiveMakeBackend(MakeBackend):
 
     def _process_directory_traversal(self, obj, backend_file):
         """Process a data.DirectoryTraversal instance."""
-        fh = backend_file
+        fh = backend_file.fh
 
         def relativize(base, dirs):
             return (mozpath.relpath(d.translated, base) for d in dirs)
@@ -1563,6 +1422,7 @@ class RecursiveMakeBackend(MakeBackend):
             self.environment,
             self.environment.topsrcdir,
             self.environment.topobjdir,
+            self.dry_run,
         )
         self._backend_files[xpidl_objdir] = backend_file
 
@@ -1765,7 +1625,7 @@ class RecursiveMakeBackend(MakeBackend):
             commands.append(command)
             commands.append(f"$(call BUILDSTATUS,END_LegacyTest {name})")
             rule.add_commands(commands)
-        rules.dump(backend_file)
+        rules.dump(backend_file.fh)
 
     def _process_simple_program(self, obj, backend_file):
         backend_file.write(f"SIMPLE_PROGRAMS += {obj.program}\n")
@@ -2475,7 +2335,7 @@ class RecursiveMakeBackend(MakeBackend):
         rule.add_commands([
             f"$(call py_action,assemble_macos_bundle {safe_name},{spec_name})"
         ])
-        fragment.dump(backend_file, removal_guard=False)
+        fragment.dump(backend_file.fh, removal_guard=False)
         if spec["stage"]:
             backend_file.write(".PHONY: repackage\n")
 
@@ -2497,20 +2357,44 @@ class RecursiveMakeBackend(MakeBackend):
             for manifest in sorted(manifests):
                 master.write('["include:%s"]\n' % manifest)
 
-    def _create_makefile(self, obj):
-        """Creates the Makefile of a ConfigFileSubstitution."""
-        with self._write_file(obj.output_path) as fh:
-            fh.write(
-                _makefile_content(
-                    obj.config.substs,
-                    obj.input_path,
-                    obj.output_path,
-                    obj.topsrcdir,
-                    obj.topobjdir,
-                    stub=False,
-                )
+    class Substitution:
+        """BaseConfigSubstitution-like class for use with _create_makefile."""
+
+        __slots__ = ("input_path", "output_path", "topsrcdir", "topobjdir", "config")
+
+    def _create_makefile(self, obj, stub=False):
+        """Creates the given makefile. Makefiles are treated the same as
+        config files, but some additional header and footer is added to the
+        output.
+
+        When the stub argument is True, no source file is used, and a stub
+        makefile with the default header and footer only is created.
+        """
+        with self._get_preprocessor(obj) as pp:
+            pp.handleLine(
+                "# THIS FILE WAS AUTOMATICALLY GENERATED. DO NOT MODIFY BY HAND.\n"
             )
-        self.backend_input_files.add(obj.input_path)
+            pp.handleLine("DEPTH := @DEPTH@\n")
+            pp.handleLine("topobjdir := @topobjdir@\n")
+            pp.handleLine("topsrcdir := @top_srcdir@\n")
+            pp.handleLine("srcdir := @srcdir@\n")
+            pp.handleLine("srcdir_rel := @srcdir_rel@\n")
+            pp.handleLine("relativesrcdir := @relativesrcdir@\n")
+            pp.handleLine("include $(DEPTH)/config/autoconf.mk\n")
+            if not stub:
+                pp.do_include(obj.input_path)
+            # Empty line to avoid failures when last line in Makefile.in ends
+            # with a backslash.
+            pp.handleLine("\n")
+            pp.handleLine("include $(topsrcdir)/config/recurse.mk\n")
+        if not stub:
+            # Adding the Makefile.in here has the desired side-effect
+            # that if the Makefile.in disappears, this will force
+            # moz.build traversal. This means that when we remove empty
+            # Makefile.in files, the old file will get replaced with
+            # the autogenerated one automatically.
+            self.backend_input_files.add(obj.input_path)
+
         self._makefile_out_count += 1
 
     def _handle_ipdl_sources(
