@@ -13,20 +13,14 @@ const { scrollIntoView } = ChromeUtils.importESModule(
   "resource://devtools/client/shared/scroll.mjs"
 );
 
-// Localized strings for (devtools/client/locales/en-US/components.properties)
-loader.lazyGetter(this, "L10N_COMPONENTS", function () {
-  const { LocalizationHelper } = require("resource://devtools/shared/l10n.js");
-  return new LocalizationHelper(
-    "devtools/client/locales/components.properties"
-  );
-});
+const COMPONENTS_L10N = require("resource://devtools/client/shared/components-l10n.js");
 
 loader.lazyGetter(this, "EXPAND_LABEL", function () {
-  return L10N_COMPONENTS.getStr("treeNode.expandButtonTitle");
+  return COMPONENTS_L10N.getStr("tree-node-expand-button-title");
 });
 
 loader.lazyGetter(this, "COLLAPSE_LABEL", function () {
-  return L10N_COMPONENTS.getStr("treeNode.collapseButtonTitle");
+  return COMPONENTS_L10N.getStr("tree-node-collapse-button-title");
 });
 
 // depth

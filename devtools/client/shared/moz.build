@@ -24,6 +24,7 @@ DevToolsModules(
     "async-store-helper.js",
     "autocomplete-popup.js",
     "classnames.js",
+    "components-l10n.js",
     "css-angle.js",
     "curl.js",
     "devices.js",

@@ -73,6 +73,14 @@ function setMocksInGlobal() {
 
   global.define = function () {};
 
+  // Only available in test suites that depend on @fluent/bundle.
+  global.loader.lazyGetter(global, "Localization", () => {
+    const {
+      createLocalizationMock,
+    } = require("resource://devtools/client/shared/test-helpers/jest-fixtures/Localization.js");
+    return createLocalizationMock(require("@fluent/bundle"));
+  });
+
   // Used for the HTMLTooltip component.
   // And set "isSystemPrincipal: false" because can't support XUL element in node.
   global.document.nodePrincipal = {

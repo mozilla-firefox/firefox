@@ -10,17 +10,13 @@ const { Component } = React;
 const PropTypes = require("devtools/client/shared/vendor/react-prop-types");
 const { div } = require("devtools/client/shared/vendor/react-dom-factories");
 
-const { PluralForm } = require("resource://devtools/shared/plural-form.js");
 const { debounce } = require("resource://devtools/shared/debounce.js");
 
 const SearchInput = require("devtools/client/shared/components/SearchInput");
 
-const { LocalizationHelper } = require("resource://devtools/shared/l10n.js");
-const locale = new LocalizationHelper(
-  "devtools/client/locales/components.properties"
-);
+const COMPONENTS_L10N = require("resource://devtools/client/shared/components-l10n.js");
 
-const SEARCH_IN_FILE_SHORTCUT = locale.getStr("sourceSearch.search.key2");
+const SEARCH_IN_FILE_SHORTCUT = COMPONENTS_L10N.getStr("source-search-key");
 
 class FileSearchBar extends Component {
   static get propTypes() {
@@ -306,20 +302,19 @@ class FileSearchBar extends Component {
     }
 
     if (count == 0) {
-      return locale.getStr("editor.noResultsFound");
+      return COMPONENTS_L10N.getStr("source-search-no-results");
     }
 
     if (index == -1) {
-      const resultsSummaryString = locale.getStr(
-        "sourceSearch.resultsSummary2"
-      );
-      return PluralForm.get(count, resultsSummaryString).replace("#1", count);
+      return COMPONENTS_L10N.getStr("source-search-results-summary", {
+        count,
+      });
     }
 
-    const searchResultsString = locale.getStr("editor.searchResults1");
-    return PluralForm.get(count, searchResultsString)
-      .replace("#1", count)
-      .replace("%d", matchIndex + 1);
+    return COMPONENTS_L10N.getStr("source-search-selected-result", {
+      current: matchIndex + 1,
+      total: count,
+    });
   }
 
   shouldShowErrorEmoji() {
@@ -349,7 +344,7 @@ class FileSearchBar extends Component {
       React.createElement(SearchInput, {
         query: this.state.query,
         count,
-        placeholder: locale.getStr("sourceSearch.search.placeholder2"),
+        placeholder: COMPONENTS_L10N.getStr("source-search-placeholder"),
         summaryMsg: this.buildSummaryMsg(),
         isLoading: false,
         onChange: this.onChange,

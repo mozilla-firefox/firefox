@@ -8,10 +8,7 @@ Services.scriptloader.loadSubScript(
   this
 );
 
-// LocalizationHelper comes from shared-head.js.
-const COMPONENTS_L10N = new LocalizationHelper(
-  "devtools/client/locales/components.properties"
-);
+const COMPONENTS_L10N = require("resource://devtools/client/shared/components-l10n.js");
 
 const TEST_URI = "data:text/html;charset=utf-8,Test page";
 
@@ -73,7 +70,7 @@ function checkSemantics({ name, splitter }) {
   );
   is(
     splitter.getAttribute("aria-label"),
-    COMPONENTS_L10N.getStr("splitter.label"),
+    COMPONENTS_L10N.getStr("splitter-label"),
     `The ${name} splitter has an accessible name`
   );
 }

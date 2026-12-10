@@ -22,10 +22,7 @@ const CloseButton = require("devtools/client/shared/components/CloseButton");
 const classnames = require("resource://devtools/client/shared/classnames.js");
 const SearchModifiers = require("resource://devtools/client/shared/components/SearchModifiers.js");
 
-const { LocalizationHelper } = require("resource://devtools/shared/l10n.js");
-const locale = new LocalizationHelper(
-  "devtools/client/locales/components.properties"
-);
+const COMPONENTS_L10N = require("resource://devtools/client/shared/components-l10n.js");
 
 const arrowBtn = (onClick, type, className, tooltip) => {
   const props = {
@@ -130,14 +127,14 @@ class SearchInput extends Component {
         handlePrev,
         "arrow-up",
         classnames("nav-btn", "prev"),
-        locale.getStr("editor.searchResults.prevResult"),
+        COMPONENTS_L10N.getStr("source-search-previous-result"),
         DebuggerImage
       ),
       arrowBtn(
         handleNext,
         "arrow-down",
         classnames("nav-btn", "next"),
-        locale.getStr("editor.searchResults.nextResult"),
+        COMPONENTS_L10N.getStr("source-search-next-result"),
         DebuggerImage
       ),
     ];
@@ -300,7 +297,7 @@ class SearchInput extends Component {
       React.createElement(CloseButton, {
         handleClick: this.props.handleClose,
         buttonClass: this.props.size,
-        tooltip: locale.getStr("editor.searchResults.close"),
+        tooltip: COMPONENTS_L10N.getStr("source-search-close"),
       })
     );
   }

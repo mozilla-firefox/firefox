@@ -10,10 +10,8 @@ const {
 } = require("resource://devtools/client/shared/vendor/react.mjs");
 const PropTypes = require("resource://devtools/client/shared/vendor/react-prop-types.mjs");
 const { LocalizationHelper } = require("resource://devtools/shared/l10n.js");
+const COMPONENTS_L10N = require("resource://devtools/client/shared/components-l10n.js");
 
-const l10n = new LocalizationHelper(
-  "devtools/client/locales/components.properties"
-);
 const dbgL10n = new LocalizationHelper(
   "devtools/client/locales/debugger.properties"
 );
@@ -313,7 +311,7 @@ class SmartTrace extends Component {
         });
       },
       getFrameTitle: url => {
-        return l10n.getFormatStr("frame.viewsourceindebugger", url);
+        return COMPONENTS_L10N.getStr("frame-view-source-in-debugger", { url });
       },
       disableFrameTruncate: true,
       disableContextMenu: true,

@@ -8,6 +8,8 @@ const fixturesDir = `${__dirname}/jest-fixtures`;
 
 module.exports = {
   verbose: true,
+  // Allow shared helpers to require packages installed by the test suite.
+  modulePaths: ["<rootDir>/node_modules"],
   moduleNameMapper: {
     // Custom name mappers for modules that require m-c specific API.
     "^devtools/shared/generate-uuid": `${fixturesDir}/generate-uuid`,
