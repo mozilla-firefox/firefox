@@ -1076,7 +1076,6 @@ STATIC_ATOMS = [
     Atom("popupsinherittooltip", "popupsinherittooltip"),
     Atom("portal", "portal"),
     Atom("position", "position"),
-    Atom("positionedevent", "positionedevent"),
     Atom("poster", "poster"),
     Atom("pre", "pre"),
     Atom("preceding", "preceding"),
