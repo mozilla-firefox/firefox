@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Sample text for accessibility font size -->
+  <string name="accessibility_text_size_sample_text_1">To je přikładowy tekst. Pokazuje wam tu, kak so tekst jewi, hdyž wulkosć z tutym nastajenjom powyšeće abo pomjeńšeće.</string>
+  <!-- Summary for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_text_size_summary">Powjetšće abo pomjeńšće tekst na websydłach</string>
+  <!-- Title for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_font_size_title">Pismowa wulkosć</string>
+  <!-- Title for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size">Awtomatiske přiměrjenje wulkosće pisma</string>
+  <!-- Summary for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size_summary">Wulkosć pisma budźe wašim nastajenjam Android wotpowědować. Znjemóžńće tu rjadowanje wulkosće pisma.</string>
+  <!-- Title for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom">Skalowanje na wšěch websydłach</string>
+  <!-- Summary for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom_summary">Zmóžńće to, zo byšće roz- a zaćahowanje z dwěmaj porstomaj dowolił, samo na websydłach, kotreý tutej gesće zadźěwaja.</string>
+</resources>

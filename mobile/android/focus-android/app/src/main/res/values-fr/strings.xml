@@ -129,6 +129,11 @@
   -->
   <string name="preference_search_summary">Moteur par défaut, saisie semi-automatique</string>
   <!--
+    Preference summary for settings related to accessibility for web content,
+    including display font size and page zoom level.
+  -->
+  <string name="preference_accessibility_summary">Taille de police, zoom</string>
+  <!--
     Preference category description for settings screen for settings related to Mozilla
 
     About the app and help are links that are inside this menu
@@ -306,6 +311,8 @@
   <string name="search_add_error_duplicate_name">Un moteur de recherche du même nom est déjà installé.</string>
   <string name="search_add_error_empty_search">Saisir une chaîne de recherche</string>
   <string name="search_add_error_format">Vérifiez que la chaîne de recherche suit le format de l’exemple</string>
+  <!-- Preference category for Accessibility settings -->
+  <string name="preference_category_accessibility">Accessibilité</string>
   <!--
     Content description (not visible, for screen readers etc.): Clicking on the website overlay
     while in typing mode will dismiss and go back to the browser. This text will be read when the

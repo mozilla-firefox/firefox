@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Sample text for accessibility font size -->
+  <string name="accessibility_text_size_sample_text_1">Toto je náhľad textu. Je tu preto, aby sme vám ukázali, ako sa bude text zobrazovať, keď pomocou tohto nastavenia zväčšíte alebo zmenšíte jeho veľkosť.</string>
+  <!-- Summary for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_text_size_summary">Zväčší alebo zmenší veľkosť textu na webových stránkach</string>
+  <!-- Title for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_font_size_title">Veľkosť písma</string>
+  <!-- Title for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size">Automatická veľkosť písma</string>
+  <!-- Summary for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size_summary">Veľkosť písma sa bude zhodovať s nastaveniami systému Android. Vypnite túto možnosť, ak chcete veľkosť písma spravovať tu.</string>
+  <!-- Title for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom">Približovanie na všetkých stránkach</string>
+  <!-- Summary for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom_summary">Zapnutím povolíte približovanie a odďaľovanie gestom dvoch prstov aj na webových stránkach, ktoré toto gesto blokujú.</string>
+</resources>
