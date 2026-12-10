@@ -360,7 +360,7 @@ add_task(function test_authorize_oauth_code() {
     const keypair = await crypto.subtle.generateKey(
       { name: "ECDH", namedCurve: "P-256" },
       true,
-      ["deriveKey"]
+      ["deriveBits"]
     );
     const publicJWK = await crypto.subtle.exportKey("jwk", keypair.publicKey);
     delete publicJWK.key_ops;
