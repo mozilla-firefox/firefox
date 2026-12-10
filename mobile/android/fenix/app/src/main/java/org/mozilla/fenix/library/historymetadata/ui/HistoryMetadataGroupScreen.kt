@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import mozilla.components.compose.base.theme.ThemedValue
@@ -82,6 +83,7 @@ private fun HistoryMetadataGroupEmptyState() {
             text = stringResource(R.string.history_empty_message),
             color = MaterialTheme.colorScheme.onSurface,
             style = FirefoxTheme.typography.headline6,
+            textAlign = TextAlign.Center,
         )
     }
 }

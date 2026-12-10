@@ -1123,6 +1123,7 @@ private fun FolderEmptyContent() {
         text = stringResource(R.string.bookmark_empty_list_title),
         color = MaterialTheme.colorScheme.onSurface,
         style = FirefoxTheme.typography.headline6,
+        textAlign = TextAlign.Center,
     )
 
     Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))

@@ -428,7 +428,7 @@ class SettingsSitePermissionsTest {
             .openThreeDotMenu {}
             .clickSettingsButton {}
             .openSettingsSubMenuSiteSettings {}
-            .openExceptions {
+            .openExceptions(composeTestRule) {
                 verifyExceptionCreated(permissionsTestPageOrigin, true)
                 clickClearPermissionsOnAllSites()
                 verifyClearPermissionsDialog()
@@ -451,7 +451,7 @@ class SettingsSitePermissionsTest {
             .openThreeDotMenu {}
             .clickSettingsButton {}
             .openSettingsSubMenuSiteSettings {}
-            .openExceptions {
+            .openExceptions(composeTestRule) {
                 verifyExceptionCreated(permissionsTestPageOrigin, true)
                 openSiteExceptionsDetails(permissionsTestPageOrigin)
                 clickClearPermissionsForOneSite()
@@ -475,7 +475,7 @@ class SettingsSitePermissionsTest {
             .openThreeDotMenu {}
             .clickSettingsButton {}
             .openSettingsSubMenuSiteSettings {}
-            .openExceptions {
+            .openExceptions(composeTestRule) {
                 verifyExceptionCreated(permissionsTestPageOrigin, true)
                 openSiteExceptionsDetails(permissionsTestPageOrigin)
                 verifyPermissionSettingSummary("Notification", "Allowed")

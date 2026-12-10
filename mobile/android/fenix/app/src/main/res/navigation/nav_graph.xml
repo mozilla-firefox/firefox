@@ -1355,8 +1355,7 @@
         <fragment
             android:id="@+id/sitePermissionsExceptionsFragment"
             android:name="org.mozilla.fenix.settings.sitepermissions.SitePermissionsExceptionsFragment"
-            android:label="@string/preference_exceptions"
-            tools:layout="@layout/fragment_site_permissions_exceptions">
+            android:label="@string/preference_exceptions">
             <action
                 android:id="@+id/action_site_permissions_to_exceptions_to_site_permissions_details"
                 app:destination="@id/sitePermissionsDetailsExceptionsFragment"

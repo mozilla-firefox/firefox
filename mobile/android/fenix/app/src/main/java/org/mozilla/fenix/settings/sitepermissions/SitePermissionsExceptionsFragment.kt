@@ -8,184 +8,101 @@ import android.content.DialogInterface
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
-import android.view.View.GONE
-import android.view.View.VISIBLE
 import android.view.ViewGroup
-import android.widget.Button
-import android.widget.ImageView
-import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.fragment.compose.content
 import androidx.lifecycle.lifecycleScope
-import androidx.paging.LoadState
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
-import androidx.paging.PagingDataAdapter
-import androidx.recyclerview.widget.DiffUtil
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Dispatchers.Main
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import mozilla.components.concept.engine.permission.SitePermissions
-import mozilla.components.support.ktx.kotlin.stripDefaultPort
 import mozilla.components.ui.widgets.withCenterAlignedButtons
 import org.mozilla.fenix.NavHostActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
-import org.mozilla.fenix.ext.components
-import org.mozilla.fenix.ext.loadIntoView
 import org.mozilla.fenix.ext.nav
+import org.mozilla.fenix.ext.requireComponents
+import org.mozilla.fenix.settings.sitepermissions.ui.SitePermissionsExceptionsScreen
+import org.mozilla.fenix.theme.FirefoxTheme
 
 private const val MAX_ITEMS_PER_PAGE = 50
 
 /** Settings screen allowing users to configure browser permissions exceptions for specific websites. */
-class SitePermissionsExceptionsFragment :
-    Fragment(R.layout.fragment_site_permissions_exceptions), View.OnClickListener, SystemInsetsPaddedFragment {
-    private lateinit var emptyContainerMessage: View
-    private lateinit var recyclerView: RecyclerView
-    private lateinit var clearButton: Button
+class SitePermissionsExceptionsFragment : Fragment(), SystemInsetsPaddedFragment {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         (activity as NavHostActivity).getSupportActionBarAndInflateIfNecessary().show()
     }
 
-    override fun onViewCreated(rootView: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(rootView, savedInstanceState)
-        bindEmptyContainerMess(rootView)
-        bindClearButton(rootView)
-        bindRecyclerView(rootView)
-    }
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
+        val sitePermissions = pagedSitePermissions().cachedIn(viewLifecycleOwner.lifecycleScope)
 
-    private fun bindRecyclerView(rootView: View) {
-        recyclerView = rootView.findViewById(R.id.exceptions)
-        recyclerView.layoutManager = LinearLayoutManager(requireContext())
-
-        val adapter =
-            ExceptionsAdapter(this).apply {
-                addLoadStateListener { loadState ->
-                    if (
-                        loadState.source.refresh is LoadState.NotLoading &&
-                            loadState.append.endOfPaginationReached &&
-                            itemCount < 1
-                    ) {
-                        showEmptyListMessage()
-                    } else {
-                        if (itemCount != 0) {
-                            hideEmptyListMessage()
-                        }
-                    }
-                }
-                recyclerView.adapter = this
-            }
-
-        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val dataSourceFactory = requireContext().components.core.permissionStorage.getSitePermissionsPaged()
-
-            val permissions =
-                Pager(PagingConfig(MAX_ITEMS_PER_PAGE), null) {
-                        dataSourceFactory.asPagingSourceFactory().invoke()
-                    }
-                    .flow
-
-            permissions.collect {
-                adapter.submitData(it)
+        return content {
+            FirefoxTheme {
+                SitePermissionsExceptionsScreen(
+                    exceptions = sitePermissions.collectAsLazyPagingItems(),
+                    onExceptionClick = ::openSitePermissionsDetails,
+                    onClearAllClick = ::showClearAllSitePermissionsDialog,
+                )
             }
         }
     }
 
-    private fun hideEmptyListMessage() {
-        emptyContainerMessage.visibility = GONE
-        recyclerView.visibility = VISIBLE
-        clearButton.visibility = VISIBLE
+    private fun pagedSitePermissions(): Flow<PagingData<SitePermissions>> {
+        val permissionStorage = requireComponents.core.permissionStorage
+        return flow {
+                val dataSourceFactory = permissionStorage.getSitePermissionsPaged()
+                val config = PagingConfig(pageSize = MAX_ITEMS_PER_PAGE, enablePlaceholders = false)
+                emitAll(Pager(config, null, dataSourceFactory.asPagingSourceFactory()).flow)
+            }
+            .flowOn(Dispatchers.IO)
     }
 
-    private fun showEmptyListMessage() {
-        emptyContainerMessage.visibility = VISIBLE
-        recyclerView.visibility = GONE
-        clearButton.visibility = GONE
-    }
-
-    private fun bindEmptyContainerMess(rootView: View) {
-        emptyContainerMessage = rootView.findViewById(R.id.empty_exception_container)
-    }
-
-    private fun bindClearButton(rootView: View) {
-        clearButton = rootView.findViewById(R.id.delete_all_site_permissions_button)
-        clearButton.setOnClickListener {
-            MaterialAlertDialogBuilder(requireContext())
-                .apply {
-                    setMessage(R.string.confirm_clear_permissions_on_all_sites)
-                    setTitle(R.string.clear_permissions)
-                    setPositiveButton(R.string.clear_permissions_positive) { dialog: DialogInterface, _ ->
-                        deleteAllSitePermissions()
-                        dialog.dismiss()
-                    }
-                    setNegativeButton(R.string.clear_permissions_negative) { dialog: DialogInterface, _ ->
-                        dialog.cancel()
-                    }
+    private fun showClearAllSitePermissionsDialog() {
+        MaterialAlertDialogBuilder(requireContext())
+            .apply {
+                setMessage(R.string.confirm_clear_permissions_on_all_sites)
+                setTitle(R.string.clear_permissions)
+                setPositiveButton(R.string.clear_permissions_positive) { dialog: DialogInterface, _ ->
+                    deleteAllSitePermissions()
+                    dialog.dismiss()
                 }
-                .show()
-                .withCenterAlignedButtons()
-        }
+                setNegativeButton(R.string.clear_permissions_negative) { dialog: DialogInterface, _ ->
+                    dialog.cancel()
+                }
+            }
+            .show()
+            .withCenterAlignedButtons()
     }
 
     private fun deleteAllSitePermissions() {
         viewLifecycleOwner.lifecycleScope.launch(Main) {
-            requireContext().components.core.permissionStorage.deleteAllSitePermissions()
-
-            showEmptyListMessage()
+            requireComponents.core.permissionStorage.deleteAllSitePermissions()
             // Reload the selected session.
-            requireContext().components.useCases.sessionUseCases.reload()
+            requireComponents.useCases.sessionUseCases.reload()
         }
     }
 
-    override fun onClick(view: View) {
-        val sitePermissions = view.tag as SitePermissions
+    private fun openSitePermissionsDetails(sitePermissions: SitePermissions) {
         val directions =
             SitePermissionsExceptionsFragmentDirections.actionSitePermissionsToExceptionsToSitePermissionsDetails(
                 sitePermissions
             )
         nav(R.id.sitePermissionsExceptionsFragment, directions)
-    }
-}
-
-class SitePermissionsViewHolder(
-    val view: View,
-    val iconView: ImageView,
-    val siteTextView: TextView,
-) : RecyclerView.ViewHolder(view)
-
-/** Adapter for the list of site permission exceptions. */
-class ExceptionsAdapter(private val clickListener: View.OnClickListener) :
-    PagingDataAdapter<SitePermissions, SitePermissionsViewHolder>(diffCallback) {
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SitePermissionsViewHolder {
-        val context = parent.context
-        val inflater = LayoutInflater.from(context)
-        val view = inflater.inflate(R.layout.fragment_site_permissions_exceptions_item, parent, false)
-        val iconView = view.findViewById<ImageView>(R.id.exception_icon)
-        val siteTextView = view.findViewById<TextView>(R.id.exception_text)
-        return SitePermissionsViewHolder(view, iconView, siteTextView)
-    }
-
-    override fun onBindViewHolder(holder: SitePermissionsViewHolder, position: Int) {
-        val sitePermissions = requireNotNull(getItem(position))
-        val context = holder.view.context
-        context.components.core.icons.loadIntoView(holder.iconView, sitePermissions.origin)
-        holder.siteTextView.text = sitePermissions.origin.stripDefaultPort()
-        holder.view.tag = sitePermissions
-        holder.view.setOnClickListener(clickListener)
-    }
-
-    companion object {
-
-        private val diffCallback =
-            object : DiffUtil.ItemCallback<SitePermissions>() {
-                override fun areItemsTheSame(old: SitePermissions, new: SitePermissions) = old.origin == new.origin
-
-                override fun areContentsTheSame(old: SitePermissions, new: SitePermissions) = old == new
-            }
     }
 }

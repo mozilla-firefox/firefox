@@ -626,6 +626,7 @@ dependencies {
     implementation libs.androidx.navigation3.runtime
     implementation libs.androidx.navigation3.ui
     implementation libs.androidx.paging
+    implementation libs.androidx.paging.compose
     implementation libs.androidx.preference
     implementation libs.androidx.profileinstaller
     implementation libs.androidx.recyclerview

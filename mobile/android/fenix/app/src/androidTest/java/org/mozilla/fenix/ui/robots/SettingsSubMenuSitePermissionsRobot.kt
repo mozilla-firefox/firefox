@@ -5,6 +5,7 @@
 package org.mozilla.fenix.ui.robots
 
 import android.util.Log
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.preference.R as preferenceR
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.espresso.Espresso.onView
@@ -225,7 +226,8 @@ class SettingsSubMenuSitePermissionsRobot {
         }
 
         fun openExceptions(
-            interact: SettingsSubMenuSitePermissionsExceptionsRobot.() -> Unit
+            composeTestRule: ComposeTestRule,
+            interact: SettingsSubMenuSitePermissionsExceptionsRobot.() -> Unit,
         ): SettingsSubMenuSitePermissionsExceptionsRobot.Transition {
             Log.i(TAG, "openExceptions: Trying to perform scroll action to the \"Exceptions\" button")
             onView(withId(preferenceR.id.recycler_view))
@@ -235,7 +237,7 @@ class SettingsSubMenuSitePermissionsRobot {
             openExceptions().click()
             Log.i(TAG, "openExceptions: Clicked the \"Exceptions\" button")
 
-            SettingsSubMenuSitePermissionsExceptionsRobot().interact()
+            SettingsSubMenuSitePermissionsExceptionsRobot(composeTestRule).interact()
             return SettingsSubMenuSitePermissionsExceptionsRobot.Transition()
         }
     }
