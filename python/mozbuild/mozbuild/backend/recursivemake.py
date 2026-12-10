@@ -1590,6 +1590,9 @@ class RecursiveMakeBackend(MakeBackend):
         for i, test in enumerate(obj.tests):
             backend_file.write(f"check:: force-run-test{i}\n")
             program, *args = test["args"]
+            name = mozpath.basename(
+                next((a for a in test["args"] if not a.startswith("%")), program)
+            )
             program = self._pretty_path(Path(obj._context, program), backend_file)
             args = [
                 (
@@ -1607,7 +1610,7 @@ class RecursiveMakeBackend(MakeBackend):
             ]
             rule.add_dependencies(depends)
 
-            commands = []
+            commands = [f"$(call BUILDSTATUS,START_LegacyTest {name})"]
             if description := test["description"]:
                 commands.append(f"@echo Running {description}")
             if env := test["env"]:
@@ -1620,6 +1623,7 @@ class RecursiveMakeBackend(MakeBackend):
             command += f"{program} "
             command += " ".join(args)
             commands.append(command)
+            commands.append(f"$(call BUILDSTATUS,END_LegacyTest {name})")
             rule.add_commands(commands)
         rules.dump(backend_file.fh)
 
