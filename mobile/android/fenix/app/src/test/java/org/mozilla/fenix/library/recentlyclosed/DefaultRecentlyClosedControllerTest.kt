@@ -349,6 +349,51 @@ class DefaultRecentlyClosedControllerTest {
         assertNull(RecentlyClosedTabs.closed.testGetValue()!!.single().extra)
     }
 
+    @Test
+    fun `GIVEN tabs are selected WHEN navigate up is clicked THEN exit multi-select mode and stay on the screen`() {
+        every { recentlyClosedStore.state.selectedTabs } returns createFakeTabList(2).toSet()
+
+        createController().handleNavigateUp()
+
+        verify { recentlyClosedStore.dispatch(RecentlyClosedFragmentAction.DeselectAll) }
+        verify(exactly = 0) { navController.popBackStack() }
+        assertEquals(1, RecentlyClosedTabs.exitMultiselect.testGetValue()!!.size)
+    }
+
+    @Test
+    fun `GIVEN no tabs are selected WHEN navigate up is clicked THEN pop the back stack`() {
+        every { recentlyClosedStore.state.selectedTabs } returns emptySet()
+
+        createController().handleNavigateUp()
+
+        verify { navController.popBackStack() }
+        verify(exactly = 0) { recentlyClosedStore.dispatch(RecentlyClosedFragmentAction.DeselectAll) }
+        assertEquals(1, RecentlyClosedTabs.closed.testGetValue()!!.size)
+    }
+
+    @Test
+    fun `GIVEN the browser is in the back stack WHEN close is clicked THEN pop back to the browser`() {
+        every { navController.popBackStack(R.id.browserFragment, false) } returns true
+        assertNull(RecentlyClosedTabs.menuClose.testGetValue())
+
+        createController().handleClose()
+
+        verify { navController.popBackStack(R.id.browserFragment, false) }
+        verify(exactly = 0) { navController.popBackStack(R.id.homeFragment, false) }
+        assertEquals(1, RecentlyClosedTabs.menuClose.testGetValue()!!.size)
+        assertNull(RecentlyClosedTabs.menuClose.testGetValue()!!.single().extra)
+    }
+
+    @Test
+    fun `GIVEN the browser is not in the back stack WHEN close is clicked THEN pop back to the homepage`() {
+        every { navController.popBackStack(R.id.browserFragment, false) } returns false
+
+        createController().handleClose()
+
+        verify { navController.popBackStack(R.id.homeFragment, false) }
+        assertEquals(1, RecentlyClosedTabs.menuClose.testGetValue()!!.size)
+    }
+
     private fun createController(
         scope: CoroutineScope = CoroutineScope(Dispatchers.IO),
         openToBrowser: (String) -> Unit = { _ -> },

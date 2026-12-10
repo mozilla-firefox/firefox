@@ -47,6 +47,12 @@ interface RecentlyClosedController {
     fun handleDeselect(tab: TabState)
 
     fun handleBackPressed(): Boolean
+
+    /** Leaves multi-select mode if it is active, otherwise navigates up from the Recently closed tabs screen. */
+    fun handleNavigateUp()
+
+    /** Closes the Recently closed tabs screen and returns to the browser or the homepage. */
+    fun handleClose()
 }
 
 @Suppress("TooManyFunctions")
@@ -167,6 +173,19 @@ class DefaultRecentlyClosedController(
         } else {
             RecentlyClosedTabs.closed.record(NoExtras())
             false
+        }
+    }
+
+    override fun handleNavigateUp() {
+        if (!handleBackPressed()) {
+            navController.popBackStack()
+        }
+    }
+
+    override fun handleClose() {
+        RecentlyClosedTabs.menuClose.record(NoExtras())
+        if (!navController.popBackStack(R.id.browserFragment, false)) {
+            navController.popBackStack(R.id.homeFragment, false)
         }
     }
 }

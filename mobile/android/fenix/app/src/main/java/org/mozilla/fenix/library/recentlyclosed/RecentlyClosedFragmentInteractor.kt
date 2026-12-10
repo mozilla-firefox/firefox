@@ -29,4 +29,24 @@ class RecentlyClosedFragmentInteractor(private val recentlyClosedController: Rec
     override fun deselect(item: TabState) {
         recentlyClosedController.handleDeselect(item)
     }
+
+    override fun onNavigateUp() {
+        recentlyClosedController.handleNavigateUp()
+    }
+
+    override fun onClose() {
+        recentlyClosedController.handleClose()
+    }
+
+    override fun onShareTabs(tabs: Set<TabState>) {
+        recentlyClosedController.handleShare(tabs)
+    }
+
+    override fun onOpenTabs(tabs: Set<TabState>) {
+        recentlyClosedController.handleOpen(tabs)
+    }
+
+    override fun onDeleteTabs(tabs: Set<TabState>) {
+        recentlyClosedController.handleDelete(tabs)
+    }
 }

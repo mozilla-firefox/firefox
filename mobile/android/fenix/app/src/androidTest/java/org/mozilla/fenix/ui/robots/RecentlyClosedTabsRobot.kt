@@ -13,25 +13,16 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.Visibility
-import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
-import androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility
-import androidx.test.espresso.matcher.ViewMatchers.withId
-import androidx.test.espresso.matcher.ViewMatchers.withParent
-import androidx.test.espresso.matcher.ViewMatchers.withText
-import org.hamcrest.Matchers.allOf
 import org.mozilla.fenix.R
 import org.mozilla.fenix.helpers.Constants.TAG
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
 import org.mozilla.fenix.helpers.TestAssetHelper.waitingTime
 import org.mozilla.fenix.helpers.TestHelper.mDevice
-import org.mozilla.fenix.helpers.click
 import org.mozilla.fenix.library.recentlyclosed.ui.RECENTLY_CLOSED_ITEM_TEST_TAG
 import org.mozilla.fenix.library.recentlyclosed.ui.RECENTLY_CLOSED_LIST_TEST_TAG
 
@@ -51,13 +42,7 @@ class RecentlyClosedTabsRobot(private val composeTestRule: ComposeTestRule) {
             TAG,
             "verifyRecentlyClosedTabsMenuView: Trying to verify that the recently closed tabs menu view is visible",
         )
-        onView(
-                allOf(
-                    withText("Recently closed tabs"),
-                    withParent(withId(R.id.navigationToolbar)),
-                )
-            )
-            .check(matches(withEffectiveVisibility(Visibility.VISIBLE)))
+        composeTestRule.onNodeWithText(getStringResource(R.string.library_recently_closed_tabs)).assertIsDisplayed()
         Log.i(TAG, "verifyRecentlyClosedTabsMenuView: Verified that the recently closed tabs menu view is visible")
     }
 
@@ -103,6 +88,14 @@ class RecentlyClosedTabsRobot(private val composeTestRule: ComposeTestRule) {
         Log.i(TAG, "clickDeleteRecentlyClosedTabs: Clicked the recently closed tab item delete button")
     }
 
+    fun openMultiSelectMenu() {
+        Log.i(TAG, "openMultiSelectMenu: Trying to click the multi-select toolbar more options button")
+        composeTestRule
+            .onNodeWithContentDescription(getStringResource(R.string.content_description_menu))
+            .performClick()
+        Log.i(TAG, "openMultiSelectMenu: Clicked the multi-select toolbar more options button")
+    }
+
     class Transition(private val composeTestRule: ComposeTestRule) {
         fun clickRecentlyClosedItem(title: String, interact: BrowserRobot.() -> Unit): BrowserRobot.Transition {
             Log.i(TAG, "clickRecentlyClosedItem: Trying to click the recently closed tab with title: $title")
@@ -118,7 +111,7 @@ class RecentlyClosedTabsRobot(private val composeTestRule: ComposeTestRule) {
 
         fun clickOpenInNewTab(interact: TabDrawerRobot.() -> Unit): TabDrawerRobot.Transition {
             Log.i(TAG, "clickOpenInNewTab: Trying to click the multi-select \"Open in a new tab\" context menu button")
-            openInNewTabOption().click()
+            composeTestRule.openInNewTabOption().performClick()
             Log.i(TAG, "clickOpenInNewTab: Clicked the multi-select \"Open in a new tab\" context menu button")
 
             TabDrawerRobot(composeTestRule).interact()
@@ -130,7 +123,7 @@ class RecentlyClosedTabsRobot(private val composeTestRule: ComposeTestRule) {
                 TAG,
                 "clickOpenInPrivateTab: Trying to click the multi-select \"Open in a private tab\" context menu button",
             )
-            openInPrivateTabOption().click()
+            composeTestRule.openInPrivateTabOption().performClick()
             Log.i(TAG, "clickOpenInPrivateTab: Clicked the multi-select \"Open in a private tab\" context menu button")
 
             TabDrawerRobot(composeTestRule).interact()
@@ -139,7 +132,7 @@ class RecentlyClosedTabsRobot(private val composeTestRule: ComposeTestRule) {
 
         fun clickShare(interact: ShareOverlayRobot.() -> Unit): ShareOverlayRobot.Transition {
             Log.i(TAG, "clickShare: Trying to click the share recently closed tabs button")
-            multipleSelectionShareButton().click()
+            composeTestRule.multipleSelectionShareButton().performClick()
             Log.i(TAG, "clickShare: Clicked the share recently closed tabs button")
 
             ShareOverlayRobot().interact()
@@ -148,7 +141,9 @@ class RecentlyClosedTabsRobot(private val composeTestRule: ComposeTestRule) {
 
         fun goBackToHistoryMenu(interact: HistoryRobot.() -> Unit): HistoryRobot.Transition {
             Log.i(TAG, "goBackToHistoryMenu: Trying to click navigate up toolbar button")
-            onView(withContentDescription("Navigate up")).click()
+            composeTestRule
+                .onNodeWithContentDescription(getStringResource(R.string.action_bar_up_description))
+                .performClick()
             Log.i(TAG, "goBackToHistoryMenu: Clicked navigate up toolbar button")
 
             HistoryRobot(composeTestRule).interact()
@@ -157,8 +152,11 @@ class RecentlyClosedTabsRobot(private val composeTestRule: ComposeTestRule) {
     }
 }
 
-private fun openInNewTabOption() = onView(withText("Open in new tab"))
+private fun ComposeTestRule.openInNewTabOption() =
+    onNodeWithText(getStringResource(R.string.bookmark_menu_open_in_new_tab_button))
 
-private fun openInPrivateTabOption() = onView(withText("Open in private tab"))
+private fun ComposeTestRule.openInPrivateTabOption() =
+    onNodeWithText(getStringResource(R.string.bookmark_menu_open_in_private_tab_button))
 
-private fun multipleSelectionShareButton() = onView(withId(R.id.share_history_multi_select))
+private fun ComposeTestRule.multipleSelectionShareButton() =
+    onNodeWithContentDescription(getStringResource(R.string.browser_menu_share))

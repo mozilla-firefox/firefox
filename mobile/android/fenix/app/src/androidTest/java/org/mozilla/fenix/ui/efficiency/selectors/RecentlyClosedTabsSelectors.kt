@@ -7,6 +7,7 @@ package org.mozilla.fenix.ui.efficiency.selectors
 import org.mozilla.fenix.R
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
 import org.mozilla.fenix.library.recentlyclosed.ui.RECENTLY_CLOSED_ITEM_TEST_TAG
+import org.mozilla.fenix.ui.efficiency.helpers.PageReadinessProfiles
 import org.mozilla.fenix.ui.efficiency.helpers.Selector
 import org.mozilla.fenix.ui.efficiency.helpers.SelectorContainer
 import org.mozilla.fenix.ui.efficiency.helpers.SelectorGroup
@@ -20,9 +21,11 @@ object RecentlyClosedTabsSelectors : SelectorContainer {
     // Toolbar title is present whether the list is empty or populated, so it (not the empty-state view)
     // is the reliable page-arrival signal for navigateToPage().
     val MENU_TITLE =
-        navigationToolbarTitle(
-            title = getStringResource(R.string.library_recently_closed_tabs),
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value = getStringResource(R.string.library_recently_closed_tabs),
             description = "Recently closed tabs toolbar title",
+            readiness = PageReadinessProfiles.IDENTITY_ANCHOR,
         )
 
     // Only present when there are no recently-closed tabs. Kept out of readiness so the page
@@ -69,8 +72,8 @@ object RecentlyClosedTabsSelectors : SelectorContainer {
 
     val NAVIGATE_UP_BUTTON =
         Selector(
-            strategy = SelectorStrategy.ESPRESSO_BY_CONTENT_DESC,
-            value = "Navigate up",
+            strategy = SelectorStrategy.COMPOSE_BY_CONTENT_DESCRIPTION,
+            value = getStringResource(R.string.action_bar_up_description),
             description = "Recently closed tabs navigate up toolbar button",
         )
 }

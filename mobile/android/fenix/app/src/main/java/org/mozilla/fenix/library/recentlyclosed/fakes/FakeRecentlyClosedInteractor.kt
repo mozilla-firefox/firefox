@@ -12,10 +12,19 @@ internal class FakeRecentlyClosedInteractor : RecentlyClosedInteractor {
     var navigateToHistoryCount = 0
         private set
 
+    var navigateUpCount = 0
+        private set
+
+    var closeCount = 0
+        private set
+
     val opened = mutableListOf<TabState>()
     val selected = mutableListOf<TabState>()
     val deselected = mutableListOf<TabState>()
     val deleted = mutableListOf<TabState>()
+    val sharedTabs = mutableListOf<Set<TabState>>()
+    val openedTabs = mutableListOf<Set<TabState>>()
+    val deletedTabs = mutableListOf<Set<TabState>>()
 
     override fun onNavigateToHistory() {
         navigateToHistoryCount++
@@ -35,5 +44,25 @@ internal class FakeRecentlyClosedInteractor : RecentlyClosedInteractor {
 
     override fun deselect(item: TabState) {
         deselected.add(item)
+    }
+
+    override fun onNavigateUp() {
+        navigateUpCount++
+    }
+
+    override fun onClose() {
+        closeCount++
+    }
+
+    override fun onShareTabs(tabs: Set<TabState>) {
+        sharedTabs.add(tabs)
+    }
+
+    override fun onOpenTabs(tabs: Set<TabState>) {
+        openedTabs.add(tabs)
+    }
+
+    override fun onDeleteTabs(tabs: Set<TabState>) {
+        deletedTabs.add(tabs)
     }
 }

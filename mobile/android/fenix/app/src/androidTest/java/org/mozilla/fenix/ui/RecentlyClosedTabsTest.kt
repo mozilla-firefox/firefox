@@ -5,7 +5,6 @@
 package org.mozilla.fenix.ui
 
 import androidx.compose.ui.test.junit4.v2.AndroidComposeTestRule as AndroidComposeTestRuleV2
-import androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu
 import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
@@ -55,7 +54,7 @@ class RecentlyClosedTabsTest {
                 waitForListToExist()
                 longTapSelectRecentlyClosedItem(firstPage.url)
                 longTapSelectRecentlyClosedItem(secondPage.url)
-                openActionBarOverflowOrOptionsMenu(composeTestRule.activity)
+                openMultiSelectMenu()
             }
             .clickOpenInNewTab {
                 // URL verification to be removed once https://bugzilla.mozilla.org/show_bug.cgi?id=1839179 is fixed.
@@ -96,7 +95,7 @@ class RecentlyClosedTabsTest {
                 waitForListToExist()
                 longTapSelectRecentlyClosedItem(firstPage.url)
                 longTapSelectRecentlyClosedItem(secondPage.url)
-                openActionBarOverflowOrOptionsMenu(composeTestRule.activity)
+                openMultiSelectMenu()
             }
             .clickOpenInPrivateTab {
                 // URL verification to be removed once https://bugzilla.mozilla.org/show_bug.cgi?id=1839179 is fixed.

@@ -47,12 +47,107 @@ class RecentlyClosedScreenTest {
     }
 
     @Test
-    fun `GIVEN recently closed tabs WHEN the recently closed screen is displayed THEN the list is shown`() {
+    fun `GIVEN recently closed tabs WHEN the recently closed screen is displayed THEN the list and the toolbar are shown`() {
         setContent(items = listOf(mozilla, mdn))
 
         composeTestRule.onNodeWithTag(RECENTLY_CLOSED_LIST_TEST_TAG).assertIsDisplayed()
         composeTestRule.onNodeWithText("Mozilla").assertIsDisplayed()
         composeTestRule.onNodeWithText("MDN").assertIsDisplayed()
+        composeTestRule.onNodeWithText(testContext.getString(R.string.library_recently_closed_tabs)).assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.action_bar_up_description))
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.content_description_close_button))
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.browser_menu_share))
+            .assertDoesNotExist()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.content_description_menu))
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun `GIVEN tabs are selected WHEN the recently closed screen is displayed THEN the multi-select toolbar is shown`() {
+        setContent(items = listOf(mozilla, mdn), selectedTabs = setOf(mozilla, mdn))
+
+        composeTestRule
+            .onNodeWithText(testContext.getString(R.string.history_multi_select_title, 2))
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.action_bar_up_description))
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.browser_menu_share))
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.content_description_menu))
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText(testContext.getString(R.string.library_recently_closed_tabs))
+            .assertDoesNotExist()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.content_description_close_button))
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun `WHEN the navigate up button is clicked THEN the interactor navigates up`() {
+        setContent(items = listOf(mozilla))
+
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.action_bar_up_description))
+            .performClick()
+
+        assertEquals(1, interactor.navigateUpCount)
+    }
+
+    @Test
+    fun `WHEN the close button is clicked THEN the interactor closes the screen`() {
+        setContent(items = listOf(mozilla))
+
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.content_description_close_button))
+            .performClick()
+
+        assertEquals(1, interactor.closeCount)
+    }
+
+    @Test
+    fun `GIVEN tabs are selected WHEN the share button is clicked THEN the selected tabs are shared`() {
+        setContent(items = listOf(mozilla, mdn), selectedTabs = setOf(mozilla, mdn))
+
+        composeTestRule.onNodeWithContentDescription(testContext.getString(R.string.browser_menu_share)).performClick()
+
+        assertEquals(listOf(setOf(mozilla, mdn)), interactor.sharedTabs)
+    }
+
+    @Test
+    fun `GIVEN tabs are selected WHEN open in new tab is clicked in the menu THEN the selected tabs are opened`() {
+        setContent(items = listOf(mozilla, mdn), selectedTabs = setOf(mdn))
+
+        clickMenuItem(R.string.bookmark_menu_open_in_new_tab_button)
+
+        assertEquals(listOf(setOf(mdn)), interactor.openedTabs)
+    }
+
+    @Test
+    fun `GIVEN tabs are selected WHEN open in private tab is clicked in the menu THEN the selected tabs are opened`() {
+        setContent(items = listOf(mozilla, mdn), selectedTabs = setOf(mdn))
+
+        clickMenuItem(R.string.bookmark_menu_open_in_private_tab_button)
+
+        assertEquals(listOf(setOf(mdn)), interactor.openedTabs)
+    }
+
+    @Test
+    fun `GIVEN tabs are selected WHEN delete is clicked in the menu THEN the selected tabs are deleted`() {
+        setContent(items = listOf(mozilla, mdn), selectedTabs = setOf(mozilla))
+
+        clickMenuItem(R.string.bookmark_menu_delete_button)
+
+        assertEquals(listOf(setOf(mozilla)), interactor.deletedTabs)
     }
 
     @Test
@@ -150,6 +245,13 @@ class RecentlyClosedScreenTest {
         composeTestRule.onNodeWithContentDescription(testContext.getString(R.string.history_delete_item)).performClick()
 
         assertEquals(listOf(mozilla), interactor.deleted)
+    }
+
+    private fun clickMenuItem(textResId: Int) {
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.content_description_menu))
+            .performClick()
+        composeTestRule.onNodeWithText(testContext.getString(textResId)).performClick()
     }
 
     private fun setContent(items: List<TabState>, selectedTabs: Set<TabState> = emptySet()) {
