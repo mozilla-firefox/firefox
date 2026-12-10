@@ -96,17 +96,17 @@ describe("<Base>", () => {
 
   it("should render Base component", () => {
     const { container } = renderBase(DEFAULT_PROPS);
-    // exists(): the Base subtree rendered (BaseContent's classic wrapper).
-    expect(container.querySelector(".outer-wrapper")).toBeInTheDocument();
+    // exists(): the Base subtree rendered (BaseContent's Nova wrapper).
+    expect(container.querySelector(".nova-outer-wrapper")).toBeInTheDocument();
   });
 
   it("should render the BaseContent component, passing through all props", () => {
     // Enzyme read wrapper.find(BaseContent).props() and deep-equaled it against
     // DEFAULT_PROPS. RTL cannot read a child component's props object, so we
     // assert the closest observable proxy: Base delegated rendering to
-    // BaseContent (its classic output is present).
+    // BaseContent (its output is present).
     const { container } = renderBase(DEFAULT_PROPS);
-    expect(container.querySelector(".outer-wrapper")).toBeInTheDocument();
+    expect(container.querySelector(".nova-outer-wrapper")).toBeInTheDocument();
   });
 
   it("should render an ErrorBoundary with class base-content-fallback", () => {
@@ -173,6 +173,7 @@ describe("<BaseContent>", () => {
     Prefs: { values: {} },
     Sections: [],
     DiscoveryStream: { config: { enabled: false }, spocs: {} },
+    ExternalComponents: { components: [] },
     dispatch: () => {},
     document: {
       visibilityState: "visible",
@@ -198,10 +199,8 @@ describe("<BaseContent>", () => {
 
     // parent().is(ErrorBoundary) has no DOM equivalent (ErrorBoundary renders
     // its children transparently). Assert the closest observable proxy: Search
-    // rendered inside the error-boundary-wrapped ".non-collapsible-section".
-    expect(
-      container.querySelector(".non-collapsible-section .search-wrapper")
-    ).toBeInTheDocument();
+    // rendered.
+    expect(container.querySelector(".search-wrapper")).toBeInTheDocument();
   });
 
   it("dispatches SHOW_PERSONALIZE on open and HIDE_PERSONALIZE with its user event on close", () => {
@@ -693,16 +692,6 @@ describe("<BaseContent>", () => {
     });
   });
 
-  it("should render only search if no Sections are enabled", () => {
-    const onlySearchProps = Object.assign({}, DEFAULT_PROPS, {
-      Sections: [{ id: "highlights", enabled: false }],
-      Prefs: { values: { showSearch: true } },
-    });
-
-    const { container } = renderBaseContent(onlySearchProps);
-    expect(container.querySelectorAll(".only-search")).toHaveLength(1);
-  });
-
   it("should not attach an event listener for visibility change if it is visible immediately", () => {
     const props = Object.assign({}, DEFAULT_PROPS, {
       document: {
@@ -789,7 +778,6 @@ describe("<BaseContent> wallpaper update logic", () => {
         "newtabWallpapers.wallpaper": "beach",
         "newtabWallpapers.initialWallpaper": "",
         "newtabWallpapers.customWallpaper.theme": "",
-        "nova.enabled": false,
         ...prefsOverride,
       },
     },
@@ -1334,7 +1322,6 @@ describe("<BaseContent> Nova layout variant class", () => {
 
 describe("<BaseContent> Nova top-sites-only class", () => {
   const TOP_SITES_ONLY_PREFS = {
-    "nova.enabled": true,
     "feeds.topsites": true,
     "feeds.section.topstories": false,
     "feeds.section.highlights": false,
@@ -1394,63 +1381,6 @@ describe("<BaseContent> Nova top-sites-only class", () => {
   });
 });
 
-describe("<BaseContent> non-Nova classic layout ASRouterNewTabMessage positions", () => {
-  const DOCUMENT_STUB = {
-    visibilityState: "visible",
-    addEventListener: jest.fn(),
-    removeEventListener: jest.fn(),
-  };
-
-  const NON_NOVA_BASE_PROPS = {
-    store: { getState: () => {} },
-    App: { initialized: true },
-    Prefs: {
-      values: {
-        "nova.enabled": false,
-      },
-    },
-    Sections: [],
-    DiscoveryStream: {
-      config: { enabled: true },
-      spocs: {},
-    },
-    dispatch: () => {},
-    document: DOCUMENT_STUB,
-  };
-
-  it("does not render ASRouterNewTabMessage when there is no message", () => {
-    const { container } = renderBaseContentWithFeed(NON_NOVA_BASE_PROPS);
-    expect(
-      container.querySelectorAll(".asrouter-newtab-message-wrapper")
-    ).toHaveLength(0);
-  });
-
-  it("does not render ASRouterNewTabMessage when isVisible is false", () => {
-    const { container } = renderBaseContentWithFeed({
-      ...NON_NOVA_BASE_PROPS,
-      Messages: makeASRouterMessages({ isVisible: false }),
-    });
-    expect(
-      container.querySelectorAll(".asrouter-newtab-message-wrapper")
-    ).toHaveLength(0);
-  });
-
-  it("renders ASRouterNewTabMessage before the content area for ABOVE_TOPSITES", () => {
-    const { container } = renderBaseContentWithFeed({
-      ...NON_NOVA_BASE_PROPS,
-      Messages: makeASRouterMessages({ position: "ABOVE_TOPSITES" }),
-    });
-    const { messageIdx, contentFeedIdx } = findASRouterMessagePositionIndices(
-      container,
-      ".body-wrapper"
-    );
-
-    expect(messageIdx).toBeGreaterThan(-1);
-    expect(contentFeedIdx).toBeGreaterThan(-1);
-    expect(messageIdx).toBeLessThan(contentFeedIdx);
-  });
-});
-
 describe("WithDsAdmin", () => {
   // WithDsAdmin passes its props through to BaseContent. Enzyme shallow never
   // mounted that child; when the "no hash" case renders BaseContent for real we
@@ -1482,8 +1412,8 @@ describe("WithDsAdmin", () => {
       expect(
         container.querySelector(".discoverystream-admin-toggle.expanded")
       ).toBeInTheDocument();
-      // find(BaseContent).length === 1 -> BaseContent's classic output is present.
-      expect(container.querySelectorAll(".outer-wrapper")).toHaveLength(1);
+      // find(BaseContent).length === 1 -> BaseContent's output is present.
+      expect(container.querySelectorAll(".nova-outer-wrapper")).toHaveLength(1);
     });
 
     it("should set devtoolsCollapsed state for about:newtab#devtools", () => {
@@ -2359,36 +2289,6 @@ describe("<BaseContent> weather opt-in dialog trigger", () => {
     };
   }
 
-  it("triggers weather.optInDisplayed in classic mode when showWeather transitions to true", () => {
-    const { inst, dispatch } = makeInstance({
-      "nova.enabled": false,
-      showWeather: true,
-    });
-
-    inst.componentDidUpdate(
-      makePrevProps({ "nova.enabled": false, showWeather: false })
-    );
-
-    expect(dispatch).toHaveBeenCalledWith(
-      ac.SetPref("weather.optInDisplayed", true)
-    );
-  });
-
-  it("does not trigger weather.optInDisplayed in classic mode when showWeather was already true", () => {
-    const { inst, dispatch } = makeInstance({
-      "nova.enabled": false,
-      showWeather: true,
-    });
-
-    inst.componentDidUpdate(
-      makePrevProps({ "nova.enabled": false, showWeather: true })
-    );
-
-    expect(dispatch).not.toHaveBeenCalledWith(
-      ac.SetPref("weather.optInDisplayed", true)
-    );
-  });
-
   it("triggers weather.optInDisplayed in Nova mode when widgets.weather.enabled transitions to true", () => {
     const { inst, dispatch } = makeInstance({
       "nova.enabled": true,
@@ -2966,27 +2866,5 @@ describe("<Base> wallpaper attribution", () => {
     expect(
       container.querySelector(".wallpaper-attribution")
     ).not.toBeInTheDocument();
-  });
-
-  it("still renders the attribution in the classic layout", () => {
-    const { container } = renderWithWallpaper({
-      prefs: { "nova.enabled": false },
-    });
-
-    expect(
-      container.querySelector("main.newtab-main .wallpaper-attribution")
-    ).toBeInTheDocument();
-  });
-
-  // The user pref applies to Nova only; classic checks newtabWallpapers.enabled
-  // on its own.
-  it("still renders the attribution in classic when the user pref is off", () => {
-    const { container } = renderWithWallpaper({
-      prefs: { "nova.enabled": false, "newtabWallpapers.user.enabled": false },
-    });
-
-    expect(
-      container.querySelector("main.newtab-main .wallpaper-attribution")
-    ).toBeInTheDocument();
   });
 });

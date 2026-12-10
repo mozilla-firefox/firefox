@@ -115,16 +115,6 @@ describe("<Weather>", () => {
   });
 
   describe("size submenu (nova)", () => {
-    it("does not render size submenu when nova is disabled", () => {
-      const { container } = renderWeather(mockState);
-
-      expect(
-        container.querySelector(
-          "span[data-l10n-id='newtab-widget-menu-change-size']"
-        )
-      ).not.toBeInTheDocument();
-    });
-
     it("renders size submenu when nova is enabled", () => {
       const { container } = renderWeather(novaWeatherState);
 
@@ -197,25 +187,6 @@ describe("<Weather>", () => {
       expect(
         container.querySelector("#weather-menu-display-simple")
       ).not.toBeInTheDocument();
-    });
-
-    it("shows CHANGE_DISPLAY items when nova is disabled", () => {
-      const simpleState = {
-        ...mockState,
-        Prefs: {
-          ...mockState.Prefs,
-          values: {
-            ...mockState.Prefs.values,
-            "weather.display": "simple",
-          },
-        },
-      };
-
-      const { container } = renderWeather(simpleState);
-
-      expect(
-        container.querySelector("#weather-menu-display-detailed")
-      ).toBeInTheDocument();
     });
 
     it("checked state marks the current size", () => {
@@ -405,47 +376,6 @@ describe("<Weather>", () => {
       expect(unifiedEvent.data.widget_name).toEqual("weather");
       expect(unifiedEvent.data.widget_source).toEqual("context_menu");
       expect(unifiedEvent.data.user_action).toEqual("detect_location");
-      expect(unifiedEvent.data.widget_size).toEqual("mini");
-    });
-
-    it("should dispatch correct actions when weather display mode is changed", () => {
-      const fullMenuState = {
-        ...optInMockState,
-        Prefs: {
-          ...optInMockState.Prefs,
-          values: {
-            ...optInMockState.Prefs.values,
-            [PREF_STATIC_WEATHER_DATA]: false,
-          },
-        },
-      };
-      const ref = React.createRef();
-      const { container } = renderWeather(fullMenuState, ref);
-
-      const weatherInstance = ref.current;
-      weatherInstance.panelElement = {
-        hide: jest.fn(),
-        addEventListener: jest.fn(),
-        removeEventListener: jest.fn(),
-      };
-
-      const displayMenuItem = container.querySelector(
-        "#weather-menu-display-detailed"
-      );
-      expect(displayMenuItem).toBeInTheDocument();
-
-      fireEvent.click(displayMenuItem);
-
-      const dispatchedActions = dispatch.mock.calls.map(([action]) => action);
-
-      const unifiedEvent = dispatchedActions.find(
-        action => action.type === at.WIDGETS_USER_EVENT
-      );
-      expect(unifiedEvent).toBeTruthy();
-      expect(unifiedEvent.data.widget_name).toEqual("weather");
-      expect(unifiedEvent.data.widget_source).toEqual("context_menu");
-      expect(unifiedEvent.data.user_action).toEqual("change_weather_display");
-      expect(unifiedEvent.data.action_value).toEqual("detailed");
       expect(unifiedEvent.data.widget_size).toEqual("mini");
     });
 

@@ -22,7 +22,6 @@ const USER_ACTION_TYPES = {
 const VISIBLE = "visible";
 const VISIBILITY_CHANGE_EVENT = "visibilitychange";
 const PREF_SYSTEM_SHOW_WEATHER = "system.showWeather";
-const PREF_NOVA_ENABLED = "nova.enabled";
 const PREF_WEATHER_SIZE = "widgets.weather.size";
 
 function WeatherPlaceholder() {
@@ -564,8 +563,8 @@ export class _Weather extends React.PureComponent {
     const WEATHER_SUGGESTION = Weather.suggestions?.[0];
 
     const showDetailedView = Prefs.values["weather.display"] === "detailed";
-    // @nova-cleanup(remove-pref): Remove this line and PREF_NOVA_ENABLED constant
-    const novaEnabled = Prefs.values[PREF_NOVA_ENABLED];
+    // @nova-cleanup(remove-conditional): Nova is always on; delete this const and collapse every novaEnabled branch below.
+    const novaEnabled = true;
     const currentWeatherSize = Prefs.values[PREF_WEATHER_SIZE] || "large";
 
     const nimbusWeatherForecastTrainhopEnabled =

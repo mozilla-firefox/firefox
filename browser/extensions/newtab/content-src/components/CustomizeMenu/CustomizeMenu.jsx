@@ -12,7 +12,6 @@ import { recordCustomizePanelTransitions } from "content-src/lib/customize-panel
 import { connect } from "react-redux";
 import React from "react";
 
-const PREF_NOVA_ENABLED = "nova.enabled";
 // eslint-disable-next-line no-shadow
 import { CSSTransition } from "react-transition-group";
 
@@ -159,8 +158,8 @@ export class _CustomizeMenu extends React.PureComponent {
     const activationWindowClass = activationWindowVariant
       ? `activation-window-variant-${activationWindowVariant}`
       : "";
-    // @nova-cleanup(remove-pref): remove nova pref
-    const novaEnabled = this.props.Prefs.values[PREF_NOVA_ENABLED];
+    // @nova-cleanup(remove-conditional): remove nova pref
+    const novaEnabled = true;
     // Browser-wide Nova gate for the theme picker (distinct from novaEnabled).
     const { browserNovaEnabled, lockedPrefs } = this.props.Prefs.values;
     const { activeSubpanel } = this.props;

@@ -18,8 +18,8 @@ export function WallpaperFeatureHighlight({
   handleClick,
   handleBlock,
 }) {
-  // @nova-cleanup(remove-pref): Remove the nova.enabled pref check and keep the Nova copy and image path as the default once Nova ships.
-  const isNova = useSelector(state => state.Prefs.values["nova.enabled"]);
+  // @nova-cleanup(remove-conditional): Remove the nova.enabled pref check and keep the Nova copy and image path as the default once Nova ships.
+  const isNova = true;
   // Message content from OMC; drives the copy, feature id, and deep-link category.
   const { messageData } = useSelector(state => state.Messages);
   const onDismiss = useCallback(() => {

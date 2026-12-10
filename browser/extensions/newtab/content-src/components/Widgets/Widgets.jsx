@@ -78,7 +78,6 @@ const CONTAINER_ACTION_TYPES = {
   AUTO_MINIMIZE: "auto_minimize",
 };
 
-const PREF_NOVA_ENABLED = "nova.enabled";
 const PREF_WIDGETS_SYSTEM_WEATHER_FORECAST_ENABLED =
   "widgets.system.weatherForecast.enabled";
 const PREF_WIDGETS_MAXIMIZED = "widgets.maximized";
@@ -187,7 +186,8 @@ function Widgets({ widgetIds, placement }) {
     selectWidgetsRowAd(prefs, state.DiscoveryStream.spocs)
   );
 
-  const novaEnabled = prefs[PREF_NOVA_ENABLED];
+  // @nova-cleanup(remove-conditional): Nova is always on; delete this const and collapse every novaEnabled branch below.
+  const novaEnabled = true;
   const slotted = novaEnabled && !isForStartupCache;
   const isMaximized = prefs[PREF_WIDGETS_MAXIMIZED];
   const spacesActive = isSpacesActive(prefs);

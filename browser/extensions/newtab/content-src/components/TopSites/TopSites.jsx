@@ -15,9 +15,6 @@ import { TopSiteForm } from "./TopSiteForm";
 import { TopSiteListContainer } from "./TopSiteListContainer";
 import { GroupedTopSiteListContainer } from "./GroupedTopSiteListContainer";
 
-// @nova-cleanup(remove-pref): Remove once classic path is gone
-const PREF_NOVA_ENABLED = "nova.enabled";
-
 function topSiteIconType(link) {
   if (link.customScreenshotURL) {
     return "custom_screenshot";
@@ -101,7 +98,8 @@ export class _TopSites extends React.PureComponent {
    * Return the TopSites that are visible based on prefs and window width.
    */
   _getVisibleTopSites() {
-    const novaEnabled = this.props.Prefs.values[PREF_NOVA_ENABLED];
+    // @nova-cleanup(remove-conditional): Nova is always on; delete this const and collapse every novaEnabled branch below.
+    const novaEnabled = true;
     let sitesPerRow = this.props.TopSitesMaxSitesPerRow;
 
     if (novaEnabled) {

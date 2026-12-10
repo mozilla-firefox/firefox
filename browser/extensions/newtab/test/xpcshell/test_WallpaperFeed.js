@@ -464,40 +464,6 @@ add_task(async function test_onAction_PREF_CHANGED_customColor() {
   sandbox.restore();
 });
 
-add_task(async function test_onAction_PREF_CHANGED_nova() {
-  let sandbox = sinon.createSandbox();
-  let feed = new WallpaperFeed();
-  Services.prefs.setBoolPref(PREF_WALLPAPERS_ENABLED, true);
-  sandbox.stub(feed, "wallpaperTeardown").returns();
-  sandbox.stub(feed, "wallpaperSetup").returns();
-
-  info(
-    "WallpaperFeed.onAction PREF_CHANGED with nova.enabled " +
-      "should teardown and re-setup wallpapers"
-  );
-
-  feed.onAction({
-    type: actionTypes.PREF_CHANGED,
-    data: { name: "nova.enabled" },
-  });
-
-  Assert.ok(
-    feed.wallpaperTeardown.calledOnce,
-    "wallpaperTeardown should be called when nova.enabled pref changes"
-  );
-  Assert.ok(
-    feed.wallpaperSetup.calledOnce,
-    "wallpaperSetup should be called when nova.enabled pref changes"
-  );
-  Assert.ok(
-    feed.wallpaperSetup.calledWith(false),
-    "wallpaperSetup should be called with isStartup=false"
-  );
-
-  Services.prefs.clearUserPref(PREF_WALLPAPERS_ENABLED);
-  sandbox.restore();
-});
-
 /**
  * Tests that the parent process sends down a moz-newtab-wallpaper:// protocol URI
  * to newtab to render as the background.

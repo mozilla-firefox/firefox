@@ -1072,7 +1072,8 @@ export class _TopSiteList extends React.PureComponent {
 
     // On narrow viewports, we only show 6 sites per row. We'll mark the rest as
     // .hide-for-narrow to hide in CSS via @media query.
-    const novaEnabled = this.props.Prefs.values["nova.enabled"];
+    // @nova-cleanup(remove-conditional): Nova is always on; delete this const and collapse every novaEnabled branch below.
+    const novaEnabled = true;
     const maxNarrowVisibleIndex = props.TopSitesRows * 6;
     const maxSmallVisibleIndex = props.TopSitesRows * 8;
 

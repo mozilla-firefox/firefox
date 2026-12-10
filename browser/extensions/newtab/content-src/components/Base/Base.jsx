@@ -66,8 +66,6 @@ const PREF_INFERRED_PERSONALIZATION_SYSTEM =
   "discoverystream.sections.personalization.inferred.enabled";
 const PREF_INFERRED_PERSONALIZATION_USER =
   "discoverystream.sections.personalization.inferred.user.enabled";
-// @nova-cleanup(remove-pref): Remove PREF_NOVA_ENABLED
-const PREF_NOVA_ENABLED = "nova.enabled";
 // Returns a function will not be continuously triggered when called. The
 // function will be triggered if called again after `wait` milliseconds.
 function debounce(func, wait) {
@@ -272,7 +270,8 @@ export class BaseContent extends React.PureComponent {
     this.applyBodyClasses();
     global.addEventListener("scroll", this.onWindowScroll);
     const prefs = this.props.Prefs.values;
-    const novaEnabled = prefs[PREF_NOVA_ENABLED];
+    // @nova-cleanup(remove-conditional): Nova is always on; delete this const and collapse every novaEnabled branch below.
+    const novaEnabled = true;
     const wallpapersEnabled = prefs["newtabWallpapers.enabled"];
     const wallpapersUserEnabled = prefs["newtabWallpapers.user.enabled"];
 
@@ -337,11 +336,7 @@ export class BaseContent extends React.PureComponent {
         // container. Opening it in any other state leaves the main view
         // unscrollable, so open the main view, where the widget toggles are
         // without Nova.
-        // @nova-cleanup(remove-conditional): Remove the novaEnabled check; keep the isWidgetsContainerVisible check and both branches
-        if (
-          currentPrefs[PREF_NOVA_ENABLED] &&
-          isWidgetsContainerVisible(currentPrefs)
-        ) {
+        if (isWidgetsContainerVisible(currentPrefs)) {
           this.openWidgetsPanel(source);
         } else {
           this.openCustomizationMenu(source);
@@ -379,7 +374,7 @@ export class BaseContent extends React.PureComponent {
 
     // Check if weather widget was re-enabled from customization menu
     // @nova-cleanup(remove-conditional): Remove novaEnabledInUpdate and weatherPref variables; replace wasWeatherDisabled/isWeatherEnabled with direct reads of prevProps/props.Prefs.values["widgets.weather.enabled"]
-    const novaEnabledInUpdate = this.props.Prefs.values["nova.enabled"];
+    const novaEnabledInUpdate = true;
     const weatherPref = novaEnabledInUpdate
       ? "widgets.weather.enabled"
       : "showWeather";
@@ -391,12 +386,14 @@ export class BaseContent extends React.PureComponent {
       this.props.dispatch(ac.SetPref("weather.optInDisplayed", true));
     }
 
-    const novaEnabled = prefs[PREF_NOVA_ENABLED];
+    // @nova-cleanup(remove-conditional): Nova is always on; delete this const and collapse every novaEnabled branch below.
+    const novaEnabled = true;
     const wallpapersEnabled = prefs["newtabWallpapers.enabled"];
     const wallpapersUserEnabled = prefs["newtabWallpapers.user.enabled"];
     // Previous values of the wallpaper prefs, used to compare against the
     // current values and detect what changed since the last render.
-    const prevNovaEnabled = prevProps.Prefs.values[PREF_NOVA_ENABLED];
+    // @nova-cleanup(remove-conditional): Nova is always on; delete this const and collapse every novaEnabled branch below.
+    const prevNovaEnabled = true;
     const prevWallpapersEnabled =
       prevProps.Prefs.values["newtabWallpapers.enabled"];
     const prevWallpapersUserEnabled =
@@ -535,7 +532,9 @@ export class BaseContent extends React.PureComponent {
       );
     }
 
-    if (this.props.Prefs.values[PREF_NOVA_ENABLED]) {
+    // @nova-cleanup(remove-conditional): Nova is always on; delete this const and collapse every novaEnabled branch below.
+    const novaEnabled = true;
+    if (novaEnabled) {
       // Nova restores sticky search via IntersectionObserver
       // (attachSearchSentinel); the scroll-based fixed-search math below
       // is classic-only.
@@ -639,10 +638,8 @@ export class BaseContent extends React.PureComponent {
     const { body, documentElement } = this.props.document;
 
     if (documentElement) {
-      documentElement.classList.toggle(
-        "nova-tokens",
-        !!this.props.Prefs.values[PREF_NOVA_ENABLED]
-      );
+      // @nova-cleanup(remove-conditional): Nova is always on; use classList.add.
+      documentElement.classList.toggle("nova-tokens", true);
     }
 
     if (!body) {
@@ -709,7 +706,8 @@ export class BaseContent extends React.PureComponent {
     const prefs = this.props.Prefs.values;
     // Bump every call so a newer selection supersedes an in-flight decode.
     const applyToken = this.nextWallpaperToken();
-    const novaEnabled = prefs[PREF_NOVA_ENABLED];
+    // @nova-cleanup(remove-conditional): Nova is always on; delete this const and collapse every novaEnabled branch below.
+    const novaEnabled = true;
     const wallpapersEnabled = prefs["newtabWallpapers.enabled"];
     const wallpapersUserEnabled = prefs["newtabWallpapers.user.enabled"];
     const isWallpaperVisible = novaEnabled
@@ -977,7 +975,7 @@ export class BaseContent extends React.PureComponent {
     const prefs = props.Prefs.values;
 
     // @nova-cleanup(remove-conditional):
-    const novaEnabled = prefs[PREF_NOVA_ENABLED];
+    const novaEnabled = true;
 
     const activeWallpaper =
       prefs[`newtabWallpapers.wallpaper`] ||

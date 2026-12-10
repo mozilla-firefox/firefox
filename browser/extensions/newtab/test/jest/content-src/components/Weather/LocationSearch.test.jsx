@@ -12,7 +12,6 @@ const baseState = {
     ...INITIAL_STATE.Prefs,
     values: {
       ...INITIAL_STATE.Prefs.values,
-      "nova.enabled": false,
       "system.showWeatherOptIn": false,
       "weather.optInAccepted": false,
     },
@@ -68,15 +67,6 @@ describe("<LocationSearch>", () => {
   });
 
   describe("use current location button", () => {
-    it("hides the button when nova is disabled", () => {
-      const { container } = renderLocationSearch();
-      expect(
-        container.querySelector(
-          "[data-l10n-id='newtab-weather-change-location-search-use-current']"
-        )
-      ).not.toBeInTheDocument();
-    });
-
     it("shows the button when nova is enabled and weatherOptIn is false", () => {
       const state = {
         ...baseState,

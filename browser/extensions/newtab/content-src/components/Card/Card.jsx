@@ -422,7 +422,7 @@ _Card.defaultProps = { link: {} };
 export const Card = connect(state => ({
   platform: state.Prefs.values.platform,
   // @nova-cleanup(remove-pref): Remove novaEnabled
-  novaEnabled: state.Prefs.values["nova.enabled"],
+  novaEnabled: true,
   locale: state.App.locale,
   isPrivateBrowsingEnabled: state.Prefs.values.isPrivateBrowsingEnabled,
   privacyInfoUrl: state.Prefs.values["privacyInfo.url"],

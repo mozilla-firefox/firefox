@@ -1149,7 +1149,7 @@ describe("<TopSiteList>", () => {
     );
     expect(container.querySelectorAll(".placeholder")).toHaveLength(3);
   });
-  it("should add a className hide-for-narrow to sites after 6/row", () => {
+  it("should add a className nova-hide-for-xs to sites after 6/row", () => {
     const rows = [];
     for (let i = 0; i < TOP_SITES_MAX_SITES_PER_ROW; i++) {
       rows.push({ url: `https://foo${i}.com` });
@@ -1165,7 +1165,7 @@ describe("<TopSiteList>", () => {
         />
       </WrapWithProvider>
     );
-    expect(container.querySelectorAll("li.hide-for-narrow")).toHaveLength(2);
+    expect(container.querySelectorAll("li.nova-hide-for-xs")).toHaveLength(2);
   });
 
   describe("Keyboard navigation", () => {

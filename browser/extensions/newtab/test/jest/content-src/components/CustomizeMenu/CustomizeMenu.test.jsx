@@ -83,20 +83,6 @@ describe("<CustomizeMenu>", () => {
     };
   });
 
-  it("renders the legacy personalize button when nova is not enabled", () => {
-    const { container } = render(
-      <WrapWithProvider state={DEFAULT_STATE}>
-        <CustomizeMenu {...DEFAULT_PROPS} />
-      </WrapWithProvider>
-    );
-    expect(
-      container.querySelector("moz-button.open-customization-button")
-    ).not.toBeInTheDocument();
-    expect(
-      container.querySelector("button.personalize-button")
-    ).toBeInTheDocument();
-  });
-
   it("renders a moz-button when nova is enabled", () => {
     const { container } = render(
       <WrapWithProvider state={DEFAULT_STATE}>
@@ -138,7 +124,9 @@ describe("<CustomizeMenu>", () => {
       </WrapWithProvider>
     );
 
-    const personalizeButton = container.querySelector(".personalize-button");
+    const personalizeButton = container.querySelector(
+      "moz-button.open-customization-button"
+    );
     expect(personalizeButton).toBeInTheDocument();
     fireEvent.click(personalizeButton);
     expect(DEFAULT_PROPS.onOpen).toHaveBeenCalledTimes(1);
@@ -151,7 +139,9 @@ describe("<CustomizeMenu>", () => {
       </WrapWithProvider>
     );
 
-    fireEvent.click(container.querySelector(".personalize-button"));
+    fireEvent.click(
+      container.querySelector("moz-button.open-customization-button")
+    );
     expect(DEFAULT_PROPS.onOpen).toHaveBeenCalledTimes(1);
   });
 
@@ -600,20 +590,8 @@ describe("<CustomizeMenu> Nova", () => {
         <CustomizeMenu {...DEFAULT_PROPS} />
       </WrapWithProvider>
     );
-    expect(container.querySelector(".personalize-button")).toBeInTheDocument();
-  });
-
-  it("renders the legacy button when nova is not enabled", () => {
-    const { container } = render(
-      <WrapWithProvider>
-        <CustomizeMenu {...DEFAULT_PROPS} />
-      </WrapWithProvider>
-    );
     expect(
       container.querySelector("moz-button.open-customization-button")
-    ).not.toBeInTheDocument();
-    expect(
-      container.querySelector("button.personalize-button")
     ).toBeInTheDocument();
   });
 

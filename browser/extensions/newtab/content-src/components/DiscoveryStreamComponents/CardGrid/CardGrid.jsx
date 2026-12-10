@@ -9,8 +9,6 @@ import { AdBanner } from "../AdBanner/AdBanner.jsx";
 import { FluentOrText } from "../../FluentOrText/FluentOrText.jsx";
 import React, { useEffect, useRef } from "react";
 import { connect } from "react-redux";
-// @nova-cleanup(remove-pref): Delete this const; see the showNovaHeader read below.
-const PREF_NOVA_ENABLED = "nova.enabled";
 const PREF_SECTIONS_CARDS_ENABLED = "discoverystream.sections.cards.enabled";
 const PREF_SECTIONS_ENABLED = "discoverystream.sections.enabled";
 const PREF_TOPICS_ENABLED = "discoverystream.topicLabels.enabled";
@@ -358,7 +356,7 @@ export class _CardGrid extends React.PureComponent {
     // @nova-cleanup(remove-conditional): Delete novaEnabled and replace
     // showNovaHeader with `const showHeader = !sectionsEnabled;`, renaming the
     // two showNovaHeader uses in the JSX below.
-    const novaEnabled = prefs[PREF_NOVA_ENABLED];
+    const novaEnabled = true;
     const sectionsEnabled = prefs[PREF_SECTIONS_ENABLED];
     const showNovaHeader = novaEnabled && !sectionsEnabled;
 

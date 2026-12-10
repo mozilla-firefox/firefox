@@ -16,8 +16,6 @@ const VISIBLE = "visible";
 const VISIBILITY_CHANGE_EVENT = "visibilitychange";
 const CARDS_PER_ROW_DEFAULT = 3;
 const CARDS_PER_ROW_COMPACT_WIDE = 4;
-// @nova-cleanup(remove-pref): Remove PREF_NOVA_ENABLED
-const PREF_NOVA_ENABLED = "nova.enabled";
 const NOVA_HIGHLIGHTS_MAX_CARDS_PER_ROW = 4;
 
 export class Section extends React.PureComponent {
@@ -182,8 +180,7 @@ export class Section extends React.PureComponent {
       : CARDS_PER_ROW_DEFAULT;
     const { numRows } = this;
     // @nova-cleanup(remove-conditional): Keep only the Nova branch for highlights
-    const isNovaHighlights =
-      id === "highlights" && this.props.Prefs.values[PREF_NOVA_ENABLED];
+    const isNovaHighlights = id === "highlights";
     const maxCards =
       (isNovaHighlights ? NOVA_HIGHLIGHTS_MAX_CARDS_PER_ROW : maxCardsPerRow) *
       numRows;

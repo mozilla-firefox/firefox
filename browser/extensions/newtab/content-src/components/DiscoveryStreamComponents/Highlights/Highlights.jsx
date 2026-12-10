@@ -7,9 +7,6 @@ import { FluentOrText } from "content-src/components/FluentOrText/FluentOrText";
 import React from "react";
 import { SectionIntl } from "content-src/components/Sections/Sections";
 
-// @nova-cleanup(remove-pref): Remove PREF_NOVA_ENABLED
-const PREF_NOVA_ENABLED = "nova.enabled";
-
 export class _Highlights extends React.PureComponent {
   render() {
     const section = this.props.Sections.find(s => s.id === "highlights");
@@ -18,7 +15,7 @@ export class _Highlights extends React.PureComponent {
     }
 
     // @nova-cleanup(remove-conditional): Remove novaEnabled check, always show title
-    const novaEnabled = this.props.Prefs.values[PREF_NOVA_ENABLED];
+    const novaEnabled = true;
 
     return (
       <div className="ds-highlights sections-list">

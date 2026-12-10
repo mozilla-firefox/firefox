@@ -88,6 +88,16 @@ function novaState(extraPrefs = {}, timerOverrides = {}) {
   );
 }
 
+function fireCelebrationEnd(container) {
+  act(() => {
+    const event = new Event("animationend", { bubbles: true });
+    Object.defineProperty(event, "animationName", {
+      value: "widget-celebration-lifecycle",
+    });
+    container.querySelector(".focus-timer-celebration").dispatchEvent(event);
+  });
+}
+
 function renderTimer({ state, props } = {}) {
   const dispatch = jest.fn();
   const result = render(
@@ -136,10 +146,8 @@ describe("<FocusTimer>", () => {
   });
 
   it("should show default minutes for Focus timer (25 minutes)", () => {
-    const minutes = container.querySelector(".timer-set-minutes").textContent;
-    const seconds = container.querySelector(".timer-set-seconds").textContent;
-    expect(minutes).toBe("25");
-    expect(seconds).toBe("00");
+    const time = container.querySelector(".focus-timer-spinbutton").textContent;
+    expect(time).toBe("25:00");
   });
 
   it("should show default minutes for Break timer (5 minutes)", () => {
@@ -153,19 +161,13 @@ describe("<FocusTimer>", () => {
 
     ({ container } = renderTimer(breakState));
 
-    const minutes = container.querySelector(".timer-set-minutes").textContent;
-    const seconds = container.querySelector(".timer-set-seconds").textContent;
+    const time = container.querySelector(".focus-timer-spinbutton").textContent;
 
-    expect(minutes).toBe("05");
-    expect(seconds).toBe("00");
+    expect(time).toBe("05:00");
   });
 
   it("should start timer and show progress bar when pressing play", () => {
-    fireEvent.click(
-      container.querySelector(
-        "moz-button[data-l10n-id='newtab-widget-timer-label-play']"
-      )
-    );
+    fireEvent.click(container.querySelector(".focus-timer-play-button"));
     expect(
       container.querySelector(".progress-circle-wrapper")
     ).toBeInTheDocument();
@@ -201,7 +203,7 @@ describe("<FocusTimer>", () => {
     ({ container } = renderTimer(runningState));
 
     const pauseBtn = container.querySelector(
-      "moz-button[data-l10n-id='newtab-widget-timer-label-pause']"
+      "moz-button[data-l10n-id='newtab-widget-timer-pause-aria']"
     );
     expect(pauseBtn).toBeInTheDocument();
     fireEvent.click(pauseBtn);
@@ -231,6 +233,13 @@ describe("<FocusTimer>", () => {
     const now = Math.floor(Date.now() / 1000);
     const runningState = {
       ...mockState,
+      Prefs: {
+        ...mockState.Prefs,
+        values: {
+          ...mockState.Prefs.values,
+          "widgets.focusTimer.size": "large",
+        },
+      },
       TimerWidget: {
         ...mockState.TimerWidget,
         focus: {
@@ -261,7 +270,7 @@ describe("<FocusTimer>", () => {
     expect(newTelemetryEvent.data.widget_name).toBe("focus_timer");
     expect(newTelemetryEvent.data.widget_source).toBe("widget");
     expect(newTelemetryEvent.data.user_action).toBe("timer_reset");
-    expect(newTelemetryEvent.data.widget_size).toBe("medium");
+    expect(newTelemetryEvent.data.widget_size).toBe("large");
 
     const initialUserDuration = 12 * 60;
 
@@ -283,18 +292,15 @@ describe("<FocusTimer>", () => {
     expect(
       container.querySelectorAll(".progress-circle-wrapper.visible")
     ).toHaveLength(0);
-    const minutes = container.querySelector(".timer-set-minutes").textContent;
-    const seconds = container.querySelector(".timer-set-seconds").textContent;
-    expect(minutes).toBe("12");
-    expect(seconds).toBe("00");
+    const time = container.querySelector(".focus-timer-spinbutton").textContent;
+    expect(time).toBe("12:00");
   });
 
   it("should dispatch pause and set type and when clicking the break timer", () => {
-    const breakBtn = container.querySelector(
-      "moz-button[data-l10n-id='newtab-widget-timer-mode-break']"
-    );
-    expect(breakBtn).toBeInTheDocument();
-    fireEvent.click(breakBtn);
+    const modeGroup = container.querySelector("moz-segmented-control");
+    expect(modeGroup).toBeInTheDocument();
+    modeGroup.value = "break";
+    fireEvent.change(modeGroup);
 
     const types = dispatch.mock.calls
       .map(([action]) => action.type)
@@ -337,11 +343,14 @@ describe("<FocusTimer>", () => {
   });
 
   it("should dispatch set type when clicking the focus timer", () => {
-    const focusBtn = container.querySelector(
-      "moz-button[data-l10n-id='newtab-widget-timer-mode-focus']"
-    );
-    expect(focusBtn).toBeInTheDocument();
-    fireEvent.click(focusBtn);
+    ({ container } = renderTimer({
+      ...mockState,
+      TimerWidget: { ...mockState.TimerWidget, timerType: "break" },
+    }));
+    const modeGroup = container.querySelector("moz-segmented-control");
+    expect(modeGroup).toBeInTheDocument();
+    modeGroup.value = "focus";
+    fireEvent.change(modeGroup);
 
     const types = dispatch.mock.calls
       .map(([action]) => action.type)
@@ -397,6 +406,7 @@ describe("<FocusTimer>", () => {
     act(() => {
       jest.advanceTimersByTime(3000);
     });
+    fireCelebrationEnd(container);
 
     const types = dispatch.mock.calls
       .map(([action]) => action.type)
@@ -453,6 +463,7 @@ describe("<FocusTimer>", () => {
     act(() => {
       jest.advanceTimersByTime(3000);
     });
+    fireCelebrationEnd(container);
 
     const types = dispatch.mock.calls.map(([action]) => action.type);
 
@@ -478,39 +489,6 @@ describe("<FocusTimer>", () => {
     expect(unifiedEndEvent).toBeDefined();
     expect(unifiedEndEvent.data.widget_name).toBe("focus_timer");
     expect(unifiedEndEvent.data.widget_source).toBe("widget");
-  });
-
-  it("should pause when time input is focused", () => {
-    const activeState = {
-      ...mockState,
-      TimerWidget: {
-        ...mockState.TimerWidget,
-        timerType: "focus",
-        focus: {
-          ...mockState.TimerWidget.focus,
-          isRunning: true,
-        },
-      },
-    };
-
-    const { container: activeContainer } = renderTimer(activeState);
-
-    const minutesSpan = activeContainer.querySelector(".timer-set-minutes");
-    expect(minutesSpan).toBeInTheDocument();
-
-    fireEvent.focus(minutesSpan);
-
-    const [[pauseAction], [oldTelemetryEvent], [newTelemetryEvent]] =
-      dispatch.mock.calls;
-    expect(pauseAction.type).toBe(at.WIDGETS_TIMER_PAUSE);
-
-    expect(oldTelemetryEvent.type).toBe(at.WIDGETS_TIMER_USER_EVENT);
-    expect(oldTelemetryEvent.data.userAction).toBe("timer_pause");
-
-    expect(newTelemetryEvent.type).toBe(at.WIDGETS_USER_EVENT);
-    expect(newTelemetryEvent.data.widget_name).toBe("focus_timer");
-    expect(newTelemetryEvent.data.widget_source).toBe("widget");
-    expect(newTelemetryEvent.data.user_action).toBe("timer_pause");
   });
 
   it("should reset to user's initial duration after timer ends", () => {
@@ -885,42 +863,10 @@ describe("<FocusTimer>", () => {
       expect(telemetryAction.data.action_value).toBe("small");
     });
   });
-
-  it("should clamp minutes to 99 and seconds to 59 when setting duration", () => {
-    // Find the editable fields
-    const minutes = container.querySelector(".timer-set-minutes");
-    const seconds = container.querySelector(".timer-set-seconds");
-
-    // Simulate user typing values beyond limits
-    minutes.innerText = "100";
-    seconds.innerText = "85";
-
-    // Trigger blur, which calls setTimerDuration()
-    fireEvent.blur(seconds);
-
-    // Clamp check
-    const clampedMinutes = Math.min(parseInt(minutes.innerText, 10), 99);
-    const clampedSeconds = Math.min(parseInt(seconds.innerText, 10), 59);
-
-    expect(clampedMinutes).toBe(99);
-    expect(clampedSeconds).toBe(59);
-  });
 });
 
 describe("<FocusTimer> Nova behaviour", () => {
   describe("change-size context menu item", () => {
-    it("hides submenu when nova is disabled", () => {
-      const { container } = renderTimer({
-        state: makeState({ "nova.enabled": false }),
-        props: { widgetsMayBeMaximized: true },
-      });
-      expect(
-        container.querySelector(
-          "span[data-l10n-id='newtab-widget-menu-change-size']"
-        )
-      ).not.toBeInTheDocument();
-    });
-
     it("hides submenu when nova is enabled but widgetsMayBeMaximized is false", () => {
       const { container } = renderTimer({
         state: makeState({ "nova.enabled": true }),
@@ -985,16 +931,6 @@ describe("<FocusTimer> Nova behaviour", () => {
           ".progress-circle-wrapper .focus-timer-play-button"
         )
       ).toBeInTheDocument();
-    });
-
-    it("falls back to the legacy markup when nova is disabled", () => {
-      const { container } = renderTimer({
-        state: makeState({ "nova.enabled": false }),
-      });
-      expect(container.querySelector(".focus-timer-tabs")).toBeInTheDocument();
-      expect(
-        container.querySelector(".focus-timer-spinbutton")
-      ).not.toBeInTheDocument();
     });
   });
 
@@ -1823,35 +1759,6 @@ describe("<FocusTimer> Nova behaviour", () => {
           action.data?.userAction === "timer_toggle_break"
       );
       expect(toggleTelemetry).toBeDefined();
-    });
-
-    it("falls back to immediate Focus<->Break toggle in classic (non-Nova) mode", () => {
-      // Classic mode never mounts the overlay; the toggle and telemetry
-      // must still fire inline so classic users keep getting auto-flips.
-      const classicState = makeState(
-        { "nova.enabled": false },
-        {
-          focus: {
-            duration: 1,
-            initialDuration: 25 * 60,
-            isRunning: true,
-            startTime: Math.floor(Date.now() / 1000) - 1,
-          },
-        }
-      );
-      const { container, dispatch } = renderTimer({ state: classicState });
-
-      tickToZero();
-
-      expect(
-        container.querySelector(".focus-timer-celebration")
-      ).not.toBeInTheDocument();
-
-      const setType = dispatch.mock.calls.find(
-        ([action]) => action.type === "WIDGETS_TIMER_SET_TYPE"
-      );
-      expect(setType).toBeDefined();
-      expect(setType[0].data.timerType).toBe("break");
     });
 
     it("ignores ring clicks while the celebration is running", () => {

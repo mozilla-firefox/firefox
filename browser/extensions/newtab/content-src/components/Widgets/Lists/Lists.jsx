@@ -47,8 +47,6 @@ const PREF_WIDGETS_LISTS_MAX_LISTITEMS = "widgets.lists.maxListItems";
 const PREF_WIDGETS_LISTS_BADGE_ENABLED = "widgets.lists.badge.enabled";
 const PREF_WIDGETS_LISTS_BADGE_LABEL = "widgets.lists.badge.label";
 const PREF_WIDGETS_LISTS_SIZE = "widgets.lists.size";
-// @nova-cleanup(remove-pref): Delete this const; see getListsWidgetSize below.
-const PREF_NOVA_ENABLED = "nova.enabled";
 const LISTS_EMPTY_STATE_ILLUSTRATION =
   "chrome://newtab/content/data/content/assets/lists-empty-state-comet.svg";
 const LISTS_CELEBRATION = {
@@ -186,11 +184,11 @@ function Lists({
   const [showCompactCompleted, setShowCompactCompleted] = useState(false);
   const selectedList = useMemo(() => lists[selected], [lists, selected]);
 
-  // @nova-cleanup(remove-pref): Delete novaEnabled and collapse
+  // @nova-cleanup(remove-conditional): Delete novaEnabled and collapse
   // getListsWidgetSize to just the Nova branch, deleting everything after it
   // (the PREF_WIDGETS_LISTS_SIZE fallback chain) and the now-unused
   // PREF_WIDGETS_LISTS_SIZE const.
-  const novaEnabled = prefs[PREF_NOVA_ENABLED];
+  const novaEnabled = true;
   const listsWidget = WIDGET_REGISTRY.find(w => w.id === "lists");
   const getListsWidgetSize = () => {
     if (novaEnabled) {

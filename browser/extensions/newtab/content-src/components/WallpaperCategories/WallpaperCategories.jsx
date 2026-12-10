@@ -238,10 +238,6 @@ export class _WallpaperCategories extends React.PureComponent {
       return index === -1 ? order.length : index;
     };
     const sorted = offered.toSorted((a, b) => rank(a) - rank(b));
-    // @nova-cleanup(remove-conditional): Always cap once Nova ships
-    if (!prefs["nova.enabled"]) {
-      return sorted;
-    }
     const kept = sorted
       .filter(category => category !== WALLPAPER_CATEGORIES.CustomWallpaper)
       .slice(
@@ -403,6 +399,8 @@ export class _WallpaperCategories extends React.PureComponent {
   }
 
   categoryFluentID(categoryId) {
+    // @nova-cleanup(remove-conditional): Nova is always on; delete this const and collapse every novaEnabled branch below.
+    const novaEnabled = true;
     switch (categoryId) {
       case WALLPAPER_CATEGORIES.Abstracts:
         return "newtab-wallpaper-category-title-abstract";
@@ -414,7 +412,7 @@ export class _WallpaperCategories extends React.PureComponent {
         return "newtab-wallpaper-category-title-photographs";
       case WALLPAPER_CATEGORIES.SolidColors:
         // @nova-cleanup(remove-conditional): Remove novaEnabled conditional and always use newtab-wallpaper-colors
-        return this.props.Prefs.values["nova.enabled"]
+        return novaEnabled
           ? "newtab-wallpaper-colors"
           : "newtab-wallpaper-category-title-colors";
       case WALLPAPER_CATEGORIES.Firefox:
@@ -1010,7 +1008,7 @@ export class _WallpaperCategories extends React.PureComponent {
   render() {
     const prefs = this.props.Prefs.values;
     // @nova-cleanup(remove-conditional): Remove novaEnabled once Nova ships
-    const novaEnabled = prefs["nova.enabled"];
+    const novaEnabled = true;
     const { wallpaperList } = this.props.Wallpapers;
     const categories = this.visibleCategories;
     const { savedWallpapers } = this;

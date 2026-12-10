@@ -39,7 +39,6 @@ const MERINO_LOCATION_DETECT_CLIENT_KEY = "HNT_WEATHER_LOCATION_DETECT";
 const PREF_WEATHER_QUERY = "weather.query";
 const PREF_SHOW_WEATHER = "showWeather";
 const PREF_SYSTEM_SHOW_WEATHER = "system.showWeather";
-const PREF_NOVA_ENABLED = "nova.enabled";
 const PREF_WIDGETS_WEATHER_ENABLED = "widgets.weather.enabled";
 
 /**
@@ -101,8 +100,9 @@ export class WeatherFeed {
 
   isEnabled() {
     const { values } = this.store.getState().Prefs;
-    // @nova-cleanup(remove-conditional): Remove PREF_NOVA_ENABLED conditional; replace userValue with values[PREF_WIDGETS_WEATHER_ENABLED] directly
-    const userValue = values[PREF_NOVA_ENABLED]
+    // @nova-cleanup(remove-conditional): Nova is always on; replace userValue with values[PREF_WIDGETS_WEATHER_ENABLED] directly
+    const novaEnabled = true;
+    const userValue = novaEnabled
       ? values[PREF_WIDGETS_WEATHER_ENABLED]
       : values[PREF_SHOW_WEATHER];
     const systemValue = values[PREF_SYSTEM_SHOW_WEATHER];
@@ -388,16 +388,7 @@ export class WeatherFeed {
             prefValues["system.showWeatherOptIn"] ||
             (prefValues.trainhopConfig?.widgetWeather?.weatherOptInEnabled ??
               prefValues.trainhopConfig?.weather?.weatherOptInEnabled);
-          // @nova-cleanup(remove-conditional): Remove the PREF_NOVA_ENABLED guard
-          // once the legacy widget is gone; the opt-in fetch gate should then apply
-          // unconditionally. The guard exists because the legacy widget renders its
-          // opt-in dialog only over a fetched suggestion, so gating its fetch would
-          // suppress the dialog.
-          if (
-            prefValues[PREF_NOVA_ENABLED] &&
-            optInRequired &&
-            !prefValues["weather.optInAccepted"]
-          ) {
+          if (optInRequired && !prefValues["weather.optInAccepted"]) {
             return { suggestions: [], hourlyForecasts: [] };
           }
           const { geolocation, ...geolocationResult } =

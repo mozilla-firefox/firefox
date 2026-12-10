@@ -19,7 +19,6 @@ const USER_ACTION_TYPES = {
   PROVIDER_LINK_CLICK: "provider_link_click",
 };
 
-const PREF_NOVA_ENABLED = "nova.enabled";
 const PREF_WEATHER_SIZE = "widgets.weather.size";
 
 function WeatherForecast({ dispatch, isMaximized, widgetsMayBeMaximized }) {
@@ -28,8 +27,8 @@ function WeatherForecast({ dispatch, isMaximized, widgetsMayBeMaximized }) {
   const impressionFired = useRef(false);
   const errorTelemetrySent = useRef(false);
   const errorRef = useRef(null);
-  // @nova-cleanup(remove-pref): Remove pref check, always apply col-4 class after Nova ships
-  const novaEnabled = prefs[PREF_NOVA_ENABLED];
+  // @nova-cleanup(remove-conditional): Remove pref check, always apply col-4 class after Nova ships
+  const novaEnabled = true;
   const isSmallSize = novaEnabled
     ? (prefs[PREF_WEATHER_SIZE] || "large") !== "large"
     : !isMaximized && widgetsMayBeMaximized;

@@ -3,7 +3,6 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
-import { WrapWithProvider } from "test/jest/test-utils";
 import {
   CollapseToggle,
   DiscoveryStreamAdminInner,
@@ -100,17 +99,6 @@ function fireToggle(element, pressed) {
 }
 
 describe("<CollapseToggle>", () => {
-  it("should render a plain button toggle by default", () => {
-    const { container } = render(
-      <WrapWithProvider>
-        <CollapseToggle devtoolsCollapsed={true} dispatch={jest.fn()} />
-      </WrapWithProvider>
-    );
-    expect(
-      container.querySelector("button.discoverystream-admin-toggle")
-    ).toBeInTheDocument();
-  });
-
   it("should render a moz-button toggle when Nova is enabled", () => {
     const { container } = render(
       <CollapseToggle

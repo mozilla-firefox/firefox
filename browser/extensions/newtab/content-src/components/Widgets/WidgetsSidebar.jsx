@@ -12,13 +12,13 @@ import { WIDGET_SIDEBAR_COMPONENTS } from "./WidgetsComponentRegistry.jsx";
 import { WIDGET_LOCATIONS, WidgetLocationContext } from "./WidgetPlacement";
 
 const PREF_WIDGETS_ENABLED = "widgets.enabled";
-const PREF_NOVA_ENABLED = "nova.enabled";
 
 function WidgetsSidebar({ dispatch }) {
   const prefs = useSelector(state => state.Prefs.values);
   const widgetsEnabled =
     prefs[PREF_WIDGETS_ENABLED] || isSpaceOverridden(SPACE_IDS.WIDGETS, prefs);
-  const novaEnabled = prefs[PREF_NOVA_ENABLED];
+  // @nova-cleanup(remove-conditional): Nova is always on; delete this const and collapse every novaEnabled branch below.
+  const novaEnabled = true;
 
   // Only one widget fits here: .sidebar-inline-end subgrids two rows of the
   // outer grid, and anything past that overflows into the .content-full-width

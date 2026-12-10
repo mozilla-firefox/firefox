@@ -902,24 +902,24 @@ describe("<DSCard>", () => {
     it("should render sections with correct image sizes", async () => {
       const cardSizes = {
         small: {
-          width: 110,
-          height: 117,
+          width: 132,
+          height: 108,
         },
         medium: {
           width: 300,
           height: 160,
         },
         large: {
-          width: 190,
-          height: 250,
+          width: 240,
+          height: 200,
         },
       };
 
       const mediaMatcher = {
         1: "default",
-        2: "(min-width: 724px)",
-        3: "(min-width: 1122px)",
-        4: "(min-width: 1390px)",
+        2: "(min-width: 684px)",
+        3: "(min-width: 1032px)",
+        4: "(min-width: 1380px)",
       };
 
       setProps({

@@ -149,15 +149,6 @@ describe("<WeatherForecast>", () => {
     ).toBeInTheDocument();
   });
 
-  it("should not render when detailed view is disabled", () => {
-    const { container } = renderForecast({
-      state: stateWithPref("weather.display", "simple"),
-    });
-    expect(
-      container.querySelector(".weather-forecast-widget")
-    ).not.toBeInTheDocument();
-  });
-
   it("should not render when weather is disabled", () => {
     const { container } = renderForecast({
       state: stateWithPref("showWeather", false),
@@ -240,7 +231,7 @@ describe("<WeatherForecast>", () => {
       ).toBeInTheDocument();
       expect(
         container.querySelector(
-          "panel-item[data-l10n-id='newtab-weather-menu-change-weather-display-simple']"
+          "panel-item[data-l10n-id='newtab-widget-menu-change-size']"
         )
       ).toBeInTheDocument();
       expect(
@@ -299,7 +290,7 @@ describe("<WeatherForecast>", () => {
           widget_name: "weather",
           widget_source: "context_menu",
           user_action: "change_location",
-          widget_size: "small",
+          widget_size: "large",
         }),
       });
     });
@@ -325,7 +316,7 @@ describe("<WeatherForecast>", () => {
           widget_name: "weather",
           widget_source: "context_menu",
           user_action: "detect_location",
-          widget_size: "small",
+          widget_size: "large",
         }),
       });
     });
@@ -352,35 +343,8 @@ describe("<WeatherForecast>", () => {
           widget_name: "weather",
           widget_source: "context_menu",
           user_action: "change_temperature_units",
-          widget_size: "small",
+          widget_size: "large",
           action_value: "c",
-        }),
-      });
-    });
-
-    it("should dispatch SET_PREF to change display to simple", () => {
-      const { container, dispatch } = renderForecast({
-        props: { isMaximized: false, widgetsMayBeMaximized: true },
-      });
-
-      fireEvent.click(
-        container.querySelector(
-          "panel-item[data-l10n-id='newtab-weather-menu-change-weather-display-simple']"
-        )
-      );
-
-      expect(dispatch).toHaveBeenCalledTimes(2);
-      expect(dispatch.mock.calls[0][0]).toMatchObject({
-        type: at.SET_PREF,
-        data: { name: "weather.display", value: "simple" },
-      });
-      expect(dispatch.mock.calls[1][0]).toMatchObject({
-        type: at.WIDGETS_USER_EVENT,
-        data: expect.objectContaining({
-          widget_name: "weather",
-          widget_source: "context_menu",
-          user_action: "change_weather_display",
-          widget_size: "small",
         }),
       });
     });
@@ -407,7 +371,7 @@ describe("<WeatherForecast>", () => {
           widget_name: "weather",
           widget_source: "context_menu",
           enabled: false,
-          widget_size: "small",
+          widget_size: "large",
         }),
       });
     });
@@ -436,25 +400,8 @@ describe("<WeatherForecast>", () => {
           widget_name: "weather",
           widget_source: "context_menu",
           user_action: "learn_more",
-          widget_size: "small",
+          widget_size: "large",
         }),
-      });
-    });
-
-    it("should report widget_size as 'medium' when widget is maximized", () => {
-      const { container, dispatch } = renderForecast({
-        props: { isMaximized: true },
-      });
-
-      fireEvent.click(
-        container.querySelector(
-          "panel-item[data-l10n-id='newtab-weather-menu-change-location']"
-        )
-      );
-
-      expect(dispatch.mock.calls[1][0]).toMatchObject({
-        type: at.WIDGETS_USER_EVENT,
-        data: expect.objectContaining({ widget_size: "medium" }),
       });
     });
   });
@@ -577,15 +524,6 @@ describe("<WeatherForecast>", () => {
   });
 
   describe("size submenu (nova)", () => {
-    it("does not render submenu when nova is disabled", () => {
-      const { container } = renderForecast();
-      expect(
-        container.querySelector(
-          "panel-item[data-l10n-id='newtab-widget-menu-change-size']"
-        )
-      ).not.toBeInTheDocument();
-    });
-
     it("renders size submenu when nova is enabled", () => {
       const { container } = renderForecast({ state: novaState });
       expect(
@@ -692,13 +630,6 @@ describe("<WeatherForecast>", () => {
       });
     });
 
-    it("isSmallSize is true when not maximized and widgetsMayBeMaximized is set", () => {
-      const { container } = renderForecast({
-        props: { isMaximized: false, widgetsMayBeMaximized: true },
-      });
-      expect(container.querySelector(".is-small")).toBeInTheDocument();
-    });
-
     it("nova=on, size=medium renders compact layout (.is-small present)", () => {
       const mediumNovaState = stateWithPref(
         "widgets.weather.size",
@@ -759,15 +690,6 @@ describe("<WeatherForecast>", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("shows CHANGE_DISPLAY items when nova is disabled", () => {
-      const { container } = renderForecast();
-      expect(
-        container.querySelector(
-          "panel-item[data-l10n-id='newtab-weather-menu-change-weather-display-simple']"
-        )
-      ).toBeInTheDocument();
-    });
-
     it("checked state marks the current size", () => {
       const { container } = renderForecast({ state: novaState });
       expect(
@@ -800,7 +722,7 @@ describe("<WeatherForecast>", () => {
           widget_name: "weather",
           widget_source: "widget",
           user_action: "provider_link_click",
-          widget_size: "medium",
+          widget_size: "large",
         }),
       });
     });

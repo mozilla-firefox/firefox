@@ -53,9 +53,9 @@ describe("CollapsibleSection", () => {
       testSetup({ collapsed: undefined, dispatch });
     });
     it("should render the section uncollapsed", () => {
-      expect(
-        wrapper.container.querySelector(".collapsible-section")
-      ).not.toHaveClass("collapsed");
+      expect(wrapper.container.querySelector(".cool-section")).not.toHaveClass(
+        "collapsed"
+      );
     });
 
     it("should not render the arrow if no collapsible pref exists for the section", () => {

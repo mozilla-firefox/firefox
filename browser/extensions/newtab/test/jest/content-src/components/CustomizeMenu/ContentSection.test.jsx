@@ -499,7 +499,7 @@ describe("ContentSection", () => {
     );
 
     expect(
-      container.querySelector(".wallpaper-list .arrow-button")
+      container.querySelector(".wallpaper-list #wallpaper-list-title")
     ).toHaveAttribute(
       "data-l10n-id",
       "newtab-wallpaper-category-title-celestial"

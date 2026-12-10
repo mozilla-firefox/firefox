@@ -162,6 +162,7 @@ describe("<Section>", () => {
       },
       rowsPref: "section.rows",
       maxRows: 4,
+      contextMenuOptions: ["CheckBookmark"],
       Prefs: { values: { "section.rows": 2 } },
     };
     wrapper = mountSectionIntlWithProps(FAKE_SECTION);
@@ -295,6 +296,7 @@ describe("<Section>", () => {
       maxRows: 1,
       rows: [{ guid: 1 }, { guid: 2 }],
       shouldSendImpressionStats: true,
+      contextMenuOptions: ["CheckBookmark"],
 
       document: {
         visibilityState: "visible",

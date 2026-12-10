@@ -40,9 +40,6 @@ import { ErrorBoundary } from "content-src/components/ErrorBoundary/ErrorBoundar
 import { MessageWrapper } from "content-src/components/MessageWrapper/MessageWrapper";
 import { ExternalComponentWrapper } from "content-src/components/ExternalComponentWrapper/ExternalComponentWrapper";
 
-// @nova-cleanup(remove-pref): Remove PREF_NOVA_ENABLED
-const PREF_NOVA_ENABLED = "nova.enabled";
-
 const ALLOWED_CSS_URL_PREFIXES = [
   "chrome://",
   "resource://",
@@ -135,13 +132,15 @@ export class _DiscoveryStreamBase extends React.PureComponent {
   }
 
   renderComponent(component) {
+    // @nova-cleanup(remove-conditional): Nova is always on; delete this const and collapse every novaEnabled branch below.
+    const novaEnabled = true;
     switch (component.type) {
       case "Highlights":
         return <Highlights />;
       case "TopSites":
         // @nova-cleanup(remove-conditional): Remove this guard when DiscoveryStreamBase
         // is no longer used in the Nova layout
-        if (this.props.Prefs.values[PREF_NOVA_ENABLED]) {
+        if (novaEnabled) {
           return null;
         }
         return (
@@ -238,8 +237,8 @@ export class _DiscoveryStreamBase extends React.PureComponent {
       prefs: this.props.Prefs.values,
       locale,
     });
-    // @nova-cleanup(remove-pref): Delete this line; remove all !novaEnabled guards on ASRouterNewTabMessage blocks below.
-    const novaEnabled = this.props.Prefs.values[PREF_NOVA_ENABLED];
+    // @nova-cleanup(remove-conditional): Delete this line; remove all !novaEnabled guards on ASRouterNewTabMessage blocks below.
+    const novaEnabled = true;
     const sectionsEnabled =
       this.props.Prefs.values["discoverystream.sections.enabled"];
     const topicSelectionEnabled =

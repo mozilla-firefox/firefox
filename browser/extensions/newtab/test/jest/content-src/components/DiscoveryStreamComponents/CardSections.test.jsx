@@ -585,87 +585,6 @@ describe("<CardSections />", () => {
     jest.useRealTimers();
   });
 
-  it("should render <FollowSectionButtonHighlight> when conditions match", () => {
-    const fakeMessageData = {
-      content: {
-        messageType: "FollowSectionButtonHighlight",
-      },
-    };
-
-    const layout = {
-      title: "layout_name",
-      responsiveLayouts: [
-        {
-          columnCount: 1,
-          tiles: [{ size: "large", position: 0, hasExcerpt: true }],
-        },
-      ],
-    };
-
-    const state = {
-      ...INITIAL_STATE,
-      DiscoveryStream: {
-        ...INITIAL_STATE.DiscoveryStream,
-        sectionPersonalization: {}, // no sections followed
-      },
-      Prefs: {
-        ...INITIAL_STATE.Prefs,
-        values: {
-          ...INITIAL_STATE.Prefs.values,
-          [PREF_SECTIONS_PERSONALIZATION_ENABLED]: true,
-        },
-      },
-      Messages: {
-        isVisible: true,
-        messageData: fakeMessageData,
-      },
-    };
-
-    const { container } = renderCardSections(
-      {
-        data: {
-          ...DEFAULT_PROPS.data,
-          sections: [
-            {
-              data: [
-                {
-                  title: "Card 1",
-                  image_src: "image1.jpg",
-                  url: "https://example.com",
-                },
-              ],
-              receivedRank: 0,
-              sectionKey: "section_key_1",
-              title: "title",
-              followable: true,
-              layout,
-            },
-            {
-              data: [
-                {
-                  title: "Card 2",
-                  image_src: "image2.jpg",
-                  url: "https://example.com",
-                },
-              ],
-              receivedRank: 0,
-              sectionKey: "section_key_2",
-              title: "title",
-              followable: true,
-              layout,
-            },
-          ],
-        },
-      },
-      state
-    );
-
-    // Should only render for the first section (sectionPosition === 0).
-    expect(
-      container.querySelectorAll(".follow-section-button-highlight")
-    ).toHaveLength(1);
-  });
-
   it("should not render follow button when section.followable is false", () => {
     const state = {
       ...INITIAL_STATE,
@@ -758,6 +677,8 @@ describe("<CardSections />", () => {
         .querySelectorAll("article.ds-card")
         [index].querySelector("a.ds-card-link").tabIndex;
 
+    let originalResizeObserverForKeyboard;
+
     beforeEach(() => {
       // Mock window.innerWidth to return a value that will make getActiveColumnLayout return "col-1"
       Object.defineProperty(window, "innerWidth", {
@@ -765,6 +686,15 @@ describe("<CardSections />", () => {
         configurable: true,
         value: 500,
       });
+      originalResizeObserverForKeyboard = globalThis.ResizeObserver;
+      globalThis.ResizeObserver = class {
+        observe() {}
+        disconnect() {}
+      };
+    });
+
+    afterEach(() => {
+      globalThis.ResizeObserver = originalResizeObserverForKeyboard;
     });
 
     it("should pass tabIndex={0} to the first card and tabIndex={-1} to other cards", () => {
@@ -824,188 +754,6 @@ describe("<CardSections />", () => {
 
       expect(cardTabIndex(container, 0)).toBe(-1);
       expect(cardTabIndex(container, 1)).toBe(0);
-    });
-
-    it("should update first tab target when the section receives focus after layout changes", () => {
-      Object.defineProperty(window, "innerWidth", {
-        writable: true,
-        configurable: true,
-        value: 500,
-      });
-
-      const { container } = renderCardSections({
-        data: {
-          sections: [
-            {
-              ...DEFAULT_PROPS.data.sections[0],
-              data: [
-                {
-                  id: "rec-1",
-                  title: "Card 1",
-                  image_src: "image1.jpg",
-                  url: "https://example.com/1",
-                },
-                {
-                  id: "rec-2",
-                  title: "Card 2",
-                  image_src: "image2.jpg",
-                  url: "https://example.com/2",
-                },
-              ],
-              layout: {
-                title: "layout_name",
-                responsiveLayouts: [
-                  {
-                    columnCount: 1,
-                    tiles: [
-                      {
-                        size: "medium",
-                        position: 1,
-                        hasAd: false,
-                        hasExcerpt: true,
-                      },
-                      {
-                        size: "small",
-                        position: 0,
-                        hasAd: false,
-                        hasExcerpt: false,
-                      },
-                    ],
-                  },
-                  {
-                    columnCount: 2,
-                    tiles: [
-                      {
-                        size: "small",
-                        position: 0,
-                        hasAd: false,
-                        hasExcerpt: false,
-                      },
-                      {
-                        size: "medium",
-                        position: 1,
-                        hasAd: false,
-                        hasExcerpt: true,
-                      },
-                    ],
-                  },
-                ],
-              },
-            },
-          ],
-        },
-      });
-
-      expect(cardTabIndex(container, 0)).toBe(-1);
-      expect(cardTabIndex(container, 1)).toBe(0);
-
-      window.innerWidth = 800;
-      // The old test invoked the grid's onFocusCapture prop directly; firing a
-      // real focus event runs the same syncLayoutOnFocus handler.
-      fireEvent.focus(container.querySelector(".ds-section-grid.ds-card-grid"));
-
-      expect(cardTabIndex(container, 0)).toBe(0);
-      expect(cardTabIndex(container, 1)).toBe(-1);
-    });
-
-    it("should move the tab stop off a card the synced layout hides", () => {
-      Object.defineProperty(window, "innerWidth", {
-        writable: true,
-        configurable: true,
-        value: 500,
-      });
-
-      const { container } = renderCardSections({
-        data: {
-          sections: [
-            {
-              ...DEFAULT_PROPS.data.sections[0],
-              data: [
-                {
-                  id: "rec-1",
-                  title: "Card 1",
-                  image_src: "image1.jpg",
-                  url: "https://example.com/1",
-                },
-                {
-                  id: "rec-2",
-                  title: "Card 2",
-                  image_src: "image2.jpg",
-                  url: "https://example.com/2",
-                },
-                {
-                  id: "rec-3",
-                  title: "Card 3",
-                  image_src: "image3.jpg",
-                  url: "https://example.com/3",
-                },
-              ],
-              layout: {
-                title: "layout_name",
-                responsiveLayouts: [
-                  {
-                    columnCount: 1,
-                    tiles: [
-                      {
-                        size: "small",
-                        position: 0,
-                        hasAd: false,
-                        hasExcerpt: false,
-                      },
-                      {
-                        size: "medium",
-                        position: 1,
-                        hasAd: false,
-                        hasExcerpt: true,
-                      },
-                      {
-                        size: "small",
-                        position: 2,
-                        hasAd: false,
-                        hasExcerpt: false,
-                      },
-                    ],
-                  },
-                  {
-                    columnCount: 2,
-                    tiles: [
-                      {
-                        size: "small",
-                        position: 0,
-                        hasAd: false,
-                        hasExcerpt: false,
-                      },
-                      {
-                        size: "medium",
-                        position: 1,
-                        hasAd: false,
-                        hasExcerpt: true,
-                      },
-                    ],
-                  },
-                ],
-              },
-            },
-          ],
-        },
-      });
-
-      // Focus the third card (its onFocus prop is fired by focusing its anchor).
-      fireEvent.focus(
-        container
-          .querySelectorAll("article.ds-card")[2]
-          .querySelector("a.ds-card-link")
-      );
-      expect(cardTabIndex(container, 2)).toBe(0);
-
-      window.innerWidth = 800;
-      fireEvent.focus(container.querySelector(".ds-section-grid.ds-card-grid"));
-
-      // col-2 has no tile at position 2, so CSS hides that card. The tab stop
-      // cannot stay on it or the section becomes unreachable by Tab.
-      expect(cardTabIndex(container, 0)).toBe(0);
-      expect(cardTabIndex(container, 1)).toBe(-1);
-      expect(cardTabIndex(container, 2)).toBe(-1);
     });
 
     it("should update focused index when onFocus is called", () => {
@@ -1377,17 +1125,6 @@ describe("<CardSections />", () => {
         resize(800);
 
         expect(renderSpy.mock.contexts.at(-1).props.columnLayout).toBe("col-2");
-      });
-
-      it("creates no observer and passes no layout to cards in classic", () => {
-        const renderSpy = jest.spyOn(DSCard.prototype, "render");
-        renderCardSections();
-
-        expect(observers).toHaveLength(0);
-        expect(renderSpy).toHaveBeenCalled();
-        for (const card of renderSpy.mock.contexts) {
-          expect(card.props.columnLayout).toBeUndefined();
-        }
       });
     });
 

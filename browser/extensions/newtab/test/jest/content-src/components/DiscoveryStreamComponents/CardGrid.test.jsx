@@ -148,24 +148,6 @@ describe("<CardGrid>", () => {
     );
   });
 
-  it("should not render nova header h2 when nova disabled", () => {
-    const { container } = renderGrid({
-      data: { recommendations: [] },
-      title: "My Title",
-      Prefs: {
-        ...INITIAL_STATE.Prefs,
-        values: {
-          ...INITIAL_STATE.Prefs.values,
-          "nova.enabled": false,
-          "discoverystream.sections.enabled": false,
-        },
-      },
-    });
-
-    expect(container.querySelector("h2.ds-header")).not.toBeInTheDocument();
-    expect(container.querySelector(".ds-header")).toBeInTheDocument();
-  });
-
   it("should not render nova header h2 when sections enabled", () => {
     const { container } = renderGrid({
       data: { recommendations: [] },
@@ -180,24 +162,6 @@ describe("<CardGrid>", () => {
     });
 
     expect(container.querySelector("h2.ds-header")).not.toBeInTheDocument();
-  });
-
-  it("should render title div header when not in nova mode", () => {
-    const { container } = renderGrid({
-      data: { recommendations: [] },
-      title: "Test Title",
-      Prefs: {
-        ...INITIAL_STATE.Prefs,
-        values: {
-          ...INITIAL_STATE.Prefs.values,
-          "nova.enabled": false,
-        },
-      },
-    });
-
-    const titleEl = container.querySelector(".ds-header .title");
-    expect(titleEl).toBeInTheDocument();
-    expect(titleEl).toHaveTextContent("Test Title");
   });
 
   it("should render AdBanner if enabled", () => {

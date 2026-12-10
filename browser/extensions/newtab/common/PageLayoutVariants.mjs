@@ -733,7 +733,6 @@ export const PREF_WIDGET_FIRST_WIDGET =
 function canShowFirstSlotWidget(widget, prefs) {
   return Boolean(
     widget &&
-    prefs["nova.enabled"] &&
     hasStories(prefs) &&
     isWidgetEnabled(
       widget,
@@ -1132,8 +1131,7 @@ export function resolveThematicSpaces(prefs, discoveryStream) {
  * @returns {boolean}
  */
 export function isSpacesActive(prefs, discoveryStream) {
-  // Every spaces style is scoped under .nova-enabled.
-  if (!prefs?.["nova.enabled"] || !isSpacesAssigned(prefs)) {
+  if (!isSpacesAssigned(prefs)) {
     return false;
   }
   // No feed state given means the caller only wants to know which layout is
@@ -1164,7 +1162,6 @@ const WIDGETS_AD_EXCLUDED_FORMATS = ["billboard", "leaderboard", "rectangle"];
  */
 export const isWidgetsAdActive = prefs =>
   Boolean(
-    prefs?.["nova.enabled"] &&
     resolvePageLayoutVariant(prefs) === PAGE_LAYOUT_VARIANTS.WIDGETS_AD_LARGE &&
     // Both gates, as selectLayoutRender and DiscoveryStreamFeed use. A stale
     // spoc in the store must not outlive the user turning sponsored off.

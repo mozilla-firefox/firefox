@@ -14,8 +14,6 @@ const PREF_OHTTP_UNIFIED_ADS = "unifiedAds.ohttp.enabled";
 const PREF_REPORT_ADS_ENABLED = "discoverystream.reportAds.enabled";
 const PREF_PROMOCARD_ENABLED = "discoverystream.promoCard.enabled";
 const PREF_PROMOCARD_VISIBLE = "discoverystream.promoCard.visible";
-// @nova-cleanup(remove-pref): Remove PREF_NOVA_ENABLED
-const PREF_NOVA_ENABLED = "nova.enabled";
 
 /**
  * A new banner ad that appears between rows of stories: leaderboard or billboard size.
@@ -54,7 +52,7 @@ export const AdBanner = ({ spoc, dispatch, row, type, prefs }) => {
     prefs[PREF_PROMOCARD_VISIBLE];
 
   // @nova-cleanup(remove-conditional): Remove novaEnabled check
-  const novaEnabled = prefs[PREF_NOVA_ENABLED];
+  const novaEnabled = true;
   const sectionsEnabled = prefs[PREF_SECTIONS_ENABLED];
   const ohttpEnabled = prefs[PREF_OHTTP_UNIFIED_ADS];
   const showAdReporting = prefs[PREF_REPORT_ADS_ENABLED];

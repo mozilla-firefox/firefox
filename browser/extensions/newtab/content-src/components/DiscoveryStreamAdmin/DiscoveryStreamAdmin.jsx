@@ -1579,7 +1579,7 @@ export function CollapseToggle(props) {
   // @nova-cleanup(remove-conditional): Remove this novaEnabled read and the
   // ternary below in the returned JSX; always render the moz-button icon button
   // and delete the legacy classic-enabled <button> branch.
-  const novaEnabled = props.Prefs?.values?.["nova.enabled"];
+  const novaEnabled = true;
   const className = `discoverystream-admin-toggle ${
     devtoolsCollapsed ? "expanded" : "collapsed"
   }`;

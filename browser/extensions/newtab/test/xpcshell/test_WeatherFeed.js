@@ -515,8 +515,6 @@ add_task(async function test_fetch_weather_with_geolocation() {
 
 // Bug 2046143: the Nova widget shows the opt-in prompt in place of weather, so
 // the feed must not geolocate + fetch location weather before the user opts in.
-// The gate is scoped to nova.enabled so the legacy widget (which renders its
-// opt-in dialog only over a fetched suggestion) keeps fetching as before.
 add_task(async function test_fetch_weather_optin_gate() {
   const VALID_GEOLOCATION = {
     country_code: "DE",
@@ -529,7 +527,6 @@ add_task(async function test_fetch_weather_optin_gate() {
     {
       desc: "nova + region opt-in required, not accepted -> no fetch",
       values: {
-        "nova.enabled": true,
         "system.showWeatherOptIn": true,
         "weather.optInAccepted": false,
       },
@@ -538,7 +535,6 @@ add_task(async function test_fetch_weather_optin_gate() {
     {
       desc: "nova + trainhop opt-in required, not accepted -> no fetch",
       values: {
-        "nova.enabled": true,
         trainhopConfig: { weather: { weatherOptInEnabled: true } },
         "weather.optInAccepted": false,
       },
@@ -568,7 +564,6 @@ add_task(async function test_fetch_weather_optin_gate() {
     {
       desc: "nova + opt-in required, accepted -> fetch",
       values: {
-        "nova.enabled": true,
         "system.showWeatherOptIn": true,
         "weather.optInAccepted": true,
       },
@@ -577,17 +572,7 @@ add_task(async function test_fetch_weather_optin_gate() {
     {
       desc: "nova + non-opt-in region -> fetch",
       values: {
-        "nova.enabled": true,
         "system.showWeatherOptIn": false,
-        "weather.optInAccepted": false,
-      },
-      shouldFetch: true,
-    },
-    {
-      desc: "legacy (nova disabled) + opt-in required, not accepted -> still fetch",
-      values: {
-        "nova.enabled": false,
-        "system.showWeatherOptIn": true,
         "weather.optInAccepted": false,
       },
       shouldFetch: true,
@@ -967,53 +952,6 @@ add_task(async function test_fetchHelper_small_size_skips_hourly() {
   sandbox.restore();
 });
 
-add_task(async function test_isEnabled_classic_mode() {
-  let sandbox = sinon.createSandbox();
-  sandbox.stub(WeatherFeed.prototype, "PersistentCache").returns({
-    set: () => {},
-    get: () => {},
-  });
-
-  let feed = new WeatherFeed();
-  feed.store = {
-    getState() {
-      return {
-        Prefs: {
-          values: {
-            showWeather: true,
-            "system.showWeather": true,
-            "nova.enabled": false,
-            "widgets.weather.enabled": false,
-          },
-        },
-      };
-    },
-  };
-
-  Assert.ok(
-    feed.isEnabled(),
-    "isEnabled returns true when showWeather is true in classic mode"
-  );
-
-  feed.store.getState = () => ({
-    Prefs: {
-      values: {
-        showWeather: false,
-        "system.showWeather": true,
-        "nova.enabled": false,
-        "widgets.weather.enabled": true,
-      },
-    },
-  });
-
-  Assert.ok(
-    !feed.isEnabled(),
-    "isEnabled returns false when showWeather is false in classic mode"
-  );
-
-  sandbox.restore();
-});
-
 add_task(async function test_isEnabled_via_trainhop_namespace() {
   let sandbox = sinon.createSandbox();
   sandbox.stub(WeatherFeed.prototype, "PersistentCache").returns({
@@ -1027,7 +965,6 @@ add_task(async function test_isEnabled_via_trainhop_namespace() {
       return {
         Prefs: {
           values: {
-            "nova.enabled": true,
             "widgets.weather.enabled": true,
             trainhopConfig: { widgetWeather: { visible: true } },
           },
@@ -1059,7 +996,6 @@ add_task(async function test_isEnabled_nova_mode() {
           values: {
             showWeather: true,
             "system.showWeather": true,
-            "nova.enabled": true,
             "widgets.weather.enabled": true,
           },
         },
@@ -1077,7 +1013,6 @@ add_task(async function test_isEnabled_nova_mode() {
       values: {
         showWeather: true,
         "system.showWeather": true,
-        "nova.enabled": true,
         "widgets.weather.enabled": false,
       },
     },
@@ -1107,7 +1042,6 @@ add_task(async function test_onPrefChanged_widgets_weather_enabled() {
           values: {
             showWeather: true,
             "system.showWeather": true,
-            "nova.enabled": true,
             "widgets.weather.enabled": false,
           },
         },
@@ -1135,7 +1069,6 @@ add_task(async function test_onPrefChanged_widgets_weather_enabled() {
       values: {
         showWeather: true,
         "system.showWeather": true,
-        "nova.enabled": true,
         "widgets.weather.enabled": true,
       },
     },

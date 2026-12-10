@@ -70,59 +70,6 @@ describe("<WallpaperCategories>", () => {
     jest.clearAllMocks();
   });
 
-  it("removes the saved image on reset when the library is off", () => {
-    // Pre-library behavior: with no folder to see or delete an image in,
-    // resetting has to take it, or it is stranded on disk for good.
-    const props = {
-      ...DEFAULT_PROPS,
-      Prefs: {
-        values: {
-          ...DEFAULT_PROPS.Prefs.values,
-          "newtabWallpapers.wallpaper": "custom",
-          "newtabWallpapers.customWallpaper.library.enabled": false,
-        },
-      },
-    };
-    const { container } = render(<WallpaperCategories {...props} />);
-    fireEvent.click(container.querySelector(".wallpapers-reset"));
-
-    expect(
-      props.dispatch.mock.calls.some(
-        ([action]) => action.type === at.WALLPAPER_REMOVE_UPLOAD
-      )
-    ).toBe(true);
-  });
-
-  it("keeps the saved image on reset when the library is on", () => {
-    const props = {
-      ...DEFAULT_PROPS,
-      Prefs: {
-        values: {
-          ...DEFAULT_PROPS.Prefs.values,
-          "newtabWallpapers.wallpaper": "custom",
-          "newtabWallpapers.customWallpaper.library.enabled": true,
-        },
-      },
-    };
-    const { container } = render(<WallpaperCategories {...props} />);
-    fireEvent.click(container.querySelector(".wallpapers-reset"));
-
-    expect(
-      props.dispatch.mock.calls.some(
-        ([action]) => action.type === at.WALLPAPER_REMOVE_UPLOAD
-      )
-    ).toBe(false);
-  });
-
-  it("should clear initialWallpaper when the wallpaper is removed", () => {
-    const { container } = render(<WallpaperCategories {...DEFAULT_PROPS} />);
-    fireEvent.click(container.querySelector(".wallpapers-reset"));
-    expect(DEFAULT_PROPS.setPref).toHaveBeenCalledWith(
-      "newtabWallpapers.initialWallpaper",
-      ""
-    );
-  });
-
   it("should clear initialWallpaper when a wallpaper is set", () => {
     const { container } = render(<Harness {...DEFAULT_PROPS} />);
     fireEvent.click(container.querySelector("#celestial"));
@@ -155,11 +102,6 @@ describe("<WallpaperCategories>", () => {
     expect(
       container.querySelector(".wallpapers-reset")
     ).not.toBeInTheDocument();
-  });
-
-  it("should render the reset button when Nova is disabled", () => {
-    const { container } = render(<WallpaperCategories {...DEFAULT_PROPS} />);
-    expect(container.querySelector(".wallpapers-reset")).toBeInTheDocument();
   });
 
   it("does not offer wallpapers with visible set to false", () => {
@@ -443,7 +385,11 @@ describe("<WallpaperCategories>", () => {
     };
 
     it("keeps the feed order without a pref", () => {
-      expect(shownCategories(orderProps())).toEqual(ALL);
+      expect(
+        shownCategories(
+          orderProps({ "newtabWallpapers.maxCategories": ALL.length })
+        )
+      ).toEqual(ALL);
     });
 
     it("puts listed categories first and the rest after, in feed order", () => {
@@ -451,6 +397,7 @@ describe("<WallpaperCategories>", () => {
         shownCategories(
           orderProps({
             "newtabWallpapers.categoryOrder": "partner, celestial",
+            "newtabWallpapers.maxCategories": ALL.length,
           })
         )
       ).toEqual([
@@ -473,12 +420,6 @@ describe("<WallpaperCategories>", () => {
           })
         )[0]
       ).toBe("partner");
-    });
-
-    it("does not cap the classic layout", () => {
-      expect(
-        shownCategories(orderProps({ "newtabWallpapers.maxCategories": 2 }))
-      ).toHaveLength(ALL.length);
     });
 
     it("caps Nova at 6 by default, dropping the last category", () => {
@@ -585,7 +526,7 @@ describe("<WallpaperCategories>", () => {
 
     expect(onOpenPanel).toHaveBeenCalledWith("firefox");
     expect(
-      container.querySelector(".wallpaper-list .arrow-button")
+      container.querySelector(".wallpaper-list #wallpaper-list-title")
     ).toHaveAttribute(
       "data-l10n-id",
       "newtab-wallpaper-category-title-firefox"
@@ -691,7 +632,7 @@ describe("<WallpaperCategories>", () => {
       // The harness keeps activeCategory as Base does, so the heading keeps
       // its title while the CSSTransition plays the exit.
       expect(
-        container.querySelector(".wallpaper-list .arrow-button")
+        container.querySelector(".wallpaper-list #wallpaper-list-title")
       ).toHaveAttribute(
         "data-l10n-id",
         "newtab-wallpaper-category-title-celestial"
@@ -727,16 +668,6 @@ describe("<WallpaperCategories>", () => {
     expect(wrapper.querySelector("h2")).toHaveAttribute(
       "data-l10n-id",
       "newtab-wallpaper-category-title-celestial"
-    );
-  });
-
-  it("should not delete the saved image when the wallpaper is reset", () => {
-    const { container } = render(<WallpaperCategories {...DEFAULT_PROPS} />);
-    fireEvent.click(container.querySelector(".wallpapers-reset"));
-    expect(DEFAULT_PROPS.dispatch).not.toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: at.WALLPAPER_REMOVE_UPLOAD,
-      })
     );
   });
 
@@ -793,7 +724,7 @@ describe("<WallpaperCategories>", () => {
       expect(tile).toHaveClass("theme-custom-wallpaper");
       expect(
         container.querySelector('label[for="custom-wallpaper"]')
-      ).toHaveAttribute("data-l10n-id", "newtab-wallpaper-upload-image");
+      ).toHaveAttribute("data-l10n-id", "newtab-wallpaper-add-an-image");
     });
 
     it("keeps the single tile when the library is off", () => {
@@ -1526,8 +1457,6 @@ describe("<WallpaperCategories>", () => {
       expect(asked).toBe(false);
     });
 
-    // Nova is not shipped yet, so the folder has to work in the classic layout
-    // too. Everything above runs with Nova on, which is the default fixture.
     it("puts focus back on the tile after the very first save", () => {
       // The tile the person clicked says "Add an image", and the folder that
       // replaces it uses a different key, so React throws the focused node
@@ -1554,69 +1483,6 @@ describe("<WallpaperCategories>", () => {
       const folderTile = container.querySelector("#custom-wallpaper");
       expect(folderTile).not.toBe(addTile);
       expect(document.activeElement).toBe(folderTile);
-    });
-
-    describe("classic layout", () => {
-      const classic = (customWallpapers = SAVED) =>
-        withSavedWallpapers(customWallpapers, { "nova.enabled": false });
-
-      it("still opens the folder and lists every saved image", () => {
-        const { container } = render(<Harness {...classic()} />);
-        expect(container.querySelector(".nova-enabled")).toBeNull();
-
-        fireEvent.click(container.querySelector("#custom-wallpaper"));
-
-        expect(
-          container.querySelectorAll('.your-images input[type="radio"]')
-        ).toHaveLength(SAVED.length);
-        expect(container.querySelector("#your-images-add")).toBeTruthy();
-      });
-
-      it("uses the classic label on the tile before anything is saved", () => {
-        const { container } = render(<Harness {...classic([])} />);
-        // Nova renamed this copy; classic keeps the older string.
-        expect(
-          container.querySelector(
-            'label[data-l10n-id="newtab-wallpaper-upload-image"]'
-          )
-        ).toBeTruthy();
-      });
-
-      it("keeps the folder name on the tile once something is saved", () => {
-        const { container } = render(<Harness {...classic()} />);
-        expect(
-          container.querySelector(
-            'label[data-l10n-id="newtab-wallpaper-your-images"]'
-          )
-        ).toBeTruthy();
-      });
-
-      it("removes a saved image the same way", () => {
-        const props = classic();
-        const { container } = render(<Harness {...props} />);
-        fireEvent.click(container.querySelector("#custom-wallpaper"));
-
-        fireEvent.click(container.querySelectorAll(".your-images-remove")[1]);
-
-        const dialog = DEFAULT_PROPS.dispatch.mock.calls.find(
-          ([action]) => action.type === at.DIALOG_OPEN
-        );
-        expect(dialog[0].data.onConfirm[0].data.filename).toBe(
-          SAVED[1].filename
-        );
-      });
-
-      it("walks the grid with the arrow keys", () => {
-        const { container } = render(<Harness {...classic()} />);
-        fireEvent.click(container.querySelector("#custom-wallpaper"));
-
-        const images = () =>
-          container.querySelectorAll('.your-images input[type="radio"]');
-        expect(images()[0].tabIndex).toBe(0);
-        fireEvent.keyDown(images()[0], { key: "ArrowRight" });
-        expect(images()[1].tabIndex).toBe(0);
-        expect(images()[0].tabIndex).toBe(-1);
-      });
     });
 
     it("applies a saved image when it is picked", () => {
@@ -2001,20 +1867,6 @@ describe("<WallpaperCategories>", () => {
         "tabindex",
         "0"
       );
-    });
-
-    it("labels the wallpaper grid from the back button when Nova is off", () => {
-      const props = {
-        ...gridProps(),
-        Prefs: { values: { ...DEFAULT_PROPS.Prefs.values } },
-      };
-      const { container } = render(<Harness {...props} />);
-      const grid = openCelestial(container);
-      const backButton = container.querySelector(
-        ".wallpaper-list.category button.arrow-button"
-      );
-      expect(backButton).toHaveAttribute("id", "wallpaper-list-title");
-      expect(grid).toHaveAttribute("aria-labelledby", "wallpaper-list-title");
     });
 
     it("resets the focused wallpaper when a category opens again", () => {

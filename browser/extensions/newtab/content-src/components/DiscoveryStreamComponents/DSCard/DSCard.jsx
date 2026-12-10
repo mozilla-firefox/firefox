@@ -263,8 +263,8 @@ export class _DSCard extends React.PureComponent {
   }
 
   getSectionImageSize(column, size) {
-    // @nova-cleanup(remove-pref): Remove conditional, use nova sizes as default
-    const novaEnabled = this.props.Prefs.values["nova.enabled"];
+    // @nova-cleanup(remove-conditional): Remove conditional, use nova sizes as default
+    const novaEnabled = true;
     const imageSizes = novaEnabled
       ? this.novaSectionsCardImagesSizes
       : this.sectionsCardImagesSizes;
@@ -602,9 +602,9 @@ export class _DSCard extends React.PureComponent {
     } = DiscoveryStream;
 
     const sectionsEnabled = Prefs.values[PREF_SECTIONS_ENABLED];
-    // @nova-cleanup(remove-pref): Delete this read and the two novaEnabled props
+    // @nova-cleanup(remove-conditional): Delete this read and the two novaEnabled props
     // passed to DSContextFooter below; that component drops the prop entirely.
-    const novaEnabled = Prefs.values["nova.enabled"];
+    const novaEnabled = true;
     // We can ignore hideDescriptions if we are in sections.
     const excerpt =
       !hideDescriptions || sectionsEnabled ? this.props.excerpt : "";

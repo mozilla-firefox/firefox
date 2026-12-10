@@ -12,8 +12,6 @@ import { actionCreators as ac, actionTypes as at } from "common/Actions.mjs";
  * A section that can collapse. As of bug 1710937, it can no longer collapse.
  * See bug 1727365 for follow-up work to simplify this component.
  */
-// @nova-cleanup(remove-pref): Remove PREF_NOVA_ENABLED
-const PREF_NOVA_ENABLED = "nova.enabled";
 
 export class _CollapsibleSection extends React.PureComponent {
   constructor(props) {
@@ -101,7 +99,7 @@ export class _CollapsibleSection extends React.PureComponent {
     const topicsHaveBeenPreviouslySet =
       hasBeenUpdatedPreviously || selectedTopics;
     // @nova-cleanup(remove-conditional): Remove conditional class "collapsible-section"
-    const novaEnabled = this.props.Prefs.values[PREF_NOVA_ENABLED];
+    const novaEnabled = true;
     return (
       <section
         className={`

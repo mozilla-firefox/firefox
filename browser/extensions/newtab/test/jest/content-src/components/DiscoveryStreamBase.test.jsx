@@ -272,18 +272,6 @@ describe("<DiscoveryStreamBase>", () => {
     ).toBeInTheDocument();
   });
 
-  it("should render TopSites", () => {
-    wrapper = mountComponent({
-      layout: [{ components: [{ properties: {}, type: "TopSites" }] }],
-    });
-
-    expect(
-      wrapper.container.querySelector(
-        ".ds-top-sites [data-testid='topsites-mock']"
-      )
-    ).toBeInTheDocument();
-  });
-
   it("should not render ReportContent when no reporting is enabled", () => {
     expect(wrapper.queryByTestId("reportcontent-mock")).not.toBeInTheDocument();
   });
@@ -349,7 +337,6 @@ describe("<DiscoveryStreamBase> ASRouterNewTabMessage positions", () => {
     "feeds.system.topstories": true,
     "feeds.topsites": true,
     "widgets.system.enabled": true,
-    "nova.enabled": false,
   };
 
   function mountForPositionTest(messagesProps, prefsOverrides = {}) {
@@ -383,38 +370,6 @@ describe("<DiscoveryStreamBase> ASRouterNewTabMessage positions", () => {
     };
   }
 
-  // Returns the index of an element in a pre-order traversal of the container,
-  // standing in for Enzyme's children() document-order comparisons.
-  function preOrderIndex(container, element) {
-    return [...container.querySelectorAll("*")].indexOf(element);
-  }
-
-  function findPositionIndices(container) {
-    const messageElement = container.querySelector(
-      "[data-type='ASROUTER_NEWTAB_MESSAGE']"
-    );
-    const topSitesElement = container.querySelector(".ds-layout-topsites");
-    const widgetsElement = container.querySelector(".ds-layout-widgets");
-    const contentFeedElement = container.querySelector(
-      "[data-testid='content-feed']"
-    );
-
-    return {
-      messageIdx: messageElement
-        ? preOrderIndex(container, messageElement)
-        : -1,
-      topSitesIdx: topSitesElement
-        ? preOrderIndex(container, topSitesElement)
-        : -1,
-      widgetsIdx: widgetsElement
-        ? preOrderIndex(container, widgetsElement)
-        : -1,
-      contentFeedIdx: contentFeedElement
-        ? preOrderIndex(container, contentFeedElement)
-        : -1,
-    };
-  }
-
   it("does not render ASRouterNewTabMessage when there is no message", () => {
     const { container } = mountForPositionTest(null);
     expect(
@@ -429,52 +384,6 @@ describe("<DiscoveryStreamBase> ASRouterNewTabMessage positions", () => {
     expect(
       container.querySelectorAll("[data-type='ASROUTER_NEWTAB_MESSAGE']")
     ).toHaveLength(0);
-  });
-
-  it("renders exactly one ASRouterNewTabMessage for any configured position", () => {
-    for (const position of [
-      // ABOVE_TOPSITES is intentionally skipped, since for non-Nova, it's rendered
-      // by Base.jsx, since it makes it easier for browser_asrouter_newtab_message
-      // to test it that way.
-      "ABOVE_WIDGETS",
-      "ABOVE_CONTENT_FEED",
-    ]) {
-      const { container, unmount } = mountForPositionTest(
-        makeMessages({ position })
-      );
-      expect(
-        container.querySelectorAll("[data-type='ASROUTER_NEWTAB_MESSAGE']")
-      ).toHaveLength(1);
-      unmount();
-    }
-  });
-
-  it("renders ASRouterNewTabMessage after TopSites and before Widgets for ABOVE_WIDGETS", () => {
-    const { container } = mountForPositionTest(
-      makeMessages({ position: "ABOVE_WIDGETS" })
-    );
-    const { messageIdx, topSitesIdx, widgetsIdx } =
-      findPositionIndices(container);
-
-    expect(topSitesIdx).toBeGreaterThan(-1);
-    expect(widgetsIdx).toBeGreaterThan(-1);
-    expect(messageIdx).toBeGreaterThan(-1);
-    expect(messageIdx).toBeGreaterThan(topSitesIdx);
-    expect(messageIdx).toBeLessThan(widgetsIdx);
-  });
-
-  it("renders ASRouterNewTabMessage after Widgets and before the content feed for ABOVE_CONTENT_FEED", () => {
-    const { container } = mountForPositionTest(
-      makeMessages({ position: "ABOVE_CONTENT_FEED" })
-    );
-    const { messageIdx, widgetsIdx, contentFeedIdx } =
-      findPositionIndices(container);
-
-    expect(widgetsIdx).toBeGreaterThan(-1);
-    expect(contentFeedIdx).toBeGreaterThan(-1);
-    expect(messageIdx).toBeGreaterThan(-1);
-    expect(messageIdx).toBeGreaterThan(widgetsIdx);
-    expect(messageIdx).toBeLessThan(contentFeedIdx);
   });
 
   // @nova-cleanup(remove-conditional): Delete this test; it only exists to cover the !novaEnabled guard in DiscoveryStreamBase.
