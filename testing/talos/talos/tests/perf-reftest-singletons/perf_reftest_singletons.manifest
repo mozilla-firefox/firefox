@@ -55,4 +55,5 @@
 % http://localhost/tests/perf-reftest-singletons/overflow-changed-tracker-1.html?n=10000
 % http://localhost/tests/perf-reftest-singletons/overflow-changed-tracker-1.html?n=20000
 % http://localhost/tests/perf-reftest-singletons/random-font-sizes-1.html
+% http://localhost/tests/perf-reftest-singletons/sheet-attribute-host-invalidation.html
 # When modifying this list, please also update build/pgo/index.html (If relevant to profile-guided optimzation).

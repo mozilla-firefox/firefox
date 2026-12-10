@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<style>
+  #host::before { content: ""; }
+</style>
+<script src="util.js"></script>
+<script>
+// Angular's emulated encapsulation turns `:host` into an attribute selector,
+// and adds and removes the styles of a component with the component. Such a
+// sheet only needs to restyle the host and its pseudo-elements, not the whole
+// document or the subtree of the host. The ::before exists throughout and the
+// sheet only changes a non-inherited property, so that nothing is reframed and
+// nothing inherits the change.
+window.onload = function() {
+  const host = build_dom(50000, "div");
+  host.id = "host";
+  host.setAttribute("_nghost-abc", "");
+  document.body.appendChild(host);
+  flush_layout(host);
+  const style = document.createElement("style");
+  style.textContent = `
+    [_nghost-abc] { background-color: green; }
+    [_nghost-abc]::before { background-color: green; }
+  `;
+  perf_start();
+  for (let i = 0; i < 5; i++) {
+    document.head.appendChild(style);
+    flush_style(host);
+    style.remove();
+    flush_style(host);
+  }
+  perf_finish();
+};
+</script>
