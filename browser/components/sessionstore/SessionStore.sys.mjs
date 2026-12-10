@@ -690,6 +690,9 @@ class _SessionStore {
   // Whether init() has run
   #initialized = false;
 
+  // Whether quit-application-granted has been received
+  #quitGranted = false;
+
   // A promise resolved once all windows are restored.
   #deferredAllWindowsRestored = Promise.withResolvers();
 
@@ -2143,6 +2146,13 @@ class _SessionStore {
           return;
         }
 
+        if (this.#quitGranted) {
+          this.#log.debug(
+            "When _promiseReadyForInitialization resolved, quit had been granted"
+          );
+          return;
+        }
+
         if (this.#sessionInitialized) {
           this.#initializeWindow(aWindow);
         } else {
@@ -2609,6 +2619,8 @@ class _SessionStore {
    *        loop for an async flush.
    */
   #onQuitApplicationGranted(syncShutdown = false) {
+    this.#quitGranted = true;
+
     // Collect an initial snapshot of window data before we do the flush.
     let index = 0;
     for (let window of this.#orderedBrowserWindows) {
