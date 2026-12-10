@@ -199,9 +199,9 @@ def artifact_install(
     from mozbuild.build_markers import build_marker
 
     try:
-        from mozsystemmonitor.basemonitor import process_create_time
+        import psutil
 
-        created = process_create_time()
+        created = psutil.Process().create_time()
     except Exception:
         created = None
     if created:
