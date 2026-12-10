@@ -9,8 +9,17 @@
 // convention, so they mix camelCase ("dnsOverHttps") and kebab-case
 // ("migrate-autoclose"). When adding an entry, use the anchor ID form
 // from the legacy caller verbatim.
+// A value can have an optional `pref`. The entry then applies only when that
+// boolean pref is true.
 export const LEGACY_PANE_MAPPINGS = new Map([
   ["privacy-permissions", { category: "permissionsData" }],
+  [
+    "permissionsData-notifications",
+    {
+      category: "notifications",
+      pref: "browser.preferences.notifications-section.enabled",
+    },
+  ],
 
   ["privacy-sitedata", { category: "privacy", subcategory: "sitedata" }],
   ["privacy-vpn", { category: "privacy", subcategory: "vpn" }],
@@ -124,6 +133,9 @@ export function resolveLegacyCategory(category, subcategory) {
   let key = subcategory ? `${category}-${subcategory}` : category;
   let dest =
     LEGACY_PANE_MAPPINGS.get(key) ?? LEGACY_PANE_MAPPINGS.get(category);
+  if (dest?.pref && !Services.prefs.getBoolPref(dest.pref, false)) {
+    dest = null;
+  }
   if (!dest) {
     return { category, subcategory: subcategory ?? null };
   }

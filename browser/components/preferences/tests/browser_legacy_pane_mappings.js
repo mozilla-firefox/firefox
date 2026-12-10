@@ -193,6 +193,26 @@ add_task(async function test_paneSearch_normalization() {
   );
 });
 
+add_task(async function test_prefGatedMapping() {
+  const SECTION_PREF = "browser.preferences.notifications-section.enabled";
+
+  await SpecialPowers.pushPrefEnv({ set: [[SECTION_PREF, true]] });
+  Assert.deepEqual(
+    resolveLegacyCategory("permissionsData", "notifications"),
+    { category: "notifications", subcategory: null },
+    "The entry applies with the pref on"
+  );
+  await SpecialPowers.popPrefEnv();
+
+  await SpecialPowers.pushPrefEnv({ set: [[SECTION_PREF, false]] });
+  Assert.deepEqual(
+    resolveLegacyCategory("permissionsData", "notifications"),
+    { category: "permissionsData", subcategory: "notifications" },
+    "The input is unchanged with the pref off"
+  );
+  await SpecialPowers.popPrefEnv();
+});
+
 /**
  * Assert that legacy names that have mapping entries route to the right pane.
  * Where the destination group has a data-subcategory attribute, we

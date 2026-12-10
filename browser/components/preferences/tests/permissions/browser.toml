@@ -11,6 +11,8 @@ tags = "os_integration"
 ["browser_notifications_closed_delivery.js"]
 run-if = ["os == 'win'"]
 
+["browser_notifications_dialog_link.js"]
+
 ["browser_notifications_do_not_disturb.js"]
 
 ["browser_notifications_pane.js"]
