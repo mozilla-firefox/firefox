@@ -202,9 +202,9 @@ MATCHER_P(EdgeTo, id, "") {
 class MockWriter : public CoreDumpWriter {
  public:
   virtual ~MockWriter() override = default;
-  MOCK_METHOD2(writeNode,
-               bool(const JS::ubi::Node&, CoreDumpWriter::EdgePolicy));
-  MOCK_METHOD1(writeMetadata, bool(uint64_t));
+  MOCK_METHOD(bool, writeNode,
+              (const JS::ubi::Node&, CoreDumpWriter::EdgePolicy), (override));
+  MOCK_METHOD(bool, writeMetadata, (uint64_t), (override));
 };
 
 inline void ExpectWriteNode(MockWriter& writer, FakeNode& node) {
