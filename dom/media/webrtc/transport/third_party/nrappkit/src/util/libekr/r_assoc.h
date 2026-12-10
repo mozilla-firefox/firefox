@@ -99,6 +99,9 @@ int r_assoc_insert(r_assoc *assoc, const char *key, int len,
 #define R_ASSOC_REPLACE		  0x1
 #define R_ASSOC_NEW		  0x2
 
+// Returns R_NOT_FOUND if not found. Used only in error handling and a test.
+int r_assoc_remove(r_assoc *assoc, const char *key, int len);
+
 int r_assoc_fetch(r_assoc *assoc, const char *key, int len, void **value);
 
 int r_assoc_destroy(r_assoc **assocp);
@@ -113,9 +116,9 @@ typedef struct r_assoc_iterator_ {
      struct r_assoc_el_ *next;
 } r_assoc_iterator;
 
-int r_assoc_init_iter(r_assoc *assoc,r_assoc_iterator *);
+void r_assoc_init_iter(r_assoc *assoc,r_assoc_iterator *);
 int r_assoc_iter(r_assoc_iterator *iter,void **key,int *keyl, void **val);
-int r_assoc_iter_delete(r_assoc_iterator *);
+void r_assoc_iter_delete(r_assoc_iterator *);
 
 int r_assoc_num_elements(r_assoc *assoc,int *sizep);
 
