@@ -255,7 +255,7 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
             value = card.copy(cardCvv = card.cardCvv.takeIf { saveSecurityCode }),
         )
         dismiss()
-        emitSaveUpdateFact()
+        emitSaveUpdateFact(saveSecurityCode.takeIf { isSecurityCodeSaveEnabled })
     }
 
     @VisibleForTesting
@@ -268,15 +268,19 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
         maybeEmitDismissedFact(CreditCardAutofillDialogFacts.DismissMethod.DISMISS_BUTTON)
     }
 
-    /** Emit the save or update fact based on the confirm action for the credit card. */
+    /**
+     * Emit the save or update fact based on the confirm action for the credit card.
+     *
+     * @param saveSecurityCode The state of the "Save security codes" toggle, or null when it was not shown.
+     */
     @VisibleForTesting
-    internal fun emitSaveUpdateFact() {
+    internal fun emitSaveUpdateFact(saveSecurityCode: Boolean?) {
         when (confirmResult) {
             is Result.CanBeCreated -> {
-                emitCreditCardAutofillCreatedFact()
+                emitCreditCardAutofillCreatedFact(saveSecurityCode)
             }
             is Result.CanBeUpdated -> {
-                emitCreditCardAutofillUpdatedFact()
+                emitCreditCardAutofillUpdatedFact(saveSecurityCode)
             }
         }
     }

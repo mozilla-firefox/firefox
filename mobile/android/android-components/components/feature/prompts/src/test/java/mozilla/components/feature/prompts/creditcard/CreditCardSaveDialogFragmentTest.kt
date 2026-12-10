@@ -313,7 +313,7 @@ class CreditCardSaveDialogFragmentTest {
         fragment.confirmResult = CreditCardValidationDelegate.Result.CanBeCreated
 
         CollectionProcessor.withFactCollection { facts ->
-            fragment.emitSaveUpdateFact()
+            fragment.emitSaveUpdateFact(saveSecurityCode = null)
 
             assertEquals(1, facts.size)
             val fact = facts.single()
@@ -343,7 +343,7 @@ class CreditCardSaveDialogFragmentTest {
         fragment.confirmResult = CreditCardValidationDelegate.Result.CanBeUpdated(mock())
 
         CollectionProcessor.withFactCollection { facts ->
-            fragment.emitSaveUpdateFact()
+            fragment.emitSaveUpdateFact(saveSecurityCode = null)
 
             assertEquals(1, facts.size)
             val fact = facts.single()
@@ -472,6 +472,30 @@ class CreditCardSaveDialogFragmentTest {
             assertTrue(
                 facts.none { it.item == CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_DISMISSED }
             )
+        }
+    }
+
+    @Test
+    fun `GIVEN security code saving is enabled WHEN save is clicked THEN the save fact reports the toggle state`() {
+        val scenario = launchSecurityCodeFragment(TestPromptFeature(pendingValidationDelegate), true)
+
+        CollectionProcessor.withFactCollection { facts ->
+            scenario.onFragment { it.onSaveClicked(saveSecurityCode = false) }
+
+            val fact = facts.single { it.item == CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_CREATED }
+            assertEquals(mapOf(CreditCardAutofillDialogFacts.MetadataKeys.SAVE_SECURITY_CODE to false), fact.metadata)
+        }
+    }
+
+    @Test
+    fun `GIVEN security code saving is disabled WHEN save is clicked THEN the save fact has no toggle state`() {
+        val scenario = launchSecurityCodeFragment(TestPromptFeature(), false)
+
+        CollectionProcessor.withFactCollection { facts ->
+            scenario.onFragment { it.onSaveClicked(saveSecurityCode = true) }
+
+            val fact = facts.single { it.item == CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_CREATED }
+            assertNull(fact.metadata)
         }
     }
 

@@ -30,6 +30,7 @@ class CreditCardAutofillDialogFacts {
         const val CARD_HAS_CVV = "card_has_cvv"
         const val CARD_STATUS = "card_status"
         const val DISMISS_METHOD = "dismiss_method"
+        const val SAVE_SECURITY_CODE = "save_security_code"
     }
 
     /** Values of [MetadataKeys.CARD_STATUS]. */
@@ -100,18 +101,32 @@ internal fun emitCreditCardAutofillDismissedFact() {
     )
 }
 
-internal fun emitCreditCardAutofillCreatedFact() {
+/**
+ * @param saveSecurityCode The state of the "Save security codes" toggle when the user saved, or null when the prompt
+ *   did not show the toggle.
+ */
+internal fun emitCreditCardAutofillCreatedFact(saveSecurityCode: Boolean?) {
     emitCreditCardAutofillDialogFact(
         Action.CONFIRM,
         CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_CREATED,
+        metadata = saveSecurityCodeMetadata(saveSecurityCode),
     )
 }
 
-internal fun emitCreditCardAutofillUpdatedFact() {
+/**
+ * @param saveSecurityCode The state of the "Save security codes" toggle when the user updated, or null when the prompt
+ *   did not show the toggle.
+ */
+internal fun emitCreditCardAutofillUpdatedFact(saveSecurityCode: Boolean?) {
     emitCreditCardAutofillDialogFact(
         Action.CONFIRM,
         CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_UPDATED,
+        metadata = saveSecurityCodeMetadata(saveSecurityCode),
     )
+}
+
+private fun saveSecurityCodeMetadata(saveSecurityCode: Boolean?) = saveSecurityCode?.let {
+    mapOf(CreditCardAutofillDialogFacts.MetadataKeys.SAVE_SECURITY_CODE to it)
 }
 
 /**
