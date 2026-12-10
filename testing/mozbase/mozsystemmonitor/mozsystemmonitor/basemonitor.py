@@ -145,6 +145,35 @@ def get_network_io_counters():
     return net_counters
 
 
+def get_create_time_correction():
+    """Return the offset to add to psutil process creation times.
+
+    On Linux, psutil's boot time comes from the btime field of /proc/stat,
+    which is truncated to whole seconds. This shifts process creation times
+    earlier by up to one second.
+    """
+    if not sys.platform.startswith("linux"):
+        return 0
+    return min(
+        max(
+            time.time() - time.clock_gettime(time.CLOCK_BOOTTIME) - psutil.boot_time(),
+            0,
+        ),
+        1,
+    )
+
+
+def process_create_time(process=None, correction=None):
+    """Return the creation time of the given psutil process (the current one
+    by default), as a time.time() timestamp. ``correction`` is the result of
+    get_create_time_correction(), computed when not given."""
+    if process is None:
+        process = psutil.Process()
+    if correction is None:
+        correction = get_create_time_correction()
+    return process.create_time() + correction
+
+
 def _poll(pipe, poll_interval=0.1):
     """Wrap multiprocessing.Pipe.poll to hide POLLERR and POLLIN
     exceptions.
@@ -214,20 +243,9 @@ def _collect(pipe, poll_interval):
 
         last_process_sample = None
 
-        # On Linux, psutil's boot time comes from the btime field of
-        # /proc/stat, which is truncated to whole seconds. This shifts
-        # process creation times earlier by up to one second.
         create_time_correction = 0
-        if process_sampling_interval is not None and sys.platform.startswith("linux"):
-            create_time_correction = min(
-                max(
-                    time.time()
-                    - time.clock_gettime(time.CLOCK_BOOTTIME)
-                    - psutil.boot_time(),
-                    0,
-                ),
-                1,
-            )
+        if process_sampling_interval is not None:
+            create_time_correction = get_create_time_correction()
 
         def update_known_processes(force=False):
             nonlocal known_processes, last_process_sample
@@ -251,7 +269,7 @@ def _collect(pipe, poll_interval):
                 pid = p.pid
                 try:
                     with p.oneshot():
-                        create_time = p.create_time() + create_time_correction
+                        create_time = process_create_time(p, create_time_correction)
                         # Zombies have exited, they just haven't been waited
                         # for by their parent yet.
                         if p.status() == psutil.STATUS_ZOMBIE:
