@@ -380,6 +380,26 @@ bool ModuleMetadata::addDefinedFuncWithType(
   return true;
 }
 
+bool ModuleMetadata::addImportedGlobal(const GlobalType& globalType,
+                                       CacheableName&& importModName,
+                                       CacheableName&& importFieldName) {
+  return codeMeta->globals.append(GlobalDesc(globalType, imports.length())) &&
+         imports.emplaceBack(std::move(importModName),
+                             std::move(importFieldName),
+                             DefinitionKind::Global);
+}
+
+bool ModuleMetadata::addImportedMemory(const Limits& memoryType,
+                                       CacheableName&& importModName,
+                                       CacheableName&& importFieldName) {
+  MemoryDesc memory(memoryType);
+  memory.importIndex = mozilla::Some(imports.length());
+  return codeMeta->memories.append(memory) &&
+         imports.emplaceBack(std::move(importModName),
+                             std::move(importFieldName),
+                             DefinitionKind::Memory);
+}
+
 bool ModuleMetadata::addImportedFunc(ValTypeVector&& params,
                                      ValTypeVector&& results,
                                      CacheableName&& importModName,

@@ -74,6 +74,14 @@ struct ImportValues {
     globalObjs.trace(trc);
     globalValues.trace(trc);
   }
+
+  [[nodiscard]] bool appendGlobal(Handle<Val> val) {
+    return globalObjs.append(nullptr) && globalValues.append(val);
+  }
+  [[nodiscard]] bool appendGlobal(Handle<WasmGlobalObject*> global) {
+    return globalObjs.append(global) &&
+           globalValues.append(global->val().get());
+  }
 };
 
 // Module represents a compiled wasm module and primarily provides three

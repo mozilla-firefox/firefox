@@ -31,7 +31,9 @@ namespace wasm {
 //      with the flat params the inner core func takes ('flat locals').
 //   2. Calls the lifted core function with the flat locals, trapping if it
 //      throws. The result is stored in a local ('flat result').
-//   3. Converts the flat result with ToJSValue, and returns that.
+//   3. Converts the result with ToJSValue, from the flat result or from the
+//      memory that the flat result points to, and returns that.
+//   4. Calls post-return, if any.
 //
 // If there is any trap, the component instance is locked down to prevent
 // further entrance.
@@ -42,16 +44,29 @@ namespace wasm {
 //   1. Converts each component parameter with ToJSValue, from the flat params.
 //   2. Calls the host function with one externref for each component parameter.
 //   3. Converts the component result with ToComponentValue, and returns as the
-//      flat result.
+//      flat result or stores it into the memory that the last flat param
+//      points to.
 //
 // An exception from the host function or from converting its result traps and
 // locks down the component instance.
+
+// The runtime values of a lifted or lowered function's canonical options.
+struct MOZ_STACK_CLASS ComponentCanonOptValues {
+  ComponentStringEncoding stringEncoding = ComponentStringEncoding::UTF8;
+  Rooted<WasmMemoryObject*> memory;
+  RootedFunction realloc;
+  RootedFunction postReturn;
+
+  explicit ComponentCanonOptValues(JSContext* cx)
+      : memory(cx), realloc(cx), postReturn(cx) {}
+};
 
 // Creates the JS function for a component function lifted from `callee`.
 [[nodiscard]] bool CreateLiftedFunction(
     JSContext* cx, Handle<WasmComponentInstanceObject*> instanceObj,
     const ComponentLiftedFuncDesc& liftedFunc, HandleFunction callee,
-    Handle<JSAtom*> name, MutableHandleFunction result);
+    const ComponentCanonOptValues& opts, Handle<JSAtom*> name,
+    MutableHandleFunction result);
 
 // Creates the core function for a component function lowered from
 // `hostCallable`, a callable read from the imports object. `coreFuncType` is
@@ -60,7 +75,7 @@ namespace wasm {
     JSContext* cx, Handle<WasmComponentInstanceObject*> instanceObj,
     const ComponentFuncType& funcType,
     const ComponentLoweredFuncDesc& loweredFunc, HandleObject hostCallable,
-    MutableHandleFunction result);
+    const ComponentCanonOptValues& opts, MutableHandleFunction result);
 
 }  // namespace wasm
 }  // namespace js

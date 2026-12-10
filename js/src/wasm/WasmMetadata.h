@@ -476,6 +476,12 @@ struct ModuleMetadata : public ShareableBase<ModuleMetadata> {
       uint32_t funcTypeIndex, bool declareForRef = false,
       mozilla::Maybe<CacheableName>&& optionalExportedName =
           mozilla::Nothing());
+  bool addImportedGlobal(const GlobalType& globalType,
+                         CacheableName&& importModName,
+                         CacheableName&& importFieldName);
+  bool addImportedMemory(const Limits& memoryType,
+                         CacheableName&& importModName,
+                         CacheableName&& importFieldName);
   bool addImportedFunc(ValTypeVector&& params, ValTypeVector&& results,
                        CacheableName&& importModName,
                        CacheableName&& importFieldName);
