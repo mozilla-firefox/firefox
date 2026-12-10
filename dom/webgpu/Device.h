@@ -202,14 +202,32 @@ void reportCompilationMessagesToConsole(
     const RefPtr<ShaderModule>& aShaderModule,
     const nsTArray<WebGPUCompilationMessage>& aMessages);
 
-// A device's GPU-side resources are freed only when its id is dropped, which
-// waits for its `GPUDevice` to be garbage collected, even if it has been
-// destroyed. Each device is expensive: on D3D12, for example, its
-// shader-visible descriptor heap alone holds 1,000,000 descriptors, around 32
-// MiB. To encourage garbage collection of unused devices before they exhaust
-// GPU memory, we associate a comparable amount of memory with each device.
+// Rough estimates of how much memory creating a `GPUDevice` consumes
+// on the CPU and GPU, combined, for GC timing heuristics.
+//
+// A device's GPU-side resources are not freed by `destroy` (bug
+// 2068962); they are only when its id is dropped, which doesn't
+// happen until its `GPUDevice` to be garbage collected. This function
+// gives the GC a sense of how "heavy" a `GPUDevice` object is, which
+// encourages it to try to collect them more frequently.
 inline size_t BindingJSObjectMallocBytes(Device* aDevice) {
+#if defined(XP_MACOSX) || defined(XP_IOS)
+  // Metal devices share their adapter's `MTLDevice`, so each one adds little
+  // more than a command queue and wgpu-core's 512 KiB zero buffer.
+  return 1 * 1024 * 1024;
+#elif defined(XP_WIN)
+  // On D3D12, each device's shader-visible descriptor heap holds 1,000,000
+  // descriptors, around 32 MiB.
   return 32 * 1024 * 1024;
+#elif defined(XP_LINUX)
+  // On Linux, wgpu-hal suballocates with the gpu_allocator crate,
+  // using `MemoryHints::MemoryUsage`, which gives 8MiB device-local
+  // blocks and 4MiB host-visible blocks. The zero buffer immediately
+  // forces allocation of one of the 8MiB blocks.
+  return 8 * 1024 * 1024;
+#else
+  return 0;
+#endif
 }
 
 }  // namespace webgpu
