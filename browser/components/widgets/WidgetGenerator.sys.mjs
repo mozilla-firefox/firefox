@@ -61,11 +61,18 @@ const ENDPOINT_PREF = "browser.widgets.generated.endpoint";
 const CUSTOM_ENDPOINT_PREF = "browser.widgets.generated.customEndpoint";
 const API_KEY_PREF = "browser.widgets.generated.apiKey";
 const MODEL_PREF = "browser.widgets.generated.model";
+const PARAMETERS_PREF = "browser.widgets.generated.parameters";
 const MAX_TURNS_PREF = "browser.widgets.generated.maxTurns";
 const LOCAL_PROMPT_PREF = "browser.widgets.generated.localPrompt";
 
 const COLLECTION = "widget-generation";
 const LOCAL_PROMPT_URL = "chrome://browser/content/widgets/prompt.md";
+
+const DEFAULT_MODEL = "deepseek-v4.1-flash-1017";
+const DEFAULT_PARAMETERS = Object.freeze({
+  reasoning_effort: "medium",
+  max_completion_tokens: 32768,
+});
 
 /**
  * The record version this build reads. Bump it when the tools or file checks
@@ -273,11 +280,12 @@ class _WidgetGenerator {
 
   /**
    * Reads the latest generator record for PROMPT_MAJOR_VERSION. Without one,
-   * the local prompt is used and the server picks the model and parameters.
-   * LOCAL_PROMPT_PREF uses the local prompt with any record. The prompt ends
-   * with the local date.
+   * the local prompt is used with DEFAULT_MODEL and DEFAULT_PARAMETERS.
+   * LOCAL_PROMPT_PREF uses the local prompt with any record, and a JSON object
+   * in PARAMETERS_PREF replaces the parameters. The prompt ends with the local
+   * date.
    *
-   * @returns {Promise<{systemPrompt: string, version: ?string, model: ?string, parameters: ?object}>}
+   * @returns {Promise<{systemPrompt: string, version: ?string, model: string, parameters: object}>}
    *   version comes from the Remote Settings record, or is null for the
    *   local prompt
    */
@@ -296,9 +304,37 @@ class _WidgetGenerator {
     return {
       systemPrompt,
       version,
-      model: record?.model,
-      parameters: record?.parameters,
+      model: record?.model ?? DEFAULT_MODEL,
+      parameters:
+        this.#readParametersPref() ?? record?.parameters ?? DEFAULT_PARAMETERS,
     };
+  }
+
+  /**
+   * @returns {?object} the object in PARAMETERS_PREF, or null when the pref is
+   *   empty or holds no JSON object
+   */
+  #readParametersPref() {
+    let value = Services.prefs.getStringPref(PARAMETERS_PREF, "");
+    if (!value) {
+      return null;
+    }
+    let parameters;
+    try {
+      parameters = JSON.parse(value);
+    } catch (error) {
+      lazy.logger.warn(`${PARAMETERS_PREF} is not valid JSON`, error);
+      return null;
+    }
+    if (
+      typeof parameters != "object" ||
+      !parameters ||
+      Array.isArray(parameters)
+    ) {
+      lazy.logger.warn(`${PARAMETERS_PREF} is not a JSON object`);
+      return null;
+    }
+    return parameters;
   }
 
   /**

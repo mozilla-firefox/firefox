@@ -2633,6 +2633,7 @@ pref("browser.widgets.generated.endpoint", "https://mlpa-nonprod-stage-mozilla.f
 pref("browser.widgets.generated.customEndpoint", "");
 pref("browser.widgets.generated.apiKey", "");
 pref("browser.widgets.generated.model", "");
+pref("browser.widgets.generated.parameters", "");
 pref("browser.widgets.generated.maxTurns", 30);
 pref("browser.widgets.generated.localPrompt", false);
 pref("browser.widgets.generated.promptTip.seen", false);

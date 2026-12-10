@@ -27,6 +27,7 @@ const ZipReader = Components.Constructor(
 );
 
 const LOCAL_PROMPT_PREF = "browser.widgets.generated.localPrompt";
+const PARAMETERS_PREF = "browser.widgets.generated.parameters";
 
 const NEW_TAB_BRANCH = "browser.newtabpage.activity-stream.";
 
@@ -792,6 +793,35 @@ add_task(async function test_only_this_major_version_is_read() {
     "Local prompt without a record"
   );
   await setGeneratorRecords();
+});
+
+add_task(async function test_the_default_model_runs_without_a_record() {
+  await setGeneratorRecords([]);
+  build.resetHistory();
+  let generating = WidgetGenerator.generate({ prompt: PROMPT });
+  await answer(simulateWriteFileResponse(FILES), "Done.");
+  let { path, meta } = await generating;
+  cleanup(path);
+  is(build.lastCall.args[0].model, "deepseek-v4.1-flash-1017", "Engine model");
+  is(meta.model, "deepseek-v4.1-flash-1017", "Recorded model");
+  is(meta.effort, "medium", "Recorded effort");
+  await setGeneratorRecords();
+});
+
+add_task(async function test_the_pref_replaces_the_parameters() {
+  for (let [value, effort, label] of [
+    ['{"reasoning_effort":"low"}', "low", "Pref parameters"],
+    ["{", "high", "Invalid JSON"],
+    ["[]", "high", "Not an object"],
+  ]) {
+    await SpecialPowers.pushPrefEnv({ set: [[PARAMETERS_PREF, value]] });
+    let generating = WidgetGenerator.generate({ prompt: PROMPT });
+    await answer(simulateWriteFileResponse(FILES), "Done.");
+    let { path, meta } = await generating;
+    cleanup(path);
+    is(meta.effort, effort, label);
+    await SpecialPowers.popPrefEnv();
+  }
 });
 
 add_task(async function test_the_pref_forces_the_local_prompt() {
