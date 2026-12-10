@@ -803,6 +803,20 @@ void MacroAssemblerX64::handleFailureWithHandlerTail(
   // restore token that was left when we last switched away from it.
   loadPtr(Address(rsp, ResumeFromException::offsetOfShadowStackSwitchPointer()),
           rax);
+#  ifdef ENABLE_WASM_JSPI
+  // If the exception was thrown on the main stack from a JIT exit, the main
+  // shadow stack may be below where it was last switched away from. Unwind it
+  // back to rfe->baseHandlers->returnTarget.shadowStackPointer first, so that
+  // we leave a restore token where the next switch back expects.
+  Label noShadowStackSwitch;
+  asMasm().branchTestPtr(Assembler::Zero, rax, rax, &noShadowStackSwitch);
+  loadPtr(Address(rsp, ResumeFromException::offsetOfBaseHandlers()), rcx);
+  loadPtr(Address(rcx, offsetof(wasm::Handlers, returnTarget) +
+                           offsetof(wasm::SwitchTarget, shadowStackPointer)),
+          rcx);
+  unwindToShadowStackPtr(rcx, rdx);
+  bind(&noShadowStackSwitch);
+#  endif
   switchToShadowStackPtr(rax);
   loadPtr(Address(rsp, ResumeFromException::offsetOfShadowStackPointer()), rax);
   unwindToShadowStackPtr(rax, rcx);
