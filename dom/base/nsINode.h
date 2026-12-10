@@ -3022,6 +3022,13 @@ class nsINode : public mozilla::dom::EventTarget {
   // anymore.
   void UnbindObject(nsISupports* aObject);
 
+  bool HasBoundObjectsWithUnbindCallback() const {
+    nsSlots* slots = GetExistingSlots();
+    return slots &&
+           std::any_of(slots->mBoundObjects.begin(), slots->mBoundObjects.end(),
+                       [](const auto& o) { return !!o.mDtor; });
+  }
+
   void GenerateXPath(nsAString& aResult);
 
   already_AddRefed<mozilla::dom::AccessibleNode> GetAccessibleNode();
