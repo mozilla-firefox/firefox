@@ -525,7 +525,7 @@ def alphabetize_toml_str(manifest, fix: bool = False):
     """
 
     from tomlkit import array, document, dumps, table
-    from tomlkit.items import Comment, String
+    from tomlkit.items import Comment, KeyType, SingleKey, String
 
     preamble: str = ""
     new_manifest = document()
@@ -650,7 +650,7 @@ def alphabetize_toml_str(manifest, fix: bool = False):
         new_manifest.add(DEFAULT_SECTION, table())
 
     for section in sort_paths([k for k in sections.keys() if k != DEFAULT_SECTION]):
-        new_manifest.add(section, sections[section])
+        new_manifest.add(SingleKey(section, t=KeyType.Basic), sections[section])
 
     manifest_str = dumps(new_manifest)
 

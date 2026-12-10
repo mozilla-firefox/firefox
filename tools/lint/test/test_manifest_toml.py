@@ -71,13 +71,16 @@ def test_non_double_quote_sections_fix(lint, paths, create_temp_file):
     expected = Path(fix).read_text()
     path = create_temp_file(original, f"{basename}.toml")
     results = lint([path], fix=True)
-    assert len(results) == 2
+    assert len(results) == 3
     assert results[0].message == "The section name must be double quoted: [aaa.js]"
     assert results[0].level == WARNING
     assert results[0].lineno == 3
     assert results[1].message == "The section name must be double quoted: ['bbb.js']"
     assert results[1].level == WARNING
     assert results[1].lineno == 6
+    assert results[2].message == "The section name must be double quoted: [ccc]"
+    assert results[2].level == WARNING
+    assert results[2].lineno == 8
     assert Path(path).read_text() == expected
 
 
