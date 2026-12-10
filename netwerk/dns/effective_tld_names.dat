@@ -5,8 +5,8 @@
 // Please pull this list from, and only from https://publicsuffix.org/list/public_suffix_list.dat,
 // rather than any other VCS sites. Pulling from any other URL is not guaranteed to be supported.
 
-// VERSION: 2026-12-06_16-51-08_UTC
-// COMMIT: 52b56c3b80bff0fceb64cf36bd4686c793cf0ad7
+// VERSION: 2026-12-08_20-45-04_UTC
+// COMMIT: 46320cb23b6d1c992705ca025e47ff1ec3e2e3a5
 
 // Instructions on pulling and using this list can be found at https://publicsuffix.org/list/.
 
@@ -11314,9 +11314,17 @@ aem.reviews
 adobeio-static.net
 adobeioruntime.net
 
+// Adri AI : https://getadri.ai
+// Submitted by Adri AI Security <security@getadri.app>
+getadri.app
+
 // Africa.com Web Solutions Ltd : https://registry.africa.com
 // Submitted by Gavin Brown <gavin.brown@centralnic.com>
 africa.com
+
+// Agent37 : https://www.agent37.com/
+// Submitted by Vishnu Krishnaprasad <security@agent37.app>
+agent37.app
 
 // agental : https://agental.io
 // Submitted by agental <squad@agental.io>
@@ -12409,6 +12417,10 @@ cdn.amba.host
 fn.amba.host
 go.amba.host
 
+// Amp Frontier Corporation : https://ampcode.com/
+// Submitted by Quinn Slack <security@ampcode.com>
+onamp.dev
+
 // Anomaly : https://opencode.ai
 // Submitted by Dax Raad <security@anoma.ly>
 opentunnel.xyz
@@ -12912,6 +12924,10 @@ codepen.dev
 csb.app
 preview.csb.app
 
+// Codicon : https://codigate.nl
+// Submitted by Codigate security team <security@codigate.nl>
+codigate.app
+
 // CoDNS B.V.
 co.nl
 co.no
@@ -12977,6 +12993,10 @@ craft.me
 // Craynic, s.r.o. : http://www.craynic.com/
 // Submitted by Ales Krajnik <ales.krajnik@craynic.com>
 realm.cz
+
+// CTFd : https://ctfd.io/
+// Submitted by CTFd LLC Support <support@ctfd.io>
+ctfd.io
 
 // Curia : https://curiabots.com
 // Submitted by Curia <psl@crbts.app>
@@ -13892,10 +13912,13 @@ e2b.app
 framer.ai
 framer.app
 frmr.app
+frmr.build
 framercanvas.com
 framersandbox.com
+frmr.link
 framer.media
 framer.photos
+frmr.run
 framer.website
 framer.wiki
 
@@ -14427,6 +14450,10 @@ info.cx
 // Submitted by Ana Pessoa <suporte@infusion.cloud>
 infusion-ai.cloud
 
+// Intent : https://www.int.yt/
+// Submitted by Intent Team <admin@int.yt>
+int.yt
+
 // Interlegis : http://www.interlegis.leg.br
 // Submitted by Gabriel Ferreira <registrobr@interlegis.leg.br>
 ac.leg.br
@@ -14705,6 +14732,10 @@ co.de
 // Lambforge : https://lambforge.com
 // Submitted by Kristiyan Tachev <security@lambforge.com>
 lambforge.app
+
+// Lancert : https://lancert.dev/
+// Submitted by Luca <publicsuffixlist@lancert.dev>
+lancert.dev
 
 // Laravel Holdings, Inc. : https://laravel.com
 // Submitted by André Valentin & James Brooks <security@laravel.com>
@@ -15101,6 +15132,11 @@ csx.cc
 // Submitted by Miren Product Team <team-product@miren.dev>
 miren.app
 miren.systems
+
+// Mistral AI : https://mistral.ai
+// Submitted by Christian Guy <public@mistral.run>
+apps.mistral.run
+cloud.mistral.run
 
 // Mittwald CM Service GmbH & Co. KG : https://mittwald.de
 // Submitted by Marco Rieger <security@mittwald.de>
@@ -15554,10 +15590,13 @@ operaunite.com
 // Submitted by Alexandre Linte <alexandre.linte@orange.com>
 tech.orange
 
-// OsSav Technology Ltd. : https://ossav.com/
-// Submitted by OsSav Technology Ltd. <support@ossav.com>
-// https://nic.can.re
+// Osbil Technology Ltd. : https://www.yoncu.com/
+// https://nic.can.re/
+// https://nic.var.re/
+// https://nic.var.re/en/policies
+// Submitted by Yoncu Bilisim Cozumleri <destek@yoncu.com>
 can.re
+var.re
 
 // Oursky Limited : https://authgear.com/
 // Submitted by Authgear Team <hello@authgear.com> & Skygear Developer <hello@skygear.io>
@@ -16194,6 +16233,10 @@ zicp.fun
 // Sheezy.Art : https://sheezy.art
 // Submitted by Nyoom <admin@sheezy.art>
 sheezy.games
+
+// Shipo : https://shipo.sh
+// Submitted by Shipo Security <security@shipo.sh>
+shipo.dev
 
 // ShipStatic : https://www.shipstatic.com
 // Submitted by ShipStatic Team <hello@shipstatic.com>
@@ -16833,6 +16876,10 @@ wpsquared.site
 // Submitted by Merlin Glander <hostmaster@webwaddle.com>
 *.wadl.top
 
+// WENTIAN : https://wwxx.uk
+// Submitted by WENTIAN maintainers <admin@wwxx.uk>
+wwxx.uk
+
 // Western Digital Technologies, Inc : https://www.wdc.com
 // Submitted by Jung Jin <jungseok.jin@wdc.com>
 remotewd.com
@@ -17031,6 +17078,10 @@ nett.to
 // ZoneABC : https://zoneabc.net
 // Submitted by ZoneABC Team <support@zoneabc.net>
 zabc.net
+
+// ZZ.NIC: https://nic.zz.ac/
+// Submitted by ZZ.NIC Team <nic@zz.ac>
+zz.ac
 
 // ZZO : https://zzo.kr/
 // Submitted by LightStudio Team <psl@zzo.kr>

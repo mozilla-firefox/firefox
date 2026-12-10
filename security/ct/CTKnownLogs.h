@@ -14,7 +14,7 @@
 
 #include <stddef.h>
 
-static const PRTime kCTExpirationTime = INT64_C(1802669388000000);
+static const PRTime kCTExpirationTime = INT64_C(1802986737000000);
 
 namespace mozilla::ct {
 
@@ -848,7 +848,7 @@ const CTLogInfo kCTLogList[] = {
      "\x69",
      91},
     {"GoDaddy Aquamarine2026h2", CTLogState::Admissible, CTLogFormat::Tiled,
-     1790775600000,  // 2026-09-30T13:40:00Z
+     1796910600000,  // 2026-12-10T13:50:00Z
      9,              // operated by GoDaddy
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x31\x3c\x8a\x86\xa2\xad\xa9\x00\x61"
@@ -858,7 +858,7 @@ const CTLogInfo kCTLogList[] = {
      "\x73",
      91},
     {"GoDaddy Aquamarine2027h1", CTLogState::Admissible, CTLogFormat::Tiled,
-     1790775600000,  // 2026-09-30T13:40:00Z
+     1796910600000,  // 2026-12-10T13:50:00Z
      9,              // operated by GoDaddy
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x0c\xc4\x34\x2b\x9a\xe6\x09\xde\xe4"
@@ -868,7 +868,7 @@ const CTLogInfo kCTLogList[] = {
      "\xf9",
      91},
     {"GoDaddy Aquamarine2027h2", CTLogState::Admissible, CTLogFormat::Tiled,
-     1790775600000,  // 2026-09-30T13:40:00Z
+     1796910600000,  // 2026-12-10T13:50:00Z
      9,              // operated by GoDaddy
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x43\x9e\x33\xf8\x2b\xa6\x7c\xc7\x78"
@@ -878,7 +878,7 @@ const CTLogInfo kCTLogList[] = {
      "\xd7",
      91},
     {"GoDaddy Aquamarine2028h1", CTLogState::Admissible, CTLogFormat::Tiled,
-     1790775600000,  // 2026-09-30T13:40:00Z
+     1796910600000,  // 2026-12-10T13:50:00Z
      9,              // operated by GoDaddy
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x2c\x51\xe3\x66\x34\x21\x59\x6d\x13"
@@ -888,7 +888,7 @@ const CTLogInfo kCTLogList[] = {
      "\xf9",
      91},
     {"GoDaddy Aquamarine2028h2", CTLogState::Admissible, CTLogFormat::Tiled,
-     1790775600000,  // 2026-09-30T13:40:00Z
+     1796910600000,  // 2026-12-10T13:50:00Z
      9,              // operated by GoDaddy
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x39\x90\x39\xb1\xb6\xd5\x8d\x39\x63"
