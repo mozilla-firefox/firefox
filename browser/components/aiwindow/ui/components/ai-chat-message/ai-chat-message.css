@@ -11,8 +11,8 @@
     --smartwindow-assistant-link-color: light-dark(var(--color-violet-50), var(--color-violet-20));
     --smartwindow-assistant-link-color-hover: light-dark(var(--color-violet-90), var(--color-violet-50));
     --smartwindow-assistant-link-color-visited: light-dark(var(--color-violet-70), var(--color-violet-40));
-    --smartwindow-assistant-link-color-active: light-dark(var(--color-violet-90), var(--color-violet-50));
-    --smartwindow-assistant-accent-color-focus: light-dark(var(--color-violet-70), var(--color-violet-40));
+    --smartwindow-assistant-link-color-active: light-dark(var(--color-violet-80), var(--color-violet-50));
+    --smartwindow-assistant-accent-color-focus: light-dark(var(--color-violet-50), var(--color-violet-10));
     color: var(--smartwindow-assistant-link-color);
   }
 
@@ -132,14 +132,5 @@ ai-chat-grid {
 @container (width <= 320px) {
   ai-chat-grid {
     --ai-chat-grid-columns: repeat(1, minmax(0, 1fr));
-  }
-}
-
-@media -moz-pref("browser.nova.enabled") {
-  .message-assistant {
-    a {
-      --smartwindow-assistant-link-color-active: light-dark(var(--color-violet-80), var(--color-violet-50));
-      --smartwindow-assistant-accent-color-focus: light-dark(var(--color-violet-50), var(--color-violet-10));
-    }
   }
 }

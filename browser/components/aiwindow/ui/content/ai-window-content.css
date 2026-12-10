@@ -5,10 +5,6 @@
 :root {
   /* override --background-color-canvas from tokens-shared.css */
   background-color: transparent;
-
-  /* AI Window gradients */
-  --aiwindow-gradient-button: linear-gradient(97deg, #8341ca -31.39%, #656fff 90.52%);
-  --aiwindow-gradient-button-dark: linear-gradient(64deg, #4e2e9d -5.71%, #c1a9ff 122.83%);
 }
 
 html,
@@ -22,8 +18,7 @@ body {
   flex-direction: column;
   height: 100%;
 
-  /* TODO: Bug 2033070 -  Nova tokens were implemented as the default value for the custom properties, and the fallbacks (and lint exceptions) will need to be removed after launch */
-  @media -moz-pref("browser.nova.enabled") and (not (forced-colors)) {
+  @media (not (forced-colors)) {
     /* Background color is needed in order to have the blur effect on the edges of the chat but keep the box-shadow working in the ai-window fullpage host */
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     background-color: var(--ai-background-color);

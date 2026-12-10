@@ -31,33 +31,20 @@ moz-button[type="primary"] {
 }
 
 moz-button[type="ghost"] {
-  --button-background-color-ghost: var(--button-background-color);
-  --button-background-color-ghost-active: var(--button-background-color-active);
-  --button-background-color-ghost-hover: var(--button-background-color-hover);
-  --button-background-color-ghost-selected: var(--button-background-color-selected);
-  @media not (prefers-contrast) {
-    --button-text-color-ghost: light-dark(var(--color-violet-90), var(--color-violet-0));
+  @media not (forced-colors) {
+    --button-background-color-ghost: transparent;
   }
-  --button-text-color-ghost-active: var(--button-text-color-ghost);
+  --button-background-color-ghost-hover: var(--smartwindow-panel-item-background-color-hover);
+  --button-background-color-ghost-active: var(--smartwindow-panel-item-background-color-active);
+  --button-background-color-ghost-selected: var(--smartwindow-panel-item-background-color-active);
+  --button-text-color-ghost: var(--smartwindow-text-color-accent-primary);
   --button-text-color-ghost-hover: var(--button-text-color-ghost);
+  --button-text-color-ghost-active: var(--button-text-color-ghost);
   --button-text-color-ghost-selected: var(--button-text-color-ghost);
-
-  @media -moz-pref("browser.nova.enabled") {
-    @media not (forced-colors) {
-      --button-background-color-ghost: transparent;
-    }
-    --button-background-color-ghost-hover: var(--smartwindow-panel-item-background-color-hover);
-    --button-background-color-ghost-active: var(--smartwindow-panel-item-background-color-active);
-    --button-background-color-ghost-selected: var(--smartwindow-panel-item-background-color-active);
-    --button-text-color-ghost: var(--smartwindow-text-color-accent-primary);
-    --button-text-color-ghost-hover: var(--button-text-color-ghost);
-    --button-text-color-ghost-active: var(--button-text-color-ghost);
-    --button-text-color-ghost-selected: var(--button-text-color-ghost);
-    @media not (prefers-contrast) {
-      --button-border-color-ghost: light-dark(var(--color-violet-30), var(--color-violet-40));
-    }
-    --button-border-color-ghost-hover: var(--button-border-color-ghost);
-    --button-border-color-ghost-active: var(--button-border-color-ghost);
-    --button-border-color-ghost-selected: var(--button-border-color-ghost);
+  @media not (prefers-contrast) {
+    --button-border-color-ghost: light-dark(var(--color-violet-30), var(--color-violet-40));
   }
+  --button-border-color-ghost-hover: var(--button-border-color-ghost);
+  --button-border-color-ghost-active: var(--button-border-color-ghost);
+  --button-border-color-ghost-selected: var(--button-border-color-ghost);
 }

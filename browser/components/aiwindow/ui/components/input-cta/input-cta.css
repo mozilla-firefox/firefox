@@ -8,8 +8,6 @@
   --split-button-with-icon-inline-start-padding: calc(var(--space-small) + var(--size-item-small) + var(--space-xsmall));
 
   @media not (forced-colors) {
-    --button-background: linear-gradient(235deg, #d6b4fd -57%, #8341ca 219%);
-    --button-background-dark: linear-gradient(65deg, #4e2e9d -5%, #c1a9ff 135%);
     @media not (prefers-contrast) {
       --button-border-color: color-mix(in srgb, white 20%, transparent);
     }
@@ -27,17 +25,26 @@ moz-button.input-cta {
   --button-border-radius: var(--border-radius-circle);
 
   @media not (forced-colors) {
-    --button-background-color: transparent;
-    --button-background-color-active: color-mix(in srgb, black 25%, transparent);
-    --button-background-color-disabled: light-dark(var(--color-gray-20), var(--color-gray-60));
-    --button-background-color-hover: color-mix(in srgb, black 15%, transparent);
-    --button-background-color-selected: color-mix(in srgb, black 25%, transparent);
-    --button-icon-fill: light-dark(var(--color-gray-60), var(--color-white));
-    --button-text-color: var(--color-white);
-    --button-text-color-active: var(--color-white);
-    --button-text-color-disabled: var(--color-white);
-    --button-text-color-hover: var(--color-white);
-    --button-text-color-selected: var(--color-white);
+    --button-background-color: var(--button-background-color-primary);
+    --button-background-color-active: var(--button-background-color-primary-active);
+    --button-background-color-disabled: var(--button-background-color-primary-disabled);
+    --button-background-color-hover: var(--button-background-color-primary-hover);
+    --button-background-color-selected: var(--button-background-color-primary-selected);
+    --button-icon-fill: var(--button-text-color-primary);
+    --button-text-color: var(--button-text-color-primary);
+    --button-text-color-active: var(--button-text-color-primary-active);
+    --button-text-color-disabled: var(--button-text-color-primary-disabled);
+    --button-text-color-hover: var(--button-text-color-primary);
+    --button-text-color-selected: var(--button-text-color-primary-selected);
+    @media not (prefers-contrast) {
+      --button-border-color: var(--button-border-color-primary);
+    }
+    --button-border-color-active: var(--button-border-color-primary-active);
+    --button-border-color-disabled: var(--button-border-color-primary-disabled);
+    --button-border-color-hover: var(--button-border-color-primary-hover);
+    --button-border-color-selected: var(--button-border-color-primary-selected);
+    --button-separator-color: light-dark(var(--color-white-alpha-60), var(--color-gray-70));
+
     --button-background-color-ghost: var(--button-background-color);
     --button-background-color-ghost-active: var(--button-background-color-active);
     --button-background-color-ghost-disabled: var(--button-background-color-disabled);
@@ -144,10 +151,6 @@ moz-button[type="split"].input-cta {
   gap: 0;
 
   @media not (forced-colors) {
-    --button-icon-fill: var(--color-white);
-    /* TODO: Bug 2033070 - we probably won't need the background declaration now that
-    it doesn't require a gradient for Nova */
-    background: light-dark(var(--button-background), var(--button-background-dark));
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     box-shadow: var(--button-box-shadow);
   }
@@ -174,13 +177,45 @@ moz-button[type="split"].input-cta::part(chevron-button)::before {
   }
 }
 
+moz-button[type="ghost"].input-cta {
+  @media not (forced-colors) {
+    --button-background-color-ghost: transparent;
+    --button-background-color-ghost-active: color-mix(in srgb, var(--color-violet-desaturated-60) 30%, transparent);
+    --button-background-color-ghost-disabled: transparent;
+    --button-background-color-ghost-hover: color-mix(in srgb, var(--color-violet-desaturated-60) 16%, transparent);
+    --button-background-color-ghost-selected: var(--button-background-color-ghost-active);
+  }
+}
+
+panel-list {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  min-width: 256px;
+  --panel-list-border-radius: var(--border-radius-large);
+
+  @media (not (forced-colors)) {
+    --panel-list-border-color: light-dark(var(--color-violet-desaturated-20), var(--color-violet-desaturated-50));
+    --button-background-color-hover: var(--smartwindow-panel-item-background-color-hover);
+  }
+}
+
 panel-item::part(button) {
   -moz-context-properties: fill, stroke;
+  background-position-x: var(--space-large);
   background-repeat: no-repeat;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  border-radius: var(--smartwindow-panel-item-border-radius);
+  padding: var(--space-small) var(--space-large) var(--space-small) calc(var(--space-medium) + var(--space-xxlarge));
 
   @media not (forced-colors) {
+    --panel-icon-fill-color: light-dark(var(--color-violet-50), var(--color-violet-20));
     fill: var(--panel-icon-fill-color);
     stroke: var(--panel-icon-stroke-color);
+  }
+}
+
+@media not (forced-colors) {
+  panel-item::part(button):hover {
+    background-color: var(--button-background-color-hover);
   }
 }
 
@@ -210,68 +245,5 @@ panel-item {
 
   &[icon="search-with"]::part(button) {
     background-image: url("chrome://global/skin/icons/search-glass.svg");
-  }
-}
-
-/* TODO: Bug 2033070 -  Nova tokens were implemented as the default value for the custom properties, and the fallbacks (and lint exceptions) will need to be removed after launch */
-@media -moz-pref("browser.nova.enabled") {
-  @media not (forced-colors) {
-    moz-button {
-      &[type="split"].input-cta {
-        --button-icon-fill: var(--button-text-color-primary);
-        --button-background-color: var(--button-background-color-primary);
-        --button-background-color-active: var(--button-background-color-primary-active);
-        --button-background-color-disabled: var(--button-background-color-primary-disabled);
-        --button-background-color-hover: var(--button-background-color-primary-hover);
-        --button-background-color-selected: var(--button-background-color-primary-selected);
-        --button-text-color: var(--button-text-color-primary);
-        --button-text-color-active: var(--button-text-color-primary-active);
-        --button-text-color-disabled: var(--button-text-color-primary-disabled);
-        --button-text-color-hover: var(--button-text-color-primary);
-        --button-text-color-selected: var(--button-text-color-primary-selected);
-        @media not (prefers-contrast) {
-          --button-border-color: var(--button-border-color-primary);
-        }
-        --button-border-color-active: var(--button-border-color-primary-active);
-        --button-border-color-disabled: var(--button-border-color-primary-disabled);
-        --button-border-color-hover: var(--button-border-color-primary-hover);
-        --button-border-color-selected: var(--button-border-color-primary-selected);
-        --button-separator-color: light-dark(var(--color-white-alpha-60), var(--color-gray-70));
-      }
-
-      &[type="ghost"].input-cta {
-        --button-background-color-ghost: transparent;
-        --button-background-color-ghost-active: color-mix(in srgb, var(--color-violet-desaturated-60) 30%, transparent);
-        --button-background-color-ghost-disabled: transparent;
-        --button-background-color-ghost-hover: color-mix(in srgb, var(--color-violet-desaturated-60) 16%, transparent);
-        --button-background-color-ghost-selected: var(--button-background-color-ghost-active);
-      }
-    }
-  }
-
-  panel-list {
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    min-width: 256px;
-    --panel-list-border-radius: var(--border-radius-large);
-
-    @media (not (forced-colors)) {
-      --panel-list-border-color: light-dark(var(--color-violet-desaturated-20), var(--color-violet-desaturated-50));
-      --button-background-color-hover: var(--smartwindow-panel-item-background-color-hover);
-    }
-  }
-
-  panel-item::part(button) {
-    background-position-x: var(--space-large);
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    border-radius: var(--smartwindow-panel-item-border-radius);
-    padding: var(--space-small) var(--space-large) var(--space-small) calc(var(--space-medium) + var(--space-xxlarge));
-
-    @media (not (forced-colors)) {
-      --panel-icon-fill-color: light-dark(var(--color-violet-50), var(--color-violet-20));
-
-      &:hover {
-        background-color: var(--button-background-color-hover);
-      }
-    }
   }
 }

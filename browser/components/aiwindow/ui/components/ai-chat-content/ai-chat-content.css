@@ -28,20 +28,9 @@
   scrollbar-gutter: stable both-edges;
 
   &[overflowing] {
-    --bottom-fade-size: var(--smart-window-fade-size);
-    mask-image: linear-gradient(
-      to bottom,
-      transparent,
-      var(--color-black) var(--smart-window-fade-size),
-      var(--color-black) calc(100% - var(--bottom-fade-size)),
-      transparent
-    );
     position: relative;
 
-    /* TODO: Bug 2033070 -  Nova tokens were implemented as the default value for the custom properties, and the fallbacks (and lint exceptions) will need to be removed after launch */
-    @media -moz-pref("browser.nova.enabled") and (not (forced-colors)) {
-      mask-image: none;
-
+    @media (not (forced-colors)) {
       &::after,
       &::before {
         backdrop-filter: blur(2px);
@@ -73,10 +62,6 @@
     }
   }
 
-  &[overflowing][scrolled-to-bottom] {
-    --bottom-fade-size: 0px;
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     scroll-behavior: smooth;
   }
@@ -87,7 +72,7 @@
   display: none;
 
   :host([mode="fullpage"]) & {
-    @media -moz-pref("browser.nova.enabled") and (not (forced-colors)) {
+    @media (not (forced-colors)) {
       display: block;
       position: fixed;
       inset: 0;
@@ -118,16 +103,10 @@
   gap: var(--space-small);
   padding-block-start: var(--smart-window-top-spacing-chat);
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  padding-inline: max(var(--space-medium), calc((100vw - var(--smartwindow-content-max-width)) / 2));
+  padding-inline: max(var(--space-medium), calc((100vw - var(--smartwindow-content-max-width) + var(--space-xlarge)) / 2));
   --content-height: 100%;
   min-height: var(--content-height);
   width: 100%;
-
-  /* TODO: Bug 2033070 -  Nova tokens were implemented as the default value for the custom properties, and the fallbacks (and lint exceptions) will need to be removed after launch */
-  @media -moz-pref("browser.nova.enabled") {
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    padding-inline: max(var(--space-medium), calc((100vw - var(--smartwindow-content-max-width) + var(--space-xlarge)) / 2));
-  }
 
   & > :last-child:not(.chat-bubble-user) {
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
@@ -183,7 +162,7 @@
     line-height: var(--smartwindow-message-chat-bubble-line-height);
     padding-block: var(--space-large);
 
-    @media -moz-pref("browser.nova.enabled") and (not (forced-colors)) {
+    @media (not (forced-colors)) {
       @media not (prefers-contrast) {
         --text-color: light-dark(
           color-mix(in srgb, var(--color-violet-desaturated-90) 70%, transparent),
@@ -202,31 +181,17 @@
   width: fit-content;
 
   .chat-bubble-inner {
+    border: var(--border-width) solid var(--border-color);
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     border-radius: var(--space-medium);
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    box-shadow:
-      var(--smartwindow-shadow, var(--box-shadow-level-2)),
-      inset 0 0 5px var(--chat-bubble-inset-color, var(--box-shadow-color-lighter-layer-1));
     gap: var(--space-medium);
     padding-inline: var(--space-large);
 
     @media not (forced-colors) {
-      --chat-bubble-background-color: light-dark(var(--color-white), var(--color-violet-110));
-      --chat-bubble-inset-color: color-mix(in srgb, var(--color-violet-30) 12%, transparent);
+      --chat-bubble-background-color: light-dark(var(--color-white), var(--color-gray-75));
+      --chat-bubble-border-color: light-dark(var(--color-violet-desaturated-10), var(--color-violet-desaturated-50));
+      border-color: var(--chat-bubble-border-color);
       background: var(--chat-bubble-background-color);
-    }
-
-    /* TODO: Bug 2033070 -  Nova tokens were implemented as the default value for the custom properties, and the fallbacks (and lint exceptions) will need to be removed after launch */
-    @media -moz-pref("browser.nova.enabled") {
-      border: var(--border-width) solid var(--border-color);
-      box-shadow: none;
-
-      @media not (forced-colors) {
-        --chat-bubble-background-color: light-dark(var(--color-white), var(--color-gray-75));
-        --chat-bubble-border-color: light-dark(var(--color-violet-desaturated-10), var(--color-violet-desaturated-50));
-        border-color: var(--chat-bubble-border-color);
-      }
     }
   }
 }

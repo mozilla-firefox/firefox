@@ -13,25 +13,29 @@
 
 panel-list {
   --panel-inline-margin: 0;
-  --panel-list-border-radius: var(--space-medium);
+  --panel-list-border-radius: var(--smartwindow-panel-item-border-radius);
   --panel-list-box-shadow: var(--box-shadow-level-3);
   --panel-max-width: 392px;
   --panel-section-header-color: var(--text-color-deemphasized);
   --panel-section-header-font-size: var(--font-size-small);
   --panel-item-padding: calc(var(--size-item-small) / 2);
-  --panel-section-header-padding-inline-start: calc(var(--size-item-small) / 2);
+  --panel-section-header-padding-inline-start: var(--size-item-small);
   --panel-item-icon-size: var(--icon-size-small);
-  --panel-item-button-border-radius: var(--border-radius-medium);
+  --panel-item-button-border-radius: var(--smartwindow-panel-item-border-radius);
   --icon-fill: light-dark(var(--color-violet-50), var(--color-violet-40));
   margin-inline: var(--panel-inline-margin);
   max-width: var(--panel-max-width);
   white-space: normal;
 
-  @media (not (forced-colors)) and (not -moz-pref("browser.nova.enabled")) {
-    --panel-list-background-color: light-dark(color-mix(in srgb, var(--color-violet-30) 5%, white), var(--color-violet-110));
-    --panel-list-border-color: light-dark(var(--color-purple-20), var(--color-gray-70));
-    --panel-list-text-color: light-dark(var(--color-violet-110), var(--color-violet-0));
-    --button-background-color-hover: light-dark(var(--color-violet-0), var(--color-violet-100));
+  @media not (forced-colors) {
+    --panel-list-border-color: light-dark(var(--color-violet-desaturated-20), var(--color-violet-desaturated-50));
+    --panel-list-text-color: light-dark(var(--color-violet-90), var(--color-gray-0));
+    --panel-section-header-color: light-dark(
+      color-mix(in srgb, var(--color-violet-desaturated-90) 70%, transparent),
+      color-mix(in srgb, var(--color-violet-desaturated-0) 70%, transparent)
+    );
+    --button-background-color-hover: var(--smartwindow-panel-item-background-color-hover);
+    --button-background-color-active: var(--smartwindow-panel-item-background-color-active);
     --button-text-color-hover: var(--panel-list-text-color);
   }
 }
@@ -39,27 +43,6 @@ panel-list {
 :host([sidebarmode]) panel-list {
   --panel-inline-margin: var(--space-medium);
   --panel-max-width: min(392px, calc(100% - 2 * var(--panel-inline-margin)));
-}
-
-@media -moz-pref("browser.nova.enabled") {
-  /* TODO: Bug 2033070 -  Nova tokens were implemented as the default value for the custom properties, and the fallbacks (and lint exceptions) will need to be removed after launch */
-  panel-list {
-    --panel-list-border-radius: var(--smartwindow-panel-item-border-radius);
-    --panel-section-header-padding-inline-start: var(--size-item-small);
-    --panel-item-button-border-radius: var(--smartwindow-panel-item-border-radius);
-
-    @media not (forced-colors) {
-      --panel-list-border-color: light-dark(var(--color-violet-desaturated-20), var(--color-violet-desaturated-50));
-      --panel-list-text-color: light-dark(var(--color-violet-90), var(--color-gray-0));
-      --panel-section-header-color: light-dark(
-        color-mix(in srgb, var(--color-violet-desaturated-90) 70%, transparent),
-        color-mix(in srgb, var(--color-violet-desaturated-0) 70%, transparent)
-      );
-      --button-background-color-hover: var(--smartwindow-panel-item-background-color-hover);
-      --button-background-color-active: var(--smartwindow-panel-item-background-color-active);
-      --button-text-color-hover: var(--panel-list-text-color);
-    }
-  }
 }
 
 panel-list[valign="bottom"] {
@@ -123,7 +106,7 @@ panel-item::part(label) {
   white-space: nowrap;
 }
 
-/* Laid out here rather than by .panel-item-container, whose grid is Nova only. */
+/* The grid for .panel-item-container only applies when data-triggered-by="inline-command", so this row sets its own. */
 .panel-tab-group-item {
   align-items: center;
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
@@ -162,7 +145,7 @@ panel-list smartwindow-chip {
 
 panel-list smartwindow-chip::part(chip) {
   --source-chip-background-color: transparent;
-  --source-chip-background-color-hover: light-dark(color-mix(in srgb, var(--color-violet-50) 15%, transparent), var(--color-violet-110));
+  --source-chip-background-color-hover: light-dark(color-mix(in srgb, var(--color-violet-desaturated-10) 70%, transparent), var(--color-violet-desaturated-60));
 
   max-width: none;
   min-width: 0;
@@ -172,15 +155,6 @@ panel-list smartwindow-chip::part(chip) {
 panel-list smartwindow-chip::part(chip):focus-visible {
   outline: var(--focus-outline);
   outline-offset: var(--focus-outline-inset);
-}
-
-@media -moz-pref("browser.nova.enabled") {
-  panel-list smartwindow-chip::part(chip) {
-    --source-chip-background-color-hover: light-dark(
-      color-mix(in srgb, var(--color-violet-desaturated-10) 70%, transparent),
-      var(--color-violet-desaturated-60)
-    );
-  }
 }
 
 .panel-item-container {

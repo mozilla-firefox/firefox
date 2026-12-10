@@ -38,7 +38,8 @@ panel-list {
 .option-item {
   align-items: center;
   background: transparent;
-  border-radius: var(--border-radius-medium);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  border-radius: var(--smartwindow-panel-item-border-radius);
   border: none;
   color: inherit;
   cursor: pointer;
@@ -68,12 +69,6 @@ panel-list {
       background-color: var(--color-accent-primary-selected);
       color: var(--text-color-accent-primary-selected);
     }
-  }
-
-  /* TODO: Bug 2033070 -  Nova tokens were implemented as the default value for the custom properties, and the fallbacks (and lint exceptions) will need to be removed after launch */
-  @media -moz-pref("browser.nova.enabled") {
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    border-radius: var(--smartwindow-panel-item-border-radius);
   }
 }
 

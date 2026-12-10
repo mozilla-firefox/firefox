@@ -9,11 +9,6 @@
 
   @media not (forced-colors) {
     --ai-action-confirmation-accent-color: var(--smartwindow-text-color-accent-primary, light-dark(var(--color-violet-90), var(--color-violet-20)));
-    --ai-action-confirmation-background-color: light-dark(var(--color-violet-10), var(--color-violet-80));
-  }
-
-  /* TODO: Bug 2033070 - desaturated tokens only exist in Nova, remove after it becomes default */
-  @media -moz-pref("browser.nova.enabled") and (not (forced-colors)) {
     --ai-action-confirmation-background-color: light-dark(var(--color-violet-desaturated-10), var(--color-violet-desaturated-70));
   }
 }
