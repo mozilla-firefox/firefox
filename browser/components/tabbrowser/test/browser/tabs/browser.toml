@@ -50,6 +50,8 @@ run-if = [
 ]
 skip-if = ["verify-standalone"]
 
+["browser_blank_load_clears_typed_value.js"]
+
 ["browser_blank_tab_label.js"]
 tags = "vertical-tabs"
 

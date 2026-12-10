@@ -428,6 +428,11 @@ class _SessionStore {
   /** @type {WeakMap<object, RestoreHistoryOptions>} */
   #tabStateToRestore = new WeakMap();
 
+  // The address bar value that was typed but not loaded, written to the
+  // browser once its restore load finishes.
+  /** @type {WeakMap<object, string>} */
+  #urlbarOverrideToRestore = new WeakMap();
+
   // For each <browser> element, records the current epoch.
   #browserEpochs = new WeakMap();
 
@@ -8490,6 +8495,7 @@ class _SessionStore {
     // The browser is no longer in any sort of restoring state.
     TAB_STATE_FOR_BROWSER.delete(browser);
 
+    this.#urlbarOverrideToRestore.delete(browser.permanentKey);
     this.#restoreListeners.get(browser.permanentKey)?.unregister();
     browser.browsingContext.clearRestoreState();
 
@@ -8944,6 +8950,8 @@ class _SessionStore {
       return;
     }
 
+    this.#urlbarOverrideToRestore.delete(browser.permanentKey);
+
     let initiatedBySessionStore =
       TAB_STATE_FOR_BROWSER.get(browser) != TAB_STATE_NEEDS_RESTORE;
     let isNavigateAndRestore =
@@ -8981,21 +8989,17 @@ class _SessionStore {
       // If the user was typing into the URL bar when we crashed, but hadn't hit
       // enter yet, then we just need to write that value to the URL bar without
       // loading anything. This must happen after the load, as the load will clear
-      // urlbarOverrideValue.
+      // urlbarOverrideValue, so #restoreTabContentComplete writes it.
       //
       // Note that we only want to do that if we're restoring state for reasons
       // _other_ than a navigateAndRestore remoteness-flip, as such a flip
       // implies that the user was navigating.
       let tabData = lazy.TabState.collect(tab, TAB_CUSTOM_VALUES.get(tab));
-      if (
-        tabData.urlbarOverrideValue &&
-        !tabData.urlbarOverrideLoadStarted &&
-        !browser.urlbarOverrideValue
-      ) {
-        browser.urlbarOverrideValue = tabData.urlbarOverrideValue;
-        if (tab.selected) {
-          win.gURLBar.setURI();
-        }
+      if (tabData.urlbarOverrideValue && !tabData.urlbarOverrideLoadStarted) {
+        this.#urlbarOverrideToRestore.set(
+          browser.permanentKey,
+          tabData.urlbarOverrideValue
+        );
       }
 
       // Remove state we don't need any longer.
@@ -9012,6 +9016,18 @@ class _SessionStore {
     if (!tab) {
       return;
     }
+
+    let urlbarOverrideValue = this.#urlbarOverrideToRestore.get(
+      browser.permanentKey
+    );
+    this.#urlbarOverrideToRestore.delete(browser.permanentKey);
+    if (urlbarOverrideValue && !browser.urlbarOverrideValue) {
+      browser.urlbarOverrideValue = urlbarOverrideValue;
+      if (tab.selected) {
+        win.gURLBar.setURI();
+      }
+    }
+
     // Restore search mode and its search string in urlbarOverrideValue, if
     // appropriate.
     let cacheState = lazy.TabStateCache.get(browser.permanentKey);
