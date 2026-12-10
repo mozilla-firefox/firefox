@@ -16238,6 +16238,27 @@ app_icon_selection:
       - android-probes@mozilla.com
     expires: never
 
+nimbus_l10n_validation:
+  test_value_read:
+    type: event
+    description: >
+      Records the test string returned by Nimbus to verify that
+      localized string substitution works as expected.
+    extra_keys:
+      value:
+        type: string
+        description: The string returned by Nimbus.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2103536
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2103536
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - ralkhulaidi@mozilla.com
+      - project-nimbus@mozilla.com
+    expires: 170
+
 nimbus_system:
   recorded_nimbus_context:
     type: object

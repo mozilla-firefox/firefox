@@ -17,6 +17,7 @@ import org.mozilla.experiments.nimbus.internal.GeckoPrefHandler
 import org.mozilla.experiments.nimbus.internal.NimbusException
 import org.mozilla.experiments.nimbus.internal.NimbusServerSettings
 import org.mozilla.fenix.BuildConfig
+import org.mozilla.fenix.GleanMetrics.NimbusL10nValidation
 import org.mozilla.fenix.R
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.messaging.CustomAttributeProvider
@@ -99,7 +100,14 @@ fun createNimbus(
         }
         .build(appInfo, serverSettings)
         .also { nimbusApi ->
+            // The FML is now connected to the SDK and feature values can now be queried.
             nimbusApi.recordIsReady(FxNimbus.features.nimbusIsReady.value().eventCount)
+            val config = FxNimbus.features.nimbusL10nValidation.value()
+            if (config.enabled) {
+                NimbusL10nValidation.testValueRead.record(
+                    NimbusL10nValidation.TestValueReadExtra(value = config.testValue)
+                )
+            }
         }
 }
 

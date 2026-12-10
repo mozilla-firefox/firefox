@@ -1588,6 +1588,23 @@ features:
         type: Boolean
         default: true
 
+  nimbus-l10n-validation:
+    contacts:
+      - ralkhulaidi@mozilla.com
+    description: >
+      Feature used to validate localized string substitution in Nimbus.
+    variables:
+      enabled:
+        description: >
+          If true, enable recording of the localized test string.
+        type: Boolean
+        default: false
+      test-value:
+        description: >
+          A test string used to verify that Nimbus returns the correct localized value.
+        type: String
+        default: "default-untranslated"
+
 types:
   objects:
     GleanServerKnobsConfiguration:
