@@ -457,6 +457,10 @@ class ModuleLoaderBase : public nsISupports {
   // Returns true if the module for given module key is already fetched.
   bool IsModuleFetched(const ModuleMapKey& key) const;
 
+  // Returns true if the module for the request's URL and module type is
+  // fetching or fetched.
+  bool ModuleMapContainsRequestURL(ModuleLoadRequest* aRequest) const;
+
   nsresult GetFetchedModuleURLs(nsTArray<nsCString>& aURLs);
 
   // Override the module loader with given loader until ResetOverride is called.
