@@ -524,6 +524,7 @@ class XPCShellTestsTests(unittest.TestCase):
 
         if sys.platform == "win32":
             self.xpcshellBin += ".exe"
+        self.app_binary = None
         self.utility_path = os.path.join(objdir, "dist", "bin")
         self.symbols_path = None
         candidate_path = os.path.join(self.build_obj.distdir, "crashreporter-symbols")
