@@ -16,7 +16,7 @@ const { NodeHTTPServer } = ChromeUtils.importESModule(
 );
 
 add_setup(async function setup() {
-  h3Port = Services.env.get("MOZHTTP3_PORT_PROXY");
+  h3Port = (await get_h3_server()).reverse_proxy_port();
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
 

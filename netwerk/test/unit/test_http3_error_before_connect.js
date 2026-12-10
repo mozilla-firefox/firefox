@@ -27,7 +27,7 @@ function makeChan() {
 
 add_task(async function test_setup() {
   let h2Port = (await create_h2_server()).port();
-  let h3Port = Services.env.get("MOZHTTP3_PORT_NO_RESPONSE");
+  let h3Port = (await get_h3_server()).no_response_port();
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
 

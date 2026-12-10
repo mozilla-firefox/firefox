@@ -337,7 +337,7 @@ async function test_http_connect_stream_closure() {
  */
 async function test_connect_udp() {
   info("Running test_connect_udp");
-  let h3Port = Services.env.get("MOZHTTP3_PORT");
+  let h3Port = (await get_h3_server()).port();
   info(`h3Port = ${h3Port}`);
 
   Services.prefs.setCharPref(

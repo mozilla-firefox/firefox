@@ -45,11 +45,12 @@ add_setup(async function setup() {
 
   h2Port = (await create_h2_server()).port();
 
-  h3Port = Services.env.get("MOZHTTP3_PORT_ECH");
+  let h3Server = await get_h3_server();
+  h3Port = h3Server.ech_port();
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
 
-  h3EchConfig = Services.env.get("MOZHTTP3_ECH");
+  h3EchConfig = h3Server.ech_config();
   Assert.notEqual(h3EchConfig, null);
   Assert.notEqual(h3EchConfig, "");
 });

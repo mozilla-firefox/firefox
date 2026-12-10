@@ -64,7 +64,7 @@ function altsvcSetupPromise(chan, listener) {
 add_task(async function test_fatal_error() {
   let h2Port = (await create_h2_server()).port();
 
-  let h3Port = Services.env.get("MOZHTTP3_PORT_FAILED");
+  let h3Port = (await get_h3_server()).failed_port();
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
 

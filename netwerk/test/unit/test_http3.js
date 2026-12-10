@@ -15,7 +15,7 @@ let prefs;
 add_setup(async function () {
   do_get_profile();
   let h2Port = await create_h3_fallback_origin();
-  h3Port = Services.env.get("MOZHTTP3_PORT");
+  h3Port = (await get_h3_server()).port();
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
   h3AltSvc = ":" + h3Port;

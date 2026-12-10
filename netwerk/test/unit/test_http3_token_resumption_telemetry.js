@@ -45,7 +45,7 @@ async function setupMockedResumption() {
   await cancelAllConnections();
   return mockController.createScriptableNetAddr(
     "127.0.0.1",
-    Number(Services.env.get("MOZHTTP3_PORT"))
+    Number((await get_h3_server()).port())
   );
 }
 

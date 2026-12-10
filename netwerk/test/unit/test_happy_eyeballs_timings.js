@@ -319,7 +319,7 @@ async function do_test_h3_timings(host) {
 }
 
 add_task(async function test_h3_timings() {
-  let h3Port = Services.env.get("MOZHTTP3_PORT");
+  let h3Port = (await get_h3_server()).port();
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
 

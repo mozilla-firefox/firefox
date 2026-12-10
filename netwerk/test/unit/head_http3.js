@@ -26,6 +26,33 @@ async function create_h3_server() {
   return with_http3_server((_, h3Port) => h3Port);
 }
 
+// On Android the server can't be started on demand, so the one started by the
+// harness on the host is exposed through the same interface as HTTP3Server.
+function h3_server_from_env() {
+  const env = name => () => Services.env.get(name);
+  return {
+    port: env("MOZHTTP3_PORT"),
+    failed_port: env("MOZHTTP3_PORT_FAILED"),
+    ech_port: env("MOZHTTP3_PORT_ECH"),
+    ech_config: env("MOZHTTP3_ECH"),
+    reverse_proxy_port: env("MOZHTTP3_PORT_PROXY"),
+    no_response_port: env("MOZHTTP3_PORT_NO_RESPONSE"),
+    masque_proxy_port: env("MOZHTTP3_PORT_MASQUE"),
+  };
+}
+
+let gH3ServerPromise;
+
+// Returns the test's own HTTP/3 server, started on first use and stopped at
+// cleanup.
+function get_h3_server() {
+  if (mozinfo.os == "android") {
+    return Promise.resolve(h3_server_from_env());
+  }
+  gH3ServerPromise ??= with_http3_server(server => server);
+  return gH3ServerPromise;
+}
+
 // Starts an HTTP/2 server, stopped at cleanup. |handlers| maps each path to
 // its handler, and defaults to answering "/" with a 200.
 async function create_h2_server(
@@ -68,17 +95,11 @@ async function create_masque_proxy_server(env = {}) {
   return { masqueProxyPort: server.masque_proxy_port() };
 }
 
-async function http3_setup_tests(http3version, reload) {
+async function http3_setup_tests(http3version) {
   do_get_profile();
 
-  let h3Port;
   let isAndroid = mozinfo.os == "android";
-  // On Android, we don't have a way to start the server on the host on demand.
-  if (reload && !isAndroid) {
-    h3Port = await create_h3_server();
-  } else {
-    h3Port = Services.env.get("MOZHTTP3_PORT");
-  }
+  let h3Port = (await get_h3_server()).port();
 
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");

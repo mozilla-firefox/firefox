@@ -28,7 +28,7 @@ add_task(async function pre_setup() {
 });
 
 add_task(async function setup() {
-  await http3_setup_tests("h3", true);
+  await http3_setup_tests("h3");
 });
 
 WebSocketListener.prototype = {

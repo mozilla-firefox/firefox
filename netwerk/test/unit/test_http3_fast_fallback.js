@@ -21,7 +21,7 @@ const certOverrideService = Cc[
 ].getService(Ci.nsICertOverrideService);
 
 add_setup(async function setup() {
-  h3Port = Services.env.get("MOZHTTP3_PORT_NO_RESPONSE");
+  h3Port = (await get_h3_server()).no_response_port();
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
 

@@ -15,7 +15,7 @@ let host;
 add_setup(async function setup() {
   trr_test_setup();
 
-  h3Port = Services.env.get("MOZHTTP3_PORT_ECH");
+  h3Port = (await get_h3_server()).ech_port();
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
 

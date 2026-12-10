@@ -13,7 +13,7 @@ add_task(async function setup() {
   let h2Server = await create_h2_server();
   httpsUri = "https://foo.example.com:" + h2Server.port() + "/";
 
-  await http3_setup_tests("h3", true);
+  await http3_setup_tests("h3");
 });
 
 let Listener = function () {};

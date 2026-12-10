@@ -20,7 +20,7 @@ registerCleanupFunction(async () => {
 add_task(async function setup() {
   await http3_setup_tests("h3");
 
-  h3Port = Services.env.get("MOZHTTP3_PORT");
+  h3Port = (await get_h3_server()).port();
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
   host = "foo.example.com:" + h3Port;

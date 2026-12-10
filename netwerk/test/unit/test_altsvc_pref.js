@@ -27,7 +27,15 @@ function run_next_test() {
 }
 
 function run_test() {
-  h3Port = Services.env.get("MOZHTTP3_PORT");
+  do_test_pending();
+  get_h3_server().then(server => {
+    setup(server.port());
+    do_test_finished();
+  });
+}
+
+function setup(port) {
+  h3Port = port;
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
   h3AltSvc = ":" + h3Port;

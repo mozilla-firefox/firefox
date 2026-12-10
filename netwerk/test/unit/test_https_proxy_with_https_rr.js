@@ -135,7 +135,7 @@ add_setup(async function setup() {
   });
   h2OriginPort = originServer.port();
 
-  h3NoResponsePort = Services.env.get("MOZHTTP3_PORT_NO_RESPONSE");
+  h3NoResponsePort = (await get_h3_server()).no_response_port();
   Assert.notEqual(h3NoResponsePort, null);
   Assert.notEqual(h3NoResponsePort, "");
 

@@ -31,11 +31,12 @@ add_setup(async function setup() {
   });
   h2Port = h2Server.port();
 
-  h3Port = Services.env.get("MOZHTTP3_PORT");
+  let h3Server = await get_h3_server();
+  h3Port = h3Server.port();
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
 
-  h3NoResponsePort = Services.env.get("MOZHTTP3_PORT_NO_RESPONSE");
+  h3NoResponsePort = h3Server.no_response_port();
   Assert.notEqual(h3NoResponsePort, null);
   Assert.notEqual(h3NoResponsePort, "");
 

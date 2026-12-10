@@ -1904,6 +1904,15 @@ export class HTTP3Server {
   reverse_proxy_port() {
     return this._reverse_proxy_port;
   }
+  failed_port() {
+    return this._failed_port;
+  }
+  ech_port() {
+    return this._ech_port;
+  }
+  ech_config() {
+    return this._ech_config;
+  }
   domain() {
     return `localhost`;
   }
@@ -1926,7 +1935,7 @@ export class HTTP3Server {
     this.processId = result.id;
 
     const lineMatch = result.output.match(
-      /HTTP3 server listening on ports ([\d, ]+ and \d+)\./
+      /HTTP3 server listening on ports ([\d, ]+ and \d+)\.(?: EchConfig is @([^@]*)@)?/
     );
     if (!lineMatch) {
       throw new Error(
@@ -1937,6 +1946,9 @@ export class HTTP3Server {
     // Remove the ports.length guard once esr140 (5-port binary) is EOL.
     const ports = lineMatch[1].match(/\d+/g).map(Number);
     this._port = ports[0];
+    this._failed_port = ports[1];
+    this._ech_port = ports[2];
+    this._ech_config = lineMatch[2];
     if (ports.length >= 6) {
       this._reverse_proxy_port = ports[3];
       this._no_response_port = ports[4];

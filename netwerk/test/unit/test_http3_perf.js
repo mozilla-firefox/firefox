@@ -64,8 +64,8 @@ function run_next_test() {
 function run_test() {
   do_get_profile();
   do_test_pending();
-  startServer().then(h2Port => {
-    setup(h2Port);
+  startServer().then(async h2Port => {
+    await setup(h2Port);
     do_test_finished();
   });
 }
@@ -82,8 +82,8 @@ async function startServer() {
   return server.port();
 }
 
-function setup(h2Port) {
-  let h3Port = Services.env.get("MOZHTTP3_PORT");
+async function setup(h2Port) {
+  let h3Port = (await get_h3_server()).port();
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
   h3AltSvc = ":" + h3Port;

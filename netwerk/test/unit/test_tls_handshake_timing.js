@@ -22,7 +22,7 @@ add_setup(async function test_setup() {
   do_get_profile();
   let h2Server = await create_h2_server();
   h2Port = h2Server.port();
-  h3Port = Services.env.get("MOZHTTP3_PORT");
+  h3Port = (await get_h3_server()).port();
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
 
@@ -107,7 +107,7 @@ add_task(async function test_http1() {
 });
 
 add_task(async function test_http3() {
-  await http3_setup_tests("h3", true);
+  await http3_setup_tests("h3");
 
   Services.prefs.setIntPref("network.http.speculative-parallel-limit", 6);
   await do_test_timing(`https://foo.example.com/`);

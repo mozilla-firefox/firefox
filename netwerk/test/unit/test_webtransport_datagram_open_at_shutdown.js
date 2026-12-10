@@ -14,7 +14,7 @@ var host;
 
 add_task(async function setup() {
   await http3_setup_tests("h3");
-  host = "foo.example.com:" + Services.env.get("MOZHTTP3_PORT");
+  host = "foo.example.com:" + (await get_h3_server()).port();
 });
 
 add_task(async function test_datagram_session_open_at_shutdown() {
