@@ -407,6 +407,19 @@ function run_test() {
 }
 """
 
+# A failed assertion in a cleanup function doesn't skip the later ones.
+CLEANUP_FAILED_ASSERTION = """
+function run_test() {
+  registerCleanupFunction(function last_cleanup() {
+    info("The last cleanup function ran");
+  });
+
+  registerCleanupFunction(function failing_cleanup() {
+    Assert.ok(false, "Failing assertion in a cleanup function");
+  });
+}
+"""
+
 # A test to check that add_test() tests run without run_test()
 NO_RUN_TEST_ADD_TEST = """
 add_test(function no_run_test_add_test() {
@@ -1710,6 +1723,19 @@ add_test({
         self.assertInLog('"123456" == "123456"')
         self.assertInLog("At this stage, the test has succeeded")
         self.assertInLog("Throwing an error to force displaying the log")
+
+    def testCleanupFailedAssertion(self):
+        """
+        Check that a failed assertion in a cleanup function is reported once
+        and that the remaining cleanup functions still run.
+        """
+        self.writeFile("test_cleanupFailedAssertion.js", CLEANUP_FAILED_ASSERTION)
+        self.writeManifest(["test_cleanupFailedAssertion.js"])
+        self.assertTestResult(False)
+        self.assertInLog("Failing assertion in a cleanup function")
+        self.assertInLog("The last cleanup function ran")
+        self.assertNotInLog("can't convert symbol to string")
+        self.assertNotInLog("xpcshell abort after reported failure")
 
     def testNoRunTestAddTest(self):
         """

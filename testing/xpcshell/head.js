@@ -702,6 +702,11 @@ function _execute_test() {
 
   // Execute all of our cleanup functions.
   let reportCleanupError = function (ex) {
+    // A failure the harness already reported unwinds through here as
+    // _abortMarker; don't log it a second time.
+    if (ex === _abortMarker) {
+      return;
+    }
     let stack, filename;
     if (ex && typeof ex == "object" && "stack" in ex) {
       stack = ex.stack;
@@ -992,8 +997,8 @@ function _exception_message(ex) {
   if (message !== "") {
     return message;
   }
-  // Force ex to be stringified
-  return "" + ex;
+  // Force ex to be stringified; String() also handles Symbols.
+  return String(ex);
 }
 
 function do_report_unexpected_exception(ex, text) {
