@@ -95,9 +95,9 @@ def pip_command(*, python_executable, subcommand=None, args=None, non_uv_args=No
     return full_command
 
 
-def pip_install_marker(script, args):
+def pip_install_marker(args):
     name = "uv pip install" if get_uv_executable() else "pip install"
-    return resource_marker(script, name, " ".join(args))
+    return resource_marker(name, " ".join(args))
 
 
 def get_tlsv1_post():
@@ -456,7 +456,7 @@ class VirtualenvMixin:
 
         # Allow for errors while building modules, but require a
         # return status of 0.
-        with pip_install_marker(self, pip_command_args):
+        with pip_install_marker(pip_command_args):
             self.retry(
                 self.run_command,
                 # None will cause default value to be used
@@ -589,7 +589,7 @@ class VirtualenvMixin:
                 "skipping virtualenv creation." % self.query_python_path()
             )
         else:
-            with resource_marker(self, "virtualenv", f"create {venv_path}"):
+            with resource_marker("virtualenv", f"create {venv_path}"):
                 self.run_command(
                     [sys.executable, "--version"],
                 )
@@ -655,7 +655,7 @@ class VirtualenvMixin:
                     args=wheel_args,
                 )
 
-                with pip_install_marker(self, wheel_args):
+                with pip_install_marker(wheel_args):
                     self.run_command(
                         pip_install_command,
                         cwd=dirs["abs_work_dir"],

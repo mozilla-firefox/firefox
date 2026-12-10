@@ -93,16 +93,20 @@ class ContentLengthMismatch(Exception):
 
 
 @contextmanager
-def resource_marker(script, name, text):
-    """Record the time the block takes as a marker, if the script's resource
-    monitor is running."""
+def resource_marker(name, text):
+    """Record the time the block takes as a resource usage profile marker."""
     start = time.monotonic()
     try:
         yield
     finally:
-        if monitor := getattr(script, "_resource_monitor", None):
-            monitor.record_marker(
-                name, start, time.monotonic(), {"type": "Text", "text": text}
+        end = time.monotonic()
+        try:
+            from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
+        except ImportError:
+            pass
+        else:
+            SystemResourceMonitor.forward_marker(
+                name, start, end, {"type": "Text", "text": text}
             )
 
 
@@ -850,7 +854,7 @@ class ScriptMixin(PlatformMixin):
             error_message=f"Can't download from {url}",
             error_level=FATAL,
         )
-        with resource_marker(self, "download", url):
+        with resource_marker("download", url):
             compressed_file = self.retry(
                 self.fetch_url_into_memory, kwargs={"url": url}, **retry_args
             )
@@ -859,7 +863,7 @@ class ScriptMixin(PlatformMixin):
         #    Let's unpack the file
         function, kwargs = _determine_extraction_method_and_kwargs(url)
         try:
-            with resource_marker(self, "extract", url):
+            with resource_marker("extract", url):
                 function(**kwargs)
         except zipfile.BadZipfile:
             # Dump the exception and exit
@@ -922,7 +926,7 @@ class ScriptMixin(PlatformMixin):
             if create_parent_dir:
                 self.mkdir_p(parent_dir, error_level=error_level)
         self.info(f"Downloading {url} to {file_name}")
-        with resource_marker(self, "download", url):
+        with resource_marker("download", url):
             status = self._retry_download(
                 url=url,
                 error_level=error_level,
@@ -1981,7 +1985,7 @@ class ScriptMixin(PlatformMixin):
         if not os.path.isfile(filename):
             raise OSError(f"Could not find file to extract: {filename}")
 
-        with resource_marker(self, "extract", filename):
+        with resource_marker("extract", filename):
             if zipfile.is_zipfile(filename):
                 try:
                     self.info(f"Using ZipFile to extract {filename} to {extract_to}")

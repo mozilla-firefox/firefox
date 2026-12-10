@@ -23,7 +23,7 @@ from mozharness.base.config import DEFAULT_CONFIG_PATH, BaseConfig, parse_config
 from mozharness.base.errors import MakefileErrorList
 from mozharness.base.log import FATAL
 from mozharness.base.python import PerfherderResourceOptionsMixin, VirtualenvMixin
-from mozharness.base.script import PostScriptRun
+from mozharness.base.script import PostScriptRun, resource_marker
 from mozharness.base.vcs.vcsbase import MercurialScript
 from mozharness.mozilla.automation import (
     EXIT_STATUS_DICT,
@@ -587,7 +587,10 @@ items from that key's value."
         if cache:
             cmd.extend(["--cache-dir", cache])
         self.info(str(cmd))
-        self.run_command(cmd, cwd=dirs["abs_src_dir"], halt_on_failure=True, env=env)
+        with resource_marker("artifact-toolchain", manifest_src):
+            self.run_command(
+                cmd, cwd=dirs["abs_src_dir"], halt_on_failure=True, env=env
+            )
 
     def _create_mozbuild_dir(self, mozbuild_path=None):
         if not mozbuild_path:
