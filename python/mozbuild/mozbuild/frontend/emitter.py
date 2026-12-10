@@ -1009,7 +1009,7 @@ class TreeMetadataEmitter(LoggingMixin):
                     )
                     defines = ()
                     if lib.defines:
-                        defines = lib.defines.get_defines()
+                        defines = list(lib.defines.get_defines())
                     yield GeneratedFile(
                         context,
                         script,

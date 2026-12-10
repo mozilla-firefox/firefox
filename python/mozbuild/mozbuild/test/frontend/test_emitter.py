@@ -2354,6 +2354,15 @@ class TestEmitterBasic(unittest.TestCase):
         self.assertEqual(shlib.symbols_file, "libfoo.so.def")
         self.assertEqual([str(d) for d in shlib.extra_link_deps], ["!libfoo.so.def"])
 
+    def test_symbols_file_defines(self):
+        """The defines given to the script generating a SYMBOLS_FILE can be
+        read by every backend."""
+        reader = self.reader("test-symbols-file-defines")
+        genfile = next(
+            o for o in self.read_topsrcdir(reader) if isinstance(o, GeneratedFile)
+        )
+        self.assertEqual(genfile.flags, ["-DFOO"])
+
     def test_symbols_file_objdir(self):
         """Test that a SYMBOLS_FILE in the objdir works"""
         reader = self.reader("test-symbols-file-objdir")
