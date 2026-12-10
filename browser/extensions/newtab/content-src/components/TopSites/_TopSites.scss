@@ -1,4 +1,4 @@
-@use 'sass:math';
+@use "sass:math";
 
 /* stylelint-disable max-nesting-depth */
 
@@ -29,11 +29,7 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
     // Reveal on keyboard focus, not any :focus-within. A pointer click can
     // leave focus on the menu button, and :focus-within would then keep the
     // tile showing hover once the pointer leaves.
-    .top-site-outer:is(
-    .active,
-    :has(.top-site-inner:hover),
-    :has(.top-site-inner :focus-visible)
-  ) {
+    .top-site-outer:is(.active, :has(.top-site-inner:hover), :has(.top-site-inner :focus-visible)) {
       @include wallpaper-contrast-fix;
 
       // Ideally this would just match button --button-background-color-hover.
@@ -87,7 +83,7 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
 
   // Two columns
   @media (max-width: $break-point-medium) {
-    > :nth-child(2n+1) {
+    > :nth-child(2n + 1) {
       @include context-menu-open-middle;
     }
 
@@ -104,7 +100,7 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
   }
 
   @media (min-width: $break-point-medium) and (max-width: $calculated-max-width-medium) {
-    :nth-child(4n+3) {
+    :nth-child(4n + 3) {
       @include context-menu-open-left;
     }
   }
@@ -117,7 +113,7 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
   }
 
   @media (min-width: $break-point-large) and (max-width: $calculated-max-width-large) {
-    :nth-child(6n+5) {
+    :nth-child(6n + 5) {
       @include context-menu-open-left;
     }
   }
@@ -130,7 +126,7 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
   }
 
   @media (min-width: $break-point-widest) and (max-width: $calculated-max-width-widest) {
-    :nth-child(8n+7) {
+    :nth-child(8n + 7) {
       @include context-menu-open-left;
     }
   }
@@ -196,17 +192,13 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
 
     // Extend the highlight a bit past the element so the drop area reads larger.
     &::before {
-      content: '';
+      content: "";
       position: absolute;
       inset-block-start: 0;
       inset-block-end: calc(-1 * var(--space-small));
       inset-inline: calc(-1 * var(--space-small));
       border-radius: var(--border-radius-large);
-      background: color-mix(
-        in srgb,
-        var(--border-color-selected) 15%,
-        transparent
-      );
+      background: color-mix(in srgb, var(--border-color-selected) 15%, transparent);
       outline: 1px dashed var(--border-color-selected);
     }
 
@@ -340,7 +332,7 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
   // so it carries its own icon and hover/focus styling rather than inheriting
   // moz-button's. See the comment on the button in TopSite.jsx.
   .context-menu-button {
-    background-image: url('chrome://global/skin/icons/more.svg');
+    background-image: url("chrome://global/skin/icons/more.svg");
     border: 0;
     border-radius: var(--border-radius-small);
     cursor: pointer;
@@ -369,7 +361,7 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
       .lightWallpaper &,
       .darkWallpaper & {
         &::after {
-          content: '';
+          content: "";
           position: absolute;
           inset: 0;
           border-radius: var(--border-radius-small);
@@ -469,14 +461,15 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
   }
 
   .search-topsite {
-    background-image: url('chrome://global/skin/icons/search-glass.svg');
+    background-image: url("chrome://global/skin/icons/search-glass.svg");
     background-size: 16px;
     background-color: var(--newtab-primary-action-background);
     border-radius: var(--border-radius-circle);
     -moz-context-properties: fill;
     fill: var(--newtab-primary-element-text-color);
     box-shadow: var(--card-box-shadow);
-    transition: background-size $hover-transition-duration,
+    transition:
+      background-size $hover-transition-duration,
       bottom $hover-transition-duration,
       inset-inline-end $hover-transition-duration,
       height $hover-transition-duration,
@@ -502,7 +495,7 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
   }
 
   .edit-button {
-    background-image: url('chrome://global/skin/icons/edit.svg');
+    background-image: url("chrome://global/skin/icons/edit.svg");
   }
 
   // Source tile during a zero-pin drag: taken out of grid flow (so adding the
@@ -736,18 +729,22 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
       // See https://searchfox.org/mozilla-central/rev/b29daa46443b30612415c35be0a3c9c13b9dc5f6/browser/themes/shared/tabs.inc.css#208-216
       .loading-animation {
         @keyframes tab-throbber-animation {
-          100% { transform: translateX(-960px); }
+          100% {
+            transform: translateX(-960px);
+          }
         }
 
         @keyframes tab-throbber-animation-rtl {
-          100% { transform: translateX(960px); }
+          100% {
+            transform: translateX(960px);
+          }
         }
 
         width: 960px;
         height: 16px;
         -moz-context-properties: fill;
         fill: var(--newtab-primary-action-background);
-        background-image: url('chrome://browser/skin/tabbrowser/loading.svg');
+        background-image: url("chrome://browser/skin/tabbrowser/loading.svg");
         animation: tab-throbber-animation 1.05s steps(60) infinite;
 
         &:dir(rtl) {
@@ -757,7 +754,7 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
     }
 
     input {
-      &[type='text'] {
+      &[type="text"] {
         background-color: var(--newtab-background-color-secondary);
         border: 1px solid var(--border-color-interactive);
         margin: var(--space-small) 0;
@@ -776,7 +773,7 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
 
     .invalid {
       input {
-        &[type='text'] {
+        &[type="text"] {
           border: 1px solid var(--border-color-error);
           box-shadow: $input-error-boxshadow;
         }
@@ -798,7 +795,7 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
       &::before {
         background: var(--newtab-status-error);
         inset-block-end: calc(var(--space-small) * -1);
-        content: '.';
+        content: ".";
         height: 16px;
         inset-inline-start: var(--space-medium);
         position: absolute;
@@ -846,14 +843,14 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
   }
 
   // CSS styled checkbox
-  [type='checkbox']:not(:checked),
-  [type='checkbox']:checked {
+  [type="checkbox"]:not(:checked),
+  [type="checkbox"]:checked {
     inset-inline-start: -9999px; // stylelint-disable-line declaration-property-value-disallowed-list
     position: absolute;
   }
 
-  [type='checkbox']:not(:checked) + label,
-  [type='checkbox']:checked + label {
+  [type="checkbox"]:not(:checked) + label,
+  [type="checkbox"]:checked + label {
     cursor: pointer;
     display: block;
     position: relative;
@@ -861,12 +858,12 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
 
   $checkbox-offset: calc(var(--space-small) * -1);
 
-  [type='checkbox']:not(:checked) + label::before,
-  [type='checkbox']:checked + label::before {
+  [type="checkbox"]:not(:checked) + label::before,
+  [type="checkbox"]:checked + label::before {
     background: var(--newtab-background-color);
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius-small);
-    content: '';
+    content: "";
     height: 21px;
     inset-inline-start: calc(var(--space-small) * -1);
     position: absolute;
@@ -874,17 +871,17 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
     width: 21px;
     z-index: 1;
 
-    [dir='rtl'] & {
+    [dir="rtl"] & {
       inset-inline-start: auto;
       inset-inline-end: calc(var(--space-small) * -1);
     }
   }
 
   // checkmark
-  [type='checkbox']:not(:checked) + label::after,
-  [type='checkbox']:checked + label::after {
-    background: url('chrome://global/skin/icons/check.svg') no-repeat center center;
-    content: '';
+  [type="checkbox"]:not(:checked) + label::after,
+  [type="checkbox"]:checked + label::after {
+    background: url("chrome://global/skin/icons/check.svg") no-repeat center center;
+    content: "";
     height: 21px;
     inset-inline-start: calc(var(--space-small) * -1);
     position: absolute;
@@ -894,31 +891,31 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
     fill: var(--newtab-primary-action-background);
     z-index: 2;
 
-    [dir='rtl'] & {
+    [dir="rtl"] & {
       inset-inline-start: auto;
       inset-inline-end: calc(var(--space-small) * -1);
     }
   }
 
   // when selected, highlight the tile
-  [type='checkbox']:checked + label {
+  [type="checkbox"]:checked + label {
     .tile {
       box-shadow: $shadow-focus;
     }
   }
 
   // checkmark changes
-  [type='checkbox']:not(:checked) + label::after {
+  [type="checkbox"]:not(:checked) + label::after {
     opacity: 0;
   }
 
-  [type='checkbox']:checked + label::after {
+  [type="checkbox"]:checked + label::after {
     opacity: 1;
   }
 
   // accessibility
-  [type='checkbox']:checked:focus + label::before,
-  [type='checkbox']:not(:checked):focus + label::before {
+  [type="checkbox"]:checked:focus + label::before,
+  [type="checkbox"]:not(:checked):focus + label::before {
     border: 1px dotted var(--newtab-primary-action-background);
   }
 }

@@ -77,7 +77,6 @@
   &.is-inverted-dark-dismiss-button {
     .feature-highlight-modal {
       @media (prefers-color-scheme: dark) {
-
         // override color so that it is visible on the image
         > moz-button {
           --button-icon-fill: var(--color-gray-70);
@@ -90,7 +89,7 @@
 .nova-enabled .wallpaper-feature-highlight {
   .feature-highlight .wallpaper-feature-highlight-modal {
     @include nova-feature-highlight-border;
-    --wallpaper-highlight-image-background: #FCF5F0;
+    --wallpaper-highlight-image-background: #fcf5f0;
 
     width: 352px;
     min-height: 382px;
@@ -113,7 +112,7 @@
       justify-content: center;
       border-radius: var(--border-radius-large);
       background-color: var(--wallpaper-highlight-image-background);
-      background-image: url('chrome://newtab/content/data/content/assets/highlights/firefox-wallpaper-desktop-hills-light-rgb.svg');
+      background-image: url("chrome://newtab/content/data/content/assets/highlights/firefox-wallpaper-desktop-hills-light-rgb.svg");
       background-position: center;
       background-repeat: no-repeat;
       background-size: cover;

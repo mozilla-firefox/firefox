@@ -99,7 +99,9 @@
     border-radius: var(--border-radius-medium);
 
     @media (prefers-reduced-motion: no-preference) {
-      transition: width 100ms ease-out, height 100ms ease-out;
+      transition:
+        width 100ms ease-out,
+        height 100ms ease-out;
     }
 
     .top-site-icon {
@@ -224,7 +226,7 @@
       padding: 0;
     }
 
-    .form-wrapper input[type='text'] {
+    .form-wrapper input[type="text"] {
       /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
       width: 368px;
       background-color: var(--panel-background-color);

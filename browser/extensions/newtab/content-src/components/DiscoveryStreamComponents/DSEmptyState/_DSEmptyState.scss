@@ -36,7 +36,7 @@
     margin: var(--space-medium) auto 0;
     color: transparent;
     background: var(--newtab-text-secondary-color);
-    mask: url('chrome://newtab/content/data/content/assets/spinner.svg') center / 20px no-repeat;
+    mask: url("chrome://newtab/content/data/content/assets/spinner.svg") center / 20px no-repeat;
     animation: spinner 1s linear infinite;
   }
 
@@ -65,5 +65,7 @@
 }
 
 @keyframes spinner {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }

@@ -61,17 +61,14 @@ $ds-card-image-gradient-solid: rgba(0, 0, 0, 100%);
 
   &.placeholder-seen {
     &::before {
-      content: '';
+      content: "";
       display: block;
       position: absolute;
       inset-block-start: 0;
       inset-inline-start: -100%;
       height: 100%;
       width: 100%;
-      background: linear-gradient(90deg,
-      rgba(255, 255, 255, 0%) 0%,
-      var(--newtab-background-color-secondary) 50%,
-      rgba(255, 255, 255, 0%) 100%);
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0%) 0%, var(--newtab-background-color-secondary) 50%, rgba(255, 255, 255, 0%) 100%);
       z-index: 2;
 
       @media (prefers-reduced-motion: no-preference) {
@@ -105,10 +102,7 @@ $ds-card-image-gradient-solid: rgba(0, 0, 0, 100%);
     inset-inline-start: var(--space-small);
     display: inline-flex;
     min-block-size: var(--space-xlarge);
-    --editors-pick-badge-background-color: light-dark(
-      var(--color-orange-20),
-      var(--color-orange-60)
-    );
+    --editors-pick-badge-background-color: light-dark(var(--color-orange-20), var(--color-orange-60));
 
     background-color: var(--editors-pick-badge-background-color);
     // Ensure the background fill matches the badge's own border radius.
@@ -251,7 +245,7 @@ $ds-card-image-gradient-solid: rgba(0, 0, 0, 100%);
   .ds-card-topic {
     position: absolute;
     z-index: 1;
-    background: light-dark(#F0F0F4, var(--newtab-background-color-secondary));
+    background: light-dark(#f0f0f4, var(--newtab-background-color-secondary));
     border-radius: var(--border-radius-small);
     color: var(--newtab-text-primary-color);
     padding: var(--space-small);
@@ -337,9 +331,7 @@ $ds-card-image-gradient-solid: rgba(0, 0, 0, 100%);
 
   &.ds-card-image-gradient {
     img {
-      mask-image: linear-gradient(to top,
-      $ds-card-image-gradient-fade,
-      $ds-card-image-gradient-solid 40px);
+      mask-image: linear-gradient(to top, $ds-card-image-gradient-fade, $ds-card-image-gradient-solid 40px);
     }
 
     .meta {
@@ -414,7 +406,6 @@ $ds-card-image-gradient-solid: rgba(0, 0, 0, 100%);
 // Class is applied to .ds-card element
 // See _CardSections.scss for large and small card style mixins
 .sections-card-ui {
-
   // Loading Animation
   &.placeholder {
     border: var(--card-border);
@@ -445,7 +436,7 @@ $ds-card-image-gradient-solid: rgba(0, 0, 0, 100%);
         z-index: 2;
       }
 
-      .img-wrapper>.ds-image.img>img {
+      .img-wrapper > .ds-image.img > img {
         border-radius: var(--border-radius-large) var(--border-radius-large) 0 0;
       }
     }
@@ -543,7 +534,6 @@ $ds-card-image-gradient-solid: rgba(0, 0, 0, 100%);
 
 .ds-card-grid,
 .ds-section-grid {
-
   // Intentionally duplicated classname to increase
   // specificity to override .sections-card-ui styles
   .ds-card.ds-spoc-rectangle.ds-spoc-rectangle {
@@ -612,7 +602,6 @@ $ds-card-image-gradient-solid: rgba(0, 0, 0, 100%);
       z-index: 10;
       inset-block-end: 0;
       position: absolute;
-
     }
 
     .card-stp-button-position-wrapper .context-menu-position-container {
@@ -620,7 +609,6 @@ $ds-card-image-gradient-solid: rgba(0, 0, 0, 100%);
       padding-block-start: var(--space-medium);
     }
   }
-
 }
 
 .ds-card-grid .ds-card {
@@ -706,7 +694,7 @@ $ds-card-image-gradient-solid: rgba(0, 0, 0, 100%);
     }
 
     .context-menu-button:hover,
-    .context-menu-button[aria-expanded='true'] {
+    .context-menu-button[aria-expanded="true"] {
       background-color: var(--button-background-color-ghost-hover);
 
       @media (forced-colors) {

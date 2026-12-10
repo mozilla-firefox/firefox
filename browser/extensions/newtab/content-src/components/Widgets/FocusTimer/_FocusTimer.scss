@@ -49,8 +49,8 @@
     --timer-focus-color: light-dark(var(--color-orange-50), var(--color-orange-30));
     --timer-break-color: light-dark(var(--color-violet-50), var(--color-violet-40));
     // Figma celebration palette; no matching design-system token.
-    --timer-celebration-leading: #B89CFF;
-    --timer-celebration-trailing: #FF9565;
+    --timer-celebration-leading: #b89cff;
+    --timer-celebration-trailing: #ff9565;
     // Diverges from --border-color for dark-mode contrast on translucent surfaces.
     --timer-ring-idle-color: light-dark(var(--color-gray-40), var(--color-gray-20));
     // Newtab-scoped tokens for the small timer (no design-system equivalents).
@@ -67,23 +67,11 @@
     --widget-celebration-headline-gradient-mid-end: var(--timer-celebration-trailing);
     --widget-celebration-headline-gradient-end: var(--timer-celebration-trailing);
     --widget-celebration-tint-color: transparent;
-    --widget-celebration-glow-color: color-mix(
-      in srgb,
-      var(--widget-celebration-accent-color) 35%,
-      transparent
-    );
-    --widget-celebration-orbit-color: color-mix(
-      in srgb,
-      var(--timer-celebration-trailing) 70%,
-      transparent
-    );
+    --widget-celebration-glow-color: color-mix(in srgb, var(--widget-celebration-accent-color) 35%, transparent);
+    --widget-celebration-orbit-color: color-mix(in srgb, var(--timer-celebration-trailing) 70%, transparent);
     --widget-celebration-border-draw-duration: 800ms;
     --widget-celebration-orbit-duration: 1900ms;
-    --widget-celebration-track-color: color-mix(
-      in srgb,
-      var(--widget-celebration-accent-color) 45%,
-      transparent
-    );
+    --widget-celebration-track-color: color-mix(in srgb, var(--widget-celebration-accent-color) 45%, transparent);
     --widget-celebration-hold-duration: 3400ms;
     --widget-celebration-exit-duration: 1200ms;
     --widget-celebration-enter-ease: cubic-bezier(0.2, 0.9, 0.2, 1);
@@ -100,7 +88,7 @@
     padding: var(--space-medium);
     position: relative;
 
-    @include widget-celebration-styles('focus-timer-celebration');
+    @include widget-celebration-styles("focus-timer-celebration");
 
     &:hover {
       background: var(--newtab-background-color-secondary);
@@ -315,7 +303,9 @@
       }
     }
 
-    &.large-widget .progress-circle-wrapper :is(.progress-circle-background, .progress-circle-background-break, .progress-circle, .progress-circle-complete, .progress-circle-cap-rotator) {
+    &.large-widget
+      .progress-circle-wrapper
+      :is(.progress-circle-background, .progress-circle-background-break, .progress-circle, .progress-circle-complete, .progress-circle-cap-rotator) {
       inset-block-end: auto;
       inset-block-start: var(--space-medium);
       block-size: var(--progress-circle-size);
@@ -343,7 +333,7 @@
 
       &:focus,
       &:focus-visible {
-        border: 1px solid var(--border-color-interactive, #99979C);
+        border: 1px solid var(--border-color-interactive, #99979c);
         border-radius: calc(var(--border-radius-medium) + var(--space-xsmall));
         outline: none;
       }
@@ -363,7 +353,7 @@
       &::part(button) {
         background-color: transparent;
         border-color: transparent;
-        color: light-dark(#816297, #ECE0F5);
+        color: light-dark(#816297, #ece0f5);
       }
 
       &:hover::part(button),
@@ -380,17 +370,11 @@
     }
 
     .progress-circle-background {
-      background: conic-gradient(
-        var(--timer-focus-color) 0deg,
-        var(--timer-focus-color) 360deg
-      );
+      background: conic-gradient(var(--timer-focus-color) 0deg, var(--timer-focus-color) 360deg);
     }
 
     .progress-circle-background-break {
-      background: conic-gradient(
-        var(--timer-break-color) 0deg,
-        var(--timer-break-color) 360deg
-      );
+      background: conic-gradient(var(--timer-break-color) 0deg, var(--timer-break-color) 360deg);
     }
 
     .progress-circle {
@@ -398,12 +382,7 @@
     }
 
     .progress-circle-complete {
-      background: conic-gradient(
-        from 0deg,
-        var(--timer-celebration-leading),
-        var(--timer-celebration-trailing),
-        var(--timer-celebration-leading)
-      );
+      background: conic-gradient(from 0deg, var(--timer-celebration-leading), var(--timer-celebration-trailing), var(--timer-celebration-leading));
 
       @media (prefers-reduced-motion: no-preference) {
         &.visible {
@@ -570,7 +549,8 @@
   pointer-events: none;
 }
 
-.focus-timer:hover, .focus-timer:focus-within {
+.focus-timer:hover,
+.focus-timer:focus-within {
   .focus-timer-context-menu-wrapper {
     opacity: 1;
     pointer-events: auto;
@@ -613,7 +593,8 @@
 
     border-radius: var(--border-radius-circle);
     inset: 0;
-    mask: radial-gradient(farthest-side, transparent calc(100% - var(--thickness)), black calc(100% - var(--thickness)));  position: absolute;
+    mask: radial-gradient(farthest-side, transparent calc(100% - var(--thickness)), black calc(100% - var(--thickness)));
+    position: absolute;
   }
 
   .progress-circle,
@@ -623,22 +604,12 @@
 
   /* main timer colours */
   .progress-circle-background {
-    background: conic-gradient(
-      var(--timer-orange) 0deg,
-      var(--timer-red) 150deg,
-      var(--timer-red) 210deg,
-      var(--timer-orange) 360deg
-    );
+    background: conic-gradient(var(--timer-orange) 0deg, var(--timer-red) 150deg, var(--timer-red) 210deg, var(--timer-orange) 360deg);
   }
 
   /* break timer colours */
   .progress-circle-background-break {
-    background: conic-gradient(
-      var(--timer-violet) 0deg,
-      var(--timer-blue) 150deg,
-      var(--timer-blue) 210deg,
-      var(--timer-violet) 360deg
-    );
+    background: conic-gradient(var(--timer-violet) 0deg, var(--timer-blue) 150deg, var(--timer-blue) 210deg, var(--timer-violet) 360deg);
   }
 
   /* timer turns green when complete */

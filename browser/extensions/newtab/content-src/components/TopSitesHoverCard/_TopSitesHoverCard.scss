@@ -1,6 +1,6 @@
 // This file owns only the shared hover-card frame; each content card owns its
 // own inner styles. A new content variant follows the same split.
-@import 'CardWebNotifications/CardWebNotifications';
+@import "CardWebNotifications/CardWebNotifications";
 
 .top-sites-hover-card {
   position: absolute;

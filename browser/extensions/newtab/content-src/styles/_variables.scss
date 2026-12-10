@@ -1,4 +1,4 @@
-@use 'sass:math';
+@use "sass:math";
 
 // newtab only variables, otherwise use https://firefoxux.github.io/firefox-desktop-components/?path=/story/docs-tokens-table--default
 
@@ -17,9 +17,9 @@ $primary-text-color-dark: rgb(43, 42, 51);
 // -------------------------------------------------------------------------- //
 // Grays from http://design.firefox.com/photon/visuals/color.html
 
-$grey-30: #D7D7DB;
-$grey-60: #4A4A4F;
-$grey-90: #0C0C0D;
+$grey-30: #d7d7db;
+$grey-60: #4a4a4f;
+$grey-90: #0c0c0d;
 
 $grey-90-10: rgba($grey-90, 0.1);
 $grey-90-20: rgba($grey-90, 0.2);
@@ -43,10 +43,10 @@ $status-green: var(--color-green-50);
 $status-dark-green: var(--color-green-30);
 $bookmark-icon-fill: var(--color-blue-40);
 $download-icon-fill: var(--color-green-40);
-$pocket-icon-fill: #EF4056;
+$pocket-icon-fill: #ef4056;
 $email-input-invalid: var(--color-red-10);
 
-$newtab-wordmark-default-color: #20123A;
+$newtab-wordmark-default-color: #20123a;
 $newtab-wordmark-darktheme-color: rgb(251, 251, 254);
 
 $in-content-page-color: var(--text-color);
@@ -127,7 +127,7 @@ $debug-breakpoints: (
   widest: $break-point-widest,
   sections-variant: $break-point-sections-variant,
   weather: $break-point-weather,
-  ultra-wide: $break-point-ultra-wide
+  ultra-wide: $break-point-ultra-wide,
 );
 
 $debug-breakpoint-colors: (
@@ -137,7 +137,7 @@ $debug-breakpoint-colors: (
   widest: green,
   sections-variant: blue,
   weather: purple,
-  ultra-wide: violet
+  ultra-wide: violet,
 );
 
 $section-title-font-size: var(--font-size-large);
@@ -162,14 +162,16 @@ $topic-margin-block-start: 12px;
 
 $context-menu-button-size: 27px;
 $context-menu-button-boxshadow: 0 2px $grey-90-10;
-$context-menu-shadow: 0 5px 10px $black-30, 0 0 0 1px $black-20;
+$context-menu-shadow:
+  0 5px 10px $black-30,
+  0 0 0 1px $black-20;
 $context-menu-font-size: inherit;
 
 // $context-menu-border-radius: 5px;
 $context-menu-outer-padding: 5px;
 $context-menu-item-padding: 3px 12px;
 
-$image-path: 'chrome://newtab/content/data/content/assets/';
+$image-path: "chrome://newtab/content/data/content/assets/";
 
 $textbox-shadow-size: 4px;
 
@@ -177,7 +179,9 @@ $customize-menu-slide-bezier: cubic-bezier(0.46, 0.03, 0.52, 0.96);
 $customize-menu-expand-bezier: cubic-bezier(0.82, 0.085, 0.395, 0.895);
 
 @mixin fade-in {
-  box-shadow: inset $inner-box-shadow, $shadow-primary;
+  box-shadow:
+    inset $inner-box-shadow,
+    $shadow-primary;
   transition: box-shadow 150ms;
 }
 
@@ -195,7 +199,7 @@ $customize-menu-expand-bezier: cubic-bezier(0.82, 0.085, 0.395, 0.895);
   .context-menu-button {
     background-clip: padding-box;
     background-color: var(--newtab-button-background);
-    background-image: url('chrome://global/skin/icons/more.svg');
+    background-image: url("chrome://global/skin/icons/more.svg");
     background-position: 50.1%;
     border: 0;
     outline: 1px solid var(--border-color);
@@ -232,8 +236,6 @@ $customize-menu-expand-bezier: cubic-bezier(0.82, 0.085, 0.395, 0.895);
     &:is(:active) {
       background-color: var(--newtab-button-active-background);
     }
-
-
   }
 }
 

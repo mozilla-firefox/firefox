@@ -5,10 +5,7 @@
 .lists {
   @include newtab-card-style;
 
-  --lists-surface-color: light-dark(
-    var(--color-white),
-    var(--newtab-background-card)
-  );
+  --lists-surface-color: light-dark(var(--color-white), var(--newtab-background-card));
   --lists-text-color: light-dark(
     color-mix(in srgb, var(--color-violet-desaturated-90) 70%, transparent),
     color-mix(in srgb, var(--color-violet-desaturated-0) 70%, transparent)
@@ -25,28 +22,12 @@
   --widget-celebration-headline-gradient-mid-start: var(--color-orange-30);
   --widget-celebration-headline-gradient-mid-end: var(--color-pink-30);
   --widget-celebration-headline-gradient-end: var(--color-pink-40);
-  --widget-celebration-tint-color: color-mix(
-    in srgb,
-    var(--lists-surface-color) 92%,
-    transparent
-  );
-  --widget-celebration-glow-color: color-mix(
-    in srgb,
-    var(--widget-celebration-accent-color) 35%,
-    transparent
-  );
-  --widget-celebration-orbit-color: color-mix(
-    in srgb,
-    var(--color-violet-40) 70%,
-    transparent
-  );
+  --widget-celebration-tint-color: color-mix(in srgb, var(--lists-surface-color) 92%, transparent);
+  --widget-celebration-glow-color: color-mix(in srgb, var(--widget-celebration-accent-color) 35%, transparent);
+  --widget-celebration-orbit-color: color-mix(in srgb, var(--color-violet-40) 70%, transparent);
   --widget-celebration-border-draw-duration: 1900ms;
   --widget-celebration-orbit-duration: 1900ms;
-  --widget-celebration-track-color: color-mix(
-    in srgb,
-    var(--widget-celebration-accent-color) 45%,
-    transparent
-  );
+  --widget-celebration-track-color: color-mix(in srgb, var(--widget-celebration-accent-color) 45%, transparent);
   --widget-celebration-hold-duration: 3400ms;
   --widget-celebration-exit-duration: 1200ms;
   --widget-celebration-enter-ease: cubic-bezier(0.2, 0.9, 0.2, 1);
@@ -101,7 +82,7 @@
     }
   }
 
-  @include widget-celebration-styles('lists-celebration');
+  @include widget-celebration-styles("lists-celebration");
 
   .lists-header {
     display: flex;
@@ -543,7 +524,7 @@
       height: auto;
       width: 75px;
       -moz-context-properties: fill;
-      fill: light-dark(#DADBDF, #3B3B43);
+      fill: light-dark(#dadbdf, #3b3b43);
     }
   }
 
@@ -566,10 +547,10 @@
       position: relative;
 
       &::after {
-        content: '';
+        content: "";
         -moz-context-properties: fill;
         fill: var(--button-icon-fill);
-        background-image: url('chrome://global/skin/icons/arrow-right.svg');
+        background-image: url("chrome://global/skin/icons/arrow-right.svg");
         height: var(--icon-size-small);
         width: var(--icon-size-small);
         position: absolute;
@@ -580,13 +561,13 @@
       }
 
       &:dir(rtl)::after {
-        background-image: url('chrome://global/skin/icons/arrow-left.svg');
+        background-image: url("chrome://global/skin/icons/arrow-left.svg");
       }
     }
   }
 
   .completed-task-wrapper[open] .completed-title::after {
-    background-image: url('chrome://global/skin/icons/arrow-down.svg');
+    background-image: url("chrome://global/skin/icons/arrow-down.svg");
     transform: translateY(-50%) rotate(90deg);
   }
 
@@ -655,18 +636,8 @@
     }
 
     &.has-visible-tasks:not(.is-adding-task) fieldset {
-      -webkit-mask-image: linear-gradient(
-        180deg,
-        #000 0%,
-        #000 calc(100% - 32px),
-        transparent 100%
-      );
-      mask-image: linear-gradient(
-        180deg,
-        #000 0%,
-        #000 calc(100% - 32px),
-        transparent 100%
-      );
+      -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 calc(100% - 32px), transparent 100%);
+      mask-image: linear-gradient(180deg, #000 0%, #000 calc(100% - 32px), transparent 100%);
     }
 
     @media (forced-colors) {
@@ -700,4 +671,3 @@
     }
   }
 }
-

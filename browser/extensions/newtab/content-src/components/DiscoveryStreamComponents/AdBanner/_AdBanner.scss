@@ -1,10 +1,10 @@
 .ad-banner-wrapper {
   --banner-padding: var(--space-large);
   --billboard-width: 970px;
-  --billboard-container-width: calc( var(--billboard-width) + ( var(--banner-padding) * 2 ));
+  --billboard-container-width: calc(var(--billboard-width) + (var(--banner-padding) * 2));
   --billboard-height: 250px;
   --leaderboard-width: 728px;
-  --leaderboard-container-width: calc(var(--leaderboard-width) + ( var(--banner-padding) * 2 ));
+  --leaderboard-container-width: calc(var(--leaderboard-width) + (var(--banner-padding) * 2));
   --leaderboard-height: 90px;
 
   position: relative;
@@ -79,7 +79,8 @@
       pointer-events: none;
       height: 100%;
 
-      &:hover, &:focus-within {
+      &:hover,
+      &:focus-within {
         opacity: 1;
       }
 

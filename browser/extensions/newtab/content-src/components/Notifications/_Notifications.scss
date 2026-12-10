@@ -16,12 +16,14 @@
 }
 
 @keyframes toastSlideInSlideOut {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0;
     inset-block-start: 50%;
   }
 
-  15%, 85% {
+  15%,
+  85% {
     opacity: 1;
     inset-block-start: 0;
   }

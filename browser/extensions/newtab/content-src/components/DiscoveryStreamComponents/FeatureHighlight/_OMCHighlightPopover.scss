@@ -37,17 +37,8 @@
 
     &::after {
       background:
-        linear-gradient(
-          var(--background-color-box),
-          var(--background-color-box)
-        )
-        padding-box,
-        linear-gradient(
-          90deg,
-          var(--nova-highlight-border-gradient-start),
-          var(--nova-highlight-border-gradient-end)
-        )
-        border-box;
+        linear-gradient(var(--background-color-box), var(--background-color-box)) padding-box,
+        linear-gradient(90deg, var(--nova-highlight-border-gradient-start), var(--nova-highlight-border-gradient-end)) border-box;
       border: var(--border-width) solid var(--border-color-transparent);
       border-end-end-radius: var(--border-radius-small);
       box-shadow: none;
