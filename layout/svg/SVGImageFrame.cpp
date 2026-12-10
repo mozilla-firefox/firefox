@@ -442,11 +442,11 @@ bool SVGImageFrame::IsInvisible() const {
 }
 
 WebRenderCommandsResult SVGImageFrame::CreateWebRenderCommands(
+    const WebRenderImageItemInfo& aItem, const nsPoint& aToReferenceFrame,
     mozilla::wr::DisplayListBuilder& aBuilder,
     mozilla::wr::IpcResourceUpdateQueue& aResources,
     const mozilla::layers::StackingContextHelper& aSc,
-    mozilla::layers::RenderRootStateManager* aManager,
-    nsDisplayListBuilder* aDisplayListBuilder, DisplaySVGImage* aItem,
+    mozilla::layers::RenderRootStateManager* aManager, uint32_t aDecodeFlags,
     bool aDryRun) {
   if (!StyleVisibility()->IsVisible()) {
     return Ok();
@@ -482,7 +482,7 @@ WebRenderCommandsResult SVGImageFrame::CreateWebRenderCommands(
     return Ok();
   }
 
-  uint32_t flags = aDisplayListBuilder->GetImageDecodeFlags();
+  uint32_t flags = aDecodeFlags;
   if (mForceSyncDecoding || UsedImageDecoding() == StyleImageDecoding::Sync) {
     flags |= imgIContainer::FLAG_SYNC_DECODE;
   }
@@ -498,10 +498,9 @@ WebRenderCommandsResult SVGImageFrame::CreateWebRenderCommands(
   NS_ASSERTION(width > 0 && height > 0,
                "Should only be painting things with valid width/height");
 
-  auto toReferenceFrame = aItem->ToReferenceFrame();
   auto appRect = nsLayoutUtils::RoundGfxRectToAppRect(Rect(0, 0, width, height),
                                                       appUnitsPerCSSPixel);
-  appRect += toReferenceFrame;
+  appRect += aToReferenceFrame;
   auto destRect = LayoutDeviceRect::FromAppUnits(appRect, appUnitsPerDevPx);
   auto clipRect = destRect;
 
@@ -510,7 +509,7 @@ WebRenderCommandsResult SVGImageFrame::CreateWebRenderCommands(
     auto cssClip = SVGUtils::GetClipRectForFrame(this, 0, 0, width, height);
     auto appClip =
         nsLayoutUtils::RoundGfxRectToAppRect(cssClip, appUnitsPerCSSPixel);
-    appClip += toReferenceFrame;
+    appClip += aToReferenceFrame;
     clipRect = LayoutDeviceRect::FromAppUnits(appClip, appUnitsPerDevPx);
 
     // Apply preserveAspectRatio
@@ -635,7 +634,7 @@ WebRenderCommandsResult SVGImageFrame::CreateWebRenderCommands(
     Element* element = GetContent()->AsElement();
     nsRect rectRelativeToSelf =
         LayoutDeviceRect::ToAppUnits(destRect, appUnitsPerDevPx) -
-        toReferenceFrame;
+        aToReferenceFrame;
 
     ContainerTimingHelpers::MaybeProcessPaintForContainer(element, this,
                                                           rectRelativeToSelf);
@@ -674,7 +673,8 @@ WebRenderCommandsResult SVGImageFrame::CreateWebRenderCommands(
     // help us. Hence we can ignore the return value from PushImage.
     if (provider) {
       aManager->CommandBuilder().PushImageProvider(
-          aItem, provider, drawResult, aBuilder, aResources, destRect, clipRect,
+          this, aItem.mPerFrameKey, aItem.mBackfaceHidden, provider, drawResult,
+          aBuilder, aResources, destRect, clipRect,
           rasterizedForDest && !region, opacity);
     }
   }

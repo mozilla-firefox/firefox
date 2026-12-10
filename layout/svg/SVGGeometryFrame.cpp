@@ -756,8 +756,8 @@ WebRenderCommandsResult SVGGeometryFrame::CreateWebRenderCommands(
     mozilla::wr::IpcResourceUpdateQueue& aResources,
     const mozilla::layers::StackingContextHelper& aSc,
     mozilla::layers::RenderRootStateManager* aManager,
-    nsDisplayListBuilder* aDisplayListBuilder, DisplaySVGGeometry* aItem,
-    bool aDryRun, const Matrix& aTransform) {
+    const nsPoint& aToReferenceFrame, bool aBackfaceHidden, bool aDryRun,
+    const Matrix& aTransform) {
   MOZ_ASSERT(StyleVisibility()->IsVisible());
 
   SVGGeometryElement* element = static_cast<SVGGeometryElement*>(GetContent());
@@ -940,7 +940,7 @@ WebRenderCommandsResult SVGGeometryFrame::CreateWebRenderCommands(
   auto appUnitsPerDevPx = PresContext()->AppUnitsPerDevPixel();
   const CSSToLayoutDeviceScale cssToDev = PresContext()->CSSToDevPixelScale();
   auto offset = LayoutDevicePoint::FromAppUnits(
-      aItem->ToReferenceFrame() - GetPosition(), appUnitsPerDevPx);
+      aToReferenceFrame - GetPosition(), appUnitsPerDevPx);
 
   // Converts a rect from this frame's user space to device space relative to
   // the reference frame.
@@ -957,7 +957,7 @@ WebRenderCommandsResult SVGGeometryFrame::CreateWebRenderCommands(
     elemOpacity = StyleEffects()->mOpacity;
   }
 
-  const bool backfaceVisible = !aItem->BackfaceIsHidden();
+  const bool backfaceVisible = !aBackfaceHidden;
   const bool antialias = ShouldAntiAlias();
 
   // Records the path in user space, mapped to device space relative to the

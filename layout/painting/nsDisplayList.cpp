@@ -7281,6 +7281,11 @@ void nsDisplayTransform::Paint(nsDisplayListBuilder* aBuilder, gfxContext* aCtx,
 }
 
 bool nsDisplayTransform::MayBeAnimated(nsDisplayListBuilder* aBuilder) const {
+  return MayBeAnimated(mFrame);
+}
+
+/* static */
+bool nsDisplayTransform::MayBeAnimated(nsIFrame* aFrame) {
   // If EffectCompositor::HasAnimationsForCompositor() is true then we can
   // completely bypass the main thread for this animation, so it is always
   // worthwhile.
@@ -7289,8 +7294,8 @@ bool nsDisplayTransform::MayBeAnimated(nsDisplayListBuilder* aBuilder) const {
   // Therefore we check that the *post-transform* bounds of this item are
   // big enough to justify an active layer.
   return EffectCompositor::HasAnimationsForCompositor(
-             mFrame, DisplayItemType::TYPE_TRANSFORM) ||
-         ActiveLayerTracker::IsTransformAnimated(mFrame);
+             aFrame, DisplayItemType::TYPE_TRANSFORM) ||
+         ActiveLayerTracker::IsTransformAnimated(aFrame);
 }
 
 nsRect nsDisplayTransform::TransformUntransformedBounds(

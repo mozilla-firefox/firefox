@@ -85,6 +85,16 @@ class SVGGeometryFrame final : public nsIFrame, public ISVGDisplayableFrame {
 
   bool IsInvisible() const;
 
+  // The WebRender primitives of the shape (DisplaySVGGeometry), whose display
+  // item is at aToReferenceFrame.
+  WebRenderCommandsResult CreateWebRenderCommands(
+      mozilla::wr::DisplayListBuilder& aBuilder,
+      mozilla::wr::IpcResourceUpdateQueue& aResources,
+      const mozilla::layers::StackingContextHelper& aSc,
+      mozilla::layers::RenderRootStateManager* aManager,
+      const nsPoint& aToReferenceFrame, bool aBackfaceHidden, bool aDryRun,
+      const mozilla::gfx::Matrix& aTransform);
+
  private:
   // ISVGDisplayableFrame interface:
   void PaintSVG(gfxContext& aContext, const gfxMatrix& aTransform,
@@ -105,13 +115,6 @@ class SVGGeometryFrame final : public nsIFrame, public ISVGDisplayableFrame {
   void Render(gfxContext* aContext, RenderFlags aRenderComponents,
               const gfxMatrix& aTransform, imgDrawingParams& aImgParams);
 
-  WebRenderCommandsResult CreateWebRenderCommands(
-      mozilla::wr::DisplayListBuilder& aBuilder,
-      mozilla::wr::IpcResourceUpdateQueue& aResources,
-      const mozilla::layers::StackingContextHelper& aSc,
-      mozilla::layers::RenderRootStateManager* aManager,
-      nsDisplayListBuilder* aDisplayListBuilder, DisplaySVGGeometry* aItem,
-      bool aDryRun, const mozilla::gfx::Matrix& aTransform);
   // Whether shape-rendering asks for no anti-aliasing.
   bool HasCrispEdges() const;
   // Whether the WebRender primitives for this shape should be anti-aliased.
@@ -159,7 +162,7 @@ class DisplaySVGGeometry final : public DisplaySVGItem {
     auto* frame = static_cast<SVGGeometryFrame*>(mFrame);
     return frame
         ->CreateWebRenderCommands(aBuilder, aResources, aSc, aManager,
-                                  aDisplayListBuilder, this,
+                                  ToReferenceFrame(), BackfaceIsHidden(),
                                   /*aDryRun=*/true, aTransform)
         .isOk();
   }
@@ -175,8 +178,8 @@ class DisplaySVGGeometry final : public DisplaySVGItem {
     // implementation details.
     auto* frame = static_cast<SVGGeometryFrame*>(mFrame);
     WebRenderCommandsResult result = frame->CreateWebRenderCommands(
-        aBuilder, aResources, aSc, aManager, aDisplayListBuilder, this,
-        /*aDryRun=*/false, mozilla::gfx::Matrix());
+        aBuilder, aResources, aSc, aManager, ToReferenceFrame(),
+        BackfaceIsHidden(), /*aDryRun=*/false, mozilla::gfx::Matrix());
     MOZ_ASSERT(result.isOk(),
                "ShouldBeActive inconsistent with CreateWRCommands?");
     return result;

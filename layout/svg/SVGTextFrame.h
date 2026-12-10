@@ -229,14 +229,16 @@ class SVGTextFrame final : public SVGDisplayContainerFrame {
    * reference frame per run. Returns an error when some run cannot be drawn
    * with WebRender, in which case nothing has been emitted. With aDryRun the
    * commands are built and then discarded; this is how the blob grouping code
-   * decides whether the item can be active.
+   * decides whether the item can be active. aToReferenceFrame is this frame's
+   * offset to its reference frame and aDecodeFlags the image decode flags of
+   * the paint.
    */
   WebRenderCommandsResult CreateWebRenderCommands(
       wr::DisplayListBuilder& aBuilder, wr::IpcResourceUpdateQueue& aResources,
       const layers::StackingContextHelper& aSc,
       layers::RenderRootStateManager* aManager,
-      nsDisplayListBuilder* aDisplayListBuilder, DisplaySVGText* aItem,
-      bool aDryRun);
+      const nsPoint& aToReferenceFrame, uint32_t aDecodeFlags,
+      bool aBackfaceHidden, bool aDryRun);
   /**
    * The CreateWebRenderCommands checks that do not paint the text. When they
    * pass and aUsesColorFonts is false, CreateWebRenderCommands succeeds. Glyphs

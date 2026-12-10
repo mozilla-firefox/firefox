@@ -2807,7 +2807,9 @@ bool DisplaySVGText::ShouldBeActive(
   }
   return frame
       ->CreateWebRenderCommands(aBuilder, aResources, aSc, aManager,
-                                aDisplayListBuilder, this, /*aDryRun=*/true)
+                                ToReferenceFrame(),
+                                aDisplayListBuilder->GetImageDecodeFlags(),
+                                BackfaceIsHidden(), /*aDryRun=*/true)
       .isOk();
 }
 
@@ -2818,9 +2820,10 @@ WebRenderCommandsResult DisplaySVGText::CreateWebRenderCommands(
     mozilla::layers::RenderRootStateManager* aManager,
     nsDisplayListBuilder* aDisplayListBuilder) {
   auto* frame = static_cast<SVGTextFrame*>(mFrame);
-  return frame->CreateWebRenderCommands(aBuilder, aResources, aSc, aManager,
-                                        aDisplayListBuilder, this,
-                                        /*aDryRun=*/false);
+  return frame->CreateWebRenderCommands(
+      aBuilder, aResources, aSc, aManager, ToReferenceFrame(),
+      aDisplayListBuilder->GetImageDecodeFlags(), BackfaceIsHidden(),
+      /*aDryRun=*/false);
 }
 
 // ---------------------------------------------------------------------
@@ -3443,9 +3446,8 @@ WebRenderCommandsResult SVGTextFrame::CheckWebRenderSupport(
 WebRenderCommandsResult SVGTextFrame::CreateWebRenderCommands(
     wr::DisplayListBuilder& aBuilder, wr::IpcResourceUpdateQueue& aResources,
     const layers::StackingContextHelper& aSc,
-    layers::RenderRootStateManager* aManager,
-    nsDisplayListBuilder* aDisplayListBuilder, DisplaySVGText* aItem,
-    bool aDryRun) {
+    layers::RenderRootStateManager* aManager, const nsPoint& aToReferenceFrame,
+    uint32_t aDecodeFlags, bool aBackfaceHidden, bool aDryRun) {
   bool usesColorFonts = false;
   MOZ_TRY(CheckWebRenderSupport(aSc, &usesColorFonts));
 
@@ -3454,7 +3456,7 @@ WebRenderCommandsResult SVGTextFrame::CreateWebRenderCommands(
 
   // Same setup as PaintSVG: the text frames paint in device pixels, offset by
   // the item's position relative to the reference frame.
-  nsPoint offset = aItem->ToReferenceFrame() - GetPosition();
+  nsPoint offset = aToReferenceFrame - GetPosition();
   gfxMatrix currentMatrix = gfxMatrix::Translation(
       nsLayoutUtils::PointToGfxPoint(offset, auPerDevPx));
 
@@ -3468,18 +3470,17 @@ WebRenderCommandsResult SVGTextFrame::CreateWebRenderCommands(
   bool ok = true;
 
   {
-    bool snap;
-    nsRect itemBounds = aItem->GetBounds(aDisplayListBuilder, &snap);
+    // Like DisplaySVGItem::GetBounds when painting.
+    nsRect itemBounds(aToReferenceFrame, GetSize());
     RefPtr<layout::TextDrawTarget> textDrawer = new layout::TextDrawTarget(
-        aBuilder, aResources, aSc, aManager, aItem->Frame(),
-        aItem->BackfaceIsHidden(), itemBounds,
+        aBuilder, aResources, aSc, aManager, this, aBackfaceHidden, itemBounds,
         /* aCallerDoesSaveRestore = */ true);
     if (!textDrawer->IsValid()) {
       aBuilder.Restore();
       return Err("text draw target is invalid");
     }
     gfxContext context(textDrawer);
-    imgDrawingParams imgParams(aDisplayListBuilder->GetImageDecodeFlags());
+    imgDrawingParams imgParams(aDecodeFlags);
     const float inheritedOpacity = aBuilder.GetInheritedOpacity();
 
     // initialMatrix maps device pixels back to CSS pixels for paint servers;
@@ -3525,7 +3526,7 @@ WebRenderCommandsResult SVGTextFrame::CreateWebRenderCommands(
       wr::StackingContextParams params;
       params.clip =
           wr::WrStackingContextClip::ClipChain(aBuilder.CurrentClipChainId());
-      params.prim_flags = aItem->BackfaceIsHidden()
+      params.prim_flags = aBackfaceHidden
                               ? wr::PrimitiveFlags{0}
                               : wr::PrimitiveFlags::IS_BACKFACE_VISIBLE;
 

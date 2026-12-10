@@ -2204,9 +2204,9 @@ ImgDrawResult nsImageFrame::DisplayAltFeedbackWithoutLayer(
                                         getter_AddRefs(provider));
       if (provider) {
         bool wrResult = aManager->CommandBuilder().PushImageProvider(
-            this, aItem.mPerFrameKey, aItem.mBackfaceHidden,
-            /* aAntialiased */ false, provider, result, aBuilder, aResources,
-            destRect, bounds, rasterizedForDest && !region);
+            this, aItem.mPerFrameKey, aItem.mBackfaceHidden, provider, result,
+            aBuilder, aResources, destRect, bounds,
+            rasterizedForDest && !region);
         result &= wrResult ? ImgDrawResult::SUCCESS : ImgDrawResult::NOT_READY;
       } else {
         // We don't use &= here because we want the result to be NOT_READY so
@@ -2590,9 +2590,8 @@ WebRenderCommandsResult nsImageFrame::CreateWebRenderCommandsForImage(
   // failure will be due to resource constraints and fallback is unlikely to
   // help us. Hence we can ignore the return value from PushImage.
   aManager->CommandBuilder().PushImageProvider(
-      this, aItem.mPerFrameKey, aItem.mBackfaceHidden,
-      /* aAntialiased */ false, provider, drawResult, aBuilder, aResources,
-      destRect, destRect, rasterizedForDest && !region);
+      this, aItem.mPerFrameKey, aItem.mBackfaceHidden, provider, drawResult,
+      aBuilder, aResources, destRect, destRect, rasterizedForDest && !region);
   return Ok();
 }
 

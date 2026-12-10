@@ -6448,6 +6448,7 @@ class nsDisplayTransform final : public nsPaintedDisplayItem {
   bool CanUseAsyncAnimations() override;
 
   bool MayBeAnimated(nsDisplayListBuilder* aBuilder) const;
+  static bool MayBeAnimated(nsIFrame* aFrame);
 
   void WriteDebugInfo(std::stringstream& aStream) override;
 

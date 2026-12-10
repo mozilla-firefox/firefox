@@ -41,6 +41,30 @@ class WebRenderFallbackData;
 class WebRenderParentCommand;
 class WebRenderUserData;
 
+// How much an item of a blob image group wants to be drawn by WebRender as
+// its own "active" item (Grouper::ConstructGroups).
+enum class ItemActivity : uint8_t {
+  /// Item must not be active.
+  No = 0,
+  /// Could be active if it has no layerization cost.
+  /// Typically active if first of an item group.
+  Could = 1,
+  /// Should be active for animation unless affected by a complex mask.
+  ShouldForAnimation = 2,
+  /// Should be active unless something external makes that less useful.
+  Should = 3,
+  /// Must be active regardless of external factors.
+  Must = 4,
+};
+
+// The size heuristic for items WebRender can draw: aBounds (in
+// aAppUnitsPerDevPixel units, scaled by aScale) under a device pixel can't be
+// active, and only large ones or ones after an active sibling should be.
+ItemActivity AssessBoundsActivity(const nsRect& aBounds,
+                                  int32_t aAppUnitsPerDevPixel,
+                                  const gfx::MatrixScales& aScale,
+                                  bool aHasActivePrecedingSibling);
+
 class WebRenderCommandBuilder final {
   typedef nsTHashSet<RefPtr<WebRenderUserData>> WebRenderUserDataRefTable;
   typedef nsTHashSet<RefPtr<WebRenderCanvasData>> CanvasDataSet;
@@ -107,17 +131,8 @@ class WebRenderCommandBuilder final {
                  const LayoutDeviceRect& aRect, const LayoutDeviceRect& aClip);
 
   // aOpacity is applied through the image's color multiplier.
-  bool PushImageProvider(nsDisplayItem* aItem,
-                         image::WebRenderImageProvider* aProvider,
-                         image::ImgDrawResult aDrawResult,
-                         mozilla::wr::DisplayListBuilder& aBuilder,
-                         mozilla::wr::IpcResourceUpdateQueue& aResources,
-                         const LayoutDeviceRect& aRect,
-                         const LayoutDeviceRect& aClip,
-                         bool aRasterizedForRect = false,
-                         float aOpacity = 1.0f);
   bool PushImageProvider(nsIFrame* aFrame, uint32_t aPerFrameKey,
-                         bool aBackfaceHidden, bool aAntialiased,
+                         bool aBackfaceHidden,
                          image::WebRenderImageProvider* aProvider,
                          image::ImgDrawResult aDrawResult,
                          mozilla::wr::DisplayListBuilder& aBuilder,

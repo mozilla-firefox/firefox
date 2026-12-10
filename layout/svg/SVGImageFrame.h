@@ -15,6 +15,7 @@
 #include "mozilla/gfx/2D.h"
 #include "nsContainerFrame.h"
 #include "nsIReflowCallback.h"
+#include "nsImageRenderer.h"
 
 namespace mozilla {
 class DisplaySVGImage;
@@ -34,11 +35,15 @@ class SVGImageFrame final : public nsIFrame,
 
   friend class DisplaySVGImage;
 
+ public:
+  // DisplaySVGImage's WebRender commands, for an item at aToReferenceFrame
+  // with image decode flags aDecodeFlags. With aDryRun, only whether
+  // WebRender can draw the image.
   WebRenderCommandsResult CreateWebRenderCommands(
+      const WebRenderImageItemInfo& aItem, const nsPoint& aToReferenceFrame,
       wr::DisplayListBuilder& aBuilder, wr::IpcResourceUpdateQueue& aResources,
       const layers::StackingContextHelper& aSc,
-      layers::RenderRootStateManager* aManager,
-      nsDisplayListBuilder* aDisplayListBuilder, DisplaySVGImage* aItem,
+      layers::RenderRootStateManager* aManager, uint32_t aDecodeFlags,
       bool aDryRun);
 
  private:
@@ -148,8 +153,10 @@ class DisplaySVGImage final : public DisplaySVGItem {
                       nsDisplayListBuilder* aDisplayListBuilder) {
     auto* frame = static_cast<SVGImageFrame*>(mFrame);
     return frame
-        ->CreateWebRenderCommands(aBuilder, aResources, aSc, aManager,
-                                  aDisplayListBuilder, this,
+        ->CreateWebRenderCommands(WebRenderImageItemInfo(this),
+                                  ToReferenceFrame(), aBuilder, aResources, aSc,
+                                  aManager,
+                                  aDisplayListBuilder->GetImageDecodeFlags(),
                                   /*aDryRun=*/true)
         .isOk();
   }
@@ -162,7 +169,8 @@ class DisplaySVGImage final : public DisplaySVGItem {
       nsDisplayListBuilder* aDisplayListBuilder) override {
     auto* frame = static_cast<SVGImageFrame*>(mFrame);
     WebRenderCommandsResult result = frame->CreateWebRenderCommands(
-        aBuilder, aResources, aSc, aManager, aDisplayListBuilder, this,
+        WebRenderImageItemInfo(this), ToReferenceFrame(), aBuilder, aResources,
+        aSc, aManager, aDisplayListBuilder->GetImageDecodeFlags(),
         /*aDryRun=*/false);
     MOZ_ASSERT(result.isOk(),
                "ShouldBeActive inconsistent with CreateWRCommands?");
