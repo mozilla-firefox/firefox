@@ -59,10 +59,14 @@ inline void EmitStubGuardFailure(MacroAssembler& masm) {
 template <typename AddrType>
 inline void EmitPreBarrier(MacroAssembler& masm, const AddrType& addr,
                            MIRType type) {
-  // On RISC-V, $ra is clobbered by guardedCallPreBarrier. Save it first.
+  // On RISC-V, ra is clobbered by the call to the pre-barrier. Save it, but
+  // only on the path that makes the call.
+  Label done;
+  masm.branchTestNeedsMarkingBarrier(Assembler::Zero, &done);
   masm.push(ra);
-  masm.guardedCallPreBarrier(addr, type);
+  masm.unguardedCallPreBarrier(addr, type);
   masm.pop(ra);
+  masm.bind(&done);
 }
 
 }  // namespace jit
