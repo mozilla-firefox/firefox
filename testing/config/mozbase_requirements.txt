@@ -1,10 +1,5 @@
 -r mozbase_local_requirements.txt
 
-../condprofile; sys_platform != 'darwin'
-aiohttp==3.12.15; sys_platform != 'darwin'
-arsenic==21.8; sys_platform != 'darwin'
-requests==2.27.1; sys_platform != 'darwin'
 pyyaml==6.0.2
-structlog==20.2.0; sys_platform != 'darwin'
 toml==0.10.2
 tomlkit==0.12.3
