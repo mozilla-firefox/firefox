@@ -2782,9 +2782,9 @@
       },
       "id": "dd3f80b3-99e7-4995-84a4-ace52d7ce08d",
       "identifier": "google",
-      "last_modified": 1795454431893,
+      "last_modified": 1796921595252,
       "recordType": "engine",
-      "schema": 1795305611649,
+      "schema": 1796774407418,
       "variants": [
         {
           "environment": {
@@ -2880,6 +2880,35 @@
             },
             {
               "environment": {
+                "distributions": [
+                  "mint-001"
+                ]
+              },
+              "partner": {
+                "context": {
+                  "code": "linux-firefoxmnt-cm-re",
+                  "telemetrySuffix": "linux-mint-context"
+                },
+                "default": {
+                  "code": "linux-firefoxmnt-o-re",
+                  "telemetrySuffix": "linux-mint-main"
+                },
+                "errorpage": {
+                  "code": "",
+                  "telemetrySuffix": "com-nocodes"
+                },
+                "newtab": {
+                  "code": "linux-firefoxmnt-ntp-re",
+                  "telemetrySuffix": "linux-mint-newtab"
+                },
+                "newtab_search_widget": {
+                  "code": "firefox-b-exp1",
+                  "telemetrySuffix": "b-exp1"
+                }
+              }
+            },
+            {
+              "environment": {
                 "applications": [
                   "firefox-android",
                   "focus-android"
@@ -2927,35 +2956,6 @@
                 "widget": {
                   "code": "ios-firefox-msw-re",
                   "telemetrySuffix": "ios-widget"
-                }
-              }
-            },
-            {
-              "environment": {
-                "distributions": [
-                  "mint-001"
-                ]
-              },
-              "partner": {
-                "default": {
-                  "code": "firefox-b-lm",
-                  "telemetrySuffix": "b-lm"
-                }
-              }
-            },
-            {
-              "environment": {
-                "distributions": [
-                  "mint-001"
-                ],
-                "regions": [
-                  "us"
-                ]
-              },
-              "partner": {
-                "default": {
-                  "code": "firefox-b-1-lm",
-                  "telemetrySuffix": "b-1-lm"
                 }
               }
             }
@@ -8689,5 +8689,5 @@
       "schema": 1791922375886
     }
   ],
-  "timestamp": 1795454431893
+  "timestamp": 1796921595252
 }

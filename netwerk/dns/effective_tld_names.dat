@@ -5,8 +5,8 @@
 // Please pull this list from, and only from https://publicsuffix.org/list/public_suffix_list.dat,
 // rather than any other VCS sites. Pulling from any other URL is not guaranteed to be supported.
 
-// VERSION: 2026-12-07_19-49-44_UTC
-// COMMIT: 8b4c3bc36e0f449abc4e7fb60cd3302535f6bdca
+// VERSION: 2026-12-08_20-45-04_UTC
+// COMMIT: 46320cb23b6d1c992705ca025e47ff1ec3e2e3a5
 
 // Instructions on pulling and using this list can be found at https://publicsuffix.org/list/.
 
@@ -12994,6 +12994,10 @@ craft.me
 // Submitted by Ales Krajnik <ales.krajnik@craynic.com>
 realm.cz
 
+// CTFd : https://ctfd.io/
+// Submitted by CTFd LLC Support <support@ctfd.io>
+ctfd.io
+
 // Curia : https://curiabots.com
 // Submitted by Curia <psl@crbts.app>
 crbts.app
@@ -13908,10 +13912,13 @@ e2b.app
 framer.ai
 framer.app
 frmr.app
+frmr.build
 framercanvas.com
 framersandbox.com
+frmr.link
 framer.media
 framer.photos
+frmr.run
 framer.website
 framer.wiki
 
@@ -14726,6 +14733,10 @@ co.de
 // Submitted by Kristiyan Tachev <security@lambforge.com>
 lambforge.app
 
+// Lancert : https://lancert.dev/
+// Submitted by Luca <publicsuffixlist@lancert.dev>
+lancert.dev
+
 // Laravel Holdings, Inc. : https://laravel.com
 // Submitted by André Valentin & James Brooks <security@laravel.com>
 shiptoday.app
@@ -15121,6 +15132,11 @@ csx.cc
 // Submitted by Miren Product Team <team-product@miren.dev>
 miren.app
 miren.systems
+
+// Mistral AI : https://mistral.ai
+// Submitted by Christian Guy <public@mistral.run>
+apps.mistral.run
+cloud.mistral.run
 
 // Mittwald CM Service GmbH & Co. KG : https://mittwald.de
 // Submitted by Marco Rieger <security@mittwald.de>
