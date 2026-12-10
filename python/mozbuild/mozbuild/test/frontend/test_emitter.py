@@ -2541,7 +2541,8 @@ class TestEmitterBasic(unittest.TestCase):
             state = {
                 k: copy.deepcopy(v)
                 for k, v in vars(emitter).items()
-                if k not in ("config", "info", "_logger")
+                # _file_existence only caches what is on the file system.
+                if k not in ("config", "info", "_logger", "_file_existence")
             }
             # Many of these trees are invalid on purpose, or need other
             # substs: the state must be kept whatever happens.
