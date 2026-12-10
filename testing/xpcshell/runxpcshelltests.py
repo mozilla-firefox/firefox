@@ -1251,9 +1251,10 @@ class XPCShellTestThread(Thread):
                 self.reportTimeoutResult()
                 return
 
-            if process_output:
+            if process_output and not self.timedout:
                 # For the remote case, stdout is not yet depleted, so we parse
-                # it here all at once.
+                # it here all at once. After a timeout, killTimeout has already
+                # parsed it.
                 self.parse_output(process_output)
 
             return_code = self.getReturnCode(proc)

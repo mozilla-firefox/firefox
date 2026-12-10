@@ -313,6 +313,19 @@ class RemoteXPCShellTestThread(xpcshell.XPCShellTestThread):
 
     def killTimeout(self, proc):
         self.kill(proc)
+        # The timer fires while launchProcess is still waiting for the test
+        # process, before it returns the device's log, so read it here for the
+        # full log testTimeout prints. run_test only sets proc_ident, which
+        # log_line needs, once launchProcess returns.
+        self.proc_ident = self.test_object["id"]
+        try:
+            self.parse_output(self.device.get_file(self.remoteLogFile))
+        # Caught so that testTimeout still reports the TEST-TIMEOUT.
+        except Exception as e:
+            self.log.info(
+                "remotexpcshelltests.py | %s | Could not read log file: %s"
+                % (self.test_object["id"], str(e))
+            )
 
     def launchProcess(
         self, cmd, stdout, stderr, env, cwd, timeout=None, test_name=None
