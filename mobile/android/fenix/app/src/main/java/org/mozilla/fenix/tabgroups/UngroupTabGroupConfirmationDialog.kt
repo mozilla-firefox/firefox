@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,8 +25,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
@@ -69,18 +74,32 @@ fun UngroupTabGroupConfirmationDialog(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = FirefoxTheme.layout.space.static100),
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .clip(MaterialTheme.shapes.small)
+                            .toggleable(
+                                value = dontAskAgain,
+                                interactionSource = null,
+                                indication = ripple(),
+                                role = Role.Checkbox,
+                                onValueChange = { dontAskAgain = it },
+                            )
+                            .padding(
+                                horizontal = FirefoxTheme.layout.space.static100,
+                                vertical = FirefoxTheme.layout.space.static100,
+                            )
+                            .testTag(TabGroupsTestTag.UNGROUP_DIALOG_DONT_ASK_AGAIN_CHECKBOX),
                 ) {
                     Checkbox(
                         checked = dontAskAgain,
-                        onCheckedChange = { dontAskAgain = it },
-                        modifier = Modifier.testTag(TabGroupsTestTag.UNGROUP_DIALOG_DONT_ASK_AGAIN_CHECKBOX),
+                        onCheckedChange = null,
                     )
                     Text(
                         text = stringResource(R.string.ungroup_tab_group_confirmation_dialog_dont_ask_again),
                         color = MaterialTheme.colorScheme.onSurface,
                         style = FirefoxTheme.typography.body2,
-                        modifier = Modifier.padding(start = FirefoxTheme.layout.space.static50),
+                        modifier = Modifier.padding(start = FirefoxTheme.layout.space.static200),
                     )
                 }
             }

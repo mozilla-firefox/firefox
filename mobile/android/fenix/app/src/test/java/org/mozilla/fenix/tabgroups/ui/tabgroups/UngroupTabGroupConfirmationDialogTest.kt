@@ -4,14 +4,25 @@
 
 package org.mozilla.fenix.tabgroups.ui.tabgroups
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mozilla.fenix.R
 import org.mozilla.fenix.tabgroups.TabGroupsTestTag
 import org.mozilla.fenix.tabgroups.UngroupTabGroupConfirmationDialog
 
@@ -62,6 +73,30 @@ class UngroupTabGroupConfirmationDialogTest {
 
         Assert.assertTrue(onConfirmInvoked)
         Assert.assertTrue(dontAskAgainResult)
+    }
+
+    @Test
+    fun dontAskAgainCheckboxAndLabelAreASingleCheckboxNodeTest() {
+        val label =
+            InstrumentationRegistry.getInstrumentation()
+                .targetContext
+                .getString(R.string.ungroup_tab_group_confirmation_dialog_dont_ask_again)
+
+        composeTestRule.setContent {
+            UngroupTabGroupConfirmationDialog(
+                onConfirmUngroup = {},
+                onCancel = {},
+            )
+        }
+
+        composeTestRule
+            .onNodeWithTag(TabGroupsTestTag.UNGROUP_DIALOG_DONT_ASK_AGAIN_CHECKBOX)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
+            .assert(hasText(label))
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsOff()
+            .performClick()
+            .assertIsOn()
     }
 
     @Test
