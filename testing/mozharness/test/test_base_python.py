@@ -112,5 +112,25 @@ def test_testing_constraints_path(tmp_path, filename):
     assert python.VirtualenvMixin().query_python_constraints() == []
 
 
+@pytest.mark.parametrize("fetched", [True, False])
+def test_ondemand_symbols_use_fetched_zip(tmp_path, fetched):
+    from mozharness.mozilla.testing.testbase import TestingMixin
+
+    url = "https://example.com/target.crashreporter-symbols.zip"
+    symbols_zip = tmp_path / "target.crashreporter-symbols.zip"
+    if fetched:
+        symbols_zip.write_bytes(b"")
+    harness = TestingMixin.__new__(TestingMixin)
+    harness.config = {"download_symbols": "ondemand"}
+    harness.symbols_url = url
+    harness.query_abs_dirs = Mock(return_value={"abs_fetches_dir": str(tmp_path)})
+    harness.retry = lambda action, kwargs=None, **_: action(**(kwargs or {}))
+
+    harness._download_and_extract_symbols()
+
+    assert harness.symbols_url == url
+    assert harness.symbols_path == (symbols_zip.as_uri() if fetched else url)
+
+
 if __name__ == "__main__":
     mozunit.main()
