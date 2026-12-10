@@ -81,6 +81,19 @@ def expected_installed_modules(package_root, package_name):
         with open(mozilla_json_path, encoding="utf-8") as f:
             expected_modules.update(json.load(f).get("dependencies", {}))
 
+        # Also read the in-tree stylelint plugin mozilla information, to ensure
+        # the dependencies are up to date.
+        stylelint_json_path = os.path.join(
+            get_project_root(),
+            "tools",
+            "lint",
+            "stylelint",
+            "stylelint-plugin-mozilla",
+            "package.json",
+        )
+        with open(stylelint_json_path, encoding="utf-8") as f:
+            expected_modules.update(json.load(f).get("dependencies", {}))
+
     return expected_modules
 
 

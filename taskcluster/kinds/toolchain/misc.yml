@@ -454,6 +454,8 @@ node-modules:
             - 'tools/lint/eslint/eslint-plugin-mozilla/package.json'
             - 'tools/lint/eslint/eslint-plugin-mozilla/package-lock.json'
             - 'tools/lint/eslint/eslint-plugin-spidermonkey-js/package.json'
+            - 'tools/lint/stylelint/stylelint-plugin-mozilla/package.json'
+            - 'tools/lint/stylelint/stylelint-plugin-mozilla/package-lock.json'
         toolchain-artifact: public/build/node-modules.tar.zst
     fetches:
         toolchain:

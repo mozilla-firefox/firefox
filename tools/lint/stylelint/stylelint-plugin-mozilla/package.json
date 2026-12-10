@@ -7,7 +7,7 @@
   },
   "license": "MPL-2.0",
   "dependencies": {
-    "@csstools/css-parser-algorithms": "3.0.4",
+    "@csstools/css-parser-algorithms": "3.0.5",
     "@csstools/media-query-list-parser": "4.0.2"
   },
   "devDependencies": {
