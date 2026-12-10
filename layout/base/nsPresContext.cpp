@@ -311,7 +311,7 @@ nsPresContext::nsPresContext(dom::Document* aDocument, nsPresContextType aType)
 
   // if text perf logging enabled, init stats struct
   if (MOZ_LOG_TEST(gfxPlatform::GetLog(eGfxLog_textperf), LogLevel::Warning)) {
-    mTextPerf = MakeUnique<gfxTextPerfMetrics>();
+    mTextPerf = MakeRefPtr<gfxTextPerfMetrics>();
   }
 
   if (StaticPrefs::gfx_missing_fonts_notify()) {
