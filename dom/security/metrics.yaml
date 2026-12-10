@@ -491,43 +491,42 @@ security:
       Each document increments exactly one label of the form
       `doc-{top,sub}_htmlsink-{none,trusted,string}_writesink-{none,trusted,string}_ttcsp-{none,report,enforce}_strictcsp-{none,report,enforce}_created-{0,1}_used-{0,1}_lib-{0,1}_js-{0,1}`.
       `doc` is `top` for a top-level document and `sub` for a document in a
-      frame, so that frames, which outnumber top-level documents, can be
-      told apart; compare `doc-top` against
-      `use.counter.top_level_content_documents_destroyed`.
-      `htmlsink` is what was passed to a TrustedHTML sink other than
-      `document.write`: `innerHTML`, `outerHTML`, `insertAdjacentHTML`,
-      `setHTMLUnsafe`, `Document.parseHTMLUnsafe`,
-      `Range.createContextualFragment`, `DOMParser.parseFromString` or an
-      iframe's `srcdoc`, and `writesink` what was passed to
-      `document.write` or `document.writeln`: `none` if no such sink was
-      used, `string` if a string was passed at least once, and `trusted` if
-      only `TrustedHTML` was passed. `ttcsp` is the disposition of the
-      `require-trusted-types-for` CSP directive at document destruction, so
-      it includes policies added after load (e.g. by a `<meta>` element).
-      `strictcsp` is the disposition of a strict CSP, i.e. a policy whose
-      directive for script elements contains `'strict-dynamic'` and whose
-      `base-uri` is `'none'`. `created` is whether a Trusted Types policy was
-      created and `used` whether a policy was invoked (explicitly or
-      implicitly as the default policy) for any of `createHTML`,
-      `createScript` or `createScriptURL`, unlike the sinks which only cover
-      HTML sinks; `used` implies `created`. `lib` is whether a library that
-      eases Trusted Types adoption was detected: Lit by its `lit-html` policy,
-      counted even if the CSP blocked it, React by its lookup of
-      `__REACT_DEVTOOLS_GLOBAL_HOOK__` if that global still does not exist
-      after load, or otherwise by that hook holding React or being defined by
-      the page, htmx by an `htmx` global and Angular by an `ng-version`
-      attribute on `body` or one of its first children, all once after the
-      load event. `js` is whether script of the
-      document itself ran, from a script element, an event handler attribute
-      or a `javascript:` URL; with `js-0`, the sinks are `none` and
-      `created`, `used` and `lib` are 0.
-      Documents that are not web pages only increment
+      frame, so that frames, which outnumber top-level documents, can be told
+      apart; compare `doc-top` against
+      `use.counter.top_level_content_documents_destroyed`. `htmlsink` is what
+      was passed to a TrustedHTML sink other than `document.write`:
+      `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `setHTMLUnsafe`,
+      `Document.parseHTMLUnsafe`, `Range.createContextualFragment`,
+      `DOMParser.parseFromString`, `document.execCommand("insertHTML")` or an
+      iframe's `srcdoc`, and `writesink` what was passed to `document.write`
+      or `document.writeln`: `none` if no such sink was used, `string` if a
+      string was passed at least once, and `trusted` if only `TrustedHTML` was
+      passed. `ttcsp` is the disposition of the `require-trusted-types-for`
+      CSP directive at document destruction, so it includes policies added
+      after load (e.g. by a `<meta>` element). `strictcsp` is the disposition
+      of a strict CSP, i.e. a policy whose directive for script elements
+      contains `'strict-dynamic'` and whose `base-uri` is `'none'`. `created`
+      is whether a Trusted Types policy was created and `used` whether a
+      policy was invoked (explicitly or implicitly as the default policy) for
+      any of `createHTML`, `createScript` or `createScriptURL`, unlike the
+      sinks which only cover HTML sinks; `used` implies `created`. `lib` is
+      whether a library that eases Trusted Types adoption was detected: Lit by
+      its `lit-html` policy, counted even if the CSP blocked it, React by its
+      lookup of `__REACT_DEVTOOLS_GLOBAL_HOOK__` if that global still does not
+      exist after load, or otherwise by that hook holding React or being
+      defined by the page, htmx by an `htmx` global and Angular by an
+      `ng-version` attribute on `body` or one of its first children, all once
+      after the load event. `js` is whether script of the document itself ran,
+      from a script element, an event handler attribute or a `javascript:`
+      URL; with `js-0`, the sinks are `none` and `created`, `used` and `lib`
+      are 0. Documents that are not web pages only increment
       `excluded-{top,sub}_{initial,other}`: `initial` for initial
       `about:blank` documents, `other` for image and media documents, plain
       text, `view-source:` and documents with an `about:` URL other than
       `about:srcdoc`, unless `document.open()` gave them the opener's URL.
-      Only recorded while `dom.security.trusted_types.readiness_telemetry.enabled`
-      is set. Compare against `use.counter.content_documents_destroyed`.
+      Only recorded while
+      `dom.security.trusted_types.readiness_telemetry.enabled` is set. Compare
+      against `use.counter.content_documents_destroyed`.
     labels:
       - excluded-top_initial
       - excluded-top_other

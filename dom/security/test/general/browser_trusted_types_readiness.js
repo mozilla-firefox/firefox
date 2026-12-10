@@ -92,6 +92,7 @@ add_task(async function test_readiness() {
       "sethtmlunsafe",
       "shadow_sethtmlunsafe",
       "parsehtmlunsafe",
+      "execcommand",
       "contextualfragment",
       "domparser",
       "srcdoc_property",
@@ -101,6 +102,10 @@ add_task(async function test_readiness() {
       `csp=none&script=${script}`,
       "doc-top_htmlsink-string_writesink-none_ttcsp-none_strictcsp-none_created-0_used-0_lib-0_js-1",
     ]),
+    [
+      "csp=none&script=execcommand_trusted",
+      "doc-top_htmlsink-trusted_writesink-none_ttcsp-none_strictcsp-none_created-1_used-1_lib-0_js-1",
+    ],
     [
       "csp=none&script=innerhtml&module=1",
       "doc-top_htmlsink-string_writesink-none_ttcsp-none_strictcsp-none_created-0_used-0_lib-0_js-1",

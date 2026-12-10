@@ -44,6 +44,13 @@ const SCRIPTS = {
   shadow_sethtmlunsafe: `
     document.body.attachShadow({ mode: "open" }).setHTMLUnsafe("<b>s</b>");`,
   parsehtmlunsafe: `Document.parseHTMLUnsafe("<b>parsed</b>");`,
+  execcommand: `
+    document.designMode = "on";
+    document.execCommand("insertHTML", false, "<b>exec</b>");`,
+  execcommand_trusted: `
+    const p = trustedTypes.createPolicy("p", { createHTML: s => s });
+    document.designMode = "on";
+    document.execCommand("insertHTML", false, p.createHTML("<b>exec</b>"));`,
   contextualfragment: `
     document.createRange().createContextualFragment("<b>fragment</b>");`,
   domparser: `new DOMParser().parseFromString("<b>dom</b>", "text/html");`,

@@ -5640,6 +5640,8 @@ Document::InternalCommandData Document::ConvertToInternalCommand(
   Maybe<nsAutoString> compliantStringHolder;
   const nsAString* compliantString = nullptr;
   if (commandData.mCommand == Command::InsertHTML) {
+    // Bug 2072122: Trusted Types readiness experiment only, to be removed.
+    RecordTrustedTypesHTMLSink(aValue->IsTrustedHTML());
     constexpr nsLiteralString sink = u"Document execCommand"_ns;
     compliantString = TrustedTypeUtils::GetTrustedTypesCompliantString(
         *aValue, sink, kTrustedTypesOnlySinkGroup, *this, aSubjectPrincipal,
