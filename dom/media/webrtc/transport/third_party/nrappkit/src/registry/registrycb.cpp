@@ -122,7 +122,6 @@ nr_reg_register_callback(NR_registry_name name, char action, void (*cb)(void *cb
     nr_reg_cb_info *info = 0;
     int create_info = 0;
     unsigned char cb_id[SIZEOF_CB_ID];
-    size_t len = strlen(name) + 1;
 
     if (name == 0 || cb == 0)
       ABORT(R_BAD_ARGS);
@@ -136,7 +135,7 @@ nr_reg_register_callback(NR_registry_name name, char action, void (*cb)(void *cb
     if ((r=nr_reg_validate_action(action)))
       ABORT(r);
 
-    if ((r=r_assoc_fetch(nr_registry_callbacks, name, len, (void**)&assoc))) {
+    if ((r=r_assoc_fetch(nr_registry_callbacks, name, strlen(name)+1, (void**)&assoc))) {
       if (r == R_NOT_FOUND)
         create_assoc = 1;
       else
@@ -147,12 +146,8 @@ nr_reg_register_callback(NR_registry_name name, char action, void (*cb)(void *cb
       if ((r=r_assoc_create(&assoc, r_assoc_crc32_hash_compute, 5)))
         ABORT(r);
 
-      if ((r=r_assoc_insert(nr_registry_callbacks, name, len, assoc, 0, nr_reg_assoc_destroy, R_ASSOC_NEW))) {
-        nr_reg_assoc_destroy(&assoc);
-        assoc = 0;
-        create_assoc = 0;
+      if ((r=r_assoc_insert(nr_registry_callbacks, name, strlen(name)+1, assoc, 0, nr_reg_assoc_destroy, R_ASSOC_NEW)))
         ABORT(r);
-      }
     }
 
     if ((r=compute_cb_id((void*)cb, action, cb_id)))
@@ -186,9 +181,7 @@ nr_reg_register_callback(NR_registry_name name, char action, void (*cb)(void *cb
 
     if (_status) {
       if (create_info && info) free(info);
-      if (create_assoc) {
-        r_assoc_remove(nr_registry_callbacks, name, len);
-      }
+      if (create_assoc && assoc) nr_reg_assoc_destroy(&assoc);
     }
     return(_status);
 }
@@ -267,7 +260,8 @@ nr_reg_raise_event_recurse(const char *name, char *tmp, int action)
                 count, ((count == 1) ? "" : "s"), tmp);
       }
 
-      r_assoc_init_iter(assoc, &iter);
+      if ((r=r_assoc_init_iter(assoc, &iter)))
+          ABORT(r);
 
       for (;;) {
         if ((r=r_assoc_iter(&iter, (void**)&key, &keyl, (void**)&info))) {

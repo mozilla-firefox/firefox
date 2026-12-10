@@ -284,7 +284,7 @@ int r_assoc_num_elements(r_assoc *assoc,int *sizep)
     return(0);
   }
 
-void r_assoc_init_iter(r_assoc *assoc, r_assoc_iterator *iter)
+int r_assoc_init_iter(r_assoc *assoc, r_assoc_iterator *iter)
   {
     int i;
 
@@ -302,6 +302,8 @@ void r_assoc_init_iter(r_assoc *assoc, r_assoc_iterator *iter)
 	break;
       }
     }
+
+    return(0);
   }
 
 int r_assoc_iter(r_assoc_iterator *iter, void **key, int *keyl, void **val)
@@ -342,7 +344,7 @@ int r_assoc_iter(r_assoc_iterator *iter, void **key, int *keyl, void **val)
   }
 
 /* Delete the last returned value*/
-void r_assoc_iter_delete(r_assoc_iterator *iter)
+int r_assoc_iter_delete(r_assoc_iterator *iter)
   {
     /* First unhook it from the list*/
     if(!iter->prev->prev){
@@ -363,33 +365,9 @@ void r_assoc_iter_delete(r_assoc_iterator *iter)
     iter->assoc->num_elements--;
     free(iter->prev->key);
     free(iter->prev);
+    return(0);
   }
 
-
-int r_assoc_remove(r_assoc *assoc, const char *key, int len)
-  {
-    r_assoc_iterator iter;
-    char *iter_key = 0;
-    int iter_keyl;
-    nr_registry_node *unused;
-
-    // Inefficient, we could speed this up perhaps by calculating the hash
-    // (similar to r_assoc_fetch_bucket), but we'd still need to fixup
-    // prev/next pointers which is the job of the iterator code. Honestly, a
-    // data-structure like this is total overkill for what we're doing in the
-    // first place, and we shouldn't be calling this except in extremely rare
-    // cases, so this can just be slightly inefficient.
-    r_assoc_init_iter(assoc, &iter);
-
-    while (!r_assoc_iter(&iter, (void**)&iter_key, &iter_keyl, (void**)&unused)) {
-      if (iter_keyl == len && !memcmp(key, iter_key, len)) {
-        r_assoc_iter_delete(&iter);
-        return 0;
-      }
-    }
-
-    return R_NOT_FOUND;
-  }
 
 int r_crc32(const char *data,int len,UINT4 *crcval);
 

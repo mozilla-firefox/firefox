@@ -100,7 +100,8 @@ nr_reg_local_iter(NR_registry_name prefix, int (*action)(void *ptr, r_assoc_iter
     if (prefix == 0)
         ABORT(R_INTERNAL);
 
-    r_assoc_init_iter(nr_registry, &iter);
+    if ((r=r_assoc_init_iter(nr_registry, &iter)))
+        ABORT(r);
 
     prefixl = strlen(prefix);
 
@@ -144,10 +145,14 @@ nr_reg_local_iter(NR_registry_name prefix, int (*action)(void *ptr, r_assoc_iter
 int
 nr_reg_local_iter_delete(void *ptr, r_assoc_iterator *iter, const char *prefix, const char *name, nr_registry_node *node)
 {
-  r_assoc_iter_delete(iter);
-  // This would return void, but it is used as an injected function with
-  // nr_reg_local_iter which expects a return value.
-  return 0;
+    int r, _status;
+
+    if ((r=r_assoc_iter_delete(iter)))
+      ABORT(r);
+
+    _status=0;
+  abort:
+    return(_status);
 }
 
 int
