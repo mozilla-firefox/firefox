@@ -198,6 +198,60 @@ add_task(async function test_userValueHasPrecedence() {
   cleanup();
 });
 
+// Check that a user value which matches the recommended value is not altered,
+// and is still saved to the profile's prefs.js file.
+add_task(async function test_userValueMatchingRecommendedValueIsSaved() {
+  const PREF = "remote.test.recommended.user.value";
+  Services.prefs.setBoolPref(PREF, true);
+
+  RecommendedPreferences.applyPreferences(new Map([[PREF, true]]));
+  ok(
+    !RecommendedPreferences.alteredPrefs.has(PREF),
+    "The preference is not tracked as altered"
+  );
+  Assert.throws(
+    () => Services.prefs.getDefaultBranch("").getBoolPref(PREF),
+    /NS_ERROR_UNEXPECTED/,
+    "No default value was set"
+  );
+
+  const prefsFile = do_get_tempdir();
+  prefsFile.append("prefs.js");
+  Services.prefs.savePrefFile(prefsFile);
+
+  const content = await IOUtils.readUTF8(prefsFile.path);
+  ok(
+    content.includes(`user_pref("${PREF}", true);`),
+    "The user value was saved to the prefs file"
+  );
+
+  await IOUtils.remove(prefsFile.path);
+  Services.prefs.clearUserPref(PREF);
+  cleanup();
+});
+
+// Check that a locked preference gets the recommended value, even when its
+// user value already matches, because a locked preference ignores it.
+add_task(async function test_lockedPrefWithMatchingUserValue() {
+  const LOCKED_PREF = "telemetry.fog.init_on_shutdown";
+  Services.prefs.setBoolPref(LOCKED_PREF, false);
+
+  RecommendedPreferences.applyPreferences();
+  ok(Services.prefs.prefIsLocked(LOCKED_PREF), "The preference is locked");
+  ok(
+    RecommendedPreferences.alteredPrefs.has(LOCKED_PREF),
+    "The preference is tracked as altered"
+  );
+  equal(
+    Services.prefs.getBoolPref(LOCKED_PREF),
+    false,
+    "The preference has the recommended value"
+  );
+
+  cleanup();
+  Services.prefs.clearUserPref(LOCKED_PREF);
+});
+
 function checkPreferences({ common, protocol_1, protocol_2 }) {
   checkPreference(COMMON_PREF, COMMON_PREF_VALUE, { applied: common });
   checkPreference(PROTOCOL_1_PREF, PROTOCOL_1_PREF_VALUE, {

@@ -446,25 +446,25 @@ const LOCKED_PREFERENCES = new Map([
 ]);
 
 /**
- * Read the value a preference has on the default branch.
+ * Read the value a preference has on the given branch.
  *
- * @param {nsIPrefBranch} defaultBranch
- *     The default preference branch.
+ * @param {nsIPrefBranch} branch
+ *     The preference branch to read from.
  * @param {string} name
  *     Name of the preference.
  *
  * @returns {boolean|number|string|undefined}
- *     The default value, or `undefined` if the preference has none.
+ *     The value, or `undefined` if the preference has none on that branch.
  */
-function getDefaultValue(defaultBranch, name) {
+function getPrefValue(branch, name) {
   try {
-    switch (defaultBranch.getPrefType(name)) {
+    switch (branch.getPrefType(name)) {
       case Ci.nsIPrefBranch.PREF_BOOL:
-        return defaultBranch.getBoolPref(name);
+        return branch.getBoolPref(name);
       case Ci.nsIPrefBranch.PREF_INT:
-        return defaultBranch.getIntPref(name);
+        return branch.getIntPref(name);
       case Ci.nsIPrefBranch.PREF_STRING:
-        return defaultBranch.getStringPref(name);
+        return branch.getStringPref(name);
     }
   } catch (e) {
     // The preference exists but only carries a user value.
@@ -513,11 +513,17 @@ export const RecommendedPreferences = {
    * never written to the profile's `prefs.js`, and that they stay effective
    * until the application has fully shut down.
    *
-   * The recommended value is always set, including for a preference that
-   * already has a custom value on the user branch, eg. as set by a client via
+   * The recommended value is also set for a preference that already has a
+   * different custom value on the user branch, eg. as set by a client via
    * `moz:firefoxOptions` or a `user.js` file. Such a user value shadows the
    * recommended value for as long as it is set, and clearing it lets the
    * recommended value take effect.
+   *
+   * A preference whose user value already matches the recommended value is
+   * left untouched, so that the user value is still saved to `prefs.js`.
+   * Clearing such a user value restores the original default value instead of
+   * the recommended one. Locked preferences are always set, because a locked
+   * preference ignores its user value.
    *
    * @param {Map<string, object>=} preferences
    *     Map of preference name to preference value.
@@ -553,14 +559,29 @@ export const RecommendedPreferences = {
         continue;
       }
 
-      const masked = Services.prefs.prefHasUserValue(k)
-        ? " (masked by a user value)"
-        : "";
+      const hasUserValue = Services.prefs.prefHasUserValue(k);
+
+      // A user value that matches the default value is not saved to the
+      // profile's prefs.js file, and would be lost when the application is
+      // started without Remote Agent enabled afterward. Locked preferences
+      // ignore their user value, and always need the default value to be set.
+      if (
+        hasUserValue &&
+        !LOCKED_PREFERENCES.has(k) &&
+        getPrefValue(Services.prefs, k) === v
+      ) {
+        lazy.logger.debug(
+          `Skipping recommended pref ${k} which already has the user value ${v}`
+        );
+        continue;
+      }
+
+      const masked = hasUserValue ? " (masked by a user value)" : "";
       lazy.logger.debug(`Setting recommended pref ${k} to ${v}${masked}`);
 
       // Keep track of all the altered preferences, and of the default value
       // they had before, to be able to restore them later on.
-      const defaultValue = getDefaultValue(defaultBranch, k);
+      const defaultValue = getPrefValue(defaultBranch, k);
 
       try {
         setDefaultValue(defaultBranch, k, v);
