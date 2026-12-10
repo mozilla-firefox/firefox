@@ -25,3 +25,9 @@
     document whose layout we're in the midst of flushing; and that can cause
     that document to be immediately destroyed, if there aren't any other strong
     references keeping it alive.
+
+## Performance optimizations
+
+Evaluating a performance improvement patch can be difficult. We have a list of
+considerations for contributors that may be useful to lessen the pain, in the
+layout-specific {doc}`contribution </layout/ContributingToLayout>` section.
