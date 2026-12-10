@@ -1,14 +1,14 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
-@use 'sass:math';
+@use "sass:math";
 
 // Don't import any styles that are not scoped to .onboardingContainer. This
 // stylesheet is loaded by FeatureCallout.sys.mjs into the browser chrome. To
 // add other stylesheets to about:welcome or spotlight, add them to
 // aboutwelcome.html or spotlight.html. Ideally, there should be no `@import`
 // statements in the built aboutwelcome.css file.
-@import 'feature-callout';
+@import "feature-callout";
 
 // stylelint-disable max-nesting-depth
 
@@ -55,7 +55,8 @@ html {
 // Below variables are used via config JSON in AboutWelcomeDefaults
 // and referenced below inside dummy class to pass test browser_parsable_css
 .dummy {
-  background: var(--mr-welcome-background-color) var(--mr-welcome-background-gradient) var(--mr-secondary-position) var(--mr-screen-background-color) var(--mr-smart-window-background-gradient);
+  background: var(--mr-welcome-background-color) var(--mr-welcome-background-gradient) var(--mr-secondary-position) var(--mr-screen-background-color)
+    var(--mr-smart-window-background-gradient);
 }
 
 // Styling for content rendered in a Spotlight messaging surface.
@@ -111,7 +112,7 @@ html {
 // may have taller content than other onboarding screens.
 // Overrides fixed height styles to avoid clipping.
 .onboardingContainer:has(.addons-picker-container) {
-  .screen[pos='split'][fullscreen] {
+  .screen[pos="split"][fullscreen] {
     height: auto;
 
     .section-secondary {
@@ -148,7 +149,7 @@ html {
     --pinnable-sites-gradient: var(--mr-screen-background-color);
   }
 
-  .screen[pos='split'] {
+  .screen[pos="split"] {
     .section-main {
       .main-content {
         padding-block: 40px 0;
@@ -252,7 +253,7 @@ html {
 }
 
 .onboardingContainer:has(.embedded-backup-restore-container) {
-  .screen[pos='split'][fullscreen] {
+  .screen[pos="split"][fullscreen] {
     .section-main {
       .main-content {
         text-align: start;
@@ -260,7 +261,8 @@ html {
         .welcome-text {
           margin-block: 15px 22px;
 
-          h1, h2 {
+          h1,
+          h2 {
             max-width: 300px;
           }
         }
@@ -268,7 +270,7 @@ html {
     }
   }
 
-  .screen[pos='center-large'][fullscreen] {
+  .screen[pos="center-large"][fullscreen] {
     .embedded-backup-restore-container {
       margin: 0.5em 1em;
     }
@@ -292,7 +294,7 @@ html {
     light-dark(rgba(144, 89, 255, 20%), rgba(144, 89, 255, 30%)) 0%,
     light-dark(rgba(2, 144, 238, 20%), rgba(2, 144, 238, 30%)) 100%
   );
-  --mr-smart-window-background-gradient: radial-gradient(190% 105% at 50% 90%, light-dark(#FDF3F2, #4E243F) 0%, light-dark(#ECE4FB, #311764) 100%);
+  --mr-smart-window-background-gradient: radial-gradient(190% 105% at 50% 90%, light-dark(#fdf3f2, #4e243f) 0%, light-dark(#ece4fb, #311764) 100%);
   --mr-screen-background-color: light-dark(var(--color-gray-0), var(--color-gray-70));
   --single-select-border-color: var(--color-gray-60);
   // fallback values can be removed after Nova has reached release
@@ -338,14 +340,23 @@ html {
   // backdrop in light mode, and --color-violet-80 in dark. The dark value is
   // #271C48CC, that colour at 80% opacity; there is no Nova token for the
   // alpha variant.
-  --multi-select-card-background-color: light-dark(color-mix(in srgb, var(--color-white) 30%, transparent), color-mix(in srgb, var(--color-violet-80) 80%, transparent));
+  --multi-select-card-background-color: light-dark(
+    color-mix(in srgb, var(--color-white) 30%, transparent),
+    color-mix(in srgb, var(--color-violet-80) 80%, transparent)
+  );
   // The spec sheet asks for the standard card border in both modes.
   --multi-select-card-border-color: var(--card-border-color);
   // The notice reads as a darker panel inset in the card it belongs to: the
   // dark value is the screen backdrop at 80%. The light value is a violet tint
   // chosen to keep the same relationship; design has only specified the dark one.
-  --multi-select-notice-background-color: light-dark(color-mix(in srgb, var(--color-violet-0) 90%, transparent), color-mix(in srgb, var(--onboarding-dark-backdrop-color) 80%, transparent));
-  --multi-select-notice-border-color: light-dark(color-mix(in srgb, var(--color-violet-70) 15%, transparent), color-mix(in srgb, var(--color-violet-30) 10%, transparent));
+  --multi-select-notice-background-color: light-dark(
+    color-mix(in srgb, var(--color-violet-0) 90%, transparent),
+    color-mix(in srgb, var(--onboarding-dark-backdrop-color) 80%, transparent)
+  );
+  --multi-select-notice-border-color: light-dark(
+    color-mix(in srgb, var(--color-violet-70) 15%, transparent),
+    color-mix(in srgb, var(--color-violet-30) 10%, transparent)
+  );
   --multi-select-notice-icon-color: light-dark(var(--color-violet-70), var(--color-violet-30));
   --single-select-notice-icon-background-color: var(--background-color-information);
   --onboarding-dark-backdrop-color: #210340;
@@ -421,14 +432,14 @@ html {
       text-decoration: none;
 
       &::after {
-        content: '';
+        content: "";
         padding-inline-end: var(--space-medium);
         margin-inline-start: var(--space-xsmall);
-        background: url('chrome://browser/skin/forward.svg') no-repeat center / 12px;
+        background: url("chrome://browser/skin/forward.svg") no-repeat center / 12px;
       }
 
       &:dir(rtl)::after {
-        background-image: url('chrome://browser/skin/back.svg');
+        background-image: url("chrome://browser/skin/back.svg");
       }
     }
   }
@@ -476,14 +487,14 @@ html {
     }
   }
 
-  &:has([pos='split'][fullscreen]) {
+  &:has([pos="split"][fullscreen]) {
     min-height: 100vh;
     height: auto;
     display: flex;
     flex-direction: column;
   }
 
-  &:has([pos='center-large'][fullscreen]) {
+  &:has([pos="center-large"][fullscreen]) {
     .section-main {
       height: 90%;
       width: 90%;
@@ -528,7 +539,7 @@ html {
 
           @media not (prefers-contrast) {
             &::before {
-              content: '';
+              content: "";
               position: absolute;
               inset-inline: -100px;
               margin: auto;
@@ -570,7 +581,7 @@ html {
             border-radius: var(--border-radius-xlarge);
 
             .logo-separator {
-              background: url('chrome://global/skin/icons/close.svg') center center / 100% no-repeat;
+              background: url("chrome://global/skin/icons/close.svg") center center / 100% no-repeat;
               height: 12px;
               width: 12px;
               margin-block: auto;
@@ -781,7 +792,7 @@ html {
 
       &::part(import-primary),
       &::part(continue-primary) {
-        width: 100%
+        width: 100%;
       }
     }
 
@@ -878,7 +889,7 @@ html {
     box-sizing: border-box;
 
     @media (prefers-contrast) {
-      border: 1px solid var(--text-color)
+      border: 1px solid var(--text-color);
     }
 
     &.no-steps {
@@ -938,7 +949,7 @@ html {
       // also what design specified here. --text-color-deemphasized is
       // currentColor at 69% and computes noticeably dimmer than the dark value.
       @media not (prefers-contrast) {
-        color: light-dark(#5B5B66, #CFCFD8);
+        color: light-dark(#5b5b66, #cfcfd8);
       }
     }
   }
@@ -1013,9 +1024,9 @@ html {
       @media not (forced-colors) {
         --button-text-color-primary: #252428;
         --button-text-color-primary-hover: #252428;
-        --button-background-color-primary: #D4C1FF;
-        --button-background-color-primary-hover: #B89CFF;
-        --button-background-color-primary-active: #9871FF;
+        --button-background-color-primary: #d4c1ff;
+        --button-background-color-primary-hover: #b89cff;
+        --button-background-color-primary-active: #9871ff;
         --button-text-color: var(--text-color);
       }
     }
@@ -1023,15 +1034,15 @@ html {
     &.dark-text {
       // fallback values can be removed after Nova has reached release
       @media not (prefers-contrast) {
-        --text-color: var(--color-violet-desaturated-90, rgb(21,  20,  26));
+        --text-color: var(--color-violet-desaturated-90, rgb(21, 20, 26));
       }
 
       @media not (forced-colors) {
-        --button-text-color-primary: #FFF;
-        --button-text-color-primary-hover: #FFF;
-        --button-background-color-primary: #764EDD;
-        --button-background-color-primary-hover: #5939A8;
-        --button-background-color-primary-active: #3E2976;
+        --button-text-color-primary: #fff;
+        --button-text-color-primary-hover: #fff;
+        --button-background-color-primary: #764edd;
+        --button-background-color-primary-hover: #5939a8;
+        --button-background-color-primary-active: #3e2976;
         --button-border-color-primary: transparent;
         --button-border-color-primary-hover: transparent;
         --button-text-color: var(--text-color);
@@ -1042,7 +1053,7 @@ html {
       transform: rotateY(180deg);
     }
 
-    &[pos='center'] {
+    &[pos="center"] {
       background-color: var(--background-color-overlay);
       min-width: $main-section-width;
 
@@ -1056,11 +1067,13 @@ html {
         }
       }
 
-      @media (not (prefers-contrast)) and (-moz-pref('browser.nova.enabled')) {
+      @media (not (prefers-contrast)) and (-moz-pref("browser.nova.enabled")) {
         // Nova gradient border
         &.zap-border {
           .main-content {
-            background: linear-gradient(96deg, #B89CFF 20.68%, #FF9565 79.34%) border-box border-area, image(var(--background-color-box)) padding-box;
+            background:
+              linear-gradient(96deg, #b89cff 20.68%, #ff9565 79.34%) border-box border-area,
+              image(var(--background-color-box)) padding-box;
             border: 1px solid transparent;
           }
         }
@@ -1068,19 +1081,20 @@ html {
         // Nova gradient shadow
         &.zap-shadow {
           .section-main::before {
-            content: '';
+            content: "";
             position: absolute;
             z-index: -1;
             inset: 7px;
             border-radius: 60px;
-            box-shadow: -12px -12px 70px 0 light-dark(#E7D9FF, rgba(99, 47, 200, 80%)),
-              10px 10px 70px 0 light-dark(#FFD3B7, rgba(255, 138, 87, 80%));
+            box-shadow:
+              -12px -12px 70px 0 light-dark(#e7d9ff, rgba(99, 47, 200, 80%)),
+              10px 10px 70px 0 light-dark(#ffd3b7, rgba(255, 138, 87, 80%));
             transition: var(--transition);
           }
         }
       }
 
-      @media (not (prefers-contrast)) and (-moz-pref('browser.privateWindowRedesign.enabled')) {
+      @media (not (prefers-contrast)) and (-moz-pref("browser.privateWindowRedesign.enabled")) {
         &.PRIVATE_WINDOW_BASICS_SCREEN {
           // Reduced backdrop opacity
           background-color: rgba(0, 0, 0, 20%);
@@ -1098,7 +1112,9 @@ html {
           // Private window redesign gradient border
           &.zap-border {
             .main-content {
-              background: linear-gradient(95.54deg, #B89CFF 20.68%, #764EDD 79.34%) border-box border-area, image(var(--color-violet-desaturated-70)) padding-box;
+              background:
+                linear-gradient(95.54deg, #b89cff 20.68%, #764edd 79.34%) border-box border-area,
+                image(var(--color-violet-desaturated-70)) padding-box;
               border: 1px solid transparent;
             }
           }
@@ -1106,13 +1122,14 @@ html {
           // Private window redesign gradient shadow with glow scrim
           &.zap-shadow {
             .section-main::before {
-              content: '';
+              content: "";
               position: absolute;
               z-index: -1;
               inset: 7px;
               border-radius: 60px;
               backdrop-filter: blur(100px);
-              box-shadow: -60px -60px 160px 0 rgba(184, 156, 255, 50%),
+              box-shadow:
+                -60px -60px 160px 0 rgba(184, 156, 255, 50%),
                 60px 60px 160px 0 rgba(118, 78, 221, 50%);
               transition: var(--transition);
             }
@@ -1120,7 +1137,7 @@ html {
         }
       }
 
-      @media (prefers-contrast) and (-moz-pref('browser.privateWindowRedesign.enabled')) {
+      @media (prefers-contrast) and (-moz-pref("browser.privateWindowRedesign.enabled")) {
         &.PRIVATE_WINDOW_BASICS_SCREEN {
           &.zap-border {
             .main-content {
@@ -1328,7 +1345,7 @@ html {
       }
     }
 
-    &:not([pos='split'], [pos='center-large'], [pos='card-stack']) {
+    &:not([pos="split"], [pos="center-large"], [pos="card-stack"]) {
       .secondary-cta {
         .secondary {
           @include text-link-styles;
@@ -1343,7 +1360,7 @@ html {
             color: white;
 
             &:hover {
-              color: #E0E0E6;
+              color: #e0e0e6;
             }
           }
         }
@@ -1362,11 +1379,11 @@ html {
       migration-wizard {
         padding: 5px 60px;
 
-        &::part(header){
+        &::part(header) {
           text-align: center;
         }
 
-        &::part(buttons){
+        &::part(buttons) {
           margin: var(--space-xxlarge) auto 0;
         }
       }
@@ -1378,12 +1395,12 @@ html {
       }
     }
 
-    @at-root .onboardingContainer:has(> .screen[pos='card-stack']) {
+    @at-root .onboardingContainer:has(> .screen[pos="card-stack"]) {
       container: card-stack / inline-size;
     }
 
     // Base layout for the HNT card stack
-    &[pos='card-stack'] {
+    &[pos="card-stack"] {
       @mixin card-stack-theme($hue, $dark-front: 90, $dark-mid: 70, $dark-back: 80) {
         --card-stack-color-1: light-dark(var(--color-#{$hue}-0), var(--color-#{$hue}-#{$dark-front}));
         --card-stack-color-2: light-dark(var(--color-#{$hue}-10), var(--color-#{$hue}-#{$dark-mid}));
@@ -1394,31 +1411,31 @@ html {
       @include card-stack-theme(violet);
 
       $card-stack-theme-hues: (
-        'nova-sun@mozilla.org': yellow,
-        'nova-spark@mozilla.org': orange,
-        'nova-flame@mozilla.org': red,
-        'nova-flare@mozilla.org': pink,
-        'nova-lavender@mozilla.org': purple,
-        'nova-lagoon@mozilla.org': blue,
-        'nova-pine@mozilla.org': green,
-        'nova-tide@mozilla.org': cyan,
+        "nova-sun@mozilla.org": yellow,
+        "nova-spark@mozilla.org": orange,
+        "nova-flame@mozilla.org": red,
+        "nova-flare@mozilla.org": pink,
+        "nova-lavender@mozilla.org": purple,
+        "nova-lagoon@mozilla.org": blue,
+        "nova-pine@mozilla.org": green,
+        "nova-tide@mozilla.org": cyan,
       );
 
       @each $theme-id, $hue in $card-stack-theme-hues {
-        &[data-theme='#{$theme-id}'] {
+        &[data-theme="#{$theme-id}"] {
           @include card-stack-theme($hue);
         }
       }
 
-      &[data-theme='nova-ash@mozilla.org'] {
+      &[data-theme="nova-ash@mozilla.org"] {
         @include card-stack-theme(gray, 60, 70, 80);
       }
 
-      &[data-theme='nova-smoke@mozilla.org'] {
-        --card-stack-color-1: light-dark(#FFF9F6, #3B3532);
-        --card-stack-color-2: light-dark(#FBF4EE, #2F2926);
-        --card-stack-color-3: light-dark(#E3DBD7, #201B18);
-        --card-stack-flare: light-dark(#E3DBD7, #3B3532);
+      &[data-theme="nova-smoke@mozilla.org"] {
+        --card-stack-color-1: light-dark(#fff9f6, #3b3532);
+        --card-stack-color-2: light-dark(#fbf4ee, #2f2926);
+        --card-stack-color-3: light-dark(#e3dbd7, #201b18);
+        --card-stack-flare: light-dark(#e3dbd7, #3b3532);
       }
 
       --card-stack-secondary-width: 318px;
@@ -1461,7 +1478,7 @@ html {
       isolation: isolate;
 
       @container card-stack (width <= #{$card-stack-narrow-width}) {
-        --card-stack-flare-x: calc(var(--card-stack-secondary-width) / 3)
+        --card-stack-flare-x: calc(var(--card-stack-secondary-width) / 3);
       }
 
       .card-stack-front,
@@ -1687,7 +1704,7 @@ html {
         }
       }
 
-      &[layout='last-card'] {
+      &[layout="last-card"] {
         --card-stack-flare-x: 50%;
         --last-card-image-width: 120px;
         --last-card-image-height: 120px;
@@ -1879,15 +1896,14 @@ html {
       }
     }
 
-    &[pos='split'] {
-
+    &[pos="split"] {
       // Prevent the drop shadow from appearing in fullscreen mode
       &:where(:not([fullscreen])) {
         margin: auto;
         min-height: $split-screen-height;
 
         &::before {
-          content: '';
+          content: "";
           position: absolute;
           box-shadow: 0 2px 14px 0 rgba(0, 0, 0, 20%);
           width: $split-section-width + $split-section-width;
@@ -1898,11 +1914,13 @@ html {
           pointer-events: none;
         }
 
-        @media (not (prefers-contrast)) and (-moz-pref('browser.nova.enabled')) {
+        @media (not (prefers-contrast)) and (-moz-pref("browser.nova.enabled")) {
           // Nova gradient border for split layout
           &.zap-border {
             &::before {
-              background: linear-gradient(96deg, #B89CFF 20.68%, #FF9565 79.34%) border-box border-area, image(var(--background-color-box)) padding-box;
+              background:
+                linear-gradient(96deg, #b89cff 20.68%, #ff9565 79.34%) border-box border-area,
+                image(var(--background-color-box)) padding-box;
               border: 1px solid transparent;
             }
           }
@@ -1910,8 +1928,9 @@ html {
           // Nova gradient shadow for split layout
           &.zap-shadow {
             &::before {
-              box-shadow: -12px -12px 70px 0 light-dark(#E7D9FF, rgba(99, 47, 200, 80%)),
-                10px 10px 70px 0 light-dark(#FFD3B7, rgba(255, 138, 87, 80%));
+              box-shadow:
+                -12px -12px 70px 0 light-dark(#e7d9ff, rgba(99, 47, 200, 80%)),
+                10px 10px 70px 0 light-dark(#ffd3b7, rgba(255, 138, 87, 80%));
               transition: var(--transition);
             }
           }
@@ -1994,7 +2013,7 @@ html {
             text-align: start;
             font-size: 11px;
             line-height: 16.5px;
-            color: light-dark(#5B5B66, #CFCFD8);
+            color: light-dark(#5b5b66, #cfcfd8);
 
             @mixin narrow-legal-paragraph {
               padding-inline: 30px;
@@ -2007,7 +2026,6 @@ html {
             [narrow] & {
               @include narrow-legal-paragraph;
             }
-
           }
 
           .main-content-inner {
@@ -2147,7 +2165,7 @@ html {
               min-height: 1em;
               font-size: 15px;
               line-height: 1.5;
-              color: light-dark(#5B5B66, #CFCFD8);
+              color: light-dark(#5b5b66, #cfcfd8);
             }
           }
 
@@ -2247,7 +2265,8 @@ html {
         .checkbox-container {
           display: grid;
 
-          label, p {
+          label,
+          p {
             grid-column: 2;
           }
 
@@ -2325,7 +2344,7 @@ html {
 
       // duplicate the above styles for no-rdm. unfortunately SASS won't allow
       // us to combine these selectors.
-      &:where([no-rdm='true']) {
+      &:where([no-rdm="true"]) {
         .tiles-single-select-section {
           margin-inline-start: -10px;
         }
@@ -2367,7 +2386,7 @@ html {
         $split-section-width: 50%;
         $split-screen-height: 100%;
 
-        min-height:100vh;
+        min-height: 100vh;
 
         .section-secondary,
         .section-main {
@@ -2533,7 +2552,6 @@ html {
                   }
                 }
 
-
                 &:not(:last-child) {
                   margin-block: 0 var(--space-medium);
                 }
@@ -2625,7 +2643,7 @@ html {
               padding-inline-end: var(--space-small);
             }
 
-            &[hide-secondary-section='responsive'] {
+            &[hide-secondary-section="responsive"] {
               height: 100%;
 
               .main-content {
@@ -2760,7 +2778,7 @@ html {
           }
 
           migration-wizard {
-            &::part(deck){
+            &::part(deck) {
               min-width: 330px;
               margin-inline: 36px;
             }
@@ -2776,7 +2794,7 @@ html {
               margin-inline: 46px;
             }
 
-            &[hide-secondary-section='responsive'] {
+            &[hide-secondary-section="responsive"] {
               height: $split-screen-height;
               margin: auto;
 
@@ -3064,11 +3082,11 @@ html {
       h1 {
         background-image: linear-gradient(
           90deg,
-          light-dark(#9059FF, #C688FF),
-          light-dark(#FF4AA2, #FF84C0),
-          light-dark(#FF8C00, #FFBD4F),
-          light-dark(#FF4AA2, #FF84C0),
-          light-dark(#9059FF, #C688FF)
+          light-dark(#9059ff, #c688ff),
+          light-dark(#ff4aa2, #ff84c0),
+          light-dark(#ff8c00, #ffbd4f),
+          light-dark(#ff4aa2, #ff84c0),
+          light-dark(#9059ff, #c688ff)
         );
         background-clip: text;
         background-size: 200%;
@@ -3132,11 +3150,11 @@ html {
 
   // Override light and dark mode fancy title colors for use over light and dark backgrounds
   .screen.light-text .welcome-text.fancy h1 {
-    background-image: linear-gradient(90deg, #C688FF, #FF84C0, #FFBD4F, #FF84C0, #C688FF);
+    background-image: linear-gradient(90deg, #c688ff, #ff84c0, #ffbd4f, #ff84c0, #c688ff);
   }
 
   .screen.dark-text .welcome-text.fancy h1 {
-    background-image: linear-gradient(90deg, #9059FF, #FF4AA2, #FF8C00, #FF4AA2, #9059FF);
+    background-image: linear-gradient(90deg, #9059ff, #ff4aa2, #ff8c00, #ff4aa2, #9059ff);
   }
 
   .welcomeZap {
@@ -3151,7 +3169,7 @@ html {
         display: block;
         background-repeat: no-repeat;
         background-size: 100% 100%;
-        content: '';
+        content: "";
         position: absolute;
         top: calc(100% - 0.15em);
         width: 100%;
@@ -3162,11 +3180,11 @@ html {
       }
 
       &.short::after {
-        background-image:  url('chrome://activity-stream/content/data/content/assets/short-zap.svg');
+        background-image: url("chrome://activity-stream/content/data/content/assets/short-zap.svg");
       }
 
       &.long::after {
-        background-image:  url('chrome://activity-stream/content/data/content/assets/long-zap.svg');
+        background-image: url("chrome://activity-stream/content/data/content/assets/long-zap.svg");
       }
     }
   }
@@ -3290,7 +3308,7 @@ html {
 
     @media (forced-colors: none) and (prefers-contrast: no-preference) {
       moz-segmented-control {
-        --segmented-control-border-color: light-dark(#C7C6CB, #515054);
+        --segmented-control-border-color: light-dark(#c7c6cb, #515054);
       }
     }
 
@@ -3330,7 +3348,8 @@ html {
     }
 
     // single select and theme specific styles
-    &.single-select, &.theme {
+    &.single-select,
+    &.theme {
       flex-direction: row;
       padding-top: 5px;
       gap: 10px;
@@ -3380,7 +3399,7 @@ html {
           top: -10px;
           line-height: 1;
 
-          @media (-moz-pref('browser.nova.enabled')) {
+          @media (-moz-pref("browser.nova.enabled")) {
             border-radius: var(--border-radius-xlarge);
             inset-inline-end: 10px;
             top: -12px;
@@ -3398,7 +3417,7 @@ html {
             width: 100%;
             box-sizing: border-box;
 
-            @media (-moz-pref('browser.nova.enabled')) {
+            @media (-moz-pref("browser.nova.enabled")) {
               top: -5px;
               align-content: center;
             }
@@ -3408,7 +3427,7 @@ html {
               background-color: var(--picker-backup-flair-background);
               color: var(--picker-backup-flair-color);
 
-              @media (-moz-pref('browser.nova.enabled')) {
+              @media (-moz-pref("browser.nova.enabled")) {
                 border-radius: var(--border-radius-xlarge);
                 background-color: var(--button-background-color-primary);
                 color: var(--button-text-color-primary);
@@ -3563,8 +3582,10 @@ html {
     }
 
     // single select and theme specific styles
-    &.single-select, &.theme {
-      &:hover, &:focus-within {
+    &.single-select,
+    &.theme {
+      &:hover,
+      &:focus-within {
         outline: none;
       }
 
@@ -3670,22 +3691,21 @@ html {
           transform: scaleX(-1);
         }
 
-
         &.light {
-          background-image: url('resource://builtin-themes/light/icon.svg');
+          background-image: url("resource://builtin-themes/light/icon.svg");
         }
 
         &.dark {
-          background-image: url('resource://builtin-themes/dark/icon.svg');
+          background-image: url("resource://builtin-themes/dark/icon.svg");
         }
 
         &.alpenglow {
-          background-image: url('resource://builtin-themes/alpenglow/icon.svg');
+          background-image: url("resource://builtin-themes/alpenglow/icon.svg");
         }
 
         &.default,
         &.automatic {
-          background-image: url('resource://default-theme/icon.svg');
+          background-image: url("resource://default-theme/icon.svg");
         }
       }
 
@@ -3782,7 +3802,7 @@ html {
     color: var(--text-color);
 
     @media not (prefers-contrast) {
-      color: light-dark(#5B5B66, #CFCFD8);
+      color: light-dark(#5b5b66, #cfcfd8);
     }
 
     #multi-stage-multi-select-label {
@@ -3800,14 +3820,14 @@ html {
       max-width: 750px;
     }
 
-    @at-root .onboardingContainer .screen[pos='split'] .multi-select-container #multi-stage-multi-select-label {
+    @at-root .onboardingContainer .screen[pos="split"] .multi-select-container #multi-stage-multi-select-label {
       margin: calc(-35px + 1em + 10px) 0 0;
       min-height: 1em;
       font-size: 15px;
       line-height: 1.5;
 
       @media not (prefers-contrast) {
-        color: light-dark(#5B5B66, #CFCFD8);
+        color: light-dark(#5b5b66, #cfcfd8);
       }
     }
 
@@ -3926,7 +3946,7 @@ html {
       flex: 0 0 auto;
       width: var(--size-item-small);
       height: var(--size-item-small);
-      background-image: url('chrome://global/skin/icons/info.svg');
+      background-image: url("chrome://global/skin/icons/info.svg");
       background-position: center;
       background-repeat: no-repeat;
       background-size: contain;
@@ -3961,7 +3981,7 @@ html {
       margin-block: -10px var(--space-xsmall);
 
       &.invalid {
-        color: var(--text-color-error)
+        color: var(--text-color-error);
       }
     }
 
@@ -4056,7 +4076,7 @@ html {
     }
   }
 
-  .onboardingContainer .main-content.no-steps:has(button.content-tiles-header[aria-expanded='false']) {
+  .onboardingContainer .main-content.no-steps:has(button.content-tiles-header[aria-expanded="false"]) {
     padding-bottom: 0;
   }
 
@@ -4085,7 +4105,7 @@ html {
       height: 1.5em;
       -moz-context-properties: fill;
       fill: currentColor;
-      background: url('chrome://global/skin/icons/arrow-down.svg') center center / 100% no-repeat;
+      background: url("chrome://global/skin/icons/arrow-down.svg") center center / 100% no-repeat;
     }
 
     .external-link-icon {
@@ -4093,15 +4113,15 @@ html {
       height: 1.3em;
       -moz-context-properties: fill;
       fill: currentColor;
-      background: url('chrome://global/skin/icons/open-in-new.svg') center center / 100% no-repeat;
+      background: url("chrome://global/skin/icons/open-in-new.svg") center center / 100% no-repeat;
     }
 
-    &[aria-expanded='true'] {
+    &[aria-expanded="true"] {
       border-end-start-radius: 0;
       border-end-end-radius: 0;
 
       .arrow-icon {
-        background: url('chrome://global/skin/icons/arrow-up.svg') center center / 100% no-repeat;
+        background: url("chrome://global/skin/icons/arrow-up.svg") center center / 100% no-repeat;
       }
     }
   }
@@ -4114,7 +4134,7 @@ html {
     border-width: 1px 0;
 
     @media (prefers-contrast: no-preference) {
-      color: light-dark(#5B5B66, #CFCFD8);
+      color: light-dark(#5b5b66, #cfcfd8);
     }
 
     @media (prefers-contrast) {
@@ -4122,7 +4142,7 @@ html {
     }
 
     .arrow-icon {
-      margin-inline: 1em
+      margin-inline: 1em;
     }
   }
 
@@ -4131,7 +4151,7 @@ html {
   // sits under. Put the buttons on the same inset when a center-large screen
   // has tiles. Buttons that size to their label are centred either way, so
   // this only moves one that was already stretching the full column.
-  .screen[pos='center-large'] .main-content-inner:has(#content-tiles-container) .action-buttons {
+  .screen[pos="center-large"] .main-content-inner:has(#content-tiles-container) .action-buttons {
     margin-inline: 48px;
 
     // The gutter that separates side-by-side buttons would push a lone
@@ -4159,7 +4179,7 @@ html {
     // Shrinks the gap before the primary button when the last tile is a
     // collapsed link-style header (a single line of text doesn't need the
     // margin sized for a full card).
-    &:has(> .content-tile:last-child > button.tile-header.link-style[aria-expanded='false']) {
+    &:has(> .content-tile:last-child > button.tile-header.link-style[aria-expanded="false"]) {
       margin-block-end: 0;
     }
 
@@ -4179,7 +4199,7 @@ html {
             border-end-start-radius: var(--tiles-container-border-radius);
             border-end-end-radius: var(--tiles-container-border-radius);
 
-            &[aria-expanded='true'] {
+            &[aria-expanded="true"] {
               border-end-start-radius: 0;
               border-end-end-radius: 0;
 
@@ -4198,8 +4218,8 @@ html {
         }
 
         &:has(+ .content-tile.has-header) {
-          button.tile-header[aria-expanded='false'],
-          button.tile-header[role='link'] {
+          button.tile-header[aria-expanded="false"],
+          button.tile-header[role="link"] {
             border-bottom: none;
           }
         }
@@ -4222,7 +4242,8 @@ html {
           display: flex;
           flex-direction: column;
 
-          .header-title, .header-subtitle {
+          .header-title,
+          .header-subtitle {
             font-weight: normal;
             line-height: 1.5;
           }
@@ -4267,7 +4288,7 @@ html {
           flex-flow: row wrap;
           box-sizing: border-box;
 
-          input[type='checkbox'] {
+          input[type="checkbox"] {
             position: absolute;
             opacity: 0;
             width: 0;
@@ -4327,7 +4348,9 @@ html {
               &.picker-checked {
                 forced-color-adjust: auto;
                 background-color: var(--picker-checkbox-color);
-                mask: url('chrome://global/skin/icons/check.svg') center / 15px no-repeat exclude, linear-gradient(#000 0 0);
+                mask:
+                  url("chrome://global/skin/icons/check.svg") center / 15px no-repeat exclude,
+                  linear-gradient(#000 0 0);
               }
             }
           }
@@ -4493,7 +4516,7 @@ html {
     margin: var(--space-large);
     display: block;
     float: inline-end;
-    background: url('chrome://global/skin/icons/close.svg') no-repeat center / 16px;
+    background: url("chrome://global/skin/icons/close.svg") no-repeat center / 16px;
     border-color: transparent;
     height: var(--size-item-large);
     width: var(--size-item-large);
@@ -4524,11 +4547,13 @@ html {
   }
 
   .more-button {
-    background: url('chrome://global/skin/icons/more.svg') no-repeat center / 16px;
+    background: url("chrome://global/skin/icons/more.svg") no-repeat center / 16px;
   }
 
   @keyframes fadein {
-    from { opacity: 0; }
+    from {
+      opacity: 0;
+    }
   }
 
   .secondary-cta {
@@ -4679,7 +4704,7 @@ html {
       flex-flow: column wrap;
       align-items: center;
 
-      &[flow='row'] {
+      &[flow="row"] {
         flex-direction: row;
         justify-content: center;
 
@@ -4691,7 +4716,7 @@ html {
   }
 
   .legal-paragraph {
-    transition: var(--transition)
+    transition: var(--transition);
   }
 
   .primary,
@@ -4753,7 +4778,7 @@ html {
       min-height: var(--button-min-height-small, 24px);
       min-width: var(--button-min-height-small, 24px);
       box-sizing: border-box;
-      background-image: url('chrome://browser/content/asrouter/assets/arrow-down-tiny.svg');
+      background-image: url("chrome://browser/content/asrouter/assets/arrow-down-tiny.svg");
       background-repeat: no-repeat;
       background-size: 16px;
       background-position: center;
@@ -4763,7 +4788,7 @@ html {
 
       // Divider between the main button and the submenu button
       &::before {
-        content: '';
+        content: "";
         position: absolute;
         pointer-events: none;
         width: 1px;
@@ -4799,26 +4824,26 @@ html {
   }
 
   .outline-L {
-    background-image: url('chrome://activity-stream/content/data/content/assets/noodle-outline-L.svg');
+    background-image: url("chrome://activity-stream/content/data/content/assets/noodle-outline-L.svg");
   }
 
   .solid-L {
-    background-image: url('chrome://activity-stream/content/data/content/assets/noodle-solid-L.svg');
+    background-image: url("chrome://activity-stream/content/data/content/assets/noodle-solid-L.svg");
     -moz-context-properties: fill;
     fill: var(--background-color-canvas);
     display: none;
   }
 
   .purple-C {
-    background-image: url('chrome://activity-stream/content/data/content/assets/noodle-C.svg');
+    background-image: url("chrome://activity-stream/content/data/content/assets/noodle-C.svg");
     -moz-context-properties: fill;
-    fill: #E7258C;
+    fill: #e7258c;
   }
 
   .orange-L {
-    background-image: url('chrome://activity-stream/content/data/content/assets/noodle-solid-L.svg');
+    background-image: url("chrome://activity-stream/content/data/content/assets/noodle-solid-L.svg");
     -moz-context-properties: fill;
-    fill: #FFA437;
+    fill: #ffa437;
   }
 
   .screen-1 {
@@ -4901,8 +4926,7 @@ html {
     .inline-image,
     .link-paragraph,
     .multi-select-container,
-    theme-picker
-     {
+    theme-picker {
       transition-delay: 0.2s;
     }
 
@@ -4953,7 +4977,7 @@ html {
       height: 394px;
       transform: rotate(260deg) translate(-34%, -35%);
       transition-delay: -0.2s;
-      fill: #952BB9;
+      fill: #952bb9;
     }
 
     .yellow-circle {
@@ -4966,7 +4990,7 @@ html {
   }
 
   @mixin card-stack-moves-as-one-piece {
-    .screen[pos='card-stack'] {
+    .screen[pos="card-stack"] {
       .section-main,
       .main-content,
       .welcome-text,
@@ -5229,7 +5253,7 @@ html {
     // swaps. The entrance delay is dropped, since the whole out transition is
     // bounded by TRANSITION_OUT_TIME. The :has() matches the specificity of the
     // rule declaring the transition, which this needs to come after.
-    &:has([pos='center-large'][fullscreen]) {
+    &:has([pos="center-large"][fullscreen]) {
       .corner-image:not(.entrance-none) {
         opacity: 0;
         transition-delay: 0s;
@@ -5240,7 +5264,7 @@ html {
 
     // Only the front card and its content leave. Behind it, each back card
     // moves up a slot so the stack is already in place for the next screen.
-    .screen[pos='card-stack'] {
+    .screen[pos="card-stack"] {
       .card-stack-front,
       .section-secondary,
       .section-main {
@@ -5331,32 +5355,24 @@ html {
     align-items: center;
 
     &::before {
-      content: '';
+      content: "";
       display: inline-block;
       flex-shrink: 0;
       width: var(--icon-size-small);
       height: var(--icon-size-small);
-      background: url('resource://content-accessible/media/pause-fill.svg') no-repeat center / contain;
+      background: url("resource://content-accessible/media/pause-fill.svg") no-repeat center / contain;
     }
 
     &.paused::before {
-      background-image: url('resource://content-accessible/media/play-fill.svg');
+      background-image: url("resource://content-accessible/media/play-fill.svg");
     }
 
     &:hover {
-      background-color: color-mix(
-        in srgb,
-        var(--background-color-canvas),
-        currentColor 14%
-      );
+      background-color: color-mix(in srgb, var(--background-color-canvas), currentColor 14%);
     }
 
     &:active {
-      background-color: color-mix(
-        in srgb,
-        var(--background-color-canvas),
-        currentColor 22%
-      );
+      background-color: color-mix(in srgb, var(--background-color-canvas), currentColor 22%);
     }
 
     &:focus-visible {

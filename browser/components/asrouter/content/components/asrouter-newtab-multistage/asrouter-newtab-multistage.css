@@ -5,39 +5,39 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 #feature-callout {
-  --fc-background: var(--fc-background-light, #FFF);
+  --fc-background: var(--fc-background-light, #fff);
   --fc-color: var(--fc-color-light, rgb(21, 20, 26));
-  --fc-border: var(--fc-border-light, #CFCFD8);
+  --fc-border: var(--fc-border-light, #cfcfd8);
   --fc-zap-border: var(--fc-zap-border-light, var(--fc-border));
   --fc-zap-border-background: var(--fc-zap-border-background-light, var(--fc-background));
   --fc-accent-color: var(--fc-accent-color-light, rgb(0, 97, 224));
-  --fc-button-background: var(--fc-button-background-light, #F0F0F4);
+  --fc-button-background: var(--fc-button-background-light, #f0f0f4);
   --fc-button-color: var(--fc-button-color-light, rgb(21, 20, 26));
   --fc-button-border: var(--fc-button-border-light, transparent);
-  --fc-button-background-hover: var(--fc-button-background-hover-light, #E0E0E6);
+  --fc-button-background-hover: var(--fc-button-background-hover-light, #e0e0e6);
   --fc-button-color-hover: var(--fc-button-color-hover-light, rgb(21, 20, 26));
   --fc-button-border-hover: var(--fc-button-border-hover-light, transparent);
-  --fc-button-background-active: var(--fc-button-background-active-light, #CFCFD8);
+  --fc-button-background-active: var(--fc-button-background-active-light, #cfcfd8);
   --fc-button-color-active: var(--fc-button-color-active-light, rgb(21, 20, 26));
   --fc-button-border-active: var(--fc-button-border-active-light, transparent);
-  --fc-primary-button-background: var(--fc-primary-button-background-light, #0061E0);
-  --fc-primary-button-color: var(--fc-primary-button-color-light, rgb(251,251,254));
+  --fc-primary-button-background: var(--fc-primary-button-background-light, #0061e0);
+  --fc-primary-button-color: var(--fc-primary-button-color-light, rgb(251, 251, 254));
   --fc-primary-button-border: var(--fc-primary-button-border-light, transparent);
-  --fc-primary-button-background-hover: var(--fc-primary-button-background-hover-light, #0250BB);
-  --fc-primary-button-color-hover: var(--fc-primary-button-color-hover-light, rgb(251,251,254));
+  --fc-primary-button-background-hover: var(--fc-primary-button-background-hover-light, #0250bb);
+  --fc-primary-button-color-hover: var(--fc-primary-button-color-hover-light, rgb(251, 251, 254));
   --fc-primary-button-border-hover: var(--fc-primary-button-border-hover-light, transparent);
-  --fc-primary-button-background-active: var(--fc-primary-button-background-active-light, #053E94);
-  --fc-primary-button-color-active: var(--fc-primary-button-color-active-light, rgb(251,251,254));
+  --fc-primary-button-background-active: var(--fc-primary-button-background-active-light, #053e94);
+  --fc-primary-button-color-active: var(--fc-primary-button-color-active-light, rgb(251, 251, 254));
   --fc-primary-button-border-active: var(--fc-primary-button-border-active-light, transparent);
   --fc-step-color: var(--fc-step-color-light, color-mix(in srgb, currentColor 50%, transparent));
-  --fc-current-step-color: var(--fc-current-step-color-light, #0061E0);
-  --fc-link-color: var(--fc-link-color-light, #0061E0);
-  --fc-link-color-hover: var(--fc-link-color-hover-light, #0250BB);
-  --fc-link-color-active: var(--fc-link-color-active-light, #053E94);
-  --fc-icon-success-color: var(--fc-icon-success-color-light, #2AC3A2);
-  --fc-dismiss-button-background: var(--fc-dismiss-button-background-light, #FFF);
-  --fc-dismiss-button-background-hover: var(--fc-dismiss-button-background-hover-light, color-mix(in srgb, currentColor 14%, #FFF));
-  --fc-dismiss-button-background-active: var(--fc-dismiss-button-background-active-light, color-mix(in srgb, currentColor 14%, #FFF));
+  --fc-current-step-color: var(--fc-current-step-color-light, #0061e0);
+  --fc-link-color: var(--fc-link-color-light, #0061e0);
+  --fc-link-color-hover: var(--fc-link-color-hover-light, #0250bb);
+  --fc-link-color-active: var(--fc-link-color-active-light, #053e94);
+  --fc-icon-success-color: var(--fc-icon-success-color-light, #2ac3a2);
+  --fc-dismiss-button-background: var(--fc-dismiss-button-background-light, #fff);
+  --fc-dismiss-button-background-hover: var(--fc-dismiss-button-background-hover-light, color-mix(in srgb, currentColor 14%, #fff));
+  --fc-dismiss-button-background-active: var(--fc-dismiss-button-background-active-light, color-mix(in srgb, currentColor 14%, #fff));
   position: absolute;
   z-index: 2147483647;
   outline: none;
@@ -62,34 +62,34 @@
   #feature-callout {
     --fc-background: var(--fc-background-dark, rgb(43, 42, 51));
     --fc-color: var(--fc-color-dark, rgb(251, 251, 254));
-    --fc-border: var(--fc-border-dark, #3A3944);
+    --fc-border: var(--fc-border-dark, #3a3944);
     --fc-zap-border: var(--fc-zap-border-dark, var(--fc-border));
     --fc-zap-border-background: var(--fc-zap-border-background-dark, var(--fc-background));
     --fc-accent-color: var(--fc-accent-color-dark, rgb(0, 221, 255));
-    --fc-button-background: var(--fc-button-background-dark, #2B2A33);
+    --fc-button-background: var(--fc-button-background-dark, #2b2a33);
     --fc-button-color: var(--fc-button-color-dark, rgb(251, 251, 254));
     --fc-button-border: var(--fc-button-border-dark, transparent);
-    --fc-button-background-hover: var(--fc-button-background-hover-dark, #52525E);
+    --fc-button-background-hover: var(--fc-button-background-hover-dark, #52525e);
     --fc-button-color-hover: var(--fc-button-color-hover-dark, rgb(251, 251, 254));
     --fc-button-border-hover: var(--fc-button-border-hover-dark, transparent);
-    --fc-button-background-active: var(--fc-button-background-active-dark, #5B5B66);
+    --fc-button-background-active: var(--fc-button-background-active-dark, #5b5b66);
     --fc-button-color-active: var(--fc-button-color-active-dark, rgb(251, 251, 254));
     --fc-button-border-active: var(--fc-button-border-active-dark, transparent);
-    --fc-primary-button-background: var(--fc-primary-button-background-dark, rgb(0,221,255));
-    --fc-primary-button-color: var(--fc-primary-button-color-dark, rgb(43,42,51));
+    --fc-primary-button-background: var(--fc-primary-button-background-dark, rgb(0, 221, 255));
+    --fc-primary-button-color: var(--fc-primary-button-color-dark, rgb(43, 42, 51));
     --fc-primary-button-border: var(--fc-primary-button-border-dark, transparent);
-    --fc-primary-button-background-hover: var(--fc-primary-button-background-hover-dark, rgb(128,235,255));
-    --fc-primary-button-color-hover: var(--fc-primary-button-color-hover-dark, rgb(43,42,51));
+    --fc-primary-button-background-hover: var(--fc-primary-button-background-hover-dark, rgb(128, 235, 255));
+    --fc-primary-button-color-hover: var(--fc-primary-button-color-hover-dark, rgb(43, 42, 51));
     --fc-primary-button-border-hover: var(--fc-primary-button-border-hover-dark, transparent);
-    --fc-primary-button-background-active: var(--fc-primary-button-background-active-dark, rgb(170,242,255));
-    --fc-primary-button-color-active: var(--fc-primary-button-color-active-dark, rgb(43,42,51));
+    --fc-primary-button-background-active: var(--fc-primary-button-background-active-dark, rgb(170, 242, 255));
+    --fc-primary-button-color-active: var(--fc-primary-button-color-active-dark, rgb(43, 42, 51));
     --fc-primary-button-border-active: var(--fc-primary-button-border-active-dark, transparent);
     --fc-step-color: var(--fc-step-color-dark, color-mix(in srgb, currentColor 50%, transparent));
-    --fc-current-step-color: var(--fc-current-step-color-dark, rgb(0,221,255));
-    --fc-link-color: var(--fc-link-color-dark, #00DDFF);
-    --fc-link-color-hover: var(--fc-link-color-hover-dark, #80EBFF);
-    --fc-link-color-active: var(--fc-link-color-active-dark, #AAF2FF);
-    --fc-icon-success-color: var(--fc-icon-success-color-dark, #54FFBD);
+    --fc-current-step-color: var(--fc-current-step-color-dark, rgb(0, 221, 255));
+    --fc-link-color: var(--fc-link-color-dark, #00ddff);
+    --fc-link-color-hover: var(--fc-link-color-hover-dark, #80ebff);
+    --fc-link-color-active: var(--fc-link-color-active-dark, #aaf2ff);
+    --fc-icon-success-color: var(--fc-icon-success-color-dark, #54ffbd);
     --fc-dismiss-button-background: var(--fc-dismiss-button-background-dark, rgb(66, 65, 77));
     --fc-dismiss-button-background-hover: var(--fc-dismiss-button-background-hover-dark, color-mix(in srgb, currentColor 14%, rgb(66, 65, 77)));
     --fc-dismiss-button-background-active: var(--fc-dismiss-button-background-active-dark, color-mix(in srgb, currentColor 14%, rgb(66, 65, 77)));
@@ -97,73 +97,73 @@
 }
 :root[lwt-popup=light] #feature-callout:not(.simulateContent) {
   color-scheme: light;
-  --fc-background: var(--fc-background-light, #FFF);
+  --fc-background: var(--fc-background-light, #fff);
   --fc-color: var(--fc-color-light, rgb(21, 20, 26));
-  --fc-border: var(--fc-border-light, #CFCFD8);
+  --fc-border: var(--fc-border-light, #cfcfd8);
   --fc-zap-border: var(--fc-zap-border-light, var(--fc-border));
   --fc-zap-border-background: var(--fc-zap-border-background-light, var(--fc-background));
   --fc-accent-color: var(--fc-accent-color-light, rgb(0, 97, 224));
-  --fc-button-background: var(--fc-button-background-light, #F0F0F4);
+  --fc-button-background: var(--fc-button-background-light, #f0f0f4);
   --fc-button-color: var(--fc-button-color-light, rgb(21, 20, 26));
   --fc-button-border: var(--fc-button-border-light, transparent);
-  --fc-button-background-hover: var(--fc-button-background-hover-light, #E0E0E6);
+  --fc-button-background-hover: var(--fc-button-background-hover-light, #e0e0e6);
   --fc-button-color-hover: var(--fc-button-color-hover-light, rgb(21, 20, 26));
   --fc-button-border-hover: var(--fc-button-border-hover-light, transparent);
-  --fc-button-background-active: var(--fc-button-background-active-light, #CFCFD8);
+  --fc-button-background-active: var(--fc-button-background-active-light, #cfcfd8);
   --fc-button-color-active: var(--fc-button-color-active-light, rgb(21, 20, 26));
   --fc-button-border-active: var(--fc-button-border-active-light, transparent);
-  --fc-primary-button-background: var(--fc-primary-button-background-light, #0061E0);
-  --fc-primary-button-color: var(--fc-primary-button-color-light, rgb(251,251,254));
+  --fc-primary-button-background: var(--fc-primary-button-background-light, #0061e0);
+  --fc-primary-button-color: var(--fc-primary-button-color-light, rgb(251, 251, 254));
   --fc-primary-button-border: var(--fc-primary-button-border-light, transparent);
-  --fc-primary-button-background-hover: var(--fc-primary-button-background-hover-light, #0250BB);
-  --fc-primary-button-color-hover: var(--fc-primary-button-color-hover-light, rgb(251,251,254));
+  --fc-primary-button-background-hover: var(--fc-primary-button-background-hover-light, #0250bb);
+  --fc-primary-button-color-hover: var(--fc-primary-button-color-hover-light, rgb(251, 251, 254));
   --fc-primary-button-border-hover: var(--fc-primary-button-border-hover-light, transparent);
-  --fc-primary-button-background-active: var(--fc-primary-button-background-active-light, #053E94);
-  --fc-primary-button-color-active: var(--fc-primary-button-color-active-light, rgb(251,251,254));
+  --fc-primary-button-background-active: var(--fc-primary-button-background-active-light, #053e94);
+  --fc-primary-button-color-active: var(--fc-primary-button-color-active-light, rgb(251, 251, 254));
   --fc-primary-button-border-active: var(--fc-primary-button-border-active-light, transparent);
   --fc-step-color: var(--fc-step-color-light, color-mix(in srgb, currentColor 50%, transparent));
-  --fc-current-step-color: var(--fc-current-step-color-light, #0061E0);
-  --fc-link-color: var(--fc-link-color-light, #0061E0);
-  --fc-link-color-hover: var(--fc-link-color-hover-light, #0250BB);
-  --fc-link-color-active: var(--fc-link-color-active-light, #053E94);
-  --fc-icon-success-color: var(--fc-icon-success-color-light, #2AC3A2);
-  --fc-dismiss-button-background: var(--fc-dismiss-button-background-light, #FFF);
-  --fc-dismiss-button-background-hover: var(--fc-dismiss-button-background-hover-light, color-mix(in srgb, currentColor 14%, #FFF));
-  --fc-dismiss-button-background-active: var(--fc-dismiss-button-background-active-light, color-mix(in srgb, currentColor 14%, #FFF));
+  --fc-current-step-color: var(--fc-current-step-color-light, #0061e0);
+  --fc-link-color: var(--fc-link-color-light, #0061e0);
+  --fc-link-color-hover: var(--fc-link-color-hover-light, #0250bb);
+  --fc-link-color-active: var(--fc-link-color-active-light, #053e94);
+  --fc-icon-success-color: var(--fc-icon-success-color-light, #2ac3a2);
+  --fc-dismiss-button-background: var(--fc-dismiss-button-background-light, #fff);
+  --fc-dismiss-button-background-hover: var(--fc-dismiss-button-background-hover-light, color-mix(in srgb, currentColor 14%, #fff));
+  --fc-dismiss-button-background-active: var(--fc-dismiss-button-background-active-light, color-mix(in srgb, currentColor 14%, #fff));
 }
 
 :root[lwt-popup=dark] #feature-callout:not(.simulateContent) {
   color-scheme: dark;
   --fc-background: var(--fc-background-dark, rgb(43, 42, 51));
   --fc-color: var(--fc-color-dark, rgb(251, 251, 254));
-  --fc-border: var(--fc-border-dark, #3A3944);
+  --fc-border: var(--fc-border-dark, #3a3944);
   --fc-zap-border: var(--fc-zap-border-dark, var(--fc-border));
   --fc-zap-border-background: var(--fc-zap-border-background-dark, var(--fc-background));
   --fc-accent-color: var(--fc-accent-color-dark, rgb(0, 221, 255));
-  --fc-button-background: var(--fc-button-background-dark, #2B2A33);
+  --fc-button-background: var(--fc-button-background-dark, #2b2a33);
   --fc-button-color: var(--fc-button-color-dark, rgb(251, 251, 254));
   --fc-button-border: var(--fc-button-border-dark, transparent);
-  --fc-button-background-hover: var(--fc-button-background-hover-dark, #52525E);
+  --fc-button-background-hover: var(--fc-button-background-hover-dark, #52525e);
   --fc-button-color-hover: var(--fc-button-color-hover-dark, rgb(251, 251, 254));
   --fc-button-border-hover: var(--fc-button-border-hover-dark, transparent);
-  --fc-button-background-active: var(--fc-button-background-active-dark, #5B5B66);
+  --fc-button-background-active: var(--fc-button-background-active-dark, #5b5b66);
   --fc-button-color-active: var(--fc-button-color-active-dark, rgb(251, 251, 254));
   --fc-button-border-active: var(--fc-button-border-active-dark, transparent);
-  --fc-primary-button-background: var(--fc-primary-button-background-dark, rgb(0,221,255));
-  --fc-primary-button-color: var(--fc-primary-button-color-dark, rgb(43,42,51));
+  --fc-primary-button-background: var(--fc-primary-button-background-dark, rgb(0, 221, 255));
+  --fc-primary-button-color: var(--fc-primary-button-color-dark, rgb(43, 42, 51));
   --fc-primary-button-border: var(--fc-primary-button-border-dark, transparent);
-  --fc-primary-button-background-hover: var(--fc-primary-button-background-hover-dark, rgb(128,235,255));
-  --fc-primary-button-color-hover: var(--fc-primary-button-color-hover-dark, rgb(43,42,51));
+  --fc-primary-button-background-hover: var(--fc-primary-button-background-hover-dark, rgb(128, 235, 255));
+  --fc-primary-button-color-hover: var(--fc-primary-button-color-hover-dark, rgb(43, 42, 51));
   --fc-primary-button-border-hover: var(--fc-primary-button-border-hover-dark, transparent);
-  --fc-primary-button-background-active: var(--fc-primary-button-background-active-dark, rgb(170,242,255));
-  --fc-primary-button-color-active: var(--fc-primary-button-color-active-dark, rgb(43,42,51));
+  --fc-primary-button-background-active: var(--fc-primary-button-background-active-dark, rgb(170, 242, 255));
+  --fc-primary-button-color-active: var(--fc-primary-button-color-active-dark, rgb(43, 42, 51));
   --fc-primary-button-border-active: var(--fc-primary-button-border-active-dark, transparent);
   --fc-step-color: var(--fc-step-color-dark, color-mix(in srgb, currentColor 50%, transparent));
-  --fc-current-step-color: var(--fc-current-step-color-dark, rgb(0,221,255));
-  --fc-link-color: var(--fc-link-color-dark, #00DDFF);
-  --fc-link-color-hover: var(--fc-link-color-hover-dark, #80EBFF);
-  --fc-link-color-active: var(--fc-link-color-active-dark, #AAF2FF);
-  --fc-icon-success-color: var(--fc-icon-success-color-dark, #54FFBD);
+  --fc-current-step-color: var(--fc-current-step-color-dark, rgb(0, 221, 255));
+  --fc-link-color: var(--fc-link-color-dark, #00ddff);
+  --fc-link-color-hover: var(--fc-link-color-hover-dark, #80ebff);
+  --fc-link-color-active: var(--fc-link-color-active-dark, #aaf2ff);
+  --fc-icon-success-color: var(--fc-icon-success-color-dark, #54ffbd);
   --fc-dismiss-button-background: var(--fc-dismiss-button-background-dark, rgb(66, 65, 77));
   --fc-dismiss-button-background-hover: var(--fc-dismiss-button-background-hover-dark, color-mix(in srgb, currentColor 14%, rgb(66, 65, 77)));
   --fc-dismiss-button-background-active: var(--fc-dismiss-button-background-active-dark, color-mix(in srgb, currentColor 14%, rgb(66, 65, 77)));
@@ -211,73 +211,73 @@
 }
 @media (-moz-content-prefers-color-scheme: light) {
   #feature-callout.simulateContent {
-    --fc-background: var(--fc-background-light, #FFF);
+    --fc-background: var(--fc-background-light, #fff);
     --fc-color: var(--fc-color-light, rgb(21, 20, 26));
-    --fc-border: var(--fc-border-light, #CFCFD8);
+    --fc-border: var(--fc-border-light, #cfcfd8);
     --fc-zap-border: var(--fc-zap-border-light, var(--fc-border));
     --fc-zap-border-background: var(--fc-zap-border-background-light, var(--fc-background));
     --fc-accent-color: var(--fc-accent-color-light, rgb(0, 97, 224));
-    --fc-button-background: var(--fc-button-background-light, #F0F0F4);
+    --fc-button-background: var(--fc-button-background-light, #f0f0f4);
     --fc-button-color: var(--fc-button-color-light, rgb(21, 20, 26));
     --fc-button-border: var(--fc-button-border-light, transparent);
-    --fc-button-background-hover: var(--fc-button-background-hover-light, #E0E0E6);
+    --fc-button-background-hover: var(--fc-button-background-hover-light, #e0e0e6);
     --fc-button-color-hover: var(--fc-button-color-hover-light, rgb(21, 20, 26));
     --fc-button-border-hover: var(--fc-button-border-hover-light, transparent);
-    --fc-button-background-active: var(--fc-button-background-active-light, #CFCFD8);
+    --fc-button-background-active: var(--fc-button-background-active-light, #cfcfd8);
     --fc-button-color-active: var(--fc-button-color-active-light, rgb(21, 20, 26));
     --fc-button-border-active: var(--fc-button-border-active-light, transparent);
-    --fc-primary-button-background: var(--fc-primary-button-background-light, #0061E0);
-    --fc-primary-button-color: var(--fc-primary-button-color-light, rgb(251,251,254));
+    --fc-primary-button-background: var(--fc-primary-button-background-light, #0061e0);
+    --fc-primary-button-color: var(--fc-primary-button-color-light, rgb(251, 251, 254));
     --fc-primary-button-border: var(--fc-primary-button-border-light, transparent);
-    --fc-primary-button-background-hover: var(--fc-primary-button-background-hover-light, #0250BB);
-    --fc-primary-button-color-hover: var(--fc-primary-button-color-hover-light, rgb(251,251,254));
+    --fc-primary-button-background-hover: var(--fc-primary-button-background-hover-light, #0250bb);
+    --fc-primary-button-color-hover: var(--fc-primary-button-color-hover-light, rgb(251, 251, 254));
     --fc-primary-button-border-hover: var(--fc-primary-button-border-hover-light, transparent);
-    --fc-primary-button-background-active: var(--fc-primary-button-background-active-light, #053E94);
-    --fc-primary-button-color-active: var(--fc-primary-button-color-active-light, rgb(251,251,254));
+    --fc-primary-button-background-active: var(--fc-primary-button-background-active-light, #053e94);
+    --fc-primary-button-color-active: var(--fc-primary-button-color-active-light, rgb(251, 251, 254));
     --fc-primary-button-border-active: var(--fc-primary-button-border-active-light, transparent);
     --fc-step-color: var(--fc-step-color-light, color-mix(in srgb, currentColor 50%, transparent));
-    --fc-current-step-color: var(--fc-current-step-color-light, #0061E0);
-    --fc-link-color: var(--fc-link-color-light, #0061E0);
-    --fc-link-color-hover: var(--fc-link-color-hover-light, #0250BB);
-    --fc-link-color-active: var(--fc-link-color-active-light, #053E94);
-    --fc-icon-success-color: var(--fc-icon-success-color-light, #2AC3A2);
-    --fc-dismiss-button-background: var(--fc-dismiss-button-background-light, #FFF);
-    --fc-dismiss-button-background-hover: var(--fc-dismiss-button-background-hover-light, color-mix(in srgb, currentColor 14%, #FFF));
-    --fc-dismiss-button-background-active: var(--fc-dismiss-button-background-active-light, color-mix(in srgb, currentColor 14%, #FFF));
+    --fc-current-step-color: var(--fc-current-step-color-light, #0061e0);
+    --fc-link-color: var(--fc-link-color-light, #0061e0);
+    --fc-link-color-hover: var(--fc-link-color-hover-light, #0250bb);
+    --fc-link-color-active: var(--fc-link-color-active-light, #053e94);
+    --fc-icon-success-color: var(--fc-icon-success-color-light, #2ac3a2);
+    --fc-dismiss-button-background: var(--fc-dismiss-button-background-light, #fff);
+    --fc-dismiss-button-background-hover: var(--fc-dismiss-button-background-hover-light, color-mix(in srgb, currentColor 14%, #fff));
+    --fc-dismiss-button-background-active: var(--fc-dismiss-button-background-active-light, color-mix(in srgb, currentColor 14%, #fff));
   }
 }
 @media (-moz-content-prefers-color-scheme: dark) {
   #feature-callout.simulateContent {
     --fc-background: var(--fc-background-dark, rgb(43, 42, 51));
     --fc-color: var(--fc-color-dark, rgb(251, 251, 254));
-    --fc-border: var(--fc-border-dark, #3A3944);
+    --fc-border: var(--fc-border-dark, #3a3944);
     --fc-zap-border: var(--fc-zap-border-dark, var(--fc-border));
     --fc-zap-border-background: var(--fc-zap-border-background-dark, var(--fc-background));
     --fc-accent-color: var(--fc-accent-color-dark, rgb(0, 221, 255));
-    --fc-button-background: var(--fc-button-background-dark, #2B2A33);
+    --fc-button-background: var(--fc-button-background-dark, #2b2a33);
     --fc-button-color: var(--fc-button-color-dark, rgb(251, 251, 254));
     --fc-button-border: var(--fc-button-border-dark, transparent);
-    --fc-button-background-hover: var(--fc-button-background-hover-dark, #52525E);
+    --fc-button-background-hover: var(--fc-button-background-hover-dark, #52525e);
     --fc-button-color-hover: var(--fc-button-color-hover-dark, rgb(251, 251, 254));
     --fc-button-border-hover: var(--fc-button-border-hover-dark, transparent);
-    --fc-button-background-active: var(--fc-button-background-active-dark, #5B5B66);
+    --fc-button-background-active: var(--fc-button-background-active-dark, #5b5b66);
     --fc-button-color-active: var(--fc-button-color-active-dark, rgb(251, 251, 254));
     --fc-button-border-active: var(--fc-button-border-active-dark, transparent);
-    --fc-primary-button-background: var(--fc-primary-button-background-dark, rgb(0,221,255));
-    --fc-primary-button-color: var(--fc-primary-button-color-dark, rgb(43,42,51));
+    --fc-primary-button-background: var(--fc-primary-button-background-dark, rgb(0, 221, 255));
+    --fc-primary-button-color: var(--fc-primary-button-color-dark, rgb(43, 42, 51));
     --fc-primary-button-border: var(--fc-primary-button-border-dark, transparent);
-    --fc-primary-button-background-hover: var(--fc-primary-button-background-hover-dark, rgb(128,235,255));
-    --fc-primary-button-color-hover: var(--fc-primary-button-color-hover-dark, rgb(43,42,51));
+    --fc-primary-button-background-hover: var(--fc-primary-button-background-hover-dark, rgb(128, 235, 255));
+    --fc-primary-button-color-hover: var(--fc-primary-button-color-hover-dark, rgb(43, 42, 51));
     --fc-primary-button-border-hover: var(--fc-primary-button-border-hover-dark, transparent);
-    --fc-primary-button-background-active: var(--fc-primary-button-background-active-dark, rgb(170,242,255));
-    --fc-primary-button-color-active: var(--fc-primary-button-color-active-dark, rgb(43,42,51));
+    --fc-primary-button-background-active: var(--fc-primary-button-background-active-dark, rgb(170, 242, 255));
+    --fc-primary-button-color-active: var(--fc-primary-button-color-active-dark, rgb(43, 42, 51));
     --fc-primary-button-border-active: var(--fc-primary-button-border-active-dark, transparent);
     --fc-step-color: var(--fc-step-color-dark, color-mix(in srgb, currentColor 50%, transparent));
-    --fc-current-step-color: var(--fc-current-step-color-dark, rgb(0,221,255));
-    --fc-link-color: var(--fc-link-color-dark, #00DDFF);
-    --fc-link-color-hover: var(--fc-link-color-hover-dark, #80EBFF);
-    --fc-link-color-active: var(--fc-link-color-active-dark, #AAF2FF);
-    --fc-icon-success-color: var(--fc-icon-success-color-dark, #54FFBD);
+    --fc-current-step-color: var(--fc-current-step-color-dark, rgb(0, 221, 255));
+    --fc-link-color: var(--fc-link-color-dark, #00ddff);
+    --fc-link-color-hover: var(--fc-link-color-hover-dark, #80ebff);
+    --fc-link-color-active: var(--fc-link-color-active-dark, #aaf2ff);
+    --fc-icon-success-color: var(--fc-icon-success-color-dark, #54ffbd);
     --fc-dismiss-button-background: var(--fc-dismiss-button-background-dark, rgb(66, 65, 77));
     --fc-dismiss-button-background-hover: var(--fc-dismiss-button-background-hover-dark, color-mix(in srgb, currentColor 14%, rgb(66, 65, 77)));
     --fc-dismiss-button-background-active: var(--fc-dismiss-button-background-active-dark, color-mix(in srgb, currentColor 14%, rgb(66, 65, 77)));
@@ -287,34 +287,34 @@
   color-scheme: dark;
   --fc-background: var(--fc-background-dark, rgb(43, 42, 51));
   --fc-color: var(--fc-color-dark, rgb(251, 251, 254));
-  --fc-border: var(--fc-border-dark, #3A3944);
+  --fc-border: var(--fc-border-dark, #3a3944);
   --fc-zap-border: var(--fc-zap-border-dark, var(--fc-border));
   --fc-zap-border-background: var(--fc-zap-border-background-dark, var(--fc-background));
   --fc-accent-color: var(--fc-accent-color-dark, rgb(0, 221, 255));
-  --fc-button-background: var(--fc-button-background-dark, #2B2A33);
+  --fc-button-background: var(--fc-button-background-dark, #2b2a33);
   --fc-button-color: var(--fc-button-color-dark, rgb(251, 251, 254));
   --fc-button-border: var(--fc-button-border-dark, transparent);
-  --fc-button-background-hover: var(--fc-button-background-hover-dark, #52525E);
+  --fc-button-background-hover: var(--fc-button-background-hover-dark, #52525e);
   --fc-button-color-hover: var(--fc-button-color-hover-dark, rgb(251, 251, 254));
   --fc-button-border-hover: var(--fc-button-border-hover-dark, transparent);
-  --fc-button-background-active: var(--fc-button-background-active-dark, #5B5B66);
+  --fc-button-background-active: var(--fc-button-background-active-dark, #5b5b66);
   --fc-button-color-active: var(--fc-button-color-active-dark, rgb(251, 251, 254));
   --fc-button-border-active: var(--fc-button-border-active-dark, transparent);
-  --fc-primary-button-background: var(--fc-primary-button-background-dark, rgb(0,221,255));
-  --fc-primary-button-color: var(--fc-primary-button-color-dark, rgb(43,42,51));
+  --fc-primary-button-background: var(--fc-primary-button-background-dark, rgb(0, 221, 255));
+  --fc-primary-button-color: var(--fc-primary-button-color-dark, rgb(43, 42, 51));
   --fc-primary-button-border: var(--fc-primary-button-border-dark, transparent);
-  --fc-primary-button-background-hover: var(--fc-primary-button-background-hover-dark, rgb(128,235,255));
-  --fc-primary-button-color-hover: var(--fc-primary-button-color-hover-dark, rgb(43,42,51));
+  --fc-primary-button-background-hover: var(--fc-primary-button-background-hover-dark, rgb(128, 235, 255));
+  --fc-primary-button-color-hover: var(--fc-primary-button-color-hover-dark, rgb(43, 42, 51));
   --fc-primary-button-border-hover: var(--fc-primary-button-border-hover-dark, transparent);
-  --fc-primary-button-background-active: var(--fc-primary-button-background-active-dark, rgb(170,242,255));
-  --fc-primary-button-color-active: var(--fc-primary-button-color-active-dark, rgb(43,42,51));
+  --fc-primary-button-background-active: var(--fc-primary-button-background-active-dark, rgb(170, 242, 255));
+  --fc-primary-button-color-active: var(--fc-primary-button-color-active-dark, rgb(43, 42, 51));
   --fc-primary-button-border-active: var(--fc-primary-button-border-active-dark, transparent);
   --fc-step-color: var(--fc-step-color-dark, color-mix(in srgb, currentColor 50%, transparent));
-  --fc-current-step-color: var(--fc-current-step-color-dark, rgb(0,221,255));
-  --fc-link-color: var(--fc-link-color-dark, #00DDFF);
-  --fc-link-color-hover: var(--fc-link-color-hover-dark, #80EBFF);
-  --fc-link-color-active: var(--fc-link-color-active-dark, #AAF2FF);
-  --fc-icon-success-color: var(--fc-icon-success-color-dark, #54FFBD);
+  --fc-current-step-color: var(--fc-current-step-color-dark, rgb(0, 221, 255));
+  --fc-link-color: var(--fc-link-color-dark, #00ddff);
+  --fc-link-color-hover: var(--fc-link-color-hover-dark, #80ebff);
+  --fc-link-color-active: var(--fc-link-color-active-dark, #aaf2ff);
+  --fc-icon-success-color: var(--fc-icon-success-color-dark, #54ffbd);
   --fc-dismiss-button-background: var(--fc-dismiss-button-background-dark, rgb(66, 65, 77));
   --fc-dismiss-button-background-hover: var(--fc-dismiss-button-background-hover-dark, color-mix(in srgb, currentColor 14%, rgb(66, 65, 77)));
   --fc-dismiss-button-background-active: var(--fc-dismiss-button-background-active-dark, color-mix(in srgb, currentColor 14%, rgb(66, 65, 77)));
@@ -399,7 +399,7 @@ div#feature-callout.hidden {
     inset: 7px;
     border-radius: 60px;
     filter: blur(30px);
-    box-shadow: -12px -12px 40px 0 light-dark(#E7D9FF, rgba(99, 47, 200, 0.4)), 10px 10px 40px 0 light-dark(#FFD3B7, rgba(255, 138, 87, 0.4));
+    box-shadow: -12px -12px 40px 0 light-dark(#e7d9ff, rgba(99, 47, 200, 0.4)), 10px 10px 40px 0 light-dark(#ffd3b7, rgba(255, 138, 87, 0.4));
   }
 }
 #feature-callout .onboardingContainer,
@@ -979,7 +979,8 @@ div#feature-callout.hidden {
   order: 1;
   margin-inline-start: 8px;
 }
-#feature-callout .screen[pos=callout] .action-checklist .action-checklist-items button .action-arrow, #feature-callout .screen[pos=callout] .action-checklist .action-checklist-items button .check-filled {
+#feature-callout .screen[pos=callout] .action-checklist .action-checklist-items button .action-arrow,
+#feature-callout .screen[pos=callout] .action-checklist .action-checklist-items button .check-filled {
   border: none;
   width: 1em;
   height: 1em;
@@ -1234,7 +1235,7 @@ panel#feature-callout[arrow-position=inline-start-bottom] {
   filter: var(--smart-window-callout-drop-shadow);
 }
 :root[ai-window] #feature-callout:has(.screen[class*=SMARTWINDOW_]) .shadow-arrow {
-  outline-color: #F90;
+  outline-color: #f90;
 }
 :root[ai-window] #feature-callout .screen[pos=callout] .main-content {
   border-radius: var(--border-radius-medium);
@@ -1249,8 +1250,8 @@ panel#feature-callout[arrow-position=inline-start-bottom] {
   inset: 0;
   padding: 1px;
   border-radius: inherit;
-  background: linear-gradient(116.61deg, #321BFD -17.87%, #CF30E2 52.93%, #F90 89.02%, #F5C451 109.44%);
-  mask: linear-gradient(#FFF, #FFF) content-box, linear-gradient(#FFF, #FFF);
+  background: linear-gradient(116.61deg, #321bfd -17.87%, #cf30e2 52.93%, #f90 89.02%, #f5c451 109.44%);
+  mask: linear-gradient(#fff, #fff) content-box, linear-gradient(#fff, #fff);
   mask-composite: exclude;
   pointer-events: none;
 }
@@ -1436,7 +1437,8 @@ html {
 .onboardingContainer:has(.embedded-backup-restore-container) .screen[pos=split][fullscreen] .section-main .main-content .welcome-text {
   margin-block: 15px 22px;
 }
-.onboardingContainer:has(.embedded-backup-restore-container) .screen[pos=split][fullscreen] .section-main .main-content .welcome-text h1, .onboardingContainer:has(.embedded-backup-restore-container) .screen[pos=split][fullscreen] .section-main .main-content .welcome-text h2 {
+.onboardingContainer:has(.embedded-backup-restore-container) .screen[pos=split][fullscreen] .section-main .main-content .welcome-text h1,
+.onboardingContainer:has(.embedded-backup-restore-container) .screen[pos=split][fullscreen] .section-main .main-content .welcome-text h2 {
   max-width: 300px;
 }
 .onboardingContainer:has(.embedded-backup-restore-container) .screen[pos=center-large][fullscreen] .embedded-backup-restore-container {
@@ -1458,7 +1460,7 @@ html {
     light-dark(rgba(144, 89, 255, 20%), rgba(144, 89, 255, 30%)) 0%,
     light-dark(rgba(2, 144, 238, 20%), rgba(2, 144, 238, 30%)) 100%
   );
-  --mr-smart-window-background-gradient: radial-gradient(190% 105% at 50% 90%, light-dark(#FDF3F2, #4E243F) 0%, light-dark(#ECE4FB, #311764) 100%);
+  --mr-smart-window-background-gradient: radial-gradient(190% 105% at 50% 90%, light-dark(#fdf3f2, #4e243f) 0%, light-dark(#ece4fb, #311764) 100%);
   --mr-screen-background-color: light-dark(var(--color-gray-0), var(--color-gray-70));
   --single-select-border-color: var(--color-gray-60);
   --single-select-hover-color: light-dark(var(--color-violet-desaturated-10, var(--color-gray-20)), var(--color-violet-desaturated-70, var(--color-gray-70)));
@@ -1499,10 +1501,19 @@ html {
   --screen-1-yellow-circle-background-color: var(--color-purple-60);
   --screen-2-yellow-circle-background-color: var(--color-pink-50);
   --message-bar-icon-color: light-dark(var(--color-blue-60), var(--color-blue-20));
-  --multi-select-card-background-color: light-dark(color-mix(in srgb, var(--color-white) 30%, transparent), color-mix(in srgb, var(--color-violet-80) 80%, transparent));
+  --multi-select-card-background-color: light-dark(
+    color-mix(in srgb, var(--color-white) 30%, transparent),
+    color-mix(in srgb, var(--color-violet-80) 80%, transparent)
+  );
   --multi-select-card-border-color: var(--card-border-color);
-  --multi-select-notice-background-color: light-dark(color-mix(in srgb, var(--color-violet-0) 90%, transparent), color-mix(in srgb, var(--onboarding-dark-backdrop-color) 80%, transparent));
-  --multi-select-notice-border-color: light-dark(color-mix(in srgb, var(--color-violet-70) 15%, transparent), color-mix(in srgb, var(--color-violet-30) 10%, transparent));
+  --multi-select-notice-background-color: light-dark(
+    color-mix(in srgb, var(--color-violet-0) 90%, transparent),
+    color-mix(in srgb, var(--onboarding-dark-backdrop-color) 80%, transparent)
+  );
+  --multi-select-notice-border-color: light-dark(
+    color-mix(in srgb, var(--color-violet-70) 15%, transparent),
+    color-mix(in srgb, var(--color-violet-30) 10%, transparent)
+  );
   --multi-select-notice-icon-color: light-dark(var(--color-violet-70), var(--color-violet-30));
   --single-select-notice-icon-background-color: var(--background-color-information);
   --onboarding-dark-backdrop-color: #210340;
@@ -1963,9 +1974,9 @@ html {
   .onboardingContainer .screen.light-text {
     --button-text-color-primary: #252428;
     --button-text-color-primary-hover: #252428;
-    --button-background-color-primary: #D4C1FF;
-    --button-background-color-primary-hover: #B89CFF;
-    --button-background-color-primary-active: #9871FF;
+    --button-background-color-primary: #d4c1ff;
+    --button-background-color-primary-hover: #b89cff;
+    --button-background-color-primary-active: #9871ff;
     --button-text-color: var(--text-color);
   }
 }
@@ -1976,11 +1987,11 @@ html {
 }
 @media not (forced-colors) {
   .onboardingContainer .screen.dark-text {
-    --button-text-color-primary: #FFF;
-    --button-text-color-primary-hover: #FFF;
-    --button-background-color-primary: #764EDD;
-    --button-background-color-primary-hover: #5939A8;
-    --button-background-color-primary-active: #3E2976;
+    --button-text-color-primary: #fff;
+    --button-text-color-primary-hover: #fff;
+    --button-background-color-primary: #764edd;
+    --button-background-color-primary-hover: #5939a8;
+    --button-background-color-primary-active: #3e2976;
     --button-border-color-primary: transparent;
     --button-border-color-primary-hover: transparent;
     --button-text-color: var(--text-color);
@@ -2002,7 +2013,7 @@ html {
 }
 @media (not (prefers-contrast)) and (-moz-pref("browser.nova.enabled")) {
   .onboardingContainer .screen[pos=center].zap-border .main-content {
-    background: linear-gradient(96deg, #B89CFF 20.68%, #FF9565 79.34%) border-box border-area, image(var(--background-color-box)) padding-box;
+    background: linear-gradient(96deg, #b89cff 20.68%, #ff9565 79.34%) border-box border-area, image(var(--background-color-box)) padding-box;
     border: 1px solid transparent;
   }
   .onboardingContainer .screen[pos=center].zap-shadow .section-main::before {
@@ -2011,7 +2022,7 @@ html {
     z-index: -1;
     inset: 7px;
     border-radius: 60px;
-    box-shadow: -12px -12px 70px 0 light-dark(#E7D9FF, rgba(99, 47, 200, 0.8)), 10px 10px 70px 0 light-dark(#FFD3B7, rgba(255, 138, 87, 0.8));
+    box-shadow: -12px -12px 70px 0 light-dark(#e7d9ff, rgba(99, 47, 200, 0.8)), 10px 10px 70px 0 light-dark(#ffd3b7, rgba(255, 138, 87, 0.8));
     transition: var(--transition);
   }
 }
@@ -2030,7 +2041,7 @@ html {
 }
 @media (not (prefers-contrast)) and (-moz-pref("browser.privateWindowRedesign.enabled")) {
   .onboardingContainer .screen[pos=center].PRIVATE_WINDOW_BASICS_SCREEN.zap-border .main-content {
-    background: linear-gradient(95.54deg, #B89CFF 20.68%, #764EDD 79.34%) border-box border-area, image(var(--color-violet-desaturated-70)) padding-box;
+    background: linear-gradient(95.54deg, #b89cff 20.68%, #764edd 79.34%) border-box border-area, image(var(--color-violet-desaturated-70)) padding-box;
     border: 1px solid transparent;
   }
   .onboardingContainer .screen[pos=center].PRIVATE_WINDOW_BASICS_SCREEN.zap-shadow .section-main::before {
@@ -2301,7 +2312,7 @@ html {
   color: white;
 }
 .onboardingContainer .screen:not([pos=split], [pos=center-large], [pos=card-stack]) .secondary-cta.top button:hover {
-  color: #E0E0E6;
+  color: #e0e0e6;
 }
 .onboardingContainer .screen:not([pos=split], [pos=center-large], [pos=card-stack]) .additional-cta.cta-link {
   background: none;
@@ -2422,10 +2433,10 @@ html {
   --card-stack-flare: light-dark(var(--color-gray-10), var(--color-gray-70));
 }
 .onboardingContainer .screen[pos=card-stack][data-theme="nova-smoke@mozilla.org"] {
-  --card-stack-color-1: light-dark(#FFF9F6, #3B3532);
-  --card-stack-color-2: light-dark(#FBF4EE, #2F2926);
-  --card-stack-color-3: light-dark(#E3DBD7, #201B18);
-  --card-stack-flare: light-dark(#E3DBD7, #3B3532);
+  --card-stack-color-1: light-dark(#fff9f6, #3b3532);
+  --card-stack-color-2: light-dark(#fbf4ee, #2f2926);
+  --card-stack-color-3: light-dark(#e3dbd7, #201b18);
+  --card-stack-flare: light-dark(#e3dbd7, #3b3532);
 }
 @media (prefers-reduced-motion: reduce) {
   .onboardingContainer .screen[pos=card-stack] {
@@ -2439,7 +2450,7 @@ html {
 }
 @container card-stack (width <= 640px) {
   .onboardingContainer .screen[pos=card-stack] {
-    --card-stack-flare-x: calc(var(--card-stack-secondary-width) / 3) ;
+    --card-stack-flare-x: calc(var(--card-stack-secondary-width) / 3);
   }
 }
 .onboardingContainer .screen[pos=card-stack] .card-stack-front,
@@ -2836,11 +2847,11 @@ html {
 }
 @media (not (prefers-contrast)) and (-moz-pref("browser.nova.enabled")) {
   .onboardingContainer .screen[pos=split]:where(:not([fullscreen])).zap-border::before {
-    background: linear-gradient(96deg, #B89CFF 20.68%, #FF9565 79.34%) border-box border-area, image(var(--background-color-box)) padding-box;
+    background: linear-gradient(96deg, #b89cff 20.68%, #ff9565 79.34%) border-box border-area, image(var(--background-color-box)) padding-box;
     border: 1px solid transparent;
   }
   .onboardingContainer .screen[pos=split]:where(:not([fullscreen])).zap-shadow::before {
-    box-shadow: -12px -12px 70px 0 light-dark(#E7D9FF, rgba(99, 47, 200, 0.8)), 10px 10px 70px 0 light-dark(#FFD3B7, rgba(255, 138, 87, 0.8));
+    box-shadow: -12px -12px 70px 0 light-dark(#e7d9ff, rgba(99, 47, 200, 0.8)), 10px 10px 70px 0 light-dark(#ffd3b7, rgba(255, 138, 87, 0.8));
     transition: var(--transition);
   }
 }
@@ -2904,7 +2915,7 @@ html {
   text-align: start;
   font-size: 11px;
   line-height: 16.5px;
-  color: light-dark(#5B5B66, #CFCFD8);
+  color: light-dark(#5b5b66, #cfcfd8);
 }
 @media only screen and (width <= 800px) {
   .onboardingContainer .screen[pos=split] .section-main .main-content .legal-paragraph {
@@ -3065,7 +3076,7 @@ html {
   min-height: 1em;
   font-size: 15px;
   line-height: 1.5;
-  color: light-dark(#5B5B66, #CFCFD8);
+  color: light-dark(#5b5b66, #cfcfd8);
 }
 .onboardingContainer .screen[pos=split] .section-main .main-content .welcome-text h1,
 .onboardingContainer .screen[pos=split] .section-main .main-content .primary {
@@ -3146,7 +3157,8 @@ html {
 .onboardingContainer .screen[pos=split] .multi-select-container .checkbox-container {
   display: grid;
 }
-.onboardingContainer .screen[pos=split] .multi-select-container .checkbox-container label, .onboardingContainer .screen[pos=split] .multi-select-container .checkbox-container p {
+.onboardingContainer .screen[pos=split] .multi-select-container .checkbox-container label,
+.onboardingContainer .screen[pos=split] .multi-select-container .checkbox-container p {
   grid-column: 2;
 }
 .onboardingContainer .screen[pos=split] .multi-select-container .checkbox-container p {
@@ -4262,7 +4274,7 @@ html {
   letter-spacing: -0.01em;
 }
 .onboardingContainer .welcome-text.fancy h1 {
-  background-image: linear-gradient(90deg, light-dark(#9059FF, #C688FF), light-dark(#FF4AA2, #FF84C0), light-dark(#FF8C00, #FFBD4F), light-dark(#FF4AA2, #FF84C0), light-dark(#9059FF, #C688FF));
+  background-image: linear-gradient(90deg, light-dark(#9059ff, #c688ff), light-dark(#ff4aa2, #ff84c0), light-dark(#ff8c00, #ffbd4f), light-dark(#ff4aa2, #ff84c0), light-dark(#9059ff, #c688ff));
   background-clip: text;
   background-size: 200%;
 }
@@ -4311,10 +4323,10 @@ html {
   cursor: pointer;
 }
 .onboardingContainer .screen.light-text .welcome-text.fancy h1 {
-  background-image: linear-gradient(90deg, #C688FF, #FF84C0, #FFBD4F, #FF84C0, #C688FF);
+  background-image: linear-gradient(90deg, #c688ff, #ff84c0, #ffbd4f, #ff84c0, #c688ff);
 }
 .onboardingContainer .screen.dark-text .welcome-text.fancy h1 {
-  background-image: linear-gradient(90deg, #9059FF, #FF4AA2, #FF8C00, #FF4AA2, #9059FF);
+  background-image: linear-gradient(90deg, #9059ff, #ff4aa2, #ff8c00, #ff4aa2, #9059ff);
 }
 .onboardingContainer .welcomeZap span {
   position: relative;
@@ -4441,7 +4453,7 @@ html {
 }
 @media (forced-colors: none) and (prefers-contrast: no-preference) {
   .onboardingContainer .carousel-nav moz-segmented-control {
-    --segmented-control-border-color: light-dark(#C7C6CB, #515054);
+    --segmented-control-border-color: light-dark(#c7c6cb, #515054);
   }
 }
 @media (forced-colors) {
@@ -4857,7 +4869,7 @@ html {
 }
 @media not (prefers-contrast) {
   .onboardingContainer .multi-select-container {
-    color: light-dark(#5B5B66, #CFCFD8);
+    color: light-dark(#5b5b66, #cfcfd8);
   }
 }
 .onboardingContainer .multi-select-container #multi-stage-multi-select-label {
@@ -4877,7 +4889,7 @@ html {
 }
 @media not (prefers-contrast) {
   .onboardingContainer .screen[pos=split] .multi-select-container #multi-stage-multi-select-label {
-    color: light-dark(#5B5B66, #CFCFD8);
+    color: light-dark(#5b5b66, #cfcfd8);
   }
 }
 
@@ -4930,7 +4942,7 @@ html {
 }
 @media not (prefers-contrast) {
   .onboardingContainer .multi-select-container.select-card .checkbox-container.multi-select-item p {
-    color: light-dark(#5B5B66, #CFCFD8);
+    color: light-dark(#5b5b66, #cfcfd8);
   }
 }
 @media (forced-colors) {
@@ -5015,7 +5027,7 @@ html {
 }
 @media not (prefers-contrast) {
   .onboardingContainer .multi-select-container.grouped-card .checkbox-container.multi-select-item p {
-    color: light-dark(#5B5B66, #CFCFD8);
+    color: light-dark(#5b5b66, #cfcfd8);
   }
 }
 .onboardingContainer .multi-select-container .multi-select-notice-region:not(:empty) {
@@ -5217,7 +5229,7 @@ html {
 }
 @media (prefers-contrast: no-preference) {
   .onboardingContainer button.content-tiles-header {
-    color: light-dark(#5B5B66, #CFCFD8);
+    color: light-dark(#5b5b66, #cfcfd8);
   }
 }
 @media (prefers-contrast) {
@@ -5290,7 +5302,8 @@ html {
   display: flex;
   flex-direction: column;
 }
-.onboardingContainer #content-tiles-container .content-tile button.tile-header .header-text-container .header-title, .onboardingContainer #content-tiles-container .content-tile button.tile-header .header-text-container .header-subtitle {
+.onboardingContainer #content-tiles-container .content-tile button.tile-header .header-text-container .header-title,
+.onboardingContainer #content-tiles-container .content-tile button.tile-header .header-text-container .header-subtitle {
   font-weight: normal;
   line-height: 1.5;
 }
@@ -5788,12 +5801,12 @@ html {
 .onboardingContainer .purple-C {
   background-image: url("chrome://activity-stream/content/data/content/assets/noodle-C.svg");
   -moz-context-properties: fill;
-  fill: #E7258C;
+  fill: #e7258c;
 }
 .onboardingContainer .orange-L {
   background-image: url("chrome://activity-stream/content/data/content/assets/noodle-solid-L.svg");
   -moz-context-properties: fill;
-  fill: #FFA437;
+  fill: #ffa437;
 }
 .onboardingContainer .screen-1 .section-main {
   z-index: 1;
@@ -5897,7 +5910,7 @@ html {
   height: 394px;
   transform: rotate(260deg) translate(-34%, -35%);
   transition-delay: -0.2s;
-  fill: #952BB9;
+  fill: #952bb9;
 }
 .onboardingContainer .screen-2 .yellow-circle {
   width: 165px;
