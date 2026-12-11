@@ -28,13 +28,16 @@
   }
 
   & .toolbarbutton-icon {
-    width: 16px;
-    height: 16px;
     -moz-context-properties: fill;
     fill: currentColor;
     color: var(--theme-icon-color);
     direction: ltr;
     font-size: 11px;
+
+    .toolbarbutton-icon-image {
+      width: 16px;
+      height: 16px;
+    }
   }
 
   & > .toolbarbutton-icon {
