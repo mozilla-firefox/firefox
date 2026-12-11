@@ -22,7 +22,6 @@ import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.mozilla.geckoview.AllowOrDeny;
@@ -497,10 +496,7 @@ public class TestRunnerActivity extends Activity {
               new ContentBlocking.Settings.Builder()
                   .safeBrowsingProviders(google, googleLegacy, google5)
                   .build())
-          .lowMemoryDetection(false) // Avoid unpredictability in tests
-          .appZygoteProcessEnabled(
-              Objects.equals(
-                  System.getenv("MOZ_ANDROID_CONTENT_SERVICE_ISOLATED_WITH_ZYGOTE"), "1"));
+          .lowMemoryDetection(false); // Avoid unpredictability in tests
 
       sRuntime = GeckoRuntime.create(this, runtimeSettingsBuilder.build());
 

@@ -548,8 +548,12 @@ public final class GeckoRuntime implements Parcelable {
     } else {
       pm.setIsolatedProcessEnabled(settings.getIsolatedProcessEnabled());
     }
-    // TODO(m_kato): We have to check environment variables for Zygote process support.
-    pm.setAppZygoteEnabled(settings.getAppZygoteProcessEnabled());
+    if (env.contains("MOZ_ANDROID_CONTENT_SERVICE_ISOLATED_WITH_ZYGOTE=1")) {
+      Log.i(LOGTAG, "Enabling zygote process mode for content service processes at force");
+      pm.setAppZygoteEnabled(true);
+    } else {
+      pm.setAppZygoteEnabled(settings.getAppZygoteProcessEnabled());
+    }
 
     final int[] fds = startCrashHelper();
 
