@@ -13,7 +13,7 @@
       - test
       - mochitest
   test_platform:
-      - android-em-14-x86_64-lite/opt
+      - android-em-14-x86_64/opt
       - android-em-14-x86_64/debug
       - linux2404-64/debug
       - macosx1015-64-qr/debug

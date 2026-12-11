@@ -487,7 +487,7 @@ android-em-14-x86_64-appservices/opt:
 android-em-14-x86_64-lite/opt:
     build-platform: android-x86_64-lite/opt
     test-sets:
-        - android14-x86_64-tests
+        - android14-x86_64-lite-tests
 
 android-em-14-x86_64-shippable/opt:
     build-platform: android-x86_64-shippable/opt
@@ -498,7 +498,7 @@ android-em-14-x86_64-shippable/opt:
 android-em-14-x86_64-shippable-lite/opt:
     build-platform: android-x86_64-shippable-lite/opt
     test-sets:
-        - android14-x86_64-tests
+        - android14-x86_64-lite-tests
 
 android-em-14-x86_64/debug:
     build-platform: android-x86_64/debug

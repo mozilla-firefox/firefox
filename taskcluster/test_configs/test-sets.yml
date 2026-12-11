@@ -609,6 +609,11 @@ android14-x86_64-tests:
     - web-platform-tests-webrtc
     - xpcshell
 
+# GeckoView Lite has no intentional content differences from the regular build (bug 1709640 comment 21):
+# only the Java API surface, which geckoview-junit covers, is tested on it.
+android14-x86_64-lite-tests:
+    - geckoview-junit
+
 android14-x86_64-appservices-tests:
     - cppunittest
     - gtest
