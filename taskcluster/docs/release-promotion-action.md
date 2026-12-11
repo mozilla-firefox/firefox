@@ -112,7 +112,9 @@ e.g. `promote_firefox`, `push_devedition`, or `ship_firefox`.
 
 We've added `_rc` suffix flavors, to deal with special RC behavior around rolling out updates using a different rate or channel.
 
-We are planning on adding `_partners` suffix flavors, to allow for creating partner repacks off-cycle.
+Use `promote_firefox_partner_repack` and `promote_firefox_partner_attribution`
+to prepare off-cycle partner builds. Use `push_firefox_partner` to publish them
+after the regular push. See {ref}`off-cycle-partner-repacks`.
 
 The various flavors are defined in the {searchfox}`release promotion action <taskcluster/gecko_taskgraph/actions/release_promotion.py>`.
 
