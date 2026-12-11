@@ -119,12 +119,36 @@ fun Fragment.showToolbarWithIconButton(
 /**
  * Run the [block] only if the [Fragment] is attached.
  *
+ * > NOTE: This doesn't make it safe to access Fragment's view inside the [block]. The view might get destroyed while
+ * > the Fragment is attached, for example when navigating forward and the Fragment is kept on the backstack.
+ *
  * @param block A callback to be executed if the container [Fragment] is attached.
  */
 internal inline fun Fragment.runIfFragmentIsAttached(block: () -> Unit) {
     context?.let {
         block()
     }
+}
+
+/**
+ * Run the [block] only if the [Fragment]'s view isn't destroyed, i.e. between [onCreateView] returning and
+ * [onDestroyView].
+ *
+ * Use this to guard asynchronous callbacks that touch the view hierarchy (the view binding, [view],
+ * [viewLifecycleOwner], or a snackbar anchored to a view). These can complete after the view is destroyed, for example
+ * when navigating forward and the Fragment is kept on the backstack.
+ *
+ * NOTE: The [block] is dropped, not deferred, if the view is destroyed. Don't use this for work that must happen
+ * regardless of whether the view exists, such as navigation, updating a store or reporting an error the user still
+ * needs to see. Use [runIfFragmentIsAttached] for those, or persist the result and apply it when the view is recreated.
+ *
+ * NOTE: This doesn't check the lifecycle state. The view still exists while the Fragment is stopped, so this doesn't
+ * make it safe to run fragment transactions or navigate after the state is saved.
+ *
+ * @param block A callback to be executed if the container [Fragment]'s view isn't destroyed.
+ */
+internal inline fun Fragment.runIfFragmentViewIsNotDestroyed(block: () -> Unit) {
+    view?.let { block() }
 }
 
 /** Hides the activity toolbar. Throws if the fragment is not attached to an [AppCompatActivity]. */
