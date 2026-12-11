@@ -1295,3 +1295,30 @@ add_task(async function recoveryKeepsValidLegacyFile() {
     Assert.ok(!(await IOUtils.exists(`${file}.corrupt`)));
   }
 });
+
+add_task(async function requestsAreOrderedWithinAHandle() {
+  const dir = await makeDatabaseDir("request-order");
+  const first = await SQLiteKeyValueService.getOrCreate(dir, "db");
+  const second = await SQLiteKeyValueService.getOrCreate(dir, "db");
+  const requests = [];
+  for (let value = 0; value < 50; value++) {
+    requests.push(first.put("key", value));
+    requests.push(
+      first.get("key").then(actual => {
+        Assert.equal(
+          actual,
+          value,
+          "A read observes the preceding queued write"
+        );
+      })
+    );
+  }
+  await Promise.all(requests);
+  Assert.equal(
+    await second.get("key"),
+    49,
+    "Another handle sees the last queued write"
+  );
+  await first.close();
+  await second.close();
+});
