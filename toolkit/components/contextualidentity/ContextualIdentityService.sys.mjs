@@ -187,6 +187,15 @@ _ContextualIdentityService.prototype = {
 
     try {
       this._store = lazy.ContainersStore.init(bytes, seed, callback);
+      // The teardown blocker may already have run. ContainersStore does not
+      // accept a null callback yet (bug 2103825), so release it right away.
+      if (
+        Services.startup.isInOrBeyondShutdownPhase(
+          Ci.nsIAppStartup.SHUTDOWN_PHASE_APPSHUTDOWNTEARDOWN
+        )
+      ) {
+        this._store.unsetCallback();
+      }
       return;
     } catch (error) {
       if (!bytes) {
