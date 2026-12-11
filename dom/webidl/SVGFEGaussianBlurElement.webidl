@@ -11,21 +11,12 @@
 
 [Exposed=Window]
 interface SVGFEGaussianBlurElement : SVGElement {
-
-  // Edge Mode Values
-  const unsigned short SVG_EDGEMODE_UNKNOWN = 0;
-  const unsigned short SVG_EDGEMODE_DUPLICATE = 1;
-  const unsigned short SVG_EDGEMODE_WRAP = 2;
-  const unsigned short SVG_EDGEMODE_NONE = 3;
-
   [Constant]
   readonly attribute SVGAnimatedString in1;
   [Constant]
   readonly attribute SVGAnimatedNumber stdDeviationX;
   [Constant]
   readonly attribute SVGAnimatedNumber stdDeviationY;
-  [Constant]
-  readonly attribute SVGAnimatedEnumeration edgeMode;
 
   undefined setStdDeviation(float stdDeviationX, float stdDeviationY);
 };

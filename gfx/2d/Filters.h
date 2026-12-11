@@ -236,18 +236,14 @@ enum CompositeInputs {
 };
 
 enum GaussianBlurAtts {
-  ATT_GAUSSIAN_BLUR_STD_DEVIATION = 0,  // Float
-  ATT_GAUSSIAN_BLUR_RENDER_RECT,        // IntRect
-  ATT_GAUSSIAN_BLUR_EDGE_MODE           // EdgeMode
+  ATT_GAUSSIAN_BLUR_STD_DEVIATION = 0  // Float
 };
 
 enum GaussianBlurInputs { IN_GAUSSIAN_BLUR_IN = 0 };
 
 enum DirectionalBlurAtts {
   ATT_DIRECTIONAL_BLUR_STD_DEVIATION = 0,  // Float
-  ATT_DIRECTIONAL_BLUR_DIRECTION,          // BlurDirection
-  ATT_DIRECTIONAL_BLUR_RENDER_RECT,        // IntRect
-  ATT_DIRECTIONAL_BLUR_EDGE_MODE           // EdgeMode
+  ATT_DIRECTIONAL_BLUR_DIRECTION           // BlurDirection
 };
 
 enum BlurDirection { BLUR_DIRECTION_X = 0, BLUR_DIRECTION_Y };

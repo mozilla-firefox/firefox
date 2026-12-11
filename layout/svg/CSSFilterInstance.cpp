@@ -114,7 +114,6 @@ nsresult CSSFilterInstance::SetAttributesForBlur(
       BlurRadiusToFilterSpace(radiusInFrameSpace.ToAppUnits());
   GaussianBlurAttributes atts;
   atts.mStdDeviation = radiusInFilterSpace;
-  atts.mEdgeMode = SVGEdgeMode::None;
   aDescr.Attributes() = AsVariant(atts);
   return NS_OK;
 }

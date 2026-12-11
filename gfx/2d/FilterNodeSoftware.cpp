@@ -3014,13 +3014,12 @@ already_AddRefed<DataSourceSurface> FilterNodeBlurXYSoftware::Render(
       GaussianBlur::CalculateBlurRadius(Point(sigmaXY.width, sigmaXY.height));
 
   if (d.width == 0 && d.height == 0) {
-    return GetInputDataSourceSurface(IN_GAUSSIAN_BLUR_IN, aRect, CAN_HANDLE_A8,
-                                     mEdgeMode, &mRenderRect);
+    return GetInputDataSourceSurface(IN_GAUSSIAN_BLUR_IN, aRect);
   }
 
   IntRect srcRect = InflatedSourceOrDestRect(aRect);
-  RefPtr<DataSourceSurface> input = GetInputDataSourceSurface(
-      IN_GAUSSIAN_BLUR_IN, srcRect, CAN_HANDLE_A8, mEdgeMode, &mRenderRect);
+  RefPtr<DataSourceSurface> input =
+      GetInputDataSourceSurface(IN_GAUSSIAN_BLUR_IN, srcRect);
   if (!input) {
     return nullptr;
   }
@@ -3065,12 +3064,9 @@ IntRect FilterNodeBlurXYSoftware::InflatedSourceOrDestRect(
 }
 
 IntRect FilterNodeBlurXYSoftware::GetOutputRectInRect(const IntRect& aRect) {
-  if (mEdgeMode == EDGE_MODE_NONE) {
-    IntRect srcRequest = InflatedSourceOrDestRect(aRect);
-    IntRect srcOutput = GetInputRectInRect(IN_GAUSSIAN_BLUR_IN, srcRequest);
-    return InflatedSourceOrDestRect(srcOutput).Intersect(aRect);
-  }
-  return mRenderRect.Intersect(aRect);
+  IntRect srcRequest = InflatedSourceOrDestRect(aRect);
+  IntRect srcOutput = GetInputRectInRect(IN_GAUSSIAN_BLUR_IN, srcRequest);
+  return InflatedSourceOrDestRect(srcOutput).Intersect(aRect);
 }
 
 FilterNodeGaussianBlurSoftware::FilterNodeGaussianBlurSoftware()
@@ -3089,20 +3085,6 @@ void FilterNodeGaussianBlurSoftware::SetAttribute(uint32_t aIndex,
     default:
       MOZ_CRASH("GFX: FilterNodeGaussianBlurSoftware::SetAttribute");
   }
-  Invalidate();
-}
-
-void FilterNodeGaussianBlurSoftware::SetAttribute(uint32_t aIndex,
-                                                  const IntRect& aRenderRect) {
-  MOZ_ASSERT(aIndex == ATT_GAUSSIAN_BLUR_RENDER_RECT);
-  mRenderRect = aRenderRect;
-  Invalidate();
-}
-
-void FilterNodeGaussianBlurSoftware::SetAttribute(uint32_t aIndex,
-                                                  uint32_t aEdgeMode) {
-  MOZ_ASSERT(aIndex == ATT_GAUSSIAN_BLUR_EDGE_MODE);
-  mEdgeMode = static_cast<EdgeMode>(aEdgeMode);
   Invalidate();
 }
 
@@ -3125,21 +3107,11 @@ void FilterNodeDirectionalBlurSoftware::SetAttribute(uint32_t aIndex,
   Invalidate();
 }
 
-void FilterNodeDirectionalBlurSoftware::SetAttribute(
-    uint32_t aIndex, const IntRect& aRenderRect) {
-  MOZ_ASSERT(aIndex == ATT_DIRECTIONAL_BLUR_RENDER_RECT);
-  mRenderRect = aRenderRect;
-  Invalidate();
-}
-
 void FilterNodeDirectionalBlurSoftware::SetAttribute(uint32_t aIndex,
-                                                     uint32_t aValue) {
+                                                     uint32_t aBlurDirection) {
   switch (aIndex) {
     case ATT_DIRECTIONAL_BLUR_DIRECTION:
-      mBlurDirection = static_cast<BlurDirection>(aValue);
-      break;
-    case ATT_DIRECTIONAL_BLUR_EDGE_MODE:
-      mEdgeMode = static_cast<EdgeMode>(aValue);
+      mBlurDirection = (BlurDirection)aBlurDirection;
       break;
     default:
       MOZ_CRASH("GFX: FilterNodeDirectionalBlurSoftware::SetAttribute");

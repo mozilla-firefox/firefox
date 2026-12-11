@@ -243,11 +243,9 @@ struct ImageAttributes {
 
 struct GaussianBlurAttributes {
   Size mStdDeviation;
-  SVGEdgeMode mEdgeMode;
 
   bool operator==(const GaussianBlurAttributes& aOther) const {
-    return mStdDeviation == aOther.mStdDeviation &&
-           mEdgeMode == aOther.mEdgeMode;
+    return mStdDeviation == aOther.mStdDeviation;
   }
 };
 

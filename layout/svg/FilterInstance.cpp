@@ -284,12 +284,6 @@ WrFiltersStatus FilterInstance::BuildWebRenderFiltersImpl(
       } else {
         filterIsNoop = true;
       }
-      if (blur.mEdgeMode != SVGEdgeMode::None &&
-          !StaticPrefs::
-              gfx_webrender_svg_filter_effects_fegaussianblur_edgemode()) {
-        // Not yet implemented, bug 2104444
-        return WrFiltersStatus::BLOB_FALLBACK;
-      }
     } else if (attr.is<DropShadowAttributes>()) {
       if (finalClip) {
         // We have to bail out for the same reason we would with a blur filter.
@@ -965,12 +959,6 @@ static WrFiltersStatus WrFilterOpSVGFEGaussianBlur(
   // SVGFEGaussianBlur - common
   if (!StaticPrefs::gfx_webrender_svg_filter_effects_fegaussianblur()) {
     // Fallback if pref is disabled
-    return WrFiltersStatus::BLOB_FALLBACK;
-  }
-  if (aAttributes.mEdgeMode != SVGEdgeMode::None &&
-      !StaticPrefs::
-          gfx_webrender_svg_filter_effects_fegaussianblur_edgemode()) {
-    // Not yet implemented, bug 2104444
     return WrFiltersStatus::BLOB_FALLBACK;
   }
   aWrFilters.filters.AppendElement(wr::FilterOp::SVGFEGaussianBlur(

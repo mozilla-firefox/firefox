@@ -191,7 +191,6 @@ class FilterNodeGaussianBlurWebgl : public FilterNodeWebgl {
  public:
   FilterNodeGaussianBlurWebgl() : FilterNodeWebgl(FilterType::GAUSSIAN_BLUR) {}
 
-  void SetAttribute(uint32_t aIndex, uint32_t aEdgeMode) override;
   void SetAttribute(uint32_t aIndex, float aValue) override;
   IntRect MapRectToSource(const IntRect& aRect, const IntRect& aMax,
                           FilterNode* aSourceNode) override;
@@ -202,7 +201,6 @@ class FilterNodeGaussianBlurWebgl : public FilterNodeWebgl {
 
  private:
   float mStdDeviation = 0;
-  EdgeMode mEdgeMode = EDGE_MODE_NONE;
 
   int32_t InputIndex(uint32_t aInputEnumIndex) const override;
 };
