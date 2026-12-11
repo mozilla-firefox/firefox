@@ -420,7 +420,6 @@ export interface Modules {
   "moz-src:///browser/components/genai/LinkPreviewModel.sys.mjs": typeof import("moz-src:///browser/components/genai/LinkPreviewModel.sys.mjs"),
   "moz-src:///browser/components/genai/PageAssist.sys.mjs": typeof import("moz-src:///browser/components/genai/PageAssist.sys.mjs"),
   "moz-src:///browser/components/installerprefs/InstallerPrefs.sys.mjs": typeof import("moz-src:///browser/components/installerprefs/InstallerPrefs.sys.mjs"),
-  "moz-src:///browser/components/ipprotection/IPPL10nHelper.sys.mjs": typeof import("moz-src:///browser/components/ipprotection/IPPL10nHelper.sys.mjs"),
   "moz-src:///browser/components/ipprotection/IPPOnboardingMessageHelper.sys.mjs": typeof import("moz-src:///browser/components/ipprotection/IPPOnboardingMessageHelper.sys.mjs"),
   "moz-src:///browser/components/ipprotection/IPPUsageHelper.sys.mjs": typeof import("moz-src:///browser/components/ipprotection/IPPUsageHelper.sys.mjs"),
   "moz-src:///browser/components/ipprotection/IPProtection.sys.mjs": typeof import("moz-src:///browser/components/ipprotection/IPProtection.sys.mjs"),

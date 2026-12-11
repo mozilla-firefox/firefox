@@ -50,7 +50,7 @@ async function setAuthenticated(content, isReady, sandbox) {
   } else {
     lazy.IPPDummyAuthProvider.simulateSignIn(false);
   }
-  sandbox.stub(lazy.IPPNimbusHelper, "hidesFeature").returns(false);
+  sandbox.stub(lazy.IPPNimbusHelper, "isEligible").get(() => true);
   lazy.IPProtectionService.updateState();
   content.requestUpdate();
   await content.updateComplete;

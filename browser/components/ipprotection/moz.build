@@ -8,7 +8,6 @@ with Files("**"):
 JAR_MANIFESTS += ["jar.mn"]
 
 MOZ_SRC_FILES += [
-    "IPPL10nHelper.sys.mjs",
     "IPPOnboardingMessageHelper.sys.mjs",
     "IPPOptOutHelper.sys.mjs",
     "IPProtection.sys.mjs",

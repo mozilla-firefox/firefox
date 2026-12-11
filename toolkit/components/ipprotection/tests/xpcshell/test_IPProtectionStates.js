@@ -52,8 +52,7 @@ add_task(async function test_IPProtectionStates_uninitialized() {
   let sandbox = sinon.createSandbox();
   IPPDummyAuthProvider.simulateSignIn(false);
   IPPDummyAuthProvider.setGetEntitlementResponse({});
-  let hidden = true;
-  sandbox.stub(IPPNimbusHelper, "hidesFeature").callsFake(() => hidden);
+  sandbox.stub(IPPNimbusHelper, "isEligible").get(() => false);
 
   await IPProtectionService.init();
 
@@ -63,7 +62,7 @@ add_task(async function test_IPProtectionStates_uninitialized() {
     "IP Protection service should be unavailable"
   );
 
-  hidden = false;
+  sandbox.stub(IPPNimbusHelper, "isEligible").get(() => true);
 
   IPProtectionService.updateState();
 
@@ -84,8 +83,7 @@ add_task(async function test_IPProtectionStates_unauthenticated() {
   let sandbox = sinon.createSandbox();
   IPPDummyAuthProvider.simulateSignIn(true);
   IPPDummyAuthProvider.setGetEntitlementResponse({});
-  let hidden = true;
-  sandbox.stub(IPPNimbusHelper, "hidesFeature").callsFake(() => hidden);
+  sandbox.stub(IPPNimbusHelper, "isEligible").get(() => false);
 
   await IPProtectionService.init();
 
@@ -95,7 +93,7 @@ add_task(async function test_IPProtectionStates_unauthenticated() {
     "IP Protection service should be unavailable"
   );
 
-  hidden = false;
+  sandbox.stub(IPPNimbusHelper, "isEligible").get(() => true);
   IPPDummyAuthProvider.setEntitlement(createTestEntitlement(), {
     silent: true,
   });
@@ -129,7 +127,7 @@ add_task(async function test_IPProtectionStates_enrolling() {
   let sandbox = sinon.createSandbox();
   IPPDummyAuthProvider.simulateSignIn(true);
   IPPDummyAuthProvider.setGetEntitlementResponse({});
-  sandbox.stub(IPPNimbusHelper, "hidesFeature").returns(false);
+  sandbox.stub(IPPNimbusHelper, "isEligible").get(() => true);
   IPPDummyAuthProvider.setEnrollResponse({
     isEnrolledAndEntitled: true,
     entitlement: createTestEntitlement(),

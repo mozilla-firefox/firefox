@@ -11,6 +11,8 @@ add_setup(() => {
   registerCleanupFunction(() => {
     Services.prefs.clearUserPref("browser.fixup.alternate.enabled");
     Services.prefs.clearUserPref("browser.ipProtection.locationListCache");
+    Services.prefs.clearUserPref("browser.ipProtection.hasSeenFeature");
+    Services.prefs.clearUserPref("browser.ipProtection.l10nGateVersion");
     Services.prefs.clearUserPref("browser.migration.version");
   });
 });
@@ -34,5 +36,21 @@ add_task(async function browser_ipProtection_locationListCache() {
   Assert.ok(
     !Services.prefs.prefHasUserValue("browser.ipProtection.locationListCache"),
     "browser.ipProtection.locationListCache pref should be cleared"
+  );
+});
+
+add_task(async function browser_ipProtection_l10nGate() {
+  Services.prefs.setBoolPref("browser.ipProtection.hasSeenFeature", true);
+  Services.prefs.setIntPref("browser.ipProtection.l10nGateVersion", 155);
+
+  ProfileDataUpgrader.upgrade(185, 186);
+
+  Assert.ok(
+    !Services.prefs.prefHasUserValue("browser.ipProtection.hasSeenFeature"),
+    "browser.ipProtection.hasSeenFeature pref should be cleared"
+  );
+  Assert.ok(
+    !Services.prefs.prefHasUserValue("browser.ipProtection.l10nGateVersion"),
+    "browser.ipProtection.l10nGateVersion pref should be cleared"
   );
 });

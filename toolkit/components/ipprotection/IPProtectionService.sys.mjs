@@ -9,6 +9,8 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   IPPAuthProvider:
     "moz-src:///toolkit/components/ipprotection/IPPAuthProvider.sys.mjs",
+  IPPNimbusHelper:
+    "moz-src:///toolkit/components/ipprotection/IPPNimbusHelper.sys.mjs",
   IPPStartupCache:
     "moz-src:///toolkit/components/ipprotection/IPPStartupCache.sys.mjs",
 });
@@ -163,13 +165,8 @@ class IPProtectionServiceSingleton extends EventTarget {
       return lazy.IPPStartupCache.state;
     }
 
-    // Any registered helper may veto exposing the feature. Every helper is
-    // evaluated (no short-circuit) so vetoes with side effects, like the Nimbus
-    // exposure event, always run.
-    const vetoed = this.#helpers.map(
-      helper => helper.hidesFeature?.() ?? false
-    );
-    if (vetoed.some(Boolean)) {
+    // If the device is not eligible no UI is shown.
+    if (!lazy.IPPNimbusHelper.isEligible) {
       return IPProtectionStates.UNAVAILABLE;
     }
 

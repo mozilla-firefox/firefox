@@ -30,7 +30,7 @@ registerCleanupFunction(() => {
 });
 
 add_task(async function test_default_state_while_unavailable() {
-  sandbox.stub(IPPNimbusHelper, "hidesFeature").returns(true);
+  sandbox.stub(IPPNimbusHelper, "isEligible").get(() => false);
 
   let unavailable = BrowserTestUtils.waitForEvent(
     IPProtectionService,

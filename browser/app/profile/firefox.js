@@ -3976,20 +3976,6 @@ pref("browser.ipProtection.userEnableCount", 0);
 pref("browser.ipProtection.everOpenedPanel", false);
 // Pref to track if the user has opened the panel since release 160
 pref("browser.ipProtection.openedPanelSince160", false);
-// Pref to track if the VPN UI has ever been exposed to the user. Once it is
-// true the UI is shown regardless of the l10n coverage of
-// browser/ipProtection.ftl. A profile data upgrade sets it to true on profiles
-// that predate the gate, so the gate only applies to new profiles. On Nightly
-// the gate is off: translations always lag there.
-#ifdef NIGHTLY_BUILD
-pref("browser.ipProtection.hasSeenFeature", true);
-#else
-pref("browser.ipProtection.hasSeenFeature", false);
-#endif
-// Firefox major version that the l10n coverage gate was last enforced for, 0
-// when it never hid the feature. The gate stops applying as soon as the browser
-// is updated to a different major version.
-pref("browser.ipProtection.l10nGateVersion", 0);
 // Pref to enable support for site exceptions
 pref("browser.ipProtection.features.siteExceptions", true);
 // Pref to enable support for site inclusions

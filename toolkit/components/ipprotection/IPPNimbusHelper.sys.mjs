@@ -33,12 +33,11 @@ class IPPNimbusHelperSingleton {
   }
 
   /**
-   * Veto hook consulted by the service state machine. Hides the feature when
-   * the device is in the control branch of the experiment.
+   * Check that this device is not in the control branch of an experiment.
    *
-   * @returns {boolean} true when the device is not eligible.
+   * @returns {boolean}
    */
-  hidesFeature() {
+  get isEligible() {
     let inExperiment = lazy.NimbusFeatures.ipProtection.getEnrollmentMetadata();
 
     if (inExperiment) {
@@ -46,10 +45,10 @@ class IPPNimbusHelperSingleton {
         once: true,
       });
 
-      return inExperiment.branch === "control";
+      return inExperiment.branch !== "control";
     }
 
-    return false;
+    return true;
   }
 }
 
