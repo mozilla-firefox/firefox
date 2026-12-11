@@ -5730,9 +5730,16 @@ class MacroAssembler : public MacroAssemblerSpecific {
   void iteratorLoadElement(Register obj, int32_t index, Register output);
   void registerIterator(Register enumeratorsList, Register iter, Register temp);
 
-  void prepareOOBStoreElement(Register object, Register index,
-                              Register elements, Register spectreTemp,
-                              Label* failure, LiveRegisterSet volatileLiveRegs);
+  // Store an element at |index|, which must be greater than or equal to the
+  // initialized length. This grows the elements if necessary and fills any
+  // elements between the initialized length and |index| with holes, then stores
+  // |value| to the element, and finally updates the initialized length and
+  // length. Updating the initialized length after the store ensures that
+  // concurrent marking cannot observe an uninitialized element.
+  void storeOOBElement(Register object, Register index, Register elements,
+                       const ConstantOrRegister& value,
+                       Register maybeTemp, Label* failure,
+                       LiveRegisterSet volatileLiveRegs);
 
   // If the ConcurrentMarkingMutatorDelays zeal mode is enabled when the code
   // runs, sleep to widen race windows for testing. The registers in |save| and

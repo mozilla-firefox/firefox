@@ -10197,10 +10197,11 @@ void MacroAssembler::registerIterator(Register enumeratorsList, Register iter,
   storePtr(iter, Address(enumeratorsList, NativeIterator::offsetOfPrev()));
 }
 
-void MacroAssembler::prepareOOBStoreElement(Register object, Register index,
-                                            Register elements,
-                                            Register maybeTemp, Label* failure,
-                                            LiveRegisterSet volatileLiveRegs) {
+void MacroAssembler::storeOOBElement(Register object, Register index,
+                                     Register elements,
+                                     const ConstantOrRegister& value,
+                                     Register maybeTemp, Label* failure,
+                                     LiveRegisterSet volatileLiveRegs) {
   Address length(elements, ObjectElements::offsetOfLength());
   Address initLength(elements, ObjectElements::offsetOfInitializedLength());
   Address capacity(elements, ObjectElements::offsetOfCapacity());
@@ -10267,12 +10268,13 @@ void MacroAssembler::prepareOOBStoreElement(Register object, Register index,
 
   bind(&noHoles);
 
-#ifdef JS_GC_CONCURRENT_MARKING
-  // Initialize the element at |index| before updating initLength so that
-  // concurrent marking cannot observe an uninitialized element. The caller
-  // will overwrite this with the value being stored.
-  storeValue(MagicValue(JS_ELEMENTS_HOLE), BaseValueIndex(elements, index));
-#endif
+  // Store the value before updating initLength so that concurrent marking
+  // cannot observe an uninitialized element.
+  storeConstantOrRegister(value, BaseObjectElementIndex(elements, index));
+
+  LiveRegisterSet delaySave = volatileLiveRegs;
+  delaySave.addUnchecked(temp);
+  maybeSleepForConcurrentMarkingMutatorDelays(delaySave, elements);
 
   // The new initLength is index + 1. Update it.
   add32(Imm32(1), temp);

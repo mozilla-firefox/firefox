@@ -7421,7 +7421,7 @@ bool CacheIRCompiler::emitStoreDenseElementHole(ObjOperandId objId,
   // slightly less efficient code on x86.
   Register spectreTemp = InvalidReg;
 
-  Label storeSkipPreBarrier;
+  Label done;
   if (handleAdd) {
     // Bounds check.
     Label inBounds, outOfBounds;
@@ -7429,13 +7429,11 @@ bool CacheIRCompiler::emitStoreDenseElementHole(ObjOperandId objId,
     masm.jump(&inBounds);
 
     masm.bind(&outOfBounds);
-    masm.prepareOOBStoreElement(obj, index, scratch, spectreTemp,
-                                failure->label(), liveVolatileRegs());
-    masm.maybeSleepForConcurrentMarkingMutatorDelays(liveVolatileRegs(),
-                                                     scratch);
 
     // Skip EmitPreBarrier as the memory is uninitialized.
-    masm.jump(&storeSkipPreBarrier);
+    masm.storeOOBElement(obj, index, scratch, val, spectreTemp,
+                         failure->label(), liveVolatileRegs());
+    masm.jump(&done);
 
     masm.bind(&inBounds);
   } else {
@@ -7444,10 +7442,9 @@ bool CacheIRCompiler::emitStoreDenseElementHole(ObjOperandId objId,
   }
 
   EmitPreBarrier(masm, element, MIRType::Value);
-
-  masm.bind(&storeSkipPreBarrier);
   EmitStoreDenseElement(masm, val, element);
 
+  masm.bind(&done);
   emitPostBarrierElement(obj, val, scratch, index);
   return true;
 }
