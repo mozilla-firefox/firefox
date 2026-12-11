@@ -35,6 +35,8 @@
 #include "mozilla/Atomics.h"
 #include "mozilla/BaseProfilerDetail.h"
 #include "mozilla/Logging.h"
+#include "mozilla/Maybe.h"
+#include "mozilla/ProfileBufferControlledChunkManager.h"
 #include "mozilla/ProfileBufferEntrySerialization.h"
 #include "mozilla/ProfileJSONWriter.h"
 #include "mozilla/ProfilerUtils.h"
@@ -178,6 +180,20 @@ void profiler_write_active_configuration(mozilla::JSONWriter& aWriter);
 // libraries, JS sources) gathered with it.
 mozilla::Vector<mozilla::ProfileAndAdditionalInformation>
 profiler_move_exit_profiles();
+
+// Get the identifier of the current profiling session, to be given to the
+// controlled chunk manager functions below. Nothing if the profiler is not
+// active.
+mozilla::Maybe<uint32_t> profiler_get_controlled_chunk_manager_session();
+
+// Forward to the chunk manager of the profiling session identified by
+// aSession. Do nothing if that session has ended.
+void profiler_destroy_controlled_chunks_at_or_before(
+    uint32_t aSession, const mozilla::TimeStamp& aDoneTimeStamp);
+// Invokes the previous callback and aCallback while holding the profiler lock.
+void profiler_set_controlled_chunk_manager_update_callback(
+    uint32_t aSession,
+    mozilla::ProfileBufferControlledChunkManager::UpdateCallback&& aCallback);
 
 // If the "MOZ_PROFILER_SYMBOLICATE" env-var is set, we return a new
 // ProfilerCodeAddressService object to use for local symbolication of profiles.
