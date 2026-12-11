@@ -51,7 +51,9 @@ if (parent) {
   };
 
   window.addEventListener("storage", e => {
-    let fromOpener = !!e.newValue && e.newValue.startsWith("opener");
+    if (window.opener || !e.newValue?.startsWith("opener")) {
+      return;
+    }
 
     let status;
     try {
@@ -61,7 +63,7 @@ if (parent) {
       status = false;
     }
 
-    parent.postMessage({type: "storage", status: status && fromOpener }, "*");
+    parent.postMessage({type: "storage", status }, "*");
   });
 }
 
