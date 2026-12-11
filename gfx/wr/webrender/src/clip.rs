@@ -93,7 +93,7 @@
 //!
 
 use api::{BorderRadius, ClipMode, ComplexClipRegion, ImageMask, ClipId, ClipChainId};
-use api::{BoxShadowClipMode, FillRule, ImageKey, ImageRendering};
+use api::{BoxShadowClipMode, ExternalImageData, ExternalImageType, FillRule, ImageBufferKind, ImageKey, ImageRendering};
 use api::units::*;
 use crate::image_tiling::{self, Repetition};
 use crate::border::{ensure_no_corner_overlap, BorderRadiusAu};
@@ -1048,6 +1048,15 @@ impl ClipNodeInfo {
             };
 
             if let Some(props) = resource_cache.get_image_properties(image) {
+                // Image masks only support sources that are sampled as regular
+                // 2D textures.
+                if let Some(ExternalImageData { image_type: ExternalImageType::TextureHandle(kind), .. }) = props.external_image {
+                    if kind != ImageBufferKind::Texture2D {
+                        warn!("Clip mask with unsupported texture kind {:?}", kind);
+                        return None;
+                    }
+                }
+
                 if let Some(tile_size) = props.tiling {
                     let tile_range_start = mask_tiles.len();
 
