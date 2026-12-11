@@ -7,6 +7,7 @@
 
 #include "mozilla/BaseProfilerDetail.h"
 #include "mozilla/DataMutex.h"
+#include "mozilla/Maybe.h"
 #include "mozilla/PProfilerChild.h"
 #include "mozilla/ProfileBufferControlledChunkManager.h"
 #include "mozilla/ProgressLogger.h"
@@ -88,7 +89,7 @@ class ProfilerChild final : public PProfilerChild,
   nsCOMPtr<nsIThread> mThread;
   bool mDestroyed;
 
-  ProfileBufferControlledChunkManager* mChunkManager = nullptr;
+  Maybe<uint32_t> mChunkManagerSession;
   AwaitNextChunkManagerUpdateResolver mAwaitNextChunkManagerUpdateResolver;
   ProfileBufferControlledChunkManager::Update mChunkManagerUpdate;
 

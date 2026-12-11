@@ -131,8 +131,8 @@ void ProfilerChild::ProcessChunkManagerUpdate(
 }
 
 void ProfilerChild::SetupChunkManager() {
-  mChunkManager = profiler_get_controlled_chunk_manager();
-  if (NS_WARN_IF(!mChunkManager)) {
+  mChunkManagerSession = profiler_get_controlled_chunk_manager_session();
+  if (NS_WARN_IF(mChunkManagerSession.isNothing())) {
     return;
   }
 
@@ -144,7 +144,8 @@ void ProfilerChild::SetupChunkManager() {
     lockedUpdate->mUpdate.Clear();
   }
 
-  mChunkManager->SetUpdateCallback(
+  profiler_set_controlled_chunk_manager_update_callback(
+      *mChunkManagerSession,
       [](ProfileBufferControlledChunkManager::Update&& aUpdate) {
         // Updates from the chunk manager are stored for later processing.
         // We avoid dispatching a task, as this could deadlock (if the queueing
@@ -164,13 +165,14 @@ void ProfilerChild::SetupChunkManager() {
 }
 
 void ProfilerChild::ResetChunkManager() {
-  if (!mChunkManager) {
+  if (mChunkManagerSession.isNothing()) {
     return;
   }
 
   // We have a chunk manager, reset the callback, which will add a final
   // pending update.
-  mChunkManager->SetUpdateCallback({});
+  profiler_set_controlled_chunk_manager_update_callback(*mChunkManagerSession,
+                                                        {});
 
   // Clear the pending update.
   ClearPendingUpdate();
@@ -178,7 +180,7 @@ void ProfilerChild::ResetChunkManager() {
   ProcessChunkManagerUpdate(
       ProfileBufferControlledChunkManager::Update(nullptr));
 
-  mChunkManager = nullptr;
+  mChunkManagerSession = Nothing();
   mAwaitNextChunkManagerUpdateResolver = nullptr;
 }
 
@@ -303,8 +305,9 @@ mozilla::ipc::IPCResult ProfilerChild::RecvAwaitNextChunkManagerUpdate(
 
 mozilla::ipc::IPCResult ProfilerChild::RecvDestroyReleasedChunksAtOrBefore(
     const TimeStamp& aTimeStamp) {
-  if (mChunkManager) {
-    (void)mChunkManager->DiscardChunksAtOrBefore(aTimeStamp);
+  if (mChunkManagerSession) {
+    profiler_destroy_controlled_chunks_at_or_before(*mChunkManagerSession,
+                                                    aTimeStamp);
   }
   return IPC_OK();
 }
@@ -533,8 +536,8 @@ void ProfilerChild::Destroy() {
   ClearPendingUpdate();
   if (!mDestroyed) {
     // Resolve the parent's pending update request while the channel is open;
-    // Close() would drop the reply. Not ResetChunkManager(), which would
-    // dereference mChunkManager during shutdown.
+    // Close() would drop the reply. Not through ResetChunkManager(), which
+    // skips the final update when there is no chunk manager session.
     ProcessChunkManagerUpdate(
         ProfileBufferControlledChunkManager::Update(nullptr));
     Close();

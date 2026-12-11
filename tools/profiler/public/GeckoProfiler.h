@@ -48,7 +48,6 @@ class ProfilerCodeAddressService;
 struct JSContext;
 
 namespace mozilla {
-class ProfileBufferControlledChunkManager;
 class ProfileChunkedBuffer;
 namespace baseprofiler {
 class SpliceableJSONWriter;
@@ -147,10 +146,6 @@ void profiler_clear_js_context();
 //---------------------------------------------------------------------------
 // Get information from the profiler
 //---------------------------------------------------------------------------
-
-// Get the chunk manager used in the current profiling session, or null.
-mozilla::ProfileBufferControlledChunkManager*
-profiler_get_controlled_chunk_manager();
 
 // The number of milliseconds since the process started. Operates the same
 // whether the profiler is active or inactive.
