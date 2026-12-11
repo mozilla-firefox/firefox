@@ -81,15 +81,38 @@ Apply overrides during promotion. Publication uses the saved entries from the
 graphs you supply. See the [off-cycle repack procedure](https://moz-releng-docs.readthedocs.io/en/latest/procedures/misc-operations/off-cycle-partner-repacks-and-funnelcake.html).
 
 All graphs must match the project, revision, Firefox version, and Firefox build
-number.
+number. Send the complete resolved `release_partner_config` for the push or ship
+phase, with `graph_id` on each entry to identify its source promotion graph:
+
+```yaml
+release_partner_config:
+  release-partner-repack:
+    sample-configs:
+      public-001:
+        graph_id: PARTNER_PROMOTION_ACTION_ID
+        build_number: 20261123155000
+        platforms: [win32-shippable]
+        locales: [en-US]
+        upload_to_candidates: "true"
+        publish_to_releases: "true"
+```
+
+The example uses a UTC timestamp as the partner build number. Copy the resolved
+entries from each source graph's `public/parameters.yml`, including unchanged
+builds for the regular push. Keep the saved value types, such as quoted strings
+for the flags shown above. Include each source graph in `previous_graph_ids`.
+Gecko verifies the config and uses the source graphs to find the upload tasks.
+An empty config selects no partner builds. Use the same config in Ship when it
+inherits an existing push.
 
 When ShipIt skips Promote and Push, `ship_firefox` uses the decision graph and
 reads the manifests for the enabled partner builds. Ship creates the partner
 uploads and the push in the same graph, and the push waits for those uploads.
 
-The last graph in `previous_graph_ids` that contains a repack partner supplies
-that partner's full list of subpartners. Other partners can still come from
-earlier graphs.
+When callers omit the config, the latest supplied graph containing a repack
+partner supplies that partner's full list of subpartners. Other partners can
+still come from earlier graphs. To publish subpartners of the same partner
+from different graphs, select each entry explicitly with its `graph_id`.
 
 The push publishes selected entries marked `publish_to_releases`. It waits for
 their upload tasks to succeed. For entries from earlier graphs, a missing

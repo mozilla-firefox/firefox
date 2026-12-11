@@ -17,7 +17,8 @@ from gecko_taskgraph.transforms.beetmover_push_to_release import (
 from gecko_taskgraph.util.partners import merge_partner_configs
 
 
-def test_merge_partner_configs_preserves_unrelated_entries():
+@pytest.mark.parametrize("replace_repack_partners", [False, True])
+def test_merge_partner_configs_preserves_unrelated_entries(replace_repack_partners):
     first = {
         "release-partner-repack": {
             "acme": {
@@ -42,12 +43,17 @@ def test_merge_partner_configs_preserves_unrelated_entries():
         },
     }
     original = deepcopy(first)
-    result = merge_partner_configs([first, second])
-    assert result["release-partner-repack"] == {
+    result = merge_partner_configs(
+        [first, second], replace_repack_partners=replace_repack_partners
+    )
+    expected_repacks = {
         "acme": {"one": {"build_number": 8, "locales": ["en-US"]}},
         "other": {"two": {"build_number": 2}},
         "new": {"three": {"build_number": 9}},
     }
+    if not replace_repack_partners:
+        expected_repacks["acme"]["sibling"] = {"build_number": 1}
+    assert result["release-partner-repack"] == expected_repacks
     assert result["release-partner-attribution"]["configs"] == [
         {
             "campaign": "first",

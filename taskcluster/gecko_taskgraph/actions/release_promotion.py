@@ -70,9 +70,85 @@ def get_partner_config(partner_url_config, github_token):
     return partner_config
 
 
-def get_previous_partner_config(previous_graph_ids, parameters, previous_graphs=None):
+def index_partner_publication_config(config, previous_graph_ids):
+    if not isinstance(config, dict) or config.keys() - {
+        "release-partner-repack",
+        "release-partner-attribution",
+        "release-eme-free-repack",
+    }:
+        raise ValueError("Invalid release_partner_config for publication")
+
+    selected = {}
+    try:
+        for kind, partner, subpartner, entry in get_partner_config_entries(config):
+            key = kind, partner, subpartner
+            selected_entry = publication_config_entry(config, kind, entry)
+            graph_id = selected_entry.pop("graph_id", None)
+            if not isinstance(graph_id, str) or graph_id not in previous_graph_ids:
+                raise ValueError(
+                    f"Partner source graph {graph_id!r} for {partner}/{subpartner} "
+                    "is missing from previous_graph_ids"
+                )
+            if key in selected:
+                raise ValueError(
+                    f"Partner selected more than once: {partner}/{subpartner}"
+                )
+            if "upload_tasks" in selected_entry:
+                raise ValueError(
+                    f"Use a source graph, not upload_tasks, for {partner}/{subpartner}"
+                )
+            selected[key] = graph_id, selected_entry
+    except (AttributeError, KeyError, TypeError) as exc:
+        raise ValueError("Invalid release_partner_config for publication") from exc
+    return selected
+
+
+def publication_config_entry(config, kind, entry):
+    if kind == "release-partner-attribution":
+        return config[kind].get("defaults", {}) | entry
+    return dict(entry)
+
+
+def select_partner_config(config, graph_id, selected, found):
+    result = {}
+    for kind, partner, subpartner, entry in get_partner_config_entries(config):
+        key = (kind, partner, subpartner)
+        if key not in selected or selected[key][0] != graph_id:
+            continue
+
+        saved = publication_config_entry(config, kind, entry)
+        saved.pop("graph_id", None)
+        saved.pop("upload_tasks", None)
+        if saved != selected[key][1]:
+            raise ValueError(
+                f"Config for {partner}/{subpartner} does not match source graph {graph_id}"
+            )
+
+        found.add(key)
+        if kind == "release-partner-attribution":
+            attribution = result.setdefault(
+                kind, {"defaults": config[kind]["defaults"], "configs": []}
+            )
+            attribution["configs"].append(entry)
+        else:
+            result.setdefault(kind, {}).setdefault(partner, {})[subpartner] = entry
+    return result
+
+
+def get_previous_partner_config(
+    previous_graph_ids, parameters, previous_graphs=None, *, explicit_config=None
+):
+    selected = (
+        index_partner_publication_config(explicit_config, previous_graph_ids)
+        if explicit_config is not None
+        else None
+    )
+    source_graph_ids = {graph_id for graph_id, _ in (selected or {}).values()}
+    found = set()
     configs = []
     for graph_id in previous_graph_ids:
+        if selected is not None and graph_id not in source_graph_ids:
+            continue
         previous = get_artifact(graph_id, "public/parameters.yml")
         config = previous.get("release_partner_config")
         if not config:
@@ -92,6 +168,8 @@ def get_previous_partner_config(previous_graph_ids, parameters, previous_graphs=
         config = get_partner_config_subset(
             config, previous.get("release_partners"), enabled_kinds
         )
+        if selected is not None:
+            config = select_partner_config(config, graph_id, selected, found)
         needs_uploads = any(
             kind in ("release-partner-repack", "release-partner-attribution")
             and entry.get("publish_to_releases")
@@ -107,7 +185,13 @@ def get_previous_partner_config(previous_graph_ids, parameters, previous_graphs=
             labels = get_artifact(graph_id, "public/label-to-taskid.json")
             record_partner_upload_tasks(config, graph, labels)
         configs.append(config)
-    return merge_partner_configs(configs)
+    if selected is not None:
+        for kind, partner, subpartner in sorted(selected.keys() - found):
+            graph_id, _ = selected[kind, partner, subpartner]
+            raise ValueError(
+                f"{graph_id} has no saved {kind} config for {partner}/{subpartner}"
+            )
+    return merge_partner_configs(configs, replace_repack_partners=selected is None)
 
 
 def get_flavors(graph_config, param):
@@ -277,8 +361,16 @@ def get_flavors(graph_config, param):
             },
             "release_partner_config": {
                 "type": "object",
-                "description": "Partner configuration to use for partner repacks.",
-                "properties": {},
+                "description": (
+                    "Resolved partner configuration. For Firefox push and ship, "
+                    "send the full configuration for the phase with a graph_id "
+                    "on each entry. An empty object selects no partner builds."
+                ),
+                "properties": {
+                    "release-partner-repack": {"type": "object"},
+                    "release-partner-attribution": {"type": "object"},
+                    "release-eme-free-repack": {"type": "object"},
+                },
                 "additionalProperties": True,
             },
             "release_enable_emefree": {
@@ -360,9 +452,14 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
     if is_firefox_publication:
         if not previous_graph_ids:
             raise ValueError("Firefox publication requires explicit previous_graph_ids")
-        if "release_partner_config" in input:
+    explicit_partner_config = None
+    if is_firefox_publication and "release_partner_config" in input:
+        explicit_partner_config = input["release_partner_config"]
+        if not isinstance(explicit_partner_config, dict):
+            raise ValueError("release_partner_config must be an object")
+        if input.get("release_partners"):
             raise ValueError(
-                "Firefox publication reads partner config from previous_graph_ids"
+                "Use release_partner_config without release_partners for publication"
             )
     if not previous_graph_ids:
         revision = input.get("revision")
@@ -379,7 +476,9 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
         previous_graph_ids = [find_decision_task(push_parameters, graph_config)]
 
     ship_without_promotion = (
-        release_promotion_flavor == "ship_firefox" and len(previous_graph_ids) == 1
+        release_promotion_flavor == "ship_firefox"
+        and len(previous_graph_ids) == 1
+        and explicit_partner_config is None
     )
     require_saved_partner_uploads = (
         is_firefox_publication and not ship_without_promotion
@@ -406,6 +505,14 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
     parameters["existing_tasks"] = find_existing_tasks_from_previous_kinds(
         combined_full_task_graph, previous_graph_ids, rebuild_kinds
     )
+    selected_partner_config = None
+    if explicit_partner_config is not None:
+        selected_partner_config = get_previous_partner_config(
+            previous_graph_ids,
+            parameters,
+            previous_graphs,
+            explicit_config=explicit_partner_config,
+        )
     parameters["do_not_optimize"] = do_not_optimize
     parameters["target_tasks_method"] = target_tasks_method
     parameters["next_version"] = next_version
@@ -445,6 +552,17 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
         release_enable_emefree = input.get("release_enable_emefree", False)
         reuse_partner_config = not ship_without_promotion
 
+    if selected_partner_config is not None:
+        release_enable_partner_repack = bool(
+            selected_partner_config.get("release-partner-repack")
+        )
+        release_enable_partner_attribution = bool(
+            selected_partner_config.get("release-partner-attribution")
+        )
+        release_enable_emefree = bool(
+            selected_partner_config.get("release-eme-free-repack")
+        )
+
     partner_url_config = get_partner_url_config(parameters, graph_config)
     if (
         release_enable_partner_repack
@@ -465,7 +583,9 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
     parameters["release_enable_emefree"] = release_enable_emefree
 
     partner_config = input.get("release_partner_config")
-    if not partner_config and any([
+    if selected_partner_config is not None:
+        partner_config = selected_partner_config
+    elif not partner_config and any([
         release_enable_partner_repack,
         release_enable_partner_attribution,
         release_enable_emefree,
@@ -479,7 +599,7 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
                 raise ValueError("No saved partner configuration in previous_graph_ids")
             github_token = get_token(parameters)
             partner_config = get_partner_config(partner_url_config, github_token)
-    if partner_config:
+    if partner_config or selected_partner_config is not None:
         parameters["release_partner_config"] = fix_partner_config(partner_config)
     parameters["release_partners"] = input.get("release_partners")
     enabled_kinds = [
