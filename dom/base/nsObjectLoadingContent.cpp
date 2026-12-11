@@ -1267,6 +1267,10 @@ nsresult nsObjectLoadingContent::LoadObject(bool aNotify, bool aForceLoad,
         rv = NS_ERROR_FAILURE;
         break;
       }
+      // Store the container feature policy in the browsing context, both
+      // for process-switching loads and for later navigations of same-process
+      // ones.
+      RefreshFeaturePolicy();
 
       // We're loading a document, so we have to set LOAD_DOCUMENT_URI
       // (especially important for firing onload)
@@ -1783,13 +1787,6 @@ nsObjectLoadingContent::UpgradeLoadToDocument(
   if (!bc) {
     return NS_ERROR_FAILURE;
   }
-
-  // At this point we know that we have a browsing context, so it's time to make
-  // sure that that browsing context gets the correct container feature policy.
-  // This is needed for `DocumentLoadListener::MaybeTriggerProcessSwitch` to be
-  // able to start loading the document with the correct container feature
-  // policy in the load info.
-  RefreshFeaturePolicy();
 
   bc.forget(aBrowsingContext);
   return NS_OK;
