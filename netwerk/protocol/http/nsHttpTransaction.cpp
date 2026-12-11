@@ -3842,7 +3842,13 @@ void nsHttpTransaction::OnProxyConnectComplete(
     mProxyConnectResponseHead = aResponseHead;
   }
 
-  if (mConnInfo->IsHttp3() && status == 200 &&
+  // InnerConnectionAttempt establishes the inner connection and falls back
+  // itself. This is the outer Happy Eyeballs cap and the tunnel pref half of
+  // what nsHttpConnectionMgr's ShouldUseInnerConnectionAttempt() requires.
+  const bool innerByHappyEyeballs =
+      (mCaps & NS_HTTP_USE_HAPPY_EYEBALLS) &&
+      StaticPrefs::network_http_happy_eyeballs_tunnel_enabled();
+  if (mConnInfo->IsHttp3() && status == 200 && !innerByHappyEyeballs &&
       !mHttp3TunnelFallbackTimerCreated) {
     mHttp3TunnelFallbackTimerCreated = true;
     CreateAndStartTimer(mHttp3TunnelFallbackTimer, this,

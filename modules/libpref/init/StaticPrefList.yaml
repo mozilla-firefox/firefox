@@ -18077,7 +18077,8 @@
 
 # Use Happy Eyeballs to establish the inner connection through a CONNECT
 # tunnel, instead of creating the tunnel synchronously and letting the real
-# transaction drive the CONNECT.
+# transaction drive the CONNECT. Has no effect unless
+# network.http.happy_eyeballs_proxy_enabled is also true.
 - name: network.http.happy_eyeballs_tunnel_enabled
   type: RelaxedAtomicBool
   value: @IS_NIGHTLY_BUILD@

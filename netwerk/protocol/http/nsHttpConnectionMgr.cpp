@@ -1564,12 +1564,15 @@ nsresult nsHttpConnectionMgr::MakeNewConnection(
   return NS_OK;
 }
 
-// Whether to use InnerConnectionAttempt to establish the inner connection.
+// Whether to use InnerConnectionAttempt to establish the inner connection. It
+// builds on Happy Eyeballs for the outer connection, which the transaction's
+// NS_HTTP_USE_HAPPY_EYEBALLS cap records.
 // TODO: WebTransport stays on the legacy path until Succeeded() guards against
 // an HTTP/1.1 inner connection, which WebTransport cannot fall back to.
 static bool ShouldUseInnerConnectionAttempt(nsHttpConnectionInfo* aCi,
                                             nsHttpTransaction* aTrans) {
   return StaticPrefs::network_http_happy_eyeballs_tunnel_enabled() &&
+         (aTrans->Caps() & NS_HTTP_USE_HAPPY_EYEBALLS) &&
          aCi->UsingHttpsProxy() && aCi->UsingConnect() &&
          !aTrans->IsForWebTransport();
 }
