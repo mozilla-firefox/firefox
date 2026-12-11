@@ -2,6 +2,7 @@
 import gzip
 import os
 import tarfile
+import zipfile
 from functools import partial
 from pathlib import Path
 from unittest import mock
@@ -259,10 +260,18 @@ def test_controller_package_id_not_set():
     os.environ.pop("MOZPERFTEST_GECKOPROFILE", None)
 
 
+def fake_symbolicate(succeed, in_path, out_path):
+    if succeed:
+        Path(out_path).write_text('{"symbolicated": true}')
+    return succeed
+
+
+@pytest.mark.parametrize("symbolication_succeeds", [True, False])
 @mock.patch("mozperftest.system.geckoprofiler.get_adb_device_or_emu", new=FakeDevice)
 @mock.patch("mozperftest.system.geckoprofiler.extract_tgz_and_find_files")
-def test_geckoprofiler_archive_profiles(mock_extract, tmp_path):
-    """Test that archived profiles are extracted from .tgz and packaged into a .zip file."""
+def test_geckoprofiler_archive_profiles(mock_extract, tmp_path, symbolication_succeeds):
+    """Test that profiles are symbolicated and packaged into a .zip file, and
+    that a profile which fails to symbolicate is archived as it is."""
     mach_cmd, metadata, env = running_env(
         app="fenix", tests=[str(EXAMPLE_SHELL_TEST)], output=str(tmp_path)
     )
@@ -288,10 +297,21 @@ def test_geckoprofiler_archive_profiles(mock_extract, tmp_path):
 
     mock_extract.return_value = ([profile], work_dir, work_dir)
 
-    profiler._archive_profiles()
+    with mock.patch(
+        "mozgeckoprofiler.symbolicate_profile_file",
+        side_effect=partial(fake_symbolicate, symbolication_succeeds),
+    ):
+        profiler._archive_profiles()
 
     archive_file = tmp_path / "profile_test_gecko.zip"
-    assert archive_file.exists()
+    with zipfile.ZipFile(archive_file) as zf:
+        assert zf.namelist() == ["geckoprofiler/profile-0.json"]
+        expected = (
+            '{"symbolicated": true}'
+            if symbolication_succeeds
+            else '{"meta": {"profile_type": "gecko"}}'
+        )
+        assert zf.read("geckoprofiler/profile-0.json").decode() == expected
 
 
 @mock.patch("mozperftest.system.geckoprofiler.get_adb_device_or_emu", new=FakeDevice)

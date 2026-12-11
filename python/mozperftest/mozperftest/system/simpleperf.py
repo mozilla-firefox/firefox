@@ -6,7 +6,6 @@ import os
 import shutil
 import subprocess
 import time
-import zipfile
 from pathlib import Path
 
 from mozbuild.nodeutil import find_node_executable
@@ -317,16 +316,19 @@ class SimpleperfProfiler(Layer):
         self.output_dir = Path(output) if output else None
 
         if ON_TRY:
+            # The geckoprofiler layer symbolicates with the same symbols, and
+            # get_extracted_symbols() unpacks them only once per process.
+            from mozgeckoprofiler.symbolication import get_extracted_symbols
+
             moz_fetch = os.environ["MOZ_FETCHES_DIR"]
-            self.breakpad_symbol_dir = Path(moz_fetch, "target.crashreporter-symbols")
+            self.breakpad_symbol_dir = get_extracted_symbols()
+            if self.breakpad_symbol_dir is None:
+                raise SimpleperfSymbolicationError(
+                    "Breakpad symbols not found in the fetches."
+                )
             self.samply_path = Path(moz_fetch, "samply", "samply")
             self.node_path = Path(moz_fetch, "node", "bin", "node")
             self.profiler_node_tools_dir = Path(moz_fetch, "profiler-node-tools")
-
-            # Extracting crashreporter symbols
-            zip_path = f"{self.breakpad_symbol_dir}.zip"
-            with zipfile.ZipFile(zip_path, "r") as zipf:
-                zipf.extractall(self.breakpad_symbol_dir)
         else:
             self.samply_path = "samply"  # Assumed to be available via PATH
             self.node_path = Path(find_node_executable()[0]).resolve()

@@ -669,11 +669,6 @@ def test_ci_simpleperf_symbolicate(tmp_path, merge_succeeds):
     node_path = mock_fetch_path / "node" / "bin" / "node"
     profiler_edit_path = mock_fetch_path / "profiler-node-tools" / "profiler-edit.js"
 
-    # Mock .zip file with a symbol file
-    mock_sym_zip_file = mock_fetch_path / "target.crashreporter-symbols.zip"
-    with zipfile.ZipFile(mock_sym_zip_file, "w") as mock_zip:
-        mock_zip.writestr("libxul.so/ABCD1234/libxul.so.sym", "some_data")
-
     # Mock tar file with a perf data file from a simpleperf-only run, and a
     # perf data file and a Gecko markers profile from a combined run.
     mock_perf_data = output_dir / "unit_test.tgz"
@@ -707,7 +702,9 @@ def test_ci_simpleperf_symbolicate(tmp_path, merge_succeeds):
         "mozperftest.utils.ON_TRY", True
     ), mock.patch("tempfile.mkdtemp", return_value=str(mock_work_dir_path)), mock.patch(
         "shutil.rmtree"
-    ) as mock_rmtree, mock.patch("subprocess.Popen") as mock_popen:
+    ) as mock_rmtree, mock.patch("subprocess.Popen") as mock_popen, mock.patch(
+        "mozgeckoprofiler.symbolication.get_extracted_symbols", return_value=symbol_dir
+    ) as mock_get_symbols:
 
         def popen(cmd, **kwargs):
             is_merge = str(cmd[1]) == str(profiler_edit_path)
@@ -722,12 +719,9 @@ def test_ci_simpleperf_symbolicate(tmp_path, merge_succeeds):
         # Verify the temporary work directory is deleted
         mock_rmtree.assert_called_once()
 
-        # Verify proper .zip extraction
-        mock_symbol_path = (
-            mock_fetch_path
-            / "target.crashreporter-symbols/libxul.so/ABCD1234/libxul.so.sym"
-        )
-        assert mock_symbol_path.exists()
+        # The symbols come from the helper which the geckoprofiler layer
+        # shares, so the zip is unpacked only once.
+        mock_get_symbols.assert_called_once()
 
         # Verify proper .tgz extraction
         assert (perf_dir / "mock_perf-0.data").exists()

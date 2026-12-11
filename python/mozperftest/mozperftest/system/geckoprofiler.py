@@ -243,6 +243,21 @@ class GeckoProfiler(Layer):
     def get_controller(markers_only=False):
         return GeckoProfilerController(markers_only=markers_only)
 
+    def _symbolicate_profiles(self, profiles):
+        """Replace each profile with its symbolicated version.
+
+        A profile which fails to symbolicate is kept as it is.
+        """
+        from mozgeckoprofiler import symbolicate_profile_file
+
+        for profile in profiles:
+            self.info(f"Symbolicating {profile}")
+            symbolicated = profile.with_name(f"symbolicated-{profile.name}")
+            if not symbolicate_profile_file(profile, symbolicated):
+                self.warning(f"Failed to symbolicate {profile}, archiving it as is")
+                continue
+            symbolicated.replace(profile)
+
     def _archive_profiles(self):
         """Collect Gecko profiles and add to archive."""
 
@@ -261,7 +276,7 @@ class GeckoProfiler(Layer):
 
         try:
             if profiles:
-                # Profiles are streamed directly from device and ready to use
+                self._symbolicate_profiles(profiles)
                 archive_files(
                     profiles,
                     self.output_dir,
