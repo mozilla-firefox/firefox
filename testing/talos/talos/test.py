@@ -1169,29 +1169,6 @@ class tresize(PageloaderTest):
 
 
 @register_test()
-class tsvgm(PageloaderTest):
-    """
-    An svg-only number that measures SVG rendering performance
-    for dynamic content only.
-    """
-
-    tpmanifest = "${talos}/tests/svgx/svgm.manifest"
-    tpcycles = 1
-    tppagecycles = 7
-    tpmozafterpaint = False
-    tpchrome = False
-    gecko_profile_interval = 10
-    """ASAP mode"""
-    preferences = {
-        "layout.frame_rate": 0,
-        "docshell.event_starvation_delay_hint": 1,
-        "dom.send_after_paint_to_content": False,
-    }
-    filters = filter.ignore_first.prepare(2) + filter.median.prepare()
-    unit = "ms"
-
-
-@register_test()
 class tsvgx(PageloaderTest):
     """
     An svg-only number that measures SVG rendering performance
@@ -1323,12 +1300,6 @@ class WebkitBenchmark(PageloaderTest):
     format_pagename = False
     lower_is_better = False
     unit = "score"
-
-
-@register_test()
-class stylebench(WebkitBenchmark):
-    # StyleBench benchmark used by many browser vendors (from webkit)
-    tpmanifest = "${talos}/tests/stylebench/stylebench.manifest"
 
 
 @register_test()

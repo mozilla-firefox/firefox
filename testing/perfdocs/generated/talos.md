@@ -298,7 +298,6 @@ Tests which are imported benchmarks are:
 - [kraken](#kraken)
 - motionmark ([animometer](#motionmark_animometer),
   [htmlsuite](#motionmark_htmlsuite), [webgl](#motionmark_webgl))
-- [stylebench](#stylebench)
 
 ### Row major vs. column major
 
@@ -6790,25 +6789,6 @@ For the sample commands found below, note that the capitalization used is import
 
 ::::
 
-(stylebench)=
-
-::::{dropdown} stylebench
-:class-container: anchor-id-stylebench
-
-* **Command to Run Locally**
-
-  ```
-  ./mach talos-test -a stylebench
-  ```
-
-* contact: :emilio and Layout team
-* source: {searchfox}`stylebench.manifest <testing/talos/talos/tests/stylebench/stylebench.manifest>`
-* type: [Page load]
-* measuring: speed of dynamic style recalculation
-* reporting: runs/minute score
-* tpmanifest: ${talos}/tests/stylebench/stylebench.manifest
-::::
-
 (tabpaint)=
 
 ::::{dropdown} tabpaint
@@ -9115,30 +9095,6 @@ For the sample commands found below, note that the capitalization used is import
 :::
 
 
-::::
-
-(tsvgm)=
-
-::::{dropdown} tsvgm
-:class-container: anchor-id-tsvgm
-
-* **Command to Run Locally**
-
-  ```
-  ./mach talos-test -a tsvgm
-  ```
-
-* An svg-only number that measures SVG rendering performance for dynamic content only.
-* contact: :jwatt, :dholbert
-* add test details
-* gecko_profile_interval: 10
-* preferences: {'layout.frame_rate': 0, 'docshell.event_starvation_delay_hint': 1, 'dom.send_after_paint_to_content': False}
-* tpchrome: False
-* tpcycles: 1
-* tpmanifest: ${talos}/tests/svgx/svgm.manifest
-* tpmozafterpaint: False
-* tppagecycles: 7
-* unit: ms
 ::::
 
 (tsvgr_opacity)=

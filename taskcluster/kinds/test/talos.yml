@@ -134,42 +134,6 @@ talos-damp-other:
         extra-options:
             - --suite=damp-other
 
-talos-damp-inspector-profiling:
-    description: Talos devtools inspector (damp-inspector) with gecko profiling
-    try-name: damp-inspector-prof
-    treeherder-symbol: T-Prof(damp-inspector)
-    tier: 2
-    max-run-time: 5400
-    run-on-projects: []
-    mozharness:
-        extra-options:
-            - --suite=damp-inspector
-            - --gecko-profile
-
-talos-damp-webconsole-profiling:
-    description: Talos devtools webconsole (damp-webconsole) with gecko profiling
-    try-name: damp-webconsole-prof
-    treeherder-symbol: T-Prof(damp-webconsole)
-    tier: 2
-    max-run-time: 5400
-    run-on-projects: []
-    mozharness:
-        extra-options:
-            - --suite=damp-webconsole
-            - --gecko-profile
-
-talos-damp-other-profiling:
-    description: Talos devtools other (damp-other) with gecko profiling
-    try-name: damp-other-prof
-    treeherder-symbol: T-Prof(damp-other)
-    tier: 2
-    max-run-time: 5400
-    run-on-projects: []
-    mozharness:
-        extra-options:
-            - --suite=damp-other
-            - --gecko-profile
-
 talos-dromaeojs:
     description: Talos dromaeojs
     try-name: dromaeojs
@@ -347,22 +311,6 @@ talos-g5-profiling:
             - --suite=g5
             - --gecko-profile
     max-run-time: 1800
-
-talos-motionmark:
-    description: Talos motionmark
-    try-name: motionmark
-    treeherder-symbol: T(mm)
-    run-on-projects:
-        by-test-platform:
-            linux(?!.*shippable).*: []
-            macosx(?!.*shippable).*: []
-            windows(?!.*shippable).*: []
-            default: [mozilla-central]
-    max-run-time: 3600
-    tier: 2
-    mozharness:
-        extra-options:
-            - --suite=motionmark
 
 talos-motionmark-profiling:
     description: Talos motionmark with gecko profiling

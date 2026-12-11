@@ -783,12 +783,6 @@ suites:
                 - reporting: test time in ms (lower is better)
                 - **Example Data**
                     * [1503.0, 1497.0, 1523.0, 1536.0, 1511.0, 1485.0, 1594.0, 1580.0, 1531.0, 1471.0, 1502.0, 1520.0, 1488.0, 1533.0, 1531.0, 1502.0, 1486.0, 1489.0, 1487.0, 1475.0]
-            stylebench: >
-                - contact: :emilio and Layout team
-                - source: {searchfox}`stylebench.manifest <testing/talos/talos/tests/stylebench/stylebench.manifest>`
-                - type: [Page load]
-                - measuring: speed of dynamic style recalculation
-                - reporting: runs/minute score
             tabpaint: >
                 - contact: :mconley, Firefox Desktop Front-end team, :gijs, :fqueze, and :dthayer
                 - source: {searchfox}`tabpaint <testing/talos/talos/tests/tabpaint>`
@@ -1209,10 +1203,6 @@ suites:
                     * 2;composite-scale-opacity.svg;72;53;91;54;51;58;60;46;51;57;59;58;66;70;57;61;47;51;76;65;52;65;64;64;63
                     * 3;composite-scale-rotate.svg;70;76;89;62;62;78;57;77;79;82;74;56;61;79;73;64;75;74;81;82;76;58;77;61;62
                     * 4;composite-scale-rotate-opacity.svg;91;60;67;84;62;66;78;69;65;68;62;73;68;63;64;71;79;77;63;80;85;65;82;76;81
-            tsvgm: >
-                - An svg-only number that measures SVG rendering performance for dynamic content only.
-                - contact: :jwatt, :dholbert
-                - add test details
             tsvgr_opacity: >
                 - contact: :jwatt, :dholbert
                 - source: {searchfox}`svg_opacity.manifest <testing/talos/talos/tests/svg_opacity/svg_opacity.manifest>`

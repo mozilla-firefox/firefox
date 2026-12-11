@@ -298,7 +298,6 @@ Tests which are imported benchmarks are:
 - [kraken](#kraken)
 - motionmark ([animometer](#motionmark_animometer),
   [htmlsuite](#motionmark_htmlsuite), [webgl](#motionmark_webgl))
-- [stylebench](#stylebench)
 
 ### Row major vs. column major
 

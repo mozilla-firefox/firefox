@@ -310,7 +310,6 @@ class PyTest_get_config:
         )
         cls.argv_dromaeo_css = "--activeTests dromaeo_css -e /some/random/path".split()
         cls.argv_dromaeo_dom = "--activeTests dromaeo_dom -e /some/random/path".split()
-        cls.argv_tsvgm = "--activeTests tsvgm -e /some/random/path".split()
         cls.argv_tsvgx = "--activeTests tsvgx -e /some/random/path".split()
         cls.argv_tsvg_static = "--activeTests tsvg_static -e /some/random/path".split()
         cls.argv_tsvgr_opacity = (
@@ -1118,26 +1117,6 @@ class PyTest_get_config:
         assert test_config["gecko_profile_entries"] == DEFAULT_GECKO_PROFILE_ENTRIES
         assert test_config["tpmanifest"] != "${talos}/tests/dromaeo/dom.manifest"
         assert test_config["unit"] == "score"
-
-    def test_tsvgm_has_expected_attributes(self):
-        config = get_config(self.argv_tsvgm)
-        test_config = config["tests"][0]
-
-        assert test_config["name"] == "tsvgm"
-        assert test_config["tpmanifest"] != "${talos}/tests/svgx/svgm.manifest"
-        assert test_config["tpcycles"] == 1
-        assert test_config["tppagecycles"] == 7
-        assert test_config["tpmozafterpaint"] is False
-        assert test_config["tpchrome"] is False
-        assert test_config["gecko_profile_interval"] == 10
-        assert test_config["gecko_profile_entries"] == DEFAULT_GECKO_PROFILE_ENTRIES
-        assert test_config["preferences"] == {
-            "layout.frame_rate": 0,
-            "docshell.event_starvation_delay_hint": 1,
-            "dom.send_after_paint_to_content": False,
-        }
-        assert test_config["filters"] is not None
-        assert test_config["unit"] == "ms"
 
     def test_tsvgx_has_expected_attributes(self):
         config = get_config(self.argv_tsvgx)
