@@ -1853,7 +1853,12 @@ impl<'a> TryFromCtx<'a, HandleDescriptorContext<'a>> for MinidumpHandleDescripto
                 let mut object_infos = Vec::<MinidumpHandleObjectInformation>::new();
                 let mut object_info_rva = raw.object_info_rva;
 
+                let mut visited = std::collections::HashSet::new();
                 while object_info_rva != 0 {
+                    if !visited.insert(object_info_rva) {
+                        tracing::warn!("the object info list is circular");
+                        break;
+                    }
                     if let Some(object_info) = Self::read_object_info(object_info_rva as usize, ctx)
                     {
                         object_info_rva = object_info.raw.next_info_rva;
@@ -2838,6 +2843,11 @@ impl UnifiedMemoryInfo<'_> {
 
         /// Whether this memory range was executable.
         pub fn is_executable(&self) -> bool;
+    }
+
+    /// Whether this memory range had any permissions at all.
+    pub fn is_accessible(&self) -> bool {
+        self.is_readable() || self.is_writable() || self.is_executable()
     }
 }
 
@@ -4956,6 +4966,7 @@ impl<'a> MinidumpException<'a> {
         system: Option<&MinidumpSystemInfo>,
         misc: Option<&MinidumpMiscInfo>,
     ) -> io::Result<()> {
+        let record = &self.raw.exception_record;
         write!(
             f,
             "MINIDUMP_EXCEPTION
@@ -4967,17 +4978,20 @@ impl<'a> MinidumpException<'a> {
   exception_record.number_parameters         = {}
 ",
             self.thread_id,
-            self.raw.exception_record.exception_code,
-            self.raw.exception_record.exception_flags,
-            self.raw.exception_record.exception_record,
-            self.raw.exception_record.exception_address,
-            self.raw.exception_record.number_parameters,
+            record.exception_code,
+            record.exception_flags,
+            record.exception_record,
+            record.exception_address,
+            record.number_parameters,
         )?;
-        for i in 0..self.raw.exception_record.number_parameters as usize {
+        for (i, info) in record.exception_information[0..record.number_parameters as usize]
+            .iter()
+            .enumerate()
+        {
             writeln!(
                 f,
                 "  exception_record.exception_information[{:2}] = {:#x}",
-                i, self.raw.exception_record.exception_information[i]
+                i, info
             )?;
         }
         write!(
@@ -7628,5 +7642,32 @@ mod test {
                 .to_string(),
             "SIGABRT / SI_TKILL"
         );
+    }
+
+    #[test]
+    fn test_circular_handle_descriptor_object_infos() {
+        let circular_descriptor: &[u8] = &[
+            // MINIDUMP_HANDLE_DESCRIPTOR_2
+            // handle
+            1, 0, 0, 0, 0, 0, 0, 0, // type_name_rva
+            0, 0, 0, 0, // object_name_rva
+            0, 0, 0, 0, // attributes
+            0, 0, 0, 0, // granted_access
+            0, 0, 0, 0, // handle_count
+            0, 0, 0, 0, // pointer_count
+            0, 0, 0, 0, // object_info_rva
+            40, 0, 0, 0, // reserved0
+            0, 0, 0, 0, // MINIDUMP_HANDLE_OBJECT_INFORMATION
+            // next_info_rva
+            40, 0, 0, 0, // info_type
+            0, 0, 0, 0, // size_of_info
+            0, 0, 0, 0,
+        ];
+
+        MinidumpHandleDescriptor::try_from_ctx(
+            circular_descriptor,
+            HandleDescriptorContext::new(circular_descriptor, 40, scroll::Endian::Little),
+        )
+        .expect("failed to parse");
     }
 }

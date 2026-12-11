@@ -301,10 +301,6 @@ notes = "This lives in application-services but was pushed to crates.io a very l
 audit-as-crates-io = false
 notes = "Fetched from mozilla/nss-rs on GitHub. The crates.io name only holds a 0.0.0 placeholder reserved by an nss-rs maintainer."
 
-[policy."num-derive:0.5.999"]
-audit-as-crates-io = false
-notes = "Patching crate implementing num-derive 0.5 in terms of 0.4, to stay on syn 2 (bug 2056545)."
-
 [policy.objc]
 audit-as-crates-io = true
 notes = "This is the upstream code plus a backported fix."

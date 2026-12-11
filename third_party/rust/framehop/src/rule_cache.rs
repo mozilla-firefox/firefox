@@ -2,7 +2,7 @@ use alloc::boxed::Box;
 
 use crate::unwind_rule::UnwindRule;
 
-const CACHE_ENTRY_COUNT: usize = 509;
+const CACHE_ENTRY_COUNT: usize = 16381;
 
 pub struct RuleCache<R: UnwindRule> {
     entries: Box<[Option<CacheEntry<R>>; CACHE_ENTRY_COUNT]>,
@@ -12,19 +12,25 @@ pub struct RuleCache<R: UnwindRule> {
 impl<R: UnwindRule> RuleCache<R> {
     pub fn new() -> Self {
         Self {
-            entries: Box::new([None; CACHE_ENTRY_COUNT]),
+            // Box::new would build the array, 384 KiB or more, on the stack first in debug builds.
+            entries: alloc::vec![None; CACHE_ENTRY_COUNT]
+                .into_boxed_slice()
+                .try_into()
+                .unwrap_or_else(|_| unreachable!()),
             stats: CacheStats::new(),
         }
     }
 
-    pub fn lookup(&mut self, address: u64, modules_generation: u16) -> CacheResult<R> {
+    /// `key` is the cache key of the module that contains the address, with the first
+    /// frame bit set for the first frame.
+    pub fn lookup(&mut self, address: u64, key: u64) -> CacheResult<R> {
         let slot = (address % (CACHE_ENTRY_COUNT as u64)) as u16;
         match &self.entries[slot as usize] {
             None => {
                 self.stats.miss_empty_slot_count += 1;
             }
             Some(entry) => {
-                if entry.modules_generation == modules_generation {
+                if entry.key == key {
                     if entry.address == address {
                         self.stats.hit_count += 1;
                         return CacheResult::Hit(entry.unwind_rule);
@@ -36,22 +42,14 @@ impl<R: UnwindRule> RuleCache<R> {
                 }
             }
         }
-        CacheResult::Miss(CacheHandle {
-            slot,
-            address,
-            modules_generation,
-        })
+        CacheResult::Miss(CacheHandle { slot, address, key })
     }
 
     pub fn insert(&mut self, handle: CacheHandle, unwind_rule: R) {
-        let CacheHandle {
-            slot,
-            address,
-            modules_generation,
-        } = handle;
+        let CacheHandle { slot, address, key } = handle;
         self.entries[slot as usize] = Some(CacheEntry {
             address,
-            modules_generation,
+            key,
             unwind_rule,
         });
     }
@@ -70,7 +68,7 @@ pub enum CacheResult<R: UnwindRule> {
 pub struct CacheHandle {
     slot: u16,
     address: u64,
-    modules_generation: u16,
+    key: u64,
 }
 
 const _: () = assert!(
@@ -81,22 +79,23 @@ const _: () = assert!(
 #[derive(Clone, Copy, Debug)]
 struct CacheEntry<R: UnwindRule> {
     address: u64,
-    modules_generation: u16,
+    key: u64,
     unwind_rule: R,
 }
 
-/// Statistics about the effectiveness of the rule cache.
+/// Statistics about the effectiveness of the rule cache. Addresses outside of all
+/// modules don't use the cache, so they are not counted.
 #[derive(Default, Debug, Clone, Copy)]
 pub struct CacheStats {
     /// The number of successful cache hits.
     pub hit_count: u64,
     /// The number of cache misses that were due to an empty slot.
     pub miss_empty_slot_count: u64,
-    /// The number of cache misses that were due to a filled slot whose module
-    /// generation didn't match the unwinder's current module generation.
-    /// (This means that either the unwinder's modules have changed since the
-    /// rule in this slot was stored, or the same cache is used with multiple
-    /// unwinders and the unwinders are stomping on each other's cache slots.)
+    /// The number of cache misses that were due to a filled slot whose rule was
+    /// stored for the same address in a different module. That module can be from
+    /// another unwinder which shares the cache, or it was at this address before
+    /// and has been removed. This also counts rules that were stored for a first
+    /// frame and looked up for a return address, or the other way around.
     pub miss_wrong_modules_count: u64,
     /// The number of cache misses that were due to cache slot collisions of
     /// different addresses.
@@ -127,7 +126,8 @@ impl CacheStats {
 
 #[cfg(test)]
 mod tests {
-    use crate::{aarch64::UnwindRuleAarch64, x86_64::UnwindRuleX86_64};
+    use crate::aarch64::unwind_rule::UnwindRuleAarch64;
+    use crate::x86_64::unwind_rule::UnwindRuleX86_64;
 
     use super::*;
 
@@ -136,11 +136,11 @@ mod tests {
     fn test_cache_entry_size() {
         assert_eq!(
             core::mem::size_of::<Option<CacheEntry<UnwindRuleX86_64>>>(),
-            16
+            24
         );
         assert_eq!(
             core::mem::size_of::<Option<CacheEntry<UnwindRuleAarch64>>>(),
-            24 // <-- larger than we'd like
+            32
         );
     }
 }

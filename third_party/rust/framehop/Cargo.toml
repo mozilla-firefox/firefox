@@ -12,7 +12,7 @@
 [package]
 edition = "2021"
 name = "framehop"
-version = "0.16.0"
+version = "0.17.2"
 authors = ["Markus Stange <mstange.moz@gmail.com>"]
 build = false
 exclude = [
@@ -64,9 +64,6 @@ default-features = false
 [dependencies.cfg-if]
 version = "1.0.0"
 
-[dependencies.fallible-iterator]
-version = "0.3.0"
-
 [dependencies.gimli]
 version = "0.33"
 features = ["read"]
@@ -82,6 +79,14 @@ optional = true
 
 [dev-dependencies.flate2]
 version = "1.0.28"
+
+[dev-dependencies.gimli]
+version = "0.33"
+features = [
+    "read",
+    "write",
+]
+default-features = false
 
 [dev-dependencies.itertools]
 version = "0.14"

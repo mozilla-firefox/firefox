@@ -4,13 +4,15 @@ use alloc::vec::Vec;
 use gimli::{
     CfaRule, CieOrFde, DebugFrame, EhFrame, EhFrameHdr, Encoding, EndianSlice, Evaluation,
     EvaluationResult, EvaluationStorage, Expression, LittleEndian, Location, ParsedEhFrameHdr,
-    Reader, ReaderOffset, Register, RegisterRule, UnwindContext, UnwindContextStorage,
+    Piece, Reader, ReaderOffset, Register, RegisterRule, UnwindContext, UnwindContextStorage,
     UnwindOffset, UnwindSection, UnwindTableRow, Value,
 };
 
 pub(crate) use gimli::BaseAddresses;
 
-use crate::{arch::Arch, unwind_result::UnwindResult, ModuleSectionInfo};
+use crate::{
+    arch::ArchRules, unwind_result::UnwindResult, unwind_rule::UnwindRule, ModuleSectionInfo,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DwarfUnwinderError {
@@ -18,9 +20,63 @@ pub enum DwarfUnwinderError {
     UnwindInfoForAddressFailed(gimli::Error),
     StackPointerMovedBackwards,
     DidNotAdvance,
-    CouldNotRecoverCfa,
-    CouldNotRecoverReturnAddress,
-    CouldNotRecoverFramePointer,
+    CouldNotRecoverCfa(EvalError),
+    CouldNotRecoverReturnAddress(EvalError),
+    CouldNotRecoverFramePointer(EvalError),
+}
+
+impl DwarfUnwinderError {
+    /// Whether the failure can depend on the registers or the stack of this walk, so that
+    /// another walk at the same address may succeed.
+    ///
+    /// A stack pointer which moves backwards is counted as such a failure, even though
+    /// broken unwind information can also cause it.
+    pub fn depends_on_walk(&self) -> bool {
+        match self {
+            Self::FdeFromOffsetFailed(_) | Self::UnwindInfoForAddressFailed(_) => false,
+            Self::StackPointerMovedBackwards | Self::DidNotAdvance => true,
+            Self::CouldNotRecoverCfa(err)
+            | Self::CouldNotRecoverReturnAddress(err)
+            | Self::CouldNotRecoverFramePointer(err) => *err != EvalError::Unsupported,
+        }
+    }
+
+    /// The reason why a rule could not be evaluated, if that was the failure.
+    pub fn eval_error(&self) -> Option<EvalError> {
+        match self {
+            Self::CouldNotRecoverCfa(err)
+            | Self::CouldNotRecoverReturnAddress(err)
+            | Self::CouldNotRecoverFramePointer(err) => Some(*err),
+            _ => None,
+        }
+    }
+}
+
+/// Why a DWARF rule could not be evaluated.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EvalError {
+    /// The rule needs something framehop does not support, for example a register it
+    /// doesn't track or an unsupported DWARF operation. This only depends on the unwind
+    /// information.
+    Unsupported,
+    /// The rule needs a register which framehop tracks, but whose value is unknown in
+    /// this walk.
+    RegisterValueUnknown,
+    /// The rule needs a stack value which could not be read.
+    CouldNotReadStack,
+    /// An address computation with a value from this walk overflowed.
+    IntegerOverflow,
+}
+
+impl core::fmt::Display for EvalError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Unsupported => write!(f, "the rule is not supported"),
+            Self::RegisterValueUnknown => write!(f, "a register value is unknown"),
+            Self::CouldNotReadStack => write!(f, "the stack could not be read"),
+            Self::IntegerOverflow => write!(f, "an address computation overflowed"),
+        }
+    }
 }
 
 impl core::fmt::Display for DwarfUnwinderError {
@@ -35,9 +91,13 @@ impl core::fmt::Display for DwarfUnwinderError {
             ),
             Self::StackPointerMovedBackwards => write!(f, "Stack pointer moved backwards"),
             Self::DidNotAdvance => write!(f, "Did not advance"),
-            Self::CouldNotRecoverCfa => write!(f, "Could not recover the CFA"),
-            Self::CouldNotRecoverReturnAddress => write!(f, "Could not recover the return address"),
-            Self::CouldNotRecoverFramePointer => write!(f, "Could not recover the frame pointer"),
+            Self::CouldNotRecoverCfa(err) => write!(f, "Could not recover the CFA: {err}"),
+            Self::CouldNotRecoverReturnAddress(err) => {
+                write!(f, "Could not recover the return address: {err}")
+            }
+            Self::CouldNotRecoverFramePointer(err) => {
+                write!(f, "Could not recover the frame pointer: {err}")
+            }
         }
     }
 }
@@ -69,15 +129,31 @@ pub enum ConversionError {
     FramePointerRuleDoesNotRestoreFp,
     FramePointerRuleDoesNotRestoreBp,
     FramePointerRuleHasStrangeBpOffset,
+    CalleeSavedRuleNotCacheable,
+    CalleeSavedRuleDoesNotFit,
+    RuleTableFull,
+    TooManyValExpressions,
+    CfaExpressionRuleDoesNotRestoreLrAndFp,
+    CfaExpressionOffsetDoesNotFit,
 }
 
-pub trait DwarfUnwinding: Arch {
+pub trait DwarfUnwinding: ArchRules {
+    /// The vendor for gimli's CFI parsing. On aarch64, this makes gimli
+    /// understand `DW_CFA_AARCH64_negate_ra_state`, which code compiled with
+    /// return address signing (for example on Android) has in every FDE.
+    const VENDOR: gimli::Vendor = gimli::Vendor::Default;
+
+    /// `rule_table` is where rules derived from this row may store decoded rules
+    /// which don't fit into the rule itself.
+    #[allow(clippy::too_many_arguments)]
     fn unwind_frame<F, R, UCS, ES>(
         section: &impl UnwindSection<R>,
         unwind_info: &UnwindTableRow<R::Offset, UCS>,
         encoding: Encoding,
+        rule_table: &mut RuleTable<Self>,
         regs: &mut Self::UnwindRegs,
         is_first_frame: bool,
+        is_signal_frame: bool,
         read_stack: &mut F,
     ) -> Result<UnwindResult<Self::UnwindRule>, DwarfUnwinderError>
     where
@@ -88,6 +164,9 @@ pub trait DwarfUnwinding: Arch {
 
     fn rule_if_uncovered_by_fde() -> Self::UnwindRule;
 }
+
+/// The rule table of the arch's unwind rules.
+pub type RuleTable<A> = <<A as ArchRules>::UnwindRule as UnwindRule>::RuleTable;
 
 pub enum UnwindSectionType {
     EhFrame,
@@ -104,6 +183,7 @@ where
     unwind_section_type: UnwindSectionType,
     eh_frame_hdr: Option<ParsedEhFrameHdr<EndianSlice<'a, R::Endian>>>,
     unwind_context: &'a mut UnwindContext<R::Offset, UCS>,
+    rule_table: &'a mut RuleTable<A>,
     base_svma: u64,
     bases: BaseAddresses,
     _arch: PhantomData<A>,
@@ -120,6 +200,7 @@ where
         unwind_section_type: UnwindSectionType,
         eh_frame_hdr_data: Option<&'a [u8]>,
         unwind_context: &'a mut UnwindContext<R::Offset, UCS>,
+        rule_table: &'a mut RuleTable<A>,
         bases: BaseAddresses,
         base_svma: u64,
     ) -> Self {
@@ -135,6 +216,7 @@ where
             unwind_section_type,
             eh_frame_hdr,
             unwind_context,
+            rule_table,
             bases,
             base_svma,
             _arch: PhantomData,
@@ -168,62 +250,78 @@ where
             UnwindSectionType::EhFrame => {
                 let mut eh_frame = EhFrame::from(unwind_section_data);
                 eh_frame.set_address_size(8);
-                let unwind_info = self.unwind_info_for_fde(&eh_frame, lookup_svma, fde_offset);
+                eh_frame.set_vendor(A::VENDOR);
+                let unwind_info = Self::unwind_info_for_fde(
+                    &self.bases,
+                    self.unwind_context,
+                    &eh_frame,
+                    lookup_svma,
+                    fde_offset,
+                );
                 if let Err(DwarfUnwinderError::UnwindInfoForAddressFailed(_)) = unwind_info {
                     return Ok(UnwindResult::ExecRule(A::rule_if_uncovered_by_fde()));
                 }
-                let (unwind_info, encoding) = unwind_info?;
+                let (unwind_info, encoding, is_signal_frame) = unwind_info?;
                 A::unwind_frame::<F, R, UCS, ES>(
                     &eh_frame,
                     unwind_info,
                     encoding,
+                    self.rule_table,
                     regs,
                     is_first_frame,
+                    is_signal_frame,
                     read_stack,
                 )
             }
             UnwindSectionType::DebugFrame => {
                 let mut debug_frame = DebugFrame::from(unwind_section_data);
                 debug_frame.set_address_size(8);
-                let unwind_info = self.unwind_info_for_fde(&debug_frame, lookup_svma, fde_offset);
+                debug_frame.set_vendor(A::VENDOR);
+                let unwind_info = Self::unwind_info_for_fde(
+                    &self.bases,
+                    self.unwind_context,
+                    &debug_frame,
+                    lookup_svma,
+                    fde_offset,
+                );
                 if let Err(DwarfUnwinderError::UnwindInfoForAddressFailed(_)) = unwind_info {
                     return Ok(UnwindResult::ExecRule(A::rule_if_uncovered_by_fde()));
                 }
-                let (unwind_info, encoding) = unwind_info?;
+                let (unwind_info, encoding, is_signal_frame) = unwind_info?;
                 A::unwind_frame::<F, R, UCS, ES>(
                     &debug_frame,
                     unwind_info,
                     encoding,
+                    self.rule_table,
                     regs,
                     is_first_frame,
+                    is_signal_frame,
                     read_stack,
                 )
             }
         }
     }
 
-    fn unwind_info_for_fde<US: UnwindSection<R>>(
-        &mut self,
+    #[allow(clippy::type_complexity)]
+    fn unwind_info_for_fde<'c, US: UnwindSection<R>>(
+        bases: &BaseAddresses,
+        unwind_context: &'c mut UnwindContext<R::Offset, UCS>,
         unwind_section: &US,
         lookup_svma: u64,
         fde_offset: u32,
-    ) -> Result<(&UnwindTableRow<R::Offset, UCS>, Encoding), DwarfUnwinderError> {
+    ) -> Result<(&'c UnwindTableRow<R::Offset, UCS>, Encoding, bool), DwarfUnwinderError> {
         let fde = unwind_section.fde_from_offset(
-            &self.bases,
+            bases,
             US::Offset::from(R::Offset::from_u32(fde_offset)),
             US::cie_from_offset,
         );
         let fde = fde.map_err(DwarfUnwinderError::FdeFromOffsetFailed)?;
         let encoding = fde.cie().encoding();
+        let is_signal_frame = fde.is_signal_trampoline();
         let unwind_info: &UnwindTableRow<_, _> = fde
-            .unwind_info_for_address(
-                unwind_section,
-                &self.bases,
-                self.unwind_context,
-                lookup_svma,
-            )
+            .unwind_info_for_address(unwind_section, bases, unwind_context, lookup_svma)
             .map_err(DwarfUnwinderError::UnwindInfoForAddressFailed)?;
-        Ok((unwind_info, encoding))
+        Ok((unwind_info, encoding, is_signal_frame))
     }
 }
 
@@ -383,52 +481,125 @@ impl DwarfCfiIndex {
 }
 
 pub trait DwarfUnwindRegs {
-    fn get(&self, register: Register) -> Option<u64>;
+    /// The value of `register`. Fails with [`EvalError::RegisterValueUnknown`] if framehop
+    /// tracks the register but doesn't know its value in this walk, and with
+    /// [`EvalError::Unsupported`] if framehop doesn't track it.
+    fn get(&self, register: Register) -> Result<u64, EvalError>;
 }
 
-pub fn eval_cfa_rule<R: Reader, UR: DwarfUnwindRegs, S: EvaluationStorage<R>>(
+/// `value + offset`, where `value` must fit into an i64.
+fn add_offset(value: u64, offset: i64) -> Result<u64, EvalError> {
+    i64::try_from(value)
+        .ok()
+        .and_then(|value| value.checked_add(offset))
+        .and_then(|sum| u64::try_from(sum).ok())
+        .ok_or(EvalError::IntegerOverflow)
+}
+
+fn read_stack_at(
+    read_stack: &mut impl FnMut(u64) -> Result<u64, ()>,
+    addr: u64,
+) -> Result<u64, EvalError> {
+    read_stack(addr).map_err(|()| EvalError::CouldNotReadStack)
+}
+
+/// Evaluate the CFA rule. `read_stack` is used for memory reads in DWARF expressions.
+pub fn eval_cfa_rule<R, F, UR, S>(
     section: &impl UnwindSection<R>,
     rule: &CfaRule<R::Offset>,
     encoding: Encoding,
     regs: &UR,
-) -> Option<u64> {
+    read_stack: &mut F,
+) -> Result<u64, EvalError>
+where
+    R: Reader,
+    F: FnMut(u64) -> Result<u64, ()>,
+    UR: DwarfUnwindRegs,
+    S: EvaluationStorage<R>,
+{
     match rule {
         CfaRule::RegisterAndOffset { register, offset } => {
-            let val = regs.get(*register)?;
-            u64::try_from(i64::try_from(val).ok()?.checked_add(*offset)?).ok()
+            add_offset(regs.get(*register)?, *offset)
         }
         CfaRule::Expression(expr) => {
-            let expr = expr.get(section).ok()?;
-            eval_expr::<R, UR, S>(expr, encoding, regs)
+            let expr = expr.get(section).map_err(|_| EvalError::Unsupported)?;
+            eval_expr::<R, F, UR, S>(expr, encoding, regs, read_stack)
         }
     }
 }
 
-fn eval_expr<R: Reader, UR: DwarfUnwindRegs, S: EvaluationStorage<R>>(
+fn eval_expr<R, F, UR, S>(
     expr: Expression<R>,
     encoding: Encoding,
     regs: &UR,
-) -> Option<u64> {
+    read_stack: &mut F,
+) -> Result<u64, EvalError>
+where
+    R: Reader,
+    F: FnMut(u64) -> Result<u64, ()>,
+    UR: DwarfUnwindRegs,
+    S: EvaluationStorage<R>,
+{
+    // The evaluator wraps at the address size.
+    if encoding.address_size == 8 {
+        if let Some((register, offset)) = register_and_offset(&expr) {
+            return Ok(regs.get(register)?.wrapping_add(offset as u64));
+        }
+    }
+    let unsupported = |_| EvalError::Unsupported;
     let mut eval = Evaluation::<R, S>::new_in(expr.0, encoding);
-    let mut result = eval.evaluate().ok()?;
+    let mut result = eval.evaluate().map_err(unsupported)?;
     loop {
         match result {
             EvaluationResult::Complete => break,
             EvaluationResult::RequiresRegister { register, .. } => {
                 let value = regs.get(register)?;
-                result = eval.resume_with_register(Value::Generic(value as _)).ok()?;
+                result = eval
+                    .resume_with_register(Value::Generic(value))
+                    .map_err(unsupported)?;
             }
-            _ => return None,
+            EvaluationResult::RequiresMemory {
+                address,
+                size,
+                space,
+                ..
+            } => {
+                if space.is_some() || size != encoding.address_size {
+                    return Err(EvalError::Unsupported);
+                }
+                let value = read_stack_at(read_stack, address)?;
+                result = eval
+                    .resume_with_memory(Value::Generic(value))
+                    .map_err(unsupported)?;
+            }
+            _ => return Err(EvalError::Unsupported),
         }
     }
-    let x = &eval.as_result().last()?.location;
-    if let Location::Address { address } = x {
-        Some(*address)
-    } else {
-        None
+    match eval.as_result().last() {
+        Some(Piece {
+            location: Location::Address { address },
+            ..
+        }) => Ok(*address),
+        _ => Err(EvalError::Unsupported),
     }
 }
 
+/// The register and offset of an expression that is a single `DW_OP_breg`.
+/// glibc's x86-64 signal trampoline locates each saved register with one.
+fn register_and_offset<R: Reader>(expr: &Expression<R>) -> Option<(Register, i64)> {
+    let mut bytes = expr.0.clone();
+    let register = bytes.read_u8().ok()?.checked_sub(gimli::DW_OP_breg0.0)?;
+    if register >= 32 {
+        return None;
+    }
+    let offset = bytes.read_sleb128().ok()?;
+    bytes
+        .is_empty()
+        .then_some((Register(register.into()), offset))
+}
+
+/// Evaluate a register rule. `val` is the register's value before the step, and
+/// `None` means that there is no rule for the register.
 pub fn eval_register_rule<R, F, UR, S>(
     section: &impl UnwindSection<R>,
     rule: Option<RegisterRule<R::Offset>>,
@@ -437,40 +608,199 @@ pub fn eval_register_rule<R, F, UR, S>(
     val: u64,
     regs: &UR,
     read_stack: &mut F,
-) -> Option<u64>
+) -> Result<u64, EvalError>
 where
     R: Reader,
     F: FnMut(u64) -> Result<u64, ()>,
     UR: DwarfUnwindRegs,
     S: EvaluationStorage<R>,
 {
-    let rule = rule?;
+    let rule = rule.ok_or(EvalError::Unsupported)?;
     match rule {
-        RegisterRule::Undefined => None,
-        RegisterRule::SameValue => Some(val),
-        RegisterRule::Offset(offset) => {
-            let cfa_plus_offset =
-                u64::try_from(i64::try_from(cfa).ok()?.checked_add(offset)?).ok()?;
-            read_stack(cfa_plus_offset).ok()
-        }
-        RegisterRule::ValOffset(offset) => {
-            u64::try_from(i64::try_from(cfa).ok()?.checked_add(offset)?).ok()
-        }
+        RegisterRule::SameValue => Ok(val),
+        RegisterRule::Offset(offset) => read_stack_at(read_stack, add_offset(cfa, offset)?),
+        RegisterRule::ValOffset(offset) => add_offset(cfa, offset),
         RegisterRule::Register(register) => regs.get(register),
         RegisterRule::Expression(expr) => {
-            let expr = expr.get(section).ok()?;
-            let val = eval_expr::<R, UR, S>(expr, encoding, regs)?;
-            read_stack(val).ok()
+            let expr = expr.get(section).map_err(|_| EvalError::Unsupported)?;
+            let val = eval_expr::<R, F, UR, S>(expr, encoding, regs, read_stack)?;
+            read_stack_at(read_stack, val)
         }
         RegisterRule::ValExpression(expr) => {
-            let expr = expr.get(section).ok()?;
-            eval_expr::<R, UR, S>(expr, encoding, regs)
+            let expr = expr.get(section).map_err(|_| EvalError::Unsupported)?;
+            eval_expr::<R, F, UR, S>(expr, encoding, regs, read_stack)
         }
         RegisterRule::Architectural => {
             // Unimplemented
             // TODO: Find out what the architectural rules for x86_64 and for aarch64 are, if any.
-            None
+            Err(EvalError::Unsupported)
         }
-        _ => None,
+        _ => Err(EvalError::Unsupported),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gimli::{AArch64, DebugFrame, Format, StoreOnHeap, UnwindExpression, X86_64};
+
+    use crate::{
+        aarch64::UnwindRegsAarch64,
+        x86_64::{Reg, UnwindRegsX86_64},
+    };
+
+    use super::*;
+
+    fn encoding() -> Encoding {
+        Encoding {
+            address_size: 8,
+            format: Format::Dwarf32,
+            version: 4,
+        }
+    }
+
+    #[test]
+    fn eval_cfa_expression_can_read_memory_with_x86_64_regs() {
+        // DW_OP_breg6(RBP) -40; DW_OP_deref
+        let expression = [0x76, 0x58, 0x06];
+        let mut section = DebugFrame::from(EndianSlice::new(&expression, LittleEndian));
+        section.set_address_size(8);
+        let rule = CfaRule::Expression(UnwindExpression {
+            offset: 0,
+            length: expression.len(),
+        });
+        let regs = UnwindRegsX86_64::new(0, 0, 0x1000);
+
+        let mut unreadable_stack = |_| Err(());
+        assert_eq!(
+            eval_cfa_rule::<_, _, _, StoreOnHeap>(
+                &section,
+                &rule,
+                encoding(),
+                &regs,
+                &mut unreadable_stack,
+            ),
+            Err(EvalError::CouldNotReadStack)
+        );
+
+        let mut read_stack = |address| {
+            assert_eq!(address, 0xfd8);
+            Ok(0x2000)
+        };
+
+        assert_eq!(
+            eval_cfa_rule::<_, _, _, StoreOnHeap>(
+                &section,
+                &rule,
+                encoding(),
+                &regs,
+                &mut read_stack,
+            ),
+            Ok(0x2000)
+        );
+    }
+
+    #[test]
+    fn eval_register_and_offset_expression_wraps_at_address_size() {
+        // DW_OP_breg7(RSP) 32
+        let expression = [0x77, 0x20];
+        let mut section = DebugFrame::from(EndianSlice::new(&expression, LittleEndian));
+        section.set_address_size(8);
+        let rule = CfaRule::Expression(UnwindExpression {
+            offset: 0,
+            length: expression.len(),
+        });
+        let regs = UnwindRegsX86_64::new(0, 0xffff_fff0, 0);
+        let mut read_stack = |_| Err(());
+
+        for (address_size, cfa) in [(8, 0x1_0000_0010), (4, 0x10)] {
+            let encoding = Encoding {
+                address_size,
+                ..encoding()
+            };
+            assert_eq!(
+                eval_cfa_rule::<_, _, _, StoreOnHeap>(
+                    &section,
+                    &rule,
+                    encoding,
+                    &regs,
+                    &mut read_stack,
+                ),
+                Ok(cfa)
+            );
+        }
+    }
+
+    #[test]
+    fn eval_cfa_expression_can_read_memory_with_aarch64_regs() {
+        // DW_OP_breg29(X29/FP) -16; DW_OP_deref
+        let expression = [0x8d, 0x70, 0x06];
+        let mut section = DebugFrame::from(EndianSlice::new(&expression, LittleEndian));
+        section.set_address_size(8);
+        let rule = CfaRule::Expression(UnwindExpression {
+            offset: 0,
+            length: expression.len(),
+        });
+        let regs = UnwindRegsAarch64::new(0, 0, 0x3000);
+        assert_eq!(DwarfUnwindRegs::get(&regs, AArch64::X29), Ok(0x3000));
+
+        let mut read_stack = |address| {
+            assert_eq!(address, 0x2ff0);
+            Ok(0x4000)
+        };
+
+        assert_eq!(
+            eval_cfa_rule::<_, _, _, StoreOnHeap>(
+                &section,
+                &rule,
+                encoding(),
+                &regs,
+                &mut read_stack,
+            ),
+            Ok(0x4000)
+        );
+    }
+
+    #[test]
+    fn eval_cfa_expression_rejects_partial_memory_reads() {
+        // DW_OP_breg6(RBP) -40; DW_OP_deref_size 4
+        let expression = [0x76, 0x58, 0x94, 0x04];
+        let mut section = DebugFrame::from(EndianSlice::new(&expression, LittleEndian));
+        section.set_address_size(8);
+        let rule = CfaRule::Expression(UnwindExpression {
+            offset: 0,
+            length: expression.len(),
+        });
+        let regs = UnwindRegsX86_64::new(0, 0, 0x1000);
+
+        let mut read_stack =
+            |_: u64| -> Result<u64, ()> { panic!("partial memory reads are unsupported") };
+
+        assert_eq!(
+            eval_cfa_rule::<_, _, _, StoreOnHeap>(
+                &section,
+                &rule,
+                encoding(),
+                &regs,
+                &mut read_stack,
+            ),
+            Err(EvalError::Unsupported)
+        );
+    }
+
+    #[test]
+    fn x86_64_dwarf_regs_expose_provided_general_purpose_registers() {
+        let mut regs = UnwindRegsX86_64::new(0, 0, 0);
+        assert_eq!(
+            DwarfUnwindRegs::get(&regs, X86_64::R10),
+            Err(EvalError::RegisterValueUnknown)
+        );
+
+        regs.set(Reg::R10, 0x1234);
+
+        assert_eq!(DwarfUnwindRegs::get(&regs, X86_64::R10), Ok(0x1234));
+        assert_eq!(
+            DwarfUnwindRegs::get(&regs, X86_64::R11),
+            Err(EvalError::RegisterValueUnknown)
+        );
     }
 }

@@ -23,7 +23,7 @@ thiserror = "2.0"
 
 [package]
 name = "minidump-writer"
-version = "0.14.0"
+version = "0.14.1"
 authors = ["Martin Sirringhaus"]
 description = "Rust rewrite of Breakpad's minidump_writer"
 repository.workspace = true
@@ -40,7 +40,7 @@ failspot = "0.2.0"
 goblin = "0.10"
 log.workspace = true
 # Type definitions and utilities for working with the Minidump format
-minidump-common = "0.27"
+minidump-common = "0.28"
 # Reading and writing to memory. Keep aligned with version used by minidump-common and goblin
 scroll = "0.13"
 serde.workspace = true
@@ -75,7 +75,7 @@ current_platform = "0.2"
 failspot = { version = "0.2.0", features = ["enabled"] }
 # Minidump-processor is async so we need an executor
 futures = { version = "0.3", features = ["executor"] }
-minidump = "0.27"
+minidump = "0.28"
 memmap2 = "0.9"
 tempfile = "3.16"
 
@@ -84,6 +84,6 @@ tempfile = "3.16"
 # created by this crate can be processed by minidump-processor
 dump_syms = { version = "2.3", default-features = false }
 #minidump-processor = { version = "0.25", default-features = false }
-minidump-unwind = { version = "0.27", features = ["debuginfo"] }
+minidump-unwind = { version = "0.28", features = ["debuginfo"] }
 similar-asserts = "1.6"
 uuid = "1.12"

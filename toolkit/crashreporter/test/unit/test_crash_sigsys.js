@@ -19,7 +19,7 @@ add_task(
         // Will be "EXC_SOFTWARE / SIGSYS" in future versions of minidump-common
         Assert.equal(
           JSON.parse(extra.StackTraces).crash_type,
-          "EXC_SOFTWARE / 0x00010000"
+          "EXC_SOFTWARE / SIGSYS"
         );
         Assert.equal(extra.TestKey, "TestValue");
       },

@@ -5,7 +5,7 @@
 
 Framehop is a stack frame unwinder written in 100% Rust. It produces high quality stacks at high speed, on multiple platforms and architectures, without an expensive pre-processing step for unwind information. This makes it suitable for sampling profilers.
 
-It currently supports unwinding x86_64 and aarch64, with unwind information formats commonly used on Windows, macOS, Linux and Android.
+It currently supports unwinding x86_64 and aarch64, with unwind information formats commonly used on Windows, macOS, Linux and Android, and riscv64, loongarch64 and little-endian mips64 on Linux.
 
 You give framehop register values, stack memory and unwind data, and framehop produces a list of return addresses.
 
@@ -13,7 +13,7 @@ Framehop can be used in the following scenarios:
 
  - Live unwinding of a remote process. This is how [`samply`](https://github.com/mstange/samply/) uses it.
  - Offline unwinding from saved registers and stack bytes, even on a different machine, a different OS, or a different CPU architecture.
- - Live unwinding inside the same process. This is currently unproven, but should work as long as you can do heap allocation before sampling, in order to allocate a cache and to update the list of modules. The actual unwinding does not require any heap allocation and should work even inside a signal handler, as long as you use `MustNotAllocateDuringUnwind`.
+ - Live unwinding inside the same process. Allocate the cache and update the list of modules outside of the code that samples. The actual unwinding does not require any heap allocation and works even inside a signal handler, as long as you use `MustNotAllocateDuringUnwind`. If other threads load and unload code while you unwind, you can keep the modules in your own data structure, for example one that you update without blocking the unwinding threads, and unwind each frame with [`Unwinder::unwind_frame_with_module`](https://docs.rs/framehop/latest/framehop/struct.Unwinder.html#method.unwind_frame_with_module).
 
 As a user of framehop, your responsibilities are the following:
 
@@ -31,12 +31,12 @@ In turn, framehop solves the following problems:
    - DWARF CFI in `.debug_frame`
    - PE unwind info in `.pdata`, `.rdata` and `.xdata` (for Windows x86_64)
  - It supports correct unwinding even when the program is interrupted inside a function prologue or epilogue. On macOS, it has to analyze assembly instructions in order to do this.
- - On x86_64 and aarch64, it falls back to frame pointer unwinding if it cannot find unwind information for an address.
+ - On all supported architectures, it falls back to frame pointer unwinding if it cannot find unwind information for an address.
  - It caches the unwind rule for each address in a fixed-size cache, so that repeated unwinding from the same address is even faster.
  - It generates binary search indexes for unwind information formats which don't have them. Specifically, for `.debug_frame` and for `.eh_frame` without `.eh_frame_hdr`.
  - It does a reasonable job of detecting the end of the stack, so that you can differentiate between properly terminated stacks and prematurely truncated stacks.
 
-Framehop is not suitable for debuggers or to implement exception handling. Debuggers usually need to recover all register values for every frame whereas framehop only cares about return addresses. And exception handling needs the ability to call destructors, which is also a non-goal for framehop.
+Framehop is not suitable for debuggers or to implement exception handling. Debuggers usually need to recover all register values for every frame whereas framehop only recovers the few registers it needs to find the callers. And exception handling needs the ability to call destructors, which is also a non-goal for framehop.
 
 ## Speed
 
@@ -48,20 +48,15 @@ In [this example of processing a `perf.data` file](https://share.firefox.dev/3vS
 
 Framehop achieves this speed in the following ways:
 
- 1. It only recovers registers which are needed for computing return addresses. On x86_64 that's `rip`, `rsp` and `rbp`, and on aarch64 that's `lr`, `sp` and `fp`. All other registers are not needed - in theory they could be used as inputs to DWARF CFI expressions, but in practice they are not.
- 2. It uses zero-copy parsing wherever possible. For example, the bytes in `__unwind_info` are only accessed during unwinding, and the binary search happens right inside the original `__unwind_info` memory. For DWARF unwinding, framehop uses the excellent [`gimli` crate](https://github.com/gimli-rs/gimli/), which was written with performance in mind.
- 3. It uses binary search to find the correct unwind rule in all supported unwind information formats. For formats without an built-in index, it creates an index when the module is added.
- 4. It caches unwind rules based on address. In practice, the 509-slot cache achieves a hit rate of around 80% on complicated code like Firefox (with the cache being shared across all Firefox processes). When profiling simpler applications, the hit rate is likely much higher.
+ 1. It uses zero-copy parsing wherever possible. For example, the bytes in `__unwind_info` are only accessed during unwinding, and the binary search happens right inside the original `__unwind_info` memory. For DWARF unwinding, framehop uses the excellent [`gimli` crate](https://github.com/gimli-rs/gimli/), which was written with performance in mind.
+ 2. It uses binary search to find the correct unwind rule in all supported unwind information formats. For formats without an built-in index, it creates an index when the module is added.
+ 3. It caches unwind rules based on address. In practice, the 16381-slot cache achieves a hit rate of around 85% on a system-wide profile of Firefox starting up on Android, with one cache shared by all processes. When profiling simpler applications, the hit rate is likely much higher.
 
 Furthermore, adding a module is fast too because framehop only does minimal up-front parsing and processing - really, the only thing it does is to create the index of FDE offsets for `.eh_frame` / `.debug_frame`.
 
-## Current State and Roadmap
+## Current State
 
-Framehop is still a work in progress. Its API is subject to change. The API churn probably won't quieten down at least until we have one or two 32 bit architectures implemented.
-
-That said, framehop works remarkably well on the supported platforms, and is definitely worth a try if you can stomach the frequent API breakages. Please file issues if you run into any trouble or have suggestions.
-
-Eventually I'd like to use framehop as a replacement for Lul in the Gecko profiler (Firefox's built-in profiler). For that we'll also want to add x86 support (for 32 bit Windows and Linux) and EHABI / EXIDX support (for 32 bit ARM Android).
+Framehop works well on the supported platforms. Its API still changes between releases, and each release with breaking changes bumps the minor version. Please file issues if you run into any trouble or have suggestions.
 
 ## Example
 
@@ -69,7 +64,7 @@ Eventually I'd like to use framehop as a replacement for Lul in the Gecko profil
 use framehop::aarch64::{CacheAarch64, UnwindRegsAarch64, UnwinderAarch64};
 use framehop::{ExplicitModuleSectionInfo, FrameAddress, Module};
 
-let mut cache = CacheAarch64::<_>::new();
+let mut cache = CacheAarch64::new();
 let mut unwinder = UnwinderAarch64::new();
 
 let module = Module::new(
@@ -104,7 +99,6 @@ let stack = [
 ];
 let mut read_stack = |addr| stack.get((addr / 8) as usize).cloned().ok_or(());
 
-use framehop::Unwinder;
 let mut iter = unwinder.iter_frames(
     pc,
     UnwindRegsAarch64::new(lr, sp, fp),
@@ -147,8 +141,8 @@ I used these tools very frequently:
 
 Licensed under either of
 
-  * Apache License, Version 2.0 ([`LICENSE-APACHE`](./LICENSE-APACHE) or http://www.apache.org/licenses/LICENSE-2.0)
-  * MIT license ([`LICENSE-MIT`](./LICENSE-MIT) or http://opensource.org/licenses/MIT)
+  * Apache License, Version 2.0 (`LICENSE-APACHE` or <http://www.apache.org/licenses/LICENSE-2.0>)
+  * MIT license (`LICENSE-MIT` or <http://opensource.org/licenses/MIT>)
 
 at your option.
 

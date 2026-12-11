@@ -8,12 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- next-header -->
 ## [Unreleased] - ReleaseDate
+## [0.14.1] - 2026-12-10
+### Changed
+- [PR#260](https://github.com/rust-minidump/minidump-writer/pull/260) bumped several dependencies, notably rust-minidump and framehop.
+
 ## [0.14.0] - 2026-11-17
 ### Changed
 - [PR#210](https://github.com/rust-minidump/minidump-writer/pull/210) changed several APIs to take module addresses instead of indexes in the module list.
 - [PR#240](https://github.com/rust-minidump/minidump-writer/pull/240) bumped the MSRV to 1.90.
 - [PR#246](https://github.com/rust-minidump/minidump-writer/pull/246) made annotations to large for fitting in memory fail gracefully instead of panicking.
-- [PR#247](https://github.com/rust-minidump/minidump-writer/pull/246) and [PR#251](https://github.com/rust-minidump/minidump-writer/pull/251) updated various dependencies.
+- [PR#247](https://github.com/rust-minidump/minidump-writer/pull/247) and [PR#251](https://github.com/rust-minidump/minidump-writer/pull/251) updated various dependencies.
 
 ### Fixed
 - [PR#196](https://github.com/rust-minidump/minidump-writer/pull/196) fixed some flakiness in the Linux tests.
@@ -227,7 +231,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial release, including basic support for `x86_64-unknown-linux-gnu/musl` and `x86_64-pc-windows-msvc`
 
 <!-- next-url -->
-[Unreleased]: https://github.com/rust-minidump/minidump-writer/compare/0.14.0...HEAD
+[Unreleased]: https://github.com/rust-minidump/minidump-writer/compare/0.14.1...HEAD
+[0.14.1]: https://github.com/rust-minidump/minidump-writer/compare/0.14.0...0.14.1
 [0.14.0]: https://github.com/rust-minidump/minidump-writer/compare/0.13.0...0.14.0
 [0.13.0]: https://github.com/rust-minidump/minidump-writer/compare/0.12.0...0.13.0
 [0.12.0]: https://github.com/rust-minidump/minidump-writer/compare/0.11.0...0.12.0

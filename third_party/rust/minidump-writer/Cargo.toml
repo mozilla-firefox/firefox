@@ -13,7 +13,7 @@
 edition = "2024"
 rust-version = "1.90.0"
 name = "minidump-writer"
-version = "0.14.0"
+version = "0.14.1"
 authors = ["Martin Sirringhaus"]
 build = "build.rs"
 autolib = false
@@ -97,7 +97,7 @@ version = "0.10"
 version = "0.4"
 
 [dependencies.minidump-common]
-version = "0.27"
+version = "0.28"
 
 [dependencies.scroll]
 version = "0.13"
@@ -128,7 +128,7 @@ features = ["executor"]
 version = "0.9"
 
 [dev-dependencies.minidump]
-version = "0.27"
+version = "0.28"
 
 [dev-dependencies.tempfile]
 version = "3.16"
@@ -168,7 +168,7 @@ version = "2.3"
 default-features = false
 
 [target.'cfg(target_os = "macos")'.dev-dependencies.minidump-unwind]
-version = "0.27"
+version = "0.28"
 features = ["debuginfo"]
 
 [target.'cfg(target_os = "macos")'.dev-dependencies.similar-asserts]

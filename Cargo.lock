@@ -710,9 +710,9 @@ dependencies = [
 
 [[package]]
 name = "breakpad-symbols"
-version = "0.27.0"
+version = "0.28.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2dae6ece2d0e62389d1b24953ee54da7e385cf56653324304afd6c89c4bc73b5"
+checksum = "167612aca7ae05ef8d25d548b975f73ef80bf288a810fa0af36366db872935bb"
 dependencies = [
  "async-trait",
  "cachemap2",
@@ -1310,7 +1310,7 @@ dependencies = [
  "mach2 0.6.0",
  "minidump-writer",
  "nix",
- "num-derive 0.4.2",
+ "num-derive",
  "num-traits",
  "rust_minidump_writer_linux",
  "windows-sys",
@@ -1329,7 +1329,7 @@ dependencies = [
  "mozannotation_server",
  "mozbuild",
  "nix",
- "num-derive 0.4.2",
+ "num-derive",
  "num-traits",
  "process_reader",
  "thiserror 2.0.12",
@@ -2635,13 +2635,12 @@ checksum = "28dd6caf6059519a65843af8fe2a3ae298b14b80179855aeb4adc2c1934ee619"
 
 [[package]]
 name = "framehop"
-version = "0.16.0"
+version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6f54fe4785e899d4d6f43793b151c63c5647240fc630b005509d2614a939f693"
+checksum = "70373c3e8022e5fab58b1cc062591670d1d7e7d33a36189a3f1aa2669b188b8e"
 dependencies = [
  "arrayvec",
  "cfg-if",
- "fallible-iterator",
  "gimli",
  "macho-unwind-info",
  "pe-unwind-info",
@@ -4184,7 +4183,7 @@ dependencies = [
  "jxl_macros",
  "jxl_simd",
  "jxl_transforms",
- "num-derive 0.4.2",
+ "num-derive",
  "num-traits",
  "thiserror 2.0.12",
 ]
@@ -4872,9 +4871,9 @@ dependencies = [
 
 [[package]]
 name = "minidump"
-version = "0.27.0"
+version = "0.28.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a03516f742a87e757019a3019707b38900663397d63cdb0442721c5dbd29ed6b"
+checksum = "6bc34398dcbd6ee79f60351ad564b8910cb9018e3a65e3f6983f82b544df3f31"
 dependencies = [
  "debugid",
  "encoding_rs",
@@ -4910,13 +4909,13 @@ dependencies = [
 
 [[package]]
 name = "minidump-common"
-version = "0.27.0"
+version = "0.28.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c8e6411f30cf59f8a4815820a9b5d0c38962a719f5c43f80f5afbb71e791af16"
+checksum = "5a711e07d3649e1570a5de13916c348c54f1cafa32367d99e1ed0dab2f4d192b"
 dependencies = [
  "bitflags 2.10.0",
  "debugid",
- "num-derive 0.5.999",
+ "num-derive",
  "num-traits",
  "range-map",
  "scroll",
@@ -4925,9 +4924,9 @@ dependencies = [
 
 [[package]]
 name = "minidump-unwind"
-version = "0.27.0"
+version = "0.28.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4a98fe0ffc82b1f29b0f9510fceb345b90f87820cb7923b06a74280abee4a45f"
+checksum = "195bec800a8152f043d7426e191b847f2f972b85eba3f79c0b0a95b0ab7ec8cd"
 dependencies = [
  "async-trait",
  "breakpad-symbols",
@@ -4943,9 +4942,9 @@ dependencies = [
 
 [[package]]
 name = "minidump-writer"
-version = "0.14.0"
+version = "0.14.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ad9b7869846828f227170c73c786a7d460f3f87566bfa52327a7be1acce65104"
+checksum = "a3348d0b6932d5426d198c368a2617ecc2deb56ee47088dafdffe09a2525b196"
 dependencies = [
  "bitflags 2.10.0",
  "byteorder",
@@ -5917,13 +5916,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn",
-]
-
-[[package]]
-name = "num-derive"
-version = "0.5.999"
-dependencies = [
- "num-derive 0.4.2",
 ]
 
 [[package]]
@@ -7885,7 +7877,7 @@ dependencies = [
  "mozbuild",
  "new_debug_unreachable",
  "nsstring",
- "num-derive 0.4.2",
+ "num-derive",
  "num-integer",
  "num-traits",
  "num_cpus",

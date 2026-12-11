@@ -1,7 +1,7 @@
 use core::marker::PhantomData;
 
 use crate::dwarf::DwarfUnwinderError;
-use crate::{arch::Arch, unwind_rule::UnwindRule};
+use crate::{arch::ArchRules, unwind_rule::UnwindRule};
 use macho_unwind_info::UnwindInfo;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,6 +19,7 @@ pub enum CompactUnwindInfoUnwinderError {
     StackSizeDoesNotFit,
     StubFunctionCannotBeCaller,
     InvalidFrameless,
+    UnsupportedArchitecture,
 }
 
 impl core::fmt::Display for CompactUnwindInfoUnwinderError {
@@ -37,6 +38,7 @@ impl core::fmt::Display for CompactUnwindInfoUnwinderError {
             Self::StackSizeDoesNotFit => write!(f, "Stack size does not fit into the rule representation"),
             Self::StubFunctionCannotBeCaller => write!(f, "A caller had its address in the __stubs section"),
             Self::InvalidFrameless => write!(f, "Encountered invalid unwind entry"),
+            Self::UnsupportedArchitecture => write!(f, "__unwind_info is not supported on this CPU architecture"),
         }
     }
 }
@@ -70,7 +72,7 @@ pub enum CuiUnwindResult<R: UnwindRule> {
     NeedDwarf(u32),
 }
 
-pub trait CompactUnwindInfoUnwinding: Arch {
+pub trait CompactUnwindInfoUnwinding: ArchRules {
     fn unwind_frame(
         function: macho_unwind_info::Function,
         is_first_frame: bool,

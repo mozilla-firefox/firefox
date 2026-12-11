@@ -4809,6 +4809,12 @@ criteria = "safe-to-deploy"
 delta = "0.13.0 -> 0.14.0"
 notes = "Code either written or reviewed and merged by Mozilla staff."
 
+[[audits.minidump-writer]]
+who = "Gabriele Svelto <gsvelto@mozilla.com>"
+criteria = "safe-to-deploy"
+delta = "0.14.0 -> 0.14.1"
+notes = "All changes were authored or reviewed by Mozilla employees"
+
 [[audits.miniz_oxide]]
 who = "Mike Hommey <mh+mozilla@glandium.org>"
 criteria = "safe-to-deploy"

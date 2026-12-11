@@ -12,7 +12,7 @@
 [package]
 edition = "2018"
 name = "minidump"
-version = "0.27.0"
+version = "0.28.1"
 authors = ["Ted Mielczarek <ted@mielczarek.org>"]
 build = false
 autolib = false
@@ -62,7 +62,7 @@ version = "0.8"
 version = "0.9"
 
 [dependencies.minidump-common]
-version = "0.27.0"
+version = "0.28.1"
 
 [dependencies.num-traits]
 version = "0.2"

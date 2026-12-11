@@ -12,7 +12,7 @@
 [package]
 edition = "2018"
 name = "minidump-unwind"
-version = "0.27.0"
+version = "0.28.1"
 authors = ["Alex Franchuk <afranchuk@mozilla.com>"]
 build = false
 autolib = false
@@ -56,14 +56,14 @@ path = "src/lib.rs"
 version = "0.1.52"
 
 [dependencies.breakpad-symbols]
-version = "0.27.0"
+version = "0.28.1"
 
 [dependencies.cachemap2]
 version = "0.3.0"
 optional = true
 
 [dependencies.framehop]
-version = "0.16"
+version = "0.17"
 optional = true
 
 [dependencies.futures-util]
@@ -75,10 +75,10 @@ version = "0.9"
 optional = true
 
 [dependencies.minidump]
-version = "0.27.0"
+version = "0.28.1"
 
 [dependencies.minidump-common]
-version = "0.27.0"
+version = "0.28.1"
 
 [dependencies.object]
 version = "0.40"
