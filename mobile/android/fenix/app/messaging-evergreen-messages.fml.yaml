@@ -75,6 +75,7 @@ import:
                 trigger-if-all:
                   - VPN_READY
                   - VPN_AUTH_PROVIDER_GPI
+                exclude-if-any: [ALWAYS] # Replace this with [NEVER] via nimbus experimenter to re-enable this message.
 
               # This message displays the "data reset" VPN prompt when the user is using VPN without an account
               # and has just received a data refresh
@@ -94,6 +95,7 @@ import:
                   - VPN_READY
                   - VPN_AUTH_PROVIDER_GPI
                   - VPN_RESET_PROMPT_PENDING
+                exclude-if-any: [ALWAYS] # Replace this with [NEVER] via nimbus experimenter to re-enable this message.
 
         # This message displays as a microsurvey prompt after the user taps on the `Print` menu.
         - channel: developer
