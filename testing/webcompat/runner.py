@@ -154,7 +154,8 @@ def run(
                 logger.suite_end()
 
     finally:
-        os.environ = old_environ
+        os.environ.clear()
+        os.environ.update(old_environ)
 
 
 class WDConfig:
