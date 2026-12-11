@@ -526,7 +526,7 @@ class FxaWebChannelFeature(
 
             try {
                 val data = payload.getJSONObject("data")
-                authType = data.getString("action").toAuthType()
+                authType = data.getString("action").toAuthType(data.getServices())
                 code = data.getString("code")
                 state = data.getString("state")
                 declinedEngines = data.optJSONArray("declinedSyncEngines")?.toStringList()
@@ -548,6 +548,17 @@ class FxaWebChannelFeature(
             }
 
             return null
+        }
+
+        /**
+         * Support for identifying which service is being authenticated into added in
+         * [FXA-14892](https://mozilla-hub.atlassian.net/browse/FXA-14892)
+         *
+         * The "services" JSON object uses service identifiers as keys and empty objects as values.
+         */
+        private fun JSONObject.getServices(): Set<FxaService> {
+            val services = optJSONObject("services") ?: return emptySet()
+            return services.keys().asSequence().mapNotNull { FxaService.fromString(it) }.toSet()
         }
 
         /**

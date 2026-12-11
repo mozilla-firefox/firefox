@@ -5,6 +5,7 @@
 package mozilla.components.concept.sync
 
 import kotlinx.coroutines.Deferred
+import mozilla.components.concept.fxa.FxaService
 
 /** User data provided by the web content as a means of delivering the session token to the application */
 data class UserData(
@@ -164,30 +165,37 @@ interface StatePersistenceCallback {
     fun persist(data: String)
 }
 
-sealed class AuthType {
+sealed interface AuthType {
+    /** The services associated with this auth flow, if any. */
+    val services: Set<FxaService>
+        get() = emptySet()
+
     /** Account restored from hydrated state on disk. */
-    object Existing : AuthType()
+    object Existing : AuthType
 
     /** Account created in response to a sign-in. */
-    object Signin : AuthType()
+    data class Signin(override val services: Set<FxaService> = emptySet()) : AuthType
 
     /** Account created in response to a sign-up. */
-    object Signup : AuthType()
+    data class Signup(override val services: Set<FxaService> = emptySet()) : AuthType
 
     /** Account created via pairing (similar to sign-in, but without requiring credentials). */
-    object Pairing : AuthType()
+    data class Pairing(override val services: Set<FxaService> = emptySet()) : AuthType
 
     /** Account was created for an unknown external reason, hopefully identified by [action]. */
-    data class OtherExternal(val action: String?) : AuthType()
+    data class OtherExternal(
+        val action: String?,
+        override val services: Set<FxaService> = emptySet(),
+    ) : AuthType
 
     /** Account created via a shared account state from another app via the copy token flow. */
-    object MigratedCopy : AuthType()
+    object MigratedCopy : AuthType
 
     /** Account created via a shared account state from another app via the reuse token flow. */
-    object MigratedReuse : AuthType()
+    object MigratedReuse : AuthType
 
     /** Existing account was recovered from an authentication problem. */
-    object Recovered : AuthType()
+    object Recovered : AuthType
 }
 
 /**

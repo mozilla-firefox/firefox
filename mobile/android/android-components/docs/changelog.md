@@ -38,6 +38,8 @@ permalink: /changelog/
   * ⚠️ **Breaking change**: Renamed `URLStringUtils`, `WebURLFinder` and `CreditCardIIN` to `UrlStringUtils`, `WebUrlFinder` and `CreditCardIin`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
 * **service-firefox-accounts**
     * ⚠️ **Breaking change**: Moved `FxaService` and `FxaScope` to `concept-firefox-accounts`. Add the `org.mozilla.components:concept-firefox-accounts` dependency and import both types from `mozilla.components.concept.fxa`. [Bug 2085000](https://bugzilla.mozilla.org/show_bug.cgi?id=2085000)
+* **concept-sync**
+    * ⚠️ **Breaking change**: `AuthType` is now a sealed interface with a `services: Set<FxaService>` property. `AuthType.Signin`, `AuthType.Signup`, and `AuthType.Pairing` are now data classes. These types and `AuthType.OtherExternal` accept a set of services that defaults to empty. [Bug 2085000](https://bugzilla.mozilla.org/show_bug.cgi?id=2085000)
 
 # 163.0
 * **compose-base**
