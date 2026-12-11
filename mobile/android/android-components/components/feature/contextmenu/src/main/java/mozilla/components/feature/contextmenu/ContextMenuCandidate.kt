@@ -736,7 +736,7 @@ data class ContextMenuCandidate(
             if (isPrivate) {
                 clip.description.extras =
                     PersistableBundle().apply {
-                        putBoolean("android.content.extra.IS_SENSITIVE", true)
+                        putBoolean("ClipDescription.EXTRA_IS_SENSITIVE", true)
                     }
             }
             clipboardManager.setPrimaryClip(clip)

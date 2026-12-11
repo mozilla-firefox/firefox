@@ -46,7 +46,7 @@ class ClipboardHandler(val context: Context) {
             clipData.apply {
                 description.extras =
                     PersistableBundle().apply {
-                        putBoolean("android.content.extra.IS_SENSITIVE", false)
+                        putBoolean("ClipDescription.EXTRA_IS_SENSITIVE", false)
                     }
             }
             clipboard.setPrimaryClip(clipData)
@@ -67,7 +67,7 @@ class ClipboardHandler(val context: Context) {
             clipData.apply {
                 description.extras =
                     PersistableBundle().apply {
-                        putBoolean("android.content.extra.IS_SENSITIVE", true)
+                        putBoolean("ClipDescription.EXTRA_IS_SENSITIVE", true)
                     }
             }
             clipboard.setPrimaryClip(clipData)
