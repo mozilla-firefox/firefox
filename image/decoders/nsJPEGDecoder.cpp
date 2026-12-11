@@ -329,7 +329,6 @@ LexerTransition<nsJPEGDecoder::State> nsJPEGDecoder::ReadJPEGData(
             // We can only color manage gray profiles if the original color
             // space is grayscale. This means we must downscale after color
             // management since the downscaler assumes BGRA.
-            mInfo.out_color_space = JCS_GRAYSCALE;
             inputType.emplace(QCMS_DATA_GRAY_8);
           }
 
@@ -355,6 +354,12 @@ LexerTransition<nsJPEGDecoder::State> nsJPEGDecoder::ReadJPEGData(
             mTransform = qcms_transform_create(mInProfile, *inputType,
                                                GetCMSOutputProfile(),
                                                outputType, (qcms_intent)intent);
+            // Only have libjpeg output gray samples if we have a transform to
+            // convert them to BGRA. Otherwise libjpeg outputs BGRX itself and
+            // the image isn't color managed.
+            if (mTransform && *inputType == QCMS_DATA_GRAY_8) {
+              mInfo.out_color_space = JCS_GRAYSCALE;
+            }
           }
         } else if (mCMSMode == CMSMode::All) {
           mTransform = GetCMSsRGBTransform(SurfaceFormat::OS_RGBX);

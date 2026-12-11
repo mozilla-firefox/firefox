@@ -59,6 +59,9 @@ support-files = ["ITU-2020.icc"]
 
 ["test_imgtools.js"]
 
+["test_jpeg_cms_gray_output_profile.js"]
+support-files = ["gray_gamma22.icc", "gray_with_gray_icc.jpg"]
+
 ["test_moz_icon_uri.js"]
 
 ["test_private_channel.js"]
