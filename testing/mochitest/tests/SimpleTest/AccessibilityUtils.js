@@ -840,6 +840,8 @@ this.AccessibilityUtils = (function () {
         ((role === Ci.nsIAccessibleRole.ROLE_SUMMARY ||
           role === Ci.nsIAccessibleRole.ROLE_OUTLINEITEM) &&
           node.getRootNode().host?.localName === "sidebar-bookmark-list") ||
+        (role === Ci.nsIAccessibleRole.ROLE_SUMMARY &&
+          node.getRootNode().host?.localName === "sidebar-tab-group") ||
         (role === Ci.nsIAccessibleRole.ROLE_OUTLINEITEM &&
           node.getRootNode().host?.localName === "moz-card" &&
           node.getRootNode().host.getRootNode().host?.localName ===
