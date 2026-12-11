@@ -260,6 +260,7 @@ import org.mozilla.fenix.tabgroups.strip.TabGroupsStripScrollViewModel
 import org.mozilla.fenix.tabgroups.strip.observeSelectedTabForNavigation
 import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripAction
 import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripMiddleware
+import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripState
 import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripStore
 import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripTelemetryMiddleware
 import org.mozilla.fenix.tabstray.ext.toDisplayTitle
@@ -929,6 +930,10 @@ abstract class BaseBrowserFragment :
                             .show()
                     },
             )
+
+        if (customTabSessionId == null && settings.shouldShowTabGroupsStrip) {
+            observeTabGroupsStripVisibility(tabGroupsStripStore)
+        }
 
         val bottomToolbarHeight =
             getBottomToolbarHeight(
@@ -1712,7 +1717,8 @@ abstract class BaseBrowserFragment :
         }
     }
 
-    private val tabGroupsStripStore by lazy {
+    @VisibleForTesting
+    internal val tabGroupsStripStore by lazy {
         TabGroupsStripStore(
             middleware =
                 listOf(
@@ -1735,6 +1741,44 @@ abstract class BaseBrowserFragment :
 
     /** Returns the Tab Groups strip's current bounds in screen coordinates, or null if it is not in the composition. */
     protected fun tabGroupsStripScreenBounds(): Rect? = tabGroupsStripCoordinates?.screenBoundsOrNull()
+
+    /** Whether the tab groups strip is shown for the active tab. */
+    internal val isTabGroupsStripVisible: Boolean
+        get() =
+            requireComponents.settings.shouldShowTabGroupsStrip &&
+                tabGroupsStripStore.state is TabGroupsStripState.TabGroupStripVisible
+
+    /** Whether find in page or fullscreen is active, in which case the toolbars are hidden. */
+    @VisibleForTesting
+    internal fun isFindInPageOrFullScreenActive(): Boolean =
+        findInPageIntegration.get()?.isFeatureActive == true || fullScreenFeature.get()?.isFullScreen == true
+
+    /**
+     * Updates the engine view and crash view insets when the tab groups strip is shown or hidden.
+     *
+     * @param store The [TabGroupsStripStore] whose state drives the strip's visibility.
+     * @param mainDispatcher The [CoroutineDispatcher] the store's state is observed on.
+     */
+    @VisibleForTesting
+    internal fun observeTabGroupsStripVisibility(
+        store: TabGroupsStripStore,
+        mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
+    ) {
+        var wasStripVisible = store.state is TabGroupsStripState.TabGroupStripVisible
+        consumeFlow(store, mainDispatcher = mainDispatcher) { flow ->
+            flow
+                .map { state -> state is TabGroupsStripState.TabGroupStripVisible }
+                .collect { isStripVisible ->
+                    if (isStripVisible != wasStripVisible) {
+                        crashContentIntegration.get()?.updateVerticalMargins()
+                        if (!isFindInPageOrFullScreenActive()) {
+                            reinitializeEngineView()
+                        }
+                    }
+                    wasStripVisible = isStripVisible
+                }
+        }
+    }
 
     private fun buildTabGroupsStrip(): @Composable () -> Unit = {
         TabGroupsStrip(
@@ -1996,6 +2040,7 @@ abstract class BaseBrowserFragment :
             val swipeRefreshParams = getSwipeRefreshLayout().layoutParams as CoordinatorLayout.LayoutParams
             swipeRefreshParams.topMargin = topToolbarHeight
             swipeRefreshParams.bottomMargin = bottomToolbarHeight
+            getSwipeRefreshLayout().requestLayout()
         }
     }
 
@@ -2649,7 +2694,7 @@ abstract class BaseBrowserFragment :
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
 
-        if (findInPageIntegration.get()?.isFeatureActive != true && fullScreenFeature.get()?.isFullScreen != true) {
+        if (!isFindInPageOrFullScreenActive()) {
             _browserToolbar?.let {
                 onUpdateToolbarForConfigurationChange(it)
             }

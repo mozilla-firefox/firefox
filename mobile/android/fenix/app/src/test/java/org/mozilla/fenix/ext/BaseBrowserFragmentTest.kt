@@ -165,10 +165,24 @@ class BaseBrowserFragmentTest {
         every { settings.toolbarPosition } returns ToolbarPosition.BOTTOM
         every { settings.isTabStripEnabled } returns false
         every { settings.tabGroupsStripEnabled } returns true
+        every { fragment.isTabGroupsStripVisible } returns true
 
         val bottomToolbarHeight = fragment.getBottomToolbarHeight()
 
         assertEquals(112, bottomToolbarHeight)
+    }
+
+    @Test
+    fun `GIVEN the tab groups strip is enabled but hidden WHEN getBottomToolbarHeight THEN returns the toolbar height`() {
+        every { mockContext.resources } returns testContext.resources
+        every { settings.toolbarPosition } returns ToolbarPosition.BOTTOM
+        every { settings.isTabStripEnabled } returns false
+        every { settings.tabGroupsStripEnabled } returns true
+        every { fragment.isTabGroupsStripVisible } returns false
+
+        val bottomToolbarHeight = fragment.getBottomToolbarHeight()
+
+        assertEquals(64, bottomToolbarHeight)
     }
 
     @Test

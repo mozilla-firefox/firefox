@@ -26,7 +26,7 @@ internal fun BaseBrowserFragment.isMicrosurveyPromptVisible(): Boolean =
  *   calculation.
  * @param includeNavBarIfEnabled If true and the navigation bar feature is enabled it's height will be included in the
  *   calculation.
- * @param includeTabGroupsStrip If true and the tab groups strip is enabled its height will be included in the
+ * @param includeTabGroupsStrip If true and the tab groups strip is shown its height will be included in the
  *   calculation.
  */
 internal fun BaseBrowserFragment.getBottomToolbarHeight(
@@ -40,7 +40,7 @@ internal fun BaseBrowserFragment.getBottomToolbarHeight(
     val isToolbarAtBottom = settings.toolbarPosition == ToolbarPosition.BOTTOM
     val isNavBarEnabled = settings.shouldUseExpandedToolbar && isTallWindow() && !isWideWindow()
     val shouldShowTabStrip = includeTabStripIfAvailable && settings.shouldShowTabStripAtBottom
-    val shouldShowTabGroupsStrip = includeTabGroupsStrip && settings.shouldShowTabGroupsStrip
+    val isTabGroupsStripShown = includeTabGroupsStrip && isTabGroupsStripVisible
     val navBarDimen = if (isToolbarAtBottom) R.dimen.browser_navbar_height_small else R.dimen.browser_navbar_height
 
     val microsurveyHeight =
@@ -71,7 +71,7 @@ internal fun BaseBrowserFragment.getBottomToolbarHeight(
         }
 
     val tabGroupsStripHeight =
-        when (shouldShowTabGroupsStrip) {
+        when (isTabGroupsStripShown) {
             true -> pixelSizeFor(R.dimen.tab_groups_strip_height)
             else -> 0
         }

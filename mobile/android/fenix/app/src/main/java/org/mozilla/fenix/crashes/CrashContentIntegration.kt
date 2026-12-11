@@ -5,7 +5,6 @@
 package org.mozilla.fenix.crashes
 
 import android.view.ViewGroup.MarginLayoutParams
-import androidx.annotation.VisibleForTesting
 import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -150,12 +149,13 @@ class CrashContentIntegration(
         scope.cancel()
     }
 
-    @VisibleForTesting
+    /** Updates the crash view's margins to match the current top and bottom toolbar heights. */
     internal fun updateVerticalMargins() = crashReporterView?.apply {
         with(layoutParams as MarginLayoutParams) {
             // TabStrip and navBar are not used in custom tabs
             topMargin = getTopToolbarHeightValue(customTabSessionId == null)
             bottomMargin = getBottomToolbarHeightValue(customTabSessionId == null, customTabSessionId == null)
         }
+        requestLayout()
     }
 }

@@ -32,6 +32,7 @@ import mozilla.components.browser.state.state.createTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -44,6 +45,9 @@ import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.components.toolbar.BrowserToolbarComposable
 import org.mozilla.fenix.ext.application
 import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripAction
+import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripState
+import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripStore
 import org.mozilla.fenix.utils.Settings
 import org.robolectric.RobolectricTestRunner
 
@@ -203,6 +207,154 @@ class BrowserFragmentTest {
 
         every { context.components.settings.isPullToRefreshEnabledInBrowser } returns false
         assertTrue(!browserFragment.shouldPullToRefreshBeEnabled())
+    }
+
+    @Test
+    fun `GIVEN the tab groups strip is hidden WHEN the active tab joins a group THEN the engine view is reinitialized`() =
+        runTest {
+            every { browserFragment.reinitializeEngineView() } just Runs
+            val stripStore = TabGroupsStripStore(initialState = TabGroupsStripState.TabGroupStripHidden)
+            browserFragment.observeTabGroupsStripVisibility(
+                stripStore,
+                coroutineContext[ContinuationInterceptor] as CoroutineDispatcher,
+            )
+            testScheduler.advanceUntilIdle()
+
+            stripStore.dispatch(
+                TabGroupsStripAction.TabGroupChanged(
+                    groupId = "1",
+                    groupTitle = "Group",
+                    tabs = listOf(TabGroupsStripState.Tab(id = "1", url = "", title = "", isFocused = true)),
+                )
+            )
+            testScheduler.advanceUntilIdle()
+
+            verify(exactly = 1) { browserFragment.reinitializeEngineView() }
+        }
+
+    @Test
+    fun `GIVEN the tab groups strip is shown WHEN the active tab leaves its group THEN the engine view is reinitialized`() =
+        runTest {
+            every { browserFragment.reinitializeEngineView() } just Runs
+            val stripStore =
+                TabGroupsStripStore(
+                    initialState =
+                        TabGroupsStripState.TabGroupStripVisible(
+                            groupId = "1",
+                            groupTitle = "Group",
+                            tabs = listOf(TabGroupsStripState.Tab(id = "1", url = "", title = "", isFocused = true)),
+                        )
+                )
+            browserFragment.observeTabGroupsStripVisibility(
+                stripStore,
+                coroutineContext[ContinuationInterceptor] as CoroutineDispatcher,
+            )
+            testScheduler.advanceUntilIdle()
+
+            stripStore.dispatch(TabGroupsStripAction.TabGroupCleared)
+            testScheduler.advanceUntilIdle()
+
+            verify(exactly = 1) { browserFragment.reinitializeEngineView() }
+        }
+
+    @Test
+    fun `GIVEN the tab groups strip is shown WHEN the group's tabs change THEN the engine view is not reinitialized`() =
+        runTest {
+            every { browserFragment.reinitializeEngineView() } just Runs
+            val stripStore =
+                TabGroupsStripStore(
+                    initialState =
+                        TabGroupsStripState.TabGroupStripVisible(
+                            groupId = "1",
+                            groupTitle = "Group",
+                            tabs = listOf(TabGroupsStripState.Tab(id = "1", url = "", title = "", isFocused = true)),
+                        )
+                )
+            browserFragment.observeTabGroupsStripVisibility(
+                stripStore,
+                coroutineContext[ContinuationInterceptor] as CoroutineDispatcher,
+            )
+            testScheduler.advanceUntilIdle()
+
+            stripStore.dispatch(
+                TabGroupsStripAction.TabGroupChanged(
+                    groupId = "1",
+                    groupTitle = "Group",
+                    tabs =
+                        listOf(
+                            TabGroupsStripState.Tab(id = "1", url = "", title = "", isFocused = false),
+                            TabGroupsStripState.Tab(id = "2", url = "", title = "", isFocused = true),
+                        ),
+                )
+            )
+            testScheduler.advanceUntilIdle()
+
+            verify(exactly = 0) { browserFragment.reinitializeEngineView() }
+        }
+
+    @Test
+    fun `GIVEN find in page or fullscreen is active WHEN the tab groups strip is shown THEN the engine view is not reinitialized`() =
+        runTest {
+            every { browserFragment.reinitializeEngineView() } just Runs
+            every { browserFragment.isFindInPageOrFullScreenActive() } returns true
+            val stripStore = TabGroupsStripStore(initialState = TabGroupsStripState.TabGroupStripHidden)
+            browserFragment.observeTabGroupsStripVisibility(
+                stripStore,
+                coroutineContext[ContinuationInterceptor] as CoroutineDispatcher,
+            )
+            testScheduler.advanceUntilIdle()
+
+            stripStore.dispatch(
+                TabGroupsStripAction.TabGroupChanged(
+                    groupId = "1",
+                    groupTitle = "Group",
+                    tabs = listOf(TabGroupsStripState.Tab(id = "1", url = "", title = "", isFocused = true)),
+                )
+            )
+            testScheduler.advanceUntilIdle()
+
+            verify(exactly = 0) { browserFragment.reinitializeEngineView() }
+        }
+
+    @Test
+    fun `GIVEN the tab groups strip is enabled and the active tab is in a group THEN the tab groups strip is visible`() {
+        every { settings.shouldShowTabGroupsStrip } returns true
+        every { browserFragment.tabGroupsStripStore } returns
+            TabGroupsStripStore(
+                initialState =
+                    TabGroupsStripState.TabGroupStripVisible(
+                        groupId = "1",
+                        groupTitle = "Group",
+                        tabs = listOf(TabGroupsStripState.Tab(id = "1", url = "", title = "", isFocused = true)),
+                    )
+            )
+
+        assertTrue(browserFragment.isTabGroupsStripVisible)
+    }
+
+    @Test
+    fun `GIVEN the tab groups strip is disabled and the active tab is in a group THEN the tab groups strip is not visible`() {
+        every { settings.shouldShowTabGroupsStrip } returns false
+        every { browserFragment.tabGroupsStripStore } returns
+            TabGroupsStripStore(
+                initialState =
+                    TabGroupsStripState.TabGroupStripVisible(
+                        groupId = "1",
+                        groupTitle = "Group",
+                        tabs = listOf(TabGroupsStripState.Tab(id = "1", url = "", title = "", isFocused = true)),
+                    )
+            )
+
+        assertFalse(browserFragment.isTabGroupsStripVisible)
+    }
+
+    @Test
+    fun `GIVEN the tab groups strip is enabled and the active tab is not in a group THEN the tab groups strip is not visible`() {
+        every { settings.shouldShowTabGroupsStrip } returns true
+        every { browserFragment.tabGroupsStripStore } returns
+            TabGroupsStripStore(initialState = TabGroupsStripState.TabGroupStripHidden)
+
+        assertFalse(browserFragment.isTabGroupsStripVisible)
     }
 
     private fun addAndSelectTab(tab: TabSessionState) {
