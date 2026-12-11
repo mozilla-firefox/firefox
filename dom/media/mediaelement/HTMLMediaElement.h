@@ -2057,6 +2057,9 @@ class HTMLMediaElement : public nsGenericHTMLElement,
   // Return true if we should queue a 'timeupdate' event runner to main thread.
   bool ShouldQueueTimeupdateAsyncTask(TimeupdateType aType) const;
 
+  // Queue a 'timeupdate' event runner without running time marches on.
+  void QueueTimeupdateTaskIfNeeded(TimeupdateType aType);
+
   // In order to avoid the back-button intervention resulting in history
   // entries with autoplayed videos from being skipped, we make sure that an
   // entry which has played a video is considered to have been interacted
