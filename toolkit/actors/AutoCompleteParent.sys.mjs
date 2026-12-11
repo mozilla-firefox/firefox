@@ -436,13 +436,8 @@ export class AutoCompleteParent extends JSWindowActorParent {
       }
 
       case "AutoComplete:MaybeOpenPopup": {
-        let {
-          rect,
-          dir,
-          inputElementIdentifier,
-          formOrigin,
-          selectedIndex,
-        } = message.data;
+        let { rect, dir, inputElementIdentifier, formOrigin, selectedIndex } =
+          message.data;
         let results = message.data.results.map(sanitizeResultImages);
         if (AppConstants.MOZ_GECKOVIEW) {
           lazy.GeckoViewAutocomplete.delegateSelection({
