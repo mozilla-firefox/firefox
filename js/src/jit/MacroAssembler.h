@@ -5734,6 +5734,12 @@ class MacroAssembler : public MacroAssemblerSpecific {
                               Register elements, Register spectreTemp,
                               Label* failure, LiveRegisterSet volatileLiveRegs);
 
+  // If the ConcurrentMarkingMutatorDelays zeal mode is enabled when the code
+  // runs, sleep to widen race windows for testing. The registers in |save| and
+  // |temp| are preserved. This emits nothing in builds without GC zeal.
+  void maybeSleepForConcurrentMarkingMutatorDelays(LiveRegisterSet save,
+                                                   Register temp);
+
   void toHashableNonGCThing(ValueOperand value, ValueOperand result,
                             FloatRegister tempFloat);
 

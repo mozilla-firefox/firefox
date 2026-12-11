@@ -7431,6 +7431,8 @@ bool CacheIRCompiler::emitStoreDenseElementHole(ObjOperandId objId,
     masm.bind(&outOfBounds);
     masm.prepareOOBStoreElement(obj, index, scratch, spectreTemp,
                                 failure->label(), liveVolatileRegs());
+    masm.maybeSleepForConcurrentMarkingMutatorDelays(liveVolatileRegs(),
+                                                     scratch);
 
     // Skip EmitPreBarrier as the memory is uninitialized.
     masm.jump(&storeSkipPreBarrier);
@@ -7512,6 +7514,7 @@ bool CacheIRCompiler::emitArrayPush(ObjOperandId objId, ValOperandId rhsId) {
   // Increment initLength and length.
   masm.add32(Imm32(1), elementsInitLength);
   masm.add32(Imm32(1), elementsLength);
+  masm.maybeSleepForConcurrentMarkingMutatorDelays(liveVolatileRegs(), scratch);
 
   // Store the value.
   BaseObjectElementIndex element(scratch, scratchLength);

@@ -3540,6 +3540,13 @@ void AssumeUnreachable(const char* output) {
   MOZ_ReportAssertionFailure(output, __FILE__, __LINE__);
 }
 
+#ifdef JS_GC_ZEAL
+void MaybeSleepForConcurrentMarkingMutatorDelays(JSContext* cx) {
+  AutoUnsafeCallWithABI unsafe;
+  gc::MaybeSleepForConcurrentMarkingMutatorDelays(cx);
+}
+#endif
+
 void Printf0(const char* output) {
   AutoUnsafeCallWithABI unsafe;
 

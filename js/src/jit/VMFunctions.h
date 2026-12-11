@@ -758,6 +758,11 @@ void AssumeUnreachable(const char* output);
 void Printf0(const char* output);
 void Printf1(const char* output, uintptr_t value);
 
+#ifdef JS_GC_ZEAL
+// Called from JIT code to widen race windows when testing concurrent marking.
+void MaybeSleepForConcurrentMarkingMutatorDelays(JSContext* cx);
+#endif
+
 enum class VMFunctionId;
 
 extern const VMFunctionData& GetVMFunction(VMFunctionId id);

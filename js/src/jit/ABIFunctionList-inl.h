@@ -93,10 +93,18 @@ namespace jit {
 #  define ABIFUNCTION_FUZZILLI_LIST(_)
 #endif
 
+#ifdef JS_GC_ZEAL
+#  define ABIFUNCTION_JS_GC_ZEAL_LIST(_) \
+    _(js::jit::MaybeSleepForConcurrentMarkingMutatorDelays)
+#else
+#  define ABIFUNCTION_JS_GC_ZEAL_LIST(_)
+#endif
+
 #define ABIFUNCTION_LIST(_)                                                    \
   ABIFUNCTION_JS_GC_PROBES_LIST(_)                                             \
   ABIFUNCTION_JS_CODEGEN_ARM_LIST(_)                                           \
   ABIFUNCTION_WASM_CODEGEN_DEBUG_LIST(_)                                       \
+  ABIFUNCTION_JS_GC_ZEAL_LIST(_)                                               \
   _(js::ArgumentsObject::finishForIonPure)                                     \
   _(js::ArgumentsObject::finishInlineForIonPure)                               \
   _(js::ArrayShiftMoveElements)                                                \

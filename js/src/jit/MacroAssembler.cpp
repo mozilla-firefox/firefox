@@ -258,6 +258,30 @@ void MacroAssembler::loadFromTypedBigIntArray(Scalar::Type arrayType,
   tagValue(JSVAL_TYPE_BIGINT, bigInt, dest);
 }
 
+void MacroAssembler::maybeSleepForConcurrentMarkingMutatorDelays(
+    LiveRegisterSet save, Register temp) {
+#ifdef JS_GC_ZEAL
+  Label done;
+  const uint32_t* ptrZealModeBits = runtime()->addressOfGCZealModeBits();
+  branchTest32(
+      Assembler::Zero, AbsoluteAddress(ptrZealModeBits),
+      Imm32(1 << uint32_t(gc::ZealMode::ConcurrentMarkingMutatorDelays)),
+      &done);
+
+  save.addUnchecked(temp);
+  PushRegsInMask(save);
+
+  using Fn = void (*)(JSContext* cx);
+  setupUnalignedABICall(temp);
+  loadJSContext(temp);
+  passABIArg(temp);
+  callWithABI<Fn, MaybeSleepForConcurrentMarkingMutatorDelays>();
+
+  PopRegsInMask(save);
+  bind(&done);
+#endif
+}
+
 // Inlined version of gc::CheckAllocatorState that checks the bare essentials
 // and bails for anything that cannot be handled with our jit allocators.
 void MacroAssembler::checkAllocatorState(Register temp, gc::AllocKind allocKind,
