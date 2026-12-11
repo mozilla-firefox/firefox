@@ -169,8 +169,10 @@
   border-radius: calc(var(--urlbarview-row-gutter) + var(--urlbar-inner-border-radius));
   background-clip: padding-box;
 
-  /* Must hide the overflowing rows while the view is updating */
   &[hidden] {
+    /* Hides the overflowing rows while the view updates. Needed because this
+     * sheet is also loaded into ai-window's shadow root, which the base sheet's
+     * [hidden] rule doesn't reach. */
     display: none !important;
   }
 

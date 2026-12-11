@@ -47,4 +47,3 @@ browser.jar:
   content/browser/aboutlogins/aboutLoginsImportReport.mjs                 (content/aboutLoginsImportReport.mjs)
   content/browser/aboutlogins/aboutLoginsImportReport.html               (content/aboutLoginsImportReport.html)
   content/browser/aboutlogins/aboutLoginsUtils.mjs                        (content/aboutLoginsUtils.mjs)
-  content/browser/aboutlogins/common.css                                 (content/common.css)

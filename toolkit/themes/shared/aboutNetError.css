@@ -24,12 +24,6 @@ body.certerror {
   width: 100%;
 }
 
-/* Normally, setting e.g. `display: flex` overrides the hidden attribute.
- * This allows for element hiding to be controlled entirely in HTML & JS. */
-[hidden] {
-  display: none !important;
-}
-
 #sslKeyLoggingWarning {
   position: fixed;
   top: 0;

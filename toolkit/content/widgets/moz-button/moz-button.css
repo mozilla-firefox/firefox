@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 :host([hidden]) {
+  /* Outranks a display that stylesheets outside the shadow root set on the host. */
   display: none !important;
 }
 

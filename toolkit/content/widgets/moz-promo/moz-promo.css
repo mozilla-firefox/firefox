@@ -15,6 +15,7 @@
 */
 
 :host([hidden]) {
+  /* Outranks a display that stylesheets outside the shadow root set on the host. */
   display: none !important;
 }
 

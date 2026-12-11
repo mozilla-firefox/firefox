@@ -52,5 +52,6 @@ video {
 
 /* Keep the hidden attribute working even when custom display value was set. */
 [hidden] {
+  /* The base sheet's [hidden] rule doesn't reach this shadow root. */
   display: none !important;
 }

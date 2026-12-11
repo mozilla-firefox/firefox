@@ -119,12 +119,6 @@
   display: none;
 }
 
-/* Make sure hidden elements don't accidentally become visible from one of the
-   above selectors (see Bug 1194258) */
-#identity-popup [hidden] {
-  display: none !important;
-}
-
 #identity-popup-mainView,
 #permission-popup-mainView,
 #trustpanel-popup-mainView,

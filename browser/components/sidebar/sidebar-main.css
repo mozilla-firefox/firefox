@@ -19,10 +19,6 @@
   }
 }
 
-[hidden] {
-  display: none !important;
-}
-
 :host {
   width: 100%;
   /* moz-button paints its focus indicator outside the button's border box, so

@@ -17,6 +17,7 @@
 }
 
 [hidden] {
+  /* This sheet is injected into web content, which has no base sheet. */
   display: none !important;
 }
 

@@ -79,6 +79,7 @@
 }
 
 [hidden] {
+  /* The picker document loads no base sheet with a [hidden] rule. */
   display: none !important;
 }
 

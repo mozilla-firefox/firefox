@@ -55,10 +55,6 @@ body {
   justify-content: center;
   width: 100%;
   gap: var(--space-large);
-
-  &[hidden] {
-    display: none !important;
-  }
 }
 
 #actions[hidden] {

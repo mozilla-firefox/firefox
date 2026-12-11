@@ -18,10 +18,6 @@ body {
   overflow: hidden;
 }
 
-*[hidden] {
-  display: none !important;
-}
-
 .section-block {
   margin: var(--space-large);
 

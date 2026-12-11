@@ -44,10 +44,6 @@
   }
 }
 
-*|*[hidden] {
-  display: none !important;
-}
-
 body {
   cursor: default;
 }

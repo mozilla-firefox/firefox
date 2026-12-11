@@ -47,13 +47,13 @@
   }
 }
 
-/* `[hidden]` is implemented as a presentation attribute (see html.css), so any
- * author rule setting `display` overrides it. This `!important` rule lets the
- * attribute win regardless, so callers can set a `display` type unconditionally
- * rather than guarding it with `:not([hidden])`. The `:where()` keeps the
- * selector at zero specificity, so the rare element that must stay shown can
- * override it with a plain `!important`. */
 :where([hidden]) {
+  /* `[hidden]` is implemented as a presentation attribute (see html.css), so
+   * any author rule setting `display` overrides it. This `!important` rule lets
+   * the attribute win regardless, so callers can set a `display` type
+   * unconditionally rather than guarding it with `:not([hidden])`. The
+   * `:where()` keeps the selector at zero specificity, so the rare element that
+   * must stay shown can override it with a plain `!important`. */
   display: none !important;
 }
 
