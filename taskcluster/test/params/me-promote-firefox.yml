@@ -2367,12 +2367,12 @@ release_enable_partner_attribution: false
 release_enable_partner_repack: true
 release_eta: '2026-11-24T14:00:34.747Z'
 release_history: {}
-release_partner_build_number: 1
 release_partner_config:
   release-partner-attribution: {}
   release-partner-repack:
     mozillaonline:
       esrOther:
+        build_number: 1
         locales:
           - zh-CN
         platforms:
@@ -2380,6 +2380,7 @@ release_partner_config:
           - macosx64-shippable
         upload_to_candidates: 'true'
       esrWinFull:
+        build_number: 1
         locales:
           - zh-CN
         platforms:
