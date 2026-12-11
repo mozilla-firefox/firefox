@@ -1,6 +1,7 @@
 import glob
 import os
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 
 from IPDLCompile import IPDLCompile
 
@@ -10,9 +11,19 @@ class IPDLTestCase(unittest.TestCase):
         unittest.TestCase.__init__(self, "test")
         self.filename = filename
         self.compile = IPDLCompile(filename, ipdlargv)
+        self.compileException = None
+
+    def runCompile(self):
+        try:
+            self.compile.run()
+        except Exception as e:
+            self.compileException = e
 
     def test(self):
-        self.compile.run()
+        if self.compile.returncode is None and self.compileException is None:
+            self.runCompile()
+        if self.compileException:
+            raise self.compileException
         self.assertFalse(self.compile.exception(), self.mkFailMsg())
         self.checkPassed()
 
@@ -129,6 +140,12 @@ if __name__ == "__main__":
                 oktests = True
                 continue
             ipdlargv.append(arg)
+
+    # Each test starts an IPDL compiler process, so compile them all in
+    # parallel before checking the results.
+    with ThreadPoolExecutor(max_workers=min(os.cpu_count(), 16)) as executor:
+        for t in [*oksuite, *errorsuite]:
+            executor.submit(t.runCompile)
 
     test_result = (unittest.TextTestRunner()).run(
         unittest.TestSuite([oksuite, errorsuite])
