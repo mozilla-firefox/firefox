@@ -319,10 +319,10 @@ export var DownloadsViewUI = {
       !lazy.DownloadsCommon.alwaysOpenInSystemViewerItemEnabled ||
       !canViewInternally;
 
-    // Set menuitem labels to display the system viewer's name. Stop the l10n
-    // mutation observer temporarily since we're going to synchronously
-    // translate the elements to avoid translation delay. See bug 1737951 & bug
-    // 1746748. This can be simplified when they're resolved.
+    // Set menuitem labels to display the system viewer's name. Translate
+    // explicitly instead of waiting for a refresh tick: macOS native menus can
+    // open first (bug 2102087). Pause observation to avoid also queuing these
+    // changes for translation.
     try {
       document.l10n.pauseObserving();
       // Handler descriptions longer than 40 characters will be skipped to avoid

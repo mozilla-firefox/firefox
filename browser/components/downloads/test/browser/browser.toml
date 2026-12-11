@@ -47,6 +47,8 @@ run-if = [
 
 ["browser_downloads_context_menu_selection.js"]
 
+["browser_downloads_context_menu_system_viewer_labels.js"]
+
 ["browser_downloads_jsonview.js"]
 support-files = ["cookies-json.sjs"]
 
