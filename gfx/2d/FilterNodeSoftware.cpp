@@ -1677,8 +1677,8 @@ already_AddRefed<DataSourceSurface> FilterNodeTileSoftware::Render(
 
   IntPoint startIndex = TileIndex(mSourceRect, aRect.TopLeft());
   IntPoint endIndex = TileIndex(mSourceRect, aRect.BottomRight());
-  for (int32_t ix = startIndex.x; ix <= endIndex.x; ix++) {
-    for (int32_t iy = startIndex.y; iy <= endIndex.y; iy++) {
+  for (int64_t ix = startIndex.x; ix <= endIndex.x; ix++) {
+    for (int64_t iy = startIndex.y; iy <= endIndex.y; iy++) {
       auto sourceToDestOffset = PointTyped<UnknownUnits, int64_t>(
           ix * mSourceRect.Width(), iy * mSourceRect.Height());
       auto destRect64 = IntRectToInt64Rect(aRect).Intersect(
