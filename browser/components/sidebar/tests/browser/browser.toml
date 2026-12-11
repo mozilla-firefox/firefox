@@ -88,6 +88,8 @@ tags = "vertical-tabs"
 
 ["browser_opentabs_sidebar.js"]
 
+["browser_opentabs_sidebar_tab_groups.js"]
+
 ["browser_places_sidebar.js"]
 
 ["browser_resize_sidebar.js"]

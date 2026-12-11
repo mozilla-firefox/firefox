@@ -167,7 +167,35 @@ export class OpenTabsController {
         time: tab.lastSeenActive,
         title: tab.label,
         url,
+        tabGroup: tab.group && {
+          id: tab.group.id,
+          color: tab.group.color,
+          name: tab.group.name,
+          collapsed: tab.group.collapsed,
+          tabElement: tab.group,
+        },
       };
     });
+  }
+
+  /**
+   * Split a list of tabs into sections by tab group ID.
+   * The order of the tabs are preserved, and only consecutive tabs in the same group,
+   * or consecutive ungrouped tabs, share a section
+   *
+   * @param {object[]} tabItems
+   *  The list of tabs to section
+   * @returns {object[][]}
+   *  The sectioned tabs
+   */
+  sectionTabListItems(tabItems) {
+    return tabItems.reduce((result, tab, i) => {
+      if (i > 0 && tab.tabGroup?.id === tabItems[i - 1].tabGroup?.id) {
+        result.at(-1).push(tab);
+      } else {
+        result.push([tab]);
+      }
+      return result;
+    }, []);
   }
 }

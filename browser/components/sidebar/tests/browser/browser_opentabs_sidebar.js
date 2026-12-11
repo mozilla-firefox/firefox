@@ -867,7 +867,7 @@ add_task(async function test_opentabs_sort_menu() {
   const tabList = getTabList(component);
   await waitForRowCount(tabList, getVisibleTabCount());
 
-  const rowUrls = () => [...tabList.rowEls].map(row => row.url);
+  const rowUrls = () => [...getTabList(component).rowEls].map(row => row.url);
   const orderedByUrl = (first, second) => {
     const urls = rowUrls();
     const a = urls.indexOf(first);
@@ -901,10 +901,9 @@ add_task(async function test_opentabs_sort_menu() {
     !component._menuSortByOrder.hasAttribute("checked"),
     "The Tab order menu item is not checked."
   );
-  await BrowserTestUtils.waitForMutationCondition(
-    tabList.shadowRoot,
-    { childList: true, subtree: true },
-    () => orderedByUrl(urlA, urlB)
+  await TestUtils.waitForCondition(
+    () => orderedByUrl(urlA, urlB),
+    "Waiting for urlA to be listed before urlB"
   );
 
   info("Sort by tab order.");
@@ -923,10 +922,9 @@ add_task(async function test_opentabs_sort_menu() {
     component._menuSortByOrder.hasAttribute("checked"),
     "The Tab order menu item is checked."
   );
-  await BrowserTestUtils.waitForMutationCondition(
-    tabList.shadowRoot,
-    { childList: true, subtree: true },
-    () => orderedByUrl(urlB, urlA)
+  await TestUtils.waitForCondition(
+    () => orderedByUrl(urlB, urlA),
+    "Waiting for urlB to be listed before urlA"
   );
 
   BrowserTestUtils.removeTab(tabA);

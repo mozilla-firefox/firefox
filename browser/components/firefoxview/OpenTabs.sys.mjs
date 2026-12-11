@@ -30,8 +30,15 @@ const TAB_CHANGE_EVENTS = Object.freeze([
   "TabOpen",
   "TabPinned",
   "TabUnpinned",
+  "TabGrouped",
+  "TabUngrouped",
   "SplitViewCreated",
   "SplitViewRemoved",
+  "TabGroupCreate",
+  "TabGroupRemoved",
+  "TabGroupUpdate",
+  "TabGroupCollapse",
+  "TabGroupExpand",
 ]);
 const TAB_RECENCY_CHANGE_EVENTS = Object.freeze([
   "activate",
@@ -253,9 +260,16 @@ class OpenTabsTarget extends EventTarget {
     tabContainer.addEventListener("TabOpen", this);
     tabContainer.addEventListener("TabPinned", this);
     tabContainer.addEventListener("TabUnpinned", this);
+    tabContainer.addEventListener("TabGrouped", this);
+    tabContainer.addEventListener("TabUngrouped", this);
     tabContainer.addEventListener("TabSelect", this);
     tabContainer.addEventListener("SplitViewCreated", this);
     tabContainer.addEventListener("SplitViewRemoved", this);
+    tabContainer.addEventListener("TabGroupCreate", this);
+    tabContainer.addEventListener("TabGroupRemoved", this);
+    tabContainer.addEventListener("TabGroupUpdate", this);
+    tabContainer.addEventListener("TabGroupCollapse", this);
+    tabContainer.addEventListener("TabGroupExpand", this);
     win.addEventListener("activate", this);
     win.addEventListener("sizemodechange", this);
 
@@ -288,8 +302,15 @@ class OpenTabsTarget extends EventTarget {
       tabContainer.removeEventListener("TabPinned", this);
       tabContainer.removeEventListener("TabSelect", this);
       tabContainer.removeEventListener("TabUnpinned", this);
+      tabContainer.removeEventListener("TabGrouped", this);
+      tabContainer.removeEventListener("TabUngrouped", this);
       tabContainer.removeEventListener("SplitViewCreated", this);
       tabContainer.removeEventListener("SplitViewRemoved", this);
+      tabContainer.removeEventListener("TabGroupCreate", this);
+      tabContainer.removeEventListener("TabGroupRemoved", this);
+      tabContainer.removeEventListener("TabGroupUpdate", this);
+      tabContainer.removeEventListener("TabGroupCollapse", this);
+      tabContainer.removeEventListener("TabGroupExpand", this);
       win.removeEventListener("activate", this);
       win.removeEventListener("sizemodechange", this);
 
