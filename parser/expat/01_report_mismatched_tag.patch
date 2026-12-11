@@ -1,7 +1,7 @@
 diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
 --- a/expat/lib/xmlparse.c
 +++ b/expat/lib/xmlparse.c
-@@ -834,6 +834,9 @@ struct XML_ParserStruct {
+@@ -842,6 +842,9 @@ struct XML_ParserStruct {
    ENTITY_STATS m_entity_stats;
  #endif
    XML_Bool m_reenter;
@@ -11,7 +11,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
    unsigned m_handlerCallDepth;
  };
  
-@@ -1478,6 +1481,10 @@ parserCreate(const XML_Char *encodingName,
+@@ -1497,6 +1500,10 @@ parserCreate(const XML_Char *encodingName,
      parser->m_internalEncoding = XmlGetInternalEncoding();
    }
  
@@ -22,7 +22,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
    return parser;
  }
  
-@@ -3878,6 +3885,33 @@ doContent(XML_Parser parser, int startTagLevel, const ENCODING *enc,
+@@ -3932,6 +3939,33 @@ doContent(XML_Parser parser, int startTagLevel, const ENCODING *enc,
          len = XmlNameLength(enc, rawName);
          if (len != tag->rawNameLength
              || memcmp(tag->rawName, rawName, len) != 0) {

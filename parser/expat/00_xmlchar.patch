@@ -24,7 +24,7 @@ diff --git a/expat/lib/expat_external.h b/expat/lib/expat_external.h
 diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
 --- a/expat/lib/xmlparse.c
 +++ b/expat/lib/xmlparse.c
-@@ -205,6 +205,9 @@ typedef char ICHAR;
+@@ -207,6 +207,9 @@ typedef char ICHAR;
  
  #endif
  
@@ -34,7 +34,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  #ifdef XML_UNICODE
  
  #  ifdef XML_UNICODE_WCHAR_T
-@@ -222,6 +225,9 @@ typedef char ICHAR;
+@@ -224,6 +227,9 @@ typedef char ICHAR;
  
  #endif
  

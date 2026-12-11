@@ -1,17 +1,17 @@
 diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
 --- a/expat/lib/xmlparse.c
 +++ b/expat/lib/xmlparse.c
-@@ -4207,6 +4207,9 @@ storeAtts(XML_Parser parser, const ENCODING *enc, const char *attStr,
-   int attIndex = 0;
+@@ -4263,6 +4263,9 @@ storeAtts(XML_Parser parser, const ENCODING *enc, const char *attStr,
+   size_t attIndex = 0;
    XML_Char *uri;
-   int nPrefixes = 0;
+   size_t nPrefixes = 0;
 +/* BEGIN MOZILLA CHANGE (Include xmlns attributes in attributes array) */
-+  int nXMLNSDeclarations = 0;
++  size_t nXMLNSDeclarations = 0;
 +/* END MOZILLA CHANGE */
    BINDING *binding;
    const XML_Char *localPart;
  
-@@ -4335,7 +4338,15 @@ storeAtts(XML_Parser parser, const ENCODING *enc, const char *attStr,
+@@ -4403,7 +4406,15 @@ storeAtts(XML_Parser parser, const ENCODING *enc, const char *attStr,
                                             appAtts[attIndex], bindingsPtr);
          if (result)
            return result;
@@ -27,7 +27,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
        } else {
          /* deal with other prefixed names later */
          attIndex++;
-@@ -4367,6 +4378,12 @@ storeAtts(XML_Parser parser, const ENCODING *enc, const char *attStr,
+@@ -4440,6 +4451,12 @@ storeAtts(XML_Parser parser, const ENCODING *enc, const char *attStr,
                                               da->value, bindingsPtr);
            if (result)
              return result;
@@ -40,10 +40,10 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
          } else {
            (da->id->name)[-1] = 2;
            nPrefixes++;
-@@ -4385,7 +4402,13 @@ storeAtts(XML_Parser parser, const ENCODING *enc, const char *attStr,
+@@ -4458,7 +4475,13 @@ storeAtts(XML_Parser parser, const ENCODING *enc, const char *attStr,
    /* expand prefixed attribute names, check for duplicates,
       and clear flags that say whether attributes were specified */
-   int i = 0;
+   size_t i = 0;
 +/* BEGIN MOZILLA CHANGE (Include xmlns attributes in attributes array) */
 +#if 0
    if (nPrefixes) {
@@ -54,7 +54,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
      unsigned int j; /* hash table index */
      unsigned long version = parser->m_nsAttsVersion;
  
-@@ -4395,6 +4418,9 @@ storeAtts(XML_Parser parser, const ENCODING *enc, const char *attStr,
+@@ -4468,6 +4491,9 @@ storeAtts(XML_Parser parser, const ENCODING *enc, const char *attStr,
      }
  
      unsigned int nsAttsSize = 1u << parser->m_nsAttsPower;
@@ -64,7 +64,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
      unsigned char oldNsAttsPower = parser->m_nsAttsPower;
      /* size of hash table must be at least 2 * (# of prefixed attributes) */
      if (parser->m_nsAttsPower == 0
-@@ -4443,6 +4469,9 @@ storeAtts(XML_Parser parser, const ENCODING *enc, const char *attStr,
+@@ -4516,6 +4542,9 @@ storeAtts(XML_Parser parser, const ENCODING *enc, const char *attStr,
          parser->m_nsAtts[--j].version = version;
      }
      parser->m_nsAttsVersion = --version;
@@ -74,7 +74,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  
      /* expand prefixed names and check for duplicates */
      for (; i < attIndex; i += 2) {
-@@ -4537,10 +4566,63 @@ storeAtts(XML_Parser parser, const ENCODING *enc, const char *attStr,
+@@ -4610,10 +4639,63 @@ storeAtts(XML_Parser parser, const ENCODING *enc, const char *attStr,
          parser->m_nsAtts[j].hash = uriHash;
          parser->m_nsAtts[j].uriName = s;
  

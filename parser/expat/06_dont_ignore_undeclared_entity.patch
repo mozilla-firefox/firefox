@@ -1,7 +1,7 @@
 diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
 --- a/expat/lib/xmlparse.c
 +++ b/expat/lib/xmlparse.c
-@@ -3735,9 +3735,16 @@ doContent(XML_Parser parser, int startTagLevel, const ENCODING *enc,
+@@ -3789,9 +3789,16 @@ doContent(XML_Parser parser, int startTagLevel, const ENCODING *enc,
            beforeHandler(parser);
            parser->m_skippedEntityHandler(parser->m_handlerArg, name, 0);
            afterHandler(parser);
@@ -18,7 +18,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
        }
        if (entity->open)
          return XML_ERROR_RECURSIVE_ENTITY_REF;
-@@ -7103,7 +7110,13 @@ appendAttributeValue(XML_Parser parser, const ENCODING *enc, XML_Bool isCdata,
+@@ -7631,7 +7638,13 @@ appendAttributeValue(XML_Parser parser, const ENCODING *enc, bool isCdata,
          if ((pool == &parser->m_tempPool) && parser->m_defaultHandler)
            reportDefault(parser, enc, ptr, next);
          */
