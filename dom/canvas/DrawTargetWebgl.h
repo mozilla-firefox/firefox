@@ -378,7 +378,8 @@ class SharedContextWebgl : public mozilla::RefCounted<SharedContextWebgl>,
                      const RefPtr<WebGLTexture>& aTex = nullptr);
   bool UploadSurfaceToHandle(const RefPtr<DataSourceSurface>& aData,
                              const IntPoint& aSrcOffset,
-                             const RefPtr<TextureHandle>& aHandle);
+                             const RefPtr<TextureHandle>& aHandle,
+                             bool aZero = false);
   void BindAndInitRenderTex(const RefPtr<WebGLTexture>& aTex,
                             SurfaceFormat aFormat, const IntSize& aSize);
   void InitRenderTex(BackingTexture* aBacking);
