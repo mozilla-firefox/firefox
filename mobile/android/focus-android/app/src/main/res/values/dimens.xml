@@ -32,12 +32,6 @@
     <dimen name="mozac_menu_item_min_height" tools:ignore="UnusedResources">48dp</dimen>
     <dimen name="mozac_menu_item_with_summary_min_height" tools:ignore="UnusedResources">52dp</dimen>
 
-    <!-- Preferences. -->
-    <dimen name="radio_button_preference_height">48dp</dimen>
-    <dimen name="radio_button_preference_width">48dp</dimen>
-    <dimen name="radio_button_preference_start_margin">18dp</dimen>
-    <dimen name="radio_button_preference_title_margins">16dp</dimen>
-
     <!-- DisplayToolbar -->
     <dimen name="mozac_browser_toolbar_background_margin_end" tools:ignore="UnusedResources">8dp</dimen>
 

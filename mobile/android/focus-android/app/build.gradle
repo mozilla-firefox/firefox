@@ -315,6 +315,7 @@ dependencies {
     implementation libs.play.review.ktx
     implementation libs.sentry
 
+    debugImplementation libs.androidx.compose.ui.test.manifest
     debugImplementation libs.leakcanary
 
     testImplementation project(':components:lib-fetch-okhttp')
@@ -322,6 +323,7 @@ dependencies {
     testImplementation project(':components:support-test-libstate')
 
     testImplementation libs.androidx.arch.core.testing
+    testImplementation libs.androidx.compose.ui.test
     testImplementation libs.androidx.test.core
     testImplementation libs.androidx.test.rules
     testImplementation libs.androidx.test.runner

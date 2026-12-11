@@ -9,88 +9,84 @@ import android.os.Build
 import android.os.Bundle
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.preference.Preference
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import mozilla.components.support.utils.Browsers
 import org.mozilla.focus.R
 import org.mozilla.focus.ext.requireComponents
-import org.mozilla.focus.ext.requirePreference
-import org.mozilla.focus.ext.showToolbar
 import org.mozilla.focus.locale.screen.LanguageStorage.Companion.LOCALE_SYSTEM_DEFAULT
 import org.mozilla.focus.locale.screen.LocaleDescriptor
 import org.mozilla.focus.state.AppAction
 import org.mozilla.focus.state.Screen
-import org.mozilla.focus.widget.DefaultBrowserPreference
 
 /** Settings fragment for general application settings like theme and language. */
-class GeneralSettingsFragment : BaseSettingsFragment() {
+class GeneralSettingsFragment : BaseComposeFragment() {
+    override val titleRes: Int = R.string.preference_category_general
 
-    private lateinit var radioLightTheme: RadioButtonPreference
-    private lateinit var radioDarkTheme: RadioButtonPreference
-    private lateinit var radioDefaultTheme: RadioButtonPreference
+    private var uiState by mutableStateOf<GeneralSettingsUiState?>(null)
 
-    private lateinit var defaultBrowserPreference: DefaultBrowserPreference
-
-    override fun onCreatePreferences(p0: Bundle?, p1: String?) {
-        addPreferencesFromResource(R.xml.general_settings)
-        setupPreferences()
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        uiState = readUiState()
     }
 
     override fun onResume() {
         super.onResume()
-        defaultBrowserPreference.update()
-        showToolbar(getString(R.string.preference_category_general))
+        uiState = readUiState()
     }
 
-    private fun setupPreferences() {
-        setupDefaultBrowserPreference()
-        bindLocalePreference()
-        bindLightTheme()
-        bindDarkTheme()
-        bindDefaultTheme()
-        setupRadioGroups()
+    @Composable
+    override fun Content() {
+        val state = uiState ?: return
+        GeneralSettingsScreen(
+            state = state,
+            onThemeSelected = ::onThemeSelected,
+            onLanguageClick = {
+                requireComponents.appStore.dispatch(AppAction.OpenSettings(Screen.Settings.Page.Locale))
+            },
+            onDefaultBrowserClick = { requestDefaultBrowser(requireActivity()) },
+        )
     }
 
-    private fun bindLocalePreference() {
-        val localePreference: Preference = requirePreference(R.string.pref_key_locale)
-        localePreference.summary = getLocaleSummary()
-        localePreference.setOnPreferenceClickListener {
-            requireComponents.appStore.dispatch(AppAction.OpenSettings(Screen.Settings.Page.Locale))
-            true
-        }
-    }
-
-    private fun setupDefaultBrowserPreference() {
-        defaultBrowserPreference = requirePreference(R.string.pref_key_default_browser)
-    }
-
-    private fun bindLightTheme() {
-        radioLightTheme = requirePreference(R.string.pref_key_light_theme)
-        radioLightTheme.onClickListener {
-            setNewTheme(AppCompatDelegate.MODE_NIGHT_NO)
-        }
-    }
-
-    private fun bindDarkTheme() {
-        radioDarkTheme = requirePreference(R.string.pref_key_dark_theme)
-        radioDarkTheme.onClickListener {
-            setNewTheme(AppCompatDelegate.MODE_NIGHT_YES)
-        }
-    }
-
-    private fun bindDefaultTheme() {
-        radioDefaultTheme = requirePreference(R.string.pref_key_default_theme)
-        val defaultThemeTitle =
+    private fun readUiState(): GeneralSettingsUiState {
+        val preferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
+        val selectedTheme =
+            when {
+                preferences.getBoolean(getString(R.string.pref_key_light_theme), false) -> ThemeOption.Light
+                preferences.getBoolean(getString(R.string.pref_key_dark_theme), false) -> ThemeOption.Dark
+                else -> ThemeOption.FollowDevice
+            }
+        val followDeviceTitleRes =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                context?.getString(R.string.preference_follow_device_theme)
+                R.string.preference_follow_device_theme
             } else {
-                context?.getString(R.string.preference_auto_battery_theme)
+                R.string.preference_auto_battery_theme
             }
 
-        radioDefaultTheme.apply {
-            title = defaultThemeTitle
-            onClickListener {
-                setDefaultTheme()
-            }
+        return GeneralSettingsUiState(
+            selectedTheme = selectedTheme,
+            followDeviceTitleRes = followDeviceTitleRes,
+            localeSummary = getLocaleSummary().toString(),
+            isDefaultBrowser = Browsers.isDefaultBrowser(requireContext()),
+        )
+    }
+
+    private fun onThemeSelected(option: ThemeOption) {
+        PreferenceManager.getDefaultSharedPreferences(requireContext()).edit {
+            putBoolean(getString(R.string.pref_key_light_theme), option == ThemeOption.Light)
+            putBoolean(getString(R.string.pref_key_dark_theme), option == ThemeOption.Dark)
+            putBoolean(getString(R.string.pref_key_default_theme), option == ThemeOption.FollowDevice)
+        }
+        uiState = uiState?.copy(selectedTheme = option)
+
+        when (option) {
+            ThemeOption.Light -> setNewTheme(AppCompatDelegate.MODE_NIGHT_NO)
+            ThemeOption.Dark -> setNewTheme(AppCompatDelegate.MODE_NIGHT_YES)
+            ThemeOption.FollowDevice -> setDefaultTheme()
         }
     }
 
@@ -114,14 +110,6 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
 
     @VisibleForTesting
     internal fun getLocaleDescriptorNativeName(localeTag: String): String? = LocaleDescriptor(localeTag).getNativeName()
-
-    private fun setupRadioGroups() {
-        addToRadioGroup(
-            radioLightTheme,
-            radioDarkTheme,
-            radioDefaultTheme,
-        )
-    }
 
     private fun setNewTheme(mode: Int) {
         if (AppCompatDelegate.getDefaultNightMode() == mode) return
