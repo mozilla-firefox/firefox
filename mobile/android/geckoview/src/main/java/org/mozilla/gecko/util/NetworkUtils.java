@@ -6,29 +6,8 @@ package org.mozilla.gecko.util;
 
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
-import android.telephony.TelephonyManager;
 
 public class NetworkUtils {
-  /*
-   * Keep the below constants in sync with
-   * http://searchfox.org/firefox-main/source/netwerk/base/nsINetworkLinkService.idl
-   */
-  public enum ConnectionSubType {
-    CELL_2G("2g"),
-    CELL_3G("3g"),
-    CELL_4G("4g"),
-    ETHERNET("ethernet"),
-    WIFI("wifi"),
-    WIMAX("wimax"),
-    UNKNOWN("unknown");
-
-    public final String value;
-
-    ConnectionSubType(final String value) {
-      this.value = value;
-    }
-  }
-
   /*
    * Keep the below constants in sync with
    * http://searchfox.org/firefox-main/source/netwerk/base/nsINetworkLinkService.idl
@@ -49,18 +28,22 @@ public class NetworkUtils {
   // See Bug 1270401 - current W3C Spec (Editor's Draft) is different, it also contains wimax,
   // mixed, unknown.
   // W3C spec: http://w3c.github.io/netinfo/#the-connectiontype-enum
+  //
+  // linkType is the matching NS_NETWORK_LINK_TYPE_* string from nsINetworkLinkService.idl.
   public enum ConnectionType {
-    CELLULAR(0),
-    BLUETOOTH(1),
-    ETHERNET(2),
-    WIFI(3),
-    OTHER(4),
-    NONE(5);
+    CELLULAR(0, "mobile"),
+    BLUETOOTH(1, "unknown"),
+    ETHERNET(2, "ethernet"),
+    WIFI(3, "wifi"),
+    OTHER(4, "unknown"),
+    NONE(5, "unknown");
 
     public final int value;
+    public final String linkType;
 
-    ConnectionType(final int value) {
+    ConnectionType(final int value, final String linkType) {
       this.value = value;
+      this.linkType = linkType;
     }
   }
 
@@ -71,38 +54,6 @@ public class NetworkUtils {
 
     final NetworkInfo networkInfo = connectivityManager.getActiveNetworkInfo();
     return networkInfo != null && networkInfo.isConnected();
-  }
-
-  /**
-   * For mobile connections, maps particular connection subtype to a general 2G, 3G, 4G bucket.
-   *
-   * @param connectivityManager the connectivity manager, may be null
-   * @return the connection subtype
-   */
-  public static ConnectionSubType getConnectionSubType(
-      final ConnectivityManager connectivityManager) {
-    if (connectivityManager == null) {
-      return ConnectionSubType.UNKNOWN;
-    }
-
-    final NetworkInfo networkInfo = connectivityManager.getActiveNetworkInfo();
-
-    if (networkInfo == null) {
-      return ConnectionSubType.UNKNOWN;
-    }
-
-    switch (networkInfo.getType()) {
-      case ConnectivityManager.TYPE_ETHERNET:
-        return ConnectionSubType.ETHERNET;
-      case ConnectivityManager.TYPE_MOBILE:
-        return getGenericMobileSubtype(networkInfo.getSubtype());
-      case ConnectivityManager.TYPE_WIMAX:
-        return ConnectionSubType.WIMAX;
-      case ConnectivityManager.TYPE_WIFI:
-        return ConnectionSubType.WIFI;
-      default:
-        return ConnectionSubType.UNKNOWN;
-    }
   }
 
   public static ConnectionType getConnectionType(final ConnectivityManager connectivityManager) {
@@ -140,33 +91,5 @@ public class NetworkUtils {
       return NetworkStatus.UP;
     }
     return NetworkStatus.DOWN;
-  }
-
-  private static ConnectionSubType getGenericMobileSubtype(final int subtype) {
-    switch (subtype) {
-      // 2G types: fallthrough 5x
-      case TelephonyManager.NETWORK_TYPE_GPRS:
-      case TelephonyManager.NETWORK_TYPE_EDGE:
-      case TelephonyManager.NETWORK_TYPE_CDMA:
-      case TelephonyManager.NETWORK_TYPE_1xRTT:
-      case TelephonyManager.NETWORK_TYPE_IDEN:
-        return ConnectionSubType.CELL_2G;
-      // 3G types: fallthrough 9x
-      case TelephonyManager.NETWORK_TYPE_UMTS:
-      case TelephonyManager.NETWORK_TYPE_EVDO_0:
-      case TelephonyManager.NETWORK_TYPE_EVDO_A:
-      case TelephonyManager.NETWORK_TYPE_HSDPA:
-      case TelephonyManager.NETWORK_TYPE_HSUPA:
-      case TelephonyManager.NETWORK_TYPE_HSPA:
-      case TelephonyManager.NETWORK_TYPE_EVDO_B:
-      case TelephonyManager.NETWORK_TYPE_EHRPD:
-      case TelephonyManager.NETWORK_TYPE_HSPAP:
-        return ConnectionSubType.CELL_3G;
-      // 4G - just one type!
-      case TelephonyManager.NETWORK_TYPE_LTE:
-        return ConnectionSubType.CELL_4G;
-      default:
-        return ConnectionSubType.UNKNOWN;
-    }
   }
 }

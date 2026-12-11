@@ -19,14 +19,14 @@ class GeckoNetworkManager final
   GeckoNetworkManager() = delete;
 
  public:
-  static void OnConnectionChanged(int32_t aType, jni::String::Param aSubType,
+  static void OnConnectionChanged(int32_t aType, jni::String::Param aLinkType,
                                   bool aIsWifi, int32_t aGateway) {
     hal::NotifyNetworkChange(hal::NetworkInformation(aType, aIsWifi, aGateway));
 
     nsCOMPtr<nsIObserverService> os = services::GetObserverService();
     if (os) {
       os->NotifyObservers(nullptr, NS_NETWORK_LINK_TYPE_TOPIC,
-                          aSubType->ToString().get());
+                          aLinkType->ToString().get());
     }
   }
 

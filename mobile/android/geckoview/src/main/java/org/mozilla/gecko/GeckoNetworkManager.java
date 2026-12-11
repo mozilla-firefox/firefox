@@ -22,19 +22,16 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import org.mozilla.gecko.annotation.WrapForJNI;
 import org.mozilla.gecko.util.NetworkUtils;
-import org.mozilla.gecko.util.NetworkUtils.ConnectionSubType;
 import org.mozilla.gecko.util.NetworkUtils.ConnectionType;
 import org.mozilla.gecko.util.NetworkUtils.NetworkStatus;
 
 /**
- * Provides connection type, subtype and general network status (up/down).
+ * Provides connection type, link type and general network status (up/down).
  *
  * <p>According to spec of Network Information API version 3, connection types include: bluetooth,
  * cellular, ethernet, none, wifi and other. The objective of providing such general connection is
  * due to some security concerns. In short, we don't want to expose exact network type, especially
  * the cellular network type.
- *
- * <p>Specific mobile subtypes are mapped to general 2G, 3G and 4G buckets.
  *
  * <p>Logic is implemented as a state machine, so see the transition matrix to figure out what
  * happens when. This class depends on access to the context, so only use after GeckoAppShell has
@@ -89,8 +86,6 @@ public class GeckoNetworkManager extends BroadcastReceiver {
   private ManagerState mCurrentState = ManagerState.OffNoListeners;
   private ConnectionType mCurrentConnectionType = ConnectionType.NONE;
   private ConnectionType mPreviousConnectionType = ConnectionType.NONE;
-  private ConnectionSubType mCurrentConnectionSubtype = ConnectionSubType.UNKNOWN;
-  private ConnectionSubType mPreviousConnectionSubtype = ConnectionSubType.UNKNOWN;
   private NetworkStatus mCurrentNetworkStatus = NetworkStatus.UNKNOWN;
   private NetworkStatus mPreviousNetworkStatus = NetworkStatus.UNKNOWN;
 
@@ -376,22 +371,14 @@ public class GeckoNetworkManager extends BroadcastReceiver {
     }
     mCurrentConnectionType = NetworkUtils.getConnectionType(connectivityManager);
     mCurrentNetworkStatus = NetworkUtils.getNetworkStatus(connectivityManager);
-    mCurrentConnectionSubtype = NetworkUtils.getConnectionSubType(connectivityManager);
     if (DEBUG) {
-      Log.d(
-          LOGTAG,
-          "New network state: "
-              + mCurrentNetworkStatus
-              + ", "
-              + mCurrentConnectionType
-              + ", "
-              + mCurrentConnectionSubtype);
+      Log.d(LOGTAG, "New network state: " + mCurrentNetworkStatus + ", " + mCurrentConnectionType);
     }
   }
 
   @WrapForJNI(dispatchTo = "gecko")
   private static native void onConnectionChanged(
-      int type, String subType, boolean isWifi, int dhcpGateway);
+      int type, String linkType, boolean isWifi, int dhcpGateway);
 
   @WrapForJNI(dispatchTo = "gecko")
   private static native void onStatusChanged(String status);
@@ -412,33 +399,30 @@ public class GeckoNetworkManager extends BroadcastReceiver {
 
   /** Send current network state and connection type to whomever is listening. */
   private void sendNetworkStateToListeners(final Context context) {
-    final boolean connectionTypeOrSubtypeChanged =
-        mCurrentConnectionType != mPreviousConnectionType
-            || mCurrentConnectionSubtype != mPreviousConnectionSubtype;
-    if (connectionTypeOrSubtypeChanged) {
+    final boolean connectionTypeChanged = mCurrentConnectionType != mPreviousConnectionType;
+    if (connectionTypeChanged) {
       mPreviousConnectionType = mCurrentConnectionType;
-      mPreviousConnectionSubtype = mCurrentConnectionSubtype;
 
       final boolean isWifi = mCurrentConnectionType == ConnectionType.WIFI;
       final int gateway = !isWifi ? 0 : wifiDhcpGatewayAddress(context);
 
       if (GeckoThread.isRunning()) {
         onConnectionChanged(
-            mCurrentConnectionType.value, mCurrentConnectionSubtype.value, isWifi, gateway);
+            mCurrentConnectionType.value, mCurrentConnectionType.linkType, isWifi, gateway);
       } else {
         GeckoThread.queueNativeCall(
             GeckoNetworkManager.class,
             "onConnectionChanged",
             mCurrentConnectionType.value,
             String.class,
-            mCurrentConnectionSubtype.value,
+            mCurrentConnectionType.linkType,
             isWifi,
             gateway);
       }
     }
 
     // If neither network status nor network configuration changed, do nothing.
-    if (mCurrentNetworkStatus == mPreviousNetworkStatus && !connectionTypeOrSubtypeChanged) {
+    if (mCurrentNetworkStatus == mPreviousNetworkStatus && !connectionTypeChanged) {
       return;
     }
 
