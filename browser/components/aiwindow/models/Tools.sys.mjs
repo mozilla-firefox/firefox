@@ -75,6 +75,12 @@ const lazy = XPCOMUtils.declareLazy({
     }),
 });
 
+XPCOMUtils.defineLazyPreferenceGetter(
+  lazy,
+  "aiSchemeEnabled",
+  "browser.smartwindow.aitab.ai-scheme.enabled"
+);
+
 // Important! Changing or removing this value requires a security review.
 //
 // Hard code a reasonable working limit for how many tabs that a language model can retrieve.
@@ -818,12 +824,13 @@ export async function searchBrowsingHistory(toolParams, conversation) {
   });
 
   conversation.addSeenUrls(result.results.map(({ url }) => url));
-  // A non-http URL in a tool result gets no URL token on its own, and a model
-  // that sees a bare smart page URL can make up a token for it, which leaves
-  // the link in its reply empty. Register the token, as createAITab does, so
-  // the model gets a token it can echo.
+  // An about: URL in a tool result gets no URL token on its own, and a model
+  // that sees a bare about:smartpage URL can make up a token for it, which
+  // leaves the link in its reply empty. Register the token, as createAITab
+  // does, so the model gets a token it can echo.
+  const smartPagePrefix = lazy.AITab.buildViewerURL("");
   for (const { url } of result.results) {
-    if (isSmartPageURL(URL.parse(url))) {
+    if (url.startsWith(smartPagePrefix)) {
       conversation.convertUrlToToken(url);
     }
   }
@@ -1648,6 +1655,8 @@ export async function addMemory(
   return `Memory ${result.action}: "${result.memory.memory_summary}"`;
 }
 
+const AITAB_CONTENT_TYPE = "application/vnd.mozilla.aitab+json";
+
 /**
  * Stores a generated page. A new page gets a slug of its own and belongs to
  * `conversation`; a modification is written as the next version of the slug it
@@ -1698,21 +1707,25 @@ async function persistAITabPage(
     );
   }
 
-  if (!isModification) {
-    await lazy.AIStorage.clear(stored.slug).catch(e =>
-      lazy.console.error(
-        "[Tool] aiTab could not clear the ai: origin",
-        e.message
-      )
+  if (lazy.aiSchemeEnabled) {
+    if (!isModification) {
+      await lazy.AIStorage.clear(stored.slug).catch(e =>
+        lazy.console.error(
+          "[Tool] aiTab could not clear the ai: origin",
+          e.message
+        )
+      );
+    }
+
+    await lazy.AIStorage.put(
+      stored.slug,
+      "/index.aitab",
+      JSON.stringify({ title: page.title, components: page.components }),
+      AITAB_CONTENT_TYPE
+    ).catch(e =>
+      lazy.console.error("[Tool] aiTab could not store the page", e.message)
     );
   }
-
-  await lazy.AIStorage.putPage(stored.slug, {
-    title: page.title,
-    components: page.components,
-  }).catch(e =>
-    lazy.console.error("[Tool] aiTab could not store the page", e.message)
-  );
 
   return stored;
 }

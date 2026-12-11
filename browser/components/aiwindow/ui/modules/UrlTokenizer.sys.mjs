@@ -4,8 +4,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import { isSmartPageURL } from "chrome://browser/content/aiwindow/modules/TrustedInternalURLs.mjs";
-
 /**
  * Matches a URL token in model text, e.g. "§url_token: GITHUB_COM_1§". The
  * first capture group is the bare token.
@@ -105,7 +103,10 @@ export class UrlTokenizer {
         // aren't probably supported in the chat interface, but would be useful
         // to disambiguate from the HTTP(s) varieties.
 
-        if (isSmartPageURL(parsedUrl)) {
+        if (
+          parsedUrl.protocol == "about:" &&
+          parsedUrl.pathname == "smartpage"
+        ) {
           // Give smart pages better looking URL to better hint the LLM
           baseToken = "SAVED_PAGE";
         } else {

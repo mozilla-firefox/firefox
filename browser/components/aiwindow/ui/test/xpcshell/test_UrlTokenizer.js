@@ -36,32 +36,6 @@ add_task(async function test_UrlTokenizer_encodeToken() {
       expected: "ABOUT_CONFIG_1",
     },
     {
-      message: "Labels an ai: generated page as a saved page.",
-      url: "ai://cookie-recipes/",
-      expected: "SAVED_PAGE_COOKIE_RECIPES_1",
-    },
-    {
-      message: "Labels an about:smartpage generated page as a saved page.",
-      url: "about:smartpage?page=cookie-recipes",
-      expected: "SAVED_PAGE_SMARTPAGE_1",
-    },
-    {
-      message: "Does not label an ai: task as a saved page.",
-      url: "ai://0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/",
-      expected: "AI_0A1B2C3D_4E5F_4A6B_8C7D_9E0F1A2B3C4D_1",
-    },
-    {
-      message:
-        "Does not label another resource of an ai: origin as a saved page.",
-      url: "ai://cookie-recipes/notes.txt",
-      expected: "AI_COOKIE_RECIPES_NOTES_TXT_1",
-    },
-    {
-      message: "Does not label about:smartpage without a page as a saved page.",
-      url: "about:smartpage",
-      expected: "ABOUT_SMARTPAGE_1",
-    },
-    {
       message: "Uses non-http protocols",
       url: "ftp://github.com/foo/bar/baz",
       expected: "FTP_GITHUB_COM_FOO_BAR_BAZ_1",

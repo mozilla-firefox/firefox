@@ -137,16 +137,6 @@ WHERE conv_id = :conv_id
 ORDER BY version ASC;
 `;
 
-// The latest version of every page, as served from its ai: origin. Every
-// other version is shadowed by a later one with the same slug.
-export const GET_LATEST_AITAB_DOCUMENTS = `
-SELECT slug, title, json(components_jsonb) AS components
-FROM aitab_pages AS page
-WHERE version = (
-  SELECT MAX(version) FROM aitab_pages WHERE slug = page.slug
-);
-`;
-
 // Every version of a slug below a given one, so a write can leave just the
 // version it wrote. Uses the (slug, version) index, and cannot reach another
 // tab's rows for the same reason DELETE_AITAB_PAGES_BY_SLUG cannot.

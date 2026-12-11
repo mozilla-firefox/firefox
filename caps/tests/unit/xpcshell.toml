@@ -3,8 +3,6 @@ head = ""
 
 ["test_ai_chrome_subresources.js"]
 
-["test_ai_l10n.js"]
-
 ["test_ipv6_host_literal.js"]
 
 ["test_oa_partitionKey_pattern.js"]

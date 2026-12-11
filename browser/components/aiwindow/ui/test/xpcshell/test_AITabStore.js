@@ -6,9 +6,6 @@ do_get_profile();
 const { AITabStore } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs"
 );
-const { AIStorage } = ChromeUtils.importESModule(
-  "moz-src:///toolkit/components/ai/AIStorage.sys.mjs"
-);
 const { AITAB_PAGE_TYPES, DEFAULT_AITAB_PAGE_TYPE } =
   ChromeUtils.importESModule(
     "moz-src:///browser/components/aiwindow/ui/modules/AITabPageTypes.sys.mjs"
@@ -58,7 +55,7 @@ add_task(async function test_schema_version() {
     AITabStore.CURRENT_SCHEMA_VERSION,
     "Schema version matches the store's current version"
   );
-  Assert.equal(version, 5, "Schema version is 5 after the AIStorage migration");
+  Assert.equal(version, 4, "Schema version is 4 after the page_type migration");
 });
 
 add_task(async function test_aitab_pages_columns() {
@@ -637,55 +634,6 @@ add_task(async function test_delete_versions_before_spares_other_slugs() {
     await AITabStore.getVersionsBySlug("spare-other-slug"),
     [1],
     "Another tab's only version is not pruned by its version number"
-  );
-});
-
-async function readAIStorageDocument(slug) {
-  const origin = Services.io.newURI(`ai://${slug}`);
-  const response = await new CacheStorage(
-    "chrome",
-    Services.scriptSecurityManager.createContentPrincipal(origin, {})
-  ).match(`ai://${slug}/index.aitab`, { cacheName: "ai" });
-  return response ? response.json() : null;
-}
-
-add_task(async function test_pages_are_copied_to_ai_storage() {
-  await AITabStore.create({
-    convId: "conv-v4",
-    slug: "copied-slug",
-    title: "First version",
-    components: { surface: "v1" },
-  });
-  await AITabStore.edit({
-    convId: "conv-v4",
-    slug: "copied-slug",
-    title: "Latest version",
-    components: { surface: "v2" },
-  });
-  await AITabStore.create({
-    convId: "conv-v4",
-    slug: "other-copied-slug",
-    title: "Another page",
-  });
-  await AITabStore.connection.execute(
-    `INSERT INTO aitab_pages (uuid, conv_id, slug, version, title, created_at, updated_at)
-     VALUES ('uuid-bad-host', 'conv-v4', 'Not-A-Host', 1, 'Bad host', 0, 0)`
-  );
-
-  await AITabStore.applyMigrations(4);
-
-  Assert.deepEqual(
-    await readAIStorageDocument("copied-slug"),
-    { title: "Latest version", components: { surface: "v2" } },
-    "The latest version of a page is copied to its ai: origin"
-  );
-  Assert.ok(
-    await AIStorage.pageExists("other-copied-slug"),
-    "Every page stored before v5 is copied"
-  );
-  Assert.ok(
-    !(await AIStorage.pageExists("not-a-host")),
-    "A page whose slug is not an ai: host is skipped"
   );
 });
 
