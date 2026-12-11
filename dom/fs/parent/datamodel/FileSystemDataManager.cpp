@@ -24,7 +24,6 @@
 #include "mozilla/StaticPtr.h"
 #include "mozilla/dom/FileSystemLog.h"
 #include "mozilla/dom/FileSystemManagerParent.h"
-#include "mozilla/dom/FileSystemSnapshotGroup.h"
 #include "mozilla/dom/QMResult.h"
 #include "mozilla/dom/quota/ClientDirectoryLock.h"
 #include "mozilla/dom/quota/ClientImpl.h"
@@ -484,11 +483,6 @@ void FileSystemDataManager::UnlockExclusive(const EntryId& aEntryId) {
   QM_TRY_INSPECT(const FileId& fileId, mDatabaseManager->GetFileId(aEntryId),
                  QM_VOID);
 
-  if (auto entry = mSnapshots.Lookup(fileId.Value());
-      entry && entry.Data()->IsEmpty()) {
-    entry.Remove();
-  }
-
   // On error, usage tracking remains on to prevent writes until usage is
   // updated successfully.
   QM_TRY(MOZ_TO_RESULT(mDatabaseManager->UpdateUsage(fileId)), QM_VOID);
@@ -597,48 +591,10 @@ bool FileSystemDataManager::UnlockShared(const EntryId& aEntryId,
   // updated successfully.
   QM_TRY(MOZ_TO_RESULT(mDatabaseManager->UpdateUsage(aFileId)), false);
   QM_TRY(MOZ_TO_RESULT(mDatabaseManager->EndUsageTracking(aFileId)), false);
-
-  // A commit replaces the main file the snapshots read.
-  if (!aAbort) {
-    if (auto oldFileId = mDatabaseManager->GetFileId(aEntryId);
-        oldFileId.isOk()) {
-      InvalidateSnapshots(oldFileId.inspect(),
-                          NS_ERROR_DOM_FILE_NOT_READABLE_ERR);
-    }
-  }
-
   QM_TRY(
       MOZ_TO_RESULT(mDatabaseManager->MergeFileId(aEntryId, aFileId, aAbort)),
       false);
   return aAbort;
-}
-
-RefPtr<SnapshotGroup> FileSystemDataManager::GetOrCreateSnapshotGroup(
-    const FileId& aFileId) {
-  MOZ_ASSERT(!aFileId.IsEmpty());
-
-  return mSnapshots.LookupOrInsertWith(
-      aFileId.Value(), []() { return MakeRefPtr<SnapshotGroup>(); });
-}
-
-void FileSystemDataManager::RegisterSnapshot(const FileId& aFileId,
-                                             RefPtr<SnapshotState> aState) {
-  MOZ_ASSERT(aState);
-
-  GetOrCreateSnapshotGroup(aFileId)->Add(std::move(aState));
-}
-
-void FileSystemDataManager::InvalidateSnapshots(const FileId& aFileId,
-                                                nsresult aStatus) {
-  auto entry = mSnapshots.Lookup(aFileId.Value());
-  if (!entry) {
-    return;
-  }
-
-  LOG_VERBOSE(("Invalidating snapshots"));
-  entry.Data()->Invalidate(aStatus);
-
-  entry.Remove();
 }
 
 void FileSystemDataManager::DeprecateSharedLocks(const EntryId& aEntryId,

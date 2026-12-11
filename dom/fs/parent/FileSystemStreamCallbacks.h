@@ -5,15 +5,10 @@
 #ifndef DOM_FS_PARENT_FILESYSTEMSTREAMCALLBACKS_H_
 #define DOM_FS_PARENT_FILESYSTEMSTREAMCALLBACKS_H_
 
-#include "mozilla/RefPtr.h"
 #include "mozilla/dom/quota/RemoteQuotaObjectParentTracker.h"
 #include "nsIInterfaceRequestor.h"
 
 namespace mozilla::dom {
-
-namespace fs {
-class SnapshotGroup;
-}
 
 class FileSystemStreamCallbacks : public nsIInterfaceRequestor,
                                   public quota::RemoteQuotaObjectParentTracker {
@@ -30,17 +25,10 @@ class FileSystemStreamCallbacks : public nsIInterfaceRequestor,
   void UnregisterRemoteQuotaObjectParent(
       NotNull<quota::RemoteQuotaObjectParent*> aActor) override;
 
-  void BeforeRemoteWrite() override;
-
-  // Set before the stream is serialized by a writer of the main file, so the
-  // getFile() snapshots of that file are invalidated before each write.
-  void SetSnapshotGroup(RefPtr<fs::SnapshotGroup> aSnapshotGroup);
-
  protected:
-  virtual ~FileSystemStreamCallbacks();
+  virtual ~FileSystemStreamCallbacks() = default;
 
   quota::RemoteQuotaObjectParent* mRemoteQuotaObjectParent;
-  RefPtr<fs::SnapshotGroup> mSnapshotGroup;
 };
 
 }  // namespace mozilla::dom
