@@ -99,34 +99,20 @@ bool HTMLTemplateElement::PreparePatching(nsIContent* aScope,
     return false;
   }
 
-  RefPtr<ProcessingInstruction> start;
+  RefPtr<nsAtom> markerNameAtom = NS_Atomize(markerName);
+  RefPtr<ProcessingInstruction> start =
+      ProcessingInstruction::FindPatchMarker(aScope, markerNameAtom);
+  if (!start) {
+    return false;
+  }
   RefPtr<ProcessingInstruction> end;
-  for (nsINode* node = aScope->GetFirstChild(); node;
-       node = node->GetNextNode(aScope)) {
-    auto* pi = ProcessingInstruction::FromNode(node);
-    if (!pi) {
-      continue;
-    }
-    nsAutoString data;
-    pi->GetData(data);
-    nsAutoString name;
-    if (!nsContentUtils::GetProcessingInstructionAttribute(
-            data, nsGkAtoms::name, name) ||
-        name != markerName) {
-      continue;
-    }
-    nsAutoString target;
-    pi->GetTarget(target);
-    if (target.EqualsLiteral("marker")) {
-      start = end = pi;
-      break;
-    }
-    if (!target.EqualsLiteral("start")) {
-      continue;
-    }
-    start = pi;
+  nsAutoString target;
+  start->GetTarget(target);
+  if (target.EqualsLiteral("marker")) {
+    end = start;
+  } else {
     uint32_t nestingLevel = 0;
-    for (nsINode* sibling = pi->GetNextSibling(); sibling;
+    for (nsINode* sibling = start->GetNextSibling(); sibling;
          sibling = sibling->GetNextSibling()) {
       if (auto* siblingPI = ProcessingInstruction::FromNode(sibling)) {
         siblingPI->GetTarget(target);
@@ -141,10 +127,6 @@ bool HTMLTemplateElement::PreparePatching(nsIContent* aScope,
         }
       }
     }
-    break;
-  }
-  if (!start) {
-    return false;
   }
   mInsertionTarget = start->GetParent();
   mInsertionStartMarker = start;

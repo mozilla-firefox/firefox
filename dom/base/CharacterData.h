@@ -244,7 +244,7 @@ class CharacterData : public nsIContent {
 
   Element* GetNameSpaceElement() final;
 
-  nsresult SetTextInternal(
+  virtual nsresult SetTextInternal(
       uint32_t aOffset, uint32_t aCount, const char16_t* aBuffer,
       uint32_t aLength, bool aNotify,
       MutationEffectOnScript aMutationEffectOnScript =

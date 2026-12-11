@@ -1048,6 +1048,7 @@ STATIC_ATOMS = [
     Atom("parsererror", "parsererror"),
     Atom("part", "part"),
     Atom("password", "password"),
+    Atom("patchMarkerMap", "patchMarkerMap"),
     Atom("pattern", "pattern"),
     Atom("patternSeparator", "pattern-separator"),
     Atom("perMille", "per-mille"),

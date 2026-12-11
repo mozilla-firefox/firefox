@@ -114,6 +114,7 @@
 #include "mozilla/dom/PerformanceContainerTiming.h"
 #include "mozilla/dom/PointerEventHandler.h"
 #include "mozilla/dom/PolicyContainer.h"
+#include "mozilla/dom/ProcessingInstruction.h"
 #include "mozilla/dom/Promise.h"
 #include "mozilla/dom/SVGElement.h"
 #include "mozilla/dom/Sanitizer.h"
@@ -5894,7 +5895,7 @@ void Element::InsertAdjacentHTML(
       // A <template for> parsed directly into destination could patch
       // markers already in the tree, which the fragment parse of steps 4-5
       // cannot see.
-      !StaticPrefs::dom_template_for_enabled() &&
+      !ProcessingInstruction::SubtreeHasPatchMarkers(destination) &&
       ((position == eBeforeEnd && !oldLastChildIsText) ||
        (position == eAfterEnd && !GetNextSibling()) ||
        (position == eAfterBegin && !GetFirstChild()))) {
