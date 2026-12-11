@@ -26,10 +26,14 @@ export const TabBarVisibility = {
     let hideTabsToolbar =
       (isSingleTabWindow && hasSingleTab) || hasVerticalTabs;
 
-    // We only want a non-customized titlebar for popups. It should not be the
-    // case, but if a popup window contains more than one tab we re-enable
-    // titlebar customization and display tabs.
-    CustomTitlebar.allowedBy("non-popup", !(isPopup && hasSingleTab));
+    // We only want a non-customized titlebar for popups, except for Document
+    // Picture-in-Picture. Bug 2103322 tracks enabling this for popups too.
+    // It should not be the case, but if a popup window contains more than one
+    // tab we re-enable titlebar customization and display tabs.
+    CustomTitlebar.allowedBy(
+      "non-popup",
+      !(isPopup && hasSingleTab) || window.browsingContext.isDocumentPiP
+    );
 
     // Update the browser chrome.
 

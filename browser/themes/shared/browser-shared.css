@@ -460,7 +460,7 @@ body {
     }
   }
 
-  @media -moz-pref("sidebar.verticalTabs") {
+  @media -moz-pref("sidebar.verticalTabs") and (not (display-mode: picture-in-picture)) {
     :root:not([taskbartab]) &:is([type="pre-tabs"], [type="post-tabs"]) {
       display: none;
     }
@@ -532,6 +532,13 @@ body {
      controls or titlebar drag spacers to show. */
   .titlebar-buttonbox-container,
   .titlebar-spacer {
+    display: none;
+  }
+}
+
+@media (display-mode: picture-in-picture) {
+  .titlebar-max,
+  .titlebar-min {
     display: none;
   }
 }
