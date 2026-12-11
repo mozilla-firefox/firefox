@@ -1336,3 +1336,44 @@ add_task(async function closedHandleCannotWrite() {
   );
   await open.close();
 });
+
+add_task(async function closeDrainsAcceptedWrites() {
+  const dir = await makeDatabaseDir("close-order");
+  let database = await SQLiteKeyValueService.getOrCreate(dir, "db");
+  const other = await SQLiteKeyValueService.getOrCreate(dir, "db");
+  let closed = false;
+  const writes = Array.from({ length: 50 }, (_, value) =>
+    database.put("key", value).then(() => {
+      Assert.ok(!closed, "An accepted write completes before close");
+    })
+  );
+  await database.close();
+  closed = true;
+  await Promise.all(writes);
+  Assert.equal(
+    await other.get("key"),
+    49,
+    "Closing one handle preserves the shared store"
+  );
+  await other.close();
+  database = await SQLiteKeyValueService.getOrCreate(dir, "db");
+  Assert.equal(
+    await database.get("key"),
+    49,
+    "Close waits for all accepted writes"
+  );
+  await database.close();
+});
+
+add_task(async function closeRejectsNewRequests() {
+  const dir = await makeDatabaseDir("closeRejectsNewRequests");
+  const db = await SQLiteKeyValueService.getOrCreate(dir, "db");
+  const write = db.put("key", "accepted");
+  const close = db.close();
+  await Assert.rejects(db.put("key", "late"), /abort/i);
+  await Promise.all([write, close]);
+  await db.close();
+  const reopened = await SQLiteKeyValueService.getOrCreate(dir, "db");
+  Assert.equal(await reopened.get("key"), "accepted");
+  await reopened.close();
+});

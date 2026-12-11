@@ -882,12 +882,16 @@ impl KeyValueDatabase {
     );
     fn close(&self, callback: &nsIKeyValueVoidCallback) -> Result<(), Infallible> {
         let client = self.client.take();
-        let request = dispatch("skv:KeyValueDatabase:Close:Request", None, move || {
-            if let Some(client) = client {
-                client.invalidate();
-            }
-            Ok(())
-        });
+        let request = dispatch(
+            "skv:KeyValueDatabase:Close:Request",
+            Some(self.queue.coerce()),
+            move || {
+                if let Some(client) = client {
+                    client.invalidate();
+                }
+                Ok(())
+            },
+        );
 
         let callback = RefPtr::new(callback);
         moz_task::spawn_local("skv:KeyValueDatabase:Close:Response", async move {
