@@ -12,14 +12,16 @@
     reason = "xpcom_method! generates fallible signatures for infallible methods."
 )]
 
-use std::{io, ops::Bound, sync::Arc};
+use std::{fs, io, ops::Bound, path::Path, sync::Arc};
 
 use atomic_refcell::AtomicRefCell;
 use crossbeam_utils::atomic::AtomicCell;
 use nserror::{nsresult, NS_OK};
 use nsstring::{nsACString, nsAString, nsCString, nsString};
 use rkv::{
-    backend::{SafeMode as RkvSafeMode, SafeModeEnvironment as RkvSafeModeEnvironment},
+    backend::{
+        RecoveryStrategy, SafeMode as RkvSafeMode, SafeModeEnvironment as RkvSafeModeEnvironment,
+    },
     Rkv,
 };
 use storage_variant::{DataType, HashPropertyBag, NsIVariantExt, VariantType};
@@ -110,6 +112,41 @@ fn key_to_nscstring(key: Key) -> nsCString {
     nsCString::from(key.into_string())
 }
 
+const RKV_SAFE_MODE_FILENAME: &str = "data.safe.bin";
+const RKV_CORRUPT_EXTENSION: &str = "bin.corrupt";
+
+/// Applies `strategy` to a legacy rkv `data.safe.bin` in `dir` that rkv
+/// cannot parse, and does nothing if the file is missing or valid.
+///
+/// `Error` rejects, `Rename` moves the file to `data.safe.bin.corrupt`, and
+/// `Discard` deletes it. rkv's `Discard` leaves the file on disk and ignores
+/// its contents, but skv would never overwrite it, so it is deleted here.
+fn apply_rkv_recovery_strategy(dir: &Path, strategy: RecoveryStrategy) -> Result<(), String> {
+    let rkv_path = dir.join(RKV_SAFE_MODE_FILENAME);
+    if !rkv_path.exists() {
+        return Ok(());
+    }
+
+    match Rkv::new::<RkvSafeMode>(dir) {
+        Ok(_) => return Ok(()),
+        Err(rkv::StoreError::FileInvalid) => {}
+        Err(err) => return Err(err.to_string()),
+    }
+
+    match strategy {
+        RecoveryStrategy::Error => Err("FileInvalid".to_string()),
+        RecoveryStrategy::Rename => {
+            let corrupt_path = rkv_path.with_extension(RKV_CORRUPT_EXTENSION);
+            fs::rename(&rkv_path, corrupt_path).map_err(|err| err.to_string())?;
+            Ok(())
+        }
+        RecoveryStrategy::Discard => {
+            fs::remove_file(&rkv_path).map_err(|err| err.to_string())?;
+            Ok(())
+        }
+    }
+}
+
 #[xpcom(implement(nsIKeyValueService), atomic)]
 pub struct KeyValueService {
     client: CoordinatorClient<'static>,
@@ -135,10 +172,51 @@ impl KeyValueService {
         dir: &nsAString,
         name: &nsACString,
     ) -> Result<(), Infallible> {
+        self.get_or_create_with_strategy(callback, dir, name, RecoveryStrategy::Error);
+        Ok(())
+    }
+
+    xpcom_method!(
+        get_or_create_with_options => GetOrCreateWithOptions(
+            callback: *const nsIKeyValueDatabaseCallback,
+            path: *const nsAString,
+            name: *const nsACString,
+            strategy: u8
+        )
+    );
+    fn get_or_create_with_options(
+        &self,
+        callback: &nsIKeyValueDatabaseCallback,
+        path: &nsAString,
+        name: &nsACString,
+        strategy: u8,
+    ) -> Result<(), nsresult> {
+        use xpcom::interfaces::nsIKeyValueService;
+        let strategy = match strategy {
+            nsIKeyValueService::ERROR => RecoveryStrategy::Error,
+            nsIKeyValueService::DISCARD => RecoveryStrategy::Discard,
+            nsIKeyValueService::RENAME => RecoveryStrategy::Rename,
+            _ => return Err(nserror::NS_ERROR_INVALID_ARG),
+        };
+        self.get_or_create_with_strategy(callback, path, name, strategy);
+        Ok(())
+    }
+
+    fn get_or_create_with_strategy(
+        &self,
+        callback: &nsIKeyValueDatabaseCallback,
+        dir: &nsAString,
+        name: &nsACString,
+        strategy: RecoveryStrategy,
+    ) {
         let client = self.client.clone();
         let dir = WidePathBuf::new(dir);
         let request =
             moz_task::spawn_blocking("skv:KeyValueService:GetOrCreate:Request", async move {
+                if let Ok(canonical) = dir.canonicalize() {
+                    apply_rkv_recovery_strategy(&canonical, strategy)
+                        .map_err(InterfaceError::RkvRecovery)?;
+                }
                 Ok((
                     client.child_with_name("skv:KeyValueDatabase")?,
                     store_path_from_wide(&dir)?,
@@ -159,26 +237,6 @@ impl KeyValueService {
             }
         })
         .detach();
-
-        Ok(())
-    }
-
-    xpcom_method!(
-        get_or_create_with_options => GetOrCreateWithOptions(
-            callback: *const nsIKeyValueDatabaseCallback,
-            path: *const nsAString,
-            name: *const nsACString,
-            strategy: u8
-        )
-    );
-    fn get_or_create_with_options(
-        &self,
-        _callback: &nsIKeyValueDatabaseCallback,
-        _path: &nsAString,
-        _name: &nsACString,
-        _strategy: u8,
-    ) -> Result<(), nsresult> {
-        Err(nserror::NS_ERROR_NOT_IMPLEMENTED)
     }
 
     xpcom_method!(
@@ -1128,4 +1186,6 @@ pub enum InterfaceError {
     Io(#[from] io::Error),
     #[error("error code: {0}")]
     Nsresult(#[from] nsresult),
+    #[error("{0}")]
+    RkvRecovery(String),
 }

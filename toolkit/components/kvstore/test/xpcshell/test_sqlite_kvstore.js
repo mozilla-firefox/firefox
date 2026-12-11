@@ -1223,3 +1223,75 @@ add_task(async function stats() {
   Assert.strictEqual(await database.count(), 4);
   Assert.strictEqual(await database.size(), 64);
 });
+
+add_task(async function recoveryStrategies() {
+  for (const strategy of Object.values(
+    SQLiteKeyValueService.RecoveryStrategy
+  )) {
+    const dir = await makeDatabaseDir(`recovery-${strategy}`);
+    const file = PathUtils.join(dir, "data.safe.bin");
+    await IOUtils.write(file, new Uint8Array([0, 0, 0, 0]));
+    if (strategy === SQLiteKeyValueService.RecoveryStrategy.ERROR) {
+      await Assert.rejects(
+        SQLiteKeyValueService.getOrCreate(dir, "db"),
+        /FileInvalid/
+      );
+      await Assert.rejects(
+        SQLiteKeyValueService.getOrCreateWithOptions(dir, "db", { strategy }),
+        /FileInvalid/
+      );
+      Assert.ok(await IOUtils.exists(file));
+    } else {
+      const db = await SQLiteKeyValueService.getOrCreateWithOptions(dir, "db", {
+        strategy,
+      });
+      Assert.ok(!(await IOUtils.exists(file)));
+      Assert.equal(
+        await IOUtils.exists(`${file}.corrupt`),
+        strategy === SQLiteKeyValueService.RecoveryStrategy.RENAME
+      );
+      await db.put("key", "recovered");
+      Assert.equal(await db.get("key"), "recovered");
+      await db.close();
+    }
+  }
+});
+
+add_task(async function recoveryRenameFailure() {
+  const dir = await makeDatabaseDir("recovery-rename-failure");
+  const file = PathUtils.join(dir, "data.safe.bin");
+  await IOUtils.write(file, new Uint8Array([0, 0, 0, 0]));
+  await IOUtils.makeDirectory(`${file}.corrupt`);
+  await Assert.rejects(
+    SQLiteKeyValueService.getOrCreateWithOptions(dir, "db", {
+      strategy: SQLiteKeyValueService.RecoveryStrategy.RENAME,
+    }),
+    /os error/
+  );
+  Assert.ok(await IOUtils.exists(file));
+});
+
+add_task(async function recoveryRejectsInvalidStrategy() {
+  const dir = await makeDatabaseDir("recovery-invalid-strategy");
+  await Assert.rejects(
+    SQLiteKeyValueService.getOrCreateWithOptions(dir, "db", { strategy: 42 }),
+    ex => ex.result == Cr.NS_ERROR_INVALID_ARG
+  );
+});
+
+add_task(async function recoveryKeepsValidLegacyFile() {
+  for (const strategy of Object.values(
+    SQLiteKeyValueService.RecoveryStrategy
+  )) {
+    const dir = await makeDatabaseDir(`recovery-valid-${strategy}`);
+    await copyRkvFixture("rkv-foo-bar", dir);
+    const file = PathUtils.join(dir, "data.safe.bin");
+    const contents = await IOUtils.read(file);
+    const db = await SQLiteKeyValueService.getOrCreateWithOptions(dir, "db", {
+      strategy,
+    });
+    await db.close();
+    Assert.deepEqual(await IOUtils.read(file), contents);
+    Assert.ok(!(await IOUtils.exists(`${file}.corrupt`)));
+  }
+});

@@ -56,6 +56,12 @@ export class KeyValueService {
  * SQLite for persistence.
  */
 export class SQLiteKeyValueService {
+  static RecoveryStrategy = {
+    ERROR: Ci.nsIKeyValueService.ERROR,
+    DISCARD: Ci.nsIKeyValueService.DISCARD,
+    RENAME: Ci.nsIKeyValueService.RENAME,
+  };
+
   static Importer = {
     RKV_SAFE_MODE: "rkv-safe-mode",
   };
@@ -67,6 +73,16 @@ export class SQLiteKeyValueService {
   static async getOrCreate(dir, name) {
     return new KeyValueDatabase(
       await promisify(this.#service.getOrCreate, dir, name)
+    );
+  }
+
+  static async getOrCreateWithOptions(
+    dir,
+    name,
+    { strategy = Ci.nsIKeyValueService.RENAME } = {}
+  ) {
+    return new KeyValueDatabase(
+      await promisify(this.#service.getOrCreateWithOptions, dir, name, strategy)
     );
   }
 
