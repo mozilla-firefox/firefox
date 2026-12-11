@@ -1495,7 +1495,7 @@ public class WebExtension {
 
             // The .accept method will be called from the UIThread in this case because
             // the GeckoResult instance was created on the UIThread
-            @SuppressLint("WrongThread")
+            @SuppressLint("ThreadConstraint")
             final GeckoResult<GeckoSession> popup = delegate.onTogglePopup(mExtension, this);
             openPopup(popup, uri);
           });

@@ -4,7 +4,6 @@
 
 package org.mozilla.gecko;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
@@ -316,7 +315,6 @@ public class GeckoThread extends Thread {
     setState(State.LIBS_READY);
   }
 
-  @SuppressLint("AppBundleLocaleChanges")
   @SuppressWarnings("deprecation")
   private static void useTraditionalChineseLocale(final Resources res) {
     final Locale mappedLocale = Locale.TRADITIONAL_CHINESE;

@@ -723,7 +723,7 @@ public class GeckoSession {
 
         // For .isOpen(), the linter is not smart enough to figure out we're asserting that we're on
         // the UI thread.
-        @SuppressLint("WrongThread")
+        @SuppressLint("ThreadConstraint")
         @Override
         public void handleMessage(
             final NavigationDelegate delegate,

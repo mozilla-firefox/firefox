@@ -1468,7 +1468,7 @@ public class WebExtensionController {
     mExtensionProcessDelegate.onDisabledProcessSpawning();
   }
 
-  @SuppressLint("WrongThread") // for .toGeckoBundle
+  @SuppressLint("ThreadConstraint") // for .toGeckoBundle
   private void getSettings(final Message message, final WebExtension extension) {
     final WebExtension.BrowsingDataDelegate delegate = mListener.getBrowsingDataDelegate(extension);
     if (delegate == null) {
@@ -1563,7 +1563,7 @@ public class WebExtensionController {
   }
 
   /* package */
-  @SuppressLint("WrongThread") // for .isOpen
+  @SuppressLint("ThreadConstraint") // for .isOpen
   void newTab(final Message message, final WebExtension extension) {
     final GeckoBundle bundle = message.bundle;
 

@@ -308,7 +308,6 @@ public final class GeckoRuntime implements Parcelable {
    * @param url validated Url being requested to be opened in a new window.
    * @return SessionID to use for the request.
    */
-  @SuppressLint("WrongThread") // for .isOpen() which is called on the UI thread
   @UiThread
   private static @NonNull GeckoResult<GeckoSession> serviceWorkerOpenWindow(
       final @NonNull String url) {
@@ -1025,7 +1024,7 @@ public final class GeckoRuntime implements Parcelable {
       return GeckoResult.fromException(new IllegalStateException("No delegate attached"));
     }
 
-    @SuppressLint("WrongThread")
+    @SuppressLint("ThreadConstraint")
     GeckoResult<Intent> result = mActivityDelegate.onStartActivityForResult(intent);
     if (result == null) {
       result = GeckoResult.fromException(new IllegalStateException("No result"));
