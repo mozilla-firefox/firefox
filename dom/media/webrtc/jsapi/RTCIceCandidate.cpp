@@ -63,16 +63,17 @@ already_AddRefed<RTCIceCandidate> RTCIceCandidate::Constructor(
 
 /* static */
 already_AddRefed<RTCIceCandidate> RTCIceCandidate::FromAttribute(
-    nsIGlobalObject* aGlobal, const nsACString& aAttr, bool aHidePrflx) {
+    nsIGlobalObject* aGlobal, const nsACString& aAttr, const nsAString& aSdpMid,
+    const Nullable<uint16_t>& aSdpMLineIndex, bool aHidePrflx) {
   nsString candidate;
   CopyUTF8toUTF16(aAttr, candidate);
-  // sdpMid and usernameFragment are signaling-layer concepts; they have no
-  // meaning when the candidate comes directly from the ICE engine. Use the
-  // null-string convention (IsVoid()).
+  // usernameFragment is a signaling-layer concept; it has no meaning when the
+  // candidate comes directly from the ICE engine. Use the null-string
+  // convention (IsVoid()).
   nsString nullStr;
   nullStr.SetIsVoid(true);
-  auto result = MakeRefPtr<RTCIceCandidate>(aGlobal, candidate, nullStr,
-                                            Nullable<uint16_t>(), nullStr);
+  auto result = MakeRefPtr<RTCIceCandidate>(aGlobal, candidate, aSdpMid,
+                                            aSdpMLineIndex, nullStr);
   // Apply webrtc-pc's exposure rules for prflx remote candidates.
   // Note: Spec is a little unclear on whether these obfuscation rules apply to
   // an RTCIceCandidate constructed by JS, as opposed to the PC.

@@ -43,14 +43,16 @@ class RTCIceCandidate final : public nsISupports, public nsWrapperCache {
       ErrorResult& aRv);
 
   // Internal-use factory for constructing an RTCIceCandidate from a
-  // |candidate:...|-form attribute string with no sdpMid/sdpMLineIndex
-  // context, typically for candidates reported by the ICE stack. When
-  // |aHidePrflx| is true, a peer-reflexive candidate has its
+  // |candidate:...|-form attribute string, typically for candidates reported
+  // by the ICE stack. |aSdpMid| and |aSdpMLineIndex| identify the m-section
+  // that owns the candidate's transport; pass a void string and null if there
+  // is none. When |aHidePrflx| is true, a peer-reflexive candidate has its
   // candidate-attribute string and addresses hidden. webrtc-pc requires this
   // for remote candidates; we also do it for our own when hiding our host
   // addresses, since the peer that saw us may be in the same document.
   static already_AddRefed<RTCIceCandidate> FromAttribute(
       nsIGlobalObject* aGlobal, const nsACString& aAttr,
+      const nsAString& aSdpMid, const Nullable<uint16_t>& aSdpMLineIndex,
       bool aHidePrflx = false);
 
   nsIGlobalObject* GetParentObject() const { return mGlobal; }

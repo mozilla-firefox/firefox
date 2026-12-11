@@ -3554,12 +3554,24 @@ void PeerConnectionImpl::IceConnectionStateChange(
     //      selected, and null otherwise.
     RefPtr<RTCIceCandidatePair> newCandidatePair;
     if (aSelectedPair.isSome()) {
+      nsString mid;
+      mid.SetIsVoid(true);
+      Nullable<uint16_t> level;
+      Maybe<const JsepTransceiver> owner =
+          mJsepSession->GetTransceiverWithTransport(aTransportId);
+      if (owner) {
+        level.SetValue(owner->GetLevel());
+        if (owner->IsAssociated()) {
+          CopyUTF8toUTF16(owner->GetMid(), mid);
+        }
+      }
+
       nsCOMPtr<nsIGlobalObject> global = do_QueryInterface(mWindow);
       RefPtr<RTCIceCandidate> local = RTCIceCandidate::FromAttribute(
-          global, aSelectedPair->local,
+          global, aSelectedPair->local, mid, level,
           /*aHidePrflx=*/GetPrefObfuscateHostAddresses());
       RefPtr<RTCIceCandidate> remote = RTCIceCandidate::FromAttribute(
-          global, aSelectedPair->remote, /*aHidePrflx=*/true);
+          global, aSelectedPair->remote, mid, level, /*aHidePrflx=*/true);
       newCandidatePair = new RTCIceCandidatePair(global, local, remote);
     }
 
