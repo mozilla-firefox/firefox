@@ -83,7 +83,9 @@ signing          |
 We can also explicitly exclude certain tasks from being optimized out.
 We currently do this by specifying `rebuild_kinds` in the action; these
 are [kinds] that we want to explicitly rebuild in the current task group,
-even if they existed in previous task groups. We also allow for specifying a list of
+even if they existed in previous task groups. The action always adds any
+`required-rebuild-kinds` configured for the flavor in `taskcluster/config.yml`.
+We also allow for specifying a list of
 `do_not_optimize` labels, which would be more verbose and specific than
 specifying kinds to rebuild.
 
