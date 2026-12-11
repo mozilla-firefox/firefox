@@ -410,8 +410,6 @@ class ProjectPlugin : Plugin<Project> {
                 listOf(
                     // Turn on all warnings, except...
                     "-Xlint:all",
-                    // Deprecation, because we do use deprecated API for compatibility.
-                    "-Xlint:-deprecation",
                     // Classfile, because it only reports defects in third-party class files, such as
                     // media3 referencing annotations it doesn't ship, which we can't fix.
                     "-Xlint:-classfile",
