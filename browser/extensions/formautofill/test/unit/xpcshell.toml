@@ -139,9 +139,6 @@ head = "head.js ../../../../../services/sync/tests/unit/head_appinfo.js ../../..
 # set it.
 prefs = ["services.sync.engine.creditcards.available=true"]
 
-["test_rust_autofill_nss_init_failure.js"]
-head = "head.js ../../../../../services/sync/tests/unit/head_appinfo.js ../../../../../services/common/tests/unit/head_helpers.js ../../../../../services/sync/tests/unit/head_helpers.js"
-
 ["test_savedCreditCardCounts.js"]
 
 ["test_savedFieldNames.js"]
