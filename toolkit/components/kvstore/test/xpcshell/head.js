@@ -10,6 +10,7 @@ ChromeUtils.defineESModuleGetters(this, {
   KeyValueService: "moz-src:///toolkit/components/kvstore/kvstore.sys.mjs",
   SQLiteKeyValueService:
     "moz-src:///toolkit/components/kvstore/kvstore.sys.mjs",
+  Sqlite: "resource://gre/modules/Sqlite.sys.mjs",
 });
 
 do_get_profile();
