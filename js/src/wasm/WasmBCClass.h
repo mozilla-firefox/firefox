@@ -938,6 +938,9 @@ struct BaseCompiler final {
   //
   // Stack maps
 
+  [[nodiscard]] bool resetStackHeight(StackHeight destStackHeight,
+                                      ResultType type);
+
   // Various methods for creating a stackmap.  Stackmaps are indexed by the
   // lowest address of the instruction immediately *after* the instruction of
   // interest.  In practice that means either: the return point of a call, the
@@ -1503,8 +1506,8 @@ struct BaseCompiler final {
   [[nodiscard]] bool emitIf();
   [[nodiscard]] bool emitElse();
   // Used for common setup for catch and catch_all.
-  void emitCatchSetup(LabelKind kind, Control& tryCatch,
-                      const ResultType& resultType);
+  [[nodiscard]] bool emitCatchSetup(LabelKind kind, Control& tryCatch,
+                                    const ResultType& resultType);
 
   [[nodiscard]] bool emitTry();
   [[nodiscard]] bool emitTryTable();
