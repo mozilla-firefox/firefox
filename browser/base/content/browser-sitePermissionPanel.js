@@ -297,7 +297,7 @@ var gPermissionPanel = {
    */
   updateSharingIndicator() {
     let browser = gBrowser.selectedBrowser;
-    this._sharingState = browser._sharingState;
+    this._sharingState = browser.sharingState;
 
     this._webRTCSharingIcon.removeAttribute("paused");
     this._webRTCSharingIcon.removeAttribute("sharing");
@@ -499,7 +499,7 @@ var gPermissionPanel = {
       }
     });
 
-    this._sharingState = this.browser._sharingState;
+    this._sharingState = this.browser.sharingState;
 
     if (this._sharingState?.geo) {
       let geoPermission = permissions.find(perm => perm.id === "geo");

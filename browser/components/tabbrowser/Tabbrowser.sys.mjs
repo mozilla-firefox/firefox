@@ -2761,9 +2761,7 @@ export class Tabbrowser {
       return;
     }
     // If WebRTC was used, leave object to enable tracking of grace periods.
-    aBrowser._sharingState = aBrowser._sharingState?.webRTC
-      ? { webRTC: {} }
-      : {};
+    aBrowser.sharingState = aBrowser.sharingState?.webRTC ? { webRTC: {} } : {};
     tab.removeAttribute("sharing");
     this._tabAttrModified(tab, ["sharing"]);
     if (aBrowser == this.selectedBrowser) {
@@ -2772,7 +2770,7 @@ export class Tabbrowser {
   }
 
   /**
-   * Merges device sharing state into a browser's `_sharingState` and updates
+   * Merges device sharing state into a browser's `sharingState` and updates
    * the indicators. Only WebRTC and serial sharing set the tab's `sharing`
    * attribute, and WebRTC is prioritized over serial; geolocation and XR show
    * only in the site permission panel.
@@ -2781,7 +2779,7 @@ export class Tabbrowser {
    *   The browser that is sharing. Does nothing for a browser without a tab.
    * @param {object} aState
    *   The kinds of sharing to replace. Kinds left out keep their state.
-   * @param {object} [aState.webRTC]
+   * @param {WebRTCSharingState} [aState.webRTC]
    *   The camera, microphone and screen sharing state from `webrtcUI`.
    * @param {boolean} [aState.geo]
    *   Whether the page is using the location.
@@ -2797,13 +2795,13 @@ export class Tabbrowser {
       return;
     }
 
-    if (aBrowser._sharingState == null) {
-      aBrowser._sharingState = {};
+    if (aBrowser.sharingState == null) {
+      aBrowser.sharingState = {};
     }
-    aBrowser._sharingState = Object.assign(aBrowser._sharingState, aState);
+    aBrowser.sharingState = Object.assign(aBrowser.sharingState, aState);
 
     if ("webRTC" in aState || "serial" in aState) {
-      let { webRTC, serial } = aBrowser._sharingState;
+      let { webRTC, serial } = aBrowser.sharingState;
       // If both are being shared, prefer showing the webRTC
       // sharing icon since microphone/camera/screen are
       // more sensitive than a serial device.
@@ -2837,7 +2835,7 @@ export class Tabbrowser {
     let browser = aTab.linkedBrowser;
     let state = Object.assign(
       {},
-      browser._sharingState && browser._sharingState.webRTC
+      browser.sharingState && browser.sharingState.webRTC
     );
     return {
       camera: !!state.camera,
@@ -7285,7 +7283,7 @@ export class Tabbrowser {
     // Delay hiding the the active tab if we're screen sharing.
     // See Bug 1642747.
     let screenShareInActiveTab =
-      aTab == this.selectedTab && browser._sharingState?.webRTC?.screen;
+      aTab == this.selectedTab && browser.sharingState?.webRTC?.screen;
 
     if (!screenShareInActiveTab) {
       this.#blurTab(aTab);
@@ -7996,7 +7994,7 @@ export class Tabbrowser {
     if (aOtherTab.hasAttribute("sharing")) {
       aOurTab.setAttribute("sharing", aOtherTab.getAttribute("sharing"));
       modifiedAttrs.push("sharing");
-      ourBrowser._sharingState = otherBrowser._sharingState;
+      ourBrowser.sharingState = otherBrowser.sharingState;
       lazy.webrtcUI.swapBrowserForNotification(otherBrowser, ourBrowser);
     }
     if (aOtherTab.hasAttribute("is-being-shared")) {
@@ -8397,7 +8395,7 @@ export class Tabbrowser {
       aTab.selected ||
       aTab.closing ||
       // Tabs that are sharing the screen, microphone or camera cannot be hidden.
-      aTab.linkedBrowser._sharingState?.webRTC?.sharing
+      aTab.linkedBrowser.sharingState?.webRTC?.sharing
     ) {
       return;
     }

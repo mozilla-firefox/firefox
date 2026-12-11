@@ -166,8 +166,8 @@ export class SidebarPermissions {
       this.#observerBound = false;
     }
 
-    if (this.#contentBrowser?._sharingState) {
-      this.#contentBrowser._sharingState = {};
+    if (this.#contentBrowser?.sharingState) {
+      this.#contentBrowser.sharingState = {};
     }
 
     // Cancel any active SidebarPopupNotification before unwrapping

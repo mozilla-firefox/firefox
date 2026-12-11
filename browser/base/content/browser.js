@@ -2998,7 +2998,7 @@ var TabsProgressListener = {
       PopupNotifications.locationChange(aBrowser);
     }
 
-    if (aBrowser._sharingState) {
+    if (aBrowser.sharingState) {
       gBrowser.resetBrowserSharing(aBrowser);
     }
 

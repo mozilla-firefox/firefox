@@ -36,6 +36,40 @@ const { XPCOMUtils } = ChromeUtils.importESModule(
  *   typed.
  */
 
+/**
+ * @typedef {object} WebRTCSharingState
+ * @property {number} [camera]
+ *   The camera's `nsIMediaManagerService` capture state.
+ * @property {number} [microphone]
+ *   The microphone's `nsIMediaManagerService` capture state.
+ * @property {string} [screen]
+ *   What the page shares of the screen, i.e. `"Screen"`, `"Window"` or
+ *   `"Browser"`, with `"Paused"` appended while paused.
+ * @property {"screen"|"camera"|"microphone"} [sharing]
+ *   The most intrusive enabled device, or the most intrusive shared device
+ *   while every device is paused. It picks the global indicator.
+ * @property {boolean} [paused]
+ *   Whether every shared device is paused.
+ * @property {boolean} [showCameraIndicator]
+ * @property {boolean} [showMicrophoneIndicator]
+ * @property {string} [showScreenSharingIndicator]
+ * @property {BrowsingContext} [browsingContext]
+ *   The browsing context that reported the state.
+ * @property {number} [windowId]
+ */
+
+/**
+ * @typedef {object} BrowserSharingState
+ * @property {WebRTCSharingState} [webRTC]
+ *   The camera, microphone and screen sharing state from `webrtcUI`.
+ * @property {boolean} [geo]
+ *   Whether the page is using the location.
+ * @property {boolean} [xr]
+ *   Whether the page is using a virtual reality device.
+ * @property {"serial"|false|null} [serial]
+ *   `"serial"` while the page is connected to a serial port, otherwise falsy.
+ */
+
 let lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -125,12 +159,13 @@ export class MozBrowser extends MozElements.MozElementMixin(XULFrameElement) {
   registeredOpenURI;
 
   /**
-   * The device sharing state, set by the WebRTC parent actor and read by the
-   * tabbrowser and the site permission panel.
+   * The current page's use of the camera, microphone, screen, location, XR
+   * devices and serial ports. Tabbrowser keeps it up to date for its browsers,
+   * and the WebRTC parent actor for sidebar browsers.
    *
-   * @type {any}
+   * @type {BrowserSharingState}
    */
-  _sharingState;
+  sharingState;
 
   static get observedAttributes() {
     return ["remote"];

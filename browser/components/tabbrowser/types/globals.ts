@@ -17,3 +17,8 @@ type TabStateData = any;
 
 // nsBrowserStatusFilter has no interface of its own to create it through.
 type BrowserStatusFilter = nsIWebProgress & nsIWebProgressListener;
+
+type BrowserSharingState =
+  import("../../../../toolkit/content/widgets/browser-custom-element.mjs").BrowserSharingState;
+type WebRTCSharingState =
+  import("../../../../toolkit/content/widgets/browser-custom-element.mjs").WebRTCSharingState;

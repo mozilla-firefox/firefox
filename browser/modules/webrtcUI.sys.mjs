@@ -640,7 +640,7 @@ export var webrtcUI = {
       throw new Error(`Invalid device types ${invalidTypes.join(",")}`);
     }
     let browser = linkedBrowser;
-    let sharingState = browser._sharingState?.webRTC;
+    let sharingState = browser.sharingState?.webRTC;
 
     // If we clear a WebRTC permission we need to remove all permissions of
     // the same type across device ids. We also need to stop active WebRTC

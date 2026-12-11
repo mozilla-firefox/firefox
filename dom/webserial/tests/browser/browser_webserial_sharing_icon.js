@@ -364,11 +364,11 @@ add_task(async function testSharingStateIsPerTab() {
     await content.testPort.close();
   });
   await TestUtils.waitForCondition(
-    () => !tabA.linkedBrowser._sharingState?.serial,
+    () => !tabA.linkedBrowser.sharingState?.serial,
     "Tab A sharing state should be cleared"
   );
   is(
-    tabB.linkedBrowser._sharingState?.serial,
+    tabB.linkedBrowser.sharingState?.serial,
     "serial",
     "Tab B sharing state should be unaffected"
   );

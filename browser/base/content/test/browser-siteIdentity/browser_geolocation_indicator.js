@@ -361,7 +361,7 @@ add_task(async function test_permission_popup_permission_clear() {
     testPermissionPopupGeoContainer(false, false),
     TestUtils.waitForCondition(() => {
       let browser = tab.linkedBrowser;
-      let sharingState = browser._sharingState;
+      let sharingState = browser.sharingState;
       return (
         sharingState == null ||
         sharingState.geo == null ||

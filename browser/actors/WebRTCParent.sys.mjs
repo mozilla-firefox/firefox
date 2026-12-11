@@ -150,9 +150,9 @@ export class WebRTCParent extends JSWindowActorParent {
     }
 
     if (isSidebarBrowser(browser)) {
-      browser._sharingState = { webRTC: state };
+      browser.sharingState = { webRTC: state };
       browser.browsingContext.topChromeWindow.SidebarController?._permissions.updateFromBrowserState(
-        browser._sharingState
+        browser.sharingState
       );
     }
   }

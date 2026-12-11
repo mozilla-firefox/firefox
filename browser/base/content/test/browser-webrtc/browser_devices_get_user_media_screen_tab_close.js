@@ -40,10 +40,7 @@ add_task(async function testScreenSharingTabClose() {
 
   // Start screen sharing in active tab
   await shareDevices(browser, false, false, SHARE_WINDOW);
-  ok(
-    browser._sharingState.webRTC.screen,
-    "Tab has webRTC screen sharing state"
-  );
+  ok(browser.sharingState.webRTC.screen, "Tab has webRTC screen sharing state");
 
   let recordingEndedPromise = expectObserverCalled(
     "recording-window-ended",
@@ -69,7 +66,7 @@ add_task(async function testScreenSharingTabClose() {
 
   // There should be no active sharing for the selected tab's browser.
   ok(
-    !gBrowser.selectedBrowser._sharingState?.webRTC?.screen,
+    !gBrowser.selectedBrowser.sharingState?.webRTC?.screen,
     "Selected tab's browser doesn't have webRTC screen sharing state"
   );
 
