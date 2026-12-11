@@ -1060,13 +1060,9 @@ setting-pane[onsearchpane] {
 }
 
 .containers-identity-item {
-  --box-icon-start-fill: var(--identity-icon-color);
+  --box-icon-start-fill: var(--identity-color);
   --box-icon-size: var(--icon-size-xlarge);
-
-  @media -moz-pref("browser.nova.enabled") {
-    --box-icon-start-fill: var(--identity-color);
-    --box-icon-padding: round(up, var(--space-small), 0.5px);
-  }
+  --box-icon-padding: round(up, var(--space-small), 0.5px);
 }
 
 #site-containers-list {
@@ -1074,11 +1070,7 @@ setting-pane[onsearchpane] {
 
   .site-container-badge {
     overflow-wrap: anywhere;
-    --icon-color: var(--identity-icon-color);
-
-    @media -moz-pref("browser.nova.enabled") {
-      --icon-color: var(--identity-color);
-    }
+    --icon-color: var(--identity-color);
   }
 }
 

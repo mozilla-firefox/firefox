@@ -60,7 +60,7 @@ label.website-status,
 
 .container-pill {
   /* Fall back to current color if identity color is undefined. */
-  --container-pill-color: var(--identity-icon-color, currentColor);
+  --container-pill-color: var(--identity-color, currentColor);
 
   align-items: center;
   min-width: 0;
@@ -70,10 +70,6 @@ label.website-status,
 
   @media not (forced-colors) {
     background-color: color-mix(in srgb, var(--container-pill-color) 15%, transparent);
-  }
-
-  @media -moz-pref("browser.nova.enabled") {
-    --container-pill-color: var(--identity-fill-color, currentColor);
   }
 
   &.container-pill-unknown {
