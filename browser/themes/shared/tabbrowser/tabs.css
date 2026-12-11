@@ -178,15 +178,21 @@
 
   &[orient="horizontal"] {
     --tab-group-label-highlight-radius: 2px;
+    --tab-group-label-margin-flow-start: 3px;
   }
 
   &[orient="vertical"] {
     --tab-group-label-highlight-radius: 4px;
+    --tab-group-label-margin-flow-start: var(--space-small);
     /* The hover highlight fills a full tab-height row and the tab group
      * label is inset within it. */
     --tab-group-label-hover-inset: 2px;
     --tab-group-label-container-size: var(--tab-min-height);
     --tab-group-label-size: calc(var(--tab-group-label-container-size) - 2 * var(--tab-group-label-hover-inset));
+
+    @media -moz-pref("browser.nova.enabled") {
+      --tab-group-label-margin-flow-start: calc(var(--tab-margin-block) + var(--tab-padding-block-start));
+    }
   }
 }
 
@@ -2085,11 +2091,11 @@ tab-group {
    * the group line of the first tab in the group.
    */
   #tabbrowser-tabs[orient="horizontal"] & {
-    margin-inline-start: 3px;
+    margin-inline-start: var(--tab-group-label-margin-flow-start);
     padding-inline-end: 3px;
   }
   #tabbrowser-tabs[orient="vertical"] & {
-    margin-block-start: var(--space-small);
+    margin-block-start: var(--tab-group-label-margin-flow-start);
 
     tab-group:not([collapsedbydrag]) > & {
       --tab-group-label-spacing-duration: var(--tab-group-motion-duration-enter);
@@ -2105,10 +2111,9 @@ tab-group {
     }
 
     @media -moz-pref("browser.nova.enabled") {
-      margin-block-start: calc(var(--tab-margin-block) + var(--tab-padding-block-start));
-
       tab-group[collapsed]:not([hasactivetab]) > & {
-        margin-block-end: calc(var(--tab-margin-block) + var(--tab-padding-block-end));
+        --tab-group-label-margin-flow-end: calc(var(--tab-margin-block) + var(--tab-padding-block-end));
+        margin-block-end: var(--tab-group-label-margin-flow-end);
       }
     }
   }
@@ -2128,6 +2133,11 @@ tab-group {
     inset-inline: 2px auto;
     border-start-start-radius: 1px;
     border-start-end-radius: 1px;
+  }
+
+  /* Let clicks on the group line reach the .tab-group-label::before */
+  &::after {
+    pointer-events: none;
   }
 }
 
@@ -2331,6 +2341,30 @@ tab-group {
   color: light-dark(var(--tab-group-color-pale), var(--tab-group-label-text-dark));
   background-color: var(--tab-group-color);
   margin: auto 0;
+
+  /* Extend the click target across the label container (Fitts's law) */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    -moz-window-dragging: no-drag;
+  }
+
+  /* Also cover the .tab-group-label-container margins */
+  #tabbrowser-tabs[orient="horizontal"] &::before {
+    inset-inline-start: calc(-1 * var(--tab-group-label-margin-flow-start));
+  }
+
+  #tabbrowser-tabs[orient="vertical"] &::before {
+    inset-block-start: calc(-1 * var(--tab-group-label-margin-flow-start));
+    inset-block-end: calc(-1 * var(--tab-group-label-margin-flow-end, 0px));
+  }
+
+  /* TODO(bug 2084368): Remove once labels span the full row in the expanded
+   * sidebar. Until then, keep the click target to the label itself there. */
+  #tabbrowser-tabs[orient="vertical"][expanded] &::before {
+    content: none;
+  }
 
   @media -moz-pref("browser.nova.enabled") {
     line-height: var(--tab-group-label-size);
