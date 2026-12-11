@@ -14,6 +14,7 @@ import mozilla.components.feature.accounts.FirefoxAccountsAuthFeature
 import mozilla.components.feature.app.links.AppLinksInterceptor
 import mozilla.components.service.fxa.manager.FxaAccountManager
 import org.mozilla.fenix.browser.applinks.BrowserFirstHosts
+import org.mozilla.fenix.components.accounts.AutomotiveSignInGate
 import org.mozilla.fenix.components.accounts.EntrypointTrackingAuthFeature
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.settings.SupportUtils
@@ -27,7 +28,9 @@ class Services(
     private val accountManager: FxaAccountManager,
     private val settings: Settings,
 ) {
-    val accountsAuthFeature by lazy {
+    val accountsAuthFeature by lazy { AutomotiveSignInGate(entrypointTrackingAuthFeature) }
+
+    private val entrypointTrackingAuthFeature by lazy {
         EntrypointTrackingAuthFeature(
             feature =
                 FirefoxAccountsAuthFeature(accountManager, FxaServer.REDIRECT_URL) { context, authUrl ->

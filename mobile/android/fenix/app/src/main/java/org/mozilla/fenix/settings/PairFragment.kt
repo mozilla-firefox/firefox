@@ -56,7 +56,7 @@ class PairFragment : Fragment(R.layout.fragment_pair), UserInteractionHandler, S
                         return@QrFeature
                     }
                     requireComponents.services.accountsAuthFeature.beginPairingAuthentication(
-                        context = requireContext(),
+                        activity = requireActivity(),
                         pairingUrl = pairingUrl,
                         entrypoint = args.entrypoint,
                         service = FxaService.Sync.identifier,

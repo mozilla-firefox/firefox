@@ -3078,6 +3078,8 @@
     <string name="automotive_authentication_setup_dialog_set_up_now">Set up now</string>
     <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
     <string name="automotive_authentication_setup_dialog_cancel">Cancel</string>
+    <!-- Title of the authentication prompt shown on Android Automotive OS (in cars) before allowing users to sign in to their account, which syncs their saved passwords and payment methods to the car -->
+    <string name="automotive_authentication_sign_in_prompt_title">Unlock to sign in</string>
     <!-- Title of PIN verification dialog to direct users to re-enter their device credentials to access their credit cards -->
     <string name="credit_cards_biometric_prompt_message_pin">Unlock your device</string>
     <!-- Message displayed in biometric prompt for authentication, before allowing users to use their stored payment method information -->

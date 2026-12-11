@@ -288,7 +288,7 @@ class OnboardingFragment : Fragment() {
                     pagesToDisplay.sequencePosition(OnboardingPageUiData.Type.SYNC_PAIRING),
                 )
                 requireComponents.services.accountsAuthFeature.beginAuthentication(
-                    context = requireContext(),
+                    activity = requireActivity(),
                     entrypoint = FenixFxAEntryPoint.OnboardingPairing,
                     service = FxaService.Sync.identifier,
                     scopes = setOf(SCOPE_PROFILE, SCOPE_SYNC),
