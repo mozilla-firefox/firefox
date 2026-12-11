@@ -594,7 +594,6 @@ add_task(async function test_image_renders() {
     async src => {
       await content.customElements.whenDefined("aitab-image");
       const element = content.document.createElement("aitab-image");
-      // Lazy images only load once on screen, so keep it above the page.
       content.document.body.prepend(element);
       const image = element.wrappedJSObject;
       await image.updateComplete;
@@ -623,7 +622,6 @@ add_task(async function test_image_fails_quietly() {
     async (src, blockedSrc) => {
       await content.customElements.whenDefined("aitab-image");
       const element = content.document.createElement("aitab-image");
-      // Lazy images only load once on screen, so keep it above the page.
       content.document.body.prepend(element);
       const image = element.wrappedJSObject;
 
@@ -688,7 +686,6 @@ add_task(async function test_text_block_image_position() {
     async src => {
       await content.customElements.whenDefined("aitab-text-block");
       const element = content.document.createElement("aitab-text-block");
-      // Lazy images only load once on screen, so keep it above the page.
       content.document.body.prepend(element);
       const block = element.wrappedJSObject;
       block.heading = "Shirakawa-go";
@@ -772,5 +769,111 @@ add_task(async function test_text_block_image_failure() {
     },
     // Remote images are blocked until they have a vetted path to the page.
     ["https://example.com/image.png"]
+  );
+});
+
+const TIMELINE_ITEMS = [
+  { date_label: "Thu, Oct 9", title: "Korinbo" },
+  { date_label: "Fri, Oct 10", title: "Kenroku-en" },
+];
+
+add_task(async function test_timeline_images() {
+  await withAITabDocument(
+    async (items, sources) => {
+      await content.customElements.whenDefined("aitab-timeline");
+      const element = content.document.createElement("aitab-timeline");
+      content.document.body.prepend(element);
+      const timeline = element.wrappedJSObject;
+      const withImages = count =>
+        Cu.cloneInto(
+          items.map((item, index) =>
+            index < count
+              ? {
+                  ...item,
+                  image: { src: sources[index] },
+                }
+              : item
+          ),
+          content
+        );
+
+      timeline.title = "Three days";
+      timeline.items = withImages(1);
+      await timeline.updateComplete;
+      Assert.ok(
+        !timeline.shadowRoot.querySelector("aitab-image"),
+        "No image is rendered while an entry is missing one"
+      );
+
+      timeline.items = withImages(2);
+      await timeline.updateComplete;
+      const images = [...timeline.shadowRoot.querySelectorAll("aitab-image")];
+      Assert.deepEqual(
+        images.map(image => image.src),
+        sources,
+        "Every entry gets its own image"
+      );
+
+      // The image only sits beside the entry on a wide page.
+      Assert.greater(content.innerWidth, 900, "The page is wide");
+      const left = selector =>
+        timeline.shadowRoot.querySelector(selector).getBoundingClientRect()
+          .left;
+      Assert.less(
+        left(".aitab-timeline-image"),
+        left(".aitab-timeline-date"),
+        "The image is ahead of the date"
+      );
+      Assert.equal(
+        left(".aitab-timeline-image"),
+        left(".aitab-timeline-intro"),
+        "The images line up under the block title"
+      );
+    },
+    [TIMELINE_ITEMS, [IMAGE_SRC, "chrome://branding/content/about-logo.svg"]]
+  );
+});
+
+add_task(async function test_timeline_image_failure() {
+  await withAITabDocument(
+    async (items, sources) => {
+      await content.customElements.whenDefined("aitab-timeline");
+      const element = content.document.createElement("aitab-timeline");
+      // A failure has to be found while the block is still far off screen.
+      const spacer = content.document.createElement("div");
+      spacer.style.blockSize = "500vh";
+      content.document.body.append(spacer, element);
+      Assert.greater(
+        element.getBoundingClientRect().top,
+        4 * content.innerHeight,
+        "The timeline is far below the viewport"
+      );
+      const timeline = element.wrappedJSObject;
+      timeline.title = "Three days";
+      timeline.items = Cu.cloneInto(
+        items.map((item, index) => ({
+          ...item,
+          image: { src: sources[index] },
+        })),
+        content
+      );
+      await timeline.updateComplete;
+      Assert.equal(
+        timeline.shadowRoot.querySelectorAll("aitab-image").length,
+        2,
+        "Both entries start out with an image"
+      );
+
+      await ContentTaskUtils.waitForCondition(
+        () => !timeline.shadowRoot.querySelector("aitab-image"),
+        "Every image goes once the page CSP blocks one of them"
+      );
+      Assert.ok(
+        !timeline.shadowRoot.querySelector(".aitab-timeline-illustrated"),
+        "The entries go back to the layout they have without images"
+      );
+    },
+    // Remote images are blocked until they have a vetted path to the page.
+    [TIMELINE_ITEMS, [IMAGE_SRC, "https://example.com/image.png"]]
   );
 });

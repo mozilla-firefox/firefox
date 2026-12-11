@@ -1085,16 +1085,19 @@ describe("A2UI", () => {
       });
 
       it("keeps bound Timeline images when every entry has an image", () => {
-        const image = {
-          src: "https://example.com/event.png",
+        const images = [1, 2, 3].map(day => ({
+          src: `https://example.com/event-${day}.png`,
           alt_text: "Event image",
-        };
-        a2uiData.dataModel.timelineitems[0].image = image;
-        a2uiData.dataModel.timelineitems[1].image = image;
-        a2uiData.dataModel.timelineitems[2].image = image;
+        }));
+        images.forEach((image, index) => {
+          a2uiData.dataModel.timelineitems[index].image = image;
+        });
         a2ui = new A2UI(a2uiData);
 
-        Assert.deepEqual(a2ui.toUI().children[1].items[0].image, image);
+        Assert.deepEqual(
+          a2ui.toUI().children[1].items.map(item => item.image),
+          images
+        );
       });
 
       it("resolves timeline blocks with items array, and title and descriptions", () => {
@@ -1645,13 +1648,37 @@ describe("A2UI image policies", () => {
   it("keeps every Timeline image when all entries have images", () => {
     const items = [
       { date_label: "Monday", title: "Paris", image },
-      { date_label: "Tuesday", title: "Rome", image },
+      {
+        date_label: "Tuesday",
+        title: "Rome",
+        image: { src: "https://example.com/rome.png" },
+      },
     ];
     const [timeline] = renderComponents([
       { id: "timeline", component: "Timeline", items },
     ]);
 
     Assert.deepEqual(timeline.items, items);
+  });
+
+  it("hides every Timeline image when two entries share an image", () => {
+    const [timeline] = renderComponents([
+      {
+        id: "timeline",
+        component: "Timeline",
+        items: [
+          { date_label: "Monday", title: "Paris", image },
+          {
+            date_label: "Tuesday",
+            title: "Rome",
+            image: { src: "https://example.com/rome.png" },
+          },
+          { date_label: "Wednesday", title: "Paris again", image },
+        ],
+      },
+    ]);
+
+    Assert.ok(timeline.items.every(item => !Object.hasOwn(item, "image")));
   });
 
   it("hides every Highlights image when one statement has no image", () => {

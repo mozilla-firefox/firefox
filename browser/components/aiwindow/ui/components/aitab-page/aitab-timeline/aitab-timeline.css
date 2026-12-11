@@ -6,6 +6,7 @@
   --aitab-timeline-item-gap: 40px;
   --aitab-timeline-intro-gutter: 50px;
   --aitab-timeline-date-gutter: 100px;
+  --aitab-timeline-image-gap: 40px;
   --aitab-timeline-date-eyebrow-color: light-dark(var(--color-gray-50), var(--color-gray-30));
 }
 
@@ -13,12 +14,26 @@
   display: grid;
   align-items: start;
   row-gap: var(--space-xxlarge);
+
+  &.aitab-timeline-illustrated {
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    row-gap: var(--aitab-timeline-item-gap);
+
+    @media (width > 900px) {
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+      column-gap: var(--aitab-timeline-image-gap);
+    }
+  }
 }
 
 .aitab-timeline-intro {
   display: grid;
   gap: var(--space-xsmall);
   line-height: 1; /* otherwise the title won't be vertically aligned with the items */
+
+  .aitab-timeline-illustrated & {
+    padding-inline-end: 0;
+  }
 }
 
 .aitab-timeline-items {
@@ -28,16 +43,37 @@
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   row-gap: var(--aitab-timeline-item-gap);
   list-style: none;
+
+  /* The title moves above the entries, over the column their images are in. */
+  .aitab-timeline-illustrated & {
+    @media (width > 900px) {
+      grid-column: 1 / -1;
+      grid-template-columns: 100%;
+    }
+  }
 }
 
 .aitab-timeline-item {
   display: grid;
   row-gap: var(--space-small);
+
+  .aitab-timeline-illustrated & {
+    row-gap: var(--space-large);
+
+    @media (width > 900px) {
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+      column-gap: var(--aitab-timeline-image-gap);
+    }
+  }
 }
 
 .aitab-timeline-date {
   display: grid;
   gap: var(--space-small);
+
+  .aitab-timeline-illustrated & {
+    padding-inline-end: 0;
+  }
 }
 
 .aitab-timeline-date-label {
@@ -81,5 +117,17 @@
   .aitab-timeline-date {
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     padding-inline-end: var(--aitab-timeline-date-gutter);
+  }
+}
+
+.aitab-timeline-item-text {
+  display: grid;
+  row-gap: var(--space-small);
+
+  @media (width > 900px) {
+    align-items: start;
+    grid-template-columns: 150px minmax(0, 1fr);
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    column-gap: 32px;
   }
 }

@@ -8,7 +8,9 @@ import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 /**
  * Images are 16:9 and reserve their space while loading. Nothing renders
  * without a src or once loading fails, and a failure sets the `failed` custom
- * state so containers can drop the space they keep for the image.
+ * state so containers can drop the space they keep for the image. The `error`
+ * event of the image inside is fired again on this element. Images load
+ * eagerly, so a failure changes the layout before the reader scrolls to it.
  *
  * @property {string} src - Image URL.
  * @property {string} alt - Alternative text; empty marks the image decorative.
@@ -40,6 +42,11 @@ export class AITabImage extends MozLitElement {
     }
   }
 
+  #onError() {
+    this.failed = true;
+    this.dispatchEvent(new Event("error"));
+  }
+
   render() {
     if (!this.src || this.failed) {
       return nothing;
@@ -55,8 +62,7 @@ export class AITabImage extends MozLitElement {
           class="aitab-image-img"
           src=${this.src}
           alt=${this.alt ?? ""}
-          loading="lazy"
-          @error=${() => (this.failed = true)}
+          @error=${this.#onError}
         />
       </div>
     `;
