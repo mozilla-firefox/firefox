@@ -7,23 +7,34 @@ export const DIGEST_HIGHLIGHT_CLEARED = "smartwindow-digest-highlight-cleared";
 export const DIGEST_DISMISSED = "smartwindow-digest-dismissed";
 
 const _clearedHighlightDigestIds = new Set();
+const _enabledAtByDigestId = new Map();
 
 export const DigestActivity = {
   /**
-   * A digest created this session is highlighted for
-   * DIGEST_HIGHLIGHT_DURATION_MS, until its pill is first clicked in any
+   * Starts a digest's highlight. Call it when the digest is enabled.
+   *
+   * @param {string} digestId
+   */
+  markEnabled(digestId) {
+    _enabledAtByDigestId.set(digestId, Date.now());
+    _clearedHighlightDigestIds.delete(digestId);
+  },
+
+  /**
+   * A digest enabled this session is highlighted for
+   * DIGEST_HIGHLIGHT_DURATION_MS, until its prompt is first clicked in any
    * window, or until the browser restarts.
    *
-   * @param {{id: string, created_at: number}} digest
+   * @param {{id: string}} digest
    * @returns {number} Epoch milliseconds when the highlight ends, or 0 for no
    *   highlight.
    */
-  getHighlightExpiresAt({ id, created_at }) {
-    const sessionStart = Services.startup.getStartupInfo().process.getTime();
-    if (created_at < sessionStart || _clearedHighlightDigestIds.has(id)) {
+  getHighlightExpiresAt({ id }) {
+    const enabledAt = _enabledAtByDigestId.get(id);
+    if (!enabledAt || _clearedHighlightDigestIds.has(id)) {
       return 0;
     }
-    return created_at + DIGEST_HIGHLIGHT_DURATION_MS;
+    return enabledAt + DIGEST_HIGHLIGHT_DURATION_MS;
   },
 
   /**

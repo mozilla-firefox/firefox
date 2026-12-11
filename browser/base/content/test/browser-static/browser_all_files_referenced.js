@@ -335,30 +335,6 @@ var allowlist = [
   {
     file: "moz-src:///browser/components/backup/resources/CookiesBackupResource.sys.mjs",
   },
-
-  // Bug 2088187: Smart Window Digests will use this form for setup.
-  {
-    file: "chrome://browser/content/aiwindow/components/smartwindow-digest-form.mjs",
-  },
-
-  // Bug 2088187: Smart Window Digests will use this modal.
-  {
-    file: "chrome://browser/content/aiwindow/components/smartwindow-digest-modal.mjs",
-  },
-  // Bug 2088187: Smart Window Digests Toasts.
-  {
-    file: "chrome://browser/content/aiwindow/components/smartwindow-digest-toast.mjs",
-  },
-  // Bug 2088187: Smart Window Digests will use this to confirm deleting.
-  {
-    file: "chrome://browser/content/aiwindow/components/smartwindow-confirmation-card.mjs",
-  },
-  {
-    file: "chrome://browser/content/aiwindow/components/smartwindow-confirmation-modal.mjs",
-  },
-  {
-    file: "chrome://browser/content/aiwindow/components/smartwindow-digest-delete-modal.mjs",
-  },
 ];
 
 if (AppConstants.NIGHTLY_BUILD) {

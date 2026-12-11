@@ -8,19 +8,26 @@ import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 import "chrome://browser/content/aiwindow/components/smartwindow-confirmation-modal.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/aiwindow/components/smartwindow-confirmation-card.mjs";
+// eslint-disable-next-line import-x/no-unassigned-import
+import "chrome://browser/content/aiwindow/components/smartwindow-digest-toast.mjs";
 
 const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
 const lazy = XPCOMUtils.declareLazy({
+  DigestActivity:
+    "moz-src:///browser/components/aiwindow/ui/modules/DigestActivity.sys.mjs",
   DigestManager:
     "moz-src:///browser/components/aiwindow/models/memories/digests/DigestManager.sys.mjs",
 });
 
 /**
- * Asks the user to confirm deleting a digest. Components call open() with the
- * stored digest. Confirming disables the digest, which also deletes its page,
- * and reports the outcome with bubbling events:
+ * Asks the user to confirm deleting a digest.
+ * Components call open() with the stored digest.
+ * A failed delete shows an error toast.
+ * Confirming disables the digest, which also deletes its page,
+ * removes its prompt from every window, and reports the outcome with
+ * bubbling events:
  * - digest-delete:success, detail: { digest }
  * - digest-delete:error, detail: { error }
  */
@@ -63,11 +70,19 @@ export class SmartWindowDigestDeleteModal extends MozLitElement {
       if (!disabled) {
         throw new Error("Digest not found");
       }
+      lazy.DigestActivity.dismiss(disabled.id);
       this.#dispatch("success", { digest: disabled });
     } catch (error) {
       console.error("Failed to delete digest:", error);
+      this.#showErrorToast();
       this.#dispatch("error", { error });
     }
+  }
+
+  #showErrorToast() {
+    const toast = this.ownerDocument.createElement("smartwindow-digest-toast");
+    Object.assign(toast, { type: "error", mode: "delete" });
+    this.ownerDocument.body.append(toast);
   }
 
   render() {

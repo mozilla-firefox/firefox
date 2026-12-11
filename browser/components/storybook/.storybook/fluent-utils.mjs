@@ -25,6 +25,10 @@ const localesPreviewResources = import.meta.glob(
   "../../../../toolkit/locales-preview/**/*.ftl",
   { query: "?raw", import: "default" }
 );
+const browserPreviewResources = import.meta.glob(
+  "../../../locales-preview/**/*.ftl",
+  { query: "?raw", import: "default" }
+);
 const brandingResources = import.meta.glob(
   "../../../branding/nightly/locales/en-US/**/*.ftl",
   { query: "?raw", import: "default" }
@@ -103,6 +107,7 @@ export async function insertFTLIfNeeded(fileName) {
       brandingResources[`../../../branding/nightly/locales/en-US/${path}`];
   } else if (root == "preview") {
     loadResource =
+      browserPreviewResources[`../../../locales-preview/${path}`] ??
       megalistResources[
         `../../../../toolkit/components/satchel/megalist/content/${path}`
       ];

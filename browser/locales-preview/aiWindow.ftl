@@ -208,15 +208,6 @@ smart-actions-toolbar =
     .aria-label = Smart actions
 smart-actions-loading = Looking at this page…
 
-## Smart Window digest starter dismiss button
-## Shown on hover over a digest starter pill. Turns off the digest and
-## removes its pill from the starter row.
-## Variables:
-##   $text (String) - The label of the pill, which is the digest's title, for example "Morning News"
-
-aiwindow-starter-digest-dismiss =
-    .aria-label = Dismiss { $text }
-
 ## Smart Window digest modal
 ## The dialog that holds the digest form.
 
@@ -243,6 +234,27 @@ smartwindow-digest-delete-message = This deletes the digest’s content, stops a
 smartwindow-digest-delete-confirm =
     .label = Delete
 
+## Smart Window digest delete button
+## The trash button shown on hover of a digest's prompt. Its
+## accessible name depends on whether the digest is suggested or enabled.
+## Variables:
+##   $text (String) - The label of the prompt, which is the digest's title, for example "Morning News"
+
+# For a suggested digest. Dismisses the digest and removes its prompt right away.
+aiwindow-digest-dismiss =
+    .aria-label = Dismiss { $text }
+# For an enabled digest. Asks for confirmation before deleting the digest.
+aiwindow-digest-delete =
+    .aria-label = Delete { $text }
+
+## Smart Window digest prompt menu
+## Opened by right-clicking a digest's prompt. An enabled digest offers
+## Edit and Delete; a suggested digest offers Dismiss, which turns it off.
+
+smartwindow-digest-prompt-menu-edit = Edit
+smartwindow-digest-prompt-menu-dismiss = Dismiss
+smartwindow-digest-prompt-menu-delete = Delete
+
 ## Smart Window digest toast
 ## Shown after the user creates a digest. Variables:
 ##   $title (String) - The digest's topic, for example "Nutrition research".
@@ -259,13 +271,16 @@ smartwindow-digest-toast-created =
 smartwindow-digest-toast-view =
     .label = View digest
 
-## Shown when creating or editing a digest fails.
+## Shown when creating, editing or deleting a digest fails.
 
 smartwindow-digest-toast-error-create =
     .heading = Couldn’t create digest
     .message = Something went wrong. Try again.
 smartwindow-digest-toast-error-edit =
     .heading = Couldn’t save changes
+    .message = Something went wrong. Try again.
+smartwindow-digest-toast-error-delete =
+    .heading = Couldn’t delete digest
     .message = Something went wrong. Try again.
 
 # Confirmation shown below the toolbar after the user saves changes to a digest.

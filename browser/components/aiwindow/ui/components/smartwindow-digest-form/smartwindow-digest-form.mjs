@@ -40,6 +40,8 @@ const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
 const lazy = XPCOMUtils.declareLazy({
+  DigestActivity:
+    "moz-src:///browser/components/aiwindow/ui/modules/DigestActivity.sys.mjs",
   DigestManager:
     "moz-src:///browser/components/aiwindow/models/memories/digests/DigestManager.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
@@ -372,6 +374,7 @@ export class SmartWindowDigestForm extends MozLitElement {
       if (this.#isEdit) {
         this.#showUpdatedHint();
       } else {
+        lazy.DigestActivity.markEnabled(digest.id);
         this.#showToast({ type: "success", digest });
       }
       this.#dispatch("digest-form:save-success", {

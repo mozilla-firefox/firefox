@@ -6,6 +6,12 @@
 const { PlacesTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/PlacesTestUtils.sys.mjs"
 );
+const { DigestActivity } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/DigestActivity.sys.mjs"
+);
+const { DIGEST_STATUS } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs"
+);
 
 const FORM_PAGE =
   "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/digests/test_smartwindow_digest_form_page.html";
@@ -533,6 +539,45 @@ describe("smartwindow-digest-form", () => {
       await TestUtils.waitForCondition(
         () => toast.matches(":popover-open"),
         "The toast opens"
+      );
+    });
+
+    it("starts the new digest's highlight after creating it", async () => {
+      const suggested = await suggestedDigest();
+      await openForm({ digest: suggested });
+      await typeInto(win, $(el, ".description-input"), "Dietary guidance");
+
+      const saved = BrowserTestUtils.waitForEvent(
+        el,
+        "digest-form:save-success"
+      );
+      await clickSubmit(win, el);
+      await saved;
+
+      Assert.greater(
+        DigestActivity.getHighlightExpiresAt({ id: suggested.id }),
+        Date.now(),
+        "The new digest is highlighted"
+      );
+    });
+
+    it("does not start a highlight after saving changes", async () => {
+      const existing = await DigestManager.enableDigest(
+        (await suggestedDigest()).id
+      );
+      await openForm({ mode: "edit", digest: existing });
+
+      const saved = BrowserTestUtils.waitForEvent(
+        el,
+        "digest-form:save-success"
+      );
+      await clickSubmit(win, el);
+      await saved;
+
+      Assert.equal(
+        DigestActivity.getHighlightExpiresAt({ id: existing.id }),
+        0,
+        "Editing a digest does not highlight it"
       );
     });
 

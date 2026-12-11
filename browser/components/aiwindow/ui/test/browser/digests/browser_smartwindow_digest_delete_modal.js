@@ -138,5 +138,20 @@ describe("smartwindow-digest-delete-modal", () => {
 
       ok(detail.error, "The event carries the error");
     });
+
+    it("shows an error toast when deleting fails", async () => {
+      await DigestManager.deleteDigest(digest.id);
+
+      const failed = BrowserTestUtils.waitForEvent(
+        win.document,
+        "digest-delete:error"
+      );
+      await click(inCard(".confirm-button"));
+      await failed;
+
+      const toast = win.document.querySelector("smartwindow-digest-toast");
+      is(toast?.type, "error", "An error toast is shown");
+      is(toast.mode, "delete", "The toast is for deleting");
+    });
   });
 });

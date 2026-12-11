@@ -18,6 +18,7 @@ const DEFAULT_CREATED_L10N_ID = "smartwindow-digest-toast-created";
 const ERROR_L10N_IDS = Object.freeze({
   default: "smartwindow-digest-toast-error-create",
   edit: "smartwindow-digest-toast-error-edit",
+  delete: "smartwindow-digest-toast-error-delete",
 });
 
 /**
@@ -35,8 +36,9 @@ const ERROR_L10N_IDS = Object.freeze({
  *
  * @property {"success"|"error"} type - Whether the save worked.
  * @property {?object} digest - The saved digest, for a success toast.
- * @property {"default"|"edit"} mode - The digest form's mode, for an error
- *   toast: "default" for creating a digest, "edit" for saving changes to one.
+ * @property {"default"|"edit"|"delete"} mode - What failed, for an error
+ *   toast: "default" for creating a digest, "edit" for saving changes to one,
+ *   "delete" for deleting one.
  */
 export class SmartWindowDigestToast extends MozLitElement {
   static properties = {
