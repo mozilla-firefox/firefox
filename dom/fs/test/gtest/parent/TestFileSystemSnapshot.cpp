@@ -63,7 +63,7 @@ class TestFileSystemSnapshot : public FileSystemParentTest {
   }
 };
 
-TEST_F(TestFileSystemSnapshot, ExclusiveLockInvalidates) {
+TEST_F(TestFileSystemSnapshot, ExclusiveLockKeepsSnapshot) {
   EntryId entryId;
   FileId mainFileId(""_ns);
   ASSERT_NO_FATAL_FAILURE(CreateFileWithTestData(entryId, mainFileId));
@@ -73,6 +73,54 @@ TEST_F(TestFileSystemSnapshot, ExclusiveLockInvalidates) {
   ASSERT_NSEQ(NS_OK, state->Status());
 
   ASSERT_NO_FATAL_FAILURE(LockExclusive(entryId));
+  ASSERT_NSEQ(NS_OK, state->Status());
+
+  ASSERT_NO_FATAL_FAILURE(UnlockExclusive(entryId));
+  ASSERT_NSEQ(NS_OK, state->Status());
+}
+
+TEST_F(TestFileSystemSnapshot, GroupInvalidateFlipsRegisteredStates) {
+  EntryId entryId;
+  FileId mainFileId(""_ns);
+  ASSERT_NO_FATAL_FAILURE(CreateFileWithTestData(entryId, mainFileId));
+
+  auto first = MakeRefPtr<SnapshotState>();
+  auto second = MakeRefPtr<SnapshotState>();
+  ASSERT_NO_FATAL_FAILURE(RegisterSnapshot(mainFileId, first));
+  ASSERT_NO_FATAL_FAILURE(RegisterSnapshot(mainFileId, second));
+
+  RefPtr<SnapshotGroup> group;
+  ASSERT_NO_FATAL_FAILURE(GetOrCreateSnapshotGroup(mainFileId, group));
+  ASSERT_TRUE(group);
+
+  group->Invalidate(NS_ERROR_DOM_FILE_NOT_READABLE_ERR);
+  ASSERT_NSEQ(NS_ERROR_DOM_FILE_NOT_READABLE_ERR, first->Status());
+  ASSERT_NSEQ(NS_ERROR_DOM_FILE_NOT_READABLE_ERR, second->Status());
+
+  // A snapshot taken after a write is valid until the next write.
+  auto third = MakeRefPtr<SnapshotState>();
+  ASSERT_NO_FATAL_FAILURE(RegisterSnapshot(mainFileId, third));
+  ASSERT_NSEQ(NS_OK, third->Status());
+
+  group->Invalidate(NS_ERROR_DOM_FILE_NOT_READABLE_ERR);
+  ASSERT_NSEQ(NS_ERROR_DOM_FILE_NOT_READABLE_ERR, third->Status());
+}
+
+TEST_F(TestFileSystemSnapshot, GroupSurvivesExclusiveLock) {
+  EntryId entryId;
+  FileId mainFileId(""_ns);
+  ASSERT_NO_FATAL_FAILURE(CreateFileWithTestData(entryId, mainFileId));
+
+  RefPtr<SnapshotGroup> group;
+  ASSERT_NO_FATAL_FAILURE(GetOrCreateSnapshotGroup(mainFileId, group));
+
+  ASSERT_NO_FATAL_FAILURE(LockExclusive(entryId));
+
+  auto state = MakeRefPtr<SnapshotState>();
+  ASSERT_NO_FATAL_FAILURE(RegisterSnapshot(mainFileId, state));
+  ASSERT_NSEQ(NS_OK, state->Status());
+
+  group->Invalidate(NS_ERROR_DOM_FILE_NOT_READABLE_ERR);
   ASSERT_NSEQ(NS_ERROR_DOM_FILE_NOT_READABLE_ERR, state->Status());
 
   ASSERT_NO_FATAL_FAILURE(UnlockExclusive(entryId));
@@ -129,12 +177,18 @@ TEST_F(TestFileSystemSnapshot, InvalidationIsPerMainFile) {
   ASSERT_NO_FATAL_FAILURE(
       UnlockShared(entryId, tempFileId, /* aAbort */ false));
 
+  auto oldState = MakeRefPtr<SnapshotState>();
+  ASSERT_NO_FATAL_FAILURE(RegisterSnapshot(mainFileId, oldState));
+
   auto state = MakeRefPtr<SnapshotState>();
   ASSERT_NO_FATAL_FAILURE(RegisterSnapshot(tempFileId, state));
 
-  ASSERT_NO_FATAL_FAILURE(LockExclusive(entryId));
+  RefPtr<SnapshotGroup> group;
+  ASSERT_NO_FATAL_FAILURE(GetOrCreateSnapshotGroup(tempFileId, group));
+  group->Invalidate(NS_ERROR_DOM_FILE_NOT_READABLE_ERR);
+
   ASSERT_NSEQ(NS_ERROR_DOM_FILE_NOT_READABLE_ERR, state->Status());
-  ASSERT_NO_FATAL_FAILURE(UnlockExclusive(entryId));
+  ASSERT_NSEQ(NS_OK, oldState->Status());
 }
 
 }  // namespace mozilla::dom::fs::test

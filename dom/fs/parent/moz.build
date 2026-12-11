@@ -17,6 +17,7 @@ EXPORTS.mozilla.dom += [
     "FileSystemQuotaClient.h",
     "FileSystemQuotaClientFactory.h",
     "FileSystemSnapshot.h",
+    "FileSystemSnapshotGroup.h",
     "FileSystemWritableFileStreamParent.h",
 ]
 
@@ -33,6 +34,7 @@ UNIFIED_SOURCES += [
     "FileSystemQuotaClient.cpp",
     "FileSystemQuotaClientFactory.cpp",
     "FileSystemSnapshot.cpp",
+    "FileSystemSnapshotGroup.cpp",
     "FileSystemStreamCallbacks.cpp",
     "FileSystemWritableFileStreamParent.cpp",
     "NotifyUtils.cpp",

@@ -25,6 +25,7 @@ class UsageInfo;
 namespace fs {
 
 struct FileId;
+class SnapshotGroup;
 class SnapshotState;
 
 namespace data {
@@ -93,6 +94,9 @@ class FileSystemParentTest : public quota::test::QuotaManagerDependencyFixture {
   void GetMainFileId(const EntryId& aEntryId, FileId& aFileId);
 
   void RegisterSnapshot(const FileId& aFileId, RefPtr<SnapshotState> aState);
+
+  void GetOrCreateSnapshotGroup(const FileId& aFileId,
+                                RefPtr<SnapshotGroup>& aGroup);
 
  private:
   Registered<data::FileSystemDataManager> mDataManager;
