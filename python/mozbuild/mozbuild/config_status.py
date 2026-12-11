@@ -6,11 +6,13 @@
 # drop-in replacement for autoconf 2.13's config.status, with features
 # borrowed from autoconf > 2.5, and additional features.
 
+import gc
 import logging
 import os
 import sys
 import time
 from argparse import ArgumentParser
+from contextlib import contextmanager
 from itertools import chain
 from multiprocessing import Pool, get_start_method
 
@@ -86,6 +88,28 @@ def _cpu_time():
     return t.user + t.system + t.children_user + t.children_system
 
 
+@contextmanager
+def _freeze_gc_survivors():
+    """Moves the objects that survive a full garbage collection to the
+    permanent generation, so that later collections don't traverse them again.
+
+    The objects stay frozen afterwards: config_status is the last thing the
+    processes that call it do, and unfreezing them would only make the final
+    collection at exit traverse them.
+    """
+
+    def freeze(phase, info):
+        if phase == "stop" and info["generation"] == 2:
+            gc.freeze()
+
+    gc.callbacks.append(freeze)
+    try:
+        yield
+    finally:
+        gc.callbacks.remove(freeze)
+
+
+@_freeze_gc_survivors()
 def config_status(
     topobjdir=".",
     topsrcdir=".",
