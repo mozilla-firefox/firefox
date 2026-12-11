@@ -215,10 +215,7 @@ class BufferSurface {
   size_t GetUsedMemory(int aWidth, int aHeight) const;
 
   // Actual FOURCC format of whole surface (includes all planes).
-  // Some formats can't be described by fourcc only (YUV420P10 for instance)
-  // so we use additional ColorDepth.
   int32_t mFOURCCFormat = 0;
-  mozilla::Maybe<mozilla::gfx::ColorDepth> mColorDepth;
 
   // Size of the actual content of each plane. Single plane surfaces
   // use the first entry only.

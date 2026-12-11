@@ -154,6 +154,7 @@ BufferSurface::SurfaceType BufferSurface::GetSurfaceType() const {
       return SURFACE_RGBA;
     case DRM_FORMAT_P010:
     case DRM_FORMAT_P016:
+    case DRM_FORMAT_S010:
     case DRM_FORMAT_NV12:
     case DRM_FORMAT_YUV420:
     case DRM_FORMAT_YVU420:
@@ -191,13 +192,13 @@ mozilla::gfx::SurfaceFormat BufferSurface::GetFormat() const {
       return gfx::SurfaceFormat::P010;
     case DRM_FORMAT_P016:
       return gfx::SurfaceFormat::P016;
+    case DRM_FORMAT_S010:
+      return gfx::SurfaceFormat::YUV420P10;
     case DRM_FORMAT_NV12:
       return gfx::SurfaceFormat::NV12;
     case DRM_FORMAT_YUV420:
     case DRM_FORMAT_YVU420:
-      return (GetColorDepth() == gfx::ColorDepth::COLOR_10)
-                 ? gfx::SurfaceFormat::YUV420P10
-                 : gfx::SurfaceFormat::YUV420;
+      return gfx::SurfaceFormat::YUV420;
     case DRM_FORMAT_ABGR2101010:
       return gfx::SurfaceFormat::R10G10B10A2_UINT32;
     default:
@@ -266,13 +267,11 @@ int BufferSurface::GetFormatBPP() const {
 }
 
 gfx::ColorDepth BufferSurface::GetColorDepth() const {
-  if (mColorDepth) {
-    return mColorDepth.value();
-  }
   switch (mFOURCCFormat) {
     case DRM_FORMAT_ABGR2101010:
     case DRM_FORMAT_P010:
     case DRM_FORMAT_P016:
+    case DRM_FORMAT_S010:
       return gfx::ColorDepth::COLOR_10;
     default:
       return gfx::ColorDepth::COLOR_8;
@@ -293,6 +292,7 @@ int BufferSurface::GetWLFormat() const {
     case DRM_FORMAT_ABGR2101010:
     case DRM_FORMAT_P010:
     case DRM_FORMAT_P016:
+    case DRM_FORMAT_S010:
     case DRM_FORMAT_NV12:
     case DRM_FORMAT_YVU420:
     case DRM_FORMAT_YUV420:
@@ -343,6 +343,7 @@ size_t BufferSurface::GetUsedMemory(int aWidth, int aHeight) const {
   switch (mFOURCCFormat) {
     case DRM_FORMAT_P010:
     case DRM_FORMAT_P016:
+    case DRM_FORMAT_S010:
       // one plane 16b + two planes 16b (half sized).
       return aWidth * aHeight * 2 + (aWidth >> 1) * (aHeight >> 1) * 4;
     case DRM_FORMAT_NV12:
