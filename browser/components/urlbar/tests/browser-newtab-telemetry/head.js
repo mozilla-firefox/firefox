@@ -21,36 +21,59 @@ ChromeUtils.defineLazyGetter(this, "NewtabSearchbarTestUtils", () => {
   return module;
 });
 
-registerCleanupFunction(() => NewtabSearchbarTestUtils.formHistory.clear());
+const SKIP_PRIVATE_NEWTAB = [false];
+
+let privateWin;
+add_setup(async () => {
+  privateWin = await BrowserTestUtils.openNewBrowserWindow({ private: true });
+});
+
+registerCleanupFunction(async () => {
+  await NewtabSearchbarTestUtils.formHistory.clear();
+  await BrowserTestUtils.closeWindow(privateWin);
+});
 
 /**
- * Adds a task that runs against about:newtab, with the telemetry, history and
- * form history recorded so far cleared and the tab closed afterwards. The task
- * takes the browser the page is in, and seeds the profile itself, after the
- * page is open and before it queries.
+ * Adds a task that runs against about:newtab and about:privatebrowsing, with
+ * the telemetry, history and form history recorded so far cleared and the tab
+ * closed afterwards. The task takes the browser the page is in, and seeds the
+ * profile itself, after the page is open and before it queries.
  *
- * @param {Function} taskFn
- *   Called with the browser the page is in.
+ * @param {(browser: MozBrowser, privateMode: boolean) => Promise<void>} taskFn
+ *   The task.
+ * @param {boolean[]} [modes]
+ *   The values of `privateMode` to run the task with.
  */
-function add_telemetry_task(taskFn) {
-  let func = async () => {
-    await Services.fog.testFlushAllChildren();
-    Services.fog.testResetFOG();
-    await PlacesUtils.history.clear();
-    await NewtabSearchbarTestUtils.formHistory.clear();
+function add_telemetry_task(taskFn, modes = [false, true]) {
+  for (let privateMode of modes) {
+    let func = async () => {
+      TelemetryTestUtils.getAndClearKeyedHistogram("SEARCH_COUNTS");
+      await Services.fog.testFlushAllChildren();
+      Services.fog.testResetFOG();
+      await PlacesUtils.history.clear();
+      await NewtabSearchbarTestUtils.formHistory.clear();
 
-    let tab = await NewtabSearchbarTestUtils.openNewTabPage();
-    try {
-      await taskFn(tab.linkedBrowser);
-    } finally {
-      // A task closing the tab itself is what it set out to test.
-      if (tab.isConnected) {
-        BrowserTestUtils.removeTab(tab);
+      let tab = privateMode
+        ? await NewtabSearchbarTestUtils.openPrivateBrowsingPage(privateWin)
+        : // Opens in the window passed to init().
+          await NewtabSearchbarTestUtils.openNewTabPage();
+      try {
+        await taskFn(tab.linkedBrowser, privateMode);
+      } finally {
+        // A task closing the tab itself is what it set out to test.
+        if (tab.isConnected) {
+          BrowserTestUtils.removeTab(tab);
+        }
       }
-    }
-  };
-  Object.defineProperty(func, "name", { value: taskFn.name });
-  add_task(func);
+    };
+    let name = privateMode ? taskFn.name + "_private" : taskFn.name;
+    Object.defineProperty(func, "name", { value: name });
+    add_task(func);
+  }
+}
+
+function getSapName(privateMode) {
+  return privateMode ? "private_newtab_searchbar" : "newtab_searchbar";
 }
 
 /**
@@ -78,4 +101,41 @@ async function doEnter(browser) {
   let loaded = BrowserTestUtils.browserLoaded(browser);
   await BrowserTestUtils.synthesizeKey("KEY_Enter", {}, browser);
   await loaded;
+}
+
+/**
+ * Opens the selected result in a new tab using the keyboard and waits for it
+ * to load.
+ *
+ * @param {MozBrowser} browser
+ *   The browser the page is in.
+ * @returns {Promise<MozTabbrowserTab>}
+ *   The first tab that opened after selecting the result.
+ */
+async function doAltEnter(browser) {
+  let newTabPromise = BrowserTestUtils.waitForNewTab(
+    browser.documentGlobal.gBrowser,
+    undefined,
+    true
+  );
+  await BrowserTestUtils.synthesizeKey("KEY_Enter", { altKey: true }, browser);
+  return newTabPromise;
+}
+
+/**
+ * Waits for the newtab visit id of the page a browser is showing.
+ *
+ * @param {MozBrowser} browser
+ *   The browser showing the newtab page.
+ * @returns {Promise<string|null>}
+ *   The newtab visit id or null for about:privatebrowsing.
+ */
+async function promiseVisitId(browser) {
+  if (browser.currentURI.spec == "about:privatebrowsing") {
+    return null;
+  }
+  return TestUtils.waitForCondition(
+    () => AboutNewTab.getVisitId(browser),
+    "Waiting for the page's newtab visit id"
+  );
 }

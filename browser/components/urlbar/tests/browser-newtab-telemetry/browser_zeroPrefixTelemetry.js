@@ -1,9 +1,9 @@
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
-// The newtab address bar's zero-prefix view counts into the `newtab_searchbar`
-// label of the urlbar.zeroprefix2 counters. The view lives in a content process,
-// so the counters travel over Glean's IPC.
+// Tests `newtab_searchbar` and `private_newtab_searchbar` labels of
+// urlbar.zeroprefix2. The view lives in a content process, so the counters
+// travel over Glean's IPC.
 
 "use strict";
 
@@ -11,47 +11,41 @@ const METRICS = ["abandonment", "engagement", "exposure"];
 
 add_setup(async function () {
   await SearchTestUtils.installSearchExtension({}, { setAsDefault: true });
-  // A recent search, so the zero-prefix query has something to show and the
-  // view opens the way it does for a user who has searched before.
-  await NewtabSearchbarTestUtils.formHistory.add(["a recent search"]);
-  await Services.fog.testFlushAllChildren();
-  Services.fog.testResetFOG();
 });
 
-add_task(async function abandonment() {
-  let tab = await NewtabSearchbarTestUtils.openNewTabPage();
-  let browser = tab.linkedBrowser;
+// A recent search, so the zero-prefix query has something to show and the
+// view opens the way it does for a user who has searched before.
+function addRecentSearch() {
+  return NewtabSearchbarTestUtils.formHistory.add(["a recent search"]);
+}
+
+add_telemetry_task(async function abandonment(browser, privateMode) {
+  await addRecentSearch();
 
   await showZeroPrefix(browser);
-  await checkCounters({ exposure: 1 });
+  await checkCounters(privateMode, { exposure: 1 });
 
   await NewtabSearchbarTestUtils.blur(browser);
   await NewtabSearchbarTestUtils.waitForViewClosed(browser);
-  await checkCounters({ abandonment: 1 });
-
-  BrowserTestUtils.removeTab(tab);
+  await checkCounters(privateMode, { abandonment: 1 });
 });
 
-add_task(async function engagement() {
-  let tab = await NewtabSearchbarTestUtils.openNewTabPage();
-  let browser = tab.linkedBrowser;
+add_telemetry_task(async function engagement(browser, privateMode) {
+  await addRecentSearch();
 
   await showZeroPrefix(browser);
-  await checkCounters({ exposure: 1 });
+  await checkCounters(privateMode, { exposure: 1 });
 
   let loaded = BrowserTestUtils.browserLoaded(browser);
   await BrowserTestUtils.synthesizeKey("KEY_ArrowDown", {}, browser);
   await BrowserTestUtils.synthesizeKey("KEY_Enter", {}, browser);
   await loaded;
-  await checkCounters({ engagement: 1 });
-
-  BrowserTestUtils.removeTab(tab);
+  await checkCounters(privateMode, { engagement: 1 });
 });
 
 // A search that isn't zero prefix counts into nothing.
-add_task(async function notZeroPrefix() {
-  let tab = await NewtabSearchbarTestUtils.openNewTabPage();
-  let browser = tab.linkedBrowser;
+add_telemetry_task(async function notZeroPrefix(browser, privateMode) {
+  await addRecentSearch();
 
   await NewtabSearchbarTestUtils.promiseAutocompleteResultPopup({
     browser,
@@ -59,9 +53,7 @@ add_task(async function notZeroPrefix() {
   });
   await NewtabSearchbarTestUtils.blur(browser);
   await NewtabSearchbarTestUtils.waitForViewClosed(browser);
-  await checkCounters({});
-
-  BrowserTestUtils.removeTab(tab);
+  await checkCounters(privateMode, {});
 });
 
 async function showZeroPrefix(browser) {
@@ -80,17 +72,20 @@ async function showZeroPrefix(browser) {
 /**
  * Asserts the counters recorded since the previous call and resets them.
  *
+ * @param {boolean} privateMode
+ *   Whether the page is about:privatebrowsing.
  * @param {object} expected
- *   Maps metric names to the value expected under the `newtab_searchbar`
- *   label. Metrics left out are expected not to have been recorded at all.
+ *   Maps metric names to the value expected under the SAP's label.
+ *   Metrics left out are expected not to have been recorded at all.
  */
-async function checkCounters(expected) {
+async function checkCounters(privateMode, expected) {
+  let sapName = getSapName(privateMode);
   await Services.fog.testFlushAllChildren();
   for (let metric of METRICS) {
     Assert.strictEqual(
-      Glean.urlbarZeroprefix2[metric].newtab_searchbar.testGetValue(),
+      Glean.urlbarZeroprefix2[metric][sapName].testGetValue(),
       expected[metric] ?? null,
-      `urlbar.zeroprefix2.${metric}["newtab_searchbar"]`
+      `urlbar.zeroprefix2.${metric}["${sapName}"]`
     );
   }
   Services.fog.testResetFOG();

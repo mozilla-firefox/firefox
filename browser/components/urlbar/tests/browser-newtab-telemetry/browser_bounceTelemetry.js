@@ -1,9 +1,9 @@
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
-// The newtab search bar's page is gone by the time the tab navigates back or
-// closes, so its bounce is tracked parent-side and triggered from the chrome
-// window's address bar.
+// Tests bounce telemetry on private and regular newtab searchbars. The page is
+// gone by the time the tab navigates back or closes, so the bounce is tracked
+// parent-side and triggered from the chrome window's address bar.
 
 "use strict";
 
@@ -38,28 +38,31 @@ add_setup(async function () {
   });
 });
 
-add_telemetry_task(async function test_bounce_back_button(browser) {
+add_telemetry_task(
+  async function test_bounce_back_button(browser, privateMode) {
+    await doSearch(browser);
+    await doEnter(browser);
+    await assertEngagementTelemetry([{ sap: getSapName(privateMode) }]);
+
+    await goBack(browser, privateMode);
+
+    await assertBounceTelemetry([{ sap: getSapName(privateMode) }]);
+  }
+);
+
+add_telemetry_task(async function test_bounce_tab_close(browser, privateMode) {
   await doSearch(browser);
   await doEnter(browser);
-  await assertEngagementTelemetry([{ sap: "newtab_searchbar" }]);
+  await assertEngagementTelemetry([{ sap: getSapName(privateMode) }]);
 
-  await goBack();
-
-  await assertBounceTelemetry([{ sap: "newtab_searchbar" }]);
-});
-
-add_telemetry_task(async function test_bounce_tab_close(browser) {
-  await doSearch(browser);
-  await doEnter(browser);
-  await assertEngagementTelemetry([{ sap: "newtab_searchbar" }]);
-
+  let { gBrowser } = browser.documentGlobal;
   BrowserTestUtils.removeTab(gBrowser.getTabForBrowser(browser));
 
-  await assertBounceTelemetry([{ sap: "newtab_searchbar" }]);
+  await assertBounceTelemetry([{ sap: getSapName(privateMode) }]);
 });
 
 // Staying on the results page is what the probe measures the absence of.
-add_telemetry_task(async function test_no_bounce(browser) {
+add_telemetry_task(async function test_no_bounce(browser, privateMode) {
   viewTime = MAX_VIEW_TIME_SECONDS * 2 * 1000;
   registerCleanupFunction(function () {
     viewTime = (MAX_VIEW_TIME_SECONDS / 2) * 1000;
@@ -67,18 +70,19 @@ add_telemetry_task(async function test_no_bounce(browser) {
 
   await doSearch(browser);
   await doEnter(browser);
-  await assertEngagementTelemetry([{ sap: "newtab_searchbar" }]);
+  await assertEngagementTelemetry([{ sap: getSapName(privateMode) }]);
 
-  await goBack();
+  await goBack(browser, privateMode);
   await Interactions.interactionUpdatePromise;
 
   await assertBounceTelemetry([]);
 });
 
-async function goBack() {
+async function goBack(browser, privateMode) {
+  let { gBrowser } = browser.documentGlobal;
   let onLocationChange = BrowserTestUtils.waitForLocationChange(
     gBrowser,
-    "about:newtab"
+    privateMode ? "about:privatebrowsing" : "about:newtab"
   );
   gBrowser.goBack();
   await onLocationChange;

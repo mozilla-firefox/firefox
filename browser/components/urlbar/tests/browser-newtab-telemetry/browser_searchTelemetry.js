@@ -1,9 +1,10 @@
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
-// The newtab address bar is its own search access point, so its searches are
-// recorded under `newtab_searchbar` and against the newtab visit the bar sits
-// in.
+// Tests sap, serp telemetry on private and regular newtab searchbars
+// as well as newtab.search.issued and newtabSearchAd.impression on
+// only the regular newtab searchbar. Searches are recorded against the newtab
+// visit the bar sits in.
 
 "use strict";
 
@@ -51,7 +52,10 @@ const TEST_PROVIDER_INFO = [
 
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
-    set: [["browser.newtabpage.activity-stream.telemetry", true]],
+    set: [
+      ["browser.newtabpage.activity-stream.telemetry", true],
+      ["browser.search.suggest.enabled.private", true],
+    ],
   });
   await SearchTestUtils.installSearchExtension(
     {
@@ -71,14 +75,12 @@ add_setup(async function () {
   SearchSERPTelemetry.overrideSearchTelemetryForTests(TEST_PROVIDER_INFO);
   registerCleanupFunction(() => {
     SearchSERPTelemetry.overrideSearchTelemetryForTests();
-    resetTelemetry();
+    TelemetryTestUtils.getAndClearKeyedHistogram("SEARCH_COUNTS");
+    Services.fog.testResetFOG();
   });
 });
 
-add_task(async function searchIssued() {
-  resetTelemetry();
-  let tab = await NewtabSearchbarTestUtils.openNewTabPage();
-  let browser = tab.linkedBrowser;
+add_telemetry_task(async function searchIssued(browser) {
   let visitId = await promiseVisitId(browser);
 
   let pingSubmitted = promiseSearchIssued({
@@ -87,175 +89,92 @@ add_task(async function searchIssued() {
     telemetry_id: "other-Example",
   });
 
-  await search(browser);
+  await doSearch(browser);
+  await doEnter(browser);
+
   await pingSubmitted;
+}, SKIP_PRIVATE_NEWTAB);
 
-  BrowserTestUtils.removeTab(tab);
+add_telemetry_task(async function plainQuery(browser, privateMode) {
+  await doSearch(browser);
+  await doEnter(browser);
+
+  await assertSAPTelemetry("search_enter", privateMode);
 });
 
-add_task(async function plainQuery() {
-  resetTelemetry();
-  let tab = await NewtabSearchbarTestUtils.openNewTabPage();
-  let browser = tab.linkedBrowser;
+add_telemetry_task(async function pickedSuggestion(browser, privateMode) {
+  await doSearch(browser, "kitten");
+  let index = await NewtabSearchbarTestUtils.promiseSuggestionsPresent(browser);
+  await NewtabSearchbarTestUtils.setSelectedRowIndex(browser, index);
+  await doEnter(browser);
 
-  await search(browser);
-
-  await assertSAPTelemetry("search_enter");
-
-  BrowserTestUtils.removeTab(tab);
+  await assertSAPTelemetry("search_suggestion", privateMode);
 });
 
-add_task(async function pickedSuggestion() {
-  resetTelemetry();
-  let tab = await NewtabSearchbarTestUtils.openNewTabPage();
-  let browser = tab.linkedBrowser;
-
-  await search(browser, async () => {
-    let index =
-      await NewtabSearchbarTestUtils.promiseSuggestionsPresent(browser);
-    await NewtabSearchbarTestUtils.setSelectedRowIndex(browser, index);
-  });
-
-  await assertSAPTelemetry("search_suggestion");
-
-  BrowserTestUtils.removeTab(tab);
-});
-
-add_task(async function switcherSearch() {
-  resetTelemetry();
-  let tab = await NewtabSearchbarTestUtils.openNewTabPage();
-  let browser = tab.linkedBrowser;
-  let visitId = await promiseVisitId(browser);
-
-  let pingSubmitted = promiseSearchIssued({
-    newtab_visit_id: visitId,
-    search_access_point: "newtab_searchbar",
-    telemetry_id: `other-${SWITCHER_ENGINE_NAME}`,
-  });
+add_telemetry_task(async function switcherSearch(browser, privateMode) {
+  let visitId, pingSubmitted;
+  if (!privateMode) {
+    visitId = await promiseVisitId(browser);
+    pingSubmitted = promiseSearchIssued({
+      newtab_visit_id: visitId,
+      search_access_point: "newtab_searchbar",
+      telemetry_id: `other-${SWITCHER_ENGINE_NAME}`,
+    });
+  }
 
   let adImpression = promiseAdImpression();
   await enterSwitcherSearchMode(browser);
-  await search(browser);
+  await doSearch(browser);
+  await doEnter(browser);
   await adImpression;
 
-  await assertSAPTelemetry("search_enter", SWITCHER_ENGINE_NAME);
-  await assertSerpTelemetry(browser, visitId);
-  await pingSubmitted;
-
-  BrowserTestUtils.removeTab(tab);
+  await assertSAPTelemetry("search_enter", privateMode, SWITCHER_ENGINE_NAME);
+  await assertSerpTelemetry(browser, privateMode, visitId);
+  if (!privateMode) {
+    await pingSubmitted;
+  }
 });
 
 // The SERP a search from the bar loads reports the bar as its source, and its
 // ads report the newtab visit the search came from, impressions and clicks
 // alike.
-add_task(async function serpTelemetry() {
-  resetTelemetry();
-  let tab = await NewtabSearchbarTestUtils.openNewTabPage();
-  let browser = tab.linkedBrowser;
+add_telemetry_task(async function serpTelemetry(browser, privateMode) {
   let visitId = await promiseVisitId(browser);
 
   let adImpression = promiseAdImpression();
-  await search(browser);
+  await doSearch(browser);
+  await doEnter(browser);
   await adImpression;
 
-  await assertSerpTelemetry(browser, visitId);
-
-  BrowserTestUtils.removeTab(tab);
+  await assertSerpTelemetry(browser, privateMode, visitId);
 });
 
-add_task(async function serpTelemetryInNewTab() {
-  resetTelemetry();
-  let tab = await NewtabSearchbarTestUtils.openNewTabPage();
-  let browser = tab.linkedBrowser;
+add_telemetry_task(async function serpTelemetryInNewTab(browser, privateMode) {
+  let initialURL = browser.currentURI.spec;
   let visitId = await promiseVisitId(browser);
 
   let adImpression = promiseAdImpression();
-  let serpTab = await searchInNewTab(browser);
+  await doSearch(browser);
+  let serpTab = await doAltEnter(browser);
   await adImpression;
 
   Assert.equal(
     browser.currentURI.spec,
-    "about:newtab",
+    initialURL,
     "The newtab page the search came from stayed where it was"
   );
-  await assertSAPTelemetry("search_enter");
-  assertSearchIssued({
-    newtab_visit_id: visitId,
-    search_access_point: "newtab_searchbar",
-    telemetry_id: "other-Example",
-  });
-  await assertSerpTelemetry(serpTab.linkedBrowser, visitId);
+  await assertSAPTelemetry("search_enter", privateMode);
+  if (!privateMode) {
+    assertSearchIssued({
+      newtab_visit_id: visitId,
+      search_access_point: "newtab_searchbar",
+      telemetry_id: "other-Example",
+    });
+  }
+  await assertSerpTelemetry(serpTab.linkedBrowser, privateMode, visitId);
 
   BrowserTestUtils.removeTab(serpTab);
-  BrowserTestUtils.removeTab(tab);
 });
-
-/**
- * Waits for the newtab visit id of the page a browser is showing.
- *
- * @param {MozBrowser} browser
- *   The browser showing the newtab page.
- * @returns {Promise<string>}
- */
-function promiseVisitId(browser) {
-  return TestUtils.waitForCondition(
-    () => AboutNewTab.getVisitId(browser),
-    "Waiting for the page's newtab visit id"
-  );
-}
-
-/**
- * Types into the newtab address bar and waits for its results.
- *
- * @param {MozBrowser} browser
- *   The browser showing the newtab page.
- * @param {Function} [beforePicking]
- *   Called once the results are in, to select a row other than the heuristic.
- */
-async function prepareSearch(browser, beforePicking) {
-  await NewtabSearchbarTestUtils.promiseAutocompleteResultPopup({
-    browser,
-    value: "hello",
-  });
-  await beforePicking?.();
-}
-
-/**
- * Searches from the newtab address bar and waits for the load.
- *
- * @param {MozBrowser} browser
- *   The browser showing the newtab page.
- * @param {Function} [beforePicking]
- *   Called once the results are in, to select a row other than the heuristic.
- */
-async function search(browser, beforePicking) {
-  await prepareSearch(browser, beforePicking);
-
-  let loaded = BrowserTestUtils.browserLoaded(browser);
-  await BrowserTestUtils.synthesizeKey("KEY_Enter", {}, browser);
-  await loaded;
-}
-
-/**
- * Searches from the newtab address bar with the modifier that opens the search
- * in a new tab, and waits for that tab to load.
- *
- * @param {MozBrowser} browser
- *   The browser showing the newtab page.
- * @returns {Promise<MozTabbrowserTab>}
- *   The tab the search opened.
- */
-async function searchInNewTab(browser) {
-  await prepareSearch(browser);
-
-  let opened = BrowserTestUtils.waitForNewTab(
-    gBrowser,
-    url => url.startsWith(SERP_URL),
-    true
-  );
-  await BrowserTestUtils.synthesizeKey("KEY_Enter", { altKey: true }, browser);
-  return opened;
-}
 
 /**
  * Enter search mode for the tests engine.
@@ -287,19 +206,22 @@ function enterSwitcherSearchMode(browser) {
  *
  * @param {string} action
  *   The navigation metric's label for how the search was made.
+ * @param {boolean} privateMode
+ *   Whether the browser is on about:privatebrowsing.
  * @param {string} [engineName]
  *   The engine the search was made with.
  */
-async function assertSAPTelemetry(action, engineName = "Example") {
+async function assertSAPTelemetry(action, privateMode, engineName = "Example") {
   await SearchUITestUtils.assertSAPTelemetry({
     engineName,
-    source: "newtab_searchbar",
+    source: getSapName(privateMode),
     count: 1,
   });
+  let sap = privateMode ? "privateNewtabSearchbar" : "newtabSearchbar";
   Assert.equal(
-    Glean.browserEngagementNavigation.newtabSearchbar[action].testGetValue(),
+    Glean.browserEngagementNavigation[sap][action].testGetValue(),
     1,
-    `The search was counted as ${action} under the SAP's navigation metric`
+    `The search was counted as ${action} under the ${sap} navigation metric`
   );
 }
 
@@ -353,10 +275,20 @@ function promiseAdImpression() {
  *
  * @param {MozBrowser} browser
  *   The browser showing the SERP.
- * @param {string} visitId
- *   The newtab visit the search was made from.
+ * @param {boolean} privateMode
+ *   Whether the browser is on about:privatebrowsing.
+ * @param {string|null} visitId
+ *   The newtab visit the search was made from or null iff privateMode is true.
  */
-async function assertSerpTelemetry(browser, visitId) {
+async function assertSerpTelemetry(browser, privateMode, visitId) {
+  let impressions = Glean.serp.impression.testGetValue() ?? [];
+  Assert.equal(impressions.length, 1, "The SERP reported one impression");
+  Assert.equal(
+    impressions[0].extra.source,
+    getSapName(privateMode),
+    "The impression carries the bar as its source"
+  );
+
   let expectedAdExtra = {
     newtab_visit_id: visitId,
     search_access_point: "newtab_searchbar",
@@ -365,39 +297,37 @@ async function assertSerpTelemetry(browser, visitId) {
     telemetry_id: "example",
   };
 
-  let impressions = Glean.serp.impression.testGetValue() ?? [];
-  Assert.equal(impressions.length, 1, "The SERP reported one impression");
-  Assert.equal(
-    impressions[0].extra.source,
-    "newtab_searchbar",
-    "The impression carries the bar as its source"
-  );
+  if (!privateMode) {
+    let adImpressions = Glean.newtabSearchAd.impression.testGetValue() ?? [];
+    Assert.equal(adImpressions.length, 1, "The ads reported one impression");
+    Assert.deepEqual(
+      adImpressions[0].extra,
+      expectedAdExtra,
+      "The ad impression was recorded against the newtab visit"
+    );
+  }
 
-  let adImpressions = Glean.newtabSearchAd.impression.testGetValue() ?? [];
-  Assert.equal(adImpressions.length, 1, "The ads reported one impression");
-  Assert.deepEqual(
-    adImpressions[0].extra,
-    expectedAdExtra,
-    "The ad impression was recorded against the newtab visit"
+  let loaded = BrowserTestUtils.waitForLocationChange(
+    browser.documentGlobal.gBrowser
   );
-
-  let loaded = BrowserTestUtils.waitForLocationChange(gBrowser);
   BrowserTestUtils.synthesizeMouseAtCenter("#ad1", {}, browser);
   await loaded;
 
-  let adClicks = await TestUtils.waitForCondition(
-    () => Glean.newtabSearchAd.click.testGetValue(),
+  // browser.search.adclicks is deprecated and both newtab searchbars are
+  // recorded as unknown.
+  let adClickCount = await TestUtils.waitForCondition(
+    () => Glean.browserSearchAdclicks.unknown["example:tagged"].testGetValue(),
     "Waiting for the ad click to be recorded"
   );
-  Assert.equal(adClicks.length, 1, "The ad reported one click");
-  Assert.deepEqual(
-    adClicks[0].extra,
-    expectedAdExtra,
-    "The ad click was recorded against the newtab visit"
-  );
-}
+  Assert.equal(adClickCount, 1, "The ad click was counted as unknown");
 
-function resetTelemetry() {
-  TelemetryTestUtils.getAndClearKeyedHistogram("SEARCH_COUNTS");
-  Services.fog.testResetFOG();
+  if (!privateMode) {
+    let adClicks = Glean.newtabSearchAd.click.testGetValue() ?? [];
+    Assert.equal(adClicks.length, 1, "The ad reported one click");
+    Assert.deepEqual(
+      adClicks[0].extra,
+      expectedAdExtra,
+      "The ad click was recorded against the newtab visit"
+    );
+  }
 }
