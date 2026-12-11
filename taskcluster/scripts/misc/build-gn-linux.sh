@@ -10,8 +10,10 @@ WORKSPACE=$HOME/workspace
 sysroot=$MOZ_FETCHES_DIR/sysroot
 export CC=$MOZ_FETCHES_DIR/clang/bin/clang
 export CXX=$MOZ_FETCHES_DIR/clang/bin/clang++
-export CXXFLAGS="--sysroot=$sysroot"
-export LDFLAGS="--sysroot=$sysroot -fuse-ld=lld -lrt"
+# The C++ standard library comes from the newer GCC, and is linked statically.
+gcc=$MOZ_FETCHES_DIR/gcc
+export CXXFLAGS="--sysroot=$sysroot --gcc-toolchain=$gcc"
+export LDFLAGS="--sysroot=$sysroot --gcc-toolchain=$gcc -L$gcc/lib64 -fuse-ld=lld -lrt"
 
 cd $GECKO_PATH
 

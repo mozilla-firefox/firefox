@@ -25,9 +25,10 @@ linux64-gn:
     fetches:
         toolchain:
             - linux64-clang-toolchain
-            # gn is built as C++23, which needs a more recent libstdc++ than
-            # the one in linux64-toolchain-sysroot.
-            - linux64-toolchain-sysroot-gcc11
+            - linux64-toolchain-sysroot
+            # gn is built as C++23 and uses <expected>, which needs the
+            # libstdc++ from GCC 12 or later; it is linked statically.
+            - linux64-gcc-14
 
 macosx64-gn:
     treeherder:

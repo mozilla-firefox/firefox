@@ -303,7 +303,7 @@ gn:
     fetch:
         type: git
         repo: https://gn.googlesource.com/gn
-        revision: 6b0190f746976a2e3b26ed529a9d487ae2587868
+        revision: 0e41dcd9b564dc1b48a4bc10e4a88eeb8724eea7
 
 grcov:
     description: grcov source code
