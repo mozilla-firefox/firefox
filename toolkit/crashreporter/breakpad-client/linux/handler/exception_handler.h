@@ -44,9 +44,7 @@
 #include "common/using_std_string.h"
 #include "google_breakpad/common/minidump_format.h"
 
-#if defined(MOZ_OXIDIZED_BREAKPAD)
 struct DirectAuxvDumpInfo;
-#endif // defined(MOZ_OXIDIZED_BREAKPAD)
 
 #ifdef MOZ_PHC
 #include "PHC.h"
@@ -193,9 +191,7 @@ class ExceptionHandler {
   // new process dumped.
   static bool WriteMinidumpForChild(pid_t child,
                                     pid_t child_blamed_thread,
-                                    #if defined(MOZ_OXIDIZED_BREAKPAD)
                                     const DirectAuxvDumpInfo* auxv_info,
-                                    #endif // defined(MOZ_OXIDIZED_BREAKPAD)
                                     const string& dump_path,
                                     MinidumpCallback callback,
                                     void* callback_context);

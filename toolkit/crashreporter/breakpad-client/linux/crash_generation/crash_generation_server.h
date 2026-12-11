@@ -38,9 +38,7 @@
 
 #include "common/using_std_string.h"
 
-#if defined(MOZ_OXIDIZED_BREAKPAD)
 struct DirectAuxvDumpInfo;
-#endif // defined(MOZ_OXIDIZED_BREAKPAD)
 
 namespace google_breakpad {
 
@@ -54,9 +52,8 @@ public:
   using OnClientDumpRequestCallback = void (void* dump_context,
                                             const ClientInfo& client_info,
                                             const string& file_path);
-#if defined(MOZ_OXIDIZED_BREAKPAD)
+
   using GetAuxvInfoCallback = bool (pid_t pid, DirectAuxvDumpInfo*);
-#endif // defined(MOZ_OXIDIZED_BREAKPAD)
 
   // Create an instance with the given parameters.
   //
@@ -70,9 +67,7 @@ public:
   // Parameter dump_path: Path for generating dumps; required only if true is
   //     passed for generateDumps parameter; NULL can be passed otherwise.
   CrashGenerationServer(const int listen_fd,
-#if defined(MOZ_OXIDIZED_BREAKPAD)
                         std::function<GetAuxvInfoCallback> get_auxv_info,
-#endif // defined(MOZ_OXIDIZED_BREAKPAD)
                         std::function<OnClientDumpRequestCallback> dump_callback,
                         void* dump_context,
                         const string* dump_path);
@@ -119,12 +114,10 @@ private:
 
   int server_fd_;
 
-#if defined(MOZ_OXIDIZED_BREAKPAD)
   std::function<GetAuxvInfoCallback> get_auxv_info_;
   // Use the remote executor even for processes we could ptrace directly,
   // for testing purposes.
   bool force_remote_executor_;
-#endif // defined(MOZ_OXIDIZED_BREAKPAD)
 
   std::function<OnClientDumpRequestCallback> dump_callback_;
   void* dump_context_;

@@ -126,7 +126,8 @@ extern crate gecko_tracing;
 #[cfg(feature = "with_dbus")]
 extern crate xdg_alerts;
 
-#[cfg(feature = "oxidized_breakpad")]
+#[cfg(any(target_os = "android", target_os = "linux"))]
+#[cfg(feature = "crashreporter")]
 extern crate rust_minidump_writer_linux;
 
 #[cfg(feature = "crashreporter")]
