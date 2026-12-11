@@ -1,5 +1,4 @@
 ChromeUtils.defineESModuleGetters(this, {
-  CrashMonitor: "resource://gre/modules/CrashMonitor.sys.mjs",
   SessionStartup:
     "moz-src:///browser/components/sessionstore/SessionStartup.sys.mjs",
   SessionStore:
@@ -53,23 +52,17 @@ function afterSessionStartupInitialization(cb) {
  * be initialized twice, so this can only be called once per test file.
  *
  * @param {object} options
- * @param {object|string} [options.session] - The session state to write, or
- *   a string to write as the file's contents as-is. Left unset, there is no
- *   session file.
+ * @param {object} options.session - The session state to write.
  * @param {object} [options.checkpoints] - The checkpoints file contents. Left
  *   unset, there is no checkpoints file.
  */
 async function promiseStartupWith({ session, checkpoints }) {
   Services.fog.initializeFOG();
-  let sessionPath = PathUtils.join(
-    PathUtils.profileDir,
-    "sessionstore.jsonlz4"
+  await IOUtils.writeJSON(
+    PathUtils.join(PathUtils.profileDir, "sessionstore.jsonlz4"),
+    session,
+    { compress: true }
   );
-  if (typeof session == "string") {
-    await IOUtils.writeUTF8(sessionPath, session, { compress: true });
-  } else if (session) {
-    await IOUtils.writeJSON(sessionPath, session, { compress: true });
-  }
   if (checkpoints) {
     await IOUtils.writeJSON(
       PathUtils.join(PathUtils.profileDir, "sessionCheckpoints.json"),
@@ -83,22 +76,6 @@ function shutdownSuccessEvents() {
   let events =
     Glean.sessionRestore.shutdownSuccessSessionStartup.testGetValue() ?? [];
   return events.map(event => event.extra);
-}
-
-/**
- * Waits for the session_restore.startup_session_availability event, which
- * SessionStartup records from a callback on CrashMonitor.previousCheckpoints
- * that it attaches before initialization completes. Callbacks run in the order
- * they were attached, so once ours runs, the event has been recorded.
- * Call after promiseStartupWith.
- *
- * @returns {Promise<object>} The single event recorded.
- */
-async function promiseSessionAvailabilityEvent() {
-  await CrashMonitor.previousCheckpoints;
-  let events = Glean.sessionRestore.startupSessionAvailability.testGetValue();
-  Assert.equal(events?.length, 1, "Session availability is recorded once.");
-  return events[0];
 }
 
 function shutdownOkCounts() {

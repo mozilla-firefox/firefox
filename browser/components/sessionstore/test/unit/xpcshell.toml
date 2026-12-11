@@ -32,12 +32,6 @@ support-files = [
 
 ["test_session_availability.js"]
 
-["test_session_availability_clears_history.js"]
-
-["test_session_availability_no_checkpoints.js"]
-
-["test_session_availability_unloadable_files.js"]
-
 ["test_session_migration_encryption.js"]
 
 ["test_session_migration_show_reason.js"]

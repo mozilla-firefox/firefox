@@ -63,17 +63,12 @@ session_restore:
       not be used to estimate how often an individual backup file exists.
       "present" means the read did not report the file as missing, so an
       unusual I/O error counts as present.
-      new_profile and clears_history_on_shutdown pick out startups where no
-      session files are expected, and previous_shutdown reports how the
-      previous session ended even when no session file could be loaded.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=780014
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2094900
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083211
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=780014
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2094900
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083211
     notification_emails:
       - session-restore-telemetry-alerts@mozilla.com
     expires: never
@@ -154,27 +149,6 @@ session_restore:
           Number of closed windows in the session that was loaded, as read
           from the file. Unset if no session could be loaded.
         type: quantity
-      previous_shutdown:
-        description: >
-          How the previous session ended, according to the Crash Monitor
-          checkpoints. One of "clean" (the final session write completed),
-          "final_state_write_incomplete" (checkpoints were found but the final
-          session write never completed, as after a crash) or "no_checkpoints"
-          (there was no readable checkpoints file, as for a new profile).
-        type: string
-      new_profile:
-        description: >
-          Whether this is the first run of the profile, judged by
-          browser.startup.homepage_override.mstone not yet being set. A
-          profile refresh that carries the session over is not a first run.
-        type: boolean
-      clears_history_on_shutdown:
-        description: >
-          Whether history is set to be cleared on shutdown, which deletes the
-          session files. Read at startup, so it can differ from what happened
-          at the previous shutdown if the setting was changed in between,
-          such as by an enterprise policy.
-        type: boolean
 
   startup_session_decision:
     type: event
