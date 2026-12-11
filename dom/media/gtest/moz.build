@@ -269,11 +269,6 @@ LOCAL_INCLUDES += [
 
 FINAL_LIBRARY = "xul-gtest"
 
-if CONFIG["CC_TYPE"] in ("clang", "clang-cl"):
-    CXXFLAGS += [
-        "-Wno-inconsistent-missing-override",
-    ]
-
 SOURCE_HEADERS += [
     "GMPTestMonitor.h",
     "MediaSinkTestUtils.h",

@@ -18,9 +18,10 @@ namespace {
 class MockListener : public CubebInputStream::Listener {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(MockListener, override);
-  MOCK_METHOD2(DataCallback, long(const void* aBuffer, long aFrames));
-  MOCK_METHOD1(StateCallback, void(cubeb_state aState));
-  MOCK_METHOD0(DeviceChangedCallback, void());
+  MOCK_METHOD(long, DataCallback, (const void* aBuffer, long aFrames),
+              (override));
+  MOCK_METHOD(void, StateCallback, (cubeb_state aState), (override));
+  MOCK_METHOD(void, DeviceChangedCallback, (), (override));
 
  private:
   ~MockListener() = default;

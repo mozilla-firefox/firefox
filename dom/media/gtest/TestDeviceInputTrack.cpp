@@ -51,12 +51,12 @@ class MockGraphImpl : public MediaTrackGraphImpl {
       ON_CALL(*this, ThreadRunning).WillByDefault(Return(true));
     }
 
-    MOCK_METHOD0(Start, void());
-    MOCK_METHOD0(Shutdown, void());
-    MOCK_METHOD0(IterationDuration, TimeDuration());
-    MOCK_METHOD0(EnsureNextIteration, void());
-    MOCK_CONST_METHOD0(OnThread, bool());
-    MOCK_CONST_METHOD0(ThreadRunning, bool());
+    MOCK_METHOD(void, Start, (), (override));
+    MOCK_METHOD(void, Shutdown, (), (override));
+    MOCK_METHOD(TimeDuration, IterationDuration, (), (override));
+    MOCK_METHOD(void, EnsureNextIteration, (), (override));
+    MOCK_METHOD(bool, OnThread, (), (const, override));
+    MOCK_METHOD(bool, ThreadRunning, (), (const, override));
 
    protected:
     ~MockDriver() = default;
@@ -90,7 +90,7 @@ TEST_F(TestDeviceInputTrack, DeviceInputConsumerTrack) {
       return track;
     }
 
-    void Destroy() {
+    void Destroy() override {
       MOZ_RELEASE_ASSERT(NS_IsMainThread());
       DisconnectDeviceInput();
       DeviceInputConsumerTrack::Destroy();
@@ -234,10 +234,10 @@ TEST_F(TestDeviceInputTrack, NativeInputTrackData) {
 class MockEventListener : public AudioInputSource::EventListener {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(MockEventListener, override);
-  MOCK_METHOD1(AudioDeviceChanged, void(AudioInputSource::Id));
-  MOCK_METHOD2(AudioStateCallback,
-               void(AudioInputSource::Id,
-                    AudioInputSource::EventListener::State));
+  MOCK_METHOD(void, AudioDeviceChanged, (AudioInputSource::Id), (override));
+  MOCK_METHOD(void, AudioStateCallback,
+              (AudioInputSource::Id, AudioInputSource::EventListener::State),
+              (override));
 
  private:
   ~MockEventListener() = default;

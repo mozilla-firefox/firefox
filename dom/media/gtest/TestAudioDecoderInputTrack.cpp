@@ -56,12 +56,12 @@ class MockTestGraph : public MediaTrackGraphImpl {
       ON_CALL(*this, ThreadRunning).WillByDefault(Return(true));
     }
 
-    MOCK_METHOD0(Start, void());
-    MOCK_METHOD0(Shutdown, void());
-    MOCK_METHOD0(IterationDuration, TimeDuration());
-    MOCK_METHOD0(EnsureNextIteration, void());
-    MOCK_CONST_METHOD0(OnThread, bool());
-    MOCK_CONST_METHOD0(ThreadRunning, bool());
+    MOCK_METHOD(void, Start, (), (override));
+    MOCK_METHOD(void, Shutdown, (), (override));
+    MOCK_METHOD(TimeDuration, IterationDuration, (), (override));
+    MOCK_METHOD(void, EnsureNextIteration, (), (override));
+    MOCK_METHOD(bool, OnThread, (), (const, override));
+    MOCK_METHOD(bool, ThreadRunning, (), (const, override));
 
    protected:
     ~MockDriver() = default;

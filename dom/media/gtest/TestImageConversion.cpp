@@ -189,7 +189,7 @@ class TestPlanarYCbCrImage final : public PlanarYCbCrImage {
   nsresult CopyData(const Data& aData) override {
     return NS_ERROR_NOT_IMPLEMENTED;
   }
-  size_t SizeOfExcludingThis(mozilla::MallocSizeOf) const { return 0; }
+  size_t SizeOfExcludingThis(mozilla::MallocSizeOf) const override { return 0; }
 
  private:
   bool IsInterleaved() const {

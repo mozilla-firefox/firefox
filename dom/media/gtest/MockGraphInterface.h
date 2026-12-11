@@ -16,21 +16,23 @@ class MockGraphInterface : public GraphInterface {
   NS_DECL_THREADSAFE_ISUPPORTS
   explicit MockGraphInterface(TrackRate aSampleRate)
       : mSampleRate(aSampleRate) {}
-  MOCK_METHOD(void, NotifyInputStopped, ());
+  MOCK_METHOD(void, NotifyInputStopped, (), (override));
   MOCK_METHOD(void, NotifyInputData,
-              (const AudioDataValue*, size_t, TrackRate, uint32_t, uint32_t));
+              (const AudioDataValue*, size_t, TrackRate, uint32_t, uint32_t),
+              (override));
   MOCK_METHOD(void, NotifySetRequestedInputProcessingParamsResult,
               (AudioCallbackDriver*, int,
-               (Result<cubeb_input_processing_params, int>&&)));
-  MOCK_METHOD(void, DeviceChanged, ());
+               (Result<cubeb_input_processing_params, int>&&)),
+              (override));
+  MOCK_METHOD(void, DeviceChanged, (), (override));
 #ifdef DEBUG
-  MOCK_METHOD(bool, InDriverIteration, (const GraphDriver*), (const));
+  MOCK_METHOD(bool, InDriverIteration, (const GraphDriver*), (const, override));
 #endif
   /* OneIteration cannot be mocked because IterationResult is non-memmovable and
    * cannot be passed as a parameter, which GMock does internally. */
   MOCK_METHOD(void, MockIteration, (GraphTime aStateComputedTime), ());
   IterationResult OneIteration(GraphTime aStateComputedTime,
-                               MixerCallbackReceiver* aMixerReceiver) {
+                               MixerCallbackReceiver* aMixerReceiver) override {
     MockIteration(aStateComputedTime);
     GraphDriver* driver = mCurrentDriver;
     if (aMixerReceiver) {

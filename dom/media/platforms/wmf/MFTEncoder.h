@@ -244,7 +244,7 @@ class MFTEncoder final {
 
 class MFTEventSource final : public IMFAsyncCallback {
  public:
-  NS_INLINE_DECL_THREADSAFE_REFCOUNTING(MFTEventSource)
+  NS_INLINE_DECL_THREADSAFE_REFCOUNTING(MFTEventSource, override)
 
   // A basic IMFMediaEventGenerator wrapper that does not support retrieving
   // events from asynchronous callbacks when constructed this way. Events should

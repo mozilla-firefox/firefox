@@ -924,7 +924,7 @@ class TestDeviceInputConsumerTrack : public DeviceInputConsumerTrack {
     return track;
   }
 
-  void Destroy() {
+  void Destroy() override {
     MOZ_RELEASE_ASSERT(NS_IsMainThread());
     DisconnectDeviceInput();
     DeviceInputConsumerTrack::Destroy();

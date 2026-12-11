@@ -291,7 +291,7 @@ class NoCopyPlanarYCbCrImage final : public PlanarYCbCrImage {
     mCopyDataCalled = true;
     return NS_OK;
   }
-  size_t SizeOfExcludingThis(mozilla::MallocSizeOf) const { return 0; }
+  size_t SizeOfExcludingThis(mozilla::MallocSizeOf) const override { return 0; }
   bool mCopyDataCalled = false;
 };
 }  // namespace

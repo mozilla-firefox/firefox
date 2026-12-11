@@ -85,7 +85,7 @@ class MockDecoderModule : public PlatformDecoderModule {
   MOCK_METHOD(media::DecodeSupportSet, SupportsMimeType,
               (const nsACString& aMimeType,
                DecoderDoctorDiagnostics* aDiagnostics),
-              (const override));
+              (const, override));
 
   const char* Name() const override { return "Mock"; }
 
