@@ -231,6 +231,72 @@ describe("chat-assistant-loader", () => {
   });
 });
 
+describe("chat-assistant-loader under reduced motion", () => {
+  const page = useAIWindowPerTest({
+    engine: true,
+    prefs: [["ui.prefersReducedMotion", 0]],
+  });
+
+  it("stops spinning while a response is pending", async () => {
+    await typeInSmartbar(page.browser, "hello");
+    await submitSmartbar(page.browser);
+    const aichatBrowser = await getAichatBrowser(page.browser);
+
+    await spawnBounded(
+      aichatBrowser,
+      [],
+      async () => {
+        const chatRoot =
+          content.document.querySelector("ai-chat-content").shadowRoot;
+        await ContentTaskUtils.waitForMutationCondition(
+          chatRoot,
+          { childList: true, subtree: true },
+          () => chatRoot.querySelector("chat-assistant-loader")
+        );
+        const loaderRoot = chatRoot.querySelector(
+          "chat-assistant-loader"
+        ).shadowRoot;
+        await ContentTaskUtils.waitForMutationCondition(
+          loaderRoot,
+          { childList: true, subtree: true },
+          () => loaderRoot.querySelector(".chat-assistant-loader__spinner")
+        );
+        Assert.equal(
+          loaderRoot
+            .querySelector(".chat-assistant-loader__spinner")
+            .getAnimations().length,
+          1,
+          "Spinner animates while the response is pending"
+        );
+      },
+      "the spinner to animate"
+    );
+
+    await SpecialPowers.pushPrefEnv({ set: [["ui.prefersReducedMotion", 1]] });
+    onTestFinished(() => SpecialPowers.popPrefEnv());
+
+    await spawnBounded(
+      aichatBrowser,
+      [],
+      async () => {
+        const spinner = content.document
+          .querySelector("ai-chat-content")
+          .shadowRoot.querySelector("chat-assistant-loader")
+          .shadowRoot.querySelector(".chat-assistant-loader__spinner");
+        if (spinner.getAnimations().length) {
+          await ContentTaskUtils.waitForEvent(spinner, "animationcancel");
+        }
+        Assert.deepEqual(
+          spinner.getAnimations(),
+          [],
+          "Spinner stops animating with reduced motion"
+        );
+      },
+      "the spinner to stop animating"
+    );
+  });
+});
+
 /**
  * Reads whether the chat shows its pending loader, and the state of each
  * action log card.
