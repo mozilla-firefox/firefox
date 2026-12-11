@@ -7,6 +7,8 @@ import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 import { httpUrl } from "chrome://browser/content/aiwindow/modules/AITabUtils.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/aiwindow/components/smartwindow-chip.mjs";
+// eslint-disable-next-line import-x/no-unassigned-import
+import "chrome://browser/content/aiwindow/components/aitab-image.mjs";
 
 /** @typedef {{ favicon?: string, title?: string, href: string }} SourceLink */
 
@@ -61,23 +63,35 @@ export class AITabHighlights extends MozLitElement {
     </div>`;
   }
 
+  #renderImage(image) {
+    return html`<aitab-image
+      class="aitab-highlight-image"
+      .src=${image.src}
+      .alt=${image.alt_text ?? ""}
+    ></aitab-image>`;
+  }
+
   #renderItem(item) {
-    return html`<li class="aitab-highlight">
-      <div class="aitab-highlight-statement">
-        ${item.eyebrow
-          ? html`<span class="aitab-eyebrow">${item.eyebrow}</span>`
-          : nothing}
-        ${item.title
-          ? html`<p class="aitab-highlight-title aitab-heading-3">
-              ${item.title}
-            </p>`
-          : nothing}
-      </div>
-      <div class="aitab-highlight-evidence">
-        ${item.body
-          ? html`<p class="aitab-highlight-body">${item.body}</p>`
-          : nothing}
-        ${this.#renderSources(item.sources)}
+    const hasImage = !!item.image?.src;
+    return html`<li class="aitab-highlight" ?data-has-images=${hasImage}>
+      ${hasImage ? this.#renderImage(item.image) : nothing}
+      <div class="aitab-highlight-text-group">
+        <div class="aitab-highlight-statement">
+          ${item.eyebrow
+            ? html`<span class="aitab-eyebrow">${item.eyebrow}</span>`
+            : nothing}
+          ${item.title
+            ? html`<p class="aitab-highlight-title aitab-heading-3">
+                ${item.title}
+              </p>`
+            : nothing}
+        </div>
+        <div class="aitab-highlight-evidence">
+          ${item.body
+            ? html`<p class="aitab-highlight-body">${item.body}</p>`
+            : nothing}
+          ${this.#renderSources(item.sources)}
+        </div>
       </div>
     </li>`;
   }
@@ -87,6 +101,7 @@ export class AITabHighlights extends MozLitElement {
     if (!items.length) {
       return nothing;
     }
+
     return html`<ul
       class="aitab-highlights-list"
       aria-labelledby=${this.title ? "title" : nothing}

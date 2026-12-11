@@ -15,6 +15,14 @@
 // in the content process and cannot call helpers defined in this file.
 
 const AITAB_TEST_PREF = "browser.smartwindow.aitab.enabled";
+const IMAGE_SRC =
+  "chrome://browser/content/aiwindow/assets/aitab-error-kit.svg";
+
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  PageThumbs: "resource://gre/modules/PageThumbs.sys.mjs",
+  PageThumbsStorage: "resource://gre/modules/PageThumbs.sys.mjs",
+});
 
 /**
  * Opens about:smartpage, where every AI Tab custom element is registered.
@@ -29,10 +37,13 @@ async function withAITabDocument(task, args = []) {
       [AITAB_TEST_PREF, true],
     ],
   });
-  await BrowserTestUtils.withNewTab("about:smartpage", async browser => {
-    await SpecialPowers.spawn(browser, args, task);
-  });
-  await SpecialPowers.popPrefEnv();
+  try {
+    await BrowserTestUtils.withNewTab("about:smartpage", async browser => {
+      await SpecialPowers.spawn(browser, args, task);
+    });
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
 }
 
 // The date itself is formatted in AITabParent and covered by
@@ -586,35 +597,50 @@ add_task(async function test_text_block_references() {
   );
 });
 
-const IMAGE_SRC =
-  "chrome://browser/content/aiwindow/assets/aitab-error-kit.svg";
+add_task(async function test_image_renders_cached_thumbnail() {
+  // Use a dummy cache key and seed it with the built-in Firefox logo.
+  const imageUrl = "https://example.com/aitab-blocks-thumbnail.png";
+  const response = await fetch("chrome://branding/content/about-logo.png");
+  const png = await response.arrayBuffer();
+  try {
+    await lazy.PageThumbsStorage.writeData(imageUrl, png);
+    const thumbnail = lazy.PageThumbs.getThumbnailURL(imageUrl);
 
-add_task(async function test_image_renders() {
-  await withAITabDocument(
-    async src => {
-      await content.customElements.whenDefined("aitab-image");
-      const element = content.document.createElement("aitab-image");
-      content.document.body.prepend(element);
-      const image = element.wrappedJSObject;
-      await image.updateComplete;
+    await withAITabDocument(
+      async src => {
+        await content.customElements.whenDefined("aitab-image");
+        const element = content.document.createElement("aitab-image");
+        // Lazy images only load once on screen, so keep it above the page.
+        content.document.body.prepend(element);
+        const image = element.wrappedJSObject;
+        await image.updateComplete;
 
-      Assert.ok(
-        !image.shadowRoot.querySelector(".aitab-image"),
-        "Nothing is rendered without a src"
-      );
+        Assert.ok(
+          !image.shadowRoot.querySelector("img"),
+          "No image is rendered without a src"
+        );
 
-      image.src = src;
-      image.alt = "Smart Page illustration";
-      await image.updateComplete;
-      const img = image.shadowRoot.querySelector("img");
-      Assert.equal(img.alt, "Smart Page illustration", "The alt text renders");
-      await ContentTaskUtils.waitForCondition(
-        () => img.complete && img.naturalWidth,
-        "The image loads"
-      );
-    },
-    [IMAGE_SRC]
-  );
+        image.src = src;
+        image.alt = "Smart Page illustration";
+        await image.updateComplete;
+
+        const img = image.shadowRoot.querySelector("img");
+        if (!img) {
+          throw new Error("aitab-image did not render the thumbnail");
+        }
+        await ContentTaskUtils.waitForCondition(
+          () => img.complete,
+          "The thumbnail finishes loading"
+        );
+        Assert.equal(img.currentSrc, src, "The cached thumbnail URL is used");
+        Assert.greater(img.naturalWidth, 0, "The thumbnail loads");
+        Assert.equal(img.alt, "Smart Page illustration", "The alt text is set");
+      },
+      [thumbnail]
+    );
+  } finally {
+    await lazy.PageThumbsStorage.remove(imageUrl);
+  }
 });
 
 add_task(async function test_image_fails_quietly() {

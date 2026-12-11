@@ -29,6 +29,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs",
   AuthProvider:
     "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs",
+  captureThumbnail:
+    "moz-src:///browser/components/aiwindow/models/HistoryThumbnails.sys.mjs",
+  getImageUrls:
+    "moz-src:///browser/components/aiwindow/ui/modules/A2UI.sys.mjs",
   ConversationStore:
     "moz-src:///browser/components/aiwindow/ui/modules/ConversationStore.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
@@ -1146,6 +1150,11 @@ export class AITab {
         lazy.console.error(`Could not save tool conversation: ${error}`)
       );
 
+    // A revision keeps its previous sources even if this turn adds none.
+    const pageSources = AITab.#mergeSources(
+      prior?.page.context?.urlsUsed,
+      urlsUsed
+    );
     // Fill in link-item favicons from Places, before the surface is linked or
     // stored.
     await AITab.#hydrateFavicons(structured.surface, signal);
@@ -1172,9 +1181,7 @@ export class AITab {
       howCreated: "chat",
       context: {
         creationPrompt: prior?.page.context?.creationPrompt || focusText,
-        // A revision keeps the sources the page was already built from: the
-        // turn that asked for it may have brought no URLs of its own.
-        urlsUsed: AITab.#mergeSources(prior?.page.context?.urlsUsed, urlsUsed),
+        urlsUsed: pageSources,
         relevantMemories: [],
       },
     };
@@ -1548,6 +1555,45 @@ export class AITab {
     };
     visit(ROOT_ID);
     return JSON.stringify(used);
+  }
+
+  /**
+   * Prepare thumbnails for the images selected in a saved page.
+   *
+   * @param {A2UISurface} surface - Saved page surface.
+   * @param {AITabSource[]} sources - Sources with preview URLs.
+   */
+  static async capturePageThumbnails(surface, sources) {
+    if (!sources.some(source => source?.imageUrl)) {
+      return;
+    }
+
+    const page = new lazy.A2UI(surface).toUI();
+    const imageUrls = AITab.getSourceImageUrls(
+      lazy.getImageUrls(page),
+      sources
+    );
+    await Promise.all(Array.from(imageUrls, url => lazy.captureThumbnail(url)));
+  }
+
+  /**
+   * @param {Set<string>} imageUrls - Image URLs selected in the generated page.
+   * @param {AITabSource[]} [sources] - Page sources with collected previews.
+   * @returns {Set<string>} Selected HTTP(S) previews from those sources.
+   */
+  static getSourceImageUrls(imageUrls, sources) {
+    const sourceImageUrls = new Set();
+    if (!imageUrls.size || !Array.isArray(sources)) {
+      return sourceImageUrls;
+    }
+
+    for (const source of sources) {
+      const imageUrl = source?.imageUrl;
+      if (imageUrls.has(imageUrl) && lazy.isAllowedURLProtocol(imageUrl)) {
+        sourceImageUrls.add(imageUrl);
+      }
+    }
+    return sourceImageUrls;
   }
 
   /**

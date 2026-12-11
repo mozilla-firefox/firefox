@@ -44,3 +44,4 @@ support-files = [
   "!/browser/components/aiwindow/ui/test/browser/head_aitab.js",
 ]
 ["browser_aitab_telemetry.js"]
+["browser_aitab_thumbnail_recovery.js"]
