@@ -737,10 +737,14 @@ bool Debugger::getFrame(JSContext* cx, const FrameIter& iter,
       return false;
     }
 
-    if (!frames.add(p, referent, frame)) {
+    // Creating the Debugger.Frame above (and the allocations below) can GC,
+    // which may finalize a suspended wasm continuation and remove entries from
+    // `frames` via terminateDebuggerFrame, invalidating `p`. Re-validate it.
+    if (!frames.relookupOrAdd(p, referent, frame)) {
       ReportOutOfMemory(cx);
       return false;
     }
+    MOZ_ASSERT(p->value() == frame);
 
 #ifdef ENABLE_WASM_JSPI
     if (frame->isWasmContFrame()) {
