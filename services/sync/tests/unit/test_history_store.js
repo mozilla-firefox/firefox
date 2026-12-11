@@ -19,6 +19,7 @@ const AITAB_PREF = "browser.smartwindow.aitab.enabled";
 const SMARTPAGE_URLS = [
   "about:smartpage?page=best-running-shoes",
   "about:SmartPage?page=best-running-shoes",
+  "ai://best-running-shoes/",
 ];
 
 function isDateApproximately(actual, expected, skewMillis = 1000) {
