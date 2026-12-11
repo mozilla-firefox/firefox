@@ -14,6 +14,7 @@
 #include "PresShell.h"
 #include "StickyScrollContainer.h"
 #include "mozilla/ScrollContainerFrame.h"
+#include "mozilla/StaticPrefs_layout.h"
 #include "mozilla/ViewportFrame.h"
 #include "mozilla/WritingModes.h"
 #include "mozilla/dom/HTMLInputElement.h"
@@ -2949,6 +2950,17 @@ void ReflowInput::ComputeMinMaxValues(const LogicalSize& aCBSize) {
   // 'max-height', 'max-height' is set to the value of 'min-height'
   if (ComputedMinBSize() > ComputedMaxBSize()) {
     SetComputedMaxBSize(ComputedMinBSize());
+  }
+
+  // Intrinsic min/max block-sizes can't be resolved until the content
+  // block-size is known.
+  if (StaticPrefs::layout_css_intrinsic_min_max_block_size_enabled()) {
+    if (!mIsThemed && nsIFrame::IsIntrinsicKeyword(*minBSize)) {
+      SetComputedMinBSize(NS_INTRINSIC_BSIZE_UNKNOWN);
+    }
+    if (nsIFrame::IsIntrinsicKeyword(*maxBSize)) {
+      SetComputedMaxBSize(NS_INTRINSIC_BSIZE_UNKNOWN);
+    }
   }
 }
 

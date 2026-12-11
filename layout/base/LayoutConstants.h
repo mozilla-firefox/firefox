@@ -27,6 +27,8 @@ inline constexpr nscoord NS_AUTOMARGIN = NS_UNCONSTRAINEDSIZE + 1;
 
 inline constexpr nscoord NS_INTRINSIC_ISIZE_UNKNOWN = nscoord_MIN;
 
+inline constexpr nscoord NS_INTRINSIC_BSIZE_UNKNOWN = nscoord_MIN + 1;
+
 namespace mozilla {
 
 /**
