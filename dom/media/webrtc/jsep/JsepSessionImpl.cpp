@@ -1837,20 +1837,6 @@ Maybe<JsepTransceiver> JsepSessionImpl::GetTransceiverForRemote(
   return Some(mTransceivers.back());
 }
 
-Maybe<JsepTransceiver> JsepSessionImpl::GetTransceiverWithTransport(
-    const std::string& transportId) const {
-  for (const auto& transceiver : mTransceivers) {
-    if (transceiver.HasOwnTransport() &&
-        (transceiver.mTransport.mTransportId == transportId)) {
-      MOZ_ASSERT(transceiver.HasLevel(),
-                 "Transceiver has a transport, but no level!");
-      return Some(transceiver);
-    }
-  }
-
-  return Nothing();
-}
-
 nsresult JsepSessionImpl::UpdateTransceiversFromRemoteDescription(
     const Sdp& remote) {
   // Iterate over the sdp, updating remote tracks as we go

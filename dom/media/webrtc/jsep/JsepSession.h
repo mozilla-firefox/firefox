@@ -196,6 +196,20 @@ class JsepSession {
     return Nothing();
   }
 
+  // Finds the transceiver whose m-section owns the transport |aTransportId|.
+  Maybe<const JsepTransceiver> GetTransceiverWithTransport(
+      const std::string& aTransportId) const {
+    return FindTransceiver([&](const JsepTransceiver& aTransceiver) {
+      if (aTransceiver.HasOwnTransport() &&
+          aTransceiver.mTransport.mTransportId == aTransportId) {
+        MOZ_ASSERT(aTransceiver.HasLevel(),
+                   "Transceiver has a transport, but no level!");
+        return true;
+      }
+      return false;
+    });
+  }
+
   bool SetTransceiver(const JsepTransceiver& aNew) {
     return ApplyToTransceiver(aNew.GetUuid(),
                               [aNew](JsepTransceiver& aOld) { aOld = aNew; });

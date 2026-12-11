@@ -233,8 +233,6 @@ class JsepSessionImpl : public JsepSession, public JsepSessionCopyableStuff {
   Maybe<JsepTransceiver> GetTransceiverForLocal(size_t level);
   Maybe<JsepTransceiver> GetTransceiverForRemote(
       const SdpMediaSection& msection);
-  Maybe<JsepTransceiver> GetTransceiverWithTransport(
-      const std::string& transportId) const;
   // A transceiver of any media type will do when |type| is Nothing, which is
   // how an m= section gets recycled for a transceiver of a different type.
   // The w3c and IETF specs have a lot of "magical" behavior that happens when
