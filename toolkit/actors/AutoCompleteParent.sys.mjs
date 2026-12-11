@@ -23,6 +23,40 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const PREF_SECURITY_DELAY = "security.notification_enable_delay";
 
+const ALLOWED_IMAGE_PREFIXES = ["chrome://", "page-icon:"];
+
+function isAllowedImageURL(url) {
+  return (
+    typeof url == "string" &&
+    ALLOWED_IMAGE_PREFIXES.some(prefix => url.startsWith(prefix))
+  );
+}
+
+function sanitizeResultImages(result) {
+  let sanitized = {
+    ...result,
+    image: isAllowedImageURL(result.image) ? result.image : "",
+  };
+  delete sanitized.comment;
+
+  let comment = null;
+  try {
+    comment = result.comment ? JSON.parse(result.comment) : null;
+  } catch {}
+  if (!comment || typeof comment != "object") {
+    return sanitized;
+  }
+
+  if ("icon" in comment && !isAllowedImageURL(comment.icon)) {
+    delete comment.icon;
+  }
+  // Source pills are set on the row by
+  // SmartFormFillAutocomplete.updatePopupSources, not sent in the message.
+  delete comment.sources;
+  sanitized.comment = JSON.stringify(comment);
+  return sanitized;
+}
+
 // Stores the actor that has the active popup, used by formfill
 let currentActor = null;
 
@@ -409,8 +443,8 @@ export class AutoCompleteParent extends JSWindowActorParent {
       }
 
       case "FormAutoComplete:MaybeOpenPopup": {
-        let { results, rect, dir, inputElementIdentifier, formOrigin } =
-          message.data;
+        let { rect, dir, inputElementIdentifier, formOrigin } = message.data;
+        let results = message.data.results.map(sanitizeResultImages);
         if (lazy.DELEGATE_AUTOCOMPLETE) {
           lazy.GeckoViewAutocomplete.delegateSelection({
             browsingContext: this.browsingContext,
@@ -426,8 +460,7 @@ export class AutoCompleteParent extends JSWindowActorParent {
       }
 
       case "FormAutoComplete:Invalidate": {
-        let { results } = message.data;
-        this.invalidate(results);
+        this.invalidate(message.data.results.map(sanitizeResultImages));
         break;
       }
 
