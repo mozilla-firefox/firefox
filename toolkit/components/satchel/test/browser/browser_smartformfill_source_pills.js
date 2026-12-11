@@ -76,7 +76,7 @@ add_task(async function test_two_sources_render_two_named_pills() {
 });
 
 add_task(async function test_three_sources_render_one_summary_pill() {
-  const sourcesPillsLabel = "ai-smart-form-fill-autocomplete-tabs-count";
+  const sourcesPillsLabel = "ai-smart-form-fill-autocomplete-source-count";
   const root = await renderSources([TRAVEL, CONTACT, BOOKING], {
     sourcesPillsLabel,
   });
