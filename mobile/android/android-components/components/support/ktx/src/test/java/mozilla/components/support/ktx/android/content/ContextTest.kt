@@ -10,7 +10,6 @@ import android.app.Activity
 import android.app.ActivityManager
 import android.app.Application
 import android.content.ActivityNotFoundException
-import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -243,7 +242,7 @@ class ContextTest {
         val context = spy(testContext)
         val confirmationAction = mock<() -> Unit>()
 
-        context.copyImage("filePath", onCopyConfirmation = confirmationAction)
+        context.copyImage("filePath", confirmationAction)
 
         val clipboardManager = testContext.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         assertEquals(
@@ -251,22 +250,6 @@ class ContextTest {
             clipboardManager.primaryClip!!.getItemAt(0).uri,
         )
         verify(confirmationAction).invoke()
-    }
-
-    @Test
-    @Config(shadows = [ShadowFileProvider::class])
-    fun `copyImage marks the clip as sensitive only when private`() {
-        val clipboardManager = testContext.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-
-        testContext.copyImage("filePath", isPrivate = true) {}
-
-        assertEquals(ShadowFileProvider.FAKE_URI_RESULT, clipboardManager.primaryClip!!.getItemAt(0).uri)
-        assertTrue(clipboardManager.isPrimaryClipSensitive())
-
-        testContext.copyImage("filePath", isPrivate = false) {}
-
-        assertEquals(ShadowFileProvider.FAKE_URI_RESULT, clipboardManager.primaryClip!!.getItemAt(0).uri)
-        assertFalse(clipboardManager.isPrimaryClipSensitive())
     }
 
     @Test
@@ -432,6 +415,3 @@ class ShadowApplicationProcessName : ShadowApplication() {
         @JvmStatic @Implementation(minSdk = Build.VERSION_CODES.P) fun getProcessName(): String = processName
     }
 }
-
-private fun ClipboardManager.isPrimaryClipSensitive(): Boolean =
-    primaryClip?.description?.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true

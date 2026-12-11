@@ -168,7 +168,7 @@ internal class LoginsMiddleware(
         usernameClipData.apply {
             description.extras =
                 PersistableBundle().apply {
-                    putBoolean("ClipDescription.EXTRA_IS_SENSITIVE", false)
+                    putBoolean("android.content.extra.IS_SENSITIVE", false)
                 }
         }
         clipboardManager?.setPrimaryClip(usernameClipData)
@@ -180,7 +180,7 @@ internal class LoginsMiddleware(
         passwordClipData.apply {
             description.extras =
                 PersistableBundle().apply {
-                    putBoolean("ClipDescription.EXTRA_IS_SENSITIVE", true)
+                    putBoolean("android.content.extra.IS_SENSITIVE", true)
                 }
         }
         clipboardManager?.setPrimaryClip(passwordClipData)
