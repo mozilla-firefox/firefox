@@ -4,6 +4,7 @@
 
 import argparse
 import os
+import shutil
 import sys
 
 import mozpack.path as mozpath
@@ -28,15 +29,21 @@ def make_archive(archive_name, base, exclude, include):
 
     with open(archive_name, "wb") as fh:
         if archive_basename.endswith(".zip"):
-            from mozpack.mozjar import JarWriter
+            from mozpack.mozjar import JarWriter, ParallelDeflater
 
-            with JarWriter(fileobj=fh, compress_level=5) as writer:
+            compress_level = 5
+            with JarWriter(fileobj=fh, compress_level=compress_level) as writer:
 
                 def add_file(p, f):
                     should_compress = any(mozpath.match(p, pat) for pat in compress)
+                    data = f
+                    if should_compress:
+                        data = ParallelDeflater(compress_level=compress_level)
+                        with f.open() as src:
+                            shutil.copyfileobj(src, data, ParallelDeflater.CHUNK_SIZE)
                     writer.add(
                         p.encode("utf-8"),
-                        f,
+                        data,
                         mode=f.mode,
                         compress=should_compress,
                         skip_duplicates=True,
