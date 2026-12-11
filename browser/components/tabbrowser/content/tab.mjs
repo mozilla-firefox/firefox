@@ -107,6 +107,13 @@ export class MozTabbrowserTab extends MozElements.MozTab {
      */
     this.description;
 
+    /**
+     * The tab this tab was opened from, if any.
+     *
+     * @type {MozTabbrowserTab|null|undefined}
+     */
+    this.openerTab;
+
     this.closing = false;
 
     /**

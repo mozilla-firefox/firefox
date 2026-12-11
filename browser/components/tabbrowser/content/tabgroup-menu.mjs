@@ -35,6 +35,7 @@ ChromeUtils.importESModule(
 );
 
 export class MozTabbrowserTabGroupMenu extends MozXULElement {
+  /** @type {TabGroupColor[]} */
   static COLORS = [
     "blue",
     "purple",

@@ -31,9 +31,12 @@ declare global {
   }
 
   // toolkit/content/widgets/tabbox.js. Declares only the <tabbox> members that
-  // a <tabs> subclass reads.
+  // a <tabs> subclass and tabbrowser read.
   interface MozTabbox extends MozXULElement {
     readonly tabpanels: XULElement;
+    selectedIndex: number;
+    selectedTab: MozTab | null;
+    handleCtrlTab: boolean;
   }
 
   // toolkit/content/widgets/tabbox.js, with MozElements.BaseControl's two

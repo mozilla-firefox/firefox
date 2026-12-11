@@ -27,6 +27,15 @@ interface MozTabbrowserTabGroupLabel extends XULElement {
   elementIndex: number;
 }
 
+type MozTabbrowserTabGroupMenu =
+  import("../content/tabgroup-menu.mjs").MozTabbrowserTabGroupMenu;
+
+type MozTabbrowserTabNoteMenu =
+  import("../content/tabnote-menu.mjs").MozTabbrowserTabNoteMenu;
+
+type MozAddressFooter =
+  import("../content/address-footer.mjs").MozAddressFooter;
+
 type MozTabSplitViewWrapper =
   import("../content/tabsplitview.mjs").MozTabSplitViewWrapper;
 
@@ -129,4 +138,14 @@ interface MozArrowScrollbox extends XULElement {
   _canScrollToElement(element: Element): boolean;
   ensureElementIsVisible(element: Element, aInstant?: boolean): void;
   scrollByPixels(aPixels: number, aInstant?: boolean): void;
+}
+
+// toolkit/content/widgets/tabbox.js, which tsc cannot see. Declares only the
+// members tabbrowser uses.
+interface MozTabpanels extends MozXULElement {
+  // The ids of the panels shown side by side.
+  splitViewPanels: string[];
+  updateSelectedIndex(index: number): void;
+  removeTabsFromSplitview(tabs: MozTabbrowserTab[]): void;
+  suspendSplitViewPanels(tabs: MozTabbrowserTab[]): void;
 }

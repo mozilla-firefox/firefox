@@ -61,6 +61,12 @@ declare namespace BrowserWindow {
   var gBrowserInit: {
     readonly delayedStartupFinished: boolean;
     readonly firstContentWindowPaintPromise: Promise<void>;
+    readonly uriToLoadPromise:
+      | string
+      | string[]
+      | null
+      | Promise<string | null>;
+    getTabToAdopt(): MozTabbrowserTab | null;
   };
 
   // browser-commands.js
@@ -96,6 +102,7 @@ declare namespace BrowserWindow {
 
   // browser-webrtc.js
   var gSharedTabWarning: {
+    tabAdded(tab: MozTabbrowserTab): void;
     willShowSharedTabWarning(tab: MozTabbrowserTab): boolean;
   };
 
@@ -122,6 +129,7 @@ declare namespace BrowserWindow {
 
   var FirefoxViewHandler: {
     tab: MozTabbrowserTab | null;
+    readonly button: Element | null;
     openTab(section?: string): void;
   };
 

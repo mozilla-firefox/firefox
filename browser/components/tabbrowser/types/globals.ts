@@ -6,6 +6,7 @@
 // every module an `@import` of its own.
 
 type TabMetricsContext = import("../TabMetrics.sys.mjs").TabMetricsContext;
+type TabGroupColor = import("../content/tabgroup.mjs").TabGroupColor;
 type TabGroupId = import("../../sessionstore/TabGroupState.sys.mjs").TabGroupId;
 type TabGroupStateData =
   import("../../sessionstore/TabGroupState.sys.mjs").TabGroupStateData;
@@ -22,3 +23,14 @@ type BrowserSharingState =
   import("../../../../toolkit/content/widgets/browser-custom-element.mjs").BrowserSharingState;
 type WebRTCSharingState =
   import("../../../../toolkit/content/widgets/browser-custom-element.mjs").WebRTCSharingState;
+
+// addEventListener as dom/webidl/EventTarget.webidl declares it, with the
+// fourth `wantsUntrusted` argument that the DOM typelib lacks.
+interface GeckoEventTarget {
+  addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | AddEventListenerOptions,
+    wantsUntrusted?: boolean | null
+  ): void;
+}

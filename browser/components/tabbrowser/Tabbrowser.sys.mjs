@@ -235,17 +235,27 @@ export class Tabbrowser {
   }
 
   init() {
-    /** @type {MozTabbrowserTabs} */
-    this.tabContainer = this.document.getElementById("tabbrowser-tabs");
-    this.tabGroupMenu = this.document.getElementById("tab-group-editor");
-    this.tabNoteMenu = this.document.getElementById("tab-note-menu");
-    this.tabbox = this.document.getElementById("tabbrowser-tabbox");
-    this.tabpanels = this.document.getElementById("tabbrowser-tabpanels");
-    this.pinnedTabsContainer = this.document.getElementById(
-      "pinned-tabs-container"
+    this.tabContainer = /** @type {MozTabbrowserTabs} */ (
+      this.document.getElementById("tabbrowser-tabs")
     );
-    this.splitViewCommandSet =
-      this.document.getElementById("splitViewCommands");
+    this.tabGroupMenu = /** @type {MozTabbrowserTabGroupMenu} */ (
+      this.document.getElementById("tab-group-editor")
+    );
+    this.tabNoteMenu = /** @type {MozTabbrowserTabNoteMenu} */ (
+      this.document.getElementById("tab-note-menu")
+    );
+    this.tabbox = /** @type {MozTabbox} */ (
+      this.document.getElementById("tabbrowser-tabbox")
+    );
+    this.tabpanels = /** @type {MozTabpanels} */ (
+      this.document.getElementById("tabbrowser-tabpanels")
+    );
+    this.pinnedTabsContainer = /** @type {MozArrowScrollbox} */ (
+      this.document.getElementById("pinned-tabs-container")
+    );
+    this.splitViewCommandSet = /** @type {XULElement} */ (
+      this.document.getElementById("splitViewCommands")
+    );
 
     Services.obs.addObserver(this, "contextual-identity-updated");
     Services.obs.addObserver(this, "intl:app-locales-changed");
@@ -303,9 +313,32 @@ export class Tabbrowser {
     this._initialized = true;
   }
 
+  /** @type {BrowserWindow} */
   documentGlobal;
 
+  /** @type {Document} */
   document;
+
+  /** @type {MozTabbrowserTabs} */
+  tabContainer;
+
+  /** @type {MozTabbrowserTabGroupMenu} */
+  tabGroupMenu;
+
+  /** @type {MozTabbrowserTabNoteMenu} */
+  tabNoteMenu;
+
+  /** @type {MozTabbox} */
+  tabbox;
+
+  /** @type {MozTabpanels} */
+  tabpanels;
+
+  /** @type {MozArrowScrollbox} */
+  pinnedTabsContainer;
+
+  /** @type {XULElement} */
+  splitViewCommandSet;
 
   // `ownerDocument` stays available to consumers outside this module, which
   // are updated separately.
@@ -635,16 +668,21 @@ export class Tabbrowser {
       .filter(tab => !tab.hidden && !tab.closing);
   }
 
-  addEventListener(...args) {
-    this.tabpanels.addEventListener(...args);
+  addEventListener(type, listener, options, wantsUntrusted) {
+    /** @type {GeckoEventTarget} */ (this.tabpanels).addEventListener(
+      type,
+      listener,
+      options,
+      wantsUntrusted
+    );
   }
 
-  removeEventListener(...args) {
-    this.tabpanels.removeEventListener(...args);
+  removeEventListener(type, listener, options) {
+    this.tabpanels.removeEventListener(type, listener, options);
   }
 
-  dispatchEvent(...args) {
-    return this.tabpanels.dispatchEvent(...args);
+  dispatchEvent(event) {
+    return this.tabpanels.dispatchEvent(event);
   }
 
   /**
@@ -989,14 +1027,16 @@ export class Tabbrowser {
       }
     }
 
-    let hbox = this.document.getElementById("userContext-icons");
+    let hbox = /** @type {XULElement} */ (
+      this.document.getElementById("userContext-icons")
+    );
 
     let userContextId = this.selectedBrowser.getAttribute("usercontextid");
     if (!userContextId) {
       // The container-creation panel can temporarily reveal this indicator to
       // use it as its anchor; don't hide it again while that panel is up.
-      let creationPanel = this.document.getElementById(
-        "containerCreation-panel"
+      let creationPanel = /** @type {XULPopupElement} */ (
+        this.document.getElementById("containerCreation-panel")
       );
       if (creationPanel && creationPanel.state != "closed") {
         return;
@@ -1431,7 +1471,9 @@ export class Tabbrowser {
    * @return the created findbar, or null if the window or tab is closed/closing.
    */
   async #createFindBar(aTab) {
-    let findBar = this.document.createXULElement("findbar");
+    let findBar = /** @type {MozFindbar} */ (
+      this.document.createXULElement("findbar")
+    );
     let browser = this.getBrowserForTab(aTab);
 
     browser.parentElement.insertAdjacentElement("afterend", findBar);
@@ -1667,8 +1709,8 @@ export class Tabbrowser {
    */
   getTabNotificationDeck() {
     if (!this.#tabNotificationDeck) {
-      let template = this.document.getElementById(
-        "tab-notification-deck-template"
+      let template = /** @type {HTMLTemplateElement} */ (
+        this.document.getElementById("tab-notification-deck-template")
       );
       template.replaceWith(template.content);
       this.#tabNotificationDeck = this.document.getElementById(
@@ -2112,8 +2154,8 @@ export class Tabbrowser {
         } else if (uri.scheme == "moz-extension") {
           const ext = WebExtensionPolicy.getByHostname(uri.host);
           if (ext && ext.name) {
-            let extensionLabel = this.document.getElementById(
-              "urlbar-label-extension"
+            let extensionLabel = /** @type {XULTextElement} */ (
+              this.document.getElementById("urlbar-label-extension")
             );
             prefix = `${extensionLabel.value} (${ext.name})`;
           }
@@ -2585,7 +2627,9 @@ export class Tabbrowser {
       if (!keepFocusOnUrlBar) {
         // Clear focus so that _adjustFocusAfterTabSwitch can detect if
         // some element has been focused and respect that.
-        this.document.activeElement.blur();
+        /** @type {HTMLElement | XULElement} */ (
+          this.document.activeElement
+        ).blur();
       }
     }
   }
@@ -3529,7 +3573,7 @@ export class Tabbrowser {
     }
 
     if (userContextId) {
-      b.setAttribute("usercontextid", userContextId);
+      b.setAttribute("usercontextid", String(userContextId));
     }
 
     if (remoteType) {
@@ -3562,7 +3606,7 @@ export class Tabbrowser {
     if (initialBrowsingContextGroupId) {
       b.setAttribute(
         "initialBrowsingContextGroupId",
-        initialBrowsingContextGroupId
+        String(initialBrowsingContextGroupId)
       );
     }
 
@@ -3587,7 +3631,7 @@ export class Tabbrowser {
     }
 
     Services.obs.notifyObservers(
-      b,
+      /** @type {nsISupports} */ (b),
       "tabbrowser-browser-element-will-be-inserted"
     );
 
@@ -4503,9 +4547,11 @@ export class Tabbrowser {
     if (!id) {
       id = lazy.SessionStore.getNextSplitViewId();
     }
-    let splitview = this.document.createXULElement("tab-split-view-wrapper", {
-      is: "tab-split-view-wrapper",
-    });
+    let splitview = /** @type {MozTabSplitViewWrapper} */ (
+      this.document.createXULElement("tab-split-view-wrapper", {
+        is: "tab-split-view-wrapper",
+      })
+    );
     splitview.splitViewId = id;
     return splitview;
   }
@@ -4643,7 +4689,9 @@ export class Tabbrowser {
       return;
     }
     if (panelEl) {
-      const footer = this.document.createXULElement("address-footer");
+      const footer = /** @type {MozAddressFooter} */ (
+        this.document.createXULElement("address-footer")
+      );
       footer.setTab(tab);
       panelEl.querySelector(".browserStack").appendChild(footer);
     }
@@ -4675,7 +4723,9 @@ export class Tabbrowser {
    *   The split view toolbar button, or the menu button of an address footer.
    */
   openSplitViewMenu(anchorElement) {
-    const menu = this.document.getElementById("split-view-menu");
+    const menu = /** @type {XULPopupElement} */ (
+      this.document.getElementById("split-view-menu")
+    );
     const isFromFooter = anchorElement.classList.contains(
       "split-view-options-button"
     );
@@ -4685,16 +4735,18 @@ export class Tabbrowser {
 
   /**
    * @param {string} id
-   * @param {string} color
+   * @param {TabGroupColor} color
    * @param {boolean} collapsed
    * @param {string} [label]
    * @param {boolean} [adopting=false]
    * @returns {MozTabbrowserTabGroup}
    */
   #createTabGroup(id, color, collapsed, label = "", adopting = false) {
-    let group = this.document.createXULElement("tab-group", {
-      is: "tab-group",
-    });
+    let group = /** @type {MozTabbrowserTabGroup} */ (
+      this.document.createXULElement("tab-group", {
+        is: "tab-group",
+      })
+    );
     group.id = id;
     group.collapsed = collapsed;
     group.color = color;
@@ -4713,7 +4765,7 @@ export class Tabbrowser {
    *   Optionally assign an ID to the tab group. Useful when rebuilding an
    *   existing group e.g. when restoring. A pseudorandom string will be
    *   generated if not set.
-   * @param {string} [options.color]
+   * @param {TabGroupColor} [options.color]
    *   Color for the group label. See tabgroup-menu.js for possible values.
    *   If no color specified, will attempt to assign an unused group color.
    * @param {string} [options.label]
@@ -5141,9 +5193,11 @@ export class Tabbrowser {
     skipBackgroundNotify,
     animate,
   }) {
-    var t = this.document.createXULElement("tab", {
-      is: "tabbrowser-tab",
-    });
+    var t = /** @type {MozTabbrowserTab} */ (
+      this.document.createXULElement("tab", {
+        is: "tabbrowser-tab",
+      })
+    );
     t.openerTab = openerTab;
 
     // Related tab inherits current tab's user context unless a different
@@ -5165,12 +5219,12 @@ export class Tabbrowser {
     }
 
     if (userContextId) {
-      t.setAttribute("usercontextid", userContextId);
+      t.setAttribute("usercontextid", String(userContextId));
       lazy.ContextualIdentityService.setTabStyle(t);
     }
 
     if (skipBackgroundNotify) {
-      t.setAttribute("skipbackgroundnotify", true);
+      t.setAttribute("skipbackgroundnotify", "true");
     }
 
     if (pinned) {
@@ -5858,7 +5912,7 @@ export class Tabbrowser {
 
       // buttonPressed will be 0 for close tabs, 1 for cancel.
       const buttonPressed = ps.confirmEx(
-        this.documentGlobal,
+        /** @type {mozIDOMWindowProxy} */ (this.documentGlobal),
         title,
         text,
         flags,
@@ -5926,7 +5980,7 @@ export class Tabbrowser {
     let checkboxLabel =
       aCloseTabs == Tabbrowser.closingTabsEnum.ALL ? checkbox : null;
     var buttonPressed = ps.confirmEx(
-      this.documentGlobal,
+      /** @type {mozIDOMWindowProxy} */ (this.documentGlobal),
       title,
       null,
       flags,
@@ -10056,7 +10110,7 @@ export class Tabbrowser {
             "tabbrowser-confirm-caretbrowsing-checkbox",
           ]);
         var buttonPressed = promptService.confirmEx(
-          this.documentGlobal,
+          /** @type {mozIDOMWindowProxy} */ (this.documentGlobal),
           title,
           message,
           // Make "No" the default:
@@ -11000,7 +11054,7 @@ export class Tabbrowser {
       const source = this.document
         .getElementById("split-view-menu")
         ?.getAttribute("data-trigger-source");
-      switch (event.target.id) {
+      switch (/** @type {Element} */ (event.target).id) {
         case "splitViewCmd_separateTabs":
           this.#activeSplitView.unsplitTabs(`${source}_separate`);
           break;
