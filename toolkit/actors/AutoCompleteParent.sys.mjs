@@ -27,8 +27,8 @@ function sanitizeResultImages(result) {
   let sanitized = {
     ...result,
     image: isAllowedImageURL(result.image) ? result.image : "",
+    comment: "",
   };
-  delete sanitized.comment;
 
   let comment = null;
   try {
