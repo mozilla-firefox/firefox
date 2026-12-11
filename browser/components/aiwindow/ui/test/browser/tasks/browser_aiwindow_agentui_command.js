@@ -632,8 +632,8 @@ describe("the /watch command", () => {
 
 describe("the /research command", () => {
   const PREF_RESEARCH_ENABLED = "browser.smartwindow.research.enabled";
-  const { Research } = ChromeUtils.importESModule(
-    "moz-src:///browser/components/aiwindow/models/agents/Research.sys.mjs"
+  const { ResearchAgent } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/models/agents/ResearchAgent.sys.mjs"
   );
   let startReport;
 
@@ -664,7 +664,7 @@ describe("the /research command", () => {
   }
 
   beforeEach(() => {
-    startReport = sinon.stub(Research, "startReport").resolves();
+    startReport = sinon.stub(ResearchAgent, "startReport").resolves();
   });
 
   afterEach(() => {

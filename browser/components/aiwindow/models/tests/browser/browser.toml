@@ -44,6 +44,7 @@ prefs = [
 ["browser_prompt_loader_chat_system_prompt.js"]
 ["browser_prompt_loader_get_skill_prompt.js"]
 ["browser_relevant_memories.js"]
+["browser_research_agent.js"]
 ["browser_schedule.js"]
 ["browser_search_the_web.js"]
 ["browser_smart_form_fill_model.js"]

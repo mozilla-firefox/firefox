@@ -38,8 +38,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/models/agents/MonitorAgent.sys.mjs",
   MonitorUIUtils:
     "moz-src:///browser/components/aiwindow/ui/modules/MonitorUIUtils.sys.mjs",
-  Research:
-    "moz-src:///browser/components/aiwindow/models/agents/Research.sys.mjs",
+  ResearchAgent:
+    "moz-src:///browser/components/aiwindow/models/agents/ResearchAgent.sys.mjs",
   SmartWindowAvailability:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowAvailability.sys.mjs",
   IntervalSchedule:
@@ -209,7 +209,7 @@ export class AgentUI {
     // tabs the user confirms, ask Research.generateQuestions, then call
     // startReport with { topic, tabs, answers, conversation } when the last
     // answer comes in.
-    lazy.Research.startReport({ topic, conversation }).catch(error =>
+    lazy.ResearchAgent.startReport({ topic, conversation }).catch(error =>
       lazy.console.error("Research failed to start", error)
     );
   }

@@ -24,6 +24,7 @@ import {
 import { AITabValidation } from "moz-src:///browser/components/aiwindow/models/aitab/AITabValidation.sys.mjs";
 import {
   DEFAULT_AITAB_PAGE_TYPE,
+  doesAITabPageOwnConversation,
   getAITabPageType,
 } from "moz-src:///browser/components/aiwindow/ui/modules/AITabPageTypes.sys.mjs";
 
@@ -191,12 +192,23 @@ export class AITab {
     await lazy.AITabStore.deleteBySlug(page.slug);
 
     // Delete the generation conversation because it holds the text extracted
-    // from every source page. Leave the chat named by `convId` because it is the
-    // user's own conversation, which outlives the page. Pages stored before
-    // `toolConvId` was recorded have no generation conversation to delete.
+    // from every source page. Leave `convId` intact for page types backed by
+    // the user's own chat, and delete it when the page type declares ownership
+    // (such as RESEARCH).
+    const convIdsToDelete = [];
     if (page.toolConvId) {
+      convIdsToDelete.push(page.toolConvId);
+    }
+    if (
+      page.convId &&
+      page.convId !== page.toolConvId &&
+      doesAITabPageOwnConversation(page.pageType)
+    ) {
+      convIdsToDelete.push(page.convId);
+    }
+    for (const convId of convIdsToDelete) {
       try {
-        await lazy.ConversationStore.deleteConversationById(page.toolConvId);
+        await lazy.ConversationStore.deleteConversationById(convId);
       } catch (error) {
         lazy.console.error(
           "Deleted an AI Tab page but could not delete its conversation",
