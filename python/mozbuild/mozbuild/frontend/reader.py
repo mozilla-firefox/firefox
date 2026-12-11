@@ -1468,10 +1468,16 @@ class BuildReader:
         Traversal is performed depth first (for no particular reason).
         """
         self._execution_stack.append(path)
+        yield from self._reader_errors(
+            self._read_mozbuild(path, config, descend=descend, metadata=metadata)
+        )
+
+    def _reader_errors(self, items):
+        """Yields the given items, turning the errors raised while reading
+        the moz.build file at the top of the execution stack into a
+        BuildReaderError."""
         try:
-            yield from self._read_mozbuild(
-                path, config, descend=descend, metadata=metadata
-            )
+            yield from items
 
         except BuildReaderError as bre:
             raise bre
@@ -1503,20 +1509,7 @@ class BuildReader:
 
     def _read_mozbuild(self, path, config, descend, metadata):
         path = mozpath.normpath(path)
-        log(
-            self._log,
-            logging.DEBUG,
-            "read_mozbuild",
-            {"path": path},
-            f"Reading file: {path}",
-        )
-
-        time_start = time.monotonic()
-
-        topobjdir = config.topobjdir
-
         relpath = mozpath.relpath(path, config.topsrcdir)
-        reldir = mozpath.dirname(relpath)
 
         # NOTE: descend case is handled in the loop below.
         if not descend:
@@ -1531,6 +1524,91 @@ class BuildReader:
                 return
 
             self._read_files[relpath] = (relpath, "")
+
+        context, sandbox = self._exec_mozbuild(path, config, metadata)
+
+        # Yield main context before doing any processing. This gives immediate
+        # consumers an opportunity to change state before our remaining
+        # processing is performed.
+        yield context
+
+        # We need the list of directories pre-gyp processing for later.
+        dirs = list(context.get("DIRS", []))
+
+        if not self._defer_gyp:
+            self._add_gyp_processors(context)
+
+        yield from sandbox.subcontexts
+
+        # Traverse into referenced files.
+        recurse_info = self._child_metadata(context, sandbox, dirs)
+        yield from self._read_children(
+            context, relpath, list(recurse_info.items()), descend
+        )
+
+        self._execution_stack.pop()
+
+    def _read_children(self, context, relpath, children, descend=True):
+        """Reads the moz.build files of the given (directory, metadata) of the
+        DIRS of a context, and below them."""
+        for path, child_metadata in children:
+            child_path = path.join("moz.build").full_path
+
+            # Ensure we don't break out of the topsrcdir. We don't do realpath
+            # because it isn't necessary. If there are symlinks in the srcdir,
+            # that's not our problem. We're not a hosted application: we don't
+            # need to worry about security too much.
+            if not is_read_allowed(child_path, context.config):
+                raise SandboxValidationError(
+                    "Attempting to process file outside of allowed paths: %s"
+                    % child_path,
+                    context,
+                )
+
+            if not descend:
+                continue
+
+            child_relpath = mozpath.relpath(child_path, self.config.topsrcdir)
+
+            if child_relpath in self._read_files:
+                (prev_parent, prev_path) = self._read_files[child_relpath]
+                raise Exception(
+                    f"File already read. A directory should not be added to DIRS twice: {child_relpath} is referred from {prev_parent} as '{prev_path}', and {relpath} as '{path}'"
+                )
+            # A SourcePath refers to its context, which pickling _read_files
+            # would then include.
+            self._read_files[child_relpath] = (relpath, str(path))
+
+            if self._defer_depth and len(self._execution_stack) >= self._defer_depth:
+                self._deferred_reads.append((
+                    child_path,
+                    context.config,
+                    child_metadata,
+                    list(self._execution_stack),
+                ))
+                yield len(self._deferred_reads) - 1
+                continue
+
+            yield from self.read_mozbuild(
+                child_path, context.config, metadata=child_metadata
+            )
+
+    def _exec_mozbuild(self, path, config, metadata):
+        """Executes a moz.build file, and returns its context and sandbox."""
+        log(
+            self._log,
+            logging.DEBUG,
+            "read_mozbuild",
+            {"path": path},
+            f"Reading file: {path}",
+        )
+
+        time_start = time.monotonic()
+
+        topobjdir = config.topobjdir
+
+        relpath = mozpath.relpath(path, config.topsrcdir)
+        reldir = mozpath.dirname(relpath)
 
         if mozpath.dirname(relpath) == "js/src" and not config.substs.get(
             "JS_STANDALONE"
@@ -1571,22 +1649,10 @@ class BuildReader:
             "moz.build", time_start, time_end, {"type": "Text", "text": relpath}
         )
         self._file_count += len(context.all_paths)
+        return context, sandbox
 
-        # Yield main context before doing any processing. This gives immediate
-        # consumers an opportunity to change state before our remaining
-        # processing is performed.
-        yield context
-
-        # We need the list of directories pre-gyp processing for later.
-        dirs = list(context.get("DIRS", []))
-
-        if not self._defer_gyp:
-            self._add_gyp_processors(context)
-
-        yield from sandbox.subcontexts
-
-        # Traverse into referenced files.
-
+    def _child_metadata(self, context, sandbox, dirs):
+        """Returns the metadata to read each of the given directories with."""
         # It's very tempting to use a set here. Unfortunately, the recursive
         # make backend needs order preserved. Once we autogenerate all backend
         # files, we should be able to convert this to a set.
@@ -1605,48 +1671,7 @@ class BuildReader:
                     sandbox.recompute_exports()
 
                 recurse_info[d][key] = dict(sandbox.metadata[key])
-
-        for path, child_metadata in recurse_info.items():
-            child_path = path.join("moz.build").full_path
-
-            # Ensure we don't break out of the topsrcdir. We don't do realpath
-            # because it isn't necessary. If there are symlinks in the srcdir,
-            # that's not our problem. We're not a hosted application: we don't
-            # need to worry about security too much.
-            if not is_read_allowed(child_path, context.config):
-                raise SandboxValidationError(
-                    "Attempting to process file outside of allowed paths: %s"
-                    % child_path,
-                    context,
-                )
-
-            if not descend:
-                continue
-
-            child_relpath = mozpath.relpath(child_path, self.config.topsrcdir)
-
-            if child_relpath in self._read_files:
-                (prev_parent, prev_path) = self._read_files[child_relpath]
-                raise Exception(
-                    f"File already read. A directory should not be added to DIRS twice: {child_relpath} is referred from {prev_parent} as '{prev_path}', and {relpath} as '{path}'"
-                )
-            self._read_files[child_relpath] = (relpath, path)
-
-            if self._defer_depth and len(self._execution_stack) >= self._defer_depth:
-                self._deferred_reads.append((
-                    child_path,
-                    context.config,
-                    child_metadata,
-                    list(self._execution_stack),
-                ))
-                yield len(self._deferred_reads) - 1
-                continue
-
-            yield from self.read_mozbuild(
-                child_path, context.config, metadata=child_metadata
-            )
-
-        self._execution_stack.pop()
+        return recurse_info
 
     def _add_gyp_processors(self, context):
         curdir = mozpath.dirname(context.main_path)
