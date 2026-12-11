@@ -138,6 +138,7 @@
 #include "mozilla/TextUtils.h"
 #include "mozilla/Tokenizer.h"
 #include "mozilla/UniquePtr.h"
+#include "mozilla/Utf16.h"
 #include "mozilla/ViewportUtils.h"
 #include "mozilla/dom/AncestorIterator.h"
 #include "mozilla/dom/AutoEntryScript.h"
@@ -208,6 +209,7 @@
 #include "mozilla/dom/NodeOwnedObjectList.h"
 #include "mozilla/dom/PBrowser.h"
 #include "mozilla/dom/PContentChild.h"
+#include "mozilla/dom/ProcessingInstruction.h"
 #include "mozilla/dom/PrototypeList.h"
 #include "mozilla/dom/Range.h"
 #include "mozilla/dom/ReferrerPolicyBinding.h"
@@ -2133,16 +2135,79 @@ bool nsContentUtils::GetPseudoAttributeValue(const nsString& aSource,
   return false;
 }
 
-bool nsContentUtils::GetProcessingInstructionAttribute(const nsString& aSource,
-                                                       nsAtom* aName,
-                                                       nsAString& aValue) {
-  aValue.Truncate();
+// XML 1.0 5th edition NameStartChar (https://www.w3.org/TR/xml/#NT-Name).
+static bool IsXMLNameStartChar(char32_t aChar) {
+  return aChar == ':' || aChar == '_' || (aChar >= 'A' && aChar <= 'Z') ||
+         (aChar >= 'a' && aChar <= 'z') || (aChar >= 0xC0 && aChar <= 0xD6) ||
+         (aChar >= 0xD8 && aChar <= 0xF6) ||
+         (aChar >= 0xF8 && aChar <= 0x2FF) ||
+         (aChar >= 0x370 && aChar <= 0x37D) ||
+         (aChar >= 0x37F && aChar <= 0x1FFF) ||
+         (aChar >= 0x200C && aChar <= 0x200D) ||
+         (aChar >= 0x2070 && aChar <= 0x218F) ||
+         (aChar >= 0x2C00 && aChar <= 0x2FEF) ||
+         (aChar >= 0x3001 && aChar <= 0xD7FF) ||
+         (aChar >= 0xF900 && aChar <= 0xFDCF) ||
+         (aChar >= 0xFDF0 && aChar <= 0xFFFD) ||
+         (aChar >= 0x10000 && aChar <= 0xEFFFF);
+}
+
+static bool IsXMLNameChar(char32_t aChar) {
+  return IsXMLNameStartChar(aChar) || aChar == '-' || aChar == '.' ||
+         (aChar >= '0' && aChar <= '9') || aChar == 0xB7 ||
+         (aChar >= 0x300 && aChar <= 0x36F) ||
+         (aChar >= 0x203F && aChar <= 0x2040);
+}
+
+// Calls aFunc(codePoint, isFirst) for each code point; returns false on a
+// lone surrogate or when aFunc does.
+template <typename Func>
+static bool ForEachCodePoint(const nsAString& aString, Func&& aFunc) {
+  const char16_t* pos = aString.BeginReading();
+  const char16_t* end = aString.EndReading();
+  bool first = true;
+  while (pos != end) {
+    char32_t c = *pos++;
+    if (mozilla::IsHighSurrogate(c)) {
+      if (pos == end || !mozilla::IsLowSurrogate(*pos)) {
+        return false;
+      }
+      c = mozilla::SurrogateToUCS4(char16_t(c), *pos++);
+    } else if (mozilla::IsLowSurrogate(c)) {
+      return false;
+    }
+    if (!aFunc(c, first)) {
+      return false;
+    }
+    first = false;
+  }
+  return true;
+}
+
+bool nsContentUtils::IsValidXMLName(const nsAString& aName) {
+  return !aName.IsEmpty() &&
+         ForEachCodePoint(aName, [](char32_t aChar, bool aFirst) {
+           return aFirst ? IsXMLNameStartChar(aChar) : IsXMLNameChar(aChar);
+         });
+}
+
+bool nsContentUtils::IsValidXMLCharData(const nsAString& aData) {
+  return ForEachCodePoint(aData, [](char32_t aChar, bool) {
+    return aChar == 0x9 || aChar == 0xA || aChar == 0xD ||
+           (aChar >= 0x20 && aChar <= 0xD7FF) ||
+           (aChar >= 0xE000 && aChar <= 0xFFFD) ||
+           (aChar >= 0x10000 && aChar <= 0x10FFFF);
+  });
+}
+
+bool nsContentUtils::ParseProcessingInstructionAttributes(
+    const nsString& aSource,
+    nsTArray<mozilla::dom::ProcessingInstructionAttribute>& aAttributes) {
+  MOZ_ASSERT(aAttributes.IsEmpty());
+  auto clearOnError = MakeScopeExit([&] { aAttributes.Clear(); });
 
   const char16_t* pos = aSource.get();
   const char16_t* end = pos + aSource.Length();
-  AutoTArray<nsDependentSubstring, 4> seenNames;
-  nsAutoString matchedValue;
-  bool found = false;
 
   while (pos != end && nsCRT::IsAsciiSpace(*pos)) {
     ++pos;
@@ -2156,15 +2221,15 @@ bool nsContentUtils::GetProcessingInstructionAttribute(const nsString& aSource,
       return false;
     }
     const nsDependentSubstring attrName(nameStart, pos);
-    if (NS_FAILED(CheckQName(attrName, false))) {
+    if (!IsValidXMLName(attrName)) {
       return false;
     }
-    for (const nsDependentSubstring& seen : seenNames) {
-      if (seen.Equals(attrName)) {
+    RefPtr<nsAtom> nameAtom = NS_Atomize(attrName);
+    for (const auto& attr : aAttributes) {
+      if (attr.mName == nameAtom) {
         return false;
       }
     }
-    seenNames.AppendElement(attrName);
 
     while (pos != end && nsCRT::IsAsciiSpace(*pos)) {
       ++pos;
@@ -2219,6 +2284,13 @@ bool nsContentUtils::GetProcessingInstructionAttribute(const nsString& aSource,
     value.Append(chunkStart, pos - chunkStart);
     ++pos;  // Past the closing quote.
 
+    // PseudoAttValue is built from Char, so e.g. U+0000 or a lone
+    // surrogate in a value is an error. Translated references were already
+    // validated by MOZ_XMLTranslateEntity.
+    if (!IsValidXMLCharData(value)) {
+      return false;
+    }
+
     // Pseudo-attributes must be separated by whitespace; trailing
     // whitespace is allowed.
     if (pos != end) {
@@ -2230,16 +2302,11 @@ bool nsContentUtils::GetProcessingInstructionAttribute(const nsString& aSource,
       }
     }
 
-    if (aName->Equals(attrName)) {
-      found = true;
-      matchedValue = value;
-    }
+    aAttributes.AppendElement(mozilla::dom::ProcessingInstructionAttribute{
+        std::move(nameAtom), std::move(value)});
   }
 
-  if (!found) {
-    return false;
-  }
-  aValue = matchedValue;
+  clearOnError.release();
   return true;
 }
 

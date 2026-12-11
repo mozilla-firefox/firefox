@@ -5,6 +5,8 @@
 #ifndef mozilla_dom_ProcessingInstruction_h
 #define mozilla_dom_ProcessingInstruction_h
 
+#include "mozilla/UniquePtr.h"
+#include "mozilla/dom/BindingDeclarations.h"
 #include "mozilla/dom/CharacterData.h"
 #include "nsAString.h"
 
@@ -17,6 +19,13 @@ namespace mozilla {
 class StyleSheet;
 
 namespace dom {
+
+// An entry of a ProcessingInstruction's attribute map
+// (https://dom.spec.whatwg.org/#concept-pi-attribute-map).
+struct ProcessingInstructionAttribute {
+  RefPtr<nsAtom> mName;
+  nsString mValue;
+};
 
 class ProcessingInstruction : public CharacterData {
  public:
@@ -53,11 +62,24 @@ class ProcessingInstruction : public CharacterData {
 
   // WebIDL API
   void GetTarget(nsAString& aTarget) { aTarget = NodeName(); }
+  bool HasAttributes();
+  void GetAttributeNames(nsTArray<nsString>& aNames);
+  void GetAttribute(const nsAString& aName, nsAString& aValue);
+  void SetAttribute(const nsAString& aName, const nsAString& aValue,
+                    ErrorResult& aRv);
+  void RemoveAttribute(const nsAString& aName);
+  bool ToggleAttribute(const nsAString& aName, const Optional<bool>& aForce,
+                       ErrorResult& aRv);
+  bool HasAttribute(const nsAString& aName);
   // This is the WebIDL API for LinkStyle, even though only
   // XMLStylesheetProcessingInstruction actually implements LinkStyle.
   StyleSheet* GetSheetForBindings() const;
 
   NS_IMPL_FROMNODE_HELPER(ProcessingInstruction, IsProcessingInstruction())
+
+  // https://dom.spec.whatwg.org/#update-attributes-from-data, done lazily:
+  // the attribute map is re-parsed from data on next access.
+  void UpdateAttributesFromData() { mAttributes = nullptr; }
 
  protected:
   virtual ~ProcessingInstruction();
@@ -79,13 +101,24 @@ class ProcessingInstruction : public CharacterData {
       uint32_t aLength, bool aNotify,
       MutationEffectOnScript aMutationEffectOnScript =
           MutationEffectOnScript::DropTrustWorthiness,
-      CharacterDataChangeInfo::Details* aDetails = nullptr) override;
+      CharacterDataChangeInfo::Details* aDetails = nullptr,
+      bool aPiAttributesAlreadyUpdated = false) override;
 
   JSObject* WrapNode(JSContext*, JS::Handle<JSObject*> aGivenProto) override;
 
  private:
+  // The attribute map, parsed from data on first use; null until then.
+  // Dropped by UpdateAttributesFromData whenever data changes.
+  nsTArray<ProcessingInstructionAttribute>& Attributes();
+  const ProcessingInstructionAttribute* FindAttribute(nsAtom* aName);
+
+  // https://dom.spec.whatwg.org/#update-data-from-attributes
+  void UpdateDataFromAttributes();
+
   void UpdatePatchMarkerRegistration();
   void UnregisterPatchMarker();
+
+  UniquePtr<nsTArray<ProcessingInstructionAttribute>> mAttributes;
 
   // Non-null while this PI is indexed as a patch marker, under the key
   // mPatchMarkerName, in the map owned by this subtree root.

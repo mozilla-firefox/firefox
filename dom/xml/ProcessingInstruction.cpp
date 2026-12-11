@@ -11,6 +11,7 @@
 #include "mozilla/dom/ProcessingInstructionBinding.h"
 #include "mozilla/dom/XMLStylesheetProcessingInstruction.h"
 #include "nsContentUtils.h"
+#include "nsDOMString.h"
 #include "nsGkAtoms.h"
 #include "nsHashKeys.h"
 #include "nsTHashMap.h"
@@ -105,11 +106,8 @@ void ProcessingInstruction::UpdatePatchMarkerRegistration() {
   if (target != nsGkAtoms::start && target != nsGkAtoms::marker) {
     return;
   }
-  nsAutoString data;
-  GetData(data);
-  nsAutoString name;
-  if (!nsContentUtils::GetProcessingInstructionAttribute(data, nsGkAtoms::name,
-                                                         name)) {
+  const ProcessingInstructionAttribute* name = FindAttribute(nsGkAtoms::name);
+  if (!name) {
     return;
   }
   nsINode* root = SubtreeRoot();
@@ -119,7 +117,7 @@ void ProcessingInstruction::UpdatePatchMarkerRegistration() {
     root->SetProperty(nsGkAtoms::patchMarkerMap, map, DeletePatchMarkerMap,
                       /* aTransfer = */ true);
   }
-  RefPtr<nsAtom> nameAtom = NS_Atomize(name);
+  RefPtr<nsAtom> nameAtom = NS_Atomize(name->mValue);
   map->LookupOrInsert(nameAtom).AppendElement(this);
   mPatchMarkerRoot = root;
   mPatchMarkerName = std::move(nameAtom);
@@ -188,14 +186,148 @@ nsresult ProcessingInstruction::SetTextInternal(
     uint32_t aOffset, uint32_t aCount, const char16_t* aBuffer,
     uint32_t aLength, bool aNotify,
     MutationEffectOnScript aMutationEffectOnScript,
-    CharacterDataChangeInfo::Details* aDetails) {
-  nsresult rv =
-      CharacterData::SetTextInternal(aOffset, aCount, aBuffer, aLength, aNotify,
-                                     aMutationEffectOnScript, aDetails);
-  if (NS_SUCCEEDED(rv)) {
-    UpdatePatchMarkerRegistration();
+    CharacterDataChangeInfo::Details* aDetails,
+    bool aPiAttributesAlreadyUpdated) {
+  nsresult rv = CharacterData::SetTextInternal(
+      aOffset, aCount, aBuffer, aLength, aNotify, aMutationEffectOnScript,
+      aDetails, aPiAttributesAlreadyUpdated);
+  if (NS_FAILED(rv)) {
+    // The buffer may have been partially mutated, or the caller may have
+    // mutated the map for a data change that didn't happen; re-parse.
+    UpdateAttributesFromData();
   }
+  UpdatePatchMarkerRegistration();
   return rv;
+}
+
+nsTArray<ProcessingInstructionAttribute>& ProcessingInstruction::Attributes() {
+  if (!mAttributes) {
+    mAttributes = std::make_unique<nsTArray<ProcessingInstructionAttribute>>();
+    nsAutoString data;
+    GetData(data);
+    nsContentUtils::ParseProcessingInstructionAttributes(data, *mAttributes);
+  }
+  return *mAttributes;
+}
+
+const ProcessingInstructionAttribute* ProcessingInstruction::FindAttribute(
+    nsAtom* aName) {
+  for (const auto& attr : Attributes()) {
+    if (attr.mName == aName) {
+      return &attr;
+    }
+  }
+  return nullptr;
+}
+
+// https://dom.spec.whatwg.org/#update-data-from-attributes
+void ProcessingInstruction::UpdateDataFromAttributes() {
+  nsAutoString data;
+  for (const auto& attr : Attributes()) {
+    if (!data.IsEmpty()) {
+      data.Append(' ');
+    }
+    data.Append(nsDependentAtomString(attr.mName));
+    data.AppendLiteral(u"=\"");
+    nsAutoString value(attr.mValue);
+    value.ReplaceSubstring(u"&", u"&amp;");
+    value.ReplaceSubstring(u"<", u"&lt;");
+    value.ReplaceSubstring(u">", u"&gt;");
+    value.ReplaceSubstring(u"\"", u"&quot;");
+    data.Append(value);
+    data.Append('"');
+  }
+  SetTextInternal(0, mBuffer.GetLength(), data.BeginReading(), data.Length(),
+                  true, MutationEffectOnScript::DropTrustWorthiness, nullptr,
+                  /* aPiAttributesAlreadyUpdated = */ true);
+}
+
+bool ProcessingInstruction::HasAttributes() { return !Attributes().IsEmpty(); }
+
+void ProcessingInstruction::GetAttributeNames(nsTArray<nsString>& aNames) {
+  for (const auto& attr : Attributes()) {
+    attr.mName->ToString(*aNames.AppendElement());
+  }
+}
+
+void ProcessingInstruction::GetAttribute(const nsAString& aName,
+                                         nsAString& aValue) {
+  RefPtr<nsAtom> name = NS_Atomize(aName);
+  if (const auto* attr = FindAttribute(name)) {
+    aValue = attr->mValue;
+    return;
+  }
+  SetDOMStringToNull(aValue);
+}
+
+void ProcessingInstruction::SetAttribute(const nsAString& aName,
+                                         const nsAString& aValue,
+                                         ErrorResult& aRv) {
+  if (!nsContentUtils::IsValidXMLName(aName)) {
+    aRv.ThrowInvalidCharacterError("Invalid attribute name");
+    return;
+  }
+  if (!nsContentUtils::IsValidXMLCharData(aValue)) {
+    aRv.ThrowInvalidCharacterError("Invalid attribute value");
+    return;
+  }
+  RefPtr<nsAtom> name = NS_Atomize(aName);
+  nsTArray<ProcessingInstructionAttribute>& attributes = Attributes();
+  for (auto& attr : attributes) {
+    if (attr.mName == name) {
+      attr.mValue = aValue;
+      UpdateDataFromAttributes();
+      return;
+    }
+  }
+  attributes.AppendElement(
+      ProcessingInstructionAttribute{std::move(name), nsString(aValue)});
+  UpdateDataFromAttributes();
+}
+
+void ProcessingInstruction::RemoveAttribute(const nsAString& aName) {
+  RefPtr<nsAtom> name = NS_Atomize(aName);
+  nsTArray<ProcessingInstructionAttribute>& attributes = Attributes();
+  for (size_t i = 0; i < attributes.Length(); ++i) {
+    if (attributes[i].mName == name) {
+      attributes.RemoveElementAt(i);
+      UpdateDataFromAttributes();
+      return;
+    }
+  }
+}
+
+bool ProcessingInstruction::ToggleAttribute(const nsAString& aName,
+                                            const Optional<bool>& aForce,
+                                            ErrorResult& aRv) {
+  if (!nsContentUtils::IsValidXMLName(aName)) {
+    aRv.ThrowInvalidCharacterError("Invalid attribute name");
+    return false;
+  }
+  RefPtr<nsAtom> name = NS_Atomize(aName);
+  nsTArray<ProcessingInstructionAttribute>& attributes = Attributes();
+  for (size_t i = 0; i < attributes.Length(); ++i) {
+    if (attributes[i].mName == name) {
+      if (!aForce.WasPassed() || !aForce.Value()) {
+        attributes.RemoveElementAt(i);
+        UpdateDataFromAttributes();
+        return false;
+      }
+      return true;
+    }
+  }
+  if (!aForce.WasPassed() || aForce.Value()) {
+    attributes.AppendElement(
+        ProcessingInstructionAttribute{std::move(name), nsString()});
+    UpdateDataFromAttributes();
+    return true;
+  }
+  return false;
+}
+
+bool ProcessingInstruction::HasAttribute(const nsAString& aName) {
+  RefPtr<nsAtom> name = NS_Atomize(aName);
+  return !!FindAttribute(name);
 }
 
 StyleSheet* ProcessingInstruction::GetSheetForBindings() const {

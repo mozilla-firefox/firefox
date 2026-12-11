@@ -14,6 +14,21 @@
 [Exposed=Window]
 interface ProcessingInstruction : CharacterData {
   readonly attribute DOMString target;
+
+  [Pref="dom.processing-instruction-attributes.enabled"]
+  boolean hasAttributes();
+  [Pref="dom.processing-instruction-attributes.enabled"]
+  sequence<DOMString> getAttributeNames();
+  [Pref="dom.processing-instruction-attributes.enabled"]
+  DOMString? getAttribute(DOMString name);
+  [Pref="dom.processing-instruction-attributes.enabled", Throws]
+  undefined setAttribute(DOMString name, DOMString value);
+  [Pref="dom.processing-instruction-attributes.enabled"]
+  undefined removeAttribute(DOMString name);
+  [Pref="dom.processing-instruction-attributes.enabled", Throws]
+  boolean toggleAttribute(DOMString name, optional boolean force);
+  [Pref="dom.processing-instruction-attributes.enabled"]
+  boolean hasAttribute(DOMString name);
 };
 
 // https://drafts.csswg.org/cssom/#requirements-on-user-agents-implementing-the-xml-stylesheet-processing-instruction

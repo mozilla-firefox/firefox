@@ -196,6 +196,7 @@ struct LifecycleCallbackArgs;
 class MessageBroadcaster;
 class NodeInfo;
 class OwningFileOrUSVStringOrFormData;
+struct ProcessingInstructionAttribute;
 class Selection;
 struct SetHTMLOptions;
 struct SetHTMLUnsafeOptions;
@@ -3020,19 +3021,34 @@ class nsContentUtils {
                                       nsAString& aValue);
 
   /**
-   * Implements "get a processing instruction attribute"
-   * (https://dom.spec.whatwg.org/#get-a-processing-instruction-attribute) on
-   * aSource, a ProcessingInstruction's data. Unlike GetPseudoAttributeValue,
-   * the whole string must match the PseudoAtts production of
+   * Implements the "rules for parsing pseudo-attributes" as used by
+   * ProcessingInstruction's attribute map
+   * (https://dom.spec.whatwg.org/#concept-pi-attribute-map) on aSource, a
+   * ProcessingInstruction's data. Unlike GetPseudoAttributeValue, the whole
+   * string must match the PseudoAtts production of
    * https://www.w3.org/TR/xml-stylesheet/#dt-parsing and no pseudo-attribute
    * name may occur more than once; any violation is an error, in which case
    * there are no pseudo-attributes at all.
    *
-   * @return true if parsing succeeded and the attribute is present.
+   * @return true if parsing succeeded; on error aAttributes is left empty.
    */
-  static bool GetProcessingInstructionAttribute(const nsString& aSource,
-                                                nsAtom* aName,
-                                                nsAString& aValue);
+  static bool ParseProcessingInstructionAttributes(
+      const nsString& aSource,
+      nsTArray<mozilla::dom::ProcessingInstructionAttribute>& aAttributes);
+
+  /**
+   * Returns true if aName matches the Name production of XML 1.0 5th
+   * edition (https://www.w3.org/TR/xml/#NT-Name). Lone surrogates don't
+   * match.
+   */
+  static bool IsValidXMLName(const nsAString& aName);
+
+  /**
+   * Returns true if every code point of aData matches the Char production
+   * of XML 1.0 (https://www.w3.org/TR/xml/#NT-Char). Lone surrogates don't
+   * match.
+   */
+  static bool IsValidXMLCharData(const nsAString& aData);
 
   /**
    * Returns true if the language name is a version of JavaScript and

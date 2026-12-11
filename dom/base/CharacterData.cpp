@@ -17,6 +17,7 @@
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/Element.h"
 #include "mozilla/dom/MutationObservers.h"
+#include "mozilla/dom/ProcessingInstruction.h"
 #include "mozilla/dom/ShadowRoot.h"
 #include "mozilla/dom/UnbindContext.h"
 #include "nsBidiUtils.h"
@@ -212,7 +213,8 @@ nsresult CharacterData::SetTextInternal(
     uint32_t aOffset, uint32_t aCount, const char16_t* aBuffer,
     uint32_t aLength, bool aNotify,
     MutationEffectOnScript aMutationEffectOnScript,
-    CharacterDataChangeInfo::Details* aDetails) {
+    CharacterDataChangeInfo::Details* aDetails,
+    bool aPiAttributesAlreadyUpdated) {
   MOZ_ASSERT(aBuffer || !aLength, "Null buffer passed to SetTextInternal!");
 
   // sanitize arguments
@@ -309,6 +311,15 @@ nsresult CharacterData::SetTextInternal(
     // above.
     MOZ_ASSERT(IsText());
     TextNodeChangedDirection(AsText(), oldDir, aNotify);
+  }
+
+  // https://dom.spec.whatwg.org/#concept-cd-replace step 12:
+  // "If node is a ProcessingInstruction node and piAttributesAlreadyUpdated
+  // is false, then update attributes from data given node." Done lazily:
+  // the map is re-parsed from the new data on next access. This must happen
+  // before observers are notified, so that they see a consistent node.
+  if (!aPiAttributesAlreadyUpdated && IsProcessingInstruction()) {
+    static_cast<ProcessingInstruction*>(this)->UpdateAttributesFromData();
   }
 
   // Notify observers
