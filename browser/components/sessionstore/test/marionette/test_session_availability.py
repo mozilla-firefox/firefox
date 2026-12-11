@@ -88,6 +88,19 @@ class TestSessionAvailableAndWanted(SessionAvailabilityTestCase):
             int(telemetry["tabs"]), 2, "The tabs in the saved window are counted."
         )
         self.assertIn("closed_windows", telemetry, "Closed windows are counted too.")
+        self.assertEqual(
+            telemetry["previous_shutdown"],
+            "clean",
+            "A real quit completes the final session write.",
+        )
+        self.assertFalse(
+            as_bool(telemetry["new_profile"]),
+            "The harness marks the profile as having run before.",
+        )
+        self.assertFalse(
+            as_bool(telemetry["clears_history_on_shutdown"]),
+            "History is not cleared on shutdown.",
+        )
 
 
 class TestNoSessionFile(SessionAvailabilityTestCase):
@@ -115,6 +128,15 @@ class TestNoSessionFile(SessionAvailabilityTestCase):
             self.assertNotIn(
                 key, telemetry, f"{key} is unset when no session was loaded."
             )
+        self.assertEqual(
+            telemetry["previous_shutdown"],
+            "clean",
+            "The checkpoints still show a clean shutdown with the session files gone.",
+        )
+        self.assertFalse(
+            as_bool(telemetry["clears_history_on_shutdown"]),
+            "The files were not expected to be cleared on shutdown.",
+        )
 
 
 class TestOneOffResume(SessionAvailabilityTestCase):
