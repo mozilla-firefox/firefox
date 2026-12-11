@@ -8,6 +8,7 @@
 // The BufferRedzones zeal mode makes the buffer allocator add a poisoned
 // redzone after allocations, so reading past the end of a buffer crashes.
 
+gczeal(0);
 gczeal("ConcurrentMarkingMarkerDelays");
 gczeal("BufferRedzones");
 
