@@ -3115,11 +3115,7 @@ pref("extensions.webextensions.restrictedDomains", "accounts-static.cdn.mozilla.
 pref("extensions.guards.fxa", "accounts.firefox.com");
 
 // Whether the add-on manager loads generated widgets.
-#ifdef NIGHTLY_BUILD
 pref("extensions.widgets.generated.enabled", false);
-#else
-pref("extensions.widgets.generated.enabled", false, locked);
-#endif
 
 // Extensions are prevented from accessing Quarantined Domains by default.
 pref("extensions.quarantinedDomains.enabled", true);
