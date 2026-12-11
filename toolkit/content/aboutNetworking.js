@@ -13,9 +13,6 @@ const { PrivateBrowsingUtils } = ChromeUtils.importESModule(
 const gDashboard = Cc["@mozilla.org/network/dashboard;1"].getService(
   Ci.nsIDashboard
 );
-const gDirServ = Cc["@mozilla.org/file/directory_service;1"].getService(
-  Ci.nsIDirectoryServiceProvider
-);
 const gNetLinkSvc =
   Cc["@mozilla.org/network/network-link-service;1"] &&
   Cc["@mozilla.org/network/network-link-service;1"].getService(
