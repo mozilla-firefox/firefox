@@ -1328,15 +1328,24 @@ impl NinePatchDescriptor {
             RepeatMode,  // vertical
         ),
     ) {
+        if self.width <= 0 || self.height <= 0 {
+            return;
+        }
+
         // Calculate the local texel coords of the slices.
+        // The slices come from the display list and are not trusted. Clamping
+        // them keeps every segment's uv rect inside the image. Per spec,
+        // slices larger than the image are treated as 100%.
+        let clamp = |v: f32| v.max(0.0).min(1.0);
+
         let px0 = 0.0;
-        let px1 = self.slice.left as f32 / self.width as f32;
-        let px2 = (self.width as f32 - self.slice.right as f32) / self.width as f32;
+        let px1 = clamp(self.slice.left as f32 / self.width as f32);
+        let px2 = clamp((self.width as f32 - self.slice.right as f32) / self.width as f32);
         let px3 = 1.0;
 
         let py0 = 0.0;
-        let py1 = self.slice.top as f32 / self.height as f32;
-        let py2 = (self.height as f32 - self.slice.bottom as f32) / self.height as f32;
+        let py1 = clamp(self.slice.top as f32 / self.height as f32);
+        let py2 = clamp((self.height as f32 - self.slice.bottom as f32) / self.height as f32);
         let py3 = 1.0;
 
         let tl_outer = LayoutPoint::new(rect.min.x, rect.min.y);
