@@ -328,6 +328,45 @@ class FxaAccountManagerTest {
     }
 
     @Test
+    fun `OAuth completion errors are forwarded to observers with all associated services`() = runTest {
+        val services = setOf(FxaService.IpProtection, FxaService.Sync)
+        val authType = AuthType.Signin(services)
+
+        val manager = createFxaManager(coroutineContext, emptySet())
+        val account = manager.testableStorageWrapper.account
+        val observer: AccountObserver = mock()
+        manager.register(observer)
+        whenever(account.processEvent(any())).thenReturn(FxaState.Disconnected)
+        manager.start()
+        whenever(account.processEvent(any()))
+            .thenReturn(FxaState.Authenticating("https://test-oauth.example.com/", FxaState.Connected))
+        manager.beginAuthentication(service = FxaService.Sync.identifier, entrypoint = entryPoint)
+        whenever(account.processEvent(any())).thenReturn(FxaState.Disconnected)
+
+        manager.finishAuthentication(FxaAuthData(authType, "test-code", "test-auth-state"))
+
+        verify(observer).onFlowError(AuthFlowError.FailedToCompleteAuth(services))
+    }
+
+    @Test
+    fun `OAuth pairing initiation errors forward the requested service`() = runTest {
+        val manager = createFxaManager(coroutineContext, emptySet())
+        val account = manager.testableStorageWrapper.account
+        val observer: AccountObserver = mock()
+        manager.register(observer)
+        whenever(account.processEvent(any())).thenReturn(FxaState.Disconnected)
+        manager.start()
+
+        manager.beginAuthentication(
+            service = FxaService.Relay.identifier,
+            entrypoint = entryPoint,
+            pairingUrl = "https://pairing-url.com",
+        )
+
+        verify(observer).onFlowError(AuthFlowError.FailedToBeginAuth(setOf(FxaService.Relay)))
+    }
+
+    @Test
     fun `OAuth email login finalizes device without capabilities when sync scope is missing`() = runTest {
         val fxaManager =
             createFxaManager(coroutineContext = this.coroutineContext, capabilities = testDeviceCapabilities)
@@ -516,7 +555,7 @@ class FxaAccountManagerTest {
         whenever(account.processEvent(any())).thenReturn(FxaState.Disconnected)
         fxaManager.beginAuthentication(service = FxaService.Sync.identifier, entrypoint = entryPoint)
 
-        verify(accountObserver, times(1)).onFlowError(AuthFlowError.FailedToBeginAuth)
+        verify(accountObserver, times(1)).onFlowError(AuthFlowError.FailedToBeginAuth(setOf(FxaService.Sync)))
     }
 
     @Test
@@ -546,7 +585,7 @@ class FxaAccountManagerTest {
         whenever(account.processEvent(any())).thenReturn(FxaState.Disconnected)
         fxaManager.finishAuthentication(FxaAuthData(AuthType.Signin(), "test-code", "test-auth-state"))
 
-        verify(accountObserver, times(1)).onFlowError(AuthFlowError.FailedToCompleteAuth)
+        verify(accountObserver, times(1)).onFlowError(AuthFlowError.FailedToCompleteAuth())
     }
 
     @Test

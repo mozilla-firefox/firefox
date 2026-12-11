@@ -202,12 +202,16 @@ sealed interface AuthType {
  * Different types of errors that may be encountered during authorization. Intermittent network problems are the most
  * common reason for these errors.
  */
-enum class AuthFlowError {
+sealed interface AuthFlowError {
+
+    /** The services associated with the failed auth flow, if any. */
+    val services: Set<FxaService>
+
     /** Couldn't begin authorization, i.e. failed to obtain an authorization URL. */
-    FailedToBeginAuth,
+    data class FailedToBeginAuth(override val services: Set<FxaService> = emptySet()) : AuthFlowError
 
     /** Couldn't complete authorization after user entered valid credentials/paired correctly. */
-    FailedToCompleteAuth,
+    data class FailedToCompleteAuth(override val services: Set<FxaService> = emptySet()) : AuthFlowError
 }
 
 /**

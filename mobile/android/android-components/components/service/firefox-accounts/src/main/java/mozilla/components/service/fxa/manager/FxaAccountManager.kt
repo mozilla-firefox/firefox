@@ -27,6 +27,7 @@ import mozilla.appservices.fxaclient.FxaState
 import mozilla.appservices.syncmanager.DeviceSettings
 import mozilla.components.concept.base.crash.Breadcrumb
 import mozilla.components.concept.base.crash.CrashReporting
+import mozilla.components.concept.fxa.FxaService
 import mozilla.components.concept.sync.AccountEvent
 import mozilla.components.concept.sync.AccountEventsObserver
 import mozilla.components.concept.sync.AccountObserver
@@ -561,14 +562,25 @@ open class FxaAccountManager(
                         resetAccount()
                         notifyObservers { onLoggedOut() }
                     }
-                    is Event.Account.BeginEmailFlow,
+                    is Event.Account.BeginEmailFlow -> {
+                        resetAccount()
+                        notifyObservers {
+                            val services = setOfNotNull(FxaService.fromString(via.service))
+                            onFlowError(AuthFlowError.FailedToBeginAuth(services))
+                        }
+                    }
                     is Event.Account.BeginPairingFlow -> {
                         resetAccount()
-                        notifyObservers { onFlowError(AuthFlowError.FailedToBeginAuth) }
+                        notifyObservers {
+                            val services = setOfNotNull(FxaService.fromString(via.service))
+                            onFlowError(AuthFlowError.FailedToBeginAuth(services))
+                        }
                     }
                     is Event.Progress.AuthData -> {
                         resetAccount()
-                        notifyObservers { onFlowError(AuthFlowError.FailedToCompleteAuth) }
+                        notifyObservers {
+                            onFlowError(AuthFlowError.FailedToCompleteAuth(via.authData.authType.services))
+                        }
                     }
                     else -> Unit
                 }

@@ -40,6 +40,7 @@ permalink: /changelog/
     * ⚠️ **Breaking change**: Moved `FxaService` and `FxaScope` to `concept-firefox-accounts`. Add the `org.mozilla.components:concept-firefox-accounts` dependency and import both types from `mozilla.components.concept.fxa`. [Bug 2085000](https://bugzilla.mozilla.org/show_bug.cgi?id=2085000)
 * **concept-sync**
     * ⚠️ **Breaking change**: `AuthType` is now a sealed interface with a `services: Set<FxaService>` property. `AuthType.Signin`, `AuthType.Signup`, and `AuthType.Pairing` are now data classes. These types and `AuthType.OtherExternal` accept a set of services that defaults to empty. [Bug 2085000](https://bugzilla.mozilla.org/show_bug.cgi?id=2085000)
+    * ⚠️ **Breaking change**: `AuthFlowError` is now a sealed interface. Both error types accept a `services: Set<FxaService>` that defaults to empty. [Bug 2085000](https://bugzilla.mozilla.org/show_bug.cgi?id=2085000)
 
 # 163.0
 * **compose-base**
