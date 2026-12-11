@@ -148,7 +148,6 @@ export class AIChatContent extends MozLitElement {
     followUpSuggestions: { type: Array },
     errorObj: { type: Object },
     isSearching: { type: Boolean },
-    isDecidingModel: { type: Boolean },
     tokens: { type: Object },
     seenUrls: { type: Object },
     conversationId: { type: String },
@@ -178,7 +177,6 @@ export class AIChatContent extends MozLitElement {
     this.followUpSuggestions = [];
     this.errorObj = null;
     this.isSearching = false;
-    this.isDecidingModel = false;
 
     // Initialize UI render map
     this.#uiRenderMap = {
@@ -693,7 +691,6 @@ export class AIChatContent extends MozLitElement {
     this.assistantIsLoading = !!event.detail?.isGenerating;
     if (!this.assistantIsLoading) {
       this.isSearching = false;
-      this.isDecidingModel = false;
     }
     this.requestUpdate();
   }
@@ -963,19 +960,14 @@ export class AIChatContent extends MozLitElement {
   }
 
   handleLoadingEvent(event) {
-    const {
-      isSearching = this.isSearching,
-      isDecidingModel = this.isDecidingModel,
-    } = event.detail;
+    const { isSearching = this.isSearching } = event.detail;
     this.#clearAssistantResponseAnnouncement();
     this.isSearching = !!isSearching;
-    this.isDecidingModel = !!isDecidingModel;
     this.requestUpdate();
   }
 
   handleErrorEvent(error) {
     this.isSearching = false;
-    this.isDecidingModel = false;
     this.errorObj = error;
     this.requestUpdate();
   }
@@ -1454,10 +1446,8 @@ export class AIChatContent extends MozLitElement {
         l10nId: "action-log-completed-steps",
         l10nArgs: { count: toolMsgs.length + (modelName ? 1 : 0) },
       };
-    } else if (toolMsgs.length) {
-      summary = toolMsgs.at(-1).pendingLabel;
     } else {
-      summary = { l10nId: "action-log-deciding-model" };
+      summary = toolMsgs.at(-1).pendingLabel;
     }
     return html`
       <ai-action-result
@@ -2065,14 +2055,6 @@ export class AIChatContent extends MozLitElement {
     // or the whole turn completes, so it doesn't keep shimmering through
     // response generation.
     appendPendingAssistantTurn(!this.assistantIsLoading || replyStarted);
-
-    // While the model is picked the action log stands in for the loading indicator.
-    if (
-      this.isDecidingModel &&
-      this.conversationState.findLast(Boolean)?.role === "user"
-    ) {
-      pushActionLog({ msgs: [], isComplete: false });
-    }
 
     return items;
   }
