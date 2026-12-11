@@ -759,13 +759,14 @@ impl TextureCache {
     pub fn run_compaction(&mut self, gpu_cache: &mut GpuCache) {
         // Use the same order as BudgetType::VALUES so that we can index self.bytes_allocated
         // with the same index.
+        // The alpha16 textures are not compacted because the copies are done with a draw call
+        // and R16 textures are not always renderable (for example with SWGL).
         let allocator_lists = [
             &mut self.shared_textures.color8_linear,
             &mut self.shared_textures.color8_nearest,
             &mut self.shared_textures.color8_glyphs,
             &mut self.shared_textures.alpha8_linear,
             &mut self.shared_textures.alpha8_glyphs,
-            &mut self.shared_textures.alpha16_linear,
         ];
 
         // Pick a texture type on which to try to run the compaction logic this frame.
