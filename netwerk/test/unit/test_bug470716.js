@@ -106,18 +106,30 @@ function whenDataCopied(callback) {
     );
 }
 
-// Cancel() only flags the copier, so this write is what wakes it up through its
-// AsyncWait on the source. The copier may already have closed the source in
-// reaction to the cancel or to the closed sink.
-function writeToSource() {
+// The copier may already have closed the source in reaction to the cancel or
+// to the closed sink.
+function writeToSource(
+  source = pipe1.outputStream,
+  sourceClosed = test_source_closed
+) {
   try {
-    pipe1.outputStream.write("a", 1);
+    source.write("a", 1);
   } catch (ex) {
     Assert.ok(
-      test_source_closed,
+      sourceClosed,
       `Writing to the source should only fail if the copier closed it: ${ex}`
     );
   }
+}
+
+// Cancel() only flags the copier. If it is already waiting for more data, it
+// only notices once the source is readable, so write a byte to the source.
+// The copier may still be copying when the data reaches the sink and would
+// then copy that byte too, so give it time to start waiting first.
+function wakeCopierAfterCancel() {
+  let source = pipe1.outputStream;
+  let sourceClosed = test_source_closed;
+  do_timeout(20, () => writeToSource(source, sourceClosed));
 }
 
 function do_test() {
@@ -142,7 +154,7 @@ function do_test() {
       pipe1.outputStream.flush();
       whenDataCopied(() => {
         copier.cancel(test_result);
-        writeToSource();
+        wakeCopierAfterCancel();
       });
       break;
     case 5:

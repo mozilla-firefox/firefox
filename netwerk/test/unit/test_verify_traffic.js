@@ -56,6 +56,9 @@ add_task(async function test_verify_traffic_for_http2() {
   // after the actual connection is established, leading to an extra
   // connection being established.
   Services.prefs.setIntPref("network.http.speculative-parallel-limit", 0);
+  // The server listens on both loopback addresses, so Happy Eyeballs could
+  // complete a second connection and the session counts would be off.
+  Services.prefs.setBoolPref("network.dns.disableIPv6", true);
 
   let certdb = Cc["@mozilla.org/security/x509certdb;1"].getService(
     Ci.nsIX509CertDB
@@ -68,6 +71,7 @@ add_task(async function test_verify_traffic_for_http2() {
     Services.prefs.clearUserPref(
       "network.http.http2.move_to_pending_list_after_network_change"
     );
+    Services.prefs.clearUserPref("network.dns.disableIPv6");
     await server.stop();
   });
 
