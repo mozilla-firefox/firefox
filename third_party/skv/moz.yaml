@@ -8,8 +8,8 @@ origin:
   name: skv
   description: A CRUD key-value store interface backed by rusqlite
   url: https://github.com/mozilla/mzkv
-  release: 4a921520306b1e75ad382cf29f0ba5b64247f3f4 (2026-07-07T07:50:42Z).
-  revision: 4a921520306b1e75ad382cf29f0ba5b64247f3f4
+  release: 06ff7bfce90f3c74240ebf59839c3caaeb09996e (2026-12-11T12:48:56Z).
+  revision: 06ff7bfce90f3c74240ebf59839c3caaeb09996e
   license: MPL-2.0
 
 updatebot:
