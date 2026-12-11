@@ -423,7 +423,7 @@ void ProfileBufferGlobalController::HandleChildChunkManagerUpdate(
 
   // Now that sParentChunkManagerAndPendingUpdate is released, perform the
   // actual chunk destructions. Doing this under the lock would close a
-  // lock-order-inversion cycle: DestroyChunksAtOrBefore re-enters the parent
+  // lock-order-inversion cycle: DiscardChunksAtOrBefore re-enters the parent
   // chunk manager and takes the profiler buffer lock, and
   // SendDestroyReleasedChunksAtOrBefore sends an IPC message and takes the
   // channel lock; both of those locks can be held elsewhere while a profiler
@@ -436,7 +436,7 @@ void ProfileBufferGlobalController::HandleChildChunkManagerUpdate(
   // without spinning the event loop between the release above and this loop.
   for (const ChunkToDestroy& chunk : toDestroy) {
     if (chunk.mProcessId == mParentProcessId) {
-      parentChunkManager->DestroyChunksAtOrBefore(chunk.mTimeStamp);
+      (void)parentChunkManager->DiscardChunksAtOrBefore(chunk.mTimeStamp);
     } else {
       ProfilerParentTracker::ForChild(
           chunk.mProcessId,

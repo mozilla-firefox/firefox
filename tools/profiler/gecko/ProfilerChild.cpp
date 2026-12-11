@@ -304,7 +304,7 @@ mozilla::ipc::IPCResult ProfilerChild::RecvAwaitNextChunkManagerUpdate(
 mozilla::ipc::IPCResult ProfilerChild::RecvDestroyReleasedChunksAtOrBefore(
     const TimeStamp& aTimeStamp) {
   if (mChunkManager) {
-    mChunkManager->DestroyChunksAtOrBefore(aTimeStamp);
+    (void)mChunkManager->DiscardChunksAtOrBefore(aTimeStamp);
   }
   return IPC_OK();
 }

@@ -529,7 +529,7 @@ bg=light_gray
     <panel_attributes>*ProfileBufferControlledChunkManager*
 --
 */+SetUpdateCallback(function&lt;void(update: Update&amp;&amp;)&gt;)/*
-*/+DestroyChunksAtOrBefore(timeStamp)/*</panel_attributes>
+*/+DiscardChunksAtOrBefore(timeStamp)/*</panel_attributes>
     <additional_attributes/>
   </element>
   <element>

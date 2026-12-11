@@ -190,10 +190,15 @@ class ProfileBufferControlledChunkManager {
   // that no two invocations can overlap.
   virtual void SetUpdateCallback(UpdateCallback&& aUpdateCallback) = 0;
 
-  // This is a request to destroy all chunks before the given timestamp.
-  // This timestamp should be one that was given in a previous UpdateCallback
-  // call. Obviously, only released chunks can be destroyed.
-  virtual void DestroyChunksAtOrBefore(TimeStamp aDoneTimeStamp) = 0;
+  // Discard all released chunks whose done timestamp is at or before the given
+  // timestamp. This timestamp should be one that was given in a previous
+  // UpdateCallback call.
+  // The contents of these chunks are no longer part of the profile. The manager
+  // may keep some of them for recycling; the others are returned as a linked
+  // list, in an unspecified order, only so that the caller can destroy them
+  // after it has released its own locks.
+  [[nodiscard]] virtual UniquePtr<ProfileBufferChunk> DiscardChunksAtOrBefore(
+      TimeStamp aDoneTimeStamp) = 0;
 };
 
 }  // namespace mozilla
