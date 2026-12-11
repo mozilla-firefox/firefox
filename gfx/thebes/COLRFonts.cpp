@@ -159,6 +159,7 @@ struct PaintState {
   uint16_t mCoordCount;
   nsTArray<uint32_t>* mVisited;
   nsTHashMap<uint32_t, Rect>* mBoundsCache;
+  BackendType mBoundsBackend;
   bool* mUsedCurrentColor = nullptr;
 
   const uint8_t* COLRv1BaseAddr() const {
@@ -1383,7 +1384,14 @@ struct PaintGlyph {
     MOZ_ASSERT(format == kFormat);
     Glyph g{uint16_t(glyphID), Point()};
     GlyphBuffer buffer{&g, 1};
-    RefPtr<Path> path = GetPathForGlyphs(aState, buffer);
+    // GetFastBounds() and even the outlines can differ between backends.
+    // Use the backend selected for this traversal, not the current target.
+    // Do not pass a transform hint: bounds cached by paint offset must be in
+    // glyph space, independent of the target's transform (including on Cairo).
+    RefPtr<PathBuilder> builder =
+        Factory::CreatePathBuilder(aState.mBoundsBackend);
+    aState.mScaledFont->CopyGlyphsToBuilder(buffer, builder);
+    RefPtr<Path> path = builder->Finish();
     return path->GetFastBounds();
   }
 
@@ -2570,6 +2578,9 @@ bool COLRFonts::PaintGlyphLayers(
   unsigned int length;
   const COLRHeader* colr =
       reinterpret_cast<const COLRHeader*>(hb_blob_get_data(aCOLR, &length));
+  BackendType backend = aDrawTarget->GetBackendType() == BackendType::CAIRO
+                            ? BackendType::CAIRO
+                            : BackendType::SKIA;
   PaintState state{{colr},
                    aColors->Elements(),
                    aDrawTarget,
@@ -2583,6 +2594,7 @@ bool COLRFonts::PaintGlyphLayers(
                    0,
                    nullptr,
                    nullptr,
+                   backend,
                    aUsedCurrentColor};
   return glyphRecord->Paint(state, alpha, aPoint);
 }
@@ -2623,6 +2635,9 @@ bool COLRFonts::PaintGlyphGraph(
 
   AutoTArray<uint32_t, 32> visitedOffsets;
   nsTHashMap<uint32_t, Rect> boundsCache;
+  BackendType backend = aDrawTarget->GetBackendType() == BackendType::CAIRO
+                            ? BackendType::CAIRO
+                            : BackendType::SKIA;
   PaintState state{{nullptr},
                    aColors->Elements(),
                    aDrawTarget,
@@ -2636,6 +2651,7 @@ bool COLRFonts::PaintGlyphGraph(
                    uint16_t(coordCount),
                    &visitedOffsets,
                    &boundsCache,
+                   backend,
                    aUsedCurrentColor};
   state.mHeader.v1 =
       reinterpret_cast<const COLRv1Header*>(hb_blob_get_data(aCOLR, nullptr));
@@ -2650,14 +2666,25 @@ Rect COLRFonts::GetColorGlyphBounds(hb_blob_t* aCOLR, hb_font_t* aFont,
                                     uint32_t aGlyphId, DrawTarget* aDrawTarget,
                                     ScaledFont* aScaledFont,
                                     float aFontUnitsToPixels) {
+  return GetColorGlyphBounds(aCOLR, aFont, aGlyphId,
+                             aDrawTarget->GetBackendType(), aScaledFont,
+                             aFontUnitsToPixels);
+}
+
+Rect COLRFonts::GetColorGlyphBounds(hb_blob_t* aCOLR, hb_font_t* aFont,
+                                    uint32_t aGlyphId, BackendType aPathBackend,
+                                    ScaledFont* aScaledFont,
+                                    float aFontUnitsToPixels) {
   unsigned int coordCount;
   const int* coords = hb_font_get_var_coords_normalized(aFont, &coordCount);
 
   AutoTArray<uint32_t, 32> visitedOffsets;
   nsTHashMap<uint32_t, Rect> boundsCache;
+  BackendType backend = aPathBackend == BackendType::CAIRO ? BackendType::CAIRO
+                                                           : BackendType::SKIA;
   PaintState state{{nullptr},
                    nullptr,  // palette is not needed
-                   aDrawTarget,
+                   nullptr,  // bounds don't depend on the draw target
                    aScaledFont,
                    coords,
                    DrawOptions(),
@@ -2667,7 +2694,8 @@ Rect COLRFonts::GetColorGlyphBounds(hb_blob_t* aCOLR, hb_font_t* aFont,
                    0,  // numPaletteEntries
                    uint16_t(coordCount),
                    &visitedOffsets,
-                   &boundsCache};
+                   &boundsCache,
+                   backend};
   state.mHeader.v1 =
       reinterpret_cast<const COLRv1Header*>(hb_blob_get_data(aCOLR, nullptr));
   MOZ_ASSERT(uint16_t(state.mHeader.v1->base.version) == 1);
