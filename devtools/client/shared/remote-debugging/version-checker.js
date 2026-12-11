@@ -4,10 +4,6 @@
 
 "use strict";
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
 const COMPATIBILITY_STATUS = {
@@ -83,7 +79,7 @@ function computeMinMaxVersion(localVersion) {
 async function checkVersionCompatibility(devToolsClient) {
   const localDescription = {
     appbuildid: Services.appinfo.appBuildID,
-    platformversion: AppConstants.MOZ_APP_VERSION,
+    platformversion: Services.appinfo.platformVersion,
   };
 
   try {

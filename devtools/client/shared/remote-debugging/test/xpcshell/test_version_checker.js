@@ -141,6 +141,19 @@ const TEST_DATA = [
   },
 ];
 
+add_setup(function () {
+  // Use an application version that differs from the platform version, as in
+  // some Gecko-based applications.
+  const { updateAppInfo } = ChromeUtils.importESModule(
+    "resource://testing-common/AppInfo.sys.mjs"
+  );
+  updateAppInfo({
+    version: "1.0",
+    platformVersion: "999.0",
+    appBuildID: "20190131000000",
+  });
+});
+
 add_task(async function testVersionChecker() {
   for (const testData of TEST_DATA) {
     const localDescription = {
@@ -174,5 +187,29 @@ add_task(async function testVersionCheckWithVeryOldClient() {
     report.status,
     COMPATIBILITY_STATUS.TOO_OLD,
     "Report status too old if devtools client is not implementing expected interface"
+  );
+});
+
+add_task(async function testVersionCheckUsesLocalPlatformVersion() {
+  const client = {
+    mainRoot: {
+      getFront: async () => ({
+        getDescription: async () => ({
+          appbuildid: "20190131000000",
+          platformversion: "999.0",
+        }),
+      }),
+    },
+  };
+  const report = await checkVersionCompatibility(client);
+  equal(
+    report.localVersion,
+    Services.appinfo.platformVersion,
+    "Report uses the local platform version"
+  );
+  equal(
+    report.status,
+    COMPATIBILITY_STATUS.COMPATIBLE,
+    "Runtime with the same platform version is compatible"
   );
 });

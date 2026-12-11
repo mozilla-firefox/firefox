@@ -11,9 +11,6 @@ import sourceQueue from "../utils/source-queue";
 const {
   TRACER_LOG_METHODS,
 } = require("resource://devtools/shared/specs/tracer.js");
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 const { PrefObserver } = require("resource://devtools/client/shared/prefs.js");
 const DEVTOOLS_STYLESHEETS_IN_DEBUGGER =
   "devtools.debugger.features.stylesheets-in-debugger";
@@ -116,7 +113,7 @@ export async function onConnect(_commands, _resourceCommand, _actions, store) {
   commands.tracerCommand.on("toggle", onTracingToggled);
 
   if (!commands.client.isLocalClient) {
-    const localPlatformVersion = AppConstants.MOZ_APP_VERSION;
+    const localPlatformVersion = Services.appinfo.platformVersion;
     const remotePlatformVersion = await getRemotePlatformVersion();
     actions.setLocalAndRemoteRuntimeVersion(
       localPlatformVersion,
