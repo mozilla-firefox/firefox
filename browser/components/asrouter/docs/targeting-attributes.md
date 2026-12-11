@@ -345,7 +345,7 @@ Windows will currently accept a UserChoice change from a third-party browser.
 
 If the UserChoice Protection Driver (UCPD) is running and Firefox isn't already
 the default, this temporarily renames the `http` association key and renames it
-back. UCPD versions where one-click still works permit this rename, while those where it doesn't do not. This isn't probed on MSIX builds, where it is assumed to be `true`.
+back. UCPD versions where one-click still works permit this rename, while those where it doesn't do not.
 
 
 Always `false` on macOS and Linux. Neither goes through UserChoice, and neither
