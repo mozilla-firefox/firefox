@@ -384,6 +384,12 @@ partial interface Document {
   // Creates a new XUL element regardless of the document's default type.
   [ChromeOnly, CEReactions, NewObject, Throws]
   Element createXULElement(DOMString localName, optional (ElementCreationOptions or DOMString) options = {});
+  // Creates an element, appends it as the last child of parentNode, and returns
+  // it. The reflector is created only after the append, so it is created in the
+  // scope of parentNode (for example, the scope of native anonymous content).
+  // TODO: Bug 2104092 - Share this method with ShadowRoot.
+  [ChromeOnly, CEReactions, Throws]
+  Node createElementAndAppendChildAt(Node parentNode, DOMString localName, optional (ElementCreationOptions or DOMString) options = {});
   // Wether the document was loaded using a nsXULPrototypeDocument.
   [ChromeOnly]
   readonly attribute boolean loadedFromPrototype;

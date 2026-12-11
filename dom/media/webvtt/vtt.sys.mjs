@@ -329,8 +329,8 @@ const PARSE_CONTENT_MODE = {
   DOCUMENT_FRAGMENT: "document_fragment",
   REGION_CUE: "region_cue",
 }
-// Parse content into a document fragment.
-function parseContent(window, input, mode) {
+// Parse content into a document fragment, or into parent for the cue modes.
+function parseContent(window, input, mode, parent) {
   function nextToken() {
     // Check for end-of-string.
     if (!input) {
@@ -365,18 +365,15 @@ function parseContent(window, input, mode) {
     return s;
   }
 
-  function shouldAdd(current, element) {
-    return !NEEDS_PARENT[element.localName] ||
-            NEEDS_PARENT[element.localName] === current.localName;
+  function shouldAdd(current, localName) {
+    return !NEEDS_PARENT[localName] ||
+            NEEDS_PARENT[localName] === current.localName;
   }
 
-  // Create an element for this tag.
-  function createElement(type, annotation) {
-    let tagName = TAG_NAME[type];
-    if (!tagName) {
-      return null;
-    }
-    let element = window.document.createElement(tagName);
+  // Create an element for this tag as the last child of current.
+  function createElement(current, type, annotation) {
+    let element =
+      window.document.createElementAndAppendChildAt(current, TAG_NAME[type]);
     let name = TAG_ANNOTATION[type];
     if (name) {
       element[name] = annotation ? annotation.trim() : "";
@@ -412,11 +409,12 @@ function parseContent(window, input, mode) {
   let root;
   switch (mode) {
     case PARSE_CONTENT_MODE.PSUEDO_CUE:
-      root = window.document.createElement("span", {pseudo: "::cue"});
+      root = window.document.createElementAndAppendChildAt(parent, "span",
+                                                           {pseudo: "::cue"});
       break;
     case PARSE_CONTENT_MODE.NORMAL_CUE:
     case PARSE_CONTENT_MODE.REGION_CUE:
-      root = window.document.createElement("span");
+      root = window.document.createElementAndAppendChildAt(parent, "span");
       break;
     case PARSE_CONTENT_MODE.DOCUMENT_FRAGMENT:
       root = window.document.createDocumentFragment();
@@ -424,7 +422,7 @@ function parseContent(window, input, mode) {
   }
 
   if (!input) {
-    root.appendChild(window.document.createTextNode(""));
+    root.append("");
     return root;
   }
 
@@ -447,9 +445,12 @@ function parseContent(window, input, mode) {
       let ts = collectTimeStamp(t.substr(1, t.length - 1));
       let node;
       if (ts) {
-        // Timestamps are lead nodes as well.
-        node = window.document.createProcessingInstruction("timestamp", normalizedTimeStamp(ts));
-        current.appendChild(node);
+        // Timestamps are lead nodes as well. Only getCueAsHTML() keeps them,
+        // because the displayed cue neither renders nor reads them.
+        if (mode == PARSE_CONTENT_MODE.DOCUMENT_FRAGMENT) {
+          node = window.document.createProcessingInstruction("timestamp", normalizedTimeStamp(ts));
+          current.appendChild(node);
+        }
         continue;
       }
       let m = t.match(/^<([^.\s/0-9>]+)(\.[^\s\\>]+)?([^>\\]+)?(\\?)>?$/);
@@ -457,30 +458,28 @@ function parseContent(window, input, mode) {
       if (!m) {
         continue;
       }
-      // Try to construct an element, and ignore the tag if we couldn't.
-      node = createElement(m[1], m[3]);
-      if (!node) {
+      // Ignore the tag if we can't construct an element for it.
+      if (!TAG_NAME[m[1]]) {
         continue;
       }
       // Determine if the tag should be added based on the context of where it
       // is placed in the cuetext.
-      if (!shouldAdd(current, node)) {
+      if (!shouldAdd(current, TAG_NAME[m[1]])) {
         continue;
       }
+      node = createElement(current, m[1], m[3]);
       // Set the class list (as a list of classes, separated by space).
       if (m[2]) {
         node.className = m[2].substr(1).replace('.', ' ');
       }
-      // Append the node to the current node, and enter the scope of the new
-      // node.
+      // Enter the scope of the new node.
       tagStack.push(m[1]);
-      current.appendChild(node);
       current = node;
       continue;
     }
 
     // Text nodes are leaf nodes.
-    current.appendChild(window.document.createTextNode(unescape(t)));
+    current.append(unescape(t));
   }
 
   return root;
@@ -519,13 +518,12 @@ class StyleBoxBase {
 // Constructs the computed display state of the cue (a div). Places the div
 // into the overlay which should be a block level element (usually a div).
 class CueStyleBox extends StyleBoxBase {
-  constructor(window, cue, containerBox) {
+  constructor(window, cue, containerBox, parent) {
     super();
     this.cue = cue;
-    this.div = window.document.createElement("div");
+    this.div = window.document.createElementAndAppendChildAt(parent, "div");
     this.cueDiv = parseContent(window, cue.text, lazy.supportPseudo ?
-      PARSE_CONTENT_MODE.PSUEDO_CUE : PARSE_CONTENT_MODE.NORMAL_CUE);
-    this.div.appendChild(this.cueDiv);
+      PARSE_CONTENT_MODE.PSUEDO_CUE : PARSE_CONTENT_MODE.NORMAL_CUE, this.div);
 
     this.containerHeight = containerBox.height;
     this.containerWidth = containerBox.width;
@@ -711,7 +709,7 @@ class CueStyleBox extends StyleBoxBase {
   }
 }
 
-function RegionNodeBox(window, region, container) {
+function RegionNodeBox(window, region, container, parent) {
   StyleBox.call(this);
 
   let boxLineHeight = container.height * 0.0533 // 0.0533vh ? 5.33vh
@@ -739,16 +737,18 @@ function RegionNodeBox(window, region, container) {
     justifyContent: "flex-end",
   };
 
-  this.div = window.document.createElement("div");
+  this.div = window.document.createElementAndAppendChildAt(parent, "div");
   this.div.id = region.id; // useless?
   this.applyStyles(regionNodeStyles);
 }
 RegionNodeBox.prototype = _objCreate(StyleBox.prototype);
 RegionNodeBox.prototype.constructor = RegionNodeBox;
 
-function RegionCueStyleBox(window, cue) {
+function RegionCueStyleBox(window, cue, parent) {
   StyleBox.call(this);
-  this.cueDiv = parseContent(window, cue.text, PARSE_CONTENT_MODE.REGION_CUE);
+  this.div = window.document.createElementAndAppendChildAt(parent, "div");
+  this.cueDiv = parseContent(window, cue.text, PARSE_CONTENT_MODE.REGION_CUE,
+                             this.div);
 
   let regionCueStyles = {
     position: "relative",
@@ -777,9 +777,7 @@ function RegionCueStyleBox(window, cue) {
       break;
   }
 
-  this.div = window.document.createElement("div");
   this.applyStyles(regionCueStyles);
-  this.div.appendChild(this.cueDiv);
 }
 RegionCueStyleBox.prototype = _objCreate(StyleBox.prototype);
 RegionCueStyleBox.prototype.constructor = RegionCueStyleBox;
@@ -1199,13 +1197,12 @@ function processCuesInternal(window, cues, overlay, controls) {
   }
 
   clearAllCuesDiv(overlay);
-  let rootOfCues = window.document.createElement("div");
+  let rootOfCues = window.document.createElementAndAppendChildAt(overlay, "div");
   rootOfCues.style.position = "absolute";
   rootOfCues.style.left = "0";
   rootOfCues.style.right = "0";
   rootOfCues.style.top = "0";
   rootOfCues.style.bottom = "0";
-  overlay.appendChild(rootOfCues);
 
   if (divState == DIV_COMPUTING_STATE.REUSE_AND_CLEAR) {
     LOG(`clear display but reuse cues' display state.`);
@@ -1234,9 +1231,6 @@ function processCuesInternal(window, cues, overlay, controls) {
     for (let i = 0; i < cues.length; i++) {
       cue = cues[i];
       if (cue.region != null) {
-        // 6.1.14.1
-        styleBox = new RegionCueStyleBox(window, cue);
-
         if (!regionNodeBoxes[cue.region.id]) {
           // create regionNode
           // Adjust the container hieght to exclude the controlBar
@@ -1245,28 +1239,30 @@ function processCuesInternal(window, cues, overlay, controls) {
             adjustContainerBox.height -= controlBarBox.height;
             adjustContainerBox.bottom += controlBarBox.height;
           }
-          regionNodeBox = new RegionNodeBox(window, cue.region, adjustContainerBox);
+          regionNodeBox = new RegionNodeBox(window, cue.region, adjustContainerBox,
+                                            rootOfCues);
           regionNodeBoxes[cue.region.id] = regionNodeBox;
         }
         // 6.1.14.3
         let currentRegionBox = regionNodeBoxes[cue.region.id];
         let currentRegionNodeDiv = currentRegionBox.div;
+        const regionHasCues = currentRegionNodeDiv.childElementCount > 0;
+        // 6.1.14.1
+        styleBox = new RegionCueStyleBox(window, cue, currentRegionNodeDiv);
         // 6.1.14.3.2
         // TODO: fix me, it looks like the we need to set/change "top" attribute at the styleBox.div
         // to do the "scroll up", however, we do not implement it yet?
-        if (cue.region.scroll == "up" && currentRegionNodeDiv.childElementCount > 0) {
+        if (cue.region.scroll == "up" && regionHasCues) {
           styleBox.div.style.transitionProperty = "top";
           styleBox.div.style.transitionDuration = "0.433s";
         }
 
-        currentRegionNodeDiv.appendChild(styleBox.div);
         rootOfCues.appendChild(currentRegionNodeDiv);
         cue.displayState = styleBox.div;
         boxPositions.push(new BoxPosition(currentRegionBox));
       } else {
         // Compute the intial position and styles of the cue div.
-        styleBox = new CueStyleBox(window, cue, containerBox);
-        rootOfCues.appendChild(styleBox.div);
+        styleBox = new CueStyleBox(window, cue, containerBox, rootOfCues);
 
         // Move the cue to correct position, we might get the null box if the
         // result of algorithm doesn't want us to show the cue when we don't

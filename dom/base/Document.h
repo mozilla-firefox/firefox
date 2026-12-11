@@ -3360,6 +3360,9 @@ class Document : public nsINode,
   already_AddRefed<Element> CreateXULElement(
       const nsAString& aTagName, const ElementCreationOptionsOrString& aOptions,
       ErrorResult& aRv);
+  nsINode* CreateElementAndAppendChildAt(
+      nsINode& aParentNode, const nsAString& aTagName,
+      const ElementCreationOptionsOrString& aOptions, ErrorResult& aRv);
   already_AddRefed<DocumentFragment> CreateDocumentFragment() const;
   already_AddRefed<nsTextNode> CreateTextNode(const nsAString& aData) const;
   already_AddRefed<nsTextNode> CreateEmptyTextNode() const;
