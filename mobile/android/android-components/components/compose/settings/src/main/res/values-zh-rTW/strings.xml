@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Sample text for accessibility font size -->
+  <string name="accessibility_text_size_sample_text_1">This is sample text. It is here to show how text will appear when you increase or decrease the size with this setting.\n中文字型測試：「老闆，來一杯大杯珍奶，半糖去冰！」</string>
+  <!-- Summary for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_text_size_summary">放大或縮小網站上的文字</string>
+  <!-- Title for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_font_size_title">字型大小</string>
+  <!-- Title for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size">自動調整字型大小</string>
+  <!-- Summary for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size_summary">將依照 Android 系統文字大小設定顯示。請先停用設定才能在此調整。</string>
+  <!-- Title for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom">允許縮放所有網站內容</string>
+  <!-- Summary for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom_summary">開啟此選項後，就算在防止用手指縮放的網頁也開啟縮放功能。</string>
+</resources>

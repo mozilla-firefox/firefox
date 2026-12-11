@@ -3120,7 +3120,7 @@
   <!-- Title for Accessibility Force Enable Zoom Preference -->
   <string name="preference_accessibility_force_enable_zoom">Približovanie na všetkých stránkach</string>
   <!-- Summary for Accessibility Force Enable Zoom Preference -->
-  <string name="preference_accessibility_force_enable_zoom_summary">Povolenie priblíženia a zmenšenia prstami aj na stránkach, ktoré toto gesto blokujú.</string>
+  <string name="preference_accessibility_force_enable_zoom_summary">Zapnutím povolíte približovanie a odďaľovanie gestom dvoch prstov aj na webových stránkach, ktoré toto gesto blokujú.</string>
   <!-- Saved logins sorting strategy menu item -by name- (if selected, it will sort saved logins alphabetically) -->
   <string name="saved_logins_sort_strategy_alphabetically">názvu (A-Z)</string>
   <!-- Saved logins sorting strategy menu item -by last used- (if selected, it will sort saved logins by last used) -->

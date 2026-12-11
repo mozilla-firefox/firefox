@@ -8,7 +8,7 @@
 
 <resources>
   <!-- Sample text for accessibility font size -->
-  <string name="accessibility_text_size_sample_text_1">Este es un texto de ejemplo. Está aquí para mostrar cómo va a aparecer el texto cuando aumentes o disminuyas el tamaño con esta configuración.</string>
+  <string name="accessibility_text_size_sample_text_1">Este es un texto de ejemplo. Está aquí para mostrar cómo va a aparecer el texto cuando aumentés o disminuyás el tamaño con esta configuración.</string>
   <!-- Summary for Accessibility Text Size Scaling Preference -->
   <string name="preference_accessibility_text_size_summary">Aumentar o disminuir el tamaño del texto en los sitios web</string>
   <!-- Title for Accessibility Text Size Scaling Preference -->
@@ -16,7 +16,7 @@
   <!-- Title for the preference that makes the font size of websites follow the Android settings. -->
   <string name="preference_accessibility_auto_size">Cambio automático del tamaño de la fuente</string>
   <!-- Summary for the preference that makes the font size of websites follow the Android settings. -->
-  <string name="preference_accessibility_auto_size_summary">El tamaño de fuente va a coincidir con la configuración de Android. Desactivá aquí para administrar el tamaño de la fuente.</string>
+  <string name="preference_accessibility_auto_size_summary">El tamaño de fuente va a coincidir con la configuración de Android. Desactivá acá para administrar el tamaño de la fuente.</string>
   <!-- Title for Accessibility Force Enable Zoom Preference -->
   <string name="preference_accessibility_force_enable_zoom">Zoom en todos los sitios web</string>
   <!-- Summary for Accessibility Force Enable Zoom Preference -->

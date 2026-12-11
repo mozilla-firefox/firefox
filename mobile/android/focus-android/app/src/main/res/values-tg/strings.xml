@@ -16,6 +16,8 @@
   <string name="feedback_erase2">Таърихи тамошо пок карда шуд</string>
   <!-- "Snackbar" shown after the user has pressed the 'erase' button at the end of a custom tab browsing session -->
   <string name="feedback_erase_custom_tab">Таърихи тамошо дар варақа пок карда шуд.</string>
+  <!-- Content description for the button that opens the menu. -->
+  <string name="content_description_menu">Меню</string>
   <!-- Menu item: Share the currently visible page -->
   <string name="menu_share">Мубодила…</string>
   <!--
@@ -304,6 +306,8 @@
   <string name="search_add_error_duplicate_name">Низоми ҷустуҷӯии насбшуда аллакай ин номро истифода мебарад.</string>
   <string name="search_add_error_empty_search">Сатри ҷустуҷӯро ворид кунед</string>
   <string name="search_add_error_format">Тафтиш кунед, ки сатри ҷустуҷӯ ба шакли намунавӣ мувофиқат мекунад</string>
+  <!-- Preference category for Accessibility settings -->
+  <string name="preference_category_accessibility">Қобилияти дастрасӣ</string>
   <!--
     Content description (not visible, for screen readers etc.): Clicking on the website overlay
     while in typing mode will dismiss and go back to the browser. This text will be read when the
@@ -433,6 +437,14 @@
     indicates that the website uses a QWAC.
   -->
   <string name="qualified_text">Мувофиқи талабот ва меъёрҳои Низомномаи (ИА) 2024/1183 тахассус дорад.</string>
+  <!-- Link in the header of the tracking protection panel when the site is secure. Tapping it opens a page showing the website's certificate details. -->
+  <string name="connection_details_secure_connection_link">Пайвасти боэътимод</string>
+  <!-- Title of the section that contains the website's certificate information (issued to, verified by, etc.) as verified by the browser (thus guaranteeing the HTTPS connection is secure) -->
+  <string name="certificate_details_secure_connection_title">Пайвасти боэътимод</string>
+  <!-- Label for the organization, locality and country the website's certificate was issued to -->
+  <string name="certificate_details_issued_to_label">Гувоҳнома дода шуд ба:</string>
+  <!-- Label for the name of the certificate authority that verified and issued the website's certificate -->
+  <string name="certificate_details_verified_by_label">Тасдиқ аз ҷониби:</string>
   <string name="preference_autocomplete_duplicate_url_error">Нишонии URL аллакай вуҷуд дорад</string>
   <!-- Label for the Find in page button -->
   <string name="find_in_page">Ҷустуҷӯ дар саҳифа</string>

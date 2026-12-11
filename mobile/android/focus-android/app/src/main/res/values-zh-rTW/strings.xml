@@ -129,6 +129,11 @@
   -->
   <string name="preference_search_summary">設定預設搜尋引擎、自動完成</string>
   <!--
+    Preference summary for settings related to accessibility for web content,
+    including display font size and page zoom level.
+  -->
+  <string name="preference_accessibility_summary">字型大小、頁面縮放</string>
+  <!--
     Preference category description for settings screen for settings related to Mozilla
 
     About the app and help are links that are inside this menu
@@ -306,6 +311,8 @@
   <string name="search_add_error_duplicate_name">已有安裝的搜尋引擎使用該名稱。</string>
   <string name="search_add_error_empty_search">輸入搜尋字串</string>
   <string name="search_add_error_format">請確認搜尋字串是否符合範例格式</string>
+  <!-- Preference category for Accessibility settings -->
+  <string name="preference_category_accessibility">輔助功能</string>
   <!--
     Content description (not visible, for screen readers etc.): Clicking on the website overlay
     while in typing mode will dismiss and go back to the browser. This text will be read when the
