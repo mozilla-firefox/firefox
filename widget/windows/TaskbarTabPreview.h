@@ -26,16 +26,16 @@ class TaskbarTabPreview : public nsITaskbarTabPreview, public TaskbarPreview {
   NS_FORWARD_NSITASKBARPREVIEW(TaskbarPreview::)
 
  private:
-  virtual nsresult ShowActive(bool active);
-  virtual HWND& PreviewWindow();
-  virtual LRESULT WndProc(UINT nMsg, WPARAM wParam, LPARAM lParam);
+  nsresult ShowActive(bool active) override;
+  HWND& PreviewWindow() override;
+  LRESULT WndProc(UINT nMsg, WPARAM wParam, LPARAM lParam) override;
   static LRESULT CALLBACK GlobalWndProc(HWND hWnd, UINT nMsg, WPARAM wParam,
                                         LPARAM lParam);
 
-  virtual nsresult UpdateTaskbarProperties();
-  virtual nsresult Enable();
-  virtual nsresult Disable();
-  virtual void DetachFromNSWindow();
+  nsresult UpdateTaskbarProperties() override;
+  nsresult Enable() override;
+  nsresult Disable() override;
+  void DetachFromNSWindow() override;
 
   // WindowHook procedure for hooking mWnd
   static bool MainWindowHook(void* aContext, HWND hWnd, UINT nMsg,

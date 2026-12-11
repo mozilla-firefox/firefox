@@ -241,13 +241,13 @@ class TestingJumpListBackend : public JumpListBackend {
 
   virtual bool IsAvailable() override { return true; }
 
-  MOCK_METHOD(HRESULT, SetAppID, (LPCWSTR));
-  MOCK_METHOD(HRESULT, BeginList, (UINT*, REFIID, void**));
-  MOCK_METHOD(HRESULT, AddUserTasks, (IObjectArray*));
-  MOCK_METHOD(HRESULT, AppendCategory, (LPCWSTR, IObjectArray*));
-  MOCK_METHOD(HRESULT, CommitList, ());
-  MOCK_METHOD(HRESULT, AbortList, ());
-  MOCK_METHOD(HRESULT, DeleteList, (LPCWSTR));
+  MOCK_METHOD(HRESULT, SetAppID, (LPCWSTR), (override));
+  MOCK_METHOD(HRESULT, BeginList, (UINT*, REFIID, void**), (override));
+  MOCK_METHOD(HRESULT, AddUserTasks, (IObjectArray*), (override));
+  MOCK_METHOD(HRESULT, AppendCategory, (LPCWSTR, IObjectArray*), (override));
+  MOCK_METHOD(HRESULT, CommitList, (), (override));
+  MOCK_METHOD(HRESULT, AbortList, (), (override));
+  MOCK_METHOD(HRESULT, DeleteList, (LPCWSTR), (override));
 
   virtual HRESULT AppendKnownCategory(KNOWNDESTCATEGORY category) override {
     return 0;

@@ -38,12 +38,12 @@ class nsPrintSettingsWin : public nsPrintSettings, public nsIPrintSettingsWin {
   /**
    * Makes a new copy
    */
-  virtual nsresult _Clone(nsIPrintSettings** _retval);
+  nsresult _Clone(nsIPrintSettings** _retval) override;
 
   /**
    * Assigns values
    */
-  virtual nsresult _Assign(nsIPrintSettings* aPS);
+  nsresult _Assign(nsIPrintSettings* aPS) override;
 
   /**
    * Assignment

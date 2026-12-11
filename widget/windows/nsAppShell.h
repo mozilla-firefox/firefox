@@ -33,7 +33,7 @@ class nsAppShell final : public nsBaseAppShell {
   static bool PrecacheEventWindow();
 
   nsresult Init();
-  void DoProcessMoreGeckoEvents();
+  void DoProcessMoreGeckoEvents() override;
 
   static UINT GetTaskbarButtonCreatedMessage();
 
@@ -45,8 +45,8 @@ class nsAppShell final : public nsBaseAppShell {
   NS_IMETHOD Observe(nsISupports* aSubject, const char* aTopic,
                      const char16_t* aData) override;
 
-  virtual void ScheduleNativeEventCallback();
-  virtual bool ProcessNextNativeEvent(bool mayWait);
+  void ScheduleNativeEventCallback() override;
+  bool ProcessNextNativeEvent(bool mayWait) override;
   virtual ~nsAppShell();
 
   static LRESULT CALLBACK EventWindowProc(HWND, UINT, WPARAM, LPARAM);

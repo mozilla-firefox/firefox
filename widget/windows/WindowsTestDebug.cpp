@@ -29,17 +29,17 @@ class WindowsDebugProcessData : public nsIWindowsDebugProcessData {
                           unsigned long aPid)
       : mName(aName), mFilePath(aFilePath), mPid(aPid) {}
 
-  NS_IMETHODIMP GetName(nsAString& aOut) {
+  NS_IMETHODIMP GetName(nsAString& aOut) override {
     aOut = mName;
     return NS_OK;
   }
 
-  NS_IMETHODIMP GetExecutablePath(nsAString& aOut) {
+  NS_IMETHODIMP GetExecutablePath(nsAString& aOut) override {
     aOut = mFilePath;
     return NS_OK;
   }
 
-  NS_IMETHODIMP GetPid(uint32_t* aOut) {
+  NS_IMETHODIMP GetPid(uint32_t* aOut) override {
     *aOut = mPid;
     return NS_OK;
   }
