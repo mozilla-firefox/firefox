@@ -48,11 +48,7 @@ from gecko_taskgraph.util import docker as dockerutil
 from gecko_taskgraph.util.attributes import TRUNK_PROJECTS
 from gecko_taskgraph.util.chunking import TEST_VARIANTS
 from gecko_taskgraph.util.hash import hash_path
-from gecko_taskgraph.util.partner_releases import (
-    PARTNER_BEETMOVER_KINDS,
-    get_partner_upload_tasks,
-)
-from gecko_taskgraph.util.partners import get_partner_config_to_publish
+from gecko_taskgraph.util.partners import get_partners_to_be_published
 from gecko_taskgraph.util.scriptworker import BALROG_ACTIONS
 from gecko_taskgraph.util.workertypes import get_worker_type, worker_type_implementation
 
@@ -1117,24 +1113,14 @@ class BeetmoverPushToReleaseSchema(Schema, forbid_unknown_fields=False, kw_only=
 def build_beetmover_push_to_release_payload(config, task, task_def):
     worker = task["worker"]
     release_config = get_release_config(config)
+    partners = [f"{p}/{s}" for p, s, _ in get_partners_to_be_published(config)]
 
     task_def["payload"] = {
         "product": worker["product"],
         "version": release_config["version"],
         "build_number": release_config["build_number"],
+        "partners": partners,
     }
-    if worker["product"] == "firefox":
-        task_def["payload"]["partner_config"] = get_partner_config_to_publish(config)
-        uploads = get_partner_upload_tasks(
-            config.params["release_partner_config"] or {}
-        )
-        if uploads:
-            dependencies = task.get("dependencies", {})
-            for name, label in list(dependencies.items()):
-                dependency = config.kind_dependencies_tasks.get(label)
-                if dependency and dependency.kind in PARTNER_BEETMOVER_KINDS:
-                    del dependencies[name]
-            task_def.setdefault("dependencies", []).extend(uploads)
 
 
 class BeetmoverImportFromGcsSchema(Schema, forbid_unknown_fields=False, kw_only=True):

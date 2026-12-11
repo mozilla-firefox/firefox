@@ -364,104 +364,38 @@ def check_if_partners_enabled(config, tasks):
 
 
 def get_partner_config_by_kind(config, kind):
-    """Return a copy of the resolved configuration for this kind."""
-    partner_configs = config.params["release_partner_config"] or {}
-    for partner_kind, kind_config in partner_configs.items():
-        if kind.startswith(partner_kind):
-            selected = get_partner_config_subset(
-                {partner_kind: kind_config}, partners=config.params["release_partners"]
-            )
-            return selected[partner_kind]
-    return {}
+    """Retrieve partner data starting from the manifest url, which points to a repository
+    containing a default.xml that is intended to be drive the Google tool 'repo'. It
+    descends into each partner repo to lookup and parse the repack.cfg file(s).
 
-
-def get_partner_config_entries(partner_config):
-    """Yield kind, partner, subpartner and config for repacks and attribution."""
-    for kind, configs in partner_config.items():
-        if kind == "release-partner-attribution":
-            for entry in configs.get("configs", []):
-                yield kind, entry["campaign"], entry["content"], entry
-        else:
-            for partner, subpartners in configs.items():
-                for subpartner, entry in subpartners.items():
-                    yield kind, partner, subpartner, entry
-
-
-def get_partner_config_subset(partner_config, partners=None, kinds=None):
-    selected = deepcopy(partner_config)
-    for kind in list(selected):
-        if kinds is not None and kind not in kinds:
-            del selected[kind]
-        elif partners:
-            if kind == "release-partner-attribution":
-                selected[kind]["configs"] = [
-                    entry
-                    for entry in selected[kind].get("configs", [])
-                    if entry["campaign"] in partners
-                ]
-            elif kind == "release-partner-repack":
-                selected[kind] = {
-                    name: entries
-                    for name, entries in selected[kind].items()
-                    if name in partners
-                }
-    return selected
-
-
-def merge_partner_configs(configs, *, replace_repack_partners=False):
-    """Merge saved configs in caller order, replacing matching subpartner entries.
-
-    With replace_repack_partners, each repack partner's latest config supplies its
-    entire set of subpartners.
+    Supports caching data by kind to avoid repeated requests, relying on the related kinds for
+    partner repacking, signing, repackage, repackage signing all having the same kind prefix.
     """
-    result = {}
-    for config in configs:
-        for kind, entries in config.items():
-            if kind == "release-partner-attribution":
-                combined = result.setdefault(kind, {"defaults": {}, "configs": []})
-                indexed = {
-                    (entry["campaign"], entry["content"]): entry
-                    for entry in combined["configs"]
-                }
-                defaults = entries.get("defaults", {})
-                for entry in entries.get("configs", []):
-                    indexed[(entry["campaign"], entry["content"])] = deepcopy(
-                        defaults | entry
-                    )
-                combined["configs"] = list(indexed.values())
-                combined["defaults"].update(deepcopy(defaults))
-            elif kind == "release-partner-repack" and replace_repack_partners:
-                result.setdefault(kind, {}).update(deepcopy(entries))
-            else:
-                combined = result.setdefault(kind, {})
-                for partner, subpartners in entries.items():
-                    combined.setdefault(partner, {}).update(deepcopy(subpartners))
-    return result
+    partner_subset = config.params["release_partners"]
+    partner_configs = config.params["release_partner_config"] or {}
 
-
-def get_partner_config_to_publish(config):
-    """Return the selected entries and fields Beetmover needs to publish partners."""
-    published = {}
-    for kind in ("release-partner-repack", "release-partner-attribution"):
-        selected = {kind: get_partner_config_by_kind(config, kind)}
-        for _, partner, subpartner, entry in get_partner_config_entries(selected):
-            if not entry.get("publish_to_releases"):
-                continue
-            publish_config = {
-                "build_number": entry["build_number"],
-                "publish_to_releases": True,
-            }
-            if kind == "release-partner-attribution":
-                published.setdefault(kind, {"configs": []})["configs"].append({
-                    "campaign": partner,
-                    "content": subpartner,
-                    **publish_config,
-                })
-            else:
-                published.setdefault(kind, {}).setdefault(partner, {})[subpartner] = (
-                    publish_config
-                )
-    return published
+    # TODO eme-free should be a partner; we shouldn't care about per-kind
+    for k in partner_configs:
+        if kind.startswith(k):
+            kind_config = partner_configs[k]
+            break
+    else:
+        return {}
+    # if we're only interested in a subset of partners we remove the rest
+    if partner_subset:
+        if kind.startswith("release-partner-repack"):
+            # TODO - should be fatal to have an unknown partner in partner_subset
+            for partner in [p for p in kind_config.keys() if p not in partner_subset]:
+                del kind_config[partner]
+        elif kind.startswith("release-partner-attribution") and isinstance(
+            kind_config, dict
+        ):
+            all_configs = deepcopy(kind_config.get("configs", []))
+            kind_config["configs"] = []
+            for this_config in all_configs:
+                if this_config["campaign"] in partner_subset:
+                    kind_config["configs"].append(this_config)
+    return kind_config
 
 
 def _fix_subpartner_locales(orig_config, all_locales):
@@ -500,12 +434,6 @@ def fix_partner_config(orig_config):
                     pc.setdefault(kind, {}).setdefault(partner, {})[subpartner] = (
                         _fix_subpartner_locales(subpartner_config, all_locales)
                     )
-    for _, partner, subpartner, entry in get_partner_config_entries(pc):
-        number = entry.setdefault("build_number", 1)
-        if type(number) is not int or number < 1:
-            raise ValueError(
-                f"Invalid partner build number for {partner}/{subpartner}: {number!r}"
-            )
     return pc
 
 
@@ -654,10 +582,9 @@ def apply_partner_priority(config, jobs):
 
 
 def generate_attribution_code(defaults, partner):
-    effective = defaults | partner
     params = {
-        "medium": effective["medium"],
-        "source": effective["source"],
+        "medium": defaults["medium"],
+        "source": defaults["source"],
         "campaign": partner["campaign"],
         "content": partner["content"],
     }

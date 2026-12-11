@@ -1099,24 +1099,14 @@ DECISION_PARAMETERS = {
 }
 
 
-PARTNER_DECISION_PARAMETERS = DECISION_PARAMETERS | {
-    "release_type": "release",
-    "version": "160.0",
-    "build_number": 1,
-}
+PARTNER_DECISION_PARAMETERS = DECISION_PARAMETERS | {"release_type": "release"}
 
 # Only en-US: fix_partner_config() intersects locales with l10n-changesets.json,
 # whose contents vary by branch and get trimmed altogether by `mach try release`.
 # en-US is the one locale it always appends.
 PARTNER_CONFIG = {
     "release-partner-repack": {
-        "acme": {
-            "acme-001": {
-                "locales": ["en-US"],
-                "platforms": ["win64-shippable"],
-                "build_number": 1,
-            }
-        }
+        "acme": {"acme-001": {"locales": ["en-US"], "platforms": ["win64-shippable"]}}
     }
 }
 
@@ -1545,8 +1535,6 @@ def run_partner_release_promotion(
     flavor,
     previous_graph_ids,
     previous_parameters,
-    input_overrides=None,
-    manifest_config=PARTNER_CONFIG,
 ):
     taskgraph_decision = mocker.patch(
         "gecko_taskgraph.actions.release_promotion.taskgraph_decision"
@@ -1554,7 +1542,7 @@ def run_partner_release_promotion(
     mocker.patch("gecko_taskgraph.actions.release_promotion.get_token")
     get_partner_config = mocker.patch(
         "gecko_taskgraph.actions.release_promotion.get_partner_config",
-        return_value=manifest_config,
+        return_value=PARTNER_CONFIG,
     )
     mocker.patch(
         "gecko_taskgraph.actions.release_promotion.find_existing_tasks_from_previous_kinds",
@@ -1586,8 +1574,7 @@ def run_partner_release_promotion(
             "release_enable_partner_repack": True,
             "release_enable_partner_attribution": False,
             "release_enable_emefree": False,
-        }
-        | (input_overrides or {}),
+        },
     )
 
     taskgraph_decision.assert_called_once()
@@ -1615,134 +1602,6 @@ def test_release_promotion_reuses_previous_partner_config(
     assert decision_parameters["release_partner_config"] == PARTNER_CONFIG
 
 
-@pytest.mark.parametrize("flavor", ["push_firefox", "ship_firefox"])
-@pytest.mark.parametrize("select_partner", [True, False])
-def test_firefox_publication_uses_explicit_partner_selection(
-    mocker, monkeypatch, responses, run_action, flavor, select_partner
-):
-    entry = {
-        "build_number": 4,
-        "locales": ["en-US"],
-        "platforms": ["win32-shippable"],
-        "publish_to_releases": True,
-        "upload_tasks": ["selected-upload"],
-    }
-    kind = "release-partner-repack"
-    selected = {name: value for name, value in entry.items() if name != "upload_tasks"}
-    selected["graph_id"] = "promote-task-id"
-    lookup, params = run_partner_release_promotion(
-        mocker,
-        monkeypatch,
-        responses,
-        run_action,
-        flavor=flavor,
-        previous_graph_ids=["decision-task-id", "promote-task-id", "respin"],
-        previous_parameters={"decision-task-id": {}}
-        | (
-            {
-                "promote-task-id": {
-                    "release_partner_config": {
-                        kind: {"acme": {"one": entry, "omitted": entry}}
-                    }
-                }
-            }
-            if select_partner
-            else {}
-        ),
-        input_overrides={
-            "next_version": "160.0.1",
-            "release_partner_config": {kind: {"acme": {"one": selected}}}
-            if select_partner
-            else {},
-        },
-    )
-
-    lookup.assert_not_called()
-    assert params["release_enable_partner_repack"] == select_partner
-    assert params["release_partner_config"] == (
-        {kind: {"acme": {"one": entry}}} if select_partner else {}
-    )
-
-
-@pytest.mark.parametrize(
-    "changes,match",
-    [
-        ({"graph_id": "missing"}, "missing from previous_graph_ids"),
-        ({"build_number": 7}, "does not match source graph"),
-        ({"platforms": ["win64-shippable"]}, "does not match source graph"),
-        ({"locales": ["de"]}, "does not match source graph"),
-        ({"publish_to_releases": False}, "does not match source graph"),
-        ({"upload_tasks": ["unchecked"]}, "not upload_tasks"),
-    ],
-)
-def test_partner_config_rejects_inconsistent_references(mocker, changes, match):
-    from gecko_taskgraph.actions import release_promotion
-
-    kind = "release-partner-repack"
-    entry = {
-        "build_number": 1,
-        "platforms": ["win32-shippable"],
-        "locales": ["en-US"],
-        "publish_to_releases": True,
-        "upload_tasks": ["completed-upload"],
-    }
-    selection = {k: v for k, v in entry.items() if k != "upload_tasks"}
-    selection.update({"graph_id": "promote"} | changes)
-    mocker.patch.object(
-        release_promotion,
-        "get_artifact",
-        return_value=PARTNER_DECISION_PARAMETERS
-        | {"release_partner_config": {kind: {"acme": {"one": entry}}}},
-    )
-    with pytest.raises(ValueError, match=match):
-        release_promotion.get_previous_partner_config(
-            ["promote"],
-            PARTNER_DECISION_PARAMETERS,
-            explicit_config={kind: {"acme": {"one": selection}}},
-        )
-
-
-def test_explicit_partner_config_keeps_attribution_defaults(mocker):
-    from gecko_taskgraph.actions import release_promotion
-
-    kind = "release-partner-attribution"
-    defaults = {"source": "mozilla", "medium": "distribution"}
-    entry = {
-        "campaign": "acme",
-        "content": "test-001",
-        "build_number": 1,
-        "locales": ["en-US"],
-        "platforms": ["win32-shippable"],
-        "publish_to_releases": True,
-    }
-    mocker.patch.object(
-        release_promotion,
-        "get_artifact",
-        return_value=PARTNER_DECISION_PARAMETERS
-        | {
-            "release_partner_config": {
-                kind: {
-                    "defaults": defaults,
-                    "configs": [entry | {"upload_tasks": ["attribution-upload"]}],
-                }
-            }
-        },
-    )
-    result = release_promotion.get_previous_partner_config(
-        ["promote"],
-        PARTNER_DECISION_PARAMETERS,
-        explicit_config={
-            kind: {
-                "defaults": {},
-                "configs": [defaults | entry | {"graph_id": "promote"}],
-            }
-        },
-    )
-    assert result[kind]["configs"] == [
-        defaults | entry | {"upload_tasks": ["attribution-upload"]}
-    ]
-
-
 def test_release_promotion_looks_up_partner_config_without_a_previous_one(
     mocker, monkeypatch, responses, run_action, parameters
 ):
@@ -1760,51 +1619,9 @@ def test_release_promotion_looks_up_partner_config_without_a_previous_one(
     assert decision_parameters["release_partner_config"] == PARTNER_CONFIG
 
 
-def test_ship_firefox_builds_partners_from_decision(
-    mocker, monkeypatch, responses, run_action
+def test_release_promotion_partner_repack_flavor_refreshes_partner_config(
+    mocker, monkeypatch, responses, run_action, parameters
 ):
-    kind = "release-partner-repack"
-    entry = {
-        "locales": ["en-US"],
-        "platforms": ["win64-shippable"],
-        "publish_to_releases": True,
-    }
-    lookup, params = run_partner_release_promotion(
-        mocker,
-        monkeypatch,
-        responses,
-        run_action,
-        flavor="ship_firefox",
-        previous_graph_ids=["decision-task-id"],
-        previous_parameters={
-            "decision-task-id": {"release_type": "beta", "version": "160.0b2"}
-        },
-        input_overrides={"version": "160.0b2", "next_version": "160.0b3"},
-        manifest_config={kind: {"acme": {"acme-001": entry}}},
-    )
-
-    lookup.assert_called_once()
-    assert params["target_tasks_method"] == "ship_desktop"
-    assert params["release_partner_config"] == {
-        kind: {"acme": {"acme-001": entry | {"build_number": 1}}}
-    }
-
-
-@pytest.mark.parametrize(
-    "flavor,upload_kind",
-    [
-        ("promote_firefox_partner_repack", "release-partner-repack-beetmover"),
-        (
-            "promote_firefox_partner_attribution",
-            "release-partner-attribution-beetmover",
-        ),
-    ],
-)
-def test_release_promotion_partner_flavors_refresh_config_and_rebuild(
-    mocker, monkeypatch, responses, run_action, flavor, upload_kind
-):
-    from gecko_taskgraph.actions import release_promotion as promotion
-
     # No mock for the promote graph's parameters.yml: this flavor must not read
     # it, and `responses` refuses any request it does not recognise.
     get_partner_config, _ = run_partner_release_promotion(
@@ -1812,186 +1629,12 @@ def test_release_promotion_partner_flavors_refresh_config_and_rebuild(
         monkeypatch,
         responses,
         run_action,
-        flavor=flavor,
+        flavor="promote_firefox_partner_repack",
         previous_graph_ids=["decision-task-id", "promote-task-id"],
         previous_parameters={"decision-task-id": {}},
-        input_overrides={"rebuild_kinds": []},
     )
 
     get_partner_config.assert_called_once()
-    rebuild_kinds = promotion.find_existing_tasks_from_previous_kinds.call_args.args[2]
-    assert upload_kind in rebuild_kinds
-
-
-def test_explicit_partner_push_uses_saved_configuration(
-    mocker, monkeypatch, responses, run_action
-):
-    from copy import deepcopy
-
-    config = deepcopy(PARTNER_CONFIG)
-    config["release-partner-repack"]["acme"]["acme-001"].update(
-        build_number=7, publish_to_releases=True, upload_tasks=["recorded-upload"]
-    )
-    check = mocker.patch(
-        "gecko_taskgraph.actions.release_promotion.find_completed_release_push",
-        return_value="completed-push",
-    )
-    lookup, params = run_partner_release_promotion(
-        mocker,
-        monkeypatch,
-        responses,
-        run_action,
-        flavor="push_firefox_partner",
-        previous_graph_ids=["decision-task-id", "partner-promote"],
-        previous_parameters={
-            "decision-task-id": {},
-            "partner-promote": {"release_partner_config": config},
-        },
-        input_overrides={
-            "rebuild_kinds": [],
-            "release_partner_config": {
-                "release-partner-repack": {
-                    "acme": {
-                        "acme-001": {
-                            key: value
-                            for key, value in config["release-partner-repack"]["acme"][
-                                "acme-001"
-                            ].items()
-                            if key != "upload_tasks"
-                        }
-                        | {"graph_id": "partner-promote"}
-                    }
-                }
-            },
-        },
-    )
-    lookup.assert_not_called()
-    check.assert_called_once()
-    assert params["release_partner_config"] == config
-    assert params["target_tasks_method"] == "push_partner"
-    assert params["enable_always_target"] is False
-    assert params["release_enable_partner_repack"] is True
-    assert params["release_enable_partner_attribution"] is False
-    assert "release_partner_build_number" not in params
-    from gecko_taskgraph.actions import release_promotion as promotion
-
-    assert (
-        "release-beetmover-push-to-release"
-        in promotion.find_existing_tasks_from_previous_kinds.call_args.args[2]
-    )
-
-
-@pytest.mark.parametrize(
-    "key,value",
-    [
-        ("project", "other"),
-        ("head_rev", "other"),
-        ("version", "other"),
-        ("build_number", 9),
-    ],
-)
-def test_previous_partner_graph_identity(responses, key, value):
-    from gecko_taskgraph.actions.release_promotion import get_previous_partner_config
-
-    previous = PARTNER_DECISION_PARAMETERS | {
-        "release_partner_config": PARTNER_CONFIG,
-        key: value,
-    }
-    mock_parameters_artifact(responses, "other-graph", previous)
-    with pytest.raises(ValueError, match=f"different {key}"):
-        get_previous_partner_config(["other-graph"], PARTNER_DECISION_PARAMETERS)
-
-
-def test_previous_partner_graphs_preserve_colliding_upload_labels(responses):
-    from gecko_taskgraph.actions.release_promotion import get_previous_partner_config
-
-    graphs = {}
-    for graph_id, campaign, number in [
-        ("first-graph", "first", 3),
-        ("second-graph", "second", 7),
-    ]:
-        config = {
-            "release-partner-attribution": {
-                "defaults": {},
-                "configs": [
-                    {
-                        "campaign": campaign,
-                        "content": "one",
-                        "locales": ["en-US"],
-                        "platforms": ["win32-shippable"],
-                        "publish_to_releases": True,
-                        "build_number": number,
-                    }
-                ],
-            }
-        }
-        mock_parameters_artifact(
-            responses,
-            graph_id,
-            PARTNER_DECISION_PARAMETERS | {"release_partner_config": config},
-        )
-        mock_artifact(
-            responses,
-            graph_id,
-            "label-to-taskid.json",
-            json={"shared-platform-label": f"{campaign}-upload"},
-        )
-        graphs[graph_id] = {
-            "shared-platform-label": {
-                "kind": "release-partner-attribution-beetmover",
-                "task": {
-                    "payload": {
-                        "upstreamArtifacts": [
-                            {
-                                "locale": f"partner-repacks/{campaign}/one/v{number}/win32/en-US"
-                            }
-                        ]
-                    }
-                },
-            }
-        }
-    result = get_previous_partner_config(
-        list(graphs), PARTNER_DECISION_PARAMETERS, graphs
-    )
-    assert {
-        entry["campaign"]: entry["upload_tasks"]
-        for entry in result["release-partner-attribution"]["configs"]
-    } == {"first": ["first-upload"], "second": ["second-upload"]}
-
-
-def test_previous_partner_graphs_merge_selected_partners(responses):
-    from copy import deepcopy
-
-    from gecko_taskgraph.actions.release_promotion import get_previous_partner_config
-
-    initial = deepcopy(PARTNER_CONFIG)
-    initial_repacks = initial["release-partner-repack"]
-    initial_repacks["acme"]["acme-002"] = {
-        "build_number": 1,
-        "publish_to_releases": True,
-        "upload_tasks": ["older-upload"],
-    }
-    initial_repacks["other"] = {"two": {"build_number": 2}}
-    respin = deepcopy(PARTNER_CONFIG)
-    respin["release-partner-repack"]["acme"]["acme-001"]["build_number"] = 7
-    respin["release-partner-repack"]["other"] = {"two": {"build_number": 99}}
-    mock_parameters_artifact(
-        responses,
-        "initial",
-        PARTNER_DECISION_PARAMETERS | {"release_partner_config": initial},
-    )
-    mock_parameters_artifact(
-        responses,
-        "respin",
-        PARTNER_DECISION_PARAMETERS
-        | {"release_partner_config": respin, "release_partners": ["acme"]},
-    )
-    result = get_previous_partner_config(
-        ["initial", "respin"], PARTNER_DECISION_PARAMETERS
-    )
-    repacks = result["release-partner-repack"]
-    assert repacks["acme"] == respin["release-partner-repack"]["acme"]
-    assert repacks["other"]["two"]["build_number"] == 2
 
 
 def test_backfill_standard(mocker, run_action):

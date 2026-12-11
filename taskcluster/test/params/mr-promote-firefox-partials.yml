@@ -30113,11 +30113,11 @@ release_history:
         previousBuildNumber: 1
         previousVersion: '160.0'
         product: Firefox
+release_partner_build_number: 1
 release_partner_config:
   release-eme-free-repack:
     mozilla-EME-free:
       mozilla-EME-free:
-        build_number: 1
         locales:
           - ach
           - af
@@ -30221,7 +30221,6 @@ release_partner_config:
   release-partner-attribution:
     configs:
       - campaign: softonic
-        build_number: 1
         content: softonic-003
         locales:
           - en-US
@@ -30234,7 +30233,6 @@ release_partner_config:
           - win32-shippable
         upload_to_candidates: true
       - campaign: smi
-        build_number: 1
         content: smi-001
         locales:
           - en-GB
@@ -30245,7 +30243,6 @@ release_partner_config:
         publish_to_releases: true
         upload_to_candidates: true
       - campaign: smi
-        build_number: 1
         content: smi-002
         locales:
           - en-GB
@@ -30256,7 +30253,6 @@ release_partner_config:
         publish_to_releases: true
         upload_to_candidates: true
       - campaign: smi
-        build_number: 1
         content: smi-003
         locales:
           - en-GB
@@ -30267,7 +30263,6 @@ release_partner_config:
         publish_to_releases: true
         upload_to_candidates: true
       - campaign: softonic
-        build_number: 1
         content: softonic-014
         locales:
           - de
@@ -30295,7 +30290,6 @@ release_partner_config:
   release-partner-repack:
     artmotion:
       artmotion-001:
-        build_number: 1
         locales:
           - en-US
           - sq
@@ -30308,7 +30302,6 @@ release_partner_config:
         upload_to_candidates: 'true'
     discord:
       discord-001:
-        build_number: 1
         locales:
           - ca
           - cs
@@ -30340,7 +30333,6 @@ release_partner_config:
         upload_to_candidates: 'true'
     kujtesa:
       kujtesa-001:
-        build_number: 1
         locales:
           - en-US
           - sq
@@ -30353,7 +30345,6 @@ release_partner_config:
         upload_to_candidates: 'true'
     lenovo:
       lenovo-001:
-        build_number: 1
         locales:
           - en-US
         platforms:
@@ -30365,35 +30356,30 @@ release_partner_config:
         upload_to_candidates: 'true'
     mozillaonline:
       baidu:
-        build_number: 1
         locales:
           - zh-CN
         platforms:
           - win32-shippable
         upload_to_candidates: 'true'
       baizhu:
-        build_number: 1
         locales:
           - zh-CN
         platforms:
           - win64-shippable
         upload_to_candidates: 'true'
       cumulon:
-        build_number: 1
         locales:
           - zh-CN
         platforms:
           - win64-shippable
         upload_to_candidates: 'true'
       kingsoft:
-        build_number: 1
         locales:
           - zh-CN
         platforms:
           - win32-shippable
         upload_to_candidates: 'true'
       mainOther:
-        build_number: 1
         locales:
           - en-US
           - zh-CN
@@ -30402,7 +30388,6 @@ release_partner_config:
           - macosx64-shippable
         upload_to_candidates: 'true'
       mainWinFull:
-        build_number: 1
         locales:
           - en-US
           - zh-CN
@@ -30411,7 +30396,6 @@ release_partner_config:
           - win64-shippable
         upload_to_candidates: 'true'
       mainWinStub:
-        build_number: 1
         locales:
           - en-US
           - zh-CN
@@ -30421,7 +30405,6 @@ release_partner_config:
         repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       mainWinStubFallback:
-        build_number: 1
         locales:
           - en-US
           - zh-CN
@@ -30430,14 +30413,12 @@ release_partner_config:
           - win64-shippable
         upload_to_candidates: 'true'
       mydown:
-        build_number: 1
         locales:
           - zh-CN
         platforms:
           - win64-shippable
         upload_to_candidates: 'true'
       others:
-        build_number: 1
         locales:
           - zh-CN
         platforms:
@@ -30445,7 +30426,6 @@ release_partner_config:
           - win64-shippable
         upload_to_candidates: 'true'
       qihoo:
-        build_number: 1
         locales:
           - zh-CN
         platforms:
@@ -30453,7 +30433,6 @@ release_partner_config:
           - win64-shippable
         upload_to_candidates: 'true'
       tencent:
-        build_number: 1
         locales:
           - zh-CN
         platforms:
@@ -30461,7 +30440,6 @@ release_partner_config:
           - win64-shippable
         upload_to_candidates: 'true'
       xbsafe:
-        build_number: 1
         locales:
           - zh-CN
         platforms:
@@ -30469,7 +30447,6 @@ release_partner_config:
           - win64-shippable
         upload_to_candidates: 'true'
       zol:
-        build_number: 1
         locales:
           - zh-CN
         platforms:
@@ -30477,7 +30454,6 @@ release_partner_config:
         upload_to_candidates: 'true'
     predecessor:
       predecessor-001:
-        build_number: 1
         locales:
           - en-CA
           - en-GB
@@ -30491,7 +30467,6 @@ release_partner_config:
         upload_to_candidates: 'true'
     softonic:
       softonic-004:
-        build_number: 1
         locales:
           - en-US
           - es-AR
@@ -30506,7 +30481,6 @@ release_partner_config:
         repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       softonic-005:
-        build_number: 1
         locales:
           - de
           - en-CA
@@ -30521,7 +30495,6 @@ release_partner_config:
         repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       softonic-006:
-        build_number: 1
         locales:
           - de
           - en-CA
@@ -30536,7 +30509,6 @@ release_partner_config:
         repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       softonic-007:
-        build_number: 1
         locales:
           - de
           - en-US
@@ -30547,7 +30519,6 @@ release_partner_config:
           - win64-shippable
         upload_to_candidates: 'true'
       softonic-008:
-        build_number: 1
         locales:
           - de
           - en-US
@@ -30560,7 +30531,6 @@ release_partner_config:
         repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       softonic-009:
-        build_number: 1
         locales:
           - de
           - en-US
@@ -30574,7 +30544,6 @@ release_partner_config:
         repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       softonic-010:
-        build_number: 1
         locales:
           - de
           - en-US
@@ -30587,7 +30556,6 @@ release_partner_config:
         repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       softonic-011:
-        build_number: 1
         locales:
           - de
           - en-US
@@ -30600,7 +30568,6 @@ release_partner_config:
         repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       softonic-012:
-        build_number: 1
         locales:
           - de
           - en-US
@@ -30614,7 +30581,6 @@ release_partner_config:
         upload_to_candidates: 'true'
     unitedinternet:
       1und1:
-        build_number: 1
         locales:
           - de
           - en-US
@@ -30627,7 +30593,6 @@ release_partner_config:
         repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       1und1_notb:
-        build_number: 1
         locales:
           - de
           - en-US
@@ -30639,7 +30604,6 @@ release_partner_config:
         publish_to_releases: 'true'
         upload_to_candidates: 'true'
       gmx:
-        build_number: 1
         locales:
           - de
           - en-US
@@ -30652,7 +30616,6 @@ release_partner_config:
         repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       gmx.co.uk:
-        build_number: 1
         locales:
           - en-GB
           - en-US
@@ -30665,7 +30628,6 @@ release_partner_config:
         repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       gmx.es:
-        build_number: 1
         locales:
           - en-US
           - es-ES
@@ -30678,7 +30640,6 @@ release_partner_config:
         repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       gmx.fr:
-        build_number: 1
         locales:
           - en-US
           - fr
@@ -30691,7 +30652,6 @@ release_partner_config:
         repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       gmx_notb:
-        build_number: 1
         locales:
           - de
           - en-US
@@ -30703,7 +30663,6 @@ release_partner_config:
         publish_to_releases: 'true'
         upload_to_candidates: 'true'
       mail.com:
-        build_number: 1
         locales:
           - de
           - en-US
@@ -30716,7 +30675,6 @@ release_partner_config:
         repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       mail.com_notb:
-        build_number: 1
         locales:
           - de
           - en-US
@@ -30728,7 +30686,6 @@ release_partner_config:
         publish_to_releases: 'true'
         upload_to_candidates: 'true'
       web.de:
-        build_number: 1
         locales:
           - de
           - en-US
@@ -30741,7 +30698,6 @@ release_partner_config:
         repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       web.de_notb:
-        build_number: 1
         locales:
           - de
           - en-US
@@ -30754,7 +30710,6 @@ release_partner_config:
         upload_to_candidates: 'true'
     wrexham:
       wrexham-001:
-        build_number: 1
         locales:
           - cy
           - en-GB
@@ -30767,7 +30722,6 @@ release_partner_config:
         upload_to_candidates: 'true'
     wrexham-mac:
       wrexham-mac-001:
-        build_number: 1
         locales:
           - cy
           - en-GB

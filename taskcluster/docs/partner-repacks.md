@@ -26,6 +26,7 @@ Partner repacks have a number of parameters which control how they work:
 - `release_enable_emefree`
 - `release_enable_partner_repack`
 - `release_partner_config`
+- `release_partner_build_number`
 - `release_partners`
 
 We split the repacks into two 'paths', EME-free and everything else, to retain some
@@ -39,104 +40,24 @@ logic. It's usually looked up during the release promotion action task, using th
 GraphQL API in the `gecko_taskgraph.util.partners.get_partner_config_by_url()` function, with the
 url defined in [taskcluster/config.yml](https://searchfox.org/mozilla-release/search?q=regexp%3A^partner+path%3Aconfig.yml&redirect=true).
 
-Promotion saves the resolved configuration in `public/parameters.yml`. To pick up
-manifest changes made after regular promotion, run an off-cycle partner promotion.
+That lookup happens only once per release, in the first promotion action that needs it —
+normally `promote`. Later phases inherit the resolved config from the most recent previous
+graph's `parameters.yml`, so that every phase repacks and publishes the same set of partners.
+A partner added to a `default.xml` manifest partway through a release is therefore not picked
+up by that release's `push` and `ship` phases; without this, they would create repack tasks
+depending on cached tasks whose artifacts predate the new partner (bug 2071912). Use the next
+release, or an off-cycle `promote_firefox_partner_repack` run — those flavors deliberately look
+the config up again — to build a newly added partner.
 
-Each partner entry has its own positive integer `build_number`. It defaults to 1
-and selects the partner's `v<build_number>` directory under the Firefox build in
-candidates. Use `release_partners` to select repacks by partner name or attribution
-builds by campaign. An empty list selects all entries of the enabled kinds.
+`release_partner_build_number` is an integer used to create unique upload paths in the firefox
+candidates directory, while `release_partners` is a list of partners that should be
+repacked (i.e. a subset of the whole config). Both are intended for use when respinning a few partners after
+the regular Firefox has shipped. More information on that can be found in the
+[RelEng Docs](https://moz-releng-docs.readthedocs.io/en/latest/procedures/misc-operations/off-cycle-partner-repacks-and-funnelcake.html).
 
 Most of the machine time for generating partner repacks takes place in the `promote` phase of the
 automation, or `promote_rc` in the case of X.0 release candidates. The EME-free builds are copied into the
 Firefox releases directory in the `push` phase, along with the regular bits.
-
-(off-cycle-partner-repacks)=
-
-## Off-cycle partner repacks
-
-To run an off-cycle partner repack, trigger the Release Promotion action and set
-`release_promotion_flavor` to one of the three partner flavors below.
-
-### `promote_firefox_partner_repack`
-
-Use this when a partner joins after regular promotion or changes its distribution
-files. The action repackages Firefox with the selected partners' customizations
-and uploads the configured builds to candidates. Set `release_partners` to the
-partner names you want to rebuild.
-
-### `promote_firefox_partner_attribution`
-
-Use this when a campaign starts after regular promotion or needs a corrected
-attribution code. The action adds campaign attribution to the configured
-installers and uploads them to candidates. Set `release_partners` to the
-campaign names you want to rebuild.
-
-### `push_firefox_partner`
-
-Use this to publish partner candidates after the regular Firefox push has
-completed. In `previous_graph_ids`, list the decision graph, regular promotion
-graph, graph containing the completed regular push, and partner promotion graphs
-to publish, in that order. The action schedules one push task. It reuses release
-prerequisites by task ID and fails graph generation if any are missing.
-
-### Publish with the regular push
-
-If the regular push is still ahead, append the selected partner promotion graph
-IDs to `previous_graph_ids` for `push_firefox`, after the decision and regular
-promotion graph IDs.
-
-### Shared configuration and publication rules
-
-Both promotions read the current manifests unless you supply `release_partner_config`.
-Apply overrides during promotion. Publication uses the saved entries from the
-graphs you supply. See the [off-cycle repack procedure](https://moz-releng-docs.readthedocs.io/en/latest/procedures/misc-operations/off-cycle-partner-repacks-and-funnelcake.html).
-
-All graphs must match the project, revision, Firefox version, and Firefox build
-number. Send the complete resolved `release_partner_config` for the push or ship
-phase, with `graph_id` on each entry to identify its source promotion graph:
-
-```yaml
-release_partner_config:
-  release-partner-repack:
-    sample-configs:
-      public-001:
-        graph_id: PARTNER_PROMOTION_ACTION_ID
-        build_number: 20261123155000
-        platforms: [win32-shippable]
-        locales: [en-US]
-        upload_to_candidates: "true"
-        publish_to_releases: "true"
-```
-
-The example uses a UTC timestamp as the partner build number. Copy the resolved
-entries from each source graph's `public/parameters.yml`, including unchanged
-builds for the regular push. Keep the saved value types, such as quoted strings
-for the flags shown above. Include each source graph in `previous_graph_ids`.
-Gecko verifies the config and uses the source graphs to find the upload tasks.
-An empty config selects no partner builds. Use the same config in Ship when it
-inherits an existing push.
-
-When ShipIt skips Promote and Push, `ship_firefox` uses the decision graph and
-reads the manifests for the enabled partner builds. Ship creates the partner
-uploads and the push in the same graph, and the push waits for those uploads.
-
-When callers omit the config, the latest supplied graph containing a repack
-partner supplies that partner's full list of subpartners. Other partners can
-still come from earlier graphs. To publish subpartners of the same partner
-from different graphs, select each entry explicitly with its `graph_id`.
-
-The push publishes selected entries marked `publish_to_releases`. It waits for
-their upload tasks to succeed. For entries from earlier graphs, a missing
-upload prevents graph generation. A failed upload blocks publication even if an
-older build succeeded.
-
-Run pushes for the same partner and Firefox version one at a time. Beetmover
-copies the selected repack to `releases/partners/<partner>/<subpartner>/<version>/`.
-It overwrites files at matching paths. Files from earlier repacks stay in
-releases if the new repack omits them. Cached URLs can serve older files until
-they expire. Beetmover still checks ordinary Firefox release files for checksum
-conflicts.
 
 ## Configuration
 
