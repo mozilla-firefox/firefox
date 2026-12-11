@@ -95,6 +95,11 @@ Here are the Rust versions for each Firefox version.
 | Firefox 160 | Rust 1.95.0 | 1.90.0 | 2026 April 16 | 2026 October 15 | 2026 November 10
 | Firefox 161 | Rust 1.95.0 | 1.95.0 | 2026 April 16 | 2026 October 29 | 2026 November 24
 | Firefox 162 | Rust 1.95.0 | 1.95.0 | 2026 April 16 | 2026 November 12 | 2026 December 8
+| Firefox 163 | Rust 1.99.1 | 1.95.0 | 2026 October 15 | 2026 November 26 | 2027 January 12
 | **Estimated** | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp;
-| Firefox 163 | Rust 1.99.0 | 1.95.0 | 2026 October 1 | 2026 November 26 | 2027 January 12
-| Firefox 164 | Rust 1.100.0 | ? | 2026 November 12 | 2026 December 31 | 2027 January 26
+| Firefox 164 | Rust 1.101.0 | ? | 2026 December 24 | 2026 December 31 | 2027 January 26
+| Firefox 165 | Rust 1.101.0 | ? | 2026 December 24 | 2027 January 14 | 2027 February 9
+| Firefox 166 | Rust 1.101.0 | ? | 2026 December 24 | 2027 January 28 | 2027 February 23
+| Firefox 167 | Rust 1.102.0 | ? | 2027 February 4 | 2027 February 11 | 2027 March 9
+| Firefox 168 | Rust 1.102.0 | ? | 2027 February 4 | 2027 February 25 | 2027 March 23
+| Firefox 169 | Rust 1.102.0 | ? | 2027 February 4 | 2027 March 11 | 2027 April 6
