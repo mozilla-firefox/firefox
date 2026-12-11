@@ -87,6 +87,10 @@ class _SessionStartup {
   #resumingAfterOsRestart = false;
   #resumeSessionOnce = false;
 
+  // Whether this is the first run of the profile, taken in init() before
+  // command line handling sets browser.startup.homepage_override.mstone.
+  #isNewProfile = false;
+
   #didRestore = false;
 
   /* ........ Global Event Handlers .............. */
@@ -113,6 +117,10 @@ class _SessionStartup {
     );
     this.#resumeSessionOnce = Services.prefs.getBoolPref(
       "browser.sessionstore.resume_session_once"
+    );
+    this.#isNewProfile = !Services.prefs.getCharPref(
+      "browser.startup.homepage_override.mstone",
+      ""
     );
     if (this.#resumingAfterOsRestart) {
       lazy.sessionStoreLogger.debug("resuming_after_os_restart");
@@ -157,11 +165,12 @@ class _SessionStartup {
   }
 
   /**
-   * Record what we found on disk to restore from, and whether the user wanted
-   * a session restored at all. Must run before we give up on a startup with
-   * no valid session, as that is the case this measures. Prefs that init() or
-   * SessionStore clear on the way here are reported from the snapshots taken
-   * in init() rather than read again.
+   * Record what we found on disk to restore from, whether the user wanted
+   * a session restored at all, and how the previous session ended. Must run
+   * before we give up on a startup with no valid session, as that is the case
+   * this measures. Prefs that init() or SessionStore clear on the way here are
+   * reported from the snapshots taken in init() rather than read again. The
+   * event is recorded once the Crash Monitor checkpoints have been read.
    *
    * @param origin Which file we loaded from, or "empty" if none.
    * @param useOldExtension Whether |origin| used the legacy file format.
@@ -191,14 +200,30 @@ class _SessionStartup {
       ),
       restarted_by_os: Services.appinfo.restartedByOS,
       resuming_after_os_restart: this.#resumingAfterOsRestart,
+      new_profile: this.#isNewProfile,
+      clears_history_on_shutdown:
+        Services.prefs.getBoolPref("privacy.sanitize.sanitizeOnShutdown") &&
+        Services.prefs.getBoolPref(
+          "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads"
+        ),
     };
     if (contents) {
       availability.windows = contents.windows;
       availability.tabs = contents.tabs;
       availability.closed_windows = contents.closedWindows;
     }
-    Glean.sessionRestore.startupSessionAvailability.record(availability);
-    lazy.sessionStoreLogger.debug("Session availability", availability);
+    // Not waited on, so that startup isn't held up for the checkpoints.
+    lazy.CrashMonitor.previousCheckpoints.then(checkpoints => {
+      if (!checkpoints) {
+        availability.previous_shutdown = "no_checkpoints";
+      } else if (checkpoints["sessionstore-final-state-write-complete"]) {
+        availability.previous_shutdown = "clean";
+      } else {
+        availability.previous_shutdown = "final_state_write_incomplete";
+      }
+      Glean.sessionRestore.startupSessionAvailability.record(availability);
+      lazy.sessionStoreLogger.debug("Session availability", availability);
+    });
   }
 
   /**
