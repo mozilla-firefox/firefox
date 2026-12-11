@@ -8973,12 +8973,6 @@
 #endif
   mirror: once
 
-# Whether or not to fallback from WebRender to Software WebRender.
-- name: gfx.webrender.fallback.software
-  type: bool
-  value: true
-  mirror: once
-
 #ifdef XP_WIN
   # Use IDCompositionFilterEffect to color manage dcomp surfaces.
 -   name: gfx.webrender.dcomp.color-manage-with-filters
@@ -9043,12 +9037,6 @@
   value: @IS_NIGHTLY_BUILD@
   mirror: once
 #endif
-
-# Whether or not fallback to Software WebRender requires the GPU process.
-- name: gfx.webrender.fallback.software.requires-gpu-process
-  type: bool
-  value: false
-  mirror: once
 
 - name: gfx.webrender.program-binary-disk
   type: bool

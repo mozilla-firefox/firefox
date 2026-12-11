@@ -3962,18 +3962,10 @@ bool gfxPlatform::FallbackFromAcceleration(FeatureStatus aStatus,
         .ForceDisable(aStatus, aMessage, aFailureId);
   }
 
-  // Determine whether or not we are allowed to use Software WebRender in
-  // fallback without the GPU process. Either the pref is false, or the feature
-  // is enabled and we are currently still using it.
-  bool swglFallbackAllowed =
-      !StaticPrefs::
-          gfx_webrender_fallback_software_requires_gpu_process_AtStartup() ||
-      gfxConfig::IsEnabled(Feature::GPU_PROCESS);
-
 #ifdef XP_WIN
   // Before we disable D3D11 and HW_COMPOSITING, we should check if we can
   // fallback from WebRender to Software WebRender + D3D11 compositing.
-  if (swglFallbackAllowed && gfxVars::AllowSoftwareWebRenderD3D11() &&
+  if (gfxVars::AllowSoftwareWebRenderD3D11() &&
       gfxConfig::IsEnabled(Feature::D3D11_COMPOSITING) &&
       !gfxVars::UseSoftwareWebRender()) {
     // Fallback to Software WebRender + D3D11 compositing.
@@ -3982,7 +3974,7 @@ bool gfxPlatform::FallbackFromAcceleration(FeatureStatus aStatus,
     return true;
   }
 
-  if (swglFallbackAllowed && gfxVars::AllowSoftwareWebRenderD3D11() &&
+  if (gfxVars::AllowSoftwareWebRenderD3D11() &&
       gfxVars::UseSoftwareWebRender()) {
     // Fallback from Software WebRender + D3D11 to Software WebRender.
     gfxCriticalNote << "Fallback SW-WR + D3D11 to SW-WR";
@@ -4000,7 +3992,7 @@ bool gfxPlatform::FallbackFromAcceleration(FeatureStatus aStatus,
 #ifdef MOZ_WIDGET_ANDROID
   // On Android we check if we can fallback from WebRender to Software WebRender
   // + OpenGL compositing.
-  if (swglFallbackAllowed && gfxVars::AllowSoftwareWebRenderOGL() &&
+  if (gfxVars::AllowSoftwareWebRenderOGL() &&
       gfxConfig::IsEnabled(Feature::OPENGL_COMPOSITING) &&
       !gfxVars::UseSoftwareWebRender()) {
     // Fallback to Software WebRender + OpenGL compositing.
@@ -4009,32 +4001,16 @@ bool gfxPlatform::FallbackFromAcceleration(FeatureStatus aStatus,
     return true;
   }
 #else
-  // Non-Android wants to fallback to Software WebRender or Basic.
+  // Non-Android wants to fallback to Software WebRender.
   if (gfxConfig::IsEnabled(Feature::HW_COMPOSITING)) {
     gfxConfig::GetFeature(Feature::HW_COMPOSITING)
         .ForceDisable(aStatus, aMessage, aFailureId);
   }
 #endif
 
-  if (StaticPrefs::gfx_webrender_fallback_software_AtStartup() &&
-      swglFallbackAllowed && !gfxVars::UseSoftwareWebRender()) {
+  if (!gfxVars::UseSoftwareWebRender()) {
     // Fallback from WebRender to Software WebRender.
     gfxCriticalNote << "Fallback WR to SW-WR";
-    DisableAcceleratedCanvasForFallback(
-        FeatureStatus::UnavailableNoHwCompositing,
-        "Disabled by fallback to Software WebRender",
-        "FEATURE_FAILURE_DISABLED_BY_FALLBACK_SOFTWARE_WEBRENDER"_ns);
-    gfxVars::SetUseSoftwareWebRender(true);
-    return true;
-  }
-
-  if (!gfxVars::UseSoftwareWebRender()) {
-    // Software WebRender may be disabled due to a startup issue with the
-    // blocklist, despite it being our only fallback option based on the prefs.
-    // If WebRender is unable to be initialized, this means that user would
-    // otherwise get stuck with WebRender. As such, force a switch to Software
-    // WebRender in this case.
-    gfxCriticalNoteOnce << "Fallback WR to SW-WR, forced";
     DisableAcceleratedCanvasForFallback(
         FeatureStatus::UnavailableNoHwCompositing,
         "Disabled by fallback to Software WebRender",
@@ -4066,7 +4042,7 @@ bool gfxPlatform::FallbackFromAcceleration(FeatureStatus aStatus,
     MOZ_CRASH("Fallback configurations exhausted");
   }
 
-  // Continue using Software WebRender (disabled fallback to Basic).
+  // Continue using Software WebRender.
   gfxCriticalNoteOnce << "Fallback remains SW-WR";
   return false;
 }
