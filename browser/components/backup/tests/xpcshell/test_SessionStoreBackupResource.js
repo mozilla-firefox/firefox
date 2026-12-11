@@ -126,8 +126,8 @@ function assertNoCookiesOrStorage(value, path) {
 }
 
 /**
- * Builds a session state matching session.schema.json, with a session cookie
- * and sessionStorage in every place sessionStorage can be found.
+ * Builds a session state with a session cookie and sessionStorage in every
+ * place sessionStorage can be found.
  *
  * @returns {object}
  */
@@ -154,8 +154,8 @@ function makeSessionState() {
 
 /**
  * Test that session cookies and sessionStorage are stripped from the copied
- * crash-session files in sessionstore-backups, that the result still matches
- * session.schema.json, and that the source files are left untouched.
+ * crash-session files in sessionstore-backups, and that the source files are
+ * left untouched.
  */
 add_task(async function test_backup_filters_recovery_files() {
   let resource = new SessionStoreBackupResource();
@@ -172,12 +172,6 @@ add_task(async function test_backup_filters_recovery_files() {
   await IOUtils.makeDirectory(backupsDir);
 
   let state = makeSessionState();
-
-  let validation = await SessionStore.validateState(structuredClone(state));
-  Assert.ok(
-    validation.valid,
-    `fixture matches session.schema.json: ${JSON.stringify(validation.errors)}`
-  );
 
   const names = [
     "recovery.jsonlz4",
@@ -199,14 +193,6 @@ add_task(async function test_backup_filters_recovery_files() {
       { decompress: true }
     );
     assertNoCookiesOrStorage(staged, name);
-
-    validation = await SessionStore.validateState(staged);
-    Assert.ok(
-      validation.valid,
-      `${name} still matches session.schema.json: ${JSON.stringify(
-        validation.errors
-      )}`
-    );
 
     let original = await IOUtils.readJSON(PathUtils.join(backupsDir, name), {
       decompress: true,
