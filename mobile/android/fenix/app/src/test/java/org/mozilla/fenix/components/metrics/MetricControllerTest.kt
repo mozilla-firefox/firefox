@@ -849,8 +849,6 @@ class MetricControllerTest {
                     CreditCards.autofillPromptDismissed,
                 CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_CREATED to CreditCards.savePromptCreate,
                 CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_UPDATED to CreditCards.savePromptUpdate,
-                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN to
-                    CreditCards.savePromptShown,
             )
 
         itemsToEvents.forEach { (item, event) ->
@@ -884,6 +882,29 @@ class MetricControllerTest {
         assertEquals(2, events.size)
         assertEquals("true", events[0].extra?.get("card_has_cvv"))
         assertEquals("false", events[1].extra?.get("card_has_cvv"))
+    }
+
+    @Test
+    fun `WHEN processing a CreditCardAutofillDialog save prompt shown fact THEN savePromptShown is recorded with the card status`() {
+        val controller = createReleaseMetricController()
+        val fact =
+            Fact(
+                Component.FEATURE_PROMPTS,
+                Action.DISPLAY,
+                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN,
+                metadata =
+                    mapOf(
+                        CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to
+                            CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITHOUT_CVV
+                    ),
+            )
+
+        controller.run {
+            fact.process()
+        }
+
+        val event = CreditCards.savePromptShown.testGetValue()!!.single()
+        assertEquals("existing_card_without_cvv", event.extra?.get("card_status"))
     }
 
     @Test

@@ -16,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.material.R as materialR
 import kotlin.test.assertNotNull
+import kotlinx.coroutines.awaitCancellation
 import mozilla.components.concept.storage.CreditCardEntry
 import mozilla.components.concept.storage.CreditCardValidationDelegate
 import mozilla.components.feature.prompts.PromptFeature
@@ -55,6 +56,10 @@ class CreditCardSaveDialogFragmentTest {
             cardCvv = null,
         )
     private val sessionId = "sessionId"
+    private val pendingValidationDelegate =
+        object : CreditCardValidationDelegate {
+            override suspend fun shouldCreateOrUpdate(creditCard: CreditCardEntry) = awaitCancellation()
+        }
     private val promptRequestUID = "uid"
 
     @Test
@@ -346,6 +351,53 @@ class CreditCardSaveDialogFragmentTest {
             assertEquals(
                 CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_UPDATED,
                 fact.item,
+            )
+        }
+    }
+
+    @Test
+    fun `WHEN the card is checked more than once THEN the save prompt shown fact is emitted once`() {
+        val scenario = launchSecurityCodeFragment(TestPromptFeature(pendingValidationDelegate), true)
+
+        CollectionProcessor.withFactCollection { facts ->
+            scenario.onFragment {
+                it.onCardChecked(CreditCardValidationDelegate.Result.CanBeCreated)
+                it.onCardChecked(CreditCardValidationDelegate.Result.CanBeUpdated(mock()))
+            }
+
+            val fact = facts.single()
+            assertEquals(CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN, fact.item)
+            assertEquals(
+                CreditCardAutofillDialogFacts.CardStatus.NEW_CARD,
+                fact.metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS),
+            )
+        }
+    }
+
+    @Test
+    fun `GIVEN the save prompt shown fact was emitted WHEN the fragment is recreated THEN it is not emitted again`() {
+        val scenario = launchSecurityCodeFragment(TestPromptFeature(pendingValidationDelegate), true)
+        scenario.onFragment { it.onCardChecked(CreditCardValidationDelegate.Result.CanBeCreated) }
+
+        CollectionProcessor.withFactCollection { facts ->
+            scenario.recreate()
+            scenario.onFragment {}
+
+            assertTrue(facts.isEmpty())
+        }
+    }
+
+    @Test
+    fun `GIVEN the fragment is recreated before the card is checked WHEN the check cannot run THEN the save prompt shown fact is emitted with an unknown status`() {
+        val scenario = launchSecurityCodeFragment(TestPromptFeature(pendingValidationDelegate), true)
+
+        CollectionProcessor.withFactCollection { facts ->
+            scenario.recreate()
+            scenario.onFragment { it.onCardChecked(null) }
+
+            assertEquals(
+                CreditCardAutofillDialogFacts.CardStatus.UNKNOWN,
+                facts.single().metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS),
             )
         }
     }

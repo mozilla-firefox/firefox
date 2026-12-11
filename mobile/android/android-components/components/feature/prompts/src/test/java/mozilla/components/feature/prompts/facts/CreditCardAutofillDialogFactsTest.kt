@@ -4,6 +4,8 @@
 
 package mozilla.components.feature.prompts.facts
 
+import mozilla.components.concept.storage.CreditCard
+import mozilla.components.concept.storage.CreditCardValidationDelegate.Result
 import mozilla.components.support.base.Component
 import mozilla.components.support.base.facts.Action
 import mozilla.components.support.base.facts.processor.CollectionProcessor
@@ -130,18 +132,39 @@ class CreditCardAutofillDialogFactsTest {
     }
 
     @Test
-    fun `Emits facts for autofill save prompt shown event`() {
+    fun `Emits facts for save prompt shown events with the card status`() {
+        val savedCard =
+            CreditCard(
+                guid = "1",
+                billingName = "Banana Apple",
+                cardNumber = "4111111111111110",
+                cardNumberLast4 = "1110",
+                expiryMonth = 5,
+                expiryYear = 2030,
+                cardType = "visa",
+                cardCvv = null,
+            )
+
         CollectionProcessor.withFactCollection { facts ->
-            emitCreditCardSaveShownFact()
+            emitCreditCardSaveShownFact(Result.CanBeCreated)
+            emitCreditCardSaveShownFact(Result.CanBeUpdated(savedCard))
+            emitCreditCardSaveShownFact(Result.CanBeUpdated(savedCard.copy(cardCvv = "123")))
+            emitCreditCardSaveShownFact(null)
 
-            assertEquals(1, facts.size)
-
-            val fact = facts.single()
-            assertEquals(Component.FEATURE_PROMPTS, fact.component)
-            assertEquals(Action.DISPLAY, fact.action)
+            assertEquals(4, facts.size)
+            facts.forEach {
+                assertEquals(Component.FEATURE_PROMPTS, it.component)
+                assertEquals(Action.DISPLAY, it.action)
+                assertEquals(CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN, it.item)
+            }
             assertEquals(
-                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN,
-                fact.item,
+                listOf(
+                    CreditCardAutofillDialogFacts.CardStatus.NEW_CARD,
+                    CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITHOUT_CVV,
+                    CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITH_CVV,
+                    CreditCardAutofillDialogFacts.CardStatus.UNKNOWN,
+                ),
+                facts.map { it.metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS) },
             )
         }
     }
