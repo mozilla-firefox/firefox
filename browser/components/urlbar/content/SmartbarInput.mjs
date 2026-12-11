@@ -5543,7 +5543,7 @@ ${
         } else if (!UrlbarShared.keywordEnabled(this.#sapName)) {
           l10nId = "urlbar-menuitem-paste-and-go";
         } else {
-          let text = await UrlbarContentUtils.getClipboardTextIfSmallerThan(
+          let text = await lazy.UrlbarUtils.getClipboardTextIfSmallerThan(
             UrlbarShared.MAX_TEXT_LENGTH,
             window
           );
