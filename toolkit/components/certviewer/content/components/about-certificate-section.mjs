@@ -31,7 +31,9 @@ export class AboutCertificateSection extends HTMLElement {
   }
 
   render() {
-    RPMSendQuery("getCertificates").then(this.filterCerts.bind(this));
+    this.ready = RPMSendQuery("getCertificates").then(
+      this.filterCerts.bind(this)
+    );
 
     let title = this.shadowRoot.querySelector(".title");
     document.l10n.setAttributes(

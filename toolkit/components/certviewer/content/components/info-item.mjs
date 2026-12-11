@@ -113,17 +113,15 @@ export class InfoItem extends HTMLElement {
       // If the item is not currently drawn and we can't measure its dimensions
       // then attach an observer that will measure it once it appears.
       if (info.clientWidth <= 0) {
-        let observer = new IntersectionObserver(function ([
-          { intersectionRatio },
-        ]) {
-          if (intersectionRatio > 0) {
+        let observer = new ResizeObserver(() => {
+          if (info.clientWidth > 0) {
             info.classList.toggle(
               "long-hex",
               info.scrollWidth > info.clientWidth
             );
-            observer.unobserve(info);
+            observer.disconnect();
           }
-        }, {});
+        });
 
         observer.observe(info);
       }

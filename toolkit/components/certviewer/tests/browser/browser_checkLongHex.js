@@ -7,6 +7,10 @@ async function checkLongHex(url, itemClass) {
       let certificateSection = await ContentTaskUtils.waitForCondition(() => {
         return content.document.querySelector("certificate-section");
       }, "Certificate section found");
+      await ContentTaskUtils.waitForCondition(
+        () => !certificateSection.hidden,
+        "Certificate section is visible"
+      );
       let publicKeyInfoSection =
         certificateSection.shadowRoot.querySelector(".public-key-info");
       Assert.ok(publicKeyInfoSection, "publicKeyInfoSection found");
@@ -14,7 +18,10 @@ async function checkLongHex(url, itemClass) {
       let item = publicKeyInfoSection.shadowRoot.querySelector(`.${itemClass}`);
       Assert.ok(item, `item ${itemClass} found`);
 
-      let longHex = item.shadowRoot.querySelector(".long-hex");
+      let longHex = await ContentTaskUtils.waitForCondition(
+        () => item.shadowRoot.querySelector(".long-hex"),
+        "longHex class name found"
+      );
       Assert.ok(longHex, "longHex class name found");
     });
   });

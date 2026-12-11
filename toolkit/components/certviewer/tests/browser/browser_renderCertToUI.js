@@ -26,6 +26,16 @@ add_task(async function test() {
           return content.document.querySelector("certificate-section");
         }, "Certificate section found");
 
+        await ContentTaskUtils.waitForCondition(
+          () => !certificateSection.hidden,
+          "Certificate section is visible"
+        );
+        Assert.equal(
+          certificateSection.shadowRoot.querySelector(".title").textContent,
+          "Certificate",
+          "Title is translated when the section is shown"
+        );
+
         let infoGroups =
           certificateSection.shadowRoot.querySelectorAll("info-group");
         Assert.ok(infoGroups, "infoGroups found");
