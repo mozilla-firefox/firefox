@@ -229,3 +229,68 @@ add_task(async function testWhileSharingMic() {
     }
   );
 });
+
+/**
+ * Tests that the notification silencing checkbox is hidden on macOS when
+ * sharing through the OS picker, since macOS silences notifications itself.
+ * Tests disable the OS picker, so mark the devices as if it were in use.
+ */
+add_task(async function testOsLevelPrompt() {
+  const { WebRTCParent } = ChromeUtils.importESModule(
+    "resource:///actors/WebRTCParent.sys.mjs"
+  );
+  const { receiveMessage } = WebRTCParent.prototype;
+  WebRTCParent.prototype.receiveMessage = function (aMessage) {
+    if (aMessage.name == "webrtc:Request") {
+      for (const device of aMessage.data.videoInputDevices) {
+        device.canRequestOsLevelPrompt = true;
+      }
+    }
+    return receiveMessage.call(this, aMessage);
+  };
+  try {
+    await BrowserTestUtils.withNewTab(
+      {
+        gBrowser,
+        url: TEST_PAGE,
+      },
+      async browser => {
+        let promise = promisePopupNotificationShown("webRTC-shareDevices");
+        let observerPromise = expectObserverCalled("getUserMedia:request");
+        await promiseRequestDevice(false, true, null, "screen");
+        await promise;
+        await observerPromise;
+
+        const { checkbox } = PopupNotifications.panel.firstElementChild;
+        if (AppConstants.platform == "macosx") {
+          Assert.ok(
+            BrowserTestUtils.isHidden(checkbox),
+            "Silencing checkbox is hidden on macOS"
+          );
+        } else {
+          Assert.ok(
+            BrowserTestUtils.isVisible(checkbox),
+            "Silencing checkbox is visible"
+          );
+        }
+        Assert.equal(
+          PopupNotifications.getNotification("webRTC-shareDevices")
+            .secondaryActions.length,
+          2,
+          "Block and Always block are offered"
+        );
+
+        observerPromise = expectObserverCalled("getUserMedia:response:deny");
+        await promiseMessage(
+          "error: NotAllowedError: The request is not allowed " +
+            "by the user agent or the platform in the current context.",
+          () => activateSecondaryAction(kActionDeny)
+        );
+        await observerPromise;
+        SitePermissions.removeFromPrincipal(null, "screen", browser);
+      }
+    );
+  } finally {
+    WebRTCParent.prototype.receiveMessage = receiveMessage;
+  }
+});
