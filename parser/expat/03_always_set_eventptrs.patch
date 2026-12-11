@@ -1,7 +1,7 @@
 diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
 --- a/expat/lib/xmlparse.c
 +++ b/expat/lib/xmlparse.c
-@@ -2518,6 +2518,10 @@ XML_ParseBuffer(XML_Parser parser, int len, int isFinal) {
+@@ -2523,6 +2523,10 @@ XML_ParseBuffer(XML_Parser parser, int len, int isFinal) {
    XmlUpdatePosition(parser->m_encoding, parser->m_positionPtr,
                      parser->m_bufferPtr, &parser->m_position);
    parser->m_positionPtr = parser->m_bufferPtr;

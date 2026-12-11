@@ -1,16 +1,16 @@
 diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
 --- a/expat/lib/xmlparse.c
 +++ b/expat/lib/xmlparse.c
-@@ -127,6 +127,8 @@
+@@ -130,6 +130,8 @@
  #include "siphash.h"
- #include "xcsinc.c"
+ #include "xcs.h"
  
 +/* BEGIN MOZILLA CHANGE (we already set a salt through XML_SetHashSalt16Bytes) */
 +#if 0
  #if defined(HAVE_ARC4RANDOM)
  #  include "random_arc4random.h"
  #endif /* defined(HAVE_ARC4RANDOM) */
-@@ -150,6 +152,8 @@
+@@ -153,6 +155,8 @@
  #if defined(_WIN32)
  #  include "random_rand_s.h"
  #endif /* defined(_WIN32) */
@@ -19,7 +19,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  
  #if ! defined(HAVE_GETRANDOM) && ! defined(HAVE_SYSCALL_GETRANDOM)             \
      && ! defined(HAVE_ARC4RANDOM_BUF) && ! defined(HAVE_ARC4RANDOM)            \
-@@ -1071,6 +1075,8 @@ static const XML_Char implicitContext[]
+@@ -1089,6 +1093,8 @@ static const XML_Char implicitContext[]
         ASCII_s,     ASCII_p,     ASCII_a,      ASCII_c,      ASCII_e,
         '\0'};
  
@@ -28,7 +28,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  #if ! defined(HAVE_ARC4RANDOM_BUF) && ! defined(HAVE_ARC4RANDOM)
  
  static unsigned long
-@@ -1097,9 +1103,14 @@ gather_time_entropy(void) {
+@@ -1115,9 +1121,14 @@ gather_time_entropy(void) {
  }
  
  #endif /* ! defined(HAVE_ARC4RANDOM_BUF) && ! defined(HAVE_ARC4RANDOM) */
@@ -43,7 +43,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
    if (getDebugLevel("EXPAT_ENTROPY_DEBUG", 0) >= 1u) {
      fprintf(stderr,
              "expat: Entropy: %s --> [0x" EXPAT_FMT_LLX(
-@@ -1107,11 +1118,16 @@ ENTROPY_DEBUG(const char *label, struct sipkey entropy_128) {
+@@ -1125,11 +1136,16 @@ ENTROPY_DEBUG(const char *label, struct sipkey entropy_128) {
              label, (unsigned long long)entropy_128.k[0],
              (unsigned long long)entropy_128.k[1]);
    }
@@ -60,7 +60,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
    struct sipkey entropy;
  
    /* "Failproof" high quality providers: */
-@@ -1160,6 +1176,8 @@ generate_hash_secret_salt(void) {
+@@ -1178,6 +1194,8 @@ generate_hash_secret_salt(void) {
      return ENTROPY_DEBUG("fallback(8)", entropy);
    }
  #endif

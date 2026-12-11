@@ -19,12 +19,12 @@ diff --git a/expat/lib/expat_external.h b/expat/lib/expat_external.h
 +/* END MOZILLA CHANGE */
 +
  #  ifdef XML_LARGE_SIZE /* Use large integers for file/stream positions. */
- typedef long long XML_Index;
- typedef unsigned long long XML_Size;
+ #    if defined(__clang__) || defined(__GNUC__)
+ #      warning Macro XML_LARGE_SIZE is deprecated, please use the 64bit location API functions instead.
 diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
 --- a/expat/lib/xmlparse.c
 +++ b/expat/lib/xmlparse.c
-@@ -202,6 +202,9 @@ typedef char ICHAR;
+@@ -205,6 +205,9 @@ typedef char ICHAR;
  
  #endif
  
@@ -34,7 +34,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  #ifdef XML_UNICODE
  
  #  ifdef XML_UNICODE_WCHAR_T
-@@ -219,6 +222,9 @@ typedef char ICHAR;
+@@ -222,6 +225,9 @@ typedef char ICHAR;
  
  #endif
  

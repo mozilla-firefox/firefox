@@ -16,7 +16,7 @@ diff --git a/expat/lib/hash_table.h b/expat/lib/hash_table.h
 diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
 --- a/expat/lib/xmlparse.c
 +++ b/expat/lib/xmlparse.c
-@@ -595,8 +595,12 @@ static XML_Bool setContext(XML_Parser parser, const XML_Char *context);
+@@ -598,8 +598,12 @@ static XML_Bool setContext(XML_Parser parser, const XML_Char *context);
  static void normalizePublicId(XML_Char *s);
  
  static DTD *dtdCreate(XML_Parser parser);
@@ -29,7 +29,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  static void dtdDestroy(DTD *p, XML_Bool isDocEntity, XML_Parser parser);
  static int dtdCopy(XML_Parser oldParser, DTD *newDtd, const DTD *oldDtd,
                     XML_Parser parser);
-@@ -1096,6 +1100,8 @@ expat_realloc(XML_Parser parser, void *ptr, size_t size, int sourceLine) {
+@@ -1114,6 +1118,8 @@ expat_realloc(XML_Parser parser, void *ptr, size_t size, int sourceLine) {
  }
  #endif // XML_GE == 1
  
@@ -38,7 +38,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  XML_Parser XMLCALL
  XML_ParserCreate(const XML_Char *encodingName) {
    return XML_ParserCreate_MM(encodingName, NULL, NULL);
-@@ -1106,6 +1112,8 @@ XML_ParserCreateNS(const XML_Char *encodingName, XML_Char nsSep) {
+@@ -1124,6 +1130,8 @@ XML_ParserCreateNS(const XML_Char *encodingName, XML_Char nsSep) {
    XML_Char tmp[2] = {nsSep, 0};
    return XML_ParserCreate_MM(encodingName, NULL, tmp);
  }
@@ -47,7 +47,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  
  // "xml=http://www.w3.org/XML/1998/namespace"
  static const XML_Char implicitContext[]
-@@ -1656,6 +1664,8 @@ parserInit(XML_Parser parser, const XML_Char *encodingName) {
+@@ -1660,6 +1668,8 @@ parserInit(XML_Parser parser, const XML_Char *encodingName) {
  #endif
  }
  
@@ -56,8 +56,8 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  /* moves list of bindings to m_freeBindingList */
  static void
  moveToFreeBindingList(XML_Parser parser, BINDING *bindings) {
-@@ -1717,6 +1727,8 @@ XML_ParserReset(XML_Parser parser, const XML_Char *encodingName) {
-   dtdReset(parser->m_dtd, parser);
+@@ -1727,6 +1737,8 @@ XML_ParserReset(XML_Parser parser, const XML_Char *encodingName) {
+   }
    return XML_TRUE;
  }
 +#endif
@@ -65,7 +65,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  
  static XML_Bool
  parserBusy(XML_Parser parser) {
-@@ -1731,6 +1743,8 @@ parserBusy(XML_Parser parser) {
+@@ -1741,6 +1753,8 @@ parserBusy(XML_Parser parser) {
    }
  }
  
@@ -74,7 +74,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  enum XML_Status XMLCALL
  XML_SetEncoding(XML_Parser parser, const XML_Char *encodingName) {
    if (parser == NULL)
-@@ -1756,6 +1770,8 @@ XML_SetEncoding(XML_Parser parser, const XML_Char *encodingName) {
+@@ -1766,6 +1780,8 @@ XML_SetEncoding(XML_Parser parser, const XML_Char *encodingName) {
    }
    return XML_STATUS_OK;
  }
@@ -83,7 +83,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  
  XML_Parser XMLCALL
  XML_ExternalEntityParserCreate(XML_Parser oldParser, const XML_Char *context,
-@@ -2029,6 +2045,8 @@ XML_UseParserAsHandlerArg(XML_Parser parser) {
+@@ -2038,6 +2054,8 @@ XML_UseParserAsHandlerArg(XML_Parser parser) {
      parser->m_handlerArg = parser;
  }
  
@@ -92,7 +92,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  enum XML_Error XMLCALL
  XML_UseForeignDTD(XML_Parser parser, XML_Bool useDTD) {
    if (parser == NULL)
-@@ -2044,6 +2062,8 @@ XML_UseForeignDTD(XML_Parser parser, XML_Bool useDTD) {
+@@ -2053,6 +2071,8 @@ XML_UseForeignDTD(XML_Parser parser, XML_Bool useDTD) {
    return XML_ERROR_FEATURE_REQUIRES_XML_DTD;
  #endif
  }
@@ -209,26 +209,26 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  
  XML_Bool XMLCALL
  XML_SetHashSalt16Bytes(XML_Parser parser, const uint8_t entropy[16]) {
-@@ -2816,6 +2860,8 @@ XML_GetCurrentByteIndex(XML_Parser parser) {
-   return -1;
+@@ -2827,6 +2871,8 @@ XML_GetCurrentByteIndex(XML_Parser parser) {
+   return (XML_Index)XML_GetCurrentByteIndex64(parser);
  }
  
 +/* BEGIN MOZILLA CHANGE (unused API) */
 +#if 0
- int XMLCALL
- XML_GetCurrentByteCount(XML_Parser parser) {
+ uint64_t XMLCALL
+ XML_GetCurrentByteCount64(XML_Parser parser) {
    if (parser == NULL)
-@@ -2844,6 +2890,8 @@ XML_GetInputContext(XML_Parser parser, int *offset, int *size) {
+@@ -2898,6 +2944,8 @@ XML_GetInputContext(XML_Parser parser, int *offset, int *size) {
  #endif /* XML_CONTEXT_BYTES > 0 */
    return NULL;
  }
 +#endif
 +/* END MOZILLA CHANGE */
  
- XML_Size XMLCALL
- XML_GetCurrentLineNumber(XML_Parser parser) {
-@@ -2879,6 +2927,8 @@ XML_GetCurrentColumnNumber(XML_Parser parser) {
-   return (XML_Size)parser->m_position.columnNumber;
+ uint64_t XMLCALL
+ XML_GetCurrentLineNumber64(XML_Parser parser) {
+@@ -2945,6 +2993,8 @@ XML_GetCurrentColumnNumber(XML_Parser parser) {
+   return (XML_Size)XML_GetCurrentColumnNumber64(parser);
  }
  
 +/* BEGIN MOZILLA CHANGE (unused API) */
@@ -236,7 +236,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  void XMLCALL
  XML_FreeContentModel(XML_Parser parser, XML_Content *model) {
    if (parser == NULL)
-@@ -3129,6 +3179,8 @@ XML_GetFeatureList(void) {
+@@ -3189,6 +3239,8 @@ XML_GetFeatureList(void) {
  
    return features;
  }
@@ -244,8 +244,8 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
 +/* END MOZILLA CHANGE */
  
  #if XML_GE == 1
- XML_Bool XMLCALL
-@@ -7851,6 +7903,8 @@ dtdCreate(XML_Parser parser) {
+ static enum XML_Prop_Error
+@@ -8110,6 +8162,8 @@ dtdCreate(XML_Parser parser) {
    return p;
  }
  
@@ -254,7 +254,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  static void
  dtdReset(DTD *p, XML_Parser parser) {
    HASH_TABLE_ITER iter;
-@@ -7892,6 +7946,8 @@ dtdReset(DTD *p, XML_Parser parser) {
+@@ -8151,6 +8205,8 @@ dtdReset(DTD *p, XML_Parser parser) {
    p->hasParamEntityRefs = XML_FALSE;
    p->standalone = XML_FALSE;
  }
@@ -263,7 +263,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  
  static void
  dtdDestroy(DTD *p, XML_Bool isDocEntity, XML_Parser parser) {
-@@ -8315,6 +8371,8 @@ lookup(XML_Parser parser, HASH_TABLE *table, KEY name, size_t createSize) {
+@@ -8574,6 +8630,8 @@ lookup(XML_Parser parser, HASH_TABLE *table, KEY name, size_t createSize) {
    return lookupWithLength(parser, table, name, keylen(name), createSize);
  }
  
@@ -272,7 +272,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  XML_NONTESTING_STATIC void
  hashTableClear(HASH_TABLE *table) {
    size_t i;
-@@ -8324,6 +8382,8 @@ hashTableClear(HASH_TABLE *table) {
+@@ -8583,6 +8641,8 @@ hashTableClear(HASH_TABLE *table) {
    }
    table->used = 0;
  }
@@ -281,7 +281,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  
  XML_NONTESTING_STATIC void
  hashTableDestroy(HASH_TABLE *table) {
-@@ -9037,6 +9097,8 @@ accountingDiffTolerated(XML_Parser originParser, int tok, const char *before,
+@@ -9296,6 +9356,8 @@ accountingDiffTolerated(XML_Parser originParser, int tok, const char *before,
    return tolerated;
  }
  
@@ -290,7 +290,7 @@ diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c
  unsigned long long
  testingAccountingGetCountBytesDirect(XML_Parser parser) {
    if (! parser)
-@@ -9050,6 +9112,8 @@ testingAccountingGetCountBytesIndirect(XML_Parser parser) {
+@@ -9309,6 +9371,8 @@ testingAccountingGetCountBytesIndirect(XML_Parser parser) {
      return 0;
    return parser->m_accounting.countBytesIndirect;
  }
