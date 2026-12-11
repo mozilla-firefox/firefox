@@ -318,17 +318,13 @@ void nsINode::nsSlots::Traverse(nsCycleCollectionTraversalCallback& cb) {
   cb.NoteXPCOMChild(mChildNodes);
   for (auto& object : mBoundObjects) {
     NS_CYCLE_COLLECTION_NOTE_EDGE_NAME(cb, "mSlots->mBoundObjects[i]");
-    cb.NoteXPCOMChild(object.mObject);
+    cb.NoteXPCOMChild(object);
   }
 }
 
-static void ClearBoundObjects(nsINode::nsSlots& aSlots, nsINode& aNode) {
+static void ClearBoundObjects(nsINode::nsSlots& aSlots) {
+  // Releasing an object might end up touching the list again.
   auto objects = std::move(aSlots.mBoundObjects);
-  for (auto& object : objects) {
-    if (object.mDtor) {
-      object.mDtor(object.mObject, &aNode);
-    }
-  }
   MOZ_ASSERT(aSlots.mBoundObjects.IsEmpty());
 }
 
@@ -338,7 +334,7 @@ void nsINode::nsSlots::Unlink(nsINode& aNode) {
     ImplCycleCollectionUnlink(mChildNodes);
   }
   ClearWeakReference();
-  ClearBoundObjects(*this, aNode);
+  ClearBoundObjects(*this);
 }
 
 //----------------------------------------------------------------------
@@ -1299,7 +1295,7 @@ void nsINode::LastRelease() {
         iter->NodeWillBeDestroyed(this);
       }
     }
-    ClearBoundObjects(*slots, *this);
+    ClearBoundObjects(*slots);
     if (IsContent()) {
       nsIContent* content = AsContent();
       if (HTMLSlotElement* slot = content->GetManualSlotAssignment()) {
@@ -3661,8 +3657,8 @@ nsINode* nsINode::ReplaceOrInsertBefore(
   return result;
 }
 
-void nsINode::BindObject(nsISupports* aObject, UnbindCallback aDtor) {
-  Slots()->mBoundObjects.EmplaceBack(aObject, aDtor);
+void nsINode::BindObject(nsISupports* aObject) {
+  Slots()->mBoundObjects.AppendElement(aObject);
 }
 
 void nsINode::UnbindObject(nsISupports* aObject) {

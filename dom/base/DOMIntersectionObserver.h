@@ -24,6 +24,7 @@ class nsITimer;
 namespace mozilla::dom {
 
 class DOMIntersectionObserver;
+class IntersectionRegistration;
 
 class DOMIntersectionObserverEntry final : public nsISupports,
                                            public nsWrapperCache {
@@ -161,7 +162,6 @@ class DOMIntersectionObserver final
   void Unobserve(Element& aTarget);
   [[nodiscard]] bool Observes(Element& aTarget) const;
 
-  void UnlinkTarget(Element& aTarget);
   void Disconnect();
 
   bool HasOwnerInCCGenerationDocument() const;
@@ -200,6 +200,8 @@ class DOMIntersectionObserver final
                                                  const nsRect& aOtherRect);
 
  protected:
+  friend class IntersectionRegistration;
+  void ForgetTarget(Element& aTarget);
   void Connect();
   void ScheduleDelayedUpdate(DOMHighResTimeStamp aDelayMs);
   void QueueIntersectionObserverEntry(Element* aTarget,
@@ -219,19 +221,9 @@ class DOMIntersectionObserver final
   AutoTArray<double, 1> mThresholds;
   int32_t mDelay = 0;
 
-  // Value can be:
-  //   -2:   Makes sure next calculated threshold always differs, leading to a
-  //         notification task being scheduled.
-  //   -1:   Non-intersecting.
-  //   >= 0: Intersecting, valid index of aObserver->mThresholds.
-  enum ObservationState : int32_t { Uninitialized = -2, NotIntersecting = -1 };
-  // https://w3c.github.io/IntersectionObserver/#intersectionobserverregistration
-  struct Registration {
-    int32_t mPreviousThresholdIndex = Uninitialized;
-    DOMHighResTimeStamp mLastUpdateTime = 0;
-  };
-  // Raw target pointers are explicitly cleared by UnlinkTarget().
-  ECMAMap<Element*, Registration> mObservationTargets;
+  // Both the targets and the registrations are kept alive by the target, and
+  // removed from here by IntersectionRegistration::Detach().
+  ECMAMap<Element*, IntersectionRegistration*> mObservationTargets;
 
   nsTArray<RefPtr<DOMIntersectionObserverEntry>> mQueuedEntries;
   nsCOMPtr<nsITimer> mDelayTimer;

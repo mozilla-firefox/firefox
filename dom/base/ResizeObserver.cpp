@@ -167,15 +167,65 @@ AutoTArray<LogicalPixelSize, 1> ResizeObserver::CalculateBoxSize(
   return size;
 }
 
+// https://drafts.csswg.org/resize-observer/#resizeobservation
+class ResizeObservation final : public nsISupports {
+ public:
+  NS_DECL_CYCLE_COLLECTING_ISUPPORTS
+  NS_DECL_CYCLE_COLLECTION_CLASS(ResizeObservation)
+
+  ResizeObservation(Element&, ResizeObserver&, ResizeObserverBoxOptions);
+
+  Element* Target() const { return mTarget; }
+
+  ResizeObserverBoxOptions BoxOptions() const { return mObservedBox; }
+
+  /**
+   * Returns whether the observed target element size differs from the saved
+   * mLastReportedSize.
+   */
+  bool IsActive() const;
+
+  /**
+   * Update current mLastReportedSize to aSize.
+   */
+  void UpdateLastReportedSize(const nsTArray<LogicalPixelSize>& aSize);
+
+  // Removes the observation from both the observer and the target. This keeps
+  // the target alive, so that an observation that was already active can still
+  // be broadcast.
+  void Detach();
+
+ private:
+  ~ResizeObservation() = default;
+
+  RefPtr<Element> mTarget;
+  RefPtr<ResizeObserver> mObserver;
+
+  const ResizeObserverBoxOptions mObservedBox;
+
+  // The latest recorded of observed target.
+  // This will be CSS pixels for border-box/content-box, or device pixels for
+  // device-pixel-content-box.
+  AutoTArray<LogicalPixelSize, 1> mLastReportedSize;
+};
+
 NS_IMPL_CYCLE_COLLECTION_CLASS(ResizeObservation)
 
 NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN(ResizeObservation)
-  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mTarget);
+  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mTarget, mObserver)
 NS_IMPL_CYCLE_COLLECTION_TRAVERSE_END
 
 NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(ResizeObservation)
-  tmp->Unlink(RemoveFromObserver::Yes);
+  tmp->Detach();
+  NS_IMPL_CYCLE_COLLECTION_UNLINK(mTarget)
 NS_IMPL_CYCLE_COLLECTION_UNLINK_END
+
+NS_IMPL_CYCLE_COLLECTING_ADDREF(ResizeObservation)
+NS_IMPL_CYCLE_COLLECTING_RELEASE(ResizeObservation)
+
+NS_INTERFACE_MAP_BEGIN_CYCLE_COLLECTION(ResizeObservation)
+  NS_INTERFACE_MAP_ENTRY(nsISupports)
+NS_INTERFACE_MAP_END
 
 ResizeObservation::ResizeObservation(Element& aTarget,
                                      ResizeObserver& aObserver,
@@ -184,18 +234,17 @@ ResizeObservation::ResizeObservation(Element& aTarget,
       mObserver(&aObserver),
       mObservedBox(aBox),
       mLastReportedSize({LogicalPixelSize(WritingMode(), gfx::Size(-1, -1))}) {
-  aTarget.BindObject(mObserver);
+  aTarget.BindObject(this);
 }
 
-void ResizeObservation::Unlink(RemoveFromObserver aRemoveFromObserver) {
-  ResizeObserver* observer = std::exchange(mObserver, nullptr);
-  nsCOMPtr<Element> target = std::move(mTarget);
-  if (observer && target) {
-    if (aRemoveFromObserver == RemoveFromObserver::Yes) {
-      observer->Unobserve(*target);
-    }
-    target->UnbindObject(observer);
+void ResizeObservation::Detach() {
+  RefPtr<ResizeObserver> observer = std::move(mObserver);
+  if (!observer) {
+    return;
   }
+  observer->ForgetObservation(*this);
+  // This can release the last reference to us.
+  mTarget->UnbindObject(this);
 }
 
 bool ResizeObservation::IsActive() const {
@@ -219,8 +268,7 @@ void ResizeObservation::UpdateLastReportedSize(
 NS_IMPL_CYCLE_COLLECTION_WRAPPERCACHE_CLASS(ResizeObserver)
 
 NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN(ResizeObserver)
-  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mOwner, mDocument, mActiveTargets,
-                                    mObservationMap);
+  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mOwner, mDocument, mActiveTargets);
   if (tmp->mCallback.is<RefPtr<ResizeObserverCallback>>()) {
     ImplCycleCollectionTraverse(
         cb, tmp->mCallback.as<RefPtr<ResizeObserverCallback>>(), "mCallback",
@@ -230,8 +278,7 @@ NS_IMPL_CYCLE_COLLECTION_TRAVERSE_END
 
 NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(ResizeObserver)
   tmp->Disconnect();
-  NS_IMPL_CYCLE_COLLECTION_UNLINK(mOwner, mDocument, mActiveTargets,
-                                  mObservationMap);
+  NS_IMPL_CYCLE_COLLECTION_UNLINK(mOwner, mDocument, mActiveTargets);
   if (tmp->mCallback.is<RefPtr<ResizeObserverCallback>>()) {
     ImplCycleCollectionUnlink(
         tmp->mCallback.as<RefPtr<ResizeObserverCallback>>());
@@ -240,7 +287,7 @@ NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(ResizeObserver)
 NS_IMPL_CYCLE_COLLECTION_UNLINK_END
 
 bool ResizeObserver::HasOwnerInCCGenerationDocument() const {
-  for (const Element* target : mObservationMap.Keys()) {
+  for (const auto& [target, observation] : mObservationTargets) {
     if (nsCCUncollectableMarker::IsInCCGenerationDocument(*target)) {
       return true;
     }
@@ -288,17 +335,8 @@ void ResizeObserver::Observe(Element& aTarget,
     return;
   }
 
-  // NOTE(emilio): Per spec, this is supposed to happen on construction, but the
-  // spec isn't particularly sane here, see
-  // https://github.com/w3c/csswg-drafts/issues/4518
-  if (mObservationList.isEmpty()) {
-    MOZ_ASSERT(mObservationMap.IsEmpty());
-    mDocument->AddResizeObserver(*this);
-  }
-
-  auto& observation = mObservationMap.LookupOrInsert(&aTarget);
-  if (observation) {
-    if (observation->BoxOptions() == aOptions.mBox) {
+  if (ResizeObservation** existing = mObservationTargets.Get(&aTarget)) {
+    if ((*existing)->BoxOptions() == aOptions.mBox) {
       // Already observed this target and the observed box is the same, so
       // return.
       // Note: Based on the spec, we should unobserve it first. However,
@@ -310,12 +348,19 @@ void ResizeObserver::Observe(Element& aTarget,
     }
     // Remove the pre-existing entry, but without unregistering ourselves from
     // the controller.
-    observation->remove();
-    observation = nullptr;
+    RefPtr<ResizeObservation> old = *existing;
+    mObservationTargets.Delete(&aTarget);
+    old->Detach();
+  } else if (mObservationTargets.IsEmpty()) {
+    // NOTE(emilio): Per spec, this is supposed to happen on construction, but
+    // the spec isn't particularly sane here, see
+    // https://github.com/w3c/csswg-drafts/issues/4518
+    mDocument->AddResizeObserver(*this);
   }
 
-  observation = new ResizeObservation(aTarget, *this, aOptions.mBox);
-  mObservationList.insertBack(observation);
+  // The target takes ownership of the observation.
+  mObservationTargets.Set(&aTarget,
+                          new ResizeObservation(aTarget, *this, aOptions.mBox));
 
   // Per the spec, we need to trigger notification in event loop that
   // contains ResizeObserver observe call even when resize/reflow does
@@ -324,45 +369,67 @@ void ResizeObserver::Observe(Element& aTarget,
 }
 
 void ResizeObserver::Unobserve(Element& aTarget) {
-  RefPtr<ResizeObservation> observation;
-  if (!mObservationMap.Remove(&aTarget, getter_AddRefs(observation))) {
-    return;
+  if (ResizeObservation** entry = mObservationTargets.Get(&aTarget)) {
+    RefPtr<ResizeObservation> observation = *entry;
+    observation->Detach();
   }
+}
 
-  MOZ_ASSERT(!mObservationList.isEmpty(),
-             "If ResizeObservation found for an element, observation list "
-             "must be not empty.");
-  observation->remove();
-  if (mObservationList.isEmpty()) {
-    if (MOZ_LIKELY(mDocument)) {
-      mDocument->RemoveResizeObserver(*this);
-    }
+void ResizeObserver::ForgetObservation(ResizeObservation& aObservation) {
+  if (mObservationTargets.Delete(aObservation.Target()) &&
+      mObservationTargets.IsEmpty() && MOZ_LIKELY(mDocument)) {
+    mDocument->RemoveResizeObserver(*this);
   }
 }
 
 void ResizeObserver::Disconnect() {
-  const bool registered = !mObservationList.isEmpty();
-  while (auto* observation = mObservationList.popFirst()) {
-    observation->Unlink(ResizeObservation::RemoveFromObserver::No);
-  }
-  MOZ_ASSERT(mObservationList.isEmpty());
-  mObservationMap.Clear();
-  mActiveTargets.Clear();
-  if (registered && MOZ_LIKELY(mDocument)) {
+  if (!mObservationTargets.IsEmpty() && MOZ_LIKELY(mDocument)) {
     mDocument->RemoveResizeObserver(*this);
   }
+  AutoTArray<RefPtr<ResizeObservation>, 8> observations;
+  for (const auto& [target, observation] : mObservationTargets) {
+    observations.AppendElement(observation);
+  }
+  mObservationTargets.Clear();
+  auto activeTargets = std::move(mActiveTargets);
+  for (auto& observation : observations) {
+    observation->Detach();
+  }
+  // Releasing the observations can release the last reference to us.
+}
+
+ResizeObserver::ResizeObserver(nsCOMPtr<nsPIDOMWindowInner>&& aOwner,
+                               Document* aDocument, ResizeObserverCallback& aCb)
+    : mOwner(std::move(aOwner)), mDocument(aDocument), mCallback(RefPtr(&aCb)) {
+  MOZ_ASSERT(mOwner, "Need a non-null owner window");
+  MOZ_ASSERT(mDocument, "Need a non-null doc");
+  MOZ_ASSERT(mDocument == mOwner->GetExtantDoc());
+  NodeOwnedObjectList<ResizeObserver>::Add(this);
+}
+
+ResizeObserver::ResizeObserver(nsCOMPtr<nsPIDOMWindowInner>&& aOwner,
+                               Document* aDocument, NativeCallback aCb)
+    : mOwner(std::move(aOwner)), mDocument(aDocument), mCallback(aCb) {
+  MOZ_ASSERT(mOwner, "Need a non-null owner window");
+  MOZ_ASSERT(mDocument, "Need a non-null doc");
+  MOZ_ASSERT(mDocument == mOwner->GetExtantDoc());
+}
+
+ResizeObserver::~ResizeObserver() {
+  NodeOwnedObjectList<ResizeObserver>::Remove(this);
+  Disconnect();
 }
 
 void ResizeObserver::GatherActiveObservations(uint32_t aDepth) {
   mActiveTargets.Clear();
   mHasSkippedTargets = false;
 
-  for (auto* observation : mObservationList) {
+  for (const auto& [target, observation] : mObservationTargets) {
     if (!observation->IsActive()) {
       continue;
     }
 
-    uint32_t targetDepth = GetNodeDepth(observation->Target());
+    uint32_t targetDepth = GetNodeDepth(target);
 
     if (targetDepth > aDepth) {
       mActiveTargets.AppendElement(observation);

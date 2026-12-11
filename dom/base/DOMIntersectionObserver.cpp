@@ -47,6 +47,69 @@ NS_INTERFACE_MAP_BEGIN_CYCLE_COLLECTION(DOMIntersectionObserver)
   NS_INTERFACE_MAP_ENTRY(DOMIntersectionObserver)
 NS_INTERFACE_MAP_END
 
+// https://w3c.github.io/IntersectionObserver/#intersectionobserverregistration
+class IntersectionRegistration final : public nsISupports {
+  ~IntersectionRegistration() = default;
+
+ public:
+  IntersectionRegistration(Element& aTarget,
+                           DOMIntersectionObserver& aObserver);
+
+  NS_DECL_CYCLE_COLLECTING_ISUPPORTS
+  NS_DECL_CYCLE_COLLECTION_CLASS(IntersectionRegistration)
+
+  // Removes the registration from both the observer and the target.
+  void Detach();
+
+  // Value can be:
+  //   -2:   Makes sure next calculated threshold always differs, leading to a
+  //         notification task being scheduled.
+  //   -1:   Non-intersecting.
+  //   >= 0: Intersecting, valid index of aObserver->mThresholds.
+  enum ObservationState : int32_t { Uninitialized = -2, NotIntersecting = -1 };
+  int32_t mPreviousThresholdIndex = Uninitialized;
+  DOMHighResTimeStamp mLastUpdateTime = 0;
+
+ private:
+  RefPtr<Element> mTarget;
+  RefPtr<DOMIntersectionObserver> mObserver;
+};
+
+NS_IMPL_CYCLE_COLLECTION_CLASS(IntersectionRegistration)
+
+NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(IntersectionRegistration)
+  tmp->Detach();
+NS_IMPL_CYCLE_COLLECTION_UNLINK_END
+
+NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN(IntersectionRegistration)
+  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mTarget)
+  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mObserver)
+NS_IMPL_CYCLE_COLLECTION_TRAVERSE_END
+
+NS_IMPL_CYCLE_COLLECTING_ADDREF(IntersectionRegistration)
+NS_IMPL_CYCLE_COLLECTING_RELEASE(IntersectionRegistration)
+
+NS_INTERFACE_MAP_BEGIN_CYCLE_COLLECTION(IntersectionRegistration)
+  NS_INTERFACE_MAP_ENTRY(nsISupports)
+NS_INTERFACE_MAP_END
+
+IntersectionRegistration::IntersectionRegistration(
+    Element& aTarget, DOMIntersectionObserver& aObserver)
+    : mTarget(&aTarget), mObserver(&aObserver) {
+  aTarget.BindObject(this);
+}
+
+void IntersectionRegistration::Detach() {
+  RefPtr<Element> target = std::move(mTarget);
+  RefPtr<DOMIntersectionObserver> observer = std::move(mObserver);
+  if (!target) {
+    return;
+  }
+  observer->ForgetTarget(*target);
+  // This can release the last reference to us.
+  target->UnbindObject(this);
+}
+
 NS_IMPL_CYCLE_COLLECTING_ADDREF(DOMIntersectionObserver)
 NS_IMPL_CYCLE_COLLECTING_RELEASE(DOMIntersectionObserver)
 
@@ -307,11 +370,9 @@ void DOMIntersectionObserver::Observe(Element& aTarget) {
   // 3. Append intersectionObserverRegistration to target’s internal
   // [[RegisteredIntersectionObservers]] slot.
   // 4. Add target to observer’s internal [[ObservationTargets]] slot.
-  aTarget.BindObject(this, [](nsISupports* aObserver, nsINode* aTarget) {
-    static_cast<DOMIntersectionObserver*>(aObserver)->UnlinkTarget(
-        *aTarget->AsElement());
-  });
-  mObservationTargets.Set(&aTarget, Registration());
+  // The target takes ownership of the registration.
+  mObservationTargets.Set(&aTarget,
+                          new IntersectionRegistration(aTarget, *this));
 
   Connect();
   if (mDocument) {
@@ -328,24 +389,13 @@ void DOMIntersectionObserver::Unobserve(Element& aTarget) {
   // [[RegisteredIntersectionObservers]] slot, if present.
   // 2. Remove target from this’s internal [[ObservationTargets]] slot, if
   // present
-  if (!mObservationTargets.Delete(&aTarget)) {
-    return;
-  }
-
-  aTarget.UnbindObject(this);
-
-  if (mObservationTargets.IsEmpty()) {
-    Disconnect();
+  if (IntersectionRegistration** entry = mObservationTargets.Get(&aTarget)) {
+    RefPtr<IntersectionRegistration> registration = *entry;
+    registration->Detach();
   }
 }
 
-// Inner step of
-// https://w3c.github.io/IntersectionObserver/#dom-intersectionobserver-disconnect
-void DOMIntersectionObserver::UnlinkTarget(Element& aTarget) {
-  // 1. Remove the IntersectionObserverRegistration record whose observer
-  // property is equal to this from target’s internal
-  // [[RegisteredIntersectionObservers]] slot.
-  // 2. Remove target from this’s internal [[ObservationTargets]] slot.
+void DOMIntersectionObserver::ForgetTarget(Element& aTarget) {
   mObservationTargets.Delete(&aTarget);
 
   if (mObservationTargets.IsEmpty()) {
@@ -371,16 +421,6 @@ void DOMIntersectionObserver::Disconnect() {
   }
 
   mConnected = false;
-  // 1. For each target in this’s internal [[ObservationTargets]] slot:
-  for (const auto& [target, registration] : mObservationTargets) {
-    // 2. Remove the IntersectionObserverRegistration record whose observer
-    // property is equal to this from target’s internal
-    // [[RegisteredIntersectionObservers]] slot.
-    // 3. Remove target from this’s internal [[ObservationTargets]] slot.
-    target->UnbindObject(this);
-  }
-
-  mObservationTargets.Clear();
   if (mDocument) {
     mDocument->RemoveIntersectionObserver(*this);
   }
@@ -388,6 +428,20 @@ void DOMIntersectionObserver::Disconnect() {
     mDelayTimer->Cancel();
     mDelayTimer = nullptr;
   }
+  AutoTArray<RefPtr<IntersectionRegistration>, 8> registrations;
+  for (const auto& [target, registration] : mObservationTargets) {
+    registrations.AppendElement(registration);
+  }
+  mObservationTargets.Clear();
+  // 1. For each target in this’s internal [[ObservationTargets]] slot:
+  for (auto& registration : registrations) {
+    // 2. Remove the IntersectionObserverRegistration record whose observer
+    // property is equal to this from target’s internal
+    // [[RegisteredIntersectionObservers]] slot.
+    // 3. Remove target from this’s internal [[ObservationTargets]] slot.
+    registration->Detach();
+  }
+  // Releasing the registrations can release the last reference to us.
 }
 
 // https://w3c.github.io/IntersectionObserver/#dom-intersectionobserver-takerecords
@@ -937,10 +991,12 @@ void DOMIntersectionObserver::Update(Document& aDocument,
     // 2.2.1. Let registration be the IntersectionObserverRegistration record
     // in target's internal [[RegisteredIntersectionObservers]] slot whose
     // observer property is equal to observer.
-    auto& [target, registration] = aObservation;
+    auto& [target, entry] = aObservation;
+    IntersectionRegistration& registration = *entry;
     // 2.2.2. If (time - registration.lastUpdateTime < observer.delay), skip
     // further processing for target.
-    if (registration.mPreviousThresholdIndex != Uninitialized &&
+    if (registration.mPreviousThresholdIndex !=
+            IntersectionRegistration::Uninitialized &&
         aTime - registration.mLastUpdateTime < mDelay) {
       nextUpdateTime =
           std::min(nextUpdateTime, registration.mLastUpdateTime + mDelay);

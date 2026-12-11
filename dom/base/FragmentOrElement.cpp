@@ -932,8 +932,7 @@ bool FragmentOrElement::CanSkip(nsINode* aNode, bool aRemovingAllowed) {
   if (root != currentDoc) {
     currentDoc = nullptr;
     if (!foundLiveWrapper) {
-      domOnlyCycle = static_cast<nsIContent*>(root)->OwnedOnlyByTheDOMTree() &&
-                     !root->HasBoundObjectsWithUnbindCallback();
+      domOnlyCycle = static_cast<nsIContent*>(root)->OwnedOnlyByTheDOMTree();
     }
     if (ShouldClearPurple(static_cast<nsIContent*>(root))) {
       nodesToClear.AppendElement(static_cast<nsIContent*>(root));
@@ -962,8 +961,7 @@ bool FragmentOrElement::CanSkip(nsINode* aNode, bool aRemovingAllowed) {
       }
       MarkNodeChildren(node);
     } else {
-      domOnlyCycle = domOnlyCycle && node->OwnedOnlyByTheDOMTree() &&
-                     !node->HasBoundObjectsWithUnbindCallback();
+      domOnlyCycle = domOnlyCycle && node->OwnedOnlyByTheDOMTree();
       if (ShouldClearPurple(node)) {
         // Collect interesting nodes which we can clear if we find that
         // they are kept alive in a known-live tree or are in a DOM-only cycle.
