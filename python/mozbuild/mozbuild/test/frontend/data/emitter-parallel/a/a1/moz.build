@@ -1,0 +1,7 @@
+# Any copyright is dedicated to the Public Domain.
+# http://creativecommons.org/publicdomain/zero/1.0/
+
+DIRS += ["deep"]
+Library("a1")
+UNIFIED_SOURCES += ["a1.cpp"]
+DEFINES["A1"] = True
