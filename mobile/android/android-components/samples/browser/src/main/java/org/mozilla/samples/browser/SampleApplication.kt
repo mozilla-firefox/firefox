@@ -4,6 +4,7 @@
 
 package org.mozilla.samples.browser
 
+import android.annotation.SuppressLint
 import android.app.Application
 import java.util.Calendar
 import java.util.TimeZone
@@ -52,7 +53,7 @@ class SampleApplication : Application() {
     val applicationScope: CoroutineScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     // Sample-only code with no injectable clock seam and no time-dependent behavior to test.
-    @Suppress("NoSystemCurrentTimeMillis")
+    @SuppressLint("NoSystemCurrentTimeMillis")
     override fun onCreate() {
         super.onCreate()
 

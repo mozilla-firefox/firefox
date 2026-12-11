@@ -4,6 +4,7 @@
 
 package org.mozilla.samples.browser
 
+import android.annotation.SuppressLint
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
@@ -63,7 +64,8 @@ open class BrowserActivity : LocaleAwareAppCompatActivity(), ComponentCallbacks2
     }
 
     // https://bugzilla.mozilla.org/show_bug.cgi?id=1975910
-    @Suppress("GestureBackNavigation", "MissingSuperCall", "OVERRIDE_DEPRECATION")
+    @Suppress("OVERRIDE_DEPRECATION")
+    @SuppressLint("GestureBackNavigation", "MissingSuperCall")
     override fun onBackPressed() {
         supportFragmentManager.fragments.forEach {
             if (it is UserInteractionHandler && it.onBackPressed()) {

@@ -4,6 +4,7 @@
 
 package mozilla.components.support.utils
 
+import android.annotation.SuppressLint
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -36,7 +37,7 @@ class DefaultDateTimeProvider : DateTimeProvider {
 
     // DefaultDateTimeProvider is the sanctioned wrapper around System.currentTimeMillis(): the whole
     // point of DateTimeProvider is to be the single injectable seam, so this call is intentional.
-    @Suppress("NoSystemCurrentTimeMillis")
+    @SuppressLint("NoSystemCurrentTimeMillis")
     override fun currentTimeMillis(): Long {
         return System.currentTimeMillis()
     }

@@ -5,6 +5,7 @@
 package mozilla.components.browser.menu.view
 
 import android.animation.ValueAnimator
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Rect
 import android.view.MotionEvent
@@ -242,7 +243,7 @@ internal class ExpandableLayout private constructor(context: Context) : FrameLay
         return expandedHeight
     }
 
-    @Suppress("WrongCall")
+    @SuppressLint("WrongCall")
     @VisibleForTesting
     // Used for testing protected super.onMeasure(..) calls will be executed.
     internal fun callParentOnMeasure(widthSpec: Int, heightSpec: Int) {

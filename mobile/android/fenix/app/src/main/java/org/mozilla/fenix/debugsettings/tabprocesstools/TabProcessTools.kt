@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.debugsettings.tabprocesstools
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.background
@@ -61,7 +62,7 @@ private const val COLOR_EXCESSIVE_RESOURCE = 0x33FFAB00
 private const val COLOR_SIGNALED = 0x33AA00FF
 private const val COLOR_OTHER = 0x22888888
 
-@Suppress("NewApi") // getProcessExitsForDisplay is only invoked when SDK >= R (checked in LaunchedEffect)
+@SuppressLint("NewApi") // getProcessExitsForDisplay is only invoked when SDK >= R (checked in LaunchedEffect)
 private val defaultProcessExitsProvider: suspend (Context) -> List<ProcessExitRecord> = { ctx ->
     ApplicationExitInfoMetrics.getProcessExitsForDisplay(ctx)
 }

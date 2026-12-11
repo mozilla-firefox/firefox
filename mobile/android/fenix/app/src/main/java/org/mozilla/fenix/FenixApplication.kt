@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix
 
+import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.Application
 import android.content.ComponentName
@@ -161,7 +162,8 @@ private const val BYTES_TO_MEGABYTES_CONVERSION = 1024.0 * 1024.0
  * The main application class for Fenix. Records data to measure initialization performance. Installs [CrashReporter],
  * initializes [Glean] in fenix builds and setup [Megazord] in the main process.
  */
-@Suppress("Registered", "TooManyFunctions", "LargeClass")
+@Suppress("TooManyFunctions", "LargeClass")
+@SuppressLint("Registered")
 open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabSettings.Provider, FaviconProvider {
     init {
         // [TIMER] Record startup timestamp as early as reasonable with some degree of consistency.

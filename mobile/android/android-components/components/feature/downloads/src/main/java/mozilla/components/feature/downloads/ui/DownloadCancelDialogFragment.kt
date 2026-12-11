@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.downloads.ui
 
+import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.DialogInterface
 import android.graphics.Color
@@ -89,7 +90,8 @@ class DownloadCancelDialogFragment : AppCompatDialogFragment() {
         }
     }
 
-    @Suppress("InflateParams", "NestedBlockDepth")
+    @Suppress("NestedBlockDepth")
+    @SuppressLint("InflateParams")
     private fun createContainer() =
         LayoutInflater.from(requireContext())
             .inflate(

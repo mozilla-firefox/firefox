@@ -4,6 +4,7 @@
 
 package mozilla.components.service.digitalassetlinks
 
+import android.annotation.SuppressLint
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.pm.Signature
@@ -62,7 +63,7 @@ class AndroidAssetFinder {
         }
     }
 
-    @Suppress("PackageManagerGetSignatures")
+    @SuppressLint("PackageManagerGetSignatures")
     // https://stackoverflow.com/questions/39192844/android-studio-warning-when-using-packagemanager-get-signatures
     private fun PackageManagerCompatHelper.getSignatures(packageName: String): Array<Signature> {
         val packageInfo = getPackageSignatureInfo(packageName) ?: return emptyArray()

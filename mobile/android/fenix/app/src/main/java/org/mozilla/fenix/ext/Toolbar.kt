@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.ext
 
+import android.annotation.SuppressLint
 import android.graphics.ColorFilter
 import android.widget.ActionMenuView
 import android.widget.ImageButton
@@ -34,7 +35,7 @@ fun Toolbar.setToolbarColors(
     }
 }
 
-@Suppress("RestrictedApi")
+@SuppressLint("RestrictedApi")
 private fun themeActionMenuView(item: ActionMenuView, colorFilter: ColorFilter?) {
     item.forEach { innerChild ->
         if (innerChild is ActionMenuItemView) {

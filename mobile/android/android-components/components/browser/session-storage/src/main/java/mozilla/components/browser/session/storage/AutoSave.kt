@@ -4,6 +4,7 @@
 
 package mozilla.components.browser.session.storage
 
+import android.annotation.SuppressLint
 import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -202,7 +203,7 @@ private class AutoSavePeriodically(
     // Use of scheduleAtFixedRate is discouraged in favor of scheduleWithFixedDelay.
     // Our usage is safe, however, because we cancel the scheduled task when the app
     // is going to the background (see onStop below).
-    @Suppress("DiscouragedApi")
+    @SuppressLint("DiscouragedApi")
     override fun onStart(owner: LifecycleOwner) {
         scheduledFuture =
             scheduler.scheduleAtFixedRate(

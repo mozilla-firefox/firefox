@@ -4,6 +4,7 @@
 
 package mozilla.components.feature.media.fullscreen
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.view.WindowManager
@@ -59,7 +60,7 @@ class MediaSessionFullscreenFeature(
             }
     }
 
-    @Suppress("SourceLockedOrientationActivity") // We deliberately want to lock the orientation here.
+    @SuppressLint("SourceLockedOrientationActivity") // We deliberately want to lock the orientation here.
     private fun setOrientationForTabState(activeTabState: SessionState) {
         when (activeTabState.mediaSessionState?.elementMetadata?.portrait) {
             true -> activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT

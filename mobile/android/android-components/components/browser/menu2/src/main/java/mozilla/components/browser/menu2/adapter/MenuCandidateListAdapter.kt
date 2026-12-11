@@ -4,6 +4,7 @@
 
 package mozilla.components.browser.menu2.adapter
 
+import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.annotation.LayoutRes
@@ -71,6 +72,6 @@ internal class MenuCandidateListAdapter(
 private object MenuCandidateDiffer : DiffUtil.ItemCallback<MenuCandidate>() {
     override fun areItemsTheSame(oldItem: MenuCandidate, newItem: MenuCandidate) = oldItem::class == newItem::class
 
-    @Suppress("DiffUtilEquals")
+    @SuppressLint("DiffUtilEquals")
     override fun areContentsTheSame(oldItem: MenuCandidate, newItem: MenuCandidate) = oldItem == newItem
 }

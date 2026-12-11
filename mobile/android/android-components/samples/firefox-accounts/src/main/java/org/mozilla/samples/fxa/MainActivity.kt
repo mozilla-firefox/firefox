@@ -4,6 +4,7 @@
 
 package org.mozilla.samples.fxa
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -229,7 +230,8 @@ open class MainActivity : AppCompatActivity(), LoginFragment.OnLoginCompleteList
     }
 
     // https://bugzilla.mozilla.org/show_bug.cgi?id=1975910
-    @Suppress("GestureBackNavigation", "MissingSuperCall", "OVERRIDE_DEPRECATION")
+    @Suppress("OVERRIDE_DEPRECATION")
+    @SuppressLint("GestureBackNavigation", "MissingSuperCall")
     override fun onBackPressed() {
         if (!qrFeature.onBackPressed()) {
             onBackPressedDispatcher.onBackPressed()

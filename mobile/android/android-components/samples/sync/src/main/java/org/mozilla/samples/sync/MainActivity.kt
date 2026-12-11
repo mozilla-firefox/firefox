@@ -4,6 +4,7 @@
 
 package org.mozilla.samples.sync
 
+import android.annotation.SuppressLint
 import android.os.Bundle
 import android.text.method.ScrollingMovementMethod
 import android.view.View
@@ -85,7 +86,7 @@ class MainActivity :
     private val passwordsKeyProvider by lazy { passwordsStorage.value.crypto }
 
     // Sample-only code with no injectable clock seam and no time-dependent behavior to test.
-    @Suppress("NoSystemCurrentTimeMillis")
+    @delegate:SuppressLint("NoSystemCurrentTimeMillis")
     private val accountManager by lazy {
         FxaAccountManager(
             this,

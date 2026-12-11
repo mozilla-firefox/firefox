@@ -4,6 +4,7 @@
 
 package mozilla.components.lib.crash.runtimetagproviders
 
+import android.annotation.SuppressLint
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import mozilla.components.lib.crash.RuntimeTag
@@ -19,7 +20,7 @@ fun interface StartTimeProvider {
 private object DefaultStartTimeProvider : StartTimeProvider {
     // The process start time is captured once for the lifetime of the app, so there is no
     // per-instance clock to inject here.
-    @Suppress("NoSystemCurrentTimeMillis") private val startTime = System.currentTimeMillis()
+    @SuppressLint("NoSystemCurrentTimeMillis") private val startTime = System.currentTimeMillis()
 
     override fun getStartTime() = startTime
 }

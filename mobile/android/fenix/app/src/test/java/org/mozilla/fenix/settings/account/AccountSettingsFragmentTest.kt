@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.settings.account
 
+import android.annotation.SuppressLint
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -37,7 +38,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.util.ReflectionHelpers
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@Suppress("NoDispatchersSetMainInTests") // Lifecycle scopes use Dispatchers.Main.
+@SuppressLint("NoDispatchersSetMainInTests") // Lifecycle scopes use Dispatchers.Main.
 @RunWith(RobolectricTestRunner::class)
 class AccountSettingsFragmentTest {
     private val dispatcher = StandardTestDispatcher()
