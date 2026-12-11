@@ -15,10 +15,13 @@ import android.net.ConnectivityManager;
 import android.net.DhcpInfo;
 import android.net.LinkProperties;
 import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Proxy;
 import android.net.ProxyInfo;
 import android.net.wifi.WifiManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -47,6 +50,8 @@ public class GeckoNetworkManager extends BroadcastReceiver {
   // If we received a "check out new network state!" intent from the OS but nothing in it looks
   // different, we ignore it. See Bug 1330836 for some relevant details.
   private static final String LINK_DATA_CHANGED = "changed";
+
+  static final long LOST_NETWORK_DELAY_MS = 1000;
 
   // start() receives the application context from GeckoRuntime.
   @SuppressLint("StaticFieldLeak")
@@ -84,6 +89,11 @@ public class GeckoNetworkManager extends BroadcastReceiver {
   private static volatile boolean sIsPrivateDnsActive = false;
 
   private ConnectivityManager.NetworkCallback mNetworkCallback;
+  // The network onLost last reported, which the system may still return as the active network
+  // until it finishes tearing it down.
+  @Nullable private Network mLostNetwork;
+  private final Handler mMainHandler = new Handler(Looper.getMainLooper());
+  private final Runnable mLostNetworkCheck = this::onDefaultNetworkChanged;
 
   private ManagerState mCurrentState = ManagerState.OffNoListeners;
   private ConnectionType mCurrentConnectionType = ConnectionType.NONE;
@@ -371,8 +381,16 @@ public class GeckoNetworkManager extends BroadcastReceiver {
     if (connectivityManager == null) {
       Log.e(LOGTAG, "ConnectivityManager does not exist.");
     }
-    mCurrentConnectionType = NetworkUtils.getConnectionType(connectivityManager);
-    mCurrentNetworkStatus = NetworkUtils.getNetworkStatus(connectivityManager);
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        && mLostNetwork != null
+        && connectivityManager != null
+        && mLostNetwork.equals(connectivityManager.getActiveNetwork())) {
+      mCurrentConnectionType = ConnectionType.NONE;
+      mCurrentNetworkStatus = NetworkStatus.DOWN;
+    } else {
+      mCurrentConnectionType = NetworkUtils.getConnectionType(connectivityManager);
+      mCurrentNetworkStatus = NetworkUtils.getNetworkStatus(connectivityManager);
+    }
     if (DEBUG) {
       Log.d(LOGTAG, "New network state: " + mCurrentNetworkStatus + ", " + mCurrentConnectionType);
     }
@@ -451,34 +469,64 @@ public class GeckoNetworkManager extends BroadcastReceiver {
       final Context context, final BroadcastReceiver receiver) {
     context.unregisterReceiver(receiver);
     unregisterNetworkCallback(context);
+    mMainHandler.removeCallbacksAndMessages(null);
   }
 
   /** Start listening for network state updates. */
   private void registerBroadcastReceiver(final Context context, final BroadcastReceiver receiver) {
-    final IntentFilter filter = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
-    filter.addAction(Proxy.PROXY_CHANGE_ACTION);
+    final IntentFilter filter = new IntentFilter(Proxy.PROXY_CHANGE_ACTION);
+    // The default network callback misses VPN and suspension changes before Android 10, and gives
+    // nothing if it can't be registered.
+    if (!registerNetworkCallback(context) || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+      @SuppressWarnings("deprecation")
+      final String connectivityAction = ConnectivityManager.CONNECTIVITY_ACTION;
+      filter.addAction(connectivityAction);
+    }
     context.registerReceiver(receiver, filter);
-    registerNetworkCallback(context);
+    // The default network callback stays silent while there is no default network, so report the
+    // initial state once.
+    mMainHandler.post(this::onDefaultNetworkChanged);
+  }
+
+  private void onDefaultNetworkChanged() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      handleManagerEvent(ManagerEvent.receivedUpdate);
+    }
   }
 
   /**
-   * Start listening for LinkProperties changes on the default network. Unlike CONNECTIVITY_ACTION,
-   * this fires when only the private DNS state of an otherwise unchanged network changes. This is a
-   * no-op if a callback is already registered.
+   * Start listening for changes to the default network. Callbacks run on the main thread, where
+   * broadcasts are delivered too. Returns whether a callback is registered.
    */
-  private void registerNetworkCallback(final Context context) {
+  private boolean registerNetworkCallback(final Context context) {
     if (mNetworkCallback != null) {
-      return;
+      return true;
     }
 
     final ConnectivityManager connectivityManager =
         (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
     if (connectivityManager == null) {
-      return;
+      return false;
     }
 
     final ConnectivityManager.NetworkCallback callback =
         new ConnectivityManager.NetworkCallback() {
+          @Override
+          public void onCapabilitiesChanged(
+              @NonNull final Network network,
+              @NonNull final NetworkCapabilities networkCapabilities) {
+            // Network IDs are eventually reused.
+            mLostNetwork = null;
+            // Most changes, such as to signal strength or bandwidth, don't change what is reported.
+            if (NetworkUtils.getConnectionTypeFromCapabilities(networkCapabilities)
+                    == mCurrentConnectionType
+                && NetworkUtils.getNetworkStatusFromCapabilities(networkCapabilities)
+                    == mCurrentNetworkStatus) {
+              return;
+            }
+            onDefaultNetworkChanged();
+          }
+
           @Override
           public void onLinkPropertiesChanged(
               @NonNull final Network network, @NonNull final LinkProperties linkProperties) {
@@ -488,21 +536,34 @@ public class GeckoNetworkManager extends BroadcastReceiver {
           }
 
           @Override
+          public void onBlockedStatusChanged(
+              @NonNull final Network network, final boolean blocked) {
+            onDefaultNetworkChanged();
+          }
+
+          @Override
           public void onLost(@NonNull final Network network) {
             updatePrivateDnsState(false);
+            mLostNetwork = network;
+            // onLost comes before the replacement network's callbacks, which can arrive tens of
+            // milliseconds later.
+            mMainHandler.removeCallbacks(mLostNetworkCheck);
+            mMainHandler.postDelayed(mLostNetworkCheck, LOST_NETWORK_DELAY_MS);
           }
         };
 
     try {
-      connectivityManager.registerDefaultNetworkCallback(callback);
+      connectivityManager.registerDefaultNetworkCallback(callback, mMainHandler);
       mNetworkCallback = callback;
+      return true;
     } catch (final RuntimeException e) {
       // registerDefaultNetworkCallback can throw if too many callbacks are already registered.
       Log.e(LOGTAG, "Failed to register default network callback", e);
+      return false;
     }
   }
 
-  /** Stop listening for LinkProperties changes. This is a no-op if no callback is registered. */
+  /** Stop listening for default network changes. This is a no-op if no callback is registered. */
   private void unregisterNetworkCallback(final Context context) {
     if (mNetworkCallback == null) {
       return;
@@ -518,6 +579,7 @@ public class GeckoNetworkManager extends BroadcastReceiver {
       }
     }
     mNetworkCallback = null;
+    mLostNetwork = null;
   }
 
   /**

@@ -122,7 +122,7 @@ public class NetworkUtils {
 
   // What getConnectionType reports on Android 10 and later for an active network with these
   // capabilities.
-  private static ConnectionType getConnectionTypeFromCapabilities(
+  public static ConnectionType getConnectionTypeFromCapabilities(
       @Nullable final NetworkCapabilities capabilities) {
     if (!isNetwork(capabilities)) {
       return ConnectionType.NONE;
@@ -144,7 +144,7 @@ public class NetworkUtils {
 
   // What getNetworkStatus reports on Android 10 and later for an active network with these
   // capabilities.
-  private static NetworkStatus getNetworkStatusFromCapabilities(
+  public static NetworkStatus getNetworkStatusFromCapabilities(
       @Nullable final NetworkCapabilities capabilities) {
     return isNetwork(capabilities)
             && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED)
