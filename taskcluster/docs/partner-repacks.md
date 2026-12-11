@@ -51,10 +51,12 @@ Most of the machine time for generating partner repacks takes place in the `prom
 automation, or `promote_rc` in the case of X.0 release candidates. The EME-free builds are copied into the
 Firefox releases directory in the `push` phase, along with the regular bits.
 
+(off-cycle-partner-repacks)=
+
 ## Off-cycle partner repacks
 
 To run an off-cycle partner repack, trigger the Release Promotion action and set
-`release_promotion_flavor` to one of the two partner flavors below.
+`release_promotion_flavor` to one of the three partner flavors below.
 
 ### `promote_firefox_partner_repack`
 
@@ -70,9 +72,19 @@ attribution code. The action adds campaign attribution to the configured
 installers and uploads them to candidates. Set `release_partners` to the
 campaign names you want to rebuild.
 
-If the regular push is still ahead, the client (ShipIt) must append the selected
-partner promotion graph IDs to `previous_graph_ids` for `push_firefox`, after
-the decision and regular promotion graph IDs.
+### `push_firefox_partner`
+
+Use this to publish partner candidates after the regular Firefox push has
+completed. In `previous_graph_ids`, list the decision graph, regular promotion
+graph, graph containing the completed regular push, and partner promotion graphs
+to publish, in that order. The action schedules one push task. It reuses release
+prerequisites by task ID and fails graph generation if any are missing.
+
+### Publish with the regular push
+
+If the regular push is still ahead, append the selected partner promotion graph
+IDs to `previous_graph_ids` for `push_firefox`, after the decision and regular
+promotion graph IDs.
 
 ### Shared configuration and publication rules
 
@@ -118,6 +130,13 @@ The push publishes selected entries marked `publish_to_releases`. It waits for
 their upload tasks to succeed. For entries from earlier graphs, a missing
 upload prevents graph generation. A failed upload blocks publication even if an
 older build succeeded.
+
+Run pushes for the same partner and Firefox version one at a time. Beetmover
+copies the selected repack to `releases/partners/<partner>/<subpartner>/<version>/`.
+It overwrites files at matching paths. Files from earlier repacks stay in
+releases if the new repack omits them. Cached URLs can serve older files until
+they expire. Beetmover still checks ordinary Firefox release files for checksum
+conflicts.
 
 ## Configuration
 
