@@ -114,7 +114,7 @@ def main(argv):
             args.tar, cwd, [args.pkg_dir], output, ["gzip", "-vf9"]
         )
     if args.format == "XZ":
-        xz_argv = ["xz", "--compress", "--stdout"]
+        xz_argv = ["xz", "--compress", "--stdout", "--threads=0"]
         if args.strong_compression:
             xz_argv += ["-9", "--extreme"]
         return _run_tar_pipeline(args.tar, cwd, [args.pkg_dir], output, xz_argv)
