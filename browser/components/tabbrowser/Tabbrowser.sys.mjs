@@ -467,8 +467,10 @@ export class Tabbrowser {
   /** @type {WeakMap<MozTabbrowserTab, MozTabbrowserTab>} */
   #lastRelatedTabMap = new WeakMap();
 
+  /** @type {TabbrowserProgressListener[]} */
   #progressListeners = [];
 
+  /** @type {TabbrowserTabsProgressListener[]} */
   #tabsProgressListeners = [];
 
   _isBusy = false;
@@ -484,11 +486,14 @@ export class Tabbrowser {
 
   #lastFindValue = "";
 
+  /** @type {MozTabbrowserTab[]} */
   _tabLayerCache = [];
 
   /**
    * Binding from browser to tab. Per window, because callers of
    * getTabForBrowser treat a miss as the browser belonging to another window.
+   *
+   * @type {WeakMap<MozBrowser, MozTabbrowserTab>}
    */
   #tabForBrowser = new WeakMap();
 
@@ -546,8 +551,10 @@ export class Tabbrowser {
     "audioMuted",
   ];
 
+  /** @type {Set<MozTabbrowserTab>} */
   _removingTabs = new Set();
 
+  /** @type {WeakSet<MozTabbrowserTab>} */
   #multiSelectedTabsSet = new WeakSet();
 
   /** @type {WeakReferenceTo<MozTabbrowserTab>|null} */
@@ -559,8 +566,10 @@ export class Tabbrowser {
 
   #multiSelectChangeStarted = false;
 
+  /** @type {Set<MozTabbrowserTab>} */
   #multiSelectChangeAdditions = new Set();
 
+  /** @type {Set<MozTabbrowserTab>} */
   #multiSelectChangeRemovals = new Set();
 
   #multiSelectChangeSelected = false;
@@ -8343,7 +8352,7 @@ export class Tabbrowser {
    * `docs/progress-listeners.md` covers what is delivered when, and what a tab
    * switch replays.
    *
-   * @param {object} aListener
+   * @param {TabbrowserProgressListener} aListener
    *   The listener to add.
    */
   addProgressListener(aListener) {
@@ -8363,7 +8372,7 @@ export class Tabbrowser {
   /**
    * Removes a listener added with `addProgressListener`.
    *
-   * @param {object} aListener
+   * @param {TabbrowserProgressListener} aListener
    *   The listener to remove.
    */
   removeProgressListener(aListener) {
@@ -8378,7 +8387,7 @@ export class Tabbrowser {
    * As `addProgressListener`, except that each method takes the browser the
    * notification belongs to as an extra leading argument.
    *
-   * @param {object} aListener
+   * @param {TabbrowserTabsProgressListener} aListener
    *   The listener to add.
    */
   addTabsProgressListener(aListener) {
@@ -8388,7 +8397,7 @@ export class Tabbrowser {
   /**
    * Removes a listener added with `addTabsProgressListener`.
    *
-   * @param {object} aListener
+   * @param {TabbrowserTabsProgressListener} aListener
    *   The listener to remove.
    */
   removeTabsProgressListener(aListener) {

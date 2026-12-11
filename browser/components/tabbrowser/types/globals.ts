@@ -39,3 +39,62 @@ interface GeckoEventTarget {
 interface WeakReferenceTo<T> extends xpcIJSWeakReference {
   get(): T | null;
 }
+
+// The notifications Tabbrowser sends to the listeners that both
+// addProgressListener and addTabsProgressListener take.
+interface TabbrowserProgressNotifications
+  extends
+    Pick<
+      nsIWebProgressListener,
+      | "onStateChange"
+      | "onProgressChange"
+      | "onLocationChange"
+      | "onStatusChange"
+      | "onSecurityChange"
+      | "onContentBlockingEvent"
+    >,
+    Pick<nsIWebProgressListener2, "onRefreshAttempted"> {
+  onLinkIconAvailable(iconURL: string | null, originalURL: string | null): void;
+}
+
+// The notifications that addProgressListener's listeners receive. A tab
+// switch replays the selected browser's state to them, with `isSimulated` set
+// on the replayed notifications.
+interface TabbrowserGlobalProgressNotifications extends Omit<
+  TabbrowserProgressNotifications,
+  "onLocationChange" | "onContentBlockingEvent"
+> {
+  onLocationChange(
+    webProgress: nsIWebProgress,
+    request: nsIRequest | null,
+    location: nsIURI,
+    flags: number,
+    isSimulated?: boolean
+  ): void;
+  onContentBlockingEvent(
+    webProgress: nsIWebProgress,
+    request: nsIRequest | null,
+    event: number,
+    isSimulated?: boolean
+  ): void;
+  onUpdateCurrentBrowser(
+    stateFlags: number,
+    status: number,
+    message: string,
+    totalProgress: number
+  ): void;
+}
+
+// A listener implements whichever notifications it needs.
+type TabbrowserProgressListener =
+  Partial<TabbrowserGlobalProgressNotifications>;
+
+// A listener for addTabsProgressListener. It receives the notifications that
+// both kinds of listener receive, with the browser that the notification is
+// about as an extra leading argument.
+type TabbrowserTabsProgressListener = {
+  [K in keyof TabbrowserProgressNotifications]?: (
+    browser: MozBrowser,
+    ...args: Parameters<TabbrowserProgressNotifications[K]>
+  ) => ReturnType<TabbrowserProgressNotifications[K]>;
+};
