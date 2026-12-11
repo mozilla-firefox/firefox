@@ -68,6 +68,15 @@ class BrowserFirstHostsTest {
     }
 
     @Test
+    fun `GIVEN a browser-first host with a non web scheme WHEN isBrowserFirstHost is called THEN it returns false`() {
+        val hosts = hosts(enabledFeatureHelper)
+
+        assertFalse(hosts.isBrowserFirstHost("intent://youtube.com/#Intent;scheme=x-none;package=x.none;end"))
+        assertFalse(hosts.isBrowserFirstHost("tel://youtube.com"))
+        assertTrue(hosts.isBrowserFirstHost("http://youtube.com"))
+    }
+
+    @Test
     fun `GIVEN a non browser-first host WHEN isBrowserFirstHost is called THEN it returns false`() {
         assertFalse(hosts(enabledFeatureHelper).isBrowserFirstHost("https://youtube.com.extra.com"))
     }
