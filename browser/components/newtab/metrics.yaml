@@ -640,10 +640,12 @@ newtab:
   widgets_custom_widgets_click:
     type: event
     description: >
-      Recorded when the user clicks one of the two buttons in the customize
-      panel's widgets subpanel that open the Custom Widgets sidebar.
+      Recorded when the user clicks a button that opens the Custom Widgets
+      sidebar: one of the two in the customize panel's widgets subpanel, or
+      "Create a widget" in the Widgets section header.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2098992
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2103591
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2098992
     data_sensitivity:
@@ -658,7 +660,9 @@ newtab:
         description: >
           The button clicked: create_widget is "Create a widget", shown when
           the user has no custom widgets; manage_custom_widgets is "Manage
-          custom widgets", shown when they have at least one custom widget.
+          custom widgets", shown when they have at least one custom widget;
+          widgets_header_create_widget is "Create a widget" in the Widgets
+          section header.
     send_in_pings:
       - newtab
 

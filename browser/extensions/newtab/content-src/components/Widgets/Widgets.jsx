@@ -619,6 +619,16 @@ function Widgets({ widgetIds, placement }) {
     openWidgetsPanel(CUSTOMIZE_PANEL_SOURCES.MANAGE_WIDGETS);
   }
 
+  function handleCreateWidgetClick() {
+    dispatch(
+      ac.UserEvent({
+        event: "CUSTOM_WIDGETS_CLICK",
+        button: "widgets_header_create_widget",
+      })
+    );
+    dispatch(ac.OnlyToMain({ type: at.OPEN_WIDGET_STUDIO }));
+  }
+
   function toggleRowExpanded() {
     const next = !rowExpanded;
     const container = widgetsContainerRef.current;
@@ -752,6 +762,16 @@ function Widgets({ widgetIds, placement }) {
             data-l10n-id="newtab-widget-add-widgets-button"
             iconsrc="chrome://global/skin/icons/plus.svg"
             onClick={handleManageWidgetsClick}
+          />
+        ) : null}
+        {prefs.widgetStudioAvailable ? (
+          <moz-button
+            id="create-widget-button"
+            type="primary"
+            size="small"
+            data-l10n-id="newtab-widget-section-create-widget-button"
+            iconsrc="chrome://newtab/content/data/content/assets/sparkles-16.svg"
+            onClick={handleCreateWidgetClick}
           />
         ) : null}
       </div>

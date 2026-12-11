@@ -1735,6 +1735,43 @@ describe("<Widgets> manage widgets menu item", () => {
   });
 });
 
+describe("<Widgets> create widget button", () => {
+  const novaState = widgetStudioAvailable => ({
+    ...ENABLED_STATE,
+    Prefs: {
+      ...ENABLED_STATE.Prefs,
+      values: {
+        ...ENABLED_STATE.Prefs.values,
+        "nova.enabled": true,
+        widgetStudioAvailable,
+      },
+    },
+  });
+
+  it("is hidden when Widget Studio is unavailable", () => {
+    const { container } = renderWidgets(novaState(false));
+    expect(container.querySelector("#create-widget-button")).toBeNull();
+  });
+
+  it("opens Widget Studio and records telemetry when clicked", () => {
+    const { container, store } = renderWidgets(novaState(true));
+    fireEvent.click(container.querySelector("#create-widget-button"));
+    const actions = actionsFrom(store);
+    expect(actions).toContainEqual(
+      expect.objectContaining({
+        type: at.TELEMETRY_USER_EVENT,
+        data: expect.objectContaining({
+          event: "CUSTOM_WIDGETS_CLICK",
+          button: "widgets_header_create_widget",
+        }),
+      })
+    );
+    expect(actions).toContainEqual(
+      expect.objectContaining({ type: at.OPEN_WIDGET_STUDIO })
+    );
+  });
+});
+
 describe("<Widgets> maximize toggle size sync", () => {
   // The size toggle button only renders when widgets may be maximized.
   const MAXIMIZABLE = { "widgets.system.maximized": true };
