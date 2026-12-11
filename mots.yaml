@@ -8,7 +8,7 @@
 # documentation and how to modify this file.
 repo: mozilla-central
 created_at: '2021-10-14T12:50:40.073465'
-updated_at: '2026-12-11T16:21:07.452698+00:00'
+updated_at: '2026-12-11T16:21:17.974790+00:00'
 export:
   path: ./docs/mots/index.md
   format: md
@@ -1826,6 +1826,35 @@ modules:
       - tools/crashreporter/**/*
       - ipc/glue/CrashReporter*
       - mobile/android/geckoview/src/main/java/org/mozilla/geckoview/CrashReporter.java
+      - third_party/rust/breakpad-symbols/**/*
+      - third_party/rust/cachemap2/**/*
+      - third_party/rust/circular/**/*
+      - third_party/rust/cobs/**/*
+      - third_party/rust/crash-context/**/*
+      - third_party/rust/debugid/**/*
+      - third_party/rust/embed-manifest/**/*
+      - third_party/rust/error-graph/**/*
+      - third_party/rust/failspot/**/*
+      - third_party/rust/framehop/**/*
+      - third_party/rust/gimli/**/*
+      - third_party/rust/linked-hash-map/**/*
+      - third_party/rust/macho-unwind-info/**/*
+      - third_party/rust/memoffset/**/*
+      - third_party/rust/memtest/**/*
+      - third_party/rust/minidump/**/*
+      - third_party/rust/minidump-common/**/*
+      - third_party/rust/minidump-unwind/**/*
+      - third_party/rust/minidump-writer/**/*
+      - third_party/rust/nix/**/*
+      - third_party/rust/pe-unwind-info/**/*
+      - third_party/rust/phf_codegen/**/*
+      - third_party/rust/postcard/**/*
+      - third_party/rust/process-backend/**/*
+      - third_party/rust/process-reader/**/*
+      - third_party/rust/procfs-core/**/*
+      - third_party/rust/range-map/**/*
+      - third_party/rust/smart-default/**/*
+      - third_party/rust/sys-locale/**/*
     meta:
       peers_emeritus:
         - Aria Beingessner
@@ -1850,6 +1879,10 @@ modules:
       - browser/components/credentialmanager/**/*
       - dom/credentialmanagement/**/*
       - dom/webauthn/**/*
+      - third_party/rust/devd-rs/**/*
+      - third_party/rust/libudev/**/*
+      - third_party/rust/runloop/**/*
+      - third_party/rust/serde_cbor_2/**/*
     excludes: []
     owners:
       - *bvandersloot
@@ -1957,6 +1990,13 @@ modules:
     description: ''
     includes:
       - dom/**/*
+      - third_party/rust/alsa/**/*
+      - third_party/rust/alsa-sys/**/*
+      - third_party/rust/coremidi/**/*
+      - third_party/rust/coremidi-sys/**/*
+      - third_party/rust/data-encoding/**/*
+      - third_party/rust/midir/**/*
+      - third_party/rust/origin-trial-token/**/*
     exclude_module_paths: true
     meta:
       owners_emeritus:
@@ -2098,6 +2138,7 @@ modules:
     includes:
       - tools/profiler/**/*
       - mozglue/baseprofiler/**/*
+      - third_party/rust/rustc-demangle/**/*
     meta:
       owners_emeritus:
         - Benoit Girard
@@ -2185,6 +2226,28 @@ modules:
       - modules/woff2/**/*
       - third_party/angle/**/*
       - third_party/khronos/**/*
+      - third_party/rust/aa-stroke/**/*
+      - third_party/rust/build-parallel/**/*
+      - third_party/rust/core-graphics/**/*
+      - third_party/rust/core-graphics-types/**/*
+      - third_party/rust/core-text/**/*
+      - third_party/rust/dwrote/**/*
+      - third_party/rust/etagere/**/*
+      - third_party/rust/font-types/**/*
+      - third_party/rust/foreign-types/**/*
+      - third_party/rust/foreign-types-macros/**/*
+      - third_party/rust/foreign-types-shared/**/*
+      - third_party/rust/freetype/**/*
+      - third_party/rust/glsl/**/*
+      - third_party/rust/glslopt/**/*
+      - third_party/rust/harfbuzz/**/*
+      - third_party/rust/harfbuzz-sys/**/*
+      - third_party/rust/plane-split/**/*
+      - third_party/rust/read-fonts/**/*
+      - third_party/rust/skrifa/**/*
+      - third_party/rust/svg_fmt/**/*
+      - third_party/rust/tracy-rs/**/*
+      - third_party/rust/wio/**/*
     excludes:
       - gfx/wgpu_bindings/**/*
     meta:
@@ -2268,6 +2331,35 @@ modules:
     includes:
       - intl/**/*
       - extensions/universalchardet/**/*
+      - third_party/rust/calendrical_calculations/**/*
+      - third_party/rust/chardetng/**/*
+      - third_party/rust/chardetng_c/**/*
+      - third_party/rust/chunky-vec/**/*
+      - third_party/rust/diplomat/**/*
+      - third_party/rust/diplomat-runtime/**/*
+      - third_party/rust/diplomat_core/**/*
+      - third_party/rust/fluent/**/*
+      - third_party/rust/fluent-bundle/**/*
+      - third_party/rust/fluent-fallback/**/*
+      - third_party/rust/fluent-langneg/**/*
+      - third_party/rust/fluent-pseudo/**/*
+      - third_party/rust/fluent-syntax/**/*
+      - third_party/rust/icu_calendar/**/*
+      - third_party/rust/icu_calendar_data/**/*
+      - third_party/rust/icu_provider_adapters/**/*
+      - third_party/rust/icu_time/**/*
+      - third_party/rust/intl-memoizer/**/*
+      - third_party/rust/intl_pluralrules/**/*
+      - third_party/rust/ixdtf/**/*
+      - third_party/rust/mapped_hyph/**/*
+      - third_party/rust/oxilangtag/**/*
+      - third_party/rust/pin-cell/**/*
+      - third_party/rust/replace_with/**/*
+      - third_party/rust/strck/**/*
+      - third_party/rust/tinystr/**/*
+      - third_party/rust/unic-langid/**/*
+      - third_party/rust/unic-langid-impl/**/*
+      - third_party/rust/xmldecl/**/*
     meta:
       owners_emeritus:
         - Jungshik Shin
@@ -2294,6 +2386,11 @@ modules:
       - image/**/*
       - modules/zlib/**/*
       - media/libwebp/**/*
+      - third_party/rust/array-init/**/*
+      - third_party/rust/jxl/**/*
+      - third_party/rust/jxl_macros/**/*
+      - third_party/rust/jxl_simd/**/*
+      - third_party/rust/jxl_transforms/**/*
     meta:
       peers_emeritus:
         - Seth Fowler
@@ -2376,6 +2473,15 @@ modules:
       - js/**/*
       - modules/fdlibm/**/*
       - third_party/gemmology/**/*
+      - third_party/rust/bumpalo/**/*
+      - third_party/rust/encoding_c/**/*
+      - third_party/rust/encoding_c_mem/**/*
+      - third_party/rust/flagset/**/*
+      - third_party/rust/leb128fmt/**/*
+      - third_party/rust/wasm-encoder/**/*
+      - third_party/rust/wasm-smith/**/*
+      - third_party/rust/wasmparser/**/*
+      - third_party/rust/wast/**/*
     excludes:
       - js/xpconnect/**/*
     meta:
@@ -2671,6 +2777,18 @@ modules:
       - media/wmf-clearkey/**/*
       - third_party/aom/**/*
       - third_party/dav1d/**/*
+      - third_party/rust/ashmem/**/*
+      - third_party/rust/audioipc2/**/*
+      - third_party/rust/audioipc2-client/**/*
+      - third_party/rust/audioipc2-server/**/*
+      - third_party/rust/coreaudio-sys-utils/**/*
+      - third_party/rust/cubeb-coreaudio/**/*
+      - third_party/rust/cubeb-pulse/**/*
+      - third_party/rust/ioctl-sys/**/*
+      - third_party/rust/mp4parse/**/*
+      - third_party/rust/mp4parse_capi/**/*
+      - third_party/rust/pulse/**/*
+      - third_party/rust/pulse-ffi/**/*
     meta:
       owners_emeritus:
         - Robert O'Callahan
@@ -2693,6 +2811,8 @@ modules:
     includes:
       - dom/media/webrtc/transport/**/*
       - third_party/libsrtp/**/*
+      - third_party/rust/dns-parser/**/*
+      - third_party/rust/quick-error/**/*
     meta:
       group: dev-media
       components:
@@ -2829,6 +2949,28 @@ modules:
       - uriloader/prefetch/**/*
       - uriloader/preload/**/*
       - extensions/auth/**/*
+      - third_party/rust/clap-verbosity-flag/**/*
+      - third_party/rust/enumset/**/*
+      - third_party/rust/enumset_derive/**/*
+      - third_party/rust/happy-eyeballs/**/*
+      - third_party/rust/humantime/**/*
+      - third_party/rust/mtu/**/*
+      - third_party/rust/neqo-bin/**/*
+      - third_party/rust/neqo-common/**/*
+      - third_party/rust/neqo-http3/**/*
+      - third_party/rust/neqo-qpack/**/*
+      - third_party/rust/neqo-transport/**/*
+      - third_party/rust/neqo-udp/**/*
+      - third_party/rust/qlog/**/*
+      - third_party/rust/quinn-udp/**/*
+      - third_party/rust/ref-cast-impl/**/*
+      - third_party/rust/ref-cast/**/*
+      - third_party/rust/serde_with/**/*
+      - third_party/rust/serde_with_macros/**/*
+      - third_party/rust/sfv/**/*
+      - third_party/rust/test-fixture/**/*
+      - third_party/rust/uritemplate-next/**/*
+      - third_party/rust/zlib-rs/**/*
     meta:
       owners_emeritus:
         - Dragana Damjanovic
@@ -3193,6 +3335,17 @@ modules:
       - security/manager/**/*
       - security/certverifier/**/*
       - security/ct/**/*
+      - third_party/rust/clubcard/**/*
+      - third_party/rust/clubcard-crlite/**/*
+      - third_party/rust/cose/**/*
+      - third_party/rust/cose-c/**/*
+      - third_party/rust/libcrux-hacl-rs/**/*
+      - third_party/rust/libcrux-macros/**/*
+      - third_party/rust/libcrux-p256/**/*
+      - third_party/rust/libcrux-sha2/**/*
+      - third_party/rust/moz_cbor/**/*
+      - third_party/rust/num-bigint/**/*
+      - third_party/rust/pkcs11-bindings/**/*
     meta:
       owners_emeritus:
         - Kai Engert (2001-2012)
@@ -3280,6 +3433,14 @@ modules:
     includes:
       - layout/style/**/*
       - servo/**/*
+      - third_party/rust/crossbeam-queue/**/*
+      - third_party/rust/cssparser/**/*
+      - third_party/rust/cssparser-macros/**/*
+      - third_party/rust/dtoa/**/*
+      - third_party/rust/dtoa-short/**/*
+      - third_party/rust/new_debug_unreachable/**/*
+      - third_party/rust/uluru/**/*
+      - third_party/rust/void/**/*
     meta:
       owners_emeritus:
         - David Baron
@@ -3488,6 +3649,32 @@ modules:
       - testing/web-platform/meta/webgpu/**/*
       - testing/web-platform/mozilla/tests/webgpu/**/*
       - testing/web-platform/mozilla/meta/webgpu/**/*
+      - third_party/rust/ash/**/*
+      - third_party/rust/bit-set/**/*
+      - third_party/rust/bit-vec/**/*
+      - third_party/rust/block2/**/*
+      - third_party/rust/codespan-reporting/**/*
+      - third_party/rust/document-features/**/*
+      - third_party/rust/gpu-allocator/**/*
+      - third_party/rust/litrs/**/*
+      - third_party/rust/macro_rules_attribute/**/*
+      - third_party/rust/macro_rules_attribute-proc_macro/**/*
+      - third_party/rust/naga-types/**/*
+      - third_party/rust/objc2/**/*
+      - third_party/rust/objc2-core-foundation/**/*
+      - third_party/rust/objc2-core-graphics/**/*
+      - third_party/rust/objc2-encode/**/*
+      - third_party/rust/objc2-foundation/**/*
+      - third_party/rust/objc2-io-surface/**/*
+      - third_party/rust/objc2-metal/**/*
+      - third_party/rust/objc2-quartz-core/**/*
+      - third_party/rust/pastey/**/*
+      - third_party/rust/presser/**/*
+      - third_party/rust/profiling/**/*
+      - third_party/rust/range-alloc/**/*
+      - third_party/rust/raw-window-handle/**/*
+      - third_party/rust/raw-window-metal/**/*
+      - third_party/rust/spirv/**/*
     meta:
       group: dev-platform
       url: <https://wiki.mozilla.org/Platform/GFX/WebGPU>
@@ -3565,6 +3752,7 @@ modules:
           - media/webrtc/**/*
           - dom/media/webrtc/**/*
           - dom/media/systemservices/**/*
+          - third_party/rust/webrtc-sdp/**/*
         meta:
           peers_emeritus:
             - Paul Kerr
@@ -3786,6 +3974,8 @@ modules:
       - xpcom/tests/**/*
       - xpcom/threads/**/*
       - xpcom/windbgdlg/**/*
+      - third_party/rust/async-task/**/*
+      - third_party/rust/threadbound/**/*
     meta:
       owners_emeritus:
         - Benjamin Smedberg
@@ -3859,6 +4049,18 @@ modules:
     includes:
       - browser/**/*
       - toolkit/**/*
+      - third_party/rust/comedy/**/*
+      - third_party/rust/dbus/**/*
+      - third_party/rust/filetime_win/**/*
+      - third_party/rust/flatbuffers/**/*
+      - third_party/rust/guid_win/**/*
+      - third_party/rust/keccak/**/*
+      - third_party/rust/libdbus-sys/**/*
+      - third_party/rust/murmurhash3/**/*
+      - third_party/rust/prio/**/*
+      - third_party/rust/rust_cascade/**/*
+      - third_party/rust/seahash/**/*
+      - third_party/rust/sha3/**/*
     meta:
       peers_emeritus:
         - Brian Bondy
@@ -5042,6 +5244,7 @@ modules:
       Gecko-based browsers.
     includes:
       - testing/geckodriver/**/*
+      - third_party/rust/serde_repr/**/*
     excludes: []
     owners:
       - *jgraham
@@ -5107,6 +5310,11 @@ modules:
     description: Base modules used for implementing test components.
     includes:
       - testing/mozbase
+      - third_party/rust/plist/**/*
+      - third_party/rust/quick-xml/**/*
+      - third_party/rust/unix_path/**/*
+      - third_party/rust/unix_str/**/*
+      - third_party/rust/winreg/**/*
     excludes: []
     owners:
       - *jmaher
@@ -5314,6 +5522,10 @@ modules:
           - toolkit/components/glean/**/*
           - toolkit/components/telemetry/**/*
           - toolkit/content/aboutTelemetry.*
+          - third_party/rust/glean/**/*
+          - third_party/rust/glean-core/**/*
+          - third_party/rust/whatsys/**/*
+          - third_party/rust/zeitstempel/**/*
         meta:
           owners_emeritus:
             - Georg Fritzsche
@@ -5464,5 +5676,5 @@ modules:
         - Ryan Tilder
       group: dev-platform
 hashes:
-  config: 21a19a216ab52f1e7e40b782aa2aa01e55fe63ac
-  export: b5b04e1e62120e3075b25489c6dfaccaf009eea3
+  config: 2c041b7d40f3a19add74f9b55e8dd2ea69fd2d6d
+  export: 23986a8521fbf0a397fded98285159c72d92c636
