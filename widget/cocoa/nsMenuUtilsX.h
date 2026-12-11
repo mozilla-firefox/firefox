@@ -16,6 +16,10 @@ class nsIWidget;
 class nsMenuBarX;
 class nsMenuX;
 
+namespace mozilla::widget {
+class TISInputSourceWrapper;
+}
+
 // Namespace containing utility functions used in our native menu
 // implementation.
 namespace nsMenuUtilsX {
@@ -32,9 +36,15 @@ NSString* GetTruncatedCocoaLabel(const nsString& aLabel, nsIContent* aContent,
 NSString* TruncateLabelToWidth(NSString* aLabel, NSFont* aFont,
                                CGFloat aMaxWidth);
 // Whether aEvent presses the key equivalent aKeyEquivalent with the modifiers
-// in aModifierMask, as a shortcut assigned in System Settings stores them.
+// in aModifierMask, as a shortcut assigned in System Settings stores them,
+// on the current input source.
 bool EventMatchesKeyEquivalent(NSEvent* aEvent, NSString* aKeyEquivalent,
                                NSEventModifierFlags aModifierMask);
+// The same, for aEvent typed on aInputSource.
+bool EventMatchesKeyEquivalent(
+    NSEvent* aEvent, NSString* aKeyEquivalent,
+    NSEventModifierFlags aModifierMask,
+    mozilla::widget::TISInputSourceWrapper& aInputSource);
 uint8_t GeckoModifiersForNodeAttribute(const nsString& modifiersAttribute);
 unsigned int MacModifiersForGeckoModifiers(uint8_t geckoModifiers);
 already_AddRefed<nsMenuBarX> GetHiddenWindowMenuBar();

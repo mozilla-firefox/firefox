@@ -61,31 +61,14 @@ void nsMenuUtilsX::DispatchCommandTo(nsIContent* aTargetContent,
 // letter or digit on its own, with Shift in the modifier mask or as an
 // uppercase letter, and a character that needs Shift, such as "@", as that
 // character. So the pressed key is compared through what it produces on the
-// current layout with and without Shift, and Option and Control never change
-// the character that counts.
-bool nsMenuUtilsX::EventMatchesKeyEquivalent(
-    NSEvent* aEvent, NSString* aKeyEquivalent,
-    NSEventModifierFlags aModifierMask) {
-  if (aKeyEquivalent.length != 1) {
-    return false;
-  }
-  uint32_t key = [aKeyEquivalent characterAtIndex:0];
-  uint32_t lowercaseKey = ToLowerCase(key);
-
-  const NSEventModifierFlags relevantFlags =
-      NSEventModifierFlagCommand | NSEventModifierFlagOption |
-      NSEventModifierFlagControl | NSEventModifierFlagShift;
-  NSEventModifierFlags eventFlags = aEvent.modifierFlags & relevantFlags;
-  NSEventModifierFlags requiredFlags = aModifierMask & relevantFlags;
-  if (lowercaseKey != key) {
-    // AppKit expresses Shift through an uppercase key equivalent.
-    requiredFlags |= NSEventModifierFlagShift;
-  }
-
-  mozilla::widget::TISInputSourceWrapper& inputSource =
-      mozilla::widget::TISInputSourceWrapper::CurrentInputSource();
-  uint32_t unshifted = inputSource.CharForKeyCode(aEvent.keyCode, 0);
-  uint32_t shifted = inputSource.CharForKeyCode(aEvent.keyCode, shiftKey);
+// layout with and without Shift, and Option and Control never change the
+// character that counts.
+static bool EventMatchesKeyEquivalentOnLayout(
+    NSEvent* aEvent, uint32_t aKey, NSEventModifierFlags aEventFlags,
+    NSEventModifierFlags aRequiredFlags,
+    mozilla::widget::TISInputSourceWrapper& aLayout) {
+  uint32_t unshifted = aLayout.CharForKeyCode(aEvent.keyCode, 0);
+  uint32_t shifted = aLayout.CharForKeyCode(aEvent.keyCode, shiftKey);
   // The layout gives function keys, arrows, Home, End and similar keys no
   // character or a control character, while AppKit names them with its own
   // characters, such as NSF14FunctionKey. Such keys are compared through the
@@ -93,16 +76,67 @@ bool nsMenuUtilsX::EventMatchesKeyEquivalent(
   if (mozilla::widget::IsControlChar(unshifted) &&
       mozilla::widget::IsControlChar(shifted)) {
     NSString* characters = aEvent.charactersIgnoringModifiers;
-    return characters.length == 1 && [characters characterAtIndex:0] == key &&
-           eventFlags == requiredFlags;
+    return characters.length == 1 && [characters characterAtIndex:0] == aKey &&
+           aEventFlags == aRequiredFlags;
   }
-  if (unshifted && ToLowerCase(unshifted) == lowercaseKey) {
-    return eventFlags == requiredFlags;
+  if (unshifted && ToLowerCase(unshifted) == ToLowerCase(aKey)) {
+    return aEventFlags == aRequiredFlags;
   }
-  if (shifted && shifted == key) {
-    return eventFlags == (requiredFlags | NSEventModifierFlagShift);
+  if (shifted && shifted == aKey) {
+    return aEventFlags == (aRequiredFlags | NSEventModifierFlagShift);
   }
   return false;
+}
+
+bool nsMenuUtilsX::EventMatchesKeyEquivalent(
+    NSEvent* aEvent, NSString* aKeyEquivalent,
+    NSEventModifierFlags aModifierMask) {
+  return EventMatchesKeyEquivalent(
+      aEvent, aKeyEquivalent, aModifierMask,
+      mozilla::widget::TISInputSourceWrapper::CurrentInputSource());
+}
+
+bool nsMenuUtilsX::EventMatchesKeyEquivalent(
+    NSEvent* aEvent, NSString* aKeyEquivalent,
+    NSEventModifierFlags aModifierMask,
+    mozilla::widget::TISInputSourceWrapper& aInputSource) {
+  if (aKeyEquivalent.length != 1) {
+    return false;
+  }
+  uint32_t key = [aKeyEquivalent characterAtIndex:0];
+
+  const NSEventModifierFlags relevantFlags =
+      NSEventModifierFlagCommand | NSEventModifierFlagOption |
+      NSEventModifierFlagControl | NSEventModifierFlagShift;
+  NSEventModifierFlags eventFlags = aEvent.modifierFlags & relevantFlags;
+  NSEventModifierFlags requiredFlags = aModifierMask & relevantFlags;
+  if (ToLowerCase(key) != key) {
+    // AppKit expresses Shift through an uppercase key equivalent.
+    requiredFlags |= NSEventModifierFlagShift;
+  }
+
+  if (EventMatchesKeyEquivalentOnLayout(aEvent, key, eventFlags, requiredFlags,
+                                        aInputSource)) {
+    return true;
+  }
+  if (aInputSource.IsASCIICapable()) {
+    return false;
+  }
+  // On a layout that can't type ASCII, such as Russian, a key that types no
+  // ASCII character with or without Shift is also compared through the
+  // ASCII-capable layout, as TISInputSourceWrapper::ComputeGeckoKeyCode()
+  // does.
+  auto typesASCII = [](uint32_t aChar) {
+    return aChar < 0x80 && !mozilla::widget::IsControlChar(aChar);
+  };
+  if (typesASCII(aInputSource.CharForKeyCode(aEvent.keyCode, 0)) ||
+      typesASCII(aInputSource.CharForKeyCode(aEvent.keyCode, shiftKey))) {
+    return false;
+  }
+  mozilla::widget::TISInputSourceWrapper asciiCapableLayout;
+  asciiCapableLayout.InitByCurrentASCIICapableKeyboardLayout();
+  return EventMatchesKeyEquivalentOnLayout(aEvent, key, eventFlags,
+                                           requiredFlags, asciiCapableLayout);
 }
 
 NSString* nsMenuUtilsX::TruncateLabelToWidth(NSString* aLabel, NSFont* aFont,
