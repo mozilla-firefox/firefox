@@ -2614,6 +2614,7 @@ radiogroup:focus-visible > .subviewradio[focused="true"] {
 .PanelUI-profiler-button {
   appearance: none;
   background-color: var(--button-background-color);
+  border: var(--button-border);
   border-radius: var(--button-border-radius);
   color: var(--button-text-color);
   padding: var(--space-small);
@@ -2621,9 +2622,11 @@ radiogroup:focus-visible > .subviewradio[focused="true"] {
 
   &:hover {
     background-color: var(--button-background-color-hover);
+    border-color: var(--button-border-color-hover);
     color: var(--button-text-color-hover);
     &:active {
       background-color: var(--button-background-color-active);
+      border-color: var(--button-border-color-active);
       color: var(--button-text-color-active);
     }
   }
@@ -2636,13 +2639,16 @@ radiogroup:focus-visible > .subviewradio[focused="true"] {
 
 .PanelUI-profiler-button-primary {
   background-color: var(--button-background-color-primary);
+  border-color: var(--button-border-color-primary);
   color: var(--button-text-color-primary);
 
   &:hover {
     background-color: var(--button-background-color-primary-hover);
+    border-color: var(--button-border-color-primary-hover);
     color: var(--button-text-color-primary-hover);
     &:active {
       background-color: var(--button-background-color-primary-active);
+      border-color: var(--button-border-color-primary-active);
       color: var(--button-text-color-primary-active);
     }
   }
