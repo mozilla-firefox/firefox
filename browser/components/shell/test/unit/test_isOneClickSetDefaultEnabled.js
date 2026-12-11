@@ -150,6 +150,58 @@ add_task(function test_ucpd_running_rename_permitted() {
   sinon.restore();
 });
 
+function withMsix(callback) {
+  const bag = Services.sysinfo.QueryInterface(Ci.nsIWritablePropertyBag2);
+  const original = bag.getProperty("hasWinPackageId");
+  bag.setPropertyAsBool("hasWinPackageId", true);
+  try {
+    callback();
+  } finally {
+    bag.setPropertyAsBool("hasWinPackageId", original);
+  }
+}
+
+add_task(function test_msix_skips_probe() {
+  Services.prefs.setBoolPref(USER_CHOICE_PREF, true);
+  const native = mockNativeShellService({
+    isUserChoiceProtectionDriverRunning: () => true,
+    canRenameUserChoiceAssociationKey: sinon.stub().returns(false),
+  });
+
+  withMsix(() => {
+    Assert.strictEqual(
+      ShellService.isOneClickSetDefaultEnabled(),
+      true,
+      "Should assume one-click is available on MSIX when UCPD is running"
+    );
+  });
+  Assert.ok(
+    native.canRenameUserChoiceAssociationKey.notCalled,
+    "Should not probe the registry on MSIX"
+  );
+
+  sinon.restore();
+});
+
+add_task(function test_msix_reg_rename_disabled() {
+  Services.prefs.setBoolPref(USER_CHOICE_PREF, true);
+  Services.prefs.setBoolPref(REG_RENAME_PREF, false);
+  mockNativeShellService({
+    isUserChoiceProtectionDriverRunning: () => true,
+  });
+
+  withMsix(() => {
+    Assert.strictEqual(
+      ShellService.isOneClickSetDefaultEnabled(),
+      false,
+      "Should be false on MSIX when the rename pref is false"
+    );
+  });
+
+  sinon.restore();
+  Services.prefs.clearUserPref(REG_RENAME_PREF);
+});
+
 add_task(function test_reg_rename_disabled() {
   Services.prefs.setBoolPref(USER_CHOICE_PREF, true);
   Services.prefs.setBoolPref(REG_RENAME_PREF, false);
