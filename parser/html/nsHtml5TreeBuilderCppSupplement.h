@@ -62,6 +62,10 @@ class nsHtml5TreeBuilder::SanitizerState {
 
   bool CommentsAllowed() const { return mSanitizer->CommentsAllowed(); }
 
+  bool ShouldAllowProcessingInstruction(nsAtom* aTarget) const {
+    return mSanitizer->ShouldAllowProcessingInstruction(aTarget);
+  }
+
   // Runs the configuration against a start tag token, once per token:
   // removes the disallowed attributes from aAttributes in place and remembers
   // what the configuration does with the element the token creates, for the
@@ -1612,7 +1616,12 @@ void nsHtml5TreeBuilder::appendProcessingInstruction(nsIContentHandle* aParent,
     nsDependentSubstring data(aBuffer, aLength);
     nsresult rv;
     if (MOZ_UNLIKELY(mSanitizerState)) {
-      if (!mSanitizerState->CommentsAllowed()) {
+      // https://html.spec.whatwg.org/#insert-a-processing-instruction
+      // Step 2. If the parser's parser sanitizer configuration is non-null
+      // and the parser's parser sanitizer configuration does not allow
+      // processing instruction target piTarget, then return.
+      RefPtr<nsAtom> targetAtom = NS_AtomizeMainThread(target);
+      if (!mSanitizerState->ShouldAllowProcessingInstruction(targetAtom)) {
         return;
       }
       SanitizerState::Location location =
