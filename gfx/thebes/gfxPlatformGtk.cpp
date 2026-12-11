@@ -318,10 +318,6 @@ void gfxPlatformGtk::InitPlatformGPUProcessPrefs() {
 
   // GPU process also needs WEBRENDER_COMPOSITOR but we configure that
   // together with HDR setup at InitHDRConfig().
-
-  if (StaticPrefs::layers_gpu_process_force_enabled_AtStartup()) {
-    feature.UserForceEnable("Force enabled by pref");
-  }
 }
 
 void gfxPlatformGtk::InitPlatformHardwareVideoConfig() {
