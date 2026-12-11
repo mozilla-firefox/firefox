@@ -518,6 +518,9 @@ class nsHttpChannel final : public HttpBaseChannel,
   void UntieValidationRequest();
   [[nodiscard]] nsresult OpenCacheInputStream(nsICacheEntry* cacheEntry,
                                               bool startBuffering);
+  // Whether the alt-data producer binding recorded in aCacheEntry permits this
+  // channel to consume its alt-data.
+  bool AltDataProducerMatches(nsICacheEntry* aCacheEntry);
 
   void SetPushedStreamTransactionAndId(
       HttpTransactionShell* aTransWithPushedStream, uint32_t aPushedStreamId);

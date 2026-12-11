@@ -150,3 +150,57 @@ add_task(async function test_chunk_allocation_failure() {
   Assert.equal(await status, Cr.NS_ERROR_OUT_OF_MEMORY, "pumped reader fails");
   output.close();
 });
+
+add_task(async function test_producer_binding_on_failed_replacement() {
+  const remoteType = "webIsolated=https://example.com";
+  const origin = "https://example.com";
+  let entry = await seedEntry("binding", "memory", "source");
+  let output = entry.openAlternativeOutputStream(
+    ALT_TYPE,
+    -1,
+    remoteType,
+    origin
+  );
+  write(output, "first");
+  let input = openAltInput(entry);
+  Assert.equal(read(input, 5), "first");
+
+  function checkBinding() {
+    Assert.equal(entry.getMetaDataElement("alt-data-from-child"), remoteType);
+    Assert.equal(entry.getMetaDataElement("alt-data-principal"), origin);
+  }
+
+  checkBinding();
+  output.close();
+  Assert.throws(
+    () =>
+      entry.openAlternativeOutputStream(
+        ALT_TYPE,
+        -1,
+        "privilegedmozilla",
+        "https://addons.mozilla.org"
+      ),
+    e => e.result === Cr.NS_ERROR_NOT_AVAILABLE,
+    "An open alt-data reader pins both the data and its producer binding"
+  );
+  checkBinding();
+  input.close();
+  input = null;
+  Cu.forceGC();
+
+  output = entry.openAlternativeOutputStream(ALT_TYPE, -1, remoteType, "");
+  Assert.throws(
+    () => entry.getMetaDataElement("alt-data-principal"),
+    e => e.result === Cr.NS_ERROR_NOT_AVAILABLE,
+    "An unknown producer principal clears the previous binding"
+  );
+  output.close();
+
+  output = entry.openAlternativeOutputStream(ALT_TYPE, -1);
+  Assert.throws(
+    () => entry.getMetaDataElement("alt-data-from-child"),
+    e => e.result === Cr.NS_ERROR_NOT_AVAILABLE,
+    "A parent writer clears the child producer binding"
+  );
+  output.close();
+});

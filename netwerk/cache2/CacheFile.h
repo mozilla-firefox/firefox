@@ -88,6 +88,7 @@ class MOZ_CAPABILITY("mutex") CacheFile final
                               nsIOutputStream** _retval);
   NS_IMETHOD OpenAlternativeOutputStream(
       CacheOutputCloseListener* aCloseListener, const char* aAltDataType,
+      const nsACString& aRemoteType, const nsACString& aOrigin,
       nsIAsyncOutputStream** _retval);
   NS_IMETHOD SetMemoryOnly();
   NS_IMETHOD Doom(CacheFileListener* aCallback);
