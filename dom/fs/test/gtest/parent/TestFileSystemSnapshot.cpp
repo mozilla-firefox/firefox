@@ -150,6 +150,20 @@ TEST_F(TestFileSystemSnapshot, SharedLockCommitInvalidates) {
   ASSERT_EQ(tempFileId, newMainFileId);
 }
 
+TEST_F(TestFileSystemSnapshot, RemoveFileInvalidates) {
+  EntryId entryId;
+  FileId mainFileId(""_ns);
+  ASSERT_NO_FATAL_FAILURE(CreateFileWithTestData(entryId, mainFileId));
+
+  auto state = MakeRefPtr<SnapshotState>();
+  ASSERT_NO_FATAL_FAILURE(RegisterSnapshot(mainFileId, state));
+
+  bool wasRemoved = false;
+  ASSERT_NO_FATAL_FAILURE(RemoveFile(wasRemoved));
+  ASSERT_TRUE(wasRemoved);
+  ASSERT_NSEQ(NS_ERROR_FILE_NOT_FOUND, state->Status());
+}
+
 TEST_F(TestFileSystemSnapshot, SharedLockAbortKeepsSnapshot) {
   EntryId entryId;
   FileId mainFileId(""_ns);

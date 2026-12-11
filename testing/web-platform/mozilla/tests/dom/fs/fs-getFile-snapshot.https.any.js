@@ -92,6 +92,30 @@ directory_test(async (t, root) => {
 }, 'Removing the entry makes earlier snapshots unreadable');
 
 directory_test(async (t, root) => {
+  const handle = await createFileWithContents('e2.txt', 'original', root);
+  const snapshot = await handle.getFile();
+
+  await root.removeEntry('e2.txt');
+  await createFileWithContents('e2.txt', 'new', root);
+
+  assert_equals(await (await handle.getFile()).text(), 'new',
+                'The handle refers to the file now at its path');
+  await assert_unreadable(t, snapshot, 'NotFoundError');
+}, 'Removing the entry and recreating it makes earlier snapshots unreadable');
+
+directory_test(async (t, root) => {
+  const dir = await createDirectory('dir', root);
+  const handle = await createFileWithContents('e3.txt', 'original', dir);
+  const snapshot = await handle.getFile();
+
+  await root.removeEntry('dir', {recursive: true});
+  await createFileWithContents(
+      'e3.txt', 'new', await createDirectory('dir', root));
+
+  await assert_unreadable(t, snapshot, 'NotFoundError');
+}, 'Removing a directory makes earlier snapshots of its files unreadable');
+
+directory_test(async (t, root) => {
   if (typeof FileSystemSyncAccessHandle === 'undefined') return;
 
   const handle = await createFileWithContents('f.txt', 'original', root);
