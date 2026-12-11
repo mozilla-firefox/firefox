@@ -22,6 +22,27 @@ from ..util import FileAvoidWrite, simple_diff
 from .configenvironment import ConfigEnvironment
 
 
+def make_preprocessor(substs, input_path, output_path, topsrcdir, topobjdir):
+    """Returns a preprocessor with a few predefined values depending on the
+    given paths, and the given substs."""
+    pp = Preprocessor()
+    srcdir = mozpath.dirname(input_path)
+    pp.context.update({
+        k: " ".join(v) if isinstance(v, list) else v for k, v in substs.items()
+    })
+    pp.context.update(
+        top_srcdir=topsrcdir,
+        topobjdir=topobjdir,
+        srcdir=srcdir,
+        srcdir_rel=mozpath.relpath(srcdir, mozpath.dirname(output_path)),
+        relativesrcdir=mozpath.relpath(srcdir, topsrcdir) or ".",
+        DEPTH=mozpath.relpath(topobjdir, mozpath.dirname(output_path)) or ".",
+    )
+    pp.do_filter("attemptSubstitution")
+    pp.setMarker(None)
+    return pp
+
+
 class BuildBackend(LoggingMixin):
     """Abstract base class for build backends.
 
@@ -279,7 +300,7 @@ class BuildBackend(LoggingMixin):
         return status
 
     @contextmanager
-    def _write_file(self, path=None, fh=None, readmode="r"):
+    def _write_file(self, path, readmode="r"):
         """Context manager to write a file.
 
         This is a glorified wrapper around FileAvoidWrite with integration to
@@ -291,25 +312,26 @@ class BuildBackend(LoggingMixin):
                 fh.write('hello world')
         """
 
-        if path is not None:
-            assert fh is None
-            fh = FileAvoidWrite(
-                path, capture_diff=True, dry_run=self.dry_run, readmode=readmode
-            )
-        else:
-            assert fh is not None
+        fh = FileAvoidWrite(
+            path, capture_diff=True, dry_run=self.dry_run, readmode=readmode
+        )
 
         dirname = mozpath.dirname(fh.name)
         os.makedirs(dirname, exist_ok=True)
 
         yield fh
 
-        self._backend_output_files.add(
-            mozpath.relpath(fh.name, self.environment.topobjdir)
-        )
         existed, updated = fh.close()
-        if fh.diff:
-            self.file_diffs[fh.name] = fh.diff
+        self._record_written_file(fh.name, existed, updated, fh.diff)
+
+    def _record_written_file(self, path, existed, updated, diff):
+        """Updates the summary data on this instance for a file written with
+        FileAvoidWrite, from what its close() and diff returned."""
+        self._backend_output_files.add(
+            mozpath.relpath(path, self.environment.topobjdir)
+        )
+        if diff:
+            self.file_diffs[path] = diff
         if not existed:
             self._created_count += 1
         elif updated:
@@ -322,23 +344,13 @@ class BuildBackend(LoggingMixin):
         """Returns a preprocessor with a few predefined values depending on
         the given BaseConfigSubstitution(-like) object, and all the substs
         in the current environment."""
-        pp = Preprocessor()
-        srcdir = mozpath.dirname(obj.input_path)
-        pp.context.update({
-            k: " ".join(v) if isinstance(v, list) else v
-            for k, v in obj.config.substs.items()
-        })
-        pp.context.update(
-            top_srcdir=obj.topsrcdir,
-            topobjdir=obj.topobjdir,
-            srcdir=srcdir,
-            srcdir_rel=mozpath.relpath(srcdir, mozpath.dirname(obj.output_path)),
-            relativesrcdir=mozpath.relpath(srcdir, obj.topsrcdir) or ".",
-            DEPTH=mozpath.relpath(obj.topobjdir, mozpath.dirname(obj.output_path))
-            or ".",
+        pp = make_preprocessor(
+            obj.config.substs,
+            obj.input_path,
+            obj.output_path,
+            obj.topsrcdir,
+            obj.topobjdir,
         )
-        pp.do_filter("attemptSubstitution")
-        pp.setMarker(None)
         with self._write_file(obj.output_path) as fh:
             pp.out = fh
             yield pp
