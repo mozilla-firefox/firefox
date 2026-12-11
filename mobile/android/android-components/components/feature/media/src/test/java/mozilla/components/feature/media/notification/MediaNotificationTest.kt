@@ -87,7 +87,31 @@ class MediaNotificationTest {
         assertEquals("https://www.mozilla.org", notification.text)
         assertEquals("Mozilla", notification.title)
         assertEquals(R.drawable.mozac_feature_media_playing, notification.iconResource)
+        assertNotNull(notification.contentIntent)
     }
+
+    @Test
+    fun `GIVEN the package manager resolves no launch intent WHEN a media notification is created THEN it is created without a content intent`() =
+        runTest {
+            val packageManager = context.packageManager
+            doReturn(null).`when`(packageManager).getLaunchIntentForPackage(ArgumentMatchers.anyString())
+            val tab =
+                createTab(
+                    "https://www.mozilla.org",
+                    id = "test-tab",
+                    title = "Mozilla",
+                    mediaSessionState =
+                        MediaSessionState(mock(), playbackState = MozMediaSession.PlaybackState.PLAYING),
+                )
+
+            val notification =
+                MediaNotification(context, AbstractMediaSessionService::class.java).create(tab, mediaSession, null)
+
+            assertEquals("https://www.mozilla.org", notification.text)
+            assertEquals("Mozilla", notification.title)
+            assertEquals(1, notification.actions.size)
+            assertNull(notification.contentIntent)
+        }
 
     @Test
     fun `media session notification for paused state`() = runTest {

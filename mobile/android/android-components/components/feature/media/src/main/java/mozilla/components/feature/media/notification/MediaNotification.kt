@@ -116,12 +116,14 @@ private fun SessionState.toNotificationData(
         largeIcon = artwork,
         actions = mediaState.buildActions(context, cls, playPauseAction),
         contentIntent =
-            PendingIntent.getActivity(
-                context,
-                SharedIdsHelper.getIdForTag(context, AbstractMediaSessionService.PENDING_INTENT_TAG),
-                intent?.apply { putExtra(SwitchTabIntent.EXTRA_TAB_ID, id) },
-                getUpdateNotificationFlag(),
-            ),
+            intent?.let {
+                PendingIntent.getActivity(
+                    context,
+                    SharedIdsHelper.getIdForTag(context, AbstractMediaSessionService.PENDING_INTENT_TAG),
+                    it.putExtra(SwitchTabIntent.EXTRA_TAB_ID, id),
+                    getUpdateNotificationFlag(),
+                )
+            },
     )
 }
 
