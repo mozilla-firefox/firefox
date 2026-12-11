@@ -8,13 +8,14 @@
 
 import gc
 import logging
+import multiprocessing
 import os
 import sys
 import time
 from argparse import ArgumentParser
+from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
 from itertools import chain
-from multiprocessing import Pool, get_start_method
 
 from mach.logging import LoggingManager
 from mach.util import resource_marker
@@ -54,10 +55,13 @@ class BackendPool:
 
     def __init__(self, definitions, *, processes=None):
         BackendPool._init_worker(definitions)
-        self.pool = Pool(
+        # Unlike those of multiprocessing.Pool, these worker processes are not
+        # daemonic, so the backends can start processes of their own.
+        self.pool = ProcessPoolExecutor(
+            max_workers=processes,
+            mp_context=multiprocessing.get_context("fork"),
             initializer=BackendPool._init_worker,
             initargs=(definitions,),
-            processes=processes,
         )
 
     def run(self, backends):
@@ -68,9 +72,14 @@ class BackendPool:
         # 2. instead of spawning as many processes as backend, we use current
         #    process to handle one of the backend and asynchronously run the
         #    others.
-        async_tasks = self.pool.map_async(BackendPool._run_worker, backends[1:])
-        BackendPool._run_worker(backends[0])
-        async_tasks.wait()
+        with self.pool:
+            futures = [
+                self.pool.submit(BackendPool._run_worker, backend)
+                for backend in backends[1:]
+            ]
+            BackendPool._run_worker(backends[0])
+            for future in futures:
+                future.result()
 
     @staticmethod
     def _init_worker(state):
@@ -228,7 +237,8 @@ def config_status(
     # `definitions` objects are unfortunately not picklable, which is a
     # requirement for "spawn" method. It's fine under "fork" method. This
     # basically excludes Windows from our optimization, we can live with it.
-    if len(selected_backends) > 1 and get_start_method() == "fork":
+    # macOS is excluded too, as forking without exec isn't safe there.
+    if len(selected_backends) > 1 and sys.platform.startswith("linux"):
         # See https://github.com/python/cpython/commit/39889864c09741909da4ec489459d0197ea8f1fc
         # For why we cap the process count. There's also an overhead to setup
         # new processes, and not that many backends anyway.
