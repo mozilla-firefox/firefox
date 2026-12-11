@@ -257,8 +257,10 @@ class ProfileBufferChunkManagerWithLocalLimit final
     }
   }
 
-  void DestroyChunksAtOrBefore(TimeStamp aDoneTimeStamp) final {
+  [[nodiscard]] UniquePtr<ProfileBufferChunk> DiscardChunksAtOrBefore(
+      TimeStamp aDoneTimeStamp) final {
     MOZ_ASSERT(!aDoneTimeStamp.IsNull());
+    UniquePtr<ProfileBufferChunk> chunksToDestroy;
     baseprofiler::detail::BaseProfilerAutoLock lock(mMutex);
     for (;;) {
       if (!mReleasedChunks) {
@@ -270,8 +272,10 @@ class ProfileBufferChunkManagerWithLocalLimit final
         break;
       }
       // We've found a chunk at or before the timestamp, discard it.
-      DiscardOldestReleasedChunk(lock);
+      chunksToDestroy = ProfileBufferChunk::Join(
+          DiscardOldestReleasedChunk(lock), std::move(chunksToDestroy));
     }
+    return chunksToDestroy;
   }
 
  protected:
@@ -287,7 +291,8 @@ class ProfileBufferChunkManagerWithLocalLimit final
   }
 
  private:
-  size_t MaybeRecycleChunkAndGetDeallocatedSize(
+  // Returns the chunk if it was not recycled.
+  [[nodiscard]] UniquePtr<ProfileBufferChunk> MaybeRecycleChunk(
       UniquePtr<ProfileBufferChunk>&& chunk,
       const baseprofiler::detail::BaseProfilerAutoLock& aLock) {
     // Try to recycle big-enough chunks. (All chunks should have the same size,
@@ -297,13 +302,13 @@ class ProfileBufferChunkManagerWithLocalLimit final
       // We keep up to two recycled chunks at any time.
       if (!mRecycledChunks) {
         mRecycledChunks = std::move(chunk);
-        return 0;
+        return nullptr;
       } else if (!mRecycledChunks->GetNext()) {
         mRecycledChunks->InsertNext(std::move(chunk));
-        return 0;
+        return nullptr;
       }
     }
-    return moz_malloc_usable_size(chunk.get());
+    return std::move(chunk);
   }
 
   UniquePtr<ProfileBufferChunk> TakeRecycledChunk(
@@ -316,7 +321,9 @@ class ProfileBufferChunkManagerWithLocalLimit final
     return recycled;
   }
 
-  void DiscardOldestReleasedChunk(
+  // Returns the oldest released chunk if it was not recycled, for the caller
+  // to destroy.
+  [[nodiscard]] UniquePtr<ProfileBufferChunk> DiscardOldestReleasedChunk(
       const baseprofiler::detail::BaseProfilerAutoLock& aLock) {
     MOZ_ASSERT(!!mReleasedChunks);
     UniquePtr<ProfileBufferChunk> oldest =
@@ -327,8 +334,11 @@ class ProfileBufferChunkManagerWithLocalLimit final
       mChunkDestroyedCallback(*oldest);
     }
 
-    mTotalBytes -=
-        MaybeRecycleChunkAndGetDeallocatedSize(std::move(oldest), aLock);
+    oldest = MaybeRecycleChunk(std::move(oldest), aLock);
+    if (oldest) {
+      mTotalBytes -= moz_malloc_usable_size(oldest.get());
+    }
+    return oldest;
   }
 
   using ChunkAndUpdate = std::pair<UniquePtr<ProfileBufferChunk>, Update>;
@@ -350,7 +360,7 @@ class ProfileBufferChunkManagerWithLocalLimit final
                mMaxTotalBytes &&
            !!mReleasedChunks) {
       // We have reached the local limit, discard the oldest released chunk.
-      DiscardOldestReleasedChunk(aLock);
+      (void)DiscardOldestReleasedChunk(aLock);
     }
 
     // Extract the recycled chunk, if any.
