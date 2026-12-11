@@ -21,8 +21,13 @@ _urlopen = request.urlopen
 
 
 def urlopen(url, data=None):
+    # Same timeout as vsdownload.py sets when run as a script, so that stalled
+    # downloads fail and get retried.
     return _urlopen(
-        url, data, context=ssl.create_default_context(cafile=certifi.where())
+        url,
+        data,
+        timeout=15,
+        context=ssl.create_default_context(cafile=certifi.where()),
     )
 
 
