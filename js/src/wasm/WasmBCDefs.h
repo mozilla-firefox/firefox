@@ -56,6 +56,7 @@
 #include "js/ScalarType.h"
 #include "util/Memory.h"
 #include "wasm/WasmCodegenTypes.h"
+#include "wasm/WasmConstants.h"
 #include "wasm/WasmDebugFrame.h"
 #include "wasm/WasmGC.h"
 #include "wasm/WasmGcObject.h"
@@ -65,6 +66,7 @@
 #include "wasm/WasmSignalHandlers.h"
 #include "wasm/WasmStubs.h"
 #include "wasm/WasmValidate.h"
+#include "wasm/WasmValue.h"
 
 using mozilla::DebugOnly;
 using mozilla::FloorLog2;
@@ -194,6 +196,12 @@ enum class RhsDestOp { True = true };
 // true max value is likely no more than four or five.
 
 static constexpr size_t MaxPushesPerOpcode = 10;
+
+static constexpr uint64_t MaxUncheckedFramePushed =
+    uint64_t(MaxFrameSize) +
+    uint64_t(MaxFunctionBytes) * MaxPushesPerOpcode * sizeof(V128);
+static_assert(MaxUncheckedFramePushed <= UINT32_MAX,
+              "frame height arithmetic must not overflow uint32_t");
 
 }  // namespace wasm
 }  // namespace js

@@ -4148,7 +4148,7 @@ bool BaseCompiler::emitCatch() {
   }
   freePtr(data);
 
-  return true;
+  return checkStackHeight();
 }
 
 bool BaseCompiler::emitCatchAll() {
@@ -4698,7 +4698,7 @@ bool BaseCompiler::pushStackResultsForCall(const ResultType& type, RegPtr temp,
 
   *loc = StackResultsLoc(bytes, count, height);
 
-  return true;
+  return checkStackHeight();
 }
 
 // After a call, some results may be written to the stack result locations that
@@ -10780,6 +10780,8 @@ void BaseCompiler::performRegisterLeakCheck() {
 }
 
 void BaseCompiler::assertStackInvariants() const {
+  MOZ_ASSERT(fr.maxFramePushed() <= MaxUncheckedFramePushed);
+
   if (deadCode_) {
     // Nonlocal control flow can pass values in stack locations in a way that
     // isn't accounted for by the value stack.  In dead code, which occurs

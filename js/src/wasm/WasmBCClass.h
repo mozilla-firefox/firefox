@@ -870,6 +870,9 @@ struct BaseCompiler final {
   //
   // Stack maps
 
+  // Fails compilation if the frame has grown past MaxFrameSize.
+  [[nodiscard]] bool checkStackHeight();
+
   [[nodiscard]] bool resetStackHeight(StackHeight destStackHeight,
                                       ResultType type);
 
