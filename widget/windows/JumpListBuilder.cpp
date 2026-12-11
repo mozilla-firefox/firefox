@@ -18,7 +18,6 @@
 #include "mozilla/Preferences.h"
 #include "mozilla/dom/Promise.h"
 #include "mozilla/dom/WindowsJumpListShortcutDescriptionBinding.h"
-#include "mozilla/glean/WidgetWindowsMetrics.h"
 #include "mozilla/mscom/Utils.h"
 #include "nsExceptionHandler.h"
 #include "nsIFile.h"
@@ -41,19 +40,15 @@ NS_IMPL_ISUPPORTS(JumpListBuilder, nsIJumpListBuilder, nsIObserver)
 
 const char kPrefTaskbarEnabled[] = "browser.taskbar.lists.enabled";
 
-using ShellCallOp = glean::widget::JumpListShellCallLabel;
-
-// Bounds a single call into the Windows Shell: times it, and notes in the
-// crash report that it is in flight.
+// Bounds a single call into the Windows Shell: notes in the crash report that
+// it is in flight.
 //
-// jump_list_shell_call only gets a sample once a call returns, so a call that
-// never returns is invisible to it. In that case, a crash report will still
-// carry this annotation, and CrashTime minus the recorded value is
-// how long the call had been blocked. Both exist in the crash ping.
+// If the call never returns, a crash report will still carry this annotation,
+// and CrashTime minus the recorded value is how long the call had been
+// blocked. Both exist in the crash ping.
 class MOZ_RAII AutoShellCall {
  public:
-  explicit AutoShellCall(ShellCallOp aOp)
-      : mTimer(glean::widget::jump_list_shell_call.EnumGet(aOp).Measure()) {
+  AutoShellCall() {
     // Use `time` to get time, mirroring the crash reporter.
     CrashReporter::RecordAnnotationNSCString(
         CrashReporter::Annotation::JumpListShellCallStart,
@@ -63,9 +58,6 @@ class MOZ_RAII AutoShellCall {
     CrashReporter::UnrecordAnnotation(
         CrashReporter::Annotation::JumpListShellCallStart);
   }
-
- private:
-  glean::impl::TimingDistributionMetric::AutoTimer mTimer;
 };
 
 /**
@@ -85,7 +77,7 @@ class NativeJumpListBackend : public JumpListBackend {
     MOZ_ASSERT(!NS_IsMainThread());
     MOZ_ASSERT(!mscom::IsCurrentThreadMTA());
 
-    AutoShellCall shellCall(ShellCallOp::eSetup);
+    AutoShellCall shellCall;
 
     RefPtr<ICustomDestinationList> destList;
     HRESULT hr = ::CoCreateInstance(
@@ -107,7 +99,7 @@ class NativeJumpListBackend : public JumpListBackend {
     NS_ASSERT_OWNINGTHREAD(NativeJumpListBackend);
     MOZ_ASSERT(mWindowsDestList);
 
-    AutoShellCall shellCall(ShellCallOp::eSetAppId);
+    AutoShellCall shellCall;
     return mWindowsDestList->SetAppID(pszAppID);
   }
 
@@ -116,7 +108,7 @@ class NativeJumpListBackend : public JumpListBackend {
     NS_ASSERT_OWNINGTHREAD(NativeJumpListBackend);
     MOZ_ASSERT(mWindowsDestList);
 
-    AutoShellCall shellCall(ShellCallOp::eBeginList);
+    AutoShellCall shellCall;
     return mWindowsDestList->BeginList(pcMinSlots, riid, ppv);
   }
 
@@ -124,7 +116,7 @@ class NativeJumpListBackend : public JumpListBackend {
     NS_ASSERT_OWNINGTHREAD(NativeJumpListBackend);
     MOZ_ASSERT(mWindowsDestList);
 
-    AutoShellCall shellCall(ShellCallOp::eAddUserTasks);
+    AutoShellCall shellCall;
     return mWindowsDestList->AddUserTasks(poa);
   }
 
@@ -133,7 +125,7 @@ class NativeJumpListBackend : public JumpListBackend {
     NS_ASSERT_OWNINGTHREAD(NativeJumpListBackend);
     MOZ_ASSERT(mWindowsDestList);
 
-    AutoShellCall shellCall(ShellCallOp::eAppendCategory);
+    AutoShellCall shellCall;
     return mWindowsDestList->AppendCategory(pszCategory, poa);
   }
 
@@ -141,7 +133,7 @@ class NativeJumpListBackend : public JumpListBackend {
     NS_ASSERT_OWNINGTHREAD(NativeJumpListBackend);
     MOZ_ASSERT(mWindowsDestList);
 
-    AutoShellCall shellCall(ShellCallOp::eCommitList);
+    AutoShellCall shellCall;
     return mWindowsDestList->CommitList();
   }
 
@@ -149,7 +141,7 @@ class NativeJumpListBackend : public JumpListBackend {
     NS_ASSERT_OWNINGTHREAD(NativeJumpListBackend);
     MOZ_ASSERT(mWindowsDestList);
 
-    AutoShellCall shellCall(ShellCallOp::eAbortList);
+    AutoShellCall shellCall;
     return mWindowsDestList->AbortList();
   }
 
@@ -157,7 +149,7 @@ class NativeJumpListBackend : public JumpListBackend {
     NS_ASSERT_OWNINGTHREAD(NativeJumpListBackend);
     MOZ_ASSERT(mWindowsDestList);
 
-    AutoShellCall shellCall(ShellCallOp::eDeleteList);
+    AutoShellCall shellCall;
     return mWindowsDestList->DeleteList(pszAppID);
   }
 
@@ -165,7 +157,7 @@ class NativeJumpListBackend : public JumpListBackend {
     NS_ASSERT_OWNINGTHREAD(NativeJumpListBackend);
     MOZ_ASSERT(mWindowsDestList);
 
-    AutoShellCall shellCall(ShellCallOp::eAppendKnownCategory);
+    AutoShellCall shellCall;
     return mWindowsDestList->AppendKnownCategory(category);
   }
 
@@ -175,7 +167,7 @@ class NativeJumpListBackend : public JumpListBackend {
       return;
     }
 
-    AutoShellCall shellCall(ShellCallOp::eTeardown);
+    AutoShellCall shellCall;
     mWindowsDestList = nullptr;
   }
 
@@ -546,7 +538,7 @@ JumpListBuilder::ClearRecentsList() {
       NS_NewRunnableFunction(
           "ClearRecentsList",
           [appUserModelId = mAppUserModelId]() {
-            AutoShellCall shellCall(ShellCallOp::eClearRecents);
+            AutoShellCall shellCall;
 
             RefPtr<IApplicationDestinations> destinations;
             if (SUCCEEDED(CoCreateInstance(CLSID_ApplicationDestinations,
