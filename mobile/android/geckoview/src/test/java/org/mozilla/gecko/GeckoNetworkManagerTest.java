@@ -138,6 +138,18 @@ public class GeckoNetworkManagerTest {
     shadowOf(Looper.getMainLooper()).idle();
   }
 
+  @SuppressWarnings("deprecation")
+  private static void stubConnectedWifi(final ConnectivityManager connectivityManager) {
+    final NetworkInfo info =
+        ShadowNetworkInfo.newInstance(
+            NetworkInfo.DetailedState.CONNECTED,
+            ConnectivityManager.TYPE_WIFI,
+            0,
+            true,
+            NetworkInfo.State.CONNECTED);
+    when(connectivityManager.getActiveNetworkInfo()).thenReturn(info);
+  }
+
   private static void waitForLostNetworkCheck() {
     shadowOf(Looper.getMainLooper())
         .idleFor(Duration.ofMillis(GeckoNetworkManager.LOST_NETWORK_DELAY_MS));
@@ -454,18 +466,10 @@ public class GeckoNetworkManagerTest {
   @Test
   @Config(sdk = 28)
   public void lostNetworkIgnoredBeforeApi29() {
-    @SuppressWarnings("deprecation")
-    final NetworkInfo info =
-        ShadowNetworkInfo.newInstance(
-            NetworkInfo.DetailedState.CONNECTED,
-            ConnectivityManager.TYPE_WIFI,
-            0,
-            true,
-            NetworkInfo.State.CONNECTED);
     final ConnectivityManager connectivityManager = mockConnectivityManager();
     final Network network = mock(Network.class);
     when(connectivityManager.getActiveNetwork()).thenReturn(network);
-    when(connectivityManager.getActiveNetworkInfo()).thenReturn(info);
+    stubConnectedWifi(connectivityManager);
     start();
 
     registeredCallback(connectivityManager).onLost(network);
@@ -477,19 +481,11 @@ public class GeckoNetworkManagerTest {
   @Test
   @Config(sdk = 28)
   public void connectivityActionReportsBeforeApi29() {
-    @SuppressWarnings("deprecation")
-    final NetworkInfo info =
-        ShadowNetworkInfo.newInstance(
-            NetworkInfo.DetailedState.CONNECTED,
-            ConnectivityManager.TYPE_WIFI,
-            0,
-            true,
-            NetworkInfo.State.CONNECTED);
     final DhcpInfo dhcpInfo = new DhcpInfo();
     dhcpInfo.gateway = 0x0101a8c0;
     shadowOf(mContext.getSystemService(WifiManager.class)).setDhcpInfo(dhcpInfo);
     final ConnectivityManager connectivityManager = mockConnectivityManager();
-    when(connectivityManager.getActiveNetworkInfo()).thenReturn(info);
+    stubConnectedWifi(connectivityManager);
     start();
     registeredCallback(connectivityManager)
         .onCapabilitiesChanged(mock(Network.class), ShadowNetworkCapabilities.newInstance());
