@@ -244,6 +244,9 @@ DrawTargetRecording::DrawTargetRecording(DrawEventRecorder* aRecorder,
   RecordEventSkipFlushTransform(
       RecordedDrawTargetCreation(this, mFinalDT->GetBackendType(), mRect,
                                  mFinalDT->GetFormat(), aHasData, snapshot));
+  // Blob image merging can replay the first item after items from another
+  // recording, so it can't rely on the initial transform of the DrawTarget.
+  RecordTransform(mTransform);
   mFormat = mFinalDT->GetFormat();
   DrawTarget::SetPermitSubpixelAA(IsOpaque(mFormat));
 }
