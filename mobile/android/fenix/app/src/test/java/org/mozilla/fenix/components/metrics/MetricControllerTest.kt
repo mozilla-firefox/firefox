@@ -908,6 +908,32 @@ class MetricControllerTest {
     }
 
     @Test
+    fun `WHEN processing a CreditCardAutofillDialog save prompt dismissed fact THEN savePromptDismissed is recorded with its extras`() {
+        val controller = createReleaseMetricController()
+        val fact =
+            Fact(
+                Component.FEATURE_PROMPTS,
+                Action.CANCEL,
+                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_DISMISSED,
+                metadata =
+                    mapOf(
+                        CreditCardAutofillDialogFacts.MetadataKeys.DISMISS_METHOD to
+                            CreditCardAutofillDialogFacts.DismissMethod.OUTSIDE_SHEET,
+                        CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to
+                            CreditCardAutofillDialogFacts.CardStatus.NEW_CARD,
+                    ),
+            )
+
+        controller.run {
+            fact.process()
+        }
+
+        val event = CreditCards.savePromptDismissed.testGetValue()!!.single()
+        assertEquals("outside_sheet", event.extra?.get("method"))
+        assertEquals("new_card", event.extra?.get("card_status"))
+    }
+
+    @Test
     fun `GIVEN pwa facts WHEN they are processed THEN the right metric is recorded`() {
         val controller = createReleaseMetricController()
         val action = mockk<Action>(relaxed = true)
