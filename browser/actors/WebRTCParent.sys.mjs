@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
@@ -482,6 +483,24 @@ export class WebRTCParent extends JSWindowActorParent {
     );
     return true;
   }
+}
+
+function getSilencingCheckbox(videoInputDevices, localization) {
+  // With the macOS 15+ picker, defer to the System Settings option "Show
+  // Notifications: when mirroring or sharing display" (off by default).
+  if (
+    AppConstants.platform == "macosx" &&
+    videoInputDevices.some(device => device.canRequestOsLevelPrompt)
+  ) {
+    return undefined;
+  }
+  return {
+    label: localization.formatValueSync("webrtc-mute-notifications-checkbox"),
+    checked: false,
+    checkedState: {
+      disableMainAction: false,
+    },
+  };
 }
 
 function prompt(aActor, aBrowser, aRequest) {
@@ -1328,13 +1347,7 @@ function prompt(aActor, aBrowser, aRequest) {
   // screen, then the checkbox for the permission panel is what controls
   // notification silencing.
   if (notificationSilencingEnabled && sharingScreen) {
-    options.checkbox = {
-      label: localization.formatValueSync("webrtc-mute-notifications-checkbox"),
-      checked: false,
-      checkedState: {
-        disableMainAction: false,
-      },
-    };
+    options.checkbox = getSilencingCheckbox(videoInputDevices, localization);
   }
 
   let anchorId = "webRTC-shareDevices-notification-icon";
