@@ -484,6 +484,36 @@ class SportsWidgetRefreshMiddlewareTest {
         }
 
     @Test
+    fun `GIVEN starting the periodic work throws WHEN StartAction is dispatched THEN the stored matches are still shown and errorState is not set`() =
+        runTest {
+            every { updater.startPeriodicWork() } throws IllegalStateException("WorkManager is not initialized")
+            storage.setMatches(MERINO_MATCHES)
+            val store = createStore(isVisible = true)
+
+            store.dispatch(AppAction.AppLifecycleAction.StartAction)
+            testScheduler.runCurrent()
+
+            assertEquals(MATCH_CARDS, store.state.sportsWidgetState.matchCards)
+            assertNull(store.state.sportsWidgetState.errorState)
+        }
+
+    @Test
+    fun `GIVEN stopping the periodic work throws WHEN the widget is hidden THEN the stored matches are still shown and errorState is not set`() =
+        runTest {
+            every { updater.stopPeriodicWork() } throws IllegalStateException("WorkManager is not initialized")
+            storage.setMatches(MERINO_MATCHES)
+            val store = createStore(isVisible = true)
+            store.dispatch(AppAction.AppLifecycleAction.StartAction)
+            testScheduler.runCurrent()
+
+            store.dispatch(SportsWidgetAction.VisibilityChanged(isVisible = false))
+            testScheduler.runCurrent()
+
+            assertEquals(MATCH_CARDS, store.state.sportsWidgetState.matchCards)
+            assertNull(store.state.sportsWidgetState.errorState)
+        }
+
+    @Test
     fun `GIVEN the stored matches are shown WHEN the locale and clock change and StartAction is dispatched THEN matchCards uses the new format`() =
         runTest {
             storage.setMatches(MERINO_MATCHES)

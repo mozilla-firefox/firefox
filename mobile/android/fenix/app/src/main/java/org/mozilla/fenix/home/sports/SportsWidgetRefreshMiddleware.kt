@@ -120,11 +120,19 @@ class SportsWidgetRefreshMiddleware(
         coroutineScope.launch {
             if (isActive) {
                 observeStoredMatches(store, restart = restartStoredMatches)
-                merinoSportsUpdater.value.startPeriodicWork()
+                try {
+                    merinoSportsUpdater.value.startPeriodicWork()
+                } catch (e: IllegalStateException) {
+                    logger.error("Failed to start the sports widget background refresh", e)
+                }
             } else {
                 storedMatchesJob?.cancel()
                 storedMatchesJob = null
-                merinoSportsUpdater.value.stopPeriodicWork()
+                try {
+                    merinoSportsUpdater.value.stopPeriodicWork()
+                } catch (e: IllegalStateException) {
+                    logger.error("Failed to stop the sports widget background refresh", e)
+                }
             }
         }
     }
