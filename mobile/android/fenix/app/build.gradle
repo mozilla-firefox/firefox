@@ -482,6 +482,7 @@ dependencies {
     implementation project(':components:concept-awesomebar')
     implementation project(':components:concept-base')
     implementation project(':components:concept-engine')
+    implementation project(':components:concept-firefox-accounts')
     implementation project(':components:concept-push')
     implementation project(':components:concept-storage')
     implementation project(':components:concept-sync')
