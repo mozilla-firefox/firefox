@@ -17,11 +17,18 @@ from gecko_taskgraph.actions.registry import register_callback_action
 from gecko_taskgraph.decision import taskgraph_decision
 from gecko_taskgraph.util.attributes import RELEASE_PROMOTION_PROJECTS
 from gecko_taskgraph.util.partials import populate_release_history
+from gecko_taskgraph.util.partner_releases import (
+    get_partner_upload_tasks,
+    record_partner_upload_tasks,
+)
 from gecko_taskgraph.util.partners import (
     fix_partner_config,
     get_partner_config_by_url,
+    get_partner_config_entries,
+    get_partner_config_subset,
     get_partner_url_config,
     get_token,
+    merge_partner_configs,
 )
 from gecko_taskgraph.util.taskgraph import (
     find_decision_task,
@@ -63,15 +70,44 @@ def get_partner_config(partner_url_config, github_token):
     return partner_config
 
 
-def get_previous_partner_config(previous_graph_ids):
-    # The rightmost graph wins, as with the combined full task graphs below.
-    for graph_id in reversed(previous_graph_ids):
-        previous_parameters = get_artifact(graph_id, "public/parameters.yml")
-        partner_config = previous_parameters.get("release_partner_config")
-        if partner_config:
-            logger.info("Re-using the partner config resolved by %s", graph_id)
-            return partner_config
-    return None
+def get_previous_partner_config(previous_graph_ids, parameters, previous_graphs=None):
+    configs = []
+    for graph_id in previous_graph_ids:
+        previous = get_artifact(graph_id, "public/parameters.yml")
+        config = previous.get("release_partner_config")
+        if not config:
+            continue
+        for key in ("project", "head_rev", "version", "build_number"):
+            if previous.get(key) != parameters[key]:
+                raise ValueError(f"Previous graph {graph_id} has a different {key}")
+        enabled_kinds = [
+            kind
+            for kind, flag in (
+                ("release-partner-repack", "release_enable_partner_repack"),
+                ("release-partner-attribution", "release_enable_partner_attribution"),
+                ("release-eme-free-repack", "release_enable_emefree"),
+            )
+            if previous.get(flag, True)
+        ]
+        config = get_partner_config_subset(
+            config, previous.get("release_partners"), enabled_kinds
+        )
+        needs_uploads = any(
+            kind in ("release-partner-repack", "release-partner-attribution")
+            and entry.get("publish_to_releases")
+            and not entry.get("upload_tasks")
+            for kind, _, _, entry in get_partner_config_entries(config)
+        )
+        if needs_uploads:
+            graph = (
+                previous_graphs[graph_id]
+                if previous_graphs is not None
+                else get_artifact(graph_id, "public/full-task-graph.json")
+            )
+            labels = get_artifact(graph_id, "public/label-to-taskid.json")
+            record_partner_upload_tasks(config, graph, labels)
+        configs.append(config)
+    return merge_partner_configs(configs)
 
 
 def get_flavors(graph_config, param):
@@ -317,6 +353,17 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
     # Build previous_graph_ids from ``previous_graph_ids``, ``revision``,
     # or the action parameters.
     previous_graph_ids = input.get("previous_graph_ids")
+    is_firefox_publication = release_promotion_flavor in (
+        "push_firefox",
+        "ship_firefox",
+    )
+    if is_firefox_publication:
+        if not previous_graph_ids:
+            raise ValueError("Firefox publication requires explicit previous_graph_ids")
+        if "release_partner_config" in input:
+            raise ValueError(
+                "Firefox publication reads partner config from previous_graph_ids"
+            )
     if not previous_graph_ids:
         revision = input.get("revision")
         if revision:
@@ -331,8 +378,18 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
             push_parameters = parameters
         previous_graph_ids = [find_decision_task(push_parameters, graph_config)]
 
+    ship_without_promotion = (
+        release_promotion_flavor == "ship_firefox" and len(previous_graph_ids) == 1
+    )
+    require_saved_partner_uploads = (
+        is_firefox_publication and not ship_without_promotion
+    )
+
     # Download parameters from the first decision task
     parameters = get_artifact(previous_graph_ids[0], "public/parameters.yml")
+    parameters["build_number"] = int(input["build_number"])
+    if input.get("version"):
+        parameters["version"] = input["version"]
 
     # Download and combine full task graphs from each of the previous_graph_ids.
     # Sometimes previous relpro action tasks will add tasks, like partials,
@@ -340,8 +397,10 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
     # important. The rightmost graph should take precedence in the case of
     # conflicts.
     combined_full_task_graph = {}
+    previous_graphs = {}
     for graph_id in previous_graph_ids:
         full_task_graph = get_artifact(graph_id, "public/full-task-graph.json")
+        previous_graphs[graph_id] = full_task_graph
         combined_full_task_graph.update(full_task_graph)
     _, combined_full_task_graph = TaskGraph.from_json(combined_full_task_graph)
     parameters["existing_tasks"] = find_existing_tasks_from_previous_kinds(
@@ -349,7 +408,6 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
     )
     parameters["do_not_optimize"] = do_not_optimize
     parameters["target_tasks_method"] = target_tasks_method
-    parameters["build_number"] = int(input["build_number"])
     parameters["next_version"] = next_version
     parameters["release_history"] = release_history
     parameters["release_eta"] = input.get("release_eta", "")
@@ -378,10 +436,14 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
         reuse_partner_config = False
     else:
         # for promotion or ship phases, we use the action input to turn the repacks/attribution off
-        release_enable_partner_repack = input["release_enable_partner_repack"]
-        release_enable_partner_attribution = input["release_enable_partner_attribution"]
-        release_enable_emefree = input["release_enable_emefree"]
-        reuse_partner_config = True
+        release_enable_partner_repack = input.get(
+            "release_enable_partner_repack", False
+        )
+        release_enable_partner_attribution = input.get(
+            "release_enable_partner_attribution", False
+        )
+        release_enable_emefree = input.get("release_enable_emefree", False)
+        reuse_partner_config = not ship_without_promotion
 
     partner_url_config = get_partner_url_config(parameters, graph_config)
     if (
@@ -409,16 +471,42 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
         release_enable_emefree,
     ]):
         if reuse_partner_config:
-            partner_config = get_previous_partner_config(previous_graph_ids)
+            partner_config = get_previous_partner_config(
+                previous_graph_ids, parameters, previous_graphs
+            )
         if not partner_config:
+            if require_saved_partner_uploads:
+                raise ValueError("No saved partner configuration in previous_graph_ids")
             github_token = get_token(parameters)
             partner_config = get_partner_config(partner_url_config, github_token)
     if partner_config:
         parameters["release_partner_config"] = fix_partner_config(partner_config)
     parameters["release_partners"] = input.get("release_partners")
+    enabled_kinds = [
+        kind
+        for kind, enabled in (
+            ("release-partner-repack", release_enable_partner_repack),
+            ("release-partner-attribution", release_enable_partner_attribution),
+            ("release-eme-free-repack", release_enable_emefree),
+        )
+        if enabled
+    ]
+    parameters["release_partner_config"] = get_partner_config_subset(
+        parameters.get("release_partner_config") or {},
+        parameters["release_partners"],
+        enabled_kinds,
+    )
 
-    if input["version"]:
-        parameters["version"] = input["version"]
+    if release_promotion_flavor.startswith("promote_") or ship_without_promotion:
+        for _, _, _, entry in get_partner_config_entries(
+            parameters["release_partner_config"]
+        ):
+            entry.pop("upload_tasks", None)
+
+    if require_saved_partner_uploads:
+        get_partner_upload_tasks(
+            parameters["release_partner_config"], require_uploads=True
+        )
 
     parameters["dontbuild"] = False
     # make parameters read-only
