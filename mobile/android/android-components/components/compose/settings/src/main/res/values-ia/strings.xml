@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Sample text for accessibility font size -->
+  <string name="accessibility_text_size_sample_text_1">Isto es texto exemplo. Illo es hic pro monstrar como le texto apparera quando tu augmentara o diminuera le dimension con iste configuration.</string>
+  <!-- Summary for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_text_size_summary">Rende le texto sur sitos web plus o minus grande</string>
+  <!-- Title for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_font_size_title">Dimension de characteres</string>
+  <!-- Title for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size">Dimensionamento automatic del characteres</string>
+  <!-- Summary for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size_summary">Le dimension del characteres cercara le concordantias in tu configuration de Android. Disactiva hic le gestion del dimension del characteres.</string>
+  <!-- Title for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom">Aggrandir tote le sitos web</string>
+  <!-- Summary for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom_summary">Activar pro permitter le Prisa e zoom, mesmo sur sitos web que impedi iste gesto.</string>
+</resources>

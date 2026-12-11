@@ -306,6 +306,8 @@
   <string name="search_add_error_duplicate_name">Un motor de recerca installate usa jam ille nomine.</string>
   <string name="search_add_error_empty_search">Insere un fila de characteres pro le recerca</string>
   <string name="search_add_error_format">Verifica que le fila de recerca concorda con le formato de exemplo</string>
+  <!-- Preference category for Accessibility settings -->
+  <string name="preference_category_accessibility">Accessibilitate</string>
   <!--
     Content description (not visible, for screen readers etc.): Clicking on the website overlay
     while in typing mode will dismiss and go back to the browser. This text will be read when the

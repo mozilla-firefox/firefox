@@ -306,6 +306,8 @@
   <string name="search_add_error_duplicate_name">Ein installert søkjemotor brukar allereie dette namnet.</string>
   <string name="search_add_error_empty_search">Skriv inn søkjestreng</string>
   <string name="search_add_error_format">Kontroller at søkjestrengen passar med dømeformatet</string>
+  <!-- Preference category for Accessibility settings -->
+  <string name="preference_category_accessibility">Tilgjenge</string>
   <!--
     Content description (not visible, for screen readers etc.): Clicking on the website overlay
     while in typing mode will dismiss and go back to the browser. This text will be read when the

@@ -598,7 +598,7 @@
     The text of the error page for websites that do not support HTTPS when HTTPS-Only is turned on. %1$s is the name of the app (for example "Firefox Focus" or "Firefox Klar"),
     %2$s is a URL to a support article. Contains a button that will redirect the user to Privacy & Security Screen.
   -->
-  <string name="errorpage_httpsonly_message2" tools:ignore="IncorrectStraightDoubleQuote"><![CDATA[%1$s намагається використовувати HTTPS-з’єднання, коли це можливо для підвищення безпеки. <a href=\"%2$s\">Докладніше</a> <br/><br/> Змініть це налаштування перейшовши до Налаштування > Приватність і безпека > Безпека.]]></string>
+  <string name="errorpage_httpsonly_message2" tools:ignore="IncorrectStraightDoubleQuote"><![CDATA[За можливості %1$s намагається використовувати HTTPS-з’єднання, щоб підвищити безпеку. <a href=\"%2$s\">Докладніше</a> <br/><br/> Змініть цей параметр у меню Налаштування > Приватність і безпека > Безпека.]]></string>
   <!--
     The strings below override AC defaults and are only referenced from there.
 
@@ -608,7 +608,7 @@
   <!-- The error message shown when a website has an invalid or expired SSL certificate. -->
   <string name="mozac_browser_errorpages_security_bad_cert_message" tools:ignore="UnusedResources"><![CDATA[Це може бути проблема з конфігурацією сервера, або, можливо, хтось намагається імітувати той сервер. <br/><br/> Якщо ви раніше отримували доступ до цього сервера, то це може бути тимчасова помилка.]]></string>
   <!-- The advanced certificate information shown when a website has an invalid SSL certificate. The %1$s will be replaced by the app name and %2$s will be replaced by website URL. It's only shown when a website has an invalid SSL certificate. -->
-  <string name="mozac_browser_errorpages_security_bad_cert_techInfo" tools:ignore="UnusedResources"><![CDATA[<label>Хтось може намагатися видати себе за сайт. Подальший перехід може бути ризикованим.</label> <br><br>\n<label>%1$s не довіряє <b>%2$s</b>, тому що видавець його сертифіката невідомий, сертифікат самопідписаний, або сервер не надсилає правильні посередницькі сертифікати</label>]]></string>
+  <string name="mozac_browser_errorpages_security_bad_cert_techInfo" tools:ignore="UnusedResources"><![CDATA[<label>Можливо, хтось намагається підмінити цей сайт, тому продовження роботи може бути ризикованим.</label> <br><br>\n<label>%1$s не довіряє <b>%2$s</b>, тому що видавець його сертифіката невідомий, сертифікат самопідписаний або сервер не надсилає правильні проміжні сертифікати.</label>]]></string>
   <!--
     Sessions List
 

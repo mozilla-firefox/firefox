@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Sample text for accessibility font size -->
+  <string name="accessibility_text_size_sample_text_1">Šis ir teksta paraugs. Tas ir paredzēts, lai parādītu, kā teksts izskatīsies, palielinot vai samazinot tā izmēru ar šo iestatījumu.</string>
+  <!-- Summary for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_text_size_summary">Palieliniet vai samaziniet tekstu tīmekļa vietnēs</string>
+  <!-- Title for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_font_size_title">Fonta lielums</string>
+  <!-- Title for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size">Automātiska fonta lieluma maiņa</string>
+  <!-- Summary for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size_summary">Fonta lielums atbildīs jūsu Android iestatījumiem. Lai pārvaldītu fonta lielumu šeit, atspējojiet šo opciju.</string>
+  <!-- Title for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom">Tālummaiņa visās tīmekļa vietnēs</string>
+  <!-- Summary for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom_summary">Iespējojiet, lai atļautu saspiešanu un tālummaiņu pat tīmekļa vietnēs, kas neļauj veikt šo žestu.</string>
+</resources>
