@@ -16,9 +16,23 @@ const STYLESHEETS = [
   "chrome://browser/content/aiwindow/components/aitab-base.css",
 ];
 
+const LOCALIZATIONS = [
+  "branding/brand.ftl",
+  "toolkit/branding/brandings.ftl",
+  "preview/aiWindow.ftl",
+  "browser/aiWindowContent.ftl",
+];
+
 for (const href of STYLESHEETS) {
   const link = document.createElement("link");
   link.rel = "stylesheet";
+  link.href = href;
+  document.head.append(link);
+}
+
+for (const href of LOCALIZATIONS) {
+  const link = document.createElement("link");
+  link.rel = "localization";
   link.href = href;
   document.head.append(link);
 }
