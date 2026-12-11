@@ -111,14 +111,12 @@ for (const [type, expected] of [
 
 // Unsupported types fail at instantiation.
 assertErrorMessage(() => instantiate(`(component
-  (core module $m
-    (memory (export "mem") 1)
-    (func (export "f") (result i32) i32.const 0))
+  (type $r (resource (rep i32)))
+  (core module $m (func (export "f") (result i32) i32.const 0))
   (core instance $i (instantiate $m))
-  (func $f (result (list u32))
-    (canon lift (core func $i "f") (memory (core memory $i "mem"))))
+  (func $f (result (own $r)) (canon lift (core func $i "f")))
   (export "f" (func $f))
-)`), Error, /not supported yet/);
+)`), Error, /component function type is not supported yet/);
 
 // Exported functions are plain built-in functions named after the export, with
 // one length per parameter.
@@ -258,4 +256,71 @@ assertErrorMessage(() => instantiate(`(component
     assertErrorMessage(f, WebAssembly.RuntimeError, /locked down/);
   }
   assertEq(calls, 0);
+}
+
+// Strings and records.
+
+// A conversion failure locks the instance down only once the call has entered
+// the guest by calling realloc. `s` needs realloc, `n` is converted after it.
+{
+  const text = `(component
+    (type $point (record (field "s" string) (field "n" u32)))
+    (export $point' "point" (type $point))
+    (core module $m
+      (memory (export "mem") 1)
+      (global $next (mut i32) (i32.const 16))
+      (global $reallocs (mut i32) (i32.const 0))
+      (func (export "realloc") (param i32 i32 i32 i32) (result i32)
+        (local $ptr i32)
+        (global.set $reallocs (i32.add (global.get $reallocs) (i32.const 1)))
+        (local.set $ptr (global.get $next))
+        (global.set $next (i32.add (local.get $ptr) (local.get 3)))
+        (local.get $ptr))
+      (func (export "flat") (param i32) (result i32) (local.get 0))
+      (func (export "take-point") (param i32 i32 i32) (result i32) (local.get 2))
+      (func (export "reallocs") (result i32) (global.get $reallocs)))
+    (core instance $i (instantiate $m))
+    (func $flat (param "x" u32) (result u32) (canon lift (core func $i "flat")))
+    (func $take-point (param "p" $point') (result u32)
+      (canon lift (core func $i "take-point")
+        (memory (core memory $i "mem")) (realloc (core func $i "realloc"))))
+    (func $reallocs (result u32) (canon lift (core func $i "reallocs")))
+    (export "flat" (func $flat))
+    (export "take-point" (func $take-point))
+    (export "reallocs" (func $reallocs))
+  )`;
+
+  {
+    const { takePoint, flat, reallocs } = instantiate(text);
+    assertErrorMessage(() => takePoint({ s: Symbol(), n: 1 }), TypeError, /symbol/);
+    assertEq(reallocs(), 0);
+    assertEq(takePoint({ s: "ok", n: 4 }), 4);
+    assertEq(flat(1), 1);
+  }
+
+  {
+    const { takePoint, flat, reallocs } = instantiate(text);
+    assertErrorMessage(() => takePoint({ s: "ok", n: 1n }), TypeError, /BigInt/);
+    for (const f of [() => flat(1), reallocs, () => takePoint({ s: "ok", n: 1 })]) {
+      assertErrorMessage(f, WebAssembly.RuntimeError, /locked down/);
+    }
+  }
+
+  {
+    const { takePoint, flat } = instantiate(text);
+    const log = [];
+    const original = new Error("from n");
+    let caught;
+    try {
+      takePoint({
+        get s() { log.push("s"); return "ok"; },
+        get n() { log.push("n"); throw original; },
+      });
+    } catch (e) {
+      caught = e;
+    }
+    assertEq(caught, original);
+    assertDeepEq(log, ["s", "n"]);
+    assertErrorMessage(() => flat(1), WebAssembly.RuntimeError, /locked down/);
+  }
 }

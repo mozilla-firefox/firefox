@@ -10,16 +10,23 @@
 
 #  include "mozilla/Utf16.h"
 
+#  include "builtin/Array.h"
 #  include "builtin/String.h"
+#  include "jit/AtomicOperations.h"
 #  include "js/Conversions.h"
+#  include "js/experimental/TypedData.h"
 #  include "js/friend/ErrorMessages.h"  // js::GetErrorMessage, JSMSG_*
 #  include "util/Unicode.h"
 #  include "vm/BigIntType.h"
+#  include "vm/Iteration.h"
+#  include "vm/SharedMem.h"
+#  include "vm/TypedArrayObject.h"
 #  include "wasm/WasmBuiltins.h"
 #  include "wasm/WasmInstance.h"
 #  include "wasm/WasmJS.h"
 
 #  include "vm/JSObject-inl.h"
+#  include "vm/NativeObject-inl.h"
 #  include "wasm/WasmInstance-inl.h"
 
 using namespace js;
@@ -214,12 +221,344 @@ static bool CheckAlignment(Instance* instance, uint32_t ptr,
 }
 
 int32_t wasm::ComponentCheckRange(Instance* instance, int32_t ptr,
-                                  int32_t length, int32_t alignment) {
+                                  int32_t count, int32_t elemSize,
+                                  int32_t alignment) {
   MOZ_ASSERT(SASigComponentCheckRange.failureMode == FailureMode::FailOnNegI32);
   if (!CheckAlignment(instance, uint32_t(ptr), uint32_t(alignment)) ||
-      !GetMemoryRange(instance, uint32_t(ptr), uint32_t(length))) {
+      !GetMemoryRange(instance, uint32_t(ptr),
+                      uint64_t(uint32_t(count)) * uint32_t(elemSize))) {
     return -1;
   }
+  return 0;
+}
+
+// The canonical ABI's checks in load_list_from_range. Returns the list's
+// memory, or traps.
+static uint8_t* GetListRange(Instance* instance, uint32_t ptr, uint32_t length,
+                             uint32_t elemSize, uint32_t alignment) {
+  constexpr uint64_t MaxListByteLength = (1 << 28) - 1;
+  uint64_t byteLength = uint64_t(length) * elemSize;
+  if (byteLength > MaxListByteLength) {
+    ReportTrapError(instance->cx(), JSMSG_WASM_COMPONENT_LIST_TOO_LARGE);
+    return nullptr;
+  }
+  if (!CheckAlignment(instance, ptr, alignment)) {
+    return nullptr;
+  }
+  return GetMemoryRange(instance, ptr, byteLength);
+}
+
+int32_t wasm::ComponentCheckListRange(Instance* instance, int32_t ptr,
+                                      int32_t length, int32_t elemSize,
+                                      int32_t alignment) {
+  MOZ_ASSERT(SASigComponentCheckListRange.failureMode ==
+             FailureMode::FailOnNegI32);
+  if (!GetListRange(instance, uint32_t(ptr), uint32_t(length),
+                    uint32_t(elemSize), uint32_t(alignment))) {
+    return -1;
+  }
+  return 0;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+//
+// Lists and tuples.
+
+void* wasm::ComponentJSArrayFromIterable(Instance* instance, void* valueRef,
+                                         int32_t elemSize) {
+  MOZ_ASSERT(SASigComponentJSArrayFromIterable.failureMode ==
+             FailureMode::FailOnInvalidRef);
+  JSContext* cx = instance->cx();
+
+  RootedValue value(cx, AnyRef::fromCompiledCode(valueRef).toJSValue());
+  if (!value.isObject()) {
+    JS_ReportErrorNumberASCII(cx, GetErrorMessage, nullptr, JSMSG_NOT_ITERABLE,
+                              "value");
+    return AnyRef::invalid().forCompiledCode();
+  }
+
+  Rooted<ArrayObject*> array(cx);
+  if (IsArrayWithDefaultIterator<MustBePacked::Yes>(&value.toObject(), cx)) {
+    // Iterating a packed array with the default iterator is unobservable, so
+    // its elements are copied directly.
+    // TODO(wasm-cm): could we just pass the array through unchanged?
+    Rooted<ArrayObject*> source(cx, &value.toObject().as<ArrayObject>());
+    uint32_t length = source->getDenseInitializedLength();
+    array = NewDenseFullyAllocatedArray(cx, length);
+    // The allocation can GC and move the source's elements, so they must be
+    // read after it.
+    if (array) {
+      array->initDenseElements(source->getDenseElements(), length);
+    }
+  } else {
+    // Otherwise, we need to iterate to build the array.
+    array = IterableToArray(cx, value);
+  }
+  if (!array) {
+    return AnyRef::invalid().forCompiledCode();
+  }
+
+  // The list's size in bytes must fit in a 32-bit memory.
+  // TODO(wasm-cm): Move this elsewhere.
+  if (uint64_t(array->length()) * uint32_t(elemSize) > UINT32_MAX) {
+    JS_ReportErrorNumberASCII(cx, GetErrorMessage, nullptr,
+                              JSMSG_WASM_COMPONENT_LIST_TOO_LONG);
+    return AnyRef::invalid().forCompiledCode();
+  }
+
+  RootedValue arrayValue(cx, ObjectValue(*array));
+  return AnyRef::fromJSValueOrInvalid(cx, arrayValue).forCompiledCode();
+}
+
+int32_t wasm::ComponentJSArrayLength(Instance* instance, void* arrayRef) {
+  MOZ_ASSERT(SASigComponentJSArrayLength.failureMode ==
+             FailureMode::Infallible);
+  return int32_t(AnyRef::fromCompiledCode(arrayRef)
+                     .toJSObject()
+                     .as<ArrayObject>()
+                     .length());
+}
+
+void* wasm::ComponentJSArrayGet(Instance* instance, void* arrayRef,
+                                int32_t index) {
+  MOZ_ASSERT(SASigComponentJSArrayGet.failureMode ==
+             FailureMode::FailOnInvalidRef);
+  JSContext* cx = instance->cx();
+
+  // The array is from ComponentJSArrayFromIterable, so its elements are
+  // dense.
+  ArrayObject& array =
+      AnyRef::fromCompiledCode(arrayRef).toJSObject().as<ArrayObject>();
+  RootedValue value(cx, uint32_t(index) < array.length()
+                            ? array.getDenseElement(uint32_t(index))
+                            : UndefinedValue());
+  return AnyRef::fromJSValueOrInvalid(cx, value).forCompiledCode();
+}
+
+void* wasm::ComponentNewJSArray(Instance* instance, int32_t length) {
+  MOZ_ASSERT(SASigComponentNewJSArray.failureMode ==
+             FailureMode::FailOnInvalidRef);
+  JSContext* cx = instance->cx();
+
+  ArrayObject* array = NewDenseFullyAllocatedArray(cx, uint32_t(length));
+  if (!array) {
+    return AnyRef::invalid().forCompiledCode();
+  }
+
+  RootedValue value(cx, ObjectValue(*array));
+  return AnyRef::fromJSValueOrInvalid(cx, value).forCompiledCode();
+}
+
+int32_t wasm::ComponentJSArraySet(Instance* instance, void* arrayRef,
+                                  int32_t index, void* valueRef) {
+  MOZ_ASSERT(SASigComponentJSArraySet.failureMode == FailureMode::FailOnNegI32);
+  JSContext* cx = instance->cx();
+
+  Rooted<ArrayObject*> array(
+      cx, &AnyRef::fromCompiledCode(arrayRef).toJSObject().as<ArrayObject>());
+  RootedValue value(cx, AnyRef::fromCompiledCode(valueRef).toJSValue());
+  if (!DefineDataElement(cx, array, uint32_t(index), value)) {
+    return -1;
+  }
+
+  return 0;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+//
+// Records and flags.
+
+int32_t wasm::ComponentIsJSObject(Instance* instance, void* valueRef) {
+  MOZ_ASSERT(SASigComponentIsJSObject.failureMode == FailureMode::Infallible);
+  return AnyRef::fromCompiledCode(valueRef).toJSValue().isObject();
+}
+
+void* wasm::ComponentJSObjectGet(Instance* instance, void* objectRef,
+                                 void* nameRef) {
+  MOZ_ASSERT(SASigComponentJSObjectGet.failureMode ==
+             FailureMode::FailOnInvalidRef);
+  JSContext* cx = instance->cx();
+
+  RootedObject obj(cx, &AnyRef::fromCompiledCode(objectRef).toJSObject());
+  RootedId name(
+      cx,
+      AtomToId(
+          &AnyRef::fromCompiledCode(nameRef).toJSValue().toString()->asAtom()));
+  RootedValue value(cx);
+  if (!GetProperty(cx, obj, obj, name, &value)) {
+    return AnyRef::invalid().forCompiledCode();
+  }
+
+  return AnyRef::fromJSValueOrInvalid(cx, value).forCompiledCode();
+}
+
+void* wasm::ComponentNewNullProtoJSObject(Instance* instance) {
+  MOZ_ASSERT(SASigComponentNewNullProtoJSObject.failureMode ==
+             FailureMode::FailOnInvalidRef);
+  JSContext* cx = instance->cx();
+
+  JSObject* obj = NewPlainObjectWithProto(cx, nullptr);
+  if (!obj) {
+    return AnyRef::invalid().forCompiledCode();
+  }
+
+  RootedValue value(cx, ObjectValue(*obj));
+  return AnyRef::fromJSValueOrInvalid(cx, value).forCompiledCode();
+}
+
+int32_t wasm::ComponentJSObjectSet(Instance* instance, void* objectRef,
+                                   void* nameRef, void* valueRef) {
+  MOZ_ASSERT(SASigComponentJSObjectSet.failureMode ==
+             FailureMode::FailOnNegI32);
+  JSContext* cx = instance->cx();
+
+  RootedObject obj(cx, &AnyRef::fromCompiledCode(objectRef).toJSObject());
+  RootedId name(
+      cx,
+      AtomToId(
+          &AnyRef::fromCompiledCode(nameRef).toJSValue().toString()->asAtom()));
+  RootedValue value(cx, AnyRef::fromCompiledCode(valueRef).toJSValue());
+  if (!DefineDataProperty(cx, obj, name, value, JSPROP_ENUMERATE)) {
+    return -1;
+  }
+
+  return 0;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+//
+// Scalar lists.
+
+static JSObject* NewTypedArray(JSContext* cx, Scalar::Type type,
+                               size_t length) {
+  switch (type) {
+#  define NEW_ARRAY(ExternalType, NativeType, Name) \
+    case Scalar::Name:                              \
+      return JS_New##Name##Array(cx, length);
+    JS_FOR_EACH_TYPED_ARRAY(NEW_ARRAY)
+#  undef NEW_ARRAY
+    default:
+      MOZ_CRASH("not a typed array type");
+  }
+}
+
+void* wasm::ComponentScalarListToJSTypedArray(Instance* instance, int32_t ptr,
+                                              int32_t length,
+                                              int32_t scalarType) {
+  MOZ_ASSERT(SASigComponentScalarListToJSTypedArray.failureMode ==
+             FailureMode::FailOnInvalidRef);
+  JSContext* cx = instance->cx();
+
+  Scalar::Type type = (Scalar::Type)scalarType;
+  uint32_t elemSize = Scalar::byteSize(type);
+
+  // Wasm memory is not moved by GC, so `src` can stay live across allocation
+  // below.
+  const uint8_t* src = GetListRange(instance, uint32_t(ptr), uint32_t(length),
+                                    elemSize, elemSize);
+  if (!src) {
+    return AnyRef::invalid().forCompiledCode();
+  }
+
+  JSObject* obj = NewTypedArray(cx, type, uint32_t(length));
+  if (!obj) {
+    return AnyRef::invalid().forCompiledCode();
+  }
+
+  // Copy into the new typed array.
+  TypedArrayObject& array = obj->as<TypedArrayObject>();
+  void* dst = array.dataPointerUnshared();
+  memcpy(dst, src, size_t(uint32_t(length)) * elemSize);
+
+  RootedValue value(cx, ObjectValue(array));
+  return AnyRef::fromJSValueOrInvalid(cx, value).forCompiledCode();
+}
+
+// Gets a value as a typed array of the given type, or null.
+static TypedArrayObject* AsTypedArray(const Value& value,
+                                      Scalar::Type scalarType) {
+  if (!value.isObject() || !value.toObject().is<TypedArrayObject>()) {
+    return nullptr;
+  }
+  TypedArrayObject& array = value.toObject().as<TypedArrayObject>();
+  return array.type() == scalarType ? &array : nullptr;
+}
+
+int32_t wasm::ComponentIsJSTypedArray(Instance* instance, void* valueRef,
+                                      int32_t scalarType) {
+  MOZ_ASSERT(SASigComponentIsJSTypedArray.failureMode ==
+             FailureMode::Infallible);
+  return !!AsTypedArray(AnyRef::fromCompiledCode(valueRef).toJSValue(),
+                        (Scalar::Type)scalarType);
+}
+
+// Gets the length of a typed array, or throws if its buffer is detached, it is
+// out of bounds, or its elements wouldn't fit in a 32-bit memory.
+static bool GetScalarArrayLength(JSContext* cx, TypedArrayObject* array,
+                                 uint32_t* length) {
+  mozilla::Maybe<size_t> maybeLength = array->length();
+  if (!maybeLength) {
+    JS_ReportErrorNumberASCII(cx, GetErrorMessage, nullptr,
+                              JSMSG_TYPED_ARRAY_DETACHED);
+    return false;
+  }
+  if (*maybeLength > INT32_MAX ||
+      uint64_t(*maybeLength) * array->bytesPerElement() > UINT32_MAX) {
+    JS_ReportErrorNumberASCII(cx, GetErrorMessage, nullptr,
+                              JSMSG_WASM_COMPONENT_LIST_TOO_LONG);
+    return false;
+  }
+  *length = *maybeLength;
+  return true;
+}
+
+int32_t wasm::ComponentJSTypedArrayLength(Instance* instance, void* valueRef,
+                                          int32_t scalarType) {
+  MOZ_ASSERT(SASigComponentJSTypedArrayLength.failureMode ==
+             FailureMode::FailOnNegI32);
+  uint32_t length;
+  if (!GetScalarArrayLength(
+          instance->cx(),
+          AsTypedArray(AnyRef::fromCompiledCode(valueRef).toJSValue(),
+                       (Scalar::Type)scalarType),
+          &length)) {
+    return -1;
+  }
+  return int32_t(length);
+}
+
+int32_t wasm::ComponentCopyJSTypedArrayToMemory(Instance* instance,
+                                                void* valueRef, int32_t ptr,
+                                                int32_t length) {
+  MOZ_ASSERT(SASigComponentCopyJSTypedArrayToMemory.failureMode ==
+             FailureMode::FailOnNegI32);
+  JSContext* cx = instance->cx();
+  Rooted<TypedArrayObject*> array(
+      cx,
+      &AnyRef::fromCompiledCode(valueRef).toJSObject().as<TypedArrayObject>());
+
+  // realloc can run JS that changes the array after its length was read.
+  uint32_t currentLength;
+  if (!GetScalarArrayLength(cx, array, &currentLength)) {
+    return -1;
+  }
+  if (currentLength != uint32_t(length)) {
+    JS_ReportErrorNumberASCII(cx, GetErrorMessage, nullptr,
+                              JSMSG_WASM_COMPONENT_BAD_LENGTH);
+    return -1;
+  }
+  size_t elemSize = array->bytesPerElement();
+  uint64_t byteLength = uint64_t(uint32_t(length)) * elemSize;
+  if (!CheckAlignment(instance, uint32_t(ptr), elemSize)) {
+    return -1;
+  }
+  uint8_t* dst = GetMemoryRange(instance, uint32_t(ptr), byteLength);
+  if (!dst) {
+    return -1;
+  }
+  // The array could be a view of the memory itself, or of a shared buffer.
+  jit::AtomicOperations::memmoveSafeWhenRacy(
+      SharedMem<void*>::unshared(dst), array->dataPointerEither(), byteLength);
   return 0;
 }
 
@@ -468,7 +807,7 @@ void* wasm::ComponentStringToJSString(Instance* instance, int32_t ptr,
 
 //////////////////////////////////////////////////////////////////////////////
 //
-// Traps.
+// Traps and exceptions.
 
 int32_t wasm::ComponentTrap(Instance* instance, int32_t reason) {
   MOZ_ASSERT(SASigComponentTrap.failureMode == FailureMode::FailOnNegI32);
@@ -478,6 +817,18 @@ int32_t wasm::ComponentTrap(Instance* instance, int32_t reason) {
       break;
     case AdapterTrap::ImportException:
       ReportTrapError(instance->cx(), JSMSG_WASM_COMPONENT_IMPORT_EXCEPTION);
+      break;
+  }
+  return -1;
+}
+
+int32_t wasm::ComponentThrowTypeError(Instance* instance, int32_t reason) {
+  MOZ_ASSERT(SASigComponentThrowTypeError.failureMode ==
+             FailureMode::FailOnNegI32);
+  switch (AdapterTypeError(reason)) {
+    case AdapterTypeError::ObjectRequired:
+      JS_ReportErrorNumberASCII(instance->cx(), GetErrorMessage, nullptr,
+                                JSMSG_OBJECT_REQUIRED, "value");
       break;
   }
   return -1;

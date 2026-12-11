@@ -198,6 +198,8 @@ class ComponentType {
   RefPtr<ComponentTypeDef> typeDef() const { return typeDef_; }
 
   const ComponentRecordFieldVector& asRecord() const;
+  // Appends the type of each field of a record type.
+  [[nodiscard]] bool recordFieldTypes(ComponentTypeVector* types) const;
   const ComponentVariantCaseVector& asVariant() const;
   ComponentType asList() const;
   const ComponentTypeVector& asTuple() const;
@@ -381,6 +383,11 @@ using ValTypeRangeVector = mozilla::Vector<ValTypeRange, 4, SystemAllocPolicy>;
                                 ValTypeRangeVector* typesToResults,
                                 bool* hasStringsOrLists, bool* tooDeep,
                                 uint32_t depth);
+// Alternative for flattening types that are already validated. Used in the
+// adapter builders.
+[[nodiscard]] bool FlattenTypes(const ComponentTypeVector& types,
+                                ValTypeVector* results,
+                                ValTypeRangeVector* typesToResults);
 [[nodiscard]] bool FlattenType(const ComponentType& type,
                                ValTypeVector* results, bool* hasStringsOrLists,
                                bool* tooDeep, uint32_t depth);

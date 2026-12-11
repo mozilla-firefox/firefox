@@ -442,6 +442,18 @@ const ComponentRecordFieldVector& ComponentType::asRecord() const {
   return typeDef_->schema().as<ComponentRecordFieldVector>();
 }
 
+bool ComponentType::recordFieldTypes(ComponentTypeVector* types) const {
+  // TODO(wasm-cm): This is needed so that GetFieldLocs (which does flattening)
+  // can be agnostic to 'tuples' vs 'records'. We should restructure either
+  // flattening or our record type representation to avoid this copy.
+  for (const ComponentRecordField& field : asRecord()) {
+    if (!types->append(field.type)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 const ComponentVariantCaseVector& ComponentType::asVariant() const {
   MOZ_RELEASE_ASSERT(kind() == ComponentTypeKind::Variant);
   return typeDef_->schema().as<ComponentVariantCaseVector>();
@@ -1068,6 +1080,19 @@ bool wasm::FlattenTypes(const ComponentTypeVector& types,
     }
   }
 
+  return true;
+}
+
+bool wasm::FlattenTypes(const ComponentTypeVector& types,
+                        ValTypeVector* results,
+                        ValTypeRangeVector* typesToResults) {
+  bool hasStringsOrLists = false;
+  bool tooDeep = false;
+  if (!FlattenTypes(types, results, typesToResults, &hasStringsOrLists,
+                    &tooDeep, 0)) {
+    return false;
+  }
+  MOZ_RELEASE_ASSERT(!tooDeep);
   return true;
 }
 

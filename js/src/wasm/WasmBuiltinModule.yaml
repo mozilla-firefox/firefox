@@ -664,12 +664,208 @@
 - op: ComponentCheckRange
   symbolic_address:
     name: ComponentCheckRange
-    type: Args_Int32_GeneralInt32Int32Int32
+    type: Args_Int32_GeneralInt32Int32Int32Int32
     needs_thunk: true
   entry: ComponentCheckRange
   export: componentCheckRange
   params:
     - 'i32'
+    - 'i32'
+    - 'i32'
+    - 'i32'
+  fail_mode: FailOnNegI32
+  uses_memory: false
+
+- op: ComponentCheckListRange
+  symbolic_address:
+    name: ComponentCheckListRange
+    type: Args_Int32_GeneralInt32Int32Int32Int32
+    needs_thunk: true
+  entry: ComponentCheckListRange
+  export: componentCheckListRange
+  params:
+    - 'i32'
+    - 'i32'
+    - 'i32'
+    - 'i32'
+  fail_mode: FailOnNegI32
+  uses_memory: false
+
+# Lists and tuples.
+- op: ComponentJSArrayFromIterable
+  symbolic_address:
+    name: ComponentJSArrayFromIterable
+    type: Args_General_GeneralGeneralInt32
+    needs_thunk: true
+  entry: ComponentJSArrayFromIterable
+  export: componentJSArrayFromIterable
+  params:
+    - 'externref'
+    - 'i32'
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
+
+- op: ComponentJSArrayLength
+  symbolic_address:
+    name: ComponentJSArrayLength
+    type: Args_Int32_GeneralGeneral
+    needs_thunk: true
+  entry: ComponentJSArrayLength
+  export: componentJSArrayLength
+  params:
+    - 'externref'
+  result: 'i32'
+  fail_mode: Infallible
+  uses_memory: false
+
+- op: ComponentJSArrayGet
+  symbolic_address:
+    name: ComponentJSArrayGet
+    type: Args_General_GeneralGeneralInt32
+    needs_thunk: true
+  entry: ComponentJSArrayGet
+  export: componentJSArrayGet
+  params:
+    - 'externref'
+    - 'i32'
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
+
+- op: ComponentNewJSArray
+  symbolic_address:
+    name: ComponentNewJSArray
+    type: Args_General_GeneralInt32
+    needs_thunk: true
+  entry: ComponentNewJSArray
+  export: componentNewJSArray
+  params:
+    - 'i32'
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
+
+- op: ComponentJSArraySet
+  symbolic_address:
+    name: ComponentJSArraySet
+    type: Args_Int32_GeneralGeneralInt32General
+    needs_thunk: true
+  entry: ComponentJSArraySet
+  export: componentJSArraySet
+  params:
+    - 'externref'
+    - 'i32'
+    - 'externref'
+  fail_mode: FailOnNegI32
+  uses_memory: false
+
+# Records and flags.
+- op: ComponentIsJSObject
+  symbolic_address:
+    name: ComponentIsJSObject
+    type: Args_Int32_GeneralGeneral
+    needs_thunk: true
+  entry: ComponentIsJSObject
+  export: componentIsJSObject
+  params:
+    - 'externref'
+  result: 'i32'
+  fail_mode: Infallible
+  uses_memory: false
+
+- op: ComponentJSObjectGet
+  symbolic_address:
+    name: ComponentJSObjectGet
+    type: Args_General3
+    needs_thunk: true
+  entry: ComponentJSObjectGet
+  export: componentJSObjectGet
+  params:
+    - 'externref'
+    - 'externref'
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
+
+- op: ComponentNewNullProtoJSObject
+  symbolic_address:
+    name: ComponentNewNullProtoJSObject
+    type: Args_General1
+    needs_thunk: true
+  entry: ComponentNewNullProtoJSObject
+  export: componentNewNullProtoJSObject
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
+
+- op: ComponentJSObjectSet
+  symbolic_address:
+    name: ComponentJSObjectSet
+    type: Args_Int32_GeneralGeneralGeneralGeneral
+    needs_thunk: true
+  entry: ComponentJSObjectSet
+  export: componentJSObjectSet
+  params:
+    - 'externref'
+    - 'externref'
+    - 'externref'
+  fail_mode: FailOnNegI32
+  uses_memory: false
+
+# Scalar lists.
+- op: ComponentScalarListToJSTypedArray
+  symbolic_address:
+    name: ComponentScalarListToJSTypedArray
+    type: Args_General_GeneralInt32Int32Int32
+    needs_thunk: true
+  entry: ComponentScalarListToJSTypedArray
+  export: componentScalarListToJSTypedArray
+  params:
+    - 'i32'
+    - 'i32'
+    - 'i32'
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
+
+- op: ComponentIsJSTypedArray
+  symbolic_address:
+    name: ComponentIsJSTypedArray
+    type: Args_Int32_GeneralGeneralInt32
+    needs_thunk: true
+  entry: ComponentIsJSTypedArray
+  export: componentIsJSTypedArray
+  params:
+    - 'externref'
+    - 'i32'
+  result: 'i32'
+  fail_mode: Infallible
+  uses_memory: false
+
+- op: ComponentJSTypedArrayLength
+  symbolic_address:
+    name: ComponentJSTypedArrayLength
+    type: Args_Int32_GeneralGeneralInt32
+    needs_thunk: true
+  entry: ComponentJSTypedArrayLength
+  export: componentJSTypedArrayLength
+  params:
+    - 'externref'
+    - 'i32'
+  result: 'i32'
+  fail_mode: FailOnNegI32
+  uses_memory: false
+
+- op: ComponentCopyJSTypedArrayToMemory
+  symbolic_address:
+    name: ComponentCopyJSTypedArrayToMemory
+    type: Args_Int32_GeneralGeneralInt32Int32
+    needs_thunk: true
+  entry: ComponentCopyJSTypedArrayToMemory
+  export: componentCopyJSTypedArrayToMemory
+  params:
+    - 'externref'
     - 'i32'
     - 'i32'
   fail_mode: FailOnNegI32
@@ -790,7 +986,7 @@
   fail_mode: FailOnInvalidRef
   uses_memory: false
 
-# Traps.
+# Traps and exceptions.
 - op: ComponentTrap
   symbolic_address:
     name: ComponentTrap
@@ -798,6 +994,18 @@
     needs_thunk: true
   entry: ComponentTrap
   export: componentTrap
+  params:
+    - 'i32'
+  fail_mode: FailOnNegI32
+  uses_memory: false
+
+- op: ComponentThrowTypeError
+  symbolic_address:
+    name: ComponentThrowTypeError
+    type: Args_Int32_GeneralInt32
+    needs_thunk: true
+  entry: ComponentThrowTypeError
+  export: componentThrowTypeError
   params:
     - 'i32'
   fail_mode: FailOnNegI32

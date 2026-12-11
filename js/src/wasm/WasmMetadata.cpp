@@ -383,7 +383,8 @@ bool ModuleMetadata::addDefinedFuncWithType(
 bool ModuleMetadata::addImportedGlobal(const GlobalType& globalType,
                                        CacheableName&& importModName,
                                        CacheableName&& importFieldName) {
-  return codeMeta->globals.append(GlobalDesc(globalType, imports.length())) &&
+  return codeMeta->globals.append(
+             GlobalDesc(globalType, codeMeta->globals.length())) &&
          imports.emplaceBack(std::move(importModName),
                              std::move(importFieldName),
                              DefinitionKind::Global);

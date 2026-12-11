@@ -86,6 +86,8 @@ class ValueLoc {
   }
 };
 
+using ValueLocVector = Vector<ValueLoc, 8, SystemAllocPolicy>;
+
 }  // namespace
 
 //////////////////////////////////////////////////////////////////////////////
@@ -108,6 +110,22 @@ static bool IsSupportedAdapterType(const ComponentType& type) {
     case ComponentTypeKind::U64:
     case ComponentTypeKind::String:
       return true;
+    case ComponentTypeKind::List:
+      return IsSupportedAdapterType(type.asList());
+    case ComponentTypeKind::Tuple:
+      for (const ComponentType& item : type.asTuple()) {
+        if (!IsSupportedAdapterType(item)) {
+          return false;
+        }
+      }
+      return true;
+    case ComponentTypeKind::Record:
+      for (const ComponentRecordField& field : type.asRecord()) {
+        if (!IsSupportedAdapterType(field.type)) {
+          return false;
+        }
+      }
+      return true;
     default:
       return false;
   }
@@ -126,6 +144,37 @@ static bool IsSupportedAdapterType(const ComponentType& type) {
   if (!supported) {
     JS_ReportErrorASCII(cx, "component function type is not supported yet");
     return false;
+  }
+  return true;
+}
+
+// Computes the location of each field of a tuple or record at `loc`.
+[[nodiscard]] static bool GetFieldLocs(const ComponentTypeVector& fieldTypes,
+                                       const ValueLoc& loc,
+                                       ValueLocVector* fieldLocs) {
+  if (!loc.inMemory()) {
+    ValTypeVector flatTypes;
+    ValTypeRangeVector flatRanges;
+    if (!FlattenTypes(fieldTypes, &flatTypes, &flatRanges)) {
+      return false;
+    }
+    for (const ValTypeRange& range : flatRanges) {
+      if (!fieldLocs->append(ValueLoc::flat(LocalRange(
+              loc.flatLocals().start + range.start, range.size())))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  uint32_t offset = 0;
+  for (const ComponentType& fieldType : fieldTypes) {
+    offset = RoundUp(offset, CanonAlignment(fieldType));
+    if (!fieldLocs->append(ValueLoc::memory(loc.pointerLocal(),
+                                            loc.pointerOffset() + offset))) {
+      return false;
+    }
+    offset += CanonElemSize(fieldType);
   }
   return true;
 }
@@ -311,12 +360,18 @@ class MOZ_STACK_CLASS AdapterBuilder {
     op(Op::Br);
     varU32(depth);
   }
+  void brIf(uint32_t depth) {
+    op(Op::BrIf);
+    varU32(depth);
+  }
 
   // Traps for `reason`:
   //
   //   (call $ComponentTrap (i32.const reason))
   //   unreachable
   void trap(AdapterTrap reason);
+  // Throws a TypeError for `reason`, like trap().
+  void throwTypeError(AdapterTypeError reason);
 
   // Calls a function of the guest, trapping if it throws. `emitArgs` emits
   // the arguments:
@@ -336,15 +391,44 @@ class MOZ_STACK_CLASS AdapterBuilder {
   void callGuest(uint32_t funcIndex, mozilla::Maybe<ValType> result,
                  F emitArgs);
 
+  // Pushes a JS value, which is imported as an immutable externref global.
+  [[nodiscard]] bool pushValue(HandleValue value);
+
   // Gets and sets a scalar with `ops` at `loc`.
   void emitGetScalar(const ScalarMemoryOps& ops, const ValueLoc& loc);
   void emitSetScalar(const ScalarMemoryOps& ops, const ValueLoc& loc);
   // Gets and sets the i32 at `index` of a value made of i32s, like a string.
   void emitGetI32(const ValueLoc& loc, uint32_t index);
   void emitSetI32(const ValueLoc& loc, uint32_t index);
+  // Gets the pointer and length of the string or list at `loc` into
+  // `ptrLocal` and `lengthLocal`, and sets them from those locals.
+  void emitGetPtrLength(const ValueLoc& loc, Local ptrLocal, Local lengthLocal);
+  void emitSetPtrLength(const ValueLoc& loc, Local ptrLocal, Local lengthLocal);
+
+  // Emits a loop over `i` from 0 to `count`, where `elemPtr` is `ptr` plus
+  // `i * elemSize`, with `emitBody` emitting the body:
+  //
+  //   (local.set $i (i32.const 0))
+  //   (local.set $elemPtr $ptr)
+  //   block $done
+  //     loop $loop
+  //       (br_if $done (i32.ge_u $i $count))
+  //       ;; emitBody()
+  //       (local.set $elemPtr (i32.add $elemPtr (i32.const elemSize)))
+  //       (local.set $i (i32.add $i (i32.const 1)))
+  //       br $loop
+  //     end
+  //   end
+  template <typename F>
+  [[nodiscard]] bool emitListLoop(Local ptr, Local count, uint32_t elemSize,
+                                  Local i, Local elemPtr, F emitBody);
 
   // Traps unless `ptr` is aligned for `type` and all of `type` fits in memory.
   void emitCheckPointer(const ComponentType& type, Local ptr);
+  // Traps unless `ptr` is aligned, and the `count` elements of `elemSize`
+  // bytes at `ptr` are in memory.
+  void emitCheckRange(Local ptr, Local count, uint32_t elemSize,
+                      uint32_t alignment);
 };
 
 }  // namespace
@@ -592,6 +676,12 @@ void AdapterBuilder::trap(AdapterTrap reason) {
   op(Op::Unreachable);
 }
 
+void AdapterBuilder::throwTypeError(AdapterTypeError reason) {
+  i32Const(int32_t(reason));
+  callBuiltin(Id::ComponentThrowTypeError);
+  op(Op::Unreachable);
+}
+
 template <typename F>
 void AdapterBuilder::callGuest(uint32_t funcIndex,
                                mozilla::Maybe<ValType> result, F emitArgs) {
@@ -612,6 +702,35 @@ void AdapterBuilder::callGuest(uint32_t funcIndex,
     trap(AdapterTrap::UncaughtException);
   }
   end();
+}
+
+bool AdapterBuilder::pushValue(HandleValue value) {
+  Rooted<AnyRef> ref(cx_);
+  if (!AnyRef::fromJSValue(cx_, value, &ref)) {
+    return false;
+  }
+
+  // Append the value as an imported immutable global.
+  //
+  // TODO(wasm-cm): We should build a component wide index space of names and
+  // import just a single name table to each adapter.
+  uint32_t globalIndex = codeMeta_->globals.length();
+  if (globalIndex >= MaxGlobals) {
+    // Importing a single table would solve this.
+    JS_ReportErrorASCII(cx_, "too many component names in canon builtin");
+    return false;
+  }
+
+  Rooted<Val> val(cx_, Val(ValType(RefType::extern_()), ref));
+  GlobalType type(ValType(RefType::extern_()), /*isMutable=*/false);
+  if (!moduleMeta_->addImportedGlobal(type, CacheableName(), CacheableName()) ||
+      !imports_.get().appendGlobal(val)) {
+    ReportOutOfMemory(cx_);
+    return false;
+  }
+
+  globalGet(globalIndex);
+  return true;
 }
 
 void AdapterBuilder::emitGetScalar(const ScalarMemoryOps& ops,
@@ -645,10 +764,83 @@ void AdapterBuilder::emitSetI32(const ValueLoc& loc, uint32_t index) {
   emitSetScalar(GetScalarMemoryOps(ComponentTypeKind::U32), loc.i32At(index));
 }
 
+void AdapterBuilder::emitGetPtrLength(const ValueLoc& loc, Local ptrLocal,
+                                      Local lengthLocal) {
+  emitGetI32(loc, 0);
+  localSet(ptrLocal);
+  emitGetI32(loc, 1);
+  localSet(lengthLocal);
+}
+
+void AdapterBuilder::emitSetPtrLength(const ValueLoc& loc, Local ptrLocal,
+                                      Local lengthLocal) {
+  localGet(ptrLocal);
+  emitSetI32(loc, 0);
+  localGet(lengthLocal);
+  emitSetI32(loc, 1);
+}
+
+template <typename F>
+bool AdapterBuilder::emitListLoop(Local ptr, Local count, uint32_t elemSize,
+                                  Local i, Local elemPtr, F emitBody) {
+  // `i := 0`
+  i32Const(0);
+  localSet(i);
+
+  // `elemPtr := ptr`.
+  localGet(ptr);
+  localSet(elemPtr);
+
+  block(Op::Block);
+  {
+    block(Op::Loop);
+    {
+      // Branch out when `i >= count`.
+      localGet(i);
+      localGet(count);
+      op(Op::I32GeU);
+      brIf(1);
+
+      // Emit the loop body.
+      if (!emitBody()) {
+        return false;
+      }
+
+      // `elemPtr += elemSize`
+      localGet(elemPtr);
+      i32Const(int32_t(elemSize));
+      op(Op::I32Add);
+      localSet(elemPtr);
+
+      // `i += 1`
+      localGet(i);
+      i32Const(1);
+      op(Op::I32Add);
+      localSet(i);
+
+      // Go back to the loop header.
+      br(0);
+    }
+    end();
+  }
+  end();
+  return true;
+}
+
 void AdapterBuilder::emitCheckPointer(const ComponentType& type, Local ptr) {
   localGet(ptr);
+  i32Const(1);
   i32Const(int32_t(CanonElemSize(type)));
   i32Const(int32_t(CanonAlignment(type)));
+  callBuiltin(Id::ComponentCheckRange);
+}
+
+void AdapterBuilder::emitCheckRange(Local ptr, Local count, uint32_t elemSize,
+                                    uint32_t alignment) {
+  localGet(ptr);
+  localGet(count);
+  i32Const(int32_t(elemSize));
+  i32Const(int32_t(alignment));
   callBuiltin(Id::ComponentCheckRange);
 }
 
@@ -689,11 +881,12 @@ class MOZ_STACK_CLASS LiftLowerBuilder : public AdapterBuilder {
  private:
   // Emits ToComponentValue for the JS value in `jsValue`, storing the
   // component value to `loc`.
-  void emitToComponentValue(const ComponentType& type, Local jsValue,
-                            const ValueLoc& loc);
+  [[nodiscard]] bool emitToComponentValue(const ComponentType& type,
+                                          Local jsValue, const ValueLoc& loc);
   // Emits ToJSValue for the component value at `loc`, leaving the JS value on
   // the stack.
-  void emitToJSValue(const ComponentType& type, const ValueLoc& loc);
+  [[nodiscard]] bool emitToJSValue(const ComponentType& type,
+                                   const ValueLoc& loc);
 
   // Emits the canonical ABI's lift_flat_signed or lift_flat_unsigned for an
   // integer narrower than 32 bits, which keeps only the bits of its width.
@@ -706,9 +899,40 @@ class MOZ_STACK_CLASS LiftLowerBuilder : public AdapterBuilder {
   //                                  (local.get $newSize)))
   template <typename F>
   void emitRealloc(F emitOld, int32_t alignment, Local newSize, Local ptr);
+  // Allocate new memory in the guest (calls `realloc` with null old pointer).
+  void emitAllocate(int32_t alignment, Local size, Local ptr);
+  // Allocates `length` elements of `elemSize` bytes, and stores the pointer in
+  // `ptr`. This doesn't check the pointer.
+  void emitAllocateList(Local length, uint32_t elemSize, uint32_t alignment,
+                        Local ptr);
+
+  // Sets `dest` to the element at `index` of the array in `array`, where
+  // `index` is a local for emitArrayGet and a constant for emitArrayGetAt.
+  // emitArrayGetAt yields undefined past the end of the array.
+  void emitArrayGet(Local array, Local index, Local dest);
+  void emitArrayGetAt(Local array, uint32_t index, Local dest);
+
+  // Pushes the JS name of a label.
+  [[nodiscard]] bool emitName(const CacheableName& label,
+                              ComponentJSCase jsCase);
 
   void emitToComponentValueString(Local jsValue, const ValueLoc& loc);
   void emitToJSValueString(const ValueLoc& loc);
+  [[nodiscard]] bool emitToComponentValueList(const ComponentType& type,
+                                              Local jsValue,
+                                              const ValueLoc& loc);
+  [[nodiscard]] bool emitToJSValueList(const ComponentType& type,
+                                       const ValueLoc& loc);
+  [[nodiscard]] bool emitToComponentValueTuple(const ComponentType& type,
+                                               Local jsValue,
+                                               const ValueLoc& loc);
+  [[nodiscard]] bool emitToJSValueTuple(const ComponentType& type,
+                                        const ValueLoc& loc);
+  [[nodiscard]] bool emitToComponentValueRecord(const ComponentType& type,
+                                                Local jsValue,
+                                                const ValueLoc& loc);
+  [[nodiscard]] bool emitToJSValueRecord(const ComponentType& type,
+                                         const ValueLoc& loc);
 };
 
 }  // namespace
@@ -741,7 +965,8 @@ bool LiftLowerBuilder::importCanonOpts(
 //     ;; callGuest
 //     (local.set $result (call $callee (local.get flat-param)*))
 //     ;; with a result pointer
-//     (call $ComponentCheckRange $result (i32.const size) (i32.const align))
+//     (call $ComponentCheckRange $result (i32.const 1) (i32.const size)
+//                                (i32.const align))
 //     ;; ToJSValue for the result, from $result or the memory it points to
 //     (local.set $jsResult ...)
 //     ;; callGuest, if there is a post-return
@@ -768,10 +993,12 @@ bool LiftLowerBuilder::emitLiftAdapter(
        componentParamIndex < componentParams.Length(); componentParamIndex++) {
     ValTypeRange coreParamRange =
         flattenedFuncType.paramsToFlatParams[componentParamIndex];
-    emitToComponentValue(
-        componentParams[componentParamIndex], Local(componentParamIndex),
-        ValueLoc::flat(LocalRange(coreArgs.start + coreParamRange.start,
-                                  coreParamRange.size())));
+    if (!emitToComponentValue(
+            componentParams[componentParamIndex], Local(componentParamIndex),
+            ValueLoc::flat(LocalRange(coreArgs.start + coreParamRange.start,
+                                      coreParamRange.size())))) {
+      return false;
+    }
   }
 
   // Results with more than one flat value are returned through a pointer.
@@ -797,7 +1024,9 @@ bool LiftLowerBuilder::emitLiftAdapter(
     if (useRetPtr) {
       emitCheckPointer(*funcType.resultType, calleeResult);
     }
-    emitToJSValue(*funcType.resultType, loc);
+    if (!emitToJSValue(*funcType.resultType, loc)) {
+      return false;
+    }
     localSet(jsResult);
   }
 
@@ -865,7 +1094,9 @@ bool LiftLowerBuilder::emitLowerAdapter(
     // Convert the core flat params into a JS value and store in a local.
     Local jsParam = addExternRefLocal();
     jsParams.infallibleAppend(jsParam);
-    emitToJSValue(componentParamType, ValueLoc::flat(flat));
+    if (!emitToJSValue(componentParamType, ValueLoc::flat(flat))) {
+      return false;
+    }
     localSet(jsParam);
   }
 
@@ -905,7 +1136,9 @@ bool LiftLowerBuilder::emitLowerAdapter(
         if (useRetPtr) {
           emitCheckPointer(*funcType.resultType, retPtr);
         }
-        emitToComponentValue(*funcType.resultType, jsResult, loc);
+        if (!emitToComponentValue(*funcType.resultType, jsResult, loc)) {
+          return false;
+        }
       }
       if (flatResultType) {
         localGet(flatResult);
@@ -942,7 +1175,7 @@ void LiftLowerBuilder::emitWrapInteger(ComponentTypeKind kind) {
   }
 }
 
-void LiftLowerBuilder::emitToComponentValue(const ComponentType& type,
+bool LiftLowerBuilder::emitToComponentValue(const ComponentType& type,
                                             Local jsValue,
                                             const ValueLoc& loc) {
   ComponentTypeKind kind = type.kind();
@@ -951,13 +1184,13 @@ void LiftLowerBuilder::emitToComponentValue(const ComponentType& type,
       localGet(jsValue);
       callBuiltin(Id::ComponentJSValueToBool);
       emitSetScalar(GetScalarMemoryOps(kind), loc);
-      return;
+      return true;
     case ComponentTypeKind::S64:
     case ComponentTypeKind::U64:
       localGet(jsValue);
       callBuiltin(Id::ComponentJSValueToInt64);
       emitSetScalar(GetScalarMemoryOps(kind), loc);
-      return;
+      return true;
     case ComponentTypeKind::F32:
     case ComponentTypeKind::F64:
       localGet(jsValue);
@@ -966,15 +1199,21 @@ void LiftLowerBuilder::emitToComponentValue(const ComponentType& type,
         op(Op::F32DemoteF64);
       }
       emitSetScalar(GetScalarMemoryOps(kind), loc);
-      return;
+      return true;
     case ComponentTypeKind::Char:
       localGet(jsValue);
       callBuiltin(Id::ComponentJSValueToChar);
       emitSetScalar(GetScalarMemoryOps(kind), loc);
-      return;
+      return true;
     case ComponentTypeKind::String:
       emitToComponentValueString(jsValue, loc);
-      return;
+      return true;
+    case ComponentTypeKind::List:
+      return emitToComponentValueList(type, jsValue, loc);
+    case ComponentTypeKind::Tuple:
+      return emitToComponentValueTuple(type, jsValue, loc);
+    case ComponentTypeKind::Record:
+      return emitToComponentValueRecord(type, jsValue, loc);
     case ComponentTypeKind::S8:
     case ComponentTypeKind::U8:
     case ComponentTypeKind::S16:
@@ -985,48 +1224,54 @@ void LiftLowerBuilder::emitToComponentValue(const ComponentType& type,
       callBuiltin(Id::ComponentJSValueToInt32);
       emitWrapInteger(kind);
       emitSetScalar(GetScalarMemoryOps(kind), loc);
-      return;
+      return true;
     default:
       MOZ_CRASH("unexpected component type");
   }
 }
 
-void LiftLowerBuilder::emitToJSValue(const ComponentType& type,
+bool LiftLowerBuilder::emitToJSValue(const ComponentType& type,
                                      const ValueLoc& loc) {
   ComponentTypeKind kind = type.kind();
   switch (kind) {
     case ComponentTypeKind::Bool:
       emitGetScalar(GetScalarMemoryOps(kind), loc);
       callBuiltin(Id::ComponentBoolToJSValue);
-      return;
+      return true;
     case ComponentTypeKind::S64:
       emitGetScalar(GetScalarMemoryOps(kind), loc);
       callBuiltin(Id::ComponentS64ToJSValue);
-      return;
+      return true;
     case ComponentTypeKind::U64:
       emitGetScalar(GetScalarMemoryOps(kind), loc);
       callBuiltin(Id::ComponentU64ToJSValue);
-      return;
+      return true;
     case ComponentTypeKind::U32:
       emitGetScalar(GetScalarMemoryOps(kind), loc);
       callBuiltin(Id::ComponentU32ToJSValue);
-      return;
+      return true;
     case ComponentTypeKind::F32:
       emitGetScalar(GetScalarMemoryOps(kind), loc);
       op(Op::F64PromoteF32);
       callBuiltin(Id::ComponentFloatToJSValue);
-      return;
+      return true;
     case ComponentTypeKind::F64:
       emitGetScalar(GetScalarMemoryOps(kind), loc);
       callBuiltin(Id::ComponentFloatToJSValue);
-      return;
+      return true;
     case ComponentTypeKind::Char:
       emitGetScalar(GetScalarMemoryOps(kind), loc);
       callBuiltin(Id::ComponentCharToJSValue);
-      return;
+      return true;
     case ComponentTypeKind::String:
       emitToJSValueString(loc);
-      return;
+      return true;
+    case ComponentTypeKind::List:
+      return emitToJSValueList(type, loc);
+    case ComponentTypeKind::Tuple:
+      return emitToJSValueTuple(type, loc);
+    case ComponentTypeKind::Record:
+      return emitToJSValueRecord(type, loc);
     case ComponentTypeKind::S8:
     case ComponentTypeKind::U8:
     case ComponentTypeKind::S16:
@@ -1035,7 +1280,7 @@ void LiftLowerBuilder::emitToJSValue(const ComponentType& type,
       emitGetScalar(GetScalarMemoryOps(kind), loc);
       emitWrapInteger(kind);
       callBuiltin(Id::ComponentS32ToJSValue);
-      return;
+      return true;
     default:
       MOZ_CRASH("unexpected component type");
   }
@@ -1051,6 +1296,51 @@ void LiftLowerBuilder::emitRealloc(F emitOld, int32_t alignment, Local newSize,
     localGet(newSize);
   });
   localSet(ptr);
+}
+
+void LiftLowerBuilder::emitAllocate(int32_t alignment, Local size, Local ptr) {
+  emitRealloc(
+      [&]() {
+        i32Const(0);
+        i32Const(0);
+      },
+      alignment, size, ptr);
+}
+
+void LiftLowerBuilder::emitAllocateList(Local length, uint32_t elemSize,
+                                        uint32_t alignment, Local ptr) {
+  Local byteLength = addLocal(ValType::I32);
+  localGet(length);
+  i32Const(int32_t(elemSize));
+  op(Op::I32Mul);
+  localSet(byteLength);
+  emitAllocate(int32_t(alignment), byteLength, ptr);
+}
+
+void LiftLowerBuilder::emitArrayGet(Local array, Local index, Local dest) {
+  localGet(array);
+  localGet(index);
+  callBuiltin(Id::ComponentJSArrayGet);
+  localSet(dest);
+}
+
+void LiftLowerBuilder::emitArrayGetAt(Local array, uint32_t index, Local dest) {
+  localGet(array);
+  i32Const(int32_t(index));
+  callBuiltin(Id::ComponentJSArrayGet);
+  localSet(dest);
+}
+
+bool LiftLowerBuilder::emitName(const CacheableName& label,
+                                ComponentJSCase jsCase) {
+  // TODO(wasm-cm): We should build a component wide index space of names and
+  // import just a single name table to each adapter.
+  JSAtom* atom = ComponentLabelToJS(cx(), label.utf8Bytes(), jsCase);
+  if (!atom) {
+    return false;
+  }
+  RootedValue name(cx(), StringValue(atom));
+  return pushValue(name);
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -1072,7 +1362,8 @@ void LiftLowerBuilder::emitRealloc(F emitOld, int32_t alignment, Local newSize,
 //     (local.set $byteLength (call $ComponentStoreStringUTF8 $str $ptr
 //     $worstCase)) (if (i32.gt_u $worstCase $byteLength)
 //       (local.set $ptr (realloc $ptr $worstCase 1 $byteLength))
-//       (call $ComponentCheckRange $ptr $byteLength (i32.const 1)))
+//       (call $ComponentCheckRange $ptr $byteLength (i32.const 1)
+//                                  (i32.const 1)))
 //     (local.set $length $byteLength))
 //
 //   ;; utf16
@@ -1160,10 +1451,7 @@ void LiftLowerBuilder::emitToComponentValueString(Local jsValue,
                 localGet(worstCase);
               },
               1, byteLength, ptr);
-          localGet(ptr);
-          localGet(byteLength);
-          i32Const(1);
-          callBuiltin(Id::ComponentCheckRange);
+          emitCheckRange(ptr, byteLength, 1, 1);
         }
         end();
         localGet(byteLength);
@@ -1234,10 +1522,7 @@ void LiftLowerBuilder::emitToComponentValueString(Local jsValue,
   }
 
   // Finish by writing the `(ptr, length)` to `loc`.
-  localGet(ptr);
-  emitSetI32(loc, 0);
-  localGet(length);
-  emitSetI32(loc, 1);
+  emitSetPtrLength(loc, ptr, length);
 }
 
 // ToJSValue for a string, with the canonical ABI's load_string:
@@ -1248,6 +1533,312 @@ void LiftLowerBuilder::emitToJSValueString(const ValueLoc& loc) {
   emitGetI32(loc, 1);
   i32Const(int32_t(stringEncoding_));
   callBuiltin(Id::ComponentStringToJSString);
+}
+
+//////////////////////////////////////////////////////////////////////////////
+//
+// Lists.
+
+// The type of the typed array that a type represents, if any.
+static mozilla::Maybe<Scalar::Type> ScalarListType(ComponentTypeKind kind) {
+  switch (kind) {
+    case ComponentTypeKind::S8:
+      return mozilla::Some(Scalar::Int8);
+    case ComponentTypeKind::U8:
+      return mozilla::Some(Scalar::Uint8);
+    case ComponentTypeKind::S16:
+      return mozilla::Some(Scalar::Int16);
+    case ComponentTypeKind::U16:
+      return mozilla::Some(Scalar::Uint16);
+    case ComponentTypeKind::S32:
+      return mozilla::Some(Scalar::Int32);
+    case ComponentTypeKind::U32:
+      return mozilla::Some(Scalar::Uint32);
+    case ComponentTypeKind::S64:
+      return mozilla::Some(Scalar::BigInt64);
+    case ComponentTypeKind::U64:
+      return mozilla::Some(Scalar::BigUint64);
+    case ComponentTypeKind::F32:
+      return mozilla::Some(Scalar::Float32);
+    case ComponentTypeKind::F64:
+      return mozilla::Some(Scalar::Float64);
+    default:
+      return mozilla::Nothing();
+  }
+}
+
+// ToComponentValue for a list, with the canonical ABI's store_list:
+//
+//   block $done
+//     ;; for a list of scalars with a typed array class
+//     (if (call $ComponentIsJSTypedArray $jsValue (i32.const kind))
+//       (local.set $length
+//         (call $ComponentJSTypedArrayLength $jsValue (i32.const kind)))
+//       (local.set $ptr (realloc 0 0 align (i32.mul $length (i32.const size))))
+//       (call $ComponentCopyJSTypedArrayToMemory $jsValue $ptr $length)
+//       (br $done))
+//
+//     (local.set $array
+//       (call $ComponentJSArrayFromIterable $jsValue (i32.const size)))
+//     (local.set $length (call $ComponentJSArrayLength $array))
+//     (local.set $ptr (realloc 0 0 align (i32.mul $length (i32.const size))))
+//     (call $ComponentCheckRange $ptr $length (i32.const size)
+//                                (i32.const align))
+//     ;; emitListLoop over $i and $elemPtr
+//       (local.set $elem (call $ComponentJSArrayGet $array $i))
+//       ;; ToComponentValue(T, $elem) to $elemPtr
+//   end
+//   ;; store $ptr and $length to `loc`
+bool LiftLowerBuilder::emitToComponentValueList(const ComponentType& type,
+                                                Local jsValue,
+                                                const ValueLoc& loc) {
+  ComponentType elemType = type.asList();
+  uint32_t elemSize = CanonElemSize(elemType);
+  uint32_t alignment = CanonAlignment(elemType);
+  Local ptr = addLocal(ValType::I32);
+  Local length = addLocal(ValType::I32);
+  block(Op::Block);
+
+  // A typed array of the list's scalar type is copied directly.
+  mozilla::Maybe<Scalar::Type> elemScalarKind = ScalarListType(elemType.kind());
+  if (elemScalarKind) {
+    localGet(jsValue);
+    i32Const((int32_t)elemScalarKind.value());
+    callBuiltin(Id::ComponentIsJSTypedArray);
+    block(Op::If);
+    {
+      localGet(jsValue);
+      i32Const((int32_t)elemScalarKind.value());
+      callBuiltin(Id::ComponentJSTypedArrayLength);
+      localSet(length);
+      emitAllocateList(length, elemSize, alignment, ptr);
+      localGet(jsValue);
+      localGet(ptr);
+      localGet(length);
+      callBuiltin(Id::ComponentCopyJSTypedArrayToMemory);
+      br(1);
+    }
+    end();
+  }
+
+  Local array = addExternRefLocal();
+  Local i = addLocal(ValType::I32);
+  Local elemPtr = addLocal(ValType::I32);
+  Local elem = addExternRefLocal();
+  localGet(jsValue);
+  i32Const(int32_t(elemSize));
+  callBuiltin(Id::ComponentJSArrayFromIterable);
+  localSet(array);
+  localGet(array);
+  callBuiltin(Id::ComponentJSArrayLength);
+  localSet(length);
+  emitAllocateList(length, elemSize, alignment, ptr);
+  emitCheckRange(ptr, length, elemSize, alignment);
+  if (!emitListLoop(ptr, length, elemSize, i, elemPtr, [&]() {
+        emitArrayGet(array, i, elem);
+        return emitToComponentValue(elemType, elem,
+                                    ValueLoc::memory(elemPtr, 0));
+      })) {
+    return false;
+  }
+  end();
+
+  emitSetPtrLength(loc, ptr, length);
+  return true;
+}
+
+// ToJSValue for a list, with the canonical ABI's load_list:
+//
+//   ;; for a list of scalars with a typed array class
+//   (call $ComponentScalarListToJSTypedArray ptr length (i32.const kind))
+//
+//   ;; otherwise, load $ptr and $length from `loc`
+//   (call $ComponentCheckListRange $ptr $length (i32.const size)
+//                                  (i32.const align))
+//   (local.set $array (call $ComponentNewJSArray $length))
+//   ;; emitListLoop over $i and $elemPtr
+//     (call $ComponentJSArraySet $array $i ToJSValue(T, $elemPtr))
+//   (local.get $array)
+bool LiftLowerBuilder::emitToJSValueList(const ComponentType& type,
+                                         const ValueLoc& loc) {
+  ComponentType elemType = type.asList();
+
+  // A list of scalars becomes a typed array.
+  mozilla::Maybe<Scalar::Type> elemScalarKind = ScalarListType(elemType.kind());
+  if (elemScalarKind) {
+    emitGetI32(loc, 0);
+    emitGetI32(loc, 1);
+    i32Const(int32_t(elemScalarKind.value()));
+    callBuiltin(Id::ComponentScalarListToJSTypedArray);
+    return true;
+  }
+
+  uint32_t elemSize = CanonElemSize(elemType);
+  Local ptr = addLocal(ValType::I32);
+  Local length = addLocal(ValType::I32);
+  Local array = addExternRefLocal();
+  Local i = addLocal(ValType::I32);
+  Local elemPtr = addLocal(ValType::I32);
+  emitGetPtrLength(loc, ptr, length);
+  localGet(ptr);
+  localGet(length);
+  i32Const(int32_t(elemSize));
+  i32Const(int32_t(CanonAlignment(elemType)));
+  callBuiltin(Id::ComponentCheckListRange);
+  localGet(length);
+  callBuiltin(Id::ComponentNewJSArray);
+  localSet(array);
+  if (!emitListLoop(ptr, length, elemSize, i, elemPtr, [&]() {
+        localGet(array);
+        localGet(i);
+        if (!emitToJSValue(elemType, ValueLoc::memory(elemPtr, 0))) {
+          return false;
+        }
+        callBuiltin(Id::ComponentJSArraySet);
+        return true;
+      })) {
+    return false;
+  }
+  localGet(array);
+  return true;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+//
+// Tuples and records.
+
+// ToComponentValue for a tuple: as for a list, where missing items are
+// undefined and extra items are ignored:
+//
+//   (local.set $array
+//     (call $ComponentJSArrayFromIterable $jsValue (i32.const 0)))
+//   ;; for each item
+//   (local.set $item (call $ComponentJSArrayGet $array (i32.const i)))
+//   ;; ToComponentValue(T, $item) to the item's location
+bool LiftLowerBuilder::emitToComponentValueTuple(const ComponentType& type,
+                                                 Local jsValue,
+                                                 const ValueLoc& loc) {
+  const ComponentTypeVector& itemTypes = type.asTuple();
+  ValueLocVector itemLocs;
+  if (!GetFieldLocs(itemTypes, loc, &itemLocs)) {
+    return false;
+  }
+  Local array = addExternRefLocal();
+  localGet(jsValue);
+  i32Const(0);
+  callBuiltin(Id::ComponentJSArrayFromIterable);
+  localSet(array);
+  for (size_t i = 0; i < itemTypes.length(); i++) {
+    Local item = addExternRefLocal();
+    emitArrayGetAt(array, i, item);
+    if (!emitToComponentValue(itemTypes[i], item, itemLocs[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// ToJSValue for a tuple:
+//
+//   (local.set $array (call $ComponentNewJSArray (i32.const n)))
+//   ;; for each item
+//   (call $ComponentJSArraySet $array (i32.const i) ToJSValue(T, ...))
+//   (local.get $array)
+bool LiftLowerBuilder::emitToJSValueTuple(const ComponentType& type,
+                                          const ValueLoc& loc) {
+  const ComponentTypeVector& itemTypes = type.asTuple();
+  ValueLocVector itemLocs;
+  if (!GetFieldLocs(itemTypes, loc, &itemLocs)) {
+    return false;
+  }
+  Local array = addExternRefLocal();
+  i32Const(int32_t(itemTypes.length()));
+  callBuiltin(Id::ComponentNewJSArray);
+  localSet(array);
+  for (size_t i = 0; i < itemTypes.length(); i++) {
+    localGet(array);
+    i32Const(int32_t(i));
+    if (!emitToJSValue(itemTypes[i], itemLocs[i])) {
+      return false;
+    }
+    callBuiltin(Id::ComponentJSArraySet);
+  }
+  localGet(array);
+  return true;
+}
+
+// The JS-API's ToComponentValueRecord, where `$name` is the global that holds
+// a field's JS name:
+//
+//   (if (i32.eqz (call $ComponentIsJSObject $jsValue))
+//     (call $ComponentThrowTypeError (i32.const ObjectRequired))
+//     unreachable)
+//   ;; for each field
+//   (local.set $field (call $ComponentJSObjectGet $jsValue (global.get $name)))
+//   ;; ToComponentValue(T, $field) to the field's location
+bool LiftLowerBuilder::emitToComponentValueRecord(const ComponentType& type,
+                                                  Local jsValue,
+                                                  const ValueLoc& loc) {
+  const ComponentRecordFieldVector& fields = type.asRecord();
+  ComponentTypeVector fieldTypes;
+  ValueLocVector fieldLocs;
+  // TODO(wasm-cm): Refactor record representation or flattening to avoid this
+  // copy.
+  if (!type.recordFieldTypes(&fieldTypes) ||
+      !GetFieldLocs(fieldTypes, loc, &fieldLocs)) {
+    return false;
+  }
+  localGet(jsValue);
+  callBuiltin(Id::ComponentIsJSObject);
+  op(Op::I32Eqz);
+  block(Op::If);
+  throwTypeError(AdapterTypeError::ObjectRequired);
+  end();
+  for (size_t i = 0; i < fields.length(); i++) {
+    Local field = addExternRefLocal();
+    localGet(jsValue);
+    if (!emitName(fields[i].name, ComponentJSCase::Camel)) {
+      return false;
+    }
+    callBuiltin(Id::ComponentJSObjectGet);
+    localSet(field);
+    if (!emitToComponentValue(fields[i].type, field, fieldLocs[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// The JS-API's ToJSValueRecord:
+//
+//   (local.set $record (call $ComponentNewNullProtoJSObject))
+//   ;; for each field
+//   (call $ComponentJSObjectSet $record (global.get $name) ToJSValue(T, ...))
+//   (local.get $record)
+bool LiftLowerBuilder::emitToJSValueRecord(const ComponentType& type,
+                                           const ValueLoc& loc) {
+  const ComponentRecordFieldVector& fields = type.asRecord();
+  ComponentTypeVector fieldTypes;
+  ValueLocVector fieldLocs;
+  // TODO(wasm-cm): Refactor record representation or flattening to avoid this
+  // copy.
+  if (!type.recordFieldTypes(&fieldTypes) ||
+      !GetFieldLocs(fieldTypes, loc, &fieldLocs)) {
+    return false;
+  }
+  Local record = addExternRefLocal();
+  callBuiltin(Id::ComponentNewNullProtoJSObject);
+  localSet(record);
+  for (size_t i = 0; i < fields.length(); i++) {
+    localGet(record);
+    if (!emitName(fields[i].name, ComponentJSCase::Camel) ||
+        !emitToJSValue(fields[i].type, fieldLocs[i])) {
+      return false;
+    }
+    callBuiltin(Id::ComponentJSObjectSet);
+  }
+  localGet(record);
+  return true;
 }
 
 //////////////////////////////////////////////////////////////////////////////

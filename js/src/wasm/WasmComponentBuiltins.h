@@ -54,9 +54,74 @@ void* ComponentCharToJSValue(Instance* instance, int32_t value);
 //
 // Memory.
 
-// Traps unless [ptr, ptr + length) is in memory and ptr is aligned.
-int32_t ComponentCheckRange(Instance* instance, int32_t ptr, int32_t length,
-                            int32_t alignment);
+// Traps unless `count` elements of `elemSize` bytes at `ptr` are in memory,
+// and ptr is aligned.
+int32_t ComponentCheckRange(Instance* instance, int32_t ptr, int32_t count,
+                            int32_t elemSize, int32_t alignment);
+
+// Like ComponentCheckRange, but for a list loaded from memory, which also
+// traps if the list is longer than the canonical ABI's MAX_LIST_BYTE_LENGTH.
+int32_t ComponentCheckListRange(Instance* instance, int32_t ptr, int32_t length,
+                                int32_t elemSize, int32_t alignment);
+
+//////////////////////////////////////////////////////////////////////////////
+//
+// Lists and tuples.
+
+// Try to convert a JS value to a dense JS array by iterating it. Throws if
+// iteration fails, or the array is too big.
+void* ComponentJSArrayFromIterable(Instance* instance, void* valueRef,
+                                   int32_t elemSize);
+
+// Get the length of a JS array.
+int32_t ComponentJSArrayLength(Instance* instance, void* arrayRef);
+
+// Gets the element at `index`, or undefined if past the end of the array.
+void* ComponentJSArrayGet(Instance* instance, void* arrayRef, int32_t index);
+
+// Creates a dense JS array for a list or tuple, whose elements are then set.
+void* ComponentNewJSArray(Instance* instance, int32_t length);
+int32_t ComponentJSArraySet(Instance* instance, void* arrayRef, int32_t index,
+                            void* valueRef);
+
+//////////////////////////////////////////////////////////////////////////////
+//
+// Records and flags.
+
+// Test if a JS value is an object, cannot fail.
+int32_t ComponentIsJSObject(Instance* instance, void* valueRef);
+
+// Gets the property `name` on a JS object.
+void* ComponentJSObjectGet(Instance* instance, void* objectRef, void* nameRef);
+
+// Create a null-prototype object.
+void* ComponentNewNullProtoJSObject(Instance* instance);
+
+// Set the property `name` to `value` on `object`.
+int32_t ComponentJSObjectSet(Instance* instance, void* objectRef, void* nameRef,
+                             void* valueRef);
+
+//////////////////////////////////////////////////////////////////////////////
+//
+// Scalar lists.
+
+// Copies from (ptr, length) into a JS typed array. Traps if the source list
+// is too long, out of bounds or misaligned.
+void* ComponentScalarListToJSTypedArray(Instance* instance, int32_t ptr,
+                                        int32_t length, int32_t scalarType);
+
+// Tests whether the JS value is a typed array.
+int32_t ComponentIsJSTypedArray(Instance* instance, void* valueRef,
+                                int32_t scalarType);
+
+// Returns the element length of a JS typed array.
+int32_t ComponentJSTypedArrayLength(Instance* instance, void* valueRef,
+                                    int32_t scalarType);
+
+// Copies from a JS typed array to (ptr, length). Traps is the destination is
+// out of bounds or misaligned.
+int32_t ComponentCopyJSTypedArrayToMemory(Instance* instance, void* valueRef,
+                                          int32_t ptr, int32_t length);
 
 //////////////////////////////////////////////////////////////////////////////
 //
@@ -97,7 +162,7 @@ void* ComponentStringToJSString(Instance* instance, int32_t ptr,
 
 //////////////////////////////////////////////////////////////////////////////
 //
-// Traps.
+// Traps and exceptions.
 
 // Reasons for ComponentTrap. We could add new cases to wasm::Trap for each of
 // these, but that would increase the size of wasm::TrapSites (which uses an
@@ -110,6 +175,14 @@ enum class AdapterTrap : int32_t {
 
 // Traps for the given AdapterTrap reason. Always fails.
 int32_t ComponentTrap(Instance* instance, int32_t reason);
+
+// Reasons for ComponentThrowTypeError.
+enum class AdapterTypeError : int32_t {
+  ObjectRequired,
+};
+
+// Throws a TypeError for the given AdapterTypeError reason. Always fails.
+int32_t ComponentThrowTypeError(Instance* instance, int32_t reason);
 
 }  // namespace wasm
 }  // namespace js
