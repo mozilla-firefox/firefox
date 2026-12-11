@@ -52,6 +52,9 @@ class Output:
                     "shouldAlert": test.test_config.get("suite_should_alert", True),
                 }
 
+                if self.results.tags:
+                    suite["tags"] = self.results.tags
+
                 suites.append(suite)
                 vals = []
                 replicates = {}
@@ -174,12 +177,15 @@ class Output:
                         varray = [float(v) for v in vals]
                         subtest["value"] = filter.mean(varray)
             if counter_subtests:
-                suites.append({
+                counter_suite = {
                     "name": test.name(),
                     "extraOptions": self.results.extra_options or [],
                     "subtests": counter_subtests,
                     "shouldAlert": test.test_config.get("suite_should_alert", True),
-                })
+                }
+                if self.results.tags:
+                    counter_suite["tags"] = self.results.tags
+                suites.append(counter_suite)
         return test_results
 
     def output(self, results, results_url):

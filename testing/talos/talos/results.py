@@ -23,12 +23,16 @@ class TalosResults:
     def __init__(self):
         self.results = []
         self.extra_options = []
+        self.tags = []
 
     def add(self, test_results):
         self.results.append(test_results)
 
     def add_extra_option(self, extra_option):
         self.extra_options.append(extra_option)
+
+    def add_tag(self, tag):
+        self.tags.append(tag)
 
     def has_results(self):
         return len(self.results) > 0

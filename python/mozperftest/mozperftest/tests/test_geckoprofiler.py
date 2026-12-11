@@ -85,6 +85,7 @@ def test_geckoprofiler_setup():
     result = profiler.run(metadata)
     assert result == metadata
     assert metadata.get_extra_options() == ["gecko-profile"]
+    assert metadata.get_tags() == ["profiling"]
 
     # Mock _archive_profiles to avoid file operations
     profiler._archive_profiles = mock.Mock()

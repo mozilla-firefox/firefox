@@ -66,6 +66,7 @@ def test_mochitest_metrics(*mocked):
 
     assert results[0]["name"] == "fake"
     assert results[0]["values"] == [0]
+    assert metadata.get_tags() == []
 
 
 @mock.patch("mozperftest.system.VersionProducer.run", new=fake_version_producer)
@@ -217,6 +218,7 @@ def test_mochitest_profiling(fake_file_path):
             shutil.rmtree(mach_cmd._mach_context.state_dir)
 
         assert "--profiler" in test_mock.call_args[0][2]
+        assert metadata.get_tags() == ["profiling"]
 
     environ_patch.stop()
 
@@ -491,6 +493,7 @@ def test_mochitest_ci_profiling(formatter_mock, run_test_harness_mock):
 
     assert run_test_harness_mock.call_args[0][1].profiler
     assert run_test_harness_mock.call_args[0][1].profilerSaveOnly
+    assert metadata.get_tags() == ["profiling"]
 
 
 @mock.patch(

@@ -308,6 +308,7 @@ class GeckoProfiler(Layer):
                 "GeckoProfiler is only supported on Android. Please enable the android layer."
             )
         metadata.add_extra_options(["gecko-profile"])
+        metadata.add_tags(["profiling"])
         pkg = getattr(metadata, "binary", None)
         if pkg:
             GeckoProfilerController.set_package_id(pkg)

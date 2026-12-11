@@ -441,6 +441,20 @@ def test_build_tags(bt_handler):
     assert handler.build_tags(test={"interactive": False}) == []
 
 
+@pytest.mark.parametrize(
+    "profiler",
+    ["gecko_profile", "etw_profile", "samply_profile", "perf_profile", "simpleperf"],
+)
+def test_build_tags_profiling(bt_handler, profiler):
+    """Check that runs with a profiler enabled get the profiling tag."""
+    handler = bt_handler(**{profiler: True})
+    assert handler.build_tags() == ["profiling"]
+    assert handler.build_tags(test={"interactive": True}) == [
+        "interactive",
+        "profiling",
+    ]
+
+
 def test_extract_vmetrics(bt_handler):
     """Check that visual metrics jobs point at a posix path under browsertime-results."""
     handler = bt_handler()

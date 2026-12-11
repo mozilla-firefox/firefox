@@ -421,6 +421,29 @@ def test_perfherder_with_extra_metadata_options():
         "second-option",
         "simpleperf",
     ])
+    assert "tags" not in output["suites"][0]
+
+
+def test_perfherder_metadata_tags_added_and_deduplicated():
+    options = {
+        "perfherder": True,
+        "perfherder-stats": True,
+        "perfherder-prefix": "",
+        "perfherder-metrics": [metric_fields("firstPaint")],
+    }
+
+    metrics, metadata, env = setup_env(options)
+    metadata.add_tags(["profiling"])
+    metadata.add_tags(["profiling"])
+
+    with temp_file() as output:
+        env.set_arg("output", output)
+        with metrics as m, silence():
+            m(metadata)
+        with open(metadata.get_output()) as f:
+            blob = json.loads(f.read())
+
+    assert blob["suites"][0]["tags"] == ["profiling"]
 
 
 def test_perfherder_with_extra_options():

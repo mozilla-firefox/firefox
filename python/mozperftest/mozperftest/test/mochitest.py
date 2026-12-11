@@ -308,6 +308,9 @@ class _Mochitest(Layer):
         return result, log_processor
 
     def run(self, metadata):
+        if self.get_arg("gecko-profile"):
+            metadata.add_tags(["profiling"])
+
         test = Path(metadata.script["filename"])
         if self.get_arg("name-change", False):
             test_name = metadata.script["name"]

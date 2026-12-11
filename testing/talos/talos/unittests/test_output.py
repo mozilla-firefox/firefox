@@ -157,6 +157,16 @@ def test_output_gecko_profile_disables_alerts(tmp_path, log):
         assert all(s["shouldAlert"] is False for s in suite["subtests"])
 
 
+def test_output_tags_only_when_set():
+    talos_results, _ = make_results(runs=[[("a", [1])]])
+    data = output.Output(talos_results, results.Results)()
+    assert all("tags" not in suite for suite in data["suites"])
+
+    talos_results.add_tag("profiling")
+    data = output.Output(talos_results, results.Results)()
+    assert all(suite["tags"] == ["profiling"] for suite in data["suites"])
+
+
 def test_output_http_uses_post():
     talos_results, _ = make_results(runs=[[("a", [1])]])
     out = output.Output(talos_results, results.Results)

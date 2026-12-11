@@ -118,6 +118,7 @@ def test_simpleperf_setup():
     assert result == metadata
 
     assert metadata.get_extra_options() == ["simpleperf"]
+    assert metadata.get_tags() == ["profiling"]
 
     # Test teardown method.
     with mock.patch.object(SimpleperfProfiler, "_symbolicate", return_value=None):

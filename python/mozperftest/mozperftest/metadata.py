@@ -20,6 +20,7 @@ class Metadata(MachLogger):
         self._binary = None
         self._binary_version = None
         self._extra_options = []
+        self._tags = []
 
     def run_hook(self, name, *args, **kw):
         # this bypasses layer restrictions on args,
@@ -52,6 +53,12 @@ class Metadata(MachLogger):
 
     def get_extra_options(self):
         return self._extra_options
+
+    def add_tags(self, tags):
+        self._tags.extend(tags)
+
+    def get_tags(self):
+        return self._tags
 
     def update_options(self, name, options):
         self.options[name].update(options)

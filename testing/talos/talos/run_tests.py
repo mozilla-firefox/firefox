@@ -246,6 +246,7 @@ function FindProxyForURL(url, host) {{
 
     if config["gecko_profile"]:
         talos_results.add_extra_option("gecko-profile")
+        talos_results.add_tag("profiling")
 
     # differentiate fission vs non-fission results in perfherder
     if browser_config.get("fission", True):

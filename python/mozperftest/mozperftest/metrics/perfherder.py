@@ -130,6 +130,7 @@ class Perfherder(Layer):
                 name=name,
                 extra_options=settings.get("extraOptions", [])
                 + metadata.get_extra_options(),
+                tags=metadata.get_tags(),
                 should_alert=strtobool(settings.get("shouldAlert", False)),
                 application=app_info,
                 alert_threshold=float(settings.get("alertThreshold", 2.0)),
@@ -189,6 +190,7 @@ class Perfherder(Layer):
         name="browsertime",
         test_type="pageload",
         extra_options=None,
+        tags=None,
         should_alert=False,
         subtest_should_alert=None,
         suiteshould_alert=False,
@@ -229,6 +231,8 @@ class Perfherder(Layer):
         :param name str: Name to give to the suite.
         :param test_type str: The type of test that was run.
         :param extra_options list: A list of extra options to store.
+        :param tags list: A list of tags to store. Unlike extra options, they
+            don't create new Perfherder signatures.
         :param should_alert bool: Whether all values in the suite should
             generate alerts or not.
         :param subtest_should_alert list: A list of subtests to alert on. If this
@@ -297,6 +301,9 @@ class Perfherder(Layer):
             or suiteshould_alert,
             "subtests": perf_subtests,
         }
+
+        if tags:
+            suite["tags"] = sorted(set(tags))
 
         # Only set when given, otherwise Perfherder defaults it to `normal`
         if alert_severity is not None:

@@ -508,4 +508,5 @@ class SimpleperfProfiler(Layer):
         self.package_id = getattr(metadata, "binary", None)
 
         metadata.add_extra_options(["simpleperf"])
+        metadata.add_tags(["profiling"])
         return metadata
