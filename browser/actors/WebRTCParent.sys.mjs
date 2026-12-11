@@ -485,22 +485,13 @@ export class WebRTCParent extends JSWindowActorParent {
   }
 }
 
-function getSilencingCheckbox(videoInputDevices, localization) {
+function osSilencesNotifications(videoInputDevices) {
   // With the macOS 15+ picker, defer to the System Settings option "Show
   // Notifications: when mirroring or sharing display" (off by default).
-  if (
+  return (
     AppConstants.platform == "macosx" &&
     videoInputDevices.some(device => device.canRequestOsLevelPrompt)
-  ) {
-    return undefined;
-  }
-  return {
-    label: localization.formatValueSync("webrtc-mute-notifications-checkbox"),
-    checked: false,
-    checkedState: {
-      disableMainAction: false,
-    },
-  };
+  );
 }
 
 function prompt(aActor, aBrowser, aRequest) {
@@ -623,10 +614,9 @@ function prompt(aActor, aBrowser, aRequest) {
     reqAudioOutput || allowedOrActiveCameraOrMicrophone(aBrowser);
   let secondaryActions = [];
   if (reqAudioOutput || (notificationSilencingEnabled && sharingScreen)) {
-    // We want to free up the checkbox at the bottom of the permission
-    // panel for the notification silencing option, so we use a
-    // different configuration for the permissions panel when
-    // notification silencing is enabled.
+    // Speakers offer an "Always block" action instead of the "Remember this
+    // decision" checkbox. So does screensharing, unless the
+    // privacy.webrtc.allowSilencingNotifications pref is false.
 
     let permissionName = reqAudioOutput ? "speaker" : "screen";
     // When selecting speakers, we always offer 'Not now' instead of 'Block'.
@@ -1182,7 +1172,7 @@ function prompt(aActor, aBrowser, aRequest) {
         let silenceNotifications = false;
 
         if (notificationSilencingEnabled && sharingScreen) {
-          silenceNotifications = aState && aState.checkboxChecked;
+          silenceNotifications = !osSilencesNotifications(videoInputDevices);
         } else {
           remember = aState && aState.checkboxChecked;
         }
@@ -1299,6 +1289,12 @@ function prompt(aActor, aBrowser, aRequest) {
       return false;
     }
 
+    // With privacy.webrtc.allowSilencingNotifications on, screen sharing
+    // offers the "Always block" action set up above, instead of this checkbox.
+    if (notificationSilencingEnabled && sharingScreen) {
+      return false;
+    }
+
     return true;
   }
 
@@ -1341,13 +1337,6 @@ function prompt(aActor, aBrowser, aRequest) {
           }
         : undefined,
     };
-  }
-
-  // If the notification silencing feature is enabled and we're sharing a
-  // screen, then the checkbox for the permission panel is what controls
-  // notification silencing.
-  if (notificationSilencingEnabled && sharingScreen) {
-    options.checkbox = getSilencingCheckbox(videoInputDevices, localization);
   }
 
   let anchorId = "webRTC-shareDevices-notification-icon";

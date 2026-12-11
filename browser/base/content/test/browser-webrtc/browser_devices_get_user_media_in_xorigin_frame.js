@@ -102,12 +102,7 @@ async function promptNoDelegateScreenSharing(aThirdPartyOrgin) {
   // The 'Remember this decision' checkbox is hidden.
   const checkbox = notification.checkbox;
   ok(!!checkbox, "checkbox is present");
-
-  if (ALLOW_SILENCING_NOTIFICATIONS) {
-    ok(!checkbox.hidden, "Notification silencing checkbox is visible");
-  } else {
-    ok(checkbox.hidden, "checkbox is not visible");
-  }
+  ok(checkbox.hidden, "checkbox is not visible");
 
   ok(!checkbox.checked, "checkbox not checked");
 
@@ -223,10 +218,10 @@ var gTests = [
       checkDeviceSelectors(["screen"]);
       const notification = PopupNotifications.panel.firstElementChild;
 
-      // The 'Remember this decision' checkbox is visible.
+      // The 'Remember this decision' checkbox is hidden.
       const checkbox = notification.checkbox;
       ok(!!checkbox, "checkbox is present");
-      ok(!checkbox.hidden, "checkbox is visible");
+      ok(checkbox.hidden, "checkbox is not visible");
       ok(!checkbox.checked, "checkbox not checked");
 
       const menulist = document.getElementById("webRTC-selectWindow-menulist");
