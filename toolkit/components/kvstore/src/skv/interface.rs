@@ -7,6 +7,11 @@
 //! This module implements the `nsIKeyValue` XPCOM interfaces that are
 //! exposed to C++ and chrome JS callers.
 
+#![expect(
+    clippy::unnecessary_wraps,
+    reason = "xpcom_method! generates fallible signatures for infallible methods."
+)]
+
 use std::{io, ops::Bound, sync::Arc};
 
 use atomic_refcell::AtomicRefCell;
@@ -88,8 +93,8 @@ fn value_to_variant(value: &Value) -> Result<RefPtr<nsIVariant>, ValueError> {
     })
 }
 
-fn store_path_from_wide(path: WidePathBuf) -> Result<StorePath, StoreError> {
-    if path == StorePath::IN_MEMORY_DATABASE_NAME {
+fn store_path_from_wide(path: &WidePathBuf) -> Result<StorePath, StoreError> {
+    if *path == StorePath::IN_MEMORY_DATABASE_NAME {
         Ok(StorePath::for_in_memory())
     } else {
         let dir = path.canonicalize().map_err(StoreError::StorageDir)?;
@@ -114,7 +119,7 @@ impl KeyValueService {
     pub fn new() -> RefPtr<Self> {
         let client = Coordinator::get_or_create().client_with_name("skv:KeyValueService");
         KeyValueServiceShutdownBlocker::register(client.clone());
-        KeyValueService::allocate(InitKeyValueService { client })
+        Self::allocate(InitKeyValueService { client })
     }
 
     xpcom_method!(
@@ -136,7 +141,7 @@ impl KeyValueService {
             moz_task::spawn_blocking("skv:KeyValueService:GetOrCreate:Request", async move {
                 Ok((
                     client.child_with_name("skv:KeyValueDatabase")?,
-                    store_path_from_wide(dir)?,
+                    store_path_from_wide(&dir)?,
                 ))
             });
 
@@ -149,7 +154,7 @@ impl KeyValueService {
                     unsafe { callback.Resolve(db.coerce()) }
                 }
                 Err::<_, InterfaceError>(err) => unsafe {
-                    callback.Reject(&*nsCString::from(err.to_string()))
+                    callback.Reject(&raw const *nsCString::from(err.to_string()))
                 },
             }
         })
@@ -210,7 +215,7 @@ pub struct KeyValueDatabase {
 
 impl KeyValueDatabase {
     fn new(client: CoordinatorClient<'static>, path: StorePath, name: String) -> RefPtr<Self> {
-        KeyValueDatabase::allocate(InitKeyValueDatabase { client, path, name })
+        Self::allocate(InitKeyValueDatabase { client, path, name })
     }
 
     fn store(&self) -> Result<Arc<Store>, InterfaceError> {
@@ -238,9 +243,11 @@ impl KeyValueDatabase {
             match signal.aborting(request).await {
                 Ok(b) => unsafe { callback.Resolve(b.into_variant().coerce()) },
                 Err(InterfaceError::Abort(_)) => unsafe {
-                    callback.Reject(&*nsCString::from("isEmpty: aborted"))
+                    callback.Reject(&raw const *nsCString::from("isEmpty: aborted"))
                 },
-                Err(err) => unsafe { callback.Reject(&*nsCString::from(err.to_string())) },
+                Err(err) => unsafe {
+                    callback.Reject(&raw const *nsCString::from(err.to_string()))
+                },
             }
         })
         .detach();
@@ -268,9 +275,11 @@ impl KeyValueDatabase {
             match signal.aborting(request).await {
                 Ok(n) => unsafe { callback.Resolve(n.into_variant().coerce()) },
                 Err(InterfaceError::Abort(_)) => unsafe {
-                    callback.Reject(&*nsCString::from("count: aborted"))
+                    callback.Reject(&raw const *nsCString::from("count: aborted"))
                 },
-                Err(err) => unsafe { callback.Reject(&*nsCString::from(err.to_string())) },
+                Err(err) => unsafe {
+                    callback.Reject(&raw const *nsCString::from(err.to_string()))
+                },
             }
         })
         .detach();
@@ -298,9 +307,11 @@ impl KeyValueDatabase {
             match signal.aborting(request).await {
                 Ok(n) => unsafe { callback.Resolve(n.into_variant().coerce()) },
                 Err(InterfaceError::Abort(_)) => unsafe {
-                    callback.Reject(&*nsCString::from("size: aborted"))
+                    callback.Reject(&raw const *nsCString::from("size: aborted"))
                 },
-                Err(err) => unsafe { callback.Reject(&*nsCString::from(err.to_string())) },
+                Err(err) => unsafe {
+                    callback.Reject(&raw const *nsCString::from(err.to_string()))
+                },
             }
         })
         .detach();
@@ -341,9 +352,11 @@ impl KeyValueDatabase {
             match signal.aborting(request).await {
                 Ok(()) => unsafe { callback.Resolve() },
                 Err(InterfaceError::Abort(_)) => unsafe {
-                    callback.Reject(&*nsCString::from("put: aborted"))
+                    callback.Reject(&raw const *nsCString::from("put: aborted"))
                 },
-                Err(err) => unsafe { callback.Reject(&*nsCString::from(err.to_string())) },
+                Err(err) => unsafe {
+                    callback.Reject(&raw const *nsCString::from(err.to_string()))
+                },
             }
         })
         .detach();
@@ -369,9 +382,12 @@ impl KeyValueDatabase {
                 .flatten()
                 .map(|pair| {
                     let mut key = nsCString::new();
-                    unsafe { pair.GetKey(&mut *key) }.to_result()?;
+                    unsafe { pair.GetKey(&raw mut *key) }.to_result()?;
                     let value = getter_addrefs(|p| unsafe { pair.GetValue(p) })?;
-                    Ok((key_from_nscstring(&key), value_from_variant(value.coerce())?))
+                    Ok((
+                        key_from_nscstring(&key),
+                        value_from_variant(value.coerce())?,
+                    ))
                 })
                 .collect::<Result<Vec<_>, InterfaceError>>()?;
             Ok((store, pairs))
@@ -391,9 +407,11 @@ impl KeyValueDatabase {
             match signal.aborting(request).await {
                 Ok(()) => unsafe { callback.Resolve() },
                 Err(InterfaceError::Abort(_)) => unsafe {
-                    callback.Reject(&*nsCString::from("writeMany: aborted"))
+                    callback.Reject(&raw const *nsCString::from("writeMany: aborted"))
                 },
-                Err(err) => unsafe { callback.Reject(&*nsCString::from(err.to_string())) },
+                Err(err) => unsafe {
+                    callback.Reject(&raw const *nsCString::from(err.to_string()))
+                },
             }
         })
         .detach();
@@ -417,32 +435,35 @@ impl KeyValueDatabase {
         let inputs = || -> Result<_, InterfaceError> {
             let store = self.store()?;
             let key = key_from_nscstring(key);
-            Ok((store, key))
+            let default_value = value_from_variant(default_value)?;
+            Ok((store, key, default_value))
         }();
 
         let name = self.name.clone();
         let request = moz_task::spawn_blocking("skv:KeyValueDatabase:Get:Request", async move {
-            let (store, key) = inputs?;
+            let (store, key, default_value) = inputs?;
             let db = Database::new(&store, &name);
-            Ok(db.get(&key, &GetOptions::new())?)
+            Ok(db.get(&key, &GetOptions::new())?.or(default_value))
         });
 
         let signal = self.client.signal();
-        let default_value = RefPtr::new(default_value);
         let callback = RefPtr::new(callback);
         moz_task::spawn_local("skv:KeyValueDatabase:Get:Response", async move {
             let result = signal.aborting(request).await.and_then(|value| {
                 Ok(match value {
                     Some(value) => value_to_variant(&value)?,
-                    None => default_value,
+                    // A missing key with no usable default resolves to null, as with rkv.
+                    None => ().into_variant(),
                 })
             });
             match result {
                 Ok(variant) => unsafe { callback.Resolve(variant.coerce()) },
                 Err(InterfaceError::Abort(_)) => unsafe {
-                    callback.Reject(&*nsCString::from("get: aborted"))
+                    callback.Reject(&raw const *nsCString::from("get: aborted"))
                 },
-                Err(err) => unsafe { callback.Reject(&*nsCString::from(err.to_string())) },
+                Err(err) => unsafe {
+                    callback.Reject(&raw const *nsCString::from(err.to_string()))
+                },
             }
         })
         .detach();
@@ -477,9 +498,11 @@ impl KeyValueDatabase {
             match signal.aborting(request).await {
                 Ok(b) => unsafe { callback.Resolve(b.into_variant().coerce()) },
                 Err(InterfaceError::Abort(_)) => unsafe {
-                    callback.Reject(&*nsCString::from("has: aborted"))
+                    callback.Reject(&raw const *nsCString::from("has: aborted"))
                 },
-                Err(err) => unsafe { callback.Reject(&*nsCString::from(err.to_string())) },
+                Err(err) => unsafe {
+                    callback.Reject(&raw const *nsCString::from(err.to_string()))
+                },
             }
         })
         .detach();
@@ -514,9 +537,11 @@ impl KeyValueDatabase {
             match signal.aborting(request).await {
                 Ok(()) => unsafe { callback.Resolve() },
                 Err(InterfaceError::Abort(_)) => unsafe {
-                    callback.Reject(&*nsCString::from("delete: aborted"))
+                    callback.Reject(&raw const *nsCString::from("delete: aborted"))
                 },
-                Err(err) => unsafe { callback.Reject(&*nsCString::from(err.to_string())) },
+                Err(err) => unsafe {
+                    callback.Reject(&raw const *nsCString::from(err.to_string()))
+                },
             }
         })
         .detach();
@@ -539,13 +564,15 @@ impl KeyValueDatabase {
     ) -> Result<(), Infallible> {
         let inputs = || -> Result<_, InterfaceError> {
             let store = self.store()?;
-            let from_key = match from_key.is_empty() {
-                true => Bound::Unbounded,
-                false => Bound::Included(key_from_nscstring(from_key)),
+            let from_key = if from_key.is_empty() {
+                Bound::Unbounded
+            } else {
+                Bound::Included(key_from_nscstring(from_key))
             };
-            let to_key = match to_key.is_empty() {
-                true => Bound::Unbounded,
-                false => Bound::Excluded(key_from_nscstring(to_key)),
+            let to_key = if to_key.is_empty() {
+                Bound::Unbounded
+            } else {
+                Bound::Excluded(key_from_nscstring(to_key))
             };
             Ok((store, from_key, to_key))
         }();
@@ -564,9 +591,11 @@ impl KeyValueDatabase {
             match signal.aborting(request).await {
                 Ok(()) => unsafe { callback.Resolve() },
                 Err(InterfaceError::Abort(_)) => unsafe {
-                    callback.Reject(&*nsCString::from("deleteRange: aborted"))
+                    callback.Reject(&raw const *nsCString::from("deleteRange: aborted"))
                 },
-                Err(err) => unsafe { callback.Reject(&*nsCString::from(err.to_string())) },
+                Err(err) => unsafe {
+                    callback.Reject(&raw const *nsCString::from(err.to_string()))
+                },
             }
         })
         .detach();
@@ -592,9 +621,11 @@ impl KeyValueDatabase {
             match signal.aborting(request).await {
                 Ok(()) => unsafe { callback.Resolve() },
                 Err(InterfaceError::Abort(_)) => unsafe {
-                    callback.Reject(&*nsCString::from("clear: aborted"))
+                    callback.Reject(&raw const *nsCString::from("clear: aborted"))
                 },
-                Err(err) => unsafe { callback.Reject(&*nsCString::from(err.to_string())) },
+                Err(err) => unsafe {
+                    callback.Reject(&raw const *nsCString::from(err.to_string()))
+                },
             }
         })
         .detach();
@@ -617,13 +648,15 @@ impl KeyValueDatabase {
     ) -> Result<(), Infallible> {
         let inputs = || -> Result<_, InterfaceError> {
             let store = self.store()?;
-            let from_key = match from_key.is_empty() {
-                true => Bound::Unbounded,
-                false => Bound::Included(key_from_nscstring(from_key)),
+            let from_key = if from_key.is_empty() {
+                Bound::Unbounded
+            } else {
+                Bound::Included(key_from_nscstring(from_key))
             };
-            let to_key = match to_key.is_empty() {
-                true => Bound::Unbounded,
-                false => Bound::Excluded(key_from_nscstring(to_key)),
+            let to_key = if to_key.is_empty() {
+                Bound::Unbounded
+            } else {
+                Bound::Excluded(key_from_nscstring(to_key))
             };
             Ok((store, from_key, to_key))
         }();
@@ -645,9 +678,11 @@ impl KeyValueDatabase {
                     unsafe { callback.Resolve(enumerator.coerce()) }
                 }
                 Err(InterfaceError::Abort(_)) => unsafe {
-                    callback.Reject(&*nsCString::from("enumerate: aborted"))
+                    callback.Reject(&raw const *nsCString::from("enumerate: aborted"))
                 },
-                Err(err) => unsafe { callback.Reject(&*nsCString::from(err.to_string())) },
+                Err(err) => unsafe {
+                    callback.Reject(&raw const *nsCString::from(err.to_string()))
+                },
             }
         })
         .detach();
@@ -684,7 +719,7 @@ pub struct KeyValueEnumerator {
 
 impl KeyValueEnumerator {
     fn new(pairs: Vec<(Key, Value)>) -> RefPtr<Self> {
-        KeyValueEnumerator::allocate(InitKeyValueEnumerator {
+        Self::allocate(InitKeyValueEnumerator {
             iter: AtomicRefCell::new(pairs.into_iter()),
         })
     }
@@ -711,7 +746,7 @@ pub struct KeyValuePair {
 
 impl KeyValuePair {
     fn new(key: Key, value: Value) -> RefPtr<Self> {
-        KeyValuePair::allocate(InitKeyValuePair { key, value })
+        Self::allocate(InitKeyValuePair { key, value })
     }
 
     xpcom_method!(get_key => GetKey() -> nsACString);
@@ -733,7 +768,7 @@ pub struct KeyValueServiceShutdownBlocker {
 impl KeyValueServiceShutdownBlocker {
     fn new(client: CoordinatorClient<'static>) -> RefPtr<Self> {
         assert!(moz_task::is_main_thread());
-        KeyValueServiceShutdownBlocker::allocate(InitKeyValueServiceShutdownBlocker { client })
+        Self::allocate(InitKeyValueServiceShutdownBlocker { client })
     }
 
     /// Registers a blocker to close all open databases on shutdown.
@@ -757,9 +792,9 @@ impl KeyValueServiceShutdownBlocker {
                     unsafe {
                         barrier.AddBlocker(
                             blocker.coerce(),
-                            &*nsString::from(file!()),
+                            &raw const *nsString::from(file!()),
                             line!() as i32,
-                            &*nsString::new(),
+                            &raw const *nsString::new(),
                         )
                     }
                     .to_result()?;
@@ -824,7 +859,7 @@ impl RkvSafeModeKeyValueImporter {
     const TYPE: &'static str = "rkv-safe-mode";
 
     pub fn new(client: CoordinatorClient<'static>, dir: WidePathBuf) -> RefPtr<Self> {
-        RkvSafeModeKeyValueImporter::allocate(InitRkvSafeModeKeyValueImporter {
+        Self::allocate(InitRkvSafeModeKeyValueImporter {
             client,
             // The first spec is always the destination storage directory.
             specs: vec![KeyValueImportSourceSpec::new(dir)].into(),
@@ -879,8 +914,7 @@ impl RkvSafeModeKeyValueImporter {
                 let mut manager = rkv::Manager::<RkvSafeModeEnvironment>::singleton()
                     .write()
                     .unwrap();
-                let store =
-                    client.store_for_path(store_path_from_wide(specs[0].dir.clone())?)?;
+                let store = client.store_for_path(store_path_from_wide(&specs[0].dir)?)?;
 
                 // An Rkv environment is unique to a storage directory;
                 // if we're importing from multiple directories, we need to
@@ -923,9 +957,11 @@ impl RkvSafeModeKeyValueImporter {
                 match signal.aborting(request).await {
                     Ok(()) => unsafe { callback.Resolve() },
                     Err(InterfaceError::Abort(_)) => unsafe {
-                        callback.Reject(&*nsCString::from("import: aborted"))
+                        callback.Reject(&raw const *nsCString::from("import: aborted"))
                     },
-                    Err(err) => unsafe { callback.Reject(&*nsCString::from(err.to_string())) },
+                    Err(err) => unsafe {
+                        callback.Reject(&raw const *nsCString::from(err.to_string()))
+                    },
                 }
             },
         )
@@ -949,7 +985,7 @@ pub struct KeyValueImportSourceSpec {
 
 impl KeyValueImportSourceSpec {
     fn new(dir: WidePathBuf) -> RefPtr<Self> {
-        KeyValueImportSourceSpec::allocate(InitKeyValueImportSourceSpec {
+        Self::allocate(InitKeyValueImportSourceSpec {
             dir,
             source: AtomicRefCell::default(),
         })
@@ -1005,14 +1041,11 @@ impl KeyValueImportSourceSpec {
     xpcom_method!(add_all_databases => AddAllDatabases() -> *const nsIKeyValueDatabaseImportOptions);
     fn add_all_databases(&self) -> Result<RefPtr<nsIKeyValueDatabaseImportOptions>, nsresult> {
         let mut guard = self.source.borrow_mut();
-        let options = match &mut *guard {
-            Some(_) => return Err(nserror::NS_ERROR_ALREADY_INITIALIZED),
-            None => {
-                let options = KeyValueDatabaseImportOptions::new();
-                *guard = Some(KeyValueImportSource::AllDatabases(options.clone()));
-                options
-            }
-        };
+        if guard.is_some() {
+            return Err(nserror::NS_ERROR_ALREADY_INITIALIZED);
+        }
+        let options = KeyValueDatabaseImportOptions::new();
+        *guard = Some(KeyValueImportSource::AllDatabases(options.clone()));
         Ok(RefPtr::new(options.coerce()))
     }
 }
@@ -1025,7 +1058,7 @@ pub struct KeyValueDatabaseImportOptions {
 
 impl KeyValueDatabaseImportOptions {
     fn new() -> RefPtr<Self> {
-        KeyValueDatabaseImportOptions::allocate(InitKeyValueDatabaseImportOptions {
+        Self::allocate(InitKeyValueDatabaseImportOptions {
             conflict_policy: AtomicCell::new(ConflictPolicy::Error),
             cleanup_policy: AtomicCell::new(CleanupPolicy::Keep),
         })

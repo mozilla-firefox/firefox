@@ -116,7 +116,7 @@ where
     pub fn cleanup(mut self) {
         for (db, store) in self.sources {
             match db.cleanup_policy {
-                CleanupPolicy::Keep => continue,
+                CleanupPolicy::Keep => {}
                 CleanupPolicy::Delete => {
                     let _ = store.clear(&mut self.writer);
                 }
@@ -136,7 +136,7 @@ struct RkvSingleStoreImporter<'a, 'rkv, 'conn, R, D> {
     conflict_policy: ConflictPolicy,
 }
 
-impl<'env, 'a, 'rkv: 'env, 'conn, R, D> RkvSingleStoreImporter<'a, 'rkv, 'conn, R, D>
+impl<'env, 'rkv: 'env, R, D> RkvSingleStoreImporter<'_, 'rkv, '_, R, D>
 where
     R: Readable<'env, Database = D>,
     D: BackendDatabase,
@@ -145,7 +145,7 @@ where
         self.ensure_database_exists()?;
         for result in self.store.iter_start(self.reader)? {
             let (key, value) = result?;
-            self.import_pair(key, value)?;
+            self.import_pair(key, &value)?;
         }
         Ok(())
     }
@@ -160,11 +160,11 @@ where
         Ok(())
     }
 
-    fn import_pair(&self, key: &[u8], value: rkv::Value) -> Result<(), ImporterError> {
+    fn import_pair(&self, key: &[u8], value: &rkv::Value) -> Result<(), ImporterError> {
         let key = SkvKey::from(
             std::str::from_utf8(key).map_err(|err| ImporterError::RkvKey(err.into()))?,
         );
-        let value = <SkvValue as From<serde_json::Value>>::from(match value {
+        let value = <SkvValue as From<serde_json::Value>>::from(match *value {
             Value::Bool(b) => b.into(),
             Value::I64(n) => n.into(),
             Value::F64(n) => n.into_inner().into(),

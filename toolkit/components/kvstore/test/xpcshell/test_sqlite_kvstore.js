@@ -67,10 +67,13 @@ add_task(async function putGetHasDelete() {
   Assert.strictEqual(await database.get("double-key", 1.1), 1.1);
   Assert.strictEqual(await database.get("string-key", ""), "");
   Assert.strictEqual(await database.get("bool-key", false), false);
-  Assert.strictEqual(await database.get("int-key"), undefined);
-  Assert.strictEqual(await database.get("double-key"), undefined);
-  Assert.strictEqual(await database.get("string-key"), undefined);
-  Assert.strictEqual(await database.get("bool-key"), undefined);
+  Assert.strictEqual(await database.get("int-key"), null);
+  Assert.strictEqual(await database.get("double-key"), null);
+  Assert.strictEqual(await database.get("string-key"), null);
+  Assert.strictEqual(await database.get("bool-key"), null);
+  Assert.strictEqual(await database.get("missing", null), null);
+  Assert.strictEqual(await database.get("missing", []), null);
+  await Assert.rejects(database.get("missing", { a: 1 }), /from variant/);
 
   // The put method succeeds without returning a value.
   Assert.strictEqual(await database.put("int-key", 1234), undefined);
@@ -115,10 +118,10 @@ add_task(async function putGetHasDelete() {
   Assert.strictEqual(await database.get("double-key", 1.1), 1.1);
   Assert.strictEqual(await database.get("string-key", ""), "");
   Assert.strictEqual(await database.get("bool-key", false), false);
-  Assert.strictEqual(await database.get("int-key"), undefined);
-  Assert.strictEqual(await database.get("double-key"), undefined);
-  Assert.strictEqual(await database.get("string-key"), undefined);
-  Assert.strictEqual(await database.get("bool-key"), undefined);
+  Assert.strictEqual(await database.get("int-key"), null);
+  Assert.strictEqual(await database.get("double-key"), null);
+  Assert.strictEqual(await database.get("string-key"), null);
+  Assert.strictEqual(await database.get("bool-key"), null);
 });
 
 add_task(async function putWithResizing() {
@@ -375,10 +378,10 @@ add_task(async function writeManyDeleteOnly() {
   async function test_helper(deletes) {
     Assert.strictEqual(await database.writeMany(pairs), undefined);
     Assert.strictEqual(await database.writeMany(deletes), undefined);
-    Assert.strictEqual(await database.get("int-key"), undefined);
-    Assert.strictEqual(await database.get("double-key"), undefined);
-    Assert.strictEqual(await database.get("string-key"), undefined);
-    Assert.strictEqual(await database.get("bool-key"), undefined);
+    Assert.strictEqual(await database.get("int-key"), null);
+    Assert.strictEqual(await database.get("double-key"), null);
+    Assert.strictEqual(await database.get("string-key"), null);
+    Assert.strictEqual(await database.get("bool-key"), null);
   }
 
   // writeMany with an empty object is OK
@@ -435,8 +438,8 @@ add_task(async function writeManyPutDelete() {
   Assert.strictEqual(await database.get("key1"), "val1");
   Assert.strictEqual(await database.get("key2"), "val2");
   Assert.strictEqual(await database.get("key3"), "val3");
-  Assert.strictEqual(await database.get("key4"), undefined);
-  Assert.strictEqual(await database.get("key5"), undefined);
+  Assert.strictEqual(await database.get("key4"), null);
+  Assert.strictEqual(await database.get("key5"), null);
 
   await database.clear();
 
@@ -449,7 +452,7 @@ add_task(async function writeManyPutDelete() {
     ["key2", "val2"],
   ]);
 
-  Assert.strictEqual(await database.get("key1"), undefined);
+  Assert.strictEqual(await database.get("key1"), null);
   Assert.strictEqual(await database.get("key2"), "val2");
 });
 
