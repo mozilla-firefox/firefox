@@ -58,19 +58,6 @@ def build_src(install_dir, host, targets, patches):
 
     log("Building Rust...")
 
-    example_config = ""
-    for example_toml in ("config.example.toml", "config.toml.example"):
-        path = os.path.join(rust_dir, example_toml)
-        if os.path.exists(path):
-            with open(path) as file:
-                example_config = file.read()
-                break
-
-    if "ignore-git" in example_config:
-        omit_git_hash = "ignore-git"
-    else:
-        omit_git_hash = "omit-git-hash"
-
     # Rust builds are configured primarily through a config.toml file.
     #
     # `sysconfdir` is overloaded to be relative instead of absolute.
@@ -83,7 +70,7 @@ def build_src(install_dir, host, targets, patches):
         sanitizers = true
         profiler = true
         extended = true
-        tools = ["analysis", "cargo", "rustdoc", "rustfmt", "clippy", "src", "rust-analyzer"]
+        tools = ["analysis", "cargo", "rustdoc", "rustfmt", "clippy", "rust-src", "rust-analyzer"]
         cargo-native-static = true
         """
     )
@@ -92,9 +79,9 @@ def build_src(install_dir, host, targets, patches):
         base_config += f"""android-ndk = "{fetches}/android-ndk"\n"""
 
     base_config += textwrap.dedent(
-        f"""
+        """
         [rust]
-        {omit_git_hash} = false
+        omit-git-hash = false
         bootstrap-override-lld = true
 
         [install]

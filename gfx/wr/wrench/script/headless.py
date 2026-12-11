@@ -32,36 +32,11 @@
 #     system Mesa's shader cache (see set_osmesa_env)
 
 from __future__ import print_function
-import contextlib
 import os
 import subprocess
 import sys
 from os import path
 from glob import glob
-
-
-@contextlib.contextmanager
-def cd(new_path):
-    """Context manager for changing the current working directory"""
-    previous_path = os.getcwd()
-    try:
-        os.chdir(new_path)
-        yield
-    finally:
-        os.chdir(previous_path)
-
-
-def find_dep_path_newest(package, bin_path):
-    deps_path = path.join(path.split(bin_path)[0], "build")
-    with cd(deps_path):
-        candidates = glob(package + '-*')
-    candidates = (path.join(deps_path, c) for c in candidates)
-    """ For some reason cargo can create an extra osmesa-src without libs """
-    candidates = (c for c in candidates if path.exists(path.join(c, 'out')))
-    candidate_times = sorted(((path.getmtime(c), c) for c in candidates), reverse=True)
-    if len(candidate_times) > 0:
-        return candidate_times[0][1]
-    return None
 
 
 def is_windows():
@@ -108,15 +83,20 @@ def set_osmesa_env(bin_path):
     cache_dir = path.abspath(path.join(bin_path, 'mesa-shader-cache'))
     os.environ.setdefault("MESA_SHADER_CACHE_DIR", cache_dir)
     os.environ.setdefault("MESA_GLSL_CACHE_DIR", cache_dir)
-    base = find_dep_path_newest('osmesa-src', bin_path)
-    osmesa_path = path.join(base, "out", "mesa", "src", "gallium", "targets", "osmesa")
+    build_dir = path.join(bin_path, "build")
+    mesa_dirs = glob(path.join(build_dir, "osmesa-src", "*", "out", "mesa", "src"))
+    osmesa_subdir = path.join("gallium", "targets", "osmesa")
+    mesa_dirs = [d for d in mesa_dirs if path.isdir(path.join(d, osmesa_subdir))]
+    if not mesa_dirs:
+        sys.exit(f"Could not find the OSMesa build output under {build_dir}")
+    mesa_dir = max(mesa_dirs, key=path.getmtime)
+    osmesa_path = path.join(mesa_dir, osmesa_subdir)
     os.environ["GALLIUM_DRIVER"] = "llvmpipe"
     if is_linux():
         print(osmesa_path)
         os.environ["LD_LIBRARY_PATH"] = osmesa_path
     elif is_macos():
-        osmesa_path = path.join(base, "out", "mesa", "src", "gallium", "targets", "osmesa")
-        glapi_path = path.join(base, "out", "mesa", "src", "mapi", "shared-glapi")
+        glapi_path = path.join(mesa_dir, "mapi", "shared-glapi")
         os.environ["DYLD_LIBRARY_PATH"] = osmesa_path + ":" + glapi_path
 
 
