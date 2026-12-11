@@ -185,6 +185,11 @@ class DocumentLoadListener : public nsIInterfaceRequestor,
   static uint32_t EffectiveSandboxFlags(uint32_t aBaseSandboxFlags,
                                         nsSecurityFlags);
 
+  // Whether a load of aURI into a frame embedded by aEmbedder is refused
+  // because too many ancestors of that frame already have the same URL.
+  static bool IsRecursiveFrameLoad(nsIURI* aURI,
+                                   dom::WindowGlobalParent* aEmbedder);
+
   // Creates a DocumentLoadListener directly in the parent process and opens it,
   // without needing an existing DocumentChannel.
   // If successful, aLoadState will be given a SpeculativeListener, which will

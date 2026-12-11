@@ -1004,7 +1004,7 @@ nsresult ContentChild::ProvideWindowCommon(
     (void)browsingContext->SetPendingInitialization(false);
   });
 
-  browsingContext->EnsureAttached();
+  browsingContext->EnsureAttached(aOpenWindowInfo->CreationURI());
 
   // Since bug 543435, aOpenWindowInfo has the right principal to load for the
   // initial document. But creating windows is complicated and our code expects

@@ -452,7 +452,9 @@ class BrowsingContext : public nsILoadContext,
       BrowsingContextGroup* aSpecificGroup, const nsAString& aName, Type aType,
       CreateDetachedOptions aOptions);
 
-  void EnsureAttached();
+  // aCreationURI is the URI which the creator of this context is about to load
+  // into it, if any. See `IPCInitializer::mCreationURI`.
+  void EnsureAttached(nsIURI* aCreationURI = nullptr);
 
   bool EverAttached() const { return mEverAttached; }
 
@@ -1005,6 +1007,11 @@ class BrowsingContext : public nsILoadContext,
     OriginAttributes mOriginAttributes;
     uint64_t mRequestContextId = 0;
 
+    // Only sent by the process which creates the context. This is a hint which
+    // nothing validates: the process may not be allowed to load this URI, and
+    // may go on to load something else.
+    nsCOMPtr<nsIURI> mCreationURI;
+
     FieldValues mFields;
   };
 
@@ -1289,7 +1296,8 @@ class BrowsingContext : public nsILoadContext,
   [[nodiscard]] const char* BrowsingContextCoherencyChecks(
       ContentParent* aOriginProcess);
 
-  void Attach(bool aFromIPC, ContentParent* aOriginProcess);
+  void Attach(bool aFromIPC, ContentParent* aOriginProcess,
+              nsIURI* aCreationURI);
 
   // Compute the initial synced field values for a new context from what every
   // process can know: field defaults, the related contexts and the shape of

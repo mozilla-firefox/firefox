@@ -103,6 +103,14 @@ interface nsIOpenWindowInfo : nsISupports {
   nsIURI binaryGetBaseUriToInheritForAboutBlank();
 
   /**
+   * The URI which the opener is about to load into the new window, if any.
+   * This is best effort: not every caller sets it, so a null value doesn't
+   * mean that no load will follow.
+   */
+  [notxpcom, nostdcall, binaryname(CreationURI)]
+  nsIURI binaryGetCreationURI();
+
+  /**
    * The CSP to inherit into the initial about:blank.
    */
   [notxpcom, nostdcall, binaryname(PolicyContainerToInheritForAboutBlank)]

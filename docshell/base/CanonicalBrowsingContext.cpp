@@ -571,17 +571,17 @@ void CanonicalBrowsingContext::AddLoadingSessionHistoryEntry(
       LoadingSessionHistoryEntry{aLoadId, aEntry, aEntry == mActiveEntry});
 }
 
-void CanonicalBrowsingContext::AdoptChildSHEntry(
-    Maybe<LoadingSessionHistoryInfo>& aLoadingInfo) {
+already_AddRefed<SessionHistoryEntry> CanonicalBrowsingContext::GetChildSHEntry(
+    SessionHistoryEntry** aParentEntry) {
   nsISHistory* shistory = GetSessionHistory();
   if (!shistory || !GetParent()) {
-    return;
+    return nullptr;
   }
 
-  SessionHistoryEntry* parentSHE =
+  RefPtr<SessionHistoryEntry> parentSHE =
       GetParent()->Canonical()->GetActiveSessionHistoryEntry();
   if (!parentSHE) {
-    return;
+    return nullptr;
   }
 
   int32_t index = -1;
@@ -594,18 +594,17 @@ void CanonicalBrowsingContext::AdoptChildSHEntry(
 
   RefPtr<SessionHistoryEntry> entry;
   parentSHE->GetChildAt(index, getter_AddRefs(entry));
-  if (!entry) {
-    return;
-  }
+  parentSHE.forget(aParentEntry);
+  return entry.forget();
+}
 
-  // Adopt the entry's docshell ID so later navigations can still
-  // match this BC back to it.
-  (void)SetHistoryID(entry->DocshellID());
-
-  uint32_t loadType = parentSHE->Info().LoadType();
+// Whether the in-progress history load or reload of aParentEntry
+// may restore its frames from session history.
+static bool MayRestoreSubframes(SessionHistoryEntry* aParentEntry) {
+  uint32_t loadType = aParentEntry->Info().LoadType();
 
   bool dynamicallyAddedChild = false;
-  parentSHE->HasDynamicallyAddedChild(&dynamicallyAddedChild);
+  aParentEntry->HasDynamicallyAddedChild(&dynamicallyAddedChild);
 
   // XXX For history traversal, RemoveDynEntries will have cleared dynamic
   // entries and dynamicallyAddedChild will be false once we get here.
@@ -619,13 +618,63 @@ void CanonicalBrowsingContext::AdoptChildSHEntry(
   // Never restore subframes for shift-reload or refresh.
   // Also don't reload the child frame from history if the parent frame has
   // expired from cache.
+  return !IsForceReloadType(loadType) && loadType != LOAD_REFRESH &&
+         !dynamicallyAddedChild &&
+         (loadType != LOAD_RELOAD_NORMAL ||
+          (!aParentEntry->SharedInfo()->mExpired &&
+           StaticPrefs::docshell_shistory_restoreSubframesOnReload()));
+}
+
+void CanonicalBrowsingContext::InitHasPlannedNavigationForWebDriver(
+    nsIURI* aCreationURI) {
+  nsCOMPtr<nsIURI> uri = aCreationURI;
+  bool checkForRecursion = true;
+
+  // A parser-created frame whose parent is being loaded from session history
+  // loads its own entry rather than its original src, see
+  // nsDocShell::MaybeHandleSubframeHistory.
+  if (GetParent() && !CreatedDynamically()) {
+    RefPtr<SessionHistoryEntry> parentSHE;
+    RefPtr<SessionHistoryEntry> entry =
+        GetChildSHEntry(getter_AddRefs(parentSHE));
+    if (entry &&
+        (parentSHE->Info().LoadType() &
+         (nsIDocShell::LOAD_CMD_HISTORY | nsIDocShell::LOAD_CMD_RELOAD)) &&
+        MayRestoreSubframes(parentSHE)) {
+      uri = entry->Info().GetURI();
+      checkForRecursion = false;
+    }
+  }
+
+  // WebDriver BiDi doesn't count loading about:blank into a new context as a
+  // navigation.
+  if (!uri || NS_IsAboutBlankAllowQueryAndFragment(uri)) {
+    return;
+  }
+
+  mHasPlannedNavigationForWebDriver =
+      !checkForRecursion || !net::DocumentLoadListener::IsRecursiveFrameLoad(
+                                uri, GetParentWindowContext());
+}
+
+void CanonicalBrowsingContext::AdoptChildSHEntry(
+    Maybe<LoadingSessionHistoryInfo>& aLoadingInfo) {
+  RefPtr<SessionHistoryEntry> parentSHE;
+  RefPtr<SessionHistoryEntry> entry =
+      GetChildSHEntry(getter_AddRefs(parentSHE));
+  if (!entry) {
+    return;
+  }
+
+  // Adopt the entry's docshell ID so later navigations can still
+  // match this BC back to it.
+  (void)SetHistoryID(entry->DocshellID());
+
+  uint32_t loadType = parentSHE->Info().LoadType();
+
   MOZ_ASSERT(!IsForceReloadType(loadType),
              "Should've purged entry in PrepareReloadEntry");
-  if (IsForceReloadType(loadType) || loadType == LOAD_REFRESH ||
-      dynamicallyAddedChild ||
-      (loadType == LOAD_RELOAD_NORMAL &&
-       (parentSHE->SharedInfo()->mExpired ||
-        !StaticPrefs::docshell_shistory_restoreSubframesOnReload()))) {
+  if (!MayRestoreSubframes(parentSHE)) {
     parentSHE->RemoveChild(entry);
     return;
   }

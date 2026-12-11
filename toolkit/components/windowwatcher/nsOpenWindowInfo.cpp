@@ -29,6 +29,7 @@ nsOpenWindowInfo::nsOpenWindowInfo(const nsOpenWindowInfo& aOther)
       mPartitionedPrincipalToInheritForAboutBlank(
           aOther.mPartitionedPrincipalToInheritForAboutBlank),
       mBaseUriToInheritForAboutBlank(aOther.mBaseUriToInheritForAboutBlank),
+      mCreationURI(aOther.mCreationURI),
       mPolicyContainerToInheritForAboutBlank(
           aOther.mPolicyContainerToInheritForAboutBlank),
       mCoepToInheritForAboutBlank(aOther.mCoepToInheritForAboutBlank) {};
@@ -100,6 +101,8 @@ nsIPrincipal* nsOpenWindowInfo::PartitionedPrincipalToInheritForAboutBlank() {
 nsIURI* nsOpenWindowInfo::BaseUriToInheritForAboutBlank() {
   return mBaseUriToInheritForAboutBlank;
 }
+
+nsIURI* nsOpenWindowInfo::CreationURI() { return mCreationURI; }
 
 nsIPolicyContainer* nsOpenWindowInfo::PolicyContainerToInheritForAboutBlank() {
   return mPolicyContainerToInheritForAboutBlank;

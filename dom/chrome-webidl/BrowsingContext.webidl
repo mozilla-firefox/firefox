@@ -350,6 +350,9 @@ BrowsingContext includes LoadContextMixin;
 
 [Exposed=Window, ChromeOnly]
 interface CanonicalBrowsingContext : BrowsingContext {
+  // Whether a navigation was planned when the context was created.
+  readonly attribute boolean hasPlannedNavigationForWebDriver;
+
   // Whether enterprise policy has disabled service workers for the top-level site.
   readonly attribute boolean serviceWorkersDisabledByPolicy;
 

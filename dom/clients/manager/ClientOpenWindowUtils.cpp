@@ -513,6 +513,7 @@ RefPtr<ClientOpPromise> ClientOpenWindow(
       NullPrincipal::Create(principal->OriginAttributesRef(), nullPrincipalURI);
   openInfo->mPrincipalToInheritForAboutBlank = std::move(initialPrincipal);
   openInfo->mIsRemote = true;
+  openInfo->mCreationURI = uri;
 
   RefPtr<BrowsingContext> bc;
   IgnoredErrorResult errResult;

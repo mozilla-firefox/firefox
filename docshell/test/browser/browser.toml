@@ -122,6 +122,8 @@ https_first_disabled = true
 
 ["browser_browsingContext-getWindowByName.js"]
 
+["browser_browsingContext-hasPlannedNavigationForWebDriver.js"]
+
 ["browser_browsingContext-webProgress.js"]
 skip-if = [
   "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland' && opt", # Bug 1721261

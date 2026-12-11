@@ -461,6 +461,12 @@ class nsFrameLoader final : public nsStubMutationObserver,
    */
   nsresult CheckURILoad(nsIURI* aURI, nsIPrincipal* aTriggeringPrincipal);
 
+  // Resolves the URI which LoadFrame loads for the owner's current attributes,
+  // along with the triggering principal and policy container to load it with.
+  // Succeeds with a null aURI if no load should happen.
+  nsresult ResolveFrameSrc(nsIURI** aURI, nsIPrincipal** aTriggeringPrincipal,
+                           nsIPolicyContainer** aPolicyContainer);
+
   MOZ_CAN_RUN_SCRIPT
   nsresult ReallyStartLoadingInternal();
 
@@ -488,6 +494,9 @@ class nsFrameLoader final : public nsStubMutationObserver,
       mozilla::OriginAttributes& aAttr);
 
   bool EnsureBrowsingContextAttached();
+  // The URI which is about to be loaded into a newly created browsing context,
+  // if there is one.
+  already_AddRefed<nsIURI> GetCreationURI();
 
   // Invoke the callback from nsOpenWindowInfo to indicate that a
   // browsing context for a newly opened tab/window is ready.
