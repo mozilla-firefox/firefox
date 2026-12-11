@@ -7511,14 +7511,16 @@ bool CacheIRCompiler::emitArrayPush(ObjOperandId objId, ValOperandId rhsId) {
 
   masm.bind(&addNewElement);
 
+  // Store the value. This must happen before we increment initLength so that
+  // concurrent marking cannot observe an uninitialized element.
+  BaseObjectElementIndex element(scratch, scratchLength);
+  masm.storeValue(val, element);
+  masm.maybeSleepForConcurrentMarkingMutatorDelays(liveVolatileRegs(), scratch);
+
   // Increment initLength and length.
   masm.add32(Imm32(1), elementsInitLength);
   masm.add32(Imm32(1), elementsLength);
-  masm.maybeSleepForConcurrentMarkingMutatorDelays(liveVolatileRegs(), scratch);
 
-  // Store the value.
-  BaseObjectElementIndex element(scratch, scratchLength);
-  masm.storeValue(val, element);
   emitPostBarrierElement(obj, val, scratch, scratchLength);
 
   // Return value is new length.

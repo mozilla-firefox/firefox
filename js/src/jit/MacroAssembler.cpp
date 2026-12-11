@@ -10267,6 +10267,13 @@ void MacroAssembler::prepareOOBStoreElement(Register object, Register index,
 
   bind(&noHoles);
 
+#ifdef JS_GC_CONCURRENT_MARKING
+  // Initialize the element at |index| before updating initLength so that
+  // concurrent marking cannot observe an uninitialized element. The caller
+  // will overwrite this with the value being stored.
+  storeValue(MagicValue(JS_ELEMENTS_HOLE), BaseValueIndex(elements, index));
+#endif
+
   // The new initLength is index + 1. Update it.
   add32(Imm32(1), temp);
   store32(temp, initLength);

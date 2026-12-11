@@ -2083,7 +2083,11 @@ uint64_t ICInterpretOps(uint64_t arg0, uint64_t arg1, ICStub* stub,
               FAIL_IC();
             }
           }
-          nobj->setDenseInitializedLength(initLength + 1);
+          // Initialize the new element before increasing the initialized
+          // length so that concurrent marking cannot observe an uninitialized
+          // element.
+          nobj->ensureDenseInitializedLength(index, 1);
+          nobj->setDenseElement(index, rhs);
 
           // Baseline always updates the length field by directly accessing its
           // offset in ObjectElements. If the object is not an ArrayObject then
@@ -2096,8 +2100,6 @@ uint64_t ICInterpretOps(uint64_t arg0, uint64_t arg1, ICStub* stub,
               aobj->setLength(ctx.frameMgr.cxForLocalUseOnly(), len + 1);
             }
           }
-
-          nobj->initDenseElement(index, rhs);
         }
         PREDICT_RETURN();
         DISPATCH_CACHEOP();
@@ -2119,9 +2121,12 @@ uint64_t ICInterpretOps(uint64_t arg0, uint64_t arg1, ICStub* stub,
             FAIL_IC();
           }
         }
-        aobj->setDenseInitializedLength(initLength + 1);
+        // Initialize the new element before increasing the initialized
+        // length so that concurrent marking cannot observe an uninitialized
+        // element.
+        aobj->ensureDenseInitializedLength(initLength, 1);
+        aobj->setDenseElement(initLength, rhs);
         aobj->setLengthToInitializedLength();
-        aobj->initDenseElement(initLength, rhs);
         retValue = Int32Value(initLength + 1).asRawBits();
         PREDICT_RETURN();
         DISPATCH_CACHEOP();
