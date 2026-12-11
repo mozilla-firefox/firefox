@@ -154,6 +154,11 @@ class StackResultsLoc {
 class BaseStackFrameAllocator {
   MacroAssembler& masm;
 
+  // The largest observed value of masm.framePushed(), ie, the size of the
+  // stack frame.  Read this for its true value only when code generation is
+  // finished.
+  uint32_t maxFramePushed_;
+
 #ifdef RABALDR_CHUNKY_STACK
   // On platforms that require the stack pointer to be aligned on a boundary
   // greater than the typical stack item (eg, ARM64 requires 16-byte alignment
@@ -221,10 +226,15 @@ class BaseStackFrameAllocator {
 
   explicit BaseStackFrameAllocator(MacroAssembler& masm)
       : masm(masm),
+        maxFramePushed_(0),
 #ifdef RABALDR_CHUNKY_STACK
         currentStackHeight_(0),
 #endif
         localSize_(UINT32_MAX) {
+  }
+
+  void updateMaxFramePushed() {
+    maxFramePushed_ = std::max(maxFramePushed_, masm.framePushed());
   }
 
  protected:
@@ -241,17 +251,25 @@ class BaseStackFrameAllocator {
     localSize_ = localSize;
   }
 
-  // Record the current stack height, after it has become stable in
-  // beginFunction().  See also BaseStackFrame::onFixedStackAllocated().
+ public:
+  uint32_t maxFramePushed() const { return maxFramePushed_; }
+
+  // Very large frames are implausible, probably an attack.
+
+  bool checkStackHeight() const { return maxFramePushed_ <= MaxFrameSize; }
+
+  // Record the current stack height and frame size, after they have become
+  // stable in beginFunction(), once space for the Header (the Frame and
+  // DebugFrame) and the Local area has been allocated.
 
   void onFixedStackAllocated() {
     MOZ_ASSERT(localSize_ != UINT32_MAX);
 #ifdef RABALDR_CHUNKY_STACK
     currentStackHeight_ = localSize_;
 #endif
+    maxFramePushed_ = masm.framePushed();
   }
 
- public:
   // The fixed amount of memory, in bytes, allocated on the stack below the
   // Header for purposes such as locals and other fixed values.  Includes all
   // necessary alignment, and on ARM64 also the initial chunk for the working
@@ -458,6 +476,7 @@ class BaseStackFrameAllocator {
   void allocArgArea(size_t argSize) {
     if (argSize) {
       masm.reserveStack(argSize);
+      updateMaxFramePushed();
     }
   }
 
@@ -483,11 +502,6 @@ class BaseStackFrameAllocator {
 class BaseStackFrame final : public BaseStackFrameAllocator {
   MacroAssembler& masm;
 
-  // The largest observed value of masm.framePushed(), ie, the size of the
-  // stack frame.  Read this for its true value only when code generation is
-  // finished.
-  uint32_t maxFramePushed_;
-
   // Patch point where we check for stack overflow.
   CodeOffset stackAddOffset_;
 
@@ -510,7 +524,6 @@ class BaseStackFrame final : public BaseStackFrameAllocator {
   explicit BaseStackFrame(MacroAssembler& masm)
       : BaseStackFrameAllocator(masm),
         masm(masm),
-        maxFramePushed_(0),
         stackAddOffset_(0),
         instancePointerOffset_(UINT32_MAX),
         varLow_(UINT32_MAX),
@@ -520,15 +533,6 @@ class BaseStackFrame final : public BaseStackFrameAllocator {
   ///////////////////////////////////////////////////////////////////////////
   //
   // Stack management and overflow checking
-
-  // This must be called once beginFunction has allocated space for the Header
-  // (the Frame and DebugFrame) and the Local area, and will record the current
-  // frame size for internal use by the stack abstractions.
-
-  void onFixedStackAllocated() {
-    maxFramePushed_ = masm.framePushed();
-    BaseStackFrameAllocator::onFixedStackAllocated();
-  }
 
   // We won't know until after we've generated code how big the frame will be
   // (we may need arbitrary spill slots and outgoing param slots) so emit a
@@ -550,12 +554,8 @@ class BaseStackFrame final : public BaseStackFrameAllocator {
 
   void patchCheckStack() {
     masm.patchSub32FromStackPtr(stackAddOffset_,
-                                Imm32(int32_t(maxFramePushed_)));
+                                Imm32(int32_t(maxFramePushed())));
   }
-
-  // Very large frames are implausible, probably an attack.
-
-  bool checkStackHeight() { return maxFramePushed_ <= MaxFrameSize; }
 
   ///////////////////////////////////////////////////////////////////////////
   //
@@ -774,7 +774,7 @@ class BaseStackFrame final : public BaseStackFrameAllocator {
 #else
     masm.Push(r);
 #endif
-    maxFramePushed_ = std::max(maxFramePushed_, masm.framePushed());
+    updateMaxFramePushed();
     MOZ_ASSERT(stackBefore + StackSizeOfPtr == currentStackHeight());
     return currentStackHeight();
   }
@@ -787,7 +787,7 @@ class BaseStackFrame final : public BaseStackFrameAllocator {
 #else
     masm.Push(r);
 #endif
-    maxFramePushed_ = std::max(maxFramePushed_, masm.framePushed());
+    updateMaxFramePushed();
     MOZ_ASSERT(stackBefore + StackSizeOfFloat == currentStackHeight());
     return currentStackHeight();
   }
@@ -802,7 +802,7 @@ class BaseStackFrame final : public BaseStackFrameAllocator {
 #  endif
     masm.storeUnalignedSimd128(r,
                                Address(sp_, stackOffset(currentStackHeight())));
-    maxFramePushed_ = std::max(maxFramePushed_, masm.framePushed());
+    updateMaxFramePushed();
     MOZ_ASSERT(stackBefore + StackSizeOfV128 == currentStackHeight());
     return currentStackHeight();
   }
@@ -816,7 +816,7 @@ class BaseStackFrame final : public BaseStackFrameAllocator {
 #else
     masm.Push(r);
 #endif
-    maxFramePushed_ = std::max(maxFramePushed_, masm.framePushed());
+    updateMaxFramePushed();
     MOZ_ASSERT(stackBefore + StackSizeOfDouble == currentStackHeight());
     return currentStackHeight();
   }
@@ -926,7 +926,7 @@ class BaseStackFrame final : public BaseStackFrameAllocator {
 #else
       masm.reserveStack(bytes);
 #endif
-      maxFramePushed_ = std::max(maxFramePushed_, masm.framePushed());
+      updateMaxFramePushed();
     }
     return end;
   }
@@ -1020,13 +1020,6 @@ class BaseStackFrame final : public BaseStackFrameAllocator {
       masm.store32(temp, Address(dest, destOffset));
     }
     popBytes(bytesToPop);
-  }
-
-  void allocArgArea(size_t argSize) {
-    if (argSize) {
-      BaseStackFrameAllocator::allocArgArea(argSize);
-      maxFramePushed_ = std::max(maxFramePushed_, masm.framePushed());
-    }
   }
 
  private:
