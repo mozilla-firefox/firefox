@@ -194,7 +194,7 @@ class nsAnonTempFileRemover final : public nsIObserver, public nsINamed {
   }
 
   NS_IMETHODIMP Observe(nsISupports* aSubject, const char* aTopic,
-                        const char16_t* aData) {
+                        const char16_t* aData) override {
     if (nsCRT::strcmp(aTopic, NS_TIMER_CALLBACK_TOPIC) == 0 &&
         NS_FAILED(RegisterIdleObserver())) {
       Cleanup();
@@ -210,7 +210,7 @@ class nsAnonTempFileRemover final : public nsIObserver, public nsINamed {
     return NS_OK;
   }
 
-  NS_IMETHODIMP GetName(nsACString& aName) {
+  NS_IMETHODIMP GetName(nsACString& aName) override {
     aName.AssignLiteral("nsAnonTempFileRemover");
     return NS_OK;
   }
