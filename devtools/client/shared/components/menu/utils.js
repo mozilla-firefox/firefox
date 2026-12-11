@@ -22,15 +22,8 @@ const MenuItem = require("resource://devtools/client/framework/menu-item.js");
  * @property {number} accesskeyConflictsBug
  *           Passed to the Menu and its submenus, see menu.js.
  */
-function showMenu(items, options) {
-  if (items.length === 0) {
-    return;
-  }
-
-  // Build the menu object from provided menu items.
-  const menu = new Menu({
-    accesskeyConflictsBug: options.accesskeyConflictsBug,
-  });
+function createMenu(items, accesskeyConflictsBug) {
+  const menu = new Menu({ accesskeyConflictsBug });
   items.forEach(item => {
     if (item == "-") {
       item = { type: "separator" };
@@ -40,17 +33,21 @@ function showMenu(items, options) {
     const subItems = item.submenu;
 
     if (subItems) {
-      const subMenu = new Menu({
-        accesskeyConflictsBug: options.accesskeyConflictsBug,
-      });
-      subItems.forEach(subItem => {
-        subMenu.append(new MenuItem(subItem));
-      });
-      menuItem.submenu = subMenu;
+      menuItem.submenu = createMenu(subItems, accesskeyConflictsBug);
     }
 
     menu.append(menuItem);
   });
+  return menu;
+}
+
+function showMenu(items, options) {
+  if (items.length === 0) {
+    return;
+  }
+
+  // Build the menu object from provided menu items.
+  const menu = createMenu(items, options.accesskeyConflictsBug);
 
   // Calculate position on the screen according to
   // the parent button if available.

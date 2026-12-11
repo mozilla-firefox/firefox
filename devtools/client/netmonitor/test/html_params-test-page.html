@@ -72,6 +72,7 @@
         await get("baz", "?a=&a=b");
         await get("baz", "?a=b&a=c&d=1");
         await post("baz", "", urlencoded, "__proto__=evil_value");
+        await post("baz", "", urlencoded, "café");
       }
     </script>
   </body>

@@ -28,8 +28,33 @@ add_task(async function () {
   );
 
   await waitForClipboardPromise(async function setup() {
-    await selectContextMenuItem(monitor, "request-list-context-copy-response");
+    await selectContextMenuItem(
+      monitor,
+      "request-list-context-copy-response-text"
+    );
   }, EXPECTED_RESULT);
+
+  await waitForClipboardPromise(async function setup() {
+    EventUtils.sendMouseEvent(
+      { type: "contextmenu" },
+      document.querySelectorAll(".request-list-item")[3]
+    );
+    await selectContextMenuItem(
+      monitor,
+      "request-list-context-copy-response-b64"
+    );
+  }, "eyAiZ3JlZXRpbmciOiAiSGVsbG8gSlNPTiEiIH0=");
+
+  await waitForClipboardPromise(async function setup() {
+    EventUtils.sendMouseEvent(
+      { type: "contextmenu" },
+      document.querySelectorAll(".request-list-item")[3]
+    );
+    await selectContextMenuItem(
+      monitor,
+      "request-list-context-copy-response-hex"
+    );
+  }, "7b20226772656574696e67223a202248656c6c6f204a534f4e2122207d");
 
   await teardown(monitor);
 });

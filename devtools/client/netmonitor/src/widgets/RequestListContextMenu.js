@@ -72,6 +72,34 @@ loader.lazyRequireGetter(
 
 const { OS } = Services.appinfo;
 
+function stringToBytes(string) {
+  return new TextEncoder().encode(string);
+}
+
+function base64ToBytes(string) {
+  return Uint8Array.fromBase64(string);
+}
+
+function bytesToString(string, encoding) {
+  if (encoding === "base64") {
+    return new TextDecoder().decode(base64ToBytes(string));
+  }
+  return string;
+}
+
+function bytesToBase64(string, encoding) {
+  if (encoding === "base64") {
+    return string;
+  }
+  return stringToBytes(string).toBase64();
+}
+
+function bytesToHex(string, encoding) {
+  const bytes =
+    encoding === "base64" ? base64ToBytes(string) : stringToBytes(string);
+  return bytes.toHex();
+}
+
 class RequestListContextMenu {
   constructor(props) {
     this.props = props;
@@ -123,7 +151,36 @@ class RequestListContextMenu {
         clickedRequest &&
         (requestPostDataAvailable || requestPostData)
       ),
-      click: () => this.copyPostData(id, formDataSections, requestPostData),
+      submenu: [
+        {
+          id: "request-list-context-copy-post-data-text",
+          l10nID: "network-request-list-copy-data-as-text",
+          click: () =>
+            this.copyPostDataAs(
+              id,
+              formDataSections,
+              requestPostData,
+              "string"
+            ),
+        },
+        {
+          id: "request-list-context-copy-post-data-b64",
+          l10nID: "network-request-list-copy-data-as-b64",
+          click: () =>
+            this.copyPostDataAs(
+              id,
+              formDataSections,
+              requestPostData,
+              "base64"
+            ),
+        },
+        {
+          id: "request-list-context-copy-post-data-hex",
+          l10nID: "network-request-list-copy-data-as-hex",
+          click: () =>
+            this.copyPostDataAs(id, formDataSections, requestPostData, "hex"),
+        },
+      ],
     });
 
     if (OS === "WINNT") {
@@ -239,7 +296,23 @@ class RequestListContextMenu {
         clickedRequest &&
         (responseContentAvailable || responseContent)
       ),
-      click: () => this.copyResponse(id, responseContent),
+      submenu: [
+        {
+          id: "request-list-context-copy-response-text",
+          l10nID: "network-request-list-copy-data-as-text",
+          click: () => this.copyResponseAs(id, responseContent, "string"),
+        },
+        {
+          id: "request-list-context-copy-response-b64",
+          l10nID: "network-request-list-copy-data-as-b64",
+          click: () => this.copyResponseAs(id, responseContent, "base64"),
+        },
+        {
+          id: "request-list-context-copy-response-hex",
+          l10nID: "network-request-list-copy-data-as-hex",
+          click: () => this.copyResponseAs(id, responseContent, "hex"),
+        },
+      ],
     });
 
     copySubMenu.push({
@@ -545,13 +618,21 @@ class RequestListContextMenu {
   }
 
   /**
-   * Copy the request form data parameters (or raw payload) from
-   * the currently selected item.
+   * Copy request payload in the selected format.
    */
-  async copyPostData(id, formDataSections, requestPostData) {
+  async copyPostDataAs(id, formDataSections, requestPostData, format) {
+    if (format !== "string") {
+      requestPostData =
+        requestPostData ||
+        (await this.props.connector.requestData(id, "requestPostData"));
+      const { text } = requestPostData.postData;
+      copyString(format === "base64" ? bytesToBase64(text) : bytesToHex(text));
+      return;
+    }
+
     let params = [];
-    // Try to extract any form data parameters if formDataSections is already
-    // available, which is only true if RequestPanel has ever been mounted before.
+    // Keep the existing formatted output for text. Encoded formats above use
+    // the raw payload instead of reparsing it, preserving its original form.
     if (formDataSections) {
       formDataSections.forEach(section => {
         const paramsArray = parseQueryString(section);
@@ -575,6 +656,23 @@ class RequestListContextMenu {
       if (Services.appinfo.OS !== "WINNT") {
         string = string.replace(/\r/g, "");
       }
+    }
+    copyString(string);
+  }
+
+  async copyResponseAs(id, responseContent, format) {
+    responseContent =
+      responseContent ||
+      (await this.props.connector.requestData(id, "responseContent"));
+
+    const { encoding, text } = responseContent.content;
+    let string;
+    if (format === "string") {
+      string = bytesToString(text, encoding);
+    } else if (format === "base64") {
+      string = bytesToBase64(text, encoding);
+    } else {
+      string = bytesToHex(text, encoding);
     }
     copyString(string);
   }
