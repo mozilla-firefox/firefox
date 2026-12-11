@@ -345,26 +345,12 @@ class FaviconLoad {
     // By default we don't store icons added after the `pageshow` event as they
     // may be used to show a badge, indicate a service status, or other form
     // of icon animations.
-    let canStoreIcon = this.icon.beforePageShow;
     // We make an exception for root icons, as they are unlikely to be used
     // as status indicators, and in general they are always usable.
-    if (this.icon.iconUri.filePath == "/favicon.ico") {
-      canStoreIcon = true;
-    } else {
-      // Do not store non-root icons if `Cache-Control: no-store` header is set.
-      try {
-        if (
-          this.channel instanceof Ci.nsIHttpChannel &&
-          this.channel.isNoStoreResponse()
-        ) {
-          canStoreIcon = false;
-        }
-      } catch (ex) {
-        if (ex.result != Cr.NS_ERROR_NOT_AVAILABLE) {
-          throw ex;
-        }
-      }
-    }
+    // `Cache-Control: no-store` is intentionally ignored, as sites often serve
+    // their regular icons with it.
+    let canStoreIcon =
+      this.icon.beforePageShow || this.icon.iconUri.filePath == "/favicon.ico";
 
     // Attempt to get an expiration time from the cache.  If this fails, we'll
     // use this default.

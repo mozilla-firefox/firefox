@@ -1,7 +1,7 @@
 /* Any copyright is dedicated to the Public Domain.
  * https://creativecommons.org/publicdomain/zero/1.0/ */
 
-// Test that a favicon with Cache-Control: no-store is not stored in Places.
+// Test that a favicon with Cache-Control: no-store is stored in Places.
 // Also tests that favicons added after pageshow are not stored, unless they
 // are root icons.
 
@@ -21,27 +21,36 @@ async function cleanup() {
 
 add_task(async function browser_loader() {
   await cleanup();
-  let iconPromise = waitForFaviconMessage(true, ICON_URL);
-  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, PAGE_URL);
   registerCleanupFunction(async () => {
     await cleanup();
   });
 
+  let noStorePromise = TestUtils.topicObserved("http-on-stop-request", s => {
+    let chan = s.QueryInterface(Ci.nsIHttpChannel);
+    return chan?.URI.spec == ICON_URL;
+  }).then(([chan]) => chan.isNoStoreResponse());
+  let storedPromise = PlacesTestUtils.waitForNotification(
+    "favicon-changed",
+    events => events.some(e => e.url == PAGE_URL && e.faviconUrl == ICON_URL)
+  );
+  let iconPromise = waitForFaviconMessage(true, ICON_URL);
+  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, PAGE_URL);
+
   let { iconURL } = await iconPromise;
   is(iconURL, ICON_URL, "Should have seen the expected icon.");
+  Assert.ok(await noStorePromise, "Should have received no-store header");
 
-  // Ensure the favicon has not been stored.
-  /* eslint-disable mozilla/no-arbitrary-setTimeout */
-  await new Promise(resolve => setTimeout(resolve, 1000));
-  let favicon = await PlacesUtils.favicons.getFaviconForPage(
-    Services.io.newURI(PAGE_URL)
-  );
-  Assert.ok(!favicon);
+  await storedPromise;
   BrowserTestUtils.removeTab(tab);
 });
 
+const LATE_PAGE_URL = "http://lateicon.com/page";
+
 async function later_addition(iconUrl) {
-  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, PAGE_URL);
+  let tab = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    LATE_PAGE_URL
+  );
   registerCleanupFunction(async () => {
     await cleanup();
     BrowserTestUtils.removeTab(tab);
@@ -64,15 +73,24 @@ async function later_addition(iconUrl) {
   /* eslint-disable mozilla/no-arbitrary-setTimeout */
   await new Promise(resolve => setTimeout(resolve, 1000));
   let favicon = await PlacesUtils.favicons.getFaviconForPage(
-    Services.io.newURI(PAGE_URL)
+    Services.io.newURI(LATE_PAGE_URL)
   );
   Assert.ok(!favicon);
   BrowserTestUtils.removeTab(tab);
 }
 
 add_task(async function test_later_addition() {
+  XPCShellContentUtils.ensureInitialized(this);
+  let server = XPCShellContentUtils.createHttpServer({
+    hosts: ["lateicon.com"],
+  });
+  server.registerPathHandler("/page", (request, response) => {
+    response.write("<html>A page without icon</html>");
+  });
+
   for (let iconUrl of [
     TEST_SITE + "/browser/browser/base/content/test/browser-favicons/moz.png",
+    ICON_URL,
     "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABH0lEQVRYw2P8////f4YBBEwMAwxGHcBCUMX/91DGOSj/BpT/DkpzQChGBSjfBErLQsVZhmoI/L8LpRdD6X1QietQGhYy7FB5aAgwmkLpBKi4BZTPMThDgBGjHIDF+f9mKD0fKvGBRKNdoF7sgPL1saaJwZgGDkJ9vpZMn8PAHqg5G9FyifBgD4H/W9HyOWrU/f+DIzHhkoeZxxgzZEIAVtJ9RxX+Q6DAxCmP3byhXxkxshAs5odqbcioAY3UC1CBLyTGOTqAmsfAOWRCwBvqxV0oIUB2OQAzDy3/D+a6wB7q8mCU2vD/nw94GziYIQOtDRn9oXz+IZMGBKGMbCjNh9Ii+v8HR4uIAUeLiEEbb9twELaIRlqrmHG0bzjiHQAA1LVfww8jwM4AAAAASUVORK5CYII=",
   ]) {
     await later_addition(iconUrl);
