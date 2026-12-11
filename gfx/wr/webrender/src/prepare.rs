@@ -595,7 +595,9 @@ fn prepare_prim_for_render(
             let transformed_aa_edges = prim_data.common.transformed_aa_edges;
             let border_data = &prim_data.kind;
 
-            let (task_id, size, is_opaque) = border_data.update(frame_state);
+            let Some((task_id, size, is_opaque)) = border_data.update(frame_state) else {
+                return;
+            };
 
             let prim_rect = prim_info.snapped_pattern_rect;
 
