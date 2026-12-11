@@ -232,7 +232,7 @@ export function MozWidgetCard({
         ref={setCardRef}
         widget-id={entry.id}
         size={displaySize}
-        padded={true}
+        padded={!entry.generated}
         ready-on-load={readyOnLoad ? "" : undefined}
         // @backward-compat { version 163 }
         // Before 163, moz-widget ignores loading and has no loading slot or busy

@@ -126,13 +126,14 @@ describe("<MozWidgetCard>", () => {
     expect(icon.getAttribute("alt")).toBe("");
   });
 
-  it("draws no header for a generated widget", () => {
+  it("draws no header or padding for a generated widget", () => {
     const { card, header } = renderCard({
       generated: true,
       icon: "chrome://test/content/icon.png",
     });
     expect(header).toBeNull();
     expect(card.querySelector("img")).toBeNull();
+    expect(card.hasAttribute("padded")).toBe(false);
   });
 
   it("keeps the menu and the name of a generated widget", () => {
@@ -381,9 +382,10 @@ describe("<MozWidgetCard>", () => {
     ).not.toBeNull();
   });
 
-  it("keeps the header when generated is false", () => {
-    const { header } = renderCard({ generated: false });
+  it("keeps the header and padding when generated is false", () => {
+    const { card, header } = renderCard({ generated: false });
     expect(header).not.toBeNull();
+    expect(card.hasAttribute("padded")).toBe(true);
   });
 
   it("shows a placeholder without a document", () => {

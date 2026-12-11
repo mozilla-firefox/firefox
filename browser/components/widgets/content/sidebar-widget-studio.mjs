@@ -559,7 +559,6 @@ export class SidebarWidgetStudio extends SidebarPage {
         .title=${widget.name}
         data-l10n-id="widget-studio-card-menu-button"
         data-l10n-args=${JSON.stringify({ name: widget.name })}
-        padded
         remote-type=${lazy.E10SUtils.EXTENSION_REMOTE_TYPE}
         group-id=${ifDefined(
           WebExtensionPolicy.getByID(widget.id)?.browsingContextGroupId
