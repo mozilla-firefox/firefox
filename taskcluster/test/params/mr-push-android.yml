@@ -14962,7 +14962,6 @@ release_enable_partner_attribution: false
 release_enable_partner_repack: false
 release_eta: '2026-11-24T14:00:12.092Z'
 release_history: {}
-release_partner_build_number: 1
 release_partner_config: {}
 release_partners: null
 release_product: firefox-android
