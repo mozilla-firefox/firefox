@@ -637,6 +637,9 @@ class FilterNodeBlurXYSoftware : public FilterNodeSoftware {
 
   // Implemented by subclasses.
   virtual Size StdDeviationXY() = 0;
+
+  IntRect mRenderRect;
+  EdgeMode mEdgeMode = EDGE_MODE_NONE;
 };
 
 class FilterNodeGaussianBlurSoftware : public FilterNodeBlurXYSoftware {
@@ -647,6 +650,8 @@ class FilterNodeGaussianBlurSoftware : public FilterNodeBlurXYSoftware {
   const char* GetName() override { return "GaussianBlur"; }
   using FilterNodeSoftware::SetAttribute;
   void SetAttribute(uint32_t aIndex, Float aStdDeviation) override;
+  void SetAttribute(uint32_t aIndex, const IntRect& aSourceRect) override;
+  void SetAttribute(uint32_t aIndex, uint32_t aEdgeMode) override;
 
  protected:
   Size StdDeviationXY() override;
@@ -663,7 +668,8 @@ class FilterNodeDirectionalBlurSoftware : public FilterNodeBlurXYSoftware {
   const char* GetName() override { return "DirectionalBlur"; }
   using FilterNodeSoftware::SetAttribute;
   void SetAttribute(uint32_t aIndex, Float aStdDeviation) override;
-  void SetAttribute(uint32_t aIndex, uint32_t aBlurDirection) override;
+  void SetAttribute(uint32_t aIndex, const IntRect& aSourceRect) override;
+  void SetAttribute(uint32_t aIndex, uint32_t aValue) override;
 
  protected:
   Size StdDeviationXY() override;

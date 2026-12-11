@@ -8611,6 +8611,12 @@
   value: true
   mirror: always
 
+# edgeMode is not currently supported by WebRender.
+- name: gfx.webrender.svg-filter-effects.fegaussianblur-edgemode
+  type: RelaxedAtomicBool
+  value: false
+  mirror: always
+
 - name: gfx.webrender.svg-filter-effects.feimage
   type: RelaxedAtomicBool
   value: false
