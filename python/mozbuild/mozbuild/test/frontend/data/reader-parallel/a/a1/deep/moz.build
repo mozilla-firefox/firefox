@@ -1,7 +1,7 @@
 # Any copyright is dedicated to the Public Domain.
 # http://creativecommons.org/publicdomain/zero/1.0/
 
-DIRS += ["deeper"]
+DIRS += ["deeper", "deeper2"]
 
 GENERATED_FILES += ["gen.h"]
 GENERATED_FILES["gen.h"].script = "gen.py:main"

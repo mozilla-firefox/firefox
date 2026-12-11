@@ -1,7 +1,7 @@
 # Any copyright is dedicated to the Public Domain.
 # http://creativecommons.org/publicdomain/zero/1.0/
 
-DIRS += ["deep"]
+DIRS += ["deep", "d2", "d3", "d4"]
 
 Library("a1")
 

@@ -74,8 +74,10 @@ class TestEmitterInWorkers(unittest.TestCase):
             },
         )
 
-    def emit_parallel(self, method):
+    def emit_parallel(self, method, split_time=BuildReader.PARALLEL_READ_SPLIT_TIME):
         config = self.config()
+        reader = BuildReader(config)
+        reader.PARALLEL_READ_SPLIT_TIME = split_time
         with mock.patch.object(
             reader_module,
             "ProcessPoolExecutor",
@@ -85,9 +87,7 @@ class TestEmitterInWorkers(unittest.TestCase):
         ):
             return list(
                 TreeMetadataEmitter(config).emit(
-                    BuildReader(config).read_topsrcdir(
-                        parallel=True, process=ContextEmitter(config)
-                    )
+                    reader.read_topsrcdir(parallel=True, process=ContextEmitter(config))
                 )
             )
 
@@ -102,6 +102,18 @@ class TestEmitterInWorkers(unittest.TestCase):
                     describe_objects(self.emit_parallel(method)),
                     describe_objects(serial),
                 )
+            with self.subTest(method=method, split_time=0):
+                with mock.patch.object(
+                    BuildReader,
+                    "_receive_subtree",
+                    side_effect=BuildReader._receive_subtree,
+                    autospec=True,
+                ) as receive_subtree:
+                    objs = self.emit_parallel(method, split_time=0)
+                self.assertEqual(describe_objects(objs), describe_objects(serial))
+                # a/a1 and b/b1, then the a1 worker reads a/a1/deep and leaves
+                # a/a1/d2 and a/a1/d3 to other workers.
+                self.assertEqual(receive_subtree.call_count, 4)
 
     @unittest.skipUnless("fork" in START_METHODS, "Mocks need to be in the workers")
     def test_error_only_in_worker(self):
