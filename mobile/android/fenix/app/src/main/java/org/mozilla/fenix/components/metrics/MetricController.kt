@@ -250,9 +250,19 @@ internal class ReleaseMetricController(
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_PROMPT_DISMISSED ->
                 CreditCards.autofillPromptDismissed.record(NoExtras())
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_CREATED ->
-                CreditCards.savePromptCreate.record(NoExtras())
+                CreditCards.savePromptCreate.record(
+                    CreditCards.SavePromptCreateExtra(
+                        saveSecurityCode =
+                            metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.SAVE_SECURITY_CODE) as? Boolean
+                    )
+                )
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_UPDATED ->
-                CreditCards.savePromptUpdate.record(NoExtras())
+                CreditCards.savePromptUpdate.record(
+                    CreditCards.SavePromptUpdateExtra(
+                        saveSecurityCode =
+                            metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.SAVE_SECURITY_CODE) as? Boolean
+                    )
+                )
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN ->
                 CreditCards.savePromptShown.record(
                     CreditCards.SavePromptShownExtra(

@@ -847,8 +847,6 @@ class MetricControllerTest {
                     CreditCards.autofillPromptExpanded,
                 CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_PROMPT_DISMISSED to
                     CreditCards.autofillPromptDismissed,
-                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_CREATED to CreditCards.savePromptCreate,
-                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_UPDATED to CreditCards.savePromptUpdate,
             )
 
         itemsToEvents.forEach { (item, event) ->
@@ -931,6 +929,48 @@ class MetricControllerTest {
         val event = CreditCards.savePromptDismissed.testGetValue()!!.single()
         assertEquals("outside_sheet", event.extra?.get("method"))
         assertEquals("new_card", event.extra?.get("card_status"))
+    }
+
+    @Test
+    fun `WHEN processing CreditCardAutofillDialog create and update facts THEN they are recorded with the toggle state`() {
+        val controller = createReleaseMetricController()
+        listOf(
+                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_CREATED to true,
+                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_UPDATED to false,
+            )
+            .forEach { (item, saveSecurityCode) ->
+                val fact =
+                    Fact(
+                        Component.FEATURE_PROMPTS,
+                        Action.CONFIRM,
+                        item,
+                        metadata =
+                            mapOf(CreditCardAutofillDialogFacts.MetadataKeys.SAVE_SECURITY_CODE to saveSecurityCode),
+                    )
+                controller.run {
+                    fact.process()
+                }
+            }
+
+        assertEquals("true", CreditCards.savePromptCreate.testGetValue()!!.single().extra?.get("save_security_code"))
+        assertEquals("false", CreditCards.savePromptUpdate.testGetValue()!!.single().extra?.get("save_security_code"))
+    }
+
+    @Test
+    fun `WHEN processing CreditCardAutofillDialog create and update facts without a toggle state THEN they have no extras`() {
+        val controller = createReleaseMetricController()
+        listOf(
+                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_CREATED,
+                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_UPDATED,
+            )
+            .forEach { item ->
+                controller.run {
+                    Fact(Component.FEATURE_PROMPTS, Action.CONFIRM, item).process()
+                }
+            }
+
+        assertNull(CreditCards.savePromptCreate.testGetValue()!!.single().extra)
+        assertNull(CreditCards.savePromptUpdate.testGetValue()!!.single().extra)
     }
 
     @Test

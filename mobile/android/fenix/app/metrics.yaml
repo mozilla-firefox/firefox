@@ -14898,12 +14898,21 @@ credit_cards:
     type: event
     description: |
       User saved a credit card using the autofill save prompt.
+    extra_keys:
+      save_security_code:
+        description: |
+          The state of the "Save security codes" toggle in the prompt when
+          the user tapped the button. Not set when the prompt did not show the
+          toggle.
+        type: boolean
     bugs:
       - https://github.com/mozilla-mobile/fenix/issues/25397
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2086227
     data_reviews:
       - https://github.com/mozilla-mobile/fenix/pull/25411
       - https://github.com/mozilla-mobile/fenix/pull/26123#issuecomment-1190794469
       - https://github.com/mozilla-mobile/firefox-android/pull/2597
+      - https://phabricator.services.mozilla.com/D350927
     data_sensitivity:
       - interaction
     notification_emails:
@@ -14916,12 +14925,21 @@ credit_cards:
     type: event
     description: |
       User updated a credit card using the autofill save prompt.
+    extra_keys:
+      save_security_code:
+        description: |
+          The state of the "Save security codes" toggle in the prompt when
+          the user tapped the button. Not set when the prompt did not show the
+          toggle.
+        type: boolean
     bugs:
       - https://github.com/mozilla-mobile/fenix/issues/25397
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2086227
     data_reviews:
       - https://github.com/mozilla-mobile/fenix/pull/25411
       - https://github.com/mozilla-mobile/fenix/pull/26123#issuecomment-1190794469
       - https://github.com/mozilla-mobile/firefox-android/pull/2597
+      - https://phabricator.services.mozilla.com/D350927
     data_sensitivity:
       - interaction
     notification_emails:

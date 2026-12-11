@@ -10,6 +10,7 @@ import mozilla.components.support.base.Component
 import mozilla.components.support.base.facts.Action
 import mozilla.components.support.base.facts.processor.CollectionProcessor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CreditCardAutofillDialogFactsTest {
@@ -100,34 +101,40 @@ class CreditCardAutofillDialogFactsTest {
     @Test
     fun `Emits facts for autofill confirm and create events`() {
         CollectionProcessor.withFactCollection { facts ->
-            emitCreditCardAutofillCreatedFact()
+            emitCreditCardAutofillCreatedFact(saveSecurityCode = true)
+            emitCreditCardAutofillCreatedFact(saveSecurityCode = null)
 
-            assertEquals(1, facts.size)
+            assertEquals(2, facts.size)
 
-            val fact = facts.single()
+            val fact = facts.first()
             assertEquals(Component.FEATURE_PROMPTS, fact.component)
             assertEquals(Action.CONFIRM, fact.action)
             assertEquals(
                 CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_CREATED,
                 fact.item,
             )
+            assertEquals(mapOf(CreditCardAutofillDialogFacts.MetadataKeys.SAVE_SECURITY_CODE to true), fact.metadata)
+            assertNull(facts.last().metadata)
         }
     }
 
     @Test
     fun `Emits facts for autofill confirm and update events`() {
         CollectionProcessor.withFactCollection { facts ->
-            emitCreditCardAutofillUpdatedFact()
+            emitCreditCardAutofillUpdatedFact(saveSecurityCode = true)
+            emitCreditCardAutofillUpdatedFact(saveSecurityCode = null)
 
-            assertEquals(1, facts.size)
+            assertEquals(2, facts.size)
 
-            val fact = facts.single()
+            val fact = facts.first()
             assertEquals(Component.FEATURE_PROMPTS, fact.component)
             assertEquals(Action.CONFIRM, fact.action)
             assertEquals(
                 CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_UPDATED,
                 fact.item,
             )
+            assertEquals(mapOf(CreditCardAutofillDialogFacts.MetadataKeys.SAVE_SECURITY_CODE to true), fact.metadata)
+            assertNull(facts.last().metadata)
         }
     }
 
