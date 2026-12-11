@@ -1322,3 +1322,17 @@ add_task(async function requestsAreOrderedWithinAHandle() {
   await first.close();
   await second.close();
 });
+
+add_task(async function closedHandleCannotWrite() {
+  const dir = await makeDatabaseDir("closedHandleCannotWrite");
+  const closed = await SQLiteKeyValueService.getOrCreate(dir, "db");
+  await closed.close();
+  const open = await SQLiteKeyValueService.getOrCreate(dir, "db");
+  await Assert.rejects(closed.put("key", "late"), /abort/i);
+  Assert.strictEqual(
+    await open.get("key"),
+    null,
+    "A write through a closed handle is not committed"
+  );
+  await open.close();
+});
