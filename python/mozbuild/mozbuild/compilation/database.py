@@ -4,6 +4,8 @@
 
 # This modules provides functionality for dealing with code completion.
 
+import functools
+import itertools
 import os
 from collections import defaultdict
 
@@ -102,40 +104,17 @@ class CompileDBBackend(CommonBackend):
                 db_line.append(f"-x{self.HEADER_LANGUAGES[suffix]}")
 
         db = []
+        dir_variables = functools.cache(self._dir_variables)
+
+        @functools.cache
+        def split_arg(directory, arg):
+            return self._split_arg(arg, dir_variables(directory))
 
         for (directory, filename, unified), cmd in self._db.items():
-            env = self._envs[directory]
             cmd = self._build_cmd(cmd, filename, unified)
-            variables = {
-                "DIST": mozpath.join(env.topobjdir, "dist"),
-                "DEPTH": env.topobjdir,
-                "MOZILLA_DIR": env.topsrcdir,
-                "topsrcdir": env.topsrcdir,
-                "topobjdir": env.topobjdir,
-            }
-            variables.update(self._local_flags[directory])
-            c = []
-            for a in cmd:
-                accum = ""
-                for word in expand_variables(a, variables).split():
-                    # We can't just split() the output of expand_variables since
-                    # there can be spaces enclosed by quotes, e.g. '"foo bar"'.
-                    # Handle that case by checking whether there are an even
-                    # number of double-quotes in the word and appending it to
-                    # the accumulator if not. Meanwhile, shlex.split() and
-                    # mozshellutil.split() aren't able to properly handle
-                    # this and break in various ways, so we can't use something
-                    # off-the-shelf.
-                    has_quote = bool(word.count('"') % 2)
-                    if accum and has_quote:
-                        c.append(accum + " " + word)
-                        accum = ""
-                    elif accum and not has_quote:
-                        accum += " " + word
-                    elif not accum and has_quote:
-                        accum = word
-                    else:
-                        c.append(word)
+            c = list(
+                itertools.chain.from_iterable(split_arg(directory, a) for a in cmd)
+            )
             # Tell clangd to keep parsing to the end of a file, regardless of
             # how many errors are encountered. (Unified builds mean that we
             # encounter a lot of errors parsing some files.)
@@ -162,6 +141,43 @@ class CompileDBBackend(CommonBackend):
         outputfile = self._outputfile_path()
         with self._write_file(outputfile) as jsonout:
             json.dump(db, jsonout, indent=0)
+
+    def _dir_variables(self, directory):
+        env = self._envs[directory]
+        variables = {
+            "DIST": mozpath.join(env.topobjdir, "dist"),
+            "DEPTH": env.topobjdir,
+            "MOZILLA_DIR": env.topsrcdir,
+            "topsrcdir": env.topsrcdir,
+            "topobjdir": env.topobjdir,
+        }
+        variables.update(self._local_flags[directory])
+        return variables
+
+    @staticmethod
+    def _split_arg(arg, variables):
+        words = []
+        accum = ""
+        for word in expand_variables(arg, variables).split():
+            # We can't just split() the output of expand_variables since
+            # there can be spaces enclosed by quotes, e.g. '"foo bar"'.
+            # Handle that case by checking whether there are an even
+            # number of double-quotes in the word and appending it to
+            # the accumulator if not. Meanwhile, shlex.split() and
+            # mozshellutil.split() aren't able to properly handle
+            # this and break in various ways, so we can't use something
+            # off-the-shelf.
+            has_quote = bool(word.count('"') % 2)
+            if accum and has_quote:
+                words.append(accum + " " + word)
+                accum = ""
+            elif accum and not has_quote:
+                accum += " " + word
+            elif not accum and has_quote:
+                accum = word
+            else:
+                words.append(word)
+        return words
 
     def _outputfile_path(self):
         # Output the database (a JSON file) to objdir/compile_commands.json
