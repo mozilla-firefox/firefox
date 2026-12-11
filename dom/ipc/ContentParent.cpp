@@ -367,7 +367,7 @@ class OriginsListLoadCallback final : public nsIOriginsListLoadCallback {
   NS_DECL_ISUPPORTS
 
   // nsIOriginsListLoadCallback
-  NS_IMETHODIMP OnOriginsListLoaded(nsIArray* aEntries) {
+  NS_IMETHODIMP OnOriginsListLoaded(nsIArray* aEntries) override {
     if (NS_WARN_IF(!mContentParent)) {
       return NS_ERROR_FAILURE;
     }

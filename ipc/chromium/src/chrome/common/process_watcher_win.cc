@@ -54,7 +54,7 @@ class ChildReaper : public mozilla::Runnable,
 
   // MessageLoop::DestructionObserver -----------------------------------------
 
-  virtual void WillDestroyCurrentMessageLoop() {
+  void WillDestroyCurrentMessageLoop() override {
     MOZ_ASSERT(!force_);
     if (process_) {
       {
@@ -86,7 +86,7 @@ class ChildReaper : public mozilla::Runnable,
 
   // MessageLoop::Watcher -----------------------------------------------------
 
-  virtual void OnObjectSignaled(HANDLE object) {
+  void OnObjectSignaled(HANDLE object) override {
     // When we're called from KillProcess, the ObjectWatcher may still be
     // watching.  the process handle, so make sure it has stopped.
     watcher_.StopWatching();
