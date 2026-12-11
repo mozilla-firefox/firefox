@@ -35,6 +35,7 @@ import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
+import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.library.recentlyclosed.RecentlyClosedFragmentState
 import org.mozilla.fenix.library.recentlyclosed.RecentlyClosedInteractor
 import org.mozilla.fenix.library.recentlyclosed.fakes.FakeRecentlyClosedInteractor
@@ -62,8 +63,8 @@ internal fun RecentlyClosedScreen(
                 onNavigateUp = interactor::onNavigateUp,
                 onClose = interactor::onClose,
                 onShare = { interactor.onShareTabs(selectedTabs) },
-                onOpenInNewTab = { interactor.onOpenTabs(selectedTabs) },
-                onOpenInPrivateTab = { interactor.onOpenTabs(selectedTabs) },
+                onOpenInNewTab = { interactor.onOpenTabs(selectedTabs, BrowsingMode.Normal) },
+                onOpenInPrivateTab = { interactor.onOpenTabs(selectedTabs, BrowsingMode.Private) },
                 onDelete = { interactor.onDeleteTabs(selectedTabs) },
             )
         },

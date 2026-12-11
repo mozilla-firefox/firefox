@@ -5,6 +5,7 @@
 package org.mozilla.fenix.library.recentlyclosed
 
 import mozilla.components.browser.state.state.recover.TabState
+import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.selection.SelectionInteractor
 
 /** Handles the user interactions of the Recently closed tabs screen. */
@@ -36,8 +37,9 @@ interface RecentlyClosedInteractor : SelectionInteractor<TabState> {
      * Called when an open in new or private tab option in the multi-select toolbar menu is tapped.
      *
      * @param tabs The selected recently closed tabs to open.
+     * @param mode The [BrowsingMode] to open the tabs in.
      */
-    fun onOpenTabs(tabs: Set<TabState>)
+    fun onOpenTabs(tabs: Set<TabState>, mode: BrowsingMode)
 
     /**
      * Called when the delete option in the multi-select toolbar menu is tapped.

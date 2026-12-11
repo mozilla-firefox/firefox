@@ -18,19 +18,34 @@ import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.RecentlyClosedTabs
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
+import org.mozilla.fenix.browser.browsingmode.BrowsingModeManager
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.share.ShareSheetChooserAction
 import org.mozilla.fenix.components.share.ShareSource
+import org.mozilla.fenix.components.usecases.FenixBrowserUseCases
 import org.mozilla.fenix.components.usecases.ShareUseCases
 import org.mozilla.fenix.ext.openToBrowser
+import org.mozilla.fenix.tabstray.redux.state.Page
 
 @Suppress("TooManyFunctions")
 interface RecentlyClosedController {
     /** [TabState] to get the state of the tab. */
     fun handleOpen(tab: TabState)
 
-    /** [TabState] to get the state of the tabs. */
-    fun handleOpen(tabs: Set<TabState>)
+    /**
+     * Opens the given recently closed tabs as new tabs in the given browsing mode and shows the tabs tray page of that
+     * browsing mode.
+     *
+     * @param tabs The recently closed tabs to open.
+     * @param mode The [BrowsingMode] to open the tabs in.
+     */
+    fun handleOpen(tabs: Set<TabState>, mode: BrowsingMode)
+
+    /**
+     * Opens the selected recently closed tabs in private tabs and shows the private tabs tray once the user has
+     * unlocked private browsing.
+     */
+    fun handlePrivateAccessVerified()
 
     fun handleDelete(tab: TabState)
 
@@ -55,30 +70,89 @@ interface RecentlyClosedController {
     fun handleClose()
 }
 
-@Suppress("TooManyFunctions")
+/**
+ * Default implementation of [RecentlyClosedController] that handles the user actions on the Recently closed tabs
+ * screen.
+ *
+ * @param appStore [AppStore] used to check whether the private browsing screen is locked.
+ * @param browsingModeManager [BrowsingModeManager] used to read and switch the current browsing mode.
+ * @param navController [NavController] used to navigate away from the Recently closed tabs screen.
+ * @param browserStore [BrowserStore] holding the recently closed tabs.
+ * @param recentlyClosedStore [RecentlyClosedFragmentStore] holding the state of the Recently closed tabs screen.
+ * @param recentlyClosedTabsStorage [RecentlyClosedTabsStorage] used to restore the engine state of a closed tab.
+ * @param tabsUseCases [TabsUseCases] used to restore a closed tab.
+ * @param shareUseCases [ShareUseCases] used to share the selected tabs.
+ * @param fenixBrowserUseCases [FenixBrowserUseCases] used to open closed tabs as new tabs.
+ * @param requestPrivateAccess Requests the user to authenticate to unlock private browsing. On success,
+ *   [handlePrivateAccessVerified] is expected to be called.
+ * @param lifecycleScope [CoroutineScope] used to restore a closed tab.
+ */
+@Suppress("TooManyFunctions", "LongParameterList")
 class DefaultRecentlyClosedController(
     private val appStore: AppStore,
+    private val browsingModeManager: BrowsingModeManager,
     private val navController: NavController,
     private val browserStore: BrowserStore,
     private val recentlyClosedStore: RecentlyClosedFragmentStore,
     private val recentlyClosedTabsStorage: RecentlyClosedTabsStorage,
     private val tabsUseCases: TabsUseCases,
     private val shareUseCases: ShareUseCases,
+    private val fenixBrowserUseCases: FenixBrowserUseCases,
+    private val requestPrivateAccess: () -> Unit,
     private val lifecycleScope: CoroutineScope,
-    private val openToBrowser: (url: String) -> Unit,
 ) : RecentlyClosedController {
     override fun handleOpen(tab: TabState) {
-        openToBrowser(tab.url)
+        openInNewTabs(listOf(tab), browsingModeManager.mode)
     }
 
-    override fun handleOpen(tabs: Set<TabState>) {
-        if (appStore.state.mode == BrowsingMode.Normal) {
-            RecentlyClosedTabs.menuOpenInNormalTab.record(NoExtras())
-        } else if (appStore.state.mode == BrowsingMode.Private) {
-            RecentlyClosedTabs.menuOpenInPrivateTab.record(NoExtras())
+    override fun handleOpen(tabs: Set<TabState>, mode: BrowsingMode) {
+        if (mode.isPrivate && appStore.state.isPrivateScreenLocked) {
+            requestPrivateAccess()
+        } else {
+            openSelectedTabs(tabs, mode)
+        }
+    }
+
+    override fun handlePrivateAccessVerified() {
+        val selectedTabs = recentlyClosedStore.state.selectedTabs
+        if (selectedTabs.isNotEmpty()) {
+            openSelectedTabs(selectedTabs, BrowsingMode.Private)
+        }
+    }
+
+    private fun openSelectedTabs(tabs: Set<TabState>, mode: BrowsingMode) {
+        when (mode) {
+            BrowsingMode.Normal -> RecentlyClosedTabs.menuOpenInNormalTab.record(NoExtras())
+            BrowsingMode.Private -> RecentlyClosedTabs.menuOpenInPrivateTab.record(NoExtras())
         }
         recentlyClosedStore.dispatch(RecentlyClosedFragmentAction.DeselectAll)
-        tabs.forEach { handleOpen(it) }
+        openInNewTabs(tabs, mode) {
+            navController.navigate(
+                RecentlyClosedFragmentDirections.actionGlobalTabManagementFragment(
+                    page =
+                        when (mode) {
+                            BrowsingMode.Normal -> Page.NormalTabs
+                            BrowsingMode.Private -> Page.PrivateTabs
+                        }
+                )
+            )
+        }
+    }
+
+    private fun openInNewTabs(
+        tabs: Collection<TabState>,
+        mode: BrowsingMode,
+        navigate: () -> Unit = { navController.openToBrowser() },
+    ) {
+        navigate()
+        tabs.forEach { tab ->
+            fenixBrowserUseCases.loadUrlOrSearch(
+                searchTermOrURL = tab.url,
+                newTab = true,
+                private = mode.isPrivate,
+            )
+        }
+        browsingModeManager.mode = mode
     }
 
     override fun handleSelect(tab: TabState) {
@@ -154,8 +228,7 @@ class DefaultRecentlyClosedController(
     override fun handleRestore(item: TabState) {
         lifecycleScope.launch {
             RecentlyClosedTabs.openTab.record(NoExtras())
-            val isPrivate = appStore.state.mode.isPrivate
-            if (!isPrivate) {
+            if (!browsingModeManager.mode.isPrivate) {
                 tabsUseCases.restore(item, recentlyClosedTabsStorage.engineStateStorage())
                 browserStore.dispatch(RecentlyClosedAction.RemoveClosedTabAction(item))
                 navController.openToBrowser()

@@ -9,6 +9,7 @@ import io.mockk.verify
 import mozilla.components.browser.state.state.recover.TabState
 import org.junit.Before
 import org.junit.Test
+import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 
 class RecentlyClosedFragmentInteractorTest {
 
@@ -64,9 +65,9 @@ class RecentlyClosedFragmentInteractorTest {
     @Test
     fun onOpenTabs() {
         val tabs = setOf(TabState(id = "tab-id", title = "Mozilla", url = "mozilla.org", lastAccess = 1L))
-        interactor.onOpenTabs(tabs)
+        interactor.onOpenTabs(tabs, BrowsingMode.Private)
 
-        verify { defaultRecentlyClosedController.handleOpen(tabs) }
+        verify { defaultRecentlyClosedController.handleOpen(tabs, BrowsingMode.Private) }
     }
 
     @Test

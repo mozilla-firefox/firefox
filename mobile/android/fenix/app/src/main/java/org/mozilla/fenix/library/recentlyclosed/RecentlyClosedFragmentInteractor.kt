@@ -5,6 +5,7 @@
 package org.mozilla.fenix.library.recentlyclosed
 
 import mozilla.components.browser.state.state.recover.TabState
+import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 
 /** Interactor for the recently closed screen Provides implementations for the RecentlyClosedInteractor */
 class RecentlyClosedFragmentInteractor(private val recentlyClosedController: RecentlyClosedController) :
@@ -42,8 +43,8 @@ class RecentlyClosedFragmentInteractor(private val recentlyClosedController: Rec
         recentlyClosedController.handleShare(tabs)
     }
 
-    override fun onOpenTabs(tabs: Set<TabState>) {
-        recentlyClosedController.handleOpen(tabs)
+    override fun onOpenTabs(tabs: Set<TabState>, mode: BrowsingMode) {
+        recentlyClosedController.handleOpen(tabs, mode)
     }
 
     override fun onDeleteTabs(tabs: Set<TabState>) {

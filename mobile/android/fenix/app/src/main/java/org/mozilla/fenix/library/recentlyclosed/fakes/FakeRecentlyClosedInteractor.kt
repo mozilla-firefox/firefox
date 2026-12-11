@@ -5,6 +5,7 @@
 package org.mozilla.fenix.library.recentlyclosed.fakes
 
 import mozilla.components.browser.state.state.recover.TabState
+import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.library.recentlyclosed.RecentlyClosedInteractor
 
 /** A [RecentlyClosedInteractor] for previews and tests that records every interaction it receives. */
@@ -23,7 +24,7 @@ internal class FakeRecentlyClosedInteractor : RecentlyClosedInteractor {
     val deselected = mutableListOf<TabState>()
     val deleted = mutableListOf<TabState>()
     val sharedTabs = mutableListOf<Set<TabState>>()
-    val openedTabs = mutableListOf<Set<TabState>>()
+    val openedTabs = mutableListOf<Pair<Set<TabState>, BrowsingMode>>()
     val deletedTabs = mutableListOf<Set<TabState>>()
 
     override fun onNavigateToHistory() {
@@ -58,8 +59,8 @@ internal class FakeRecentlyClosedInteractor : RecentlyClosedInteractor {
         sharedTabs.add(tabs)
     }
 
-    override fun onOpenTabs(tabs: Set<TabState>) {
-        openedTabs.add(tabs)
+    override fun onOpenTabs(tabs: Set<TabState>, mode: BrowsingMode) {
+        openedTabs.add(tabs to mode)
     }
 
     override fun onDeleteTabs(tabs: Set<TabState>) {

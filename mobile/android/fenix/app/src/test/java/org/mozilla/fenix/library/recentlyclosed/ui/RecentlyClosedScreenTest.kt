@@ -24,6 +24,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.fenix.R
+import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.library.recentlyclosed.RecentlyClosedFragmentState
 import org.mozilla.fenix.library.recentlyclosed.fakes.FakeRecentlyClosedInteractor
 
@@ -124,21 +125,21 @@ class RecentlyClosedScreenTest {
     }
 
     @Test
-    fun `GIVEN tabs are selected WHEN open in new tab is clicked in the menu THEN the selected tabs are opened`() {
+    fun `GIVEN tabs are selected WHEN open in new tab is clicked in the menu THEN the selected tabs are opened in normal mode`() {
         setContent(items = listOf(mozilla, mdn), selectedTabs = setOf(mdn))
 
         clickMenuItem(R.string.bookmark_menu_open_in_new_tab_button)
 
-        assertEquals(listOf(setOf(mdn)), interactor.openedTabs)
+        assertEquals(listOf(setOf(mdn) to BrowsingMode.Normal), interactor.openedTabs)
     }
 
     @Test
-    fun `GIVEN tabs are selected WHEN open in private tab is clicked in the menu THEN the selected tabs are opened`() {
+    fun `GIVEN tabs are selected WHEN open in private tab is clicked in the menu THEN the selected tabs are opened in private mode`() {
         setContent(items = listOf(mozilla, mdn), selectedTabs = setOf(mdn))
 
         clickMenuItem(R.string.bookmark_menu_open_in_private_tab_button)
 
-        assertEquals(listOf(setOf(mdn)), interactor.openedTabs)
+        assertEquals(listOf(setOf(mdn) to BrowsingMode.Private), interactor.openedTabs)
     }
 
     @Test
