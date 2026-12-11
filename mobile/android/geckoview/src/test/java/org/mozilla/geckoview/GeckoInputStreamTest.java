@@ -5,11 +5,13 @@ package org.mozilla.geckoview;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -106,5 +108,89 @@ public class GeckoInputStreamTest {
     assertThrows(IndexOutOfBoundsException.class, () -> stream.read(new byte[1], -1, 0));
     assertThrows(IndexOutOfBoundsException.class, () -> stream.read(new byte[1], 0, -1));
     assertThrows(IndexOutOfBoundsException.class, () -> stream.read(new byte[1], 0, 2));
+  }
+
+  private static final class BlockedRead extends Thread {
+    final TestStream stream = new TestStream();
+    int bytesRead;
+    Throwable thrown;
+    boolean interruptedAfterThrow;
+
+    static BlockedRead begin(final long timeoutMillis) throws InterruptedException {
+      final BlockedRead read = new BlockedRead();
+      read.setDaemon(true);
+      read.stream.setReadTimeoutMillis(timeoutMillis);
+      read.start();
+      while (read.getState() != State.TIMED_WAITING && read.getState() != State.WAITING) {
+        assertTrue("The read ended before blocking", read.isAlive());
+        sleep(1);
+      }
+      return read;
+    }
+
+    @Override
+    public void run() {
+      try {
+        bytesRead = stream.read(new byte[1]);
+      } catch (final Throwable e) {
+        thrown = e;
+        interruptedAfterThrow = isInterrupted();
+      }
+    }
+
+    void awaitEnd() throws InterruptedException {
+      join(5_000);
+      assertFalse("The blocked read should have ended", isAlive());
+    }
+  }
+
+  @Test
+  public void interruptEndsBlockedRead() throws InterruptedException {
+    final BlockedRead read = BlockedRead.begin(30_000);
+    read.interrupt();
+    read.awaitEnd();
+
+    assertTrue(read.thrown instanceof InterruptedIOException);
+    assertTrue("The interrupt flag should be restored", read.interruptedAfterThrow);
+  }
+
+  @Test
+  public void closeEndsBlockedRead() throws IOException, InterruptedException {
+    final BlockedRead read = BlockedRead.begin(30_000);
+    read.stream.close();
+    read.awaitEnd();
+
+    assertEquals("Stream is closed", read.thrown.getMessage());
+  }
+
+  @Test
+  public void wakeupWithoutDataKeepsReadDeadline() throws InterruptedException {
+    final long start = System.nanoTime();
+    final BlockedRead read = BlockedRead.begin(1_000);
+    Thread.sleep(800);
+    final long wakeup = System.nanoTime();
+    read.stream.writeError();
+    read.awaitEnd();
+
+    assertEquals("Timed out", read.thrown.getMessage());
+    final long end = System.nanoTime();
+    assertTrue("The wakeup should not end the read early", (end - start) / 1_000_000 >= 1_000);
+    assertTrue(
+        "The deadline should count from the start of the read", (end - wakeup) / 1_000_000 < 900);
+  }
+
+  @Test
+  public void wakeupWithoutDataKeepsUntimedReadWaiting() throws IOException, InterruptedException {
+    final BlockedRead read = BlockedRead.begin(0);
+    // Let at least 1 ms pass, so a read that wrongly times its wait would fail.
+    Thread.sleep(5);
+    read.stream.writeError();
+    Thread.sleep(50);
+    assertTrue("The untimed read should still be waiting", read.isAlive());
+
+    read.stream.appendBuffer(new byte[1]);
+    read.awaitEnd();
+    assertNull(read.thrown);
+    assertEquals(1, read.bytesRead);
   }
 }
