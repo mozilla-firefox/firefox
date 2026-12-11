@@ -1,3 +1,6 @@
+// Nursery allocation is disabled while pre-barriers are being verified.
+unsetgczeal("VerifierPre");
+
 // Nursery dependent ND2 -> tenured dependent TD3 -> nursery base NB4 that is
 // deduplicated. The difficulty is that ND2 needs to update its chars pointer
 // because of the root base NB4 being deduplicated, but if TD3's whole cell

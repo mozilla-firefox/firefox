@@ -328,6 +328,9 @@ if (wasmSimdEnabled()) {
   assertEq(run(1, 2, 4), 7);
 }
 
+// Pre-barrier verification interferes with the following tests.
+unsetgczeal("VerifierPre");
+
 // Bind an externref tag result into a suspended continuation and drop every
 // other reference to it. It must survive a GC, so the suspender's stack map
 // has to cover the bound slot.

@@ -2586,33 +2586,6 @@ assertErrorMessage(() => wasmEvalText(`(module
   }
 }
 
-// Test whether array data pointers are correctly tracked in stack maps.
-{
-  const { newArray, test } = wasmEvalText(`(module
-    (type $a (array i32))
-    (import "" "gc" (func $gc))
-    (func (export "newArray") (result (ref $a))
-      (array.new $a (i32.const 123) (i32.const 4))
-    )
-    (func (export "test") (param $arr (ref $a)) (result i32)
-      (local i32)
-      (local i32)
-
-      (array.get $a (local.get $arr) (i32.const 1))
-      local.set 1
-      call $gc
-      (array.get $a (local.get $arr) (i32.const 2))
-      local.set 2
-
-      (i32.add (local.get 1) (local.get 2))
-    )
-  )`, {"": {gc}}).exports;
-  const arr = newArray();
-  assertEq(isNurseryAllocated(arr), true);
-  const res = test(arr);
-  assertEq(res, 246);
-}
-
 // Test that zero-length arrays allocate correctly
 {
   const { testNew, testNewDefault, testNewFixed } = wasmEvalText(`(module
@@ -2640,4 +2613,35 @@ assertErrorMessage(() => wasmEvalText(`(module
   testNew();
   testNewDefault();
   testNewFixed();
+}
+
+// Nursery allocation is disabled while pre-barriers are being verified, which
+// would otherwise cause the following test to fail.
+unsetgczeal("VerifierPre");
+
+// Test whether array data pointers are correctly tracked in stack maps.
+{
+  const { newArray, test } = wasmEvalText(`(module
+    (type $a (array i32))
+    (import "" "gc" (func $gc))
+    (func (export "newArray") (result (ref $a))
+      (array.new $a (i32.const 123) (i32.const 4))
+    )
+    (func (export "test") (param $arr (ref $a)) (result i32)
+      (local i32)
+      (local i32)
+
+      (array.get $a (local.get $arr) (i32.const 1))
+      local.set 1
+      call $gc
+      (array.get $a (local.get $arr) (i32.const 2))
+      local.set 2
+
+      (i32.add (local.get 1) (local.get 2))
+    )
+  )`, {"": {gc}}).exports;
+  const arr = newArray();
+  assertEq(isNurseryAllocated(arr), true);
+  const res = test(arr);
+  assertEq(res, 246);
 }
