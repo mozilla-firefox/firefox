@@ -1384,6 +1384,7 @@ export class TopSitesFeed {
        */
       const appLocale =
         // @ts-expect-error
+        // eslint-disable-next-line mozilla/valid-services-property
         Services.locale.appLocale ?? Services.locale.appLocaleAsBCP47;
       if (topsite.exclude_locales?.includes(appLocale)) {
         return false;

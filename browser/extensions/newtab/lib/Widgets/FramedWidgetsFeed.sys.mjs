@@ -130,6 +130,7 @@ export class FramedWidgetsFeed {
        * Bug 2098563 renamed Services.locale.appLocaleAsBCP47 as .appLocale
        */
       // @ts-expect-error
+      // eslint-disable-next-line mozilla/valid-services-property
       locale: Services.locale.appLocale ?? Services.locale.appLocaleAsBCP47,
       timeoutMs: this.merinoTimeoutMs,
     });

@@ -687,6 +687,7 @@ export class TelemetryFeed {
      */
     const appLocale =
       // @ts-expect-error
+      // eslint-disable-next-line mozilla/valid-services-property
       Services.locale.appLocale ?? Services.locale.appLocaleAsBCP47;
     Glean.newtab.locale.set(appLocale);
   }

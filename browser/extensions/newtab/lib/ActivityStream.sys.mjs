@@ -3218,6 +3218,7 @@ export class ActivityStream {
      * Bug 2098563 renamed Services.locale.appLocaleAsBCP47 as .appLocale
      */
     // @ts-expect-error
+    // eslint-disable-next-line mozilla/valid-services-property
     this.locale = Services.locale.appLocale ?? Services.locale.appLocaleAsBCP47;
 
     // Update the pref config of those with dynamic values

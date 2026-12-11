@@ -198,6 +198,7 @@ export class PictureOfTheDayFeed {
        */
       acceptLanguage:
         // @ts-expect-error
+        // eslint-disable-next-line mozilla/valid-services-property
         Services.locale.appLocale ?? Services.locale.appLocaleAsBCP47,
       timeoutMs: this.merinoTimeoutMs,
     });
