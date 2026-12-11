@@ -2214,6 +2214,53 @@ export var BrowserTestUtils = {
   },
 
   /**
+   * Sets the ui.prefersReducedMotion pref until the end of the test, and waits
+   * until the window's prefers-reduced-motion media query follows it. Media
+   * query change listeners run in the order their queries were created, so
+   * the browser window's cached reduced motion setting is up to date by the
+   * time this resolves. The cleanup restores the pref and waits the same way.
+   *
+   * @param {Function} registerCleanupFunction
+   *   The test's registerCleanupFunction.
+   * @param {Window} win
+   * @param {boolean} reduce
+   *   Whether motion should be reduced.
+   * @returns {Promise<void>}
+   */
+  async setReducedMotion(registerCleanupFunction, win, reduce) {
+    const PREF = "ui.prefersReducedMotion";
+    let query = win.matchMedia("(prefers-reduced-motion: reduce)");
+    let waitForQuery = async matches => {
+      if (query.matches == matches) {
+        return;
+      }
+      await new Promise(resolve => {
+        let listener = () => {
+          if (query.matches == matches) {
+            query.removeEventListener("change", listener);
+            resolve();
+          }
+        };
+        query.addEventListener("change", listener);
+      });
+    };
+    let initiallyMatches = query.matches;
+    let previousValue = Services.prefs.prefHasUserValue(PREF)
+      ? Services.prefs.getIntPref(PREF)
+      : null;
+    registerCleanupFunction(async () => {
+      if (previousValue === null) {
+        Services.prefs.clearUserPref(PREF);
+      } else {
+        Services.prefs.setIntPref(PREF, previousValue);
+      }
+      await waitForQuery(initiallyMatches);
+    });
+    Services.prefs.setIntPref(PREF, reduce ? 1 : 0);
+    await waitForQuery(reduce);
+  },
+
+  /**
    * Waits until every tab in the window has finished opening.
    *
    * @param {Window} win

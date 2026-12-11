@@ -576,6 +576,8 @@ tags = "vertical-tabs"
 ["browser_tab_move_to_new_window_reload.js"]
 tags = "vertical-tabs"
 
+["browser_tab_moved_while_opening.js"]
+
 ["browser_tab_note_preview.js"]
 skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && opt && a11y_checks", # Bug 2020468
