@@ -1461,23 +1461,6 @@ skip-if = [
   "os == 'android'", # The captive detector is not built on Android
 ]
 
-["test_lna_h2_0rtt.js"]
-skip-if = [
-  "os == 'win' && msix", # Bug 1808049
-]
-
-["test_lna_h2_parallel.js"]
-
-["test_lna_h3_denied_fresh_session.js"]
-skip-if = [
-  "os == 'android'", # The http3server runs on the host, at a different address
-]
-
-["test_lna_h3_parallel.js"]
-skip-if = [
-  "os == 'android'", # The http3server runs on the host, at a different address
-]
-
 ["test_loadgroup_cancel.js"]
 
 ["test_loadgroup_glean.js"]
