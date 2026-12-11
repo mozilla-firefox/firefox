@@ -1015,6 +1015,7 @@ class Shims {
       let cookie = await browser.cookies.get({
         url: "https://www.facebook.com",
         name: "c_user",
+        storeId: tab.cookieStoreId,
       });
 
       // If the cookie is found, the user is logged in to Facebook.

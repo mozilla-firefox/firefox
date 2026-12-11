@@ -161,6 +161,28 @@ const WebCompatExtension = new (class WebCompatExtension {
     }, _shims);
   }
 
+  async sendShimMessage(nativeTab, _shimId, _message) {
+    const _tabId = this.extension.tabManager.getWrapper(nativeTab).id;
+    return this.#run(
+      async function (tabId, shimId, message) {
+        const background = content.wrappedJSObject;
+        const tab = await background.browser.tabs.get(tabId);
+        const sender = Cu.cloneInto(
+          { id: background.browser.runtime.id, frameId: 0 },
+          content
+        );
+        Cu.waiveXrays(sender).tab = tab;
+        return background.shims._onMessageFromShim(
+          Cu.cloneInto({ shimId, message }, content),
+          sender
+        );
+      },
+      _tabId,
+      _shimId,
+      _message
+    );
+  }
+
   async shimsReady() {
     return this.#run(async function () {
       await content.wrappedJSObject.shims.ready();
@@ -601,6 +623,13 @@ async function generateTestShims() {
           types: ["xmlhttprequest"],
         },
       ],
+    },
+    {
+      id: "MochitestFacebookLoginShim",
+      platform: "all",
+      name: "Test shim for the Facebook login status check",
+      bug: "2091134",
+      needsShimHelpers: ["checkFacebookLoginStatus"],
     },
     {
       id: "EmbedTestShim",

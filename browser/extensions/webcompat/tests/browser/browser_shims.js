@@ -76,3 +76,76 @@ add_task(async function test_shim() {
 
   Services.prefs.clearUserPref(TRACKING_PREF);
 });
+
+add_task(async function test_facebook_login_status_uses_tab_cookie_store() {
+  const TEST_URL = "https://example.com/";
+  const CONTAINER_USER_CONTEXT_ID = 1;
+
+  const addFacebookLoginCookie = originAttributes =>
+    Services.cookies.add(
+      ".facebook.com",
+      "/",
+      "c_user",
+      "1",
+      true /* secure */,
+      false /* httpOnly */,
+      false /* session */,
+      Date.now() + 24 * 60 * 60 * 1000,
+      originAttributes,
+      Ci.nsICookie.SAMESITE_NONE,
+      Ci.nsICookie.SCHEME_HTTPS
+    );
+  const isLoggedIn = tab =>
+    WebCompatExtension.sendShimMessage(
+      tab,
+      "MochitestFacebookLoginShim",
+      "checkFacebookLoginStatus"
+    );
+
+  await WebCompatExtension.shimsReady();
+  addFacebookLoginCookie({});
+
+  const normalTab = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    TEST_URL
+  );
+  const containerTab = BrowserTestUtils.addTab(gBrowser, TEST_URL, {
+    userContextId: CONTAINER_USER_CONTEXT_ID,
+  });
+  await BrowserTestUtils.browserLoaded(containerTab.linkedBrowser);
+  const privateWin = await BrowserTestUtils.openNewBrowserWindow({
+    private: true,
+  });
+  const privateTab = await BrowserTestUtils.openNewForegroundTab(
+    privateWin.gBrowser,
+    TEST_URL
+  );
+
+  is(
+    await isLoggedIn(normalTab),
+    true,
+    "Normal tab sees the default store login cookie"
+  );
+  is(
+    await isLoggedIn(privateTab),
+    false,
+    "Private tab does not see the default store login cookie"
+  );
+  is(
+    await isLoggedIn(containerTab),
+    false,
+    "Container tab does not see the default store login cookie"
+  );
+
+  addFacebookLoginCookie({ userContextId: CONTAINER_USER_CONTEXT_ID });
+  is(
+    await isLoggedIn(containerTab),
+    true,
+    "Container tab sees its own login cookie"
+  );
+
+  await BrowserTestUtils.closeWindow(privateWin);
+  BrowserTestUtils.removeTab(containerTab);
+  BrowserTestUtils.removeTab(normalTab);
+  Services.cookies.removeAll();
+});
