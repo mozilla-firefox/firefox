@@ -152,6 +152,14 @@ bool BaseCompiler::createStackMap(const char* who, CodeOffset assemblerOffset) {
                                            HasDebugFrameWithLiveRefs::No, stk_);
 }
 
+bool BaseCompiler::resetStackHeight(StackHeight destStackHeight,
+                                    ResultType type) {
+  if (MOZ_UNLIKELY(!fr.resetStackHeight(destStackHeight, type))) {
+    return decoder_.fail(decoder_.beginOffset(), "stack frame is too large");
+  }
+  return true;
+}
+
 bool BaseCompiler::createStackMap(
     const char* who, HasDebugFrameWithLiveRefs debugFrameWithLiveRefs) {
   const ExitStubMapVector noExtras;
