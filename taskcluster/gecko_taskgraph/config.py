@@ -39,6 +39,7 @@ class ReleaseFlavor(Schema, kw_only=True):
     product: str
     target_tasks_method: str
     rebuild_kinds: Optional[list[str]] = None
+    required_rebuild_kinds: Optional[list[str]] = None
     version_bump: Optional[bool] = None
     partial_updates: Optional[bool] = None
 

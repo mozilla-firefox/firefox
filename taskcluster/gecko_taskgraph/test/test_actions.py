@@ -1541,6 +1541,7 @@ def run_partner_release_promotion(
     flavor,
     previous_graph_ids,
     previous_parameters,
+    input_overrides=None,
 ):
     taskgraph_decision = mocker.patch(
         "gecko_taskgraph.actions.release_promotion.taskgraph_decision"
@@ -1580,7 +1581,8 @@ def run_partner_release_promotion(
             "release_enable_partner_repack": True,
             "release_enable_partner_attribution": False,
             "release_enable_emefree": False,
-        },
+        }
+        | (input_overrides or {}),
     )
 
     taskgraph_decision.assert_called_once()
@@ -1625,9 +1627,21 @@ def test_release_promotion_looks_up_partner_config_without_a_previous_one(
     assert decision_parameters["release_partner_config"] == PARTNER_CONFIG
 
 
-def test_release_promotion_partner_repack_flavor_refreshes_partner_config(
-    mocker, monkeypatch, responses, run_action, parameters
+@pytest.mark.parametrize(
+    "flavor,upload_kind",
+    [
+        ("promote_firefox_partner_repack", "release-partner-repack-beetmover"),
+        (
+            "promote_firefox_partner_attribution",
+            "release-partner-attribution-beetmover",
+        ),
+    ],
+)
+def test_release_promotion_partner_flavors_refresh_config_and_rebuild(
+    mocker, monkeypatch, responses, run_action, flavor, upload_kind
 ):
+    from gecko_taskgraph.actions import release_promotion as promotion
+
     # No mock for the promote graph's parameters.yml: this flavor must not read
     # it, and `responses` refuses any request it does not recognise.
     get_partner_config, _ = run_partner_release_promotion(
@@ -1635,12 +1649,15 @@ def test_release_promotion_partner_repack_flavor_refreshes_partner_config(
         monkeypatch,
         responses,
         run_action,
-        flavor="promote_firefox_partner_repack",
+        flavor=flavor,
         previous_graph_ids=["decision-task-id", "promote-task-id"],
         previous_parameters={"decision-task-id": {}},
+        input_overrides={"rebuild_kinds": []},
     )
 
     get_partner_config.assert_called_once()
+    rebuild_kinds = promotion.find_existing_tasks_from_previous_kinds.call_args.args[2]
+    assert upload_kind in rebuild_kinds
 
 
 def test_backfill_standard(mocker, run_action):

@@ -137,7 +137,8 @@ def get_flavors(graph_config, param):
             "rebuild_kinds": {
                 "type": "array",
                 "description": (
-                    "Optional: an array of kinds to ignore from the previous graph(s)."
+                    "Kinds to rebuild. The action always adds the selected flavor's "
+                    "required rebuild kinds."
                 ),
                 "default": graph_config["release-promotion"].get("rebuild-kinds", []),
                 "items": {
@@ -293,6 +294,8 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
     rebuild_kinds = input.get(
         "rebuild_kinds", promotion_config.get("rebuild-kinds", [])
     )
+    required_rebuild_kinds = promotion_config.get("required-rebuild-kinds") or []
+    rebuild_kinds = list(dict.fromkeys(rebuild_kinds + required_rebuild_kinds))
     do_not_optimize = input.get(
         "do_not_optimize", promotion_config.get("do-not-optimize", [])
     )

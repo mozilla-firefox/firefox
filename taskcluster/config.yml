@@ -506,7 +506,7 @@ release-promotion:
             partial-updates: true
         promote_firefox_partner_repack:
             product: firefox
-            rebuild-kinds:
+            required-rebuild-kinds:
                 - release-partner-repack
                 - release-partner-repack-chunking-dummy
                 - release-partner-repack-mac-signing
@@ -517,7 +517,7 @@ release-promotion:
             target-tasks-method: promote_desktop
         promote_firefox_partner_attribution:
             product: firefox
-            rebuild-kinds:
+            required-rebuild-kinds:
                 - release-partner-attribution
                 - release-partner-attribution-beetmover
             target-tasks-method: promote_desktop
