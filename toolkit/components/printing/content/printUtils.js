@@ -521,6 +521,11 @@ var PrintUtils = {
           printSettings.printerName,
           printSettings
         );
+      } else {
+        // Set settings-values for the Save to PDF pseudo-printer.
+        printSettings.outputFormat = Ci.nsIPrintSettings.kOutputFormatPDF;
+        printSettings.outputDestination =
+          Ci.nsIPrintSettings.kOutputDestinationFile;
       }
 
       if (!aDefaultsOnly) {
