@@ -27,7 +27,6 @@ const AUTOSTART_FEATURE_ENABLED_PREF =
   "browser.ipProtection.features.autoStart";
 const BANDWIDTH_FEATURE_ENABLED_PREF = "browser.ipProtection.bandwidth.enabled";
 const AUTOSTART_PREF = "browser.ipProtection.autoStartEnabled";
-const AUTOSTART_PRIVATE_PREF = "browser.ipProtection.autoStartPrivateEnabled";
 const ONBOARDING_MESSAGE_MASK_PREF =
   "browser.ipProtection.onboardingMessageMask";
 const ENTITLEMENT_CACHE_PREF = "browser.ipProtection.entitlementCache";
@@ -58,7 +57,6 @@ async function setupVpnPrefs({
   autostartFeatureEnabled = false,
   bandwidth = false,
   autostart = false,
-  autostartprivate = false,
   entitlementCache = "",
   usageCache = "",
   upgradeNotAvailable = false,
@@ -70,7 +68,6 @@ async function setupVpnPrefs({
     [AUTOSTART_FEATURE_ENABLED_PREF, autostartFeatureEnabled],
     [BANDWIDTH_FEATURE_ENABLED_PREF, bandwidth],
     [AUTOSTART_PREF, autostart],
-    [AUTOSTART_PRIVATE_PREF, autostartprivate],
     [ENTITLEMENT_CACHE_PREF, entitlementCache],
     [USAGE_CACHE_PREF, usageCache],
     [UPGRADE_NOT_AVAILABLE_PREF, upgradeNotAvailable],

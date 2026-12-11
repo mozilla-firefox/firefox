@@ -41,10 +41,6 @@ know what you are doing.
 
 : Enables the auto-start helper so the proxy connects during browser startup.
 
-`browser.ipProtection.autoStartPrivateEnabled` (boolean, default: `false`)
-
-: Enables auto-start specifically for private browsing windows.
-
 `browser.ipProtection.autoRestoreEnabled` (boolean, default: `false`)
 
 : Enables auto-restore of the VPN connection when a browser session is restored.

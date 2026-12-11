@@ -42,7 +42,6 @@ const AUTOSTART_FEATURE_ENABLED_PREF =
   "browser.ipProtection.features.autoStart";
 const BANDWIDTH_FEATURE_ENABLED_PREF = "browser.ipProtection.bandwidth.enabled";
 const AUTOSTART_PREF = "browser.ipProtection.autoStartEnabled";
-const AUTOSTART_PRIVATE_PREF = "browser.ipProtection.autoStartPrivateEnabled";
 const ONBOARDING_MESSAGE_MASK_PREF =
   "browser.ipProtection.onboardingMessageMask";
 const ENTITLEMENT_CACHE_PREF = "browser.ipProtection.entitlementCache";
@@ -74,7 +73,6 @@ async function setupVpnPrefs({
   autostartFeatureEnabled = false,
   bandwidth = false,
   autostart = false,
-  autostartprivate = false,
   entitlementCache = "",
   usageCache = "",
   upgradeNotAvailable = false,
@@ -86,7 +84,6 @@ async function setupVpnPrefs({
     [AUTOSTART_FEATURE_ENABLED_PREF, autostartFeatureEnabled],
     [BANDWIDTH_FEATURE_ENABLED_PREF, bandwidth],
     [AUTOSTART_PREF, autostart],
-    [AUTOSTART_PRIVATE_PREF, autostartprivate],
     [ENTITLEMENT_CACHE_PREF, entitlementCache],
     [USAGE_CACHE_PREF, usageCache],
     [UPGRADE_NOT_AVAILABLE_PREF, upgradeNotAvailable],
@@ -502,45 +499,85 @@ add_task(async function test_exclusions_count() {
   );
 });
 
-// Test that autostart checkboxes exist and map to the correct preferences
-add_task(async function test_autostart_checkboxes() {
+async function getBrowserRulesGroup(browser) {
+  let doc = browser.contentDocument;
+  let group = await BrowserTestUtils.waitForMutationCondition(
+    doc,
+    { childList: true, subtree: true },
+    () => doc.querySelector(`setting-group[groupid="vpnBrowserRules"]`)
+  );
+  await group.updateComplete;
+  return group;
+}
+
+// Test that the auto-on toggle in the browser rules section of the site rules
+// sub-pane reflects and updates the autostart preference
+add_task(async function test_autostart_toggle() {
   await setupVpnPrefs({
     feature: true,
     autostartFeatureEnabled: true,
     autostart: true,
-    autostartprivate: true,
     entitlementCache: '{"some":"data"}',
   });
 
   await BrowserTestUtils.withNewTab(
-    { gBrowser, url: "about:preferences#privacy" },
+    { gBrowser, url: "about:preferences#vpnSiteRules" },
     async function (browser) {
-      let settingGroup = testSettingsGroupVisible(browser);
-      let autoStartSettings = settingGroup?.querySelector(
+      let browserRules = await getBrowserRulesGroup(browser);
+      is_element_visible(browserRules, "Browser rules section is shown");
+
+      let autoStartToggle = browserRules.querySelector(
         "#ipProtectionAutoStart"
       );
-      is_element_visible(
-        autoStartSettings,
-        "autoStart settings group is shown"
+      await autoStartToggle.updateComplete;
+      is_element_visible(autoStartToggle, "Auto-on toggle is shown");
+      Assert.equal(
+        autoStartToggle.localName,
+        "moz-toggle",
+        "Auto-on setting is a toggle"
       );
+      Assert.ok(autoStartToggle.pressed, "Auto-on toggle should be pressed");
 
-      let autoStartCheckbox = autoStartSettings?.querySelector(
-        "#ipProtectionAutoStartCheckbox"
-      );
-      let autoStartPrivateCheckbox = autoStartSettings?.querySelector(
-        "#ipProtectionAutoStartPrivateCheckbox"
-      );
-
+      let prefChanged = TestUtils.waitForPrefChange(AUTOSTART_PREF);
+      autoStartToggle.click();
+      await prefChanged;
       Assert.ok(
-        autoStartCheckbox.checked,
-        "Autostart checkbox should be checked"
-      );
-      Assert.ok(
-        autoStartPrivateCheckbox.checked,
-        "Autostart in private browsing checkbox should be checked"
+        !Services.prefs.getBoolPref(AUTOSTART_PREF),
+        "Clicking the toggle disables autostart"
       );
     }
   );
+
+  await SpecialPowers.popPrefEnv();
+});
+
+// Test that the browser rules section is hidden when the autostart feature is
+// disabled or the user has not opted in
+add_task(async function test_autostart_toggle_hidden() {
+  for (let { autostartFeatureEnabled, entitlementCache } of [
+    { autostartFeatureEnabled: false, entitlementCache: '{"some":"data"}' },
+    { autostartFeatureEnabled: true, entitlementCache: "" },
+  ]) {
+    await setupVpnPrefs({
+      feature: true,
+      siteInclusions: true,
+      autostartFeatureEnabled,
+      entitlementCache,
+    });
+
+    await BrowserTestUtils.withNewTab(
+      { gBrowser, url: "about:preferences#vpnSiteRules" },
+      async function (browser) {
+        let browserRules = await getBrowserRulesGroup(browser);
+        is_element_hidden(
+          browserRules,
+          `Browser rules section is hidden (feature: ${autostartFeatureEnabled}, entitlement: ${!!entitlementCache})`
+        );
+      }
+    );
+
+    await SpecialPowers.popPrefEnv();
+  }
 });
 
 // Test that the "not opted in" section is shown when entitlementCache is empty
@@ -835,13 +872,6 @@ add_task(async function test_vpn_sections_hidden_when_not_opted_in() {
         "Site exceptions group is hidden when entitlementCache is empty"
       );
 
-      let autoStartSettings = settingGroup?.querySelector(
-        "#ipProtectionAutoStart"
-      );
-      is_element_hidden(
-        autoStartSettings,
-        "Autostart settings group is hidden when entitlementCache is empty"
-      );
       let bandwidthSettings = settingGroup?.querySelector(
         "#ipProtectionBandwidth"
       );
@@ -873,14 +903,6 @@ add_task(async function test_vpn_sections_shown_when_opted_in() {
       is_element_visible(
         siteExceptionsGroup,
         "Site exceptions group is shown when entitlementCache has a value"
-      );
-
-      let autoStartSettings = settingGroup?.querySelector(
-        "#ipProtectionAutoStart"
-      );
-      is_element_visible(
-        autoStartSettings,
-        "Autostart settings group is shown when entitlementCache has a value"
       );
 
       let bandwidthSettings = settingGroup?.querySelector(

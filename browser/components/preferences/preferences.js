@@ -517,7 +517,7 @@ const CONFIG_PANES = Object.freeze({
   vpnSiteRules: {
     parent: "privacy",
     l10nId: "ip-protection-site-rules-header-1",
-    groupIds: ["vpnSiteRules"],
+    groupIds: ["vpnSiteRules", "vpnBrowserRules"],
   },
   containers: {
     parent: srdSectionEnabled("tabsBrowsing") ? "tabsBrowsing" : "general",

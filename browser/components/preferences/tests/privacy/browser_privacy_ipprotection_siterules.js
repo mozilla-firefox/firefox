@@ -125,6 +125,31 @@ async function awaitRows(list, expectedOrigins) {
   return [...list.querySelectorAll(".vpn-site-rule")];
 }
 
+// Test the site rules button uses the auto-on string when the autostart
+// feature is enabled.
+add_task(async function test_site_rules_button_auto_on_string() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.ipProtection.features.autoStart", true]],
+  });
+
+  await BrowserTestUtils.withNewTab(
+    { gBrowser, url: "about:preferences#privacy" },
+    async function (browser) {
+      let siteRulesButton = browser.contentDocument.querySelector(
+        `setting-group[groupid="ipprotection"] #ipProtectionSiteRules`
+      );
+      is_element_visible(siteRulesButton, "Site rules button is shown");
+      is(
+        siteRulesButton.getAttribute("data-l10n-id"),
+        "ip-protection-site-rules-button-2",
+        "Site rules button uses the auto-on string"
+      );
+    }
+  );
+
+  await SpecialPowers.popPrefEnv();
+});
+
 // Test the site rules section replaces the site exceptions section when the
 // site inclusions feature is on, and that its button opens the vpnSiteRules
 // sub-pane.

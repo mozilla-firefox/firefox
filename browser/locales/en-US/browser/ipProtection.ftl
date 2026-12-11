@@ -332,13 +332,6 @@ ip-protection-site-rules-delete-button =
   .title = Delete
   .aria-label = Delete the rule for { $website }
 
-ip-protection-autostart =
-  .label = Turn on VPN automatically
-ip-protection-autostart-checkbox =
-  .label = When I open { -brand-short-name }
-ip-protection-autostart-private-checkbox =
-  .label = In private windows
-
 ## IP Protection dialogs
 
 ip-protection-exceptions-dialog-window =
