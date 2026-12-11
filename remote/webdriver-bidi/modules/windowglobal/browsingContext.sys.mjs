@@ -449,6 +449,7 @@ class BrowsingContextModule extends WindowGlobalBiDiModule {
           if (!params.initial && !this.#contextCreatedHandled) {
             this.emitEvent("browsingContext.contextCreated", {
               context: this.messageHandler.context,
+              hasPlannedNavigation: false,
             });
 
             // This is an internal event used by the script module

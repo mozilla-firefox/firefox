@@ -2504,7 +2504,11 @@ class BrowsingContextModule extends RootBiDiModule {
         this.#emitContextEventForBrowsingContext(
           browsingContext.id,
           "browsingContext.contextCreated",
-          browsingContextInfo
+          {
+            ...browsingContextInfo,
+            hasPlannedNavigation:
+              browsingContext.hasPlannedNavigationForWebDriver,
+          }
         );
 
         // This internal event is used by the script module to ensure that a
