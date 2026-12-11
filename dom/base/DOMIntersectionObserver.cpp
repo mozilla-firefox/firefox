@@ -55,7 +55,7 @@ class IntersectionRegistration final : public nsISupports {
   IntersectionRegistration(Element& aTarget,
                            DOMIntersectionObserver& aObserver);
 
-  NS_DECL_CYCLE_COLLECTING_ISUPPORTS
+  NS_DECL_CYCLE_COLLECTING_ISUPPORTS_FINAL
   NS_DECL_CYCLE_COLLECTION_CLASS(IntersectionRegistration)
 
   // Removes the registration from both the observer and the target.
