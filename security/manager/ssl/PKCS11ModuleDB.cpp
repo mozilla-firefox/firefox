@@ -119,8 +119,8 @@ nsresult DispatchToNSSTaskQueue(already_AddRefed<nsIRunnable> aRunnable) {
 static nsresult NormalizeModuleNameIn(const nsAString& moduleNameIn,
                                       nsCString& moduleNameOut) {
   nsAutoString localizedRootModuleName;
-  nsresult rv =
-      GetPIPNSSBundleString("RootCertModuleName", localizedRootModuleName);
+  nsresult rv = GetPIPNSSString("pipnss-root-cert-module-name"_ns,
+                                localizedRootModuleName);
   if (NS_FAILED(rv)) {
     return rv;
   }

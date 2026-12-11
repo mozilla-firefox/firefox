@@ -55,15 +55,16 @@ nsresult PKCS11Token::refreshTokenInfo() {
   if (mIsInternalCryptoToken) {
     nsresult rv;
     if (PK11_IsFIPS()) {
-      rv = GetPIPNSSBundleString("Fips140TokenDescription", mTokenName);
+      rv = GetPIPNSSString("pipnss-fips140-token-description"_ns, mTokenName);
     } else {
-      rv = GetPIPNSSBundleString("TokenDescription", mTokenName);
+      rv = GetPIPNSSString("pipnss-token-description"_ns, mTokenName);
     }
     if (NS_FAILED(rv)) {
       return rv;
     }
   } else if (mIsInternalKeyToken) {
-    nsresult rv = GetPIPNSSBundleString("PrivateTokenDescription", mTokenName);
+    nsresult rv =
+        GetPIPNSSString("pipnss-private-token-description"_ns, mTokenName);
     if (NS_FAILED(rv)) {
       return rv;
     }
@@ -79,7 +80,7 @@ nsresult PKCS11Token::refreshTokenInfo() {
 
   // Set the Manufacturer field
   if (mIsInternalCryptoToken || mIsInternalKeyToken) {
-    rv = GetPIPNSSBundleString("ManufacturerID", mTokenManufacturerID);
+    rv = GetPIPNSSString("pipnss-manufacturer-id"_ns, mTokenManufacturerID);
     if (NS_FAILED(rv)) {
       return rv;
     }

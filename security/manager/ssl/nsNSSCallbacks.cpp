@@ -698,12 +698,12 @@ MOZ_CAN_RUN_SCRIPT_BOUNDARY NS_IMETHODIMP PK11PasswordPromptRunnable::Run() {
 
   nsAutoString promptString;
   if (PK11_IsInternal(mSlot)) {
-    rv = GetPIPNSSBundleString("CertPasswordPromptDefault", promptString);
+    rv = GetPIPNSSString("pipnss-primary-password-prompt"_ns, promptString);
   } else {
-    AutoTArray<nsString, 1> formatStrings = {
-        NS_ConvertUTF8toUTF16(PK11_GetTokenName(mSlot))};
-    rv = PIPBundleFormatStringFromName("CertSecurityDeviceAuthenticationPrompt",
-                                       formatStrings, promptString);
+    rv = GetPIPNSSString(
+        "pipnss-security-device-authentication-prompt"_ns,
+        {{"tokenName"_ns, nsDependentCString(PK11_GetTokenName(mSlot))}},
+        promptString);
   }
   if (NS_FAILED(rv)) {
     return rv;

@@ -199,6 +199,8 @@ CO01:
         # toolkit/neterror/certError.ftl
         - cert-error-mitm-mozilla
         - cert-error-mitm-connection
+        # security/pipnss/pipnss.ftl (PKCS#11 manufacturer ID)
+        - pipnss-manufacturer-id
         # browser/search.ftl
         - add-engine-name-placeholder
         # browser/appmenu.ftl

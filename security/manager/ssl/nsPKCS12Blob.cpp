@@ -267,12 +267,12 @@ SECItem* nsPKCS12Blob::nicknameCollision(SECItem* oldNick, PRBool* cancel,
   *cancel = false;
   int count = 1;
   nsCString nickname;
-  nsAutoString nickFromProp;
-  nsresult rv = GetPIPNSSBundleString("P12DefaultNickname", nickFromProp);
+  nsAutoCString defaultNickname;
+  nsresult rv =
+      GetPIPNSSString("pipnss-p12-default-nickname"_ns, defaultNickname);
   if (NS_FAILED(rv)) {
     return nullptr;
   }
-  NS_ConvertUTF16toUTF8 nickFromPropC(nickFromProp);
   // The user is trying to import a PKCS#12 file that doesn't have the
   // attribute we use to set the nickname.  So in order to reduce the
   // number of interactions we require with the user, we'll build a nickname
@@ -289,15 +289,11 @@ SECItem* nsPKCS12Blob::nicknameCollision(SECItem* oldNick, PRBool* cancel,
     // in the database that has the same subject name as the cert we're
     // trying to import.  So we need to come up with a "nickname" to
     // satisfy the NSS requirement or fail in trying to import.
-    // Basically we use a default nickname from a properties file and
-    // see if a certificate exists with that nickname.  If there isn't, then
-    // create update the count by one and append the string '#1' Or
-    // whatever the count currently is, and look for a cert with
-    // that nickname.  Keep updating the count until we find a nickname
-    // without a corresponding cert.
+    // Start with the localized default nickname. If it is already taken,
+    // append a numeric suffix and increment it until the nickname is unique.
     //  XXX If a user imports *many* certs without the 'friendly name'
     //      attribute, then this may take a long time.  :(
-    nickname = nickFromPropC;
+    nickname = defaultNickname;
     if (count > 1) {
       nickname.AppendPrintf(" #%d", count);
     }

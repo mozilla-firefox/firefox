@@ -37,15 +37,15 @@ nsresult PKCS11Slot::refreshSlotInfo() {
   if (mIsInternalCryptoSlot) {
     nsresult rv;
     if (PK11_IsFIPS()) {
-      rv = GetPIPNSSBundleString("Fips140SlotDescription", mSlotDesc);
+      rv = GetPIPNSSString("pipnss-fips140-slot-description"_ns, mSlotDesc);
     } else {
-      rv = GetPIPNSSBundleString("SlotDescription", mSlotDesc);
+      rv = GetPIPNSSString("pipnss-slot-description"_ns, mSlotDesc);
     }
     if (NS_FAILED(rv)) {
       return rv;
     }
   } else if (mIsInternalKeySlot) {
-    rv = GetPIPNSSBundleString("PrivateSlotDescription", mSlotDesc);
+    rv = GetPIPNSSString("pipnss-private-slot-description"_ns, mSlotDesc);
     if (NS_FAILED(rv)) {
       return rv;
     }
@@ -58,7 +58,7 @@ nsresult PKCS11Slot::refreshSlotInfo() {
 
   // Set the Manufacturer field
   if (mIsInternalCryptoSlot || mIsInternalKeySlot) {
-    rv = GetPIPNSSBundleString("ManufacturerID", mSlotManufacturerID);
+    rv = GetPIPNSSString("pipnss-manufacturer-id"_ns, mSlotManufacturerID);
     if (NS_FAILED(rv)) {
       return rv;
     }
@@ -102,12 +102,12 @@ NS_IMETHODIMP
 PKCS11Slot::GetName(/*out*/ nsACString& name) {
   if (mIsInternalCryptoSlot) {
     if (PK11_IsFIPS()) {
-      return GetPIPNSSBundleString("Fips140TokenDescription", name);
+      return GetPIPNSSString("pipnss-fips140-token-description"_ns, name);
     }
-    return GetPIPNSSBundleString("TokenDescription", name);
+    return GetPIPNSSString("pipnss-token-description"_ns, name);
   }
   if (mIsInternalKeySlot) {
-    return GetPIPNSSBundleString("PrivateTokenDescription", name);
+    return GetPIPNSSString("pipnss-private-token-description"_ns, name);
   }
   name.Assign(PK11_GetSlotName(mSlot.get()));
 
@@ -161,12 +161,12 @@ PKCS11Slot::GetTokenName(/*out*/ nsACString& tokenName) {
 
   if (mIsInternalCryptoSlot) {
     if (PK11_IsFIPS()) {
-      return GetPIPNSSBundleString("Fips140TokenDescription", tokenName);
+      return GetPIPNSSString("pipnss-fips140-token-description"_ns, tokenName);
     }
-    return GetPIPNSSBundleString("TokenDescription", tokenName);
+    return GetPIPNSSString("pipnss-token-description"_ns, tokenName);
   }
   if (mIsInternalKeySlot) {
-    return GetPIPNSSBundleString("PrivateTokenDescription", tokenName);
+    return GetPIPNSSString("pipnss-private-token-description"_ns, tokenName);
   }
 
   tokenName.Assign(PK11_GetTokenName(mSlot.get()));

@@ -56,11 +56,9 @@ nsresult PKCS11ModuleParent::BindToUtilityProcess(
 
 nsresult PromptForPassword(const nsCString& tokenName, nsCString& passwordOut) {
   nsAutoString promptString;
-  AutoTArray<nsString, 1> formatStrings = {
-      NS_ConvertUTF8toUTF16(tokenName),
-  };
-  nsresult rv = PIPBundleFormatStringFromName(
-      "CertSecurityDeviceAuthenticationPrompt", formatStrings, promptString);
+  nsresult rv =
+      GetPIPNSSString("pipnss-security-device-authentication-prompt"_ns,
+                      {{"tokenName"_ns, tokenName}}, promptString);
   if (NS_FAILED(rv)) {
     return rv;
   }

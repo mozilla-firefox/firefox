@@ -49,11 +49,11 @@ const gPromptFactory = {
 };
 
 function checkBasicAttributes(token) {
-  let bundle = Services.strings.createBundle(
-    "chrome://pipnss/locale/pipnss.properties"
-  );
+  let l10n = new Localization(["security/pipnss/pipnss.ftl"], true);
 
-  let expectedTokenName = bundle.GetStringFromName("PrivateTokenDescription");
+  let expectedTokenName = l10n.formatValueSync(
+    "pipnss-private-token-description"
+  );
   equal(
     token.tokenName,
     expectedTokenName,
@@ -61,7 +61,7 @@ function checkBasicAttributes(token) {
   );
   equal(
     token.tokenManID,
-    bundle.GetStringFromName("ManufacturerID"),
+    l10n.formatValueSync("pipnss-manufacturer-id"),
     "Actual and expected manufacturer ID should match"
   );
   equal(

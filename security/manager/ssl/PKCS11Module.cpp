@@ -31,14 +31,7 @@ static nsresult NormalizeModuleNameOut(const char* moduleNameIn,
     return NS_OK;
   }
 
-  nsAutoString localizedRootModuleName;
-  nsresult rv =
-      GetPIPNSSBundleString("RootCertModuleName", localizedRootModuleName);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  moduleNameOut.Assign(NS_ConvertUTF16toUTF8(localizedRootModuleName));
-  return NS_OK;
+  return GetPIPNSSString("pipnss-root-cert-module-name"_ns, moduleNameOut);
 }
 
 NS_IMETHODIMP

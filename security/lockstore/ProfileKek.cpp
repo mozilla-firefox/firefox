@@ -5,7 +5,6 @@
 #include "mozilla/security/lockstore/ProfileKek.h"
 
 #include "LockstoreService.h"
-#include "mozilla/Components.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/RefPtr.h"
 #include "mozilla/StaticPrefs_security.h"
@@ -15,10 +14,9 @@
 #include "nsIPKCS11Token.h"
 #include "nsIPromptService.h"
 #include "nsISecretDecoderRing.h"
-#include "nsIStringBundle.h"
+#include "nsNSSCertHelper.h"
 #include "nsServiceManagerUtils.h"
 #include "nsString.h"
-#include "nsTArray.h"
 #include "nsThreadUtils.h"
 
 #ifdef XP_MACOSX
@@ -184,15 +182,9 @@ static bool SyncLockstoreWithPrimaryPassword() {
 
   // The wording NSS itself prompts the primary password with, so the dialog
   // reads the same whichever sync brought us here.
-  nsCOMPtr<nsIStringBundleService> sbs =
-      mozilla::components::StringBundle::Service();
-  nsCOMPtr<nsIStringBundle> pipnssBundle;
   nsAutoString promptText;
-  if (!sbs ||
-      NS_FAILED(sbs->CreateBundle("chrome://pipnss/locale/pipnss.properties",
-                                  getter_AddRefs(pipnssBundle))) ||
-      NS_FAILED(pipnssBundle->GetStringFromName("CertPasswordPromptDefault",
-                                                promptText))) {
+  if (NS_FAILED(
+          GetPIPNSSString("pipnss-primary-password-prompt"_ns, promptText))) {
     NS_WARNING("Failed to load the primary password prompt string");
     return syncIsSkippable;
   }

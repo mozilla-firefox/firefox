@@ -28,6 +28,8 @@ UNIFIED_SOURCES += [
     "ProfileKek.cpp",
 ]
 
+LOCAL_INCLUDES += ["/security/manager/ssl"]
+
 if CONFIG["MOZ_WIDGET_TOOLKIT"] == "cocoa":
     # For MacApplicationDelegate.h.
     LOCAL_INCLUDES += ["/toolkit/xre"]

@@ -158,12 +158,10 @@ add_task(async function run_test() {
   );
   let emailCert = await findCertByEmailAddress(TEST_EMAIL_ADDRESS);
   notEqual(emailCert, null, "E-mail cert should now be found in the database");
-  let bundle = Services.strings.createBundle(
-    "chrome://pipnss/locale/pipnss.properties"
-  );
+  let l10n = new Localization(["security/pipnss/pipnss.ftl"], true);
   equal(
     emailCert.tokenName,
-    bundle.GetStringFromName("PrivateTokenDescription"),
+    l10n.formatValueSync("pipnss-private-token-description"),
     "cert's tokenName should be the expected localized value"
   );
 });

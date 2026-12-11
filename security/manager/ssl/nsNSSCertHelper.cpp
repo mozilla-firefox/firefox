@@ -6,14 +6,15 @@
 
 #include "ScopedNSSTypes.h"
 #include "mozilla/Assertions.h"
+#include "mozilla/ClearOnShutdown.h"
+#include "mozilla/ErrorResult.h"
 #include "mozilla/Sprintf.h"
+#include "mozilla/StaticPtr.h"
 #include "mozilla/Utf8.h"
+#include "mozilla/intl/Localization.h"
 #include "mozilla/net/DNS.h"
-#include "nsCOMPtr.h"
-#include "nsIStringBundle.h"
 #include "nsNSSCertificate.h"
 #include "nsReadableUtils.h"
-#include "nsServiceManagerUtils.h"
 #include "nsThreadUtils.h"
 #include "prerror.h"
 #include "prnetdb.h"
@@ -21,59 +22,54 @@
 
 using namespace mozilla;
 
-static nsresult GetPIPNSSBundle(nsIStringBundle** pipnssBundle) {
-  nsCOMPtr<nsIStringBundleService> bundleService(
-      do_GetService(NS_STRINGBUNDLE_CONTRACTID));
-  if (!bundleService) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-  return bundleService->CreateBundle("chrome://pipnss/locale/pipnss.properties",
-                                     pipnssBundle);
-}
+static StaticRefPtr<intl::Localization> sPIPNSSLocalization;
 
-nsresult GetPIPNSSBundleString(const char* stringName, nsAString& result) {
+nsresult GetPIPNSSString(const nsACString& aId,
+                         const nsTArray<intl::FluentArg>& aArgs,
+                         nsACString& aResult) {
   MOZ_ASSERT(NS_IsMainThread());
   if (!NS_IsMainThread()) {
     return NS_ERROR_NOT_SAME_THREAD;
   }
-  MOZ_ASSERT(stringName);
-  if (!stringName) {
-    return NS_ERROR_INVALID_ARG;
+  if (!sPIPNSSLocalization) {
+    if (PastShutdownPhase(ShutdownPhase::XPCOMShutdownFinal)) {
+      return NS_ERROR_NOT_AVAILABLE;
+    }
+    nsTArray<nsCString> resIds = {"security/pipnss/pipnss.ftl"_ns};
+    sPIPNSSLocalization = intl::Localization::Create(resIds, true);
+    ClearOnShutdown(&sPIPNSSLocalization);
   }
-  nsCOMPtr<nsIStringBundle> pipnssBundle;
-  nsresult rv = GetPIPNSSBundle(getter_AddRefs(pipnssBundle));
-  if (NS_FAILED(rv)) {
-    return rv;
+  RefPtr<intl::Localization> l10n = sPIPNSSLocalization.get();
+  ErrorResult error;
+  aResult.Truncate();
+  l10n->FormatValueSync(aId, aArgs, aResult, error);
+  if (error.Failed()) {
+    return error.StealNSResult();
   }
-  result.Truncate();
-  return pipnssBundle->GetStringFromName(stringName, result);
-}
-
-nsresult GetPIPNSSBundleString(const char* stringName, nsACString& result) {
-  nsAutoString tmp;
-  nsresult rv = GetPIPNSSBundleString(stringName, tmp);
-  if (NS_FAILED(rv)) {
-    return rv;
+  if (aResult.IsVoid()) {
+    return NS_ERROR_FAILURE;
   }
-  result.Assign(NS_ConvertUTF16toUTF8(tmp));
   return NS_OK;
 }
 
-nsresult PIPBundleFormatStringFromName(const char* stringName,
-                                       const nsTArray<nsString>& params,
-                                       nsAString& result) {
-  MOZ_ASSERT(stringName);
-  MOZ_ASSERT(!params.IsEmpty());
-  if (!stringName || params.IsEmpty()) {
-    return NS_ERROR_INVALID_ARG;
-  }
-  nsCOMPtr<nsIStringBundle> pipnssBundle;
-  nsresult rv = GetPIPNSSBundle(getter_AddRefs(pipnssBundle));
+nsresult GetPIPNSSString(const nsACString& aId,
+                         const nsTArray<intl::FluentArg>& aArgs,
+                         nsAString& aResult) {
+  nsAutoCString result;
+  nsresult rv = GetPIPNSSString(aId, aArgs, result);
   if (NS_FAILED(rv)) {
     return rv;
   }
-  result.Truncate();
-  return pipnssBundle->FormatStringFromName(stringName, params, result);
+  CopyUTF8toUTF16(result, aResult);
+  return NS_OK;
+}
+
+nsresult GetPIPNSSString(const nsACString& aId, nsACString& aResult) {
+  return GetPIPNSSString(aId, nsTArray<intl::FluentArg>(), aResult);
+}
+
+nsresult GetPIPNSSString(const nsACString& aId, nsAString& aResult) {
+  return GetPIPNSSString(aId, nsTArray<intl::FluentArg>(), aResult);
 }
 
 void LossyUTF8ToUTF16(const char* str, uint32_t len,
