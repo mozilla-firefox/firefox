@@ -25,10 +25,20 @@ function mockNativeShellService(overrides) {
   return mock;
 }
 
+const sysinfoBag = Services.sysinfo.QueryInterface(Ci.nsIWritablePropertyBag2);
+const originalHasWinPackageId = sysinfoBag.getProperty("hasWinPackageId");
+
 registerCleanupFunction(() => {
   sinon.restore();
+  sysinfoBag.setPropertyAsBool("hasWinPackageId", originalHasWinPackageId);
   Services.prefs.clearUserPref(USER_CHOICE_PREF);
   Services.prefs.clearUserPref(REG_RENAME_PREF);
+});
+
+add_setup(() => {
+  // The test machine itself may be packaged, so don't depend on it.
+  sysinfoBag.setPropertyAsBool("hasWinPackageId", false);
+  Services.prefs.setBoolPref(REG_RENAME_PREF, true);
 });
 
 add_task(function test_pref_disabled() {
@@ -150,6 +160,56 @@ add_task(function test_ucpd_running_rename_permitted() {
   sinon.restore();
 });
 
+function withMsix(callback) {
+  sysinfoBag.setPropertyAsBool("hasWinPackageId", true);
+  try {
+    callback();
+  } finally {
+    sysinfoBag.setPropertyAsBool("hasWinPackageId", false);
+  }
+}
+
+add_task(function test_msix_skips_probe() {
+  Services.prefs.setBoolPref(USER_CHOICE_PREF, true);
+  const native = mockNativeShellService({
+    isUserChoiceProtectionDriverRunning: () => true,
+    canRenameUserChoiceAssociationKey: sinon.stub().returns(false),
+  });
+
+  withMsix(() => {
+    Assert.strictEqual(
+      ShellService.isOneClickSetDefaultEnabled(),
+      true,
+      "Should assume one-click is available on MSIX when UCPD is running"
+    );
+  });
+  Assert.ok(
+    native.canRenameUserChoiceAssociationKey.notCalled,
+    "Should not probe the registry on MSIX"
+  );
+
+  sinon.restore();
+});
+
+add_task(function test_msix_reg_rename_disabled() {
+  Services.prefs.setBoolPref(USER_CHOICE_PREF, true);
+  Services.prefs.setBoolPref(REG_RENAME_PREF, false);
+  mockNativeShellService({
+    isUserChoiceProtectionDriverRunning: () => true,
+  });
+
+  withMsix(() => {
+    Assert.strictEqual(
+      ShellService.isOneClickSetDefaultEnabled(),
+      false,
+      "Should be false on MSIX when the rename pref is false"
+    );
+  });
+
+  sinon.restore();
+  Services.prefs.setBoolPref(REG_RENAME_PREF, true);
+});
+
 add_task(function test_reg_rename_disabled() {
   Services.prefs.setBoolPref(USER_CHOICE_PREF, true);
   Services.prefs.setBoolPref(REG_RENAME_PREF, false);
@@ -170,5 +230,5 @@ add_task(function test_reg_rename_disabled() {
   );
 
   sinon.restore();
-  Services.prefs.clearUserPref(REG_RENAME_PREF);
+  Services.prefs.setBoolPref(REG_RENAME_PREF, true);
 });
