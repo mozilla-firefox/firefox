@@ -796,6 +796,10 @@ nsIFrame* nsInlineFrame::PullOneFrame(nsPresContext* aPresContext,
     }
 
     if (frame) {
+      // Make sure to reparent now if we are doing it lazily.
+      if (frame->GetParent() != nextInFlow) {
+        frame->SetParent(nextInFlow);
+      }
       // If our block has no next continuation, then any floats belonging to
       // the pulled frame must belong to our block already. This check ensures
       // we do no extra work in the common non-vertical-breaking case.
