@@ -198,6 +198,26 @@ promise_test(async t => {
 }, 'iceCandidatePoolSize=1: host candidates are gathered after ' +
    'iceTransportPolicy changes from "relay" to "all"');
 
+// Asserts that each transceiver's transport is connected, and that the
+// transports are distinct. Checking the m-section of each one's selected local
+// candidate, rather than whether the RTCDtlsTransport objects differ, also
+// catches an implementation that hands out a separate object for each
+// m-section while sharing a single transport underneath.
+function assertConnectedOnOwnTransports(transceivers) {
+  const levels = new Set();
+  for (const [name, transceiver] of transceivers) {
+    const {iceTransport} = transceiver.sender.transport;
+    assert_in_array(iceTransport.state, ['connected', 'completed'],
+      `${name} transport should be connected`);
+    const pair = iceTransport.getSelectedCandidatePair();
+    assert_not_equals(pair, null,
+      `${name} transport should have a selected candidate pair`);
+    levels.add(pair.local.sdpMLineIndex);
+  }
+  assert_equals(levels.size, transceivers.length,
+    'each m-section should be connected over its own transport');
+}
+
 // A copy of desc without its BUNDLE group. Giving the answerer this instead of
 // the offer gets an answer that does not bundle, so a max-compat offerer ends
 // up with a transport for each m-section, without munging what the offerer
@@ -222,11 +242,6 @@ promise_test(async t => {
   pc1.addTransceiver('audio', {direction: 'sendrecv'});
   pc1.addTransceiver('video', {direction: 'sendrecv'});
 
-  const mLineIndices = new Set();
-  pc1.onicecandidate = ({candidate}) => {
-    if (candidate) mLineIndices.add(candidate.sdpMLineIndex);
-  };
-
   // Without bundling each m-section keeps a transport of its own, forcing a
   // second transport to gather even though the pool only pre-gathered one.
   await pc1.setLocalDescription();
@@ -236,21 +251,8 @@ promise_test(async t => {
 
   await listenToConnected(pc1);
 
-  assert_equals(mLineIndices.size, 2,
-    'Candidates should be gathered for both m-sections');
-
   const [audio, video] = pc1.getTransceivers();
-  const audioTransport = audio.sender.transport;
-  const videoTransport = video.sender.transport;
-  assert_not_equals(audioTransport, videoTransport,
-    'max-compat should give each m-section its own transport');
-  for (const [name, transport] of
-       [['audio', audioTransport], ['video', videoTransport]]) {
-    assert_in_array(transport.iceTransport.state, ['connected', 'completed'],
-      `${name} transport should be connected`);
-    assert_not_equals(transport.iceTransport.getSelectedCandidatePair(), null,
-      `${name} transport should have a selected candidate pair`);
-  }
+  assertConnectedOnOwnTransports([['audio', audio], ['video', video]]);
 }, 'iceCandidatePoolSize=1: both transports are used when negotiation needs two');
 
 // A local offer can be applied again before negotiation completes. Here the
@@ -268,13 +270,6 @@ promise_test(async t => {
   // pc2 has a remote description to add them to. They are held until it has.
   exchange.from(pc1).hold();
 
-  const candidates = [];
-  pc1.addEventListener('icecandidate', ({candidate}) => {
-    if (candidate && candidate.candidate) {
-      candidates.push(candidate);
-    }
-  });
-
   pc1.addTransceiver('audio', {direction: 'sendrecv'});
   await pc1.setLocalDescription();
 
@@ -291,17 +286,7 @@ promise_test(async t => {
   await listenToConnected(pc1);
 
   const [audio, video] = pc1.getTransceivers();
-  for (const [name, transceiver] of [['audio', audio], ['video', video]]) {
-    const transport = transceiver.sender.transport;
-    assert_in_array(transport.iceTransport.state, ['connected', 'completed'],
-      `${name} transport should be connected`);
-    assert_not_equals(transport.iceTransport.getSelectedCandidatePair(), null,
-      `${name} transport should have a selected candidate pair`);
-  }
-
-  const mLineIndices = new Set(candidates.map(c => c.sdpMLineIndex));
-  assert_array_equals([...mLineIndices].sort(), [0, 1],
-    'both m-sections should gather candidates');
+  assertConnectedOnOwnTransports([['audio', audio], ['video', video]]);
 }, 'iceCandidatePoolSize=2: re-applying a local offer with a new m-section ' +
    'gathers for both transports');
 
