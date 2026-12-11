@@ -5737,9 +5737,8 @@ class MacroAssembler : public MacroAssemblerSpecific {
   // length. Updating the initialized length after the store ensures that
   // concurrent marking cannot observe an uninitialized element.
   void storeOOBElement(Register object, Register index, Register elements,
-                       const ConstantOrRegister& value,
-                       Register maybeTemp, Label* failure,
-                       LiveRegisterSet volatileLiveRegs);
+                       const ConstantOrRegister& value, Register maybeTemp,
+                       Label* failure, LiveRegisterSet volatileLiveRegs);
 
   // If the ConcurrentMarkingMutatorDelays zeal mode is enabled when the code
   // runs, sleep to widen race windows for testing. The registers in |save| and
