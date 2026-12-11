@@ -8,108 +8,151 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.robolectric.Shadows.shadowOf;
 
-import android.content.Context;
 import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
+import android.net.RouteInfo;
+import android.os.Build;
+import java.net.InetAddress;
+import java.util.Arrays;
+import java.util.List;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mozilla.gecko.util.NetworkUtils.ConnectionType;
 import org.mozilla.gecko.util.NetworkUtils.NetworkStatus;
 import org.robolectric.RobolectricTestRunner;
-import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
-import org.robolectric.shadow.api.Shadow;
-import org.robolectric.shadows.ShadowConnectivityManager;
-import org.robolectric.shadows.ShadowNetworkInfo;
+import org.robolectric.shadows.ShadowNetworkCapabilities;
 
 @RunWith(RobolectricTestRunner.class)
 public class NetworkUtilsTest {
   private ConnectivityManager connectivityManager;
-  private ShadowConnectivityManager shadowConnectivityManager;
+  private Network network;
 
   @Before
   public void setUp() {
-    connectivityManager =
-        (ConnectivityManager)
-            RuntimeEnvironment.application.getSystemService(Context.CONNECTIVITY_SERVICE);
+    connectivityManager = mock(ConnectivityManager.class);
+    network = mock(Network.class);
+  }
 
-    // Not using Shadows.shadowOf(connectivityManager) because of Robolectric bug when using API23+
-    // See: https://github.com/robolectric/robolectric/issues/1862
-    shadowConnectivityManager = (ShadowConnectivityManager) Shadow.extract(connectivityManager);
+  private void setActiveNetwork(final boolean suspended, final int... transports) {
+    final NetworkCapabilities capabilities = ShadowNetworkCapabilities.newInstance();
+    for (final int transport : transports) {
+      shadowOf(capabilities).addTransportType(transport);
+    }
+    if (suspended) {
+      shadowOf(capabilities).removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED);
+    } else {
+      shadowOf(capabilities).addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED);
+    }
+    when(connectivityManager.getActiveNetwork()).thenReturn(network);
+    when(connectivityManager.getNetworkCapabilities(network)).thenReturn(capabilities);
+  }
+
+  private void setActiveNetwork(final int... transports) {
+    setActiveNetwork(false, transports);
+  }
+
+  private static RouteInfo route(final boolean isDefault, final String gateway) throws Exception {
+    final RouteInfo route = mock(RouteInfo.class);
+    when(route.isDefaultRoute()).thenReturn(isDefault);
+    when(route.getGateway()).thenReturn(InetAddress.getByName(gateway));
+    return route;
   }
 
   @Test
-  public void testIsConnected() throws Exception {
-    assertFalse(NetworkUtils.isConnected((ConnectivityManager) null));
-
-    shadowConnectivityManager.setActiveNetworkInfo(null);
+  @Config(sdk = {Build.VERSION_CODES.Q, Config.NEWEST_SDK})
+  public void testIsConnected() {
+    assertFalse(NetworkUtils.isConnected(null));
     assertFalse(NetworkUtils.isConnected(connectivityManager));
 
-    shadowConnectivityManager.setActiveNetworkInfo(
-        ShadowNetworkInfo.newInstance(
-            NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_WIFI, 0, true, true));
+    setActiveNetwork(NetworkCapabilities.TRANSPORT_WIFI);
     assertTrue(NetworkUtils.isConnected(connectivityManager));
 
-    shadowConnectivityManager.setActiveNetworkInfo(
-        ShadowNetworkInfo.newInstance(
-            NetworkInfo.DetailedState.DISCONNECTED, ConnectivityManager.TYPE_WIFI, 0, true, false));
+    setActiveNetwork(true, NetworkCapabilities.TRANSPORT_CELLULAR);
+    assertFalse(NetworkUtils.isConnected(connectivityManager));
+
+    setActiveNetwork(NetworkCapabilities.TRANSPORT_VPN);
     assertFalse(NetworkUtils.isConnected(connectivityManager));
   }
 
   @Test
+  @Config(sdk = {Build.VERSION_CODES.Q, Config.NEWEST_SDK})
+  public void testHasActiveNetwork() {
+    assertFalse(NetworkUtils.hasActiveNetwork(null));
+    assertFalse(NetworkUtils.hasActiveNetwork(connectivityManager));
+
+    when(connectivityManager.getActiveNetwork()).thenReturn(network);
+    assertFalse(NetworkUtils.hasActiveNetwork(connectivityManager));
+
+    setActiveNetwork(true, NetworkCapabilities.TRANSPORT_CELLULAR);
+    assertTrue(NetworkUtils.hasActiveNetwork(connectivityManager));
+
+    setActiveNetwork(NetworkCapabilities.TRANSPORT_VPN);
+    assertFalse(NetworkUtils.hasActiveNetwork(connectivityManager));
+  }
+
+  @Test
+  @Config(sdk = {Build.VERSION_CODES.Q, Config.NEWEST_SDK})
   public void testGetConnectionType() {
-    shadowConnectivityManager.setActiveNetworkInfo(null);
-    assertEquals(ConnectionType.NONE, NetworkUtils.getConnectionType(connectivityManager));
     assertEquals(ConnectionType.NONE, NetworkUtils.getConnectionType(null));
+    assertEquals(ConnectionType.NONE, NetworkUtils.getConnectionType(connectivityManager));
 
-    shadowConnectivityManager.setActiveNetworkInfo(
-        ShadowNetworkInfo.newInstance(
-            NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_VPN, 0, true, true));
-    assertEquals(ConnectionType.OTHER, NetworkUtils.getConnectionType(connectivityManager));
-
-    shadowConnectivityManager.setActiveNetworkInfo(
-        ShadowNetworkInfo.newInstance(
-            NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_WIFI, 0, true, true));
+    setActiveNetwork(NetworkCapabilities.TRANSPORT_WIFI);
     assertEquals(ConnectionType.WIFI, NetworkUtils.getConnectionType(connectivityManager));
 
-    shadowConnectivityManager.setActiveNetworkInfo(
-        ShadowNetworkInfo.newInstance(
-            NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_MOBILE, 0, true, true));
+    setActiveNetwork(NetworkCapabilities.TRANSPORT_CELLULAR);
     assertEquals(ConnectionType.CELLULAR, NetworkUtils.getConnectionType(connectivityManager));
 
-    shadowConnectivityManager.setActiveNetworkInfo(
-        ShadowNetworkInfo.newInstance(
-            NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_ETHERNET, 0, true, true));
+    setActiveNetwork(NetworkCapabilities.TRANSPORT_ETHERNET);
     assertEquals(ConnectionType.ETHERNET, NetworkUtils.getConnectionType(connectivityManager));
 
-    shadowConnectivityManager.setActiveNetworkInfo(
-        ShadowNetworkInfo.newInstance(
-            NetworkInfo.DetailedState.CONNECTED,
-            ConnectivityManager.TYPE_BLUETOOTH,
-            0,
-            true,
-            true));
+    setActiveNetwork(NetworkCapabilities.TRANSPORT_BLUETOOTH);
     assertEquals(ConnectionType.BLUETOOTH, NetworkUtils.getConnectionType(connectivityManager));
 
-    shadowConnectivityManager.setActiveNetworkInfo(
-        ShadowNetworkInfo.newInstance(
-            NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_WIMAX, 0, true, true));
+    setActiveNetwork(
+        NetworkCapabilities.TRANSPORT_VPN,
+        NetworkCapabilities.TRANSPORT_CELLULAR,
+        NetworkCapabilities.TRANSPORT_WIFI);
+    assertEquals(ConnectionType.WIFI, NetworkUtils.getConnectionType(connectivityManager));
+
+    setActiveNetwork(NetworkCapabilities.TRANSPORT_VPN, NetworkCapabilities.TRANSPORT_CELLULAR);
     assertEquals(ConnectionType.CELLULAR, NetworkUtils.getConnectionType(connectivityManager));
+
+    setActiveNetwork(
+        NetworkCapabilities.TRANSPORT_VPN,
+        NetworkCapabilities.TRANSPORT_BLUETOOTH,
+        NetworkCapabilities.TRANSPORT_ETHERNET);
+    assertEquals(ConnectionType.ETHERNET, NetworkUtils.getConnectionType(connectivityManager));
+
+    setActiveNetwork(NetworkCapabilities.TRANSPORT_VPN, NetworkCapabilities.TRANSPORT_WIFI_AWARE);
+    assertEquals(ConnectionType.OTHER, NetworkUtils.getConnectionType(connectivityManager));
+
+    setActiveNetwork(NetworkCapabilities.TRANSPORT_WIFI_AWARE);
+    assertEquals(ConnectionType.OTHER, NetworkUtils.getConnectionType(connectivityManager));
+
+    setActiveNetwork(NetworkCapabilities.TRANSPORT_VPN);
+    assertEquals(ConnectionType.NONE, NetworkUtils.getConnectionType(connectivityManager));
   }
 
   @Test
   @Config(sdk = 28)
   @SuppressWarnings("deprecation")
   public void testNetworkInfoBeforeApi29() {
-    final ConnectivityManager connectivityManager = mock(ConnectivityManager.class);
+    setActiveNetwork(NetworkCapabilities.TRANSPORT_VPN);
+    assertFalse(NetworkUtils.hasActiveNetwork(connectivityManager));
     assertEquals(NetworkStatus.DOWN, NetworkUtils.getNetworkStatus(connectivityManager));
     assertEquals(ConnectionType.NONE, NetworkUtils.getConnectionType(connectivityManager));
 
     final NetworkInfo info = mock(NetworkInfo.class);
     when(connectivityManager.getActiveNetworkInfo()).thenReturn(info);
     when(info.getType()).thenReturn(ConnectivityManager.TYPE_MOBILE);
+    assertTrue(NetworkUtils.hasActiveNetwork(connectivityManager));
     assertEquals(NetworkStatus.DOWN, NetworkUtils.getNetworkStatus(connectivityManager));
     assertEquals(ConnectionType.CELLULAR, NetworkUtils.getConnectionType(connectivityManager));
 
@@ -133,20 +176,62 @@ public class NetworkUtilsTest {
   }
 
   @Test
+  @Config(sdk = {Build.VERSION_CODES.Q, Config.NEWEST_SDK})
+  @SuppressWarnings("deprecation")
+  public void testNetworkInfoWhenCapabilitiesThrow() {
+    when(connectivityManager.getActiveNetwork()).thenReturn(network);
+    when(connectivityManager.getNetworkCapabilities(network))
+        .thenThrow(new SecurityException("Package android does not belong to 10123"));
+    assertFalse(NetworkUtils.hasActiveNetwork(connectivityManager));
+    assertEquals(ConnectionType.NONE, NetworkUtils.getConnectionType(connectivityManager));
+
+    final NetworkInfo info = mock(NetworkInfo.class);
+    when(connectivityManager.getActiveNetworkInfo()).thenReturn(info);
+    when(info.getType()).thenReturn(ConnectivityManager.TYPE_WIFI);
+    when(info.isConnected()).thenReturn(true);
+    assertTrue(NetworkUtils.hasActiveNetwork(connectivityManager));
+    assertEquals(NetworkStatus.UP, NetworkUtils.getNetworkStatus(connectivityManager));
+    assertEquals(ConnectionType.WIFI, NetworkUtils.getConnectionType(connectivityManager));
+  }
+
+  @Test
   public void testGetNetworkStatus() {
     assertEquals(NetworkStatus.UNKNOWN, NetworkUtils.getNetworkStatus(null));
-
-    shadowConnectivityManager.setActiveNetworkInfo(null);
     assertEquals(NetworkStatus.DOWN, NetworkUtils.getNetworkStatus(connectivityManager));
 
-    shadowConnectivityManager.setActiveNetworkInfo(
-        ShadowNetworkInfo.newInstance(
-            NetworkInfo.DetailedState.CONNECTING, ConnectivityManager.TYPE_MOBILE, 0, true, false));
+    setActiveNetwork(true, NetworkCapabilities.TRANSPORT_CELLULAR);
     assertEquals(NetworkStatus.DOWN, NetworkUtils.getNetworkStatus(connectivityManager));
 
-    shadowConnectivityManager.setActiveNetworkInfo(
-        ShadowNetworkInfo.newInstance(
-            NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_MOBILE, 0, true, true));
+    setActiveNetwork(NetworkCapabilities.TRANSPORT_CELLULAR);
     assertEquals(NetworkStatus.UP, NetworkUtils.getNetworkStatus(connectivityManager));
+  }
+
+  @Test
+  public void testGetDefaultIpv4Gateway() throws Exception {
+    assertEquals(0, NetworkUtils.getDefaultIpv4Gateway(null));
+    assertEquals(0, NetworkUtils.getDefaultIpv4Gateway(connectivityManager));
+
+    when(connectivityManager.getActiveNetwork()).thenReturn(network);
+    assertEquals(0, NetworkUtils.getDefaultIpv4Gateway(connectivityManager));
+
+    final LinkProperties linkProperties = mock(LinkProperties.class);
+    when(connectivityManager.getLinkProperties(network)).thenReturn(linkProperties);
+    final List<RouteInfo> routes =
+        Arrays.asList(
+            route(true, "fe80::1"),
+            route(true, "0.0.0.0"),
+            route(false, "10.0.0.1"),
+            route(true, "192.168.1.1"));
+    when(linkProperties.getRoutes()).thenReturn(routes);
+    // DhcpInfo packing: 192.168.1.1 is c0 a8 01 01, first octet in the lowest byte.
+    assertEquals(0x0101a8c0, NetworkUtils.getDefaultIpv4Gateway(connectivityManager));
+
+    final List<RouteInfo> notDefault = Arrays.asList(route(false, "10.0.0.1"));
+    when(linkProperties.getRoutes()).thenReturn(notDefault);
+    assertEquals(0, NetworkUtils.getDefaultIpv4Gateway(connectivityManager));
+
+    when(connectivityManager.getLinkProperties(network))
+        .thenThrow(new SecurityException("Package android does not belong to 10123"));
+    assertEquals(0, NetworkUtils.getDefaultIpv4Gateway(connectivityManager));
   }
 }

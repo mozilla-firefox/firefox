@@ -33,7 +33,6 @@ import android.media.AudioManager;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
-import android.net.NetworkInfo;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Debug;
@@ -68,6 +67,7 @@ import org.jetbrains.annotations.NotNull;
 import org.mozilla.gecko.annotation.WrapForJNI;
 import org.mozilla.gecko.util.HardwareUtils;
 import org.mozilla.gecko.util.InputDeviceUtils;
+import org.mozilla.gecko.util.NetworkUtils;
 import org.mozilla.gecko.util.ProxySelector;
 import org.mozilla.gecko.util.ThreadUtils;
 import org.mozilla.gecko.xpidl.nsINetworkLinkService;
@@ -779,44 +779,33 @@ public class GeckoAppShell {
   private static boolean isNetworkLinkUp() {
     ensureConnectivityManager();
     try {
-      final NetworkInfo info = sConnectivityManager.getActiveNetworkInfo();
-      if (info == null || !info.isConnected()) return false;
+      return NetworkUtils.isConnected(sConnectivityManager);
     } catch (final SecurityException se) {
       return false;
     }
-    return true;
   }
 
   @WrapForJNI(calledFrom = "gecko")
   private static boolean isNetworkLinkKnown() {
     ensureConnectivityManager();
     try {
-      if (sConnectivityManager.getActiveNetworkInfo() == null) return false;
+      return NetworkUtils.hasActiveNetwork(sConnectivityManager);
     } catch (final SecurityException se) {
       return false;
     }
-    return true;
   }
 
   @WrapForJNI(calledFrom = "gecko")
   private static int getNetworkLinkType() {
     ensureConnectivityManager();
-    final NetworkInfo info = sConnectivityManager.getActiveNetworkInfo();
-    if (info == null) {
-      return nsINetworkLinkService.LINK_TYPE_UNKNOWN;
-    }
-
-    switch (info.getType()) {
-      case ConnectivityManager.TYPE_ETHERNET:
+    switch (NetworkUtils.getConnectionType(sConnectivityManager)) {
+      case ETHERNET:
         return nsINetworkLinkService.LINK_TYPE_ETHERNET;
-      case ConnectivityManager.TYPE_WIFI:
+      case WIFI:
         return nsINetworkLinkService.LINK_TYPE_WIFI;
-      case ConnectivityManager.TYPE_WIMAX:
-        return nsINetworkLinkService.LINK_TYPE_WIMAX;
-      case ConnectivityManager.TYPE_MOBILE:
+      case CELLULAR:
         return nsINetworkLinkService.LINK_TYPE_MOBILE;
       default:
-        Log.w(LOGTAG, "Ignoring the current network type.");
         return nsINetworkLinkService.LINK_TYPE_UNKNOWN;
     }
   }
