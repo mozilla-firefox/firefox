@@ -408,8 +408,12 @@ def get_partner_config_subset(partner_config, partners=None, kinds=None):
     return selected
 
 
-def merge_partner_configs(configs):
-    """Merge saved configs in caller order, replacing each repack partner's subpartners."""
+def merge_partner_configs(configs, *, replace_repack_partners=False):
+    """Merge saved configs in caller order, replacing matching subpartner entries.
+
+    With replace_repack_partners, each repack partner's latest config supplies its
+    entire set of subpartners.
+    """
     result = {}
     for config in configs:
         for kind, entries in config.items():
@@ -426,7 +430,7 @@ def merge_partner_configs(configs):
                     )
                 combined["configs"] = list(indexed.values())
                 combined["defaults"].update(deepcopy(defaults))
-            elif kind == "release-partner-repack":
+            elif kind == "release-partner-repack" and replace_repack_partners:
                 result.setdefault(kind, {}).update(deepcopy(entries))
             else:
                 combined = result.setdefault(kind, {})
