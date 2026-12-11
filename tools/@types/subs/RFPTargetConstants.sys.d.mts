@@ -73,7 +73,6 @@ export namespace Targets {
     let MaxTouchPoints: number;
     let MaxTouchPointsCollapse: number;
     let NavigatorHWConcurrencyTiered: number;
-    let WebGLRandomization: number;
     let EfficientCanvasRandomization: number;
     let WebGLVendorSanitize: number;
     let WebGLVendorConstant: number;

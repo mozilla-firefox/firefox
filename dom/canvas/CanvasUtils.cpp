@@ -389,8 +389,7 @@ ImageExtraction ImageExtractionResult(dom::HTMLCanvasElement* aCanvasElement,
     return ImageExtraction::EfficientRandomize;
   }
 
-  if ((ownerDoc->ShouldResistFingerprinting(RFPTarget::CanvasRandomization) ||
-       ownerDoc->ShouldResistFingerprinting(RFPTarget::WebGLRandomization)) &&
+  if (ownerDoc->ShouldResistFingerprinting(RFPTarget::CanvasRandomization) &&
       GetCanvasExtractDataPermission(aPrincipal) !=
           nsIPermissionManager::ALLOW_ACTION) {
     return ImageExtraction::Randomize;
@@ -557,9 +556,7 @@ ImageExtraction ImageExtractionResult(dom::OffscreenCanvas* aOffscreenCanvas,
   }
 
   if (aOffscreenCanvas->ShouldResistFingerprinting(
-          RFPTarget::CanvasRandomization) ||
-      aOffscreenCanvas->ShouldResistFingerprinting(
-          RFPTarget::WebGLRandomization)) {
+          RFPTarget::CanvasRandomization)) {
     return ImageExtraction::Randomize;
   }
 

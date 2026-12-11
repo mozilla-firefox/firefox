@@ -1355,9 +1355,6 @@ nsresult nsRFPService::GetBrowsingSessionKey(
           RFPTarget::CanvasRandomization) &&
       !nsContentUtils::ShouldResistFingerprinting(
           "Checking the target activation globally without local context",
-          RFPTarget::WebGLRandomization) &&
-      !nsContentUtils::ShouldResistFingerprinting(
-          "Checking the target activation globally without local context",
           RFPTarget::EfficientCanvasRandomization)) {
     return NS_ERROR_NOT_AVAILABLE;
   }
@@ -1459,8 +1456,6 @@ Maybe<nsTArray<uint8_t>> nsRFPService::GenerateKey(nsIChannel* aChannel) {
   // protection currently.
   if (!nsContentUtils::ShouldResistFingerprinting(
           aChannel, RFPTarget::CanvasRandomization) &&
-      !nsContentUtils::ShouldResistFingerprinting(
-          aChannel, RFPTarget::WebGLRandomization) &&
       !nsContentUtils::ShouldResistFingerprinting(
           aChannel, RFPTarget::EfficientCanvasRandomization)) {
     return Nothing();

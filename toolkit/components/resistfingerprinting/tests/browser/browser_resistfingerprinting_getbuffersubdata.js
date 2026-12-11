@@ -165,7 +165,7 @@ add_task(async function test_rfp_no_permission() {
       ["privacy.fingerprintingProtection", true],
       [
         "privacy.fingerprintingProtection.overrides",
-        "-AllTargets,+WebGLRandomization",
+        "-AllTargets,+CanvasRandomization",
       ],
     ],
   });

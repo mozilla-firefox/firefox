@@ -158,7 +158,7 @@ add_task(async function test_randomization() {
       ["privacy.fingerprintingProtection", true],
       [
         "privacy.fingerprintingProtection.overrides",
-        "-AllTargets,+WebGLRandomization",
+        "-AllTargets,+CanvasRandomization",
       ],
     ],
   });
