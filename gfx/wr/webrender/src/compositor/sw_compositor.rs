@@ -170,6 +170,13 @@ impl SwCompositeJobContext {
             mask,
         }
     }
+
+    fn clear_indirect(&self) {
+        let (data, _, height, stride) = self.indirect.get_buffer();
+        unsafe {
+            ptr::write_bytes(data as *mut u8, 0, stride as usize * height as usize);
+        }
+    }
 }
 
 pub struct SwTile {
@@ -476,6 +483,9 @@ impl SwCompositeJob {
         use_indirect: bool,
         ctx: &SwCompositeJobContext,
     ) {
+        if use_indirect {
+            ctx.clear_indirect();
+        }
         match self.locked_src {
             SwCompositeSource::BGRA(ref resource) => {
                 if use_indirect {
