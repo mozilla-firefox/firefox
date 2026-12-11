@@ -4,6 +4,7 @@
 
 #include "moz_expat.h"
 #include "xmlparse.c"
+#include "xcs.c"
 
 void
 MOZ_XML_SetXmlDeclHandler(XML_Parser parser,
@@ -129,15 +130,15 @@ MOZ_XML_GetErrorCode(XML_Parser parser)
 }
 
 XML_Size MOZ_XML_GetCurrentLineNumber(XML_Parser parser) {
-  return XML_GetCurrentLineNumber(parser);
+  return (XML_Size)XML_GetCurrentLineNumber64(parser);
 }
 
 XML_Size MOZ_XML_GetCurrentColumnNumber(XML_Parser parser) {
-  return XML_GetCurrentColumnNumber(parser);
+  return (XML_Size)XML_GetCurrentColumnNumber64(parser);
 }
 
 XML_Index MOZ_XML_GetCurrentByteIndex(XML_Parser parser) {
-  XML_Index index = XML_GetCurrentByteIndex(parser);
+  XML_Index index = (XML_Index)XML_GetCurrentByteIndex64(parser);
   if (index < 0 && parser) {
     return (XML_Index)parser->m_parseEndByteIndex;
   }

@@ -9,8 +9,8 @@ origin:
   name: libexpat
   description: Expat is an XML parser.
   url: https://github.com/libexpat/libexpat
-  release: R_2_8_5 (2026-09-22T13:07:30+02:00).
-  revision: R_2_8_5
+  release: R_2_9_0 (2026-10-05T17:43:59+02:00).
+  revision: R_2_9_0
   license: MIT
   license-file: COPYING
 
