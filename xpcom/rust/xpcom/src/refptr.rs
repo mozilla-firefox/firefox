@@ -234,7 +234,7 @@ impl<T: RefCounted + 'static> Drop for GetterAddrefs<T> {
 ///
 /// # Usage
 ///
-/// ```
+/// ```ignore
 /// let x: Result<RefPtr<T>, nsresult> =
 ///     getter_addrefs(|p| iosvc.NewURI(uri, ptr::null(), ptr::null(), p));
 /// ```

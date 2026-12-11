@@ -4,6 +4,7 @@
 
 use crate::interfaces::{nsIInterfaceRequestor, nsISupports};
 use crate::{GetterAddrefs, RefCounted, RefPtr};
+use std::fmt;
 
 #[repr(C)]
 #[derive(Copy, Clone, Eq, PartialEq)]
@@ -14,6 +15,46 @@ pub struct nsID(pub u32, pub u16, pub u16, pub [u8; 8]);
 pub type nsIID = nsID;
 /// Class IDs
 pub type nsCID = nsID;
+
+impl fmt::Debug for nsID {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        fmt::LowerHex::fmt(self, f)
+    }
+}
+
+impl fmt::Display for nsID {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::LowerHex::fmt(self, f)
+    }
+}
+
+impl fmt::LowerHex for nsID {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{:08x}-{:04x}-{:04x}-{:02x}{:02x}-",
+            self.0, self.1, self.2, self.3[0], self.3[1],
+        )?;
+        for &b in &self.3[2..] {
+            write!(f, "{b:02x}")?;
+        }
+        Ok(())
+    }
+}
+
+impl fmt::UpperHex for nsID {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{:08X}-{:04X}-{:04X}-{:02X}{:02X}-",
+            self.0, self.1, self.2, self.3[0], self.3[1],
+        )?;
+        for &b in &self.3[2..] {
+            write!(f, "{b:02X}")?;
+        }
+        Ok(())
+    }
+}
 
 /// A type which implements XpCom must follow the following rules:
 ///
@@ -55,5 +96,25 @@ pub unsafe trait XpCom: RefCounted {
                 None
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn format_nsid() {
+        let i = nsID(
+            0xfff9,
+            0,
+            0x1000,
+            [0x80, 0x00, 0x00, 0x80, 0x5f, 0x9b, 0x34, 0xfb],
+        );
+
+        assert_eq!(i.to_string(), "0000fff9-0000-1000-8000-00805f9b34fb");
+        assert_eq!(format!("{i:?}"), "0000fff9-0000-1000-8000-00805f9b34fb");
+        assert_eq!(format!("{i:x}"), "0000fff9-0000-1000-8000-00805f9b34fb");
+        assert_eq!(format!("{i:X}"), "0000FFF9-0000-1000-8000-00805F9B34FB");
     }
 }
