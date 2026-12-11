@@ -774,8 +774,8 @@ bool BaseCompiler::endFunction() {
 
   offsets_.end = masm.currentOffset();
 
-  if (!fr.checkStackHeight()) {
-    return decoder_.fail(decoder_.beginOffset(), "stack frame is too large");
+  if (!checkStackHeight()) {
+    return false;
   }
 
   perfSpewer_.endRecording();
@@ -1950,7 +1950,7 @@ bool BaseCompiler::pushStackResultsForWasmCall(const ResultType& type,
 
   *loc = StackResultsLoc(bytes, count, height);
 
-  return true;
+  return checkStackHeight();
 }
 
 // After a call, some results may be written to the stack result locations that
@@ -4643,7 +4643,7 @@ bool BaseCompiler::emitTryTable() {
   MOZ_ASSERT(stk_.length() == controlItem().stackSize);
 
   // Emit a landing pad that exceptions will jump into. Jump over it for now.
-  Label skipLandingPad;
+  NonAssertingLabel skipLandingPad;
   masm.jump(&skipLandingPad);
 
   StackHeight prePadHeight = fr.stackHeight();
@@ -4706,7 +4706,7 @@ bool BaseCompiler::emitTryTable() {
 
     // Load the tag for this catch and compare it against the exception's tag.
     // If they don't match, skip to the next catch handler.
-    Label skipCatch;
+    NonAssertingLabel skipCatch;
     loadTag(instance, tryTableCatch.tagIndex, catchTag);
     masm.branchPtr(Assembler::NotEqual, exnTag, catchTag, &skipCatch);
 
@@ -4780,6 +4780,10 @@ bool BaseCompiler::emitTryTable() {
     // The exception data pointer is no longer live after unpacking the
     // exception
     freePtr(data);
+
+    if (!checkStackHeight()) {
+      return false;
+    }
 
     // Capture the exnref if it has been requested, or else free it.
     if (tryTableCatch.captureExnRef) {
@@ -5013,7 +5017,7 @@ bool BaseCompiler::emitCatch() {
   }
   freePtr(data);
 
-  return true;
+  return checkStackHeight();
 }
 
 bool BaseCompiler::emitCatchAll() {
@@ -12505,6 +12509,8 @@ void BaseCompiler::performRegisterLeakCheck() {
 }
 
 void BaseCompiler::assertStackInvariants() const {
+  MOZ_ASSERT(fr.maxFramePushed() <= MaxUncheckedFramePushed);
+
   if (deadCode_) {
     // Nonlocal control flow can pass values in stack locations in a way that
     // isn't accounted for by the value stack.  In dead code, which occurs

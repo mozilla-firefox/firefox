@@ -138,6 +138,13 @@ void BaseLocalIter::operator++(int) {
 //
 // Stack map methods.
 
+bool BaseCompiler::checkStackHeight() {
+  if (MOZ_UNLIKELY(!fr.checkStackHeight())) {
+    return decoder_.fail(decoder_.beginOffset(), "stack frame is too large");
+  }
+  return true;
+}
+
 bool BaseCompiler::resetStackHeight(StackHeight destStackHeight,
                                     ResultType type) {
   if (MOZ_UNLIKELY(!fr.resetStackHeight(destStackHeight, type))) {
