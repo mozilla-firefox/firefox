@@ -8460,8 +8460,8 @@ void nsBlockFrame::RemoveFrameFromLine(nsIFrame* aChild,
                                        nsLineList::iterator aLine,
                                        nsFrameList& aFrameList,
                                        nsLineList& aLineList) {
-  // Fix up mFirstChild before calling RemoveFrame, which would null out the next
-  // sibling.
+  // Fix up mFirstChild before calling RemoveFrame, which would null out the
+  // next sibling.
   if (aChild == aLine->mFirstChild) {
     aLine->mFirstChild =
         aLine->GetChildCount() > 1 ? aChild->GetNextSibling() : nullptr;
