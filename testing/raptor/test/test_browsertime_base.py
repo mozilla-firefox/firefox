@@ -1070,6 +1070,20 @@ def test_run_extra_profiler_run(make_bt, make_test_dict, fake_run, tmp_path):
     assert arg_value(call["cmd"], "--resultDir").endswith("profiling")
 
 
+def test_run_extra_profiler_run_logs_perfherder_is_ignored(
+    make_bt, make_test_dict, fake_run
+):
+    """Check that the log says perfherder data of the extra profiler run is ignored."""
+    bt = make_bt()
+    bt._init_gecko_profiling = mock.Mock()
+    bt.driver_paths = []
+    fake_run()
+    with mock.patch.object(bt_base, "LOG") as log:
+        bt.run_extra_profiler_run(make_test_dict, TIMEOUT, 50, 60, mock.Mock(), {})
+    messages = " ".join(c[0][0] for c in log.info.call_args_list)
+    assert "Perfherder data from this run is ignored" in messages
+
+
 @pytest.mark.parametrize("action", ["timeout", "output_timeout"])
 def test_run_extra_profiler_run_timeouts_do_not_raise(
     make_bt, make_test_dict, fake_run, action

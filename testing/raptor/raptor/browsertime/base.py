@@ -1071,7 +1071,9 @@ class Browsertime(Perftest, metaclass=ABCMeta):
 
         try:
             LOG.info(
-                "Running browsertime with the profiler enabled after the main run."
+                "Running browsertime with the profiler enabled after the main run. "
+                "Perfherder data from this run is ignored, only the results of "
+                "the main run are reported."
             )
             profiler_test = deepcopy(test)
             cmd = self._compose_cmd(profiler_test, timeout, True)
