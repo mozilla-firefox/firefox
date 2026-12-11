@@ -60,7 +60,7 @@ internal fun SportsWidgetHeader(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = FirefoxTheme.layout.space.static150),
+            modifier = Modifier.fillMaxWidth().padding(start = FirefoxTheme.layout.space.static200),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(

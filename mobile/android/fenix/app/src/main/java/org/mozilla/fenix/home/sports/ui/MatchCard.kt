@@ -70,7 +70,6 @@ fun MatchCard(
             MatchCardHeader(
                 match = sportHeaderMatch,
                 label = state.label,
-                modifier = Modifier.padding(horizontal = MatchContentHorizontalPadding),
                 pageNumber = pageNumber,
                 pageCount = pageCount,
             )
