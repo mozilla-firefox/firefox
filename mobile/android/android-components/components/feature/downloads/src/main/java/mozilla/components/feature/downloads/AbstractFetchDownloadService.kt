@@ -49,6 +49,7 @@ import mozilla.components.browser.state.state.content.DownloadState.Status.INITI
 import mozilla.components.browser.state.state.content.DownloadState.Status.PAUSED
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.fetch.Client
+import mozilla.components.concept.fetch.Headers
 import mozilla.components.concept.fetch.Headers.Names.CONTENT_RANGE
 import mozilla.components.concept.fetch.Headers.Names.RANGE
 import mozilla.components.concept.fetch.MutableHeaders
@@ -140,6 +141,7 @@ abstract class AbstractFetchDownloadService : Service() {
         var lastNotificationUpdate: Long = 0L,
         var dateTimeProvider: DateTimeProvider = DefaultDateTimeProvider(),
         var createdTime: Long = dateTimeProvider.currentTimeMillis(),
+        var mayHavePartialFile: Boolean = false,
     ) {
         internal fun canUpdateNotification(): Boolean {
             return isUnderNotificationUpdateLimit() && !notifiedStopped
@@ -328,6 +330,7 @@ abstract class AbstractFetchDownloadService : Service() {
                 state = download.copy(status = actualStatus, notificationId = foregroundServiceId),
                 foregroundServiceId = foregroundServiceId,
                 status = actualStatus,
+                mayHavePartialFile = downloadJobs[download.id]?.mayHavePartialFile ?: (download.status != INITIATED),
             )
 
         store.dispatch(DownloadAction.UpdateDownloadAction(downloadJobState.state))
@@ -804,12 +807,6 @@ abstract class AbstractFetchDownloadService : Service() {
             outStream.write(data, 0, bytesRead)
         }
         if (isInStreamClosed) {
-            // In cases where [download.response] is available and users with slow
-            // networks start a download but quickly press pause and then resume
-            // [isResumingDownload] will be false as there will be not enough time
-            // for bytes to be copied, but the stream in [download.response] will be closed,
-            // we have to fallback to [httpClient]
-            performDownload(downloadJobState, useHttpClient = true)
             return CopyInChuckStatus.ERROR_IN_STREAM_CLOSED
         }
         logger.debug(
@@ -945,6 +942,7 @@ abstract class AbstractFetchDownloadService : Service() {
             downloadFileUtils.fileExists(
                 directoryPath = currentDownloadJobState.state.directoryPath,
                 fileName = currentDownloadJobState.state.fileName,
+                includePending = true,
             )
         if (partialFileExists) {
             val deleted =
@@ -978,27 +976,96 @@ abstract class AbstractFetchDownloadService : Service() {
         )
     }
 
+    /**
+     * Deletes the pending file left by a previous attempt of this download, so that restarting from zero reuses its
+     * file name instead of colliding with it. Skipped for downloads that never wrote a file, and when another active
+     * download uses the same file name, as the pending file may then belong to that download.
+     */
+    private fun deleteOwnPendingFileIfPresent(currentDownloadJobState: DownloadJobState) {
+        if (!currentDownloadJobState.mayHavePartialFile) return
+
+        val download = currentDownloadJobState.state
+        val sharesFileWithAnotherDownload =
+            store.state.downloads.values.any { other ->
+                other.id != download.id &&
+                    other.status !in listOf(COMPLETED, CANCELLED) &&
+                    other.fileName == download.fileName &&
+                    other.directoryPath == download.directoryPath
+            }
+        if (sharesFileWithAnotherDownload) {
+            logger.debug("Not deleting pending file of ${download.id}, another download uses the same file name")
+            return
+        }
+
+        val deleted =
+            downloadFileUtils.deletePendingFile(
+                contentResolver = context.contentResolver,
+                fileName = download.fileName,
+                directoryPath = download.directoryPath,
+            )
+        if (deleted) {
+            logger.debug("Deleted pending file before restarting ${download.id} from zero")
+        }
+    }
+
     private fun writeResponseBody(
         currentDownloadJobState: DownloadJobState,
         response: Response,
         append: Boolean,
         usesHttpClient: Boolean,
     ) {
-        response.body.useStream { inStream ->
-            var copyInChunkStatus: CopyInChuckStatus? = null
-            val newDownloadState =
-                currentDownloadJobState.state.withResponse(
-                    headers = response.headers,
-                    downloadFileUtils = downloadFileUtils,
-                    stream = inStream,
-                )
-            currentDownloadJobState.state = newDownloadState
+        if (!append) {
+            deleteOwnPendingFileIfPresent(currentDownloadJobState)
+        }
+        currentDownloadJobState.mayHavePartialFile = true
 
+        val copyInChunkStatus =
+            response.body.useStream { inStream ->
+                copyResponseToFile(currentDownloadJobState, response.headers, inStream, append, usesHttpClient)
+            }
+
+        if (copyInChunkStatus != CopyInChuckStatus.ERROR_IN_STREAM_CLOSED) {
+            verifyDownload(currentDownloadJobState)
+        } else if (!usesHttpClient) {
+            // In cases where [download.response] is available and users with slow
+            // networks start a download but quickly press pause and then resume
+            // [isResumingDownload] will be false as there will be not enough time
+            // for bytes to be copied, but the stream in [download.response] will be closed,
+            // we have to fallback to [httpClient]
+            performDownload(currentDownloadJobState, useHttpClient = true)
+        }
+    }
+
+    /**
+     * Copies [inStream] into the download's file. When the response stream closes early and [usesHttpClient] is false,
+     * the writer is aborted so it doesn't publish a file that the http client fallback may delete.
+     *
+     * @return the status of the copy, or null if the writer never ran the copy.
+     */
+    private fun copyResponseToFile(
+        currentDownloadJobState: DownloadJobState,
+        headers: Headers,
+        inStream: InputStream,
+        append: Boolean,
+        usesHttpClient: Boolean,
+    ): CopyInChuckStatus? {
+        currentDownloadJobState.state =
+            currentDownloadJobState.state.withResponse(
+                headers = headers,
+                downloadFileUtils = downloadFileUtils,
+                stream = inStream,
+            )
+
+        var copyInChunkStatus: CopyInChuckStatus? = null
+        try {
             downloadFileWriter.useFileStream(
-                download = newDownloadState,
+                download = currentDownloadJobState.state,
                 append = append,
                 shouldUseScopedStorage = shouldUseScopedStorage(),
-                onUpdateState = ::updateDownloadState,
+                onUpdateState = { updatedDownload ->
+                    currentDownloadJobState.state = updatedDownload
+                    updateDownloadState(updatedDownload)
+                },
                 block = { outStream ->
                     copyInChunkStatus =
                         copyInChunks(
@@ -1007,14 +1074,18 @@ abstract class AbstractFetchDownloadService : Service() {
                             outStream = outStream,
                             downloadWithHttpClient = usesHttpClient,
                         )
+                    if (copyInChunkStatus == CopyInChuckStatus.ERROR_IN_STREAM_CLOSED && !usesHttpClient) {
+                        throw ResponseStreamClosedException()
+                    }
                 },
             )
-
-            if (copyInChunkStatus != CopyInChuckStatus.ERROR_IN_STREAM_CLOSED) {
-                verifyDownload(currentDownloadJobState)
-            }
+        } catch (_: ResponseStreamClosedException) {
+            return CopyInChuckStatus.ERROR_IN_STREAM_CLOSED
         }
+        return copyInChunkStatus
     }
+
+    private class ResponseStreamClosedException : Exception()
 
     companion object {
         private const val CHUNK_SIZE = 32 * 1024

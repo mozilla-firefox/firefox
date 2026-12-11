@@ -9,8 +9,14 @@ import java.io.OutputStream
 import mozilla.components.browser.state.state.content.DownloadState
 import mozilla.components.feature.downloads.filewriter.DownloadFileWriter
 
-class FakeDownloadFileWriter(private val executeBlock: Boolean = false) : DownloadFileWriter {
+class FakeDownloadFileWriter(
+    private val executeBlock: Boolean = false,
+    private val writtenFileName: String? = null,
+) : DownloadFileWriter {
     var lastAppend: Boolean? = null
+    var useFileStreamCount = 0
+    var finishedCount = 0
+    val publishedCalls = mutableListOf<Int>()
 
     override fun useFileStream(
         download: DownloadState,
@@ -20,8 +26,16 @@ class FakeDownloadFileWriter(private val executeBlock: Boolean = false) : Downlo
         block: (OutputStream) -> Unit,
     ) {
         lastAppend = append
-        if (executeBlock) {
-            block(ByteArrayOutputStream())
+        useFileStreamCount++
+        writtenFileName?.let { onUpdateState(download.copy(fileName = it)) }
+        val call = useFileStreamCount
+        try {
+            if (executeBlock) {
+                block(ByteArrayOutputStream())
+            }
+        } finally {
+            finishedCount++
         }
+        publishedCalls.add(call)
     }
 }

@@ -4,20 +4,29 @@
 
 package mozilla.components.feature.downloads.filewriter
 
+import android.annotation.SuppressLint
 import android.content.ContentResolver
+import android.content.ContentUris
 import android.content.ContentValues
+import android.content.Context
+import android.database.MatrixCursor
+import android.os.Bundle
 import android.os.Environment
+import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
+import java.io.IOException
 import java.io.OutputStream
 import junit.framework.TestCase.assertEquals
 import mozilla.components.browser.state.state.content.DownloadState
 import mozilla.components.support.test.any
+import mozilla.components.support.test.eq
 import mozilla.components.support.test.mock
 import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.support.utils.FakeDownloadFileUtils
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,7 +34,9 @@ import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.Mockito.doNothing
 import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.never
 import org.mockito.Mockito.spy
+import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 
 @RunWith(AndroidJUnit4::class)
@@ -250,5 +261,79 @@ class DefaultDownloadFileWriterTest {
             valuesCaptor.value.getAsString(MediaStore.MediaColumns.RELATIVE_PATH),
         )
         assertEquals("safeContentType", valuesCaptor.value.getAsString(MediaStore.MediaColumns.MIME_TYPE))
+    }
+
+    @SuppressLint("Recycle")
+    @Test
+    fun `Given a download that failed while its MediaStore entry was pending When it is retried with append Then the pending entry is appended to and marked complete`() {
+        val resolver = mock<ContentResolver>()
+        val context = mock<Context>()
+        doReturn(resolver).`when`(context).contentResolver
+        val writer = DefaultDownloadFileWriter(context, FakeDownloadFileUtils())
+        val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val pendingUri = ContentUris.withAppendedId(collection, 42L)
+        val partialFile = File.createTempFile("document", ".pdf")
+        val download =
+            DownloadState(
+                url = "https://mozilla.org/download",
+                fileName = "document.pdf",
+                contentType = "application/pdf",
+            )
+        doReturn(pendingUri).`when`(resolver).insert(any(), any())
+        doReturn(
+                ParcelFileDescriptor.open(
+                    partialFile,
+                    ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_TRUNCATE,
+                )
+            )
+            .`when`(resolver)
+            .openFileDescriptor(pendingUri, "w")
+
+        assertThrows(IOException::class.java) {
+            writer.useFileStream(
+                download = download,
+                append = false,
+                shouldUseScopedStorage = true,
+                onUpdateState = {},
+            ) { stream ->
+                stream.write("part1".toByteArray())
+                throw IOException("Connection lost")
+            }
+        }
+
+        verify(resolver, never()).update(any(), any(), any(), any())
+
+        val pendingCursor = MatrixCursor(arrayOf(MediaStore.Downloads._ID)).apply { addRow(arrayOf(42L)) }
+        val queryArgsCaptor = ArgumentCaptor.forClass(Bundle::class.java)
+        doReturn(pendingCursor).`when`(resolver).query(eq(collection), any(), queryArgsCaptor.capture(), any())
+        doReturn(
+                ParcelFileDescriptor.open(
+                    partialFile,
+                    ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_APPEND,
+                )
+            )
+            .`when`(resolver)
+            .openFileDescriptor(pendingUri, "wa")
+
+        writer.useFileStream(
+            download = download,
+            append = true,
+            shouldUseScopedStorage = true,
+            onUpdateState = {},
+        ) { stream ->
+            stream.write("part2".toByteArray())
+        }
+
+        assertEquals(
+            MediaStore.MATCH_INCLUDE,
+            queryArgsCaptor.value.getInt(MediaStore.QUERY_ARG_MATCH_PENDING),
+        )
+        verify(resolver, times(1)).insert(any(), any())
+        verify(resolver, times(1)).openFileDescriptor(pendingUri, "w")
+        verify(resolver, times(1)).openFileDescriptor(pendingUri, "wa")
+        val updateCaptor = ArgumentCaptor.forClass(ContentValues::class.java)
+        verify(resolver).update(eq(pendingUri), updateCaptor.capture(), eq(null), eq(null))
+        assertEquals(0, updateCaptor.value.getAsInteger(MediaStore.Downloads.IS_PENDING))
+        assertEquals("part1part2", partialFile.readText())
     }
 }

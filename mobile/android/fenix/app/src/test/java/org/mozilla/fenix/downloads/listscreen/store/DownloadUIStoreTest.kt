@@ -1682,6 +1682,66 @@ class DownloadUIStoreTest {
         }
 
     @Test
+    fun `GIVEN another download's pending file has the new name WHEN RenameFileConfirmed THEN renameFileError is NameAlreadyExists`() =
+        runTest(testDispatcher) {
+            val dirPath = Files.createTempDirectory("downloads-rename").toFile().absolutePath
+            val newName = "title"
+
+            val browserStore =
+                BrowserStore(
+                    initialState =
+                        BrowserState(
+                            downloads =
+                                mapOf(
+                                    "1" to
+                                        downloadState1.copy(
+                                            directoryPath = dirPath,
+                                            fileName = fileItem1.fileName,
+                                        )
+                                )
+                        )
+                )
+
+            val store =
+                DownloadUIStore(
+                    initialState =
+                        DownloadUIState(
+                            items = listOf(fileItem1),
+                            mode = DownloadUIState.Mode.Normal,
+                            pendingDeletionIds = emptySet(),
+                            fileToRename = fileItem1,
+                        ),
+                    middleware =
+                        listOf(
+                            DownloadUIRenameMiddleware(
+                                browserStore = browserStore,
+                                scope = testScope,
+                                downloadFileUtils =
+                                    FakeDownloadFileUtils(
+                                        fileExists = { _, _ -> false },
+                                        pendingFileExists = { _, fileName -> fileName == newName },
+                                    ),
+                                mainDispatcher = testDispatcher,
+                            )
+                        ),
+                )
+
+            store.dispatch(
+                DownloadUIAction.RenameFileConfirmed(
+                    item = fileItem1,
+                    newName = newName,
+                )
+            )
+
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(
+                RenameFileError.NameAlreadyExists(proposedFileName = newName),
+                store.state.renameFileError,
+            )
+        }
+
+    @Test
     fun `GIVEN file rename succeeds WHEN RenameFileConfirmed THEN BrowserStore updates and rename dialog is dismissed`() =
         runTest(testDispatcher) {
             val dirFile = Files.createTempDirectory("downloads-rename").toFile()

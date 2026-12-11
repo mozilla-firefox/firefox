@@ -97,8 +97,10 @@ interface DownloadFileUtils {
      *
      * @param directoryPath The path or content URI of the directory.
      * @param fileName The name of the file to check.
+     * @param includePending Whether to also match MediaStore entries still marked as IS_PENDING, like the partial file
+     *   of an interrupted download.
      */
-    fun fileExists(directoryPath: String, fileName: String?): Boolean
+    fun fileExists(directoryPath: String, fileName: String?, includePending: Boolean = false): Boolean
 
     /**
      * Generates a unique file name for a given directory to avoid overwriting existing files. This function handles
@@ -123,6 +125,21 @@ interface DownloadFileUtils {
      *   or an error occurred during deletion).
      */
     fun deleteMediaFile(
+        contentResolver: ContentResolver,
+        fileName: String?,
+        directoryPath: String,
+    ): Boolean
+
+    /**
+     * Deletes a MediaStore entry in the default download directory that is still marked as IS_PENDING, like the partial
+     * file of an interrupted download. A completed file with the same name is never deleted.
+     *
+     * @param contentResolver The [ContentResolver] used to perform the deletion.
+     * @param fileName The name of the pending file to be deleted.
+     * @param directoryPath The path of the directory containing the file.
+     * @return `true` if a pending entry was found and deleted, `false` otherwise.
+     */
+    fun deletePendingFile(
         contentResolver: ContentResolver,
         fileName: String?,
         directoryPath: String,

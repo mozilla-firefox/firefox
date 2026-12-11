@@ -18,6 +18,7 @@ import androidx.core.content.FileProvider
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -1819,6 +1820,402 @@ class AbstractFetchDownloadServiceTest {
         }
 
     @Test
+    fun `performDownload - restart from beginning deletes a pending partial file`() =
+        runTest(testDispatcher) {
+            var deleteMediaFileCalled = false
+            val downloadFileWriter = FakeDownloadFileWriter(executeBlock = true)
+            val service =
+                createService(
+                    browserStore,
+                    backgroundScope,
+                    testScheduler,
+                    downloadFileUtils =
+                        FakeDownloadFileUtils(
+                            fileExists = { _, _ -> false },
+                            pendingFileExists = { _, _ -> true },
+                            deleteMediaFile = { _, _, _ ->
+                                deleteMediaFileCalled = true
+                                true
+                            },
+                        ),
+                    downloadFileWriter = downloadFileWriter,
+                )
+            val response =
+                Response(
+                    "https://example.com/file.txt",
+                    200,
+                    MutableHeaders(),
+                    Response.Body(mock()),
+                )
+            val download = DownloadState("https://example.com/file.txt", "file.txt", contentLength = 1000)
+            val downloadJob = DownloadJobState(currentBytesCopied = 100, state = download, status = DOWNLOADING)
+
+            doReturn(response).`when`(client).fetch(any())
+            doReturn(ERROR_IN_STREAM_CLOSED).`when`(service).copyInChunks(any(), any(), any(), anyBoolean())
+
+            service.performDownload(downloadJob)
+
+            assertTrue(deleteMediaFileCalled)
+            assertEquals(false, downloadFileWriter.lastAppend)
+            assertEquals(0L, downloadJob.currentBytesCopied)
+            assertEquals(DOWNLOADING, service.getDownloadJobStatus(downloadJob))
+        }
+
+    @Test
+    fun `Given a download restored after the app was killed, When it restarts from zero, Then its own pending file is deleted before writing`() =
+        runTest(testDispatcher) {
+            val downloadFileWriter = FakeDownloadFileWriter(executeBlock = true)
+            val deletedPendingFiles = mutableListOf<Pair<String?, Int>>()
+            val service =
+                createService(
+                    browserStore,
+                    backgroundScope,
+                    testScheduler,
+                    downloadFileUtils =
+                        FakeDownloadFileUtils(
+                            deletePendingFile = { _, fileName, _ ->
+                                deletedPendingFiles.add(fileName to downloadFileWriter.finishedCount)
+                                true
+                            }
+                        ),
+                    downloadFileWriter = downloadFileWriter,
+                )
+            val download =
+                DownloadState(
+                    "https://example.com/file.txt",
+                    "file(1).txt",
+                    contentType = "text/plain",
+                    contentLength = 1000,
+                    currentBytesCopied = 500,
+                    status = DOWNLOADING,
+                )
+            doReturn(emptyResponse()).`when`(client).fetch(any())
+
+            browserStore.dispatch(DownloadAction.RestoreDownloadStateAction(download))
+            service.onStartCommand(downloadIntent(download), 0, 0)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(listOf<Pair<String?, Int>>("file(1).txt" to 0), deletedPendingFiles)
+            assertEquals(1, downloadFileWriter.useFileStreamCount)
+            assertEquals(false, downloadFileWriter.lastAppend)
+        }
+
+    @Test
+    fun `Given a new download, When it starts, Then pending files with the same name are not deleted`() =
+        runTest(testDispatcher) {
+            var deletePendingFileCalled = false
+            val downloadFileWriter = FakeDownloadFileWriter(executeBlock = true)
+            val service =
+                createService(
+                    browserStore,
+                    backgroundScope,
+                    testScheduler,
+                    downloadFileUtils =
+                        FakeDownloadFileUtils(
+                            deletePendingFile = { _, _, _ ->
+                                deletePendingFileCalled = true
+                                true
+                            }
+                        ),
+                    downloadFileWriter = downloadFileWriter,
+                )
+            val download = DownloadState("https://example.com/file.txt", "file.txt", contentType = "text/plain")
+            doReturn(emptyResponse()).`when`(client).fetch(any())
+
+            browserStore.dispatch(DownloadAction.AddDownloadAction(download))
+            service.onStartCommand(downloadIntent(download), 0, 0)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(deletePendingFileCalled)
+            assertEquals(1, downloadFileWriter.useFileStreamCount)
+        }
+
+    @Test
+    fun `Given a download that failed before any data arrived, When it is retried, Then its own pending file is deleted before writing`() =
+        runTest(testDispatcher) {
+            val downloadFileWriter = FakeDownloadFileWriter(executeBlock = true, writtenFileName = "file(1).txt")
+            val deletedPendingFiles = mutableListOf<Pair<String?, Int>>()
+            val service =
+                createService(
+                    browserStore,
+                    backgroundScope,
+                    testScheduler,
+                    downloadFileUtils =
+                        FakeDownloadFileUtils(
+                            deletePendingFile = { _, fileName, _ ->
+                                deletedPendingFiles.add(fileName to downloadFileWriter.finishedCount)
+                                true
+                            }
+                        ),
+                    downloadFileWriter = downloadFileWriter,
+                )
+            val download = DownloadState("https://example.com/file.txt", "file.txt", contentType = "text/plain")
+            doReturn(failingResponse(), emptyResponse()).`when`(client).fetch(any())
+
+            browserStore.dispatch(DownloadAction.AddDownloadAction(download))
+            service.onStartCommand(downloadIntent(download), 0, 0)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val downloadJobState = service.downloadJobs[download.id]!!
+            assertEquals(FAILED, service.getDownloadJobStatus(downloadJobState))
+            assertEquals(0L, downloadJobState.currentBytesCopied)
+            assertTrue(deletedPendingFiles.isEmpty())
+
+            service.broadcastReceiver.onReceive(
+                testContext,
+                Intent(ACTION_TRY_AGAIN).apply {
+                    setPackage(testContext.applicationContext.packageName)
+                    putExtra(INTENT_EXTRA_DOWNLOAD_ID, download.id)
+                },
+            )
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(listOf<Pair<String?, Int>>("file(1).txt" to 1), deletedPendingFiles)
+            assertEquals(2, downloadFileWriter.useFileStreamCount)
+            assertEquals(false, downloadFileWriter.lastAppend)
+            assertEquals(COMPLETED, service.getDownloadJobStatus(downloadJobState))
+        }
+
+    @Test
+    fun `Given the response stream closes before any data arrived, When falling back to the http client, Then its own pending file is deleted before writing`() =
+        runTest(testDispatcher) {
+            val downloadFileWriter = FakeDownloadFileWriter(executeBlock = true, writtenFileName = "file(1).txt")
+            val deletedPendingFiles = mutableListOf<Pair<String?, Int>>()
+            val service =
+                createService(
+                    browserStore,
+                    backgroundScope,
+                    testScheduler,
+                    downloadFileUtils =
+                        FakeDownloadFileUtils(
+                            deletePendingFile = { _, fileName, _ ->
+                                deletedPendingFiles.add(fileName to downloadFileWriter.finishedCount)
+                                true
+                            }
+                        ),
+                    downloadFileWriter = downloadFileWriter,
+                )
+            val download =
+                DownloadState(
+                    "https://example.com/file.txt",
+                    "file.txt",
+                    contentType = "text/plain",
+                    response = failingResponse(),
+                )
+            doReturn(emptyResponse()).`when`(client).fetch(any())
+
+            browserStore.dispatch(DownloadAction.AddDownloadAction(download))
+            service.onStartCommand(downloadIntent(download), 0, 0)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(listOf<Pair<String?, Int>>("file(1).txt" to 1), deletedPendingFiles)
+            assertEquals(2, downloadFileWriter.useFileStreamCount)
+            assertEquals(listOf(2), downloadFileWriter.publishedCalls)
+            assertEquals(false, downloadFileWriter.lastAppend)
+            assertEquals(COMPLETED, service.getDownloadJobStatus(service.downloadJobs[download.id]!!))
+        }
+
+    @Test
+    fun `Given the response stream drops mid-download and the server ignores Range, When restarting from the beginning, Then the partial file is deleted only after its writer finished and is never published`() =
+        runTest(testDispatcher) {
+            val downloadFileWriter = FakeDownloadFileWriter(executeBlock = true)
+            val deletedFiles = mutableListOf<Pair<String?, Int>>()
+            val service =
+                createService(
+                    browserStore,
+                    backgroundScope,
+                    testScheduler,
+                    downloadFileUtils =
+                        FakeDownloadFileUtils(
+                            fileExists = { _, _ -> false },
+                            pendingFileExists = { _, _ -> true },
+                            deleteMediaFile = { _, fileName, _ ->
+                                deletedFiles.add(fileName to downloadFileWriter.finishedCount)
+                                true
+                            },
+                        ),
+                    downloadFileWriter = downloadFileWriter,
+                )
+            val droppingStream = mock<InputStream>()
+            doReturn(10).doThrow(IOException()).`when`(droppingStream).read(any())
+            val download =
+                DownloadState(
+                    "https://example.com/file.txt",
+                    "file.txt",
+                    contentType = "text/plain",
+                    response =
+                        Response(
+                            "https://example.com/file.txt",
+                            200,
+                            MutableHeaders(),
+                            Response.Body(droppingStream),
+                        ),
+                )
+            doReturn(emptyResponse()).`when`(client).fetch(any())
+
+            browserStore.dispatch(DownloadAction.AddDownloadAction(download))
+            service.onStartCommand(downloadIntent(download), 0, 0)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(listOf<Pair<String?, Int>>("file.txt" to 1), deletedFiles)
+            assertEquals(2, downloadFileWriter.useFileStreamCount)
+            assertEquals(listOf(2), downloadFileWriter.publishedCalls)
+            assertEquals(false, downloadFileWriter.lastAppend)
+            assertEquals(COMPLETED, service.getDownloadJobStatus(service.downloadJobs[download.id]!!))
+        }
+
+    @Test
+    fun `Given a download that failed before writing a file, When it is retried through an intent, Then pending files with the same name are not deleted`() =
+        runTest(testDispatcher) {
+            var deletePendingFileCalled = false
+            val downloadFileWriter = FakeDownloadFileWriter(executeBlock = true)
+            val service =
+                createService(
+                    browserStore,
+                    backgroundScope,
+                    testScheduler,
+                    downloadFileUtils =
+                        FakeDownloadFileUtils(
+                            deletePendingFile = { _, _, _ ->
+                                deletePendingFileCalled = true
+                                true
+                            }
+                        ),
+                    downloadFileWriter = downloadFileWriter,
+                )
+            val download = DownloadState("https://example.com/file.txt", "file.txt", contentType = "text/plain")
+            val serverError = Response("https://example.com/file.txt", 500, MutableHeaders(), Response.Body(mock()))
+            doReturn(serverError, emptyResponse()).`when`(client).fetch(any())
+
+            browserStore.dispatch(DownloadAction.AddDownloadAction(download))
+            service.onStartCommand(downloadIntent(download), 0, 0)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(FAILED, service.getDownloadJobStatus(service.downloadJobs[download.id]!!))
+            assertEquals(0, downloadFileWriter.useFileStreamCount)
+
+            val tryAgainIntent = Intent(ACTION_TRY_AGAIN).apply { putExtra(EXTRA_DOWNLOAD_ID, download.id) }
+            service.onStartCommand(tryAgainIntent, 0, 0)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(deletePendingFileCalled)
+            assertEquals(1, downloadFileWriter.useFileStreamCount)
+        }
+
+    @Test
+    fun `Given another active download uses the same file name, When a download restarts from zero, Then the pending file is not deleted`() =
+        runTest(testDispatcher) {
+            var deletePendingFileCalled = false
+            val service =
+                createService(
+                    browserStore,
+                    backgroundScope,
+                    testScheduler,
+                    downloadFileUtils =
+                        FakeDownloadFileUtils(
+                            deletePendingFile = { _, _, _ ->
+                                deletePendingFileCalled = true
+                                true
+                            }
+                        ),
+                    downloadFileWriter = FakeDownloadFileWriter(executeBlock = true),
+                )
+            val otherDownload = DownloadState("https://example.com/file.txt", "file.txt", status = DOWNLOADING)
+            browserStore.dispatch(DownloadAction.AddDownloadAction(otherDownload))
+            val download = DownloadState("https://example.com/file.txt", "file.txt", contentType = "text/plain")
+            val downloadJob = DownloadJobState(state = download, status = DOWNLOADING, mayHavePartialFile = true)
+            service.downloadJobs[download.id] = downloadJob
+            doReturn(emptyResponse()).`when`(client).fetch(any())
+
+            service.performDownload(downloadJob, useHttpClient = true)
+
+            assertFalse(deletePendingFileCalled)
+        }
+
+    @Test
+    fun `Given a failed download with the same file name that is not in the service, When a download restarts from zero, Then the pending file is not deleted`() =
+        runTest(testDispatcher) {
+            var deletePendingFileCalled = false
+            val service =
+                createService(
+                    browserStore,
+                    backgroundScope,
+                    testScheduler,
+                    downloadFileUtils =
+                        FakeDownloadFileUtils(
+                            deletePendingFile = { _, _, _ ->
+                                deletePendingFileCalled = true
+                                true
+                            }
+                        ),
+                    downloadFileWriter = FakeDownloadFileWriter(executeBlock = true),
+                )
+            val failedDownload = DownloadState("https://example.com/file.txt", "file.txt", status = FAILED)
+            browserStore.dispatch(DownloadAction.RestoreDownloadStateAction(failedDownload))
+            val download = DownloadState("https://example.com/file.txt", "file.txt", contentType = "text/plain")
+            val downloadJob = DownloadJobState(state = download, status = DOWNLOADING, mayHavePartialFile = true)
+            service.downloadJobs[download.id] = downloadJob
+            doReturn(emptyResponse()).`when`(client).fetch(any())
+
+            service.performDownload(downloadJob, useHttpClient = true)
+
+            assertTrue(service.downloadJobs[failedDownload.id] == null)
+            assertFalse(deletePendingFileCalled)
+        }
+
+    @Test
+    fun `Given a completed download uses the same file name, When a download restarts from zero, Then its own pending file is deleted`() =
+        runTest(testDispatcher) {
+            var deletePendingFileCalled = false
+            val service =
+                createService(
+                    browserStore,
+                    backgroundScope,
+                    testScheduler,
+                    downloadFileUtils =
+                        FakeDownloadFileUtils(
+                            deletePendingFile = { _, _, _ ->
+                                deletePendingFileCalled = true
+                                true
+                            }
+                        ),
+                    downloadFileWriter = FakeDownloadFileWriter(executeBlock = true),
+                )
+            val otherDownload = DownloadState("https://example.com/file.txt", "file.txt", status = COMPLETED)
+            browserStore.dispatch(DownloadAction.AddDownloadAction(otherDownload))
+            val download = DownloadState("https://example.com/file.txt", "file.txt", contentType = "text/plain")
+            val downloadJob = DownloadJobState(state = download, status = DOWNLOADING, mayHavePartialFile = true)
+            service.downloadJobs[download.id] = downloadJob
+            doReturn(emptyResponse()).`when`(client).fetch(any())
+
+            service.performDownload(downloadJob, useHttpClient = true)
+
+            assertTrue(deletePendingFileCalled)
+        }
+
+    private fun downloadIntent(download: DownloadState) =
+        Intent("ACTION_DOWNLOAD").apply { putExtra(EXTRA_DOWNLOAD_ID, download.id) }
+
+    private fun emptyResponse() =
+        Response(
+            "https://example.com/file.txt",
+            200,
+            MutableHeaders(),
+            Response.Body(ByteArrayInputStream(ByteArray(0))),
+        )
+
+    private fun failingResponse(): Response {
+        val inputStream = mock<InputStream>()
+        doAnswer { throw IOException() }.`when`(inputStream).read(any())
+        return Response(
+            "https://example.com/file.txt",
+            200,
+            MutableHeaders(),
+            Response.Body(inputStream),
+        )
+    }
+
+    @Test
     fun `performDownload - fail when partial file deletion fails before restart`() =
         runTest(testDispatcher) {
             var deleteMediaFileCalled = false
@@ -2790,7 +3187,7 @@ class AbstractFetchDownloadServiceTest {
 
             val status = service.copyInChunks(downloadJobState, inputStream, mock())
 
-            verify(service).performDownload(downloadJobState, true)
+            verify(service, never()).performDownload(any(), anyBoolean())
             assertEquals(ERROR_IN_STREAM_CLOSED, status)
         }
 

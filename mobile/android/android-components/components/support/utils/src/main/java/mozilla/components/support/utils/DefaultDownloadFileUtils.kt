@@ -27,6 +27,7 @@ import mozilla.components.support.utils.DownloadUtils.changeExtension
 import mozilla.components.support.utils.DownloadUtils.createExtension
 import mozilla.components.support.utils.DownloadUtils.extractFileNameFromUrl
 import mozilla.components.support.utils.DownloadUtils.findFileInMediaStore
+import mozilla.components.support.utils.DownloadUtils.findPendingFileInMediaStore
 import mozilla.components.support.utils.DownloadUtils.isDefaultDownloadDirectory
 import mozilla.components.support.utils.DownloadUtils.sanitizeMimeType
 import mozilla.components.support.utils.DownloadUtils.truncateFileName
@@ -37,6 +38,7 @@ import mozilla.components.support.utils.DownloadUtils.truncateFileName
  * @param context The application context.
  * @param downloadLocation A lambda providing the current directory path for downloads.
  */
+@Suppress("TooManyFunctions")
 class DefaultDownloadFileUtils(
     private val context: Context,
     private val downloadLocation: () -> String = {
@@ -134,12 +136,20 @@ class DefaultDownloadFileUtils(
         }
     }
 
-    override fun findDownloadFileUri(fileName: String?, directoryPath: String): Uri? {
+    override fun findDownloadFileUri(fileName: String?, directoryPath: String): Uri? =
+        findDownloadFileUri(fileName, directoryPath, includePending = false)
+
+    /**
+     * Same as [findDownloadFileUri], but [includePending] also matches MediaStore entries still marked as IS_PENDING,
+     * like the partial file of an interrupted download.
+     */
+    @VisibleForTesting
+    internal fun findDownloadFileUri(fileName: String?, directoryPath: String, includePending: Boolean): Uri? {
         if (fileName == null) return null
 
         return try {
             if (directoryPath.isDefaultDownloadDirectory()) {
-                findInDefaultDownloadDirectory(fileName, directoryPath)
+                findInDefaultDownloadDirectory(fileName, directoryPath, includePending)
             } else {
                 findFileInSafDirectory(directoryPath, fileName)
             }
@@ -196,8 +206,8 @@ class DefaultDownloadFileUtils(
         return resultContentType?.let { sanitizeMimeType(it) } ?: "*/*"
     }
 
-    override fun fileExists(directoryPath: String, fileName: String?): Boolean {
-        return findDownloadFileUri(fileName, directoryPath) != null
+    override fun fileExists(directoryPath: String, fileName: String?, includePending: Boolean): Boolean {
+        return findDownloadFileUri(fileName, directoryPath, includePending) != null
     }
 
     override fun uniqueFileName(
@@ -215,7 +225,7 @@ class DefaultDownloadFileUtils(
         var currentFileName = createFileName(baseFileName, fileExtension)
         var copyVersionNumber = 1
 
-        while (fileExists(directoryPath, currentFileName)) {
+        while (findDownloadFileUri(currentFileName, directoryPath, includePending = true) != null) {
             currentFileName = createFileName(baseFileName, copyVersionNumber++, fileExtension)
         }
 
@@ -227,7 +237,7 @@ class DefaultDownloadFileUtils(
         fileName: String?,
         directoryPath: String,
     ): Boolean {
-        val fileUri = findDownloadFileUri(fileName, directoryPath) ?: return false
+        val fileUri = findDownloadFileUri(fileName, directoryPath, includePending = true) ?: return false
 
         return try {
             if (DocumentsContract.isDocumentUri(context, fileUri)) {
@@ -265,23 +275,23 @@ class DefaultDownloadFileUtils(
         oldName: String?,
         newName: String,
     ): Boolean {
-        if (oldName == null) return false
-        return try {
-            if (directoryPath.startsWith(SCHEME_CONTENT)) {
-                renameSafFile(directoryPath, oldName, newName)
-            } else {
-                renameLegacyFile(directoryPath, oldName, newName)
+        return oldName != null &&
+            try {
+                if (directoryPath.startsWith(SCHEME_CONTENT)) {
+                    renameSafFile(directoryPath, oldName, newName)
+                } else {
+                    renameLegacyFile(directoryPath, oldName, newName)
+                }
+            } catch (e: SecurityException) {
+                logger.error("Security error renaming file: ${e.message}")
+                false
+            } catch (e: IllegalArgumentException) {
+                logger.error("Invalid arguments for renaming file: ${e.message}")
+                false
+            } catch (e: IllegalStateException) {
+                logger.error("State error renaming file: ${e.message}")
+                false
             }
-        } catch (e: SecurityException) {
-            logger.error("Security error renaming file: ${e.message}")
-            false
-        } catch (e: IllegalArgumentException) {
-            logger.error("Invalid arguments for renaming file: ${e.message}")
-            false
-        } catch (e: IllegalStateException) {
-            logger.error("State error renaming file: ${e.message}")
-            false
-        }
     }
 
     private fun renameSafFile(directoryPath: String, oldName: String, newName: String): Boolean {
@@ -371,6 +381,29 @@ class DefaultDownloadFileUtils(
         }
     }
 
+    override fun deletePendingFile(
+        contentResolver: ContentResolver,
+        fileName: String?,
+        directoryPath: String,
+    ): Boolean {
+        if (fileName == null || !directoryPath.isDefaultDownloadDirectory()) return false
+
+        return try {
+            val pendingUri =
+                contentResolver.findPendingFileInMediaStore(downloadsCollectionUri, fileName) ?: return false
+            deleteMediaStoreEntry(contentResolver, pendingUri)
+        } catch (e: SecurityException) {
+            logger.debug("SecurityException deleting pending file: ${e.message}")
+            false
+        } catch (e: IllegalArgumentException) {
+            logger.debug("Invalid URI deleting pending file: ${e.message}")
+            false
+        } catch (e: IllegalStateException) {
+            logger.debug("State error deleting pending file: ${e.message}")
+            false
+        }
+    }
+
     @VisibleForTesting
     internal fun deleteMediaStoreEntry(contentResolver: ContentResolver, uri: Uri): Boolean {
         logger.debug("Deleting using ContentResolver (MediaStore): $uri")
@@ -378,11 +411,16 @@ class DefaultDownloadFileUtils(
     }
 
     @VisibleForTesting
-    internal fun findInDefaultDownloadDirectory(fileName: String, directoryPath: String): Uri? {
+    internal fun findInDefaultDownloadDirectory(
+        fileName: String,
+        directoryPath: String,
+        includePending: Boolean = false,
+    ): Uri? {
         val mediaStoreUri =
             context.contentResolver.findFileInMediaStore(
                 collection = downloadsCollectionUri,
                 fileName = fileName,
+                includePending = includePending,
             )
 
         if (mediaStoreUri == null) {
@@ -426,7 +464,6 @@ class DefaultDownloadFileUtils(
     /**
      * Finds a file within a directory tree selected via the Storage Access Framework (SAF).
      *
-     * @param context The application context.
      * @param directoryPath The 'content://' URI string of the directory tree.
      * @param fileName The name of the file to find.
      * @return The content Uri of the found file, or `null` if not found or an error occurs.
