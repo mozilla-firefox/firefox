@@ -2,5 +2,5 @@
 
 mozilla-taskgraph==6.0.0
 requests-unixsocket
-taskcluster-taskgraph[load-image]==25.1.0
+taskcluster-taskgraph[load-image]==25.1.1
 rtoml==0.14.0; python_version >= "3.10"
