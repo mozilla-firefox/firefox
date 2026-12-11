@@ -691,9 +691,7 @@ export class ToolUI {
       message.toolUIData?.uiType !== UI_TYPES.AITAB ||
       !["choose", "complete"].includes(message.toolUIData.properties?.state) ||
       (openTarget !== "current" && openTarget !== "new") ||
-      parsedURL?.protocol !== "about:" ||
-      parsedURL.pathname !== "smartpage" ||
-      !parsedURL.searchParams.get("page") ||
+      !isSmartPageURL(parsedURL) ||
       !window?.gBrowser
     ) {
       return openedLink;
@@ -701,7 +699,6 @@ export class ToolUI {
 
     try {
       if (
-        isSmartPageURL(parsedURL) &&
         lazy.URILoadingHelper.switchToTabHavingURI(window, viewerURL, false, {})
       ) {
         openedLink = true;

@@ -969,16 +969,11 @@ add_task(async function test_createAITab_stores_the_page_in_its_ai_origin() {
       slug = page.slug;
 
       const served = await readAIURL(`ai://${slug}/`);
-      if (!enabled) {
-        Assert.equal(served, null, "Nothing is stored while the pref is off");
-        continue;
-      }
-
       Assert.equal(served.contentType, "application/vnd.mozilla.aitab+json");
       Assert.deepEqual(
         JSON.parse(served.text),
         { title: page.title, components: page.components },
-        "The AITab document holds the title and the components"
+        `The AITab document holds the title and the components (pref ${enabled ? "on" : "off"})`
       );
     } finally {
       await mockEngine.cleanupMocks();

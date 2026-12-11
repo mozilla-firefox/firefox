@@ -7,7 +7,14 @@ import {
   ADD_PAGE_TYPE_COLUMN,
   ADD_TOOL_CONV_ID_COLUMN,
   AITAB_PAGES_SLUG_VERSION_INDEX,
+  GET_LATEST_AITAB_DOCUMENTS,
 } from "moz-src:///browser/components/aiwindow/ui/modules/AITabSql.sys.mjs";
+import { parseJSONOrNull } from "moz-src:///browser/components/aiwindow/ui/modules/ChatUtils.sys.mjs";
+
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  AIStorage: "moz-src:///toolkit/components/ai/AIStorage.sys.mjs",
+});
 
 // Each migration receives the schema version the database is currently on and
 // returns without doing anything if it does not apply.
@@ -85,5 +92,36 @@ export const migrations = [
     }
 
     await connection.execute(ADD_PAGE_TYPE_COLUMN);
+  },
+
+  /**
+   * v5: pages are served from their ai: origin, which reads the document from
+   * AIStorage rather than from this database. Pages stored before that are
+   * copied there once. The schema does not change.
+   *
+   * A page that cannot be copied is skipped rather than failing the whole
+   * migration, which would leave the database unusable: writing to AIStorage
+   * can fail, e.g. when the disk is full or the storage is unavailable.
+   *
+   * @param {object} connection - The open database connection.
+   * @param {number} version - Schema version the database is migrating from.
+   */
+  async (connection, version) => {
+    if (version >= 5) {
+      return;
+    }
+
+    const rows = await connection.execute(GET_LATEST_AITAB_DOCUMENTS);
+    for (const row of rows) {
+      const slug = row.getResultByName("slug");
+      try {
+        await lazy.AIStorage.putPage(slug, {
+          title: row.getResultByName("title"),
+          components: parseJSONOrNull(row.getResultByName("components")),
+        });
+      } catch (e) {
+        console.error(`Could not copy the AITab page ${slug} to AIStorage`, e);
+      }
+    }
   },
 ];
