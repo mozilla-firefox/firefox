@@ -112,12 +112,15 @@ add_task(async function testMainViewVisible() {
     await openPermissionPopup();
     testPermListHasEntries(true);
 
-    let labelText = SitePermissions.getPermissionLabel(AUTOPLAY_PERM);
     let labels = permissionsList.querySelectorAll(
       ".permission-popup-permission-label"
     );
     is(labels.length, 1, "One permission visible in main view");
-    is(labels[0].textContent, labelText, "Correct value");
+    is(
+      document.l10n.getAttributes(labels[0]).id,
+      SitePermissions.getPermissionL10nId(AUTOPLAY_PERM),
+      "Correct value"
+    );
 
     let menulist = document.getElementById("permission-popup-menulist");
     Assert.equal(menulist.label, "Block Audio");

@@ -161,7 +161,7 @@ webext-site-perms-description-gated-perms-webserial =
 webext-site-perms-header-with-perms = Add { $extension }? This extension grants the following capabilities to { $hostname }:
 webext-site-perms-header-unsigned-with-perms = Add { $extension }? This extension is unverified. Malicious extensions can steal your private information or compromise your computer. Only add it if you trust the source. This extension grants the following capabilities to { $hostname }:
 
-## These should remain in sync with permissions.NAME.label in sitePermissions.properties
+## These should remain in sync with site-permissions-name-NAME in browser/sitePermissions.ftl
 
 webext-site-perms-midi = Access MIDI devices
 webext-site-perms-midi-sysex = Access MIDI devices with SysEx support

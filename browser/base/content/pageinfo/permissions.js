@@ -14,18 +14,28 @@ var gPermPrincipal;
 const EXCLUDE_PERMS = ["open-protocol-handler", "clipboard-read"];
 
 // Array of permissionIDs sorted alphabetically by label.
-let gPermissions = SitePermissions.listPermissions()
-  .filter(permissionID => {
-    if (!SitePermissions.getPermissionLabel(permissionID)) {
-      return false;
-    }
-    return !EXCLUDE_PERMS.includes(permissionID);
-  })
-  .sort((a, b) => {
-    let firstLabel = SitePermissions.getPermissionLabel(a);
-    let secondLabel = SitePermissions.getPermissionLabel(b);
-    return firstLabel.localeCompare(secondLabel);
-  });
+let gPermissions;
+// Map of permissionID => localized label.
+let gPermissionLabels;
+
+async function initPermissionList() {
+  let permissionIDs = SitePermissions.listPermissions().filter(
+    permissionID =>
+      SitePermissions.getPermissionL10nId(permissionID) &&
+      !EXCLUDE_PERMS.includes(permissionID)
+  );
+  let labels = await document.l10n.formatValues(
+    permissionIDs.map(permissionID => ({
+      id: SitePermissions.getPermissionL10nId(permissionID),
+    }))
+  );
+  gPermissionLabels = new Map(
+    permissionIDs.map((permissionID, i) => [permissionID, labels[i]])
+  );
+  gPermissions = permissionIDs.sort((a, b) =>
+    gPermissionLabels.get(a).localeCompare(gPermissionLabels.get(b))
+  );
+}
 
 var permissionObserver = {
   observe(aSubject, aTopic) {
@@ -175,7 +185,7 @@ function createRow(aPartId) {
   let label = document.createXULElement("label");
   label.setAttribute("id", labelId);
   label.setAttribute("control", radiogroupId);
-  label.setAttribute("value", SitePermissions.getPermissionLabel(aPartId));
+  label.setAttribute("value", gPermissionLabels.get(aPartId));
   label.setAttribute("class", "permissionLabel");
   row.appendChild(label);
 
@@ -200,9 +210,9 @@ function createRow(aPartId) {
   for (let state of SitePermissions.getAvailableStates(aPartId)) {
     let radio = document.createXULElement("radio");
     radio.setAttribute("id", aPartId + "#" + state);
-    radio.setAttribute(
-      "label",
-      SitePermissions.getMultichoiceStateLabel(aPartId, state)
+    document.l10n.setAttributes(
+      radio,
+      SitePermissions.getMultichoiceStateL10nId(aPartId, state)
     );
     radio.setAttribute("command", commandId);
     radiogroup.appendChild(radio);

@@ -26,5 +26,4 @@
 % locale browser @AB_CD@ %locale/browser/
     locale/browser/browser.properties              (%chrome/browser/browser.properties)
     locale/browser/search.properties               (%chrome/browser/search.properties)
-    locale/browser/sitePermissions.properties      (%chrome/browser/sitePermissions.properties)
 % locale browser-region @AB_CD@ %locale/browser-region/

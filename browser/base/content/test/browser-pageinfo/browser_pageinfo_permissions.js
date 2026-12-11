@@ -110,7 +110,7 @@ add_task(async function test_CertificateError() {
   let excludedPermissions = pageInfo.window.getExcludedPermissions();
   let permissions = SitePermissions.listPermissions().filter(
     p =>
-      SitePermissions.getPermissionLabel(p) != null &&
+      SitePermissions.getPermissionL10nId(p) != null &&
       !excludedPermissions.includes(p)
   );
 
@@ -162,7 +162,7 @@ add_task(async function test_NetworkError() {
   let excludedPermissions = pageInfo.window.getExcludedPermissions();
   let permissions = SitePermissions.listPermissions().filter(
     p =>
-      SitePermissions.getPermissionLabel(p) != null &&
+      SitePermissions.getPermissionL10nId(p) != null &&
       !excludedPermissions.includes(p)
   );
 

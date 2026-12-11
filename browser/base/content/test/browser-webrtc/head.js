@@ -1097,8 +1097,8 @@ async function checkSharingUI(
     if (expected) {
       is(item.length, 1, "should show " + id + " item in permission panel");
       is(
-        stateLabel?.textContent,
-        SitePermissions.getCurrentStateLabel(state, id, scope),
+        stateLabel?.getAttribute("data-l10n-id"),
+        SitePermissions.getCurrentStateL10nId(state, scope),
         "should show correct item label for " + id
       );
       is(icon.length, 1, "should show " + id + " icon in permission panel");
@@ -1133,8 +1133,8 @@ async function checkSharingUI(
       // Note: To pass, this one needs state and/or scope passed into
       // checkSharingUI() for values other than ALLOW and SCOPE_TEMPORARY
       is(
-        stateLabel?.textContent,
-        SitePermissions.getCurrentStateLabel(state, id, scope),
+        stateLabel?.getAttribute("data-l10n-id"),
+        SitePermissions.getCurrentStateL10nId(state, scope),
         "should show correct item label for " + id
       );
       if (!SHOW_ALWAYS_ASK) {

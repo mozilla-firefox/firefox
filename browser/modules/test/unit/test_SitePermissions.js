@@ -79,6 +79,22 @@ add_task(async function testPermissionsListing() {
   );
 });
 
+add_task(async function testPermissionL10nIds() {
+  let noLabel = ["storage-access", "3rdPartyStorage", "3rdPartyFrameStorage"];
+  let ids = SitePermissions.listPermissions()
+    .filter(id => !noLabel.includes(id))
+    .map(id => {
+      let l10nId = SitePermissions.getPermissionL10nId(id);
+      Assert.ok(l10nId, `${id} has a Fluent ID`);
+      return l10nId;
+    });
+  let l10n = new Localization(["browser/sitePermissions.ftl"]);
+  let values = await l10n.formatValues(ids);
+  for (let [i, l10nId] of ids.entries()) {
+    Assert.ok(values[i], `${l10nId} exists in sitePermissions.ftl`);
+  }
+});
+
 add_task(async function testGetAllByPrincipal() {
   // check that it returns an empty array on an invalid principal
   // like a principal with an about URI, which doesn't support site permissions
@@ -330,24 +346,25 @@ add_task(async function testPersistDataOnShutdownPermission() {
     "Exposes the default and keep states"
   );
 
+  let l10n = new Localization(["browser/sitePermissions.ftl"]);
   Assert.equal(
-    SitePermissions.getPermissionLabel("persist-data-on-shutdown"),
+    await l10n.formatValue(
+      SitePermissions.getPermissionL10nId("persist-data-on-shutdown")
+    ),
     "Keep site data when closing"
   );
-  Assert.equal(
-    SitePermissions.getMultichoiceStateLabel(
+  let [clearLabel, persistLabel] = await l10n.formatMessages([
+    SitePermissions.getMultichoiceStateL10nId(
       "persist-data-on-shutdown",
       SitePermissions.UNKNOWN
     ),
-    "Clear when closing"
-  );
-  Assert.equal(
-    SitePermissions.getMultichoiceStateLabel(
+    SitePermissions.getMultichoiceStateL10nId(
       "persist-data-on-shutdown",
       SitePermissions.ALLOW
     ),
-    "Always keep site data"
-  );
+  ]);
+  Assert.equal(clearLabel.attributes[0].value, "Clear when closing");
+  Assert.equal(persistLabel.attributes[0].value, "Always keep site data");
 
   // Setting ALLOW persists the exception.
   SitePermissions.setForPrincipal(

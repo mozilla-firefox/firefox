@@ -8,8 +8,7 @@ const LOCAL_NETWORK_ACCESS_ENABLED = Services.prefs.getBoolPref(
   "network.lna.blocking"
 );
 
-// This tests the SitePermissions.getAllPermissionDetailsForBrowser function.
-add_task(async function testGetAllPermissionDetailsForBrowser() {
+add_task(async function testGetAllForBrowser() {
   let principal =
     Services.scriptSecurityManager.createContentPrincipalFromOrigin(
       "https://example.com"
@@ -61,19 +60,22 @@ add_task(async function testGetAllPermissionDetailsForBrowser() {
 
   SitePermissions.setForPrincipal(principal, "xr", SitePermissions.ALLOW);
 
-  let permissions = SitePermissions.getAllPermissionDetailsForBrowser(browser);
+  let permissions = SitePermissions.getAllForBrowser(browser);
 
   let camera = permissions.find(({ id }) => id === "camera");
   Assert.deepEqual(camera, {
     id: "camera",
-    label: "Use the camera",
     state: SitePermissions.ALLOW,
     scope: SitePermissions.SCOPE_PERSISTENT,
   });
+  Assert.equal(
+    SitePermissions.getPermissionL10nId(camera.id),
+    "site-permissions-name-camera"
+  );
 
   // Check that removed permissions (State.UNKNOWN) are skipped.
   SitePermissions.removeFromPrincipal(principal, "camera");
-  permissions = SitePermissions.getAllPermissionDetailsForBrowser(browser);
+  permissions = SitePermissions.getAllForBrowser(browser);
 
   camera = permissions.find(({ id }) => id === "camera");
   Assert.equal(camera, undefined);
@@ -81,10 +83,13 @@ add_task(async function testGetAllPermissionDetailsForBrowser() {
   let cookie = permissions.find(({ id }) => id === "cookie");
   Assert.deepEqual(cookie, {
     id: "cookie",
-    label: "Set cookies",
     state: SitePermissions.ALLOW_COOKIES_FOR_SESSION,
     scope: SitePermissions.SCOPE_PERSISTENT,
   });
+  Assert.equal(
+    SitePermissions.getPermissionL10nId(cookie.id),
+    "site-permissions-name-cookie"
+  );
 
   // The label of the popup permission changes based on the current pref
   // configuration. In testing, the default configuration is pop-up blocking
@@ -93,41 +98,50 @@ add_task(async function testGetAllPermissionDetailsForBrowser() {
   let popup = permissions.find(({ id }) => id === "popup");
   Assert.deepEqual(popup, {
     id: "popup",
-    label: "Third-party redirects",
     state: SitePermissions.ALLOW,
     scope: SitePermissions.SCOPE_PERSISTENT,
   });
+  Assert.equal(
+    SitePermissions.getPermissionL10nId(popup.id),
+    "site-permissions-name-framebusting-only"
+  );
 
   // Now enable the pop-up blocker and check the different label
   Services.prefs.setBoolPref("dom.disable_open_during_load", true);
-  permissions = SitePermissions.getAllPermissionDetailsForBrowser(browser);
+  permissions = SitePermissions.getAllForBrowser(browser);
   popup = permissions.find(({ id }) => id === "popup");
 
   Assert.deepEqual(popup, {
     id: "popup",
-    label: "Pop-ups and third-party redirects",
     state: SitePermissions.ALLOW,
     scope: SitePermissions.SCOPE_PERSISTENT,
   });
+  Assert.equal(
+    SitePermissions.getPermissionL10nId(popup.id),
+    "site-permissions-name-popup-and-framebusting"
+  );
 
   // Disable framebusting protection
   Services.prefs.setBoolPref(
     "dom.security.framebusting_intervention.enabled",
     false
   );
-  permissions = SitePermissions.getAllPermissionDetailsForBrowser(browser);
+  permissions = SitePermissions.getAllForBrowser(browser);
   popup = permissions.find(({ id }) => id === "popup");
 
   Assert.deepEqual(popup, {
     id: "popup",
-    label: "Open pop-up windows",
     state: SitePermissions.ALLOW,
     scope: SitePermissions.SCOPE_PERSISTENT,
   });
+  Assert.equal(
+    SitePermissions.getPermissionL10nId(popup.id),
+    "site-permissions-name-popup-only"
+  );
 
   // Disable both pop-up blocker and framebusting protection
   Services.prefs.setBoolPref("dom.disable_open_during_load", false);
-  permissions = SitePermissions.getAllPermissionDetailsForBrowser(browser);
+  permissions = SitePermissions.getAllForBrowser(browser);
   popup = permissions.find(({ id }) => id === "popup");
 
   Assert.equal(popup, undefined);
@@ -139,10 +153,13 @@ add_task(async function testGetAllPermissionDetailsForBrowser() {
   let geo = permissions.find(({ id }) => id === "geo");
   Assert.deepEqual(geo, {
     id: "geo",
-    label: "Access your location",
     state: SitePermissions.ALLOW,
     scope: SitePermissions.SCOPE_SESSION,
   });
+  Assert.equal(
+    SitePermissions.getPermissionL10nId(geo.id),
+    "site-permissions-name-geo"
+  );
 
   if (LOCAL_NETWORK_ACCESS_ENABLED) {
     let loopbackNetwork = permissions.find(
@@ -150,35 +167,47 @@ add_task(async function testGetAllPermissionDetailsForBrowser() {
     );
     Assert.deepEqual(loopbackNetwork, {
       id: "loopback-network",
-      label: "Access this device",
       state: SitePermissions.ALLOW,
       scope: SitePermissions.SCOPE_SESSION,
     });
+    Assert.equal(
+      SitePermissions.getPermissionL10nId(loopbackNetwork.id),
+      "site-permissions-name-localhost"
+    );
 
     let localNetwork = permissions.find(({ id }) => id === "local-network");
     Assert.deepEqual(localNetwork, {
       id: "local-network",
-      label: "Access local network devices",
       state: SitePermissions.ALLOW,
       scope: SitePermissions.SCOPE_SESSION,
     });
+    Assert.equal(
+      SitePermissions.getPermissionL10nId(localNetwork.id),
+      "site-permissions-name-local-network"
+    );
   }
 
   let shortcuts = permissions.find(({ id }) => id === "shortcuts");
   Assert.deepEqual(shortcuts, {
     id: "shortcuts",
-    label: "Override keyboard shortcuts",
     state: SitePermissions.ALLOW,
     scope: SitePermissions.SCOPE_PERSISTENT,
   });
+  Assert.equal(
+    SitePermissions.getPermissionL10nId(shortcuts.id),
+    "site-permissions-name-shortcuts"
+  );
 
   let xr = permissions.find(({ id }) => id === "xr");
   Assert.deepEqual(xr, {
     id: "xr",
-    label: "Access virtual reality devices",
     state: SitePermissions.ALLOW,
     scope: SitePermissions.SCOPE_PERSISTENT,
   });
+  Assert.equal(
+    SitePermissions.getPermissionL10nId(xr.id),
+    "site-permissions-name-xr"
+  );
 
   SitePermissions.removeFromPrincipal(principal, "cookie");
   SitePermissions.removeFromPrincipal(principal, "popup");

@@ -292,6 +292,25 @@ const gClipboardHelper = getClipboardHelper();
 window.addEventListener(
   "load",
   async function onLoadPageInfo() {
+    let [mediaStrings] = await Promise.all([
+      document.l10n.formatValues([
+        "image-size-unknown",
+        "not-set-alternative-text",
+        "media-img",
+        "media-bg-img",
+        "media-border-img",
+        "media-list-img",
+        "media-cursor",
+        "media-object",
+        "media-embed",
+        "media-link",
+        "media-input",
+        "media-video",
+        "media-audio",
+      ]),
+      initPermissionList(),
+    ]);
+
     [
       SIZE_UNKNOWN,
       ALT_NOT_SET,
@@ -306,21 +325,7 @@ window.addEventListener(
       MEDIA_STRINGS.input,
       MEDIA_STRINGS.video,
       MEDIA_STRINGS.audio,
-    ] = await document.l10n.formatValues([
-      "image-size-unknown",
-      "not-set-alternative-text",
-      "media-img",
-      "media-bg-img",
-      "media-border-img",
-      "media-list-img",
-      "media-cursor",
-      "media-object",
-      "media-embed",
-      "media-link",
-      "media-input",
-      "media-video",
-      "media-audio",
-    ]);
+    ] = mediaStrings;
 
     const args =
       "arguments" in window &&
