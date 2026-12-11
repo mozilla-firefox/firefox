@@ -54,6 +54,8 @@ class nsHtml5StringParser : public nsParserBase {
    * while parsing.
    * @param aSanitizerMode whether to safely sanitize, i.e.
    * "remove javascript navigation URLs".
+   * @param aAllowTemplateForPatching allow <template for> content patching;
+   * pass false when the parsed fragment will be sanitized after parsing.
    */
   nsresult ParseFragment(
       const nsAString& aSourceBuffer, nsIContent* aTargetNode,
@@ -63,7 +65,8 @@ class nsHtml5StringParser : public nsParserBase {
           aCustomElementRegistry,
       mozilla::dom::Sanitizer* aSanitizer = nullptr,
       nsContentUtils::SanitizerMode aSanitizerMode =
-          nsContentUtils::SanitizerMode::Unsafe);
+          nsContentUtils::SanitizerMode::Unsafe,
+      bool aAllowTemplateForPatching = true);
 
   /**
    * Parse an entire HTML document from a source string.
