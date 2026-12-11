@@ -841,7 +841,6 @@ class MetricControllerTest {
         val itemsToEvents =
             listOf(
                 CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_FORM_DETECTED to CreditCards.formDetected,
-                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SUCCESS to CreditCards.autofilled,
                 CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_PROMPT_SHOWN to
                     CreditCards.autofillPromptShown,
                 CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_PROMPT_EXPANDED to
@@ -863,6 +862,28 @@ class MetricControllerTest {
             assertEquals(1, event.testGetValue()!!.size)
             assertEquals(null, event.testGetValue()!!.single().extra)
         }
+    }
+
+    @Test
+    fun `WHEN processing a CreditCardAutofillDialog success fact THEN autofill is recorded with the CVV extra`() {
+        val controller = createReleaseMetricController()
+        listOf(true, false).forEach { cardHasCvv ->
+            val fact =
+                Fact(
+                    Component.FEATURE_PROMPTS,
+                    Action.INTERACTION,
+                    CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SUCCESS,
+                    metadata = mapOf(CreditCardAutofillDialogFacts.MetadataKeys.CARD_HAS_CVV to cardHasCvv),
+                )
+            controller.run {
+                fact.process()
+            }
+        }
+
+        val events = CreditCards.autofilled.testGetValue()!!
+        assertEquals(2, events.size)
+        assertEquals("true", events[0].extra?.get("card_has_cvv"))
+        assertEquals("false", events[1].extra?.get("card_has_cvv"))
     }
 
     @Test

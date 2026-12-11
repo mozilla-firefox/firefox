@@ -238,7 +238,11 @@ internal class ReleaseMetricController(
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_FORM_DETECTED ->
                 CreditCards.formDetected.record(NoExtras())
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SUCCESS ->
-                CreditCards.autofilled.record(NoExtras())
+                CreditCards.autofilled.record(
+                    CreditCards.AutofilledExtra(
+                        cardHasCvv = metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_HAS_CVV) as? Boolean
+                    )
+                )
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_PROMPT_SHOWN ->
                 CreditCards.autofillPromptShown.record(NoExtras())
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_PROMPT_EXPANDED ->
