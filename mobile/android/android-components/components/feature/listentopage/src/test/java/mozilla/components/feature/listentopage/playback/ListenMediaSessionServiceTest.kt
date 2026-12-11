@@ -99,6 +99,22 @@ class ListenMediaSessionServiceTest {
         assertTrue(shadowOf(service).isStoppedBySelf)
     }
 
+    /**
+     * A stale notification or a headset play key starts the service as a foreground service. Android crashes the app
+     * unless the service then calls `startForeground`, even when it has nothing to play.
+     */
+    @Test
+    fun `test that a play intent reaching a service with nothing to play takes the foreground and ends`() {
+        val service = startService()
+
+        service.onStartCommand(mediaButton(KeyEvent.KEYCODE_MEDIA_PLAY), 0, 1)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Robolectric forgets the foreground notification once it is removed, so this checks for its removal.
+        assertTrue(shadowOf(service).isForegroundStopped)
+        assertTrue(shadowOf(service).isStoppedBySelf)
+    }
+
     @Test
     fun `test that dismissing the notification ends the service`() {
         val service = startService()
@@ -111,7 +127,7 @@ class ListenMediaSessionServiceTest {
 
     @Test
     fun `test that a notification control leaves the service running`() {
-        val service = startService()
+        val service = startReading()
 
         service.onStartCommand(mediaButton(), 0, 1)
 
@@ -122,7 +138,7 @@ class ListenMediaSessionServiceTest {
     @Test
     fun `test that a notification update landing after the playback ended takes the notification away`() {
         val service = startService()
-        val session = checkNotNull(service.onGetSession(mock()))
+        val session = checkNotNull(service.onGetSession(controllerFrom(testContext.packageName)))
         val notificationManager = testContext.getSystemService(NotificationManager::class.java)
         service.onTaskRemoved(null)
 
@@ -259,7 +275,8 @@ class ListenMediaSessionServiceTest {
         Robolectric.buildService(ListenMediaSessionService::class.java).create().also { services.add(it) }.get()
 
     @OptIn(UnstableApi::class)
-    private fun startSession(): MediaSession = checkNotNull(startService().onGetSession(mock()))
+    private fun startSession(): MediaSession =
+        checkNotNull(startService().onGetSession(controllerFrom(testContext.packageName)))
 
     /**
      * A service that media3 has put in the foreground because its session is reading. The session is added the way a
@@ -269,7 +286,7 @@ class ListenMediaSessionServiceTest {
     @OptIn(UnstableApi::class)
     private fun startReading(): ListenMediaSessionService {
         val service = startService()
-        val session = checkNotNull(service.onGetSession(mock()))
+        val session = checkNotNull(service.onGetSession(controllerFrom(testContext.packageName)))
         service.addSession(session)
         val player = session.player as SessionPlayer
 
@@ -293,9 +310,8 @@ class ListenMediaSessionServiceTest {
         whenever(this.playbackParameters).thenReturn(PlaybackParameters(speed))
     }
 
-    private fun mediaButton() =
-        Intent(Intent.ACTION_MEDIA_BUTTON)
-            .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_STOP))
+    private fun mediaButton(keyCode: Int = KeyEvent.KEYCODE_MEDIA_STOP) =
+        Intent(Intent.ACTION_MEDIA_BUTTON).putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
 
     // Media3 rejects a session activity that does not start one, so this stands in for whatever the app opens a tab
     // with.
