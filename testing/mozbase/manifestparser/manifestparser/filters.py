@@ -376,18 +376,26 @@ class chunk_by_runtime(InstanceFilter):
 
 class tags(InstanceFilter):
     """
-    Removes tests that don't contain any of the given tags. This overrides
-    InstanceFilter's __eq__ method, so multiple instances can be added.
-    Multiple tag filters is equivalent to joining tags with the AND operator.
+    Removes tests that don't contain any of the given tags. The tags passed to
+    a single instance are combined with OR, so a test is kept if it has at
+    least one of them. This overrides InstanceFilter's __eq__ method, so
+    multiple instances of this filter can be added to the filter list; since
+    each instance further narrows down the tests, using multiple instances is
+    equivalent to combining them with AND. For example:
+
+    ```
+        [tags(["foo", "bar"])]              # tests tagged 'foo' OR 'bar'
+        [tags(["foo"]), tags(["bar"])]      # tests tagged 'foo' AND 'bar'
+    ```
 
     To define a tag in a manifest, add a `tags` attribute to a test or DEFAULT
     section. Tests can have multiple tags, in which case they should be
     whitespace delimited. For example:
 
-    .. code-block:: toml
-
+    ```
         ['test_foobar.html']
         tags = 'foo bar'
+    ```
 
     :param tags: A tag or list of tags to filter tests on
     """
