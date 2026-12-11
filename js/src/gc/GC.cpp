@@ -3467,7 +3467,8 @@ void GCRuntime::beginMarkPhase(AutoGCSession& session) {
   // Update the atom zone barriers to enable the concurrent marking flag in case
   // this didn't happen in changeGCState() above.
   atomsZone()->updateNeedsMarkingBarrier(this);
-  MOZ_ASSERT(atomsZone()->needsMarkingBarrier(Zone::Concurrent) == useConcurrentMarking);
+  MOZ_ASSERT(atomsZone()->needsMarkingBarrier(Zone::Concurrent) ==
+             useConcurrentMarking);
 
   MOZ_ASSERT(!hasDelayedMarking());
   MOZ_ASSERT(!hasAnyDeferredWeakMaps());
