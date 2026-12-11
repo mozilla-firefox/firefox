@@ -2886,8 +2886,9 @@ function removeBookmarks(items, options) {
             WHERE parent = :parentId
           )
           UPDATE moz_bookmarks
-            SET position = (SELECT seq FROM positions WHERE positions.id = moz_bookmarks.id)
-            WHERE id IN (SELECT id FROM positions WHERE seq <> pos)
+            SET position = seq
+            FROM positions
+            WHERE positions.id = moz_bookmarks.id AND seq <> pos
         `,
             { parentId }
           );
