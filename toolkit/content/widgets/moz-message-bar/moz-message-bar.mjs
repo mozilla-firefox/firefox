@@ -68,6 +68,7 @@ export class MozMessageBar extends MozLitElement {
     messageL10nId: { type: String },
     messageL10nArgs: { type: String },
     role: { type: String, reflect: true },
+    iconSrc: { type: String },
   };
 
   constructor() {
@@ -128,6 +129,14 @@ export class MozMessageBar extends MozLitElement {
      * @type {string}
      */
     this.role = "alert";
+
+    /**
+     * Overrides the icon for the message type. The type still provides the
+     * icon's alternative text.
+     *
+     * @type {string | undefined}
+     */
+    this.iconSrc = undefined;
   }
 
   onActionSlotchange() {
@@ -178,7 +187,7 @@ export class MozMessageBar extends MozLitElement {
         <div class="icon-container">
           <img
             class="icon"
-            src=${iconSrc}
+            src=${this.iconSrc || iconSrc}
             data-l10n-id=${l10nId}
             data-l10n-attrs="alt"
           />

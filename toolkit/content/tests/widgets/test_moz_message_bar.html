@@ -64,6 +64,12 @@
         role="status"
         message="Test message"
       ></moz-message-bar>
+      <moz-message-bar
+        id="customIconMessage"
+        type="warning"
+        iconsrc="chrome://global/skin/icons/organizational-unit.svg"
+        message="Test message"
+      ></moz-message-bar>
     </div>
     <script class="testbody" type="application/javascript">
       add_task(async function test_component_declaration() {
@@ -166,6 +172,20 @@
         ok(iconUrl.includes("error.svg"), "Error icon is showing up.");
         const iconAlt = icon.alt;
         is(iconAlt, "Error", "Alternate text for the error icon is present.");
+      });
+
+      add_task(async function test_custom_icon() {
+        const mozMessageBar = document.querySelector("#customIconMessage");
+        const icon = mozMessageBar.shadowRoot.querySelector(".icon");
+        ok(
+          icon.src.includes("organizational-unit.svg"),
+          "iconsrc overrides the icon for the type."
+        );
+        is(
+          icon.getAttribute("data-l10n-id"),
+          "moz-message-bar-icon-warning",
+          "The type still provides the alt text."
+        );
       });
 
       add_task(async function test_support_page_attribute() {
