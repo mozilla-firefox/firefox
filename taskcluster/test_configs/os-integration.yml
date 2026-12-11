@@ -96,7 +96,6 @@
 - kind: perftest
   perftest_name:
       - service-worker
-      - startup-geckoview
 
 - kind: browsertime
   test_platform: &perf-platforms
