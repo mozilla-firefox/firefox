@@ -3007,7 +3007,7 @@ mozilla::ipc::IPCResult BrowserParent::RecvOnProgressChange(
   // BrowserParent.
   // FIXME: In the future, consider merging in progress change information from
   // oop subframes.
-  if (!GetBrowsingContext()->IsTopContent() ||
+  if (mIsDestroyed || !GetBrowsingContext()->IsTopContent() ||
       !GetBrowsingContext()->GetWebProgress()) {
     return IPC_OK();
   }
@@ -3084,6 +3084,10 @@ mozilla::ipc::IPCResult BrowserParent::RecvOnLocationChange(
 
 mozilla::ipc::IPCResult BrowserParent::RecvOnStatusChange(
     const nsString& aMessage) {
+  if (mIsDestroyed) {
+    return IPC_OK();
+  }
+
   // We only collect status change notifications for the toplevel
   // BrowserParent.
   // FIXME: In the future, consider merging in status change information from
@@ -3119,7 +3123,7 @@ mozilla::ipc::IPCResult BrowserParent::RecvNotifyContentBlockingEvent(
         aReason) {
   RefPtr<BrowsingContext> bc = GetBrowsingContext();
 
-  if (!bc || bc->IsDiscarded()) {
+  if (mIsDestroyed || !bc || bc->IsDiscarded()) {
     return IPC_OK();
   }
 
@@ -3169,6 +3173,11 @@ already_AddRefed<nsIBrowser> BrowserParent::GetBrowser() {
 already_AddRefed<CanonicalBrowsingContext>
 BrowserParent::BrowsingContextForWebProgress(
     const WebProgressData& aWebProgressData) {
+  if (mIsDestroyed) {
+    NS_WARNING("WebProgress Ignored: BrowserParent is destroyed");
+    return nullptr;
+  }
+
   // Look up the BrowsingContext which this notification was fired for.
   if (aWebProgressData.browsingContext().IsNullOrDiscarded()) {
     NS_WARNING("WebProgress Ignored: BrowsingContext is null or discarded");
@@ -3192,6 +3201,10 @@ BrowserParent::BrowsingContextForWebProgress(
   // The current process for this BrowsingContext may have changed since the
   // notification was fired. Don't fire events for it anymore, as ownership of
   // the BrowsingContext has been moved elsewhere.
+  if (!browsingContext->IsOwnedByProcess(Manager()->ChildID())) {
+    NS_WARNING("WebProgress Ignored: BrowsingContext owned by another process");
+    return nullptr;
+  }
   if (RefPtr<WindowGlobalParent> current =
           browsingContext->GetCurrentWindowGlobal();
       current && current->GetBrowserParent() != this) {
