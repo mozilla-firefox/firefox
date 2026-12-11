@@ -236,8 +236,7 @@ bool JSRuntime::initializeAtoms(JSContext* cx) {
   }
 
   // The permanent atoms table has now been populated.
-  permanentAtoms_ =
-      js_new<FrozenAtomSet>(atomSet.release());  // Takes ownership.
+  permanentAtoms_ = js_new<FrozenAtomSet>(&atomSet);  // Takes ownership.
   if (!permanentAtoms_) {
     return false;
   }

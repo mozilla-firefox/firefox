@@ -11,7 +11,9 @@
 
 #include "gc/Barrier.h"
 #include "js/GCHashTable.h"
+#include "js/RootingAPI.h"
 #include "js/TypeDecls.h"
+#include "js/UniquePtr.h"
 #include "js/Vector.h"
 #include "vm/StringType.h"
 
@@ -121,13 +123,12 @@ class AtomSet : public JS::GCHashSet<WeakHeapPtr<JSAtom*>, AtomHasher,
 // not modified. It should only expose read-only methods from AtomSet.
 // Note however that the atoms within the table can be marked during GC.
 class FrozenAtomSet {
-  AtomSet* mSet;
+  UniquePtr<AtomSet> mSet;
 
  public:
   // This constructor takes ownership of the passed-in AtomSet.
-  explicit FrozenAtomSet(AtomSet* set) { mSet = set; }
-
-  ~FrozenAtomSet() { js_delete(mSet); }
+  explicit FrozenAtomSet(MutableHandle<UniquePtr<AtomSet>> set)
+      : mSet(std::move(set.get())) {}
 
   MOZ_ALWAYS_INLINE AtomSet::Ptr readonlyThreadsafeLookup(
       const AtomSet::Lookup& l) const;
