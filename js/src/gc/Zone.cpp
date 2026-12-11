@@ -260,13 +260,21 @@ bool Zone::init() {
   return !!regExps_.ref();
 }
 
+void Zone::updateNeedsMarkingBarrier(GCRuntime* gc) {
+  setNeedsMarkingBarrier(gc, isGCMarkingOrVerifyingPreBarriers());
+}
+
 void Zone::setNeedsMarkingBarrier(GCRuntime* gc, bool needs) {
   MOZ_ASSERT_IF(needs, isGCMarkingOrVerifyingPreBarriers());
 
   uint32_t newState = 0;
+
   if (needs) {
-    newState = Incremental;
-    if (isGCMarking() && gc->isConcurrentMarkingEnabled()) {
+    newState |= Incremental;
+  }
+
+  if (gc->isConcurrentMarkingInUse()) {
+    if (needs || (isAtomsZone() && gc->isAnyZoneMarking())) {
       newState |= Concurrent;
     }
   }
@@ -283,7 +291,7 @@ void Zone::changeGCState(GCRuntime* gc, GCState prev, GCState next) {
   MOZ_ASSERT_IF(isGCMarkingOrVerifyingPreBarriers(), needsMarkingBarrier_);
 
   gcState_ = next;
-  setNeedsMarkingBarrier(gc, isGCMarkingOrVerifyingPreBarriers());
+  updateNeedsMarkingBarrier(gc);
 }
 
 void Zone::sweepAfterMinorGC(JSTracer* trc) {

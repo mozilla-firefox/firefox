@@ -538,7 +538,8 @@ void NativeObject::shrinkSlotsImpl(Nursery& nursery, uint32_t oldCapacity,
 #ifdef JS_GC_CONCURRENT_MARKING
   // Don't shrink slots that may be accessed by concurrent marking. Instead
   // record the object so its slots can be shrunk at the start of sweeping.
-  if (zone()->needsMarkingBarrier(JS::Zone::Concurrent) && isTenured()) {
+  if (zone()->needsMarkingBarrier(JS::Zone::IncrementalAndConcurrent) &&
+      isTenured()) {
     // If this fails the object keeps its current capacity.
     auto& objects = zone()->objectsToShrinkSlots();
     if (objects.empty() || objects.back() != this) {
