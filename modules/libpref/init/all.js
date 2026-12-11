@@ -286,12 +286,8 @@ pref("media.videocontrols.keyboard-tab-to-all-controls", true);
   pref("media.navigator.permission.disabled", false);
   pref("media.navigator.streams.fake", false);
   pref("media.peerconnection.default_iceservers", "[]");
-  #ifdef NIGHTLY_BUILD
-    pref("media.peerconnection.allow_old_setParameters", false);
-    pref("media.peerconnection.allow_old_setParameters.allowlist", "*.google.com");
-  #else
-    pref("media.peerconnection.allow_old_setParameters", true);
-  #endif
+  pref("media.peerconnection.allow_old_setParameters", false);
+  pref("media.peerconnection.allow_old_setParameters.allowlist", "*.google.com");
   pref("media.peerconnection.ice.loopback", false); // Set only for testing in offline environments.
   pref("media.peerconnection.ice.tcp", true);
   pref("media.peerconnection.ice.tcp_so_sock_count", 0); // Disable SO gathering
@@ -4181,8 +4177,8 @@ pref("extensions.formautofill.creditCards.ignoreAutocompleteOff", true);
 // "on"/"off" values as the other supported prefs above. Nothing about the CVV
 // (cc-csc) field is offered while this is "off", including the setting that
 // lets the user turn capture on or off.
-// Given that Android also relies on this flag to determine cvv enablement, 
-// do not flip this value for all platforms and instead use platform specific 
+// Given that Android also relies on this flag to determine cvv enablement,
+// do not flip this value for all platforms and instead use platform specific
 // checks to enable and disable this in a controlled per platform capacity.
 pref("extensions.formautofill.creditCards.cvv.supported", "off");
 // The user's own choice, exposed as a setting once the feature is supported.
