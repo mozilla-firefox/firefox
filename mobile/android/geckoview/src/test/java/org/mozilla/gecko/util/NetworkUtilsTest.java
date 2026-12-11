@@ -6,6 +6,8 @@ package org.mozilla.gecko.util;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.net.ConnectivityManager;
@@ -19,6 +21,7 @@ import org.mozilla.gecko.util.NetworkUtils.ConnectionType;
 import org.mozilla.gecko.util.NetworkUtils.NetworkStatus;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
 import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowConnectivityManager;
 import org.robolectric.shadows.ShadowNetworkInfo;
@@ -193,6 +196,39 @@ public class NetworkUtilsTest {
         ShadowNetworkInfo.newInstance(
             NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_WIMAX, 0, true, true));
     assertEquals(ConnectionType.CELLULAR, NetworkUtils.getConnectionType(connectivityManager));
+  }
+
+  @Test
+  @Config(sdk = 28)
+  @SuppressWarnings("deprecation")
+  public void testNetworkInfoBeforeApi29() {
+    final ConnectivityManager connectivityManager = mock(ConnectivityManager.class);
+    assertEquals(NetworkStatus.DOWN, NetworkUtils.getNetworkStatus(connectivityManager));
+    assertEquals(ConnectionType.NONE, NetworkUtils.getConnectionType(connectivityManager));
+
+    final NetworkInfo info = mock(NetworkInfo.class);
+    when(connectivityManager.getActiveNetworkInfo()).thenReturn(info);
+    when(info.getType()).thenReturn(ConnectivityManager.TYPE_MOBILE);
+    assertEquals(NetworkStatus.DOWN, NetworkUtils.getNetworkStatus(connectivityManager));
+    assertEquals(ConnectionType.CELLULAR, NetworkUtils.getConnectionType(connectivityManager));
+
+    when(info.isConnected()).thenReturn(true);
+    assertEquals(NetworkStatus.UP, NetworkUtils.getNetworkStatus(connectivityManager));
+
+    when(info.getType()).thenReturn(ConnectivityManager.TYPE_WIMAX);
+    assertEquals(ConnectionType.CELLULAR, NetworkUtils.getConnectionType(connectivityManager));
+
+    when(info.getType()).thenReturn(ConnectivityManager.TYPE_WIFI);
+    assertEquals(ConnectionType.WIFI, NetworkUtils.getConnectionType(connectivityManager));
+
+    when(info.getType()).thenReturn(ConnectivityManager.TYPE_ETHERNET);
+    assertEquals(ConnectionType.ETHERNET, NetworkUtils.getConnectionType(connectivityManager));
+
+    when(info.getType()).thenReturn(ConnectivityManager.TYPE_BLUETOOTH);
+    assertEquals(ConnectionType.BLUETOOTH, NetworkUtils.getConnectionType(connectivityManager));
+
+    when(info.getType()).thenReturn(ConnectivityManager.TYPE_VPN);
+    assertEquals(ConnectionType.OTHER, NetworkUtils.getConnectionType(connectivityManager));
   }
 
   @Test
