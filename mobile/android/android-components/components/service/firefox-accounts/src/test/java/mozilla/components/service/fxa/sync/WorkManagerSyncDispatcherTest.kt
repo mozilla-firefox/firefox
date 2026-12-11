@@ -291,7 +291,6 @@ class WorkManagerSyncDispatcherTest {
                 failures = emptyMap(),
                 persistedState = "",
                 declined = emptyList(),
-                accountEngineChoices = null,
                 nextSyncAllowedAt = Instant.MAX,
                 telemetryJson = null,
             )
@@ -302,7 +301,6 @@ class WorkManagerSyncDispatcherTest {
                 failures = emptyMap(),
                 persistedState = "",
                 declined = emptyList(),
-                accountEngineChoices = null,
                 nextSyncAllowedAt = Instant.MAX,
                 telemetryJson = null,
             )
@@ -313,7 +311,6 @@ class WorkManagerSyncDispatcherTest {
                 failures = emptyMap(),
                 persistedState = "",
                 declined = emptyList(),
-                accountEngineChoices = null,
                 nextSyncAllowedAt = Instant.MAX,
                 telemetryJson = null,
             )
