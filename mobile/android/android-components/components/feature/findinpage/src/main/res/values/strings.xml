@@ -2,7 +2,7 @@
 <!-- This Source Code Form is subject to the terms of the Mozilla Public
    - License, v. 2.0. If a copy of the MPL was not distributed with this
    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
 
     <!-- Watermark/Hint for the find in page input field. -->
     <string name="mozac_feature_findindpage_input">Find in page</string>
@@ -13,7 +13,7 @@
 
     <!-- String to be read by the accessibility service presenting the number of results found in the page
     and the position the user is at. %1$d is the position, %2$d is the total number of results. -->
-    <string name="mozac_feature_findindpage_accessibility_result" tools:ignore="PluralsCandidate">%1$d out of %2$d</string>
+    <string name="mozac_feature_findindpage_accessibility_result">%1$d out of %2$d</string>
 
     <!-- String to be read by the accessibility service when focusing the next result button. -->
     <string name="mozac_feature_findindpage_next_result">Find next result</string>

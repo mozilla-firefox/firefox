@@ -269,7 +269,7 @@ class BrowserIcons(
         }
 
         // Unhappy path: if the in-memory load didn't succeed, try the expensive IO loaders.
-        @SuppressLint("WrongThread") val deferredIcon = loadIconInternalAsync(request, desiredSize)
+        @SuppressLint("ThreadConstraint") val deferredIcon = loadIconInternalAsync(request, desiredSize)
         view.get()?.setTag(R.id.mozac_browser_icons_tag_job, deferredIcon)
         val onAttachStateChangeListener =
             CancelOnDetach(deferredIcon).also {

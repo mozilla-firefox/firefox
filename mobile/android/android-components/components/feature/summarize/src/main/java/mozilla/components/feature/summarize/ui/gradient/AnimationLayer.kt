@@ -94,7 +94,6 @@ private data class BlobSegment(
 
 /** Modifier that renders an animated gradient loading effect behind the content. */
 @RequiresApi(Build.VERSION_CODES.Q)
-@Suppress("ComposeModifierComposed")
 fun Modifier.summaryLoadingGradient(alpha: Float = 1f): Modifier = composed {
     val density = LocalDensity.current.density
     val surfaceColor = MaterialTheme.colorScheme.surface

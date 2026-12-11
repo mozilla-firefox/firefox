@@ -57,6 +57,7 @@
 
     <!-- Lints that are disabled by default -->
     <issue id="ConvertToWebp" severity="error" />
+    <issue id="LogConditional" severity="informational" />
 
     <!-- Performance: big wins from a theoretical perspective so we escalate to error. -->
     <issue id="DrawAllocation" severity="error" />
@@ -92,11 +93,6 @@
     </issue>
     <issue id="UseCompoundDrawables" severity="error" />
     <issue id="Overdraw" severity="error" />
-
-    <!-- Performance: checks that we're unsure of the value of that we might want to investigate. -->
-    <issue id="UnpackedNativeCode" severity="informational" />
-    <issue id="LogConditional" severity="informational" />
-    <issue id="UseSparseArrays" severity="informational" /> <!-- hurts developer convenience of kotlin Map... -->
 
     <!-- Ignore due to baseline bloat and lack of actionability -->
     <issue id="VectorPath" severity="ignore" />

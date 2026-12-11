@@ -117,7 +117,7 @@ class NotificationsDelegate(val notificationManagerCompat: NotificationManagerCo
         }
     }
 
-    @SuppressLint("MissingPermission", "NotifyUsage")
+    @SuppressLint("NotifyUsage")
     private fun notifySafe(
         notificationTag: String?,
         notificationId: Int,

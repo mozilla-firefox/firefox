@@ -4,7 +4,6 @@
 
 package org.mozilla.fenix.components.listentopage
 
-import android.annotation.SuppressLint
 import android.app.usage.StorageStatsManager
 import android.content.Context
 import android.content.pm.PackageManager
@@ -86,7 +85,6 @@ data class CacheStorage(
          * space also counts cached data the system could clear, ours included, so the gap between the two is how much
          * of the headroom depends on clearing caches.
          */
-        @SuppressLint("UsableSpace")
         fun from(context: Context): CacheStorage? {
             val storageManager = context.getSystemService<StorageManager>() ?: return null
             val cacheDir = context.cacheDir

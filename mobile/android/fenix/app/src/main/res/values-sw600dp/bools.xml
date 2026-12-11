@@ -6,6 +6,6 @@
 
     <!-- Snackbar -->
     <!-- Overriding the default snackbar width values set in the material library -->
-    <dimen tools:override="true" name="design_snackbar_min_width" tools:ignore="MissingDefaultResource, UnusedResources">328dp</dimen>
-    <dimen tools:override="true" name="design_snackbar_max_width" tools:ignore="MissingDefaultResource, UnusedResources">512dp</dimen>
+    <dimen tools:override="true" name="design_snackbar_min_width" tools:ignore="UnusedResources">328dp</dimen>
+    <dimen tools:override="true" name="design_snackbar_max_width" tools:ignore="UnusedResources">512dp</dimen>
 </resources>

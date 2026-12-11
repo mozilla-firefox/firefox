@@ -249,7 +249,6 @@ internal class ExpandableLayout private constructor(context: Context) : FrameLay
         super.onMeasure(widthSpec, heightSpec)
     }
 
-    @Suppress("WrongCall")
     @VisibleForTesting
     // Used for testing protected super.onInterceptTouchEvent(..) calls will be executed.
     internal fun callParentOnInterceptTouchEvent(ev: MotionEvent?): Boolean {

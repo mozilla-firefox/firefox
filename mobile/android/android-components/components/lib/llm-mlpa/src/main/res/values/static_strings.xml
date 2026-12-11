@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- This Source Code Form is subject to the terms of the Mozilla Public
    - License, v. 2.0. If a copy of the MPL was not distributed with this
    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <!-- The display name for the LLM -->
-    <string name="mlpa_llm_provider_name" tools:ignore="BrandUsage">Firefox</string>
+    <string name="mlpa_llm_provider_name">Firefox</string>
 </resources>

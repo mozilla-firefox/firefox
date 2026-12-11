@@ -224,7 +224,6 @@ constructor(
                     mapVideoPermission(mediaSource)
                 }
 
-            @Suppress("SwitchIntDef")
             private fun mapAudioPermission(mediaSource: MediaSource) =
                 when (mediaSource.source) {
                     SOURCE_AUDIOCAPTURE -> Permission.ContentAudioCapture(mediaSource.id, mediaSource.name)
@@ -233,7 +232,6 @@ constructor(
                     else -> Permission.Generic(mediaSource.id, mediaSource.name)
                 }
 
-            @Suppress("SwitchIntDef")
             private fun mapVideoPermission(mediaSource: MediaSource) =
                 when (mediaSource.source) {
                     SOURCE_CAMERA -> Permission.ContentVideoCamera(mediaSource.id, mediaSource.name)

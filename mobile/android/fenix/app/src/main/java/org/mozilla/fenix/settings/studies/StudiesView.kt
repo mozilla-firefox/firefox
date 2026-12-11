@@ -47,7 +47,7 @@ class StudiesView(
 
     @VisibleForTesting internal lateinit var adapter: StudiesAdapter
 
-    @Suppress("TooGenericExceptionCaught", "ApplySharedPref")
+    @Suppress("TooGenericExceptionCaught")
     fun bind() {
         provideStudiesTitle().text = getSwitchTitle()
         provideStudiesSwitch().isChecked = settings.isExperimentationEnabled

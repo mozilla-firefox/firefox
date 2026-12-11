@@ -4,12 +4,10 @@
    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
-    xmlns:tools="http://schemas.android.com/tools"
     android:width="176dp"
     android:height="176dp"
     android:viewportWidth="3840"
-    android:viewportHeight="3840"
-    tools:ignore="VectorRaster">
+    android:viewportHeight="3840">
     <group android:pivotX="580" android:pivotY="404" android:scaleX="1.6" android:scaleY="1.6" android:translateX="1690.856" android:translateY="2263.289">
         <group>
             <group>

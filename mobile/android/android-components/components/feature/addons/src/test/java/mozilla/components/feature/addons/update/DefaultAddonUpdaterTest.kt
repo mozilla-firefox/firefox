@@ -228,8 +228,6 @@ class DefaultAddonUpdaterTest {
         }
 
     @Test
-    // The file is checked on disk right after, so the write must be synchronous.
-    @SuppressLint("ApplySharedPref")
     fun `init - deletes the notification channel and preferences of older versions`() =
         runTest(testDispatcher) {
             val notificationManager = NotificationManagerCompat.from(testContext)
@@ -246,6 +244,7 @@ class DefaultAddonUpdaterTest {
             )
             testContext
                 .getSharedPreferences(DefaultAddonUpdater.LEGACY_STATUS_PREFERENCE_FILE, Context.MODE_PRIVATE)
+                // The file is checked on disk right after, so the write must be synchronous.
                 .edit(commit = true) { putBoolean("key", true) }
             val preferenceFile =
                 File(testContext.dataDir, "shared_prefs/${DefaultAddonUpdater.LEGACY_STATUS_PREFERENCE_FILE}.xml")
