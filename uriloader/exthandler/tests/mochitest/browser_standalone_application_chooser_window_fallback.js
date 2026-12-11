@@ -36,10 +36,21 @@ add_task(async function () {
   let handlers = protoInfo.possibleApplicationHandlers;
   is(0, handlers.length, "no handler registered for ftp");
   protoInfo.alwaysAskBeforeHandling = true;
+
+  // Without any handler, the link is blocked as an unknown protocol on systems
+  // that have no ftp handler, so register one that the dialog can offer.
+  let dummy = Cc["@mozilla.org/uriloader/web-handler-app;1"].createInstance(
+    Ci.nsIWebHandlerApp
+  );
+  dummy.name = "Handler 1";
+  dummy.uriTemplate = "https://example.com/first/%s";
+  handlers.appendElement(dummy);
+
   let handlerSvc = Cc["@mozilla.org/uriloader/handler-service;1"].getService(
     Ci.nsIHandlerService
   );
   handlerSvc.store(protoInfo);
+  registerCleanupFunction(() => handlerSvc.remove(protoInfo));
 
   // Delete getTabDialogBox from gBrowser, to test the fallback to the standalone
   // application chooser window.

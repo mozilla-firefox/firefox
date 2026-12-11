@@ -184,9 +184,6 @@ support-files = [
   "FTPprotocolHandler.html",
   "blank.html",
 ]
-skip-if = [
-  "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11'", # Bug 1968569
-]
 
 ["browser_txt_download_save_as.js"]
 support-files = [
