@@ -43,7 +43,9 @@ var Readerable = {
   },
 
   _isNodeVisible(node) {
-    return node.clientHeight > 0 && node.clientWidth > 0;
+    return (
+      node.checkVisibility() && node.clientHeight > 0 && node.clientWidth > 0
+    );
   },
 
   _blockedHosts: [
