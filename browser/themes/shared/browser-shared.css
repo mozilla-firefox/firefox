@@ -917,6 +917,45 @@ toolbarpaletteitem > #personal-bookmarks > #PlacesToolbar,
   }
 }
 
+/* With vertical tabs, infobars float as rounded cards inset from the edges. */
+@media -moz-pref("sidebar.verticalTabs") {
+  #notifications-toolbar {
+    --info-bar-margin: var(--space-small);
+
+    background-color: transparent;
+  }
+
+  #notifications-toolbar notification-message[message-bar-type="infobar"] {
+    --info-bar-background-color: var(--toolbar-background-color);
+
+    margin-block-start: 0;
+    border-width: 0;
+    border-radius: var(--border-radius-medium);
+
+    @media (prefers-contrast) {
+      border-style: solid;
+      border-color: var(--info-bar-border-color);
+      border-width: var(--border-width);
+    }
+
+    @media (-moz-native-theme) {
+      --info-bar-background-color: var(--background-color-box);
+    }
+
+    :root[lwtheme] & {
+      --info-bar-background-color: var(--background-color-box);
+    }
+
+    @media not (-moz-platform: macos) {
+      border-radius: var(--border-radius-xsmall);
+    }
+  }
+
+  #PersonalToolbar:not([collapsed]) ~ #notifications-toolbar notification-message[message-bar-type="infobar"]:first-of-type {
+    margin-block-start: var(--info-bar-margin);
+  }
+}
+
 :root[mini-window] notification-message .notification-button-container {
   /* Mini Window's can be quite small, so we need to wrap the buttons */
   flex-wrap: wrap;
