@@ -81,6 +81,11 @@ export class FormAutofillML {
   // detection, including when the engines are already cached.
   #revisions = new Map();
 
+  // featureId -> the `extensions.formautofill.useml.modelVersion` override
+  // ("" for none) the cached engine was created with, so a pref change while
+  // running recreates the engine with the new revision.
+  #engineOverrides = new Map();
+
   // The revision(s) of the engines that served the most recent detection.
   // Read by telemetry, which runs after detectFields() on the same form.
   static #modelVersion = "";
@@ -209,7 +214,8 @@ export class FormAutofillML {
 
   /**
    * Lazily create the engines described by `configs`, which are (re)created
-   * when missing or closed.
+   * when missing, closed, or created for a different model revision override.
+   * An engine suspended for being idle is still reused, as it reopens itself.
    *
    * On the very first use the models likely haven't been downloaded, so we kick
    * off every download but do not block autofill or run inference this time.
@@ -219,10 +225,14 @@ export class FormAutofillML {
    *   `configs`, or null when inference should be skipped this time.
    */
   async #getEngines(configs) {
+    const override = (FormAutofill.mlModelVersion || "").trim();
     const cached = configs.map(config => this.#engines.get(config.featureId));
     if (
-      cached.every(
-        engine => engine && !["closed", "error"].includes(engine.engineStatus)
+      configs.every(
+        (config, i) =>
+          cached[i] &&
+          !["closed", "error"].includes(cached[i].engineStatus) &&
+          this.#engineOverrides.get(config.featureId) === override
       )
     ) {
       this.#publishVersion(configs);
@@ -230,9 +240,10 @@ export class FormAutofillML {
     }
 
     const remember = engines =>
-      configs.forEach((config, i) =>
-        this.#engines.set(config.featureId, engines[i])
-      );
+      configs.forEach((config, i) => {
+        this.#engines.set(config.featureId, engines[i]);
+        this.#engineOverrides.set(config.featureId, override);
+      });
 
     try {
       // Read the timeout per creation so a Nimbus rollout that changes it takes
@@ -248,8 +259,6 @@ export class FormAutofillML {
     }
 
     // Report the pinned revision when overridden, else the resolved default.
-    const override = (FormAutofill.mlModelVersion || "").trim();
-
     const details = await Promise.all(
       configs.map(config =>
         MLEngineParent.getInferenceOptions(config.featureId, config.taskName)

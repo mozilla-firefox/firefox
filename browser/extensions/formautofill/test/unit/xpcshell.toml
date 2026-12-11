@@ -85,6 +85,8 @@ head = "head_addressComponent.js"
 
 ["test_migrateRecords.js"]
 
+["test_ml_model_version_change.js"]
+
 ["test_ml_regex_hint.js"]
 
 ["test_nameUtils.js"]
