@@ -48,6 +48,19 @@ address_bar_and_search:
       - nightly
     tier: 2
 ai_controls:
+  test_c3276002_ai_features_keyboard_accessible:
+    test_ai_controls_elements_keyboard_accessible:
+      result: pass
+      splits:
+        - tree-stable
+        - functional1
+      tier: 2
+    test_ai_controls_toggle_activates_via_keyboard:
+      result: pass
+      splits:
+        - tree-stable
+        - functional1
+      tier: 2
   test_c3298824_block_all_persists:
     result: pass
     splits:
@@ -61,9 +74,22 @@ ai_controls:
       - functional1
       - nightly
     tier: 2
+  test_c3310314_features_remain_after_unblock:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
   test_c3340562_cancel_blocking:
     result: pass
     splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_c3341331_extensions_api_disabled:
+    result: pass
+    splits:
+      - diagnostic
       - tree-stable
       - functional1
     tier: 2
