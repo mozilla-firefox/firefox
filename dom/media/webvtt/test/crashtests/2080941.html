@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html class="reftest-wait">
+<head>
+<style>
+@keyframes k { from { opacity: 1 } to { opacity: 0.5 } }
+#a { width: 10px; height: 10px; }
+video { display: block; }
+</style>
+</head>
+<body>
+<div id="a"></div>
+<div><video id="vA" width="320" height="240"></video></div>
+<video id="vB" controls width="300" height="200"></video>
+<script>
+const WEBM = "data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAX1EU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEkTbuMU6uEHFO7a1OsggXf7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNTkuMTcuMTAzV0GNTGF2ZjU5LjE3LjEwM0SJiECPQAAAAAAAFlSua8euAQAAAAAAAD7XgQFzxYiKlfLca4X11ZyBAFNuhVZpZGVvIrWcg2VuZ4aFVl9WUDiDgQEj44OEAfygVeCKsIIBQLqB8JqBAhJUw2fnc3MBAAAAAAAAIGPAgGfImkWjh0VOQ09ERVJEh41MYXZmNTkuMTcuMTAzc3MBAAAAAAAAM2PAi2PFiIqV8txrhfXVZ8iiRaOIRFVSQVRJT05Eh5QwMDowMDowMS4wMDAwMDAwMDAAAB9DtnVESeeBAKNAo4EAAIAwEgCdASpAAfAABAcIhYWIhYSIFYIABhYE9waBZJ9r25snOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHsnOHr0AP7194CjnoEAIQDRAgAQEKwAGAAYWC/0AAiABDNfrXJPnHMAAKOegQBDANECABAQrAAYABhYL/QACIAEM1+tck+ccwAAo56BAGQA0QIAEBCsABgAGFgv9AAIgAQzX61yT5xzAACjnoEAhQDRAgAQEKwAGAAYWC/0AAiABDNfrXJPnHMAAKOegQCnANECABAQrAAYABhYL/QACIAEM1+tck+ccwAAo56BAMgA0QIAEBCsABgAGFgv9AAIgAQzX61yT5xzAACjnoEA6QDRAgAQEKwUYABhYL/QACIAEM1+tck+ccwAAKOegQELANECABAQrAAYABhYL/QACIAEM1+tck+ccwAAo56BASwA0QIAEBCsABgAGFgv9AAIgAQzX61yT5xzAACjnoEBTQDRAgAQEKwAGAAYWC/0AAiABDNfrXJPnHMAAKOegQFvANECABAQrAAYABhYL/QACIAEM1+tck+ccwAAo56BAZAA0QIAEBCsABgAGFgv9AAIgAQzX61yT5xzAACjnoEBsQDRAgAQEKwAGAAYWC/0AAiABDNfrXJPnHMAAKOegQHTANECABAQrAAYABhYL/QACIAEM1+tck+ccwAAo56BAfQA0QIAEBCsABgAGFgv9AAIgAQzX61yT5xzAACjnoECFQDRAgAQEKwAGAAYWC/0AAiABDNfrXJPnHMAAKOegQI3ANECABAQrAAYABhYL/QACIAEM1+tck+ccwAAo56BAlgA0QIAEBCsFGAAYWC/0AAiABDNfrXJPnHMAACjnoECeQDRAgAQEKwAGAAYWC/0AAiABDNfrXJPnHMAAKOegQKbANECABAQrAAYABhYL/QACIAEM1+tck+ccwAAo56BArwA0QIAEBCsABgAGFgv9AAIgAQzX61yT5xzAACjnoEC3QDRAgAQEKwAGAAYWC/0AAiABDNfrXJPnHMAAKOegQL/ANECABAQrAAYABhYL/QACIAEM1+tck+ccwAAo56BAyAA0QIAEBCsABgAGFgv9AAIgAQzX61yT5xzAACjnoEDQQDRAgAQEKwAGAAYWC/0AAiABDNfrXJPnHMAAKOegQNjANECABAQrAAYABhYL/QACIAEM1+tck+ccwAAo56BA4QA0QIAEBCsABgAGFgv9AAIgAQzX61yT5xzAACjnoEDpQDRAgAQEKwAGAAYWC/0AAiABDNfrXJPnHMAAKOegQPHANECABAQrBRgAGFgv9AAIgAQzX61yT5xzAAAHFO7a5G7j7OBALeK94EB8YIBkPCBAw==";
+const CASE = location.search.slice(1);
+const S = { armed: false, playing: false, done: false, otherWidth: 300 };
+S.video = document.getElementById("vA");
+S.otherVideo = document.getElementById("vB");
+S.animTarget = document.getElementById("a");
+
+function finish() {
+  S.done = true;
+  clearTimeout(S.fallback);
+  setTimeout(() => document.documentElement.removeAttribute("class"), 0);
+}
+
+// Queue a microtask (the rejection of a cancelled animation's finished
+// promise) so that page script runs at the next microtask checkpoint.
+function arm() {
+  S.armed = true;
+  S.animTarget.style.animation = "k 100s";
+  S.animTarget.getAnimations()[0].finished.catch(onMicro);
+  S.animTarget.style.animation = "none";
+  S.otherWidth = S.otherWidth == 300 ? 310 : 300;
+  S.otherVideo.style.width = S.otherWidth + "px";
+}
+
+// Mutate the cues or tracks if this runs after the pauseOnExit cue paused vA
+// but before the pause event fired.
+function onMicro() {
+  S.armed = false;
+  if (S.done) {
+    return;
+  }
+  if (S.playing && S.video.paused) {
+    if (CASE == "removeCue") {
+      S.track.removeCue(S.zeroLengthCue);
+    } else if (CASE == "disableTrack") {
+      S.track.mode = "disabled";
+    } else if (CASE == "removeTracks") {
+      S.trackElem.remove();
+      S.trackElem2.remove();
+    }
+    finish();
+  }
+}
+
+// Keep a microtask armed until the test finishes.
+const channel = new MessageChannel();
+channel.port1.onmessage = () => {
+  if (S.done) {
+    return;
+  }
+  if (!S.armed) {
+    arm();
+  }
+  channel.port2.postMessage(0);
+};
+
+function start() {
+  S.trackElem = document.createElement("track");
+  S.trackElem.kind = "subtitles";
+  S.video.appendChild(S.trackElem);
+  const t = S.trackElem.track;
+  S.track = t;
+  t.mode = "showing";
+  // c1 pauses on exit at 0.3s, the time at which the other cues enter or
+  // exit.
+  const c1 = new VTTCue(0, 0.3, "one");
+  c1.pauseOnExit = true;
+  t.addCue(c1);
+  S.zeroLengthCue = new VTTCue(0.3, 0.3, "");
+  t.addCue(S.zeroLengthCue);
+  if (CASE == "disableTrack") {
+    t.addCue(new VTTCue(0.3, 0.3, ""));
+  }
+  t.addCue(new VTTCue(0.3, 100, "two"));
+  if (CASE == "removeTracks") {
+    S.trackElem2 = document.createElement("track");
+    S.trackElem2.kind = "subtitles";
+    S.video.appendChild(S.trackElem2);
+    S.trackElem2.track.mode = "showing";
+    S.trackElem2.track.addCue(new VTTCue(0.3, 0.3, ""));
+  }
+  S.video.addEventListener("playing", () => {
+    S.playing = true;
+  });
+  // Replay from the start to retry.
+  S.video.addEventListener("pause", () => {
+    S.playing = false;
+    if (!S.done) {
+      S.video.currentTime = 0;
+      S.video.play().catch(() => {});
+    }
+  });
+  S.video.muted = true;
+  S.video.src = WEBM;
+  S.video.play().catch(() => {});
+  channel.port2.postMessage(0);
+  S.fallback = setTimeout(() => {
+    dump("fallback timeout\n");
+    finish();
+  }, 10000);
+}
+
+window.addEventListener("load", start);
+</script>
+</body>
+</html>
