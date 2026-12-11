@@ -476,6 +476,12 @@ partial interface Document {
   [ChromeOnly]
   attribute boolean pausedByDevTools;
 
+  // Whether images in this document may animate. Unlike
+  // nsIDOMWindowUtils.imageAnimationMode, this only affects this document, so
+  // prefer it to pause animations in a hidden document.
+  [ChromeOnly]
+  attribute boolean imageAnimationState;
+
   [ChromeOnly, BinaryName="contentLanguageForBindings"] readonly attribute DOMString contentLanguage;
 
   [ChromeOnly] readonly attribute nsILoadGroup? documentLoadGroup;
