@@ -8,7 +8,7 @@
 # documentation and how to modify this file.
 repo: mozilla-central
 created_at: '2021-10-14T12:50:40.073465'
-updated_at: '2026-12-09T20:21:53.348138+00:00'
+updated_at: '2026-12-11T16:21:07.452698+00:00'
 export:
   path: ./docs/mots/index.md
   format: md
@@ -1485,6 +1485,8 @@ modules:
       well as important events like changes of focus.
     includes:
       - accessible/**/*
+      - other-licenses/atk-1.0/**/*
+      - other-licenses/ia2/**/*
     meta:
       owners_emeritus:
         - Aaron Leventhal
@@ -1611,6 +1613,12 @@ modules:
       - config/**/*
       - python/mozbuild/**/*
       - browser/config/mozconfigs/**/*
+      - python/mach/**/*
+      - python/mozboot/**/*
+      - python/mozterm/**/*
+      - python/mozversioncontrol/**/*
+      - python/sites/**/*
+      - third_party/python/**/*
     meta:
       owners_emeritus:
         - Chris Manchester
@@ -2033,6 +2041,7 @@ modules:
     description: ''
     includes:
       - editor/**/*
+      - extensions/spellcheck/**/*
     meta:
       owners_emeritus:
         - Ehsan Akhgari
@@ -2120,6 +2129,7 @@ modules:
       - mobile/android/**/*
       - widget/android/**/*
       - hal/android/**/*
+      - mobile/shared/**/*
     excludes:
       - mobile/android/fenix/**/*
       - mobile/android/focus-android/**/*
@@ -2170,6 +2180,11 @@ modules:
     includes:
       - gfx/**/*
       - dom/canvas/**/*
+      - media/libyuv/**/*
+      - modules/freetype2/**/*
+      - modules/woff2/**/*
+      - third_party/angle/**/*
+      - third_party/khronos/**/*
     excludes:
       - gfx/wgpu_bindings/**/*
     meta:
@@ -2235,6 +2250,7 @@ modules:
       to C++.
     includes:
       - parser/html/**/*
+      - parser/htmlaccel/**/*
     meta:
       group: dev-platform
       url: <http://about.validator.nu/>
@@ -2251,6 +2267,7 @@ modules:
     description: ''
     includes:
       - intl/**/*
+      - extensions/universalchardet/**/*
     meta:
       owners_emeritus:
         - Jungshik Shin
@@ -2276,6 +2293,7 @@ modules:
       - media/libpng/**/*
       - image/**/*
       - modules/zlib/**/*
+      - media/libwebp/**/*
     meta:
       peers_emeritus:
         - Seth Fowler
@@ -2296,6 +2314,7 @@ modules:
     description: ''
     includes:
       - dom/indexedDB/**/*
+      - other-licenses/snappy/**/*
     meta:
       owners_emeritus:
         - Ben Turner
@@ -2322,6 +2341,9 @@ modules:
       - ipc/glue/**/*
       - ipc/ipdl/**/*
       - ipc/chromium/**/*
+      - ipc/app/**/*
+      - ipc/gtest/**/*
+      - ipc/rust/**/*
     meta:
       owners_emeritus:
         - Chris Jones
@@ -2352,6 +2374,8 @@ modules:
     description: JavaScript engine (SpiderMonkey)
     includes:
       - js/**/*
+      - modules/fdlibm/**/*
+      - third_party/gemmology/**/*
     excludes:
       - js/xpconnect/**/*
     meta:
@@ -2587,6 +2611,8 @@ modules:
           - toolkit/components/ml/
           - toolkit/components/pageextractor/
           - taskcluster/kinds/toolchain-symbols-upload/kind.yml
+          - third_party/llama.cpp/**/*
+          - third_party/parakeet.cpp/**/*
         meta:
           components:
             - 'Core::Machine Learning: On Device'
@@ -2633,6 +2659,18 @@ modules:
       - media/libvpx/**/*
       - dom/media/platforms/omx/**/*
       - dom/media/gmp/rlz/**/*
+      - media/ffvpx/**/*
+      - media/libaom/**/*
+      - media/libdav1d/**/*
+      - media/libmkv/**/*
+      - media/libsoundtouch/**/*
+      - media/mozva/**/*
+      - media/mp4parse-rust/**/*
+      - media/openmax_il/**/*
+      - media/psshparser/**/*
+      - media/wmf-clearkey/**/*
+      - third_party/aom/**/*
+      - third_party/dav1d/**/*
     meta:
       owners_emeritus:
         - Robert O'Callahan
@@ -2654,6 +2692,7 @@ modules:
     description: Pluggable transport for real-time media
     includes:
       - dom/media/webrtc/transport/**/*
+      - third_party/libsrtp/**/*
     meta:
       group: dev-media
       components:
@@ -2693,6 +2732,7 @@ modules:
       (including SpiderMonkey and Gecko more broadly).
     includes:
       - mfbt/**/*
+      - third_party/function2/**/*
     meta:
       group: dev-platform
       components:
@@ -2734,6 +2774,7 @@ modules:
       a dynamic linker for Android, a DLL block list for Windows, etc.
     includes:
       - mozglue/**/*
+      - third_party/fmt/**/*
     meta:
       group: dev-platform
       components:
@@ -2787,6 +2828,7 @@ modules:
       - dom/websocket/**/*
       - uriloader/prefetch/**/*
       - uriloader/preload/**/*
+      - extensions/auth/**/*
     meta:
       owners_emeritus:
         - Dragana Damjanovic
@@ -3149,6 +3191,8 @@ modules:
     description: Personal Security Manager
     includes:
       - security/manager/**/*
+      - security/certverifier/**/*
+      - security/ct/**/*
     meta:
       owners_emeritus:
         - Kai Engert (2001-2012)
@@ -3172,6 +3216,7 @@ modules:
       - security/rlbox
       - third_party/rlbox
       - third_party/rlbox_wasm2c_sandbox
+      - third_party/wasm2c/**/*
     excludes: []
     owners:
       - *shravanrn
@@ -3214,6 +3259,7 @@ modules:
       - third_party/sqlite3/**/*
       - toolkit/components/kvstore/**/*
       - toolkit/modules/Sqlite.sys.mjs
+      - third_party/skv/**/*
     meta:
       group: dev-platform
       url: <https://source.firefox.dev/docs/storage/index.html>
@@ -3358,6 +3404,7 @@ modules:
     description: Support for the W3C Web Audio API specification.
     includes:
       - dom/media/webaudio/**/*
+      - media/libspeex_resampler/**/*
     meta:
       owners_emeritus:
         - Ehsan Akhgari
@@ -3467,6 +3514,12 @@ modules:
       as well as related issues like low-level camera and microphone access
     includes:
       - netwerk/sctp/**/*
+      - third_party/libwebrtc/**/*
+      - third_party/pipewire/**/*
+      - third_party/drm/**/*
+      - third_party/gbm/**/*
+      - third_party/libepoxy/**/*
+      - third_party/chromium/**/*
       # TODO: also see submodules "WebRTC Media" and "WebRTC Signaling"
     meta:
       peers_emeritus:
@@ -3534,6 +3587,7 @@ modules:
           API, WebRTC identity, and SDP/JSEP handling
         includes:
           - media/webrtc/signaling/**/*
+          - third_party/sipcc/**/*
         meta:
           peers_emeritus:
             - Ethan Hugg
@@ -3584,6 +3638,7 @@ modules:
     description: GTK widget support
     includes:
       - widget/gtk/**/*
+      - third_party/wayland-proxy/**/*
     meta:
       owners_emeritus:
         - Robert O'Callahan
@@ -3675,6 +3730,8 @@ modules:
     includes:
       - dom/xml/**/*
       - parser/expat/**/*
+      - parser/prototype/**/*
+      - parser/xml/**/*
     meta:
       owners_emeritus:
         - Peter Van der Beken
@@ -3758,6 +3815,7 @@ modules:
     description: Deep Magic
     includes:
       - js/xpconnect/**/*
+      - ipc/testshell/**/*
     meta:
       peers_emeritus:
         - Boris Zbarsky
@@ -3908,6 +3966,11 @@ modules:
         description: The application update services.
         includes:
           - toolkit/mozapps/update/**/*
+          - modules/libmar/**/*
+          - modules/xz-embedded/**/*
+          - other-licenses/bsdiff/**/*
+          - third_party/zucchini/**/*
+          - tools/zucchini/**/*
         owners:
           - *spohl
         peers:
@@ -4469,6 +4532,8 @@ modules:
         includes:
           - browser/installer/**/*
           - toolkit/mozapps/installer/**/*
+          - other-licenses/7zstub/**/*
+          - other-licenses/nsis/**/*
         meta:
           components:
             - Firefox::Installer
@@ -4936,6 +5001,7 @@ modules:
     description: Firefox Sync client
     includes:
       - services/sync/**/*
+      - services/crypto/**/*
     excludes: []
     owners:
       - *markh
@@ -4992,6 +5058,7 @@ modules:
     description: GTest test harness.
     includes:
       - testing/gtest/**/*
+      - third_party/googletest/**/*
     excludes: []
     owners:
       - *jmaher
@@ -5026,6 +5093,7 @@ modules:
     description: Mochitest test framework
     includes:
       - testing/mochitest/**/*
+      - testing/specialpowers/**/*
     excludes: []
     owners:
       - *ahal
@@ -5072,6 +5140,7 @@ modules:
       - testing/condprofile/**/*
       - tools/browsertime/**/*
       - tools/tryselect/selectors/perf.py
+      - third_party/webkit/PerformanceTests/**/*
     excludes: []
     owners:
       - *sparky
@@ -5094,6 +5163,7 @@ modules:
     description: Reftest test framework
     includes:
       - layout/tools/reftest/**/*
+      - testing/crashtest/**/*
     excludes: []
     owners:
       - *tnikkel
@@ -5288,6 +5358,7 @@ modules:
           - mobile/android/android-components/components/feature/webcompat-reporter
           - toolkit/components/reportbrokensite
           - https://github.com/mozilla-extensions/webcompat-addon
+          - testing/webcompat/**/*
         meta:
           url: <https://wiki.mozilla.org/Compatibility/System_Addon>
           group: compatibility
@@ -5393,5 +5464,5 @@ modules:
         - Ryan Tilder
       group: dev-platform
 hashes:
-  config: a9b8f46c03a6e3a65a532deda650499e5e8b927e
-  export: 75a491ab0d10b3c99730931e952cda7c9abc14bd
+  config: 21a19a216ab52f1e7e40b782aa2aa01e55fe63ac
+  export: b5b04e1e62120e3075b25489c6dfaccaf009eea3
