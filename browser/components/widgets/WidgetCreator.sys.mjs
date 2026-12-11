@@ -6,6 +6,8 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   GeneratedWidgetsProvider:
     "moz-src:///toolkit/components/widgets/GeneratedWidgetsProvider.sys.mjs",
+  MAX_PROMPT_LENGTH:
+    "moz-src:///browser/components/widgets/WidgetGenerator.sys.mjs",
   WidgetGenerator:
     "moz-src:///browser/components/widgets/WidgetGenerator.sys.mjs",
 });
@@ -146,6 +148,9 @@ class _WidgetCreator extends EventTarget {
    *   from WidgetGenerator.generate().
    */
   async #create({ prompt, widgetId, signal }) {
+    if (widgetId) {
+      prompt = await this.#combinedPrompt(prompt, widgetId, signal);
+    }
     let { path, meta } = await lazy.WidgetGenerator.generate({
       prompt,
       signal,
@@ -164,6 +169,27 @@ class _WidgetCreator extends EventTarget {
         error
       );
     }
+  }
+
+  /**
+   * @param {string} prompt - The new prompt for the widget.
+   * @param {string} widgetId - The id of the generated widget to update.
+   * @param {AbortSignal} signal
+   * @returns {Promise<string>} The previous prompt, trimmed from the start to
+   *   fit within MAX_PROMPT_LENGTH, followed by the new prompt
+   */
+  async #combinedPrompt(prompt, widgetId, signal) {
+    let addon = await lazy.GeneratedWidgetsProvider.getAddonByID(widgetId);
+    signal.throwIfAborted();
+    let maxDescriptionLength = lazy.MAX_PROMPT_LENGTH - prompt.length - 2;
+    if (!addon || maxDescriptionLength <= 0) {
+      return prompt;
+    }
+    let description = addon.description.slice(-maxDescriptionLength);
+    if (/^[\uDC00-\uDFFF]/.test(description)) {
+      description = description.slice(1);
+    }
+    return `${description}\n\n${prompt}`;
   }
 
   /**

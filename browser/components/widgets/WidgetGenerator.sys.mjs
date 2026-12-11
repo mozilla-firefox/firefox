@@ -55,7 +55,7 @@ export const OUTPUT_DIRECTORY = "widget-generator";
  * The longest prompt that GeneratedWidgetManifest in builtin_widget.json
  * accepts.
  */
-const MAX_PROMPT_LENGTH = 2000;
+export const MAX_PROMPT_LENGTH = 2000;
 
 const ENDPOINT_PREF = "browser.widgets.generated.endpoint";
 const CUSTOM_ENDPOINT_PREF = "browser.widgets.generated.customEndpoint";

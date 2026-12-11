@@ -499,25 +499,14 @@ export class SidebarWidgetStudio extends SidebarPage {
   }
 
   async #editWidget(widget) {
-    let draft = this.#hasDraft;
     this.editing = { id: widget.id, name: widget.name };
     this.composing = true;
     await this.updateComplete;
-    let { composer } = this;
-    if (!draft) {
-      composer.value = this.#promptOf(widget);
-      composer.edited = false;
-    }
-    composer.focus();
+    this.composer.focus();
   }
 
   #removeEditedWidget() {
     this.editing = null;
-  }
-
-  #promptOf(widget) {
-    let manifest = WebExtensionPolicy.getByID(widget.id)?.extension?.manifest;
-    return manifest?.description ?? "";
   }
 
   async #editPrompt(event) {
@@ -539,7 +528,7 @@ export class SidebarWidgetStudio extends SidebarPage {
     if (composer) {
       if (!draft) {
         composer.value = placeholder.prompt;
-        composer.edited = !widget;
+        composer.edited = true;
       }
       composer.focus();
     }

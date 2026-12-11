@@ -62,6 +62,7 @@
   font-weight: var(--font-weight-semibold);
   max-block-size: var(--size-layout-small);
   overflow-y: auto;
+  white-space: pre-line;
 }
 
 .widget-about-dialog-divider {

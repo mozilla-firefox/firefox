@@ -597,10 +597,9 @@ add_task(async function test_edit_updates_widget_in_place() {
   widget.enabled = false;
 
   await editWidget(panel, id);
-  is(panel.composer.value, STORED_PROMPT, "Stored prompt");
+  is(panel.composer.value, "", "Composer empty");
   is(composerChip(panel)?.label, "Widget A", "Chip names the widget");
 
-  EventUtils.synthesizeKey("a", { accelKey: true }, panel.documentGlobal);
   EventUtils.sendString(EDITED_PROMPT, panel.documentGlobal);
   let failing = await submitPrompt(panel);
   Assert.deepEqual(
@@ -632,9 +631,39 @@ add_task(async function test_edit_updates_widget_in_place() {
   );
   is(
     WebExtensionPolicy.getByID(id).extension.manifest.description,
-    EDITED_PROMPT,
-    "Edited prompt stored"
+    `${STORED_PROMPT}\n\n${EDITED_PROMPT}`,
+    "Edit appended"
   );
+  SidebarController.hide();
+});
+
+add_task(async function test_edit_trims_prompt_from_start() {
+  registerCleanupFunction(clearOrderPrefs);
+  let panel = await openWidgetsSidebar();
+  let id = await installGeneratedWidget({
+    name: "Widget G",
+    prompt: "a".repeat(2000),
+  });
+  await editWidget(panel, id);
+  await typePrompt(panel, EDITED_PROMPT);
+  let { description } = await finishCreation(await submitPrompt(panel));
+  is(description.length, 2000, "Prompt at the limit");
+  ok(description.endsWith(`a\n\n${EDITED_PROMPT}`), "Start trimmed");
+  SidebarController.hide();
+});
+
+add_task(async function test_edit_trim_keeps_surrogate_pairs() {
+  registerCleanupFunction(clearOrderPrefs);
+  let panel = await openWidgetsSidebar();
+  let id = await installGeneratedWidget({
+    name: "Widget H",
+    prompt: `${"🌧".repeat(999)}a`,
+  });
+  await editWidget(panel, id);
+  await typePrompt(panel, EDITED_PROMPT);
+  let { description } = await finishCreation(await submitPrompt(panel));
+  ok(description.isWellFormed(), "No lone surrogate");
+  ok(description.startsWith("🌧"), "Starts with a whole character");
   SidebarController.hide();
 });
 
@@ -647,6 +676,7 @@ add_task(async function test_removing_chip_creates_widget() {
   });
   await editWidget(panel, id);
   await removeComposerChip(panel);
+  await typePrompt(panel);
 
   let submitted = await submitPrompt(panel);
   is(createSpy.lastCall.args[0].widgetId, null, "No widget to update");
@@ -657,7 +687,7 @@ add_task(async function test_removing_chip_creates_widget() {
   SidebarController.hide();
 });
 
-add_task(async function test_edit_replaces_filled_prompt() {
+add_task(async function test_edit_opens_empty_composer() {
   registerCleanupFunction(clearOrderPrefs);
   let panel = await openWidgetsSidebar();
   let plants = await installGeneratedWidget({
@@ -672,11 +702,7 @@ add_task(async function test_edit_replaces_filled_prompt() {
   await removeComposerChip(panel);
 
   await editWidget(panel, books);
-  is(
-    panel.composer.value,
-    "Make a book reading log with a star rating.",
-    "Second widget's prompt"
-  );
+  is(panel.composer.value, "", "Composer empty");
   is(
     composerChip(panel)?.label,
     "Book reading log",
@@ -685,7 +711,7 @@ add_task(async function test_edit_replaces_filled_prompt() {
   SidebarController.hide();
 });
 
-add_task(async function test_edit_replaces_canceled_edit_prompt() {
+add_task(async function test_edit_keeps_canceled_edit_prompt() {
   registerCleanupFunction(clearOrderPrefs);
   let panel = await openWidgetsSidebar();
   let plants = await installGeneratedWidget({
@@ -697,6 +723,7 @@ add_task(async function test_edit_replaces_canceled_edit_prompt() {
     prompt: "Make a book reading log with a star rating.",
   });
   await editWidget(panel, plants);
+  await typePrompt(panel);
   let { run } = await submitPrompt(panel);
   let { placeholder } = panel;
   await placeholder.updateComplete;
@@ -707,11 +734,8 @@ add_task(async function test_edit_replaces_canceled_edit_prompt() {
   await removeComposerChip(panel);
 
   await editWidget(panel, books);
-  is(
-    panel.composer.value,
-    "Make a book reading log with a star rating.",
-    "Second widget's prompt"
-  );
+  is(panel.composer.value, PROMPT, "Draft kept");
+  is(composerChip(panel)?.label, "Book reading log", "Chip names the widget");
   SidebarController.hide();
 });
 
