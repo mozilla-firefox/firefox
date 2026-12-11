@@ -150,47 +150,6 @@ describe("Monitor panel task row", () => {
     });
   });
 
-  describe("for a task saved without a name", () => {
-    beforeEach(() => {
-      sandbox
-        .stub(MonitorAgent, "listMonitors")
-        .resolves([dayDateMonitor({ title: "" })]);
-    });
-
-    it("shows the default name and uses it for the tab group", async () => {
-      const [defaultName] = await new Localization([
-        "browser/aiWindow.ftl",
-      ]).formatValues(["smartwindow-tasks-chat-default-name"]);
-      const { panel, contents } = await openMonitorPanel(win, 1);
-      const title = contents.shadowRoot.querySelector(".monitor-row-title");
-      Assert.equal(
-        title.getAttribute("data-l10n-id"),
-        "smartwindow-tasks-chat-default-name",
-        "The row is titled with the default name"
-      );
-      await win.document.l10n.translateElements([title]);
-      Assert.equal(
-        title.textContent,
-        defaultName,
-        "The default name is translated"
-      );
-
-      const hidden = BrowserTestUtils.waitForEvent(panel, "popuphidden");
-      contents.shadowRoot.querySelector(".monitor-row").click();
-      await hidden;
-
-      await TestUtils.waitForCondition(
-        () => win.gBrowser.tabGroups.length,
-        "Waiting for the task's tab group"
-      );
-      Assert.equal(
-        win.gBrowser.tabGroups[0].label,
-        defaultName,
-        "The group is named with the default name"
-      );
-    });
-  });
-
   // A task that watches nothing has nothing to open.
   describe("for a task that watches no pages", () => {
     beforeEach(() => {
@@ -221,13 +180,10 @@ describe("Monitor panel task row", () => {
   });
 });
 
-function dayDateMonitor({
-  watchUrls = DAY_DATE_URLS,
-  title = TASK_TITLE,
-} = {}) {
+function dayDateMonitor({ watchUrls = DAY_DATE_URLS } = {}) {
   return {
     id: "monitor-1",
-    title,
+    title: TASK_TITLE,
     monitorPrompt: "the price drops below $270",
     watchUrls,
     enabled: true,

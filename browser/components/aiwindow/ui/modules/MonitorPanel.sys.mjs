@@ -246,7 +246,7 @@ export const MonitorPanel = {
    * @param {ChromeWindow} win
    * @param {string} id - The monitor whose row was activated.
    */
-  async _onOpenTask(panel, win, id) {
+  _onOpenTask(panel, win, id) {
     // Read the task before hiding the panel, which tears the contents down.
     const monitor = panel._contents.monitors?.find(m => m.id === id);
     const urls = (monitor?.watchUrls ?? []).filter(lazy.isAllowedWatchUrl);
@@ -262,13 +262,8 @@ export const MonitorPanel = {
       return;
     }
 
-    const label =
-      monitor.monitorName ||
-      (await win.document.l10n.formatValue(
-        "smartwindow-tasks-chat-default-name"
-      ));
     const tabs = this._openTaskTabs(win, urls);
-    this._groupTaskTabs(win, id, tabs, label);
+    this._groupTaskTabs(win, id, tabs, monitor.monitorName);
     win.gBrowser.selectedTab = tabs[0];
   },
 

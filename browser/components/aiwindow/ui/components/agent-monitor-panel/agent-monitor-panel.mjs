@@ -183,14 +183,7 @@ export class AgentMonitorPanel extends MozLitElement {
           kind=${monitor.status?.kind ?? nothing}
         ></monitor-status-chip>
         <div class="monitor-row-text">
-          <span
-            class="monitor-row-title"
-            data-l10n-id=${monitor.monitorName
-              ? nothing
-              : "smartwindow-tasks-chat-default-name"}
-          >
-            ${monitor.monitorName || nothing}
-          </span>
+          <span class="monitor-row-title">${monitor.monitorName}</span>
           ${this.#renderSchedule(monitor)}
         </div>
         ${this.#renderResult(monitor, isNewMatch)}

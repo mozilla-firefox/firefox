@@ -347,27 +347,3 @@ add_task(function test_isMonitorRegionSupported_emptyAndMalformedPref() {
     Services.prefs.clearUserPref(SUPPORTED_REGIONS_PREF);
   }
 });
-
-add_task(function test_formatMonitorForDisplay_name_fallback() {
-  const untitled = MonitorUIUtils.formatMonitorForDisplay({
-    id: "m-untitled",
-    title: "",
-    enabled: true,
-  });
-  Assert.equal(
-    untitled.monitorName,
-    "",
-    "A task saved without a name is left for the view to localize"
-  );
-
-  const named = MonitorUIUtils.formatMonitorForDisplay({
-    id: "m-named",
-    title: "Camera price",
-    enabled: true,
-  });
-  Assert.equal(
-    named.monitorName,
-    "Camera price",
-    "A task with a name keeps it"
-  );
-});

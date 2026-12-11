@@ -275,7 +275,7 @@ export class AgentUI {
 
     conversation.addAssistantMessage(
       "text",
-      await lazy.l10n.formatValue("smartwindow-tasks-chat-setup")
+      lazy.l10n.formatValueSync("smartwindow-tasks-chat-setup")
     );
     conversation.addUIToolToCurrentMessage(`monitor-${crypto.randomUUID()}`, {
       uiType: AGENT_UI_TYPES.MONITOR_ITEM,
@@ -324,7 +324,7 @@ export class AgentUI {
 
     const monitorName =
       args.pageTitle ||
-      (await lazy.l10n.formatValue("smartwindow-tasks-chat-default-name"));
+      lazy.l10n.formatValueSync("smartwindow-tasks-chat-default-name");
     const watchUrlTitles = await lazy.MonitorUIUtils.resolveWatchUrlTitles(
       args.watchUrls
     );
@@ -508,7 +508,7 @@ export class AgentUI {
     const agent = message?.toolUIData?.properties?.agent ?? {};
     const monitorName =
       agent.monitorName ||
-      (await lazy.l10n.formatValue("smartwindow-tasks-chat-default-name"));
+      lazy.l10n.formatValueSync("smartwindow-tasks-chat-default-name");
     this.#setMessageL10n(message, "smartwindow-tasks-chat-deleted", {
       monitorName,
     });

@@ -101,27 +101,6 @@ describe("agent-monitor-item", () => {
         });
       });
 
-      it("should show the default name for a monitor saved without one", async () => {
-        await setProps(browser, {
-          agent: { ...AGENT, monitorName: "" },
-          mode: "display",
-          expanded: false,
-        });
-
-        await SpecialPowers.spawn(browser, [], async () => {
-          const el = content.document.getElementById("test-agent-monitor-item");
-          const name = el.shadowRoot.querySelector(".monitor-card-name");
-          Assert.equal(
-            name.getAttribute("data-l10n-id"),
-            "smartwindow-tasks-chat-default-name",
-            "A task saved without a name shows the fallback name"
-          );
-          await content.document.l10n.translateElements([name]);
-          Assert.ok(name.textContent.trim(), "The fallback name is translated");
-          Assert.ok(!name.title, "The fallback name has no tooltip");
-        });
-      });
-
       it("should expand and dispatch toggle when the chevron is clicked", async () => {
         await setProps(browser, {
           agent: AGENT,
