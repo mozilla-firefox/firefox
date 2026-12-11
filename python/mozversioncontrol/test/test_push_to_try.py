@@ -300,9 +300,9 @@ def test_push_to_git_try_detached_head(repo, mocker):
     )
 
 
-def test_push_to_git_try_creates_bookmark(repo, mocker):
+def test_push_to_git_try_derives_branch_name(repo, mocker):
     if repo.vcs != "jj":
-        pytest.skip("bookmark creation only applies to jj")
+        pytest.skip("branch name derivation only applies to jj")
 
     vcs = get_repository_object(repo.dir)
     remote = "upstream"
@@ -329,17 +329,15 @@ def test_push_to_git_try_creates_bookmark(repo, mocker):
 
     vcs.push_to_try("msg", remote=remote)
 
-    mock_run.assert_called_once_with(
-        "bookmark", "create", "push-abc123", "--revision", vcs.HEAD_REVSET
-    )
+    mock_run.assert_not_called()
     mock_push.assert_called_once_with(
         remote, ref="fakehead", dest_branch="user/test/push-abc123", force=True
     )
 
 
-def test_push_to_git_try_bookmark_persists(repo, mocker):
+def test_push_to_git_try_leaves_no_bookmark(repo, mocker):
     if repo.vcs != "jj":
-        pytest.skip("bookmark persistence only applies to jj")
+        pytest.skip("bookmark cleanup only applies to jj")
 
     subprocess.check_call(
         ["jj", "new", "--message", "test commit"],
@@ -350,21 +348,22 @@ def test_push_to_git_try_bookmark_persists(repo, mocker):
     vcs = get_repository_object(repo.dir)
     assert vcs.branch is None
 
-    mocker.patch.object(vcs, "push")
+    def list_bookmarks():
+        return vcs._run_read_only(
+            "bookmark", "list", "--all", "--template", 'name ++ "\n"'
+        )
 
+    change_id = vcs._run_read_only(
+        "log", "--no-graph", "--revisions", "@", "--template", "change_id.short()"
+    ).strip()
+    before = list_bookmarks()
+
+    mock_push = mocker.patch.object(vcs, "push")
     vcs._push_to_git_try("msg", {}, "upstream")
 
-    output = vcs._run_read_only(
-        "log",
-        "--no-graph",
-        "--limit=1",
-        "--revisions",
-        "@",
-        "--template",
-        'local_bookmarks.join("\n")',
-    )
-    bookmark = output.split("\n")[0].strip()
-    assert bookmark.startswith("push-")
+    assert list_bookmarks() == before
+    assert vcs.branch is None
+    assert mock_push.call_args.kwargs["dest_branch"] == f"user/test/push-{change_id}"
 
 
 def test_push_to_try_missing_extensions(repo, monkeypatch):

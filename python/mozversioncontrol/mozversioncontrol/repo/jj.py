@@ -427,7 +427,8 @@ class JujutsuRepository(Repository):
     def _resolve_try_branch(self):
         dest_branch = self.branch
         if not dest_branch:
-            # Replicate `jj git push -c` and create a new bookmark
+            # Name the branch like `jj git push -c` would, without creating a
+            # local bookmark that would outlive the push.
             template = (
                 self._run_read_only(
                     "config", "get", "templates.git_push_bookmark", return_codes=[0, 1]
@@ -443,7 +444,6 @@ class JujutsuRepository(Repository):
                 "--template",
                 template,
             ).strip()
-            self._run("bookmark", "create", dest_branch, "--revision", self.HEAD_REVSET)
 
         return dest_branch
 
