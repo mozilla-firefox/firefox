@@ -5,6 +5,7 @@
 /**
  * @import { AIFeature } from "chrome://global/content/ml/AIFeature.sys.mjs"
  * @typedef {typeof OnDeviceModelFeatures[keyof typeof OnDeviceModelFeatures]} OnDeviceModelFeaturesEnum
+ * @typedef {typeof AiControlGlobalStates[keyof typeof AiControlGlobalStates]} AiControlGlobalStatesEnum
  */
 
 const XPCOMUtils = ChromeUtils.importESModule(
@@ -38,6 +39,11 @@ const OnDeviceModelFeatures = Object.freeze({
   SmartWindow: "smartWindow",
   SpeechRecognition: "speechRecognition",
   GeneratedWidgets: "generatedWidgets",
+});
+
+const AiControlGlobalStates = Object.freeze({
+  available: "available",
+  blocked: "blocked",
 });
 
 /** @type {Record<OnDeviceModelFeaturesEnum, string[]>} */
@@ -88,20 +94,22 @@ export const OnDeviceModelManager = {
   features: OnDeviceModelFeatures,
   /** @type {Map<OnDeviceModelFeaturesEnum, Set<string>>} */
   prefsByFeature: new Map(),
+  globalStates: AiControlGlobalStates,
 
   init() {
-    Services.prefs.addObserver("", this);
-    window.addEventListener(
-      "unload",
-      () => Services.prefs.removeObserver("", this),
-      { once: true }
-    );
-
     for (let [feature, prefs] of Object.entries(FeaturePrefs)) {
       this.prefsByFeature.set(
         /** @type {OnDeviceModelFeaturesEnum} */ (feature),
         new Set(prefs)
       );
+    }
+    let allPrefs = Object.values(FeaturePrefs).flat();
+    for (let pref of new Set(allPrefs)) {
+      // addObserver matches by prefix, so skip prefs already covered by a
+      // shorter observed pref to avoid notifying twice for one change.
+      if (!allPrefs.some(other => other != pref && pref.startsWith(other))) {
+        Services.prefs.addObserver(pref, this);
+      }
     }
   },
 
@@ -118,7 +126,7 @@ export const OnDeviceModelManager = {
           .has(data)
       ) {
         // Ensure feature pref listeners trigger before we notify the change.
-        queueMicrotask(() =>
+        Promise.resolve().then(() =>
           Services.obs.notifyObservers(
             null,
             "OnDeviceModelManagerChange",
@@ -288,6 +296,40 @@ export const OnDeviceModelManager = {
     }
     Services.prefs.setStringPref(this.getFeaturePref(feature), "blocked");
     await this.getAIFeature(feature).block();
+  },
+
+  /**
+   * Block all AI features, or reset them to available.
+   *
+   * @param {AiControlGlobalStatesEnum} state
+   */
+  async updateAiControlDefault(state) {
+    if (!Object.values(AiControlGlobalStates).includes(state)) {
+      throw new Error(`Invalid AI control state: ${state}`);
+    }
+    let isBlocked = state == AiControlGlobalStates.blocked;
+    let updates = [];
+    for (let feature of Object.values(this.features)) {
+      if (isBlocked) {
+        // Reset to default (blocked) state unless it was already blocked.
+        updates.push(this.block(feature));
+      } else if (!this.isEnabled(feature)) {
+        // Reset to default (available) state unless it was manually enabled.
+        updates.push(this.makeAvailable(feature));
+      }
+    }
+    Services.prefs.setStringPref("browser.ai.control.default", state);
+
+    // There's no feature-specific dropdown for extensions since it's still a
+    // trial feature, so just turn it off/on based on the global switch.
+    Services.prefs.setBoolPref("extensions.ml.enabled", !isBlocked);
+
+    let results = await Promise.allSettled(updates);
+    for (let result of results) {
+      if (result.status == "rejected") {
+        console.error("Failed to update AI feature:", result.reason);
+      }
+    }
   },
 };
 

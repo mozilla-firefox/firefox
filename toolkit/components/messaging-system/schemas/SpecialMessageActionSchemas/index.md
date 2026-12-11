@@ -839,3 +839,22 @@ Opens the sidebar launcher and sets the provider to use for AI chat. Unsets the 
   }
 }
 ```
+
+### `SET_AI_CONTROL_DEFAULT`
+
+* args: `state` (an enum: "available", "blocked")
+
+Sets the global AI Controls default (browser.ai.control.default). Blocks or restores all AI features, like the Block AI toggle in about:preferences.
+
+**Note:** `"available"` makes every AI feature available, including features the user blocked individually in about:preferences. This is fine for about:welcome, where users are unlikely to have changed per-feature settings yet, but be aware when using the action elsewhere.
+
+Throws an error if `browser.ai.control.default` pref is locked.
+
+Example:
+
+```json
+"action": {
+  "type": "SET_AI_CONTROL_DEFAULT",
+  "data": { "state": "blocked" }
+}
+```

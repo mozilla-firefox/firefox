@@ -137,7 +137,7 @@ this fallback and is called from all three entry points: `available()`
 `NotAllowedError`). Unlike the download doorhanger, this is durable and
 profile-wide: once blocked, every call is rejected until the user changes it
 in `about:preferences`. Surfaced in the AI Controls settings UI via
-`OnDeviceModelManager.mjs`/`aiFeatures.mjs`
+`OnDeviceModelManager.sys.mjs`/`aiFeatures.mjs`
 (`OnDeviceModelFeatures.SpeechRecognition`).
 
 ### Model-download permission doorhanger

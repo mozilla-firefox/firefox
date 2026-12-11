@@ -6,15 +6,17 @@ import { html, nothing } from "chrome://global/content/vendor/lit.all.mjs";
 import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
-import { OnDeviceModelManager } from "chrome://browser/content/preferences/OnDeviceModelManager.mjs";
+
+const { OnDeviceModelManager } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/preferences/OnDeviceModelManager.sys.mjs"
+);
 import {
   AI_CONTROL_DEFAULT,
   CHATBOT_PROVIDER,
 } from "chrome://browser/content/preferences/settings/aiFeatures.mjs";
 
 /**
- * @import { OnDeviceModelFeaturesEnum } from "chrome://browser/content/preferences/OnDeviceModelManager.mjs"
- * @typedef {typeof AiControlGlobalStates[keyof typeof AiControlGlobalStates]} AiControlGlobalStatesEnum
+ * @import { OnDeviceModelFeaturesEnum } from "moz-src:///browser/components/preferences/OnDeviceModelManager.sys.mjs"
  */
 
 const { CommonDialog } = ChromeUtils.importESModule(
@@ -119,36 +121,7 @@ const AiControlStates = Object.freeze({
   available: "available",
 });
 
-const AiControlGlobalStates = Object.freeze({
-  available: "available",
-  blocked: "blocked",
-});
-
-/**
- * @param {AiControlGlobalStatesEnum} state
- */
-function updateAiControlDefault(state) {
-  let isBlocked = state == AiControlGlobalStates.blocked;
-  for (let feature of Object.values(OnDeviceModelManager.features)) {
-    if (isBlocked) {
-      // Reset to default (blocked) state unless it was already blocked.
-      OnDeviceModelManager.block(feature);
-    } else if (!isBlocked && !OnDeviceModelManager.isEnabled(feature)) {
-      // Reset to default (available) state unless it was manually enabled.
-      OnDeviceModelManager.makeAvailable(feature);
-    }
-  }
-  if (isBlocked) {
-    Services.prefs.setStringPref(
-      "browser.ai.control.default",
-      AiControlGlobalStates.blocked
-    );
-  }
-  // There's no feature-specific dropdown for extensions since it's still a
-  // trial feature, so just turn it off/on based on the global switch.
-  Services.prefs.setBoolPref("extensions.ml.enabled", !isBlocked);
-  Glean.browser.globalAiControlToggled.record({ blocked: isBlocked });
-}
+const AiControlGlobalStates = OnDeviceModelManager.globalStates;
 
 class BlockAiConfirmationDialog extends MozLitElement {
   static properties = {
@@ -449,11 +422,17 @@ Preferences.addSetting({
       );
       dialog.showModal({ all: true }).then(confirmed => {
         if (confirmed) {
-          updateAiControlDefault(AiControlGlobalStates.blocked);
+          Glean.browser.globalAiControlToggled.record({ blocked: true });
+          OnDeviceModelManager.updateAiControlDefault(
+            AiControlGlobalStates.blocked
+          ).catch(console.error);
         }
       });
     } else {
-      updateAiControlDefault(AiControlGlobalStates.available);
+      Glean.browser.globalAiControlToggled.record({ blocked: false });
+      OnDeviceModelManager.updateAiControlDefault(
+        AiControlGlobalStates.available
+      ).catch(console.error);
     }
     return AiControlGlobalStates.available;
   },

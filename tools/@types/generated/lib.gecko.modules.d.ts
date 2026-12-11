@@ -464,6 +464,7 @@ export interface Modules {
   "moz-src:///browser/components/places/PlacesUIUtils.sys.mjs": typeof import("moz-src:///browser/components/places/PlacesUIUtils.sys.mjs"),
   "moz-src:///browser/components/places/history/HistoryDateRegistry.sys.mjs": typeof import("moz-src:///browser/components/places/history/HistoryDateRegistry.sys.mjs"),
   "moz-src:///browser/components/places/history/HistorySiteRegistry.sys.mjs": typeof import("moz-src:///browser/components/places/history/HistorySiteRegistry.sys.mjs"),
+  "moz-src:///browser/components/preferences/OnDeviceModelManager.sys.mjs": typeof import("moz-src:///browser/components/preferences/OnDeviceModelManager.sys.mjs"),
   "moz-src:///browser/components/privatebrowsing/ResetPBMPanel.sys.mjs": typeof import("moz-src:///browser/components/privatebrowsing/ResetPBMPanel.sys.mjs"),
   "moz-src:///browser/components/profiles/BrowserProfiles.sys.mjs": typeof import("moz-src:///browser/components/profiles/BrowserProfiles.sys.mjs"),
   "moz-src:///browser/components/protections/ContentBlockingPrefs.sys.mjs": typeof import("moz-src:///browser/components/protections/ContentBlockingPrefs.sys.mjs"),

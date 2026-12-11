@@ -103,6 +103,8 @@ run-if = [
 
 ["browser_sma_select_and_mark_menu_item.js"]
 
+["browser_sma_set_ai_control_default.js"]
+
 ["browser_sma_set_bookmarks_toolbar_visibility.js"]
 
 ["browser_sma_set_browser_icon.js"]

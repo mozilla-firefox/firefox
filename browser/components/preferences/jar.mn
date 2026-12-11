@@ -20,7 +20,6 @@ browser.jar:
    content/browser/preferences/etp-toggle-promo.svg
    content/browser/preferences/etp-advanced-banner.svg
    content/browser/preferences/spell-check-promo.svg
-   content/browser/preferences/OnDeviceModelManager.mjs
    content/browser/preferences/FocusHistory.mjs
    content/browser/preferences/DefaultBrowserHelper.mjs
    content/browser/preferences/config/about-firefox.mjs                 (config/about-firefox.mjs)

@@ -361,9 +361,6 @@
       "chrome://browser/content/preferences/FocusHistory.mjs": [
         "../../../browser/components/preferences/FocusHistory.mjs"
       ],
-      "chrome://browser/content/preferences/OnDeviceModelManager.mjs": [
-        "../../../browser/components/preferences/OnDeviceModelManager.mjs"
-      ],
       "chrome://browser/content/preferences/config/LegacyPaneMappings.mjs": [
         "../../../browser/components/preferences/config/LegacyPaneMappings.mjs"
       ],

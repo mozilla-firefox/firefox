@@ -1070,7 +1070,7 @@ export const AIWindow = {
 
   // AIFeature interface implementation
   // (see toolkit/components/ml/AIFeature.sys.mjs and
-  // browser/components/preferences/OnDeviceModelManager.mjs)
+  // browser/components/preferences/OnDeviceModelManager.sys.mjs)
   /**
    * Returns the unique identifier
    *
