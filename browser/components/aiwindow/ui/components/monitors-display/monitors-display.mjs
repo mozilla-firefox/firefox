@@ -18,7 +18,6 @@ import "chrome://browser/content/aiwindow/components/ai-tasks-group.mjs";
  *
  * @property {Array} monitors - Array of monitor objects to display
  * @property {object} scheduleTypes - Schedule type constants from parent
- * @property {Array} weekdays - Weekday definitions from parent (required for localization)
  * @property {boolean} canResume - Whether a paused monitor may be resumed, ie
  *   whether there is room under the active-monitor limit for one more
  * @property {number} activeLimit - Maximum number of active monitors
@@ -27,7 +26,6 @@ export class MonitorsDisplay extends MozLitElement {
   static properties = {
     monitors: { type: Array },
     scheduleTypes: { type: Object },
-    weekdays: { type: Array },
     canResume: { type: Boolean },
     activeLimit: { type: Number },
   };
@@ -36,7 +34,6 @@ export class MonitorsDisplay extends MozLitElement {
     super();
     this.monitors = [];
     this.scheduleTypes = {};
-    this.weekdays = [];
     this.canResume = true;
     this.activeLimit = 0;
   }

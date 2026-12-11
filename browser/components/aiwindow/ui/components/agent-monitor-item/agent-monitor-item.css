@@ -444,10 +444,6 @@ hr.rule {
   margin-block-start: var(--space-small);
 }
 
-.condition-badge {
-  white-space: nowrap;
-}
-
 .condition-badge.met {
   color: var(--icon-color-success);
 }

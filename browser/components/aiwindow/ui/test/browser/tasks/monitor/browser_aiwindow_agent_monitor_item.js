@@ -718,6 +718,48 @@ describe("agent-monitor-item", () => {
           );
         });
       });
+
+      it("should skip an entry whose timestamp doesn't parse", async () => {
+        await setProps(browser, {
+          agent: {
+            ...AGENT,
+            history: [
+              {
+                id: "h-bad-date",
+                checkedAt: "not a date",
+                status: "success",
+                conditionMet: true,
+              },
+              {
+                id: "h-good",
+                checkedAt: "2026-06-23T13:00:00.000Z",
+                status: "success",
+                conditionMet: false,
+              },
+            ],
+          },
+          mode: "display",
+          expanded: true,
+        });
+
+        await SpecialPowers.spawn(browser, [], async () => {
+          const el = content.document.getElementById("test-agent-monitor-item");
+          const rows = el.shadowRoot.querySelectorAll(".history-item");
+
+          Assert.equal(
+            rows.length,
+            1,
+            "Only the entry with a valid date shows"
+          );
+          Assert.equal(
+            rows[0]
+              .querySelector(".condition-badge")
+              .getAttribute("data-l10n-id"),
+            "smartwindow-tasks-history-no-match",
+            "The rest of the card still renders"
+          );
+        });
+      });
     });
 
     /**
@@ -1851,6 +1893,158 @@ describe("agent-monitor-item", () => {
           shadow.querySelector("moz-textarea.monitor-condition-input").value,
           "the price drops below $100",
           "A fresh agent object does not wipe the in-progress form"
+        );
+      });
+    });
+  });
+
+  describe("with the schedule", () => {
+    const WEEKLY_AGENT = {
+      ...AGENT,
+      schedule: { frequency: "weekly", time: "21:30", weekday: 0 },
+    };
+
+    let originalAvailable = null;
+    let originalRequested = null;
+
+    beforeEach(async () => {
+      await SpecialPowers.pushPrefEnv({
+        set: [["intl.regional_prefs.use_os_locales", false]],
+      });
+      originalAvailable = Services.locale.availableLocales;
+      originalRequested = Services.locale.requestedLocales;
+    });
+
+    afterEach(async () => {
+      Services.locale.availableLocales = originalAvailable;
+      Services.locale.requestedLocales = originalRequested;
+      await SpecialPowers.popPrefEnv();
+    });
+
+    function setAppLocale(locale) {
+      Services.locale.availableLocales = [locale, "en-US"];
+      Services.locale.requestedLocales = [locale];
+    }
+
+    /**
+     * Shows the weekly agent in edit mode with a history entry checked at
+     * 21:30 local time, and returns what the schedule fields and the history
+     * row show.
+     *
+     * @returns {Promise<{timeLabels: string[], weekdayValues: string[], when: string}>}
+     */
+    async function readSchedule() {
+      const checkedAt = new Date(2026, 10, 5, 21, 30).toISOString();
+      await setProps(browser, {
+        agent: { ...WEEKLY_AGENT, history: [{ checkedAt, status: "success" }] },
+        mode: "display",
+        expanded: true,
+        editing: false,
+      });
+      const when = await SpecialPowers.spawn(
+        browser,
+        [],
+        () =>
+          content.document
+            .getElementById("test-agent-monitor-item")
+            .shadowRoot.querySelector(".history-item .when").textContent
+      );
+
+      await setProps(browser, { editing: true });
+      const fields = await SpecialPowers.spawn(browser, [], () => {
+        const shadow = content.document.getElementById(
+          "test-agent-monitor-item"
+        ).shadowRoot;
+        const options = selector =>
+          Array.from(shadow.querySelectorAll(selector));
+        return {
+          timeLabels: options('moz-option[value*=":"]').map(o => o.label),
+          weekdayValues: options(
+            'moz-option[data-l10n-id^="smartwindow-tasks-form-weekday-"]'
+          ).map(o => o.getAttribute("value")),
+        };
+      });
+      return { ...fields, when };
+    }
+
+    it("should use a 24-hour clock and start the week on Monday in French", async () => {
+      setAppLocale("fr");
+      const { timeLabels, weekdayValues, when } = await readSchedule();
+
+      Assert.equal(timeLabels.length, 48, "Every half hour is offered");
+      Assert.equal(timeLabels[18], "09:00", "9 AM reads 09:00");
+      Assert.equal(timeLabels[43], "21:30", "9:30 PM reads 21:30");
+      Assert.ok(
+        timeLabels.every(label => !/AM|PM/.test(label)),
+        "No time option uses a 12-hour clock"
+      );
+      Assert.deepEqual(
+        weekdayValues,
+        ["1", "2", "3", "4", "5", "6", "0"],
+        "The weekday picker starts on Monday and keeps the stored values"
+      );
+      Assert.ok(
+        when.includes("21:30") && !when.includes(" - "),
+        `The history timestamp is one 24-hour string: ${when}`
+      );
+    });
+
+    it("should use a 12-hour clock and start the week on Sunday in English", async () => {
+      setAppLocale("en-US");
+      const { timeLabels, weekdayValues, when } = await readSchedule();
+
+      Assert.ok(/^9:00\sAM$/.test(timeLabels[18]), "9 AM reads 9:00 AM");
+      Assert.ok(/^9:30\sPM$/.test(timeLabels[43]), "9:30 PM reads 9:30 PM");
+      Assert.deepEqual(
+        weekdayValues,
+        ["0", "1", "2", "3", "4", "5", "6"],
+        "The weekday picker starts on Sunday"
+      );
+      Assert.ok(
+        /9:30\sPM/.test(when),
+        `The history timestamp uses a 12-hour clock: ${when}`
+      );
+    });
+
+    it("should keep a Sunday stored as a number", async () => {
+      await setProps(browser, {
+        agent: WEEKLY_AGENT,
+        mode: "display",
+        expanded: true,
+        editing: true,
+      });
+
+      await SpecialPowers.spawn(browser, [], async () => {
+        const el = content.document.getElementById("test-agent-monitor-item");
+        const shadow = el.shadowRoot;
+
+        const weekdaySelect = shadow
+          .querySelector(
+            'moz-option[data-l10n-id^="smartwindow-tasks-form-weekday-"]'
+          )
+          .closest("moz-select");
+        Assert.equal(
+          String(weekdaySelect.value),
+          "0",
+          "A Sunday task shows Sunday"
+        );
+
+        let submitDetail = null;
+        el.addEventListener(
+          "agent-monitor-item:submit",
+          e => (submitDetail = e.detail)
+        );
+        shadow
+          .querySelector(
+            'moz-button[data-l10n-id="smartwindow-tasks-form-save-button"]'
+          )
+          .click();
+        await el.updateComplete;
+
+        Assert.deepEqual(
+          submitDetail.schedule,
+          { frequency: "weekly", time: "21:30", weekday: 0 },
+          "Saving keeps Sunday"
         );
       });
     });

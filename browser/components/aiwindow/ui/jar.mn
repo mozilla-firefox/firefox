@@ -90,6 +90,7 @@ browser.jar:
   content/browser/aiwindow/components/memories-icon-button.mjs      (components/memories-icon-button/memories-icon-button.mjs)
   content/browser/aiwindow/components/monitor-error-copy.mjs        (components/agent-monitor-item/monitor-error-copy.mjs)
   content/browser/aiwindow/components/monitor-icon.mjs              (components/monitors-display/monitor-icon.mjs)
+  content/browser/aiwindow/components/monitor-schedule.mjs          (components/agent-monitor-item/monitor-schedule.mjs)
   content/browser/aiwindow/components/monitor-status-chip.mjs       (components/monitors-display/monitor-status-chip.mjs)
   content/browser/aiwindow/components/monitors-display.css          (components/monitors-display/monitors-display.css)
   content/browser/aiwindow/components/monitors-display.mjs          (components/monitors-display/monitors-display.mjs)

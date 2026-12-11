@@ -44,16 +44,6 @@ const MONITOR_ACTIONS = {
   REQUEST_OPEN_URL: "RequestOpenUrl",
 };
 
-const WEEKDAYS = [
-  { value: 0, ftlId: "smartwindow-tasks-form-weekday-sunday" },
-  { value: 1, ftlId: "smartwindow-tasks-form-weekday-monday" },
-  { value: 2, ftlId: "smartwindow-tasks-form-weekday-tuesday" },
-  { value: 3, ftlId: "smartwindow-tasks-form-weekday-wednesday" },
-  { value: 4, ftlId: "smartwindow-tasks-form-weekday-thursday" },
-  { value: 5, ftlId: "smartwindow-tasks-form-weekday-friday" },
-  { value: 6, ftlId: "smartwindow-tasks-form-weekday-saturday" },
-];
-
 /**
  * AI Tasks component for displaying and managing tasks.
  *
@@ -573,7 +563,6 @@ export class AITasks extends MozLitElement {
               <monitors-display
                 .monitors=${this.monitors}
                 .scheduleTypes=${this._constants.SCHEDULE_TYPES}
-                .weekdays=${WEEKDAYS}
                 .canResume=${!this.isMaxMonitorsReached}
                 .activeLimit=${this._constants.TOTAL_NUM_MONITORS}
               ></monitors-display>
