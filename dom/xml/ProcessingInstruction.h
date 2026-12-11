@@ -96,13 +96,13 @@ class ProcessingInstruction : public CharacterData {
    */
   bool GetAttrValue(nsAtom* aName, nsAString& aValue);
 
-  nsresult SetTextInternal(
-      uint32_t aOffset, uint32_t aCount, const char16_t* aBuffer,
-      uint32_t aLength, bool aNotify,
-      MutationEffectOnScript aMutationEffectOnScript =
-          MutationEffectOnScript::DropTrustWorthiness,
-      CharacterDataChangeInfo::Details* aDetails = nullptr,
-      bool aPiAttributesAlreadyUpdated = false) override;
+  nsresult SetTextInternal(uint32_t aOffset, uint32_t aCount,
+                           const char16_t* aBuffer, uint32_t aLength,
+                           bool aNotify,
+                           MutationEffectOnScript aMutationEffectOnScript =
+                               MutationEffectOnScript::DropTrustWorthiness,
+                           CharacterDataChangeInfo::Details* aDetails = nullptr,
+                           bool aPiAttributesAlreadyUpdated = false) override;
 
   JSObject* WrapNode(JSContext*, JS::Handle<JSObject*> aGivenProto) override;
 
