@@ -51,6 +51,14 @@ own bucket.
 
 If `USE_SCCACHE` is set but no bucket could be found, the build fails.
 
+On GCP, `build/mozconfig.cache` also sets `SCCACHE_SKIP_CACHE_CHECK=1`. At
+startup, sccache normally checks that it can write by writing a single
+`.sccache_check` object to the bucket. GCS allows only about one write per
+second to the same object, so when many builds start at once the check fails
+with a 429 and sccache runs the whole build read-only. Every cache miss then
+counts as a cache write error. Writes that really fail still show up in the
+`cache_write_errors` metric.
+
 ### Reading the other region's bucket
 
 On GCP, builds run in both `us-central1` and `us-east1`. If each region only

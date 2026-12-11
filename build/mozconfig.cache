@@ -76,6 +76,11 @@ if test -n "$bucket"; then
     if test "$cloud" = "google"; then
         mk_add_options "export SCCACHE_GCS_BUCKET=$bucket"
         mk_add_options "export SCCACHE_GCS_RW_MODE=READ_WRITE"
+        # sccache's startup check writes a single .sccache_check object per
+        # bucket. GCS rate limits writes to one object to about one per second,
+        # so with many concurrent builds the check fails with a 429 and the
+        # whole build silently falls back to read-only.
+        mk_add_options "export SCCACHE_SKIP_CACHE_CHECK=1"
         mk_add_options "export SCCACHE_GCS_CREDENTIALS_URL=http://taskcluster/auth/v1/gcp/credentials/$SCCACHE_GCS_PROJECT/${serviceaccount}@$SCCACHE_GCS_PROJECT.iam.gserviceaccount.com"
     elif [ -n "${SCCACHE_GCS_KEY_PATH}" ]; then
         mk_add_options "export SCCACHE_GCS_BUCKET=$bucket"
