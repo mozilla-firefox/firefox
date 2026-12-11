@@ -7052,6 +7052,7 @@ interface GleanImpl {
     backupsDaysfromlast: GleanTimingDistribution;
     backupsTojson: GleanTimingDistribution;
     bookmarksCount: GleanCustomDistribution;
+    connectionOpen: GleanDualLabeledCounter;
     databaseFaviconsFilesize: GleanMemoryDistribution;
     databaseFilesize: GleanMemoryDistribution;
     databaseSemanticHistoryDefragmentTime: GleanTimingDistribution;

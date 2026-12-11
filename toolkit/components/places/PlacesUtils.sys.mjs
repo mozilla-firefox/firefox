@@ -1553,7 +1553,7 @@ export var PlacesUtils = {
    * let db = await PlacesUtils.promiseDBConnection();
    * let rows = await db.executeCached(sql, params);
    */
-  promiseDBConnection: () => lazy.gAsyncDBConnPromised,
+  promiseDBConnection: () => gAsyncDBConnPromised(),
 
   /**
    * This is pretty much the same as promiseDBConnection, but with a larger
@@ -1561,7 +1561,7 @@ export var PlacesUtils = {
    *
    * @see promiseDBConnection
    */
-  promiseLargeCacheDBConnection: () => lazy.gAsyncDBLargeCacheConnPromised,
+  promiseLargeCacheDBConnection: () => gAsyncDBLargeCacheConnPromised(),
   get largeCacheDBConnDeferred() {
     return gAsyncDBLargeCacheConnDeferred;
   },
@@ -1606,7 +1606,7 @@ export var PlacesUtils = {
    * should prefer `withConnectionWrapper`, which ensures that all database
    * operations finish before the connection is closed.
    */
-  promiseUnsafeWritableDBConnection: () => lazy.gAsyncDBWrapperPromised,
+  promiseUnsafeWritableDBConnection: () => gAsyncDBWrapperPromised(),
 
   /**
    * Performs a read/write operation on the Places database through a Sqlite.sys.mjs
@@ -1641,7 +1641,7 @@ export var PlacesUtils = {
     if (!name) {
       throw new TypeError("Expecting a user-readable name");
     }
-    let db = await lazy.gAsyncDBWrapperPromised;
+    let db = await gAsyncDBWrapperPromised();
     return db.executeBeforeShutdown(name, task);
   },
 
@@ -3133,39 +3133,106 @@ function setupDbForShutdown(conn, name) {
   }
 }
 
-ChromeUtils.defineLazyGetter(lazy, "gAsyncDBConnPromised", () =>
-  lazy.Sqlite.cloneStorageConnection({
-    connection: PlacesUtils.history.DBConnection,
-    readOnly: true,
-  })
-    .then(conn => {
-      setupDbForShutdown(conn, "PlacesUtils read-only connection");
-      return conn;
-    })
-    .catch(console.error)
-);
+const MAX_CONNECTION_ATTEMPTS = 3;
 
-ChromeUtils.defineLazyGetter(lazy, "gAsyncDBWrapperPromised", () =>
-  lazy.Sqlite.wrapStorageConnection({
-    connection: PlacesUtils.history.DBConnection,
-  })
-    .then(conn => {
-      setupDbForShutdown(conn, "PlacesUtils wrapped connection");
-      return conn;
-    })
-    .catch(console.error)
+/**
+ * Returns a function that lazily opens a shared Sqlite.sys.mjs connection to
+ * the Places database. If opening fails, the next call tries again, up to
+ * MAX_CONNECTION_ATTEMPTS times, after that it resolves to undefined. Nothing
+ * is attempted if the main Places connection is not open.
+ *
+ * @param {string} name
+ *   Used for logging, and as key of the places.connection_open metric.
+ * @param {(source: mozIStorageConnection) => Promise<OpenedConnection>} openFn
+ *   Opens the connection from the main Places connection.
+ * @returns {() => Promise<OpenedConnection|undefined>}
+ */
+function lazyConnectionGetter(name, openFn) {
+  let promise = null;
+  let failures = 0;
+  // Places clients can use the database until profile-change-teardown, the
+  // connections are closed at profile-before-change.
+  let isShuttingDown = () =>
+    Services.startup.isInOrBeyondShutdownPhase(
+      Ci.nsIAppStartup.SHUTDOWN_PHASE_APPSHUTDOWN
+    );
+  let record = category => {
+    if (!isShuttingDown()) {
+      Glean.places.connectionOpen.get(name, category).add(1);
+    }
+  };
+  return () => {
+    if (promise) {
+      return promise;
+    }
+    if (failures >= MAX_CONNECTION_ATTEMPTS || (failures && isShuttingDown())) {
+      return Promise.resolve();
+    }
+    let source = PlacesUtils.history.DBConnection;
+    if (!source) {
+      failures = MAX_CONNECTION_ATTEMPTS;
+      if (!isShuttingDown()) {
+        record("main_unavailable");
+        console.error(
+          `Cannot open the Places ${name} connection, the main connection is not open. Database status: ${PlacesUtils.history.databaseStatus}`
+        );
+      }
+      return Promise.resolve();
+    }
+    promise = openFn(source).then(
+      conn => {
+        record(failures ? "success_after_retry" : "success");
+        return conn;
+      },
+      ex => {
+        promise = null;
+        failures++;
+        if (failures == MAX_CONNECTION_ATTEMPTS) {
+          record("gave_up");
+        }
+        if (!isShuttingDown()) {
+          console.error(
+            `Failed to open the Places ${name} connection, attempt ${failures} of ${MAX_CONNECTION_ATTEMPTS}:`,
+            ex
+          );
+        }
+        return undefined;
+      }
+    );
+    return promise;
+  };
+}
+
+const gAsyncDBConnPromised = lazyConnectionGetter("readonly", async source => {
+  let conn = await lazy.Sqlite.cloneStorageConnection({
+    connection: source,
+    readOnly: true,
+  });
+  setupDbForShutdown(conn, "PlacesUtils read-only connection");
+  return conn;
+});
+
+const gAsyncDBWrapperPromised = lazyConnectionGetter(
+  "wrapped",
+  async source => {
+    let conn = await lazy.Sqlite.wrapStorageConnection({ connection: source });
+    setupDbForShutdown(conn, "PlacesUtils wrapped connection");
+    return conn;
+  }
 );
 
 var gAsyncDBLargeCacheConnDeferred = Promise.withResolvers();
 var gLargeCacheDBConn = null;
 var gLargeCacheDBCriticalLevel = 0;
-ChromeUtils.defineLazyGetter(lazy, "gAsyncDBLargeCacheConnPromised", () =>
-  lazy.Sqlite.cloneStorageConnection({
-    connection: PlacesUtils.history.DBConnection,
-    readOnly: true,
-  })
-    .then(async conn => {
-      setupDbForShutdown(conn, "PlacesUtils large cache read-only connection");
+const gAsyncDBLargeCacheConnPromised = lazyConnectionGetter(
+  "large_cache",
+  async source => {
+    let conn = await lazy.Sqlite.cloneStorageConnection({
+      connection: source,
+      readOnly: true,
+    });
+    setupDbForShutdown(conn, "PlacesUtils large cache read-only connection");
+    try {
       // Components like the urlbar often fallback to a table scan due to lack
       // of full text indices.  A larger cache helps reducing IO and improves
       // performance. This value is expected to be larger than the default
@@ -3192,9 +3259,12 @@ ChromeUtils.defineLazyGetter(lazy, "gAsyncDBLargeCacheConnPromised", () =>
             AND userContextId = NEW.userContextId
             AND groupId = NEW.groupId;
         END`);
-      gLargeCacheDBConn = conn;
-      gAsyncDBLargeCacheConnDeferred.resolve(conn);
-      return conn;
-    })
-    .catch(console.error)
+    } catch (ex) {
+      await conn.close().catch(console.error);
+      throw ex;
+    }
+    gLargeCacheDBConn = conn;
+    gAsyncDBLargeCacheConnDeferred.resolve(conn);
+    return conn;
+  }
 );

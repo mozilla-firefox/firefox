@@ -28,6 +28,42 @@ places:
       - fx-search-telemetry@mozilla.com
     expires: never
 
+  connection_open:
+    type: dual_labeled_counter
+    description: >
+      Outcome of opening the Sqlite.sys.mjs connections returned by
+      PlacesUtils, that are retried a few times on failure. Recorded at most once
+      per connection per session, not recorded during shutdown.
+    dual_labels:
+      key:
+        description: The connection.
+        labels:
+          - readonly
+          - wrapped
+          - large_cache
+      category:
+        description: >
+          success: opened at the first attempt.
+          success_after_retry: opened after one or more failed attempts.
+          gave_up: all the allowed attempts failed.
+          main_unavailable: not attempted because the main Places connection
+          is not open.
+        labels:
+          - success
+          - success_after_retry
+          - gave_up
+          - main_unavailable
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2096579
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2096579
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - mbonardo@mozilla.com
+      - fx-search-telemetry@mozilla.com
+    expires: 175
+
   sponsored_visit_no_triggering_url:
     type: counter
     description: >
