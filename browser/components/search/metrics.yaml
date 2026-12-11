@@ -569,6 +569,88 @@ serp:
           are loaded in the DOM but hidden via CSS and/or Javascript.
         type: quantity
 
+  dcl_impression:
+    type: event
+    description: |
+      Recorded once per SERP impression when the page's components were
+      categorized after DOMContentLoaded rather than after load. Only used
+      to compare against `serp.impression`, which is recorded after load;
+      join the two on `impression_id`. Enabled by default on Nightly only.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2103372
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2103372
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - fx-search-telemetry@mozilla.com
+    expires: 170
+    extra_keys:
+      impression_id: *impression_id
+      scan:
+        description: |
+          The outcome of the categorization. Possible values are:
+          `complete`, `error`.
+        type: string
+      ready_state:
+        description: |
+          The document's readyState when the categorization finished, i.e.
+          `interactive` if the load event had not fired yet, or `complete`.
+        type: string
+      shopping_tab_displayed:
+        description:
+          Indicates if the shopping tab was displayed.
+        type: boolean
+      has_ai_summary:
+        description:
+          Indicates if the page had an AI summary.
+        type: boolean
+      categorization_ms:
+        description: |
+          How long the categorization took, in milliseconds.
+        type: quantity
+      ms_since_dcl:
+        description: |
+          Milliseconds between DOMContentLoaded and the end of the
+          categorization.
+        type: quantity
+
+  dcl_ad_impression:
+    type: event
+    description: |
+      Recorded for each component found when the SERP was categorized after
+      DOMContentLoaded rather than after load. Only used to compare against
+      `serp.ad_impression`, which is recorded after load; join the two on
+      `impression_id`. Enabled by default on Nightly only.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2103372
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2103372
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - fx-search-telemetry@mozilla.com
+    expires: 170
+    extra_keys:
+      impression_id: *impression_id
+      component:
+        description: |
+          Type of component on the SERP. Uses the same values as
+          `serp.ad_impression`, except `ad_uncategorized`.
+        type: string
+      ads_loaded:
+        description: |
+          Number of ads loaded for this component.
+        type: quantity
+      ads_visible:
+        description: |
+          Number of ads visible for this component.
+        type: quantity
+      ads_hidden:
+        description: |
+          Number of ads hidden for this component.
+        type: quantity
+
   abandonment:
     type: event
     description: |

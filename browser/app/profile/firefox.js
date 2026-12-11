@@ -1016,6 +1016,14 @@ pref("browser.search.separatePrivateDefault.ui.banner.max", 0);
 // Enables search SERP telemetry page categorization.
 pref("browser.search.serpEventTelemetryCategorization.enabled", true);
 
+// Enables an additional, telemetry-only categorization of SERP components
+// after DOMContentLoaded, to compare against the one done after load.
+#ifdef NIGHTLY_BUILD
+pref("browser.search.serpEventTelemetry.dclCategorization.enabled", true);
+#else
+pref("browser.search.serpEventTelemetry.dclCategorization.enabled", false);
+#endif
+
 // A count of Glean SERP categorization event metrics that have been recorded
 // but not yet submitted in a ping. Needed to prevent sending a ping with only
 // experiment info (and not actual SERP categorizations) at startup.

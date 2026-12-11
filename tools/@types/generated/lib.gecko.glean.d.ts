@@ -1372,6 +1372,8 @@ interface GleanImpl {
     categorization: GleanEventWithExtras<{ app_version?: string|number, channel?: string, is_shopping_page?: string|boolean, mappings_version?: string|number, num_ads_clicked?: string|number, num_ads_hidden?: string|number, num_ads_loaded?: string|number, num_ads_visible?: string|number, organic_category?: string|number, organic_num_domains?: string|number, organic_num_inconclusive?: string|number, organic_num_unknown?: string|number, partner_code?: string, provider?: string, region?: string, sponsored_category?: string|number, sponsored_num_domains?: string|number, sponsored_num_inconclusive?: string|number, sponsored_num_unknown?: string|number, tagged?: string|boolean }>;
     categorizationDuration: GleanTimingDistribution;
     categorizationNoMapFound: GleanCounter;
+    dclAdImpression: GleanEventWithExtras<{ ads_hidden?: string|number, ads_loaded?: string|number, ads_visible?: string|number, component?: string, impression_id?: string }>;
+    dclImpression: GleanEventWithExtras<{ categorization_ms?: string|number, has_ai_summary?: string|boolean, impression_id?: string, ms_since_dcl?: string|number, ready_state?: string, scan?: string, shopping_tab_displayed?: string|boolean }>;
     engagement: GleanEventWithExtras<{ action?: string, impression_id?: string, target?: string }>;
     experimentInfo: GleanObject;
     impression: GleanEventWithExtras<{ has_ai_summary?: string|boolean, impression_id?: string, is_private?: string|boolean, is_shopping_page?: string|boolean, is_signed_in?: string|boolean, partner_code?: string, prescan?: string, provider?: string, scan?: string, search_mode?: string, shopping_tab_displayed?: string|boolean, source?: string, tagged?: string|boolean }>;

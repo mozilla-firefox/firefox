@@ -26,6 +26,13 @@ XPCOMUtils.defineLazyPreferenceGetter(
   false
 );
 
+XPCOMUtils.defineLazyPreferenceGetter(
+  lazy,
+  "serpEventTelemetryDCLCategorization",
+  "browser.search.serpEventTelemetry.dclCategorization.enabled",
+  false
+);
+
 ChromeUtils.defineLazyGetter(lazy, "logConsole", () => {
   return console.createInstance({
     logModule: "SearchTelemetry",
@@ -322,6 +329,14 @@ class SearchAdImpression {
    */
   #providerInfo = null;
 
+  /**
+   * Whether the current categorization only measures the page, without
+   * adding engagement listeners or recording telemetry.
+   *
+   * @type {boolean}
+   */
+  #isMeasurementOnly = false;
+
   set providerInfo(providerInfo) {
     if (this.#providerInfo?.telemetryId == providerInfo.telemetryId) {
       return;
@@ -358,13 +373,31 @@ class SearchAdImpression {
    *
    * @param {HTMLCollectionOf<HTMLAnchorElement>} anchors
    * @param {Document} document
+   * @param {object} [options]
+   * @param {boolean} [options.measurementOnly]
+   *  If true, no engagement listeners are added and no telemetry is recorded.
    *
-   * @returns {Map<string, object>}
-   *  A map where the key is a string containing the type of ad component
-   *  and the value is an object containing the number of adsLoaded,
-   *  adsVisible, and adsHidden within the component.
+   * @returns {{
+   *   componentToVisibilityMap: Map<string, {adsLoaded: number, adsVisible: number, adsHidden: number}>,
+   *   hrefToComponentMap: Map<string, string>
+   * }}
+   *  componentToVisibilityMap maps each ad component type to the number of
+   *  adsLoaded, adsVisible, and adsHidden within the component.
+   *  hrefToComponentMap maps the href of each categorized link to its
+   *  component type.
    */
-  categorize(anchors, document) {
+  categorize(anchors, document, { measurementOnly = false } = {}) {
+    this.#isMeasurementOnly = measurementOnly;
+    try {
+      return this.#categorize(anchors, document);
+    } finally {
+      this.#isMeasurementOnly = false;
+      // Release the DOM elements from the Map.
+      this.#elementToAdDataMap.clear();
+    }
+  }
+
+  #categorize(anchors, document) {
     // Used for various functions to make relative URLs absolute.
     let origin = new URL(document.documentURI).origin;
 
@@ -392,7 +425,7 @@ class SearchAdImpression {
         let searchElements = data.childElements.length
           ? data.childElements
           : [element];
-        ListenerHelper.addListeners(
+        this.#addListeners(
           searchElements,
           [
             { eventType: "click", target: data.type },
@@ -456,10 +489,19 @@ class SearchAdImpression {
       }
     }
 
-    // Release the DOM elements from the Map.
-    this.#elementToAdDataMap.clear();
-
     return { componentToVisibilityMap, hrefToComponentMap };
+  }
+
+  #recordAdBlocked(label) {
+    if (!this.#isMeasurementOnly) {
+      Glean.serp.adsBlockedCount[label].add();
+    }
+  }
+
+  #addListeners(elements, eventListenerParams, target) {
+    if (!this.#isMeasurementOnly) {
+      ListenerHelper.addListeners(elements, eventListenerParams, target);
+    }
   }
 
   /**
@@ -628,7 +670,7 @@ class SearchAdImpression {
           // Bug 1880413: Deprecate related elements.
           // Bottom-up approach with related elements are only used for
           // non-link elements related to ads, like carousel arrows.
-          ListenerHelper.addListeners(
+          this.#addListeners(
             result.relatedElements,
             [
               {
@@ -668,7 +710,7 @@ class SearchAdImpression {
       if (parents.length) {
         let eventListeners = component.included.parent.eventListeners;
         if (eventListeners?.length) {
-          ListenerHelper.addListeners(parents, eventListeners, component.type);
+          this.#addListeners(parents, eventListeners, component.type);
         }
         for (let parent of parents) {
           // Bug 1880413: Deprecate related elements.
@@ -684,7 +726,7 @@ class SearchAdImpression {
               // For the search box, related elements with event listeners are
               // auto-suggested terms. For everything else (e.g. carousels)
               // they are expanded.
-              ListenerHelper.addListeners(
+              this.#addListeners(
                 relatedElements,
                 [
                   {
@@ -705,7 +747,7 @@ class SearchAdImpression {
               if (childElements.length) {
                 if (child.eventListeners) {
                   childElements = Array.from(childElements);
-                  ListenerHelper.addListeners(
+                  this.#addListeners(
                     childElements,
                     child.eventListeners,
                     child.type ?? component.type
@@ -972,7 +1014,7 @@ class SearchAdImpression {
         opacityProperty: true,
       })
     ) {
-      Glean.serp.adsBlockedCount.hidden_parent.add();
+      this.#recordAdBlocked("hidden_parent");
       return {
         adsVisible: 0,
         adsHidden: adsLoaded,
@@ -985,7 +1027,7 @@ class SearchAdImpression {
       elementRect.bottom < 0 &&
       innerWindowHeight + scrollY + elementRect.bottom < 0
     ) {
-      Glean.serp.adsBlockedCount.beyond_viewport.add();
+      this.#recordAdBlocked("beyond_viewport");
       return {
         adsVisible: 0,
         adsHidden: adsLoaded,
@@ -1018,7 +1060,7 @@ class SearchAdImpression {
         })
       ) {
         adsHidden += 1;
-        Glean.serp.adsBlockedCount.hidden_child.add();
+        this.#recordAdBlocked("hidden_child");
         continue;
       }
 
@@ -1477,6 +1519,20 @@ export class SearchSERPTelemetryChild extends JSWindowActorChild {
   #adTimeout;
 
   /**
+   * Timer for the DOMContentLoaded categorization.
+   *
+   * @type {number | null}
+   */
+  #domContentLoadedTimeout = null;
+
+  /**
+   * When DOMContentLoaded was handled for the current document.
+   *
+   * @type {number}
+   */
+  #domContentLoadedTime = 0;
+
+  /**
    * Determines if there is a provider that matches the supplied URL and returns
    * the information associated with that provider.
    *
@@ -1678,6 +1734,66 @@ export class SearchSERPTelemetryChild extends JSWindowActorChild {
     return false;
   }
 
+  /**
+   * Categorizes the page after DOMContentLoaded solely to compare the result
+   * with the categorization done after load. It doesn't add engagement
+   * listeners, record ads_blocked_count, or affect other SERP telemetry.
+   */
+  #categorizeAfterDOMContentLoaded() {
+    try {
+      if (!this.contentWindow) {
+        return;
+      }
+    } catch (ex) {
+      return;
+    }
+
+    let doc = this.document;
+    let url = doc.documentURI;
+    let providerInfo = this._getProviderInfoForUrl(url);
+    if (!providerInfo?.components?.length) {
+      return;
+    }
+
+    let start = ChromeUtils.now();
+    let elementBasedAttributes = {};
+    let adImpressions;
+    let scan = "complete";
+    try {
+      elementBasedAttributes = this.#detectImpressionAttributes(providerInfo);
+      adImpressions = searchAdImpression.categorize(
+        doc.getElementsByTagName("a"),
+        doc,
+        { measurementOnly: true }
+      ).componentToVisibilityMap;
+    } catch (e) {
+      scan = "error";
+    }
+    let end = ChromeUtils.now();
+    ChromeUtils.addProfilerMarker(
+      "SearchSERPTelemetryChild.#categorizeAfterDOMContentLoaded",
+      start,
+      "Checked anchors for visibility after DOMContentLoaded"
+    );
+
+    this.sendAsyncMessage("SearchTelemetry:DOMContentLoadedCategorization", {
+      url,
+      elementBasedAttributes,
+      adImpressions,
+      scan,
+      readyState: doc.readyState,
+      categorizationMs: Math.round(end - start),
+      msSinceDOMContentLoaded: Math.round(end - this.#domContentLoadedTime),
+    });
+  }
+
+  #cancelDOMContentLoadedCategorization() {
+    if (this.#domContentLoadedTimeout) {
+      lazy.clearTimeout(this.#domContentLoadedTimeout);
+      this.#domContentLoadedTimeout = null;
+    }
+  }
+
   #removeEventListeners() {
     let callbacks = documentToRemoveEventListenersMap.get(this.document);
     if (callbacks) {
@@ -1710,6 +1826,9 @@ export class SearchSERPTelemetryChild extends JSWindowActorChild {
       }
       case "DOMContentLoaded": {
         this.#check(event.type);
+        if (lazy.serpEventTelemetryDCLCategorization) {
+          this.#scheduleDOMContentLoadedCategorization();
+        }
         break;
       }
       case "load": {
@@ -1730,6 +1849,7 @@ export class SearchSERPTelemetryChild extends JSWindowActorChild {
           documentToRemoveEventListenersMap.delete(this.document);
         }
         this.#cancelCheck();
+        this.#cancelDOMContentLoadedCategorization();
         break;
       }
     }
@@ -1789,15 +1909,32 @@ export class SearchSERPTelemetryChild extends JSWindowActorChild {
     }
   }
 
-  #check(eventType) {
+  #getAdTimeout() {
     if (!this.#adTimeout) {
       this.#adTimeout = Services.cpmm.sharedData.get(
         SEARCH_TELEMETRY_SHARED.LOAD_TIMEOUT
       );
     }
+    return this.#adTimeout;
+  }
+
+  /**
+   * Uses a separate timer from #check, because a load event arriving before
+   * the timer fires would otherwise cancel the DOMContentLoaded check.
+   */
+  #scheduleDOMContentLoadedCategorization() {
+    this.#cancelDOMContentLoadedCategorization();
+    this.#domContentLoadedTime = ChromeUtils.now();
+    this.#domContentLoadedTimeout = lazy.setTimeout(() => {
+      this.#domContentLoadedTimeout = null;
+      this.#categorizeAfterDOMContentLoaded();
+    }, this.#getAdTimeout());
+  }
+
+  #check(eventType) {
     this.#cancelCheck();
     this._waitForContentTimeout = lazy.setTimeout(() => {
       this._checkForAdLink(eventType);
-    }, this.#adTimeout);
+    }, this.#getAdTimeout());
   }
 }
