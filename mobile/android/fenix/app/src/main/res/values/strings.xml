@@ -4141,6 +4141,14 @@
     <!-- Sports widget -->
     <!-- Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
     <string name="wrexham_afc_team_name">Wrexham AFC</string>
+    <!-- Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
+      %1$s is the team name (for example, "Wrexham AFC").. -->
+    <string name="wrex_widget_onboarding_title">Keep tabs on %1$s</string>
+    <!-- Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
+      Includes results, live scores for the Wrexham AFC club. -->
+    <string name="wrex_widget_onboarding_description">Get live match updates and more.</string>
+    <!-- Label for the button in the Wrexham sports widget. -->
+    <string name="wrex_widget_get_started">Get started</string>
     <!-- Title of the sports widget, displayed when the current season is over and there are no upcoming matches. Similar to the expression
       "until next time" used at the end of a show, it uses playful language and the match "kick-off" reference to convey that the widget will be
       back with matches and standings when the next season starts. -->
