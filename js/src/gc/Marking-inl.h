@@ -176,7 +176,7 @@ inline void PreWriteBarrierDuringFlattening(JSString* str) {
 
   auto* cell = reinterpret_cast<TenuredCell*>(str);
   JS::shadow::Zone* zone = cell->shadowZoneFromAnyThread();
-  if (!zone->needsMarkingBarrier()) {
+  if (!zone->needsIncrementalBarrier()) {
     return;
   }
 

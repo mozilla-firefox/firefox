@@ -988,7 +988,7 @@ JS_PUBLIC_API void js::gc::PerformIncrementalReadBarrier(JS::GCCellPtr thing) {
 #endif
 
   Zone* zone = cell->zone();
-  MOZ_ASSERT(zone->needsMarkingBarrier());
+  MOZ_ASSERT(zone->needsIncrementalBarrier());
 
   // Skip dispatching on known tracer type.
   GCMarker* gcmarker = GCMarker::fromTracer(zone->barrierTracer());
@@ -1006,7 +1006,7 @@ void js::gc::PerformIncrementalReadBarrier(TenuredCell* cell) {
   }
 
   Zone* zone = cell->zone();
-  MOZ_ASSERT(zone->needsMarkingBarrier());
+  MOZ_ASSERT(zone->needsIncrementalBarrier());
 
   // Skip dispatching on known tracer type.
   GCMarker* gcmarker = GCMarker::fromTracer(zone->barrierTracer());
@@ -1033,7 +1033,7 @@ void js::gc::PerformIncrementalPreWriteBarrier(TenuredCell* cell) {
     return;
   }
 
-  MOZ_ASSERT(zone->needsMarkingBarrier());
+  MOZ_ASSERT(zone->needsIncrementalBarrier());
   MOZ_ASSERT(CurrentThreadIsMainThread());
   MOZ_ASSERT(!JS::RuntimeHeapIsMajorCollecting());
 
@@ -1054,7 +1054,7 @@ void js::gc::PerformIncrementalPreWriteBarrierAllChildren(JSObject* cell) {
   // conservatively mark it even if it's black.
   Zone* zone = cell->zoneFromAnyThread();
   MOZ_ASSERT(!zone->isAtomsZone());
-  MOZ_ASSERT(zone->needsMarkingBarrier());
+  MOZ_ASSERT(zone->needsIncrementalBarrier());
   MOZ_ASSERT(CurrentThreadIsMainThread());
   MOZ_ASSERT(!JS::RuntimeHeapIsMajorCollecting());
 
@@ -1226,7 +1226,7 @@ inline void GCMarker::checkTraversedEdge(S source, T* target) {
   if (target->isPermanentAndMayBeShared()) {
     Zone* zone = target->zoneFromAnyThread();
     MOZ_ASSERT(!zone->wasGCStarted());
-    MOZ_ASSERT(!zone->needsMarkingBarrier());
+    MOZ_ASSERT(!zone->needsIncrementalBarrier());
     MOZ_ASSERT(target->isMarkedBlack());
     MOZ_ASSERT(!target->maybeCompartment());
     return;
@@ -3106,7 +3106,7 @@ static inline void CheckIsMarkedThing(T* thing) {
       MOZ_ASSERT(!zone->runtimeFromAnyThread()->gc.maybeSharedAtomsZone());
       return;
     }
-    MOZ_ASSERT(!zone->needsMarkingBarrier());
+    MOZ_ASSERT(!zone->needsIncrementalBarrier());
     MOZ_ASSERT(thing->isMarkedBlack());
     return;
   }

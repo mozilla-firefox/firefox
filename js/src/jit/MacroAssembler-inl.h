@@ -890,6 +890,7 @@ void MacroAssembler::branchTestNeedsMarkingBarrier(Condition cond,
   // code that is shared between zones.
   ContextFieldAddress needsBarrierAddr =
       contextField(JSContext::offsetOfZoneNeedsMarkingBarrier());
+  const uint32_t incrementalFlag = uint32_t(Zone::Incremental);
 #ifdef DEBUG
   if (maybeRealm_) {
     CompileZone* zone = realm()->zone();
@@ -897,11 +898,11 @@ void MacroAssembler::branchTestNeedsMarkingBarrier(Condition cond,
     Label copySet, mismatch, ok;
     branchPtr(NotEqual, contextField(JSContext::offsetOfZone()),
               ImmWord(uintptr_t(zone)), &mismatch);
-    branchTest32(NonZero, needsBarrierAddr, Imm32(0x1), &copySet);
-    branchTest32(Zero, zoneAddr, Imm32(0x1), &ok);
+    branchTest32(NonZero, needsBarrierAddr, Imm32(incrementalFlag), &copySet);
+    branchTest32(Zero, zoneAddr, Imm32(incrementalFlag), &ok);
     jump(&mismatch);
     bind(&copySet);
-    branchTest32(NonZero, zoneAddr, Imm32(0x1), &ok);
+    branchTest32(NonZero, zoneAddr, Imm32(incrementalFlag), &ok);
     bind(&mismatch);
     assumeUnreachable(
         "Context's zone or marking barrier state differs from the compiled "
@@ -909,7 +910,7 @@ void MacroAssembler::branchTestNeedsMarkingBarrier(Condition cond,
     bind(&ok);
   }
 #endif
-  branchTest32(cond, needsBarrierAddr, Imm32(0x1), label);
+  branchTest32(cond, needsBarrierAddr, Imm32(incrementalFlag), label);
 }
 
 void MacroAssembler::branchTestMagicValue(Condition cond,

@@ -1191,7 +1191,7 @@ bool GCRuntime::freezeSharedAtomsZone() {
   MOZ_ASSERT(zones().length() == 1);
   MOZ_ASSERT(atomsZone());
   MOZ_ASSERT(!atomsZone()->wasGCStarted());
-  MOZ_ASSERT(!atomsZone()->needsMarkingBarrier());
+  MOZ_ASSERT(!atomsZone()->needsIncrementalBarrier());
 
   AutoAssertEmptyNursery nurseryIsEmpty(rt->mainContextFromOwnThread());
 
@@ -4347,16 +4347,16 @@ void GCRuntime::disableIncrementalBarriers() {
 
   for (GCZonesIter zone(this); !zone.done(); zone.next()) {
     if (zone->isGCMarking()) {
-      MOZ_ASSERT(zone->needsMarkingBarrier());
+      MOZ_ASSERT(zone->needsIncrementalBarrier());
       zone->setNeedsMarkingBarrier(this, false);
     }
-    MOZ_ASSERT(!zone->needsMarkingBarrier());
+    MOZ_ASSERT(!zone->needsIncrementalBarrier());
   }
 }
 
 void GCRuntime::enableIncrementalBarriers() {
   for (GCZonesIter zone(this); !zone.done(); zone.next()) {
-    MOZ_ASSERT(!zone->needsMarkingBarrier());
+    MOZ_ASSERT(!zone->needsIncrementalBarrier());
     if (zone->isGCMarking()) {
       zone->setNeedsMarkingBarrier(this, true);
     }

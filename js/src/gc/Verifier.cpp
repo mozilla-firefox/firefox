@@ -380,7 +380,7 @@ void gc::GCRuntime::endVerifyPreBarriers() {
     }
 
     MOZ_ASSERT(!zone->wasGCStarted());
-    MOZ_ASSERT(!zone->needsMarkingBarrier());
+    MOZ_ASSERT(!zone->needsIncrementalBarrier());
   }
 
   verifyPreData = nullptr;

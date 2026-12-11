@@ -60,13 +60,16 @@ struct Zone {
 
   Zone(JSRuntime* runtime, JSTracer* barrierTracerArg, Kind kind)
       : runtime_(runtime), barrierTracer_(barrierTracerArg), kind_(kind) {
-    MOZ_ASSERT(!needsMarkingBarrier());
+    MOZ_ASSERT(!needsIncrementalBarrier());
   }
 
  public:
   bool needsMarkingBarrier() const { return needsMarkingBarrier_; }
   bool needsMarkingBarrier(BarrierFlags kind) const {
     return needsMarkingBarrier_ & kind;
+  }
+  bool needsIncrementalBarrier() const {
+    return needsMarkingBarrier(Incremental);
   }
   uint32_t needsMarkingBarrierRaw() const { return needsMarkingBarrier_; }
 

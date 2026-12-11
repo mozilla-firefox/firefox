@@ -1485,7 +1485,7 @@ class NativeObject : public JSObject {
     MOZ_ASSERT(end <= getDenseInitializedLength());
     // Note: this can be called off-thread during sweeping, similar to
     // PreWriteBarrierImpl.
-    if (!shadowZoneFromAnyThread()->needsMarkingBarrier()) {
+    if (!shadowZoneFromAnyThread()->needsIncrementalBarrier()) {
       return;
     }
     for (size_t i = start; i < end; i++) {
@@ -1498,7 +1498,7 @@ class NativeObject : public JSObject {
    * reachable.
    */
   void prepareSlotRangeForOverwrite(size_t start, size_t end) {
-    if (!shadowZone()->needsMarkingBarrier()) {
+    if (!shadowZone()->needsIncrementalBarrier()) {
       return;
     }
     for (size_t i = start; i < end; i++) {
@@ -2067,7 +2067,7 @@ class NativeObject : public JSObject {
 
 inline void NativeObject::privatePreWriteBarrier(HeapSlot* pprivate) {
   JS::shadow::Zone* shadowZone = this->shadowZoneFromAnyThread();
-  if (shadowZone->needsMarkingBarrier() && pprivate->get().toPrivate() &&
+  if (shadowZone->needsIncrementalBarrier() && pprivate->get().toPrivate() &&
       getClass()->hasTrace()) {
     getClass()->doTrace(shadowZone->barrierTracer(), this);
   }

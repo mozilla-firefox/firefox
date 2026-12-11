@@ -3520,7 +3520,7 @@ void WeakMapValueReadBarrier(js::gc::TenuredCell* cell, Zone* mapZone) {
 
     if (!cell->isMarkedBlack()) {
       Zone* cellZone = cell->zone();
-      if (cellZone->needsMarkingBarrier()) {
+      if (cellZone->needsIncrementalBarrier()) {
         gc::PerformIncrementalReadBarrier(cell);
       } else if (!cellZone->isGCPreparing() &&
                  gc::detail::NonBlackCellIsMarkedGray(cell)) {

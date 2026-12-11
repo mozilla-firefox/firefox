@@ -1008,7 +1008,7 @@ JSLinearString* JSRope::flatten(JSContext* maybecx) {
 }
 
 JSLinearString* JSRope::flattenInternal() {
-  if (zone()->needsMarkingBarrier()) {
+  if (zone()->needsIncrementalBarrier()) {
     return flattenInternal<WithIncrementalBarrier>();
   }
 

@@ -402,7 +402,7 @@ static void ExposeObjectToActiveJSDuringCollection(GCRuntime* gc,
   }
 
   Zone* zone = object->zone();
-  if (zone->needsMarkingBarrier()) {
+  if (zone->needsIncrementalBarrier()) {
     PerformIncrementalReadBarrier(&object->asTenured());
   } else if (!zone->isGCPreparing() && object->isMarkedGray()) {
     UnmarkGrayGCThingUnchecked(&gc->marker(), JS::GCCellPtr(object));

@@ -718,7 +718,7 @@ class Zone : public js::ZoneAllocator, public js::gc::GraphNodeBase<JS::Zone> {
   }
 
   inline bool isCollectingFromAnyThread() const {
-    return needsMarkingBarrier() || wasGCStarted();
+    return needsIncrementalBarrier() || wasGCStarted();
   }
 
   GCState initialMarkingState() const;
@@ -945,7 +945,7 @@ class Zone : public js::ZoneAllocator, public js::gc::GraphNodeBase<JS::Zone> {
   }
 
   void beforeClearDelegate(JSObject* wrapper, JSObject* delegate) {
-    if (needsMarkingBarrier()) {
+    if (needsIncrementalBarrier()) {
       beforeClearDelegateInternal(wrapper, delegate);
     }
   }
