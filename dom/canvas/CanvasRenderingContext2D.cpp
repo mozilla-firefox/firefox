@@ -3322,9 +3322,7 @@ class CanvasUserSpaceMetrics final : public UserSpaceMetricsWithSize {
 };
 
 void CanvasRenderingContext2D::UpdateFilter(bool aFlushIfNeeded) {
-  const bool writeOnly = IsWriteOnly() ||
-                         (mCanvasElement && mCanvasElement->IsWriteOnly()) ||
-                         (mOffscreenCanvas && mOffscreenCanvas->IsWriteOnly());
+  const bool writeOnly = IsWriteOnly();
 
   RefPtr<PresShell> presShell = GetPresShell();
   if (!mOffscreenCanvas && (!presShell || presShell->IsDestroying())) {
@@ -6838,7 +6836,7 @@ already_AddRefed<ImageData> CanvasRenderingContext2D::GetImageData(
 
   // Check only if we have a canvas element; if we were created with a docshell,
   // then it's special internal use.
-  if (IsWriteOnly() ||
+  if (IsWriteOnly(false /* aCheckCanvas */) ||
       (mCanvasElement && !mCanvasElement->CallerCanRead(aSubjectPrincipal)) ||
       (mOffscreenCanvas &&
        !mOffscreenCanvas->CallerCanRead(aSubjectPrincipal))) {

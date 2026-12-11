@@ -1044,9 +1044,7 @@ class CanvasRenderingContext2D : public nsICanvasRenderingContextInternal,
    * between the last call to UpdateFilter and now.
    */
   const gfx::FilterDescription& EnsureUpdatedFilter() {
-    bool isWriteOnly = IsWriteOnly() ||
-                       (mCanvasElement && mCanvasElement->IsWriteOnly()) ||
-                       (mOffscreenCanvas && mOffscreenCanvas->IsWriteOnly());
+    bool isWriteOnly = IsWriteOnly();
     if (!CurrentState().filterDescriptionUpToDate ||
         CurrentState().filterSourceGraphicTainted != isWriteOnly) {
       // Do not flush here: this runs inside drawing operations that hold raw
@@ -1354,7 +1352,14 @@ class CanvasRenderingContext2D : public nsICanvasRenderingContextInternal,
 
   void SetWriteOnly();
 
-  bool IsWriteOnly() const { return mWriteOnly; }
+  // Checks both the context and optionally checks the canvas it actually
+  // would read from.
+  bool IsWriteOnly(bool aCheckCanvas = true) const {
+    return mWriteOnly ||
+           (aCheckCanvas && mCanvasElement && mCanvasElement->IsWriteOnly()) ||
+           (aCheckCanvas && mOffscreenCanvas &&
+            mOffscreenCanvas->IsWriteOnly());
+  }
 
   bool mWriteOnly;
 
