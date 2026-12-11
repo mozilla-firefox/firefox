@@ -51,6 +51,24 @@ EXPORTS = [
 """
 
 
+SAMPLE_DAV1D_COMPAT_MOZBUILD = """
+SOURCES += [
+    '../../third_party/dav1d/src/data.c',
+]
+if CONFIG['CC_TYPE'] == 'gcc':
+    EXPORTS.dav1d += ['../../third_party/dav1d/include/compat/gcc/stdatomic.h']
+relative_path = '../../third_party/dav1d/src/'
+bitdepth_basenames = [
+    'mc_tmpl.c',
+]
+x86_sources = [
+    'x86/cpu.c',
+]
+SOURCES += [relative_path + f for f in x86_sources]
+CFLAGS += ['-include', SRCDIR + '/../../third_party/dav1d/src/perms.h']
+"""
+
+
 SAMPLE_JPEGXL_MOZBUILD = """
 SOURCES += [
     "/third_party/jpeg-xl/lib/jxl/ac_strategy.cc",
@@ -569,6 +587,68 @@ class TestUtils(unittest.TestCase):
             with open(os.path.join(mozbuild_dir.name, mozbuild_path)) as f:
                 contents = f.read()
             self.assertEqual(contents, SAMPLE_SOURCE_HEADERS_MOZBUILD)
+        finally:
+            os.chdir(startdir)
+
+    def test_mozbuild_removing_unlisted_with_similar_name(self):
+        mozbuild_path = "media/libdav1d/moz.build"
+
+        startdir = os.getcwd()
+        try:
+            mozbuild_dir = _make_mozbuild_directory_structure(
+                mozbuild_path, SAMPLE_DAV1D_COMPAT_MOZBUILD
+            )
+            os.chdir(mozbuild_dir.name)
+
+            for file_to_remove in (
+                "third_party/dav1d/include/compat/msvc/stdatomic.h",
+                "third_party/dav1d/src/a.c",
+                "third_party/dav1d/src/arm/cpu.c",
+            ):
+                self.assertFalse(
+                    mu.moz_build_mentions_file(
+                        file_to_remove, "media/libdav1d", "third_party/dav1d"
+                    ),
+                    file_to_remove,
+                )
+                with self.assertRaises(mu.MozBuildFileNotListedException):
+                    mu.remove_file_from_moz_build_file(
+                        file_to_remove, "media/libdav1d", "third_party/dav1d"
+                    )
+
+            # Mentioned by name or by a path joined to a variable, in lists we
+            # can't edit.
+            for file_to_remove in (
+                "third_party/dav1d/src/mc_tmpl.c",
+                "third_party/dav1d/src/x86/cpu.c",
+                "third_party/dav1d/src/perms.h",
+            ):
+                self.assertTrue(
+                    mu.moz_build_mentions_file(
+                        file_to_remove, "media/libdav1d", "third_party/dav1d"
+                    ),
+                    file_to_remove,
+                )
+                with self.assertRaises(mu.MozBuildRewriteException) as cm:
+                    mu.remove_file_from_moz_build_file(
+                        file_to_remove, "media/libdav1d", "third_party/dav1d"
+                    )
+                self.assertNotIsInstance(
+                    cm.exception, mu.MozBuildFileNotListedException
+                )
+
+            with open(os.path.join(mozbuild_dir.name, mozbuild_path)) as f:
+                contents = f.read()
+            self.assertEqual(contents, SAMPLE_DAV1D_COMPAT_MOZBUILD)
+
+            mu.remove_file_from_moz_build_file(
+                "third_party/dav1d/include/compat/gcc/stdatomic.h",
+                "media/libdav1d",
+                "third_party/dav1d",
+            )
+            with open(os.path.join(mozbuild_dir.name, mozbuild_path)) as f:
+                contents = f.read()
+            self.assertNotIn("stdatomic.h", contents)
         finally:
             os.chdir(startdir)
 

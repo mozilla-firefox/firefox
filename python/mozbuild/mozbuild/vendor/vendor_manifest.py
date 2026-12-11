@@ -327,6 +327,9 @@ class VendorManifest(MozbuildObject):
     def error_label(self, index):
         return self.stage_label(index) if len(self.stages) > 1 else None
 
+    def is_last_stage(self, index):
+        return index == len(self.stages) - 1
+
     def run_stages(self, indexes, revision, timestamp, add_to_exports, commit):
         if not self.stages:
             self.logInfo(
@@ -336,6 +339,11 @@ class VendorManifest(MozbuildObject):
             )
             return
 
+        # Removed files that may still be in a moz.build file, as a later stage may
+        # put them back: those a stage couldn't remove from it, and, when the run
+        # starts after the first stage, the earlier stages' removals, which are
+        # still in the working directory
+        self.pending_removals = self.changed_files()[1] if indexes[0] else set()
         for index in indexes:
             message = stage_commit_message(self.manifest, index, revision)
             if len(self.stages) > 1:
@@ -390,7 +398,12 @@ class VendorManifest(MozbuildObject):
             self.logInfo({}, "Updating moz.build files")
             try:
                 self.update_moz_build(
-                    vendor_dir, yaml_dir, add_to_exports, changed_before
+                    vendor_dir,
+                    yaml_dir,
+                    add_to_exports,
+                    changed_before,
+                    self.pending_removals,
+                    self.is_last_stage(index),
                 )
             except MozBuildUpdateError as e:
                 # The stage's files are in place, so still record the revision
@@ -908,11 +921,24 @@ class VendorManifest(MozbuildObject):
                 assert False, "Unknown action supplied (how did this pass validation?)"
 
     def update_moz_build(
-        self, vendoring_dir, moz_yaml_dir, add_to_exports, changed_before=None
+        self,
+        vendoring_dir,
+        moz_yaml_dir,
+        add_to_exports,
+        changed_before=None,
+        pending_removals=None,
+        last_stage=True,
     ):
         """Add and remove the vendored files in moz.build files. If
         changed_before, the (added, removed) files from changed_files() before
-        the stage ran, is given, only the stage's own changes count."""
+        the stage ran, is given, only the stage's own changes count.
+
+        A later stage can put back a file an earlier one removed, such as a source
+        that only a local patch adds. So the stages of a run share pending_removals,
+        the set of removed files that may still need taking out of a moz.build file:
+        before the last stage, a file that can't be taken out of its moz.build file
+        goes into it instead of being reported. The last stage then takes out the
+        ones that are still gone."""
         if vendoring_dir == moz_yaml_dir:
             vendoring_dir = moz_yaml_dir = None
 
@@ -972,6 +998,14 @@ class VendorManifest(MozbuildObject):
             else:
                 unlisted_files_by_name.setdefault(os.path.basename(f), f)
                 self.logInfo({"f": f}, not_listed_message)
+        if last_stage and pending_removals is not None:
+            files_to_remove += [
+                f
+                for f in sorted(pending_removals)
+                if f.endswith(tracked_suffixes)
+                and not os.path.exists(f)
+                and moz_build_mentions_file(f, moz_yaml_dir, vendoring_dir)
+            ]
 
         should_abort = False
         for f in files_added:
@@ -1010,6 +1044,15 @@ class VendorManifest(MozbuildObject):
             except MozBuildFileNotListedException:
                 self.logInfo({"f": f}, not_listed_message)
             except MozBuildRewriteException:
+                if not last_stage:
+                    pending_removals.add(f)
+                    self.logInfo(
+                        {"f": f},
+                        "Could not remove {f} from the appropriate moz.build file "
+                        + "yet, which is an error if it is still gone after the "
+                        + "last stage",
+                    )
+                    continue
                 self.log(
                     logging.ERROR,
                     "vendor",

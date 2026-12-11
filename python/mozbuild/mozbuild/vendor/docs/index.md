@@ -143,7 +143,11 @@ stage, `mach vendor` registers its changes with version control and adds the
 files the stage added (and removes the ones it removed) in `moz.build` files.
 The first stage then records the new revision in `moz.yaml`; later stages use the
 revision recorded there. The `moz.build` and `moz.yaml` edits are registered with
-version control too.
+version control too. A later stage can put back a file an earlier one removed,
+such as a source that only a local patch adds, so a removed file that can't be
+taken out of its `moz.build` file (for example because it is listed in a file the
+`moz.build` file includes) is only an error if it is still gone after the last
+stage.
 
 ### The `fetch` stage
 
