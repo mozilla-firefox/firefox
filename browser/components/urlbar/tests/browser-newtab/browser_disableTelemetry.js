@@ -2,9 +2,8 @@
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
 // The newtab search bar carries UrlbarProviderQuickSuggest, so unlike the
-// `searchbar`, `handoff` or `private_newtab_searchbar` saps it can show the
-// Suggest result that turning Suggest off reports on, and record a disable
-// event of its own.
+// `searchbar` and `handoff` saps it can show the Suggest result that turning
+// Suggest off reports on, and record a disable event of its own.
 
 "use strict";
 
@@ -52,7 +51,7 @@ add_telemetry_task(async function abandonedSession(browser) {
   assertDisableTelemetry([
     { sap: "newtab_searchbar", feature: "suggest", selected_result: "none" },
   ]);
-}, SKIP_PRIVATE_NEWTAB);
+});
 
 add_telemetry_task(async function engagedSession(browser) {
   await doSearch(browser, SUGGEST_KEYWORD);
@@ -70,7 +69,7 @@ add_telemetry_task(async function engagedSession(browser) {
       selected_result: "search_engine",
     },
   ]);
-}, SKIP_PRIVATE_NEWTAB);
+});
 
 /**
  * Asserts that the bar is showing a Suggest result, which is what makes a

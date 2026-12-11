@@ -46,10 +46,7 @@ add_task(async function mousedownReopensAnAbandonedSearch() {
     let tab = await NewtabSearchbarTestUtils.openNewTabPage();
     let browser = tab.linkedBrowser;
 
-    await NewtabSearchbarTestUtils.promiseAutocompleteResultPopup({
-      browser,
-      value: "a recent",
-    });
+    await doSearch(browser, "a recent");
 
     if (abandon == "escape") {
       await BrowserTestUtils.synthesizeKey("KEY_Escape", {}, browser);

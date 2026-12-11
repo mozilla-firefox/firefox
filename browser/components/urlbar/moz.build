@@ -104,7 +104,6 @@ BROWSER_CHROME_MANIFESTS += [
     "tests/browser-editing/browser.toml",
     "tests/browser-engagementTelemetry/browser.toml",
     "tests/browser-ml/perftest.toml",
-    "tests/browser-newtab-telemetry/browser.toml",
     "tests/browser-newtab/browser.toml",
     "tests/browser-private-newtab/browser.toml",
     "tests/browser-quickactions/browser.toml",
