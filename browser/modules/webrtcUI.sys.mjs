@@ -128,6 +128,10 @@ export var webrtcUI = {
   // True if one or more screens is being shared.
   sharingScreen: false,
 
+  // True if all screens and windows are shared through the macOS picker,
+  // which offers its own controls to stop sharing.
+  sharingOnlyThroughOsPicker: false,
+
   allowedSharedBrowsers: new WeakSet(),
   allowTabSwitchesForSession: false,
   tabSwitchCountForSession: 0,
@@ -407,6 +411,8 @@ export var webrtcUI = {
     let sharedWindowRawDeviceIds = new Set();
     this.sharingScreen = false;
     let suppressNotifications = false;
+    let sharingThroughOsPicker = false;
+    let sharingOtherwise = false;
 
     // First, go through the streams and collect the counts on things
     // like the total number of shared windows, and whether or not we're
@@ -416,6 +422,12 @@ export var webrtcUI = {
       suppressNotifications |= state.suppressNotifications;
 
       for (let device of state.devices) {
+        if (device.canRequestOsLevelPrompt) {
+          sharingThroughOsPicker = true;
+        } else if (["screen", "window"].includes(device.mediaSource)) {
+          sharingOtherwise = true;
+        }
+
         if (!device.scary) {
           continue;
         }
@@ -441,6 +453,11 @@ export var webrtcUI = {
         }
       }
     }
+
+    this.sharingOnlyThroughOsPicker =
+      AppConstants.platform == "macosx" &&
+      sharingThroughOsPicker &&
+      !sharingOtherwise;
 
     // Next, go through the list of shared windows, and map them
     // to our browser windows so that we know which ones are shared.

@@ -129,6 +129,8 @@ https_first_disabled = true
 
 ["browser_global_mute_toggles.js"]
 
+["browser_indicator_os_picker.js"]
+
 ["browser_indicator_popuphiding.js"]
 
 ["browser_macos_indicator_hiding.js"]
