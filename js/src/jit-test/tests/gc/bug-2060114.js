@@ -2,8 +2,7 @@
 
 // This test can be extremely slow on some platforms.
 if (getBuildConfiguration("simulator") ||
-    getBuildConfiguration("x86") ||
-    getBuildConfiguration("asan")) {
+    getBuildConfiguration("x86")) {
   quit();
 }
 
