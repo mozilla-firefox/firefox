@@ -835,7 +835,8 @@ smartwindow-tasks-chat-page-not-watchable =
     I can’t watch this page — watching works on regular web pages, not { -brand-short-name }’s own screens.<br/>
     Open the page you want checked and type { $command } there.
 
-# Fallback name used for $monitorName when the watched page has no title.
+# Fallback task name, used when the watched page has no
+# title, and shown in place of the name of a task saved without one.
 smartwindow-tasks-chat-default-name = Page Watch
 
 # Task confirmation shown in chat after the user creates a task to watch a page.
