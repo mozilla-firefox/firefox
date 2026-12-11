@@ -1,5 +1,11 @@
 // |jit-test| --fuzzing-safe
 
+// Turn off concurrent marking GC zeal mode. This makes the test very slow due to
+// constantly cancelling and restarting off-thread compilation.
+if (gczeal() & (1 << 16)) {
+  gczeal(0);
+}
+
 var body = "";
 for (var i = 0; i < 900; i++) {
   body += "for (;;) { yield " + i + "; break; }\n";
