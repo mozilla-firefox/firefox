@@ -248,8 +248,7 @@ let ShellServiceInternal = {
    * If the UserChoice Protection Driver (UCPD) is running and Firefox isn't
    * already the default, this temporarily renames the `http` association key
    * and renames it back. UCPD versions where one-click still works permit
-   * this rename, while those where it doesn't do not. This isn't probed on
-   * MSIX builds, where it is assumed to be `true`.
+   * this rename, while those where it doesn't do not.
    *
    * Always `false` on macOS and Linux. Neither goes through UserChoice, and
    * neither is reliably one-click, since both can (but don't always) defer to
@@ -279,25 +278,14 @@ let ShellServiceInternal = {
     if (this.isDefaultBrowser(false)) {
       return true;
     }
-    if (
-      !Services.prefs.getBoolPref(
-        "browser.shell.setDefaultBrowserUserChoice.regRename",
-        false
-      )
-    ) {
-      return false;
-    }
-    // On MSIX the probe would rename the key in the package's layered registry
-    // hive, which can bugcheck Windows (bug 2095980), and it wouldn't measure
-    // what set default does there anyway, as that goes through PowerShell on
-    // the real hive. Assume one-click is available: an unknown must be true so
-    // that we show a consent prompt instead of auto-triggering set default.
-    if (Services.sysinfo.getProperty("hasWinPackageId")) {
-      return true;
-    }
     // A running UCPD doesn't always block the rename a UserChoice write needs,
     // so try renaming it to determine if it's actually blocked.
-    return this.canRenameUserChoiceAssociationKey("http");
+    return (
+      Services.prefs.getBoolPref(
+        "browser.shell.setDefaultBrowserUserChoice.regRename",
+        false
+      ) && this.canRenameUserChoiceAssociationKey("http")
+    );
   },
 
   /**
