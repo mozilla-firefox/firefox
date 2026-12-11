@@ -18,7 +18,7 @@ endif
 
 TAR_CREATE_FLAGS := --exclude=.mkdir.done $(TAR_CREATE_FLAGS)
 
-MAKE_PACKAGE = $(call py_action,package $(MOZ_PKG_FORMAT), \
+MAKE_PACKAGE = $(call py_action,package $(notdir $(PACKAGE)), \
   --format $(MOZ_PKG_FORMAT) \
   --cwd '$(1)' \
   --pkg-dir '$(MOZ_PKG_DIR)' \
