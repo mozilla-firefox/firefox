@@ -16,7 +16,7 @@ use std::{
     fs, io,
     ops::Bound,
     path::Path,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, Once, OnceLock},
 };
 
 use atomic_refcell::AtomicRefCell;
@@ -54,6 +54,7 @@ use crate::{
             CleanupPolicy, ConflictPolicy, ImporterError, NamedSourceDatabase, RkvImporter,
             SourceDatabases,
         },
+        inflight,
         key::Key,
         store::{Store, StoreError, StorePath},
         value::{Value, ValueError},
@@ -228,19 +229,31 @@ impl OwnedClient {
 }
 
 /// Invalidates a client that was never taken on a background thread, unless
-/// the coordinator has already aborted it.
+/// the coordinator has already aborted it. The cleanup counts as in-flight
+/// work, so the shutdown close waits for it.
 impl Drop for OwnedClient {
     fn drop(&mut self) {
         let Some(client) = self.client.get_mut().unwrap().take() else {
             return;
         };
+        // After shutdown close, all signals are aborted; nothing to clean up.
         if self.signal.is_aborted() {
             return;
         }
-        drop(dispatch("skv:OwnedClient:Drop", None, move || {
+        let guard = inflight::begin();
+        let result = moz_task::RunnableBuilder::new("skv:OwnedClient:Drop", move || {
+            let _guard = guard;
             client.invalidate();
-            Ok(())
-        }));
+        })
+        .options(
+            moz_task::DispatchOptions::default()
+                .may_block(true)
+                .fallible(true),
+        )
+        .dispatch_background_task();
+        if let Err(err) = result {
+            log::error!("kvstore: OwnedClient cleanup dispatch failed: {err}");
+        }
     }
 }
 
@@ -251,9 +264,16 @@ pub struct KeyValueService {
 
 impl KeyValueService {
     pub fn new() -> RefPtr<Self> {
-        let client = Coordinator::get_or_create().client_with_name("skv:KeyValueService");
-        KeyValueServiceShutdownBlocker::register(client.clone());
+        static ROOT: OnceLock<CoordinatorClient<'static>> = OnceLock::new();
+        let client = ROOT
+            .get_or_init(|| Coordinator::get_or_create().client_with_name("skv:KeyValueService"))
+            .clone();
         Self::allocate(InitKeyValueService { client })
+    }
+
+    fn ensure_shutdown_blocker(&self) {
+        static REGISTERED: Once = Once::new();
+        REGISTERED.call_once(|| KeyValueServiceShutdownBlocker::register(self.client.clone()));
     }
 
     xpcom_method!(
@@ -306,9 +326,12 @@ impl KeyValueService {
         name: &nsACString,
         strategy: RecoveryStrategy,
     ) {
+        self.ensure_shutdown_blocker();
+        let pending = inflight::begin_request();
         let client = self.client.clone();
         let dir = WidePathBuf::new(dir);
         let request = dispatch("skv:KeyValueService:GetOrCreate:Request", None, move || {
+            let _pending = pending?;
             let path = store_path_from_wide(&dir)?;
             if let StorePath::OnDisk(file) = &path {
                 let dir = file.parent().unwrap();
@@ -349,6 +372,8 @@ impl KeyValueService {
         type_: &nsACString,
         dir: &nsAString,
     ) -> Result<RefPtr<nsIKeyValueImporter>, nsresult> {
+        self.ensure_shutdown_blocker();
+        let _pending = inflight::begin_request().map_err(|_| nserror::NS_ERROR_ABORT)?;
         match &*type_.to_utf8() {
             RkvSafeModeKeyValueImporter::TYPE => {
                 let client = self
@@ -400,7 +425,11 @@ impl KeyValueDatabase {
         F: FnOnce() -> Result<T, InterfaceError> + Send + 'static,
     {
         let owner = RefPtr::new(self);
-        let request = dispatch(name, Some(self.queue.coerce()), work);
+        let pending = inflight::begin_request();
+        let request = dispatch(name, Some(self.queue.coerce()), move || {
+            let _pending = pending?;
+            work()
+        });
         async move {
             let _owner = owner;
             request.await
@@ -882,10 +911,12 @@ impl KeyValueDatabase {
     );
     fn close(&self, callback: &nsIKeyValueVoidCallback) -> Result<(), Infallible> {
         let client = self.client.take();
+        let pending = inflight::begin();
         let request = dispatch(
             "skv:KeyValueDatabase:Close:Request",
             Some(self.queue.coerce()),
             move || {
+                let _pending = pending;
                 if let Some(client) = client {
                     client.invalidate();
                 }
@@ -967,38 +998,66 @@ impl KeyValueServiceShutdownBlocker {
         Self::allocate(InitKeyValueServiceShutdownBlocker { client })
     }
 
-    /// Registers a blocker to close all open databases on shutdown.
-    ///
-    /// This function may be called on any thread, but the blocker itself is
-    /// registered on the main thread, because `nsIAsyncShutdownService` is
-    /// main-thread-only.
+    /// Registers a blocker that closes all stores on shutdown. If it can't be
+    /// registered, for example because those shutdown phases have already
+    /// finished, stops accepting requests and closes all stores right away.
     fn register(client: CoordinatorClient<'static>) {
-        let Ok(main_thread) = moz_task::get_main_thread() else {
-            return;
-        };
-        moz_task::spawn_onto(
-            "skv:KeyValueServiceShutdownBlocker:Register",
-            main_thread.coerce(),
-            async move {
-                let _ = || -> Result<(), InterfaceError> {
-                    let service =
-                        xpcom::components::AsyncShutdown::service::<nsIAsyncShutdownService>()?;
-                    let barrier = getter_addrefs(|p| unsafe { service.GetProfileBeforeChange(p) })?;
-                    let blocker = Self::new(client);
-                    unsafe {
-                        barrier.AddBlocker(
-                            blocker.coerce(),
-                            &raw const *nsString::from(file!()),
-                            line!() as i32,
-                            &raw const *nsString::new(),
-                        )
-                    }
-                    .to_result()?;
-                    Ok(())
-                }();
-            },
-        )
-        .detach();
+        assert!(moz_task::is_main_thread());
+        if let Err(err) = Self::do_register(client.clone()) {
+            log::error!("kvstore shutdown blocker registration failed: {err}");
+            inflight::stop_accepting();
+            moz_task::spawn_local("skv:Shutdown:RegistrationFailed", Self::close(client)).detach();
+        }
+    }
+
+    fn do_register(client: CoordinatorClient<'static>) -> Result<(), InterfaceError> {
+        let service = xpcom::components::AsyncShutdown::service::<nsIAsyncShutdownService>()?;
+        // sendTelemetry covers Windows session end; xpcomWillShutdown covers xpcshell.
+        // Both follow profileBeforeChange, where consumers finish writing.
+        let barriers = [
+            getter_addrefs(|p| unsafe { service.GetSendTelemetry(p) })?,
+            getter_addrefs(|p| unsafe { service.GetXpcomWillShutdown(p) })?,
+        ];
+        let blocker = Self::new(client);
+        for (index, barrier) in barriers.iter().enumerate() {
+            let result = unsafe {
+                barrier.AddBlocker(
+                    blocker.coerce(),
+                    &raw const *nsString::from(file!()),
+                    line!() as i32,
+                    &raw const *nsString::new(),
+                )
+            }
+            .to_result();
+            if let Err(err) = result {
+                for registered in &barriers[..index] {
+                    unsafe { registered.RemoveBlocker(blocker.coerce()) };
+                }
+                return Err(err.into());
+            }
+        }
+        Ok(())
+    }
+
+    /// Waits for accepted requests to complete, then closes all stores.
+    ///
+    /// Handle closes and drops are still admitted while the stores close,
+    /// because they must run during shutdown too, so the second wait lets them
+    /// finish before the blocker is removed. The waits are unbounded: a stuck
+    /// SQLite write blocks until AsyncShutdown's crash timeout fires.
+    async fn close(client: CoordinatorClient<'static>) {
+        inflight::wait_for_idle().await;
+        inflight::set_phase(inflight::Phase::ClosingStores);
+        let result = dispatch("skv:Shutdown:Close", None, move || {
+            client.invalidate();
+            Ok(())
+        })
+        .await;
+        if let Err(err) = result {
+            log::error!("kvstore: shutdown close dispatch failed: {err}");
+        }
+        inflight::wait_for_idle().await;
+        inflight::set_phase(inflight::Phase::Done);
     }
 
     xpcom_method!(
@@ -1008,24 +1067,17 @@ impl KeyValueServiceShutdownBlocker {
     );
     fn block_shutdown(&self, barrier: &nsIAsyncShutdownClient) -> Result<(), Infallible> {
         assert!(moz_task::is_main_thread());
-
+        let first = inflight::stop_accepting();
         let client = self.client.clone();
-        let request = moz_task::spawn_blocking(
-            "skv:KeyValueServiceShutdownBlocker:BlockShutdown:Request",
-            async move { client.invalidate() },
-        );
-
         let barrier = RefPtr::new(barrier);
         let blocker = RefPtr::new(self);
-        moz_task::spawn_local(
-            "skv:KeyValueServiceShutdownBlocker:BlockShutdown:Response",
-            async move {
-                request.await;
-                unsafe { barrier.RemoveBlocker(blocker.coerce()) };
-            },
-        )
+        moz_task::spawn_local("skv:Shutdown:Response", async move {
+            if first {
+                Self::close(client).await;
+            }
+            unsafe { barrier.RemoveBlocker(blocker.coerce()) };
+        })
         .detach();
-
         Ok(())
     }
 
@@ -1040,7 +1092,9 @@ impl KeyValueServiceShutdownBlocker {
         get_state => GetState() -> *const nsIPropertyBag
     );
     fn get_state(&self) -> Result<RefPtr<nsIPropertyBag>, Infallible> {
-        let state = HashPropertyBag::new();
+        let mut state = HashPropertyBag::new();
+        state.set("phase", nsCString::from(inflight::phase().as_str()));
+        state.set("pendingOperations", inflight::pending() as i64);
         Ok(RefPtr::new(state.bag().coerce()))
     }
 }
@@ -1102,12 +1156,14 @@ impl RkvSafeModeKeyValueImporter {
         )
     );
     fn import(&self, callback: &nsIKeyValueVoidCallback) -> Result<(), Infallible> {
+        let pending = inflight::begin_request();
         let client = self.client.get();
         let specs = self.specs.borrow().clone();
         let request = dispatch(
             "skv:RkvSafeModeKeyValueImporter:Import:Request",
             None,
             move || {
+                let _pending = pending?;
                 let path = store_path_from_wide(&specs[0].dir)?;
                 let store = client?.store_for_path(path)?;
                 let _legacy_files = RKV_FILES.lock().unwrap();
@@ -1330,3 +1386,6 @@ pub enum InterfaceError {
     #[error("{0}")]
     RkvRecovery(String),
 }
+
+#[cfg(feature = "gtest")]
+pub mod gtest_only;

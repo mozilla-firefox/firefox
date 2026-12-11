@@ -1,9 +1,16 @@
 [DEFAULT]
+head = "head.js"
 skip-if = [
   "os == 'android'",
 ]
 support-files = ["data/**"]
 
 ["test_kvstore.js"]
+
+["test_shutdown_instances.js"]
+
+["test_shutdown_registration.js"]
+
+["test_shutdown_write.js"]
 
 ["test_sqlite_kvstore.js"]

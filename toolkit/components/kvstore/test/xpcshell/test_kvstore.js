@@ -3,15 +3,6 @@
 
 "use strict";
 
-const { KeyValueService } = ChromeUtils.importESModule(
-  "moz-src:///toolkit/components/kvstore/kvstore.sys.mjs"
-);
-
-function run_test() {
-  do_get_profile();
-  run_next_test();
-}
-
 async function makeDatabaseDir(name, { mockCorrupted = false } = {}) {
   const databaseDir = PathUtils.join(PathUtils.profileDir, name);
   await IOUtils.makeDirectory(databaseDir);

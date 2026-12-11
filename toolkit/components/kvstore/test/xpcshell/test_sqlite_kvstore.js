@@ -3,14 +3,6 @@
 
 "use strict";
 
-const { SQLiteKeyValueService, KeyValueImporter } = ChromeUtils.importESModule(
-  "moz-src:///toolkit/components/kvstore/kvstore.sys.mjs"
-);
-
-add_setup(async function setup() {
-  do_get_profile();
-});
-
 async function makeDatabaseDir(name) {
   const databaseDir = PathUtils.join(PathUtils.profileDir, name);
   await IOUtils.makeDirectory(databaseDir);

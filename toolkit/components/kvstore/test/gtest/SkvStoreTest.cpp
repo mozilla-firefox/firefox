@@ -37,3 +37,30 @@ TEST(SkvStoreTest, RenamesCorruptDatabaseFile)
 {
   Rust_SkvStoreTestRenamesCorruptDatabaseFile();
 }
+
+extern "C" void Rust_SkvDatabaseHandleDrop();
+
+TEST(SkvStoreTest, DatabaseHandleDrop)
+{
+  Rust_SkvDatabaseHandleDrop();
+}
+
+extern "C" void Rust_SkvIdleWaitReleasesWaker();
+TEST(SkvStoreTest, IdleWaitReleasesWaker)
+{
+  Rust_SkvIdleWaitReleasesWaker();
+}
+
+extern "C" void Rust_SkvShutdownWithPendingRead();
+
+TEST(SkvStoreTest, ShutdownWithPendingRead)
+{
+  Rust_SkvShutdownWithPendingRead();
+}
+
+extern "C" void Rust_SkvRejectedDispatch();
+
+TEST(SkvStoreTest, RejectedDispatch)
+{
+  Rust_SkvRejectedDispatch();
+}
