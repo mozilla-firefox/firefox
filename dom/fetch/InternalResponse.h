@@ -141,6 +141,8 @@ class InternalResponse final : public AtomicSafeRefCounted<InternalResponse> {
 
   uint16_t GetStatus() const { return mStatus; }
 
+  bool IsOK() const { return mStatus >= 200 && mStatus <= 299; }
+
   uint16_t GetUnfilteredStatus() const {
     if (mWrappedResponse) {
       return mWrappedResponse->GetStatus();
