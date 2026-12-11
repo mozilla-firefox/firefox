@@ -103,15 +103,15 @@ import org.mozilla.gecko.mozglue.JNIObject;
 
     final long startTime = System.currentTimeMillis();
     while (!mEOF && mBuffers.size() == 0) {
-      if (mReadTimeout > 0 && (System.currentTimeMillis() - startTime) >= mReadTimeout) {
-        throw new IOException("Timed out");
-      }
-
       // The underlying channel is suspended, so resume that before
       // waiting for a buffer.
       if (!mResumed) {
         resumeRequest();
         mResumed = true;
+      }
+
+      if (mReadTimeout > 0 && (System.currentTimeMillis() - startTime) >= mReadTimeout) {
+        throw new IOException("Timed out");
       }
 
       try {
