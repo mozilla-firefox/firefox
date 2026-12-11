@@ -921,12 +921,10 @@ public final class GeckoRuntime implements Parcelable {
     return mNotificationDelegate;
   }
 
-  // ThreadConstraint false positive: the @UiThread work runs inside ThreadUtils.runOnUiThread.
-  @SuppressLint("ThreadConstraint")
-  @WrapForJNI
+  @WrapForJNI(calledFrom = "gecko")
   @AnyThread
   private void notifyOnShow(final WebNotification notification) {
-    ThreadUtils.runOnUiThread(
+    ThreadUtils.postToUiThread(
         () -> {
           if (mNotificationDelegate != null) {
             mNotificationDelegate.onShowNotification(notification);
@@ -936,12 +934,10 @@ public final class GeckoRuntime implements Parcelable {
         });
   }
 
-  // ThreadConstraint false positive: the @UiThread work runs inside ThreadUtils.runOnUiThread.
-  @SuppressLint("ThreadConstraint")
-  @WrapForJNI
+  @WrapForJNI(calledFrom = "gecko")
   @AnyThread
   private void notifyOnClose(final WebNotification notification) {
-    ThreadUtils.runOnUiThread(
+    ThreadUtils.postToUiThread(
         () -> {
           if (mNotificationDelegate != null) {
             mNotificationDelegate.onCloseNotification(notification);
