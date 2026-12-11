@@ -17,24 +17,30 @@ class TestPingSubmitted(MarionetteTestCase):
             "telemetry.fog.test.localhost_port": 3000,
             "browser.search.log": True,
         })
-        # The categorization ping is submitted on startup. If anything delays
-        # its initialization, turning the preference on and immediately
-        # attaching a categorization event could result in the ping being
-        # submitted after the test event is reported but before the browser
-        # restarts.
+        # The recorder is initialized asynchronously from a startup idle task,
+        # even when the preference is on by default. An event recorded before
+        # then isn't counted towards the startup ping, so wait for it.
         script = """
             let [outerResolve] = arguments;
             (async () => {
-                if (!Services.prefs.getBoolPref("browser.search.serpEventTelemetryCategorization.enabled")) {
-                    let inited = new Promise(innerResolve => {
+                const { SERPCategorizationRecorder } = ChromeUtils.importESModule(
+                    "moz-src:///browser/components/search/SERPCategorization.sys.mjs"
+                );
+                let isRecorderInitialized = () =>
+                    Array.from(
+                        Services.obs.enumerateObservers("user-interaction-active")
+                    ).some(o => (o.wrappedJSObject ?? o) === SERPCategorizationRecorder);
+                if (isRecorderInitialized()) {
+                    return;
+                }
+                let inited = new Promise(innerResolve => {
                     Services.obs.addObserver(function callback() {
                         Services.obs.removeObserver(callback, "categorization-recorder-init");
                         innerResolve();
                     }, "categorization-recorder-init");
-                    });
-                    Services.prefs.setBoolPref("browser.search.serpEventTelemetryCategorization.enabled", true);
-                    await inited;
-                }
+                });
+                Services.prefs.setBoolPref("browser.search.serpEventTelemetryCategorization.enabled", true);
+                await inited;
             })().then(outerResolve);
         """
         self.marionette.execute_async_script(script)
