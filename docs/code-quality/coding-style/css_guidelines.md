@@ -16,8 +16,10 @@ CSS:
 - Avoid `!important` but if you have to use it, make sure it's
   obvious why you're using it (ideally with a comment). The
   [Overriding CSS] section contains more information about this.
-  Stylelint's `declaration-no-important` rule reports it only in New Tab,
-  about:welcome and ASRouter code.
+  In `browser/` and `toolkit/`, the
+  [no-uncommented-important](/code-quality/lint/linters/stylelint-plugin-mozilla/rules/no-uncommented-important.md)
+  stylelint rule reports one without a comment; New Tab, about:welcome and
+  ASRouter code bans it with `declaration-no-important`.
 
 - Avoid magic numbers; prefer automatic sizing or alignment methods.
   Some examples to avoid:

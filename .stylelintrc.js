@@ -501,6 +501,12 @@ module.exports = {
       },
     },
     {
+      files: ["browser/**", "toolkit/**"],
+      rules: {
+        "stylelint-plugin-mozilla/no-uncommented-important": true,
+      },
+    },
+    {
       // These share a build and a large amount of styles, and use :has() too
       // extensively to disable it inline for now.
       name: "has-selector-rule-off",
@@ -511,6 +517,21 @@ module.exports = {
       ],
       rules: {
         "stylelint-plugin-mozilla/no-has-selector": null,
+      },
+    },
+    {
+      // Test stylesheets use !important as test data, and the other three
+      // directories ban it outright with declaration-no-important.
+      name: "uncommented-important-rule-off",
+      files: [
+        "**/test/**",
+        "**/tests/**",
+        "browser/components/aboutwelcome/**",
+        "browser/components/asrouter/**",
+        "browser/extensions/newtab/**",
+      ],
+      rules: {
+        "stylelint-plugin-mozilla/no-uncommented-important": null,
       },
     },
     {

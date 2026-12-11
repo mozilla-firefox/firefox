@@ -12,6 +12,9 @@
  * browser.css.
  */
 
+/* This is a UA-level sheet, where !important lets a rule beat author styles. */
+/* stylelint-disable stylelint-plugin-mozilla/no-uncommented-important */
+
 @namespace url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"); /* set default namespace to XUL */
 @namespace html url("http://www.w3.org/1999/xhtml"); /* namespace for HTML elements */
 
