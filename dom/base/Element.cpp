@@ -6870,6 +6870,37 @@ void Element::SetHTMLUnsafe(const TrustedHTMLOrString& aHTML,
                                 aError);
 }
 
+/* https://html.spec.whatwg.org/#target-for-html-insertion */
+static FragmentOrElement* TargetForHTMLInsertion(Element* aElement) {
+  if (auto* templateElement = HTMLTemplateElement::FromNode(aElement)) {
+    return templateElement->Content();
+  }
+  return aElement;
+}
+
+/* https://html.spec.whatwg.org/#dom-element-appendhtmlunsafe */
+void Element::AppendHTMLUnsafe(const TrustedHTMLOrString& aHTML,
+                               const SetHTMLUnsafeOptions& aOptions,
+                               nsIPrincipal* aSubjectPrincipal,
+                               ErrorResult& aError) {
+  RefPtr<FragmentOrElement> target = TargetForHTMLInsertion(this);
+  nsContentUtils::SetHTMLUnsafe(target, this, aHTML, aOptions,
+                                false /*aIsShadowRoot*/, aSubjectPrincipal,
+                                aError, nsContentUtils::HTMLInsertMode::Append);
+}
+
+/* https://html.spec.whatwg.org/#dom-element-streamappendhtmlunsafe */
+already_AddRefed<WritableStream> Element::StreamAppendHTMLUnsafe(
+    const SetHTMLUnsafeOptions& aOptions, ErrorResult& aError) {
+  RefPtr<FragmentOrElement> target = TargetForHTMLInsertion(this);
+  if (target->IsHTMLElement(nsGkAtoms::html)) {
+    aError.ThrowHierarchyRequestError(
+        "Cannot stream HTML into the root element.");
+    return nullptr;
+  }
+  return nsContentUtils::StreamAppendHTMLUnsafe(target, this, aOptions, aError);
+}
+
 // https://html.spec.whatwg.org/#event-beforematch
 void Element::FireBeforematchEvent(ErrorResult& aRv) {
   RefPtr<Event> event = NS_NewDOMEvent(this, nullptr, nullptr);

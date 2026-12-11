@@ -72,4 +72,15 @@ partial interface ShadowRoot {
   DOMString getHTML(optional GetHTMLOptions options = {});
 };
 
+partial interface ShadowRoot {
+  // https://html.spec.whatwg.org/#dom-shadowroot-appendhtmlunsafe
+  // The TrustedHTMLParserOptions variant of the options argument is not
+  // supported yet (bug 2070137).
+  [CEReactions, NeedsSubjectPrincipal=NonSystem, Throws, Pref="dom.template-for.enabled"]
+  undefined appendHTMLUnsafe((TrustedHTML or DOMString) html, optional SetHTMLUnsafeOptions options = {});
+  // https://html.spec.whatwg.org/#dom-shadowroot-streamappendhtmlunsafe
+  [NewObject, Throws, Pref="dom.template-for.enabled"]
+  WritableStream streamAppendHTMLUnsafe(optional SetHTMLUnsafeOptions options = {});
+};
+
 ShadowRoot includes DocumentOrShadowRoot;

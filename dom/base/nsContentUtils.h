@@ -208,6 +208,7 @@ struct SynthesizeMouseEventOptions;
 struct SynthesizeTouchEventData;
 struct SynthesizeTouchEventOptions;
 class TrustedHTMLOrString;
+class WritableStream;
 class VoidFunction;
 class WindowContext;
 class WorkerPrivate;
@@ -2061,13 +2062,28 @@ class nsContentUtils {
                       const mozilla::dom::SetHTMLOptions& aOptions,
                       mozilla::ErrorResult& aError);
 
+  // Whether parsed content replaces the target's children (setHTMLUnsafe)
+  // or is appended after them (appendHTMLUnsafe).
+  enum class HTMLInsertMode : uint8_t { Replace, Append };
+
   MOZ_CAN_RUN_SCRIPT
-  static void SetHTMLUnsafe(mozilla::dom::FragmentOrElement* aTarget,
-                            Element* aContext,
-                            const mozilla::dom::TrustedHTMLOrString& aSource,
-                            const mozilla::dom::SetHTMLUnsafeOptions& aOptions,
-                            bool aIsShadowRoot, nsIPrincipal* aSubjectPrincipal,
-                            mozilla::ErrorResult& aError);
+  static void SetHTMLUnsafe(
+      mozilla::dom::FragmentOrElement* aTarget, Element* aContext,
+      const mozilla::dom::TrustedHTMLOrString& aSource,
+      const mozilla::dom::SetHTMLUnsafeOptions& aOptions, bool aIsShadowRoot,
+      nsIPrincipal* aSubjectPrincipal, mozilla::ErrorResult& aError,
+      HTMLInsertMode aInsertMode = HTMLInsertMode::Replace);
+
+  /**
+   * Shared implementation of streamAppendHTMLUnsafe() for Element and
+   * ShadowRoot: returns a WritableStream whose chunks are parsed as HTML in
+   * the context of aContext and appended to aTarget as they arrive.
+   * https://html.spec.whatwg.org/#dom-element-streamappendhtmlunsafe
+   */
+  static already_AddRefed<mozilla::dom::WritableStream> StreamAppendHTMLUnsafe(
+      mozilla::dom::FragmentOrElement* aTarget, Element* aContext,
+      const mozilla::dom::SetHTMLUnsafeOptions& aOptions,
+      mozilla::ErrorResult& aError);
 
   // This flags indicates that ParseFragmentHTML/ParseFragmentXHTML should
   // automatically do default sanitization using the nsTreeSantizer when called
