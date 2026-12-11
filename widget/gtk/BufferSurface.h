@@ -18,26 +18,6 @@
 typedef void* EGLImageKHR;
 struct wl_buffer;
 
-// The files bellow has exact description of all formats:
-// media/ffvpx/libavutil/pixdesc.h
-// media/ffvpx/libavutil/pixdesc.c
-
-#ifndef VA_FOURCC_NV12
-#  define VA_FOURCC_NV12 0x3231564E
-#endif
-#ifndef VA_FOURCC_I420
-#  define VA_FOURCC_I420 0x30323449
-#endif
-#ifndef VA_FOURCC_YV12
-#  define VA_FOURCC_YV12 0x32315659
-#endif
-#ifndef VA_FOURCC_P010
-#  define VA_FOURCC_P010 0x30313050
-#endif
-#ifndef VA_FOURCC_P016
-#  define VA_FOURCC_P016 0x36313050
-#endif
-
 #define BUFFER_SURFACE_PLANES 4
 
 namespace mozilla {

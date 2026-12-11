@@ -157,7 +157,7 @@ void CanvasContext::Configure(const dom::GPUCanvasConfiguration& aConfig,
   const auto& modifiers = gfx::gfxVars::DMABufModifiersARGB();
   if (modifiers.IsEmpty()) {
     gfxCriticalNote << "WebGPU: disabling SharedTexture swapchain: \n"
-                       "missing GBM_FORMAT_ARGB8888 dmabuf format";
+                       "missing DRM_FORMAT_ARGB8888 dmabuf format";
     mUseSharedTextureInSwapChain = false;
   }
 #endif

@@ -6,8 +6,8 @@
 
 #include <errno.h>
 #include <fcntl.h>
-#include <gbm.h>
 #include <glib.h>
+#include <libdrm/drm_fourcc.h>
 #include <poll.h>
 #include <sys/types.h>
 #include <sys/utsname.h>
@@ -40,10 +40,6 @@
 #ifdef MOZ_WAYLAND
 #  include "DMABufFormats.h"
 #  include "nsWaylandDisplay.h"
-#endif
-
-#ifndef GBM_FORMAT_P010
-#  define GBM_FORMAT_P010 __gbm_fourcc_code('P', '0', '1', '0')
 #endif
 
 // How long we wait for data from gfxtest probe processes in milliseconds.
@@ -91,15 +87,15 @@ nsresult GfxInfo::Init() {
 const nsTArray<uint64_t>& GfxInfo::GetDMABufEGLModifiers(
     uint32_t aDrmFourcc) const {
   switch (aDrmFourcc) {
-    case GBM_FORMAT_XRGB8888:
+    case DRM_FORMAT_XRGB8888:
       return mDMABufEGLModifiersXRGB;
-    case GBM_FORMAT_ARGB8888:
+    case DRM_FORMAT_ARGB8888:
       return mDMABufEGLModifiersARGB;
-    case GBM_FORMAT_NV12:
+    case DRM_FORMAT_NV12:
       return mDMABufEGLModifiersNV12;
-    case GBM_FORMAT_P010:
+    case DRM_FORMAT_P010:
       return mDMABufEGLModifiersP010;
-    case GBM_FORMAT_YUV420:
+    case DRM_FORMAT_YUV420:
       return mDMABufEGLModifiersYUV420;
     default: {
       NS_WARNING("GfxInfo::GetDMABufEGLModifiers(): unsupported format!");

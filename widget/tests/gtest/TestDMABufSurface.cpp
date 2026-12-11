@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include <fcntl.h>
-#include <gbm.h>
+#include <libdrm/drm_fourcc.h>
 #include <unistd.h>
 
 #include "gtest/gtest.h"
@@ -40,7 +40,7 @@ static SurfaceDescriptor MakeRGBADescriptor(RefPtr<FileHandleWrapper> fd) {
   AutoTArray<NotNull<RefPtr<FileHandleWrapper>>, 1> fence;
   AutoTArray<ipc::FileDescriptor, 1> refCount;
   return SurfaceDescriptor(SurfaceDescriptorDMABuf(
-      DMABufSurface::SURFACE_RGBA, GBM_FORMAT_ARGB8888, modifiers, 0, fds,
+      DMABufSurface::SURFACE_RGBA, DRM_FORMAT_ARGB8888, modifiers, 0, fds,
       width, height, width, height, format, strides, offsets,
       gfx::YUVColorSpace::BT601, gfx::ColorRange::LIMITED,
       gfx::ColorSpace2::UNKNOWN, gfx::TransferFunction::Default, 0, fence, 1, 0,
@@ -63,7 +63,7 @@ static SurfaceDescriptor MakeYUVDescriptor(RefPtr<FileHandleWrapper> fd0,
   AutoTArray<NotNull<RefPtr<FileHandleWrapper>>, 1> fence;
   AutoTArray<ipc::FileDescriptor, 1> refCount;
   return SurfaceDescriptor(SurfaceDescriptorDMABuf(
-      DMABufSurface::SURFACE_YUV, VA_FOURCC_NV12, modifiers, 0, fds, width,
+      DMABufSurface::SURFACE_YUV, DRM_FORMAT_NV12, modifiers, 0, fds, width,
       height, widthAligned, heightAligned, format, strides, offsets,
       gfx::YUVColorSpace::BT601, gfx::ColorRange::LIMITED,
       gfx::ColorSpace2::UNKNOWN, gfx::TransferFunction::Default, 0, fence, 1, 0,
