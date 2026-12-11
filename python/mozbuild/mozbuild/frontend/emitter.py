@@ -103,6 +103,30 @@ def _check_unique_binary(binaries, context, program, kind):
         )
 
 
+class _FileExistenceCache:
+    """Answers os.path.exists for many files with one listing of each of
+    their directories, rather than one stat call each."""
+
+    def __init__(self):
+        self._listings = {}
+
+    def exists(self, path):
+        dirname, name = os.path.split(path)
+        listing = self._listings.get(dirname)
+        if listing is None:
+            try:
+                with os.scandir(dirname) as entries:
+                    listing = {e.name: e.is_symlink() for e in entries}
+            except OSError:
+                listing = {}
+            self._listings[dirname] = listing
+        if listing.get(name) is False:
+            return True
+        # The target of a symbolic link may not exist, and the name may be
+        # listed with another case on case insensitive file systems.
+        return os.path.exists(path)
+
+
 class _SharedStateUpdate:
     """A change to the state TreeMetadataEmitter keeps across contexts.
 
@@ -157,6 +181,7 @@ class TreeMetadataEmitter(LoggingMixin):
 
         self._emitter_time = 0.0
         self._object_count = 0
+        self._file_existence = _FileExistenceCache()
 
     def summary(self):
         return ExecutionSummary(
@@ -1296,7 +1321,9 @@ class TreeMetadataEmitter(LoggingMixin):
                     if context_flags:
                         all_flags[full_path] = (f, context_flags)
 
-                if isinstance(f, SourcePath) and not os.path.exists(full_path):
+                if isinstance(f, SourcePath) and not self._file_existence.exists(
+                    full_path
+                ):
                     raise SandboxValidationError(
                         "File listed in %s does not exist: '%s'" % (symbol, full_path),
                         context,
@@ -1662,7 +1689,7 @@ class TreeMetadataEmitter(LoggingMixin):
         for local_include in context.get("LOCAL_INCLUDES", []):
             full_path = local_include.full_path
             if not isinstance(local_include, ObjDirPath):
-                if not os.path.exists(full_path):
+                if not self._file_existence.exists(full_path):
                     raise SandboxValidationError(
                         "Path specified in LOCAL_INCLUDES does not exist: %s (resolved to %s)"
                         % (local_include, full_path),
@@ -1826,7 +1853,7 @@ class TreeMetadataEmitter(LoggingMixin):
 
                     if not isinstance(f, ObjDirPath):
                         path = f.full_path
-                        if "*" not in path and not os.path.exists(path):
+                        if "*" not in path and not self._file_existence.exists(path):
                             raise SandboxValidationError(
                                 "File listed in %s does not exist: %s" % (var, path),
                                 context,
@@ -2209,7 +2236,11 @@ class TreeMetadataEmitter(LoggingMixin):
 
             filtered = mpmanifest.tests
 
-            missing = [t["name"] for t in filtered if not os.path.exists(t["path"])]
+            missing = [
+                t["name"]
+                for t in filtered
+                if not self._file_existence.exists(t["path"])
+            ]
             if missing:
                 raise SandboxValidationError(
                     "Test manifest (%s) lists "
@@ -2348,7 +2379,7 @@ class TreeMetadataEmitter(LoggingMixin):
         # the new declaration. Before, we didn't require jar.mn files to
         # declared anywhere (they were discovered). This will detect people
         # relying on the old behavior.
-        if os.path.exists(os.path.join(context.srcdir, "jar.mn")):
+        if self._file_existence.exists(os.path.join(context.srcdir, "jar.mn")):
             if "jar.mn" not in jar_manifests:
                 raise SandboxValidationError(
                     "A jar.mn exists but it "
@@ -2414,7 +2445,9 @@ class TreeMetadataEmitter(LoggingMixin):
 
             src = Path(jar_context, src)
 
-            if "*" not in entry_source and not os.path.exists(src.full_path):
+            if "*" not in entry_source and not self._file_existence.exists(
+                src.full_path
+            ):
                 if e.is_locale:
                     raise SandboxValidationError(
                         f"{path}: Cannot find {entry_source} (tried {src.full_path})",
