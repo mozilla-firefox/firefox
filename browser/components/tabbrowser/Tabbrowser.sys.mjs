@@ -5,6 +5,10 @@
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
+/**
+ * @import { AsyncTabSwitcher } from "./AsyncTabSwitcher.sys.mjs"
+ */
+
 const lazy = XPCOMUtils.declareLazy({
   AIWindow:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
@@ -546,6 +550,7 @@ export class Tabbrowser {
 
   #multiSelectedTabsSet = new WeakSet();
 
+  /** @type {WeakReferenceTo<MozTabbrowserTab>|null} */
   #lastMultiSelectedTabRef = null;
 
   #clearMultiSelectionLocked = false;
@@ -566,6 +571,7 @@ export class Tabbrowser {
    */
   #windowIsClosing = false;
 
+  /** @type {MozBrowser|null} */
   preloadedBrowser = null;
 
   /**
@@ -620,6 +626,7 @@ export class Tabbrowser {
     return browsers;
   }
 
+  /** @type {AsyncTabSwitcher|null} */
   _switcher = null;
 
   /**
@@ -782,6 +789,7 @@ export class Tabbrowser {
     );
   }
 
+  /** @type {MozTabbrowserTab} */
   #selectedTab = null;
 
   /** @type {MozBrowser} */
@@ -1696,6 +1704,7 @@ export class Tabbrowser {
     );
   }
 
+  /** @type {MozNamedDeck|null} */
   #tabNotificationDeck = null;
   /**
    * Returns the deck that shows the selected tab's notification box above
@@ -1713,8 +1722,8 @@ export class Tabbrowser {
         this.document.getElementById("tab-notification-deck-template")
       );
       template.replaceWith(template.content);
-      this.#tabNotificationDeck = this.document.getElementById(
-        "tab-notification-deck"
+      this.#tabNotificationDeck = /** @type {MozNamedDeck} */ (
+        this.document.getElementById("tab-notification-deck")
       );
     }
     return this.#tabNotificationDeck;
@@ -2062,9 +2071,18 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * @typedef {{
+   *   mainWindowTitle: string,
+   *   privateWindowTitle: string,
+   *   privateWindowSuffixForContent: string,
+   * }} CachedTitleInfo
+   */
+
+  /** @type {CachedTitleInfo|null} */
   #cachedTitleInfo = null;
   #populateTitleCache() {
-    this.#cachedTitleInfo = {};
+    this.#cachedTitleInfo = /** @type {CachedTitleInfo} */ ({});
     for (let id of [
       "mainWindowTitle",
       "privateWindowTitle",

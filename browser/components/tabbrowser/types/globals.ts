@@ -34,3 +34,8 @@ interface GeckoEventTarget {
     wantsUntrusted?: boolean | null
   ): void;
 }
+
+// What Cu.getWeakReference returns, with the type of the object it refers to.
+interface WeakReferenceTo<T> extends xpcIJSWeakReference {
+  get(): T | null;
+}
