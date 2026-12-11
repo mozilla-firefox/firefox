@@ -1791,13 +1791,58 @@ export class AITab {
 
   /**
    * Rewrite shapes models commonly emit that the catalog rejects but whose
-   * meaning is unambiguous, so buildSurface can accept the page.
+   * meaning is unambiguous, or that a default covers, so buildSurface can
+   * accept the page.
    *
    * @param {A2UISurface} surface - Modified in place.
    * @returns {A2UISurface} `surface`.
    */
   static repairValidations(surface) {
-    return AITab.inlineListGroupItems(surface);
+    AITab.inlineListGroupItems(surface);
+    return AITab.fillTextBlockImagePositions(surface);
+  }
+
+  /**
+   * Give each TextBlock with an image but a missing or invalid
+   * `image_position` the side opposite the TextBlock with an image before it,
+   * in page order. The catalog requires the side so the model alternates
+   * them, but getting it wrong should not cost the user the page.
+   *
+   * @param {A2UISurface} surface - Modified in place.
+   * @returns {A2UISurface} `surface`.
+   */
+  static fillTextBlockImagePositions(surface) {
+    const components = surface?.components;
+    if (!Array.isArray(components)) {
+      return surface;
+    }
+    const children = components.find(
+      component => component?.id === ROOT_ID
+    )?.children;
+    const pageOrder = Array.isArray(children) ? children : [];
+    const rank = ({ id }) => {
+      const index = pageOrder.indexOf(id);
+      return index < 0 ? pageOrder.length : index;
+    };
+    const textBlocks = components
+      .filter(component => component?.component == "TextBlock")
+      .sort((a, b) => rank(a) - rank(b));
+
+    let previous = null;
+    for (const textBlock of textBlocks) {
+      if (!Object.hasOwn(textBlock, "image")) {
+        continue;
+      }
+      const given = textBlock.image_position;
+      if (given != "left" && given != "right") {
+        textBlock.image_position = previous == "left" ? "right" : "left";
+        lazy.console.warn(
+          `TextBlock "${textBlock.id}" has image_position ${JSON.stringify(given)}, using ${textBlock.image_position}`
+        );
+      }
+      previous = textBlock.image_position;
+    }
+    return surface;
   }
 
   /**

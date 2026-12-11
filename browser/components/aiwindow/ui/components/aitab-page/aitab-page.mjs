@@ -267,6 +267,8 @@ export class AITabPage extends MozLitElement {
       .heading=${textBlock.lead ?? ""}
       .paragraphs=${textBlock.paragraphs ?? []}
       .references=${textBlock.references ?? []}
+      .image=${textBlock.image ?? null}
+      image-position=${textBlock.image_position ?? "left"}
     ></aitab-text-block>`;
 
     return this.#renderBlock(textBlock, markup);

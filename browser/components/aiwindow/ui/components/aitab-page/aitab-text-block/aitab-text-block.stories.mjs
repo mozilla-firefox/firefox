@@ -15,6 +15,8 @@ export default {
     heading: { control: { type: "text" } },
     paragraphs: { control: { type: "object" } },
     references: { control: { type: "object" } },
+    image: { control: { type: "object" } },
+    imagePosition: { control: { type: "select" }, options: ["left", "right"] },
   },
 };
 
@@ -41,11 +43,19 @@ const REFERENCES = [
   },
 ];
 
-const Template = ({ heading, paragraphs, references }) => html`
+const Template = ({
+  heading,
+  paragraphs,
+  references,
+  image,
+  imagePosition,
+}) => html`
   <aitab-text-block
     heading=${heading}
     .paragraphs=${paragraphs}
     .references=${references}
+    .image=${image ?? null}
+    image-position=${imagePosition ?? "left"}
   ></aitab-text-block>
 `;
 
@@ -79,4 +89,26 @@ NoReferences.args = {
     "The one real trade-off is the ryokan question. A traditional inn with a kaiseki dinner takes the whole evening and roughly doubles the nightly rate — worth one of the three nights, not all of them, which is how two of your open tabs recommend splitting it.",
   ],
   references: [],
+};
+
+const IMAGE = {
+  src: "chrome://browser/content/aiwindow/assets/aitab-error-kit.svg",
+  alt_text: "Smart Page illustration",
+};
+
+export const WithImage = Template.bind({});
+WithImage.args = {
+  heading: "Shirakawa-go is the day trip worth the bus ride.",
+  paragraphs: [
+    "Thatched farmhouses in a mountain valley, reachable by the express bus from the station. Book the bus a day ahead on weekends.",
+  ],
+  references: REFERENCES.slice(0, 1),
+  image: IMAGE,
+  imagePosition: "left",
+};
+
+export const WithImageRight = Template.bind({});
+WithImageRight.args = {
+  ...WithImage.args,
+  imagePosition: "right",
 };
