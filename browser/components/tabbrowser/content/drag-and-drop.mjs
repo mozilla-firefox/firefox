@@ -18,6 +18,7 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/tabbrowser/OpenInTabsUtils.sys.mjs",
   PageThumbs: "resource://gre/modules/PageThumbs.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  sidebarPositionStart: { pref: "sidebar.position_start", default: true },
 });
 
 const { isTab, isTabGroupLabel, isSplitViewWrapper } = Tabbrowser;
@@ -65,6 +66,11 @@ export class TabDragAndDrop {
   #pinnedDropIndicatorTimeout = null;
   #staleDragCheckTimer = null;
   #dropAnimationFrame = 0;
+  #dragData = new WeakMap();
+  #moveTogetherData = new WeakMap();
+  #currentIndex = new WeakMap();
+  #dndCanvas = null;
+  #dndPanel = null;
 
   constructor(tabbrowserTabs) {
     this._tabbrowserTabs = tabbrowserTabs;
@@ -80,6 +86,38 @@ export class TabDragAndDrop {
     this._tabDropIndicator = this._tabbrowserTabs.querySelector(
       ".tab-drop-indicator"
     );
+  }
+
+  /**
+   * Returns the state of a drag that this tab strip started.
+   *
+   * @param {DragAndDropElement} item
+   *   The dragged tab strip item.
+   * @returns {object|undefined}
+   */
+  getDragData(item) {
+    return this.#dragData.get(item);
+  }
+
+  /**
+   * Forgets the state of a drag that this tab strip started.
+   *
+   * @param {DragAndDropElement} item
+   *   The dragged tab strip item.
+   */
+  clearDragData(item) {
+    this.#dragData.delete(item);
+  }
+
+  /**
+   * Forgets the positions this tab strip's group labels took during a drag.
+   */
+  clearGroupLabelIndices() {
+    for (let label of this._tabbrowserTabs.getElementsByClassName(
+      "tab-group-label"
+    )) {
+      this.#currentIndex.delete(label);
+    }
   }
 
   // Event handlers
@@ -144,10 +182,10 @@ export class TabDragAndDrop {
     if (
       (dropEffect == "move" || dropEffect == "copy") &&
       document == draggedTab.ownerDocument &&
-      !draggedTab._dragData.fromTabList
+      !this.#dragData.get(draggedTab).fromTabList
     ) {
       ind.hidden = true;
-      if (this.#isAnimatingMoveTogetherSelectedTabs()) {
+      if (this.isAnimatingMoveTogetherSelectedTabs()) {
         // Wait for moving selected tabs together animation to finish.
         return;
       }
@@ -157,7 +195,7 @@ export class TabDragAndDrop {
       // have had their maxWidth to their current width by _updateTabStylesOnDrag.
       // This is to avoid the dragged tab label container being positioned incorrectly.
       if (
-        draggedTab._dragData.expandGroupOnDrop &&
+        this.#dragData.get(draggedTab).expandGroupOnDrop &&
         !draggedTab.group.collapsed
       ) {
         draggedTab.group.collapsedByDrag = true;
@@ -291,7 +329,8 @@ export class TabDragAndDrop {
       if (!draggedTab) {
         return;
       }
-      movingTabs = draggedTab._dragData.movingTabs;
+      movingTabs =
+        draggedTab.container.tabDragAndDrop.getDragData(draggedTab).movingTabs;
       draggedTab.container.tabDragAndDrop.finishMoveTogetherSelectedTabs(
         draggedTab
       );
@@ -349,7 +388,7 @@ export class TabDragAndDrop {
         shouldCreateGroupOnDrop,
         shouldDropIntoCollapsedTabGroup,
         fromTabList,
-      } = draggedTab._dragData;
+      } = this.#dragData.get(draggedTab);
 
       let dropIndex;
       let directionForward = false;
@@ -361,7 +400,10 @@ export class TabDragAndDrop {
             dropIndex--;
           }
         }
-      } else if (draggedTab.currentIndex > tabs[tabs.length - 1].currentIndex) {
+      } else if (
+        this.#currentIndex.get(draggedTab) >
+        this.#currentIndex.get(tabs[tabs.length - 1])
+      ) {
         // There is a case where the currentIndex could be greater than the last item's in
         // the container. If this is the case, dropIndex needs to be set to the last item's
         // elementIndex to ensure the draggedTab/s are dropped in the last position.
@@ -418,7 +460,7 @@ export class TabDragAndDrop {
           : [dropElement, ...movingTabs];
         gBrowser.addTabGroup(tabsInGroup, {
           insertBefore: dropElement,
-          color: draggedTab._dragData.tabGroupCreationColor,
+          color: this.#dragData.get(draggedTab).tabGroupCreationColor,
           metricsContext: gBrowser.TabMetrics.userTriggeredContext(
             gBrowser.TabMetrics.METRIC_SOURCE.DRAG_AND_DROP
           ),
@@ -661,11 +703,11 @@ export class TabDragAndDrop {
     }
 
     for (let tab of this._tabbrowserTabs.dragAndDropElements) {
-      delete tab.currentIndex;
+      this.#currentIndex.delete(tab);
     }
 
     if (draggedTab) {
-      delete draggedTab._dragData;
+      draggedTab.container.tabDragAndDrop.clearDragData(draggedTab);
     }
   }
 
@@ -687,7 +729,7 @@ export class TabDragAndDrop {
       !Services.prefs.getBoolPref("browser.tabs.allowTabDetach") ||
       this._tabbrowserTabs._isCustomizing
     ) {
-      delete draggedTab._dragData;
+      this.#dragData.delete(draggedTab);
       return;
     }
 
@@ -709,8 +751,8 @@ export class TabDragAndDrop {
       let crossAxisStart, crossAxisEnd;
       if (this._tabbrowserTabs.verticalMode) {
         if (
-          (RTL_UI && this._tabbrowserTabs._sidebarPositionStart) ||
-          (!RTL_UI && !this._tabbrowserTabs._sidebarPositionStart)
+          (RTL_UI && lazy.sidebarPositionStart) ||
+          (!RTL_UI && !lazy.sidebarPositionStart)
         ) {
           crossAxisStart =
             window.mozInnerScreenX + rect.right - 1.5 * rect.width;
@@ -763,14 +805,14 @@ export class TabDragAndDrop {
       availHeight
     );
 
-    // This is slightly tricky: _dragData.offsetX/Y is an offset in CSS
+    // This is slightly tricky: the drag data's offsetX/Y is an offset in CSS
     // pixels. Since we're doing the sizing above based on those, we also need
     // to apply the offset with pixels relative to the screen's scale rather
     // than our scale.
     var winLeft = Math.min(
       Math.max(
         event.screenX * ourCssToDesktopScale -
-          draggedTab._dragData.offsetX * screenCssToDesktopScale,
+          this.#dragData.get(draggedTab).offsetX * screenCssToDesktopScale,
         availX
       ),
       availX + availWidth - winWidth
@@ -778,7 +820,7 @@ export class TabDragAndDrop {
     var winTop = Math.min(
       Math.max(
         event.screenY * ourCssToDesktopScale -
-          draggedTab._dragData.offsetY * screenCssToDesktopScale,
+          this.#dragData.get(draggedTab).offsetY * screenCssToDesktopScale,
         availY
       ),
       availY + availHeight - winHeight
@@ -788,7 +830,7 @@ export class TabDragAndDrop {
     winLeft /= ourCssToDesktopScale;
     winTop /= ourCssToDesktopScale;
 
-    delete draggedTab._dragData;
+    this.#dragData.delete(draggedTab);
 
     if (gBrowser.tabs.length == 1) {
       // resize _before_ move to ensure the window fits the new screen.  if
@@ -902,10 +944,10 @@ export class TabDragAndDrop {
     }
     this.#resetDragFeedback();
 
-    let dragData = event.dataTransfer?.mozGetDataAt(
-      TAB_DROP_TYPE,
-      0
-    )?._dragData;
+    let draggedItem = event.dataTransfer?.mozGetDataAt(TAB_DROP_TYPE, 0);
+    let dragData =
+      draggedItem &&
+      draggedItem.container.tabDragAndDrop.getDragData(draggedItem);
     if (dragData) {
       delete dragData.shouldCreateGroupOnDrop;
       delete dragData.shouldDropIntoCollapsedTabGroup;
@@ -970,8 +1012,8 @@ export class TabDragAndDrop {
     // tab into a new window positioned from stale coordinates.
     session?.endDragSession(false);
 
-    let draggedItem = this._tabbrowserTabs.dragAndDropElements.find(
-      item => item._dragData
+    let draggedItem = this._tabbrowserTabs.dragAndDropElements.find(item =>
+      this.#dragData.get(item)
     );
     if (draggedItem) {
       this.finishMoveTogetherSelectedTabs(draggedItem);
@@ -983,7 +1025,7 @@ export class TabDragAndDrop {
     this.finishAnimateTabMove();
     this._resetTabsAfterDrop(draggedItem);
     if (draggedItem) {
-      delete draggedItem._dragData;
+      this.#dragData.delete(draggedItem);
     }
   }
 
@@ -1302,9 +1344,9 @@ export class TabDragAndDrop {
     // canvas size (in CSS pixels) to the window's backing resolution in order
     // to get a full-resolution drag image for use on HiDPI displays.
     let scale = window.devicePixelRatio;
-    let canvas = this._tabbrowserTabs._dndCanvas;
+    let canvas = this.#dndCanvas;
     if (!canvas) {
-      this._tabbrowserTabs._dndCanvas = canvas = document.createElementNS(
+      this.#dndCanvas = canvas = document.createElementNS(
         "http://www.w3.org/1999/xhtml",
         "canvas"
       );
@@ -1343,11 +1385,11 @@ export class TabDragAndDrop {
         // Create a panel to use it in setDragImage
         // which will tell xul to render a panel that follows
         // the pointer while a dnd session is on.
-        if (!this._tabbrowserTabs._dndPanel) {
-          this._tabbrowserTabs._dndCanvas = canvas;
-          this._tabbrowserTabs._dndPanel = document.createXULElement("panel");
-          this._tabbrowserTabs._dndPanel.className = "dragfeedback-tab";
-          this._tabbrowserTabs._dndPanel.setAttribute("type", "drag");
+        if (!this.#dndPanel) {
+          this.#dndCanvas = canvas;
+          this.#dndPanel = document.createXULElement("panel");
+          this.#dndPanel.className = "dragfeedback-tab";
+          this.#dndPanel.setAttribute("type", "drag");
           let wrapper = document.createElementNS(
             "http://www.w3.org/1999/xhtml",
             "div"
@@ -1355,10 +1397,10 @@ export class TabDragAndDrop {
           wrapper.style.width = "160px";
           wrapper.style.height = "90px";
           wrapper.appendChild(canvas);
-          this._tabbrowserTabs._dndPanel.appendChild(wrapper);
-          document.documentElement.appendChild(this._tabbrowserTabs._dndPanel);
+          this.#dndPanel.appendChild(wrapper);
+          document.documentElement.appendChild(this.#dndPanel);
         }
-        toDrag = this._tabbrowserTabs._dndPanel;
+        toDrag = this.#dndPanel;
       }
       // PageThumb is async with e10s but that's fine
       // since we can update the image during the dnd.
@@ -1375,7 +1417,7 @@ export class TabDragAndDrop {
     }
     dt.setDragImage(toDrag, dragImageOffset, dragImageOffset);
 
-    // _dragData.offsetX/Y give the coordinates that the mouse should be
+    // The drag data's offsetX/Y give the coordinates that the mouse should be
     // positioned relative to the corner of the new window created upon
     // dragend such that the mouse appears to have the same position
     // relative to the corner of the dragged tab.
@@ -1394,7 +1436,7 @@ export class TabDragAndDrop {
     let collapseTabGroupDuringDrag =
       isMovingInTabStrip && isTabGroupLabel(tab) && !tab.group.collapsed;
 
-    tab._dragData = {
+    this.#dragData.set(tab, {
       offsetX: this._tabbrowserTabs.verticalMode
         ? event.screenX - window.screenX
         : event.screenX - window.screenX - tabOffset,
@@ -1412,11 +1454,11 @@ export class TabDragAndDrop {
       fromTabList,
       tabGroupCreationColor: gBrowser.tabGroupMenu.nextUnusedColor,
       expandGroupOnDrop: collapseTabGroupDuringDrag,
-    };
+    });
     if (this._rtlMode) {
       // Reverse order to handle positioning in `_updateTabStylesOnDrag`
       // and animation in `_animateTabMove`
-      tab._dragData.movingTabs.reverse();
+      movingTabs.reverse();
     }
 
     if (isMovingInTabStrip) {
@@ -1534,7 +1576,8 @@ export class TabDragAndDrop {
     this._tabbrowserTabs.arrowScrollbox.scrollbox.style.width =
       unpinnedRect.width + "px";
 
-    let { movingTabs, movingTabsSet, expandGroupOnDrop } = tab._dragData;
+    let { movingTabs, movingTabsSet, expandGroupOnDrop } =
+      this.#dragData.get(tab);
     /** @type {(MozTabbrowserTab|typeof MozTabbrowserTabGroup.labelElement)[]} */
     let suppressTransitionsFor = [];
     /** @type {Map<MozTabbrowserTab, DOMRect>} */
@@ -1737,22 +1780,22 @@ export class TabDragAndDrop {
     let isGrid = this._tabbrowserTabs.isContainerVerticalPinnedGrid(tab);
     let animate = !gReduceMotion;
 
-    tab._moveTogetherSelectedTabsData = {
+    this.#moveTogetherData.set(tab, {
       finished: !animate,
-    };
+    });
 
     tab.toggleAttribute("multiselected-move-together", true);
 
     let addAnimationData = movingElement => {
-      movingElement._moveTogetherSelectedTabsData = {
+      this.#moveTogetherData.set(movingElement, {
         translateX: 0,
         translateY: 0,
         animate: true,
-      };
+      });
       movingElement.toggleAttribute("multiselected-move-together", true);
 
       let postTransitionCleanup = () => {
-        movingElement._moveTogetherSelectedTabsData.animate = false;
+        this.#moveTogetherData.get(movingElement).animate = false;
       };
       if (gReduceMotion) {
         postTransitionCleanup();
@@ -1773,10 +1816,9 @@ export class TabDragAndDrop {
 
       let tabRect = selectedElement.getBoundingClientRect();
       let movingTabRect = movingElement.getBoundingClientRect();
-      movingElement._moveTogetherSelectedTabsData.translateX =
-        tabRect.x - movingTabRect.x;
-      movingElement._moveTogetherSelectedTabsData.translateY =
-        tabRect.y - movingTabRect.y;
+      let data = this.#moveTogetherData.get(movingElement);
+      data.translateX = tabRect.x - movingTabRect.x;
+      data.translateY = tabRect.y - movingTabRect.y;
     };
 
     let selectedIndices = selectedElements.map(t => t.elementIndex);
@@ -1791,7 +1833,7 @@ export class TabDragAndDrop {
     // multiple tabs.
     for (let unmovingTab of this._tabbrowserTabs.dragAndDropElements) {
       if (unmovingTab.multiselected) {
-        unmovingTab.currentIndex = selectedElement.elementIndex;
+        this.#currentIndex.set(unmovingTab, selectedElement.elementIndex);
         // Skip because this multiselected tab should
         // be shifted towards the dragged Tab.
         continue;
@@ -1825,11 +1867,9 @@ export class TabDragAndDrop {
         let newTranslateY = isAfterDraggedTab
           ? translateY
           : translateY - draggedRect.height;
-        unmovingTab.currentIndex = newIndex;
-        unmovingTab._moveTogetherSelectedTabsData = {
-          translateX: 0,
-          translateY: 0,
-        };
+        this.#currentIndex.set(unmovingTab, newIndex);
+        let data = { translateX: 0, translateY: 0 };
+        this.#moveTogetherData.set(unmovingTab, data);
         if (isGrid) {
           // For the grid, use the position of the tab with the old index to dictate the
           // translation needed for the background tab with the new index to move there.
@@ -1838,17 +1878,15 @@ export class TabDragAndDrop {
             this._tabbrowserTabs.dragAndDropElements[
               newIndex
             ].getBoundingClientRect();
-          unmovingTab._moveTogetherSelectedTabsData.translateX =
-            oldTabRect.x - unmovingTabRect.x;
-          unmovingTab._moveTogetherSelectedTabsData.translateY =
-            oldTabRect.y - unmovingTabRect.y;
+          data.translateX = oldTabRect.x - unmovingTabRect.x;
+          data.translateY = oldTabRect.y - unmovingTabRect.y;
         } else if (this._tabbrowserTabs.verticalMode) {
-          unmovingTab._moveTogetherSelectedTabsData.translateY = newTranslateY;
+          data.translateY = newTranslateY;
         } else {
-          unmovingTab._moveTogetherSelectedTabsData.translateX = newTranslateX;
+          data.translateX = newTranslateX;
         }
       } else {
-        unmovingTab.currentIndex = unmovingTab.elementIndex;
+        this.#currentIndex.set(unmovingTab, unmovingTab.elementIndex);
       }
     }
 
@@ -1866,37 +1904,40 @@ export class TabDragAndDrop {
     // Slide the relevant tabs to their new position.
     // non-moving tabs adjust for RTL
     for (let item of this._tabbrowserTabs.dragAndDropElements) {
+      let data = this.#moveTogetherData.get(item);
       if (
-        !tab._dragData.movingTabsSet.has(item) &&
-        (item._moveTogetherSelectedTabsData?.translateX ||
-          item._moveTogetherSelectedTabsData?.translateY) &&
+        !this.#dragData.get(tab).movingTabsSet.has(item) &&
+        (data?.translateX || data?.translateY) &&
         ((item.pinned && tab.pinned) || (!item.pinned && !tab.pinned))
       ) {
         let element = elementToMove(item);
         if (isGrid) {
-          element.style.transform = `translate(${(this._rtlMode ? -1 : 1) * item._moveTogetherSelectedTabsData.translateX}px, ${item._moveTogetherSelectedTabsData.translateY}px)`;
+          element.style.transform = `translate(${(this._rtlMode ? -1 : 1) * data.translateX}px, ${data.translateY}px)`;
         } else if (this._tabbrowserTabs.verticalMode) {
-          element.style.transform = `translateY(${item._moveTogetherSelectedTabsData.translateY}px)`;
+          element.style.transform = `translateY(${data.translateY}px)`;
         } else {
-          element.style.transform = `translateX(${(this._rtlMode ? -1 : 1) * item._moveTogetherSelectedTabsData.translateX}px)`;
+          element.style.transform = `translateX(${(this._rtlMode ? -1 : 1) * data.translateX}px)`;
         }
       }
     }
     // moving tabs don't adjust for RTL
     for (let item of selectedElements) {
-      if (
-        item._moveTogetherSelectedTabsData?.translateX ||
-        item._moveTogetherSelectedTabsData?.translateY
-      ) {
+      let data = this.#moveTogetherData.get(item);
+      if (data?.translateX || data?.translateY) {
         let element = elementToMove(item);
-        element.style.transform = `translate(${item._moveTogetherSelectedTabsData.translateX}px, ${item._moveTogetherSelectedTabsData.translateY}px)`;
+        element.style.transform = `translate(${data.translateX}px, ${data.translateY}px)`;
       }
     }
   }
 
-  #isAnimatingMoveTogetherSelectedTabs() {
+  /**
+   * Whether the selected tabs are still sliding towards the dragged tab.
+   *
+   * @returns {boolean}
+   */
+  isAnimatingMoveTogetherSelectedTabs() {
     for (let element of gBrowser.selectedElements) {
-      if (element._moveTogetherSelectedTabsData?.animate) {
+      if (this.#moveTogetherData.get(element)?.animate) {
         return true;
       }
     }
@@ -1904,16 +1945,12 @@ export class TabDragAndDrop {
   }
 
   finishMoveTogetherSelectedTabs(tab) {
-    if (
-      !tab._moveTogetherSelectedTabsData ||
-      (tab._moveTogetherSelectedTabsData.finished && !gReduceMotion)
-    ) {
+    let data = this.#moveTogetherData.get(tab);
+    if (!data || (data.finished && !gReduceMotion)) {
       return;
     }
 
-    if (tab._moveTogetherSelectedTabsData) {
-      tab._moveTogetherSelectedTabsData.finished = true;
-    }
+    data.finished = true;
 
     let selectedElements = gBrowser.selectedElements;
     let tabIndex = selectedElements.indexOf(tab);
@@ -1928,7 +1965,7 @@ export class TabDragAndDrop {
     }
 
     for (let item of this._tabbrowserTabs.dragAndDropElements) {
-      delete item._moveTogetherSelectedTabsData;
+      this.#moveTogetherData.delete(item);
       item = elementToMove(item);
       item.style.transform = "";
       item.removeAttribute("multiselected-move-together");
@@ -1939,7 +1976,7 @@ export class TabDragAndDrop {
 
   _animateExpandedPinnedTabMove(event) {
     let draggedTab = event.dataTransfer.mozGetDataAt(TAB_DROP_TYPE, 0);
-    let dragData = draggedTab._dragData;
+    let dragData = this.#dragData.get(draggedTab);
     let movingTabs = dragData.movingTabs;
 
     dragData.animLastScreenX ??= dragData.screenX;
@@ -2016,19 +2053,16 @@ export class TabDragAndDrop {
     let shiftNumber = this._maxTabsPerRow - 1;
 
     let getTabShift = (tab, dropIndex) => {
-      if (tab?.currentIndex == undefined) {
-        tab.currentIndex = tab.elementIndex;
+      let currentIndex = this.#currentIndex.get(tab);
+      if (currentIndex == undefined) {
+        currentIndex = tab.elementIndex;
+        this.#currentIndex.set(tab, currentIndex);
       }
-      if (
-        tab.currentIndex < draggedTab.elementIndex &&
-        tab.currentIndex >= dropIndex
-      ) {
+      if (currentIndex < draggedTab.elementIndex && currentIndex >= dropIndex) {
         // If tab is at the end of a row, shift back and down
-        let tabRow = Math.ceil((tab.currentIndex + 1) / this._maxTabsPerRow);
-        let shiftedTabRow = Math.ceil(
-          (tab.currentIndex + 2) / this._maxTabsPerRow
-        );
-        if (tab.currentIndex && tabRow != shiftedTabRow) {
+        let tabRow = Math.ceil((currentIndex + 1) / this._maxTabsPerRow);
+        let shiftedTabRow = Math.ceil((currentIndex + 2) / this._maxTabsPerRow);
+        if (currentIndex && tabRow != shiftedTabRow) {
           return [
             RTL_UI ? tabWidth * shiftNumber : -tabWidth * shiftNumber,
             shiftSizeY,
@@ -2036,16 +2070,13 @@ export class TabDragAndDrop {
         }
         return [RTL_UI ? -shiftSizeX : shiftSizeX, 0];
       }
-      if (
-        tab.currentIndex > draggedTab.elementIndex &&
-        tab.currentIndex < dropIndex
-      ) {
+      if (currentIndex > draggedTab.elementIndex && currentIndex < dropIndex) {
         // If tab is not index 0 and at the start of a row, shift across and up
-        let tabRow = Math.floor(tab.currentIndex / this._maxTabsPerRow);
+        let tabRow = Math.floor(currentIndex / this._maxTabsPerRow);
         let shiftedTabRow = Math.floor(
-          (tab.currentIndex - 1) / this._maxTabsPerRow
+          (currentIndex - 1) / this._maxTabsPerRow
         );
-        if (tab.currentIndex && tabRow != shiftedTabRow) {
+        if (currentIndex && tabRow != shiftedTabRow) {
           return [
             RTL_UI ? -tabWidth * shiftNumber : tabWidth * shiftNumber,
             -shiftSizeY,
@@ -2083,7 +2114,7 @@ export class TabDragAndDrop {
       ) {
         low = mid + 1;
       } else {
-        newIndex = tabs[mid].currentIndex;
+        newIndex = this.#currentIndex.get(tabs[mid]);
         break;
       }
     }
@@ -2118,7 +2149,7 @@ export class TabDragAndDrop {
   // eslint-disable-next-line complexity
   _animateTabMove(event) {
     let draggedTab = event.dataTransfer.mozGetDataAt(TAB_DROP_TYPE, 0);
-    let dragData = draggedTab._dragData;
+    let dragData = this.#dragData.get(draggedTab);
     let movingTabs = dragData.movingTabs;
     let movingTabsSet = dragData.movingTabsSet;
 
@@ -2245,18 +2276,20 @@ export class TabDragAndDrop {
      * @returns {number}
      */
     let getTabShift = (item, dropElementIndex) => {
-      if (item?.currentIndex == undefined) {
-        item.currentIndex = item.elementIndex;
+      let currentIndex = this.#currentIndex.get(item);
+      if (currentIndex == undefined) {
+        currentIndex = item.elementIndex;
+        this.#currentIndex.set(item, currentIndex);
       }
       if (
-        item.currentIndex < draggedTab.elementIndex &&
-        item.currentIndex >= dropElementIndex
+        currentIndex < draggedTab.elementIndex &&
+        currentIndex >= dropElementIndex
       ) {
         return this._rtlMode ? -shiftSize : shiftSize;
       }
       if (
-        item.currentIndex > draggedTab.elementIndex &&
-        item.currentIndex < dropElementIndex
+        currentIndex > draggedTab.elementIndex &&
+        currentIndex < dropElementIndex
       ) {
         return this._rtlMode ? shiftSize : -shiftSize;
       }
@@ -2375,7 +2408,7 @@ export class TabDragAndDrop {
     let newDropElementIndex;
     if (dropElement) {
       newDropElementIndex =
-        dropElement?.currentIndex ?? dropElement.elementIndex;
+        this.#currentIndex.get(dropElement) ?? dropElement.elementIndex;
     } else {
       // When the dragged element(s) moves past a tab strip item, the dragged
       // element's leading edge starts dragging over empty space, resulting in
@@ -2418,7 +2451,7 @@ export class TabDragAndDrop {
         ? tabs.find(t => t != draggedTab)
         : tabs.findLast(t => t != draggedTab);
       let maxElementIndexForDropElement =
-        lastPossibleDropElement?.currentIndex ??
+        this.#currentIndex.get(lastPossibleDropElement) ??
         lastPossibleDropElement?.elementIndex;
       if (Number.isInteger(maxElementIndexForDropElement)) {
         let index = Math.min(
@@ -2499,13 +2532,13 @@ export class TabDragAndDrop {
         if (isTabGroupLabel(dropElement)) {
           dropBefore = true;
           newDropElementIndex =
-            dropElement?.currentIndex ?? dropElement.elementIndex;
+            this.#currentIndex.get(dropElement) ?? dropElement.elementIndex;
         } else {
           dropBefore = false;
           let lastVisibleTabInGroup =
             overlappedGroup.tabsAndSplitViews.findLast(ele => ele.visible);
           newDropElementIndex =
-            (lastVisibleTabInGroup?.currentIndex ??
+            (this.#currentIndex.get(lastVisibleTabInGroup) ??
               lastVisibleTabInGroup.elementIndex) + 1;
         }
 
@@ -2878,11 +2911,7 @@ export class TabDragAndDrop {
       label.style.pointerEvents = "";
       label.removeAttribute("dragtarget");
     }
-    for (let label of draggedTabContainer.getElementsByClassName(
-      "tab-group-label"
-    )) {
-      delete label.currentIndex;
-    }
+    draggedTabContainer.tabDragAndDrop.clearGroupLabelIndices();
     let periphery = draggedTabDocument.getElementById(
       "tabbrowser-arrowscrollbox-periphery"
     );

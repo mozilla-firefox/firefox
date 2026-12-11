@@ -222,13 +222,6 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
     // The base class set these up before we had the arrowscrollbox.
     this.updateWheelListeners();
 
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "_sidebarPositionStart",
-      "sidebar.position_start",
-      true
-    );
-
     if (gMultiProcessBrowser) {
       this.tabbox.tabpanels.setAttribute("async", "true");
     }
