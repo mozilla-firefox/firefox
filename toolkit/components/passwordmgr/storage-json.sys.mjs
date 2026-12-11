@@ -214,7 +214,13 @@ export class LoginManagerStorage_json {
   }
 
   #incrementSyncCounter(login) {
-    login.syncCounter++;
+    login.syncCounter = (login.syncCounter || 0) + 1;
+  }
+
+  // Logins saved before Firefox 116 have no everSynced field. On a profile
+  // that has synced, they were uploaded along with everything else.
+  #mayBeOnServer(login) {
+    return login?.everSynced ?? Boolean(this._store.data.sync?.lastSync);
   }
 
   async resetSyncCounter(guid, value) {
@@ -381,7 +387,7 @@ export class LoginManagerStorage_json {
       if (!existingLogin.deleted) {
         if (fromSync) {
           this.#replaceLoginWithTombstone(existingLogin);
-        } else if (existingLogin.everSynced) {
+        } else if (this.#mayBeOnServer(existingLogin)) {
           // The login has been synced, so mark it as deleted.
           this.#incrementSyncCounter(existingLogin);
           this.#replaceLoginWithTombstone(existingLogin);
@@ -734,7 +740,7 @@ export class LoginManagerStorage_json {
         loginInfo.unknownFields = login.encryptedUnknownFields;
 
         removedLogins.push(loginInfo);
-        if (!fullyRemove && login?.everSynced) {
+        if (!fullyRemove && this.#mayBeOnServer(login)) {
           // The login has been synced, so mark it as deleted.
           this.#incrementSyncCounter(login);
           this.#replaceLoginWithTombstone(login);
