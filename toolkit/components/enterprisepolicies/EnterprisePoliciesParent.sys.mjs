@@ -7,6 +7,7 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   Policies: "resource:///modules/policies/Policies.sys.mjs",
   PolicyFailures: "resource://gre/modules/PoliciesHelpers.sys.mjs",
   PolicySchemaValidator:
@@ -762,11 +763,20 @@ EnterprisePoliciesManager.prototype = {
    * @param {string} addon.type
    * @param {string[]} [addon.permissions]
    *   Required permissions; omit when unavailable (treated as none).
+   * @param {number} [addon.signedState]
+   *   A system-signed add-on can only be prevented from installing by its own
+   *   per-id entry, not the "*" defaults.
    * @returns {boolean} Whether policy permits installing the add-on.
    */
-  mayInstallAddon({ id, type, permissions = [] }) {
+  mayInstallAddon({ id, type, permissions = [], signedState }) {
     // See https://dev.chromium.org/administrators/policy-list-3/extension-settings-full
     if (!ExtensionSettings) {
+      return true;
+    }
+    if (
+      signedState === lazy.AddonManager.SIGNEDSTATE_SYSTEM &&
+      !(id in ExtensionSettings)
+    ) {
       return true;
     }
     // blocked_permissions takes precedence over installation_mode; the
