@@ -2153,20 +2153,20 @@
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Nu mai afișa vreodată</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2" tools:ignore="UnusedResources">NU MAI AFIȘA NICIODATĂ</string>
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">NU MAI AFIȘA NICIODATĂ</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">TRIMITE</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">Trimite raportul de defecțiuni</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">TRIMITE RAPORT DE ÎNCHIDERE NEAȘTEPTATĂ</string>
+  <string name="unsubmitted_crash_dialog_positive_button_3">TRIMITE RAPORT DE ÎNCHIDERE NEAȘTEPTATĂ</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">Rapoartele de eroare ne ajută să diagnosticăm și să remediem problemele browserului. Rapoartele pot include date personale sau sensibile. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">Află mai multe</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">Află mai multe</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">AFLĂ MAI MULTE</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">AFLĂ MAI MULTE</string>
   <!--
     Bookmarks
 

@@ -2125,20 +2125,20 @@
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Να μην εμφανιστεί ξανά</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2" tools:ignore="UnusedResources">ΝΑ ΜΗΝ ΕΜΦΑΝΙΣΤΕΙ ΞΑΝΑ</string>
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">ΝΑ ΜΗΝ ΕΜΦΑΝΙΣΤΕΙ ΞΑΝΑ</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">ΑΠΟΣΤΟΛΗ</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">Αποστολή αναφοράς κατάρρευσης</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">ΑΠΟΣΤΟΛΗ ΑΝΑΦΟΡΑΣ ΚΑΤΑΡΡΕΥΣΗΣ</string>
+  <string name="unsubmitted_crash_dialog_positive_button_3">ΑΠΟΣΤΟΛΗ ΑΝΑΦΟΡΑΣ ΚΑΤΑΡΡΕΥΣΗΣ</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">Οι αναφορές κατάρρευσης μάς βοηθούν να διαγνώσουμε και να διορθώσουμε προβλήματα του προγράμματος περιήγησης. Οι αναφορές ενδέχεται να περιλαμβάνουν προσωπικά ή ευαίσθητα δεδομένα. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">Μάθετε περισσότερα</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">Μάθετε περισσότερα</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">ΜΑΘΕΤΕ ΠΕΡΙΣΣΟΤΕΡΑ</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">ΜΑΘΕΤΕ ΠΕΡΙΣΣΟΤΕΡΑ</string>
   <!--
     Bookmarks
 

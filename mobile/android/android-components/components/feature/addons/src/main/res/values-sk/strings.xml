@@ -35,7 +35,6 @@
     <!-- When an add-on requires access to domains, this entry is used to describe the total number of domains. Underneath it will be the list of all the domains. %1$d is the number of all the domains that will be shown to the user as required. -->
     <item quantity="one">Prístup k údajom pre webové stránky v %1$d doméne</item>
     <item quantity="few">Prístup k údajom pre webové stránky v %1$d doménach</item>
-    <item quantity="many">Prístup k údajom pre webové stránky v %1$d doménach</item>
     <item quantity="other">Prístup k údajom pre webové stránky v %1$d doménach</item>
   </plurals>
   <!-- Content description for a permission item, for an installed add-on details page. %1$s will be replaced with the permission text name, %2$d will be replaced with the permission position in the list and %3$d will be replaced with the total number of permissions in the list.Taking as an example "Read and modify privacy settings" the whole text will read Read and modify privacy settings, 2 of 6. -->

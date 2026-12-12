@@ -192,6 +192,10 @@
   <string name="mozac_feature_prompts_edit_credit_card_expiry_year">ਮਿਆਦ ਪੁੱਗਣ ਤਾਰੀਖ ਸਾਲ</string>
   <!-- Edit credit card screen - label for the credit card security code field (CVV is the common short form in English and stands for Card Verification Value) -->
   <string name="mozac_feature_prompts_edit_credit_card_security_code">CVV (ਚੋਣਵਾਂ)</string>
+  <!-- Edit credit card screen - Error message for a security code that does not meet the 3-digit length requirement. -->
+  <string name="mozac_feature_prompts_edit_credit_card_security_code_length_error">ਸੁਰੱਖਿਆ ਕੋਡ 3 ਅੰਕਾਂ ਦਾ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ</string>
+  <!-- Edit credit card screen - Error message for a security code that does not meet the 4-digit length requirement (used for American Express cards only). -->
+  <string name="mozac_feature_prompts_edit_credit_card_security_code_amex_error">American Express ਲਈ ਸੁਰੱਖਿਆ ਕੋਡ 4 ਅੰਕਾਂ ਦੇ ਹੁੰਦੇ ਹਨ</string>
   <!-- Edit credit card screen - Error message for the security code field when the entered code is too short. -->
   <string name="mozac_feature_prompts_edit_credit_card_security_code_error">3 ਜਾਂ 5 ਅੰਕ ਸੁਰੱਖਿਆ ਕੋਡ ਦਿਓ</string>
   <!-- Edit credit card screen - Accessibility description of the button that clears the security code field -->

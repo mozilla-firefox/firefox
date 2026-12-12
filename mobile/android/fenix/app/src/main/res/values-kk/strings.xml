@@ -2147,20 +2147,20 @@
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Қайта көрсетпеу</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2" tools:ignore="UnusedResources">ЕШҚАШАН КӨРСЕТПЕУ</string>
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">ЕШҚАШАН КӨРСЕТПЕУ</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">ЖІБЕРУ</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">Құлау жөнінде хабарламаны жіберу</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">ҚҰЛАУ ТУРАЛЫ ЕСЕПТІ ЖІБЕРУ</string>
+  <string name="unsubmitted_crash_dialog_positive_button_3">ҚҰЛАУ ТУРАЛЫ ЕСЕПТІ ЖІБЕРУ</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">Құлау есептемелері браузердегі ақауларды диагностикалауға және түзетуге көмектеседі. Есептемелер жеке немесе сезімтал деректерді қамтуы мүмкін. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">Көбірек білу</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">Көбірек білу</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">КӨБІРЕК БІЛУ</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">КӨБІРЕК БІЛУ</string>
   <!--
     Bookmarks
 

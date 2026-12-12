@@ -129,6 +129,11 @@
   -->
   <string name="preference_search_summary">Ange standard, autokomplettera</string>
   <!--
+    Preference summary for settings related to accessibility for web content,
+    including display font size and page zoom level.
+  -->
+  <string name="preference_accessibility_summary">Textstorlek, sidzoom</string>
+  <!--
     Preference category description for settings screen for settings related to Mozilla
 
     About the app and help are links that are inside this menu
@@ -306,6 +311,8 @@
   <string name="search_add_error_duplicate_name">En installerad sökmotor använder redan det namnet.</string>
   <string name="search_add_error_empty_search">Ange söksträng</string>
   <string name="search_add_error_format">Kontrollera att söksträngen matchar exempelformat</string>
+  <!-- Preference category for Accessibility settings -->
+  <string name="preference_category_accessibility">Tillgänglighet</string>
   <!--
     Content description (not visible, for screen readers etc.): Clicking on the website overlay
     while in typing mode will dismiss and go back to the browser. This text will be read when the
@@ -416,15 +423,6 @@
     item in the list of browsers. Clicking it will open the app store installed on the device (usually that's Google Play).
   -->
   <string name="download_firefox" tools:ignore="BrandUsage">Hämta Firefox</string>
-  <!--
-    Text shown in Security Information Popup
-
-    %1$s will be replaced with the organization for which the certificate
-    used by the site was issued. For example, the certificate in use by
-    the site https://eidas.ec.europa.eu/ was issued to "The European
-    Commission".
-  -->
-  <string name="qualified_identity">Certifikat utfärdat till %1$s</string>
   <!--
     Text shown in Security Information Popup
 

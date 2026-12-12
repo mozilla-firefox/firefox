@@ -135,6 +135,30 @@
   <string name="mozac_feature_addons_permissions_data_collection_bookmarksInfo_long_description">Nodot informāciju par grāmatzīmēm paplašinājuma izstrādātājam</string>
   <!-- Long description for the browsingActivity data collection permission -->
   <string name="mozac_feature_addons_permissions_data_collection_browsingActivity_long_description">Kopīgot pārlūkošanas darbības ar paplašinājuma izstrādātāju</string>
+  <!-- Long description for the financialAndPaymentInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_financialAndPaymentInfo_long_description">Kopīgojiet finanšu un maksājumu informāciju ar paplašinājuma izstrādātāju</string>
+  <!-- Long description for the healthInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_healthInfo_long_description">Kopīgot veselības informāciju ar paplašinājuma izstrādātāju</string>
+  <!-- Long description for the locationInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_locationInfo_long_description">Kopīgot atrašanās vietas informāciju ar paplašinājuma izstrādātāju</string>
+  <!-- Long description for the personalCommunications data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_personalCommunications_long_description">Kopīgot personisko saziņu ar paplašinājuma izstrādātāju</string>
+  <!-- Long description for the personallyIdentifyingInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_personallyIdentifyingInfo_long_description">Kopīgojiet personu identificējošu informāciju ar paplašinājuma izstrādātāju</string>
+  <!-- Long description for the searchTerms data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_searchTerms_long_description">Kopīgojiet meklēšanas terminus ar paplašinājumu izstrādātāju</string>
+  <!-- Long description for the technicalAndInteraction data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_technicalAndInteraction_long_description">Kopīgojiet tehniskos un mijiedarbības datus ar paplašinājuma izstrādātāju</string>
+  <!-- Long description for the websiteActivity data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_websiteActivity_long_description">Kopīgojiet vietnes aktivitātes ar paplašinājuma izstrādātāju</string>
+  <!-- Long description for the websiteContent data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_websiteContent_long_description">Kopīgojiet vietnes saturu ar paplašinājumu izstrādātāju</string>
+  <!-- The version on of add-on. -->
+  <string name="mozac_feature_addons_version">Versija</string>
+  <!-- The author of an add-on. -->
+  <string name="mozac_feature_addons_author">Autors</string>
+  <!-- The last date that the add-on was updated. -->
+  <string name="mozac_feature_addons_last_updated">Pēdējoreiz atjaunināts</string>
   <!-- The developer website (Homepage) of the add-on. -->
   <string name="mozac_feature_addons_home_page">Sākumlapa</string>
   <!-- A link where users can find more information about add-ons permissions. -->
@@ -161,8 +185,18 @@
   <string name="mozac_feature_addons_recommended_section">Ieteicams</string>
   <!-- This is displayed in a page where the user can see the installed and recommended(not installed yet) add-ons, this string indicates the not yet supported section. -->
   <string name="mozac_feature_addons_unsupported_section">Vēl nav atbalstīts</string>
+  <!-- This is displayed in a page where the user can see the installed and recommended(not installed yet) add-ons, this string indicates the not yet available section. -->
+  <string name="mozac_feature_addons_unavailable_section">Pagaidām nav pieejams</string>
+  <!-- This is displayed in a page where the user can see the installed and recommended(not installed yet) add-ons, this string indicates the disabled section. -->
+  <string name="mozac_feature_addons_disabled_section">Deaktivēts</string>
+  <!-- Displays a page with all the details of an add-on. -->
+  <string name="mozac_feature_addons_details">Sīkāka informācija</string>
   <!-- Displays a page with all the permissions of an add-on. -->
   <string name="mozac_feature_addons_permissions">Atļaujas</string>
+  <!-- This is a button to remove (i.e. uninstall) an add-on. -->
+  <string name="mozac_feature_addons_remove">Noņemt</string>
+  <!-- This is a button to report an add-on. -->
+  <string name="mozac_feature_addons_report">Ziņot</string>
   <!-- This is the title of a dialog that asks the users if they to install or not an add-on. %1$s is the add-on name. -->
   <string name="mozac_feature_addons_permissions_dialog_title_2">Pievienot %1$s</string>
   <!-- This is the title of a dialog that asks the users to grant optional permissions. %1$s is the add-on name. -->
@@ -253,6 +287,10 @@
   <string name="mozac_feature_addons_extension_failed_to_install">Neizdevās uzstādīt šo paplašinājumu.</string>
   <!-- Text shown when installing an add-on has failed. -->
   <string name="mozac_feature_addons_cant_install_extension">Paplašinājumu neizdevās uzstādīt</string>
+  <!-- Text shown when attempting to install an extension and a network error happened. -->
+  <string name="mozac_feature_addons_extension_failed_to_install_network_error">Šo paplašinājumu nevarēja lejupielādēt savienojuma kļūmes dēļ.</string>
+  <!-- Text shown when attempting to install an extension and the downloaded file is corrupted. -->
+  <string name="mozac_feature_addons_extension_failed_to_install_corrupt_error">Šo paplašinājumu nevarēja uzlikt, jo tas, šķiet, ir bojāts.</string>
   <!-- Text shown when attempting to install an add-on that can only be install via Enterprise Policies, which is not supported on Android.  %1$s is the add-on name. -->
   <string name="mozac_feature_addons_admin_install_only">%1$s nevarēja instalēt, jo to var instalēt tikai organizācija, kas izmanto uzņēmuma nostājas, kas šajā platformā netiek atbalstītas.</string>
   <!-- Text link to a sumo page for learning more about unsupported add-ons. -->

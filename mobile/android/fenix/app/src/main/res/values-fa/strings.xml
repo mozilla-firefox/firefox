@@ -2143,20 +2143,20 @@
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">دیگر هرگز نشان داده نشود</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2" tools:ignore="UnusedResources">دیگر نشان نده</string>
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">دیگر نشان نده</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">ارسال</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">ارسال گزارش ازکار افتادن</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">ارسال گزارش از کار افتادن</string>
+  <string name="unsubmitted_crash_dialog_positive_button_3">ارسال گزارش از کار افتادن</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">گزارش‌های ازکار افتادن به ما کمک می‌کند مشکلات مرورگر را تشخیص دهیم و برطرف کنیم. این گزارش‌ها ممکن است شامل داده‌های شخصی یا حساس باشند. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">بیشتر بدانید</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">بیشتر بدانید</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">بیشتر بدانید</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">بیشتر بدانید</string>
   <!--
     Bookmarks
 

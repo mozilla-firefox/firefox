@@ -2141,20 +2141,20 @@
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Mos e shfaq më kurrë</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2" tools:ignore="UnusedResources">MOS E SHFAQ MË KURRË</string>
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">MOS E SHFAQ MË KURRË</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">DËRGOJE</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">Dërgo njoftim vithisjeje</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">DËRGO NJOFTIM VITHISJEJE</string>
+  <string name="unsubmitted_crash_dialog_positive_button_3">DËRGO NJOFTIM VITHISJEJE</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">Raportet e vithisjeve na ndihmojnë të diagnostikojmë dhe ndreqim probleme me shfletuesin. Raportet mund të përfshijnë të dhëna personale, ose rezervat. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">Mësoni më tepër</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">Mësoni Më Tepër</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">MËSONI MË TEPËR</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">MËSONI MË TEPËR</string>
   <!--
     Bookmarks
 

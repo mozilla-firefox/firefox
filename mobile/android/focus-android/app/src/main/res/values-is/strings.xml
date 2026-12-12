@@ -419,15 +419,6 @@
   <!--
     Text shown in Security Information Popup
 
-    %1$s will be replaced with the organization for which the certificate
-    used by the site was issued. For example, the certificate in use by
-    the site https://eidas.ec.europa.eu/ was issued to "The European
-    Commission".
-  -->
-  <string name="qualified_identity">Skilríki útgefið til %1$s</string>
-  <!--
-    Text shown in Security Information Popup
-
     The European Union eIDAS Regulation specifies a type of certificate
     called a "qualified website authentication certificate" (QWAC) and
     requires that browsers identify and indicate such certificates. This

@@ -2059,7 +2059,7 @@
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">Маълумоти бештар</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">МАЪЛУМОТИ БЕШТАР</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">МАЪЛУМОТИ БЕШТАР</string>
   <!--
     Bookmarks
 

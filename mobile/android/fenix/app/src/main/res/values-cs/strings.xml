@@ -2153,20 +2153,20 @@
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Příště už nezobrazovat</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2" tools:ignore="UnusedResources">UŽ NIKDY NEZOBRAZOVAT</string>
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">UŽ NIKDY NEZOBRAZOVAT</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">ODESLAT</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">Odeslat hlášení o pádu</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">ODESLAT HLÁŠENÍ O PÁDU</string>
+  <string name="unsubmitted_crash_dialog_positive_button_3">ODESLAT HLÁŠENÍ O PÁDU</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">Hlášení o pádech nám pomáhají diagnostikovat a opravovat problémy s prohlížečem. Hlášení mohou obsahovat osobní nebo citlivé údaje. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">Zjistit více</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">Zjistit více</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">ZJISTIT VÍCE</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">ZJISTIT VÍCE</string>
   <!--
     Bookmarks
 

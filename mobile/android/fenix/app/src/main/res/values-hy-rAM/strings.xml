@@ -2147,20 +2147,20 @@
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Այլևս չցուցադրել</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2" tools:ignore="UnusedResources">Այլևս երբեք չցուցադրել</string>
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">Այլևս երբեք չցուցադրել</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">ՈՒՂԱՐԿԵԼ</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">Ուղարկել վթարի զեկույց</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">ՈՒՂԱՐԿԵԼ ՎԹԱՐԻ ԶԵԿՈՒՅՑ</string>
+  <string name="unsubmitted_crash_dialog_positive_button_3">ՈՒՂԱՐԿԵԼ ՎԹԱՐԻ ԶԵԿՈՒՅՑ</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">Խափանումների զեկույցները մեզ թույլ են տալիս ախտորոշել և շտկել դիտարկիչի հետ կապված խնդիրները: Զեկույցները կարող են ներառել անձնական կամ զգայուն տվյալներ: %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">Իմանալ ավելին</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">Իմանալ ավելին</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">ԻՄԱՆԱԼ ԱՎԵԼԻՆ</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">ԻՄԱՆԱԼ ԱՎԵԼԻՆ</string>
   <!--
     Bookmarks
 

@@ -2147,20 +2147,20 @@
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">No tornis a mostrar-ho</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2" tools:ignore="UnusedResources">NO TORNIS A MOSTRAR-HO</string>
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">NO TORNIS A MOSTRAR-HO</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">ENVIA</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">Envia un informe de fallada</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">ENVIA L’INFORME DE FALLADA</string>
+  <string name="unsubmitted_crash_dialog_positive_button_3">ENVIA L’INFORME DE FALLADA</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">Els informes de fallada ajuden a diagnosticar i solucionar problemes del navegador. Els informes poden incloure dades personals o confidencials. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">Més informació</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">Més informació</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">MÉS INFORMACIÓ</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">MÉS INFORMACIÓ</string>
   <!--
     Bookmarks
 
