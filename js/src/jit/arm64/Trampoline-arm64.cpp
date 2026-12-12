@@ -297,9 +297,17 @@ void JitRuntime::generateEnterJIT(JSContext* cx, MacroAssembler& masm,
 
     Register scratch = regs.takeAny();
 
+    // Call into the OSR entry frame prologue, so that the Baseline frame's
+    // return address comes from a real call. It returns to a jump to the OSR
+    // cleanup code.
+    Label osrEntry;
+    masm.call(&osrEntry);
+    masm.jump(&osrReturnPoint);
+
+    masm.bind(&osrEntry);
+
     // Frame prologue.
-    masm.Adr(ARMRegister(scratch, 64), &osrReturnPoint);
-    masm.push(scratch, FramePointer);
+    masm.push(lr, FramePointer);
     masm.moveStackPtrTo(FramePointer);
 
     // Reserve frame.
