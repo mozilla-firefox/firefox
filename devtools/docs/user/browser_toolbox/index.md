@@ -8,7 +8,7 @@ myst:
 
 # Browser Toolbox
 
-The Browser Toolbox enables you to debug add-ons and the browser's own JavaScript code rather than just web pages like the normal {doc}`Toolbox <../tools_toolbox/index>`. The Browser Toolbox's context is the whole browser rather than justsingle page on a single tab.
+The Browser Toolbox enables you to debug add-ons and the browser's own JavaScript code rather than just web pages like the normal {doc}`Toolbox <../tools_toolbox/index>`. The Browser Toolbox's context is the whole browser rather than just a single page on a single tab.
 
 ## Enabling the Browser Toolbox
 
