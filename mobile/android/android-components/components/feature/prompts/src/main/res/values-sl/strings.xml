@@ -160,6 +160,28 @@
   <string name="mozac_feature_prompts_update_credit_card_prompt_title">Posodobim datum poteka veljavnosti kartice?</string>
   <!-- Subtitle text displayed under the title of the saved card dialog. %s is the name of the app (for example "Firefox"). -->
   <string name="mozac_feature_prompts_save_credit_card_prompt_body_2">%s šifrira številko vaše kartice. Varnostna koda se ne bo shranila.</string>
+  <!-- Title of the edit credit card screen (also used as the accessibility description for the button that opens this screen). -->
+  <string name="mozac_feature_prompts_edit_credit_card_title">Uredi kartico</string>
+  <!-- Edit credit card screen - label of the credit card number field -->
+  <string name="mozac_feature_prompts_edit_credit_card_number">Številka kartice</string>
+  <!-- Edit credit card screen - Error message displayed for the credit card number field -->
+  <string name="mozac_feature_prompts_edit_credit_card_number_error">Vnesite veljavno številko kartice</string>
+  <!-- Edit credit card screen - label of the cardholder name field -->
+  <string name="mozac_feature_prompts_edit_credit_card_name">Ime na kartici</string>
+  <!-- Edit credit card screen - label for the credit card expiration date field (month only) -->
+  <string name="mozac_feature_prompts_edit_credit_card_expiry_month">Mesec izteka veljavnosti</string>
+  <!-- Edit credit card screen - format for options in the month dropdown: %1$s is the name of the month (for example "January"), and %2$s is the month number with two digits (for example "01"). The result would be "January (01)". -->
+  <string name="mozac_feature_prompts_edit_credit_card_expiry_month_option">%1$s (%2$s)</string>
+  <!-- Edit credit card screen - label for the credit card expiration date field (year only) -->
+  <string name="mozac_feature_prompts_edit_credit_card_expiry_year">Leto izteka veljavnosti</string>
+  <!-- Edit credit card screen - label for the credit card security code field (CVV is the common short form in English and stands for Card Verification Value) -->
+  <string name="mozac_feature_prompts_edit_credit_card_security_code">CVV (neobvezno)</string>
+  <!-- Edit credit card screen - Error message for a security code that does not meet the 3-digit length requirement. -->
+  <string name="mozac_feature_prompts_edit_credit_card_security_code_length_error">Varnostna koda mora biti 3-mestna</string>
+  <!-- Edit credit card screen - Error message for a security code that does not meet the 4-digit length requirement (used for American Express cards only). -->
+  <string name="mozac_feature_prompts_edit_credit_card_security_code_amex_error">Varnostne kode kartic American Express so 4-mestne</string>
+  <!-- Edit credit card screen - Error message for the security code field when the entered code is too short. -->
+  <string name="mozac_feature_prompts_edit_credit_card_security_code_error">Vnesite 3- ali 4-mestno varnostno kodo</string>
   <!--
     Address Autofill
 

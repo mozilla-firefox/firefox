@@ -178,6 +178,12 @@
   <string name="recently_visited_menu_item_remove">Тоза кардан</string>
   <!-- Content description for the button which navigates the user to show all of their history. -->
   <string name="past_explorations_show_all_content_description_2">Нишон додани ҳамаи тадқиқотҳои охирин</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
+  <string name="browser_menu_section_tools">Абзорҳо</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the History, Bookmarks, Downloads and Passwords items. Read aloud after "Section", followed by the item names ("Section “Library”: History, Bookmarks, Downloads, Passwords"). -->
+  <string name="browser_menu_section_library">Китобхона</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Sign in and Settings items. Read aloud after "Section", followed by the item names ("Section “Accounts and settings”: Sign in, Settings"). -->
+  <string name="browser_menu_section_accounts_and_settings">Ҳисобҳо ва танзимот</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the New tab and New private tab actions. Read aloud after "Section", followed by the action names ("Section “New tab”: New tab, New private tab"). -->
   <string name="browser_menu_section_new_tab">Варақаи нав</string>
   <!-- Title of the dialog shown when resetting the menu to its default layout (removing all user customizations) -->
@@ -1119,6 +1125,10 @@
   <string name="preferences_manage_account_summary">Ниҳонвожаи худро иваз кунед, ҷамъоварии маълумотро идора намоед ё ҳисоби худро нест кунед</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Ҳозир ҳамоҳанг кунед</string>
+  <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
+  <string name="account_error_last_sync">Ҳамоҳангсозии охирин: %1$s</string>
+  <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
+  <string name="account_sync_error_retry">Аз нав кӯшиш кардан</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">Интихоб кунед, ки чӣ ҳамоҳанг карда мешавад</string>
   <!-- Preference category for sync controls -->
@@ -1672,6 +1682,8 @@
   <string name="close_tab_and_delete_group_confirmation_dialog_confirm">Нест кардани гурӯҳ</string>
   <!-- Text shown on the cancel button in the Close last tab and delete tab group confirmation dialog. -->
   <string name="close_tab_and_delete_group_confirmation_dialog_cancel">Бекор кардан</string>
+  <!-- Text shown on the cancel button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_cancel">Бекор кардан</string>
   <!-- Content description for the three dot button next to a tab group" -->
   <string name="tab_group_three_dot_button_content_description">Имконоти бештар</string>
   <!-- Text shown on the edit button for a tab group on the three dot menu -->

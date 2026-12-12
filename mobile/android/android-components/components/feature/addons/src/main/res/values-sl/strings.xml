@@ -230,6 +230,10 @@
   <string name="mozac_feature_addons_install_addon_content_description_2">Namesti %1$s</string>
   <!-- This is the label of a button to cancel an ongoing add-on installation. -->
   <string name="mozac_feature_addons_install_addon_dialog_cancel">Prekliči</string>
+  <!-- In list of installed extensions and extension details screens: Banner button displayed when the update for the extension requires changes to its permission settings. Clicking it opens an update confirmation dialog listing the required changes. -->
+  <string name="mozac_feature_addons_update_review_changes_button">Preglej spremembe</string>
+  <!-- Message below the title of the confirmation dialog for updating an extension that needs new permissions. The words "Cancel" and "update" should match the translations used in mozac_feature_addons_updater_permissions_dialog_cancel_button and mozac_feature_addons_updater_permissions_dialog_update_button. -->
+  <string name="mozac_feature_addons_updater_permissions_dialog_description">Lahko prekličete posodobitev in obdržite trenutne nastavitve, lahko pa posodobite na novo različico in odobrite spremembe.</string>
   <!-- Button in confirmation dialog for updating an extension that needs new permissions. Clicking it installs the update. -->
   <string name="mozac_feature_addons_updater_permissions_dialog_update_button">Posodobi</string>
   <!-- Button in confirmation dialog for updating an extension that needs new permissions. Clicking it closes the dialog without updating (the update can still be performed later). -->

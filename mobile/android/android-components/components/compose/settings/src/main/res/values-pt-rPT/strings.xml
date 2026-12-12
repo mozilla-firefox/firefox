@@ -14,11 +14,11 @@
   <!-- Title for Accessibility Text Size Scaling Preference -->
   <string name="preference_accessibility_font_size_title">Tamanho do tipo de letra</string>
   <!-- Title for the preference that makes the font size of websites follow the Android settings. -->
-  <string name="preference_accessibility_auto_size">Dimensionamento automático do tipo de letra</string>
+  <string name="preference_accessibility_auto_size">Tamanho automático de tipo de letra</string>
   <!-- Summary for the preference that makes the font size of websites follow the Android settings. -->
   <string name="preference_accessibility_auto_size_summary">O tamanho do tipo de letra irá corresponder às suas configurações do Android. Desative para gerir o tamanho do tipo de letra aqui.</string>
   <!-- Title for Accessibility Force Enable Zoom Preference -->
   <string name="preference_accessibility_force_enable_zoom">Zoom em todos os sites</string>
   <!-- Summary for Accessibility Force Enable Zoom Preference -->
-  <string name="preference_accessibility_force_enable_zoom_summary">Ative para permitir o beliscar e o zoom, mesmo em sites que impeçam este gesto.</string>
+  <string name="preference_accessibility_force_enable_zoom_summary">Ative para permitir ampliar e reduzir com dois dedos, mesmo em sites que bloqueiem este gesto.</string>
 </resources>

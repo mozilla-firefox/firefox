@@ -14,9 +14,9 @@
   <!-- Title for Accessibility Text Size Scaling Preference -->
   <string name="preference_accessibility_font_size_title">Maint Ffont</string>
   <!-- Title for the preference that makes the font size of websites follow the Android settings. -->
-  <string name="preference_accessibility_auto_size">Newid maint ffont awtomatig</string>
+  <string name="preference_accessibility_auto_size">Newid maint ffont yn awtomatig</string>
   <!-- Summary for the preference that makes the font size of websites follow the Android settings. -->
-  <string name="preference_accessibility_auto_size_summary">Bydd maint y ffont yn cyd-fynd â’ch gosodiadau Android. Analluogwch nhw i reoli maint y ffont yma.</string>
+  <string name="preference_accessibility_auto_size_summary">Bydd maint y ffont yn cyd-fynd â’ch gosodiadau Android. Analluogwch nhw yma i reoli maint y ffont.</string>
   <!-- Title for Accessibility Force Enable Zoom Preference -->
   <string name="preference_accessibility_force_enable_zoom">Chwyddo ar bob gwefan</string>
   <!-- Summary for Accessibility Force Enable Zoom Preference -->

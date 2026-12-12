@@ -2614,13 +2614,13 @@
   <!-- Sample text for accessibility font size -->
   <string name="accessibility_text_size_sample_text_1">ეს ტექსტი ნიმუშია. იგი აჩვენებს, თუ როგორ გამოჩნდება ნაწერი ამ პარამეტრით ზომის გაზრდისას ან შემცირებისას.</string>
   <!-- Summary for Accessibility Text Size Scaling Preference -->
-  <string name="preference_accessibility_text_size_summary">გაზარდეთ ან შეამცირეთ ნაწერის ზომა საიტებზე</string>
+  <string name="preference_accessibility_text_size_summary">გაადიდეთ ან შეამცირეთ ნაწერის ზომა საიტებზე</string>
   <!-- Title for Accessibility Text Size Scaling Preference -->
   <string name="preference_accessibility_font_size_title">შრიფტის ზომა</string>
   <!-- Title for Accessibility Text Automatic Size Scaling Preference -->
   <string name="preference_accessibility_auto_size_2">შრიფტის ავტომატური ზომა</string>
   <!-- Summary for Accessibility Text Automatic Size Scaling Preference -->
-  <string name="preference_accessibility_auto_size_summary">შრიფტის ზომას განსაზღვრავს Android პარამეტრებიდან. გათიშეთ ზომის შესაცვლელად.</string>
+  <string name="preference_accessibility_auto_size_summary">შრიფტის ზომას თავად Android განსაზღვრავს პარამეტრებიდან. გათიშეთ ზომის აქედან შესაცვლელად.</string>
   <!-- Title for the Delete browsing data preference -->
   <string name="preferences_delete_browsing_data">დათვალიერების მონაცემების წაშლა</string>
   <!-- Title for the tabs item in Delete browsing data -->
@@ -3088,6 +3088,8 @@
   <string name="saved_login_hide_password">პაროლის დამალვა</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their passwords -->
   <string name="logins_biometric_prompt_message_2">გახსენით შენახული ბარათების სანახავად</string>
+  <!-- Message displayed in the authentication prompt shown, asking the user to unlock the device in order to use autofill with saved passwords. -->
+  <string name="logins_biometric_prompt_autofill_message">გახსენით შენახული ბარათების სანახავად</string>
   <!-- Button for unlocking logins on the biometric lock screen -->
   <string name="logins_biometric_unlock_button">გახსნა</string>
   <!-- Button for leaving logins on the biometric lock screen -->
@@ -3105,7 +3107,7 @@
   <!-- Title for Accessibility Force Enable Zoom Preference -->
   <string name="preference_accessibility_force_enable_zoom">ზომის ცვლა ყველა საიტზე</string>
   <!-- Summary for Accessibility Force Enable Zoom Preference -->
-  <string name="preference_accessibility_force_enable_zoom_summary">მოახლოებისა და დაშორების ჩართვა იმ საიტებზეც კი, რომლებზეც აკრძალულია.</string>
+  <string name="preference_accessibility_force_enable_zoom_summary">ორი თითით მოახლოება და დაშორება იმ საიტებზეც კი, რომლებზეც აღკვეთილია ამ ჟესტის გამოყენება.</string>
   <!-- Saved logins sorting strategy menu item -by name- (if selected, it will sort saved logins alphabetically) -->
   <string name="saved_logins_sort_strategy_alphabetically">ანბანურად</string>
   <!-- Saved logins sorting strategy menu item -by last used- (if selected, it will sort saved logins by last used) -->
@@ -4639,6 +4641,8 @@
   <string name="wrex_widget_wallpapers">ფონები</string>
   <!-- Sports widget menu item to remove the widget from the homepage. -->
   <string name="wrex_widget_remove_widget">ჩანამატის მოცილება</string>
+  <!-- Label shown on sports widget button to open the full calendar on the league webpage. -->
+  <string name="wrex_widget_full_calendar">სრული კალენდარი</string>
   <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
   <string name="wrex_widget_share_title">%1$s – %2$s</string>
   <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->

@@ -8,7 +8,7 @@
 
 <resources>
   <!-- Sample text for accessibility font size -->
-  <string name="accessibility_text_size_sample_text_1">Isto es texto exemplo. Illo es hic pro monstrar como le texto apparera quando tu augmentara o diminuera le dimension con iste configuration.</string>
+  <string name="accessibility_text_size_sample_text_1">Isto es texto exemplo. Illo es ci pro monstrar como le texto apparera quando tu augmentara o diminuera le dimension con iste configuration.</string>
   <!-- Summary for Accessibility Text Size Scaling Preference -->
   <string name="preference_accessibility_text_size_summary">Rende le texto sur sitos web plus o minus grande</string>
   <!-- Title for Accessibility Text Size Scaling Preference -->

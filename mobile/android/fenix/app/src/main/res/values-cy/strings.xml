@@ -3117,7 +3117,7 @@
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their passwords -->
   <string name="logins_biometric_prompt_message_2">Datgloi i weld eich cyfrineiriau wedi\'u cadw</string>
   <!-- Message displayed in the authentication prompt shown, asking the user to unlock the device in order to use autofill with saved passwords. -->
-  <string name="logins_biometric_prompt_autofill_message">Datgloi i ddefnyddio cyfrineiriau sydd wedi\'u cadw</string>
+  <string name="logins_biometric_prompt_autofill_message">Datglowch i ddefnyddio cyfrineiriau sydd wedi\'u cadw</string>
   <!-- Button for unlocking logins on the biometric lock screen -->
   <string name="logins_biometric_unlock_button">Datgloi</string>
   <!-- Button for leaving logins on the biometric lock screen -->
