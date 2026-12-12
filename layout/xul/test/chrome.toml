@@ -46,6 +46,8 @@ support-files = [
 
 ["test_toolbarbutton_ctrl_click.xhtml"]
 
+["test_tooltip_detached_target.xhtml"]
+
 ["test_windowminmaxsize.xhtml"]
 skip-if = [
   "os == 'linux' && display == 'x11' && opt && standalone", # Bug 2026600

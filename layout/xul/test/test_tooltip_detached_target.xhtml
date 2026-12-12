@@ -1,0 +1,78 @@
+<?xml version="1.0"?>
+<!-- Any copyright is dedicated to the Public Domain.
+     https://creativecommons.org/publicdomain/zero/1.0/ -->
+<?xml-stylesheet type="text/css" href="chrome://global/skin"?>
+<?xml-stylesheet type="text/css" href="chrome://mochikit/content/tests/SimpleTest/test.css"?>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:xul="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul">
+<head>
+  <meta charset="utf-8" />
+  <title>Mozilla Bug 2101943</title>
+  <script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"></script>
+  <script src="chrome://mochikit/content/tests/SimpleTest/EventUtils.js"></script>
+</head>
+<body>
+  <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2101943"
+     target="_blank">Mozilla Bug 2101943</a>
+  <p id="display"></p>
+  <pre id="test"></pre>
+
+  <xul:tooltip id="thetooltip" label="Container tooltip" />
+
+  <!-- tooltip="<id>" is only wired up on XUL elements (NeedTooltipSupport / FindTooltip). -->
+  <xul:box id="container" tooltip="thetooltip" style="margin: 10px;">
+    <input id="detached-input" value="Rename" />
+    <button id="connected-button" type="button">Keep</button>
+  </xul:box>
+
+  <script>
+  <![CDATA[
+  SimpleTest.waitForExplicitFinish();
+
+  async function runTest() {
+    await SpecialPowers.pushPrefEnv({ set: [["ui.tooltip.delay_ms", 50]] });
+
+    const tooltip = document.getElementById("thetooltip");
+    const input = document.getElementById("detached-input");
+    const button = document.getElementById("connected-button");
+    let showingCount = 0;
+
+    tooltip.addEventListener("popupshowing", () => {
+      showingCount++;
+    });
+
+    disableNonTestMouseEvents(true);
+    try {
+      synthesizeMouse(input, 2, 2, { type: "mouseover" });
+      synthesizeMouse(input, 6, 4, { type: "mousemove" });
+      synthesizeMouse(input, 12, 6, { type: "mousemove" });
+      input.remove();
+
+      // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
+      await new Promise(resolve => setTimeout(resolve, 150));
+      is(showingCount, 0, "Tooltip should not open for a detached target node");
+      is(tooltip.state, "closed", "Tooltip should stay closed");
+
+      const shown = new Promise(resolve => {
+        tooltip.addEventListener("popupshown", resolve, { once: true });
+      });
+      synthesizeMouse(button, 2, 2, { type: "mouseover" });
+      synthesizeMouse(button, 6, 4, { type: "mousemove" });
+      synthesizeMouse(button, 12, 6, { type: "mousemove" });
+      await shown;
+
+      is(showingCount, 1, "Tooltip still opens for a connected target afterward");
+      is(tooltip.triggerNode, button, "Connected button is the triggerNode");
+      tooltip.hidePopup();
+    } finally {
+      disableNonTestMouseEvents(false);
+    }
+
+    SimpleTest.finish();
+  }
+
+  SimpleTest.waitForFocus(runTest, window);
+  ]]>
+  </script>
+</body>
+</html>

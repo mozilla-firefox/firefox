@@ -375,6 +375,13 @@ void nsXULTooltipListener::CheckTreeBodyMove(MouseEvent* aMouseEvent) {
 }
 
 nsresult nsXULTooltipListener::ShowTooltip() {
+  // This is only triggered by sTooltipCallback, so the timer exists and has
+  // already fired; clean it and mSourceNode up on all exit paths.
+  auto cleanup = MakeScopeExit([&] {
+    KillTooltipTimer();
+    mSourceNode = nullptr;
+  });
+
   nsCOMPtr<nsIContent> sourceNode = do_QueryReferent(mSourceNode);
 
   // get the tooltip content designated for the target node
@@ -392,9 +399,11 @@ nsresult nsXULTooltipListener::ShowTooltip() {
     return NS_OK;
   }
 
-  // Make sure the target node is still attached to some document.
-  // It might have been deleted.
-  if (!sourceNode->IsInComposedDoc()) {
+  // Make sure the source and target nodes are still attached to some document.
+  // Either might have been deleted.
+  nsCOMPtr<nsIContent> targetNode = do_QueryReferent(mTargetNode);
+  if (!sourceNode->IsInComposedDoc() || !targetNode ||
+      !nsContentUtils::ContentIsCrossDocDescendantOf(targetNode, sourceNode)) {
     return NS_OK;
   }
 
@@ -405,7 +414,6 @@ nsresult nsXULTooltipListener::ShowTooltip() {
 
   mCurrentTooltip = do_GetWeakReference(tooltipNode);
   LaunchTooltip();
-  mTargetNode = nullptr;
 
   nsCOMPtr<nsIContent> currentTooltip = do_QueryReferent(mCurrentTooltip);
   if (!currentTooltip) {
@@ -427,7 +435,6 @@ nsresult nsXULTooltipListener::ShowTooltip() {
     doc->AddSystemEventListener(u"mouseup"_ns, this, true);
     doc->AddSystemEventListener(u"keydown"_ns, this, true);
   }
-  mSourceNode = nullptr;
 
   if (Document* sourceDoc = sourceNode->GetComposedDoc()) {
     mTooltipSourceDoc = do_GetWeakReference(sourceDoc);
