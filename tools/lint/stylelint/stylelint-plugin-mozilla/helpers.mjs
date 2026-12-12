@@ -4,6 +4,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+/** @import { PropertyConfig, PropertyTypeConfig } from "./config.mjs" */
+
 import valueParser from "postcss-value-parser";
 
 import { tokensTable } from "../../../../toolkit/themes/shared/design-system/dist/semantic-categories.mjs";
@@ -314,3 +316,50 @@ export const parseColorTokenName = tokenName => {
     ? { family: match.groups.family, variant: match.groups.variant }
     : null;
 };
+
+/**
+ * Returns a copy of a customFixes map without entries whose raw value has
+ * the provided unit.
+ *
+ * @param {Record<string, string>} customFixes Raw values mapped to token replacements
+ * @param {string} unit Unit of customFixes to remove, such as "px" or "em"
+ * @returns {Record<string, string>}
+ */
+const removeFixesByUnit = (customFixes, unit) =>
+  Object.fromEntries(
+    Object.entries(customFixes).filter(
+      ([rawValue]) => valueParser.unit(rawValue)?.unit !== unit
+    )
+  );
+
+/**
+ * Returns a copy of a property's config with an optional added validType,
+ * and removing customFixes for values with the given unit from its
+ * existing fixes.
+ *
+ * This removal stops the autofix from rewriting values the added type allows.
+ *
+ * @param {PropertyConfig} config
+ * @param {object} [options]
+ * @param {PropertyTypeConfig} [options.propertyType] Type to append to config.validTypes
+ * @param {string} [options.excludedFixUnit] Unit of customFixes to remove, such as "px".
+ *   Fixes are unchanged if omitted.
+ * @returns {PropertyConfig}
+ */
+export const extendPropertyConfig = (
+  config,
+  { propertyType, excludedFixUnit } = {}
+) => ({
+  ...config,
+  validTypes: [
+    ...config.validTypes.map(type =>
+      type.customFixes && excludedFixUnit
+        ? {
+            ...type,
+            customFixes: removeFixesByUnit(type.customFixes, excludedFixUnit),
+          }
+        : type
+    ),
+    ...(propertyType ? [propertyType] : []),
+  ],
+});

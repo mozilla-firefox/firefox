@@ -13,6 +13,20 @@ which disables it:
 "stylelint-plugin-mozilla/use-design-tokens": true
 ```
 
+It also supports an options object as a secondary option:
+
+```javascript
+"stylelint-plugin-mozilla/use-design-tokens": [
+  true,
+  { allowPixelSpacing: true },
+]
+```
+
+- `allowPixelSpacing`: This option allows px values on properties that accept
+  space tokens. It also stops the linting autofix from replacing px values
+  with tokens. The option is meant to be used in chrome stylesheets, where
+  `rem`-based design tokens may be inappropriate.
+
 ## Token categories
 
 Each property maps to one or more property types in the plugin's

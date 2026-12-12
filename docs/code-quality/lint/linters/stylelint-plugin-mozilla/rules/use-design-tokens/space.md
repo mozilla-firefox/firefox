@@ -28,6 +28,11 @@ system font, such as a geometric bleed, an overlay inset or an icon box, use a f
 token instead: `--size-item-*`, `--icon-size-*`, `--size-image-*` and `--size-layout-*`
 are all literal px.
 
+Stylesheets listed in the `chrome-pixel-spacing` override in `.stylelintrc.js` run this
+rule with `allowPixelSpacing` to allow px values to pass the linter. Additionally, fixes
+to remove px values are not applied with `--fix`. In other files, px values still cause
+linting errors.
+
 ## Examples of incorrect code for this rule
 
 ```css

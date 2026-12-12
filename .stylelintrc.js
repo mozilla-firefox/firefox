@@ -400,6 +400,21 @@ module.exports = {
       },
     },
     {
+      // Bug 2088614 - The space design tokens use rem-based values, which can
+      // cause undesired spacing in the chrome, where OS-level font sizes may
+      // differ.
+      name: "chrome-pixel-spacing",
+      files: [
+        // Files to be added
+      ],
+      rules: {
+        "stylelint-plugin-mozilla/use-design-tokens": [
+          true,
+          { allowPixelSpacing: true },
+        ],
+      },
+    },
+    {
       name: "design-token-rules-off",
       files: [
         // CSS files under browser/branding do not use design tokens

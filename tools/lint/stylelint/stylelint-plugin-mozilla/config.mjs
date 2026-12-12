@@ -4,7 +4,11 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { SYSTEM_COLORS, createRawValuesObject } from "./helpers.mjs";
+import {
+  SYSTEM_COLORS,
+  createRawValuesObject,
+  extendPropertyConfig,
+} from "./helpers.mjs";
 
 /**
  * @typedef {object} PropertyTypeConfig
@@ -398,6 +402,12 @@ const Space = {
     "24px": "var(--space-xlarge)",
     "32px": "var(--space-xxlarge)",
   },
+};
+
+/** @type {PropertyTypeConfig} */
+const PixelSpace = {
+  allowUnits: true,
+  allowedUnits: ["px"],
 };
 
 /** @type {PropertyTypeConfig} */
@@ -961,3 +971,44 @@ export const propertyConfig = {
     validTypes: [Opacity],
   },
 };
+
+/**
+ * Adjustments to each property's config for use-design-tokens' secondary
+ * options, with option name as the key.
+ *
+ * @type {Record<string, (config: PropertyConfig) => PropertyConfig>}
+ */
+const optionAdjustments = {
+  // Allow px values on properties that accept Space tokens, and remove px
+  // customFixes for all of their types, Size included, so autofix does not
+  // overwrite px values.
+  allowPixelSpacing: config =>
+    config.validTypes.includes(Space)
+      ? extendPropertyConfig(config, {
+          propertyType: PixelSpace,
+          excludedFixUnit: "px",
+        })
+      : config,
+};
+
+/**
+ * Builds a copy of propertyConfig adjusted by any secondary options provided
+ * for use-design-tokens. A copy is used for each file linted, so the validators
+ * the rule caches on its entries are not shared between files.
+ *
+ * @param {Record<string, boolean>} [options]
+ * @returns {Record<string, PropertyConfig>}
+ */
+export const customPropertyConfig = (options = {}) =>
+  Object.fromEntries(
+    Object.entries(propertyConfig).map(([property, config]) => [
+      property,
+      // Apply each enabled option's adjustment in order, starting with a
+      // property's default config.
+      Object.entries(optionAdjustments).reduce(
+        (adjustedConfig, [option, adjust]) =>
+          options[option] ? adjust(adjustedConfig) : adjustedConfig,
+        { ...config }
+      ),
+    ])
+  );
