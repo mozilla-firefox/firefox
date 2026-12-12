@@ -11,17 +11,11 @@ export PATH="$MOZ_FETCHES_DIR/binutils/bin:$MOZ_FETCHES_DIR/clang/bin:$PATH"
 
 # Call.S, included from CallCPP.S contains directives that clang's integrated
 # assembler doesn't understand.
-# bzip2/compress.c is ultimately linked with -nostdlib, and while the
-# surrounding code provides its own memcpy and memset, it doesn't have a
-# memmove, which clang 24 starts producing from copy loops. -ffreestanding
-# avoids producing those.
+cat <<'EOF' >$MOZ_FETCHES_DIR/clang/bin/i686-w64-mingw32-gcc
 #!/bin/sh
 case "$@" in
 */CallCPP.S)
   $(dirname $0)/i686-w64-mingw32-clang -fno-integrated-as "$@"
-  ;;
-*/bzip2/decompress.c)
-  $(dirname $0)/i686-w64-mingw32-clang -ffreestanding "$@"
   ;;
 *)
   $(dirname $0)/i686-w64-mingw32-clang "$@"
