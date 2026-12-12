@@ -103,9 +103,9 @@ add_task(async function test_selection_callout_points_at_first_action() {
   for (const { name, prefs, targetId } of [
     { name: "Search", prefs: [], targetId: "search-action-button" },
     {
-      name: "AI without Search",
+      name: "Copy without Search",
       prefs: [["browser.highlightToSearch.search.enabled", false]],
-      targetId: "ai-action-button",
+      targetId: "copy-action-button",
     },
     {
       name: "Search in an RTL locale",

@@ -257,16 +257,16 @@
          nonnative=""
          type="arrow">
     <hbox class="panel-subview-body">
-      <html:moz-button id="ai-action-button"/>
+      <html:moz-button id="copy-action-button"
+                       hidden="true"
+                       type="icon ghost"
+                       data-l10n-id="genai-shortcut-copy-button"/>
       <!-- The search label needs the engine and the selection, so it is set
            from GenAI.initializeSelectionShortcutPanel rather than here. -->
       <html:moz-button id="search-action-button"
                        hidden="true"
                        type="icon ghost"/>
-      <html:moz-button id="copy-action-button"
-                       hidden="true"
-                       type="icon ghost"
-                       data-l10n-id="genai-shortcut-copy-button"/>
+      <html:moz-button id="ai-action-button"/>
       <html:span id="more-actions-separator"
                  class="more-actions-separator"
                  hidden="true"

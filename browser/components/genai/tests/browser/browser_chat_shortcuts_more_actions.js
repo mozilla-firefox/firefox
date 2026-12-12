@@ -624,8 +624,7 @@ add_task(async function test_more_actions_menu_layout() {
       "A thin rule separates the actions from the three-dot button"
     );
     Assert.lessOrEqual(
-      document.getElementById("copy-action-button").getBoundingClientRect()
-        .right,
+      document.getElementById("ai-action-button").getBoundingClientRect().right,
       separatorRect.left,
       "The rule comes after the last action"
     );
