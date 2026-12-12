@@ -57,10 +57,10 @@ void JitRuntime::generateEnterJIT(JSContext* cx, MacroAssembler& masm,
   masm.moveStackPtrTo(r29);
 
   // Save callee-save integer registers.
-  // Also save x7 (reg_vp) and x30 (lr), for use later.
+  // Also save x7 (reg_vp), for use later, and x8 for alignment.
   masm.push(r19, r20, r21, r22);
   masm.push(r23, r24, r25, r26);
-  masm.push(r27, r28, r7, r30);
+  masm.push(r27, r28, r7, r8);
 
   // Save callee-save floating-point registers.
   // AArch64 ABI specifies that only the lower 64 bits must be saved.
@@ -404,8 +404,8 @@ void JitRuntime::generateEnterJIT(JSContext* cx, MacroAssembler& masm,
   masm.pop(d11, d10, d9, d8);
 
   // Restore callee-save integer registers.
-  // Also restore x7 (reg_vp) and x30 (lr).
-  masm.pop(r30, r7, r28, r27);
+  // Also restore x7 (reg_vp).
+  masm.pop(r8, r7, r28, r27);
   masm.pop(r26, r25, r24, r23);
   masm.pop(r22, r21, r20, r19);
 

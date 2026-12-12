@@ -7,6 +7,7 @@
 
 #include "mozilla/MathAlgorithms.h"
 
+#include <initializer_list>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -192,26 +193,55 @@ class MacroAssemblerCompat : public vixl::MacroAssembler {
     vixl::MacroAssembler::Push(scratch64);
   }
 
+ private:
+  void signReturnAddressIfLinkRegister(std::initializer_list<Register> regs) {
+    for (Register reg : regs) {
+      if (reg == lr) {
+        MOZ_ASSERT(*regs.begin() == lr, "lr must be pushed first");
+        signReturnAddress();
+        return;
+      }
+    }
+  }
+  void authenticateReturnAddressIfLinkRegister(
+      std::initializer_list<Register> regs) {
+    for (Register reg : regs) {
+      if (reg == lr) {
+        MOZ_ASSERT(*(regs.end() - 1) == lr, "lr must be popped last");
+        authenticateReturnAddress();
+        return;
+      }
+    }
+  }
+
+ public:
   // Push registers.
-  void push(Register reg) { vixl::MacroAssembler::Push(ARMRegister(reg, 64)); }
+  void push(Register reg) {
+    signReturnAddressIfLinkRegister({reg});
+    vixl::MacroAssembler::Push(ARMRegister(reg, 64));
+  }
   void push(RegisterOrSP reg) {
-    if (IsHiddenSP(reg)) {
-      vixl::MacroAssembler::Push(sp);
+    if (!IsHiddenSP(reg)) {
+      signReturnAddressIfLinkRegister({AsRegister(reg)});
     }
     vixl::MacroAssembler::Push(toARMRegister(reg, 64));
   }
   void push(Register r0, Register r1) {
+    signReturnAddressIfLinkRegister({r0, r1});
     vixl::MacroAssembler::Push(ARMRegister(r0, 64), ARMRegister(r1, 64));
   }
   void push(Register r0, Register r1, Register r2) {
+    signReturnAddressIfLinkRegister({r0, r1, r2});
     vixl::MacroAssembler::Push(ARMRegister(r0, 64), ARMRegister(r1, 64),
                                ARMRegister(r2, 64));
   }
   void push(Register r0, Register r1, Register r2, Register r3) {
+    signReturnAddressIfLinkRegister({r0, r1, r2, r3});
     vixl::MacroAssembler::Push(ARMRegister(r0, 64), ARMRegister(r1, 64),
                                ARMRegister(r2, 64), ARMRegister(r3, 64));
   }
   void push(Register r0, ARMRegister r1) {
+    signReturnAddressIfLinkRegister({r0, r1.asUnsized()});
     vixl::MacroAssembler::Push(ARMRegister(r0, 64), r1);
   }
   void push(ARMFPRegister r0, ARMFPRegister r1, ARMFPRegister r2,
@@ -220,17 +250,23 @@ class MacroAssemblerCompat : public vixl::MacroAssembler {
   }
 
   // Pop registers.
-  void pop(Register reg) { vixl::MacroAssembler::Pop(ARMRegister(reg, 64)); }
+  void pop(Register reg) {
+    vixl::MacroAssembler::Pop(ARMRegister(reg, 64));
+    authenticateReturnAddressIfLinkRegister({reg});
+  }
   void pop(Register r0, Register r1) {
     vixl::MacroAssembler::Pop(ARMRegister(r0, 64), ARMRegister(r1, 64));
+    authenticateReturnAddressIfLinkRegister({r0, r1});
   }
   void pop(Register r0, Register r1, Register r2) {
     vixl::MacroAssembler::Pop(ARMRegister(r0, 64), ARMRegister(r1, 64),
                               ARMRegister(r2, 64));
+    authenticateReturnAddressIfLinkRegister({r0, r1, r2});
   }
   void pop(Register r0, Register r1, Register r2, Register r3) {
     vixl::MacroAssembler::Pop(ARMRegister(r0, 64), ARMRegister(r1, 64),
                               ARMRegister(r2, 64), ARMRegister(r3, 64));
+    authenticateReturnAddressIfLinkRegister({r0, r1, r2, r3});
   }
   void pop(ARMFPRegister r0, ARMFPRegister r1, ARMFPRegister r2,
            ARMFPRegister r3) {
@@ -238,6 +274,7 @@ class MacroAssemblerCompat : public vixl::MacroAssembler {
   }
   void pop(ARMRegister r0, Register r1) {
     vixl::MacroAssembler::Pop(r0, ARMRegister(r1, 64));
+    authenticateReturnAddressIfLinkRegister({r0.asUnsized(), r1});
   }
 
   void pop(const ValueOperand& v) { pop(v.valueReg()); }
