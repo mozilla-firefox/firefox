@@ -110,9 +110,8 @@ class TurnOnSyncFragment : Fragment(), AccountObserver, SystemInsetsPaddedFragme
     override fun onResume() {
         super.onResume()
 
-        if (
-            pairWithEmailStarted || requireComponents.backgroundServices.accountManager.authenticatedAccount() != null
-        ) {
+        val isAuthenticated = requireComponents.backgroundServices.accountManager.authenticatedAccount() != null
+        if (pairWithEmailStarted || isAuthenticated) {
             findNavController().popBackStack()
             return
         }

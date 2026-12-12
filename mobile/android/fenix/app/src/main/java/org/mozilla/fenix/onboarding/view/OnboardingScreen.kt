@@ -310,26 +310,26 @@ internal fun OnboardingAutoAdvanceEffects(
     scrollToNextPageOrDismiss: () -> Unit,
 ) {
     LaunchedEffect(isSignedIn) {
-        if (scrollToNextCardFromSignIn(pagesToDisplay, pagerState.currentPage, isSignedIn)) {
+        if (shouldScrollToNextCardFromSignIn(pagesToDisplay, pagerState.currentPage, isSignedIn)) {
             scrollToNextPageOrDismiss()
         }
     }
 
     LaunchedEffect(isSetToDefault) {
-        if (scrollToNextCardFromSetToDefault(pagesToDisplay, pagerState.currentPage, isSetToDefault)) {
+        if (shouldScrollToNextCardFromSetToDefault(pagesToDisplay, pagerState.currentPage, isSetToDefault)) {
             scrollToNextPageOrDismiss()
         }
     }
 }
 
 @VisibleForTesting
-internal fun scrollToNextCardFromSignIn(
+internal fun shouldScrollToNextCardFromSignIn(
     pagesToDisplay: List<OnboardingPageUiData>,
     currentPageIndex: Int,
     isSignedIn: Boolean,
 ): Boolean = isSignedIn && isSyncPage(pagesToDisplay, currentPageIndex)
 
-private fun scrollToNextCardFromSetToDefault(
+private fun shouldScrollToNextCardFromSetToDefault(
     pagesToDisplay: List<OnboardingPageUiData>,
     currentPageIndex: Int,
     isSetToDefault: Boolean,
