@@ -10,7 +10,6 @@
 #include "mozilla/IOBuffers.h"
 #include "mozilla/MemoryReporting.h"
 #include "mozilla/MemUtils.h"
-#include "mozilla/Maybe.h"
 #include "mozilla/MmapFaultHandler.h"
 #include "mozilla/ResultExtensions.h"
 #include "mozilla/scache/StartupCache.h"
@@ -693,11 +692,7 @@ void StartupCache::MaybeKickOffShutdownWrite() {
   }
   gShutdownInitiated = true;
 
-  // Don't throttle I/O: a starved write holding mTableLock blocks
-  // main-thread GetBuffer() long enough to trip the shutdown terminator
-  // (bug 2037923).
-  MaybeWriteOffMainThread(WriteType::RegularWrite,
-                          /* aUseLowPriorityIO */ false);
+  MaybeWriteOffMainThread(WriteType::RegularWrite);
 }
 
 void StartupCache::EnsureShutdownWriteComplete() {
@@ -783,8 +778,7 @@ void StartupCache::WriteTimeout(nsITimer* aTimer, void* aClosure) {
 /*
  * See StartupCache::WriteTimeout above - this is just the non-static body.
  */
-void StartupCache::MaybeWriteOffMainThread(WriteType aWriteType,
-                                           bool aUseLowPriorityIO) {
+void StartupCache::MaybeWriteOffMainThread(WriteType aWriteType) {
   {
     MutexAutoLock lock(mTableLock);
     if (mRegularWriteDone ||
@@ -802,11 +796,9 @@ void StartupCache::MaybeWriteOffMainThread(WriteType aWriteType,
 
   RefPtr<StartupCache> self = this;
   nsCOMPtr<nsIRunnable> runnable = NS_NewRunnableFunction(
-      "StartupCache::Write", [self, aWriteType, aUseLowPriorityIO]() mutable {
-        Maybe<nsAutoLowPriorityIO> lowPriority;
-        if (aUseLowPriorityIO) {
-          lowPriority.emplace();
-        }
+      "StartupCache::Write", [self, aWriteType]() mutable {
+        // No low-priority I/O here: the main thread waits on mTableLock in
+        // GetBuffer() while the write holds it (bug 2037923, bug 2095840).
         MutexAutoLock lock(self->mTableLock);
         auto result = self->WriteToDisk(aWriteType);
         (void)NS_WARN_IF(result.isErr());

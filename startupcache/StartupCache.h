@@ -241,8 +241,7 @@ class StartupCache : public nsIMemoryReporter {
 
   static nsresult InitSingleton();
   static void WriteTimeout(nsITimer* aTimer, void* aClosure);
-  void MaybeWriteOffMainThread(WriteType aWriteType,
-                               bool aUseLowPriorityIO = true);
+  void MaybeWriteOffMainThread(WriteType aWriteType);
   void ThreadedPrefetch(const uint8_t* aStart, size_t aSize);
 
   Monitor mPrefetchComplete{"StartupCachePrefetch"};
