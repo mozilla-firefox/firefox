@@ -504,11 +504,8 @@ void MacroAssemblerCompat::handleFailureWithHandlerTail(
 
   movePtr(FramePointer, PseudoStackPointer);
   syncStackPtr();
-  vixl::MacroAssembler::Pop(ARMRegister(FramePointer, 64));
-
-  vixl::MacroAssembler::Pop(vixl::lr);
-  syncStackPtr();
-  vixl::MacroAssembler::Ret(vixl::lr);
+  pop(FramePointer);
+  ret();
 
   // If we are bailing out to baseline to handle an exception, jump to the
   // bailout tail stub. Load 1 (true) in x0 (ReturnReg) to indicate success.
@@ -523,7 +520,8 @@ void MacroAssemblerCompat::handleFailureWithHandlerTail(
   jump(bailoutTail);
 
   // Reset SP and FP; SP is pointing to the unwound return address to the wasm
-  // interpreter entry, so we can just ret().
+  // interpreter entry, so we can just return. Wasm functions currently don't
+  // sign their return addresses, so we pop without authenticating.
   bind(&wasmInterpEntry);
   Ldr(x29, MemOperand(PseudoStackPointer64,
                       ResumeFromException::offsetOfFramePointer()));
@@ -532,7 +530,8 @@ void MacroAssemblerCompat::handleFailureWithHandlerTail(
                  ResumeFromException::offsetOfStackPointer()));
   syncStackPtr();
   Mov(x23, int64_t(wasm::InterpFailInstanceReg));
-  ret();
+  vixl::MacroAssembler::Pop(vixl::lr);
+  abiret();
 
   // Found a wasm catch handler, restore state and jump to it.
   bind(&wasmCatch);

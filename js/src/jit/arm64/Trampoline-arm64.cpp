@@ -584,32 +584,30 @@ bool JitRuntime::generateVMWrapper(JSContext* cx, MacroAssembler& masm,
   //  [space for out-param, if necessary]]
   //  [alignment padding, if necessary]
   //
-  // To minimize PSP overhead, we compute the final stack size and update the
-  // stack pointer all in one go. Then we use the PSP to "push" the required
+  // The return address and frame pointer are pushed first, with a regular push,
+  // which signs the return address when pac-ret is enabled. To minimize PSP
+  // overhead, we then compute the size of the rest of the frame and update the
+  // stack pointer all in one go, and use the PSP to "push" the remaining
   // values into the pre-allocated stack space.
-  size_t stackAdjustment = 0;
-
-  // The descriptor was already pushed.
-  stackAdjustment += ExitFrameLayout::SizeWithFooter() - sizeof(uintptr_t);
-  stackAdjustment += f.sizeOfOutParamStackSlot();
-
-  masm.SetStackPointer64(sp);
-
-  // First, update the actual stack pointer to its final aligned value.
-  masm.Sub(ARMRegister(temp, 64), masm.GetStackPointer64(),
-           Operand(stackAdjustment));
-  masm.And(sp, ARMRegister(temp, 64), ~(uint64_t(JitStackAlignment) - 1));
 
   // On link-register platforms, it is the responsibility of the VM *callee* to
   // push the return address, while the caller must ensure that the address
   // is stored in lr on entry. This allows the VM wrapper to work with both
   // direct calls and tail calls.
-  masm.str(ARMRegister(lr, 64),
-           MemOperand(PseudoStackPointer64, -8, vixl::PreIndex));
+  masm.push(lr, FramePointer);
 
-  // Push the frame pointer using the PSP.
-  masm.str(ARMRegister(FramePointer, 64),
-           MemOperand(PseudoStackPointer64, -8, vixl::PreIndex));
+  size_t stackAdjustment = 0;
+
+  // The descriptor, return address and frame pointer were already pushed.
+  stackAdjustment += ExitFrameLayout::SizeWithFooter() - 3 * sizeof(uintptr_t);
+  stackAdjustment += f.sizeOfOutParamStackSlot();
+
+  masm.SetStackPointer64(sp);
+
+  // Update the actual stack pointer to its final aligned value.
+  masm.Sub(ARMRegister(temp, 64), masm.GetStackPointer64(),
+           Operand(stackAdjustment));
+  masm.And(sp, ARMRegister(temp, 64), ~(uint64_t(JitStackAlignment) - 1));
 
   // Because we've been moving the PSP as we fill in the frame, we can set the
   // frame pointer for this frame directly from the PSP.

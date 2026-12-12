@@ -7174,8 +7174,8 @@ void JitRuntime::generateIonGenericHandleUnderflow(MacroAssembler& masm,
     // at all times, we peel the first two words out of the loop.
     masm.loadPtr(Address(src, 0), scratch);
     masm.storePtr(scratch, Address(dest, 0));
-    masm.loadPtr(Address(src, sizeof(uintptr_t)), scratch);
-    masm.storePtr(scratch, Address(dest, sizeof(uintptr_t)));
+    masm.copyReturnAddress(Address(src, sizeof(uintptr_t)),
+                           Address(dest, sizeof(uintptr_t)), scratch);
     masm.movePtr(dest, FramePointer);
     masm.addPtr(Imm32(2 * sizeof(uintptr_t)), src);
     masm.addPtr(Imm32(2 * sizeof(uintptr_t)), dest);
@@ -7458,8 +7458,9 @@ void JitRuntime::generateIonGenericCallBoundFunction(MacroAssembler& masm,
     // IonGenericCallUpdateFrame.
     masm.loadPtr(Address(FramePointer, 0), scratch3);
     masm.storePtr(scratch3, Address(masm.getStackPointer(), 0));
-    masm.loadPtr(Address(FramePointer, sizeof(uintptr_t)), scratch3);
-    masm.storePtr(scratch3, Address(masm.getStackPointer(), sizeof(uintptr_t)));
+    masm.copyReturnAddress(Address(FramePointer, sizeof(uintptr_t)),
+                           Address(masm.getStackPointer(), sizeof(uintptr_t)),
+                           scratch3);
     masm.moveStackPtrTo(FramePointer);
   }
 

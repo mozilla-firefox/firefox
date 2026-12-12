@@ -180,6 +180,12 @@ CodeOffset MacroAssembler::call(const wasm::CallSiteDesc& desc,
   return raOffset;
 }
 
+void MacroAssembler::copyReturnAddress(const Address& src, const Address& dest,
+                                       Register scratch) {
+  loadPtr(src, scratch);
+  storePtr(scratch, dest);
+}
+
 // ===============================================================
 // ABI function calls.
 

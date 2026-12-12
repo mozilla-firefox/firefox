@@ -1485,6 +1485,16 @@ class MacroAssemblerCompat : public vixl::MacroAssembler {
   }
 
   void retn(Imm32 n) {
+#ifdef JS_PAC_RET
+    // Pop the return address on its own, so that it is authenticated while the
+    // stack pointer has the value it was signed with, then free the rest.
+    MOZ_ASSERT(n.value >= int32_t(sizeof(void*)));
+    pop(lr);
+    Add(GetStackPointer64(), GetStackPointer64(),
+        Operand(n.value - int32_t(sizeof(void*))));
+    syncStackPtr();  // SP is always used to transmit the stack between calls.
+    Ret(vixl::lr);
+#else
     vixl::UseScratchRegisterScope temps(this);
     const auto scratch = temps.AcquireX();
     // scratch <- [sp]; sp += n; ret scratch
@@ -1492,6 +1502,7 @@ class MacroAssemblerCompat : public vixl::MacroAssembler {
         MemOperand(GetStackPointer64(), ptrdiff_t(n.value), vixl::PostIndex));
     syncStackPtr();  // SP is always used to transmit the stack between calls.
     Ret(scratch);
+#endif
   }
 
   void j(Condition cond, Label* dest) { B(dest, cond); }
