@@ -3,11 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #sidebar-box {
-  --sidebar-max-width: 75vw;
-  --sidebar-min-width: 14em;
-
-  max-width: var(--sidebar-max-width);
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- See Bug 2100675 */
   min-width: var(--sidebar-min-width);
   width: var(--sidebar-width);
 
@@ -51,7 +46,7 @@
 #sidebar-container,
 #sidebar-box {
   text-shadow: none;
-  max-width: 75vw;
+  max-width: var(--sidebar-max-width);
 }
 
 .sidebar-browser-stack > .dialogStack > .dialogTemplate > .dialogBox {

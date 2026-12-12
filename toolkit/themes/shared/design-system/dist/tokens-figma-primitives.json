@@ -159,6 +159,8 @@
   "sidebar/panel/motion/duration/exit": "190ms",
   "sidebar/panel/content/motion/duration/fade": "130ms",
   "sidebar/panel/content/motion/easing/fade": "{Primitives$motion/easing/standard}",
+  "sidebar/max-width": "75vw",
+  "sidebar/min-width": "14em",
   "sidebar/width": 280,
   "sidebar/width/narrow": 118,
   "toolbar/padding/inline": 8,
