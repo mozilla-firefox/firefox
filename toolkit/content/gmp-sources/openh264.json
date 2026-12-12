@@ -1,54 +1,54 @@
 {
   "hashFunction": "sha512",
-  "name": "OpenH264-2.6.0",
+  "name": "OpenH264-2.7.0",
   "schema_version": 1000,
   "vendors": {
     "gmp-gmpopenh264": {
       "platforms": {
         "Darwin_aarch64-gcc3": {
-          "fileUrl": "https://ciscobinary.openh264.org/openh264-macosx64-aarch64-652bdb7719f30b52b08e506645a7322ff1b2cc6f.zip",
+          "fileUrl": "https://ciscobinary.openh264.org/openh264-macosx64-aarch64-1bca62311e447fd9c39fc93de2c4b96cd5ce971c.zip",
           "mirrorUrls": [],
-          "filesize": 475261,
-          "hashValue": "d69514fa5a04483674b9d5a9c2ab0c1736db6363f1afc83bad4e54f0c155949e34cdf9746e07f9d855b3fcad16da8b9e8d79b2707fa1ae1e9aaeaaab620d1026"
+          "filesize": 478932,
+          "hashValue": "cdc3eb63bd9621ead48f7f539b44d78ffe7e6520b33693b14291e2ac7886aabe95ac281eaca6585d06726893a6afc3d32c95d7ba0737d436407e7138722f9591"
         },
         "Darwin_x86_64-gcc3": {
-          "fileUrl": "https://ciscobinary.openh264.org/openh264-macosx64-652bdb7719f30b52b08e506645a7322ff1b2cc6f.zip",
+          "fileUrl": "https://ciscobinary.openh264.org/openh264-macosx64-1bca62311e447fd9c39fc93de2c4b96cd5ce971c.zip",
           "mirrorUrls": [],
-          "filesize": 558324,
-          "hashValue": "a7ede806e842b153bc78d73834fb73bece4db09421850e4fddcbde420b9885012819534cee4a0f3d3e9633d0bc1e066f6d8362030f04b96fd661aa6283dae32d"
+          "filesize": 559898,
+          "hashValue": "0edcf0f89219888ab1705c7132c27cf9c01a1ea4ac85395ac4f3fc00fb15f73d2dd91d5e4dd7dd136c59f2c203400bee5bfc0a50940d28b1f7ea604b8a26fb64"
         },
         "Linux_aarch64-gcc3": {
-          "fileUrl": "https://ciscobinary.openh264.org/openh264-linux64-aarch64-652bdb7719f30b52b08e506645a7322ff1b2cc6f.zip",
+          "fileUrl": "https://ciscobinary.openh264.org/openh264-linux64-aarch64-1bca62311e447fd9c39fc93de2c4b96cd5ce971c.zip",
           "mirrorUrls": [],
-          "filesize": 533329,
-          "hashValue": "d2a6596f61d5efa0d206675dae99da3985ff96b4cbc6bdee86e9f9b082f25a356750fbc269a07eedcf0f9501bfcaba11938d8aac6134f5c69d5f675e2c4f3551"
+          "filesize": 529214,
+          "hashValue": "4c620ccc37a8214a4adeb54c58c93726df905dccdc04afa85720b344d523f566ae6a058e58415f069c818d3bdaceab5640c35aa27b4c17a46e52657fc8a4ff40"
         },
         "Linux_x86-gcc3": {
-          "fileUrl": "https://ciscobinary.openh264.org/openh264-linux32-652bdb7719f30b52b08e506645a7322ff1b2cc6f.zip",
+          "fileUrl": "https://ciscobinary.openh264.org/openh264-linux32-1bca62311e447fd9c39fc93de2c4b96cd5ce971c.zip",
           "mirrorUrls": [],
-          "filesize": 628016,
-          "hashValue": "05f8f333b50d37c75c4cb9d2dfd1997fd687e9ec3a772a4535b0aabbfbe97a01bfa9b6b666d1065bb47d0cd127822d4aa2edd3f5c2d2079a3b6128e33072d034"
+          "filesize": 628339,
+          "hashValue": "8119252b77960ab2c495c157f58a1749b75132daf188a4a8fda1b076fcea55113ccc9f754371b499e1db64bc00509757847328f8c51ed8bb5f27ddd03d637ea5"
         },
         "Linux_x86_64-gcc3": {
-          "fileUrl": "https://ciscobinary.openh264.org/openh264-linux64-652bdb7719f30b52b08e506645a7322ff1b2cc6f.zip",
+          "fileUrl": "https://ciscobinary.openh264.org/openh264-linux64-1bca62311e447fd9c39fc93de2c4b96cd5ce971c.zip",
           "mirrorUrls": [],
-          "filesize": 589006,
-          "hashValue": "f5246bf14d038adf4ce0c4360262ab722bc3de4220f047c3d542b4c564074b4877dc8659e3125c5171c749e7ce93f20cc63777eb5e1539e960670cbc5f30ac85"
+          "filesize": 590892,
+          "hashValue": "23a34a28c539290b0e3147f25f0d69ca6c930166dc0d8ee08ad2af0b0747727078306fca07ab415fbfb2715605f3d205426c575260f8caf0230c6c5c7855ba08"
         },
         "Linux_x86_64-gcc3-asan": {
           "alias": "Linux_x86_64-gcc3"
         },
         "WINNT_aarch64-msvc-aarch64": {
-          "fileUrl": "https://ciscobinary.openh264.org/openh264-win64-aarch64-652bdb7719f30b52b08e506645a7322ff1b2cc6f.zip",
+          "fileUrl": "https://ciscobinary.openh264.org/openh264-win64-aarch64-1bca62311e447fd9c39fc93de2c4b96cd5ce971c.zip",
           "mirrorUrls": [],
-          "filesize": 430834,
-          "hashValue": "6d7e6a41204063ccf7aee78d23b780cdd0d745040594af94234dd09969b6bc219e9d5c4e69235ed04f1ca5532711bed2bca744b1c0565ffc626bf8ed6e691368"
+          "filesize": 439986,
+          "hashValue": "a6dc1390f54496cbfb87513c45805752830291bef7ce9ab60bb77750fda160f82ef02da0cddc11c8026d1793143a94b975c3bf394d27806f5d2b8d61d0adbd5d"
         },
         "WINNT_x86-msvc": {
-          "fileUrl": "https://ciscobinary.openh264.org/openh264-win32-652bdb7719f30b52b08e506645a7322ff1b2cc6f.zip",
+          "fileUrl": "https://ciscobinary.openh264.org/openh264-win32-1bca62311e447fd9c39fc93de2c4b96cd5ce971c.zip",
           "mirrorUrls": [],
-          "filesize": 490937,
-          "hashValue": "a7ffc522c12fd8d5c0659f07e87f11246ae9bc4edcc0cf89b980ed9bff4739d543a1f32f4b6e224a93f6b8faa8696b26fc678d6d3e8ce1b316f9d653549e03c7"
+          "filesize": 484143,
+          "hashValue": "eeae45352c913b70643a1e40f673cc5f66acb995004f96f08c4de3b897de0bc684a87e7de61be81cca1fb4d79910b2498eb5e2be592ee04c786697579555b015"
         },
         "WINNT_x86-msvc-x64": {
           "alias": "WINNT_x86-msvc"
@@ -57,10 +57,10 @@
           "alias": "WINNT_x86-msvc"
         },
         "WINNT_x86_64-msvc": {
-          "fileUrl": "https://ciscobinary.openh264.org/openh264-win64-652bdb7719f30b52b08e506645a7322ff1b2cc6f.zip",
+          "fileUrl": "https://ciscobinary.openh264.org/openh264-win64-1bca62311e447fd9c39fc93de2c4b96cd5ce971c.zip",
           "mirrorUrls": [],
-          "filesize": 514215,
-          "hashValue": "77991110c1d195616e936d27151d02e4d957be6c20a4f3b3511567868b5ddffc6abbfdc668d17672f5d681f12b20237c7905f9b0daaa6d71dcdac4b38f2448b2"
+          "filesize": 512026,
+          "hashValue": "1c5cb31d3bb65f9180699099f925557d87b6678783ba88691f04c0f7dded6840049c6c1be8b5086264d31567f7073322b80883b7b60cf34ed9f1cc959a4c4ba0"
         },
         "WINNT_x86_64-msvc-x64": {
           "alias": "WINNT_x86_64-msvc"
@@ -69,7 +69,7 @@
           "alias": "WINNT_x86_64-msvc"
         }
       },
-      "version": "2.6.0"
+      "version": "2.7.0"
     }
   }
 }
