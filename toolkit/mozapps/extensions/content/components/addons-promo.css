@@ -46,7 +46,7 @@ moz-card {
 /* Switch to a vertical center aligned layout when the page width is
  * narrower than the collapsed sidebar + list view cards.
  *
- * NOTE: 782px is the sum of var(--sidebar-width-narrow) and
+ * NOTE: 782px is the sum of var(--size-sidebar-narrow) and
  * var(--page-main-content-width) and should be updated if those
  * variables are being changed. */
 @media (max-width: 782px) {

@@ -52,5 +52,13 @@
     "xlarge": {
       "value": "500px"
     }
+  },
+  "sidebar": {
+    "@base": {
+      "value": "280px"
+    },
+    "narrow": {
+      "value": "118px"
+    }
   }
 }

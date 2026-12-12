@@ -66,7 +66,7 @@
 }
 
 #categories {
-  width: calc(var(--sidebar-width) - 42px);
+  width: calc(var(--size-sidebar) - 42px);
 
   @media (max-width: 950px) {
     width: auto;

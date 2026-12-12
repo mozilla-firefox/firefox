@@ -17,8 +17,7 @@
    *    browser.display.background_color.dark
    */
 
-  /* Fallback for Thunderbird's --size-sidebar override. See Bug 2103145. */
-  --categories-width: var(--size-sidebar, var(--sidebar-width));
+  --categories-width: var(--size-sidebar);
   --dialog-warning-text-color: var(--text-color-error);
   --input-border-color-warning: var(--color-yellow-30);
   --input-box-shadow-color-warning: oklch(from var(--color-yellow-30) l c h / 30%);
@@ -671,7 +670,7 @@ html|*#categories[last-input-type="mouse"] > html|button.category:focus-visible 
 
 @media (max-width: 830px) {
   :root {
-    --categories-width: var(--sidebar-width-narrow);
+    --categories-width: var(--size-sidebar-narrow);
   }
 
   html|*.category:not(.category-no-icon) > html|*.category-name,

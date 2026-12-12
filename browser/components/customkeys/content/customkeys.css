@@ -19,7 +19,7 @@
 
 body {
   display: grid;
-  grid-template-columns: var(--sidebar-width) 1fr;
+  grid-template-columns: var(--size-sidebar) 1fr;
   padding-inline-start: calc(var(--space-xlarge) * 4);
   padding-inline-end: calc(var(--space-xlarge) * 2);
   gap: calc(var(--space-xlarge) * 2);

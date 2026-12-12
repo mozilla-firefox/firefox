@@ -3,7 +3,14 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #sidebar-box {
+  --sidebar-max-width: 75vw;
+  --sidebar-min-width: 14em;
+  --sidebar-width: var(--size-sidebar);
+
+  max-width: var(--sidebar-max-width);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- See Bug 2100675 */
   min-width: var(--sidebar-min-width);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- See Bug 2100675 */
   width: var(--sidebar-width);
 
   :root[lwt-sidebar="light"] & {
@@ -21,6 +28,7 @@
     z-index: var(--browser-area-z-index-sidebar);
 
     :root[uidensity="compact"] & {
+      /* --size-sidebar is the in-content sidebar width; we would need a new design token */
       --sidebar-width: 280px;
     }
   }
@@ -46,7 +54,7 @@
 #sidebar-container,
 #sidebar-box {
   text-shadow: none;
-  max-width: var(--sidebar-max-width);
+  max-width: 75vw;
 }
 
 .sidebar-browser-stack > .dialogStack > .dialogTemplate > .dialogBox {

@@ -251,6 +251,8 @@ Every checked property also accepts `inherit`, `initial`, `revert`, `revert-laye
   | `300px` | `var(--size-layout-medium)` |
   | `400px` | `var(--size-layout-large)` |
   | `500px` | `var(--size-layout-xlarge)` |
+  | `280px` | `var(--size-sidebar)` |
+  | `118px` | `var(--size-sidebar-narrow)` |
   | `20px` | `var(--icon-size-medium)` |
   | `0.75rem` | `var(--size-item-xsmall)` |
   | `1rem` | `var(--size-item-small)` |
