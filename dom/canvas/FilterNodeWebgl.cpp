@@ -591,6 +591,13 @@ int32_t FilterNodeGaussianBlurWebgl::InputIndex(
   }
 }
 
+void FilterNodeGaussianBlurWebgl::SetAttribute(uint32_t aIndex,
+                                               uint32_t aEdgeMode) {
+  MOZ_ASSERT(aIndex == ATT_GAUSSIAN_BLUR_EDGE_MODE);
+  mEdgeMode = static_cast<EdgeMode>(aEdgeMode);
+  FilterNodeWebgl::SetAttribute(aIndex, aEdgeMode);
+}
+
 void FilterNodeGaussianBlurWebgl::SetAttribute(uint32_t aIndex, float aValue) {
   MOZ_ASSERT(aIndex == ATT_GAUSSIAN_BLUR_STD_DEVIATION);
   // Match the FilterNodeSoftware blur limit.
@@ -613,6 +620,10 @@ void FilterNodeGaussianBlurWebgl::Draw(DrawTargetWebgl* aDT,
 
   uint32_t inputIdx = InputIndex(IN_GAUSSIAN_BLUR_IN);
   if (inputIdx < NumberOfSetInputs()) {
+    if (mEdgeMode != EDGE_MODE_NONE) {
+      FilterNodeWebgl::Draw(aDT, aSourceRect, aDestPoint, aOptions, aParent);
+      return;
+    }
     bool success = false;
     Point surfaceOffset;
     DeviceColor color(1, 1, 1, 1);

@@ -5,6 +5,7 @@
 #ifndef DOM_SVG_SVGFEGAUSSIANBLURELEMENT_H_
 #define DOM_SVG_SVGFEGAUSSIANBLURELEMENT_H_
 
+#include "SVGAnimatedEnumeration.h"
 #include "SVGAnimatedNumberPair.h"
 #include "SVGAnimatedString.h"
 #include "mozilla/dom/SVGFilters.h"
@@ -49,10 +50,12 @@ class SVGFEGaussianBlurElement final : public SVGFEGaussianBlurElementBase {
   already_AddRefed<DOMSVGAnimatedNumber> StdDeviationX();
   already_AddRefed<DOMSVGAnimatedNumber> StdDeviationY();
   void SetStdDeviation(float stdDeviationX, float stdDeviationY);
+  already_AddRefed<DOMSVGAnimatedEnumeration> EdgeMode();
 
  protected:
   NumberPairAttributesInfo GetNumberPairInfo() override;
   StringAttributesInfo GetStringInfo() override;
+  EnumAttributesInfo GetEnumInfo() override;
 
   enum { RESULT, IN1 };
   SVGAnimatedString mStringAttributes[2];
@@ -61,6 +64,11 @@ class SVGFEGaussianBlurElement final : public SVGFEGaussianBlurElementBase {
   enum { STD_DEV };
   SVGAnimatedNumberPair mNumberPairAttributes[1];
   static NumberPairInfo sNumberPairInfo[1];
+
+  enum { EDGEMODE };
+  SVGAnimatedEnumeration mEnumAttributes[1];
+  static SVGEnumMapping sEdgeModeMap[];
+  static EnumInfo sEnumInfo[1];
 };
 
 }  // namespace mozilla::dom
