@@ -769,9 +769,9 @@ uint32_t JitRuntime::generatePreBarrier(JSContext* cx, MacroAssembler& masm,
       LiveRegisterSet(GeneralRegisterSet(Registers::VolatileMask),
                       FloatRegisterSet(FloatRegisters::VolatileMask));
 
-  // Also preserve the return address.
-  regs.add(lr);
-
+  // Also preserve the return address. It is pushed separately from regs so that
+  // it is signed, which PushRegsInMask doesn't do.
+  masm.push(lr);
   masm.PushRegsInMask(regs);
 
   masm.movePtr(ImmPtr(cx->runtime()), r3);
@@ -783,6 +783,7 @@ uint32_t JitRuntime::generatePreBarrier(JSContext* cx, MacroAssembler& masm,
 
   // Pop the volatile regs and restore LR.
   masm.PopRegsInMask(regs);
+  masm.pop(lr);
   masm.abiret();
 
   masm.bind(&noBarrier);

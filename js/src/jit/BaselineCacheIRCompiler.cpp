@@ -3007,6 +3007,7 @@ bool BaselineCacheIRCompiler::emitCallNativeShared(
   masm.push(argcReg);
 
   masm.push(FrameDescriptor(FrameType::BaselineStub));
+  masm.stripReturnAddress();
   masm.pushRegs(ICTailCallReg, FramePointer);
   masm.loadJSContext(scratch);
   masm.enterFakeExitFrameForNative(scratch, scratch, isConstructing);

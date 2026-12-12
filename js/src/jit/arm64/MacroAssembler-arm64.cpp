@@ -1960,6 +1960,7 @@ void MacroAssembler::setupUnalignedABICall(Register scratch) {
   MOZ_ASSERT(!scratch64.Is(PseudoStackPointer64));
 
   // Always save LR -- Baseline ICs assume that LR isn't modified.
+  stripReturnAddress();
   push(lr);
 
   // Remember the stack address on entry.  This is reloaded in callWithABIPost

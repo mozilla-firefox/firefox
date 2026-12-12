@@ -180,6 +180,12 @@ CodeOffset MacroAssembler::call(const wasm::CallSiteDesc& desc,
   return raOffset;
 }
 
+void MacroAssembler::stripReturnAddress() {
+#ifdef JS_PAC_RET
+  xpaclri();
+#endif
+}
+
 void MacroAssembler::copyReturnAddress(const Address& src, const Address& dest,
                                        Register scratch) {
   loadPtr(src, scratch);

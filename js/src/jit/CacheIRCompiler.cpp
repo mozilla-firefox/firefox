@@ -10333,10 +10333,13 @@ bool CacheIRCompiler::emitConcatStringsResult(StringOperandId lhsId,
     liveRegs.add(CallTempReg3);
     liveRegs.add(CallTempReg4);
     liveRegs.add(CallTempReg5);
-#ifdef JS_USE_LINK_REGISTER
-    liveRegs.add(ICTailCallReg);
-#endif
     liveRegs.takeUnchecked(output.valueReg());
+#ifdef JS_USE_LINK_REGISTER
+    // Preserve the return address. It is pushed separately from liveRegs so
+    // that it is signed, which PushRegsInMask doesn't do.
+    masm.stripReturnAddress();
+    masm.Push(ICTailCallReg);
+#endif
     masm.PushRegsInMask(liveRegs);
 
     // The stub expects lhs in CallTempReg0 and rhs in CallTempReg1.
@@ -10357,11 +10360,17 @@ bool CacheIRCompiler::emitConcatStringsResult(StringOperandId lhsId,
     masm.branchTestPtr(Assembler::Zero, CallTempReg5, CallTempReg5, &vmCall);
     masm.tagValue(JSVAL_TYPE_STRING, CallTempReg5, output.valueReg());
     masm.PopRegsInMask(liveRegs);
+#ifdef JS_USE_LINK_REGISTER
+    masm.Pop(ICTailCallReg);
+#endif
     masm.jump(&done);
 
     masm.bind(&vmCall);
     masm.setFramePushed(framePushed);
     masm.PopRegsInMask(liveRegs);
+#ifdef JS_USE_LINK_REGISTER
+    masm.Pop(ICTailCallReg);
+#endif
   }
 
   {
