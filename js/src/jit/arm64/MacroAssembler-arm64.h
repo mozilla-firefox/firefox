@@ -383,12 +383,40 @@ class MacroAssemblerCompat : public vixl::MacroAssembler {
     }
   }
 
-  // Sign the return address in the link register, using the stack pointer as
-  // the modifier. Must be called immediately before it is pushed.
-  void signReturnAddress() {}
-  // Authenticate the return address just popped into the link register. Must be
-  // called immediately after the pop.
-  void authenticateReturnAddress() {}
+  // Sign the return address in the link register, using the real SP as the
+  // modifier. If the PSP is in use, SP is first synced to it. Must be called
+  // immediately before the return address is pushed.
+  void signReturnAddress() {
+#ifdef JS_PAC_RET
+#  ifdef DEBUG
+    // Trap if LR is already signed, e.g. by an earlier push without a
+    // stripReturnAddress() before this one.
+    {
+      vixl::UseScratchRegisterScope temps(this);
+      const ARMRegister scratch = temps.AcquireX();
+      Label ok;
+      Mov(scratch, vixl::lr);
+      xpaclri();
+      Eor(scratch, scratch, vixl::lr);
+      Cbz(scratch, &ok);
+      crash();
+      bind(&ok);
+    }
+#  endif
+    syncStackPtr();
+    pacibsp();
+#endif
+  }
+  // Authenticate the return address just popped into the link register, using
+  // the real SP (synced to the PSP if in use) as the modifier. The stack
+  // pointer must have the same value as when the return address was signed.
+  // Must be called immediately after the pop.
+  void authenticateReturnAddress() {
+#ifdef JS_PAC_RET
+    syncStackPtr();
+    autibsp();
+#endif
+  }
 
   // In debug builds only, cause a trap if PSP is active and PSP != SP
   void assertStackPtrsSynced(uint32_t id) {
@@ -1480,7 +1508,12 @@ class MacroAssemblerCompat : public vixl::MacroAssembler {
   BufferOffset ret() {
     pop(lr);
     BufferOffset ret(currentOffset());
+#ifdef JS_PAC_RET
+    // Authenticating the popped return address already synced SP to the PSP.
+    vixl::MacroAssembler::Ret(vixl::lr);
+#else
     abiret();
+#endif
     return ret;
   }
 
