@@ -16,6 +16,7 @@
 #include "js/Id.h"
 #include "js/TypeDecls.h"
 #include "js/Value.h"
+#include "util/PointerAuthentication.h"
 
 namespace js {
 
@@ -481,7 +482,7 @@ class CommonFrameLayout {
   bool isResumingGenerator() const { return descriptor_.isResumingGenerator(); }
   void setHasCachedSavedFrame() { descriptor_.setHasCachedSavedFrame(); }
   void clearHasCachedSavedFrame() { descriptor_.clearHasCachedSavedFrame(); }
-  uint8_t* returnAddress() const { return returnAddress_; }
+  uint8_t* returnAddress() const { return StripInstructionPAC(returnAddress_); }
   void setReturnAddress(uint8_t* addr) { returnAddress_ = addr; }
 
   uint8_t* callerFramePtr() const { return callerFramePtr_; }
@@ -1027,7 +1028,9 @@ class InvalidationBailoutStack {
   MachineState machine() { return MachineState::FromBailout(regs_, fpregs_); }
 
   IonScript* ionScript() const { return ionScript_; }
-  uint8_t* osiPointReturnAddress() const { return osiPointReturnAddress_; }
+  uint8_t* osiPointReturnAddress() const {
+    return StripInstructionPAC(osiPointReturnAddress_);
+  }
   static size_t offsetOfFpRegs() {
     return offsetof(InvalidationBailoutStack, fpregs_);
   }

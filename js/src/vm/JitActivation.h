@@ -20,14 +20,15 @@
 #ifdef CHECK_OSIPOINT_REGISTERS
 #  include "jit/Registers.h"  // js::jit::RegisterDump
 #endif
-#include "jit/RematerializedFrame.h"  // js::jit::RematerializedFrame
-#include "js/GCVector.h"              // JS::GCVector
-#include "js/HashTable.h"             // js::HashMap
-#include "js/UniquePtr.h"             // js::UniquePtr
-#include "vm/Activation.h"            // js::Activation
-#include "wasm/WasmCodegenTypes.h"    // js::wasm::TrapData
-#include "wasm/WasmConstants.h"       // js::wasm::Trap
-#include "wasm/WasmFrame.h"           // js::wasm::Frame
+#include "jit/RematerializedFrame.h"     // js::jit::RematerializedFrame
+#include "js/GCVector.h"                 // JS::GCVector
+#include "js/HashTable.h"                // js::HashMap
+#include "js/UniquePtr.h"                // js::UniquePtr
+#include "util/PointerAuthentication.h"  // js::StripInstructionPAC
+#include "vm/Activation.h"               // js::Activation
+#include "wasm/WasmCodegenTypes.h"       // js::wasm::TrapData
+#include "wasm/WasmConstants.h"          // js::wasm::Trap
+#include "wasm/WasmFrame.h"              // js::wasm::Frame
 #include "wasm/WasmFrameIter.h"  // js::wasm::{ExitReason,RegisterState,WasmFrameIter}
 
 struct JS_PUBLIC_API JSContext;
@@ -208,7 +209,10 @@ class JitActivation : public Activation {
   static size_t offsetOfLastProfilingCallSite() {
     return offsetof(JitActivation, lastProfilingCallSite_);
   }
-  void* lastProfilingCallSite() { return lastProfilingCallSite_; }
+  void* lastProfilingCallSite() {
+    // JIT code may store a return address read from a frame here.
+    return StripInstructionPAC(lastProfilingCallSite_.load());
+  }
   void setLastProfilingCallSite(void* ptr) { lastProfilingCallSite_ = ptr; }
 
   // WebAssembly specific attributes.

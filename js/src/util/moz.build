@@ -59,6 +59,7 @@ SOURCE_HEADERS += [
     "LanguageId.h",
     "Memory.h",
     "NativeStack.h",
+    "PointerAuthentication.h",
     "Poison.h",
     "PolicyAllocator.h",
     "PortableMath.h",
