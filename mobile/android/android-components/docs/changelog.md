@@ -15,6 +15,7 @@ permalink: /changelog/
 * **compose-base**
   * 🆕 Added an `AcornTheme` overload that takes a `Theme` and applies its colors, color scheme and gradients. [Bug 2101359](https://bugzilla.mozilla.org/show_bug.cgi?id=2101359)
   * ⚠️ **Behavior change**: `StatusBadge(status: String, ...)` no longer uppercases `status`. Pass a string that is already cased for display. [Bug 2092187](https://bugzilla.mozilla.org/show_bug.cgi?id=2092187)
+  * 🆕 Added the Acorn motion tokens `AcornDuration`, `AcornEasing` and `AcornStagger`, grouped in `AcornMotion` and exposed as `AcornTheme.motion`. [Bug 2072721](https://bugzilla.mozilla.org/show_bug.cgi?id=2072721)
 * **feature-prompts**
     * Added `LoginDelegate.onSelectLogin`, invoked when a login is selected from the select login prompt before it is filled, e.g. to ask the user to authenticate first. [Bug 2081840](https://bugzilla.mozilla.org/show_bug.cgi?id=2081840)
 * **service-nimbus**
