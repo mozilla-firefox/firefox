@@ -31,11 +31,11 @@ origin:
 
   # Human-readable identifier for this version/release
   # Generally "version NNN", "tag SSS", "bookmark SSS"
-  release: 33d97be7dac7dd45894d9e74e257f9c46e5f55ed (2026-12-11T05:02:36).
+  release: 9d84c70d326e457995981320ece6dd15dab95f50 (2026-12-12T05:03:25).
 
   # Revision to pull in
   # Must be a long or short commit SHA (long preferred)
-  revision: 33d97be7dac7dd45894d9e74e257f9c46e5f55ed
+  revision: 9d84c70d326e457995981320ece6dd15dab95f50
 
   # The package's license, where possible using the mnemonic from
   # https://spdx.org/licenses/
