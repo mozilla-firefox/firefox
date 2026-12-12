@@ -120,9 +120,7 @@ panel toolbarseparator {
     > .toolbarbutton-badge-stack > .toolbarbutton-badge {
       box-shadow: none;
       /* "!important" is necessary to override the rule in toolbarbutton.css */
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
       margin: -5px 0 0 !important;
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
       margin-inline-end: -3px !important;
       min-width: var(--icon-size-xsmall);
       min-height: var(--icon-size-xsmall);
@@ -355,7 +353,6 @@ panelmultiview[drilling="back"] {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: var(--panel-subview-body-padding);
 
   &:not(:last-child) {
@@ -403,7 +400,6 @@ panelmultiview[drilling="back"] {
     list-style-image: url(chrome://global/skin/icons/info.svg);
     -moz-context-properties: fill, fill-opacity;
     fill: currentColor;
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     padding: var(--panel-header-info-icon-padding);
   }
 }
@@ -705,7 +701,6 @@ toolbarbutton[constrain-size="true"][cui-areatype="panel"] > .toolbarbutton-badg
   --promo-image-size: var(--icon-size-small);
   --promo-image-fill: var(--icon-color-accent-primary-desaturated);
   margin: var(--panel-menuitem-margin);
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-bottom: 4px;
   padding: var(--panel-menuitem-padding);
 }
@@ -1009,7 +1004,6 @@ toolbarbutton[constrain-size="true"][cui-areatype="panel"] > .toolbarbutton-badg
   @media not (forced-colors) {
     color: var(--promo-message-text-color-vibrant);
   }
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 10px;
   gap: var(--space-small);
   margin: 0 var(--space-medium) var(--space-medium);
@@ -1040,7 +1034,6 @@ toolbarbutton[constrain-size="true"][cui-areatype="panel"] > .toolbarbutton-badg
   }
 
   :root[uidensity="compact"] & {
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     padding: 6px;
   }
 }
@@ -1062,7 +1055,6 @@ toolbarbutton[constrain-size="true"][cui-areatype="panel"] > .toolbarbutton-badg
 
   /* Align dismiss button to top corner to mimic card appearance in normal density */
   align-self: start;
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin: calc(var(--button-outer-padding-block) * -1);
 
   /* Compact leaves only 6px of inline padding for the slop to sit in, so an
@@ -1072,7 +1064,6 @@ toolbarbutton[constrain-size="true"][cui-areatype="panel"] > .toolbarbutton-badg
     --button-outer-padding-inline: 6px;
 
     align-self: center;
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     margin-inline: calc(var(--button-outer-padding-inline) * -1);
   }
 }
@@ -1616,7 +1607,6 @@ panelmultiview[mainViewId="PanelUI-fxa"] #PanelUI-remotetabs-syncnow {
 .PanelUI-remotetabs-notabsforclient-label {
   color: var(--text-color-deemphasized);
   /* This margin is to line this label up with the labels in toolbarbuttons. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-start: 28px;
 }
 
@@ -2399,7 +2389,6 @@ radiogroup:focus-visible > .subviewradio[focused="true"] {
     -moz-context-properties: fill;
     fill: var(--button-icon-fill);
     list-style-image: url(chrome://global/skin/icons/arrow-left.svg);
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     padding: var(--panel-header-back-icon-padding);
   }
 
@@ -2429,7 +2418,6 @@ radiogroup:focus-visible > .subviewradio[focused="true"] {
     /* Offset the height when hidden. This makes the panel content
     * cover the info message and reveal it as it slides down, rather
     * than the info message growing in height. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     margin-bottom: -260px;
     pointer-events: none;
   }

@@ -32,7 +32,6 @@
   /* This value is kinda odd, it's used to align with the edge of the badge,
    * if shown, which is inside the edge of the image (the image gets 16px
    * margin). */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-end: 18px;
   border: none;
   /* Give the progress bar a fixed height */

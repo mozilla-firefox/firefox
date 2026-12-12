@@ -65,7 +65,6 @@
      and for the box-shadow of #UITourHighlight. */
   --panel-padding: 4px;
   /* Compensate the displacement caused by padding. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin: -4px;
 }
 
@@ -144,7 +143,6 @@
   background-color: transparent;
   min-width: 0;
   margin-inline-start: var(--space-xsmall);
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-top: -2px;
 }
 

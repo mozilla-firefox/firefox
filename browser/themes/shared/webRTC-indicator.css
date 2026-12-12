@@ -72,13 +72,9 @@ input[type="checkbox"] {
   /* No matching size token */
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   min-width: 30px;
-  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-block: 5px;
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline: 0 5px;
   box-sizing: border-box;
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 0 5px;
 }
 
@@ -127,8 +123,6 @@ xul|menu {
   background-position: center;
   background-size: 16px;
   background-color: transparent;
-  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 10px 16px;
   border-radius: var(--border-radius-small);
   -moz-context-properties: fill;
@@ -136,8 +130,6 @@ xul|menu {
 }
 
 .control-icon + .control-icon {
-  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-start: 6px;
 }
 
@@ -167,8 +159,6 @@ xul|menu {
   background-image: url("chrome://browser/skin/notification-icons/screen.svg");
   width: var(--icon-size);
   height: var(--icon-size);
-  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline: 5px 10px;
   -moz-context-properties: fill, fill-opacity;
   fill: currentColor;
@@ -195,10 +185,7 @@ xul|menu {
   background-color: var(--indicator-stop-button-background-color);
   color: var(--indicator-stop-button-color);
   border-radius: var(--border-radius-small);
-  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 3px 5px;
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-start: 15px;
   border: 1px outset transparent;
 }
@@ -214,8 +201,6 @@ xul|menu {
 }
 
 #minimize {
-  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 10px;
   min-width: unset;
   background-image: url("chrome://browser/skin/notification-icons/minimize.svg");
@@ -240,8 +225,6 @@ xul|menu {
   -moz-context-properties: fill, fill-opacity;
   fill: currentColor;
   fill-opacity: 0.4;
-  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin: 5px;
 }
 
@@ -283,8 +266,6 @@ xul|menu {
    */
   #minimize {
     background-position: center -5px;
-    /* Prefer pixels over space tokens in platform code: see bug 2088614 */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     padding: 8px;
     border: 1px outset transparent;
     border-radius: var(--border-radius-circle);

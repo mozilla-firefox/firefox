@@ -67,14 +67,10 @@
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   color: var(--organizer-color);
   border-bottom: var(--border-width) solid var(--organizer-border-color);
-  /* Windows-specific sizing */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-inline: 4px 0;
 
   > toolbarbutton {
     appearance: none;
-    /* Windows-specific sizing */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     padding: 5px;
     border-radius: var(--border-radius-small);
 
@@ -104,12 +100,8 @@
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     color: var(--organizer-color);
     border-radius: var(--border-radius-small);
-    /* Windows-specific sizing */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     padding-block: 5px;
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     padding-inline-start: 5px;
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     margin-inline-end: 2px;
     min-height: var(--button-min-height);
 
@@ -149,7 +141,6 @@
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   width: var(--splitter-width);
   background-color: transparent;
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-start: calc(-1 * var(--splitter-width));
   position: relative;
 }
@@ -260,8 +251,6 @@ treechildren::-moz-tree-separator(selected, focus) {
 .expander-up,
 .expander-down {
   appearance: none;
-  /* Windows-specific sizing */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 5px;
   border: var(--border-width) solid var(--organizer-pane-field-border-color);
   border-radius: var(--border-radius-small);

@@ -184,14 +184,12 @@ menuseparator {
 
 .menupopup-arrowscrollbox:not([scrolledtostart])::part(scrollbox) {
   /* scrollbutton-up is visible; shift our top edge up by its height. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-top: calc(-1 * var(--scrollbutton-height));
   border-top: var(--scrollbutton-height) solid transparent;
 }
 
 .menupopup-arrowscrollbox:not([scrolledtoend])::part(scrollbox) {
   /* scrollbutton-down is visible; shift our bottom edge down by its height. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-bottom: calc(-1 * var(--scrollbutton-height));
   border-bottom: var(--scrollbutton-height) solid transparent;
 }
@@ -255,7 +253,6 @@ menuitem,
 menucaption {
   border-radius: var(--menuitem-border-radius);
   /* --menuitem-padding-* use px values on macOS to match native menus. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: var(--menuitem-padding-block) var(--menuitem-padding-inline);
   margin: var(--menuitem-margin);
   align-items: center;
@@ -330,10 +327,6 @@ menupopup > menu:-moz-locale-dir(rtl)::after {
   margin: 0;
   padding-block: var(--menuitem-text-padding-block);
   @media (-moz-platform: linux) {
-    /* --space-xxsmall (0.125rem) only equals 2px at a 16px root font, causing
-     * rounding differences in layout at other font sizes.
-     */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     margin-inline: 0 2px;
   }
 }
@@ -344,7 +337,6 @@ menupopup > menu:-moz-locale-dir(rtl)::after {
   margin-inline: 0.74em 0.35em;
   @media (-moz-platform: macos) {
     /* margin-inline mimics natively-rendered menus */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     margin-inline: 25px 0;
   }
   @media (-moz-platform: linux) {

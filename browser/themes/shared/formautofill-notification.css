@@ -78,7 +78,6 @@
     width: var(--icon-size);
     height: var(--icon-size);
     /* Center icon against text */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     margin-top: 2px;
   }
 

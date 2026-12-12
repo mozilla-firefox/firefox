@@ -618,7 +618,6 @@ body {
  * browsing and content analysis indicators that follow it. Edges next to the
  * window controls keep their existing spacing, so these conditions mirror the
  * window controls' placement and visibility (see .titlebar-buttonbox-container). */
-/* stylelint-disable stylelint-plugin-mozilla/use-design-tokens -- edge padding isn't a design token, see --toolbar-edge-padding. */
 :root:not([privatebrowsingmode="temporary"], [contentanalysisactive])
   #TabsToolbar-customization-target
   > :is(toolbarbutton, toolbaritem):nth-last-child(1 of :not([hidden])),
@@ -654,7 +653,6 @@ body {
     padding-inline-end: var(--toolbar-edge-padding);
   }
 }
-/* stylelint-enable stylelint-plugin-mozilla/use-design-tokens */
 
 #nav-bar {
   --toolbar-start-edge-padding: var(--toolbar-edge-padding);

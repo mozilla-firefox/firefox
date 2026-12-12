@@ -43,8 +43,6 @@ toolbar[overflowable][customizing] > .customization-target {
 #customization-header {
   font-weight: var(--font-weight-heading);
   font-size: var(--font-size-heading-medium);
-  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin: 20px 20px 15px;
 }
 
@@ -58,8 +56,6 @@ toolbar[overflowable][customizing] > .customization-target {
   display: flex;
   flex-direction: column;
   flex: none;
-  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 0 var(--customization-panel-padding) 25px;
 }
 
@@ -74,8 +70,6 @@ toolbar[overflowable][customizing] > .customization-target {
   flex-shrink: 0;
   flex-wrap: wrap;
   border-top: var(--border-width) solid var(--border-color-deemphasized);
-  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 10px;
 
   > .footer-button,
@@ -100,10 +94,7 @@ toolbar[overflowable][customizing] > .customization-target {
   flex: 1 1 auto;
   overflow: auto;
   min-height: 3em;
-  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-bottom: 20px;
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 5px 20px 20px;
   transition: opacity 0.3s ease-in-out;
   opacity: 0;
@@ -115,8 +106,6 @@ toolbar[overflowable][customizing] > .customization-target {
   .toolbarbutton-1 {
     appearance: none;
     flex-direction: column;
-    /* Prefer pixels over space tokens in platform code: see bug 2088614 */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     padding: 12px 0 9px;
     margin: 0;
 
@@ -173,10 +162,7 @@ toolbarpaletteitem {
     /* icon (16) + margin (9 + 12) + 3 lines of text: */
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     height: calc(39px + 3em);
-    /* Prefer pixels over space tokens in platform code: see bug 2088614 */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     margin-bottom: 5px;
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     margin-inline-end: 24px;
     overflow: visible;
     display: inline-flex;
@@ -224,8 +210,6 @@ toolbarpaletteitem {
 
     > toolbarspring {
       outline-offset: -2px;
-      /* Prefer pixels over space tokens in platform code: see bug 2088614 */
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
       margin-block: 5px;
     }
   }
@@ -422,8 +406,6 @@ toolbarpaletteitem {
 
 #customization-panelDescription {
   font-size: var(--font-size-heading-medium);
-  /* Prefer pixels over space tokens for platform styles */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 2px 12px 10px;
   margin: 0;
 }
@@ -431,15 +413,11 @@ toolbarpaletteitem {
 #customization-panelHeader {
   font-size: var(--font-size-heading-large);
   font-weight: var(--font-weight-heading);
-  /* Prefer pixels over space tokens for platform styles */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 2px 12px;
   margin: 0;
 }
 
 #customization-panelHolder {
-  /* Prefer pixels over space tokens for platform styles */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-block: 10px;
 
   > #widget-overflow-fixed-list {
@@ -448,8 +426,6 @@ toolbarpaletteitem {
     flex-direction: column;
     overflow-y: auto;
     overflow-x: hidden;
-    /* Prefer pixels over space tokens for platform styles */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     padding-top: 10px;
 
     /**
@@ -458,7 +434,6 @@ toolbarpaletteitem {
      * panel list is empty and unhovered, or not.
      */
     &:not(:empty) {
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
       padding-bottom: 50px; /* Make sure there's always space to drop stuff. */
       border-top: 1px solid var(--panel-separator-color);
     }
@@ -475,9 +450,7 @@ toolbarpaletteitem {
       background-repeat: no-repeat;
       opacity: 0;
       transition: opacity 300ms ease-out;
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
       padding-bottom: 154px; /* 154 = 134 for the image, 10px space on either side. */
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
       margin-bottom: -154px; /* don't affect positioning of the actual contents */
       pointer-events: none;
     }

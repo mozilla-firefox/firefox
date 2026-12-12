@@ -48,7 +48,6 @@
 
   .close {
     /* rem-based spacing token leads to misaligned close icon on Windows */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     margin-block: 4px;
     align-self: flex-start;
   }

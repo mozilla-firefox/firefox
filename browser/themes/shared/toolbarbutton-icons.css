@@ -238,7 +238,6 @@ toolbar .toolbarbutton-1 {
 
       > .toolbarbutton-animatable-box {
         display: block;
-        /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
         top: calc(50% - 10px);
         inset-inline-start: calc(50% - var(--icon-size-small) / 2);
         width: var(--icon-size-small);
@@ -369,9 +368,7 @@ toolbar .toolbarbutton-1 {
       border: none;
       padding: 0;
       display: block;
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
       margin: -7px 0 0 !important;
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
       margin-inline-end: -6px !important;
       background: url("chrome://global/skin/icons/badge-blue.svg");
     }
@@ -702,9 +699,7 @@ toolbar .toolbarbutton-1 {
   &[monitor-attention] > .toolbarbutton-badge-stack > .toolbarbutton-badge {
     display: block;
     box-shadow: none;
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     margin-top: -7px !important;
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     margin-inline-end: -6px !important;
     min-width: var(--icon-size-xsmall);
     min-height: var(--icon-size-xsmall);

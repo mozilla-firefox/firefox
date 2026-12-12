@@ -6,8 +6,6 @@ toolbarbutton {
   appearance: auto;
   -moz-default-appearance: toolbarbutton;
   margin: 0;
-  /* Prefer pixels over rem spacing in chrome */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 3px;
 
   &:where(:focus-visible) {
@@ -54,12 +52,8 @@ toolbarbutton {
     0 1px 0 hsla(0, 100%, 100%, 0.2) inset,
     0 -1px 0 hsla(0, 0%, 0%, 0.1) inset,
     0 1px 0 hsla(206, 50%, 10%, 0.2);
-  /* Prefer pixels over rem spacing in chrome */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin: -5px 0 0 !important;
-  /* Prefer pixels over rem spacing in chrome */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-inline-end: -4px !important;
+  margin: -5px 0 0;
+  margin-inline-end: -4px;
   min-width: var(--toolbarbutton-badge-min-width);
   max-width: var(--toolbarbutton-badge-max-width);
   line-height: 1;
@@ -75,11 +69,5 @@ toolbarbutton {
     --toolbarbutton-badge-font-size: 9px;
     line-height: 1.11;
     padding-top: 1px;
-
-    toolbar[mode="icons"] > *|* > & {
-      /* Prefer pixels over rem spacing in chrome */
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-      margin-inline-end: -10px !important;
-    }
   }
 }

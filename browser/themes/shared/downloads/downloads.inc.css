@@ -36,7 +36,6 @@
 
 #emptyDownloads {
   /* Match the spacing of the downloads footer */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 1.5em 8px 2.1em;
   margin: 0;
   pointer-events: none;
@@ -103,7 +102,6 @@
   color: var(--panel-footer-text-color);
   border-top: 1px solid var(--panel-separator-color);
   /* Reserve the same space as the button and separator in download items. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-inline-end: 59px;
   -moz-user-focus: normal;
   min-height: var(--downloads-item-height);

@@ -105,11 +105,8 @@ toolbarpaletteitem > #downloads-button > .toolbarbutton-badge-stack > #downloads
 #downloads-button[attention="severe"] > .toolbarbutton-badge-stack > .toolbarbutton-badge {
   display: block;
   box-shadow: none;
-  /* Prefer pixels for placing the badge with negative margins */
   /* "!important" is necessary to override the rule in toolbarbutton.css */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin: -7px 0 0 !important;
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-end: -4px !important;
   min-width: var(--icon-size-xsmall);
   min-height: var(--icon-size-xsmall);

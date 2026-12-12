@@ -105,8 +105,7 @@ dialog:not([inClearOnShutdown]) {
 }
 
 .sanitizeCheckboxDescription {
-  /* Use pixels to align the description with the checkbox label */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  /* Align the description with the checkbox label */
   padding: 0 24px;
   line-height: normal;
 }

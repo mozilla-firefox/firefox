@@ -105,8 +105,7 @@
   appearance: none;
   border: none;
   margin: 0;
-  /* Keep px padding for square hit targets; space tokens are rem-based on the Windows system font (12px). */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  /* Keep px padding for square hit targets */
   padding: 8px 18px;
   color: inherit;
 
@@ -286,9 +285,7 @@
    * Override the --panel-padding so the background extends
    * to the sides and bottom of the panel.
    */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline: -10px;
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-bottom: -10px;
 }
 

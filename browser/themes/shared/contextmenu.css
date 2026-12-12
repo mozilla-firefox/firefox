@@ -20,8 +20,6 @@
   > .menu-icon {
     width: auto;
     height: auto;
-    /* Nearest token, --space-small, would shrink click area depending on OS-level font-size */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     padding: 7px;
     margin: 0;
   }

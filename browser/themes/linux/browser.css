@@ -146,7 +146,6 @@
 
 #UITourTooltipClose {
   /* Rem space tokens can't be used here, they don't preserve 4px under message-box. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-end: -4px;
 }
 
@@ -156,9 +155,7 @@
  */
 #UITourTooltipButtons {
   /* Compensates for Linux panel padding; no exact space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-start: -10px;
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-bottom: -10px;
 }
 

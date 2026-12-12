@@ -317,8 +317,6 @@
 .identity-popup-connection-secure.security-view,
 .identity-popup-connection-secure.upgraded,
 .identity-popup-connection-not-secure.security-view {
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-inline-start: 8px;
 }
 
@@ -428,24 +426,16 @@
   width: var(--icon-size-xxlarge);
   height: var(--icon-size-xxlarge);
   -moz-context-properties: fill;
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-bottom: 16px;
 }
 
 #protections-popup-cookiesView .protections-popup-empty-label {
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-start: 24px;
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-block: 2px 4px;
 }
 
 .protections-popup-cookiesView-list-header {
   color: var(--text-color-deemphasized);
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin: 5px 0;
 }
 
@@ -454,15 +444,11 @@
 }
 
 .protections-popup-list {
-  /* No matching space token; rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 5px 16px !important; /* override panelUI-shared.css */
 }
 
 .protections-popup-list-item {
   display: flex;
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin: 5px 0;
 }
 
@@ -506,8 +492,6 @@
   color: var(--text-color-deemphasized);
 
   :root[uidensity="compact"] & {
-    /* rem space tokens don't preserve this spacing under chrome root font-size. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     margin-block: 4px;
   }
 }
@@ -565,8 +549,6 @@
 }
 
 #permission-popup-storage-access-permission-list-header {
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-inline-end: 8px;
 }
 
@@ -577,8 +559,6 @@
 
 #permission-popup-permission-reload-hint,
 #permission-popup-permission-empty-hint {
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-top: 8px;
 }
 
@@ -606,8 +586,6 @@
 
 .permission-popup-permission-label,
 .permission-popup-permission-header-label {
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-start: 8px;
 }
 
@@ -618,8 +596,6 @@
 }
 
 .permission-popup-permission-state-label {
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-end: 5px;
   text-align: end;
 }
@@ -628,14 +604,8 @@
   appearance: none;
   min-width: auto;
   margin: 0;
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-start: 2px;
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 2px;
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-inline-end: 6px;
   background-color: var(--button-background-color);
   color: var(--button-text-color);
@@ -700,8 +670,6 @@
 }
 
 .protections-popup-description > description {
-  /* No matching space token; rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin: 10px 16px;
 }
 
@@ -719,8 +687,6 @@
  * shield icon being bigger than a usual menuitem, makes the item look crowded
  * even for compact mode. */
 :root[uidensity="compact"] #protections-popup-milestones-content {
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-block: 4px;
 }
 
@@ -740,8 +706,6 @@
   list-style-image: url(chrome://browser/skin/controlcenter/etp-milestone.svg);
   -moz-context-properties: fill, stroke;
   margin-inline-start: var(--horizontal-padding);
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-end: 4px;
   height: var(--size-image-xsmall);
   width: var(--icon-size-xlarge);
@@ -786,14 +750,10 @@
 /* stylelint-enable stylelint-plugin-mozilla/use-design-tokens */
 
 .permission-popup-section {
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-bottom: 12px;
 }
 
 #permission-popup-menulist {
-  /* rem space tokens don't preserve this spacing under chrome root font-size; no matching space token for the end padding. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-inline: 12px 6px;
   margin: 0;
 
@@ -828,11 +788,7 @@
 
 #blocked-popup-indicator-item,
 #geo-access-indicator-item {
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-top: -2px;
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-start: 16px;
 }
 
@@ -852,8 +808,6 @@
 
 .protections-popup-shim-allow-hint {
   padding: 0 2em;
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-block-end: 10px;
 }
 

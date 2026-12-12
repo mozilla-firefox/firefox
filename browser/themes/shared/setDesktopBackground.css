@@ -18,8 +18,6 @@ html|canvas#screen {
 }
 
 html|p#preview-unavailable {
-  /* Values tied to monitor-border.png slice */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin: 12px 11px;
   text-align: center;
   color: var(--text-color-error);

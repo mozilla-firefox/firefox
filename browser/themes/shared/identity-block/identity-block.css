@@ -110,8 +110,6 @@
 }
 
 #identity-icon-label {
-  /* Prefer pixels to space tokens in platform styles */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-inline-start: 4px;
   margin: 0;
 }
@@ -120,8 +118,6 @@
 #urlbar-label-box {
   background-color: var(--urlbar-box-background-color);
   color: var(--urlbar-box-text-color);
-  /* Prefer pixels to space tokens in platform styles */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-inline: 8px;
   /* Use urlbar inner border radius set in urlbar/variables.css */
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
@@ -185,8 +181,6 @@
 #identity-icon,
 #tracking-protection-icon,
 #blocked-permissions-container > .blocked-permission-icon {
-  /* Prefer pixels to space tokens in platform styles */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-start: 4px;
 }
 

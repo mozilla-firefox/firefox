@@ -2,9 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* This file should be removed from stylelint-rollouts.config.js and appended
-to chrome-pixel-spacing files in .stylelintrc.js after 2088614 lands */
-
 /**
  * Site Data - Settings dialog
  */
@@ -26,6 +23,7 @@ to chrome-pixel-spacing files in .stylelintrc.js after 2088614 lands */
 .item-box {
   padding: 5px 8px;
   align-items: center;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- no matching token */
   width: 50px;
 }
 
@@ -34,6 +32,7 @@ to chrome-pixel-spacing files in .stylelintrc.js after 2088614 lands */
  */
 #SiteDataRemoveSelectedDialog {
   padding: 16px;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- no matching token */
   min-width: 50px;
 }
 
@@ -51,11 +50,6 @@ to chrome-pixel-spacing files in .stylelintrc.js after 2088614 lands */
 
 #SiteDataRemoveSelectedDialog > dialog {
   padding: 0; /* override dialog.css */
-}
-
-#contentContainer {
-  font-size: 1.2em;
-  margin-block-end: 10px;
 }
 
 .question-icon {
