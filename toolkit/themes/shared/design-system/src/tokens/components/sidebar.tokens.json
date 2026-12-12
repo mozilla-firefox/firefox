@@ -70,5 +70,13 @@
         }
       }
     }
+  },
+  "width": {
+    "@base": {
+      "value": "280px"
+    },
+    "narrow": {
+      "value": "118px"
+    }
   }
 }
