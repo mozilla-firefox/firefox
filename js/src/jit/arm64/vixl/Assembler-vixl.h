@@ -1700,6 +1700,35 @@ class Assembler : public MozBaseAssembler {
   }
   static void csdb(Instruction* at);
 
+  // Pointer Authentication Code for Instruction address, using key B, with
+  // address in x17 and modifier in x16.
+  BufferOffset pacib1716() {
+    return Emit(PACIB1716);
+  }
+
+  // Authenticate Instruction address, using key B, with address in x17 and
+  // modifier in x16.
+  BufferOffset autib1716() {
+    return Emit(AUTIB1716);
+  }
+
+  // Pointer Authentication Code for Instruction address, using key B, with
+  // address in LR and modifier in SP.
+  BufferOffset pacibsp() {
+    return Emit(PACIBSP);
+  }
+
+  // Authenticate Instruction address, using key B, with address in LR and
+  // modifier in SP.
+  BufferOffset autibsp() {
+    return Emit(AUTIBSP);
+  }
+
+  // Strip Pointer Authentication Code of Instruction address in LR.
+  BufferOffset xpaclri() {
+    return Emit(XPACLRI);
+  }
+
   // FP and NEON instructions.
   // Move double precision immediate to FP register.
   void fmov(const VRegister& vd, double imm);

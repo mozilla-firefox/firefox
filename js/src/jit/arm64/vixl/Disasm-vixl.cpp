@@ -1522,7 +1522,25 @@ void Disassembler::VisitSystem(const Instruction* instr) {
   const char *mnemonic = "unimplemented";
   const char *form = "(System)";
 
-  if (instr->Mask(SystemExclusiveMonitorFMask) == SystemExclusiveMonitorFixed) {
+  if (instr->InstructionBits() == XPACLRI) {
+    mnemonic = "xpaclri";
+    form = NULL;
+  } else if (instr->IsPAuth()) {
+    switch (instr->Mask(SystemPAuthMask)) {
+      case PACIA1716: mnemonic = "pacia1716"; form = NULL; break;
+      case PACIB1716: mnemonic = "pacib1716"; form = NULL; break;
+      case AUTIA1716: mnemonic = "autia1716"; form = NULL; break;
+      case AUTIB1716: mnemonic = "autib1716"; form = NULL; break;
+      case PACIAZ: mnemonic = "paciaz"; form = NULL; break;
+      case PACIASP: mnemonic = "paciasp"; form = NULL; break;
+      case PACIBZ: mnemonic = "pacibz"; form = NULL; break;
+      case PACIBSP: mnemonic = "pacibsp"; form = NULL; break;
+      case AUTIAZ: mnemonic = "autiaz"; form = NULL; break;
+      case AUTIASP: mnemonic = "autiasp"; form = NULL; break;
+      case AUTIBZ: mnemonic = "autibz"; form = NULL; break;
+      case AUTIBSP: mnemonic = "autibsp"; form = NULL; break;
+    }
+  } else if (instr->Mask(SystemExclusiveMonitorFMask) == SystemExclusiveMonitorFixed) {
     switch (instr->Mask(SystemExclusiveMonitorMask)) {
       case CLREX: {
         mnemonic = "clrex";
