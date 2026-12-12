@@ -366,6 +366,34 @@ def js_hw_indirect_targets(enabled, target, simulator):
 set_define("JS_HW_INDIRECT_TARGETS", js_hw_indirect_targets)
 
 
+# Pointer authentication for JIT return addresses (pac-ret)
+# ==========================================================
+option(
+    "--enable-js-pac-ret",
+    help="Enable experimental ARM64 pointer authentication for JIT return addresses",
+)
+
+
+@depends("--enable-js-pac-ret", target, simulator)
+def js_pac_ret(enabled, target, simulator):
+    if not enabled:
+        return
+
+    if target.cpu != "aarch64":
+        die("--enable-js-pac-ret is only supported on aarch64")
+
+    if target.kernel != "Linux":
+        die("--enable-js-pac-ret is only supported on Linux and Android")
+
+    if simulator:
+        die("--enable-js-pac-ret is not supported with a JIT simulator")
+
+    return True
+
+
+set_define("JS_PAC_RET", js_pac_ret)
+
+
 # Profiling
 # =======================================================
 option(

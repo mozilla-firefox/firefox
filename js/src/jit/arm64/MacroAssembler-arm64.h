@@ -345,6 +345,14 @@ class MacroAssemblerCompat : public vixl::MacroAssembler {
       Mov(GetStackPointer64(), vixl::sp);
     }
   }
+
+  // Sign the return address in the link register, using the stack pointer as
+  // the modifier. Must be called immediately before it is pushed.
+  void signReturnAddress() {}
+  // Authenticate the return address just popped into the link register. Must be
+  // called immediately after the pop.
+  void authenticateReturnAddress() {}
+
   // In debug builds only, cause a trap if PSP is active and PSP != SP
   void assertStackPtrsSynced(uint32_t id) {
 #ifdef DEBUG
