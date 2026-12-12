@@ -139,9 +139,10 @@ def support_vcs_checkout(config, job, taskdesc, repo_configs):
         repo_configs = _rewrite_repo_configs_for_git_mirror(config, repo_configs)
 
     env = taskdesc["worker"].setdefault("env", {})
-    env["REPOSITORIES"] = json.dumps({
-        repo.prefix: repo.name for repo in repo_configs.values()
-    })
+    repositories = {repo.prefix: repo.name for repo in repo_configs.values()}
+    if job["run"].get("comm-checkout", False):
+        repositories["comm"] = "Thunderbird"
+    env["REPOSITORIES"] = json.dumps(repositories)
     for repo_config in repo_configs.values():
         env.update({
             f"{repo_config.prefix.upper()}_{key}": value
@@ -166,7 +167,7 @@ def support_vcs_checkout(config, job, taskdesc, repo_configs):
             "COMM_HEAD_REPOSITORY": config.params["comm_head_repository"],
             "COMM_HEAD_REV": config.params["comm_head_rev"],
         })
-    elif job["run"].get("comm-checkout", False):
+    elif job["run"].get("comm-checkout", False) and not env.get("COMM_HEAD_REPOSITORY"):
         raise Exception(
             "Can't checkout from comm-* repository if not given a repository."
         )
