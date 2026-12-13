@@ -106,7 +106,7 @@
         is(root.activeElement, content, "Placeholder stays focused");
         ok(!root.querySelector(".prompt, .cancel"), "No creating parts");
 
-        placeholder.error = "generation";
+        placeholder.error = "no_files";
         await placeholder.updateComplete;
         is(
           placeholder.dataset.l10nId,

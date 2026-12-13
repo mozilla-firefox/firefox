@@ -98,8 +98,18 @@ export const GENERATION_ERRORS = Object.freeze({
   CAPACITY: "capacity",
   /** The network blocks requests to the service. */
   NETWORK: "network",
-  /** The model's files don't make a widget. */
-  GENERATION: "generation",
+  /** The prompt is too long for the service. */
+  PROMPT_TOO_LONG: "prompt_too_long",
+  /** The model finished without writing any files. */
+  NO_FILES: "no_files",
+  /** The model stopped after a tool call failed, without writing a file. */
+  TOOL_ERROR: "tool_error",
+  /** The model was still calling tools after the last turn. */
+  TURN_LIMIT: "turn_limit",
+  /** The model's manifest.json is missing, not valid JSON or has no name. */
+  INVALID_MANIFEST: "invalid_manifest",
+  /** The model didn't write the widget page. */
+  MISSING_PAGE: "missing_page",
   /** The model declined a request that needs more than a widget can do. */
   UNSUPPORTED: DECLINE_KINDS.UNSUPPORTED,
   /** The model declined a request that doesn't describe a widget. */
@@ -130,7 +140,7 @@ const MLPA_ERRORS = Object.freeze({
 const MLPA_REQUEST_ERRORS = new Map([
   [MLPA_ERRORS.BUDGET_EXCEEDED, GENERATION_ERRORS.BUDGET],
   [MLPA_ERRORS.RATE_LIMIT_EXCEEDED, GENERATION_ERRORS.RATE_LIMIT],
-  [MLPA_ERRORS.REQUEST_TOO_LARGE, GENERATION_ERRORS.GENERATION],
+  [MLPA_ERRORS.REQUEST_TOO_LARGE, GENERATION_ERRORS.PROMPT_TOO_LONG],
   [MLPA_ERRORS.MAX_USERS_REACHED, GENERATION_ERRORS.CAPACITY],
   [MLPA_ERRORS.UPSTREAM_RATE_LIMIT, GENERATION_ERRORS.RATE_LIMIT],
   [MLPA_ERRORS.FASTLY_WAF_RATE_LIMIT, GENERATION_ERRORS.RATE_LIMIT],
@@ -146,7 +156,7 @@ const MLPA_REQUEST_ERRORS = new Map([
 const REQUEST_ERRORS = new Map([
   [401, GENERATION_ERRORS.AUTH],
   [406, GENERATION_ERRORS.NETWORK],
-  [413, GENERATION_ERRORS.GENERATION],
+  [413, GENERATION_ERRORS.PROMPT_TOO_LONG],
   [429, GENERATION_ERRORS.RATE_LIMIT],
 ]);
 
@@ -208,7 +218,7 @@ class _WidgetGenerator {
     if (prompt.length > MAX_PROMPT_LENGTH) {
       throw new WidgetGeneratorError(
         `The prompt is longer than ${MAX_PROMPT_LENGTH} characters`,
-        GENERATION_ERRORS.GENERATION
+        GENERATION_ERRORS.PROMPT_TOO_LONG
       );
     }
     this.#throwIfBlocked();
@@ -255,7 +265,7 @@ class _WidgetGenerator {
     if (!files.size) {
       throw new WidgetGeneratorError(
         "The model wrote no files",
-        GENERATION_ERRORS.GENERATION
+        GENERATION_ERRORS.NO_FILES
       );
     }
     let path = await this.#package({ prompt, files, signal });
@@ -488,7 +498,7 @@ class _WidgetGenerator {
         if (!workspace.changed && lastError) {
           throw new WidgetGeneratorError(
             lastError,
-            GENERATION_ERRORS.GENERATION
+            GENERATION_ERRORS.TOOL_ERROR
           );
         }
         return {
@@ -532,7 +542,7 @@ class _WidgetGenerator {
     }
     throw new WidgetGeneratorError(
       "The model was still calling tools after the last turn",
-      GENERATION_ERRORS.GENERATION
+      GENERATION_ERRORS.TURN_LIMIT
     );
   }
 
@@ -550,7 +560,7 @@ class _WidgetGenerator {
     } catch (error) {
       throw new WidgetGeneratorError(
         "The manifest is missing or not valid JSON",
-        GENERATION_ERRORS.GENERATION,
+        GENERATION_ERRORS.INVALID_MANIFEST,
         error
       );
     }
@@ -569,13 +579,13 @@ class _WidgetGenerator {
     if (typeof name != "string" || !name.trim()) {
       throw new WidgetGeneratorError(
         "The widget has no name",
-        GENERATION_ERRORS.GENERATION
+        GENERATION_ERRORS.INVALID_MANIFEST
       );
     }
     if (!files.has(WIDGET_PAGE)) {
       throw new WidgetGeneratorError(
         "The widget page is missing",
-        GENERATION_ERRORS.GENERATION
+        GENERATION_ERRORS.MISSING_PAGE
       );
     }
   }

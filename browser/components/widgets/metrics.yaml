@@ -84,7 +84,9 @@ widget_generation:
         description: >
           Code of the error that ended the request. Possible values are
           blocked, auth, service, budget, rate_limit, capacity, network,
-          generation, policy, unsupported, unclear, and install. Omitted when
+          prompt_too_long, no_files, tool_error, turn_limit,
+          invalid_manifest, missing_page, policy, unsupported,
+          unclear, and install. Omitted when
           the error has no code.
       http_status:
         type: quantity

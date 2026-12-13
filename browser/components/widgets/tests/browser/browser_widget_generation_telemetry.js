@@ -147,7 +147,7 @@ add_task(async function test_a_decline_records_its_kind() {
   );
 });
 
-add_task(async function test_a_missing_page_records_generation() {
+add_task(async function test_a_missing_page_records_missing_page() {
   Services.fog.testResetFOG();
   let creating = WidgetCreator.create({ prompt: PROMPT });
   await answer(
@@ -158,14 +158,10 @@ add_task(async function test_a_missing_page_records_generation() {
   );
   await Assert.rejects(
     creating,
-    error => error.code == "generation",
+    error => error.code == "missing_page",
     "No widget page"
   );
-  Assert.equal(
-    failedExtra().code,
-    "generation",
-    "A missing page is a generation error"
-  );
+  Assert.equal(failedExtra().code, "missing_page", "Missing page code");
 });
 
 add_task(async function test_a_failed_install_records_install() {
