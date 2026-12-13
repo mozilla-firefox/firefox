@@ -74,8 +74,8 @@ add_task(async function test_signed_out_shows_prompt() {
     "The learn-more link opens the custom widgets support page"
   );
   ok(
-    panel.shadowRoot.querySelector("slot"),
-    "The slot stays for existing widgets"
+    panel.shadowRoot.querySelector(".widgets"),
+    "The widget area stays for existing widgets"
   );
   SidebarController.hide();
 });
@@ -108,7 +108,7 @@ add_task(async function test_prompt_follows_sign_in_state() {
     !panel.shadowRoot.querySelector("#sign-in-prompt"),
     "Signed-in users see no sign-in prompt"
   );
-  ok(panel.shadowRoot.querySelector("slot"), "The slot is rendered");
+  ok(panel.shadowRoot.querySelector(".widgets"), "The widget area is rendered");
 
   setSignedIn(false);
   await panel.updateComplete;
@@ -224,7 +224,10 @@ add_task(async function test_startup_shows_nothing_until_status_known() {
     ok(!panel.shadowRoot.querySelector("#sign-in-prompt"), "No prompt yet");
     ok(!panel.composer && !panel.composeButton, "No composer yet");
     ok(SidebarController.panelHeader.closeButton, "The close button shows");
-    ok(panel.shadowRoot.querySelector("slot"), "The slot is rendered");
+    ok(
+      panel.shadowRoot.querySelector(".widgets"),
+      "The widget area is rendered"
+    );
 
     Services.obs.notifyObservers(null, UIState.ON_UPDATE);
     await panel.updateComplete;

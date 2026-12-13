@@ -13,7 +13,7 @@ support-files = ["head.js"]
 
 ["browser_sidebar_widget_studio.js"]
 
-["browser_sidebar_widget_studio_picker.js"]
+["browser_sidebar_widget_studio_groups.js"]
 
 ["browser_sidebar_widget_studio_signed_out.js"]
 

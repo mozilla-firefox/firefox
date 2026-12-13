@@ -148,22 +148,37 @@ function clearOrderPrefs() {
   Services.prefs.clearUserPref(NEWTAB_ORDER_PREF);
 }
 
-add_task(async function test_new_widget_switches_to_all() {
+add_task(async function test_new_widget_opens_folded_sidebar_group() {
   await uninstallGeneratedWidgets();
   try {
+    await installGeneratedWidget({ name: "Widget A" });
     let panel = await openWidgetsSidebar();
-    await selectView(panel, "homepage");
     panel.composer.focus();
     await typePrompt(panel);
     let submitted = await submitPrompt(panel);
-    is(panel.view, "all", "New widget submission switches to All");
+    await setGroupExpanded(panel, "sidebar", false);
+    await panel.placeholder.updateComplete;
+    panel.placeholder.focus();
+    await TestUtils.waitForCondition(
+      () => panel.shadowRoot.activeElement == panel.placeholder,
+      "Custom Widgets sidebar focuses the placeholder before creation finishes"
+    );
 
     let { id } = await finishCreation(submitted);
     await TestUtils.waitForCondition(
-      () => cardFor(panel, id)?.frame,
-      "New card drawn"
+      () => groupFor(panel, "sidebar").expanded,
+      "Custom Widgets sidebar opens the folded sidebar group when creation finishes"
     );
-    ok(cardFor(panel, id).checkVisibility(), "New card visible on All");
+    await TestUtils.waitForCondition(
+      () => cardFor(panel, id)?.checkVisibility(),
+      "Custom Widgets sidebar shows the new card"
+    );
+    await TestUtils.waitForCondition(
+      () =>
+        cardFor(panel, id)?.frame &&
+        panel.ownerDocument.activeElement == cardFor(panel, id).frame,
+      "Custom Widgets sidebar focuses the new card's frame"
+    );
   } finally {
     await uninstallGeneratedWidgets();
     clearOrderPrefs();
@@ -171,36 +186,117 @@ add_task(async function test_new_widget_switches_to_all() {
   }
 });
 
-add_task(async function test_new_widget_finishing_on_homepage_view() {
+add_task(async function test_update_keeps_folded_group() {
   await uninstallGeneratedWidgets();
   try {
+    let a = await installGeneratedWidget({
+      name: "Widget A",
+      prompt: STORED_PROMPT,
+    });
+    let b = await installGeneratedWidget({ name: "Widget B" });
+    for (let id of [a, b]) {
+      WidgetManager.getWidgetByID(id).enabled = true;
+    }
     let panel = await openWidgetsSidebar();
-    await selectView(panel, "all");
+    await setGroupExpanded(panel, "homepage", true);
+    await TestUtils.waitForCondition(
+      () => cardFor(panel, a)?.collapsed && cardFor(panel, b)?.collapsed,
+      "Custom Widgets sidebar draws both homepage cards"
+    );
+    let menu = await openCardMenu(cardFor(panel, a));
+    EventUtils.synthesizeMouseAtCenter(
+      menu.querySelector('[data-l10n-id="widget-studio-card-menu-edit"]'),
+      {},
+      panel.documentGlobal
+    );
+    await waitForComposerFocus(panel);
     panel.composer.focus();
-    await typePrompt(panel);
+    EventUtils.synthesizeKey("a", { accelKey: true }, panel.documentGlobal);
+    await typePrompt(panel, EDITED_PROMPT);
     let submitted = await submitPrompt(panel);
-    await selectView(panel, "homepage");
+    await setGroupExpanded(panel, "homepage", false);
     await panel.placeholder.updateComplete;
     panel.placeholder.focus();
     await TestUtils.waitForCondition(
       () => panel.shadowRoot.activeElement == panel.placeholder,
-      "Placeholder focused before generation finishes"
+      "Custom Widgets sidebar focuses the placeholder before the update finishes"
     );
 
-    let { id } = await finishCreation(submitted);
+    let addon = await finishCreation(submitted);
+    is(addon.id, a, "Custom Widgets sidebar updates the same widget");
     await TestUtils.waitForCondition(
-      () => cardFor(panel, id)?.frame && !panel.placeholder,
-      "New card drawn and placeholder removed"
+      () => cardFor(panel, a)?.collapsed,
+      "Custom Widgets sidebar restores the updated homepage card"
     );
-    ok(!cardFor(panel, id).checkVisibility(), "New card hidden on On homepage");
+    await panel.updateComplete;
+    await TestUtils.waitForTick();
+    ok(
+      !groupFor(panel, "homepage").expanded,
+      "Custom Widgets sidebar leaves the homepage group folded after an update"
+    );
     await TestUtils.waitForCondition(
-      () => panel.shadowRoot.activeElement == panel.composeButton,
-      "Compose button focused after generation finishes"
+      () =>
+        panel.composeButton &&
+        panel.shadowRoot.activeElement == panel.composeButton,
+      "Custom Widgets sidebar falls back to the compose button after a folded update"
+    );
+  } finally {
+    await uninstallGeneratedWidgets();
+    clearOrderPrefs();
+    SidebarController.hide();
+  }
+});
+
+add_task(async function test_update_keeps_only_widget_group_open() {
+  await uninstallGeneratedWidgets();
+  try {
+    let id = await installGeneratedWidget({
+      name: "Widget A",
+      prompt: STORED_PROMPT,
+    });
+    WidgetManager.getWidgetByID(id).enabled = true;
+    let panel = await openWidgetsSidebar();
+    await setGroupExpanded(panel, "homepage", true);
+    await TestUtils.waitForCondition(
+      () => cardFor(panel, id)?.collapsed,
+      "Custom Widgets sidebar draws the only homepage card"
+    );
+    let menu = await openCardMenu(cardFor(panel, id));
+    EventUtils.synthesizeMouseAtCenter(
+      menu.querySelector('[data-l10n-id="widget-studio-card-menu-edit"]'),
+      {},
+      panel.documentGlobal
+    );
+    await waitForComposerFocus(panel);
+    panel.composer.focus();
+    EventUtils.synthesizeKey("a", { accelKey: true }, panel.documentGlobal);
+    await typePrompt(panel, EDITED_PROMPT);
+    let submitted = await submitPrompt(panel);
+    await groupFor(panel, "homepage").updateComplete;
+    ok(
+      groupFor(panel, "homepage").expanded,
+      "Custom Widgets sidebar keeps the homepage group open while its only widget updates"
     );
     is(
-      panel.shadowRoot.activeElement,
-      panel.composeButton,
-      "Focus falls back to the compose button"
+      panel.homepageEmptyState,
+      null,
+      "Custom Widgets sidebar has no homepage empty state while its only widget updates"
+    );
+    is(
+      JSON.parse(groupFor(panel, "homepage").dataset.l10nArgs).count,
+      1,
+      "Custom Widgets sidebar counts the homepage widget while it updates"
+    );
+
+    await finishCreation(submitted);
+    await TestUtils.waitForCondition(
+      () => cardFor(panel, id)?.collapsed,
+      "Custom Widgets sidebar restores the updated homepage card"
+    );
+    await panel.updateComplete;
+    ok(
+      groupFor(panel, "homepage").expanded,
+      "Custom Widgets sidebar keeps the homepage group open after the update"
     );
   } finally {
     await uninstallGeneratedWidgets();
@@ -674,7 +770,7 @@ add_task(async function test_retry_keeps_draft() {
   SidebarController.hide();
 });
 
-add_task(async function test_edit_keeps_view() {
+add_task(async function test_edit_keeps_group() {
   await uninstallGeneratedWidgets();
   try {
     let id = await installGeneratedWidget({
@@ -683,11 +779,11 @@ add_task(async function test_edit_keeps_view() {
     });
     WidgetManager.getWidgetByID(id).enabled = true;
     let panel = await openWidgetsSidebar();
+    await setGroupExpanded(panel, "homepage", true);
     await TestUtils.waitForCondition(
       () => cardFor(panel, id)?.collapsed,
       "Enabled card drawn"
     );
-    await selectView(panel, "homepage");
     let menu = await openCardMenu(cardFor(panel, id));
     EventUtils.synthesizeMouseAtCenter(
       menu.querySelector('[data-l10n-id="widget-studio-card-menu-edit"]'),
@@ -699,15 +795,31 @@ add_task(async function test_edit_keeps_view() {
     EventUtils.synthesizeKey("a", { accelKey: true }, panel.documentGlobal);
     await typePrompt(panel, EDITED_PROMPT);
     let submitted = await submitPrompt(panel);
-    is(panel.view, "homepage", "Editing keeps On homepage selected");
     ok(panel.placeholder, "Placeholder shown while updating");
-    ok(panel.shadowRoot.querySelector(".widgets").hidden, "Widgets hidden");
-    ok(!panel.emptyState, "No empty state while updating");
+    await setGroupExpanded(panel, "homepage", true);
+    ok(
+      panel.placeholder.checkVisibility(),
+      "Custom Widgets sidebar shows the placeholder while updating"
+    );
+    is(
+      panel.homepageEmptyState,
+      null,
+      "Custom Widgets sidebar has no homepage empty state while updating"
+    );
+    is(
+      JSON.parse(groupFor(panel, "homepage").dataset.l10nArgs).count,
+      1,
+      "Custom Widgets sidebar counts the homepage widget while updating"
+    );
+    ok(
+      !panel.shadowRoot.querySelector(".widgets").hidden,
+      "Widget groups stay available while updating"
+    );
+    ok(!cardFor(panel, id), "Updating widget is replaced by its placeholder");
 
     let addon = await finishCreation(submitted);
     is(addon.id, id, "Same widget updated");
     await panel.updateComplete;
-    is(panel.view, "homepage", "Finishing an edit keeps On homepage selected");
     Assert.equal(
       WidgetManager.getWidgetByID(id).enabled,
       true,
@@ -716,6 +828,11 @@ add_task(async function test_edit_keeps_view() {
     await TestUtils.waitForCondition(
       () => cardFor(panel, id)?.checkVisibility(),
       "Updated card visible on On homepage"
+    );
+    is(
+      cardFor(panel, id).slot,
+      "homepage",
+      "Updated card stays in the homepage group"
     );
     ok(cardFor(panel, id).checkVisibility(), "Updated card visible");
   } finally {
@@ -728,6 +845,7 @@ add_task(async function test_edit_keeps_view() {
 add_task(async function test_edit_updates_widget_in_place() {
   registerCleanupFunction(clearOrderPrefs);
   let panel = await openWidgetsSidebar();
+  await setGroupExpanded(panel, "homepage", true);
   let id = await installGeneratedWidget({
     name: "Widget A",
     prompt: STORED_PROMPT,

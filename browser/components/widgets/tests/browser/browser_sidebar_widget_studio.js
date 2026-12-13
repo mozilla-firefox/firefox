@@ -392,7 +392,7 @@ add_task(async function test_panel_composer() {
   );
 
   SidebarController.panelHeader.closeButton.focus();
-  panel.handleSidebarFocusedEvent();
+  await panel.handleSidebarFocusedEvent();
   is(
     panel.shadowRoot.activeElement,
     panel.composeButton,
@@ -559,7 +559,10 @@ add_task(async function test_add_to_homepage_button() {
   Services.fog.testResetFOG();
   let id = await installGeneratedWidget({ name: "Widget A" });
   let card = () => panel.querySelector(`moz-widget[widget-id="${id}"]`);
-  let button = () => panel.querySelector(".add-to-homepage-button");
+  let button = () =>
+    panel.querySelector(
+      `.card-actions[widget-id="${id}"] .add-to-homepage-button`
+    );
   await TestUtils.waitForCondition(() => card()?.frame, "Card drawn");
   ok(!button(), "Hidden without focus");
 
@@ -584,12 +587,9 @@ add_task(async function test_add_to_homepage_button() {
   await panel.updateComplete;
   ok(button(), "Shown while pressed");
   EventUtils.synthesizeMouseAtCenter(button(), { type: "mouseup" }, win);
-  await TestUtils.waitForCondition(() => !button(), "Hidden once enabled");
   await TestUtils.waitForCondition(
-    () =>
-      win.document.activeElement ==
-      card().querySelector(".move-to-sidebar-button"),
-    "Move to sidebar button focused"
+    () => !panel.querySelector(`.card-actions[widget-id="${id}"]`),
+    "Buttons hidden once enabled"
   );
   let { WidgetManager } = ChromeUtils.importESModule(
     "moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs"
@@ -607,7 +607,6 @@ add_task(async function test_widget_width_fixed() {
   await TestUtils.waitForCondition(() => card()?.frame, "Card drawn");
   let box = SidebarController._box;
   let list = panel.shadowRoot.querySelector(".widgets");
-  let picker = panel.shadowRoot.querySelector("#view-picker");
   let oldWidth = box.style.width;
   registerCleanupFunction(() => (box.style.width = oldWidth));
   let resize = async boxWidth => {
@@ -622,18 +621,23 @@ add_task(async function test_widget_width_fixed() {
 
   let { width } = await resize("700px");
   let cardRect = await resize("1px");
-  let pickerRect = picker.getBoundingClientRect();
+  let composerRect = panel.composer.getBoundingClientRect();
+  let composerStyle = panel.documentGlobal.getComputedStyle(panel.composer);
+  let composerLeft =
+    composerRect.left + parseFloat(composerStyle.paddingInlineStart);
+  let composerRight =
+    composerRect.right - parseFloat(composerStyle.paddingInlineEnd);
   let scrollbar = list.offsetWidth - list.clientWidth;
   is(cardRect.width, width, "Widget keeps its width at the minimum width");
   Assert.greaterOrEqual(
     cardRect.left,
-    pickerRect.left - 1,
-    "Widget starts inside the view picker edges at the minimum width"
+    composerLeft - 1,
+    "Widget starts inside the composer edges at the minimum width"
   );
   Assert.lessOrEqual(
     cardRect.right + scrollbar,
-    pickerRect.right + 1,
-    "Widget ends inside the view picker edges at the minimum width"
+    composerRight + 1,
+    "Widget ends inside the composer edges at the minimum width"
   );
 
   cardRect = await resize("900px");
@@ -721,6 +725,7 @@ add_task(async function test_enabled_widget_collapsed() {
     Services.prefs.clearUserPref(NEWTAB_ORDER_PREF);
   });
   let panel = await openWidgetsSidebar();
+  await setGroupExpanded(panel, "homepage", true);
   Services.fog.testResetFOG();
   let card = () => panel.querySelector(`moz-widget[widget-id="${id}"]`);
   let header = () => card()?.querySelector(":scope > moz-widget-header");
@@ -748,8 +753,10 @@ add_task(async function test_enabled_widget_collapsed() {
   assertMoves(0, 1, "Move to sidebar button");
   ok(!header(), "Header removed");
   await TestUtils.waitForCondition(
-    () => panel.documentGlobal.document.activeElement == card().frame,
-    "New frame focused"
+    () =>
+      panel.ownerDocument.activeElement?.matches(".move-to-sidebar-button") ||
+      groupHeadingFocused(panel, "homepage"),
+    "Focus stays in the homepage group"
   );
   isnot(card().frame, frame, "New frame");
   SidebarController.hide();
@@ -809,6 +816,7 @@ add_task(async function test_card_menu_moves_widget() {
   assertMoves(1, 0, "Move to homepage menu item");
   await assertCardMenuButtonName(card(), "Widget A");
 
+  await setGroupExpanded(panel, "homepage", true);
   menu = await openCardMenu(card());
   ok(
     !cardMenuItem(menu, "widget-studio-card-menu-move-to-homepage"),

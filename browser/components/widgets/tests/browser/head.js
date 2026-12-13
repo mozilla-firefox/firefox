@@ -323,23 +323,42 @@ function cardFor(panel, id) {
 }
 
 /**
- * Clicks a view in the widgets sidebar's picker and waits for the panel to
- * show it.
+ * Returns a group's card in the widgets sidebar.
  *
  * @param {Element} panel - the sidebar-widget-studio
- * @param {string} view - "all" or "homepage"
+ * @param {string} group - "homepage" or "sidebar"
+ * @returns {?Element} the group's moz-card, or null when it isn't rendered
  */
-async function selectView(panel, view) {
-  await TestUtils.waitForCondition(() => panel.picker, "Picker shown");
-  await panel.picker.updateComplete;
-  let item = panel.picker.querySelector(
-    `moz-segmented-control-item[value="${view}"]`
+function groupFor(panel, group) {
+  return panel.shadowRoot.querySelector(`moz-card[data-group="${group}"]`);
+}
+
+/**
+ * Whether focus is on a group's heading.
+ *
+ * @param {Element} panel - the sidebar-widget-studio
+ * @param {string} group - "homepage" or "sidebar"
+ * @returns {boolean}
+ */
+function groupHeadingFocused(panel, group) {
+  let card = groupFor(panel, group);
+  return (
+    !!card &&
+    panel.ownerDocument.activeElement == panel &&
+    card.shadowRoot.activeElement == card.summaryEl
   );
-  await item.updateComplete;
-  EventUtils.synthesizeMouseAtCenter(item, {}, panel.documentGlobal);
-  await TestUtils.waitForCondition(
-    () => panel.view == view,
-    `View changed to ${view}`
-  );
-  await panel.updateComplete;
+}
+
+/**
+ * Folds or unfolds a group without clicking, so focus doesn't move.
+ *
+ * @param {Element} panel - the sidebar-widget-studio
+ * @param {string} group - "homepage" or "sidebar"
+ * @param {boolean} expanded - whether the group should be open
+ */
+async function setGroupExpanded(panel, group, expanded) {
+  let card = groupFor(panel, group);
+  await card.updateComplete;
+  card.expanded = expanded;
+  await card.updateComplete;
 }

@@ -90,19 +90,27 @@ widget-studio-menu-share-feedback = Share Feedback
 # Opens the support page about custom widgets.
 widget-studio-menu-about = About Custom Widgets
 
-## Picker at the top of the widgets sidebar, which switches between all widgets
-## and only the widgets on the homepage. The empty-state messages show when the
-## chosen list has no widgets.
+## Headings of the two collapsible sections of the Custom Widgets sidebar:
+## widgets that are on the homepage, and widgets that are only in the sidebar.
+## Variables:
+##   $count (Number) - Number of widgets in the section.
 
-# Accessible name of the picker, which has no visible label.
-widget-studio-view-picker =
-  .aria-label = Widgets to show
-widget-studio-view-all =
-  .label = All
-widget-studio-view-homepage =
-  .label = On homepage
+widget-studio-group-homepage =
+  .heading = On homepage ({ $count })
+widget-studio-group-sidebar =
+  .heading = In sidebar ({ $count })
+
+## Shown inside the "On homepage" section of the Custom Widgets sidebar when
+## none of the widgets are on the homepage.
+
 widget-studio-empty-title = Put your homepage to work
 widget-studio-empty-description = Add custom widgets you want to see on your homepage.
+
+## Shown inside the "In sidebar" section of the Custom Widgets sidebar when
+## the section has no widgets.
+
+widget-studio-sidebar-empty-title = Plenty of room here
+widget-studio-sidebar-empty-description = Fill it with widgets you can use while you browse.
 
 ##
 

@@ -194,7 +194,7 @@ add_task(async function test_sidebar_focus_signed_out() {
         "Sign-in button is not focused before the sidebar focus event"
       );
 
-      panel.handleSidebarFocusedEvent();
+      await panel.handleSidebarFocusedEvent();
       is(
         panel.shadowRoot.activeElement,
         button,
@@ -302,7 +302,7 @@ add_task(
       let id = await installGeneratedWidget({ name: "Widget A" });
       WidgetManager.getWidgetByID(id).enabled = true;
       let panel = await openWidgetsSidebar();
-      await selectView(panel, "homepage");
+      await setGroupExpanded(panel, "homepage", true);
       let moveButton = await TestUtils.waitForCondition(
         () => cardFor(panel, id)?.querySelector(".move-to-sidebar-button"),
         "Move-to-sidebar button shown"
