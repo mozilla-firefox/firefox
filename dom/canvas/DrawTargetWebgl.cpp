@@ -1657,30 +1657,50 @@ void DrawTargetWebgl::ReleaseBits(uint8_t* aData) {
 static const float kRectVertexData[12] = {0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f,
                                           1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f};
 
-// Orphans the contents of the path vertex buffer. The beginning of the buffer
-// always contains data for a simple rectangle draw to avoid needing to switch
-// buffers.
+// Replaces the path vertex buffer with a new one. Orphaning the existing buffer
+// with glBufferData and null data is not sufficient on Adreno 710 (seen with
+// drivers V@0800.70 on Android 16 and V@0800.80 on Android 17), where
+// unsynchronized writes following the orphan clobber vertex data still used by
+// pending draw calls, so cached paths are drawn with other paths' vertices (bug
+// 2102967; bug 2103900 is the same issue with the upload PBO). The beginning of
+// the buffer always contains data for a simple rectangle draw to avoid needing
+// to switch buffers.
 void SharedContextWebgl::ResetPathVertexBuffer() {
-  if (!mPathVertexBuffer) {
+  if (!mPathVertexArray) {
     MOZ_ASSERT(false);
     return;
   }
 
-  size_t oldCapacity = mPathVertexBuffer->ByteLength();
-  RemoveUntrackedTextureMemory(oldCapacity);
+  size_t oldCapacity = 0;
+  if (mPathVertexBuffer) {
+    oldCapacity = mPathVertexBuffer->ByteLength();
+    RemoveUntrackedTextureMemory(mPathVertexBuffer);
+  }
 
-  mWebgl->BindBuffer(LOCAL_GL_ARRAY_BUFFER, mPathVertexBuffer.get());
-  mWebgl->UninitializedBufferData_SizeOnly(
-      LOCAL_GL_ARRAY_BUFFER,
-      std::max(size_t(mPathVertexCapacity), sizeof(kRectVertexData)),
-      LOCAL_GL_DYNAMIC_DRAW);
-  mWebgl->BufferSubData(LOCAL_GL_ARRAY_BUFFER, 0, sizeof(kRectVertexData),
-                        (const uint8_t*)kRectVertexData);
-  mPathVertexOffset = sizeof(kRectVertexData);
+  size_t newCapacity = 0;
+  mPathVertexBuffer = mWebgl->CreateBuffer();
+  if (mPathVertexBuffer) {
+    mWebgl->BindVertexArray(mPathVertexArray.get());
+    mWebgl->BindBuffer(LOCAL_GL_ARRAY_BUFFER, mPathVertexBuffer.get());
+    mWebgl->UninitializedBufferData_SizeOnly(
+        LOCAL_GL_ARRAY_BUFFER,
+        std::max(size_t(mPathVertexCapacity), sizeof(kRectVertexData)),
+        LOCAL_GL_DYNAMIC_DRAW);
+    mWebgl->BufferSubData(LOCAL_GL_ARRAY_BUFFER, 0, sizeof(kRectVertexData),
+                          (const uint8_t*)kRectVertexData);
 
-  size_t newCapacity = mPathVertexBuffer->ByteLength();
+    webgl::VertAttribPointerDesc attribDesc;
+    attribDesc.channels = 3;
+    attribDesc.type = LOCAL_GL_FLOAT;
+    attribDesc.normalized = false;
+    mWebgl->VertexAttribPointer(0, attribDesc);
+
+    newCapacity = mPathVertexBuffer->ByteLength();
+    AddUntrackedTextureMemory(mPathVertexBuffer);
+  }
+
   if (newCapacity > 0) {
-    AddUntrackedTextureMemory(newCapacity);
+    mPathVertexOffset = sizeof(kRectVertexData);
   } else {
     mPathVertexCapacity = 0;
     mPathVertexOffset = 0;
@@ -1719,17 +1739,9 @@ bool SharedContextWebgl::CreateShaders() {
     mPathVertexArray = mWebgl->CreateVertexArray();
   }
   if (!mPathVertexBuffer) {
-    mPathVertexBuffer = mWebgl->CreateBuffer();
-    AddUntrackedTextureMemory(mPathVertexBuffer);
     mWebgl->BindVertexArray(mPathVertexArray.get());
     ResetPathVertexBuffer();
     mWebgl->EnableVertexAttribArray(0);
-
-    webgl::VertAttribPointerDesc attribDesc;
-    attribDesc.channels = 3;
-    attribDesc.type = LOCAL_GL_FLOAT;
-    attribDesc.normalized = false;
-    mWebgl->VertexAttribPointer(0, attribDesc);
   }
   if (!mImageProgram) {
     auto vsSource =
@@ -5202,8 +5214,7 @@ bool SharedContextWebgl::DrawWGRPath(
   if (vertexBytes > mPathVertexCapacity - mPathVertexOffset &&
       vertexBytes <= mPathVertexCapacity - sizeof(kRectVertexData)) {
     // If the vertex data is too large to fit in the remaining path vertex
-    // buffer, then orphan the contents of the vertex buffer to make room
-    // for it.
+    // buffer, then replace the vertex buffer to make room for it.
     if (mPathCache) {
       mPathCache->ClearVertexRanges();
     }
@@ -5219,7 +5230,7 @@ bool SharedContextWebgl::DrawWGRPath(
     return false;
   }
   // If there is actually room to fit the vertex data in the vertex buffer
-  // after orphaning as necessary, then upload the data to the next
+  // after replacing as necessary, then upload the data to the next
   // available offset in the buffer.
   PathVertexRange vertexRange(
       uint32_t(mPathVertexOffset / sizeof(WGR::OutputVertex)), uint32_t(vbLen));
