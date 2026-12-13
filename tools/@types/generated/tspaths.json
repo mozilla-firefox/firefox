@@ -82,6 +82,9 @@
       "chrome://browser/content/aiwindow/components/aitab-page-actions.mjs": [
         "../../../browser/components/aiwindow/ui/components/aitab-page/aitab-page-actions/aitab-page-actions.mjs"
       ],
+      "chrome://browser/content/aiwindow/components/aitab-page.mjs": [
+        "../../../browser/components/aiwindow/ui/components/aitab-page/aitab-page.mjs"
+      ],
       "chrome://browser/content/aiwindow/components/aitab-table.mjs": [
         "../../../browser/components/aiwindow/ui/components/aitab-page/aitab-table/aitab-table.mjs"
       ],
@@ -130,6 +133,9 @@
       "chrome://browser/content/aiwindow/components/monitor-icon.mjs": [
         "../../../browser/components/aiwindow/ui/components/monitors-display/monitor-icon.mjs"
       ],
+      "chrome://browser/content/aiwindow/components/monitor-schedule.mjs": [
+        "../../../browser/components/aiwindow/ui/components/agent-monitor-item/monitor-schedule.mjs"
+      ],
       "chrome://browser/content/aiwindow/components/monitor-status-chip.mjs": [
         "../../../browser/components/aiwindow/ui/components/monitors-display/monitor-status-chip.mjs"
       ],
@@ -145,8 +151,14 @@
       "chrome://browser/content/aiwindow/components/smartwindow-confirmation-modal.mjs": [
         "../../../browser/components/aiwindow/ui/components/smartwindow-confirmation-modal/smartwindow-confirmation-modal.mjs"
       ],
+      "chrome://browser/content/aiwindow/components/smartwindow-digest-delete-modal.mjs": [
+        "../../../browser/components/aiwindow/ui/components/smartwindow-digest-delete-modal/smartwindow-digest-delete-modal.mjs"
+      ],
       "chrome://browser/content/aiwindow/components/smartwindow-digest-form.mjs": [
         "../../../browser/components/aiwindow/ui/components/smartwindow-digest-form/smartwindow-digest-form.mjs"
+      ],
+      "chrome://browser/content/aiwindow/components/smartwindow-digest-modal.mjs": [
+        "../../../browser/components/aiwindow/ui/components/smartwindow-digest-modal/smartwindow-digest-modal.mjs"
       ],
       "chrome://browser/content/aiwindow/components/smartwindow-digest-prompt.mjs": [
         "../../../browser/components/aiwindow/ui/components/smartwindow-digest-prompt/smartwindow-digest-prompt.mjs"
@@ -1590,6 +1602,9 @@
       ],
       "resource:///actors/WebRTCChild.sys.mjs": [
         "../../../browser/actors/WebRTCChild.sys.mjs"
+      ],
+      "resource:///actors/WebRTCParent.sys.mjs": [
+        "../../../browser/actors/WebRTCParent.sys.mjs"
       ],
       "resource:///modules/AboutHomeStartupCache.sys.mjs": [
         "../../../browser/components/newtab/AboutHomeStartupCache.sys.mjs"
@@ -4035,6 +4050,9 @@
       ],
       "resource://devtools/client/shared/classnames.js": [
         "../../../devtools/client/shared/classnames.js"
+      ],
+      "resource://devtools/client/shared/components-l10n.js": [
+        "../../../devtools/client/shared/components-l10n.js"
       ],
       "resource://devtools/client/shared/components/Accordion.js": [
         "../../../devtools/client/shared/components/Accordion.js"
@@ -6909,9 +6927,6 @@
       ],
       "resource://newtab/lib/HighlightsFeed.sys.mjs": [
         "../../../browser/extensions/newtab/lib/HighlightsFeed.sys.mjs"
-      ],
-      "resource://newtab/lib/ImportHelper.sys.mjs": [
-        "../../../browser/extensions/newtab/lib/ImportHelper.sys.mjs"
       ],
       "resource://newtab/lib/InferredModel/FeatureModel.sys.mjs": [
         "../../../browser/extensions/newtab/lib/InferredModel/FeatureModel.sys.mjs"

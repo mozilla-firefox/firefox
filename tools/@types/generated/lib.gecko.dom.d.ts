@@ -6426,6 +6426,13 @@ interface SizeToContentConstraints {
     prefWidth?: number;
 }
 
+interface SnapEventInit extends EventInit {
+    /** <!-- binding_to(idl, attribute, WEBIDL_SnapEventInit_snapTargetBlock) --> */
+    snapTargetBlock?: Node | null;
+    /** <!-- binding_to(idl, attribute, WEBIDL_SnapEventInit_snapTargetInline) --> */
+    snapTargetInline?: Node | null;
+}
+
 interface SocketOptions {
     /** <!-- binding_to(idl, attribute, WEBIDL_SocketOptions_binaryType) --> */
     binaryType?: TCPSocketBinaryType;
@@ -12268,6 +12275,8 @@ interface CanonicalBrowsingContext extends BrowsingContext {
     readonly embedderWindowGlobal: WindowGlobalParent | null;
     /** <!-- binding_to(idl, attribute, WEBIDL_CanonicalBrowsingContext_forceAppWindowActive) --> */
     forceAppWindowActive: boolean;
+    /** <!-- binding_to(idl, attribute, WEBIDL_CanonicalBrowsingContext_hasPlannedNavigationForWebDriver) --> */
+    readonly hasPlannedNavigationForWebDriver: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_CanonicalBrowsingContext_isActive) --> */
     isActive: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_CanonicalBrowsingContext_isReplaced) --> */
@@ -14583,6 +14592,8 @@ interface Document extends Node, ARIANotifyMixin, DocumentOrShadowRoot, FontFace
     readonly head: HTMLHeadElement | null;
     /** <!-- binding_to(idl, attribute, WEBIDL_Document_hidden) --> */
     readonly hidden: boolean;
+    /** <!-- binding_to(idl, attribute, WEBIDL_Document_imageAnimationState) --> */
+    imageAnimationState: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_Document_images) --> */
     readonly images: HTMLCollection;
     /** <!-- binding_to(idl, attribute, WEBIDL_Document_implementation) --> */
@@ -14722,6 +14733,8 @@ interface Document extends Node, ARIANotifyMixin, DocumentOrShadowRoot, FontFace
     /** @deprecated */
     createElement<K extends keyof HTMLElementDeprecatedTagNameMap>(tagName: K, options?: ElementCreationOptions): HTMLElementDeprecatedTagNameMap[K];
     createElement(tagName: string, options?: ElementCreationOptions): HTMLElement;
+    /** <!-- binding_to(idl, method, WEBIDL_Document_createElementAndAppendChildAt) --> */
+    createElementAndAppendChildAt(parentNode: Node, localName: string, options?: string | ElementCreationOptions): Node;
     /** <!-- binding_to(idl, method, WEBIDL_Document_createElementNS) --> */
     createElementNS(namespace: string | null, qualifiedName: string, options?: string | ElementCreationOptions): Element;
     /** <!-- binding_to(idl, method, WEBIDL_Document_createEvent) --> */
@@ -14803,6 +14816,7 @@ interface Document extends Node, ARIANotifyMixin, DocumentOrShadowRoot, FontFace
     createEvent(eventInterface: "ScrollAreaEvent"): ScrollAreaEvent;
     createEvent(eventInterface: "SecurityPolicyViolationEvent"): SecurityPolicyViolationEvent;
     createEvent(eventInterface: "SimpleGestureEvent"): SimpleGestureEvent;
+    createEvent(eventInterface: "SnapEvent"): SnapEvent;
     createEvent(eventInterface: "SpeechRecognitionErrorEvent"): SpeechRecognitionErrorEvent;
     createEvent(eventInterface: "SpeechRecognitionEvent"): SpeechRecognitionEvent;
     createEvent(eventInterface: "SpeechSynthesisErrorEvent"): SpeechSynthesisErrorEvent;
@@ -15471,6 +15485,10 @@ interface Element extends Node, ARIAMixin, ARIANotifyMixin, Animatable, ChildNod
     slot: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_Element_tagName) --> */
     readonly tagName: string;
+    /** <!-- binding_to(idl, method, WEBIDL_Element_appendHTML) --> */
+    appendHTML(html: string, options?: SetHTMLOptions): void;
+    /** <!-- binding_to(idl, method, WEBIDL_Element_appendHTMLUnsafe) --> */
+    appendHTMLUnsafe(html: TrustedHTML | string, options?: SetHTMLUnsafeOptions): void;
     /** <!-- binding_to(idl, method, WEBIDL_Element_attachShadow) --> */
     attachShadow(shadowRootInitDict: ShadowRootInit): ShadowRoot;
     /** <!-- binding_to(idl, method, WEBIDL_Element_checkVisibility) --> */
@@ -15545,6 +15563,10 @@ interface Element extends Node, ARIAMixin, ARIANotifyMixin, Animatable, ChildNod
     mozRequestFullScreen(options?: FullscreenOptions): Promise<void>;
     /** <!-- binding_to(idl, method, WEBIDL_Element_mozScrollSnap) --> */
     mozScrollSnap(): void;
+    /** <!-- binding_to(idl, method, WEBIDL_Element_prependHTML) --> */
+    prependHTML(html: string, options?: SetHTMLOptions): void;
+    /** <!-- binding_to(idl, method, WEBIDL_Element_prependHTMLUnsafe) --> */
+    prependHTMLUnsafe(html: TrustedHTML | string, options?: SetHTMLUnsafeOptions): void;
     /** <!-- binding_to(idl, method, WEBIDL_Element_releaseCapture) --> */
     releaseCapture(): void;
     /** <!-- binding_to(idl, method, WEBIDL_Element_releasePointerCapture) --> */
@@ -15592,6 +15614,8 @@ interface Element extends Node, ARIAMixin, ARIANotifyMixin, Animatable, ChildNod
     setHTMLUnsafe(html: TrustedHTML | string, options?: SetHTMLUnsafeOptions): void;
     /** <!-- binding_to(idl, method, WEBIDL_Element_setPointerCapture) --> */
     setPointerCapture(pointerId: number): void;
+    /** <!-- binding_to(idl, method, WEBIDL_Element_streamAppendHTMLUnsafe) --> */
+    streamAppendHTMLUnsafe(options?: SetHTMLUnsafeOptions): WritableStream;
     /** <!-- binding_to(idl, method, WEBIDL_Element_toggleAttribute) --> */
     toggleAttribute(name: string, force?: boolean): boolean;
     /** <!-- binding_to(idl, method, WEBIDL_Element_webkitMatchesSelector) --> */
@@ -18327,6 +18351,8 @@ interface GlobalEventHandlersEventMap {
     "resize": Event;
     "scroll": Event;
     "scrollend": Event;
+    "scrollsnapchange": Event;
+    "scrollsnapchanging": Event;
     "securitypolicyviolation": Event;
     "seeked": Event;
     "seeking": Event;
@@ -18511,6 +18537,10 @@ interface GlobalEventHandlers {
     onscroll: ((this: GlobalEventHandlers, ev: Event) => any) | null;
     /** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onscrollend) --> */
     onscrollend: ((this: GlobalEventHandlers, ev: Event) => any) | null;
+    /** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onscrollsnapchange) --> */
+    onscrollsnapchange: ((this: GlobalEventHandlers, ev: Event) => any) | null;
+    /** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onscrollsnapchanging) --> */
+    onscrollsnapchanging: ((this: GlobalEventHandlers, ev: Event) => any) | null;
     /** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onsecuritypolicyviolation) --> */
     onsecuritypolicyviolation: ((this: GlobalEventHandlers, ev: Event) => any) | null;
     /** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onseeked) --> */
@@ -26506,6 +26536,18 @@ interface NonDocumentTypeChildNode {
     readonly nextElementSibling: Element | null;
     /** <!-- binding_to(idl, attribute, WEBIDL_NonDocumentTypeChildNode_previousElementSibling) --> */
     readonly previousElementSibling: Element | null;
+    /** <!-- binding_to(idl, method, WEBIDL_NonDocumentTypeChildNode_afterHTML) --> */
+    afterHTML(html: string, options?: SetHTMLOptions): void;
+    /** <!-- binding_to(idl, method, WEBIDL_NonDocumentTypeChildNode_afterHTMLUnsafe) --> */
+    afterHTMLUnsafe(html: TrustedHTML | string, options?: SetHTMLUnsafeOptions): void;
+    /** <!-- binding_to(idl, method, WEBIDL_NonDocumentTypeChildNode_beforeHTML) --> */
+    beforeHTML(html: string, options?: SetHTMLOptions): void;
+    /** <!-- binding_to(idl, method, WEBIDL_NonDocumentTypeChildNode_beforeHTMLUnsafe) --> */
+    beforeHTMLUnsafe(html: TrustedHTML | string, options?: SetHTMLUnsafeOptions): void;
+    /** <!-- binding_to(idl, method, WEBIDL_NonDocumentTypeChildNode_replaceWithHTML) --> */
+    replaceWithHTML(html: string, options?: SetHTMLOptions): void;
+    /** <!-- binding_to(idl, method, WEBIDL_NonDocumentTypeChildNode_replaceWithHTMLUnsafe) --> */
+    replaceWithHTMLUnsafe(html: TrustedHTML | string, options?: SetHTMLUnsafeOptions): void;
 }
 
 /** <!-- binding_to(idl, class, WEBIDL_NonElementParentNode) --> */
@@ -28465,6 +28507,20 @@ interface ProcessScriptLoader {
 interface ProcessingInstruction extends CharacterData, LinkStyle {
     /** <!-- binding_to(idl, attribute, WEBIDL_ProcessingInstruction_target) --> */
     readonly target: string;
+    /** <!-- binding_to(idl, method, WEBIDL_ProcessingInstruction_getAttribute) --> */
+    getAttribute(name: string): string | null;
+    /** <!-- binding_to(idl, method, WEBIDL_ProcessingInstruction_getAttributeNames) --> */
+    getAttributeNames(): string[];
+    /** <!-- binding_to(idl, method, WEBIDL_ProcessingInstruction_hasAttribute) --> */
+    hasAttribute(name: string): boolean;
+    /** <!-- binding_to(idl, method, WEBIDL_ProcessingInstruction_hasAttributes) --> */
+    hasAttributes(): boolean;
+    /** <!-- binding_to(idl, method, WEBIDL_ProcessingInstruction_removeAttribute) --> */
+    removeAttribute(name: string): void;
+    /** <!-- binding_to(idl, method, WEBIDL_ProcessingInstruction_setAttribute) --> */
+    setAttribute(name: string, value: string): void;
+    /** <!-- binding_to(idl, method, WEBIDL_ProcessingInstruction_toggleAttribute) --> */
+    toggleAttribute(name: string, force?: boolean): boolean;
 }
 
 declare var ProcessingInstruction: {
@@ -30748,6 +30804,8 @@ declare var SVGFEFuncRElement: {
 
 /** <!-- binding_to(idl, class, WEBIDL_SVGFEGaussianBlurElement) --> */
 interface SVGFEGaussianBlurElement extends SVGElement, SVGFilterPrimitiveStandardAttributes {
+    /** <!-- binding_to(idl, attribute, WEBIDL_SVGFEGaussianBlurElement_edgeMode) --> */
+    readonly edgeMode: SVGAnimatedEnumeration;
     /** <!-- binding_to(idl, attribute, WEBIDL_SVGFEGaussianBlurElement_in1) --> */
     readonly in1: SVGAnimatedString;
     /** <!-- binding_to(idl, attribute, WEBIDL_SVGFEGaussianBlurElement_stdDeviationX) --> */
@@ -30756,6 +30814,14 @@ interface SVGFEGaussianBlurElement extends SVGElement, SVGFilterPrimitiveStandar
     readonly stdDeviationY: SVGAnimatedNumber;
     /** <!-- binding_to(idl, method, WEBIDL_SVGFEGaussianBlurElement_setStdDeviation) --> */
     setStdDeviation(stdDeviationX: number, stdDeviationY: number): void;
+    /** <!-- binding_to(idl, const, WEBIDL_SVGFEGaussianBlurElement_SVG_EDGEMODE_UNKNOWN) --> */
+    readonly SVG_EDGEMODE_UNKNOWN: 0;
+    /** <!-- binding_to(idl, const, WEBIDL_SVGFEGaussianBlurElement_SVG_EDGEMODE_DUPLICATE) --> */
+    readonly SVG_EDGEMODE_DUPLICATE: 1;
+    /** <!-- binding_to(idl, const, WEBIDL_SVGFEGaussianBlurElement_SVG_EDGEMODE_WRAP) --> */
+    readonly SVG_EDGEMODE_WRAP: 2;
+    /** <!-- binding_to(idl, const, WEBIDL_SVGFEGaussianBlurElement_SVG_EDGEMODE_NONE) --> */
+    readonly SVG_EDGEMODE_NONE: 3;
     addEventListener<K extends keyof SVGElementEventMap>(type: K, listener: (this: SVGFEGaussianBlurElement, ev: SVGElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
     addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
     removeEventListener<K extends keyof SVGElementEventMap>(type: K, listener: (this: SVGFEGaussianBlurElement, ev: SVGElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
@@ -30765,6 +30831,14 @@ interface SVGFEGaussianBlurElement extends SVGElement, SVGFilterPrimitiveStandar
 declare var SVGFEGaussianBlurElement: {
     prototype: SVGFEGaussianBlurElement;
     new(): SVGFEGaussianBlurElement;
+    /** <!-- binding_to(idl, const, WEBIDL_SVGFEGaussianBlurElement_SVG_EDGEMODE_UNKNOWN) --> */
+    readonly SVG_EDGEMODE_UNKNOWN: 0;
+    /** <!-- binding_to(idl, const, WEBIDL_SVGFEGaussianBlurElement_SVG_EDGEMODE_DUPLICATE) --> */
+    readonly SVG_EDGEMODE_DUPLICATE: 1;
+    /** <!-- binding_to(idl, const, WEBIDL_SVGFEGaussianBlurElement_SVG_EDGEMODE_WRAP) --> */
+    readonly SVG_EDGEMODE_WRAP: 2;
+    /** <!-- binding_to(idl, const, WEBIDL_SVGFEGaussianBlurElement_SVG_EDGEMODE_NONE) --> */
+    readonly SVG_EDGEMODE_NONE: 3;
     /** <!-- binding_to(idl, attribute, WEBIDL_SVGFEGaussianBlurElement_isInstance) --> */
     isInstance: IsInstance<SVGFEGaussianBlurElement>;
 };
@@ -33046,6 +33120,10 @@ interface ShadowRoot extends DocumentFragment, DocumentOrShadowRoot {
     readonly serializable: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_ShadowRoot_slotAssignment) --> */
     readonly slotAssignment: SlotAssignmentMode;
+    /** <!-- binding_to(idl, method, WEBIDL_ShadowRoot_appendHTML) --> */
+    appendHTML(html: string, options?: SetHTMLOptions): void;
+    /** <!-- binding_to(idl, method, WEBIDL_ShadowRoot_appendHTMLUnsafe) --> */
+    appendHTMLUnsafe(html: TrustedHTML | string, options?: SetHTMLUnsafeOptions): void;
     /** <!-- binding_to(idl, method, WEBIDL_ShadowRoot_createElementAndAppendChildAt) --> */
     createElementAndAppendChildAt(parentNode: Node, localName: string): Node;
     /** <!-- binding_to(idl, method, WEBIDL_ShadowRoot_getElementById) --> */
@@ -33056,12 +33134,18 @@ interface ShadowRoot extends DocumentFragment, DocumentOrShadowRoot {
     importNodeAndAppendChildAt(parentNode: Node, node: Node, deep?: boolean): Node;
     /** <!-- binding_to(idl, method, WEBIDL_ShadowRoot_isUAWidget) --> */
     isUAWidget(): boolean;
+    /** <!-- binding_to(idl, method, WEBIDL_ShadowRoot_prependHTML) --> */
+    prependHTML(html: string, options?: SetHTMLOptions): void;
+    /** <!-- binding_to(idl, method, WEBIDL_ShadowRoot_prependHTMLUnsafe) --> */
+    prependHTMLUnsafe(html: TrustedHTML | string, options?: SetHTMLUnsafeOptions): void;
     /** <!-- binding_to(idl, method, WEBIDL_ShadowRoot_setHTML) --> */
     setHTML(aInnerHTML: string, options?: SetHTMLOptions): void;
     /** <!-- binding_to(idl, method, WEBIDL_ShadowRoot_setHTMLUnsafe) --> */
     setHTMLUnsafe(html: TrustedHTML | string, options?: SetHTMLUnsafeOptions): void;
     /** <!-- binding_to(idl, method, WEBIDL_ShadowRoot_setIsUAWidget) --> */
     setIsUAWidget(): void;
+    /** <!-- binding_to(idl, method, WEBIDL_ShadowRoot_streamAppendHTMLUnsafe) --> */
+    streamAppendHTMLUnsafe(options?: SetHTMLUnsafeOptions): WritableStream;
     addEventListener<K extends keyof ShadowRootEventMap>(type: K, listener: (this: ShadowRoot, ev: ShadowRootEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
     addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
     removeEventListener<K extends keyof ShadowRootEventMap>(type: K, listener: (this: ShadowRoot, ev: ShadowRootEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
@@ -33135,6 +33219,21 @@ declare var SimpleGestureEvent: {
     readonly ROTATION_CLOCKWISE: 2;
     /** <!-- binding_to(idl, attribute, WEBIDL_SimpleGestureEvent_isInstance) --> */
     isInstance: IsInstance<SimpleGestureEvent>;
+};
+
+/** <!-- binding_to(idl, class, WEBIDL_SnapEvent) --> */
+interface SnapEvent extends Event {
+    /** <!-- binding_to(idl, attribute, WEBIDL_SnapEvent_snapTargetBlock) --> */
+    readonly snapTargetBlock: Node | null;
+    /** <!-- binding_to(idl, attribute, WEBIDL_SnapEvent_snapTargetInline) --> */
+    readonly snapTargetInline: Node | null;
+}
+
+declare var SnapEvent: {
+    prototype: SnapEvent;
+    new(type: string, eventInitDict?: SnapEventInit): SnapEvent;
+    /** <!-- binding_to(idl, attribute, WEBIDL_SnapEvent_isInstance) --> */
+    isInstance: IsInstance<SnapEvent>;
 };
 
 interface SourceBufferEventMap {
@@ -44587,6 +44686,10 @@ declare var onresize: ((this: Window, ev: Event) => any) | null;
 declare var onscroll: ((this: Window, ev: Event) => any) | null;
 /** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onscrollend) --> */
 declare var onscrollend: ((this: Window, ev: Event) => any) | null;
+/** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onscrollsnapchange) --> */
+declare var onscrollsnapchange: ((this: Window, ev: Event) => any) | null;
+/** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onscrollsnapchanging) --> */
+declare var onscrollsnapchanging: ((this: Window, ev: Event) => any) | null;
 /** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onsecuritypolicyviolation) --> */
 declare var onsecuritypolicyviolation: ((this: Window, ev: Event) => any) | null;
 /** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onseeked) --> */

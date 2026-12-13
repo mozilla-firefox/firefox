@@ -2247,7 +2247,7 @@ export const FeatureManifest: {
             };
         };
     };
-    "creditcards-nickname": {
+    "creditcards-label": {
         description: string;
         owner: string;
         hasExposure: boolean;

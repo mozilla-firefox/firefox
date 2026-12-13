@@ -7,7 +7,7 @@ export var Readerable: {
      * @return boolean Whether or not we should show the reader mode button.
      */
     isProbablyReaderable(doc: any): boolean;
-    _isNodeVisible(node: any): boolean;
+    _isNodeVisible(node: any): any;
     _blockedHosts: string[];
     shouldCheckUri(uri: any, isBaseUri?: boolean): boolean;
 };

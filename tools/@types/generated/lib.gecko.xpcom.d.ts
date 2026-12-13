@@ -6691,6 +6691,8 @@ interface nsIWebAuthnAutoFillEntry extends nsISupports {
 interface nsIWebAuthnService extends nsISupports {
   /** <!-- binding_to(idl, attribute, XPIDL_nsIWebAuthnService_isUVPAA) --> */
   readonly isUVPAA: boolean;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIWebAuthnService_clientCapabilities) --> */
+  readonly clientCapabilities: string[];
   /** <!-- binding_to(idl, method, XPIDL_nsIWebAuthnService_cancel) --> */
   cancel(aTransactionId: u64): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIWebAuthnService_hasPendingConditionalGet) --> */
