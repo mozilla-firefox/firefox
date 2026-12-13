@@ -2,7 +2,7 @@
 
 mozilla-taskgraph==4.4.0
 requests-unixsocket
-taskcluster-taskgraph[orjson,load-image]==24.1.1
+taskcluster-taskgraph[load-image]==24.1.1
 rtoml==0.13.0; python_version >= "3.10"
 # Temporarily resolve conflict with myst-parser 2.0.0 in python/sites/docs.txt
 markdown-it-py < 4

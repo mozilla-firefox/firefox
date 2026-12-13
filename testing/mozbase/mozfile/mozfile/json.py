@@ -3,8 +3,8 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 """
-This module is a compatibility shim between stdlib json and orjson.
-It uses orjson if available, and falls back to stdlib json.
+This module is a compatibility shim between stdlib json and meteorjson (an orjson fork).
+It uses meteorjson if available, and falls back to stdlib json.
 
 It only supports features and parameters that both modules support,
 and attempts to produce identical output regardless of which module
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from _typeshed import SupportsRead, SupportsWrite
 
 try:
-    import orjson
+    import meteorjson as orjson
 
     JSONDecodeError = orjson.JSONDecodeError
     JSONEncodeError = orjson.JSONEncodeError
