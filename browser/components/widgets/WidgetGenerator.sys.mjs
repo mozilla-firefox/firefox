@@ -114,51 +114,53 @@ export const GENERATION_ERRORS = Object.freeze({
 const MLPA_ERRORS = Object.freeze({
   BUDGET_EXCEEDED: 1,
   RATE_LIMIT_EXCEEDED: 2,
+  REQUEST_TOO_LARGE: 3,
   MAX_USERS_REACHED: 4,
   UPSTREAM_RATE_LIMIT: 5,
   FASTLY_WAF_RATE_LIMIT: 6,
   GLOBAL_BUDGET_EXCEEDED: 10,
+  GUEST_BUDGET_EXCEEDED: 11,
+  MAX_GUESTS_REACHED: 12,
 });
 
 /**
- * The GENERATION_ERRORS code for each HTTP status of a failed model request,
- * either directly or by the MLPA error code in the response body.
+ * The GENERATION_ERRORS code for each MLPA error code of a failed model
+ * request.
+ */
+const MLPA_REQUEST_ERRORS = new Map([
+  [MLPA_ERRORS.BUDGET_EXCEEDED, GENERATION_ERRORS.BUDGET],
+  [MLPA_ERRORS.RATE_LIMIT_EXCEEDED, GENERATION_ERRORS.RATE_LIMIT],
+  [MLPA_ERRORS.REQUEST_TOO_LARGE, GENERATION_ERRORS.GENERATION],
+  [MLPA_ERRORS.MAX_USERS_REACHED, GENERATION_ERRORS.CAPACITY],
+  [MLPA_ERRORS.UPSTREAM_RATE_LIMIT, GENERATION_ERRORS.RATE_LIMIT],
+  [MLPA_ERRORS.FASTLY_WAF_RATE_LIMIT, GENERATION_ERRORS.RATE_LIMIT],
+  [MLPA_ERRORS.GLOBAL_BUDGET_EXCEEDED, GENERATION_ERRORS.CAPACITY],
+  [MLPA_ERRORS.GUEST_BUDGET_EXCEEDED, GENERATION_ERRORS.BUDGET],
+  [MLPA_ERRORS.MAX_GUESTS_REACHED, GENERATION_ERRORS.CAPACITY],
+]);
+
+/**
+ * The GENERATION_ERRORS code for each HTTP status of a failed model request
+ * without a known MLPA error code.
  */
 const REQUEST_ERRORS = new Map([
   [401, GENERATION_ERRORS.AUTH],
-  [403, new Map([[MLPA_ERRORS.MAX_USERS_REACHED, GENERATION_ERRORS.CAPACITY]])],
   [406, GENERATION_ERRORS.NETWORK],
   [413, GENERATION_ERRORS.GENERATION],
-  [
-    429,
-    new Map([
-      [MLPA_ERRORS.BUDGET_EXCEEDED, GENERATION_ERRORS.BUDGET],
-      [MLPA_ERRORS.RATE_LIMIT_EXCEEDED, GENERATION_ERRORS.RATE_LIMIT],
-      [MLPA_ERRORS.UPSTREAM_RATE_LIMIT, GENERATION_ERRORS.RATE_LIMIT],
-      [MLPA_ERRORS.FASTLY_WAF_RATE_LIMIT, GENERATION_ERRORS.RATE_LIMIT],
-      [MLPA_ERRORS.GLOBAL_BUDGET_EXCEEDED, GENERATION_ERRORS.CAPACITY],
-    ]),
-  ],
-  [
-    500,
-    new Map([[MLPA_ERRORS.GLOBAL_BUDGET_EXCEEDED, GENERATION_ERRORS.CAPACITY]]),
-  ],
+  [429, GENERATION_ERRORS.RATE_LIMIT],
 ]);
 
 /**
  * @param {Error} error - the error of a failed model request
- * @returns {string} the GENERATION_ERRORS code for it. A 429 without a known
- *   MLPA error code is a rate limit.
+ * @returns {string} the GENERATION_ERRORS code for its MLPA error code, or
+ *   else for its HTTP status
  */
 function requestErrorCode(error) {
-  let code = REQUEST_ERRORS.get(error?.status);
-  if (code instanceof Map) {
-    code = code.get(error.error);
-  }
-  if (!code && error?.status === 429) {
-    return GENERATION_ERRORS.RATE_LIMIT;
-  }
-  return code ?? GENERATION_ERRORS.SERVICE;
+  return (
+    MLPA_REQUEST_ERRORS.get(error?.error) ??
+    REQUEST_ERRORS.get(error?.status) ??
+    GENERATION_ERRORS.SERVICE
+  );
 }
 
 /**

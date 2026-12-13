@@ -859,6 +859,9 @@ add_task(async function test_a_rejected_request_has_its_service_code() {
     [429, undefined, GENERATION_ERRORS.RATE_LIMIT],
     [500, 10, GENERATION_ERRORS.CAPACITY],
     [500, undefined, GENERATION_ERRORS.SERVICE],
+    [undefined, 1, GENERATION_ERRORS.BUDGET],
+    [undefined, 2, GENERATION_ERRORS.RATE_LIMIT],
+    [undefined, 4, GENERATION_ERRORS.CAPACITY],
   ]) {
     let generating = WidgetGenerator.generate({ prompt: PROMPT });
     let { reject } = await mockEngine.captureRequest({
