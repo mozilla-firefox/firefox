@@ -328,9 +328,10 @@ def _map_prefixes_left(test_gen):
     return byprefix
 
 
-def _emit_manifest_at(location, relative, test_gen, depth):
+def _emit_manifest_at(location, source, relative, test_gen, depth):
     """
     location  - str: absolute path where we want to write the manifest
+    source    - str: absolute path of the directory containing the tests
     relative  - str: relative path from topmost manifest directory to current
     test_gen  - (str): generator of all test paths and directorys
     depth     - int: number of dirs we are below the topmost manifest dir
@@ -341,11 +342,16 @@ def _emit_manifest_at(location, relative, test_gen, depth):
     manifest = []
     numTestFiles = 0
     for k, test_list in manifests.items():
-        fullpath = os.path.join(location, k)
-        if os.path.isdir(fullpath):
+        if os.path.isdir(os.path.join(source, k)):
             manifest.append("include " + k + "/jstests.list")
             relpath = os.path.join(relative, k)
-            _emit_manifest_at(fullpath, relpath, test_list, depth + 1)
+            _emit_manifest_at(
+                os.path.join(location, k),
+                os.path.join(source, k),
+                relpath,
+                test_list,
+                depth + 1,
+            )
         else:
             numTestFiles += 1
             assert len(test_list) == 1, test_list
@@ -361,6 +367,7 @@ def _emit_manifest_at(location, relative, test_gen, depth):
             "url-prefix {}jsreftest.html?test={}/".format("../" * depth, relative)
         ] + manifest
 
+    os.makedirs(location, exist_ok=True)
     fp = open(filename, "w", encoding="utf-8", newline="\n")
     try:
         fp.write("\n".join(manifest) + "\n")
@@ -368,8 +375,8 @@ def _emit_manifest_at(location, relative, test_gen, depth):
         fp.close()
 
 
-def make_manifests(location, test_gen):
-    _emit_manifest_at(location, "", test_gen, 0)
+def make_manifests(location, source, test_gen):
+    _emit_manifest_at(location, source, "", test_gen, 0)
 
 
 def _find_all_js_files(location):

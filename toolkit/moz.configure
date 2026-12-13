@@ -4062,11 +4062,6 @@ def test_package_configuration(
         "stage-extensions",
     ]
 
-    # jittest is packaged directly from topsrcdir. Only jsreftest
-    # consumes the files produced by stage-jstests.
-    if "jsreftest" in archives:
-        stage_targets.append("stage-jstests")
-
     if compile_environment and "cppunittest" in archives:
         stage_targets.append("stage-cppunittests")
 

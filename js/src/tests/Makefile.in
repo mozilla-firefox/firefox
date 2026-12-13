@@ -18,11 +18,26 @@ TEST_FILES = \
   $(NULL)
 
 PKG_STAGE = $(DIST)/test-stage
+JSREFTEST_STAGE = $(PKG_STAGE)/jsreftest/tests/js/src/tests
+MANIFESTS_DIR = $(CURDIR)/jsreftest-manifests
 
-# stage tests for packaging
-stage-package:
-	$(NSINSTALL) -D $(PKG_STAGE)/jsreftest/tests/js/src/tests
-	(cd $(srcdir) && tar $(TAR_CREATE_FLAGS) - $(TEST_FILES)) | (cd $(PKG_STAGE)/jsreftest/tests/js/src/tests && tar -xf -)
+# Generate the manifests, and the list of test files that the jsreftest
+# archive takes from the source directory, outside of the staging directory,
+# so that they don't wait for make-stage-dir to empty it.
+jsreftest-manifests:
+	rm -rf $(MANIFESTS_DIR)
+	echo $(TEST_FILES) > $(CURDIR)/jsreftest-test-files.list
 	$(call BUILDSTATUS,START_jstests --make-manifests)
-	$(PYTHON3) $(srcdir)/jstests.py --make-manifests $(PKG_STAGE)/jsreftest/tests/js/src/tests
+	$(PYTHON3) $(srcdir)/jstests.py --make-manifests $(MANIFESTS_DIR)
 	$(call BUILDSTATUS,END_jstests --make-manifests)
+
+# Stage the tests and their manifests, for `mach jstestbrowser`, which runs
+# them from the staging directory. The top-level stage-jstests target generates
+# the manifests first.
+stage-package:
+	test -d $(MANIFESTS_DIR)
+	$(NSINSTALL) -D $(JSREFTEST_STAGE)
+	(cd $(srcdir) && tar $(TAR_CREATE_FLAGS) - $(TEST_FILES)) | (cd $(JSREFTEST_STAGE) && tar -xf -)
+	(cd $(MANIFESTS_DIR) && tar $(TAR_CREATE_FLAGS) - .) | (cd $(JSREFTEST_STAGE) && tar -xf -)
+
+.PHONY: jsreftest-manifests stage-package

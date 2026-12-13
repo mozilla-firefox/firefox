@@ -68,8 +68,13 @@ stage-mach: make-stage-dir
 	cp $(topsrcdir)/testing/tools/mach_test_package_initialize.py $(PKG_STAGE)/tools/mach_initialize.py
 	cp $(topsrcdir)/mach $(PKG_STAGE)
 
-stage-jstests: make-stage-dir
+stage-jstests: make-stage-dir jsreftest-manifests
 	$(MAKE) -C $(DEPTH)/js/src/tests stage-package
+
+jsreftest-manifests:
+	$(MAKE) -C $(DEPTH)/js/src/tests jsreftest-manifests
+
+package-tests-jsreftest: jsreftest-manifests
 
 ifdef OBJCOPY
 ifneq ($(OBJCOPY), :) # see build/autoconf/toolchain.m4:102 for why this is necessary
@@ -149,6 +154,7 @@ stage-extensions: make-stage-dir
   stage-all \
   stage-config \
   stage-jstests \
+  jsreftest-manifests \
   test-packages-manifest \
   check \
   $(NULL)
