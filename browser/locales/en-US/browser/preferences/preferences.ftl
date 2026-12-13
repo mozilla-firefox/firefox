@@ -1957,9 +1957,6 @@ addon-recommendations3 =
     .description = Get extension recommendations to improve your browsing experience.
 
 ## Privacy Section - Security
-##
-## It is important that wording follows the guidelines outlined on this page:
-## https://developers.google.com/safe-browsing/developers_guide_v2#AcceptableUsage
 
 browsing-protection-group2 =
     .label = Deceptive content and dangerous software protection
