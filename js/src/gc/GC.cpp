@@ -813,11 +813,6 @@ void GCRuntime::setZeal(uint8_t zeal, uint32_t frequency) {
     nursery().enterZealMode();
   }
 
-  if (zealMode == ZealMode::ConcurrentMarking &&
-      !isConcurrentMarkingEnabled()) {
-    return;
-  }
-
   zealModeBits |= 1 << zeal;
   zealFrequency = frequency;
 
@@ -985,7 +980,17 @@ bool GCRuntime::zealModeControlsYieldPoint() const {
   // Indicates whether a zeal mode is enabled that controls the point at which
   // the collector yields to the mutator. Yield can happen once per collection
   // or once per zone depending on the mode.
-  return hasAnyZealModeOf(YieldPointZealModes);
+
+  if (!hasAnyZealModeOf(YieldPointZealModes)) {
+    return false;
+  }
+
+  if (hasZealMode(ZealMode::ConcurrentMarking)) {
+    // There's no yield if we don't use concurrrent marking.
+    return isConcurrentMarkingEnabled();
+  }
+
+  return true;
 }
 
 bool GCRuntime::hasZealMode(ZealMode mode) const {
