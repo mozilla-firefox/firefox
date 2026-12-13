@@ -86,10 +86,6 @@
   outline-offset: var(--focus-outline-offset);
 }
 
-::slotted(moz-widget[collapsed]) {
-  --button-border-radius: var(--border-radius-circle);
-}
-
 ::slotted(.card-actions) {
   display: flex;
   align-items: center;

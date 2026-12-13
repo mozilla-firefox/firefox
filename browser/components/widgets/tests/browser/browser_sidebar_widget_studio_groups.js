@@ -80,7 +80,10 @@ add_task(async function test_groups_visibility() {
       "Homepage count is zero"
     );
     ok(!homepage.expanded, "Empty homepage group stays folded");
-    is(cardFor(panel, a).slot, "sidebar", "Card assigned to the sidebar group");
+    ok(
+      widgetSlotInGroup(panel, a, "sidebar"),
+      "Card assigned to the sidebar group"
+    );
 
     WidgetManager.getWidgetByID(a).enabled = true;
     await TestUtils.waitForCondition(
@@ -93,9 +96,8 @@ add_task(async function test_groups_visibility() {
     );
     is(groupFor(panel, "homepage"), homepage, "Homepage group stays rendered");
     is(groupFor(panel, "sidebar"), sidebar, "Sidebar group stays rendered");
-    is(
-      cardFor(panel, a).slot,
-      "homepage",
+    ok(
+      widgetSlotInGroup(panel, a, "homepage"),
       "Card assigned to the homepage group"
     );
 
@@ -393,16 +395,406 @@ add_task(async function test_groups_keep_widget_order() {
     let group = groupFor(panel, "sidebar");
     await group.updateComplete;
     Assert.deepEqual(
-      group
-        .querySelector("slot")
-        .assignedElements()
-        .filter(element => element.matches("moz-widget"))
-        .map(card => card.getAttribute("widget-id")),
-      panel.widgets.all.map(widget => widget.id),
+      [...group.querySelectorAll("slot")].map(slot => slot.name),
+      panel.widgets.all.map(widget => `widget-${widget.id}`),
       "Sidebar group keeps the existing widget order"
     );
   } finally {
     await uninstallGeneratedWidgets();
+    SidebarController.hide();
+  }
+});
+
+add_task(async function test_homepage_cards_are_full() {
+  await uninstallGeneratedWidgets();
+  try {
+    setSignedIn(true);
+    let id = await installGeneratedWidget({ name: "Widget A" });
+    WidgetManager.getWidgetByID(id).enabled = true;
+    let panel = await openWidgetsSidebar();
+    await setGroupExpanded(panel, "homepage", true);
+    await TestUtils.waitForCondition(
+      () => cardFor(panel, id)?.frame,
+      "Homepage card has a frame"
+    );
+    let card = cardFor(panel, id);
+    is(card.collapsed, false, "Homepage card is full");
+    ok(!card.querySelector("moz-widget-header"), "No collapsed header");
+    is(card.slot, `widget-${id}`, "Card uses its widget slot");
+    card.frame.focus();
+    let row = await TestUtils.waitForCondition(
+      () => panel.querySelector(`.card-actions[widget-id="${id}"]`),
+      "Homepage actions appear when the frame is focused"
+    );
+    ok(row.querySelector(".move-to-sidebar-button"), "Move to sidebar shown");
+    ok(row.querySelector(".edit-widget-button"), "Edit shown while signed in");
+    ok(!row.querySelector(".add-to-homepage-button"), "No move to homepage");
+    ok(card.hasAttribute("selected"), "Focused homepage card is selected");
+    is(row.slot, `widget-${id}`, "Actions share the card's widget slot");
+
+    setSignedIn(false);
+    await TestUtils.waitForCondition(
+      () =>
+        !panel.authentication.authenticated &&
+        !row.querySelector(".edit-widget-button"),
+      "Signing out removes Edit from the homepage actions"
+    );
+    is(
+      row.querySelectorAll("moz-button").length,
+      1,
+      "Only Move to sidebar remains"
+    );
+    ok(
+      row.querySelector(".move-to-sidebar-button"),
+      "Move to sidebar remains while signed out"
+    );
+    ok(
+      !row.querySelector(".add-to-homepage-button"),
+      "No move to homepage while signed out"
+    );
+    ok(
+      card.hasAttribute("selected"),
+      "Homepage card stays selected while signed out"
+    );
+  } finally {
+    await uninstallGeneratedWidgets();
+    SidebarController.hide();
+  }
+});
+
+add_task(async function test_move_keeps_frame() {
+  await uninstallGeneratedWidgets();
+  try {
+    setSignedIn(true);
+    let name = "Widget A";
+    let id = await installGeneratedWidget({ name });
+    let panel = await openWidgetsSidebar();
+    let url = WebExtensionPolicy.getByID(id).getURL("widget.html");
+    await TestUtils.waitForCondition(
+      () =>
+        cardFor(panel, id)?.frame?.browsingContext?.currentWindowGlobal
+          ?.documentURI?.spec == url,
+      "Frame navigated to the widget URL"
+    );
+    let card = cardFor(panel, id);
+    let frame = card.frame;
+    await TestUtils.waitForCondition(
+      async () =>
+        (await SpecialPowers.spawn(frame, [], () => content.document.title)) ==
+        name,
+      "Widget document loaded"
+    );
+    let windowGlobal = frame.browsingContext.currentWindowGlobal;
+    await SpecialPowers.spawn(frame, [], () => {
+      let doc = content.document;
+      if (!doc.body) {
+        doc.documentElement.append(doc.createElement("body"));
+      }
+      doc.body.dataset.marker = "kept";
+    });
+    await setGroupExpanded(panel, "homepage", true);
+    for (let [source, destination, selector] of [
+      ["sidebar", "homepage", ".add-to-homepage-button"],
+      ["homepage", "sidebar", ".move-to-sidebar-button"],
+    ]) {
+      frame.focus();
+      let button = await TestUtils.waitForCondition(
+        () =>
+          panel.querySelector(`.card-actions[widget-id="${id}"] ${selector}`),
+        `Move button shown before moving to ${destination}`
+      );
+      await button.updateComplete;
+      button.scrollIntoView();
+      EventUtils.synthesizeMouseAtCenter(button, {}, panel.documentGlobal);
+      await TestUtils.waitForCondition(
+        () =>
+          widgetSlotInGroup(panel, id, destination) &&
+          groupHeadingFocused(panel, source),
+        `Move to ${destination} focuses the emptied ${source} heading`
+      );
+      is(cardFor(panel, id), card, `Same card after moving to ${destination}`);
+      is(card.frame, frame, `Same frame after moving to ${destination}`);
+      is(
+        frame.browsingContext.currentWindowGlobal,
+        windowGlobal,
+        `Same window global after moving to ${destination}`
+      );
+      is(
+        await SpecialPowers.spawn(
+          frame,
+          [],
+          () => content.document.body.dataset.marker
+        ),
+        "kept",
+        `Widget state preserved after moving to ${destination}`
+      );
+    }
+  } finally {
+    await uninstallGeneratedWidgets();
+    SidebarController.hide();
+  }
+});
+
+add_task(async function test_homepage_order_follows_newtab() {
+  await uninstallGeneratedWidgets();
+  try {
+    setSignedIn(true);
+    let a = await installGeneratedWidget({ name: "Widget A" });
+    let b = await installGeneratedWidget({ name: "Widget B" });
+    let c = await installGeneratedWidget({ name: "Widget C" });
+    let d = await installGeneratedWidget({ name: "Widget D" });
+    let e = await installGeneratedWidget({ name: "Widget E" });
+    for (let id of [a, b, c]) {
+      WidgetManager.getWidgetByID(id).enabled = true;
+    }
+    let panel = await openWidgetsSidebar();
+    await setGroupExpanded(panel, "homepage", true);
+    let url = WebExtensionPolicy.getByID(a).getURL("widget.html");
+    await TestUtils.waitForCondition(
+      () =>
+        cardFor(panel, a)?.frame?.browsingContext?.currentWindowGlobal
+          ?.documentURI?.spec == url,
+      "A's frame navigated to the widget URL"
+    );
+    let frame = cardFor(panel, a).frame;
+    await TestUtils.waitForCondition(
+      async () =>
+        (await SpecialPowers.spawn(frame, [], () => content.document.title)) ==
+        "Widget A",
+      "A's widget document loaded"
+    );
+    let windowGlobal = frame.browsingContext.currentWindowGlobal;
+    await SpecialPowers.spawn(frame, [], () => {
+      let doc = content.document;
+      if (!doc.body) {
+        doc.documentElement.append(doc.createElement("body"));
+      }
+      doc.body.dataset.marker = "kept";
+    });
+    await TestUtils.waitForCondition(
+      () =>
+        [a, b, c, d, e].every(id =>
+          Services.prefs
+            .getStringPref(NEWTAB_ORDER_PREF, "")
+            .split(",")
+            .includes(id)
+        ),
+      "New Tab has added all installed widgets to its order pref"
+    );
+    let slots = group =>
+      [...groupFor(panel, group).querySelectorAll("slot")].map(
+        slot => slot.name
+      );
+    let sidebarOrder = panel.widgets.all
+      .filter(widget => !widget.enabled)
+      .map(widget => `widget-${widget.id}`);
+    let allOrder = panel.widgets.all.map(widget => widget.id);
+    let homepageOrder = panel.widgets.all
+      .filter(widget => widget.enabled)
+      .map(widget => widget.id);
+    for (let [pref, expected] of [
+      [
+        [c, a, b],
+        [c, a, b],
+      ],
+      [
+        [b, c],
+        [a, b, c],
+      ],
+      [
+        [a, b, a],
+        [c, a, b],
+      ],
+      [null, homepageOrder],
+    ]) {
+      if (pref) {
+        Services.prefs.setStringPref(NEWTAB_ORDER_PREF, pref.join(","));
+      } else {
+        Services.prefs.clearUserPref(NEWTAB_ORDER_PREF);
+      }
+      await TestUtils.waitForCondition(
+        () =>
+          JSON.stringify(slots("homepage")) ==
+          JSON.stringify(expected.map(id => `widget-${id}`)),
+        "Homepage slots follow New Tab's order with missing widgets first"
+      );
+      Assert.deepEqual(
+        slots("homepage"),
+        expected.map(id => `widget-${id}`),
+        "Homepage slot order"
+      );
+      Assert.deepEqual(
+        slots("sidebar"),
+        sidebarOrder,
+        "Sidebar keeps its widget order"
+      );
+      Assert.deepEqual(
+        [...panel.querySelectorAll(":scope > moz-widget")].map(
+          card => card.widgetId
+        ),
+        allOrder,
+        "Light-DOM cards keep widgets.all order"
+      );
+      is(
+        cardFor(panel, a).frame,
+        frame,
+        "A keeps the same frame after reordering"
+      );
+      is(
+        frame.browsingContext.currentWindowGlobal,
+        windowGlobal,
+        "A keeps the same window global after reordering"
+      );
+      is(
+        await SpecialPowers.spawn(
+          frame,
+          [],
+          () => content.document.body.dataset.marker
+        ),
+        "kept",
+        "A keeps its widget document state after reordering"
+      );
+    }
+  } finally {
+    await uninstallGeneratedWidgets();
+    Services.prefs.clearUserPref(NEWTAB_ORDER_PREF);
+    SidebarController.hide();
+  }
+});
+
+add_task(async function test_homepage_tab_order() {
+  await uninstallGeneratedWidgets();
+  try {
+    setSignedIn(true);
+    let a = await installGeneratedWidget({ name: "Widget A" });
+    let b = await installGeneratedWidget({ name: "Widget B" });
+    let c = await installGeneratedWidget({ name: "Widget C" });
+    for (let id of [a, b, c]) {
+      WidgetManager.getWidgetByID(id).enabled = true;
+    }
+    let panel = await openWidgetsSidebar();
+    await setGroupExpanded(panel, "homepage", true);
+    for (let [id, name] of [
+      [a, "Widget A"],
+      [b, "Widget B"],
+      [c, "Widget C"],
+    ]) {
+      let url = WebExtensionPolicy.getByID(id).getURL("widget.html");
+      await TestUtils.waitForCondition(
+        () =>
+          cardFor(panel, id)?.frame?.browsingContext?.currentWindowGlobal
+            ?.documentURI?.spec == url,
+        `${name}'s frame navigated to the widget URL`
+      );
+      await TestUtils.waitForCondition(
+        async () =>
+          (await SpecialPowers.spawn(
+            cardFor(panel, id).frame,
+            [],
+            () => content.document.title
+          )) == name,
+        `${name}'s document loaded before tabbing`
+      );
+    }
+    await TestUtils.waitForCondition(
+      () =>
+        [a, b, c].every(id =>
+          Services.prefs
+            .getStringPref(NEWTAB_ORDER_PREF, "")
+            .split(",")
+            .includes(id)
+        ),
+      "New Tab has added all three widgets to its order pref"
+    );
+    Services.prefs.setStringPref(NEWTAB_ORDER_PREF, [c, a, b].join(","));
+    await TestUtils.waitForCondition(
+      () =>
+        [...groupFor(panel, "homepage").querySelectorAll("slot")]
+          .map(slot => slot.name)
+          .join(",") == [c, a, b].map(id => `widget-${id}`).join(","),
+      "Homepage slots follow C, A, B before tabbing"
+    );
+    let describeFocus = () => {
+      let active = panel.ownerDocument.activeElement;
+      for (let id of [a, b, c]) {
+        let card = cardFor(panel, id);
+        if (active == card.frame) {
+          return [id, "frame"];
+        }
+        if (
+          active == card &&
+          card.shadowRoot.activeElement?.id == "menu-button"
+        ) {
+          return [id, "menu"];
+        }
+      }
+      let id = active?.closest(".card-actions")?.getAttribute("widget-id");
+      if (active?.matches(".move-to-sidebar-button")) {
+        return [id, "move"];
+      }
+      if (active?.matches(".edit-widget-button")) {
+        return [id, "edit"];
+      }
+      return [null, active?.localName];
+    };
+    let tab = async (shiftKey = false) => {
+      let before = JSON.stringify(describeFocus());
+      EventUtils.synthesizeKey("KEY_Tab", { shiftKey }, panel.documentGlobal);
+      await TestUtils.waitForCondition(
+        () => JSON.stringify(describeFocus()) != before,
+        "Focus changes after Tab crosses a remote widget frame"
+      );
+      await panel.updateComplete;
+      return describeFocus();
+    };
+    cardFor(panel, c).frame.focus();
+    await TestUtils.waitForCondition(
+      () =>
+        panel.querySelector(
+          `.card-actions[widget-id="${c}"] .edit-widget-button`
+        ),
+      "C's actions appear before tabbing"
+    );
+    let stops = [describeFocus()];
+    for (
+      let i = 0;
+      i < 12 && panel.ownerDocument.activeElement != cardFor(panel, b).frame;
+      i++
+    ) {
+      stops.push(await tab());
+    }
+    Assert.deepEqual(
+      stops,
+      [
+        [c, "frame"],
+        [c, "move"],
+        [c, "edit"],
+        [a, "menu"],
+        [a, "frame"],
+        [a, "move"],
+        [a, "edit"],
+        [b, "menu"],
+        [b, "frame"],
+      ],
+      "Tab follows the homepage slot order and each focused card's actions"
+    );
+    Assert.deepEqual(
+      await tab(true),
+      [b, "menu"],
+      "Shift+Tab reaches B's menu"
+    );
+    ok(
+      !panel.querySelector(`.card-actions[widget-id="${a}"]`),
+      "A's actions are gone after A loses focus"
+    );
+    Assert.deepEqual(
+      await tab(true),
+      [a, "frame"],
+      "Shift+Tab from B's menu reaches A's frame"
+    );
+  } finally {
+    await uninstallGeneratedWidgets();
+    Services.prefs.clearUserPref(NEWTAB_ORDER_PREF);
     SidebarController.hide();
   }
 });
@@ -663,7 +1055,7 @@ add_task(async function test_move_buttons_keep_position() {
     EventUtils.synthesizeMouseAtCenter(add, {}, panel.documentGlobal);
     await TestUtils.waitForCondition(
       () =>
-        cardFor(panel, b).collapsed &&
+        widgetSlotInGroup(panel, b, "homepage") &&
         panel.ownerDocument.activeElement == cardFor(panel, c).frame,
       "Custom Widgets sidebar focuses C, the next sidebar widget"
     );
@@ -685,16 +1077,22 @@ add_task(async function test_move_buttons_keep_position() {
 
     await setGroupExpanded(panel, "homepage", true);
     await setGroupExpanded(panel, "sidebar", false);
-    let move = cardFor(panel, b).querySelector(".move-to-sidebar-button");
+    cardFor(panel, b).frame.focus();
+    let move = await TestUtils.waitForCondition(
+      () =>
+        panel.querySelector(
+          `.card-actions[widget-id="${b}"] .move-to-sidebar-button`
+        ),
+      "Custom Widgets sidebar shows B's move-to-sidebar button"
+    );
     await move.updateComplete;
     move.scrollIntoView();
     EventUtils.synthesizeMouseAtCenter(move, {}, panel.documentGlobal);
     await TestUtils.waitForCondition(
       () =>
-        !cardFor(panel, b).collapsed &&
-        panel.ownerDocument.activeElement ==
-          cardFor(panel, a).querySelector(".move-to-sidebar-button"),
-      "Custom Widgets sidebar focuses A's move-to-sidebar button"
+        widgetSlotInGroup(panel, b, "sidebar") &&
+        panel.ownerDocument.activeElement == cardFor(panel, a).frame,
+      "Custom Widgets sidebar focuses A, the homepage widget left"
     );
     await TestUtils.waitForTick();
     ok(
@@ -729,7 +1127,7 @@ add_task(async function test_card_menu_move_keeps_position() {
     );
     await TestUtils.waitForCondition(
       () =>
-        cardFor(panel, b).collapsed &&
+        widgetSlotInGroup(panel, b, "homepage") &&
         panel.ownerDocument.activeElement == cardFor(panel, c).frame,
       "Custom Widgets sidebar focuses C after the menu closes"
     );
@@ -752,7 +1150,8 @@ add_task(async function test_card_menu_move_keeps_position() {
     );
     await TestUtils.waitForCondition(
       () =>
-        cardFor(panel, c).collapsed && groupHeadingFocused(panel, "sidebar"),
+        widgetSlotInGroup(panel, c, "homepage") &&
+        groupHeadingFocused(panel, "sidebar"),
       "Menu move out of the last sidebar widget focuses the sidebar heading"
     );
     await TestUtils.waitForTick();
@@ -838,12 +1237,19 @@ add_task(async function test_move_elsewhere_focus() {
     await setGroupExpanded(panel, "homepage", true);
     await TestUtils.waitForCondition(
       () =>
-        cardFor(panel, a)?.querySelector(".move-to-sidebar-button") &&
+        cardFor(panel, a)?.frame &&
         cardFor(panel, b)?.frame &&
         cardFor(panel, c)?.frame,
       "Enabled and disabled cards drawn"
     );
-    let button = cardFor(panel, a).querySelector(".move-to-sidebar-button");
+    cardFor(panel, a).frame.focus();
+    let button = await TestUtils.waitForCondition(
+      () =>
+        panel.querySelector(
+          `.card-actions[widget-id="${a}"] .move-to-sidebar-button`
+        ),
+      "Move-to-sidebar button shown after focusing the homepage frame"
+    );
     await button.updateComplete;
     button.focus();
     is(
@@ -857,6 +1263,7 @@ add_task(async function test_move_elsewhere_focus() {
       "External move from the homepage focuses the composer"
     );
 
+    await setGroupExpanded(panel, "homepage", false);
     cardFor(panel, b).frame.focus();
     is(
       panel.ownerDocument.activeElement,
@@ -866,7 +1273,7 @@ add_task(async function test_move_elsewhere_focus() {
     WidgetManager.getWidgetByID(b).enabled = true;
     await TestUtils.waitForCondition(
       () => panel.shadowRoot.activeElement == panel.composer,
-      "External move focuses the composer after removing the frame"
+      "External move into the folded homepage group focuses the composer"
     );
 
     let sidebar = groupFor(panel, "sidebar");
@@ -891,8 +1298,8 @@ add_task(async function test_move_elsewhere_focus() {
     gBrowser.selectedBrowser.focus();
     WidgetManager.getWidgetByID(a).enabled = true;
     await TestUtils.waitForCondition(
-      () => cardFor(panel, a).collapsed,
-      "External move collapses the card"
+      () => widgetSlotInGroup(panel, a, "homepage"),
+      "External move puts the card in the folded homepage group"
     );
     await TestUtils.waitForTick();
     is(
@@ -915,9 +1322,7 @@ add_task(async function test_fallback_after_local_move() {
     WidgetManager.getWidgetByID(b).enabled = true;
     let panel = await openWidgetsSidebar();
     await TestUtils.waitForCondition(
-      () =>
-        cardFor(panel, a)?.frame &&
-        cardFor(panel, b)?.querySelector(".move-to-sidebar-button"),
+      () => cardFor(panel, a)?.frame && cardFor(panel, b)?.frame,
       "Enabled and disabled cards drawn"
     );
     cardFor(panel, a).frame.focus();
@@ -937,7 +1342,14 @@ add_task(async function test_fallback_after_local_move() {
     );
 
     await setGroupExpanded(panel, "homepage", true);
-    let button = cardFor(panel, b).querySelector(".move-to-sidebar-button");
+    cardFor(panel, b).frame.focus();
+    let button = await TestUtils.waitForCondition(
+      () =>
+        panel.querySelector(
+          `.card-actions[widget-id="${b}"] .move-to-sidebar-button`
+        ),
+      "Move-to-sidebar button shown after focusing the other homepage frame"
+    );
     await button.updateComplete;
     button.focus();
     WidgetManager.getWidgetByID(b).enabled = false;
@@ -968,12 +1380,14 @@ add_task(async function test_delete_focuses_composer() {
     let panel = await openWidgetsSidebar();
     await setGroupExpanded(panel, "homepage", true);
     await TestUtils.waitForCondition(
-      () => [a, b].every(id => cardFor(panel, id)?.collapsed),
+      () => [a, b].every(id => cardFor(panel, id)?.frame),
       "Two enabled cards drawn"
     );
-    let buttonB = cardFor(panel, b).querySelector(".move-to-sidebar-button");
-    let buttonBFocused = false;
-    buttonB.addEventListener("focus", () => (buttonBFocused = true));
+    let frameBFocused = false;
+    cardFor(panel, b).frame.addEventListener(
+      "focus",
+      () => (frameBFocused = true)
+    );
     let menu = await openCardMenu(cardFor(panel, a));
     let opened = BrowserTestUtils.promiseAlertDialogOpen(
       null,
@@ -1004,7 +1418,7 @@ add_task(async function test_delete_focuses_composer() {
     await cardFor(panel, b).updateComplete;
     await TestUtils.waitForTick();
     is(panel.shadowRoot.activeElement, panel.composer, "Composer keeps focus");
-    ok(!buttonBFocused, "Focus never moves to the next card");
+    ok(!frameBFocused, "Focus never moves to the next card's frame");
   } finally {
     await uninstallGeneratedWidgets();
     SidebarController.hide();
@@ -1097,7 +1511,7 @@ add_task(async function test_signed_out_groups() {
     EventUtils.synthesizeMouseAtCenter(button, {}, panel.documentGlobal);
     await TestUtils.waitForCondition(
       () =>
-        cardFor(panel, b).slot == "homepage" &&
+        widgetSlotInGroup(panel, b, "homepage") &&
         groupFor(panel, "sidebar") &&
         JSON.parse(groupFor(panel, "sidebar").dataset.l10nArgs).count == 0 &&
         groupFor(panel, "sidebar").expanded,

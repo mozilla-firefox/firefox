@@ -172,78 +172,28 @@ export class SidebarWidgetStudio extends SidebarPage {
 
   // Focus stays in the group the widget leaves, on the widget that takes its
   // place, so moving several widgets in a row doesn't jump between groups.
-  #nextInGroup(widget) {
-    let list = this.widgets.all.filter(w => w.enabled == widget.enabled);
-    let index = list.findIndex(({ id }) => id == widget.id);
-    return list[index + 1] ?? list[index - 1];
-  }
-
-  async #focusGroupHeading(group) {
-    let card = this.#groupCard(group);
-    await card.updateComplete;
-    card.summaryEl.focus();
-  }
-
-  async #addToHomepage(widget) {
+  async #moveWidget(widget, group) {
     this.#movingFocus++;
     try {
-      let next = this.#nextInGroup(widget);
-      widget.enabled = true;
-      Glean.customWidgets.moveToNewtab.record();
+      let source = group == "homepage" ? "sidebar" : "homepage";
+      let list = this.#groupWidgets(source);
+      let index = list.findIndex(({ id }) => id == widget.id);
+      let next = list[index + 1] ?? list[index - 1];
+      widget.enabled = group == "homepage";
+      if (widget.enabled) {
+        Glean.customWidgets.moveToNewtab.record();
+      } else {
+        Glean.customWidgets.moveToSidebar.record();
+      }
       await this.updateComplete;
       if (!next || !(await this.#focusWidget(next.id))) {
-        await this.#focusGroupHeading("sidebar");
+        let card = this.#groupCard(source);
+        await card.updateComplete;
+        card.summaryEl.focus();
       }
     } finally {
       this.#movingFocus--;
     }
-  }
-
-  async #focusMoveToSidebarButton(widget) {
-    let card = this.#cardFor(widget);
-    await card?.updateComplete;
-    let button = card?.querySelector(".move-to-sidebar-button");
-    if (!button) {
-      return false;
-    }
-    await button.updateComplete;
-    button.focus();
-    return true;
-  }
-
-  async #moveToSidebar(widget) {
-    this.#movingFocus++;
-    try {
-      let next = this.#nextInGroup(widget);
-      widget.enabled = false;
-      Glean.customWidgets.moveToSidebar.record();
-      await this.updateComplete;
-      if (!next || !(await this.#focusMoveToSidebarButton(next))) {
-        await this.#focusGroupHeading("homepage");
-      }
-    } finally {
-      this.#movingFocus--;
-    }
-  }
-
-  #collapsedHeaderTemplate(widget) {
-    if (!widget.enabled) {
-      return nothing;
-    }
-    return html`<moz-widget-header
-      slot="header"
-      .title=${widget.name}
-      data-l10n-id="widget-studio-card-menu-button"
-      data-l10n-args=${JSON.stringify({ name: widget.name })}
-    >
-      <moz-button
-        slot="trailing"
-        class="move-to-sidebar-button"
-        data-l10n-id="widget-studio-move-to-sidebar-button"
-        data-l10n-args=${JSON.stringify({ name: widget.name })}
-        @click=${() => this.#moveToSidebar(widget)}
-      ></moz-button>
-    </moz-widget-header>`;
   }
 
   async #deleteWidget(widget) {
@@ -265,13 +215,13 @@ export class SidebarWidgetStudio extends SidebarPage {
       return html`<panel-item
         no-icon
         data-l10n-id="widget-studio-card-menu-move-to-sidebar"
-        @click=${() => this.#moveToSidebar(widget)}
+        @click=${() => this.#moveWidget(widget, "sidebar")}
       ></panel-item>`;
     }
     return html`<panel-item
       no-icon
       data-l10n-id="widget-studio-card-menu-move-to-homepage"
-      @click=${() => this.#addToHomepage(widget)}
+      @click=${() => this.#moveWidget(widget, "homepage")}
     ></panel-item>`;
   }
 
@@ -300,7 +250,7 @@ export class SidebarWidgetStudio extends SidebarPage {
   }
 
   #showsActions(widget) {
-    return !widget.enabled && widget.id == this.focusedWidgetId;
+    return widget.id == this.focusedWidgetId;
   }
 
   #cardActionsTemplate(widget) {
@@ -310,18 +260,25 @@ export class SidebarWidgetStudio extends SidebarPage {
     // Clicks focus this wrapper which keeps the buttons shown.
     return html`<div
       class="card-actions"
-      slot="sidebar"
+      slot=${"widget-" + widget.id}
       tabindex="-1"
       widget-id=${widget.id}
     >
-      <moz-button
-        class="add-to-homepage-button"
-        type="primary"
-        iconsrc="chrome://global/skin/icons/plus.svg"
-        data-l10n-id="widget-studio-move-to-homepage-button"
-        data-l10n-args=${JSON.stringify({ name: widget.name })}
-        @click=${() => this.#addToHomepage(widget)}
-      ></moz-button>
+      ${widget.enabled
+        ? html`<moz-button
+            class="move-to-sidebar-button"
+            data-l10n-id="widget-studio-move-to-sidebar-button"
+            data-l10n-args=${JSON.stringify({ name: widget.name })}
+            @click=${() => this.#moveWidget(widget, "sidebar")}
+          ></moz-button>`
+        : html`<moz-button
+            class="add-to-homepage-button"
+            type="primary"
+            iconsrc="chrome://global/skin/icons/plus.svg"
+            data-l10n-id="widget-studio-move-to-homepage-button"
+            data-l10n-args=${JSON.stringify({ name: widget.name })}
+            @click=${() => this.#moveWidget(widget, "homepage")}
+          ></moz-button>`}
       ${this.#editButtonTemplate(widget)}
     </div>`;
   }
@@ -635,7 +592,7 @@ export class SidebarWidgetStudio extends SidebarPage {
 
   widgetCardTemplate(widget) {
     return html`<moz-widget
-        slot=${widget.enabled ? "homepage" : "sidebar"}
+        slot=${"widget-" + widget.id}
         widget-id=${widget.id}
         .title=${widget.name}
         data-l10n-id="widget-studio-card-menu-button"
@@ -646,11 +603,8 @@ export class SidebarWidgetStudio extends SidebarPage {
         )}
         src=${widget.src}
         size=${this.#sizeOf(widget)}
-        ?collapsed=${widget.enabled}
         ?selected=${this.#showsActions(widget)}
-        >${this.#collapsedHeaderTemplate(widget)}${this.#cardMenuTemplate(
-          widget
-        )}</moz-widget
+        >${this.#cardMenuTemplate(widget)}</moz-widget
       >
       ${this.#cardActionsTemplate(widget)}`;
   }
@@ -660,8 +614,25 @@ export class SidebarWidgetStudio extends SidebarPage {
     return this.widgets.all.filter(widget => widget.id != updating);
   }
 
-  groupTemplate(group, l10nId, enabled) {
-    let count = this.widgets.all.filter(w => w.enabled == enabled).length;
+  #groupWidgets(group) {
+    if (group == "sidebar") {
+      return this.widgets.all.filter(widget => !widget.enabled);
+    }
+    let widgets = this.widgets.all.filter(widget => widget.enabled);
+    let order = new Map(
+      this.widgets.newtabOrder.map((id, index) => [id, index])
+    );
+    // New Tab adds widgets missing from its order at the start.
+    return widgets.sort(
+      (a, b) => (order.get(a.id) ?? -1) - (order.get(b.id) ?? -1)
+    );
+  }
+
+  // Each group orders one slot per widget rather than the cards themselves,
+  // because moving a card in the light DOM reloads its frame.
+  groupTemplate(group, l10nId) {
+    let list = this.#groupWidgets(group);
+    let count = list.length;
     return html`<moz-card
       class="widget-group"
       data-group=${group}
@@ -671,7 +642,13 @@ export class SidebarWidgetStudio extends SidebarPage {
       data-l10n-id=${l10nId}
       data-l10n-args=${JSON.stringify({ count })}
     >
-      <div class="widget-list"><slot name=${group}></slot></div>
+      <div class="widget-list">
+        ${repeat(
+          list,
+          w => w.id,
+          w => html`<slot name=${"widget-" + w.id}></slot>`
+        )}
+      </div>
       ${count ? nothing : this.emptyStateTemplate(group)}
     </moz-card>`;
   }
@@ -911,16 +888,8 @@ export class SidebarWidgetStudio extends SidebarPage {
       ${this.signInTemplate()}
       <div class="widgets" ?hidden=${!this.#showsGroups}>
         ${this.#showsGroups
-          ? html`${this.groupTemplate(
-              "sidebar",
-              "widget-studio-group-sidebar",
-              false
-            )}
-            ${this.groupTemplate(
-              "homepage",
-              "widget-studio-group-homepage",
-              true
-            )}`
+          ? html`${this.groupTemplate("sidebar", "widget-studio-group-sidebar")}
+            ${this.groupTemplate("homepage", "widget-studio-group-homepage")}`
           : nothing}
       </div>
       ${this.placeholderTemplate()} ${this.composerTemplate()}

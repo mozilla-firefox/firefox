@@ -305,13 +305,9 @@ async function uninstallGeneratedWidgets() {
  */
 async function openCardMenu(card) {
   let menu = card.querySelector(':scope > panel-list[slot="menu"]');
-  let host = card;
-  if (card.collapsed) {
-    host = card.querySelector(":scope > moz-widget-header");
-  }
-  await host.updateComplete;
+  await card.updateComplete;
   let shown = BrowserTestUtils.waitForEvent(menu, "shown");
-  host.shadowRoot.querySelector("#menu-button").focus();
+  card.shadowRoot.querySelector("#menu-button").focus();
   EventUtils.synthesizeKey("KEY_Enter", {}, window);
   await shown;
   return menu;
@@ -337,6 +333,18 @@ function cardFor(panel, id) {
  */
 function groupFor(panel, group) {
   return panel.shadowRoot.querySelector(`moz-card[data-group="${group}"]`);
+}
+
+/**
+ * Returns the slot a group renders for a widget.
+ *
+ * @param {Element} panel - the sidebar-widget-studio
+ * @param {string} id - the widget's id
+ * @param {string} group - "homepage" or "sidebar"
+ * @returns {?Element} the slot, or null when the widget isn't in that group
+ */
+function widgetSlotInGroup(panel, id, group) {
+  return groupFor(panel, group)?.querySelector(`slot[name="widget-${id}"]`);
 }
 
 /**

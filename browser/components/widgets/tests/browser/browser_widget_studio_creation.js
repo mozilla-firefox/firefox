@@ -200,7 +200,7 @@ add_task(async function test_update_keeps_folded_group() {
     let panel = await openWidgetsSidebar();
     await setGroupExpanded(panel, "homepage", true);
     await TestUtils.waitForCondition(
-      () => cardFor(panel, a)?.collapsed && cardFor(panel, b)?.collapsed,
+      () => cardFor(panel, a)?.frame && cardFor(panel, b)?.frame,
       "Custom Widgets sidebar draws both homepage cards"
     );
     let menu = await openCardMenu(cardFor(panel, a));
@@ -225,7 +225,7 @@ add_task(async function test_update_keeps_folded_group() {
     let addon = await finishCreation(submitted);
     is(addon.id, a, "Custom Widgets sidebar updates the same widget");
     await TestUtils.waitForCondition(
-      () => cardFor(panel, a)?.collapsed,
+      () => cardFor(panel, a)?.frame,
       "Custom Widgets sidebar restores the updated homepage card"
     );
     await panel.updateComplete;
@@ -258,7 +258,7 @@ add_task(async function test_update_keeps_only_widget_group_open() {
     let panel = await openWidgetsSidebar();
     await setGroupExpanded(panel, "homepage", true);
     await TestUtils.waitForCondition(
-      () => cardFor(panel, id)?.collapsed,
+      () => cardFor(panel, id)?.frame,
       "Custom Widgets sidebar draws the only homepage card"
     );
     let menu = await openCardMenu(cardFor(panel, id));
@@ -290,7 +290,7 @@ add_task(async function test_update_keeps_only_widget_group_open() {
 
     await finishCreation(submitted);
     await TestUtils.waitForCondition(
-      () => cardFor(panel, id)?.collapsed,
+      () => cardFor(panel, id)?.frame,
       "Custom Widgets sidebar restores the updated homepage card"
     );
     await panel.updateComplete;
@@ -781,7 +781,7 @@ add_task(async function test_edit_keeps_group() {
     let panel = await openWidgetsSidebar();
     await setGroupExpanded(panel, "homepage", true);
     await TestUtils.waitForCondition(
-      () => cardFor(panel, id)?.collapsed,
+      () => cardFor(panel, id)?.frame,
       "Enabled card drawn"
     );
     let menu = await openCardMenu(cardFor(panel, id));
@@ -829,9 +829,8 @@ add_task(async function test_edit_keeps_group() {
       () => cardFor(panel, id)?.checkVisibility(),
       "Updated card visible on On homepage"
     );
-    is(
-      cardFor(panel, id).slot,
-      "homepage",
+    ok(
+      widgetSlotInGroup(panel, id, "homepage"),
       "Updated card stays in the homepage group"
     );
     ok(cardFor(panel, id).checkVisibility(), "Updated card visible");
@@ -855,15 +854,18 @@ add_task(async function test_edit_updates_widget_in_place() {
 
   let widget = WidgetManager.getWidgetByID(id);
   widget.enabled = true;
-  await TestUtils.waitForCondition(() => card().collapsed, "Collapsed");
+  await TestUtils.waitForCondition(
+    () => widgetSlotInGroup(panel, id, "homepage"),
+    "Card moved to the homepage group"
+  );
   await card().updateComplete;
-  card().querySelector(".move-to-sidebar-button").focus();
+  card().frame.focus();
   await TestUtils.waitForCondition(
     () => panel.focusedWidgetId == id,
-    "Collapsed card focused"
+    "Homepage card focused"
   );
   await panel.updateComplete;
-  ok(!editButtonFor(panel, id), "No edit button while collapsed");
+  ok(editButtonFor(panel, id), "Homepage card offers Edit while focused");
   widget.enabled = false;
 
   await editWidget(panel, id);

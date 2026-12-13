@@ -32,6 +32,7 @@ const AlertNotification = Components.Constructor(
 
 const ORDER_PREF = "browser.widgets.studio.order";
 const EXPANDED_GROUPS_PREF = "browser.widgets.studio.expandedGroups";
+const NEWTAB_ORDER_PREF = "browser.newtabpage.activity-stream.widgets.order";
 const WIDGETS_VIEW = "viewWidgetsSidebar";
 const NOTIFICATIONS = {
   CREATED: "custom-widgets-notification-created",
@@ -203,6 +204,21 @@ export class WidgetsController {
    */
   set order(ids) {
     Services.prefs.setStringPref(ORDER_PREF, ids.join(","));
+  }
+
+  /**
+   * @type {Array<string>} The widget ids in the order New Tab shows them, as
+   *   its ExtensionWidgetsFeed saves them.
+   */
+  get newtabOrder() {
+    return [
+      ...new Set(
+        Services.prefs
+          .getStringPref(NEWTAB_ORDER_PREF, "")
+          .split(",")
+          .filter(Boolean)
+      ),
+    ];
   }
 
   /** @type {Array<string>} The names of the open Custom Widgets sidebar groups. */
@@ -387,6 +403,7 @@ export class WidgetsController {
     lazy.WidgetManager.on("change", this.#update);
     Services.prefs.addObserver(ORDER_PREF, this.#update);
     Services.prefs.addObserver(EXPANDED_GROUPS_PREF, this.#requestUpdate);
+    Services.prefs.addObserver(NEWTAB_ORDER_PREF, this.#requestUpdate);
     this.#update();
     this.#prune().catch(console.error);
     let { pending } = lazy.WidgetCreator;
@@ -399,6 +416,7 @@ export class WidgetsController {
     lazy.WidgetManager.off("change", this.#update);
     Services.prefs.removeObserver(ORDER_PREF, this.#update);
     Services.prefs.removeObserver(EXPANDED_GROUPS_PREF, this.#requestUpdate);
+    Services.prefs.removeObserver(NEWTAB_ORDER_PREF, this.#requestUpdate);
     this.#listeners?.abort();
     this.#listeners = null;
   }

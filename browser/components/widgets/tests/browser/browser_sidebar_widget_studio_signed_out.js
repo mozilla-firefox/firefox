@@ -303,8 +303,16 @@ add_task(
       WidgetManager.getWidgetByID(id).enabled = true;
       let panel = await openWidgetsSidebar();
       await setGroupExpanded(panel, "homepage", true);
+      await TestUtils.waitForCondition(
+        () => cardFor(panel, id)?.frame,
+        "Homepage card has a frame while signed out"
+      );
+      cardFor(panel, id).frame.focus();
       let moveButton = await TestUtils.waitForCondition(
-        () => cardFor(panel, id)?.querySelector(".move-to-sidebar-button"),
+        () =>
+          panel.querySelector(
+            `.card-actions[widget-id="${id}"] .move-to-sidebar-button`
+          ),
         "Move-to-sidebar button shown"
       );
       await moveButton.updateComplete;
