@@ -178,14 +178,15 @@ widget-placeholder-cancel-button =
 widget-placeholder-edit-button =
   .label = Try again
 
-## Errors shown on the placeholder of a widget that couldn’t be created. Each
-## has a heading that says what went wrong and a message that says what to do.
+## Errors shown on the placeholder of a widget that couldn’t be created, or
+## above the text field for describing a widget. Each has an optional heading
+## that says what went wrong and a message that says what to do.
 
 # Custom widgets are turned off in AI Controls. “AI controls” in the heading
 # refers to the AI controls section of Settings.
 widget-generation-error-blocked =
-    .heading = Your current AI controls block custom widgets
-    .message = Change your settings to create a custom widget.
+    .heading = Your AI controls block custom widgets
+    .message = To create a widget, enable custom widgets in your settings.
 
 # The account can’t be verified.
 widget-generation-error-auth =
@@ -200,8 +201,7 @@ widget-generation-error-service =
 
 # The account reached its daily limit.
 widget-generation-error-budget =
-    .heading = Daily widget limit reached
-    .message = Try again tomorrow.
+    .message = Daily widget limit reached. Try again tomorrow.
 
 # Too many widgets were requested in a short time.
 widget-generation-error-rate-limit =
@@ -213,12 +213,23 @@ widget-generation-error-network =
     .heading = We’re having trouble connecting to the widget service
     .message = Check your network connection.
 
+# The widget couldn’t be made from the AI’s response. Sending the same request
+# again can work.
+widget-generation-error-output =
+    .heading = Couldn’t create this widget
+    .message = Try again, or describe it a different way.
+
 # The widget couldn’t be made from the prompt.
 widget-generation-error-generation =
     .heading = Couldn’t create this widget
     .message = Try describing it a different way or adding more details about what it should show or do.
 
-# The request needs more than a widget can do, or doesn’t describe a widget.
+# The widget description is longer than the widget service accepts.
+widget-generation-error-prompt-too-long =
+    .heading = Your description is too long
+    .message = Shorten it, then try again.
+
+# The request needs more than a widget can do.
 widget-generation-error-unsupported =
     .heading = A widget can’t handle that request
     .message = Try a different idea.

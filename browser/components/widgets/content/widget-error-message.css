@@ -1,0 +1,29 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+:host {
+  display: grid;
+  grid-template-columns: var(--icon-size) 1fr;
+  column-gap: var(--space-small);
+  color: var(--text-color);
+  text-align: start;
+
+  &::before {
+    content: "";
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    block-size: 1lh;
+    background: url("chrome://global/skin/icons/error.svg") center / var(--icon-size) no-repeat;
+    -moz-context-properties: fill;
+    fill: var(--icon-color-critical);
+  }
+}
+
+p {
+  grid-column: 2;
+  margin: 0;
+}
+
+.heading {
+  font-weight: var(--font-weight-bold);
+}

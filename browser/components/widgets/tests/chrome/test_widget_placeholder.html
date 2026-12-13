@@ -59,7 +59,10 @@
         let placeholder = await createPlaceholder({ prompt: "weather" });
         let root = placeholder.shadowRoot;
         is(root.querySelector(".prompt").textContent, "weather", "Prompt text");
-        ok(!root.querySelector(".error, .edit"), "No error parts");
+        ok(
+          !root.querySelector("widget-error-message, .actions"),
+          "No error parts"
+        );
 
         let content = root.querySelector(".content");
         is(
@@ -84,21 +87,25 @@
         content.focus();
         placeholder.error = "service";
         await placeholder.updateComplete;
+        let { errorMessage } = placeholder;
         is(
-          placeholder.dataset.l10nId,
+          errorMessage.dataset.l10nId,
           "widget-generation-error-service",
           "Service error text"
         );
         await TestUtils.waitForCondition(
           () => placeholder.announcements.length
         );
-        let heading = root.querySelector(".error-heading").textContent;
-        let message = root.querySelector(".error-message").textContent;
-        ok(heading, "Error heading");
-        ok(message, "Error message");
+        ok(errorMessage.heading, "Error heading");
+        ok(errorMessage.message, "Error message");
         isDeeply(
           placeholder.announcements,
-          [{ message: `${heading} ${message}`, priority: "high" }],
+          [
+            {
+              message: `${errorMessage.heading} ${errorMessage.message}`,
+              priority: "high",
+            },
+          ],
           "Error announced"
         );
         is(root.querySelector(".content"), content, "Same container");
@@ -109,9 +116,9 @@
         placeholder.error = "no_files";
         await placeholder.updateComplete;
         is(
-          placeholder.dataset.l10nId,
-          "widget-generation-error-generation",
-          "Generation error text"
+          placeholder.errorMessage.dataset.l10nId,
+          "widget-generation-error-output",
+          "Output error text"
         );
 
         await assertClickFires(

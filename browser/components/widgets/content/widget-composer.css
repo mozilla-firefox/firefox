@@ -217,6 +217,20 @@
   }
 }
 
+widget-error-message {
+  margin-block-end: var(--space-medium);
+  margin-inline: var(--space-small);
+}
+
+.field[error] > .background {
+  border-color: var(--border-color-error);
+  outline-color: var(--border-color-error);
+
+  &::after {
+    display: none;
+  }
+}
+
 .chips,
 textarea,
 .actions {

@@ -58,6 +58,73 @@
         composer.remove();
       });
 
+      add_task(async function test_error() {
+        let composer = await createComposer({ value: "weather" });
+        let announcements = [];
+        composer.ariaNotify = message => announcements.push(message);
+        let root = composer.shadowRoot;
+        let textarea = root.querySelector("textarea");
+
+        composer.error = "budget";
+        await composer.updateComplete;
+        let errorMessage = root.querySelector("widget-error-message");
+        is(
+          errorMessage.dataset.l10nId,
+          "widget-generation-error-budget",
+          "budget error text"
+        );
+        ok(!textarea.hasAttribute("aria-invalid"), "limit is valid");
+        is(
+          textarea.getAttribute("aria-describedby"),
+          "error disclaimer",
+          "described by the error"
+        );
+        await composer.announceError();
+        isDeeply(announcements, [errorMessage.message], "message announced");
+
+        composer.error = "prompt_too_long";
+        await composer.updateComplete;
+        is(textarea.getAttribute("aria-invalid"), "true", "invalid");
+
+        let field = root.querySelector(".field");
+        ok(field.hasAttribute("error"), "error ring");
+        textarea.focus();
+        sendString("!");
+        await composer.updateComplete;
+        ok(!field.hasAttribute("error"), "ring cleared by typing");
+        ok(!textarea.hasAttribute("aria-invalid"), "valid after typing");
+        ok(root.querySelector("widget-error-message"), "message kept");
+
+        composer.error = "unclear";
+        await composer.updateComplete;
+        ok(field.hasAttribute("error"), "ring back for a new error");
+        is(
+          root.querySelector("widget-error-message").dataset.l10nId,
+          "widget-generation-error-generation",
+          "unclear error text"
+        );
+
+        let cleared = BrowserTestUtils.waitForEvent(
+          composer,
+          "WidgetComposer:ClearError"
+        );
+        synthesizeKey("a", { accelKey: true });
+        synthesizeKey("KEY_Backspace");
+        await cleared;
+        await composer.updateComplete;
+        is(composer.error, null, "error cleared by deleting the text");
+        ok(!root.querySelector("widget-error-message"), "message removed");
+        ok(!field.hasAttribute("error"), "no ring");
+
+        composer.error = "service";
+        await composer.updateComplete;
+        ok(
+          !root.querySelector("widget-error-message"),
+          "placeholder errors not shown"
+        );
+        composer.remove();
+      });
+
       add_task(async function test_submit_disabled_keeps_prompt() {
         let composer = await createComposer({ submitDisabled: true });
         let submitted = false;

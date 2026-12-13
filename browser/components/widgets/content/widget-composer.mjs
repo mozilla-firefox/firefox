@@ -10,14 +10,34 @@ import "chrome://global/content/elements/moz-button.mjs";
 import "chrome://global/content/elements/moz-promo.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/aiwindow/components/smartwindow-chip.mjs";
+// eslint-disable-next-line import-x/no-unassigned-import
+import "chrome://browser/content/widgets/widget-error-message.mjs";
 
 const TIP_PREF = "browser.widgets.generated.promptTip.seen";
 
 const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
+const { GENERATION_ERRORS } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/widgets/WidgetGenerator.sys.mjs"
+);
 const lazy = {};
 XPCOMUtils.defineLazyPreferenceGetter(lazy, "promptTipSeen", TIP_PREF, false);
+
+/**
+ * The errors the composer shows above its text field, with the Fluent id of
+ * each.
+ */
+export const COMPOSER_ERROR_L10N_IDS = new Map([
+  [GENERATION_ERRORS.BUDGET, "widget-generation-error-budget"],
+  [
+    GENERATION_ERRORS.PROMPT_TOO_LONG,
+    "widget-generation-error-prompt-too-long",
+  ],
+  [GENERATION_ERRORS.UNSUPPORTED, "widget-generation-error-unsupported"],
+  [GENERATION_ERRORS.UNCLEAR, "widget-generation-error-generation"],
+  [GENERATION_ERRORS.POLICY, "widget-generation-error-policy"],
+]);
 
 const EXAMPLE_IDS = [
   "widget-composer-example-plants",
@@ -40,6 +60,9 @@ const WIDGET_ICON = "chrome://browser/skin/topsites.svg";
  *   shown as a removable chip.
  * @property {boolean} edited - Whether the user typed the prompt or picked an
  *   example.
+ * @property {?string} error - A code from COMPOSER_ERROR_L10N_IDS for the
+ *   error to show above the text field, or null. Deleting all the text
+ *   clears it and dispatches WidgetComposer:ClearError.
  */
 export class WidgetComposer extends MozLitElement {
   static properties = {
@@ -47,11 +70,13 @@ export class WidgetComposer extends MozLitElement {
     submitDisabled: { type: Boolean },
     hideExamples: { type: Boolean },
     widget: { type: Object },
+    error: { type: String },
     focused: { type: Boolean, state: true },
     showTip: { type: Boolean, state: true },
   };
 
   static queries = {
+    errorMessage: "widget-error-message",
     textareaEl: "textarea",
   };
 
@@ -65,16 +90,52 @@ export class WidgetComposer extends MozLitElement {
     .slice(0, 3)
     .map(({ id }) => id);
 
+  #promptChangedSinceError = false;
+
   constructor() {
     super();
     this.value = "";
     this.submitDisabled = false;
     this.hideExamples = false;
     this.widget = null;
+    this.error = null;
     this.edited = false;
     this.focused = false;
     this.showTip = false;
     this.addEventListener("keydown", event => this.#onHostKeyDown(event));
+  }
+
+  willUpdate(changedProperties) {
+    if (changedProperties.has("error")) {
+      this.#promptChangedSinceError = false;
+    }
+  }
+
+  /**
+   * Announces the error shown above the text field to screen readers.
+   */
+  async announceError() {
+    await this.updateComplete;
+    let { errorMessage } = this;
+    if (!errorMessage) {
+      return;
+    }
+    await document.l10n.translateElements([errorMessage]);
+    let announcement = errorMessage.text;
+    if (announcement) {
+      this.ariaNotify(announcement, { priority: "high" });
+    }
+  }
+
+  #renderError() {
+    let l10nId = COMPOSER_ERROR_L10N_IDS.get(this.error);
+    if (!l10nId) {
+      return nothing;
+    }
+    return html`<widget-error-message
+      id="error"
+      data-l10n-id=${l10nId}
+    ></widget-error-message>`;
   }
 
   #onFocus() {
@@ -88,6 +149,13 @@ export class WidgetComposer extends MozLitElement {
   #onInput(event) {
     this.value = event.target.value;
     this.edited = true;
+    this.#promptChangedSinceError = true;
+    if (!this.value && this.error) {
+      this.error = null;
+      this.dispatchEvent(
+        new CustomEvent("WidgetComposer:ClearError", { bubbles: true })
+      );
+    }
     this.#maybeShowTip();
   }
 
@@ -105,6 +173,7 @@ export class WidgetComposer extends MozLitElement {
     }
     this.value = text;
     this.edited = true;
+    this.#promptChangedSinceError = true;
     this.#maybeShowTip();
     this.textareaEl.focus();
   }
@@ -170,6 +239,10 @@ export class WidgetComposer extends MozLitElement {
     let hasText = !!this.value.trim();
     let canSubmit = hasText && !this.submitDisabled;
     let concealed = this.value !== "" || this.showTip || !!this.widget;
+    let hasError = COMPOSER_ERROR_L10N_IDS.has(this.error);
+    let showErrorRing = hasError && !this.#promptChangedSinceError;
+    let invalid = showErrorRing && this.error != GENERATION_ERRORS.BUDGET;
+    let describedBy = hasError ? "error disclaimer" : "disclaimer";
     return html`
       <link
         rel="stylesheet"
@@ -225,12 +298,14 @@ export class WidgetComposer extends MozLitElement {
             </div>
           </div>`
         : nothing}
-      <div class="field" ?focused=${this.focused}>
+      ${this.#renderError()}
+      <div class="field" ?focused=${this.focused} ?error=${showErrorRing}>
         <div class="background"></div>
         ${this.#renderChip()}
         <textarea
           autofocus
-          aria-describedby="disclaimer"
+          aria-describedby=${describedBy}
+          aria-invalid=${invalid ? "true" : nothing}
           data-l10n-id="widget-composer-input"
           .value=${this.value}
           @focus=${this.#onFocus}

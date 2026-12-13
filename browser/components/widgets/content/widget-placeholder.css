@@ -96,30 +96,18 @@ p {
   }
 }
 
-.error {
-  display: grid;
-  grid-template-columns: var(--icon-size) 1fr;
-  column-gap: var(--space-small);
-  margin-block-end: var(--space-xlarge);
+widget-error-message {
+  margin-block-end: var(--space-medium);
   padding-inline: var(--space-large);
-  color: var(--text-color-error);
-  text-align: start;
-
-  &::before {
-    content: "";
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    block-size: 1lh;
-    background: url("chrome://global/skin/icons/error.svg") center / var(--icon-size) no-repeat;
-    -moz-context-properties: fill;
-    fill: currentColor;
-  }
 }
 
-.error-heading,
-.error-message {
-  grid-column: 2;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-small);
 }
 
-.error-heading {
-  font-weight: var(--font-weight-bold);
+.actions > moz-button {
+  --button-border-radius: var(--border-radius-circle);
 }

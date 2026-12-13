@@ -10,7 +10,10 @@ import {
   repeat,
 } from "chrome://global/content/vendor/lit.all.mjs";
 import { SidebarPage } from "chrome://browser/content/sidebar/sidebar-page.mjs";
-import { SUBMIT_ICON } from "chrome://browser/content/widgets/widget-composer.mjs";
+import {
+  COMPOSER_ERROR_L10N_IDS,
+  SUBMIT_ICON,
+} from "chrome://browser/content/widgets/widget-composer.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/widgets/moz-widget.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
@@ -98,6 +101,12 @@ export class SidebarWidgetStudio extends SidebarPage {
   #focusWhenStatusKnown = false;
   /** @type {?Promise<?string>} */
   #creation = null;
+  /** @type {?{prompt: string, error: string, widgetId: ?string}} */
+  #seenFailure = null;
+  /** @type {?{prompt: string, error: string, widgetId: ?string}} */
+  #filledFailure = null;
+  /** @type {?{prompt: string, widgetId: ?string}} */
+  #pendingPrompt = null;
 
   constructor() {
     super();
@@ -109,7 +118,7 @@ export class SidebarWidgetStudio extends SidebarPage {
 
   connectedCallback() {
     super.connectedCallback();
-    this.composing = !this.widgets.generating && !this.widgets.failed;
+    this.composing = !this.widgets.generating && !this.#placeholderFailure;
     this.#mountHeaderMenu();
     this.addSidebarFocusedListeners();
     this.addEventListener("focusin", this.#onFocusIn);
@@ -308,12 +317,52 @@ export class SidebarWidgetStudio extends SidebarPage {
     super.willUpdate(changes);
     this.#hadFocus = !!this.renderRoot.activeElement;
     this.#leaving = this.#findLeavingCard();
+    this.#showComposerFailure();
     if (
       this.editing &&
       (!this.authentication.authenticated ||
         !this.widgets.all.some(({ id }) => id == this.editing.id))
     ) {
       this.editing = null;
+    }
+  }
+
+  /**
+   * Reopens the composer with the prompt of a request that failed with an
+   * error the composer shows, once per failure.
+   */
+  #showComposerFailure() {
+    let failure = this.widgets.failed;
+    if (failure == this.#seenFailure) {
+      return;
+    }
+    this.#seenFailure = failure;
+    if (!this.#composerFailure || this.#hasDraft) {
+      return;
+    }
+    this.#filledFailure = failure;
+    let widget = this.widgets.all.find(({ id }) => id == failure.widgetId);
+    this.editing = widget ? { id: widget.id, name: widget.name } : null;
+    this.composing = true;
+    this.#pendingPrompt = failure;
+  }
+
+  /**
+   * Fills the reopened composer with the failed prompt and announces its
+   * error when focus stays outside the composer. A focused text field reads
+   * the error from its description.
+   */
+  #fillPendingPrompt() {
+    let { composer } = this;
+    if (!this.#pendingPrompt || !composer) {
+      return;
+    }
+    let request = this.#pendingPrompt;
+    this.#pendingPrompt = null;
+    composer.value = request.prompt;
+    composer.edited = true;
+    if (!this.#hadFocus || this.renderRoot.activeElement) {
+      composer.announceError();
     }
   }
 
@@ -376,6 +425,7 @@ export class SidebarWidgetStudio extends SidebarPage {
   }
 
   async updated() {
+    this.#fillPendingPrompt();
     if (this.#moveFocusFromLeavingCard()) {
       return;
     }
@@ -472,8 +522,15 @@ export class SidebarWidgetStudio extends SidebarPage {
   }
 
   #closeComposer() {
+    this.#dismissComposerFailure();
     this.composing = false;
     this.editing = null;
+  }
+
+  #dismissComposerFailure() {
+    if (this.#shownComposerFailure) {
+      this.widgets.dismiss();
+    }
   }
 
   async #create(event) {
@@ -499,6 +556,7 @@ export class SidebarWidgetStudio extends SidebarPage {
   }
 
   async #editWidget(widget) {
+    this.#dismissComposerFailure();
     this.editing = { id: widget.id, name: widget.name };
     this.composing = true;
     await this.updateComplete;
@@ -564,7 +622,7 @@ export class SidebarWidgetStudio extends SidebarPage {
   }
 
   get #shownWidgets() {
-    let updating = this.widgets.failed?.widgetId ?? this.widgets.widgetId;
+    let updating = this.#placeholderFailure?.widgetId ?? this.widgets.widgetId;
     return this.widgets.all.filter(widget => widget.id != updating);
   }
 
@@ -631,7 +689,7 @@ export class SidebarWidgetStudio extends SidebarPage {
   placeholderTemplate() {
     let widget = { prompt: this.widgets.prompt, error: null };
     if (!this.widgets.generating) {
-      widget = this.widgets.failed;
+      widget = this.#placeholderFailure;
     }
     if (!widget) {
       return nothing;
@@ -751,8 +809,39 @@ export class SidebarWidgetStudio extends SidebarPage {
     </div>`;
   }
 
+  /**
+   * @type {?{prompt: string, error: string, widgetId: ?string}} The last
+   *   failure whose error the composer shows, or null.
+   */
+  get #composerFailure() {
+    let failure = this.widgets.failed;
+    return COMPOSER_ERROR_L10N_IDS.has(failure?.error) ? failure : null;
+  }
+
+  /**
+   * @type {?{prompt: string, error: string, widgetId: ?string}} The last
+   *   failure when the placeholder shows its error, or null.
+   */
+  get #placeholderFailure() {
+    let failure = this.widgets.failed;
+    if (!failure || this.#composerFailure) {
+      return null;
+    }
+    return failure;
+  }
+
+  /**
+   * @type {?{prompt: string, error: string, widgetId: ?string}} The last
+   *   failure whose error this sidebar's composer shows with the failed
+   *   prompt, or null.
+   */
+  get #shownComposerFailure() {
+    let failure = this.#composerFailure;
+    return failure && failure == this.#filledFailure ? failure : null;
+  }
+
   get #showsPlaceholder() {
-    return this.widgets.generating || !!this.widgets.failed;
+    return this.widgets.generating || !!this.#placeholderFailure;
   }
 
   get #editBlocked() {
@@ -767,14 +856,16 @@ export class SidebarWidgetStudio extends SidebarPage {
       return html`<widget-composer
         autofocus
         .widget=${this.editing}
+        .error=${this.#shownComposerFailure?.error ?? null}
         .submitDisabled=${this.#showsPlaceholder}
         .hideExamples=${!!this.widgets.all.length}
+        @WidgetComposer:ClearError=${this.#dismissComposerFailure}
         @WidgetComposer:Dismiss=${this.#closeComposer}
         @WidgetComposer:RemoveWidget=${this.#removeEditedWidget}
         @WidgetComposer:Submit=${this.#create}
       ></widget-composer>`;
     }
-    if (this.widgets.failed) {
+    if (this.#placeholderFailure) {
       return nothing;
     }
     return html`<moz-button
