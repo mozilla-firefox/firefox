@@ -405,7 +405,7 @@ static int resampler_basic_direct_double(SpeexResamplerState *st, spx_uint32_t c
       const spx_word16_t *iptr = & in[last_sample];
 
 #ifdef OVERRIDE_INNER_PRODUCT_DOUBLE
-      if(moz_speex_have_double_simd()) {
+      if (!moz_speex_have_double_simd()) {
 #endif
       int j;
       double accum[4] = {0,0,0,0};
