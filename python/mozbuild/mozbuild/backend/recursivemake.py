@@ -1192,9 +1192,12 @@ class RecursiveMakeBackend(MakeBackend):
             rule.add_commands(commands)
 
             # The track says what the install put where. Giving it a rule lets
-            # another rule depend on it before the install has run.
+            # another rule depend on it before the install has run. The install
+            # runs in pre-export through install-manifests, so the track only
+            # depends on it when the track is missing.
+            track = f"$(DEPTH)/install_{underscored}.track"
             root_deps_mk.add_statement(
-                f"$(DEPTH)/install_{underscored}.track: {target} ;"
+                f"{track}: $(if $(wildcard {track}),,{target}) ;"
             )
 
         self._add_staged_objdir_rules(root_deps_mk)
