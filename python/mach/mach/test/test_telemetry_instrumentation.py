@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 import unittest
+from concurrent.futures import Future
 from pathlib import Path
 from unittest.mock import Mock, PropertyMock, patch
 
@@ -41,10 +42,7 @@ class TestMachTelemetryInstrumentation(unittest.TestCase):
 
     def test_mach_telemetry_instrumentation(self):
         """Test that mach telemetry properly records data using the actual instrumentation."""
-        try:
-            from glean.config import Configuration
-        except ImportError:
-            self.skipTest("Glean SDK not available for testing")
+        from glean.config import Configuration
 
         # upload_enabled=True is required to enable metrics collection, we set
         # server_endpoint to invalid.local to prevent any data leakage
@@ -54,6 +52,7 @@ class TestMachTelemetryInstrumentation(unittest.TestCase):
         )
 
         command_name = "test-command"
+        start_time_ns = time.monotonic_ns()
 
         report_invocation_metrics(telemetry, command_name)
         time.sleep(0.001)
@@ -68,9 +67,19 @@ class TestMachTelemetryInstrumentation(unittest.TestCase):
         )
         self.assertEqual(command_name, command_value)
 
-        # Create a minimal settings mock to avoid issues
-        mock_settings = Mock()
-        mock_settings.mach_telemetry.is_employee = False
+        system_metrics_future = Future()
+        system_metrics_future.set_result({
+            "cpu_brand": "Test CPU",
+            "distro": "TestOS",
+            "distro_version": "1.0",
+            "vscode_terminal": False,
+            "ssh_connection": False,
+            "vscode_running": False,
+            "is_employee": False,
+            "fleet_running": None,
+            "crowdstrike_running": None,
+            "psutil_stats": (True, 8, 4, 16 * 1024 * 1024 * 1024),
+        })
 
         # Mock the submit method to prevent actual submission
         # so we can verify the metrics before they get submitted
@@ -83,9 +92,8 @@ class TestMachTelemetryInstrumentation(unittest.TestCase):
             telemetry=telemetry,
             is_bootstrap=False,
             success=True,
-            topsrcdir=TOPSRCDIR,
-            state_dir=self.data_dir.parent,
-            settings=mock_settings,
+            start_time_ns=start_time_ns,
+            system_metrics_future=system_metrics_future,
         )
 
         # Verify some of the metrics that _finalize_telemetry_glean should have set
@@ -109,12 +117,15 @@ class TestMachTelemetryInstrumentation(unittest.TestCase):
         self.assertIsNotNone(moz_automation_value, "moz_automation should be set")
 
         system_metrics = metrics.mach.system
-        distro_value = system_metrics.distro.test_get_value()
-        self.assertIsNotNone(distro_value, "System distro should be detected")
-
-        distro_version_value = system_metrics.distro_version.test_get_value()
-        self.assertIsNotNone(
-            distro_version_value, "System distro version should be detected"
+        self.assertEqual("Test CPU", system_metrics.cpu_brand.test_get_value())
+        self.assertEqual("TestOS", system_metrics.distro.test_get_value())
+        self.assertEqual("1.0", system_metrics.distro_version.test_get_value())
+        self.assertFalse(system_metrics.ssh_connection.test_get_value())
+        self.assertIsNone(system_metrics.fleet_running.test_get_value())
+        self.assertEqual(8, system_metrics.logical_cores.test_get_value())
+        self.assertEqual(4, system_metrics.physical_cores.test_get_value())
+        self.assertEqual(
+            16 * 1024 * 1024 * 1024, system_metrics.memory.test_get_value().sum
         )
 
         # Verify submit was called (albeit mocked)
