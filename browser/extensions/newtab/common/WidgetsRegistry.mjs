@@ -51,11 +51,9 @@
  *   2. trainhopConfig suggestion (trainhopSizeKey) — acts as default, not override
  *   3. widget.defaultSize — final fallback
  *
- * Note: widgets.weather.size uses getValue: getWeatherWidgetSize in
- * ActivityStream.sys.mjs rather than value: "" because it has a Nova migration
- * path that infers the correct initial size from the user's previous weather
- * configuration. After migration the stored value is non-empty and the sentinel
- * logic above applies normally.
+ * Note: ActivityStream._migrateWeatherSize() saves widgets.weather.size once
+ * for users who had the separate Weather Forecast widget and never picked a
+ * size, so they keep their medium or large size. Everyone else stays empty.
  *
  * ADDING A NEW WIDGET
  * 1. Add a new entry to WIDGET_REGISTRY below with the next `order` integer.

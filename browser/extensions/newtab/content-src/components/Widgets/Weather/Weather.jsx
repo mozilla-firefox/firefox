@@ -59,7 +59,6 @@ function Weather({ dispatch, size, widgetEnabledMap }) {
   });
   const errorTelemetrySent = useRef(false);
   const errorRef = useRef(null);
-  const currentWeatherSize = prefs[PREF_WEATHER_SIZE] || "medium";
   const trainhopWidgetsEnabled = prefs.trainhopConfig?.widgets?.enabled;
   const widgetsSystemEnabled =
     trainhopWidgetsEnabled || prefs["widgets.system.enabled"];
@@ -296,7 +295,7 @@ function Weather({ dispatch, size, widgetEnabledMap }) {
                 <SizeSubmenu
                   submenuId="weather-size-submenu"
                   sizes={["small", "medium", "large"]}
-                  checkedSize={currentWeatherSize}
+                  checkedSize={size}
                   onChangeSize={handleChangeSize}
                 />
               )

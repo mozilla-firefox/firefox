@@ -964,10 +964,11 @@ describe("ActivityStream", () => {
       );
     });
   });
-  describe("getWeatherWidgetSize", () => {
+  describe("_migrateWeatherSize", () => {
     let getBoolPrefStub;
     let getStringPrefStub;
     const PREF = "widgets.weather.size";
+    const SIZE_PREF = "browser.newtabpage.activity-stream.widgets.weather.size";
     const FORECAST_PREF =
       "browser.newtabpage.activity-stream.widgets.system.weatherForecast.enabled";
     const MAXIMIZED_PREF =
@@ -986,31 +987,59 @@ describe("ActivityStream", () => {
         .returns("detailed");
     });
 
-    it("should return small when forecast system pref is disabled", () => {
-      as._updateDynamicPrefs();
-      expect(PREFS_CONFIG.get(PREF).value).toBe("small");
+    it("should default to an empty value so the registry default applies", () => {
+      expect(PREFS_CONFIG.get(PREF).value).toBe("");
     });
 
-    it("should return small when forecast is enabled but display is not detailed", () => {
+    it("should not save a size when the forecast system pref is disabled", () => {
+      as._migrateWeatherSize();
+      expect(services.prefs.setStringPref).not.toHaveBeenCalled();
+    });
+
+    it("should not save a size when forecast is enabled but display is not detailed", () => {
       getBoolPrefStub.whenCalledWith(FORECAST_PREF, false).returns(true);
       getStringPrefStub
         .whenCalledWith(DISPLAY_PREF, "detailed")
         .returns("simple");
-      as._updateDynamicPrefs();
-      expect(PREFS_CONFIG.get(PREF).value).toBe("small");
+      as._migrateWeatherSize();
+      expect(services.prefs.setStringPref).not.toHaveBeenCalled();
     });
 
-    it("should return large when forecast is enabled and widgets are maximized", () => {
+    it("should save large when forecast is enabled and widgets are maximized", () => {
       getBoolPrefStub.whenCalledWith(FORECAST_PREF, false).returns(true);
-      as._updateDynamicPrefs();
-      expect(PREFS_CONFIG.get(PREF).value).toBe("large");
+      as._migrateWeatherSize();
+      expect(services.prefs.setStringPref).toHaveBeenCalledWith(
+        SIZE_PREF,
+        "large"
+      );
     });
 
-    it("should return medium when forecast is enabled but widgets are not maximized", () => {
+    it("should save medium when forecast is enabled but widgets are not maximized", () => {
       getBoolPrefStub.whenCalledWith(FORECAST_PREF, false).returns(true);
       getBoolPrefStub.whenCalledWith(MAXIMIZED_PREF, true).returns(false);
-      as._updateDynamicPrefs();
-      expect(PREFS_CONFIG.get(PREF).value).toBe("medium");
+      as._migrateWeatherSize();
+      expect(services.prefs.setStringPref).toHaveBeenCalledWith(
+        SIZE_PREF,
+        "medium"
+      );
+    });
+
+    it("should not overwrite a size the user already saved", () => {
+      getBoolPrefStub.whenCalledWith(FORECAST_PREF, false).returns(true);
+      services.prefs.prefHasUserValue.mockImplementation(
+        pref => pref === SIZE_PREF
+      );
+      as._migrateWeatherSize();
+      expect(services.prefs.setStringPref).not.toHaveBeenCalled();
+    });
+
+    it("should run from init() before the defaults are written", () => {
+      const migrateSpy = jest.spyOn(as, "_migrateWeatherSize");
+      as.init();
+      expect(migrateSpy).toHaveBeenCalled();
+      expect(migrateSpy.mock.invocationCallOrder[0]).toBeLessThan(
+        as._defaultPrefs.init.mock.invocationCallOrder[0]
+      );
     });
   });
   describe("newtabWallpapers.customWallpaper.library.enabled", () => {

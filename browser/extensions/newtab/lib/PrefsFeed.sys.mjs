@@ -433,7 +433,7 @@ export class PrefsFeed {
           ? ofType(valueObj.weather?.display, "string") || undefined
           : undefined,
       ],
-      // Overrides the migration default computed by getWeatherWidgetSize().
+      // Does not reach users whose size was saved by _migrateWeatherSize().
       [
         "widgets.weather.size",
         ofType(valueObj.widgets?.weatherSize, "string") || undefined,

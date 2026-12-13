@@ -389,6 +389,30 @@ describe("<Weather> (Widgets/Weather)", () => {
       ).toBe(false);
     });
 
+    it("checks the shown size in the submenu when no size is saved", () => {
+      const state = {
+        ...mockState,
+        Prefs: {
+          ...mockState.Prefs,
+          values: {
+            ...mockState.Prefs.values,
+            "widgets.weather.size": "",
+          },
+        },
+      };
+      const { container } = renderWeather("small", state);
+      expect(
+        container
+          .querySelector("panel-item[data-l10n-id='newtab-widget-size-small']")
+          .hasAttribute("checked")
+      ).toBe(true);
+      expect(
+        container
+          .querySelector("panel-item[data-l10n-id='newtab-widget-size-medium']")
+          .hasAttribute("checked")
+      ).toBe(false);
+    });
+
     it("hides change-size submenu when widgets.system.maximized is false", () => {
       const state = {
         ...mockState,

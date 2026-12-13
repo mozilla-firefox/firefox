@@ -952,6 +952,42 @@ add_task(async function test_fetchHelper_small_size_skips_hourly() {
   sandbox.restore();
 });
 
+add_task(async function test_fetchHelper_unset_size_skips_hourly() {
+  const sandbox = sinon.createSandbox();
+
+  sandbox.stub(WeatherFeed.prototype, "restartFetchTimer").returns(undefined);
+
+  const feed = new WeatherFeed();
+  feed.store = {
+    dispatch: sinon.spy(),
+    getState() {
+      return {
+        Prefs: {
+          values: {
+            "weather.display": "detailed",
+            "widgets.system.weatherForecast.enabled": true,
+            "widgets.weather.size": "",
+          },
+        },
+      };
+    },
+  };
+  feed.merino = {
+    fetchWeatherReport: sinon.stub().resolves({ city_name: "SidebarCity" }),
+    fetchHourlyForecasts: sinon.stub().resolves([{ hour: 0 }]),
+  };
+
+  await feed._fetchHelper(1, "q");
+
+  Assert.equal(
+    feed.merino.fetchHourlyForecasts.callCount,
+    0,
+    "hourly not fetched when no size is saved and the default is small"
+  );
+
+  sandbox.restore();
+});
+
 add_task(async function test_isEnabled_via_trainhop_namespace() {
   let sandbox = sinon.createSandbox();
   sandbox.stub(WeatherFeed.prototype, "PersistentCache").returns({

@@ -25,6 +25,12 @@ import {
   actionTypes as at,
   actionCreators as ac,
 } from "resource://newtab/common/Actions.mjs";
+import {
+  WIDGET_REGISTRY,
+  resolveWidgetSize,
+} from "resource://newtab/common/WidgetsRegistry.mjs";
+
+const WEATHER_WIDGET = WIDGET_REGISTRY.find(widget => widget.id === "weather");
 
 const CACHE_KEY = "weather_feed";
 const WEATHER_UPDATE_TIME = 10 * 60 * 1000; // 10 minutes
@@ -426,7 +432,7 @@ export class WeatherFeed {
         // The size guard short-circuits for "small" (sidebar) regardless of the
         // other flags, since that variant never shows hourly data.
         const weatherForecastWidgetEnabled =
-          values["widgets.weather.size"] !== "small" &&
+          resolveWidgetSize(WEATHER_WIDGET, values) !== "small" &&
           ((values["weather.display"] === "detailed" &&
             (values["widgets.system.weatherForecast.enabled"] ||
               values.trainhopConfig?.widgets?.weatherForecastEnabled)) ||
