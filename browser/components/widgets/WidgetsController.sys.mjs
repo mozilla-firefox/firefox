@@ -31,6 +31,7 @@ const AlertNotification = Components.Constructor(
 );
 
 const ORDER_PREF = "browser.widgets.studio.order";
+const EXPANDED_GROUPS_PREF = "browser.widgets.studio.expandedGroups";
 const WIDGETS_VIEW = "viewWidgetsSidebar";
 const NOTIFICATIONS = {
   CREATED: "custom-widgets-notification-created",
@@ -204,6 +205,21 @@ export class WidgetsController {
     Services.prefs.setStringPref(ORDER_PREF, ids.join(","));
   }
 
+  /** @type {Array<string>} The names of the open Custom Widgets sidebar groups. */
+  get expandedGroups() {
+    return Services.prefs
+      .getStringPref(EXPANDED_GROUPS_PREF, "sidebar")
+      .split(",")
+      .filter(Boolean);
+  }
+
+  /**
+   * @param {Array<string>} groups - the names of the groups to keep open
+   */
+  set expandedGroups(groups) {
+    Services.prefs.setStringPref(EXPANDED_GROUPS_PREF, groups.join(","));
+  }
+
   /**
    * All generated widgets.
    *
@@ -327,6 +343,8 @@ export class WidgetsController {
     this.host.requestUpdate();
   };
 
+  #requestUpdate = () => this.host.requestUpdate();
+
   /**
    * Removes the ids of widgets that are no longer installed from the saved
    * order.
@@ -368,6 +386,7 @@ export class WidgetsController {
     );
     lazy.WidgetManager.on("change", this.#update);
     Services.prefs.addObserver(ORDER_PREF, this.#update);
+    Services.prefs.addObserver(EXPANDED_GROUPS_PREF, this.#requestUpdate);
     this.#update();
     this.#prune().catch(console.error);
     let { pending } = lazy.WidgetCreator;
@@ -379,6 +398,7 @@ export class WidgetsController {
   hostDisconnected() {
     lazy.WidgetManager.off("change", this.#update);
     Services.prefs.removeObserver(ORDER_PREF, this.#update);
+    Services.prefs.removeObserver(EXPANDED_GROUPS_PREF, this.#requestUpdate);
     this.#listeners?.abort();
     this.#listeners = null;
   }

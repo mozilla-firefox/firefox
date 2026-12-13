@@ -8,6 +8,7 @@ const { WidgetManager } = ChromeUtils.importESModule(
 );
 
 const ORDER_PREF = "browser.widgets.studio.order";
+const EXPANDED_GROUPS_PREF = "browser.widgets.studio.expandedGroups";
 const NEWTAB_ORDER_PREF = "browser.newtabpage.activity-stream.widgets.order";
 
 add_setup(mockAuthentication);
@@ -676,6 +677,11 @@ add_task(async function test_move_buttons_keep_position() {
       2,
       "Custom Widgets sidebar counts B in the homepage heading"
     );
+    is(
+      Services.prefs.getStringPref(EXPANDED_GROUPS_PREF, "sidebar"),
+      "sidebar",
+      "Custom Widgets sidebar doesn't save the homepage group as open"
+    );
 
     await setGroupExpanded(panel, "homepage", true);
     await setGroupExpanded(panel, "sidebar", false);
@@ -1107,7 +1113,7 @@ add_task(async function test_signed_out_groups() {
   }
 });
 
-add_task(async function test_groups_open_on_reopen() {
+add_task(async function test_groups_remember_state() {
   await uninstallGeneratedWidgets();
   try {
     setSignedIn(true);
@@ -1115,27 +1121,132 @@ add_task(async function test_groups_open_on_reopen() {
     await installGeneratedWidget({ name: "Widget B" });
     WidgetManager.getWidgetByID(a).enabled = true;
     let panel = await openWidgetsSidebar();
-    await setGroupExpanded(panel, "homepage", true);
+    let homepage = groupFor(panel, "homepage");
+    let sidebar = groupFor(panel, "sidebar");
+    await homepage.updateComplete;
+    await sidebar.updateComplete;
+    ok(
+      !Services.prefs.prefHasUserValue(EXPANDED_GROUPS_PREF),
+      "Custom Widgets sidebar starts without a saved expansion state"
+    );
+    ok(sidebar.expanded, "Custom Widgets sidebar starts with sidebar open");
+    ok(
+      !homepage.expanded,
+      "Custom Widgets sidebar starts with homepage folded"
+    );
     await setGroupExpanded(panel, "sidebar", false);
+    await setGroupExpanded(panel, "homepage", true);
+    is(
+      Services.prefs.getStringPref(EXPANDED_GROUPS_PREF),
+      "homepage",
+      "Custom Widgets sidebar saves only the open homepage group"
+    );
     SidebarController.hide();
     panel = await openWidgetsSidebar();
-    let homepage = await TestUtils.waitForCondition(
+    homepage = await TestUtils.waitForCondition(
       () => groupFor(panel, "homepage"),
       "Homepage group rendered after reopening"
     );
-    let sidebar = await TestUtils.waitForCondition(
+    sidebar = await TestUtils.waitForCondition(
       () => groupFor(panel, "sidebar"),
       "Sidebar group rendered after reopening"
     );
     await homepage.updateComplete;
     await sidebar.updateComplete;
     ok(
-      !homepage.expanded,
-      "Homepage group starts folded after reopening the Custom Widgets sidebar"
+      homepage.expanded,
+      "Custom Widgets sidebar remembers the open homepage group after reopening"
     );
     ok(
-      sidebar.expanded,
-      "Sidebar group starts open after reopening the Custom Widgets sidebar"
+      !sidebar.expanded,
+      "Custom Widgets sidebar remembers the folded sidebar group after reopening"
+    );
+  } finally {
+    await uninstallGeneratedWidgets();
+    SidebarController.hide();
+  }
+});
+
+add_task(async function test_pref_change_updates_panel() {
+  await uninstallGeneratedWidgets();
+  try {
+    setSignedIn(true);
+    let panel = await openWidgetsSidebar();
+    Services.prefs.setStringPref(EXPANDED_GROUPS_PREF, "homepage");
+    await TestUtils.waitForCondition(
+      () =>
+        !groupFor(panel, "sidebar").expanded &&
+        groupFor(panel, "homepage").expanded,
+      "Custom Widgets sidebar updates both groups from the expansion pref"
+    );
+    Services.prefs.setStringPref(EXPANDED_GROUPS_PREF, "");
+    await TestUtils.waitForCondition(
+      () =>
+        !groupFor(panel, "sidebar").expanded &&
+        !groupFor(panel, "homepage").expanded,
+      "Custom Widgets sidebar folds both groups for an empty expansion pref"
+    );
+  } finally {
+    await uninstallGeneratedWidgets();
+    SidebarController.hide();
+  }
+});
+
+add_task(async function test_pref_junk_ignored() {
+  await uninstallGeneratedWidgets();
+  try {
+    setSignedIn(true);
+    Services.prefs.setStringPref(EXPANDED_GROUPS_PREF, "foo,,homepage");
+    let panel = await openWidgetsSidebar();
+    let homepage = groupFor(panel, "homepage");
+    let sidebar = groupFor(panel, "sidebar");
+    await homepage.updateComplete;
+    await sidebar.updateComplete;
+    ok(
+      homepage.expanded,
+      "Custom Widgets sidebar opens the saved homepage group"
+    );
+    ok(
+      !sidebar.expanded,
+      "Custom Widgets sidebar leaves the sidebar group folded"
+    );
+    Assert.deepEqual(
+      panel.widgets.expandedGroups,
+      ["foo", "homepage"],
+      "Custom Widgets sidebar keeps unknown group names and drops empty names"
+    );
+    await setGroupExpanded(panel, "homepage", false);
+    is(
+      Services.prefs.getStringPref(EXPANDED_GROUPS_PREF),
+      "foo",
+      "Custom Widgets sidebar removes only its own group name when folding"
+    );
+  } finally {
+    await uninstallGeneratedWidgets();
+    SidebarController.hide();
+  }
+});
+
+add_task(async function test_remote_fold_moves_focus() {
+  await uninstallGeneratedWidgets();
+  try {
+    setSignedIn(true);
+    let id = await installGeneratedWidget({ name: "Widget A" });
+    let panel = await openWidgetsSidebar();
+    await TestUtils.waitForCondition(
+      () => cardFor(panel, id)?.frame,
+      "Custom Widgets sidebar draws the widget's frame before a remote fold"
+    );
+    cardFor(panel, id).frame.focus();
+    is(
+      panel.ownerDocument.activeElement,
+      cardFor(panel, id).frame,
+      "Custom Widgets sidebar focuses the widget's frame before a remote fold"
+    );
+    Services.prefs.setStringPref(EXPANDED_GROUPS_PREF, "");
+    await TestUtils.waitForCondition(
+      () => panel.shadowRoot.activeElement == panel.composer,
+      "Custom Widgets sidebar moves focus to the composer after a remote fold"
     );
   } finally {
     await uninstallGeneratedWidgets();

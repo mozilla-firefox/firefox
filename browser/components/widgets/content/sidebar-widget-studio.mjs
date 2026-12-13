@@ -158,6 +158,18 @@ export class SidebarWidgetStudio extends SidebarPage {
     await card.updateComplete;
   }
 
+  #onGroupToggle(event) {
+    let { group } = event.currentTarget.dataset;
+    let { expanded } = event.currentTarget;
+    let groups = this.widgets.expandedGroups;
+    if (groups.includes(group) == expanded) {
+      return;
+    }
+    this.widgets.expandedGroups = expanded
+      ? [...groups, group]
+      : groups.filter(other => other != group);
+  }
+
   // Focus stays in the group the widget leaves, on the widget that takes its
   // place, so moving several widgets in a row doesn't jump between groups.
   #nextInGroup(widget) {
@@ -410,9 +422,11 @@ export class SidebarWidgetStudio extends SidebarPage {
   }
 
   #focusIsInside() {
+    let { activeElement } = this.ownerDocument;
     return (
       this.ownerDocument.hasFocus() &&
-      this.contains(this.ownerDocument.activeElement)
+      this.contains(activeElement) &&
+      activeElement.checkVisibility()
     );
   }
 
@@ -438,9 +452,10 @@ export class SidebarWidgetStudio extends SidebarPage {
       placeholder.focus();
     } else if (this.#hadFocus && !this.#movingFocus) {
       await Promise.all(
-        [...this.querySelectorAll("moz-widget")].map(
-          card => card.updateComplete
-        )
+        [
+          ...this.querySelectorAll("moz-widget"),
+          ...this.renderRoot.querySelectorAll(".widget-group"),
+        ].map(card => card.updateComplete)
       );
       if (this.#focusIsInside()) {
         return;
@@ -651,7 +666,8 @@ export class SidebarWidgetStudio extends SidebarPage {
       class="widget-group"
       data-group=${group}
       type="accordion"
-      ?expanded=${group == "sidebar"}
+      .expanded=${this.widgets.expandedGroups.includes(group)}
+      @toggle=${this.#onGroupToggle}
       data-l10n-id=${l10nId}
       data-l10n-args=${JSON.stringify({ count })}
     >
