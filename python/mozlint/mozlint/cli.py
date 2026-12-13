@@ -2,19 +2,22 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+from __future__ import annotations
+
 import atexit
 import os
 import sys
 import tempfile
 from argparse import REMAINDER, SUPPRESS, ArgumentParser
 from pathlib import Path
+from typing import Any
 
 from mozlint.errors import NoValidLinter
 from mozlint.formatters import all_formatters
 
 
 class MozlintParser(ArgumentParser):
-    arguments = [
+    arguments: list[list[Any]] = [
         [
             ["paths"],
             {
@@ -337,7 +340,7 @@ def find_linters(config_paths, linters=None):
 
             lints[name] = os.path.join(search_path, f)
 
-    linters_not_found = list(set(linters).difference(set(lints.keys())))
+    linters_not_found = list(set(linters or ()).difference(set(lints.keys())))
     return {"lint_paths": lints.values(), "linters_not_found": linters_not_found}
 
 
@@ -497,6 +500,7 @@ def run(
         assert stdin_tempfile
 
         if dump_stdin_file is True:
+            assert old_stdout is not None
             sys.stdout = old_stdout
             dump_stdin_file = sys.stdout.buffer
         else:

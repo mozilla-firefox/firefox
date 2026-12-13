@@ -32,5 +32,6 @@ class LintProcess(subprocess.Popen, ABC):
         pass
 
     def run(self):
+        assert self.stdout is not None
         for line in self.stdout:
             self.process_line(line)

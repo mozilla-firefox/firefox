@@ -97,7 +97,7 @@ class BaseType:
         return errors
 
     @abstractmethod
-    def _lint(self, path, config, **lintargs):
+    def _lint(self, path, /, config, **lintargs):
         pass
 
 
@@ -111,7 +111,7 @@ class LineType(BaseType):
     __metaclass__ = ABCMeta
 
     @abstractmethod
-    def condition(payload, line, config):
+    def condition(self, payload, line, config):
         pass
 
     def _lint(self, path, config, **lintargs):

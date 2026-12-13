@@ -15,6 +15,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures import wait as futures_wait
 from concurrent.futures.process import _python_exit as futures_atexit
+from dataclasses import dataclass, field
 from itertools import chain
 from math import ceil
 from multiprocessing import get_context
@@ -191,6 +192,13 @@ def _weigh(path, is_dir, root, checks, excluded, ignored, find_dotfiles):
     return [path, sum((c[1] for c in children), start=ENTRY_WEIGHT), children]
 
 
+@dataclass
+class _Job:
+    weight: float = 0
+    size: int = 0
+    paths: list[str] = field(default_factory=list)
+
+
 def _balanced_jobs(
     paths, num_jobs, root, checks, excluded, ignored, find_dotfiles, max_chars
 ):
@@ -238,25 +246,25 @@ def _balanced_jobs(
         if chunk:
             items.append((chunk_weight, chunk))
 
-    jobs = [[0, 0, []] for _ in range(num_jobs)]
+    jobs = [_Job() for _ in range(num_jobs)]
     # Give each item to the lightest job whose command line still has room, and
     # open a new job only when none does.
     for weight, item_paths in sorted(items, key=lambda i: (-i[0], i[1][0])):
         size = sum(len(p) + 1 for p in item_paths)
         job = min(
-            (j for j in jobs if j[1] + size <= max_chars),
-            key=lambda j: (j[0], len(j[2])),
+            (j for j in jobs if j.size + size <= max_chars),
+            key=lambda j: (j.weight, len(j.paths)),
             default=None,
         )
         if job is None:
-            job = [0, 0, []]
+            job = _Job()
             jobs.append(job)
-        job[0] += weight
-        job[1] += size
-        job[2].extend(item_paths)
+        job.weight += weight
+        job.size += size
+        job.paths.extend(item_paths)
     # Heaviest first, so the pool hands the light jobs to whichever process
     # frees up first.
-    return [j[2] for j in sorted(jobs, key=lambda j: -j[0]) if j[2]]
+    return [j.paths for j in sorted(jobs, key=lambda j: -j.weight) if j.paths]
 
 
 def _ancestors(path):
