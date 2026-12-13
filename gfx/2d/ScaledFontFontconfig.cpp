@@ -559,7 +559,13 @@ bool UnscaledFontFontconfig::ValidateFontDescriptor(const uint8_t* aName,
   char* file = nullptr;
   int index = 0;
   result = FcPatternGetString(match, FC_FILE, 0, (FcChar8**)&file);
-  if (result == FcResultMatch && path != file) {
+  if (result != FcResultMatch) {
+    FcPatternDestroy(match);
+    gfxWarning() << "FcPatternGetString failed.";
+    return false;
+  }
+
+  if (path != file) {
     gfxWarning() << "Font path " << path << " invalid, using " << file;
     path = file;
   }
