@@ -174,9 +174,13 @@ widget-placeholder-cancel-button =
   .title = Cancel
   .aria-label = Cancel
 
-# Reopens the prompt of a widget that couldn’t be made.
-widget-placeholder-edit-button =
+# Sends the failed request for a widget again.
+widget-placeholder-retry-button =
   .label = Try again
+
+# Dismisses the error of a widget that couldn’t be made and reopens its prompt.
+widget-placeholder-dismiss-button =
+  .label = Cancel
 
 ## Errors shown on the placeholder of a widget that couldn’t be created, or
 ## above the text field for describing a widget. Each has an optional heading

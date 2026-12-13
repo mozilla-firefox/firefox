@@ -241,9 +241,9 @@ add_task(async function test_failed_generation_blocks_composer() {
 
   let { placeholder } = panel;
   await placeholder.updateComplete;
-  clickPlaceholderButton(placeholder, "widget-placeholder-edit-button");
+  clickPlaceholderButton(placeholder, "widget-placeholder-dismiss-button");
   await waitForComposerFocus(panel);
-  ok(!panel.composer.submitDisabled, "Submit enabled after Try again");
+  ok(!panel.composer.submitDisabled, "Submit enabled after Cancel");
   SidebarController.hide();
 });
 
@@ -374,10 +374,34 @@ add_task(async function test_failed_generation() {
     "Placeholder focused"
   );
 
-  clickPlaceholderButton(placeholder, "widget-placeholder-edit-button");
+  clickPlaceholderButton(placeholder, "widget-placeholder-dismiss-button");
   await waitForComposerFocus(panel);
   is(panel.composer.value, PROMPT, "Prompt restored");
   ok(!placeholder.isConnected, "Placeholder removed");
+  SidebarController.hide();
+});
+
+add_task(async function test_try_again_resubmits() {
+  let panel = await openWidgetsSidebar();
+  await typePrompt(panel);
+  let submitted = await submitPrompt(panel);
+  let placeholder = await failGeneration(panel, submitted);
+  let calls = createSpy.callCount;
+
+  clickPlaceholderButton(placeholder, "widget-placeholder-retry-button");
+  let { respond } = await mockEngine.captureRequest({
+    purpose: PURPOSES.WIDGET_GENERATION,
+  });
+  is(createSpy.callCount, calls + 1, "Resubmitted");
+  Assert.deepEqual(
+    createSpy.lastCall.args[0],
+    { prompt: PROMPT, widgetId: null },
+    "Same request"
+  );
+  await panel.updateComplete;
+  is(placeholder.error, null, "Generating again");
+
+  await finishCreation({ respond, run: createSpy.lastCall.returnValue });
   SidebarController.hide();
 });
 
@@ -429,7 +453,7 @@ add_task(async function test_failed_install() {
   let { placeholder } = panel;
   is(placeholder.error, CREATION_ERRORS.INSTALL, "Install error");
   await placeholder.updateComplete;
-  clickPlaceholderButton(placeholder, "widget-placeholder-edit-button");
+  clickPlaceholderButton(placeholder, "widget-placeholder-dismiss-button");
   await waitForComposerFocus(panel);
   await SpecialPowers.popPrefEnv();
   SidebarController.hide();
@@ -529,7 +553,7 @@ add_task(async function test_placeholder_shown_in_every_window() {
   await otherPanel.placeholder.updateComplete;
   clickPlaceholderButton(
     otherPanel.placeholder,
-    "widget-placeholder-edit-button"
+    "widget-placeholder-dismiss-button"
   );
   await waitForComposerFocus(otherPanel);
   is(otherPanel.composer.value, PROMPT, "Prompt restored");
@@ -573,7 +597,7 @@ add_task(async function test_error_shown_in_later_window() {
   ok(!otherPanel.composeButton, "Compose button hidden");
 
   await placeholder.updateComplete;
-  clickPlaceholderButton(placeholder, "widget-placeholder-edit-button");
+  clickPlaceholderButton(placeholder, "widget-placeholder-dismiss-button");
   await waitForComposerFocus(otherPanel);
   is(otherPanel.composer.value, PROMPT, "Prompt restored");
   await panel.updateComplete;
@@ -584,7 +608,7 @@ add_task(async function test_error_shown_in_later_window() {
   SidebarController.hide();
 });
 
-add_task(async function test_try_again_keeps_draft() {
+add_task(async function test_dismiss_keeps_draft() {
   let panel = await openWidgetsSidebar();
   let win = await BrowserTestUtils.openNewBrowserWindow();
   let otherPanel = await openWidgetsSidebar(win);
@@ -601,11 +625,49 @@ add_task(async function test_try_again_keeps_draft() {
 
   await SimpleTest.promiseFocus(win);
   await placeholder.updateComplete;
-  clickPlaceholderButton(placeholder, "widget-placeholder-edit-button");
+  clickPlaceholderButton(placeholder, "widget-placeholder-dismiss-button");
   await waitForComposerFocus(otherPanel);
   is(otherPanel.composer, composer, "Composer kept");
   is(composer.value, OTHER_PROMPT, "Draft kept");
   ok(!composer.submitDisabled, "Submit enabled");
+
+  await BrowserTestUtils.closeWindow(win);
+  await SimpleTest.promiseFocus(window);
+  SidebarController.hide();
+});
+
+add_task(async function test_retry_keeps_draft() {
+  let panel = await openWidgetsSidebar();
+  let win = await BrowserTestUtils.openNewBrowserWindow();
+  let otherPanel = await openWidgetsSidebar(win);
+  await typePrompt(otherPanel, OTHER_PROMPT);
+
+  await SimpleTest.promiseFocus(window);
+  await typePrompt(panel);
+  let submitted = await submitPrompt(panel);
+  await failGeneration(panel, submitted);
+  await otherPanel.updateComplete;
+  let { composer, placeholder } = otherPanel;
+
+  await SimpleTest.promiseFocus(win);
+  await placeholder.updateComplete;
+  clickPlaceholderButton(placeholder, "widget-placeholder-retry-button");
+  let { reject } = await mockEngine.captureRequest({
+    purpose: PURPOSES.WIDGET_GENERATION,
+  });
+  await otherPanel.updateComplete;
+  is(otherPanel.composer, composer, "Composer kept");
+
+  await failGeneration(otherPanel, {
+    reject,
+    run: createSpy.lastCall.returnValue,
+  });
+  clickPlaceholderButton(
+    otherPanel.placeholder,
+    "widget-placeholder-dismiss-button"
+  );
+  await waitForComposerFocus(otherPanel);
+  is(otherPanel.composer.value, OTHER_PROMPT, "Draft kept");
 
   await BrowserTestUtils.closeWindow(win);
   await SimpleTest.promiseFocus(window);
@@ -703,7 +765,7 @@ add_task(async function test_edit_updates_widget_in_place() {
   let placeholder = await failGeneration(panel, failing);
   ok(!card(), "Card hidden after failure");
 
-  clickPlaceholderButton(placeholder, "widget-placeholder-edit-button");
+  clickPlaceholderButton(placeholder, "widget-placeholder-dismiss-button");
   await waitForComposerFocus(panel);
   is(composerChip(panel)?.label, "Widget A", "Chip restored");
 

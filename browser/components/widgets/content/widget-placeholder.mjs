@@ -11,7 +11,7 @@ import "chrome://browser/content/widgets/widget-error-message.mjs";
 
 const STOP_ICON =
   "chrome://browser/content/aiwindow/assets/stop-generation.svg";
-const EDIT_ICON = "chrome://global/skin/icons/reload.svg";
+const RETRY_ICON = "chrome://global/skin/icons/reload.svg";
 const SPARKLES_IMAGE = "chrome://browser/content/widgets/assets/sparkles.svg";
 
 const { GENERATION_ERRORS } = ChromeUtils.importESModule(
@@ -45,8 +45,9 @@ CSS.registerProperty({
 
 /**
  * Shows the prompt during widget creation and an error message on failure.
- * Sends `WidgetPlaceholder:Edit` from the cancel and edit buttons to reopen the
- * composer with the prompt.
+ * Sends `WidgetPlaceholder:Edit` from the cancel buttons to reopen the
+ * composer with the prompt and `WidgetPlaceholder:Retry` to send the request
+ * again.
  *
  * @property {string} prompt - The widget creation prompt.
  * @property {?string} error - An error code or `null` while creating the widget.
@@ -109,6 +110,10 @@ export class WidgetPlaceholder extends MozLitElement {
     this.#dispatch("WidgetPlaceholder:Edit");
   }
 
+  #onRetry() {
+    this.#dispatch("WidgetPlaceholder:Retry");
+  }
+
   creatingTemplate() {
     return html`
       <img class="sparkles" src=${SPARKLES_IMAGE} alt="" />
@@ -125,12 +130,17 @@ export class WidgetPlaceholder extends MozLitElement {
 
   actionsTemplate() {
     return html`<moz-button
-      class="edit"
-      type="primary"
-      iconsrc=${EDIT_ICON}
-      data-l10n-id="widget-placeholder-edit-button"
-      @click=${this.#onEdit}
-    ></moz-button>`;
+        class="retry"
+        type="primary"
+        iconsrc=${RETRY_ICON}
+        data-l10n-id="widget-placeholder-retry-button"
+        @click=${this.#onRetry}
+      ></moz-button>
+      <moz-button
+        class="dismiss"
+        data-l10n-id="widget-placeholder-dismiss-button"
+        @click=${this.#onEdit}
+      ></moz-button>`;
   }
 
   errorTemplate() {

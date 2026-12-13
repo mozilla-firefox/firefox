@@ -128,7 +128,7 @@ add_task(async function test_failure_notification_opens_sidebar() {
   await placeholder.updateComplete;
   ok(
     placeholder.shadowRoot.querySelector(
-      '[data-l10n-id="widget-placeholder-edit-button"]'
+      '[data-l10n-id="widget-placeholder-retry-button"]'
     ),
     "Try again shown"
   );

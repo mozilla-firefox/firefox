@@ -122,7 +122,11 @@
         );
 
         await assertClickFires(
-          root.querySelector(".edit"),
+          root.querySelector(".retry"),
+          "WidgetPlaceholder:Retry"
+        );
+        await assertClickFires(
+          root.querySelector(".dismiss"),
           "WidgetPlaceholder:Edit"
         );
         placeholder.remove();

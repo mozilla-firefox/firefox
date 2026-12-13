@@ -689,7 +689,7 @@ add_task(async function test_widget_width_fixed() {
   await TestUtils.waitForCondition(() => panel.widgets.failed, "Failed");
   await assertPlaceholderMatches("Failed");
   panel.placeholder.shadowRoot
-    .querySelector('[data-l10n-id="widget-placeholder-edit-button"]')
+    .querySelector('[data-l10n-id="widget-placeholder-dismiss-button"]')
     .click();
   await TestUtils.waitForCondition(
     () => !panel.placeholder,
