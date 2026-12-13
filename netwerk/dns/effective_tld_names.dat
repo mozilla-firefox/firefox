@@ -5,8 +5,8 @@
 // Please pull this list from, and only from https://publicsuffix.org/list/public_suffix_list.dat,
 // rather than any other VCS sites. Pulling from any other URL is not guaranteed to be supported.
 
-// VERSION: 2026-12-08_20-45-04_UTC
-// COMMIT: 46320cb23b6d1c992705ca025e47ff1ec3e2e3a5
+// VERSION: 2026-12-12_19-33-27_UTC
+// COMMIT: 79cdcf4501bbcdc632b0d563041d6a1612edfd06
 
 // Instructions on pulling and using this list can be found at https://publicsuffix.org/list/.
 
@@ -12558,6 +12558,10 @@ myfritz.net
 *.awdev.ca
 *.advisor.ws
 
+// Awen : https://www.awen.ai
+// Submitted by Paul-Louis Bautes <security@awen.ai>
+frame.awenusercontent.com
+
 // AZ.pl sp. z.o.o : https://az.pl
 // Submitted by Krzysztof Wolski <krzysztof.wolski@home.eu>
 ecommerce-shop.pl
@@ -12956,9 +12960,13 @@ prod.enter.pro
 // Submitted by James Cowling <security@convex.dev>
 convex.app
 convex.cloud
+ap-southeast-2.convex.cloud
+ca-central-1.convex.cloud
 eu-west-1.convex.cloud
 us-east-1.convex.cloud
 convex.site
+ap-southeast-2.convex.site
+ca-central-1.convex.site
 eu-west-1.convex.site
 us-east-1.convex.site
 
@@ -12993,6 +13001,10 @@ craft.me
 // Craynic, s.r.o. : http://www.craynic.com/
 // Submitted by Ales Krajnik <ales.krajnik@craynic.com>
 realm.cz
+
+// Crescendo Lab : https://agentlab.cresclab.com/
+// Submitted by Crescendo Lab Security <security@agentlab.run>
+hosting.agentlab.run
 
 // CTFd : https://ctfd.io/
 // Submitted by CTFd LLC Support <support@ctfd.io>
@@ -13580,6 +13592,10 @@ twmail.org
 mymailer.com.tw
 url.tw
 
+// Ee.cd : https://nic.eecd.cc/
+// Submitted by Technarty Operations Team <support@ee.cd>
+ee.cd
+
 // EFM Networks (ipTIME) : https://iptime.com
 // Submitted by EFM Networks Development Team <server@iptime.com>
 ipdisk.co.kr
@@ -13963,6 +13979,7 @@ wien.funkfeuer.at
 
 // FuseBase : https://thefusebase.com/
 // Submitted by FuseBase <contact@thefusebase.com>
+thefusebase.app
 fusebase.site
 
 // Future Versatile Group. : https://www.fvg-on.net/
@@ -14304,6 +14321,11 @@ hepforge.org
 onhercules.app
 *.hercules.cloud
 hercules-dev.com
+
+// Here Enterprise Inc. : https://www.here.io/
+// Submitted by Here Enterprise Inc. <devops@here.io>
+is.here.io
+here-apps.io
 
 // here.now : https://here.now/
 // Submitted by Adam Ludwin <hello@here.now>
@@ -14737,6 +14759,14 @@ lambforge.app
 // Submitted by Luca <publicsuffixlist@lancert.dev>
 lancert.dev
 
+// LangChain, Inc. : https://www.langchain.com
+// Submitted by LangChain Security <security@langchain.dev>
+smithbox.dev
+apac.smithbox.dev
+aws.smithbox.dev
+azure.smithbox.dev
+eu.smithbox.dev
+
 // Laravel Holdings, Inc. : https://laravel.com
 // Submitted by André Valentin & James Brooks <security@laravel.com>
 shiptoday.app
@@ -14903,6 +14933,10 @@ barsy.support
 barsy.uk
 barsy.co.uk
 barsyonline.co.uk
+
+// Lumi : https://lumi.new
+// Submitted by Lumi Security <security@lumi.ing>
+lumi.ing
 
 // Lutra : https://lutra.ai
 // Submitted by Joshua Newman <public-suffix-list@lutra.ai>
@@ -15177,6 +15211,10 @@ net.ru
 org.ru
 pp.ru
 
+// Mydoo : https://mydoo.ai
+// Submitted by Mydoo <young@mydoo.ai>
+mydoo.page
+
 // MyOwn srl : https://www.myown.eu/
 // Submitted by Stephane Bouvard <support@myown.eu>
 my.be
@@ -15258,6 +15296,10 @@ needle.run
 // Neo : https://www.neo.space
 // Submitted by Ankit Kulkarni <devops@co.site>
 co.site
+
+// Neolo : https://www.neolo.com
+// Submitted by Neolo <dominios@neolo.com>
+neolo.app
 
 // Net at Work Gmbh : https://www.netatwork.de
 // Submitted by Jan Jaeschke <jan.jaeschke@netatwork.de>
@@ -16090,6 +16132,10 @@ sakura.tv
 *.we.crm.dev
 *.wf.crm.dev
 
+// Sandbox.sh : https://sandbox.sh
+// Submitted by Easypanel Security <security@sbox.sh>
+*.sbox.sh
+
 // Sandstorm Development Group, Inc. : https://sandcats.io/
 // Submitted by Asheesh Laroia <asheesh@sandstorm.io>
 sandcats.io
@@ -16360,6 +16406,10 @@ my.at
 my.de
 *.nxa.eu
 nx.gw
+
+// SpaceApp : https://spaceapp.dev
+// Submitted by SpaceApp Security <security@spaceapp.dev>
+on.spaceapp.dev
 
 // SpaceXSI : https://x.ai/
 // Submitted by Benson Liu <security@x.ai>
@@ -16761,6 +16811,10 @@ rs.ba
 // Submitted by Marcin <dns@ath.bielsko.pl>
 bielsko.pl
 
+// Unrent : https://unrent.dev
+// Submitted by Unrent <security@mail.unrent.dev>
+unrent.page
+
 // urown.net : https://urown.net
 // Submitted by Hostmaster <hostmaster@urown.net>
 urown.cloud
@@ -16796,6 +16850,12 @@ now.sh
 // VeryPositive SIA : http://very.lv
 // Submitted by Danko Aleksejevs <danko@very.lv>
 2038.io
+
+// Vesence AB : https://www.vesence.com/
+// Submitted by Henrik Hansson <security@vesence.app>
+vesence.app
+eu.vesence.app
+us.vesence.app
 
 // VibeKit : https://vibekit.bot/
 // Submitted by Brian Boisjoli <info@vibekit.bot>
@@ -16946,6 +17006,10 @@ wix.run
 // Submitted by Julia Evans <julia@wizardzines.com>
 messwithdns.com
 
+// Wolkie : https://wolkie.app
+// Submitted by Wolkie Security <security@wolkie.app>
+wolkie.dev
+
 // WoltLab GmbH : https://www.woltlab.com
 // Submitted by Tim Düsterhus <security@woltlab.cloud>
 woltlab-demo.com
@@ -17022,6 +17086,10 @@ official.academy
 // Yola : https://www.yola.com/
 // Submitted by Stefano Rivera <stefano@yola.com>
 yolasite.com
+
+// Yumankind OÜ : https://yumankind.com
+// Submitted by Yumankind Security <security@usercontent.me>
+usercontent.me
 
 // Yunamo : https://yunamo.com/
 // Submitted by James <support@yunamo.com>
