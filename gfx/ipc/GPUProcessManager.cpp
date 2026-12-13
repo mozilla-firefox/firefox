@@ -1435,7 +1435,9 @@ RefPtr<CompositorSession> GPUProcessManager::CreateRemoteSession(
     if (NS_FAILED(rv)) {
       return nullptr;
     }
-    mGPUChild->SendInitAPZBridge(aRootLayerTreeId, std::move(parentPipe));
+    if (!child->SendInitAPZBridge(std::move(parentPipe))) {
+      return nullptr;
+    }
 
     RefPtr<APZBridgeChild> apzBridge =
         APZBridgeChild::Create(mProcessToken, std::move(childPipe));
