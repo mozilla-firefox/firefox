@@ -69,6 +69,17 @@ moz_automation_symbols += \
 endif
 MOZ_AUTOMATION_TIERS := $(foreach sym,$(moz_automation_symbols),$(if $(filter 1,$($(sym))),$(tier_$(sym))))
 
+# Steps that client.mk runs in parallel with the build, because they only need
+# the source tree and the configured objdir.
+automation-parallel:
+
+ifeq (1,$(MOZ_AUTOMATION_PACKAGE_TESTS))
+automation-parallel: download-wpt-manifest
+AUTOMATION_EXTRA_CMDLINE-package-tests = WPT_MANIFEST_UPDATED=1
+endif
+
+.PHONY: automation-parallel
+
 # Dependencies between automation build steps
 automation/uploadsymbols: automation/buildsymbols
 

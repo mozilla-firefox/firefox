@@ -55,9 +55,11 @@ ifdef MOZBUILD_MANAGE_SCCACHE_DAEMON
 	$(if $(findstring n,$(filter-out --%, $(MAKEFLAGS))),,+)env SCCACHE_LOG=sccache=debug SCCACHE_ERROR_LOG=$(UPLOAD_PATH)/sccache.log SCCACHE_LOG_MILLIS=true $(MOZBUILD_MANAGE_SCCACHE_DAEMON) --start-server
 endif
 	### Build it
-	+$(MOZ_MAKE) $(SCCACHE_STOP_ON_FAILURE)
 ifdef MOZ_AUTOMATION
+	+$(MOZ_MAKE) default automation-parallel $(SCCACHE_STOP_ON_FAILURE)
 	+$(MOZ_MAKE) automation/build $(SCCACHE_STOP_ON_FAILURE)
+else
+	+$(MOZ_MAKE) $(SCCACHE_STOP_ON_FAILURE)
 endif
 ifdef MOZBUILD_MANAGE_SCCACHE_DAEMON
 	# Terminate sccache server. This prints sccache stats.
