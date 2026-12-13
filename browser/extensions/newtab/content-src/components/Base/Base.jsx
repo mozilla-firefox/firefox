@@ -19,7 +19,6 @@ import { Search } from "content-src/components/Search/Search";
 import { TopSites } from "content-src/components/TopSites/TopSites";
 import { Sections } from "content-src/components/Sections/Sections";
 import { Logo } from "content-src/components/Logo/Logo";
-import { Weather } from "content-src/components/Weather/Weather";
 import { WidgetsSidebar } from "content-src/components/Widgets/WidgetsSidebar";
 import { DownloadModalToggle } from "content-src/components/DownloadModalToggle/DownloadModalToggle";
 import { Notifications } from "content-src/components/Notifications/Notifications";
@@ -1489,13 +1488,6 @@ export class BaseContent extends React.PureComponent {
     return (
       <BaseContext.Provider value={baseContextValue}>
         <div className={featureClassName}>
-          <div className="weatherWrapper">
-            {!novaEnabled && weatherEnabled && (
-              <ErrorBoundary>
-                <Weather />
-              </ErrorBoundary>
-            )}
-          </div>
           <div
             className={`mobileDownloadPromoWrapper ${mobileDownloadPromoWrapperHeightModifier}`}
           >

@@ -41,9 +41,6 @@ function LocationSearch({ outerClassName, onLocationSelected }) {
   const locationSearchString = useSelector(
     state => state.Weather.locationSearchString
   );
-  // @nova-cleanup(remove-conditional): Delete this read and the novaEnabled guard on
-  // the use-current-location button below; keep showCurrentLocation.
-  const novaEnabled = true;
   const weatherOptIn = useSelector(
     state => state.Prefs.values["system.showWeatherOptIn"]
   );
@@ -230,7 +227,7 @@ function LocationSearch({ outerClassName, onLocationSelected }) {
           )}
         </div>
       </div>
-      {showCurrentLocation && novaEnabled && (
+      {showCurrentLocation && (
         <moz-button
           data-l10n-id="newtab-weather-change-location-search-use-current"
           type="icon ghost"

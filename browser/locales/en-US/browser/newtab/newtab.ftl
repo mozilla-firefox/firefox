@@ -606,36 +606,18 @@ newtab-weather-location-search-results =
 # "Current" refers to the user's physical/geographic location detected via geolocation.
 newtab-weather-change-location-search-use-current =
     .label = Use current location
-newtab-weather-menu-weather-display = Weather Display
 newtab-weather-todays-forecast = Today’s forecast
 newtab-weather-see-full-forecast = See full forecast
-# Display options are:
-# - Simple: Displays a current weather condition icon and the current temperature
-# - Detailed: Include simple information plus a short text summary: e.g. "Mostly cloudy"
-newtab-weather-menu-weather-display-option-simple = Simple
-newtab-weather-menu-change-weather-display-simple = Switch to Simple View
-newtab-weather-menu-weather-display-option-detailed = Detailed
-newtab-weather-menu-change-weather-display-detailed = Switch to Detailed View
-newtab-weather-menu-temperature-units = Temperature Units
-newtab-weather-menu-temperature-option-fahrenheit = Fahrenheit
-newtab-weather-menu-temperature-option-celsius = Celsius
 newtab-weather-menu-change-temperature-units-fahrenheit = Switch to Fahrenheit
 newtab-weather-menu-change-temperature-units-celsius = Switch to Celsius
 newtab-weather-menu-learn-more = Learn More
 newtab-weather-menu-detect-my-location = Detect My Location
 # This message is shown if user is working offline
 newtab-weather-error-not-available = Weather data is not available right now.
-newtab-weather-opt-in-see-weather = Do you want to see the weather for your location?
-newtab-weather-opt-in-not-now =
-    .label = Not now
-newtab-weather-opt-in-yes =
-    .label = Yes
 newtab-weather-opt-in-headline = Get your local weather forecast
 newtab-weather-opt-in-use-location =
     .label = Use location
 newtab-weather-opt-in-choose-location = Choose location
-# We'll be showing static (fake) weather data if the user has not opted in to using their location
-newtab-weather-static-city = New York City
 # "Highest" here refers to the highest temperature of the day
 newtab-weather-high =
     .aria-label = High

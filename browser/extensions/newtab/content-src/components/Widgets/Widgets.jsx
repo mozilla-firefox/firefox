@@ -18,8 +18,6 @@ import { OrderedSlots } from "content-src/lib/OrderedSlots.jsx";
 // path (@nova-cleanup) is gone and all widgets render via WIDGET_ROW_COMPONENTS.
 import { Lists } from "./Lists/Lists";
 import { FocusTimer } from "./FocusTimer/FocusTimer";
-import { WeatherForecast } from "./WeatherForecast/WeatherForecast";
-import { Weather as WeatherWidget } from "./Weather/Weather";
 import { MessageWrapper } from "content-src/components/MessageWrapper/MessageWrapper";
 import { WidgetsFeatureHighlight } from "../DiscoveryStreamComponents/FeatureHighlight/WidgetsFeatureHighlight";
 import { WidgetsRowFeatureHighlight } from "../DiscoveryStreamComponents/FeatureHighlight/WidgetsRowFeatureHighlight";
@@ -42,7 +40,6 @@ import {
   setWidgetEnabled,
   setWidgetSize,
   PREF_HOME_WIDGETS,
-  WIDGET_SOURCES,
 } from "common/WidgetsRegistry.mjs";
 import {
   isAutoMinimizeWidgetsAssigned,
@@ -78,8 +75,6 @@ const CONTAINER_ACTION_TYPES = {
   AUTO_MINIMIZE: "auto_minimize",
 };
 
-const PREF_WIDGETS_SYSTEM_WEATHER_FORECAST_ENABLED =
-  "widgets.system.weatherForecast.enabled";
 const PREF_WIDGETS_MAXIMIZED = "widgets.maximized";
 const PREF_WIDGETS_SYSTEM_MAXIMIZED = "widgets.system.maximized";
 const PREF_WIDGETS_ROW_EXPANDED = "widgets.row.expanded";
@@ -122,36 +117,6 @@ export function resetTimerToDefaults(dispatch, timerType) {
         timerType: "focus",
       },
     })
-  );
-}
-
-function renderWeather({
-  novaEnabled,
-  weatherEnabled,
-  weatherForecastEnabled,
-  weatherSize,
-  dispatch,
-  handleUserInteraction,
-  isMaximized,
-  widgetsMayBeMaximized,
-}) {
-  if (novaEnabled) {
-    return (
-      weatherEnabled &&
-      weatherSize !== "small" && (
-        <WeatherWidget dispatch={dispatch} size={weatherSize || "medium"} />
-      )
-    );
-  }
-  return (
-    weatherForecastEnabled && (
-      <WeatherForecast
-        dispatch={dispatch}
-        handleUserInteraction={handleUserInteraction}
-        isMaximized={isMaximized}
-        widgetsMayBeMaximized={widgetsMayBeMaximized}
-      />
-    )
   );
 }
 
@@ -237,7 +202,7 @@ function Widgets({ widgetIds, placement }) {
     prefs["widgets.enabled"] || isSpaceOverridden(SPACE_IDS.WIDGETS, prefs);
 
   // Bug 2034542: these per-widget lookups and all the derived consts below
-  // (listsEnabled, timerEnabled, weatherBase, weatherEnabled, weatherSize,
+  // (listsEnabled, timerEnabled, weatherBase, weatherEnabled,
   // widgetEnabledMap) can be replaced with a single
   // registry-driven loop once weather's extra enabled conditions
   // (weatherData.initialized, isWeatherEnabled) are either folded into the
@@ -249,18 +214,6 @@ function Widgets({ widgetIds, placement }) {
   const listsEnabled = isWidgetEnabled(listsWidget, prefs, widgetsEnabled);
   const timerEnabled = isWidgetEnabled(timerWidget, prefs, widgetsEnabled);
 
-  // This weather forecast widget will only show when the following are true:
-  // - The weather view is set to "detailed" (can be checked with the weather.display pref)
-  // - Weather is displayed on New Tab (system.showWeather)
-  // - The weather forecast widget is enabled (system.weatherForecast.enabled)
-  // Note that if the view is set to "detailed" but the weather forecast widget is not enabled,
-  // then the mini weather widget will display with the "detailed" view
-  const weatherForecastSystemEnabled =
-    prefs.trainhopConfig?.widgets?.weatherForecastEnabled ||
-    prefs[PREF_WIDGETS_SYSTEM_WEATHER_FORECAST_ENABLED];
-
-  const showDetailedView = prefs["weather.display"] === "detailed";
-
   // Check if weather is enabled (browser.newtabpage.activity-stream.showWeather)
   const { showWeather } = prefs;
   const systemShowWeather = prefs["system.showWeather"];
@@ -268,18 +221,10 @@ function Widgets({ widgetIds, placement }) {
   const isWeatherEnabled =
     showWeather && (systemShowWeather || weatherExperimentEnabled);
 
-  const weatherForecastEnabled =
-    widgetsEnabled &&
-    weatherForecastSystemEnabled &&
-    showDetailedView &&
-    weatherData?.initialized &&
-    isWeatherEnabled;
-
   const weatherBase = isWidgetEnabled(weatherWidget, prefs, widgetsEnabled);
   const weatherEnabled =
     weatherBase && weatherData?.initialized && isWeatherEnabled;
 
-  const weatherSize = resolveWidgetSize(weatherWidget, prefs);
   const frameById = {};
   const widgetEnabledMap = {};
   for (const widget of widgets) {
@@ -327,9 +272,7 @@ function Widgets({ widgetIds, placement }) {
     enabled: novaEnabled,
   });
 
-  const anyWidgetInRow =
-    widgets.some(w => widgetEnabledMap[w.id]) ||
-    (!novaEnabled && weatherForecastEnabled);
+  const anyWidgetInRow = widgets.some(w => widgetEnabledMap[w.id]);
 
   const allWidgetsAdded = widgets
     .filter(w => isWidgetAddable(w, prefs) && w.enabledPref)
@@ -489,11 +432,6 @@ function Widgets({ widgetIds, placement }) {
     for (const target of targets) {
       dispatch(setWidgetEnabled(target.widget, false));
     }
-    // @nova-cleanup(remove-conditional): Remove the !novaEnabled guard and this branch
-    if (!novaEnabled && weatherForecastEnabled) {
-      dispatch(ac.SetPref("showWeather", false));
-    }
-
     dispatch(
       ac.OnlyToMain({
         type: at.WIDGETS_HIDE_ALL,
@@ -503,21 +441,6 @@ function Widgets({ widgetIds, placement }) {
         },
       })
     );
-    // @nova-cleanup(remove-conditional): Remove once weatherForecastEnabled path is removed
-    if (!novaEnabled && weatherForecastEnabled) {
-      dispatch(
-        ac.OnlyToMain({
-          type: at.WIDGETS_ENABLED,
-          data: {
-            widget_name: "weather",
-            widget_source: WIDGET_SOURCES.WIDGET,
-            enabled: false,
-            widget_size: widgetSize,
-          },
-        })
-      );
-    }
-
     if (hideAllToastEnabled) {
       dispatch(
         ac.OnlyToOneContent(
@@ -1010,20 +933,6 @@ function Widgets({ widgetIds, placement }) {
                   isMaximized={isMaximized}
                   widgetsMayBeMaximized={widgetsMayBeMaximized}
                 />
-              </ErrorBoundary>
-            )}
-            {id === "weather" && weatherForecastEnabled && (
-              <ErrorBoundary className="widget-error-fallback">
-                {renderWeather({
-                  novaEnabled,
-                  weatherEnabled,
-                  weatherForecastEnabled,
-                  weatherSize,
-                  dispatch,
-                  handleUserInteraction,
-                  isMaximized,
-                  widgetsMayBeMaximized,
-                })}
               </ErrorBoundary>
             )}
           </React.Fragment>

@@ -337,20 +337,6 @@ describe("<Weather> (Widgets/Weather)", () => {
       ).toBeInTheDocument();
     });
 
-    it("does not contain simple/detailed display toggle items", () => {
-      const { container } = renderWeather();
-      expect(
-        container.querySelector(
-          "panel-item[data-l10n-id='newtab-weather-menu-change-weather-display-simple']"
-        )
-      ).not.toBeInTheDocument();
-      expect(
-        container.querySelector(
-          "panel-item[data-l10n-id='newtab-weather-menu-change-weather-display-detailed']"
-        )
-      ).not.toBeInTheDocument();
-    });
-
     it("contains size submenu with small, medium, large items", () => {
       const { container } = renderWeather();
       expect(
