@@ -2147,20 +2147,20 @@
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">აღარ გამოჩნდეს</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2" tools:ignore="UnusedResources">ᲐᲦᲐᲠ ᲒᲐᲛᲝᲩᲜᲓᲔᲡ</string>
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">ᲐᲦᲐᲠ ᲒᲐᲛᲝᲩᲜᲓᲔᲡ</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">ᲒᲐᲒᲖᲐᲕᲜᲐ</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">უეცარი გათიშვის მოხსენება</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">ᲣᲔᲪᲐᲠᲘ ᲒᲐᲗᲘᲨᲕᲘᲡ ᲛᲝᲮᲡᲔᲜᲔᲑᲐ</string>
+  <string name="unsubmitted_crash_dialog_positive_button_3">ᲣᲔᲪᲐᲠᲘ ᲒᲐᲗᲘᲨᲕᲘᲡ ᲛᲝᲮᲡᲔᲜᲔᲑᲐ</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">უეცარი გათიშვის მოხსენებები გვეხმარება, გამოვავლინოთ და მოვაგვაროთ ბრაუზერის ხარვეზები. მოხსენებები შეიძლება შეიცავდეს პირად ან საფრთხილო მონაცემებს. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">ვრცლად</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">ვრცლად</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">ᲕᲠᲪᲚᲐᲓ</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">ᲕᲠᲪᲚᲐᲓ</string>
   <!--
     Bookmarks
 

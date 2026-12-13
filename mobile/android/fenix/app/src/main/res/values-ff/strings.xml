@@ -570,7 +570,7 @@
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">Ɓeydu humpito</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">ƁEYDU HUMPITO</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">ƁEYDU HUMPITO</string>
   <!-- Text for the cancel button on delete bookmark dialog -->
   <string name="bookmark_delete_negative">Haaytu</string>
   <!-- Screen title for adding a bookmarks folder -->

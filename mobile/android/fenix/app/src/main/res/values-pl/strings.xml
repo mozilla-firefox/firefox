@@ -2147,20 +2147,20 @@
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Nie pytaj ponownie</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2" tools:ignore="UnusedResources">Nie pytaj ponownie</string>
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">Nie pytaj ponownie</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">Wyślij</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">Wyślij zgłoszenie awarii</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">Wyślij zgłoszenie awarii</string>
+  <string name="unsubmitted_crash_dialog_positive_button_3">Wyślij zgłoszenie awarii</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">Zgłoszenia awarii pomagają nam diagnozować i\u00a0naprawiać problemy z\u00a0przeglądarką. Mogą one zawierać dane osobowe lub prywatne informacje. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">Więcej informacji</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">Więcej informacji</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">Więcej informacji</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">Więcej informacji</string>
   <!--
     Bookmarks
 

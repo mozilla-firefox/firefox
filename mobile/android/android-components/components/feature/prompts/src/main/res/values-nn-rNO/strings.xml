@@ -192,6 +192,10 @@
   <string name="mozac_feature_prompts_edit_credit_card_expiry_year">Utløpsdato, år</string>
   <!-- Edit credit card screen - label for the credit card security code field (CVV is the common short form in English and stands for Card Verification Value) -->
   <string name="mozac_feature_prompts_edit_credit_card_security_code">CVV (valfritt)</string>
+  <!-- Edit credit card screen - Error message for a security code that does not meet the 3-digit length requirement. -->
+  <string name="mozac_feature_prompts_edit_credit_card_security_code_length_error">Sikkerheitskoden må vere 3-sifra</string>
+  <!-- Edit credit card screen - Error message for a security code that does not meet the 4-digit length requirement (used for American Express cards only). -->
+  <string name="mozac_feature_prompts_edit_credit_card_security_code_amex_error">American Express-sikkerheitskodar har 4 siffer</string>
   <!-- Edit credit card screen - Error message for the security code field when the entered code is too short. -->
   <string name="mozac_feature_prompts_edit_credit_card_security_code_error">Skriv inn ein sikkerheitskode på 3 eller 4 siffer</string>
   <!-- Edit credit card screen - Accessibility description of the button that clears the security code field -->

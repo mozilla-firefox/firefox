@@ -2147,20 +2147,20 @@
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">دی هرگشت نشووݩ داڌه نبۊ</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2" tools:ignore="UnusedResources">دی هرگشت نشووݩ مڌه</string>
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">دی هرگشت نشووݩ مڌه</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">فشناڌن</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">فشناڌن گوزارش خراوی</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">فشناڌن گوزارش خراوی</string>
+  <string name="unsubmitted_crash_dialog_positive_button_3">فشناڌن گوزارش خراوی</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">گوزارشا خراوی و ایما هیاری اده تا موشکلا گشت گر ن تشخیس دیم وو رفع کۊنیم. گوزارشا گاشڌ داده یل سیخومی یا هساس ایسا ن منسووݩ داشته بۊن. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">قلوه دووسته بۊین</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">قلوه دووسته بۊین</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">قلوه دووسته بۊین</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">قلوه دووسته بۊین</string>
   <!--
     Bookmarks
 

@@ -2109,20 +2109,20 @@
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">फिर कभी न दिखाएं</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2" tools:ignore="UnusedResources">फिर कभी न दिखाएं</string>
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">फिर कभी न दिखाएं</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">भेजें</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">क्रैश रिपोर्ट भेजें</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">क्रैश रिपोर्ट भेजें</string>
+  <string name="unsubmitted_crash_dialog_positive_button_3">क्रैश रिपोर्ट भेजें</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">क्रैश रिपोर्ट से हमें ब्राउज़र से जुड़ी समस्याओं का पता लगाने और उन्हें ठीक करने में मदद मिलती है। रिपोर्ट में व्यक्तिगत या संवेदनशील जानकारी शामिल हो सकती है। %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">और जानें</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">और जानें</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">और जानें</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">और जानें</string>
   <!--
     Bookmarks
 
