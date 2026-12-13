@@ -32,6 +32,9 @@
     <command id="cmd_help_importFromAnotherBrowser" />
     <command id="cmd_close" />
     <command id="cmd_closeWindow" />
+#if defined(XP_MACOSX)
+    <command id="cmd_closeAllWindows" />
+#endif
     <command id="cmd_returnToOpener" />
     <command id="cmd_minimizeWindow" />
     <command id="cmd_maximizeWindow" />
@@ -198,6 +201,9 @@
     <key id="printKb" data-l10n-id="print-shortcut" command="cmd_print"  modifiers="accel"/>
     <key id="key_close" data-l10n-id="close-shortcut" command="cmd_close" modifiers="accel" reserved="true"/>
     <key id="key_closeWindow" data-l10n-id="close-shortcut" command="cmd_closeWindow" modifiers="accel,shift" reserved="true"/>
+#if defined(XP_MACOSX)
+    <key id="key_closeAllWindows" data-l10n-id="close-shortcut" command="cmd_closeAllWindows" modifiers="accel,alt" reserved="true"/>
+#endif
     <key id="key_toggleMute" data-l10n-id="mute-toggle-shortcut" command="cmd_toggleMute" modifiers="control"/>
     <key id="key_undo"
          data-l10n-id="text-action-undo-shortcut"

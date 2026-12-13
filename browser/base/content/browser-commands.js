@@ -419,7 +419,21 @@ var BrowserCommands = {
   tryToCloseWindow(event) {
     if (WindowIsClosing(event)) {
       window.close();
+      return true;
     } // WindowIsClosing does all the necessary checks
+    return false;
+  },
+
+  closeAllWindows() {
+    const windows = Array.from(Services.wm.getEnumerator("navigator:browser"));
+    for (const win of windows) {
+      if (win.closed) {
+        continue;
+      }
+      if (!win.BrowserCommands.tryToCloseWindow()) {
+        break;
+      }
+    }
   },
 
   /**

@@ -231,6 +231,7 @@ export class CustomizeMode {
     "cmd_newNavigatorTabNoEvent",
     "cmd_close",
     "cmd_closeWindow",
+    "cmd_closeAllWindows",
     "cmd_maximizeWindow",
     "cmd_minimizeWindow",
     "cmd_restoreWindow",

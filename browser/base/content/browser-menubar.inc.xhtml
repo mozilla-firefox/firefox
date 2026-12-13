@@ -43,6 +43,14 @@
                 hidden="true"
                 command="cmd_closeWindow"
                 key="key_closeWindow" data-l10n-id="menu-file-close-window"/>
+#if defined(XP_MACOSX)
+      <menuitem id="menu_closeAllWindows"
+                command="cmd_closeAllWindows"
+                key="key_closeAllWindows"
+                alternate="true"
+                hidden="true"
+                data-l10n-id="menu-file-close-all-windows"/>
+#endif
       <menuseparator/>
       <menuitem id="menu_savePage"
                 key="key_savePage"

@@ -108,6 +108,7 @@ nsMenuItemX::nsMenuItemX(nsMenuX* aParent, const nsString& aLabel,
     SetEnabled();
     SetChecked();
     SetKeyEquiv();
+    SetAlternate();
     SetBadge();
     SetAttributedTitle();
     SetIndentationLevel();
@@ -513,6 +514,15 @@ void nsMenuItemX::SetChecked() {
   NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
+void nsMenuItemX::SetAlternate() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
+  mNativeMenuItem.alternate =
+      mContent->AsElement()->GetBoolAttr(nsGkAtoms::alternate);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
+}
+
 void nsMenuItemX::SetEnabled() {
   NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
 
@@ -619,6 +629,8 @@ void nsMenuItemX::ObserveAttributeChanged(dom::Document* aDocument,
     } else if (aAttribute == nsGkAtoms::key) {
       SetKeyEquiv();
       CopyUserKeyEquivalentToKeyElement();
+    } else if (aAttribute == nsGkAtoms::alternate) {
+      SetAlternate();
     } else if (aAttribute == nsGkAtoms::disabled) {
       SetEnabled();
     } else if (aAttribute == nsGkAtoms::indented) {

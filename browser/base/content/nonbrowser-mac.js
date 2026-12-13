@@ -46,6 +46,7 @@ var NonBrowserWindow = {
       "View:PageInfo",
       "History:UndoCloseTab",
       "menu_openFirefoxView",
+      "cmd_closeAllWindows",
     ];
     var element;
 

@@ -83,6 +83,9 @@ document.addEventListener(
           case "cmd_closeWindow":
             BrowserCommands.tryToCloseWindow(event);
             break;
+          case "cmd_closeAllWindows":
+            BrowserCommands.closeAllWindows();
+            break;
           case "cmd_returnToOpener":
             BrowserCommands.returnToOpenerFromPiP(event);
             break;

@@ -109,6 +109,7 @@ class nsMenuItemX final : public nsChangeObserver,
   void SetBadge();
   void SetTitle();
   void SetAttributedTitle();
+  void SetAlternate();
   void SetChecked();
   void SetEnabled();
   void SetIndentationLevel();

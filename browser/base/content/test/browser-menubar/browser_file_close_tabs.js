@@ -85,6 +85,122 @@ add_task(async function test_menu_close_items_in_popup() {
   await SpecialPowers.popPrefEnv();
 });
 
+add_task(
+  {
+    skip_if: () => AppConstants.platform != "macosx",
+  },
+  async function test_menu_close_all_windows_visibility() {
+    let { closeWindow, closeAllWindows } = await openFileMenu(window);
+    ok(!closeWindow.hidden, "Close Window is shown in a normal browser window");
+    ok(closeAllWindows.hidden, "Close All Windows is hidden with one window");
+    await simulateMenuClosed(document.getElementById("menu_FilePopup"));
+
+    let otherWindow = await BrowserTestUtils.openNewBrowserWindow();
+    try {
+      ({ closeAllWindows } = await openFileMenu(window));
+      ok(
+        !closeAllWindows.hidden,
+        "Close All Windows is shown with multiple windows"
+      );
+      is(
+        closeAllWindows.getAttribute("alternate"),
+        "true",
+        "Close All Windows is an Option-key alternate"
+      );
+      await simulateMenuClosed(document.getElementById("menu_FilePopup"));
+    } finally {
+      await BrowserTestUtils.closeWindow(otherWindow);
+    }
+  }
+);
+
+add_task(
+  {
+    skip_if: () => AppConstants.platform != "macosx",
+  },
+  async function test_close_all_windows_stops_when_close_is_vetoed() {
+    let otherWindow = await BrowserTestUtils.openNewBrowserWindow();
+    let calls = [];
+    let originals = new Map();
+    try {
+      for (let win of [window, otherWindow]) {
+        let commands = win.BrowserCommands;
+        originals.set(win, commands.tryToCloseWindow);
+        commands.tryToCloseWindow = () => {
+          calls.push(win);
+          return false;
+        };
+      }
+
+      BrowserCommands.closeAllWindows();
+
+      is(calls.length, 1, "No more windows are asked to close after a veto");
+    } finally {
+      for (let [win, original] of originals) {
+        win.BrowserCommands.tryToCloseWindow = original;
+      }
+      await BrowserTestUtils.closeWindow(otherWindow);
+    }
+  }
+);
+
+add_task(
+  {
+    skip_if: () => AppConstants.platform != "macosx",
+  },
+  async function test_close_all_windows_native_dispatch() {
+    const NativeKeyConstants = {};
+    Services.scriptloader.loadSubScript(
+      "chrome://mochikit/content/tests/SimpleTest/NativeKeyCodes.js",
+      NativeKeyConstants
+    );
+
+    let otherWindow = await BrowserTestUtils.openNewBrowserWindow();
+    await SimpleTest.promiseFocus(window);
+    let calls = 0;
+    let original = BrowserCommands.closeAllWindows;
+    BrowserCommands.closeAllWindows = () => calls++;
+    try {
+      await new Promise(resolve =>
+        EventUtils.synthesizeNativeKey(
+          EventUtils.KEYBOARD_LAYOUT_EN_US,
+          NativeKeyConstants.MAC_VK_ANSI_W,
+          { metaKey: true, altKey: true },
+          "\u2211",
+          "w",
+          resolve
+        )
+      );
+      await TestUtils.waitForTick();
+      is(calls, 1, "Cmd+Option+W runs Close All Windows once");
+
+      calls = 0;
+      let utils = window.windowUtils;
+      utils.forceUpdateNativeMenuAt("0");
+      let closeAllWindows = document.getElementById("menu_closeAllWindows");
+      ok(!closeAllWindows.hidden, "Close All Windows is in the native menu");
+      let nativeItems = Array.from(
+        document.getElementById("menu_FilePopup").children
+      ).filter(
+        item =>
+          ["menu", "menuitem", "menuseparator", "menucaption"].includes(
+            item.localName
+          ) &&
+          !item.hidden &&
+          !item.collapsed
+      );
+      utils.activateNativeMenuItemAt(
+        `0|${nativeItems.indexOf(closeAllWindows)}`
+      );
+      await TestUtils.waitForTick();
+      is(calls, 1, "The native menu item runs Close All Windows once");
+    } finally {
+      BrowserCommands.closeAllWindows = original;
+      await BrowserTestUtils.closeWindow(otherWindow);
+    }
+  }
+);
+
 async function openFileMenu(win) {
   let doc = win.document;
   await simulateMenuOpen(doc.getElementById("menu_FilePopup"));
@@ -94,6 +210,7 @@ async function openFileMenu(win) {
   return {
     closeTab: doc.getElementById("menu_close"),
     closeWindow: doc.getElementById("menu_closeWindow"),
+    closeAllWindows: doc.getElementById("menu_closeAllWindows"),
   };
 }
 
