@@ -1172,10 +1172,6 @@ const gStoragePressureObserver = {
       },
       buttons
     );
-
-    // This seems to be necessary to get the buttons to display correctly
-    // See: https://bugzilla.mozilla.org/show_bug.cgi?id=1504216
-    document.l10n.translateFragment(gNotificationBox.currentNotification);
   },
 };
 

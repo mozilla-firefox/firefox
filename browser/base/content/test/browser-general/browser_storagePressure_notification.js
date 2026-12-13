@@ -16,6 +16,38 @@ async function notifyStoragePressure(usage = 100) {
   return notifyPromise;
 }
 
+async function checkNotificationText(win, notification, messageId, buttonId) {
+  let message = notification.messageText.querySelector(
+    `[data-l10n-id="${messageId}"]`
+  );
+  ok(message, `Should show the ${messageId} message`);
+  let expectedMessage = (
+    await win.document.l10n.formatValue(messageId)
+  ).replace(/<[^>]+>/g, "");
+  await BrowserTestUtils.waitForMutationCondition(
+    message,
+    { childList: true, characterData: true, subtree: true },
+    () => message.textContent == expectedMessage
+  );
+
+  let buttons = [
+    ...notification.buttonContainer.getElementsByTagName("moz-button"),
+  ];
+  if (!buttonId) {
+    is(buttons.length, 0, "Should not have a settings button");
+    return null;
+  }
+  is(buttons.length, 1, "Should have a settings button");
+  let [{ attributes }] = await win.document.l10n.formatMessages([buttonId]);
+  let expectedLabel = attributes.find(a => a.name == "label").value;
+  await BrowserTestUtils.waitForMutationCondition(
+    buttons[0],
+    { attributes: true, attributeFilter: ["label"] },
+    () => buttons[0].label == expectedLabel
+  );
+  return buttons[0];
+}
+
 function openAboutPrefPromise(win) {
   let promises = [
     BrowserTestUtils.waitForLocationChange(
@@ -64,6 +96,11 @@ add_task(async function () {
     notification.localName,
     "notification-message",
     "Should display storage pressure notification"
+  );
+  await checkNotificationText(
+    win,
+    notification,
+    "space-alert-under-5gb-message2"
   );
   notification.close();
 
@@ -128,11 +165,12 @@ add_task(async function () {
     "notification-message",
     "Should display storage pressure notification"
   );
-  await new Promise(r => setTimeout(r, 1000));
-
-  let prefBtn =
-    notification.buttonContainer.getElementsByTagName("moz-button")[0];
-  ok(prefBtn, "Should have an open preferences button");
+  let prefBtn = await checkNotificationText(
+    win,
+    notification,
+    "space-alert-over-5gb-message2",
+    "space-alert-over-5gb-settings-button"
+  );
   let aboutPrefPromise = openAboutPrefPromise(win);
   EventUtils.synthesizeMouseAtCenter(prefBtn, {}, win);
   await aboutPrefPromise;
