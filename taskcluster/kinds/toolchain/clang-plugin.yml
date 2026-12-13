@@ -1,0 +1,249 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+---
+task-defaults:
+    worker-type: b-linux-docker-amd
+    worker:
+        max-run-time: 3600
+    run:
+        script: build-clang-plugin.sh
+        sparse-profile: null
+        toolchain-artifact: public/build/clang-plugin.tar.zst
+        resources:
+            - 'build/clang-plugin/**'
+            - 'taskcluster/scripts/misc/build-llvm-common.sh'
+            - 'tools/rewriting/Generated.txt'
+            - 'tools/rewriting/ThirdPartyPaths.txt'
+
+linux64-clang-23-plugin:
+    description: "Clang 23 plugin build"
+    attributes:
+        local-toolchain: true
+    treeherder:
+        symbol: TL(clang-23-plugin)
+    run:
+        arguments: ['x86_64-unknown-linux-gnu']
+        toolchain-alias:
+            by-project:
+                toolchains: null
+                default: linux64-clang-plugin
+    fetches:
+        toolchain:
+            - linux64-clang-23
+            - sysroot-x86_64-linux-gnu
+
+linux64-aarch64-clang-23-plugin:
+    description: "Clang 23 plugin build"
+    attributes:
+        local-toolchain: true
+    treeherder:
+        symbol: TLA64(clang-23-plugin)
+    run:
+        arguments: ['aarch64-unknown-linux-gnu']
+        toolchain-alias:
+            by-project:
+                toolchains: null
+                default: linux64-aarch64-clang-plugin
+    fetches:
+        toolchain:
+            - linux64-clang-23
+            - sysroot-aarch64-linux-gnu
+            - name: linux64-aarch64-clang-23
+              dest: target-clang
+
+macosx64-clang-23-plugin:
+    description: "Clang 23 plugin build"
+    attributes:
+        local-toolchain: true
+    treeherder:
+        symbol: TM(clang-23-plugin)
+    run:
+        arguments: ['x86_64-apple-darwin']
+        toolchain-alias:
+            by-project:
+                toolchains: null
+                default: macosx64-clang-plugin
+    fetches:
+        toolchain:
+            - linux64-clang-23
+            - macosx64-sdk-toolchain
+            - name: macosx64-clang-23
+              dest: target-clang
+
+macosx64-aarch64-clang-23-plugin:
+    description: "Clang 23 plugin build"
+    attributes:
+        local-toolchain: true
+    treeherder:
+        symbol: TMA64(clang-23-plugin)
+    run:
+        arguments: ['aarch64-apple-darwin']
+        toolchain-alias:
+            by-project:
+                toolchains: null
+                default: macosx64-aarch64-clang-plugin
+    fetches:
+        toolchain:
+            - linux64-clang-23
+            - macosx64-sdk-toolchain
+            - name: macosx64-aarch64-clang-23
+              dest: target-clang
+
+win64-clang-23-plugin:
+    description: "Clang 23 plugin build"
+    attributes:
+        local-toolchain: true
+    treeherder:
+        symbol: TW64(clang-23-plugin)
+    run:
+        arguments: ['x86_64-pc-windows-msvc']
+        toolchain-alias:
+            by-project:
+                toolchains: null
+                default: win64-clang-plugin
+    fetches:
+        fetch:
+            - clang-23
+        toolchain:
+            - linux64-clang-23
+            - vs-toolchain
+            - name: win64-clang-23
+              dest: target-clang
+
+win64-aarch64-clang-23-plugin:
+    description: "Clang 23 plugin build"
+    attributes:
+        local-toolchain: true
+    treeherder:
+        symbol: TWA64(clang-23-plugin)
+    run:
+        arguments: ['aarch64-pc-windows-msvc']
+        toolchain-alias:
+            by-project:
+                toolchains: null
+                default: win64-aarch64-clang-plugin
+    fetches:
+        fetch:
+            - clang-23
+        toolchain:
+            - linux64-clang-23
+            - vs-toolchain
+            - name: win64-aarch64-clang-23
+              dest: target-clang
+
+linux64-clang-trunk-plugin:
+    description: "Clang trunk plugin build"
+    attributes:
+        cached_task: false
+    treeherder:
+        symbol: TL(clang-trunk-plugin)
+    run:
+        arguments: ['x86_64-unknown-linux-gnu']
+        toolchain-alias:
+            by-project:
+                toolchains: linux64-clang-plugin
+                default: null
+    fetches:
+        toolchain:
+            - linux64-clang-trunk
+            - sysroot-x86_64-linux-gnu
+
+linux64-aarch64-clang-trunk-plugin:
+    description: "Clang trunk plugin build"
+    attributes:
+        cached_task: false
+    treeherder:
+        symbol: TLA64(clang-trunk-plugin)
+    run:
+        arguments: ['aarch64-unknown-linux-gnu']
+        toolchain-alias:
+            by-project:
+                toolchains: linux64-aarch64-clang-plugin
+                default: null
+    fetches:
+        toolchain:
+            - linux64-clang-trunk
+            - sysroot-aarch64-linux-gnu
+            - name: linux64-aarch64-clang-trunk
+              dest: target-clang
+
+macosx64-clang-trunk-plugin:
+    description: "Clang trunk plugin build"
+    attributes:
+        cached_task: false
+    treeherder:
+        symbol: TM(clang-trunk-plugin)
+    run:
+        arguments: ['x86_64-apple-darwin']
+        toolchain-alias:
+            by-project:
+                toolchains: macosx64-clang-plugin
+                default: null
+    fetches:
+        toolchain:
+            - linux64-clang-trunk
+            - macosx64-sdk-toolchain
+            - name: macosx64-clang-trunk
+              dest: target-clang
+
+macosx64-aarch64-clang-trunk-plugin:
+    description: "Clang trunk plugin build"
+    attributes:
+        cached_task: false
+    treeherder:
+        symbol: TMA64(clang-trunk-plugin)
+    run:
+        arguments: ['aarch64-apple-darwin']
+        toolchain-alias:
+            by-project:
+                toolchains: macosx64-aarch64-clang-plugin
+                default: null
+    fetches:
+        toolchain:
+            - linux64-clang-trunk
+            - macosx64-sdk-toolchain
+            - name: macosx64-aarch64-clang-trunk
+              dest: target-clang
+
+win64-clang-trunk-plugin:
+    description: "Clang trunk plugin build"
+    attributes:
+        cached_task: false
+    treeherder:
+        symbol: TW64(clang-trunk-plugin)
+    run:
+        arguments: ['x86_64-pc-windows-msvc']
+        toolchain-alias:
+            by-project:
+                toolchains: win64-clang-plugin
+                default: null
+    fetches:
+        fetch:
+            - clang-trunk
+        toolchain:
+            - linux64-clang-trunk
+            - vs-toolchain
+            - name: win64-clang-trunk
+              dest: target-clang
+
+win64-aarch64-clang-trunk-plugin:
+    description: "Clang trunk plugin build"
+    attributes:
+        cached_task: false
+    treeherder:
+        symbol: TWA64(clang-trunk-plugin)
+    run:
+        arguments: ['aarch64-pc-windows-msvc']
+        toolchain-alias:
+            by-project:
+                toolchains: win64-aarch64-clang-plugin
+                default: null
+    fetches:
+        fetch:
+            - clang-trunk
+        toolchain:
+            - linux64-clang-trunk
+            - vs-toolchain
+            - name: win64-aarch64-clang-trunk
+              dest: target-clang

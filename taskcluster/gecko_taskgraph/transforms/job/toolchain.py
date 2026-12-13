@@ -88,9 +88,10 @@ def get_digest_data(config, run, taskdesc, fetches):
     # fetch the matching SDK run them.
     scripts = [Path(GECKO, f).read_text() for f in files if f.endswith(".sh")]
     for helper, sdk_fetches in SOURCED_HELPERS.items():
-        if any(t.startswith(sdk_fetches) for t in fetches.get("toolchain", [])) and any(
-            os.path.basename(helper) in s for s in scripts
-        ):
+        if any(
+            (t if isinstance(t, str) else t["name"]).startswith(sdk_fetches)
+            for t in fetches.get("toolchain", [])
+        ) and any(os.path.basename(helper) in s for s in scripts):
             files.append(helper)
     # Tooltool manifest if any is defined:
     tooltool_manifest = env.get("TOOLTOOL_MANIFEST")

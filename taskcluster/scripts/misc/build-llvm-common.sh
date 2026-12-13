@@ -195,8 +195,17 @@ for patchfile in "$@"; do
   esac
 done
 
+case "$what" in
+/*)
+  srcdir=$what
+  ;;
+*)
+  srcdir=$MOZ_FETCHES_DIR/llvm-project/$what
+  ;;
+esac
+
 eval cmake \
-  $MOZ_FETCHES_DIR/llvm-project/$what \
+  $srcdir \
   -GNinja \
   -DCMAKE_C_COMPILER_TARGET=$target \
   -DCMAKE_CXX_COMPILER_TARGET=$target \

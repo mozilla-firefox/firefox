@@ -135,6 +135,9 @@ path:mfbt
 path:config/external/zlib
 path:build/moz.configure
 
+# for the clang-plugin toolchain task
+path:tools/rewriting/
+
 # for the browsertime toolchain task
 path:tools/browsertime/mach_commands.py
 path:tools/browsertime/package.json

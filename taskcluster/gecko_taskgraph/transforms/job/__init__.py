@@ -38,7 +38,9 @@ logger = logging.getLogger(__name__)
 
 
 class FetchArtifactSchema(Schema, kw_only=True):
-    artifact: str
+    # Only for toolchain and fetch entries, which default to the task's artifact.
+    name: TOptional[str] = None
+    artifact: TOptional[str] = None
     dest: TOptional[str] = None
     extract: TOptional[bool] = None
     verify_hash: TOptional[bool] = None
@@ -143,6 +145,17 @@ class JobDescriptionSchema(Schema, kw_only=True):
         # Exclusive: optimization and when are mutually exclusive
         if self.optimization is not None and self.when is not None:
             raise ValueError("'optimization' and 'when' are mutually exclusive")
+        for kind, entries in (self.fetches or {}).items():
+            for entry in entries:
+                if not isinstance(entry, FetchArtifactSchema):
+                    continue
+                if kind in ("fetch", "toolchain"):
+                    if entry.name is None:
+                        raise ValueError(f"'name' is required for {kind} fetches")
+                elif entry.name is not None or entry.artifact is None:
+                    raise ValueError(
+                        f"{kind} fetches require 'artifact' and don't take 'name'"
+                    )
 
 
 transforms = TransformSequence()

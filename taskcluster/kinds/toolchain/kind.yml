@@ -32,6 +32,7 @@ tasks-from:
     - cargo-vet.yml
     - cabextract.yml
     - cbindgen.yml
+    - clang-plugin.yml
     - clang-tidy.yml
     - clang.yml
     - compiler-rt.yml
