@@ -2119,20 +2119,20 @@
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">ھەرگىز قايتا كۆرسەتمە</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2" tools:ignore="UnusedResources">ھەرگىز قايتا كۆرسەتمە</string>
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">ھەرگىز قايتا كۆرسەتمە</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">يوللا</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">يىمىرىلىش دوكلاتى يوللا</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">يىمىرىلىش دوكلاتى يوللا</string>
+  <string name="unsubmitted_crash_dialog_positive_button_3">يىمىرىلىش دوكلاتى يوللا</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">يىمىرىلىش دوكلاتى توركۆرگۈگە دىياگنوز قويۇپ ۋە ئۇنى ئوڭشاشقا ياردەم بېرىدۇ. دوكلات شەخسىي ياكى سەزگۈر ئۇچۇرلارنى ئۆز ئىچىگە ئېلىشى مۇمكىن. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">تەپسىلاتى</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">تەپسىلاتى</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">تەپسىلاتى</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">تەپسىلاتى</string>
   <!--
     Bookmarks
 

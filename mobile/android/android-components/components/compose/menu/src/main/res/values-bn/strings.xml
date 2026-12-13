@@ -45,6 +45,44 @@
   <string name="mozac_menu_customize_hide">বিভাগটি লুকান</string>
   <!-- Name of the action (used by screen readers, etc.) that shows a previously hidden menu section, placing it last among the visible sections in the customize menu screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section. -->
   <string name="mozac_menu_customize_unhide">আনহাইড সেকশন</string>
+  <!-- Announcement (not visible, for screen readers etc.) once the user moved a menu section up or down in the customize menu screen. %1$s is the name of the section, or the names of its items separated by commas if it has none, for example "Page controls", "VPN" or "Back, Forward", %2$d its new position, from 1, and %3$d the number of sections shown in the menu. -->
+  <string name="mozac_menu_customize_section_moved">“%1$s” সেকশন %3$dটির মধ্যে %2$d নম্বর অবস্থানে সরানো হয়েছে</string>
+  <!-- Announcement (not visible, for screen readers etc.) once the user hid a menu section in the customize menu screen. %1$s is the name of the section, or the names of its items separated by commas if it has none, for example "Page controls", "VPN" or "Back, Forward". -->
+  <string name="mozac_menu_customize_section_hidden">“%1$s” সেকশনটি সরিয়ে দেওয়া হয়েছে</string>
+  <!-- Instruction text telling the user they can reorder menu items by dragging them -->
+  <string name="mozac_menu_customize_drag_items_to_reorder">আইটেমগুলো টেনে এনে নতুন ক্রমে সাজান</string>
   <!-- Header text for the section containing menu items the user removed from the menu -->
-  <string name="mozac_menu_customize_hidden_items">লুকানো আইটেমগুলো</string>
+  <string name="mozac_menu_customize_hidden_items">লুকানো আইটেম</string>
+  <!-- Instruction telling the user that menu items dragged to the Hidden items area will no longer appear on the menu -->
+  <string name="mozac_menu_customize_drag_items_to_hide">আইটেমগুলো লুকানোর জন্য এখানে টেনে আনুন</string>
+  <!-- Accessibility description used in the screen where the items of a menu section can be moved around. The string describes the item the user has selected, and tells the user what position it currently occupies. %1$s is the name of the item (e.g. "Settings"). %2$d is its position, and %3$d is the total number of items being shown, including the ones inside an expanded item. -->
+  <string name="mozac_menu_customize_shown_item">%1$s. %3$d এর %2$d অবস্থান</string>
+  <!-- Customize menu items screen: Name of the action for showing the items inside a collapsed menu item (e.g. "More"). Offered to screen readers as an action of a menu item. -->
+  <string name="mozac_menu_customize_expand">প্রসারিত করুন</string>
+  <!-- Customize menu items screen: Name of the action for hiding the items inside an expanded menu item (e.g. "More"). Offered to screen readers as an action of a menu item. -->
+  <string name="mozac_menu_customize_collapse">সংকোচন করুন</string>
+  <!-- Announcement (not visible, for screen readers etc.) once the user expanded a menu item. %1$s is the name of the item, for example "More". If gender is ambiguous or an issue, this can also be translated as "%1$s, item expanded". -->
+  <string name="mozac_menu_customize_item_expanded">%1$s প্রসারিত</string>
+  <!-- Announcement (not visible, for screen readers etc.) once the user collapsed a menu item. %1$s is the name of the item, for example "More". If gender is ambiguous or an issue, this can also be translated as "%1$s, item collapsed". -->
+  <string name="mozac_menu_customize_item_collapsed">%1$s সঙ্কুচিত হয়েছে</string>
+  <!-- Announcement (not visible, for screen readers etc.) when the user moves a menu item. %1$s is the name of the item, for example "Bookmarks". %2$d is its new position, and %3$d is the total number of items being shown. If gender is an issue, can also be translated as "Item %1$s moved to position %2$d of %3$d". -->
+  <string name="mozac_menu_customize_item_moved">%1$s, %3$d এর %2$d অবস্থানে স্থানান্তরিত হয়েছে</string>
+  <!-- Announcement (not visible, for screen readers etc.) when the user changes the position of items within a menu section. %1$s is the name of the moved item, for example "Bookmarks". %2$d is its new position, and %3$d is the total number of items in the section. %4$s is the name of the section, for example "More". If gender or inflection are an issue, can also be translated as "Item %1$s moved to position %2$d of %3$d in section %4$s". -->
+  <string name="mozac_menu_customize_sub_item_moved">%1$s, %4$s-এ %3$d-এর %2$d অবস্থানে স্থানান্তরিত হয়েছে</string>
+  <!-- Customize menu items screen: Name of the action for removing a menu item from the menu (moving it to the "Hidden items" area). Offered to screen readers as an action of a menu item. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu item. -->
+  <string name="mozac_menu_customize_hide_item">আইটেমটি লুকান</string>
+  <!-- Customize menu items screen: Name of the action for displaying a menu item that was hidden (moving it out of the "Hidden items" area). Offered to screen readers as an action of a menu item. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu item. -->
+  <string name="mozac_menu_customize_unhide_item">আইটেমটি উন্মোচন করুন</string>
+  <!-- Announcement (not visible, for screen readers etc.) when the user hides an item from the menu, which moves it to the "Hidden items" area. %1$s is the name of the item, for example "Bookmarks". Can also be translated as "%1$s item hidden from menu". -->
+  <string name="mozac_menu_customize_item_hidden">%1$s মেনু থেকে লুকানো আছে</string>
+  <!-- Announcement (not visible, for screen readers etc.) when the user un-hides a menu item so it is displayed in the menu again. %1$s is the name of the item, for example "Bookmarks". Can also be translated as "%1$s item added to menu". -->
+  <string name="mozac_menu_customize_item_shown">%1$s মেনুতে যোগ করা হয়েছে</string>
+  <!-- Customize menu items screen: Accessibility label (used by screenreaders) for the action of moving one menu item into another section of the menu (i.e. into a menu item that can be expanded and collapsed). It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu item. %1$s is the name of the new section that the item is moved to, for example "More". Can also be translated as 'Move into “%1$s” section'. -->
+  <string name="mozac_menu_customize_move_into">“%1$s”-এ প্রবেশ করুন</string>
+  <!-- Customize menu items screen: Accessibility label (used by screenreaders) for the action of moving a menu item out of its current menu section and into the main menu. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu item. %1$s is the name of the section the item is currently in, for example "More". Can also be translated as 'Move out of “%1$s” section'. -->
+  <string name="mozac_menu_customize_move_out_of">“%1$s” থেকে বেরিয়ে যান</string>
+  <!-- Announcement (not visible, for screen readers etc.) when the user moves a menu item into another menu section. %1$s is the name of the moved item, for example "Bookmarks". %2$s is the name of the section the item was moved to, for example "More". Can also be translated as '%1$s item moved into “%2$s” section'. -->
+  <string name="mozac_menu_customize_item_moved_into">“%2$s” সেকশনে %1$s সরানো হয়েছে</string>
+  <!-- Announcement (not visible, for screen readers etc.) when the user moves a menu item out of the section that contains it. %1$s is the name of the moved item, for example "Bookmarks". %2$s is the name of the section it was moved out of, for example "More". Can also be translated as '%1$s item moved out of “%2$s” section'. -->
+  <string name="mozac_menu_customize_item_moved_out_of">%1$s “%2$s” থেকে বেরিয়ে গেছে</string>
 </resources>

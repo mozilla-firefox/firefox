@@ -408,15 +408,6 @@
     item in the list of browsers. Clicking it will open the app store installed on the device (usually that's Google Play).
   -->
   <string name="download_firefox" tools:ignore="BrandUsage">Xinuun Firefox</string>
-  <!--
-    Text shown in Security Information Popup
-
-    %1$s will be replaced with the organization for which the certificate
-    used by the site was issued. For example, the certificate in use by
-    the site https://eidas.ec.europa.eu/ was issued to "The European
-    Commission".
-  -->
-  <string name="qualified_identity">Certificado ntava %1$s</string>
   <string name="preference_autocomplete_duplicate_url_error">URL ya´a a íyo</string>
   <!-- Label for the Find in page button -->
   <string name="find_in_page">Nánuku nuu página</string>

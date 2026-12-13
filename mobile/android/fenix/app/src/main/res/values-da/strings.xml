@@ -2141,20 +2141,20 @@
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Vis aldrig igen</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2" tools:ignore="UnusedResources">VIS ALDRIG IGEN</string>
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">VIS ALDRIG IGEN</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">SEND</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">Send fejlrapport</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">SEND FEJLRAPPORT</string>
+  <string name="unsubmitted_crash_dialog_positive_button_3">SEND FEJLRAPPORT</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">Fejlrapporter hjælper os med at diagnosticere og løse problemer med browseren. Rapporter kan indeholde personlige eller følsomme data. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">Læs mere</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">Læs mere</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">LÆS MERE</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">LÆS MERE</string>
   <!--
     Bookmarks
 

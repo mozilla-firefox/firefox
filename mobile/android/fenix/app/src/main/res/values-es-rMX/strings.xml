@@ -320,7 +320,7 @@
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">Reportar error en el sitio</string>
   <!-- Browser menu label for adding a tab to a tab group -->
-  <string name="browser_menu_add_to_tab_group">Agregar al grupo</string>
+  <string name="browser_menu_add_to_tab_group">Agregar a un grupo</string>
   <!-- Browser menu label for moving a tab to a tab group -->
   <string name="browser_menu_move_to_tab_group">Mover a un grupo</string>
   <!-- Browser menu label that is displayed when the current page has been translated by the translation feature. -->
@@ -1765,7 +1765,7 @@
   <!-- Title of the confirmation dialog shown when moving the last tab out of a group will delete the group. %s is the group name, which defaults to a value such as "Group 1" but can be edited by the user to contain arbitrary text. -->
   <string name="move_last_tab_and_delete_group_confirmation_dialog_title">¿Retirar la ultima pestaña del grupo %s?</string>
   <!-- Body of the confirmation dialog shown when moving the last tab out of a group will delete the group. %1$s is the destination group name. %2$s is the source group name that will be deleted. Both names default to values such as "Group 1" but can be edited by the user to contain arbitrary text. -->
-  <string name="move_last_tab_and_delete_group_confirmation_dialog_body">Esta pestaña moverá al grupo %1$s. El grupo %2$s quedará vacío y será eliminado.</string>
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_body">Esta pestaña se moverá al grupo %1$s. El grupo %2$s quedará vacío y será eliminado.</string>
   <!-- Text shown on the confirm button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
   <string name="move_last_tab_and_delete_group_confirmation_dialog_confirm">Mover pestaña</string>
   <!-- Text shown on the cancel button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
@@ -2141,20 +2141,20 @@
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">No mostrar de nuevo</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2" tools:ignore="UnusedResources">NO VOLVER A MOSTRAR</string>
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">NO VOLVER A MOSTRAR</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">ENVIAR</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">Enviar reporte de fallo</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">ENVIAR REPORTE DE FALLO</string>
+  <string name="unsubmitted_crash_dialog_positive_button_3">ENVIAR REPORTE DE FALLO</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">Los informes de errores ayudan a diagnosticar y solucionar problemas del navegador. Los informes podrían incluir datos personales o sensibles. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">Saber más</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">Saber más</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">SABER MÁS</string>
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">SABER MÁS</string>
   <!--
     Bookmarks
 
@@ -2820,7 +2820,7 @@
   <!-- Category of trackers (social media trackers) that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_social_media_trackers_title">Rastreadores de redes sociales</string>
   <!-- Description of social media trackers that can be blocked by Enhanced Tracking Protection -->
-  <string name="etp_social_media_trackers_description">Limita a las redes sociales su capacidad de rastreo de tu actividad de navegación.</string>
+  <string name="etp_social_media_trackers_description">Limita la capacidad de las redes sociales para rastrear tu actividad en línea.</string>
   <!-- Category of trackers (cross-site tracking cookies) that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_cookies_title">Cookies de rastreo entre sitios</string>
   <!-- Category of trackers (cross-site tracking cookies) that can be blocked by Enhanced Tracking Protection -->
@@ -2834,7 +2834,7 @@
   <!-- Description of cryptominers that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_cryptominers_description">Impide que los scripts maliciosos obtengan acceso a tu dispositivo para extraer moneda digital.</string>
   <!-- Description of fingerprinters that can be blocked by Enhanced Tracking Protection -->
-  <string name="etp_known_fingerprinters_description">Detiene la recolección de datos únicos identificables en tu dispositivo, los que pueden ser usados para propósitos de seguimiento.</string>
+  <string name="etp_known_fingerprinters_description">Impide que se recopilen datos que permitan identificar de forma única tu dispositivo y que puedan utilizarse con fines de seguimiento.</string>
   <!-- Category of trackers (tracking content) that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_tracking_content_title">Contenido de rastreo</string>
   <!-- Description of tracking content that can be blocked by Enhanced Tracking Protection -->
@@ -2860,7 +2860,7 @@
   <!-- Preference for fingerprinting protection for the custom protection settings -->
   <string name="etp_suspected_fingerprinters_title">Presuntos detectores de huellas digitales</string>
   <!-- Description of fingerprinters that can be blocked by fingerprinting protection -->
-  <string name="etp_suspected_fingerprinters_description">Habilita la protección de huellas digitales para detener a los detectores de huellas digitales sospechosos.</string>
+  <string name="etp_suspected_fingerprinters_description">Habilita la protección que bloquea potenciales rastreadores de huella digital.</string>
   <!-- Category of trackers (fingerprinters) that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_known_fingerprinters_title">Huellas dactilares conocidas</string>
   <!--

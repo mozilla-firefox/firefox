@@ -35,7 +35,6 @@
     <!-- When an add-on requires access to domains, this entry is used to describe the total number of domains. Underneath it will be the list of all the domains. %1$d is the number of all the domains that will be shown to the user as required. -->
     <item quantity="one">Prístup k údajom pre webové stránky v %1$d doméne</item>
     <item quantity="few">Prístup k údajom pre webové stránky v %1$d doménach</item>
-    <item quantity="many">Prístup k údajom pre webové stránky v %1$d doménach</item>
     <item quantity="other">Prístup k údajom pre webové stránky v %1$d doménach</item>
   </plurals>
   <!-- Content description for a permission item, for an installed add-on details page. %1$s will be replaced with the permission text name, %2$d will be replaced with the permission position in the list and %3$d will be replaced with the total number of permissions in the list.Taking as an example "Read and modify privacy settings" the whole text will read Read and modify privacy settings, 2 of 6. -->
@@ -53,7 +52,7 @@
   <!-- Description for the "browserSettings" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_browser_setting_description">Čítať a upravovať nastavenia prehliadača</string>
   <!-- Description for the "browsingData" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_browser_data_description">Čítať nedávnu históriu prehliadania, cookies a súvisiace údaje</string>
+  <string name="mozac_feature_addons_permissions_browser_data_description">Vymazať nedávnu históriu prehliadania, cookies a súvisiace údaje</string>
   <!-- Description for the "clipboardRead" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_clipboard_read_description">Získať údaje zo schránky</string>
   <!-- Description for the "clipboardWrite" WebExtensions API permission. -->
@@ -275,7 +274,7 @@
   <!-- This is the caption for not yet supported screen caption -->
   <string name="mozac_feature_addons_not_yet_supported_caption2">V súčasnosti pracujeme na podpore pre vybrané odporúčané rozšírenia.</string>
   <!-- This is the caption for the extension installation progress overlay -->
-  <string name="mozac_extension_install_progress_caption">Rozšírenie sa sťahuje sa a overuje…</string>
+  <string name="mozac_extension_install_progress_caption">Rozšírenie sa sťahuje a overuje…</string>
   <!-- Error shown when extensions could not be loaded -->
   <string name="mozac_feature_addons_failed_to_load_extensions">Rozšírenia sa nepodarilo načítať. Skúste to znova neskôr.</string>
   <!-- Error shown when unable to find a translation for an add-on field. %1$s is the locale of the user and %2$s is the default language of the add-on -->

@@ -139,6 +139,12 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">പുതിയ സ്വകാര്യ ടാബ്</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">ഒളിവാക്കുകൾ</string>
+  <!--
+    Recent Tabs
+
+    Header text on the homescreen for continuing to browse the most recent browser tab
+  -->
+  <string name="recent_tabs_header_2">തുടരുക</string>
   <!-- Button text for showing all the tabs in the tabs tray -->
   <string name="recent_tabs_show_all">എല്ലാം കാണിക്കുക</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
@@ -166,12 +172,32 @@
   <string name="recently_visited_menu_item_remove">കളയുക</string>
   <!-- Content description for the button which navigates the user to show all of their history. -->
   <string name="past_explorations_show_all_content_description_2">പഴയകാല ആരായലുകൾ</string>
+  <!--
+    Browser Fragment
+
+    Label for popup button that appears when long-pressing the main menu. Tapping it allows the user to customize the main menu layout.
+  -->
+  <string name="customize_menu">കുറിപ്പടി ഇഷ്ടാനുസൃതമാക്കുക</string>
+  <!-- Alert message shown in the "Customize menu" screen when the user tries to hide a menu section which cannot be hidden. -->
+  <string name="customize_menu_cannot_hide_section">ഈ വിഭാഗം മറയ്ക്കാൻ പറ്റത്തില്ല</string>
+  <!-- Title of the screen where the user chooses which items of a menu section are shown in the menu and in which order. -->
+  <string name="edit_menu_items">കുറിപ്പടി ഇനങ്ങൾ തിരുത്തുക</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
+  <string name="edit_menu_items_section_cannot_be_empty">വിഭാഗം ഒഴിവായി വയ്ക്കാൻ കഴിയത്തില്ല</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
+  <string name="browser_menu_section_page_controls">താൾ ക്രമീകരണങ്ങൾ</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
   <string name="browser_menu_section_tools">കരുകൾ</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the History, Bookmarks, Downloads and Passwords items. Read aloud after "Section", followed by the item names ("Section “Library”: History, Bookmarks, Downloads, Passwords"). -->
   <string name="browser_menu_section_library">ഗ്രന്ഥപ്പുര</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Sign in and Settings items. Read aloud after "Section", followed by the item names ("Section “Accounts and settings”: Sign in, Settings"). -->
+  <string name="browser_menu_section_accounts_and_settings">അക്കൌണ്ടും ക്രമീകരണങ്ങളും</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the New tab and New private tab actions. Read aloud after "Section", followed by the action names ("Section “New tab”: New tab, New private tab"). -->
   <string name="browser_menu_section_new_tab">പുതിയ ടാബു്</string>
+  <!-- Primary button on the menu reset dialog. Tapping it removes all user customizations. -->
+  <string name="menu_customize_reset_dialog_reset">പുനഃക്രമീകരിക്കുക</string>
+  <!-- Secondary button on the menu reset dialog. Tapping it cancels the reset process and preserves all user-made customizations. -->
+  <string name="menu_customize_reset_dialog_cancel">റദ്ദാക്കുക</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate backward (browsing history) -->
   <string name="browser_menu_back">പുറകോട്ട്</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate forward (browsing history) -->
@@ -271,6 +297,10 @@
   <string name="browser_menu_summarize_page">താൾ വിവരം ചുരുക്കിപ്പറയുക</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">തകൎന്ന സൈറ്റിന്റെ വിവരം അറിയിക്കുക</string>
+  <!-- Browser menu label for adding a tab to a tab group -->
+  <string name="browser_menu_add_to_tab_group">ടാബുകൂട്ടത്തിലേക്കു ചേൎക്കുക</string>
+  <!-- Browser menu label for moving a tab to a tab group -->
+  <string name="browser_menu_move_to_tab_group">ടാബുകൂട്ടത്തിലേക്കു മാറ്റുക</string>
   <!-- Browser menu label that is displayed when the current page has been translated by the translation feature. -->
   <string name="browser_menu_translated">വിവൎത്തിക്കപ്പെട്ട</string>
   <!-- Browser menu label for the print feature -->
@@ -287,6 +317,8 @@
   <string name="browser_menu_default_banner_title">%1$s-നെ തനിമട്ടാക്കുക</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">ഉടൻ, സ്വകാര്യം, താങ്ങൾക്കുവേണ്ടി\u0020</string>
+  <!-- Button in the banner prompting the user to set Firefox as their default browser (tapping it sets the app as default browser on the device) -->
+  <string name="browser_menu_default_banner_button">തനതാക്കുക</string>
   <!--
     Extensions management fragment
 
@@ -299,6 +331,10 @@
     Content description for the translate page toolbar button that opens the translations dialog when no translation has occurred.
   -->
   <string name="browser_toolbar_translate">താളിന്റെ വിവർത്തനം ചെയ്യുക</string>
+  <!-- Accessibility description for the toolbar button displayed when the page the user is on has a video that can be opened in a picture-in-picture window -->
+  <string name="browser_toolbar_picture_in_picture">പടത്തില്പടം</string>
+  <!-- Accessibility description for the toolbar button displayed while the current page's video is playing in a picture-in-picture window. Tapping the button closes that window. -->
+  <string name="browser_toolbar_picture_in_picture_close">പടത്തില്പട പരി അടയ്ക്കുക</string>
   <!--
     Translation Toolbar
 
@@ -493,6 +529,8 @@
   <string name="nova_onboarding_sync_subtitle">ഏതൊരു ഉപകരണത്തിലും ഞൊടിയിടയിൽ അടയാളക്കുറിപ്പുകളും ഒളിവാക്കുകളും മറ്റും നേടൂ. എൻക്രിപ്ഷൻ കൊണ്ടു താങ്ങളുടെ സ്വകാര്യ ഡാറ്റ സുരക്ഷിതമായി നിലനില്ക്കും.</string>
   <!-- Sync onboarding button. -->
   <string name="nova_onboarding_sync_button">സമന്വയിപ്പിക്കാൻ തുടങ്ങുക</string>
+  <!-- Secondary button of the onboarding pairing card. Opens the Mozilla account sign-in page. -->
+  <string name="nova_onboarding_sync_pairing_email_button">ഇതപാൽ കൊണ്ടു പ്രവേശിക്കുക</string>
   <!-- Marketing onboarding title. -->
   <string name="nova_onboarding_marketing_title">ഒരു മികച്ച ഇന്റെർനെറ്റ് പണിയാൻ ഞങ്ങളെ തുണയ്ക്കുക</string>
   <!-- Marketing onboarding body link text. -->
@@ -533,6 +571,8 @@
   <string name="search_widget_text_long">വെബിൽ തിരയുക</string>
   <!-- Content description (not visible, for screen readers etc.): Voice search -->
   <string name="search_widget_voice">ശബ്ദം ഉപയോഗിചു തിരയുക</string>
+  <!-- Content description (not visible, for screen readers etc.): Button in the search widget that starts a search in a private tab -->
+  <string name="search_widget_private_search">സ്വകാര്യ തിരച്ചിൽ</string>
   <!--
     Preferences
 
@@ -758,11 +798,23 @@
   <!-- Toast shown after confirming the custom extension collection configuration -->
   <string name="toast_customize_extension_collection_done">വിപുലീകരണപ്പിരിവു പുതുച്ചു. മാറ്റങ്ങൾ നടപ്പിലാക്കാൻ പ്രയോഗത്തിൽനിന്നു പുറത്തുകടക്കുന്നു…</string>
   <!--
+    Add-on removal confirmation dialog
+
+    Title of confirmation dialog. Displayed when uninstalling an extension. %1$s is the name of the extension (for example: Firefox Relay).
+  -->
+  <string name="addon_remove_dialog_title">%1$s മാറ്റണോ?</string>
+  <!-- Primary button on confirmation dialog. Tapping it uninstalls the selected extension. -->
+  <string name="addon_remove_dialog_confirm">മാറ്റുക</string>
+  <!-- Secondary button on confirmation dialog. Tapping cancels the process of uninstalling the extension and closes the dialog window. -->
+  <string name="addon_remove_dialog_cancel">റദ്ദാക്കുക</string>
+  <!--
     Customize Home
 
     Title for the customize home screen section with privacy report.
   -->
   <string name="customize_toggle_privacy_report">സ്വകാര്യത അറിയിപ്പു്</string>
+  <!-- Title for a customize home screen section. Continue is a section that displays the most recent browser tab, so users can continue browsing where they left off. -->
+  <string name="customize_toggle_continue">തുടരുക</string>
   <!-- Title for the customize home screen section with bookmarks. -->
   <string name="customize_toggle_bookmarks">അടയാളക്കുറിപ്പുകള്‍</string>
   <!--
@@ -776,6 +828,8 @@
   <string name="customize_toggle_pocket_sponsored">പണം കൊണ്ടു് പ്രസരിപ്പിച്ച കഥകൾ</string>
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">ചുവർകടലാസുകൾ</string>
+  <!-- Label for the menu item that opens the customize homepage settings screen. -->
+  <string name="browser_menu_customize_homepage">പൂമുറ്റത്താൾ \u0020ഇഷ്ടാനുസൃതമാക്കുക</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
   <string name="customize_toggle_contile">പണം കൊണ്ടു് പ്രസരിപ്പിച്ച കുറുക്കുവഴികൾ</string>
   <!--
@@ -884,6 +938,8 @@
   <string name="extension_process_crash_dialog_retry_button_text" tools:ignore="UnusedResources">വിപുലീകരണങ്ങൾ വീണ്ടും തുടങ്ങി ശ്രമിക്കുക</string>
   <!-- Button text on the extension crash dialog to prompt the user to continue with all extensions disabled. -->
   <string name="extension_process_crash_dialog_disable_extensions_button_text">വിപുലീകരണങ്ങൾ പ്രവർത്തനരഹിതമാക്കി തുടരുക</string>
+  <!-- Text shown in the snackbar action button that lets the user retry an add-on operation that just failed. -->
+  <string name="addon_failure_retry_action">വീണ്ടും ശ്രമിക്കുക</string>
   <!--
     Account Preferences
 
@@ -894,8 +950,20 @@
   <string name="preferences_manage_account_summary">ഒളിവാക്കു് മാറ്റുക, ദത്തശേഖരണം നിയന്ത്രിക്കുക, അല്ലെങ്കിൽ താങ്ങളുടെ അക്കൗണ്ടു് മായ്ക്കുക</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">ഇപ്പോൾ സമന്വയിപ്പിക്കുക</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails -->
+  <string name="account_sync_error_title">താങ്ങളുടെ ഡാറ്റ സമന്വയിപ്പിക്കുവാൻ പറ്റിയില്ല</string>
+  <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
+  <string name="account_error_last_sync">ഒടുകത്തെ സമന്വയം: %1$s</string>
+  <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
+  <string name="account_error_never_synced">ഒരിക്കലുമില്ല</string>
+  <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
+  <string name="account_sync_error_retry">വീണ്ടും ശ്രമിക്കുക</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">എന്തൊക്കെയാണ് സമന്വയിപ്പിക്കേണ്ടതെന്ന് തിരഞ്ഞെടുക്കുക</string>
+  <!-- Preference category for sync controls -->
+  <string name="preferences_category_sync">സമന്വയിപ്പിച്ച ഡാറ്റ</string>
+  <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
+  <string name="preferences_enable_sync_title">ഈ ഉപകരണം സമന്വയിപ്പിക്കുക</string>
   <!-- Preference for syncing history -->
   <string name="preferences_sync_history">നാള്‍വഴി</string>
   <!-- Preference for syncing bookmarks -->
@@ -908,6 +976,10 @@
   <string name="preferences_sign_out">പുറത്ത് കടക്കുക</string>
   <!-- Preference displays and allows changing current FxA device name -->
   <string name="preferences_sync_device_name">ഉപകരണത്തിന്റെ പേര്</string>
+  <!-- Preference category for Device name -->
+  <string name="preferences_device_name_category">ഉപകരണത്തിന്റെ പേരു്</string>
+  <!-- Label for the Preference that displays and allows changing current device name on Mozilla Account -->
+  <string name="preferences_sync_change_device_name">ഉപകരണത്തിന്റെ പേരു മാറ്റുക</string>
   <!-- Text shown when user enters empty device name -->
   <string name="empty_device_name_error">ഉപകരണത്തിന്റെ പേര് ശൂന്യമായിരിക്കരുത്.</string>
   <!-- Label indicating that sync is in progress -->
@@ -999,6 +1071,14 @@
   <!-- Preference for removing FxA account -->
   <string name="preferences_sync_remove_account">അക്കൗണ്ട് മായ്ക്കുക</string>
   <!--
+    Settings sign-in promo card
+
+    Sign-in promo card: Title inviting the user to sign in
+  -->
+  <string name="sign_in_promo_title">പ്രവേശിക്കുക</string>
+  <!-- Sign-in promo card: Body of the card listing what signing in allows the user to do -->
+  <string name="sign_in_promo_description">അടയാളക്കുറിപ്പുകളും ഒളിവാക്കുകളും ടാബുകളും എന്നിവയും മറ്റും സമന്വയിപ്പിക്കുക.</string>
+  <!--
     Pairing Feature strings
 
     Instructions on how to access pairing
@@ -1016,6 +1096,8 @@
   <string name="preference_simple_toolbar">എളുപ്പം</string>
   <!-- Preference for using expanded toolbar -->
   <string name="preference_expanded_toolbar">വലുതാക്കിയതു്</string>
+  <!-- Preference for changing where the search bar is positioned on the homepage, shown when the user has set the address bar to be displayed at the top of the screen -->
+  <string name="preferences_homepage_search_location">തിരച്ചില്പട്ടയിന്റെ ഇടം</string>
   <!-- New tab shortcut in toolbar customization -->
   <string name="toolbar_customize_shortcut_new_tab">പുതിയ ടാവു തുറക്കുക</string>
   <!-- Share shortcut in toolbar customization -->

@@ -1099,7 +1099,7 @@
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Синхронізувати</string>
   <!-- Preference category for sync -->
-  <string name="preferences_sync_category">Оберіть що синхронізувати</string>
+  <string name="preferences_sync_category">Оберіть, що синхронізувати</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Синхронізовані дані</string>
   <!-- Summary for the sync preference category. -->
@@ -1337,7 +1337,7 @@
     Message to warn users that a large number of tabs will be opened
     %s will be replaced by app name.
   -->
-  <string name="open_all_warning_message">Відкриття такої кількості вкладок може сповільнити %s поки вони завантажуватимуться. Ви дійсно хочете продовжити?</string>
+  <string name="open_all_warning_message">Відкриття такої кількості вкладок може сповільнити %s, поки завантажуватимуться сторінки. Ви дійсно хочете продовжити?</string>
   <!-- Dialog button text for confirming open all tabs -->
   <string name="open_all_warning_confirm">Відкрити вкладки</string>
   <!-- Dialog button text for canceling open all tabs -->
@@ -2387,13 +2387,13 @@
   <!-- Send tab to synced devices: Authentication error button - Allows user to remove the currently connected account -->
   <string name="sync_send_tab_error_auth_remove_account">Вилучити обліковий запис</string>
   <!-- Send tab to synced devices: Empty state title - Displayed when the user has no synced devices -->
-  <string name="sync_send_tab_empty_state_title">Немає під\'єднаних пристроїв</string>
+  <string name="sync_send_tab_empty_state_title">Немає під’єднаних пристроїв</string>
   <!-- Send tab to synced devices: Empty state message - Displayed when the user has no synced devices -->
   <string name="sync_send_tab_empty_state_description" tools:ignore="BrandUsage">Щоб надіслати вкладку, ввійдіть у Firefox на іншому пристрої.</string>
   <!-- Send tab to synced devices: Empty state link - Displayed when the user has no synced devices -->
-  <string name="sync_send_tab_empty_state_link">Дізнатися, як під\'єднати пристрій</string>
+  <string name="sync_send_tab_empty_state_link">Дізнатися, як під’єднати пристрій</string>
   <!-- Send tab to synced devices: Connectivity Error title -->
-  <string name="sync_send_tab_error_connection_title">Перевірте своє з\'єднання з інтернетом</string>
+  <string name="sync_send_tab_error_connection_title">Перевірте своє з’єднання з інтернетом</string>
   <!-- Send tab to synced devices: Connectivity Error message - Suggested user action after internet connection has been established -->
   <string name="sync_send_tab_error_connection_text">Потім спробуйте повторно надіслати вкладку.</string>
   <!-- Send tab to synced devices: Connectivity Error button - When tapped, refreshes the list of connected devices. -->

@@ -46,7 +46,7 @@
   <!-- The text shown inside the advanced button used to expand the advanced options. It's only shown when a website has an invalid SSL certificate. -->
   <string name="mozac_browser_errorpages_security_bad_cert_advanced">Pokročilé…</string>
   <!-- The advanced certificate information shown when a website sends has an invalid SSL certificate. The %1$s will be replaced by the app name and %2$s will be replaced by website URL. It's only shown when a website has an invalid SSL certificate. -->
-  <string name="mozac_browser_errorpages_security_bad_cert_techInfo"><![CDATA[<label>Niekto sa môže vydávať za daný server a preto by ste nemali pokračovať.</label> <br><br>\n<label>Webové stránky preukazujú svoju identitu pomocou certifikátov. Aplikácia %1$s nemôže stránku <b>%2$s</b>, pretože vydavateľ daného certifikátu je neznámy, certifikát je podpísaný vlastným podpisom alebo server neposiela správne sprostredkujúce certifikáty.</label>]]></string>
+  <string name="mozac_browser_errorpages_security_bad_cert_techInfo"><![CDATA[<label>Niekto sa možno pokúša vydávať za túto stránku a nemali by ste pokračovať.</label> <br><br>\n<label>Webové stránky preukazujú svoju identitu prostredníctvom certifikátov. %1$s nedôveruje stránke <b>%2$s</b>, pretože vydavateľ certifikátu je neznámy, certifikát je podpísaný sám sebou alebo server neodosiela správne prechodné certifikáty.</label>]]></string>
   <!-- The text shown inside the advanced options button used to go back. It's only shown if the user has expanded the advanced options. -->
   <string name="mozac_browser_errorpages_security_bad_cert_back">Prejsť naspäť (odporúča sa)</string>
   <!-- The text shown inside the advanced options button used to bypass the invalid SSL certificate. It's only shown if the user has expanded the advanced options. -->
@@ -68,7 +68,7 @@
   <!-- The document title and heading of the error page shown when a website takes too long to load. -->
   <string name="mozac_browser_errorpages_net_timeout_title">Čas pripojenia vypršal</string>
   <!-- The error message shown when a website took long to load. -->
-  <string name="mozac_browser_errorpages_net_timeout_message"><![CDATA[<p>Vypršal čas pri pokuse o pripojenie na zadaný server.</p>\n<ul>\n<li>Server môže byť preťažený, alebo preťaženie siete spôsobuje prílišné omeškanie dát.</li>\n<li>Ak sa dá predpokladať, že server je preťažený, skúste pred ďalším pokusom o pripojenie chvíľu počkať.</li>\n<li>Ak sú vaše zariadenie alebo sieť chránené pomocou firewallu alebo servera proxy, skontrolujte ich nastavenia.</li>\n<li>Pokiaľ budú problémy pretrvávať, kontaktujte svojho správcu siete alebo poskytovateľa pripojenia.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_net_timeout_message"><![CDATA[<p>Požadovaná stránka nereagovala na požiadavku na pripojenie a prehliadač prestal čakať na odpoveď.</p>\n<ul>\n<li>Mohol by server mať vysokú záťaž alebo dočasný výpadok? Skúste to znova neskôr.</li>\n<li>Nemôžete prehliadať iné stránky? Skontrolujte sieťové pripojenie zariadenia.</li>\n<li>Je vaše zariadenie alebo sieť chránené bránou firewall alebo proxy? Nesprávne nastavenia môžu rušiť prehliadanie webu.</li>\n<li>Stále máte problémy? Požiadajte o pomoc správcu siete alebo poskytovateľa internetu.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website could not be reached. -->
   <string name="mozac_browser_errorpages_connection_failure_title">Nie je možné sa pripojiť</string>
   <!-- The error message shown when a website could not be reached. -->
@@ -106,7 +106,7 @@
   <string name="mozac_browser_errorpages_content_crashed_message"><![CDATA[<p>Táto stránka nemohla byť zobrazená kvôli chybe pri prenose údajov.</p>\n<ul>\n<li>Kontaktujte prevádzkovateľa webovej stránky a informujte ho o probléme.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_invalid_content_encoding_title">Chyba kódovania obsahu</string>
-  <string name="mozac_browser_errorpages_invalid_content_encoding_message"><![CDATA[<p>Stránka nemôže byť zobrazená, pretože používa neplatné alebo nepodporované formátovanie.</p>\n<ul>\n<li>Prosím, kontaktujte majiteľov stránky a informujte ich o tomto probléme.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_invalid_content_encoding_message"><![CDATA[<p>Stránka nemôže byť zobrazená, pretože používa neplatnú alebo nepodporovanú formu kompresie.</p>\n<ul>\n<li>Kontaktujte, prosím, vlastníkov webových stránok a informujte ich o tomto probléme.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_unknown_host_title">Adresa sa nenašla</string>
   <!-- In the example, the two URLs in markup do not need to be translated. -->
@@ -140,13 +140,13 @@
   <string name="mozac_browser_errorpages_proxy_connection_refused_message"><![CDATA[<p>Prehliadač je nakonfigurovaný na používanie proxy servera, no tento odmietol pripojenie.</p>\n<ul>\n<li>Skontrolujte nastavenia proxy servera v prehliadači a skúste to znova.</li>\n<li>Má služba proxy povolený prístup k sieti?</li>\n<li>Ak problémy pretrvávajú, kontaktujte, prosím, svojho správcu siete alebo poskytovateľa internetu.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_unknown_proxy_host_title">Server proxy sa nenašiel</string>
-  <string name="mozac_browser_errorpages_unknown_proxy_host_message"><![CDATA[<p>Prehliadač je nakonfigurovaný na používanie proxy servera, no tento odmietol pripojenie.</p>\n<ul>\n<li>Skontrolujte nastavenia proxy servera v prehliadači a skúste to znova.</li>\n<li>Je zariadenie pripojené k aktívnej sieti?</li>\n<li>Ak problémy pretrvávajú, kontaktujte, prosím, svojho správcu siete alebo poskytovateľa internetu.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_unknown_proxy_host_message"><![CDATA[<p>Prehliadač je nakonfigurovaný na používanie proxy servera, ale proxy sa nepodarilo nájsť.</p>\n<ul>\n<li>Je konfigurácia proxy servera prehliadača správna? Skontrolujte nastavenia a skúste to znova.</li>\n<li>Je zariadenie pripojené k aktívnej sieti?</li>\n<li>Stále máte problémy? Požiadajte o pomoc správcu siete alebo poskytovateľa internetu.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_safe_browsing_malware_uri_title">Stránka so škodlivým softvérom</string>
   <!-- The %1$s will be replaced by the malicious website URL -->
   <string name="mozac_browser_errorpages_safe_browsing_malware_uri_message"><![CDATA[<p>Stránka %1$s bola označená ako nebezpečná a na základe nastavení zabezpečenia bola zablokovaná.</p>]]></string>
   <!-- The document title and heading of an error page. -->
-  <string name="mozac_browser_errorpages_safe_browsing_unwanted_uri_title">Nežiadúca webová stránka</string>
+  <string name="mozac_browser_errorpages_safe_browsing_unwanted_uri_title">Problém s nežiaducou webovou stránkou</string>
   <!-- The %1$s will be replaced by the malicious website URL -->
   <string name="mozac_browser_errorpages_safe_browsing_unwanted_uri_message"><![CDATA[<p>Stránka %1$s bola označená ako ponúkajúca nevyžiadaný softvér a na základe nastavení zabezpečenia bola zablokovaná.</p>]]></string>
   <!-- The document title and heading of an error page. -->

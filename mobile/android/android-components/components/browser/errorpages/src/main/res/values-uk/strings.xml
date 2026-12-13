@@ -46,7 +46,7 @@
   <!-- The text shown inside the advanced button used to expand the advanced options. It's only shown when a website has an invalid SSL certificate. -->
   <string name="mozac_browser_errorpages_security_bad_cert_advanced">Додатково…</string>
   <!-- The advanced certificate information shown when a website sends has an invalid SSL certificate. The %1$s will be replaced by the app name and %2$s will be replaced by website URL. It's only shown when a website has an invalid SSL certificate. -->
-  <string name="mozac_browser_errorpages_security_bad_cert_techInfo"><![CDATA[<label>Хтось може намагатися видати себе за сайт, тому вас не слід продовжувати.</label> <br><br>\n<label>Вебсайти засвідчують свою справжність за допомогою сертифікатів. %1$s не довіряє <b>%2$s</b>, тому що видавець його сертифіката невідомий, сертифікат самопідписаний, або сервер не надсилає правильні посередницькі сертифікати</label>]]></string>
+  <string name="mozac_browser_errorpages_security_bad_cert_techInfo"><![CDATA[<label>Можливо, хтось намагається підмінити цей сайт, тому вам не варто продовжувати роботу.</label> <br><br>\n<label>Вебсайти підтверджують свою справжність за допомогою сертифікатів. %1$s не довіряє <b>%2$s</b>, тому що видавець його сертифіката невідомий, сертифікат самопідписаний, або сервер не надсилає коректні проміжні сертифікати.</label>]]></string>
   <!-- The text shown inside the advanced options button used to go back. It's only shown if the user has expanded the advanced options. -->
   <string name="mozac_browser_errorpages_security_bad_cert_back">Назад (рекомендовано)</string>
   <!-- The text shown inside the advanced options button used to bypass the invalid SSL certificate. It's only shown if the user has expanded the advanced options. -->
@@ -64,11 +64,11 @@
   <!-- The document title and heading of the error page shown when the user's network connection is interrupted while connecting to a website. -->
   <string name="mozac_browser_errorpages_net_interrupt_title">З’єднання перервано</string>
   <!-- The error message shown when the user's network connection is interrupted while connecting to a website. -->
-  <string name="mozac_browser_errorpages_net_interrupt_message"><![CDATA[<p>Браузер успішно підключився, але при передачі інформації з’єднання було перервано. Будь ласка, спробуйте знову.</p>\n<ul>\n<li>Сайт може бути тимчасово недоступним, або перевантаженим запитами. Спробуйте знову через кілька хвилин.</li>\n<li>Якщо вам не вдається завантажити жодну сторінку, перевірте з’єднання з Інтернетом свого пристрою.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_net_interrupt_message"><![CDATA[<p>Браузер успішно встановив з’єднання, але під час передавання інформації воно перервалося. Повторіть спробу.</p>\n<ul>\n<li>Сайт може бути тимчасово недоступний або перевантажений. Повторіть спробу через кілька хвилин.</li>\n<li>Якщо вам не вдається завантажити жодну сторінку, перевірте інтернет-з’єднання пристрою.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website takes too long to load. -->
   <string name="mozac_browser_errorpages_net_timeout_title">Перевищено термін очікування з’єднання</string>
   <!-- The error message shown when a website took long to load. -->
-  <string name="mozac_browser_errorpages_net_timeout_message"><![CDATA[<p>Завершився час очікування відповіді під час спроби з’єднання з сайтом.</p>\n<ul>\n<li>Можливо, сайт тимчасово недоступний, або перевантажений запитами. Спробуйте знову пізніше.</li>\n<li>Якщо жодна сторінка не завантажується, перевірте з’єднання свого пристрою з Інтернетом.</li>\n<li>Якщо ваш комп’ютер чи мережа захищені мережевим екраном чи проксі-сервером, переконайтеся, що для браузера дозволено доступ до Інтернету.</li>\n<li>Якщо проблема не зникає, проконсультуйтесь зі своїм системним адміністратором чи інтернет-провайдером.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_net_timeout_message"><![CDATA[<p>Сайт не відповідав на запит про з’єднання, тому браузер припинив очікування.</p>\n<ul>\n<li>Можливо, сервер сайту перевантажений або тимчасово недоступний. Повторіть спробу пізніше.</li>\n<li>Якщо жодна сторінка не завантажується, перевірте інтернет-з’єднання пристрою.</li>\n<li>Якщо ваш комп’ютер чи мережа захищені мережевим екраном або проксі-сервером, перевірте їхні налаштування.</li>\n<li>Якщо проблема не зникає, проконсультуйтеся зі своїм мережевим адміністратором або інтернет-провайдером.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website could not be reached. -->
   <string name="mozac_browser_errorpages_connection_failure_title">Неможливо з’єднатися</string>
   <!-- The error message shown when a website could not be reached. -->
@@ -92,7 +92,7 @@
   <!-- The document title and heading of the error page shown when the Internet connection is disrupted while loading a website. -->
   <string name="mozac_browser_errorpages_net_reset_title">З’єднання скинуто</string>
   <!-- The error message shown when the Internet connection is disrupted while loading a website. -->
-  <string name="mozac_browser_errorpages_net_reset_message"><![CDATA[<p>Зв’язок з сайтом був перерваний при встановленні з’єднання. Будь ласка, спробуйте знову.</p>\n<ul>\n<li>Сайт може бути тимчасово недоступним, або перевантаженим запитами. Спробуйте знову через кілька хвилин.</li>\n<li>Якщо вам не вдається завантажити жодну сторінку, перевірте з’єднання з Інтернетом свого пристрою.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_net_reset_message"><![CDATA[<p>Зв’язок із сайтом розірвано під час встановлення з’єднання. Повторіть спробу.</p>\n<ul>\n<li>Сайт може бути тимчасово недоступний або перевантажений. Повторіть спробу через кілька хвилин.</li>\n<li>Якщо вам не вдається завантажити жодну сторінку, перевірте інтернет-з’єднання пристрою.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when the browser refuses to load a type of file that is considered unsafe. -->
   <string name="mozac_browser_errorpages_unsafe_content_type_title">Небезпечний тип файлу</string>
   <!-- The error message shown when the browser refuses to load a type of file that is considered unsafe. -->

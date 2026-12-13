@@ -306,6 +306,8 @@
   <string name="search_add_error_duplicate_name">Ein installert søkjemotor brukar allereie dette namnet.</string>
   <string name="search_add_error_empty_search">Skriv inn søkjestreng</string>
   <string name="search_add_error_format">Kontroller at søkjestrengen passar med dømeformatet</string>
+  <!-- Preference category for Accessibility settings -->
+  <string name="preference_category_accessibility">Tilgjenge</string>
   <!--
     Content description (not visible, for screen readers etc.): Clicking on the website overlay
     while in typing mode will dismiss and go back to the browser. This text will be read when the
@@ -416,15 +418,6 @@
     item in the list of browsers. Clicking it will open the app store installed on the device (usually that's Google Play).
   -->
   <string name="download_firefox" tools:ignore="BrandUsage">Last ned Firefox</string>
-  <!--
-    Text shown in Security Information Popup
-
-    %1$s will be replaced with the organization for which the certificate
-    used by the site was issued. For example, the certificate in use by
-    the site https://eidas.ec.europa.eu/ was issued to "The European
-    Commission".
-  -->
-  <string name="qualified_identity">Sertifikat skrive ut til %1$s</string>
   <!--
     Text shown in Security Information Popup
 

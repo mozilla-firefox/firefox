@@ -20,7 +20,7 @@
   <!-- Title for the on-device shake summarization and download consent screen -->
   <string name="mozac_summarize_shake_consent_on_device_title">Vytvoriť súhrn stránky</string>
   <!-- Message for the on-device shake summarization and download consent screen. %s will be replaced by app name. -->
-  <string name="mozac_summarize_shake_consent_on_device_message">Keď zatrasiete zariadením, %s po rýchlom jednorazovom stiahnutí obsahu vytvorí súhrn stránky.</string>
+  <string name="mozac_summarize_shake_consent_on_device_message">Po rýchlom jednorazovom stiahnutí dokáže %s vytvárať súhrny stránok, keď zatrasiete zariadením.</string>
   <!-- Button text for the on-device shake summarization and download consent screen approving shake and download consent -->
   <string name="mozac_summarize_shake_consent_on_device_button_positive">Stiahnuť pre vytvorenie súhrnu</string>
   <!-- Button text for the on-device shake summarization and download consent screen denying shake and download consent -->
