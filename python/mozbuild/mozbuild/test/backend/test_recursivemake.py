@@ -483,8 +483,11 @@ class TestRecursiveMakeBackend(BackendTester):
         self.assertIn("py_action,assemble_macos_bundle Test.app", backend)
         self.assertIn("dist_bin_Test.app.bundle.json", backend)
         self.assertIn("py_action,assemble_macos_bundle Staged.app", backend)
-        self.assertIn("tools repackage::", backend)
-        self.assertIn(".PHONY: repackage", backend)
+        self.assertIn("tools repackage:: macos-bundles-tools", backend)
+        self.assertIn("libs:: macos-bundles-libs", backend)
+        self.assertIn("macos-bundles-libs: macos-bundle-dist_bin_Test.app", backend)
+        self.assertIn("macos-bundles-libs: macos-bundle-dist_other_Test.app", backend)
+        self.assertIn("macos-bundle-dist_Staged.app repackage\n", backend)
 
         root_deps_path = mozpath.join(env.topobjdir, "root-deps.mk")
         root_deps = [l.strip() for l in open(root_deps_path).readlines()]
@@ -2233,8 +2236,10 @@ class TestRecursiveMakeBackend(BackendTester):
         self.assertEqual(
             bundle_lines(),
             [
-                f"libs:: $(DEPTH)/dist/bin/simple.prog {spec}",
+                "macos-bundles-libs: macos-bundle-dist_bin_Simple.app",
+                f"macos-bundle-dist_bin_Simple.app: $(DEPTH)/dist/bin/simple.prog {spec}",
                 f"\t$(call py_action,assemble_macos_bundle Simple.app,{spec})",
+                ".PHONY: macos-bundles-libs macos-bundle-dist_bin_Simple.app",
             ],
         )
         self.assertEqual(bundle_lines(MOZ_PROFILE_GENERATE="1"), [])
