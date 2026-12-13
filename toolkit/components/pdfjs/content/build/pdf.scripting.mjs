@@ -20,14 +20,14 @@
  */
 
 /**
- * pdfjsVersion = 7.0.405
- * pdfjsBuild = 361b4734b
+ * pdfjsVersion = 7.0.422
+ * pdfjsBuild = 08e42db13
  */
 /******/ (() => { // webpackBootstrap
 /******/ 	"use strict";
 
 ;// ./src/scripting_api/app_utils.js
-const VIEWER_TYPE = "PDF.js";
+const VIEWER_TYPE = "Reader";
 const VIEWER_VARIATION = "Full";
 const VIEWER_VERSION = 21.00720099;
 const FORMS_VERSION = 21.00720099;
@@ -755,7 +755,7 @@ class App {
     this.toolbar = value;
   }
   get viewerType() {
-    return (/* inlined export .VIEWER_TYPE */"PDF.js");
+    return (/* inlined export .VIEWER_TYPE */"Reader");
   }
   set viewerType(_) {
     throw new Error("app.viewerType is read-only");

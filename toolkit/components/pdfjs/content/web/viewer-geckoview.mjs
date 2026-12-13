@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.405
- * pdfjsBuild = 361b4734b
+ * pdfjsVersion = 7.0.422
+ * pdfjsBuild = 08e42db13
  */
 
 ;// ./web/ui_utils.js
@@ -906,7 +906,7 @@ const {
 } = globalThis.pdfjsLib;
 
 ;// ./web/internal_evt.js
-const INTERNAL_EVT = "ee75fffe-04b1-4b94-96b9-71406160da73";
+const INTERNAL_EVT = "ddc9765e-378f-4cdd-83bb-2ccc2b9a2f50";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -3948,6 +3948,7 @@ function normalize(text, options = {}) {
   }
   let normalized = text.normalize("NFD");
   const positions = [0, 0];
+  const eolSpaces = [];
   let rawDiacriticsIndex = 0;
   let syllableIndex = 0;
   let shift = 0;
@@ -4038,7 +4039,9 @@ function normalize(text, options = {}) {
       return p7.slice(0, -1);
     }
     if (p8) {
-      positions.push(i - shift + 1, shift - 1);
+      const position = i - shift;
+      eolSpaces.push(position);
+      positions.push(position + 1, shift - 1);
       shift -= 1;
       shiftOrigin += 1;
       eol += 1;
@@ -4062,15 +4065,22 @@ function normalize(text, options = {}) {
     starts[i >> 1] = positions[i];
     shifts[i >> 1] = positions[i + 1];
   }
-  return [normalized, [starts, shifts], hasDiacritics];
+  return [normalized, [starts, shifts, new Uint32Array(eolSpaces)], hasDiacritics];
 }
-function getOriginalIndex(diffs, pos, len) {
+function getOriginalIndex(diffs, start, length) {
   if (!diffs) {
-    return [pos, len];
+    return [start, length];
   }
-  const [starts, shifts] = diffs;
-  const start = pos;
-  const end = pos + len - 1;
+  const [starts, shifts, eolSpaces] = diffs;
+  let end = start + length - 1;
+  let eolIndex = binarySearchFirstItem(eolSpaces, x => x >= end);
+  while (end >= start && eolSpaces[eolIndex] === end) {
+    --end;
+    --eolIndex;
+  }
+  if (end < start) {
+    return [start, 0];
+  }
   let i = binarySearchFirstItem(starts, x => x >= start);
   if (starts[i] > start) {
     --i;
@@ -4080,9 +4090,8 @@ function getOriginalIndex(diffs, pos, len) {
     --j;
   }
   const oldStart = start + shifts[i];
-  const oldEnd = end + shifts[j];
-  const oldLen = oldEnd + 1 - oldStart;
-  return [oldStart, oldLen];
+  const oldEnd = end + shifts[j] + 1;
+  return [oldStart, oldEnd - oldStart];
 }
 class PDFFindController {
   #state = null;
@@ -9028,7 +9037,7 @@ class PDFViewer {
   #savedPageViews = null;
   #deletedPageNumbers = null;
   constructor(options) {
-    const viewerVersion = "7.0.405";
+    const viewerVersion = "7.0.422";
     if (version !== viewerVersion) {
       throw new Error(`The API version "${version}" does not match the Viewer version "${viewerVersion}".`);
     }

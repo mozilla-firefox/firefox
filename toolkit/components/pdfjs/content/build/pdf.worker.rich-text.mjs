@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.405
- * pdfjsBuild = 361b4734b
+ * pdfjsVersion = 7.0.422
+ * pdfjsBuild = 08e42db13
  */
 export const __webpack_esm_ids__ = ["rich-text"];
 export const __webpack_esm_modules__ = {
