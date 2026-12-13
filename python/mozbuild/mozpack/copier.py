@@ -7,7 +7,7 @@ import os
 import shutil
 import stat
 import sys
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from concurrent import futures
 
 import mozpack.path as mozpath
@@ -659,6 +659,8 @@ class Jarrer(FileRegistry, BaseFile):
     jar file. Also acts as a BaseFile instance, to be copied with a FileCopier.
     """
 
+    MAX_PENDING_SIZE = 256 * 1024 * 1024
+
     def __init__(self, compress=True):
         """
         Create a Jarrer instance. See mozpack.mozjar.JarWriter documentation
@@ -707,9 +709,12 @@ class Jarrer(FileRegistry, BaseFile):
 
             def write(self, data):
                 if self.mode != "w":
-                    from mozpack.mozjar import Deflater
+                    from mozpack.mozjar import Deflater, ParallelDeflater
 
-                    self.deflater = Deflater(self.compress)
+                    if self.compress:
+                        self.deflater = ParallelDeflater()
+                    else:
+                        self.deflater = Deflater(False)
                     self.mode = "w"
                 self.deflater.write(data)
 
@@ -720,7 +725,7 @@ class Jarrer(FileRegistry, BaseFile):
             dest = Dest(dest)
         assert isinstance(dest, Dest)
 
-        from mozpack.mozjar import JarReader, JarWriter
+        from mozpack.mozjar import Deflater, JarReader, JarWriter, ParallelDeflater
 
         try:
             old_jar = JarReader(fileobj=dest)
@@ -729,7 +734,18 @@ class Jarrer(FileRegistry, BaseFile):
 
         old_contents = dict([(f.filename, f) for f in old_jar])
 
-        with JarWriter(fileobj=dest, compress=self.compress) as jar:
+        def add(path, data, mode, compress, size):
+            jar.add(path, data, mode=mode, compress=compress)
+            return size
+
+        # zlib releases the GIL while compressing, so members are compressed
+        # on a thread pool while the next ones are read. They are added to
+        # the jar in order, once more than MAX_PENDING_SIZE bytes are read ahead.
+        with futures.ThreadPoolExecutor() as executor, JarWriter(
+            fileobj=dest, compress=self.compress
+        ) as jar:
+            pending = deque()
+            pending_size = 0
             for path, file in self:
                 compress = self._compress_options.get(path, self.compress)
                 if path in old_contents:
@@ -737,7 +753,18 @@ class Jarrer(FileRegistry, BaseFile):
                 else:
                     deflater = DeflaterDest(compress=compress)
                 file.copy(deflater, skip_if_older)
-                jar.add(path, deflater.deflater, mode=file.mode, compress=compress)
+                data = deflater.deflater
+                size = 0
+                if isinstance(data, ParallelDeflater):
+                    data.start_compression(executor)
+                if isinstance(data, Deflater):
+                    size = data.uncompressed_size
+                pending_size += size
+                pending.append((path, data, file.mode, compress, size))
+                while pending_size > self.MAX_PENDING_SIZE:
+                    pending_size -= add(*pending.popleft())
+            while pending:
+                add(*pending.popleft())
             if self._preload:
                 jar.preload(self._preload)
 

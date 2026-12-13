@@ -5,6 +5,7 @@
 import os
 import unittest
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from io import StringIO
 
 import mozunit
@@ -171,6 +172,18 @@ class TestParallelDeflater(unittest.TestCase):
         expected = Deflater(True, compress_level=5)
         expected.write(self.data[:5000])
         self.assertEqual(deflater.compressed_data, expected.compressed_data)
+
+    def test_parallel_deflater_start_compression(self):
+        # Compressing on a given executor gives the same result.
+        expected = ParallelDeflater(compress_level=5)
+        expected.write(self.data)
+        deflater = ParallelDeflater(compress_level=5)
+        deflater.write(self.data)
+        with ThreadPoolExecutor() as executor:
+            deflater.start_compression(executor)
+            self.assertRaises(JarWriterError, deflater.write, b"foo")
+        self.assertEqual(deflater.compressed_data, expected.compressed_data)
+        self.assertEqual(deflater.crc32, zlib.crc32(self.data))
 
     def test_parallel_deflater_empty(self):
         deflater = ParallelDeflater()
