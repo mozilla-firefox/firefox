@@ -66,19 +66,21 @@ class NimbusPlugin : Plugin<Project> {
         } else {
             addFmlRepositories(project, (mozconfigSubsts["NIMBUS_FML_REPOSITORY"] as? String)?.let { File(topsrcdir).resolve(it) })
 
-            val fmlArchive = project.configurations.create("nimbusFml") {
+            val fmlArchive = project.configurations.register("nimbusFml") {
                 isCanBeConsumed = false
+                dependencies.add(project.dependencies.create("$FML_GROUP:$FML_MODULE:${fmlVersion(project, topsrcdir)}@zip"))
             }
-            project.dependencies.add(fmlArchive.name, "$FML_GROUP:$FML_MODULE:${fmlVersion(project, topsrcdir)}@zip")
 
             project.dependencies.registerTransform(NimbusFmlBinaryTransform::class.java) {
                 from.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, ArtifactTypeDefinition.ZIP_TYPE)
                 to.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, FML_BINARY_TYPE)
                 parameters.platform.set(NimbusFmlBinaryTransform.detectPlatform(project.providers))
             }
-            val fmlBinaryFile = fmlArchive.incoming.artifactView {
-                attributes.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, FML_BINARY_TYPE)
-            }.files.elements.map { it.single().asFile }
+            val fmlBinaryFile = fmlArchive.flatMap { archive ->
+                archive.incoming.artifactView {
+                    attributes.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, FML_BINARY_TYPE)
+                }.files.elements
+            }.map { it.single().asFile }
             setupAndroidVariants(project, extension, fmlBinaryFile)
         }
     }
