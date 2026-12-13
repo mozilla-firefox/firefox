@@ -10,6 +10,7 @@ UNIFIED_SOURCES += [
     "TestArrayView.cpp",
     "TestBSPTree.cpp",
     "TestBufferRotation.cpp",
+    "TestCOLRFonts.cpp",
     "TestConfigManager.cpp",
     "TestCoord.cpp",
     "TestCopyPlane.cpp",
@@ -41,6 +42,13 @@ if CONFIG["OS_TARGET"] == "Darwin":
     # which would make Rect/Point/Size ambiguous in all subsequent unified files.
     SOURCES += [
         "TestMacIOSurfaceHelpers.cpp",
+    ]
+
+if CONFIG["MOZ_WIDGET_TOOLKIT"] == "gtk":
+    CXXFLAGS += CONFIG["CAIRO_FT_CFLAGS"]
+    LOCAL_INCLUDES += CONFIG["SKIA_INCLUDES"]
+    TEST_HARNESS_FILES.gtest += [
+        "/layout/reftests/font-face/CAhem.ttf",
     ]
 
 UNIFIED_SOURCES += [
