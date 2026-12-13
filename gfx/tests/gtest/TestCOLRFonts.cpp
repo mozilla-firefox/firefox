@@ -304,7 +304,8 @@ class COLRRasterTestFont final : public gfxFont {
   }
 
  private:
-  bool InitMetricsFromPlatform() override { return false; }
+  const Metrics& GetHorizontalMetrics() const override { return mMetrics; }
+  Metrics mMetrics{};
   RefPtr<ScaledFont> mScaledFont;
 };
 
@@ -318,7 +319,7 @@ TEST(COLRFonts, RasterCacheContainsAntialiasedInk)
   FcPatternAddString(pattern, FC_FILE,
                      reinterpret_cast<const FcChar8*>("CAhem.ttf"));
   RefPtr<gfxFontconfigFontEntry> entry =
-      MakeRefPtr<gfxFontconfigFontEntry>("CAhem"_ns, pattern);
+      MakeRefPtr<gfxFontconfigFontEntry>("CAhem"_ns, pattern, true);
   ASSERT_TRUE(entry->TryGetColorGlyphs());
   auto face = entry->GetHBFace();
   ASSERT_TRUE(face);
