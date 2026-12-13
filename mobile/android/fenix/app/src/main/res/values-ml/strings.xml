@@ -277,6 +277,10 @@
   <string name="browser_menu_syncing_paused_caption">സമന്വയിപ്പിക്കൽ താൽക്കാലികമായി നിർത്തി</string>
   <!-- Browser menu caption label for an authenticated user -->
   <string name="browser_menu_signed_in_caption">താങ്ങൾ എന്തിന്റെ കരുതൽപ്പകൎപ്പു് എടുക്കാൻ പോവുന്നു അല്ലെങ്കിൽ സമന്വയിപ്പിക്കാൻ പോവുന്നുയെന്നു കൈകാര്യം ചെയ്യുക</string>
+  <!-- Browser menu: status label for an authenticated user who has turned on sync on this device -->
+  <string name="browser_menu_sync_on_caption">സമന്വയം തുടങ്ങിവച്ചതാണു്</string>
+  <!-- Browser menu: status label for an authenticated user who has turned off sync on this device -->
+  <string name="browser_menu_sync_off_caption">സമന്വയം അണച്ചുവച്ചതാണു്</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">ഒളിവാക്കുകൾ</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
@@ -656,6 +660,8 @@
   <string name="preferences_override_sync_tokenserver">ഇഷ്‌ടാനുസൃത സമന്വയ സെർവർ</string>
   <!-- Preference category for account information -->
   <string name="preferences_category_account">അക്കൗണ്ട്</string>
+  <!-- Preference category for sync controls. Sync can be translated, it's just short for ”Synchronization” in English. -->
+  <string name="preferences_category_sync_controls">സമന്വയം</string>
   <!-- Preference for changing where the AddressBar is positioned -->
   <string name="preferences_toolbar_2">വിലാസം പട്ടയുടെ സ്ഥാനം</string>
   <!-- Preference for changing toolbar layout -->
@@ -672,6 +678,10 @@
   <string name="preferences_toolbar_shortcut">കരുപട്ട കുറുക്കുവഴി</string>
   <!-- Preference for gestures based actions -->
   <string name="preferences_toolbar_select_shortcut">കുറുക്കുവഴി തിരഞ്ഞെടുക്കുക</string>
+  <!-- Title of a menu option allowing to change the shortcut button shown in the toolbar -->
+  <string name="toolbar_shortcut_menu_edit_option">കുറുക്കുവഴി തിരുത്തുക</string>
+  <!-- Preference category for menu customization -->
+  <string name="preferences_menu">കുറിപ്പടിക്കട്ട</string>
   <!-- Preference for gestures based actions -->
   <string name="preferences_gestures">ആംഗ്യങ്ങൾ</string>
   <!-- Preference for settings related to visual options -->
@@ -708,6 +718,8 @@
   <string name="preferences_search_synced_tabs">സമന്വയിപ്പിച്ച ടാബുകൾ തിരയുക</string>
   <!-- Preference for account settings -->
   <string name="preferences_account_settings">അക്കൗണ്ട് ക്രമീകരണങ്ങൾ</string>
+  <!-- Preference for account and sync settings -->
+  <string name="preferences_account_and_sync_settings">അക്കൌണ്ടും സമന്വയവും</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">URLs തനിയേ പൂർത്തിയാക്കുക</string>
   <!--
@@ -731,6 +743,10 @@
   <string name="preferences_open_links_in_apps_ask">തുറക്കുന്നതിനു് മുമ്പു് ചോദിക്കുക</string>
   <!-- Preference for open links in third party apps never open in apps option -->
   <string name="preferences_open_links_in_apps_never">ഒരിക്കലുമില്ല</string>
+  <!-- Preference category header for media related open links in apps settings -->
+  <string name="preferences_media_category">മാദ്ധ്യമങ്ങൾ</string>
+  <!-- Preference label for choosing whether links open in the YouTube app -->
+  <string name="preferences_open_links_in_youtube">യൂറ്റ്യൂബ് പ്രയോഗത്തിൽ കണ്ണികൾ തുറക്കുക</string>
   <!-- Preference category for file storage. -->
   <string name="preferences_category_file_storage">ഫയൽ സംഭരണം</string>
   <!-- Preference title for downloads default location. -->
@@ -765,6 +781,10 @@
   <string name="notifications_allowed_summary">അനുവദിച്ചതു്</string>
   <!-- Summary for notification preference indicating notifications are not allowed -->
   <string name="notifications_not_allowed_summary">അനുവദിച്ചില്ലാത്ത</string>
+  <!-- Summary for local network access preference indicating access is allowed -->
+  <string name="local_network_access_allowed_summary">അനുവദിച്ചതു്</string>
+  <!-- Summary for local network access preference indicating access is not allowed -->
+  <string name="local_network_access_not_allowed_summary">പാടില്ല</string>
   <!--
     Add-on Permissions
 
@@ -775,6 +795,8 @@
   <string name="addons_permissions_allow_for_all_sites_subtitle">ഈ വിപുലീകരണത്തെ താങ്ങൾ വിശ്വസിക്കുന്നുവെങ്കിൽ, ഓരോ വെബിടത്തിഌം താങ്ങൾക്കു് ഇതിനു് അനുമതി നൽകാം.</string>
   <!-- The text shown when an extension does not require permissions -->
   <string name="addons_does_not_require_permissions">ഈ വിപുലീകരണത്തിനു് അനുമതികളുടെ അവിശ്യമില്ല.</string>
+  <!-- The description of data collection permissions listed in the addon's permissions screen.  %1$s is a formatted list of permissions. -->
+  <string name="addons_permissions_required_data_collection_description_2">ഈ വിപുലീകരണം ശേഖരിക്കുന്നതു് ഇവയാണെന്ന് വികസിനാക്താവു പറയുന്നു: %1$s</string>
   <!-- The title of the required permissions section from addon's permissions screen. -->
   <string name="addons_permissions_heading_required_permissions">ആവശ്യപ്പെട്ടവനുമതികൾ:</string>
   <!-- The title of the required data collection permissions section from addon's permissions screen. -->
@@ -1098,6 +1120,8 @@
   <string name="preference_expanded_toolbar">വലുതാക്കിയതു്</string>
   <!-- Preference for changing where the search bar is positioned on the homepage, shown when the user has set the address bar to be displayed at the top of the screen -->
   <string name="preferences_homepage_search_location">തിരച്ചില്പട്ടയിന്റെ ഇടം</string>
+  <!-- Preference for showing the homepage search bar at the top of the homepage (combined with the address bar, already displayed at the top) -->
+  <string name="preference_homepage_search_location_top">മേൽഭാഗം</string>
   <!-- New tab shortcut in toolbar customization -->
   <string name="toolbar_customize_shortcut_new_tab">പുതിയ ടാവു തുറക്കുക</string>
   <!-- Share shortcut in toolbar customization -->
@@ -1126,6 +1150,11 @@
   <string name="preference_light_theme">തെളിച്ചം</string>
   <!-- Preference for using dark theme -->
   <string name="preference_dark_theme">ഇരുണ്ടത്</string>
+  <!--
+    Preference for using the OLED theme. For localization, this can be translated as "True Black", "Maximum Darkness",
+    or "Full dark" if needed.
+  -->
+  <string name="preference_oled_theme">ഏറ്റവും ഇരുണ്ടതു്</string>
   <!-- Preference for using using dark or light theme automatically set by battery -->
   <string name="preference_auto_battery_theme">ബാറ്ററി സേവർ സജ്ജമാക്കിയത്</string>
   <!-- Preference for using following device theme -->
@@ -1136,6 +1165,10 @@
     Preferences for showing tab strip
   -->
   <string name="preference_tab_strip_show">ടാബുപ്പട്ട കാണിക്കുക</string>
+  <!-- Preference for using top tab strip -->
+  <string name="preference_top_tab_strip">മേൽഭാഗം</string>
+  <!-- Preference for using bottom tab strip -->
+  <string name="preference_bottom_tab_strip">കീഴ്ഭാഗം</string>
   <!--
     Gestures Preferences
 
@@ -1164,6 +1197,8 @@
   <string name="library_desktop_bookmarks_unfiled">മറ്റു് അടയാളക്കുറിപ്പുകള്‍</string>
   <!-- Option in Library to open History page -->
   <string name="library_history">നാൾവഴി</string>
+  <!-- Content description (not visible, for screen readers etc.) for the check mark that replaces a site's icon in History and Recently closed tabs when the item is selected -->
+  <string name="library_item_selected_content_description">തിരഞ്ഞെടുത്തവ</string>
   <!-- Settings Page Title -->
   <string name="settings_title">ക്രമീകരണങ്ങള്‍</string>
   <!-- Content description (not visible, for screen readers etc.): "Close button for library settings" -->
@@ -1260,6 +1295,8 @@
   <string name="opening_screen_after_four_hours_of_inactivity_summary">നാലു മണിക്കൂർ ശേഷം ആമുഖതാളിൽ തുറക്കുക</string>
   <!-- Summary of the preference that allows a user to enable or disable the inactive tabs feature. -->
   <string name="preferences_inactive_tabs_title">രണ്ടാഴ്ചയായി താങ്ങൾ കാണാത്ത ടാബുകൾ നിഷ്ക്രിയ വിഭാഗത്തിലേക്കു് മാറ്റും.</string>
+  <!-- Title of the preference that allows a user to enable or disable the tab groups feature -->
+  <string name="preferences_tab_groups_title">ടാബുകൂട്ടങ്ങൾ</string>
   <!--
     Studies
 
@@ -1427,6 +1464,22 @@
   <string name="close_tab_and_delete_group_confirmation_dialog_confirm">കൂട്ടം മായ്ക്കുക</string>
   <!-- Text shown on the cancel button in the Close last tab and delete tab group confirmation dialog. -->
   <string name="close_tab_and_delete_group_confirmation_dialog_cancel">റദ്ദാക്കുക</string>
+  <!-- Text shown on the cancel button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_cancel">റദ്ദാക്കുക</string>
+  <!-- Content description for the three dot button next to a tab group" -->
+  <string name="tab_group_three_dot_button_content_description">കൂടുതൽ സാധ്യതകൾ</string>
+  <!-- Text shown on the edit button for a tab group on the three dot menu -->
+  <string name="tab_group_three_dot_menu_edit">തിരുത്തുക</string>
+  <!-- Text shown on the delete button for a tab group on the three dot menu -->
+  <string name="tab_group_three_dot_menu_delete">മായ്ക്കുക</string>
+  <!-- Text shown on the share button for a tab group on the three dot menu -->
+  <string name="tab_group_three_dot_menu_share">പങ്കിടുക</string>
+  <!-- Text shown on the close button for a tab group on the three dot menu -->
+  <string name="tab_group_three_dot_menu_close">അടയ്ക്കുക</string>
+  <!-- Text shown on the Don't Ask Again checkbox button in the Ungroup tab group confirmation dialog. -->
+  <string name="ungroup_tab_group_confirmation_dialog_dont_ask_again">വീണ്ടും ചോദിക്കരുതു്</string>
+  <!-- Text shown on the cancel button in the Ungroup tab group confirmation dialog. -->
+  <string name="ungroup_tab_group_confirmation_dialog_cancel">റദ്ദാക്കുക</string>
   <!--
     Color labels for tab groups, used for accessibility and selection UI.
 
@@ -1639,6 +1692,8 @@
   <string name="download_search_no_results_found">ഫലങ്ങളൊന്നും കിട്ടിയില്ല</string>
   <!-- Text for the "Select all" button, which selects all downloaded items in the downloads list. -->
   <string name="download_select_all_items">എല്ലാം തിരഞ്ഞെടുക്കുക</string>
+  <!-- Shown in the downloads list in place of a website name when a file came from a data: or blob: URL that has no website address. "data" refers to the data: URL scheme. -->
+  <string name="download_item_source_data">(ഡാറ്റ)</string>
   <!--
     Downloads Content Type Filters
 
@@ -1675,6 +1730,8 @@
   <string name="webcompat_reporter_label_url">യുആര്‍എല്‍</string>
   <!-- The error message of the URL text field when an invalid URL has been entered. -->
   <string name="webcompat_reporter_url_error_invalid">ശരിയായൊരു യുആര്‍എല്‍ നല്‍കുക</string>
+  <!-- The label/title of a field in the Web Compat Reporter feature for explaining a high-level reason why the site is broken. -->
+  <string name="webcompat_reporter_label_whats_broken_3">കേടായതെന്താണു് ?</string>
   <!-- Text for a snackbar to confirm the successful submission of a WebCompat report. -->
   <string name="webcompat_reporter_success_snackbar_text_2">അറിയിപ്പയച്ചു</string>
   <!-- The title shown at the top of the WebCompat Report preview panel. This appears after the user taps the “Preview” button before sending a report. -->
@@ -1736,6 +1793,8 @@
   <string name="unsubmitted_crash_dialog_learn_more">കൂടുതലറിയുക</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">കൂടുതലറിയുക</string>
+  <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">കൂടുതലറിയുക</string>
   <!--
     Bookmarks
 
@@ -1858,6 +1917,10 @@
   <string name="bookmark_select_folder_new_folder_button_title">പുതിയ അറ</string>
   <!-- Bookmark snackbar message for moving a single item. %1$s is the title of the item being moved and %2$s is the new parent folder of the bookmark -->
   <string name="bookmark_moved_single_item">%2$s-ലേക്കു %1$s-ഇനെ മാറ്റി</string>
+  <!-- Text for bookmark search page when there are no results. -->
+  <string name="bookmark_no_search_results">പൊരുത്തങ്ങളൊന്നും കണ്ടെത്തിയില്ല.</string>
+  <!-- Additional text for bookmark search page when there are no results. -->
+  <string name="bookmark_no_search_results_additional_text">വേറൊരു തിരയൽ പരീക്ഷിച്ചു നോക്കുക!</string>
   <!--
     Site Permissions
 
@@ -2077,6 +2140,8 @@
   <string name="sync_send_tab_error_auth_button">പ്രവേശിക്കുക</string>
   <!-- Send tab to synced devices: Authentication error button - Allows user to remove the currently connected account -->
   <string name="sync_send_tab_error_auth_remove_account">അക്കൗണ്ടു മായ്ക്കുക</string>
+  <!-- Send tab to synced devices: Empty state title - Displayed when the user has no synced devices -->
+  <string name="sync_send_tab_empty_state_title">ഉപകരണങ്ങളൊന്നും ബന്ധിപ്പിച്ചിട്ടില്ല</string>
   <!--
     Notifications
 
@@ -2643,6 +2708,10 @@
   <string name="ip_protection_learn_more">കൂടുതലറിയുക</string>
   <!-- Label for the monthly data allowance section on the browser VPN settings screen -->
   <string name="ip_protection_data_limit_label">മാസംതോറും ഡാറ്റ പരിധി</string>
+  <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
+  <string name="ip_protection_settings_message_dismiss">കളയുക</string>
+  <!-- Action label for the VPN sign-in upsell message. -->
+  <string name="ip_protection_settings_message_gpi_upsell_action">പ്രവേശിക്കുക</string>
   <!--
     Data usage shown on the browser VPN settings screen.
     %1$.1f is the data remaining in GB (for example "8.3").
@@ -2691,6 +2760,18 @@
   <string name="ip_protection_onboarding_body_link_promo">കൂടുതലറിയുക</string>
   <!-- Label for the dismiss button on the onboarding bottom sheet. -->
   <string name="ip_protection_onboarding_not_now_button">ഇപ്പോഴല്ല</string>
+  <!-- Snackbar (in-app pop-up notification) action button text that takes the user to the VPN settings screen. -->
+  <string name="ip_protection_open_settings_snackbar_action">ക്രമീകരണങ്ങള്‍</string>
+  <!-- Title shown on the browser VPN settings screen for location selection section. -->
+  <string name="ip_protection_location_title" tools:ignore="UnusedResources">ഇടം</string>
+  <!-- Label for the Recommended server location option which is automatically selected by the browser. -->
+  <string name="ip_protection_recommended_location" tools:ignore="UnusedResources">ശുപാൎശിക്കപ്പെട്ടതു്</string>
+  <!-- Description for an unavailable VPN location in the location list. -->
+  <string name="ip_protection_location_unavailable_description">ലഭ്യമല്ല</string>
+  <!-- Error message shown when the selected browser VPN location is unavailable. -->
+  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">ഇടം ലഭ്യമല്ല. മറ്റൊരു ഇടം തിരഞ്ഞെടുക്കുക.</string>
+  <!-- Title for the card shown to the user when we are unable to fetch server locations -->
+  <string name="ip_protection_locations_unavailable_title">ഇടങ്ങൾ ലഭ്യമല്ല</string>
   <!--
     Autofill
 
@@ -2771,6 +2852,8 @@
   <string name="credit_cards_warning_dialog_set_up_now">ഇപ്പോൾ സജ്ജമാക്കുക</string>
   <!-- Negative button to ignore warning dialog if users have no device authentication set up -->
   <string name="credit_cards_warning_dialog_later">പിന്നീട്</string>
+  <!-- Primary button on the dialog shown on Android Automotive OS (in cars). Tapping it directs users to the device settings to set up a device lock -->
+  <string name="automotive_authentication_setup_dialog_set_up_now">ഇപ്പോൾ സജ്ജമാക്കുക</string>
   <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
   <string name="automotive_authentication_setup_dialog_cancel">റദ്ദാക്കുക</string>
   <!-- Title of PIN verification dialog to direct users to re-enter their device credentials to access their credit cards -->
@@ -3383,6 +3466,8 @@
   <string name="protection_panel_privacy_and_security_settings_2">സ്വകാര്യത ക്രമീകരണങ്ങൾ</string>
   <!-- Title text for the protection panel permissions section. -->
   <string name="protection_panel_permissions_title">അനുമതികൾ</string>
+  <!-- Certificate panel - Label for the name of the certificate authority that verified and issued the website's certificate -->
+  <string name="certificate_details_panel_verified_by_label">തീൎച്ചപ്പെടുത്തിയതു് :</string>
   <plurals name="trackers_blocked_panel_total_num_trackers_blocked_2">
     <!--
       Text for displaying the total number of trackers blocked in the trackers blocked panel.
@@ -3539,6 +3624,8 @@
   <string name="likert_scale_option_7" tools:ignore="BrandUsage,UnusedResources">ഞാൻ ഫൈയർഫോക്സിൽ തിരയൽ ഉപയോഗിക്കാരില്ല</string>
   <!-- Option for likert scale -->
   <string name="likert_scale_option_8" tools:ignore="UnusedResources">ഞാൻ സമന്വയം ഉപയോഗിക്കാരില്ല</string>
+  <!-- Option for likert scale -->
+  <string name="likert_scale_option_its_okay" tools:ignore="UnusedResources">കുഴപ്പമില്ല, പക്ഷേ മറ്റെ അന്വേഷിയന്ത്രങ്ങളെ കാട്ടി മികച്ചതുമല്ല</string>
   <!-- Text shown in prompt for printing microsurvey. "sec" It's an abbreviation for "second". Note: The word "Firefox" should NOT be translated. -->
   <string name="microsurvey_prompt_printing_title" tools:ignore="BrandUsage,UnusedResources">ഫയർഫോക്സിൽ അച്ചടിപ്പു് മെച്ചപെടുത്താൻ സഹായിക്കുക. ഇതു് ചെയ്യാൻ വെറും ഒരു നിമിഷം എടുക്കും</string>
   <!-- Text shown in prompt for search microsurvey. Note: The word "Firefox" should NOT be translated. -->
@@ -3836,10 +3923,56 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">%1$s-ൽ താങ്ങൾക്കു കൂടുതലറിയാം.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">ഇവിടെ</string>
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
+  <string name="wrex_widget_match_live">തത്സമയം</string>
+  <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
+  <string name="wrex_widget_match_delayed">വൈകി</string>
+  <!-- Label shown on the sports widget match status badge when a match has been suspended after it started. -->
+  <string name="wrex_widget_match_suspended">താൽക്കാലികമായി നിർത്തിവച്ചു</string>
+  <!-- Label shown on the sports widget match status badge when a match has been postponed to a later date. -->
+  <string name="wrex_widget_match_postponed">മാറ്റിവച്ചു</string>
+  <!-- Label shown on the sports widget match status badge when a match has been canceled. -->
+  <string name="wrex_widget_match_canceled">റദ്ദാക്കിയിരിക്കുന്നു</string>
+  <!-- Sports widget action label to refresh match data after an error. -->
+  <string name="wrex_widget_error_refresh">പുതുക്കുക</string>
+  <!-- Sports widget menu item that opens the team's matches and results page. -->
+  <string name="wrex_widget_matches_and_results">കളികളും ഫലങ്ങളും</string>
+  <!-- Sports widget menu item to view the team's match results. -->
+  <string name="wrex_widget_results">ഫലങ്ങൾ</string>
+  <!-- Sports widget menu item to view the league standings table. -->
+  <string name="wrex_widget_standings">നിലപ്പട്ടിക</string>
+  <!-- Sports widget menu item to browse the team's wallpapers. -->
+  <string name="wrex_widget_wallpapers">ചുവൎക്കടലാസു്</string>
+  <!-- Sports widget match status label shown during penalties of a match. -->
+  <string name="wrex_widget_match_penalties">പിഴകൾ</string>
+  <!-- Content description (for accessibility, not displayed) for the overflow (more options) menu button on the sports widget card. -->
+  <string name="wrex_widget_more_options_content_description">കൂടുതൽ സാധ്യതകൾ</string>
+  <!--
+    Content description (for accessibility, not displayed) used for the sports widget card header announcing a live match.
+    %s is the name of the competition the match belongs to (e.g. "FA Cup").
+  -->
+  <string name="wrex_widget_live_game_content_description">%s, തത്സമയ കളി</string>
+  <!--
+    Content description (for accessibility, not displayed) announcing the elapsed minutes of a live match.
+    %1$s is the clock value, which may be a plain number (e.g. "72") or include extra time (e.g. "90+3").
+  -->
+  <string name="wrex_widget_match_elapsed_minutes">കഴിഞ്ഞുപോയ സമയം (മിനിറ്റുകളിൽ): %1$s</string>
+  <!-- Sports widget error card title shown when the user is offline. -->
+  <string name="wrex_widget_error_connection_offline_title">താങ്ങൾ നിലവിൽ തത്സമയമല്ലെന്നു തോന്നുന്നു</string>
+  <!-- Sports widget error card description shown when the user is offline. -->
+  <string name="wrex_widget_error_connection_offline_description">താങ്ങളുടെ ഗോളാന്തരവല സമ്പൎക്കം നോക്കിയിട്ടു വീണ്ടും ശ്രമിക്കുക</string>
+  <!-- Sports widget error card title shown when match data fails to load. -->
+  <string name="wrex_widget_error_load_failed_title">പൊരുത്തങ്ങൾ ഇപ്പോൾ കാണിക്കുവാൻ കഴിയത്തില്ല</string>
+  <!-- Sports widget error card title shown when the latest match results fail to load. -->
+  <string name="wrex_widget_error_results_load_failed_title">ഫലങ്ങൾ ഇപ്പോൾ കാണിക്കുവാൻ കഴിയത്തില്ല</string>
   <!-- The first active link used in privacy_notice_updated_homepage_message -->
   <string name="privacy_notice_updated_homepage_message_privacy_notice" tools:ignore="UnusedResources">സ്വകാര്യത അറിയിപ്പു്</string>
   <!-- The second active link used in privacy_notice_updated_homepage_message -->
   <string name="privacy_notice_updated_homepage_message_learn_more" tools:ignore="UnusedResources">കൂടുതല്‍ അറിയുക</string>
+  <!-- Link text shown on the collections to tab groups migration card that opens the tab groups page in the tab manager. -->
+  <string name="collections_migration_homepage_card_link">എന്റെ ടാബുകൂട്ടങ്ങൾ കാണിക്കുക</string>
+  <!-- Content description (not visible, for screen readers etc.) for the button that dismisses the collections to tab groups migration card. -->
+  <string name="collections_migration_card_close_button_content_description">അടയ്ക്കുക</string>
   <!-- Lens image search button content description -->
   <string name="lens_search_content_description">പടം ഉപയോഗിച്ചു തിരയുക</string>
   <!-- Content description for the gallery picker button in the Lens camera screen -->
@@ -3850,8 +3983,48 @@
   <string name="context_menu_open_image_with_google_lens">ഗൂഗിൾ ലെൻസ് ഉപയോഗിച്ചു തിരയുക</string>
   <!-- Toast shown when the user denies the camera permission requested by the Lens camera screen -->
   <string name="lens_camera_permission_denied">അനുമതി നല്കിയില്ല</string>
+  <!-- Toast shown when the user picks an image from the gallery in QR mode but no QR code is found in it -->
+  <string name="lens_camera_qr_no_code_found">പടത്തിൽ ക്യൂ.ആർ സങ്കേതം കണ്ടെത്തിയില്ല</string>
+  <!-- Button shown under an image picked from the gallery or taken with the camera while it is being sent to Google Lens. Tapping it stops the search and returns to the camera. -->
+  <string name="lens_camera_loading_cancel_button">റദ്ദാക്കുക</string>
+  <!-- Action in the snackbar shown when an image picked from the gallery or taken with the camera could not be searched with Google Lens. Tapping it searches the same image again. -->
+  <string name="lens_camera_upload_failed_retry_button">വീണ്ടും ശ്രമിക്കുക</string>
+  <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
+  <string name="lens_opt_out_try_it_now_button">ഉപയോഗിച്ചു നോക്കുക</string>
+  <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->
+  <string name="lens_opt_out_not_now_button">ഇപ്പോഴല്ല</string>
   <!-- The text on the dialog on the Firefox Labs screen for the negative button when toggling "on" and "off" experimental features. This is used to cancel the action and return to the previous screen. -->
   <string name="firefox_labs_dialog_cancel_button">റദ്ദാക്കുക</string>
   <!-- The description text that is displayed in the confirmation dialog on the Firefox Labs screen for toggling "on" experimental features. %s is the name of the app (for example "Firefox Nightly") -->
   <string name="firefox_labs_feature_enable_dialog_message">ഈ സവിശേഷത തുടങ്ങാൻ %s-നെ പുനരാരംഭിക്കുക.</string>
+  <!-- Title of the Firefox Labs Sandboxing experiment. -->
+  <string name="firefox_labs_website_isolation_title" tools:ignore="UnusedResources">വെബ്ബിട ഒറ്റപ്പെടുത്തൽ</string>
+  <!--
+    PDF viewer toolbar and buttons
+
+    Content description for accessibility (used by screen readers): Description for the button that triggers the start of a signature workflow on the PDF displayed on the screen.
+  -->
+  <string name="pdf_tools_sign_content_description_2">ഒപ്പു ചേൎക്കുക</string>
+  <!-- Content description for accessibility (used by screen readers): Description of the button that downloads the PDF displayed on the screen to the user's device. -->
+  <string name="pdf_tools_download_content_description">പീ.ഡീ.എഫ് ഇറക്കിവയ്ക്കുക</string>
+  <!-- Content description for accessibility (used by screen readers): Description for the button that opens the printing dialogue window for the PDF displayed on the screen. -->
+  <string name="pdf_tools_print_content_description">പി.ഡി.എഫ് അച്ചടിപ്പിക്കുക</string>
+  <!-- Content description for accessibility (used by screen readers): Description for the button that opens the sharing options for the PDF being displayed on the screen. -->
+  <string name="pdf_tools_share_content_description">പി.ഡി.എഫ് പങ്കിടുക</string>
+  <!--
+    PDF viewer add a signature dialog
+
+    The title of the dialog for adding a signature to a PDF.
+  -->
+  <string name="pdf_tools_signature_title">ഒപ്പു ചേൎക്കുക</string>
+  <!-- The placeholder text shown in the empty text input field where users can enter the signature they wish to add to a PDF. -->
+  <string name="pdf_tools_signature_placeholder">ഒപ്പു് എഴുതുക</string>
+  <!-- The text for the button that erases the text the user entered in the "add a signature" field. -->
+  <string name="pdf_tools_signature_clear_button">മായ്ക്കുക</string>
+  <!-- The text for the button that adds the signature the user has typed to the PDF. -->
+  <string name="pdf_tools_signature_add_button">ചേൎക്കുക</string>
+  <!-- Content description for accessibility (used by screen readers): Description for the loading indicator when a signature is in the process of being added to a PDF. -->
+  <string name="pdf_tools_signature_adding_content_description">ഒപ്പു ചേൎക്കുന്നു</string>
+  <!-- Content description for the button in the reader view panel that turns on the Listen to Page feature (playback of content begins when button is pressed) -->
+  <string name="reader_mode_panel_listen_content_description">ഉറക്കെ വായിക്കുക</string>
 </resources>

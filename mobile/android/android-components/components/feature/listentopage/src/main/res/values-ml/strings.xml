@@ -7,6 +7,24 @@
 -->
 
 <resources>
+  <plurals name="mozac_feature_listentopage_notification_skip_back">
+    <!--
+      Content description of the playback notification control that moves the
+      reading backwards. %1$d is how many seconds it moves by.
+    -->
+    <item quantity="one">%1$d ഞൊടി പിന്നോട്ടു്</item>
+    <item quantity="other">%1$d ഞൊടി പിന്നോട്ടു്</item>
+  </plurals>
+  <plurals name="mozac_feature_listentopage_notification_skip_forward">
+    <!--
+      Content description of the playback notification control that moves the
+      reading forwards. %1$d is how many seconds it moves by.
+    -->
+    <item quantity="one">%1$d ഞൊടി മുന്നോട്ടു്</item>
+    <item quantity="other">%1$d ഞൊടി മുന്നോട്ടു്</item>
+  </plurals>
+  <!-- Listen to Page media player: screen reader value of the playback position slider, such as "3:34 of 6:00". %1$s is the elapsed time and %2$s is the total duration. -->
+  <string name="mozac_feature_listentopage_seek_state">%2$s-ൽ %1$s-മത്തെ</string>
   <!-- Title of the Listen to page lock-screen notification: displayed instead of the page title, when the page being read is in a Private tab (to protect the user's privacy) -->
   <string name="mozac_feature_listentopage_private_tab_title">സ്വകാര്യ ടാബു്</string>
   <!-- Message of the Listen to page lock-screen notification: displayed instead of the page URL, when the page being read is in a Private tab (to protect the user's privacy) -->
@@ -19,10 +37,16 @@
   <string name="mozac_feature_listentopage_playback_speed_collapsed">%1$s, ചുരുക്കിയവ</string>
   <!-- Listen to Page media player: screen reader state of the voice and playback speed buttons while their menu is open. -->
   <string name="mozac_feature_listentopage_dropdown_expanded">വലുതാക്കിയവ</string>
+  <!-- Listen to Page media player: content description for the button that rewinds 10 seconds. -->
+  <string name="mozac_feature_listentopage_back_10_sec">10 ഞൊടി പിന്നോട്ടു്</string>
   <!-- Listen to Page media player: content description for play/pause button when the player is paused - tapping restarts playback. -->
   <string name="mozac_feature_listentopage_play">പ്രവൎത്തിപ്പിക്കുക</string>
   <!-- Listen to Page media player: content description for play/pause button when the player is playing - tapping pauses playback. -->
   <string name="mozac_feature_listentopage_pause">താല്ക്കാലിനിറുത്തം</string>
+  <!-- Listen to Page media player: content description for the button that Fast-forwards 30 seconds. -->
+  <string name="mozac_feature_listentopage_forward_30_sec">30 ഞൊടി മുന്നോട്ടു്</string>
+  <!-- Playback speed menu item, such as "1.5×". %1$s is the multiplier already formatted with the decimal separator of the locale. -->
+  <string name="mozac_feature_listentopage_playback_speed_option">%1$s×</string>
   <!-- Playback speed menu item for the normal reading speed, which is also the default speed. "1×" means one times the normal speed. -->
   <string name="mozac_feature_listentopage_playback_speed_option_default">1× (തനിമട്ടു്)</string>
 </resources>
