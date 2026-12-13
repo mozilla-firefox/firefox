@@ -86,6 +86,7 @@ abstract class AbstractMediaSessionService : Service() {
         internal const val ACTION_PAUSE = "mozac.feature.mediasession.service.PAUSE"
         internal const val ACTION_NEXT_TRACK = "mozac.feature.mediasession.service.NEXT_TRACK"
         internal const val ACTION_PREV_TRACK = "mozac.feature.mediasession.service.PREV_TRACK"
+        internal const val ACTION_NOTIFICATION_DISMISSED = "mozac.feature.mediasession.service.NOTIFICATION_DISMISSED"
 
         const val NOTIFICATION_TAG = "mozac.feature.mediasession.foreground-service"
         const val PENDING_INTENT_TAG = "mozac.feature.mediasession.pendingintent"
@@ -107,6 +108,11 @@ abstract class AbstractMediaSessionService : Service() {
 
         internal fun previousTrackIntent(context: Context, cls: Class<*>): Intent =
             Intent(ACTION_PREV_TRACK).apply {
+                component = ComponentName(context, cls)
+            }
+
+        internal fun notificationDismissedIntent(context: Context, cls: Class<*>): Intent =
+            Intent(ACTION_NOTIFICATION_DISMISSED).apply {
                 component = ComponentName(context, cls)
             }
     }

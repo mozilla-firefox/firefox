@@ -11,6 +11,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.MainThread
 import androidx.annotation.OptIn
 import androidx.annotation.VisibleForTesting
@@ -39,6 +41,10 @@ import mozilla.components.support.base.ids.SharedIdsHelper
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.utils.ext.registerReceiverCompat
 import mozilla.components.support.utils.ext.stopForegroundCompat
+
+// How long Gecko gets to report media it resumes after a transient focus loss before the foreground service is
+// stopped. A resume reported later has to start the foreground service again, which can be refused in the background.
+private const val FOCUS_RESUME_GRACE_PERIOD_MS = 5_000L
 
 @VisibleForTesting
 internal class BecomingNoisyReceiver(private val onBecomingNoisy: () -> Unit) : BroadcastReceiver() {
@@ -87,7 +93,7 @@ internal class MediaSessionServiceDelegate(
         AudioFocus(
             context.getSystemService(Context.AUDIO_SERVICE) as AudioManager,
             store,
-            onTransientFocusLoss = { isTransientAudioFocusLoss = it },
+            onTransientFocusLoss = ::onTransientFocusLossChanged,
         )
 
     @VisibleForTesting
@@ -111,6 +117,21 @@ internal class MediaSessionServiceDelegate(
     // focus back. The system returns focus after a transient loss on its own.
     private var focusRequestKey: Pair<String, MozMediaSession.AudioSessionType>? = null
 
+    // Set when the user dismisses the notification. Content and artwork changes then leave it dismissed; the next
+    // play, pause or stop posts it again.
+    private var isNotificationDismissed = false
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    // A foreground service kept for a transient focus loss while paused is stopped once the loss ends, unless the
+    // media resumes first. Gecko resumes it on its own only if nothing paused it during the loss.
+    private val stopForegroundIfStillPaused = Runnable {
+        if (notificationState?.mediaSessionState?.playbackState == PAUSED) {
+            unregisterBecomingNoisyListenerIfNeeded()
+            stopForeground()
+        }
+    }
+
     fun onCreate() {
         logger.debug("Service created")
     }
@@ -119,6 +140,7 @@ internal class MediaSessionServiceDelegate(
         mediaSession.release()
         player.release()
         audioFocus.abandon()
+        mainHandler.removeCallbacks(stopForegroundIfStillPaused)
         logger.debug("Service destroyed")
     }
 
@@ -141,6 +163,11 @@ internal class MediaSessionServiceDelegate(
             AbstractMediaSessionService.ACTION_PREV_TRACK -> {
                 player.seekToPrevious()
                 emitNotificationPreviousFact()
+            }
+            AbstractMediaSessionService.ACTION_NOTIFICATION_DISMISSED -> {
+                isNotificationDismissed = true
+                // A notification left behind by a killed process starts a service that has nothing to show.
+                if (notificationState == null) service.stopSelf()
             }
             else -> logger.debug("Can't process action: ${intent?.action}")
         }
@@ -182,9 +209,8 @@ internal class MediaSessionServiceDelegate(
         // Capture and clear the flag in a single pass. If the pause was triggered by a transient
         // audio focus loss (e.g. a notification sound), keep the foreground service alive so its
         // WIU (While In Use) capabilities are retained and audio focus can be reclaimed when
-        // AUDIOFOCUS_GAIN is received. Clearing the flag on every call ensures a subsequent pause
-        // (user-initiated or otherwise) always stops the foreground service, preventing it from
-        // staying alive indefinitely.
+        // the loss ends. Clearing the flag on every call ensures a pause after a resume stops the
+        // foreground service; one kept for the loss is stopped by stopForegroundIfStillPaused.
         val wasTransientLoss = isTransientAudioFocusLoss
         isTransientAudioFocusLoss = false
         if (!wasTransientLoss) {
@@ -208,7 +234,9 @@ internal class MediaSessionServiceDelegate(
     }
 
     override fun handleMediaUpdated(sessionState: SessionState) {
-        updateNotification(sessionState)
+        if (isNotificationShown()) {
+            updateNotification(sessionState)
+        }
     }
 
     override fun handleNoMedia() {
@@ -218,6 +246,7 @@ internal class MediaSessionServiceDelegate(
     @VisibleForTesting
     internal fun updateNotification(sessionState: SessionState) {
         notificationState = sessionState
+        isNotificationDismissed = false
         when (sessionState.mediaSessionState?.playbackState) {
             PLAYING,
             PAUSED -> {
@@ -255,6 +284,7 @@ internal class MediaSessionServiceDelegate(
 
         isForegroundService = true
         notificationState = sessionState
+        isNotificationDismissed = false
         // Request audio focus only after the foreground service is running. This satisfies
         // the Android 15+ requirement that audio focus requests must come from an app that
         // is either visible or running a foreground service with WIU (While In Use)
@@ -267,8 +297,18 @@ internal class MediaSessionServiceDelegate(
 
     @VisibleForTesting
     internal fun onArtworkChanged() {
-        notificationState?.let(::updateNotification)
+        notificationState?.takeIf { isNotificationShown() }?.let(::updateNotification)
     }
+
+    private fun onTransientFocusLossChanged(isLost: Boolean) {
+        isTransientAudioFocusLoss = isLost
+        mainHandler.removeCallbacks(stopForegroundIfStillPaused)
+        if (!isLost) {
+            mainHandler.postDelayed(stopForegroundIfStillPaused, FOCUS_RESUME_GRACE_PERIOD_MS)
+        }
+    }
+
+    private fun isNotificationShown() = notificationState != null && !isNotificationDismissed
 
     @MainThread
     private fun requestAudioFocusIfNeeded(sessionState: SessionState): Boolean {

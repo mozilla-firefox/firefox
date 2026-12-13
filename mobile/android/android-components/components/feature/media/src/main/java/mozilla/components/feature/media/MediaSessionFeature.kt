@@ -71,7 +71,11 @@ class MediaSessionFeature(
                     .map { state -> state.findActiveMediaTab() }
                     .distinctUntilChangedBy { tab -> tab.mediaDisplayKey(applicationContext) }
                     .collect { tab ->
-                        if (tab != null && tab.mediaSessionState == last?.mediaSessionState) {
+                        val stillPaused =
+                            tab?.id == last?.id &&
+                                tab?.mediaSessionState?.playbackState == PAUSED &&
+                                last?.mediaSessionState?.playbackState == PAUSED
+                        if (tab != null && (tab.mediaSessionState == last?.mediaSessionState || stillPaused)) {
                             mediaService?.handleMediaUpdated(tab)
                         } else {
                             showMediaStatus(tab)
