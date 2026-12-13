@@ -200,6 +200,28 @@ add_task(async function test_a_request_failure_records_failed() {
   assertNoCreated();
 });
 
+add_task(async function test_offline_records_offline() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["network.manage-offline-status", false]],
+  });
+  Services.fog.testResetFOG();
+  let creating = WidgetCreator.create({ prompt: PROMPT });
+  let { reject } = await captureRequest();
+  Services.io.offline = true;
+  registerCleanupFunction(() => {
+    Services.io.offline = false;
+  });
+  reject(new TypeError("NetworkError when attempting to fetch resource."));
+  await Assert.rejects(creating, error => error.code == "offline", "Offline");
+  Services.io.offline = false;
+  await SpecialPowers.popPrefEnv();
+  Assert.deepEqual(
+    failedExtra(),
+    { code: "offline", name: "WidgetGeneratorError" },
+    "Offline code"
+  );
+});
+
 add_task(async function test_blocked_records_failed() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.ai.control.generatedWidgets", "blocked"]],

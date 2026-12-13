@@ -28,6 +28,7 @@ const ERROR_L10N_IDS = new Map([
   [GENERATION_ERRORS.RATE_LIMIT, "widget-generation-error-rate-limit"],
   [GENERATION_ERRORS.CAPACITY, "widget-generation-error-service"],
   [GENERATION_ERRORS.NETWORK, "widget-generation-error-network"],
+  [GENERATION_ERRORS.OFFLINE, "widget-generation-error-offline"],
   [GENERATION_ERRORS.NO_FILES, "widget-generation-error-output"],
   [GENERATION_ERRORS.TOOL_ERROR, "widget-generation-error-output"],
   [GENERATION_ERRORS.TURN_LIMIT, "widget-generation-error-output"],

@@ -98,6 +98,8 @@ export const GENERATION_ERRORS = Object.freeze({
   CAPACITY: "capacity",
   /** The network blocks requests to the service. */
   NETWORK: "network",
+  /** The device has no internet connection. */
+  OFFLINE: "offline",
   /** The prompt is too long for the service. */
   PROMPT_TOO_LONG: "prompt_too_long",
   /** The model finished without writing any files. */
@@ -162,10 +164,14 @@ const REQUEST_ERRORS = new Map([
 
 /**
  * @param {Error} error - the error of a failed model request
- * @returns {string} the GENERATION_ERRORS code for its MLPA error code, or
- *   else for its HTTP status
+ * @returns {string} OFFLINE when it got no response while the device has no
+ *   connection, or else the GENERATION_ERRORS code for its MLPA error code or
+ *   its HTTP status
  */
 function requestErrorCode(error) {
+  if (!error?.status && (Services.io.offline || !Services.io.connectivity)) {
+    return GENERATION_ERRORS.OFFLINE;
+  }
   return (
     MLPA_REQUEST_ERRORS.get(error?.error) ??
     REQUEST_ERRORS.get(error?.status) ??

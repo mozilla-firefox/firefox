@@ -212,10 +212,15 @@ widget-generation-error-rate-limit =
     .heading = Widget creation is temporarily paused
     .message = Try again in a few minutes.
 
-# The network blocks the widget service.
+# The network blocks the widget service. “VPN” is a virtual private network.
 widget-generation-error-network =
     .heading = We’re having trouble connecting to the widget service
-    .message = Check your network connection.
+    .message = Check your network connection or turn off VPN.
+
+# The device isn’t connected to the internet.
+widget-generation-error-offline =
+    .heading = Looks like you’re offline
+    .message = Check your connection, then try again.
 
 # The widget couldn’t be made from the AI’s response. Sending the same request
 # again can work.
