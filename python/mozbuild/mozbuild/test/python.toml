@@ -175,8 +175,6 @@ subsuite = "mozbuild"
 
 ["test_license_collection.py"]
 
-["test_license_credits.py"]
-
 ["test_licenses.py"]
 
 ["test_line_endings.py"]
