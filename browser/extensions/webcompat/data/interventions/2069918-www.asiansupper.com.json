@@ -1,0 +1,15 @@
+{
+  "label": "www.asiansupper.com",
+  "bugs": {
+    "2069918": {
+      "issue": "firefox-blocked-completely",
+      "matches": ["*://www.asiansupper.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "ua_string": ["Chrome_with_FxQuantum"]
+    }
+  ]
+}
