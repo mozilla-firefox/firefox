@@ -390,7 +390,7 @@ export class UrlbarResult {
    * The group label to show above the result's row, as a `{ id, args }` l10n
    * object, overriding the label the view picks.
    *
-   * @type {object}
+   * @type {{ id: string, args?: L10nArgs }}
    */
   get rowLabel() {
     return this.#rowLabel;
