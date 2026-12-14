@@ -1,0 +1,17 @@
+{
+  "label": "katia.com",
+  "bugs": {
+    "2076687": {
+      "issue": "broken-interactive-elements",
+      "matches": ["*://www.katia.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "content_scripts": {
+        "js": ["bug2076687-katia.com-fix-region-selector-reload-race.js"]
+      }
+    }
+  ]
+}
