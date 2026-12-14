@@ -1,0 +1,18 @@
+{
+  "label": "accounts.flatiron.com",
+  "bugs": {
+    "2064704": {
+      "issue": "unsupported-warning",
+      "matches": ["*://accounts.flatiron.com/*"]
+    }
+  },
+  "css": {
+    "hide_upgrade_banner": ".upgrade-banner, .upgrade-banner-background { display: none !important; pointer-events: none !important; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "css": ["hide_upgrade_banner"]
+    }
+  ]
+}
