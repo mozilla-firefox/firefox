@@ -200,10 +200,6 @@ bool ContentCacheInChild::CacheSelection(nsIWidget* aWidget,
 
   WidgetQueryContentEvent querySelectedTextEvent(true, eQuerySelectedText,
                                                  aWidget);
-  // The root caller should've already flushed pending notifications and we
-  // shouldn't query text, selection and layout in different generations.
-  // Therefore, we must not flush pending notifications here.
-  querySelectedTextEvent.mInput.mNeedsToFlushLayout = false;
   aWidget->DispatchEvent(&querySelectedTextEvent);
   if (NS_WARN_IF(querySelectedTextEvent.Failed())) {
     MOZ_LOG(
@@ -253,10 +249,6 @@ bool ContentCacheInChild::CacheCaret(nsIWidget* aWidget,
 
     WidgetQueryContentEvent queryCaretRectEvent(true, eQueryCaretRect, aWidget);
     queryCaretRectEvent.InitForQueryCaretRect(offset);
-    // The root caller should've already flushed pending notifications and we
-    // shouldn't query text, selection and layout in different generations.
-    // Therefore, we must not flush pending notifications here.
-    queryCaretRectEvent.mInput.mNeedsToFlushLayout = false;
     aWidget->DispatchEvent(&queryCaretRectEvent);
     if (NS_WARN_IF(queryCaretRectEvent.Failed())) {
       MOZ_LOG(sContentCacheLog, LogLevel::Error,
@@ -281,10 +273,6 @@ bool ContentCacheInChild::CacheEditorRect(
            aWidget, GetNotificationName(aNotification)));
 
   WidgetQueryContentEvent queryEditorRectEvent(true, eQueryEditorRect, aWidget);
-  // The root caller should've already flushed pending notifications and we
-  // shouldn't query text, selection and layout in different generations.
-  // Therefore, we must not flush pending notifications here.
-  queryEditorRectEvent.mInput.mNeedsToFlushLayout = false;
   aWidget->DispatchEvent(&queryEditorRectEvent);
   if (NS_WARN_IF(queryEditorRectEvent.Failed())) {
     MOZ_LOG(
@@ -331,10 +319,6 @@ bool ContentCacheInChild::CacheText(nsIWidget* aWidget,
   WidgetQueryContentEvent queryTextContentEvent(true, eQueryTextContent,
                                                 aWidget);
   queryTextContentEvent.InitForQueryTextContent(0, UINT32_MAX);
-  // The root caller should've already flushed pending notifications and we
-  // shouldn't query text, selection and layout in different generations.
-  // Therefore, we must not flush pending notifications here.
-  queryTextContentEvent.mInput.mNeedsToFlushLayout = false;
   aWidget->DispatchEvent(&queryTextContentEvent);
   if (NS_WARN_IF(queryTextContentEvent.Failed())) {
     MOZ_LOG(sContentCacheLog, LogLevel::Error,
@@ -396,10 +380,6 @@ bool ContentCacheInChild::QueryCharRect(nsIWidget* aWidget, uint32_t aOffset,
 
   WidgetQueryContentEvent queryTextRectEvent(true, eQueryTextRect, aWidget);
   queryTextRectEvent.InitForQueryTextRect(aOffset, 1);
-  // The root caller should've already flushed pending notifications and we
-  // shouldn't query text, selection and layout in different generations.
-  // Therefore, we must not flush pending notifications here.
-  queryTextRectEvent.mInput.mNeedsToFlushLayout = false;
   aWidget->DispatchEvent(&queryTextRectEvent);
   if (NS_WARN_IF(queryTextRectEvent.Failed())) {
     return false;
@@ -422,10 +402,6 @@ bool ContentCacheInChild::QueryCharRectArray(nsIWidget* aWidget,
   WidgetQueryContentEvent queryTextRectsEvent(true, eQueryTextRectArray,
                                               aWidget);
   queryTextRectsEvent.InitForQueryTextRectArray(aOffset, aLength);
-  // The root caller should've already flushed pending notifications and we
-  // shouldn't query text, selection and layout in different generations.
-  // Therefore, we must not flush pending notifications here.
-  queryTextRectsEvent.mInput.mNeedsToFlushLayout = false;
   aWidget->DispatchEvent(&queryTextRectsEvent);
   if (NS_WARN_IF(queryTextRectsEvent.Failed())) {
     aCharRectArray.Clear();
@@ -587,10 +563,6 @@ bool ContentCacheInChild::CacheTextRects(nsIWidget* aWidget,
     WidgetQueryContentEvent queryTextRectEvent(true, eQueryTextRect, aWidget);
     queryTextRectEvent.InitForQueryTextRect(mSelection->StartOffset(),
                                             mSelection->Length());
-    // The root caller should've already flushed pending notifications and we
-    // shouldn't query text, selection and layout in different generations.
-    // Therefore, we must not flush pending notifications here.
-    queryTextRectEvent.mInput.mNeedsToFlushLayout = false;
     aWidget->DispatchEvent(&queryTextRectEvent);
     if (NS_WARN_IF(queryTextRectEvent.Failed())) {
       MOZ_LOG(sContentCacheLog, LogLevel::Error,
