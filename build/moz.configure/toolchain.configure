@@ -486,6 +486,19 @@ def try_preprocess(
     )
 
 
+def minimum_gcc_version():
+    return Version("11.1.0")
+
+
+# This version can be no higher than the newest version get_compiler_info
+# resolves Xcode clang versions to, which it checks.
+# This version can be no higher than the version used in
+# src/bootstrap/src/core/build_steps/llvm.rs's check_llvm_version in the source
+# code of the minimum supported Rust version.
+def minimum_clang_version():
+    return Version("19.0")
+
+
 @imports(_from="mozbuild.configure.constants", _import="CompilerType")
 @imports(_from="mozbuild.configure.constants", _import="CPU_preprocessor_checks")
 @imports(_from="mozbuild.configure.constants", _import="kernel_preprocessor_checks")
@@ -613,6 +626,12 @@ def get_compiler_info(configure_cache, compiler, language, wrapper=[]):
                 ("16.0", "17.0.6"),
                 ("17.0", "19.1.4.or.more"),
             )
+            if Version(xcode_llvm_versions[-1][1]) < minimum_clang_version():
+                configure_error(
+                    f"The minimum clang version ({minimum_clang_version()}) is"
+                    " newer than the newest Xcode clang version"
+                    " get_compiler_info knows about."
+                )
             apple_clang_version = version
             version = Version("4.0.0.or.less")
             for clang_version, llvm_version in xcode_llvm_versions:
@@ -1395,10 +1414,6 @@ compiler_cache_environment = compiler_cache_config(
 )
 
 
-def minimum_gcc_version():
-    return Version("11.1.0")
-
-
 option(
     "--enable-clang-plugin",
     env="ENABLE_CLANG_PLUGIN",
@@ -1702,15 +1717,17 @@ def compiler(
         ):
             raise FatalCheckError("Unknown compiler or compiler not supported.")
 
-        # If you want to bump the version check here ensure the version
-        # is known for Xcode in get_compiler_info.
-        # This version can be no higher than the version used in
-        # src/bootstrap/src/core/build_steps/llvm.rs's check_llvm_version in the source
-        # code of the minimum supported Rust version.
-        if info.type in ("clang", "clang-cl") and info.version < "19.0":
+        if (
+            info.type in ("clang", "clang-cl")
+            and info.version < minimum_clang_version()
+        ):
             raise FatalCheckError(
-                "Only %s 19.0 or newer is supported (found version %s)."
-                % (("clang/llvm" if info.type == "clang" else "clang-cl"), info.version)
+                "Only %s %s or newer is supported (found version %s)."
+                % (
+                    ("clang/llvm" if info.type == "clang" else "clang-cl"),
+                    minimum_clang_version(),
+                    info.version,
+                )
             )
 
         if host_or_target.kernel == "WASI" and info.type != "clang":
