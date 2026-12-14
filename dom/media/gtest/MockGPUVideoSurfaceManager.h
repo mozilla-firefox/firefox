@@ -22,6 +22,7 @@ class MockGPUVideoSurfaceManager : public IGPUVideoSurfaceManager {
   already_AddRefed<Image> TransferToImage(const SurfaceDescriptorGPUVideo&,
                                           const gfx::IntSize&,
                                           const gfx::ColorDepth&,
+                                          const Maybe<gfx::ChromaSubsampling>&,
                                           gfx::YUVColorSpace, gfx::ColorSpace2,
                                           gfx::TransferFunction,
                                           gfx::ColorRange) override {

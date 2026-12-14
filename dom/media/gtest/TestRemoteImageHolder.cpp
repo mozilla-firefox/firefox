@@ -23,22 +23,22 @@ class TestGPUVideoSurfaceManager final : public MockGPUVideoSurfaceManager {
  public:
   struct ColorMetadata {
     ColorDepth mColorDepth;
+    Maybe<ChromaSubsampling> mChromaSubsampling;
     YUVColorSpace mYUVColorSpace;
     ColorSpace2 mColorPrimaries;
     TransferFunction mTransferFunction;
     ColorRange mColorRange;
   };
 
-  already_AddRefed<Image> TransferToImage(const SurfaceDescriptorGPUVideo&,
-                                          const IntSize&,
-                                          const ColorDepth& aColorDepth,
-                                          YUVColorSpace aYUVColorSpace,
-                                          ColorSpace2 aColorPrimaries,
-                                          TransferFunction aTransferFunction,
-                                          ColorRange aColorRange) override {
+  already_AddRefed<Image> TransferToImage(
+      const SurfaceDescriptorGPUVideo&, const IntSize&,
+      const ColorDepth& aColorDepth,
+      const Maybe<ChromaSubsampling>& aChromaSubsampling,
+      YUVColorSpace aYUVColorSpace, ColorSpace2 aColorPrimaries,
+      TransferFunction aTransferFunction, ColorRange aColorRange) override {
     mColorMetadata =
-        Some(ColorMetadata{aColorDepth, aYUVColorSpace, aColorPrimaries,
-                           aTransferFunction, aColorRange});
+        Some(ColorMetadata{aColorDepth, aChromaSubsampling, aYUVColorSpace,
+                           aColorPrimaries, aTransferFunction, aColorRange});
     return nullptr;
   }
 
@@ -244,7 +244,7 @@ TEST(TestRemoteImageHolder, PreservesShmemColorMetadata)
   SurfaceDescriptor sd(sdBuffer);
 
   RemoteImageHolder holder(nullptr, VideoBridgeSource::RddProcess,
-                           IntSize(4, 4), ColorDepth::COLOR_8, sd,
+                           IntSize(4, 4), ColorDepth::COLOR_8, Nothing(), sd,
                            YUVColorSpace::BT2020, ColorSpace2::BT2020,
                            TransferFunction::PQ, ColorRange::FULL);
   RefPtr<BufferRecycleBin> recycleBin = new BufferRecycleBin();
@@ -268,7 +268,8 @@ TEST(TestRemoteImageHolder, ForwardsTextureColorMetadata)
   SurfaceDescriptor sd(gpuDescriptor);
 
   RemoteImageHolder holder(manager, VideoBridgeSource::RddProcess,
-                           IntSize(4, 4), ColorDepth::COLOR_10, sd,
+                           IntSize(4, 4), ColorDepth::COLOR_10,
+                           Some(ChromaSubsampling::HALF_WIDTH), sd,
                            YUVColorSpace::BT2020, ColorSpace2::BT2020,
                            TransferFunction::PQ, ColorRange::FULL);
   RefPtr<layers::Image> image = holder.TransferToImage();
@@ -277,10 +278,28 @@ TEST(TestRemoteImageHolder, ForwardsTextureColorMetadata)
   ASSERT_TRUE(manager->mColorMetadata);
   const auto& metadata = manager->mColorMetadata.ref();
   EXPECT_EQ(metadata.mColorDepth, ColorDepth::COLOR_10);
+  EXPECT_EQ(metadata.mChromaSubsampling, Some(ChromaSubsampling::HALF_WIDTH));
   EXPECT_EQ(metadata.mYUVColorSpace, YUVColorSpace::BT2020);
   EXPECT_EQ(metadata.mColorPrimaries, ColorSpace2::BT2020);
   EXPECT_EQ(metadata.mTransferFunction, TransferFunction::PQ);
   EXPECT_EQ(metadata.mColorRange, ColorRange::FULL);
+}
+
+TEST(TestRemoteImageHolder, ForwardsTextureWithoutSubsampling)
+{
+  RefPtr<TestGPUVideoSurfaceManager> manager = new TestGPUVideoSurfaceManager();
+  SurfaceDescriptorGPUVideo gpuDescriptor{SurfaceDescriptorRemoteDecoder()};
+  SurfaceDescriptor sd(gpuDescriptor);
+
+  RemoteImageHolder holder(manager, VideoBridgeSource::RddProcess,
+                           IntSize(4, 4), ColorDepth::COLOR_8, Nothing(), sd,
+                           YUVColorSpace::BT709, ColorSpace2::BT709,
+                           TransferFunction::BT709, ColorRange::LIMITED);
+  RefPtr<layers::Image> image = holder.TransferToImage();
+
+  EXPECT_FALSE(image);
+  ASSERT_TRUE(manager->mColorMetadata);
+  EXPECT_EQ(manager->mColorMetadata->mChromaSubsampling, Nothing());
 }
 
 TEST(TestRemoteImageHolder, RejectsOversizedDisplayRect)

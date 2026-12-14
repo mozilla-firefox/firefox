@@ -24,12 +24,16 @@ class RemoteImageHolder final {
  public:
   RemoteImageHolder();
   explicit RemoteImageHolder(layers::SurfaceDescriptor&& aSD);
-  RemoteImageHolder(
-      layers::IGPUVideoSurfaceManager* aManager,
-      layers::VideoBridgeSource aSource, const gfx::IntSize& aSize,
-      const gfx::ColorDepth& aColorDepth, const layers::SurfaceDescriptor& aSD,
-      gfx::YUVColorSpace aYUVColorSpace, gfx::ColorSpace2 aColorPrimaries,
-      gfx::TransferFunction aTransferFunction, gfx::ColorRange aColorRange);
+  RemoteImageHolder(layers::IGPUVideoSurfaceManager* aManager,
+                    layers::VideoBridgeSource aSource,
+                    const gfx::IntSize& aSize,
+                    const gfx::ColorDepth& aColorDepth,
+                    const Maybe<gfx::ChromaSubsampling>& aChromaSubsampling,
+                    const layers::SurfaceDescriptor& aSD,
+                    gfx::YUVColorSpace aYUVColorSpace,
+                    gfx::ColorSpace2 aColorPrimaries,
+                    gfx::TransferFunction aTransferFunction,
+                    gfx::ColorRange aColorRange);
   RemoteImageHolder(RemoteImageHolder&& aOther);
   // Ensure we never copy this object.
   RemoteImageHolder(const RemoteImageHolder& aOther) = delete;
@@ -50,6 +54,8 @@ class RemoteImageHolder final {
   layers::VideoBridgeSource mSource = layers::VideoBridgeSource::GpuProcess;
   gfx::IntSize mSize;
   gfx::ColorDepth mColorDepth = gfx::ColorDepth::COLOR_8;
+  // Texture path only, and only for planar YCbCr without alpha or skips.
+  Maybe<gfx::ChromaSubsampling> mChromaSubsampling;
   Maybe<layers::SurfaceDescriptor> mSD;
   RefPtr<layers::IGPUVideoSurfaceManager> mManager;
   gfx::YUVColorSpace mYUVColorSpace = {};

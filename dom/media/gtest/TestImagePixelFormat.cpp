@@ -61,8 +61,8 @@ static RefPtr<GPUVideoImage> MakeRemoteImage(ColorDepth aDepth) {
   RefPtr<MockGPUVideoSurfaceManager> manager = new MockGPUVideoSurfaceManager();
   SurfaceDescriptorGPUVideo sd{SurfaceDescriptorRemoteDecoder()};
   return MakeRefPtr<GPUVideoImage>(
-      manager, sd, kSize, aDepth, YUVColorSpace::BT709, ColorSpace2::BT709,
-      TransferFunction::BT709, ColorRange::LIMITED);
+      manager, sd, kSize, aDepth, Nothing(), YUVColorSpace::BT709,
+      ColorSpace2::BT709, TransferFunction::BT709, ColorRange::LIMITED);
 }
 
 TEST(TestImagePixelFormat, NullImage)

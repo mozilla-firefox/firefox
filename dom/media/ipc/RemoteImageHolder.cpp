@@ -26,12 +26,15 @@ RemoteImageHolder::RemoteImageHolder(layers::SurfaceDescriptor&& aSD)
 RemoteImageHolder::RemoteImageHolder(
     layers::IGPUVideoSurfaceManager* aManager,
     layers::VideoBridgeSource aSource, const gfx::IntSize& aSize,
-    const gfx::ColorDepth& aColorDepth, const layers::SurfaceDescriptor& aSD,
-    gfx::YUVColorSpace aYUVColorSpace, gfx::ColorSpace2 aColorPrimaries,
-    gfx::TransferFunction aTransferFunction, gfx::ColorRange aColorRange)
+    const gfx::ColorDepth& aColorDepth,
+    const Maybe<gfx::ChromaSubsampling>& aChromaSubsampling,
+    const layers::SurfaceDescriptor& aSD, gfx::YUVColorSpace aYUVColorSpace,
+    gfx::ColorSpace2 aColorPrimaries, gfx::TransferFunction aTransferFunction,
+    gfx::ColorRange aColorRange)
     : mSource(aSource),
       mSize(aSize),
       mColorDepth(aColorDepth),
+      mChromaSubsampling(aChromaSubsampling),
       mSD(Some(aSD)),
       mManager(aManager),
       mYUVColorSpace(aYUVColorSpace),
@@ -43,6 +46,7 @@ RemoteImageHolder::RemoteImageHolder(RemoteImageHolder&& aOther)
     : mSource(aOther.mSource),
       mSize(aOther.mSize),
       mColorDepth(aOther.mColorDepth),
+      mChromaSubsampling(aOther.mChromaSubsampling),
       mSD(std::move(aOther.mSD)),
       mManager(aOther.mManager),
       mYUVColorSpace(aOther.mYUVColorSpace),
@@ -55,9 +59,11 @@ RemoteImageHolder::RemoteImageHolder(RemoteImageHolder&& aOther)
 nsCString RemoteImageHolder::ToString() const {
   nsCString rv;
   rv.AppendFmt(
-      "RemoteImageHolder {{ size={}x{}, depth={}, range={}, matrix={}, "
-      "primaries={}, transfer={} }}",
+      "RemoteImageHolder {{ size={}x{}, depth={}, subsampling={}, range={}, "
+      "matrix={}, primaries={}, transfer={} }}",
       mSize.Width(), mSize.Height(), mozilla::ToString(mColorDepth),
+      mChromaSubsampling ? mozilla::ToString(*mChromaSubsampling)
+                         : std::string("none"),
       mozilla::ToString(mColorRange), mozilla::ToString(mYUVColorSpace),
       mozilla::ToString(mColorPrimaries), mozilla::ToString(mTransferFunction));
   return rv;
@@ -201,9 +207,9 @@ already_AddRefed<layers::Image> RemoteImageHolder::TransferToImage(
   if (mSD->type() == SurfaceDescriptor::TSurfaceDescriptorBuffer) {
     image = DeserializeImage(aBufferRecycleBin);
   } else if (mManager) {
-    image = mManager->TransferToImage(*mSD, mSize, mColorDepth, mYUVColorSpace,
-                                      mColorPrimaries, mTransferFunction,
-                                      mColorRange);
+    image = mManager->TransferToImage(
+        *mSD, mSize, mColorDepth, mChromaSubsampling, mYUVColorSpace,
+        mColorPrimaries, mTransferFunction, mColorRange);
   }
   mSD = Nothing();
   mManager = nullptr;
@@ -231,6 +237,7 @@ RemoteImageHolder::~RemoteImageHolder() {
   WriteParam(aWriter, aParam.mSource);
   WriteParam(aWriter, aParam.mSize);
   WriteParam(aWriter, aParam.mColorDepth);
+  WriteParam(aWriter, aParam.mChromaSubsampling);
   WriteParam(aWriter, aParam.mSD);
   WriteParam(aWriter, aParam.mYUVColorSpace);
   WriteParam(aWriter, aParam.mColorPrimaries);
@@ -246,6 +253,7 @@ RemoteImageHolder::~RemoteImageHolder() {
   if (!ReadParam(aReader, &aResult->mSource) ||
       !ReadParam(aReader, &aResult->mSize) ||
       !ReadParam(aReader, &aResult->mColorDepth) ||
+      !ReadParam(aReader, &aResult->mChromaSubsampling) ||
       !ReadParam(aReader, &aResult->mSD) ||
       !ReadParam(aReader, &aResult->mYUVColorSpace) ||
       !ReadParam(aReader, &aResult->mColorPrimaries) ||

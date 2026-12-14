@@ -42,8 +42,10 @@ class RemoteMediaManagerParent final : public PRemoteMediaManagerParent,
   }
   already_AddRefed<layers::Image> TransferToImage(
       const SurfaceDescriptorGPUVideo& aSD, const gfx::IntSize& aSize,
-      const gfx::ColorDepth& aColorDepth, gfx::YUVColorSpace aYUVColorSpace,
-      gfx::ColorSpace2 aColorPrimaries, gfx::TransferFunction aTransferFunction,
+      const gfx::ColorDepth& aColorDepth,
+      const Maybe<gfx::ChromaSubsampling>& aChromaSubsampling,
+      gfx::YUVColorSpace aYUVColorSpace, gfx::ColorSpace2 aColorPrimaries,
+      gfx::TransferFunction aTransferFunction,
       gfx::ColorRange aColorRange) override;
   void DeallocateSurfaceDescriptor(
       const SurfaceDescriptorGPUVideo& aSD) override;

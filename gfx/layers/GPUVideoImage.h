@@ -6,6 +6,7 @@
 #define GFX_GPU_VIDEO_IMAGE_H
 
 #include "ImageContainer.h"
+#include "mozilla/Maybe.h"
 #include "mozilla/Mutex.h"
 #include "mozilla/RefPtr.h"
 #include "mozilla/ThreadSafeWeakPtr.h"
@@ -30,9 +31,10 @@ class IGPUVideoSurfaceManager {
       const SurfaceDescriptorGPUVideo& aSD) = 0;
   virtual already_AddRefed<Image> TransferToImage(
       const SurfaceDescriptorGPUVideo& aSD, const gfx::IntSize& aSize,
-      const gfx::ColorDepth& aColorDepth, gfx::YUVColorSpace aYUVColorSpace,
-      gfx::ColorSpace2 aColorPrimaries, gfx::TransferFunction aTransferFunction,
-      gfx::ColorRange aColorRange) = 0;
+      const gfx::ColorDepth& aColorDepth,
+      const Maybe<gfx::ChromaSubsampling>& aChromaSubsampling,
+      gfx::YUVColorSpace aYUVColorSpace, gfx::ColorSpace2 aColorPrimaries,
+      gfx::TransferFunction aTransferFunction, gfx::ColorRange aColorRange) = 0;
   virtual void DeallocateSurfaceDescriptor(
       const SurfaceDescriptorGPUVideo& aSD) = 0;
   virtual void OnSetCurrent(const SurfaceDescriptorGPUVideo& aSD) = 0;
@@ -46,6 +48,7 @@ class GPUVideoImage final : public Image {
   GPUVideoImage(IGPUVideoSurfaceManager* aManager,
                 const SurfaceDescriptorGPUVideo& aSD, const gfx::IntSize& aSize,
                 const gfx::ColorDepth& aColorDepth,
+                const Maybe<gfx::ChromaSubsampling>& aChromaSubsampling,
                 gfx::YUVColorSpace aYUVColorSpace,
                 gfx::ColorSpace2 aColorPrimaries,
                 gfx::TransferFunction aTransferFunction,
@@ -53,6 +56,7 @@ class GPUVideoImage final : public Image {
       : Image(ImageFormat::GPU_VIDEO),
         mSize(aSize),
         mColorDepth(aColorDepth),
+        mChromaSubsampling(aChromaSubsampling),
         mColorSpace(aColorPrimaries),
         mYUVColorSpace(aYUVColorSpace),
         mManager(aManager),
@@ -77,6 +81,11 @@ class GPUVideoImage final : public Image {
   gfx::IntSize GetSize() const override { return mSize; }
 
   gfx::ColorDepth GetColorDepth() const override { return mColorDepth; }
+  // Subsampling of the packed planar YCbCr data the remote process holds for
+  // this frame; Nothing() for any other image.
+  const Maybe<gfx::ChromaSubsampling>& GetChromaSubsampling() const {
+    return mChromaSubsampling;
+  }
   gfx::ColorSpace2 GetColorPrimaries() const { return mColorSpace; }
   gfx::YUVColorSpace GetYUVColorSpace() const { return mYUVColorSpace; }
   gfx::TransferFunction GetTransferFunction() const {
@@ -119,6 +128,7 @@ class GPUVideoImage final : public Image {
  private:
   const gfx::IntSize mSize;
   const gfx::ColorDepth mColorDepth;
+  const Maybe<gfx::ChromaSubsampling> mChromaSubsampling;
   const gfx::ColorSpace2 mColorSpace;
   const gfx::YUVColorSpace mYUVColorSpace;
   const RefPtr<IGPUVideoSurfaceManager> mManager;

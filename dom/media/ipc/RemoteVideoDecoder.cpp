@@ -361,6 +361,17 @@ MediaResult RemoteVideoDecoderParent::AdjustDecodeError(
   return aError;
 }
 
+// PlanarYCbCrImage::BuildSurfaceDescriptorBuffer drops alpha and cannot carry
+// plane skips, so such frames get Nothing() and read back as RGB.
+static Maybe<ChromaSubsampling> ChromaSubsamplingForReadback(
+    const PlanarYCbCrData* aData) {
+  if (!aData || aData->mAlpha || aData->mYSkip || aData->mCbSkip ||
+      aData->mCrSkip) {
+    return Nothing();
+  }
+  return Some(aData->mChromaSubsampling);
+}
+
 MediaResult RemoteVideoDecoderParent::ProcessDecodedData(
     MediaDataDecoder::DecodedData&& aData, DecodedOutputIPDL& aDecodedData) {
   MOZ_ASSERT(OnManagerThread());
@@ -478,8 +489,9 @@ MediaResult RemoteVideoDecoderParent::ProcessDecodedData(
             ? VideoBridgeSource::GpuProcess
             : (XRE_IsRDDProcess() ? VideoBridgeSource::RddProcess
                                   : VideoBridgeSource::MFMediaEngineCDMProcess),
-        size, video->mImage->GetColorDepth(), sd, yuvColorSpace, colorPrimaries,
-        transferFunction, colorRange);
+        size, video->mImage->GetColorDepth(),
+        needStorage ? ChromaSubsamplingForReadback(imageData) : Nothing(), sd,
+        yuvColorSpace, colorPrimaries, transferFunction, colorRange);
     MOZ_LOG_FMT(
         gRemoteDecodeLog, LogLevel::Verbose,
         "Remote video ts={} send via {}: {}", video->mTime.ToMicroseconds(),
