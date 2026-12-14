@@ -6,6 +6,7 @@
 
 """Utility functions for mozrunner"""
 
+import functools
 import os
 import subprocess
 import sys
@@ -44,6 +45,22 @@ def _raw_log():
     import logging
 
     return logging.getLogger(__name__)
+
+
+@functools.cache
+def _total_memory_kb():
+    """Returns total system memory in kilobytes. Cached because on Windows it
+    spawns PowerShell, which takes most of a second, and test harnesses call
+    test_environment() several times per run."""
+    if mozinfo.isWin:
+        argstring = "(Get-CimInstance -ClassName Win32_ComputerSystem).TotalPhysicalMemory / 1024"
+        args = ["powershell.exe", "-c", argstring]
+        output = subprocess.run(args, text=True, capture_output=True, check=True).stdout
+        return int(output.strip())
+    if mozinfo.isMac:
+        # pylint --py3k W1619
+        return int(os.popen("sysctl hw.memsize").readlines()[0].split()[1]) / 1024
+    return int(os.popen("free").readlines()[1].split()[1])
 
 
 def test_environment(
@@ -135,22 +152,7 @@ def test_environment(
                     " ASan symbolizer at %s" % llvmsym
                 )
 
-            # Returns total system memory in kilobytes.
-            if mozinfo.isWin:
-                argstring = "(Get-CimInstance -ClassName Win32_ComputerSystem).TotalPhysicalMemory / 1024"
-                args = ["powershell.exe", "-c", argstring]
-                output = subprocess.run(
-                    args, text=True, capture_output=True, check=True
-                ).stdout
-
-                totalMemory = int(output.strip())
-            elif mozinfo.isMac:
-                # pylint --py3k W1619
-                totalMemory = (
-                    int(os.popen("sysctl hw.memsize").readlines()[0].split()[1]) / 1024
-                )
-            else:
-                totalMemory = int(os.popen("free").readlines()[1].split()[1])
+            totalMemory = _total_memory_kb()
 
             # Only 4 GB RAM or less available? Use custom ASan options to reduce
             # the amount of resources required to do the tests. Standard options
