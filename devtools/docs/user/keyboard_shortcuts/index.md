@@ -245,12 +245,12 @@ The key binding preference is exposed in the {ref}`Editor Preferences <settings-
 
   * - Move line(s) up
     - :kbd:`Alt` + :kbd:`Up`
-    - :kbd:`Alt` + :kbd:`Up`
+    - :kbd:`Opt` + :kbd:`Up`
     - :kbd:`Alt` + :kbd:`Up`
 
   * - Move line(s) down
     - :kbd:`Alt` + :kbd:`Down`
-    - :kbd:`Alt` + :kbd:`Down`
+    - :kbd:`Opt` + :kbd:`Down`
     - :kbd:`Alt` + :kbd:`Down`
 
   * - Comment/uncomment line(s)
@@ -555,12 +555,12 @@ These shortcuts work when you're in the {doc}`Inspector's CSS panel <../page_ins
 
   * - Increment selected value by 0.1
     - :kbd:`Ctrl` + :kbd:`↑`
-    - :kbd:`Alt` + :kbd:`↑`
+    - :kbd:`Opt` + :kbd:`↑`
     - :kbd:`Ctrl` + :kbd:`↑`
 
   * - Decrement selected value by 0.1
     - :kbd:`Ctrl` + :kbd:`↓`.
-    - :kbd:`Alt` + :kbd:`↓`
+    - :kbd:`Opt` + :kbd:`↓`
     - :kbd:`Ctrl` + :kbd:`↓`.
 
   * - Show/hide more information about current property (Computed view only, when a property is selected)
@@ -883,7 +883,7 @@ Keyboard shortcuts for the {doc}`Style editor <../style_editor/index>`.
 
   * - Replace
     - :kbd:`Shift` + :kbd:`Ctrl` + :kbd:`F`
-    - :kbd:`Cmd` + :kbd:`Option` + :kbd:`F`
+    - :kbd:`Cmd` + :kbd:`Opt` + :kbd:`F`
     - :kbd:`Shift` + :kbd:`Ctrl` + :kbd:`F`
 
   * - Focus the filter input
