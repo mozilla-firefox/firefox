@@ -15,7 +15,7 @@ addRDMTask(TEST_URL, async ({ ui }) => {
   await pushPref("test.events.async.enabled", true);
 
   info("Create a promise which waits until the tooltip will be shown");
-  const tooltip = ui.browserWindow.gBrowser.ownerDocument.getElementById(
+  const tooltip = ui.browserWindow.document.getElementById(
     "remoteBrowserTooltip"
   );
   const onTooltipShown = BrowserTestUtils.waitForEvent(tooltip, "popupshown");

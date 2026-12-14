@@ -209,12 +209,12 @@ class InfoBarNotification {
       this._browser = browser;
     }
     let { content } = this.message;
-    let { gBrowser } = browser.documentGlobal;
-    let doc = gBrowser.ownerDocument;
+    let doc = browser.ownerDocument;
     let notificationContainer;
     if ([TYPES.GLOBAL, TYPES.UNIVERSAL].includes(content.type)) {
       notificationContainer = browser.documentGlobal.gNotificationBox;
     } else {
+      let { gBrowser } = browser.documentGlobal;
       notificationContainer = gBrowser.getNotificationBox(browser);
     }
 

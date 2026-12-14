@@ -436,7 +436,7 @@ export var BrowserTestUtils = {
     // Bug 1977993 tracks always dispatching TabSwitched.
     let switchEvent =
       Services.prefs.getBoolPref("test.wait300msAfterTabSwitch", false) ||
-      tabbrowser.ownerDocument.hidden
+      win.document.hidden
         ? "TabSwitchDone"
         : "TabSwitched";
 

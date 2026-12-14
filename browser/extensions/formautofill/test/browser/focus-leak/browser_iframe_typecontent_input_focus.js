@@ -15,12 +15,11 @@ const INNER_HTML_FRAME_URI =
  * document does not leak.
  */
 add_task(async function () {
-  const doc = gBrowser.ownerDocument;
   const linkedBrowser = gBrowser.selectedTab.linkedBrowser;
   const browserContainer = gBrowser.getBrowserContainer(linkedBrowser);
 
   info("Load the test page in a frame with type content");
-  const frame = doc.createXULElement("iframe");
+  const frame = document.createXULElement("iframe");
   frame.setAttribute("type", "content");
   browserContainer.appendChild(frame);
 

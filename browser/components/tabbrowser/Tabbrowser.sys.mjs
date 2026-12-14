@@ -344,12 +344,6 @@ export class Tabbrowser {
   /** @type {XULElement} */
   splitViewCommandSet;
 
-  // `ownerDocument` stays available to consumers outside this module, which
-  // are updated separately.
-  get ownerDocument() {
-    return this.document;
-  }
-
   // `TabMetrics` and `tabLocalization` are read from outside this module as
   // `gBrowser.TabMetrics` and `gBrowser.tabLocalization`.
   get TabMetrics() {

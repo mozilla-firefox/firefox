@@ -119,7 +119,7 @@ Since the global `window` object is the browser's chrome window, you can also mo
 
 ```JavaScript
 var parent = window.document.getElementById("appmenuPrimaryPane");
-var makeTheTea = gBrowser.ownerDocument.defaultView.document.createElementNS("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul", "menuitem");
+var makeTheTea = window.document.createElementNS("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul", "menuitem");
 makeTheTea.setAttribute("label", "A nice cup of tea?");
 parent.appendChild(makeTheTea);
 ```
@@ -131,7 +131,7 @@ On macOS, this similar code will add a new item to the **Tools** menu:
 
 ```JavaScript
 var parent = window.document.getElementById("menu_ToolsPopup");
-var makeTheTea = gBrowser.ownerDocument.defaultView.document.createElementNS("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul", "menuitem");
+var makeTheTea = window.document.createElementNS("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul", "menuitem");
 makeTheTea.setAttribute("label", "A nice cup of tea?");
 parent.appendChild(makeTheTea);
 ```

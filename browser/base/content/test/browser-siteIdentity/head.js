@@ -102,7 +102,7 @@ async function assertMixedContentBlockingState(tabbrowser, states = {}) {
 
   let { passiveLoaded, activeLoaded, activeBlocked } = states;
   let { gIdentityHandler } = tabbrowser.documentGlobal;
-  let doc = tabbrowser.ownerDocument;
+  let doc = tabbrowser.documentGlobal.document;
   let identityBox = gIdentityHandler._identityBox;
   let classList = identityBox.classList;
   let identityIcon = doc.getElementById("identity-icon");

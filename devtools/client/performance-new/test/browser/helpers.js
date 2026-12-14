@@ -163,7 +163,7 @@ async function makeSureProfilerPopupIsEnabled() {
     ProfilerMenuButton.addToNavbar();
 
     await waitUntil(
-      () => gBrowser.ownerDocument.getElementById("profiler-button"),
+      () => document.getElementById("profiler-button"),
       "> Waiting until the profiler button is added to the browser."
     );
 
@@ -727,7 +727,7 @@ async function getActiveButtonFromText(document, text) {
 async function waitForProfilerMenuButton() {
   info("Checking if the profiler menu button is enabled.");
   await waitUntil(
-    () => gBrowser.ownerDocument.getElementById("profiler-button"),
+    () => document.getElementById("profiler-button"),
     "> Waiting until the profiler button is added to the browser."
   );
 }
