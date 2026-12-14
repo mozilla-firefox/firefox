@@ -10,6 +10,7 @@ import os
 from collections import defaultdict
 
 import mozpack.path as mozpath
+from mozfile import json
 
 from mozbuild.backend.common import CommonBackend
 from mozbuild.frontend.data import (
@@ -136,11 +137,9 @@ class CompileDBBackend(CommonBackend):
                 "file": mozpath.join(directory, filename),
             })
 
-        import json
-
         outputfile = self._outputfile_path()
         with self._write_file(outputfile) as jsonout:
-            json.dump(db, jsonout, indent=0)
+            json.dump(db, jsonout, indent=2)
 
     def _dir_variables(self, directory):
         env = self._envs[directory]
