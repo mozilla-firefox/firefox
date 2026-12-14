@@ -218,6 +218,8 @@ class RemoteAccessible : public Accessible, public HyperTextAccessibleBase {
 
   virtual uint64_t State() override;
 
+  virtual uint64_t ExplicitState() const override;
+
   virtual already_AddRefed<AccAttributes> Attributes() override;
 
   virtual nsAtom* TagName() const override;

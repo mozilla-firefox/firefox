@@ -403,6 +403,13 @@ class Accessible {
   virtual uint64_t State() = 0;
 
   /**
+   * Return the states which are not implicitly derived from other states,
+   * focus or ancestors. For a RemoteAccessible, this is the cached state, which
+   * excludes kRemoteCalculatedStates.
+   */
+  virtual uint64_t ExplicitState() const = 0;
+
+  /**
    * Return the start offset of the embedded object within the parent
    * HyperTextAccessibleBase.
    */

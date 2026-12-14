@@ -786,7 +786,10 @@ void Accessible::ApplyImplicitState(uint64_t& aState) const {
         break;
       }
 
-      if (ancestor->State() & states::UNAVAILABLE) {
+      // An ancestor can only be implicitly unavailable if one of its own
+      // ancestors is explicitly unavailable, so we only need explicit states.
+      // Calling State() here would recurse for every focusable ancestor.
+      if (ancestor->ExplicitState() & states::UNAVAILABLE) {
         aState |= states::UNAVAILABLE;
         break;
       }

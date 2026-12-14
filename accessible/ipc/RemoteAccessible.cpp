@@ -1906,6 +1906,20 @@ nsString RemoteAccessible::GetCachedHTMLNameAttribute() const {
   return nsString();
 }
 
+uint64_t RemoteAccessible::ExplicitState() const {
+  if (mDoc->RequestDomainsIfInactive(CacheDomain::State)) {
+    return 0;
+  }
+  if (mCachedFields) {
+    if (auto rawState =
+            mCachedFields->GetAttribute<uint64_t>(CacheKey::State)) {
+      VERIFY_CACHE(CacheDomain::State);
+      return *rawState;
+    }
+  }
+  return 0;
+}
+
 uint64_t RemoteAccessible::State() {
   if (mDoc->RequestDomainsIfInactive(
           CacheDomain::State |   // State attributes
@@ -1916,12 +1930,7 @@ uint64_t RemoteAccessible::State() {
   }
   uint64_t state = 0;
   if (mCachedFields) {
-    if (auto rawState =
-            mCachedFields->GetAttribute<uint64_t>(CacheKey::State)) {
-      VERIFY_CACHE(CacheDomain::State);
-      state = *rawState;
-    }
-
+    state = ExplicitState();
     ApplyImplicitState(state);
 
     auto* cbc = mDoc->GetBrowsingContext();

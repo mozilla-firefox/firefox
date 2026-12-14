@@ -795,7 +795,7 @@ class LocalAccessible : public nsISupports, public Accessible {
    */
   void NativeDescription(nsString& aDescription) const;
 
-  uint64_t ExplicitState() const;
+  virtual uint64_t ExplicitState() const override;
 
   /**
    * Return object attributes provided by native markup. It doesn't take into
