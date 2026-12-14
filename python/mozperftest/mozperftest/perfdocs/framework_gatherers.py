@@ -305,10 +305,14 @@ class RaptorGatherer(FrameworkGatherer):
         for task in self._taskgraph.keys():
             if type(self._taskgraph[task]) is dict:
                 task_def = self._taskgraph[task]["task"]
-                run_on_projects = self._taskgraph[task]["attributes"]["run_on_projects"]
+                attributes = self._taskgraph[task]["attributes"]
             else:
                 task_def = self._taskgraph[task].task
-                run_on_projects = self._taskgraph[task].attributes["run_on_projects"]
+                attributes = self._taskgraph[task].attributes
+            # AB tasks run the tests of the tasks they derive from.
+            if attributes.get("ab_task"):
+                continue
+            run_on_projects = attributes["run_on_projects"]
             command = task_def["payload"].get("command", [])
 
             test_match = re.search(r"[\s']--test[\s=](.+?)[\s']", str(command))
