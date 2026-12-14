@@ -79,8 +79,8 @@ https_first_disabled = true
 skip-if = [
   "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1775945
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11'", # Bug 1775945
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # Bug 1974591
-  "os == 'win'", # Bug 1775945, Bug 1974591
+  "os == 'win' && asan", # Bug 1775945
+  "os == 'win' && opt", # Bug 1775945
   "verify-standalone",
 ]
 
