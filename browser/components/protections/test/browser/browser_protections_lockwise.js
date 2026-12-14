@@ -27,7 +27,10 @@ add_task(async function testNoLoginsLockwiseCardUI() {
   await SpecialPowers.spawn(tab.linkedBrowser, [], async function () {
     await ContentTaskUtils.waitForCondition(() => {
       const lockwiseCard = content.document.querySelector(".lockwise-card");
-      return ContentTaskUtils.isVisible(lockwiseCard);
+      return (
+        ContentTaskUtils.isVisible(lockwiseCard) &&
+        !lockwiseCard.classList.contains("loading")
+      );
     }, "Lockwise card for user with no logins is visible.");
 
     const lockwiseHowItWorks = content.document.querySelector(
@@ -220,8 +223,8 @@ add_task(async function testLockwiseCardUIWithBreachedLogins() {
     const lockwiseScannedText = content.document.querySelector(
       "#lockwise-scanned-text"
     );
-    ok(
-      ContentTaskUtils.isVisible(lockwiseScannedText),
+    await ContentTaskUtils.waitForCondition(
+      () => ContentTaskUtils.isVisible(lockwiseScannedText),
       "Lockwise scanned text is visible"
     );
     await ContentTaskUtils.waitForCondition(
@@ -243,8 +246,8 @@ add_task(async function testLockwiseCardUIWithBreachedLogins() {
     const lockwiseScannedText = content.document.querySelector(
       "#lockwise-scanned-text"
     );
-    ok(
-      ContentTaskUtils.isVisible(lockwiseScannedText),
+    await ContentTaskUtils.waitForCondition(
+      () => ContentTaskUtils.isVisible(lockwiseScannedText),
       "Lockwise scanned text is visible"
     );
     await ContentTaskUtils.waitForCondition(

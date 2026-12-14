@@ -200,6 +200,9 @@ add_task(async function test_graph_display() {
     }, "The graph has been built");
 
     Assert.equal(allBars.length, 7, "7 bars have been found on the graph");
+    await content.document.l10n.translateElements(
+      allBars[6].querySelectorAll(".inner-bar")
+    );
 
     // For accessibility, test if the graph is a table
     // and has a correct column count (number of data types + total + day)
@@ -808,10 +811,10 @@ add_task(async function test_etp_custom_settings() {
   });
 
   await SpecialPowers.spawn(tab.linkedBrowser, [], async function () {
-    await ContentTaskUtils.waitForCondition(() => {
-      let legend = content.document.getElementById("legend");
-      return ContentTaskUtils.isVisible(legend);
-    }, "The legend is visible");
+    await ContentTaskUtils.waitForCondition(
+      () => content.document.querySelector(".graph-bar"),
+      "The graph has been built"
+    );
 
     let label = content.document.getElementById("cookieLabel");
     Assert.ok(ContentTaskUtils.isHidden(label), "Cookie Label is hidden");
@@ -840,10 +843,10 @@ add_task(async function test_etp_custom_settings() {
     gBrowser,
   });
   await SpecialPowers.spawn(tab.linkedBrowser, [], async function () {
-    await ContentTaskUtils.waitForCondition(() => {
-      let legend = content.document.getElementById("legend");
-      return ContentTaskUtils.isVisible(legend);
-    }, "The legend is visible");
+    await ContentTaskUtils.waitForCondition(
+      () => content.document.querySelector(".graph-bar"),
+      "The graph has been built"
+    );
 
     let label = content.document.querySelector("#trackerLabel");
     Assert.ok(ContentTaskUtils.isHidden(label), "Tracker Label is hidden");
@@ -867,10 +870,10 @@ add_task(async function test_etp_custom_settings() {
     gBrowser,
   });
   await SpecialPowers.spawn(tab.linkedBrowser, [], async function () {
-    await ContentTaskUtils.waitForCondition(() => {
-      let legend = content.document.getElementById("legend");
-      return ContentTaskUtils.isVisible(legend);
-    }, "The legend is visible");
+    await ContentTaskUtils.waitForCondition(
+      () => content.document.querySelector(".graph-bar"),
+      "The graph has been built"
+    );
 
     let label = content.document.querySelector("#socialLabel");
     Assert.ok(ContentTaskUtils.isHidden(label), "Social Label is hidden");
@@ -888,10 +891,10 @@ add_task(async function test_etp_custom_settings() {
     gBrowser,
   });
   await SpecialPowers.spawn(tab.linkedBrowser, [], async function () {
-    await ContentTaskUtils.waitForCondition(() => {
-      let legend = content.document.getElementById("legend");
-      return ContentTaskUtils.isVisible(legend);
-    }, "The legend is visible");
+    await ContentTaskUtils.waitForCondition(
+      () => content.document.querySelector(".graph-bar"),
+      "The graph has been built"
+    );
 
     let label = content.document.querySelector("#fingerprinterLabel");
     Assert.ok(
@@ -916,10 +919,10 @@ add_task(async function test_etp_custom_settings() {
     gBrowser,
   });
   await SpecialPowers.spawn(tab.linkedBrowser, [], async function () {
-    await ContentTaskUtils.waitForCondition(() => {
-      let legend = content.document.getElementById("legend");
-      return ContentTaskUtils.isVisible(legend);
-    }, "The legend is visible");
+    await ContentTaskUtils.waitForCondition(
+      () => content.document.querySelector(".graph-bar"),
+      "The graph has been built"
+    );
 
     let label = content.document.querySelector("#cryptominerLabel");
     Assert.ok(ContentTaskUtils.isHidden(label), "Cryptominer Label is hidden");
@@ -1029,8 +1032,8 @@ add_task(async function test_etp_mobile_promotion_pref_on() {
   });
   await SpecialPowers.spawn(tab.linkedBrowser, [], async function () {
     let mobilePromotion = content.document.getElementById("mobile-hanger");
-    Assert.ok(
-      ContentTaskUtils.isVisible(mobilePromotion),
+    await ContentTaskUtils.waitForCondition(
+      () => ContentTaskUtils.isVisible(mobilePromotion),
       "Mobile promotions card is displayed when pref is on and there are no synced mobile devices"
     );
 
