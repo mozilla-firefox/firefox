@@ -1038,31 +1038,49 @@ class WinArtifactJob(ArtifactJob):
     )
 
     def process_package_artifact(self, filename, processed_filename):
-        added_entry = False
-        with self.get_writer(file=processed_filename, compress=False) as writer:
-            for p, f in UnpackFinder(JarFinder(filename, JarReader(filename))):
-                if not any(
-                    mozpath.match(p, pat) for pat in self.package_artifact_patterns
-                ):
-                    continue
+        reader = JarReader(filename)
+        patterns = self.package_artifact_patterns
+        # None of the files we want are inside jars.
+        names = [
+            name
+            for name in reader.entries
+            if any(mozpath.match(name, pat) for pat in patterns)
+        ]
+        if not names:
+            raise ValueError(
+                f'Archive format changed! No pattern from "{patterns}" '
+                "matched an archive path."
+            )
 
-                # strip off the relative "firefox/" bit from the path:
-                basename = mozpath.relpath(p, self.product)
-                basename = mozpath.join("bin", basename)
+        def extract(name):
+            # strip off the relative "firefox/" bit from the path:
+            basename = mozpath.join("bin", mozpath.relpath(name, self.product))
+            with build_marker("ArtifactExtract", basename, log=self.log):
+                return basename, reader[name].read()
+
+        # zlib releases the GIL while inflating, so the members are
+        # extracted on several cores. The largest ones, which take the longest,
+        # start first; the processed archive keeps the original order.
+        with self.get_writer(
+            file=processed_filename, compress=False
+        ) as writer, ThreadPoolExecutor() as executor:
+            futures = {
+                name: executor.submit(extract, name)
+                for name in sorted(
+                    names,
+                    key=lambda name: reader.entries[name]["compressed_size"],
+                    reverse=True,
+                )
+            }
+            for name in names:
+                basename, data = _future_result(futures.pop(name))
                 self.log(
                     logging.DEBUG,
                     "artifact",
                     {"basename": basename},
                     "Adding {basename} to processed archive",
                 )
-                writer.add(basename.encode("utf-8"), f.open(), mode=f.mode)
-                added_entry = True
-
-        if not added_entry:
-            raise ValueError(
-                f'Archive format changed! No pattern from "{self.artifact_patterns}"'
-                "matched an archive path."
-            )
+                writer.add(basename.encode("utf-8"), data)
 
 
 class UnfilteredProjectPackageArtifactJob(ArtifactJob):

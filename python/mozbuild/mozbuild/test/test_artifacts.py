@@ -2,6 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import functools
 import os
 import shutil
 import subprocess
@@ -9,6 +10,8 @@ import tarfile
 import tempfile
 import unittest
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from io import BytesIO
 from unittest import TestCase, mock
 
@@ -173,6 +176,57 @@ class TestLinuxPackageArtifact(TestCase):
             fh.write(b"garbage")
         with self.assertRaises(subprocess.CalledProcessError):
             self._process()
+
+
+class TestWinPackageArtifact(TestCase):
+    def test_win_package(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            package = os.path.join(tmpdir, "target.zip")
+            with zipfile.ZipFile(package, "w", zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr("firefox/firefox.exe", b"exe")
+                zf.writestr("firefox/omni.ja", b"omni")
+                zf.writestr("firefox/gmp-clearkey/0.1/clearkey.dll", b"ck")
+                zf.writestr("firefox/xul.dll", os.urandom(100000))
+
+            extracted = []
+
+            @contextmanager
+            def record_extract(name, text, log=None):
+                extracted.append(text)
+                yield
+
+            # With a single thread, the members are extracted in the order
+            # they are submitted.
+            with mock.patch(
+                "mozbuild.artifacts.ThreadPoolExecutor",
+                functools.partial(ThreadPoolExecutor, max_workers=1),
+            ), mock.patch("mozbuild.artifacts.build_marker", record_extract):
+                WinArtifactJob().process_artifact(package, package + ".jar")
+
+            self.assertEqual(extracted[0], "bin/xul.dll")
+            with zipfile.ZipFile(package + ".jar") as zf, zipfile.ZipFile(
+                package
+            ) as original:
+                self.assertEqual(
+                    zf.namelist(),
+                    [
+                        "bin/firefox.exe",
+                        "bin/gmp-clearkey/0.1/clearkey.dll",
+                        "bin/xul.dll",
+                    ],
+                )
+                self.assertEqual(
+                    zf.read("bin/xul.dll"), original.read("firefox/xul.dll")
+                )
+
+    def test_win_package_without_matching_member(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            package = os.path.join(tmpdir, "target.zip")
+            with zipfile.ZipFile(package, "w", zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr("firefox/omni.ja", b"omni")
+            with self.assertRaisesRegex(ValueError, "Archive format changed!"):
+                WinArtifactJob().process_artifact(package, package + ".jar")
+            self.assertFalse(os.path.exists(package + ".jar"))
 
 
 class TestTestArtifactPatterns(TestCase):
