@@ -338,6 +338,13 @@ add_task(async function test_optin_telemetry() {
     "step1-optin-denied",
     "Should show proper step and description"
   );
+
+  // Close the panel before cleanup() removes the tab it is anchored to: that
+  // would only hide it on a later refresh tick, which can still be pending when
+  // the next task opens the panel again.
+  let panelHidden = BrowserTestUtils.waitForPopupEvent(tabgroupPanel, "hidden");
+  tabgroupPanel.hidePopup();
+  await panelHidden;
   cleanup();
 });
 
