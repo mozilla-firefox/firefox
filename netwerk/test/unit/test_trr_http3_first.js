@@ -175,14 +175,21 @@ add_task(async function test_doh_http3_blackholed_after_connect() {
   Services.dns.clearCache(true);
   let host = "alt2.example.com";
 
+  // Bind the TCP port first and put the reverse proxy's UDP socket on the same
+  // number; the other way round, the TCP port may already be taken.
+  let h2Server = new TRRServer();
+  await h2Server.start();
+  let proxyPort = h2Server.port();
+
   // The reverse proxy only accepts one /port? request per process, and the
   // shared one is already bound to the first task's backend.
   let h3Server = new HTTP3Server();
   await h3Server.start(
     Services.env.get("MOZ_HTTP3_SERVER_PATH"),
-    Services.env.get("MOZ_HTTP3_CERT_DB_PATH")
+    Services.env.get("MOZ_HTTP3_CERT_DB_PATH"),
+    { MOZ_HTTP3_PROXY_PORT: `${proxyPort}` }
   );
-  let proxyPort = h3Server.reverse_proxy_port();
+  Assert.equal(h3Server.reverse_proxy_port(), proxyPort);
 
   Services.prefs.setBoolPref("network.socket.attach_mock_network_layer", true);
   Services.prefs.setBoolPref("network.http.http3.use_nspr_for_io", true);
@@ -198,8 +205,7 @@ add_task(async function test_doh_http3_blackholed_after_connect() {
     });
   }
 
-  // Point the reverse proxy at the new backend before anything listens on the
-  // same TCP port, so this request can only be served over HTTP/3.
+  // Point the reverse proxy at the new backend.
   Services.prefs.setCharPref(
     "network.http.http3.alt-svc-mapping-for-testing",
     `${host};h3=:${proxyPort}`
@@ -212,8 +218,6 @@ add_task(async function test_doh_http3_blackholed_after_connect() {
     ""
   );
 
-  let h2Server = new TRRServer();
-  await h2Server.start(proxyPort);
   for (let name of names) {
     await h2Server.registerDoHAnswers(name, "A", {
       answers: [{ name, ttl: 55, type: "A", flush: false, data: "3.3.3.3" }],
