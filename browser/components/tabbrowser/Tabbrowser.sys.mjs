@@ -471,6 +471,8 @@ export class Tabbrowser {
 
   #awaitingToggleCaretBrowsingPrompt = false;
 
+  #destroyed = false;
+
   #previewMode = false;
 
   #asyncTabSwitching = false;
@@ -10524,6 +10526,9 @@ export class Tabbrowser {
   }
 
   handleEvent(aEvent) {
+    if (this.#destroyed) {
+      return;
+    }
     let methodName = `on_${aEvent.type}`;
     if (methodName in this) {
       this[methodName](aEvent);
@@ -10609,6 +10614,7 @@ export class Tabbrowser {
   }
 
   destroy() {
+    this.#destroyed = true;
     this.tabContainer.destroy();
     Services.obs.removeObserver(this, "contextual-identity-updated");
     Services.obs.removeObserver(this, "intl:app-locales-changed");
@@ -10640,19 +10646,6 @@ export class Tabbrowser {
         Tabbrowser.#tabListeners.delete(tab);
       }
     }
-
-    this.document.removeEventListener("keydown", this, {
-      mozSystemGroup: true,
-    });
-    if (AppConstants.platform == "macosx") {
-      this.document.removeEventListener("keypress", this, {
-        mozSystemGroup: true,
-      });
-    }
-    this.document.removeEventListener("visibilitychange", this);
-    this.documentGlobal.removeEventListener("framefocusrequested", this);
-    this.documentGlobal.removeEventListener("activate", this);
-    this.documentGlobal.removeEventListener("deactivate", this);
 
     if (this.documentGlobal.gMultiProcessBrowser) {
       if (this._switcher) {
