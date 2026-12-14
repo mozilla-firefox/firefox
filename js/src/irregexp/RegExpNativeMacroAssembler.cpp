@@ -866,7 +866,7 @@ void SMRegExpMacroAssembler::CheckSpecialClassRanges(StandardCharacterSet type,
         masm_.branch32(Assembler::Above, current_character_, Imm32('z'),
                        no_match);
       }
-      static_assert(arraysize(word_character_map_) > unibrow::Latin1::kMaxChar);
+      static_assert(std::size(word_character_map_) > unibrow::Latin1::kMaxChar);
       masm_.movePtr(ImmPtr(&word_character_map_), temp0_);
       masm_.load8ZeroExtend(
           BaseIndex(temp0_, current_character_, js::jit::TimesOne), temp0_);
@@ -878,7 +878,7 @@ void SMRegExpMacroAssembler::CheckSpecialClassRanges(StandardCharacterSet type,
       if (mode_ != LATIN1) {
         masm_.branch32(Assembler::Above, current_character_, Imm32('z'), &done);
       }
-      static_assert(arraysize(word_character_map_) > unibrow::Latin1::kMaxChar);
+      static_assert(std::size(word_character_map_) > unibrow::Latin1::kMaxChar);
       masm_.movePtr(ImmPtr(&word_character_map_), temp0_);
       masm_.load8ZeroExtend(
           BaseIndex(temp0_, current_character_, js::jit::TimesOne), temp0_);
