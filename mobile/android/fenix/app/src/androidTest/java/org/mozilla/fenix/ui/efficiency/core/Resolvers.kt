@@ -29,6 +29,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiSelector
+import java.util.regex.Pattern
 import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.equalTo
@@ -105,7 +106,11 @@ object Resolvers {
                 Handle.ID -> By.res("$packageName:id/${selector.value}")
                 Handle.RAW_ID -> By.res(selector.value)
                 Handle.TEXT ->
-                    if (locator.match == Match.SUBSTRING) By.textContains(selector.value) else By.text(selector.value)
+                    when (locator.match) {
+                        Match.SUBSTRING -> By.textContains(selector.value)
+                        Match.TRIMMED -> By.text(Pattern.compile("\\s*" + Pattern.quote(selector.value) + "\\s*"))
+                        Match.EXACT -> By.text(selector.value)
+                    }
                 Handle.DESC -> By.descContains(selector.value)
                 Handle.CLASS -> By.clazz(selector.value)
                 else -> return null

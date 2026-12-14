@@ -108,6 +108,9 @@ enum class SelectorStrategy {
     // missed one. UiObject2.click() just injects the gesture and lets the caller do the waiting.
     UIAUTOMATOR2_BY_DESCRIPTION_CONTAINS,
     UIAUTOMATOR2_BY_TEXT_CONTAINS,
+
+    // Exact text, ignoring leading and trailing whitespace: the PDF.js text layer ends each line's last run with "\n".
+    UIAUTOMATOR2_BY_TRIMMED_TEXT,
     UIAUTOMATOR_WITH_TEXT_CONTAINS,
     UIAUTOMATOR_WITH_RES_ID,
     UIAUTOMATOR_WITH_COMPOSE_TAG,

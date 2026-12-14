@@ -53,6 +53,7 @@ enum class Handle {
 enum class Match {
     EXACT,
     SUBSTRING,
+    TRIMMED,
 }
 
 enum class Tree {
@@ -152,6 +153,7 @@ val STRATEGY_LOCATORS: Map<SelectorStrategy, Locator> =
         SelectorStrategy.UIAUTOMATOR2_BY_RAW_RES to Locator(Layer.UIAUTOMATOR2, Handle.RAW_ID),
         SelectorStrategy.UIAUTOMATOR2_BY_TEXT to Locator(Layer.UIAUTOMATOR2, Handle.TEXT),
         SelectorStrategy.UIAUTOMATOR2_BY_TEXT_CONTAINS to Locator(Layer.UIAUTOMATOR2, Handle.TEXT, Match.SUBSTRING),
+        SelectorStrategy.UIAUTOMATOR2_BY_TRIMMED_TEXT to Locator(Layer.UIAUTOMATOR2, Handle.TEXT, Match.TRIMMED),
         SelectorStrategy.UIAUTOMATOR2_BY_DESCRIPTION_CONTAINS to
             Locator(Layer.UIAUTOMATOR2, Handle.DESC, Match.SUBSTRING),
         SelectorStrategy.UIAUTOMATOR2_BY_CLASS to Locator(Layer.UIAUTOMATOR2, Handle.CLASS),

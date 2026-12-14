@@ -194,11 +194,12 @@ object BrowserPageSelectors : SelectorContainer {
     // Exact-text long-press target. A CONTAINS match on a bare word can also resolve to a linked image whose
     // accessible name contains that word -- in pdfForm.pdf the painting is a Wikipedia hyperlink -- and long-pressing
     // the image raises the link context menu instead of the text-selection bar. Matching the full text run exactly
-    // selects only the selectable caption node, not the image.
+    // selects only the selectable caption node, not the image. Surrounding whitespace is ignored since the PDF.js text
+    // layer ends the last run of each line with a newline.
     @Suppress("FunctionName")
     fun PAGE_CONTENT_EXACT_LONG_PRESS_TARGET(text: String = "") =
         Selector(
-            strategy = SelectorStrategy.UIAUTOMATOR2_BY_TEXT,
+            strategy = SelectorStrategy.UIAUTOMATOR2_BY_TRIMMED_TEXT,
             value = text,
             description = "Page content '$text' exact long-press target",
         )

@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.422
- * pdfjsBuild = 08e42db13
+ * pdfjsVersion = 7.0.439
+ * pdfjsBuild = 7e1490436
  */
 
 ;// ./src/shared/util.js
@@ -930,9 +930,9 @@ function HSLToRGB(hsl, output) {
   const h = hsl[0];
   const s = hsl[1];
   const l = hsl[2];
-  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const c = (1 - Math.abs(2 * l - 1)) * s * 255;
   const x = c * (1 - Math.abs(h / 60 % 2 - 1));
-  const m = l - c / 2;
+  const m = l * 255 - c / 2;
   switch (Math.floor(h / 60)) {
     case 0:
       output[0] = c + m;
@@ -970,55 +970,49 @@ function HSLToRGB(hsl, output) {
 function computeLuminance(x) {
   return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
 }
-function contrastRatio(hsl1, hsl2, output) {
-  HSLToRGB(hsl1, output);
-  output.map(computeLuminance);
-  const lum1 = 0.2126 * output[0] + 0.7152 * output[1] + 0.0722 * output[2];
-  HSLToRGB(hsl2, output);
-  output.map(computeLuminance);
-  const lum2 = 0.2126 * output[0] + 0.7152 * output[1] + 0.0722 * output[2];
-  return lum1 > lum2 ? (lum1 + 0.05) / (lum2 + 0.05) : (lum2 + 0.05) / (lum1 + 0.05);
+function relativeLuminance([r, g, b]) {
+  return 0.2126 * computeLuminance(r / 255) + 0.7152 * computeLuminance(g / 255) + 0.0722 * computeLuminance(b / 255);
 }
 const contrastCache = new Map();
 function findContrastColor(baseColor, fixedColor) {
   const key = baseColor[0] + baseColor[1] * 0x100 + baseColor[2] * 0x10000 + fixedColor[0] * 0x1000000 + fixedColor[1] * 0x100000000 + fixedColor[2] * 0x10000000000;
-  let cachedValue = contrastCache.get(key);
+  const cachedValue = contrastCache.get(key);
   if (cachedValue) {
     return cachedValue;
   }
-  const array = new Float32Array(9);
-  const output = array.subarray(0, 3);
-  const baseHSL = array.subarray(3, 6);
-  RGBToHSL(baseColor, baseHSL);
-  const fixedHSL = array.subarray(6, 9);
-  RGBToHSL(fixedColor, fixedHSL);
-  const isFixedColorDark = fixedHSL[2] < 0.5;
-  const minContrast = isFixedColorDark ? 12 : 4.5;
-  baseHSL[2] = isFixedColorDark ? Math.sqrt(baseHSL[2]) : 1 - Math.sqrt(1 - baseHSL[2]);
-  if (contrastRatio(baseHSL, fixedHSL, output) < minContrast) {
-    let start, end;
-    if (isFixedColorDark) {
-      start = baseHSL[2];
-      end = 1;
-    } else {
-      start = 0;
-      end = baseHSL[2];
-    }
-    const PRECISION = 0.005;
-    while (end - start > PRECISION) {
-      const mid = baseHSL[2] = (start + end) / 2;
-      if (isFixedColorDark === contrastRatio(baseHSL, fixedHSL, output) < minContrast) {
-        start = mid;
+  const fixedTerm = relativeLuminance(fixedColor) + 0.05;
+  const blackContrast = fixedTerm / 0.05;
+  const whiteContrast = 1.05 / fixedTerm;
+  const lighten = whiteContrast > blackContrast;
+  const maxContrast = Math.max(blackContrast, whiteContrast);
+  const minContrast = [12, 7].find(c => c <= maxContrast) ?? 4.5;
+  const hsl = [];
+  RGBToHSL(baseColor, hsl);
+  let lightness = lighten ? Math.sqrt(hsl[2]) : 1 - Math.sqrt(1 - hsl[2]);
+  const rgb = new Uint8ClampedArray(3);
+  const contrastAt = value => {
+    hsl[2] = value;
+    HSLToRGB(hsl, rgb);
+    const candidateTerm = relativeLuminance(rgb) + 0.05;
+    return lighten ? candidateTerm / fixedTerm : fixedTerm / candidateTerm;
+  };
+  if (contrastAt(lightness) < minContrast) {
+    let passing = lighten ? 1 : 0;
+    let failing = lightness;
+    while (Math.abs(passing - failing) > 0.005) {
+      lightness = (passing + failing) / 2;
+      if (contrastAt(lightness) >= minContrast) {
+        passing = lightness;
       } else {
-        end = mid;
+        failing = lightness;
       }
     }
-    baseHSL[2] = isFixedColorDark ? end : start;
+    hsl[2] = passing;
+    HSLToRGB(hsl, rgb);
   }
-  HSLToRGB(baseHSL, output);
-  cachedValue = Util.makeHexColor(Math.round(output[0] * 255), Math.round(output[1] * 255), Math.round(output[2] * 255));
-  contrastCache.set(key, cachedValue);
-  return cachedValue;
+  const color = Util.makeHexColor(...rgb);
+  contrastCache.set(key, color);
+  return color;
 }
 function makePathFromDrawOPS(data) {
   const path = new Path2D();
@@ -2046,7 +2040,7 @@ class FloatingToolbar {
 }
 ;
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "ddc9765e-378f-4cdd-83bb-2ccc2b9a2f50";
+const INTERNAL_EVT = "026124b3-4fb2-4b22-a643-64b8e42d7eed";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -11218,11 +11212,7 @@ class CanvasGraphics {
       ctx.transform(...current.textMatrix);
     }
     ctx.translate(current.x, current.y + current.textRise);
-    if (fontDirection > 0) {
-      ctx.scale(textHScale, -1);
-    } else {
-      ctx.scale(textHScale, 1);
-    }
+    ctx.scale(textHScale, fontDirection > 0 ? -1 : 1);
     let patternFillTransform, patternStrokeTransform;
     const fillStrokeMode = current.textRenderingMode & TextRenderingMode.FILL_STROKE_MASK;
     const needsFill = fillStrokeMode === TextRenderingMode.FILL || fillStrokeMode === TextRenderingMode.FILL_STROKE;
@@ -14873,7 +14863,7 @@ class RendererWorker {
         terminateEarly("TypedArray transfer test failed.");
         return;
       }
-      const apiVersion = "7.0.422";
+      const apiVersion = "7.0.439";
       if (apiVersion !== data.workerVersion) {
         terminateEarly(`The API version "${apiVersion}" does not match the Worker version "${data.workerVersion}".`);
         return;
@@ -15071,6 +15061,7 @@ class TextLayer {
   #fonts = new Map();
   #imagesHandler = null;
   #lang = null;
+  #lastTextDiv = null;
   #hasTextLayerFonts = false;
   #ownerDocument;
   #pageHeight = 0;
@@ -15376,11 +15367,10 @@ class TextLayer {
         divStyle.transform = `matrix(${a * sx},${b * sx},${c * sy},${d * sy},0,0)`;
       }
       this.#container.append(textDiv);
+      this.#lastTextDiv = textDiv;
     }
     if (geom.hasEOL) {
-      const br = this.#ownerDocument.createElement("br");
-      br.setAttribute("role", "presentation");
-      this.#container.append(br);
+      this.#lastTextDiv?.firstChild.appendData("\n");
     }
   }
   #getWidthScale(text, fontFamily, fontSize, targetWidth, fontAdvance) {
@@ -15606,7 +15596,7 @@ function getDocument(src = {}) {
   }
   const docParams = {
     docId,
-    apiVersion: "7.0.422",
+    apiVersion: "7.0.439",
     data,
     password,
     disableAutoFetch,
@@ -17318,8 +17308,8 @@ class InternalRenderTask {
     }
   }
 }
-const version = "7.0.422";
-const build = "08e42db13";
+const version = "7.0.439";
+const build = "7e1490436";
 
 ;// ./src/display/editor/color_picker.js
 
@@ -17706,7 +17696,19 @@ class ColorConverters {
 }
 const DateFormats = (/* unused pure expression or super */ null && (["m/d", "m/d/yy", "mm/dd/yy", "mm/yy", "d-mmm", "d-mmm-yy", "dd-mmm-yy", "yy-mm-dd", "mmm-yy", "mmmm-yy", "mmm d, yyyy", "mmmm d, yyyy", "m/d/yy h:MM tt", "m/d/yy HH:MM"]));
 const TimeFormats = (/* unused pure expression or super */ null && (["HH:MM", "h:MM tt", "HH:MM:ss", "h:MM:ss tt"]));
-
+function getOptionIndices(exportValues, values, preferred = []) {
+  const remaining = [].concat(values ?? []);
+  const indices = new Set();
+  for (const i of [...preferred, ...exportValues.keys()]) {
+    const j = remaining.indexOf(exportValues[i]);
+    if (j !== -1 && !indices.has(i)) {
+      remaining.splice(j, 1);
+      indices.add(i);
+    }
+  }
+  return [...indices].sort((a, b) => a - b);
+}
+;
 ;// ./src/display/svg_factory.js
 
 class BaseSVGFactory {
@@ -18814,7 +18816,8 @@ class LinkAnnotationElement extends AnnotationElement {
             {
               const value = field.defaultValue || "";
               storage.setValue(id, {
-                value
+                value,
+                indices: undefined
               });
               break;
             }
@@ -19528,9 +19531,6 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
     this.container.classList.add("choiceWidgetAnnotation");
     const storage = this.annotationStorage;
     const id = this.data.id;
-    const storedData = storage.getValue(id, {
-      value: this.data.fieldValue
-    });
     const selectElement = document.createElement("select");
     GetElementsByNameSet.add(selectElement);
     selectElement.setAttribute("data-element-id", id);
@@ -19538,18 +19538,27 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
     this._setRequired(selectElement, this.data.required);
     selectElement.name = this.data.fieldName;
     selectElement.tabIndex = 0;
-    let addAnEmptyEntry = this.data.combo && this.data.options.length > 0;
     if (!this.data.combo) {
       selectElement.size = this.data.options.length;
       if (this.data.multiSelect) {
         selectElement.multiple = true;
       }
     }
-    selectElement.addEventListener("resetform", event => {
-      const defaultValue = this.data.defaultFieldValue;
-      for (const option of selectElement.options) {
-        option.selected = option.value === defaultValue;
+    const getOptions = () => Array.prototype.filter.call(selectElement.options, o => !o.hidden);
+    const getIndices = () => getOptions().flatMap((option, i) => option.selected ? i : []);
+    const selectIndices = indices => {
+      const set = new Set(indices);
+      for (const [i, option] of getOptions().entries()) {
+        option.selected = set.has(i);
       }
+      return indices;
+    };
+    const selectValues = (values, preferred = getIndices()) => {
+      const exportValues = getOptions().map(o => o.value);
+      return selectIndices(getOptionIndices(exportValues, values, preferred));
+    };
+    selectElement.addEventListener("resetform", () => {
+      selectValues(this.data.defaultFieldValue, []);
     });
     const fixDisplayValue = (option, value) => {
       const newValue = value.replaceAll(" ", "\u00A0");
@@ -19562,14 +19571,12 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
       const optionElement = document.createElement("option");
       fixDisplayValue(optionElement, option.displayValue);
       optionElement.value = option.exportValue;
-      if (storedData.value.includes(option.exportValue)) {
-        optionElement.setAttribute("selected", true);
-        addAnEmptyEntry = false;
-      }
       selectElement.append(optionElement);
     }
+    const stored = storage.getRawValue(id);
+    const selected = stored?.value === undefined ? selectIndices(this.data.selectedIndices) : selectValues(stored.value, stored.indices ?? []);
     let removeEmptyEntry = null;
-    if (addAnEmptyEntry) {
+    if (this.data.combo && this.data.options.length > 0 && !selected.length) {
       const noneOptionElement = document.createElement("option");
       noneOptionElement.value = " ";
       noneOptionElement.setAttribute("hidden", true);
@@ -19594,6 +19601,16 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
       return Array.prototype.filter.call(options, option => option.selected).map(option => option[name]);
     };
     let selectedValues = getValue(false);
+    const storeSelection = (data = null) => {
+      const entry = {
+        value: getValue(true),
+        indices: getIndices(),
+        ...data
+      };
+      storage.setValue(id, entry);
+      selectedValues = getValue(false);
+      return entry;
+    };
     const getItems = event => {
       const options = event.target.options;
       return Array.prototype.map.call(options, option => ({
@@ -19606,15 +19623,8 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
         const actions = {
           value(event) {
             removeEmptyEntry?.();
-            const value = event.detail.value;
-            const values = new Set(Array.isArray(value) ? value : [value]);
-            for (const option of selectElement.options) {
-              option.selected = values.has(option.value);
-            }
-            storage.setValue(id, {
-              value: getValue(true)
-            });
-            selectedValues = getValue(false);
+            selectValues(event.detail.value);
+            storeSelection();
           },
           multipleSelection(event) {
             selectElement.multiple = true;
@@ -19630,21 +19640,18 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
                 options[0].selected = true;
               }
             }
-            storage.setValue(id, {
-              value: getValue(true),
+            storeSelection({
               items: getItems(event)
             });
-            selectedValues = getValue(false);
           },
           clear(event) {
             while (selectElement.length !== 0) {
               selectElement.remove(0);
             }
-            storage.setValue(id, {
+            storeSelection({
               value: null,
               items: []
             });
-            selectedValues = getValue(false);
           },
           insert(event) {
             const {
@@ -19661,11 +19668,9 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
             } else {
               selectElement.append(optionElement);
             }
-            storage.setValue(id, {
-              value: getValue(true),
+            storeSelection({
               items: getItems(event)
             });
-            selectedValues = getValue(false);
           },
           items(event) {
             const {
@@ -19687,21 +19692,13 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
             if (selectElement.options.length > 0) {
               selectElement.options[0].selected = true;
             }
-            storage.setValue(id, {
-              value: getValue(true),
+            storeSelection({
               items: getItems(event)
             });
-            selectedValues = getValue(false);
           },
           indices(event) {
-            const indices = new Set(event.detail.indices);
-            for (const option of event.target.options) {
-              option.selected = indices.has(option.index);
-            }
-            storage.setValue(id, {
-              value: getValue(true)
-            });
-            selectedValues = getValue(false);
+            selectIndices(event.detail.indices);
+            storeSelection();
           },
           editable(event) {
             event.target.disabled = !event.detail.editable;
@@ -19710,18 +19707,19 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
         this._dispatchEventFromSandbox(actions, jsEvent);
       });
       selectElement.addEventListener("input", event => {
-        const exportValue = getValue(true);
-        const change = getValue(false);
-        storage.setValue(id, {
-          value: exportValue
-        });
+        const value = selectedValues;
+        const {
+          value: changeEx,
+          indices: changeIndices
+        } = storeSelection();
         event.preventDefault();
         this._dispatchDOMEventInSandbox({
           id,
           name: "Keystroke",
-          value: selectedValues,
-          change,
-          changeEx: exportValue,
+          value,
+          change: selectedValues,
+          changeEx,
+          changeIndices,
           willCommit: false,
           commitKey: 1,
           keyDown: false
@@ -19729,11 +19727,7 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
       });
       this._setEventListeners(selectElement, null, [["focus", "Focus"], ["blur", "Blur"], ["mousedown", "Mouse Down"], ["mouseenter", "Mouse Enter"], ["mouseleave", "Mouse Exit"], ["mouseup", "Mouse Up"], ["input", "Action"], ["input", "Validate"]], event => event.target.value);
     } else {
-      selectElement.addEventListener("input", function (event) {
-        storage.setValue(id, {
-          value: getValue(true)
-        });
-      });
+      selectElement.addEventListener("input", () => storeSelection());
     }
     if (this.data.combo) {
       this._setTextStyle(selectElement);
