@@ -121,6 +121,21 @@ except Exception:
     have_psutil = False
 
 
+def _create_time_correction():
+    """On Linux, psutil's boot time comes from the btime field of /proc/stat,
+    which is truncated to whole seconds. This shifts process creation times
+    earlier by up to one second: this returns how much to add to them."""
+    if not sys.platform.startswith("linux"):
+        return 0
+    return min(
+        max(
+            time.time() - time.clock_gettime(time.CLOCK_BOOTTIME) - psutil.boot_time(),
+            0,
+        ),
+        1,
+    )
+
+
 def get_disk_io_counters():
     try:
         io_counters = psutil.disk_io_counters()
@@ -214,20 +229,9 @@ def _collect(pipe, poll_interval):
 
         last_process_sample = None
 
-        # On Linux, psutil's boot time comes from the btime field of
-        # /proc/stat, which is truncated to whole seconds. This shifts
-        # process creation times earlier by up to one second.
         create_time_correction = 0
-        if process_sampling_interval is not None and sys.platform.startswith("linux"):
-            create_time_correction = min(
-                max(
-                    time.time()
-                    - time.clock_gettime(time.CLOCK_BOOTTIME)
-                    - psutil.boot_time(),
-                    0,
-                ),
-                1,
-            )
+        if process_sampling_interval is not None:
+            create_time_correction = _create_time_correction()
 
         def update_known_processes(force=False):
             nonlocal known_processes, last_process_sample
@@ -1194,6 +1198,29 @@ class BaseResourceMonitor:
                 os.close(fd)
         except (OSError, TypeError, ValueError) as e:
             warnings.warn(f"failed to forward marker: {e}")
+
+    @staticmethod
+    def process_start_time():
+        """The time.monotonic() value at which this process was created, or
+        None without psutil."""
+        if not have_psutil:
+            return None
+        create_time = psutil.Process().create_time() + _create_time_correction()
+        return time.monotonic() - (time.time() - create_time)
+
+    @staticmethod
+    @contextmanager
+    def marker(name, text, start=None):
+        """Record the time the with block takes as a Text marker, from start
+        (a time.monotonic() value) when given, with forward_marker()."""
+        if start is None:
+            start = time.monotonic()
+        try:
+            yield
+        finally:
+            BaseResourceMonitor.forward_marker(
+                name, start, time.monotonic(), {"type": "Text", "text": text}
+            )
 
     @staticmethod
     def begin_marker(name, text, disambiguator=None, timestamp=None):

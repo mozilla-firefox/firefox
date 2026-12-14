@@ -511,6 +511,51 @@ def _run_forwarding_children(forward_path):
         assert child.wait() == 0
 
 
+def test_marker_context_manager(tmp_path, monkeypatch):
+    forward_path = tmp_path / "forward.jsonl"
+    forward_path.touch()
+    monkeypatch.setenv(FORWARD_ENV, str(forward_path))
+
+    before = time.monotonic()
+    with BaseResourceMonitor.marker("name", "block"):
+        pass
+    with pytest.raises(ValueError):
+        with BaseResourceMonitor.marker("name", "raising", start=before - 1):
+            raise ValueError
+    after = time.monotonic()
+
+    (block, raising) = [
+        json.loads(line) for line in forward_path.read_text().splitlines()
+    ]
+    kind, name, start, end, data, category = block
+    assert (kind, name, data, category) == (
+        "marker",
+        "name",
+        {"type": "Text", "text": "block"},
+        BaseResourceMonitor.TASK_CATEGORY,
+    )
+    assert before <= start <= end <= after
+    kind, name, start, end, data, category = raising
+    assert (kind, name, data, category) == (
+        "marker",
+        "name",
+        {"type": "Text", "text": "raising"},
+        BaseResourceMonitor.TASK_CATEGORY,
+    )
+    assert start == before - 1
+    assert end <= after
+
+
+@pytest.mark.skipif(psutil is None, reason="Requires psutil.")
+def test_process_start_time():
+    uncorrected = time.monotonic() - (time.time() - psutil.Process().create_time())
+    start = BaseResourceMonitor.process_start_time()
+    # Two reads of time.monotonic() and time.time() can disagree by the
+    # resolution of the clocks, about 15ms for time.monotonic() on Windows.
+    assert uncorrected - 0.05 <= start <= uncorrected + 1.05
+    assert start <= time.monotonic()
+
+
 def test_concurrent_forwarding_lines(tmp_path):
     # Forwarding children don't need psutil, so this also runs where the
     # parent can't monitor.
