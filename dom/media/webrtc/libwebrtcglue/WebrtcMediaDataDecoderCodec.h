@@ -15,6 +15,7 @@
 #include "WebrtcImageBuffer.h"
 #include "common_video/include/video_frame_buffer.h"
 #include "modules/video_coding/include/video_codec_interface.h"
+#include "rtc_base/numerics/sequence_number_unwrapper.h"
 
 namespace webrtc {
 class DecodedImageCallback;
@@ -70,6 +71,9 @@ class WebrtcMediaDataDecoder : public WebrtcVideoDecoder {
   VideoInfo mInfo;
   TrackInfo::TrackType mTrackType;
   bool mNeedKeyframe = true;
+  // Unwraps the 32-bit RTP timestamps so that the timestamps we give the
+  // decoder keep increasing across a wrap.
+  webrtc::RtpTimestampUnwrapper mRtpTimestampUnwrapper;
   MozPromiseRequestHolder<MediaDataDecoder::DecodePromise> mDecodeRequest;
 
   MediaResult mError = NS_OK;

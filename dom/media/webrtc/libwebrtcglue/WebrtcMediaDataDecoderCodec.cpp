@@ -23,6 +23,8 @@
 
 namespace mozilla {
 
+static constexpr int64_t kRtpVideoClockRate = 90000;
+
 /* static */
 bool WebrtcMediaDataDecoder::IsCodecEnabled(webrtc::VideoCodecType aCodec) {
   switch (aCodec) {
@@ -141,7 +143,8 @@ int32_t WebrtcMediaDataDecoder::Decode(const webrtc::EncodedImage& aInputImage,
   }
 
   compressedFrame->mTime =
-      media::TimeUnit::FromMicroseconds(aInputImage.RtpTimestamp());
+      media::TimeUnit(mRtpTimestampUnwrapper.Unwrap(aInputImage.RtpTimestamp()),
+                      kRtpVideoClockRate);
   compressedFrame->mTimecode =
       media::TimeUnit::FromMicroseconds(aRenderTimeMs * 1000);
   compressedFrame->mKeyframe =
