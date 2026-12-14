@@ -143,6 +143,7 @@ suites:
             "browser_shadowHostManyChildren.js": ""
             "browser_testCSSVisibilityChange.js": ""
             "browser_addClickListenersToHiddenNodes.js": ""
+            "browser_deepFocusableTree.js": ""
 
     toolkit/components/places/tests/browser/performance:
         description: "Performance tests for Toolkit: Places"

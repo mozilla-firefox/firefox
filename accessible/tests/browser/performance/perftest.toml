@@ -23,6 +23,9 @@ disabled = "Disabled as we want to run this only as perftest, not regular CI"
 ["browser_bounds.js"]
 disabled = "Disabled as we want to run this only as perftest, not regular CI"
 
+["browser_deepFocusableTree.js"]
+disabled = "Disabled as we want to run this only as perftest, not regular CI"
+
 ["browser_displayContentsBounds.js"]
 disabled = "Disabled as we want to run this only as perftest, not regular CI"
 
