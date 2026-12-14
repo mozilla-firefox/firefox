@@ -27,6 +27,9 @@ let h2Server;
 // actually resolved through TRR and thus counted by the server.
 const HOST = "alt1.example.com";
 const TRR_HOST = "foo.example.com";
+// The host of the HTTPS record test, so that no connection to HOST can be
+// reused or coalesced for it.
+const HINT_HOST = "alt2.example.com";
 
 add_setup(async function () {
   let certdb = Cc["@mozilla.org/security/x509certdb;1"].getService(
@@ -99,9 +102,9 @@ async function registerAnswers(aOpts = {}) {
   }
 }
 
-async function openChannel() {
+async function openChannel(host = HOST) {
   let chan = NetUtil.newChannel({
-    uri: `https://${HOST}:${h2Server.port()}/`,
+    uri: `https://${host}:${h2Server.port()}/`,
     loadUsingSystemPrincipal: true,
     contentPolicyType: Ci.nsIContentPolicy.TYPE_DOCUMENT,
   }).QueryInterface(Ci.nsIHttpChannel);
@@ -118,6 +121,84 @@ async function openChannel() {
   });
   return { chan, status };
 }
+
+// Whether the server accepts connections on ::1. Without it an attempt to an
+// IPv6 address fails and Happy Eyeballs falls back to IPv4, so the test below
+// could not tell whether the hint was used.
+function canConnectOverIPv6(aPort) {
+  return h2Server.execute(`
+    new Promise(resolve => {
+      let socket = require("net").connect(${aPort}, "::1");
+      socket.once("connect", () => {
+        socket.destroy();
+        resolve(true);
+      });
+      socket.once("error", () => resolve(false));
+    })
+  `);
+}
+
+// With network.dns.disableIPv6 set, the ipv6hint of the HTTPS record must not
+// be attempted either. The answers for A and AAAA are delayed so that the hints
+// are the only addresses known when the first attempt starts.
+add_task(async function test_ipv6_disabled_ignores_ipv6_hint() {
+  if (!(await canConnectOverIPv6(h2Server.port()))) {
+    info("The test server is not reachable on ::1, nothing to check");
+    return;
+  }
+
+  Services.prefs.setBoolPref("network.dns.disableIPv6", true);
+  try {
+    await trrServer.registerDoHAnswers(HINT_HOST, "A", {
+      answers: [
+        {
+          name: HINT_HOST,
+          ttl: 55,
+          type: "A",
+          flush: false,
+          data: "127.0.0.1",
+        },
+      ],
+      delay: 1000,
+    });
+    await trrServer.registerDoHAnswers(HINT_HOST, "AAAA", {
+      answers: [
+        { name: HINT_HOST, ttl: 55, type: "AAAA", flush: false, data: "::1" },
+      ],
+      delay: 1000,
+    });
+    let httpsName = `_${h2Server.port()}._https.${HINT_HOST}`;
+    await trrServer.registerDoHAnswers(httpsName, "HTTPS", {
+      answers: [
+        {
+          name: httpsName,
+          ttl: 55,
+          type: "HTTPS",
+          flush: false,
+          data: {
+            priority: 1,
+            name: HINT_HOST,
+            values: [
+              { key: "alpn", value: ["h2"] },
+              { key: "ipv4hint", value: ["127.0.0.1"] },
+              { key: "ipv6hint", value: ["::1"] },
+            ],
+          },
+        },
+      ],
+    });
+
+    let { chan, status } = await openChannel(HINT_HOST);
+    Assert.equal(status, Cr.NS_OK, "request should succeed");
+    Assert.equal(
+      chan.QueryInterface(Ci.nsIHttpChannelInternal).remoteAddress,
+      "127.0.0.1",
+      "the IPv6 hint should not be used when IPv6 is disabled"
+    );
+  } finally {
+    Services.prefs.clearUserPref("network.dns.disableIPv6");
+  }
+});
 
 // HE reuses the per-family prefetch: only one A and one AAAA query reach the
 // server even though both the prefetch and HE issue per-family lookups.

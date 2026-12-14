@@ -124,6 +124,8 @@ nsresult HappyEyeballsConnectionAttempt::CreateHappyEyeballs(
     ipPref = happy_eyeballs::IpPreference::Ipv4Only;
   } else if (mConnInfo->GetIPv4Disabled()) {
     ipPref = happy_eyeballs::IpPreference::Ipv6Only;
+  } else if (StaticPrefs::network_dns_disableIPv6()) {
+    ipPref = happy_eyeballs::IpPreference::Ipv4Only;
   } else if (ent->PreferenceKnown() && ent->mPreferIPv4) {
     ipPref = happy_eyeballs::IpPreference::DualStackPreferV4;
   } else if (!ent->PreferenceKnown() &&
