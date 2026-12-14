@@ -6,8 +6,6 @@
   display: flex;
   line-height: normal;
   white-space: nowrap;
-  /* TODO: Enable selection once bug 1455893 is fixed */
-  user-select: none;
 }
 
 .datetime-input-box-wrapper {
