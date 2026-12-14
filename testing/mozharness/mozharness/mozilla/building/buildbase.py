@@ -1150,19 +1150,21 @@ items from that key's value."
         }
 
         if not c.get("debug_build") and not c.get("disable_package_metrics"):
-            perfherder_data["suites"].extend(self._get_package_metrics())
-            perfherder_data["suites"].extend(self._get_binary_metrics())
+            with resource_marker("build-metrics", "package and binary sizes"):
+                perfherder_data["suites"].extend(self._get_package_metrics())
+                perfherder_data["suites"].extend(self._get_binary_metrics())
 
         # Extract compiler warnings count.
-        warnings = self.get_output_from_command(
-            command=[sys.executable, "mach", "warnings-list"],
-            cwd=self.query_abs_dirs()["abs_src_dir"],
-            env=self.query_build_env(),
-            # No need to pollute the log.
-            silent=True,
-            # Fail fast.
-            halt_on_failure=True,
-        )
+        with resource_marker("mach", "warnings-list"):
+            warnings = self.get_output_from_command(
+                command=[sys.executable, "mach", "warnings-list"],
+                cwd=self.query_abs_dirs()["abs_src_dir"],
+                env=self.query_build_env(),
+                # No need to pollute the log.
+                silent=True,
+                # Fail fast.
+                halt_on_failure=True,
+            )
 
         if warnings is not None:
             perfherder_data["suites"].append({
@@ -1274,11 +1276,10 @@ items from that key's value."
             grcov_path += ".exe"
         env["GRCOV_PATH"] = grcov_path
 
-        cmd = self._query_mach() + [
-            "python",
-            os.path.join("testing", "parse_build_tests_ccov.py"),
-        ]
-        self.run_command(command=cmd, cwd=topsrcdir, env=env, halt_on_failure=True)
+        script = os.path.join("testing", "parse_build_tests_ccov.py")
+        cmd = self._query_mach() + ["python", script]
+        with resource_marker("mach", f"python {script}"):
+            self.run_command(command=cmd, cwd=topsrcdir, env=env, halt_on_failure=True)
 
     @PostScriptRun
     def _relocate_artifacts(self):
