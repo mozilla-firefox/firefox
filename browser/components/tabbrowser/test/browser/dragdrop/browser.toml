@@ -3,6 +3,8 @@ support-files = [
   "head.js"
 ]
 
+["browser_drag_expand_on_hover.js"]
+
 ["browser_drag_horizontal_overflow.js"]
 
 ["browser_drag_multiselected_splitview.js"]
