@@ -21,6 +21,8 @@ def test(mod, path, entity=None):
             "chrome/global/commonDialogs.properties",
             "chrome/global/intl.css",
             "toolkit/branding/brandings.ftl",
+            "toolkit/global/mozButton.ftl",
+            "toolkit/global/mozSupportLink.ftl",
             "toolkit/global/processTypes.ftl",
             "toolkit/global/resetProfile.ftl",
         ):
