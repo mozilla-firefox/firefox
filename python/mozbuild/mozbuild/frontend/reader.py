@@ -115,6 +115,25 @@ def _unique(objects):
     return list({id(o): o for o in objects}.values())
 
 
+@functools.cache
+def _slot_names(cls):
+    """Returns the names of the slots of the instances of a class that
+    _ContextPickler rebuilds without their constructor, or None for other
+    classes."""
+    if cls is TemplateFunction or not cls.__module__.startswith((
+        "mozbuild.",
+        "mozpack.",
+    )):
+        return None
+    result = []
+    for c in cls.__mro__:
+        names = c.__dict__.get("__slots__", ())
+        for name in (names,) if isinstance(names, str) else names:
+            if name not in ("__dict__", "__weakref__"):
+                result.append(name)
+    return tuple(result)
+
+
 class _ContextPickler(pickle.Pickler):
     """Pickler for the contexts a worker process reads.
 
@@ -160,10 +179,7 @@ class _ContextPickler(pickle.Pickler):
             # Contexts have weak references to the sandbox that filled them,
             # which doesn't outlive the reading.
             return type(None), ()
-        if cls is TemplateFunction or not cls.__module__.startswith((
-            "mozbuild.",
-            "mozpack.",
-        )):
+        if (slot_names := _slot_names(cls)) is None:
             return NotImplemented
         attrs = getattr(obj, "__dict__", None)
         items = None
@@ -186,15 +202,11 @@ class _ContextPickler(pickle.Pickler):
         else:
             args = (cls, None, None, None)
         slots = {}
-        for c in cls.__mro__:
-            names = c.__dict__.get("__slots__", ())
-            for name in (names,) if isinstance(names, str) else names:
-                if name in ("__dict__", "__weakref__"):
-                    continue
-                try:
-                    slots[name] = object.__getattribute__(obj, name)
-                except AttributeError:
-                    pass
+        for name in slot_names:
+            try:
+                slots[name] = object.__getattribute__(obj, name)
+            except AttributeError:
+                pass
         return _new_object, args, (attrs, slots, items), None, None, _set_object_state
 
 
