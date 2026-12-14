@@ -10,9 +10,10 @@ use crate::{
 };
 
 use std::{
-    cell::RefCell,
     ffi::{CStr, CString, OsStr, OsString},
-    os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle, RawHandle},
+    os::windows::io::{
+        AsHandle, AsRawHandle, BorrowedHandle, FromRawHandle, OwnedHandle, RawHandle,
+    },
     ptr::null_mut,
     rc::Rc,
     str::FromStr,
@@ -33,7 +34,7 @@ pub struct IPCListener {
     /// The name of the pipe this listener will be bound to
     server_addr: CString,
     /// A named pipe handle listening for incoming connections
-    handle: RefCell<Rc<OwnedHandle>>,
+    handle: Rc<OwnedHandle>,
     /// Stores the only listen operation that might be pending
     overlapped: Option<OverlappedOperation>,
 }
@@ -45,13 +46,13 @@ impl IPCListener {
 
         Ok(IPCListener {
             server_addr,
-            handle: RefCell::new(Rc::new(pipe)),
+            handle: Rc::new(pipe),
             overlapped: None,
         })
     }
 
     pub(crate) fn as_raw(&self) -> HANDLE {
-        self.handle.borrow().as_raw_handle() as HANDLE
+        self.handle.as_raw_handle() as HANDLE
     }
 
     pub(crate) fn address(&self) -> &CStr {
@@ -59,7 +60,7 @@ impl IPCListener {
     }
 
     pub(crate) fn sched_listen(&self) -> Result<OverlappedOperation, IPCListenerError> {
-        OverlappedOperation::listen(&self.handle.borrow()).map_err(IPCListenerError::ListenError)
+        OverlappedOperation::listen(&self.handle).map_err(IPCListenerError::ListenError)
     }
 
     pub(crate) fn listen(&mut self) -> Result<(), IPCListenerError> {
@@ -76,10 +77,10 @@ impl IPCListener {
         self.replace_pipe()
     }
 
-    pub(crate) fn replace_pipe(&self) -> Result<IPCConnector, IPCListenerError> {
+    pub(crate) fn replace_pipe(&mut self) -> Result<IPCConnector, IPCListenerError> {
         let new_pipe = create_named_pipe(&self.server_addr, /* first_instance */ false)
             .map_err(IPCListenerError::AcceptError)?;
-        let connected_pipe = self.handle.replace(Rc::new(new_pipe));
+        let connected_pipe = std::mem::replace(&mut self.handle, Rc::new(new_pipe));
 
         // We can guarantee that there's only one reference to this handle at
         // this point in time.
@@ -92,7 +93,7 @@ impl IPCListener {
     /// command-line to a child process. This only works for newly
     /// created listeners because they are explicitly created as inheritable.
     pub fn serialize(&self) -> Result<OsString, IPCListenerError> {
-        let raw_handle = self.handle.borrow().as_raw_handle() as usize;
+        let raw_handle = self.handle.as_raw_handle() as usize;
         OsString::from_str(raw_handle.to_string().as_ref())
             .map_err(|_e| IPCListenerError::Serialize(PlatformError::InvalidString))
     }
@@ -111,9 +112,15 @@ impl IPCListener {
 
         Ok(IPCListener {
             server_addr,
-            handle: RefCell::new(Rc::new(handle)),
+            handle: Rc::new(handle),
             overlapped: None,
         })
+    }
+}
+
+impl AsHandle for IPCListener {
+    fn as_handle<'a>(&'a self) -> BorrowedHandle<'a> {
+        self.handle.as_handle()
     }
 }
 

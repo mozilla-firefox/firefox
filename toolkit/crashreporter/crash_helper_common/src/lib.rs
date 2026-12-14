@@ -40,7 +40,7 @@ pub use crate::platform::{
 };
 
 #[cfg(target_os = "windows")]
-pub use crate::platform::server_addr;
+pub use crate::platform::{get_last_error, server_addr};
 
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 pub use crate::platform::{

@@ -4,7 +4,8 @@
 
 #[cfg(target_os = "windows")]
 pub use windows::{
-    server_addr, PlatformError, ProcessHandle, RawProcessHandle, RawThreadHandle, ThreadHandle,
+    get_last_error, server_addr, PlatformError, ProcessHandle, RawProcessHandle, RawThreadHandle,
+    ThreadHandle,
 };
 
 #[cfg(target_os = "windows")]

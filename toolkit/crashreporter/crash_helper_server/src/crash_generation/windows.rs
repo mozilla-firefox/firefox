@@ -6,7 +6,8 @@ use super::{BreakpadProcessId, CrashGenerator};
 
 use anyhow::Result;
 use crash_helper_common::{
-    crash_annotations::CrashAnnotation, messages, ApplicationInfo, ExtraCrashData, RawProcessHandle,
+    crash_annotations::CrashAnnotation, get_last_error, messages, ApplicationInfo, ExtraCrashData,
+    RawProcessHandle,
 };
 use mozannotation_server::{AnnotationData, CAnnotation};
 use std::{
@@ -21,7 +22,7 @@ use std::{
 use uuid::Uuid;
 use win32_process_mitigations::MitigationOptions;
 use windows_sys::Win32::{
-    Foundation::{GetLastError, FALSE, FILETIME, HANDLE},
+    Foundation::{FALSE, FILETIME, HANDLE},
     System::{
         Diagnostics::Debug::{
             MiniDumpWithFullMemory, MiniDumpWithFullMemoryInfo, MiniDumpWithHandleData,
@@ -242,7 +243,7 @@ pub(crate) fn process_uptime(handle: RawProcessHandle) -> f64 {
         } else {
             log::error!(
                 "Could not get process time stats, error: {:x}",
-                GetLastError()
+                get_last_error()
             );
             return 0.0f64;
         }
