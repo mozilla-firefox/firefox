@@ -43,6 +43,28 @@ export default {
     "jsdoc/multiline-blocks": "error",
     "jsdoc/no-bad-blocks": "error",
     "jsdoc/no-multi-asterisks": ["error", { allowWhitespace: true }],
+    // TypeScript reads `object` and `Object` as `any` while `noImplicitAny` is
+    // off, so `@type {object}` turns off checking of every read through the
+    // annotated value. `@param {object}` stays allowed, since TypeScript needs
+    // it before `@param name.key` tags, and so does the `@typedef Name` plus
+    // `@type {object}` form.
+    "jsdoc/no-restricted-syntax": [
+      "error",
+      {
+        contexts: [
+          {
+            comment:
+              'JsdocBlock:not(:has(JsdocTag[tag="typedef"])):has(' +
+              'JsdocTag[tag="type"] > JsdocTypeName[value=/^(object|Object)$/], ' +
+              'JsdocTag[tag="type"] > JsdocTypeNullable > JsdocTypeName[value=/^(object|Object)$/], ' +
+              'JsdocTag[tag="type"] > JsdocTypeUnion > JsdocTypeName[value=/^(object|Object)$/])',
+            context: "any",
+            message:
+              "Use a specific type instead of `object` in `@type` (e.g. a `@typedef`, `Record<string, T>`, or `WeakKey` for a value only compared or used as a key); TypeScript reads `object` as `any` unless `noImplicitAny` is on.",
+          },
+        ],
+      },
+    ],
     // "jsdoc/reject-function-type": "error",
     "jsdoc/require-param-type": "error",
     "jsdoc/require-returns-type": "error",
