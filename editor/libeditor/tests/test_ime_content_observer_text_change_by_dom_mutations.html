@@ -25,12 +25,14 @@ const TIPListener = Cc[
 let textChanges = [];
 TIPListener.setCallback(() => {
   const notification = TIPListener.getNotification();
-  if (notification.type == "notify-text-change") {
-    textChanges.push({
-      offset: notification.offset,
-      removedLength: notification.removedLength,
-      addedLength: notification.addedLength,
-    });
+  if (notification.type == "notify-content-change") {
+    if (notification.textChanged) {
+      textChanges.push({
+        textChangeOffset: notification.textChangeOffset,
+        removedLength: notification.removedLength,
+        addedLength: notification.addedLength,
+      });
+    }
   }
   return true;
 });
@@ -59,7 +61,7 @@ function waitForFlush() {
 function mergeTextChanges(aChanges) {
   let merged = null;
   for (const change of aChanges) {
-    const start = change.offset;
+    const start = change.textChangeOffset;
     const removedEnd = start + change.removedLength;
     const addedEnd = start + change.addedLength;
     if (!merged) {
