@@ -27,7 +27,8 @@ class DummyWebTransportStreamTransaction : public nsAHttpTransaction {
 
   DummyWebTransportStreamTransaction() = default;
 
-  void SetConnection(nsAHttpConnection*) override {}
+  void SetConnection(nsAHttpConnection*,
+                     const char* aCaller = __builtin_FUNCTION()) override {}
   nsAHttpConnection* Connection() override { return nullptr; }
   void GetSecurityCallbacks(nsIInterfaceRequestor**) override {}
   void OnTransportStatus(nsITransport* transport, nsresult status,

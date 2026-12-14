@@ -18,6 +18,7 @@
 #include "mozilla/Components.h"
 #include "mozilla/ScopeExit.h"
 #include "mozilla/SlicedInputStream.h"
+#include "mozilla/Sprintf.h"
 #include "mozilla/StaticPrefs_network.h"
 #include "mozilla/Tokenizer.h"
 #include "mozilla/glean/NetwerkMetrics.h"
@@ -588,9 +589,45 @@ nsresult nsHttpTransaction::TakeSubTransactions(
 // nsHttpTransaction::nsAHttpTransaction
 //----------------------------------------------------------------------------
 
-void nsHttpTransaction::SetConnection(nsAHttpConnection* conn) {
+// static
+const char* nsHttpTransaction::DetachReasonName(DetachReason aReason) {
+  switch (aReason) {
+    case DetachReason::None:
+      return "None";
+    case DetachReason::SetConnection:
+      return "SetConnection";
+    case DetachReason::Close:
+      return "Close";
+    case DetachReason::Restart:
+      return "Restart";
+    case DetachReason::Destroy:
+      return "Destroy";
+  }
+  return "Unknown";
+}
+
+void nsHttpTransaction::ClearConnection(DetachReason aReason,
+                                        const char* aCaller) {
+  if (!mConnection) {
+    return;
+  }
+  LOG(("nsHttpTransaction::ClearConnection %p reason=%s caller=%s", this,
+       DetachReasonName(aReason), aCaller));
+#ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
+  mDetachReason = aReason;
+  mDetachedBy = aCaller;
+  mDetachCaps = mCaps;
+#endif
+  mConnection = nullptr;
+}
+
+void nsHttpTransaction::SetConnection(nsAHttpConnection* conn,
+                                      const char* aCaller) {
   {
     MutexAutoLock lock(mLock);
+    if (!conn) {
+      ClearConnection(DetachReason::SetConnection, aCaller);
+    }
     mConnection = conn;
     if (mConnection) {
       mIsHttp3Used = mConnection->Version() == HttpVersion::v3_0;
@@ -1077,9 +1114,21 @@ nsresult nsHttpTransaction::WriteSegments(nsAHttpSegmentWriter* writer,
   // instead of parsing a response with no connection (bug 2095682).
   if (!mConnection) {
     LOG(("nsHttpTransaction::WriteSegments %p has no connection", this));
-    MOZ_DIAGNOSTIC_ASSERT(
-        false, "WriteSegments on a transaction without a connection");
+#ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
+    // More fields than MOZ_CRASH_UNSAFE_PRINTF accepts.
+    static char sReason[512];
+    SprintfLiteral(
+        sReason,
+        "WriteSegments on a transaction without a connection (detached by %s "
+        "from %s, last close reason 0x%" PRIx32
+        ", restart count %u, caps 0x%x, h2 websocket %d)",
+        DetachReasonName(mDetachReason), mDetachedBy,
+        static_cast<uint32_t>(mLastCloseReason),
+        static_cast<uint32_t>(mRestartCount), mDetachCaps, mIsHttp2Websocket);
+    MOZ_CRASH_UNSAFE(sReason);
+#else
     return NS_BINDING_RETARGETED;
+#endif
   }
 
   if (ShouldThrottle()) {
@@ -1552,6 +1601,10 @@ void nsHttpTransaction::Close(nsresult reason) {
     return;
   }
 
+#ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
+  mLastCloseReason = reason;
+#endif
+
   if (mClosed) {
     LOG(("  already closed\n"));
     return;
@@ -2010,8 +2063,8 @@ void nsHttpTransaction::Close(nsresult reason) {
     MutexAutoLock lock(mLock);
     mEarlyHintObserver = nullptr;
     mWebTransportSessionEventListener = nullptr;
-    if (relConn && mConnection) {
-      mConnection = nullptr;
+    if (relConn) {
+      ClearConnection(DetachReason::Close, __func__);
     }
   }
 
@@ -2156,7 +2209,7 @@ nsresult nsHttpTransaction::Restart() {
       mConnection->DontReuse();
     }
     MutexAutoLock lock(mLock);
-    mConnection = nullptr;
+    ClearConnection(DetachReason::Restart, __func__);
   }
 
   // Reset this to our default state, since this may change from one restart
@@ -3496,8 +3549,9 @@ class DeleteHttpTransaction : public Runnable {
 void nsHttpTransaction::DeleteSelfOnConsumerThread() {
   LOG(("nsHttpTransaction::DeleteSelfOnConsumerThread [this=%p]\n", this));
 
-  if (mConnection && OnSocketThread()) {
-    mConnection = nullptr;
+  if (OnSocketThread()) {
+    MutexAutoLock lock(mLock);
+    ClearConnection(DetachReason::Destroy, __func__);
   }
 
   bool val;
@@ -4373,11 +4427,6 @@ void nsHttpTransaction::GetWebTransportAnticipatedStreams(uint16_t* aUni,
           do_QueryInterface(listener)) {
     internal->GetAnticipatedConcurrentIncomingStreams(aUni, aBidi);
   }
-}
-
-void nsHttpTransaction::RemoveConnection() {
-  MutexAutoLock lock(mLock);
-  mConnection = nullptr;
 }
 
 nsILoadInfo::IPAddressSpace nsHttpTransaction::GetTargetIPAddressSpace() {

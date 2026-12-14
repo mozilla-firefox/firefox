@@ -52,7 +52,10 @@ class ConnectUDPTransaction : public nsAHttpTransaction {
     LOG(("ConnectUDPTransaction ctor: %p", this));
   }
 
-  void SetConnection(nsAHttpConnection* aConn) override { mConnection = aConn; }
+  void SetConnection(nsAHttpConnection* aConn,
+                     const char* aCaller = __builtin_FUNCTION()) override {
+    mConnection = aConn;
+  }
   nsAHttpConnection* Connection() override { return mConnection; }
   void GetSecurityCallbacks(nsIInterfaceRequestor** aCallbacks) override {
     mTransaction->GetSecurityCallbacks(aCallbacks);

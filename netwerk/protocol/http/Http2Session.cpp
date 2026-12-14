@@ -4163,7 +4163,7 @@ void Http2Session::GetSecurityCallbacks(nsIInterfaceRequestor** aOut) {
   *aOut = nullptr;
 }
 
-void Http2Session::SetConnection(nsAHttpConnection* aConn) {
+void Http2Session::SetConnection(nsAHttpConnection* aConn, const char*) {
   mConnection = aConn;
 }
 

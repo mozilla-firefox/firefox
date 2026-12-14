@@ -2132,7 +2132,7 @@ void Http3Session::ResetOrStopSendingRecvd(uint64_t aStreamId, uint64_t aError,
   }
 }
 
-void Http3Session::SetConnection(nsAHttpConnection* aConn) {
+void Http3Session::SetConnection(nsAHttpConnection* aConn, const char*) {
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
   mConnection = aConn;
 }

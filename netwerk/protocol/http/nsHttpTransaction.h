@@ -88,7 +88,6 @@ class nsHttpTransaction final : public nsAHttpTransaction,
   void MakeNonSticky() override { mCaps &= ~NS_HTTP_STICKY_CONNECTION; }
   void MakeRestartable() override { mCaps |= NS_HTTP_CONNECTION_RESTARTABLE; }
   void MakeNonRestartable() { mCaps &= ~NS_HTTP_CONNECTION_RESTARTABLE; }
-  void RemoveConnection();
   void SetIsHttp2Websocket(bool h2ws) override { mIsHttp2Websocket = h2ws; }
   bool IsHttp2Websocket() override { return mIsHttp2Websocket; }
   bool Closed() { return mClosed; }
@@ -707,6 +706,29 @@ class nsHttpTransaction final : public nsAHttpTransaction,
   RefPtr<nsHttpConnectionInfo> mFinalizedConnInfo MOZ_GUARDED_BY(mLock);
   RefPtr<HTTPSRecordResolver> mResolver;
   TRANSACTION_RESTART_REASON mRestartReason = TRANSACTION_RESTART_NONE;
+
+  // Why mConnection was cleared.
+  enum class DetachReason : uint8_t {
+    None,
+    SetConnection,
+    Close,
+    Restart,
+    Destroy
+  };
+  static const char* DetachReasonName(DetachReason aReason);
+  // Clears mConnection. aCaller names the function that asked for it.
+  void ClearConnection(DetachReason aReason, const char* aCaller)
+      MOZ_REQUIRES(mLock);
+
+#ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
+  // How mConnection was last cleared, reported when WriteSegments is called on
+  // a transaction without a connection (bug 2104120).
+  DetachReason mDetachReason = DetachReason::None;
+  const char* mDetachedBy = "none";
+  uint32_t mDetachCaps = 0;
+  // The reason passed to the last Close(), which may have restarted us.
+  nsresult mLastCloseReason = NS_OK;
+#endif
 
   enum TRANSACTION_ECH_RETRY_COUNT : uint32_t {
     TRANSACTION_ECH_RETRY_OTHERS_COUNT = 0,
