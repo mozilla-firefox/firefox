@@ -14,7 +14,7 @@ tracy = ["tracy-rs/enable_profiler"]
 capture = ["api/serialize", "ron", "serde", "smallvec/serde", "etagere/serialization", "glyph_rasterizer/capture"]
 replay = ["api/deserialize", "ron", "serde", "smallvec/serde", "etagere/serialization", "glyph_rasterizer/replay"]
 display_list_stats = ["api/display_list_stats"]
-serialize_program = ["serde", "webrender_build/serialize_program"]
+serialize_program = ["serde", "serde_bytes", "webrender_build/serialize_program"]
 dynamic_freetype = ["glyph_rasterizer/dynamic_freetype"]
 static_freetype = ["glyph_rasterizer/static_freetype"]
 leak_checks = []
@@ -45,6 +45,7 @@ png = { optional = true, version = "0.16" }
 rayon = "1"
 ron = { optional = true, version = "0.12.0" }
 serde = { optional = true, version = "1.0", features = ["serde_derive"] }
+serde_bytes = { optional = true, version = "0.11" }
 smallvec = "1"
 api = { version = "0.62.0", path = "../webrender_api", package = "webrender_api" }
 webrender_build = { version = "0.0.2", path = "../webrender_build" }

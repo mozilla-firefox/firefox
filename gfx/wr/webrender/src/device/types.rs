@@ -533,6 +533,7 @@ pub struct ProgramSourceInfo {
 
 #[cfg_attr(feature = "serialize_program", derive(Deserialize, Serialize))]
 pub struct ProgramBinary {
+    #[cfg_attr(feature = "serialize_program", serde(with = "serde_bytes"))]
     pub(super) bytes: Vec<u8>,
     /// Backend-defined format tag for `bytes`. For OpenGL this is the binary
     /// format returned by glGetProgramBinary.
