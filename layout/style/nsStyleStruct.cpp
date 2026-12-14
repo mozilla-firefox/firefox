@@ -2514,6 +2514,7 @@ nsChangeHint nsStyleDisplay::CalcDifference(
   if (mClear != aNewData.mClear || mBreakInside != aNewData.mBreakInside ||
       mBreakBefore != aNewData.mBreakBefore ||
       mBreakAfter != aNewData.mBreakAfter ||
+      mContentVisibility != aNewData.mContentVisibility ||
       mAppearance != aNewData.mAppearance ||
       mDefaultAppearance != aNewData.mDefaultAppearance ||
       mOrient != aNewData.mOrient ||
