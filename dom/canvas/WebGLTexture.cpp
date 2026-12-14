@@ -728,37 +728,6 @@ static constexpr GLint ClampMipmapLevelForDriver(uint32_t level) {
       std::clamp(level, 0u, (uint32_t)WebGLTexture::kMaxLevelCount));
 }
 
-GLint WebGLTexture::MaxMipmapLevelForDriver(uint32_t maxLevel) const {
-  GLint clampedMaxLevel = ClampMipmapLevelForDriver(maxLevel);
-  if (!mContext->gl->WorkAroundDriverBugs() || mImmutable) {
-    return clampedMaxLevel;
-  }
-  clampedMaxLevel = std::min(clampedMaxLevel, kMaxLevelCount - 1);
-  GLint clampedBaseLevel = ClampMipmapLevelForDriver(mBaseMipmapLevel);
-  GLint level = clampedBaseLevel;
-  while (level <= clampedMaxLevel) {
-    bool allFacesDefined = true;
-    for (uint8_t face = 0; face < mFaceCount; ++face) {
-      if (!ImageInfoAtFace(face, level).IsDefined()) {
-        allFacesDefined = false;
-        break;
-      }
-    }
-    if (!allFacesDefined) {
-      break;
-    }
-    ++level;
-  }
-  return std::max(level - 1, clampedBaseLevel);
-}
-
-void WebGLTexture::RefreshDriverMaxMipmapLevel() const {
-  const gl::ScopedBindTexture scopeBindTexture(mContext->gl, mGLName,
-                                               mTarget.get());
-  mContext->gl->fTexParameteri(mTarget.get(), LOCAL_GL_TEXTURE_MAX_LEVEL,
-                               MaxMipmapLevelForDriver(mMaxMipmapLevel));
-}
-
 void WebGLTexture::GenerateMipmap() {
   // GLES 3.0.4 p160:
   // "Mipmap generation replaces texel array levels level base + 1 through q
@@ -845,7 +814,7 @@ void WebGLTexture::GenerateMipmap() {
                          ClampMipmapLevelForDriver(mBaseMipmapLevel));
       mBaseMipmapLevelState = MIPMAP_LEVEL_CLEAN;
     }
-    if (mMaxMipmapLevelState == MIPMAP_LEVEL_DIRTY || !mImmutable) {
+    if (mMaxMipmapLevelState == MIPMAP_LEVEL_DIRTY) {
       gl->fTexParameteri(mTarget.get(), LOCAL_GL_TEXTURE_MAX_LEVEL,
                          ClampMipmapLevelForDriver(mMaxMipmapLevel));
       mMaxMipmapLevelState = MIPMAP_LEVEL_CLEAN;
@@ -871,10 +840,6 @@ void WebGLTexture::GenerateMipmap() {
 
   const auto maxLevel = Es3_q();
   PopulateMipChain(maxLevel);
-
-  if (gl->WorkAroundDriverBugs() && !mImmutable) {
-    RefreshDriverMaxMipmapLevel();
-  }
 }
 
 Maybe<double> WebGLTexture::GetTexParameter(GLenum pname) const {
@@ -1104,7 +1069,7 @@ void WebGLTexture::TexParameter(TexTarget texTarget, GLenum pname,
       mMaxMipmapLevel = clamped.i;
       mMaxMipmapLevelState = MIPMAP_LEVEL_CLEAN;
       ClampLevelBaseAndMax();
-      clamped = FloatOrInt(MaxMipmapLevelForDriver(mMaxMipmapLevel));
+      clamped = FloatOrInt(ClampMipmapLevelForDriver(mMaxMipmapLevel));
       break;
     }
 
@@ -1143,11 +1108,6 @@ void WebGLTexture::TexParameter(TexTarget texTarget, GLenum pname,
     mContext->gl->fTexParameteri(texTarget.get(), pname, clamped.i);
   } else {
     mContext->gl->fTexParameterf(texTarget.get(), pname, clamped.f);
-  }
-
-  if (mContext->gl->WorkAroundDriverBugs() &&
-      pname == LOCAL_GL_TEXTURE_BASE_LEVEL && !mImmutable) {
-    RefreshDriverMaxMipmapLevel();
   }
 }
 

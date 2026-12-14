@@ -256,8 +256,6 @@ class WebGLTexture final : public WebGLContextBoundObject,
 
  protected:
   void ClampLevelBaseAndMax();
-  GLint MaxMipmapLevelForDriver(uint32_t maxLevel) const;
-  void RefreshDriverMaxMipmapLevel() const;
   void RefreshSwizzle() const;
 
   static uint8_t FaceForTarget(TexImageTarget texImageTarget) {
