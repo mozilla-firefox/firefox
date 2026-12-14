@@ -27,16 +27,15 @@ vendoring:
           script: 'import-irregexp.py'
           args: ['{revision}']
           cwd: '{yaml_dir}'
-    - name: patches
-      patches:
-        - patches/public-regexp-destructor.patch
-        - patches/icu4x.patch
-        - patches/iostream-include.patch
-        - patches/remove-using-enum.patch
-        - patches/regexp-tracer-unique-ptr.patch
-        - patches/fix-include.patch
-        - patches/disable-bytecode-analysis.patch
-        - patches/unused-variables.patch
+        - action: apply-patches
+          patches:
+          - patches/public-regexp-destructor.patch
+          - patches/icu4x.patch
+          - patches/iostream-include.patch
+          - patches/remove-using-enum.patch
+          - patches/regexp-tracer-unique-ptr.patch
+          - patches/fix-include.patch
+          - patches/unused-variables.patch
 
 updatebot:
   maintainer-phab: iain
