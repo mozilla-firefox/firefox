@@ -23,8 +23,6 @@
 
 namespace mozilla {
 
-static constexpr int64_t kRtpVideoClockRate = 90000;
-
 /* static */
 bool WebrtcMediaDataDecoder::IsCodecEnabled(webrtc::VideoCodecType aCodec) {
   switch (aCodec) {
@@ -143,8 +141,7 @@ int32_t WebrtcMediaDataDecoder::Decode(const webrtc::EncodedImage& aInputImage,
   }
 
   compressedFrame->mTime =
-      media::TimeUnit(mRtpTimestampUnwrapper.Unwrap(aInputImage.RtpTimestamp()),
-                      kRtpVideoClockRate);
+      media::TimeUnit::FromMicroseconds(aInputImage.RtpTimestamp());
   compressedFrame->mTimecode =
       media::TimeUnit::FromMicroseconds(aRenderTimeMs * 1000);
   compressedFrame->mKeyframe =
@@ -170,17 +167,11 @@ int32_t WebrtcMediaDataDecoder::Decode(const webrtc::EncodedImage& aInputImage,
       webrtc::scoped_refptr<ImageBuffer> image(
           new webrtc::RefCountedObject<ImageBuffer>(std::move(video->mImage)));
 
-      // mTime holds the RTP timestamp unwrapped to 64 bits. Truncating it to 32
-      // bits wraps it again, which is well defined.
-      auto videoFrame =
-          webrtc::VideoFrame::Builder()
-              .set_video_frame_buffer(image)
-              .set_timestamp_rtp(static_cast<uint32_t>(
-                  video->mTime
-                      .ToBase<media::TimeUnit::RoundPolicy>(kRtpVideoClockRate)
-                      .ToTicksAtRate(kRtpVideoClockRate)))
-              .set_rotation(aInputImage.rotation_)
-              .build();
+      auto videoFrame = webrtc::VideoFrame::Builder()
+                            .set_video_frame_buffer(image)
+                            .set_timestamp_rtp(aInputImage.RtpTimestamp())
+                            .set_rotation(aInputImage.rotation_)
+                            .build();
       mCallback->Decoded(videoFrame, /* decode_time_ms */ std::nullopt, qp);
     }
     mResults.Clear();

@@ -765,8 +765,7 @@ class AV1ChangeMonitor : public MediaChangeMonitor::CodecChangeMonitor {
     }
 
     nsresult rv = NS_OK;
-    const bool hadInfo = mInfo.isSome();
-    if (hadInfo &&
+    if (mInfo.isSome() &&
         (mInfo->mProfile != info.mProfile ||
          mInfo->ColorDepth() != info.ColorDepth() ||
          mInfo->mMonochrome != info.mMonochrome ||
@@ -788,7 +787,7 @@ class AV1ChangeMonitor : public MediaChangeMonitor::CodecChangeMonitor {
       mCurrentConfig.mHDRMetadata = std::move(hdrMetadata);
     }
 
-    if (rv == NS_ERROR_DOM_MEDIA_NEED_NEW_DECODER || !hadInfo) {
+    if (rv == NS_ERROR_DOM_MEDIA_NEED_NEW_DECODER) {
       mTrackInfo = new TrackInfoSharedPtr(mCurrentConfig, mStreamID++);
     }
     return rv;

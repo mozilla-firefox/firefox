@@ -66,7 +66,6 @@ UNIFIED_SOURCES += [
     "TestImageConversion.cpp",
     "TestIntervalSet.cpp",
     "TestMediaCapabilities.cpp",
-    "TestMediaChangeMonitor.cpp",
     "TestMediaCodecsSupport.cpp",
     "TestMediaDataDecoder.cpp",
     "TestMediaEventSource.cpp",
@@ -136,7 +135,6 @@ if CONFIG["MOZ_WEBRTC"]:
         "TestRTCStatsTimestampMaker.cpp",
         "TestVideoStreamFactory.cpp",
         "TestWebrtcCodecFactory.cpp",
-        "TestWebrtcMediaDataDecoder.cpp",
         "TestWebrtcTaskQueueWrapper.cpp",
     ]
 
