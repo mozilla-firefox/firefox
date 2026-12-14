@@ -23,7 +23,7 @@ import six
 from mozlog import structured
 from mozlog.formatters import JSONFormatter
 from mozlog.handlers import StreamHandler
-from runxpcshelltests import XPCShellTests
+from runxpcshelltests import TBPL_RETRY, XPCShellTests, XPCShellTestThread
 
 TEST_PASS_STRING = "TEST-PASS"
 TEST_FAIL_STRING = "TEST-UNEXPECTED-FAIL"
@@ -612,6 +612,7 @@ prefs = [
         headless=False,
         retry=None,
         verify=False,
+        testClass=XPCShellTestThread,
     ):
         """
         Assert that self.x.runTests with manifest=self.manifest
@@ -645,7 +646,7 @@ prefs = [
 
         self.assertEqual(
             expected,
-            self.x.runTests(kwargs),
+            self.x.runTests(kwargs, testClass=testClass),
             msg="""Tests should have {}, log:
 ========
 {}
@@ -1154,6 +1155,53 @@ add_test({
         self.assertInLog("TEST-UNEXPECTED-TIMEOUT")
 
         self.x.harness_timeout = old_timeout
+
+    def testLaunchFailure(self):
+        """
+        Check that failing to launch xpcshell asks for an infra retry in
+        automation, fails the run elsewhere, and neither retries the tests nor
+        leaves their timeout timers armed.
+        """
+        self.writeFile("test_basic.js", SIMPLE_PASSING_TEST)
+        self.writeFile("test_basic2.js", SIMPLE_PASSING_TEST)
+        self.writeManifest(["test_basic.js", "test_basic2.js"])
+
+        threads = []
+
+        class FailedLaunchThread(XPCShellTestThread):
+            def launchProcess(self, *args, **kwargs):
+                threads.append(self)
+                raise PermissionError(13, "Access is denied")
+
+        in_automation = os.environ.get("MOZ_AUTOMATION") == "1"
+        self.assertTestResult(
+            TBPL_RETRY if in_automation else False,
+            retry=True,
+            testClass=FailedLaunchThread,
+        )
+        self.assertTrue(threads)
+        for thread in threads:
+            self.assertIsNone(thread.timer)
+        self.assertInLog("INFRA-ERROR" if in_automation else "TEST-UNEXPECTED-FAIL")
+        self.assertInLog("Access is denied")
+        self.assertInLog("in launchProcess")
+        self.assertNotInLog("will retry")
+
+    def testLaunchMissingBinary(self):
+        """
+        Check that a launch failure caused by a missing binary is not treated as
+        an infra failure.
+        """
+        self.writeFile("test_basic.js", SIMPLE_PASSING_TEST)
+        self.writeManifest(["test_basic.js"])
+
+        class MissingBinaryThread(XPCShellTestThread):
+            def launchProcess(self, *args, **kwargs):
+                raise FileNotFoundError(2, "No such file or directory")
+
+        with self.assertRaises(FileNotFoundError):
+            self.assertTestResult(False, retry=False, testClass=MissingBinaryThread)
+        self.assertNotInLog("INFRA-ERROR")
 
     def testPassFail(self):
         """
