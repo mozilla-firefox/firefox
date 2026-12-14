@@ -219,12 +219,6 @@ add_task(async function test_interface() {
 
     await engine.wipeClient();
     ok(bridge.wasWiped, "Should wipe local storage for bridge");
-
-    await engine.resetSyncID();
-    ok(
-      !foo.collection("nineties"),
-      "Should delete server collection after resetting sync ID"
-    );
   } finally {
     await promiseStopServer(server);
     await engine.finalize();

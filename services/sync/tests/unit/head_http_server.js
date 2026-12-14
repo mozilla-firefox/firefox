@@ -715,6 +715,8 @@ function SyncServer(callback) {
   this.started = false;
   this.users = {};
   this._log = Log.repository.getLogger(SYNC_HTTP_LOGGER);
+  // Like production, ignore collection DELETEs without X-Confirm-Delete.
+  this.requireConfirmedCollectionDelete = false;
 
   // Install our own default handler. This allows us to mess around with the
   // whole URL space.
@@ -1145,6 +1147,14 @@ SyncServer.prototype = {
               wbo.delete();
               this.callback.onItemDeleted(username, collection, wboID);
             }
+            respond(200, "OK", "{}");
+            return undefined;
+          }
+          if (
+            this.requireConfirmedCollectionDelete &&
+            !req.queryString.includes("ids=") &&
+            !req.hasHeader("x-confirm-delete")
+          ) {
             respond(200, "OK", "{}");
             return undefined;
           }

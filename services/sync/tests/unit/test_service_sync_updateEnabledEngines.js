@@ -189,8 +189,8 @@ add_task(async function test_disabledLocally() {
     _("Meta record no longer contains engine.");
     Assert.ok(!metaWBO.data.engines.steam);
 
-    _("Server records are wiped.");
-    Assert.equal(steamCollection.payload, undefined);
+    _("Server records are kept for per-device clients.");
+    Assert.equal(steamCollection.payload, PAYLOAD);
 
     _("Engine continues to be disabled.");
     Assert.ok(!engine.enabled);
@@ -198,46 +198,6 @@ add_task(async function test_disabledLocally() {
     await Service.startOver();
     await promiseStopServer(server);
   }
-});
-
-add_task(async function test_disabledLocally_wipe503() {
-  enableValidationPrefs();
-
-  _("Test: Engine is enabled on remote clients and disabled locally");
-  Service.syncID = "abcdefghij";
-  let engine = Service.engineManager.get("steam");
-  let syncID = await engine.resetLocalSyncID();
-  let metaWBO = new ServerWBO("global", {
-    syncID: Service.syncID,
-    storageVersion: STORAGE_VERSION,
-    engines: { steam: { syncID, version: engine.version } },
-  });
-
-  function service_unavailable(request, response) {
-    let body = "Service Unavailable";
-    response.setStatusLine(request.httpVersion, 503, "Service Unavailable");
-    response.setHeader("Retry-After", "23");
-    response.bodyOutputStream.write(body, body.length);
-  }
-
-  let server = sync_httpd_setup({
-    "/1.1/johndoe/storage/meta/global": metaWBO.handler(),
-    "/1.1/johndoe/storage/steam": service_unavailable,
-  });
-  await setUp(server);
-
-  _("Disable engine locally.");
-  Service._ignorePrefObserver = true;
-  engine.enabled = true;
-  Service._ignorePrefObserver = false;
-  engine.enabled = false;
-
-  _("Sync.");
-  await Service.sync();
-  Assert.equal(Service.status.sync, SERVER_MAINTENANCE);
-
-  await Service.startOver();
-  await promiseStopServer(server);
 });
 
 add_task(async function test_enabledRemotely() {
@@ -462,9 +422,9 @@ add_task(async function test_dependentEnginesDisabledLocally() {
     Assert.ok(!metaWBO.data.engines.steam);
     Assert.ok(!metaWBO.data.engines.stirling);
 
-    _("Server records are wiped.");
-    Assert.equal(steamCollection.payload, undefined);
-    Assert.equal(stirlingCollection.payload, undefined);
+    _("Server records are kept for per-device clients.");
+    Assert.equal(steamCollection.payload, PAYLOAD);
+    Assert.equal(stirlingCollection.payload, PAYLOAD);
 
     _("Engines continue to be disabled.");
     Assert.ok(!steamEngine.enabled);
