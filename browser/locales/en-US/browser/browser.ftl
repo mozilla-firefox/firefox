@@ -113,7 +113,7 @@ urlbar-result-menu-report-inaccurate-location3 = Report inaccurate location
 urlbar-result-menu-show-less-frequently3 = Show less frequently
     .accesskey = f
 urlbar-result-menu-dont-show-weather-suggestions3 = Don’t show weather suggestions
-    .accesskey = n
+    .accesskey = o
 
 # Shown in the urlbar input field context menu to dismiss an adaptive autofill
 # suggestion.
@@ -824,7 +824,7 @@ urlbar-result-realtime-opt-in-dismiss-all2 = Don’t show these suggestions
 
 # This string is shown in the result menu.
 urlbar-result-menu-dont-show-market3 = Don’t show market suggestions
-    .accesskey = n
+    .accesskey = o
 
 # This a11y label is read by screen readers when an item in the row is selected.
 urlbar-result-aria-group-market =
@@ -883,7 +883,7 @@ urlbar-result-dates-ends-today = { $name } · Ends today
 
 # This string is shown in the result menu.
 urlbar-result-menu-dont-show-flight-status = Don’t show flight status suggestions
-    .accesskey = n
+    .accesskey = o
 
 urlbar-result-flight-status-status-ontime = On time
 urlbar-result-flight-status-status-inflight = In flight
@@ -936,7 +936,7 @@ urlbar-result-sports-game-date-with-time = { $date } at { $time }
 urlbar-result-sports-status-live = Live
 urlbar-result-sports-status-final = Final
 urlbar-result-menu-dont-show-sports = Don’t show sports suggestions
-    .accesskey = n
+    .accesskey = o
 
 # This accessibility label is read by screen readers when an item in the row is
 # selected.
@@ -1078,7 +1078,7 @@ urlbar-group-trending =
 
 # The result menu labels shown next to trending results.
 urlbar-result-menu-trending-dont-show3 = Don’t show trending searches
-    .accesskey = n
+    .accesskey = o
 
 ## Reader View toolbar buttons
 

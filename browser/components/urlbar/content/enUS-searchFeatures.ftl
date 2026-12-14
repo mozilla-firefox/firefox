@@ -18,10 +18,10 @@
 ## These strings are used as labels of menu items in the result menu.
 
 firefox-suggest-command-dont-show-mdn2 = Don’t show { -mdn-brand-short-name } suggestions
-    .accesskey = n
+    .accesskey = o
 
 firefox-suggest-command-dont-show-addons2 = Don’t show { -brand-product-name } extension suggestions
-    .accesskey = n
+    .accesskey = o
 
 ## These strings are used for Yelp suggestions in the urlbar.
 
@@ -140,7 +140,7 @@ urlbar-result-yelp-realtime-opt-in-description = Get suggestions for nearby plac
 
 # This string is shown in the result menu.
 urlbar-result-menu-dont-show-yelp-realtime = Don’t show { -yelp-brand-name } suggestions
-    .accesskey = n
+    .accesskey = o
 
 # This string is shown as group label for Yelp realtime suggestions.
 urlbar-result-yelp-realtime-group-label =
@@ -185,7 +185,7 @@ urlbar-group-temporal-seasonal =
 
 # This string is shown in the result menu.
 urlbar-result-menu-dont-show-temporal-seasonal = Don’t show seasonal searches
-  .accesskey = n
+  .accesskey = o
 
 # A checkbox in the address bar settings that controls whether seasonal search
 # suggestions are shown.

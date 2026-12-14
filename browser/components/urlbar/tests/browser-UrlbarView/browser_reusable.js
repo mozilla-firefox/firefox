@@ -172,6 +172,9 @@ add_task(async function heuristic() {
 });
 
 add_task(async function result_menu() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.urlbar.resultTargetMenu.featureGate", false]],
+  });
   const TEST_DATA = [
     {
       first: true,
@@ -224,6 +227,7 @@ add_task(async function result_menu() {
       expectedButtons,
     });
   }
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function showFeedbackMenu() {

@@ -211,8 +211,8 @@ async function checkBestMatchRow({ result, hasHelpUrl = false }) {
     hasHelpUrl,
     "Sanity check: Row's expected hasHelpUrl matches result"
   );
-  if (hasHelpUrl) {
-    Assert.ok(button, "Row with helpUrl has a help or menu button");
+  if (hasHelpUrl || UrlbarPrefs.get("resultTargetMenuFeatureGate")) {
+    Assert.ok(button, "Row has a help or menu button");
   } else {
     Assert.ok(
       !button,

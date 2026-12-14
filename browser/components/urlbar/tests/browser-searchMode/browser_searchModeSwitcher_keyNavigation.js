@@ -21,6 +21,7 @@ add_setup(async function setup() {
       ["browser.urlbar.scotchBonnet.enableOverride", true],
       ["browser.urlbar.suggest.topsites", true],
       ["browser.newtabpage.activity-stream.default.sites", TOPSITES],
+      ["browser.urlbar.resultTargetMenu.featureGate", false],
     ],
   });
   await PlacesUtils.history.clear();
