@@ -5,27 +5,43 @@
 package org.mozilla.fenix.settings.account
 
 import android.annotation.SuppressLint
+import android.os.Bundle
+import android.view.View
+import android.widget.FrameLayout
+import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
+import androidx.navigation.Navigation
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.SwitchPreferenceCompat
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
+import io.mockk.verify
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import mozilla.components.concept.sync.AccountObserver
+import mozilla.components.concept.sync.OAuthAccount
+import mozilla.components.service.fxa.manager.SCOPE_SYNC
+import mozilla.components.service.fxa.store.SyncState
+import mozilla.components.service.fxa.sync.ConnectResult
+import mozilla.components.service.fxa.sync.SyncConnectionState
 import mozilla.components.service.fxa.sync.SyncStatusObserver
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.After
@@ -33,7 +49,9 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.fenix.R
+import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.ext.components
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.util.ReflectionHelpers
 
@@ -87,6 +105,99 @@ class AccountSettingsFragmentTest {
         lifecycle.currentState = Lifecycle.State.DESTROYED
         Dispatchers.resetMain()
     }
+
+    @Test
+    fun `the device sync switch reflects the connection when preferences are created`() {
+        val components = testContext.components
+        every { components.settings.syncDecouplingEnabled } returns true
+        every { components.backgroundServices.accountManager.accountNeedsReauth() } returns false
+        val account = mockk<OAuthAccount>()
+        every { account.hasScope(SCOPE_SYNC) } returns true
+        every { components.backgroundServices.accountManager.authenticatedAccount() } returns account
+        every { components.backgroundServices.accountManager.syncConnectionState } returns
+            MutableStateFlow(SyncConnectionState.Connected)
+        every { components.backgroundServices.syncStore.state } returns SyncState()
+
+        val settingsFragment = AccountSettingsFragment()
+        val controller = Robolectric.buildActivity(FragmentActivity::class.java)
+        controller.get().setTheme(R.style.NormalTheme)
+        val activity = controller.create().get()
+        activity.supportFragmentManager.beginTransaction().add(settingsFragment, null).commitNow()
+
+        val syncKey = activity.getString(R.string.pref_key_sync_enable_sync)
+        val sync = settingsFragment.findPreference<SwitchPreferenceCompat>(syncKey)
+        assertTrue(requireNotNull(sync).isChecked)
+    }
+
+    @Test
+    fun `the device sync switch is off when the account lacks the sync scope`() {
+        val components = testContext.components
+        every { components.settings.syncDecouplingEnabled } returns true
+        every { components.backgroundServices.accountManager.accountNeedsReauth() } returns false
+        val account = mockk<OAuthAccount>()
+        every { account.hasScope(SCOPE_SYNC) } returns false
+        every { components.backgroundServices.accountManager.authenticatedAccount() } returns account
+        every { components.backgroundServices.accountManager.syncConnectionState } returns
+            MutableStateFlow(SyncConnectionState.Connected)
+        every { components.backgroundServices.syncStore.state } returns SyncState()
+
+        val settingsFragment = AccountSettingsFragment()
+        val controller = Robolectric.buildActivity(FragmentActivity::class.java)
+        controller.get().setTheme(R.style.NormalTheme)
+        val activity = controller.create().get()
+        activity.supportFragmentManager.beginTransaction().add(settingsFragment, null).commitNow()
+
+        val syncKey = activity.getString(R.string.pref_key_sync_enable_sync)
+        val sync = requireNotNull(settingsFragment.findPreference<SwitchPreferenceCompat>(syncKey))
+        assertFalse(sync.isChecked)
+        assertTrue(sync.isEnabled)
+    }
+
+    @Test
+    fun `repeated taps do not restart sync connection or authentication`() =
+        runTest(dispatcher) {
+            val components = testContext.components
+            val accountManager = components.backgroundServices.accountManager
+            val auth = components.services.accountsAuthFeature
+            val result = CompletableDeferred<ConnectResult>()
+            every { components.settings.syncDecouplingEnabled } returns true
+            every { accountManager.accountNeedsReauth() } returns false
+            every { accountManager.syncConnectionState } returns MutableStateFlow(SyncConnectionState.Disconnected)
+            every { components.backgroundServices.syncStore.state } returns SyncState()
+            every { components.appStore.state } returns AppState()
+            coEvery { accountManager.connectSync() } coAnswers { result.await() }
+
+            val controller = Robolectric.buildActivity(AppCompatActivity::class.java)
+            controller.get().setTheme(R.style.NormalTheme)
+            val activity = controller.create().get()
+            val container = FrameLayout(activity).apply { id = View.generateViewId() }
+            activity.setContentView(container)
+            Navigation.setViewNavController(container, mockk(relaxed = true))
+            val settingsFragment = AccountSettingsFragment().apply { arguments = Bundle() }
+            activity.supportFragmentManager.beginTransaction().add(container.id, settingsFragment).commitNow()
+            controller.start().resume()
+
+            val syncKey = activity.getString(R.string.pref_key_sync_enable_sync)
+            val sync = requireNotNull(settingsFragment.findPreference<SwitchPreferenceCompat>(syncKey))
+            sync.callChangeListener(true)
+            runCurrent()
+            sync.callChangeListener(true)
+            runCurrent()
+            coVerify(exactly = 1) { accountManager.connectSync() }
+
+            result.complete(ConnectResult.Failure.NeedsSyncAuthorization)
+            runCurrent()
+            sync.callChangeListener(true)
+            runCurrent()
+            coVerify(exactly = 1) { accountManager.connectSync() }
+            verify(exactly = 1) { auth.beginAuthentication(any(), any(), any(), any()) }
+
+            controller.pause().resume()
+            sync.callChangeListener(true)
+            runCurrent()
+            coVerify(exactly = 2) { accountManager.connectSync() }
+            controller.pause().stop().destroy()
+        }
 
     @Test
     fun `authentication failure ends syncing without a terminal sync callback`() =

@@ -46,6 +46,7 @@
       <org.mozilla.fenix.settings.account.AccountSettingsSwitchPreference
         android:defaultValue="false"
         android:key="@string/pref_key_sync_enable_sync"
+        android:persistent="false"
         android:title="@string/preferences_enable_sync_title"
         app:iconSpaceReserved="false" />
 
