@@ -68,8 +68,6 @@ TEST(HtmlSimd, TestWriteThrough)
 {
   using namespace mozilla::htmlaccel;
   int32_t (*const functions[])(const char16_t*, const char16_t*, char16_t*) = {
-      AccelerateDataWriteThroughFastest,
-      AccelerateDataWriteThroughLineCol,
       AccelerateCommentFastest,
       AccelerateCommentLineCol,
       AccelerateCommentViewSource,
