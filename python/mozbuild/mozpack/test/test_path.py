@@ -3,7 +3,9 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
+import sys
 import unittest
+from pathlib import Path
 
 import mozunit
 
@@ -37,6 +39,33 @@ class TestPath(unittest.TestCase):
         self.assertEqual(relpath(self.SEP.join(("foo", "bar")), "foo/baz"), "../bar")
         self.assertEqual(relpath("foo/", "foo"), "")
         self.assertEqual(relpath("foo/bar/", "foo"), "bar")
+
+    def test_relpath_absolute(self):
+        self.assertEqual(relpath("/foo/bar/baz", "/foo"), "bar/baz")
+        self.assertEqual(relpath("/foo/bar", "/foo/bar"), "")
+        self.assertEqual(relpath("/foobar", "/foo"), "../foobar")
+        self.assertEqual(relpath("/foo/bar/../baz", "/foo"), "baz")
+        self.assertEqual(relpath("/foo//bar", "/foo"), "bar")
+        self.assertEqual(relpath("/foo/bar/", "/foo"), "bar")
+        self.assertEqual(relpath("/foo/bar", "/foo/"), "bar")
+        self.assertEqual(relpath("/foo/bar", "/foo/./"), "bar")
+
+    @unittest.skipUnless(sys.platform == "win32", "drive letters exist only on Windows")
+    def test_relpath_drive(self):
+        self.assertEqual(relpath("C:/foo/bar/baz", "C:/foo"), "bar/baz")
+        self.assertEqual(relpath("C:\\foo\\bar", "C:\\foo"), "bar")
+        self.assertEqual(relpath("C:/Foo/bar", "c:/foo"), "bar")
+        self.assertEqual(relpath("C:/foobar", "C:/foo"), "../foobar")
+        self.assertEqual(relpath("C:/foo/bar/../baz", "C:/foo"), "baz")
+        self.assertEqual(relpath("D:/foo", "C:/foo"), "D:/foo")
+        self.assertEqual(relpath("C:/foo/bar.", "C:/foo"), "bar")
+        self.assertEqual(relpath("C:/foo/bar ", "C:/foo"), "bar")
+        self.assertEqual(relpath("C:/foo./bar", "C:/foo."), "bar")
+
+    @unittest.skipIf(sys.platform == "win32", "normsep rejects Path on Windows")
+    def test_relpath_pathlib(self):
+        self.assertEqual(relpath(Path("/foo/bar"), Path("/foo")), "bar")
+        self.assertEqual(relpath("/foo/bar", Path("/foo")), "bar")
 
     def test_join(self):
         self.assertEqual(join("foo", "bar", "baz"), "foo/bar/baz")

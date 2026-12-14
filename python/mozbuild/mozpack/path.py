@@ -45,10 +45,32 @@ def strip_extended_length_prefix(path):
     return os.path.normpath(path.removeprefix("\\\\?\\").removeprefix("//?/"))
 
 
+def _is_normalized_absolute(path):
+    if posixpath.normpath(path) != path:
+        return False
+    if sys.platform == "win32":
+        return path[1:3] == ":/" and not re.search(r"[. ](?:/|$)", path)
+    return path[:1] == "/"
+
+
+def _relpath_under(path, start):
+    if (
+        isinstance(path, str)
+        and isinstance(start, str)
+        and path.startswith(start + "/")
+        and _is_normalized_absolute(start)
+        and _is_normalized_absolute(path)
+    ):
+        return path[len(start) + 1 :]
+    return None
+
+
 @functools.cache
 def relpath(path, start):
     path = normsep(path)
     start = normsep(start)
+    if (rel := _relpath_under(path, start)) is not None:
+        return rel
     if sys.platform == "win32":
         # os.path.relpath can't handle relative paths between UNC and non-UNC
         # paths, so strip an extended-length prefix if present (bug 1581248)
