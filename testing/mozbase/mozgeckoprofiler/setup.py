@@ -25,7 +25,7 @@ setup(
     packages=["mozgeckoprofiler"],
     include_package_data=True,
     zip_safe=False,
-    install_requires=["mozlog >= 6.0"],
+    install_requires=["mozlog >= 6.0", "mozsystemmonitor >= 2.0.0"],
     tests_require=[],
     python_requires=">=3.9",
 )

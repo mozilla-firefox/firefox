@@ -7,6 +7,7 @@ import shutil
 from pathlib import Path
 
 from mozlog import get_proxy_logger
+from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
 
 from .symbolication import get_extracted_symbols, symbolicate_profile_file
 
@@ -141,7 +142,8 @@ def symbolicate_profiles(profile_dir=None, symbol_dir=None):
 
     for profile_file in profile_files:
         try:
-            symbolicate_profile_json(profile_file, symbol_dir)
+            with SystemResourceMonitor.marker("symbolication", profile_file.name):
+                symbolicate_profile_json(profile_file, symbol_dir)
         except Exception as e:
             LOG.warning(
                 f"Failed to symbolicate {profile_file.name}: {e}",

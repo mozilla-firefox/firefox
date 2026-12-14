@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from mozlog import get_proxy_logger
+from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
 
 try:
     from mozbuild.base import MozbuildObject
@@ -27,6 +28,11 @@ LOG = get_proxy_logger("profiler")
 BREAKPAD_SYMBOL_SERVER = "https://symbols.mozilla.org/"
 SYMBOL_SERVER_TIMEOUT = 60  # seconds
 SAMPLY_WAIT_TIMEOUT = 60  # seconds
+
+
+def _remove_extracted_symbols(breakpad_symbol_dir):
+    with SystemResourceMonitor.marker("symbolication", "remove extracted symbols"):
+        shutil.rmtree(breakpad_symbol_dir, ignore_errors=True)
 
 
 @cache
@@ -43,9 +49,10 @@ def get_extracted_symbols():
             symbol_zip = Path(base_path) / "target.crashreporter-symbols.zip"
             if symbol_zip.exists():
                 breakpad_symbol_dir = Path(tempfile.mkdtemp(prefix="breakpad_symbols"))
-                atexit.register(shutil.rmtree, breakpad_symbol_dir, ignore_errors=True)
-                with zipfile.ZipFile(symbol_zip, "r") as zipf:
-                    zipf.extractall(breakpad_symbol_dir)
+                atexit.register(_remove_extracted_symbols, breakpad_symbol_dir)
+                with SystemResourceMonitor.marker("symbolication", "extract symbols"):
+                    with zipfile.ZipFile(symbol_zip, "r") as zipf:
+                        zipf.extractall(breakpad_symbol_dir)
                 LOG.info(f"Extracted symbols to {breakpad_symbol_dir}")
                 return breakpad_symbol_dir
             LOG.warning("Symbol directory not found.")
