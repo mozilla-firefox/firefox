@@ -199,4 +199,5 @@ preprocessed_intervention_files = [
     "bug2097602-spu.21tb.com.js",
     "bug2098046-vec.vic.gov.au-fix_htvc_table_width.css",
     "bug2100404-bosch-home.co.uk-fix_360_view_dragging.css",
+    "bug2100966-ponta.kantangame.com.js",
 ]

@@ -1,0 +1,20 @@
+{
+  "label": "ponta.kantangame.com",
+  "bugs": {
+    "2100966": {
+      "issue": "broken-interactive-elements",
+      "matches": [
+        "*://img.kantangame.com/game/plus/sync/game/kurukuruthru_*/game.html*"
+      ]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["desktop"],
+      "content_scripts": {
+        "all_frames": true,
+        "js": ["define_TouchEvent.js"]
+      }
+    }
+  ]
+}
