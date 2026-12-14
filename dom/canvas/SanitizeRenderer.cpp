@@ -300,10 +300,12 @@ std::string SanitizeRenderer(const std::string& raw_renderer) {
   const std::string GENERIC_RENDERER = "Generic Renderer";
 
   const auto replacementDevice = [&]() -> std::optional<std::string> {
-    // e.g. "ANGLE (AMD, AMD Radeon(TM) Graphics Direct3D11 vs_5_0 ps_5_0,
-    // D3D11-27.20.1020.2002)"
+    // e.g. "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001636) Direct3D11 vs_5_0
+    // ps_5_0, D3D11-27.20.1020.2002)"
+    // The device id that ANGLE appends to the name is not part of the name.
     static const std::regex kReAngleDirect3D(
-        "ANGLE [(]([^,]*), ([^,]*)( Direct3D[^,]*), .*[)]");
+        "ANGLE [(]([^,]*), ([^,]*?)(?: [(]0x[0-9A-Fa-f]+[)])?( Direct3D[^,]*), "
+        ".*[)]");
     // e.g. "ANGLE (Samsung Xclipse 940) on Vulkan 1.3.264"
     static const std::regex kReAngleVulkan(
         "ANGLE [(]+(.*)[)]( on Vulkan) [0-9\\.]*[)]*");

@@ -143,6 +143,54 @@ TEST(SanitizeRenderer, TestAngleRadeon)
   EXPECT_EQ(sanitized, expectation);
 }
 
+TEST(SanitizeRenderer, TestAngleRadeonWithDeviceId)
+{
+  const std::string renderer(
+      "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001636) Direct3D11 vs_5_0 "
+      "ps_5_0, D3D11)");
+  const std::string expectation(
+      "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or "
+      "similar");
+  const auto sanitized = mozilla::webgl::SanitizeRenderer(renderer);
+  EXPECT_EQ(sanitized, expectation);
+}
+
+TEST(SanitizeRenderer, TestAngleTitanXWithDeviceId)
+{
+  const std::string renderer(
+      "ANGLE (NVIDIA, NVIDIA GeForce GTX TITAN X (0x000017C2) Direct3D11 "
+      "vs_5_0 ps_5_0, D3D11)");
+  const std::string expectation(
+      "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or "
+      "similar");
+  const auto sanitized = mozilla::webgl::SanitizeRenderer(renderer);
+  EXPECT_EQ(sanitized, expectation);
+}
+
+TEST(SanitizeRenderer, TestAngle3070WithDeviceId)
+{
+  const std::string renderer(
+      "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 (0x00002484) Direct3D11 vs_5_0 "
+      "ps_5_0, D3D11)");
+  const std::string expectation(
+      "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or "
+      "similar");
+  const auto sanitized = mozilla::webgl::SanitizeRenderer(renderer);
+  EXPECT_EQ(sanitized, expectation);
+}
+
+TEST(SanitizeRenderer, TestAngleIntelWithDeviceId)
+{
+  const std::string renderer(
+      "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E9B) Direct3D11 vs_5_0 "
+      "ps_5_0, D3D11)");
+  const std::string expectation(
+      "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or "
+      "similar");
+  const auto sanitized = mozilla::webgl::SanitizeRenderer(renderer);
+  EXPECT_EQ(sanitized, expectation);
+}
+
 TEST(SanitizeRenderer, TestAngleWarp)
 {
   const std::string renderer(
