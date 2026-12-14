@@ -803,6 +803,19 @@ class MOZ_STACK_CLASS StatefulMicroTask {
   bool mWillPerform = false;
 };
 
+// Extract the (possibly null) WebTaskSchedulingState from a task's
+// optionalHostDefinedData.
+static WebTaskSchedulingState* SchedulingStateFromHostDefinedData(
+    JSObject* aOptionalHostDefinedData) {
+  if (!aOptionalHostDefinedData) {
+    return nullptr;
+  }
+
+  MOZ_ASSERT(JS::GetClass(aOptionalHostDefinedData) == &sSchedulingStateClass);
+  return static_cast<WebTaskSchedulingState*>(
+      JS::GetObjectISupports<nsISupports>(aOptionalHostDefinedData));
+}
+
 // Given a (possibly null) incumbent global JS object and
 // optionalHostDefinedData extract the nsIGlobalObject native global and
 // WebTaskSchedulingState.
@@ -817,13 +830,8 @@ void ExtractIncumbentAndSchedulingState(
   if (aIncumbentGlobalObj) {
     // hostDefinedData is only created when incumbent global exists.
     aIncumbentGlobal = xpc::NativeGlobal(aIncumbentGlobalObj);
-
-    if (aOptionalHostDefinedData) {
-      MOZ_ASSERT(JS::GetClass(aOptionalHostDefinedData) ==
-                 &sSchedulingStateClass);
-      aSchedulingState = static_cast<WebTaskSchedulingState*>(
-          JS::GetObjectISupports<nsISupports>(aOptionalHostDefinedData));
-    }
+    aSchedulingState =
+        SchedulingStateFromHostDefinedData(aOptionalHostDefinedData);
   }
 }
 
@@ -1095,21 +1103,18 @@ void RunJSMicroTask(JSContext* aCx, CycleCollectedJSContext* aCCJS,
         break;
       }
 
-      nsIGlobalObject* peekedIncumbentGlobal = nullptr;
-      WebTaskSchedulingState* peekedSchedulingState = nullptr;
-      ExtractIncumbentAndSchedulingState(
-          peekedIncumbentGlobalObj, peekedOptionalHostDefinedData,
-          peekedIncumbentGlobal, peekedSchedulingState);
-
-      // Change of global
-      if (peekedIncumbentGlobal != incumbentGlobal) {
+      // Change of incumbent global.
+      if (peekedIncumbentGlobalObj != incumbentGlobalObj) {
         break;
       }
+
+      WebTaskSchedulingState* peekedSchedulingState =
+          SchedulingStateFromHostDefinedData(peekedOptionalHostDefinedData);
 
       // Validate the global -- this also checks if JS execution continues to be
       // allowed.
       nsIGlobalObject* peekedGlobal = GetCheckedGlobalObject(
-          peekedCallbackGlobal, isMainThread, peekedIncumbentGlobal);
+          peekedCallbackGlobal, isMainThread, incumbentGlobal);
       if (!peekedGlobal || peekedGlobal != globalObject) {
         break;
       }
