@@ -19,6 +19,8 @@ declare var gMultiProcessBrowser: BrowserWindow["gMultiProcessBrowser"];
 declare var gURLBar: BrowserWindow["gURLBar"];
 declare var delayedStartupPromise: BrowserWindow["delayedStartupPromise"];
 declare var RTL_UI: BrowserWindow["RTL_UI"];
+declare const gReduceMotion: BrowserWindow["gReduceMotion"];
+declare const TAB_DROP_TYPE: BrowserWindow["TAB_DROP_TYPE"];
 
 declare var isBlankPageURL: BrowserWindow["isBlankPageURL"];
 declare var isElementVisible: BrowserWindow["isElementVisible"];

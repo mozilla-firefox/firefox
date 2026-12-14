@@ -25,6 +25,8 @@ declare namespace BrowserWindow {
   var gURLBar: import("chrome://browser/content/urlbar/UrlbarInput.mjs").UrlbarInput;
   var delayedStartupPromise: Promise<void>;
   var RTL_UI: boolean;
+  const gReduceMotion: boolean;
+  const TAB_DROP_TYPE: string;
 
   function isBlankPageURL(aURL: string): boolean;
   function isElementVisible(aElement: Element | null): boolean;
