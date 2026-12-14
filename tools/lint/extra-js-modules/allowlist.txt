@@ -442,7 +442,6 @@ toolkit/components/thumbnails/PageThumbs.sys.mjs
 toolkit/components/thumbnails/PageThumbs.worker.js
 toolkit/components/thumbnails/PageThumbsStorageService.sys.mjs
 toolkit/components/workerloader/require.js
-toolkit/components/xulstore/XULStore.sys.mjs
 toolkit/crashreporter/networking/BackgroundTask_crashreporterNetworkBackend.sys.mjs
 toolkit/modules/AboutPagesUtils.sys.mjs
 toolkit/modules/ActorManagerParent.sys.mjs
