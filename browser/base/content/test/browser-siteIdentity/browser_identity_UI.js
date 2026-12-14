@@ -190,7 +190,7 @@ async function runTest(i, forward) {
     "identity UI header shows the host for test " + testDesc
   );
 
-  let securityButton = gBrowser.ownerDocument.querySelector(
+  let securityButton = document.querySelector(
     "#identity-popup-security-button"
   );
   is(

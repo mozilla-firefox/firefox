@@ -101,9 +101,7 @@ add_task(async function testNodePickerInExtensionPopup() {
   info("Wait for the inspector to be reloaded against the popup's document");
   await onReloaded;
 
-  const popup = gBrowser.ownerDocument.querySelector(
-    ".webextension-popup-browser"
-  );
+  const popup = gBrowser.document.querySelector(".webextension-popup-browser");
 
   info("Pick an element inside the webextension popup");
   // First mouse over the element to simulate real world events

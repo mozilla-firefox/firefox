@@ -83,7 +83,7 @@ function createFrameForUri(uri) {
  *     The created browser element.
  */
 function createParentBrowserElement(tab, type) {
-  const parentBrowser = gBrowser.ownerDocument.createXULElement("browser");
+  const parentBrowser = document.createXULElement("browser");
   parentBrowser.setAttribute("type", type);
   const container = gBrowser.getBrowserContainer(tab.linkedBrowser);
   container.appendChild(parentBrowser);
