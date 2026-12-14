@@ -1,0 +1,18 @@
+{
+  "label": "treasurydirect.gov",
+  "bugs": {
+    "2083597": {
+      "issue": "broken-interactive-elements",
+      "matches": ["*://www.treasurydirect.gov/auctions/auction-query/*"]
+    }
+  },
+  "css": {
+    "fix_filter_dropdown_stacking": "#contenttablejqxgrid { isolation: isolate; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "css": ["fix_filter_dropdown_stacking"]
+    }
+  ]
+}
