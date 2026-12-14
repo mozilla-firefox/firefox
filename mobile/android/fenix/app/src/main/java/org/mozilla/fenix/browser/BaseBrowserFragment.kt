@@ -335,13 +335,18 @@ abstract class BaseBrowserFragment :
     private val browserFirstHosts by lazy { BrowserFirstHosts(requireComponents.settings) }
     private val shareResourceFeature = ViewBoundFeatureWrapper<ShareResourceFeature>()
     private val copyDownloadsFeature = ViewBoundFeatureWrapper<CopyDownloadFeature>()
-    private val promptsFeature = ViewBoundFeatureWrapper<PromptFeature>()
+    @VisibleForTesting internal val promptsFeature = ViewBoundFeatureWrapper<PromptFeature>()
 
     @VisibleForTesting internal val findInPageIntegration = ViewBoundFeatureWrapper<FindInPageIntegration>()
 
     @VisibleForTesting
     internal var sensitiveDataAuthenticator: AutomotiveSensitiveDataAuthenticator =
         DefaultAutomotiveSensitiveDataAuthenticator()
+
+    @VisibleForTesting
+    internal var canUseBiometricPrompt: (Context) -> Boolean = { context ->
+        BiometricPromptFeature.canUseFeature(BiometricManager.from(context))
+    }
     private val toolbarsIntegration = ViewBoundFeatureWrapper<ToolbarsIntegration>()
     private val pdfToolsIntegration = ViewBoundFeatureWrapper<PdfToolsIntegration>()
     private val bottomToolbarContainerIntegration = ViewBoundFeatureWrapper<BottomToolbarContainerIntegration>()
@@ -1900,7 +1905,6 @@ abstract class BaseBrowserFragment :
         }
     }
 
-    /** Shows a biometric prompt and fallback to prompting for the password. */
     /**
      * Fills a login selected from the select login prompt, asking the user to authenticate first when required.
      *
@@ -1917,8 +1921,23 @@ abstract class BaseBrowserFragment :
         )
     }
 
-    private fun showBiometricPrompt(context: Context) {
-        if (BiometricPromptFeature.canUseFeature(BiometricManager.from(context))) {
+    /**
+     * Uses [AutomotiveSensitiveDataAuthenticator] on Android Automotive OS, or shows a biometric prompt and fallback to
+     * prompting for the password elsewhere.
+     */
+    @VisibleForTesting
+    internal fun showBiometricPrompt(context: Context) {
+        if (sensitiveDataAuthenticator.isRequired(context)) {
+            sensitiveDataAuthenticator.authenticate(
+                activity = requireActivity(),
+                title = getString(R.string.credit_cards_biometric_prompt_unlock_message_2),
+                onAuthenticated = { promptsFeature.get()?.onBiometricResult(isAuthenticated = true) },
+                onBlocked = { promptsFeature.get()?.onBiometricResult(isAuthenticated = false) },
+            )
+            return
+        }
+
+        if (canUseBiometricPrompt(context)) {
             biometricPromptFeature
                 .get()
                 ?.requestAuthentication(getString(R.string.credit_cards_biometric_prompt_unlock_message_2))
