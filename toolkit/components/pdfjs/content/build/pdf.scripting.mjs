@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.439
- * pdfjsBuild = 7e1490436
+ * pdfjsVersion = 7.0.422
+ * pdfjsBuild = 08e42db13
  */
 /******/ (() => { // webpackBootstrap
 /******/ 	"use strict";
@@ -362,19 +362,7 @@ class ColorConverters {
 }
 const DateFormats = ["m/d", "m/d/yy", "mm/dd/yy", "mm/yy", "d-mmm", "d-mmm-yy", "dd-mmm-yy", "yy-mm-dd", "mmm-yy", "mmmm-yy", "mmm d, yyyy", "mmmm d, yyyy", "m/d/yy h:MM tt", "m/d/yy HH:MM"];
 const TimeFormats = ["HH:MM", "h:MM tt", "HH:MM:ss", "h:MM:ss tt"];
-function getOptionIndices(exportValues, values, preferred = []) {
-  const remaining = [].concat(values ?? []);
-  const indices = new Set();
-  for (const i of [...preferred, ...exportValues.keys()]) {
-    const j = remaining.indexOf(exportValues[i]);
-    if (j !== -1 && !indices.has(i)) {
-      remaining.splice(j, 1);
-      indices.add(i);
-    }
-  }
-  return [...indices].sort((a, b) => a - b);
-}
-;
+
 ;// ./src/scripting_api/color.js
 
 function isValidSpace(cColorSpace) {
@@ -574,7 +562,11 @@ class App {
     interval
   }) {
     this.#unregisterTimeoutCallback(callbackId);
-    this.#externalCall(interval ? "clearInterval" : "clearTimeout", [callbackId]);
+    if (interval) {
+      this.#externalCall("clearInterval", [callbackId]);
+    } else {
+      this.#externalCall("clearTimeout", [callbackId]);
+    }
   }
   static #getPlatform(platform) {
     if (typeof platform === "string") {
@@ -954,7 +946,6 @@ function getFieldType(actions) {
 
 
 
-
 const FieldInternals = Object.create(null);
 let containerDescriptors = null;
 const VIEW_PROPERTIES = ["display", "editable", "hidden", "multipleSelection", "print", "readonly", "required", "userName"];
@@ -1075,11 +1066,7 @@ class Field {
       if (otherWidgets.length > 0) {
         this.#otherWidgetIds = otherWidgets.map(widget => widget.id);
       }
-      if (this.#isChoice && data.currentValueIndices !== undefined) {
-        this.#setChoiceIndices(data.currentValueIndices);
-      } else {
-        this.#setValue(data.value || "");
-      }
+      this.#setValue(data.value || "");
     }
     if (this.#kidIds) {
       this.#containerProps = {
@@ -1117,8 +1104,7 @@ class Field {
       getKidIds: f => f.#kidIds,
       getPageActions: f => f.#getPageActions(),
       getValue: f => f.#value,
-      setValue: (f, value, keepSelection) => f.#setValue(value, keepSelection),
-      setIndices: (f, indices) => f.#setChoiceIndices(indices),
+      setValue: (f, value) => f.#setValue(value),
       prepareEvent(f, id, event) {
         if (f.#radioIds) {
           f.#id = id;
@@ -1205,18 +1191,11 @@ class Field {
     if (!this.#isChoice) {
       return;
     }
-    indices = this.#setChoiceIndices(indices);
-    if (indices) {
-      this.#send({
-        id: this.#id,
-        indices
-      });
+    if (!Array.isArray(indices)) {
+      indices = [indices];
     }
-  }
-  #setChoiceIndices(indices) {
-    indices = [].concat(indices);
     if (!indices.every(i => Number.isInteger(i) && i >= 0 && i < this.numItems)) {
-      return null;
+      return;
     }
     indices.sort((a, b) => a - b);
     if (this.#viewProps.multipleSelection) {
@@ -1227,7 +1206,10 @@ class Field {
       this.#currentValueIndices = indices[0];
       this.#value = this.#items[indices[0]].exportValue;
     }
-    return indices;
+    this.#send({
+      id: this.#id,
+      indices
+    });
   }
   get fillColor() {
     return this.#fillColor;
@@ -1322,12 +1304,12 @@ class Field {
       this.#update("value", value, this.#originalValue ?? this.#value);
     }
   }
-  #setValue(value, keepSelection = true) {
+  #setValue(value) {
     if (this.#radioIds) {
       return this.#setRadioValue(value);
     }
     if (this.#isChoice) {
-      this.#setChoiceValue(value, keepSelection);
+      this.#setChoiceValue(value);
       return true;
     }
     if (this.#hasDateOrTime && value) {
@@ -1384,13 +1366,37 @@ class Field {
     }
     return false;
   }
-  #setChoiceValue(value, keepSelection) {
-    if (!this.#viewProps.multipleSelection && Array.isArray(value)) {
-      value = value[0];
+  #setChoiceValue(value) {
+    if (this.#viewProps.multipleSelection) {
+      if (!Array.isArray(value)) {
+        value = [value];
+      }
+      const values = new Set(value);
+      if (Array.isArray(this.#currentValueIndices)) {
+        this.#currentValueIndices.length = 0;
+        this.#value.length = 0;
+      } else {
+        this.#currentValueIndices = [];
+        this.#value = [];
+      }
+      this.#items.forEach((item, i) => {
+        if (values.has(item.exportValue)) {
+          this.#currentValueIndices.push(i);
+          this.#value.push(item.exportValue);
+        }
+      });
+    } else {
+      if (Array.isArray(value)) {
+        value = value[0];
+      }
+      const index = this.#items.findIndex(({
+        exportValue
+      }) => value === exportValue);
+      if (index !== -1) {
+        this.#currentValueIndices = index;
+        this.#value = this.#items[index].exportValue;
+      }
     }
-    this.#setChoiceIndices(getOptionIndices(this.#items.map(({
-      exportValue
-    }) => exportValue), value, keepSelection ? [].concat(this.#currentValueIndices) : []));
   }
   get valueAsString() {
     return (this.#value ?? "").toString();
@@ -2731,7 +2737,7 @@ class EventDispatcher {
         for (const fieldId of baseEvent.ids) {
           const field = this.#objects[fieldId];
           if (field) {
-            FieldInternals.setValue(field, field.defaultValue, false);
+            FieldInternals.setValue(field, field.defaultValue);
           }
         }
       }
@@ -2776,19 +2782,17 @@ class EventDispatcher {
     if (name !== "Keystroke") {
       return;
     }
-    if (FieldInternals.getIsChoice(source) && !event.willCommit) {
-      if (event.rc) {
-        FieldInternals.setIndices(source, baseEvent.changeIndices);
-      }
-      FieldInternals.send(source, {
-        indices: [].concat(source.currentValueIndices)
-      });
-      return;
-    }
     if (event.rc) {
       if (event.willCommit) {
         this.#runValidation(source, event);
       } else {
+        if (FieldInternals.getIsChoice(source)) {
+          FieldInternals.setValue(source, savedChange.changeEx);
+          FieldInternals.send(source, {
+            value: FieldInternals.getValue(source)
+          });
+          return;
+        }
         const value = mergeChange(event);
         FieldInternals.setValue(source, value);
         let selStart, selEnd;

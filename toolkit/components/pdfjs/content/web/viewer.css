@@ -684,7 +684,7 @@
     touch-action: none;
   }
 
-  span {
+  :is(span, br) {
     color: transparent;
     position: absolute;
     white-space: pre;
@@ -696,7 +696,7 @@
     mix-blend-mode: difference;
   }
 
-  &.debugFonts span {
+  &.debugFonts :is(span, br) {
     color: cyan;
   }
 
@@ -7107,7 +7107,14 @@ button.hasPopupMenu {
     --sidebar-toolbar-bg-color: var(--toolbar-background-color);
     --toolbar-bg-color: var(--toolbox-background-color);
     --toolbar-bg-image:
-      image(var(--toolbar-background-color)), var(--toolbox-background-gradient);
+      image(var(--toolbar-background-color)),
+      linear-gradient(
+        96deg,
+        color-mix(var(--toolbox-background-gradient-leading) 50%, transparent)
+          39.84%,
+        color-mix(var(--toolbox-background-gradient-trailing) 50%, transparent)
+          101.72%
+      );
     --toolbar-border-color: var(--border-color-deemphasized);
     --toggled-btn-color: var(--toolbarbutton-icon-fill);
     --toggled-btn-text-color: var(--text-color);
@@ -8532,11 +8539,6 @@ dialog :link {
   background-attachment: fixed;
   box-shadow: var(--toolbar-box-shadow);
   border-bottom: var(--toolbar-border-bottom);
-  @media -moz-pref("pdfjs.enableNova") and -moz-pref("browser.nova.enabled") {
-    &:-moz-window-inactive {
-      background-color: var(--toolbox-background-color-inactive);
-    }
-  }
 
   #toolbarViewer {
     width: 100%;

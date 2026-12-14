@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.439
- * pdfjsBuild = 7e1490436
+ * pdfjsVersion = 7.0.422
+ * pdfjsBuild = 08e42db13
  */
 
 ;// ./web/ui_utils.js
@@ -906,7 +906,7 @@ const {
 } = globalThis.pdfjsLib;
 
 ;// ./web/internal_evt.js
-const INTERNAL_EVT = "026124b3-4fb2-4b22-a643-64b8e42d7eed";
+const INTERNAL_EVT = "ddc9765e-378f-4cdd-83bb-2ccc2b9a2f50";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -12337,41 +12337,45 @@ class TextHighlighter {
     }
     const {
       findController,
-      pageIdx,
+      pageIdx
+    } = this;
+    const {
+      textContentItemsStr,
       textDivs
     } = this;
     const isSelectedPage = pageIdx === findController.selected.pageIdx;
     const selectedMatchIdx = findController.selected.matchIdx;
     const highlightAll = findController.state.highlightAll;
-    let div, text;
-    function beginText({
-      divIdx,
-      offset
-    }, className) {
-      div = textDivs[divIdx];
-      text = div.textContent;
-      if (div.nodeType === Node.TEXT_NODE) {
-        const span = div.ownerDocument.createElement("span");
-        div.replaceWith(span);
-        div = textDivs[divIdx] = span;
-      } else {
-        div.textContent = "";
-      }
-      appendText(0, offset, className);
+    let prevEnd = null;
+    const infinity = {
+      divIdx: -1,
+      offset: undefined
+    };
+    function beginText(begin, className) {
+      const divIdx = begin.divIdx;
+      textDivs[divIdx].textContent = "";
+      return appendTextToDiv(divIdx, 0, begin.offset, className);
     }
-    function appendText(fromOffset, toOffset, className) {
-      const content = text.substring(fromOffset, toOffset);
+    function appendTextToDiv(divIdx, fromOffset, toOffset, className) {
+      let div = textDivs[divIdx];
+      if (div.nodeType === Node.TEXT_NODE) {
+        const span = document.createElement("span");
+        div.before(span);
+        span.append(div);
+        textDivs[divIdx] = span;
+        div = span;
+      }
+      const content = textContentItemsStr[divIdx].substring(fromOffset, toOffset);
+      const node = document.createTextNode(content);
       if (className) {
-        const span = div.ownerDocument.createElement("span");
+        const span = document.createElement("span");
         span.className = `${className} appended`;
-        span.textContent = content;
+        span.append(node);
         div.append(span);
-        return span;
+        return className.includes("selected") ? span : null;
       }
-      if (content) {
-        div.append(content);
-      }
-      return null;
+      div.append(node);
+      return 0;
     }
     let i0 = selectedMatchIdx,
       i1 = i0 + 1;
@@ -12381,7 +12385,6 @@ class TextHighlighter {
     } else if (!isSelectedPage) {
       return;
     }
-    let prevEnd = null;
     let lastDivIdx = -1;
     let lastOffset = -1;
     for (let i = i0; i < i1; i++) {
@@ -12396,18 +12399,18 @@ class TextHighlighter {
       const isSelected = isSelectedPage && i === selectedMatchIdx;
       const highlightSuffix = isSelected ? " selected" : "";
       let selectedSpan = null;
-      if (prevEnd?.divIdx === begin.divIdx) {
-        appendText(prevEnd.offset, begin.offset);
-      } else {
-        if (prevEnd) {
-          appendText(prevEnd.offset);
+      if (!prevEnd || begin.divIdx !== prevEnd.divIdx) {
+        if (prevEnd !== null) {
+          appendTextToDiv(prevEnd.divIdx, prevEnd.offset, infinity.offset);
         }
         beginText(begin);
+      } else {
+        appendTextToDiv(prevEnd.divIdx, prevEnd.offset, begin.offset);
       }
       if (begin.divIdx === end.divIdx) {
-        selectedSpan = appendText(begin.offset, end.offset, "highlight" + highlightSuffix);
+        selectedSpan = appendTextToDiv(begin.divIdx, begin.offset, end.offset, "highlight" + highlightSuffix);
       } else {
-        selectedSpan = appendText(begin.offset, text.length, "highlight begin" + highlightSuffix);
+        selectedSpan = appendTextToDiv(begin.divIdx, begin.offset, infinity.offset, "highlight begin" + highlightSuffix);
         for (let n0 = begin.divIdx + 1, n1 = end.divIdx; n0 < n1; n0++) {
           textDivs[n0].className = "highlight middle" + highlightSuffix;
         }
@@ -12423,7 +12426,7 @@ class TextHighlighter {
       }
     }
     if (prevEnd) {
-      appendText(prevEnd.offset);
+      appendTextToDiv(prevEnd.divIdx, prevEnd.offset, infinity.offset);
     }
   }
   _updateMatches(reset = false) {
@@ -12433,7 +12436,10 @@ class TextHighlighter {
     const {
       findController,
       matches,
-      pageIdx,
+      pageIdx
+    } = this;
+    const {
+      textContentItemsStr,
       textDivs
     } = this;
     let clearedUntilDivIdx = -1;
@@ -12441,10 +12447,8 @@ class TextHighlighter {
       const begin = Math.max(clearedUntilDivIdx, match.begin.divIdx);
       for (let n = begin, end = match.end.divIdx; n <= end; n++) {
         const div = textDivs[n];
-        if (div.nodeType !== Node.TEXT_NODE) {
-          div.replaceChildren(div.textContent);
-          div.className = "";
-        }
+        div.textContent = textContentItemsStr[n];
+        div.className = "";
       }
       clearedUntilDivIdx = match.end.divIdx + 1;
     }
@@ -13605,7 +13609,7 @@ class PDFViewer {
   #savedPageViews = null;
   #deletedPageNumbers = null;
   constructor(options) {
-    const viewerVersion = "7.0.439";
+    const viewerVersion = "7.0.422";
     if (version !== viewerVersion) {
       throw new Error(`The API version "${version}" does not match the Viewer version "${viewerVersion}".`);
     }
@@ -19005,7 +19009,11 @@ const PDFViewerApplication = {
       this.setTitle(this._contentDispositionFilename);
     }
     if (info.IsXFAPresent && !info.IsAcroFormPresent && !pdfDocument.isPureXfa) {
-      console.warn(pdfDocument.loadingParams.enableXfa ? "Warning: XFA Foreground documents are not supported" : "Warning: XFA support is not enabled");
+      if (pdfDocument.loadingParams.enableXfa) {
+        console.warn("Warning: XFA Foreground documents are not supported");
+      } else {
+        console.warn("Warning: XFA support is not enabled");
+      }
     } else if ((info.IsAcroFormPresent || info.IsXFAPresent) && !this.pdfViewer.renderForms) {
       console.warn("Warning: Interactive form support is not enabled");
     }

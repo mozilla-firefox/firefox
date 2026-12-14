@@ -662,7 +662,7 @@
     touch-action: none;
   }
 
-  span {
+  :is(span, br) {
     color: transparent;
     position: absolute;
     white-space: pre;
@@ -674,7 +674,7 @@
     mix-blend-mode: difference;
   }
 
-  &.debugFonts span {
+  &.debugFonts :is(span, br) {
     color: cyan;
   }
 
