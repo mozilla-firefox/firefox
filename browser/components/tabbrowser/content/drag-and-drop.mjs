@@ -21,7 +21,7 @@ const lazy = XPCOMUtils.declareLazy({
   sidebarPositionStart: { pref: "sidebar.position_start", default: true },
 });
 
-const { isTab, isTabGroupLabel, isSplitViewWrapper } = Tabbrowser;
+const { isTab, isTabGroup, isTabGroupLabel, isSplitViewWrapper } = Tabbrowser;
 
 /**
  * The elements in the tab strip from `this.dragAndDropElements` that contain
@@ -238,7 +238,7 @@ export class TabDragAndDrop {
         ) {
           if (overGroupLabel) {
             target.group.collapsed = false;
-          } else {
+          } else if (isTab(target)) {
             this._tabbrowserTabs.selectedItem = target;
           }
         }
@@ -651,8 +651,7 @@ export class TabDragAndDrop {
       }
 
       let targetTab = this._getDragTarget(event, { ignoreSides: true });
-      let userContextId =
-        this._tabbrowserTabs.selectedItem.getAttribute("usercontextid");
+      let { userContextId } = this._tabbrowserTabs.selectedItem;
       let replace = isTab(targetTab);
       let newIndex = this._getDropIndex(event);
       let urls = links.map(link => link.url);
@@ -681,7 +680,8 @@ export class TabDragAndDrop {
         // consider the drag onto the tab as being user interaction so this
         // entry is still accessible via the back-button.
         let activeEntry =
-          targetTab?.linkedBrowser?.browsingContext?.activeSessionHistoryEntry;
+          replace &&
+          targetTab.linkedBrowser?.browsingContext?.activeSessionHistoryEntry;
         if (activeEntry) {
           activeEntry.hasUserInteraction = true;
         }
@@ -692,7 +692,7 @@ export class TabDragAndDrop {
           inBackground,
           replace,
           allowThirdPartyFixup: true,
-          targetTab,
+          targetTab: replace ? targetTab : null,
           elementIndex: newIndex,
           tabGroup,
           userContextId,
@@ -1306,7 +1306,9 @@ export class TabDragAndDrop {
       // this case.
       dataTransferOrderedTabs = [tab];
     } else {
-      this._tabbrowserTabs.selectedItem = tab;
+      if (isTab(tab)) {
+        this._tabbrowserTabs.selectedItem = tab;
+      }
       let selectedElements = gBrowser.selectedElements;
       let otherSelectedElements = selectedElements.filter(
         selectedEle => selectedEle != tab
@@ -1584,8 +1586,8 @@ export class TabDragAndDrop {
 
     const tabsOrigBounds = new Map();
 
-    for (let t of dragAndDropElements) {
-      t = elementToMove(t);
+    for (let item of dragAndDropElements) {
+      let t = elementToMove(item);
       let tabRect = window.windowUtils.getBoundsWithoutFlushing(t);
 
       // record where all the tabs were before we position:absolute the moving tabs
@@ -1597,7 +1599,8 @@ export class TabDragAndDrop {
       // Prevent non-moving tab strip items from performing any animations
       // at the very beginning of the drag operation; this prevents them
       // from appearing to move while the dragged tabs are positioned absolutely
-      let isTabInCollapsingGroup = expandGroupOnDrop && t.group == tab.group;
+      let isTabInCollapsingGroup =
+        expandGroupOnDrop && !isTabGroupLabel(item) && item.group == tab.group;
       if (!movingTabsSet.has(t) && !isTabInCollapsingGroup) {
         t.style.transition = "none";
         suppressTransitionsFor.push(t);
@@ -2539,9 +2542,11 @@ export class TabDragAndDrop {
 
       // Constrain drop direction at the boundary between pinned and
       // unpinned tabs so that they don't mix together.
-      let isOutOfBounds = isPinned
-        ? dropElement.elementIndex >= numPinned
-        : dropElement.elementIndex < numPinned;
+      let isOutOfBounds =
+        !isTabGroup(dropElement) &&
+        (isPinned
+          ? dropElement.elementIndex >= numPinned
+          : dropElement.elementIndex < numPinned);
       if (isOutOfBounds) {
         // Drop after last pinned tab
         dropElement = this._tabbrowserTabs.dragAndDropElements[numPinned - 1];
@@ -2633,7 +2638,10 @@ export class TabDragAndDrop {
           }
         }
         this._setDragOverGroupColor(colorCode);
-        this._tabbrowserTabs.toggleAttribute("movingtab-addToGroup", colorCode);
+        this._tabbrowserTabs.toggleAttribute(
+          "movingtab-addToGroup",
+          !!colorCode
+        );
         this._tabbrowserTabs.toggleAttribute("movingtab-ungroup", !colorCode);
       }
     }
