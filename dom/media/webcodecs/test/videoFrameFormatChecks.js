@@ -1,6 +1,6 @@
 /**
  * Checks that a VideoFrame's copyTo output agrees with the format it reports.
- * The quadrants fixtures are a 64x64 picture of red, green, blue and yellow
+ * The quadrants test files are a 64x64 picture of red, green, blue and yellow
  * 32x32 quadrants in BT.601 limited range.
  */
 const WIDTH = 64;

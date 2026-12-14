@@ -3,15 +3,15 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with
 # this file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-"""Generate the quadrants fixtures checked by videoFrameFormatChecks.js.
+"""Generate the quadrants test files checked by videoFrameFormatChecks.js.
 
-Each fixture encodes the same 64x64 I420 picture, the QUADRANTS table in
+Each test file encodes the same 64x64 I420 picture, the QUADRANTS table in
 videoFrameFormatChecks.js, losslessly, so every frame decodes to it exactly.
-Not run by CI; regenerate every fixture or the named ones:
+Not run by CI; regenerate every test file or the named ones:
 
-  ./generate_quadrants_fixtures.py [FIXTURE...]
+  ./generate_quadrants_test_files.py [TEST_FILE...]
 
-The checked-in fixtures were generated with FFmpeg 6.1.1 (libvpx-vp9).
+The checked-in test files were generated with FFmpeg 6.1.1 (libvpx-vp9).
 """
 
 import argparse
@@ -25,7 +25,7 @@ FRAME_RATE = "30"
 # (Y, Cb, Cr) of the top-left, top-right, bottom-left and bottom-right quadrants.
 QUADRANTS = [(81, 90, 240), (145, 54, 34), (41, 240, 110), (210, 16, 146)]
 
-FIXTURES = {
+TEST_FILES = {
     "quadrants-vp9.webm": {
         "frames": 10,
         "args": ["-c:v", "libvpx-vp9", "-lossless", "1", "-g", "5", "-f", "webm"],
@@ -50,7 +50,7 @@ def i420_picture():
     return luma + chroma[0] + chroma[1]
 
 
-def encode(ffmpeg, output, fixture):
+def encode(ffmpeg, output, test_file):
     command = [
         ffmpeg,
         "-y",
@@ -72,27 +72,27 @@ def encode(ffmpeg, output, fixture):
         "-fflags",
         "+bitexact",
         "-frames:v",
-        str(fixture["frames"]),
-        *fixture["args"],
+        str(test_file["frames"]),
+        *test_file["args"],
         str(output),
     ]
-    subprocess.run(command, input=i420_picture() * fixture["frames"], check=True)
+    subprocess.run(command, input=i420_picture() * test_file["frames"], check=True)
 
 
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("fixtures", nargs="*", metavar="FIXTURE")
+    parser.add_argument("test_files", nargs="*", metavar="TEST_FILE")
     parser.add_argument("--ffmpeg", default="ffmpeg")
     parser.add_argument("--output-dir", type=Path, default=Path(__file__).parent)
     args = parser.parse_args()
 
-    unknown = set(args.fixtures) - FIXTURES.keys()
+    unknown = set(args.test_files) - TEST_FILES.keys()
     if unknown:
-        parser.error(f"unknown fixture: {', '.join(sorted(unknown))}")
-    for name in args.fixtures or FIXTURES:
-        encode(args.ffmpeg, args.output_dir / name, FIXTURES[name])
+        parser.error(f"unknown test file: {', '.join(sorted(unknown))}")
+    for name in args.test_files or TEST_FILES:
+        encode(args.ffmpeg, args.output_dir / name, TEST_FILES[name])
 
 
 if __name__ == "__main__":
