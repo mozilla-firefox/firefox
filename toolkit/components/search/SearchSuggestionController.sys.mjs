@@ -244,15 +244,6 @@ export class SearchSuggestionController {
   }
 
   /**
-   * The last form history result used to improve the performance of
-   * subsequent searches. This shouldn't be used for any other purpose as it
-   * is never cleared and therefore could be stale.
-   *
-   * @type {object|null}
-   */
-  formHistoryResult = null;
-
-  /**
    * @typedef {object} FetchResult
    * @property {string} term
    *   The search term used for obtaining the suggestions.
