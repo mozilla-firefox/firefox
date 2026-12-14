@@ -495,6 +495,7 @@ export default [
       "mobile/android/android-components/components/browser/icons/src/main/assets/extensions/browser-icons/icons.js",
       "mobile/android/android-components/components/feature/accounts/src/main/assets/extensions/fxawebchannel/background.js",
       "mobile/android/android-components/components/feature/accounts/src/main/assets/extensions/fxawebchannel/fxawebchannel.js",
+      "mobile/android/android-components/components/feature/enterprise/src/main/assets/extensions/enterprise-sso/callback.js",
       "mobile/android/android-components/components/feature/readerview/src/main/assets/extensions/readerview/readerview-background.js",
       "mobile/android/android-components/components/feature/readerview/src/main/assets/extensions/readerview/readerview-content.js",
       "mobile/android/android-components/components/feature/readerview/src/main/assets/extensions/readerview/readerview.js",

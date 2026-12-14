@@ -1,0 +1,23 @@
+{
+  "manifest_version": 2,
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "enterprise-sso@mozac.org"
+    }
+  },
+  "name": "Mozilla Android Components - Enterprise SSO callback",
+  "version": "${version}",
+  "content_scripts": [
+    {
+      "matches": ["*://*/sso/callback*"],
+      "js": ["callback.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "permissions": [
+    "mozillaAddons",
+    "geckoViewAddons",
+    "nativeMessaging",
+    "nativeMessagingFromContent"
+  ]
+}

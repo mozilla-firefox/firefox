@@ -1023,6 +1023,29 @@ projects:
     - components:tooling-lint
     - components:ui-icons
     - components:ui-widgets
+  components:feature-enterprise:
+    description: Enterprise features, with a prototype of the enterprise SSO sign-in
+      flow.
+    path: components/feature/enterprise
+    publish: false
+    upstream_dependencies:
+    - components:browser-state
+    - components:compose-base
+    - components:concept-awesomebar
+    - components:concept-base
+    - components:concept-engine
+    - components:concept-fetch
+    - components:concept-storage
+    - components:concept-storage-bookmarks
+    - components:lib-publicsuffixlist
+    - components:lib-state
+    - components:support-base
+    - components:support-ktx
+    - components:support-utils
+    - components:support-webextensions
+    - components:tooling-lint
+    - components:ui-colors
+    - components:ui-icons
   components:feature-example:
     description: A sample feature component demonstrating module structure and conventions.
     path: components/feature/example

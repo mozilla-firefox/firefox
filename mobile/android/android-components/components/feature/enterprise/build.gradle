@@ -1,0 +1,71 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+import static org.mozilla.conventions.BuildConfigKt.updateExtensionVersion
+
+plugins {
+    id 'com.android.library'
+    alias(libs.plugins.dependency.analysis)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+android {
+    buildFeatures {
+        compose = true
+    }
+
+    namespace = 'mozilla.components.feature.enterprise'
+}
+
+tasks.register("updateBuiltInExtensionVersion", Copy) { task ->
+    updateExtensionVersion(task, 'src/main/assets/extensions/enterprise-sso', rootProject.ext.config.componentsVersion)
+}
+
+// Make sure DAGP asset-source exploding happens after ExtensionVersion tasks
+tasks.matching { it.name.startsWith("explodeAssetSource") }.configureEach { t ->
+    t.dependsOn(tasks.named("updateBuiltInExtensionVersion"))
+}
+
+dependencies {
+    implementation platform(libs.androidx.compose.bom)
+
+    api project(':components:concept-engine')
+    api project(':components:concept-fetch')
+    api project(':components:lib-state')
+    api project(':components:support-base')
+
+    api libs.androidx.appcompat
+    api libs.kotlinx.coroutines.core
+    api libs.kotlinx.serialization.json
+
+    implementation project(':components:compose-base')
+    implementation project(':components:support-ktx')
+    implementation project(':components:support-webextensions')
+
+    implementation libs.androidx.activity
+    implementation libs.androidx.activity.compose
+    implementation libs.androidx.annotation
+    implementation libs.androidx.compose.foundation
+    implementation libs.androidx.compose.material3
+    implementation libs.androidx.compose.ui
+    implementation libs.androidx.compose.ui.graphics
+    implementation libs.androidx.core
+    debugImplementation libs.androidx.compose.ui.tooling
+
+    testImplementation libs.androidx.test.junit
+    testImplementation platform(libs.junit.bom)
+    testImplementation libs.junit4
+    testImplementation libs.kotlin.test
+    testImplementation libs.kotlinx.coroutines.test
+    testImplementation libs.robolectric
+    testRuntimeOnly libs.junit.platform.launcher
+    testRuntimeOnly libs.junit.vintage
+}
+
+apply from: '../../../common-config.gradle'
+apply from: '../../../publish.gradle'
+ext.configurePublish(config.componentsGroupId, project.name, project.ext.description)
+
+preBuild.dependsOn updateBuiltInExtensionVersion
