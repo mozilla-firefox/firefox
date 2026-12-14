@@ -154,6 +154,98 @@ class AccountSettingsFragmentTest {
     }
 
     @Test
+    fun `turning on device sync connects without showing a dialog`() =
+        runTest(dispatcher) {
+            val components = testContext.components
+            val accountManager = components.backgroundServices.accountManager
+            every { components.settings.syncDecouplingEnabled } returns true
+            every { accountManager.accountNeedsReauth() } returns false
+            every { accountManager.syncConnectionState } returns MutableStateFlow(SyncConnectionState.Disconnected)
+            every { components.backgroundServices.syncStore.state } returns SyncState()
+            every { components.appStore.state } returns AppState()
+            val result = CompletableDeferred<ConnectResult>()
+            coEvery { accountManager.connectSync() } coAnswers { result.await() }
+
+            val controller = Robolectric.buildActivity(AppCompatActivity::class.java)
+            controller.get().setTheme(R.style.NormalTheme)
+            val activity = controller.create().get()
+            val container = FrameLayout(activity).apply { id = View.generateViewId() }
+            activity.setContentView(container)
+            Navigation.setViewNavController(container, mockk(relaxed = true))
+            val settingsFragment = AccountSettingsFragment().apply { arguments = Bundle() }
+            activity.supportFragmentManager.beginTransaction().add(container.id, settingsFragment).commitNow()
+            controller.start().resume()
+
+            val sync =
+                requireNotNull(
+                    settingsFragment.findPreference<SwitchPreferenceCompat>(
+                        activity.getString(R.string.pref_key_sync_enable_sync)
+                    )
+                )
+            assertFalse(sync.callChangeListener(true))
+            runCurrent()
+
+            coVerify(exactly = 1) { accountManager.connectSync() }
+            assertFalse(settingsFragment.showTurnOffSyncDialog)
+            controller.pause().stop().destroy()
+        }
+
+    @Test
+    fun `turning off device sync disconnects only after confirmation`() =
+        runTest(dispatcher) {
+            val components = testContext.components
+            val accountManager = components.backgroundServices.accountManager
+            every { components.settings.syncDecouplingEnabled } returns true
+            every { accountManager.accountNeedsReauth() } returns false
+            val account = mockk<OAuthAccount>()
+            every { account.hasScope(SCOPE_SYNC) } returns true
+            every { account.deviceConstellation() } returns mockk(relaxed = true)
+            every { accountManager.authenticatedAccount() } returns account
+            every { accountManager.syncConnectionState } returns MutableStateFlow(SyncConnectionState.Connected)
+            every { components.backgroundServices.syncStore.state } returns SyncState()
+            every { components.appStore.state } returns AppState()
+
+            val controller = Robolectric.buildActivity(AppCompatActivity::class.java)
+            controller.get().setTheme(R.style.NormalTheme)
+            val activity = controller.create().get()
+            val container = FrameLayout(activity).apply { id = View.generateViewId() }
+            activity.setContentView(container)
+            Navigation.setViewNavController(container, mockk(relaxed = true))
+            val settingsFragment = AccountSettingsFragment().apply { arguments = Bundle() }
+            activity.supportFragmentManager.beginTransaction().add(container.id, settingsFragment).commitNow()
+            controller.start().resume()
+
+            val sync =
+                requireNotNull(
+                    settingsFragment.findPreference<SwitchPreferenceCompat>(
+                        activity.getString(R.string.pref_key_sync_enable_sync)
+                    )
+                )
+            assertTrue(sync.isChecked)
+            assertFalse(sync.callChangeListener(false))
+            runCurrent()
+
+            assertTrue(settingsFragment.showTurnOffSyncDialog)
+            assertTrue(sync.isChecked)
+            coVerify(exactly = 0) { accountManager.disconnectSync() }
+
+            settingsFragment.onTurnOffSyncDismissed()
+            runCurrent()
+            assertFalse(settingsFragment.showTurnOffSyncDialog)
+            assertTrue(sync.isChecked)
+            coVerify(exactly = 0) { accountManager.disconnectSync() }
+
+            assertFalse(sync.callChangeListener(false))
+            assertTrue(settingsFragment.showTurnOffSyncDialog)
+            coEvery { accountManager.disconnectSync() } returns Unit
+            settingsFragment.onTurnOffSyncConfirmed()
+            runCurrent()
+            assertFalse(settingsFragment.showTurnOffSyncDialog)
+            coVerify(exactly = 1) { accountManager.disconnectSync() }
+            controller.pause().stop().destroy()
+        }
+
+    @Test
     fun `repeated taps do not restart sync connection or authentication`() =
         runTest(dispatcher) {
             val components = testContext.components

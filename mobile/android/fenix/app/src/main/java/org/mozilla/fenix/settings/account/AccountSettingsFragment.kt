@@ -14,8 +14,16 @@ import android.text.InputFilter
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import android.view.View
+import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import androidx.annotation.StringRes
+import androidx.annotation.VisibleForTesting
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -73,6 +81,7 @@ import org.mozilla.fenix.settings.SupportUtils
 import org.mozilla.fenix.settings.requirePreference
 import org.mozilla.fenix.settings.scrollToPreferenceWithHighlight
 import org.mozilla.fenix.settings.showCustomEditTextPreferenceDialog
+import org.mozilla.fenix.theme.FirefoxTheme
 
 /** Settings screen allowing users to manage their Firefox account and what data to sync through it. */
 @SuppressWarnings("TooManyFunctions", "LargeClass")
@@ -82,6 +91,9 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
     private lateinit var accountSettingsInteractor: AccountSettingsInteractor
     private var syncConnectionJob: Job? = null
     private var isStartingSyncAuthentication = false
+    @VisibleForTesting
+    internal var showTurnOffSyncDialog by mutableStateOf(false)
+        private set
 
     private val deviceConstellation by lazy {
         accountManager.authenticatedAccount()?.deviceConstellation()
@@ -173,6 +185,7 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
         // PreferenceFragmentCompat calls onCreatePreferences from super.onCreate.
         accountManager = requireComponents.backgroundServices.accountManager
         super.onCreate(savedInstanceState)
+        showTurnOffSyncDialog = savedInstanceState?.getBoolean(SHOW_TURN_OFF_SYNC_DIALOG) == true
         SyncTelemetry.processOpenSyncSettingsMenuTelemetry()
         SyncAccount.opened.record(NoExtras())
 
@@ -207,6 +220,10 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        if (isNewUiEnabled && isSyncDecouplingEnabled) {
+            bindTurnOffSyncDialog(view as ViewGroup)
+        }
 
         if (isNewUiEnabled) {
             listView.itemAnimator = null
@@ -254,6 +271,11 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
                 updateSyncErrorPreference(isVisible = it.status == SyncStatus.Error)
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(SHOW_TURN_OFF_SYNC_DIALOG, showTurnOffSyncDialog)
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -417,7 +439,11 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
         if (isNewUiEnabled && isSyncDecouplingEnabled) {
             requirePreference<TwoStatePreference>(R.string.pref_key_sync_enable_sync).apply {
                 setOnPreferenceChangeListener { _, checked ->
-                    updateSyncConnection(connect = checked as Boolean)
+                    if (checked as Boolean) {
+                        updateSyncConnection(connect = true)
+                    } else {
+                        showTurnOffSyncDialog = true
+                    }
                     false
                 }
             }
@@ -428,6 +454,35 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
                 }
             }
         }
+    }
+
+    private fun bindTurnOffSyncDialog(container: ViewGroup) {
+        val dialogHost =
+            ComposeView(container.context).apply {
+                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+                setContent {
+                    FirefoxTheme {
+                        if (showTurnOffSyncDialog) {
+                            TurnOffSyncDialog(
+                                onConfirm = ::onTurnOffSyncConfirmed,
+                                onDismiss = ::onTurnOffSyncDismissed,
+                            )
+                        }
+                    }
+                }
+            }
+        container.addView(dialogHost, WRAP_CONTENT, WRAP_CONTENT)
+    }
+
+    @VisibleForTesting
+    internal fun onTurnOffSyncConfirmed() {
+        showTurnOffSyncDialog = false
+        updateSyncConnection(connect = false)
+    }
+
+    @VisibleForTesting
+    internal fun onTurnOffSyncDismissed() {
+        showTurnOffSyncDialog = false
     }
 
     private fun updateDeviceSyncPreference(state: SyncConnectionState) {
@@ -830,5 +885,6 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
 
     companion object {
         private const val DEVICE_NAME_MAX_LENGTH = 128
+        private const val SHOW_TURN_OFF_SYNC_DIALOG = "showTurnOffSyncDialog"
     }
 }

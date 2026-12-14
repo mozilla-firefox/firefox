@@ -1123,6 +1123,12 @@
     <string name="preferences_enable_sync_summary_sync_enabled">Your data is backed up and available on synced devices.</string>
     <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from.  -->
     <string name="preferences_enable_sync_summary_sync_disabled_2">Using saved data in your account.</string>
+    <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+    <string name="preferences_turn_off_sync_dialog_title">Turn sync off on this device?</string>
+    <!-- Message shown before turning sync off on the current device. -->
+    <string name="preferences_turn_off_sync_dialog_message">Data on this device will stop syncing with your account. No data will be deleted.</string>
+    <!-- Button that confirms turning sync off on the current device. -->
+    <string name="preferences_turn_off_sync_dialog_confirm">Turn sync off</string>
     <!-- Summary for the sync preference category. -->
     <string name="preferences_sync_category_summary">Manage what syncs on all your connected devices</string>
     <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
