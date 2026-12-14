@@ -302,6 +302,7 @@ class TestAppLicenseBlocks(unittest.TestCase):
         context = self.context([
             "/toolkit/content/license.html.mako",
             "!/licenses.json",
+            "!/sbom.json",
             "content/overrides/app-license.html",
         ])
         self.assertEqual(

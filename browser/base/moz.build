@@ -88,6 +88,13 @@ GENERATED_FILES["license.html"].script = "/toolkit/content/gen_license_html.py"
 GENERATED_FILES["license.html"].inputs = [
     "/toolkit/content/license.html.mako",
     "!/licenses.json",
+]
+if CONFIG["MOZ_GENERATE_SBOM"]:
+    GENERATED_FILES[
+        "license.html"
+    ].script = "/toolkit/content/gen_license_html.py:main_with_credits"
+    GENERATED_FILES["license.html"].inputs += ["!/sbom.json"]
+GENERATED_FILES["license.html"].inputs += [
     "content/overrides/app-license.html",
 ]
 

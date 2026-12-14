@@ -42,6 +42,9 @@ GENERATED_FILES["license.html"].inputs = [
     "license.html.mako",
     "!/licenses.json",
 ]
+if CONFIG["MOZ_GENERATE_SBOM"]:
+    GENERATED_FILES["license.html"].script = "gen_license_html.py:main_with_credits"
+    GENERATED_FILES["license.html"].inputs += ["!/sbom.json"]
 
 JAR_MANIFESTS += ["jar.mn"]
 
