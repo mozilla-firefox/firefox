@@ -1805,28 +1805,26 @@ bool ContentCacheInParent::RequestIMEToCommitComposition(
 }
 
 void ContentCacheInParent::MaybeNotifyIME(
-    nsIWidget* aWidget, const IMENotification& aNotification) {
-  if (!PendingEventsNeedingAck()) {
-    IMEStateManager::NotifyIME(aNotification, aWidget, &mBrowserParent);
+    nsIWidget& aWidget, const IMENotification& aNotification) {
+  MOZ_ASSERT(aNotification.mMessage == NOTIFY_IME_OF_CONTENT_CHANGE ||
+             aNotification.mMessage == NOTIFY_IME_OF_COMPOSITION_EVENT_HANDLED);
+  const IMENotification requestedNotification =
+      aNotification.GetRequestedNotification(
+          aWidget.IMENotificationRequestsRef());
+  if (requestedNotification.mMessage == NOTIFY_IME_OF_NOTHING) {
     return;
   }
 
-  switch (aNotification.mMessage) {
-    case NOTIFY_IME_OF_SELECTION_CHANGE:
-      mPendingSelectionChange.MergeWith(aNotification);
-      break;
-    case NOTIFY_IME_OF_TEXT_CHANGE:
-      mPendingTextChange.MergeWith(aNotification);
-      break;
-    case NOTIFY_IME_OF_POSITION_CHANGE:
-      mPendingLayoutChange.MergeWith(aNotification);
-      break;
-    case NOTIFY_IME_OF_COMPOSITION_EVENT_HANDLED:
-      mPendingCompositionUpdate.MergeWith(aNotification);
-      break;
-    default:
-      MOZ_CRASH("Unsupported notification");
-      break;
+  if (!PendingEventsNeedingAck()) {
+    IMEStateManager::NotifyIME(requestedNotification, &aWidget,
+                               &mBrowserParent);
+    return;
+  }
+
+  if (requestedNotification.mMessage == NOTIFY_IME_OF_CONTENT_CHANGE) {
+    mPendingContentChange.MergeWith(requestedNotification);
+  } else {
+    mPendingCompositionUpdate.MergeWith(requestedNotification);
   }
 }
 
@@ -1849,31 +1847,10 @@ void ContentCacheInParent::FlushPendingNotifications(nsIWidget* aWidget) {
 
   nsCOMPtr<nsIWidget> widget = aWidget;
 
-  // First, text change notification should be sent because selection change
-  // notification notifies IME of current selection range in the latest content.
-  // So, IME may need the latest content before that.
-  if (mPendingTextChange.HasNotification()) {
-    IMENotification notification(mPendingTextChange);
+  if (mPendingContentChange.HasNotification()) {
+    IMENotification notification(mPendingContentChange);
     if (!widget->Destroyed()) {
-      mPendingTextChange.Clear();
-      IMEStateManager::NotifyIME(notification, widget, &mBrowserParent);
-    }
-  }
-
-  if (mPendingSelectionChange.HasNotification()) {
-    IMENotification notification(mPendingSelectionChange);
-    if (!widget->Destroyed()) {
-      mPendingSelectionChange.Clear();
-      IMEStateManager::NotifyIME(notification, widget, &mBrowserParent);
-    }
-  }
-
-  // Layout change notification should be notified after selection change
-  // notification because IME may want to query position of new caret position.
-  if (mPendingLayoutChange.HasNotification()) {
-    IMENotification notification(mPendingLayoutChange);
-    if (!widget->Destroyed()) {
-      mPendingLayoutChange.Clear();
+      mPendingContentChange.Clear();
       IMEStateManager::NotifyIME(notification, widget, &mBrowserParent);
     }
   }
@@ -1895,9 +1872,7 @@ void ContentCacheInParent::FlushPendingNotifications(nsIWidget* aWidget) {
   }
 
   if (!PendingEventsNeedingAck() && !widget->Destroyed() &&
-      (mPendingTextChange.HasNotification() ||
-       mPendingSelectionChange.HasNotification() ||
-       mPendingLayoutChange.HasNotification() ||
+      (mPendingContentChange.HasNotification() ||
        mPendingCompositionUpdate.HasNotification())) {
     FlushPendingNotifications(widget);
   }
