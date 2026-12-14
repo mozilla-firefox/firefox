@@ -376,5 +376,22 @@ add_task(async function test_selection_change_resetting_IME() {
   is(didResetIME, false, "Should not reset IME if the new selection range is inside the composition string.");
   emulator.sendPreeditEndSignal();
 });
+
+// IME should not be reset if selection change is caused by delete-surrounding signal
+add_task(async function test_bug1140832() {
+  input.value = "foo";
+  input.selectionStart = input.selectionEnd = 3;
+  // Wait for selection change notification to be delivered
+  await new Promise(r => SimpleTest.executeSoon(r));
+  emulator.sendRetrieveSurroundingSignal();
+  didResetIME = false;
+  const result = emulator.sendDeleteSurroundingSignal(-1, 1);
+  ok(result, "Delete surrounding should succeed");
+  is(input.value, "fo", "Surrounding text should be deleted.");
+  // Wait for selection change notification to be delivered
+  await new Promise(r => SimpleTest.executeSoon(r));
+  is(didResetIME, false, "Should not reset IME if the selection change is due to a delete-surrounding signal.");
+});
+
 </script>
 </body>
