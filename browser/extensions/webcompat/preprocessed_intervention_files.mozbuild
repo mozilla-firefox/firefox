@@ -61,6 +61,7 @@ preprocessed_intervention_files = [
     "bug1902415-kaigetsu.staysee.jp.js",
     "bug1902416-acionafacil.com.br.js",
     "bug1902419-jamsune.com.js",
+    "bug1902462-play.teleporthq.io.js",
     "bug1902473-gmm.getmoremath.com.js",
     "bug1902520-www.keisan.nta.go.jp.js",
     "bug1903480-ace7.acecombat.jp.js",

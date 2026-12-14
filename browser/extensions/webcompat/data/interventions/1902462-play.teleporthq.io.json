@@ -1,0 +1,20 @@
+{
+  "label": "play.teleporthq.io",
+  "bugs": {
+    "1902462": {
+      "issue": "unsupported-warning",
+      "matches": ["*://play.teleporthq.io/projects/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["desktop"],
+      "hide_messages": [
+        {
+          "container": ".thq-warning-overlay",
+          "message": "Chromium-based browser"
+        }
+      ]
+    }
+  ]
+}
