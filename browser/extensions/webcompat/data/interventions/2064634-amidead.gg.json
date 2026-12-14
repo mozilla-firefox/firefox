@@ -1,0 +1,18 @@
+{
+  "label": "amidead.gg",
+  "bugs": {
+    "2064634": {
+      "issue": "broken-layout",
+      "matches": ["*://www.amidead.gg/*", "*://amidead.gg/*"]
+    }
+  },
+  "css": {
+    "fix_mirrored_flip_card": ".card-flip * { mix-blend-mode: normal !important; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "css": ["fix_mirrored_flip_card"]
+    }
+  ]
+}

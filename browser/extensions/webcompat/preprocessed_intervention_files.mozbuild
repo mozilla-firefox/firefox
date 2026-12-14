@@ -178,6 +178,7 @@ preprocessed_intervention_files = [
     "bug2057149-patreon.com.js",
     "bug2058162-the-image-editor.com-allow_body_scrollbar.css",
     "bug2064355-snushus.eu-restore_terms_checkbox.css",
+    "bug2064634-amidead.gg-fix_mirrored_flip_card.css",
     "bug2064704-accounts.flatiron.com-hide_upgrade_banner.css",
     "bug2069317-enhance.computer.js",
     "bug2083597-treasurydirect.gov-fix_filter_dropdown_stacking.css",
