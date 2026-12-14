@@ -83,26 +83,6 @@ menupopup {
    * than the vertical, to let the back icon have even spacing all around
    * while being aligned with the separator. */
   --panel-header-min-height: calc(var(--panel-header-back-icon-full-width) + (var(--panel-separator-padding-inline) * 2));
-
-  /* Make menu items larger when opened through touch. */
-  &[touchmode] {
-    --panel-menuitem-padding-block: 12px;
-    --menuitem-padding-block: var(--panel-menuitem-padding-block);
-    --panel-menuitem-padding: var(--panel-menuitem-padding-block) var(--panel-menuitem-padding-inline);
-    /* Tracks the taller touch menuitem, so the header separator still lines up
-     * with where a normal toolbarseparator would be. */
-    --panel-header-back-icon-padding: 10px;
-  }
-
-  :root[uidensity="compact"] &[touchmode] {
-    --panel-header-back-icon-padding: 12px;
-  }
-}
-
-menupopup[touchmode] :is(menu, menuitem, menucaption) {
-  /* Set it on the items too, so popups that override --menuitem-padding-block
-   * themselves still grow. */
-  padding-block: var(--panel-menuitem-padding-block);
 }
 
 panel toolbarseparator {
