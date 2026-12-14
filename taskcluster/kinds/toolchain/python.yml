@@ -129,6 +129,17 @@ linux64-python-3.12:
     worker:
         docker-image: {in-tree: ubuntu1804-build-python}
 
+linux64-python-3.13:
+    treeherder:
+        symbol: TL(python3.13)
+    run:
+        toolchain-artifact: public/build/python.tar.zst
+    fetches:
+        fetch:
+            - cpython-3.13.18
+    worker:
+        docker-image: {in-tree: ubuntu1804-build-python}
+
 win64-python-3.11:
     description: "cpython 3.11.7"
     treeherder:

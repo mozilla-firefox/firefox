@@ -115,7 +115,9 @@ build_time_vars = {
 PYCODE
 fi
 
-if ${work_dir}/python/bin/python3 -c "import sys; sys.exit(sys.version_info < (3, 12))"; then
+if ${work_dir}/python/bin/python3 -c "import sys; sys.exit(sys.version_info < (3, 13))"; then
+    pip_version=24.2
+elif ${work_dir}/python/bin/python3 -c "import sys; sys.exit(sys.version_info < (3, 12))"; then
     pip_version=24.0
 else
     pip_version=23.0

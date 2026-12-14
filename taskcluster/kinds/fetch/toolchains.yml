@@ -760,6 +760,17 @@ cpython-3.12.15:
         strip-components: 1
         add-prefix: cpython-source/
 
+cpython-3.13.18:
+    description: cpython 3.13.18 source code
+    fetch:
+        type: static-url
+        url: https://www.python.org/ftp/python/3.13.18/Python-3.13.18.tgz
+        sha256: 99dbc847fb6a3fb26358370fb4c591215864116ebb584f2b89ab0b74c51dfa2a
+        size: 30215821
+        artifact-name: cpython-source.tar.zst
+        strip-components: 1
+        add-prefix: cpython-source/
+
 windows-rs:
     description: Source of the windows rust crate
     attributes:
