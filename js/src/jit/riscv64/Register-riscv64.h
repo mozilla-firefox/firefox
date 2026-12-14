@@ -95,10 +95,8 @@ static constexpr FloatRegister ReturnFloat32Reg{FloatRegisters::fa0,
                                                 FloatRegisters::Single};
 static constexpr FloatRegister ReturnDoubleReg{FloatRegisters::fa0};
 
-#ifdef ENABLE_JIT_SIMD
 static constexpr FloatRegister ReturnSimd128Reg = InvalidFloatReg;
 static constexpr FloatRegister ScratchSimd128Reg = InvalidFloatReg;
-#endif
 
 static constexpr FloatRegister ScratchFloat32Reg{FloatRegisters::ft10,
                                                  FloatRegisters::Single};

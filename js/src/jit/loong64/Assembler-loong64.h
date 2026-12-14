@@ -130,6 +130,8 @@ static constexpr FloatRegister ReturnDoubleReg = f0;
 #if defined(ENABLE_JIT_SIMD)
 static constexpr FloatRegister ReturnSimd128Reg{FloatRegisters::f0,
                                                 FloatRegisters::Simd128};
+#else
+static constexpr FloatRegister ReturnSimd128Reg = InvalidFloatReg;
 #endif
 
 // Scratch register used for runtime call patching.
@@ -147,6 +149,9 @@ static constexpr FloatRegister ScratchSimd128Reg{FloatRegisters::f23,
                                                  FloatRegisters::Simd128};
 static constexpr FloatRegister ScratchSimd128Reg2{FloatRegisters::f22,
                                                   FloatRegisters::Simd128};
+#else
+static constexpr FloatRegister ScratchSimd128Reg = InvalidFloatReg;
+static constexpr FloatRegister ScratchSimd128Reg2 = InvalidFloatReg;
 #endif
 
 struct ScratchFloat32Scope : public AutoFloatRegisterScope {
