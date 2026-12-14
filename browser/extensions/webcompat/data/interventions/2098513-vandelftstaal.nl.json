@@ -1,0 +1,17 @@
+{
+  "label": "vandelftstaal.nl",
+  "bugs": {
+    "2098513": {
+      "issue": "broken-layout",
+      "matches": ["*://www.vandelftstaal.nl/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "content_scripts": {
+        "js": ["bug2098513-vandelftstaal.nl-apply-async-stylesheets.js"]
+      }
+    }
+  ]
+}
