@@ -231,14 +231,14 @@ export class Tabbrowser {
 
   static create(window) {
     window.gBrowser = new Tabbrowser(window);
-    window.gBrowser.init();
+    window.gBrowser.#init();
   }
 
   static destroy(window) {
-    window.gBrowser.destroy();
+    window.gBrowser.#uninit();
   }
 
-  init() {
+  #init() {
     this.tabContainer = /** @type {MozTabbrowserTabs} */ (
       this.document.getElementById("tabbrowser-tabs")
     );
@@ -10613,7 +10613,7 @@ export class Tabbrowser {
     return "tabpanel-" + ++Tabbrowser.#uniquePanelIDCounter;
   }
 
-  destroy() {
+  #uninit() {
     this.#destroyed = true;
     this.tabContainer.destroy();
     Services.obs.removeObserver(this, "contextual-identity-updated");
