@@ -474,8 +474,21 @@ ARCHIVE_FILES = {
         {"source": buildconfig.topsrcdir, "pattern": "testing/performance/**"},
         {"source": buildconfig.topsrcdir, "pattern": "third_party/python/**"},
         {"source": buildconfig.topsrcdir, "pattern": "tools/lint/eslint/**"},
-        {"source": buildconfig.topsrcdir, "pattern": "**/perftest_*.js"},
-        {"source": buildconfig.topsrcdir, "pattern": "**/hooks_*py"},
+        # Tests and support files of PERFTESTS_MANIFESTS, minus the generated
+        # top-level manifest.
+        {
+            "source": buildconfig.topobjdir,
+            "base": "_tests/testing/perf/perf",
+            "pattern": "**",
+            "ignore": ["perftest.toml"],
+        },
+        # The hooks of the mochitest flavored ML perftests, which the tasks pass
+        # by source path: as support files, they would be installed under the
+        # mochitest root.
+        {
+            "source": buildconfig.topsrcdir,
+            "pattern": "toolkit/components/ml/tests/tools/hooks_*.py",
+        },
         {"source": buildconfig.topsrcdir, "pattern": "build/autoconf/**"},
         {"source": buildconfig.topsrcdir, "pattern": "build/moz.configure/**"},
         {"source": buildconfig.topsrcdir, "pattern": "python/**"},
