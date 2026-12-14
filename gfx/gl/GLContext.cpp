@@ -386,6 +386,16 @@ bool GLContext::LoadFeatureSymbols(const SymbolLoader& loader,
   return true;
 };
 
+namespace {
+bool DoesSubStringMatch(const char* aString, const char* aWantedString) {
+  if (!aString || !aWantedString) {
+    return false;
+  }
+
+  return strstr(aString, aWantedString) != nullptr;
+}
+}  // namespace
+
 bool GLContext::InitImpl() {
   if (!MakeCurrent(true)) return false;
 
@@ -687,13 +697,23 @@ bool GLContext::InitImpl() {
       "PowerVR SGX 544MP",
       "NVIDIA Tegra",
       "Android Emulator",
-      "Gallium 0.4 on llvmpipe",
+      "!llvmpipe",  // substring search
+      "!softpipe",  // substring search
       "Microsoft Basic Render Driver",
       "Samsung Xclipse",
       "Unknown"};
 
   mRenderer = GLRenderer::Other;
   for (size_t i = 0; i < size_t(GLRenderer::Other); ++i) {
+    // substring matching
+    if (rendererMatchStrings[i][0] == '!') {
+      if (DoesSubStringMatch(glRendererString, rendererMatchStrings[i] + 1)) {
+        mRenderer = GLRenderer(i);
+        break;
+      }
+      continue;
+    }
+
     if (DoesStringMatch(glRendererString, rendererMatchStrings[i])) {
       mRenderer = GLRenderer(i);
       break;
@@ -1805,17 +1825,6 @@ void GLContext::InitExtensions() {
       // doesn't expose the OES_rgb8_rgba8 extension, but it seems to
       // support it (tautologically, as it only runs on desktop GL).
       MarkExtensionSupported(OES_rgb8_rgba8);
-    }
-
-    if (Vendor() == GLVendor::VMware &&
-        Renderer() == GLRenderer::GalliumLlvmpipe) {
-      // The llvmpipe driver that is used on linux try servers appears to have
-      // buggy support for s3tc/dxt1 compressed textures.
-      // See Bug 975824.
-      MarkExtensionUnsupported(EXT_texture_compression_s3tc);
-      MarkExtensionUnsupported(EXT_texture_compression_dxt1);
-      MarkExtensionUnsupported(ANGLE_texture_compression_dxt3);
-      MarkExtensionUnsupported(ANGLE_texture_compression_dxt5);
     }
 
 #ifdef XP_MACOSX
