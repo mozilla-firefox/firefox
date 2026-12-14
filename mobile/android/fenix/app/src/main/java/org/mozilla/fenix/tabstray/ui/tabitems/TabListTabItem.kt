@@ -34,7 +34,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import mozilla.components.browser.tabstray.R as tabstrayR
 import mozilla.components.compose.base.RadioCheckmark
 import mozilla.components.compose.draggable.ItemInteractionState
 import mozilla.components.support.base.utils.MAX_URI_LENGTH
@@ -223,7 +222,6 @@ private fun Thumbnail(tab: TabsTrayItem.Tab) {
             modifier = Modifier.fillMaxSize().testTag(TabsTrayTestTag.TAB_ITEM_THUMBNAIL),
             shape = MaterialTheme.shapes.extraSmall,
             border = tablistItemThumbnailBorder,
-            contentDescription = stringResource(id = tabstrayR.string.mozac_browser_tabstray_open_tab),
         )
 
         MediaPlaybackIndicator(isMediaActive = tab.isMediaActive)

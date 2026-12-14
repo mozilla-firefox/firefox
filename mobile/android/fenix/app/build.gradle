@@ -494,7 +494,6 @@ dependencies {
     implementation project(':components:browser-session-storage')
     implementation project(':components:browser-state')
     implementation project(':components:browser-storage-sync')
-    implementation project(':components:browser-tabstray')
     implementation project(':components:browser-thumbnails')
     implementation project(':components:browser-toolbar')
     implementation project(':components:feature-accounts')

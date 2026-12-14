@@ -441,29 +441,27 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
     ): SwipeGestureLayout {
         val fill = ViewGroup.LayoutParams.MATCH_PARENT
         val matchParent = { FrameLayout.LayoutParams(fill, fill) }
+        val tabPreview =
+            TabPreview(context).apply {
+                visibility = View.GONE
+                isClickable = false
+                isFocusable = false
+            }
+        homeTabPreview = tabPreview
         return SwipeGestureLayout(context).apply {
             layoutParams = ViewGroup.LayoutParams(fill, fill)
             addView(composeView, matchParent())
-            addView(
-                TabPreview(context)
-                    .apply {
-                        visibility = View.GONE
-                        isClickable = false
-                        isFocusable = false
-                        ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
-                            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-                            v.updatePadding(
-                                left = bars.left,
-                                top = bars.top,
-                                right = bars.right,
-                                bottom = bars.bottom,
-                            )
-                            insets
-                        }
-                    }
-                    .also { homeTabPreview = it },
-                matchParent(),
-            )
+            addView(tabPreview, matchParent())
+            ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                tabPreview.updatePadding(
+                    left = bars.left,
+                    top = bars.top,
+                    right = bars.right,
+                    bottom = bars.bottom,
+                )
+                insets
+            }
         }
     }
 
