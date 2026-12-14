@@ -108,6 +108,43 @@ def _future_result(future):
             pass
 
 
+@contextmanager
+def _open_tar_stream(filename):
+    """Open a tar archive for sequential reading.
+
+    An xz archive is decompressed by the xz tool when it is available: it
+    decompresses the blocks of multi-block archives, such as the ones automation
+    produces, on several cores, and runs in parallel with the reading.
+    """
+    xz = shutil.which("xz") if filename.endswith(".xz") else None
+    if not xz:
+        with tarfile.open(filename, mode="r|*", bufsize=1024 * 1024) as reader:
+            yield reader
+        return
+
+    proc = subprocess.Popen(
+        [xz, "--decompress", "--stdout", "--threads=0", filename],
+        stdout=subprocess.PIPE,
+    )
+    try:
+        with tarfile.open(
+            fileobj=proc.stdout, mode="r|", bufsize=1024 * 1024
+        ) as reader:
+            yield reader
+        # Read the padding after the end of the archive, so that xz exits
+        # normally.
+        while proc.stdout.read(1024 * 1024):
+            pass
+    except BaseException:
+        proc.kill()
+        raise
+    finally:
+        proc.stdout.close()
+        returncode = proc.wait()
+    if returncode:
+        raise subprocess.CalledProcessError(returncode, proc.args)
+
+
 def _dmg_tools(log):
     """Return the libdmg-hfsplus tools that let mozinstall extract a DMG instead
     of mounting it, which needs access to /Volumes."""
@@ -766,7 +803,7 @@ class LinuxArtifactJob(ArtifactJob):
         with self.get_writer(file=processed_filename, compress=False) as writer:
             # None of the files we want are inside jars, so read the archive
             # sequentially, which only requires decompressing it once.
-            with tarfile.open(filename, mode="r|*", bufsize=1024 * 1024) as reader:
+            with _open_tar_stream(filename) as reader:
                 for info in reader:
                     if not info.isfile() or not any(
                         mozpath.match(info.name, pat) for pat in patterns

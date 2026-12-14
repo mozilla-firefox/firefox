@@ -3,9 +3,13 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
+import shutil
 import subprocess
+import tarfile
 import tempfile
+import unittest
 import zipfile
+from io import BytesIO
 from unittest import TestCase, mock
 
 import buildconfig
@@ -110,6 +114,65 @@ class TestLicensesArtifact(TestCase):
             job.process_artifact(downloaded, downloaded + ".jar")
             with zipfile.ZipFile(downloaded + ".jar") as zf:
                 self.assertEqual(zf.namelist(), ["licenses.artifact.json"])
+
+
+class TestLinuxPackageArtifact(TestCase):
+    def setUp(self):
+        tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(tmpdir.cleanup)
+        self.package = os.path.join(tmpdir.name, "target.tar.xz")
+        self.processed = self.package + ".jar"
+        with tarfile.open(self.package, "w:xz") as tar:
+            self._add_to_tar(tar, "firefox/dependentlibs.list", b"libxul.so\n")
+            self._add_to_tar(tar, "firefox/libxul.so", b"xul" * 100000, 0o755)
+            self._add_to_tar(tar, "firefox/omni.ja", b"omni")
+            self._add_to_tar(tar, "firefox/gmp-clearkey/0.1/libclearkey.so", b"ck")
+
+    def _add_to_tar(self, tar, name, data, mode=0o644):
+        info = tarfile.TarInfo(name)
+        info.size = len(data)
+        info.mode = mode
+        tar.addfile(info, BytesIO(data))
+
+    def _process(self):
+        with mock.patch("subprocess.Popen", wraps=subprocess.Popen) as popen:
+            LinuxArtifactJob().process_artifact(self.package, self.processed)
+        return popen
+
+    def _assert_processed(self):
+        with zipfile.ZipFile(self.processed) as zf:
+            self.assertEqual(
+                zf.namelist(),
+                [
+                    "bin/dependentlibs.list",
+                    "bin/libxul.so",
+                    "bin/gmp-clearkey/0.1/libclearkey.so",
+                ],
+            )
+            self.assertEqual(zf.read("bin/libxul.so"), b"xul" * 100000)
+            self.assertEqual(zf.getinfo("bin/libxul.so").external_attr >> 16, 0o100755)
+
+    @unittest.skipUnless(shutil.which("xz"), "needs the xz tool")
+    def test_with_xz_tool(self):
+        popen = self._process()
+        self.assertEqual(popen.call_count, 1)
+        self.assertEqual(popen.call_args.args[0][0], shutil.which("xz"))
+        self._assert_processed()
+
+    def test_without_xz_tool(self):
+        with mock.patch("shutil.which", return_value=None):
+            popen = self._process()
+        popen.assert_not_called()
+        self._assert_processed()
+
+    @unittest.skipUnless(shutil.which("xz"), "needs the xz tool")
+    def test_xz_failure_after_the_end_of_the_tar_archive(self):
+        # The whole tar archive is decompressed, so only xz's exit status
+        # tells that the file is corrupted.
+        with open(self.package, "ab") as fh:
+            fh.write(b"garbage")
+        with self.assertRaises(subprocess.CalledProcessError):
+            self._process()
 
 
 class TestTestArtifactPatterns(TestCase):
