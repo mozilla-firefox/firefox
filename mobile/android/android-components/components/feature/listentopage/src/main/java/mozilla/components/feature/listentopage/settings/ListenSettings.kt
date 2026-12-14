@@ -9,6 +9,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import mozilla.components.feature.listentopage.playback.PlaybackSpeed
 
 /**
  * Defines the contract for persisting and retrieving user settings related to the Listen to Page feature.
@@ -58,6 +60,12 @@ interface ListenSettings {
      */
     suspend fun setSelectedVoiceId(languageTag: String, voiceId: String)
 
+    /** @return The playback speed the user last picked, or `null` when there is none. */
+    suspend fun getSelectedSpeed(): PlaybackSpeed?
+
+    /** Persists the playback speed the user picked. */
+    suspend fun setSelectedSpeed(playbackSpeed: PlaybackSpeed)
+
     /**
      * Drops every saved voice when [enginePackageName] is not the engine the choices were made in, and records it as
      * the engine the choices from now on belong to.
@@ -78,11 +86,13 @@ interface ListenSettings {
         fun inMemory(
             enginePackageName: String? = null,
             voiceIds: Map<String, String> = emptyMap(),
+            speed: PlaybackSpeed? = PlaybackSpeed.X1,
             available: Boolean = true,
             enabled: ListenEnabledState = ListenEnabledState.Enabled,
         ): ListenSettings =
             object : ListenSettings {
                 private val savedVoiceIds = voiceIds.toMutableMap()
+                private var savedSpeed = speed
                 private var savedEnginePackageName = enginePackageName
                 private val _enabled = MutableStateFlow(enabled)
 
@@ -98,6 +108,12 @@ interface ListenSettings {
 
                 override suspend fun setSelectedVoiceId(languageTag: String, voiceId: String) {
                     savedVoiceIds[languageTag] = voiceId
+                }
+
+                override suspend fun getSelectedSpeed(): PlaybackSpeed? = savedSpeed
+
+                override suspend fun setSelectedSpeed(playbackSpeed: PlaybackSpeed) {
+                    savedSpeed = playbackSpeed
                 }
 
                 override suspend fun clearSavedVoicesOnEngineChange(enginePackageName: String) {
@@ -158,6 +174,7 @@ internal class DataStoreBackedSettings(
 ) : ListenSettings {
     private val enginePackageNameKey = stringPreferencesKey("engine_package_name_key")
     private val enabledKey = booleanPreferencesKey("enabled_key")
+    private val selectedSpeedKey = floatPreferencesKey("selected_speed_key")
 
     // The hot flow will start in the Loading state, but then a null read from the preference file on first run
     // will update the state to Unset.
@@ -188,6 +205,17 @@ internal class DataStoreBackedSettings(
         dataStore.updateData {
             it.toMutablePreferences().also { preferences ->
                 preferences[selectedVoiceKey(languageTag)] = voiceId
+            }
+        }
+    }
+
+    override suspend fun getSelectedSpeed(): PlaybackSpeed? =
+        dataStore.data.first()[selectedSpeedKey]?.let { PlaybackSpeed.nearest(it) }
+
+    override suspend fun setSelectedSpeed(playbackSpeed: PlaybackSpeed) {
+        dataStore.updateData {
+            it.toMutablePreferences().also { preferences ->
+                preferences[selectedSpeedKey] = playbackSpeed.multiplier
             }
         }
     }

@@ -18,6 +18,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import mozilla.components.feature.listentopage.playback.PlaybackSpeed
 import mozilla.components.support.test.fakes.android.FakePreferencesDataStore
 import org.junit.Test
 
@@ -51,6 +52,22 @@ class ListenSettingsTest {
         settings.setSelectedVoiceId("en-US", "en-us-male")
 
         assertEquals("en-us-male", settings.getSelectedVoiceId("en-US"))
+    }
+
+    @Test
+    fun `test that no saved playback speed reads back as null`() = runTest {
+        val settings = DataStoreBackedSettings(FakePreferencesDataStore(), available = true, scope = backgroundScope)
+
+        assertNull(settings.getSelectedSpeed())
+    }
+
+    @Test
+    fun `test that the playback speed is saved and read back`() = runTest {
+        val settings = DataStoreBackedSettings(FakePreferencesDataStore(), available = true, scope = backgroundScope)
+        settings.setSelectedSpeed(PlaybackSpeed.X1_5)
+        settings.setSelectedSpeed(PlaybackSpeed.X2)
+
+        assertEquals(PlaybackSpeed.X2, settings.getSelectedSpeed())
     }
 
     @Test

@@ -432,8 +432,8 @@ internal constructor(
                             command: SessionCommand,
                             args: Bundle,
                         ): ListenableFuture<SessionResult> {
-                            if (command.customAction == COMMAND_SEEK_ARTICLE) {
-                                _seekRequests.tryEmit(args.getLong(KEY_POSITION_MS))
+                            when (command.customAction) {
+                                COMMAND_SEEK_ARTICLE -> _seekRequests.tryEmit(args.getLong(KEY_POSITION_MS))
                             }
                             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                         }

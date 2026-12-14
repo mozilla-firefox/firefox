@@ -639,7 +639,9 @@ class ListenPerformanceMiddlewareTest {
         middleware.process(chunkSynthesizedFact(ListenToPageFacts.ChunkSynthesis(1, 600, 400, 60_000, 900)))
         middleware.process(chunkSynthesizedFact(ListenToPageFacts.ChunkSynthesis(2, 300, 200, null, 500)))
         middleware.process(chunkSynthesizedFact(ListenToPageFacts.ChunkSynthesis(3, 300, 300, null, null)))
-        store.dispatch(ListenAction.User.Controls.PlaybackSpeedSelected(PlaybackSpeed.X1_5))
+        store.dispatch(
+            ListenAction.User.Controls.PlaybackSpeedSelected(PlaybackSpeed.X1_5, ListenAction.UiSource.ListenSheet)
+        )
         store.dispatch(ListenAction.System.Playback.PlaybackWaiting)
         now += 800
         store.dispatch(ListenAction.System.Playback.PlaybackStarted(ChunkState(index = 1), positionMs = 0))

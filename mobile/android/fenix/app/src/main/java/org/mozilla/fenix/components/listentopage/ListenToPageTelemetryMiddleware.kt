@@ -121,13 +121,15 @@ internal class ListenToPageTelemetryMiddleware : Middleware<ListenState, ListenA
                 ListenToPage.skipForwardPressed.record(ListenToPage.SkipForwardPressedExtra(source = IN_APP))
             ListenAction.User.Controls.PlaybackSpeedClicked -> ListenToPage.speedListOpened.record(NoExtras())
             ListenAction.User.Controls.PlaybackSpeedDismissed -> ListenToPage.speedListDismissed.record(NoExtras())
-            is ListenAction.User.Controls.PlaybackSpeedSelected ->
+            is ListenAction.User.Controls.PlaybackSpeedSelected -> {
+                val source = if (action.source == ListenAction.UiSource.ListenSheet) IN_APP else MEDIA_CONTROLS
                 ListenToPage.speedSelected.record(
                     ListenToPage.SpeedSelectedExtra(
                         speed = action.playbackSpeed.multiplier.toString(),
-                        source = IN_APP,
+                        source = source,
                     )
                 )
+            }
             is ListenAction.User.Controls.SeekRequested -> {
                 val direction = if (action.fraction >= store.state.articleProgress.fraction) FORWARD else BACKWARD
                 ListenToPage.seekPerformed.record(ListenToPage.SeekPerformedExtra(direction = direction))
@@ -180,11 +182,6 @@ internal class ListenToPageTelemetryMiddleware : Middleware<ListenState, ListenA
 
             ListenToPageFacts.Items.SKIP_FORWARD_PRESSED ->
                 ListenToPage.skipForwardPressed.record(ListenToPage.SkipForwardPressedExtra(source = MEDIA_CONTROLS))
-
-            ListenToPageFacts.Items.SPEED_SELECTED ->
-                ListenToPage.speedSelected.record(
-                    ListenToPage.SpeedSelectedExtra(speed = fact.value, source = MEDIA_CONTROLS)
-                )
         }
     }
 }

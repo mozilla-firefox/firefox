@@ -75,7 +75,7 @@ import mozilla.components.support.ktx.kotlin.stripCommonSubdomains
  * @property ioDispatcher The dispatcher for the work that must not run on the thread the store dispatched on.
  * @property chunker Splits article text into the chunks.
  */
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LargeClass")
 class ListenMiddleware(
     private val browserStore: BrowserStore,
     private val contentExtractor: ContentExtractor,
@@ -183,7 +183,10 @@ class ListenMiddleware(
             ListenAction.User.Controls.ForwardClicked -> store.skipBy(SEEK_FORWARD_INCREMENT_MS)
             ListenAction.User.Voices.VoicesClicked -> store.refreshVoices()
             is ListenAction.User.Controls.PlaybackSpeedSelected ->
-                scope.launch { playbackController.setSpeed(action.playbackSpeed) }
+                scope.launch {
+                    playbackController.setSpeed(action.playbackSpeed)
+                    withContext(ioDispatcher) { settings.setSelectedSpeed(action.playbackSpeed) }
+                }
             is ListenAction.System.Playback,
             is ListenAction.User.Controls,
             ListenAction.User.Voices.VoicesDismissed,
@@ -351,6 +354,12 @@ class ListenMiddleware(
             if (state.voiceState.loadState != VoiceLoadState.Loaded && !loadVoices(langTag)) {
                 return@launch
             }
+
+            withContext(ioDispatcher) { settings.getSelectedSpeed() }
+                ?.let {
+                    dispatch(ListenAction.System.Playback.PlaybackSpeedRestoredFromSettings(it))
+                    playbackController.setSpeed(it)
+                }
 
             synthesizeAndPlay(state.tabId)
         }

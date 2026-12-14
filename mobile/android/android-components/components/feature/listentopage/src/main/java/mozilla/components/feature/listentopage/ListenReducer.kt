@@ -151,6 +151,9 @@ private fun reducePlayback(state: ListenState, action: ListenAction.System.Playb
                         )
                         .correctLength()
             )
+
+        is ListenAction.System.Playback.PlaybackSpeedRestoredFromSettings ->
+            state.copy(playbackState = state.playbackState.copy(speed = action.playbackSpeed))
     }
 
 /**

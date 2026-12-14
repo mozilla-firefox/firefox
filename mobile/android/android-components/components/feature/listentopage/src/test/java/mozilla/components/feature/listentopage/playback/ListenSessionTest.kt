@@ -6,11 +6,14 @@
 
 package mozilla.components.feature.listentopage.playback
 
+import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.SessionCommand
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
+import mozilla.components.feature.listentopage.ListenAction
 import mozilla.components.feature.listentopage.playback.ListenSessionHarness.Companion.chunk
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -213,6 +216,24 @@ class ListenSessionTest {
         assertEquals(listOf(50_000L), listen.seekRequests)
         assertEquals(50_000L, listen.notification.currentPosition)
         assertTrue("the chunk playing was moved", listen.player.seeks.isEmpty())
+    }
+
+    @Test
+    fun `test that the speed control of the notification asks the store for the next speed`() {
+        listen.run { startArticle(chunk(0, 10_000), ArticleDisplayData(), TAB_ID) }
+
+        listen.notification.sendCustomCommand(SessionCommand(ACTION_CYCLE_SPEED, Bundle.EMPTY), Bundle.EMPTY)
+        listen.idle()
+
+        assertEquals(
+            listOf(
+                ListenAction.User.Controls.PlaybackSpeedSelected(
+                    PlaybackSpeed.Default.next(),
+                    ListenAction.UiSource.Notification,
+                )
+            ),
+            listen.actions,
+        )
     }
 
     @Test

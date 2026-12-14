@@ -172,7 +172,9 @@ class ListenToPageTelemetryMiddlewareTest {
     fun `WHEN a speed is selected THEN record speed_selected with the multiplier`() {
         val store = createStore(phase = PlaybackPhase.Paused)
 
-        store.dispatch(ListenAction.User.Controls.PlaybackSpeedSelected(PlaybackSpeed.X1_5))
+        store.dispatch(
+            ListenAction.User.Controls.PlaybackSpeedSelected(PlaybackSpeed.X1_5, ListenAction.UiSource.ListenSheet)
+        )
 
         assertEquals("1.5", ListenToPage.speedSelected.testGetValue()!!.single().extra?.get("speed"))
         assertEquals("in_app", ListenToPage.speedSelected.testGetValue()!!.single().extra?.get("source"))
@@ -419,10 +421,14 @@ class ListenToPageTelemetryMiddlewareTest {
 
     @Test
     fun `WHEN the speed is changed in the media controls THEN record speed_selected with the speed from media_controls`() {
-        ListenToPageTelemetryMiddleware().process(mediaControlFact(ListenToPageFacts.Items.SPEED_SELECTED, "1.5"))
+        val store = createStore(phase = PlaybackPhase.Playing)
+
+        store.dispatch(
+            ListenAction.User.Controls.PlaybackSpeedSelected(PlaybackSpeed.X0_75, ListenAction.UiSource.Notification)
+        )
 
         val extra = ListenToPage.speedSelected.testGetValue()!!.single().extra
-        assertEquals("1.5", extra?.get("speed"))
+        assertEquals("0.75", extra?.get("speed"))
         assertEquals("media_controls", extra?.get("source"))
     }
 

@@ -13,6 +13,14 @@ import mozilla.components.lib.state.Action
 
 /** Actions for the [ListenStore]. */
 sealed interface ListenAction : Action {
+    /** Some ListenActions have different handling logic depending on the source where the ListenAction originated */
+    sealed class UiSource {
+        /** Actions dispatched from the media notification UI */
+        data object Notification : UiSource()
+
+        /** Actions dispatched from the ListenSheet UI */
+        data object ListenSheet : UiSource()
+    }
 
     /** Something someone did: on the player, in the notification, on the tab being read, or in the settings. */
     sealed interface User : ListenAction {
@@ -110,7 +118,7 @@ sealed interface ListenAction : Action {
              *
              * @property playbackSpeed The speed to read the article out at.
              */
-            data class PlaybackSpeedSelected(val playbackSpeed: PlaybackSpeed) : Controls
+            data class PlaybackSpeedSelected(val playbackSpeed: PlaybackSpeed, val source: UiSource) : Controls
 
             /** The user dismissed the speeds list without picking one. */
             data object PlaybackSpeedDismissed : Controls
@@ -210,6 +218,9 @@ sealed interface ListenAction : Action {
 
             /** The player could not read the article out. */
             data object PlaybackFailed : Playback
+
+            /** The speed the user last picked was read back from the settings, for a new session to start at. */
+            data class PlaybackSpeedRestoredFromSettings(val playbackSpeed: PlaybackSpeed) : Playback
         }
 
         /** Reports about what the speech engine did with the article. */

@@ -131,7 +131,9 @@ class ListenReducerTest {
 
     @Test
     fun `test that a picked playback speed is recorded`() {
-        val state = listenReducer(ListenState(), ListenAction.User.Controls.PlaybackSpeedSelected(PlaybackSpeed.X0_5))
+        val action =
+            ListenAction.User.Controls.PlaybackSpeedSelected(PlaybackSpeed.X0_5, ListenAction.UiSource.ListenSheet)
+        val state = listenReducer(ListenState(), action)
 
         assertEquals(PlaybackSpeed.X0_5, state.playbackState.speed)
     }

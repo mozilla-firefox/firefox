@@ -105,7 +105,7 @@ internal fun PlayerExpanded(
         val speedState =
             remember(speed, locale, labelPattern, onAction) {
                 speed.toSpeedState(locale, labelPattern) {
-                    onAction(ListenAction.User.Controls.PlaybackSpeedSelected(it))
+                    onAction(ListenAction.User.Controls.PlaybackSpeedSelected(it, ListenAction.UiSource.ListenSheet))
                 }
             }
         PlaybackControls(

@@ -22,7 +22,6 @@ class ListenToPageFacts {
         const val PAUSE_PRESSED = "pause_pressed"
         const val SKIP_BACK_PRESSED = "skip_back_pressed"
         const val SKIP_FORWARD_PRESSED = "skip_forward_pressed"
-        const val SPEED_SELECTED = "speed_selected"
     }
 
     /** Keys of the metadata a fact carries. */
@@ -111,15 +110,13 @@ internal fun emitChunkSynthesizedFact(chunkSynthesis: ListenToPageFacts.ChunkSyn
 /**
  * Reports a control pressed in the notification or the lock screen.
  *
- * @param item Which control was pressed, one of the `*_PRESSED` items or [ListenToPageFacts.Items.SPEED_SELECTED].
- * @param value The speed moved to, for [ListenToPageFacts.Items.SPEED_SELECTED].
+ * @param item Which control was pressed, one of the `*_PRESSED` items.
  */
-internal fun emitMediaControlFact(item: String, value: String? = null) {
+internal fun emitMediaControlFact(item: String) {
     Fact(
             component = Component.FEATURE_LISTENTOPAGE,
             action = Action.CLICK,
             item = item,
-            value = value,
         )
         .collect()
 }
