@@ -4,9 +4,11 @@
 
 import marshal
 import os
+import pickle
 import sys
 import tempfile
 import unittest
+from io import BytesIO
 from types import SimpleNamespace
 from unittest import mock
 
@@ -20,7 +22,12 @@ from mozbuild.frontend.context import (
     Context,
     SourcePath,
 )
-from mozbuild.frontend.reader import MozbuildSandbox, SandboxCalledError
+from mozbuild.frontend.reader import (
+    MozbuildSandbox,
+    SandboxCalledError,
+    _ContextPickler,
+    _ContextUnpickler,
+)
 from mozbuild.frontend.sandbox import (
     CodeCache,
     Sandbox,
@@ -437,6 +444,30 @@ class TestMozbuildSandbox(unittest.TestCase):
             sandbox.exec_source('EXPORTS = "foo.h"')
 
         self.assertEqual(se.exception.exc_type, ValueError)
+
+    def test_templates_pickle(self):
+        sandbox = self.sandbox(data_path="templates")
+        sandbox.exec_file("templates.mozbuild")
+
+        def context_pickle(obj):
+            data = BytesIO()
+            _ContextPickler(data, []).dump(obj)
+            return _ContextUnpickler(BytesIO(data.getvalue()), []).load()
+
+        for roundtrip in (lambda obj: pickle.loads(pickle.dumps(obj)), context_pickle):
+            sandbox2 = self.sandbox(
+                metadata={"templates": roundtrip(sandbox.templates)}
+            )
+            sandbox2.exec_source(
+                "Template(['foo.cpp'], ['foo'])\nTemplate(['bar.cpp'])", "foo.mozbuild"
+            )
+            self.assertEqual(
+                sandbox2._context,
+                {
+                    "SOURCES": ["foo.cpp", "bar.cpp"],
+                    "DIRS": [sandbox2.source_path("foo")],
+                },
+            )
 
     def test_templates(self):
         sandbox = self.sandbox(data_path="templates")

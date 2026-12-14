@@ -21,6 +21,7 @@ import functools
 import gc
 import inspect
 import logging
+import marshal
 import os
 import pickle
 import re
@@ -138,7 +139,10 @@ class _ContextPickler(pickle.Pickler):
             # Contexts have weak references to the sandbox that filled them,
             # which doesn't outlive the reading.
             return type(None), ()
-        if not cls.__module__.startswith(("mozbuild.", "mozpack.")):
+        if cls is TemplateFunction or not cls.__module__.startswith((
+            "mozbuild.",
+            "mozpack.",
+        )):
             return NotImplemented
         attrs = getattr(obj, "__dict__", None)
         items = None
@@ -511,6 +515,15 @@ class MozbuildSandbox(Sandbox):
         return template_wrapper
 
 
+def _rebuild_template_function(path, name, code, defaults, global_name):
+    template = object.__new__(TemplateFunction)
+    template.path = path
+    template.name = name
+    template._global_name = global_name
+    template._func = types.FunctionType(marshal.loads(code), {}, name, defaults)
+    return template
+
+
 class TemplateFunction:
     def __init__(self, func, sandbox):
         self.path = func.__code__.co_filename
@@ -580,6 +593,18 @@ class TemplateFunction:
             self._func.__closure__,
         )
         sandbox.exec_function(func, args, kwargs, self.path, becomes_current_path=False)
+
+    def __reduce__(self):
+        return (
+            _rebuild_template_function,
+            (
+                self.path,
+                self.name,
+                marshal.dumps(self._func.__code__),
+                self._func.__defaults__,
+                self._global_name,
+            ),
+        )
 
     class RewriteName(ast.NodeTransformer):
         """AST Node Transformer to rewrite variable accesses to go through
