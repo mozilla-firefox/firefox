@@ -3675,13 +3675,6 @@ pref("browser.pageextractor.googledocs.enabled", true);
 // keeping the generic page extraction.
 pref("browser.pageextractor.googledocs.timeoutMs", 5000);
 
-// How long, in milliseconds, to wait for an idle callback before reading a page.
-pref("browser.pageextractor.idleCallbackTimeoutMs", 2000);
-
-// How long, in milliseconds, after a hidden document is considered settled
-// after loading.
-pref("browser.pageextractor.hiddenSettledMs", 2000);
-
 // When a user cancels this number of authentication dialogs coming from
 // a single web page in a row, all following authentication dialogs will
 // be blocked (automatically canceled) for that page. The counter resets
