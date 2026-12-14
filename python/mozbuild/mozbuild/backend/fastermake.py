@@ -251,6 +251,7 @@ class FasterMakeBackend(MakeBackend, PartialBackend):
         for obj in self._generated_files:
             for stmt in self._format_statements_for_generated_file(obj, "default"):
                 mk.add_statement(stmt)
+        mk.add_statement("-include $(wildcard $(EXTRA_MDDEPEND_FILES))")
 
         with self._write_file(
             mozpath.join(self.environment.topobjdir, "faster", "Makefile")
@@ -268,6 +269,23 @@ class FasterMakeBackend(MakeBackend, PartialBackend):
             )
         else:
             return path
+
+    def _format_generated_file_dep_file(self, first_output):
+        # The RecursiveMake backend names the stub differently, so a shared
+        # dependency file would only apply to the backend that wrote it last.
+        # When RecursiveMake reruns the script, this one keeps the previous
+        # list of what the script read until the script runs here again.
+        return mozpath.join(
+            "$(TOPOBJDIR)",
+            "faster",
+            "$(MDDEPDIR)",
+            "%s.pp" % mozpath.relpath(first_output, "$(TOPOBJDIR)"),
+        )
+
+    def _format_generated_file_missing_dep_file(self, dep_file):
+        # Without its dependency file, a stub made by the other backend can't
+        # tell whether what the script read changed since.
+        return f" $(if $(wildcard {dep_file}),,FORCE)"
 
     def _format_generated_file_input_name(self, path, obj):
         return self._pretty_path(path.full_path, obj)

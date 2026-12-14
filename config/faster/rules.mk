@@ -60,6 +60,10 @@ endif
 # fallback
 $(TOPOBJDIR)/faster/%: ;
 
+# Nor are the configuration values generated files depend on, which
+# config.status writes.
+$(TOPOBJDIR)/config.statusd/%: ;
+
 # Generic rule to fall back to the recursive make backend.
 # This needs to stay after other $(TOPOBJDIR)/* rules because GNU Make
 # <3.82 apply pattern rules in definition order, not stem length like

@@ -14,6 +14,7 @@ import traceback
 
 import buildconfig
 
+from mozbuild.dirutils import ensureParentDir
 from mozbuild.makeutil import Makefile
 from mozbuild.pythonutil import iter_modules_in_path
 from mozbuild.serialized_logging import serialize_root_logger
@@ -141,6 +142,7 @@ def main(argv):
                 mk.create_rule([args.dep_target]).add_dependencies(deps)
                 with FileAvoidWrite(args.dep_file) as dep_file:
                     mk.dump(dep_file)
+                ensureParentDir(args.dep_target)
             else:
                 # Ensure that we don't overwrite the file if the script failed.
                 output.avoid_writing_to_file()

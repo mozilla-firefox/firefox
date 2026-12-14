@@ -87,6 +87,32 @@ class TestFasterMakeBackend(BackendTester):
             [l for l in lines if l.startswith("install-dist/bin/browser:")], []
         )
 
+    def test_generated_files_dep_file(self):
+        env = self._consume("generated-files", FasterMakeBackend)
+
+        with open(mozpath.join(env.topobjdir, "faster", "Makefile")) as fh:
+            lines = [l.rstrip() for l in fh]
+        dep_file = "$(TOPOBJDIR)/faster/$(MDDEPDIR)/foo.h.pp"
+        self.assertIn(f"EXTRA_MDDEPEND_FILES += {dep_file}", lines)
+        stub = [
+            l for l in lines if l.startswith("$(TOPOBJDIR)/$(MDDEPDIR)/foo.h.stub:")
+        ]
+        self.assertEqual(len(stub), 1)
+        self.assertTrue(
+            stub[0].endswith(
+                f"generate-foo.py $(TOPSRCDIR)/foo-data "
+                f"$(if $(wildcard {dep_file}),,FORCE)"
+            )
+        )
+        self.assertTrue(
+            any(
+                f" $(TOPOBJDIR)/foo.h {dep_file} " in l
+                for l in lines
+                if "file_generate" in l
+            )
+        )
+        self.assertEqual(lines[-1], "-include $(wildcard $(EXTRA_MDDEPEND_FILES))")
+
 
 if __name__ == "__main__":
     main()

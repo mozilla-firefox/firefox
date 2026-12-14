@@ -48,11 +48,7 @@ class MakeBackend(CommonBackend):
                 )
 
         first_output = outputs[0]
-        dep_file = mozpath.join(
-            mozpath.dirname(first_output),
-            "$(MDDEPDIR)",
-            "%s.pp" % mozpath.basename(first_output),
-        )
+        dep_file = self._format_generated_file_dep_file(first_output)
         # The stub target file needs to go in MDDEPDIR so that it doesn't
         # get written into generated Android resource directories, breaking
         # Gradle tooling and/or polluting the Android packages.
@@ -82,6 +78,7 @@ class MakeBackend(CommonBackend):
             force = " FORCE"
         elif obj.localized:
             force = " $(if $(IS_LANGUAGE_REPACK),FORCE)"
+        force += self._format_generated_file_missing_dep_file(dep_file)
 
         ret = []
 
@@ -144,6 +141,17 @@ class MakeBackend(CommonBackend):
             )
 
         return ret
+
+    def _format_generated_file_dep_file(self, first_output):
+        return mozpath.join(
+            mozpath.dirname(first_output),
+            "$(MDDEPDIR)",
+            "%s.pp" % mozpath.basename(first_output),
+        )
+
+    def _format_generated_file_missing_dep_file(self, dep_file):
+        """Prerequisites to add when the dependency file is missing."""
+        return ""
 
     def _format_generated_file_input_name(self, path, obj):
         raise NotImplementedError("Subclass must implement")
