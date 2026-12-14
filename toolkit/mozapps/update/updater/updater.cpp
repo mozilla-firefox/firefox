@@ -145,8 +145,6 @@ struct UpdateServerThreadArgs {
 #    include "registrycertificates.h"
 #  endif
 BOOL PathAppendSafe(LPWSTR base, LPCWSTR extra);
-BOOL PathGetSiblingFilePath(LPWSTR destinationBuffer, LPCWSTR siblingFilePath,
-                            LPCWSTR newFileName);
 #  include "updatehelper.h"
 
 // Closes the handle if valid and if this is the second updater instance,
@@ -2626,13 +2624,12 @@ void PatchIfFile::Finish(int status) {
  * this is called from both the system account and the current user account.
  *
  * @param  installationDir The path to the callback application binary.
- * @param  updateInfoDir   The directory where update info is stored.
  * @param  target          Whether this post-update should update user-specific
  *                         data or installation-specific data.
  * @return true if there was no error starting the process.
  */
 bool LaunchWinPostProcess(const WCHAR* installationDir,
-                          const WCHAR* updateInfoDir, PostUpdateTarget target) {
+                          PostUpdateTarget target) {
   WCHAR workingDirectory[MAX_PATH + 1] = {L'\0'};
   wcsncpy(workingDirectory, installationDir, MAX_PATH);
 
@@ -2704,28 +2701,6 @@ bool LaunchWinPostProcess(const WCHAR* installationDir,
   }
 #  endif
 
-  WCHAR dlogFile[MAX_PATH + 1];
-  if (!PathGetSiblingFilePath(dlogFile, exefullpath, L"uninstall.update")) {
-    LOG(("LaunchWinPostProcess failed because dlogFile path is unavailable"));
-    return false;
-  }
-
-  WCHAR slogFile[MAX_PATH + 1] = {L'\0'};
-  if (gCopyOutputFiles) {
-    if (!GetSecureOutputFilePath(gPatchDirPath, L".log", slogFile)) {
-      LOG(
-          ("LaunchWinPostProcess failed because a secure slogFile path is "
-           "unavailable"));
-      return false;
-    }
-  } else {
-    wcsncpy(slogFile, updateInfoDir, MAX_PATH);
-    if (!PathAppendSafe(slogFile, UpdateLogFilename())) {
-      LOG(("LaunchWinPostProcess failed because slogFile path is unavailable"));
-      return false;
-    }
-  }
-
   const bool addDesktopLauncher{
       !EnterprisePoliciesFlagFile::Exists(gPatchDirPath)};
   if (addDesktopLauncher) {
@@ -2758,11 +2733,6 @@ bool LaunchWinPostProcess(const WCHAR* installationDir,
   for (LPCWSTR arg : args) {
     wcscat(cmdline, arg);
   }
-
-  // We want to launch the post update helper app to update the Windows
-  // registry even if there is a failure with removing the uninstall.update
-  // file or copying the update.log file.
-  CopyFileW(slogFile, dlogFile, false);
 
   STARTUPINFOW si = {sizeof(si), 0};
   si.lpDesktop = const_cast<LPWSTR>(L"");  // -Wwritable-strings
@@ -3605,7 +3575,7 @@ int LaunchCallbackAndPostProcessApps(int argc, NS_tchar** argv
 #if defined(XP_WIN)
     if (gSucceeded) {
       LOG(("Launching Windows post update process"));
-      if (!LaunchWinPostProcess(gInstallDirPath, gPatchDirPath,
+      if (!LaunchWinPostProcess(gInstallDirPath,
                                 PostUpdateTarget::Installation)) {
         LOG(("The post update process was not launched successfully"));
       }
@@ -4688,7 +4658,7 @@ int NS_main(int argc, NS_tchar** argv) {
         if (IsSecureUpdateStatusSucceeded(updateStatusSucceeded) &&
             updateStatusSucceeded) {
           LOG(("Running LaunchWinPostProcess"));
-          if (!LaunchWinPostProcess(gInstallDirPath, gPatchDirPath,
+          if (!LaunchWinPostProcess(gInstallDirPath,
                                     PostUpdateTarget::CurrentUser)) {
             LOG(("Failed to run LaunchWinPostProcess"));
           }
