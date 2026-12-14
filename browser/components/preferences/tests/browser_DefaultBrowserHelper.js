@@ -141,3 +141,32 @@ add_task(function test_poll_notifies_all_subscribers() {
     pendingPoll = null;
   }
 });
+
+add_task(async function test_external_change_on_home_pane() {
+  let isDefault = false;
+  let check = sinon
+    .stub(ShellService, "isDefaultBrowser")
+    .callsFake(() => isDefault);
+  let tab;
+  try {
+    tab = await openPrefsTab("home");
+    let win = tab.linkedBrowser.contentWindow;
+    let pane = await settingControlRenders("isDefaultPane", win);
+    BrowserTestUtils.isHidden(pane, "Firefox is not the default initially");
+
+    // Change the OS result without navigating or explicitly refreshing the UI.
+    isDefault = true;
+    await BrowserTestUtils.waitForMutationCondition(
+      pane,
+      { attributeFilter: ["hidden"] },
+      () => !pane.hidden
+    );
+    BrowserTestUtils.isVisible(pane, "Firefox is now the default browser");
+    is(win.location.hash, "#home", "The Home pane is still selected");
+  } finally {
+    if (tab) {
+      BrowserTestUtils.removeTab(tab);
+    }
+    check.restore();
+  }
+});

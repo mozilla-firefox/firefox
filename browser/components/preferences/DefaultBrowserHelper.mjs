@@ -98,6 +98,7 @@ export const DefaultBrowserHelper = {
         if (
           (location.hash == "" ||
             location.hash == "#general" ||
+            location.hash == "#home" ||
             location.hash == "#sync" ||
             location.hash == "#browserIcon" ||
             location.hash == "#privacy") &&
