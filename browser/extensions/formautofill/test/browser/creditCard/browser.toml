@@ -68,6 +68,8 @@ skip-if = [
 
 ["browser_creditCard_heuristics.js"]
 
+["browser_creditCard_nss_init_failure.js"]
+
 ["browser_creditCard_osAuth.js"]
 skip-if = [
   "os == 'linux' && os_version == '22.04' && arch == 'x86_64'",
