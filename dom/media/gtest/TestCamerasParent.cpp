@@ -43,7 +43,7 @@ static void WaitForBackgroundThread() {
 
 class MockCamerasParent : public CamerasParent {
  private:
-  MockCamerasParent() = default;
+  MockCamerasParent() : CamerasParent(Nothing()) {}
 
  public:
   static already_AddRefed<MockCamerasParent> Create() {
@@ -127,17 +127,21 @@ class MockVideoCaptureFactory : public VideoCaptureFactory {
 
 class TestableCamerasParent : public CamerasParent {
  private:
-  TestableCamerasParent() = default;
+  explicit TestableCamerasParent(
+      const Maybe<dom::ContentParentId>& aSenderChildId)
+      : CamerasParent(aSenderChildId) {}
 
  public:
-  static already_AddRefed<TestableCamerasParent> Create() {
+  // Nothing() means no content process, which skips the window ownership check.
+  static already_AddRefed<TestableCamerasParent> Create(
+      const Maybe<dom::ContentParentId>& aSenderChildId = Nothing()) {
     nsCOMPtr<nsISerialEventTarget> backgroundThread =
         ipc::BackgroundParent::GetBackgroundThread();
 
     RefPtr<TestableCamerasParent> parent;
     MOZ_ALWAYS_SUCCEEDS(SyncRunnable::DispatchToThread(
         backgroundThread, NS_NewRunnableFunction(__func__, [&] {
-          parent = new TestableCamerasParent();
+          parent = new TestableCamerasParent(aSenderChildId);
         })));
     return parent.forget();
   }
@@ -225,6 +229,80 @@ TEST_F(TestCamerasParent, DestroyDuringAsyncAllocate) {
       })));
   RunOnBackgroundThread(
       NS_NewRunnableFunction(__func__, [&] { mockParent = nullptr; }));
+}
+
+TEST_F(TestCamerasParent, AllocateWithForeignWindowIdFails) {
+  static constexpr auto kUniqueId = "unique-id-1"_ns;
+  // No WindowGlobalParent exists in gtest, so this window id cannot belong to
+  // the sending process.
+  static constexpr int64_t kForeignWindowId = 1;
+  static constexpr uint64_t kSenderChildId = 1;
+  static constexpr CaptureEngine kCapEng = CaptureEngine::CameraEngine;
+  static VideoEngine* engine{};
+  std::decay_t<decltype(mParent->mAggregators)> aggregators;
+  MOZ_ALWAYS_SUCCEEDS(SyncRunnable::DispatchToThread(
+      mParent->mVideoCaptureThread->GetEventTarget(),
+      NS_NewRunnableFunction(__func__, [&] {
+        mParent->mVideoCaptureThread->AssertOnCurrentThread();
+        aggregators = mParent->mAggregators;
+        engine = mParent->mEngines->ElementAt(kCapEng) = VideoEngine::Create(
+            CaptureDeviceType::Camera,
+            MakeRefPtr<NiceMock<MockVideoCaptureFactory<DeviceInfoFake>>>());
+      })));
+  RefPtr victimParent = TestableCamerasParent::Create();
+  RefPtr senderParent =
+      TestableCamerasParent::Create(Some(dom::ContentParentId(kSenderChildId)));
+
+  // The victim window is capturing kUniqueId through another CamerasParent.
+  // Without the ownership check, IsWindowCapturing() would let the sender
+  // allocate a stream on this capturer without camera permission.
+  MOZ_ALWAYS_SUCCEEDS(SyncRunnable::DispatchToThread(
+      mParent->mVideoCaptureThread->GetEventTarget(),
+      NS_NewRunnableFunction(__func__, [&] {
+        aggregators->AppendElement(AggregateCapturer::Create(
+            GetCurrentSerialEventTarget(), kCapEng, engine, kUniqueId,
+            kForeignWindowId, nsTArray<webrtc::VideoCaptureCapability>(),
+            victimParent));
+      })));
+  RunOnBackgroundThread(NS_NewRunnableFunction(__func__, [&] {
+    senderParent->RecvAllocateCapture(kCapEng, kUniqueId, kForeignWindowId);
+  }));
+
+  // Run the permission check on main, then flush the video capture thread and
+  // the background thread where the reply is sent.
+  NS_ProcessPendingEvents(nullptr);
+  MOZ_ALWAYS_SUCCEEDS(NS_DispatchAndSpinEventLoopUntilComplete(
+      "TestCamerasParent::AllocateWithForeignWindowIdFails"_ns,
+      senderParent->mVideoCaptureThread->GetEventTarget(),
+      NS_NewRunnableFunction(__func__, [] {})));
+  nsCOMPtr<nsISerialEventTarget> backgroundThread =
+      ipc::BackgroundParent::GetBackgroundThread();
+  MOZ_ALWAYS_SUCCEEDS(NS_DispatchAndSpinEventLoopUntilComplete(
+      "TestCamerasParent::AllocateWithForeignWindowIdFails"_ns,
+      backgroundThread, NS_NewRunnableFunction(__func__, [] {})));
+
+  // The allocation must have been rejected: the victim's capturer still has
+  // only the victim's stream, and none was added for senderParent.
+  ASSERT_EQ(aggregators->Length(), 1U);
+  {
+    auto streamsGuard = aggregators->ElementAt(0)->mStreams.Lock();
+    EXPECT_EQ(streamsGuard->Length(), 1U);
+    for (const auto& stream : *streamsGuard) {
+      EXPECT_EQ(stream->mParent, victimParent);
+    }
+  }
+
+  // Clean up the victimParent and associated streams
+  MOZ_ALWAYS_SUCCEEDS(SyncRunnable::DispatchToThread(
+      victimParent->mVideoCaptureThread->GetEventTarget(),
+      NS_NewRunnableFunction(__func__, [&] {
+        victimParent->mVideoCaptureThread->AssertOnCurrentThread();
+        victimParent->CloseEngines();
+      })));
+  RunOnBackgroundThread(NS_NewRunnableFunction(__func__, [&] {
+    victimParent = nullptr;
+    senderParent = nullptr;
+  }));
 }
 
 template <typename DeviceInfoType>

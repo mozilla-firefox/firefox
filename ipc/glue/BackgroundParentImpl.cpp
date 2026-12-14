@@ -736,8 +736,13 @@ camera::PCamerasParent* BackgroundParentImpl::AllocPCamerasParent() {
   AssertIsOnBackgroundThread();
 
 #ifdef MOZ_WEBRTC
+  // If the ContentParentHandle is null we are dealing with a same-process
+  // actor.
+  RefPtr<ThreadsafeContentParentHandle> parent =
+      BackgroundParent::GetContentParentHandle(this);
   RefPtr<mozilla::camera::CamerasParent> actor =
-      mozilla::camera::CamerasParent::Create();
+      mozilla::camera::CamerasParent::Create(parent ? Some(parent->ChildID())
+                                                    : Nothing());
   return actor.forget().take();
 #else
   return nullptr;
