@@ -14,7 +14,6 @@ import androidx.annotation.VisibleForTesting
  *
  * @property id identifies a message as unique.
  * @property data Data information provided from Nimbus.
- * @property action A strings that represents which action should be performed after a message is clicked.
  * @property style Indicates how a message should be styled.
  * @property triggerIfAll A list of strings corresponding to JEXL targeting expressions. The message will be shown if
  *   _all_ expressions evaluate to `true`.
@@ -25,7 +24,6 @@ import androidx.annotation.VisibleForTesting
 data class Message(
     val id: String,
     internal val data: MessageData,
-    internal val action: String,
     internal val style: StyleData,
     internal val triggerIfAll: List<String>,
     internal val excludeIfAny: List<String> = listOf(),

@@ -121,7 +121,6 @@ class AppStoreTest {
                 Message(
                     "message",
                     MessageData(surface = FenixMessageSurfaceId.HOMESCREEN),
-                    "action",
                     mockk(),
                     emptyList(),
                     emptyList(),

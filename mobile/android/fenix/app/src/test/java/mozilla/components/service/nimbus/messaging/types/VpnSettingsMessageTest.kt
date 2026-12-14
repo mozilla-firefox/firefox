@@ -156,7 +156,6 @@ class VpnSettingsMessageTest {
         Message(
             id = "vpn-message",
             data = data,
-            action = "",
             style = StyleData(),
             triggerIfAll = emptyList(),
             metadata = Message.Metadata(id = "vpn-message"),

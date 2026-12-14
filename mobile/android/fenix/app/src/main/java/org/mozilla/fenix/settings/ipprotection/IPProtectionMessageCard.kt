@@ -80,7 +80,6 @@ private fun PreviewIPProtectionMessageCard(@PreviewParameter(PreviewThemeProvide
                                 title = StringHolder(null, "Boost your VPN data limit to 50 GB"),
                                 buttonLabel = StringHolder(null, "Sign in"),
                             ),
-                        action = "action",
                         style = StyleData(),
                         triggerIfAll = emptyList(),
                         metadata = Message.Metadata(id = ""),

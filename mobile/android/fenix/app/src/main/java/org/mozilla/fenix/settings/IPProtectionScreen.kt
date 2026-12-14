@@ -784,7 +784,6 @@ private fun IPProtectionScreenMessagePreview(@PreviewParameter(PreviewThemeProvi
                             title = StringHolder(null, "Boost your VPN data limit to 50 GB"),
                             buttonLabel = StringHolder(null, "Sign in"),
                         ),
-                    action = "",
                     style = StyleData(),
                     triggerIfAll = emptyList(),
                     metadata = Message.Metadata(id = "id"),

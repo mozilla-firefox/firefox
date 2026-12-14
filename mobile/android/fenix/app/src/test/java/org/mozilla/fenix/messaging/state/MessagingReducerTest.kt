@@ -56,13 +56,11 @@ class MessagingReducerTest {
 
     private fun createMessage(
         id: String,
-        action: String = "action-1",
         surface: MessageSurfaceId = FenixMessageSurfaceId.HOMESCREEN,
     ): Message =
         Message(
             id = id,
             data = MessageData(surface = surface),
-            action = action,
             style = StyleData(),
             triggerIfAll = listOf(),
             metadata = Message.Metadata(id = id),

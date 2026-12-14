@@ -134,8 +134,7 @@ class NimbusMessagingControllerTest {
     @Test
     fun `GIVEN a URL with a {uuid} WHEN calling processMessageActionToUri THEN record a clicked telemetry event`() {
         val url = "http://mozilla.org?uuid={uuid}"
-        val message =
-            createMessage("id-1", action = "://open", messageData = MessageData(actionParams = mapOf("url" to url)))
+        val message = createMessage("id-1", action = "://open", actionParams = mapOf("url" to url))
         val uuid = UUID.randomUUID().toString()
         `when`(storage.generateUuidAndFormatAction(any())).thenReturn(Pair(uuid, "://mock-uri"))
 
@@ -159,12 +158,12 @@ class NimbusMessagingControllerTest {
     @Test
     fun `GIVEN action is deeplink WHEN calling processMessageActionToUri THEN return a deeplink URI`() {
         val message = createMessage("id-1", action = "://a-deep-link")
-        `when`(storage.generateUuidAndFormatAction(any())).thenReturn(Pair(null, message.action))
+        `when`(storage.generateUuidAndFormatAction(any())).thenReturn(Pair(null, message.data.action))
 
         // Assert telemetry is initially null
         assertNull(GleanMessaging.messageClicked.testGetValue())
 
-        val expectedUri = "$deepLinkScheme${message.action}".toUri()
+        val expectedUri = "$deepLinkScheme${message.data.action}".toUri()
         val actualUri = controller.processMessageActionToUri(message.id, "action-name", message.messageAction)
 
         // Updated telemetry
@@ -179,12 +178,12 @@ class NimbusMessagingControllerTest {
     @Test
     fun `GIVEN action unknown format WHEN calling processMessageActionToUri THEN return the action URI`() {
         val message = createMessage("id-1", action = "unknown")
-        `when`(storage.generateUuidAndFormatAction(any())).thenReturn(Pair(null, message.action))
+        `when`(storage.generateUuidAndFormatAction(any())).thenReturn(Pair(null, message.data.action))
 
         // Assert telemetry is initially null
         assertNull(GleanMessaging.messageClicked.testGetValue())
 
-        val expectedUri = message.action.toUri()
+        val expectedUri = message.data.action.toUri()
         val actualUri = controller.processMessageActionToUri(message.id, "action-name", message.messageAction)
 
         // Updated telemetry
@@ -210,7 +209,7 @@ class NimbusMessagingControllerTest {
     @Test
     fun `WHEN getIntentForMessage is called THEN return a generated Intent with the processed Message action`() {
         val message = createMessage("id-1", action = "unknown")
-        `when`(storage.generateUuidAndFormatAction(any())).thenReturn(Pair(null, message.action))
+        `when`(storage.generateUuidAndFormatAction(any())).thenReturn(Pair(null, message.data.action))
         assertNull(GleanMessaging.messageClicked.testGetValue())
 
         @Suppress("DEPRECATION") // Bug 2100814: `getIntentForMessage` is deprecated.
@@ -224,7 +223,7 @@ class NimbusMessagingControllerTest {
 
         // The processed Intent data
         assertEquals(Intent.ACTION_VIEW, actualIntent!!.action)
-        val expectedUri = message.action.toUri()
+        val expectedUri = message.data.action.toUri()
         assertEquals(expectedUri, actualIntent.data)
     }
 
@@ -261,18 +260,17 @@ class NimbusMessagingControllerTest {
 
     private fun createMessage(
         id: String,
-        messageData: MessageData = MessageData(),
-        action: String = messageData.action,
+        action: String = MessageData().action,
+        actionParams: Map<String, String> = emptyMap(),
         style: StyleData = StyleData(),
         displayCount: Int = 0,
     ): Message =
         Message(
             id,
-            data = messageData,
+            data = MessageData(action = action, actionParams = actionParams),
             style = style,
             metadata = Message.Metadata(id, displayCount),
             triggerIfAll = emptyList(),
             excludeIfAny = emptyList(),
-            action = action,
         )
 }

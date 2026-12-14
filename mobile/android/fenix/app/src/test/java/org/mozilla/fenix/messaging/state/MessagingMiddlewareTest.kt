@@ -230,7 +230,7 @@ class MessagingMiddlewareTest {
     @Test
     fun `WHEN MessageDisplayed THEN update displayCount without altering message order`() = runTest {
         val message1 = createMessage()
-        val message2 = message1.copy(id = "message2", action = "action2")
+        val message2 = message1.copy(id = "message2")
         // An updated message1 that has been displayed once.
         val messageDisplayed1 = incrementDisplayCount(message1)
         val store =
@@ -427,11 +427,10 @@ private fun createMessage(
     metadata: Message.Metadata = createMetadata(),
     messageId: String = "message-id",
     data: MessageData = mockk(relaxed = true),
-    action: String = "action",
     styleData: StyleData = StyleData(),
     triggers: List<String> = listOf("triggers"),
     except: List<String> = listOf(),
-) = Message(messageId, data, action, styleData, triggers, except, metadata)
+) = Message(messageId, data, styleData, triggers, except, metadata)
 
 private fun createMetadata(
     displayCount: Int = 0,

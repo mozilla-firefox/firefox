@@ -39,7 +39,6 @@ class BaseBrowserFragmentTest {
         Message(
             id = "microsurvey-id",
             data = MessageData(surface = FenixMessageSurfaceId.MICROSURVEY),
-            action = "action-1",
             style = StyleData(),
             triggerIfAll = listOf(),
             metadata = Message.Metadata(id = "microsurvey-id"),

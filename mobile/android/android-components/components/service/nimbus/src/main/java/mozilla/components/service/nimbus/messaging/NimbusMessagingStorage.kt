@@ -103,15 +103,12 @@ class NimbusMessagingStorage(
     private suspend fun createMessageOrNull(featureValue: Messaging, key: String): Message? {
         val message = featureValue.messages[key] ?: return null
 
-        val action =
-            if (!message.isControl) {
-                if (message.text.isBlank()) {
-                    return null
-                }
-                sanitizeAction(message.action, featureValue.actions) ?: return null
-            } else {
-                "CONTROL_ACTION"
+        if (!message.isControl) {
+            if (message.text.isBlank()) {
+                return null
             }
+            sanitizeAction(message.action, featureValue.actions) ?: return null
+        }
 
         val triggerIfAll = sanitizeTriggers(message.triggerIfAll, featureValue.triggers) ?: return null
         val excludeIfAny = sanitizeTriggers(message.excludeIfAny, featureValue.triggers) ?: return null
@@ -122,7 +119,6 @@ class NimbusMessagingStorage(
         return Message(
             id = key,
             data = message,
-            action = action,
             style = style,
             triggerIfAll = triggerIfAll,
             excludeIfAny = excludeIfAny,

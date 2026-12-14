@@ -395,7 +395,6 @@ class IPProtectionMessagingBindingTest {
         Message(
             id = id,
             data = MessageData(surface = surface),
-            action = "action",
             style = StyleData(maxDisplayCount = 1),
             triggerIfAll = emptyList(),
             metadata = Message.Metadata(id = id),

@@ -151,7 +151,6 @@ class IPProtectionMessageCardTest {
             Message(
                 id = "id",
                 data = data,
-                action = "",
                 style = StyleData(),
                 triggerIfAll = emptyList(),
                 metadata = Message.Metadata(id = "id"),
