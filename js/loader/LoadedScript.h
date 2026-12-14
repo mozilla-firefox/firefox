@@ -16,6 +16,8 @@
 #include "mozilla/Variant.h"
 #include "mozilla/Vector.h"
 
+#include <atomic>  // std::atomic
+
 #include "jsapi.h"
 #include "nsCOMPtr.h"
 #include "nsCycleCollectionParticipant.h"
@@ -501,16 +503,20 @@ class LoadedScript final : public nsISupports {
     mIsDirty = false;
   }
 
-  bool HasCacheEntryId() const { return mCacheEntryId != InvalidCacheEntryId; }
+  bool HasCacheEntryId() const {
+    return mCacheEntryIdLow != InvalidCacheEntryIdLow ||
+           mCacheEntryIdHigh != InvalidCacheEntryIdHigh;
+  }
   uint64_t CacheEntryId() const {
     MOZ_ASSERT(HasCacheEntryId());
-    return mCacheEntryId;
+    return (uint64_t(mCacheEntryIdHigh) << 32) | uint64_t(mCacheEntryIdLow);
   }
   void SetCacheEntryId(uint64_t aId) {
-    mCacheEntryId = aId;
+    mCacheEntryIdLow = uint32_t(aId & 0xFFFFFFFFULL);
+    mCacheEntryIdHigh = uint16_t((aId >> 32) & 0xFFFFULL);
 
-    // mCacheEntryId is 48bits.  Verify no overflow happened.
-    MOZ_ASSERT(mCacheEntryId == aId);
+    // CacheEntryId() is 48bits.  Verify no overflow happened.
+    MOZ_ASSERT(CacheEntryId() == aId);
   }
 
   void AddFetchCount() {
@@ -578,7 +584,8 @@ class LoadedScript final : public nsISupports {
   uint32_t mSerializedStencilOffset;
 
  private:
-  static constexpr uint64_t InvalidCacheEntryId = 0;
+  static constexpr uint32_t InvalidCacheEntryIdLow = 0;
+  static constexpr uint16_t InvalidCacheEntryIdHigh = 0;
 
   // The cache entry ID of this script.
   //
@@ -590,22 +597,17 @@ class LoadedScript final : public nsISupports {
   // It generates sequential IDs from 1 (thus 0 is treated as invalid value),
   // and the ID is valid within single browser session.
   //
-  // In order to pack this field with mIsDirty below, we use shorter bits than
-  // the original mozilla::net::CacheEntry::mCacheEntryId type (uint64_t).
-  //
   // As long as the per-session sequential ID is the sole source of this value,
   // 48 bits should be sufficient.  1000 new IDs per second for 365 days
   // becomes 0x7_57b1_2c00, which is 35 bits.
-  uint64_t mCacheEntryId : 48;
+  uint32_t mCacheEntryIdLow;
+  uint16_t mCacheEntryIdHigh;
 
   // Set to true in the following situation:
   //   * this is cached in SharedScriptCache
   //   * A behavior around the network request is modified, and
   //     the cache needs validation on the necko side
-  //
-  // NOTE: In order to pack this with the mCacheEntryId above on windows,
-  //       this must be uint64_t.
-  uint64_t mIsDirty : 1;
+  uint8_t mIsDirty : 1;
 
   // Set to true if executing the top-level script takes long.
   // This can be used for scheduling the script execution in subsequent loads.
@@ -613,16 +615,19 @@ class LoadedScript final : public nsISupports {
   // See dom::ScriptLoader::EvaluateScript for the example case
   //
   // TODO: Move this into JS::Stencil, and save to the disk cache (bug 2005128)
-  uint64_t mTookLongInPreviousRuns : 1;
+  uint8_t mTookLongInPreviousRuns : 1;
 
   // Set to true if this entry is ever used in the current process.
-  uint64_t mIsEverHitFromMemoryCache : 1;
+  uint8_t mIsEverHitFromMemoryCache : 1;
 
   // Set to true when the response had no encoding information and the
   // script depends on the hint charset or the document encoding.
   // Set to false otherwise, which means the response had either
   // the BOM or the Content-Type header's charset parameter.
-  uint64_t mDependsOnClassicScriptHintEncoding : 1;
+  //
+  // This field can be accessed from other thread, in the
+  // WriteIntoEncodingHeader method.
+  std::atomic<bool> mDependsOnClassicScriptHintEncoding;
 
   nsCOMPtr<nsIURI> mURI;
 
