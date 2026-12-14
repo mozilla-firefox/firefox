@@ -406,4 +406,133 @@ describe("JourneyStore", () => {
       "Loading supplies correct default values for omitted dismissal fields"
     );
   });
+
+  it("should store, validate and copy follow-ups", async () => {
+    const fields = {
+      headline: "Compare hotels",
+      status: "Compared two hotels.",
+    };
+    const expected = {
+      memory_id: "memory-1",
+      ...fields,
+      dismissed: false,
+      dismissed_until: null,
+      followups: ["Which hotel is closer to the airport?", "Pack list"],
+    };
+
+    Assert.strictEqual(
+      await store.addOrUpdateJourney({
+        memoryId: "memory-1",
+        ...fields,
+        followups: expected.followups,
+      }),
+      true,
+      "Creating a journey with follow-ups returns true"
+    );
+    Assert.deepEqual(
+      await store.get("memory-1"),
+      expected,
+      "Follow-ups are stored with the journey"
+    );
+
+    Assert.strictEqual(
+      await store.addOrUpdateJourney({
+        memoryId: "memory-2",
+        ...fields,
+        followups: [],
+      }),
+      true,
+      "An empty follow-ups array is accepted"
+    );
+    Assert.deepEqual(
+      (await store.get("memory-2")).followups,
+      [],
+      "An empty follow-ups array is stored"
+    );
+
+    const stored = [await store.get("memory-1"), await store.get("memory-2")];
+    for (const followups of [
+      "Compare hotels",
+      ["Compare hotels", ""],
+      ["Compare hotels", "   "],
+      ["Compare hotels", 3],
+      [null],
+      {},
+      null,
+      undefined,
+    ]) {
+      await Assert.rejects(
+        store.addOrUpdateJourney({ memoryId: "memory-1", followups }),
+        /TypeError/,
+        `Reject invalid follow-ups: ${JSON.stringify(followups)}`
+      );
+    }
+    Assert.deepEqual(
+      [await store.get("memory-1"), await store.get("memory-2")],
+      stored,
+      "Rejected follow-ups do not change stored metadata"
+    );
+
+    const input = ["Original follow-up"];
+    await store.addOrUpdateJourney({
+      memoryId: "memory-3",
+      ...fields,
+      followups: input,
+    });
+    input.push("Changed after saving");
+    const record = await store.get("memory-3");
+    Assert.deepEqual(
+      record.followups,
+      ["Original follow-up"],
+      "Changing the saved input array does not change stored follow-ups"
+    );
+    record.followups.push("Changed from get");
+    (await store.getAll())
+      .find(journey => journey.memory_id === "memory-3")
+      .followups.push("Changed from getAll");
+    Assert.deepEqual(
+      (await store.get("memory-3")).followups,
+      ["Original follow-up"],
+      "Changing returned follow-up arrays does not change stored follow-ups"
+    );
+
+    store = await stores.restart();
+    Assert.deepEqual(
+      await store.get("memory-1"),
+      expected,
+      "Follow-ups persist across a restart"
+    );
+  });
+
+  it("should validate follow-ups when loading", async () => {
+    const base = {
+      headline: "Compare hotels",
+      status: "Compared two hotels.",
+      dismissed: false,
+      dismissed_until: null,
+    };
+    const usable = [
+      { memory_id: "with-followups", ...base, followups: ["Pack list"] },
+      { memory_id: "without-followups", ...base },
+    ];
+    await IOUtils.writeJSON(
+      PATH,
+      {
+        version: 1,
+        journeys_metadata: [
+          ...usable,
+          { memory_id: "bad-type", ...base, followups: "Pack list" },
+          { memory_id: "bad-item", ...base, followups: ["Pack list", ""] },
+        ],
+      },
+      { compress: true }
+    );
+    Assert.deepEqual(
+      (await store.getAll()).sort((a, b) =>
+        a.memory_id.localeCompare(b.memory_id)
+      ),
+      usable.sort((a, b) => a.memory_id.localeCompare(b.memory_id)),
+      "Loading keeps valid follow-ups, allows records without them, and drops records with invalid ones"
+    );
+  });
 });

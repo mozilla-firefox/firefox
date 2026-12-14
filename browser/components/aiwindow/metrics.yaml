@@ -1242,8 +1242,10 @@ smart_window:
       recorded, never memory, history, chat or journey content.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2091519
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2101092
     data_reviews:
       - https://phabricator.services.mozilla.com/D341594
+      - https://phabricator.services.mozilla.com/D348636
     data_sensitivity:
       - technical
     notification_emails:
@@ -1298,6 +1300,13 @@ smart_window:
           memories that already have a journey are not processed. When the
           run stopped early on an error, only the batches reached are
           counted. Absent when no journey was generated to save.
+      journeys_with_followups:
+        type: quantity
+        unit: journeys
+        description: >
+          Number of saved journeys that have at least one suggested follow-up
+          query. Only prompt versions that ask for follow-ups produce them.
+          Absent when no journey was generated to save.
       journeys_eligible_after:
         type: quantity
         unit: count
