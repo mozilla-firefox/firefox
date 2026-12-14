@@ -923,7 +923,6 @@ class ByteArray : public HeapObject {
   SafeHeapObjectSize length() const {
     return SafeHeapObjectSize(inner()->length());
   }
-  SafeHeapObjectSize ulength() const { return length(); }
   uint8_t* begin() { return inner()->data(); }
   uint8_t* end() { return inner()->data() + inner()->length(); }
 

@@ -52,7 +52,6 @@ def copy_and_update_includes(src_path, dst_path):
     # List of header files that need to include the shim header
     need_shim = [
         "regexp-ast.h",
-        "regexp-bytecode-analysis.h",
         "regexp-bytecode-peephole.h",
         "regexp-bytecodes.h",
         "regexp-compiler.h",
