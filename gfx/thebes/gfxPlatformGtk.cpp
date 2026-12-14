@@ -176,12 +176,7 @@ void gfxPlatformGtk::InitDmabufConfig() {
   }
 }
 
-bool gfxPlatformGtk::CheckWaylandAndDmabuf(FeatureState& aFeature) {
-  if (!IsWaylandDisplay()) {
-    aFeature.ForceDisable(FeatureStatus::Unavailable, "Requires Wayland",
-                          "FEATURE_FAILURE_REQUIRES_WAYLAND"_ns);
-    return false;
-  }
+bool gfxPlatformGtk::CheckDmabuf(FeatureState& aFeature) {
   if (!gfxConfig::IsEnabled(Feature::DMABUF)) {
     aFeature.ForceDisable(FeatureStatus::Unavailable, "Requires Dmabuf",
                           "FEATURE_FAILURE_REQUIRES_DMABUF"_ns);
@@ -192,6 +187,12 @@ bool gfxPlatformGtk::CheckWaylandAndDmabuf(FeatureState& aFeature) {
 
 void gfxPlatformGtk::InitHDRConfig() {
   FeatureState& featureHDR = gfxConfig::GetFeature(Feature::VIDEO_HDR);
+
+  if (!IsWaylandDisplay()) {
+    featureHDR.ForceDisable(FeatureStatus::Unavailable, "Requires Wayland",
+                            "FEATURE_FAILURE_REQUIRES_WAYLAND"_ns);
+    return;
+  }
 
   auto setPref = MakeScopeExit([&]() {
     gfxVars::SetVideoHDR(featureHDR.IsEnabled());
@@ -209,7 +210,7 @@ void gfxPlatformGtk::InitHDRConfig() {
     }
   });
 
-  if (!CheckWaylandAndDmabuf(featureHDR)) {
+  if (!CheckDmabuf(featureHDR)) {
     return;
   }
 
@@ -254,7 +255,7 @@ void gfxPlatformGtk::InitPlatformGPUProcessPrefs() {
   FeatureState& feature = gfxConfig::GetFeature(Feature::GPU_PROCESS);
 
   // GPU process uses WebRender compositor and dmabuf on Wayland.
-  if (IsWaylandDisplay() && !CheckWaylandAndDmabuf(feature)) {
+  if (IsWaylandDisplay() && !CheckDmabuf(feature)) {
     return;
   }
 
