@@ -10,15 +10,6 @@
  * @import { PageExtractorPhase, TraceId } from './PageExtractorEvents.sys.mjs'
  */
 
-/**
- * We wait for the page to be ready before extracting content headlessly. It's hard
- * to know when a page is "ready", however the strategy here is to wait for
- * DOMContentLoaded, and then a requestIdleCallback. This way the page has time
- * to do an initial amount of work. However, if we wait too long, it will be felt by
- * the user as lag. To mitigate this, wait for at least 2 seconds for the page to settle.
- */
-const MAX_REQUEST_IDLE_CALLBACK_DELAY_MS = 2000;
-
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
@@ -51,6 +42,22 @@ const lazy = XPCOMUtils.declareLazy({
   googleDocsTimeoutMs: {
     pref: "browser.pageextractor.googledocs.timeoutMs",
     default: 5000,
+  },
+  /**
+   * Cap on the idle-callback wait after DOMContentLoaded. The idle period gives
+   * the page time for its initial work. Waiting longer is felt as lag.
+   */
+  idleCallbackTimeoutMs: {
+    pref: "browser.pageextractor.idleCallbackTimeoutMs",
+    default: 2000,
+  },
+  /**
+   * A hidden document that loaded longer ago than this skips the wait. A fresh
+   * wait would already have run out.
+   */
+  hiddenSettledMs: {
+    pref: "browser.pageextractor.hiddenSettledMs",
+    default: 2000,
   },
 });
 
@@ -86,7 +93,9 @@ export class PageExtractorChild extends JSWindowActorChild {
     switch (name) {
       case "PageExtractorParent:GetText": {
         const { options, traceId } = data;
-        await this.#waitForPageReadyOnce(traceId);
+        if (!this.#isHiddenAndSettled()) {
+          await this.#waitForPageReadyOnce(traceId);
+        }
         return this.getText(options, traceId);
       }
       case "PageExtractorParent:WaitForPageReady":
@@ -144,7 +153,7 @@ export class PageExtractorChild extends JSWindowActorChild {
 
       await new Promise(resolve => {
         win.requestIdleCallback(resolve, {
-          timeout: MAX_REQUEST_IDLE_CALLBACK_DELAY_MS,
+          timeout: lazy.idleCallbackTimeoutMs,
         });
       });
 
@@ -166,6 +175,25 @@ export class PageExtractorChild extends JSWindowActorChild {
         hasPendingNavigation: this.#hasPendingNavigation(refreshWithinMs),
       };
     });
+  }
+
+  /**
+   * Hidden documents do not become page-ready: ensure reads do not wait on a
+   * throttled idle callback once the page has settled.
+   *
+   * @returns {boolean}
+   */
+  #isHiddenAndSettled() {
+    const doc = this.document;
+    if (!doc.hidden) {
+      return false;
+    }
+    const { performance } = doc.documentGlobal;
+    const [navigation] = performance.getEntriesByType("navigation");
+    if (!navigation?.loadEventEnd) {
+      return false;
+    }
+    return performance.now() - navigation.loadEventEnd > lazy.hiddenSettledMs;
   }
 
   /**
