@@ -144,45 +144,69 @@ fuzzy-if(Android,54-54,8-29) == xul-scrollbar-iterate.html xul-scrollbar-iterate
 
 pref(layout.css.anchor-positioning.enabled,true) pref(image.testing.decode-sync.enabled,false) == anchor-scroll-01.html anchor-scroll-ref.html
 
+# ::-webkit-scrollbar tests. The pseudo-element is only enabled on the domains
+# listed in layout.css.fake-webkit-scrollbar.enabled-domains, so tests which
+# aren't about the list itself default it to "*", i.e. every domain. A test
+# that needs a different value overrides it on its own line.
+defaults pref(layout.css.fake-webkit-scrollbar.enabled,true) pref(layout.css.fake-webkit-scrollbar.enabled-domains,"*")
+
 # Test case for @supports selector(::-webkit-scrollbar).
 # We do return true for the @supports
-pref(layout.css.fake-webkit-scrollbar.enabled,true) == webkit-scrollbar-in-at-supports.html about:blank
-# On Android the HTTP host is not "localhost", it's the IP address of the host machine.
-skip-if(Android) pref(layout.css.fake-webkit-scrollbar.enabled,true) pref(layout.css.fake-webkit-scrollbar.disabled-domains,"localhost") HTTP != webkit-scrollbar-in-at-supports.html about:blank
+== webkit-scrollbar-in-at-supports.html about:blank
+# And we should return false when the document's domain is not on the allowlist.
+pref(layout.css.fake-webkit-scrollbar.enabled-domains,"example.com") HTTP != webkit-scrollbar-in-at-supports.html about:blank
 # Test case for CSS.supports("selector(::-webkit-scrollbar)") (the JS API).
 # We do return true when the pseudo-element is enabled.
-pref(layout.css.fake-webkit-scrollbar.enabled,true) == webkit-scrollbar-in-css-supports.html about:blank
-# And we should return false when the document's domain is on the blocklist.
-skip-if(Android) pref(layout.css.fake-webkit-scrollbar.enabled,true) pref(layout.css.fake-webkit-scrollbar.disabled-domains,"localhost") HTTP != webkit-scrollbar-in-css-supports.html about:blank
+== webkit-scrollbar-in-css-supports.html about:blank
+# And we should return false when the document's domain is not on the allowlist.
+pref(layout.css.fake-webkit-scrollbar.enabled-domains,"example.com") HTTP != webkit-scrollbar-in-css-supports.html about:blank
 # Test case where two containers have ::-webkit-scrollbar has non-zero `width` and `height`, thus overlay scrollbars are disabled on the container, but there's another container has no ::-webkit-scrollbar.
-pref(layout.css.fake-webkit-scrollbar.enabled,true) test-pref(ui.useOverlayScrollbars,1) test-pref(layout.testing.overlay-scrollbars.always-visible,false) test-pref(ui.scrollbarFadeBeginDelay,0) ref-pref(ui.useOverlayScrollbars,0) == webkit-scrollbar.html webkit-scrollbar-ref.html
-# On Android the HTTP host is not "localhost", it's the IP address of the host machine.
-skip-if(Android) pref(layout.css.fake-webkit-scrollbar.enabled,true) pref(layout.css.fake-webkit-scrollbar.disabled-domains,"localhost") test-pref(ui.useOverlayScrollbars,1) test-pref(layout.testing.overlay-scrollbars.always-visible,false) test-pref(ui.scrollbarFadeBeginDelay,0) ref-pref(ui.useOverlayScrollbars,0) HTTP != webkit-scrollbar.html webkit-scrollbar-ref.html
+test-pref(ui.useOverlayScrollbars,1) test-pref(layout.testing.overlay-scrollbars.always-visible,false) test-pref(ui.scrollbarFadeBeginDelay,0) ref-pref(ui.useOverlayScrollbars,0) == webkit-scrollbar.html webkit-scrollbar-ref.html
+# And overlay scrollbars are left alone when the document's domain is not on the allowlist.
+pref(layout.css.fake-webkit-scrollbar.enabled-domains,"example.com") test-pref(ui.useOverlayScrollbars,1) test-pref(layout.testing.overlay-scrollbars.always-visible,false) test-pref(ui.scrollbarFadeBeginDelay,0) ref-pref(ui.useOverlayScrollbars,0) HTTP != webkit-scrollbar.html webkit-scrollbar-ref.html
 # Test case where ::-webkit-scrollbar has zero `width`, thus overlay scrollbars are enabled.
-pref(layout.css.fake-webkit-scrollbar.enabled,true) pref(ui.useOverlayScrollbars,1)  == webkit-scrollbar-zero-width.html webkit-scrollbar-overlay-ref.html
+pref(ui.useOverlayScrollbars,1) == webkit-scrollbar-zero-width.html webkit-scrollbar-overlay-ref.html
 # Test case where ::-webkit-scrollbar has zero `width` and `height`, thus the scrollbars SHOULD NOT be visible.
-pref(layout.css.fake-webkit-scrollbar.enabled,true) test-pref(layout.testing.overlay-scrollbars.always-visible,false) test-pref(ui.scrollbarFadeBeginDelay,0) pref(ui.useOverlayScrollbars,1) == webkit-scrollbar-zero-width-and-height.html webkit-scrollbar-display-none-ref.html
+test-pref(layout.testing.overlay-scrollbars.always-visible,false) test-pref(ui.scrollbarFadeBeginDelay,0) pref(ui.useOverlayScrollbars,1) == webkit-scrollbar-zero-width-and-height.html webkit-scrollbar-display-none-ref.html
 # Test case where ::-webkit-scrollbar has zero `width` and `height` but `scrollbar-width: thin` clobbers it, thus scrollbars SHOULD be visible.
-pref(layout.css.fake-webkit-scrollbar.enabled,true) pref(layout.css.scrollbar-width-thin.disabled,false) == webkit-scrollbar-zero-width-and-height-scrollbar-width-thin.html webkit-scrollbar-display-none-scrollbar-width-thin-ref.html
+pref(layout.css.scrollbar-width-thin.disabled,false) == webkit-scrollbar-zero-width-and-height-scrollbar-width-thin.html webkit-scrollbar-display-none-scrollbar-width-thin-ref.html
 # Test case where ::-webkit-scrollbar has percent units `width` and `height`, thus overlay scrollbars are enabled.
-pref(layout.css.fake-webkit-scrollbar.enabled,true) pref(ui.useOverlayScrollbars,1)  == webkit-scrollbar-percent-width-height.html webkit-scrollbar-overlay-ref.html
+pref(ui.useOverlayScrollbars,1) == webkit-scrollbar-percent-width-height.html webkit-scrollbar-overlay-ref.html
 # Test case where ::-webkit-scrollbar has neither `width` nor `height`, thus overlay scrollbars are enabled.
-pref(layout.css.fake-webkit-scrollbar.enabled,true) pref(ui.useOverlayScrollbars,1) == webkit-scrollbar-no-width-height.html webkit-scrollbar-overlay-ref.html
+pref(ui.useOverlayScrollbars,1) == webkit-scrollbar-no-width-height.html webkit-scrollbar-overlay-ref.html
 # Test case when using overlay scrollbars is globally disabled, disabling the horizontal scrollbars properly invalidates its descendants (e.g. scroll thumbs)
-pref(ui.useOverlayScrollbars,0) test-pref(layout.css.fake-webkit-scrollbar.enabled,true) ref-pref(layout.css.fake-webkit-scrollbar.enabled,false) == disable-horizontal-scrollbar-dynamically.html disable-horizontal-scrollbar-dynamically-ref.html
+pref(ui.useOverlayScrollbars,0) ref-pref(layout.css.fake-webkit-scrollbar.enabled,false) == disable-horizontal-scrollbar-dynamically.html disable-horizontal-scrollbar-dynamically-ref.html
 # Test case where ::-webkit-scrollbar has `width` and `height` with a pseudo class (:focus).
-pref(layout.css.fake-webkit-scrollbar.enabled,true) test-pref(ui.useOverlayScrollbars,1) test-pref(layout.testing.overlay-scrollbars.always-visible,false) test-pref(ui.scrollbarFadeBeginDelay,0) ref-pref(ui.useOverlayScrollbars,0) needs-focus == webkit-scrollbar-focus.html webkit-scrollbar-focus-ref.html
+test-pref(ui.useOverlayScrollbars,1) test-pref(layout.testing.overlay-scrollbars.always-visible,false) test-pref(ui.scrollbarFadeBeginDelay,0) ref-pref(ui.useOverlayScrollbars,0) needs-focus == webkit-scrollbar-focus.html webkit-scrollbar-focus-ref.html
 # Test case that ::-webkit-scrollbar style rules are dynamically added
-pref(layout.css.fake-webkit-scrollbar.enabled,true) test-pref(ui.useOverlayScrollbars,1) ref-pref(ui.useOverlayScrollbars,0) == webkit-scrollbar-dynamic-add.html webkit-scrollbar-dynamic-add-ref.html
+test-pref(ui.useOverlayScrollbars,1) ref-pref(ui.useOverlayScrollbars,0) == webkit-scrollbar-dynamic-add.html webkit-scrollbar-dynamic-add-ref.html
 # Test case that ::-webkit-scrollbar style rules are dynamically removed
-pref(layout.css.fake-webkit-scrollbar.enabled,true) pref(ui.useOverlayScrollbars,1) test-pref(layout.testing.overlay-scrollbars.always-visible,false) test-pref(ui.scrollbarFadeBeginDelay,0) == webkit-scrollbar-dynamic-remove.html webkit-scrollbar-dynamic-remove-ref.html
+pref(ui.useOverlayScrollbars,1) test-pref(layout.testing.overlay-scrollbars.always-visible,false) test-pref(ui.scrollbarFadeBeginDelay,0) == webkit-scrollbar-dynamic-remove.html webkit-scrollbar-dynamic-remove-ref.html
 # Test case where -webkit-scrollbar has `width` but with `display: none` and the scroll container has `scrollbar-width: none`.
-pref(layout.css.fake-webkit-scrollbar.enabled,true) pref(ui.useOverlayScrollbars,1) == webkit-scrollbar-display-none-with-scrollbar-width-none.html webkit-scrollbar-display-none-ref.html
+pref(ui.useOverlayScrollbars,1) == webkit-scrollbar-display-none-with-scrollbar-width-none.html webkit-scrollbar-display-none-ref.html
 # Test case where -webkit-scrollbar has `width` but with `display: none`, thus the scrollbars SHOULD NOT be visible.
-pref(layout.css.fake-webkit-scrollbar.enabled,true) test-pref(layout.testing.overlay-scrollbars.always-visible,false) test-pref(ui.scrollbarFadeBeginDelay,0) pref(ui.useOverlayScrollbars,1) == webkit-scrollbar-display-none.html webkit-scrollbar-display-none-ref.html
-pref(layout.css.fake-webkit-scrollbar.enabled,true) pref(layout.css.scrollbar-width-thin.disabled,false) == webkit-scrollbar-display-none-scrollbar-width-thin.html webkit-scrollbar-display-none-scrollbar-width-thin-ref.html
-pref(layout.css.fake-webkit-scrollbar.enabled,true) pref(layout.css.scrollbar-width-thin.disabled,true) == webkit-scrollbar-display-none-scrollbar-width-thin.html scrollbar-width-auto.html
+test-pref(layout.testing.overlay-scrollbars.always-visible,false) test-pref(ui.scrollbarFadeBeginDelay,0) pref(ui.useOverlayScrollbars,1) == webkit-scrollbar-display-none.html webkit-scrollbar-display-none-ref.html
+pref(layout.css.scrollbar-width-thin.disabled,false) == webkit-scrollbar-display-none-scrollbar-width-thin.html webkit-scrollbar-display-none-scrollbar-width-thin-ref.html
+pref(layout.css.scrollbar-width-thin.disabled,true) == webkit-scrollbar-display-none-scrollbar-width-thin.html scrollbar-width-auto.html
 # Dynamically change from ::-webkit-scrollbar { display: none } to ::-webkit-scrollbar { display: block }.
-pref(layout.css.fake-webkit-scrollbar.enabled,true) == webkit-scrollbar-display-none-dynamic.html scrollbar-width-auto.html
+== webkit-scrollbar-display-none-dynamic.html scrollbar-width-auto.html
 # Dynamically change from ::-webkit-scrollbar { display: block } to ::-webkit-scrollbar { display: none }.
-pref(layout.css.fake-webkit-scrollbar.enabled,true) == webkit-scrollbar-display-none-dynamic-2.html webkit-scrollbar-display-none-ref.html
+== webkit-scrollbar-display-none-dynamic-2.html webkit-scrollbar-display-none-ref.html
+
+# Test cases for the layout.css.fake-webkit-scrollbar.enabled-domains allowlist
+# itself, so they set the list instead of defaulting it to "*".
+defaults pref(layout.css.fake-webkit-scrollbar.enabled,true)
+
+# An entry matches the document's domain exactly. On Android the HTTP host is
+# not "localhost", it's the IP address of the host machine.
+skip-if(Android) pref(layout.css.fake-webkit-scrollbar.enabled-domains,"localhost") HTTP == webkit-scrollbar-in-css-supports.html about:blank
+# An entry starting with "*." matches any sub-domain. The document in the
+# iframe is served from example.org, so "*.org" covers it and "*.example.com"
+# does not.
+skip-if(Android) pref(layout.css.fake-webkit-scrollbar.enabled-domains,"*.org") HTTP == webkit-scrollbar-allowlist-subdomain.html webkit-scrollbar-allowlist-subdomain-ref.html
+skip-if(Android) pref(layout.css.fake-webkit-scrollbar.enabled-domains,"*.example.com") HTTP != webkit-scrollbar-allowlist-subdomain.html webkit-scrollbar-allowlist-subdomain-ref.html
+# An empty allowlist lists no domain at all, so it disables the pseudo-element
+# everywhere.
+pref(layout.css.fake-webkit-scrollbar.enabled-domains,"") HTTP != webkit-scrollbar-in-css-supports.html about:blank
+
+defaults
