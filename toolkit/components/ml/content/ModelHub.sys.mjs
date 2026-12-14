@@ -134,7 +134,7 @@ const DEFAULT_DELETE_TIMEOUT_MS = 5000;
 const LOCAL_CHROME_PREFIX = "chrome://";
 
 // Default indexedDB revision.
-const DEFAULT_MODEL_REVISION = 9;
+const DEFAULT_MODEL_REVISION = 10;
 
 /**
  * One-shot engineId renames applied during the 6 -> 7 schema migration. Keys
@@ -147,6 +147,12 @@ const RENAMED_ENGINE_IDS = {
   // Bug 1967279: Link Preview engineId rename.
   wllamapreview: "link-preview",
 };
+
+/**
+ * Prefix of the engineIds registered by extensions through the removed trialML
+ * API. Stripped from stored rows during the 9 -> 10 schema migration.
+ */
+const REMOVED_ADDON_ENGINE_ID_PREFIX = "ML-ENGINE-";
 
 /**
  * One-shot taskName renames applied during the 7 -> 8 schema migration. The
@@ -534,6 +540,19 @@ class IndexedDBCache {
       // cumulative steps below. Version 5 -> 6 only added optional header
       // fields; no rewrite needed.
       if (oldVersion >= 5 && oldVersion < newVersion) {
+        // - Version 8 -> 9 does not rewrite anything in place. Instead it
+        //   flags that #repairStaleEntries should run once OPFS is reachable,
+        //   dropping headers/tasks rows and OPFS files left stale by bugs in
+        //   earlier versions.
+        // - Version 9 -> 10 does remove engineIds associated to extensions that
+        //   have used the deprecated trialML WebExtensions API, and will set
+        //   requiresRepair to true when the filtered engineIds is left empty
+        //   to flag that there are orphaned model files to drop from OPFS.
+        let migrationResult = {
+          destructive: false,
+          requiresRepair: oldVersion < 9,
+        };
+
         // Version 6 -> 7 renames engineIds in place to preserve OPFS files for
         // users who already downloaded models under a since-renamed engineId.
         if (
@@ -592,11 +611,41 @@ class IndexedDBCache {
           };
         }
 
-        // Version 8 -> 9 does not rewrite anything in place. Instead it
-        // flags that #repairStaleEntries should run once OPFS is reachable,
-        // dropping headers/tasks rows and OPFS files left stale by bugs in
-        // earlier versions.
-        return { destructive: false, requiresRepair: oldVersion < 9 };
+        // Version 9 -> 10 drops the engineIds that were registered by
+        // extensions through the removed trialML API. A row left with no
+        // engineIds flags that #repairStaleEntries should run, to remove the
+        // files that only extensions used.
+        if (
+          oldVersion < 10 &&
+          db.objectStoreNames.contains(this.enginesStoreName)
+        ) {
+          const store = transaction.objectStore(this.enginesStoreName);
+          const cursorRequest = store.openCursor();
+          cursorRequest.onsuccess = () => {
+            /** @type {IDBCursorWithValue} */
+            const cursor = cursorRequest.result;
+            if (!cursor) {
+              return;
+            }
+            /** @type {EngineRecord} */
+            const row = cursor.value;
+            if (Array.isArray(row.engineIds)) {
+              const kept = row.engineIds.filter(
+                id => !id.startsWith(REMOVED_ADDON_ENGINE_ID_PREFIX)
+              );
+              if (kept.length !== row.engineIds.length) {
+                row.engineIds = kept;
+                cursor.update(row);
+                if (!kept.length) {
+                  migrationResult.requiresRepair = true;
+                }
+              }
+            }
+            cursor.continue();
+          };
+        }
+
+        return migrationResult;
       }
 
       if (oldVersion < newVersion) {
@@ -767,8 +816,10 @@ class IndexedDBCache {
   }
 
   /**
-   * The database 8 -> 9 migration fixes correctness issues for file handling. This
-   * repair step fixes stale file entries.
+   * The database 8 -> 9 migration fixes correctness issues for file handling,
+   * and the 9 -> 10 migration leaves no engineIds on the files only used by
+   * extensions. This repair step fixes stale file entries and removes the
+   * files that no engine uses.
    *
    * @returns {Promise<void>}
    */
@@ -778,16 +829,33 @@ class IndexedDBCache {
     const headers = /** @type {Array<HeadersRecord>} */ (
       await this.#getData({ storeName: this.headersStoreName })
     );
+    const engines = /** @type {Array<EngineRecord>} */ (
+      await this.#getData({ storeName: this.enginesStoreName })
+    );
+
+    // Orphaned file paths (e.g. after the 9 -> 10 migration removed extensions
+    // related ids from engineIds).
+    const unusedPaths = new Set(
+      engines
+        .filter(
+          ({ engineIds }) => Array.isArray(engineIds) && !engineIds.length
+        )
+        .map(row => this.generateFilePathInOPFS(row))
+    );
 
     const validPaths = new Set();
     for (const { model, revision, file } of headers) {
       const path = this.generateFilePathInOPFS({ model, revision, file });
       let hasRealFile = false;
-      try {
-        const fileHandle = await lazy.OPFS.getFileHandle(path);
-        hasRealFile = (await fileHandle.getFile()).size > 0;
-      } catch (e) {
-        hasRealFile = false;
+      // For paths that are not already detected as unused, check if there
+      // is a real file in OPFS for that file path.
+      if (!unusedPaths.has(path)) {
+        try {
+          const fileHandle = await lazy.OPFS.getFileHandle(path);
+          hasRealFile = (await fileHandle.getFile()).size > 0;
+        } catch (e) {
+          hasRealFile = false;
+        }
       }
 
       if (hasRealFile) {
@@ -817,7 +885,8 @@ class IndexedDBCache {
   }
 
   /**
-   * Recursively clean up orphaned files. Part of the 8 -> 9 database migration.
+   * Recursively clean up orphaned files. Part of the 8 -> 9 and 9 -> 10
+   * database migrations.
    *
    * @param {string} dirPath
    * @param {Set<string>} validPaths
