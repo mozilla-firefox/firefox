@@ -50,10 +50,6 @@ prefs = ["security.storage.encryption.sqlite.enabled=false"]
 
 ["test_clear_object_store_with_indexes.js"]
 requesttimeoutfactor = 2  # Slow on Windows
-run-sequentially = [
-  "os == 'mac'", # frequent parallel fail on Mac
-  "os == 'linux'", # frequent parallel fail on Linux
-]
 skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && tsan", # Bug 1959284
 ]

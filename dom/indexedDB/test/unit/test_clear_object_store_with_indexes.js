@@ -18,6 +18,12 @@ const getDataBlockSize = () => {
     return 333;
   }
 
+  // Debug builds take minutes to add the full data set when running in
+  // parallel with other tests.
+  if (mozinfo.debug) {
+    return 11111;
+  }
+
   return 33333;
 };
 
@@ -39,9 +45,8 @@ async function testSteps() {
 
   const db = (await expectingSuccess(request)).target.result;
 
-  const objectStore = db
-    .transaction(["testObjectStore"], "readwrite")
-    .objectStore("testObjectStore");
+  const addTransaction = db.transaction(["testObjectStore"], "readwrite");
+  const addStore = addTransaction.objectStore("testObjectStore");
 
   const dataBlock = getDataBlockSize();
   const lastIndex = 3 * dataBlock;
@@ -50,7 +55,7 @@ async function testSteps() {
 
   const addSegment = async (from, dataValue) => {
     for (let i = from; i <= from + dataBlock - 1; ++i) {
-      await objectStore.add({
+      await addStore.add({
         id: i,
         indexA: i,
         indexB: lastIndex + 1 - i,
@@ -82,12 +87,20 @@ async function testSteps() {
   const dataValueEnd = getBlob(expectedEnd);
   await addSegment(2 * dataBlock + 1, dataValueEnd);
 
+  // The add requests are only queued above. Wait for them to be committed so
+  // that the regression cutoff below only measures the deletion.
+  await new Promise((res, rej) => {
+    addTransaction.oncomplete = res;
+    addTransaction.onabort = () => rej(addTransaction.error);
+  });
+
   // Performance issue of 1860486 occurs here
   await new Promise((res, rej) => {
     let isDone = false;
-    const deleteReq = objectStore.delete(
-      IDBKeyRange.bound(6, lastIndex - 5, false, false)
-    );
+    const deleteReq = db
+      .transaction(["testObjectStore"], "readwrite")
+      .objectStore("testObjectStore")
+      .delete(IDBKeyRange.bound(6, lastIndex - 5, false, false));
     deleteReq.onsuccess = () => {
       isDone = true;
       res();
