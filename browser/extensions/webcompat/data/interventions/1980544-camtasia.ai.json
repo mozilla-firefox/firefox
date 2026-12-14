@@ -1,0 +1,15 @@
+{
+  "label": "camtasia.ai",
+  "bugs": {
+    "1980544": {
+      "issue": "firefox-blocked-completely",
+      "matches": ["*://camtasia.ai/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "ua_string": ["add_Chrome"]
+    }
+  ]
+}
