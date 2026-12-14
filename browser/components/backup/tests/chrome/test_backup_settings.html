@@ -233,7 +233,7 @@
 
     /**
      * Test that handleEditBackupLocation dispatches ShowFilepicker with
-     * alsoDeleteLastBackup.
+     * isChangingBackupLocation.
      */
     add_task(async function test_editLocation() {
       let settings = document.getElementById("test-backup-settings");
@@ -252,8 +252,8 @@
       settings.handleEditBackupLocation();
       let event = await sawShowFilepicker;
       ok(
-        event.detail.alsoDeleteLastBackup,
-        "Event should have alsoDeleteLastBackup flag"
+        event.detail.isChangingBackupLocation,
+        "Event should have isChangingBackupLocation flag"
       );
     });
 

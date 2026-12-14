@@ -5590,9 +5590,10 @@ export class BackupService extends EventTarget {
     // If the location changed, delete the last backup there if one exists.
     try {
       await this.deleteLastBackup();
-    } catch {
+    } catch (e) {
       lazy.logConsole.error(
-        "Error deleting last backup while editing the backup location."
+        "Error deleting last backup while editing the backup location.",
+        e
       );
       // Fall through so the new backup directory is set.
     }

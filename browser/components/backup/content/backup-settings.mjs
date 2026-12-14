@@ -297,7 +297,7 @@ export default class BackupSettings extends MozLitElement {
         bubbles: true,
         detail: {
           win: window.browsingContext,
-          alsoDeleteLastBackup: true,
+          isChangingBackupLocation: true,
         },
       })
     );

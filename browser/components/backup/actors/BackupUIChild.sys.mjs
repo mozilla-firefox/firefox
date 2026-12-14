@@ -91,7 +91,7 @@ export class BackupUIChild extends JSWindowActorChild {
         win: event.detail?.win,
         filter: event.detail?.filter,
         existingBackupPath: event.detail?.existingBackupPath,
-        alsoDeleteLastBackup: event.detail?.alsoDeleteLastBackup,
+        isChangingBackupLocation: event.detail?.isChangingBackupLocation,
         deferSave: event.detail?.deferSave,
       });
 

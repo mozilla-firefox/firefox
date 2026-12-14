@@ -433,7 +433,9 @@ add_task(async function test_last_backup_info_and_location() {
       }
     });
 
-    sandbox.stub(bs, "deleteLastBackup").resolves();
+    let deleteLastBackupStub = sandbox.stub(bs, "deleteLastBackup").resolves();
+    let createBackupStub = sandbox.stub(bs, "createBackup").resolves(null);
+    let setParentDirPathSpy = sandbox.spy(bs, "setParentDirPath");
 
     let filePickerShownPromise = new Promise(resolve => {
       MockFilePicker.showCallback = async () => {
@@ -468,6 +470,32 @@ add_task(async function test_last_backup_info_and_location() {
     editButton.click();
     await filePickerShownPromise;
     await stateUpdated;
+
+    await TestUtils.waitForCondition(
+      () => createBackupStub.calledOnce,
+      "Waiting for a backup to be created after the location changed"
+    );
+    Assert.ok(
+      deleteLastBackupStub.calledOnce,
+      "The previous backup should be deleted when the location changes"
+    );
+    Assert.equal(
+      createBackupStub.firstCall.args[0].reason,
+      "location",
+      "A backup should be created with reason 'location'"
+    );
+    Assert.ok(
+      deleteLastBackupStub.calledBefore(createBackupStub),
+      "The previous backup should be deleted before the new one is created"
+    );
+    Assert.ok(
+      setParentDirPathSpy.calledOnce,
+      "The new backup location should be set once"
+    );
+    Assert.ok(
+      setParentDirPathSpy.calledBefore(createBackupStub),
+      "The new location should be set before the new backup is created"
+    );
 
     await SpecialPowers.popPrefEnv();
     sandbox.restore();
