@@ -769,8 +769,7 @@ nsresult FetchDriver::HttpFetch(
     if (mRequest->ReferrerPolicy_() == ReferrerPolicy::_empty) {
       nsCOMPtr<nsILoadInfo> loadInfo = httpChan->LoadInfo();
       bool isPrivate = loadInfo->GetOriginAttributes().IsPrivateBrowsing();
-      referrerPolicy =
-          ReferrerInfo::GetDefaultReferrerPolicy(httpChan, uri, isPrivate);
+      referrerPolicy = ReferrerInfo::GetDefaultReferrerPolicy(isPrivate);
       mRequest->SetReferrerPolicy(referrerPolicy);
     }
 

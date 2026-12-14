@@ -485,10 +485,9 @@ void HttpChannelChild::OnStartRequest(
 
   if (aArgs.overrideReferrerInfo()) {
     // The arguments passed to SetReferrerInfoInternal here should mirror the
-    // arguments passed in
-    // nsHttpChannel::ReEvaluateReferrerAfterTrackingStatusIsKnown(), except for
-    // aRespectBeforeConnect which we pass false here since we're intentionally
-    // overriding the referrer after BeginConnect().
+    // arguments passed in nsHttpChannel::PinOverriddenReferrerPolicy(), except
+    // for aRespectBeforeConnect which we pass false here since we're
+    // intentionally overriding the referrer after BeginConnect().
     (void)SetReferrerInfoInternal(aArgs.overrideReferrerInfo(), false, true,
                                   false);
   }

@@ -203,23 +203,9 @@ class ReferrerInfo : public nsIReferrerInfo {
    * Return default referrer policy which is controlled by user
    * prefs:
    * network.http.referer.defaultPolicy for regular mode
-   * network.http.referer.defaultPolicy.trackers for third-party trackers
-   * in regular mode
    * network.http.referer.defaultPolicy.pbmode for private mode
-   * network.http.referer.defaultPolicy.trackers.pbmode for third-party trackers
-   * in private mode
    */
   static ReferrerPolicyEnum GetDefaultReferrerPolicy(
-      nsIHttpChannel* aChannel = nullptr, nsIURI* aURI = nullptr,
-      bool aPrivateBrowsing = false);
-
-  /**
-   * Return default referrer policy for third party which is controlled by user
-   * prefs:
-   * network.http.referer.defaultPolicy.trackers for regular mode
-   * network.http.referer.defaultPolicy.trackers.pbmode for private mode
-   */
-  static ReferrerPolicyEnum GetDefaultThirdPartyReferrerPolicy(
       bool aPrivateBrowsing = false);
 
   /*

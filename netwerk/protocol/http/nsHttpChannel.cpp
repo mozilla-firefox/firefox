@@ -8517,7 +8517,7 @@ nsresult nsHttpChannel::BeginConnect() {
       return NS_OK;
     }
 
-    ReEvaluateReferrerAfterTrackingStatusIsKnown();
+    PinOverriddenReferrerPolicy();
   }
 
   MaybeStartDNSPrefetch();
@@ -12616,7 +12616,7 @@ nsresult nsHttpChannel::RedirectToInterceptedChannel() {
   return rv;
 }
 
-void nsHttpChannel::ReEvaluateReferrerAfterTrackingStatusIsKnown() {
+void nsHttpChannel::PinOverriddenReferrerPolicy() {
   nsCOMPtr<nsICookieJarSettings> cjs;
   if (mLoadInfo) {
     (void)mLoadInfo->GetCookieJarSettings(getter_AddRefs(cjs));
@@ -12624,36 +12624,33 @@ void nsHttpChannel::ReEvaluateReferrerAfterTrackingStatusIsKnown() {
   if (!cjs) {
     cjs = net::CookieJarSettings::Create(mLoadInfo->GetLoadingPrincipal());
   }
-  if (cjs->GetRejectThirdPartyContexts()) {
-    bool isPrivate = mLoadInfo->GetOriginAttributes().IsPrivateBrowsing();
-    // If our referrer has been set before, and our referrer policy is unset
-    // (default policy) if we thought the channel wasn't a third-party
-    // tracking channel, we may need to set our referrer with referrer policy
-    // once again to ensure our defaults properly take effect now.
-    if (mReferrerInfo) {
-      ReferrerInfo* referrerInfo =
-          static_cast<ReferrerInfo*>(mReferrerInfo.get());
+  if (!cjs->GetRejectThirdPartyContexts() || !mReferrerInfo) {
+    return;
+  }
 
-      if (referrerInfo->IsPolicyOverrided() &&
-          referrerInfo->ReferrerPolicy() ==
-              ReferrerInfo::GetDefaultReferrerPolicy(nullptr, nullptr,
-                                                     isPrivate)) {
-        nsCOMPtr<nsIReferrerInfo> newReferrerInfo =
-            referrerInfo->CloneWithNewPolicy(
-                ReferrerInfo::GetDefaultReferrerPolicy(this, mURI, isPrivate));
-        // The arguments passed to SetReferrerInfoInternal here should mirror
-        // the arguments passed in
-        // HttpChannelChild::RecvOverrideReferrerInfoDuringBeginConnect().
-        SetReferrerInfoInternal(newReferrerInfo, false, true, true);
+  ReferrerInfo* referrerInfo = static_cast<ReferrerInfo*>(mReferrerInfo.get());
+  bool isPrivate = mLoadInfo->GetOriginAttributes().IsPrivateBrowsing();
+  dom::ReferrerPolicy defaultPolicy =
+      ReferrerInfo::GetDefaultReferrerPolicy(isPrivate);
+  if (!referrerInfo->IsPolicyOverrided() ||
+      referrerInfo->ReferrerPolicy() != defaultPolicy) {
+    return;
+  }
 
-        nsCOMPtr<nsIParentChannel> parentChannel;
-        NS_QueryNotificationCallbacks(this, parentChannel);
-        RefPtr<HttpChannelParent> httpParent = do_QueryObject(parentChannel);
-        if (httpParent) {
-          httpParent->OverrideReferrerInfoDuringBeginConnect(newReferrerInfo);
-        }
-      }
-    }
+  // Make the default policy the original policy so that recomputing the
+  // referrer, here or in the child, can't reapply a less restricted policy
+  // that was overridden.
+  nsCOMPtr<nsIReferrerInfo> newReferrerInfo =
+      referrerInfo->CloneWithNewPolicy(defaultPolicy);
+  // The arguments passed to SetReferrerInfoInternal here should mirror the
+  // arguments passed in HttpChannelChild::OnStartRequest().
+  SetReferrerInfoInternal(newReferrerInfo, false, true, true);
+
+  nsCOMPtr<nsIParentChannel> parentChannel;
+  NS_QueryNotificationCallbacks(this, parentChannel);
+  RefPtr<HttpChannelParent> httpParent = do_QueryObject(parentChannel);
+  if (httpParent) {
+    httpParent->OverrideReferrerInfoDuringBeginConnect(newReferrerInfo);
   }
 }
 

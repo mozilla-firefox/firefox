@@ -194,9 +194,6 @@ support-files = [
 
 ["browser_permissionPropagation.js"]
 
-["browser_referrerDefaultPolicy.js"]
-support-files = ["referrer.sjs"]
-
 ["browser_sameSiteTrackerBlocking.js"]
 
 ["browser_scopedTrackingProtection.js"]

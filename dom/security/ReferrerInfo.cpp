@@ -10,7 +10,6 @@
 #include "mozilla/RefPtr.h"
 #include "mozilla/StaticPrefs_mathml.h"
 #include "mozilla/StaticPrefs_network.h"
-#include "mozilla/StorageAccess.h"
 #include "mozilla/StyleSheet.h"
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/Element.h"
@@ -31,7 +30,6 @@
 #include "nsIObjectOutputStream.h"
 #include "nsIPipe.h"
 #include "nsIURL.h"
-#include "nsIWebProgressListener.h"
 #include "nsNetUtil.h"
 #include "nsScriptSecurityManager.h"
 #include "nsStreamUtils.h"
@@ -72,12 +70,6 @@ static uint32_t GetDefaultFirstPartyReferrerPolicyPref(bool aPrivateBrowsing) {
   return aPrivateBrowsing
              ? StaticPrefs::network_http_referer_defaultPolicy_pbmode()
              : StaticPrefs::network_http_referer_defaultPolicy();
-}
-
-static uint32_t GetDefaultThirdPartyReferrerPolicyPref(bool aPrivateBrowsing) {
-  return aPrivateBrowsing
-             ? StaticPrefs::network_http_referer_defaultPolicy_trackers_pbmode()
-             : StaticPrefs::network_http_referer_defaultPolicy_trackers();
 }
 
 static ReferrerPolicy DefaultReferrerPolicyToReferrerPolicy(
@@ -210,50 +202,9 @@ uint32_t ReferrerInfo::GetUserXOriginTrimmingPolicy() {
 }
 
 /* static */
-ReferrerPolicy ReferrerInfo::GetDefaultReferrerPolicy(nsIHttpChannel* aChannel,
-                                                      nsIURI* aURI,
-                                                      bool aPrivateBrowsing) {
-  bool thirdPartyTrackerIsolated = false;
-  if (aChannel && aURI) {
-    nsCOMPtr<nsILoadInfo> loadInfo = aChannel->LoadInfo();
-    nsCOMPtr<nsICookieJarSettings> cjs;
-    (void)loadInfo->GetCookieJarSettings(getter_AddRefs(cjs));
-    if (!cjs) {
-      bool shouldResistFingerprinting =
-          nsContentUtils::ShouldResistFingerprinting(
-              aChannel, RFPTarget::IsAlwaysEnabledForPrecompute);
-      cjs = aPrivateBrowsing
-                ? net::CookieJarSettings::Create(CookieJarSettings::ePrivate,
-                                                 shouldResistFingerprinting)
-                : net::CookieJarSettings::Create(CookieJarSettings::eRegular,
-                                                 shouldResistFingerprinting);
-    }
-
-    // We only check if the channel is isolated if it's in the parent process
-    // with the rejection of third party contexts is enabled. We don't need to
-    // check this in content processes since the tracking state of the channel
-    // is unknown here and the referrer policy would be updated when the channel
-    // starts connecting in the parent process.
-    if (XRE_IsParentProcess() && cjs->GetRejectThirdPartyContexts()) {
-      uint32_t rejectedReason = 0;
-      thirdPartyTrackerIsolated =
-          !ShouldAllowAccessFor(aChannel, aURI, &rejectedReason) &&
-          rejectedReason !=
-              static_cast<uint32_t>(
-                  nsIWebProgressListener::STATE_COOKIES_PARTITIONED_FOREIGN);
-      // Here we intentionally do not notify about the rejection reason, if any
-      // in order to avoid this check to have any visible side-effects (e.g. a
-      // web console report.)
-    }
-  }
-
-  // Select the appropriate pref starting with
-  // "network.http.referer.defaultPolicy" to use based on private-browsing
-  // ("pbmode") AND third-party trackers ("trackers").
+ReferrerPolicy ReferrerInfo::GetDefaultReferrerPolicy(bool aPrivateBrowsing) {
   return DefaultReferrerPolicyToReferrerPolicy(
-      thirdPartyTrackerIsolated
-          ? GetDefaultThirdPartyReferrerPolicyPref(aPrivateBrowsing)
-          : GetDefaultFirstPartyReferrerPolicyPref(aPrivateBrowsing));
+      GetDefaultFirstPartyReferrerPolicyPref(aPrivateBrowsing));
 }
 
 /* static */
@@ -1338,13 +1289,7 @@ nsresult ReferrerInfo::ComputeReferrer(nsIHttpChannel* aChannel) {
     OriginAttributes attrs = loadInfo->GetOriginAttributes();
     bool isPrivate = attrs.IsPrivateBrowsing();
 
-    nsCOMPtr<nsIURI> uri;
-    rv = aChannel->GetURI(getter_AddRefs(uri));
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return rv;
-    }
-
-    mPolicy = GetDefaultReferrerPolicy(aChannel, uri, isPrivate);
+    mPolicy = GetDefaultReferrerPolicy(isPrivate);
     mOverridePolicyByDefault = true;
   }
 

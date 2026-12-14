@@ -627,10 +627,11 @@ class nsHttpChannel final : public HttpBaseChannel,
 
   // --- END OF MAIN THREAD ONLY OBJECTS SECTION ---
 
-  // Called after the channel is made aware of its tracking status in order
-  // to readjust the referrer if needed according to the referrer default
-  // policy preferences.
-  void ReEvaluateReferrerAfterTrackingStatusIsKnown();
+  // Called in BeginConnect for channels classified for tracking protection when
+  // third-party contexts are rejected. If the referrer policy was overridden by
+  // the default policy, pin it as the original policy and send the resulting
+  // referrer info to the child so both sides agree on the computed referrer.
+  void PinOverriddenReferrerPolicy();
 
   // Create a dummy channel for the same principal, out of the load group
   // just to revalidate the cache entry.  We don't care if this fails.
