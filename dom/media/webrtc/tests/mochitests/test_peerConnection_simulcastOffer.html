@@ -18,6 +18,49 @@
   });
 
   const isAndroid = navigator.userAgent.includes("Android");
+
+  // The pixels of frames decoded by a platform decoder on Android can't be read
+  // back yet (bug 1526207), so also verify that decoding works through the
+  // inbound stats. Expects one inbound stream per entry in aExpectedSizes.
+  async function checkInboundVideoStats(aPc, aExpectedSizes) {
+    const minFramesDecoded = 5;
+    let inbound = [];
+    for (let i = 0; i < 100; i++) {
+      const stats = await aPc.getStats();
+      inbound = [...stats.values()].filter(
+        s => s.type == "inbound-rtp" && s.kind == "video"
+      );
+      if (
+        inbound.length == aExpectedSizes.length &&
+        inbound.every(s => s.framesDecoded >= minFramesDecoded)
+      ) {
+        break;
+      }
+      await wait(100);
+    }
+    is(inbound.length, aExpectedSizes.length, "Expected an inbound stream per layer");
+    inbound.sort((a, b) => b.frameWidth - a.frameWidth);
+    aExpectedSizes.forEach(([width, height], i) => {
+      const stat = inbound[i];
+      if (!stat) {
+        return;
+      }
+      is(stat.frameWidth, width, `Layer ${i} decoded frame width`);
+      is(stat.frameHeight, height, `Layer ${i} decoded frame height`);
+      ok(
+        stat.framesDecoded >= minFramesDecoded,
+        `Layer ${i} should have decoded frames. framesDecoded=${stat.framesDecoded}`
+      );
+      ok(
+        stat.keyFramesDecoded >= 1,
+        `Layer ${i} should have decoded a key frame. keyFramesDecoded=${stat.keyFramesDecoded}`
+      );
+      ok(
+        stat.framesDropped < stat.framesDecoded,
+        `Layer ${i} should not drop most frames. framesDropped=${stat.framesDropped} framesDecoded=${stat.framesDecoded}`
+      );
+    });
+  }
   async function doTest(codec) {
     const recvCodecs = RTCRtpReceiver.getCapabilities("video")?.codecs;
     isnot(recvCodecs, null, "Expected recv capabilities");
@@ -122,7 +165,8 @@
     const statsReady =
       Promise.all([waitForSyncedRtcp(offerer), waitForSyncedRtcp(answerer)]);
 
-    if (!codec.mimeType.includes("H264") || !isAndroid) {
+    // [TODO] check the pixels on Android too after bug 1526207 is fixed.
+    if (!isAndroid) {
       const helper = new VideoStreamHelper();
       info('Waiting for first video element to start playing');
       await helper.checkVideoPlaying(videoElems[0]);
@@ -138,6 +182,8 @@
        "sink is 1/2 width of source, modulo our cropping algorithm");
     is(videoElems[1].videoHeight, 32,
        "sink is 1/2 height of source, modulo our cropping algorithm");
+
+    await checkInboundVideoStats(answerer, [[64, 64], [32, 32]]);
 
     await statsReady;
     const senderStats = await sender.getStats();
@@ -165,8 +211,6 @@
 
     if (isAndroid) {
       await pushPrefs(
-          // [TODO] re-enable HW decoder after bug 1526207 is fixed.
-          ["media.navigator.mediadatadecoder_vpx_enabled", false],
           ["media.webrtc.hw.h264.enabled", false],
         );
     }
