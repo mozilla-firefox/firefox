@@ -1,0 +1,18 @@
+{
+  "label": "snushus.eu",
+  "bugs": {
+    "2064355": {
+      "issue": "broken-interactive-elements",
+      "matches": ["*://snushus.eu/*"]
+    }
+  },
+  "css": {
+    "restore_terms_checkbox": "input[type=checkbox]#note_agree { appearance: auto !important; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "css": ["restore_terms_checkbox"]
+    }
+  ]
+}
