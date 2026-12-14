@@ -2064,12 +2064,12 @@ class XPCShellTests:
                             test_name = test_result["name"]
                             if result_obj.failures:
                                 self.log.error(f"FAIL: {test_name}")
-                                for test, traceback in result_obj.failures:
-                                    self.log.error(f"  Failure: {traceback}")
+                                for test, tb in result_obj.failures:
+                                    self.log.error(f"  Failure: {tb}")
                             if result_obj.errors:
                                 self.log.error(f"ERROR: {test_name}")
-                                for test, traceback in result_obj.errors:
-                                    self.log.error(f"  Error: {traceback}")
+                                for test, tb in result_obj.errors:
+                                    self.log.error(f"  Error: {tb}")
 
                     except Exception as e:
                         self.log.error(f"Exception in test execution: {e}")

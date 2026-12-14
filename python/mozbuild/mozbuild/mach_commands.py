@@ -1818,8 +1818,8 @@ def install(command_context, **kwargs):
         paths_to_push = [distpath + "js", distpath + "libmozglue.so"]
 
         # Push
-        for path in paths_to_push:
-            device.push(path, "/data/local/tmp")
+        for push_path in paths_to_push:
+            device.push(push_path, "/data/local/tmp")
 
         command_context.log(
             logging.INFO,
