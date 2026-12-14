@@ -691,6 +691,7 @@ imply_option("--build-backends", build_backend)
     "--disable-compile-environment",
     "--enable-project",
     "--enable-application",
+    moz_automation,
 )
 def build_backend_defaults(
     host,
@@ -699,6 +700,7 @@ def build_backend_defaults(
     compile_environment,
     project,
     application,
+    moz_automation,
 ):
     if application:
         project = application[0]
@@ -709,15 +711,16 @@ def build_backend_defaults(
         all_backends = ["FasterMake+RecursiveMake"]
     else:
         all_backends = ["RecursiveMake", "FasterMake"]
-    if (
-        host.os == "WINNT"
-        and target.os == "WINNT"
-        and compile_environment
-        and project not in ("mobile/android", "memory", "tools/update-programs")
-    ):
-        all_backends.append("VisualStudio")
-    if compile_environment and project not in ("memory", "tools/update-programs"):
-        all_backends.append("Clangd")
+    if not moz_automation:
+        if (
+            host.os == "WINNT"
+            and target.os == "WINNT"
+            and compile_environment
+            and project not in ("mobile/android", "memory", "tools/update-programs")
+        ):
+            all_backends.append("VisualStudio")
+        if compile_environment and project not in ("memory", "tools/update-programs"):
+            all_backends.append("Clangd")
     return tuple(all_backends) or None
 
 
