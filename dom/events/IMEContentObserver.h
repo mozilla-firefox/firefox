@@ -48,7 +48,6 @@ class IMEContentObserver final : public nsStubMutationObserver,
  public:
   using SelectionChangeData = widget::IMENotification::SelectionChangeData;
   using TextChangeData = widget::IMENotification::TextChangeData;
-  using TextChangeDataBase = widget::IMENotification::TextChangeDataBase;
   using IMENotificationRequest = widget::IMENotificationRequest;
   using IMENotificationRequests = widget::IMENotificationRequests;
   using IMEMessage = widget::IMEMessage;
@@ -308,7 +307,7 @@ class IMEContentObserver final : public nsStubMutationObserver,
   void PostFocusSetNotification();
   void MaybeNotifyIMEOfFocusSet();
   void PostTextChangeNotification();
-  void MaybeNotifyIMEOfTextChange(const TextChangeDataBase& aTextChangeData);
+  void MaybeNotifyIMEOfTextChange(const TextChangeData&);
   void CancelNotifyingIMEOfTextChange();
   void PostSelectionChangeNotification();
   void MaybeNotifyIMEOfSelectionChange(bool aCausedByComposition,
@@ -355,7 +354,7 @@ class IMEContentObserver final : public nsStubMutationObserver,
   /**
    * Merge aTextChangeData into mTextChangeData without posting a notification.
    */
-  void MergeTextChangeData(const TextChangeDataBase& aTextChangeData);
+  void MergeTextChangeData(const TextChangeData& aTextChangeData);
 
   void ObserveEditableNode();
   /**
@@ -644,7 +643,7 @@ class IMEContentObserver final : public nsStubMutationObserver,
 
     /**
      * Merge the composition state of a mutation into the members below with
-     * the same rules as TextChangeDataBase::MergeWith().
+     * the same rules as TextChangeData::MergeWith().
      */
     void MergeCompositionState(bool aCausedByComposition,
                                bool aOccurredDuringComposition);
@@ -654,7 +653,7 @@ class IMEContentObserver final : public nsStubMutationObserver,
     // New flattened text length minus old flattened text length.
     int64_t mDifference = 0;
     // The composition state of the merged changes.  See the members of
-    // TextChangeDataBase which have the same names.
+    // TextChangeData which have the same names.
     bool mCausedOnlyByComposition = true;
     bool mIncludingChangesDuringComposition = false;
     bool mIncludingChangesWithoutComposition = false;
