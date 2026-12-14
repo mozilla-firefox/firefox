@@ -2025,14 +2025,6 @@ export class TabDragAndDrop {
     translateX = Math.min(Math.max(translateX, startBoundX), endBoundX);
     translateY = Math.min(Math.max(translateY, startBoundY), endBoundY);
 
-    // Center the tab under the cursor if the tab is not under the cursor while dragging
-    if (
-      screen < draggedTab.screenY + translateY ||
-      screen > draggedTab.screenY + tabHeight + translateY
-    ) {
-      translateY = screen - draggedTab.screenY - tabHeight / 2;
-    }
-
     for (let tab of movingTabs) {
       tab.style.transform = `translate(${translateX}px, ${translateY}px)`;
     }
