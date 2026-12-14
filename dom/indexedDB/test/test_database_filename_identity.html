@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>IndexedDB database filename identity</title>
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+<link rel="stylesheet" href="/tests/SimpleTest/test.css">
+<script>
+function requestResult(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = event => {
+      event.preventDefault();
+      reject(request.error);
+    };
+  });
+}
+
+add_task(async function databaseFilenameIdentity() {
+  // These names exercise the existing on-disk filename compatibility format.
+  // They are built in such a way that the underlying hash will collide.
+  // Should the hash algorithm change, this test will start failing and would
+  // need to be updated (either removed or updated to collide on the new hash).
+  // This is unlikely to happen soon, since the hash is used to determine the
+  // DB file path, so it cannot be changed unless we migrate files to use a new
+  // naming scheme (see HashName function dom/indexedDB/ActorsParent.cpp)
+  const name = "AAAAAAAAAAA0xd043aaac1a17d4aAAAAAAAAAA";
+  const other = "AAAAAAAAAAA0x5884455bb0e4655AAAAAAAAAA";
+  await requestResult(indexedDB.deleteDatabase(name));
+  const open = indexedDB.open(name, 1);
+  open.onupgradeneeded = () => {
+    open.result.createObjectStore("store").put("saved", 1);
+  };
+  let db = await requestResult(open);
+  let errorName;
+  try {
+    await requestResult(indexedDB.deleteDatabase(other));
+  } catch (error) {
+    errorName = error.name;
+  }
+  is(errorName, "NotReadableError", "The stored database name is checked");
+  db.close();
+  db = await requestResult(indexedDB.open(name));
+  ok(db.objectStoreNames.contains("store"), "The original database is retained");
+  if (db.objectStoreNames.contains("store")) {
+    is(await requestResult(db.transaction("store").objectStore("store").get(1)),
+       "saved", "The original data is retained");
+  }
+  db.close();
+  await requestResult(indexedDB.deleteDatabase(name));
+});
+</script>

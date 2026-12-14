@@ -5,6 +5,8 @@ tags = "indexedDB indexedDB-regular"
 
 ["include:mochitest-common.toml"]
 
+["test_database_filename_identity.html"]
+
 ["test_file_os_delete.html"] # Bug 1819284: Run test_file_os_delete only for regular manifest.
 skip-if = [
   "xorigin", # Bug 1827617: Investigate test_file_os_delete.html failure in xorigin.
