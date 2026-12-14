@@ -61,6 +61,8 @@ subsuite = "taskgraph"
 
 ["test_transforms_test.py"]
 
+["test_util_ab.py"]
+
 ["test_util_attributes.py"]
 
 ["test_util_backstop.py"]

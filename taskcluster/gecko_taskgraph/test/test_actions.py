@@ -1227,11 +1227,11 @@ def ab_tasks_mocks(mocker):
         return "basedecisiontid"
 
     mocker.patch(
-        "gecko_taskgraph.actions.ab_tasks.find_decision_task",
+        "gecko_taskgraph.util.ab.find_decision_task",
         side_effect=find_decision_task,
     )
     mocker.patch(
-        "gecko_taskgraph.actions.ab_tasks.get_artifact",
+        "gecko_taskgraph.util.ab.get_artifact",
         return_value={AB_PROFILES_BUILD_LABEL: "basebuildtid"},
     )
 

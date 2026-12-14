@@ -112,6 +112,10 @@ def run_ab():
     if sorted(order) != ["base", "new"] or set(runs) != {"base", "new"}:
         log(f"invalid AB run configuration: {config!r}")
         return 1
+    for side, run in runs.items():
+        if run.get("error"):
+            log(f"cannot run the {side} side: {run['error']}")
+            return 1
     extra_config = json.loads(os.environ.get("EXTRA_MOZHARNESS_CONFIG", "{}"))
     current_installer_url = extra_config.get("installer_url")
     if not current_installer_url:

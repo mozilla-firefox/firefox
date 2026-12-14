@@ -16,6 +16,7 @@ transforms:
     - gecko_taskgraph.transforms.raptor_ab:transforms
     - gecko_taskgraph.transforms.ab_tasks:transforms
     - gecko_taskgraph.transforms.task:transforms
+    - gecko_taskgraph.transforms.ab_tasks:task_transforms
 
 # Adding a new test type or running tests on a new platform? Be sure to review
 # https://wiki.mozilla.org/Sheriffing/Job_Visibility_Policy

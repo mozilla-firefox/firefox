@@ -27,8 +27,19 @@ class TasksRegex(Schema, kw_only=True):
     exclude: Optional[list[str]] = None
 
 
+class AbConfig(Schema, kw_only=True):
+    # The push whose builds the AB tasks use as their base side.
+    base_revision: str
+    base_project: Optional[str] = None
+    # Build labels and task ids of that push, which the decision task looks up.
+    base_builds: Optional[dict[str, str]] = None
+
+
 class TryTaskConfig(Schema, kw_only=True):
     tasks: Optional[list[str]] = None
+    # The base push of the AB tasks among `tasks`, from `mach try perf --ab`.
+    # Without it, AB tasks run this push's build on both sides.
+    ab: Optional[AbConfig] = None
     browsertime: Optional[bool] = None
     disable_pgo: Optional[bool] = None
     env: Optional[dict[str, str]] = None

@@ -10,7 +10,6 @@ from functools import partial
 
 from taskcluster.exceptions import TaskclusterRestFailure
 from taskgraph.util.taskcluster import (
-    get_artifact,
     get_artifact_url,
     get_task_definition,
     list_artifacts,
@@ -18,67 +17,14 @@ from taskgraph.util.taskcluster import (
 )
 from taskgraph.util.treeherder import join_symbol, split_symbol
 
+from ..util.ab import base_push_tasks, build_references
 from ..util.perftest import use_raptor_ab_script
-from ..util.taskgraph import find_decision_task
 from .registry import register_callback_action
 from .util import create_tasks, fetch_graph_and_labels
 
 logger = logging.getLogger(__name__)
 
-# What the native profilers look for in MOZ_FETCHES_DIR, on every platform.
-SYMBOLS_ARTIFACT_NAME = "target.crashreporter-symbols.zip"
-
-ARTIFACT_REFERENCE = re.compile(r"^<([^/>]+)/(.+)>$")
-TASK_REFERENCE = re.compile(r"^<([^/>]+)>$")
-FULL_REVISION = re.compile(r"^[0-9a-f]{40}$")
 SCHEDULER_ID = re.compile(r"^(.+)-level-(\d+)$")
-
-
-def build_references(task):
-    """Where the task gets the build under test and its symbols from.
-
-    Both are task-references in the task's own definition, so reading them
-    avoids hardcoding artifact paths that differ per platform: target.zip on
-    Windows, target.tar.xz on Linux, target.dmg on macOS.
-
-    Returns the name of the dependency that provides them, the installer's
-    artifact path and the symbols' artifact path.
-    """
-    env = task.task["payload"]["env"]
-
-    extra_config = json.loads(env["EXTRA_MOZHARNESS_CONFIG"]["artifact-reference"])
-    match = ARTIFACT_REFERENCE.match(extra_config["installer_url"])
-    if not match:
-        raise Exception(
-            f"Cannot tell which task provides {task.label}'s installer: "
-            f"{extra_config['installer_url']!r}. This action needs the installer "
-            "to come from a task in this push."
-        )
-    installer_upstream, installer_artifact = match.groups()
-
-    fetches = json.loads(env["MOZ_FETCHES"]["task-reference"])
-    symbols = [f for f in fetches if f["artifact"].endswith(SYMBOLS_ARTIFACT_NAME)]
-    if not symbols:
-        raise Exception(
-            f"{task.label} does not fetch {SYMBOLS_ARTIFACT_NAME}, so its profiles "
-            "would not be symbolicated."
-        )
-    match = TASK_REFERENCE.match(symbols[0]["task"])
-    if not match:
-        raise Exception(
-            f"Cannot tell which task provides {task.label}'s symbols: "
-            f"{symbols[0]['task']!r}."
-        )
-    symbols_upstream = match.group(1)
-
-    if installer_upstream != symbols_upstream:
-        raise Exception(
-            f"{task.label} takes its installer from {installer_upstream} but its "
-            f"symbols from {symbols_upstream}. This action assumes one task "
-            "provides both, which holds on desktop but not on Android."
-        )
-
-    return installer_upstream, installer_artifact, symbols[0]["artifact"]
 
 
 def base_build_resolver(input, graph_config):
@@ -88,22 +34,7 @@ def base_build_resolver(input, graph_config):
 
     base_project = input["base_project"]
     base_revision = input["base_revision"]
-    if not FULL_REVISION.match(base_revision):
-        raise Exception(
-            f"The base revision {base_revision!r} is not a full 40-character "
-            "revision hash."
-        )
-    head_rev_param = "{}head_rev".format(graph_config["project-repo-param-prefix"])
-    base_parameters = {"project": base_project, head_rev_param: base_revision}
-    try:
-        decision_task_id = find_decision_task(base_parameters, graph_config)
-        label_to_taskid = get_artifact(decision_task_id, "public/label-to-taskid.json")
-    except TaskclusterRestFailure as e:
-        raise Exception(
-            f"Could not find a decision task for revision {base_revision} "
-            f"on {base_project}. Check the revision and the project, and wait "
-            "for the base push's decision task to finish."
-        ) from e
+    label_to_taskid = base_push_tasks(graph_config, base_project, base_revision)
 
     def resolve(build_label):
         if build_label not in label_to_taskid:
@@ -275,7 +206,9 @@ def schedule_ab_tasks(parameters, graph_config, input, labels):
                 "native profiling task instead. These tasks support AB "
                 f"profiles: {', '.join(supported)}"
             )
-        upstream, installer_artifact, symbols_artifact = build_references(task)
+        upstream, installer_artifact, symbols_artifact = build_references(
+            label, task.task["payload"]["env"]
+        )
         builds[label] = (
             task.dependencies[upstream],
             installer_artifact,
