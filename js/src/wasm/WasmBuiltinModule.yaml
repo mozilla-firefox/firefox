@@ -1040,4 +1040,29 @@
   fail_mode: FailOnNegI32
   uses_memory: false
 
+- op: ComponentThrowError
+  symbolic_address:
+    name: ComponentThrowError
+    type: Args_Int32_GeneralGeneral
+    needs_thunk: true
+  entry: ComponentThrowError
+  export: componentThrowError
+  params:
+    - 'externref'
+  fail_mode: FailOnNegI32
+  uses_memory: false
+
+- op: ComponentExceptionJSValue
+  symbolic_address:
+    name: ComponentExceptionJSValue
+    type: Args_General2
+    needs_thunk: true
+  entry: ComponentExceptionJSValue
+  export: componentExceptionJSValue
+  params:
+    - 'exnref'
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
+
 #endif // ENABLE_WASM_COMPONENTS

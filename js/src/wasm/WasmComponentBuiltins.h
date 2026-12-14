@@ -196,6 +196,12 @@ enum class AdapterTypeError : int32_t {
 // Throws a TypeError for the given AdapterTypeError reason. Always fails.
 int32_t ComponentThrowTypeError(Instance* instance, int32_t reason);
 
+// The JS-API's "create a component error" with `data`, which is then thrown.
+int32_t ComponentThrowError(Instance* instance, void* dataRef);
+
+// Convert an exnref into the unwrapped JS value it represents.
+void* ComponentExceptionJSValue(Instance* instance, void* exnRef);
+
 }  // namespace wasm
 }  // namespace js
 

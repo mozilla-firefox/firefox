@@ -273,6 +273,9 @@ const shapeEcho = echo => valueEcho("$shape", "i32 i32 i32", echo, shapeTypes);
      ["\u{1f600}", [255], "\u{1f600}"], ["\u{1f600}", new Uint8Array([255]), "\u{1f600}"]],
     ["(tuple string (list u8) (option char))", "i32 i32 i32 i32 i32 i32",
      ["", [], null], ["", new Uint8Array(), undefined]],
+    ["(list (result $point (error (list string))))", "i32 i32",
+     [{ kind: "ok", value: { x: 1, y: 2 } }, { kind: "error", value: ["a", "b"] }],
+     [obj({ kind: "ok", value: obj({ x: 1, y: 2 }) }), obj({ kind: "error", value: ["a", "b"] })]],
   ]) {
     let seen;
     assertDeepEq(valueEcho(type, flat, x => (seen = x), types)(input), expected);

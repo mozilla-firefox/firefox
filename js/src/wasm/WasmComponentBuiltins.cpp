@@ -18,6 +18,7 @@
 #  include "js/friend/ErrorMessages.h"  // js::GetErrorMessage, JSMSG_*
 #  include "util/Unicode.h"
 #  include "vm/BigIntType.h"
+#  include "vm/Interpreter.h"
 #  include "vm/Iteration.h"
 #  include "vm/SharedMem.h"
 #  include "vm/TypedArrayObject.h"
@@ -866,6 +867,47 @@ int32_t wasm::ComponentThrowTypeError(Instance* instance, int32_t reason) {
       break;
   }
   return -1;
+}
+
+int32_t wasm::ComponentThrowError(Instance* instance, void* dataRef) {
+  MOZ_ASSERT(SASigComponentThrowError.failureMode == FailureMode::FailOnNegI32);
+  JSContext* cx = instance->cx();
+  RootedValue data(cx, AnyRef::fromCompiledCode(dataRef).toJSValue());
+
+  // Manually call the constructor for ComponentError.
+  // TODO(wasm-cm): There should be a better way to do this.
+  JSObject* ctor =
+      GlobalObject::getOrCreateConstructor(cx, JSProto_ComponentError);
+  if (!ctor) {
+    return -1;
+  }
+  RootedValue ctorValue(cx, ObjectValue(*ctor));
+  ConstructArgs ctorArgs(cx);
+  if (!ctorArgs.init(cx, 2)) {
+    return -1;
+  }
+  ctorArgs[0].setString(cx->names().empty_);
+  ctorArgs[1].set(data);
+  RootedObject error(cx);
+  if (!Construct(cx, ctorValue, ctorArgs, ctorValue, &error)) {
+    return -1;
+  }
+
+  // Set the pending exception to the ComponentError.
+  RootedValue errorValue(cx, ObjectValue(*error));
+  JS_SetPendingException(cx, errorValue);
+  return -1;
+}
+
+void* wasm::ComponentExceptionJSValue(Instance* instance, void* exnRef) {
+  MOZ_ASSERT(SASigComponentExceptionJSValue.failureMode ==
+             FailureMode::FailOnInvalidRef);
+  JSContext* cx = instance->cx();
+  RootedValue value(cx, AnyRef::fromCompiledCode(exnRef)
+                            .toJSObject()
+                            .as<WasmExceptionObject>()
+                            .toJSValue());
+  return AnyRef::fromJSValueOrInvalid(cx, value).forCompiledCode();
 }
 
 #endif  // ENABLE_WASM_COMPONENTS
