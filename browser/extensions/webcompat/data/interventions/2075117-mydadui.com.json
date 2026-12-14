@@ -1,0 +1,15 @@
+{
+  "label": "i.mydadui.com",
+  "bugs": {
+    "2075117": {
+      "issue": "firefox-blocked-completely",
+      "matches": ["*://i.mydadui.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "ua_string": ["Chrome_with_FxQuantum"]
+    }
+  ]
+}
