@@ -1,0 +1,17 @@
+{
+  "label": "stg-lwuria.elementor.cloud",
+  "bugs": {
+    "2090934": {
+      "issue": "broken-scrolling",
+      "matches": ["*://stg-lwuria.elementor.cloud/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "content_scripts": {
+        "js": ["bug2090934-stg-lwuria.elementor.cloud-fix-wheel-scrolling.js"]
+      }
+    }
+  ]
+}
