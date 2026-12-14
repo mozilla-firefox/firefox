@@ -2975,10 +2975,17 @@ Preferences.addSetting({
     // overwriting prefs
     lazy.Sanitizer.maybeMigratePrefs("clearOnShutdown");
   },
-  disabled({ privateBrowsingAutoStart, cookieBehavior }) {
+  disabled({
+    privateBrowsingAutoStart,
+    cookieBehavior,
+    clearOnCloseCookies,
+    clearOnCloseCache,
+  }) {
     return (
       privateBrowsingAutoStart.value ||
-      cookieBehavior.value == Ci.nsICookieService.BEHAVIOR_REJECT
+      cookieBehavior.value == Ci.nsICookieService.BEHAVIOR_REJECT ||
+      clearOnCloseCookies.locked ||
+      clearOnCloseCache.locked
     );
   },
   get(_, { privateBrowsingAutoStart }) {
