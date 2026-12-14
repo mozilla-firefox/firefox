@@ -103,6 +103,20 @@ static MOZ_ALWAYS_INLINE void PodCopy(T* aDst, const T* aSrc, size_t aNElem) {
   MOZ_ASSERT(aNElem <= std::numeric_limits<size_t>::max() / sizeof(T),
              "trying to copy an impossible number of elements");
 
+  // GCC false-positive: value range propagation cannot prove mLength is bounded
+  // when Vector::convertToHeapStorage or Vector::shrinkStorageToFit inlines
+  // through here (Bug 661957).
+#if defined(__GNUC__) && !defined(__clang__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wstringop-overflow"
+#endif
+  if (aNElem <= 1) {
+    if (aNElem == 1) {
+      *aDst = *aSrc;
+    }
+    return;
+  }
+
 // Linux memcpy for small sizes seems slower than on other
 // platforms. So we use a loop for small sizes there only.
 //
@@ -116,12 +130,6 @@ static MOZ_ALWAYS_INLINE void PodCopy(T* aDst, const T* aSrc, size_t aNElem) {
   }
 #endif
 
-  // GCC false-positive: value range propagation cannot prove mLength is bounded
-  // when Vector::convertToHeapStorage inlines through here (Bug 661957).
-#if defined(__GNUC__) && !defined(__clang__)
-#  pragma GCC diagnostic push
-#  pragma GCC diagnostic ignored "-Wstringop-overflow"
-#endif
   memcpy(aDst, aSrc, aNElem * sizeof(T));
 #if defined(__GNUC__) && !defined(__clang__)
 #  pragma GCC diagnostic pop
