@@ -3861,22 +3861,14 @@ void nsGenericHTMLElement::FocusPreviousElementAfterHidingPopover() {
     return;
   }
 
-  // Step 20.2 at
+  // Step 14.2 at
   // https://html.spec.whatwg.org/multipage/popover.html#hide-popover-algorithm
   // If focusPreviousElement is true and document's focused area of the
   // document's DOM anchor is a shadow-including inclusive descendant of
   // element, then run the focusing steps for previouslyFocusedElement;
   nsIContent* currentFocus = OwnerDoc()->GetUnretargetedFocusedContent();
-  if (!currentFocus) {
-    return;
-  }
-  // The picker for customizable select needs gets the options slotted
-  // into it from the select. So we should check against the select,
-  // rather than the picker in that case.
-  if (currentFocus->IsShadowIncludingInclusiveDescendantOf(
-          GetPseudoElementType() == PseudoStyleType::Picker
-              ? GetContainingShadowHost()
-              : this)) {
+  if (currentFocus &&
+      currentFocus->IsShadowIncludingInclusiveDescendantOf(this)) {
     FocusOptions options;
     options.mPreventScroll = true;
     control->Focus(options, CallerType::NonSystem, IgnoreErrors());

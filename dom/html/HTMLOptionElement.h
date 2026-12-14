@@ -63,9 +63,6 @@ class HTMLOptionElement final : public nsGenericHTMLElement {
   nsresult BindToTree(BindContext&, nsINode& aParent) override;
   void UnbindFromTree(UnbindContext&) override;
 
-  bool IsHTMLFocusable(IsFocusableFlags, bool* aIsFocusable,
-                       int32_t* aTabIndex) override;
-
   nsresult Clone(dom::NodeInfo*, nsINode** aResult) const override;
 
   nsresult CopyInnerTo(mozilla::dom::Element* aDest);

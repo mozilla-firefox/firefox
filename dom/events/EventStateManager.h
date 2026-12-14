@@ -226,8 +226,6 @@ class EventStateManager : public nsSupportsWeakReference, public nsIObserver {
 
   static LazyLogModule& MouseCursorUpdateLogRef();
 
-  static bool IsOutsideDragThreshold(const LayoutDeviceIntPoint& aDistance);
-
   /* The PreHandleEvent method is called before event dispatch to either
    * the DOM or frames.  Any processing which must not be prevented or
    * cancelled should occur here.  Any processing which is intended to
