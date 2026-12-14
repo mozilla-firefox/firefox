@@ -9,7 +9,6 @@ add_setup(async function () {
     ],
   });
 
-  await ExperimentAPI.ready();
   await ExperimentAPI._rsLoader.finishedUpdating();
 
   registerCleanupFunction(async () => {

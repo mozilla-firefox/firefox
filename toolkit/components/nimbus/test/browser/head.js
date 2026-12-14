@@ -34,7 +34,8 @@ async function resetRemoteSettingsCollections({
 }
 
 add_setup(async function () {
-  await ExperimentAPI.ready();
+  // ExperimentAPI initialization should have already been started by BrowserGlue.
+  Assert.ok(!(await ExperimentAPI.init()), "ExperimentAPI initialized");
   await resetRemoteSettingsCollections();
 
   const sandbox = sinon.createSandbox();
