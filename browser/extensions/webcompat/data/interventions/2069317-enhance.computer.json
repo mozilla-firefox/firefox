@@ -1,0 +1,17 @@
+{
+  "label": "enhance.computer",
+  "bugs": {
+    "2069317": {
+      "issue": "firefox-blocked-completely",
+      "matches": ["*://www.enhance.computer/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "content_scripts": {
+        "js": ["add_chrome_to_useragent.js", "use_chrome_vendor.js"]
+      }
+    }
+  ]
+}

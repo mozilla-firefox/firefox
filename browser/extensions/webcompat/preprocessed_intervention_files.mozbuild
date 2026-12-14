@@ -177,6 +177,7 @@ preprocessed_intervention_files = [
     "bug2057149-patreon.com.js",
     "bug2058162-the-image-editor.com-allow_body_scrollbar.css",
     "bug2064355-snushus.eu-restore_terms_checkbox.css",
+    "bug2069317-enhance.computer.js",
     "bug2083597-treasurydirect.gov-fix_filter_dropdown_stacking.css",
     "bug2085312-npo.nl-fix_missing_campus_logo.css",
     "bug2086046-app.smokeball.com.js",
