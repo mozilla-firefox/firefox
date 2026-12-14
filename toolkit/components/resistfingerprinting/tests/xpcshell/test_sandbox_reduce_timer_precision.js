@@ -35,6 +35,8 @@ add_setup(() => {
     );
     Services.prefs.clearUserPref("privacy.resistFingerprinting.pbmode");
     Services.prefs.clearUserPref("privacy.resistFingerprinting");
+    Services.prefs.clearUserPref("privacy.fingerprintingProtection");
+    Services.prefs.clearUserPref("privacy.fingerprintingProtection.overrides");
   });
 });
 
@@ -62,5 +64,28 @@ add_task(function test_disable_rfp_after_sandbox_creation() {
   Assert.ok(
     !sandboxTimeIsRounded(sandbox),
     "Sandbox time is not rounded after disabling RFP"
+  );
+});
+
+add_task(function test_enable_fpp_override_after_sandbox_creation() {
+  Services.prefs.setBoolPref("privacy.resistFingerprinting", false);
+  Services.prefs.setBoolPref("privacy.fingerprintingProtection", true);
+  Services.prefs.setStringPref(
+    "privacy.fingerprintingProtection.overrides",
+    "-ReduceTimerPrecision"
+  );
+  const sandbox = Cu.Sandbox("https://example.com");
+  Assert.ok(
+    !sandboxTimeIsRounded(sandbox),
+    "Sandbox time is not rounded without the ReduceTimerPrecision override"
+  );
+
+  Services.prefs.setStringPref(
+    "privacy.fingerprintingProtection.overrides",
+    "+ReduceTimerPrecision"
+  );
+  Assert.ok(
+    sandboxTimeIsRounded(sandbox),
+    "Sandbox time is rounded after enabling the ReduceTimerPrecision override"
   );
 });
