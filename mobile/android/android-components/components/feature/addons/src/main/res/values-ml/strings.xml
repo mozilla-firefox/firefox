@@ -228,6 +228,8 @@
   <string name="mozac_feature_addons_install_addon_dialog_cancel">റദ്ദാക്കുക</string>
   <!-- In list of installed extensions and extension details screens: Banner button displayed when the update for the extension requires changes to its permission settings. Clicking it opens an update confirmation dialog listing the required changes. -->
   <string name="mozac_feature_addons_update_review_changes_button">മാറ്റങ്ങൾ അവലോകിക്കുക</string>
+  <!-- Message below the title of the confirmation dialog for updating an extension that needs new permissions. The words "Cancel" and "update" should match the translations used in mozac_feature_addons_updater_permissions_dialog_cancel_button and mozac_feature_addons_updater_permissions_dialog_update_button. -->
+  <string name="mozac_feature_addons_updater_permissions_dialog_description">നിലവിലെ പതിപ്പും ക്രമീകരണങ്ങളും നിലനിറുത്തണമെന്നുണ്ടെങ്കിൽ റദ്ദാക്കുക, അല്ലെങ്കിൽ പുതിയ പതിപ്പു ലഭിക്കാനും മാറ്റങ്ങൾ അംഗീകരിക്കാനും പുതുക്കുക.</string>
   <!-- Button in confirmation dialog for updating an extension that needs new permissions. Clicking it installs the update. -->
   <string name="mozac_feature_addons_updater_permissions_dialog_update_button">പുതുക്കുക</string>
   <!-- Button in confirmation dialog for updating an extension that needs new permissions. Clicking it closes the dialog without updating (the update can still be performed later). -->

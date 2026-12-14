@@ -80,7 +80,7 @@
   <!-- Description for the "pkcs11" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_pkcs11_description">Nodrošināt kriptogrāfiskās autentifikācijas pakalpojumus</string>
   <!-- Description for the "proxy" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_proxy_description">Pārvaldiet pārlūka starpniekservera iestatījumus</string>
+  <string name="mozac_feature_addons_permissions_proxy_description">Pārvaldi pārlūka starpniekservera iestatījumus</string>
   <!-- Description for the "sessions" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_sessions_description">Piekļūt nesen aizvērtajām cilnēm</string>
   <!-- Description for the "tabHide" WebExtensions API permission. -->
@@ -188,7 +188,7 @@
   <!-- This is displayed in a page where the user can see the installed and recommended(not installed yet) add-ons, this string indicates the not yet available section. -->
   <string name="mozac_feature_addons_unavailable_section">Pagaidām nav pieejams</string>
   <!-- This is displayed in a page where the user can see the installed and recommended(not installed yet) add-ons, this string indicates the disabled section. -->
-  <string name="mozac_feature_addons_disabled_section">Deaktivēts</string>
+  <string name="mozac_feature_addons_disabled_section">Atspējots</string>
   <!-- Displays a page with all the details of an add-on. -->
   <string name="mozac_feature_addons_details">Sīkāka informācija</string>
   <!-- Displays a page with all the permissions of an add-on. -->
