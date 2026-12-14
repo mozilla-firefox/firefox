@@ -205,7 +205,11 @@ class nsIGlobalObject : public nsISupports {
     return nullptr;
   }
 
-  void SetWebTaskSchedulingState(mozilla::dom::WebTaskSchedulingState* aState);
+  void SetWebTaskSchedulingState(mozilla::dom::WebTaskSchedulingState* aState) {
+    if (mWebTaskSchedulingState != aState) {
+      ChangeWebTaskSchedulingState(aState);
+    }
+  }
   mozilla::dom::WebTaskSchedulingState* GetWebTaskSchedulingState() const {
     return mWebTaskSchedulingState;
   }
@@ -427,6 +431,9 @@ class nsIGlobalObject : public nsISupports {
   size_t ShallowSizeOfExcludingThis(mozilla::MallocSizeOf aSizeOf) const;
 
  private:
+  void ChangeWebTaskSchedulingState(
+      mozilla::dom::WebTaskSchedulingState* aState);
+
   void ClearReports();
 
  private:

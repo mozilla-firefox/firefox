@@ -169,7 +169,7 @@ void nsIGlobalObject::TraverseObjectsInGlobal(
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mWebTaskSchedulingState)
 }
 
-void nsIGlobalObject::SetWebTaskSchedulingState(
+void nsIGlobalObject::ChangeWebTaskSchedulingState(
     mozilla::dom::WebTaskSchedulingState* aState) {
   // Keep CycleCollectedJSContext count of the globals that have a
   // WebTaskSchedulingState in sync. The context is null at thread shutdown, in
