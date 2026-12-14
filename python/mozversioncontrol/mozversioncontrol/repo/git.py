@@ -264,22 +264,18 @@ class GitRepository(Repository):
         if not paths:
             return
 
-        paths = [str(path) for path in paths]
-
         cmd = ["add"]
 
         if force:
             cmd.append("-f")
 
-        self._run_batched(*cmd, paths=paths)
+        self._run_batched(*cmd, paths=[str(path) for path in paths])
 
     def forget_add_remove_files(self, *paths: Union[str, Path]):
         if not paths:
             return
 
-        paths = [str(path) for path in paths]
-
-        self._run_batched("reset", paths=paths)
+        self._run_batched("reset", paths=[str(path) for path in paths])
 
     def get_tracked_files_finder(self, path=None):
         files = [p for p in self._run("ls-files", "-z").split("\0") if p]
@@ -604,6 +600,7 @@ class GitRepository(Repository):
         no_system_changes: bool = False,
     ):
         """Run the Git configuration steps."""
+        assert self._tool is not None
         if not update_only:
             print("Configuring git...")
 
@@ -673,7 +670,7 @@ class GitRepository(Repository):
 
         # Only do cinnabar checks if we're a git cinnabar repo
         if self.is_cinnabar_repo():
-            cinnabar_dir = str(self._update_git_cinnabar(state_dir))
+            cinnabar_dir = self._update_git_cinnabar(state_dir)
             cinnabar = to_optional_path(which("git-cinnabar"))
             if not cinnabar:
                 if "MOZILLABUILD" in os.environ:
@@ -781,6 +778,8 @@ class GitRepository(Repository):
 
         print("Ensuring watchman is properly configured...")
 
+        assert self._tool is not None
+
         hooks = Path(
             subprocess.check_output(
                 [
@@ -826,7 +825,9 @@ class GitRepository(Repository):
         )
 
     def get_patch_for_uncommitted_changes(
-        self, message: str = "[PATCH] Uncommitted changes", date: datetime = None
+        self,
+        message: str = "[PATCH] Uncommitted changes",
+        date: Optional[datetime] = None,
     ) -> str:
         """
         Generate a git format-patch style patch of all uncommitted changes in

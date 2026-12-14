@@ -20,7 +20,7 @@ from mozversioncontrol.errors import MissingVCSInfo, MissingVCSTool
 HG_TRY_URL = "ssh://hg.mozilla.org/try"
 
 
-def get_tool_path(tool: Optional[Union[str, Path]] = None):
+def get_tool_path(tool: Union[str, Path]):
     """Obtain the path of `tool`."""
     tool = Path(tool)
     if tool.is_absolute() and tool.exists():
@@ -150,7 +150,6 @@ class Repository(abc.ABC):
     def is_shallow(self) -> bool:
         """Whether this repo is a shallow clone."""
 
-    @property
     @abc.abstractmethod
     def is_cinnabar_repo(self) -> bool:
         """True if the repo is a git cinnabar repo"""
@@ -450,7 +449,8 @@ class Repository(abc.ABC):
         # parsed for information
         for line in process.stdout or []:
             print(line)
-        process.stdout.close()
+        if process.stdout:
+            process.stdout.close()
         process.wait()
 
         if process.returncode != 0:
@@ -473,7 +473,7 @@ class Repository(abc.ABC):
         """Return a list of commit SHAs for nodes on the current branch."""
 
     @abc.abstractmethod
-    def get_commit_patches(self, nodes: str) -> list[bytes]:
+    def get_commit_patches(self, nodes: list[str]) -> list[bytes]:
         """Return the contents of the patch `node` in the VCS's standard format."""
 
     @contextmanager

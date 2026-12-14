@@ -96,7 +96,7 @@ class HgRepository(Repository):
 
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(self, exc_type, exc_value, exc_tb):
         self._client.close()
 
     def _run(self, *args, **runargs):
@@ -226,22 +226,18 @@ class HgRepository(Repository):
         if not paths:
             return
 
-        paths = [str(path) for path in paths]
-
         args = ["addremove"]
         m = re.search(r"\d+\.\d+", self.tool_version)
         simplified_version = float(m.group(0)) if m else 0
         if simplified_version >= 3.9:
             args = ["--config", "extensions.automv="] + args
-        self._run_batched(*args, paths=paths)
+        self._run_batched(*args, paths=[str(path) for path in paths])
 
     def forget_add_remove_files(self, *paths: Union[str, Path]):
         if not paths:
             return
 
-        paths = [str(path) for path in paths]
-
-        self._run_batched("forget", paths=paths)
+        self._run_batched("forget", paths=[str(path) for path in paths])
 
     def get_tracked_files_finder(self, path=None):
         # Can return backslashes on Windows. Normalize to forward slashes.
@@ -378,9 +374,9 @@ class HgRepository(Repository):
     def get_commits(
         self,
         head: Optional[str] = None,
-        base_ref: Optional[str] = None,
         limit: Optional[int] = None,
         follow: Optional[list[str]] = None,
+        base_ref: Optional[str] = None,
     ) -> list[str]:
         """Return a list of commit SHAs for nodes on the current branch."""
         if not base_ref:
@@ -495,6 +491,7 @@ class HgRepository(Repository):
 
     def _update_mercurial_repo(self, url, dest: Path, revision):
         """Perform a clone/pull + update of a Mercurial repository."""
+        assert self._tool is not None
         # Disable common extensions whose older versions may cause `hg`
         # invocations to abort.
         pull_args = [self._tool]
@@ -540,6 +537,7 @@ class HgRepository(Repository):
         no_system_changes: bool = False,
     ):
         """Run the Mercurial configuration wizard."""
+        assert self._tool is not None
         vct_dir = self._update_vct(state_dir)
 
         # Run the config wizard from v-c-t.

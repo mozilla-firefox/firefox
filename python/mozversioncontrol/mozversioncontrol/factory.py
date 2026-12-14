@@ -9,7 +9,7 @@ import re
 import subprocess
 from functools import cache
 from pathlib import Path
-from typing import Literal, Optional, Union, overload
+from typing import Literal, Union, overload
 
 from packaging.version import Version
 
@@ -38,29 +38,29 @@ VCS_CLASSES: dict[str, type] = {
 
 @overload
 def get_specific_repository_object(
-    data: str, output_format: Literal["git"]
+    path: Union[str, Path], vcs: Literal["git"]
 ) -> GitRepository: ...
 
 
 @overload
 def get_specific_repository_object(
-    data: str, output_format: Literal["hg"]
+    path: Union[str, Path], vcs: Literal["hg"]
 ) -> HgRepository: ...
 
 
 @overload
 def get_specific_repository_object(
-    data: str, output_format: Literal["jj"]
+    path: Union[str, Path], vcs: Literal["jj"]
 ) -> JujutsuRepository: ...
 
 
 @overload
 def get_specific_repository_object(
-    data: str, output_format: Literal["src"]
+    path: Union[str, Path], vcs: Literal["src"]
 ) -> SrcRepository: ...
 
 
-def get_specific_repository_object(path: Optional[Union[str, Path]], vcs: str):
+def get_specific_repository_object(path: Union[str, Path], vcs: str):
     """Return a repository object for the given VCS and path."""
     resolved_path = Path(path).resolve()
 
@@ -105,7 +105,7 @@ def _check_jj_version():
         )
 
 
-def get_repository_object(path: Optional[Union[str, Path]]):
+def get_repository_object(path: Union[str, Path]):
     """Get a repository object for the repository at `path`.
     If `path` is not a known VCS repository, raise an exception.
     """

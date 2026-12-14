@@ -180,7 +180,7 @@ class SrcRepository(Repository):
     def get_commits(self, head=None, limit=None, follow=None):
         return []
 
-    def get_commit_patches(self, nodes: str):
+    def get_commit_patches(self, nodes: list[str]):
         return []
 
     def try_commit(self, commit_message: str, changed_files=None):
