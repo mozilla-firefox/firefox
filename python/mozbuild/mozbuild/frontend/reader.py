@@ -111,11 +111,17 @@ def _call_class_factory(factory, args, kwargs):
     return factory(*args, **kwargs)
 
 
+def _unique(objects):
+    return list({id(o): o for o in objects}.values())
+
+
 class _ContextPickler(pickle.Pickler):
     """Pickler for the contexts a worker process reads.
 
     Objects that both processes have (the config, the finder, ...) are sent
-    as their index in ``shared``. Classes created by ``class_factory``
+    as references to the memo, which each pickle starts by filling with them
+    in the order of ``shared`` without duplicates, so the unpickler must get
+    the same ``shared``. Classes created by ``class_factory``
     functions are sent as the call that created them. Other mozbuild objects
     are rebuilt without calling their constructors or their overridden
     mutators, which validate, normalize or have side effects, all of which
@@ -124,10 +130,25 @@ class _ContextPickler(pickle.Pickler):
 
     def __init__(self, file, shared):
         super().__init__(file, protocol=pickle.HIGHEST_PROTOCOL)
-        self._shared = {id(o): i for i, o in enumerate(shared)}
+        shared = _unique(shared)
+        self._file = file
+        self._shared_memo = {id(o): (i, o) for i, o in enumerate(shared)}
+        self._prologue = b"".join(
+            pickle.BININT
+            + i.to_bytes(4, "little", signed=True)
+            + pickle.BINPERSID
+            + pickle.MEMOIZE
+            + pickle.POP
+            for i in range(len(shared))
+        )
 
-    def persistent_id(self, obj):
-        return self._shared.get(id(obj))
+    def dump(self, obj):
+        # The unpickler memoizes the shared objects at the indices they have
+        # in self.memo, so that they are pickled as references to the memo,
+        # without the cost of a persistent_id call for every object.
+        self.memo = dict(self._shared_memo)
+        self._file.write(self._prologue)
+        super().dump(obj)
 
     def reducer_override(self, obj):
         cls = type(obj)
@@ -180,7 +201,7 @@ class _ContextPickler(pickle.Pickler):
 class _ContextUnpickler(pickle.Unpickler):
     def __init__(self, file, shared):
         super().__init__(file)
-        self._shared = shared
+        self._shared = _unique(shared)
 
     def persistent_load(self, pid):
         return self._shared[pid]
