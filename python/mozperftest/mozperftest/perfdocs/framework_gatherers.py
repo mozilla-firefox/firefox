@@ -213,6 +213,52 @@ class FrameworkGatherer:
         command_to_run_locally += "  ```\n\n"
         return command_to_run_locally
 
+    def build_task_tables(self, title, include_platform=None):
+        """
+        Builds the tables listing the CI tasks of a test, one table per platform.
+
+        :param str title: The name of the test.
+        :param include_platform: Optional callable taking a platform and
+            returning whether its table should be added.
+        :return str: The task tables, or an empty string if no CI task
+            runs the test.
+        """
+        if not self._task_list.get(title, []):
+            return ""
+
+        result = "* **Test Task**:\n\n"
+        for platform in sorted(self._task_list[title]):
+            if include_platform and not include_platform(platform):
+                continue
+            self._task_list[title][platform].sort(key=lambda x: x["test_name"])
+
+            table = TableBuilder(
+                title=self.get_platform_title(
+                    platform, self._task_list[title][platform]
+                ),
+                widths=[30] + [15 for x in BRANCHES],
+                header_rows=1,
+                headers=[["Test Name"] + BRANCHES],
+                indent=0,
+            )
+
+            for task in self._task_list[title][platform]:
+                values = [task["test_name"]]
+                values += [
+                    (
+                        "\u2705"
+                        if match_run_on_projects(
+                            {"project": x}, task["run_on_projects"]
+                        )
+                        else "\u274c"
+                    )
+                    for x in BRANCHES
+                ]
+                table.add_row(values)
+            result += f"{table.finish_table()}\n"
+
+        return result
+
 
 class RaptorGatherer(FrameworkGatherer):
     """
@@ -453,39 +499,15 @@ class RaptorGatherer(FrameworkGatherer):
                         description[key] = description[key].replace("\n", " ")
                     result += f"* **{sub_title}**: {description[key]}\n"
 
-            if self._task_list.get(title, []):
-                result += "* **Test Task**:\n\n"
-                for platform in sorted(self._task_list[title]):
-                    if (suite_name == "mobile" and "android" not in platform) or (
-                        suite_name == "desktop" and "android" in platform
-                    ):
-                        continue
-                    self._task_list[title][platform].sort(key=lambda x: x["test_name"])
-
-                    table = TableBuilder(
-                        title=self.get_platform_title(
-                            platform, self._task_list[title][platform]
-                        ),
-                        widths=[30] + [15 for x in BRANCHES],
-                        header_rows=1,
-                        headers=[["Test Name"] + BRANCHES],
-                        indent=0,
+            result += self.build_task_tables(
+                title,
+                include_platform=lambda platform: (
+                    not (
+                        (suite_name == "mobile" and "android" not in platform)
+                        or (suite_name == "desktop" and "android" in platform)
                     )
-
-                    for task in self._task_list[title][platform]:
-                        values = [task["test_name"]]
-                        values += [
-                            (
-                                "\u2705"
-                                if match_run_on_projects(
-                                    {"project": x}, task["run_on_projects"]
-                                )
-                                else "\u274c"
-                            )
-                            for x in BRANCHES
-                        ]
-                        table.add_row(values)
-                    result += f"{table.finish_table()}\n"
+                ),
+            )
 
         result += "::::\n"
         return [result]
@@ -704,35 +726,7 @@ class TalosGatherer(FrameworkGatherer):
                             value[k] = str(v).replace("\\", r"/")
                 result += r"* " + key + r": " + str(value) + r"\n"
 
-        if self._task_list.get(title, []):
-            result += "* **Test Task**:\n\n"
-            for platform in sorted(self._task_list[title]):
-                self._task_list[title][platform].sort(key=lambda x: x["test_name"])
-
-                table = TableBuilder(
-                    title=self.get_platform_title(
-                        platform, self._task_list[title][platform]
-                    ),
-                    widths=[30] + [15 for x in BRANCHES],
-                    header_rows=1,
-                    headers=[["Test Name"] + BRANCHES],
-                    indent=0,
-                )
-
-                for task in self._task_list[title][platform]:
-                    values = [task["test_name"]]
-                    values += [
-                        (
-                            "\u2705"
-                            if match_run_on_projects(
-                                {"project": x}, task["run_on_projects"]
-                            )
-                            else "\u274c"
-                        )
-                        for x in BRANCHES
-                    ]
-                    table.add_row(values)
-                result += f"{table.finish_table()}\n"
+        result += self.build_task_tables(title)
 
         result += "::::\n"
         return [result]

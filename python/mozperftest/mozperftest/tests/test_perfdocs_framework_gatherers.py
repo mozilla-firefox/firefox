@@ -389,6 +389,46 @@ def test_raptor_build_test_description_with_task_list(structured_logger):
         assert "my_test-e10s" in text
 
 
+def test_raptor_build_test_description_desktop_skips_android_tasks(
+    structured_logger,
+):
+    with tempfile.TemporaryDirectory() as tmpdir:
+        top_dir = pathlib.Path(tmpdir)
+        _setup_fg_logger(MagicMock(), structured_logger, top_dir)
+
+        from mozperftest.perfdocs.framework_gatherers import RaptorGatherer
+
+        g = _make_gatherer(RaptorGatherer, top_dir)
+        g._descriptions["desktop"] = [
+            {"name": "my_test", "manifest": "", "metrics": []}
+        ]
+        g._task_list["my_test"] = {
+            platform: [
+                {
+                    "test_name": test_name,
+                    "run_on_projects": ["mozilla-central"],
+                    "worker_pool": "releng-hardware/gecko-t-linux-talos-2404",
+                }
+            ]
+            for platform, test_name in (
+                ("test-linux64/opt", "my_test-desktop"),
+                ("test-android-hw-a55-14-0-aarch64/opt", "my_test-android"),
+            )
+        }
+
+        with mock.patch(
+            "mozperftest.perfdocs.framework_gatherers.match_run_on_projects",
+            return_value=True,
+        ):
+            result = g.build_test_description(
+                "my_test", suite_name="desktop", metrics_info={}
+            )
+
+        text = result[0]
+        assert "my_test-desktop" in text
+        assert "my_test-android" not in text
+
+
 @mock.patch("mozperftest.perfdocs.framework_gatherers.TestManifest")
 @mock.patch("mozperftest.perfdocs.framework_gatherers.ScriptInfo")
 def test_mozperftest_get_test_list_skips_objdir(MockSI, MockTM, structured_logger):
