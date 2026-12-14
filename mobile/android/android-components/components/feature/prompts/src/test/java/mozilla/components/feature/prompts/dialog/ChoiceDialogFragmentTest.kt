@@ -708,6 +708,27 @@ class ChoiceDialogFragmentTest {
     }
 
     @Test
+    fun `updateChoices refreshes the displayed choices`() {
+        val fragment = spy(newInstance(arrayOf(item), "sessionId", "uid", true, SINGLE_CHOICE_DIALOG_TYPE))
+
+        fragment.feature = mockFeature
+        doReturn(appCompatContext).`when`(fragment).requireContext()
+
+        val dialog = fragment.onCreateDialog(null)
+        dialog.show()
+        doReturn(dialog).`when`(fragment).dialog
+
+        val updatedChoices = arrayOf(item.copy(label = "item2"), item.copy(label = "item3", selected = true))
+        fragment.updateChoices(updatedChoices)
+
+        assertEquals("uid", fragment.promptRequestUID)
+        assertTrue(dialog.isShowing)
+
+        val adapter = dialog.findViewById<RecyclerView>(R.id.recyclerView)!!.adapter as ChoiceAdapter
+        assertEquals(2, adapter.itemCount)
+    }
+
+    @Test
     fun `test toArrayOfChoices`() {
         val parcelables = Array<Parcelable>(1) { Choice(id = "id", label = "label") }
         val choice = parcelables.toArrayOfChoices()

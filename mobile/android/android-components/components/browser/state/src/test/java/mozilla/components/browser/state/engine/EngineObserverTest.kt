@@ -1585,6 +1585,27 @@ class EngineObserverTest {
     }
 
     @Test
+    fun `engineObserverHandlesOnPromptUpdate with the same uid`() = runTest {
+        val captureActionsMiddleware = CaptureActionsMiddleware<BrowserState, BrowserAction>()
+        val promptRequest = PromptRequest.SingleChoice(arrayOf(), {}, {})
+        val store = BrowserStore(middleware = listOf(captureActionsMiddleware))
+        val observer =
+            EngineObserver(
+                tabId = "tab-id",
+                store = store,
+                scope = this,
+            )
+
+        observer.onPromptUpdate(promptRequest.uid, promptRequest)
+        testScheduler.advanceUntilIdle()
+
+        captureActionsMiddleware.assertFirstAction(ContentAction.UpdatePromptRequestAction::class) { action ->
+            assertEquals("tab-id", action.sessionId)
+            assertEquals(promptRequest, action.promptRequest)
+        }
+    }
+
+    @Test
     fun engineObserverHandlesWindowRequest() = runTest {
         val windowRequest: WindowRequest = mock()
         val captureActionsMiddleware = CaptureActionsMiddleware<BrowserState, BrowserAction>()

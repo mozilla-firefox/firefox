@@ -341,7 +341,11 @@ internal class EngineObserver(
     }
 
     override fun onPromptUpdate(previousPromptRequestUid: String, promptRequest: PromptRequest) {
-        dispatchAsync(ContentAction.ReplacePromptRequestAction(tabId, previousPromptRequestUid, promptRequest))
+        if (previousPromptRequestUid == promptRequest.uid) {
+            dispatchAsync(ContentAction.UpdatePromptRequestAction(tabId, promptRequest))
+        } else {
+            dispatchAsync(ContentAction.ReplacePromptRequestAction(tabId, previousPromptRequestUid, promptRequest))
+        }
     }
 
     override fun onRepostPromptCancelled() {

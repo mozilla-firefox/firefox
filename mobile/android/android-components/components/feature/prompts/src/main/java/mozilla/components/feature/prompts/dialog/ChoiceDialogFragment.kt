@@ -31,9 +31,8 @@ private const val KEY_DIALOG_TYPE = "KEY_DIALOG_TYPE"
  */
 internal class ChoiceDialogFragment : PromptDialogFragment() {
 
-    internal val choices: Array<Choice> by lazy {
-        safeArguments.getParcelableArrayCompat(KEY_CHOICES, Choice::class.java) ?: emptyArray()
-    }
+    internal val choices: Array<Choice>
+        get() = safeArguments.getParcelableArrayCompat(KEY_CHOICES, Choice::class.java) ?: emptyArray()
 
     @VisibleForTesting internal val dialogType: Int by lazy { safeArguments.getInt(KEY_DIALOG_TYPE) }
 
@@ -95,6 +94,19 @@ internal class ChoiceDialogFragment : PromptDialogFragment() {
             adapter = ChoiceAdapter(this@ChoiceDialogFragment, inflater)
         }
         return view
+    }
+
+    /**
+     * Update the displayed choices in place, keeping this dialog visible instead of dismissing it and showing a new
+     * one.
+     */
+    internal fun updateChoices(choices: Array<Choice>) {
+        safeArguments.putParcelableArray(KEY_CHOICES, choices)
+        dialog?.findViewById<RecyclerView>(R.id.recyclerView)?.apply {
+            mapSelectChoice.clear()
+            adapter = ChoiceAdapter(this@ChoiceDialogFragment, LayoutInflater.from(requireContext()))
+            layoutManager?.scrollToPosition(choices.indexOfFirst { it.selected })
+        }
     }
 
     fun onSelect(selectedChoice: Choice) {

@@ -474,6 +474,8 @@ private constructor(
                     .collect { state ->
                         state?.content?.let { content ->
                             if (content.promptRequests.lastOrNull() != activePromptRequest) {
+                                var updatedActivePrompt = false
+
                                 // Dismiss any active select login or credit card prompt if it does
                                 // not match the current prompt request for the session.
                                 when (activePromptRequest) {
@@ -510,7 +512,9 @@ private constructor(
                                     is MultipleChoice,
                                     is MenuChoice -> {
                                         (activePrompt?.get() as? ChoiceDialogFragment)?.let { dialog ->
-                                            if (dialog.isStateSaved) {
+                                            if (maybeUpdateActiveChoiceDialog(dialog, content)) {
+                                                updatedActivePrompt = true
+                                            } else if (dialog.isStateSaved) {
                                                 dialog.dismissAllowingStateLoss()
                                             } else {
                                                 activePromptsToDismiss.remove(dialog)
@@ -524,7 +528,9 @@ private constructor(
                                     }
                                 }
 
-                                onPromptRequested(state)
+                                if (!updatedActivePrompt) {
+                                    onPromptRequested(state)
+                                }
                             } else if (!content.loading) {
                                 promptAbuserDetector.resetJSAlertAbuseState()
                             } else {
@@ -1330,6 +1336,25 @@ private constructor(
         promptAbuserDetector.updateJSDialogAbusedState()
     }
 
+    /**
+     * Try to update a choice prompt request to the [ChoiceDialogFragment] which is already displayed for the request it
+     * replaced, so that the dialog stays open and only its content changes.
+     */
+    private fun maybeUpdateActiveChoiceDialog(
+        promptDialog: ChoiceDialogFragment,
+        content: ContentState,
+    ): Boolean {
+        content.promptRequests.lastOrNull()?.let { updatedRequest ->
+            updatedRequest.choicesOrNull()?.let { updatedChoices ->
+                if (updatedRequest.uid == promptDialog.promptRequestUID) {
+                    promptDialog.updateChoices(updatedChoices)
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
     /** If the ChoiceDialogFragment's choices data were updated, we need to dismiss the previous dialog. */
     private fun maybeDismissPreviousDialog(session: SessionState) {
         activePrompt?.get()?.let { promptDialog ->
@@ -1569,3 +1594,11 @@ internal fun BrowserStore.consumeAllSessionPrompts(
             }
     }
 }
+
+private fun PromptRequest.choicesOrNull(): Array<Choice>? =
+    when (this) {
+        is SingleChoice -> choices
+        is MultipleChoice -> choices
+        is MenuChoice -> choices
+        else -> null
+    }

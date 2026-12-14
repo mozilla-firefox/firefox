@@ -458,7 +458,10 @@ sealed class ContentAction : BrowserAction() {
     /** Removes the [HitResult] of the [ContentState] with the given [sessionId]. */
     data class ConsumeHitResultAction(val sessionId: String) : ContentAction()
 
-    /** Updates the [PromptRequest] of the [ContentState] with the given [sessionId]. */
+    /**
+     * Adds the [PromptRequest] to the [ContentState] with the given [sessionId], or updates the existing one with the
+     * same [PromptRequest.uid].
+     */
     data class UpdatePromptRequestAction(val sessionId: String, val promptRequest: PromptRequest) : ContentAction()
 
     /** Removes the [PromptRequest] of the [ContentState] with the given [sessionId]. */

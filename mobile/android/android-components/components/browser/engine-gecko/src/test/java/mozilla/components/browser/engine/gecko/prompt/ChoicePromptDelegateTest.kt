@@ -52,6 +52,7 @@ class ChoicePromptDelegateTest {
 
         assertTrue(isOnPromptUpdateCalled)
         assertEquals(prompt.uid, observedUID)
+        assertEquals(prompt.uid, observedPrompt!!.uid)
         // Verify if the onConfirm and onDismiss callbacks were changed
         (observedPrompt as PromptRequest.SingleChoice).onConfirm(mock())
         (observedPrompt as PromptRequest.SingleChoice).onDismiss()

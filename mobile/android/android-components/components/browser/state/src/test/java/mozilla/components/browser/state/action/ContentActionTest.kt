@@ -39,6 +39,7 @@ import mozilla.components.concept.engine.manifest.WebAppManifest
 import mozilla.components.concept.engine.permission.Permission.AppLocationCoarse
 import mozilla.components.concept.engine.permission.Permission.ContentGeoLocation
 import mozilla.components.concept.engine.permission.PermissionRequest
+import mozilla.components.concept.engine.prompt.Choice
 import mozilla.components.concept.engine.prompt.PromptRequest
 import mozilla.components.concept.engine.window.WindowRequest
 import mozilla.components.support.test.mock
@@ -636,7 +637,7 @@ class ContentActionTest {
     fun `UpdatePromptRequestAction updates requests`() {
         assertTrue(tab.content.promptRequests.isEmpty())
 
-        val promptRequest1: PromptRequest = mock<PromptRequest.SingleChoice>()
+        val promptRequest1: PromptRequest = PromptRequest.SingleChoice(arrayOf(), {}, {})
 
         state =
             BrowserStateReducer.reduce(
@@ -647,7 +648,7 @@ class ContentActionTest {
         assertEquals(1, tab.content.promptRequests.size)
         assertEquals(promptRequest1, tab.content.promptRequests[0])
 
-        val promptRequest2: PromptRequest = mock<PromptRequest.MultipleChoice>()
+        val promptRequest2: PromptRequest = PromptRequest.MultipleChoice(arrayOf(), {}, {})
 
         state =
             BrowserStateReducer.reduce(
@@ -657,6 +658,23 @@ class ContentActionTest {
 
         assertEquals(2, tab.content.promptRequests.size)
         assertEquals(promptRequest1, tab.content.promptRequests[0])
+        assertEquals(promptRequest2, tab.content.promptRequests[1])
+    }
+
+    @Test
+    fun `UpdatePromptRequestAction updates the existing request with the same uid`() {
+        val promptRequest1 = PromptRequest.SingleChoice(arrayOf(), {}, {})
+        val promptRequest2 = PromptRequest.MultipleChoice(arrayOf(), {}, {})
+
+        state = BrowserStateReducer.reduce(state, ContentAction.UpdatePromptRequestAction(tab.id, promptRequest1))
+        state = BrowserStateReducer.reduce(state, ContentAction.UpdatePromptRequestAction(tab.id, promptRequest2))
+
+        val updatedPromptRequest1 = promptRequest1.copy(choices = arrayOf(Choice(id = "1", label = "Option")))
+        state =
+            BrowserStateReducer.reduce(state, ContentAction.UpdatePromptRequestAction(tab.id, updatedPromptRequest1))
+
+        assertEquals(2, tab.content.promptRequests.size)
+        assertEquals(updatedPromptRequest1, tab.content.promptRequests[0])
         assertEquals(promptRequest2, tab.content.promptRequests[1])
     }
 

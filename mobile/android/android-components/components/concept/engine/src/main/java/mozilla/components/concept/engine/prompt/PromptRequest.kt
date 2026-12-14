@@ -29,7 +29,7 @@ import mozilla.components.concept.storage.LoginEntry
  */
 sealed class PromptRequest(
     val shouldDismissOnLoad: Boolean = true,
-    val uid: String = UUID.randomUUID().toString(),
+    open val uid: String = UUID.randomUUID().toString(),
 ) {
     /**
      * Value type that represents a request for a single choice prompt.
@@ -37,11 +37,13 @@ sealed class PromptRequest(
      * @property choices All the possible options.
      * @property onConfirm A callback indicating which option was selected.
      * @property onDismiss A callback executed when dismissed.
+     * @property uid [PromptRequest] unique identifier, kept when the prompt is updated with new choices.
      */
     data class SingleChoice(
         val choices: Array<Choice>,
         val onConfirm: (Choice) -> Unit,
         override val onDismiss: () -> Unit,
+        override val uid: String = UUID.randomUUID().toString(),
     ) : PromptRequest(), Dismissible
 
     /**
@@ -50,11 +52,13 @@ sealed class PromptRequest(
      * @property choices All the possible options.
      * @property onConfirm A callback indicating witch options has been selected.
      * @property onDismiss A callback executed when dismissed.
+     * @property uid [PromptRequest] unique identifier, kept when the prompt is updated with new choices.
      */
     data class MultipleChoice(
         val choices: Array<Choice>,
         val onConfirm: (Array<Choice>) -> Unit,
         override val onDismiss: () -> Unit,
+        override val uid: String = UUID.randomUUID().toString(),
     ) : PromptRequest(), Dismissible
 
     /**
@@ -63,11 +67,13 @@ sealed class PromptRequest(
      * @property choices All the possible options.
      * @property onConfirm A callback indicating which option was selected.
      * @property onDismiss A callback executed when dismissed.
+     * @property uid [PromptRequest] unique identifier, kept when the prompt is updated with new choices.
      */
     data class MenuChoice(
         val choices: Array<Choice>,
         val onConfirm: (Choice) -> Unit,
         override val onDismiss: () -> Unit,
+        override val uid: String = UUID.randomUUID().toString(),
     ) : PromptRequest(), Dismissible
 
     /**
