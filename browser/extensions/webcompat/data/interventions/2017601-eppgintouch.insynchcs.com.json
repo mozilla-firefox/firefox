@@ -1,0 +1,18 @@
+{
+  "label": "eppgintouch.insynchcs.com",
+  "bugs": {
+    "2017601": {
+      "issue": "unsupported-warning",
+      "matches": ["*://eppgintouch.insynchcs.com/*"]
+    }
+  },
+  "css": {
+    "hide_unsupported_warning": "#modal-downloadChrome, body:has(#modal-downloadChrome.in) .modal-backdrop { display: none !important; } body.modal-open:has(#modal-downloadChrome.in) { overflow: auto !important; padding-right: 0 !important; } body:has(#modal-downloadChrome.in) #dvPPLoginBlock { display: block !important; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "css": ["hide_unsupported_warning"]
+    }
+  ]
+}

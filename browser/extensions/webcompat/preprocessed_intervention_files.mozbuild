@@ -159,6 +159,7 @@ preprocessed_intervention_files = [
     "bug2012789-zoopla.co.uk.js",
     "bug2015406-tiktok.com-fix_reply_button.css",
     "bug2016030-prodamus.ru-fix_hidden_content.css",
+    "bug2017601-eppgintouch.insynchcs.com-hide_unsupported_warning.css",
     "bug2018892-museumofpragueai.com-hide_mic_icon.css",
     "bug2018892-museumofpragueai.com.js",
     "bug2020285-Eurocontrol_Network_Operations_Portal.js",
