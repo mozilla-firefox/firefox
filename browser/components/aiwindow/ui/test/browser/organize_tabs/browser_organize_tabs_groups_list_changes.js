@@ -33,16 +33,15 @@ describe("Auto Tab Grouping toolbar button", () => {
         () => panel._flyoutPanel?.state === "open",
         "The list is open"
       );
+      const flyout = panel._flyoutPanel;
 
       win.dispatchEvent(new win.Event("deactivate"));
-      await TestUtils.waitForCondition(
-        () => panel._flyoutPanel.state === "closed",
-        "Switching away from the window closes the list"
+      await waitForChange(
+        win.document.getElementById("mainPopupSet"),
+        () => !win.document.getElementById("smartwindow-group-tabs-panel"),
+        "Switching away from the window closes the panel"
       );
-      Assert.ok(
-        win.document.getElementById("smartwindow-group-tabs-panel"),
-        "The panel itself is left open"
-      );
+      Assert.ok(!flyout.isConnected, "The list goes with the panel");
     });
 
     it("stays open and up to date when a group is deleted from the list", async () => {

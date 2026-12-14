@@ -450,6 +450,57 @@ describe("Auto Tab Grouping toolbar button", () => {
     });
   });
 
+  describe("dismissing the panel from outside of it", () => {
+    it("closes on a click outside of it", async () => {
+      await openPanelWithSuggestions(win);
+
+      win.document.documentElement.dispatchEvent(
+        new win.MouseEvent("mousedown", { bubbles: true })
+      );
+      await waitForChange(
+        win.document.getElementById("mainPopupSet"),
+        () => !win.document.getElementById("smartwindow-group-tabs-panel"),
+        "A click outside the panel closes it"
+      );
+      win.document.documentElement.dispatchEvent(
+        new win.MouseEvent("mouseup", { bubbles: true })
+      );
+    });
+
+    it("closes when a window drag starts from the toolbar", async () => {
+      await openPanelWithSuggestions(win);
+
+      win.dispatchEvent(new win.Event("draggableregionleftmousedown"));
+      await waitForChange(
+        win.document.getElementById("mainPopupSet"),
+        () => !win.document.getElementById("smartwindow-group-tabs-panel"),
+        "Pressing on the toolbar's empty space closes the panel"
+      );
+    });
+
+    describe("with popup auto-hide disabled", () => {
+      usePrefs([["ui.popup.disable_autohide", true]]);
+
+      it("stays open so the panel can be inspected", async () => {
+        const panel = await openPanelWithSuggestions(win);
+
+        win.dispatchEvent(new win.Event("deactivate"));
+        Assert.equal(panel.state, "open", "Leaving the window keeps it open");
+
+        win.dispatchEvent(new win.Event("draggableregionleftmousedown"));
+        Assert.equal(panel.state, "open", "A window drag keeps it open");
+
+        win.document.documentElement.dispatchEvent(
+          new win.MouseEvent("mousedown", { bubbles: true })
+        );
+        Assert.equal(panel.state, "open", "A click outside keeps it open");
+        win.document.documentElement.dispatchEvent(
+          new win.MouseEvent("mouseup", { bubbles: true })
+        );
+      });
+    });
+  });
+
   describe("moving through the panel's rows with the keyboard", () => {
     const sandbox = useSandbox();
 

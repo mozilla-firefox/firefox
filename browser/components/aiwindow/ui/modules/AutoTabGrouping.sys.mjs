@@ -29,6 +29,7 @@ const lazy = XPCOMUtils.declareLazy({
     pref: "browser.smartwindow.autoTabGrouping.minCandidateTabs",
   },
   timeoutMs: { pref: "browser.smartwindow.autoTabGrouping.timeoutMs" },
+  disableAutohide: { pref: "ui.popup.disable_autohide", default: false },
 });
 
 const PANEL_ID = "smartwindow-group-tabs-panel";
@@ -192,8 +193,13 @@ export const AutoTabGrouping = {
     this._panels.set(win, panel);
 
     // The panel is noautohide so hovering the flyout (a second popup) cannot
-    // roll it up; dismiss it ourselves on Escape or a click outside both popups
-    // and the toolbar button.
+    // roll it up; dismiss it ourselves on Escape, on a click outside both
+    // popups and the toolbar button, and when the window is left behind.
+    const autoHide = () => {
+      if (!lazy.disableAutohide) {
+        panel.hidePopup();
+      }
+    };
     const onMouseDown = event => {
       const target = event.target;
       const trigger = target.closest?.("menupopup")?.triggerNode ?? target;
@@ -204,7 +210,7 @@ export const AutoTabGrouping = {
       ) {
         return;
       }
-      panel.hidePopup();
+      autoHide();
     };
     const onKeyDown = event => {
       if (event.key !== "Escape") {
@@ -219,9 +225,6 @@ export const AutoTabGrouping = {
       panel._restoreFocus = true;
       panel.hidePopup();
     };
-    // The flyout is a preview of the row the user is on, so it has no business
-    // floating over whatever they switched to.
-    const onDeactivate = () => this._hideFlyout(panel);
     const groupsObserver = { observe: () => this._onGroupsChanged(win, panel) };
     let observingGroups = false;
 
@@ -230,7 +233,8 @@ export const AutoTabGrouping = {
       panel._card.focus();
       win.addEventListener("mousedown", onMouseDown, true);
       win.addEventListener("keydown", onKeyDown, true);
-      win.addEventListener("deactivate", onDeactivate);
+      win.addEventListener("deactivate", autoHide);
+      win.addEventListener("draggableregionleftmousedown", autoHide);
       observingGroups = true;
       for (const topic of GROUPS_CHANGED_TOPICS) {
         Services.obs.addObserver(groupsObserver, topic);
@@ -245,7 +249,8 @@ export const AutoTabGrouping = {
       button.setAttribute("aria-expanded", "false");
       win.removeEventListener("mousedown", onMouseDown, true);
       win.removeEventListener("keydown", onKeyDown, true);
-      win.removeEventListener("deactivate", onDeactivate);
+      win.removeEventListener("deactivate", autoHide);
+      win.removeEventListener("draggableregionleftmousedown", autoHide);
       // The panel can be hidden without ever having been shown.
       if (observingGroups) {
         observingGroups = false;
