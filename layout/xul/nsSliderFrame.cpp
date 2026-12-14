@@ -243,7 +243,7 @@ void nsDisplaySliderMarks::PaintMarks(nsDisplayListBuilder* aDisplayListBuilder,
           markRect, appUnitsPerDevPixel);
       dRect.Inflate(increasePixelsX, increasePixelsY);
       wr::LayoutRect layoutRect = wr::ToLayoutRect(dRect);
-      aBuilder->PushRect(layoutRect, layoutRect, BackfaceIsHidden(), false,
+      aBuilder->PushRect(layoutRect, layoutRect, !BackfaceIsHidden(), false,
                          false, wr::ToColorF(fillColor));
     }
   }

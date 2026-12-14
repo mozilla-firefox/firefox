@@ -1,0 +1,16 @@
+<!DOCTYPE HTML>
+<html class="reftest-wait">
+<head>
+<script>
+  function doTest() {
+    frames[0].setScrollMarks([30, 70, 110]);
+    document.documentElement.removeAttribute("class");
+  }
+</script>
+</head>
+<body onload="doTest()">
+<div style='position: absolute; width: 300px; padding: 0; transform-style: preserve-3d;'>
+  <iframe style='position: relative; border: none; height: 200px; vertical-align: middle; transform: scaleX(-1);' src='data:text/html,<p style="height: 400px;"></p>'></iframe>
+</div>
+</body>
+</html>

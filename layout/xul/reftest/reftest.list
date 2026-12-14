@@ -12,3 +12,5 @@ fuzzy(0-16,0-128) random-if(Android) == chrome://reftest/content/xul/reftest/ima
 != chrome://reftest/content/xul/reftest/scrollbar-marks2.html chrome://reftest/content/xul/reftest/scrollbar-marks.html
 # This test is fuzzy as the marks cannot be positioned exactly as the real ones are measured in dev pixels.
 fuzzy(0-10,0-170) == chrome://reftest/content/xul/reftest/scrollbar-marks-overlay.html chrome://reftest/content/xul/reftest/scrollbar-marks-overlay-ref.html
+# Find marks on a back-facing scrollbar whose backface is visible.
+== chrome://reftest/content/xul/reftest/scrollbar-marks-backface.html chrome://reftest/content/xul/reftest/scrollbar-marks-backface-ref.html
