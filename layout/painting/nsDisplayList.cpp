@@ -32,6 +32,7 @@
 #include "mozilla/AnimationPerformanceWarning.h"
 #include "mozilla/AnimationUtils.h"
 #include "mozilla/AutoRestore.h"
+#include "mozilla/CachedWrPath.h"
 #include "mozilla/DisplayPortUtils.h"
 #include "mozilla/EffectCompositor.h"
 #include "mozilla/EffectSet.h"
@@ -8475,6 +8476,46 @@ static nsPoint ClipPathToUserSpaceOffset(nsIFrame* aFrame,
          toBoundingBox;
 }
 
+// The WebRender path of a frame's clip-path basic shape, kept across display
+// lists. It is only valid for the shape and the geometry that it was recorded
+// with.
+struct CachedClipPathShape {
+  StyleBasicShape mShape;
+  nsRect mRefBox;
+  nsPoint mToUserSpace;
+  int32_t mAppUnitsPerDevPixel;
+  StyleZoom mZoom;
+  RefPtr<CachedWrPath> mPath;
+};
+
+NS_DECLARE_FRAME_PROPERTY_DELETABLE(CachedClipPathShapeProperty,
+                                    CachedClipPathShape)
+
+// Returns the path cached on aFrame for its clip-path shape if it was recorded
+// with the same inputs. Otherwise records the path with aRecord and caches it.
+template <typename RecordFn>
+static RefPtr<CachedWrPath> GetOrRecordClipPathShape(
+    nsIFrame* aFrame, const StyleBasicShape& aShape, const nsRect& aRefBox,
+    const nsPoint& aToUserSpace, int32_t aAppUnitsPerDevPixel,
+    RecordFn&& aRecord) {
+  const StyleZoom zoom = aFrame->Style()->EffectiveZoom();
+  const auto* cached = aFrame->GetProperty(CachedClipPathShapeProperty());
+  if (cached && cached->mShape == aShape && cached->mRefBox == aRefBox &&
+      cached->mToUserSpace == aToUserSpace &&
+      cached->mAppUnitsPerDevPixel == aAppUnitsPerDevPixel &&
+      cached->mZoom == zoom) {
+    return cached->mPath;
+  }
+  RefPtr<WrPathRecorder> recorder = MakeRefPtr<WrPathRecorder>();
+  aRecord(recorder.get());
+  RefPtr<CachedWrPath> path = recorder->TakeCachedPath();
+  aFrame->SetProperty(
+      CachedClipPathShapeProperty(),
+      new CachedClipPathShape{aShape, aRefBox, aToUserSpace,
+                              aAppUnitsPerDevPixel, zoom, path});
+  return path;
+}
+
 /* static */
 Maybe<wr::WrClipChainId> nsDisplayMasksAndClipPaths::CreateSimpleClipRegion(
     nsIFrame* frame, const nsPoint& aToReferenceFrame,
@@ -8524,17 +8565,23 @@ Maybe<wr::WrClipChainId> nsDisplayMasksAndClipPaths::CreateSimpleClipRegion(
       // Same as SVGClipPathFrame::ApplyClipPath, positioned in the reference
       // frame.
       const auto& geometry = shape->as<SVGClipPathFrame::SimpleClipGeometry>();
-      RefPtr<WrPathRecorder> recorder = MakeRefPtr<WrPathRecorder>();
-      RefPtr<gfx::Path> unused = geometry.mElement->BuildPath(recorder);
-      unused = recorder->Finish();
       gfxMatrix toReferenceFrame = geometry.mTransform;
       toReferenceFrame.PostScale(cssToDev.scale, cssToDev.scale)
           .PostTranslate(offset.x, offset.y);
-      recorder->Transform(gfx::ToMatrix(toReferenceFrame));
-      clipId = recorder->DefineClip(aBuilder,
-                                    geometry.mClipRule == StyleFillRule::Nonzero
-                                        ? wr::FillRule::Nonzero
-                                        : wr::FillRule::Evenodd);
+      const gfx::Matrix transform = gfx::ToMatrix(toReferenceFrame);
+      RefPtr<CachedWrPath> path = geometry.mElement->GetCachedWrPath();
+      if (!path || !path->Matches(transform)) {
+        RefPtr<WrPathRecorder> recorder = MakeRefPtr<WrPathRecorder>();
+        RefPtr<gfx::Path> unused = geometry.mElement->BuildPath(recorder);
+        unused = recorder->Finish();
+        path = recorder->TakeCachedPath(transform);
+        geometry.mElement->SetCachedWrPath(path);
+      }
+      clipId = path->DefineClip(aBuilder,
+                                geometry.mClipRule == StyleFillRule::Nonzero
+                                    ? wr::FillRule::Nonzero
+                                    : wr::FillRule::Evenodd,
+                                transform);
     } else {
       const auto& rect = shape->as<dom::SVGGeometryElement::SimpleShape>();
       LayoutDeviceRect devRect = rect.AsRect() * cssToDev;
@@ -8629,49 +8676,55 @@ Maybe<wr::WrClipChainId> nsDisplayMasksAndClipPaths::CreateSimpleClipRegion(
     case StyleBasicShape::Tag::Polygon: {
       // Same as CSSClipPathInstance::CreateClipPathPolygon, positioned in the
       // reference frame.
-      RefPtr<WrPathRecorder> recorder = MakeRefPtr<WrPathRecorder>();
       const nsPoint toUserSpace =
           ClipPathToUserSpaceOffset(frame, toReferenceFrame);
-      RefPtr<gfx::Path> unused = ShapeUtils::BuildPolygonPath(
-          shape, refBox + toUserSpace, appUnitsPerDevPixel, recorder);
-      clipId = recorder->DefineClip(
-          aBuilder, shape.AsPolygon().fill == StyleFillRule::Nonzero
-                        ? wr::FillRule::Nonzero
-                        : wr::FillRule::Evenodd);
+      RefPtr<CachedWrPath> path = GetOrRecordClipPathShape(
+          frame, shape, refBox, toUserSpace, appUnitsPerDevPixel,
+          [&](WrPathRecorder* aRecorder) {
+            RefPtr<gfx::Path> unused = ShapeUtils::BuildPolygonPath(
+                shape, refBox + toUserSpace, appUnitsPerDevPixel, aRecorder);
+          });
+      clipId = path->DefineClip(aBuilder,
+                                shape.AsPolygon().fill == StyleFillRule::Nonzero
+                                    ? wr::FillRule::Nonzero
+                                    : wr::FillRule::Evenodd);
       break;
     }
     case StyleBasicShape::Tag::PathOrShape: {
       // Same as CSSClipPathInstance::CreateClipPathPath and
       // CSSClipPathInstance::CreateClipPathShape, positioned in the reference
       // frame.
-      RefPtr<WrPathRecorder> recorder = MakeRefPtr<WrPathRecorder>();
       const nsPoint toUserSpace =
           ClipPathToUserSpaceOffset(frame, toReferenceFrame);
-      const gfx::Point offset =
-          LayoutDevicePoint::FromAppUnits(refBox.TopLeft() + toUserSpace,
-                                          appUnitsPerDevPixel)
-              .ToUnknownPoint();
-      const float scale =
-          float(AppUnitsPerCSSPixel()) / float(appUnitsPerDevPixel);
-      StyleFillRule fill;
-      if (shape.AsPathOrShape().IsPath()) {
-        const auto& path = shape.AsPathOrShape().AsPath();
-        fill = path.fill;
-        RefPtr<gfx::Path> unused = SVGPathData::BuildPath(
-            path.path._0.AsSpan(), recorder, StyleStrokeLinecap::Butt, 0.0, {},
-            offset, frame->Style()->EffectiveZoom().Zoom(scale));
-      } else {
-        // The zoom was already applied to the shape's commands.
-        const auto& shapeFunction = shape.AsPathOrShape().AsShape();
-        fill = shapeFunction.fill;
-        RefPtr<gfx::Path> unused = SVGPathData::BuildPath(
-            shapeFunction.commands.AsSpan(), recorder, StyleStrokeLinecap::Butt,
-            0.0, CSSSize::FromAppUnits(refBox.Size()), offset, scale);
-      }
+      const bool isPath = shape.AsPathOrShape().IsPath();
+      const StyleFillRule fill = isPath ? shape.AsPathOrShape().AsPath().fill
+                                        : shape.AsPathOrShape().AsShape().fill;
+      RefPtr<CachedWrPath> path = GetOrRecordClipPathShape(
+          frame, shape, refBox, toUserSpace, appUnitsPerDevPixel,
+          [&](WrPathRecorder* aRecorder) {
+            const gfx::Point offset =
+                LayoutDevicePoint::FromAppUnits(refBox.TopLeft() + toUserSpace,
+                                                appUnitsPerDevPixel)
+                    .ToUnknownPoint();
+            const float scale =
+                float(AppUnitsPerCSSPixel()) / float(appUnitsPerDevPixel);
+            if (isPath) {
+              RefPtr<gfx::Path> unused = SVGPathData::BuildPath(
+                  shape.AsPathOrShape().AsPath().path._0.AsSpan(), aRecorder,
+                  StyleStrokeLinecap::Butt, 0.0, {}, offset,
+                  frame->Style()->EffectiveZoom().Zoom(scale));
+            } else {
+              // The zoom was already applied to the shape's commands.
+              RefPtr<gfx::Path> unused = SVGPathData::BuildPath(
+                  shape.AsPathOrShape().AsShape().commands.AsSpan(), aRecorder,
+                  StyleStrokeLinecap::Butt, 0.0,
+                  CSSSize::FromAppUnits(refBox.Size()), offset, scale);
+            }
+          });
 
-      clipId = recorder->DefineClip(aBuilder, fill == StyleFillRule::Nonzero
-                                                  ? wr::FillRule::Nonzero
-                                                  : wr::FillRule::Evenodd);
+      clipId = path->DefineClip(aBuilder, fill == StyleFillRule::Nonzero
+                                              ? wr::FillRule::Nonzero
+                                              : wr::FillRule::Evenodd);
 
       break;
     }

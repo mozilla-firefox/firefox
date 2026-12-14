@@ -55,15 +55,10 @@ class WrPathRecorder final : public gfx::PathBuilder {
   // inside of such a path.
   bool IsEmptyOrNonFinite() const { return mPoints.IsEmpty() || !mAllFinite; }
 
-  // The rect that positions the clip defined by DefineClip. It contains the
-  // path and its anti-aliasing. Only valid if !IsEmptyOrNonFinite().
+  // The rect that positions a clip to the inside of the recorded path. It
+  // contains the path and its anti-aliasing. Only valid if
+  // !IsEmptyOrNonFinite().
   wr::LayoutRect ClipRect() const { return ClipRect(0.0f); }
-
-  // Defines a clip to the inside of the recorded path. Makes the points
-  // relative to the clip rect's origin in place, so that a path that only
-  // moves keeps interning to the same WebRender path.
-  wr::WrClipId DefineClip(wr::DisplayListBuilder& aBuilder,
-                          wr::FillRule aFillRule);
 
   struct StrokeClip {
     wr::WrClipId mClipId;
@@ -71,15 +66,16 @@ class WrPathRecorder final : public gfx::PathBuilder {
     wr::LayoutRect mRect;
   };
 
-  // Defines a clip to the stroke of the recorded path, positioned like
-  // DefineClip. aStyle is in the space of the recorded points. Returns
-  // Nothing() if there is nothing to stroke.
+  // Defines a clip to the stroke of the recorded path. Makes the points
+  // relative to the origin of the clip's rect in place. aStyle is in the space
+  // of the recorded points. Returns Nothing() if there is nothing to stroke.
   Maybe<StrokeClip> DefineStrokeClip(wr::DisplayListBuilder& aBuilder,
                                      const wr::StrokeStyle& aStyle);
 
-  // Applies aTransform to the recorded path and moves it into a CachedWrPath.
-  // Makes the points relative to the clip rect's origin like DefineClip.
-  already_AddRefed<CachedWrPath> TakeCachedPath(const gfx::Matrix& aTransform);
+  // Applies aTransform to the recorded path and moves it into a CachedWrPath,
+  // with the points relative to the origin of ClipRect().
+  already_AddRefed<CachedWrPath> TakeCachedPath(
+      const gfx::Matrix& aTransform = gfx::Matrix());
 
  private:
   // ClipRect(), inflated by aOutset on top of the anti-aliasing.

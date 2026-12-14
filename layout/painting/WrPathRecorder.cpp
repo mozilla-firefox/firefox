@@ -117,18 +117,6 @@ wr::LayoutRect WrPathRecorder::MakeRelativeTo(const wr::LayoutRect& aRect) {
                         wr::LayoutPoint{mMax.x - origin.x, mMax.y - origin.y}};
 }
 
-wr::WrClipId WrPathRecorder::DefineClip(wr::DisplayListBuilder& aBuilder,
-                                        wr::FillRule aFillRule) {
-  MOZ_ASSERT(!mInSubPath, "Finish() must be called first");
-  if (IsEmptyOrNonFinite()) {
-    return aBuilder.DefineRectClip(Nothing(), wr::LayoutRect{});
-  }
-
-  const wr::LayoutRect rect = ClipRect();
-  const wr::LayoutRect aabb = MakeRelativeTo(rect);
-  return aBuilder.DefinePathClip(mCommands, mPoints, aabb, rect, aFillRule);
-}
-
 already_AddRefed<CachedWrPath> WrPathRecorder::TakeCachedPath(
     const gfx::Matrix& aTransform) {
   MOZ_ASSERT(!mInSubPath, "Finish() must be called first");

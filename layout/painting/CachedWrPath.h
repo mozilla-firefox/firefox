@@ -43,7 +43,7 @@ class CachedWrPath final {
   // Matches(aTransform) must be true.
   wr::WrClipId DefineClip(wr::DisplayListBuilder& aBuilder,
                           wr::FillRule aFillRule,
-                          const gfx::Matrix& aTransform) const;
+                          const gfx::Matrix& aTransform = gfx::Matrix()) const;
 
  private:
   friend class WrPathRecorder;
