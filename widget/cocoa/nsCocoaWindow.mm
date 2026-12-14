@@ -1612,18 +1612,22 @@ already_AddRefed<a11y::LocalAccessible> nsCocoaWindow::GetWindowAccessible() {
   }
 
   // mAccessible might be dead if accessibility was previously disabled and is
-  // now being enabled again.
+  // now being enabled again. It might also still be alive but shut down, which
+  // leaves it without a document, for example after the window's document was
+  // replaced.
   if (mAccessible && mAccessible->IsAlive()) {
     RefPtr<a11y::LocalAccessible> ret;
     CallQueryReferent(mAccessible.get(), static_cast<a11y::LocalAccessible**>(
                                              getter_AddRefs(ret)));
-    return ret.forget();
+    if (ret && ret->Document()) {
+      return ret.forget();
+    }
   }
 
   // need to fetch the accessible anew, because it has gone away.
   // cache the accessible in our weak ptr
   RefPtr<a11y::LocalAccessible> acc = GetRootAccessible();
-  if (GetWindowType() == WindowType::Popup) {
+  if (acc && GetWindowType() == WindowType::Popup) {
     // If we're a popup panel, we want to return the accessible for the
     // content of the panel, not the accessible for the document.
     if (nsIFrame* popupFrame = GetFrame()) {
