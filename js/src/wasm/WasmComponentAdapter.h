@@ -28,7 +28,9 @@ namespace wasm {
 // one externref for each parameter, and:
 //
 //   1. Converts each parameter with ToComponentValue into locals that are 1:1
-//      with the flat params the inner core func takes ('flat locals').
+//      with the flat params the inner core func takes ('flat locals'), or into
+//      memory allocated with realloc if there are more than MaxFlatParams flat
+//      values.
 //   2. Calls the lifted core function with the flat locals, trapping if it
 //      throws. The result is stored in a local ('flat result').
 //   3. Converts the result with ToJSValue, from the flat result or from the
@@ -41,7 +43,8 @@ namespace wasm {
 // A lowered function is a wasm function, which has the flattened core function
 // type, and:
 //
-//   1. Converts each component parameter with ToJSValue, from the flat params.
+//   1. Converts each component parameter with ToJSValue, from the flat params
+//      or from the memory that the only flat param points to.
 //   2. Calls the host function with one externref for each component parameter.
 //   3. Converts the component result with ToComponentValue, and returns as the
 //      flat result or stores it into the memory that the last flat param
