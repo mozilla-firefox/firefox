@@ -176,7 +176,9 @@ endif
 	ln -s $(installdir)/$(MOZ_APP_NAME) $(DESTDIR)$(bindir)
 
 upload:
+	$(call BUILDSTATUS,START_upload $(words $(UPLOAD_FILES)) files)
 	$(PYTHON3) -u $(MOZILLA_DIR)/build/upload.py --base-path $(ABS_DIST) $(UPLOAD_FILES)
+	$(call BUILDSTATUS,END_upload $(words $(UPLOAD_FILES)) files)
 	mkdir -p `dirname $(CHECKSUM_FILE)`
 	$(call BUILDSTATUS,START_checksums $(CHECKSUMS_FILE_BASENAME).checksums)
 	$(PYTHON3) $(MOZILLA_DIR)/build/checksums.py \
@@ -184,7 +186,9 @@ upload:
 		$(CHECKSUM_ALGORITHM_PARAM) \
 		$(UPLOAD_PATH)
 	$(call BUILDSTATUS,END_checksums $(CHECKSUMS_FILE_BASENAME).checksums)
+	$(call BUILDSTATUS,START_upload $(CHECKSUMS_FILE_BASENAME).checksums)
 	$(PYTHON3) -u $(MOZILLA_DIR)/build/upload.py --base-path $(ABS_DIST) $(CHECKSUM_FILE)
+	$(call BUILDSTATUS,END_upload $(CHECKSUMS_FILE_BASENAME).checksums)
 
 ALL_LOCALES = $(if $(filter en-US,$(LOCALES)),$(LOCALES),$(LOCALES) en-US)
 
