@@ -140,7 +140,11 @@ export class SearchSettings {
    *
    * This is a deep copy of #settings.
    *
-   * @type {object}
+   * @type {{
+   *   version?: number,
+   *   engines?: Record<string, unknown>[],
+   *   metaData?: Record<string, unknown>,
+   * }}
    */
   #cachedSettings = {};
 
