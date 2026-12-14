@@ -49,6 +49,13 @@ class HTMLSlotElement final : public nsGenericHTMLElement {
 
   void Assign(const Sequence<OwningElementOrText>& aNodes);
 
+  /**
+   * Copies the manual slot assignments of aOriginalSlot to this slot. Use only
+   * when this slot is a static clone of aOriginalSlot and the children of the
+   * shadow host are already cloned.
+   */
+  void CloneManualAssignmentsFrom(const HTMLSlotElement& aOriginalSlot);
+
   // Helper methods
   Span<const RefPtr<nsINode>> AssignedNodes() const { return mAssignedNodes; }
   const nsTArray<nsINode*>& ManuallyAssignedNodes() const;

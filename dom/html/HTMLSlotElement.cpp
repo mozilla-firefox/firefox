@@ -305,6 +305,43 @@ void HTMLSlotElement::Assign(const Sequence<OwningElementOrText>& aNodes) {
   }
 }
 
+void HTMLSlotElement::CloneManualAssignmentsFrom(
+    const HTMLSlotElement& aOriginalSlot) {
+  MOZ_ASSERT(OwnerDoc()->IsStaticDocument());
+  if (!mInManualShadowRoot || aOriginalSlot.mManuallyAssignedNodes.IsEmpty()) {
+    return;
+  }
+  Element* host = GetContainingShadowHost();
+  Element* originalHost = aOriginalSlot.GetContainingShadowHost();
+  if (!host || !originalHost) {
+    return;
+  }
+
+  Sequence<OwningElementOrText> nodes;
+  for (nsINode* originalNode : aOriginalSlot.mManuallyAssignedNodes) {
+    Maybe<uint32_t> index = originalHost->ComputeIndexOf(originalNode);
+    if (!index) {
+      continue;
+    }
+    nsIContent* node = host->GetChildAt_Deprecated(*index);
+    if (NS_WARN_IF(!node || (!node->IsElement() && !node->IsText()))) {
+      continue;
+    }
+    OwningElementOrText* entry = nodes.AppendElement(fallible);
+    if (!entry) {
+      return;
+    }
+    if (Element* element = Element::FromNode(node)) {
+      entry->SetAsElement() = element;
+    } else {
+      entry->SetAsText() = node->AsText();
+    }
+  }
+  if (!nodes.IsEmpty()) {
+    Assign(nodes);
+  }
+}
+
 void HTMLSlotElement::InsertAssignedNode(uint32_t aIndex, nsIContent& aNode) {
   MOZ_ASSERT(!aNode.GetAssignedSlot(), "Losing track of a slot");
   mAssignedNodes.InsertElementAt(aIndex, &aNode);
