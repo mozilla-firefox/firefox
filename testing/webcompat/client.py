@@ -96,7 +96,7 @@ class Client:
                           "resource://devtools/client/responsive/manager.js"
                         );
                         const tab = gBrowser.selectedTab;
-                        ResponsiveUIManager.toggle(window, tab, {
+                        ResponsiveUIManager.toggle(gBrowser.ownerDocument.defaultView, tab, {
                           trigger: "toolbox",
                         });
                     }

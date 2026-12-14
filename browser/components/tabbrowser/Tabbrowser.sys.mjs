@@ -229,34 +229,16 @@ export class Tabbrowser {
     },
   });
 
-  /**
-   * Creates the window's `Tabbrowser` as `window.gBrowser` and initializes it.
-   * Runs once per browser window, from the
-   * `browser-window-domcontentloaded-tabbrowser` category.
-   *
-   * @param {Window} window
-   */
   static create(window) {
     window.gBrowser = new Tabbrowser(window);
-    window.gBrowser.#init();
+    window.gBrowser.init();
   }
 
-  /**
-   * Tears down the window's `Tabbrowser` as the window unloads, from the
-   * `browser-window-unload-tabbrowser` category.
-   *
-   * @param {Window} window
-   */
   static destroy(window) {
-    window.gBrowser.#uninit();
+    window.gBrowser.destroy();
   }
 
-  /**
-   * Finds the tab strip's elements, starts listening for the window events and
-   * observer notifications the class handles, and sets up the initial tab and
-   * its browser. `create` calls this.
-   */
-  #init() {
+  init() {
     this.tabContainer = /** @type {MozTabbrowserTabs} */ (
       this.document.getElementById("tabbrowser-tabs")
     );
@@ -335,18 +317,10 @@ export class Tabbrowser {
     this._initialized = true;
   }
 
-  /**
-   * The browser window this instance belongs to.
-   *
-   * @type {BrowserWindow}
-   */
+  /** @type {BrowserWindow} */
   documentGlobal;
 
-  /**
-   * The document of the browser window this instance belongs to.
-   *
-   * @type {Document}
-   */
+  /** @type {Document} */
   document;
 
   /** @type {MozTabbrowserTabs} */
@@ -370,19 +344,18 @@ export class Tabbrowser {
   /** @type {XULElement} */
   splitViewCommandSet;
 
-  /**
-   * The `TabMetrics` module, for callers outside this module that read it as
-   * `gBrowser.TabMetrics`.
-   */
+  // `ownerDocument` stays available to consumers outside this module, which
+  // are updated separately.
+  get ownerDocument() {
+    return this.document;
+  }
+
+  // `TabMetrics` and `tabLocalization` are read from outside this module as
+  // `gBrowser.TabMetrics` and `gBrowser.tabLocalization`.
   get TabMetrics() {
     return lazy.TabMetrics;
   }
 
-  /**
-   * A synchronous `Localization` for `browser/tabbrowser.ftl` and the brand
-   * name, for callers outside this module that read it as
-   * `gBrowser.tabLocalization`.
-   */
   get tabLocalization() {
     return lazy.tabLocalization;
   }
@@ -503,8 +476,6 @@ export class Tabbrowser {
   _isBusy = false;
 
   #awaitingToggleCaretBrowsingPrompt = false;
-
-  #destroyed = false;
 
   #previewMode = false;
 
@@ -713,15 +684,6 @@ export class Tabbrowser {
       .filter(tab => !tab.hidden && !tab.closing);
   }
 
-  /**
-   * Adds the listener to the element that holds every tab's browser, so it
-   * receives the events that bubble up from the tabs' browsers.
-   *
-   * @param {string} type
-   * @param {EventListenerOrEventListenerObject} listener
-   * @param {boolean | AddEventListenerOptions} [options]
-   * @param {boolean} [wantsUntrusted]
-   */
   addEventListener(type, listener, options, wantsUntrusted) {
     /** @type {GeckoEventTarget} */ (this.tabpanels).addEventListener(
       type,
@@ -731,25 +693,10 @@ export class Tabbrowser {
     );
   }
 
-  /**
-   * Removes a listener added with `addEventListener` from the element that
-   * holds every tab's browser.
-   *
-   * @param {string} type
-   * @param {EventListenerOrEventListenerObject} listener
-   * @param {boolean | EventListenerOptions} [options]
-   */
   removeEventListener(type, listener, options) {
     this.tabpanels.removeEventListener(type, listener, options);
   }
 
-  /**
-   * Dispatches the event on the element that holds every tab's browser, where
-   * listeners added with `addEventListener` receive it.
-   *
-   * @param {Event} event
-   * @returns {boolean}
-   */
   dispatchEvent(event) {
     return this.tabpanels.dispatchEvent(event);
   }
@@ -10094,24 +10041,13 @@ export class Tabbrowser {
     return false;
   }
 
-  /**
-   * Handles the keyboard shortcuts that `ShortcutUtils` maps to moving and
-   * closing tabs. Moving acts on the selected tab, and closing acts on the
-   * multiselected tabs, or on the selected tab unless it is pinned. For F7 it
-   * lets a page in a remote browser see the key first, and `on_keypress`
-   * toggles caret browsing.
-   *
-   * @param {KeyboardEvent & { defaultCancelled?: boolean }} aEvent
-   * @private
-   */
   on_keydown(aEvent) {
     if (!aEvent.isTrusted) {
       // Don't let untrusted events mess with tabs.
       return;
     }
 
-    // Skip this only if something has explicitly cancelled it, e.g. the
-    // add-ons manager while the user records a shortcut.
+    // Skip this only if something has explicitly cancelled it.
     if (aEvent.defaultCancelled) {
       return;
     }
@@ -10121,10 +10057,7 @@ export class Tabbrowser {
       return;
     }
 
-    // A page in fullscreen that holds the keyboard lock sees the key before
-    // the tab shortcuts do, and may consume the key. Only a key that
-    // ShortcutUtils maps to a shortcut waits for the page; this handler
-    // ignores every other key.
+    // We only want to request reply if this is an actual action.
     const action = lazy.ShortcutUtils.getSystemActionForEvent(aEvent);
     if (
       action != null &&
@@ -10134,9 +10067,7 @@ export class Tabbrowser {
     }
 
     // Don't check if the event was already consumed because tab
-    // navigation should always work for better user experience, so that a
-    // page can't keep the user from managing their tabs unless it holds the
-    // keyboard lock.
+    // navigation should always work for better user experience.
     switch (action) {
       case lazy.ShortcutUtils.TOGGLE_CARET_BROWSING:
         Tabbrowser.#maybeRequestReplyFromRemoteContent(aEvent);
@@ -10243,26 +10174,18 @@ export class Tabbrowser {
     } catch (ex) {}
   }
 
-  /**
-   * Handles F7, which toggles caret browsing, and on macOS Command+{ and
-   * Command+}, which select the previous and next tab.
-   *
-   * @param {KeyboardEvent & { defaultCancelled?: boolean }} aEvent
-   * @private
-   */
   on_keypress(aEvent) {
     if (!aEvent.isTrusted) {
       // Don't let untrusted events mess with tabs.
       return;
     }
 
-    // Skip this only if something has explicitly cancelled it, e.g. the
-    // add-ons manager while the user records a shortcut.
+    // Skip this only if something has explicitly cancelled it.
     if (aEvent.defaultCancelled) {
       return;
     }
 
-    // Skip if chrome code has cancelled this, e.g. an open context menu:
+    // Skip if chrome code has cancelled this:
     if (aEvent.defaultPreventedByChrome) {
       return;
     }
@@ -10273,8 +10196,6 @@ export class Tabbrowser {
       })
     ) {
       case lazy.ShortcutUtils.TOGGLE_CARET_BROWSING:
-        // A page in a remote browser sees the key first, so that a page that
-        // uses F7 itself can keep it.
         if (
           aEvent.defaultPrevented ||
           Tabbrowser.#maybeRequestReplyFromRemoteContent(aEvent)
@@ -10284,9 +10205,6 @@ export class Tabbrowser {
         this.#toggleCaretBrowsing();
         break;
 
-      // Only a keypress identifies Command+{ and Command+}, by the character
-      // they type, since that depends on the keyboard layout. tabbox.js
-      // handles the other tab selection shortcuts on keydown.
       case lazy.ShortcutUtils.NEXT_TAB:
         if (AppConstants.platform == "macosx") {
           this.tabContainer.advanceSelectedTab(DIRECTION_FORWARD, true, aEvent);
@@ -10306,13 +10224,6 @@ export class Tabbrowser {
     }
   }
 
-  /**
-   * Selects a background tab and focuses the window when its page asks to be
-   * focused, e.g. by calling `window.focus()`.
-   *
-   * @param {Event & { target: MozBrowser }} aEvent
-   * @private
-   */
   on_framefocusrequested(aEvent) {
     let tab = this.getTabForBrowser(aEvent.target);
     if (!tab || tab == this.selectedTab) {
@@ -10325,15 +10236,7 @@ export class Tabbrowser {
     aEvent.preventDefault();
   }
 
-  /**
-   * Makes the selected browsers inactive while the window is hidden, i.e.
-   * minimized or fully covered by other windows, and active again once it is
-   * visible. An inactive browser stops painting and throttles its timers.
-   *
-   * @private
-   */
   on_visibilitychange() {
-    // During a tab switch the async tab switcher does this.
     if (!this._switcher) {
       const inactive = this.document.hidden;
       for (const browser of this.selectedBrowsers) {
@@ -10343,46 +10246,20 @@ export class Tabbrowser {
     }
   }
 
-  /**
-   * Removes the tabs of a collapsing group from the multiselection, so that
-   * actions on the selected tabs don't reach tabs the user can no longer see.
-   *
-   * @param {CustomEvent & { target: MozTabbrowserTabGroup }} aEvent
-   * @private
-   */
   on_TabGroupCollapse(aEvent) {
     aEvent.target.tabs.forEach(tab => {
       this.removeFromMultiSelectedTabs(tab);
     });
   }
 
-  /**
-   * Opens the tab group editor so the user can name the group they created.
-   *
-   * @param {CustomEvent & { target: MozTabbrowserTabGroup }} aEvent
-   * @private
-   */
   on_TabGroupCreateByUser(aEvent) {
     this.tabGroupMenu.openCreateModal(aEvent.target);
   }
 
-  /**
-   * Adds the tab groups button to the toolbar, to introduce it, the first
-   * time the user keeps a new group.
-   *
-   * @private
-   */
   on_TabGroupCreateDone() {
     lazy.TabGroupsToolbarButton.maybeAddTabGroupsButton();
   }
 
-  /**
-   * Registers the tab's page with the address bar again under the group the
-   * tab joined, so that a switch-to-tab result shows the group.
-   *
-   * @param {CustomEvent} aEvent
-   * @private
-   */
   on_TabGrouped(aEvent) {
     let tab = aEvent.detail;
     let uri =
@@ -10404,17 +10281,8 @@ export class Tabbrowser {
     }
   }
 
-  /**
-   * Registers the tab's page with the address bar again without the group the
-   * tab left, so that a switch-to-tab result no longer shows the group.
-   *
-   * @param {CustomEvent & { target: MozTabbrowserTabGroup }} aEvent
-   * @private
-   */
   on_TabUngrouped(aEvent) {
     let tab = aEvent.detail;
-    // swapBrowsersAndCloseOther deletes the registered page of the tab it
-    // closes before that tab leaves its group.
     let uri =
       tab.linkedBrowser?.registeredOpenURI ||
       Tabbrowser.#originalRegisteredOpenURIs.get(tab);
@@ -10437,26 +10305,11 @@ export class Tabbrowser {
     }
   }
 
-  /**
-   * Records the split view as the active one, and moves the notification box
-   * of each of its tabs into the tab's own browser container, so each panel
-   * shows its own notifications.
-   *
-   * @param {CustomEvent} aEvent
-   * @private
-   */
   on_TabSplitViewActivate(aEvent) {
     this.#activeSplitView = aEvent.detail.splitview;
     this.#moveSplitViewNotificationBoxes(aEvent.detail.tabs);
   }
 
-  /**
-   * Clears the active split view if it is this one, and moves the
-   * notification boxes of its tabs back into the window's notification deck.
-   *
-   * @param {CustomEvent} aEvent
-   * @private
-   */
   on_TabSplitViewDeactivate(aEvent) {
     if (this.#activeSplitView === aEvent.detail.splitview) {
       this.#activeSplitView = null;
@@ -10479,35 +10332,16 @@ export class Tabbrowser {
     }
   }
 
-  /**
-   * Records when the user last saw the selected tab. Firefox View and the tab
-   * group lists sort by that time once the tab is no longer selected in the
-   * foreground window.
-   *
-   * @private
-   */
   on_activate() {
     this.selectedTab.updateLastSeenActive();
   }
 
-  /**
-   * Records when the user last saw the selected tab. Firefox View and the tab
-   * group lists sort by that time once the tab is no longer selected in the
-   * foreground window.
-   *
-   * @private
-   */
   on_deactivate() {
     this.selectedTab.updateLastSeenActive();
   }
 
-  /**
-   * Has the SVG tab icons rendered again when `prefers-color-scheme` changes,
-   * since the content process renders each one for a single color scheme.
-   *
-   * @private
-   */
   on_change() {
+    // "(prefers-color-scheme: dark)" changed
     this.#maybeRefreshIcons();
   }
 
@@ -10695,17 +10529,7 @@ export class Tabbrowser {
     }
   }
 
-  /**
-   * Passes an event the instance listens for to its `on_<type>` method, and
-   * throws for an event type without one. Ignores every event once
-   * `Tabbrowser.destroy` has run.
-   *
-   * @param {Event} aEvent
-   */
   handleEvent(aEvent) {
-    if (this.#destroyed) {
-      return;
-    }
     let methodName = `on_${aEvent.type}`;
     if (methodName in this) {
       this[methodName](aEvent);
@@ -10714,21 +10538,12 @@ export class Tabbrowser {
     }
   }
 
-  /**
-   * Implements `nsIObserver` for the notifications `Tabbrowser.create`
-   * subscribes to.
-   *
-   * @param {nsISupports} aSubject
-   * @param {string} aTopic
-   */
   observe(aSubject, aTopic) {
     switch (aTopic) {
       case "contextual-identity-updated": {
-        let identity = /** @type {{ userContextId: number }} */ (
-          aSubject.wrappedJSObject
-        );
+        let identity = aSubject.wrappedJSObject;
         for (let tab of this.tabs) {
-          if (tab.userContextId === identity.userContextId) {
+          if (tab.getAttribute("usercontextid") == identity.userContextId) {
             lazy.ContextualIdentityService.setTabStyle(tab);
           }
         }
@@ -10797,14 +10612,7 @@ export class Tabbrowser {
     return "tabpanel-" + ++Tabbrowser.#uniquePanelIDCounter;
   }
 
-  /**
-   * Removes the observers `#init` added, unregisters the tabs' open pages from
-   * the address bar's open tab list and removes their progress listeners.
-   * `handleEvent` ignores the events that arrive after this.
-   * `Tabbrowser.destroy` calls this as the window unloads.
-   */
-  #uninit() {
-    this.#destroyed = true;
+  destroy() {
     this.tabContainer.destroy();
     Services.obs.removeObserver(this, "contextual-identity-updated");
     Services.obs.removeObserver(this, "intl:app-locales-changed");
@@ -10836,6 +10644,19 @@ export class Tabbrowser {
         Tabbrowser.#tabListeners.delete(tab);
       }
     }
+
+    this.document.removeEventListener("keydown", this, {
+      mozSystemGroup: true,
+    });
+    if (AppConstants.platform == "macosx") {
+      this.document.removeEventListener("keypress", this, {
+        mozSystemGroup: true,
+      });
+    }
+    this.document.removeEventListener("visibilitychange", this);
+    this.documentGlobal.removeEventListener("framefocusrequested", this);
+    this.documentGlobal.removeEventListener("activate", this);
+    this.documentGlobal.removeEventListener("deactivate", this);
 
     if (this.documentGlobal.gMultiProcessBrowser) {
       if (this._switcher) {
