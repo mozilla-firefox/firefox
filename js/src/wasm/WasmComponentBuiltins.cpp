@@ -429,6 +429,26 @@ int32_t wasm::ComponentJSObjectSet(Instance* instance, void* objectRef,
 //
 // Variants.
 
+void* wasm::ComponentNewVariantJSObject(Instance* instance, void* kindRef,
+                                        void* valueRef, int32_t hasValue) {
+  MOZ_ASSERT(SASigComponentNewVariantJSObject.failureMode ==
+             FailureMode::FailOnInvalidRef);
+  JSContext* cx = instance->cx();
+  RootedValue kind(cx, AnyRef::fromCompiledCode(kindRef).toJSValue());
+  RootedValue value(cx, AnyRef::fromCompiledCode(valueRef).toJSValue());
+
+  // Allocate an object, and set the `kind` and `value` properties.
+  RootedObject obj(cx, NewPlainObjectWithProto(cx, nullptr));
+  if (!obj ||
+      !DefineDataProperty(cx, obj, cx->names().kind, kind, JSPROP_ENUMERATE) ||
+      (hasValue && !DefineDataProperty(cx, obj, cx->names().value, value,
+                                       JSPROP_ENUMERATE))) {
+    return AnyRef::invalid().forCompiledCode();
+  }
+
+  return AnyRef::fromJSObject(*obj).forCompiledCode();
+}
+
 //////////////////////////////////////////////////////////////////////////////
 //
 // Scalar lists.

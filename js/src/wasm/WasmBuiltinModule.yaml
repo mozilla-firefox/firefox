@@ -814,6 +814,20 @@
   uses_memory: false
 
 # Variants.
+- op: ComponentNewVariantJSObject
+  symbolic_address:
+    name: ComponentNewVariantJSObject
+    type: Args_General_GeneralGeneralGeneralInt32
+    needs_thunk: true
+  entry: ComponentNewVariantJSObject
+  export: componentNewVariantJSObject
+  params:
+    - 'externref'
+    - 'externref'
+    - 'i32'
+  result: 'externref'
+  fail_mode: FailOnInvalidRef
+  uses_memory: false
 
 # Scalar lists.
 - op: ComponentScalarListToJSTypedArray

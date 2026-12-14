@@ -391,6 +391,10 @@ using ValTypeRangeVector = mozilla::Vector<ValTypeRange, 4, SystemAllocPolicy>;
 [[nodiscard]] bool FlattenType(const ComponentType& type,
                                ValTypeVector* results, bool* hasStringsOrLists,
                                bool* tooDeep, uint32_t depth);
+// Alternative for flattening a type that is already validated. Used in the
+// adapter builders.
+[[nodiscard]] bool FlattenType(const ComponentType& type,
+                               ValTypeVector* results);
 [[nodiscard]] bool FlattenRecord(const ComponentRecordFieldVector& fields,
                                  ValTypeVector* results,
                                  bool* hasStringsOrLists, bool* tooDeep,

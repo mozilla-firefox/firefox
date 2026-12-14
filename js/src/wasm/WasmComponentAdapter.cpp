@@ -94,8 +94,13 @@ using ValueLocVector = Vector<ValueLoc, 8, SystemAllocPolicy>;
 //
 // Canonical ABI types.
 
+[[nodiscard]] static bool IsSupportedVariant(const ComponentType& type);
+
 static bool IsSupportedAdapterType(const ComponentType& type) {
   switch (type.kind()) {
+    case ComponentTypeKind::Variant:
+    case ComponentTypeKind::Enum:
+      return IsSupportedVariant(type);
     case ComponentTypeKind::Bool:
     case ComponentTypeKind::F32:
     case ComponentTypeKind::F64:
@@ -110,7 +115,6 @@ static bool IsSupportedAdapterType(const ComponentType& type) {
     case ComponentTypeKind::U64:
     case ComponentTypeKind::String:
     case ComponentTypeKind::Flags:
-    case ComponentTypeKind::Enum:
       return true;
     case ComponentTypeKind::List:
       return IsSupportedAdapterType(type.asList());
@@ -234,10 +238,25 @@ static ScalarMemoryOps GetDiscriminantMemoryOps(const ComponentType& type) {
   return GetUintMemoryOps(CanonVariantDiscriminantSize(type));
 }
 
+// How a variant-like type (variant or enum) is represented in JS.
+enum class VariantRepr {
+  // An object with a `kind`, and a `value` if the case has a payload. This is
+  // for variants.
+  Object,
+  // The case's label. This is for enums.
+  Label,
+};
+
+static VariantRepr GetVariantRepr(const ComponentType& type) {
+  return type.kind() == ComponentTypeKind::Enum ? VariantRepr::Label
+                                                : VariantRepr::Object;
+}
+
 namespace {
 
 struct VariantCase {
   mozilla::Span<const char> label;
+  mozilla::Maybe<ComponentType> type;
 };
 using VariantCaseVector = Vector<VariantCase, 4, SystemAllocPolicy>;
 
@@ -246,9 +265,17 @@ using VariantCaseVector = Vector<VariantCase, 4, SystemAllocPolicy>;
 [[nodiscard]] static bool GetVariantCases(const ComponentType& type,
                                           VariantCaseVector* cases) {
   switch (type.kind()) {
+    case ComponentTypeKind::Variant:
+      for (const ComponentVariantCase& c : type.asVariant()) {
+        if (!cases->append(VariantCase{c.name.utf8Bytes(), c.type})) {
+          return false;
+        }
+      }
+      return true;
     case ComponentTypeKind::Enum:
       for (const CacheableName& label : type.asEnum()) {
-        if (!cases->append(VariantCase{label.utf8Bytes()})) {
+        if (!cases->append(
+                VariantCase{label.utf8Bytes(), mozilla::Nothing()})) {
           return false;
         }
       }
@@ -256,6 +283,38 @@ using VariantCaseVector = Vector<VariantCase, 4, SystemAllocPolicy>;
     default:
       MOZ_CRASH("not a variant-like type");
   }
+}
+
+[[nodiscard]] static bool IsSupportedVariant(const ComponentType& type) {
+  VariantCaseVector cases;
+  if (!GetVariantCases(type, &cases)) {
+    return false;
+  }
+  for (const VariantCase& c : cases) {
+    if (c.type && !IsSupportedAdapterType(*c.type)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// The location of the payload of the variant at `loc`.
+static ValueLoc GetPayloadLoc(const ComponentType& type, const ValueLoc& loc) {
+  if (loc.inMemory()) {
+    return ValueLoc::memory(
+        loc.pointerLocal(),
+        loc.pointerOffset() + CanonVariantPayloadOffset(type));
+  }
+  return ValueLoc::flat(
+      LocalRange(loc.flatLocals().start + 1, loc.flatLocals().size() - 1));
+}
+
+// Gets the flat types of the payloads of all the cases of a variant.
+[[nodiscard]] static bool GetJoinedTypes(const ComponentType& type,
+                                         ValTypeVector* joinedTypes) {
+  ValTypeVector flatTypes;
+  return FlattenType(type, &flatTypes) &&
+         joinedTypes->append(flatTypes.begin() + 1, flatTypes.end());
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -379,6 +438,11 @@ class MOZ_STACK_CLASS AdapterBuilder {
     op(Op::I32Const);
     check(encoder().writeVarS32(value));
   }
+  void refNullExtern() {
+    op(Op::RefNull);
+    fixedU8(uint8_t(TypeCode::ExternRef));
+  }
+  void zero(ValType type);
   void call(uint32_t funcIndex) {
     op(Op::Call);
     varU32(funcIndex);
@@ -457,6 +521,10 @@ class MOZ_STACK_CLASS AdapterBuilder {
   // `ptrLocal` and `lengthLocal`, and sets them from those locals.
   void emitGetPtrLength(const ValueLoc& loc, Local ptrLocal, Local lengthLocal);
   void emitSetPtrLength(const ValueLoc& loc, Local ptrLocal, Local lengthLocal);
+
+  // Reinterprets the bits of a numeric value from `from` to `to`, wrapping or
+  // zero-extending between i32 and i64.
+  void emitReinterpretNumeric(ValType from, ValType to);
 
   // Emits a branch on the case index pushed by `emitIndex` to the code of each
   // case of a variant, with `emitCase(i, depth)` emitting the code for case
@@ -726,6 +794,28 @@ LocalRange AdapterBuilder::addLocalSpan(
   return LocalRange(base, flatTypes.size());
 }
 
+void AdapterBuilder::zero(ValType type) {
+  switch (type.kind()) {
+    case ValType::I32:
+      i32Const(0);
+      return;
+    case ValType::I64:
+      op(Op::I64Const);
+      check(encoder().writeVarS64(0));
+      return;
+    case ValType::F32:
+      op(Op::F32Const);
+      check(encoder().writeFixedF32(0));
+      return;
+    case ValType::F64:
+      op(Op::F64Const);
+      check(encoder().writeFixedF64(0));
+      return;
+    default:
+      MOZ_CRASH("not a flat type");
+  }
+}
+
 void AdapterBuilder::block(Op op, mozilla::Maybe<ValType> result) {
   this->op(op);
   if (result) {
@@ -869,6 +959,34 @@ void AdapterBuilder::emitSetPtrLength(const ValueLoc& loc, Local ptrLocal,
   emitSetI32(loc, 0);
   localGet(lengthLocal);
   emitSetI32(loc, 1);
+}
+
+void AdapterBuilder::emitReinterpretNumeric(ValType from, ValType to) {
+  MOZ_ASSERT(from == to || from == ValType::I64 || to == ValType::I64 ||
+             from.size() == to.size());
+
+  if (from == ValType::F32) {
+    op(Op::I32ReinterpretF32);
+    from = ValType::I32;
+  } else if (from == ValType::F64) {
+    op(Op::I64ReinterpretF64);
+    from = ValType::I64;
+  }
+
+  ValType toInt = to == ValType::F32   ? ValType::I32
+                  : to == ValType::F64 ? ValType::I64
+                                       : to;
+  if (from == ValType::I32 && toInt == ValType::I64) {
+    op(Op::I64ExtendI32U);
+  } else if (from == ValType::I64 && toInt == ValType::I32) {
+    op(Op::I32WrapI64);
+  }
+
+  if (to == ValType::F32) {
+    op(Op::F32ReinterpretI32);
+  } else if (to == ValType::F64) {
+    op(Op::F64ReinterpretI64);
+  }
 }
 
 template <typename E, typename F, typename G>
@@ -1062,6 +1180,15 @@ class MOZ_STACK_CLASS LiftLowerBuilder : public AdapterBuilder {
                                                  const ValueLoc& loc);
   [[nodiscard]] bool emitToJSValueVariant(const ComponentType& type,
                                           const ValueLoc& loc);
+  // ToComponentValue for the payload of a case, if any, to `payloadLoc`.
+  [[nodiscard]] bool emitPayloadToComponentValue(
+      const mozilla::Maybe<ComponentType>& caseType, Local jsValue,
+      const ValueLoc& payloadLoc, const ValTypeVector& joinedTypes);
+  // ToJSValue for the payload of a case at `payloadLoc`, where `joinedTypes`
+  // are the flat types of the payloads of all the cases.
+  [[nodiscard]] bool emitPayloadToJSValue(const ComponentType& caseType,
+                                          const ValueLoc& payloadLoc,
+                                          const ValTypeVector& joinedTypes);
 };
 
 }  // namespace
@@ -1345,6 +1472,7 @@ bool LiftLowerBuilder::emitToComponentValue(const ComponentType& type,
       return emitToComponentValueRecord(type, jsValue, loc);
     case ComponentTypeKind::Flags:
       return emitToComponentValueFlags(type, jsValue, loc);
+    case ComponentTypeKind::Variant:
     case ComponentTypeKind::Enum:
       return emitToComponentValueVariant(type, jsValue, loc);
     case ComponentTypeKind::S8:
@@ -1407,6 +1535,7 @@ bool LiftLowerBuilder::emitToJSValue(const ComponentType& type,
       return emitToJSValueRecord(type, loc);
     case ComponentTypeKind::Flags:
       return emitToJSValueFlags(type, loc);
+    case ComponentTypeKind::Variant:
     case ComponentTypeKind::Enum:
       return emitToJSValueVariant(type, loc);
     case ComponentTypeKind::S8:
@@ -2108,39 +2237,101 @@ bool LiftLowerBuilder::emitToJSValueFlags(const ComponentType& type,
 //
 // Variants and enums.
 
-// ToComponentValue for a variant-like type:
+// ToComponentValue for a variant-like type, where `$kind` is the global that
+// holds the JS name `kind`:
 //
+//   ;; VariantRepr::Object
+//   ;; emitCheckObject($jsValue)
+//   (local.set $label (call $ComponentJSValueToJSString
+//     (call $ComponentJSObjectGet $jsValue (global.get $kind))))
+//   ;; VariantRepr::Label
 //   (local.set $label (call $ComponentJSValueToJSString $jsValue))
+//
 //   ;; emitFindCase($label)
 //   ;; store $disc to `loc`
+//   ;; emitCaseSwitch on $disc
+//   ;; case i, with a payload of type T
+//   (local.set $payload
+//     (call $ComponentJSObjectGet $jsValue (global.get $value)))
+//   ;; ToComponentValue(T, $payload) to the payload's location, coerced to
+//   ;; the joined flat types and zeroing the rest when flattened
+//   ;; default: the discriminant is always a case
+//   unreachable
 bool LiftLowerBuilder::emitToComponentValueVariant(const ComponentType& type,
                                                    Local jsValue,
                                                    const ValueLoc& loc) {
-  // Temporarily only support enums.
-  MOZ_ASSERT(type.kind() == ComponentTypeKind::Enum);
-
+  // Get the despecialized cases and joined flat types, if any.
   VariantCaseVector cases;
-  if (!GetVariantCases(type, &cases)) {
+  ValTypeVector joinedTypes;
+  VariantRepr repr = GetVariantRepr(type);
+  if (!GetVariantCases(type, &cases) ||
+      (!loc.inMemory() && !GetJoinedTypes(type, &joinedTypes))) {
     return false;
   }
+
   Local disc = addLocal(ValType::I32);
   Local label = addExternRefLocal();
-  localGet(jsValue);
+
+  // Get the case to switch on and store in `label`.
+  if (repr == VariantRepr::Object) {
+    emitCheckObject(jsValue);
+    localGet(jsValue);
+    if (!emitName(mozilla::MakeStringSpan("kind"), ComponentJSCase::Verbatim)) {
+      return false;
+    }
+    callBuiltin(Id::ComponentJSObjectGet);
+  } else {
+    localGet(jsValue);
+  }
   callBuiltin(Id::ComponentJSValueToJSString);
   localSet(label);
+
+  // Find which case we are in, and store the discriminant for it.
   if (!emitFindCase(cases, label, disc)) {
     return false;
   }
   localGet(disc);
   emitSetScalar(GetDiscriminantMemoryOps(type), loc);
-  return true;
+
+  // Switch on the core discriminant to figure out how to convert the payload.
+  ValueLoc payloadLoc = GetPayloadLoc(type, loc);
+  auto emitCase = [&](size_t i, uint32_t depth) {
+    const VariantCase& c = cases[i];
+    Local payload = jsValue;
+    if (c.type) {
+      payload = addExternRefLocal();
+      localGet(jsValue);
+      if (!emitName(mozilla::MakeStringSpan("value"),
+                    ComponentJSCase::Verbatim)) {
+        return false;
+      }
+      callBuiltin(Id::ComponentJSObjectGet);
+      localSet(payload);
+    }
+    if (!emitPayloadToComponentValue(c.type, payload, payloadLoc,
+                                     joinedTypes)) {
+      return false;
+    }
+    br(depth);
+    return true;
+  };
+  auto emitIndex = [&]() { localGet(disc); };
+  auto emitDefault = [&]() { op(Op::Unreachable); };
+  return emitCaseSwitch(cases.length(), emitIndex, emitCase, emitDefault);
 }
 
 // ToJSValue for a variant-like type, where `$label` is the global that holds a
 // case's JS name:
 //
 //   ;; emitCaseSwitch on the discriminant at `loc`
-//   ;; case i
+//   ;; case i, with a payload of type T, coerced from the joined flat types
+//   ;; when flattened
+//   ;; VariantRepr::Object
+//   (local.set $result
+//     (call $ComponentNewVariantJSObject (global.get $label)
+//                                ToJSValue(T, payload)  ;; or null
+//                                (i32.const has-payload)))
+//   ;; VariantRepr::Label
 //   (local.set $result (global.get $label))
 //   ;; default
 //   (call $ComponentTrap (i32.const BadDiscriminant))
@@ -2149,16 +2340,35 @@ bool LiftLowerBuilder::emitToComponentValueVariant(const ComponentType& type,
 //   (local.get $result)
 bool LiftLowerBuilder::emitToJSValueVariant(const ComponentType& type,
                                             const ValueLoc& loc) {
+  // Get the despecialized cases and joined flat types, if any.
   VariantCaseVector cases;
-  if (!GetVariantCases(type, &cases)) {
+  ValTypeVector joinedTypes;
+  VariantRepr repr = GetVariantRepr(type);
+  if (!GetVariantCases(type, &cases) ||
+      (!loc.inMemory() && !GetJoinedTypes(type, &joinedTypes))) {
     return false;
   }
-  Local result = addExternRefLocal();
 
+  Local result = addExternRefLocal();
+  ValueLoc payloadLoc = GetPayloadLoc(type, loc);
   auto emitCase = [&](size_t i, uint32_t depth) {
-    // The result is the verbatim case label.
-    if (!emitName(cases[i].label, ComponentJSCase::Verbatim)) {
+    const VariantCase& c = cases[i];
+    // Push the verbatim case label.
+    if (!emitName(c.label, ComponentJSCase::Verbatim)) {
       return false;
+    }
+
+    if (repr == VariantRepr::Object) {
+      if (c.type) {
+        if (!emitPayloadToJSValue(*c.type, payloadLoc, joinedTypes)) {
+          return false;
+        }
+        i32Const(1);
+      } else {
+        refNullExtern();
+        i32Const(0);
+      }
+      callBuiltin(Id::ComponentNewVariantJSObject);
     }
     localSet(result);
 
@@ -2181,6 +2391,78 @@ bool LiftLowerBuilder::emitToJSValueVariant(const ComponentType& type,
   }
   localGet(result);
   return true;
+}
+
+bool LiftLowerBuilder::emitPayloadToComponentValue(
+    const mozilla::Maybe<ComponentType>& caseType, Local jsValue,
+    const ValueLoc& payloadLoc, const ValTypeVector& joinedTypes) {
+  // If the payload goes in memory, just use normal emitToComponentValue.
+  if (payloadLoc.inMemory()) {
+    return !caseType || emitToComponentValue(*caseType, jsValue, payloadLoc);
+  }
+
+  // Otherwise we're converting into locals. The dest locals for the payload
+  // are the 'joined' representation across all variants cases. e.g. if there
+  // is a `i32` case and an `i64` case, they get joined to a single `i64` flat
+  // local.
+  ValTypeVector caseTypes;
+  if (caseType) {
+    // Flatten this case as if it wasn't joined.
+    if (!FlattenType(*caseType, &caseTypes)) {
+      return false;
+    }
+
+    // Convert from JS value into flat locals for this specific case.
+    LocalRange caseLocals = addLocalSpan(caseTypes);
+    if (!emitToComponentValue(*caseType, jsValue, ValueLoc::flat(caseLocals))) {
+      return false;
+    }
+
+    // Reinterpret this case's flat locals into the joined payloads flat locals.
+    //
+    // TODO(wasm-cm): Find a way to make `emitToComponentValue` do this so that
+    // we can reduce the numbers of locals we emit.
+    for (size_t i = 0; i < caseTypes.length(); i++) {
+      localGet(Local(caseLocals.start + i));
+      emitReinterpretNumeric(caseTypes[i], joinedTypes[i]);
+      localSet(Local(payloadLoc.flatLocals().start + i));
+    }
+  }
+
+  // Zero out all other payload flat locals that our case's flat types didn't
+  // touch.
+  for (size_t i = caseTypes.length(); i < joinedTypes.length(); i++) {
+    zero(joinedTypes[i]);
+    localSet(Local(payloadLoc.flatLocals().start + i));
+  }
+  return true;
+}
+
+bool LiftLowerBuilder::emitPayloadToJSValue(const ComponentType& caseType,
+                                            const ValueLoc& payloadLoc,
+                                            const ValTypeVector& joinedTypes) {
+  // If the payload is in memory, just use the normal emitToJSValue.
+  if (payloadLoc.inMemory()) {
+    return emitToJSValue(caseType, payloadLoc);
+  }
+
+  // Get this case's flattened representation independent from being joined in
+  // a variant payload.
+  ValTypeVector caseTypes;
+  if (!FlattenType(caseType, &caseTypes)) {
+    return false;
+  }
+
+  // Coerce from the joined flattened representation to the independent one.
+  LocalRange caseLocals = addLocalSpan(caseTypes);
+  for (size_t i = 0; i < caseTypes.length(); i++) {
+    localGet(Local(payloadLoc.flatLocals().start + i));
+    emitReinterpretNumeric(joinedTypes[i], caseTypes[i]);
+    localSet(Local(caseLocals.start + i));
+  }
+
+  // Convert the indepenedent flat locals to a JS value.
+  return emitToJSValue(caseType, ValueLoc::flat(caseLocals));
 }
 
 //////////////////////////////////////////////////////////////////////////////

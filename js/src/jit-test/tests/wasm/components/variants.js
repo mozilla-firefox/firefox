@@ -1,6 +1,41 @@
 // |jit-test| skip-if: !wasmComponentsEnabled()
 
-// Enums in component adapters.
+// Variants and enums in component adapters.
+
+// A flattened variant whose cases have different flat types, which are joined
+// to i32 i64. `roundtrip` passes it through the import `echo`.
+const { roundtrip } = new WebAssembly.ComponentInstance(
+  new WebAssembly.Component(wasmTextToBinary(`(component
+    (type $v (variant (case "none") (case "f" f32) (case "d" f64) (case "l" u64)
+                      (case "pair" (tuple f32 u32))))
+    (import "v" (type $v' (eq $v)))
+    (import "echo" (func $echo (param "x" $v') (result u32)))
+    (core func $echo' (canon lower (func $echo)))
+    (core module $m
+      (import "" "echo" (func $echo (param i32 i64 i32) (result i32)))
+      (func (export "roundtrip") (param i32 i64 i32) (result i32)
+        (call $echo (local.get 0) (local.get 1) (local.get 2))))
+    (core instance $i (instantiate $m (with "" (instance (export "echo" (func $echo'))))))
+    (func $roundtrip (param "x" $v') (result u32) (canon lift (core func $i "roundtrip")))
+    (export "roundtrip" (func $roundtrip))
+  )`)), { echo: x => { seen = x; return 0; } }).exports;
+let seen;
+for (const value of [
+  { kind: "none" },
+  { kind: "f", value: 1.5 },
+  { kind: "f", value: NaN },
+  { kind: "d", value: -0.1 },
+  { kind: "l", value: 2n ** 64n - 1n },
+  { kind: "pair", value: [-2.5, 0xffffffff] },
+]) {
+  roundtrip(value);
+  assertEq(JSON.stringify(seen, (k, v) => typeof v === "bigint" ? `${v}n` : v),
+           JSON.stringify(value, (k, v) => typeof v === "bigint" ? `${v}n` : v));
+  assertEq(Object.getPrototypeOf(seen), null);
+}
+assertErrorMessage(() => roundtrip(null), TypeError, /not a non-null object/);
+assertErrorMessage(() => roundtrip({ kind: "None" }), WebAssembly.RuntimeError,
+                   /invalid variant discriminant/);
 
 // Lifting a discriminant that is not a case traps.
 {
@@ -65,6 +100,10 @@ function valueEcho(type, flat, echo, types = []) {
   )`)), { echo }).exports.roundtrip;
 }
 
+function assertLifted(actual, expected) {
+  assertEq(JSON.stringify(actual), JSON.stringify(expected));
+}
+
 // Enums convert with ToString, and labels are case-sensitive and verbatim.
 {
   const labels = ["red", "green", "blue", "dark-blue", "HTML", "a1-b2"];
@@ -88,4 +127,98 @@ function valueEcho(type, flat, echo, types = []) {
   }
   assertEq(enumEcho(() => "a1-b2")("red"), "a1-b2");
   assertThrowsInstanceOf(() => enumEcho(() => "Red")("red"), WebAssembly.RuntimeError);
+}
+
+// Variants read `kind` with ToString, then `value` only for cases with a
+// payload. Lifted variants are null-prototype objects with `value` after
+// `kind`, only for cases with a payload.
+const shapeTypes = [["shape", `(variant (case "none-case") (case "num" u32) (case "text" string)
+                                        (case "pair" (tuple u32 u32)) (case "undefined"))`]];
+const shapeEcho = echo => valueEcho("$shape", "i32 i32 i32", echo, shapeTypes);
+{
+  let seen;
+  const roundtrip = shapeEcho(x => (seen = x));
+  for (const [input, expected] of [
+    [{ kind: "none-case" }, { kind: "none-case" }],
+    [{ kind: "none-case", value: 99 }, { kind: "none-case" }],
+    [{ kind: "num", value: 7 }, { kind: "num", value: 7 }],
+    [{ kind: "num", value: "8" }, { kind: "num", value: 8 }],
+    [{ kind: "num" }, { kind: "num", value: 0 }],
+    [{ kind: "text" }, { kind: "text", value: "undefined" }],
+    [{ kind: "pair", value: [1, 2] }, { kind: "pair", value: [1, 2] }],
+    [{ kind: { toString() { return "num"; } }, value: 1 }, { kind: "num", value: 1 }],
+    [{ kind: "undefined" }, { kind: "undefined" }],
+    [{}, { kind: "undefined" }],
+    [{ kind: undefined }, { kind: "undefined" }],
+  ]) {
+    for (const value of [roundtrip(input), seen]) {
+      assertEq(Object.getPrototypeOf(value), null);
+      assertDeepEq(Reflect.ownKeys(value), Reflect.ownKeys(expected));
+      assertLifted(value, expected);
+    }
+  }
+  roundtrip({ kind: "pair", value: [1, 2] });
+  assertEq(Object.getPrototypeOf(seen.value), Array.prototype);
+
+  const log = [];
+  const logging = target => new Proxy(target, { get(t, key) { log.push(key); return t[key]; } });
+  roundtrip(logging({ kind: "num", value: 1 }));
+  roundtrip(logging({ kind: "none-case", value: 1 }));
+  assertDeepEq(log, ["kind", "value", "kind"]);
+
+  for (const value of [{ kind: Symbol("num") }, { kind: "num", value: 1n }, { kind: "pair" },
+                       null, undefined, "num", 1]) {
+    seen = "unchanged";
+    assertThrowsInstanceOf(() => roundtrip(value), TypeError);
+    assertEq(seen, "unchanged");
+  }
+  for (const value of [{ kind: "other" }, { kind: "Num", value: 1 }, { kind: "noneCase" },
+                       { kind: "NONE-CASE" }, { kind: "" }, { kind: "Undefined" }, { kind: null }]) {
+    seen = "unchanged";
+    assertErrorMessage(() => shapeEcho(x => (seen = x))(value), WebAssembly.RuntimeError,
+                       /invalid variant discriminant/);
+    assertEq(seen, "unchanged");
+  }
+  class MyError extends Error {}
+  assertThrowsInstanceOf(() => roundtrip({ get kind() { throw new MyError(); } }), MyError);
+  assertThrowsInstanceOf(() => roundtrip({ kind: "num", get value() { throw new MyError(); } }), MyError);
+
+  assertLifted(shapeEcho(() => ({ kind: "text", value: 5 }))({ kind: "none-case" }),
+               { kind: "text", value: "5" });
+  assertThrowsInstanceOf(() => shapeEcho(() => ({ kind: "nope" }))({ kind: "none-case" }),
+                         WebAssembly.RuntimeError);
+}
+
+// Compound types nested in each other.
+{
+  const types = [
+    ["tagged", `(record (field "name" string) (field "tags" (list string)))`],
+    ["point", `(record (field "x" u32) (field "y" u32))`],
+    ["shape", `(variant (case "point" $point) (case "name" string))`],
+  ];
+  const obj = fields => Object.assign(Object.create(null), fields);
+  for (const [type, flat, input, expected] of [
+    ["(list $tagged)", "i32 i32",
+     [{ name: "a", tags: ["x", "y"] }, { name: "b", tags: [] }],
+     [obj({ name: "a", tags: ["x", "y"] }), obj({ name: "b", tags: [] })]],
+    ["(list $tagged)", "i32 i32",
+     new Set([{ name: "s", tags: new Set(["t"]) }]), [obj({ name: "s", tags: ["t"] })]],
+    ["$shape", "i32 i32 i32",
+     { kind: "point", value: { x: 1, y: 2 } }, obj({ kind: "point", value: obj({ x: 1, y: 2 }) })],
+  ]) {
+    let seen;
+    assertDeepEq(valueEcho(type, flat, x => (seen = x), types)(input), expected);
+    assertDeepEq(seen, expected);
+  }
+  assertThrowsInstanceOf(() => valueEcho("$shape", "i32 i32 i32",
+                                         () => ({ kind: "point", value: { x: 1, y: 1n } }), types)(
+                           { kind: "name", value: "n" }),
+                         WebAssembly.RuntimeError);
+}
+
+// Tuple payloads pad missing elements with undefined and ignore extras.
+{
+  const roundtrip = shapeEcho(x => x);
+  assertLifted(roundtrip({ kind: "pair", value: [1] }), { kind: "pair", value: [1, 0] });
+  assertLifted(roundtrip({ kind: "pair", value: [1, 2, 3] }), { kind: "pair", value: [1, 2] });
 }

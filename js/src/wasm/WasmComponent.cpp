@@ -1105,6 +1105,16 @@ bool wasm::FlattenTypes(const ComponentTypeVector& types,
   return true;
 }
 
+bool wasm::FlattenType(const ComponentType& type, ValTypeVector* results) {
+  bool hasStringsOrLists = false;
+  bool tooDeep = false;
+  if (!FlattenType(type, results, &hasStringsOrLists, &tooDeep, 0)) {
+    return false;
+  }
+  MOZ_RELEASE_ASSERT(!tooDeep);
+  return true;
+}
+
 static ValType JoinVariantValType(ValType a, ValType b) {
   MOZ_ASSERT(a.isNumber() && b.isNumber());
   if (a == b) {

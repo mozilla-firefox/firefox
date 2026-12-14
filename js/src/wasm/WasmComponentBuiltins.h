@@ -105,6 +105,10 @@ int32_t ComponentJSObjectSet(Instance* instance, void* objectRef, void* nameRef,
 //
 // Variants.
 
+// Creates a null-prototype object with a `kind` and optional `value` property.
+void* ComponentNewVariantJSObject(Instance* instance, void* kindRef,
+                                  void* valueRef, int32_t hasValue);
+
 //////////////////////////////////////////////////////////////////////////////
 //
 // Scalar lists.
