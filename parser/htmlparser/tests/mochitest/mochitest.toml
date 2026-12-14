@@ -218,6 +218,8 @@ support-files = [
 
 ["test_compatmode.html"]
 
+["test_html5_data_write_through.html"]
+
 ["test_html5_tree_construction.html"]
 
 ["test_html5_tree_construction_part2.html"]
