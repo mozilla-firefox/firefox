@@ -34,7 +34,6 @@ namespace gfx {
   _(WEBRENDER_SCISSORED_CACHE_CLEARS, Feature,                               \
     "WebRender scissored cache clears")                                      \
   _(WEBGPU, Feature, "WebGPU")                                               \
-  _(X11_EGL, Feature, "X11 EGL")                                             \
   _(DMABUF, Feature, "DMABUF")                                               \
   _(WINDOW_OCCLUSION, Feature, "WINDOW_OCCLUSION")                           \
   _(HARDWARE_VIDEO_DECODING, Feature, "Hardware video decoding")             \

@@ -157,12 +157,10 @@ Firefox might crash on startup if you have an NVIDIA GPU with proprietary
 drivers. To fix this, disable the graphics acceleration by changing the following
 prefs:
 
-- `gfx.x11-egl.force-disabled=true`
-- `gfx.webrender.software.opengl=true`
-- `layers.acceleration.disabled=true`
+- `gfx.webrender.software=true`
 
 You can either do this by passing these prefs to your `./mach run` command
-like this: `./mach run --setpref "gfx.x11-egl.force-disabled=true" --setpref "gfx.webrender.software.opengl=true" --setpref "layers.acceleration.disabled=true"`
+like this: `./mach run --setpref "--setpref "gfx.webrender.software=true"`
 or you can add them to your `machrc` file. Learn more about mach settings
 {ref}`here<mach-settings>`.
 

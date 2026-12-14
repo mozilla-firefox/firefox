@@ -8409,18 +8409,6 @@
   mirror: always
 
 #ifdef MOZ_X11
-# Whether to force using GLX over EGL.
-- name: gfx.x11-egl.force-disabled
-  type: bool
-  value: false
-  mirror: once
-
-# Whether to force using EGL over GLX.
-- name: gfx.x11-egl.force-enabled
-  type: bool
-  value: false
-  mirror: once
-
 - name: gfx.x11.glx_sgi_video_sync
   type: bool
   value: false

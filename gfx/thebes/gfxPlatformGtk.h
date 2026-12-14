@@ -60,7 +60,6 @@ class gfxPlatformGtk final : public gfxPlatform {
 
  protected:
   void InitAcceleration() override;
-  void InitX11EGLConfig();
   void InitDmabufConfig();
   void InitPlatformHardwareVideoConfig() override;
   void InitWebRenderConfig() override;
