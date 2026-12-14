@@ -35,8 +35,7 @@ const DEFAULT_PROPS = {
   pocketRegion: "US",
   mayHaveInferredPersonalization: false,
   mayHaveTopicSections: false,
-  mayHaveWeatherForecast: false,
-  weatherDisplay: "simple",
+  weatherSize: "small",
 };
 
 // WallpaperCategories reads newtabWallpapers.wallpaper from the store;
@@ -373,6 +372,35 @@ describe("ContentSection", () => {
     expect(enabledCall).toBeTruthy();
     expect(enabledCall?.[0].data.widget_name).toBe("weather");
     expect(enabledCall?.[0].data.widget_size).toBe("small");
+  });
+
+  it("should dispatch WIDGETS_ENABLED with the weather widget's own size", () => {
+    const dispatch = jest.fn();
+    const { instance } = renderWithInstance({
+      ...DEFAULT_PROPS,
+      dispatch,
+      weatherSize: "large",
+      enabledWidgets: {
+        widgetsMaximized: false,
+        widgetsMayBeMaximized: true,
+      },
+    });
+
+    instance.onPreferenceSelect({
+      target: {
+        nodeName: "INPUT",
+        checked: true,
+        dataset: {
+          preference: "showWeather",
+          eventSource: "WEATHER",
+        },
+      },
+    });
+
+    const enabledCall = dispatch.mock.calls.find(
+      ([action]) => action?.type === at.WIDGETS_ENABLED
+    );
+    expect(enabledCall?.[0].data.widget_size).toBe("large");
   });
 
   describe("SectionsMgmtPanel", () => {
@@ -795,8 +823,7 @@ describe("<ContentSection>", () => {
     mayHaveInferredPersonalization: false,
     mayHaveWeather: false,
     mayHaveWidgets: false,
-    mayHaveWeatherForecast: false,
-    weatherDisplay: "simple",
+    weatherSize: "small",
     mayHaveTimerWidget: false,
     mayHaveListsWidget: false,
     showWallpapersPanel: false,

@@ -880,14 +880,6 @@ export const PREFS_CONFIG = new Map([
     },
   ],
   [
-    "weather.staticData.enabled",
-    {
-      title:
-        "Static weather data shown when user has not set/enabled location from opt-in.",
-      value: true,
-    },
-  ],
-  [
     "weather.query",
     {
       title: "weather.query",
@@ -908,15 +900,6 @@ export const PREFS_CONFIG = new Map([
       title: "Switch the temperature between Celsius and Fahrenheit",
       getValue: ({ geo }) => (geo === "US" ? "f" : "c"),
       allowSetFromContent: { oneOf: ["c", "f"] },
-    },
-  ],
-  [
-    "weather.display",
-    {
-      title:
-        "Toggle the weather widget to include a text summary of the current conditions",
-      value: "detailed",
-      allowSetFromContent: { oneOf: ["simple", "detailed"] },
     },
   ],
   [
@@ -1800,13 +1783,6 @@ export const PREFS_CONFIG = new Map([
     },
   ],
   [
-    "widgets.weatherForecast.enabled",
-    {
-      title: "Enables the weather forecast widget",
-      value: true,
-    },
-  ],
-  [
     "widgets.weather.enabled",
     {
       title: "Enables the weather widget",
@@ -1820,21 +1796,6 @@ export const PREFS_CONFIG = new Map([
       title: "Enables the weather widget experiment in Nimbus",
       getValue: showWeather,
       allowSetFromContent: { type: "boolean" },
-    },
-  ],
-  [
-    "widgets.system.weatherForecast.enabled",
-    {
-      title: "Enables the weather forecast widget experiment in Nimbus",
-      value: false,
-    },
-  ],
-  [
-    "widgets.weatherForecast.interaction",
-    {
-      title:
-        "Boolean flag for determining if a user has interacted with the weather forecast widget",
-      value: false,
     },
   ],
   [

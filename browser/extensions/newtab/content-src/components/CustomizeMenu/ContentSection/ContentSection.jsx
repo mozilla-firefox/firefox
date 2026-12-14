@@ -80,15 +80,7 @@ export class ContentSection extends React.PureComponent {
 
       let widgetSize;
       if (widgetName === "weather") {
-        if (
-          this.props.mayHaveWeatherForecast &&
-          this.props.weatherDisplay === "detailed"
-        ) {
-          widgetSize =
-            widgetsMayBeMaximized && !widgetsMaximized ? "medium" : "large";
-        } else {
-          widgetSize = "small";
-        }
+        widgetSize = this.props.weatherSize;
       } else {
         widgetSize =
           widgetsMayBeMaximized && !widgetsMaximized ? "medium" : "large";

@@ -3188,12 +3188,6 @@ export class TelemetryFeed {
           rows: action.data.value,
         });
         break;
-      case "weather.display":
-        Glean.newtab.weatherChangeDisplay.record({
-          newtab_visit_id: session.session_id,
-          weather_display_mode: action.data.value,
-        });
-        break;
       case "widgets.lists.enabled":
         Glean.newtab.widgetsListsChangeDisplay.record({
           newtab_visit_id: session.session_id,

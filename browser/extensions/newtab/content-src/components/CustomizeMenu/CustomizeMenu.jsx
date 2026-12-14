@@ -254,8 +254,7 @@ export class _CustomizeMenu extends React.PureComponent {
                 mayHaveWeather={this.props.mayHaveWeather}
                 mayHaveWebNotifications={this.props.mayHaveWebNotifications}
                 mayHaveWidgets={this.props.mayHaveWidgets}
-                mayHaveWeatherForecast={this.props.mayHaveWeatherForecast}
-                weatherDisplay={this.props.weatherDisplay}
+                weatherSize={this.props.weatherSize}
                 // @nova-cleanup(remove-conditional): Delete the eight
                 // mayHave*Widget props forwarded below once the classic widget
                 // toggle block in ContentSection.jsx is deleted. Keep

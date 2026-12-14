@@ -2,14 +2,6 @@
   display: none;
   height: 55px;
 
-  // This class is applied when the weather widget is active and has
-  // a display mode set to "detailed"
-  &.is-tall {
-    @media (min-width: $break-point-widest) {
-      height: 74px;
-    }
-  }
-
   @media (min-width: $break-point-medium) {
     display: flex;
     align-items: center;

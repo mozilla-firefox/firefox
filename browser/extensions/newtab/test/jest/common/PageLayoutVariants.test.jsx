@@ -211,7 +211,6 @@ describe("isSideBySideActive", () => {
       "widgets.lists.enabled": false,
       "widgets.system.weather.enabled": true,
       "widgets.weather.enabled": true,
-      "weather.display": "",
       "widgets.weather.size": "small",
     };
     expect(isSideBySideActive(weatherOnly)).toBe(false);

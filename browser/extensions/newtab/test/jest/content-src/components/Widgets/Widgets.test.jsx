@@ -684,8 +684,6 @@ describe("<Widgets> handleToggleMaximize", () => {
       [PREF_WIDGETS_SYSTEM_TIMER_ENABLED]: true,
       "widgets.system.weather.enabled": true,
       "widgets.system.clocks.enabled": true,
-      "widgets.system.weatherForecast.enabled": true,
-      "weather.display": "detailed",
       showWeather: true,
       "system.showWeather": true,
       "widgets.maximized": false,

@@ -666,28 +666,6 @@ newtab:
     send_in_pings:
       - newtab
 
-  weather_change_display:
-    type: event
-    description: >
-      Recorded when a user changes the weather display.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1895797
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1895797
-    data_sensitivity:
-      - interaction
-    notification_emails:
-      - mcrawford@mozilla.com
-    expires: never
-    extra_keys:
-      weather_display_mode: &weather_display_mode
-        description: >
-          Which display mode is selected.
-        type: string
-      newtab_visit_id: *newtab_visit_id
-    send_in_pings:
-      - newtab
-
   weather_enabled:
     lifetime: application
     type: boolean

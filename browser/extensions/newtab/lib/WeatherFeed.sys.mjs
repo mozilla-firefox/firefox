@@ -265,8 +265,6 @@ export class WeatherFeed {
         }
         break;
       }
-      case "weather.display":
-      case "widgets.system.weatherForecast.enabled":
       case "widgets.system.weather.enabled":
       case "widgets.weather.size": {
         if (!this.hourlyForecasts?.length) {
@@ -321,9 +319,6 @@ export class WeatherFeed {
             country: action.data.country,
           });
         }
-
-        // Remove static weather data once location has been set
-        this.store.dispatch(ac.SetPref("weather.staticData.enabled", false));
         break;
       }
       case at.WEATHER_USER_OPT_IN_LOCATION: {
@@ -416,22 +411,18 @@ export class WeatherFeed {
 
         const { values } = this.store.getState().Prefs;
 
-        // Hourly forecasts are only needed for medium/large widget sizes. The
-        // condition checks all the ways the forecast widget can be enabled:
-        //   - Nova path: weather.display is "detailed" AND the forecast feature
-        //     is system-enabled (via pref or trainhopConfig)
-        //   - Pre-Nova / trainhop path: the basic weather widget is enabled
-        //     directly via system pref or trainhopConfig
-        // The size guard short-circuits for "small" (sidebar) regardless of the
-        // other flags, since that variant never shows hourly data.
+        // Hourly forecasts are only needed for medium/large widget sizes, when
+        // the weather widget can be shown. These are the sources
+        // isWidgetAddable() accepts, without its region gate: WeatherFeed
+        // doesn't refetch when the region resolves, so the hourly data has to
+        // be ready before the widget appears. The small (sidebar) widget never
+        // shows hourly data.
         const weatherForecastWidgetEnabled =
           resolveWidgetSize(WEATHER_WIDGET, values) !== "small" &&
-          ((values["weather.display"] === "detailed" &&
-            (values["widgets.system.weatherForecast.enabled"] ||
-              values.trainhopConfig?.widgets?.weatherForecastEnabled)) ||
-            values["widgets.system.weather.enabled"] ||
+          (values["widgets.system.weather.enabled"] ||
             values.trainhopConfig?.widgets?.weatherEnabled ||
-            values.trainhopConfig?.widgetWeather?.visible);
+            values.trainhopConfig?.widgetWeather?.visible ||
+            values.trainhopConfig?.widgetsSettings?.weatherVisible);
 
         const client = this.merino;
         const reportPromise = client.fetchWeatherReport({

@@ -985,7 +985,6 @@ interface GleanImpl {
     wallpaperSavedAdd: GleanEventWithExtras<{ newtab_visit_id?: string, saved_wallpaper_count?: string|number, wallpaper_source?: string }>;
     wallpaperSavedClick: GleanEventWithExtras<{ newtab_visit_id?: string, saved_wallpaper_count?: string|number, wallpaper_source?: string }>;
     wallpaperSavedRemove: GleanEventWithExtras<{ newtab_visit_id?: string, saved_wallpaper_count?: string|number, wallpaper_source?: string, was_applied?: string|boolean }>;
-    weatherChangeDisplay: GleanEventWithExtras<{ newtab_visit_id?: string, weather_display_mode?: string }>;
     weatherDetectLocation: GleanEventWithExtras<{ newtab_visit_id?: string }>;
     weatherEnabled: GleanBoolean;
     weatherImpression: GleanEventWithExtras<{ newtab_visit_id?: string }>;
