@@ -78,6 +78,22 @@ bool UrlClassifierCommon::ShouldEnableProtectionForChannel(
   return true;
 }
 
+// Returns the URI of the web page that triggered aLoadInfo if it is a
+// top-level load, or null otherwise.
+static already_AddRefed<nsIURI> GetWebTriggeringURIOfTopLevelLoad(
+    nsILoadInfo* aLoadInfo) {
+  if (aLoadInfo->GetExternalContentPolicyType() !=
+      ExtContentPolicy::TYPE_DOCUMENT) {
+    return nullptr;
+  }
+  nsIPrincipal* triggeringPrincipal = aLoadInfo->TriggeringPrincipal();
+  if (!triggeringPrincipal->GetIsContentPrincipal() ||
+      !SchemeIsHttpOrHttps(triggeringPrincipal)) {
+    return nullptr;
+  }
+  return triggeringPrincipal->GetURI();
+}
+
 /* static */
 nsresult UrlClassifierCommon::GetTopWindowURI(nsIChannel* aChannel,
                                               nsIURI** aURI) {
@@ -86,6 +102,15 @@ nsresult UrlClassifierCommon::GetTopWindowURI(nsIChannel* aChannel,
 
   nsCOMPtr<nsILoadInfo> loadInfo = aChannel->LoadInfo();
   MOZ_ASSERT(loadInfo);
+
+  // A top-level load triggered by a web page uses the triggering principal.
+  // Unlike the browsing context and its current window global, it doesn't
+  // change while the load is in progress, e.g. across a process switch.
+  if (nsCOMPtr<nsIURI> triggeringURI =
+          GetWebTriggeringURIOfTopLevelLoad(loadInfo)) {
+    triggeringURI.forget(aURI);
+    return NS_OK;
+  }
 
   RefPtr<dom::BrowsingContext> browsingContext;
   nsresult rv =
