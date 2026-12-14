@@ -7,6 +7,10 @@
 /* Combined context-menu items */
 
 #context-navigation > .menuitem-iconic {
+  /* The icon box does not follow the touch padding, so the navigation row
+   * measures it from here. */
+  --context-nav-icon-padding: 7px;
+
   flex: 1;
   justify-content: center;
   align-items: center;
@@ -20,9 +24,16 @@
   > .menu-icon {
     width: auto;
     height: auto;
-    padding: 7px;
+    padding: var(--context-nav-icon-padding);
     margin: 0;
   }
+}
+
+#contentAreaContextMenu[touchmode] > #context-navigation > menuitem {
+  /* The navigation menuitems are bigger to begin with because of their inner
+   * padding, so subtract the icon box to match normal menuitems height when in
+   * touchmode. */
+  padding-block: calc((var(--menuitem-height) - (var(--icon-size) + 2 * var(--context-nav-icon-padding))) / 2);
 }
 
 #context-back {
