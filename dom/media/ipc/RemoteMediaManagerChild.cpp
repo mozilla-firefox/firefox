@@ -12,6 +12,7 @@
 #include "PlatformEncoderModule.h"
 #include "RemoteAudioDecoder.h"
 #include "RemoteCDMProxy.h"
+#include "RemoteImageHolder.h"
 #include "RemoteMediaDataDecoder.h"
 #include "RemoteMediaDataEncoder.h"
 #include "RemoteVideoDecoder.h"
@@ -1240,6 +1241,51 @@ already_AddRefed<SourceSurface> RemoteMediaManagerChild::Readback(
                       DeleteSurfaceDescriptorUserData);
 
   return source.forget();
+}
+
+already_AddRefed<Image> RemoteMediaManagerChild::ReadbackYCbCr(
+    const SurfaceDescriptorGPUVideo& aSD) {
+  // See the comment in Readback for why this cannot spin the event loop.
+  nsCOMPtr<nsISerialEventTarget> managerThread = GetManagerThread();
+  if (!managerThread) {
+    return nullptr;
+  }
+
+  SurfaceDescriptor sd;
+  RefPtr<Runnable> task =
+      NS_NewRunnableFunction("RemoteMediaManagerChild::ReadbackYCbCr", [&]() {
+        if (CanSend()) {
+          SendReadbackYCbCr(aSD, &sd);
+        }
+      });
+  SyncRunnable::DispatchToThread(managerThread, task);
+
+  // null_t means the image has no YCbCr planes; not an error.
+  if (sd.type() == SurfaceDescriptor::Tnull_t) {
+    return nullptr;
+  }
+
+  if (sd.type() != SurfaceDescriptor::TSurfaceDescriptorBuffer) {
+    LOGE("Unexpected SurfaceDescriptor type in ReadbackYCbCr");
+    return nullptr;
+  }
+  const auto& sdb = sd.get_SurfaceDescriptorBuffer();
+  if (sdb.data().type() != MemoryOrShmem::TShmem) {
+    LOGE("Unexpected SurfaceDescriptorBuffer data type in ReadbackYCbCr");
+    return nullptr;
+  }
+
+  // RemoteImageHolder validates the descriptor and copies the planes out.
+  RefPtr<Image> image;
+  if (sdb.desc().type() == BufferDescriptor::TYCbCrDescriptor) {
+    image = RemoteImageHolder(SurfaceDescriptor(sd))
+                .TransferToImage(mReadbackRecycleBin);
+  } else {
+    LOGE("Unexpected BufferDescriptor type in ReadbackYCbCr");
+  }
+  DestroySurfaceDescriptor(this, &sd);
+
+  return image.forget();
 }
 
 already_AddRefed<Image> RemoteMediaManagerChild::TransferToImage(

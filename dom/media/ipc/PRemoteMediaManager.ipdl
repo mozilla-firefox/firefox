@@ -69,6 +69,10 @@ parent:
 
   sync Readback(SurfaceDescriptorGPUVideo sd) returns (SurfaceDescriptor aResult);
 
+  // Like Readback, but returns the planar YCbCr data unconverted, or null_t
+  // if the image has none.
+  sync ReadbackYCbCr(SurfaceDescriptorGPUVideo sd) returns (SurfaceDescriptor aResult);
+
   async DeallocateSurfaceDescriptorGPUVideo(SurfaceDescriptorGPUVideo sd);
 
   async OnSetCurrent(SurfaceDescriptorGPUVideo sd);

@@ -40,6 +40,11 @@ class RemoteMediaManagerParent final : public PRemoteMediaManagerParent,
     MOZ_ASSERT_UNREACHABLE("Not usable from the parent");
     return nullptr;
   }
+  already_AddRefed<layers::Image> ReadbackYCbCr(
+      const SurfaceDescriptorGPUVideo& aSD) override {
+    MOZ_ASSERT_UNREACHABLE("Not usable from the parent");
+    return nullptr;
+  }
   already_AddRefed<layers::Image> TransferToImage(
       const SurfaceDescriptorGPUVideo& aSD, const gfx::IntSize& aSize,
       const gfx::ColorDepth& aColorDepth,
@@ -86,6 +91,8 @@ class RemoteMediaManagerParent final : public PRemoteMediaManagerParent,
 
   mozilla::ipc::IPCResult RecvReadback(const SurfaceDescriptorGPUVideo& aSD,
                                        SurfaceDescriptor* aResult);
+  mozilla::ipc::IPCResult RecvReadbackYCbCr(
+      const SurfaceDescriptorGPUVideo& aSD, SurfaceDescriptor* aResult);
   mozilla::ipc::IPCResult RecvDeallocateSurfaceDescriptorGPUVideo(
       const SurfaceDescriptorGPUVideo& aSD);
   mozilla::ipc::IPCResult RecvOnSetCurrent(
@@ -99,6 +106,12 @@ class RemoteMediaManagerParent final : public PRemoteMediaManagerParent,
   ~RemoteMediaManagerParent();
 
   void Open(Endpoint<PRemoteMediaManagerParent>&& aEndpoint);
+
+  // Reads the image stored for aSD into a shmem; null_t on failure, or if
+  // aFlags allows YCbCr and the image has no planes.
+  void ReadbackToShmem(const SurfaceDescriptorGPUVideo& aSD,
+                       layers::Image::BuildSdbFlags aFlags,
+                       SurfaceDescriptor* aResult);
 
   std::map<uint64_t, RefPtr<layers::Image>> mImageMap;
   std::map<uint64_t, RefPtr<layers::TextureClient>> mTextureMap;

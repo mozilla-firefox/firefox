@@ -298,19 +298,23 @@ void RemoteMediaManagerParent::Open(
   LAYERTREE_LOG("Remote media manager bound, content {}", mContentId);
 }
 
-mozilla::ipc::IPCResult RemoteMediaManagerParent::RecvReadback(
-    const SurfaceDescriptorGPUVideo& aSD, SurfaceDescriptor* aResult) {
+void RemoteMediaManagerParent::ReadbackToShmem(
+    const SurfaceDescriptorGPUVideo& aSD, Image::BuildSdbFlags aFlags,
+    SurfaceDescriptor* aResult) {
   const SurfaceDescriptorRemoteDecoder& sd = aSD;
   RefPtr<Image> image = mImageMap[sd.handle()];
-  if (!image) {
+  // Only a PlanarYCbCrImage reads back as YCbCr; anything else would be
+  // converted to RGB.
+  if (!image || (!(aFlags & Image::BuildSdbFlags::RgbOnly) &&
+                 !image->AsPlanarYCbCrImage())) {
     *aResult = null_t();
-    return IPC_OK();
+    return;
   }
 
   // Read directly into the shmem to avoid extra copies, if possible.
   SurfaceDescriptorBuffer sdb;
   nsresult rv = image->BuildSurfaceDescriptorBuffer(
-      sdb, Image::BuildSdbFlags::RgbOnly, [&](uint32_t aBufferSize) {
+      sdb, aFlags, [&](uint32_t aBufferSize) {
         Shmem buffer;
         if (!AllocShmem(aBufferSize, &buffer)) {
           return MemoryOrShmem();
@@ -320,13 +324,24 @@ mozilla::ipc::IPCResult RemoteMediaManagerParent::RecvReadback(
 
   if (NS_SUCCEEDED(rv)) {
     *aResult = std::move(sdb);
-    return IPC_OK();
+    return;
   }
 
   if (sdb.data().type() == MemoryOrShmem::TShmem) {
     DeallocShmem(sdb.data().get_Shmem());
   }
   *aResult = null_t();
+}
+
+mozilla::ipc::IPCResult RemoteMediaManagerParent::RecvReadback(
+    const SurfaceDescriptorGPUVideo& aSD, SurfaceDescriptor* aResult) {
+  ReadbackToShmem(aSD, Image::BuildSdbFlags::RgbOnly, aResult);
+  return IPC_OK();
+}
+
+mozilla::ipc::IPCResult RemoteMediaManagerParent::RecvReadbackYCbCr(
+    const SurfaceDescriptorGPUVideo& aSD, SurfaceDescriptor* aResult) {
+  ReadbackToShmem(aSD, Image::BuildSdbFlags::Default, aResult);
   return IPC_OK();
 }
 
