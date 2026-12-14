@@ -192,10 +192,14 @@ media::DecodeSupportSet AndroidDecoderModule::Supports(
     return support;
   }
 
-  // For AV1, only allow HW decoder.
-  if (AOMDecoder::IsAV1(aParams.MimeType()) &&
-      (!StaticPrefs::media_av1_enabled() ||
-       !support.contains(media::DecodeSupport::HardwareDecode))) {
+  // For AV1 and VPX, only allow HW decoder. Software decoding is left to dav1d
+  // and ffvpx, which is also where we go when HW decoding is not allowed.
+  const bool isAV1 = AOMDecoder::IsAV1(aParams.MimeType());
+  if ((isAV1 && !StaticPrefs::media_av1_enabled()) ||
+      ((isAV1 || VPXDecoder::IsVPX(aParams.MimeType())) &&
+       (!support.contains(media::DecodeSupport::HardwareDecode) ||
+        aParams.mOptions.contains(
+            CreateDecoderParams::Option::HardwareDecoderNotAllowed)))) {
     return media::DecodeSupportSet{};
   }
 
