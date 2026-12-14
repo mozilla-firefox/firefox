@@ -189,6 +189,7 @@ preprocessed_intervention_files = [
     "bug2095036-www.lentrance.com.js",
     "bug2096414-motogp.com-1.js",
     "bug2096414-motogp.com.js",
+    "bug2097579-gobicashmere.com-fix_product_media_grid.css",
     "bug2097602-spu.21tb.com.js",
     "bug2098046-vec.vic.gov.au-fix_htvc_table_width.css",
     "bug2100404-bosch-home.co.uk-fix_360_view_dragging.css",

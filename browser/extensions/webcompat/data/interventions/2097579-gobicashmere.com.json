@@ -1,0 +1,18 @@
+{
+  "label": "gobicashmere.com",
+  "bugs": {
+    "2097579": {
+      "issue": "broken-images",
+      "matches": ["*://*.gobicashmere.com/products/*"]
+    }
+  },
+  "css": {
+    "fix_product_media_grid": ".main-product__media--grid { flex-grow: 1; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["desktop"],
+      "css": ["fix_product_media_grid"]
+    }
+  ]
+}
