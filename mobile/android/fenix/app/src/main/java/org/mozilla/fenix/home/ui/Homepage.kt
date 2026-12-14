@@ -502,7 +502,7 @@ private fun BannerCardSection(
         )
     }
     nimbusMessage?.apply {
-        LaunchedEffect(message.id) { messageCardInteractor.onMessageDisplayed(message.id) }
+        LaunchedEffect(messageId) { messageCardInteractor.onMessageDisplayed(messageId) }
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -511,12 +511,12 @@ private fun BannerCardSection(
             modifier = Modifier.padding(horizontal = 16.dp),
             onClick = {
                 messageCardInteractor.onMessageClicked(
-                    message.id,
+                    messageId,
                     MessageController.ActionName.PRIMARY_BUTTON,
-                    message.messageAction,
+                    action,
                 )
             },
-            onCloseButtonClick = { messageCardInteractor.onMessageClosedClicked(message.id) },
+            onCloseButtonClick = { messageCardInteractor.onMessageClosedClicked(messageId) },
         )
     }
 }
