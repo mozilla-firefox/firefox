@@ -32,7 +32,7 @@ const testBreakpoint = async function (threadFront) {
   // Set a breakpoint in the test source.
 
   const source = await getSource(threadFront, "test.js");
-  setBreakpoint(threadFront, { sourceUrl: source.url, line: 3 });
+  await setBreakpoint(threadFront, { sourceUrl: source.url, line: 3 });
 
   // Load the test source again.
 
