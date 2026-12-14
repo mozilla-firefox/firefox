@@ -41,11 +41,6 @@ from mozlog.formatters import TestSummaryFormatter
         ),
         pytest.param({"action": "suite_end"}, True, id="suite_end_kept"),
         pytest.param(
-            {"action": "assertion_count", "count": 3},
-            False,
-            id="assertion_count_dropped",
-        ),
-        pytest.param(
             {
                 "action": "lsan_leak",
                 "frames": ["Ensure", "nsFoo::Bar"],
@@ -277,6 +272,59 @@ from mozlog.formatters import TestSummaryFormatter
             },
             False,
             id="mozleak_total_induced_crash_dropped",
+        ),
+        pytest.param(
+            {
+                "action": "assertion_count",
+                "test": "test_foo",
+                "count": 3,
+                "min_expected": 0,
+                "max_expected": 0,
+            },
+            True,
+            id="assertion_count_over_maximum_kept",
+        ),
+        pytest.param(
+            {
+                "action": "assertion_count",
+                "test": "test_foo",
+                "count": 0,
+                "min_expected": 1,
+                "max_expected": 2,
+            },
+            True,
+            id="assertion_count_under_minimum_kept",
+        ),
+        pytest.param(
+            {
+                "action": "assertion_count",
+                "test": "test_foo",
+                "count": 2,
+                "min_expected": 1,
+                "max_expected": 2,
+            },
+            False,
+            id="assertion_count_in_range_dropped",
+        ),
+        pytest.param(
+            {
+                "action": "assertion_count",
+                "test": "test_foo",
+                "count": 0,
+                "min_expected": 0,
+                "max_expected": 0,
+            },
+            False,
+            id="assertion_count_none_dropped",
+        ),
+        pytest.param(
+            {
+                "action": "shutdown_failure",
+                "group": "test_foo",
+                "message": "application terminated with exit code 245",
+            },
+            True,
+            id="shutdown_failure_kept",
         ),
     ),
 )
