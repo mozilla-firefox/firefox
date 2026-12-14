@@ -10,7 +10,48 @@
 #include "mozilla/Utf16.h"
 
 #include "nsHtml5Tokenizer.h"
+#include "nsHtml5TreeBuilder.h"
 class nsHtml5Highlighter;
+
+struct nsHtml5DataWriteThroughSIMD {
+  /**
+   * If the tree builder would merely accumulate the characters of the data
+   * state into its buffer, writes them there directly using Accelerate and
+   * returns the advance. Otherwise, returns -1 without side effects.
+   */
+  template <int32_t (*Accelerate)(const char16_t*, const char16_t*, char16_t*)>
+  MOZ_ALWAYS_INLINE_EVEN_DEBUG static int32_t accelerate(
+      nsHtml5Tokenizer* aTokenizer, char16_t* buf, int32_t pos,
+      int32_t endPos) {
+    nsHtml5TreeBuilder* treeBuilder = aTokenizer->tokenHandler;
+    if (!treeBuilder->AllowsCharacterWriteThrough()) {
+      return -1;
+    }
+    MOZ_ASSERT(!aTokenizer->viewingXmlSource);
+    MOZ_ASSERT(aTokenizer->cstart <= pos);
+    if (MOZ_UNLIKELY(pos > aTokenizer->cstart)) {
+      treeBuilder->characters(buf, aTokenizer->cstart,
+                              pos - aTokenizer->cstart);
+    }
+    int32_t skip =
+        treeBuilder->DropLeadingLineFeedForWriteThrough(buf[pos]) ? 1 : 0;
+    int32_t start = pos + skip;
+    int32_t len = endPos - start;
+    int32_t available;
+    char16_t* out = treeBuilder->CharBufferWriteThroughSpace(available);
+    if (len > available) {
+      MOZ_DIAGNOSTIC_ASSERT(false,
+                            "charBuffer has not been extended correctly.");
+      len = available;
+    }
+    int32_t advance = Accelerate(buf + start, buf + start + len, out);
+    if (advance) {
+      treeBuilder->CommitCharBufferWriteThrough(advance);
+    }
+    aTokenizer->cstart = start + advance;
+    return skip + advance;
+  }
+};
 
 /**
  * This policy does not report tokenizer transitions anywhere and does not
@@ -45,6 +86,12 @@ struct nsHtml5FastestPolicySIMD {
       // after another and the very first thing in the data state is a
       // less-than sign.
       return 0;
+    }
+    int32_t advance = nsHtml5DataWriteThroughSIMD::accelerate<
+        mozilla::htmlaccel::AccelerateDataWriteThroughFastest>(aTokenizer, buf,
+                                                               pos, endPos);
+    if (advance >= 0) {
+      return advance;
     }
     return mozilla::htmlaccel::AccelerateDataFastest(buf + pos, buf + endPos);
   }
@@ -189,8 +236,13 @@ struct nsHtml5LineColPolicySIMD {
       // by a line feed.
       return 0;
     }
-    int32_t advance =
-        mozilla::htmlaccel::AccelerateDataLineCol(buf + pos, buf + endPos);
+    int32_t advance = nsHtml5DataWriteThroughSIMD::accelerate<
+        mozilla::htmlaccel::AccelerateDataWriteThroughLineCol>(aTokenizer, buf,
+                                                               pos, endPos);
+    if (advance < 0) {
+      advance =
+          mozilla::htmlaccel::AccelerateDataLineCol(buf + pos, buf + endPos);
+    }
     if (!advance) {
       // When the SIMD advance is zero, don't touch the line and col tracking.
       return 0;

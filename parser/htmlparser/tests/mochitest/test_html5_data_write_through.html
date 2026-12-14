@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<title>Text in the data state written directly to the tree builder buffer</title>
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+<script>
+SimpleTest.waitForExplicitFinish();
+const L = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJ"; // 46 chars
+const cases = [
+  ["<p>" + L + "</p>", "<p>" + L + "</p>"],
+  ["<p><b>x</p>" + L, "<p><b>x</b></p><b>" + L + "</b>"],
+  ["<p><b>x</p>\n" + L, "<p><b>x</b></p><b>\n" + L + "</b>"],
+  ["<p><b>x</p><i>" + L, "<p><b>x</b></p><b><i>" + L + "</i></b>"],
+  ["<p><b>x</p>\0" + L, "<p><b>x</b></p><b>" + L + "</b>"],
+  ["<p><b>x</p>\0<i></i>", "<p><b>x</b></p><b><i></i></b>"],
+  ["<pre>\n" + L + "</pre>", "<pre>" + L + "</pre>"],
+  ["<pre>\n\n" + L + "</pre>", "<pre>\n" + L + "</pre>"],
+  ["<pre>" + L + "</pre>", "<pre>" + L + "</pre>"],
+  ["<pre>\r\n" + L + "</pre>", "<pre>" + L + "</pre>"],
+  ["<pre>\r\n\r\n" + L + "</pre>", "<pre>\n" + L + "</pre>"],
+  ["<pre>&amp;" + L + "</pre>", "<pre>&amp;" + L + "</pre>"],
+  ["<pre>\0" + L + "</pre>", "<pre>" + L + "</pre>"],
+  ["<textarea>\n" + L + "</textarea>", "<textarea>" + L + "</textarea>"],
+  ["<listing>\n" + L + "\n" + L + "</listing>", "<listing>" + L + "\n" + L + "</listing>"],
+  ["<div>" + L + "\r\n" + L + "\r" + L + "&lt;" + L + "</div>", "<div>" + L + "\n" + L + "\n" + L + "&lt;" + L + "</div>"],
+  ["<div>" + L + "\n" + L + "\n\n" + L + "</div>", "<div>" + L + "\n" + L + "\n\n" + L + "</div>"],
+  ["<table>" + L + "<tr><td>" + L + "</td></tr></table>", L + "<table><tbody><tr><td>" + L + "</td></tr></tbody></table>"],
+  ["<table>               <tr><td>x</td></tr></table>", "<table>               <tbody><tr><td>x</td></tr></tbody></table>"],
+  ["<table><b>" + L + "</b></table>", "<b>" + L + "</b><table></table>"],
+  ["<table><tr>" + L + "<td>y</td></tr><caption>" + L, L + "<table><tbody><tr><td>y</td></tr></tbody><caption>" + L + "</caption></table>"],
+  ["<svg>" + L + "</svg><b>x</b>", "<svg>" + L + "</svg><b>x</b>"],
+  ["<a><svg>" + L + "<foreignObject>" + L + "</foreignObject></svg></a>", "<a><svg>" + L + "<foreignObject>" + L + "</foreignObject></svg></a>"],
+  ["<p><b><i>x</p>" + L + "\n" + L, "<p><b><i>x</i></b></p><b><i>" + L + "\n" + L + "</i></b>"],
+  ["<b>" + L + "<p>" + L + "</b>" + L, "<b>" + L + "</b><p><b>" + L + "</b>" + L + "</p>"],
+  [L + "\u{1F600}" + L + "\u00E4" + L, L + "\u{1F600}" + L + "\u00E4" + L],
+];
+const utils = SpecialPowers.getDOMWindowUtils(window);
+function body(doc) {
+  return doc.body.innerHTML;
+}
+async function run() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["dom.html_fragment_fast_path.enabled", true]],
+  });
+  let fastCount = utils.innerHTMLFastPathCount;
+  document.createElement("div").innerHTML = "<b>" + L + "</b>";
+  isnot(utils.innerHTMLFastPathCount, fastCount, "Fast path is detectable");
+  for (let [input, expected] of cases) {
+    // U+0000 makes nsHtml5FragmentFastPath reject the input, and the tree
+    // builder ignores it here.
+    input = "\0" + input;
+    fastCount = utils.innerHTMLFastPathCount;
+    const d = document.createElement("div");
+    d.innerHTML = input;
+    is(d.innerHTML, expected, "innerHTML: " + JSON.stringify(input));
+    const pd = new DOMParser().parseFromString(input, "text/html");
+    is(body(pd), expected, "DOMParser: " + JSON.stringify(input));
+    is(utils.innerHTMLFastPathCount, fastCount,
+       "Full parser used: " + JSON.stringify(input));
+    const iframe = document.createElement("iframe");
+    const loaded = new Promise(r => iframe.onload = r);
+    iframe.src = URL.createObjectURL(new Blob(["<!DOCTYPE html><body>" + input], {type: "text/html"}));
+    document.body.appendChild(iframe);
+    await loaded;
+    is(body(iframe.contentDocument), expected, "network: " + JSON.stringify(input));
+    iframe.remove();
+  }
+  SimpleTest.finish();
+}
+window.onload = () => run().catch(e => { ok(false, String(e)); SimpleTest.finish(); });
+</script>

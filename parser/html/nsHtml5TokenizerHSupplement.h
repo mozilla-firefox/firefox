@@ -8,6 +8,7 @@ friend struct nsHtml5LineColPolicySIMD;
 friend struct nsHtml5LineColPolicyALU;
 friend struct nsHtml5FastestPolicySIMD;
 friend struct nsHtml5FastestPolicyALU;
+friend struct nsHtml5DataWriteThroughSIMD;
 
 private:
 int32_t col;

@@ -437,3 +437,60 @@ void MarkAsBroken(nsresult aRv);
  * value if broken.
  */
 nsresult IsBroken() { return mBroken; }
+
+/**
+ * True iff characters() would only append to charBuffer, possibly after
+ * dropping a leading line feed and reconstructing the active formatting
+ * elements.
+ */
+bool AllowsCharacterWriteThrough() {
+  switch (mode) {
+    case IN_BODY:
+    case IN_CELL:
+    case IN_CAPTION:
+    case TEXT:
+    case IN_TABLE:
+    case IN_TABLE_BODY:
+    case IN_ROW:
+      return true;
+    default:
+      return false;
+  }
+}
+
+/**
+ * If aFirst is a line feed that characters() would drop, clears
+ * needToDropLF and returns true.
+ */
+bool DropLeadingLineFeedForWriteThrough(char16_t aFirst) {
+  if (needToDropLF && aFirst == '\n') {
+    needToDropLF = false;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Returns where in charBuffer to write through to and sets aAvailable to the
+ * number of code units available there.
+ */
+char16_t* CharBufferWriteThroughSpace(int32_t& aAvailable) {
+  aAvailable = charBuffer.length - charBufferLen;
+  return charBuffer + charBufferLen;
+}
+
+/**
+ * Accepts aLength code units written to the location returned by
+ * CharBufferWriteThroughSpace() as if they had been passed to characters().
+ */
+void CommitCharBufferWriteThrough(int32_t aLength) {
+  MOZ_ASSERT(aLength > 0);
+  MOZ_ASSERT(AllowsCharacterWriteThrough());
+  MOZ_ASSERT(charBufferLen + aLength <= charBuffer.length);
+  needToDropLF = false;
+  if ((mode == IN_BODY || mode == IN_CELL || mode == IN_CAPTION) &&
+      !isInForeignButNotHtmlOrMathTextIntegrationPoint()) {
+    reconstructTheActiveFormattingElements();
+  }
+  charBufferLen += aLength;
+}

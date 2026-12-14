@@ -110,6 +110,18 @@ MOZ_NEVER_INLINE int32_t AccelerateDataViewSource(const char16_t* aPtr,
 MOZ_NEVER_INLINE int32_t AccelerateDataLineCol(const char16_t* aPtr,
                                                const char16_t* aEnd);
 
+/// The innerHTML / DOMParser case for the data state in the HTML parser when
+/// the tree builder accepts the characters directly into its buffer
+MOZ_NEVER_INLINE int32_t AccelerateDataWriteThroughFastest(const char16_t* aPtr,
+                                                           const char16_t* aEnd,
+                                                           char16_t* aOut);
+
+/// Normal network case for the data state in the HTML parser when the tree
+/// builder accepts the characters directly into its buffer
+MOZ_NEVER_INLINE int32_t AccelerateDataWriteThroughLineCol(const char16_t* aPtr,
+                                                           const char16_t* aEnd,
+                                                           char16_t* aOut);
+
 /// The innerHTML / DOMParser case for the RAWTEXT state in the HTML parser
 MOZ_NEVER_INLINE int32_t AccelerateRawtextFastest(const char16_t* aPtr,
                                                   const char16_t* aEnd);
