@@ -28,9 +28,14 @@ dependencies {
     implementation libs.androidx.core
 
     debugImplementation libs.androidx.compose.ui.tooling
+    testImplementation libs.androidx.compose.ui.test.manifest
 
     testImplementation platform(libs.junit.bom)
+    testImplementation libs.androidx.compose.ui.test
+    testImplementation libs.androidx.test.core
+    testImplementation libs.androidx.test.junit
     testImplementation libs.junit4
+    testImplementation libs.robolectric
     testRuntimeOnly libs.junit.platform.launcher
     testRuntimeOnly libs.junit.vintage
 }
