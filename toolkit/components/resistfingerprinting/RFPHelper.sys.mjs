@@ -620,9 +620,13 @@ class _RFPHelper {
       }
     });
     // Observe resizing of each browser's parent (gets rid of RPC from content
-    // windows).
-    for (let bs of aWindow.document.querySelectorAll(".browserStack")) {
-      resizeObserver.observe(bs);
+    // windows). Lazy browsers' parents aren't in the document yet, so go
+    // through the tabs rather than querying the document.
+    for (let tab of aWindow.gBrowser.tabs) {
+      let browserStack = tab.linkedBrowser?.parentElement;
+      if (browserStack) {
+        resizeObserver.observe(browserStack);
+      }
     }
     this._resizeObservers.set(aWindow, resizeObserver);
     // Rounding the content viewport.
