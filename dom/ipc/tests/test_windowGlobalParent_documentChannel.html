@@ -27,21 +27,10 @@
 
 <script>
 add_task(async function() {
-  const { AppConstants } = SpecialPowers.ChromeUtils.importESModule(
-    "resource://gre/modules/AppConstants.sys.mjs"
-  );
-
   // These subframes will not have a channel on the parent side, due to the load
   // being completed entirely within the content process without actually
   // consulting DocumentLoadListener.
   const expectNoParentChannel = ["blank", "javascript"];
-
-  // NOTE: self-signed certificates load the `about:certerror` page instead of
-  // `about:neterror`. This is not an error page which exists on Android, so the
-  // non-intercepted error page load will fail, and no document load will occur.
-  if (AppConstants.MOZ_GECKOVIEW) {
-    expectNoParentChannel.push("self-signed");
-  }
 
   // Navigate the `non-initial-blank` frame back to about:blank.
   let nonInitialBlank = document.querySelector("[name=non-initial-blank]");
