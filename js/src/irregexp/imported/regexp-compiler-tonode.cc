@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+#include <iterator>
+
 #include "irregexp/imported/regexp-ast-printer.h"
 #include "irregexp/imported/regexp-compiler.h"
 #include "irregexp/imported/regexp-graph-printer.h"
@@ -244,9 +246,9 @@ void UnicodeRangeSplitter::AddRange(CharacterRange range) {
       &bmp_, &lead_surrogates_, &trail_surrogates_, &bmp_, &non_bmp_,
   };
 
-  static constexpr int kCount = arraysize(kStarts);
-  static_assert(kCount == arraysize(kEnds));
-  static_assert(kCount == arraysize(kTargets));
+  static constexpr int kCount = std::size(kStarts);
+  static_assert(kCount == std::size(kEnds));
+  static_assert(kCount == std::size(kTargets));
 
   for (int i = 0; i < kCount; i++) {
     if (kStarts[i] > range.to()) break;
@@ -1996,7 +1998,7 @@ void CharacterRange::Negate(const ZoneList<CharacterRange>* ranges,
     from = range.to() + 1;
     i++;
   }
-  if (from < kMaxCodePoint) {
+  if (from <= kMaxCodePoint) {
     negated_ranges->Add(CharacterRange::Range(from, kMaxCodePoint), zone);
   }
 }

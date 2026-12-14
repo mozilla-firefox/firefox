@@ -9,8 +9,8 @@ origin:
   description: A fast regular expression engine from V8
   url: https://v8.dev
 
-  release: f8e74b163471aba777cfe6b5e570465c8f8c238f (Mon Nov 09 23:47:18 2026).
-  revision: f8e74b163471aba777cfe6b5e570465c8f8c238f
+  release: 6076b53d475344a3ed2234bb4da09120f3dc1b32 (Fri Dec 11 16:51:54 2026).
+  revision: 6076b53d475344a3ed2234bb4da09120f3dc1b32
 
   license: BSD-3-Clause
   license-file: LICENSE.v8
