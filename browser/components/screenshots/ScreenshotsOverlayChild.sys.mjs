@@ -180,8 +180,8 @@ export class ScreenshotsOverlay {
                   <path d="M33.3 49.2H33c-4.6-.1-7.8-3.6-7.9-3.8-.6-.8-.6-2 .1-2.7.8-.8 1.9-.6 2.6.1 0 0 2.3 2.6 5.2 2.6 1.8 0 3.6-.9 5.2-2.6.8-.8 1.9-.8 2.7 0 .8.8.8 1.9 0 2.7-2.2 2.4-4.9 3.7-7.6 3.7z" class="face-line-color" style="display:inline"/>
                   <ellipse id="leftEye" cx="23" cy="26" class="face-line-color" rx="5" ry="7"/>
                   <ellipse id="rightEye" cx="43" cy="26" class="face-line-color" rx="5" ry="7"/>
-                  <ellipse id="leftPupil" cx="25" cy="30" class="face-pupil-color" rx="3" ry="3"/>
-                  <ellipse id="rightPupil" cx="45" cy="30" class="face-pupil-color" rx="3" ry="3"/>
+                  <ellipse id="leftPupil" cx="23" cy="26" class="face-pupil-color" rx="3" ry="3"/>
+                  <ellipse id="rightPupil" cx="43" cy="26" class="face-pupil-color" rx="3" ry="3"/>
                 </g>
               </svg>`
               }
@@ -1786,9 +1786,12 @@ export class ScreenshotsOverlay {
       return;
     }
     let { clientWidth, clientHeight } = this.windowDimensions.dimensions;
-    const xpos = Math.floor((10 * (clientX - clientWidth / 2)) / clientWidth);
-    const ypos = Math.floor((10 * (clientY - clientHeight / 2)) / clientHeight);
-    const move = `transform:translate(${xpos}px, ${ypos}px);`;
+    // 5 and 7 are the eye radii (rx & ry) in the SVG. The pupils (radius 3)
+    // move only up to 0.4 so they stay inside the eyes.
+    const x = (2 * clientX) / clientWidth - 1;
+    const y = (2 * clientY) / clientHeight - 1;
+    const scale = 0.4 / Math.max(1, Math.hypot(x, y));
+    const move = `transform:translate(${5 * x * scale}px, ${7 * y * scale}px);`;
     this.leftEye.style = move;
     this.rightEye.style = move;
   }
