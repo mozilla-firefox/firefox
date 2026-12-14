@@ -69,14 +69,18 @@ def _toml_parser():
             from tomllib import TOMLDecodeError
             from tomllib import loads as TOMLloads
         except ImportError:
-            from toml import TomlDecodeError as TOMLDecodeError
-            from toml import loads as TOMLloads
+            try:
+                from tomli import TOMLDecodeError
+                from tomli import loads as TOMLloads
+            except ImportError:
+                from toml import TomlDecodeError as TOMLDecodeError
+                from toml import loads as TOMLloads
     return TOMLloads, TOMLDecodeError
 
 
 def parse_toml_str(contents):
     """
-    Parse TOML contents using rtoml (fastest), tomllib, or toml
+    Parse TOML contents using rtoml (fastest), tomllib, tomli, or toml
     """
     TOMLloads, TOMLDecodeError = _toml_parser()
 

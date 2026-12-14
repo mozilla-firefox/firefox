@@ -11,6 +11,7 @@ DEPS = [
     "mozinfo >= 2.0.0",
     "mozlog >= 6.0",
     "toml >= 0.10.2",
+    "tomli >= 1.1.0; python_version < '3.11'",
     "tomlkit >= 0.12.3",
 ]
 setup(
