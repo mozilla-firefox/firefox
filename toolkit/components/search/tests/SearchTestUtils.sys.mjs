@@ -26,10 +26,7 @@ class _SearchTestUtils {
   /**
    * The test scope that the test is running in.
    *
-   * @type {{
-   *   registerCleanupFunction: (callback: () => void | Promise<void>) => void,
-   *   ExtensionTestUtils?: typeof import("resource://testing-common/ExtensionXPCShellUtils.sys.mjs").ExtensionTestUtils,
-   * }}
+   * @type {object}
    */
   #testScope = null;
 
@@ -50,7 +47,7 @@ class _SearchTestUtils {
   /**
    * All stubs of remote settings that will be cleaned up by their key.
    *
-   * @type {Map<string, { restore: () => void, returns: (value: object) => void }>}
+   * @type {object}
    */
   #stubs = new Map();
 

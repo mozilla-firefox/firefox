@@ -18,10 +18,7 @@ export const SearchUITestUtils = new (class {
   /**
    * The test scope that the test is running in.
    *
-   * @type {{
-   *   Assert: import("resource://testing-common/Assert.sys.mjs").Assert,
-   *   registerCleanupFunction: (callback: () => void) => void,
-   * }}
+   * @type {object}
    */
   #testScope = null;
 

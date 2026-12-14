@@ -4,7 +4,6 @@
 
 /**
  * @import {MultilineEditor} from "chrome://browser/content/multilineeditor/multiline-editor.mjs"
- * @import {createEditorAdapter} from "chrome://browser/content/urlbar/SmartbarInputUtils.mjs"
  */
 
 /**
@@ -19,13 +18,13 @@ export class SmartbarInputController {
    *   Adapter with input and editor references.
    *   @param {MultilineEditor | HTMLInputElement} adapter.input
    *     The input element.
-   *   @param {ReturnType<typeof createEditorAdapter>} adapter.editor
+   *   @param {object} adapter.editor
    *     The editor object.
    */
   constructor(adapter) {
     /** @type {MultilineEditor | HTMLInputElement} */
     this.input = adapter.input;
-    /** @type {ReturnType<typeof createEditorAdapter>} */
+    /** @type {object} */
     this.editor = adapter.editor;
   }
 

@@ -325,7 +325,7 @@ export class MozTabbrowserTab extends MozElements.MozTab {
    * The permanent key of the tab's browser, or undefined once the tab has
    * been closed.
    *
-   * @type {WeakKey|undefined}
+   * @type {object|undefined}
    */
   get permanentKey() {
     return this.linkedBrowser?.permanentKey;

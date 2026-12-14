@@ -96,7 +96,12 @@ const DEFAULT_CONFIG = {
 // test utils object so they can be easily accessed. Be careful about assuming a
 // particular property will be defined because depending on the scope -- browser
 // test or xpcshell test -- some may not be.
-const TEST_SCOPE_PROPERTIES = ["Assert", "info", "registerCleanupFunction"];
+const TEST_SCOPE_PROPERTIES = [
+  "Assert",
+  "EventUtils",
+  "info",
+  "registerCleanupFunction",
+];
 
 /** @typedef {() => Promise<void>} cleanupFunctionType */
 
@@ -106,6 +111,9 @@ const TEST_SCOPE_PROPERTIES = ["Assert", "info", "registerCleanupFunction"];
 class _QuickSuggestTestUtils {
   /** @type {Assert} */
   Assert = undefined;
+
+  /** @type {object} */
+  EventUtils = undefined;
 
   /** @type {(message:string) => void} */
   info = undefined;

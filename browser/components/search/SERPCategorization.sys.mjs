@@ -8,11 +8,6 @@
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
-/**
- * @import {OpenedConnection} from "resource://gre/modules/Sqlite.sys.mjs"
- * @import {RemoteSettingsClient} from "resource://services-settings/RemoteSettingsClient.sys.mjs"
- */
-
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -625,7 +620,7 @@ class DomainToCategoriesMap {
   /**
    * The Remote Settings client.
    *
-   * @type {RemoteSettingsClient | null}
+   * @type {object | null}
    */
   #client = null;
 
@@ -1194,7 +1189,7 @@ export class DomainToCategoriesStore {
   /**
    * The connection to the store.
    *
-   * @type {OpenedConnection | null}
+   * @type {object | null}
    */
   #connection = null;
 

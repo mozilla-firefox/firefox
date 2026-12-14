@@ -53,19 +53,6 @@ const OBSERVER_DEBOUNCE_TIMEOUT_MS = 5000;
  */
 
 /**
- * The options of the query the history cache holds the results of.
- *
- * @typedef {object} HistoryQueryOptions
- *
- * @property {number} daysOld
- *   The maximum number of days to go back in history.
- * @property {number} [limit]
- *   The maximum number of visits to return.
- * @property {Values<typeof SORT_BY>} sortBy
- *   The sorting order of history visits. See SORT_BY.
- */
-
-/**
  * Types returnable from the observer.
  *
  * @typedef {PlacesVisitRemoved | PlacesVisit | PlacesHistoryCleared | PlacesVisitTitle} PlacesEventObserved
@@ -80,7 +67,7 @@ const OBSERVER_DEBOUNCE_TIMEOUT_MS = 5000;
 export class PlacesQuery {
   /** @type {HistoryCache} */
   #cache = null;
-  /** @type {?HistoryQueryOptions} */
+  /** @type {object} */
   cachedHistoryOptions = null;
   /** @type {function(PlacesEventObserved[]): any} */
   #historyListener = null;
@@ -136,7 +123,7 @@ export class PlacesQuery {
   /**
    * Clear existing cache and store options for the new query.
    *
-   * @param {HistoryQueryOptions} options
+   * @param {object} options
    *   The database query options.
    */
   initializeCache(options = this.cachedHistoryOptions) {

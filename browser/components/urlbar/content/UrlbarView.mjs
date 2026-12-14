@@ -1296,7 +1296,7 @@ export class UrlbarView {
   #l10nCache;
   /** @type {?SelectableElement} */
   #mousedownSelectedElement;
-  /** @type {?WeakKey} */
+  /** @type {?object} */
   #openPanelInstance = null;
   #oneOffSearchButtons;
   #overflowObserver;

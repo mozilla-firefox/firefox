@@ -1350,18 +1350,18 @@ export const SearchService = new (class SearchService {
   #dontSetUseSavedOrder = false;
 
   /**
-   * The id of the AppProvidedConfigEngine for the default engine, as suggested
-   * by the configuration.
+   * An object containing the id of the AppProvidedConfigEngine for the default
+   * engine, as suggested by the configuration.
    *
-   * @type {?string}
+   * @type {object}
    */
   #searchDefault = null;
 
   /**
-   * The id of the AppProvidedConfigEngine for the default engine for private
-   * browsing mode, as suggested by the configuration.
+   * An object containing the id of the AppProvidedConfigEngine for the default
+   * engine for private browsing mode, as suggested by the configuration.
    *
-   * @type {?string}
+   * @type {object}
    */
   #searchPrivateDefault = null;
 
