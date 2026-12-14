@@ -2,7 +2,7 @@
   "description": "Package file for node modules used to create our CSS tokens from a JSON source of truth.",
   "license": "MPL-2.0",
   "scripts": {
-    "build": "style-dictionary build --verbose --config ./config/tokens-config.mjs && prettier ./dist/ \"../../../content/widgets/**/*.css\" \"../../../../browser/themes/shared/**/*.css\" --write",
+    "build": "style-dictionary build --verbose --config ./config/tokens-config.mjs && prettier ./dist/ \"../../../content/widgets/**/*.css\" \"../../../../browser/themes/shared/**/*.css\" \"../../../../browser/extensions/newtab/content-src/styles/nova/_tokens.scss\" --write",
     "import-figma-nova": "node src/import-figma-variables.mjs",
     "build-figma-nova": "node src/figma-import.mjs",
     "build-web": "node ./config/build-web-tokens.mjs",

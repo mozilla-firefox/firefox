@@ -4,8 +4,9 @@
 
 /**
  * Post-processes generated CSS to match the stylelint rules enforced on SCSS
- * files in browser/extensions/newtab:
- *  - Shorten #RRGGBB hex to #RGB where all pairs match (color-hex-length: short)
+ * files in browser/extensions/newtab. Prettier runs over the file afterwards,
+ * so this only covers what Prettier leaves alone:
+ *  - Shorten hex colors where every pair of digits matches (color-hex-length: short)
  *  - Convert decimal alpha values to percentages (alpha-value-notation: percentage)
  *  - Add blank line before /* block comments that immediately follow a declaration
  *    (comment-empty-line-before: always)
@@ -15,8 +16,7 @@
  */
 export const postProcessNovaNewtab = css => {
   return css
-    .replace(/#[0-9A-Fa-f]{3,6}\b/g, hex => hex.toUpperCase())
-    .replace(/#FFFFFF/g, "#FFF")
+    .replace(/#(?:([0-9A-Fa-f])\1){3,4}\b/g, hex => hex.replace(/(.)\1/g, "$1"))
     .replace(/,\s*0\.(\d+)\)/g, (_, dec) => {
       let pct = dec.length === 1 ? dec + "0" : String(parseInt(dec, 10));
       return `, ${pct}%)`;
