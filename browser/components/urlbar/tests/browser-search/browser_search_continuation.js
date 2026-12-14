@@ -152,10 +152,11 @@ async function doSearch(search) {
     waitForFocus: SimpleTest.waitForFocus,
   });
 
+  let formHistoryAdded = UrlbarTestUtils.formHistory.promiseChanged("add");
   await UrlbarTestUtils.promisePopupClose(window, () => {
     EventUtils.synthesizeKey("KEY_Enter", {}, window);
   });
-  await browserLoaded;
+  await Promise.all([browserLoaded, formHistoryAdded]);
 
   await BrowserTestUtils.removeTab(tab);
 }

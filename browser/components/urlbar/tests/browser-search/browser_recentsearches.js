@@ -84,10 +84,11 @@ add_task(async () => {
     value: "Bob Vylan",
   });
 
+  let formHistoryAdded = UrlbarTestUtils.formHistory.promiseChanged("add");
   await UrlbarTestUtils.promisePopupClose(window, () => {
     EventUtils.synthesizeKey("KEY_Enter", {}, window);
   });
-  await browserLoaded;
+  await Promise.all([browserLoaded, formHistoryAdded]);
 
   info("Now check that is shown in search history.");
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -213,10 +214,11 @@ add_task(async function test_removeLastSuggestion_clearsInput() {
     window,
     value: "Delete Me",
   });
+  let formHistoryAdded = UrlbarTestUtils.formHistory.promiseChanged("add");
   await UrlbarTestUtils.promisePopupClose(window, () => {
     EventUtils.synthesizeKey("KEY_Enter", {}, window);
   });
-  await browserLoaded;
+  await Promise.all([browserLoaded, formHistoryAdded]);
 
   info("Open the empty urlbar with the recent search as the only result.");
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
