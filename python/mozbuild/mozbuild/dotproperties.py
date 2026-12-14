@@ -54,7 +54,7 @@ class DotProperties:
             indexes.append(int(key))
         return [self._properties[prefix + str(index)] for index in sorted(indexes)]
 
-    def get_dict(self, prefix, required_keys=[]):
+    def get_dict(self, prefix, required_keys=None):
         """Turns {'foo.title':'title', ...} into {'title':'title', ...}.
 
         If ``|required_keys|`` is present, it must be an iterable of required key
@@ -70,6 +70,9 @@ class DotProperties:
             for k, v in self._properties.items()
             if k.startswith(prefix) and "." not in k[len(prefix) :]
         )
+
+        if required_keys is None:
+            required_keys = ()
 
         for required_key in required_keys:
             if required_key not in D:
