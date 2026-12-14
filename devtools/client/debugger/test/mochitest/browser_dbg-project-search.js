@@ -274,6 +274,65 @@ add_task(async function testSearchExcludePatterns() {
   pressKey(dbg, "Enter");
 });
 
+add_task(async function testSearchExcludePatternsClearedWithoutEnter() {
+  let dbg = await initDebugger("doc-react.html", "App.js");
+
+  await openProjectSearch(dbg);
+  await doProjectSearch(dbg, "console", 5);
+
+  info("Exclude the node modules files");
+  await clickElement(dbg, "excludePatternsInput");
+  type(dbg, "**/node_modules/**");
+  pressKey(dbg, "Enter");
+  let fileResults = await waitForSearchResults(dbg, 2);
+
+  let resultsFromNodeModules = [...fileResults].filter(result =>
+    result.innerText.includes("node_modules")
+  );
+  is(
+    resultsFromNodeModules.length,
+    0,
+    "None of the results is from the node modules files"
+  );
+
+  info("Clear the exclude patterns input without pressing Enter");
+  await clearElement(dbg, "excludePatternsInput");
+
+  info(
+    "Re-trigger the search and wait for the node modules results to be back"
+  );
+  await clickElement(dbg, "projectSearchSearchInput");
+  pressKey(dbg, "Enter");
+  fileResults = await waitForSearchResults(dbg, 5);
+
+  resultsFromNodeModules = [...fileResults].filter(result =>
+    result.innerText.includes("node_modules")
+  );
+  is(
+    resultsFromNodeModules.length,
+    3,
+    "3 results are from the node modules files again"
+  );
+
+  info("Close and re-open the debugger");
+  await dbg.toolbox.destroy();
+  const toolbox = await openToolboxForTab(gBrowser.selectedTab, "jsdebugger");
+  dbg = createDebuggerContext(toolbox);
+  await openProjectSearch(dbg);
+
+  const excludePatternsInputElement = await waitForElement(
+    dbg,
+    "excludePatternsInput"
+  );
+  is(
+    excludePatternsInputElement.value,
+    "",
+    "The cleared exclude pattern is persisted when re-opening the debugger"
+  );
+
+  await clearElement(dbg, "projectSearchSearchInput");
+});
+
 async function assertProjectSearchModifier(
   dbg,
   searchModifierBtn,
