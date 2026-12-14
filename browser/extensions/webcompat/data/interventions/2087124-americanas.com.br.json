@@ -1,0 +1,20 @@
+{
+  "label": "americanas.com.br",
+  "bugs": {
+    "2087124": {
+      "issue": "redirect-loop",
+      "matches": ["*://www.americanas.com.br/login*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "max_version": 155,
+      "content_scripts": {
+        "js": [
+          "bug2087124-americanas.com.br-ignore-fetch-errors-on-navigation.js"
+        ]
+      }
+    }
+  ]
+}
