@@ -687,6 +687,11 @@ class DisplayListBuilder final {
                                 const wr::LayoutRect& aRect,
                                 const wr::StrokeStyle& aStyle);
 
+  // Same as DefinePathClip, with a path that the caller keeps across builds.
+  wr::WrClipId DefineSharedPathClip(const wr::WrPath& aPath,
+                                    const wr::LayoutRect& aRect,
+                                    wr::FillRule aFillRule);
+
   // Like the ASR version below, without registering the node for an ASR.
   wr::WrSpatialId DefineStickyFrame(wr::WrSpatialId aParentSpatialId,
                                     const wr::LayoutRect& aContentRect,

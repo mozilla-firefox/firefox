@@ -34,14 +34,41 @@ pub enum PathCommand {
 /// Vector path geometry.
 ///
 /// Paths are interned by the display list builder, so equality and hashing
-/// compare the coordinates bit for bit.
+/// compare the coordinates bit for bit. The hash of the contents is computed
+/// once when the path is created, so that a caller that keeps a path and
+/// pushes it again only pays for a hash lookup and a pointer comparison.
 #[derive(Clone, Serialize, Deserialize)]
+#[serde(from = "PathData", into = "PathData")]
 pub struct Path {
     points: Arc<[LayoutPoint]>,
     commands: Arc<[PathCommand]>,
     /// Bounding box of the endpoints and control points. Derived from the
     /// points, so it does not take part in equality and hashing.
     aabb: LayoutRect,
+    content_hash: u64,
+}
+
+#[derive(Serialize, Deserialize)]
+struct PathData {
+    points: Arc<[LayoutPoint]>,
+    commands: Arc<[PathCommand]>,
+    aabb: LayoutRect,
+}
+
+impl From<PathData> for Path {
+    fn from(data: PathData) -> Self {
+        Path::new(data.points, data.commands, data.aabb)
+    }
+}
+
+impl From<Path> for PathData {
+    fn from(path: Path) -> Self {
+        PathData {
+            points: path.points,
+            commands: path.commands,
+            aabb: path.aabb,
+        }
+    }
 }
 
 impl PartialEq for Path {
@@ -50,7 +77,8 @@ impl PartialEq for Path {
             return true;
         }
 
-        self.commands == other.commands
+        self.content_hash == other.content_hash
+            && self.commands == other.commands
             && self.points.len() == other.points.len()
             && self.points.iter().zip(other.points.iter()).all(|(a, b)| {
                 a.x.to_bits() == b.x.to_bits() && a.y.to_bits() == b.y.to_bits()
@@ -62,12 +90,7 @@ impl Eq for Path {}
 
 impl Hash for Path {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        self.commands.hash(state);
-        self.points.len().hash(state);
-        for point in self.points.iter() {
-            point.x.to_bits().hash(state);
-            point.y.to_bits().hash(state);
-        }
+        state.write_u64(self.content_hash);
     }
 }
 
@@ -80,12 +103,25 @@ impl MallocSizeOf for Path {
 }
 
 impl Path {
-    pub fn empty() -> Self {
-        Path {
-            points: Arc::new([]),
-            commands: Arc::new([]),
-            aabb: LayoutRect::zero(),
+    fn new(points: Arc<[LayoutPoint]>, commands: Arc<[PathCommand]>, aabb: LayoutRect) -> Self {
+        let mut hasher = rustc_hash::FxHasher::default();
+        commands.hash(&mut hasher);
+        points.len().hash(&mut hasher);
+        for point in points.iter() {
+            point.x.to_bits().hash(&mut hasher);
+            point.y.to_bits().hash(&mut hasher);
         }
+
+        Path {
+            points,
+            commands,
+            aabb,
+            content_hash: hasher.finish(),
+        }
+    }
+
+    pub fn empty() -> Self {
+        Path::new(Arc::new([]), Arc::new([]), LayoutRect::zero())
     }
 
     /// Copies a path out of buffers in the same layout as a `Path`'s. The
@@ -122,11 +158,7 @@ impl Path {
             assert!(points.iter().all(|p| aabb.contains_inclusive(*p)), "a point is outside of the aabb");
         }
 
-        Path {
-            points: points.into(),
-            commands: commands.into(),
-            aabb,
-        }
+        Path::new(points.into(), commands.into(), aabb)
     }
 
     /// A conservative bounding box of the path, containing its control points.
@@ -256,11 +288,11 @@ impl PathBuilder {
             self.aabb
         };
 
-        let path = Path {
-            points: self.points.as_slice().into(),
-            commands: self.commands.as_slice().into(),
+        let path = Path::new(
+            self.points.as_slice().into(),
+            self.commands.as_slice().into(),
             aabb,
-        };
+        );
 
         self.points.clear();
         self.commands.clear();
@@ -396,5 +428,53 @@ impl DebugValidator {
     fn finish(&self) {
         #[cfg(debug_assertions)]
         assert!(!self.in_subpath, "build() called before end()");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::hash_map::DefaultHasher;
+
+    fn hash_of(path: &Path) -> u64 {
+        let mut hasher = DefaultHasher::new();
+        path.hash(&mut hasher);
+        hasher.finish()
+    }
+
+    fn triangle(x: f32) -> Path {
+        let mut builder = PathBuilder::new();
+        builder.begin(LayoutPoint::new(x, 0.0));
+        builder.line_to(LayoutPoint::new(10.0, 0.0));
+        builder.line_to(LayoutPoint::new(10.0, 10.0));
+        builder.end(true);
+        builder.build()
+    }
+
+    #[test]
+    fn equal_contents_hash_equal() {
+        let a = triangle(0.0);
+        let b = triangle(0.0);
+        assert!(!Arc::ptr_eq(&a.points, &b.points));
+        assert_eq!(a, b);
+        assert_eq!(hash_of(&a), hash_of(&b));
+
+        let from_slices = Path::from_slices(&a.commands, &a.points, a.aabb);
+        assert_eq!(a, from_slices);
+        assert_eq!(hash_of(&a), hash_of(&from_slices));
+    }
+
+    #[test]
+    fn different_contents_differ() {
+        assert_ne!(triangle(0.0), triangle(1.0));
+    }
+
+    #[test]
+    fn hash_survives_serialization() {
+        let path = triangle(0.0);
+        let bytes = bincode::serialize(&path).unwrap();
+        let copy: Path = bincode::deserialize(&bytes).unwrap();
+        assert_eq!(path, copy);
+        assert_eq!(hash_of(&path), hash_of(&copy));
     }
 }

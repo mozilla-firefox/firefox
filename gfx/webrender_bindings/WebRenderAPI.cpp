@@ -1412,6 +1412,13 @@ wr::WrClipId DisplayListBuilder::DefineStrokeClip(
                                   aRect, aStyle);
 }
 
+wr::WrClipId DisplayListBuilder::DefineSharedPathClip(
+    const wr::WrPath& aPath, const wr::LayoutRect& aRect,
+    wr::FillRule aFillRule) {
+  return wr_dp_define_shared_path_clip(
+      mWrState, mCurrentSpaceAndClipChain.space, &aPath, aRect, aFillRule);
+}
+
 wr::WrClipId DisplayListBuilder::DefineBorderClip(
     const wr::LayoutRect& aRect, const wr::LayoutSideOffsets& aWidths,
     const Range<const wr::BorderSide>& aSides, const wr::BorderRadius& aRadius,

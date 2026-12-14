@@ -9,9 +9,11 @@
 #include "SVGCircleElement.h"
 #include "SVGEllipseElement.h"
 #include "SVGGeometryProperty.h"
+#include "SVGLength.h"
 #include "SVGPathElement.h"
 #include "SVGRectElement.h"
 #include "gfxPlatform.h"
+#include "mozilla/CachedWrPath.h"
 #include "mozilla/RefPtr.h"
 #include "mozilla/SVGContentUtils.h"
 #include "mozilla/SVGUtils.h"
@@ -41,12 +43,60 @@ SVGElement::NumberAttributesInfo SVGGeometryElement::GetNumberInfo() {
   return NumberAttributesInfo(&mPathLength, &sNumberInfo, 1);
 }
 
+SVGGeometryElement::~SVGGeometryElement() = default;
+
+void SVGGeometryElement::ClearAnyCachedPath() {
+  mCachedPath = nullptr;
+  mCachedWrPath = nullptr;
+  mCachedWrPathLengths.Clear();
+}
+
+CachedWrPath* SVGGeometryElement::GetCachedWrPath() const {
+  if (mCachedWrPath && ContextDependentLengths() != mCachedWrPathLengths) {
+    return nullptr;
+  }
+  return mCachedWrPath;
+}
+
+void SVGGeometryElement::SetCachedWrPath(CachedWrPath* aPath) const {
+  mCachedWrPath = aPath;
+  mCachedWrPathLengths.Clear();
+  if (aPath) {
+    mCachedWrPathLengths = ContextDependentLengths();
+  }
+}
+
+AutoTArray<float, 4> SVGGeometryElement::ContextDependentLengths() const {
+  AutoTArray<float, 4> lengths;
+  if (SVGGeometryProperty::ElementMapsLengthsToStyle(this)) {
+    return lengths;
+  }
+  LengthAttributesInfo info =
+      const_cast<SVGGeometryElement*>(this)->GetLengthInfo();
+  bool dependsOnContext = false;
+  for (uint32_t i = 0; i < info.mCount; i++) {
+    const uint16_t unit = info.mValues[i].GetAnimUnitType();
+    if (!SVGLength::IsAbsoluteUnit(unit) &&
+        !SVGLength::IsPercentageUnit(unit)) {
+      dependsOnContext = true;
+      break;
+    }
+  }
+  if (!dependsOnContext) {
+    return lengths;
+  }
+  for (uint32_t i = 0; i < info.mCount; i++) {
+    lengths.AppendElement(info.mValues[i].GetAnimValue(this));
+  }
+  return lengths;
+}
+
 void SVGGeometryElement::AfterSetAttr(int32_t aNamespaceID, nsAtom* aName,
                                       const nsAttrValue* aValue,
                                       const nsAttrValue* aOldValue,
                                       nsIPrincipal* aSubjectPrincipal,
                                       bool aNotify) {
-  if (mCachedPath && aNamespaceID == kNameSpaceID_None &&
+  if ((mCachedPath || mCachedWrPath) && aNamespaceID == kNameSpaceID_None &&
       AttributeDefinesGeometry(aName)) {
     ClearAnyCachedPath();
   }

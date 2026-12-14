@@ -29,11 +29,13 @@ EXPORTS += [
 ]
 
 EXPORTS.mozilla += [
+    "CachedWrPath.h",
     "DisplayListArenaObjectId.h",
 ]
 
 UNIFIED_SOURCES += [
     "ActiveLayerTracker.cpp",
+    "CachedWrPath.cpp",
     "DashedCornerFinder.cpp",
     "DisplayItemClip.cpp",
     "DisplayItemClipChain.cpp",

@@ -15,6 +15,7 @@
 #include "nsTArray.h"
 
 namespace mozilla {
+class CachedWrPath;
 namespace wr {
 class DisplayListBuilder;
 }
@@ -75,6 +76,10 @@ class WrPathRecorder final : public gfx::PathBuilder {
   // Nothing() if there is nothing to stroke.
   Maybe<StrokeClip> DefineStrokeClip(wr::DisplayListBuilder& aBuilder,
                                      const wr::StrokeStyle& aStyle);
+
+  // Applies aTransform to the recorded path and moves it into a CachedWrPath.
+  // Makes the points relative to the clip rect's origin like DefineClip.
+  already_AddRefed<CachedWrPath> TakeCachedPath(const gfx::Matrix& aTransform);
 
  private:
   // ClipRect(), inflated by aOutset on top of the anti-aliasing.

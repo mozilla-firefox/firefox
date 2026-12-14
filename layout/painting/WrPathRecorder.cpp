@@ -11,6 +11,7 @@
 #include <numbers>
 
 #include "mozilla/AppUnits.h"
+#include "mozilla/CachedWrPath.h"
 #include "mozilla/gfx/PathHelpers.h"
 #include "mozilla/webrender/WebRenderAPI.h"
 
@@ -126,6 +127,22 @@ wr::WrClipId WrPathRecorder::DefineClip(wr::DisplayListBuilder& aBuilder,
   const wr::LayoutRect rect = ClipRect();
   const wr::LayoutRect aabb = MakeRelativeTo(rect);
   return aBuilder.DefinePathClip(mCommands, mPoints, aabb, rect, aFillRule);
+}
+
+already_AddRefed<CachedWrPath> WrPathRecorder::TakeCachedPath(
+    const gfx::Matrix& aTransform) {
+  MOZ_ASSERT(!mInSubPath, "Finish() must be called first");
+  Transform(aTransform);
+  wr::WrPath* path = nullptr;
+  wr::LayoutRect rect{};
+  if (!IsEmptyOrNonFinite()) {
+    rect = ClipRect();
+    const wr::LayoutRect aabb = MakeRelativeTo(rect);
+    path = wr_path_new(mCommands.Elements(), mCommands.Length(),
+                       mPoints.Elements(), mPoints.Length(), aabb);
+  }
+  Reset(gfx::FillRule::FILL_WINDING);
+  return do_AddRef(new CachedWrPath(path, rect, aTransform));
 }
 
 Maybe<WrPathRecorder::StrokeClip> WrPathRecorder::DefineStrokeClip(

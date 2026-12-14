@@ -3278,6 +3278,47 @@ pub extern "C" fn wr_dp_define_stroke_clip(
     WrClipId::from_webrender(clip_id)
 }
 
+/// A path kept by the caller across display list builds. Pushing the same
+/// `WrPath` again lets the interner find it without hashing or comparing the
+/// points.
+pub struct WrPath(Path);
+
+#[no_mangle]
+pub extern "C" fn wr_path_new(
+    commands: *const PathCommand,
+    command_count: usize,
+    points: *const LayoutPoint,
+    point_count: usize,
+    aabb: LayoutRect,
+) -> *mut WrPath {
+    let commands = unsafe { make_slice(commands, command_count) };
+    let points = unsafe { make_slice(points, point_count) };
+    Box::into_raw(Box::new(WrPath(Path::from_slices(commands, points, aabb))))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn wr_path_delete(path: *mut WrPath) {
+    mem::drop(Box::from_raw(path));
+}
+
+#[no_mangle]
+pub extern "C" fn wr_dp_define_shared_path_clip(
+    state: &mut WrState,
+    space: WrSpatialId,
+    path: &WrPath,
+    rect: LayoutRect,
+    fill_rule: FillRule,
+) -> WrClipId {
+    debug_assert!(unsafe { is_in_main_thread() });
+
+    let space = space.to_webrender(state.pipeline_id);
+    let clip_id = state
+        .frame_builder
+        .dl_builder
+        .define_clip_path(space, &path.0, rect, fill_rule);
+    WrClipId::from_webrender(clip_id)
+}
+
 #[no_mangle]
 pub extern "C" fn wr_dp_get_accumulated_scroll_offset(state: &mut WrState, space: WrSpatialId) -> LayoutVector2D {
     debug_assert!(unsafe { is_in_main_thread() });
