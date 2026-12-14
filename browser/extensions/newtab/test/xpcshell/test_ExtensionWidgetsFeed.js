@@ -144,7 +144,8 @@ add_task(function test_publishes_every_widget() {
 add_task(function test_generated_widget() {
   registerWidget(EXTENSION_ID, {
     generated: true,
-    sizes: ["small", "medium"],
+    sizes: ["medium", "large"],
+    defaultSize: "large",
   });
 
   const feed = initFeed();
@@ -154,9 +155,9 @@ add_task(function test_generated_widget() {
       extensionID: EXTENSION_ID,
       src: SRC,
       name: "Tally",
-      validSizes: ["small", "medium"],
+      validSizes: ["medium", "large"],
       enabled: false,
-      size: "small",
+      size: "large",
       telemetryName: "generated",
       generated: true,
       systemEnabledPref: "widgets.generated.enabled",

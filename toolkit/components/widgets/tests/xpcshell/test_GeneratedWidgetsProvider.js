@@ -44,6 +44,9 @@ const { GeneratedWidgetExtension } = ChromeUtils.importESModule(
 const { WidgetManager } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs"
 );
+const { ExtensionCommon } = ChromeUtils.importESModule(
+  "resource://gre/modules/ExtensionCommon.sys.mjs"
+);
 const { ExtensionPermissions } = ChromeUtils.importESModule(
   "resource://gre/modules/ExtensionPermissions.sys.mjs"
 );
@@ -511,6 +514,34 @@ add_task(async function test_the_pref_stops_and_starts_widgets() {
   Services.prefs.setBoolPref(ENABLED_PREF, true);
   await widget.awaitStartup();
   Assert.ok(await AddonManager.getAddonByID(id), "Listed again");
+  await GeneratedWidgetsProvider.uninstall(id);
+});
+
+add_task(async function test_a_generated_widget_offers_medium_and_large() {
+  let id = await install();
+  let branch = Services.prefs.getStringPref(
+    `extensions.widgets.${ExtensionCommon.makeWidgetId(id)}.prefBranch`
+  );
+  let sizePref = `${branch}.size`;
+  await restart(() => Services.prefs.setStringPref(sizePref, "small"));
+
+  let widget = WidgetManager.getWidgetByID(id);
+  Assert.deepEqual(widget.sizes, ["medium", "large"], "Medium and large only");
+  Assert.equal(widget.size, "large", "A saved small comes back at the default");
+  Assert.equal(
+    Services.prefs.getStringPref(sizePref),
+    "small",
+    "The saved choice is kept"
+  );
+
+  widget.size = "medium";
+  widget.size = "small";
+  Assert.equal(widget.size, "medium", "Small can't be chosen");
+  Assert.equal(
+    Services.prefs.getStringPref(sizePref),
+    "medium",
+    "Medium stays saved"
+  );
   await GeneratedWidgetsProvider.uninstall(id);
 });
 

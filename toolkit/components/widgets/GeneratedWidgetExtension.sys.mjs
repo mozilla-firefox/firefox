@@ -49,7 +49,7 @@ export class GeneratedWidgetExtension extends Extension {
       permissions: [...GeneratedWidgetExtension.PERMISSIONS],
       generated_widget: {
         page: "widget.html",
-        sizes: ["small", "medium", "large"],
+        sizes: ["medium", "large"],
         default_size: "large",
       },
     };

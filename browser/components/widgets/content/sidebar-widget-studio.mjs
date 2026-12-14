@@ -582,14 +582,6 @@ export class SidebarWidgetStudio extends SidebarPage {
     }
   }
 
-  #sizeOf(widget) {
-    // The sidebar does not support small widgets.
-    if (widget.size == "small") {
-      return "medium";
-    }
-    return widget.size;
-  }
-
   widgetCardTemplate(widget) {
     return html`<moz-widget
         slot=${"widget-" + widget.id}
@@ -602,7 +594,7 @@ export class SidebarWidgetStudio extends SidebarPage {
           WebExtensionPolicy.getByID(widget.id)?.browsingContextGroupId
         )}
         src=${widget.src}
-        size=${this.#sizeOf(widget)}
+        size=${widget.size}
         ?selected=${this.#showsActions(widget)}
         >${this.#cardMenuTemplate(widget)}</moz-widget
       >
