@@ -6,8 +6,12 @@
 #include <limits>
 
 #include "2D.h"
+#include "GPUVideoImage.h"
 #include "ImageContainer.h"
+#include "ImagePixelFormat.h"
+#include "MockGPUVideoSurfaceManager.h"
 #include "Tools.h"
+#include "WebCodecsUtils.h"
 #include "YUVBufferGenerator.h"
 #include "gtest/gtest.h"
 #include "js/ArrayBuffer.h"
@@ -968,4 +972,142 @@ TEST(VideoFrameTest, ComputesAllocationSizeOfOddExtentsAtInt32Limits)
       frame->Close();
     }
   }
+}
+
+// RemoteSampleValue gives every sample of a test image's planes a value that
+// tells which plane the sample is in and where. It splits the 256 values of a
+// byte into blocks, one per Plane value:
+// - kSampleValuePlanes is the number of blocks. Plane::A is the last Plane
+//   value, so there are four, for Y, U, V and A. RGBA and UV share the values
+//   of Y and U.
+// - kSampleValuesPerPlane is the size of each block: 256 / 4 = 64, the most
+//   that still gives every plane a block of its own within a byte. A plane can
+//   hold at most 64 samples, which RemoteSampleValue asserts.
+//
+// The sample at index i of plane p holds p * 64 + i, so value / 64 is the plane
+// and value % 64 the index. For example, in a U plane (p = 1) 4 samples wide,
+// the sample at row 1, column 3 has index 1 * 4 + 3 = 7, and holds 64 + 7 = 71.
+// A copy that finds 71 where it expected a V sample (128 to 191) read U's row
+// 1, column 3 instead.
+static constexpr int32_t kSampleValuePlanes =
+    static_cast<int32_t>(VideoFrame::Format::Plane::A) + 1;
+static constexpr int32_t kSampleValuesPerPlane =
+    (std::numeric_limits<uint8_t>::max() + 1) / kSampleValuePlanes;
+
+// A value unique to aPlane and to the sample at (aRow, aCol) of a plane aWidth
+// samples wide.
+static uint8_t RemoteSampleValue(VideoFrame::Format::Plane aPlane, int32_t aRow,
+                                 int32_t aCol, int32_t aWidth) {
+  const int32_t index = aRow * aWidth + aCol;
+  MOZ_RELEASE_ASSERT(index >= 0 && index < kSampleValuesPerPlane);
+  return static_cast<uint8_t>(
+      static_cast<int32_t>(aPlane) * kSampleValuesPerPlane + index);
+}
+
+// An I420 image whose picture starts at aPicture's origin in its planes, the
+// way a remote image reads back.
+static RefPtr<RecyclingPlanarYCbCrImage> CreateOffsetI420Image(
+    const IntRect& aPicture) {
+  using Plane = VideoFrame::Format::Plane;
+  const IntSize ySize(aPicture.XMost(), aPicture.YMost());
+  const IntSize cbcrSize =
+      ChromaSize(ySize, ChromaSubsampling::HALF_WIDTH_AND_HEIGHT);
+
+  nsTArray<uint8_t> y(ySize.width * ySize.height);
+  for (int32_t row = 0; row < ySize.height; row++) {
+    for (int32_t col = 0; col < ySize.width; col++) {
+      y.AppendElement(RemoteSampleValue(Plane::Y, row, col, ySize.width));
+    }
+  }
+  nsTArray<uint8_t> u(cbcrSize.width * cbcrSize.height);
+  nsTArray<uint8_t> v(cbcrSize.width * cbcrSize.height);
+  for (int32_t row = 0; row < cbcrSize.height; row++) {
+    for (int32_t col = 0; col < cbcrSize.width; col++) {
+      u.AppendElement(RemoteSampleValue(Plane::U, row, col, cbcrSize.width));
+      v.AppendElement(RemoteSampleValue(Plane::V, row, col, cbcrSize.width));
+    }
+  }
+
+  PlanarYCbCrData data;
+  data.mPictureRect = aPicture;
+  data.mYChannel = y.Elements();
+  data.mYStride = ySize.width;
+  data.mCbChannel = u.Elements();
+  data.mCrChannel = v.Elements();
+  data.mCbCrStride = cbcrSize.width;
+  data.mChromaSubsampling = ChromaSubsampling::HALF_WIDTH_AND_HEIGHT;
+  data.mYUVColorSpace = YUVColorSpace::BT709;
+
+  auto image = MakeRefPtr<RecyclingPlanarYCbCrImage>(new BufferRecycleBin());
+  if (NS_FAILED(image->CopyData(data))) {
+    return nullptr;
+  }
+  EXPECT_EQ(image->GetOrigin(), aPicture.TopLeft());
+  return image;
+}
+
+TEST(VideoFrameTest, CopyToRemoteI420WithOrigin)
+{
+  using Plane = VideoFrame::Format::Plane;
+  // Different on the two axes, so swapping them in the origin shift shows.
+  const IntRect kPicture(4, 2, 4, 4);
+  const IntRect kChromaPicture(
+      kPicture.TopLeft() / 2,
+      ChromaSize(kPicture.Size(), ChromaSubsampling::HALF_WIDTH_AND_HEIGHT));
+
+  RefPtr<RecyclingPlanarYCbCrImage> planes = CreateOffsetI420Image(kPicture);
+  ASSERT_TRUE(planes);
+  const auto planeSizes = planes->GetData()->GetPlaneSizes();
+  ASSERT_TRUE(planeSizes);
+
+  auto manager = MakeRefPtr<MockGPUVideoSurfaceManager>(planes);
+  SurfaceDescriptorGPUVideo sd{SurfaceDescriptorRemoteDecoder()};
+  auto image = MakeRefPtr<GPUVideoImage>(
+      manager, sd, kPicture.Size(), ColorDepth::COLOR_8,
+      Some(ChromaSubsampling::HALF_WIDTH_AND_HEIGHT), YUVColorSpace::BT709,
+      ColorSpace2::BT709, TransferFunction::BT709, ColorRange::LIMITED);
+  const Maybe<VideoPixelFormat> format =
+      ImageToPixelFormat(image).andThen(ToVideoPixelFormat);
+  ASSERT_EQ(format, Some(VideoPixelFormat::I420));
+
+  auto result = CreateTestVideoFrame(
+      image, IntRect(IntPoint(), kPicture.Size()), kPicture.Size(), format);
+  ASSERT_TRUE(result.isOk());
+  RefPtr<VideoFrame> frame = result.unwrap();
+
+  // Clone before the first copy, so the clone has to share the readback.
+  ErrorResult rv;
+  RefPtr<VideoFrame> clone = frame->Clone(rv);
+  ASSERT_FALSE(rv.Failed());
+
+  nsTArray<uint8_t> expected;
+  for (int32_t row = kPicture.Y(); row < kPicture.YMost(); row++) {
+    for (int32_t col = kPicture.X(); col < kPicture.XMost(); col++) {
+      expected.AppendElement(
+          RemoteSampleValue(Plane::Y, row, col, planeSizes->mY.width));
+    }
+  }
+  for (const Plane plane : {Plane::U, Plane::V}) {
+    for (int32_t row = kChromaPicture.Y(); row < kChromaPicture.YMost();
+         row++) {
+      for (int32_t col = kChromaPicture.X(); col < kChromaPicture.XMost();
+           col++) {
+        expected.AppendElement(
+            RemoteSampleValue(plane, row, col, planeSizes->mCbCr.width));
+      }
+    }
+  }
+
+  for (VideoFrame* f : {frame.get(), frame.get(), clone.get()}) {
+    ExpectAllocationResult(f, AsVariant(uint32_t(expected.Length())));
+    nsTArray<uint8_t> copy;
+    CopyFrame(f, copy);
+    EXPECT_EQ(copy, expected);
+  }
+
+  // Two copies and a clone's copy cost one readback.
+  EXPECT_EQ(manager->ReadbackYCbCrCount(), 1u);
+
+  clone->Close();
+  frame->Close();
 }

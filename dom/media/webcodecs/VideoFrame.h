@@ -28,6 +28,7 @@ class nsIURI;
 namespace mozilla {
 
 namespace layers {
+class GPUVideoPlanes;
 class Image;
 }  // namespace layers
 
@@ -223,8 +224,8 @@ class VideoFrame final : public nsISupports,
   // A validated layers::Image with cached properties.
   class Resource final {
    public:
-    Resource(const Resource& aOther) = default;
-    ~Resource() = default;
+    Resource(const Resource& aOther);
+    ~Resource();
     Maybe<VideoPixelFormat> TryPixelFormat() const;
     Resource CreateOpaque() const;
     bool CopyPlaneInto(const Format::Plane& aPlane, const gfx::IntRect& aRect,
@@ -240,6 +241,14 @@ class VideoFrame final : public nsISupports,
     friend class VideoFrame;
     Resource(const RefPtr<layers::Image>& aImage, Maybe<Format> aFormat,
              gfx::IntSize aCodedSize, gfx::IntRect aPictureRect);
+
+    // The image CopyPlaneInto reads: mImage, or for a YUV frame backed by a
+    // remote texture its read-back planes, nullptr if that failed.
+    layers::Image* SourceImage() const;
+
+    // Set by SourceImage. A copy keeps the planes its source read back.
+    mutable RefPtr<layers::GPUVideoPlanes> mReadbackPlanes;
+    mutable bool mReadbackAttempted = false;
   };
 
  private:

@@ -10,6 +10,7 @@
 #include <memory>
 #include <utility>
 
+#include "GPUVideoImage.h"
 #include "ImageContainer.h"
 #include "ImageConversion.h"
 #include "MediaResult.h"
@@ -2699,6 +2700,10 @@ VideoFrame::Resource::Resource(const RefPtr<layers::Image>& aImage,
   MOZ_ASSERT(!mCodedSize.IsEmpty());
 }
 
+VideoFrame::Resource::Resource(const Resource& aOther) = default;
+
+VideoFrame::Resource::~Resource() = default;
+
 VideoFrame::Resource VideoFrame::Resource::CreateOpaque() const {
   // Keep the alpha data in image for now until it's being rendered.
   // TODO: The alpha will still be rendered if the format is unrecognized
@@ -2791,6 +2796,22 @@ static size_t PlaneByteLengthOrZero(int32_t aStride, int32_t aHeight) {
   return length.isValid() ? length.value() : 0;
 }
 
+layers::Image* VideoFrame::Resource::SourceImage() const {
+  if (mImage->GetFormat() != ImageFormat::GPU_VIDEO || !mFormat ||
+      !mFormat->IsYUV()) {
+    return mImage.get();
+  }
+  // A failed readback is not retried; it is a sync IPC round trip.
+  if (!mReadbackAttempted) {
+    mReadbackAttempted = true;
+    mReadbackPlanes = mImage->AsGPUVideoImage()->ReadbackYCbCr();
+    if (NS_WARN_IF(!mReadbackPlanes)) {
+      LOGE("Failed to read back the YCbCr planes of a remote image");
+    }
+  }
+  return mReadbackPlanes ? mReadbackPlanes->mImage.get() : nullptr;
+}
+
 bool VideoFrame::Resource::CopyPlaneInto(const Format::Plane& aPlane,
                                          const gfx::IntRect& aRect,
                                          Span<uint8_t> aPlaneDest,
@@ -2799,8 +2820,13 @@ bool VideoFrame::Resource::CopyPlaneInto(const Format::Plane& aPlane,
     return false;
   }
 
-  if (mImage->GetFormat() == ImageFormat::PLANAR_YCBCR) {
-    const auto* data = mImage->AsPlanarYCbCrImage()->GetData();
+  layers::Image* image = SourceImage();
+  if (!image) {
+    return false;
+  }
+
+  if (image->GetFormat() == ImageFormat::PLANAR_YCBCR) {
+    const auto* data = image->AsPlanarYCbCrImage()->GetData();
     const auto sizes = data->GetPlaneSizes();
     if (!sizes) {
       LOGE("Failed to get plane sizes from PlanarYCbCrImage data");
@@ -2808,6 +2834,13 @@ bool VideoFrame::Resource::CopyPlaneInto(const Format::Plane& aPlane,
     }
     const auto& ySize = sizes->mY;
     const auto& cbcrSize = sizes->mCbCr;
+    // aRect is relative to mImage, whose picture a readback moves to its own
+    // origin.
+    const gfx::IntPoint origin = image->GetOrigin() - mPictureRect.TopLeft();
+    const gfx::IntSize sampleSize = mFormat->SampleSize(aPlane);
+    const gfx::IntRect rect =
+        aRect + gfx::IntPoint(origin.x / sampleSize.width,
+                              origin.y / sampleSize.height);
     switch (aPlane) {
       case Format::Plane::Y:
         return CopyPlaneRegion(
@@ -2815,21 +2848,21 @@ bool VideoFrame::Resource::CopyPlaneInto(const Format::Plane& aPlane,
             Span<const uint8_t>(
                 data->mYChannel,
                 PlaneByteLengthOrZero(data->mYStride, ySize.height)),
-            data->mYStride, aRect, aPlaneDest, aDestinationStride);
+            data->mYStride, rect, aPlaneDest, aDestinationStride);
       case Format::Plane::U:
         return CopyPlaneRegion(
             mFormat->SampleBytes(aPlane),
             Span<const uint8_t>(
                 data->mCbChannel,
                 PlaneByteLengthOrZero(data->mCbCrStride, cbcrSize.height)),
-            data->mCbCrStride, aRect, aPlaneDest, aDestinationStride);
+            data->mCbCrStride, rect, aPlaneDest, aDestinationStride);
       case Format::Plane::V:
         return CopyPlaneRegion(
             mFormat->SampleBytes(aPlane),
             Span<const uint8_t>(
                 data->mCrChannel,
                 PlaneByteLengthOrZero(data->mCbCrStride, cbcrSize.height)),
-            data->mCbCrStride, aRect, aPlaneDest, aDestinationStride);
+            data->mCbCrStride, rect, aPlaneDest, aDestinationStride);
       case Format::Plane::A:
         MOZ_ASSERT(mFormat->PixelFormat() == VideoPixelFormat::I420A);
         MOZ_ASSERT(data->mAlpha);
@@ -2838,13 +2871,13 @@ bool VideoFrame::Resource::CopyPlaneInto(const Format::Plane& aPlane,
             Span<const uint8_t>(
                 data->mAlpha->mChannel,
                 PlaneByteLengthOrZero(data->mYStride, ySize.height)),
-            data->mYStride, aRect, aPlaneDest, aDestinationStride);
+            data->mYStride, rect, aPlaneDest, aDestinationStride);
     }
     MOZ_ASSERT_UNREACHABLE("invalid plane");
   }
 
-  if (mImage->GetFormat() == ImageFormat::NV_IMAGE) {
-    const auto* data = mImage->AsNVImage()->GetData();
+  if (image->GetFormat() == ImageFormat::NV_IMAGE) {
+    const auto* data = image->AsNVImage()->GetData();
     const auto sizes = data->GetPlaneSizes();
     if (!sizes) {
       LOGE("Failed to get plane sizes from NVImage data");
@@ -2877,7 +2910,7 @@ bool VideoFrame::Resource::CopyPlaneInto(const Format::Plane& aPlane,
   // Attempt to copy data from the underlying SourceSurface. Only copying from
   // RGB format to RGB format is supported.
 
-  RefPtr<gfx::SourceSurface> surface = GetSourceSurface(mImage.get());
+  RefPtr<gfx::SourceSurface> surface = GetSourceSurface(image);
   if (NS_WARN_IF(!surface)) {
     LOGE("Failed to get SourceSurface from the image");
     return false;
