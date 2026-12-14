@@ -64,6 +64,8 @@ export default class IPProtectionContentElement extends MozLitElement {
     siteExclusionDescriptionEl: '#site-exclusion-toggle > [slot="description"]',
     siteRulesEl: "#site-rules-control",
     siteInclusionPromptEl: "#site-inclusion-prompt",
+    autoStartPromptEl: "#auto-start-prompt",
+    autoStartPromptButtonEl: "#auto-start-prompt-button",
     settingsButtonEl: "#vpn-settings-button",
   };
 
@@ -244,6 +246,24 @@ export default class IPProtectionContentElement extends MozLitElement {
   handleDismissSiteInclusionPrompt() {
     this.dispatchEvent(
       new CustomEvent("IPProtection:DismissSiteInclusionPrompt", {
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
+  handleEnableAutoStart() {
+    this.dispatchEvent(
+      new CustomEvent("IPProtection:EnableAutoStart", {
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
+  handleDismissAutoStartPrompt() {
+    this.dispatchEvent(
+      new CustomEvent("IPProtection:DismissAutoStartPrompt", {
         bubbles: true,
         composed: true,
       })
@@ -655,6 +675,40 @@ export default class IPProtectionContentElement extends MozLitElement {
     ></moz-promo>`;
   }
 
+  autoStartPromptTemplate() {
+    if (this.state.autoStartPrompt === "success") {
+      return html`<moz-promo
+        id="auto-start-prompt"
+        type="vibrant"
+        data-l10n-id="ip-protection-auto-on-promo-success"
+        dismissable
+        @promo:user-dismissed=${this.handleDismissAutoStartPrompt}
+      ></moz-promo>`;
+    }
+
+    if (this.state.autoStartPrompt === "promo") {
+      return html`<moz-promo
+        id="auto-start-prompt"
+        type="vibrant"
+        data-l10n-id="ip-protection-auto-on-promo"
+        dismissable
+        @promo:user-dismissed=${this.handleDismissAutoStartPrompt}
+      >
+        <moz-button
+          id="auto-start-prompt-button"
+          slot="actions"
+          type="secondary"
+          size="small"
+          data-l10n-id="ip-protection-auto-on-promo-button"
+          closemenu="none"
+          @click=${this.handleEnableAutoStart}
+        ></moz-button>
+      </moz-promo>`;
+    }
+
+    return null;
+  }
+
   siteRulesSettingsLinkTemplate() {
     if (!this.state.isSiteInclusionsEnabled || !this.state.siteData) {
       return null;
@@ -771,6 +825,7 @@ export default class IPProtectionContentElement extends MozLitElement {
         ${this.locationSelectionButtonTemplate()}
         <div class="vpn-bottom-content">
           ${bottomMessageBar} ${this.bandwidthUsageTemplate()}
+          ${this.autoStartPromptTemplate()}
           ${this.siteInclusionPromptTemplate()}
           ${this.siteRulesSettingsLinkTemplate()} ${this.footerTemplate()}
         </div>
@@ -781,7 +836,9 @@ export default class IPProtectionContentElement extends MozLitElement {
       ${topMessageBar} ${this.statusCardTemplate()}
       ${this.locationSelectionButtonTemplate()} ${bottomMessageBar}
       ${this.bandwidthUsageTemplate()} ${this.exclusionToggleTemplate()}
-      <div class="vpn-bottom-content">${this.footerTemplate()}</div>
+      <div class="vpn-bottom-content">
+        ${this.autoStartPromptTemplate()} ${this.footerTemplate()}
+      </div>
     `;
   }
 

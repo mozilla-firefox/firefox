@@ -36,7 +36,7 @@ ipprotection-status-card {
   display: flex;
   flex-direction: column;
   margin-block-start: var(--space-xsmall);
-  moz-button {
+  #vpn-settings-button {
     --button-content-alignment: start;
     --button-font-weight: var(--font-weight);
     --button-padding: var(--space-small);

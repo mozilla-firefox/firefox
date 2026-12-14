@@ -467,3 +467,202 @@ add_task(async function test_site_inclusion_prompt() {
   sandbox.restore();
   await SpecialPowers.popPrefEnv();
 });
+
+/**
+ * Tests that the auto-start prompt is shown until dismissed, turns on
+ * auto-start and switches to a success message when accepted, and that the
+ * success message only goes away once dismissed.
+ */
+add_task(async function test_auto_start_prompt() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.ipProtection.features.autoStart", true],
+      ["browser.ipProtection.autoStartEnabled", false],
+      ["browser.ipProtection.autoStartPromptAccepted", false],
+      ["browser.ipProtection.autoStartPromptDismissed", false],
+    ],
+  });
+
+  let content = await openPanel({ isProtectionEnabled: false, error: "" });
+  await BrowserTestUtils.waitForMutationCondition(
+    content.shadowRoot,
+    { childList: true, subtree: true },
+    () => content.autoStartPromptEl
+  );
+
+  let prompt = content.autoStartPromptEl;
+  Assert.equal(prompt.localName, "moz-promo", "Prompt should be a moz-promo");
+  Assert.ok(prompt.dismissable, "Prompt should be dismissable");
+  Assert.equal(
+    prompt.getAttribute("data-l10n-id"),
+    "ip-protection-auto-on-promo",
+    "Prompt should offer to turn on auto-start"
+  );
+  Assert.ok(content.autoStartPromptButtonEl, "Prompt should have a button");
+
+  await closePanel();
+  content = await openPanel({ isProtectionEnabled: false, error: "" });
+  await BrowserTestUtils.waitForMutationCondition(
+    content.shadowRoot,
+    { childList: true, subtree: true },
+    () => content.autoStartPromptEl
+  );
+  Assert.ok(
+    content.autoStartPromptEl,
+    "Prompt should still be shown when the panel is reopened"
+  );
+
+  let enabled = BrowserTestUtils.waitForEvent(
+    document,
+    "IPProtection:EnableAutoStart"
+  );
+  content.autoStartPromptButtonEl.click();
+  await enabled;
+  await content.updateComplete;
+
+  Assert.ok(
+    Services.prefs.getBoolPref("browser.ipProtection.autoStartEnabled"),
+    "Auto-start should be turned on"
+  );
+  prompt = content.autoStartPromptEl;
+  Assert.equal(
+    prompt.getAttribute("data-l10n-id"),
+    "ip-protection-auto-on-promo-success",
+    "Prompt should switch to the success message"
+  );
+  Assert.ok(prompt.dismissable, "Success message should be dismissable");
+  Assert.ok(
+    !content.autoStartPromptButtonEl,
+    "Success message should not have a button"
+  );
+
+  await closePanel();
+  content = await openPanel({ isProtectionEnabled: false, error: "" });
+  await BrowserTestUtils.waitForMutationCondition(
+    content.shadowRoot,
+    { childList: true, subtree: true },
+    () => content.autoStartPromptEl
+  );
+  prompt = content.autoStartPromptEl;
+  Assert.equal(
+    prompt.getAttribute("data-l10n-id"),
+    "ip-protection-auto-on-promo-success",
+    "Success message should still be shown when the panel is reopened"
+  );
+
+  await prompt.updateComplete;
+  let dismissed = BrowserTestUtils.waitForEvent(
+    document,
+    "IPProtection:DismissAutoStartPrompt"
+  );
+  prompt.closeButton.click();
+  await dismissed;
+  await content.updateComplete;
+
+  Assert.ok(
+    !content.autoStartPromptEl,
+    "Success message should be removed after it is dismissed"
+  );
+  Assert.ok(
+    Services.prefs.getBoolPref("browser.ipProtection.autoStartPromptDismissed"),
+    "Prompt should be recorded as dismissed"
+  );
+
+  await closePanel();
+  content = await openPanel({
+    isProtectionEnabled: false,
+    error: "",
+    autoStartPrompt: "promo",
+  });
+  await BrowserTestUtils.waitForMutationCondition(
+    content.shadowRoot,
+    { childList: true, subtree: true },
+    () => !content.autoStartPromptEl
+  );
+  Assert.ok(
+    !content.autoStartPromptEl,
+    "Prompt should not come back after it is dismissed"
+  );
+
+  await closePanel();
+  await SpecialPowers.popPrefEnv();
+});
+
+/**
+ * Tests that dismissing the auto-start prompt without accepting it hides it
+ * for good, and that it is never shown when auto-start is already on.
+ */
+add_task(async function test_auto_start_prompt_not_shown() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.ipProtection.features.autoStart", true],
+      ["browser.ipProtection.autoStartEnabled", false],
+      ["browser.ipProtection.autoStartPromptAccepted", false],
+      ["browser.ipProtection.autoStartPromptDismissed", false],
+    ],
+  });
+
+  let content = await openPanel({ isProtectionEnabled: false, error: "" });
+  await BrowserTestUtils.waitForMutationCondition(
+    content.shadowRoot,
+    { childList: true, subtree: true },
+    () => content.autoStartPromptEl
+  );
+  let prompt = content.autoStartPromptEl;
+  await prompt.updateComplete;
+  let dismissed = BrowserTestUtils.waitForEvent(
+    document,
+    "IPProtection:DismissAutoStartPrompt"
+  );
+  prompt.closeButton.click();
+  await dismissed;
+  await content.updateComplete;
+
+  Assert.ok(!content.autoStartPromptEl, "Prompt should be removed");
+  Assert.ok(
+    !Services.prefs.getBoolPref("browser.ipProtection.autoStartEnabled"),
+    "Dismissing the prompt should not turn on auto-start"
+  );
+
+  await closePanel();
+  content = await openPanel({
+    isProtectionEnabled: false,
+    error: "",
+    autoStartPrompt: "promo",
+  });
+  await BrowserTestUtils.waitForMutationCondition(
+    content.shadowRoot,
+    { childList: true, subtree: true },
+    () => !content.autoStartPromptEl
+  );
+  Assert.ok(
+    !content.autoStartPromptEl,
+    "Prompt should not come back after it is dismissed"
+  );
+  await closePanel();
+
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.ipProtection.autoStartEnabled", true],
+      ["browser.ipProtection.autoStartPromptDismissed", false],
+    ],
+  });
+  content = await openPanel({
+    isProtectionEnabled: false,
+    error: "",
+    autoStartPrompt: "promo",
+  });
+  await BrowserTestUtils.waitForMutationCondition(
+    content.shadowRoot,
+    { childList: true, subtree: true },
+    () => !content.autoStartPromptEl
+  );
+  Assert.ok(
+    !content.autoStartPromptEl,
+    "Prompt should not be shown when auto-start is already on"
+  );
+
+  await closePanel();
+  await SpecialPowers.popPrefEnv();
+  await SpecialPowers.popPrefEnv();
+});

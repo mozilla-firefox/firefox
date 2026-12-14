@@ -68,6 +68,12 @@ const USER_OPENED_SINCE_160_PREF = "browser.ipProtection.openedPanelSince160";
 const UPGRADE_NOT_AVAILABLE_PREF = "browser.ipProtection.upgradeNotAvailable";
 const SITE_INCLUSION_PROMPT_SHOWN_PREF =
   "browser.ipProtection.siteInclusionPromptShown";
+const AUTOSTART_FEATURE_PREF = "browser.ipProtection.features.autoStart";
+const AUTOSTART_PREF = "browser.ipProtection.autoStartEnabled";
+const AUTOSTART_PROMPT_ACCEPTED_PREF =
+  "browser.ipProtection.autoStartPromptAccepted";
+const AUTOSTART_PROMPT_DISMISSED_PREF =
+  "browser.ipProtection.autoStartPromptDismissed";
 
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
@@ -179,6 +185,9 @@ export class IPProtectionPanel {
    * @property {boolean} showSiteInclusionPrompt
    * True if the prompt offering to always turn on VPN for the current site
    * should be shown, else false.
+   * @property {"promo"|"success"|null} autoStartPrompt
+   * Which version of the prompt offering to turn on VPN automatically at
+   * startup should be shown, or null if it should not be shown.
    * @property {boolean} showAdditionalLocationConfirmation
    * True if the message confirming additional locations should be shown,
    * else false.
@@ -499,6 +508,7 @@ export class IPProtectionPanel {
       isDefaultBrowser: false,
       canSetDefaultBrowser: false,
       showSiteInclusionPrompt: false,
+      autoStartPrompt: null,
       showAdditionalLocationConfirmation: false,
     };
 
@@ -785,6 +795,7 @@ export class IPProtectionPanel {
       isSiteExceptionsEnabled: this.isExceptionsFeatureEnabled,
       isSiteInclusionsEnabled: this.isInclusionsFeatureEnabled,
       bandwidthWarning: this.#shouldShowBandwidthWarning(),
+      autoStartPrompt: this.#getAutoStartPrompt(),
       showAdditionalLocationConfirmation:
         shouldShowAdditionalLocationConfirmation,
     });
@@ -1115,6 +1126,11 @@ export class IPProtectionPanel {
       "IPProtection:DismissSiteInclusionPrompt",
       this.handleEvent
     );
+    doc.addEventListener("IPProtection:EnableAutoStart", this.handleEvent);
+    doc.addEventListener(
+      "IPProtection:DismissAutoStartPrompt",
+      this.handleEvent
+    );
     doc.addEventListener(
       "IPProtection:DismissLocationMessageBar",
       this.handleEvent
@@ -1149,6 +1165,11 @@ export class IPProtectionPanel {
     doc.removeEventListener("IPProtection:SetDefaultBrowser", this.handleEvent);
     doc.removeEventListener(
       "IPProtection:DismissSiteInclusionPrompt",
+      this.handleEvent
+    );
+    doc.removeEventListener("IPProtection:EnableAutoStart", this.handleEvent);
+    doc.removeEventListener(
+      "IPProtection:DismissAutoStartPrompt",
       this.handleEvent
     );
     doc.removeEventListener(
@@ -1430,6 +1451,29 @@ export class IPProtectionPanel {
   }
 
   /**
+   * Which version of the auto-start prompt to show. The prompt keeps showing
+   * until the user dismisses it, and is never offered to users who already
+   * turned on auto-start themselves.
+   *
+   * @returns {"promo"|"success"|null}
+   */
+  #getAutoStartPrompt() {
+    if (
+      !Services.prefs.getBoolPref(AUTOSTART_FEATURE_PREF, false) ||
+      Services.prefs.getBoolPref(AUTOSTART_PROMPT_DISMISSED_PREF, false)
+    ) {
+      return null;
+    }
+    if (Services.prefs.getBoolPref(AUTOSTART_PROMPT_ACCEPTED_PREF, false)) {
+      return "success";
+    }
+    if (Services.prefs.getBoolPref(AUTOSTART_PREF, true)) {
+      return null;
+    }
+    return "promo";
+  }
+
+  /**
    * Updates the siteData state property.
    */
   #updateSiteData() {
@@ -1569,6 +1613,13 @@ export class IPProtectionPanel {
       this.setState({ showSiteInclusionPrompt: false });
     } else if (event.type == "IPProtection:DismissSiteInclusionPrompt") {
       this.setState({ showSiteInclusionPrompt: false });
+    } else if (event.type == "IPProtection:EnableAutoStart") {
+      Services.prefs.setBoolPref(AUTOSTART_PREF, true);
+      Services.prefs.setBoolPref(AUTOSTART_PROMPT_ACCEPTED_PREF, true);
+      this.setState({ autoStartPrompt: "success" });
+    } else if (event.type == "IPProtection:DismissAutoStartPrompt") {
+      Services.prefs.setBoolPref(AUTOSTART_PROMPT_DISMISSED_PREF, true);
+      this.setState({ autoStartPrompt: null });
     } else if (event.type == "IPProtection:DismissLocationMessageBar") {
       this.#hideLocationMessageBar();
     } else if (event.type == "IPProtection:ClickUpgrade") {
