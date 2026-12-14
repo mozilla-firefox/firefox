@@ -481,7 +481,9 @@ NS_IMETHODIMP GtkIMETester::SendKeyEvent(nsIGtkIMContextEmulator* aSender,
   JS::Rooted<JSObject*> options(aCx, &aOptions.toObject());
 
   JS::Rooted<JS::Value> isModifierJS(aCx);
-  JS_GetProperty(aCx, options, "is_modifier", &isModifierJS);
+  if (NS_WARN_IF(!JS_GetProperty(aCx, options, "is_modifier", &isModifierJS))) {
+    return NS_ERROR_FAILURE;
+  }
   if (!isModifierJS.isUndefined() && NS_WARN_IF(!isModifierJS.isBoolean())) {
     return NS_ERROR_INVALID_ARG;
   }
@@ -489,7 +491,9 @@ NS_IMETHODIMP GtkIMETester::SendKeyEvent(nsIGtkIMContextEmulator* aSender,
   auto getNumber = [&](const char* aName,
                        double aDefault) -> Result<double, nsresult> {
     JS::Rooted<JS::Value> value(aCx);
-    JS_GetProperty(aCx, options, aName, &value);
+    if (NS_WARN_IF(!JS_GetProperty(aCx, options, aName, &value))) {
+      return Err(NS_ERROR_FAILURE);
+    }
     if (value.isUndefined()) {
       return aDefault;
     }
