@@ -1,0 +1,18 @@
+{
+  "label": "npo.nl",
+  "bugs": {
+    "2085312": {
+      "issue": "broken-images",
+      "matches": ["*://npo.nl/campus*", "*://www.npo.nl/campus*"]
+    }
+  },
+  "css": {
+    "fix_missing_campus_logo": "header a img[src*='campus_logo'] { width: auto !important; height: 58px !important; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "css": ["fix_missing_campus_logo"]
+    }
+  ]
+}
