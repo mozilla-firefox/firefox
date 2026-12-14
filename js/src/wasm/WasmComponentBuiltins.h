@@ -103,6 +103,10 @@ int32_t ComponentJSObjectSet(Instance* instance, void* objectRef, void* nameRef,
 
 //////////////////////////////////////////////////////////////////////////////
 //
+// Variants.
+
+//////////////////////////////////////////////////////////////////////////////
+//
 // Scalar lists.
 
 // Copies from (ptr, length) into a JS typed array. Traps if the source list
@@ -171,6 +175,7 @@ void* ComponentStringToJSString(Instance* instance, int32_t ptr,
 enum class AdapterTrap : int32_t {
   UncaughtException,
   ImportException,
+  BadDiscriminant,
 };
 
 // Traps for the given AdapterTrap reason. Always fails.

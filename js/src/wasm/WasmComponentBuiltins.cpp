@@ -427,6 +427,10 @@ int32_t wasm::ComponentJSObjectSet(Instance* instance, void* objectRef,
 
 //////////////////////////////////////////////////////////////////////////////
 //
+// Variants.
+
+//////////////////////////////////////////////////////////////////////////////
+//
 // Scalar lists.
 
 static JSObject* NewTypedArray(JSContext* cx, Scalar::Type type,
@@ -817,6 +821,9 @@ int32_t wasm::ComponentTrap(Instance* instance, int32_t reason) {
       break;
     case AdapterTrap::ImportException:
       ReportTrapError(instance->cx(), JSMSG_WASM_COMPONENT_IMPORT_EXCEPTION);
+      break;
+    case AdapterTrap::BadDiscriminant:
+      ReportTrapError(instance->cx(), JSMSG_WASM_COMPONENT_BAD_DISCRIMINANT);
       break;
   }
   return -1;

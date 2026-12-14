@@ -174,6 +174,11 @@ JSAtom* wasm::ComponentLabelToJS(JSContext* cx, mozilla::Span<const char> label,
                                  ComponentJSCase jsCase) {
   MOZ_ASSERT(NameIsProbablyValid(label));
 
+  if (jsCase == ComponentJSCase::Verbatim) {
+    return AtomizeChars(cx, reinterpret_cast<const Latin1Char*>(label.data()),
+                        label.size());
+  }
+
   Vector<Latin1Char, 32> result(cx);
   if (!result.reserve(label.size())) {
     return nullptr;

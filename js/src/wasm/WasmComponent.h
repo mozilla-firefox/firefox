@@ -486,8 +486,9 @@ struct ComponentName {
 };
 
 // Converts a label to a JS identifier with the JS-API's PascalCase (for types)
-// or CamelCase (for everything else).
-enum class ComponentJSCase : uint8_t { Pascal, Camel };
+// or CamelCase (for everything else), or leaves it as is (for enum/variant
+// labels).
+enum class ComponentJSCase : uint8_t { Pascal, Camel, Verbatim };
 JSAtom* ComponentLabelToJS(JSContext* cx, mozilla::Span<const char> label,
                            ComponentJSCase jsCase);
 

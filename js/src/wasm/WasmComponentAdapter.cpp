@@ -110,6 +110,7 @@ static bool IsSupportedAdapterType(const ComponentType& type) {
     case ComponentTypeKind::U64:
     case ComponentTypeKind::String:
     case ComponentTypeKind::Flags:
+    case ComponentTypeKind::Enum:
       return true;
     case ComponentTypeKind::List:
       return IsSupportedAdapterType(type.asList());
@@ -226,6 +227,34 @@ static ScalarMemoryOps GetUintMemoryOps(uint32_t size) {
     default:
       MOZ_ASSERT(size == 4);
       return GetScalarMemoryOps(ComponentTypeKind::U32);
+  }
+}
+
+static ScalarMemoryOps GetDiscriminantMemoryOps(const ComponentType& type) {
+  return GetUintMemoryOps(CanonVariantDiscriminantSize(type));
+}
+
+namespace {
+
+struct VariantCase {
+  mozilla::Span<const char> label;
+};
+using VariantCaseVector = Vector<VariantCase, 4, SystemAllocPolicy>;
+
+}  // namespace
+
+[[nodiscard]] static bool GetVariantCases(const ComponentType& type,
+                                          VariantCaseVector* cases) {
+  switch (type.kind()) {
+    case ComponentTypeKind::Enum:
+      for (const CacheableName& label : type.asEnum()) {
+        if (!cases->append(VariantCase{label.utf8Bytes()})) {
+          return false;
+        }
+      }
+      return true;
+    default:
+      MOZ_CRASH("not a variant-like type");
   }
 }
 
@@ -379,6 +408,9 @@ class MOZ_STACK_CLASS AdapterBuilder {
     op(Op::BrIf);
     varU32(depth);
   }
+  // Branches to depth `i` for `i` in [0, count), and to depth `count`
+  // otherwise.
+  void brTableCases(uint32_t count);
 
   // Traps for `reason`:
   //
@@ -425,6 +457,26 @@ class MOZ_STACK_CLASS AdapterBuilder {
   // `ptrLocal` and `lengthLocal`, and sets them from those locals.
   void emitGetPtrLength(const ValueLoc& loc, Local ptrLocal, Local lengthLocal);
   void emitSetPtrLength(const ValueLoc& loc, Local ptrLocal, Local lengthLocal);
+
+  // Emits a branch on the case index pushed by `emitIndex` to the code of each
+  // case of a variant, with `emitCase(i, depth)` emitting the code for case
+  // `i`, which branches to `depth` to finish. `emitDefault` emits the code for
+  // an index that is not a case:
+  //
+  //   block $done
+  //     block $default
+  //       (block $case)*
+  //         ;; emitIndex()
+  //         br_table $case* $default
+  //       end
+  //       ;; emitCase(0, $done)
+  //       ...
+  //     end
+  //     ;; emitDefault()
+  //   end
+  template <typename E, typename F, typename G>
+  [[nodiscard]] bool emitCaseSwitch(size_t numCases, E emitIndex, F emitCase,
+                                    G emitDefault);
 
   // Emits a loop over `i` from 0 to `count`, where `elemPtr` is `ptr` plus
   // `i * elemSize`, with `emitBody` emitting the body:
@@ -691,6 +743,15 @@ void AdapterBuilder::tryTableCatchAll(uint32_t depth,
   varU32(depth);
 }
 
+void AdapterBuilder::brTableCases(uint32_t count) {
+  op(Op::BrTable);
+  varU32(count);
+  for (uint32_t i = 0; i < count; i++) {
+    varU32(i);
+  }
+  varU32(count);
+}
+
 void AdapterBuilder::trap(AdapterTrap reason) {
   i32Const(int32_t(reason));
   callBuiltin(Id::ComponentTrap);
@@ -808,6 +869,28 @@ void AdapterBuilder::emitSetPtrLength(const ValueLoc& loc, Local ptrLocal,
   emitSetI32(loc, 0);
   localGet(lengthLocal);
   emitSetI32(loc, 1);
+}
+
+template <typename E, typename F, typename G>
+bool AdapterBuilder::emitCaseSwitch(size_t numCases, E emitIndex, F emitCase,
+                                    G emitDefault) {
+  block(Op::Block);
+  block(Op::Block);
+  for (size_t i = 0; i < numCases; i++) {
+    block(Op::Block);
+  }
+  emitIndex();
+  brTableCases(numCases);
+  for (size_t i = 0; i < numCases; i++) {
+    end();
+    if (!emitCase(i, uint32_t(numCases - i))) {
+      return false;
+    }
+  }
+  end();
+  emitDefault();
+  end();
+  return true;
 }
 
 template <typename F>
@@ -945,6 +1028,10 @@ class MOZ_STACK_CLASS LiftLowerBuilder : public AdapterBuilder {
   // Pushes the JS name of a label.
   [[nodiscard]] bool emitName(mozilla::Span<const char> label,
                               ComponentJSCase jsCase);
+  // Sets `disc` to the index of the case with the JS name in `label`, or
+  // throws a TypeError.
+  [[nodiscard]] bool emitFindCase(const VariantCaseVector& cases, Local label,
+                                  Local disc);
 
   void emitToComponentValueString(Local jsValue, const ValueLoc& loc);
   void emitToJSValueString(const ValueLoc& loc);
@@ -968,6 +1055,13 @@ class MOZ_STACK_CLASS LiftLowerBuilder : public AdapterBuilder {
                                                const ValueLoc& loc);
   [[nodiscard]] bool emitToJSValueFlags(const ComponentType& type,
                                         const ValueLoc& loc);
+
+  // ToComponentValue and ToJSValue for a variant-like type.
+  [[nodiscard]] bool emitToComponentValueVariant(const ComponentType& type,
+                                                 Local jsValue,
+                                                 const ValueLoc& loc);
+  [[nodiscard]] bool emitToJSValueVariant(const ComponentType& type,
+                                          const ValueLoc& loc);
 };
 
 }  // namespace
@@ -1251,6 +1345,8 @@ bool LiftLowerBuilder::emitToComponentValue(const ComponentType& type,
       return emitToComponentValueRecord(type, jsValue, loc);
     case ComponentTypeKind::Flags:
       return emitToComponentValueFlags(type, jsValue, loc);
+    case ComponentTypeKind::Enum:
+      return emitToComponentValueVariant(type, jsValue, loc);
     case ComponentTypeKind::S8:
     case ComponentTypeKind::U8:
     case ComponentTypeKind::S16:
@@ -1311,6 +1407,8 @@ bool LiftLowerBuilder::emitToJSValue(const ComponentType& type,
       return emitToJSValueRecord(type, loc);
     case ComponentTypeKind::Flags:
       return emitToJSValueFlags(type, loc);
+    case ComponentTypeKind::Enum:
+      return emitToJSValueVariant(type, loc);
     case ComponentTypeKind::S8:
     case ComponentTypeKind::U8:
     case ComponentTypeKind::S16:
@@ -1380,6 +1478,36 @@ bool LiftLowerBuilder::emitName(mozilla::Span<const char> label,
   }
   RootedValue name(cx(), StringValue(atom));
   return pushValue(name);
+}
+
+// Sets `disc` to the index of the case with the JS name in `label`, a JS
+// string, where `$name` is the global that holds a case's JS name:
+//
+//   block $found
+//     ;; for each case i
+//     (local.set $disc (i32.const i))
+//     (br_if $found (call $StringEquals $label (global.get $name)))
+//     (call $ComponentTrap (i32.const BadDiscriminant))
+//     unreachable
+//   end
+bool LiftLowerBuilder::emitFindCase(const VariantCaseVector& cases, Local label,
+                                    Local disc) {
+  block(Op::Block);
+  for (size_t i = 0; i < cases.length(); i++) {
+    i32Const(int32_t(i));
+    localSet(disc);
+    localGet(label);
+    if (!emitName(cases[i].label, ComponentJSCase::Verbatim)) {
+      return false;
+    }
+    callBuiltin(Id::StringEquals);
+    brIf(0);
+  }
+  localGet(label);
+  trap(AdapterTrap::BadDiscriminant);
+  op(Op::Unreachable);
+  end();
+  return true;
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -1973,6 +2101,85 @@ bool LiftLowerBuilder::emitToJSValueFlags(const ComponentType& type,
   }
 
   localGet(flagsObject);
+  return true;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+//
+// Variants and enums.
+
+// ToComponentValue for a variant-like type:
+//
+//   (local.set $label (call $ComponentJSValueToJSString $jsValue))
+//   ;; emitFindCase($label)
+//   ;; store $disc to `loc`
+bool LiftLowerBuilder::emitToComponentValueVariant(const ComponentType& type,
+                                                   Local jsValue,
+                                                   const ValueLoc& loc) {
+  // Temporarily only support enums.
+  MOZ_ASSERT(type.kind() == ComponentTypeKind::Enum);
+
+  VariantCaseVector cases;
+  if (!GetVariantCases(type, &cases)) {
+    return false;
+  }
+  Local disc = addLocal(ValType::I32);
+  Local label = addExternRefLocal();
+  localGet(jsValue);
+  callBuiltin(Id::ComponentJSValueToJSString);
+  localSet(label);
+  if (!emitFindCase(cases, label, disc)) {
+    return false;
+  }
+  localGet(disc);
+  emitSetScalar(GetDiscriminantMemoryOps(type), loc);
+  return true;
+}
+
+// ToJSValue for a variant-like type, where `$label` is the global that holds a
+// case's JS name:
+//
+//   ;; emitCaseSwitch on the discriminant at `loc`
+//   ;; case i
+//   (local.set $result (global.get $label))
+//   ;; default
+//   (call $ComponentTrap (i32.const BadDiscriminant))
+//   unreachable
+//
+//   (local.get $result)
+bool LiftLowerBuilder::emitToJSValueVariant(const ComponentType& type,
+                                            const ValueLoc& loc) {
+  VariantCaseVector cases;
+  if (!GetVariantCases(type, &cases)) {
+    return false;
+  }
+  Local result = addExternRefLocal();
+
+  auto emitCase = [&](size_t i, uint32_t depth) {
+    // The result is the verbatim case label.
+    if (!emitName(cases[i].label, ComponentJSCase::Verbatim)) {
+      return false;
+    }
+    localSet(result);
+
+    // Branch out of the switch.
+    br(depth);
+    return true;
+  };
+  auto emitIndex = [&]() {
+    // Load the discriminant.
+    emitGetScalar(GetDiscriminantMemoryOps(type), loc);
+  };
+  auto emitDefault = [&]() {
+    // If nothing matches, then trap.
+    trap(AdapterTrap::BadDiscriminant);
+  };
+
+  // Switch on the discriminant.
+  if (!emitCaseSwitch(cases.length(), emitIndex, emitCase, emitDefault)) {
+    return false;
+  }
+  localGet(result);
   return true;
 }
 

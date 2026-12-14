@@ -813,6 +813,8 @@
   fail_mode: FailOnNegI32
   uses_memory: false
 
+# Variants.
+
 # Scalar lists.
 - op: ComponentScalarListToJSTypedArray
   symbolic_address:
