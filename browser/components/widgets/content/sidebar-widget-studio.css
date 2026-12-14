@@ -7,12 +7,15 @@
   display: flex;
   flex-direction: column;
   block-size: 100%;
+  overflow: auto;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Variable set in sidebar-widget-studio.mjs */
+  scroll-padding-block-end: var(--footer-block-size);
 }
 
 #compose-button {
   --button-border-radius: var(--border-radius-circle);
   align-self: center;
-  margin-block: auto var(--space-large);
+  margin-block-end: var(--space-large);
 }
 
 .empty-state {
@@ -42,7 +45,6 @@
   flex-direction: column;
   align-items: safe center;
   gap: var(--space-medium);
-  overflow: auto;
   padding: var(--space-large);
 
   &[hidden] {
@@ -95,18 +97,16 @@
   padding-inline: var(--space-small);
 }
 
-widget-placeholder {
-  align-self: safe center;
-  margin-block-end: var(--space-large);
-  margin-inline: var(--space-large);
-
-  .widgets[hidden] + & {
-    margin-block-start: var(--space-large);
-  }
+.footer {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  flex-direction: column;
+  margin-block-start: auto;
+  background-color: var(--background-color-canvas);
 }
 
 widget-composer {
-  margin-block-start: auto;
   padding: var(--space-large);
 }
 
@@ -115,7 +115,6 @@ widget-composer {
   flex-direction: column;
   align-items: center;
   gap: var(--space-xxlarge);
-  margin-block-start: auto;
   padding: var(--space-large);
 }
 

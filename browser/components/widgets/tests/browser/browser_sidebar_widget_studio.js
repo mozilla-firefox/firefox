@@ -674,20 +674,20 @@ add_task(async function test_widget_width_fixed() {
     );
     await panel.placeholder.updateComplete;
     let placeholderRect = panel.placeholder.getBoundingClientRect();
-    let panelRect = panel.getBoundingClientRect();
+    let panelCenter =
+      panel.getBoundingClientRect().left +
+      panel.clientLeft +
+      panel.clientWidth / 2;
     is(placeholderRect.width, width, `${state} placeholder is widget width`);
     Assert.less(
-      Math.abs(
-        placeholderRect.left +
-          placeholderRect.width / 2 -
-          (panelRect.left + panelRect.width / 2)
-      ),
+      Math.abs(placeholderRect.left + placeholderRect.width / 2 - panelCenter),
       1,
       `${state} placeholder is centered`
     );
   };
   let run = panel.widgets.create("Make a reading log.");
   await assertPlaceholderMatches("Building");
+
   reject(new Error("Generation failed"));
   await run.catch(() => {});
   await TestUtils.waitForCondition(() => panel.widgets.failed, "Failed");
@@ -985,6 +985,7 @@ add_task(async function test_delete_cancels_update() {
   );
   await panel.updateComplete;
   ok(!panel.placeholder, "No placeholder");
+  generate.restore();
   SidebarController.hide();
 });
 
@@ -1023,5 +1024,109 @@ add_task(async function test_card_menu_edits_widget() {
   );
   is(panel.composer.value, "", "Composer empty");
 
+  SidebarController.hide();
+});
+
+add_task(async function test_panel_scrolls_under_pinned_composer() {
+  registerCleanupFunction(() => {
+    Services.prefs.clearUserPref(ORDER_PREF);
+    Services.prefs.clearUserPref(NEWTAB_ORDER_PREF);
+  });
+  setSignedIn(true);
+  let panel = await openWidgetsSidebar();
+  let ids = [];
+  for (let name of ["Widget A", "Widget B", "Widget C", "Widget D"]) {
+    ids.push(await installGeneratedWidget({ name }));
+  }
+  let last = () => panel.querySelector(`moz-widget[widget-id="${ids.at(-1)}"]`);
+  await TestUtils.waitForCondition(() => last()?.frame, "Cards drawn");
+  await TestUtils.waitForCondition(
+    () => panel.scrollHeight > panel.clientHeight,
+    "The whole panel scrolls"
+  );
+
+  let assertComposerPinned = message => {
+    Assert.less(
+      Math.abs(
+        panel.composer.getBoundingClientRect().bottom -
+          panel.getBoundingClientRect().bottom
+      ),
+      1,
+      message
+    );
+  };
+  assertComposerPinned("Composer at the bottom before scrolling");
+  panel.scrollTop = panel.scrollHeight;
+  await TestUtils.waitForCondition(
+    () => panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1,
+    "Scrolled to the end"
+  );
+  assertComposerPinned("Composer at the bottom after scrolling");
+  Assert.lessOrEqual(
+    last().getBoundingClientRect().bottom,
+    panel.composer.getBoundingClientRect().top + 1,
+    "Last widget scrolls clear of the composer"
+  );
+  let footer = panel.shadowRoot.querySelector(".footer");
+  isnot(
+    panel.documentGlobal.getComputedStyle(footer).backgroundColor,
+    "rgba(0, 0, 0, 0)",
+    "Footer hides the widgets scrolled under it"
+  );
+
+  let heading = groupFor(panel, "homepage").summaryEl;
+  let headingRect = () => heading.getBoundingClientRect();
+  panel.scrollTop -=
+    panel.getBoundingClientRect().bottom - 2 - headingRect().bottom;
+  Assert.greater(
+    headingRect().top,
+    panel.composer.getBoundingClientRect().top,
+    "Heading starts hidden behind the composer"
+  );
+  heading.focus();
+  await TestUtils.waitForCondition(
+    () =>
+      headingRect().bottom <= panel.composer.getBoundingClientRect().top + 1,
+    "Focused heading scrolls clear of the composer"
+  );
+
+  let { WidgetGenerator } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/widgets/WidgetGenerator.sys.mjs"
+  );
+  let { promise, reject } = Promise.withResolvers();
+  let generate = sinon.stub(WidgetGenerator, "generate").returns(promise);
+  registerCleanupFunction(() => generate.restore());
+  panel.scrollTop = 0;
+  panel.composer.focus();
+  EventUtils.sendString("Make a reading log.", panel.documentGlobal);
+  EventUtils.synthesizeKey("KEY_Enter", {}, panel.documentGlobal);
+  await TestUtils.waitForCondition(
+    () => panel.placeholder,
+    "Placeholder shown"
+  );
+  is(
+    groupFor(panel, "sidebar").querySelector(".widget-list").lastElementChild,
+    panel.placeholder,
+    "Placeholder ends the In sidebar list"
+  );
+  await TestUtils.waitForCondition(
+    () =>
+      panel.placeholder.getBoundingClientRect().bottom <=
+        footer.getBoundingClientRect().top + 1 &&
+      panel.placeholder.getBoundingClientRect().top >=
+        panel.getBoundingClientRect().top - 1,
+    "New placeholder scrolls clear of the composer"
+  );
+  reject(new Error("Generation failed"));
+  await TestUtils.waitForCondition(() => panel.widgets.failed, "Failed");
+  await panel.placeholder.updateComplete;
+  panel.placeholder.shadowRoot
+    .querySelector('[data-l10n-id="widget-placeholder-dismiss-button"]')
+    .click();
+  await TestUtils.waitForCondition(
+    () => !panel.placeholder,
+    "Placeholder removed"
+  );
+  generate.restore();
   SidebarController.hide();
 });

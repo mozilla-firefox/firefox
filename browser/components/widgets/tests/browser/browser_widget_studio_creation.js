@@ -82,11 +82,26 @@ async function finishCreation({ respond, run }) {
 }
 
 function clickPlaceholderButton(placeholder, l10nId) {
-  EventUtils.synthesizeMouseAtCenter(
-    placeholder.shadowRoot.querySelector(`[data-l10n-id="${l10nId}"]`),
-    {},
-    placeholder.documentGlobal
+  let button = placeholder.shadowRoot.querySelector(
+    `[data-l10n-id="${l10nId}"]`
   );
+  button.scrollIntoView();
+  EventUtils.synthesizeMouseAtCenter(button, {}, placeholder.documentGlobal);
+}
+
+/**
+ * Clicks a failed placeholder's Retry button and waits for the model request.
+ *
+ * @param {Element} placeholder - the failed widget-placeholder
+ * @returns {Promise<{respond: Function, reject: Function, run: Promise}>} the
+ *   same shape as submitPrompt returns
+ */
+async function retryGeneration(placeholder) {
+  clickPlaceholderButton(placeholder, "widget-placeholder-retry-button");
+  let { respond, reject } = await mockEngine.captureRequest({
+    purpose: PURPOSES.WIDGET_GENERATION,
+  });
+  return { respond, reject, run: createSpy.lastCall.returnValue };
 }
 
 async function failGeneration(panel, { reject, run }) {
@@ -157,11 +172,14 @@ add_task(async function test_new_widget_opens_folded_sidebar_group() {
     await typePrompt(panel);
     let submitted = await submitPrompt(panel);
     await setGroupExpanded(panel, "sidebar", false);
-    await panel.placeholder.updateComplete;
-    panel.placeholder.focus();
-    await TestUtils.waitForCondition(
-      () => panel.shadowRoot.activeElement == panel.placeholder,
-      "Custom Widgets sidebar focuses the placeholder before creation finishes"
+    ok(
+      !panel.placeholder.checkVisibility(),
+      "Folding In sidebar hides the placeholder"
+    );
+    await panel.handleSidebarFocusedEvent();
+    ok(
+      groupHeadingFocused(panel, "sidebar"),
+      "Focus goes to the In sidebar heading"
     );
 
     let { id } = await finishCreation(submitted);
@@ -173,11 +191,9 @@ add_task(async function test_new_widget_opens_folded_sidebar_group() {
       () => cardFor(panel, id)?.checkVisibility(),
       "Custom Widgets sidebar shows the new card"
     );
-    await TestUtils.waitForCondition(
-      () =>
-        cardFor(panel, id)?.frame &&
-        panel.ownerDocument.activeElement == cardFor(panel, id).frame,
-      "Custom Widgets sidebar focuses the new card's frame"
+    ok(
+      groupHeadingFocused(panel, "sidebar"),
+      "Focus stays on the In sidebar heading"
     );
   } finally {
     await uninstallGeneratedWidgets();
@@ -215,11 +231,14 @@ add_task(async function test_update_keeps_folded_group() {
     await typePrompt(panel, EDITED_PROMPT);
     let submitted = await submitPrompt(panel);
     await setGroupExpanded(panel, "homepage", false);
-    await panel.placeholder.updateComplete;
-    panel.placeholder.focus();
-    await TestUtils.waitForCondition(
-      () => panel.shadowRoot.activeElement == panel.placeholder,
-      "Custom Widgets sidebar focuses the placeholder before the update finishes"
+    ok(
+      !panel.placeholder.checkVisibility(),
+      "Folding On homepage hides the placeholder"
+    );
+    await panel.handleSidebarFocusedEvent();
+    ok(
+      groupHeadingFocused(panel, "homepage"),
+      "Focus goes to the On homepage heading"
     );
 
     let addon = await finishCreation(submitted);
@@ -235,11 +254,143 @@ add_task(async function test_update_keeps_folded_group() {
       "Custom Widgets sidebar leaves the homepage group folded after an update"
     );
     await TestUtils.waitForCondition(
-      () =>
-        panel.composeButton &&
-        panel.shadowRoot.activeElement == panel.composeButton,
-      "Custom Widgets sidebar falls back to the compose button after a folded update"
+      () => groupHeadingFocused(panel, "homepage"),
+      "Custom Widgets sidebar keeps focus on the On homepage heading after a folded update"
     );
+  } finally {
+    await uninstallGeneratedWidgets();
+    clearOrderPrefs();
+    SidebarController.hide();
+  }
+});
+
+add_task(async function test_new_placeholder_ends_sidebar_group() {
+  await uninstallGeneratedWidgets();
+  try {
+    let a = await installGeneratedWidget({ name: "Widget A" });
+    let b = await installGeneratedWidget({ name: "Widget B" });
+    WidgetManager.getWidgetByID(a).enabled = true;
+    let panel = await openWidgetsSidebar();
+    await setGroupExpanded(panel, "sidebar", false);
+    await setGroupExpanded(panel, "homepage", false);
+    panel.composer.focus();
+    await typePrompt(panel);
+    let submitted = await submitPrompt(panel);
+    let sidebar = groupFor(panel, "sidebar");
+    await TestUtils.waitForCondition(
+      () => sidebar.expanded,
+      "Custom Widgets sidebar opens In sidebar for the placeholder"
+    );
+    let list = sidebar.querySelector(".widget-list");
+    is(
+      list.lastElementChild,
+      panel.placeholder,
+      "Placeholder ends the In sidebar list"
+    );
+    is(
+      panel.placeholder.previousElementSibling?.name,
+      `widget-${b}`,
+      "Placeholder follows the existing sidebar widget"
+    );
+    ok(!groupFor(panel, "homepage").expanded, "On homepage stays folded");
+    await TestUtils.waitForCondition(
+      () => panel.shadowRoot.activeElement == panel.placeholder,
+      "Placeholder focused"
+    );
+    let placeholder = await failGeneration(panel, submitted);
+    clickPlaceholderButton(placeholder, "widget-placeholder-dismiss-button");
+    await waitForComposerFocus(panel);
+  } finally {
+    await uninstallGeneratedWidgets();
+    clearOrderPrefs();
+    SidebarController.hide();
+  }
+});
+
+add_task(async function test_edit_placeholder_takes_widget_place() {
+  await uninstallGeneratedWidgets();
+  try {
+    let a = await installGeneratedWidget({ name: "Widget A" });
+    let b = await installGeneratedWidget({
+      name: "Widget B",
+      prompt: STORED_PROMPT,
+    });
+    let c = await installGeneratedWidget({ name: "Widget C" });
+    for (let id of [a, b, c]) {
+      WidgetManager.getWidgetByID(id).enabled = true;
+    }
+    Services.prefs.setStringPref(NEWTAB_ORDER_PREF, [c, b, a].join(","));
+    let panel = await openWidgetsSidebar();
+    await setGroupExpanded(panel, "homepage", true);
+    await editWidget(panel, b);
+    await typePrompt(panel, EDITED_PROMPT);
+    await setGroupExpanded(panel, "homepage", false);
+    let submitted = await submitPrompt(panel);
+    let homepage = groupFor(panel, "homepage");
+    await TestUtils.waitForCondition(
+      () => homepage.expanded,
+      "Custom Widgets sidebar opens On homepage for the edit placeholder"
+    );
+    let assertInPlace = state => {
+      let items = [...homepage.querySelector(".widget-list").children];
+      is(items[0].name, `widget-${c}`, `${state}: Widget C stays first`);
+      is(
+        items[1],
+        panel.placeholder,
+        `${state}: placeholder takes Widget B's place`
+      );
+      is(items[2].name, `widget-${a}`, `${state}: Widget A stays last`);
+    };
+    assertInPlace("Building");
+
+    let placeholder = await failGeneration(panel, submitted);
+    assertInPlace("Failed");
+
+    let retried = await retryGeneration(placeholder);
+    await panel.updateComplete;
+    assertInPlace("Retrying");
+
+    await finishCreation(retried);
+    await TestUtils.waitForCondition(
+      () => cardFor(panel, b)?.frame,
+      "Custom Widgets sidebar restores the updated card"
+    );
+  } finally {
+    await uninstallGeneratedWidgets();
+    clearOrderPrefs();
+    SidebarController.hide();
+  }
+});
+
+add_task(async function test_failed_edit_of_removed_widget_opens_sidebar() {
+  await uninstallGeneratedWidgets();
+  try {
+    let id = await installGeneratedWidget({
+      name: "Widget A",
+      prompt: STORED_PROMPT,
+    });
+    WidgetManager.getWidgetByID(id).enabled = true;
+    let panel = await openWidgetsSidebar();
+    await setGroupExpanded(panel, "homepage", true);
+    await editWidget(panel, id);
+    await typePrompt(panel, EDITED_PROMPT);
+    await setGroupExpanded(panel, "sidebar", false);
+    let submitted = await submitPrompt(panel);
+
+    await GeneratedWidgetsProvider.uninstall(id);
+    let placeholder = await failGeneration(panel, submitted);
+    await TestUtils.waitForCondition(
+      () => groupFor(panel, "sidebar").expanded,
+      "Custom Widgets sidebar opens In sidebar for the failed edit of a removed widget"
+    );
+    ok(
+      groupFor(panel, "sidebar").contains(placeholder),
+      "Failed placeholder moves to In sidebar"
+    );
+    ok(placeholder.checkVisibility(), "Failed placeholder is visible");
+
+    clickPlaceholderButton(placeholder, "widget-placeholder-dismiss-button");
+    await waitForComposerFocus(panel);
   } finally {
     await uninstallGeneratedWidgets();
     clearOrderPrefs();
@@ -484,10 +635,7 @@ add_task(async function test_try_again_resubmits() {
   let placeholder = await failGeneration(panel, submitted);
   let calls = createSpy.callCount;
 
-  clickPlaceholderButton(placeholder, "widget-placeholder-retry-button");
-  let { respond } = await mockEngine.captureRequest({
-    purpose: PURPOSES.WIDGET_GENERATION,
-  });
+  let retried = await retryGeneration(placeholder);
   is(createSpy.callCount, calls + 1, "Resubmitted");
   Assert.deepEqual(
     createSpy.lastCall.args[0],
@@ -497,7 +645,7 @@ add_task(async function test_try_again_resubmits() {
   await panel.updateComplete;
   is(placeholder.error, null, "Generating again");
 
-  await finishCreation({ respond, run: createSpy.lastCall.returnValue });
+  await finishCreation(retried);
   SidebarController.hide();
 });
 
@@ -635,10 +783,19 @@ add_task(async function test_placeholder_shown_in_every_window() {
   await typePrompt(panel);
   let submitted = await submitPrompt(panel);
 
+  await setGroupExpanded(panel, "sidebar", false);
   let win = await BrowserTestUtils.openNewBrowserWindow();
   let otherPanel = await openWidgetsSidebar(win);
   await otherPanel.updateComplete;
   is(otherPanel.placeholder?.prompt, PROMPT, "Shown in new window");
+  ok(
+    otherPanel.placeholder.checkVisibility(),
+    "Visible in new window with In sidebar folded"
+  );
+  await TestUtils.waitForCondition(
+    () => groupFor(panel, "sidebar").expanded,
+    "First window follows the reopened In sidebar"
+  );
 
   await failGeneration(panel, submitted);
   await otherPanel.updateComplete;
@@ -747,17 +904,11 @@ add_task(async function test_retry_keeps_draft() {
 
   await SimpleTest.promiseFocus(win);
   await placeholder.updateComplete;
-  clickPlaceholderButton(placeholder, "widget-placeholder-retry-button");
-  let { reject } = await mockEngine.captureRequest({
-    purpose: PURPOSES.WIDGET_GENERATION,
-  });
+  let retried = await retryGeneration(placeholder);
   await otherPanel.updateComplete;
   is(otherPanel.composer, composer, "Composer kept");
 
-  await failGeneration(otherPanel, {
-    reject,
-    run: createSpy.lastCall.returnValue,
-  });
+  await failGeneration(otherPanel, retried);
   clickPlaceholderButton(
     otherPanel.placeholder,
     "widget-placeholder-dismiss-button"

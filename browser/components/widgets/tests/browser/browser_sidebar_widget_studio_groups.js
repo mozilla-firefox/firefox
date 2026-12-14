@@ -255,7 +255,6 @@ add_task(async function test_sidebar_empty_state() {
       () => panel.sidebarEmptyState?.checkVisibility(),
       "Sidebar empty state returns with no installed widgets"
     );
-    let emptyState = panel.sidebarEmptyState;
     panel.composer.focus();
     EventUtils.sendString("Make a reading log.", panel.documentGlobal);
     EventUtils.synthesizeKey("KEY_Enter", {}, panel.documentGlobal);
@@ -266,16 +265,27 @@ add_task(async function test_sidebar_empty_state() {
     await panel.placeholder.updateComplete;
     is(
       panel.sidebarEmptyState,
-      emptyState,
-      "Sidebar empty state stays rendered"
+      null,
+      "Sidebar empty state hidden while the first widget builds"
     );
     ok(
-      emptyState.checkVisibility() && panel.placeholder.checkVisibility(),
-      "Sidebar empty state stays visible alongside the creation placeholder"
+      panel.placeholder.checkVisibility(),
+      "Creation placeholder visible in In sidebar"
     );
+    generation.reject(new Error("Generation failed"));
+    await TestUtils.waitForCondition(
+      () => panel.widgets.failed,
+      "Custom Widgets sidebar records the failed creation"
+    );
+    await panel.updateComplete;
+    ok(
+      panel.sidebarEmptyState?.checkVisibility(),
+      "Sidebar empty state returns when the build fails"
+    );
+    panel.widgets.dismiss();
   } finally {
     generate.restore();
-    if (generate.called) {
+    if (panel?.widgets.generating) {
       panel.widgets.cancel();
       generation.reject(new DOMException("Canceled", "AbortError"));
       await TestUtils.waitForCondition(
@@ -1169,7 +1179,7 @@ add_task(async function test_card_menu_move_keeps_position() {
   }
 });
 
-add_task(async function test_failed_creation_opens_nothing() {
+add_task(async function test_failed_creation_reopens_folded_group() {
   await uninstallGeneratedWidgets();
   let { WidgetGenerator } = ChromeUtils.importESModule(
     "moz-src:///browser/components/widgets/WidgetGenerator.sys.mjs"
@@ -1182,13 +1192,17 @@ add_task(async function test_failed_creation_opens_nothing() {
     setSignedIn(true);
     await installGeneratedWidget({ name: "Widget A" });
     let panel = await openWidgetsSidebar();
-    await setGroupExpanded(panel, "sidebar", false);
     panel.composer.focus();
     EventUtils.sendString("Make a reading log.", panel.documentGlobal);
     EventUtils.synthesizeKey("KEY_Enter", {}, panel.documentGlobal);
     await TestUtils.waitForCondition(
       () => panel.placeholder,
       "Custom Widgets sidebar shows the creation placeholder"
+    );
+    await setGroupExpanded(panel, "sidebar", false);
+    ok(
+      !panel.placeholder.checkVisibility(),
+      "Folding In sidebar hides the building placeholder"
     );
     await TestUtils.waitForCondition(
       () => generate.called,
@@ -1199,14 +1213,13 @@ add_task(async function test_failed_creation_opens_nothing() {
       () => panel.widgets.failed,
       "Custom Widgets sidebar records the failed creation"
     );
-    await panel.updateComplete;
-    await TestUtils.waitForTick();
-    ok(
-      !groupFor(panel, "sidebar").expanded,
-      "Custom Widgets sidebar leaves the sidebar group folded after failed creation"
+    await TestUtils.waitForCondition(
+      () => groupFor(panel, "sidebar").expanded,
+      "Custom Widgets sidebar reopens the sidebar group after failed creation"
     );
     let { placeholder } = panel;
     await placeholder.updateComplete;
+    ok(placeholder.checkVisibility(), "Failed placeholder is visible");
     EventUtils.synthesizeMouseAtCenter(
       placeholder.shadowRoot.querySelector(
         '[data-l10n-id="widget-placeholder-dismiss-button"]'

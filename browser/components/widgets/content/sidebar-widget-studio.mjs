@@ -93,6 +93,9 @@ export class SidebarWidgetStudio extends SidebarPage {
   #movingFocus = 0;
   #focusNewPlaceholder = false;
   #focusWhenStatusKnown = false;
+  /** @type {?string} The group this window last opened for the placeholder. */
+  #placeholderGroup = null;
+  #placeholderFailed = false;
   /** @type {?Promise<?string>} */
   #creation = null;
   /** @type {?{prompt: string, error: string, widgetId: ?string}} */
@@ -116,6 +119,18 @@ export class SidebarWidgetStudio extends SidebarPage {
     this.addSidebarFocusedListeners();
     this.addEventListener("focusin", this.#onFocusIn);
     this.addEventListener("focusout", this.#onFocusOut);
+  }
+
+  firstUpdated(changes) {
+    super.firstUpdated(changes);
+    // Scrolling focused elements into view ignores the sticky footer, so
+    // reserve its height, which changes with the composer.
+    new ResizeObserver(([entry]) =>
+      this.style.setProperty(
+        "--footer-block-size",
+        `${entry.borderBoxSize[0].blockSize}px`
+      )
+    ).observe(this.renderRoot.querySelector(".footer"));
   }
 
   disconnectedCallback() {
@@ -299,11 +314,12 @@ export class SidebarWidgetStudio extends SidebarPage {
   }
 
   get #focusTarget() {
+    let { placeholder } = this;
+    if (placeholder && !placeholder.checkVisibility()) {
+      placeholder = placeholder.closest(".widget-group")?.summaryEl;
+    }
     return (
-      this.composer ??
-      this.placeholder ??
-      this.composeButton ??
-      this.signInButton
+      this.composer ?? placeholder ?? this.composeButton ?? this.signInButton
     );
   }
 
@@ -322,6 +338,25 @@ export class SidebarWidgetStudio extends SidebarPage {
     super.willUpdate(changes);
     this.#hadFocus = this.#focusIsInside();
     this.#showComposerFailure();
+    let spot = this.#placeholderSpot;
+    let failed = !!this.#placeholderFailure;
+    if (!spot) {
+      this.#placeholderGroup = null;
+      this.#placeholderFailed = false;
+    } else if (
+      !spot.reinstalling &&
+      (spot.group != this.#placeholderGroup ||
+        failed != this.#placeholderFailed)
+    ) {
+      // A group folded during creation stays folded until the placeholder
+      // moves to another group or fails.
+      let groups = this.widgets.expandedGroups;
+      if (!groups.includes(spot.group)) {
+        this.widgets.expandedGroups = [...groups, spot.group];
+      }
+      this.#placeholderGroup = spot.group;
+      this.#placeholderFailed = failed;
+    }
     if (
       this.editing &&
       (!this.authentication.authenticated ||
@@ -405,6 +440,10 @@ export class SidebarWidgetStudio extends SidebarPage {
     if (this.#focusNewPlaceholder) {
       this.#focusNewPlaceholder = false;
       let { placeholder } = this;
+      if (!placeholder) {
+        return;
+      }
+      await placeholder.closest(".widget-group").updateComplete;
       await placeholder.updateComplete;
       placeholder.focus();
     } else if (this.#hadFocus && !this.#movingFocus) {
@@ -601,9 +640,35 @@ export class SidebarWidgetStudio extends SidebarPage {
       ${this.#cardActionsTemplate(widget)}`;
   }
 
+  /** @type {?string} The id of the widget the placeholder stands in for. */
+  get #placeholderWidgetId() {
+    return this.#placeholderFailure?.widgetId ?? this.widgets.widgetId;
+  }
+
   get #shownWidgets() {
-    let updating = this.#placeholderFailure?.widgetId ?? this.widgets.widgetId;
+    let updating = this.#placeholderWidgetId;
     return this.widgets.all.filter(widget => widget.id != updating);
+  }
+
+  /**
+   * @type {?{group: string, widgetId?: string, reinstalling?: boolean}} The
+   *   group the placeholder renders in and the widget it replaces there, or
+   *   null when no placeholder shows. Without a widget it ends the group.
+   */
+  get #placeholderSpot() {
+    if (!this.#showsPlaceholder) {
+      return null;
+    }
+    let widgetId = this.#placeholderWidgetId;
+    let widget = this.widgets.all.find(({ id }) => id == widgetId);
+    // An update unregisters the widget before registering it again, so keep
+    // the placeholder in its group until the widget is back.
+    if (widgetId && !widget && this.widgets.generating) {
+      return { group: this.#placeholderGroup ?? "sidebar", reinstalling: true };
+    }
+    return widget
+      ? { group: widget.enabled ? "homepage" : "sidebar", widgetId: widget.id }
+      : { group: "sidebar" };
   }
 
   #groupWidgets(group) {
@@ -625,6 +690,8 @@ export class SidebarWidgetStudio extends SidebarPage {
   groupTemplate(group, l10nId) {
     let list = this.#groupWidgets(group);
     let count = list.length;
+    let spot = this.#placeholderSpot;
+    let here = spot?.group == group;
     return html`<moz-card
       class="widget-group"
       data-group=${group}
@@ -638,10 +705,16 @@ export class SidebarWidgetStudio extends SidebarPage {
         ${repeat(
           list,
           w => w.id,
-          w => html`<slot name=${"widget-" + w.id}></slot>`
+          w =>
+            here && w.id == spot.widgetId
+              ? this.placeholderTemplate()
+              : html`<slot name=${"widget-" + w.id}></slot>`
         )}
+        ${here && !spot.widgetId ? this.placeholderTemplate() : nothing}
       </div>
-      ${count ? nothing : this.emptyStateTemplate(group)}
+      ${count || (here && this.widgets.generating)
+        ? nothing
+        : this.emptyStateTemplate(group)}
     </moz-card>`;
   }
 
@@ -884,8 +957,9 @@ export class SidebarWidgetStudio extends SidebarPage {
             ${this.groupTemplate("homepage", "widget-studio-group-homepage")}`
           : nothing}
       </div>
-      ${this.placeholderTemplate()} ${this.composerTemplate()}
-      ${this.signInMessageTemplate()}`;
+      <div class="footer">
+        ${this.composerTemplate()} ${this.signInMessageTemplate()}
+      </div>`;
   }
 }
 
