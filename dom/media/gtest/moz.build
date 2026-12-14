@@ -66,6 +66,7 @@ UNIFIED_SOURCES += [
     "TestImageConversion.cpp",
     "TestIntervalSet.cpp",
     "TestMediaCapabilities.cpp",
+    "TestMediaChangeMonitor.cpp",
     "TestMediaCodecsSupport.cpp",
     "TestMediaDataDecoder.cpp",
     "TestMediaEventSource.cpp",
