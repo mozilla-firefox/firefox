@@ -357,9 +357,20 @@ add_task(async function test_create_digest_enable_now() {
   const created = await DigestManager.createDigest(makeDigestPartial(), {
     enableNow: true,
   });
+  const after = Date.now();
 
   Assert.equal(created.status, DIGEST_STATUS.ENABLED, "Status is enabled");
   Assert.greater(created.next_run_time, before, "Next run is after now");
+  Assert.greaterOrEqual(
+    created.enabled_at,
+    before,
+    "enabled_at is greater than or equal to the time before enabling"
+  );
+  Assert.lessOrEqual(
+    created.enabled_at,
+    after,
+    "enabled_at is less than or equal to the time after enabling"
+  );
   Assert.deepEqual(
     await DigestManager.getDigests(),
     [created],
@@ -944,11 +955,26 @@ add_task(async function test_enable_digest() {
   const onDemand = await DigestManager.createDigest(
     makeDigestPartial({ schedule: { type: DIGEST_SCHEDULE_TYPE.ON_DEMAND } })
   );
+  Assert.strictEqual(
+    daily.enabled_at,
+    null,
+    "A digest that isn't enabled has no enabled_at"
+  );
 
   const before = Date.now();
   const enabled = await DigestManager.enableDigest(daily.id);
   const after = Date.now();
   Assert.equal(enabled.status, DIGEST_STATUS.ENABLED, "Digest is enabled");
+  Assert.greaterOrEqual(
+    enabled.enabled_at,
+    before,
+    "enabled_at is greater than or equal to the time before enabling"
+  );
+  Assert.lessOrEqual(
+    enabled.enabled_at,
+    after,
+    "enabled_at is less than or equal to the time after enabling"
+  );
   Assert.greater(
     enabled.next_run_time,
     before,
@@ -971,6 +997,13 @@ add_task(async function test_enable_digest() {
     "The enabled digest is stored"
   );
 
+  const reenabled = await DigestManager.enableDigest(daily.id, WEEKLY_SCHEDULE);
+  Assert.equal(
+    reenabled.enabled_at,
+    enabled.enabled_at,
+    "Enabling an already enabled digest keeps its enabled_at"
+  );
+
   const enabledOnDemand = await DigestManager.enableDigest(onDemand.id);
   Assert.equal(
     enabledOnDemand.status,
@@ -981,6 +1014,11 @@ add_task(async function test_enable_digest() {
     enabledOnDemand.next_run_time,
     null,
     "On-demand is not scheduled"
+  );
+  Assert.greaterOrEqual(
+    enabledOnDemand.enabled_at,
+    before,
+    "On-demand enabled_at is set"
   );
 
   Assert.strictEqual(
@@ -1068,7 +1106,7 @@ add_task(async function test_enable_digest_with_schedule() {
 });
 
 /**
- * Tests disableDigest disables a digest and clears its next run
+ * Tests disableDigest disables a digest and clears its next run and enabled_at
  */
 add_task(async function test_disable_digest() {
   const created = await DigestStore.addDigest(
@@ -1077,12 +1115,14 @@ add_task(async function test_disable_digest() {
       unread: true,
       last_run_time: 1000,
       next_run_time: 2000,
+      enabled_at: 500,
     })
   );
 
   const disabled = await DigestManager.disableDigest(created.id);
   Assert.equal(disabled.status, DIGEST_STATUS.DISABLED, "Digest is disabled");
   Assert.strictEqual(disabled.next_run_time, null, "Next run is cleared");
+  Assert.strictEqual(disabled.enabled_at, null, "enabled_at is cleared");
   Assert.ok(disabled.unread, "unread is unchanged");
   Assert.deepEqual(
     await DigestManager.getDigestById(created.id),
@@ -1099,8 +1139,19 @@ add_task(async function test_disable_digest() {
     disabled.schedule,
     "Disabling a digest doesn't clear its schedule"
   );
+  Assert.equal(
+    disabled.enabled_at,
+    null,
+    "Disabling a digest clears enabled_at"
+  );
 
+  const beforeReenable = Date.now();
   const reenabled = await DigestManager.enableDigest(created.id);
+  Assert.greaterOrEqual(
+    reenabled.enabled_at,
+    beforeReenable,
+    "Re-enabling sets enabled_at to now"
+  );
   Assert.equal(
     reenabled.status,
     DIGEST_STATUS.ENABLED,

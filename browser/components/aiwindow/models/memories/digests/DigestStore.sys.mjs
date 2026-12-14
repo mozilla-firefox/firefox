@@ -61,6 +61,7 @@ const DIGEST_STORE_VERSION = 1;
  * @property {number|null} last_run_time - When the digest last ran, in milliseconds since Unix epoch or null if it has never run.
  * @property {number|null} last_read_time - When unread last changed from true to false, in milliseconds since Unix epoch or null if the user has never read the digest.
  * @property {number|null} next_run_time - When the digest is next due to run, in milliseconds since Unix epoch or null if it has no scheduled run.
+ * @property {number|null} enabled_at - When the digest was last enabled, in milliseconds since Unix epoch or null if it is not enabled.
  * @property {number} created_at - When the digest was created, in milliseconds since Unix epoch.
  * @property {number} updated_at - When the digest was last updated, in milliseconds since Unix epoch.
  */
@@ -136,6 +137,7 @@ const FIELD_VALIDATORS = new Map([
   ["last_run_time", value => value === null || timestamp(value)],
   ["last_read_time", value => value === null || timestamp(value)],
   ["next_run_time", value => value === null || timestamp(value)],
+  ["enabled_at", value => value === null || timestamp(value)],
   ["created_at", timestamp],
   ["updated_at", timestamp],
 ]);
@@ -161,6 +163,19 @@ const LOAD_MIGRATIONS = new Map([
         ];
       }
       return value;
+    },
+  ],
+  // enabled_at was added after DIGEST_STORE_VERSION 1. An enabled digest falls
+  // back to its last run time, or updated_at if it has never run.
+  [
+    "enabled_at",
+    (value, record) => {
+      if (value !== undefined) {
+        return value;
+      }
+      return record.status === DIGEST_STATUS.ENABLED
+        ? (record.last_run_time ?? record.updated_at)
+        : null;
     },
   ],
 ]);
@@ -408,6 +423,7 @@ export class DigestStoreImpl extends JSONFileStoreBase {
    * - never run
    * - never read
    * - not scheduled
+   * - not enabled
    * - created now
    * - updated now
    *
@@ -448,6 +464,7 @@ export class DigestStoreImpl extends JSONFileStoreBase {
       last_run_time: null,
       last_read_time: null,
       next_run_time: null,
+      enabled_at: null,
       created_at: now,
       updated_at: now,
       ...prepareFieldsToStore(fields),

@@ -18,6 +18,7 @@ const FILTER_TIME_FIELDS = [
   "last_run_time",
   "last_read_time",
   "next_run_time",
+  "enabled_at",
   "created_at",
   "updated_at",
 ];

@@ -59,6 +59,7 @@ describe("DigestStore", () => {
           unread: false,
           schedule: { type: DIGEST_SCHEDULE_TYPE.ON_DEMAND },
           next_run_time: null,
+          enabled_at: null,
         }),
       ];
       // Save the file directly without relying on DigestStore to save
@@ -83,6 +84,7 @@ describe("DigestStore", () => {
         last_run_time: null,
         last_read_time: null,
         next_run_time: null,
+        enabled_at: null,
       });
       const allSet = makeDigest({
         id: "all-set",
@@ -94,6 +96,7 @@ describe("DigestStore", () => {
         last_run_time: 2000,
         last_read_time: 2500,
         next_run_time: 3000,
+        enabled_at: 1500,
       });
       await IOUtils.writeJSON(
         path,
@@ -103,7 +106,63 @@ describe("DigestStore", () => {
       Assert.deepEqual(
         await store.getDigests(),
         [allNull, allSet],
-        "ai_tab_slug, schedule, length, last_run_time, last_read_time, and next_run_time load unchanged whether empty, null, or set"
+        "ai_tab_slug, schedule, length, last_run_time, last_read_time, next_run_time, and enabled_at load unchanged whether empty, null, or set"
+      );
+    });
+
+    it("should migrate a digest saved before enabled_at existed", async () => {
+      const withoutEnabledAt = overrides => {
+        const digest = makeDigest(overrides);
+        delete digest.enabled_at;
+        return digest;
+      };
+      const enabledRan = withoutEnabledAt({
+        id: "enabled-ran",
+        last_run_time: 2000,
+        updated_at: 2500,
+      });
+      const enabledNeverRun = withoutEnabledAt({
+        id: "enabled-never-run",
+        last_run_time: null,
+        updated_at: 1500,
+      });
+      const suggested = withoutEnabledAt({
+        id: "suggested",
+        status: DIGEST_STATUS.SUGGESTED,
+        last_run_time: 2000,
+      });
+      const disabled = withoutEnabledAt({
+        id: "disabled",
+        status: DIGEST_STATUS.DISABLED,
+        last_run_time: 2000,
+      });
+      await IOUtils.writeJSON(
+        path,
+        {
+          version: 1,
+          digests: [enabledRan, enabledNeverRun, suggested, disabled],
+        },
+        { compress: true }
+      );
+
+      const expected = [
+        { ...enabledRan, enabled_at: 2000 },
+        { ...enabledNeverRun, enabled_at: 1500 },
+        { ...suggested, enabled_at: null },
+        { ...disabled, enabled_at: null },
+      ];
+      Assert.deepEqual(
+        await store.getDigests(),
+        expected,
+        "An enabled digest gets last_run_time, or updated_at if never run; others get null"
+      );
+
+      await store.requestSave();
+      store = await stores.restart();
+      Assert.deepEqual(
+        await IOUtils.readJSON(path, { decompress: true }),
+        { version: 1, digests: expected },
+        "The next save writes the migrated enabled_at"
       );
     });
 
@@ -258,6 +317,7 @@ describe("DigestStore", () => {
           last_run_time: null,
           last_read_time: null,
           next_run_time: null,
+          enabled_at: null,
           created_at: digest.created_at,
           updated_at: digest.created_at,
         },
@@ -358,6 +418,9 @@ describe("DigestStore", () => {
         { last_read_time: "1000" },
         { next_run_time: "1000" },
         { next_run_time: NaN },
+        { enabled_at: -1 },
+        { enabled_at: "1000" },
+        { enabled_at: undefined },
         { created_at: null },
         { updated_at: Infinity },
         { unknown: true },
@@ -690,6 +753,7 @@ describe("DigestStore", () => {
         { title: "   " },
         { last_read_time: 1.5 },
         { next_run_time: -1 },
+        { enabled_at: 1.5 },
         { updated_at: null },
         { schedule: { type: DIGEST_SCHEDULE_TYPE.DAILY, hour: 7 } },
         { unknown: true },
@@ -834,6 +898,7 @@ describe("DigestStore", () => {
         last_run_time: 1000,
         last_read_time: 1500,
         next_run_time: 4000,
+        enabled_at: 800,
       });
       const suggestedNeverRun = makeDigest({
         id: "suggested-never-run",
@@ -843,6 +908,7 @@ describe("DigestStore", () => {
         schedule: null,
         last_run_time: null,
         next_run_time: null,
+        enabled_at: null,
       });
       const disabledUnscheduled = makeDigest({
         id: "disabled-unscheduled",
@@ -852,6 +918,7 @@ describe("DigestStore", () => {
         schedule: { type: DIGEST_SCHEDULE_TYPE.ON_DEMAND },
         last_run_time: 2000,
         next_run_time: null,
+        enabled_at: null,
       });
       for (const digest of [
         enabledUnreadWeekly,
@@ -910,6 +977,14 @@ describe("DigestStore", () => {
           [enabledUnreadWeekly, suggestedNeverRun, disabledUnscheduled],
         ],
         [
+          { field: "enabled_at", comparator: EQUAL_TO, value: null },
+          [suggestedNeverRun, disabledUnscheduled],
+        ],
+        [
+          { field: "enabled_at", comparator: EQUAL_TO, value: 800 },
+          [enabledReadDaily],
+        ],
+        [
           { field: "schedule.type", comparator: EQUAL_TO, value: ON_DEMAND },
           [disabledUnscheduled],
         ],
@@ -954,6 +1029,7 @@ describe("DigestStore", () => {
         unread: false,
         last_run_time: null,
         next_run_time: null,
+        enabled_at: null,
         created_at: 100,
         updated_at: 100,
       });
@@ -969,6 +1045,7 @@ describe("DigestStore", () => {
         last_run_time: 4000,
         last_read_time: 4500,
         next_run_time: 5000,
+        enabled_at: 3500,
         created_at: 300,
         updated_at: 4000,
       });
@@ -1023,6 +1100,14 @@ describe("DigestStore", () => {
         [
           { field: "last_read_time", comparator: GREATER_THAN, value: 0 },
           [ranAt4000DueAt5000],
+        ],
+        [
+          { field: "enabled_at", comparator: GREATER_THAN, value: 1000 },
+          [ranAt4000DueAt5000],
+        ],
+        [
+          { field: "enabled_at", comparator: LESS_THAN, value: 10000 },
+          [ranAt2000DueAt3000, ranAt4000DueAt5000],
         ],
         [
           { field: "created_at", comparator: GREATER_THAN, value: 150 },
@@ -1427,7 +1512,7 @@ describe("DigestStore", () => {
 
     it("should drop digests missing required fields", async () => {
       const fields = Object.keys(makeDigest()).filter(
-        field => field !== "length"
+        field => !["length", "enabled_at"].includes(field)
       );
       const invalidDigests = fields.map(field => {
         const digest = makeDigest({ id: `missing-${field}` });
@@ -1454,6 +1539,7 @@ describe("DigestStore", () => {
         { last_run_time: -1 },
         { last_read_time: "1000" },
         { next_run_time: "1000" },
+        { enabled_at: "1000" },
         { created_at: 1.5 },
         { updated_at: null },
       ];
@@ -1665,6 +1751,7 @@ function makeDigest(overrides = {}) {
     last_run_time: null,
     last_read_time: null,
     next_run_time: 1000,
+    enabled_at: 500,
     created_at: 500,
     updated_at: 500,
     ...overrides,
