@@ -3992,6 +3992,15 @@ nsresult BrowserParent::HandleEvent(Event* aEvent) {
   aEvent->GetType(eventType);
   if (eventType.EqualsLiteral("MozUpdateWindowPos") ||
       eventType.EqualsLiteral("fullscreenchange")) {
+    if (eventType.EqualsLiteral("fullscreenchange") &&
+        aEvent->GetComposedTarget() ==
+            static_cast<EventTarget*>(mFrameElement)) {
+      // The child resizes its document ahead of a fullscreen change (see
+      // nsDOMWindowUtils::HandleFullscreenRequests), guessing the size it will
+      // get. Send our dimensions even if they did not change, so that a wrong
+      // guess gets corrected.
+      mUpdatedDimensions = false;
+    }
     // Events that signify the window moving are used to update the position
     // and notify the BrowserChild.
     return UpdatePosition();
