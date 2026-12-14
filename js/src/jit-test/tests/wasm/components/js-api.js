@@ -57,6 +57,7 @@ function assertAnswerComponent(component) {
 for (const [name, length, parent, protoParent] of [
   ["Component", 1, Function.prototype, Object.prototype],
   ["ComponentInstance", 1, Function.prototype, Object.prototype],
+  ["ComponentError", 0, Error, Error.prototype],
 ]) {
   const iface = WebAssembly[name];
   assertDataProp(WebAssembly, name, iface, true, false, true);
@@ -261,4 +262,53 @@ for (const imports of [undefined, {}]) {
   assertRejects(WebAssembly.instantiate(echoBytes, 42), TypeError);
   assertRejects(WebAssembly.instantiate(echo), TypeError);
   assertRejects(WebAssembly.instantiate(echo, 42), TypeError);
+}
+
+// ComponentError
+{
+  const { ComponentError } = WebAssembly;
+  assertDataProp(ComponentError.prototype, "name", "ComponentError", true, false, true);
+  assertEq(Object.hasOwn(ComponentError.prototype, Symbol.toStringTag), false);
+
+  const desc = Object.getOwnPropertyDescriptor(ComponentError.prototype, "data");
+  assertEq(desc.enumerable, true);
+  assertEq(desc.configurable, true);
+  assertEq(desc.set, undefined);
+  assertDataProp(desc.get, "name", "get data", false, false, true);
+  assertDataProp(desc.get, "length", 0, false, false, true);
+  for (const thisValue of [undefined, null, {}, new Error(), new WebAssembly.RuntimeError()]) {
+    assertThrowsInstanceOf(() => desc.get.call(thisValue), TypeError);
+  }
+
+  let error = new ComponentError();
+  assertEq(Object.getPrototypeOf(error), ComponentError.prototype);
+  assertEq(error.message, "");
+  assertEq(error.data, undefined);
+  assertEq(Object.hasOwn(error, "data"), false);
+
+  const payload = { a: 1 };
+  error = new ComponentError("failed", payload);
+  assertEq(error.message, "failed");
+  assertEq(error.data, payload);
+  assertEq(String(error), "ComponentError: failed");
+
+  error = new ComponentError({ toString() { return "coerced"; } }, 42);
+  assertEq(error.message, "coerced");
+  assertEq(error.data, 42);
+  assertThrowsInstanceOf(() => new ComponentError(Symbol()), TypeError);
+
+  // `data` is not an options object, so `cause` is never read from it.
+  const data = { get cause() { throw new Error("cause read"); } };
+  error = new ComponentError("message", data);
+  assertEq(error.data, data);
+  assertEq(Object.hasOwn(error, "cause"), false);
+
+  // `data` and the argument after it are not the non-standard fileName and
+  // lineNumber arguments.
+  const [error2, line] = [new ComponentError("message", "data", 42), new Error().lineNumber];
+  assertEq(error2.data, "data");
+  assertEq(error2.fileName.endsWith("js-api.js"), true);
+  assertEq(error2.lineNumber, line);
+
+  assertEq(Error.isError(error2), true);
 }

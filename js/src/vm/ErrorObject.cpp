@@ -56,6 +56,7 @@
 #include "vm/ErrorObject-inl.h"
 #include "vm/JSContext-inl.h"
 #include "vm/JSObject-inl.h"
+#include "vm/NativeObject-inl.h"
 #include "vm/ObjectOperations-inl.h"
 #include "vm/Realm-inl.h"
 #include "vm/SavedStacks-inl.h"
@@ -86,6 +87,7 @@ const JSClass ErrorObject::protoClasses[JSEXN_ERROR_LIMIT] = {
     IMPLEMENT_ERROR_PROTO_CLASS(LinkError),
     IMPLEMENT_ERROR_PROTO_CLASS(RuntimeError),
     IMPLEMENT_ERROR_PROTO_CLASS(SuspendError),
+    IMPLEMENT_ERROR_PROTO_CLASS(ComponentError),
 };
 
 static bool exn_toSource(JSContext* cx, unsigned argc, Value* vp);
@@ -142,6 +144,11 @@ IMPLEMENT_NATIVE_ERROR_PROPERTIES(CompileError)
 IMPLEMENT_NATIVE_ERROR_PROPERTIES(LinkError)
 IMPLEMENT_NATIVE_ERROR_PROPERTIES(RuntimeError)
 IMPLEMENT_NATIVE_ERROR_PROPERTIES(SuspendError)
+static const JSPropertySpec ComponentError_properties[] = {
+    COMMON_ERROR_PROPERTIES(ComponentError),
+    JS_PSG("data", ErrorObject::getWasmComponentErrorData, JSPROP_ENUMERATE),
+    JS_PS_END,
+};
 
 #define IMPLEMENT_NATIVE_ERROR_SPEC(name) \
   {ErrorObject::createConstructor,        \
@@ -183,6 +190,7 @@ const ClassSpec ErrorObject::classSpecs[JSEXN_ERROR_LIMIT] = {
     IMPLEMENT_NONGLOBAL_ERROR_SPEC(LinkError),
     IMPLEMENT_NONGLOBAL_ERROR_SPEC(RuntimeError),
     IMPLEMENT_NONGLOBAL_ERROR_SPEC(SuspendError),
+    IMPLEMENT_NONGLOBAL_ERROR_SPEC(ComponentError),
 };
 
 #define IMPLEMENT_ERROR_CLASS_CORE(name, reserved_slots) \
@@ -225,6 +233,8 @@ const JSClass ErrorObject::classes[JSEXN_ERROR_LIMIT] = {
     IMPLEMENT_ERROR_CLASS(LinkError),
     IMPLEMENT_ERROR_CLASS_MAYBE_WASM_TRAP(RuntimeError),
     IMPLEMENT_ERROR_CLASS(SuspendError),
+    IMPLEMENT_ERROR_CLASS_CORE(
+        ComponentError, ErrorObject::RESERVED_SLOTS_WASM_COMPONENT_ERROR),
 };
 
 static void exn_finalize(JS::GCContext* gcx, JSObject* obj) {
@@ -252,11 +262,16 @@ static ErrorObject* CreateErrorObject(JSContext* cx, const CallArgs& args,
     }
   }
 
+  // WebAssembly.ComponentError takes a `data` argument after the message
+  // instead of an options object or the non-standard fileName and lineNumber
+  // arguments.
+  bool hasExtraArgs = exnType != JSEXN_WASMCOMPONENTERROR;
+
   // Don't interpret the two parameters following the message parameter as the
   // non-standard fileName and lineNumber arguments when we have an options
   // object argument and the exception type is not SuppressedError.
-  bool hasOptions =
-      args.get(messageArg + 1).isObject() && exnType != JSEXN_SUPPRESSEDERR;
+  bool hasOptions = hasExtraArgs && args.get(messageArg + 1).isObject() &&
+                    exnType != JSEXN_SUPPRESSEDERR;
 
   Rooted<mozilla::Maybe<Value>> cause(cx, mozilla::Nothing());
   if (hasOptions) {
@@ -281,7 +296,7 @@ static ErrorObject* CreateErrorObject(JSContext* cx, const CallArgs& args,
 
   RootedString fileName(cx);
   uint32_t sourceId = 0;
-  if (!hasOptions && args.length() > messageArg + 1 &&
+  if (hasExtraArgs && !hasOptions && args.length() > messageArg + 1 &&
       IsUsableLegacyErrorArg(args[messageArg + 1])) {
     fileName = ToString<CanGC>(cx, args[messageArg + 1]);
   } else {
@@ -302,7 +317,7 @@ static ErrorObject* CreateErrorObject(JSContext* cx, const CallArgs& args,
 
   uint32_t lineNumber;
   JS::ColumnNumberOneOrigin columnNumber;
-  if (!hasOptions && args.length() > messageArg + 2 &&
+  if (hasExtraArgs && !hasOptions && args.length() > messageArg + 2 &&
       IsUsableLegacyErrorArg(args[messageArg + 2])) {
     if (!ToUint32(cx, args[messageArg + 2], &lineNumber)) {
       return nullptr;
@@ -466,6 +481,50 @@ static bool SuppressedError(JSContext* cx, unsigned argc, Value* vp) {
   return true;
 }
 
+// WebAssembly.ComponentError ( message, data )
+static bool ComponentError(JSContext* cx, unsigned argc, Value* vp) {
+  CallArgs args = CallArgsFromVp(argc, vp);
+
+  if (!ThrowIfNotConstructing(cx, args, "WebAssembly.ComponentError")) {
+    return false;
+  }
+
+  RootedObject proto(cx);
+  if (!GetPrototypeFromBuiltinConstructor(cx, args, JSProto_ComponentError,
+                                          &proto)) {
+    return false;
+  }
+
+  Rooted<ErrorObject*> obj(
+      cx, CreateErrorObject(cx, args, 0, JSEXN_WASMCOMPONENTERROR, proto));
+  if (!obj) {
+    return false;
+  }
+  obj->initWasmComponentErrorData(args.get(1));
+
+  args.rval().setObject(*obj);
+  return true;
+}
+
+static bool IsWasmComponentError(HandleValue v) {
+  return v.isObject() && v.toObject().is<ErrorObject>() &&
+         v.toObject().as<ErrorObject>().type() == JSEXN_WASMCOMPONENTERROR;
+}
+
+static bool WasmComponentErrorData_impl(JSContext* cx, const CallArgs& args) {
+  args.rval().set(
+      args.thisv().toObject().as<ErrorObject>().wasmComponentErrorData());
+  return true;
+}
+
+/* static */
+bool ErrorObject::getWasmComponentErrorData(JSContext* cx, unsigned argc,
+                                            Value* vp) {
+  CallArgs args = CallArgsFromVp(argc, vp);
+  return CallNonGenericMethod<IsWasmComponentError,
+                              WasmComponentErrorData_impl>(cx, args);
+}
+
 /* static */
 JSObject* ErrorObject::createProto(JSContext* cx, JSProtoKey key) {
   JSExnType type = ExnTypeFromProtoKey(key);
@@ -508,6 +567,9 @@ JSObject* ErrorObject::createConstructor(JSContext* cx, JSProtoKey key) {
     } else if (type == JSEXN_SUPPRESSEDERR) {
       native = SuppressedError;
       nargs = 3;
+    } else if (type == JSEXN_WASMCOMPONENTERROR) {
+      native = ComponentError;
+      nargs = 0;
     } else {
       native = Error;
       nargs = 1;
@@ -630,6 +692,9 @@ bool js::ErrorObject::init(JSContext* cx, Handle<ErrorObject*> obj,
     MOZ_ASSERT(JSCLASS_RESERVED_SLOTS(obj->getClass()) >
                WASM_TRAP_SLOT.index());
     obj->initReservedSlotTyped(WASM_TRAP_SLOT, BooleanValue(false));
+  }
+  if (type == JSEXN_WASMCOMPONENTERROR) {
+    obj->initReservedSlot(WASM_COMPONENT_ERROR_DATA_SLOT, UndefinedValue());
   }
 
   return true;
@@ -1928,6 +1993,14 @@ JSObject* js::CopyErrorObject(JSContext* cx, Handle<ErrorObject*> err) {
   // Wasm exception handling (catch_all).
   if (err->mightBeWasmTrap() && err->fromWasmTrap()) {
     copy->setFromWasmTrap();
+  }
+
+  if (errorType == JSEXN_WASMCOMPONENTERROR) {
+    RootedValue data(cx, err->wasmComponentErrorData());
+    if (!cx->compartment()->wrap(cx, &data)) {
+      return nullptr;
+    }
+    copy->initWasmComponentErrorData(data);
   }
 
   return copy;

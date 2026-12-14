@@ -58,6 +58,12 @@ class ErrorObject : public NativeObject {
   JS_DEFINE_TYPED_SLOT(8, WASM_TRAP_SLOT, Boolean);
   static const uint32_t RESERVED_SLOTS_MAYBE_WASM_TRAP = 9;
 
+  // This slot is only used for WebAssembly.ComponentError, for its `data`.
+  static const uint32_t WASM_COMPONENT_ERROR_DATA_SLOT =
+      SOURCEID_SLOT.index() + 1;
+  static const uint32_t RESERVED_SLOTS_WASM_COMPONENT_ERROR =
+      WASM_COMPONENT_ERROR_DATA_SLOT + 1;
+
  public:
   static const JSClass classes[JSEXN_ERROR_LIMIT];
 
@@ -165,6 +171,19 @@ class ErrorObject : public NativeObject {
     }
   }
   void setFromWasmTrap();
+
+  const Value& wasmComponentErrorData() const {
+    MOZ_ASSERT(type() == JSEXN_WASMCOMPONENTERROR);
+    return getReservedSlot(WASM_COMPONENT_ERROR_DATA_SLOT);
+  }
+  void initWasmComponentErrorData(const Value& data) {
+    MOZ_ASSERT(type() == JSEXN_WASMCOMPONENTERROR);
+    setReservedSlot(WASM_COMPONENT_ERROR_DATA_SLOT, data);
+  }
+
+  // Getter for the WebAssembly.ComponentError.prototype.data accessor.
+  static bool getWasmComponentErrorData(JSContext* cx, unsigned argc,
+                                        Value* vp);
 };
 
 JSString* ErrorToSource(JSContext* cx, HandleObject obj);
@@ -232,7 +251,9 @@ static_assert(
         JSProto_Error + int(JSEXN_WASMLINKERROR) == JSProto_LinkError &&
         JSProto_Error + int(JSEXN_WASMRUNTIMEERROR) == JSProto_RuntimeError &&
         JSProto_Error + int(JSEXN_WASMSUSPENDERROR) == JSProto_SuspendError &&
-        JSEXN_WASMSUSPENDERROR + 1 == JSEXN_WARN &&
+        JSProto_Error + int(JSEXN_WASMCOMPONENTERROR) ==
+            JSProto_ComponentError &&
+        JSEXN_WASMCOMPONENTERROR + 1 == JSEXN_WARN &&
         JSEXN_WARN + 1 == JSEXN_NOTE && JSEXN_NOTE + 1 == JSEXN_LIMIT,
     "GetExceptionProtoKey and ExnTypeFromProtoKey require that "
     "each corresponding JSExnType and JSProtoKey value be separated "

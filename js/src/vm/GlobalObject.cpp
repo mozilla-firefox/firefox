@@ -198,6 +198,12 @@ bool GlobalObject::skipDeselectedConstructor(JSContext* cx, JSProtoKey key) {
       // exist. Safely skip, rather than crash in default case.
       return true;
 #endif
+    case JSProto_ComponentError:
+#ifdef ENABLE_WASM_COMPONENTS
+      return false;
+#else
+      return true;
+#endif
 
 #ifdef JS_HAS_INTL_API
     case JSProto_Intl:
