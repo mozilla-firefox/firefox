@@ -4442,6 +4442,18 @@ export class Extension extends ExtensionData {
       updateCache = true;
     }
 
+    // Drop the grant of the "trialML" permission, which is not supported
+    // anymore (it was removed along with the browser.trial.ml API).
+    const REMOVED_TRIAL_ML_PERMISSION = "trialML";
+    if (this.permissions.has(REMOVED_TRIAL_ML_PERMISSION)) {
+      lazy.ExtensionPermissions.remove(this.id, {
+        permissions: [REMOVED_TRIAL_ML_PERMISSION],
+        origins: [],
+      });
+      this.permissions.delete(REMOVED_TRIAL_ML_PERMISSION);
+      updateCache = true;
+    }
+
     // Ensure devtools permission is set.
     if (
       this.manifest.devtools_page &&

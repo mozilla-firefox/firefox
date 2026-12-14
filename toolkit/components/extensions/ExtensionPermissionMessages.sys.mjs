@@ -58,7 +58,6 @@ export const PERMISSIONS_WITH_MESSAGE = new Map([
   ["tabs", "webext-perms-description-tabs"],
   ["tabHide", "webext-perms-description-tabHide"],
   ["topSites", "webext-perms-description-topSites"],
-  ["trialML", "webext-perms-description-trialML"],
   ["userScripts", "webext-perms-description-userScripts"],
   ["webNavigation", "webext-perms-description-webNavigation"],
 ]);

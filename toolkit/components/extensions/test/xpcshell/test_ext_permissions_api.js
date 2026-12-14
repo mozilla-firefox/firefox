@@ -68,7 +68,6 @@ add_setup(async () => {
     "search",
     "tabHide",
     "tabs",
-    "trialML",
     "webRequestAuthProvider",
     "webRequestBlocking",
     "webRequestFilterResponse",
@@ -1085,3 +1084,49 @@ add_task(
     await extension.unload();
   }
 );
+
+// TODO bug 1766915: consider replacing this ad-hoc test with a more
+// generic one.
+add_task(async function test_removed_trialML_permission_grant_dropped() {
+  const id = "@stale-trialML-grant";
+  await ExtensionPermissions.add(id, {
+    permissions: ["trialML"],
+    origins: [],
+  });
+  Assert.deepEqual(
+    (await ExtensionPermissions.get(id)).permissions,
+    ["trialML"],
+    "Stale trialML grant stored before the extension startup"
+  );
+
+  const extension = ExtensionTestUtils.loadExtension({
+    manifest: {
+      manifest_version: 3,
+      browser_specific_settings: { gecko: { id } },
+    },
+    background() {
+      browser.test.onMessage.addListener(async () => {
+        browser.test.sendMessage("all", await browser.permissions.getAll());
+      });
+    },
+  });
+  await extension.startup();
+
+  extension.sendMessage("getAll");
+  const all = await extension.awaitMessage("all");
+  Assert.deepEqual(all.permissions, [], "Stale trialML grant not exposed");
+  Assert.ok(
+    !extension.extension.hasPermission("trialML"),
+    "Stale trialML grant not in extension permissions"
+  );
+
+  const stored = await ExtensionPermissions.get(id);
+  Assert.deepEqual(
+    stored.permissions,
+    [],
+    "Stale trialML grant dropped from the stored permissions"
+  );
+
+  await extension.unload();
+  await ExtensionPermissions.removeAll(id);
+});
