@@ -338,5 +338,57 @@ def test_hash_inputs_replace_fails(topsrcdir, tmp_path, monkeypatch):
     assert list(hashes_file.parent.iterdir()) == []
 
 
+def test_prune_cache_dir(tmp_path):
+    names = [
+        "_dynamic_inputs.json",
+        "_file_hashes.json",
+        "_file_hashes.0123456789abcdef.json",
+        "a.json",
+        "b.json",
+        "c.json",
+    ]
+    for i, name in enumerate(names):
+        (tmp_path / name).write_text(name)
+        os.utime(tmp_path / name, (OLD_NS // 10**9 + i, OLD_NS // 10**9 + i))
+    func_cache._prune_cache_dir(tmp_path, 1)
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "_dynamic_inputs.json",
+        "_file_hashes.0123456789abcdef.json",
+        "c.json",
+    ]
+
+
+def test_save_file_hashes_prunes(tmp_path, monkeypatch):
+    monkeypatch.setattr(func_cache, "_MAX_HASHES_FILES", 2)
+    for i, name in enumerate(("0123456789abcdef", "fedcba9876543210")):
+        path = tmp_path / f"_file_hashes.{name}.json"
+        path.write_text("{}")
+        os.utime(path, (OLD_NS // 10**9 + i, OLD_NS // 10**9 + i))
+    func_cache._save_file_hashes(
+        tmp_path / "_file_hashes.ffffffffffffffff.json", {}, {}, 0
+    )
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "_file_hashes.fedcba9876543210.json",
+        "_file_hashes.ffffffffffffffff.json",
+    ]
+
+
+def test_remove_oldest_vanished(tmp_path):
+    (tmp_path / "a.json").write_text("a")
+    func_cache._remove_oldest([tmp_path / "gone.json", tmp_path / "a.json"], 0)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_hash_inputs_touch_hashes_file(topsrcdir, tmp_path):
+    hashes_file = tmp_path / "cache" / "_file_hashes.json"
+    age(topsrcdir)
+    func_cache._hash_inputs(["a", "e"], hashes_file=hashes_file)
+    content = hashes_file.read_text()
+    os.utime(hashes_file, ns=(OLD_NS, OLD_NS))
+    func_cache._hash_inputs(["a", "e"], hashes_file=hashes_file)
+    assert hashes_file.read_text() == content
+    assert hashes_file.stat().st_mtime_ns > OLD_NS
+
+
 if __name__ == "__main__":
     main()
