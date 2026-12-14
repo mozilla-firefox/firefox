@@ -2540,6 +2540,41 @@ add_task(async function test_tab_switch_from_no_tracker_count() {
   }
 });
 
+add_task(async function test_tab_switch_to_loading_tab_keeps_tracker_count() {
+  const loadingTab = await openTabWithBlockedTrackers(12);
+  await openTabWithBlockedTrackers(0);
+  const idleTab = gBrowser.selectedTab;
+
+  try {
+    await TestUtils.waitForCondition(
+      () => !idleTab.hasAttribute("busy"),
+      "Waiting for the selected tab to finish loading"
+    );
+    // Switching from an idle tab to a busy one makes the tabbrowser fire a
+    // synthetic STATE_START, which must not reset the icon to scanning.
+    loadingTab.setAttribute("busy", "true");
+    gBrowser.selectedTab = loadingTab;
+
+    Assert.ok(
+      trustIconContainer().classList.contains("has-blocked-trackers"),
+      "The loading tab keeps showing its tracker count"
+    );
+    Assert.ok(
+      !trustIconContainer().classList.contains("scanning"),
+      "The loading tab doesn't go back to the scanning shield"
+    );
+    Assert.equal(
+      document.getElementById("trust-icon-tracker-count-shortform").textContent,
+      "12",
+      "The loading tab's count is shown"
+    );
+  } finally {
+    loadingTab.removeAttribute("busy");
+    BrowserTestUtils.removeTab(idleTab);
+    BrowserTestUtils.removeTab(loadingTab);
+  }
+});
+
 add_task(async function test_tab_switch_from_hidden_tracker_count() {
   const firstTab = await openTabWithBlockedTrackers(4);
   const secondTab = await openTabWithBlockedTrackers(208);
