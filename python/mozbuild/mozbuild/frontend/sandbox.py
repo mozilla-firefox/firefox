@@ -17,8 +17,12 @@ KeyError are machine parseable. This machine-friendly data is used to present
 user-friendly error messages in the case of errors.
 """
 
+import hashlib
+import importlib.util
+import marshal
 import os
 import sys
+import types
 import weakref
 
 from mozpack.files import FileFinder
@@ -35,6 +39,69 @@ def alphabetical_sorted(iterable, key=lambda x: x.lower(), reverse=False):
     default.
     """
     return sorted(iterable, key=key, reverse=reverse)
+
+
+class CodeCache:
+    def __init__(self, path):
+        self._path = path
+        self._header = importlib.util.MAGIC_NUMBER + bytes([min(sys.flags.optimize, 2)])
+        self._cached = {}
+        self._used = {}
+        self._unreported = []
+        try:
+            with open(path, "rb") as fh:
+                if fh.read(len(self._header)) == self._header:
+                    cached = marshal.load(fh)
+                    self._cached = {
+                        key: code
+                        for key, code in cached.items()
+                        if isinstance(code, types.CodeType)
+                    }
+        except (OSError, EOFError, ValueError, TypeError, AttributeError):
+            pass
+
+    @property
+    def path(self):
+        return self._path
+
+    def compile(self, source, path):
+        key = (path, hashlib.sha1(source.encode()).digest())
+        if (code := self._used.get(key)) is None:
+            if (code := self._cached.get(key)) is None:
+                code = compile(source, path, "exec")
+            self._used[key] = code
+            self._unreported.append(key)
+        return code
+
+    def take_used(self):
+        used = {
+            key: None if key in self._cached else self._used[key]
+            for key in self._unreported
+        }
+        self._unreported = []
+        return marshal.dumps(used)
+
+    def update_used(self, data):
+        for key, code in marshal.loads(data).items():
+            if code is None:
+                code = self._cached.get(key)
+            if code is not None:
+                self._used.setdefault(key, code)
+
+    def save(self):
+        if self._used.keys() == self._cached.keys():
+            return
+        tmp = f"{self._path}.{os.getpid()}.tmp"
+        try:
+            with open(tmp, "wb") as fh:
+                fh.write(self._header)
+                marshal.dump(self._used, fh)
+            os.replace(tmp, self._path)
+        except OSError:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
 
 
 class SandboxError(Exception):
@@ -116,7 +183,7 @@ class Sandbox(dict):
         "tuple": tuple,
     })
 
-    def __init__(self, context, finder=default_finder):
+    def __init__(self, context, finder=default_finder, code_cache=None):
         """Initialize a Sandbox ready for execution."""
         self._builtins = self.BUILTINS
         dict.__setitem__(self, "__builtins__", self._builtins)
@@ -140,6 +207,7 @@ class Sandbox(dict):
         self._current_source = None
 
         self._finder = finder
+        self._code_cache = code_cache
 
     @property
     def _context(self):
@@ -175,7 +243,10 @@ class Sandbox(dict):
         def execute():
             # compile() inherits the __future__ from the module by default. We
             # do want Unicode literals.
-            code = compile(source, path, "exec")
+            if self._code_cache is None:
+                code = compile(source, path, "exec")
+            else:
+                code = self._code_cache.compile(source, path)
             # We use ourself as the global namespace for the execution. There
             # is no need for a separate local namespace as moz.build execution
             # is flat, namespace-wise.
@@ -199,10 +270,6 @@ class Sandbox(dict):
 
         old_sandbox = self._context._sandbox
         self._context._sandbox = weakref.ref(self)
-
-        # We don't have to worry about bytecode generation here because we are
-        # too low-level for that. However, we could add bytecode generation via
-        # the marshall module if parsing performance were ever an issue.
 
         old_source = self._current_source
         self._current_source = None

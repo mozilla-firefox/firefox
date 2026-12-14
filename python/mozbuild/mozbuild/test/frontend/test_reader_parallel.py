@@ -5,6 +5,7 @@
 import functools
 import multiprocessing
 import os
+import tempfile
 import unittest
 from concurrent.futures import ProcessPoolExecutor
 from unittest import mock
@@ -19,6 +20,7 @@ from mozbuild.frontend.reader import (
     BuildReaderError,
     _ContextPickler,
 )
+from mozbuild.frontend.sandbox import CodeCache
 from mozbuild.test.common import MockConfig
 
 data_path = mozpath.join(mozpath.abspath(mozpath.dirname(__file__)), "data")
@@ -89,11 +91,12 @@ class TestParallelBuildReader(unittest.TestCase):
         os.environ.clear()
         os.environ.update(self._old_env)
 
-    def reader(self, name):
+    def reader(self, name, code_cache=None):
         return BuildReader(
             MockConfig(
                 mozpath.join(data_path, name), extra_substs={"ENABLE_TESTS": "1"}
-            )
+            ),
+            code_cache=code_cache,
         )
 
     def start_method(self, method):
@@ -164,6 +167,21 @@ class TestParallelBuildReader(unittest.TestCase):
                 # deeper and leaves deep/deeper2, [d2] and [d3, d4], and the
                 # worker reading d3 leaves d4.
                 self.assertEqual(receive_subtree.call_count, 8)
+
+    def test_code_cache(self):
+        serial = list(self.reader("reader-parallel").read_topsrcdir())
+        all_paths = sorted({p for c in serial for p in c.all_paths})
+        for method in START_METHODS:
+            with self.subTest(method=method), tempfile.TemporaryDirectory() as tmp:
+                path = os.path.join(tmp, "code.marshal")
+                code_cache = CodeCache(path)
+                reader = self.reader("reader-parallel", code_cache=code_cache)
+                reader.PARALLEL_READ_SPLIT_TIME = 0
+                self.read_parallel(reader, method)
+                code_cache.save()
+                self.assertEqual(
+                    sorted(p for p, _ in CodeCache(path)._cached), all_paths
+                )
 
     def test_gyp_in_subtree(self):
         def reader():

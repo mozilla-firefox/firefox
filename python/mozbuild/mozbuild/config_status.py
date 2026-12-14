@@ -25,6 +25,7 @@ from mozbuild.backend.configenvironment import ConfigEnvironment
 from mozbuild.base import MachCommandConditions
 from mozbuild.frontend.emitter import ContextEmitter, TreeMetadataEmitter
 from mozbuild.frontend.reader import BuildReader
+from mozbuild.frontend.sandbox import CodeCache
 from mozbuild.mozinfo import write_mozinfo
 from mozbuild.util import FileAvoidWrite
 
@@ -216,7 +217,8 @@ def config_status(
         for b in selected_backends:
             b.dry_run = True
 
-    reader = BuildReader(env)
+    code_cache = CodeCache(os.path.join(topobjdir, "mozbuild-code.marshal"))
+    reader = BuildReader(env, code_cache=code_cache)
     emitter = TreeMetadataEmitter(env)
     # This won't actually do anything because of the magic of generators.
     definitions = emitter.emit(
@@ -250,6 +252,9 @@ def config_status(
     else:
         for backend in selected_backends:
             backend.consume(definitions)
+
+    if not options.dry_run:
+        code_cache.save()
 
     execution_time = 0.0
     for obj in chain((reader, emitter), selected_backends):

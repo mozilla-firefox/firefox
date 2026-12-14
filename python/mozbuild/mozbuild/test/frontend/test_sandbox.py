@@ -2,7 +2,13 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import marshal
+import os
+import sys
+import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest import mock
 
 import mozpack.path as mozpath
 from mozunit import main
@@ -15,7 +21,12 @@ from mozbuild.frontend.context import (
     SourcePath,
 )
 from mozbuild.frontend.reader import MozbuildSandbox, SandboxCalledError
-from mozbuild.frontend.sandbox import Sandbox, SandboxExecutionError, SandboxLoadError
+from mozbuild.frontend.sandbox import (
+    CodeCache,
+    Sandbox,
+    SandboxExecutionError,
+    SandboxLoadError,
+)
 from mozbuild.test.common import MockConfig
 
 test_data_path = mozpath.abspath(mozpath.dirname(__file__))
@@ -107,6 +118,94 @@ class TestSandbox(unittest.TestCase):
 
         e = se.exception.exc_value
         self.assertEqual(e.args[0], "Cannot reassign builtins")
+
+
+class TestCodeCache(unittest.TestCase):
+    def setUp(self):
+        tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(tmpdir.cleanup)
+        self.path = os.path.join(tmpdir.name, "code.marshal")
+        self.source_path = mozpath.abspath("moz.build")
+
+    def saved_cache(self, source):
+        cache = CodeCache(self.path)
+        cache.compile(source, self.source_path)
+        cache.save()
+        return CodeCache(self.path)
+
+    def test_code_cache_reuse(self):
+        cache = self.saved_cache("foo = 1")
+        with mock.patch("builtins.compile", wraps=compile) as compile_mock:
+            code = cache.compile("foo = 1", self.source_path)
+        compile_mock.assert_not_called()
+        namespace = {}
+        exec(code, namespace)
+        self.assertEqual(namespace["foo"], 1)
+
+    def test_code_cache_changed_source(self):
+        cache = self.saved_cache("foo = 1")
+        with mock.patch("builtins.compile", wraps=compile) as compile_mock:
+            cache.compile("foo = 2", self.source_path)
+        compile_mock.assert_called_once_with("foo = 2", self.source_path, "exec")
+
+    def test_code_cache_other_python(self):
+        with open(self.path, "wb") as fh:
+            fh.write(b"\0\0\0\0")
+            marshal.dump({}, fh)
+        cache = CodeCache(self.path)
+        with mock.patch("builtins.compile", wraps=compile) as compile_mock:
+            cache.compile("foo = 1", self.source_path)
+        compile_mock.assert_called_once()
+
+    def test_code_cache_malformed(self):
+        cache = self.saved_cache("foo = 1")
+        key = next(iter(cache._cached))
+        for cached in ([], {key: "not code"}):
+            with self.subTest(cached=cached):
+                with open(self.path, "wb") as fh:
+                    fh.write(cache._header)
+                    marshal.dump(cached, fh)
+                with mock.patch("builtins.compile", wraps=compile) as compile_mock:
+                    CodeCache(self.path).compile("foo = 1", self.source_path)
+                compile_mock.assert_called_once()
+
+    def test_code_cache_other_optimize(self):
+        self.saved_cache("foo = 1")
+        with mock.patch("sys.flags", SimpleNamespace(optimize=sys.flags.optimize + 1)):
+            cache = CodeCache(self.path)
+        with mock.patch("builtins.compile", wraps=compile) as compile_mock:
+            cache.compile("foo = 1", self.source_path)
+        compile_mock.assert_called_once()
+
+    def test_code_cache_same_source_twice(self):
+        cache = CodeCache(self.path)
+        with mock.patch("builtins.compile", wraps=compile) as compile_mock:
+            first = cache.compile("foo = 1", self.source_path)
+            second = cache.compile("foo = 1", self.source_path)
+        compile_mock.assert_called_once()
+        self.assertIs(first, second)
+
+    def test_code_cache_drops_unused(self):
+        cache = self.saved_cache("foo = 1")
+        cache.compile("foo = 2", self.source_path)
+        cache.save()
+        with mock.patch("builtins.compile", wraps=compile) as compile_mock:
+            CodeCache(self.path).compile("foo = 1", self.source_path)
+        compile_mock.assert_called_once()
+
+    def test_code_cache_save_fails(self):
+        cache = CodeCache(self.path)
+        cache.compile("foo = 1", self.source_path)
+        with mock.patch("os.replace", side_effect=PermissionError(self.path)):
+            cache.save()
+        self.assertEqual(os.listdir(os.path.dirname(self.path)), [])
+
+    def test_code_cache_sandbox(self):
+        sandbox = Sandbox(
+            Context({"DIRS": (list, list, None)}), code_cache=CodeCache(self.path)
+        )
+        sandbox.exec_source("DIRS = ['foo']", self.source_path)
+        self.assertEqual(sandbox._context["DIRS"], ["foo"])
 
 
 class TestedSandbox(MozbuildSandbox):
