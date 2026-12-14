@@ -1,0 +1,22 @@
+{
+  "label": "www.lentrance.com",
+  "bugs": {
+    "2095036": {
+      "issue": "firefox-blocked-completely",
+      "matches": ["*://www.lentrance.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "content_scripts": {
+        "all_frames": true,
+        "js": [
+          "use_chrome_useragent.js",
+          "define_minimal_window_chrome.js",
+          "undefine_firefox_properties.js"
+        ]
+      }
+    }
+  ]
+}

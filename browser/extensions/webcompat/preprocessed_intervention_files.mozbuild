@@ -179,6 +179,7 @@ preprocessed_intervention_files = [
     "bug2064355-snushus.eu-restore_terms_checkbox.css",
     "bug2087036-word.cloud.microsoft-show_native_mathml_equations.css",
     "bug2088414-apnews.com-remove_marker_filters.css",
+    "bug2095036-www.lentrance.com.js",
     "bug2096414-motogp.com-1.js",
     "bug2096414-motogp.com.js",
     "bug2100404-bosch-home.co.uk-fix_360_view_dragging.css",
