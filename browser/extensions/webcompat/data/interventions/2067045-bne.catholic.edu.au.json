@@ -1,0 +1,15 @@
+{
+  "label": "bne.catholic.edu.au",
+  "bugs": {
+    "2067045": {
+      "issue": "unsupported-warning",
+      "matches": ["*://primary.bne.catholic.edu.au/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "ua_string": ["change_Firefox_to_FireFox"]
+    }
+  ]
+}
