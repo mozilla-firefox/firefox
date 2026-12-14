@@ -5888,7 +5888,6 @@ static const char* gPropertiesFiles[kPropertiesFileCount] = {
     "chrome://global/locale/layout/HtmlForm.properties",
     "chrome://global/locale/printing.properties",
     "chrome://global/locale/dom/dom.properties",
-    "chrome://global/locale/layout/htmlparser.properties",
     "chrome://global/locale/svg/svg.properties",
     "chrome://branding/locale/brand.properties",
     "chrome://global/locale/commonDialogs.properties",
@@ -6070,6 +6069,7 @@ static const char* const gFluentResourceFilePaths[][2] = {
     {"dom/dialogs.ftl", "branding/brand.ftl"},
     {"dom/form-validation.ftl"},
     {"dom/accessible.ftl"},
+    {"dom/htmlparser.ftl"},
     {"toolkit/global/keys.ftl"},
 };
 static_assert(std::size(gFluentResourceFilePaths) == kFluentResourceFileCount,

@@ -1071,8 +1071,9 @@ void nsHtml5TreeOpExecutor::MaybeComplainAboutCharset(const char* aMsgId,
                                                       bool aError,
                                                       uint32_t aLineNumber) {
   // Encoding errors don't count towards already complaining
-  if (!(!strcmp(aMsgId, "EncError") || !strcmp(aMsgId, "EncErrorFrame") ||
-        !strcmp(aMsgId, "EncErrorFramePlain"))) {
+  if (!(!strcmp(aMsgId, "html-parser-encoding-error") ||
+        !strcmp(aMsgId, "html-parser-encoding-error-frame") ||
+        !strcmp(aMsgId, "html-parser-encoding-error-frame-plain"))) {
     if (mAlreadyComplainedAboutCharset) {
       return;
     }
@@ -1080,8 +1081,8 @@ void nsHtml5TreeOpExecutor::MaybeComplainAboutCharset(const char* aMsgId,
   }
   nsContentUtils::ReportToConsole(
       aError ? nsIScriptError::errorFlag : nsIScriptError::warningFlag,
-      "HTML parser"_ns, mDocument, PropertiesFile::HTMLPARSER_PROPERTIES,
-      aMsgId, nsTArray<nsString>(),
+      "HTML parser"_ns, mDocument, dom::FluentResourceFile::DOM_HTML_PARSER,
+      nsDependentCString(aMsgId), nsTArray<intl::FluentArg>(),
       SourceLocation{mDocument->GetDocumentURI(), aLineNumber});
 }
 
@@ -1092,8 +1093,9 @@ void nsHtml5TreeOpExecutor::ComplainAboutBogusProtocolCharset(
   mAlreadyComplainedAboutCharset = true;
   nsContentUtils::ReportToConsole(
       nsIScriptError::errorFlag, "HTML parser"_ns, aDoc,
-      PropertiesFile::HTMLPARSER_PROPERTIES,
-      aUnrecognized ? "EncProtocolUnsupported" : "EncProtocolReplacement");
+      dom::FluentResourceFile::DOM_HTML_PARSER,
+      aUnrecognized ? "html-parser-encoding-protocol-unsupported"_ns
+                    : "html-parser-encoding-protocol-replacement"_ns);
 }
 
 void nsHtml5TreeOpExecutor::MaybeComplainAboutDeepTree(uint32_t aLineNumber) {
@@ -1103,8 +1105,8 @@ void nsHtml5TreeOpExecutor::MaybeComplainAboutDeepTree(uint32_t aLineNumber) {
   mAlreadyComplainedAboutDeepTree = true;
   nsContentUtils::ReportToConsole(
       nsIScriptError::errorFlag, "HTML parser"_ns, mDocument,
-      PropertiesFile::HTMLPARSER_PROPERTIES, "errDeepTree",
-      nsTArray<nsString>(),
+      dom::FluentResourceFile::DOM_HTML_PARSER,
+      "html-parser-error-deep-tree"_ns, nsTArray<intl::FluentArg>(),
       SourceLocation{mDocument->GetDocumentURI(), aLineNumber});
 }
 

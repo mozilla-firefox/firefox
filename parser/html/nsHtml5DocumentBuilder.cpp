@@ -68,11 +68,11 @@ void nsHtml5DocumentBuilder::SetDocumentMode(nsHtml5DocumentMode m) {
       break;
     case ALMOST_STANDARDS_MODE:
       mode = eCompatibility_AlmostStandards;
-      errMsgId = "errAlmostStandardsDoctypeVerbose";
+      errMsgId = "html-parser-error-almost-standards-doctype-verbose";
       break;
     case QUIRKS_MODE:
       mode = eCompatibility_NavQuirks;
-      errMsgId = "errQuirkyDoctypeVerbose";
+      errMsgId = "html-parser-error-quirky-doctype-verbose";
       break;
   }
   mDocument->SetCompatibilityMode(mode);
@@ -89,6 +89,7 @@ void nsHtml5DocumentBuilder::SetDocumentMode(nsHtml5DocumentMode m) {
 
     nsContentUtils::ReportToConsole(
         nsIScriptError::warningFlag, "HTML_PARSER__DOCTYPE"_ns, mDocument,
-        PropertiesFile::HTMLPARSER_PROPERTIES, errMsgId);
+        mozilla::dom::FluentResourceFile::DOM_HTML_PARSER,
+        nsDependentCString(errMsgId));
   }
 }

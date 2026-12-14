@@ -17,7 +17,7 @@ with Files("en-US/chrome/layout/**"):
 with Files("en-US/chrome/layout/css.properties"):
     BUG_COMPONENT = ("Core", "CSS Parsing and Computation")
 
-with Files("en-US/chrome/layout/htmlparser.properties"):
+with Files("en-US/dom/htmlparser.ftl"):
     BUG_COMPONENT = ("Core", "DOM: HTML Parser")
 
 with Files("en-US/chrome/layout/layout_errors.properties"):

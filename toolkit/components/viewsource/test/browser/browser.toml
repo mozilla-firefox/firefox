@@ -16,6 +16,8 @@ https_first_disabled = true
 
 ["browser_contextmenu_error_pages.js"]
 
+["browser_error_titles.js"]
+
 ["browser_gotoline.js"]
 
 ["browser_open_docgroup.js"]

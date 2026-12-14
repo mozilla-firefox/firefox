@@ -1789,23 +1789,20 @@ nsresult nsHtml5TreeOperation::Perform(nsHtml5TreeOpExecutor* aBuilder,
         }
       }
 
-      nsresult rv;
-      nsAutoString message;
-      if (otherAtom) {
-        rv = nsContentUtils::FormatLocalizedString(
-            message, PropertiesFile::HTMLPARSER_PROPERTIES, msgId,
-            nsDependentAtomString(atom), nsDependentAtomString(otherAtom));
-        NS_ENSURE_SUCCESS(rv, NS_OK);
-      } else if (atom) {
-        rv = nsContentUtils::FormatLocalizedString(
-            message, PropertiesFile::HTMLPARSER_PROPERTIES, msgId,
-            nsDependentAtomString(atom));
-        NS_ENSURE_SUCCESS(rv, NS_OK);
-      } else {
-        rv = nsContentUtils::GetLocalizedString(
-            PropertiesFile::HTMLPARSER_PROPERTIES, msgId, message);
-        NS_ENSURE_SUCCESS(rv, NS_OK);
+      AutoTArray<intl::FluentArg, 2> args;
+      if (atom) {
+        args.AppendElement(
+            intl::FluentArg("name"_ns, nsDependentAtomString(atom)));
       }
+      if (otherAtom) {
+        args.AppendElement(
+            intl::FluentArg("otherName"_ns, nsDependentAtomString(otherAtom)));
+      }
+      nsAutoString message;
+      nsresult rv = nsContentUtils::FormatFluentString(
+          FluentResourceFile::DOM_HTML_PARSER, nsDependentCString(msgId), args,
+          message);
+      NS_ENSURE_SUCCESS(rv, NS_OK);
 
       nsAutoString title;
       const bool hasAttr = element->GetAttr(nsGkAtoms::title, title);

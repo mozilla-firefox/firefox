@@ -116,7 +116,7 @@ class nsHtml5Highlighter {
    * Adds an error annotation to the node that's currently on top of
    * mStack.
    *
-   * @param aMsgId the id of the message in the property file
+   * @param aMsgId the Fluent message identifier in htmlparser.ftl
    */
   void AddErrorToCurrentNode(const char* aMsgId);
 
@@ -125,7 +125,7 @@ class nsHtml5Highlighter {
    * recently opened markup declaration/tag span, character reference or
    * run of text.
    *
-   * @param aMsgId the id of the message in the property file
+   * @param aMsgId the Fluent message identifier in htmlparser.ftl
    */
   void AddErrorToCurrentRun(const char* aMsgId);
 
@@ -134,7 +134,7 @@ class nsHtml5Highlighter {
    * recently opened markup declaration/tag span, character reference or
    * run of text with one atom to use when formatting the message.
    *
-   * @param aMsgId the id of the message in the property file
+   * @param aMsgId the Fluent message identifier in htmlparser.ftl
    * @param aName the atom
    */
   void AddErrorToCurrentRun(const char* aMsgId, nsAtom* aName);
@@ -144,7 +144,7 @@ class nsHtml5Highlighter {
    * recently opened markup declaration/tag span, character reference or
    * run of text with two atoms to use when formatting the message.
    *
-   * @param aMsgId the id of the message in the property file
+   * @param aMsgId the Fluent message identifier in htmlparser.ftl
    * @param aName the first atom
    * @param aOther the second atom
    */
@@ -154,7 +154,7 @@ class nsHtml5Highlighter {
    * Adds an error annotation to the node that corresponds to the most
    * recent potentially character reference-starting ampersand.
    *
-   * @param aMsgId the id of the message in the property file
+   * @param aMsgId the Fluent message identifier in htmlparser.ftl
    */
   void AddErrorToCurrentAmpersand(const char* aMsgId);
 
@@ -162,7 +162,7 @@ class nsHtml5Highlighter {
    * Adds an error annotation to the node that corresponds to the most
    * recent potentially self-closing slash.
    *
-   * @param aMsgId the id of the message in the property file
+   * @param aMsgId the Fluent message identifier in htmlparser.ftl
    */
   void AddErrorToCurrentSlash(const char* aMsgId);
 
