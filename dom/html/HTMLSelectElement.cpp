@@ -25,6 +25,7 @@
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/DocumentFragment.h"
 #include "mozilla/dom/Element.h"
+#include "mozilla/dom/ElementBinding.h"
 #include "mozilla/dom/FormData.h"
 #include "mozilla/dom/HTMLButtonElement.h"
 #include "mozilla/dom/HTMLOptGroupElement.h"
@@ -44,6 +45,7 @@
 #include "nsContentCreatorFunctions.h"
 #include "nsContentUtils.h"
 #include "nsError.h"
+#include "nsFocusManager.h"
 #include "nsGenericHTMLElement.h"
 #include "nsGkAtoms.h"
 #include "nsIFrame.h"
@@ -200,20 +202,91 @@ nsGenericHTMLElement* HTMLSelectElement::GetPickerElement() const {
       FindShadowPseudo(PseudoStyleType::Picker));
 }
 
-void HTMLSelectElement::TogglePickerInternal(bool aIsSourceTouchEvent) {
+bool HTMLSelectElement::TogglePickerInternal(uint32_t aFocusFlags) {
   if (IsBaseSelectAppearance()) {
     if (RefPtr<nsGenericHTMLElement> picker = GetPickerElement()) {
       IgnoredErrorResult rv;
       if (picker->PopoverOpen()) {
         picker->HidePopover(rv);
-      } else {
-        picker->ShowPopoverInternal(this, rv);
+        return false;
       }
-      return;
+      picker->ShowPopoverInternal(this, rv);
+      if (!picker->PopoverOpen()) {
+        return false;
+      }
+      // Opening by mouse focuses an option before the default action would
+      // focus us, so ensure focus returns to select when the picker is closed.
+      picker->GetPopoverData()->SetPreviouslyFocusedElement(
+          do_GetWeakReference(NS_ISUPPORTS_CAST(Element*, this)));
+      return FocusOptionInPicker(aFocusFlags);
     }
   }
   if (!OpenInParentProcess()) {
-    FireDropDownEvent(true, aIsSourceTouchEvent);
+    FireDropDownEvent(true, aFocusFlags & nsIFocusManager::FLAG_BYTOUCH);
+  }
+  return false;
+}
+
+MOZ_CAN_RUN_SCRIPT static void ScrollOptionIntoView(HTMLOptionElement& aOption,
+                                                    WhereToScroll aBlock) {
+  RefPtr<PresShell> presShell = aOption.OwnerDoc()->GetPresShell();
+  if (!presShell) {
+    return;
+  }
+  presShell->ScrollContentIntoView(
+      &aOption, AxisScrollParams(aBlock, WhenToScroll::IfNotFullyVisible),
+      AxisScrollParams(WhereToScroll::Nearest, WhenToScroll::IfNotFullyVisible),
+      ScrollFlags::ScrollOverflowHidden | ScrollFlags::AxesAreLogical);
+}
+
+static bool IsOptionFocusable(HTMLOptionElement& aOption) {
+  nsIFrame* frame = aOption.GetPrimaryFrame();
+  return frame && frame->IsFocusable();
+}
+
+MOZ_CAN_RUN_SCRIPT static void FocusOption(HTMLOptionElement& aOption,
+                                           uint32_t aFocusFlags) {
+  if (RefPtr<nsFocusManager> fm = nsFocusManager::GetFocusManager()) {
+    fm->SetFocus(&aOption, aFocusFlags);
+  }
+}
+
+bool HTMLSelectElement::FocusOptionInPicker(uint32_t aFocusFlags) {
+  RefPtr<HTMLOptionElement> option = GetSelectedOption();
+  if (!option || !IsOptionFocusable(*option)) {
+    option = FindFocusableOptionFrom(0, 1);
+  }
+  if (!option) {
+    return false;
+  }
+  FocusOption(*option, aFocusFlags | nsIFocusManager::FLAG_NOSCROLL);
+  ScrollOptionIntoView(*option, WhereToScroll::Center);
+  return true;
+}
+
+HTMLOptionElement* HTMLSelectElement::FindFocusableOptionFrom(
+    int32_t aIndex, int32_t aDirection) const {
+  MOZ_ASSERT(aDirection == 1 || aDirection == -1);
+  const int32_t length = AssertedCast<int32_t>(Length());
+  for (int32_t i = aIndex; i >= 0 && i < length; i += aDirection) {
+    HTMLOptionElement* option = Item(i);
+    if (option && IsOptionFocusable(*option)) {
+      return option;
+    }
+  }
+  return nullptr;
+}
+
+void HTMLSelectElement::PickOption(HTMLOptionElement& aOption) {
+  if (!::IsOptionInteractivelySelectable(*this, aOption)) {
+    return;
+  }
+  if (!aOption.Selected()) {
+    aOption.SetSelected(true);
+    UserFinishedInteracting(/* aChanged = */ true);
+  }
+  if (RefPtr<nsGenericHTMLElement> picker = GetPickerElement()) {
+    picker->HidePopover(IgnoreErrors());
   }
 }
 
@@ -374,7 +447,7 @@ void HTMLSelectElement::ShowPicker(ErrorResult& aRv) {
     return;
   }
 
-  TogglePickerInternal();
+  TogglePickerInternal(nsIFocusManager::FLAG_BYJS);
 }
 
 void HTMLSelectElement::GetAutocomplete(DOMString& aValue) {
@@ -2426,23 +2499,40 @@ nsresult HTMLSelectElement::HandleMouseDown(EventChainPostVisitor& aVisitor) {
   }
 
   if (IsCombobox()) {
-    nsCOMPtr<nsIContent> target =
-        nsIContent::FromEventTargetOrNull(aVisitor.mEvent->mOriginalTarget);
-    if (IsBaseSelectAppearance()) {
-      // Clicking an option in the base-appearance picker is handled on mouse
-      // up (where it commits that option and closes the picker). Don't let a
-      // mouse down on an option fall through and toggle the picker closed.
-      if (target && *target->InclusiveAncestorsOfType<HTMLOptionElement>()) {
-        return NS_OK;
-      }
-    } else if (OpenInParentProcess()) {
-      if (target && target->IsHTMLElement(nsGkAtoms::option)) {
+    if (IsOpen()) {
+      nsIContent* target =
+          nsIContent::FromEventTargetOrNull(aVisitor.mEvent->mOriginalTarget);
+      nsGenericHTMLElement* picker = GetPickerElement();
+      if (picker && target && target->IsInclusiveFlatTreeDescendantOf(picker)) {
+        // Options are only chosen on mouse up. On mouse down, we
+        // shouldn't toggle the picker if the target is inside the picker.
         return NS_OK;
       }
     }
     const bool isSourceTouchEvent =
         mouseEvent->mInputSource == MouseEvent_Binding::MOZ_SOURCE_TOUCH;
-    TogglePickerInternal(isSourceTouchEvent);
+    uint32_t focusFlags = nsIFocusManager::FLAG_BYMOUSE;
+    if (isSourceTouchEvent) {
+      focusFlags |= nsIFocusManager::FLAG_BYTOUCH;
+    }
+    const bool focusedOption = TogglePickerInternal(focusFlags);
+    if (IsBaseSelectAppearance() && mouseEvent->mWidget) {
+      LayoutDeviceIntPoint mouseDownPoint =
+          mouseEvent->mWidget->WidgetToScreenOffset() + mouseEvent->mRefPoint;
+      if (focusedOption) {
+        // The default action of focusing the clicked element must not take
+        // focus away from the option again.
+        aVisitor.mEvent->PreventDefault();
+      }
+      mPickerOpenedByMouseDown = IsBaseAppearancePickerOpen();
+      mPickerMouseDownScreenPoint = mouseDownPoint;
+      if (mPickerOpenedByMouseDown) {
+        // The picker is plain HTML content, not an OS-level popup, so
+        // dismissing it needs the matching mouse up even if it fires outside
+        // our window.
+        CaptureMouseEvents(true);
+      }
+    }
     return NS_OK;
   }
 
@@ -2466,6 +2556,21 @@ nsresult HTMLSelectElement::HandleMouseDown(EventChainPostVisitor& aVisitor) {
   return NS_OK;
 }
 
+HTMLOptionElement* HTMLSelectElement::GetOptionFromEventTarget(
+    const EventChainPostVisitor& aVisitor) const {
+  nsIContent* target =
+      nsIContent::FromEventTargetOrNull(aVisitor.mEvent->mOriginalTarget);
+  if (!target) {
+    return nullptr;
+  }
+  HTMLOptionElement* option =
+      *target->InclusiveAncestorsOfType<HTMLOptionElement>();
+  if (!option || option->GetSelect() != this) {
+    return nullptr;
+  }
+  return option;
+}
+
 nsresult HTMLSelectElement::HandleMouseUp(EventChainPostVisitor& aVisitor) {
   mButtonDown = false;
 
@@ -2476,26 +2581,25 @@ nsresult HTMLSelectElement::HandleMouseUp(EventChainPostVisitor& aVisitor) {
   CaptureMouseEvents(false);
 
   if (IsCombobox()) {
+    const bool openedByThisPress = mPickerOpenedByMouseDown;
+    mPickerOpenedByMouseDown = false;
     if (IsBaseSelectAppearance()) {
       WidgetMouseEvent* mouseEvent = aVisitor.mEvent->AsMouseEvent();
       if (mouseEvent && mouseEvent->mButton == MouseButton::ePrimary) {
         // Clicking an option in the base-appearance picker commits that option
         // and closes the picker, rather than merely toggling it closed.
-        nsCOMPtr<nsIContent> target =
-            nsIContent::FromEventTargetOrNull(aVisitor.mEvent->mOriginalTarget);
-        if (RefPtr<HTMLOptionElement> option =
-                target ? *target->InclusiveAncestorsOfType<HTMLOptionElement>()
-                       : nullptr) {
-          if (::IsOptionInteractivelySelectable(*this, *option)) {
-            if (!option->Selected()) {
-              option->SetSelected(true);
-              UserFinishedInteracting(/* aChanged = */ true);
-            }
-            if (RefPtr<nsGenericHTMLElement> picker = GetPickerElement()) {
-              IgnoredErrorResult ignored;
-              picker->HidePopover(ignored);
-            }
-          }
+        const RefPtr<HTMLOptionElement> option =
+            GetOptionFromEventTarget(aVisitor);
+        bool suppressPick = false;
+        if (openedByThisPress && mouseEvent->mWidget) {
+          const LayoutDeviceIntPoint point =
+              mouseEvent->mWidget->WidgetToScreenOffset() +
+              mouseEvent->mRefPoint;
+          suppressPick = !EventStateManager::IsOutsideDragThreshold(
+              point - mPickerMouseDownScreenPoint);
+        }
+        if (option && !suppressPick) {
+          PickOption(*option);
         }
       }
     }
@@ -2731,7 +2835,7 @@ nsresult HTMLSelectElement::HandleKeyDown(EventChainPostVisitor& aVisitor) {
        (keyEvent->mKeyCode == NS_VK_UP || keyEvent->mKeyCode == NS_VK_DOWN)) ||
       (dropDownMenuOnSpace && keyEvent->mKeyCode == NS_VK_SPACE &&
        !withinIncrementalSearchTime)) {
-    TogglePickerInternal();
+    TogglePickerInternal(nsIFocusManager::FLAG_BYKEY);
     aVisitor.mEvent->PreventDefault();
     return NS_OK;
   }
