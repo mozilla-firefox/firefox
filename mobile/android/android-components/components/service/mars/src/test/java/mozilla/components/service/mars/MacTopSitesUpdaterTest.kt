@@ -97,7 +97,7 @@ class MacTopSitesUpdaterTest {
             .get()
         val workInfo = workManager.getWorkInfoById(workRequest.id).get()!!
 
-        assertTrue(workRequest.tags.contains(PERIODIC_WORK_TAG))
+        assertTrue(workInfo.tags.contains(PERIODIC_WORK_TAG))
         assertEquals(updater.getWorkerConstraints(), workInfo.constraints)
     }
 }

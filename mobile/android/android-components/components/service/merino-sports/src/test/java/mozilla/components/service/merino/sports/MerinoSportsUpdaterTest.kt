@@ -87,7 +87,7 @@ class MerinoSportsUpdaterTest {
             .get()
         val workInfo = workManager.getWorkInfoById(workRequest.id).get()!!
 
-        assertTrue(workRequest.tags.contains(PERIODIC_WORK_TAG))
+        assertTrue(workInfo.tags.contains(PERIODIC_WORK_TAG))
         assertEquals(updater.getWorkerConstraints(), workInfo.constraints)
         assertEquals(TimeUnit.HOURS.toMillis(1), workInfo.periodicityInfo?.repeatIntervalMillis)
     }

@@ -267,12 +267,13 @@ class DefaultAddonUpdaterTest {
 
         val workRequest = updater.createPeriodicWorkerRequest(addonId)
 
-        assertTrue(workRequest.tags.contains(workId))
-        assertTrue(workRequest.tags.contains(WORK_TAG_PERIODIC))
-
         val workManager = WorkManager.getInstance(testContext)
         workManager.enqueueUniquePeriodicWork(workId, ExistingPeriodicWorkPolicy.KEEP, workRequest).result.get()
-        assertEquals(updater.getWorkerConstraints(), workManager.getWorkInfoById(workRequest.id).get()!!.constraints)
+        val workInfo = workManager.getWorkInfoById(workRequest.id).get()!!
+
+        assertTrue(workInfo.tags.contains(workId))
+        assertTrue(workInfo.tags.contains(WORK_TAG_PERIODIC))
+        assertEquals(updater.getWorkerConstraints(), workInfo.constraints)
 
         // No public API exposes a WorkRequest's input data.
         @SuppressLint("RestrictedApi") val input = workRequest.workSpec.input

@@ -82,7 +82,7 @@ class FxSuggestIngestionSchedulerTest {
         val workInfo = workManager.getWorkInfoById(workRequest.id).await()!!
 
         assertNotNull(workInfo.periodicityInfo)
-        assertTrue(workRequest.tags.contains(FxSuggestIngestionWorker.WORK_TAG))
+        assertTrue(workInfo.tags.contains(FxSuggestIngestionWorker.WORK_TAG))
         assertEquals(1L * 24 * 60 * 60 * 1000, workInfo.periodicityInfo?.repeatIntervalMillis)
         assertEquals(scheduler.getWorkerConstrains(), workInfo.constraints)
     }

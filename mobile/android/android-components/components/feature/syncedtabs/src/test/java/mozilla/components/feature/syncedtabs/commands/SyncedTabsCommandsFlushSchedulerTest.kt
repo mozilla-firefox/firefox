@@ -81,7 +81,7 @@ class SyncedTabsCommandsFlushSchedulerTest {
             val workInfo = enqueue(workRequest)
 
             assertNull(workInfo.periodicityInfo)
-            assertTrue(workRequest.tags.contains(SyncedTabsCommandsFlushWorker.WORK_TAG))
+            assertTrue(workInfo.tags.contains(SyncedTabsCommandsFlushWorker.WORK_TAG))
             assertEquals(NetworkType.CONNECTED, workInfo.constraints.requiredNetworkType)
             // No public API exposes a WorkRequest's backoff policy or backoff delay.
             @SuppressLint("RestrictedApi") val backoffPolicy = workRequest.workSpec.backoffPolicy

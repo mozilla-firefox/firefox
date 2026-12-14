@@ -100,7 +100,7 @@ class SponsoredContentsRefreshSchedulerTest {
         assertFalse(workInfo.constraints.requiresStorageNotLow())
         assertFalse(workInfo.constraints.requiresDeviceIdle())
         assertTrue(workInfo.constraints.requiredNetworkType == NetworkType.CONNECTED)
-        assertTrue(result.tags.contains(REFRESH_WORK_TAG))
+        assertTrue(workInfo.tags.contains(REFRESH_WORK_TAG))
     }
 
     @Test
@@ -163,7 +163,7 @@ class SponsoredContentsRefreshSchedulerTest {
         assertFalse(workInfo.constraints.requiresStorageNotLow())
         assertFalse(workInfo.constraints.requiresDeviceIdle())
         assertTrue(workInfo.constraints.requiredNetworkType == NetworkType.CONNECTED)
-        assertTrue(result.tags.contains(DELETE_USER_WORK_TAG))
+        assertTrue(workInfo.tags.contains(DELETE_USER_WORK_TAG))
     }
 
     @Test
