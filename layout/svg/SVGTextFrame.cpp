@@ -3370,6 +3370,9 @@ WebRenderCommandsResult SVGTextFrame::CheckWebRenderSupport(
     if (!style->mFill.kind.IsNone() && !style->mFill.kind.IsColor()) {
       return Err("text fill is not a plain color");
     }
+    if (!style->mStroke.kind.IsNone() && !style->mStroke.kind.IsColor()) {
+      return Err("text stroke is not a plain color");
+    }
     bool paintSVGGlyphs;
     if (ShouldRenderAsPath(frame, outerContextPaint, paintSVGGlyphs)) {
       // ShouldRenderAsPath rejects translucent fills because Skia would
@@ -3499,13 +3502,12 @@ WebRenderCommandsResult SVGTextFrame::CreateWebRenderCommands(
       if (drawMode == DrawMode(0)) {
         continue;
       }
-      // GLYPH_STROKE can still be set here: it covers any stroke paint other
-      // than "none", including a stroke that paints nothing because its width
-      // or its opacity is zero. Those are the only strokes that get this far,
-      // since ShouldRenderAsPath sends the rest down the path rendering route
-      // which the checks above reject. nsTextFrame strokes glyphs only for
-      // -webkit-text-stroke, so an SVG stroke is ignored below, exactly as it
-      // is when the blob image path paints a zero width stroke.
+      // GLYPH_STROKE can still be set here: it covers any plain color stroke,
+      // including one that paints nothing because its width or its opacity is
+      // zero. Other stroke paints are rejected above because paint servers
+      // can't be drawn into a TextDrawTarget. nsTextFrame strokes glyphs only
+      // for -webkit-text-stroke, so an SVG stroke is ignored below, exactly as
+      // it is when the blob image path paints a zero width stroke.
 
       nscoord startEdge, endEdge;
       run.GetClipEdges(startEdge, endEdge);
