@@ -254,10 +254,6 @@ with only_when(target_is_windows):
         # OK with it, so let's silence the warning.
         check_and_add_warning("-Wno-invalid-noreturn")
 
-        # Missing |override| on virtual function declarations isn't
-        # something that MSVC currently warns about.
-        check_and_add_warning("-Wno-inconsistent-missing-override", cxx_compiler)
-
         # We use -DHAS_EXCEPTIONS=0, which removes the |throw()|
         # declaration on |operator delete(void*)|.  However, clang-cl
         # must internally declare |operator delete(void*)| differently,
