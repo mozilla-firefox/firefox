@@ -103,7 +103,9 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
     );
     this.arrowScrollbox.addEventListener("underflow", this);
     this.arrowScrollbox.addEventListener("overflow", this);
-    this.pinnedTabsContainer = document.getElementById("pinned-tabs-container");
+    this.pinnedTabsContainer = /** @type {MozArrowScrollbox} */ (
+      document.getElementById("pinned-tabs-container")
+    );
     this.pinnedTabsContainer.setAttribute(
       "orient",
       this.getAttribute("orient")
@@ -1102,10 +1104,6 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
 
   /** @type {FocusableItem[]} */
   #focusableItems;
-
-  /**
-   * @typedef {MozTabbrowserTab|MozTabbrowserTabGroupLabel|MozTabSplitViewWrapper} DragAndDropElement
-   */
 
   /** @type {DragAndDropElement[]} */
   #dragAndDropElements;
