@@ -1,0 +1,18 @@
+{
+  "label": "vec.vic.gov.au",
+  "bugs": {
+    "2098046": {
+      "issue": "broken-layout",
+      "matches": ["*://vec.vic.gov.au/*", "*://www.vec.vic.gov.au/*"]
+    }
+  },
+  "css": {
+    "fix_htvc_table_width": ".responsive-table.has-scroll .js-responsive-table.htvc-results-table { min-width: 100% !important; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "css": ["fix_htvc_table_width"]
+    }
+  ]
+}
