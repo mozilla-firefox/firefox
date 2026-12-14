@@ -320,10 +320,6 @@ export const OnDeviceModelManager = {
     }
     Services.prefs.setStringPref("browser.ai.control.default", state);
 
-    // There's no feature-specific dropdown for extensions since it's still a
-    // trial feature, so just turn it off/on based on the global switch.
-    Services.prefs.setBoolPref("extensions.ml.enabled", !isBlocked);
-
     let results = await Promise.allSettled(updates);
     for (let result of results) {
       if (result.status == "rejected") {

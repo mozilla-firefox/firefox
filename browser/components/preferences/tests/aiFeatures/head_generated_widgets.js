@@ -47,7 +47,6 @@ const NEWTAB_PREF =
 
 const AI_CONTROL_PREFS = [
   ["browser.preferences.aiControls", true],
-  ["extensions.ml.enabled", true],
   [DEFAULT_PREF, "available"],
   ["browser.ai.control.translations", "default"],
   ["browser.ai.control.pdfjsAltText", "default"],

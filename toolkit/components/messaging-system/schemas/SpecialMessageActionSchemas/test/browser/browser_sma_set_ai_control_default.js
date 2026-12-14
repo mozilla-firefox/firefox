@@ -11,7 +11,6 @@ const features = Object.values(OnDeviceModelManager.features);
 
 registerCleanupFunction(() => {
   Services.prefs.clearUserPref("browser.ai.control.default");
-  Services.prefs.clearUserPref("extensions.ml.enabled");
   for (let feature of features) {
     Services.prefs.clearUserPref(OnDeviceModelManager.getFeaturePref(feature));
     for (let pref of OnDeviceModelManager.prefsByFeature.get(feature)) {
@@ -30,10 +29,6 @@ add_task(async function test_SET_AI_CONTROL_DEFAULT_blocked() {
     Services.prefs.getStringPref("browser.ai.control.default"),
     "blocked",
     "Global AI control default is blocked"
-  );
-  Assert.ok(
-    !Services.prefs.getBoolPref("extensions.ml.enabled"),
-    "Extensions ML is disabled"
   );
   for (let feature of features) {
     Assert.equal(
@@ -56,10 +51,6 @@ add_task(async function test_SET_AI_CONTROL_DEFAULT_available() {
     Services.prefs.getStringPref("browser.ai.control.default"),
     "available",
     "Global AI control default is available"
-  );
-  Assert.ok(
-    Services.prefs.getBoolPref("extensions.ml.enabled"),
-    "Extensions ML is enabled"
   );
   for (let feature of features) {
     Assert.notEqual(

@@ -279,7 +279,6 @@ describe("settings ai features", () => {
           ["browser.ai.control.default", "blocked"],
           ["browser.ai.control.linkPreviewKeyPoints", "default"],
           ["browser.ml.linkPreview.enabled", true],
-          ["extensions.ml.enabled", false],
         ],
       });
 

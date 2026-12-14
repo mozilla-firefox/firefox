@@ -1764,9 +1764,6 @@ pref("extensions.install_origins.enabled", false);
 pref("extensions.browser_style_mv3.supported", false);
 pref("extensions.browser_style_mv3.same_as_mv2", false);
 
-// Experimental Inference API
-pref("extensions.ml.enabled", true);
-
 // Local model management page enabled
 pref("extensions.htmlaboutaddons.local_model_management", true);
 
