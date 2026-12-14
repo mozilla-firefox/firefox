@@ -1444,6 +1444,20 @@ export class DiscoveryStreamFeed {
     await this.loadSpocs(dispatch);
   }
 
+  /**
+   * @typedef {object} SpocsRequestBody
+   * @property {number} version
+   * @property {object[]} [placements]
+   */
+
+  /**
+   * @typedef {object} UnifiedAdsRequestBody
+   * @property {string} context_id
+   * @property {object} flags
+   * @property {object[]} placements
+   * @property {string[]} blocks
+   */
+
   // eslint-disable-next-line max-statements
   async loadSpocs(sendUpdate, isStartup) {
     const cachedData = this.adsClient ? {} : (await this.cache.get()) || {};
@@ -1467,7 +1481,7 @@ export class DiscoveryStreamFeed {
         headers.append("content-type", "application/json");
         const state = this.store.getState();
         let endpoint = state.DiscoveryStream.spocs.spocs_endpoint;
-        /** @type {object} */
+        /** @type {SpocsRequestBody|UnifiedAdsRequestBody} */
         let body = {
           version: 2,
           ...(placements.length ? { placements } : {}),
