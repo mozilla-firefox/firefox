@@ -47,4 +47,8 @@ dependencies {
     testImplementation libs.junit4
     testRuntimeOnly libs.junit.platform.launcher
     testRuntimeOnly libs.junit.vintage
+    constraints {
+        // appcompat pulls in an older activity whose lint checks lint rejects as ObsoleteLintCustomCheck.
+        implementation(libs.androidx.activity)
+    }
 }

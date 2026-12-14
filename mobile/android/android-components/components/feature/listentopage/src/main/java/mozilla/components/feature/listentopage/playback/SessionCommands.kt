@@ -7,7 +7,6 @@ package mozilla.components.feature.listentopage.playback
 import android.app.PendingIntent
 import android.os.Bundle
 import androidx.core.os.BundleCompat
-import androidx.core.os.bundleOf
 
 // The commands of ours that the session takes, beyond media3's player commands, and the keys of their arguments.
 
@@ -35,7 +34,8 @@ internal const val KEY_POSITION_MS = "mozilla.components.feature.listentopage.PO
 internal const val KEY_DURATION_MS = "mozilla.components.feature.listentopage.DURATION_MS"
 private const val KEY_SESSION_ACTIVITY = "mozilla.components.feature.listentopage.SESSION_ACTIVITY"
 
-internal fun PendingIntent?.toSessionActivityArgs(): Bundle = bundleOf(KEY_SESSION_ACTIVITY to this)
+internal fun PendingIntent?.toSessionActivityArgs(): Bundle =
+    Bundle().apply { putParcelable(KEY_SESSION_ACTIVITY, this@toSessionActivityArgs) }
 
 internal fun Bundle.sessionActivity(): PendingIntent? =
     BundleCompat.getParcelable(this, KEY_SESSION_ACTIVITY, PendingIntent::class.java)

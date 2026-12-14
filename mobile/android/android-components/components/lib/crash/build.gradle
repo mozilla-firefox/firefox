@@ -59,7 +59,9 @@ dependencies {
     implementation project(':components:support-ktx')
     implementation project(':components:support-utils')
 
-    implementation libs.androidx.appcompat
+    api libs.androidx.appcompat
+    api libs.androidx.fragment
+    implementation libs.androidx.activity
     implementation libs.androidx.constraintlayout
     implementation libs.androidx.core
     implementation libs.androidx.recyclerview

@@ -22,11 +22,12 @@ dependencies {
     implementation project(":components:support-utils")
     implementation project(':components:ui-widgets')
 
+    api libs.androidx.fragment
     implementation libs.androidx.annotation
+    implementation libs.androidx.appcompat
     implementation libs.androidx.autofill
     implementation libs.androidx.biometric
     implementation libs.androidx.core
-    implementation libs.androidx.fragment
     implementation libs.androidx.lifecycle.runtime
     implementation libs.androidx.preference
     implementation libs.androidx.recyclerview

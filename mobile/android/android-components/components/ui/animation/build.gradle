@@ -18,7 +18,6 @@ android {
 
 dependencies {
     implementation platform(libs.androidx.compose.bom)
-    implementation libs.androidx.activity
     implementation libs.androidx.compose.foundation
     implementation libs.androidx.compose.ui
     implementation libs.androidx.lifecycle.compose
@@ -30,6 +29,10 @@ dependencies {
     testImplementation libs.androidx.test.junit
     testImplementation libs.kotlin.test
     testImplementation libs.robolectric
+    constraints {
+        // Compose UI pulls in an older activity whose lint checks lint rejects as ObsoleteLintCustomCheck.
+        implementation(libs.androidx.activity)
+    }
 }
 
 apply from: '../../../common-config.gradle'

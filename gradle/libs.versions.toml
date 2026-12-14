@@ -140,6 +140,7 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
 androidx-annotation-experimental = { module = "androidx.annotation:annotation-experimental", version.ref = "annotation-experimental" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
+androidx-appcompat-resources = { module = "androidx.appcompat:appcompat-resources", version.ref = "appcompat" }
 androidx-arch-core-common = { module = "androidx.arch.core:core-common", version.ref = "arch" }
 androidx-arch-core-testing = { module = "androidx.arch.core:core-testing", version.ref = "arch" }
 androidx-autofill = { module = "androidx.autofill:autofill", version.ref = "autofill" }

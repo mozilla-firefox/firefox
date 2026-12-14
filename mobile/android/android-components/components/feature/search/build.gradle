@@ -38,6 +38,7 @@ dependencies {
 
     implementation ComponentsDependencies.mozilla_appservices_search
     implementation ComponentsDependencies.mozilla_remote_settings
+    api libs.androidx.appcompat
     implementation libs.androidx.activity
     implementation libs.androidx.core
 

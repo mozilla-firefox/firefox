@@ -21,6 +21,9 @@ dependencies {
     implementation project(':components:feature-session')
     implementation project(':components:ui-widgets')
 
+    api libs.androidx.fragment
+    implementation libs.androidx.appcompat
+
     implementation libs.kotlinx.coroutines
     implementation libs.google.material
 

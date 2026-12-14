@@ -49,4 +49,8 @@ dependencies {
     implementation libs.androidx.core
     implementation libs.androidx.lifecycle.common
     implementation libs.androidx.preference
+    constraints {
+        // appcompat pulls in an older activity whose lint checks lint rejects as ObsoleteLintCustomCheck.
+        implementation(libs.androidx.activity)
+    }
 }

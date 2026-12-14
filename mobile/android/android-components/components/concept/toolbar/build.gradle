@@ -22,6 +22,7 @@ dependencies {
 
     implementation libs.androidx.annotation
     implementation libs.androidx.appcompat
+    implementation libs.androidx.appcompat.resources
     implementation libs.androidx.core
 
     testImplementation project(':components:support-test')

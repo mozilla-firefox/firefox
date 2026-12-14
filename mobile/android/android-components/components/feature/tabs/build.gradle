@@ -28,7 +28,6 @@ dependencies {
     implementation project(':components:support-base')
     implementation project(':components:support-ktx')
 
-    implementation libs.androidx.fragment
     implementation libs.androidx.recyclerview
     implementation libs.kotlinx.coroutines
 

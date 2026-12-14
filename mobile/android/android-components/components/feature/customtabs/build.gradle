@@ -29,6 +29,8 @@ dependencies {
     implementation project(':components:support-utils')
     implementation project(':components:ui-icons')
 
+    implementation libs.androidx.appcompat
+    implementation libs.androidx.appcompat.resources
     implementation libs.androidx.core
     implementation libs.kotlinx.coroutines
 

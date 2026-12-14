@@ -41,6 +41,9 @@ dependencies {
     implementation project(':components:ui-icons')
     implementation project(':components:ui-widgets')
 
+    api libs.androidx.appcompat
+    api libs.androidx.fragment
+    implementation libs.androidx.appcompat.resources
     implementation libs.androidx.constraintlayout
     implementation libs.androidx.core
     implementation libs.androidx.lifecycle.livedata

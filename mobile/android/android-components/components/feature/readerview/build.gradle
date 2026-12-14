@@ -31,6 +31,7 @@ dependencies {
     implementation project(':components:support-webextensions')
     implementation project(':components:ui-icons')
 
+    implementation libs.androidx.appcompat
     implementation libs.androidx.constraintlayout
     implementation libs.androidx.core
     implementation libs.kotlinx.coroutines

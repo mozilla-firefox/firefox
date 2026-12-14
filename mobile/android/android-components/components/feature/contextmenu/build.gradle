@@ -21,6 +21,8 @@ dependencies {
     implementation project(':components:support-utils')
     implementation project(':components:ui-widgets')
 
+    api libs.androidx.fragment
+    implementation libs.androidx.appcompat
     implementation platform(libs.androidx.compose.bom)
     implementation libs.androidx.compose.ui.text.android
     implementation libs.androidx.constraintlayout

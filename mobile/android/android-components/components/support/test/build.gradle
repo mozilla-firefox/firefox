@@ -17,7 +17,8 @@ dependencies {
     implementation project(':components:concept-fetch')
     implementation project(':components:support-base')
 
-    implementation libs.androidx.fragment
+    api libs.androidx.fragment
+    implementation libs.androidx.appcompat
     implementation libs.androidx.test.core
     implementation libs.androidx.test.junit
     implementation libs.kotlin.reflect

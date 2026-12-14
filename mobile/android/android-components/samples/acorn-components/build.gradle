@@ -42,6 +42,7 @@ dependencies {
     implementation project(':components:ui-icons')
 
     implementation libs.androidx.activity
+    implementation libs.androidx.activity.compose
     implementation libs.androidx.appcompat
     implementation platform(libs.androidx.compose.bom)
     implementation libs.androidx.compose.foundation

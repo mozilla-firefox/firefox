@@ -38,12 +38,12 @@ android {
 dependencies {
     api project(":components:concept-base")
 
-    // We expose the app-compat as API so that consumers get access to the Lifecycle classes automatically
+    api libs.androidx.activity
     api libs.androidx.appcompat
+    api libs.androidx.fragment
 
     implementation project(':components:concept-fetch')
 
-    implementation libs.androidx.activity
     implementation libs.androidx.core
     implementation libs.androidx.lifecycle.viewmodel
     implementation libs.kotlinx.coroutines

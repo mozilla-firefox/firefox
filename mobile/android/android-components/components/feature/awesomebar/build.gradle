@@ -28,6 +28,7 @@ dependencies {
     implementation project(':components:support-utils')
     implementation project(':components:ui-icons')
 
+    implementation libs.androidx.appcompat.resources
     implementation libs.androidx.core
 
     testImplementation project(':components:lib-fetch-httpurlconnection')

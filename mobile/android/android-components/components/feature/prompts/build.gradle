@@ -30,8 +30,11 @@ dependencies {
     implementation project(':components:ui-widgets')
     implementation project(':components:ui-colors')
 
-    implementation libs.androidx.activity
+    api libs.androidx.activity
+    api libs.androidx.fragment
     implementation libs.androidx.activity.compose
+    implementation libs.androidx.appcompat
+    implementation libs.androidx.appcompat.resources
     implementation platform(libs.androidx.compose.bom)
     implementation libs.androidx.compose.foundation
     implementation libs.androidx.compose.material3

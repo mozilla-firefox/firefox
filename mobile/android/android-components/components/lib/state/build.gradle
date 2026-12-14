@@ -21,9 +21,11 @@ dependencies {
     implementation project(':components:support-ktx')
     implementation project(':components:support-utils')
 
+    api libs.androidx.fragment
+    implementation libs.androidx.activity
+    implementation libs.androidx.appcompat
     implementation platform(libs.androidx.compose.bom)
     implementation libs.androidx.compose.runtime.saveable
-    implementation libs.androidx.fragment
     implementation libs.androidx.lifecycle.compose
     implementation libs.androidx.lifecycle.process
     implementation libs.androidx.lifecycle.viewmodel.compose

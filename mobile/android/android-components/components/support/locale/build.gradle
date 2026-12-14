@@ -16,6 +16,7 @@ dependencies {
     implementation project(':components:support-base')
     implementation project(':components:support-utils')
 
+    api libs.androidx.appcompat
     implementation libs.androidx.core
     implementation libs.kotlinx.coroutines
 

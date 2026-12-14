@@ -15,6 +15,8 @@ android {
 dependencies {
     implementation project(':components:support-base')
 
+    api libs.androidx.appcompat
+
     testImplementation project(':components:support-test')
 
     testImplementation libs.androidx.test.junit

@@ -16,7 +16,7 @@ dependencies {
     implementation project(':components:support-ktx')
 
     implementation libs.androidx.annotation
-    implementation libs.androidx.appcompat
+    implementation libs.androidx.appcompat.resources
 
     testImplementation project(':components:support-test')
 
