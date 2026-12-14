@@ -11,8 +11,12 @@ support-files = [
   "file_crossCompartment_frame.html",
   "green.png",
   "multiple.ico",
+  "quadrants-h264.annexb",
+  "quadrants-vp9.ivf",
   "quadrants-vp9.webm",
   "videoFrameFormatChecks.js",
+  "videoFrameRemoteDecode.js",
+  "videoFrameRemoteDecodeWorker.js",
   "vp8-pixel-crop.webm",
 ]
 
@@ -84,6 +88,12 @@ skip-if = [
 ]
 
 ["test_videoFrame_mismatched_codedSize.html"]
+
+["test_videoFrame_remote_decode.html"]
+scheme = "https"
+skip-if = [
+  "os == 'android'", # Platform decoders hand back opaque textures, see bug 1969762
+]
 
 ["test_videoFrame_video_element.html"]
 scheme = "https"
