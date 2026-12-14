@@ -29,7 +29,7 @@
 #ifndef mozilla_TaggedAnonymousMemory_h
 #define mozilla_TaggedAnonymousMemory_h
 
-#ifndef XP_WIN
+#ifndef _WIN32
 
 #  ifdef __wasi__
 #    include <stdlib.h>
@@ -40,7 +40,7 @@
 
 #  include "mozilla/Types.h"  // IWYU pragma: keep(MFBT_API)
 
-#  ifdef XP_LINUX
+#  ifdef __linux__
 
 #    ifdef __cplusplus
 extern "C" {
@@ -57,7 +57,7 @@ MFBT_API void* MozTaggedAnonymousMmap(void* aAddr, size_t aLength, int aProt,
 }  // extern "C"
 #    endif
 
-#  else  // XP_LINUX
+#  else  // !__linux__
 
 static inline void MozTagAnonymousMemory(const void* aPtr, size_t aLength,
                                          const char* aTag) {}
@@ -73,8 +73,8 @@ static inline void* MozTaggedAnonymousMmap(void* aAddr, size_t aLength,
 #    endif
 }
 
-#  endif  // XP_LINUX
+#  endif  // __linux__
 
-#endif  // !XP_WIN
+#endif  // !_WIN32
 
 #endif  // mozilla_TaggedAnonymousMemory_h

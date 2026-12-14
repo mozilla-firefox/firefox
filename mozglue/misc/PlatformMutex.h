@@ -5,13 +5,13 @@
 #ifndef mozilla_PlatformMutex_h
 #define mozilla_PlatformMutex_h
 
-#if defined(XP_WIN) || defined(XP_LINUX)
+#if defined(_WIN32) || defined(__linux__)
 #  include <atomic>
 #endif
 
 #include "mozilla/Types.h"
 
-#if defined(XP_WIN) || defined(XP_LINUX)
+#if defined(_WIN32) || defined(__linux__)
 #  include "mozilla/Futex.h"
 #elif !defined(__wasi__)
 #  include <pthread.h>
@@ -25,7 +25,7 @@ class ConditionVariableImpl;
 
 class MutexImpl {
  public:
-#if (defined(XP_WIN) || defined(XP_LINUX)) && !defined(MOZ_TSAN)
+#if (defined(_WIN32) || defined(__linux__)) && !defined(MOZ_TSAN)
   constexpr MutexImpl() = default;
   ~MutexImpl() = default;
 #else
@@ -46,7 +46,7 @@ class MutexImpl {
   // through the PLT.
   MFBT_API bool tryLock();
 
-#if defined(XP_WIN) || defined(XP_LINUX)
+#if defined(_WIN32) || defined(__linux__)
   void reset() { mFutex.mValue.store(0, std::memory_order_relaxed); }
 #endif
 
@@ -54,7 +54,7 @@ class MutexImpl {
   void mutexLock();
   bool mutexTryLock();
 
-#if defined(XP_WIN) || defined(XP_LINUX)
+#if defined(_WIN32) || defined(__linux__)
   SmallFutex mFutex;
   static_assert(std::atomic<uint8_t>::is_always_lock_free);
   static_assert(sizeof(std::atomic<uint8_t>) == sizeof(uint8_t));

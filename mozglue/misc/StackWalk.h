@@ -203,7 +203,7 @@ MFBT_API void FramePointerStackWalk(MozWalkStackCallback aCallback,
                                     uint32_t aMaxFrames, void* aClosure,
                                     void** aBp, void* aStackEnd);
 
-#  if defined(XP_LINUX) || defined(XP_FREEBSD)
+#  if defined(__linux__) || defined(__FreeBSD__)
 MFBT_API void DemangleSymbol(const char* aSymbol, char* aBuffer, int aBufLen);
 #  endif
 

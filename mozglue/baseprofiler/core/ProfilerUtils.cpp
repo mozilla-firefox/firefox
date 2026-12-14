@@ -27,7 +27,7 @@ BaseProfilerThreadId profiler_current_thread_id() {
 }  // namespace mozilla::baseprofiler
 
 // --------------------------------------------- Windows process & thread ids
-#elif defined(XP_WIN)
+#elif defined(_WIN32)
 
 #  include <process.h>
 #  include <processthreadsapi.h>
@@ -63,8 +63,8 @@ BaseProfilerProcessId profiler_current_process_id() {
 }  // namespace mozilla::baseprofiler
 
 // --------------------------------------------- Non-Windows thread id
-// ------------------------------------------------------- macOS
-#  if defined(XP_MACOSX)
+// ------------------------------------------------------- macOS/iOS
+#  if defined(__APPLE__)
 
 #    include <pthread.h>
 
@@ -82,7 +82,7 @@ BaseProfilerThreadId profiler_current_thread_id() {
 
 // ------------------------------------------------------- Android
 // Test Android before Linux, because Linux includes Android.
-#  elif defined(__ANDROID__) || defined(ANDROID)
+#  elif defined(__ANDROID__)
 
 namespace mozilla::baseprofiler {
 
@@ -93,7 +93,7 @@ BaseProfilerThreadId profiler_current_thread_id() {
 }  // namespace mozilla::baseprofiler
 
 // ------------------------------------------------------- Linux
-#  elif defined(XP_LINUX)
+#  elif defined(__linux__)
 
 #    include <sys/syscall.h>
 
@@ -111,7 +111,7 @@ BaseProfilerThreadId profiler_current_thread_id() {
 }  // namespace mozilla::baseprofiler
 
 // ------------------------------------------------------- FreeBSD
-#  elif defined(XP_FREEBSD)
+#  elif defined(__FreeBSD__)
 
 #    include <sys/thr.h>
 
@@ -139,7 +139,7 @@ BaseProfilerThreadId profiler_current_thread_id() {
 }  // namespace mozilla::baseprofiler
 
 #  endif
-#endif  // End of non-XP_WIN.
+#endif  // End of non-_WIN32.
 
 // --------------------------------------------- Platform-agnostic definitions
 

@@ -32,7 +32,7 @@
  * is 4 on 32-bit Android. TestTypeTraits.cpp asserts that these new macro
  * definitions match the actual type sizes seen at compile time.
  */
-#if defined(ANDROID) && !defined(__LP64__)
+#if defined(__ANDROID__) && !defined(__LP64__)
 #  undef PRIdPTR      /* intptr_t  */
 #  define PRIdPTR "d" /* intptr_t  */
 #  undef PRIiPTR      /* intptr_t  */
@@ -52,7 +52,7 @@
  * PRI*FAST16/32 macros are defined as "d", but the types themselves are defined
  * as long and unsigned long.
  */
-#if defined(ANDROID) && defined(__LP64__)
+#if defined(__ANDROID__) && defined(__LP64__)
 #  undef PRIdFAST16         /* int_fast16_t */
 #  define PRIdFAST16 PRId64 /* int_fast16_t */
 #  undef PRIiFAST16         /* int_fast16_t */

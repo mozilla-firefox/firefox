@@ -30,7 +30,7 @@ class TimeStampTests;
 // Whether the platform's tick rate is only known at run time. Must agree with
 // the implementation picked by mozglue/misc/timestamp.mozbuild, which each
 // TimeStamp_*.cpp checks.
-#if defined(XP_WIN) || defined(XP_DARWIN)
+#if defined(_WIN32) || (defined(__APPLE__) && defined(__MACH__))
 #  define MOZ_TIMESTAMP_TICK_RATE_IS_DYNAMIC 1
 #endif
 
@@ -514,15 +514,11 @@ class TimeStamp {
    * retrieved by mozilla::TimeStamp. Since we need this for
    * vsync timestamps, we enable the creation of mozilla::TimeStamps
    * on platforms that support vsync aligned refresh drivers / compositors
-   * Verified true as of Jan 31, 2015: B2G and OS X
-   * False on Windows 7
    * Android's event time uses CLOCK_MONOTONIC via SystemClock.uptimeMilles.
-   * So it is same value of TimeStamp posix implementation.
-   * Wayland/GTK event time also uses CLOCK_MONOTONIC on Weston/Mutter
-   * compositors.
-   * UNTESTED ON OTHER PLATFORMS
+   * This means any non-Windows target, because the POSIX backend's tick is also
+   * CLOCK_MONOTONIC. Windows event times are a different unit.
    */
-#if defined(XP_DARWIN) || defined(MOZ_WIDGET_ANDROID) || defined(MOZ_WIDGET_GTK)
+#ifndef _WIN32
   static TimeStamp FromSystemTime(int64_t aSystemTime) {
     static_assert(sizeof(aSystemTime) == sizeof(TimeStampValue),
                   "System timestamp should be same units as TimeStampValue");
@@ -592,18 +588,18 @@ class TimeStamp {
    */
   static MFBT_API void RecordProcessRestart();
 
-#ifdef XP_LINUX
+#ifdef __linux__
   uint64_t RawClockMonotonicNanosecondsSinceBoot() const {
     return static_cast<uint64_t>(mValue);
   }
 #endif
 
-#ifdef XP_DARWIN
+#if defined(__APPLE__) && defined(__MACH__)
   // Returns the number of nanoseconds since the mach_absolute_time origin.
   MFBT_API uint64_t RawMachAbsoluteTimeNanoseconds() const;
 #endif
 
-#ifdef XP_WIN
+#ifdef _WIN32
   uint64_t RawQueryPerformanceCounterValue() const {
     return static_cast<uint64_t>(mValue);
   }

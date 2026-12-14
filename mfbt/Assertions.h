@@ -17,11 +17,10 @@
     !defined(__wasi__)
 #  define MOZ_DUMP_ASSERTION_STACK
 #endif
-#if defined(XP_WIN) && (defined(DEBUG) || defined(FUZZING))
+#if defined(_WIN32) && (defined(DEBUG) || defined(FUZZING))
 #  define MOZ_BUFFER_STDERR
 #endif
 
-// It appears that this is sometimes compiled without XP_WIN
 #if defined(_WIN32)
 #  include <process.h>
 #  define MOZ_GET_PID() _getpid()
@@ -87,13 +86,13 @@ __declspec(dllimport) int __stdcall TerminateProcess(void* hProcess,
 __declspec(dllimport) void* __stdcall GetCurrentProcess(void);
 MOZ_END_EXTERN_C
 #endif
-#ifdef ANDROID
+#ifdef __ANDROID__
 #  include <android/log.h>
 #endif
 
 MOZ_BEGIN_EXTERN_C
 
-#if defined(ANDROID) && defined(MOZ_DUMP_ASSERTION_STACK)
+#if defined(__ANDROID__) && defined(MOZ_DUMP_ASSERTION_STACK)
 [[maybe_unused]] static void MOZ_ReportAssertionFailurePrintFrame(
     const char* aBuf) {
   __android_log_print(ANDROID_LOG_FATAL, "MOZ_Assert", "%s", aBuf);
@@ -141,7 +140,7 @@ MOZ_ReportAssertionFailure(const char* aStr, const char* aFilename,
                            int aLine) MOZ_PRETEND_NORETURN_FOR_STATIC_ANALYSIS {
   aFilename = MOZ_StripRelativeComponents(aFilename);
   MOZ_FUZZING_HANDLE_CRASH_EVENT4("MOZ_ASSERT", aFilename, aLine, aStr);
-#ifdef ANDROID
+#ifdef __ANDROID__
   __android_log_print(ANDROID_LOG_FATAL, "MOZ_Assert",
                       "[%d] Assertion failure: %s, at %s:%d\n", MOZ_GET_PID(),
                       aStr, aFilename, aLine);
@@ -170,7 +169,7 @@ MOZ_ReportAssertionFailure(const char* aStr, const char* aFilename,
     const char* aStr, const char* aFilename,
     int aLine) MOZ_PRETEND_NORETURN_FOR_STATIC_ANALYSIS {
   aFilename = MOZ_StripRelativeComponents(aFilename);
-#ifdef ANDROID
+#ifdef __ANDROID__
   __android_log_print(ANDROID_LOG_FATAL, "MOZ_CRASH",
                       "[%d] Hit MOZ_CRASH(%s) at %s:%d\n", MOZ_GET_PID(), aStr,
                       aFilename, aLine);

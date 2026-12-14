@@ -1143,7 +1143,7 @@
  *
  *   virtual ReturnType MOZ_XPCOM_ABI foo();
  */
-#if defined(XP_WIN)
+#if defined(_WIN32)
 #  define MOZ_XPCOM_ABI __stdcall
 #else
 #  define MOZ_XPCOM_ABI

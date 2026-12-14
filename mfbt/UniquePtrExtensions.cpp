@@ -7,7 +7,7 @@
 #include "mozilla/Assertions.h"
 #include "mozilla/DebugOnly.h"
 
-#ifdef XP_WIN
+#ifdef _WIN32
 #  include <windows.h>
 #else
 #  include <errno.h>
@@ -21,7 +21,7 @@ namespace detail {
 void FileHandleDeleter::operator()(FileHandleHelper aHelper) {
   if (aHelper != nullptr) {
     DebugOnly<bool> ok;
-#ifdef XP_WIN
+#ifdef _WIN32
     ok = CloseHandle(aHelper);
 #else
     ok = close(aHelper) == 0 || errno == EINTR;
@@ -32,7 +32,7 @@ void FileHandleDeleter::operator()(FileHandleHelper aHelper) {
 
 }  // namespace detail
 
-#ifdef XP_UNIX
+#ifndef _WIN32
 void SetCloseOnExec(detail::FileHandleType aFile) {
   // The fcntl calls shouldn't fail if aFile is valid.
   if (aFile >= 0) {
@@ -49,7 +49,7 @@ void SetCloseOnExec(detail::FileHandleType aFile) {
 #ifndef __wasm__
 UniqueFileHandle DuplicateFileHandle(detail::FileHandleType aFile) {
   if (FileHandleIsValid(aFile)) {
-#  ifdef XP_WIN
+#  ifdef _WIN32
     HANDLE handle;
     HANDLE currentProcess = ::GetCurrentProcess();
     if (::DuplicateHandle(currentProcess, aFile, currentProcess, &handle, 0,

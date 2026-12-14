@@ -7,7 +7,7 @@
 #ifndef mozilla_ThreadLocal_h
 #define mozilla_ThreadLocal_h
 
-#if !defined(XP_WIN) && !defined(__wasi__)
+#if !defined(_WIN32) && !defined(__wasi__)
 #  include <pthread.h>
 #endif
 
@@ -20,7 +20,7 @@ namespace mozilla {
 
 namespace detail {
 
-#ifdef XP_MACOSX
+#ifdef __APPLE__
 #  if defined(__has_feature)
 #    if __has_feature(cxx_thread_local)
 #      define MACOSX_HAS_THREAD_LOCAL
@@ -82,7 +82,7 @@ struct Helper<S*> {
   typedef S* Type;
 };
 
-#if defined(XP_WIN)
+#if defined(_WIN32)
 /*
  * ThreadLocalKeyStorage uses Thread Local APIs that are declared in
  * processthreadsapi.h. To use this class on Windows, include that file
@@ -233,7 +233,7 @@ inline void ThreadLocal<T, Storage>::set(const T aValue) {
   }
 }
 
-#if defined(XP_WIN) || defined(MACOSX_HAS_THREAD_LOCAL)
+#if defined(_WIN32) || defined(MACOSX_HAS_THREAD_LOCAL)
 #  define MOZ_THREAD_LOCAL(TYPE)                 \
     thread_local ::mozilla::detail::ThreadLocal< \
         TYPE, ::mozilla::detail::ThreadLocalNativeStorage>

@@ -29,7 +29,7 @@ struct FutexImpl {
 };
 
 using Futex = FutexImpl<uint32_t>;
-#ifdef XP_WIN
+#ifdef _WIN32
 using SmallFutex = FutexImpl<uint8_t>;
 #else
 // On Linux the futex word must be a 32-bit value.

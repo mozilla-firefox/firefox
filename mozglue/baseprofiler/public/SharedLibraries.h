@@ -100,7 +100,7 @@ static bool CompareAddresses(const SharedLibrary& first,
 class SharedLibraryInfo {
  public:
   MFBT_API static SharedLibraryInfo GetInfoForSelf();
-#ifdef XP_WIN
+#ifdef _WIN32
   MFBT_API static SharedLibraryInfo GetInfoFromPath(const wchar_t* aPath);
 #endif
 

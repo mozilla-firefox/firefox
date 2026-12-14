@@ -18,7 +18,7 @@
 template <typename T>
 class nsTSubstring;
 
-#ifdef ANDROID
+#ifdef __ANDROID__
 #  include <android/log.h>
 #endif
 
@@ -79,7 +79,7 @@ auto&& MozDbg(const char* aFile, int aLine, const char* aExpression,
   std::ostringstream s;
   s << "[MozDbg] [" << aFile << ':' << aLine << "] " << aExpression << " = ";
   mozilla::DebugValue(s, std::forward<T>(aValue)) << '\n';
-#ifdef ANDROID
+#ifdef __ANDROID__
   __android_log_print(ANDROID_LOG_INFO, "Gecko", "%s", s.str().c_str());
 #else
   fputs(s.str().c_str(), stderr);

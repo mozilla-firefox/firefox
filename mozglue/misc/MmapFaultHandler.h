@@ -5,7 +5,7 @@
 #ifndef MmapFaultHandler_h_
 #define MmapFaultHandler_h_
 
-#if defined(XP_WIN)
+#if defined(_WIN32)
 // Windows
 
 #  ifdef HAVE_SEH_EXCEPTIONS
@@ -25,7 +25,7 @@
 #    define MMAP_FAULT_HANDLER_CATCH(retval) }
 #  endif
 
-#elif defined(XP_DARWIN)
+#elif defined(__APPLE__)
 // MacOS
 
 #  define MMAP_FAULT_HANDLER_BEGIN_HANDLE(fd) {

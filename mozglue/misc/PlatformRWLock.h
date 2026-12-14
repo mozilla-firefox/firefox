@@ -7,11 +7,11 @@
 
 #include "mozilla/Types.h"
 
-#if defined(XP_WIN) || defined(XP_LINUX) || defined(XP_DARWIN)
+#if defined(_WIN32) || defined(__linux__) || defined(__APPLE__)
 #  include "mozilla/Futex.h"
 // Whether we need to count the writers blocked on mWriterNotify, because
 // Futex::wake() can't tell us whether it woke up a writer.
-#  ifdef XP_WIN
+#  ifdef _WIN32
 #    define MOZ_RWLOCK_COUNT_WRITERS
 #  endif
 #else
@@ -22,7 +22,7 @@ namespace mozilla::detail {
 
 class RWLockImpl {
  public:
-#if (defined(XP_WIN) || defined(XP_LINUX) || defined(XP_DARWIN)) && \
+#if (defined(_WIN32) || defined(__linux__) || defined(__APPLE__)) && \
     !defined(MOZ_TSAN)
   constexpr RWLockImpl() = default;
   ~RWLockImpl() = default;
@@ -47,7 +47,7 @@ class RWLockImpl {
   MFBT_API void writeUnlock();
 
  private:
-#if defined(XP_WIN) || defined(XP_LINUX) || defined(XP_DARWIN)
+#if defined(_WIN32) || defined(__linux__) || defined(__APPLE__)
   void readContended();
   void writeContended();
   void wakeWriterOrReaders(uint32_t aState);

@@ -17,7 +17,7 @@ using ThreadIdType = unsigned;
 }  // namespace mozilla::baseprofiler::detail
 
 // --------------------------------------------- Windows process & thread ids
-#elif defined(XP_WIN)
+#elif defined(_WIN32)
 
 namespace mozilla::baseprofiler::detail {
 using ProcessIdType = int;
@@ -34,8 +34,8 @@ using ProcessIdType = decltype(getpid());
 }  // namespace mozilla::baseprofiler::detail
 
 // --------------------------------------------- Non-Windows thread id
-// ------------------------------------------------------- macOS
-#  if defined(XP_MACOSX)
+// ------------------------------------------------------- macOS/iOS
+#  if defined(__APPLE__)
 
 namespace mozilla::baseprofiler::detail {
 using ThreadIdType = uint64_t;
@@ -43,7 +43,7 @@ using ThreadIdType = uint64_t;
 
 // ------------------------------------------------------- Android
 // Test Android before Linux, because Linux includes Android.
-#  elif defined(__ANDROID__) || defined(ANDROID)
+#  elif defined(__ANDROID__)
 
 #    include <sys/types.h>
 namespace mozilla::baseprofiler::detail {
@@ -51,14 +51,14 @@ using ThreadIdType = decltype(gettid());
 }  // namespace mozilla::baseprofiler::detail
 
 // ------------------------------------------------------- Linux
-#  elif defined(XP_LINUX)
+#  elif defined(__linux__)
 
 namespace mozilla::baseprofiler::detail {
 using ThreadIdType = long;
 }  // namespace mozilla::baseprofiler::detail
 
 // ------------------------------------------------------- FreeBSD
-#  elif defined(XP_FREEBSD)
+#  elif defined(__FreeBSD__)
 
 namespace mozilla::baseprofiler::detail {
 using ThreadIdType = long;
@@ -74,7 +74,7 @@ using ThreadIdType = std::thread::id;
 }  // namespace mozilla::baseprofiler::detail
 
 #  endif
-#endif  // End of non-XP_WIN.
+#endif  // End of non-_WIN32.
 
 #include <stdint.h>
 #include <string.h>

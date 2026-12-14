@@ -12,14 +12,14 @@
 #ifndef mozilla_FStream_h
 #define mozilla_FStream_h
 
-#if defined(XP_WIN)
+#if defined(_WIN32)
 #  include "mozilla/Char16.h"
 #endif
 #include <fstream>
 
 namespace mozilla {
 
-#if defined(XP_WIN)
+#if defined(_WIN32)
 class IFStream : public std::ifstream {
  public:
   explicit IFStream(char16ptr_t filename, openmode mode = in)

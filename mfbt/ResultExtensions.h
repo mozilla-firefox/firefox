@@ -279,7 +279,7 @@ auto ToResultInvokeMember(const SmartPtr<const T>& aObj,
   return ToResultInvokeMember<E>(*aObj, aFunc, std::forward<Args>(aArgs)...);
 }
 
-#if defined(XP_WIN) && !defined(_WIN64)
+#if defined(_WIN32) && !defined(_WIN64)
 template <typename E = nsresult, typename T, typename U, typename... XArgs,
           typename... Args,
           typename = std::enable_if_t<std::is_base_of_v<U, T>>>
