@@ -1,0 +1,18 @@
+{
+  "label": "kevinmurphy.com.au",
+  "bugs": {
+    "2102415": {
+      "issue": "broken-layout",
+      "matches": ["*://kevinmurphy.com.au/*"]
+    }
+  },
+  "css": {
+    "fix_subcategory_links_height": ".subcategory-links-section .swiper-wrapper { height: auto !important; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "css": ["fix_subcategory_links_height"]
+    }
+  ]
+}
