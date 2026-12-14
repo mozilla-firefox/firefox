@@ -2587,9 +2587,12 @@ nsresult imgLoader::LoadImage(
   // create one.
   if (!*_retval) {
     // A document reusing an image another document loaded gets the resource
-    // timing entry it would have had for its own fetch.
+    // timing entry it would have had for its own fetch. As in
+    // LoadInfo::GetPerformanceStorage, a fetch whose triggering principal is
+    // not the document's (e.g. an image of a cross-origin stylesheet) has none.
     const auto* perfData = request->GetPerfData();
-    if (perfData && aLoadingDocument &&
+    if (perfData && aLoadingDocument && aTriggeringPrincipal &&
+        aTriggeringPrincipal->Equals(aLoadingDocument->NodePrincipal()) &&
         !request->CanReuseWithoutValidation(aLoadingDocument)) {
       nsAutoCString spec;
       aURI->GetSpec(spec);
