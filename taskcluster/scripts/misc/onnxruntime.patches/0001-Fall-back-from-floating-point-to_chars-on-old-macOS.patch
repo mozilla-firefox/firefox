@@ -1,0 +1,27 @@
+Subject: [PATCH] Fall back from floating-point to_chars on old macOS
+
+onnx 1.23's printer.cc formats floating-point numbers with std::to_chars,
+which Apple's libc++ only provides from macOS 13.3. onnxruntime's onnx.patch
+already falls back to a stream for iOS before 16.3; extend that guard to
+macOS before 13.3, our deployment targets being older.
+
+Fixed upstream by https://github.com/onnx/onnx/pull/8633. Drop this patch once
+onnxruntime pins an onnx release containing it.
+---
+diff --git a/cmake/patches/onnx/onnx.patch b/cmake/patches/onnx/onnx.patch
+index cc0005b..1590225 100644
+--- a/cmake/patches/onnx/onnx.patch
++++ b/cmake/patches/onnx/onnx.patch
+@@ -103,9 +103,9 @@ index 1d43bccb0..b6beed6f3 100644
+  // point, the shortest form that round-trips through the parser.
+  template <typename T>
+  void PrintNumber(std::ostream& os, T value) {
+-+#if defined(__APPLE__) && defined(__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__) && \
+-+    __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__ < 160300
+-+  // std::to_chars is unavailable when targeting iOS releases before 16.3.
+++#if defined(__APPLE__) && ((defined(__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__) && __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ < 130300) || \
+++    (defined(__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__) && __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__ < 160300))
+++  // std::to_chars is unavailable when targeting macOS releases before 13.3 or iOS releases before 16.3.
+ +  std::ostringstream value_stream;
+ +  value_stream.imbue(std::locale::classic());
+ +  value_stream << std::setprecision(std::numeric_limits<T>::max_digits10) << value;

@@ -220,6 +220,8 @@ python3 tools/ci_build/build.py \
     --cmake_extra_defines onnxruntime_BUILD_UNIT_TESTS=OFF\
     --cmake_extra_defines PYTHON_EXECUTABLE=$(which python3)\
     --cmake_extra_defines ONNX_USE_LITE_PROTO=ON\
+    --cmake_extra_defines onnxruntime_DISABLE_DEVICE_DISCOVERY=ON\
+    --cmake_extra_defines onnxruntime_DISABLE_STREAM=ON\
     --disable_exceptions \
     --cmake_extra_defines CMAKE_C_FLAGS_INIT="$HARDENING_FLAGS $TARGET_FLAGS $DEBUG_INFO_FLAGS"\
     --cmake_extra_defines CMAKE_CXX_FLAGS_INIT="$HARDENING_FLAGS $TARGET_FLAGS $EXTRA_CXX_FLAGS $DEBUG_INFO_FLAGS"\

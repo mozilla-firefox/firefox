@@ -31,8 +31,7 @@ mkdir $tardir
 cd $tardir
 
 # actual download
-# Filter-out onnxruntime-extensions because the repo is currently 404, and we don't build it
-# anyways.
+# Filter-out onnxruntime-extensions, which we don't build.
 grep -v '^#' ../cmake/deps.txt | grep -v onnxruntime-extensions | while IFS=';' read -r name url sha1 ; do
     test -n "$url" || continue
     $curl -fL --retry 5 --retry-all-errors -O "$url"

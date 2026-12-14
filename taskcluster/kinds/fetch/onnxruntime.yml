@@ -4,9 +4,8 @@
 ---
 task-defaults:
     fetch:
-        # Normally https://github.com/Microsoft/onnxruntime, but it's currently unavailable
-        repo: https://github.com/intel/onnxruntime
-        revision: f2c39fe2f838cf35ce7da92824f5a5e3ee6e88a7
+        repo: https://github.com/Microsoft/onnxruntime
+        revision: fab30a46491a40f5e4c968b80e8a59acbbb91b53
 
 onnxruntime-src:
     description: Source code for ONNX runtime
