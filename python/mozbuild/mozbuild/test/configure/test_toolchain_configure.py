@@ -168,8 +168,8 @@ def XCODE(compiler):
 
 CLANG_14 = CLANG("14.0.0") + DEFAULT_C17
 CLANGXX_14 = CLANGXX("14.0.0") + DEFAULT_CXX_14
-CLANG_19 = CLANG("19.1.7") + DEFAULT_C17
-CLANGXX_19 = CLANGXX("19.1.7") + DEFAULT_CXX_17 + SUPPORTS_CXX20 + SUPPORTS_GNUXX20
+CLANG_20 = CLANG("20.1.8") + DEFAULT_C17
+CLANGXX_20 = CLANGXX("20.1.8") + DEFAULT_CXX_17 + SUPPORTS_CXX20 + SUPPORTS_GNUXX20
 
 XCODE_CLANG_14 = XCODE(CLANG("14.0.0") + DEFAULT_C17)
 XCODE_CLANGXX_14 = XCODE(
@@ -179,17 +179,17 @@ XCODE_CLANGXX_14 = XCODE(
     + SUPPORTS_GNUXX20
     + SUPPORTS_CXX20
 )
-XCODE_CLANG_19 = XCODE(CLANG("17.0.0") + DEFAULT_C17)
-XCODE_CLANGXX_19 = XCODE(
-    CLANGXX("17.0.0")
+XCODE_CLANG_21 = XCODE(CLANG("21.0.0") + DEFAULT_C17)
+XCODE_CLANGXX_21 = XCODE(
+    CLANGXX("21.0.0")
     + DEFAULT_CXX_14
     + SUPPORTS_GNUXX17
     + SUPPORTS_CXX17
     + SUPPORTS_GNUXX20
     + SUPPORTS_CXX20
 )
-DEFAULT_CLANG = CLANG_19
-DEFAULT_CLANGXX = CLANGXX_19
+DEFAULT_CLANG = CLANG_20
+DEFAULT_CLANGXX = CLANGXX_20
 
 
 def CLANG_PLATFORM(gcc_platform):
@@ -248,8 +248,8 @@ CLANG_CL_14 = (
     + SUPPORTS_CXX17
     + SUPPORTS_CXX20
 ) + {"*.cpp": {"__STDC_VERSION__": False, "__cplusplus": "201703L"}}
-CLANG_CL_19 = (
-    CLANG_19
+CLANG_CL_20 = (
+    CLANG_20
     + VS("18.00.00000")
     + SUPPORTS_GNU17
     + SUPPORTS_GNUXX11
@@ -470,8 +470,8 @@ class LinuxToolchainTest(BaseToolchainTest):
         "/usr/bin/clang++": DEFAULT_CLANGXX + CLANG_PLATFORM_X86_64_LINUX,
         "/usr/bin/clang-14": CLANG_14 + CLANG_PLATFORM_X86_64_LINUX,
         "/usr/bin/clang++-14": CLANGXX_14 + CLANG_PLATFORM_X86_64_LINUX,
-        "/usr/bin/clang-19": CLANG_19 + CLANG_PLATFORM_X86_64_LINUX,
-        "/usr/bin/clang++-19": CLANGXX_19 + CLANG_PLATFORM_X86_64_LINUX,
+        "/usr/bin/clang-20": CLANG_20 + CLANG_PLATFORM_X86_64_LINUX,
+        "/usr/bin/clang++-20": CLANGXX_20 + CLANG_PLATFORM_X86_64_LINUX,
     }
 
     GCC_7_RESULT = old_gcc_message("7.3.0")
@@ -502,27 +502,27 @@ class LinuxToolchainTest(BaseToolchainTest):
     DEFAULT_GXX_RESULT = GXX_14_RESULT + {"compiler": "/usr/bin/g++"}
 
     CLANG_14_RESULT = (
-        "Only clang/llvm 19.0 or newer is supported (found version 14.0.0)."
+        "Only clang/llvm 20.0 or newer is supported (found version 14.0.0)."
     )
     CLANGXX_14_RESULT = (
-        "Only clang/llvm 19.0 or newer is supported (found version 14.0.0)."
+        "Only clang/llvm 20.0 or newer is supported (found version 14.0.0)."
     )
-    CLANG_19_RESULT = CompilerResult(
+    CLANG_20_RESULT = CompilerResult(
         flags=[],
-        version="19.1.7",
+        version="20.1.8",
         type="clang",
-        compiler="/usr/bin/clang-19",
+        compiler="/usr/bin/clang-20",
         language="C",
     )
-    CLANGXX_19_RESULT = CompilerResult(
+    CLANGXX_20_RESULT = CompilerResult(
         flags=["-std=gnu++20"],
-        version="19.1.7",
+        version="20.1.8",
         type="clang",
-        compiler="/usr/bin/clang++-19",
+        compiler="/usr/bin/clang++-20",
         language="C++",
     )
-    DEFAULT_CLANG_RESULT = CLANG_19_RESULT + {"compiler": "/usr/bin/clang"}
-    DEFAULT_CLANGXX_RESULT = CLANGXX_19_RESULT + {"compiler": "/usr/bin/clang++"}
+    DEFAULT_CLANG_RESULT = CLANG_20_RESULT + {"compiler": "/usr/bin/clang"}
+    DEFAULT_CLANGXX_RESULT = CLANGXX_20_RESULT + {"compiler": "/usr/bin/clang++"}
 
     def test_default(self):
         # We'll try clang and gcc, and find clang first.
@@ -672,10 +672,10 @@ class LinuxToolchainTest(BaseToolchainTest):
         self.do_toolchain_test(
             self.PATHS,
             {
-                "c_compiler": self.CLANG_19_RESULT,
-                "cxx_compiler": self.CLANGXX_19_RESULT,
+                "c_compiler": self.CLANG_20_RESULT,
+                "cxx_compiler": self.CLANGXX_20_RESULT,
             },
-            environ={"CC": "clang-19"},
+            environ={"CC": "clang-20"},
         )
 
     def test_unsupported_clang(self):
@@ -862,28 +862,28 @@ class OSXToolchainTest(BaseToolchainTest):
         "/usr/bin/g++-7": GXX_7 + GCC_PLATFORM_X86_64_OSX,
         "/usr/bin/gcc-11": GCC_11 + GCC_PLATFORM_X86_64_OSX,
         "/usr/bin/g++-11": GXX_11 + GCC_PLATFORM_X86_64_OSX,
-        "/usr/bin/clang": XCODE_CLANG_19 + CLANG_PLATFORM_X86_64_OSX,
-        "/usr/bin/clang++": XCODE_CLANGXX_19 + CLANG_PLATFORM_X86_64_OSX,
+        "/usr/bin/clang": XCODE_CLANG_21 + CLANG_PLATFORM_X86_64_OSX,
+        "/usr/bin/clang++": XCODE_CLANGXX_21 + CLANG_PLATFORM_X86_64_OSX,
         "/usr/bin/clang-14": XCODE_CLANG_14 + CLANG_PLATFORM_X86_64_OSX,
         "/usr/bin/clang++-14": XCODE_CLANGXX_14 + CLANG_PLATFORM_X86_64_OSX,
         "/usr/bin/xcrun": xcrun,
     }
     CLANG_14_RESULT = (
-        "Only clang/llvm 19.0 or newer is supported (found version 14.0.0)."
+        "Only clang/llvm 20.0 or newer is supported (found version 14.0.0)."
     )
     CLANGXX_14_RESULT = (
-        "Only clang/llvm 19.0 or newer is supported (found version 14.0.0)."
+        "Only clang/llvm 20.0 or newer is supported (found version 14.0.0)."
     )
     DEFAULT_CLANG_RESULT = CompilerResult(
         flags=[],
-        version="19.1.4",
+        version="21.1.6.or.more",
         type="clang",
         compiler="/usr/bin/clang",
         language="C",
     )
     DEFAULT_CLANGXX_RESULT = CompilerResult(
         flags=["-stdlib=libc++", "-std=gnu++20"],
-        version="19.1.4",
+        version="21.1.6.or.more",
         type="clang",
         compiler="/usr/bin/clang++",
         language="C++",
@@ -958,7 +958,7 @@ class WindowsToolchainTest(BaseToolchainTest):
     PATHS = {
         "/usr/bin/cl": VS_2017u8 + VS_PLATFORM_X86,
         "/usr/bin/clang-cl-14": CLANG_CL_14 + CLANG_CL_PLATFORM_X86,
-        "/usr/bin/clang-cl": CLANG_CL_19 + CLANG_CL_PLATFORM_X86,
+        "/usr/bin/clang-cl": CLANG_CL_20 + CLANG_CL_PLATFORM_X86,
         "/usr/bin/gcc": DEFAULT_GCC + GCC_PLATFORM_X86_WIN + MINGW32,
         "/usr/bin/g++": DEFAULT_GXX + GCC_PLATFORM_X86_WIN + MINGW32,
         "/usr/bin/gcc-7": GCC_7 + GCC_PLATFORM_X86_WIN + MINGW32,
@@ -973,17 +973,17 @@ class WindowsToolchainTest(BaseToolchainTest):
     CLANG_14_RESULT = LinuxToolchainTest.CLANG_14_RESULT
     CLANGXX_14_RESULT = LinuxToolchainTest.CLANGXX_14_RESULT
     CLANG_CL_14_RESULT = (
-        "Only clang-cl 19.0 or newer is supported (found version 14.0.0)."
+        "Only clang-cl 20.0 or newer is supported (found version 14.0.0)."
     )
-    CLANG_CL_19_RESULT = CompilerResult(
-        version="19.1.7",
+    CLANG_CL_20_RESULT = CompilerResult(
+        version="20.1.8",
         flags=[],
         type="clang-cl",
         compiler="/usr/bin/clang-cl",
         language="C",
     )
-    CLANGXX_CL_19_RESULT = CompilerResult(
-        version="19.1.7",
+    CLANGXX_CL_20_RESULT = CompilerResult(
+        version="20.1.8",
         flags=["-std:c++20"],
         type="clang-cl",
         compiler="/usr/bin/clang-cl",
@@ -1010,8 +1010,8 @@ class WindowsToolchainTest(BaseToolchainTest):
         self.do_toolchain_test(
             self.PATHS,
             {
-                "c_compiler": self.CLANG_CL_19_RESULT,
-                "cxx_compiler": self.CLANGXX_CL_19_RESULT,
+                "c_compiler": self.CLANG_CL_20_RESULT,
+                "cxx_compiler": self.CLANGXX_CL_20_RESULT,
             },
         )
 
@@ -1115,9 +1115,9 @@ class WindowsToolchainTest(BaseToolchainTest):
                 self.do_toolchain_test(
                     self.PATHS,
                     {
-                        "c_compiler": self.CLANG_CL_19_RESULT
+                        "c_compiler": self.CLANG_CL_20_RESULT
                         + {"flags": version_flags + sysroot_flags},
-                        "cxx_compiler": self.CLANGXX_CL_19_RESULT
+                        "cxx_compiler": self.CLANGXX_CL_20_RESULT
                         + {"flags": PrependFlags(version_flags)}
                         + {"flags": sysroot_flags},
                     },
@@ -1145,7 +1145,7 @@ class Windows64ToolchainTest(WindowsToolchainTest):
 
     PATHS = {
         "/usr/bin/cl": VS_2017u8 + VS_PLATFORM_X86_64,
-        "/usr/bin/clang-cl": CLANG_CL_19 + CLANG_CL_PLATFORM_X86_64,
+        "/usr/bin/clang-cl": CLANG_CL_20 + CLANG_CL_PLATFORM_X86_64,
         "/usr/bin/clang-cl-14": CLANG_CL_14 + CLANG_CL_PLATFORM_X86_64,
         "/usr/bin/gcc": DEFAULT_GCC + GCC_PLATFORM_X86_64_WIN + MINGW32,
         "/usr/bin/g++": DEFAULT_GXX + GCC_PLATFORM_X86_64_WIN + MINGW32,
@@ -1513,19 +1513,19 @@ class OSXCrossToolchainTest(BaseToolchainTest):
     TARGET = "i686-apple-darwin11.2.0"
     PATHS = dict(LinuxToolchainTest.PATHS)
     PATHS.update({
-        "/usr/bin/clang": CLANG_19 + CLANG_PLATFORM_X86_64_LINUX,
-        "/usr/bin/clang++": CLANGXX_19 + CLANG_PLATFORM_X86_64_LINUX,
+        "/usr/bin/clang": CLANG_20 + CLANG_PLATFORM_X86_64_LINUX,
+        "/usr/bin/clang++": CLANGXX_20 + CLANG_PLATFORM_X86_64_LINUX,
     })
     DEFAULT_CLANG_RESULT = CompilerResult(
         flags=[],
-        version="19.1.7",
+        version="20.1.8",
         type="clang",
         compiler="/usr/bin/clang",
         language="C",
     )
     DEFAULT_CLANGXX_RESULT = CompilerResult(
         flags=["-std=gnu++20"],
-        version="19.1.7",
+        version="20.1.8",
         type="clang",
         compiler="/usr/bin/clang++",
         language="C++",
@@ -1564,7 +1564,7 @@ class OSXCrossToolchainTest(BaseToolchainTest):
 class WindowsCrossToolchainTest(BaseToolchainTest):
     TARGET = "x86_64-pc-windows-msvc"
     PATHS = {
-        "/usr/bin/clang-cl": CLANG_CL_19 + CLANG_CL_PLATFORM_X86_64,
+        "/usr/bin/clang-cl": CLANG_CL_20 + CLANG_CL_PLATFORM_X86_64,
         **LinuxToolchainTest.PATHS,
     }
     DEFAULT_CLANG_RESULT = LinuxToolchainTest.DEFAULT_CLANG_RESULT
@@ -1574,8 +1574,8 @@ class WindowsCrossToolchainTest(BaseToolchainTest):
         self.do_toolchain_test(
             self.PATHS,
             {
-                "c_compiler": WindowsToolchainTest.CLANG_CL_19_RESULT,
-                "cxx_compiler": WindowsToolchainTest.CLANGXX_CL_19_RESULT,
+                "c_compiler": WindowsToolchainTest.CLANG_CL_20_RESULT,
+                "cxx_compiler": WindowsToolchainTest.CLANGXX_CL_20_RESULT,
                 "host_c_compiler": self.DEFAULT_CLANG_RESULT,
                 "host_cxx_compiler": self.DEFAULT_CLANGXX_RESULT,
             },
@@ -1613,7 +1613,7 @@ class WindowsClangPluginToolchainTest(BaseToolchainTest):
 
     def test_clang_plugin_compiler(self):
         sandbox = self.toolchain_sandbox(
-            {"/usr/bin/clang-cl.EXE": CLANG_CL_19 + CLANG_CL_PLATFORM_X86},
+            {"/usr/bin/clang-cl.EXE": CLANG_CL_20 + CLANG_CL_PLATFORM_X86},
             {"CC": "/usr/bin/clang-cl.EXE", "CXX": "/usr/bin/clang-cl.EXE"},
             args=["--enable-clang-plugin"],
         )
@@ -1633,7 +1633,7 @@ class WindowsClangPluginToolchainTest(BaseToolchainTest):
 
     def test_clang_plugin_compiler_wasm_cxx(self):
         sandbox = self.toolchain_sandbox(
-            {"/usr/bin/clang-cl.EXE": CLANG_CL_19 + CLANG_CL_PLATFORM_X86},
+            {"/usr/bin/clang-cl.EXE": CLANG_CL_20 + CLANG_CL_PLATFORM_X86},
             {"CC": "/usr/bin/clang-cl.EXE", "CXX": "/usr/bin/clang-cl.EXE"},
             args=["--enable-clang-plugin"],
         )
@@ -1653,8 +1653,8 @@ class WindowsToWindowsCrossToolchainTest(BaseToolchainTest):
     def test_outoption(self):
         self.do_outoption_test(
             {
-                "/usr/bin/clang-cl": CLANG_CL_19 + CLANG_CL_PLATFORM_X86_64,
-                "/usr/bin/host-clang-cl": CLANG_CL_19 + CLANG_CL_PLATFORM_X86,
+                "/usr/bin/clang-cl": CLANG_CL_20 + CLANG_CL_PLATFORM_X86_64,
+                "/usr/bin/host-clang-cl": CLANG_CL_20 + CLANG_CL_PLATFORM_X86,
             },
             ("-Fo", "-Fo"),
             environ={"HOST_CC": "host-clang-cl"},

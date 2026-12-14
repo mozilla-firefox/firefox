@@ -496,7 +496,7 @@ def minimum_gcc_version():
 # src/bootstrap/src/core/build_steps/llvm.rs's check_llvm_version in the source
 # code of the minimum supported Rust version.
 def minimum_clang_version():
-    return Version("19.0")
+    return Version("20.0")
 
 
 @imports(_from="mozbuild.configure.constants", _import="CompilerType")
@@ -3003,14 +3003,14 @@ def security_hardening_cflags(
             # the guard page.  clang doesn't support it on Windows/macOS/iOS/
             # OpenBSD.  The table gives, per target CPU, the minimum clang and
             # gcc version supporting the flag: the common CPUs are covered by the
-            # minimum compilers we accept (clang 19, gcc 11.1), while riscv64 and
+            # minimum compilers we accept (clang 20, gcc 11.1), while riscv64 and
             # loongarch64 gained support later.
             clash_protection_min_version = {
-                "x86": {"clang": "19", "gcc": "11.1"},
-                "x86_64": {"clang": "19", "gcc": "11.1"},
-                "ppc64": {"clang": "19", "gcc": "11.1"},
-                "s390x": {"clang": "19", "gcc": "11.1"},
-                "aarch64": {"clang": "19", "gcc": "11.1"},
+                "x86": {"clang": "20", "gcc": "11.1"},
+                "x86_64": {"clang": "20", "gcc": "11.1"},
+                "ppc64": {"clang": "20", "gcc": "11.1"},
+                "s390x": {"clang": "20", "gcc": "11.1"},
+                "aarch64": {"clang": "20", "gcc": "11.1"},
                 "riscv64": {"clang": "22.1.8", "gcc": "14"},
                 "loongarch64": {"clang": "23.1.0", "gcc": "14"},
             }

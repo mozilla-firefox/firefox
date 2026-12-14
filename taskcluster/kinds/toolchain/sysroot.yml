@@ -63,12 +63,12 @@ sysroot-x86_64-linux-gnu-x11:
         arguments:
             - amd64
 
-sysroot-wasm32-wasi-clang-19:
+sysroot-wasm32-wasi-clang-20:
     description: "Sysroot for wasi"
     attributes:
         local-toolchain: true
     treeherder:
-        symbol: WASI(sysroot-19)
+        symbol: WASI(sysroot-20)
     run:
         script: build-wasi-sdk.sh
         arguments:
@@ -81,10 +81,10 @@ sysroot-wasm32-wasi-clang-19:
         toolchain-artifact: public/build/sysroot-wasm32-wasi.tar.zst
     fetches:
         fetch:
-            - clang-19
+            - clang-20
             - wasi-sdk
         toolchain:
-            - linux64-clang-19-raw
+            - linux64-clang-20-raw
 
 sysroot-wasm32-wasi-clang-23:
     description: "Sysroot for wasi"

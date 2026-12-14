@@ -10,10 +10,10 @@ task-defaults:
         using: toolchain-script
         script: build-compiler-rt.sh
 
-wasm32-wasi-compiler-rt-19:
-    description: "wasm32-wasi Compiler-rt for Clang 19 toolchain build"
+wasm32-wasi-compiler-rt-20:
+    description: "wasm32-wasi Compiler-rt for Clang 20 toolchain build"
     treeherder:
-        symbol: WASI(crt-19)
+        symbol: WASI(crt-20)
     worker-type: b-linux-docker-xlarge-amd
     run:
         script: build-wasi-sdk.sh
@@ -24,10 +24,10 @@ wasm32-wasi-compiler-rt-19:
         toolchain-artifact: public/build/compiler-rt-wasm32-wasi.tar.zst
     fetches:
         fetch:
-            - clang-19
+            - clang-20
             - wasi-sdk
         toolchain:
-            - linux64-clang-19-raw
+            - linux64-clang-20-raw
 
 android-aarch64-compiler-rt-23:
     description: "android aarch64 Compiler-rt for Clang 23 toolchain build"

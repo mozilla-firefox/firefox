@@ -10,32 +10,32 @@ task-defaults:
         resources:
             - 'build/build-clang/build-clang.py'
 
-linux64-clang-19-raw:
-    description: "Clang 19 toolchain build"
+linux64-clang-20-raw:
+    description: "Clang 20 toolchain build"
     treeherder:
-        symbol: TL(clang-19-raw)
+        symbol: TL(clang-20-raw)
     worker-type: b-linux-docker-large-amd
     run:
         script: build-clang.sh
         arguments:
             - 'build/build-clang/use-system-clang.json'
-            - 'build/build-clang/clang-19.json'
+            - 'build/build-clang/clang-20.json'
             - 'build/build-clang/2stages.json'
         resources:
             - 'build/build-clang/use-system-clang.json'
-            - 'build/build-clang/clang-19.json'
+            - 'build/build-clang/clang-20.json'
             - 'build/build-clang/2stages.json'
         toolchain-artifact: public/build/clang.tar.zst
     fetches:
         fetch:
-            - clang-19
+            - clang-20
         toolchain:
             - linux64-toolchain-sysroot
 
-linux64-clang-19:
-    description: "Clang 19 toolchain build"
+linux64-clang-20:
+    description: "Clang 20 toolchain build"
     treeherder:
-        symbol: TL(clang-19)
+        symbol: TL(clang-20)
     worker-type: b-linux-docker-amd
     worker:
         max-run-time: 600
@@ -45,8 +45,8 @@ linux64-clang-19:
         toolchain-artifact: public/build/clang.tar.zst
     fetches:
         toolchain:
-            - linux64-clang-19-raw
-            - wasm32-wasi-compiler-rt-19
+            - linux64-clang-20-raw
+            - wasm32-wasi-compiler-rt-20
 
 linux64-clang-23-mingw-x86:
     description: "MinGW-Clang 23 x86 toolchain build"

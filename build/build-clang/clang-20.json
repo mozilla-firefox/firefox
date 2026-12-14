@@ -8,7 +8,6 @@
         "fuzzing_ccov_build_clang_12.patch",
         "revert-llvmorg-15-init-13446-g7524fe962e47.patch",
         "llvmorg-22-init-4745-gbe179d069664.patch",
-        "win64-ret-null-on-commitment-limit_clang_14.patch",
         "arm64e-hack.patch",
         "compiler-rt-rss-limit-heap-profile.patch"
     ]

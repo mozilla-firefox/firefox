@@ -15,6 +15,11 @@ from mach.site import PythonVirtualenv
 from mach.util import get_state_dir
 
 # Keep in sync with rust-version in top-level Cargo.toml.
+# When raising this, check check_llvm_version in the Rust source's
+# src/bootstrap/src/core/build_steps/llvm.rs at the new version:
+# minimum_clang_version() in build/moz.configure/toolchain.configure
+# may be raised up to the LLVM version it requires per the policy
+# documented in build/docs/toolchains-update-policy.rst.
 MINIMUM_RUST_VERSION = "1.95.0"
 
 

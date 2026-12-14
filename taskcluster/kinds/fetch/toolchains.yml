@@ -357,12 +357,12 @@ android-ndk-rs:
         repo: https://github.com/jamienicol/android-ndk-rs
         revision: abddf7b2a3f491637440e0418087f68fb4a401c1
 
-clang-19:
-    description: clang 19.1.7 source code
+clang-20:
+    description: clang 20.1.8 source code
     fetch:
         type: git
         repo: https://github.com/llvm/llvm-project
-        revision: cd708029e0b2869e80abe31ddb175f7c35361f90
+        revision: 87f0227cb60147a26a1eeb4fb06e3b505e9c7261
 
 clang-23:
     description: clang 23.1.6 source code
