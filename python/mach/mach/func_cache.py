@@ -53,17 +53,71 @@ def _is_glob_pattern(path):
     return "*" in path or "?" in path
 
 
-def _find_names(base, name_patterns):
-    full_base = os.path.normpath(os.path.join(_topsrcdir, base))
-    if not os.path.isdir(full_base):
-        return
-    for root, _dirs, files in os.walk(full_base):
-        for f in files:
-            if any(fnmatch.fnmatch(f, p) for p in name_patterns):
-                yield os.path.join(root, f)
+class _DirectoryListings:
+    def __init__(self, saved, written_ns):
+        self._saved = saved
+        self._written_ns = written_ns
+        self.listings = {}
+        self.changed = False
+
+    def files(self, full_base, key, match):
+        entry = self._saved.get(key)
+        if entry is None or not self._current(full_base, entry["dirs"]):
+            entry = self._walk(full_base, match)
+            self.changed = True
+        self.listings[key] = entry
+        return [os.path.join(full_base, f) for f in entry["files"]]
+
+    def _current(self, full_base, dirs):
+        for rel, mtime_ns, ino in dirs:
+            try:
+                st = os.stat(os.path.join(full_base, rel))
+            except OSError:
+                return False
+            if (
+                st.st_mtime_ns != mtime_ns
+                or str(st.st_ino) != ino
+                or mtime_ns >= self._written_ns - _RACY_NS
+            ):
+                return False
+        return True
+
+    @staticmethod
+    def _walk(full_base, match):
+        dirs = []
+        files = []
+        pending = [""]
+        while pending:
+            rel = pending.pop()
+            try:
+                st = os.stat(os.path.join(full_base, rel))
+                entries = list(os.scandir(os.path.join(full_base, rel)))
+            except OSError:
+                dirs.append([rel, -1, "-1"])
+                continue
+            dirs.append([rel, st.st_mtime_ns, str(st.st_ino)])
+            for entry in entries:
+                path = os.path.join(rel, entry.name)
+                is_symlink = entry.is_symlink()
+                if is_symlink:
+                    dirs.append([path, -1, "-1"])
+                try:
+                    is_dir = entry.is_dir()
+                except OSError:
+                    is_dir = False
+                if is_dir:
+                    if not is_symlink:
+                        pending.append(path)
+                elif match(entry.name):
+                    files.append(path)
+        return {"dirs": dirs, "files": files}
 
 
-def _resolve_inputs(inputs):
+def _not_compiled(name):
+    return not name.endswith(_COMPILED_SUFFIXES)
+
+
+def _resolve_inputs(inputs, listings):
     """Resolve input paths to individual files, expanding globs and
     recursing into directories.
     """
@@ -85,17 +139,23 @@ def _resolve_inputs(inputs):
 
         full_path = os.path.normpath(os.path.join(_topsrcdir, input_path))
         if os.path.isdir(full_path):
-            for root, _dirs, files in os.walk(full_path):
-                for f in files:
-                    if f.endswith(_COMPILED_SUFFIXES):
-                        continue
-                    result.add(_relative(os.path.join(root, f), prefix))
+            for filepath in listings.files(
+                full_path, f"dir\0{input_path}", _not_compiled
+            ):
+                result.add(_relative(filepath, prefix))
         elif os.path.isfile(full_path):
             result.add(_relative(full_path, prefix))
     for base, names in names_by_base.items():
-        for filepath in _find_names(base, names):
-            if not filepath.endswith(_COMPILED_SUFFIXES):
-                result.add(_relative(filepath, prefix))
+        full_base = os.path.normpath(os.path.join(_topsrcdir, base))
+        if not os.path.isdir(full_base):
+            continue
+
+        def match(name, names=names):
+            return _not_compiled(name) and any(fnmatch.fnmatch(name, p) for p in names)
+
+        key = "\0".join(["names", base, *sorted(names)])
+        for filepath in listings.files(full_base, key, match):
+            result.add(_relative(filepath, prefix))
     return sorted(result)
 
 
@@ -111,24 +171,66 @@ def _relative(path, prefix):
 
 def _load_file_hashes(hashes_file):
     if hashes_file is None:
-        return 0, {}
+        return 0, {}, {}
     try:
         with open(hashes_file) as f:
             saved = json.load(f)
-        return saved["written_ns"], saved["files"]
+        written_ns, files = saved["written_ns"], saved["files"]
+        if not isinstance(written_ns, int) or not isinstance(files, dict):
+            return 0, {}, {}
+        files = {
+            rel: entry
+            for rel, entry in files.items()
+            if isinstance(entry, list) and len(entry) == 4
+        }
+        dirs = saved.get("dirs", {})
+        if not isinstance(dirs, dict):
+            dirs = {}
+        dirs = {key: entry for key, entry in dirs.items() if _valid_listing(entry)}
+        return written_ns, files, dirs
     except (OSError, ValueError, KeyError, TypeError):
-        return 0, {}
+        return 0, {}, {}
 
 
-def _save_file_hashes(hashes_file, files, written_ns):
+def _valid_listing(entry):
+    if not isinstance(entry, dict):
+        return False
+    dirs = entry.get("dirs")
+    files = entry.get("files")
+    return bool(
+        isinstance(dirs, list)
+        and isinstance(files, list)
+        and all(
+            isinstance(d, list)
+            and len(d) == 3
+            and isinstance(d[0], str)
+            and isinstance(d[1], int)
+            and isinstance(d[2], str)
+            for d in dirs
+        )
+        and all(isinstance(f, str) for f in files)
+        and dirs
+        and dirs[0][0] == ""
+    )
+
+
+def _save_file_hashes(hashes_file, files, dirs, written_ns):
     tmp = hashes_file.with_name(f"{hashes_file.name}.{os.getpid()}.tmp")
     try:
         hashes_file.parent.mkdir(parents=True, exist_ok=True)
         with open(tmp, "w") as f:
-            json.dump({"written_ns": written_ns, "files": files}, f)
+            json.dump({"written_ns": written_ns, "files": files, "dirs": dirs}, f)
         os.replace(tmp, hashes_file)
     except OSError:
         tmp.unlink(missing_ok=True)
+
+
+def _stat_inputs(inputs, listings):
+    result = []
+    for rel in _resolve_inputs(inputs, listings):
+        filepath = os.path.join(_topsrcdir, rel.replace("/", os.sep))
+        result.append((rel, filepath, os.stat(filepath)))
+    return result
 
 
 def _hash_inputs(
@@ -153,12 +255,16 @@ def _hash_inputs(
     h = hashlib.sha256()
 
     scan_ns = time.time_ns()
-    written_ns, saved = _load_file_hashes(hashes_file)
+    written_ns, saved, saved_dirs = _load_file_hashes(hashes_file)
+    listings = _DirectoryListings(saved_dirs, written_ns)
+    try:
+        stats = _stat_inputs(inputs, listings)
+    except FileNotFoundError:
+        listings = _DirectoryListings({}, written_ns)
+        stats = _stat_inputs(inputs, listings)
     files = {}
     stale = False
-    for rel in _resolve_inputs(inputs):
-        filepath = os.path.join(_topsrcdir, rel.replace("/", os.sep))
-        st = os.stat(filepath)
+    for rel, filepath, st in stats:
         key = [st.st_size, st.st_mtime_ns, str(st.st_ino)]
         entry = saved.get(rel)
         if entry and entry[:3] == key and st.st_mtime_ns < written_ns - _RACY_NS:
@@ -171,8 +277,13 @@ def _hash_inputs(
         h.update(rel.encode())
         h.update(digest.encode())
 
-    if hashes_file is not None and (stale or files.keys() != saved.keys()):
-        _save_file_hashes(hashes_file, files, scan_ns)
+    if hashes_file is not None and (
+        stale
+        or files.keys() != saved.keys()
+        or listings.changed
+        or listings.listings.keys() != saved_dirs.keys()
+    ):
+        _save_file_hashes(hashes_file, files, listings.listings, scan_ns)
 
     if env_vars:
         for var in sorted(env_vars):
