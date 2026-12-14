@@ -21,7 +21,7 @@ const lazy = XPCOMUtils.declareLazy({
   sidebarPositionStart: { pref: "sidebar.position_start", default: true },
 });
 
-const { isTab, isTabGroup, isTabGroupLabel, isSplitViewWrapper } = Tabbrowser;
+const { isTab, isTabGroupLabel, isSplitViewWrapper } = Tabbrowser;
 
 /**
  * The elements in the tab strip from `this.dragAndDropElements` that contain
@@ -44,21 +44,17 @@ const { isTab, isTabGroup, isTabGroupLabel, isSplitViewWrapper } = Tabbrowser;
  * call this function. For example, `elementToMove(element).getBoundingClientRect()`
  * or `elementToMove(element).style.top`.
  *
- * @param {DragAndDropElement} element
- * @returns {MozTabbrowserTab|MozTabSplitViewWrapper|XULElement}
+ * @param {MozTabbrowserTab|typeof MozTabbrowserTabGroup.labelElement} element
+ * @returns {MozTabbrowserTab|vbox}
  */
 const elementToMove = element => {
   if (isTab(element) || isSplitViewWrapper(element)) {
     return element;
   }
   if (isTabGroupLabel(element)) {
-    return /** @type {XULElement} */ (
-      element.closest(".tab-group-label-container")
-    );
+    return element.closest(".tab-group-label-container");
   }
-  throw new Error(
-    `Element "${/** @type {Element} */ (element).tagName}" is not expected to move`
-  );
+  throw new Error(`Element "${element.tagName}" is not expected to move`);
 };
 
 // How often to verify that moving-tab mode still has a drag session backing
@@ -76,9 +72,6 @@ export class TabDragAndDrop {
   #dndCanvas = null;
   #dndPanel = null;
 
-  /**
-   * @param {MozTabbrowserTabs} tabbrowserTabs
-   */
   constructor(tabbrowserTabs) {
     this._tabbrowserTabs = tabbrowserTabs;
   }
@@ -87,11 +80,11 @@ export class TabDragAndDrop {
     this._pinnedDropIndicator = document.getElementById(
       "pinned-drop-indicator"
     );
-    this._dragToPinPromoCard = /** @type {SidebarPinsPromo} */ (
-      document.getElementById("drag-to-pin-promo-card")
+    this._dragToPinPromoCard = document.getElementById(
+      "drag-to-pin-promo-card"
     );
-    this._tabDropIndicator = /** @type {XULElement} */ (
-      this._tabbrowserTabs.querySelector(".tab-drop-indicator")
+    this._tabDropIndicator = this._tabbrowserTabs.querySelector(
+      ".tab-drop-indicator"
     );
   }
 
@@ -129,9 +122,6 @@ export class TabDragAndDrop {
 
   // Event handlers
 
-  /**
-   * @param {DragEvent} event
-   */
   handle_dragstart(event) {
     if (this._tabbrowserTabs._isCustomizing) {
       return;
@@ -154,9 +144,6 @@ export class TabDragAndDrop {
     this.startTabDrag(event, tab);
   }
 
-  /**
-   * @param {DragEvent} event
-   */
   handle_dragover(event) {
     var dropEffect = this.getDropEffectForTabDrag(event);
 
@@ -251,7 +238,7 @@ export class TabDragAndDrop {
         ) {
           if (overGroupLabel) {
             target.group.collapsed = false;
-          } else if (isTab(target)) {
+          } else {
             this._tabbrowserTabs.selectedItem = target;
           }
         }
@@ -325,9 +312,6 @@ export class TabDragAndDrop {
       : "translateX(" + Math.round(newMargin) + "px)";
   }
 
-  /**
-   * @param {DragEvent} event
-   */
   // eslint-disable-next-line complexity
   handle_drop(event) {
     var dt = event.dataTransfer;
@@ -434,15 +418,11 @@ export class TabDragAndDrop {
         movingTabs.some(t => isTab(t)) &&
         !draggedTab.pinned &&
         (overPinnedDropIndicator ||
-          dragToPinTargets.some(el =>
-            el.contains(/** @type {Node} */ (event.target))
-          ));
+          dragToPinTargets.some(el => el.contains(event.target)));
       let shouldUnpin =
         isTab(draggedTab) &&
         draggedTab.pinned &&
-        this._tabbrowserTabs.arrowScrollbox.contains(
-          /** @type {Node} */ (event.target)
-        );
+        this._tabbrowserTabs.arrowScrollbox.contains(event.target);
 
       let shouldAnimate =
         rectsBeforeDrop &&
@@ -563,10 +543,8 @@ export class TabDragAndDrop {
       // The group's tabs leave the window along with the group, so there is
       // no _expandGroupOnDrop to release the space _resetTabsAfterDrop keeps
       // reserved for them.
-      let periphery = /** @type {XULElement} */ (
-        draggedTab.ownerDocument.getElementById(
-          "tabbrowser-arrowscrollbox-periphery"
-        )
+      let periphery = draggedTab.ownerDocument.getElementById(
+        "tabbrowser-arrowscrollbox-periphery"
       );
       this.#releaseSpaceInScrolledContent(periphery);
     } else if (draggedTab) {
@@ -627,17 +605,12 @@ export class TabDragAndDrop {
 
       if (movingTabs.length > 1) {
         // Restore tab selection
-        let firstElement =
-          /** @type {MozTabbrowserTab|MozTabSplitViewWrapper} */ (
-            this._tabbrowserTabs.dragAndDropElements[dropIndex]
-          );
+        let firstElement = this._tabbrowserTabs.dragAndDropElements[dropIndex];
         let firstTab = isSplitViewWrapper(firstElement)
           ? firstElement.tabs.at(0)
           : firstElement;
         let lastElement =
-          /** @type {MozTabbrowserTab|MozTabSplitViewWrapper} */ (
-            this._tabbrowserTabs.dragAndDropElements[newIndex - 1]
-          );
+          this._tabbrowserTabs.dragAndDropElements[newIndex - 1];
         let lastTab = isSplitViewWrapper(lastElement)
           ? lastElement.tabs.at(-1)
           : lastElement;
@@ -647,14 +620,12 @@ export class TabDragAndDrop {
           gBrowser.addRangeToMultiSelectedTabs(firstTab, lastTab);
         }
         if (unpinnedSplitViews.length) {
-          let firstUnpinnedSplitView = /** @type {MozTabSplitViewWrapper} */ (
-            this._tabbrowserTabs.dragAndDropElements[gBrowser.pinnedTabCount]
-          );
-          let lastUnpinnedSplitView = /** @type {MozTabSplitViewWrapper} */ (
+          let firstUnpinnedSplitView =
+            this._tabbrowserTabs.dragAndDropElements[gBrowser.pinnedTabCount];
+          let lastUnpinnedSplitView =
             this._tabbrowserTabs.dragAndDropElements[
               gBrowser.pinnedTabCount + unpinnedSplitViews.length - 1
-            ]
-          );
+            ];
           gBrowser.addRangeToMultiSelectedTabs(
             firstUnpinnedSplitView.tabs.at(0),
             lastUnpinnedSplitView.tabs.at(-1)
@@ -679,11 +650,10 @@ export class TabDragAndDrop {
         inBackground = !inBackground;
       }
 
-      const targetTab = this._getDragTarget(event, { ignoreSides: true });
-      let { userContextId } = /** @type {MozTabbrowserTab} */ (
-        this._tabbrowserTabs.selectedItem
-      );
-      const replace = isTab(targetTab);
+      let targetTab = this._getDragTarget(event, { ignoreSides: true });
+      let userContextId =
+        this._tabbrowserTabs.selectedItem.getAttribute("usercontextid");
+      let replace = isTab(targetTab);
       let newIndex = this._getDropIndex(event);
       let urls = links.map(link => link.url);
       let policyContainer =
@@ -711,8 +681,7 @@ export class TabDragAndDrop {
         // consider the drag onto the tab as being user interaction so this
         // entry is still accessible via the back-button.
         let activeEntry =
-          replace &&
-          targetTab.linkedBrowser?.browsingContext?.activeSessionHistoryEntry;
+          targetTab?.linkedBrowser?.browsingContext?.activeSessionHistoryEntry;
         if (activeEntry) {
           activeEntry.hasUserInteraction = true;
         }
@@ -723,7 +692,7 @@ export class TabDragAndDrop {
           inBackground,
           replace,
           allowThirdPartyFixup: true,
-          targetTab: replace ? targetTab : null,
+          targetTab,
           elementIndex: newIndex,
           tabGroup,
           userContextId,
@@ -742,9 +711,6 @@ export class TabDragAndDrop {
     }
   }
 
-  /**
-   * @param {DragEvent} event
-   */
   handle_dragend(event) {
     var dt = event.dataTransfer;
     var draggedTab = dt.mozGetDataAt(TAB_DROP_TYPE, 0);
@@ -807,21 +773,16 @@ export class TabDragAndDrop {
     // screen.availLeft et. al. only check the screen that this window is on,
     // but we want to look at the screen the tab is being dropped onto.
     var dropScreen = event.screen;
-    let availXOut = { value: 0 },
-      availYOut = { value: 0 },
-      availWidthOut = { value: 0 },
-      availHeightOut = { value: 0 };
+    var availX = {},
+      availY = {},
+      availWidth = {},
+      availHeight = {};
     // Get available rect in desktop pixels.
-    dropScreen.GetAvailRectDisplayPix(
-      availXOut,
-      availYOut,
-      availWidthOut,
-      availHeightOut
-    );
-    let availX = availXOut.value;
-    let availY = availYOut.value;
-    let availWidth = availWidthOut.value;
-    let availHeight = availHeightOut.value;
+    dropScreen.GetAvailRectDisplayPix(availX, availY, availWidth, availHeight);
+    availX = availX.value;
+    availY = availY.value;
+    availWidth = availWidth.value;
+    availHeight = availHeight.value;
 
     // Compute the final window size in desktop pixels ensuring that the new
     // window entirely fits within `dropScreen`.
@@ -913,16 +874,13 @@ export class TabDragAndDrop {
     event.stopPropagation();
   }
 
-  /**
-   * @param {DragEvent} event
-   */
   handle_dragleave(event) {
     this.#dragTime = 0;
 
     // This does not work at all (see bug 458613)
     var target = event.relatedTarget;
     while (target && target != this._tabbrowserTabs) {
-      target = /** @type {Node} */ (target).parentNode;
+      target = target.parentNode;
     }
     if (target) {
       return;
@@ -938,9 +896,6 @@ export class TabDragAndDrop {
     return !this._tabbrowserTabs.verticalMode && RTL_UI;
   }
 
-  /**
-   * @param {boolean} movingTab
-   */
   #setMovingTabMode(movingTab) {
     this._tabbrowserTabs.toggleAttribute("movingtab", movingTab);
     gNavToolbox.toggleAttribute("movingtab", movingTab);
@@ -1002,7 +957,7 @@ export class TabDragAndDrop {
   get #dragSession() {
     return Cc["@mozilla.org/widget/dragservice;1"]
       .getService(Ci.nsIDragService)
-      .getCurrentSession(/** @type {nsISupports} */ (window));
+      .getCurrentSession(window);
   }
 
   /**
@@ -1037,9 +992,6 @@ export class TabDragAndDrop {
     });
   }
 
-  /**
-   * @param {MouseEvent} event
-   */
   #onMouseDown = event => {
     // Pressing the primary button requires having released it first, which
     // can't happen while the platform is running a drag loop. So this proves
@@ -1077,10 +1029,6 @@ export class TabDragAndDrop {
     }
   }
 
-  /**
-   * @param {DragEvent} event
-   * @returns {number}
-   */
   _getDropIndex(event) {
     let item = this._getDragTarget(event);
     if (!item) {
@@ -1112,25 +1060,24 @@ export class TabDragAndDrop {
    * Returns the tab, tab group label or split view wrapper where an event happened,
    * it didn't occur on a tab or tab group label.
    *
-   * @param {DragEvent} event
+   * @param {Event} event
    *   The event for which we want to know on which element it happened.
-   * @param {object} [options]
-   * @param {boolean} [options.ignoreSides]
+   * @param {object} options
+   * @param {boolean} options.ignoreSides
    *   If set to true: events will only be associated with an element if they
    *   happened on its central part (from 25% to 75%); if they happened on the
    *   left or right sides of the tab, the method will return null.
-   * @param {boolean} [options.findClosestTarget]
+   * @param {boolean} options.findClosestTarget
    *   When the event resolves to the scrollbox itself (landed in the margins
    *   around an item rather than on one), associate it with the tab, tab group
    *   label, or split view wrapper horizontally overlapping the event's
    *   coordinates.
-   * @returns {DragAndDropElement|null|undefined}
    */
   _getDragTarget(
     event,
     { ignoreSides = false, findClosestTarget = true } = {}
   ) {
-    let target = /** @type {Element} */ (event.target);
+    let { target } = event;
     if (
       findClosestTarget &&
       target === this._tabbrowserTabs.arrowScrollbox &&
@@ -1146,24 +1093,23 @@ export class TabDragAndDrop {
       ) {
         break;
       }
-      target = /** @type {Element} */ (target.parentNode);
+      target = target.parentNode;
     }
-    let item = /** @type {DragAndDropElement} */ (target);
-    if (item && ignoreSides) {
-      let { width, height } = item.getBoundingClientRect();
+    if (target && ignoreSides) {
+      let { width, height } = target.getBoundingClientRect();
 
-      let xMin = item.screenX + width * 0.25;
-      let xMax = item.screenX + width * 0.75;
-      if (isTab(item) && item.splitview) {
+      let xMin = target.screenX + width * 0.25;
+      let xMax = target.screenX + width * 0.75;
+      if (isTab(target) && target.splitview) {
         let [lTab, rTab] = window.RTL_UI
-          ? item.splitview.tabs.reverse()
-          : item.splitview.tabs;
+          ? target.splitview.tabs.reverse()
+          : target.splitview.tabs;
         xMin = lTab.screenX + lTab.getBoundingClientRect().width * 0.25;
         xMax = rTab.screenX + rTab.getBoundingClientRect().width * 0.75;
       }
 
-      let yMin = item.screenY + height * 0.25;
-      let yMax = item.screenY + height * 0.75;
+      let yMin = target.screenY + height * 0.25;
+      let yMax = target.screenY + height * 0.75;
 
       if (
         event.screenX < xMin ||
@@ -1174,24 +1120,23 @@ export class TabDragAndDrop {
         return null;
       }
     }
-    return item;
+    return target;
   }
 
   /**
    * Locates the drag target that horizontally overlaps with the event
    * coordinates.
    *
-   * @param {DragEvent} event
+   * @param {Event} event
    *   The event for which we want to know on which element it happened.
    * @param {boolean} ignoreSides
    *   If set to true: events will only be associated with an element if they
    *   happened on its central part (from 25% to 75%).
-   * @returns {DragAndDropElement|undefined}
+   * @returns {Element}
    *   The element that matches the horizontal bounds of the event, or
    *   `undefined` if no matching element is found.
    */
   #getHorizontalScrollboxDragTarget(event, ignoreSides) {
-    /** @param {DragAndDropElement} el */
     function isWithinBounds(el) {
       let { width } = window.windowUtils.getBoundsWithoutFlushing(el);
       const offset = ignoreSides ? width * 0.25 : 0;
@@ -1228,7 +1173,7 @@ export class TabDragAndDrop {
    * every way out of a drag: it does nothing for a group the user collapsed
    * themselves, and nothing once the group is already on its way back.
    *
-   * @param {MozTabbrowserTab|MozTabbrowserTabGroupLabel} [draggedTab]
+   * @param {MozTabbrowserTab|typeof MozTabbrowserTabGroup.labelElement} [draggedTab]
    */
   _expandGroupOnDrop(draggedTab) {
     if (!isTabGroupLabel(draggedTab)) {
@@ -1238,10 +1183,8 @@ export class TabDragAndDrop {
     if (!group.collapsedByDrag || !group.collapsed) {
       return;
     }
-    let periphery = /** @type {XULElement} */ (
-      draggedTab.ownerDocument.getElementById(
-        "tabbrowser-arrowscrollbox-periphery"
-      )
+    let periphery = draggedTab.ownerDocument.getElementById(
+      "tabbrowser-arrowscrollbox-periphery"
     );
     // The group's tabs animate back to their full size, so hold on to the
     // space reserved for them until they get there.
@@ -1257,7 +1200,7 @@ export class TabDragAndDrop {
   }
 
   /**
-   * @param {DragAndDropElement} dropElement
+   * @param {MozTabbrowserTab|typeof MozTabbrowserTabGroup.labelElement} dropElement
    */
   _triggerDragOverGrouping(dropElement) {
     this._clearDragOverGroupingTimer();
@@ -1274,10 +1217,6 @@ export class TabDragAndDrop {
     }
   }
 
-  /**
-   * @param {string|null} groupColorCode
-   *   The color of the group to drop into, or null to clear it.
-   */
   _setDragOverGroupColor(groupColorCode) {
     if (!groupColorCode) {
       this._tabbrowserTabs.style.removeProperty("--dragover-tab-group-color");
@@ -1304,7 +1243,7 @@ export class TabDragAndDrop {
   }
 
   /**
-   * @param {DragAndDropElement} [element]
+   * @param {MozTabbrowserTab|typeof MozTabbrowserTabGroup.labelElement} [element]
    */
   _resetGroupTarget(element) {
     element?.removeAttribute("dragover-groupTarget");
@@ -1312,16 +1251,9 @@ export class TabDragAndDrop {
 
   // Drag start
 
-  /**
-   * @param {DragEvent} event
-   * @param {DragAndDropElement} tab
-   * @param {object} [options]
-   * @param {boolean} [options.fromTabList]
-   *   Whether the drag started in the tab list rather than the tab strip.
-   */
   startTabDrag(event, tab, { fromTabList = false } = {}) {
     this.#finishDropAnimation();
-    if (this._tabbrowserTabs.expandOnHover) {
+    if (this.expandOnHover) {
       // Temporarily disable MousePosTracker while dragging
       MousePosTracker.removeListener(document.defaultView.SidebarController);
     }
@@ -1374,9 +1306,7 @@ export class TabDragAndDrop {
       // this case.
       dataTransferOrderedTabs = [tab];
     } else {
-      if (isTab(tab)) {
-        this._tabbrowserTabs.selectedItem = tab;
-      }
+      this._tabbrowserTabs.selectedItem = tab;
       let selectedElements = gBrowser.selectedElements;
       let otherSelectedElements = selectedElements.filter(
         selectedEle => selectedEle != tab
@@ -1460,8 +1390,9 @@ export class TabDragAndDrop {
           this.#dndPanel = document.createXULElement("panel");
           this.#dndPanel.className = "dragfeedback-tab";
           this.#dndPanel.setAttribute("type", "drag");
-          let wrapper = /** @type {HTMLDivElement} */ (
-            document.createElementNS("http://www.w3.org/1999/xhtml", "div")
+          let wrapper = document.createElementNS(
+            "http://www.w3.org/1999/xhtml",
+            "div"
           );
           wrapper.style.width = "160px";
           wrapper.style.height = "90px";
@@ -1551,7 +1482,7 @@ export class TabDragAndDrop {
    * Pads the end of the tab strip so that its scrolled content doesn't shrink
    * while items are missing from it.
    *
-   * @param {XULElement} periphery
+   * @param {Element} periphery
    * @param {number} space
    */
   #reserveSpaceInScrolledContent(periphery, space) {
@@ -1563,7 +1494,7 @@ export class TabDragAndDrop {
   }
 
   /**
-   * @param {XULElement} periphery
+   * @param {Element} periphery
    */
   #releaseSpaceInScrolledContent(periphery) {
     periphery.style.marginBlockStart = "";
@@ -1571,7 +1502,7 @@ export class TabDragAndDrop {
   }
 
   /**
-   * @param {XULElement} element
+   * @param {Element} element
    * @returns {number}
    *   The space the element takes up along the tab strip's axis, margins
    *   included.
@@ -1599,10 +1530,6 @@ export class TabDragAndDrop {
     This function updates the position and widths of elements affected by this layout shift
     when the tab is first selected to be dragged.
   */
-  /**
-   * @param {DragAndDropElement} tab
-   * @param {string} dropEffect
-   */
   _updateTabStylesOnDrag(tab, dropEffect) {
     let tabStripItemElement = elementToMove(tab);
     tabStripItemElement.style.pointerEvents =
@@ -1613,8 +1540,8 @@ export class TabDragAndDrop {
     let isPinned = tab.pinned;
     let dragAndDropElements = this._tabbrowserTabs.dragAndDropElements;
     let isGrid = this._tabbrowserTabs.isContainerVerticalPinnedGrid(tab);
-    let periphery = /** @type {XULElement} */ (
-      document.getElementById("tabbrowser-arrowscrollbox-periphery")
+    let periphery = document.getElementById(
+      "tabbrowser-arrowscrollbox-periphery"
     );
 
     if (isPinned && this._tabbrowserTabs.verticalMode) {
@@ -1651,14 +1578,14 @@ export class TabDragAndDrop {
 
     let { movingTabs, movingTabsSet, expandGroupOnDrop } =
       this.#dragData.get(tab);
-    /** @type {XULElement[]} */
+    /** @type {(MozTabbrowserTab|typeof MozTabbrowserTabGroup.labelElement)[]} */
     let suppressTransitionsFor = [];
-    /** @type {Map<XULElement, DOMRect>} */
+    /** @type {Map<MozTabbrowserTab, DOMRect>} */
 
     const tabsOrigBounds = new Map();
 
-    for (let item of dragAndDropElements) {
-      let t = elementToMove(item);
+    for (let t of dragAndDropElements) {
+      t = elementToMove(t);
       let tabRect = window.windowUtils.getBoundsWithoutFlushing(t);
 
       // record where all the tabs were before we position:absolute the moving tabs
@@ -1670,8 +1597,7 @@ export class TabDragAndDrop {
       // Prevent non-moving tab strip items from performing any animations
       // at the very beginning of the drag operation; this prevents them
       // from appearing to move while the dragged tabs are positioned absolutely
-      let isTabInCollapsingGroup =
-        expandGroupOnDrop && !isTabGroupLabel(item) && item.group == tab.group;
+      let isTabInCollapsingGroup = expandGroupOnDrop && t.group == tab.group;
       if (!movingTabsSet.has(t) && !isTabInCollapsingGroup) {
         t.style.transition = "none";
         suppressTransitionsFor.push(t);
@@ -1792,9 +1718,9 @@ export class TabDragAndDrop {
 
     // Update tabs in the same container as the dragged tabs so as not
     // to fill the space when the dragged tabs become absolute
-    for (let item of dragAndDropElements) {
-      let tabIsPinned = item.pinned;
-      let t = elementToMove(item);
+    for (let t of dragAndDropElements) {
+      let tabIsPinned = t.pinned;
+      t = elementToMove(t);
       if (!t.hasAttribute("dragtarget")) {
         if (
           (!isPinned && !tabIsPinned) ||
@@ -1841,14 +1767,9 @@ export class TabDragAndDrop {
 
   /**
    * Move together all selected tabs around the tab in param.
-   *
-   * @param {DragAndDropElement} tab
    */
   _moveTogetherSelectedTabs(tab) {
-    let selectedElement =
-      /** @type {MozTabbrowserTab|MozTabSplitViewWrapper} */ (
-        elementToMove(tab)
-      );
+    let selectedElement = elementToMove(tab);
     let selectedElements = gBrowser.selectedElements;
     let tabIndex = selectedElements.indexOf(selectedElement);
     if (selectedElements.some(t => t.pinned != tab.pinned)) {
@@ -2023,9 +1944,6 @@ export class TabDragAndDrop {
     return false;
   }
 
-  /**
-   * @param {DragAndDropElement} tab
-   */
   finishMoveTogetherSelectedTabs(tab) {
     let data = this.#moveTogetherData.get(tab);
     if (!data || (data.finished && !gReduceMotion)) {
@@ -2048,17 +1966,14 @@ export class TabDragAndDrop {
 
     for (let item of this._tabbrowserTabs.dragAndDropElements) {
       this.#moveTogetherData.delete(item);
-      let elementForMove = elementToMove(item);
-      elementForMove.style.transform = "";
-      elementForMove.removeAttribute("multiselected-move-together");
+      item = elementToMove(item);
+      item.style.transform = "";
+      item.removeAttribute("multiselected-move-together");
     }
   }
 
   // Drag over
 
-  /**
-   * @param {DragEvent} event
-   */
   _animateExpandedPinnedTabMove(event) {
     let draggedTab = event.dataTransfer.mozGetDataAt(TAB_DROP_TYPE, 0);
     let dragData = this.#dragData.get(draggedTab);
@@ -2091,8 +2006,8 @@ export class TabDragAndDrop {
     let shiftSizeY = tabHeight;
 
     // Move the dragged tab based on the mouse position.
-    let periphery = /** @type {XULElement} */ (
-      document.getElementById("tabbrowser-arrowscrollbox-periphery")
+    let periphery = document.getElementById(
+      "tabbrowser-arrowscrollbox-periphery"
     );
     let endScreenX = draggedTab.screenX + tabWidth;
     let endScreenY = draggedTab.screenY + tabHeight;
@@ -2109,6 +2024,14 @@ export class TabDragAndDrop {
     let endBoundY = periphery.screenY - endScreenY;
     translateX = Math.min(Math.max(translateX, startBoundX), endBoundX);
     translateY = Math.min(Math.max(translateY, startBoundY), endBoundY);
+
+    // Center the tab under the cursor if the tab is not under the cursor while dragging
+    if (
+      screen < draggedTab.screenY + translateY ||
+      screen > draggedTab.screenY + tabHeight + translateY
+    ) {
+      translateY = screen - draggedTab.screenY - tabHeight / 2;
+    }
 
     for (let tab of movingTabs) {
       tab.style.transform = `translate(${translateX}px, ${translateY}px)`;
@@ -2223,9 +2146,6 @@ export class TabDragAndDrop {
     }
   }
 
-  /**
-   * @param {DragEvent} event
-   */
   // eslint-disable-next-line complexity
   _animateTabMove(event) {
     let draggedTab = event.dataTransfer.mozGetDataAt(TAB_DROP_TYPE, 0);
@@ -2269,8 +2189,8 @@ export class TabDragAndDrop {
       : "translateX";
 
     // Move the dragged tab based on the mouse position.
-    let periphery = /** @type {XULElement} */ (
-      document.getElementById("tabbrowser-arrowscrollbox-periphery")
+    let periphery = document.getElementById(
+      "tabbrowser-arrowscrollbox-periphery"
     );
     let endEdge = ele => ele[screenAxis] + bounds(ele)[size];
     let endScreen = endEdge(draggedTab);
@@ -2351,7 +2271,7 @@ export class TabDragAndDrop {
      * `elementIndex` and the current `dropElementIndex` should shift "backward"
      * out of the way of the dragging tabs.
      *
-     * @param {DragAndDropElement} item
+     * @param {MozTabbrowserTab|MozTabbrowserTabGroup.label} item
      * @param {number} dropElementIndex
      * @returns {number}
      */
@@ -2450,7 +2370,7 @@ export class TabDragAndDrop {
      * When dragging left or upwards, the reference point for overlap is the
      * left or top edge of the most backward moving tab.
      *
-     * @returns {DragAndDropElement|null}
+     * @returns {Element|null}
      *   The tab or tab group label that should be used to visually shift tab
      *   strip elements out of the way of the dragged tab(s) during a drag
      *   operation. Note: this is not used to determine where the dragged
@@ -2483,7 +2403,6 @@ export class TabDragAndDrop {
       return null;
     };
 
-    /** @type {DragAndDropElement|MozTabbrowserTabGroup} */
     let dropElement = getOverlappedElement();
 
     let newDropElementIndex;
@@ -2628,11 +2547,9 @@ export class TabDragAndDrop {
 
       // Constrain drop direction at the boundary between pinned and
       // unpinned tabs so that they don't mix together.
-      let isOutOfBounds =
-        !isTabGroup(dropElement) &&
-        (isPinned
-          ? dropElement.elementIndex >= numPinned
-          : dropElement.elementIndex < numPinned);
+      let isOutOfBounds = isPinned
+        ? dropElement.elementIndex >= numPinned
+        : dropElement.elementIndex < numPinned;
       if (isOutOfBounds) {
         // Drop after last pinned tab
         dropElement = this._tabbrowserTabs.dragAndDropElements[numPinned - 1];
@@ -2671,17 +2588,13 @@ export class TabDragAndDrop {
 
       if (shouldCreateGroupOnDrop) {
         this._dragOverGroupingTimer = setTimeout(() => {
-          this._triggerDragOverGrouping(
-            /** @type {DragAndDropElement} */ (dropElement)
-          );
+          this._triggerDragOverGrouping(dropElement);
           dragData.shouldCreateGroupOnDrop = true;
           this._setDragOverGroupColor(dragData.tabGroupCreationColor);
         }, groupingDelay);
       } else if (shouldDropIntoCollapsedTabGroup) {
         this._dragOverGroupingTimer = setTimeout(() => {
-          this._triggerDragOverGrouping(
-            /** @type {DragAndDropElement} */ (dropElement)
-          );
+          this._triggerDragOverGrouping(dropElement);
           dragData.shouldDropIntoCollapsedTabGroup = true;
           this._setDragOverGroupColor(dropElement.group.color);
         }, groupingDelay);
@@ -2728,10 +2641,7 @@ export class TabDragAndDrop {
           }
         }
         this._setDragOverGroupColor(colorCode);
-        this._tabbrowserTabs.toggleAttribute(
-          "movingtab-addToGroup",
-          !!colorCode
-        );
+        this._tabbrowserTabs.toggleAttribute("movingtab-addToGroup", colorCode);
         this._tabbrowserTabs.toggleAttribute("movingtab-ungroup", !colorCode);
       }
     }
@@ -2756,19 +2666,11 @@ export class TabDragAndDrop {
       }
       let shift = getTabShift(item, newDropElementIndex);
       let transform = shift ? `${translateAxis}(${shift}px)` : "";
-      elementToMove(item).style.transform = transform;
+      item = elementToMove(item);
+      item.style.transform = transform;
     }
   }
 
-  /**
-   * @param {object} options
-   * @param {number} options.firstMovingTabScreen
-   * @param {number} options.lastMovingTabScreen
-   * @param {number} options.pinnedTabsStartEdge
-   * @param {number} options.pinnedTabsEndEdge
-   * @param {number} options.translate
-   * @param {DragAndDropElement} options.draggedTab
-   */
   _checkWithinPinnedContainerBounds({
     firstMovingTabScreen,
     lastMovingTabScreen,
@@ -2861,14 +2763,14 @@ export class TabDragAndDrop {
   }
 
   /**
-   * @returns {Map<XULElement, DOMRect>}
+   * @returns {Map<Element, DOMRect>}
    *   Where each tab strip item currently appears, transforms included.
    */
   #getItemRects() {
     return new Map(
       this._tabbrowserTabs.dragAndDropElements.map(item => {
-        let element = elementToMove(item);
-        return [element, element.getBoundingClientRect()];
+        item = elementToMove(item);
+        return [item, item.getBoundingClientRect()];
       })
     );
   }
@@ -2877,7 +2779,7 @@ export class TabDragAndDrop {
    * Slides tab strip items from where they appeared before a drop to where
    * the drop put them.
    *
-   * @param {Map<XULElement, DOMRect>} rectsBeforeDrop
+   * @param {Map<Element, DOMRect>} rectsBeforeDrop
    *   What #getItemRects returned before the drop.
    */
   #animateDrop(rectsBeforeDrop) {
@@ -2968,7 +2870,7 @@ export class TabDragAndDrop {
   // Drop
 
   /**
-   * @param {DragAndDropElement} [draggedTab]
+   * @param {MozTabbrowserTab|typeof MozTabbrowserTabGroup.labelElement} [draggedTab]
    *   The dragged item, which still belongs to the window the drag started in
    *   even if it was dropped in another one.
    */
@@ -2987,9 +2889,7 @@ export class TabDragAndDrop {
     pinnedDropIndicator.removeAttribute("visible");
     pinnedDropIndicator.removeAttribute("interactive");
     draggedTabContainer.style.maxWidth = "";
-    let allTabs = /** @type {Iterable<MozTabbrowserTab>} */ (
-      draggedTabDocument.getElementsByClassName("tabbrowser-tab")
-    );
+    let allTabs = draggedTabDocument.getElementsByClassName("tabbrowser-tab");
     for (let tab of allTabs) {
       tab.style.width = "";
       tab.style.left = "";
@@ -3000,8 +2900,8 @@ export class TabDragAndDrop {
       tab.removeAttribute("small-stack");
       tab.removeAttribute("big-stack");
     }
-    for (let label of /** @type {Iterable<XULElement>} */ (
-      draggedTabDocument.getElementsByClassName("tab-group-label-container")
+    for (let label of draggedTabDocument.getElementsByClassName(
+      "tab-group-label-container"
     )) {
       label.style.width = "";
       label.style.maxWidth = "";
@@ -3012,8 +2912,8 @@ export class TabDragAndDrop {
       label.removeAttribute("dragtarget");
     }
     draggedTabContainer.tabDragAndDrop.clearGroupLabelIndices();
-    let periphery = /** @type {XULElement} */ (
-      draggedTabDocument.getElementById("tabbrowser-arrowscrollbox-periphery")
+    let periphery = draggedTabDocument.getElementById(
+      "tabbrowser-arrowscrollbox-periphery"
     );
     periphery.style.left = "";
     periphery.style.top = "";
@@ -3022,11 +2922,11 @@ export class TabDragAndDrop {
     if (!isTabGroupLabel(draggedTab) || !draggedTab.group.collapsedByDrag) {
       this.#releaseSpaceInScrolledContent(periphery);
     }
-    let pinnedTabsContainer = /** @type {MozArrowScrollbox} */ (
-      draggedTabDocument.getElementById("pinned-tabs-container")
+    let pinnedTabsContainer = draggedTabDocument.getElementById(
+      "pinned-tabs-container"
     );
-    let pinnedPeriphery = /** @type {XULElement} */ (
-      draggedTabDocument.getElementById("pinned-tabs-container-periphery")
+    let pinnedPeriphery = draggedTabDocument.getElementById(
+      "pinned-tabs-container-periphery"
     );
     pinnedPeriphery && pinnedTabsContainer.removeChild(pinnedPeriphery);
     pinnedTabsContainer.removeAttribute("dragActive");
@@ -3034,8 +2934,8 @@ export class TabDragAndDrop {
     draggedTabDocument.defaultView.SidebarController.updatePinnedTabsHeightOnResize();
     pinnedTabsContainer.scrollbox.style.height = "";
     pinnedTabsContainer.scrollbox.style.width = "";
-    let arrowScrollbox = /** @type {MozArrowScrollbox} */ (
-      draggedTabDocument.getElementById("tabbrowser-arrowscrollbox")
+    let arrowScrollbox = draggedTabDocument.getElementById(
+      "tabbrowser-arrowscrollbox"
     );
     arrowScrollbox.scrollbox.style.height = "";
     arrowScrollbox.scrollbox.style.width = "";
