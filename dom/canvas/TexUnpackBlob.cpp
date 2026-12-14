@@ -1017,11 +1017,16 @@ bool TexUnpackSurface::BlitSd(
       if (allowFallback) {
         return false;
       }
-      // Maybe the resource isn't valid anymore?
-      gl->fClearColor(0.2, 0.0, 0.2, 1.0);
-      gl->fClear(LOCAL_GL_COLOR_BUFFER_BIT);
-      const auto& cur = webgl->mColorClearValue;
-      gl->fClearColor(cur[0], cur[1], cur[2], cur[3]);
+
+      // Maybe the resource isn't valid anymore? Clear it:
+      {
+        const auto scopedClearState = ScopedPrepForResourceClear{*webgl};
+        gl->fClearColor(0.2, 0.0, 0.2, 1.0);
+        gl->fClear(LOCAL_GL_COLOR_BUFFER_BIT);
+        const auto& cur = webgl->mColorClearValue;
+        gl->fClearColor(cur[0], cur[1], cur[2], cur[3]);
+      }
+
       webgl->GenerateWarning(
           "Fast Tex(Sub)Image upload failed without recourse, clearing to "
           "[0.2, 0.0, 0.2, 1.0]. Please file a bug!");
