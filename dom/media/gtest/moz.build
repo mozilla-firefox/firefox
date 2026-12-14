@@ -136,6 +136,7 @@ if CONFIG["MOZ_WEBRTC"]:
         "TestRTCStatsTimestampMaker.cpp",
         "TestVideoStreamFactory.cpp",
         "TestWebrtcCodecFactory.cpp",
+        "TestWebrtcMediaDataDecoder.cpp",
         "TestWebrtcTaskQueueWrapper.cpp",
     ]
 
