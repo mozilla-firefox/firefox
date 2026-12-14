@@ -1,6 +1,6 @@
 // |jit-test| skip-if: !wasmComponentsEnabled()
 
-// Variants and enums in component adapters.
+// Variants, enums and options in component adapters.
 
 // A flattened variant whose cases have different flat types, which are joined
 // to i32 i64. `roundtrip` passes it through the import `echo`.
@@ -189,6 +189,68 @@ const shapeEcho = echo => valueEcho("$shape", "i32 i32 i32", echo, shapeTypes);
                          WebAssembly.RuntimeError);
 }
 
+// Top-level options are none for null and undefined, and lift none to
+// undefined. Nested options use the variant form.
+{
+  for (const [type, flat, input, expected] of [
+    ["u32", "i32 i32", null, undefined],
+    ["u32", "i32 i32", undefined, undefined],
+    ["u32", "i32 i32", 0, 0],
+    ["u32", "i32 i32", "7", 7],
+    ["u32", "i32 i32", NaN, 0],
+    ["u32", "i32 i32", {}, 0],
+    ["string", "i32 i32 i32", null, undefined],
+    ["string", "i32 i32 i32", "", ""],
+    ["string", "i32 i32 i32", false, "false"],
+    ["bool", "i32 i32", null, undefined],
+    ["bool", "i32 i32", false, false],
+    ["bool", "i32 i32", 0, false],
+    ["bool", "i32 i32", {}, true],
+  ]) {
+    let seen = "unchanged";
+    assertEq(valueEcho(`(option ${type})`, flat, x => (seen = x))(input), expected);
+    assertEq(seen, expected);
+  }
+  assertThrowsInstanceOf(() => valueEcho("(option u32)", "i32 i32", x => x)(1n), TypeError);
+  assertThrowsInstanceOf(() => valueEcho("(option string)", "i32 i32 i32", x => x)(Symbol()), TypeError);
+  assertEq(valueEcho("(option u32)", "i32 i32", () => undefined)(1), undefined);
+
+  const nestedEcho = echo => valueEcho("(option (option u32))", "i32 i32 i32", echo);
+  let seen;
+  const nested = nestedEcho(x => (seen = x));
+  for (const [input, expected] of [
+    [null, undefined],
+    [undefined, undefined],
+    [{ kind: "none" }, { kind: "none" }],
+    [{ kind: "none", value: 5 }, { kind: "none" }],
+    [{ kind: "some", value: 0 }, { kind: "some", value: 0 }],
+    [{ kind: "some", value: "x" }, { kind: "some", value: 0 }],
+  ]) {
+    for (const value of [nested(input), seen]) {
+      if (expected === undefined) {
+        assertEq(value, undefined);
+      } else {
+        assertEq(Object.getPrototypeOf(value), null);
+        assertDeepEq(Reflect.ownKeys(value), Reflect.ownKeys(expected));
+        assertLifted(value, expected);
+      }
+    }
+  }
+  for (const value of [3, "some", { kind: "some", value: 1n }]) {
+    seen = "unchanged";
+    assertThrowsInstanceOf(() => nested(value), TypeError);
+    assertEq(seen, "unchanged");
+  }
+  for (const value of [{}, { kind: "None" }, { kind: "Some", value: 1 }, { kind: "other" }]) {
+    seen = "unchanged";
+    assertErrorMessage(() => nestedEcho(x => (seen = x))(value), WebAssembly.RuntimeError,
+                       /invalid variant discriminant/);
+    assertEq(seen, "unchanged");
+  }
+  assertEq(nestedEcho(() => null)({ kind: "none" }), undefined);
+  assertThrowsInstanceOf(() => nestedEcho(() => 1)({ kind: "none" }), WebAssembly.RuntimeError);
+}
+
 // Compound types nested in each other.
 {
   const types = [
@@ -203,8 +265,14 @@ const shapeEcho = echo => valueEcho("$shape", "i32 i32 i32", echo, shapeTypes);
      [obj({ name: "a", tags: ["x", "y"] }), obj({ name: "b", tags: [] })]],
     ["(list $tagged)", "i32 i32",
      new Set([{ name: "s", tags: new Set(["t"]) }]), [obj({ name: "s", tags: ["t"] })]],
+    ["(option (list (option u32)))", "i32 i32 i32", [null, 1, undefined, 0], [undefined, 1, undefined, 0]],
+    ["(option (list (option u32)))", "i32 i32 i32", [], []],
     ["$shape", "i32 i32 i32",
      { kind: "point", value: { x: 1, y: 2 } }, obj({ kind: "point", value: obj({ x: 1, y: 2 }) })],
+    ["(tuple string (list u8) (option char))", "i32 i32 i32 i32 i32 i32",
+     ["\u{1f600}", [255], "\u{1f600}"], ["\u{1f600}", new Uint8Array([255]), "\u{1f600}"]],
+    ["(tuple string (list u8) (option char))", "i32 i32 i32 i32 i32 i32",
+     ["", [], null], ["", new Uint8Array(), undefined]],
   ]) {
     let seen;
     assertDeepEq(valueEcho(type, flat, x => (seen = x), types)(input), expected);

@@ -829,6 +829,19 @@
   fail_mode: FailOnInvalidRef
   uses_memory: false
 
+- op: ComponentIsJSValueNullOrUndefined
+  symbolic_address:
+    name: ComponentIsJSValueNullOrUndefined
+    type: Args_Int32_GeneralGeneral
+    needs_thunk: true
+  entry: ComponentIsJSValueNullOrUndefined
+  export: componentIsJSValueNullOrUndefined
+  params:
+    - 'externref'
+  result: 'i32'
+  fail_mode: Infallible
+  uses_memory: false
+
 # Scalar lists.
 - op: ComponentScalarListToJSTypedArray
   symbolic_address:

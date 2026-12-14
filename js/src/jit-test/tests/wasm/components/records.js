@@ -160,6 +160,78 @@ const tupleEcho = echo => valueEcho("(tuple u32 string bool)", "i32 i32 i32 i32"
   assertDeepEq(tupleEcho(() => [1, "a", true, 0])([]), [1, "a", true]);
 }
 
+{
+  const types = [["person", `(record (field "first-name" string) (field "age" u32)
+                                      (field "nick-name" (option string))
+                                      (field "maybe" (option (option u32))))`]];
+  const person = echo => valueEcho("$person", "i32 i32 i32 i32 i32 i32 i32 i32 i32", echo, types);
+  let seen;
+  const roundtrip = person(x => (seen = x));
+  const keys = ["firstName", "age", "nickName", "maybe"];
+  const full = { firstName: "Ada", age: 36, nickName: "ada", maybe: { kind: "some", value: 3 } };
+
+  // Records lift to extensible null-prototype objects, in declaration order.
+  for (const result of [roundtrip(full), seen]) {
+    assertEq(Object.getPrototypeOf(result), null);
+    assertEq(Object.isExtensible(result), true);
+    assertDeepEq(Reflect.ownKeys(result), keys);
+    assertEq(JSON.stringify(result), JSON.stringify(full));
+  }
+
+  // Missing fields are undefined, but null is a value.
+  {
+    const result = roundtrip({ age: undefined });
+    assertDeepEq(Reflect.ownKeys(result), keys);
+    assertEq(result.firstName, "undefined");
+    assertEq(result.age, 0);
+    assertEq(result.nickName, undefined);
+    assertEq(result.maybe, undefined);
+  }
+  {
+    const result = roundtrip({ ...full, firstName: null, age: null, nickName: null, maybe: null });
+    assertEq(result.firstName, "null");
+    assertEq(result.age, 0);
+    assertEq(Object.hasOwn(result, "nickName"), true);
+    assertEq(result.nickName, undefined);
+    assertEq(result.maybe, undefined);
+  }
+
+  // Fields are found with Get, so inherited properties and Proxy get traps are
+  // honoured. Other properties, including Symbol keys, are ignored.
+  assertEq(JSON.stringify(roundtrip(Object.create(full))), JSON.stringify(full));
+  assertEq(JSON.stringify(roundtrip(new Proxy({}, { get: (_, key) => full[key] }))),
+           JSON.stringify(full));
+  {
+    const result = roundtrip({ ...full, extra: 1, [Symbol.iterator]: null, "first-name": "x" });
+    assertDeepEq(Reflect.ownKeys(result), keys);
+    assertEq(result.firstName, "Ada");
+  }
+
+  for (const value of [null, undefined, "firstName", 1, true, Symbol(), 1n]) {
+    seen = "unchanged";
+    assertThrowsInstanceOf(() => roundtrip(value), TypeError);
+    assertEq(seen, "unchanged");
+  }
+
+  // Field conversion failures are found after `first-name` is allocated, so
+  // each case uses a fresh instance.
+  class MyError extends Error {}
+  for (const [fields, ctor] of [
+    [{ ...full, firstName: Symbol() }, TypeError],
+    [{ ...full, age: 1n }, TypeError],
+    [{ ...full, maybe: 1 }, TypeError],
+    [{ ...full, get age() { throw new MyError(); } }, MyError],
+  ]) {
+    seen = "unchanged";
+    assertThrowsInstanceOf(() => person(x => (seen = x))(fields), ctor);
+    assertEq(seen, "unchanged");
+  }
+
+  assertEq(JSON.stringify(person(() => ({ firstName: 1, age: "2" }))(full)),
+           JSON.stringify({ firstName: "1", age: 2 }));
+  assertThrowsInstanceOf(() => person(() => ({ ...full, age: 1n }))(full), WebAssembly.RuntimeError);
+}
+
 // Records require an object, which primitives are not.
 {
   const types = [["point", `(record (field "x" u32))`]];

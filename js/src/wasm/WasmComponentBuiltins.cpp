@@ -449,6 +449,13 @@ void* wasm::ComponentNewVariantJSObject(Instance* instance, void* kindRef,
   return AnyRef::fromJSObject(*obj).forCompiledCode();
 }
 
+int32_t wasm::ComponentIsJSValueNullOrUndefined(Instance* instance,
+                                                void* valueRef) {
+  MOZ_ASSERT(SASigComponentIsJSValueNullOrUndefined.failureMode ==
+             FailureMode::Infallible);
+  return AnyRef::fromCompiledCode(valueRef).toJSValue().isNullOrUndefined();
+}
+
 //////////////////////////////////////////////////////////////////////////////
 //
 // Scalar lists.
