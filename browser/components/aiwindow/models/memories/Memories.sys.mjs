@@ -672,6 +672,61 @@ export async function generateInitialMemoriesList(conversation, sources) {
   conversation.setSystemMessage(systemPrompt);
   conversation.addUserMessage(userPrompt);
   const response = await conversation.run({
+    inferenceParams: {
+      response_format: makeJSONSchemaBlob("InitialMemories", {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: [
+            "evidence",
+            "entities",
+            "reasoning",
+            "category",
+            "intent",
+            "memory_summary",
+            "score",
+          ],
+          properties: {
+            evidence: {
+              type: "array",
+              items: {
+                type: "object",
+                additionalProperties: false,
+                required: ["value", "weight", "type"],
+                properties: {
+                  value: { type: "string" },
+                  weight: { type: "integer", minimum: 1, maximum: 10 },
+                  type: {
+                    type: "string",
+                    enum: ["title", "search", "chat", "user"],
+                  },
+                },
+              },
+            },
+            entities: {
+              type: "array",
+              maxItems: 3,
+              items: { type: "string" },
+            },
+            reasoning: { type: "string" },
+            category: {
+              type: ["string", "null"],
+              enum: [...CATEGORIES_LIST, null],
+            },
+            intent: {
+              type: ["string", "null"],
+              enum: [...INTENTS_LIST, null],
+            },
+            memory_summary: {
+              type: ["string", "null"],
+              maxLength: MAX_MEMORY_SUMMARY_LENGTH,
+            },
+            score: { type: "integer", minimum: 1, maximum: 5 },
+          },
+        },
+      }),
+    },
     token: await AuthProvider.getToken(),
   });
 
@@ -749,6 +804,19 @@ export async function applyQualityAndSensitivityFilter(
   conversation.setSystemMessage(systemPrompt);
   conversation.addUserMessage(userPrompt);
   const response = await conversation.run({
+    inferenceParams: {
+      response_format: makeJSONSchemaBlob("QualityAndSensitivityFilter", {
+        type: "object",
+        additionalProperties: false,
+        required: ["kept_memories"],
+        properties: {
+          kept_memories: {
+            type: "array",
+            items: { type: "string" },
+          },
+        },
+      }),
+    },
     token: await AuthProvider.getToken(),
   });
 
