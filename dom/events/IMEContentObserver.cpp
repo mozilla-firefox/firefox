@@ -1788,12 +1788,11 @@ void IMEContentObserver::TryToFlushPendingNotifications(bool aAllowAsync) {
 bool IMEContentObserver::AChangeEvent::CanNotifyIME(
     IMEContentObserver& aObserver, ChangeEventType aChangeEventType) const {
   const LogLevel debugOrVerbose =
-      aChangeEventType ==
-              ChangeEventType::eChangeEventType_ContentLayoutChangeOnly
+      aChangeEventType == ChangeEventType::ContentLayoutChangeOnly
           ? LogLevel::Verbose
           : LogLevel::Debug;
 
-  if (aChangeEventType == eChangeEventType_CompositionEventHandled) {
+  if (aChangeEventType == ChangeEventType::CompositionEventHandled) {
     if (aObserver.mWidget) [[likely]] {
       return true;
     }
@@ -1812,7 +1811,7 @@ bool IMEContentObserver::AChangeEvent::CanNotifyIME(
     return false;
   }
   // If setting focus, just check the state.
-  if (aChangeEventType == eChangeEventType_Focus) {
+  if (aChangeEventType == ChangeEventType::Focus) {
     if (!aObserver.mIMEHasFocus) [[likely]] {
       return true;
     }
@@ -1841,8 +1840,7 @@ bool IMEContentObserver::AChangeEvent::CanNotifyIME(
 bool IMEContentObserver::AChangeEvent::IsSafeToNotifyIME(
     IMEContentObserver& aObserver, ChangeEventType aChangeEventType) const {
   const LogLevel warningOrVerbose =
-      aChangeEventType ==
-              ChangeEventType::eChangeEventType_ContentLayoutChangeOnly
+      aChangeEventType == ChangeEventType::ContentLayoutChangeOnly
           ? LogLevel::Verbose
           : LogLevel::Warning;
 
@@ -1865,7 +1863,7 @@ bool IMEContentObserver::AChangeEvent::IsSafeToNotifyIME(
     return false;
   }
   const State state = aObserver.GetState();
-  if (aChangeEventType == eChangeEventType_Focus) {
+  if (aChangeEventType == ChangeEventType::Focus) {
     if (NS_WARN_IF(state != eState_Initializing && state != eState_Observing))
         [[unlikely]] {
       MOZ_LOG_FMT(sIMECOLog, warningOrVerbose,
@@ -1874,7 +1872,7 @@ bool IMEContentObserver::AChangeEvent::IsSafeToNotifyIME(
                   static_cast<const void*>(this));
       return false;
     }
-  } else if (aChangeEventType == eChangeEventType_CompositionEventHandled) {
+  } else if (aChangeEventType == ChangeEventType::CompositionEventHandled) {
     // It doesn't need to check the observing status.
   } else if (state != eState_Observing) [[unlikely]] {
     MOZ_LOG_FMT(
@@ -1894,8 +1892,7 @@ auto IMEContentObserver::AChangeEvent::FlushPendingNotificationsOfDocument(
   MOZ_ASSERT(IsSafeToNotifyIME(aObserver, aChangeEventType));
 
   const LogLevel warningOrVerbose =
-      aChangeEventType ==
-              ChangeEventType::eChangeEventType_ContentLayoutChangeOnly
+      aChangeEventType == ChangeEventType::ContentLayoutChangeOnly
           ? LogLevel::Verbose
           : LogLevel::Warning;
 
@@ -2098,7 +2095,7 @@ void IMEContentObserver::IMENotificationSender::SendFocusSet(
     IMEContentObserver& aObserver) {
   MOZ_ASSERT(aObserver.mNeedsToNotifyIMEOfFocusSet);
 
-  if (!CanNotifyIME(aObserver, eChangeEventType_Focus)) [[unlikely]] {
+  if (!CanNotifyIME(aObserver, ChangeEventType::Focus)) [[unlikely]] {
     // If IMEContentObserver has already gone, we don't need to notify IME of
     // focus.
     MOZ_LOG_FMT(sIMECOLog, LogLevel::Warning,
@@ -2112,7 +2109,7 @@ void IMEContentObserver::IMENotificationSender::SendFocusSet(
     return;
   }
 
-  if (!IsSafeToNotifyIME(aObserver, eChangeEventType_Focus)) [[unlikely]] {
+  if (!IsSafeToNotifyIME(aObserver, ChangeEventType::Focus)) [[unlikely]] {
     MOZ_LOG_FMT(sIMECOLog, LogLevel::Warning,
                 "{}   IMENotificationSender::SendFocusSet(), Warning, does not "
                 "send notification due to unsafe",
@@ -2129,7 +2126,7 @@ void IMEContentObserver::IMENotificationSender::SendFocusSet(
   // selection. Therefore, we need to flush pending notifications before
   // updating selection cache.
   switch (
-      FlushPendingNotificationsOfDocument(aObserver, eChangeEventType_Focus)) {
+      FlushPendingNotificationsOfDocument(aObserver, ChangeEventType::Focus)) {
     case PreSendingNotificationState::Abort:
       MOZ_LOG_FMT(
           sIMECOLog, LogLevel::Warning,
@@ -2223,8 +2220,8 @@ void IMEContentObserver::IMENotificationSender::MaybeSendContentChange(
         return aContentChangeEventTypes.size() == 1 &&
                        aContentChangeEventTypes.contains(
                            ContentChangeEventType::Layout)
-                   ? eChangeEventType_ContentLayoutChangeOnly
-                   : eChangeEventType_Content;
+                   ? ChangeEventType::ContentLayoutChangeOnly
+                   : ChangeEventType::ContentChange;
       };
 
   ChangeEventType changeEventType = GetChangeEventType(contentChangedTypes);
@@ -2397,7 +2394,7 @@ void IMEContentObserver::IMENotificationSender::SendCompositionEventHandled(
     IMEContentObserver& aObserver) {
   MOZ_ASSERT(aObserver.mNeedsToNotifyIMEOfCompositionEventHandled);
 
-  if (!CanNotifyIME(aObserver, eChangeEventType_CompositionEventHandled))
+  if (!CanNotifyIME(aObserver, ChangeEventType::CompositionEventHandled))
       [[unlikely]] {
     MOZ_LOG_FMT(
         sIMECOLog, LogLevel::Warning,
@@ -2409,7 +2406,7 @@ void IMEContentObserver::IMENotificationSender::SendCompositionEventHandled(
     return;
   }
 
-  if (!IsSafeToNotifyIME(aObserver, eChangeEventType_CompositionEventHandled))
+  if (!IsSafeToNotifyIME(aObserver, ChangeEventType::CompositionEventHandled))
       [[unlikely]] {
     MOZ_LOG_FMT(
         sIMECOLog, LogLevel::Warning,

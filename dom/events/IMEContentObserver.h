@@ -447,22 +447,22 @@ class IMEContentObserver final : public nsStubMutationObserver,
 
   class AChangeEvent : public Runnable {
    protected:
-    enum ChangeEventType {
-      eChangeEventType_Focus,
-      eChangeEventType_Content,
-      eChangeEventType_ContentLayoutChangeOnly,
-      eChangeEventType_CompositionEventHandled
+    enum class ChangeEventType {
+      Focus,
+      ContentChange,
+      ContentLayoutChangeOnly,
+      CompositionEventHandled
     };
     friend auto format_as(ChangeEventType aType) {
       switch (aType) {
-        case eChangeEventType_Focus:
-          return "eChangeEventType_Focus";
-        case eChangeEventType_Content:
-          return "eChangeEventType_Content";
-        case eChangeEventType_ContentLayoutChangeOnly:
-          return "eChangeEventType_ContentLayoutChangeOnly";
-        case eChangeEventType_CompositionEventHandled:
-          return "eChangeEventType_CompositionEventHandled";
+        case ChangeEventType::Focus:
+          return "ChangeEventType::Focus";
+        case ChangeEventType::ContentChange:
+          return "ChangeEventType::ContentChange";
+        case ChangeEventType::ContentLayoutChangeOnly:
+          return "ChangeEventType::ContentLayoutChangeOnly";
+        case ChangeEventType::CompositionEventHandled:
+          return "ChangeEventType::CompositionEventHandled";
       }
       return "<illegal value>";
     }
