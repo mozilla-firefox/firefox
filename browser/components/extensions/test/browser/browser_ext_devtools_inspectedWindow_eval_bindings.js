@@ -146,7 +146,7 @@ add_task(async function test_devtools_inspectedWindow_eval_bindings() {
       }
 
       return (
-        selectedLocation.source.id.includes(sourceFilename) &&
+        selectedLocation.source.url?.includes(sourceFilename) &&
         selectedLocation.line == sourceLine
       );
     };
