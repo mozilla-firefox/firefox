@@ -54,19 +54,20 @@ def _is_glob_pattern(path):
 
 
 def _find_names(base, name_patterns):
-    full_base = _topsrcdir / base
-    if not full_base.is_dir():
+    full_base = os.path.normpath(os.path.join(_topsrcdir, base))
+    if not os.path.isdir(full_base):
         return
     for root, _dirs, files in os.walk(full_base):
         for f in files:
             if any(fnmatch.fnmatch(f, p) for p in name_patterns):
-                yield Path(root) / f
+                yield os.path.join(root, f)
 
 
 def _resolve_inputs(inputs):
     """Resolve input paths to individual files, expanding globs and
     recursing into directories.
     """
+    prefix = os.path.join(_topsrcdir, "")
     result = set()
     names_by_base = defaultdict(list)
     for input_path in sorted(inputs):
@@ -79,23 +80,33 @@ def _resolve_inputs(inputs):
                 if filepath.is_file() and not filepath.name.endswith(
                     _COMPILED_SUFFIXES
                 ):
-                    result.add(filepath)
+                    result.add(_relative(str(filepath), prefix))
             continue
 
-        full_path = _topsrcdir / input_path
-        if full_path.is_dir():
+        full_path = os.path.normpath(os.path.join(_topsrcdir, input_path))
+        if os.path.isdir(full_path):
             for root, _dirs, files in os.walk(full_path):
                 for f in files:
                     if f.endswith(_COMPILED_SUFFIXES):
                         continue
-                    result.add(Path(root) / f)
-        elif full_path.is_file():
-            result.add(full_path)
+                    result.add(_relative(os.path.join(root, f), prefix))
+        elif os.path.isfile(full_path):
+            result.add(_relative(full_path, prefix))
     for base, names in names_by_base.items():
         for filepath in _find_names(base, names):
-            if not filepath.name.endswith(_COMPILED_SUFFIXES):
-                result.add(filepath)
+            if not filepath.endswith(_COMPILED_SUFFIXES):
+                result.add(_relative(filepath, prefix))
     return sorted(result)
+
+
+def _relative(path, prefix):
+    if path[: len(prefix)] == prefix:
+        path = path[len(prefix) :]
+    else:
+        path = os.path.relpath(path, _topsrcdir)
+    if os.sep != "/":
+        path = path.replace(os.sep, "/")
+    return path
 
 
 def _load_file_hashes(hashes_file):
@@ -145,9 +156,9 @@ def _hash_inputs(
     written_ns, saved = _load_file_hashes(hashes_file)
     files = {}
     stale = False
-    for filepath in _resolve_inputs(inputs):
-        rel = str(filepath.relative_to(_topsrcdir))
-        st = filepath.stat()
+    for rel in _resolve_inputs(inputs):
+        filepath = os.path.join(_topsrcdir, rel.replace("/", os.sep))
+        st = os.stat(filepath)
         key = [st.st_size, st.st_mtime_ns, str(st.st_ino)]
         entry = saved.get(rel)
         if entry and entry[:3] == key and st.st_mtime_ns < written_ns - _RACY_NS:
