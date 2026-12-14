@@ -34,6 +34,7 @@ import mozilla.components.concept.sync.SyncEngine
 import mozilla.components.service.fxa.manager.FxaAccountManager
 import mozilla.components.service.fxa.manager.SCOPE_SYNC
 import mozilla.components.service.fxa.manager.SyncEnginesStorage
+import mozilla.components.service.fxa.sync.ConnectResult
 import mozilla.components.service.fxa.sync.SyncManager
 import mozilla.components.service.fxa.sync.SyncReason
 import mozilla.components.service.fxa.sync.SyncStatusObserver
@@ -913,6 +914,55 @@ class FxaAccountManagerTest {
 
         fxaManager.syncNow(SyncReason.User)
         verify(account, times(1)).getProfile(true)
+    }
+
+    @Test
+    fun `connectSync and disconnectSync delegate to the sync manager`() = runTest {
+        val syncManager: SyncManager = mock()
+        whenever(syncManager.connect()).thenReturn(ConnectResult.Failure.NeedsAuthentication)
+        val fxaManager =
+            object :
+                TestableFxaAccountManager(
+                    context = testContext,
+                    config = FxaConfig(FxaServer.Release, "dummyId", "http://auth-url/redirect"),
+                    storage = mock(),
+                    syncConfig = SyncConfig(setOf(SyncEngine.Tabs), periodicSyncConfig = null),
+                    coroutineContext = this.coroutineContext,
+                ) {
+                override fun createSyncManager(config: SyncConfig): SyncManager = syncManager
+            }
+
+        assertEquals(ConnectResult.Failure.NeedsAuthentication, fxaManager.connectSync())
+        fxaManager.disconnectSync()
+
+        verify(syncManager).connect()
+        verify(syncManager).disconnect()
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun `connectSync throws when sync is not configured`() = runTest {
+        val fxaManager =
+            TestableFxaAccountManager(
+                context = testContext,
+                config = FxaConfig(FxaServer.Release, "dummyId", "http://auth-url/redirect"),
+                storage = mock(),
+                coroutineContext = this.coroutineContext,
+            )
+
+        fxaManager.connectSync()
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun `disconnectSync throws when sync is not configured`() = runTest {
+        val fxaManager =
+            TestableFxaAccountManager(
+                context = testContext,
+                config = FxaConfig(FxaServer.Release, "dummyId", "http://auth-url/redirect"),
+                storage = mock(),
+                coroutineContext = this.coroutineContext,
+            )
+
+        fxaManager.disconnectSync()
     }
 
     @Test

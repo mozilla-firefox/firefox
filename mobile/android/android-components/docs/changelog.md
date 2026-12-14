@@ -41,6 +41,8 @@ permalink: /changelog/
 * **concept-sync**
     * ⚠️ **Breaking change**: `AuthType` is now a sealed interface with a `services: Set<FxaService>` property. `AuthType.Signin`, `AuthType.Signup`, and `AuthType.Pairing` are now data classes. These types and `AuthType.OtherExternal` accept a set of services that defaults to empty. [Bug 2085000](https://bugzilla.mozilla.org/show_bug.cgi?id=2085000)
     * ⚠️ **Breaking change**: `AuthFlowError` is now a sealed interface. Both error types accept a `services: Set<FxaService>` that defaults to empty. [Bug 2085000](https://bugzilla.mozilla.org/show_bug.cgi?id=2085000)
+* **service-firefox-accounts**
+    * 🆕 Added `FxaAccountManager.connectSync` and `FxaAccountManager.disconnectSync` to connect and disconnect sync on this device. [Bug 2094119](https://bugzilla.mozilla.org/show_bug.cgi?id=2094119)
 
 # 163.0
 * **compose-base**

@@ -50,6 +50,7 @@ import mozilla.components.service.fxa.SharedPrefAccountStorage
 import mozilla.components.service.fxa.StorageWrapper
 import mozilla.components.service.fxa.emitSyncFailedFact
 import mozilla.components.service.fxa.into
+import mozilla.components.service.fxa.sync.ConnectResult
 import mozilla.components.service.fxa.sync.SharedPrefsSyncStateStorage
 import mozilla.components.service.fxa.sync.SyncConnectionState
 import mozilla.components.service.fxa.sync.SyncManager
@@ -259,6 +260,34 @@ open class FxaAccountManager(
     suspend fun setEngineEnabled(engine: SyncEngine, enabled: Boolean) =
         withContext(coroutineContext) {
             syncManager?.setEngineEnabled(engine, enabled)
+        }
+
+    /**
+     * Connects sync on this device, persisting that sync is connected.
+     *
+     * @return [ConnectResult.Success] once sync is connected, or a [ConnectResult.Failure] describing what is needed
+     *   (authentication or sync authorization) before sync can be connected.
+     * @throws IllegalStateException if sync is not configured.
+     */
+    suspend fun connectSync(): ConnectResult =
+        withContext(coroutineContext) {
+            checkNotNull(syncManager) {
+                    "Sync is not configured. Construct this class with a 'syncConfig'."
+                }
+                .connect()
+        }
+
+    /**
+     * Disconnects sync on this device, persisting that sync is disconnected.
+     *
+     * @throws IllegalStateException if sync is not configured.
+     */
+    suspend fun disconnectSync(): Unit =
+        withContext(coroutineContext) {
+            checkNotNull(syncManager) {
+                    "Sync is not configured. Construct this class with a 'syncConfig'."
+                }
+                .disconnect()
         }
 
     /**
