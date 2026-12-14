@@ -9,12 +9,14 @@ import stat
 import tarfile
 import tempfile
 import unittest
+from io import BytesIO
 
 import pytest
 from mozunit import main
 
 from mozpack.archive import (
     DEFAULT_MTIME,
+    TAR_CHUNK_MAX_BYTES,
     create_tar_bz2_from_files,
     create_tar_from_files,
     create_tar_gz_from_files,
@@ -22,6 +24,12 @@ from mozpack.archive import (
 from mozpack.files import GeneratedFile
 
 MODE_STANDARD = stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH
+
+
+class SetuidFile(GeneratedFile):
+    @property
+    def mode(self):
+        return stat.S_IFREG | MODE_STANDARD | stat.S_ISUID
 
 
 def file_hash(path):
@@ -141,6 +149,44 @@ class TestArchive(unittest.TestCase):
 
         finally:
             shutil.rmtree(d)
+
+    def test_create_tar_processes(self):
+        d = tempfile.mkdtemp()
+        try:
+            files = {}
+            for i in range(2500):
+                name = f"dir{i % 7}/{'long' * (i % 40)}{i:04d}"
+                files[name] = GeneratedFile(b"x" * (i % 1500))
+            large = os.path.join(d, "large")
+            with open(large, "wb") as fh:
+                fh.write(os.urandom(2 * 1024 * 1024 + 3))
+            os.chmod(large, MODE_STANDARD)
+            files["dir3/large"] = large
+            for i in range(20):
+                files[f"dir5/medium{i:02d}"] = GeneratedFile(
+                    f"{i:02d}".encode() * (TAR_CHUNK_MAX_BYTES // 40)
+                )
+
+            outputs = []
+            for processes in (1, 3):
+                tp = os.path.join(d, f"test{processes}.tar")
+                with open(tp, "wb") as fh:
+                    create_tar_from_files(fh, files, processes=processes)
+                outputs.append(file_hash(tp))
+
+            self.assertEqual(outputs[0], outputs[1])
+            with tarfile.open(tp, "r") as tf:
+                self.assertEqual(tf.getnames(), sorted(files))
+                with open(large, "rb") as fh:
+                    self.assertEqual(tf.extractfile("dir3/large").read(), fh.read())
+        finally:
+            shutil.rmtree(d)
+
+    def test_create_tar_processes_error(self):
+        files = {f"file{i:04d}": GeneratedFile(b"x") for i in range(2500)}
+        files["file2000s"] = SetuidFile(b"x")
+        with self.assertRaisesRegex(ValueError, "cannot add file with setuid"):
+            create_tar_from_files(BytesIO(), files, processes=3)
 
     def test_create_tar_gz_basic(self):
         d = tempfile.mkdtemp()

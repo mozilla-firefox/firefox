@@ -1059,7 +1059,13 @@ def main(argv):
             file_count = len(files)
         elif out_file.endswith(".tar.zst"):
             files = dict(res)
-            create_tar_zst_from_files(fh, files, compresslevel=5, threads=-1)
+            create_tar_zst_from_files(
+                fh,
+                files,
+                compresslevel=5,
+                threads=-1,
+                processes=min(os.cpu_count() or 1, 16),
+            )
             file_count = len(files)
         elif out_file.endswith(".zip"):
             with JarWriter(fileobj=fh, compress_level=5) as writer:
