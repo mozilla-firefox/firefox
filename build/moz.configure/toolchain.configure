@@ -595,39 +595,30 @@ def get_compiler_info(configure_cache, compiler, language, wrapper=[]):
         if data.get("XCODE"):
             # Derived from https://en.wikipedia.org/wiki/Xcode#Toolchain_versions
             # with enough granularity for major.minor version checks further
-            # down the line. `version` is compared against the version in the
-            # "clang version string" column, and the resolved version is the
-            # value from the "LLVM version" column.
-            if version < "9.1":
-                version = Version("4.0.0.or.less")
-            elif version < "10.0":
-                version = Version("5.0.2")
-            elif version < "10.0.1":
-                version = Version("6.0.1")
-            elif version < "11.0":
-                version = Version("7.0.0")
-            elif version < "11.0.3":
-                version = Version("8.0.0")
-            elif version < "12.0":
-                version = Version("9.0.0")
-            elif version < "12.0.5":
-                version = Version("10.0.0")
-            elif version < "13.0":
-                version = Version("11.1.0")
-            elif version < "13.0.1":
-                version = Version("12.0.0")
-            elif version < "14.0":
-                version = Version("13.0.0")
-            elif version < "14.3":
-                version = Version("14.0.0")
-            elif version < "15.0":
-                version = Version("15.0.0")
-            elif version < "16.0":
-                version = Version("16.0.0")
-            elif version < "17.0":
-                version = Version("17.0.6")
-            else:
-                version = Version("19.1.4.or.more")
+            # down the line. Each entry gives the first version in the "clang
+            # version string" column for a value in the "LLVM version" column.
+            xcode_llvm_versions = (
+                ("9.1", "5.0.2"),
+                ("10.0", "6.0.1"),
+                ("10.0.1", "7.0.0"),
+                ("11.0", "8.0.0"),
+                ("11.0.3", "9.0.0"),
+                ("12.0", "10.0.0"),
+                ("12.0.5", "11.1.0"),
+                ("13.0", "12.0.0"),
+                ("13.0.1", "13.0.0"),
+                ("14.0", "14.0.0"),
+                ("14.3", "15.0.0"),
+                ("15.0", "16.0.0"),
+                ("16.0", "17.0.6"),
+                ("17.0", "19.1.4.or.more"),
+            )
+            apple_clang_version = version
+            version = Version("4.0.0.or.less")
+            for clang_version, llvm_version in xcode_llvm_versions:
+                if apple_clang_version < clang_version:
+                    break
+                version = Version(llvm_version)
 
     return namespace(
         type=type,
