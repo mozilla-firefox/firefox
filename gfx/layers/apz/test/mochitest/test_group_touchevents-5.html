@@ -18,7 +18,13 @@ var doubletap_prefs = [
 
 var subtests = [
   // tests that scrolling doesn't cause extra SchedulePaint calls
-  {"file": "helper_bug1669625.html", "dp_suppression": false},
+  // The large multipliers keep the displayport clamped to the top of the page
+  // during the scroll, so it doesn't move onto new content, which would
+  // legitimately need a display list.
+  {"file": "helper_bug1669625.html", "dp_suppression": false, "prefs": [
+    ["apz.y_skate_size_multiplier", 10],
+    ["apz.y_stationary_size_multiplier", 10],
+  ]},
   {"file": "helper_overscroll_in_apz_test_data.html", "prefs": [
     ["apz.overscroll.enabled", true],
     ["apz.overscroll.test_async_scroll_offset.enabled", true],
