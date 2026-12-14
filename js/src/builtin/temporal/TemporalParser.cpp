@@ -1504,7 +1504,7 @@ TemporalParser<CharT>::parseTemporalInstantString() {
   }
 
   if (hasAnnotationStart()) {
-    MOZ_TRY(annotations());
+    result.calendar = MOZ_TRY(annotations());
   }
 
   return complete(result);
