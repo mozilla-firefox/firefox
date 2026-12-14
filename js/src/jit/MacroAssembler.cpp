@@ -2239,6 +2239,29 @@ void MacroAssembler::loadInt32ToStringWithBase(
   bind(&done);
 }
 
+void MacroAssembler::unboxObjectChain(Register obj, int32_t offset,
+                                      unsigned hops) {
+  Address link(obj, offset);
+#ifdef JS_CODEGEN_X64
+  // Without the tag pool, each unbox needs the object tag in the scratch
+  // register, because the source address uses the destination. Load it once
+  // for the whole walk.
+  if (hops > 1 && !tagPoolAllowed()) {
+    ScratchRegisterScope scratch(*this);
+    MOZ_ASSERT(obj != scratch);
+    movePtr(ImmShiftedTag(JSVAL_TYPE_OBJECT), scratch);
+    for (; hops; hops--) {
+      loadPtr(link, obj);
+      xorPtr(scratch, obj);
+    }
+    return;
+  }
+#endif
+  for (; hops; hops--) {
+    unboxObject(link, obj);
+  }
+}
+
 void MacroAssembler::loadBigIntDigits(Register bigInt, Register digits) {
   MOZ_ASSERT(digits != bigInt);
 

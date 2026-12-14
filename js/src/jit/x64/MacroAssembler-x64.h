@@ -104,6 +104,7 @@ class MacroAssemblerX64 : public MacroAssemblerX86Shared {
   MacroAssemblerX64() = default;
 
   void allowTagPool() { tagPoolAllowed_ = true; }
+  bool tagPoolAllowed() const { return tagPoolAllowed_; }
 
   // The buffer is about to be linked, make sure any constant pools or excess
   // bookkeeping has been flushed to the instruction stream.

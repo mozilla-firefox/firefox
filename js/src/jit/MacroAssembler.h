@@ -5309,6 +5309,13 @@ class MacroAssembler : public MacroAssemblerSpecific {
                                  bool lowerCase, Label* fail);
 
   /**
+   * Follow |hops| links starting from the object in |obj|, where each link is
+   * the object Value at |offset| in the current object, and leave the last
+   * object in |obj|.
+   */
+  void unboxObjectChain(Register obj, int32_t offset, unsigned hops);
+
+  /**
    * Load the BigInt digits from |bigInt| into |digits|.
    */
   void loadBigIntDigits(Register bigInt, Register digits);
