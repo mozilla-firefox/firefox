@@ -238,13 +238,14 @@ def _write_directory_files(directories, substs, dry_run):
         )
         # Detect any Makefile.ins that contain variables on the moz.build-only
         # list.
-        _check_blacklisted_variables(makefile_in, content)
+        if not stub:
+            _check_blacklisted_variables(makefile_in, content)
         results.append((
             _write_file_avoid_write(backend_mk, backend_mk_content, dry_run),
             _write_file_avoid_write(makefile, content, dry_run),
             stub,
-            bool(re.search(r"(?:^|\s)tools.*::", content, re.M)),
-            bool(re.search(r"(?:^|\s)check.*::", content, re.M)),
+            not stub and bool(re.search(r"(?:^|\s)tools.*::", content, re.M)),
+            not stub and bool(re.search(r"(?:^|\s)check.*::", content, re.M)),
         ))
     return results
 
