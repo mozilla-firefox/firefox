@@ -1952,6 +1952,7 @@ export var Policies = {
           if (
             addon.isSystem ||
             addon.isBuiltin ||
+            addon.signedState === lazy.AddonManager.SIGNEDSTATE_SYSTEM ||
             !(addon.scope & lazy.AddonManager.SCOPE_PROFILE)
           ) {
             continue;
