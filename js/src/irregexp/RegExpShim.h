@@ -112,6 +112,7 @@ class Handle;
 #define SBXCHECK_GE(lhs, rhs) MOZ_ASSERT((lhs) >= (rhs))
 #define SBXCHECK_LT(lhs, rhs) MOZ_ASSERT((lhs) < (rhs))
 #define SBXCHECK_LE(lhs, rhs) MOZ_ASSERT((lhs) <= (rhs))
+#define SBXCHECK_IMPLIES(lhs, rhs) MOZ_ASSERT(!(lhs) || (rhs))
 
 // GET_NTH_ARG(N, ...) returns the Nth argument in the list of arguments
 // following. Currently, up to N=8 is supported.
