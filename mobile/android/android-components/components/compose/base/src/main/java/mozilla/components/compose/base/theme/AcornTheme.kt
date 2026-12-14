@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import mozilla.components.compose.base.theme.animation.AcornMotion
 import mozilla.components.compose.base.theme.layout.AcornLayout
 import mozilla.components.compose.base.theme.layout.AcornWindowSize
 
@@ -140,6 +141,9 @@ object AcornTheme {
 
     val gradients: AcornGradientScheme
         @Composable @ReadOnlyComposable get() = localAcornGradients.current
+
+    val motion: AcornMotion
+        get() = AcornMotion
 }
 
 /**

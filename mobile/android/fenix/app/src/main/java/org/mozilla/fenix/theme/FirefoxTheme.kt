@@ -12,6 +12,7 @@ import mozilla.components.compose.base.theme.AcornGradientScheme
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.base.theme.AcornTypography
 import mozilla.components.compose.base.theme.Theme
+import mozilla.components.compose.base.theme.animation.AcornMotion
 import mozilla.components.compose.base.theme.layout.AcornLayout
 import mozilla.components.compose.base.theme.layout.AcornWindowSize
 
@@ -69,4 +70,7 @@ object FirefoxTheme {
 
     val tabGroupColors: TabGroupColorPalette
         @Composable @ReadOnlyComposable get() = localTabGroupColors.current
+
+    val motion: AcornMotion
+        get() = AcornTheme.motion
 }
