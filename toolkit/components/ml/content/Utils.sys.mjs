@@ -1159,10 +1159,8 @@ export function generateUUID() {
  */
 
 function baseRecordData(modelAddonWrapper) {
-  const { usedByAddonIds, usedByFirefoxFeatures, model, version } =
-    modelAddonWrapper;
+  const { usedByFirefoxFeatures, model, version } = modelAddonWrapper;
   return {
-    extension_ids: usedByAddonIds.join(","),
     feature_ids: usedByFirefoxFeatures.join(","),
     model,
     version,

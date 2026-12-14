@@ -7,9 +7,6 @@ const { ModelHubProvider } = ChromeUtils.importESModule(
 );
 ChromeUtils.defineESModuleGetters(this, {
   FEATURES: "chrome://global/content/ml/EngineProcess.sys.mjs",
-  addonIdToEngineId: "chrome://global/content/ml/Utils.sys.mjs",
-  engineIdToAddonId: "chrome://global/content/ml/Utils.sys.mjs",
-  isAddonEngineId: "chrome://global/content/ml/Utils.sys.mjs",
   sinon: "resource://testing-common/Sinon.sys.mjs",
 });
 createAppInfo("xpcshell@tests.mozilla.org", "XPCShell", "1");
@@ -71,11 +68,6 @@ add_task(
       "Expect modelHub instance to be found"
     );
 
-    const fakeAddonIds = [
-      "addon1-using-model@test-extension",
-      "addon2-using-model@test-extension",
-    ];
-
     const mockModels = [
       {
         name: "model-hub.mozilla.org/org1/model-mock-1",
@@ -98,13 +90,8 @@ add_task(
         updateDate: 0,
         // This is retuned by the first call to the listFiles
         // stub and then used to determine what are the expected
-        // usedByFirefoxFeatures and usedByAddonIds properties
-        // on the wrapper.
-        engineIds: [
-          "about-inference",
-          "non-existing-feature",
-          ...fakeAddonIds.map(addonId => addonIdToEngineId(addonId)),
-        ],
+        // usedByFirefoxFeatures property on the wrapper.
+        engineIds: ["about-inference", "non-existing-feature"],
       },
     };
 
@@ -192,16 +179,7 @@ add_task(
       // The first call to the listFiles stub is expected to include
       // engineIds, whereare the second one is expected to not be
       // including it.
-      const usedByFirefoxFeatures =
-        idx === 0
-          ? engineIds.filter(engineId => !isAddonEngineId(engineId))
-          : [];
-      const usedByAddonIds =
-        idx === 0
-          ? engineIds
-              .filter(engineId => isAddonEngineId(engineId))
-              .map(engineId => engineIdToAddonId(engineId))
-          : [];
+      const usedByFirefoxFeatures = idx === 0 ? engineIds : [];
       verifyModelAddonWrapper(modelWrapper, {
         model: name,
         name: mockModelShortNames[idx],
@@ -210,7 +188,6 @@ add_task(
         totalSize: mockListFilesResult.metadata.totalSize,
         modelHomepageURL: mockModelsHomepageURLs[idx],
         usedByFirefoxFeatures,
-        usedByAddonIds,
       });
     }
 
@@ -302,7 +279,6 @@ add_task(
         lastUsed,
         modelHomepageURL,
         usedByFirefoxFeatures,
-        usedByAddonIds,
       } = expected;
       info(`Verify model addon wrapper for ${name}:${version}`);
       const expectedId = ModelHubProvider.getWrapperIdForModel({
@@ -348,11 +324,6 @@ add_task(
         modelWrapper.usedByFirefoxFeatures,
         usedByFirefoxFeatures,
         "Got the expected engineIds listed in usedByFirefoxFeatures"
-      );
-      Assert.deepEqual(
-        modelWrapper.usedByAddonIds,
-        usedByAddonIds,
-        "Got the expected addon ids listed in usedByAddonIds"
       );
     }
   }

@@ -11,8 +11,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   computeSha256HashAsString:
     "resource://gre/modules/addons/crypto-utils.sys.mjs",
   ModelHub: "chrome://global/content/ml/ModelHub.sys.mjs",
-  isAddonEngineId: "chrome://global/content/ml/Utils.sys.mjs",
-  engineIdToAddonId: "chrome://global/content/ml/Utils.sys.mjs",
   fileDisplayInfoForEngineIds: "chrome://global/content/ml/Utils.sys.mjs",
 });
 
@@ -63,13 +61,7 @@ export class ModelHubAddonWrapper {
   }
 
   get usedByFirefoxFeatures() {
-    return this.engineIds.filter(engineId => !lazy.isAddonEngineId(engineId));
-  }
-
-  get usedByAddonIds() {
-    return this.engineIds
-      .filter(engineId => lazy.isAddonEngineId(engineId))
-      .map(engineId => lazy.engineIdToAddonId(engineId));
+    return this.engineIds;
   }
 
   get name() {

@@ -7,31 +7,7 @@ ChromeUtils.defineESModuleGetters(this, {
   featureEngineIdToFluentId: "chrome://global/content/ml/Utils.sys.mjs",
 });
 
-const RED_ICON_DATA =
-  "iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAIAAADZrBkAAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAB3RJTUUH4QYGEgw1XkM0ygAAABl0RVh0Q29tbWVudABDcmVhdGVkIHdpdGggR0lNUFeBDhcAAAAYSURBVCjPY/zPQA5gYhjVNqptVNsg1wYAItkBI/GNR3YAAAAASUVORK5CYII=";
-const IMAGE_ARRAYBUFFER_RED = imageBufferFromDataURI(RED_ICON_DATA);
 const FEATURE_ICON = "chrome://branding/content/icon64.png";
-
-function imageBufferFromDataURI(encodedImageData) {
-  let decodedImageData = atob(encodedImageData);
-  return Uint8Array.from(decodedImageData, byte => byte.charCodeAt(0)).buffer;
-}
-
-async function getTestExtension({ id, withIcon }) {
-  const testExt = ExtensionTestUtils.loadExtension({
-    useAddonManager: "permanent",
-    manifest: {
-      name: `name-${id}`,
-      icons: withIcon ? { 16: "test-icon.png" } : undefined,
-      browser_specific_settings: {
-        gecko: { id },
-      },
-    },
-    files: withIcon ? { "test-icon.png": IMAGE_ARRAYBUFFER_RED } : undefined,
-  });
-  await testExt.startup();
-  return testExt;
-}
 
 let mockProvider;
 let promptService;
@@ -61,7 +37,6 @@ add_task(async function testModelHubProvider() {
       permissions: AddonManager.PERM_CAN_UNINSTALL,
       type: "mlmodel",
       usedByFirefoxFeatures: [],
-      usedByAddonIds: [],
     },
     {
       id: "mockmodel2@tests.mozilla.org",
@@ -69,7 +44,6 @@ add_task(async function testModelHubProvider() {
       permissions: AddonManager.PERM_CAN_UNINSTALL,
       type: "mlmodel",
       usedByFirefoxFeatures: [],
-      usedByAddonIds: [],
     },
   ]);
   win = await loadInitialView("extension");
@@ -157,14 +131,6 @@ add_task(async function testModelHubProvider() {
 add_task(async function testModelHubCard() {
   const expectedTelemetryCount = 1;
   Services.fog.testResetFOG();
-  const extWithIcon = await getTestExtension({
-    id: "addon-with-icon@test-extension",
-    withIcon: true,
-  });
-  const extWithoutIcon = await getTestExtension({
-    id: "addon-without-icon@test-extension",
-    withIcon: false,
-  });
   const id1 = "mockmodel1-without-size@tests.mozilla.org";
   const id2 = "mockmodel2-with-size@tests.mozilla.org";
 
@@ -177,9 +143,6 @@ add_task(async function testModelHubCard() {
       totalSize: undefined,
       // Testing a model using one of the expected Firefox features.
       usedByFirefoxFeatures: ["about-inference"],
-      // Testing extension using the models (one with its own icon and
-      // one without any icon).
-      usedByAddonIds: [extWithIcon.id, extWithoutIcon.id],
     },
     {
       id: id2,
@@ -193,8 +156,6 @@ add_task(async function testModelHubCard() {
         "non-existing-feature",
         "smart-tab-embedding-engine",
       ],
-      // Testing that a non existing extension is omitted.
-      usedByAddonIds: ["non-existing@test-extension", extWithIcon.id],
     },
   ]);
 
@@ -218,16 +179,6 @@ add_task(async function testModelHubCard() {
         iconURL: FEATURE_ICON,
         fluentId: featureEngineIdToFluentId("about-inference"),
       },
-      {
-        iconURL: /\/test-icon\.png$/,
-        fluentId: "mlmodel-extension-label",
-        fluentArgs: { extensionName: `name-${extWithIcon.id}` },
-      },
-      {
-        iconURL: /\/extensionGeneric.svg$/,
-        fluentId: "mlmodel-extension-label",
-        fluentArgs: { extensionName: `name-${extWithoutIcon.id}` },
-      },
     ],
   });
 
@@ -241,17 +192,10 @@ add_task(async function testModelHubCard() {
         iconURL: FEATURE_ICON,
         fluentId: featureEngineIdToFluentId("smart-tab-embedding-engine"),
       },
-      {
-        iconURL: /\/test-icon\.png$/,
-        fluentId: "mlmodel-extension-label",
-        fluentArgs: { extensionName: `name-${extWithIcon.id}` },
-      },
     ],
   });
 
   await closeView(win);
-  await extWithIcon.unload();
-  await extWithoutIcon.unload();
 
   function verifyAddonCard(card, { expectedTotalSize, expectedUsedBy }) {
     ok(!card.hasAttribute("expanded"), "The list card is not expanded");
@@ -304,13 +248,6 @@ add_task(async function testModelHubCard() {
         usedBy.fluentId,
         "Got the expected fluent id"
       );
-      if (usedBy.fluentArgs) {
-        Assert.deepEqual(
-          fluentAttrs.args,
-          usedBy.fluentArgs,
-          "Got the expected fluent args"
-        );
-      }
     }
     Assert.equal(
       usedByEls.length,
@@ -324,14 +261,6 @@ add_task(async function testModelHubCard() {
  * Test model hub expanded details.
  */
 add_task(async function testModelHubDetails() {
-  const extWithIcon = await getTestExtension({
-    id: "addon-with-icon@test-extension",
-    withIcon: true,
-  });
-  const extWithoutIcon = await getTestExtension({
-    id: "addon-without-icon@test-extension",
-    withIcon: false,
-  });
   const id1 = "mockmodel1-without-size@tests.mozilla.org";
   const id2 = "mockmodel2-with-size@tests.mozilla.org";
 
@@ -347,9 +276,6 @@ add_task(async function testModelHubDetails() {
     modelIconURL: "chrome://mozapps/skin/extensions/extensionGeneric.svg",
     // Testing a model using one of the expected Firefox features.
     usedByFirefoxFeatures: ["about-inference"],
-    // Testing extension using the models (one with its own icon and
-    // one without any icon).
-    usedByAddonIds: [extWithIcon.id, extWithoutIcon.id],
     engineIds: [],
   };
   const mockModel2 = {
@@ -368,8 +294,6 @@ add_task(async function testModelHubDetails() {
       "non-existing-feature",
       "smart-tab-embedding-engine",
     ],
-    // Testing that a non existing extension is omitted.
-    usedByAddonIds: ["non-existing@test-extension", extWithIcon.id],
     engineIds: [],
   };
 
@@ -387,16 +311,6 @@ add_task(async function testModelHubDetails() {
         iconURL: FEATURE_ICON,
         fluentId: featureEngineIdToFluentId("about-inference"),
       },
-      {
-        iconURL: /\/test-icon\.png$/,
-        fluentId: "mlmodel-extension-label",
-        fluentArgs: { extensionName: `name-${extWithIcon.id}` },
-      },
-      {
-        iconURL: /\/extensionGeneric.svg$/,
-        fluentId: "mlmodel-extension-label",
-        fluentArgs: { extensionName: `name-${extWithoutIcon.id}` },
-      },
     ],
     expectedGleanExtraSize: undefined,
   });
@@ -411,11 +325,6 @@ add_task(async function testModelHubDetails() {
       {
         iconURL: FEATURE_ICON,
         fluentId: featureEngineIdToFluentId("smart-tab-embedding-engine"),
-      },
-      {
-        iconURL: /\/test-icon\.png$/,
-        fluentId: "mlmodel-extension-label",
-        fluentArgs: { extensionName: `name-${extWithIcon.id}` },
       },
     ],
     expectedGleanExtraSize: "5242880",
@@ -610,13 +519,6 @@ add_task(async function testModelHubDetails() {
         usedBy.fluentId,
         "Got the expected fluent id"
       );
-      if (usedBy.fluentArgs) {
-        Assert.deepEqual(
-          fluentAttrs.args,
-          usedBy.fluentArgs,
-          "Got the expected fluent args"
-        );
-      }
     }
     Assert.equal(
       usedByEls.length,
@@ -626,7 +528,4 @@ add_task(async function testModelHubDetails() {
 
     await closeView(win);
   }
-
-  await extWithIcon.unload();
-  await extWithoutIcon.unload();
 });
