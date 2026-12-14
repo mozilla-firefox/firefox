@@ -1253,7 +1253,7 @@ export class TabDragAndDrop {
 
   startTabDrag(event, tab, { fromTabList = false } = {}) {
     this.#finishDropAnimation();
-    if (this.expandOnHover) {
+    if (this._tabbrowserTabs.expandOnHover) {
       // Temporarily disable MousePosTracker while dragging
       MousePosTracker.removeListener(document.defaultView.SidebarController);
     }
