@@ -24,7 +24,6 @@ import androidx.test.espresso.matcher.ViewMatchers.hasDescendant
 import androidx.test.espresso.matcher.ViewMatchers.hasSibling
 import androidx.test.espresso.matcher.ViewMatchers.isChecked
 import androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed
-import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isNotChecked
 import androidx.test.espresso.matcher.ViewMatchers.withClassName
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
@@ -656,21 +655,6 @@ class SettingsRobot {
 
             SettingsSubMenuAutofillRobot(composeTestRule).interact()
             return SettingsSubMenuAutofillRobot.Transition(composeTestRule)
-        }
-
-        fun openAccessibilitySubMenu(
-            interact: SettingsSubMenuAccessibilityRobot.() -> Unit
-        ): SettingsSubMenuAccessibilityRobot.Transition {
-            scrollToElementByText("Accessibility")
-            Log.i(TAG, "openAccessibilitySubMenu: Trying to verify that the \"Accessibility\" button is displayed")
-            onView(withText("Accessibility")).check(matches(isDisplayed()))
-            Log.i(TAG, "openAccessibilitySubMenu: Verified that the \"Accessibility\" button is displayed")
-            Log.i(TAG, "openAccessibilitySubMenu: Trying to click the \"Accessibility\" button")
-            onView(withText("Accessibility")).click()
-            Log.i(TAG, "openAccessibilitySubMenu: Clicked the \"Accessibility\" button")
-
-            SettingsSubMenuAccessibilityRobot().interact()
-            return SettingsSubMenuAccessibilityRobot.Transition()
         }
 
         fun openLanguageSubMenu(

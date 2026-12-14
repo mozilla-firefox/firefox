@@ -60,16 +60,6 @@
         <attr name="deleteBrowsingDataItemSubtitle" format="reference" />
     </declare-styleable>
 
-    <declare-styleable name="TextPercentageSeekBarPreference">
-        <attr format="integer" name="min"/>
-        <attr name="android:max"/>
-        <attr name="android:layout"/>
-        <attr format="integer" name="seekBarIncrement"/>
-        <attr format="boolean" name="adjustable"/>
-        <attr format="boolean" name="showSeekBarValue"/>
-        <attr format="boolean" name="updatesContinuously"/>
-    </declare-styleable>
-
     <declare-styleable name="RadioButtonPreference">
         <attr format="string|boolean|integer|reference|float" name="defaultValue"/>
         <attr name="android:defaultValue"/>
