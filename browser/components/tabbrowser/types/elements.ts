@@ -11,6 +11,12 @@ type MozTabbrowserTab = import("../content/tab.mjs").MozTabbrowserTab;
 
 type MozTabbrowserTabs = import("../content/tabs.mjs").MozTabbrowserTabs;
 
+// A tab strip item that can be dragged.
+type DragAndDropElement =
+  | MozTabbrowserTab
+  | MozTabbrowserTabGroupLabel
+  | MozTabSplitViewWrapper;
+
 type MozTabbrowserTabGroup =
   import("../content/tabgroup.mjs").MozTabbrowserTabGroup;
 
@@ -25,6 +31,9 @@ interface MozTabbrowserTabGroupLabel extends XULElement {
 
   // Assigned by the tab strip.
   elementIndex: number;
+
+  // Never set: a label cannot be multiselected.
+  multiselected: undefined;
 }
 
 type MozTabbrowserTabGroupMenu =
@@ -133,11 +142,22 @@ interface MozArrowScrollbox extends XULElement {
   readonly overflowing: boolean;
   smoothScroll: boolean;
   readonly scrollClientRect: DOMRect;
+  readonly scrollbox: XULElement;
+  readonly scrollIncrement: number;
+  readonly scrollPosition: number;
+  readonly startEndProps: ["top", "bottom"] | ["left", "right"];
+  readonly _scrollButtonUp: Element;
   readonly _scrollButtonDown: Element;
   _getScrollableElements(): Element[];
   _canScrollToElement(element: Element): boolean;
   ensureElementIsVisible(element: Element, aInstant?: boolean): void;
   scrollByPixels(aPixels: number, aInstant?: boolean): void;
+}
+
+// browser/components/sidebar/sidebar-pins-promo.mjs, whose Lit element tsc
+// cannot see from this project. Declares only the members tabbrowser uses.
+interface SidebarPinsPromo extends HTMLElement {
+  readonly shouldRender: boolean;
 }
 
 // toolkit/content/widgets/tabbox.js, which tsc cannot see. Declares only the
