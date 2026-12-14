@@ -1,0 +1,15 @@
+{
+  "label": "support.usa.canon.com",
+  "bugs": {
+    "1937727": {
+      "issue": "firefox-blocked-completely",
+      "matches": ["*://support.usa.canon.com/kb/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "ua_string": ["change_Firefox_to_FireFox"]
+    }
+  ]
+}
