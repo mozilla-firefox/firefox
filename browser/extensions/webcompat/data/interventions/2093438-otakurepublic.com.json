@@ -1,0 +1,15 @@
+{
+  "label": "otakurepublic.com",
+  "bugs": {
+    "2093438": {
+      "issue": "firefox-blocked-completely",
+      "matches": ["*://otakurepublic.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "ua_string": ["change_Firefox_to_FireFox"]
+    }
+  ]
+}
