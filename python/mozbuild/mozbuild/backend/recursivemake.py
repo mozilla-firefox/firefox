@@ -1236,13 +1236,12 @@ class RecursiveMakeBackend(MakeBackend):
         track it depends on is.
         """
         archives = []
-        test_archives = []
         for obj in sorted(self._xpi_archives, key=lambda o: o.archive):
             base = mozpath.basedir(obj.install_target, self.INSTALL_MANIFEST_BASES)
             track = f"install_{base.replace('/', '_')}.track"
             archive = mozpath.join("$(DEPTH)", obj.archive)
             depfile = mozpath.join("$(MDDEPDIR)", "xpi", obj.archive + ".pp")
-            (test_archives if obj.destdir else archives).append(archive)
+            archives.append(archive)
 
             rule = root_deps_mk.create_rule([archive])
             rule.add_dependencies([mozpath.join("$(DEPTH)", track)])
@@ -1261,10 +1260,10 @@ class RecursiveMakeBackend(MakeBackend):
             # fragment is included, so the archive includes its own.
             root_deps_mk.add_statement(f"-include {depfile}")
 
+        # Everything an archive reads is installed in pre-export or by a rule
+        # it depends on, so the archives don't need to wait for the libs tier.
         if archives:
-            root_deps_mk.create_rule(["recurse_tools"]).add_dependencies(archives)
-        if test_archives:
-            root_deps_mk.create_rule(["recurse_misc"]).add_dependencies(test_archives)
+            root_deps_mk.create_rule(["recurse_misc"]).add_dependencies(archives)
 
     def _add_unified_build_rules(
         self,

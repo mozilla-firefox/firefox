@@ -47,7 +47,7 @@ class TestXPIArchiveEdge(BackendTester):
             lines,
         )
         self.assertIn(
-            "recurse_tools: $(DEPTH)/dist/xpi-stage/testext@example.com.xpi", lines
+            "recurse_misc: $(DEPTH)/dist/xpi-stage/testext@example.com.xpi", lines
         )
         self.assertIn(
             "-include $(MDDEPDIR)/xpi/dist/xpi-stage/testext@example.com.xpi.pp",
