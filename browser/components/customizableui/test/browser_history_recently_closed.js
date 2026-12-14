@@ -315,6 +315,16 @@ add_task(async function testRecentlyClosedRestoreAllTabs() {
     "Restore all menu item is not hidden"
   );
 
+  const restoringPromise = Promise.all(
+    closedTabInClosedWindowUrls.map(url =>
+      BrowserTestUtils.waitForEvent(
+        gBrowser.tabContainer,
+        "SSTabRestoring",
+        false,
+        event => event.target.linkedBrowser.currentURI.spec == url
+      )
+    )
+  );
   // Click the restore-all toolbar button in the panel.
   EventUtils.sendMouseEvent({ type: "click" }, restoreAllItem, window);
 
@@ -357,6 +367,9 @@ add_task(async function testRecentlyClosedRestoreAllTabs() {
       `Closed tab group in closed window tab #${index} has correct URL`
     );
   });
+  // A restored remote tab gets its URL once its content process has handled
+  // the restore, which can be slow when that process is still starting.
+  await restoringPromise;
   closedTabInClosedWindowUrls.forEach(expectedUrl => {
     ok(
       gBrowser.tabs.some(
