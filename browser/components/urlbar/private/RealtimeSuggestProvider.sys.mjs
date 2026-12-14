@@ -40,7 +40,7 @@ export class RealtimeSuggestProvider extends SuggestProvider {
   /**
    * The l10n object for the `not_interested` command.
    *
-   * @type {object}
+   * @type {{ id: string, args?: L10nArgs }}
    */
   get notInterestedCommandL10n() {
     throw new Error("notInterestedCommandL10n must be overridden");
@@ -49,7 +49,7 @@ export class RealtimeSuggestProvider extends SuggestProvider {
   /**
    * The l10n object for the ARIA group created in the view.
    *
-   * @type {object}
+   * @type {{ id: string, args?: L10nArgs, attribute?: string }}
    */
   get ariaGroupL10n() {
     throw new Error("ariaGroupL10n must be overridden");

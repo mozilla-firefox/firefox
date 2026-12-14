@@ -18,12 +18,7 @@ import { HttpServer } from "resource://testing-common/httpd.sys.mjs";
 // test utils object so they can be easily accessed. Be careful about assuming a
 // particular property will be defined because depending on the scope -- browser
 // test or xpcshell test -- some may not be.
-const TEST_SCOPE_PROPERTIES = [
-  "Assert",
-  "EventUtils",
-  "info",
-  "registerCleanupFunction",
-];
+const TEST_SCOPE_PROPERTIES = ["Assert", "info", "registerCleanupFunction"];
 
 const SEARCH_PARAMS = {
   CLIENT_VARIANTS: "client_variants",
@@ -75,9 +70,6 @@ const WEATHER_SUGGESTION = {
 class _MerinoTestUtils {
   /** @type {Assert} */
   Assert = undefined;
-
-  /** @type {object} */
-  EventUtils = undefined;
 
   /** @type {(message:string) => void} */
   info = undefined;
@@ -255,9 +247,6 @@ class _MerinoTestUtils {
 class MockMerinoServer {
   /** @type {Assert} */
   Assert = undefined;
-
-  /** @type {object} */
-  EventUtils = undefined;
 
   /** @type {(message:string) => void} */
   info = undefined;

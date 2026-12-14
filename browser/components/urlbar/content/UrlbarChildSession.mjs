@@ -32,7 +32,7 @@ export class UrlbarChildSession {
    * The in-progress session's start info (`{timeStamp, interactionType,
    * searchString}`), or null when no session is being measured.
    *
-   * @type {?object}
+   * @type {?{ timeStamp: number, interactionType: string, searchString: string }}
    */
   #startEventInfo = null;
 

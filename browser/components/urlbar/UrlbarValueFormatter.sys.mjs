@@ -377,7 +377,7 @@ export class UrlbarValueFormatter {
   /**
    * An empty object, which is used as a lock to avoid updating old instances.
    *
-   * @type {?object}
+   * @type {?{}}
    */
   #updateInstance;
 
@@ -398,7 +398,7 @@ export class UrlbarValueFormatter {
   /**
    * An empty object, which is used to avoid updating old instances.
    *
-   * @type {?object}
+   * @type {?{}}
    */
   #resizeInstance;
 

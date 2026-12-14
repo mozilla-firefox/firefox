@@ -742,7 +742,12 @@ ${
    * The text context menu shared by the inputs of the document this one lives
    * in. In smartbar mode that document's window isn't this.browserWindow.
    *
-   * @type {object}
+   * @type {?{
+   *   input: Element,
+   *   addItems: (itemSet: object) => object,
+   *   removeItems: (itemSet: object) => void,
+   *   open: (input: Element, event: MouseEvent, options?: { anchor?: Element }) => void,
+   * }}
    */
   get #editContextMenu() {
     return window.EditContextMenu;
