@@ -64,6 +64,13 @@ async function test() {
   // Make sure the touch start does nothing.
   is(window.scrollY, 0, "The original scroll position is zero");
 
+  // Without a preventDefault() on the contextmenu event, the opened context
+  // menu takes the touch and content gets no touchend.
+  const touchendPromise =
+    searchParams.get("prevent") == "contextmenu"
+      ? promiseOneEvent(document.scrollingElement, "touchend", null)
+      : null;
+
   // Try to scroll down by touch moving.
   for (let i = 1; i < 50; i++) {
     synthesizeNativeTouch(window, 100, 100 - i, SpecialPowers.DOMWindowUtils.TOUCH_CONTACT);
@@ -73,6 +80,10 @@ async function test() {
   await waitToClearOutAnyPotentialScrolls();
 
   if (searchParams.get("prevent") == "contextmenu") {
+    // Synthesized touch events can reach content after
+    // waitToClearOutAnyPotentialScrolls() returns; the touchend arrives after
+    // all the touchmoves.
+    await touchendPromise;
     ok(touchmoveCount > 0, "There should be at least one touch-move event");
   } else {
     is(touchmoveCount, 0, "There should be no touch-move event when the context menu opened");
