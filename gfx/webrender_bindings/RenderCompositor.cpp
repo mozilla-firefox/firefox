@@ -248,12 +248,6 @@ UniquePtr<RenderCompositor> RenderCompositor::Create(
     return RenderCompositorSWGL::Create(aWidget, aError);
   }
 
-#ifdef XP_WIN
-  if (gfx::gfxVars::UseWebRenderANGLE()) {
-    return RenderCompositorANGLE::Create(aWidget, aError);
-  }
-#endif
-
 #if defined(MOZ_WAYLAND)
   if (gfx::gfxVars::UseWebRenderCompositor() &&
       aWidget->GetCompositorOptions().AllowNativeCompositor()) {
@@ -265,32 +259,27 @@ UniquePtr<RenderCompositor> RenderCompositor::Create(
   }
 #endif
 
-#if defined(MOZ_WIDGET_ANDROID) || defined(MOZ_WIDGET_GTK)
-  UniquePtr<RenderCompositor> eglCompositor =
-      RenderCompositorEGL::Create(aWidget, aError);
-  if (eglCompositor) {
-    return eglCompositor;
+#ifdef XP_WIN
+  if (gfx::gfxVars::UseWebRenderANGLE()) {
+    return RenderCompositorANGLE::Create(aWidget, aError);
   }
-#endif
-
-#if defined(MOZ_WIDGET_ANDROID)
-  // RenderCompositorOGL is not used on android
-  return nullptr;
+  return RenderCompositorOGL::Create(aWidget, aError);
+#elif defined(MOZ_WIDGET_ANDROID) || defined(MOZ_WIDGET_GTK)
+  return RenderCompositorEGL::Create(aWidget, aError);
 #elif defined(XP_DARWIN)
   if (gfx::gfxVars::UseWebRenderCompositor() &&
-      aWidget->GetCompositorOptions().AllowNativeCompositor()) {
-    if (StaticPrefs::gfx_webrender_layer_compositor()) {
-      UniquePtr<RenderCompositor> compositor =
-          RenderCompositorLayerNativeOGL::Create(aWidget, aError);
-      if (compositor) {
-        return compositor;
-      }
+      aWidget->GetCompositorOptions().AllowNativeCompositor() &&
+      StaticPrefs::gfx_webrender_layer_compositor()) {
+    UniquePtr<RenderCompositor> compositor =
+        RenderCompositorLayerNativeOGL::Create(aWidget, aError);
+    if (compositor) {
+      return compositor;
     }
   }
   // Mac uses NativeLayerCA
   return RenderCompositorNativeOGL::Create(aWidget, aError);
 #else
-  return RenderCompositorOGL::Create(aWidget, aError);
+  return nullptr;
 #endif
 }
 

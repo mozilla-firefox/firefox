@@ -39,6 +39,7 @@ extern LazyLogModule gRenderThreadLog;
 UniquePtr<RenderCompositor> RenderCompositorEGL::Create(
     const RefPtr<widget::CompositorWidget>& aWidget, nsACString& aError) {
   if (kIsLinux && !gfx::gfxVars::UseEGL()) {
+    aError.Assign("RcEGL(EGL unavailable)"_ns);
     return nullptr;
   }
   RefPtr<gl::GLContext> gl = RenderThread::Get()->SingletonGL(aError);
