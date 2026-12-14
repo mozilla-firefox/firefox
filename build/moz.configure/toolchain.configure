@@ -621,10 +621,11 @@ def get_compiler_info(configure_cache, compiler, language, wrapper=[]):
                 ("13.0", "12.0.0"),
                 ("13.0.1", "13.0.0"),
                 ("14.0", "14.0.0"),
-                ("14.3", "15.0.0"),
+                ("14.0.3", "15.0.0"),
                 ("15.0", "16.0.0"),
                 ("16.0", "17.0.6"),
-                ("17.0", "19.1.4.or.more"),
+                ("17.0", "19.1.4"),
+                ("21.0", "21.1.6.or.more"),
             )
             if Version(xcode_llvm_versions[-1][1]) < minimum_clang_version():
                 configure_error(

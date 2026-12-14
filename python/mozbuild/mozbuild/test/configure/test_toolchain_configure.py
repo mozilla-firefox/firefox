@@ -876,14 +876,14 @@ class OSXToolchainTest(BaseToolchainTest):
     )
     DEFAULT_CLANG_RESULT = CompilerResult(
         flags=[],
-        version="19.1.4.or.more",
+        version="19.1.4",
         type="clang",
         compiler="/usr/bin/clang",
         language="C",
     )
     DEFAULT_CLANGXX_RESULT = CompilerResult(
         flags=["-stdlib=libc++", "-std=gnu++20"],
-        version="19.1.4.or.more",
+        version="19.1.4",
         type="clang",
         compiler="/usr/bin/clang++",
         language="C++",
