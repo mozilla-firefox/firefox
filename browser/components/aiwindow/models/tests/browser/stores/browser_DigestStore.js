@@ -57,7 +57,6 @@ describe("DigestStore", () => {
           id: "9c858901-8a57-4791-81fe-4c455b099bc9",
           status: DIGEST_STATUS.SUGGESTED,
           unread: false,
-          ai_tab_slug: null,
           schedule: { type: DIGEST_SCHEDULE_TYPE.ON_DEMAND },
           next_run_time: null,
         }),
@@ -76,10 +75,9 @@ describe("DigestStore", () => {
       );
     });
 
-    it("should load fields that aren't required whether null or set", async () => {
+    it("should load fields that aren't required whether empty, null, or set", async () => {
       const allNull = makeDigest({
         id: "all-null",
-        ai_tab_slug: null,
         schedule: null,
         length: null,
         last_run_time: null,
@@ -88,7 +86,10 @@ describe("DigestStore", () => {
       });
       const allSet = makeDigest({
         id: "all-set",
-        ai_tab_slug: "lisbon-news",
+        ai_tab_slug: [
+          { slug: "lisbon-news", ran_at: 1000 },
+          { slug: "lisbon-news-2", ran_at: 2000 },
+        ],
         length: DIGEST_LENGTH.SHORT,
         last_run_time: 2000,
         last_read_time: 2500,
@@ -102,7 +103,7 @@ describe("DigestStore", () => {
       Assert.deepEqual(
         await store.getDigests(),
         [allNull, allSet],
-        "ai_tab_slug, schedule, length, last_run_time, last_read_time, and next_run_time load unchanged whether null or set"
+        "ai_tab_slug, schedule, length, last_run_time, last_read_time, and next_run_time load unchanged whether empty, null, or set"
       );
     });
 
@@ -118,6 +119,58 @@ describe("DigestStore", () => {
         await store.getDigests(),
         [{ ...withoutLength, length: null }],
         "A digest without a length loads with a null length"
+      );
+    });
+
+    it("should migrate a digest saved with a single ai_tab_slug or null", async () => {
+      const withSlug = makeDigest({
+        id: "with-slug",
+        ai_tab_slug: "lisbon-news",
+        last_run_time: 2000,
+      });
+      const withSlugNeverRun = makeDigest({
+        id: "with-slug-never-run",
+        ai_tab_slug: "porto-news",
+        last_run_time: null,
+        updated_at: 1500,
+      });
+      const withoutSlug = makeDigest({ id: "without-slug", ai_tab_slug: null });
+      const withBlankSlug = makeDigest({
+        id: "with-blank-slug",
+        ai_tab_slug: "",
+      });
+      await IOUtils.writeJSON(
+        path,
+        {
+          version: 1,
+          digests: [withSlug, withSlugNeverRun, withoutSlug, withBlankSlug],
+        },
+        { compress: true }
+      );
+
+      const expected = [
+        {
+          ...withSlug,
+          ai_tab_slug: [{ slug: "lisbon-news", ran_at: 2000 }],
+        },
+        {
+          ...withSlugNeverRun,
+          ai_tab_slug: [{ slug: "porto-news", ran_at: 1500 }],
+        },
+        { ...withoutSlug, ai_tab_slug: [] },
+      ];
+      Assert.deepEqual(
+        await store.getDigests(),
+        expected,
+        "A saved slug becomes the only entry, ran at last_run_time or updated_at if never run; null becomes empty; a blank slug is dropped"
+      );
+
+      await store.requestSave();
+      store = await stores.restart();
+      Assert.deepEqual(
+        await IOUtils.readJSON(path, { decompress: true }),
+        { version: 1, digests: expected },
+        "The next save writes the migrated ai_tab_slug"
       );
     });
 
@@ -198,7 +251,7 @@ describe("DigestStore", () => {
           id: digest.id,
           status: DIGEST_STATUS.SUGGESTED,
           unread: false,
-          ai_tab_slug: null,
+          ai_tab_slug: [],
           domains: [],
           schedule: null,
           length: null,
@@ -224,6 +277,7 @@ describe("DigestStore", () => {
       input.title = "Changed outside the store";
       input.schedule.hour = 23;
       input.domains.push("changed.example");
+      input.ai_tab_slug.push({ slug: "changed", ran_at: 1 });
       returned.title = "Changed outside the store";
       returned.schedule.hour = 23;
       Assert.deepEqual(
@@ -269,8 +323,25 @@ describe("DigestStore", () => {
         { status: undefined },
         { unread: "true" },
         { memory_id: "   " },
-        { ai_tab_slug: "   " },
-        { ai_tab_slug: 42 },
+        { ai_tab_slug: null },
+        { ai_tab_slug: "lisbon-news" },
+        { ai_tab_slug: ["lisbon-news"] },
+        { ai_tab_slug: [null] },
+        { ai_tab_slug: [[]] },
+        { ai_tab_slug: [{ slug: "lisbon-news" }] },
+        { ai_tab_slug: [{ ran_at: 1000 }] },
+        { ai_tab_slug: [{ slug: "   ", ran_at: 1000 }] },
+        { ai_tab_slug: [{ slug: 42, ran_at: 1000 }] },
+        { ai_tab_slug: [{ slug: "lisbon-news", ran_at: -1 }] },
+        { ai_tab_slug: [{ slug: "lisbon-news", ran_at: 1.5 }] },
+        { ai_tab_slug: [{ slug: "lisbon-news", ran_at: null }] },
+        { ai_tab_slug: [{ slug: "lisbon-news", ran_at: 1000, extra: true }] },
+        {
+          ai_tab_slug: [
+            { slug: "lisbon-news", ran_at: 1000 },
+            { slug: "", ran_at: 2000 },
+          ],
+        },
         { domains: "visitlisboa.com" },
         { domains: null },
         { domains: [""] },
@@ -462,6 +533,29 @@ describe("DigestStore", () => {
         "New domains replace the existing domains"
       );
 
+      // Checks new AI tab slugs replace the existing list rather than merging into it
+      expected.ai_tab_slug = [{ slug: "lisbon-news", ran_at: 2000 }];
+      Assert.deepEqual(
+        await store.updateDigest(digest.id, {
+          ai_tab_slug: [{ slug: "lisbon-news", ran_at: 2000 }],
+          updated_at: 3000,
+        }),
+        expected,
+        "New AI tab slugs are stored"
+      );
+      expected.ai_tab_slug = [
+        { slug: "lisbon-news", ran_at: 2000 },
+        { slug: "lisbon-news-2", ran_at: 4000 },
+      ];
+      Assert.deepEqual(
+        await store.updateDigest(digest.id, {
+          ai_tab_slug: expected.ai_tab_slug,
+          updated_at: 3000,
+        }),
+        expected,
+        "New AI tab slugs replace the existing AI tab slugs"
+      );
+
       // Flush and check the updated digest persists
       store = await stores.restart();
       Assert.deepEqual(
@@ -589,7 +683,9 @@ describe("DigestStore", () => {
         { id: existing.id },
         { status: "paused" },
         { unread: undefined },
-        { ai_tab_slug: "" },
+        { ai_tab_slug: null },
+        { ai_tab_slug: "lisbon-news" },
+        { ai_tab_slug: [{ slug: "", ran_at: 1000 }] },
         { domains: ["   "] },
         { title: "   " },
         { last_read_time: 1.5 },
@@ -726,7 +822,6 @@ describe("DigestStore", () => {
         status: DIGEST_STATUS.ENABLED,
         unread: true,
         memory_id: "mem.shared",
-        ai_tab_slug: "enabled-weekly-tab",
         last_run_time: 2000,
         next_run_time: 3000,
       });
@@ -735,7 +830,6 @@ describe("DigestStore", () => {
         status: DIGEST_STATUS.ENABLED,
         unread: false,
         memory_id: "mem.daily-only",
-        ai_tab_slug: "enabled-daily-tab",
         schedule: { type: DIGEST_SCHEDULE_TYPE.DAILY, hour: 8, minute: 0 },
         last_run_time: 1000,
         last_read_time: 1500,
@@ -746,7 +840,6 @@ describe("DigestStore", () => {
         status: DIGEST_STATUS.SUGGESTED,
         unread: false,
         memory_id: "mem.suggested-only",
-        ai_tab_slug: null,
         schedule: null,
         last_run_time: null,
         next_run_time: null,
@@ -756,7 +849,6 @@ describe("DigestStore", () => {
         status: DIGEST_STATUS.DISABLED,
         unread: false,
         memory_id: "mem.shared",
-        ai_tab_slug: "disabled-tab",
         schedule: { type: DIGEST_SCHEDULE_TYPE.ON_DEMAND },
         last_run_time: 2000,
         next_run_time: null,
@@ -804,18 +896,6 @@ describe("DigestStore", () => {
             value: ["mem.suggested-only", "mem.absent"],
           },
           [suggestedNeverRun],
-        ],
-        [
-          { field: "ai_tab_slug", comparator: EQUAL_TO, value: null },
-          [suggestedNeverRun],
-        ],
-        [
-          {
-            field: "ai_tab_slug",
-            comparator: IN,
-            value: ["disabled-tab", null],
-          },
-          [suggestedNeverRun, disabledUnscheduled],
         ],
         [
           { field: "next_run_time", comparator: EQUAL_TO, value: null },
@@ -872,7 +952,6 @@ describe("DigestStore", () => {
         id: "suggested-unscheduled",
         status: DIGEST_STATUS.SUGGESTED,
         unread: false,
-        ai_tab_slug: null,
         last_run_time: null,
         next_run_time: null,
         created_at: 100,
@@ -1042,6 +1121,22 @@ describe("DigestStore", () => {
           },
         ],
         [
+          "EQUAL_TO on ai_tab_slug",
+          {
+            attributeFilters: [
+              { field: "ai_tab_slug", comparator: EQUAL_TO, value: null },
+            ],
+          },
+        ],
+        [
+          "IN on ai_tab_slug",
+          {
+            attributeFilters: [
+              { field: "ai_tab_slug", comparator: IN, value: ["lisbon-news"] },
+            ],
+          },
+        ],
+        [
           "EQUAL_TO on a nested field other than schedule.type",
           {
             attributeFilters: [
@@ -1198,7 +1293,6 @@ describe("DigestStore", () => {
         status: DIGEST_STATUS.SUGGESTED,
         unread: false,
         memory_id: "mem.lisbon",
-        ai_tab_slug: null,
         schedule: { type: DIGEST_SCHEDULE_TYPE.ON_DEMAND },
         last_run_time: null,
         next_run_time: null,
@@ -1313,6 +1407,7 @@ describe("DigestStore", () => {
       digests[0].title = "Changed outside the store";
       digests[0].schedule.hour = 23;
       digests[0].domains.push("changed.example");
+      digests[0].ai_tab_slug.push({ slug: "changed", ran_at: 1 });
       digests.length = 0;
       Assert.deepEqual(
         await store.getDigests(),
@@ -1351,7 +1446,7 @@ describe("DigestStore", () => {
         { status: "paused" },
         { unread: "true" },
         { memory_id: "   " },
-        { ai_tab_slug: "" },
+        { ai_tab_slug: [{ slug: "lisbon-news" }] },
         { title: 42 },
         { description: null },
         { domains: [42] },
@@ -1556,7 +1651,7 @@ function makeDigest(overrides = {}) {
     status: DIGEST_STATUS.ENABLED,
     unread: true,
     memory_id: "mem.0000abcd",
-    ai_tab_slug: "lisbon-news",
+    ai_tab_slug: [],
     title: "Tourist news in Lisbon",
     description: "Give me general tourism news from Lisbon.",
     domains: ["visitlisboa.com", "timeout.com"],

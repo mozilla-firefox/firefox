@@ -9,7 +9,6 @@ const FILTER_EQUALITY_FIELDS = [
   "status",
   "unread",
   "memory_id",
-  "ai_tab_slug",
   "schedule.type",
 ];
 

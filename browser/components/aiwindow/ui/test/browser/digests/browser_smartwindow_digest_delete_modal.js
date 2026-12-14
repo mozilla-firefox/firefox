@@ -23,14 +23,16 @@ async function enabledDigestWithPage() {
     slug: PAGE_SLUG,
     title: "Updates on nutrition",
   });
+  const lastRunTime = Date.now();
   return DigestStore.addDigest({
     memory_id: "memory-health",
     title: "Updates on nutrition",
     description: "Nutrition research",
     schedule: { type: "daily", hour: 9, minute: 0 },
     status: DIGEST_STATUS.ENABLED,
-    ai_tab_slug: page.slug,
-    next_run_time: Date.now() + 60_000,
+    ai_tab_slug: [{ slug: page.slug, ran_at: lastRunTime }],
+    last_run_time: lastRunTime,
+    next_run_time: lastRunTime + 60_000,
   });
 }
 

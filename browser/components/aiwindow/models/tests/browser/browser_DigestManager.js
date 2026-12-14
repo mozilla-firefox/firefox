@@ -398,7 +398,7 @@ add_task(async function test_create_digest_rejects_other_fields() {
     id: "3b241101-e2bb-4255-8caf-4136c566a962",
     status: DIGEST_STATUS.ENABLED,
     unread: true,
-    ai_tab_slug: "lisbon-news",
+    ai_tab_slug: [{ slug: "lisbon-news", ran_at: 1000 }],
     last_run_time: 1000,
     last_read_time: 1000,
     next_run_time: 2000,
@@ -473,7 +473,7 @@ add_task(async function test_edit_digest_rejects_other_fields() {
     memory_id: "mem.other",
     status: DIGEST_STATUS.ENABLED,
     unread: true,
-    ai_tab_slug: "lisbon-news",
+    ai_tab_slug: [{ slug: "lisbon-news", ran_at: 1000 }],
     last_run_time: 1000,
     last_read_time: 1000,
     next_run_time: 2000,
@@ -1144,36 +1144,45 @@ async function seedDigestPage(slug) {
 }
 
 /**
- * Tests disableDigest deletes the digest's AI tab page, its conversation and
- * its history, and unlinks the page from the digest
+ * Tests disableDigest deletes each of the digest's AI tab pages, their
+ * conversations and their history, and unlinks the pages from the digest
  */
-add_task(async function test_disable_digest_deletes_its_page() {
-  const { page, toolConvId, url } = await seedDigestPage("lisbon-digest");
+add_task(async function test_disable_digest_deletes_its_pages() {
+  const seeded = [
+    await seedDigestPage("lisbon-digest"),
+    await seedDigestPage("lisbon-digest-second-run"),
+  ];
   const created = await DigestStore.addDigest(
     makeDigestPartial({
       status: DIGEST_STATUS.ENABLED,
-      ai_tab_slug: page.slug,
-      next_run_time: 2000,
+      ai_tab_slug: seeded.map(({ page }, index) => ({
+        slug: page.slug,
+        ran_at: 1000 * (index + 1),
+      })),
+      last_run_time: 2000,
+      next_run_time: 3000,
     })
   );
 
   const disabled = await DigestManager.disableDigest(created.id);
   Assert.equal(disabled.status, DIGEST_STATUS.DISABLED, "Digest is disabled");
   Assert.strictEqual(disabled.next_run_time, null, "Next run is cleared");
-  Assert.strictEqual(disabled.ai_tab_slug, null, "The page is unlinked");
-  Assert.strictEqual(
-    await AITabStore.getBySlug(page.slug),
-    null,
-    "The page is deleted"
-  );
-  Assert.ok(
-    !(await ConversationStore.findConversationById(toolConvId)),
-    "The conversation that generated the page is deleted"
-  );
-  Assert.ok(
-    !(await PlacesUtils.history.hasVisits(url)),
-    "The page is removed from history"
-  );
+  Assert.deepEqual(disabled.ai_tab_slug, [], "The pages are unlinked");
+  for (const { page, toolConvId, url } of seeded) {
+    Assert.strictEqual(
+      await AITabStore.getBySlug(page.slug),
+      null,
+      `The page ${page.slug} is deleted`
+    );
+    Assert.ok(
+      !(await ConversationStore.findConversationById(toolConvId)),
+      `The conversation that generated ${page.slug} is deleted`
+    );
+    Assert.ok(
+      !(await PlacesUtils.history.hasVisits(url)),
+      `The page ${page.slug} is removed from history`
+    );
+  }
 
   await PlacesUtils.history.clear();
   await resetStore();
@@ -1189,7 +1198,8 @@ add_task(
     const created = await DigestStore.addDigest(
       makeDigestPartial({
         status: DIGEST_STATUS.ENABLED,
-        ai_tab_slug: page.slug,
+        ai_tab_slug: [{ slug: page.slug, ran_at: 1000 }],
+        last_run_time: 1000,
         next_run_time: 2000,
       })
     );
