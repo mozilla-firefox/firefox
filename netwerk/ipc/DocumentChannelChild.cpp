@@ -47,10 +47,9 @@ DocumentChannelChild::DocumentChannelChild(nsDocShellLoadState* aLoadState,
                                            net::LoadInfo* aLoadInfo,
                                            nsLoadFlags aLoadFlags,
                                            uint32_t aCacheKey,
-                                           bool aUriModified,
-                                           bool aIsEmbeddingBlockedError)
+                                           bool aUriModified)
     : DocumentChannel(aLoadState, aLoadInfo, aLoadFlags, aCacheKey,
-                      aUriModified, aIsEmbeddingBlockedError) {
+                      aUriModified) {
   mLoadingContext = nullptr;
   LOG(("DocumentChannelChild ctor [this=%p, uri=%s]", this,
        aLoadState->URI()->GetSpecOrDefault().get()));
@@ -130,7 +129,6 @@ DocumentChannelChild::AsyncOpen(nsIStreamListener* aListener) {
       DocumentCreationArgs docArgs;
       docArgs.loadFlags() = mLoadFlags;
       docArgs.uriModified() = mUriModified;
-      docArgs.isEmbeddingBlockedError() = mIsEmbeddingBlockedError;
 
       ipcElementCreationArgs = docArgs;
       break;

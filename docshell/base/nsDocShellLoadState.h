@@ -446,12 +446,9 @@ class nsDocShellLoadState final {
   // nsDocShell::InternalLoad.
   void CalculateLoadURIFlags();
 
-  // Compute the load flags to be used by creating channel.  aUriModified and
-  // aIsEmbeddingBlockedError are expected to be Nothing when called from parent
-  // process.
+  // Compute the load flags to be used by creating channel.
   nsLoadFlags CalculateChannelLoadFlags(
-      mozilla::dom::BrowsingContext* aBrowsingContext, bool aUriModified,
-      mozilla::Maybe<bool> aIsEmbeddingBlockedError);
+      mozilla::dom::BrowsingContext* aBrowsingContext, bool aUriModified);
 
   mozilla::dom::DocShellLoadStateInit Serialize(
       mozilla::ipc::IProtocol* aActor);

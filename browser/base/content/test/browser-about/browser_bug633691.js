@@ -20,7 +20,7 @@ add_task(async function testFalse() {
       });
       await SpecialPowers.spawn(context, [], async function () {
         await ContentTaskUtils.waitForCondition(
-          () => content.document.readyState == "interactive"
+          () => content.document.readyState != "loading"
         );
         let aP = content.document.getElementById("badCertAdvancedPanel");
         Assert.ok(aP, "Advanced content should exist");
@@ -50,7 +50,7 @@ add_task(async function testTrue() {
       });
       await SpecialPowers.spawn(context, [], async function () {
         await ContentTaskUtils.waitForCondition(
-          () => content.document.readyState == "interactive"
+          () => content.document.readyState != "loading"
         );
         const netErrorCardElement = await ContentTaskUtils.waitForCondition(
           () => content.document.querySelector("net-error-card")

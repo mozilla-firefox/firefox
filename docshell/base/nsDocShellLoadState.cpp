@@ -1429,8 +1429,7 @@ void nsDocShellLoadState::CalculateLoadURIFlags() {
 }
 
 nsLoadFlags nsDocShellLoadState::CalculateChannelLoadFlags(
-    BrowsingContext* aBrowsingContext, bool aUriModified,
-    Maybe<bool> aIsEmbeddingBlockedError) {
+    BrowsingContext* aBrowsingContext, bool aUriModified) {
   MOZ_ASSERT(aBrowsingContext);
 
   nsLoadFlags loadFlags = aBrowsingContext->GetDefaultLoadFlags();
@@ -1442,16 +1441,10 @@ nsLoadFlags nsDocShellLoadState::CalculateChannelLoadFlags(
 
   const uint32_t loadType = LoadType();
 
-  // These values aren't available for loads initiated in the Parent process.
-  MOZ_ASSERT_IF(loadType == LOAD_ERROR_PAGE, aIsEmbeddingBlockedError.isSome());
-
-  if (loadType == LOAD_ERROR_PAGE) {
-    // Error pages are LOAD_BACKGROUND, unless it's an
-    // XFO / frame-ancestors error for which we want an error page to load
-    // but additionally want the onload() event to fire.
-    if (!*aIsEmbeddingBlockedError) {
-      loadFlags |= nsIChannel::LOAD_BACKGROUND;
-    }
+  // Top-level error pages are LOAD_BACKGROUND. Subframe error pages must fire
+  // the load event at the embedder.
+  if (loadType == LOAD_ERROR_PAGE && aBrowsingContext->IsTop()) {
+    loadFlags |= nsIChannel::LOAD_BACKGROUND;
   }
 
   // Mark the channel as being a document URI and allow content sniffing...

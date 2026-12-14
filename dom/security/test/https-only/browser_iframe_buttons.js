@@ -16,13 +16,10 @@ add_task(async function test_iframe_buttons() {
 
       await SpecialPowers.spawn(browser, [], async function () {
         const iframe = content.document.getElementById("iframe");
+        const loaded = ContentTaskUtils.waitForEvent(iframe, "load");
         // eslint-disable-next-line sdl/no-insecure-url
         iframe.src = "http://nocert.example.com";
-
-        await ContentTaskUtils.waitForCondition(
-          () => iframe.contentWindow.document.readyState === "interactive",
-          "Iframe error page should have loaded"
-        );
+        await loaded;
 
         ok(
           !!iframe.contentWindow.document.getElementById("explanation-iframe"),

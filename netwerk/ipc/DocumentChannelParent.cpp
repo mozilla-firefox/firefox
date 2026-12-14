@@ -64,8 +64,7 @@ bool DocumentChannelParent::Init(dom::CanonicalBrowsingContext* aContext,
       promise = mDocumentLoadListener->OpenDocument(
           loadState, docArgs.loadFlags(), aArgs.cacheKey(),
           Some(aArgs.channelId()), aArgs.asyncOpenTime(), aArgs.timing(),
-          std::move(clientInfo), docArgs.uriModified(),
-          Some(docArgs.isEmbeddingBlockedError()), contentParent, &rv);
+          std::move(clientInfo), docArgs.uriModified(), contentParent, &rv);
     } else {
       const ObjectCreationArgs& objectArgs = aArgs.elementCreationArgs();
 

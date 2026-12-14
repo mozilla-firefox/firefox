@@ -65,15 +65,13 @@ NS_INTERFACE_MAP_END
 DocumentChannel::DocumentChannel(nsDocShellLoadState* aLoadState,
                                  net::LoadInfo* aLoadInfo,
                                  nsLoadFlags aLoadFlags, uint32_t aCacheKey,
-                                 bool aUriModified,
-                                 bool aIsEmbeddingBlockedError)
+                                 bool aUriModified)
     : mLoadState(aLoadState),
       mCacheKey(aCacheKey),
       mLoadFlags(aLoadFlags),
       mURI(aLoadState->URI()),
       mLoadInfo(aLoadInfo),
-      mUriModified(aUriModified),
-      mIsEmbeddingBlockedError(aIsEmbeddingBlockedError) {
+      mUriModified(aUriModified) {
   LOG(("DocumentChannel ctor [this=%p, uri=%s]", this,
        aLoadState->URI()->GetSpecOrDefault().get()));
   // This also creates gHttpHandler, which DocumentChannelChild::AsyncOpen uses.
@@ -190,16 +188,14 @@ bool DocumentChannel::CanUseDocumentChannel(nsIURI* aURI) {
 already_AddRefed<DocumentChannel> DocumentChannel::CreateForDocument(
     nsDocShellLoadState* aLoadState, class LoadInfo* aLoadInfo,
     nsLoadFlags aLoadFlags, nsIInterfaceRequestor* aNotificationCallbacks,
-    uint32_t aCacheKey, bool aUriModified, bool aIsEmbeddingBlockedError) {
+    uint32_t aCacheKey, bool aUriModified) {
   RefPtr<DocumentChannel> channel;
   if (XRE_IsContentProcess()) {
-    channel =
-        new DocumentChannelChild(aLoadState, aLoadInfo, aLoadFlags, aCacheKey,
-                                 aUriModified, aIsEmbeddingBlockedError);
+    channel = new DocumentChannelChild(aLoadState, aLoadInfo, aLoadFlags,
+                                       aCacheKey, aUriModified);
   } else {
     channel = new ParentProcessDocumentChannel(
-        aLoadState, aLoadInfo, aLoadFlags, aCacheKey, aUriModified,
-        aIsEmbeddingBlockedError);
+        aLoadState, aLoadInfo, aLoadFlags, aCacheKey, aUriModified);
   }
   channel->SetNotificationCallbacks(aNotificationCallbacks);
   return channel.forget();
@@ -210,7 +206,7 @@ already_AddRefed<DocumentChannel> DocumentChannel::CreateForObject(
     nsDocShellLoadState* aLoadState, class LoadInfo* aLoadInfo,
     nsLoadFlags aLoadFlags, nsIInterfaceRequestor* aNotificationCallbacks) {
   return CreateForDocument(aLoadState, aLoadInfo, aLoadFlags,
-                           aNotificationCallbacks, 0, false, false);
+                           aNotificationCallbacks, 0, false);
 }
 
 NS_IMETHODIMP DocumentChannel::SetCanceledReason(const nsACString& aReason) {

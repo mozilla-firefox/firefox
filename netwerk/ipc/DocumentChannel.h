@@ -60,7 +60,7 @@ class DocumentChannel : public nsIIdentChannel {
   static already_AddRefed<DocumentChannel> CreateForDocument(
       nsDocShellLoadState* aLoadState, class LoadInfo* aLoadInfo,
       nsLoadFlags aLoadFlags, nsIInterfaceRequestor* aNotificationCallbacks,
-      uint32_t aCacheKey, bool aUriModified, bool aIsEmbeddingBlockedError);
+      uint32_t aCacheKey, bool aUriModified);
   static already_AddRefed<DocumentChannel> CreateForObject(
       nsDocShellLoadState* aLoadState, class LoadInfo* aLoadInfo,
       nsLoadFlags aLoadFlags, nsIInterfaceRequestor* aNotificationCallbacks);
@@ -69,8 +69,8 @@ class DocumentChannel : public nsIIdentChannel {
 
  protected:
   DocumentChannel(nsDocShellLoadState* aLoadState, class LoadInfo* aLoadInfo,
-                  nsLoadFlags aLoadFlags, uint32_t aCacheKey, bool aUriModified,
-                  bool aIsEmbeddingBlockedError);
+                  nsLoadFlags aLoadFlags, uint32_t aCacheKey,
+                  bool aUriModified);
 
   void ShutdownListeners(nsresult aStatusCode);
   virtual void DeleteIPDL() {}
@@ -100,10 +100,6 @@ class DocumentChannel : public nsIIdentChannel {
   // mUriModified is true if we're doing a history load and the URI of the
   // session history had been modified by pushState/replaceState.
   bool mUriModified = false;
-  // mIsEmbeddingBlockedError is true if we're handling a load error and the
-  // status of the failed channel is NS_ERROR_XFO_VIOLATION or
-  // NS_ERROR_CSP_FRAME_ANCESTOR_VIOLATION.
-  bool mIsEmbeddingBlockedError = false;
 };
 
 }  // namespace net
