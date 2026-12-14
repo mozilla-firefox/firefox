@@ -4,6 +4,7 @@
 
 import json
 import os
+import pickle
 import shutil
 import sys
 import tempfile
@@ -20,6 +21,7 @@ from mozunit import main
 from mozbuild.backend.configenvironment import ConfigEnvironment
 from mozbuild.base import (
     BadEnvironmentException,
+    ExecutionSummary,
     MachCommandBase,
     MozbuildObject,
     PathArgument,
@@ -528,6 +530,17 @@ class TestResolveNumJobs(unittest.TestCase):
         base = FakeMozbuildObject()
         with mock.patch("mozbuild.base.psutil", None):
             self.assertEqual(base.resolve_num_jobs(), cpu_count())
+
+
+class TestExecutionSummary(unittest.TestCase):
+    def test_execution_summary_pickle(self):
+        summary = ExecutionSummary(
+            "{count:d} in {execution_time:.1f}s", execution_time=1.5, count=3
+        )
+        summary.extend("; {more}", more="x")
+        copy = pickle.loads(pickle.dumps(summary))
+        self.assertEqual(str(copy), "3 in 1.5s; x")
+        self.assertEqual(copy.execution_time, 1.5)
 
 
 class TestPathArgument(unittest.TestCase):

@@ -18,8 +18,15 @@ class FailingBackend:
 
 
 class PassingBackend:
+    def __init__(self):
+        self.file_diffs = {}
+
     def consume(self, definitions):
-        pass
+        self.consumed = definitions
+        self.file_diffs = {"backend.mk": (line for line in [f"+{definitions}"])}
+
+    def summary(self):
+        return f"Consumed {self.consumed}"
 
 
 @unittest.skipUnless(
@@ -30,6 +37,31 @@ class TestBackendPool(unittest.TestCase):
         pool = BackendPool([], processes=1)
         with self.assertRaisesRegex(Exception, "Backend failure"):
             pool.run([PassingBackend(), FailingBackend()])
+
+    def test_backend_summaries_from_workers(self):
+        pool = BackendPool(["definition"], processes=2)
+        backends = [PassingBackend(), PassingBackend(), PassingBackend()]
+        self.assertEqual(
+            pool.run(backends),
+            {
+                backends[1]: "Consumed ['definition']",
+                backends[2]: "Consumed ['definition']",
+            },
+        )
+
+    def test_backend_file_diffs_from_workers(self):
+        pool = BackendPool(["definition"], processes=2)
+        backends = [PassingBackend(), PassingBackend(), PassingBackend()]
+        pool.run(backends, diff=True)
+        for backend in backends[1:]:
+            self.assertEqual(backend.file_diffs, {"backend.mk": ["+['definition']"]})
+
+    def test_backend_file_diffs_from_workers_without_diff(self):
+        pool = BackendPool(["definition"], processes=2)
+        backends = [PassingBackend(), PassingBackend(), PassingBackend()]
+        pool.run(backends)
+        for backend in backends[1:]:
+            self.assertEqual(backend.file_diffs, {})
 
 
 class TestFreezeGCSurvivors(unittest.TestCase):

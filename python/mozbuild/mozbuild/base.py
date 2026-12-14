@@ -1287,4 +1287,7 @@ class ExecutionSummary(dict):
         return self._summary_format.format(**self)
 
     def __getattr__(self, key):
-        return self[key]
+        try:
+            return self[key]
+        except KeyError:
+            raise AttributeError(key) from None
