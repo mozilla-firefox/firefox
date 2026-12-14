@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.components
 
+import org.mozilla.fenix.settings.AccessibilitySettingsSearchProvider
 import org.mozilla.fenix.settings.ToolbarShortcutSettingsSearchProvider
 import org.mozilla.fenix.settings.ai.AIControlsSearchProvider
 import org.mozilla.fenix.settings.datachoices.DataChoicesSearchProvider
@@ -30,4 +31,5 @@ internal fun settingsSearchProviders(): List<SettingsSearchProvider> =
         FirefoxLabsSettingsSearchProvider(),
         ToolbarShortcutSettingsSearchProvider,
         GoogleLensSettingsSearchProvider,
+        AccessibilitySettingsSearchProvider,
     )

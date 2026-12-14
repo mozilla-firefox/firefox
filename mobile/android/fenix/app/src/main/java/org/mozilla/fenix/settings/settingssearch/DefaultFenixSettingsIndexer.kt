@@ -376,7 +376,6 @@ class DefaultFenixSettingsIndexer(
         fun defaultPreferenceFileInformationList(includeAutofillPreferences: Boolean): List<PreferenceFileInformation> =
             buildList {
                 add(PreferenceFileInformation.GeneralPreferences)
-                add(PreferenceFileInformation.AccessibilityPreferences)
                 if (includeAutofillPreferences) {
                     add(PreferenceFileInformation.AutofillPreferences)
                 }

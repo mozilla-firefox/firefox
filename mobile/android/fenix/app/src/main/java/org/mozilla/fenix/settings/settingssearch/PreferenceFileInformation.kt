@@ -33,10 +33,12 @@ sealed class PreferenceFileInformation(
             fragmentId = R.id.settingsFragment,
         )
 
-    /** Represents the "Accessibility" settings screen. */
+    /**
+     * Represents the "Accessibility" settings screen. This screen is Compose-based and has no backing XML preference
+     * file.
+     */
     object AccessibilityPreferences :
         PreferenceFileInformation(
-            xmlResourceId = R.xml.accessibility_preferences,
             topBreadcrumbResourceId = R.string.preferences_accessibility,
             categoryHeaderResourceId = R.string.preferences_category_general,
             fragmentId = R.id.accessibilityFragment,
