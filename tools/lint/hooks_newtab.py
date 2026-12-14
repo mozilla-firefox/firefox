@@ -6,8 +6,8 @@
 # Pre-commit hook for newtab developers.
 #
 # Install:
-#   ln -sf "$(git rev-parse --show-toplevel)/tools/lint/hooks_newtab.py" \
-#          "$(git rev-parse --show-toplevel)/.git/hooks/pre-commit"
+#   ln -sf "$(git rev-parse --path-format=absolute --git-common-dir)/../tools/lint/hooks_newtab.py" \
+#          "$(git rev-parse --path-format=absolute --git-path hooks)/pre-commit"
 #
 # Configure tests (optional, default is none):
 #   git config newtab.pre-commit.tests none       # skip tests (default)
@@ -30,8 +30,7 @@ from subprocess import CalledProcessError, check_output
 RED = "\033[31m" if sys.stderr.isatty() else ""
 RESET = "\033[0m" if sys.stderr.isatty() else ""
 
-here = os.path.dirname(os.path.realpath(__file__))
-topsrcdir = os.path.join(here, os.pardir, os.pardir)
+topsrcdir = check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip()
 
 NEWTAB_SRC = "browser/extensions/newtab/content-src"
 BUNDLE_FILES = [

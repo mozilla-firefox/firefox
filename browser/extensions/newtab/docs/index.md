@@ -91,8 +91,8 @@ it runs the following checks in order, stopping at the first failure:
 To install the hook, run the following from the root of the Firefox repository:
 
 ```shell
-ln -sf "$(git rev-parse --show-toplevel)/tools/lint/hooks_newtab.py" \
-       "$(git rev-parse --show-toplevel)/.git/hooks/pre-commit"
+ln -sf "$(git rev-parse --path-format=absolute --git-common-dir)/../tools/lint/hooks_newtab.py" \
+       "$(git rev-parse --path-format=absolute --git-path hooks)/pre-commit"
 ```
 
 By default, no tests are run on commit. To configure which tests run, use

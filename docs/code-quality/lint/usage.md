@@ -116,6 +116,9 @@ ln -s ../../tools/lint/hooks.py .git/hooks/pre-commit
 
 Note that the symlink will be interpreted as `.git/hooks/../../tools/lint/hooks.py`.
 
+Git worktrees share these hooks, so create the symlinks from the main checkout.
+Each worktree's commits and pushes are still checked with its own files.
+
 ### Jujutsu Integration
 
 Mach lint can also integrate with [Jujutsu SCM's] `jj fix` command. Add

@@ -10,7 +10,6 @@ import subprocess
 import sys
 
 here = os.path.dirname(os.path.realpath(__file__))
-topsrcdir = os.path.join(here, os.pardir, os.pardir)
 
 
 def run_process(cmd):
@@ -23,7 +22,7 @@ def run_process(cmd):
     return proc.returncode
 
 
-def run_mozlint(hooktype, args):
+def run_mozlint(hooktype, topsrcdir, args):
     if isinstance(hooktype, bytes):
         hooktype = hooktype.decode("UTF-8", "replace")
 
@@ -47,14 +46,18 @@ def run_mozlint(hooktype, args):
 
 def hg(ui, repo, **kwargs):
     hooktype = kwargs["hooktype"]
-    return run_mozlint(hooktype, kwargs.get("pats", []))
+    topsrcdir = os.path.join(here, os.pardir, os.pardir)
+    return run_mozlint(hooktype, topsrcdir, kwargs.get("pats", []))
 
 
 def git():
     hooktype = os.path.basename(__file__)
     if hooktype == "hooks.py":
         hooktype = "pre-push"
-    return run_mozlint(hooktype, [])
+    topsrcdir = subprocess.check_output(
+        ["git", "rev-parse", "--show-toplevel"], text=True
+    ).strip()
+    return run_mozlint(hooktype, topsrcdir, [])
 
 
 if __name__ == "__main__":
