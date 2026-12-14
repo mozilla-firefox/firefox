@@ -1,0 +1,15 @@
+{
+  "label": "ipot.ai",
+  "bugs": {
+    "2105319": {
+      "issue": "broken-login",
+      "matches": ["*://ipotapp.ipot.id/socketcluster/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "ua_string": ["add_Chrome"]
+    }
+  ]
+}
