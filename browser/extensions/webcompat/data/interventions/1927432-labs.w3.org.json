@@ -1,0 +1,18 @@
+{
+  "label": "labs.w3.org",
+  "bugs": {
+    "1927432": {
+      "issue": "broken-layout",
+      "matches": ["*://labs.w3.org/repo-manager/*"]
+    }
+  },
+  "css": {
+    "fix_nav_overlapping_footer": ".row > .col { vertical-align: top; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "css": ["fix_nav_overlapping_footer"]
+    }
+  ]
+}

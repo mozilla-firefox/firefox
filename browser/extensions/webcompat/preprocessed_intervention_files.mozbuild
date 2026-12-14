@@ -79,6 +79,7 @@ preprocessed_intervention_files = [
     "bug1922498-ilgeniodellapizza.com.js",
     "bug1924334-neopets.com-fix_content_width.css",
     "bug1925508-developer.apple.com-fallback_for_css_zoom.css",
+    "bug1927432-labs.w3.org-fix_nav_overlapping_footer.css",
     "bug1928605-votermaps.org-center-map-icons.css",
     "bug1928941-oasis.decart.ai.js",
     "bug1928945-vizzy.io.js",
