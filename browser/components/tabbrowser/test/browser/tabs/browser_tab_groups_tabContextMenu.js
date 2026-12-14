@@ -381,6 +381,7 @@ add_task(async function test_tabGroupContextMenuMoveTabToGroupBasics() {
       // Items 0 and 1 are the "new group" item and a separator respectively
       // Note that groups should appear in order of most recently used to least
       const group2Item = submenu[2];
+      await document.l10n.translateElements([group2Item]);
       Assert.equal(
         group2Item.getAttribute("tab-group-id"),
         group2.id,
@@ -823,7 +824,9 @@ add_task(async function test_tabGroupContextMenuSavedGroupsAndNoOpenGroups() {
     "The group was saved"
   );
 
-  tab = BrowserTestUtils.addTab(gBrowser, "https://example.com");
+  tab = BrowserTestUtils.addTab(gBrowser, "https://example.com", {
+    skipAnimation: true,
+  });
   await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
   gBrowser.selectedTab = tab;
 
@@ -953,7 +956,9 @@ add_task(async function test_tabGroupContextMenuSavedGroupsAndOpenGroups() {
     label: "Test group",
   });
 
-  let tabToSelect = BrowserTestUtils.addTab(gBrowser, "https://example.com");
+  let tabToSelect = BrowserTestUtils.addTab(gBrowser, "https://example.com", {
+    skipAnimation: true,
+  });
 
   await Promise.allSettled([
     BrowserTestUtils.browserLoaded(openTab.linkedBrowser),
@@ -1028,7 +1033,9 @@ add_task(
       label: "Test group",
     });
 
-    let contextTab = BrowserTestUtils.addTab(gBrowser, "about:blank");
+    let contextTab = BrowserTestUtils.addTab(gBrowser, "about:blank", {
+      skipAnimation: true,
+    });
 
     await Promise.allSettled([
       BrowserTestUtils.browserLoaded(savedTab.linkedBrowser),
@@ -1080,7 +1087,9 @@ add_task(
       label: "Test group",
     });
 
-    let contextTab = BrowserTestUtils.addTab(gBrowser, "about:blank");
+    let contextTab = BrowserTestUtils.addTab(gBrowser, "about:blank", {
+      skipAnimation: true,
+    });
 
     await Promise.allSettled([
       BrowserTestUtils.browserLoaded(openTab.linkedBrowser),
@@ -1146,7 +1155,9 @@ add_task(async function test_tabGroupContextMenuSaveGroupAndRestore() {
     "There is one tab in the group"
   );
 
-  let tabToAdd = BrowserTestUtils.addTab(gBrowser, "https://example.com");
+  let tabToAdd = BrowserTestUtils.addTab(gBrowser, "https://example.com", {
+    skipAnimation: true,
+  });
   await BrowserTestUtils.browserLoaded(tabToAdd.linkedBrowser);
   gBrowser.selectedTab = tabToAdd;
 
@@ -1231,7 +1242,9 @@ add_task(
       "about:blank",
       "about:blank",
     ];
-    const tabsToAdd = urls.map(url => BrowserTestUtils.addTab(gBrowser, url));
+    const tabsToAdd = urls.map(url =>
+      BrowserTestUtils.addTab(gBrowser, url, { skipAnimation: true })
+    );
     await Promise.allSettled(
       tabsToAdd.map((tab, i) =>
         BrowserTestUtils.browserLoaded(tab.linkedBrowser, { wantLoad: urls[i] })
@@ -1469,7 +1482,11 @@ add_task(
 
     // Add a split view (one real tab + one about:newtab) to the saved group via
     // the context menu, exercising the "Add split view to group" UI path.
-    let splitRealTab = BrowserTestUtils.addTab(gBrowser, "https://example.com");
+    let splitRealTab = BrowserTestUtils.addTab(
+      gBrowser,
+      "https://example.com",
+      { skipAnimation: true }
+    );
     let splitNewTab = BrowserTestUtils.addTab(gBrowser, "about:newtab");
     await BrowserTestUtils.browserLoaded(splitRealTab.linkedBrowser);
     gBrowser.addTabSplitView([splitRealTab, splitNewTab]);
