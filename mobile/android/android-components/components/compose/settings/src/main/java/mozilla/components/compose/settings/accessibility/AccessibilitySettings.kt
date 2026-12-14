@@ -89,7 +89,6 @@ fun AccessibilitySettings(
                 engineSettings.automaticFontSizeAdjustment = enabled
                 if (!enabled) {
                     engineSettings.fontSizeFactor = sliderValue / PERCENT
-                    settingChanged.onFontSizeFactorChanged(sliderValue / PERCENT)
                 }
                 settingChanged.onAutoSizeChanged(enabled)
             },
