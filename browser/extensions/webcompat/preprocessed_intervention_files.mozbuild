@@ -177,6 +177,7 @@ preprocessed_intervention_files = [
     "bug2053077-jobs.abbott-restore_otp_inputs.css",
     "bug2057149-patreon.com.js",
     "bug2058162-the-image-editor.com-allow_body_scrollbar.css",
+    "bug2063313-narimasu.tokyo-fix_zero_sized_images.css",
     "bug2064355-snushus.eu-restore_terms_checkbox.css",
     "bug2064634-amidead.gg-fix_mirrored_flip_card.css",
     "bug2064704-accounts.flatiron.com-hide_upgrade_banner.css",

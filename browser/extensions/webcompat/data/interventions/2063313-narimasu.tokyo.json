@@ -1,0 +1,18 @@
+{
+  "label": "narimasu.tokyo",
+  "bugs": {
+    "2063313": {
+      "issue": "broken-images",
+      "matches": ["*://www.narimasu.tokyo/*"]
+    }
+  },
+  "css": {
+    "fix_zero_sized_images": ".wp-block-image img { display: block; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "css": ["fix_zero_sized_images"]
+    }
+  ]
+}
