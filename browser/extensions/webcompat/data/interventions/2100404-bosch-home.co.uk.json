@@ -1,0 +1,18 @@
+{
+  "label": "bosch-home.co.uk",
+  "bugs": {
+    "2100404": {
+      "issue": "broken-interactive-elements",
+      "matches": ["*://www.bosch-home.co.uk/*"]
+    }
+  },
+  "css": {
+    "fix_360_view_dragging": "[data-testid=\"product-gallery-360\"] img { pointer-events: none; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["desktop"],
+      "css": ["fix_360_view_dragging"]
+    }
+  ]
+}
