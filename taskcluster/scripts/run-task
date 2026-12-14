@@ -36,6 +36,7 @@ import stat
 import subprocess
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.request
 
@@ -1315,7 +1316,14 @@ def main(args):
             )
 
     with resource_phase(monitor, "task"):
-        return run_and_prefix_output(b"task", task_args, cwd=args.task_cwd)
+        # Lets the task command record a resource marker for its own startup,
+        # before it can forward markers to the monitor.
+        extra_env = None
+        if monitor:
+            extra_env = {"RUN_TASK_COMMAND_START": repr(time.monotonic())}
+        return run_and_prefix_output(
+            b"task", task_args, extra_env=extra_env, cwd=args.task_cwd
+        )
 
 
 if __name__ == "__main__":

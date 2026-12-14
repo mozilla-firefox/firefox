@@ -845,6 +845,11 @@ class ResourceMonitoringMixin(PerfherderResourceOptionsMixin):
 
     @PreScriptRun
     def _start_forwarding_resource_monitor(self):
+        # run-task sets this when it starts the task command, which is this
+        # script or a shell script running it. Remove it so that the commands
+        # mozharness runs don't inherit it.
+        command_start = os.environ.pop("RUN_TASK_COMMAND_START", None)
+
         try:
             from mozsystemmonitor.resourcemonitor import (
                 FORWARD_ENV,
@@ -859,6 +864,14 @@ class ResourceMonitoringMixin(PerfherderResourceOptionsMixin):
         self.info("Starting resource monitoring, forwarding to parent monitor.")
         self._resource_monitor = SystemResourceMonitor()
         self._resource_monitor.start()
+
+        if command_start is not None:
+            SystemResourceMonitor.record_marker(
+                "task command",
+                float(command_start),
+                time.monotonic(),
+                {"type": "Text", "text": "until mozharness starts resource monitoring"},
+            )
 
     @PostScriptAction("create-virtualenv")
     def _start_resource_monitoring(self, action, success=None):
