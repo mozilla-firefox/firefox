@@ -11172,7 +11172,7 @@ bool BytecodeEmitter::emitPrivateMethodInitializer(
   return true;
 }
 
-const MemberInitializers& BytecodeEmitter::findMemberInitializersForCall()
+const MemberInitializers& BytecodeEmitter::findConstructorMemberInitializers()
     const {
   for (const auto* current = this; current; current = current->parent) {
     if (current->sc->isFunctionBox()) {
@@ -11198,8 +11198,8 @@ const MemberInitializers& BytecodeEmitter::findMemberInitializersForCall()
 bool BytecodeEmitter::emitGetConstructorPrivateBrand(
     const MemberInitializers& memberInitializers) {
   // Load the |.privateBrand| for the constructor found by
-  // |findMemberInitializersForCall|. This is used at the start of base class
-  // constructors and after |super()| calls in derived class constructors.
+  // |findConstructorMemberInitializers|. This is used at the start of base
+  // class constructors and after |super()| calls in derived class constructors.
   //
   // We can't look up |.privateBrand| by name here. Each class with private
   // methods has its own |.privateBrand| binding in its class body scope, and
@@ -11335,7 +11335,7 @@ bool BytecodeEmitter::emitInlinedFieldValue(const InlinedField& field) {
 bool BytecodeEmitter::emitInitializeInstanceMembers(
     bool isDerivedClassConstructor) {
   const MemberInitializers& memberInitializers =
-      findMemberInitializersForCall();
+      findConstructorMemberInitializers();
   MOZ_ASSERT(memberInitializers.valid);
 
   if (memberInitializers.hasPrivateBrand) {

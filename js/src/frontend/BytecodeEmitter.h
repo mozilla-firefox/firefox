@@ -674,7 +674,7 @@ struct MOZ_STACK_CLASS BytecodeEmitter {
       bool hasHeritage
 #endif
   );
-  const MemberInitializers& findMemberInitializersForCall() const;
+  const MemberInitializers& findConstructorMemberInitializers() const;
   [[nodiscard]] bool emitGetConstructorPrivateBrand(
       const MemberInitializers& memberInitializers);
   [[nodiscard]] bool emitGetPrivateBrandAtHops(uint32_t numHops);
