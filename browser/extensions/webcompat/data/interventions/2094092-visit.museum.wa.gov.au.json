@@ -1,0 +1,17 @@
+{
+  "label": "visit.museum.wa.gov.au",
+  "bugs": {
+    "2094092": {
+      "issue": "broken-layout",
+      "matches": ["*://visit.museum.wa.gov.au/batavia-ebook-2022-web/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["desktop"],
+      "content_scripts": {
+        "js": ["remove_firefox_from_useragent.js"]
+      }
+    }
+  ]
+}
