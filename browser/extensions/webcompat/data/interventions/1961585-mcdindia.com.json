@@ -1,0 +1,17 @@
+{
+  "label": "mcdindia.com",
+  "bugs": {
+    "1961585": {
+      "issue": "broken-layout",
+      "matches": ["*://mcdindia.com/*", "*://www.mcdindia.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "content_scripts": {
+        "js": ["defer_window_load_until_jquery_ready.js"]
+      }
+    }
+  ]
+}

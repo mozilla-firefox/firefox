@@ -1489,6 +1489,31 @@ class Client:
     async def ensure_InstallTrigger_undefined(self):
         return await self.make_preload_script("delete InstallTrigger")
 
+    def ensure_jquery_ready_happens_after_window_load(self):
+        return self.make_preload_script("""
+            const sto = window.setTimeout;
+            const cto = window.clearTimeout;
+            const deferred = [];
+            window.addEventListener("load", () => {
+              window.setTimeout = sto;
+              deferred.forEach(d => d && sto(d));
+            });
+            window.clearTimeout = function(to) {
+              if (typeof to == "number" && to < 0) {
+                deferred[to - 1] = null;
+              } else {
+                cto(to);
+              }
+            }
+            window.setTimeout = function(fn) {
+              if (window.event?.type == "DOMContentLoaded" && document.readyState == "interactive") {
+                deferred.push(fn);
+                return -deferred.length;
+              }
+              return sto.apply(this, arguments);
+            }
+        """)
+
     def test_future_plc_trending_scrollbar(self, shouldFail=False):
         trending_list = self.await_css(".trending__list")
         if not trending_list:
