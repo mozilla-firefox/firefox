@@ -8236,7 +8236,7 @@ void nsGridContainerFrame::ReflowInFlowChild(
   LogicalPoint childPos = cb.Origin(wm).ConvertRectOriginTo(
       childWM, wm, childSize.PhysicalSize(), aContainerSize);
 
-  // Apply align/justify-self and reflow again if that affects the size.
+  // Apply align-self and justify-self to compute the item's position.
   if (MOZ_LIKELY(isGridItem)) {
     LogicalSize size = childSize.Size(childWM);  // from the ReflowChild()
     auto applyItemSelfAlignment = [&](LogicalAxis aAxis, nscoord aCBSize) {
