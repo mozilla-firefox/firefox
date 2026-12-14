@@ -1,0 +1,17 @@
+{
+  "label": "tuttoandroid.net",
+  "bugs": {
+    "2093526": {
+      "issue": "broken-layout",
+      "matches": ["*://www.tuttoandroid.net/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "content_scripts": {
+        "js": ["define_navigator_connection.js"]
+      }
+    }
+  ]
+}
