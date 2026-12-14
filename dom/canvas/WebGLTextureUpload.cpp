@@ -1156,6 +1156,9 @@ void WebGLTexture::TexImage(uint32_t level, GLenum respecFormat,
   if (respecFormat) {
     mContext->OnDataAllocCall();
     *imageInfo = *newImageInfo;
+    if (mContext->gl->WorkAroundDriverBugs()) {
+      RefreshDriverMaxMipmapLevel();
+    }
     InvalidateCaches();
   }
 }

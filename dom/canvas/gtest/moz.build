@@ -10,6 +10,7 @@ LOCAL_INCLUDES += [
 UNIFIED_SOURCES += [
     "TestOffscreenCanvas.cpp",
     "TestSanitizeRenderer.cpp",
+    "TestWebGLTextureMaxLevel.cpp",
     "TestWebGLTextureUploadInit.cpp",
 ]
 
