@@ -55,10 +55,6 @@ namespace gl {
 #    include "GLContextProviderImpl.h"
 #    undef GL_CONTEXT_PROVIDER_NAME
 #  endif
-#  define GL_CONTEXT_PROVIDER_NAME GLContextProviderLinux
-#  include "GLContextProviderImpl.h"
-#  undef GL_CONTEXT_PROVIDER_NAME
-#  define GL_CONTEXT_PROVIDER_DEFAULT GLContextProviderLinux
 #endif
 
 #if defined(MOZ_WIDGET_UIKIT)

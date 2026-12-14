@@ -101,7 +101,6 @@ class MOZ_STACK_CLASS gfxVarsCollectUpdates;
   _(UseGLSwizzle, bool, true)                                      \
   _(ForceSubpixelAAWherePossible, bool, false)                     \
   _(UseAHardwareBufferSharedSurfaceWebglOop, bool, false)          \
-  _(UseEGL, bool, false)                                           \
   _(DrmRenderDevice, nsCString, nsCString())                       \
   _(UseDMABuf, bool, false)                                        \
   _(UseDMABufYUVDirectComposition, bool, false)                    \

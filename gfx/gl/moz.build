@@ -105,14 +105,13 @@ elif gl_provider == "Linux":
     # GLContextProviderGLX.cpp needs to be kept out of UNIFIED_SOURCES
     # as it includes X11 headers which cause conflicts.
     SOURCES += [
-        "GLContextProviderLinux.cpp",
         "SharedSurfaceDMABUF.cpp",
     ]
     SOURCE_HEADERS += [
         "SharedSurfaceDMABUF.h",
     ]
-    EXPORTS += ["GLContextGLX.h", "GLXLibrary.h"]
     if CONFIG["MOZ_X11"]:
+        EXPORTS += ["GLContextGLX.h", "GLXLibrary.h"]
         SOURCES += ["GLContextProviderGLX.cpp"]
 
 UNIFIED_SOURCES += [

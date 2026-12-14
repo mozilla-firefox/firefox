@@ -128,11 +128,9 @@ bool nsWindowX11::ConfigureX11GLVisual() {
   int visualId = 0;
   bool haveVisual = false;
 
-  if (gfxVars::UseEGL()) {
-    haveVisual = GLContextEGL::FindVisual(&visualId);
-  }
+  haveVisual = GLContextEGL::FindVisual(&visualId);
 
-  // We are on GLX or use it as a fallback on Mesa, see
+  // We use GLX as a fallback on Mesa, see
   // https://gitlab.freedesktop.org/mesa/mesa/-/issues/149
   if (!haveVisual) {
     auto* display = GDK_DISPLAY_XDISPLAY(gtk_widget_get_display(mShell));

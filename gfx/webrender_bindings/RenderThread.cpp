@@ -1791,9 +1791,7 @@ static already_AddRefed<gl::GLContext> CreateGLContext(
     gl = CreateGLContextEGL();
   }
 #elif defined(MOZ_WIDGET_GTK)
-  if (gfx::gfxVars::UseEGL()) {
-    gl = CreateGLContextEGL();
-  }
+  gl = CreateGLContextEGL();
 #elif XP_DARWIN
   if (gfx::gfxVars::UseWebRenderANGLE()) {
     gl = CreateGLContextANGLE(aError, aOutSyncObject);
