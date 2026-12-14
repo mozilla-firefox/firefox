@@ -174,6 +174,15 @@ JSONFile.prototype = {
   _finalizeInternalBound: null,
 
   /**
+   * True once finalization has started, from `finalize` or the `finalizeAt`
+   * blocker: no more changes can be saved, the data is dropped once the
+   * pending save completes, and a later load doesn't set it.
+   */
+  get finalized() {
+    return !!this._finalizePromise;
+  },
+
+  /**
    * Serializable object containing the data. This is populated directly with
    * the data loaded from the file, and is saved without modifications.
    *

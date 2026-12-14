@@ -291,8 +291,10 @@ add_task(async function test_finalize() {
   await storeForSave.load();
   storeForSave.data = TEST_DATA;
   storeForSave.saveSoon();
+  Assert.ok(!storeForSave.finalized);
 
   let promiseFinalize = storeForSave.finalize();
+  Assert.ok(storeForSave.finalized);
   await Assert.rejects(storeForSave.finalize(), /has already been finalized$/);
   await promiseFinalize;
   Assert.ok(!storeForSave.dataReady);
@@ -322,6 +324,7 @@ add_task(async function test_finalize_on_shutdown() {
   storeForSave.saveSoon();
 
   await barrier.wait();
+  Assert.ok(storeForSave.finalized);
   // It's possible for `finalize` to reject when called concurrently with
   // shutdown. We don't distinguish between explicit `finalize` calls and
   // finalization on shutdown because we expect most consumers to rely on the

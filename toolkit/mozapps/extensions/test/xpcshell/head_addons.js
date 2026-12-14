@@ -105,6 +105,13 @@ ExtensionTestUtils.init(this);
 AddonTestUtils.init(this);
 AddonTestUtils.overrideCertDB();
 
+// The disable and enable handlers of an add-on toggled shortly before the test
+// ends can still be running when the ExtensionSettingsStore is finalized at
+// profileBeforeChange.
+PromiseTestUtils.allowMatchingRejectionsGlobally(
+  /The ExtensionSettingsStore was accessed after it was finalized at shutdown/
+);
+
 ChromeUtils.defineLazyGetter(
   this,
   "BOOTSTRAP_REASONS",

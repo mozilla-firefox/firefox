@@ -412,6 +412,8 @@ skip-if = [
 
 ["test_ext_extensionSettingsStore.js"]
 
+["test_ext_extensionSettingsStore_shutdown.js"]
+
 ["test_ext_extension_content_telemetry.js"]
 
 ["test_ext_extension_page_navigated.js"]
