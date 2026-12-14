@@ -1,0 +1,17 @@
+{
+  "label": "spu.21tb.com",
+  "bugs": {
+    "2097602": {
+      "issue": "broken-layout",
+      "matches": ["*://spu.21tb.com/login/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["desktop"],
+      "content_scripts": {
+        "js": ["remove_firefox_from_useragent.js"]
+      }
+    }
+  ]
+}
