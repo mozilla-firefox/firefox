@@ -6,8 +6,11 @@
 
 #include "mozilla/CachedWrPath.h"
 
+#include <algorithm>
 #include <cmath>
+#include <numbers>
 
+#include "WrPathRecorder.h"
 #include "mozilla/AppUnits.h"
 #include "mozilla/webrender/WebRenderAPI.h"
 
@@ -25,6 +28,14 @@ static gfx::Point GridTranslation(const gfx::Matrix& aTransform) {
 static gfx::Point OffGridTranslation(const gfx::Matrix& aTransform) {
   return aTransform.GetTranslation() - GridTranslation(aTransform);
 }
+
+CachedWrPath::CachedWrPath(wr::WrPath* aPath, const wr::LayoutRect& aBounds,
+                           const gfx::Matrix& aTransform)
+    : mPath(aPath),
+      mBounds(aBounds),
+      mClipRect(aPath ? WrPathRecorder::InflatedClipRect(aBounds, 0.0f)
+                      : wr::LayoutRect{}),
+      mTransform(aTransform) {}
 
 CachedWrPath::~CachedWrPath() {
   if (mPath) {
@@ -59,7 +70,42 @@ wr::WrClipId CachedWrPath::DefineClip(wr::DisplayListBuilder& aBuilder,
   if (!mPath || !Matches(aTransform)) {
     return aBuilder.DefineRectClip(Nothing(), wr::LayoutRect{});
   }
-  return aBuilder.DefineSharedPathClip(*mPath, ClipRect(aTransform), aFillRule);
+  const wr::LayoutRect rect = ClipRect(aTransform);
+  return aBuilder.DefinePathClip(*mPath, rect, rect.min, aFillRule);
+}
+
+Maybe<CachedWrPath::StrokeClip> CachedWrPath::DefineStrokeClip(
+    wr::DisplayListBuilder& aBuilder, const wr::StrokeStyle& aStyle,
+    const gfx::Matrix& aTransform) const {
+  MOZ_ASSERT(Matches(aTransform));
+  if (!mPath || !Matches(aTransform) || !(aStyle.width > 0.0f) ||
+      !std::isfinite(aStyle.width)) {
+    return Nothing();
+  }
+
+  // How far the stroke can reach past the points: half of the width, scaled
+  // by the miter limit for miter joins, and by sqrt(2) for the corners of
+  // square caps.
+  float reach = 1.0f;
+  if (aStyle.line_join == wr::LineJoin::Miter ||
+      aStyle.line_join == wr::LineJoin::MiterClip) {
+    reach = std::max(reach, aStyle.miter_limit);
+  }
+  if (aStyle.line_cap == wr::LineCap::Square) {
+    reach = std::max(reach, std::numbers::sqrt2_v<float>);
+  }
+
+  const wr::LayoutVector2D delta = TranslationTo(aTransform);
+  const wr::LayoutRect rect =
+      WrPathRecorder::InflatedClipRect(mBounds, aStyle.width * 0.5f * reach);
+  const wr::LayoutPoint origin{mClipRect.min.x + delta.x,
+                               mClipRect.min.y + delta.y};
+  StrokeClip clip;
+  clip.mRect = wr::LayoutRect{
+      wr::LayoutPoint{rect.min.x + delta.x, rect.min.y + delta.y},
+      wr::LayoutPoint{rect.max.x + delta.x, rect.max.y + delta.y}};
+  clip.mClipId = aBuilder.DefineStrokeClip(*mPath, clip.mRect, origin, aStyle);
+  return Some(clip);
 }
 
 }  // namespace mozilla

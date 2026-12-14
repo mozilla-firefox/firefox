@@ -2060,6 +2060,7 @@ impl YamlFrameReader {
 
             let path_yaml = &yaml["path"];
             let rect = path_yaml["rect"].as_rect().expect("path clips need a rect");
+            let origin = path_yaml["origin"].as_point().unwrap_or(rect.min);
             let data = path_yaml["data"].as_str().expect("path clips need path data");
             let fill_rule = match path_yaml["fill-rule"].as_str() {
                 Some("evenodd") => FillRule::Evenodd,
@@ -2071,6 +2072,7 @@ impl YamlFrameReader {
                 spatial_id,
                 &parse_svg_path(data),
                 rect,
+                origin,
                 fill_rule,
             ));
         }
@@ -2080,6 +2082,7 @@ impl YamlFrameReader {
 
             let stroke_yaml = &yaml["stroke"];
             let rect = stroke_yaml["rect"].as_rect().expect("stroke clips need a rect");
+            let origin = stroke_yaml["origin"].as_point().unwrap_or(rect.min);
             let data = stroke_yaml["data"].as_str().expect("stroke clips need path data");
             let width = stroke_yaml["width"].as_f32().expect("stroke clips need a width");
             let line_cap = match stroke_yaml["line-cap"].as_str() {
@@ -2101,6 +2104,7 @@ impl YamlFrameReader {
                 spatial_id,
                 &parse_svg_path(data),
                 rect,
+                origin,
                 StrokeStyle { width, line_cap, line_join, miter_limit },
             ));
         }

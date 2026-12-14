@@ -1,0 +1,34 @@
+# Path and stroke clips whose origin is not the min of their rect, with path
+# coordinates that are negative relative to the origin. The fill and the
+# stroke use the same path and origin, with different rects.
+---
+root:
+  items:
+    - type: clip
+      id: 1
+      path:
+        rect: [40, 40, 120, 120]
+        origin: [60, 60]
+        data: "M -10 -10 L 90 -10 L 90 90 L -10 90 Z"
+    - type: clip-chain
+      id: 101
+      clips: [1]
+    - type: rect
+      bounds: [40, 40, 120, 120]
+      color: blue
+      clip-chain: 101
+    - type: clip
+      id: 2
+      stroke:
+        rect: [30, 30, 140, 140]
+        origin: [60, 60]
+        data: "M -10 -10 L 90 -10 L 90 90 L -10 90 Z"
+        width: 16
+        line-join: miter
+    - type: clip-chain
+      id: 102
+      clips: [2]
+    - type: rect
+      bounds: [30, 30, 140, 140]
+      color: green
+      clip-chain: 102

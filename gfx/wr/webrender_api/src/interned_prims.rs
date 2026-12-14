@@ -339,7 +339,9 @@ pub enum ClipItemKeyKind {
     /// the clip's namespace on the receiver. A handle names one entry for the
     /// life of the builder, so a recycled path slot gives a different key.
     ///
-    /// The point is the origin of the clip's rect, which positions the path.
+    /// The point is the origin that the path's coordinates are relative to.
+    /// It is separate from the clip's rect, so that a path can be shared by
+    /// clips with different rects, such as the fill and the stroke of a shape.
     /// Clip rects are snapped to the device pixel grid, but the path stays at
     /// its unsnapped position.
     Path(Handle<Path>, FillRule, PointKey),

@@ -7,6 +7,7 @@
 #ifndef LAYOUT_PAINTING_CACHEDWRPATH_H_
 #define LAYOUT_PAINTING_CACHEDWRPATH_H_
 
+#include "mozilla/Maybe.h"
 #include "mozilla/gfx/Matrix.h"
 #include "mozilla/webrender/WebRenderTypes.h"
 #include "nsISupportsImpl.h"
@@ -45,21 +46,39 @@ class CachedWrPath final {
                           wr::FillRule aFillRule,
                           const gfx::Matrix& aTransform = gfx::Matrix()) const;
 
+  struct StrokeClip {
+    wr::WrClipId mClipId;
+    // Contains the stroke.
+    wr::LayoutRect mRect;
+  };
+
+  // Defines a clip to the stroke of the path, mapped by aTransform. It shares
+  // the WebRender path of DefineClip, with a rect that also contains the
+  // stroke. aStyle is in the space that aTransform maps to.
+  // Matches(aTransform) must be true. Returns Nothing() if there is nothing to
+  // stroke.
+  Maybe<StrokeClip> DefineStrokeClip(wr::DisplayListBuilder& aBuilder,
+                                     const wr::StrokeStyle& aStyle,
+                                     const gfx::Matrix& aTransform) const;
+
  private:
   friend class WrPathRecorder;
 
-  // aPath is null if the recorded path is empty or not finite. aClipRect is
-  // the clip rect for aTransform, and the points of aPath are relative to its
-  // origin.
-  CachedWrPath(wr::WrPath* aPath, const wr::LayoutRect& aClipRect,
-               const gfx::Matrix& aTransform)
-      : mPath(aPath), mClipRect(aClipRect), mTransform(aTransform) {}
+  // aPath is null if the recorded path is empty or not finite. aBounds are the
+  // bounds of the points after aTransform.
+  CachedWrPath(wr::WrPath* aPath, const wr::LayoutRect& aBounds,
+               const gfx::Matrix& aTransform);
   ~CachedWrPath();
 
   // The translation from mTransform to aTransform.
   wr::LayoutVector2D TranslationTo(const gfx::Matrix& aTransform) const;
 
   wr::WrPath* mPath;
+  // The bounds of the recorded points, in the space that mTransform maps to.
+  // They are not translated for later transforms: see TranslationTo.
+  wr::LayoutRect mBounds;
+  // The clip rect for mTransform. The points of mPath are relative to its
+  // origin.
   wr::LayoutRect mClipRect;
   gfx::Matrix mTransform;
 };

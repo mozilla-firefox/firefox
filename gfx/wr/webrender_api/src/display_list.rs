@@ -3155,18 +3155,23 @@ impl DisplayListBuilder {
         id
     }
 
+    /// Clips content to the interior of a path. The path's coordinates are
+    /// relative to `origin`, and content outside of `rect` is clipped out.
     pub fn define_clip_path(
         &mut self,
         spatial_id: di::SpatialId,
         path: &Path,
         rect: LayoutRect,
+        origin: LayoutPoint,
         fill_rule: di::FillRule,
     ) -> di::ClipId {
         let id = self.generate_clip_index();
-        let rect = self.normalize_rect(rect, spatial_id);
+        let offset = self.accumulated_scroll_offset(spatial_id);
+        let rect = self.shift_rect(rect, offset);
+        let origin = self.shift_point(origin, offset);
         let path = self.interners.intern(path);
         let clip = self.interners.intern(&ClipItemKey {
-            kind: ClipItemKeyKind::Path(path, fill_rule, rect.min.into()),
+            kind: ClipItemKeyKind::Path(path, fill_rule, origin.into()),
         });
 
         self.push_item(&di::DisplayItem::PathClip(di::PathClipDisplayItem {
@@ -3178,20 +3183,24 @@ impl DisplayListBuilder {
         id
     }
 
-    /// Clips content to the stroke of a path. The rect works as for
-    /// `define_clip_path`, so it must contain the stroke, not just the path.
+    /// Clips content to the stroke of a path. The rect and the origin work as
+    /// for `define_clip_path`, so the rect must contain the stroke, not just
+    /// the path.
     pub fn define_clip_stroke(
         &mut self,
         spatial_id: di::SpatialId,
         path: &Path,
         rect: LayoutRect,
+        origin: LayoutPoint,
         style: di::StrokeStyle,
     ) -> di::ClipId {
         let id = self.generate_clip_index();
-        let rect = self.normalize_rect(rect, spatial_id);
+        let offset = self.accumulated_scroll_offset(spatial_id);
+        let rect = self.shift_rect(rect, offset);
+        let origin = self.shift_point(origin, offset);
         let path = self.interners.intern(path);
         let clip = self.interners.intern(&ClipItemKey {
-            kind: ClipItemKeyKind::Stroke(path, style, rect.min.into()),
+            kind: ClipItemKeyKind::Stroke(path, style, origin.into()),
         });
 
         self.push_item(&di::DisplayItem::PathClip(di::PathClipDisplayItem {

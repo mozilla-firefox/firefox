@@ -670,22 +670,20 @@ class DisplayListBuilder final {
   wr::WrClipId DefineRectClip(Maybe<wr::WrSpatialId> aSpace,
                               wr::LayoutRect aClipRect,
                               bool aAntiAliased = false);
-  // Clips to the stroke of a path in the current space. See PathCommand for
-  // the number of points each command consumes. The points are relative to
-  // aRect's origin, aAabb contains all of them, and aRect must contain the
-  // stroke.
-  wr::WrClipId DefineStrokeClip(Span<const wr::PathCommand> aCommands,
-                                Span<const wr::LayoutPoint> aPoints,
-                                const wr::LayoutRect& aAabb,
-                                const wr::LayoutRect& aRect,
-                                const wr::StrokeStyle& aStyle);
-
   // Clips to the inside of a path that the caller keeps across builds, in the
-  // current space. The points of the path are relative to aRect's origin, and
-  // aRect also clips the path's content.
-  wr::WrClipId DefineSharedPathClip(const wr::WrPath& aPath,
-                                    const wr::LayoutRect& aRect,
-                                    wr::FillRule aFillRule);
+  // current space. The points of the path are relative to aOrigin, and aRect
+  // also clips the path's content.
+  wr::WrClipId DefinePathClip(const wr::WrPath& aPath,
+                              const wr::LayoutRect& aRect,
+                              const wr::LayoutPoint& aOrigin,
+                              wr::FillRule aFillRule);
+  // Clips to the stroke of a path that the caller keeps across builds. The
+  // arguments are as for DefinePathClip, and aRect must also contain the
+  // stroke.
+  wr::WrClipId DefineStrokeClip(const wr::WrPath& aPath,
+                                const wr::LayoutRect& aRect,
+                                const wr::LayoutPoint& aOrigin,
+                                const wr::StrokeStyle& aStyle);
 
   // Like the ASR version below, without registering the node for an ASR.
   wr::WrSpatialId DefineStickyFrame(wr::WrSpatialId aParentSpatialId,

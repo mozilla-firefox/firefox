@@ -1,0 +1,29 @@
+---
+root:
+  items:
+    - type: clip
+      id: 1
+      path:
+        rect: [40, 40, 120, 120]
+        data: "M 10 10 L 110 10 L 110 110 L 10 110 Z"
+    - type: clip-chain
+      id: 101
+      clips: [1]
+    - type: rect
+      bounds: [40, 40, 120, 120]
+      color: blue
+      clip-chain: 101
+    - type: clip
+      id: 2
+      stroke:
+        rect: [30, 30, 140, 140]
+        data: "M 20 20 L 120 20 L 120 120 L 20 120 Z"
+        width: 16
+        line-join: miter
+    - type: clip-chain
+      id: 102
+      clips: [2]
+    - type: rect
+      bounds: [30, 30, 140, 140]
+      color: green
+      clip-chain: 102

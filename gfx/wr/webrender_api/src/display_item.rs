@@ -234,9 +234,8 @@ pub struct ImageMaskClipDisplayItem {
 pub struct PathClipDisplayItem {
     pub id: ClipId,
     pub spatial_id: SpatialId,
-    /// Rect the path is positioned in, in the spatial node's local space. The
-    /// path's coordinates are relative to the rect's origin, and content
-    /// outside of the rect is clipped out.
+    /// Content outside of this rect is clipped out, in the spatial node's local
+    /// space. The path is positioned by the origin in the interned entry.
     pub rect: LayoutRect,
     /// The path, fill rule or stroke style, and origin live in the interned
     /// entry.

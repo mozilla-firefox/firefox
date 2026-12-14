@@ -103,18 +103,19 @@ impl HitTestClipNode {
                     HitTestRegion::Rectangle(clip_rect, ClipMode::Clip)
                 }
             }
-            ClipItemKeyKind::Path(path, fill_rule, _) => {
+            ClipItemKeyKind::Path(path, fill_rule, origin) => {
                 // A path the scene builder could not find has an empty clip
                 // rect, so it hits nothing either way.
                 match stores.path.get(handle.sibling(path.slot())) {
-                    Some(path) => HitTestRegion::Path(clip_rect, path.clone(), fill_rule),
+                    Some(path) => HitTestRegion::Path(clip_rect, origin.into(), path.clone(), fill_rule),
                     None => HitTestRegion::Rectangle(clip_rect, ClipMode::Clip),
                 }
             }
-            ClipItemKeyKind::Stroke(path, ref style, _) => {
+            ClipItemKeyKind::Stroke(path, ref style, origin) => {
                 match stores.path.get(handle.sibling(path.slot())) {
                     Some(path) => HitTestRegion::Path(
                         clip_rect,
+                        origin.into(),
                         stroke_path_to_fill(path, style, StrokeToFillOptions::DEFAULT_TOLERANCE),
                         FillRule::Nonzero,
                     ),
@@ -282,7 +283,8 @@ enum HitTestRegion {
     Rectangle(LayoutRect, ClipMode),
     RoundedRectangle(LayoutRect, BorderRadius, ClipMode),
     Polygon(LayoutRect, PolygonKey),
-    Path(LayoutRect, Path, FillRule),
+    /// The clip rect, the origin of the path's coordinates, and the path.
+    Path(LayoutRect, LayoutPoint, Path, FillRule),
 }
 
 impl HitTestRegion {
@@ -299,9 +301,9 @@ impl HitTestRegion {
                 !rounded_rectangle_contains_point(point, &rect, &radii),
             HitTestRegion::Polygon(rect, polygon) =>
                 polygon_contains_point(point, &rect, &polygon),
-            HitTestRegion::Path(ref rect, ref path, fill_rule) => {
+            HitTestRegion::Path(ref rect, origin, ref path, fill_rule) => {
                 let tolerance = flattening_tolerance_for_transform(transform);
-                path_contains_point(*point, rect, path, fill_rule, tolerance)
+                path_contains_point(*point, rect, origin, path, fill_rule, tolerance)
             }
         }
     }
@@ -528,6 +530,7 @@ fn flattening_tolerance_for_transform(transform: &LayoutToWorldFastTransform) ->
 fn path_contains_point(
     point: LayoutPoint,
     rect: &LayoutRect,
+    origin: LayoutPoint,
     path: &Path,
     fill_rule: FillRule,
     tolerance: f32,
@@ -536,8 +539,7 @@ fn path_contains_point(
         return false;
     }
 
-    // Path coordinates are relative to the clip rect's origin.
-    let winding = path_winding_number_at_position(point - rect.min.to_vector(), path, tolerance);
+    let winding = path_winding_number_at_position(point - origin.to_vector(), path, tolerance);
 
     match fill_rule {
         FillRule::Nonzero => winding != 0,
