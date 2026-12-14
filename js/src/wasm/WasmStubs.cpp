@@ -875,8 +875,8 @@ static void GenerateJitEntryThrow(MacroAssembler& masm) {
   MOZ_ASSERT(masm.framePushed() == 0);
   MoveSPForJitABI(masm);
 
-  masm.loadPtr(Address(InstanceReg, Instance::offsetOfCx()), ScratchIonEntry);
-  masm.enterFakeExitFrameForWasm(ScratchIonEntry, ScratchIonEntry,
+  Register cx = masm.wasmJSContext(InstanceReg, ScratchIonEntry);
+  masm.enterFakeExitFrameForWasm(cx, ScratchIonEntry,
                                  ExitFrameType::WasmGenericJitEntry);
 
   masm.loadPtr(Address(InstanceReg, Instance::offsetOfJSJitExceptionHandler()),
@@ -3323,7 +3323,7 @@ void wasm::GenerateJumpToCatchHandler(MacroAssembler& masm, Register rfe,
   // stack, so we need to restore baseHandlers_ (which may now be null) and
   // enter the correct StackTarget so that currentStack_ and stackLimit are
   // consistent with where the catch handler lives.
-  masm.loadPtr(Address(InstanceReg, wasm::Instance::offsetOfCx()), scratch1);
+  masm.loadWasmJSContext(InstanceReg, scratch1);
   masm.loadPtr(Address(rfe, ResumeFromException::offsetOfBaseHandlers()),
                scratch2);
   masm.storePtr(scratch2,

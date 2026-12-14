@@ -1446,7 +1446,7 @@ void EmitSwitchStack(MacroAssembler& masm, Register switchTarget,
 
   // Load the cx from InstanceReg and stack target from the switch target, and
   // enter it. This will clobber scratch1, scratch2, scratch3.
-  masm.loadPtr(Address(InstanceReg, wasm::Instance::offsetOfCx()), scratch1);
+  masm.loadWasmJSContext(InstanceReg, scratch1);
   masm.loadPtr(Address(switchTarget, offsetof(wasm::SwitchTarget, stack)),
                scratch2);
   EmitEnterStackTarget(masm, scratch1, scratch2, scratch3);
@@ -1539,9 +1539,9 @@ void EmitFindHandler(MacroAssembler& masm, Register instance, Register tag,
                      Register output, Register scratch1, Register scratch2,
                      Register scratch3, Register scratch4, Label* fail) {
   // stack = cx->currentStack
-  masm.loadPtr(Address(instance, wasm::Instance::offsetOfCx()), scratch1);
-  masm.loadPtr(Address(scratch1, JSContext::offsetOfWasm() +
-                                     wasm::Context::offsetOfCurrentStack()),
+  Register cx = masm.wasmJSContext(instance, scratch1);
+  masm.loadPtr(Address(cx, JSContext::offsetOfWasm() +
+                               wasm::Context::offsetOfCurrentStack()),
                scratch1);
 
   // if (!stack):
@@ -1709,9 +1709,9 @@ void EmitSuspend(jit::MacroAssembler& masm, jit::Register instance,
                  uint32_t* suspendFramePushed,
                  uint32_t suspendResultsAreaBase) {
   // Load cx->currentStack into scratch1.
-  masm.loadPtr(Address(instance, wasm::Instance::offsetOfCx()), scratch1);
-  masm.loadPtr(Address(scratch1, JSContext::offsetOfWasm() +
-                                     wasm::Context::offsetOfCurrentStack()),
+  Register cx = masm.wasmJSContext(instance, scratch1);
+  masm.loadPtr(Address(cx, JSContext::offsetOfWasm() +
+                               wasm::Context::offsetOfCurrentStack()),
                scratch1);
 
   // Load the containing handlers into scratch2.
@@ -1895,7 +1895,7 @@ static void EmitPushHandlers(MacroAssembler& masm, size_t sizeOfHandlers,
                              Register scratch2, Register scratch3,
                              uint32_t* handlersFramePushed) {
   // Load cx into scratch3, and cx->currentStack into scratch1
-  masm.loadPtr(Address(instance, wasm::Instance::offsetOfCx()), scratch3);
+  masm.loadWasmJSContext(instance, scratch3);
   masm.loadPtr(Address(scratch3, JSContext::offsetOfWasm() +
                                      wasm::Context::offsetOfCurrentStack()),
                scratch1);

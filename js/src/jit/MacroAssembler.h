@@ -5398,6 +5398,15 @@ class MacroAssembler : public MacroAssemblerSpecific {
 #endif
   ContextFieldAddress contextField(size_t offset);
 
+  // For wasm code, which is not compiled for a particular JSContext. Returns a
+  // register that holds the JSContext. This is ContextReg when the platform has
+  // one, or else |scratch| loaded from |instance|. The caller must not write to
+  // the returned register because it may be the pinned ContextReg.
+  Register wasmJSContext(Register instance, Register scratch);
+
+  // As wasmJSContext, for callers that need the JSContext in |dest|.
+  void loadWasmJSContext(Register instance, Register dest);
+
   void loadGlobalObjectData(Register dest);
 
   void loadRealmFuse(RealmFuses::FuseIndex index, Register dest);

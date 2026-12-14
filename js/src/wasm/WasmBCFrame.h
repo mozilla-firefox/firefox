@@ -550,13 +550,13 @@ class BaseStackFrame final : public BaseStackFrameAllocator {
   // generally tmp must be something else.
 
   void checkStack(Register tmp1, Register tmp2, Label* stackOverflowTrap) {
-    masm.loadPtr(Address(InstanceReg, wasm::Instance::offsetOfCx()), tmp2);
+    Register cx = masm.wasmJSContext(InstanceReg, tmp2);
     stackAddOffset_ = masm.sub32FromStackPtrWithPatch(tmp1);
     // If the subtraction wrapped around, tmp1 will be above the stack pointer.
     masm.branchStackPtr(Assembler::Below, tmp1, stackOverflowTrap);
     masm.branchPtr(Assembler::AboveOrEqual,
-                   Address(tmp2, JSContext::offsetOfWasm() +
-                                     wasm::Context::offsetOfStackLimit()),
+                   Address(cx, JSContext::offsetOfWasm() +
+                                   wasm::Context::offsetOfStackLimit()),
                    tmp1, stackOverflowTrap);
   }
 
