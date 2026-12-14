@@ -140,6 +140,51 @@ class HomepageThumbnailsTest {
     }
 
     @Test
+    fun `do not capture thumbnail again when the selected homepage tab is updated`() {
+        var requests = 0
+        val feature =
+            HomepageThumbnails(testContext, store, homepageUrl, mainDispatcher = testDispatcher) { callback ->
+                requests++
+                callback(bitmap)
+            }
+        feature.start()
+
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, requests)
+
+        store.dispatch(ContentAction.UpdateTitleAction(tabId, "New tab"))
+        store.dispatch(ContentAction.UpdateProgressAction(tabId, 50))
+
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, requests)
+    }
+
+    @Test
+    fun `capture thumbnail again when the homepage tab is selected again`() {
+        var requests = 0
+        val feature =
+            HomepageThumbnails(testContext, store, homepageUrl, mainDispatcher = testDispatcher) { callback ->
+                requests++
+                callback(bitmap)
+            }
+        feature.start()
+
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        store.dispatch(TabListAction.AddTabAction(createTab("https://www.mozilla.org", id = "other"), select = true))
+
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        store.dispatch(TabListAction.SelectTabAction(tabId))
+
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(2, requests)
+    }
+
+    @Test
     fun `do not capture thumbnail when feature has stopped and homepage is opened`() {
         val store = BrowserStore(BrowserState(), middlewares)
         val feature =
