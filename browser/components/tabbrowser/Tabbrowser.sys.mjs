@@ -229,15 +229,33 @@ export class Tabbrowser {
     },
   });
 
+  /**
+   * Creates the window's `Tabbrowser` as `window.gBrowser` and initializes it.
+   * Runs once per browser window, from the
+   * `browser-window-domcontentloaded-tabbrowser` category.
+   *
+   * @param {Window} window
+   */
   static create(window) {
     window.gBrowser = new Tabbrowser(window);
     window.gBrowser.#init();
   }
 
+  /**
+   * Tears down the window's `Tabbrowser` as the window unloads, from the
+   * `browser-window-unload-tabbrowser` category.
+   *
+   * @param {Window} window
+   */
   static destroy(window) {
     window.gBrowser.#uninit();
   }
 
+  /**
+   * Finds the tab strip's elements, starts listening for the window events and
+   * observer notifications the class handles, and sets up the initial tab and
+   * its browser. `create` calls this.
+   */
   #init() {
     this.tabContainer = /** @type {MozTabbrowserTabs} */ (
       this.document.getElementById("tabbrowser-tabs")
@@ -317,10 +335,18 @@ export class Tabbrowser {
     this._initialized = true;
   }
 
-  /** @type {BrowserWindow} */
+  /**
+   * The browser window this instance belongs to.
+   *
+   * @type {BrowserWindow}
+   */
   documentGlobal;
 
-  /** @type {Document} */
+  /**
+   * The document of the browser window this instance belongs to.
+   *
+   * @type {Document}
+   */
   document;
 
   /** @type {MozTabbrowserTabs} */
@@ -344,12 +370,19 @@ export class Tabbrowser {
   /** @type {XULElement} */
   splitViewCommandSet;
 
-  // `TabMetrics` and `tabLocalization` are read from outside this module as
-  // `gBrowser.TabMetrics` and `gBrowser.tabLocalization`.
+  /**
+   * The `TabMetrics` module, for callers outside this module that read it as
+   * `gBrowser.TabMetrics`.
+   */
   get TabMetrics() {
     return lazy.TabMetrics;
   }
 
+  /**
+   * A synchronous `Localization` for `browser/tabbrowser.ftl` and the brand
+   * name, for callers outside this module that read it as
+   * `gBrowser.tabLocalization`.
+   */
   get tabLocalization() {
     return lazy.tabLocalization;
   }
@@ -680,6 +713,15 @@ export class Tabbrowser {
       .filter(tab => !tab.hidden && !tab.closing);
   }
 
+  /**
+   * Adds the listener to the element that holds every tab's browser, so it
+   * receives the events that bubble up from the tabs' browsers.
+   *
+   * @param {string} type
+   * @param {EventListenerOrEventListenerObject} listener
+   * @param {boolean | AddEventListenerOptions} [options]
+   * @param {boolean} [wantsUntrusted]
+   */
   addEventListener(type, listener, options, wantsUntrusted) {
     /** @type {GeckoEventTarget} */ (this.tabpanels).addEventListener(
       type,
@@ -689,10 +731,25 @@ export class Tabbrowser {
     );
   }
 
+  /**
+   * Removes a listener added with `addEventListener` from the element that
+   * holds every tab's browser.
+   *
+   * @param {string} type
+   * @param {EventListenerOrEventListenerObject} listener
+   * @param {boolean | EventListenerOptions} [options]
+   */
   removeEventListener(type, listener, options) {
     this.tabpanels.removeEventListener(type, listener, options);
   }
 
+  /**
+   * Dispatches the event on the element that holds every tab's browser, where
+   * listeners added with `addEventListener` receive it.
+   *
+   * @param {Event} event
+   * @returns {boolean}
+   */
   dispatchEvent(event) {
     return this.tabpanels.dispatchEvent(event);
   }
@@ -10525,6 +10582,13 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Passes an event the instance listens for to its `on_<type>` method, and
+   * throws for an event type without one. Ignores every event once
+   * `Tabbrowser.destroy` has run.
+   *
+   * @param {Event} aEvent
+   */
   handleEvent(aEvent) {
     if (this.#destroyed) {
       return;
@@ -10537,6 +10601,13 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Implements `nsIObserver` for the notifications `Tabbrowser.create`
+   * subscribes to.
+   *
+   * @param {nsISupports} aSubject
+   * @param {string} aTopic
+   */
   observe(aSubject, aTopic) {
     switch (aTopic) {
       case "contextual-identity-updated": {
@@ -10613,6 +10684,12 @@ export class Tabbrowser {
     return "tabpanel-" + ++Tabbrowser.#uniquePanelIDCounter;
   }
 
+  /**
+   * Removes the observers `#init` added, unregisters the tabs' open pages from
+   * the address bar's open tab list and removes their progress listeners.
+   * `handleEvent` ignores the events that arrive after this.
+   * `Tabbrowser.destroy` calls this as the window unloads.
+   */
   #uninit() {
     this.#destroyed = true;
     this.tabContainer.destroy();
