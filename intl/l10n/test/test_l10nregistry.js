@@ -561,3 +561,60 @@ add_task(async function test_missing_optional_resource() {
   // cleanup
   l10nReg.clearSources();
 });
+
+/**
+ * If a higher-priority metasource (e.g. a langpack) generates bundles for a
+ * locale, lower-priority metasources that don't support that locale must not
+ * report its resources as missing. A locale that no metasource can provide
+ * must still report a missing resource.
+ */
+add_task(async function test_metasources_no_spurious_missing_resource() {
+  const fs = [
+    { path: "/app/en-US/toolbox.ftl", source: "key = en-US value" },
+    { path: "/langpack/fr/toolbox.ftl", source: "key = fr value" },
+  ];
+  const app = L10nFileSource.createMock("toolkit", "app", ["en-US"], "/app/{locale}/", fs);
+  const langpack = L10nFileSource.createMock("toolkit-langpack-fr", "langpack-fr", ["fr"], "/langpack/{locale}/", fs);
+  l10nReg.registerSources([app, langpack]);
+
+  const getMissingResourceMessages = () =>
+    Services.console
+      .getMessageArray()
+      .filter(m => m instanceof Ci.nsIScriptError)
+      .map(m => m.errorMessage)
+      .filter(m => m.startsWith("Missing resource in locale"));
+
+  // No metasource supports "de", so a missing resource must still be reported
+  // for it, even though bundles were generated for the previous locales.
+  const requested = ["fr", "en-US", "de"];
+  const expectedMessages = ["Missing resource in locale de: toolbox.ftl"];
+
+  Services.console.reset();
+  const locales = [];
+  for await (const bundle of l10nReg.generateBundles(requested, ["toolbox.ftl"])) {
+    locales.push(bundle.locales[0]);
+  }
+  deepEqual(locales, ["fr", "en-US"]);
+  deepEqual(getMissingResourceMessages(), expectedMessages);
+
+  Services.console.reset();
+  locales.length = 0;
+  for (const bundle of l10nReg.generateBundlesSync(requested, ["toolbox.ftl"])) {
+    locales.push(bundle.locales[0]);
+  }
+  deepEqual(locales, ["fr", "en-US"]);
+  deepEqual(getMissingResourceMessages(), expectedMessages);
+
+  // A required resource that no metasource has is still reported, since no
+  // bundle can be generated for the locale.
+  Services.console.reset();
+  for await (const _bundle of l10nReg.generateBundles(["fr"], ["toolbox.ftl", "missing.ftl"])) {
+    ok(false, "No bundle should be generated");
+  }
+  const messages = getMissingResourceMessages();
+  equal(messages.length, 1);
+  ok(messages[0].startsWith("Missing resource in locale fr:"));
+
+  l10nReg.clearSources();
+  Services.console.reset();
+});
