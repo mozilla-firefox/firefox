@@ -4,7 +4,7 @@ import { createStore, combineReducers } from "redux";
 import { INITIAL_STATE, reducers } from "common/Reducers.sys.mjs";
 import { actionTypes as at } from "common/Actions.mjs";
 import { WrapWithProvider } from "test/jest/test-utils";
-import { LocationSearch } from "content-src/components/Weather/LocationSearch";
+import { LocationSearch } from "content-src/components/Widgets/Weather/LocationSearch";
 
 const baseState = {
   ...INITIAL_STATE,

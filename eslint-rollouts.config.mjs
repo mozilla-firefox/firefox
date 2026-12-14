@@ -69,8 +69,6 @@ export default [
       "browser/extensions/newtab/content-src/components/Nova/CustomizeMenu/WidgetsManagementPanel/WidgetsManagementPanel.jsx",
       "browser/extensions/newtab/content-src/components/Nova/InterestPicker/InterestPicker.jsx",
       "browser/extensions/newtab/content-src/components/Spaces/Spaces.jsx",
-      "browser/extensions/newtab/content-src/components/Weather/LocationSearch.jsx",
-      "browser/extensions/newtab/content-src/components/Weather/Weather.jsx",
       "browser/extensions/newtab/content-src/components/Widgets/Clocks/AddClockForm.jsx",
       "browser/extensions/newtab/content-src/components/Widgets/Clocks/ClocksRow.jsx",
       "browser/extensions/newtab/content-src/components/Widgets/Clocks/EditClocksPanel.jsx",
@@ -82,8 +80,8 @@ export default [
       "browser/extensions/newtab/content-src/components/Widgets/RecentSearches/RecentSearches.jsx",
       "browser/extensions/newtab/content-src/components/Widgets/Solitaire/Solitaire.jsx",
       "browser/extensions/newtab/content-src/components/Widgets/Travel/Travel.jsx",
+      "browser/extensions/newtab/content-src/components/Widgets/Weather/LocationSearch.jsx",
       "browser/extensions/newtab/content-src/components/Widgets/Weather/Weather.jsx",
-      "browser/extensions/newtab/content-src/components/Widgets/WeatherForecast/WeatherForecast.jsx",
       "browser/extensions/newtab/content-src/components/Widgets/Widgets.jsx",
     ],
     rules: {

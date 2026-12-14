@@ -11,7 +11,7 @@ import {
   WIDGET_USER_ACTIONS,
   WIDGET_SOURCES,
 } from "common/WidgetsRegistry.mjs";
-import { LocationSearch } from "content-src/components/Weather/LocationSearch";
+import { LocationSearch } from "./LocationSearch";
 import { SizeSubmenu } from "../SizeSubmenu";
 import { WidgetMenuButton } from "../WidgetMenuButton";
 import { WidgetMenuFooter } from "../WidgetMenuFooter";
