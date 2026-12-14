@@ -1,0 +1,21 @@
+{
+  "label": "oversea.tx-logi.com",
+  "bugs": {
+    "2063330": {
+      "issue": "unsupported-warning",
+      "matches": ["*://oversea.tx-logi.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "hide_messages": [
+        {
+          "container": ".ant-modal-body",
+          "message": "please use the Chrome browser",
+          "click_adjacent": ".ant-modal-close"
+        }
+      ]
+    }
+  ]
+}
