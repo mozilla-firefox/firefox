@@ -42,11 +42,12 @@ ChromeUtils.defineESModuleGetters(lazy, {
   CustomIconManager:
     // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
     "moz-src:///browser/components/shell/CustomIconManager.sys.mjs",
-  // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
   CustomizableUI:
+    // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
   FxAccounts: "resource://gre/modules/FxAccounts.sys.mjs",
+  // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
   GenAI: "moz-src:///browser/components/genai/GenAI.sys.mjs",
   ICON_CATALOG:
     // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
@@ -55,6 +56,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
     // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
     "moz-src:///browser/components/ipprotection/IPProtection.sys.mjs",
   MigrationUtils:
+    // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
     "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
   ON_SERVICE_ENABLED_NOTIFICATION:
     "resource://gre/modules/FxAccountsCommon.sys.mjs",
@@ -71,10 +73,11 @@ ChromeUtils.defineESModuleGetters(lazy, {
   // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
   Referrals: "moz-src:///browser/components/referrals/Referrals.sys.mjs",
   ResetProfile: "resource://gre/modules/ResetProfile.sys.mjs",
-  // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
   SelectableProfileService:
+    // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
     "resource:///modules/profiles/SelectableProfileService.sys.mjs",
   SessionStore:
+    // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
   // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
   SharingUtils: "moz-src:///browser/components/sharing/SharingUtils.sys.mjs",
@@ -83,8 +86,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
   // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
   TaskbarTabs: "moz-src:///browser/components/taskbartabs/TaskbarTabs.sys.mjs",
   UIState: "resource://services-sync/UIState.sys.mjs",
+  // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
   UITour: "moz-src:///browser/components/uitour/UITour.sys.mjs",
-  LaunchOnLogin: "resource://gre/modules/LaunchOnLogin.sys.mjs",
+  LaunchOnLogin:
+    "moz-src:///toolkit/modules/launchonlogin/LaunchOnLogin.sys.mjs",
 });
 
 export const SpecialMessageActions = {

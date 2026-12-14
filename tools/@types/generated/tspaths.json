@@ -6262,9 +6262,6 @@
       "resource://gre/modules/KeywordUtils.sys.mjs": [
         "../../../toolkit/modules/KeywordUtils.sys.mjs"
       ],
-      "resource://gre/modules/LaunchOnLogin.sys.mjs": [
-        "../../../toolkit/modules/launchonlogin/LaunchOnLogin.sys.mjs"
-      ],
       "resource://gre/modules/LightweightThemeConsumer.sys.mjs": [
         "../../../toolkit/modules/LightweightThemeConsumer.sys.mjs"
       ],
@@ -6681,15 +6678,6 @@
       ],
       "resource://gre/modules/handlers/HandlerList.sys.mjs": [
         "../../../uriloader/exthandler/HandlerList.sys.mjs"
-      ],
-      "resource://gre/modules/launchonlogin/MacOSLaunchOnLogin.sys.mjs": [
-        "../../../toolkit/modules/launchonlogin/MacOSLaunchOnLogin.sys.mjs"
-      ],
-      "resource://gre/modules/launchonlogin/UnsupportedLaunchOnLogin.sys.mjs": [
-        "../../../toolkit/modules/launchonlogin/UnsupportedLaunchOnLogin.sys.mjs"
-      ],
-      "resource://gre/modules/launchonlogin/WindowsLaunchOnLogin.sys.mjs": [
-        "../../../toolkit/modules/launchonlogin/WindowsLaunchOnLogin.sys.mjs"
       ],
       "resource://gre/modules/megalist/MegalistViewModel.sys.mjs": [
         "../../../toolkit/components/satchel/megalist/MegalistViewModel.sys.mjs"

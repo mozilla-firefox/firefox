@@ -9,7 +9,7 @@ ChromeUtils.defineESModuleGetters(this, {
     "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
   PermissionTestUtils: "resource://testing-common/PermissionTestUtils.sys.mjs",
   WindowsLaunchOnLogin:
-    "resource://gre/modules/launchonlogin/WindowsLaunchOnLogin.sys.mjs",
+    "moz-src:///toolkit/modules/launchonlogin/WindowsLaunchOnLogin.sys.mjs",
 });
 
 const { MockRegistry } = ChromeUtils.importESModule(

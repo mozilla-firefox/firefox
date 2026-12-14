@@ -17,7 +17,8 @@ export const DEFAULT_LAUNCH_ON_LOGIN_ALREADY_APPLIED_PREF =
 const lazy = XPCOMUtils.declareLazy({
   AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
-  LaunchOnLogin: "resource://gre/modules/LaunchOnLogin.sys.mjs",
+  LaunchOnLogin:
+    "moz-src:///toolkit/modules/launchonlogin/LaunchOnLogin.sys.mjs",
   profileService: {
     service: "@mozilla.org/toolkit/profile-service;1",
     iid: Ci.nsIToolkitProfileService,

@@ -2,19 +2,19 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-EXTRA_JS_MODULES += [
+MOZ_SRC_FILES += [
     "LaunchOnLogin.sys.mjs",
 ]
 
 if CONFIG["OS_TARGET"] == "WINNT":
-    EXTRA_JS_MODULES.launchonlogin = [
+    MOZ_SRC_FILES += [
         "WindowsLaunchOnLogin.sys.mjs",
     ]
 elif CONFIG["OS_TARGET"] == "Darwin":
-    EXTRA_JS_MODULES.launchonlogin = [
+    MOZ_SRC_FILES += [
         "MacOSLaunchOnLogin.sys.mjs",
     ]
 else:
-    EXTRA_JS_MODULES.launchonlogin = [
+    MOZ_SRC_FILES += [
         "UnsupportedLaunchOnLogin.sys.mjs",
     ]

@@ -4,7 +4,7 @@
 "use strict";
 
 const { LaunchOnLogin } = ChromeUtils.importESModule(
-  "resource://gre/modules/LaunchOnLogin.sys.mjs"
+  "moz-src:///toolkit/modules/launchonlogin/LaunchOnLogin.sys.mjs"
 );
 
 add_task(async function test_CONFIRM_LAUNCH_ON_LOGIN() {

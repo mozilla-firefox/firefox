@@ -10,7 +10,7 @@ const { updateAppInfo } = ChromeUtils.importESModule(
   "resource://testing-common/AppInfo.sys.mjs"
 );
 const { WindowsLaunchOnLogin } = ChromeUtils.importESModule(
-  "resource://gre/modules/launchonlogin/WindowsLaunchOnLogin.sys.mjs"
+  "moz-src:///toolkit/modules/launchonlogin/WindowsLaunchOnLogin.sys.mjs"
 );
 
 const RUN_KEY = "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run";

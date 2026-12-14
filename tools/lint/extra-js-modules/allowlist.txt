@@ -522,10 +522,6 @@ toolkit/modules/UpdateUtils.sys.mjs
 toolkit/modules/UrlUtils.sys.mjs
 toolkit/modules/WebChannel.sys.mjs
 toolkit/modules/WindowsRegistry.sys.mjs
-toolkit/modules/launchonlogin/LaunchOnLogin.sys.mjs
-toolkit/modules/launchonlogin/MacOSLaunchOnLogin.sys.mjs
-toolkit/modules/launchonlogin/UnsupportedLaunchOnLogin.sys.mjs
-toolkit/modules/launchonlogin/WindowsLaunchOnLogin.sys.mjs
 toolkit/modules/sessionstore/PrivacyFilter.sys.mjs
 toolkit/modules/sessionstore/PrivacyLevel.sys.mjs
 toolkit/modules/sessionstore/SessionHistory.sys.mjs

@@ -18,7 +18,7 @@ const {
   "moz-src:///browser/components/defaultlaunchonlogin/DefaultLaunchOnLogin.sys.mjs"
 );
 const { LaunchOnLogin } = ChromeUtils.importESModule(
-  "resource://gre/modules/LaunchOnLogin.sys.mjs"
+  "moz-src:///toolkit/modules/launchonlogin/LaunchOnLogin.sys.mjs"
 );
 const { NimbusTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/NimbusTestUtils.sys.mjs"

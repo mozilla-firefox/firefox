@@ -10,7 +10,7 @@ const { StartupTelemetry } = ChromeUtils.importESModule(
 let LaunchOnLogin;
 
 ({ LaunchOnLogin } = ChromeUtils.importESModule(
-  "resource://gre/modules/LaunchOnLogin.sys.mjs"
+  "moz-src:///toolkit/modules/launchonlogin/LaunchOnLogin.sys.mjs"
 ));
 
 add_setup(function test_setup() {
