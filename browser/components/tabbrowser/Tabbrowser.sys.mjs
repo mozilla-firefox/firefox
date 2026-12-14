@@ -10535,9 +10535,11 @@ export class Tabbrowser {
   observe(aSubject, aTopic) {
     switch (aTopic) {
       case "contextual-identity-updated": {
-        let identity = aSubject.wrappedJSObject;
+        let identity = /** @type {{ userContextId: number }} */ (
+          aSubject.wrappedJSObject
+        );
         for (let tab of this.tabs) {
-          if (tab.getAttribute("usercontextid") == identity.userContextId) {
+          if (tab.userContextId === identity.userContextId) {
             lazy.ContextualIdentityService.setTabStyle(tab);
           }
         }
