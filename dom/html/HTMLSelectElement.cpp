@@ -17,6 +17,7 @@
 #include "mozilla/MouseEvents.h"
 #include "mozilla/PresShell.h"
 #include "mozilla/PresState.h"
+#include "mozilla/ScrollContainerFrame.h"
 #include "mozilla/StaticPrefs_ui.h"
 #include "mozilla/TextEvents.h"
 #include "mozilla/dom/AncestorIterator.h"
@@ -275,6 +276,71 @@ HTMLOptionElement* HTMLSelectElement::FindFocusableOptionFrom(
     }
   }
   return nullptr;
+}
+
+// For customizable select, PageUp/PageDown moves focus to the first/last option
+// which is less than a "page" away from the current option (i.e. whose
+// coordinate in the direction of scrolling is different by at most the size of
+// the scrollable area). If the picker isn't scrollable, it moves to
+// the first/last option overall.
+HTMLOptionElement* HTMLSelectElement::GetOptionForPageKeyInPicker(
+    HTMLOptionElement& aOption, int32_t aDirection) {
+  nsGenericHTMLElement* pickerElement = GetPickerElement();
+  ScrollContainerFrame* picker =
+      pickerElement ? do_QueryFrame(pickerElement->GetPrimaryFrame()) : nullptr;
+  if (!picker) {
+    // picker is not scrollable - go to the first/last option.
+    return FindFocusableOptionFrom(aDirection == -1 ? 0 : Length() - 1,
+                                   aDirection);
+  }
+  const RefPtr<HTMLOptionElement> next =
+      FindFocusableOptionFrom(aOption.Index() + aDirection, aDirection);
+  if (!next) {
+    // At end of option list.
+    return nullptr;
+  }
+  nsIFrame* optionFrame = aOption.GetPrimaryFrame();
+  if (!optionFrame) {
+    // Current option is not rendered. Just go to the next option
+    // in the direction of the key.
+    return next;
+  }
+
+  // Coordinate of option relative to picker's scrollport in direction of
+  // scrolling
+  auto optionCoordinate = [picker](HTMLOptionElement& aOpt) -> Maybe<nscoord> {
+    nsIFrame* frame = aOpt.GetPrimaryFrame();
+    if (!frame) {
+      return Nothing();
+    }
+    nsPoint point =
+        frame->GetOffsetTo(picker) - picker->GetScrollPortRect().TopLeft();
+    if (picker->GetWritingMode().IsVertical()) {
+      return Some(picker->GetWritingMode().IsVerticalRL() ? -point.x : point.x);
+    }
+    return Some(point.y);
+  };
+  const nscoord startCoord = *optionCoordinate(aOption);
+  const nscoord pageSize = picker->GetWritingMode().IsVertical()
+                               ? picker->GetScrollPortRect().width
+                               : picker->GetScrollPortRect().height;
+  HTMLOptionElement* target = next;
+  for (HTMLOptionElement* current = next; current;
+       current =
+           FindFocusableOptionFrom(current->Index() + aDirection, aDirection)) {
+    Maybe<nscoord> currentCoord = optionCoordinate(*current);
+    if (!currentCoord) {
+      // This option isn't rendered; try the next one.
+      continue;
+    }
+    nscoord diff = *currentCoord - startCoord;
+    if (aDirection > 0 ? diff > pageSize : diff < -pageSize) {
+      // If going to this option would scroll more than a page, stop.
+      break;
+    }
+    target = current;
+  }
+  return target;
 }
 
 void HTMLSelectElement::PickOption(HTMLOptionElement& aOption) {
@@ -2106,9 +2172,14 @@ HTMLOptionElement* HTMLSelectElement::GetCurrentOption() const {
 }
 
 HTMLOptionElement* HTMLSelectElement::GetNonDisabledOptionFrom(
-    int32_t aFromIndex, int32_t* aFoundIndex) const {
-  const uint32_t length = Length();
-  for (uint32_t i = std::max(aFromIndex, 0); i < length; ++i) {
+    int32_t aFromIndex, int32_t* aFoundIndex, int32_t aDirection) const {
+  MOZ_ASSERT(aDirection == -1 || aDirection == 1);
+  const int32_t length = AssertedCast<int32_t>(Length());
+  if (length == 0) {
+    return nullptr;
+  }
+  for (int32_t i = std::clamp(aFromIndex, 0, length - 1); i >= 0 && i < length;
+       i += aDirection) {
     if (IsOptionInteractivelySelectable(i)) {
       if (aFoundIndex) {
         *aFoundIndex = i;
@@ -2680,6 +2751,18 @@ nsresult HTMLSelectElement::HandleKeyPress(EventChainPostVisitor& aVisitor) {
   }
 
   const bool isCombobox = IsCombobox();
+  const bool baseAppearancePickerOpen = IsBaseAppearancePickerOpen();
+  // With the base appearance picker open, typing only moves focus between
+  // options, starting from the focused one. Other interactive content in the
+  // picker handles its own keys.
+  RefPtr<HTMLOptionElement> focusedOption;
+  if (baseAppearancePickerOpen) {
+    focusedOption = GetOptionFromEventTarget(aVisitor);
+    if (aVisitor.mEvent->mOriginalTarget != this && !focusedOption) {
+      return NS_OK;
+    }
+  }
+
   const bool isControlOrMeta = keyEvent->IsControl()
 #if !defined(XP_WIN) && !defined(MOZ_WIDGET_GTK)
                                || keyEvent->IsMeta()
@@ -2755,7 +2838,7 @@ nsresult HTMLSelectElement::HandleKeyPress(EventChainPostVisitor& aVisitor) {
     stringLength = 1;
   }
 
-  int32_t startIndex = SelectedIndex();
+  int32_t startIndex = focusedOption ? focusedOption->Index() : SelectedIndex();
   if (startIndex == kNothingSelected) {
     startIndex = 0;
   } else if (stringLength == 1) {
@@ -2783,6 +2866,14 @@ nsresult HTMLSelectElement::HandleKeyPress(EventChainPostVisitor& aVisitor) {
     }
 
     if (isCombobox) {
+      if (baseAppearancePickerOpen) {
+        if (!IsOptionFocusable(*optionElement)) {
+          continue;
+        }
+        FocusOption(*optionElement, nsIFocusManager::FLAG_BYKEY);
+        return NS_OK;
+      }
+
       if (optionElement->Selected()) {
         return NS_OK;
       }
@@ -2817,6 +2908,28 @@ nsresult HTMLSelectElement::HandleKeyDown(EventChainPostVisitor& aVisitor) {
   MOZ_ASSERT(keyEvent,
              "DOM event must have WidgetKeyboardEvent for its internal event");
 
+  RefPtr<HTMLOptionElement> focusedOption;
+  const bool baseAppearancePickerOpen = IsBaseAppearancePickerOpen();
+  if (baseAppearancePickerOpen) {
+    focusedOption = GetOptionFromEventTarget(aVisitor);
+    // If something in the picker other than an option is focused,
+    // it should handle its own keyboard input.
+    if (aVisitor.mEvent->mOriginalTarget != this && !focusedOption) {
+      return NS_OK;
+    }
+    if (keyEvent->mKeyCode == NS_VK_SPACE ||
+        keyEvent->mKeyCode == NS_VK_RETURN) {
+      // Space and return with the picker open should select the focused option.
+      // Or if the select is focused, the picker should be closed.
+      if (focusedOption) {
+        PickOption(*focusedOption);
+      } else if (RefPtr picker = GetPickerElement()) {
+        picker->HidePopover(IgnoreErrors());
+      }
+      return NS_OK;
+    }
+  }
+
   const bool isCombobox = IsCombobox();
   bool dropDownMenuOnUpDown;
   bool dropDownMenuOnSpace;
@@ -2828,6 +2941,7 @@ nsresult HTMLSelectElement::HandleKeyDown(EventChainPostVisitor& aVisitor) {
   dropDownMenuOnUpDown = isCombobox && keyEvent->IsAlt();
   dropDownMenuOnSpace = isCombobox && !OpenInParentProcess();
 #endif
+
   bool withinIncrementalSearchTime =
       (keyEvent->mTimeStamp - gLastKeyTime).ToMilliseconds() <=
       StaticPrefs::ui_menu_incremental_search_timeout();
@@ -2843,14 +2957,8 @@ nsresult HTMLSelectElement::HandleKeyDown(EventChainPostVisitor& aVisitor) {
     return NS_OK;
   }
 
-  // We should not change the selection if the popup is "opened in the parent
-  // process" (even when we're in single-process mode).
-  const bool shouldSelect = !isCombobox || !OpenInParentProcess();
-
   RefPtr<HTMLOptionsCollection> options = Options();
   uint32_t numOptions = options->Length();
-
-  int32_t newIndex = kNothingSelected;
 
   bool isControlOrMeta = keyEvent->IsControl()
 #if !defined(XP_WIN) && !defined(MOZ_WIDGET_GTK)
@@ -2878,73 +2986,162 @@ nsresult HTMLSelectElement::HandleKeyDown(EventChainPostVisitor& aVisitor) {
     return false;
   };
 
-  switch (keyEvent->mKeyCode) {
-    case NS_VK_UP:
-      if (shouldSelect) {
-        AdjustIndexForDisabledOpt(GetEndSelectionIndex(), newIndex,
-                                  int32_t(numOptions), -1, -1);
-      }
-      break;
-    case NS_VK_LEFT:
-      if (shouldSelect) {
-        int dir = isVerticalRL() ? 1 : -1;
-        AdjustIndexForDisabledOpt(GetEndSelectionIndex(), newIndex,
-                                  int32_t(numOptions), dir, dir);
-      }
-      break;
-    case NS_VK_DOWN:
-      if (shouldSelect) {
-        AdjustIndexForDisabledOpt(GetEndSelectionIndex(), newIndex,
-                                  int32_t(numOptions), 1, 1);
-      }
-      break;
-    case NS_VK_RIGHT:
-      if (shouldSelect) {
-        int dir = isVerticalRL() ? -1 : 1;
-        AdjustIndexForDisabledOpt(GetEndSelectionIndex(), newIndex,
-                                  int32_t(numOptions), dir, dir);
-      }
-      break;
-    case NS_VK_RETURN:
-      if (!Multiple()) {
-        return NS_OK;
-      }
-      newIndex = GetEndSelectionIndex();
-      break;
-    case NS_VK_PAGE_UP: {
-      if (shouldSelect) {
-        AdjustIndexForDisabledOpt(GetEndSelectionIndex(), newIndex,
-                                  int32_t(numOptions), -ItemsPerPage(), -1);
-      }
-      break;
+  KeyboardAction action = KeyboardAction::None;
+
+  // We should not change the selection if the popup is "opened in the parent
+  // process" (even when we're in single-process mode).
+  if (!isCombobox || !OpenInParentProcess()) {
+    switch (keyEvent->mKeyCode) {
+      case NS_VK_UP:
+        action = KeyboardAction::Previous;
+        break;
+      case NS_VK_LEFT:
+        action =
+            isVerticalRL() ? KeyboardAction::Next : KeyboardAction::Previous;
+        break;
+      case NS_VK_DOWN:
+        action = KeyboardAction::Next;
+        break;
+      case NS_VK_RIGHT:
+        action =
+            isVerticalRL() ? KeyboardAction::Previous : KeyboardAction::Next;
+        break;
+      case NS_VK_PAGE_UP:
+        action = KeyboardAction::PreviousPage;
+        break;
+      case NS_VK_PAGE_DOWN:
+        action = KeyboardAction::NextPage;
+        break;
+      case NS_VK_HOME:
+        action = KeyboardAction::First;
+        break;
+      case NS_VK_END:
+        action = KeyboardAction::Last;
+        break;
     }
-    case NS_VK_PAGE_DOWN: {
-      if (shouldSelect) {
-        AdjustIndexForDisabledOpt(GetEndSelectionIndex(), newIndex,
-                                  int32_t(numOptions), ItemsPerPage(), 1);
+  }
+
+  if (baseAppearancePickerOpen) {
+    if (keyEvent->mKeyCode == NS_VK_TAB) {
+      // Tab closes the picker
+      if (RefPtr picker = GetPickerElement()) {
+        picker->HidePopover(IgnoreErrors());
       }
-      break;
+      aVisitor.mEvent->PreventDefault();
+      return NS_OK;
     }
-    case NS_VK_HOME:
-      if (shouldSelect) {
-        AdjustIndexForDisabledOpt(0, newIndex, int32_t(numOptions), 0, 1);
-      }
-      break;
-    case NS_VK_END:
-      if (shouldSelect) {
-        AdjustIndexForDisabledOpt(int32_t(numOptions) - 1, newIndex,
-                                  int32_t(numOptions), 0, -1);
-      }
-      break;
-    default:
+    if (action == KeyboardAction::None) {
       incrementalHandler.CancelResetting();
       return NS_OK;
+    }
+    // If an option is focused, keys should act on it.
+    RefPtr<HTMLOptionElement> option = focusedOption;
+    if (!option) {
+      // Otherwise, keys should act on the selected option.
+      option = GetSelectedOption();
+      // If there's no selected option or it's not focusable, use the
+      // first focusable option as a fallback.
+      if (!option || !IsOptionFocusable(*option)) {
+        option = FindFocusableOptionFrom(0, 1);
+      }
+      if (!option) {
+        return NS_OK;
+      }
+    }
+    HandleBaseSelectComboboxKeyboardAction(*option, action);
+    aVisitor.mEvent->PreventDefault();
+    return NS_OK;
+  }
+
+  int32_t newIndex = kNothingSelected;
+
+  switch (action) {
+    case KeyboardAction::Previous:
+      AdjustIndexForDisabledOpt(GetEndSelectionIndex(), newIndex,
+                                int32_t(numOptions), -1, -1);
+      break;
+    case KeyboardAction::Next:
+      AdjustIndexForDisabledOpt(GetEndSelectionIndex(), newIndex,
+                                int32_t(numOptions), 1, 1);
+      break;
+    case KeyboardAction::PreviousPage:
+      // XXX: Should this do something different for customizable select?
+      //      Maybe open the picker, move down a page, and close it again?
+      AdjustIndexForDisabledOpt(GetEndSelectionIndex(), newIndex,
+                                int32_t(numOptions), -ItemsPerPage(), -1);
+      break;
+    case KeyboardAction::NextPage:
+      AdjustIndexForDisabledOpt(GetEndSelectionIndex(), newIndex,
+                                int32_t(numOptions), ItemsPerPage(), 1);
+      break;
+    case KeyboardAction::First:
+      AdjustIndexForDisabledOpt(0, newIndex, int32_t(numOptions), 0, 1);
+      break;
+    case KeyboardAction::Last:
+      AdjustIndexForDisabledOpt(int32_t(numOptions) - 1, newIndex,
+                                int32_t(numOptions), 0, -1);
+      break;
+    case KeyboardAction::None:
+      if (keyEvent->mKeyCode == NS_VK_RETURN) {
+        if (!Multiple()) {
+          return NS_OK;
+        }
+        newIndex = GetEndSelectionIndex();
+      } else {
+        incrementalHandler.CancelResetting();
+        return NS_OK;
+      }
+      break;
   }
 
   aVisitor.mEvent->PreventDefault();
 
   PostHandleKeyEvent(newIndex, 0, keyEvent->IsShift(), isControlOrMeta);
   return NS_OK;
+}
+
+void HTMLSelectElement::HandleBaseSelectComboboxKeyboardAction(
+    HTMLOptionElement& aTargetOption, KeyboardAction aAction) {
+  MOZ_ASSERT(IsBaseAppearancePickerOpen(),
+             "This should only be called for open customizable select.");
+  const RefPtr<nsGenericHTMLElement> picker = GetPickerElement();
+  if (!picker) {
+    return;
+  }
+
+  RefPtr<HTMLOptionElement> newOption;
+  switch (aAction) {
+    case KeyboardAction::None:
+      return;
+    case KeyboardAction::Previous:
+      newOption = FindFocusableOptionFrom(aTargetOption.Index() - 1, -1);
+      break;
+    case KeyboardAction::Next:
+      newOption = FindFocusableOptionFrom(aTargetOption.Index() + 1, 1);
+      break;
+    case KeyboardAction::First:
+      newOption = FindFocusableOptionFrom(0, 1);
+      break;
+    case KeyboardAction::Last:
+      newOption =
+          FindFocusableOptionFrom(AssertedCast<int32_t>(Length()) - 1, -1);
+      break;
+    case KeyboardAction::PreviousPage:
+      newOption = GetOptionForPageKeyInPicker(aTargetOption, -1);
+      break;
+    case KeyboardAction::NextPage:
+      newOption = GetOptionForPageKeyInPicker(aTargetOption, 1);
+      break;
+  }
+
+  if (newOption) {
+    FocusOption(*newOption, nsIFocusManager::FLAG_BYKEY);
+    ScrollOptionIntoView(*newOption, WhereToScroll::Nearest);
+  } else {
+    // Already at the top/bottom of the option list - just
+    // scroll the current option into view.
+    ScrollOptionIntoView(aTargetOption, WhereToScroll::Nearest);
+  }
 }
 
 class SelectedContentUpdateMicrotask final : public MicroTaskRunnable {
