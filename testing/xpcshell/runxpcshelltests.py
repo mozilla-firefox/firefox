@@ -103,6 +103,7 @@ from mozlog import commandline
 from mozprofile import Profile
 from mozprofile.cli import parse_key_value, parse_preferences
 from mozrunner.utils import get_stack_fixer_function
+from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
 from moztest.assertions import AssertionFailureParser
 from moztest.ubsan import UBSanErrorParser
 
@@ -1847,7 +1848,8 @@ class XPCShellTests:
         serverOptions["isWin"] = sys.platform == "win32"
 
         self.mozHttp2Server = MozHttp2Server(serverOptions, node_env, self.log)
-        self.mozHttp2Server.start()
+        with SystemResourceMonitor.marker("xpcshell", "start moz-http2 server"):
+            self.mozHttp2Server.start()
 
         for key, value in self.mozHttp2Server.ports().items():
             self.env[key] = value
@@ -1859,7 +1861,8 @@ class XPCShellTests:
         if not self.ownsTempDir:
             return
         try:
-            shutil.rmtree(self.tempDir)
+            with SystemResourceMonitor.marker("xpcshell", "remove temp dir"):
+                shutil.rmtree(self.tempDir)
         except Exception:
             self.log.info(f"{self.tempDir} could not be cleaned up.")
 
@@ -1868,7 +1871,8 @@ class XPCShellTests:
         Shut down our node process, if it exists
         """
         if self.mozHttp2Server is not None:
-            self.mozHttp2Server.stop()
+            with SystemResourceMonitor.marker("xpcshell", "stop moz-http2 server"):
+                self.mozHttp2Server.stop()
             self.mozHttp2Server = None
 
     def startHttp3Server(self):
@@ -1914,7 +1918,8 @@ class XPCShellTests:
         if serverLog is not None:
             serverEnv["RUST_LOG"] = serverLog
         self.http3Server = Http3Server(options, serverEnv, self.log)
-        self.http3Server.start()
+        with SystemResourceMonitor.marker("xpcshell", "start http3 server"):
+            self.http3Server.start()
         for key, value in self.http3Server.ports().items():
             self.env[key] = value
         self.env["MOZHTTP3_ECH"] = self.http3Server.echConfig()
@@ -1924,7 +1929,8 @@ class XPCShellTests:
     def shutdownHttp3Server(self):
         if self.http3Server is None:
             return
-        self.http3Server.stop()
+        with SystemResourceMonitor.marker("xpcshell", "stop http3 server"):
+            self.http3Server.stop()
         self.http3Server = None
 
     def buildXpcsRunArgs(self):
@@ -2323,14 +2329,15 @@ class XPCShellTests:
             if npm_executable:
                 command = [npm_executable, "ci"]
                 working_directory = os.path.join(SCRIPT_DIR, "moz-http2")
-                result = subprocess.run(
-                    command,
-                    cwd=working_directory,
-                    env=env,
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
+                with SystemResourceMonitor.marker("xpcshell", "npm ci"):
+                    result = subprocess.run(
+                        command,
+                        cwd=working_directory,
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
 
                 # Print the output
                 self.log.info("npm output: " + result.stdout)
@@ -2871,8 +2878,13 @@ class XPCShellTests:
 
 
 def main():
-    parser = parser_desktop()
-    options = parser.parse_args()
+    with SystemResourceMonitor.marker(
+        "xpcshell",
+        "load runxpcshelltests.py and parse arguments",
+        start=SystemResourceMonitor.process_start_time(),
+    ):
+        parser = parser_desktop()
+        options = parser.parse_args()
 
     log = commandline.setup_logging("XPCShell", options, {"raw": sys.stdout})
 
@@ -2897,7 +2909,8 @@ def main():
     result = xpcsh.runTests(options)
 
     if "MOZ_AUTOMATION" in os.environ:
-        symbolicate_profiles(symbol_dir=options.symbolsPath)
+        with SystemResourceMonitor.marker("xpcshell", "symbolicate profiles"):
+            symbolicate_profiles(symbol_dir=options.symbolsPath)
 
     if result == TBPL_RETRY:
         sys.exit(4)
