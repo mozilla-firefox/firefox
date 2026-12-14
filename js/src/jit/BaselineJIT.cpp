@@ -375,7 +375,6 @@ static bool DispatchOffThreadBaselineBatchImpl(JSContext* cx, bool isEager) {
     ReportOutOfMemory(cx);
     return false;
   }
-  task->markScriptsAsCompiling();
   clearSnapshotList.release();
 
   AutoLockHelperThreadState lock;
@@ -383,6 +382,7 @@ static bool DispatchOffThreadBaselineBatchImpl(JSContext* cx, bool isEager) {
     ReportOutOfMemory(cx);
     return false;
   }
+  task->markScriptsAsCompiling();
 
   (void)alloc.release();
 
