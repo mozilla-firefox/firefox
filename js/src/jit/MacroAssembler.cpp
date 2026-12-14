@@ -2247,11 +2247,9 @@ void MacroAssembler::loadBigIntDigits(Register bigInt, Register digits) {
                           digits);
 
   // If inline digits aren't used, load the heap digits. Use a conditional move
-  // to prevent speculative execution. On x86, AboveOrEqual is a CMOVAE, which
-  // is one uop on cores where CMOVA is two.
-  cmp32LoadPtr(Assembler::AboveOrEqual,
-               Address(bigInt, BigInt::offsetOfLength()),
-               Imm32(int32_t(BigInt::inlineDigitsLength() + 1)),
+  // to prevent speculative execution.
+  cmp32LoadPtr(Assembler::Above, Address(bigInt, BigInt::offsetOfLength()),
+               Imm32(int32_t(BigInt::inlineDigitsLength())),
                Address(bigInt, BigInt::offsetOfHeapDigits()), digits);
 }
 

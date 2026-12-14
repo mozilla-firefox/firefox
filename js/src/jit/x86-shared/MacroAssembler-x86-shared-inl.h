@@ -10,9 +10,51 @@
 #include "mozilla/Casting.h"
 
 #include <bit>
+#include <type_traits>
+#include <utility>
 
 namespace js {
 namespace jit {
+
+// CMOVA, CMOVBE, SETA and SETBE read both CF and ZF, and are two uops on some
+// cores where the forms that read only CF or only ZF are one. Rewrite an Above
+// or BelowOrEqual compare, whose only reader is a CMOVcc or SETcc, into one of
+// those forms without making it longer. Other operands are left alone.
+template <typename T1, typename T2>
+inline void MaybeUseCheaperCondition(Assembler::Condition& cond, T1& lhs,
+                                     T2& rhs) {
+  if (cond != Assembler::Above && cond != Assembler::BelowOrEqual) {
+    return;
+  }
+
+  if constexpr (std::is_same_v<T1, T2> && std::is_base_of_v<Register, T1>) {
+    // lhs > rhs is rhs < lhs, and lhs <= rhs is rhs >= lhs.
+    cond =
+        cond == Assembler::Above ? Assembler::Below : Assembler::AboveOrEqual;
+    std::swap(lhs, rhs);
+  } else if constexpr (std::is_same_v<T2, Imm32> ||
+                       std::is_same_v<T2, ImmWord>) {
+    intptr_t value = intptr_t(rhs.value);
+    if (value == 0) {
+      // A compare against zero is emitted as a TEST. lhs > 0 is lhs != 0, and
+      // lhs <= 0 is lhs == 0, which read only ZF.
+      cond = cond == Assembler::Above ? Assembler::NotEqual : Assembler::Equal;
+      return;
+    }
+
+    // lhs > c is lhs >= c + 1, and lhs <= c is lhs < c + 1. Skip a c + 1 that
+    // wraps or needs a longer immediate, in 32-bit and sign-extended 64-bit
+    // compares alike. On x64, an ImmWord of UINT32_MAX is loaded with a MOVL
+    // but UINT32_MAX + 1 needs a MOVABS.
+    if (value == -1 || value == INT8_MAX || value == INT32_MAX ||
+        uint64_t(rhs.value) == UINT32_MAX) {
+      return;
+    }
+    cond =
+        cond == Assembler::Above ? Assembler::AboveOrEqual : Assembler::Below;
+    rhs = T2(rhs.value + 1);
+  }
+}
 
 //{{{ check_macroassembler_style
 // ===============================================================
@@ -568,6 +610,7 @@ void MacroAssembler::cmp16Set(Condition cond, Address lhs, Imm32 rhs,
 
 template <typename T1, typename T2>
 void MacroAssembler::cmp32Set(Condition cond, T1 lhs, T2 rhs, Register dest) {
+  MaybeUseCheaperCondition(cond, lhs, rhs);
   bool destIsZero = maybeEmitSetZeroByteRegister(lhs, rhs, dest);
   cmp32(lhs, rhs);
   emitSet(cond, dest, destIsZero);
@@ -1276,12 +1319,14 @@ void MacroAssembler::testBigIntSet(Condition cond, const T& src,
 
 void MacroAssembler::cmp32Move32(Condition cond, Register lhs, Imm32 rhs,
                                  Register src, Register dest) {
+  MaybeUseCheaperCondition(cond, lhs, rhs);
   cmp32(lhs, rhs);
   cmovCCl(cond, src, dest);
 }
 
 void MacroAssembler::cmp32Move32(Condition cond, Register lhs, Register rhs,
                                  Register src, Register dest) {
+  MaybeUseCheaperCondition(cond, lhs, rhs);
   cmp32(lhs, rhs);
   cmovCCl(cond, src, dest);
 }
@@ -1302,12 +1347,14 @@ void MacroAssembler::cmp32Load32(Condition cond, Register lhs,
 
 void MacroAssembler::cmp32Load32(Condition cond, Register lhs, Register rhs,
                                  const Address& src, Register dest) {
+  MaybeUseCheaperCondition(cond, lhs, rhs);
   cmp32(lhs, rhs);
   cmovCCl(cond, Operand(src), dest);
 }
 
 void MacroAssembler::cmp32Load32(Condition cond, Register lhs, Imm32 rhs,
                                  const Address& src, Register dest) {
+  MaybeUseCheaperCondition(cond, lhs, rhs);
   cmp32(lhs, rhs);
   cmovCCl(cond, Operand(src), dest);
 }

@@ -627,6 +627,7 @@ void MacroAssembler::cmp64Set(Condition cond, Address lhs, Imm64 rhs,
 
 template <typename T1, typename T2>
 void MacroAssembler::cmpPtrSet(Condition cond, T1 lhs, T2 rhs, Register dest) {
+  MaybeUseCheaperCondition(cond, lhs, rhs);
   bool destIsZero = maybeEmitSetZeroByteRegister(lhs, rhs, dest);
   cmpPtr(lhs, rhs);
   emitSet(cond, dest, destIsZero);
@@ -1030,12 +1031,14 @@ void MacroAssembler::branchToComputedAddress(const BaseIndex& address) {
 
 void MacroAssembler::cmpPtrMovePtr(Condition cond, Register lhs, Imm32 rhs,
                                    Register src, Register dest) {
+  MaybeUseCheaperCondition(cond, lhs, rhs);
   cmpPtr(lhs, rhs);
   cmovCCq(cond, src, dest);
 }
 
 void MacroAssembler::cmpPtrMovePtr(Condition cond, Register lhs, Register rhs,
                                    Register src, Register dest) {
+  MaybeUseCheaperCondition(cond, lhs, rhs);
   cmpPtr(lhs, rhs);
   cmovCCq(cond, src, dest);
 }
@@ -1049,12 +1052,14 @@ void MacroAssembler::cmpPtrMovePtr(Condition cond, Register lhs,
 
 void MacroAssembler::cmp32MovePtr(Condition cond, Register lhs, Imm32 rhs,
                                   Register src, Register dest) {
+  MaybeUseCheaperCondition(cond, lhs, rhs);
   cmp32(lhs, rhs);
   cmovCCq(cond, Operand(src), dest);
 }
 
 void MacroAssembler::cmp32LoadPtr(Condition cond, const Address& lhs, Imm32 rhs,
                                   const Address& src, Register dest) {
+  MaybeUseCheaperCondition(cond, lhs, rhs);
   cmp32(lhs, rhs);
   cmovCCq(cond, Operand(src), dest);
 }

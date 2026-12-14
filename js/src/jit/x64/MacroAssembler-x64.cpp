@@ -2173,6 +2173,7 @@ void MacroAssembler::wasmCheckSlowCallsite(Register ra, Label* notSlow,
 template <size_t CmpSize, size_t MoveSize>
 void MacroAssemblerX64::cmpMove(Condition cond, Register lhs, Register rhs,
                                 Register falseVal, Register trueValAndDest) {
+  MaybeUseCheaperCondition(cond, lhs, rhs);
   if constexpr (CmpSize == 32) {
     cmp32(lhs, rhs);
   } else {
@@ -2245,6 +2246,7 @@ template <size_t CmpSize, size_t LoadSize>
 void MacroAssemblerX64::cmpLoad(Condition cond, Register lhs, Register rhs,
                                 const Address& falseVal,
                                 Register trueValAndDest) {
+  MaybeUseCheaperCondition(cond, lhs, rhs);
   if constexpr (CmpSize == 32) {
     cmp32(lhs, rhs);
   } else {
