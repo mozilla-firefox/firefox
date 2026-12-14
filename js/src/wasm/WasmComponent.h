@@ -428,7 +428,11 @@ uint32_t CanonAlignment(const ComponentType& type);
 uint32_t CanonElemSize(const ComponentType& type);
 
 // The size in bytes of the discriminant of a variant-like type.
-uint32_t CanonDiscriminantSize(const ComponentType& type);
+uint32_t CanonVariantDiscriminantSize(const ComponentType& type);
+
+// The offset of the payload in a variant-like type (variant, enum, option, or
+// result) in memory.
+uint32_t CanonVariantPayloadOffset(const ComponentType& type);
 
 enum class ComponentNameAttribute : uint8_t {
   Constructor,

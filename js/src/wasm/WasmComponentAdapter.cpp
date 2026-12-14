@@ -372,6 +372,12 @@ class MOZ_STACK_CLASS AdapterBuilder {
   void trap(AdapterTrap reason);
   // Throws a TypeError for `reason`, like trap().
   void throwTypeError(AdapterTypeError reason);
+  // Throws a TypeError unless the JS value in `jsValue` is an object:
+  //
+  //   (if (i32.eqz (call $ComponentIsJSObject $jsValue))
+  //     (call $ComponentThrowTypeError (i32.const ObjectRequired))
+  //     unreachable)
+  void emitCheckObject(Local jsValue);
 
   // Calls a function of the guest, trapping if it throws. `emitArgs` emits
   // the arguments:
@@ -682,6 +688,15 @@ void AdapterBuilder::throwTypeError(AdapterTypeError reason) {
   op(Op::Unreachable);
 }
 
+void AdapterBuilder::emitCheckObject(Local jsValue) {
+  localGet(jsValue);
+  callBuiltin(Id::ComponentIsJSObject);
+  op(Op::I32Eqz);
+  block(Op::If);
+  throwTypeError(AdapterTypeError::ObjectRequired);
+  end();
+}
+
 template <typename F>
 void AdapterBuilder::callGuest(uint32_t funcIndex,
                                mozilla::Maybe<ValType> result, F emitArgs) {
@@ -913,7 +928,7 @@ class MOZ_STACK_CLASS LiftLowerBuilder : public AdapterBuilder {
   void emitArrayGetAt(Local array, uint32_t index, Local dest);
 
   // Pushes the JS name of a label.
-  [[nodiscard]] bool emitName(const CacheableName& label,
+  [[nodiscard]] bool emitName(mozilla::Span<const char> label,
                               ComponentJSCase jsCase);
 
   void emitToComponentValueString(Local jsValue, const ValueLoc& loc);
@@ -1331,11 +1346,11 @@ void LiftLowerBuilder::emitArrayGetAt(Local array, uint32_t index, Local dest) {
   localSet(dest);
 }
 
-bool LiftLowerBuilder::emitName(const CacheableName& label,
+bool LiftLowerBuilder::emitName(mozilla::Span<const char> label,
                                 ComponentJSCase jsCase) {
   // TODO(wasm-cm): We should build a component wide index space of names and
   // import just a single name table to each adapter.
-  JSAtom* atom = ComponentLabelToJS(cx(), label.utf8Bytes(), jsCase);
+  JSAtom* atom = ComponentLabelToJS(cx(), label, jsCase);
   if (!atom) {
     return false;
   }
@@ -1770,9 +1785,7 @@ bool LiftLowerBuilder::emitToJSValueTuple(const ComponentType& type,
 // The JS-API's ToComponentValueRecord, where `$name` is the global that holds
 // a field's JS name:
 //
-//   (if (i32.eqz (call $ComponentIsJSObject $jsValue))
-//     (call $ComponentThrowTypeError (i32.const ObjectRequired))
-//     unreachable)
+//   ;; emitCheckObject($jsValue)
 //   ;; for each field
 //   (local.set $field (call $ComponentJSObjectGet $jsValue (global.get $name)))
 //   ;; ToComponentValue(T, $field) to the field's location
@@ -1788,16 +1801,11 @@ bool LiftLowerBuilder::emitToComponentValueRecord(const ComponentType& type,
       !GetFieldLocs(fieldTypes, loc, &fieldLocs)) {
     return false;
   }
-  localGet(jsValue);
-  callBuiltin(Id::ComponentIsJSObject);
-  op(Op::I32Eqz);
-  block(Op::If);
-  throwTypeError(AdapterTypeError::ObjectRequired);
-  end();
+  emitCheckObject(jsValue);
   for (size_t i = 0; i < fields.length(); i++) {
     Local field = addExternRefLocal();
     localGet(jsValue);
-    if (!emitName(fields[i].name, ComponentJSCase::Camel)) {
+    if (!emitName(fields[i].name.utf8Bytes(), ComponentJSCase::Camel)) {
       return false;
     }
     callBuiltin(Id::ComponentJSObjectGet);
@@ -1831,7 +1839,7 @@ bool LiftLowerBuilder::emitToJSValueRecord(const ComponentType& type,
   localSet(record);
   for (size_t i = 0; i < fields.length(); i++) {
     localGet(record);
-    if (!emitName(fields[i].name, ComponentJSCase::Camel) ||
+    if (!emitName(fields[i].name.utf8Bytes(), ComponentJSCase::Camel) ||
         !emitToJSValue(fields[i].type, fieldLocs[i])) {
       return false;
     }

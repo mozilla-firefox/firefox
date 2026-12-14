@@ -940,7 +940,7 @@ static size_t VariantLikeCases(const ComponentType& type) {
   }
 }
 
-uint32_t wasm::CanonDiscriminantSize(const ComponentType& type) {
+uint32_t wasm::CanonVariantDiscriminantSize(const ComponentType& type) {
   size_t numCases = VariantLikeCases(type);
   MOZ_ASSERT(numCases > 0);
   if (numCases <= (1 << 8)) {
@@ -965,6 +965,11 @@ static uint32_t CanonMaxCaseAlignment(const ComponentType& type) {
     }
   });
   return alignment;
+}
+
+uint32_t wasm::CanonVariantPayloadOffset(const ComponentType& type) {
+  return RoundUp(CanonVariantDiscriminantSize(type),
+                 CanonMaxCaseAlignment(type));
 }
 
 uint32_t wasm::CanonAlignment(const ComponentType& type) {
@@ -1001,7 +1006,8 @@ uint32_t wasm::CanonAlignment(const ComponentType& type) {
     case ComponentTypeKind::Enum:
     case ComponentTypeKind::Option:
     case ComponentTypeKind::Result: {
-      return std::max(CanonDiscriminantSize(type), CanonMaxCaseAlignment(type));
+      return std::max(CanonVariantDiscriminantSize(type),
+                      CanonMaxCaseAlignment(type));
     }
     case ComponentTypeKind::Flags:
       return CanonFlagsSize(type.asFlags().length());
@@ -1034,9 +1040,7 @@ uint32_t wasm::CanonElemSize(const ComponentType& type) {
           maxCaseSize = std::max(maxCaseSize, CanonElemSize(*t));
         }
       });
-      uint32_t size =
-          RoundUp(CanonDiscriminantSize(type), CanonMaxCaseAlignment(type)) +
-          maxCaseSize;
+      uint32_t size = CanonVariantPayloadOffset(type) + maxCaseSize;
       return RoundUp(size, CanonAlignment(type));
     }
     case ComponentTypeKind::Flags:
