@@ -1,0 +1,15 @@
+{
+  "label": "tvbanywhere.com",
+  "bugs": {
+    "2016409": {
+      "issue": "firefox-blocked-completely",
+      "matches": ["*://www.tvbanywhere.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "ua_string": ["add_Chrome"]
+    }
+  ]
+}
