@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import gc
-import sys
+import multiprocessing
 import unittest
 from unittest import mock
 
@@ -30,7 +30,8 @@ class PassingBackend:
 
 
 @unittest.skipUnless(
-    sys.platform.startswith("linux"), "config_status only uses BackendPool on Linux"
+    "fork" in multiprocessing.get_all_start_methods(),
+    "config_status doesn't use BackendPool",
 )
 class TestBackendPool(unittest.TestCase):
     def test_backend_failure_in_worker(self):
