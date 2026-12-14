@@ -128,8 +128,8 @@ class NimbusGeckoUtilsTest {
                 isUserSet = false,
             )
         val intResult = createPrefSetter(geckoPrefState = intPref, setType = BrowserPrefType.INT)
-        assertNotNull(stringResult)
-        assertEquals("int.pref", intResult!!.pref)
+        assertNotNull(intResult)
+        assertEquals("int.pref", intResult.pref)
         assertEquals(123, intResult.value)
         assertEquals(Branch.USER, intResult.branch)
 

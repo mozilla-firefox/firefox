@@ -116,7 +116,7 @@ fun createPrefSetter(originalGeckoPref: OriginalGeckoPref, setType: BrowserPrefT
  * @throws NumberFormatException - When an int preference cannot be parsed.
  * @throws IllegalStateException - When the pref doesn't correspond to a known [setType].
  */
-fun createPrefSetter(geckoPrefState: GeckoPrefState, setType: BrowserPrefType?): SetBrowserPreference<*>? {
+fun createPrefSetter(geckoPrefState: GeckoPrefState, setType: BrowserPrefType?): SetBrowserPreference<*> {
     val enrollmentValue = geckoPrefState.enrollmentValue ?: throw NullPointerException("No enrollment value to set!")
 
     return when (setType) {
