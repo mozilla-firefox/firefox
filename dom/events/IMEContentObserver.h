@@ -198,7 +198,8 @@ class IMEContentObserver final : public nsStubMutationObserver,
    * Doesn't do anything in child processes where flushing happens
    * asynchronously unless aAllowAsync is false.
    */
-  void TryToFlushPendingNotifications(bool aAllowAsync);
+  MOZ_CAN_RUN_SCRIPT_BOUNDARY void TryToFlushPendingNotifications(
+      bool aAllowAsync);
 
   /**
    * MaybeNotifyCompositionEventHandled() posts composition event handled
@@ -486,13 +487,17 @@ class IMEContentObserver final : public nsStubMutationObserver,
   class IMENotificationSender : public AChangeEvent {
    public:
     explicit IMENotificationSender(IMEContentObserver* aIMEContentObserver)
-        : AChangeEvent("IMENotificationSender", aIMEContentObserver),
-          mIsRunning(false) {}
-    MOZ_CAN_RUN_SCRIPT_BOUNDARY NS_IMETHOD Run() override;
+        : AChangeEvent("IMENotificationSender", aIMEContentObserver) {}
+    MOZ_CAN_RUN_SCRIPT_BOUNDARY NS_IMETHOD Run() override {
+      return RunInternal(true);
+    }
 
     void Dispatch(nsIDocShell* aDocShell);
 
+    MOZ_CAN_RUN_SCRIPT void RunSync() { RunInternal(false); }
+
    private:
+    MOZ_CAN_RUN_SCRIPT nsresult RunInternal(bool aCalledAsync);
     MOZ_CAN_RUN_SCRIPT void SendFocusSet(IMEContentObserver&);
     MOZ_CAN_RUN_SCRIPT void MaybeSendContentChange(IMEContentObserver&);
     void SendCompositionEventHandled(IMEContentObserver&);
@@ -509,7 +514,8 @@ class IMEContentObserver final : public nsStubMutationObserver,
     [[nodiscard]] static ContentChangeEventTypes ComputeContentChangeEventTypes(
         const IMEContentObserver&);
 
-    bool mIsRunning;
+    bool mIsEnqueued = false;
+    bool mIsRunning = false;
   };
 
   // mQueuedSender is, it was put into the event queue but not run yet.
