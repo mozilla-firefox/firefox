@@ -197,27 +197,6 @@ export class UrlbarContentUtils {
   }
 
   /**
-   * Retrieves clipboard data as text.
-   *
-   * @param {number} threshold
-   *   The approximate byte size past which the clipboard is left unread. The
-   *   count is platform-dependent; see `nsIClipboard.getDataIfSmallerThan`.
-   * @param {Window} win
-   *   The chrome window reading the clipboard.
-   * @returns {Promise<?string>}
-   *   The text, or null if it exceeds the threshold, can't be read, or the
-   *   platform is Windows.
-   */
-  static getClipboardTextIfSmallerThan(threshold, win) {
-    if (!port()) {
-      return ChromeUtils.importESModule(
-        "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs"
-      ).UrlbarUtils.getClipboardTextIfSmallerThan(threshold, win);
-    }
-    return port().getClipboardTextIfSmallerThan(threshold);
-  }
-
-  /**
    * Whether a string reads right-to-left.
    *
    * @param {string} value
