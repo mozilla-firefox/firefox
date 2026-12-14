@@ -60,6 +60,7 @@ from mozgeckoprofiler import (
     view_gecko_profile,
 )
 from mozserve import DoHServer, Http2Server, Http3Server, MozHttp2Server
+from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
 
 try:
     from marionette_driver.addons import Addons
@@ -179,6 +180,8 @@ class MessageLogger:
         self.structured = structured
         self.gecko_id = "GECKO"
         self.is_test_running = False
+        # time.monotonic() value of the end of the last test, None while a test runs.
+        self.last_test_end = None
         self._manifest = None
 
         # Even if buffering is enabled, we only want to buffer messages between
@@ -337,6 +340,7 @@ class MessageLogger:
         # If a test ended, we clean the buffer
         if message["action"] == "test_end":
             self.is_test_running = False
+            self.last_test_end = time.monotonic()
             if self._saved_buffers is not None and self.buffered_messages:
                 self._saved_buffers[self._current_test_name] = self.buffered_messages
             self.buffered_messages = []
@@ -346,6 +350,7 @@ class MessageLogger:
 
         if message["action"] == "test_start":
             self.is_test_running = True
+            self.last_test_end = None
             self._current_test_name = message.get("test")
             if self.restore_buffering:
                 self.restore_buffering = False
@@ -1396,13 +1401,15 @@ class MochitestDesktop:
     def startWebSocketServer(self, options, debuggerInfo):
         """Launch the websocket server"""
         self.wsserver = WebSocketServer(options, SCRIPT_DIR, self.log, debuggerInfo)
-        self.wsserver.start()
+        with SystemResourceMonitor.marker("runtests", "start websocket server"):
+            self.wsserver.start()
 
     def startWebServer(self, options):
         """Create the webserver and start it up"""
 
         self.server = MochitestServer(options, self.log)
-        self.server.start()
+        with SystemResourceMonitor.marker("runtests", "start web server"):
+            self.server.start()
 
         if options.pidFile != "":
             with open(options.pidFile + ".xpcshell.pid", "w") as f:
@@ -1537,13 +1544,14 @@ class MochitestDesktop:
         serverOptions["mochitestHttpPort"] = options.httpPort
         serverOptions["isWin"] = mozinfo.isWin
         serverOptions["proxyPort"] = options.http3ServerPort
-        env = test_environment(xrePath=options.xrePath, log=self.log)
-        serverEnv = env.copy()
-        serverLog = env.get("MOZHTTP3_SERVER_LOG")
-        if serverLog is not None:
-            serverEnv["RUST_LOG"] = serverLog
-        self.http3Server = Http3Server(serverOptions, serverEnv, self.log)
-        self.http3Server.start()
+        with SystemResourceMonitor.marker("runtests", "start http3 server"):
+            env = test_environment(xrePath=options.xrePath, log=self.log)
+            serverEnv = env.copy()
+            serverLog = env.get("MOZHTTP3_SERVER_LOG")
+            if serverLog is not None:
+                serverEnv["RUST_LOG"] = serverLog
+            self.http3Server = Http3Server(serverOptions, serverEnv, self.log)
+            self.http3Server.start()
 
         port = self.http3Server.ports().get("MOZHTTP3_PORT_PROXY")
         if int(port) != options.http3ServerPort:
@@ -1575,9 +1583,10 @@ class MochitestDesktop:
         serverOptions["isWin"] = mozinfo.isWin
         serverOptions["port"] = options.http2ServerPort
         serverOptions["dstServerPort"] = options.httpPort
-        env = test_environment(xrePath=options.xrePath, log=self.log)
-        self.http2Server = Http2Server(serverOptions, env, self.log)
-        self.http2Server.start()
+        with SystemResourceMonitor.marker("runtests", "start http2 server"):
+            env = test_environment(xrePath=options.xrePath, log=self.log)
+            self.http2Server = Http2Server(serverOptions, env, self.log)
+            self.http2Server.start()
 
         port = self.http2Server.port()
         if port != options.http2ServerPort:
@@ -1608,9 +1617,10 @@ class MochitestDesktop:
         serverOptions["serverPath"] = serverPath
         serverOptions["isWin"] = mozinfo.isWin
 
-        env = test_environment(xrePath=options.xrePath, log=self.log)
-        self.mozHttp2Server = MozHttp2Server(serverOptions, env, self.log)
-        self.mozHttp2Server.start()
+        with SystemResourceMonitor.marker("runtests", "start moz-http2 server"):
+            env = test_environment(xrePath=options.xrePath, log=self.log)
+            self.mozHttp2Server = MozHttp2Server(serverOptions, env, self.log)
+            self.mozHttp2Server.start()
 
     def startDoHServer(self, options, dstServerPort, alpn):
         serverOptions = {}
@@ -1622,9 +1632,10 @@ class MochitestDesktop:
         serverOptions["isWin"] = mozinfo.isWin
         serverOptions["port"] = options.dohServerPort
         serverOptions["alpn"] = alpn
-        env = test_environment(xrePath=options.xrePath, log=self.log)
-        self.dohServer = DoHServer(serverOptions, env, self.log)
-        self.dohServer.start()
+        with SystemResourceMonitor.marker("runtests", "start DoH server"):
+            env = test_environment(xrePath=options.xrePath, log=self.log)
+            self.dohServer = DoHServer(serverOptions, env, self.log)
+            self.dohServer.start()
 
         port = self.dohServer.port()
         if port != options.dohServerPort:
@@ -1665,23 +1676,31 @@ class MochitestDesktop:
 
         # Only webrtc mochitests in the media suite need the websocketprocessbridge.
         if self.needsWebsocketProcessBridge(options):
-            self.startWebsocketProcessBridge(options)
+            with SystemResourceMonitor.marker(
+                "runtests", "start websocket process bridge"
+            ):
+                self.startWebsocketProcessBridge(options)
 
         # Only the speech-recognition tests need the local model hub.
         if self.needsParakeetModelServer(options):
-            self.startParakeetModelServer(options)
+            with SystemResourceMonitor.marker(
+                "runtests", "start parakeet model server"
+            ):
+                self.startParakeetModelServer(options)
 
         # start SSL pipe
-        self.sslTunnel = SSLTunnel(options, logger=self.log)
-        self.sslTunnel.buildConfig(self.locations, public=public)
-        self.sslTunnel.start()
+        with SystemResourceMonitor.marker("runtests", "start ssltunnel"):
+            self.sslTunnel = SSLTunnel(options, logger=self.log)
+            self.sslTunnel.buildConfig(self.locations, public=public)
+            self.sslTunnel.start()
 
         # If we're lucky, the server has fully started by now, and all paths are
         # ready, etc.  However, xpcshell cold start times suck, at least for debug
         # builds.  We'll try to connect to the server for awhile, and if we fail,
         # we'll try to kill the server and exit with an error.
         if self.server is not None:
-            self.server.ensureReady(self.SERVER_STARTUP_TIMEOUT)
+            with SystemResourceMonitor.marker("runtests", "wait for web server"):
+                self.server.ensureReady(self.SERVER_STARTUP_TIMEOUT)
 
         self.log.info(f"use http3 server: {options.useHttp3Server}")
         self.http3Server = None
@@ -2577,7 +2596,8 @@ toolbar#nav-bar {
 
         # create certificate database for the profile
         # TODO: this should really be upstreamed somewhere, maybe mozprofile
-        certificateStatus = self.fillCertificateDB(options)
+        with SystemResourceMonitor.marker("runtests", "fill certificate database"):
+            certificateStatus = self.fillCertificateDB(options)
         if certificateStatus:
             self.log.error(
                 "TEST-UNEXPECTED-FAIL | runtests.py | Certificate integration failed"
@@ -3063,12 +3083,14 @@ toolbar#nav-bar {
                 self.profile.set_preferences({"marionette.port": new_port})
 
             # start the runner
+            self.message_logger.last_test_end = None
             try:
-                runner.start(
-                    debug_args=debug_args,
-                    interactive=interactive,
-                    outputTimeout=timeout,
-                )
+                with SystemResourceMonitor.marker("runtests", "launch browser"):
+                    runner.start(
+                        debug_args=debug_args,
+                        interactive=interactive,
+                        outputTimeout=timeout,
+                    )
                 proc = runner.process_handler
                 self.appPid = proc.pid
                 self.log.info(f"runtests.py | Application pid: {proc.pid}")
@@ -3086,27 +3108,42 @@ toolbar#nav-bar {
                 # start marionette and kick off the tests
                 marionette_args = marionette_args or {}
                 self.marionette = Marionette(**marionette_args)
-                self.marionette.start_session()
+                # Marionette starts listening late in the browser startup.
+                with SystemResourceMonitor.marker(
+                    "runtests", "wait for browser startup"
+                ):
+                    self.marionette.raise_for_port()
+                with SystemResourceMonitor.marker(
+                    "runtests", "start marionette session"
+                ):
+                    self.marionette.start_session()
 
                 # install specialpowers and mochikit addons
                 addons = Addons(self.marionette)
 
                 if self.staged_addons:
-                    for addon_path in self.staged_addons:
-                        if not os.path.isdir(addon_path):
-                            self.log.error(
-                                f"TEST-UNEXPECTED-FAIL | invalid setup: missing extension at {addon_path}"
-                            )
-                            return 1, self.lastTestSeen
-                        temp_addon_path = create_zip(addon_path)
-                        temp_file_paths.append(temp_addon_path)
-                        addons.install(temp_addon_path)
+                    with SystemResourceMonitor.marker(
+                        "runtests", "install harness extensions"
+                    ):
+                        for addon_path in self.staged_addons:
+                            if not os.path.isdir(addon_path):
+                                self.log.error(
+                                    f"TEST-UNEXPECTED-FAIL | invalid setup: missing extension at {addon_path}"
+                                )
+                                return 1, self.lastTestSeen
+                            temp_addon_path = create_zip(addon_path)
+                            temp_file_paths.append(temp_addon_path)
+                            addons.install(temp_addon_path)
 
-                self.execute_start_script()
+                with SystemResourceMonitor.marker("runtests", "run start script"):
+                    self.execute_start_script()
 
                 # an open marionette session interacts badly with mochitest,
                 # delete it until we figure out why.
-                self.marionette.delete_session()
+                with SystemResourceMonitor.marker(
+                    "runtests", "close marionette session"
+                ):
+                    self.marionette.delete_session()
                 del self.marionette
 
             except OSError as e:
@@ -3124,6 +3161,16 @@ toolbar#nav-bar {
             # see https://bugzilla.mozilla.org/show_bug.cgi?id=913970
             self.log.info("runtests.py | Waiting for browser...")
             status = proc.wait()
+            # The time from the end of the last test to the exit of the browser:
+            # its shutdown, or a hang or crash after the last test. Skipped when
+            # a test was still running.
+            if self.message_logger.last_test_end is not None:
+                SystemResourceMonitor.forward_marker(
+                    "runtests",
+                    self.message_logger.last_test_end,
+                    time.monotonic(),
+                    {"type": "Text", "text": "wait for browser exit"},
+                )
             self.appPid = None
             if status is None:
                 self.log.warning(
@@ -3199,9 +3246,10 @@ toolbar#nav-bar {
             )
 
             # Do a final check for zombie child processes.
-            zombieProcesses = self.checkForZombies(
-                processLog, utilityPath, debuggerInfo
-            )
+            with SystemResourceMonitor.marker("runtests", "check for zombie processes"):
+                zombieProcesses = self.checkForZombies(
+                    processLog, utilityPath, debuggerInfo
+                )
 
             # check for crashes
             quiet = False
@@ -3209,14 +3257,15 @@ toolbar#nav-bar {
                 quiet = True
 
             minidump_path = os.path.join(self.profile.profile, "minidumps")
-            crash_count = mozcrash.log_crashes(
-                self.log,
-                minidump_path,
-                symbolsPath,
-                test=self.lastTestSeen,
-                quiet=quiet,
-                group=currentManifest,
-            )
+            with SystemResourceMonitor.marker("runtests", "check for crashes"):
+                crash_count = mozcrash.log_crashes(
+                    self.log,
+                    minidump_path,
+                    symbolsPath,
+                    test=self.lastTestSeen,
+                    quiet=quiet,
+                    group=currentManifest,
+                )
 
             expected = None
             if crashAsPass:
@@ -3896,13 +3945,15 @@ toolbar#nav-bar {
         # with future tests, typically because the old server is keeping the port in use.
         # Try to avoid those failures by checking for and killing servers before
         # trying to start new ones.
-        self.killNamedProc("ssltunnel")
-        self.killNamedProc("xpcshell")
+        with SystemResourceMonitor.marker("runtests", "kill leftover servers"):
+            self.killNamedProc("ssltunnel")
+            self.killNamedProc("xpcshell")
 
         if options.cleanupCrashes:
             mozcrash.cleanup_pending_crash_reports()
 
-        tests = self.getActiveTests(options)
+        with SystemResourceMonitor.marker("runtests", "resolve tests"):
+            tests = self.getActiveTests(options)
         self.logPreamble(tests)
 
         if mozinfo.info["fission"] and not mozinfo.info["e10s"]:
@@ -4139,13 +4190,15 @@ toolbar#nav-bar {
         # buildProfile sets self.profile .
         # This relies on sideeffects and isn't very stateful:
         # https://bugzilla.mozilla.org/show_bug.cgi?id=919300
-        self.manifest = self.buildProfile(options)
+        with SystemResourceMonitor.marker("runtests", "build profile"):
+            self.manifest = self.buildProfile(options)
         if self.manifest is None:
             return 1
 
         self.leak_report_file = os.path.join(options.profilePath, "runtests_leaks.log")
 
-        self.browserEnv = self.buildBrowserEnv(options, debuggerInfo is not None)
+        with SystemResourceMonitor.marker("runtests", "build browser environment"):
+            self.browserEnv = self.buildBrowserEnv(options, debuggerInfo is not None)
 
         if self.browserEnv is None:
             return 1
@@ -4157,8 +4210,9 @@ toolbar#nav-bar {
 
         status = 0
         try:
-            if self.startServers(options, debuggerInfo) is False:
-                return 1
+            with SystemResourceMonitor.marker("runtests", "start servers"):
+                if self.startServers(options, debuggerInfo) is False:
+                    return 1
 
             # Write proxy prefs now that server ports are finalized.
             self.profile.set_proxy(self.proxy(options))
@@ -4297,7 +4351,8 @@ toolbar#nav-bar {
                 raise
             status = 1
         finally:
-            self.stopServers()
+            with SystemResourceMonitor.marker("runtests", "stop servers"):
+                self.stopServers()
 
         ignoreMissingLeaks = options.ignoreMissingLeaks
         leakThresholds = options.leakThresholds
@@ -4315,17 +4370,21 @@ toolbar#nav-bar {
         utilityPath = options.utilityPath or options.xrePath
         if status == 0:
             # ignore leak checks for crashes
-            mozleak.process_leak_log(
-                self.leak_report_file,
-                leak_thresholds=leakThresholds,
-                ignore_missing_leaks=ignoreMissingLeaks,
-                log=self.log,
-                stack_fixer=get_stack_fixer_function(utilityPath, options.symbolsPath),
-                scope=manifestToFilter,
-            )
+            with SystemResourceMonitor.marker("runtests", "process leak logs"):
+                mozleak.process_leak_log(
+                    self.leak_report_file,
+                    leak_thresholds=leakThresholds,
+                    ignore_missing_leaks=ignoreMissingLeaks,
+                    log=self.log,
+                    stack_fixer=get_stack_fixer_function(
+                        utilityPath, options.symbolsPath
+                    ),
+                    scope=manifestToFilter,
+                )
 
         if self.manifest is not None:
-            self.cleanup(options, False)
+            with SystemResourceMonitor.marker("runtests", "clean up profile"):
+                self.cleanup(options, False)
 
         return status
 
@@ -4863,8 +4922,13 @@ def run_test_harness(parser, options):
 
 def cli(args=sys.argv[1:]):
     # parse command line options
-    parser = MochitestArgumentParser(app="generic")
-    options = parser.parse_args(args)
+    with SystemResourceMonitor.marker(
+        "runtests",
+        "load runtests.py and parse arguments",
+        start=SystemResourceMonitor.process_start_time(),
+    ):
+        parser = MochitestArgumentParser(app="generic")
+        options = parser.parse_args(args)
     if options is None:
         # parsing error
         sys.exit(1)
