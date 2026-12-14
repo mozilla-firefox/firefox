@@ -13893,7 +13893,7 @@ void Document::ScrollToRef() {
       fragmentDirective->FindTextFragmentsInDocument();
   // 2. If ranges is non-empty, then:
   // 2.1 Let firstRange be the first item of ranges
-  const RefPtr<nsRange> textDirectiveToScroll =
+  const RefPtr<nsRange> firstRange =
       !textDirectives.IsEmpty() ? textDirectives[0] : nullptr;
   // 2.2 Visually indicate each range in ranges in an implementation-defined
   // way. The indication must not be observable from author script. See § 3.7
@@ -13912,7 +13912,7 @@ void Document::ScrollToRef() {
   }
   // 2. If fragment is the empty string and no text directives have been
   // scrolled to, then return the special value top of the document.
-  if (!textDirectiveToScroll && mScrollToRef.IsEmpty()) {
+  if (!firstRange && mScrollToRef.IsEmpty()) {
     return;
   }
 
@@ -13941,13 +13941,15 @@ void Document::ScrollToRef() {
     }
   }
 
-  const bool scrollToTextDirective =
-      textDirectiveToScroll
-          ? fragmentDirective->IsTextDirectiveAllowedToBeScrolledTo() && scroll
-          : scroll;
+  const RefPtr<nsRange> textDirectiveToScroll =
+      firstRange && fragmentDirective->IsTextDirectiveAllowedToBeScrolledTo()
+          ? firstRange
+          : nullptr;
+  if (!textDirectiveToScroll && ref.IsEmpty()) {
+    return;
+  }
 
-  auto rv =
-      presShell->GoToAnchor(ref, textDirectiveToScroll, scrollToTextDirective);
+  auto rv = presShell->GoToAnchor(ref, textDirectiveToScroll, scroll);
 
   // 4. If potentialIndicatedElement is not null, then return
   // potentialIndicatedElement.
