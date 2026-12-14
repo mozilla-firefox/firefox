@@ -77,12 +77,6 @@ class nsBaseAppShell : public nsIAppShell,
    */
   virtual bool ProcessNextNativeEvent(bool mayWait) = 0;
 
-  /**
-   * Whether NativeEventCallback has processed Gecko events since
-   * OnProcessNextEvent started; see mProcessedGeckoEvents.
-   */
-  bool ProcessedGeckoEvents() const { return mProcessedGeckoEvents; }
-
   int32_t mSuspendNativeCount;
   uint32_t mEventloopNestingLevel;
 
