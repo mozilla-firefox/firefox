@@ -39,8 +39,8 @@ import org.mozilla.fenix.theme.FirefoxTheme
 internal fun IPProtectionMessageCard(
     message: VpnSettingsMessage,
     modifier: Modifier = Modifier,
-    onAction: (message: Message) -> Unit = {},
-    onDismiss: ((message: Message) -> Unit)? = null,
+    onAction: () -> Unit = {},
+    onDismiss: (() -> Unit)? = null,
 ) {
     PromoCard(
         modifier = modifier,
@@ -51,14 +51,14 @@ internal fun IPProtectionMessageCard(
                     LinkTextState(
                         text = label,
                         url = "",
-                        onClick = { onAction(message.original) },
+                        onClick = { onAction() },
                     )
             },
         description = message.text,
         colors = PromoCardColors.promoCardColors(backgroundColor = MaterialTheme.colorScheme.informationContainer),
         closeButtonContentDescription =
             if (onDismiss != null) stringResource(R.string.ip_protection_settings_message_dismiss) else null,
-        onDismiss = onDismiss?.let { dismiss -> { dismiss(message.original) } },
+        onDismiss = onDismiss,
     )
 }
 

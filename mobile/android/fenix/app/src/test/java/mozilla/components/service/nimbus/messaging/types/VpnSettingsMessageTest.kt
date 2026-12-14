@@ -12,7 +12,6 @@ import mozilla.components.service.nimbus.messaging.StyleData
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,7 +50,6 @@ class VpnSettingsMessageTest {
         assertEquals("50 GB of VPN data.", vpnMessage.title)
         assertEquals("Protect your connection", vpnMessage.text)
         assertEquals("Try Firefox VPN", vpnMessage.actionText)
-        assertSame(message, vpnMessage.original)
     }
 
     @Test

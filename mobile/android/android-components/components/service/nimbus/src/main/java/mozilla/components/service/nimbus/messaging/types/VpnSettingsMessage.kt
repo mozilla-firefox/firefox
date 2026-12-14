@@ -22,7 +22,6 @@ import mozilla.components.service.nimbus.messaging.Message
  * @property title Title of the message.
  * @property text The optional body of the message.
  * @property actionText The optional action text of the message.
- * @property original Original nimbus message.
  */
 @ConsistentCopyVisibility
 data class VpnSettingsMessage
@@ -30,7 +29,6 @@ private constructor(
     val title: String,
     val text: String?,
     val actionText: String?,
-    val original: Message,
 ) {
 
     companion object {
@@ -64,7 +62,6 @@ private constructor(
                 title = title,
                 text = text,
                 actionText = actionText,
-                original = message,
             )
         }
 
