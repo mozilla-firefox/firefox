@@ -131,8 +131,7 @@ button {
   background-color: rgba(128, 128, 147, 0.1);
   display: flex;
   justify-content: center;
-  padding-left: 0.5em;
-  padding-right: 0.5em;
+  padding-inline: 0.5em;
   padding-bottom: 0.5em;
 }
 
@@ -142,7 +141,7 @@ button {
 
 #advancedPanelContainer {
   width: 100%;
-  left: 0;
+  inset-inline-start: 0;
 }
 
 .advanced-panel {

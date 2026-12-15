@@ -35,8 +35,7 @@ body {
 }
 
 .entry .entry-main {
-  margin-right: 10px;
-  margin-left: 20px;
+  margin-inline: 20px 10px;
   overflow: auto;
 }
 
