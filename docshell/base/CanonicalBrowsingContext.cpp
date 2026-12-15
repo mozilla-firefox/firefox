@@ -1445,10 +1445,7 @@ void CanonicalBrowsingContext::SessionHistoryCommit(
           MOZ_LOG_FMT(gSHLog, LogLevel::Verbose,
                       "IsTop: Refresh without adding entry");
           addEntry = false;
-          shistory->ForEachReplicatedEntryOf(
-              mActiveEntry, [&](SessionHistoryEntry* aCopy) {
-                aCopy->ReplaceWith(*newActiveEntry);
-              });
+          mActiveEntry->ReplaceWith(*newActiveEntry);
         } else if (!loadFromSessionHistory && mActiveEntry) {
           MOZ_LOG_FMT(gSHLog, LogLevel::Verbose, "IsTop: Adding new entry");
           mActiveEntry = newActiveEntry;
@@ -1500,10 +1497,9 @@ void CanonicalBrowsingContext::SessionHistoryCommit(
                 (LOAD_TYPE_HAS_FLAGS(aLoadType,
                                      nsIWebNavigation::LOAD_FLAGS_IS_REFRESH) &&
                  !ShouldAddEntryForRefresh(newActiveEntry))) {
-              shistory->ForEachReplicatedEntryOf(
-                  mActiveEntry, [&](SessionHistoryEntry* aCopy) {
-                    aCopy->ReplaceWith(*newActiveEntry);
-                  });
+              // FIXME We need to make sure that when we create the info we
+              //       make a copy of the shared state.
+              mActiveEntry->ReplaceWith(*newActiveEntry);
               MOZ_LOG_FMT(gSHLog, LogLevel::Verbose,
                           "NotTop: replace current active entry");
             } else {
