@@ -3,6 +3,7 @@
 # You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import sys
+from itertools import chain
 from os import path
 
 import yaml
@@ -21,19 +22,46 @@ def sort_annotations(annotations):
 
 
 # Convert CamelCase to snake_case. Also supports CAPCamelCase. Numbers are
-# grouped with the prior word.
+# grouped with the prior word. Existing underscores are removed and treated as "word
+# boundaries: there are some mixed cases like the `Android_*` annotations.
 def camel_to_snake(s):
+    # If the string is lower, there's nothing interesting to do. Note that for strings
+    # with at least one cased character, `islower` will happily accept uncased
+    # characters (like numbers, underscores, etc).
     if s.islower():
         return s
-    lowers = [c.islower() or c.isnumeric() for c in s] + [False]
-    words = []
-    last = 0
-    for i in range(1, len(s)):
-        if not lowers[i] and (lowers[i - 1] or lowers[i + 1]):
-            words.append(s[last:i])
-            last = i
-    words.append(s[last:])
-    return "_".join(words).lower()
+
+    def cased_upper(s):
+        if s.isupper():
+            return True
+        elif s.islower():
+            return False
+        else:
+            return None
+
+    def split_by_case(s):
+        uppers = [cased_upper(c) for c in s] + [None]
+        last = 0
+        for i in range(1, len(s)):
+            # If we encounter an uppercase character, we consider it the start of a new
+            # word only if the previous character is not uppercase or the following
+            # character is lowercase. This allows mixed full-caps "words" to be
+            # separated. For example, in "FooBARBaz", the "A" and "R" are not considered
+            # word starts. The ternary case distinction is important so that e.g.
+            # numeric characters are grouped with uppercase words.
+            #
+            # The ruff lint annotation is so that we can compare equality with False
+            # directly (otherwise `None` would be falsey).
+            if uppers[i] and (not uppers[i - 1] or uppers[i + 1] == False):  # noqa: E712
+                yield s[last:i]
+                last = i
+        yield s[last:]
+
+    # Underscores should be treated as word boundaries, so split on those first before
+    # splitting by case.
+    return "_".join(
+        chain.from_iterable(split_by_case(part) for part in s.split("_"))
+    ).lower()
 
 
 class AnnotationValidator:
