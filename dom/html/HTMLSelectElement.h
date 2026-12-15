@@ -4,6 +4,7 @@
 #ifndef mozilla_dom_HTMLSelectElement_h
 #define mozilla_dom_HTMLSelectElement_h
 
+#include "Units.h"
 #include "mozilla/Attributes.h"
 #include "mozilla/EnumSet.h"
 #include "mozilla/dom/BindingDeclarations.h"
@@ -326,8 +327,14 @@ class HTMLSelectElement final : public nsGenericHTMLFormControlElementWithState,
 
   bool IsBaseSelectAppearance() const;
   nsGenericHTMLElement* GetPickerElement() const;
-  MOZ_CAN_RUN_SCRIPT void TogglePickerInternal(
-      bool aIsSourceTouchEvent = false);
+  bool IsOpen() const { return State().HasState(ElementState::OPEN); }
+  bool IsBaseAppearancePickerOpen() const {
+    return IsBaseSelectAppearance() && IsOpen();
+  }
+  // aFocusFlags are nsIFocusManager flags describing how the user opened the
+  // picker; the option that receives focus is focused with them. Returns true
+  // if an option received focus.
+  MOZ_CAN_RUN_SCRIPT bool TogglePickerInternal(uint32_t aFocusFlags);
 
   bool OpenInParentProcess() const { return mIsOpenInParentProcess; }
   void SetOpenInParentProcess(bool aVal) {
@@ -486,6 +493,21 @@ class HTMLSelectElement final : public nsGenericHTMLFormControlElementWithState,
   MOZ_CAN_RUN_SCRIPT nsresult HandleMouseUp(EventChainPostVisitor&);
   MOZ_CAN_RUN_SCRIPT nsresult HandleMouseMove(EventChainPostVisitor&);
 
+  // https://html.spec.whatwg.org/#concept-select-pick
+  MOZ_CAN_RUN_SCRIPT void PickOption(HTMLOptionElement& aOption);
+  // Focuses the selected option, or else the first focusable one. Returns
+  // true if an option received focus.
+  MOZ_CAN_RUN_SCRIPT bool FocusOptionInPicker(uint32_t aFocusFlags);
+  // The first focusable option at or after aIndex when walking the option
+  // list in aDirection (1 or -1), or null.
+  HTMLOptionElement* FindFocusableOptionFrom(int32_t aIndex,
+                                             int32_t aDirection) const;
+
+  // The option that is aVisitor's event target or one of its ancestors, if
+  // it belongs to this select.
+  HTMLOptionElement* GetOptionFromEventTarget(
+      const EventChainPostVisitor& aVisitor) const;
+
   // Returns the option targeted by aEvent, using the listbox frame
   // for the necessary hit-testing geometry.
   HTMLOptionElement* GetListBoxOptionFromEvent(const WidgetMouseEvent&);
@@ -553,6 +575,13 @@ class HTMLSelectElement final : public nsGenericHTMLFormControlElementWithState,
   /** True if we're open in the parent process */
   bool mIsOpenInParentProcess : 1 = false;
   bool mButtonDown : 1 = false;
+  /**
+   * True while the mouse button that opened the base appearance picker is
+   * still down. Releasing it over an option only picks that option if the
+   * mouse moved away from mPickerMouseDownScreenPoint, so that a picker whose
+   * options overlap the select doesn't close on a plain click.
+   */
+  bool mPickerOpenedByMouseDown : 1 = false;
   bool mControlSelectMode : 1 = false;
   /**
    * True once a selectedcontent update has been scheduled (as a microtask or a
@@ -573,6 +602,8 @@ class HTMLSelectElement final : public nsGenericHTMLFormControlElementWithState,
    * mouseup.
    */
   bool mListBoxSelectionChangedSinceDragStart : 1 = false;
+  // See mPickerOpenedByMouseDown
+  LayoutDeviceIntPoint mPickerMouseDownScreenPoint;
   /**
    * The temporary restore state in case we try to restore before parser is
    * done adding options
