@@ -11,11 +11,31 @@
         "*://*.outlook.cn/*",
         "*://*.outlook.com/*"
       ]
+    },
+    "1947685": {
+      "issue": "broken-editor",
+      "matches": [
+        "*://outlook.live.com/*",
+        "*://outlook.office.com/*",
+        "*://outlook.office365.com/*",
+        "*://outlook.office365.us/*",
+        "*://*.outlook.cn/*",
+        "*://*.outlook.com/*"
+      ]
     }
   },
   "interventions": [
     {
       "platforms": ["desktop"],
+      "only_channels": ["nightly", "beta"],
+      "content_scripts": {
+        "all_frames": true,
+        "js": ["bug1947685-outlook-paste.js"]
+      }
+    },
+    {
+      "platforms": ["desktop"],
+      "only_channels": ["stable", "esr"],
       "content_scripts": {
         "all_frames": true,
         "js": ["disable_navigator_clipboard_read.js"]
