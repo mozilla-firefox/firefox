@@ -689,6 +689,107 @@ add_task(async function test_change_multiple_annotations() {
   Assert.equal(pageInfo.annotations.size, 0, "Should have no annotations left");
 });
 
+add_task(async function test_unchanged_annotation_not_rewritten() {
+  await PlacesUtils.history.clear();
+
+  const TEST_URL = "http://mozilla.org/test_unchanged_annotation";
+  const ANNO_NAME = "test/annotation";
+  const OLD_DATE = 1000;
+  await PlacesTestUtils.addVisits(TEST_URL);
+
+  let getAnnoRow = async () => {
+    let db = await PlacesUtils.promiseDBConnection();
+    let rows = await db.execute(
+      `SELECT a.id, a.content, a.type, a.dateAdded, a.lastModified
+       FROM moz_annos a
+       JOIN moz_anno_attributes n ON n.id = a.anno_attribute_id
+       JOIN moz_places h ON h.id = a.place_id
+       WHERE h.url_hash = hash(:url) AND h.url = :url AND n.name = :name`,
+      { url: TEST_URL, name: ANNO_NAME }
+    );
+    Assert.equal(rows.length, 1, "Should have a single annotation row");
+    return {
+      id: rows[0].getResultByName("id"),
+      content: rows[0].getResultByName("content"),
+      type: rows[0].getResultByName("type"),
+      dateAdded: rows[0].getResultByName("dateAdded"),
+      lastModified: rows[0].getResultByName("lastModified"),
+    };
+  };
+
+  await PlacesUtils.history.update({
+    url: TEST_URL,
+    annotations: new Map([[ANNO_NAME, "123"]]),
+  });
+  let { id } = await getAnnoRow();
+
+  await PlacesUtils.withConnectionWrapper("test", db =>
+    db.execute(
+      `UPDATE moz_annos SET dateAdded = :date, lastModified = :date
+       WHERE id = :id`,
+      { date: OLD_DATE, id }
+    )
+  );
+
+  info("Writing the same value again");
+  await PlacesUtils.history.update({
+    url: TEST_URL,
+    annotations: new Map([[ANNO_NAME, "123"]]),
+  });
+  Assert.deepEqual(
+    await getAnnoRow(),
+    {
+      id,
+      content: "123",
+      type: PlacesUtils.history.ANNOTATION_TYPE_STRING,
+      dateAdded: OLD_DATE,
+      lastModified: OLD_DATE,
+    },
+    "Should not have rewritten the unchanged annotation"
+  );
+
+  info("Writing the same content with a different type");
+  await PlacesUtils.history.update({
+    url: TEST_URL,
+    annotations: new Map([[ANNO_NAME, 123]]),
+  });
+  let row = await getAnnoRow();
+  Assert.equal(row.id, id, "Should have kept the annotation id");
+  Assert.equal(row.dateAdded, OLD_DATE, "Should have kept dateAdded");
+  Assert.equal(
+    row.type,
+    PlacesUtils.history.ANNOTATION_TYPE_INT64,
+    "Should have updated the type"
+  );
+  Assert.greater(
+    row.lastModified,
+    OLD_DATE,
+    "Should have updated lastModified"
+  );
+
+  await PlacesUtils.withConnectionWrapper("test", db =>
+    db.execute(`UPDATE moz_annos SET lastModified = :date WHERE id = :id`, {
+      date: OLD_DATE,
+      id,
+    })
+  );
+
+  info("Writing a different value");
+  await PlacesUtils.history.update({
+    url: TEST_URL,
+    annotations: new Map([[ANNO_NAME, "changed"]]),
+  });
+  row = await getAnnoRow();
+  Assert.equal(row.id, id, "Should have kept the annotation id");
+  Assert.equal(row.dateAdded, OLD_DATE, "Should have kept dateAdded");
+  Assert.equal(row.content, "changed", "Should have updated the content");
+  Assert.greater(
+    row.lastModified,
+    OLD_DATE,
+    "Should have updated lastModified"
+  );
+});
+
 add_task(async function test_annotations_nonexisting_page() {
   info("Adding annotations to a non existing page should be silent");
   await PlacesUtils.history.update({

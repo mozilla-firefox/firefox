@@ -1702,6 +1702,13 @@ pref("places.loglevel", "Error");
 // Whether or not diacritics must match in history text searches.
 pref("places.search.matchDiacritics", false);
 
+// Whether to store the detected language of visited pages in history, and
+// periodically summarize the languages the user browses in.
+pref("places.pageLanguage.featureGate", true);
+
+// Whether to record the summary of the languages the user browses in, see
+// places.pageLanguage.featureGate, in telemetry.
+pref("places.pageLanguage.telemetry.enabled", false);
 
 // Enables alternative frecency calculation for origins.
 pref("places.frecency.origins.alternative.featureGate", false);

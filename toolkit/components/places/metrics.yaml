@@ -576,3 +576,40 @@ page_icon:
       - mbonardo@mozilla.com
       - fx-search-telemetry@mozilla.com
     expires: never
+
+page_language:
+  languages:
+    type: labeled_quantity
+    lifetime: application
+    description: >
+      The languages making up at least 5% of visited pages whose language was
+      confidently identified, each with the highest of 5, 10 or 30 (percent)
+      that its share reaches. Only common languages (en, zh, hi, es, fr, de,
+      pl, pt) are labeled by name. The language of the app locale, when not
+      one of them, is labeled "app_locale". Up to 3 other languages are
+      labeled "other_1", "other_2" and "other_3" by descending share.
+      A value of 0 means a label recorded earlier in the session is no longer
+      reached.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2088319
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2088319
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - rrando@mozilla.com
+    expires: never
+    unit: percent
+    labels:
+      - en
+      - zh
+      - hi
+      - es
+      - fr
+      - de
+      - pl
+      - pt
+      - app_locale
+      - other_1
+      - other_2
+      - other_3

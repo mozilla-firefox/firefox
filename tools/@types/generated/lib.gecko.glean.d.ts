@@ -7051,6 +7051,10 @@ interface GleanImpl {
     smallIconCount: GleanCounter;
   }
 
+  pageLanguage: {
+    languages: Record<"app_locale"|"de"|"en"|"es"|"fr"|"hi"|"other_1"|"other_2"|"other_3"|"pl"|"pt"|"zh", GleanQuantity>;
+  }
+
   places: {
     annosPagesCount: GleanCustomDistribution;
     backupsBookmarkstree: GleanTimingDistribution;

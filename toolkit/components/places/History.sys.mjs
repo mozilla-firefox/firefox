@@ -1884,17 +1884,22 @@ var update = async function (db, pageInfo) {
               : History.ANNOTATION_TYPE_INT64;
           let date = lazy.PlacesUtils.toPRTime(new Date());
 
-          // This will replace the id every time an annotation is updated. This is
-          // not currently an issue as we're not joining on the id field.
+          // Since this data may be written at every visit, avoid rewriting the
+          // existing record if it didn't change.
           await db.execute(
             `
-            INSERT OR REPLACE INTO moz_annos
+            INSERT INTO moz_annos
               (place_id, anno_attribute_id, content, flags,
                expiration, type, dateAdded, lastModified)
             VALUES (:id,
                     (SELECT id FROM moz_anno_attributes WHERE name = :anno_name),
                     :content, 0, :expiration, :type, :date_added,
                     :last_modified)
+            ON CONFLICT(place_id, anno_attribute_id) DO UPDATE
+              SET content = excluded.content,
+                  type = excluded.type,
+                  lastModified = excluded.lastModified
+              WHERE content IS NOT excluded.content OR type <> excluded.type
           `,
             {
               id,

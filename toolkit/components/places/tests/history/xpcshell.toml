@@ -26,6 +26,10 @@ head = "head_history.js"
 
 ["test_insert_userContextId.js"]
 
+["test_pageLanguage.js"]
+
+["test_pageLanguage_shutdown.js"]
+
 ["test_remove.js"]
 
 ["test_removeByFilter.js"]

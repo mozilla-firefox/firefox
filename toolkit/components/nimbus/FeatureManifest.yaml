@@ -6885,3 +6885,26 @@ trustedTypesReadinessTelemetry:
       description: >-
         Whether the security.trusted_types_readiness metric is recorded at
         document destruction.
+
+placesPageLanguage:
+  description: >-
+    Stores the detected language of visited pages in history, and summarizes
+    the languages the user browses in.
+  owner: rrando@mozilla.com
+  hasExposure: false
+  variables:
+    enabled:
+      type: boolean
+      setPref:
+        branch: default
+        pref: places.pageLanguage.featureGate
+      description: >-
+        Whether to store the detected language of visited pages and compute
+        the weekly summary.
+    telemetryEnabled:
+      type: boolean
+      setPref:
+        branch: default
+        pref: places.pageLanguage.telemetry.enabled
+      description: >-
+        Whether to record the summary of browsed languages in telemetry.

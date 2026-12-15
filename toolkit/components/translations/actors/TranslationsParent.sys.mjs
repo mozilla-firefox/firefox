@@ -428,9 +428,18 @@ XPCOMUtils.defineLazyServiceGetters(lazy, {
   BrowserHandler: ["@mozilla.org/browser/clh;1", Ci.nsIBrowserHandler],
 });
 
+XPCOMUtils.defineLazyPreferenceGetter(
+  lazy,
+  "storePageLanguage",
+  "places.pageLanguage.featureGate",
+  false
+);
+
 ChromeUtils.defineESModuleGetters(lazy, {
   LanguageDetector:
     "moz-src:///toolkit/components/translations/LanguageDetector.sys.mjs",
+  PlacesPageLanguage:
+    "moz-src:///toolkit/components/places/PlacesPageLanguage.sys.mjs",
   RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
   TranslationsFeature:
@@ -5333,12 +5342,40 @@ export class TranslationsParent extends JSWindowActorParent {
         return null;
       }
       this.languageState.detectedLanguages = langTags;
+      this.#maybeStorePageLanguage(langTags);
       return langTags;
     } finally {
       if (this.#langTagsPromise === langTagsPromise) {
         this.#langTagsPromise = null;
       }
     }
+  }
+
+  /**
+   * Records the identified language of a top-level page in history, when the
+   * identification is confident.
+   *
+   * @param {LangTags} langTags
+   */
+  #maybeStorePageLanguage(langTags) {
+    const { language, confident } = langTags.identified ?? {};
+    if (
+      !AppConstants.MOZ_PLACES ||
+      !lazy.storePageLanguage ||
+      !confident ||
+      !language ||
+      !this.isTopLevelActor() ||
+      this.browsingContext.usePrivateBrowsing
+    ) {
+      return;
+    }
+    const documentURI = this.manager?.documentURI;
+    if (!documentURI?.schemeIs("http") && !documentURI?.schemeIs("https")) {
+      return;
+    }
+    lazy.PlacesPageLanguage.setPageLanguage(documentURI, language).catch(
+      error => lazy.console.error("Failed to store the page language.", error)
+    );
   }
 
   /**
