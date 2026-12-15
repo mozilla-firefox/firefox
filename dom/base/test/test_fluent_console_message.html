@@ -29,6 +29,32 @@ add_task(async function test_message_with_argument() {
   await consoleDone;
 });
 
+add_task(async function test_fullscreen_denied() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["full-screen-api.enabled", true],
+      ["full-screen-api.allow-trusted-requests-only", false],
+    ],
+  });
+  const consoleDone = new Promise(resolve =>
+    SimpleTest.monitorConsole(resolve, [
+      {
+        errorMessage:
+          "Request for fullscreen was denied because requesting element is no longer in its document.",
+      },
+    ])
+  );
+  await document
+    .createElement("div")
+    .requestFullscreen()
+    .then(
+      () => ok(false, "Fullscreen request should be denied"),
+      () => ok(true, "Fullscreen request was denied")
+    );
+  SimpleTest.endMonitorConsole();
+  await consoleDone;
+});
+
 // Format the expected message with Fluent, so it doesn't depend on the locale.
 function formatConnectionFailure(url) {
   return SpecialPowers.spawnChrome([url], u => {

@@ -3303,9 +3303,9 @@ void Element::UnbindFromTree(UnbindContext& aContext) {
     if (mState.HasState(ElementState::FULLSCREEN)) {
       // The element being removed is an ancestor of the fullscreen element,
       // exit fullscreen state.
-      nsContentUtils::ReportToConsole(
-          nsIScriptError::warningFlag, "DOM"_ns, OwnerDoc(),
-          PropertiesFile::DOM_PROPERTIES, "RemovedFullscreenElement");
+      nsContentUtils::ReportToConsole(nsIScriptError::warningFlag, "DOM"_ns,
+                                      OwnerDoc(), FluentResourceFile::DOM,
+                                      "dom-fullscreen-element-removed"_ns);
       // Fully exit fullscreen.
       Document::ExitFullscreenInDocTree(OwnerDoc());
     }
@@ -5230,7 +5230,7 @@ static const char* GetFullscreenError(CallerType aCallerType,
   }
 
   if (!aDocument->ConsumeTransientUserGestureActivation()) {
-    return "FullscreenDeniedNotInputDriven";
+    return "dom-fullscreen-denied-not-input-driven";
   }
 
   // Entering full-screen on mouse mouse event is only allowed with left mouse
@@ -5238,7 +5238,7 @@ static const char* GetFullscreenError(CallerType aCallerType,
   if (StaticPrefs::full_screen_api_mouse_event_allow_left_button_only() &&
       (EventStateManager::sCurrentMouseBtn == MouseButton::eMiddle ||
        EventStateManager::sCurrentMouseBtn == MouseButton::eSecondary)) {
-    return "FullscreenDeniedMouseEventOnlyLeftBtn";
+    return "dom-fullscreen-denied-mouse-event-only-left-button";
   }
 
   return nullptr;

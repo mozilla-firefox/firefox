@@ -3851,6 +3851,8 @@ class Document : public nsINode,
   void MozSetImageElement(const nsAString& aImageElementId, Element* aElement);
   nsIURI* GetDocumentURIObject() const;
   // Not const because all the fullscreen goop is not const
+  // Returns the Fluent message identifier, in FluentResourceFile::DOM, of the
+  // reason why fullscreen is not allowed, or nullptr.
   const char* GetFullscreenError(CallerType);
   bool FullscreenEnabled(CallerType aCallerType) {
     return !GetFullscreenError(aCallerType);

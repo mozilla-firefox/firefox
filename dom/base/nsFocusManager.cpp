@@ -1685,9 +1685,8 @@ void LogWarningFullscreenWindowRaise(Element* aElement) {
 
   // Log to console
   nsAutoString localizedMsg;
-  nsTArray<nsString> params;
-  nsresult rv = nsContentUtils::FormatLocalizedString(
-      PropertiesFile::DOM_PROPERTIES, "FullscreenExitWindowFocus", params,
+  nsresult rv = nsContentUtils::FormatFluentString(
+      FluentResourceFile::DOM, "dom-fullscreen-exit-window-focus"_ns, {},
       localizedMsg);
 
   NS_ENSURE_SUCCESS_VOID(rv);
