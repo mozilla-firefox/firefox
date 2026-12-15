@@ -11,6 +11,10 @@
     <style name="MozDialogStyle" parent="Theme.Design.Light.BottomSheetDialog">
         <item name="android:windowIsFloating">false</item>
         <item name="android:windowSoftInputMode">adjustResize</item>
+        <item name="bottomSheetStyle">@style/MozBottomSheetStyle</item>
+    </style>
+    <style name="MozBottomSheetStyle" parent="Widget.Design.BottomSheet.Modal">
+        <item name="android:maxWidth">@dimen/mozac_feature_prompts_bottom_sheet_max_width</item>
     </style>
     <style name="MozacPromptLoginTextInputLayoutCursorAppearance" parent="ThemeOverlay.MaterialComponents.TextInputEditText.OutlinedBox">
         <item name="colorControlActivated">?mozacPromptLoginEditTextCursorColor</item>
