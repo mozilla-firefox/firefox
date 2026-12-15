@@ -5,6 +5,7 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   ContentDOMReference: "resource://gre/modules/ContentDOMReference.sys.mjs",
   E10SUtils: "resource://gre/modules/E10SUtils.sys.mjs",
   InlineSpellCheckerContent:
@@ -66,13 +67,15 @@ export class ContextMenuChild extends JSWindowActorChild {
         });
       }
 
-      case "ContextMenu:Canvas:ToBlob": {
+      case "ContextMenu:Canvas:Copy": {
         let target = lazy.ContentDOMReference.resolve(
           message.data.targetIdentifier
         );
-        return new Promise(resolve => {
-          target.toBlob(blob => resolve(blob));
-        });
+        return new Promise(resolve => target.toBlob(resolve))
+          .then(blob => blob.arrayBuffer())
+          .then(arrayBuffer => {
+            lazy.BrowserUtils.copyImageToClipboard(arrayBuffer);
+          });
       }
 
       case "ContextMenu:Hiding": {
