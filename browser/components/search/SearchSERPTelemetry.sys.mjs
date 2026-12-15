@@ -57,6 +57,8 @@ export const SearchSERPTelemetryUtils = {
     SUBMITTED: "submitted",
   },
   COMPONENTS: {
+    AD_AI_SUMMARY: "ad_ai_summary",
+    AD_AI_SUMMARY_CAROUSEL: "ad_ai_summary_carousel",
     AD_BRAND_ZONE: "ad_brand_zone",
     AD_CAROUSEL: "ad_carousel",
     AD_IMAGE_ROW: "ad_image_row",
@@ -64,6 +66,7 @@ export const SearchSERPTelemetryUtils = {
     AD_SIDEBAR: "ad_sidebar",
     AD_SITELINK: "ad_sitelink",
     AD_UNCATEGORIZED: "ad_uncategorized",
+    AI_SUMMARY: "ai_summary",
     COOKIE_BANNER: "cookie_banner",
     INCONTENT_SEARCHBOX: "incontent_searchbox",
     NON_ADS_LINK: "non_ads_link",
@@ -103,6 +106,8 @@ const SCAN = {
 };
 
 const AD_COMPONENTS = [
+  SearchSERPTelemetryUtils.COMPONENTS.AD_AI_SUMMARY,
+  SearchSERPTelemetryUtils.COMPONENTS.AD_AI_SUMMARY_CAROUSEL,
   SearchSERPTelemetryUtils.COMPONENTS.AD_BRAND_ZONE,
   SearchSERPTelemetryUtils.COMPONENTS.AD_CAROUSEL,
   SearchSERPTelemetryUtils.COMPONENTS.AD_IMAGE_ROW,

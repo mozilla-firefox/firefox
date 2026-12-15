@@ -488,6 +488,8 @@ serp:
         description: |
           The target component used to trigger the action.
           Possible values are:
+          `ad_ai_summary` (added in Firefox 163),
+          `ad_ai_summary_carousel` (added in Firefox 163),
           `ad_brand_zone` (added in Firefox 160),
           `ad_carousel`,
           `ad_image_row`,
@@ -497,6 +499,7 @@ serp:
           `ad_sitelink`,
           `ad_subframe`,
           `ad_uncategorized` (added in Firefox 129),
+          `ai_summary` (added in Firefox 163),
           `cookie_banner`,
           `incontent_searchbox`,
           `non_ads_link`,
@@ -535,6 +538,8 @@ serp:
       component:
         description: |
           Type of components on a SERP. Possible values are:
+          `ad_ai_summary` (added in Firefox 163),
+          `ad_ai_summary_carousel` (added in Firefox 163),
           `ad_brand_zone` (added in Firefox 160),
           `ad_carousel`,
           `ad_image_row`,
