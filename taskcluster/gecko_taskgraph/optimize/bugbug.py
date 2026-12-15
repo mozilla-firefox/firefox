@@ -22,11 +22,10 @@ from gecko_taskgraph.util.bugbug import (
     CT_VERY_LOW,
     SUPPORTED_PROJECTS,
     BugbugTimeoutException,
+    PushDataUnavailable,
     get_confidence_threshold,
-    push_rev,
-    push_schedules,
+    get_push_schedules,
 )
-from gecko_taskgraph.util.hg import get_push_data
 from gecko_taskgraph.util.workertypes import HARDWARE_PROVISIONERS
 
 logger = logging.getLogger(__name__)
@@ -53,43 +52,6 @@ def _fallback_cost(task, mozinfo):
         bool(task.attributes.get("unittest_variant")),
         task.label,
     )
-
-
-def merge_bugbug_replies(data, new_data):
-    """Merge a bugbug reply (stored in the `new_data` argument) into another (stored
-    in the `data` argument).
-    """
-    for key, value in new_data.items():
-        # The confidence thresholds depend on the models used for each reply: use the ones of
-        # the latest reply.
-        if key == "confidence_thresholds":
-            if value:
-                data[key] = value
-            continue
-
-        if isinstance(value, dict):
-            if key not in data:
-                data[key] = {}
-
-            if len(value) == 0:
-                continue
-
-            dict_value = next(iter(value.values()))
-            if isinstance(dict_value, list):
-                for name, configs in value.items():
-                    if name not in data[key]:
-                        data[key][name] = set()
-
-                    data[key][name].update(configs)
-            else:
-                for name, confidence in value.items():
-                    if name not in data[key] or data[key][name] < confidence:
-                        data[key][name] = confidence
-        elif isinstance(value, list):
-            if key not in data:
-                data[key] = set()
-
-            data[key].update(value)
 
 
 def cap_by_confidence(confidences, n):
@@ -187,26 +149,7 @@ class BugBugPushSchedules(OptimizationStrategy):
 
     def _get_data(self, params):
         """Return the merged bugbug replies for the pushes to consider."""
-        current_push_id = int(params["pushlog_id"])
-        start_push_id = current_push_id - self.num_pushes + 1
-        if self.num_pushes != 1:
-            push_data = get_push_data(
-                params["head_repository"],
-                params["project"],
-                start_push_id,
-                current_push_id - 1,
-            )
-
-        data = {}
-        for push_id in range(start_push_id, current_push_id + 1):
-            if push_id == current_push_id:
-                rev = push_rev(params)
-            else:
-                rev = push_data[push_id]["changesets"][-1]
-
-            merge_bugbug_replies(data, push_schedules(params["project"], rev))
-
-        return data
+        return get_push_schedules(params, self.num_pushes)
 
     def _get_selectable_groups(self, data):
         """Return the groups that can be selected, with their confidence, and
@@ -271,7 +214,7 @@ class BugBugPushSchedules(OptimizationStrategy):
 
         try:
             data = self._get_data(params)
-        except (BugbugTimeoutException, RetryError):
+        except (BugbugTimeoutException, RetryError, PushDataUnavailable):
             if not self.fallback:
                 raise
 
