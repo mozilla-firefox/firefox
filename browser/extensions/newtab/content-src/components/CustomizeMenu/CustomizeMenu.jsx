@@ -158,9 +158,7 @@ export class _CustomizeMenu extends React.PureComponent {
     const activationWindowClass = activationWindowVariant
       ? `activation-window-variant-${activationWindowVariant}`
       : "";
-    // @nova-cleanup(remove-conditional): remove nova pref
-    const novaEnabled = true;
-    // Browser-wide Nova gate for the theme picker (distinct from novaEnabled).
+    // Browser-wide Nova gate for the theme picker.
     const { browserNovaEnabled, lockedPrefs } = this.props.Prefs.values;
     const { activeSubpanel } = this.props;
 
@@ -173,39 +171,17 @@ export class _CustomizeMenu extends React.PureComponent {
           in={!this.props.showing}
           appear={true}
         >
-          {
-            // @nova-cleanup(remove-conditional): replace with moz-button only
-            novaEnabled ? (
-              <moz-button
-                ref={this.personalizeButtonRef}
-                className={`open-customization-button${activationWindowClass ? ` ${activationWindowClass}` : ""}`}
-                data-l10n-id="newtab-customize-panel-label"
-                aria-haspopup="dialog"
-                aria-expanded={this.props.showing ? "true" : "false"}
-                onClick={() => this.props.onOpen()}
-                iconsrc="chrome://global/skin/icons/edit-outline.svg"
-                iconposition="end"
-                type="primary"
-              ></moz-button>
-            ) : (
-              <button
-                ref={this.personalizeButtonRef}
-                className={`${activationWindowClass} personalize-button`}
-                data-l10n-id="newtab-customize-panel-icon-button"
-                aria-haspopup="dialog"
-                aria-expanded={this.props.showing}
-                onClick={() => this.props.onOpen()}
-              >
-                <label data-l10n-id="newtab-customize-panel-icon-button-label" />
-                <div>
-                  <img
-                    alt=""
-                    src="chrome://global/skin/icons/edit-outline.svg"
-                  />
-                </div>
-              </button>
-            )
-          }
+          <moz-button
+            ref={this.personalizeButtonRef}
+            className={`open-customization-button${activationWindowClass ? ` ${activationWindowClass}` : ""}`}
+            data-l10n-id="newtab-customize-panel-label"
+            aria-haspopup="dialog"
+            aria-expanded={this.props.showing ? "true" : "false"}
+            onClick={() => this.props.onOpen()}
+            iconsrc="chrome://global/skin/icons/edit-outline.svg"
+            iconposition="end"
+            type="primary"
+          ></moz-button>
         </CSSTransition>
         <CSSTransition
           nodeRef={this.dialogRef}
@@ -218,8 +194,7 @@ export class _CustomizeMenu extends React.PureComponent {
         >
           <dialog
             ref={this.dialogRef}
-            // @nova-cleanup(remove-conditional): Remove nova-enabled class
-            className={`customize-menu ${novaEnabled ? "nova-enabled" : ""}`}
+            className="customize-menu"
             data-l10n-id="newtab-settings-dialog-label"
             onCancel={this.onCancel}
             onClick={this.onDialogClick}
@@ -255,30 +230,12 @@ export class _CustomizeMenu extends React.PureComponent {
                 mayHaveWebNotifications={this.props.mayHaveWebNotifications}
                 mayHaveWidgets={this.props.mayHaveWidgets}
                 weatherSize={this.props.weatherSize}
-                // @nova-cleanup(remove-conditional): Delete the eight
-                // mayHave*Widget props forwarded below once the classic widget
-                // toggle block in ContentSection.jsx is deleted. Keep
-                // enabledWidgets: its widgetsMaximized and widgetsMayBeMaximized
-                // members are read by the widget size telemetry in
-                // ContentSection.jsx.
-                mayHaveTimerWidget={this.props.mayHaveTimerWidget}
-                mayHaveListsWidget={this.props.mayHaveListsWidget}
-                mayHaveClocksWidget={this.props.mayHaveClocksWidget}
-                mayHavePrivacyWidget={this.props.mayHavePrivacyWidget}
-                mayHaveCrosswordWidget={this.props.mayHaveCrosswordWidget}
-                mayHavePictureOfTheDayWidget={
-                  this.props.mayHavePictureOfTheDayWidget
-                }
-                mayHaveRecentSearchesWidget={
-                  this.props.mayHaveRecentSearchesWidget
-                }
                 dispatch={this.props.dispatch}
                 onClose={this.closeWithoutRestoringFocus}
                 toggleSectionsMgmtPanel={this.props.toggleSectionsMgmtPanel}
                 showSectionsMgmtPanel={
                   activeSubpanel === CUSTOMIZE_SUBPANELS.SECTIONS
                 }
-                novaEnabled={novaEnabled}
                 browserNovaEnabled={browserNovaEnabled}
                 toggleThemesPanel={this.props.toggleThemesPanel}
                 showThemesPanel={activeSubpanel === CUSTOMIZE_SUBPANELS.THEMES}

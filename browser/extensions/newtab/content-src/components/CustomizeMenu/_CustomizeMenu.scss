@@ -8,82 +8,6 @@
   inset-inline-end: var(--space-xlarge);
 }
 
-.personalize-button {
-  border: 0;
-  border-radius: var(--border-radius-small);
-  background-color: var(--button-background-color, rgba(21, 20, 26, 7%));
-  color: var(--button-text-color);
-  box-shadow: 0 0.8px 1.6px 0 rgba(58, 57, 68, 20%);
-  padding: calc(5 * var(--space-xxsmall));
-  position: relative;
-  background-size: var(--icon-size-medium);
-  background-position: center;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  transition: background-color 0.3s ease;
-
-  .lightWallpaper &,
-  .darkWallpaper & {
-    background-color: var(--newtab-weather-background-color);
-
-    @media (prefers-contrast) {
-      background-color: var(--background-color-box);
-    }
-  }
-
-  &:hover {
-    background-color: var(--newtab-button-static-hover-background);
-  }
-
-  &:active {
-    background-color: var(--newtab-button-static-active-background);
-  }
-
-  &:focus-visible {
-    @include ds-focus;
-
-    background-color: var(--newtab-button-static-active-background);
-  }
-
-  &.personalize-animate-exit-done {
-    visibility: hidden;
-  }
-
-  > div {
-    width: var(--icon-size-medium);
-    height: var(--icon-size-medium);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-
-    > img {
-      -moz-context-properties: fill;
-      display: inline-block;
-      color: var(--icon-color);
-      fill: currentColor;
-      height: 100%;
-      object-fit: contain;
-      vertical-align: middle;
-      width: 100%;
-    }
-  }
-
-  > label {
-    margin-inline-end: 0;
-    opacity: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    max-width: 0;
-    transition:
-      opacity 0.3s ease,
-      margin 0.3s ease,
-      max-width 0.3s ease;
-  }
-}
-
-// @nova-cleanup(remove-conditional): replace .open-customization-button with the default .personalize-button styles
 .open-customization-button {
   &.personalize-animate-exit-done {
     visibility: hidden;
@@ -142,55 +66,30 @@
   }
 }
 
-.personalize-button:hover,
-.personalize-button:focus-visible,
-.personalize-button:focus-within,
-.personalize-button.activation-window-variant-a,
-.personalize-button.activation-window-variant-b {
-  > label {
-    opacity: 1;
-    margin-inline-end: var(--space-medium);
-    // CSS animations can only transition between fixed values;
-    // 30ch is enough to accommodate longest localized string (Bulgarian: 15ch)
-    max-width: 30ch;
-  }
-}
-
 .customize-menu {
   --customize-menu-bg: color-mix(in srgb, var(--newtab-background-color-secondary) 96%, transparent);
 
   color: var(--newtab-text-primary-color);
-  background-color: var(--newtab-background-color-secondary);
-  width: 432px;
-  min-height: 100%;
+  background: var(--customize-menu-bg);
+  border-radius: var(--border-radius-large);
+  box-shadow: 0 0 14px 0 var(--box-shadow-color-accent-primary-primary);
+  width: 418px;
+  min-height: calc(100% - var(--space-xsmall));
   position: fixed;
-  inset-block: 0;
-  inset-inline: auto 0;
+  inset-block: var(--space-xxsmall);
+  inset-inline: auto var(--space-xxsmall);
   z-index: 1001;
+  display: flex;
+  flex-direction: column;
   padding-block: 0 var(--space-large);
-  padding-inline: var(--space-large);
+  padding-inline: 0;
   transform: translateX(435px);
   visibility: hidden;
   cursor: default;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: clip;
   border: none;
   margin: 0;
-
-  // @nova-cleanup(remove-conditional): Remove &.nova-enabled and make these the default
-  &.nova-enabled {
-    background: var(--customize-menu-bg);
-    border-radius: var(--border-radius-large);
-    box-shadow: 0 0 14px 0 var(--box-shadow-color-accent-primary-primary);
-    width: 418px;
-    padding-inline: 0;
-    display: flex;
-    flex-direction: column;
-    overflow-y: clip;
-    overflow-x: hidden;
-    min-height: calc(100% - var(--space-xsmall));
-    inset-block: var(--space-xxsmall);
-    inset-inline: auto var(--space-xxsmall);
-  }
 
   &::backdrop {
     background: transparent;
@@ -239,16 +138,10 @@
 }
 
 .customize-menu-content {
-  height: 100%;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   overflow: auto;
-
-  // @nova-cleanup(remove-conditional): Remove .nova-enabled & and make these the default
-  .nova-enabled & {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    height: unset;
-  }
 
   &.subpanel-open {
     overflow: clip;
@@ -258,13 +151,8 @@
     position: sticky;
     inset-block-start: 0;
     padding-block-start: var(--space-large);
-    background-color: var(--newtab-background-color-secondary);
+    background: transparent;
     z-index: 1;
-
-    // @nova-cleanup(remove-conditional): Remove .nova-enabled & and make background: transparent the default
-    .nova-enabled & {
-      background: transparent;
-    }
 
     moz-button {
       margin-inline-start: auto;
@@ -339,30 +227,14 @@
   grid-template-columns: 1fr;
   grid-template-rows: repeat(4, auto);
   grid-row-gap: var(--space-xxlarge);
-  padding-block: var(--space-xsmall) var(--space-large);
-  padding-inline: var(--space-large);
-
-  // @nova-cleanup(remove-conditional): Remove .nova-enabled & and make these the default
-  .nova-enabled & {
-    align-content: start;
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    padding-inline: var(--space-xlarge);
-    // Bug 2061155: Reserve padding at the bottom to prevent Manage settings footer
-    // from overlapping controls.
-    padding-block-end: calc(var(--space-xlarge) * 2);
-  }
-
-  .wallpapers-section h2 {
-    font-size: inherit;
-  }
-
-  .widgets-section h2 {
-    font-size: inherit;
-    margin-block-start: 0;
-    font-weight: var(--font-weight-heading);
-  }
+  align-content: start;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  // Bug 2061155: Reserve padding at the bottom to prevent Manage settings footer
+  // from overlapping controls.
+  padding-block: var(--space-xsmall) calc(var(--space-xlarge) * 2);
+  padding-inline: var(--space-xlarge);
 
   .settings-widgets,
   .settings-toggles {
@@ -389,7 +261,7 @@
       flex-direction: column;
 
       #row-selector {
-        width: 138px;
+        width: 100%;
       }
     }
 
@@ -513,27 +385,17 @@
 .sections-mgmt-panel,
 .widgets-mgmt-panel,
 .themes-mgmt-panel {
-  // Width of panel minus the margins
-  height: 100%;
-  inset-inline-start: var(--space-xlarge);
-  position: absolute;
+  height: 100vh;
+  inset-inline-start: 0;
+  position: fixed;
   inset-block-start: 0;
-  width: 380px;
+  width: 100%;
   z-index: 2;
   transform: translateX(100%);
-  margin-block: var(--space-large) 0;
+  margin-block: 0;
   padding: 0;
   background-color: var(--newtab-background-color-secondary);
   overflow-y: auto;
-
-  // @nova-cleanup(remove-conditional): Remove .nova-enabled & and make these the default
-  .nova-enabled & {
-    height: 100vh;
-    inset-inline-start: 0;
-    position: fixed;
-    width: 100%;
-    margin-block: 0;
-  }
 
   &:dir(rtl) {
     transform: translateX(-100%);
@@ -544,36 +406,8 @@
     margin-block: 0 var(--space-small);
   }
 
-  // @nova-cleanup(remove-conditional): Remove button.arrow-button block once Nova ships
-  button.arrow-button {
-    background: url("chrome://global/skin/icons/arrow-left.svg") no-repeat left center;
-
-    &:dir(rtl) {
-      background: url("chrome://global/skin/icons/arrow-right.svg") no-repeat right center;
-    }
-
-    border: none;
-    cursor: pointer;
-    margin-block-end: var(--space-xlarge);
-    padding-inline-start: var(--space-xlarge);
-    -moz-context-properties: fill;
-    fill: currentColor;
-    min-height: var(--size-item-small);
-    margin-inline-start: var(--space-xsmall);
-    margin-block-start: var(--space-xsmall);
-
-    h1 {
-      font-size: var(--font-size-root);
-      margin-block: 0;
-      font-weight: var(--button-font-weight);
-    }
-  }
-
-  // @nova-cleanup(remove-conditional): Remove .nova-enabled & selector, keep .panel-content as default
-  .nova-enabled & {
-    .panel-content {
-      padding: var(--space-xlarge);
-    }
+  .panel-content {
+    padding: var(--space-xlarge);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -605,8 +439,7 @@
 
 // Header row of a customize subpanel: a back button followed by the panel
 // title. Shared by the management panels and the wallpaper category list.
-// @nova-cleanup(remove-conditional): Remove the .nova-enabled ancestor, keep .arrow-wrapper as default
-.nova-enabled .arrow-wrapper {
+.arrow-wrapper {
   display: flex;
   align-items: center;
   margin-block-end: var(--space-xlarge);
@@ -717,8 +550,7 @@
   }
 }
 
-// @nova-cleanup(remove-conditional): Remove the .nova-enabled ancestor, keep .widget-studio-cta as default
-.nova-enabled .widget-studio-cta {
+.widget-studio-cta {
   display: flex;
   align-items: center;
   gap: var(--space-small);
@@ -744,8 +576,7 @@
   }
 }
 
-// @nova-cleanup(remove-conditional): Remove the .nova-enabled ancestor, keep .custom-widgets-section as default
-.nova-enabled .custom-widgets-section {
+.custom-widgets-section {
   display: flex;
   flex-direction: column;
   gap: var(--space-large);
@@ -772,20 +603,12 @@
   }
 }
 
-// @nova-cleanup(remove-conditional): Remove .nova-enabled selector, make default behavior for #shortcuts-section, #widgets-section and #row-selector
-.nova-enabled {
-  #wallpapers-section,
-  #shortcuts-section,
-  #widgets-section,
-  #pocket-section {
-    margin-block: var(--space-medium);
-  }
+#shortcuts-section,
+#widgets-section,
+#pocket-section {
+  margin-block: var(--space-medium);
+}
 
-  .section #shortcuts-toggle #row-selector {
-    width: 100%;
-  }
-
-  #wallpapers-toggle {
-    margin-block-end: var(--space-large);
-  }
+#wallpapers-toggle {
+  margin-block-end: var(--space-large);
 }

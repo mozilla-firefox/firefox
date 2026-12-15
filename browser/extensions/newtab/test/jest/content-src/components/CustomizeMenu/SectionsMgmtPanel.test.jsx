@@ -157,25 +157,10 @@ describe("<SectionsMgmtPanel>", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("should call togglePanel when arrow button is clicked (non-nova)", () => {
+  it("should call togglePanel when arrow button is clicked", () => {
     wrapper = render(
       <WrapWithProvider>
         <SectionsMgmtPanel {...DEFAULT_PROPS} showPanel={true} />
-      </WrapWithProvider>
-    );
-
-    fireEvent.click(wrapper.container.querySelector("button.arrow-button"));
-    expect(DEFAULT_PROPS.togglePanel).toHaveBeenCalledTimes(1);
-  });
-
-  it("should call togglePanel when arrow button is clicked (nova)", () => {
-    wrapper = render(
-      <WrapWithProvider>
-        <SectionsMgmtPanel
-          {...DEFAULT_PROPS}
-          showPanel={true}
-          novaEnabled={true}
-        />
       </WrapWithProvider>
     );
 
@@ -186,11 +171,7 @@ describe("<SectionsMgmtPanel>", () => {
   it("gives the back button an accessible name and tooltip", () => {
     wrapper = render(
       <WrapWithProvider>
-        <SectionsMgmtPanel
-          {...DEFAULT_PROPS}
-          showPanel={true}
-          novaEnabled={true}
-        />
+        <SectionsMgmtPanel {...DEFAULT_PROPS} showPanel={true} />
       </WrapWithProvider>
     );
 
@@ -663,19 +644,6 @@ describe("<SectionsMgmtPanel>", () => {
     expect(blockDiv).toHaveClass("blocked");
   });
 
-  it("should render panel title and headers (non-nova)", () => {
-    wrapper = render(
-      <WrapWithProvider>
-        <SectionsMgmtPanel {...DEFAULT_PROPS} showPanel={true} />
-      </WrapWithProvider>
-    );
-
-    const panel = wrapper.container.querySelector(".sections-mgmt-panel");
-    expect(panel).toBeInTheDocument();
-    expect(panel.querySelectorAll("h1")).toHaveLength(1);
-    expect(panel.querySelectorAll("h3")).toHaveLength(2);
-  });
-
   it("should render without throwing when feed data has failed status (no sections)", () => {
     const stateWithFailedFeed = {
       ...DEFAULT_STATE,
@@ -706,14 +674,10 @@ describe("<SectionsMgmtPanel>", () => {
     expect(emptyStates).toHaveLength(2);
   });
 
-  it("should render panel title and headers (nova)", () => {
+  it("should render panel title and headers", () => {
     wrapper = render(
       <WrapWithProvider>
-        <SectionsMgmtPanel
-          {...DEFAULT_PROPS}
-          showPanel={true}
-          novaEnabled={true}
-        />
+        <SectionsMgmtPanel {...DEFAULT_PROPS} showPanel={true} />
       </WrapWithProvider>
     );
 
