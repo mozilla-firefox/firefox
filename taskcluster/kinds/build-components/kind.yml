@@ -83,7 +83,7 @@ tasks:
                                 # No android code in these components
                                 - ':components:{component}:assemble'
                                 - ':components:{component}:test'
-                            tooling-fetch-tests|samples-.*|concept-(audio-cache|tts-.*)|lib-(audio-cache|tts)-.*:
+                            tooling-fetch-tests|samples-.*:
                                 # No publish of these components
                                 - ':components:{component}:assemble'
                                 - ':components:{component}:assembleAndroidTest'
