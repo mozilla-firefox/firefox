@@ -1256,17 +1256,24 @@ export class RemoteSettingsClient extends EventEmitter {
 
     if (remoteTimestamp < localTimestamp) {
       // This should never happen. Unless the CDN serves stale data.
-      // If the local data is valid, then we can safely ignore this stage remote changeset.
-      let localTrustworthy = false;
+      // Let's check whether the local data has valid signature.
+      let localSignatureMismatch = false;
       try {
-        localTrustworthy = await new Promise(verifySignatureLocalData);
+        await this.validateCollectionSignature(
+          localRecords,
+          localTimestamp,
+          localMetadata
+        );
       } catch (exc) {
-        // Verifying the local data failed for another reason than an invalid
-        // signature (eg. its cert chain could not be fetched). Consider it
-        // untrustworthy and carry on with reset/import.
-        lazy.console.error(exc);
+        localSignatureMismatch =
+          exc instanceof InvalidSignatureError &&
+          !(exc instanceof MissingSignatureError);
+        if (!localSignatureMismatch) {
+          lazy.console.error(exc);
+        }
       }
-      if (localTrustworthy) {
+      if (!localSignatureMismatch) {
+        // Verifying the local data failed for another reason than an invalid signature.
         lazy.console.info(`${this.identifier} CDN served staled data, ignore.`);
         return {
           syncResult: {
@@ -1278,7 +1285,8 @@ export class RemoteSettingsClient extends EventEmitter {
           ageSeconds,
         };
       }
-      // Otherwise, continue with importing, since we prefer stale data over corrupt/tempered.
+      // Otherwise, continue with importing remote changes, since we prefer stale
+      // data over corrupt/tempered.
       lazy.console.warn(
         `${this.identifier} CDN served staled data, but local data is corrupted, import anyway.`
       );

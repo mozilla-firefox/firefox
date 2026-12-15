@@ -99,51 +99,106 @@ add_setup(() => {
 
 add_task(clear_state);
 
-add_task(async function test_ignores_if_local_signature_is_valid() {
-  await client.maybeSync(333);
-  Assert.deepEqual(
-    [
-      await client.db.getLastModified(),
-      (await client.get()).map(({ id }) => id),
-    ],
-    [333, ["rid1", "rid2"]]
-  );
+add_task(
+  async function test_older_changeset_is_ignored_if_local_signature_is_valid() {
+    await client.maybeSync(333);
+    Assert.deepEqual(
+      [
+        await client.db.getLastModified(),
+        (await client.get()).map(({ id }) => id),
+      ],
+      [333, ["rid1", "rid2"]]
+    );
 
-  await client.maybeSync(222);
+    await client.maybeSync(222);
 
-  // The client should detect that timestamp is older,
-  // but it ignores it because local data is good.
-  Assert.deepEqual(
-    [
-      await client.db.getLastModified(),
-      (await client.get()).map(({ id }) => id),
-    ],
-    [333, ["rid1", "rid2"]]
-  );
-});
+    // The client should detect that timestamp is older,
+    // but it ignores it because local data is good.
+    Assert.deepEqual(
+      [
+        await client.db.getLastModified(),
+        (await client.get()).map(({ id }) => id),
+      ],
+      [333, ["rid1", "rid2"]]
+    );
+  }
+);
 add_task(clear_state);
 
-add_task(async function test_uses_old_data_if_local_signature_is_invalid() {
-  // Import some data in the local DB. Signature will be bad.
-  await client.db.importChanges({}, 333, [{ id: "myid", last_modified: 1234 }]);
-  Assert.deepEqual(
-    [
-      await client.db.getLastModified(),
-      (await client.get()).map(({ id }) => id),
-    ],
-    [333, ["myid"]]
-  );
+add_task(
+  async function test_older_changeset_is_imported_if_local_signature_mismatches() {
+    // Import some data in the local DB. Signature will be bad.
+    await client.db.importChanges(
+      {
+        signatures: [{ signature: "abc", x5u: "data:text/plain;base64,pem" }],
+      },
+      333,
+      [{ id: "myid", last_modified: 1234 }]
+    );
+    Assert.deepEqual(
+      [
+        await client.db.getLastModified(),
+        (await client.get()).map(({ id }) => id),
+      ],
+      [333, ["myid"]]
+    );
 
-  await client.maybeSync(222);
+    await client.maybeSync(222);
 
-  // The client should detect that timestamp is older,
-  // but will replace local data with this old data.
-  Assert.deepEqual(
-    [
-      await client.db.getLastModified(),
-      (await client.get()).map(({ id }) => id),
-    ],
-    [222, ["rid1"]]
-  );
-});
+    // The client should detect that timestamp is older,
+    // but will replace local data with this old data.
+    Assert.deepEqual(
+      [
+        await client.db.getLastModified(),
+        (await client.get()).map(({ id }) => id),
+      ],
+      [222, ["rid1"]]
+    );
+  }
+);
+add_task(clear_state);
+
+add_task(
+  async function test_older_changeset_is_ignored_if_local_metadata_is_missing() {
+    // Eg. records loaded from a packaged dump.
+    await client.db.importChanges({}, 333, [
+      { id: "myid", last_modified: 1234 },
+    ]);
+
+    await client.maybeSync(222);
+
+    Assert.deepEqual(
+      [
+        await client.db.getLastModified(),
+        (await client.get()).map(({ id }) => id),
+      ],
+      [333, ["myid"]]
+    );
+  }
+);
+add_task(clear_state);
+
+add_task(
+  async function test_older_changeset_is_ignored_if_local_chain_is_unreachable() {
+    await client.db.importChanges(
+      {
+        signatures: [
+          { signature: "abc", x5u: "http://localhost:1/unreachable.pem" },
+        ],
+      },
+      333,
+      [{ id: "myid", last_modified: 1234 }]
+    );
+
+    await client.maybeSync(222);
+
+    Assert.deepEqual(
+      [
+        await client.db.getLastModified(),
+        (await client.get()).map(({ id }) => id),
+      ],
+      [333, ["myid"]]
+    );
+  }
+);
 add_task(clear_state);
