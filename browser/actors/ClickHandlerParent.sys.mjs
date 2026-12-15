@@ -2,7 +2,16 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
+
 const lazy = {};
+
+XPCOMUtils.defineLazyPreferenceGetter(
+  lazy,
+  "blockJavascript",
+  "browser.link.alternative_click.block_javascript",
+  true
+);
 
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
@@ -37,6 +46,9 @@ export class MiddleMousePasteHandlerParent extends JSWindowActorParent {
         // Just bail.
         return;
       }
+      if (browser != browser.documentGlobal.gBrowser?.selectedBrowser) {
+        return;
+      }
       fillInClickEvent(this, message.data);
       browser.documentGlobal.middleMousePaste(message.data);
     }
@@ -56,10 +68,47 @@ export class ClickHandlerParent extends JSWindowActorParent {
     switch (message.name) {
       case "Content:Click":
         fillInClickEvent(this, message.data);
+        if (!this.#validateHref(message.data)) {
+          return;
+        }
         this.contentAreaClick(message.data);
         this.notifyClickListeners(message.data);
         break;
     }
+  }
+
+  /**
+   * Re-checks the child-supplied href against the sender's principal and
+   * replaces it with its parsed spec, so that later consumers all see the
+   * same URI.
+   *
+   * @param {object} data
+   *   The Content:Click message data, already filled in by fillInClickEvent.
+   * @returns {boolean} Whether the click may be handled.
+   */
+  #validateHref(data) {
+    if (typeof data.href != "string" || !data.triggeringPrincipal) {
+      return false;
+    }
+    let uri;
+    try {
+      uri = Services.io.newURI(data.href);
+    } catch (e) {
+      return false;
+    }
+    if (lazy.blockJavascript && uri.schemeIs("javascript")) {
+      return false;
+    }
+    try {
+      Services.scriptSecurityManager.checkLoadURIWithPrincipal(
+        data.triggeringPrincipal,
+        uri
+      );
+    } catch (e) {
+      return false;
+    }
+    data.href = uri.spec;
+    return true;
   }
 
   /**
