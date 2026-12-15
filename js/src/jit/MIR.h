@@ -1417,6 +1417,8 @@ enum class StringCase {
   Upper,
 };
 
+enum class DOMObjectKind : uint8_t { Proxy, Native };
+
 #include "jit/MIROpClassesGenerated.h"
 
 // Truncation barrier. This is intended for protecting its input against
@@ -2390,8 +2392,6 @@ class WrappedFunction : public TempObject {
 
   JSFunction* rawNativeJSFunction() const { return nativeFun_; }
 };
-
-enum class DOMObjectKind : uint8_t { Proxy, Native };
 
 class MCallBase : public MVariadicInstruction, public CallPolicy::Data {
  protected:
@@ -8181,31 +8181,6 @@ class MMegamorphicSetElement : public MTernaryInstruction,
   bool possiblyCalls() const override { return true; }
 };
 
-class MSetDOMProperty : public MBinaryInstruction,
-                        public MixPolicy<ObjectPolicy<0>, BoxPolicy<1>>::Data {
-  const JSJitSetterOp func_;
-  Realm* setterRealm_;
-  DOMObjectKind objectKind_;
-
-  MSetDOMProperty(const JSJitSetterOp func, DOMObjectKind objectKind,
-                  Realm* setterRealm, MDefinition* obj, MDefinition* val)
-      : MBinaryInstruction(classOpcode, obj, val),
-        func_(func),
-        setterRealm_(setterRealm),
-        objectKind_(objectKind) {}
-
- public:
-  INSTRUCTION_HEADER(SetDOMProperty)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, object), (1, value))
-
-  JSJitSetterOp fun() const { return func_; }
-  Realm* setterRealm() const { return setterRealm_; }
-  DOMObjectKind objectKind() const { return objectKind_; }
-
-  bool possiblyCalls() const override { return true; }
-};
-
 class MGetDOMPropertyBase : public MVariadicInstruction,
                             public ObjectPolicy<0>::Data {
   const JSJitInfo* info_;
@@ -8371,48 +8346,6 @@ class MGetDOMMember : public MGetDOMPropertyBase {
     }
 
     return baseCongruentTo(ins->toGetDOMMember());
-  }
-};
-
-class MLoadDOMExpandoValueGuardGeneration : public MUnaryInstruction,
-                                            public SingleObjectPolicy::Data {
-  JS::ExpandoAndGeneration* expandoAndGeneration_;
-  uint64_t generation_;
-
-  MLoadDOMExpandoValueGuardGeneration(
-      MDefinition* proxy, JS::ExpandoAndGeneration* expandoAndGeneration,
-      uint64_t generation)
-      : MUnaryInstruction(classOpcode, proxy),
-        expandoAndGeneration_(expandoAndGeneration),
-        generation_(generation) {
-    setGuard();
-    setMovable();
-    setResultType(MIRType::Value);
-  }
-
- public:
-  INSTRUCTION_HEADER(LoadDOMExpandoValueGuardGeneration)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, proxy))
-
-  JS::ExpandoAndGeneration* expandoAndGeneration() const {
-    return expandoAndGeneration_;
-  }
-  uint64_t generation() const { return generation_; }
-
-  bool congruentTo(const MDefinition* ins) const override {
-    if (!ins->isLoadDOMExpandoValueGuardGeneration()) {
-      return false;
-    }
-    const auto* other = ins->toLoadDOMExpandoValueGuardGeneration();
-    if (expandoAndGeneration() != other->expandoAndGeneration() ||
-        generation() != other->generation()) {
-      return false;
-    }
-    return congruentIfOperandsEqual(ins);
-  }
-  AliasSet getAliasSet() const override {
-    return AliasSet::Load(AliasSet::DOMProxyExpando);
   }
 };
 
@@ -8720,47 +8653,6 @@ class MHasOwnCache : public MBinaryInstruction,
   INSTRUCTION_HEADER(HasOwnCache)
   TRIVIAL_NEW_WRAPPERS
   NAMED_OPERANDS((0, value), (1, idval))
-};
-
-// Given a value being written to another object, update the generational store
-// buffer if the value is in the nursery and object is in the tenured heap.
-class MPostWriteBarrier : public MBinaryInstruction,
-                          public ObjectPolicy<0>::Data {
-  MPostWriteBarrier(MDefinition* obj, MDefinition* value)
-      : MBinaryInstruction(classOpcode, obj, value) {
-    setGuard();
-  }
-
- public:
-  INSTRUCTION_HEADER(PostWriteBarrier)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, object), (1, value))
-
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-
-  ALLOW_CLONE(MPostWriteBarrier)
-};
-
-// Given a value being written to another object's elements at the specified
-// index, update the generational store buffer if the value is in the nursery
-// and object is in the tenured heap.
-class MPostWriteElementBarrier
-    : public MTernaryInstruction,
-      public MixPolicy<ObjectPolicy<0>, UnboxedInt32Policy<2>>::Data {
-  MPostWriteElementBarrier(MDefinition* obj, MDefinition* value,
-                           MDefinition* index)
-      : MTernaryInstruction(classOpcode, obj, value, index) {
-    setGuard();
-  }
-
- public:
-  INSTRUCTION_HEADER(PostWriteElementBarrier)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, object), (1, value), (2, index))
-
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-
-  ALLOW_CLONE(MPostWriteElementBarrier)
 };
 
 class MNewCallObject : public MUnaryInstruction,

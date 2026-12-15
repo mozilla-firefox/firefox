@@ -30,6 +30,7 @@
 #include "js/Conversions.h"
 #include "js/Date.h"
 #include "js/experimental/JitInfo.h"  // JSJitInfo, JSTypedMethodJitInfo
+#include "js/friend/DOMProxy.h"       // JS::ExpandoAndGeneration
 #include "js/ScalarType.h"            // js::Scalar::Type
 #include "util/PortableMath.h"
 #include "util/Text.h"
@@ -38,6 +39,7 @@
 #include "vm/Float16.h"
 #include "vm/Iteration.h"    // js::NativeIterator
 #include "vm/PlainObject.h"  // js::PlainObject
+#include "vm/Realm.h"
 #include "vm/Uint8Clamped.h"
 
 #include "vm/BytecodeUtil-inl.h"

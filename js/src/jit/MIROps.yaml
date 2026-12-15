@@ -3367,7 +3367,14 @@
   gen_boilerplate: false
 
 - name: SetDOMProperty
-  gen_boilerplate: false
+  operands:
+    object: Object
+    value: Value
+  arguments:
+    fun: JSJitSetterOp
+    objectKind: DOMObjectKind
+    setterRealm: Realm*
+  possibly_calls: true
 
 - name: GetDOMProperty
   gen_boilerplate: false
@@ -3495,7 +3502,17 @@
   generate_lir: true
 
 - name: LoadDOMExpandoValueGuardGeneration
-  gen_boilerplate: false
+  operands:
+    proxy: Object
+  arguments:
+    expandoAndGeneration: JS::ExpandoAndGeneration*
+    generation: uint64_t
+  result_type: Value
+  guard: true
+  movable: true
+  congruent_to: if_operands_and_arguments_equal
+  alias_set:
+    load: DOMProxyExpando
 
 - name: LoadDOMExpandoValueIgnoreGeneration
   operands:
@@ -3723,10 +3740,29 @@
   lir_temps: 4
 
 - name: PostWriteBarrier
-  gen_boilerplate: false
+  doc: |
+    Given a value being written to another object, update the generational
+    store buffer if the value is in the nursery and object is in the tenured
+    heap.
+  operands:
+    object: Object
+    value: any
+  guard: true
+  alias_set: none
+  clone: true
 
 - name: PostWriteElementBarrier
-  gen_boilerplate: false
+  doc: |
+    Given a value being written to another object's elements at the specified
+    index, update the generational store buffer if the value is in the nursery
+    and object is in the tenured heap.
+  operands:
+    object: Object
+    value: any
+    index: Int32
+  guard: true
+  alias_set: none
+  clone: true
 
 - name: AssertCanElidePostWriteBarrier
   operands:

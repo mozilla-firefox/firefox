@@ -753,9 +753,9 @@ bool WarpCacheIRTranspiler::emitCallDOMSetter(ObjOperandId objId,
   MDefinition* value = getOperand(rhsId);
 
   MOZ_ASSERT(jitInfo->type() == JSJitInfo::Setter);
-  auto* set =
-      MSetDOMProperty::New(alloc(), jitInfo->setter, DOMObjectKind::Native,
-                           (JS::Realm*)mirGen().realm->realmPtr(), obj, value);
+  auto* set = MSetDOMProperty::New(alloc(), obj, value, jitInfo->setter,
+                                   DOMObjectKind::Native,
+                                   (JS::Realm*)mirGen().realm->realmPtr());
   addEffectful(set);
   return resumeAfter(set);
 }
