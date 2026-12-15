@@ -38,6 +38,7 @@ import mozilla.components.service.sync.autofill.AutofillCreditCardsAddressesStor
 import mozilla.components.ui.icons.R as iconsR
 import mozilla.components.ui.widgets.withCenterAlignedButtons
 import org.mozilla.fenix.Config
+import org.mozilla.fenix.GleanMetrics.CreditCards
 import org.mozilla.fenix.NavGraphDirections
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.LogMiddleware
@@ -157,7 +158,17 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
             isChecked = settings.shouldAutofillCreditCardDetails && settings.shouldSaveCreditCardSecurityCode
             summary =
                 getString(R.string.preferences_credit_cards_save_security_codes_summary, getString(R.string.app_name))
-            onPreferenceChangeListener = SharedPreferenceUpdater()
+            onPreferenceChangeListener =
+                object : SharedPreferenceUpdater() {
+                    override fun onPreferenceChange(preference: Preference, newValue: Any?): Boolean {
+                        (newValue as? Boolean)?.let {
+                            CreditCards.settingsSaveCvvToggleChanged.record(
+                                CreditCards.SettingsSaveCvvToggleChangedExtra(enabled = it)
+                            )
+                        }
+                        return super.onPreferenceChange(preference, newValue)
+                    }
+                }
         }
     }
 
