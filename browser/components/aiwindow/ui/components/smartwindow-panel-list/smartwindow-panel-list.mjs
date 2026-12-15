@@ -23,10 +23,15 @@ import "chrome://browser/content/aiwindow/components/tab-group-icon.mjs";
  * This component is agnostic to the data it displays - consumers control
  * all logic including filtering, truncation, and special item handling.
  *
+ * @typedef {import("chrome://global/content/vendor/lit.all.mjs").TemplateResult} TemplateResult
  * @typedef {{id: string, type?: string, label: string, icon?: string, l10nId?: string, description?: string, descriptionL10nId?: string, color?: string}} ListItem
  * @typedef {{items: ListItem[], headerL10nId?: string, header?: string}} ItemGroup
  * @property {ItemGroup[]} groups - Grouped list items to display
  * @property {string} placeholderL10nId - Fluent ID for empty state message
+ * @property {?TemplateResult} headerTemplate - Content shown before the
+ *   items, such as a heading with a link.
+ * @property {?TemplateResult} footerTemplate - Content shown after the items,
+ *   such as a note.
  * @property {object} anchor - Positioning anchor {left, top, width, height}
  */
 export class SmartwindowPanelList extends MozLitElement {
@@ -39,6 +44,8 @@ export class SmartwindowPanelList extends MozLitElement {
     groups: { type: Array },
     anchor: { type: Object },
     placeholderL10nId: { type: String },
+    headerTemplate: { type: Object },
+    footerTemplate: { type: Object },
     alwaysOpen: { type: Boolean },
     sidebarMode: { type: Boolean, reflect: true },
     selectedItemId: { type: String },
@@ -52,6 +59,8 @@ export class SmartwindowPanelList extends MozLitElement {
     this.groups = [];
     this.anchor = null;
     this.placeholderL10nId = "";
+    this.headerTemplate = null;
+    this.footerTemplate = null;
     this.alwaysOpen = false;
     this.sidebarMode = false;
     this.selectedItemId = null;
@@ -104,7 +113,8 @@ export class SmartwindowPanelList extends MozLitElement {
     return [...itemsHost.children].some(
       element =>
         element.localName !== "panel-item" &&
-        !element.classList.contains("panel-item-container")
+        !element.classList.contains("panel-item-container") &&
+        !element.classList.contains("panel-section-custom-content")
     );
   }
 
@@ -441,6 +451,13 @@ export class SmartwindowPanelList extends MozLitElement {
     ></panel-item>`;
   }
 
+  #renderTemplate(template) {
+    if (!template || this.#hasCustomItems || this.#isEmpty()) {
+      return nothing;
+    }
+    return html`<div class="panel-section-custom-content">${template}</div>`;
+  }
+
   render() {
     return html`
       <link
@@ -452,7 +469,9 @@ export class SmartwindowPanelList extends MozLitElement {
         @click=${this.handlePanelClick}
         @keydown=${this.handleKeyDown}
       >
-        ${this.#renderContent()} ${this.#renderCommandFooter()}
+        ${this.#renderTemplate(this.headerTemplate)} ${this.#renderContent()}
+        ${this.#renderTemplate(this.footerTemplate)}
+        ${this.#renderCommandFooter()}
       </panel-list>
     `;
   }

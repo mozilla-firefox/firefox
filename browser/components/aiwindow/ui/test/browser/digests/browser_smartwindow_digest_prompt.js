@@ -205,7 +205,7 @@ describe("smartwindow-digest-prompt", () => {
     }));
     const win = tab.linkedBrowser.contentWindow;
     const button = digestEl.querySelector(".sw-prompt-button");
-    const label = button.shadowRoot.querySelector("label");
+    const title = digestEl.querySelector(".sw-digest-prompt-title");
 
     Assert.equal(
       win.getComputedStyle(button).whiteSpace,
@@ -213,7 +213,7 @@ describe("smartwindow-digest-prompt", () => {
       "The title should stay on one line"
     );
     Assert.equal(
-      win.getComputedStyle(label).textOverflow,
+      win.getComputedStyle(title).textOverflow,
       "ellipsis",
       "An overflowing title should end in an ellipsis"
     );

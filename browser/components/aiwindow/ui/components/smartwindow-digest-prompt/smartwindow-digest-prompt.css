@@ -25,6 +25,23 @@ smartwindow-digest-prompt .sw-prompt-button {
 }
 
 smartwindow-digest-prompt .sw-prompt-button::part(moz-button-label) {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-small);
+  min-width: 0;
+}
+
+.sw-digest-prompt-icon {
+  flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  /* Nudge for the icon's offset sparkle. */
+  margin-block-start: 1px;
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+}
+
+.sw-digest-prompt-title {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

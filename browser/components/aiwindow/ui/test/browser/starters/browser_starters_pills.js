@@ -215,6 +215,44 @@ describe("smartwindow-prompts", () => {
         );
       });
 
+      it("return to the start when a prompt is added at the front", async () => {
+        const prompts = buildManyPrompts();
+        const el = await createPromptsElement(tab, prompts);
+        await forceOverflowByShrinking(el);
+        el.shadowRoot.querySelector(".sw-prompts-scroll-end").click();
+        await TestUtils.waitForCondition(
+          () => el.canScrollStart,
+          "Wait for the scroll to advance past the first pill"
+        );
+
+        el.prompts = [{ text: "A new first prompt", type: "chat" }, ...prompts];
+        await el.updateComplete;
+
+        await TestUtils.waitForCondition(
+          () => !el.canScrollStart,
+          "The row scrolls back to the start"
+        );
+      });
+
+      it("keep their place when a later prompt is removed", async () => {
+        const prompts = buildManyPrompts();
+        const el = await createPromptsElement(tab, prompts);
+        await forceOverflowByShrinking(el);
+        el.shadowRoot.querySelector(".sw-prompts-scroll-end").click();
+        await TestUtils.waitForCondition(
+          () => el.canScrollStart,
+          "Wait for the scroll to advance past the first pill"
+        );
+        const container = el.shadowRoot.querySelector(".sw-prompts-container");
+        const scrolledTo = container.scrollLeft;
+
+        el.prompts = prompts.slice(0, -1);
+        await el.updateComplete;
+        await TestUtils.waitForTick();
+
+        is(container.scrollLeft, scrolledTo, "The row keeps its scroll");
+      });
+
       it("stop at the last pill without wrapping", async () => {
         const prompts = buildManyPrompts();
         const el = await createPromptsElement(tab, prompts);

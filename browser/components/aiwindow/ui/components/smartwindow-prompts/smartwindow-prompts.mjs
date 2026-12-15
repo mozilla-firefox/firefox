@@ -16,12 +16,22 @@ import "chrome://global/content/elements/moz-button.mjs";
 const MAX_VISIBLE_FAVICONS = 3;
 
 /**
+ * @param {object} [swPrompt]
+ * @returns {string|undefined} A key that stays the same across re-renders of
+ *   the same prompt.
+ */
+function promptKey(swPrompt) {
+  return swPrompt && `${swPrompt.type}:${swPrompt.id ?? swPrompt.text}`;
+}
+
+/**
  * A component for displaying conversation starter prompts.
  * Renders a list of prompt buttons that can be clicked to start a conversation.
  *
  * @property {Array<{text: string, type: string, previewIcons?: Array<{iconSrc: string}>, memory?: object, content?: object, id?: string, highlightExpiresAt?: number}>} prompts
  *   - Array of prompt objects to display. "digest" prompts render as
- *   smartwindow-digest-prompt.
+ *   smartwindow-digest-prompt, and a "digest-create" prompt renders as
+ *   smartwindow-digest-create-menu with its `suggestions`.
  */
 export class SmartWindowPrompts extends MozLitElement {
   static properties = {
@@ -63,6 +73,14 @@ export class SmartWindowPrompts extends MozLitElement {
       this.#observedContainer = container;
     }
 
+    if (
+      container &&
+      changedProperties.has("prompts") &&
+      promptKey(changedProperties.get("prompts")?.[0]) !==
+        promptKey(this.prompts[0])
+    ) {
+      container.scrollTo({ left: 0, behavior: "instant" });
+    }
     if (changedProperties.has("prompts") || changedProperties.has("mode")) {
       this.#updateScrollState();
     }
@@ -307,12 +325,25 @@ export class SmartWindowPrompts extends MozLitElement {
     `;
   }
 
+  /**
+   * @param {object} swPrompt
+   */
+  #renderDigestCreateMenu(swPrompt) {
+    return html`
+      <smartwindow-digest-create-menu
+        .suggestions=${swPrompt.suggestions}
+      ></smartwindow-digest-create-menu>
+    `;
+  }
+
   #renderPromptItem(swPrompt) {
     switch (swPrompt.type) {
       case "skeleton":
         return this.#renderSkeletonPrompt();
       case "digest":
         return this.#renderDigestPrompt(swPrompt);
+      case "digest-create":
+        return this.#renderDigestCreateMenu(swPrompt);
       default:
         return this.#renderPrompt(swPrompt);
     }
@@ -331,6 +362,10 @@ export class SmartWindowPrompts extends MozLitElement {
       <link
         rel="stylesheet"
         href="chrome://browser/content/aiwindow/components/smartwindow-digest-prompt.css"
+      />
+      <link
+        rel="stylesheet"
+        href="chrome://browser/content/aiwindow/components/smartwindow-digest-create-menu.css"
       />
       <div class="sw-prompts-wrapper">
         <!-- TODO : TODO a11y translations? -->

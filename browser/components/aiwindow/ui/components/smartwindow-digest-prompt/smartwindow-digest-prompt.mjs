@@ -289,7 +289,12 @@ export class SmartWindowDigestPrompt extends MozLitElement {
           @focusin=${this.#hasInteracted}
           aria-label=${title}
         >
-          ${title}
+          <img
+            class="sw-digest-prompt-icon"
+            src="chrome://browser/content/aiwindow/assets/smart-page-16.svg"
+            role="presentation"
+          />
+          <span class="sw-digest-prompt-title">${title}</span>
         </moz-button>
         <button
           class="sw-prompt-dismiss"
