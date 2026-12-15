@@ -4,7 +4,7 @@
 "use strict";
 
 const SJS_URL =
-  "https://example.com/browser/dom/tests/browser/file_browserPersist_progress.sjs";
+  "https://example.com/browser/dom/webbrowserpersist/test/browser/file_browserPersist_progress.sjs";
 
 /**
  * Saves a page containing the given resources and records the total progress

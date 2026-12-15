@@ -1,4 +1,8 @@
 [DEFAULT]
+support-files = [
+  "dummy.html",
+  "dummy.png",
+]
 
 ["browser_bug1204626.js"]
 support-files = [
@@ -13,6 +17,30 @@ support-files = [
   "file_persist_picture_source.html",
   "file_persist_image.png",
 ]
+
+["browser_persist_cookies.js"]
+support-files = [
+  "set-samesite-cookies-and-redirect.sjs",
+  "mimeme.sjs",
+]
+
+["browser_persist_cross_origin_iframe.js"]
+support-files = ["image.html"]
+
+["browser_persist_filename.js"]
+support-files = [
+  "file_browserPersist_filename.html",
+  "file_browserPersist_filename.css",
+  "file_browserPersist_a_very_long_filename_used_for_truncation_test.css",
+]
+
+["browser_persist_image_accept.js"]
+
+["browser_persist_mixed_content_image.js"]
+support-files = ["test_mixed_content_image.html"]
+
+["browser_persist_progress.js"]
+support-files = ["file_browserPersist_progress.sjs"]
 
 ["browser_save_form_input_state.js"]
 support-files = ["file_form_state.html"]

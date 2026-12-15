@@ -11,7 +11,6 @@ support-files = [
   "test_bug1004814.html",
   "worker_bug1004814.js",
   "dummy.html",
-  "dummy.png",
   "helper_localStorage.js",
 ]
 prefs = [
@@ -122,30 +121,6 @@ support-files = [
 ]
 
 ["browser_noopener_null_uri.js"]
-
-["browser_persist_cookies.js"]
-support-files = [
-  "set-samesite-cookies-and-redirect.sjs",
-  "mimeme.sjs",
-]
-
-["browser_persist_cross_origin_iframe.js"]
-support-files = ["image.html"]
-
-["browser_persist_filename.js"]
-support-files = [
-  "file_browserPersist_filename.html",
-  "file_browserPersist_filename.css",
-  "file_browserPersist_a_very_long_filename_used_for_truncation_test.css",
-]
-
-["browser_persist_image_accept.js"]
-
-["browser_persist_mixed_content_image.js"]
-support-files = ["test_mixed_content_image.html"]
-
-["browser_persist_progress.js"]
-support-files = ["file_browserPersist_progress.sjs"]
 
 ["browser_pointerlock_popup.js"]
 

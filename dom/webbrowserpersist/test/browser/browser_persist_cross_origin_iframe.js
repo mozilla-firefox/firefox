@@ -79,10 +79,10 @@ function checkContents(dir, expected, str) {
   );
 }
 
-async function addFrame(browser, path, selector) {
+async function addFrame(browser, givenPath, givenSelector) {
   await SpecialPowers.spawn(
     browser,
-    [path, selector],
+    [givenPath, givenSelector],
     async function (path, selector) {
       let document = content.document;
       let target = document.querySelector(selector);
