@@ -93,8 +93,6 @@ def build_issue(config, path, message, level):
         **{
             "path": path,
             "message": message,
-            "lineno": -1,
-            "column": -1,
             "level": level,
         },
     )

@@ -85,8 +85,10 @@ class Issue:
     :param linter: name of the linter that flagged this error
     :param path: path to the file containing the error
     :param message: text describing the error
-    :param lineno: line number that contains the error
-    :param column: column containing the error
+    :param lineno: line number that contains the error. Omit or use 0 for issues
+                   that apply to the whole file
+    :param column: column containing the error. Omit or use None when the issue
+                   isn't tied to a specific column
     :param level: severity of the error, either 'warning' or 'error' (default 'error')
     :param hint: suggestion for fixing the error (optional)
     :param source: source code context of the error (optional)
@@ -119,6 +121,15 @@ class Issue:
             raise TypeError(
                 f"{self.linter} produced a hint for {self.path} that is a "
                 f"{type(value).__name__}, hints must be strings: {value!r}"
+            )
+
+    @lineno.validator
+    @column.validator
+    def _check_position(self, attribute, value):
+        if value is not None and value < 0:
+            raise ValueError(
+                f"{self.linter} produced a negative {attribute.name} for "
+                f"{self.path}: {value}"
             )
 
     def __attrs_post_init__(self):
