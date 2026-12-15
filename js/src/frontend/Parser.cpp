@@ -8842,12 +8842,11 @@ GeneralParser<ParseHandler, Unit>::fieldInitializerOpt(
   if constexpr (!std::is_same_v<ParseHandler, SyntaxParseHandler>) {
     if (!isStatic && classInitializedMembers.inlinedPrefixOpen &&
         JS::Prefs::experimental_inline_simple_field_initializers()) {
-      // Computed names (`[expr] = 0;`) leave propAtom null. Index-like names
-      // need different bytecode than a plain InitProp.
-      uint32_t index;
+      // Computed names (`[expr] = 0;`) leave propAtom null. Numeric names,
+      // including index-like strings, are not NameNodes and need different
+      // bytecode than a plain InitProp.
       bool isPrivate = propAtom && handler_.isPrivateName(propName);
-      bool isPlainName = propAtom && (isPrivate || !this->parserAtoms().isIndex(
-                                                       propAtom, &index));
+      bool isPlainName = propAtom && propName->template is<NameNode>();
 
       InlinedFieldValueKind valueKind;
       double literalValue = 0;
