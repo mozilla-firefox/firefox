@@ -568,14 +568,9 @@ void ScaleColsUp2_16_C(uint16_t* dst_ptr,
 }
 
 // (1-f)a + fb can be replaced with a + f(b-a)
-#if defined(__arm__) || defined(__aarch64__)
-#define BLENDER(a, b, f) \
-  (uint8_t)((int)(a) + ((((int)((f)) * ((int)(b) - (int)(a))) + 0x8000) >> 16))
-#else
-// Intel uses 7 bit math with rounding.
+// 7 bit math with rounding matches all SIMD implementations.
 #define BLENDER(a, b, f) \
   (uint8_t)((int)(a) + (((int)((f) >> 9) * ((int)(b) - (int)(a)) + 0x40) >> 7))
-#endif
 
 void ScaleFilterCols_C(uint8_t* dst_ptr,
                        const uint8_t* src_ptr,
@@ -869,6 +864,100 @@ void ScaleAddRow_16_C(const uint16_t* src_ptr,
   }
 }
 
+// Returns 1 if a box of dx by dy (16.16) source pixels can have more than 256
+// pixels.  Up to 256 rows of 8 bit samples fit in 16 bit sums, and up to 256
+// pixels the 16.16 reciprocal of the box area is accurate to within 1/256.
+int ScaleBoxIsLarge(int dx, int dy) {
+  uint64_t boxwidth = ((uint64_t)(uint32_t)dx + 0xffffu) >> 16;
+  uint64_t boxheight = ((uint64_t)(uint32_t)dy + 0xffffu) >> 16;
+  return boxwidth * boxheight > 256;
+}
+
+// Sums boxheight rows into 32 bit sums, adding up to 256 rows at a time into
+// 16 bit sums with ScaleAddRow so the 16 bit sums cannot overflow.
+void ScaleAddRows_Large_C(const uint8_t* src_ptr,
+                          ptrdiff_t src_stride,
+                          int boxheight,
+                          int src_width,
+                          uint16_t* row16,
+                          uint32_t* row32,
+                          void (*ScaleAddRow)(const uint8_t* src_ptr,
+                                              uint16_t* dst_ptr,
+                                              int src_width)) {
+  int i, k;
+  memset(row32, 0, src_width * sizeof(uint32_t));
+  while (boxheight > 0) {
+    int n = boxheight < 256 ? boxheight : 256;
+    memset(row16, 0, src_width * sizeof(uint16_t));
+    for (k = 0; k < n; ++k) {
+      ScaleAddRow(src_ptr, row16, src_width);
+      src_ptr += src_stride;
+    }
+    for (i = 0; i < src_width; ++i) {
+      row32[i] += row16[i];
+    }
+    boxheight -= n;
+  }
+}
+
+// Averages each box of 32 bit column sums with a 64 bit sum and a rounded
+// divide.  channels is 1 for planes and 2 for interleaved UV.
+void ScaleAddCols_Large_C(int dst_width,
+                          int boxheight,
+                          int x,
+                          int dx,
+                          int channels,
+                          const uint32_t* src_ptr,
+                          uint8_t* dst_ptr) {
+  int i, j, c;
+  uint64_t ux = (uint32_t)x;
+  uint64_t udx = (uint32_t)dx;
+  for (i = 0; i < dst_width; ++i) {
+    int ix = (int)(ux >> 16);
+    int boxwidth;
+    uint64_t area;
+    ux += udx;
+    boxwidth = (int)(ux >> 16) - ix;
+    boxwidth = boxwidth < 1 ? 1 : boxwidth;
+    area = (uint64_t)boxwidth * boxheight;
+    for (c = 0; c < channels; ++c) {
+      uint64_t sum = 0;
+      for (j = 0; j < boxwidth; ++j) {
+        sum += src_ptr[(ix + j) * channels + c];
+      }
+      *dst_ptr++ = (uint8_t)((sum + area / 2) / area);
+    }
+  }
+}
+
+void ScaleAddCols_Large_16_C(int dst_width,
+                             int boxheight,
+                             int x,
+                             int dx,
+                             int channels,
+                             const uint32_t* src_ptr,
+                             uint16_t* dst_ptr) {
+  int i, j, c;
+  uint64_t ux = (uint32_t)x;
+  uint64_t udx = (uint32_t)dx;
+  for (i = 0; i < dst_width; ++i) {
+    int ix = (int)(ux >> 16);
+    int boxwidth;
+    uint64_t area;
+    ux += udx;
+    boxwidth = (int)(ux >> 16) - ix;
+    boxwidth = boxwidth < 1 ? 1 : boxwidth;
+    area = (uint64_t)boxwidth * boxheight;
+    for (c = 0; c < channels; ++c) {
+      uint64_t sum = 0;
+      for (j = 0; j < boxwidth; ++j) {
+        sum += src_ptr[(ix + j) * channels + c];
+      }
+      *dst_ptr++ = (uint16_t)((sum + area / 2) / area);
+    }
+  }
+}
+
 // ARGB scale row functions
 
 void ScaleARGBRowDown2_C(const uint8_t* src_argb,
@@ -1155,6 +1244,86 @@ void ScaleUVRowDownEvenBox_C(const uint8_t* src_uv,
   }
 }
 
+void ScaleUVRowDown2_16_C(const uint16_t* src_uv,
+                          ptrdiff_t src_stride,
+                          uint16_t* dst_uv,
+                          int dst_width) {
+  int x;
+  (void)src_stride;
+  for (x = 0; x < dst_width; ++x) {
+    dst_uv[0] = src_uv[2];  // Store the 2nd UV
+    dst_uv[1] = src_uv[3];
+    src_uv += 4;
+    dst_uv += 2;
+  }
+}
+
+void ScaleUVRowDown2Linear_16_C(const uint16_t* src_uv,
+                                ptrdiff_t src_stride,
+                                uint16_t* dst_uv,
+                                int dst_width) {
+  int x;
+  (void)src_stride;
+  for (x = 0; x < dst_width; ++x) {
+    dst_uv[0] = (uint16_t)(((uint32_t)src_uv[0] + src_uv[2] + 1) >> 1);
+    dst_uv[1] = (uint16_t)(((uint32_t)src_uv[1] + src_uv[3] + 1) >> 1);
+    src_uv += 4;
+    dst_uv += 2;
+  }
+}
+
+void ScaleUVRowDown2Box_16_C(const uint16_t* src_uv,
+                             ptrdiff_t src_stride,
+                             uint16_t* dst_uv,
+                             int dst_width) {
+  int x;
+  for (x = 0; x < dst_width; ++x) {
+    dst_uv[0] = (uint16_t)(((uint32_t)src_uv[0] + src_uv[2] +
+                            src_uv[src_stride] + src_uv[src_stride + 2] + 2) >>
+                           2);
+    dst_uv[1] =
+        (uint16_t)(((uint32_t)src_uv[1] + src_uv[3] + src_uv[src_stride + 1] +
+                    src_uv[src_stride + 3] + 2) >>
+                   2);
+    src_uv += 4;
+    dst_uv += 2;
+  }
+}
+
+void ScaleUVRowDownEven_16_C(const uint16_t* src_uv,
+                             ptrdiff_t src_stride,
+                             int src_stepx,
+                             uint16_t* dst_uv,
+                             int dst_width) {
+  int x;
+  (void)src_stride;
+  for (x = 0; x < dst_width; ++x) {
+    dst_uv[0] = src_uv[0];
+    dst_uv[1] = src_uv[1];
+    src_uv += src_stepx * 2;
+    dst_uv += 2;
+  }
+}
+
+void ScaleUVRowDownEvenBox_16_C(const uint16_t* src_uv,
+                                ptrdiff_t src_stride,
+                                int src_stepx,
+                                uint16_t* dst_uv,
+                                int dst_width) {
+  int x;
+  for (x = 0; x < dst_width; ++x) {
+    dst_uv[0] = (uint16_t)(((uint32_t)src_uv[0] + src_uv[2] +
+                            src_uv[src_stride] + src_uv[src_stride + 2] + 2) >>
+                           2);
+    dst_uv[1] =
+        (uint16_t)(((uint32_t)src_uv[1] + src_uv[3] + src_uv[src_stride + 1] +
+                    src_uv[src_stride + 3] + 2) >>
+                   2);
+    src_uv += src_stepx * 2;
+    dst_uv += 2;
+  }
+}
+
 void ScaleUVRowUp2_Linear_C(const uint8_t* src_ptr,
                             uint8_t* dst_ptr,
                             int dst_width) {
@@ -1382,6 +1551,118 @@ void ScaleUVAddCols3_C(int dst_width,
   }
 }
 
+// Scales a single row of 16-bit UV pixels using point sampling.
+void ScaleUVCols_16_C(uint16_t* dst_uv,
+                      const uint16_t* src_uv,
+                      int dst_width,
+                      int x,
+                      int dx) {
+  int j;
+  for (j = 0; j < dst_width; ++j) {
+    const uint16_t* src = src_uv + (x >> 16) * 2;
+    dst_uv[0] = src[0];
+    dst_uv[1] = src[1];
+    dst_uv += 2;
+    x += dx;
+  }
+}
+
+void ScaleUVCols64_16_C(uint16_t* dst_uv,
+                        const uint16_t* src_uv,
+                        int dst_width,
+                        int x32,
+                        int dx) {
+  int64_t x = (int64_t)(x32);
+  int j;
+  for (j = 0; j < dst_width; ++j) {
+    const uint16_t* src = src_uv + (x >> 16) * 2;
+    dst_uv[0] = src[0];
+    dst_uv[1] = src[1];
+    dst_uv += 2;
+    x += dx;
+  }
+}
+
+// Scales a single row of 16-bit UV pixels up by 2x using point sampling.
+void ScaleUVColsUp2_16_C(uint16_t* dst_uv,
+                         const uint16_t* src_uv,
+                         int dst_width,
+                         int x,
+                         int dx) {
+  int j;
+  (void)x;
+  (void)dx;
+  for (j = 0; j < dst_width - 1; j += 2) {
+    dst_uv[0] = dst_uv[2] = src_uv[0];
+    dst_uv[1] = dst_uv[3] = src_uv[1];
+    src_uv += 2;
+    dst_uv += 4;
+  }
+  if (dst_width & 1) {
+    dst_uv[0] = src_uv[0];
+    dst_uv[1] = src_uv[1];
+  }
+}
+
+#define BLENDER_16(a, b, f)                                                   \
+  (uint16_t)((int)(a) +                                                       \
+             (int)((((int64_t)((f)) * ((int64_t)(b) - (int)(a))) + 0x8000) >> \
+                   16))
+
+void ScaleUVFilterCols_16_C(uint16_t* dst_uv,
+                            const uint16_t* src_uv,
+                            int dst_width,
+                            int x,
+                            int dx) {
+  int j;
+  for (j = 0; j < dst_width; ++j) {
+    int xi = (x >> 16) * 2;
+    int xf = x & 0xffff;
+    const uint16_t* a = src_uv + xi;
+    const uint16_t* b = a + 2;
+    dst_uv[0] = BLENDER_16(a[0], b[0], xf);
+    dst_uv[1] = BLENDER_16(a[1], b[1], xf);
+    dst_uv += 2;
+    x += dx;
+  }
+}
+
+void ScaleUVFilterCols64_16_C(uint16_t* dst_uv,
+                              const uint16_t* src_uv,
+                              int dst_width,
+                              int x32,
+                              int dx) {
+  int64_t x = (int64_t)(x32);
+  int j;
+  for (j = 0; j < dst_width; ++j) {
+    int64_t xi = (x >> 16) * 2;
+    int xf = x & 0xffff;
+    const uint16_t* a = src_uv + xi;
+    const uint16_t* b = a + 2;
+    dst_uv[0] = BLENDER_16(a[0], b[0], xf);
+    dst_uv[1] = BLENDER_16(a[1], b[1], xf);
+    dst_uv += 2;
+    x += dx;
+  }
+}
+#undef BLENDER_16
+
+// Scale 16-bit UV columns by 3 box filter.
+void ScaleUVAddCols3_16_C(int dst_width,
+                          int scaleval,
+                          const uint32_t* src_uv,
+                          uint16_t* dst_uv) {
+  int i;
+  for (i = 0; i < dst_width; ++i) {
+    uint32_t u = src_uv[0] + src_uv[2] + src_uv[4];
+    uint32_t v = src_uv[1] + src_uv[3] + src_uv[5];
+    src_uv += 6;
+    dst_uv[0] = (uint16_t)((u * (uint32_t)scaleval) >> 16);
+    dst_uv[1] = (uint16_t)((v * (uint32_t)scaleval) >> 16);
+    dst_uv += 2;
+  }
+}
+
 // Scale plane vertically with bilinear interpolation.
 void ScalePlaneVertical(int src_height,
                         int dst_width,
@@ -1536,18 +1817,10 @@ void ScalePlaneVertical_16(int src_height,
   assert(dst_width > 0);
   assert(dst_height > 0);
   src_argb += (x >> 16) * wpp;
-#if defined(HAS_INTERPOLATEROW_16_SSSE3)
-  if (TestCpuFlag(kCpuHasSSSE3)) {
-    InterpolateRow = InterpolateRow_16_Any_SSSE3;
-    if (IS_ALIGNED(dst_width_words, 16)) {
-      InterpolateRow = InterpolateRow_16_SSSE3;
-    }
-  }
-#endif
 #if defined(HAS_INTERPOLATEROW_16_AVX2)
   if (TestCpuFlag(kCpuHasAVX2)) {
     InterpolateRow = InterpolateRow_16_Any_AVX2;
-    if (IS_ALIGNED(dst_width_words, 32)) {
+    if (IS_ALIGNED(dst_width_words, 16)) {
       InterpolateRow = InterpolateRow_16_AVX2;
     }
   }
@@ -1565,6 +1838,11 @@ void ScalePlaneVertical_16(int src_height,
     }
   }
 #endif
+#if defined(HAS_INTERPOLATEROW_16_SVE2)
+  if (TestCpuFlag(kCpuHasSVE2)) {
+    InterpolateRow = InterpolateRow_16_SVE2;
+  }
+#endif
 #if defined(HAS_INTERPOLATEROW_16_SME)
   if (TestCpuFlag(kCpuHasSME)) {
     InterpolateRow = InterpolateRow_16_SME;
@@ -1575,11 +1853,32 @@ void ScalePlaneVertical_16(int src_height,
     InterpolateRow = InterpolateRow_16_HVX;
   }
 #endif
+#if defined(HAS_INTERPOLATEROW_16_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    InterpolateRow = InterpolateRow_16_RVV;
+  }
+#endif
 #if defined(HAS_INTERPOLATEROW_16_WASMSIMD)
   if (TestCpuFlag(kCpuHasWASMSIMD)) {
     InterpolateRow = InterpolateRow_16_Any_WASMSIMD;
     if (IS_ALIGNED(dst_width_words, 8)) {
       InterpolateRow = InterpolateRow_16_WASMSIMD;
+    }
+  }
+#endif
+#if defined(HAS_INTERPOLATEROW_16_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    InterpolateRow = InterpolateRow_16_Any_LSX;
+    if (IS_ALIGNED(dst_width_words, 8)) {
+      InterpolateRow = InterpolateRow_16_LSX;
+    }
+  }
+#endif
+#if defined(HAS_INTERPOLATEROW_16_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    InterpolateRow = InterpolateRow_16_Any_LASX;
+    if (IS_ALIGNED(dst_width_words, 16)) {
+      InterpolateRow = InterpolateRow_16_LASX;
     }
   }
 #endif
@@ -1673,54 +1972,89 @@ void ScaleSlope(int src_width,
   assert(src_height != 0);
   assert(dst_width > 0);
   assert(dst_height > 0);
-  // Check for 1 pixel and avoid FixedDiv overflow.
-  // TODO(b/573815252): Fix center coordinate calculation when dst == 1 and
-  // src == 32768.
-  if (dst_width == 1 && Abs(src_width) >= 32768) {
-    dst_width = Abs(src_width);
-  }
-  if (dst_height == 1 && src_height >= 32768) {
-    dst_height = src_height;
-  }
   if (filtering == kFilterBox) {
     // Scale step for point sampling duplicates all pixels equally.
-    *dx = FixedDiv(Abs(src_width), dst_width);
-    *dy = FixedDiv(src_height, dst_height);
+    int abs_src_width = Abs(src_width);
+    if ((int64_t)abs_src_width >= (int64_t)dst_width * 32768) {
+      *dx = (int)(((uint64_t)(uint32_t)abs_src_width << 16) /
+                  (uint32_t)dst_width);
+    } else {
+      *dx = FixedDiv(abs_src_width, dst_width);
+    }
+    if ((int64_t)src_height >= (int64_t)dst_height * 32768) {
+      *dy = (int)(((uint64_t)(uint32_t)src_height << 16) /
+                  (uint32_t)dst_height);
+    } else {
+      *dy = FixedDiv(src_height, dst_height);
+    }
     *x = 0;
     *y = 0;
   } else if (filtering == kFilterBilinear) {
     // Scale step for bilinear sampling renders last pixel once for upsample.
-    if (dst_width <= Abs(src_width)) {
+    if (dst_width == 1 && Abs(src_width) >= 32768) {
+      *dx = 0;
+      *x = ((Abs(src_width) / 2) << 16) - 32768;
+    } else if (dst_width <= Abs(src_width)) {
       *dx = FixedDiv(Abs(src_width), dst_width);
       *x = CENTERSTART(*dx, -32768);  // Subtract 0.5 (32768) to center filter.
-    } else if (src_width > 1 && dst_width > 1) {
+    } else if (Abs(src_width) > 1 && dst_width > 1) {
       *dx = FixedDiv1(Abs(src_width), dst_width);
       *x = 0;
+    } else {
+      *dx = 0;
+      *x = 0;
     }
-    if (dst_height <= src_height) {
+    if (dst_height == 1 && src_height >= 32768) {
+      *dy = 0;
+      *y = ((src_height / 2) << 16) - 32768;
+    } else if (dst_height <= src_height) {
       *dy = FixedDiv(src_height, dst_height);
       *y = CENTERSTART(*dy, -32768);  // Subtract 0.5 (32768) to center filter.
     } else if (src_height > 1 && dst_height > 1) {
       *dy = FixedDiv1(src_height, dst_height);
       *y = 0;
+    } else {
+      *dy = 0;
+      *y = 0;
     }
   } else if (filtering == kFilterLinear) {
     // Scale step for bilinear sampling renders last pixel once for upsample.
-    if (dst_width <= Abs(src_width)) {
+    if (dst_width == 1 && Abs(src_width) >= 32768) {
+      *dx = 0;
+      *x = (Abs(src_width) / 2) << 16;
+    } else if (dst_width <= Abs(src_width)) {
       *dx = FixedDiv(Abs(src_width), dst_width);
       *x = CENTERSTART(*dx, -32768);  // Subtract 0.5 (32768) to center filter.
-    } else if (src_width > 1 && dst_width > 1) {
+    } else if (Abs(src_width) > 1 && dst_width > 1) {
       *dx = FixedDiv1(Abs(src_width), dst_width);
       *x = 0;
+    } else {
+      *dx = 0;
+      *x = 0;
     }
-    *dy = FixedDiv(src_height, dst_height);
-    *y = *dy >> 1;
+    if (dst_height == 1 && src_height >= 32768) {
+      *dy = 0;
+      *y = (src_height / 2) << 16;
+    } else {
+      *dy = FixedDiv(src_height, dst_height);
+      *y = *dy >> 1;
+    }
   } else {
     // Scale step for point sampling duplicates all pixels equally.
-    *dx = FixedDiv(Abs(src_width), dst_width);
-    *dy = FixedDiv(src_height, dst_height);
-    *x = CENTERSTART(*dx, 0);
-    *y = CENTERSTART(*dy, 0);
+    if (dst_width == 1 && Abs(src_width) >= 32768) {
+      *dx = 0;
+      *x = (Abs(src_width) / 2) << 16;
+    } else {
+      *dx = FixedDiv(Abs(src_width), dst_width);
+      *x = CENTERSTART(*dx, 0);
+    }
+    if (dst_height == 1 && src_height >= 32768) {
+      *dy = 0;
+      *y = (src_height / 2) << 16;
+    } else {
+      *dy = FixedDiv(src_height, dst_height);
+      *y = CENTERSTART(*dy, 0);
+    }
   }
   // Negative src_width means horizontally mirror.
   if (src_width < 0) {
@@ -1730,6 +2064,36 @@ void ScaleSlope(int src_width,
   }
 }
 #undef CENTERSTART
+
+float ScaleSumSamples_C(const float* src, float* dst, float scale, int width) {
+  float fsum = 0.f;
+  int i;
+  for (i = 0; i < width; ++i) {
+    float v = *src++;
+    fsum += v * v;
+    *dst++ = v * scale;
+  }
+  return fsum;
+}
+
+float ScaleMaxSamples_C(const float* src, float* dst, float scale, int width) {
+  float fmax = 0.f;
+  int i;
+  for (i = 0; i < width; ++i) {
+    float v = *src++;
+    float vs = v * scale;
+    fmax = (v > fmax) ? v : fmax;
+    *dst++ = vs;
+  }
+  return fmax;
+}
+
+void ScaleSamples_C(const float* src, float* dst, float scale, int width) {
+  int i;
+  for (i = 0; i < width; ++i) {
+    *dst++ = *src++ * scale;
+  }
+}
 
 #ifdef __cplusplus
 }  // extern "C"

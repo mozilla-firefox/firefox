@@ -1,6 +1,6 @@
 # Introduction
 
-Rotation by multiplies of 90 degrees allows mobile devices to rotate webcams from landscape to portrait.  The higher level functions ConvertToI420 and ConvertToARGB allow rotation of any format.  Optimized functionality is supported for I420, ARGB, NV12 and NV21.
+Rotation by multiplies of 90 degrees allows mobile devices to rotate webcams from landscape to portrait.  The higher level functions ConvertToI420 and ConvertToARGB allow rotation of any format.  Optimized functionality is supported for I420, ARGB, RGB24/RAW/YUV24, NV12 and NV21.
 
 # ConvertToI420
 
@@ -75,7 +75,19 @@ For other planar YUV formats (I444, I422, I411, I400, NV16, NV24), the planar fu
 
 Same as I420, but implementation is less optimized - reads columns and writes rows.
 
-Rotate by 90, or any angle, can be achieved using ARGBAffine.
+AR30 and AB30 (10 bit per channel, 2 bit alpha) are also 4 bytes per pixel,
+so `AR30Rotate` and `AB30Rotate` are aliases of `ARGBRotate` and use the same
+SIMD transpose and mirror row functions on every CPU. `AR30Mirror` and
+`AB30Mirror` are aliases of `ARGBMirror`.
+
+# RGBRotate
+
+    LIBYUV_API
+    int RGBRotate(const uint8_t* src_rgb, int src_stride_rgb,
+                  uint8_t* dst_rgb, int dst_stride_rgb,
+                  int src_width, int src_height, enum RotationMode mode);
+
+Rotates 24-bit (3 bytes per pixel) packed formats including RGB24, RAW, and YUV24. Arbitrary byte strides are supported (strides need not be multiples of 3 or 4). `RGBRotate` handles `kRotate0` via `CopyPlane`, `kRotate180` via `RGB24Mirror` with negative height, and `kRotate90`/`kRotate270` via an internal 24-bit transpose. Source and destination should not overlap (`RGBRotate` does not rotate in place). Passing a negative `src_height` vertically flips the source prior to rotation.
 
 # Mirror - Horizontal Flip
 
@@ -91,6 +103,9 @@ Mirror functions for horizontally flipping an image, which can be useful for 'se
     int ARGBMirror(const uint8* src_argb, int src_stride_argb,
                    uint8* dst_argb, int dst_stride_argb,
                    int width, int height);
+    int RGB24Mirror(const uint8_t* src_rgb24, int src_stride_rgb24,
+                    uint8_t* dst_rgb24, int dst_stride_rgb24,
+                    int width, int height);
 
 Mirror functionality can also be achieved with the I420Scale and ARGBScale functions by passing negative width and/or height.
 
@@ -98,7 +113,7 @@ Mirror functionality can also be achieved with the I420Scale and ARGBScale funct
 
 Inverting can be achieved with almost any libyuv function by passing a negative source height.
 
-I420Mirror and ARGBMirror can also be used to rotate by 180 degrees by passing a negative height.
+I420Mirror, ARGBMirror, and RGB24Mirror can also be used to rotate by 180 degrees by passing a negative height.
 
 # Cropping - Vertical Flip
 

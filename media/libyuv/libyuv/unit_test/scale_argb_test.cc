@@ -238,7 +238,8 @@ static int ARGBClipTestFilter(int src_width,
 #define DX(x, nom, denom) static_cast<int>((Abs(x) / nom) * nom)
 #define SX(x, nom, denom) static_cast<int>((x / nom) * denom)
 
-#define TEST_FACTOR1(DISABLED_, name, filter, nom, denom, max_diff)          \
+#define TEST_FACTOR1(DISABLED_, name, filter, nom, denom, max_diff,          \
+                     clip_max_diff)                                          \
   TEST_F(LibYUVScaleTest, ARGBScaleDownBy##name##_##filter) {                \
     int diff = ARGBTestFilter(                                               \
         SX(benchmark_width_, nom, denom), SX(benchmark_height_, nom, denom), \
@@ -252,27 +253,26 @@ static int ARGBClipTestFilter(int src_width,
         SX(benchmark_width_, nom, denom), SX(benchmark_height_, nom, denom), \
         DX(benchmark_width_, nom, denom), DX(benchmark_height_, nom, denom), \
         kFilter##filter, benchmark_iterations_);                             \
-    ASSERT_LE(diff, max_diff);                                               \
+    ASSERT_LE(diff, clip_max_diff);                                          \
   }
 
-// Test a scale factor with all 4 filters.  Expect unfiltered to be exact, but
-// filtering is different fixed point implementations for SSSE3, Neon and C.
+// Test a scale factor with all 4 filters.  Expect exact for SIMD vs C.
 #ifndef DISABLE_SLOW_TESTS
-#define TEST_FACTOR(name, nom, denom)           \
-  TEST_FACTOR1(, name, None, nom, denom, 0)     \
-  TEST_FACTOR1(, name, Linear, nom, denom, 3)   \
-  TEST_FACTOR1(, name, Bilinear, nom, denom, 3) \
-  TEST_FACTOR1(, name, Box, nom, denom, 3)
+#define TEST_FACTOR(name, nom, denom)              \
+  TEST_FACTOR1(, name, None, nom, denom, 0, 0)     \
+  TEST_FACTOR1(, name, Linear, nom, denom, 0, 3)   \
+  TEST_FACTOR1(, name, Bilinear, nom, denom, 0, 3) \
+  TEST_FACTOR1(, name, Box, nom, denom, 0, 3)
 #else
 #if defined(ENABLE_FULL_TESTS)
-#define TEST_FACTOR(name, nom, denom)                    \
-  TEST_FACTOR1(DISABLED_, name, None, nom, denom, 0)     \
-  TEST_FACTOR1(DISABLED_, name, Linear, nom, denom, 3)   \
-  TEST_FACTOR1(DISABLED_, name, Bilinear, nom, denom, 3) \
-  TEST_FACTOR1(DISABLED_, name, Box, nom, denom, 3)
+#define TEST_FACTOR(name, nom, denom)                       \
+  TEST_FACTOR1(DISABLED_, name, None, nom, denom, 0, 0)     \
+  TEST_FACTOR1(DISABLED_, name, Linear, nom, denom, 0, 3)   \
+  TEST_FACTOR1(DISABLED_, name, Bilinear, nom, denom, 0, 3) \
+  TEST_FACTOR1(DISABLED_, name, Box, nom, denom, 0, 3)
 #else
 #define TEST_FACTOR(name, nom, denom) \
-  TEST_FACTOR1(DISABLED_, name, Bilinear, nom, denom, 3)
+  TEST_FACTOR1(DISABLED_, name, Bilinear, nom, denom, 0, 3)
 #endif
 #endif
 
@@ -289,7 +289,8 @@ TEST_FACTOR(3, 1, 3)
 #undef SX
 #undef DX
 
-#define TEST_SCALETO1(DISABLED_, name, width, height, filter, max_diff)        \
+#define TEST_SCALETO1(DISABLED_, name, width, height, filter, max_diff,        \
+                      clip_max_diff)                                           \
   TEST_F(LibYUVScaleTest, name##To##width##x##height##_##filter) {             \
     int diff = ARGBTestFilter(benchmark_width_, benchmark_height_, width,      \
                               height, kFilter##filter, benchmark_iterations_,  \
@@ -308,33 +309,33 @@ TEST_FACTOR(3, 1, 3)
     int diff =                                                                 \
         ARGBClipTestFilter(benchmark_width_, benchmark_height_, width, height, \
                            kFilter##filter, benchmark_iterations_);            \
-    ASSERT_LE(diff, max_diff);                                                 \
+    ASSERT_LE(diff, clip_max_diff);                                            \
   }                                                                            \
   TEST_F(LibYUVScaleTest,                                                      \
          DISABLED_##name##ClipFrom##width##x##height##_##filter) {             \
     int diff = ARGBClipTestFilter(width, height, Abs(benchmark_width_),        \
                                   Abs(benchmark_height_), kFilter##filter,     \
                                   benchmark_iterations_);                      \
-    ASSERT_LE(diff, max_diff);                                                 \
+    ASSERT_LE(diff, clip_max_diff);                                            \
   }
 
 #ifndef DISABLE_SLOW_TESTS
 // Test scale to a specified size with all 4 filters.
-#define TEST_SCALETO(name, width, height)           \
-  TEST_SCALETO1(, name, width, height, None, 0)     \
-  TEST_SCALETO1(, name, width, height, Linear, 3)   \
-  TEST_SCALETO1(, name, width, height, Bilinear, 3) \
-  TEST_SCALETO1(, name, width, height, Box, 3)
+#define TEST_SCALETO(name, width, height)              \
+  TEST_SCALETO1(, name, width, height, None, 0, 0)     \
+  TEST_SCALETO1(, name, width, height, Linear, 0, 3)   \
+  TEST_SCALETO1(, name, width, height, Bilinear, 0, 3) \
+  TEST_SCALETO1(, name, width, height, Box, 0, 3)
 #else
 #if defined(ENABLE_FULL_TESTS)
-#define TEST_SCALETO(name, width, height)                    \
-  TEST_SCALETO1(DISABLED_, name, width, height, None, 0)     \
-  TEST_SCALETO1(DISABLED_, name, width, height, Linear, 3)   \
-  TEST_SCALETO1(DISABLED_, name, width, height, Bilinear, 3) \
-  TEST_SCALETO1(DISABLED_, name, width, height, Box, 3)
+#define TEST_SCALETO(name, width, height)                       \
+  TEST_SCALETO1(DISABLED_, name, width, height, None, 0, 0)     \
+  TEST_SCALETO1(DISABLED_, name, width, height, Linear, 0, 3)   \
+  TEST_SCALETO1(DISABLED_, name, width, height, Bilinear, 0, 3) \
+  TEST_SCALETO1(DISABLED_, name, width, height, Box, 0, 3)
 #else
 #define TEST_SCALETO(name, width, height) \
-  TEST_SCALETO1(DISABLED_, name, width, height, Bilinear, 3)
+  TEST_SCALETO1(DISABLED_, name, width, height, Bilinear, 0, 3)
 #endif
 #endif
 
@@ -580,10 +581,10 @@ TEST_F(LibYUVScaleTest, ARGBTest4x) {
               kFilterBilinear);
   }
 
-  ASSERT_NEAR(66, dest_pixels[0], 4);
-  ASSERT_NEAR(255 - 66, dest_pixels[1], 4);
-  ASSERT_NEAR(67, dest_pixels[2], 4);
-  ASSERT_NEAR(76, dest_pixels[3], 4);
+  ASSERT_EQ(66, dest_pixels[0]);
+  ASSERT_EQ(190, dest_pixels[1]);
+  ASSERT_EQ(67, dest_pixels[2]);
+  ASSERT_EQ(76, dest_pixels[3]);
 
   ARGBScale(orig_pixels, kSrcStride, 640, 4, dest_pixels, kDstStride, 160, 1,
             kFilterNone);
@@ -677,5 +678,147 @@ TEST_F(LibYUVScaleTest, ARGBScaleLargeImageOver2GB) {
   free(src);
 }
 #endif
+
+// A clip as wide as twice the source width used to select the 2x column
+// upsampler even when the scale was not 2x.
+TEST_F(LibYUVScaleTest, ARGBScaleClip_ClipWidthTwiceSource) {
+  const int kSrcWidth = 32;
+  const int kSrcHeight = 3;
+  const int kDstWidth = 256;
+  const int kDstHeight = 9;
+  const int kClipWidth = kSrcWidth * 2;
+  align_buffer_page_end(src, kSrcWidth * kSrcHeight * 4);
+  align_buffer_page_end(dst_full, kDstWidth * kDstHeight * 4);
+  align_buffer_page_end(dst_clip, kDstWidth * kDstHeight * 4);
+  MemRandomize(src, kSrcWidth * kSrcHeight * 4);
+  for (FilterMode f : {kFilterNone, kFilterLinear, kFilterBilinear}) {
+    memset(dst_full, 1, kDstWidth * kDstHeight * 4);
+    memset(dst_clip, 2, kDstWidth * kDstHeight * 4);
+    EXPECT_EQ(0, ARGBScale(src, kSrcWidth * 4, kSrcWidth, kSrcHeight, dst_full,
+                           kDstWidth * 4, kDstWidth, kDstHeight, f));
+    for (int x = 0; x < kDstWidth; x += kClipWidth) {
+      EXPECT_EQ(0, ARGBScaleClip(src, kSrcWidth * 4, kSrcWidth, kSrcHeight,
+                                 dst_clip, kDstWidth * 4, kDstWidth, kDstHeight,
+                                 x, 0, kClipWidth, kDstHeight, f));
+    }
+    for (int i = 0; i < kDstWidth * kDstHeight * 4; ++i) {
+      ASSERT_EQ(dst_full[i], dst_clip[i]) << "filter " << f << " byte " << i;
+    }
+  }
+  free_aligned_buffer_page_end(src);
+  free_aligned_buffer_page_end(dst_full);
+  free_aligned_buffer_page_end(dst_clip);
+}
+
+TEST_F(LibYUVScaleTest, ARGBScaleDown2Linear_Invert) {
+  const int kSrcWidth = 16;
+  const int kSrcHeight = 4;
+  const int kDstWidth = 8;
+  const int kDstHeight = 2;
+  align_buffer_page_end(src, kSrcWidth * kSrcHeight * 4);
+  align_buffer_page_end(dst, kDstWidth * kDstHeight * 4);
+  MemRandomize(src, kSrcWidth * kSrcHeight * 4);
+
+  for (int sign : {1, -1}) {
+    memset(dst, 0xcd, kDstWidth * kDstHeight * 4);
+    EXPECT_EQ(0,
+              ARGBScale(src, kSrcWidth * 4, kSrcWidth, sign * kSrcHeight, dst,
+                        kDstWidth * 4, kDstWidth, kDstHeight, kFilterLinear));
+    for (int y = 0; y < kDstHeight; ++y) {
+      int sy = (sign > 0) ? (y * 2 + 1) : (kSrcHeight - 1 - (y * 2 + 1));
+      const uint8_t* srow = src + sy * kSrcWidth * 4;
+      const uint8_t* drow = dst + y * kDstWidth * 4;
+      for (int x = 0; x < kDstWidth; ++x) {
+        for (int c = 0; c < 4; ++c) {
+          int expected =
+              (srow[(x * 2) * 4 + c] + srow[(x * 2 + 1) * 4 + c] + 1) >> 1;
+          ASSERT_EQ(expected, drow[x * 4 + c])
+              << "sign=" << sign << " y=" << y << " x=" << x << " c=" << c;
+        }
+      }
+    }
+  }
+
+  free_aligned_buffer_page_end(src);
+  free_aligned_buffer_page_end(dst);
+}
+
+TEST_F(LibYUVScaleTest, ARGBScaleClip_BoundsAndValidation) {
+  // 1. clip_x > 0 with positive and negative src_width (bilinear downscale).
+  {
+    const int kSrcW = 10, kSrcH = 4, kDstW = 9, kDstH = 3;
+    const int kClipX = 5, kClipW = 4;
+    align_buffer_page_end(src, kSrcW * kSrcH * 4);
+    align_buffer_page_end(dst_full, kDstW * kDstH * 4);
+    align_buffer_page_end(dst_clip, kDstW * kDstH * 4);
+    MemRandomize(src, kSrcW * kSrcH * 4);
+    for (int sign : {1, -1}) {
+      memset(dst_full, 1, kDstW * kDstH * 4);
+      memset(dst_clip, 1, kDstW * kDstH * 4);
+      EXPECT_EQ(0, ARGBScale(src, kSrcW * 4, sign * kSrcW, kSrcH, dst_full,
+                             kDstW * 4, kDstW, kDstH, kFilterBilinear));
+      EXPECT_EQ(0, ARGBScaleClip(src, kSrcW * 4, sign * kSrcW, kSrcH, dst_clip,
+                                 kDstW * 4, kDstW, kDstH, kClipX, 0, kClipW,
+                                 kDstH, kFilterBilinear));
+      for (int y = 0; y < kDstH; ++y) {
+        for (int x = kClipX; x < kClipX + kClipW; ++x) {
+          for (int c = 0; c < 4; ++c) {
+            ASSERT_EQ(dst_full[(y * kDstW + x) * 4 + c],
+                      dst_clip[(y * kDstW + x) * 4 + c])
+                << "sign=" << sign << " y=" << y << " x=" << x << " c=" << c;
+          }
+        }
+      }
+    }
+    free_aligned_buffer_page_end(src);
+    free_aligned_buffer_page_end(dst_full);
+    free_aligned_buffer_page_end(dst_clip);
+  }
+
+  // 2. clip_y > 0 touching bottom rows with kFilterLinear vertical upscale.
+  {
+    const int kSrcW = 8, kSrcH = 4, kDstW = 16, kDstH = 8;
+    const int kClipY = 6, kClipH = 2;
+    align_buffer_page_end(src, kSrcW * kSrcH * 4);
+    align_buffer_page_end(dst_full, kDstW * kDstH * 4);
+    align_buffer_page_end(dst_clip, kDstW * kDstH * 4);
+    MemRandomize(src, kSrcW * kSrcH * 4);
+    memset(dst_full, 1, kDstW * kDstH * 4);
+    memset(dst_clip, 1, kDstW * kDstH * 4);
+    EXPECT_EQ(0, ARGBScale(src, kSrcW * 4, kSrcW, kSrcH, dst_full, kDstW * 4,
+                           kDstW, kDstH, kFilterLinear));
+    EXPECT_EQ(0, ARGBScaleClip(src, kSrcW * 4, kSrcW, kSrcH, dst_clip,
+                               kDstW * 4, kDstW, kDstH, 0, kClipY, kDstW,
+                               kClipH, kFilterLinear));
+    for (int y = kClipY; y < kClipY + kClipH; ++y) {
+      for (int i = 0; i < kDstW * 4; ++i) {
+        ASSERT_EQ(dst_full[y * kDstW * 4 + i], dst_clip[y * kDstW * 4 + i]);
+      }
+    }
+    free_aligned_buffer_page_end(src);
+    free_aligned_buffer_page_end(dst_full);
+    free_aligned_buffer_page_end(dst_clip);
+  }
+
+  // 3. Invalid clip dimensions and signed overflow rejection.
+  {
+    uint8_t src[8 * 4 * 4] = {0};
+    uint8_t dst[16 * 4 * 4];
+    memset(dst, 0x5a, sizeof(dst));
+    EXPECT_EQ(-1, ARGBScaleClip(src, 32, 8, 4, dst, 64, 16, 4, 0, 0, 0, 4,
+                                kFilterNone));
+    EXPECT_EQ(-1, ARGBScaleClip(src, 32, 8, 4, dst, 64, 16, 4, 0, 0, 4, 0,
+                                kFilterNone));
+    EXPECT_EQ(-1, ARGBScaleClip(src, 32, 8, 4, dst, 64, 16, 4, 0, 0, -4, 4,
+                                kFilterBilinear));
+    EXPECT_EQ(-1, ARGBScaleClip(src, 32, 8, 4, dst, 64, 16, 4, 0x7fffffff, 0, 1,
+                                4, kFilterNone));
+    EXPECT_EQ(-1, ARGBScaleClip(src, 32, 8, 4, dst, 64, 16, 4, 0, 0x7fffffff, 4,
+                                1, kFilterNone));
+    for (size_t i = 0; i < sizeof(dst); ++i) {
+      ASSERT_EQ(0x5a, dst[i]);
+    }
+  }
+}
 
 }  // namespace libyuv

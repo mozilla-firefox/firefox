@@ -39,6 +39,11 @@ __attribute__((nothrow)) int munmap(void* addr, size_t length) {
   free(addr);
   return 0;
 }
+
+// The runtime does not provide getpagesize, which absl and gtest use.
+extern "C" int getpagesize(void) {
+  return 4096;
+}
 #endif
 
 #ifdef LIBYUV_USE_ABSL_FLAGS
@@ -120,7 +125,7 @@ static int TestCpuEnv(int cpu_info) {
     cpu_info &= ~libyuv::kCpuHasSME2;
   }
 #endif
-#if defined(__longarch__) && defined(__linux__)
+#if defined(__loongarch__)
   if (TestEnv("LIBYUV_DISABLE_LSX")) {
     cpu_info &= ~libyuv::kCpuHasLSX;
   }
@@ -135,7 +140,13 @@ static int TestCpuEnv(int cpu_info) {
 #endif
 #if defined(__wasm__)
   if (TestEnv("LIBYUV_DISABLE_WASM")) {
+    cpu_info &= ~(libyuv::kCpuHasWASMSIMD | libyuv::kCpuHasRELAXEDSIMD);
+  }
+  if (TestEnv("LIBYUV_DISABLE_WASMSIMD")) {
     cpu_info &= ~libyuv::kCpuHasWASMSIMD;
+  }
+  if (TestEnv("LIBYUV_DISABLE_RELAXEDSIMD")) {
+    cpu_info &= ~libyuv::kCpuHasRELAXEDSIMD;
   }
 #endif
 #if defined(__hexagon__)
@@ -208,6 +219,12 @@ static int TestCpuEnv(int cpu_info) {
   }
   if (TestEnv("LIBYUV_DISABLE_AMXINT8")) {
     cpu_info &= ~libyuv::kCpuHasAMXINT8;
+  }
+  if (TestEnv("LIBYUV_DISABLE_AVX512BMM")) {
+    cpu_info &= ~libyuv::kCpuHasAVX512BMM;
+  }
+  if (TestEnv("LIBYUV_DISABLE_ACEV1")) {
+    cpu_info &= ~libyuv::kCpuHasACEV1;
   }
 #endif
   if (TestEnv("LIBYUV_DISABLE_ASM")) {
