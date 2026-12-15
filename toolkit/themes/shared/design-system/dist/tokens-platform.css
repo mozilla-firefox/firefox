@@ -25,6 +25,7 @@
     --button-background-color-hover: color-mix(in srgb, currentColor 17%, transparent);
     --button-background-color-active: color-mix(in srgb, currentColor 30%, transparent);
     --button-background-color-ghost: transparent;
+    --button-background-color-toolbar-selected: var(--toolbarbutton-background-color-active);
     --button-text-color: currentColor;
     --button-text-color-menu-selected: currentColor;
     --button-text-color-primary: AccentColorText;
@@ -168,6 +169,7 @@
       --button-background-color-hover: light-dark(rgba(207, 207, 216, 0.66), rgba(207, 207, 216, 0.2));
       --button-background-color-active: light-dark(rgb(207, 207, 216), rgba(207, 207, 216, 0.4));
       --button-background-color-ghost: transparent;
+      --button-background-color-toolbar-selected: var(--button-background-color-ghost-active);
       --button-text-color: light-dark(rgb(21, 20, 26), rgb(251, 251, 254));
       --button-text-color-menu-selected: var(--button-text-color-ghost-selected);
       --button-text-color-primary: light-dark(rgb(251, 251, 254), rgb(43, 42, 51));
