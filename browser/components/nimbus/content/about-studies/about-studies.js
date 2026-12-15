@@ -141,11 +141,7 @@ class StudyListContainer extends React.Component {
   }
 
   render() {
-    const {
-      learnMoreHref,
-      studiesEnabled,
-      experiments,
-    } = this.state;
+    const { learnMoreHref, studiesEnabled, experiments } = this.state;
 
     // Wait for all values to be loaded before rendering. Some of the values may
     // be falsey, so an explicit null check is needed.
@@ -285,11 +281,6 @@ class MessagingSystemListItem extends React.Component {
 }
 
 ReactDOM.render(
-  r(
-    React.Fragment,
-    {},
-    r(OptInBoxContainer),
-    r(StudyListContainer),
-  ),
+  r(React.Fragment, {}, r(OptInBoxContainer), r(StudyListContainer)),
   document.getElementById("app")
 );
