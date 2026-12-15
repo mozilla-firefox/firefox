@@ -306,7 +306,7 @@ def verify_host_bin():
     description="Run any flavor of mochitest (integration test).",
     parser=setup_argument_parser,
 )
-def run_mochitest_general(
+def run_mochitest_general(  # noqa: PLR0912, PLR0915
     command_context, flavor=None, test_objects=None, resolve_tests=True, **kwargs
 ):
     from mochitest_options import ALL_FLAVORS

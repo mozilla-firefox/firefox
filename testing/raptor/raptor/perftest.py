@@ -69,7 +69,7 @@ POST_DELAY_DEFAULT = 30000
 class Perftest(metaclass=ABCMeta):
     """Abstract base class for perftests that execute via browsertime."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         app,
         binary,

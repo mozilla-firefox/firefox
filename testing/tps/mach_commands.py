@@ -195,7 +195,7 @@ def _extract_phase_status(logfile, testname, phase_name):
 )
 @CommandArgument("--logfile", default="tps.log", help="Path to log file")
 @CommandArgument("--debug", action="store_true", help="Enable debug logging")
-def run_tps(
+def run_tps(  # noqa: PLR0912, PLR0915
     command_context,
     testfile,
     username,

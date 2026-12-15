@@ -323,7 +323,7 @@ class TestInfoReport(TestInfo):
         path = path.split(":")[-1]
         return path
 
-    def description(
+    def description(  # noqa: PLR0913
         self,
         components,
         flavor,
@@ -592,7 +592,7 @@ class TestInfoReport(TestInfo):
                 )
         return retVal
 
-    def report(
+    def report(  # noqa: PLR0912, PLR0913, PLR0915
         self,
         components,
         flavor,
