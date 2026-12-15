@@ -1330,20 +1330,18 @@ static inline uint32_t DoubleLowWord(double d) {
 
 void MacroAssemblerARM::ma_vimm(double value, FloatRegister dest,
                                 Condition cc) {
-  if (ARMFlags::HasVFPv3()) {
-    if (DoubleLowWord(value) == 0) {
-      if (DoubleHighWord(value) == 0) {
-        // To zero a register, load 1.0, then execute dN <- dN - dN
-        as_vimm(dest, VFPImm::One, cc);
-        as_vsub(dest, dest, dest, cc);
-        return;
-      }
+  if (DoubleLowWord(value) == 0) {
+    if (DoubleHighWord(value) == 0) {
+      // To zero a register, load 1.0, then execute dN <- dN - dN
+      as_vimm(dest, VFPImm::One, cc);
+      as_vsub(dest, dest, dest, cc);
+      return;
+    }
 
-      VFPImm enc(DoubleHighWord(value));
-      if (enc.isValid()) {
-        as_vimm(dest, enc, cc);
-        return;
-      }
+    VFPImm enc(DoubleHighWord(value));
+    if (enc.isValid()) {
+      as_vimm(dest, enc, cc);
+      return;
     }
   }
   // Fall back to putting the value in a pool.
@@ -1353,28 +1351,26 @@ void MacroAssemblerARM::ma_vimm(double value, FloatRegister dest,
 void MacroAssemblerARM::ma_vimm_f32(float value, FloatRegister dest,
                                     Condition cc) {
   VFPRegister vd = VFPRegister(dest).singleOverlay();
-  if (ARMFlags::HasVFPv3()) {
-    if (IsPositiveZero(value)) {
-      // To zero a register, load 1.0, then execute sN <- sN - sN.
-      as_vimm(vd, VFPImm::One, cc);
-      as_vsub(vd, vd, vd, cc);
-      return;
-    }
+  if (IsPositiveZero(value)) {
+    // To zero a register, load 1.0, then execute sN <- sN - sN.
+    as_vimm(vd, VFPImm::One, cc);
+    as_vsub(vd, vd, vd, cc);
+    return;
+  }
 
-    // Note that the vimm immediate float32 instruction encoding differs
-    // from the vimm immediate double encoding, but this difference matches
-    // the difference in the floating point formats, so it is possible to
-    // convert the float32 to a double and then use the double encoding
-    // paths. It is still necessary to firstly check that the double low
-    // word is zero because some float32 numbers set these bits and this can
-    // not be ignored.
-    double doubleValue(value);
-    if (DoubleLowWord(doubleValue) == 0) {
-      VFPImm enc(DoubleHighWord(doubleValue));
-      if (enc.isValid()) {
-        as_vimm(vd, enc, cc);
-        return;
-      }
+  // Note that the vimm immediate float32 instruction encoding differs
+  // from the vimm immediate double encoding, but this difference matches
+  // the difference in the floating point formats, so it is possible to
+  // convert the float32 to a double and then use the double encoding
+  // paths. It is still necessary to firstly check that the double low
+  // word is zero because some float32 numbers set these bits and this can
+  // not be ignored.
+  double doubleValue(value);
+  if (DoubleLowWord(doubleValue) == 0) {
+    VFPImm enc(DoubleHighWord(doubleValue));
+    if (enc.isValid()) {
+      as_vimm(vd, enc, cc);
+      return;
     }
   }
 
