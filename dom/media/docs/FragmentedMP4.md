@@ -227,10 +227,116 @@ moof 4               [ B ]
 ```
 
 An earlier sample that ends at no sample start keeps its own duration. Only
-samples next to the moof boundary in composition order can change. The search
-covers up to 16 samples before the new moof, the largest decoded picture buffer
-of H.264 and HEVC. A longer run of non-reference frames can put the next frame
-further back, and then the search misses it.
+samples next to the new samples in composition order can change.
+
+### Find the neighbors
+
+This section shows how the code finds the earlier samples next to the new
+samples on screen. The example has one sample per moof, and the times are in
+ms. The track already has these samples, in decode order:
+
+```
+decode order:  I0   P1   B2   B3   B4   B5   P6
+decode time:    0   10   20   30   40   50   60
+start:         10   60   20   30   40   50  110
+```
+
+Then a new moof adds B7, with decode time 70 and start 70. On screen, P1 was
+extended to P6, and B7 starts inside P1:
+
+```
+start:  10    20    30    40    50    60    70                110
+        [I0  )[B2  )[B3  )[B4  )[B5  )[P1 ===================)[P6
+                                            B7 (new)
+```
+
+#### 1. Find the sample shown just before the new samples
+
+This is the earlier sample with the latest start before the new samples. Here
+it is P1, at 60. P1 is 6 samples before B7 in decode order. The distance can be
+any number of samples (ISO/IEC 14496-12, 8.6.1.1, Table 2), so the search
+cannot stop after a fixed count.
+
+The search goes back one sample at a time, and keeps the latest start before
+70 that it found so far:
+
+```
+look at:      P6    B5    B4    B3    B2    P1    I0
+start:       110    50    40    30    20    60
+best so far: none   50    50    50    50    60    stop (step 2)
+```
+
+#### 2. Know when to stop
+
+A sample starts at its decode time plus its composition offset. The code keeps
+the largest offset of the track, here 50 (P1 and P6). So a sample starts at its
+decode time plus 50 or earlier. `Moof::Moof` measures each offset before it
+rewrites the decode times. After the rewrite, only the first decode time of a
+moof is real, so `MoofParser` checks the stop after each moof, with that time.
+
+Going back, the decode times only go down. So the search stops at a sample whose
+decode time plus 50 is before the best start found so far: no sample further
+back can start later. At I0, 0 + 50 = 50, which is before 60:
+
+```
+start:  ...  50 ........ 60 ........ 70
+             ^           ^           ^
+             I0 and all  P1          B7 (new)
+             samples     best so far
+             further
+             back start
+             here or
+             earlier
+```
+
+The search also stops where the decode times do not go down any more, as when
+data is appended again. MSE also stops at a large jump in the decode times.
+
+A malformed file with one huge offset makes this stop useless, so the search
+also stops after 64 samples.
+
+#### 3. Find where the new samples end
+
+The new samples end where the next sample on screen starts. Here it is P6, at
+110. Step 1 already saw P6, because it comes before B7 in decode order.
+`MoofParser` always adds the new moof at the end, so this is always true there.
+
+In MSE, a page can append earlier data later. Then the sample shown just after
+the new samples can come after them in decode order. So
+`TrackBuffersManager::EndFramesAtNextPresentation` also goes forward, in the
+same way: it keeps the earliest start after the new samples, and it stops with
+the smallest offset of the track.
+
+#### 4. Keep only the neighbors
+
+Only P1, B7 and P6 can change. B2 to B5 start before P1, so P1 is always between
+them and B7, and they are left out. The result does not change, but the next
+step sorts 3 samples instead of 7.
+
+#### 5. Cut and extend
+
+The kept samples are sorted by start. Where an earlier sample and a new sample
+meet, the rule from the previous section applies: P1 is cut at 70, and B7 is
+extended to 110.
+
+```
+start:  60    70                110
+        [P1  )[B7 =============)[P6
+```
+
+Each later moof repeats steps 1 to 5. B8 starts inside B7, so B7 is cut at 80,
+and B8 is extended to 110. Then B9 cuts B8 in the same way:
+
+```
+B8 added:  70    80               110
+           [B7  )[B8 ============)[P6
+
+B9 added:  70    80    90         110
+           [B7  )[B8  )[B9 ======)[P6
+```
+
+There is no hole and no overlap after each moof. The last new sample fills the
+time up to P6 until the next moof comes.
 
 ## Step 4: rewrite the decode times
 

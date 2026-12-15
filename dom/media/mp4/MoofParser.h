@@ -276,6 +276,9 @@ class Moof final : public Atom {
   mozilla::MediaByteRange mMdatRange;
   MP4Interval<media::TimeUnit> mTimeRange;
   FallibleTArray<Sample> mIndex;
+  // Largest composition start minus decode time of the samples, rounded up in
+  // the base of the decode time. Nothing if no sample has a valid finite one.
+  Maybe<media::TimeUnit> mMaxCompositionOffset;
 
   FallibleTArray<CencSampleEncryptionInfoEntry>
       mFragmentSampleEncryptionInfoEntries;
@@ -389,11 +392,15 @@ class MoofParser : public DecoderDoctorLifeLogger<MoofParser> {
   // earlier moof to the start of the next sample in composition order: it
   // extends the sample, or cuts back an end that came from a later sample.
   void EndSamplesAtNextComposition(Moof& aNewMoof);
+  // Updates mMaxCompositionOffset with the video samples of aNewMoof.
+  void RecordCompositionOffsets(const Moof& aNewMoof);
   nsTArray<Moof> mMoofs;
   nsTArray<MediaByteRange> mMediaRanges;
   nsTArray<TrackEndCts> mTracksEndCts;
   const bool mIsAudio;
   uint64_t mLastDecodeTime;
+  // Largest Moof::mMaxCompositionOffset of the moofs parsed so far.
+  Maybe<media::TimeUnit> mMaxCompositionOffset;
   // Either a ParseAllTracks if in multitrack mode, or an integer representing
   // the track_id for the track being parsed. If parsing a specific track, mTrex
   // should have an id matching mTrackParseMode.as<uint32_t>(). In this case 0
