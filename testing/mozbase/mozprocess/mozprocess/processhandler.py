@@ -22,6 +22,7 @@ import time
 import traceback
 from datetime import datetime
 from queue import Empty, Queue
+from typing import Any, Optional
 
 # Set the MOZPROCESS_DEBUG environment variable to 1 to see some debugging output
 MOZPROCESS_DEBUG = os.getenv("MOZPROCESS_DEBUG")
@@ -112,6 +113,8 @@ class ProcessHandlerMixin:
             self._ignore_children = ignore_children
             self._job = None
             self._io_port = None
+            self.pgid: Optional[int] = None
+            self.detached_pid: Optional[int] = None
             if isWin:
                 self._cleanup_lock = threading.Lock()
 
@@ -125,7 +128,7 @@ class ProcessHandlerMixin:
 
                 preexec_fn = setpgidfn
 
-            kwargs = {
+            kwargs: dict[str, Any] = {
                 "bufsize": bufsize,
                 "executable": executable,
                 "stdin": stdin,
@@ -805,6 +808,15 @@ falling back to not using job objects for managing child processes""",
         onFinish=(),
         **kwargs,
     ):
+        # It is common for people to pass in the entire array with the cmd and
+        # the args together since this is how Popen uses it.  Allow for that.
+        if isinstance(cmd, list):
+            if args is not None:
+                raise TypeError("cmd and args must not both be lists")
+            (cmd, args) = (cmd[0], cmd[1:])
+        elif args is None:
+            args = []
+
         self.cmd = cmd
         self.args = args
         self.cwd = cwd
@@ -846,15 +858,6 @@ falling back to not using job objects for managing child processes""",
             finished_callback=onFinish,
             timeout_callback=onTimeout,
         )
-
-        # It is common for people to pass in the entire array with the cmd and
-        # the args together since this is how Popen uses it.  Allow for that.
-        if isinstance(self.cmd, list):
-            if self.args is not None:
-                raise TypeError("cmd and args must not both be lists")
-            (self.cmd, self.args) = (self.cmd[0], self.cmd[1:])
-        elif self.args is None:
-            self.args = []
 
     def debug(self, msg):
         if not MOZPROCESS_DEBUG:
@@ -910,7 +913,6 @@ falling back to not using job objects for managing child processes""",
         if isPosix:
             # Keep track of the initial process group in case the process detaches itself
             self.proc.pgid = self._getpgid(self.proc.pid)
-            self.proc.detached_pid = None
 
         self.processOutput(timeout=timeout, outputTimeout=outputTimeout)
 

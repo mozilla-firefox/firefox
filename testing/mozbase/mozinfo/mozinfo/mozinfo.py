@@ -8,12 +8,15 @@
 # linux) to the information; I certainly wouldn't want anyone parsing this
 # information and having behaviour depend on it
 
+from __future__ import annotations
+
 import os
 import platform
 import re
 import subprocess
 import sys
 from ctypes.util import find_library
+from typing import Any
 
 from .string_version import StringVersion
 
@@ -21,7 +24,7 @@ from .string_version import StringVersion
 _os = os
 
 
-class unknown:
+class _Unknown:
     """marker class for unknown information"""
 
     # pylint: disable=W1629
@@ -35,7 +38,7 @@ class unknown:
         return "UNKNOWN"
 
 
-unknown = unknown()  # singleton
+unknown = _Unknown()  # singleton
 
 
 # get system information
@@ -59,7 +62,7 @@ if system in ["Microsoft", "Windows"]:
     # mozinfo.processor is only about CPU architecture
     processor = machine
     system = os.environ.get("OS", system).replace("_", " ")
-    (major, minor, build_number, _, _) = os.sys.getwindowsversion()
+    (major, minor, build_number, _, _) = sys.getwindowsversion()
     version = f"{major}.{minor}.{build_number}"
     if major == 10 and minor == 0 and build_number >= 22000:
         major = 11
@@ -167,7 +170,9 @@ elif processor.upper() == "ARM64":
 elif processor == "arm" and bits == "64bit":
     processor = "aarch64"
 
-bits = re.search(r"(\d+)bit", bits).group(1)
+bits_match = re.search(r"(\d+)bit", bits)
+assert bits_match
+bits = bits_match.group(1)
 info.update({
     "processor": processor,
     "bits": int(bits),
@@ -191,7 +196,7 @@ else:
     info["has_sandbox"] = True
 
 # standard value of choices, for easy inspection
-choices = {
+choices: dict[str, list[Any]] = {
     "os": ["android", "linux", "mac", "win"],
     "bits": [32, 64],
     "processor": ["x86", "x86_64", "aarch64"],

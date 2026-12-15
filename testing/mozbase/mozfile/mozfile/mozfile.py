@@ -219,6 +219,7 @@ def _call_windows_retry(func, args=(), retry_max=5, retry_delay=0.5):
                 '%s() failed for "%s". Reason: %s (%s). Retrying...'
                 % (func.__name__, args, e.strerror, e.errno)
             )
+    assert error is not None
     raise error
 
 
@@ -639,6 +640,8 @@ def load_source(modname, filename):
 
     loader = importlib.machinery.SourceFileLoader(modname, filename)
     spec = importlib.util.spec_from_file_location(modname, filename, loader=loader)
+    if spec is None:
+        raise ImportError(f"Cannot load {modname} from {filename}")
     module = importlib.util.module_from_spec(spec)
     sys.modules[module.__name__] = module
     loader.exec_module(module)
