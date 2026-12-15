@@ -45,9 +45,7 @@ def _deps_record(objdir):
 
 
 def _reported_inputs(objdir):
-    """Files webpack read during the previous build. The FasterMake backend
-    ignores the dependency files an action returns, so hashing these is what
-    makes a change to one of them rebuild the bundles."""
+    """Files webpack read during the previous build."""
     record = _deps_record(objdir)
     if not os.path.exists(record):
         return set()
@@ -92,9 +90,9 @@ def _hash_sources(inputs):
 
 
 def _is_up_to_date(hash_file, digest, outputs):
-    """The bundles are forced in moz.build so that Make doesn't wait on a
-    separate stamp before starting them; this is what skips running webpack
-    and sass when the sources haven't changed."""
+    """Make reruns the generators when an input's timestamp changes; this is
+    what skips running webpack and sass when the content of the inputs
+    hasn't."""
     if not all(os.path.exists(path) for path in outputs):
         return False
     try:
@@ -147,7 +145,7 @@ def generate_js(output):
     digest = _hash_sources(declared | reported)
     if _is_up_to_date(hash_file, digest, (output.name, as_path)):
         _reuse_output(output)
-        return
+        return declared | reported
 
     node_modules = _node_modules()
     webpack = os.path.join(node_modules, "webpack", "bin", "webpack.js")
@@ -184,6 +182,7 @@ def generate_js(output):
     if new_reported != reported:
         digest = _hash_sources(declared | new_reported)
     _write_hash(hash_file, digest)
+    return declared | new_reported
 
 
 def generate_css(output):
@@ -192,10 +191,11 @@ def generate_css(output):
     nova_css_path = os.path.join(css_dir, "nova", "activity-stream.css")
 
     hash_file = os.path.join(os.path.dirname(css_dir), "newtab-css.hash")
-    digest = _hash_sources(_declared_inputs(newtab_dir))
+    declared = _declared_inputs(newtab_dir)
+    digest = _hash_sources(declared)
     if _is_up_to_date(hash_file, digest, (output.name, nova_css_path)):
         _reuse_output(output)
-        return
+        return declared
 
     node_modules = _node_modules()
     sass = os.path.join(node_modules, "sass", "sass.js")
@@ -223,3 +223,4 @@ def generate_css(output):
                 nova_output.write(f.read())
 
     _write_hash(hash_file, digest)
+    return declared

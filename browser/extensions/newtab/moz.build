@@ -25,7 +25,6 @@ if CONFIG["NODEJS"]:
         "data/content/activity-stream.bundle.js",
         script="build-newtab-bundles.py",
         entry_point="generate_js",
-        force=True,
     )
 
     GeneratedFile(
@@ -33,7 +32,6 @@ if CONFIG["NODEJS"]:
         "css/nova/activity-stream.css",
         script="build-newtab-bundles.py",
         entry_point="generate_css",
-        force=True,
     )
 
 DIRS += ["webext-glue"]
