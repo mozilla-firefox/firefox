@@ -789,6 +789,15 @@ body {
     padding-inline: var(--space-xxsmall);
   }
 
+  /* Nova merges the bookmarks toolbar background into the toolbar above it, so
+   * centred items look too low. Top-align them instead. */
+  align-items: flex-start;
+
+  > #personal-bookmarks,
+  > #personal-toolbar-empty {
+    align-self: flex-start;
+  }
+
   /* Vertical sliding animation */
 
   overflow: clip;

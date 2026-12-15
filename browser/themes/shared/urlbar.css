@@ -59,6 +59,12 @@
   }
   &[uidensity="compact"] {
     --urlbar-background-overhang-open: 0px;
+
+    /* Horizontal tabs: trim the nav bar from 36px to 34px by taking a pixel
+       off each side of the 28px urlbar. */
+    @media not -moz-pref("sidebar.verticalTabs") {
+      --urlbar-container-padding-block: 3px;
+    }
   }
   &[uidensity="touch"] {
     --urlbar-container-padding-block: 5px;
