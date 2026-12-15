@@ -2677,7 +2677,7 @@ def _effectiveMemberType(f):
 # --------------------------------------------------
 
 
-def _generateCxxUnion(ud):
+def _generateCxxUnion(ud):  # noqa: PLR0915
     # This Union class basically consists of a type (enum) and a
     # union for storage.  The union can contain POD and non-POD
     # types.  Each type needs a copy/move ctor, assignment operators,
@@ -3494,7 +3494,7 @@ class _GenerateProtocolActorCode(ipdl.ast.Visitor):
         if ud.decl.fullname is not None:
             self.typedefSet.add(Typedef(Type(ud.fqClassName()), ud.name))
 
-    def visitProtocol(self, p):
+    def visitProtocol(self, p):  # noqa: PLR0912, PLR0915
         self.hdrfile.addcode(
             """
             #ifdef DEBUG

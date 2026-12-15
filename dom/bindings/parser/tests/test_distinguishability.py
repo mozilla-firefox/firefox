@@ -5,7 +5,7 @@ def firstArgType(method):
     return method.signatures()[0][1][0].type
 
 
-def WebIDLTest(parser, harness):
+def WebIDLTest(parser, harness):  # noqa: PLR0915
     parser.parse(
         """
       // Give our dictionary a required member so we don't need to

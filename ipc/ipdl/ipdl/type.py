@@ -351,7 +351,7 @@ class SendSemanticsType(IPDLType):
 
 
 class MessageType(SendSemanticsType):
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         nested,
         prio,

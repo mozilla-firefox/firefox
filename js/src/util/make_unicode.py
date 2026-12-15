@@ -659,7 +659,7 @@ def make_non_bmp_file(version, non_bmp_lower_map, non_bmp_upper_map, codepoint_t
         )
 
 
-def write_special_casing_methods(unconditional_toupper, codepoint_table, println):
+def write_special_casing_methods(unconditional_toupper, codepoint_table, println):  # noqa: PLR0915
     def hexlit(n):
         """Returns C++ hex-literal for |n|."""
         return f"0x{n:04X}"

@@ -76,7 +76,7 @@ def choose_item(jobs, max_items):
     return jobs[item - 1]
 
 
-def main(argv):
+def main(argv):  # noqa: PLR0912, PLR0915
     # The [TESTS] optional arguments are paths of test files relative
     # to the jit-test/tests directory.
     import argparse

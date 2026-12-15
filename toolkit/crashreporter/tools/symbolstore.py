@@ -506,7 +506,7 @@ class Dumper:
 
     srcdirRepoInfo = {}
 
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         dump_syms,
         symbol_path,
@@ -635,7 +635,7 @@ class Dumper:
 
         return cmdline
 
-    def ProcessFileWork(
+    def ProcessFileWork(  # noqa: PLR0912, PLR0915
         self, file, arch_num, arch, vcs_root, dsymbundle=None, count_ctors=False
     ):
         ctors = 0

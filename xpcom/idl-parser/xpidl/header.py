@@ -519,7 +519,7 @@ def infallibleDecl(member):
     )
 
 
-def write_interface(iface, fd):
+def write_interface(iface, fd):  # noqa: PLR0915
     if iface.namemap is None:
         raise Exception("Interface was not resolved.")
 

@@ -97,7 +97,7 @@ def count_moz_changed(is_git):
     return len([line for line in lines if "README.mozilla" not in line])
 
 
-def main():
+def main():  # noqa: PLR0915
     script_dir = os.environ["SCRIPT_DIR"]
     state_dir = os.environ["STATE_DIR"]
     log_dir = os.environ["LOG_DIR"]

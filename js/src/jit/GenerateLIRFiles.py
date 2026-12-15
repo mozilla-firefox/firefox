@@ -327,7 +327,7 @@ def gen_successors(successors):
     return (params, initializers, getters)
 
 
-def gen_lir_class(
+def gen_lir_class(  # noqa: PLR0913
     name,
     result_type,
     successors,
