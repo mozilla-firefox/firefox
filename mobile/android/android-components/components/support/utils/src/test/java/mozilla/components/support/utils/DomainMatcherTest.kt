@@ -6,6 +6,7 @@ package mozilla.components.support.utils
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -102,5 +103,33 @@ class DomainMatcherTest {
         )
 
         assertNull(segmentAwareDomainMatch("nomatch", urls))
+    }
+
+    @Test
+    fun `GIVEN a host that is exactly a common subdomain WHEN matching THEN it does not throw`() {
+        listOf("http://www", "http://mobile", "http://m", "http://m/path", "http://www:8080").forEach { url ->
+            assertFalse(doesUrlStartsWithText(url, "nomatch"))
+            assertNull(segmentAwareDomainMatch("nomatch", listOf(url)))
+        }
+
+        assertEquals(
+            DomainMatch("http://m/path", "m/path"),
+            segmentAwareDomainMatch("m", listOf("http://m/path")),
+        )
+    }
+
+    @Test
+    fun `GIVEN a host starting with a common subdomain without a dot WHEN matching THEN it is not stripped`() {
+        val urls = listOf("https://mail.example.com", "https://wwwfoo.com", "https://mobilesite.org")
+
+        assertNull(segmentAwareDomainMatch("il", urls))
+        assertNull(segmentAwareDomainMatch("oo", urls))
+        assertNull(segmentAwareDomainMatch("ite", urls))
+        assertFalse(doesUrlStartsWithText("https://mail.example.com", "ail"))
+
+        assertEquals(
+            DomainMatch("https://mail.example.com", "mail.example.com"),
+            segmentAwareDomainMatch("mai", urls),
+        )
     }
 }
