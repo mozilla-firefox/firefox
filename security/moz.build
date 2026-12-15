@@ -111,6 +111,11 @@ gyp_vars["enable_sslkeylogfile"] = 1
 # Whether we're using system NSS or Rust nssckbi, we don't need
 # to build C nssckbi
 gyp_vars["disable_ckbi"] = 1
+# Not setting disable_werror fills the `cflags` variable with the output
+# of the security/nss/coreconf/werror.py script, running the script once
+# per directory. But we don't use the `cflags` variable in gyp_reader,
+# so we can ignore this entirely and avoid the overhead.
+gyp_vars["disable_werror"] = 1
 # pkg-config won't reliably find zlib on our builders, so just force it.
 # System zlib is only used for modutil and signtool unless
 # SSL zlib is enabled, which we are disabling immediately below this.
