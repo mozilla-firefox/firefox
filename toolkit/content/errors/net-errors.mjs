@@ -891,7 +891,7 @@ export const NET_ERRORS = [
     customNetError: {
       titleL10nId: "fp-neterror-vpn-error-title",
     },
-    image: NET_ERROR_ILLUSTRATIONS.noConnection,
+    image: NET_ERROR_ILLUSTRATIONS.kitUnplugError,
     hasNoUserFix: false,
   },
   {

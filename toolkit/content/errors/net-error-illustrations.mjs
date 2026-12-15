@@ -10,4 +10,8 @@ export const NET_ERROR_ILLUSTRATIONS = {
   securityError: {
     src: "resource://content-accessible/illustrations/security-error.svg",
   },
+  kitUnplugError: {
+    src: "resource://content-accessible/illustrations/kit-unplug-error.svg",
+    className: "kit-unplug-error",
+  },
 };

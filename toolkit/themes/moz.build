@@ -73,6 +73,7 @@ if app == "mobile/android":
     ]
 else:
     CONTENT_ACCESSIBLE_FILES.illustrations += [
+        "shared/illustrations/kit-unplug-error.svg",
         "shared/illustrations/no-connection.svg",
         "shared/illustrations/security-error.svg",
     ]

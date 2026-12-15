@@ -14,6 +14,7 @@ Services.scriptloader.loadSubScript(
 const ALLOWED_CHROME_IMAGE_URLS = [
   "resource://content-accessible/illustrations/security-error.svg",
   "resource://content-accessible/illustrations/no-connection.svg",
+  "resource://content-accessible/illustrations/kit-unplug-error.svg",
   "resource://content-accessible/close-12.svg",
 ];
 

@@ -284,6 +284,15 @@ button:disabled {
       width: 13em;
     }
 
+    &.kit-unplug-error {
+      width: 12em;
+      margin-block-start: 1em;
+
+      @media (max-width: 640px) {
+        margin-block-start: 0;
+      }
+    }
+
     @media (max-width: 640px) {
       margin-block: 0 var(--space-large);
       margin-inline-end: 0;
