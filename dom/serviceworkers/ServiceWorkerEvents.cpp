@@ -365,13 +365,31 @@ class StartResponse final : public Runnable {
     MOZ_ASSERT(aLoadInfo);
     nsresult rv;
     nsCOMPtr<nsIURI> uri = mInternalResponse->GetUnfilteredURL();
+    // CSP is checked against the response's unfiltered (post-redirect) URL.
+    // When the response followed redirects that URL must not reach content,
+    // and a violation report would carry it as blocked-uri. The redirect that
+    // InterceptedHttpChannel::RedirectForResponseURL performs is itself
+    // CSP-checked, and that check reports the request's (pre-redirect) URL, so
+    // suppress the duplicate report here rather than leak the final URL. See
+    // <https://w3c.github.io/webappsec-csp/#create-violation-for-request>.
+    const bool suppressCSPReports =
+        uri && mInternalResponse->GetUnfilteredURLList().Length() > 1 &&
+        aLoadInfo->GetSendCSPViolationEvents();
     if (!uri) {
       // Synthetic response. The buck stops at the worker script.
       rv = NS_NewURI(getter_AddRefs(uri), mScriptSpec);
       NS_ENSURE_SUCCESS(rv, false);
     }
+
+    if (suppressCSPReports) {
+      aLoadInfo->SetSendCSPViolationEvents(false);
+    }
     int16_t decision = nsIContentPolicy::ACCEPT;
     rv = NS_CheckContentLoadPolicy(uri, aLoadInfo, &decision);
+    if (suppressCSPReports) {
+      aLoadInfo->SetSendCSPViolationEvents(true);
+    }
+
     NS_ENSURE_SUCCESS(rv, false);
     return decision == nsIContentPolicy::ACCEPT;
   }
