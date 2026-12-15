@@ -256,7 +256,7 @@ bool MJpegDecoder::UnloadFrame() {
 bool MJpegDecoder::DecodeToBuffers(uint8_t** planes,
                                    int dst_width,
                                    int dst_height) {
-  if (dst_width != GetWidth() || dst_height <= 0 || dst_height > GetHeight()) {
+  if (dst_width != GetWidth() || dst_height > GetHeight()) {
     // ERROR: Bad dimensions
     return false;
   }
@@ -274,15 +274,11 @@ bool MJpegDecoder::DecodeToBuffers(uint8_t** planes,
   SetScanlinePointers(databuf_);
   int lines_left = dst_height;
   // Compute amount of lines to skip to implement vertical crop.
-  // Round skip down to an even multiple of the maximum vertical sampling
-  // factor so every component skips whole rows and 4:2:0 callbacks receive
-  // even-sized chunks before the final remainder.
-  int v_align = decompress_struct_->max_v_samp_factor;
-  if (v_align & 1) {
-    v_align *= 2;
-  }
+  // Round skip down to a multiple of the maximum vertical sampling factor so
+  // that every component skips a whole number of rows. The rows remaining
+  // below the crop are still >= dst_height.
   int skip = (GetHeight() - dst_height) / 2;
-  skip -= skip % v_align;
+  skip -= skip % decompress_struct_->max_v_samp_factor;
   if (skip > 0) {
     // There is no API to skip lines in the output data, so we read them
     // into the temp buffer.
@@ -356,7 +352,7 @@ bool MJpegDecoder::DecodeToCallback(CallbackFunction fn,
                                     void* opaque,
                                     int dst_width,
                                     int dst_height) {
-  if (dst_width != GetWidth() || dst_height <= 0 || dst_height > GetHeight()) {
+  if (dst_width != GetWidth() || dst_height > GetHeight()) {
     // ERROR: Bad dimensions
     return false;
   }
@@ -374,15 +370,11 @@ bool MJpegDecoder::DecodeToCallback(CallbackFunction fn,
   SetScanlinePointers(databuf_);
   int lines_left = dst_height;
   // Compute amount of lines to skip to implement vertical crop.
-  // Round skip down to an even multiple of the maximum vertical sampling
-  // factor so every component skips whole rows and 4:2:0 callbacks receive
-  // even-sized chunks before the final remainder.
-  int v_align = decompress_struct_->max_v_samp_factor;
-  if (v_align & 1) {
-    v_align *= 2;
-  }
+  // Round skip down to a multiple of the maximum vertical sampling factor so
+  // that every component skips a whole number of rows. The rows remaining
+  // below the crop are still >= dst_height.
   int skip = (GetHeight() - dst_height) / 2;
-  skip -= skip % v_align;
+  skip -= skip % decompress_struct_->max_v_samp_factor;
   if (skip > 0) {
     while (skip >= GetImageScanlinesPerImcuRow()) {
       if (!DecodeImcuRow()) {

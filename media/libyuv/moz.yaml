@@ -19,11 +19,11 @@ origin:
 
   # Human-readable identifier for this version/release
   # Generally "version NNN", "tag SSS", "bookmark SSS"
-  release: 71532fdadc99176c54241cc23b54e47d9371104c (Mon Dec 07 22:53:58 2026).
+  release: 47ba8e2160b71a7cf95c0720cd8944ab771e533e (Wed Oct 21 04:39:37 2026).
 
   # Revision to pull in
   # Must be a long or short commit SHA (long preferred)
-  revision: 71532fdadc99176c54241cc23b54e47d9371104c
+  revision: 47ba8e2160b71a7cf95c0720cd8944ab771e533e
 
   # The package's license, where possible using the mnemonic from
   # https://spdx.org/licenses/
@@ -55,6 +55,7 @@ vendoring:
     - name: fetch
     - name: patches
       patches:
+        - 00_fix_build_errors.patch
         - 01_make_mjpeg_printfs_optional.patch
         - 02_update_gyp.patch
         - 03_add_neon64_and_sve_gyp_targets.patch
