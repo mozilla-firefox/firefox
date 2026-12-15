@@ -22,6 +22,16 @@ async function openRemoveAllDialog(browser) {
   info("remove all dialog should be opened");
 }
 
+async function waitForLoginListed(browser, login) {
+  await SpecialPowers.spawn(browser, [login.guid], async guid => {
+    let loginList = Cu.waiveXrays(content.document.querySelector("login-list"));
+    await ContentTaskUtils.waitForCondition(
+      () => loginList._logins[guid],
+      "Waiting for the added login to be listed"
+    );
+  });
+}
+
 async function activateLoginItemEdit(browser) {
   await SimpleTest.promiseFocus(browser);
   await SpecialPowers.spawn(browser, [], async () => {
@@ -93,6 +103,7 @@ add_setup(async function () {
     LoginHelper.setOSAuthEnabled(oldPrefValue);
   });
   TEST_LOGIN1 = await addLogin(TEST_LOGIN1);
+  await waitForLoginListed(gBrowser.selectedBrowser, TEST_LOGIN1);
 });
 
 add_task(async function test_remove_all_dialog_l10n() {
@@ -243,6 +254,7 @@ add_task(async function test_remove_all_dialog_remove_logins() {
   TEST_LOGIN2 = await addLogin(TEST_LOGIN2);
   let browser = gBrowser.selectedBrowser;
   let removeAllPromise = waitForRemoveAllLogins();
+  await waitForLoginListed(browser, TEST_LOGIN2);
 
   await openRemoveAllDialog(browser);
   await SpecialPowers.spawn(browser, [], async () => {
@@ -478,6 +490,7 @@ add_task(async function test_remove_all_when_creating_new_login() {
   TEST_LOGIN2 = await addLogin(TEST_LOGIN2);
   let removeAllPromise = waitForRemoveAllLogins();
   let browser = gBrowser.selectedBrowser;
+  await waitForLoginListed(browser, TEST_LOGIN2);
   await activateCreateNewLogin(browser);
   await openRemoveAllDialog(browser);
   await SpecialPowers.spawn(browser, [], async () => {
@@ -560,6 +573,7 @@ add_task(async function test_remove_all_when_creating_new_login() {
 add_task(async function test_ensure_icons_are_not_draggable() {
   TEST_LOGIN2 = await addLogin(TEST_LOGIN2);
   let browser = gBrowser.selectedBrowser;
+  await waitForLoginListed(browser, TEST_LOGIN2);
   await openRemoveAllDialog(browser);
   await SpecialPowers.spawn(browser, [], async () => {
     let dialog = content.document.querySelector("remove-logins-dialog");

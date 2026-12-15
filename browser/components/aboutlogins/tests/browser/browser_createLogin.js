@@ -176,6 +176,13 @@ add_task(async function test_create_login() {
         !loginList.classList.contains("no-logins"),
         "login-list should no longer be in no logins view"
       );
+      let loginGuid = await ContentTaskUtils.waitForCondition(() => {
+        return loginList._loginGuidsSortedOrder.find(
+          guid => loginList._logins[guid].login.origin == aOriginTuple[1]
+        );
+      }, "Waiting for login to be displayed");
+      Assert.ok(loginGuid, "Expected login found in login-list");
+
       Assert.ok(
         ContentTaskUtils.isHidden(loginList._blankLoginListItem),
         "the blank login list item should be hidden after adding new login"
@@ -184,13 +191,6 @@ add_task(async function test_create_login() {
         !loginList._createLoginButton.disabled,
         "Create button shouldn't be disabled after exiting create login view"
       );
-
-      let loginGuid = await ContentTaskUtils.waitForCondition(() => {
-        return loginList._loginGuidsSortedOrder.find(
-          guid => loginList._logins[guid].login.origin == aOriginTuple[1]
-        );
-      }, "Waiting for login to be displayed");
-      Assert.ok(loginGuid, "Expected login found in login-list");
 
       let loginItem = Cu.waiveXrays(
         content.document.querySelector("login-item")
