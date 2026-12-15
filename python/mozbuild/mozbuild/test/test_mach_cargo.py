@@ -50,7 +50,7 @@ class TestRunCargoCommand(unittest.TestCase):
             del Registrar.categories[cat]
             del Registrar.commands_by_category[cat]
 
-    def _run(
+    def _run(  # noqa: PLR0913
         self,
         kind="library",
         cargo_command="check",

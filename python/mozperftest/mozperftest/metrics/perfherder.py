@@ -184,7 +184,7 @@ class Perfherder(Layer):
         metadata.set_output(write_json(all_perfherder_data, output, perfherder_file))
         return metadata
 
-    def _build_blob(
+    def _build_blob(  # noqa: PLR0913
         self,
         subtests,
         name="browsertime",

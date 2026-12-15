@@ -417,7 +417,7 @@ class CommonBackend(BuildBackend):
         with self._write_file(path) as fh:
             json.dump(spec, fh, indent=2, sort_keys=True)
 
-    def consume_object(self, obj):
+    def consume_object(self, obj):  # noqa: PLR0912
         self._configs.add(obj.config)
         if relsrcdir := getattr(obj, "relsrcdir", None):
             self._traversed_dirs.add(relsrcdir)

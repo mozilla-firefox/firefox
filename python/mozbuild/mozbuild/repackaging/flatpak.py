@@ -123,7 +123,7 @@ def _build_finish_args(flatpak_name):
     ]
 
 
-def repackage_flatpak(
+def repackage_flatpak(  # noqa: PLR0913
     log,
     infile,
     output,

@@ -162,7 +162,7 @@ class VendorManifest(MozbuildObject):
     def should_perform_step(self, step):
         return step not in self.manifest["vendoring"].get("skip-steps", [])
 
-    def vendor(
+    def vendor(  # noqa: PLR0913
         self,
         command_context,
         yaml_file,
@@ -544,7 +544,7 @@ class VendorManifest(MozbuildObject):
         ]
         return final_paths
 
-    def fetch_and_unpack(self, revision):
+    def fetch_and_unpack(self, revision):  # noqa: PLR0912, PLR0915
         """Fetch and unpack upstream source"""
 
         release_artifact = self.manifest["vendoring"].get("release-artifact", False)

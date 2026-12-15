@@ -55,7 +55,7 @@ class LineHandlingEarlyReturn(Exception):
 class ProcessExecutionMixin(LoggingMixin):
     """Mix-in that provides process execution functionality."""
 
-    def run_process(
+    def run_process(  # noqa: PLR0913
         self,
         args=None,
         cwd: Optional[str] = None,

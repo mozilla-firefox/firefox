@@ -119,7 +119,7 @@ JarFormatter = L10NRepackFormatter(JarFormatter)
 OmniJarFormatter = L10NRepackFormatter(OmniJarFormatter)
 
 
-def _repack(app_finder, l10n_finder, copier, formatter, non_chrome=set()):
+def _repack(app_finder, l10n_finder, copier, formatter, non_chrome=set()):  # noqa: PLR0912
     app = LocaleManifestFinder(app_finder)
     l10n = LocaleManifestFinder(l10n_finder)
 

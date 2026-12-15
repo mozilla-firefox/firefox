@@ -372,7 +372,7 @@ class TestOption(unittest.TestCase):
         self.assertEqual("", val.format("--value"))
         self.assertEqual("VALUE=", val.format("VALUE"))
 
-    def test_option_value(self, name="option", nargs=0, default=None):
+    def test_option_value(self, name="option", nargs=0, default=None):  # noqa: PLR0912, PLR0915
         disabled = name.startswith(("disable-", "without-"))
         if disabled:
             negOptionValue = PositiveOptionValue
