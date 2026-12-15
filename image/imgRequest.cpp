@@ -641,7 +641,7 @@ NS_IMETHODIMP
 imgRequest::OnStartRequest(nsIRequest* aRequest) {
   LOG_SCOPE(gImgLog, "imgRequest::OnStartRequest");
 
-  RefPtr<Image> image;
+  bool rejectPart;
 
   if (nsCOMPtr<nsIHttpChannel> httpChannel = do_QueryInterface(aRequest)) {
     nsresult rv;
@@ -661,14 +661,18 @@ imgRequest::OnStartRequest(nsIRequest* aRequest) {
     MOZ_ASSERT(multiPartChannel || !mIsMultiPartChannel,
                "Stopped being multipart?");
 
-    mNewPartPending = true;
-    image = mImage;
-    mIsMultiPartChannel = bool(multiPartChannel);
+    // An existing image is only a MultipartImage if all previous parts were
+    // multipart too.  Leave our state alone otherwise, so that
+    // PrepareForNewPart doesn't treat the existing image as a MultipartImage.
+    rejectPart = mImage && !(multiPartChannel && mIsMultiPartChannel);
+    if (!rejectPart) {
+      mNewPartPending = true;
+      mIsMultiPartChannel = bool(multiPartChannel);
+    }
   }
 
-  // If we're not multipart, we shouldn't have an image yet.
-  if (image && !multiPartChannel) {
-    MOZ_ASSERT_UNREACHABLE("Already have an image for a non-multipart request");
+  if (rejectPart) {
+    NS_WARNING("Got a new part for an image that isn't multipart");
     Cancel(NS_IMAGELIB_ERROR_FAILURE);
     return NS_ERROR_FAILURE;
   }
@@ -954,6 +958,12 @@ static NewPartResult PrepareForNewPart(nsIRequest* aRequest,
       result.mImage = image::ImageFactory::CreateMultipartImage(
           partImage, aProgressTracker);
     } else {
+      if (!aExistingImage->IsMultipart()) {
+        MOZ_ASSERT_UNREACHABLE("New part for a non-multipart image?");
+        result.mImage = nullptr;
+        return result;
+      }
+
       // Transition to the new part.
       auto multipartImage = static_cast<MultipartImage*>(aExistingImage);
       multipartImage->BeginTransitionToPart(partImage);
