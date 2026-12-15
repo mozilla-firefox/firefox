@@ -162,9 +162,10 @@ function isActive(win) {
 /**
  * @param {Document} doc
  * @param {ToolbarAction} action
+ * @param {MouseEvent} [event] - The click that activated the action.
  * @returns {?Promise<unknown>} The action's result, if started.
  */
-function runAction(doc, action) {
+function runAction(doc, action, event) {
   const key = action.label;
   if (!runningActions.has(doc)) {
     runningActions.set(doc, new Set());
@@ -174,7 +175,7 @@ function runAction(doc, action) {
     return null;
   }
   running.add(key);
-  return (async () => action.run())().finally(() => running.delete(key));
+  return (async () => action.run(event))().finally(() => running.delete(key));
 }
 
 /**
@@ -279,7 +280,18 @@ function createButton(doc) {
   button.type = "toolbar";
   button.size = "small";
   // Disabling the button while its action runs would drop the focus.
-  button.addEventListener("click", () => runAction(doc, button.smartAction));
+  const onClick = event => {
+    const action = button.smartAction;
+    if (
+      event.type == "auxclick" &&
+      (event.button != 1 || !action.supportsMiddleClick)
+    ) {
+      return;
+    }
+    runAction(doc, action, event);
+  };
+  button.addEventListener("click", onClick);
+  button.addEventListener("auxclick", onClick);
   return button;
 }
 

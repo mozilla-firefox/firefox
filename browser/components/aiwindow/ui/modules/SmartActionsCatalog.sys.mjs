@@ -16,8 +16,9 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
  * @typedef {object} ToolbarAction
  * @property {string} label - Button text.
  * @property {string} iconSrc - Icon shown before the label.
- * @property {() => ?Promise<void>} run - Called on click, and not again until
- *   a returned promise settles.
+ * @property {boolean} [supportsMiddleClick] - Whether middle click runs it.
+ * @property {(event?: MouseEvent) => ?Promise<void>} run - Runs the action and
+ *   defers another activation until a returned promise settles.
  */
 
 const lazy = XPCOMUtils.declareLazy({
@@ -25,9 +26,15 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
   AIWindowUI:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs",
+  BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   // Whether a chat continues the sidebar's chat, or starts a new one each
   // time.
   continueChat: { pref: "browser.smartwindow.actionsToolbar.continueChat" },
+  // Whether a search opens in a new tab without a modifier key, rather than in
+  // the current one.
+  openSearchInTab: {
+    pref: "browser.smartwindow.actionsToolbar.openSearchInTab",
+  },
 });
 
 /**
@@ -116,7 +123,20 @@ function searchAction(win, label) {
   return {
     label,
     iconSrc: "chrome://global/skin/icons/search-glass.svg",
-    // TODO: Bug 2092650 - proper search access point instead of the assistant
-    run: () => lazy.AIWindow.performSearch(label, win),
+    supportsMiddleClick: true,
+    run: event => {
+      let where = lazy.BrowserUtils.whereToOpenLink(event, false, true);
+      let inBackground = null;
+      // A middle click keeps the browser's middle-click destination.
+      if (where == "current" && event?.button != 1 && lazy.openSearchInTab) {
+        where = "tab";
+        inBackground = false;
+      }
+      return lazy.AIWindow.performSearch(label, win, null, {
+        sapSource: "smartwindow_actions",
+        where,
+        inBackground,
+      });
+    },
   };
 }

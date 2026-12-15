@@ -140,12 +140,21 @@ describe("Smart actions toolbar prompt", () => {
       "The search shows the search icon"
     );
     searchButton.click();
-    Assert.ok(
-      performSearch.calledOnceWithExactly(
-        "chili restaurants near me",
-        page.win
-      ),
-      "Searches for the label, not the detail"
+    Assert.deepEqual(
+      performSearch.args,
+      [
+        [
+          "chili restaurants near me",
+          page.win,
+          null,
+          {
+            sapSource: "smartwindow_actions",
+            where: "tab",
+            inBackground: false,
+          },
+        ],
+      ],
+      "Searches for the label, not the detail, in a new tab"
     );
     chatButton.click();
     Assert.equal(
@@ -153,6 +162,133 @@ describe("Smart actions toolbar prompt", () => {
       "How spicy is this chili?",
       "Asks the label in a new chat, not the detail"
     );
+  });
+
+  it("counts a search as the toolbar's", async () => {
+    // In its own tab, so the shared tab stays on the recipe for the next tests.
+    const tab = await page.openTab(RECIPE_URL);
+    const { respond } = await capturePrompt(page, "Find actions for {url}");
+    respond(actionsJSON([["search", "chili recipes"]]));
+    const button = await waitForToolbar(
+      page.win,
+      () => suggestionButtons(page.win)[0],
+      "Waiting for the search"
+    );
+
+    const opened = BrowserTestUtils.waitForNewTab(
+      page.win.gBrowser,
+      "https://example.org/aiwindow-test-serp/?q=chili+recipes",
+      true
+    );
+    Services.fog.testResetFOG();
+    button.click();
+    const searchTab = useTabs().track(await opened);
+
+    Assert.equal(
+      page.win.gBrowser.selectedTab,
+      searchTab,
+      "Switches to the search's new tab"
+    );
+    Assert.equal(
+      tab.linkedBrowser.currentURI.spec,
+      RECIPE_URL,
+      "Leaves the page the search came from"
+    );
+
+    Assert.deepEqual(
+      Glean.sap.counts.testGetValue()?.map(event => event.extra.source),
+      ["smartwindow_actions"],
+      "Counts the search as the toolbar's"
+    );
+    Assert.equal(
+      Glean.browserEngagementNavigation.smartwindowActions.search.testGetValue(),
+      1,
+      "Counts the navigation as the toolbar's"
+    );
+  });
+
+  it("opens a tab with an accel click", async () => {
+    Assert.deepEqual(
+      await clickSearch(page, sandbox, { accelKey: true }),
+      { where: "tab", inBackground: null },
+      "An accel click opens a tab as for links"
+    );
+  });
+
+  it("opens a tab with a middle click", async () => {
+    Assert.deepEqual(
+      await clickSearch(page, sandbox, { button: 1 }),
+      { where: "tab", inBackground: null },
+      "A middle click opens a tab as for links"
+    );
+  });
+
+  it("opens a window with a shift click", async () => {
+    Assert.deepEqual(
+      await clickSearch(page, sandbox, { shiftKey: true }),
+      { where: "window", inBackground: null },
+      "A shift click opens a window"
+    );
+  });
+
+  it("opens a tab with an alt click as with a plain click", async () => {
+    Assert.deepEqual(
+      await clickSearch(page, sandbox, { altKey: true }),
+      { where: "tab", inBackground: false },
+      "An alt click opens a tab and switches to it"
+    );
+  });
+
+  it("keeps a middle click from starting a chat", async () => {
+    const submit = sandbox.stub(AIWindowUI, "submitToSidebarChat").resolves();
+    const { respond } = await capturePrompt(page, "Find actions for {url}");
+    const label = "How can I thicken this chili?";
+    respond(actionsJSON([["chat", label]]));
+    const button = await waitForToolbar(
+      page.win,
+      () =>
+        suggestionButtons(page.win).find(candidate => candidate.label == label),
+      "Waiting for the chat suggestion"
+    );
+
+    EventUtils.synthesizeMouseAtCenter(button, { button: 1 }, page.win);
+
+    Assert.equal(submit.callCount, 0, "Middle click leaves the chat unopened");
+  });
+
+  describe("when middle click is set to keep the current tab", () => {
+    usePrefs([
+      ["browser.tabs.opentabfor.middleclick", false],
+      ["middlemouse.openNewWindow", false],
+    ]);
+
+    it("follows the browser's middle-click destination", async () => {
+      Assert.deepEqual(
+        await clickSearch(page, sandbox, { button: 1 }),
+        { where: "current", inBackground: null },
+        "The search uses the browser's middle-click destination"
+      );
+    });
+  });
+
+  describe("with searches in the current tab", () => {
+    usePrefs([["browser.smartwindow.actionsToolbar.openSearchInTab", false]]);
+
+    it("searches the current tab with an ordinary click", async () => {
+      Assert.deepEqual(
+        await clickSearch(page, sandbox, {}),
+        { where: "current", inBackground: null },
+        "An ordinary click searches in the current tab"
+      );
+    });
+
+    it("opens a tab with an accel click", async () => {
+      Assert.deepEqual(
+        await clickSearch(page, sandbox, { accelKey: true }),
+        { where: "tab", inBackground: null },
+        "An accel click still opens a tab"
+      );
+    });
   });
 
   it("jumps to a section the page links to or to text on it", async () => {
@@ -275,3 +411,30 @@ describe("Smart actions toolbar prompt", () => {
     Assert.ok(getText.notCalled, "Doesn't read the page text");
   });
 });
+
+/**
+ * Clicks a suggested search and returns its destination.
+ *
+ * @param {AIWindowTestPage} page
+ * @param {object} sandbox - The test's stub sandbox.
+ * @param {object} modifiers - Mouse options for the synthesized click.
+ * @returns {Promise<object>}
+ */
+async function clickSearch(page, sandbox, modifiers) {
+  const performSearch = sandbox.stub(AIWindow, "performSearch").resolves();
+  const { respond } = await capturePrompt(page, "Find actions for {url}");
+  const label = "chili recipes";
+  respond(actionsJSON([["search", label]]));
+  const button = await waitForToolbar(
+    page.win,
+    () =>
+      suggestionButtons(page.win).find(candidate => candidate.label == label),
+    "Waiting for the search"
+  );
+
+  EventUtils.synthesizeMouseAtCenter(button, modifiers, page.win);
+
+  Assert.equal(performSearch.callCount, 1, "The click starts one search");
+  const { where, inBackground } = performSearch.firstCall?.args[3] ?? {};
+  return { where, inBackground };
+}

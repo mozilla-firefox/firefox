@@ -63,7 +63,6 @@ const lazy = XPCOMUtils.declareLazy({
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
-  SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   SearchUIUtils: "moz-src:///browser/components/search/SearchUIUtils.sys.mjs",
   SessionStartup:
     "moz-src:///browser/components/sessionstore/SessionStartup.sys.mjs",
@@ -566,40 +565,49 @@ export const AIWindow = {
 
   /**
    * Performs a search in the default search engine with
-   * passed query in the current tab.
+   * passed query, in the current tab unless told otherwise.
    *
    * @param {string} query
    * @param {Window} window
    * @param {?nsISearchEngine} [defaultEngine] - The default search engine, when
    *   the caller has already looked it up. Passing it means nothing is awaited
    *   before the navigation starts.
+   * @param {object} [options]
+   * @param {string} [options.sapSource] - Where the search came from, for
+   *   telemetry, as a key of BrowserSearchTelemetry.KNOWN_SEARCH_SOURCES.
+   * @param {string} [options.where] - Where to open the results, as for
+   *   openLinkIn. The sidebar keeps the focus only for the current tab.
+   * @param {?boolean} [options.inBackground] - Whether a new tab opens in the
+   *   background, or null for browser.tabs.loadInBackground.
    */
-  async performSearch(query, window, defaultEngine) {
-    let engine = defaultEngine;
-    if (!engine) {
-      try {
-        engine = await lazy.SearchService.getDefault();
-      } catch (error) {
-        console.error(`Failed to get default search engine:`, error);
-      }
-    }
-
+  async performSearch(
+    query,
+    window,
+    defaultEngine,
+    {
+      sapSource = "smartwindow_assistant",
+      where = "current",
+      inBackground = false,
+    } = {}
+  ) {
     const triggeringPrincipal =
       Services.scriptSecurityManager.getSystemPrincipal();
 
     await lazy.SearchUIUtils.loadSearch({
       window,
       searchText: query,
-      where: "current",
-      usePrivate: false,
+      where,
       triggeringPrincipal,
       policyContainer: null,
-      engine,
+      inBackground,
+      engine: defaultEngine,
       searchUrlType: null,
-      sapSource: "smartwindow_assistant",
-      avoidBrowserFocus: true,
+      sapSource,
+      avoidBrowserFocus: where == "current",
     });
-    await lazy.AIWindowUI.focusSidebar(window);
+    if (where == "current") {
+      await lazy.AIWindowUI.focusSidebar(window);
+    }
   },
 
   /**

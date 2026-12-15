@@ -179,5 +179,29 @@ describe("run_search from a Smart Window chat", () => {
       );
       Assert.equal(args.where, "current", "Should load in the current tab");
     });
+
+    it("counts the search as the assistant's", async () => {
+      const browser = testWindow.win.gBrowser.selectedBrowser;
+      const loaded = BrowserTestUtils.browserLoaded(
+        browser,
+        false,
+        "https://example.org/aiwindow-test-serp/?q=flights+SFO+to+Boston"
+      );
+      Services.fog.testResetFOG();
+
+      await AIWindow.performSearch("flights SFO to Boston", testWindow.win);
+      await loaded;
+
+      Assert.deepEqual(
+        Glean.sap.counts.testGetValue()?.map(event => event.extra.source),
+        ["smartwindow_assistant"],
+        "Counts the search as the assistant's"
+      );
+      Assert.equal(
+        Glean.browserEngagementNavigation.smartwindowAssistant.search.testGetValue(),
+        1,
+        "Counts the navigation as the assistant's"
+      );
+    });
   });
 });
