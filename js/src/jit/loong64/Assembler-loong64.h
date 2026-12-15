@@ -2212,7 +2212,6 @@ class AssemblerLOONG64 : public AssemblerShared {
     return false;
 #endif
   }
-  static bool SupportsUnalignedAccesses() { return true; }
   static bool SupportsFastUnalignedFPAccesses() { return true; }
   static bool SupportsWasmSimd() { return LOONG64Flags::HasLsxExtension(); }
   static bool SupportsFloat64To16() { return false; }

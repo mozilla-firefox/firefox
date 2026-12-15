@@ -61,7 +61,6 @@ class MacroAssemblerNone : public Assembler {
   }
 
   static bool SupportsFloatingPoint() { return false; }
-  static bool SupportsUnalignedAccesses() { return false; }
   static bool SupportsFastUnalignedFPAccesses() { return false; }
   static bool SupportsFloat64To16() { return false; }
   static bool SupportsFloat32To16() { return false; }

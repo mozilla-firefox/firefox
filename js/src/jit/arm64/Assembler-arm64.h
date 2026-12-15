@@ -543,7 +543,6 @@ class Assembler : public vixl::Assembler {
   }
 
   static bool SupportsFloatingPoint() { return true; }
-  static bool SupportsUnalignedAccesses() { return true; }
   static bool SupportsFastUnalignedFPAccesses() { return true; }
   static bool SupportsWasmSimd() { return true; }
   static bool SupportsFloat64To16() { return true; }

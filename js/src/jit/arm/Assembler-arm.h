@@ -1702,7 +1702,6 @@ class Assembler : public AssemblerShared {
   }
 
   static bool SupportsFloatingPoint() { return ARMFlags::HasVFP(); }
-  static bool SupportsUnalignedAccesses() { return ARMFlags::HasARMv7(); }
   // Note, returning false here is technically wrong, but one has to go via the
   // as_vldr_unaligned and as_vstr_unaligned instructions to get proper behavior
   // and those are NEON-specific and have to be asked for specifically.

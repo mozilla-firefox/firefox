@@ -315,9 +315,6 @@ DefaultJitOptions::DefaultJitOptions() {
   SET_DEFAULT(writeProtectCode, true);
 #endif
 
-  // This is set to its actual value in InitializeJit.
-  SET_DEFAULT(supportsUnalignedAccesses, false);
-
   // To access local (non-argument) slots, it's more efficient to use the frame
   // pointer (FP) instead of the stack pointer (SP) as base register on x86 and
   // x64 (because instructions are one byte shorter, for example).
@@ -397,8 +394,7 @@ DefaultJitOptions::DefaultJitOptions() {
   // V8 uses this for differential fuzzing to handle stack overflows.
   // We address the same problem in StackLimitCheck::HasOverflowed.
   SET_DEFAULT(correctness_fuzzer_suppressions, false);
-  // This is set in InitializeJit based on supportsUnalignedAccesses.
-  SET_DEFAULT(enable_regexp_unaligned_accesses, false);
+  SET_DEFAULT(enable_regexp_unaligned_accesses, true);
   // This is used to guard an old prototype implementation of possessive
   // quantifiers, which never got past the point of adding parser support.
   SET_DEFAULT(regexp_possessive_quantifier, false);

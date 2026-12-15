@@ -318,12 +318,9 @@ class Simulator {
 
   // ForbidUnaligned means "always fault on unaligned access".
   //
-  // AllowUnaligned means "allow the unaligned access if other conditions are
-  // met".  The "other conditions" vary with the instruction: For all
-  // instructions the base condition is !ARMFlags::HasAlignmentFault(), ie, the
-  // chip is configured to allow unaligned accesses.  For instructions like VLD1
-  // there is an additional constraint that the alignment attribute in the
-  // instruction must be set to "default alignment".
+  // AllowUnaligned means "allow the unaligned access". For instructions like
+  // VLD1 this requires the alignment attribute in the instruction to be set to
+  // "default alignment".
 
   enum UnalignedPolicy { ForbidUnaligned, AllowUnaligned };
 

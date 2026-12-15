@@ -1247,7 +1247,6 @@ class AssemblerMIPSShared : public AssemblerShared {
     return false;
 #endif
   }
-  static bool SupportsUnalignedAccesses() { return true; }
   static bool SupportsFastUnalignedFPAccesses() { return false; }
   static bool SupportsFloat64To16() { return false; }
   static bool SupportsFloat32To16() { return false; }

@@ -141,7 +141,6 @@ struct DefaultJitOptions {
 
   bool writeProtectCode;
 
-  bool supportsUnalignedAccesses;
   BaseRegForAddress baseRegForLocals;
 
   // Irregexp shim flags

@@ -145,10 +145,6 @@ bool jit::InitializeJit() {
   }
 #endif
 
-  bool supportsUnaligned = MacroAssembler::SupportsUnalignedAccesses();
-  JitOptions.supportsUnalignedAccesses = supportsUnaligned;
-  JitOptions.enable_regexp_unaligned_accesses = supportsUnaligned;
-
   JitOptions.js_regexp_buffer_boundaries =
       JS::Prefs::experimental_regexp_buffer_boundaries();
 

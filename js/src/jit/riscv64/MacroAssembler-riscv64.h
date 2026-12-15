@@ -141,7 +141,6 @@ class MacroAssemblerRiscv64 : public Assembler {
   MoveResolver moveResolver_;
 
   static bool SupportsFloatingPoint() { return true; }
-  static bool SupportsUnalignedAccesses() { return true; }
   static bool SupportsFastUnalignedFPAccesses() { return true; }
   static bool SupportsFloat64To16() { return HasZfhminExtension(); }
   static bool SupportsFloat32To16() { return HasZfhminExtension(); }

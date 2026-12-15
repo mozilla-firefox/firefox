@@ -656,9 +656,6 @@ enum class ARMCapability : uint32_t {
   // Flag when signaled alignment faults are to be fixed up.
   FixupFault,
 
-  // Flag when alignment faults are enabled and signal.
-  AlignmentFault,
-
   // Flag the use of the hardfp ABI.
   UseHardFpABI,
 
@@ -723,13 +720,6 @@ class ARMFlags final {
   static bool HasFPHalfPrecision() {
     MOZ_ASSERT(IsInitialized());
     return capabilities.contains(ARMCapability::FPHP);
-  }
-
-  // Returns true when cpu alignment faults are enabled and signaled, and thus
-  // we should ensure loads and stores are aligned.
-  static bool HasAlignmentFault() {
-    MOZ_ASSERT(IsInitialized());
-    return capabilities.contains(ARMCapability::AlignmentFault);
   }
 
 #ifdef JS_SIMULATOR_ARM

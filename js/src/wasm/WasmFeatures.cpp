@@ -253,10 +253,6 @@ bool wasm::HasPlatformSupport() {
     return false;
   }
 
-  if (!JitOptions.supportsUnalignedAccesses) {
-    return false;
-  }
-
   // Wasm threads require 8-byte lock-free atomics.
   if (!jit::AtomicOperations::isLockfree8()) {
     return false;
