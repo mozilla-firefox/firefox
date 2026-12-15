@@ -281,7 +281,6 @@ SOURCE_HEADERS += [
     "Realm-inl.h",
     "Realm.h",
     "RealmFuses.h",
-    "RecordTupleShared.h",
     "RegExpObject.h",
     "RegExpShared.h",
     "RegExpStatics.h",
