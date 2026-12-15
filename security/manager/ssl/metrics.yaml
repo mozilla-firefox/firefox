@@ -288,6 +288,134 @@ tls:
       - dkeeler@mozilla.com
     expires: never
 
+  cert_chain_signature_rsa_pkcs1:
+    type: rate
+    description: >
+      The proportion of certificate chain validations that used RSA-PKCS#1v1.5 in a certificate signature.
+    data_sensitivity:
+      - technical
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1130653
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1130653
+    notification_emails:
+      - seceng-telemetry@mozilla.com
+      - dkeeler@mozilla.com
+    expires: never
+    denominator_metric: tls.certificate_verifications
+
+  cert_chain_signature_rsa_pss:
+    type: rate
+    description: >
+      The proportion of certificate chain validations that used RSA-PSS in a certificate signature.
+    data_sensitivity:
+      - technical
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1130653
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1130653
+    notification_emails:
+      - seceng-telemetry@mozilla.com
+      - dkeeler@mozilla.com
+    expires: never
+    denominator_metric: tls.certificate_verifications
+
+  cert_chain_signature_ecdsa_p256:
+    type: rate
+    description: >
+      The proportion of certificate chain validations that used ECDSA with P-256 in a certificate signature.
+    data_sensitivity:
+      - technical
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1130653
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1130653
+    notification_emails:
+      - seceng-telemetry@mozilla.com
+      - dkeeler@mozilla.com
+    expires: never
+    denominator_metric: tls.certificate_verifications
+
+  cert_chain_signature_ecdsa_p384:
+    type: rate
+    description: >
+      The proportion of certificate chain validations that used ECDSA with P-384 in a certificate signature.
+    data_sensitivity:
+      - technical
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1130653
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1130653
+    notification_emails:
+      - seceng-telemetry@mozilla.com
+      - dkeeler@mozilla.com
+    expires: never
+    denominator_metric: tls.certificate_verifications
+
+  cert_chain_signature_ecdsa_p521:
+    type: rate
+    description: >
+      The proportion of certificate chain validations that used ECDSA with P-521 in a certificate signature.
+    data_sensitivity:
+      - technical
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1130653
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1130653
+    notification_emails:
+      - seceng-telemetry@mozilla.com
+      - dkeeler@mozilla.com
+    expires: never
+    denominator_metric: tls.certificate_verifications
+
+  cert_chain_signature_mldsa44:
+    type: rate
+    description: >
+      The proportion of certificate chain validations that used ML-DSA-44 in a certificate signature.
+    data_sensitivity:
+      - technical
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1130653
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1130653
+    notification_emails:
+      - seceng-telemetry@mozilla.com
+      - dkeeler@mozilla.com
+    expires: never
+    denominator_metric: tls.certificate_verifications
+
+  cert_chain_signature_mldsa65:
+    type: rate
+    description: >
+      The proportion of certificate chain validations that used ML-DSA-65 in a certificate signature.
+    data_sensitivity:
+      - technical
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1130653
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1130653
+    notification_emails:
+      - seceng-telemetry@mozilla.com
+      - dkeeler@mozilla.com
+    expires: never
+    denominator_metric: tls.certificate_verifications
+
+  cert_chain_signature_mldsa87:
+    type: rate
+    description: >
+      The proportion of certificate chain validations that used ML-DSA-87 in a certificate signature.
+    data_sensitivity:
+      - technical
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1130653
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1130653
+    notification_emails:
+      - seceng-telemetry@mozilla.com
+      - dkeeler@mozilla.com
+    expires: never
+    denominator_metric: tls.certificate_verifications
+
 cert_compression:
     failures:
       type: labeled_counter

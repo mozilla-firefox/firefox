@@ -493,6 +493,138 @@ void GatherCertificateTransparencyTelemetry(
   }
 }
 
+class CertificateTelemetryTrustDomain : public TrustDomain {
+ public:
+  void UpdateTelemetry() {
+    if (mUsedRSAPKCS1) {
+      mozilla::glean::tls::cert_chain_signature_rsa_pkcs1.AddToNumerator(1);
+    }
+    if (mUsedRSAPSS) {
+      mozilla::glean::tls::cert_chain_signature_rsa_pss.AddToNumerator(1);
+    }
+    if (mUsedECDSAP256) {
+      mozilla::glean::tls::cert_chain_signature_ecdsa_p256.AddToNumerator(1);
+    }
+    if (mUsedECDSAP384) {
+      mozilla::glean::tls::cert_chain_signature_ecdsa_p384.AddToNumerator(1);
+    }
+    if (mUsedECDSAP521) {
+      mozilla::glean::tls::cert_chain_signature_ecdsa_p521.AddToNumerator(1);
+    }
+    if (mUsedMLDSA44) {
+      mozilla::glean::tls::cert_chain_signature_mldsa44.AddToNumerator(1);
+    }
+    if (mUsedMLDSA65) {
+      mozilla::glean::tls::cert_chain_signature_mldsa65.AddToNumerator(1);
+    }
+    if (mUsedMLDSA87) {
+      mozilla::glean::tls::cert_chain_signature_mldsa87.AddToNumerator(1);
+    }
+  }
+
+  Result GetCertTrust(EndEntityOrCA, const CertPolicyId&, Input,
+                      TrustLevel&) override {
+    return Result::FATAL_ERROR_LIBRARY_FAILURE;
+  }
+
+  Result FindIssuer(Input, IssuerChecker&, Time) override {
+    return Result::FATAL_ERROR_LIBRARY_FAILURE;
+  }
+
+  Result CheckRevocation(EndEntityOrCA, const CertID&, Time, Duration,
+                         const Input*, const Input*) override {
+    return Result::FATAL_ERROR_LIBRARY_FAILURE;
+  }
+
+  Result IsChainValid(const DERArray&, Time, const CertPolicyId&) override {
+    return Result::FATAL_ERROR_LIBRARY_FAILURE;
+  }
+
+  Result DigestBuf(Input, DigestAlgorithm, uint8_t*, size_t) override {
+    return Result::FATAL_ERROR_LIBRARY_FAILURE;
+  }
+
+  Result CheckSignatureDigestAlgorithm(DigestAlgorithm, EndEntityOrCA,
+                                       Time) override {
+    return Success;
+  }
+
+  Result CheckECDSACurveIsAcceptable(EndEntityOrCA, NamedCurve curve) override {
+    switch (curve) {
+      case NamedCurve::secp256r1:
+        mUsedECDSAP256 = true;
+        break;
+      case NamedCurve::secp384r1:
+        mUsedECDSAP384 = true;
+        break;
+      case NamedCurve::secp521r1:
+        mUsedECDSAP521 = true;
+        break;
+    }
+    return Success;
+  }
+
+  pkix::Result VerifyECDSASignedData(Input, DigestAlgorithm, Input,
+                                     Input) override {
+    return Success;
+  }
+
+  pkix::Result CheckRSAPublicKeyModulusSizeInBits(EndEntityOrCA,
+                                                  unsigned int) override {
+    return Success;
+  }
+
+  pkix::Result VerifyRSAPKCS1SignedData(Input, DigestAlgorithm, Input,
+                                        Input) override {
+    mUsedRSAPKCS1 = true;
+    return Success;
+  }
+
+  pkix::Result VerifyRSAPSSSignedData(Input, DigestAlgorithm, Input,
+                                      Input) override {
+    mUsedRSAPSS = true;
+    return Success;
+  }
+
+  pkix::Result CheckMLDSAParameterSetIsAcceptable(
+      EndEntityOrCA, MLDSAParameterSet parameterSet) override {
+    switch (parameterSet) {
+      case MLDSAParameterSet::ml_dsa_44:
+        mUsedMLDSA44 = true;
+        break;
+      case MLDSAParameterSet::ml_dsa_65:
+        mUsedMLDSA65 = true;
+        break;
+      case MLDSAParameterSet::ml_dsa_87:
+        mUsedMLDSA87 = true;
+        break;
+    }
+    return Success;
+  }
+
+  pkix::Result VerifyMLDSASignedData(Input, MLDSAParameterSet, Input,
+                                     Input) override {
+    return Success;
+  }
+
+  pkix::Result CheckValidityIsAcceptable(Time, Time, EndEntityOrCA,
+                                         KeyPurposeId) override {
+    return pkix::Result::FATAL_ERROR_LIBRARY_FAILURE;
+  }
+
+  void NoteAuxiliaryExtension(AuxiliaryExtension, Input) override {}
+
+ private:
+  bool mUsedRSAPKCS1 = false;
+  bool mUsedRSAPSS = false;
+  bool mUsedECDSAP256 = false;
+  bool mUsedECDSAP384 = false;
+  bool mUsedECDSAP521 = false;
+  bool mUsedMLDSA44 = false;
+  bool mUsedMLDSA65 = false;
+  bool mUsedMLDSA87 = false;
+};
+
 // This function collects telemetry about certs. It will be called on one of
 // CertVerificationThread.
 static void CollectCertTelemetry(
@@ -578,6 +710,49 @@ static void CollectCertTelemetry(
       mozilla::glean::verification_used_cert_from::pkcs11_module.AddToNumerator(
           1);
     }
+
+    // Gather telemetry on what signature algorithms were used in signatures on
+    // certificates. This involves looking at issuer subject public key infos
+    // for ECDSA and ML-DSA and at the signatures themselves for RSA-PKCS#1v1.5
+    // and RSA-PSS.
+    CertificateTelemetryTrustDomain trustDomain;
+    for (size_t i = 0; i < aBuiltCertChain.Length(); i++) {
+      const nsTArray<uint8_t>& certDER(aBuiltCertChain[i]);
+      Input certInput;
+      if (certInput.Init(certDER.Elements(), certDER.Length()) != Success) {
+        continue;
+      }
+      BackCert cert(
+          certInput,
+          i == 0 ? EndEntityOrCA::MustBeEndEntity : EndEntityOrCA::MustBeCA,
+          nullptr);
+      if (cert.Init() != Success) {
+        continue;
+      }
+      // Only gather signature algorithm telemetry for certificate issuers.
+      if (i > 0) {
+        (void)CheckSubjectPublicKeyInfo(cert.GetSubjectPublicKeyInfo(),
+                                        trustDomain, EndEntityOrCA::MustBeCA);
+      }
+      // Ignore the signature on the root.
+      if (i < aBuiltCertChain.Length() - 1) {
+        const nsTArray<uint8_t>& issuerDER(aBuiltCertChain[i + 1]);
+        Input issuerInput;
+        if (issuerInput.Init(issuerDER.Elements(), issuerDER.Length()) !=
+            Success) {
+          continue;
+        }
+        BackCert issuer(issuerInput, EndEntityOrCA::MustBeCA, nullptr);
+        if (issuer.Init() != Success) {
+          continue;
+        }
+        // This doesn't actually verify anything. The trust domain gathers
+        // telemetry on what signature algorithms are used.
+        (void)VerifySignedData(trustDomain, cert.GetSignedData(),
+                               issuer.GetSubjectPublicKeyInfo());
+      }
+    }
+    trustDomain.UpdateTelemetry();
   }
 
   if ((aCertVerificationResult == Success ||
