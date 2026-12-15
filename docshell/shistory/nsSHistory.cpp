@@ -2749,6 +2749,31 @@ mozilla::dom::SessionHistoryEntry* nsSHistory::FindAdjacentEntryFor(
   return nullptr;
 }
 
+void nsSHistory::ForEachReplicatedEntryOf(
+    SessionHistoryEntry* aEntry,
+    const std::function<void(SessionHistoryEntry*)>& aCallback) {
+  int32_t rootIndex = GetRootIndexOfEntry(aEntry);
+  if (rootIndex < 0) {
+    return;
+  }
+
+  AutoTArray<RefPtr<SessionHistoryEntry>, 8> copies;
+  for (SearchDirection direction :
+       {SearchDirection::Left, SearchDirection::Right}) {
+    int32_t index = rootIndex;
+    for (SessionHistoryEntry* copy =
+             FindAdjacentEntryFor(aEntry, direction, &index);
+         copy && copy->GetID() == aEntry->GetID();
+         copy = FindAdjacentEntryFor(copy, direction, &index)) {
+      copies.AppendElement(copy);
+    }
+  }
+
+  for (SessionHistoryEntry* copy : copies) {
+    aCallback(copy);
+  }
+}
+
 mozilla::dom::SessionHistoryEntry*
 nsSHistory::FindClosestAdjacentContiguousEntryFor(
     mozilla::dom::SessionHistoryEntry* aEntry, SearchDirection aSearchDirection,
