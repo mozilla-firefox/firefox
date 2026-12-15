@@ -420,6 +420,16 @@ int32_t nsHtml5Highlighter::Transition(int32_t aState, bool aReconsume,
         FinishTag();
       }
       break;
+    // most HTML processing instruction states are omitted, because they
+    // don't matter to highlighting; downgrades to BOGUS_COMMENT are handled
+    // by the comment states above
+    case nsHtml5Tokenizer::PROCESSING_INSTRUCTION_DATA:
+    case nsHtml5Tokenizer::PROCESSING_INSTRUCTION_QUESTIONABLE:
+      if (aState == nsHtml5Tokenizer::DATA) {
+        AddClass(u"pi");
+        FinishTag();
+      }
+      break;
     default:
       break;
   }
@@ -438,6 +448,13 @@ int32_t nsHtml5Highlighter::Transition(int32_t aState, bool aReconsume,
       break;
     case nsHtml5Tokenizer::CDATA_RSQB_RSQB:
       AddClass(u"cdata");
+      break;
+    case nsHtml5Tokenizer::PROCESSING_INSTRUCTION_OPEN:
+    case nsHtml5Tokenizer::PROCESSING_INSTRUCTION_TARGET:
+    case nsHtml5Tokenizer::AFTER_PROCESSING_INSTRUCTION_TARGET:
+    case nsHtml5Tokenizer::PROCESSING_INSTRUCTION_DATA:
+    case nsHtml5Tokenizer::PROCESSING_INSTRUCTION_QUESTIONABLE:
+      AddClass(u"pi");
       break;
     case nsHtml5Tokenizer::DECIMAL_NRC_LOOP:
     case nsHtml5Tokenizer::HEX_NCR_LOOP:

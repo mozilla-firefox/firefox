@@ -255,7 +255,7 @@ nsHtml5StreamParser::nsHtml5StreamParser(nsHtml5TreeOpExecutor* aExecutor,
 #endif
   mTokenizer->setInterner(&mAtomTable);
   mTokenizer->setEncodingDeclarationHandler(this);
-  if (aMode == NORMAL) {
+  if (aMode == NORMAL || aMode == VIEW_SOURCE_HTML) {
     mTokenizer->setProcessingInstructionsEnabled(
         mozilla::StaticPrefs::dom_template_for_enabled());
   }

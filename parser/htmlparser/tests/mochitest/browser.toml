@@ -1,5 +1,8 @@
 [DEFAULT]
-prefs = ["nglayout.debug.disable_xul_cache=true"] # we need to reload the XML file to make the test pass
+prefs = [
+  "nglayout.debug.disable_xul_cache=true", # we need to reload the XML file to make the test pass
+  "dom.template-for.enabled=true",
+]
 
 ["browser_elementindtd.js"]
 support-files = [
@@ -11,6 +14,9 @@ support-files = [
 
 ["browser_viewsource.js"]
 support-files = ["file_viewsource.html"]
+
+["browser_viewsource_pi.js"]
+support-files = ["file_viewsource_pi.html"]
 
 ["browser_ysod_telemetry.js"]
 support-files = ["broken_xml.xhtml"]
