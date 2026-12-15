@@ -15,6 +15,18 @@ ChromeUtils.defineESModuleGetters(lazy, {
   AboutStudies: "moz-src:///browser/components/nimbus/AboutStudies.sys.mjs",
 });
 
+ChromeUtils.defineLazyGetter(lazy, "gBrandBundle", function () {
+  return Services.strings.createBundle(
+    "chrome://branding/locale/brand.properties"
+  );
+});
+
+ChromeUtils.defineLazyGetter(lazy, "gStringBundle", function () {
+  return Services.strings.createBundle(
+    "chrome://global/locale/aboutStudies.properties"
+  );
+});
+
 /**
  * Listen for DOM events bubbling up from the about:studies page, and perform
  * privileged actions in response to them. If we need to do anything that the
@@ -68,6 +80,23 @@ export class AboutStudiesChild extends JSWindowActorChild {
           lazy.AboutStudies.aboutStudies.getShieldLearnMoreHref()
         );
         break;
+      case "GetRemoteValue:ShieldTranslations": {
+        const strings = {};
+        for (let str of lazy.gStringBundle.getSimpleEnumeration()) {
+          strings[str.key] = str.value;
+        }
+        const brandName = lazy.gBrandBundle.GetStringFromName("brandShortName");
+        strings.enabledList = lazy.gStringBundle.formatStringFromName(
+          "enabledList",
+          [brandName]
+        );
+
+        this.triggerPageCallback(
+          "ReceiveRemoteValue:ShieldTranslations",
+          strings
+        );
+        break;
+      }
       case "ExperimentOptIn": {
         const message = await this.sendQuery(
           "Shield:ExperimentOptIn",

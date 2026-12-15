@@ -10,7 +10,8 @@
       http-equiv="Content-Security-Policy"
       content="default-src chrome:; script-src chrome: resource:; style-src resource: chrome:; object-src 'none'"
     />
-    <title data-l10n-id="about-studies-page-title"></title>
+    <!-- The title is replaced in about-studies.js -->
+    <title>about:studies</title>
     <link
       rel="icon"
       type="image/png"
@@ -23,32 +24,9 @@
       rel="stylesheet"
       href="chrome://nimbus/content/about-studies/about-studies.css"
     />
-    <link rel="localization" href="branding/brand.ftl" />
-    <link rel="localization" href="toolkit/about/aboutStudies.ftl" />
   </head>
   <body>
-    <div class="about-studies-container main-content">
-      <div class="info-box">
-        <div class="info-box-content">
-          <span id="status-text"></span>
-          <a
-            id="learn-more"
-            data-l10n-id="about-studies-learn-more"
-            href=""
-          ></a>
-          <button id="update-preferences">
-            <div
-              class="button-box"
-              data-l10n-id="about-studies-update-preferences-button-label"
-            ></div>
-          </button>
-        </div>
-      </div>
-
-      <!-- An opt-in message box (when applicable) and a study list, rendered by JS -->
-      <div id="app"></div>
-    </div>
-
+    <div id="app"></div>
     <script src="chrome://global/content/vendor/react.js"></script>
     <script src="chrome://global/content/vendor/react-dom.js"></script>
     <script src="chrome://global/content/vendor/prop-types.js"></script>
