@@ -2,6 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import json
+import os
 import sys
 
 import mozprocess
@@ -517,8 +518,13 @@ class AlertTestRunner(Layer):
             for cmd in cmds:
                 self.info(f"Running command for {test} on {platform} platform: {cmd}")
 
+                env = None
+                if "--extra-profiler-run" in cmd:
+                    env = {**os.environ, "DISABLE_PROFILE_LAUNCH": "1"}
+
                 mozprocess.run_and_wait(
                     cmd,
+                    env=env,
                     output_line_handler=self.create_line_handler(test),
                     text=False,
                 )

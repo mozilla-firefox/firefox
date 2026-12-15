@@ -306,7 +306,14 @@ def test_main_passes_existing_results(run_main):
 
 
 @pytest.mark.parametrize(
-    "flag", ["gecko_profile", "simpleperf", "samply_profile", "perf_profile"]
+    "flag",
+    [
+        "gecko_profile",
+        "extra_profiler_run",
+        "simpleperf",
+        "samply_profile",
+        "perf_profile",
+    ],
 )
 def test_main_launches_profile_viewer_locally(run_main, monkeypatch, flag):
     """Check that any profiler flag opens the profile viewer on local runs."""
@@ -315,20 +322,22 @@ def test_main_launches_profile_viewer_locally(run_main, monkeypatch, flag):
     r.view.assert_called_once_with()
 
 
-def test_main_profile_viewer_disabled_by_env(run_main, monkeypatch):
+@pytest.mark.parametrize("flag", ["gecko_profile", "extra_profiler_run"])
+def test_main_profile_viewer_disabled_by_env(run_main, monkeypatch, flag):
     """Check that DISABLE_PROFILE_LAUNCH=1 stops the profile viewer from opening."""
     monkeypatch.setenv("DISABLE_PROFILE_LAUNCH", "1")
-    r = run_main(make_args(gecko_profile=True))
+    r = run_main(make_args(**{flag: True}))
     r.view.assert_not_called()
     r.log.info.assert_any_call(
         "Not launching profiler.firefox.com because DISABLE_PROFILE_LAUNCH=1"
     )
 
 
-def test_main_profile_viewer_not_launched_in_ci(run_main, monkeypatch):
+@pytest.mark.parametrize("flag", ["gecko_profile", "extra_profiler_run"])
+def test_main_profile_viewer_not_launched_in_ci(run_main, monkeypatch, flag):
     """Check that the profile viewer is not opened on CI runs."""
     monkeypatch.delenv("DISABLE_PROFILE_LAUNCH", raising=False)
-    r = run_main(make_args(gecko_profile=True, run_local=False))
+    r = run_main(make_args(**{flag: True}, run_local=False))
     r.view.assert_not_called()
 
 

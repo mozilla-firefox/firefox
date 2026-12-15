@@ -312,7 +312,9 @@ def create_parser(mach_interface=False):
         dest="extra_profiler_run",
         action="store_true",
         default=False,
-        help="Run the tests again with profiler enabled after the main run.",
+        help="Run the tests again with profiler enabled after the main run. "
+        "On local runs, the profile opens in profiler.firefox.com; set "
+        "DISABLE_PROFILE_LAUNCH=1 to stop this.",
     )
     add_arg(
         "--simpleperf",

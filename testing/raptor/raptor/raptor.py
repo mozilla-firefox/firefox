@@ -201,6 +201,7 @@ def main(args=sys.argv[1:]):
     # tool to automatically load the latest profile in profiler.firefox.com
     profiling = any([
         args.gecko_profile,
+        args.extra_profiler_run,
         args.simpleperf,
         args.samply_profile,
         args.perf_profile,

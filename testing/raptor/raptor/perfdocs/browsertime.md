@@ -307,6 +307,8 @@ Browsertime supports the ability to profile Chrome applications and this functio
 
 If running a Chrome/Chromium/Chromium-as-release test locally, simply add the `--extra-profiler-run` flag to your command line. By default the Chrome trace is run in CI now, and can be opened in the Firefox profiler UI.
 
+On local runs, the Gecko profile or Chrome trace from `--extra-profiler-run` opens in profiler.firefox.com automatically, the same as with `--gecko-profile`. Set `DISABLE_PROFILE_LAUNCH=1` to stop the profiler page from opening.
+
 Equivalent functionality to the `--gecko-profile` flag, i.e. something like `--chrome-trace`, is not yet supported. That is currently tracked in [Bug 1848390](https://bugzilla.mozilla.org/show_bug.cgi?id=1848390)
 
 ## Custom profiling with Raptor-Browsertime

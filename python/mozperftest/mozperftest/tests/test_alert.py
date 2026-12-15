@@ -346,6 +346,12 @@ def test_alert_exact_command(
             assert expected_command in [
                 call[0][0] for call in mocked_mozprocess.run_and_wait.call_args_list
             ]
+        for call in mocked_mozprocess.run_and_wait.call_args_list:
+            env = call.kwargs["env"]
+            if "--extra-profiler-run" in call[0][0]:
+                assert env["DISABLE_PROFILE_LAUNCH"] == "1"
+            else:
+                assert env is None
 
 
 def test_alert_exact_command_uses_prev_task():
