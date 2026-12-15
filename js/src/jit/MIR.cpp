@@ -7277,6 +7277,28 @@ MDefinition* MGuardIsNotObject::foldsTo(TempAllocator& alloc) {
   return input;
 }
 
+static MDefinition::AliasType PrototypeLoadMightAlias(const MDefinition* def) {
+  // These instructions never modify the [[Prototype]].
+  if (def->isAddAndStoreSlot() || def->isAllocateAndStoreSlot()) {
+    return MDefinition::AliasType::NoAlias;
+  }
+  return MDefinition::AliasType::MayAlias;
+}
+
+MDefinition::AliasType MGuardNullProto::mightAlias(
+    const MDefinition* def) const {
+  return PrototypeLoadMightAlias(def);
+}
+
+MDefinition::AliasType MObjectStaticProto::mightAlias(
+    const MDefinition* def) const {
+  // StoreElementHole and ArrayPush also never modify the [[Prototype]].
+  if (def->isStoreElementHole() || def->isArrayPush()) {
+    return AliasType::NoAlias;
+  }
+  return PrototypeLoadMightAlias(def);
+}
+
 MDefinition* MGuardObjectIdentity::foldsTo(TempAllocator& alloc) {
   if (object()->isConstant() && expected()->isConstant()) {
     JSObject* obj = &object()->toConstant()->toObject();

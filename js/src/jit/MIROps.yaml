@@ -2713,7 +2713,16 @@
   gen_boilerplate: false
 
 - name: GuardNullProto
-  gen_boilerplate: false
+  doc: Guard the object has no proto.
+  operands:
+    object: Object
+  result_type: Object
+  guard: true
+  movable: true
+  congruent_to: if_operands_equal
+  alias_set:
+    load: ObjectFields
+  might_alias: custom
 
 - name: GuardIsNativeObject
   doc: |
@@ -3121,7 +3130,18 @@
   lir_result_type: none
 
 - name: GuardObjectIdentity
-  gen_boilerplate: false
+  doc: Guard on an object's identity, inclusively or exclusively.
+  operands:
+    object: Object
+    expected: any
+  arguments:
+    bailOnEquality: bool
+  result_type: Object
+  guard: true
+  movable: true
+  folds_to: custom
+  congruent_to: if_operands_and_arguments_equal
+  alias_set: none
 
 - name: GuardSpecificFunction
   gen_boilerplate: false
@@ -4091,7 +4111,16 @@
   generate_lir: true
 
 - name: ObjectStaticProto
-  gen_boilerplate: false
+  doc: |
+    Used to load the prototype of an object known to have a static prototype.
+  operands:
+    object: Object
+  result_type: Object
+  movable: true
+  congruent_to: if_operands_equal
+  alias_set:
+    load: ObjectFields
+  might_alias: custom
 
 # This is basically just a limited case of Constant, for objects which are
 # the prototype of another object and will be used for a GuardShape. It
