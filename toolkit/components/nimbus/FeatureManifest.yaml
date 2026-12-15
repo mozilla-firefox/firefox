@@ -5897,15 +5897,6 @@ storageAccessHeuristics:
       description: >-
         Do we grant cookie access to a third party when it is interacted with earlier in this
         tab's history, and the current first party is even further back in the history?
-    redirect:
-      type: boolean
-      setPref:
-        branch: default
-        pref: privacy.restrict3rdpartystorage.heuristic.recently_visited
-      description: >-
-        Do we grant cookie access to a third party when it has been interacted with in the recent
-        past, has been visited in the past few minutes, and redirects itself to another top level
-        site?
 
 partitioned-cookie-attribute:
   description: Control the enablment and migration of cookies to the Partitioned attribute, rather than TCP

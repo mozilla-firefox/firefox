@@ -187,7 +187,6 @@ async function runTestRedirectHeuristic(disableHeuristics) {
         "privacy.restrict3rdpartystorage.heuristic.opened_window_after_interaction",
         false,
       ],
-      ["privacy.restrict3rdpartystorage.heuristic.recently_visited", false],
       ["privacy.restrict3rdpartystorage.heuristic.navigation", true],
       ["privacy.antitracking.enableWebcompat", !disableHeuristics],
     ],
@@ -284,7 +283,6 @@ async function runTestRedirectHeuristicWithoutInteraction() {
 
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["privacy.restrict3rdpartystorage.heuristic.recently_visited", false],
       ["privacy.restrict3rdpartystorage.heuristic.navigation", true],
       ["privacy.antitracking.enableWebcompat", true],
     ],
@@ -440,10 +438,7 @@ async function runTestExceptionListPref(disableHeuristics) {
   info("Starting Dynamic FPI exception list test pref");
 
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["privacy.restrict3rdpartystorage.heuristic.recently_visited", false],
-      ["privacy.antitracking.enableWebcompat", !disableHeuristics],
-    ],
+    set: [["privacy.antitracking.enableWebcompat", !disableHeuristics]],
   });
 
   info("Creating new tabs");
@@ -561,12 +556,6 @@ add_task(async function testExceptionListPrefDisabled() {
 add_task(async function testExceptionListRemoteSettings() {
   info("Starting Dynamic FPI exception list test (remote settings)");
 
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["privacy.restrict3rdpartystorage.heuristic.recently_visited", false],
-    ],
-  });
-
   // Make sure we have a pref initially, since the exception list service
   // requires it.
   Services.prefs.setStringPref(EXCEPTION_LIST_PREF_NAME, "");
@@ -675,12 +664,6 @@ add_task(async function testExceptionListRemoteSettings() {
 
 add_task(async function testWildcardExceptionListPref() {
   info("Starting Dynamic FPI wirdcard exception list test pref");
-
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["privacy.restrict3rdpartystorage.heuristic.recently_visited", false],
-    ],
-  });
 
   info("Creating new tabs");
   let tabThirdParty = BrowserTestUtils.addTab(

@@ -351,7 +351,6 @@ add_task(async function testTelemetryForNavigationHeuristic() {
 
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["privacy.restrict3rdpartystorage.heuristic.recently_visited", false],
       [
         "privacy.restrict3rdpartystorage.heuristic.opened_window_after_interaction",
         false,
