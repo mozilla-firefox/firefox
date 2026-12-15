@@ -394,9 +394,11 @@ void ConnectionAllowlists::ReportBlockedRequest(nsIURI* aURI,
   }
 
   // TODO: This will fail when blocking in the parent process for e.g.
-  // navigation.
+  // navigation, or off the main thread (bug 2105874).
   nsCOMPtr<nsPIDOMWindowInner> window =
-      nsGlobalWindowInner::GetInnerWindowWithId(aInnerWindowID);
+      NS_IsMainThread()
+          ? nsGlobalWindowInner::GetInnerWindowWithId(aInnerWindowID)
+          : nullptr;
   ReportViolation(resource, window, aAllowlist);
 }
 

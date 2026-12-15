@@ -4,6 +4,8 @@
 
 #include "ClientDOMUtil.h"
 
+#include "mozilla/dom/ConnectionAllowlists.h"
+#include "mozilla/ipc/PBackgroundSharedTypes.h"
 #include "nsNetUtil.h"
 #include "nsURLHelper.h"
 
@@ -49,6 +51,26 @@ already_AddRefed<nsIURI> ParseAndValidateClientURL(
   if (NS_IsAboutBlankAllowQueryAndFragment(uri)) {
     aRv.ThrowTypeError("\"about:blank\" is not allowed");
     return nullptr;
+  }
+
+  // https://w3c.github.io/connection-allowlists/#service-workers
+  // 4. If should url be blocked by Connection Allowlists returns blocked when
+  // executed upon url, this's relevant settings object, and this's relevant
+  // settings object's policy container's connection allowlists, then return a
+  // promise rejected with a "SecurityError" DOMException.
+  const Maybe<mozilla::ipc::PolicyContainerArgs>& policyContainerArgs =
+      aWorkerPrivate->GetPolicyContainerArgs();
+  if (policyContainerArgs && policyContainerArgs->connectionAllowlists()) {
+    RefPtr<ConnectionAllowlists> allowlists =
+        ConnectionAllowlists::FromArgs(
+            *policyContainerArgs->connectionAllowlists())
+            .unwrapOr(nullptr);
+    if (NS_WARN_IF(!allowlists) ||
+        allowlists->ShouldBlockConnection(uri, aWorkerPrivate->WindowID())) {
+      aRv.ThrowSecurityError(
+          "The URL is blocked by the connection allowlists"_ns);
+      return nullptr;
+    }
   }
 
   return uri.forget();

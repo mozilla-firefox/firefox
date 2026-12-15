@@ -1037,6 +1037,11 @@ class WorkerPrivate final
 
   void StorePolicyContainerArgsOnClient();
 
+  const Maybe<mozilla::ipc::PolicyContainerArgs>& GetPolicyContainerArgs()
+      const {
+    return mLoadInfo.mPolicyContainerArgs;
+  }
+
   Maybe<const mozilla::ipc::CSPInfo&> GetCSPInfo() const {
     if (!mLoadInfo.mCSPContext) {
       return Nothing();
