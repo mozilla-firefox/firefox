@@ -1,0 +1,22 @@
+{
+  "label": "facebook.com video autoplay stalls",
+  "bugs": {
+    "2074970": {
+      "issue": "broken-videos",
+      "matches": [
+        "*://www.facebook.com/*",
+        "*://web.facebook.com/*",
+        "*://m.facebook.com/*"
+      ]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "content_scripts": {
+        "isolated": true,
+        "js": ["bug2074970-facebook.com-skip-leading-buffer-gap.js"]
+      }
+    }
+  ]
+}
