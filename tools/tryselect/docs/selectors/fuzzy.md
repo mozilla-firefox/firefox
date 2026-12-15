@@ -198,22 +198,22 @@ point then add or remove tasks as needed. This can be accomplished with `-q/--qu
 Here are some examples of adding tasks to a preset:
 
 ```shell
-# selects all perf tasks plus all mochitest-chrome tasks
-mach try fuzzy --preset perf -q "mochitest-chrome"
+# selects all mochitest-bc tasks plus all xpcshell tasks
+mach try fuzzy --preset mochitest-bc -q "xpcshell"
 
-# adds tasks to the perf preset interactively
-mach try fuzzy --preset perf -i
+# adds tasks to the mochitest-bc preset interactively
+mach try fuzzy --preset mochitest-bc -i
 ```
 
 Similarly, `-x/--and` can be used to filter down a preset by taking the intersection of the two
 sets:
 
 ```shell
-# limits perf tasks to windows only
-mach try fuzzy --preset perf -xq "windows"
+# limits mochitest-bc tasks to windows only
+mach try fuzzy --preset mochitest-bc -xq "windows"
 
-# limits perf tasks interactively
-mach try fuzzy --preset perf -xi
+# limits mochitest-bc tasks interactively
+mach try fuzzy --preset mochitest-bc -xi
 ```
 
 ### Shell Conflicts

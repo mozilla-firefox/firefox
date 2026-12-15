@@ -492,28 +492,6 @@ os-integration:
     try_config_params:
         target_tasks_method: os-integration
 
-perf:
-    selector: fuzzy
-    description: >-
-        Runs all performance (raptor and talos) tasks across all platforms.
-        This preset can be filtered down further (e.g to limit it to a specific
-        platform) via |mach try --preset perf -xq "'windows"|.
-
-        Android hardware platforms are excluded due to resource limitations.
-    query:
-        - "^test- !android-hw 'raptor | 'talos"
-    rebuild: 5
-
-perf-chrome:
-    description: >-
-        Runs the talos tests most likely to change when making a change to
-        the browser chrome. This skips a number of talos jobs that are unlikely
-        to be affected in order to conserve resources.
-    query:
-        - "opt-talos- 'chrome | 'svg | 'session | 'tabswitch | 'other | 'g5"
-    rebuild: 6
-    selector: fuzzy
-
 remote-protocol:
     selector: fuzzy
     description: >-
