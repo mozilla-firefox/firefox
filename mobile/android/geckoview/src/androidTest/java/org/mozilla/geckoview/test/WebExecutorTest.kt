@@ -4,6 +4,7 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 package org.mozilla.geckoview.test
 
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import androidx.test.filters.MediumTest
 import androidx.test.platform.app.InstrumentationRegistry
@@ -25,11 +26,13 @@ import org.hamcrest.Matchers.notNullValue
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertThrows
+import org.junit.Assume.assumeThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import org.mozilla.gecko.util.ThreadUtils
+import org.mozilla.geckoview.BuildConfig
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoWebExecutor
 import org.mozilla.geckoview.StorageController
@@ -202,6 +205,79 @@ class WebExecutorTest {
         assertThat("URI should match", response.uri, equalTo(TEST_ENDPOINT + "/status/200"))
         assertThat("Redirected should match", response.redirected, equalTo(true))
         assertThat("Status code should match", response.statusCode, equalTo(200))
+    }
+
+    private fun spoofedUserAgent(): String {
+        val majorVersion = BuildConfig.MOZILLA_VERSION.split(".")[0]
+        return "Mozilla/5.0 (Android 10; Mobile; rv:$majorVersion.0) Gecko/$majorVersion.0 Firefox/$majorVersion.0"
+    }
+
+    private fun setFingerprintingProtection(normal: Boolean, private: Boolean, overrides: String) {
+        runBlocking(Dispatchers.Main) {
+            RuntimeCreator.getRuntime()
+                .settings
+                .setFingerprintingProtection(normal)
+                .setFingerprintingProtectionPrivateBrowsing(private)
+                .setFingerprintingProtectionOverrides(overrides)
+        }
+    }
+
+    private fun setUserAgentFingerprintingProtection(normal: Boolean, private: Boolean) {
+        setFingerprintingProtection(normal, private, "-AllTargets,+HttpUserAgent")
+    }
+
+    private fun resetFingerprintingProtection() {
+        setFingerprintingProtection(normal = false, private = true, overrides = "")
+    }
+
+    private fun fetchUserAgent(request: WebRequest, flags: Int = GeckoWebExecutor.FETCH_FLAGS_NONE): String {
+        return fetch(request, flags).getJSONBody().getJSONObject("headers").getString("User-Agent")
+    }
+
+    @Test
+    fun testUserAgentWithFingerprintingProtection() {
+        setUserAgentFingerprintingProtection(normal = true, private = false)
+        try {
+            assertThat(
+                "The User-Agent should be spoofed",
+                fetchUserAgent(webRequest("$TEST_ENDPOINT/anything")),
+                equalTo(spoofedUserAgent()),
+            )
+            assertThat(
+                "The User-Agent should be spoofed after a redirect",
+                fetchUserAgent(webRequest("$TEST_ENDPOINT/redirect-to?url=/anything")),
+                equalTo(spoofedUserAgent()),
+            )
+            assertThat(
+                "A User-Agent set on the request should be kept",
+                fetchUserAgent(webRequestBuilder("$TEST_ENDPOINT/anything").header("User-Agent", "Custom").build()),
+                equalTo("Custom"),
+            )
+        } finally {
+            resetFingerprintingProtection()
+        }
+    }
+
+    @Test
+    fun testUserAgentWithPrivateBrowsingFingerprintingProtection() {
+        setUserAgentFingerprintingProtection(normal = false, private = true)
+        try {
+            assertThat(
+                "The User-Agent of a private request should be spoofed",
+                fetchUserAgent(webRequest("$TEST_ENDPOINT/anything"), GeckoWebExecutor.FETCH_FLAGS_PRIVATE),
+                equalTo(spoofedUserAgent()),
+            )
+
+            // The spoofed and the real User-Agent only differ on other Android versions.
+            assumeThat(Build.VERSION.RELEASE.split(".")[0], not(equalTo("10")))
+            assertThat(
+                "The User-Agent of a normal request should not be spoofed",
+                fetchUserAgent(webRequest("$TEST_ENDPOINT/anything")),
+                not(equalTo(spoofedUserAgent())),
+            )
+        } finally {
+            resetFingerprintingProtection()
+        }
     }
 
     @Test

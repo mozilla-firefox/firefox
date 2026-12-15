@@ -466,9 +466,19 @@ nsresult WebExecutorSupport::CreateStreamLoader(
 
   // Don't set the cookie jar settings for Ohttp requests
   if (!(aFlags & java::GeckoWebExecutor::FETCH_FLAGS_OHTTP)) {
+    // The channel's system principal is exempt from fingerprinting protection,
+    // but the embedder fetches on behalf of web content, e.g. favicons, so
+    // decide as for a load of the request URI itself. The channel computes its
+    // default User-Agent again in AsyncOpen, from these cookie jar settings.
+    OriginAttributes attrs;
+    attrs.SyncAttributesWithPrivateBrowsing(
+        (aFlags & java::GeckoWebExecutor::FETCH_FLAGS_PRIVATE) != 0);
     bool shouldResistFingerprinting =
-        nsContentUtils::ShouldResistFingerprinting(
-            channel, RFPTarget::IsAlwaysEnabledForPrecompute);
+        nsContentUtils::ShouldResistFingerprinting_dangerous(
+            uri, attrs,
+            "GeckoWebExecutor channels have the system principal and no "
+            "document",
+            RFPTarget::IsAlwaysEnabledForPrecompute);
     nsCOMPtr<nsICookieJarSettings> cookieJarSettings;
     if (aFlags & java::GeckoWebExecutor::FETCH_FLAGS_PRIVATE) {
       nsCOMPtr<nsIPrivateBrowsingChannel> pbChannel =
