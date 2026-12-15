@@ -195,8 +195,9 @@ float path_tile_coverage(
     float winding_number = float(backdrop);
 #endif
 
-    HIGHP_FS_ADDRESS int end = min(edges.y, edges.x + MAX_EDGES_PER_TILE);
-    for (HIGHP_FS_ADDRESS int edge_idx = edges.x; edge_idx < end; edge_idx++) {
+    HIGHP_FS_ADDRESS int edge_idx = edges.x;
+    int edge_count = min(edges.y - edges.x, MAX_EDGES_PER_TILE);
+    for (int i = 0; i < edge_count; i++, edge_idx++) {
         ivec2 edge_uv = ivec2(
             int(uint(edge_idx) % WR_MAX_VERTEX_TEXTURE_WIDTH),
             int(uint(edge_idx) / WR_MAX_VERTEX_TEXTURE_WIDTH)
