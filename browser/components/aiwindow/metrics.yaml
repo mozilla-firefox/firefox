@@ -3380,9 +3380,12 @@ smart_window:
           upstream_rate_limit, fastly_rate_limit, request_blocked,
           invalid_model, invalid_request, global_budget_exceeded,
           guest_budget_exceeded, max_guests_reached,
-          auth_error, content_extraction_error,
+          auth_error, content_extraction_error, page_timeout,
           canceled, interrupted, model_error, prompt_load_error or
           unknown_error.
+          timeout means the run or its model request timed out.
+          page_timeout means every watched page timed out during loading
+          or content extraction on both attempts.
           Only present when success is false. Never a free-form message.
       outcome:
         type: boolean

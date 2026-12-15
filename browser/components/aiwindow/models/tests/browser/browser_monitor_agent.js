@@ -49,6 +49,10 @@ const { IntervalSchedule } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/agents/Schedule.sys.mjs"
 );
 
+const { GetPageContent } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+);
+
 /**
  * Builds a fake nsIAlertAction that the notification observer can query, used
  * to simulate the user clicking one of the notification's action buttons.
@@ -2200,6 +2204,7 @@ add_task(async function test_run_backfills_missing_snapshot_into_prompt() {
       </body>
     </html>
   `);
+  const getPageContentSpy = sinon.spy(GetPageContent, "getPageContent");
 
   try {
     await resetMonitorAgentForTesting();
@@ -2268,7 +2273,13 @@ add_task(async function test_run_backfills_missing_snapshot_into_prompt() {
       serializedRequest.includes(record.initialSnapshot.capturedAt),
       "The prompt carried the captured snapshot timestamp"
     );
+    Assert.equal(
+      getPageContentSpy.callCount,
+      1,
+      "The read that backfills the snapshot is also the run's page content"
+    );
   } finally {
+    getPageContentSpy.restore();
     await new Promise(resolve => server.stop(resolve));
     await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();

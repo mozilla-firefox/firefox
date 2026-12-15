@@ -14,8 +14,21 @@ const { MonitorAgent } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/agents/MonitorAgent.sys.mjs"
 );
 
-const { Monitor, MONITOR_ERROR_CODES } = ChromeUtils.importESModule(
+const {
+  Monitor,
+  MONITOR_ERROR_CODES,
+  RETRY_PAGE_LOAD_TIMEOUT_MS,
+  setRetryPageLoadTimeoutForTesting,
+} = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/agents/Monitor.sys.mjs"
+);
+
+const { GetPageContent } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+);
+
+const { PageExtractorParent } = ChromeUtils.importESModule(
+  "resource://gre/actors/PageExtractorParent.sys.mjs"
 );
 
 const { IntervalSchedule } = ChromeUtils.importESModule(
@@ -44,13 +57,81 @@ async function resetMonitorAgentForTesting() {
   }
 }
 
-function makeStandaloneMonitor(watchUrls) {
+function makeStandaloneMonitor(watchUrls, options = {}) {
   return new Monitor({
     title: "Error handling test",
     monitorPrompt: "Tell me when the price drops below $300.",
     watchUrls,
     schedule: new IntervalSchedule(1),
+    ...options,
   });
+}
+
+// A baseline already in place keeps the run on the usual path, where it reads
+// the pages itself rather than through a backfill of the baseline.
+const INITIAL_SNAPSHOT = {
+  capturedAt: "2026-06-23T12:00:00.000Z",
+  pageContent: "The price is $310",
+};
+
+/**
+ * Serve a page that holds its first `stalledLoads` requests open, so their
+ * loads time out, and answers every request after that. A load of this page
+ * that sets no load timeout of its own gets `loadTimeoutMs`, so it times out
+ * quickly while every other page keeps the default and can load on a slow
+ * build.
+ *
+ * @param {string} html
+ * @param {object} options
+ * @param {number} options.stalledLoads
+ * @param {number} options.loadTimeoutMs
+ * @returns {{url: string, cleanup: () => Promise<void>}}
+ */
+function serveSlowPage(html, { stalledLoads, loadTimeoutMs }) {
+  const server = new HttpServer();
+  const heldResponses = [];
+  let requests = 0;
+
+  server.registerPathHandler("/slow-page.html", (_request, response) => {
+    response.setHeader("Content-Type", "text/html; charset=utf-8");
+    if (++requests <= stalledLoads) {
+      response.processAsync();
+      heldResponses.push(response);
+      return;
+    }
+    response.write(html);
+  });
+  server.start(-1);
+
+  const { primaryHost, primaryPort } = server.identity;
+  // eslint-disable-next-line sdl/no-insecure-url
+  const url = `http://${primaryHost}:${primaryPort}/slow-page.html`;
+
+  const getHeadlessExtractor = PageExtractorParent.getHeadlessExtractor;
+  const headlessExtractorStub = sinon
+    .stub(PageExtractorParent, "getHeadlessExtractor")
+    .callsFake(options =>
+      getHeadlessExtractor.call(
+        PageExtractorParent,
+        options.urlString === url
+          ? {
+              ...options,
+              loadTimeoutMs: options.loadTimeoutMs ?? loadTimeoutMs,
+            }
+          : options
+      )
+    );
+
+  return {
+    url,
+    async cleanup() {
+      headlessExtractorStub.restore();
+      for (const response of heldResponses) {
+        response.finish();
+      }
+      await new Promise(resolve => server.stop(resolve));
+    },
+  };
 }
 
 add_task(async function test_timed_out_run_records_timeout_code() {
@@ -265,6 +346,386 @@ add_task(async function test_partial_extraction_failure_still_runs() {
   } finally {
     await new Promise(resolve => emptyServer.stop(resolve));
     await new Promise(resolve => aliveServer.stop(resolve));
+    await mockEngineManager.cleanupMocks();
+    await resetMonitorAgentForTesting();
+  }
+});
+
+/**
+ * A page that times out gets one more, longer try before the model is asked,
+ * and only the pages that timed out are read again.
+ */
+add_task(async function test_timed_out_page_is_retried() {
+  const mockEngineManager = new MockEngineManager();
+  const { url: aliveUrl, server: aliveServer } = serveHTML(`
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Product Page</title>
+      </head>
+      <body>
+        <div>The price is $299</div>
+      </body>
+    </html>
+  `);
+  const slowPage = serveSlowPage(
+    `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Slow Product Page</title>
+      </head>
+      <body>
+        <div>The other price is $289</div>
+      </body>
+    </html>
+  `,
+    { stalledLoads: 1, loadTimeoutMs: 500 }
+  );
+  const getPageContentSpy = sinon.spy(GetPageContent, "getPageContent");
+
+  try {
+    await resetMonitorAgentForTesting();
+    const monitor = makeStandaloneMonitor([aliveUrl, slowPage.url], {
+      initialSnapshot: INITIAL_SNAPSHOT,
+    });
+
+    const runPromise = monitor.run({ manual: true });
+    const { request, respond } = await mockEngineManager.captureRequest({
+      purpose: PURPOSES.MONITOR,
+    });
+    respond(
+      JSON.stringify({
+        explanation: "Both prices are below $300.",
+        conditionMet: true,
+      })
+    );
+    await runPromise;
+
+    Assert.equal(
+      monitor.history.at(-1).status,
+      "success",
+      "The run completes once the slow page loads"
+    );
+    const serializedRequest = JSON.stringify(request.args);
+    Assert.ok(
+      serializedRequest.includes("The price is $299"),
+      "The page that loaded the first time reaches the model"
+    );
+    Assert.ok(
+      serializedRequest.includes("The other price is $289"),
+      "The page that loaded on its retry reaches the model"
+    );
+
+    Assert.equal(
+      getPageContentSpy.callCount,
+      2,
+      "The pages are read once, then the one that timed out again"
+    );
+    const [[firstRead], [retry]] = getPageContentSpy.args;
+    Assert.deepEqual(
+      firstRead.url_list,
+      [aliveUrl, slowPage.url],
+      "The first read covers every watched page"
+    );
+    Assert.equal(
+      firstRead.loadTimeoutMs,
+      undefined,
+      "The first read uses the default load timeout"
+    );
+    Assert.deepEqual(
+      retry.url_list,
+      [slowPage.url],
+      "Only the page that timed out is read again"
+    );
+    Assert.equal(
+      retry.loadTimeoutMs,
+      RETRY_PAGE_LOAD_TIMEOUT_MS,
+      "The retry gets the longer load timeout"
+    );
+  } finally {
+    getPageContentSpy.restore();
+    await new Promise(resolve => aliveServer.stop(resolve));
+    await slowPage.cleanup();
+    await mockEngineManager.cleanupMocks();
+    await resetMonitorAgentForTesting();
+  }
+});
+
+/**
+ * A page gets a single retry: when that times out too, the run fails as a
+ * page timeout, after waiting out the longer timeout.
+ */
+add_task(async function test_page_timing_out_twice_fails_the_run() {
+  const LOAD_TIMEOUT_MS = 300;
+  const RETRY_LOAD_TIMEOUT_MS = 1500;
+  setRetryPageLoadTimeoutForTesting(RETRY_LOAD_TIMEOUT_MS);
+  const mockEngineManager = new MockEngineManager();
+  const slowPage = serveSlowPage(
+    `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Product Page</title>
+      </head>
+      <body>
+        <div>The price is $299</div>
+      </body>
+    </html>
+  `,
+    { stalledLoads: Infinity, loadTimeoutMs: LOAD_TIMEOUT_MS }
+  );
+  const getPageContentSpy = sinon.spy(GetPageContent, "getPageContent");
+
+  try {
+    await resetMonitorAgentForTesting();
+    const monitor = makeStandaloneMonitor([slowPage.url], {
+      initialSnapshot: INITIAL_SNAPSHOT,
+    });
+
+    const start = ChromeUtils.now();
+    await monitor.run({ manual: true });
+    const elapsedMs = ChromeUtils.now() - start;
+
+    const entry = monitor.history.at(-1);
+    Assert.equal(entry.status, "error", "The run fails");
+    Assert.equal(
+      entry.errorCode,
+      MONITOR_ERROR_CODES.PAGE_TIMEOUT,
+      "A page that never loads records the page timeout error code"
+    );
+    Assert.equal(
+      getPageContentSpy.callCount,
+      2,
+      "The page is retried only once"
+    );
+    Assert.greater(
+      elapsedMs,
+      LOAD_TIMEOUT_MS + RETRY_LOAD_TIMEOUT_MS,
+      "The retry waited out the longer load timeout"
+    );
+  } finally {
+    getPageContentSpy.restore();
+    setRetryPageLoadTimeoutForTesting(null);
+    await slowPage.cleanup();
+    await mockEngineManager.cleanupMocks();
+    await resetMonitorAgentForTesting();
+  }
+});
+
+/**
+ * A run is a page timeout only when every page timed out. Once one of them
+ * loaded with nothing to read, the run fails as an extraction error.
+ */
+add_task(
+  async function test_timeout_and_unreadable_page_record_content_error() {
+    setRetryPageLoadTimeoutForTesting(300);
+    const mockEngineManager = new MockEngineManager();
+    const { url: emptyUrl, server: emptyServer } = serveHTML(`
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Empty Page</title>
+      </head>
+      <body></body>
+    </html>
+  `);
+    const slowPage = serveSlowPage(
+      `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Product Page</title>
+      </head>
+      <body>
+        <div>The price is $299</div>
+      </body>
+    </html>
+  `,
+      { stalledLoads: Infinity, loadTimeoutMs: 300 }
+    );
+
+    try {
+      await resetMonitorAgentForTesting();
+      const monitor = makeStandaloneMonitor([emptyUrl, slowPage.url], {
+        initialSnapshot: INITIAL_SNAPSHOT,
+      });
+
+      await monitor.run({ manual: true });
+
+      Assert.equal(
+        monitor.history.at(-1).errorCode,
+        MONITOR_ERROR_CODES.CONTENT_EXTRACTION,
+        "A run where not every page timed out records the extraction error code"
+      );
+    } finally {
+      setRetryPageLoadTimeoutForTesting(null);
+      await new Promise(resolve => emptyServer.stop(resolve));
+      await slowPage.cleanup();
+      await mockEngineManager.cleanupMocks();
+      await resetMonitorAgentForTesting();
+    }
+  }
+);
+
+/**
+ * Only a timeout is retried: a page that loaded with nothing to read would
+ * read the same way again.
+ */
+add_task(async function test_unreadable_page_is_not_retried() {
+  const mockEngineManager = new MockEngineManager();
+  const { url, server } = serveHTML(`
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Empty Page</title>
+      </head>
+      <body></body>
+    </html>
+  `);
+  const getPageContentSpy = sinon.spy(GetPageContent, "getPageContent");
+
+  try {
+    await resetMonitorAgentForTesting();
+    const monitor = makeStandaloneMonitor([url], {
+      initialSnapshot: INITIAL_SNAPSHOT,
+    });
+
+    await monitor.run({ manual: true });
+
+    Assert.equal(
+      monitor.history.at(-1).errorCode,
+      MONITOR_ERROR_CODES.CONTENT_EXTRACTION,
+      "The unreadable page fails the run"
+    );
+    Assert.equal(
+      getPageContentSpy.callCount,
+      1,
+      "A page that loaded is not read again"
+    );
+  } finally {
+    getPageContentSpy.restore();
+    await new Promise(resolve => server.stop(resolve));
+    await mockEngineManager.cleanupMocks();
+    await resetMonitorAgentForTesting();
+  }
+});
+
+/**
+ * The retry never gets less time than the first attempt, even when the
+ * headless timeout pref is longer than the retry's own timeout.
+ */
+add_task(async function test_retry_keeps_a_longer_pref_timeout() {
+  const prefTimeoutMs = RETRY_PAGE_LOAD_TIMEOUT_MS + 20 * 1000;
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.ml.pageExtractor.headlessTimeoutMs", prefTimeoutMs]],
+  });
+  const mockEngineManager = new MockEngineManager();
+  const slowPage = serveSlowPage(
+    `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Product Page</title>
+      </head>
+      <body>
+        <div>The price is $299</div>
+      </body>
+    </html>
+  `,
+    { stalledLoads: 1, loadTimeoutMs: 300 }
+  );
+  const getPageContentSpy = sinon.spy(GetPageContent, "getPageContent");
+
+  try {
+    await resetMonitorAgentForTesting();
+    const monitor = makeStandaloneMonitor([slowPage.url], {
+      initialSnapshot: INITIAL_SNAPSHOT,
+    });
+
+    const runPromise = monitor.run({ manual: true });
+    const { respond } = await mockEngineManager.captureRequest({
+      purpose: PURPOSES.MONITOR,
+    });
+    respond(
+      JSON.stringify({
+        explanation: "The price is below $300.",
+        conditionMet: true,
+      })
+    );
+    await runPromise;
+
+    Assert.equal(
+      getPageContentSpy.callCount,
+      2,
+      "The page is read, then retried once"
+    );
+    Assert.equal(
+      getPageContentSpy.args[1][0].loadTimeoutMs,
+      prefTimeoutMs,
+      "The retry gets the longer pref timeout"
+    );
+  } finally {
+    getPageContentSpy.restore();
+    await slowPage.cleanup();
+    await mockEngineManager.cleanupMocks();
+    await resetMonitorAgentForTesting();
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
+/**
+ * A monitor without a baseline captures one from the run's own read of the
+ * pages, so a page that never loads is read once and retried once, not read
+ * again for the check after the baseline failed.
+ */
+add_task(async function test_run_without_baseline_reads_pages_once() {
+  setRetryPageLoadTimeoutForTesting(300);
+  const mockEngineManager = new MockEngineManager();
+  const slowPage = serveSlowPage(
+    `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Product Page</title>
+      </head>
+      <body>
+        <div>The price is $299</div>
+      </body>
+    </html>
+  `,
+    { stalledLoads: Infinity, loadTimeoutMs: 300 }
+  );
+  const getPageContentSpy = sinon.spy(GetPageContent, "getPageContent");
+
+  try {
+    await resetMonitorAgentForTesting();
+    const monitor = makeStandaloneMonitor([slowPage.url]);
+
+    await monitor.run({ manual: true });
+
+    Assert.equal(
+      monitor.history.at(-1).errorCode,
+      MONITOR_ERROR_CODES.PAGE_TIMEOUT,
+      "The baseline's failed read fails the run as a page timeout"
+    );
+    Assert.equal(
+      getPageContentSpy.callCount,
+      2,
+      "The pages are read once and retried once"
+    );
+  } finally {
+    getPageContentSpy.restore();
+    setRetryPageLoadTimeoutForTesting(null);
+    await slowPage.cleanup();
     await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }

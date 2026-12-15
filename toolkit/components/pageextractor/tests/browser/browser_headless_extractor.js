@@ -110,6 +110,36 @@ add_task(async function test_headless_extraction_never_loads() {
 });
 
 /**
+ * A caller's load timeout takes the place of the pref.
+ */
+add_task(async function test_headless_extraction_load_timeout_option() {
+  const { PageExtractorParent } = ChromeUtils.importESModule(
+    "resource://gre/actors/PageExtractorParent.sys.mjs"
+  );
+
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.ml.pageExtractor.headlessTimeoutMs", 60 * 60 * 1000]],
+  });
+
+  const { url, cleanup } = MLTestUtils.serveStalledPage();
+  try {
+    await Assert.rejects(
+      PageExtractorParent.getHeadlessExtractor({
+        urlString: url,
+        loadTimeoutMs: 500,
+        callback: () =>
+          ok(false, "The callback must not run for a page that never loaded."),
+      }),
+      /did not load in a headless browser within 500ms/,
+      "The stalled page times out after the caller's load timeout."
+    );
+  } finally {
+    await cleanup();
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
+/**
  * A redirect to another site, the way bot detection sends a request off to a
  * challenge page, is reported as a block rather than a timeout.
  */

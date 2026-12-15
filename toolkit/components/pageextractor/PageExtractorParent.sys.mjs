@@ -330,6 +330,9 @@ export class PageExtractorParent extends JSWindowActorParent {
    *   correlates with this request.
    * @param {boolean} [options.anonymousFetch]
    * @param {number} [options.settleDelayMs] - Extra wait once the page is ready.
+   * @param {number} [options.loadTimeoutMs] - How long the page has to load,
+   *   in place of the browser.ml.pageExtractor.headlessTimeoutMs pref. The
+   *   settle delay is added to it.
    * @param {AbortSignal} [options.signal] - Tears down the headless browser
    *   when it aborts before the page is ready.
    * @returns {Promise<T>}
@@ -339,6 +342,7 @@ export class PageExtractorParent extends JSWindowActorParent {
     callback,
     anonymousFetch,
     settleDelayMs,
+    loadTimeoutMs,
     signal,
   }) {
     const url = URL.parse(urlString);
@@ -424,7 +428,8 @@ export class PageExtractorParent extends JSWindowActorParent {
             }
 
             // Keep the settle wait from counting against the load timeout.
-            const timeoutMs = lazy.headlessTimeoutMs + (settleDelayMs ?? 0);
+            const timeoutMs =
+              (loadTimeoutMs ?? lazy.headlessTimeoutMs) + (settleDelayMs ?? 0);
             const deadline = ChromeUtils.now() + timeoutMs;
             // Recorded so a failed read can report a block instead of a stall.
             let offSiteLocation = null;
