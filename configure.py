@@ -176,7 +176,7 @@ def main(argv):
             # to have $objdir/js/src as topobjdir.
             # We want forward slashes on all platforms.
             js_config["TOPOBJDIR"] += "/js/src"
-            ret = config_status(js_config, execute=False)
+            ret = config_status(js_config, execute=False, path="js/src/")
             if ret:
                 return ret
         finally:
@@ -205,7 +205,20 @@ def check_unicode(obj):
     return True
 
 
-def config_status(config, execute=True):
+def config_status(config, execute=True, path=""):
+    with resource_marker("configure", f"write {path}config.status files"):
+        sanitized_config = write_config_status(config, execute)
+    if sanitized_config is None:
+        return 1
+    if execute:
+        with resource_marker("configure", "import mozbuild.config_status"):
+            from mozbuild.config_status import config_status
+
+        return config_status(args=[], **sanitized_config)
+    return 0
+
+
+def write_config_status(config, execute):
     # Sanitize config data to feed config.status
     # Ideally, all the backend and frontend code would handle the booleans, but
     # there are so many things involved, that it's easier to keep config.status
@@ -242,7 +255,7 @@ def config_status(config, execute=True):
     if not check_unicode(sanitized_config):
         print("Configuration should be all unicode.", file=sys.stderr)
         print("Please file a bug for the above.", file=sys.stderr)
-        return 1
+        return None
 
     # Create config.status. Eventually, we'll want to just do the work it does
     # here, when we're able to skip configure tests/use cached results/not rely
@@ -305,11 +318,7 @@ def config_status(config, execute=True):
     # Other things than us are going to run this file, so we need to give it
     # executable permissions.
     os.chmod("config.status", 0o755)
-    if execute:
-        from mozbuild.config_status import config_status
-
-        return config_status(args=[], **sanitized_config)
-    return 0
+    return sanitized_config
 
 
 def _activate_build_virtualenv():

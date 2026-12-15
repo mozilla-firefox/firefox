@@ -74,14 +74,18 @@ class BackendPool:
         #    process to handle one of the backend and asynchronously run the
         #    others.
         with self.pool:
-            futures = [
-                self.pool.submit(BackendPool._run_worker, backend, diff)
-                for backend in backends[1:]
-            ]
+            # The worker processes are forked on the first submission.
+            with resource_marker("configure", "start backend processes"):
+                futures = [
+                    self.pool.submit(BackendPool._run_worker, backend, diff)
+                    for backend in backends[1:]
+                ]
             backends[0].consume(BackendPool.per_process_definitions)
             summaries = {}
             for backend, future in zip(backends[1:], futures):
                 summaries[backend], backend.file_diffs = future.result()
+            with resource_marker("configure", "stop backend processes"):
+                self.pool.shutdown()
             return summaries
 
     @staticmethod
@@ -200,24 +204,25 @@ def config_status(
     if not options.not_topobjdir:
         topobjdir = os.path.realpath(".")
 
-    env = ConfigEnvironment(
-        topsrcdir,
-        topobjdir,
-        defines=defines,
-        substs=substs,
-        source=source,
-        mozconfig=mozconfig,
-    )
+    with resource_marker("configure", "setup build backends"):
+        env = ConfigEnvironment(
+            topsrcdir,
+            topobjdir,
+            defines=defines,
+            substs=substs,
+            source=source,
+            mozconfig=mozconfig,
+        )
 
-    with FileAvoidWrite(os.path.join(topobjdir, "mozinfo.json")) as f:
-        write_mozinfo(f, env, os.environ)
+        with FileAvoidWrite(os.path.join(topobjdir, "mozinfo.json")) as f:
+            write_mozinfo(f, env, os.environ)
 
-    cpu_start = _cpu_time()
-    time_start = time.monotonic()
+        cpu_start = _cpu_time()
+        time_start = time.monotonic()
 
-    # Make appropriate backend instances, defaulting to RecursiveMakeBackend,
-    # or what is in BUILD_BACKENDS.
-    selected_backends = [get_backend_class(b)(env) for b in options.backend]
+        # Make appropriate backend instances, defaulting to RecursiveMakeBackend,
+        # or what is in BUILD_BACKENDS.
+        selected_backends = [get_backend_class(b)(env) for b in options.backend]
 
     if options.dry_run:
         for b in selected_backends:
