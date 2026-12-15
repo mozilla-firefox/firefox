@@ -9986,6 +9986,15 @@ Database::AllocPBackgroundIDBDatabaseFileParent(const IPCBlob& aIPCBlob) {
     actor = new DatabaseFile(std::move(fileInfo));
   } else {
     // This is a blob we haven't seen before.
+
+    // The child can still send blobs after the origin was cleared, before it
+    // has processed the database invalidation.
+    // Note this call is not race free (see bug 2105535). This doesn't change
+    // the behavior on release builds but does on debug builds.
+    if (mFileManager->Invalidated()) {
+      return nullptr;
+    }
+
     fileInfo = mFileManager->CreateFileInfo();
     if (NS_WARN_IF(!fileInfo)) {
       return nullptr;
