@@ -410,5 +410,33 @@ add_task(async function test_bug1444572() {
   }
 });
 
+// Sometimes IBus synthesizes asynchronous IBUS_IGNORED_MASK key events during
+// a dead key sequence.
+// In these cases, we shouldn't fire a duplicate keydown event.
+add_task(function test_bug1505147() {
+  emulator.setContextID("ibus");
+
+  emulator.sendKeyPress(GDK_KEY_dead_macron, true);
+  emulator.sendKeyPress({keyval: GDK_KEY_dead_macron, state: IBUS_IGNORED_MASK}, false);
+  emulator.sendKeyRelease("'", true);
+  emulator.sendKeyRelease({keyval: "'", state: IBUS_IGNORED_MASK}, false);
+
+  emulator.sendKeyPress("x", true);
+  emulator.sendKeyPress({keyval: "x", state: IBUS_IGNORED_MASK}, () => {
+    emulator.sendCommitSignal("x");
+    return true;
+  });
+  emulator.sendKeyRelease("x", true);
+  emulator.sendKeyRelease({keyval: "x", state: IBUS_IGNORED_MASK}, false);
+
+  is(input.value, "x", "Final value is correct.");
+  checkEvents([
+    {type:"keydown", key:"Dead"},
+    {type:"keyup", key:"'"},
+    {type:"keydown", key:"x"},
+    {type:"input", data:"x"},
+    {type:"keyup", key:"x"}
+  ], "IBus dead key with unexpected asynchronous event");
+});
 </script>
 </body>

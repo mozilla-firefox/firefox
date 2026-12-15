@@ -728,3 +728,5 @@ const GDK_KEY_ISO_Level3_Latch = 0xfe04;
 _defineConstant("GDK_KEY_ISO_Level3_Latch", GDK_KEY_ISO_Level3_Latch);
 const GDK_KEY_BackSpace = 0xff08;
 _defineConstant("GDK_KEY_BackSpace", GDK_KEY_BackSpace);
+const GDK_KEY_dead_macron = 0xfe54;
+_defineConstant("GDK_KEY_dead_macron", GDK_KEY_dead_macron);
