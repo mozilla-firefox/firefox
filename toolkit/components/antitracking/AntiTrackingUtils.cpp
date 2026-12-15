@@ -935,13 +935,12 @@ AntiTrackingUtils::GetTopWindowExcludingExtensionAccessibleContentFrames(
 }
 
 /* static */
-nsresult AntiTrackingUtils::GetPartitionKeySite(
-    nsIChannel* aChannel, nsIURI** aPartitionKeySite,
-    bool* aForeignByAncestorContext) {
+nsresult AntiTrackingUtils::IsThirdPartyToPartitionKeySite(
+    nsIChannel* aChannel, const nsCOMPtr<nsIURI>& aURI, bool* aIsThirdParty) {
   MOZ_ASSERT(XRE_IsParentProcess());
   NS_ENSURE_ARG(aChannel);
-  NS_ENSURE_ARG(aPartitionKeySite);
-  NS_ENSURE_ARG(aForeignByAncestorContext);
+  NS_ENSURE_ARG(aURI);
+  NS_ENSURE_ARG(aIsThirdParty);
   nsCOMPtr<nsILoadInfo> loadInfo = aChannel->LoadInfo();
   nsCOMPtr<nsICookieJarSettings> cjs;
   nsresult rv = loadInfo->GetCookieJarSettings(getter_AddRefs(cjs));
@@ -952,15 +951,24 @@ nsresult AntiTrackingUtils::GetPartitionKeySite(
   NS_ENSURE_SUCCESS(rv, rv);
 
   nsAutoString scheme, host;
-  int32_t _unused;
-  if (!OriginAttributes::ParsePartitionKey(partitionKey, scheme, host, _unused,
-                                           *aForeignByAncestorContext)) {
+  int32_t _unused1;
+  bool _unused2;
+  if (!OriginAttributes::ParsePartitionKey(partitionKey, scheme, host, _unused1,
+                                           _unused2)) {
     return NS_ERROR_FAILURE;
   }
   if (host.IsEmpty()) {
     return NS_ERROR_FAILURE;
   }
-  return NS_NewURI(aPartitionKeySite, scheme + u"://"_ns + host);
+  nsAutoString partitionKeySite = scheme + u"://"_ns + host;
+  nsCOMPtr<nsIURI> partitionKeySiteURI;
+  rv = NS_NewURI(getter_AddRefs(partitionKeySiteURI), partitionKeySite);
+  NS_ENSURE_SUCCESS(rv, rv);
+
+  nsCOMPtr<mozIThirdPartyUtil> thirdPartyUtil =
+      components::ThirdPartyUtil::Service();
+  return thirdPartyUtil->IsThirdPartyURI(aURI, partitionKeySiteURI,
+                                         aIsThirdParty);
 }
 
 /* static */
@@ -1004,28 +1012,6 @@ void AntiTrackingUtils::ComputeIsThirdPartyToTopWindow(nsIChannel* aChannel) {
       return;
     }
 
-    nsCOMPtr<nsIURI> partitionKeySite;
-    bool foreignByAncestorContext = false;
-    bool hasPartitionKeySite = NS_SUCCEEDED(GetPartitionKeySite(
-        aChannel, getter_AddRefs(partitionKeySite), &foreignByAncestorContext));
-
-    // Without a browsing context, we also set IsInThirdPartyContext from the
-    // partition key. Non-content principals are skipped because they are
-    // third-party to every URI, so ThirdPartyUtil::IsThirdPartyChannel()
-    // already treats their loads as third-party.
-    nsIPrincipal* loadingPrincipal = loadInfo->GetLoadingPrincipal();
-    if (hasPartitionKeySite && !loadInfo->GetIsInThirdPartyContext() &&
-        loadingPrincipal && loadingPrincipal->GetIsContentPrincipal()) {
-      bool isThirdParty = true;
-      if (!foreignByAncestorContext) {
-        (void)loadingPrincipal->IsThirdPartyURI(partitionKeySite,
-                                                &isThirdParty);
-      }
-      if (isThirdParty) {
-        loadInfo->SetIsInThirdPartyContext(true);
-      }
-    }
-
     // We turn to check the top-level principal if there is no browsing context.
     auto* principal = BasePrincipal::Cast(loadInfo->GetTopLevelPrincipal());
 
@@ -1035,17 +1021,16 @@ void AntiTrackingUtils::ComputeIsThirdPartyToTopWindow(nsIChannel* aChannel) {
     // channel has a URI. If we have neither a channel URI or the browsing
     // context, we can do nothing.
     if (uri) {
-      if (!principal && hasPartitionKeySite) {
-        nsCOMPtr<mozIThirdPartyUtil> thirdPartyUtil =
-            components::ThirdPartyUtil::Service();
+      if (!principal) {
         bool isThirdParty = true;
-        if (NS_SUCCEEDED(thirdPartyUtil->IsThirdPartyURI(uri, partitionKeySite,
-                                                         &isThirdParty))) {
+        nsresult rv =
+            IsThirdPartyToPartitionKeySite(aChannel, uri, &isThirdParty);
+        if (NS_SUCCEEDED(rv)) {
           loadInfo->SetIsThirdPartyContextToTopWindow(isThirdParty);
           return;
         }
       }
-      principal = BasePrincipal::Cast(loadingPrincipal);
+      principal = BasePrincipal::Cast(loadInfo->GetLoadingPrincipal());
     }
     if (principal) {
       bool isThirdParty = true;
