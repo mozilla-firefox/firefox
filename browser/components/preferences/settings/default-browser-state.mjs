@@ -18,7 +18,9 @@ Preferences.addSetting({
     if (!DefaultBrowserHelper.canCheck) {
       return undefined;
     }
-    return DefaultBrowserHelper.pollForDefaultChanges(emitChange);
+    const controller = new AbortController();
+    DefaultBrowserHelper.pollForDefaultChanges(emitChange, controller.signal);
+    return () => controller.abort();
   },
   get: () => DefaultBrowserHelper.isBrowserDefault,
 });
