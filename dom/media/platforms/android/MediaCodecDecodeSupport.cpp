@@ -27,9 +27,9 @@ namespace mozilla::media {
 #ifdef LOG
 #  undef LOG
 #endif
-#define LOG(arg, ...)                   \
-  MOZ_LOG_FMT(sPDMLog, LogLevel::Debug, \
-              "MediaCodecDecodeSupport: " arg, ##__VA_ARGS__)
+#define LOG(arg, ...)                                                    \
+  MOZ_LOG_FMT(sPDMLog, LogLevel::Debug, "MediaCodecDecodeSupport: " arg, \
+              ##__VA_ARGS__)
 
 // MediaCodecInfo.CodecProfileLevel constants.
 static constexpr int32_t kAVCProfileBaseline = 0x01;
