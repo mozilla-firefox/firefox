@@ -2904,11 +2904,7 @@ abstract class BaseBrowserFragment :
     private fun shouldPromptAppLink(url: String): Boolean =
         browserFirstHosts.shouldPrompt(url) ?: requireComponents.settings.shouldPromptOpenLinksInApp()
 
-    private fun appLinksPromptDialog(): ((RedirectDialogData) -> AppLinksPromptFragment)? {
-        if (!FxNimbus.features.appLinks.value().showNewPrompt) {
-            return null
-        }
-
+    private fun appLinksPromptDialog(): (RedirectDialogData) -> AppLinksPromptFragment {
         return { redirectDialogData ->
             AppLinksPromptFragment.create(
                 appName = requireContext().appName,

@@ -945,15 +945,6 @@ features:
         type: Boolean
         default: false
 
-  app-links:
-    no-lint: [MISSING_CONTACTS]
-    description: Control behavior of app links handling in the browser.
-    variables:
-      show-new-prompt:
-        description: Whether to show the new AppLinksPromptFragment dialog when an app link is detected. If false, the old dialog is used.
-        type: Boolean
-        default: true
-
   browser-first:
     no-lint: [MISSING_CONTACTS]
     description: Feature to enable browser-first handling for YouTube.
