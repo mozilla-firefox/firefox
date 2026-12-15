@@ -21,8 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.base.theme.PreviewThemeProvider
 import mozilla.components.compose.base.theme.Theme
@@ -37,6 +39,7 @@ import mozilla.components.ui.icons.R as iconsR
  * @param enabled Controls the enabled state of the button. When `false`, this button will not be clickable.
  * @param colors The [ButtonColors] used to color the [TextButton].
  * @param border Optional [BorderStroke] to apply to the [TextButton].
+ * @param maxLines An optional maximum number of lines for the text to span, wrapping if necessary.
  */
 @Composable
 fun TextButton(
@@ -46,6 +49,7 @@ fun TextButton(
     enabled: Boolean = true,
     colors: ButtonColors = ButtonDefaults.textButtonColors(),
     border: BorderStroke? = null,
+    maxLines: Int = 1,
 ) {
     M3TextButton(
         onClick = onClick,
@@ -57,7 +61,8 @@ fun TextButton(
         Text(
             text = text,
             style = AcornTheme.typography.button,
-            maxLines = 1,
+            textAlign = TextAlign.Center,
+            maxLines = maxLines,
         )
     }
 }
@@ -110,6 +115,13 @@ private fun TextButtonPreview(@PreviewParameter(PreviewThemeProvider::class) the
                 text = "disabled",
                 onClick = {},
                 enabled = false,
+            )
+
+            TextButton(
+                text = "The quick brown fox jumps over the lazy dog",
+                onClick = {},
+                modifier = Modifier.width(200.dp),
+                maxLines = Int.MAX_VALUE,
             )
         }
     }
