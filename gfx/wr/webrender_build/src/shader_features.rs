@@ -212,6 +212,15 @@ pub fn get_shader_features(flags: ShaderFeatureFlags) -> ShaderFeatures {
 
     shaders.insert("ps_quad_gradient", vec![base_prim_features.concat(&maybe_dithering).finish()]);
 
+    let mut path_tile_gradient_features = vec![
+        FeatureList::new().with("PATH_SSAA4").concat(&maybe_dithering).finish(),
+        FeatureList::new().with("PATH_SSAA8").concat(&maybe_dithering).finish(),
+    ];
+    if flags.contains(ShaderFeatureFlags::PATH_AA_ALL_MODES) {
+        path_tile_gradient_features.push(maybe_dithering.finish());
+    }
+    shaders.insert("ps_path_tile_gradient", path_tile_gradient_features);
+
     shaders.insert("ps_clear", vec![base_prim_features.finish()]);
 
     shaders.insert("ps_copy", vec![base_prim_features.finish()]);

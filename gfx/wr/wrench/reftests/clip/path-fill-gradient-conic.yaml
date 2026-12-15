@@ -1,0 +1,24 @@
+# A conic gradient filling a path clip directly in the picture with
+# ps_path_tile_gradient. Skipped with SWGL, which caches conic gradients in an
+# intermediate target and so bypasses the path fill.
+---
+root:
+  items:
+    - type: rect
+      bounds: [0, 0, 200, 200]
+      color: green
+    - type: clip
+      id: 1
+      path:
+        rect: [20, 20, 100, 100]
+        data: "M 0 0 L 100 0 L 100 100 L 0 100 Z M 25 25 L 75 25 L 75 75 L 25 75 Z"
+        fill-rule: evenodd
+    - type: clip-chain
+      id: 101
+      clips: [1]
+    - type: conic-gradient
+      bounds: [20, 20, 100, 100]
+      center: 50 50
+      angle: 0.5
+      stops: [0.0, red, 0.4, [0, 0, 255, 0.5], 1.0, yellow]
+      clip-chain: 101

@@ -1,0 +1,60 @@
+# Gradients filling path clips directly in the picture with ps_path_tile_gradient.
+#
+# Linear gradients are cached in an intermediate target when they are smaller
+# than 512x512 device pixels, which bypasses the path fill, so the linear cases
+# are 520 pixels wide. Conic gradients are tested in path-fill-gradient-conic.
+---
+root:
+  items:
+    - type: rect
+      bounds: [0, 0, 600, 500]
+      color: green
+    - type: clip
+      id: 1
+      path:
+        rect: [20, 20, 520, 100]
+        data: "M 0 0 L 520 0 L 520 100 L 0 100 Z M 25 25 L 495 25 L 495 75 L 25 75 Z"
+        fill-rule: evenodd
+    - type: clip-chain
+      id: 101
+      clips: [1]
+    - type: gradient
+      bounds: [20, 20, 520, 100]
+      start: 0 0
+      end: 520 100
+      stops: [0.0, red, 0.5, [0, 0, 255, 0.5], 1.0, yellow]
+      clip-chain: 101
+    - type: clip
+      id: 2
+      path:
+        rect: [20, 140, 100, 100]
+        data: "M 0 0 L 100 0 L 100 100 L 0 100 Z M 25 25 L 75 25 L 75 75 L 25 75 Z"
+        fill-rule: evenodd
+    - type: clip-chain
+      id: 102
+      clips: [2]
+    - type: radial-gradient
+      bounds: [20, 140, 100, 100]
+      center: 50 50
+      radius: 50 50
+      stops: [0.0, red, 0.3, blue, 0.6, yellow, 0.8, [0, 0, 0, 0.5], 1.0, white]
+      repeat: true
+      clip-chain: 102
+    - type: stacking-context
+      bounds: [0, 0, 0, 0]
+      transform: translate(10, 130) scale(2)
+      items:
+        - type: clip
+          id: 3
+          path:
+            rect: [0, 0, 260, 100]
+            data: "M 0 0 L 260 0 L 260 50 L 130 50 L 130 100 L 0 100 Z"
+        - type: clip-chain
+          id: 103
+          clips: [3]
+        - type: gradient
+          bounds: [0, 0, 260, 100]
+          start: 0 0
+          end: 260 100
+          stops: [0.0, red, 0.5, [0, 0, 255, 0.5], 1.0, yellow]
+          clip-chain: 103

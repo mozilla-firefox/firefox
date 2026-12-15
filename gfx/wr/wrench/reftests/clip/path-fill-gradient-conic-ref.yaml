@@ -1,0 +1,14 @@
+---
+root:
+  items:
+    - type: rect
+      bounds: [0, 0, 200, 200]
+      color: green
+    - type: conic-gradient
+      bounds: [20, 20, 100, 100]
+      center: 50 50
+      angle: 0.5
+      stops: [0.0, red, 0.4, [0, 0, 255, 0.5], 1.0, yellow]
+    - type: rect
+      bounds: [45, 45, 50, 50]
+      color: green
