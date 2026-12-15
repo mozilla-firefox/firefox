@@ -38,6 +38,9 @@ waitForMessage("ready", async function(e) {
   await waitUntilApzStable();
 
   let innerWin = e.source;
+  // The mouse events below are routed through the parent process, which
+  // needs the nested OOP iframe's transform to map them to its coordinates.
+  await SpecialPowers.contentTransformsReceived(innerWin);
   let innerDiv = innerWin.document.querySelector("div");
 
   let eventCount = 0;
