@@ -1519,6 +1519,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
             components.core.store.state.tabs.forEach {
                 it.mediaSessionState?.controller?.stop()
             }
+            components.useCases.pictureInPictureUseCases.closeWindow()
 
             components.core.store.state.findActiveMediaTab()?.let {
                 components.core.store.dispatch(MediaSessionAction.DeactivatedMediaSessionAction(it.id))
