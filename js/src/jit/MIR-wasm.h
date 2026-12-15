@@ -1207,27 +1207,6 @@ class MWasmLoadGlobalCell : public MUnaryInstruction,
   ALLOW_CLONE(MWasmLoadGlobalCell)
 };
 
-class MWasmStoreInstanceDataField : public MBinaryInstruction,
-                                    public NoTypePolicy::Data {
-  MWasmStoreInstanceDataField(unsigned instanceDataOffset, MDefinition* value,
-                              MDefinition* instance)
-      : MBinaryInstruction(classOpcode, value, instance),
-        instanceDataOffset_(instanceDataOffset) {}
-
-  unsigned instanceDataOffset_;
-
- public:
-  INSTRUCTION_HEADER(WasmStoreInstanceDataField)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, value), (1, instance))
-
-  unsigned instanceDataOffset() const { return instanceDataOffset_; }
-
-  AliasSet getAliasSet() const override {
-    return AliasSet::Store(AliasSet::WasmInstanceData);
-  }
-};
-
 // Store 64 bits of data at a specified byte offset inside
 // Instance::baselineScratchWords_.  See comments on
 // MWasmLoadInstanceScratch2xI32 for important details.
@@ -1266,27 +1245,6 @@ class MWasmStoreInstanceScratch2xI32 : public MBinaryInstruction,
 #endif
 
   ALLOW_CLONE(MWasmStoreInstanceScratch2xI32)
-};
-
-class MWasmStoreStackResult : public MBinaryInstruction,
-                              public NoTypePolicy::Data {
-  MWasmStoreStackResult(MDefinition* stackResultArea, uint32_t offset,
-                        MDefinition* value)
-      : MBinaryInstruction(classOpcode, stackResultArea, value),
-        offset_(offset) {}
-
-  uint32_t offset_;
-
- public:
-  INSTRUCTION_HEADER(WasmStoreStackResult)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, stackResultArea), (1, value))
-
-  uint32_t offset() const { return offset_; }
-
-  AliasSet getAliasSet() const override {
-    return AliasSet::Store(AliasSet::WasmStackResult);
-  }
 };
 
 // Represents a known-good derived pointer into an object or memory region (in
@@ -1391,60 +1349,6 @@ class MWasmStoreRef : public MAryInstruction<3>, public NoTypePolicy::Data {
     extras->add(buf);
   }
 #endif
-};
-
-// Given a value being written to another object, update the generational store
-// buffer if the value is in the nursery and object is in the tenured heap.
-class MWasmPostWriteBarrierWholeCell : public MTernaryInstruction,
-                                       public NoTypePolicy::Data {
-  MWasmPostWriteBarrierWholeCell(MDefinition* instance, MDefinition* object,
-                                 MDefinition* value)
-      : MTernaryInstruction(classOpcode, instance, object, value) {
-    MOZ_ASSERT(object->type() == MIRType::WasmAnyRef);
-    MOZ_ASSERT(value->type() == MIRType::WasmAnyRef);
-    setGuard();
-  }
-
- public:
-  INSTRUCTION_HEADER(WasmPostWriteBarrierWholeCell)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, instance), (1, object), (2, value))
-
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-
-  ALLOW_CLONE(MWasmPostWriteBarrierWholeCell)
-};
-
-// Given a value being written to another object, update the generational store
-// buffer if the value is in the nursery and object is in the tenured heap.
-class MWasmPostWriteBarrierEdgeAtIndex : public MAryInstruction<5>,
-                                         public NoTypePolicy::Data {
-  uint32_t elemSize_;
-
-  MWasmPostWriteBarrierEdgeAtIndex(MDefinition* instance, MDefinition* object,
-                                   MDefinition* valueBase, MDefinition* index,
-                                   uint32_t scale, MDefinition* value)
-      : MAryInstruction<5>(classOpcode), elemSize_(scale) {
-    MOZ_ASSERT(object->type() == MIRType::WasmAnyRef);
-    MOZ_ASSERT(value->type() == MIRType::WasmAnyRef);
-    initOperand(0, instance);
-    initOperand(1, object);
-    initOperand(2, valueBase);
-    initOperand(3, index);
-    initOperand(4, value);
-    setGuard();
-  }
-
- public:
-  INSTRUCTION_HEADER(WasmPostWriteBarrierEdgeAtIndex)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, instance), (1, object), (2, valueBase), (3, index),
-                 (4, value))
-
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-  uint32_t elemSize() const { return elemSize_; }
-
-  ALLOW_CLONE(MWasmPostWriteBarrierEdgeAtIndex)
 };
 
 class MWasmParameter : public MNullaryInstruction {

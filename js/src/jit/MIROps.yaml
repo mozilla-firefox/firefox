@@ -5098,7 +5098,13 @@
     load: WasmTableElement
 
 - name: WasmStoreInstanceDataField
-  gen_boilerplate: false
+  operands:
+    value: any
+    instance: any
+  arguments:
+    instanceDataOffset: unsigned
+  alias_set:
+    store: WasmInstanceData
 
 - name: WasmStoreInstanceScratch2xI32
   gen_boilerplate: false
@@ -5112,7 +5118,13 @@
   clone: true
 
 - name: WasmStoreStackResult
-  gen_boilerplate: false
+  operands:
+    stackResultArea: any
+    value: any
+  arguments:
+    offset: uint32_t
+  alias_set:
+    store: WasmStackResult
 
 - name: WasmDerivedPointer
   gen_boilerplate: false
@@ -5138,10 +5150,34 @@
   gen_boilerplate: false
 
 - name: WasmPostWriteBarrierWholeCell
-  gen_boilerplate: false
+  doc: |
+    Given a value being written to another object, update the generational store
+    buffer if the value is in the nursery and object is in the tenured heap.
+  operands:
+    instance: any
+    object: WasmAnyRef
+    value: WasmAnyRef
+  type_policy: none
+  guard: true
+  alias_set: none
+  clone: true
 
 - name: WasmPostWriteBarrierEdgeAtIndex
-  gen_boilerplate: false
+  doc: |
+    Given a value being written to another object, update the generational store
+    buffer if the value is in the nursery and object is in the tenured heap.
+  operands:
+    instance: any
+    object: WasmAnyRef
+    valueBase: any
+    index: any
+    value: WasmAnyRef
+  arguments:
+    elemSize: uint32_t
+  type_policy: none
+  guard: true
+  alias_set: none
+  clone: true
 
 - name: WasmParameter
   gen_boilerplate: false

@@ -2096,8 +2096,8 @@ class FunctionCompiler {
       return postBarrierEdgePrecise(bytecodeOffset, valueAddr, prevValue);
     }
 
-    auto* store = MWasmStoreInstanceDataField::New(alloc(), global.offset(), v,
-                                                   instancePointer_);
+    auto* store = MWasmStoreInstanceDataField::New(alloc(), v, instancePointer_,
+                                                   global.offset());
     curBlock_->add(store);
     return true;
   }
@@ -2275,7 +2275,7 @@ class FunctionCompiler {
                                             MDefinition* index, uint32_t scale,
                                             MDefinition* newValue) {
     auto* barrier = MWasmPostWriteBarrierEdgeAtIndex::New(
-        alloc(), instancePointer_, object, valueBase, index, scale, newValue);
+        alloc(), instancePointer_, object, valueBase, index, newValue, scale);
     if (!barrier) {
       return false;
     }
@@ -3446,7 +3446,7 @@ class FunctionCompiler {
         if (result.onStack()) {
           MOZ_ASSERT(iter.remaining() > 1);
           auto* store = MWasmStoreStackResult::New(
-              alloc(), stackResultPointer_, result.stackOffset(), values[i]);
+              alloc(), stackResultPointer_, values[i], result.stackOffset());
           curBlock_->add(store);
         } else {
           MOZ_ASSERT(iter.remaining() == 1);
@@ -9483,7 +9483,7 @@ bool FunctionCompiler::emitContBind() {
         curBlock_->add(store);
       } else {
         auto* store =
-            MWasmStoreStackResult::New(alloc(), destBase, bytes, boundArgs[i]);
+            MWasmStoreStackResult::New(alloc(), destBase, boundArgs[i], bytes);
         if (!store) {
           return false;
         }
@@ -9513,7 +9513,7 @@ bool FunctionCompiler::emitStoreSuspendParams(
   MWasmStackResultArea::StackResult loc(paramsAreaOffset,
                                         js::jit::MIRType::WasmAnyRef);
   MWasmStoreStackResult* storeCont = MWasmStoreStackResult::New(
-      alloc(), paramsArea, paramsAreaOffset, suspendedCont);
+      alloc(), paramsArea, suspendedCont, paramsAreaOffset);
   if (!storeCont) {
     return false;
   }
@@ -9533,7 +9533,7 @@ bool FunctionCompiler::emitStoreSuspendParams(
 
     MDefinition* param = suspendParams[reverseIndex];
     MWasmStoreStackResult* store = MWasmStoreStackResult::New(
-        alloc(), paramsArea, paramsAreaOffset, param);
+        alloc(), paramsArea, param, paramsAreaOffset);
     if (!store) {
       return false;
     }
@@ -9714,7 +9714,7 @@ bool FunctionCompiler::emitResume() {
     MWasmStackResultArea::StackResult loc(argOffset,
                                           contFuncType.args()[i].toMIRType());
     MWasmStoreStackResult* store =
-        MWasmStoreStackResult::New(alloc(), prepareResume, argOffset, args[i]);
+        MWasmStoreStackResult::New(alloc(), prepareResume, args[i], argOffset);
     if (!store) {
       return false;
     }
