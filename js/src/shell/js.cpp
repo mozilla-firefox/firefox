@@ -11341,7 +11341,7 @@ void js::shell::WarningReporter(JSContext* cx, JSErrorReport* report) {
 
   MOZ_ASSERT(report->isWarning());
 
-  if (sc->lastWarningEnabled) {
+  if (sc->lastWarningEnabled && !cx->compartment()->handlingInterrupt()) {
     JS::AutoSaveExceptionState savedExc(cx);
     if (!CreateLastWarningObject(cx, report)) {
       fputs("Unhandled error happened while creating last warning object.\n",
