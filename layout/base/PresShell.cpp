@@ -12198,7 +12198,7 @@ Maybe<MobileViewportManager::ManagerType> UseMobileViewportManager(
     }
   }
   if (ShouldSizeLayoutFromViewportInfo(aDocument)) {
-    return Some(MobileViewportManager::ManagerType::VisualAndMetaViewport);
+    return Some(MobileViewportManager::ManagerType::VisualAndLayoutViewport);
   }
   if (nsLayoutUtils::AllowZoomingForDocument(aDocument)) {
     return Some(MobileViewportManager::ManagerType::VisualViewportOnly);

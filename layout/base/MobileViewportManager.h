@@ -32,13 +32,13 @@ class MobileViewportManager final : public nsIDOMEventListener,
   NS_DECL_NSIDOMEVENTLISTENER
   NS_DECL_NSIOBSERVER
 
-  /* The MobileViewportManager might be required to handle meta-viewport tags
-   * and changes, or it might not (e.g. if we are in a desktop-zooming setup).
-   * This enum indicates which mode the manager is in. It might make sense to
-   * split these two "modes" into two separate classes but for now they have a
-   * bunch of shared code and it's uncertain if that shared set will expand or
-   * contract. */
-  enum class ManagerType { VisualAndMetaViewport, VisualViewportOnly };
+  /* The MobileViewportManager might be required to handle both the visual
+   * viewport and the layout viewport, or it might only handle the visual
+   * viewport (e.g. in a desktop-zooming setup). This enum indicates which mode
+   * the manager is in. It might make sense to split these two "modes" into two
+   * separate classes but for now they have a bunch of shared code and it's
+   * uncertain if that shared set will expand or contract. */
+  enum class ManagerType { VisualAndLayoutViewport, VisualViewportOnly };
 
   explicit MobileViewportManager(mozilla::MVMContext* aContext,
                                  ManagerType aType);

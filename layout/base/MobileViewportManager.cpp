@@ -675,7 +675,7 @@ void MobileViewportManager::RefreshViewportSize(bool aForceAdjustResolution) {
           mInvalidViewport, mIsFirstPaint, mMobileViewportSize != viewport,
           mDisplaySize != oldDisplaySize);
 
-  if (mManagerType == ManagerType::VisualAndMetaViewport &&
+  if (mManagerType == ManagerType::VisualAndLayoutViewport &&
       (aForceAdjustResolution || mContext->AllowZoomingForDocument())) {
     MVM_LOG("%p: Updating resolution because %d || %d\n", this,
             aForceAdjustResolution, mContext->AllowZoomingForDocument());
