@@ -10,8 +10,14 @@
 #include "mozilla/dom/WorkerPrivate.h"
 
 class nsIGlobalObject;
+class nsIURI;
 
 namespace mozilla::dom {
+
+// Parses |aURL| and performs the checks shared by WindowClient.navigate() and
+// Clients.openWindow(). Returns null and throws on |aRv| on failure.
+already_AddRefed<nsIURI> ParseAndValidateClientURL(
+    const nsAString& aURL, WorkerPrivate* aWorkerPrivate, ErrorResult& aRv);
 
 // Utility method to properly execute a ClientManager operation.  It
 // will properly hold a worker thread alive and avoid executing callbacks

@@ -9,6 +9,7 @@ EXPORTS.mozilla.dom += [
 
 UNIFIED_SOURCES += [
     "Client.cpp",
+    "ClientDOMUtil.cpp",
     "Clients.cpp",
 ]
 

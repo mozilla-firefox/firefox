@@ -18,7 +18,6 @@
 #include "mozilla/dom/WorkerScope.h"
 #include "mozilla/ipc/BackgroundUtils.h"
 #include "nsIGlobalObject.h"
-#include "nsNetUtil.h"
 #include "nsReadableUtils.h"
 #include "nsString.h"
 
@@ -205,22 +204,9 @@ already_AddRefed<Promise> Clients::OpenWindow(const nsAString& aURL,
   MOZ_DIAGNOSTIC_ASSERT(workerPrivate->IsServiceWorker());
   workerPrivate->AssertIsOnWorkerThread();
 
-  // https://w3c.github.io/ServiceWorker/#dom-clients-openwindow
-  // 1. Let url be the result of parsing url with this's relevant settings
-  //    object's API base URL.
-  // 2. If url is failure, return a promise rejected with a TypeError.
-  nsCOMPtr<nsIURI> uri;
-  nsIURI* baseURI = workerPrivate->GetBaseURI();
-  nsresult rv = NS_NewURI(getter_AddRefs(uri), aURL, nullptr, baseURI);
-  if (NS_FAILED(rv)) {
-    aRv.ThrowTypeError<MSG_INVALID_URL>(NS_ConvertUTF16toUTF8(aURL));
-    return nullptr;
-  }
-
-  // 3. If url is about:blank, return a promise rejected with a TypeError.
-  if (NS_IsAboutBlankAllowQueryAndFragment(uri)) {
-    aRv.ThrowTypeError(
-        "Passing \"about:blank\" to Clients.openWindow is not allowed");
+  // Steps 1-3 of https://w3c.github.io/ServiceWorker/#dom-clients-openwindow
+  nsCOMPtr<nsIURI> uri = ParseAndValidateClientURL(aURL, workerPrivate, aRv);
+  if (!uri) {
     return nullptr;
   }
 
@@ -239,7 +225,8 @@ already_AddRefed<Promise> Clients::OpenWindow(const nsAString& aURL,
   const PrincipalInfo& principalInfo = workerPrivate->GetPrincipalInfo();
   Maybe<const CSPInfo&> cspInfo = workerPrivate->GetCSPInfo();
   ClientOpenWindowArgs args(principalInfo, cspInfo ? Some(*cspInfo) : Nothing(),
-                            WrapNotNull(uri.get()), WrapNotNull(baseURI));
+                            WrapNotNull(uri.get()),
+                            WrapNotNull(workerPrivate->GetBaseURI()));
 
   nsCOMPtr<nsIGlobalObject> global = mGlobal;
 
