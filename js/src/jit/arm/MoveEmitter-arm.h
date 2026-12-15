@@ -38,7 +38,7 @@ class MoveEmitterARM {
   void assertDone();
   Register tempReg();
   FloatRegister tempFloatReg();
-  Address cycleSlot(uint32_t slot, uint32_t subslot) const;
+  Address cycleSlot(uint32_t slot) const;
   Address spillSlot() const;
   Address toAddress(const MoveOperand& operand) const;
 
@@ -47,8 +47,7 @@ class MoveEmitterARM {
   void emitDoubleMove(const MoveOperand& from, const MoveOperand& to);
   void breakCycle(const MoveOperand& from, const MoveOperand& to,
                   MoveOp::Type type, uint32_t slot);
-  void completeCycle(const MoveOperand& from, const MoveOperand& to,
-                     MoveOp::Type type, uint32_t slot);
+  void completeCycle(const MoveOperand& to, MoveOp::Type type, uint32_t slot);
   void emit(const MoveOp& move);
 
  public:
