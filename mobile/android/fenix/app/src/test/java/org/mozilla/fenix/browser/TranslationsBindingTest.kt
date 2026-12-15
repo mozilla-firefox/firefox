@@ -14,7 +14,9 @@ import io.mockk.spyk
 import io.mockk.verify
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.action.TranslationsAction
+import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.ReaderState
 import mozilla.components.browser.state.state.TranslationsBrowserState
@@ -585,5 +587,39 @@ class TranslationsBindingTest {
             assertEquals(1, onShowTranslationsDialogCount)
             verify(exactly = 0) { binding.recordTranslationStartTelemetry() }
             verify(exactly = 0) { appStore.dispatch(SnackbarAction.SnackbarDismissed) }
+        }
+
+    @Test
+    fun `GIVEN two tabs with the same state WHEN switching tabs THEN the offer is consumed on the selected tab`() =
+        runTest {
+            val offerState = TranslationsState(isOfferTranslate = true)
+            val firstTab = createTab(url = "first", id = "first").copy(translationsState = offerState)
+            val secondTab = createTab(url = "second", id = "second").copy(translationsState = offerState)
+            browserStore =
+                BrowserStore(
+                    BrowserState(
+                        tabs = listOf(firstTab, secondTab),
+                        selectedTabId = firstTab.id,
+                    )
+                )
+
+            val binding =
+                TranslationsBinding(
+                    browserStore = browserStore,
+                    onShowTranslationsDialog = onShowTranslationsDialog,
+                    mainDispatcher = testDispatcher,
+                )
+            binding.start()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            browserStore.dispatch(TabListAction.SelectTabAction(secondTab.id))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            browserStore.dispatch(TranslationsAction.SetEngineSupportedAction(isEngineSupported = true))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(1, onShowTranslationsDialogCount)
+            assertEquals(false, browserStore.state.findTab(secondTab.id)?.translationsState?.isOfferTranslate)
+            assertEquals(true, browserStore.state.findTab(firstTab.id)?.translationsState?.isOfferTranslate)
         }
 }

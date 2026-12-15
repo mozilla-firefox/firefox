@@ -10,7 +10,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import mozilla.components.browser.state.action.TranslationsAction
 import mozilla.components.browser.state.selector.selectedTab
@@ -58,32 +59,28 @@ class TranslationsBinding(
     @Suppress("LongMethod", "CognitiveComplexMethod")
     override suspend fun onState(flow: Flow<BrowserState>) {
         // Browser level flows
-        val browserFlow =
-            flow
-                .mapNotNull { state -> state }
-                .distinctUntilChangedBy {
-                    it.translationEngine
-                }
+        val browserFlow = flow.map { state -> state.translationEngine }.distinctUntilChanged()
 
         // Session level flows
         val sessionFlow =
             flow
                 .mapNotNull { state -> state.selectedTab }
-                .distinctUntilChangedBy {
-                    Pair(it.translationsState, it.readerState)
-                }
+                .map { tab -> Triple(tab.id, tab.translationsState, tab.readerState) }
+                .distinctUntilChanged()
 
         // Applying the flows together
         sessionFlow
-            .combine(browserFlow) { sessionState, browserState ->
+            .combine(browserFlow) { (tabId, translationsState, readerState), translationEngine ->
                 TranslationsFlowState(
-                    sessionState,
-                    browserState,
+                    tabId = tabId,
+                    translationsState = translationsState,
+                    readerState = readerState,
+                    translationEngine = translationEngine,
                 )
             }
             .collect { state ->
                 // Browser Translations State Behavior (Global)
-                val browserTranslationsState = state.browserState.translationEngine
+                val browserTranslationsState = state.translationEngine
                 val translateFromLanguages = browserTranslationsState.supportedLanguages?.fromLanguages
                 val translateToLanguages = browserTranslationsState.supportedLanguages?.toLanguages
                 val isEngineSupported = browserTranslationsState.isEngineSupported
@@ -91,9 +88,9 @@ class TranslationsBinding(
                 val isTranslationsActive = isEngineSupported == true && isTranslationsEnabled
 
                 // Session Translations State Behavior (Tab)
-                val sessionTranslationsState = state.sessionState.translationsState
+                val sessionTranslationsState = state.translationsState
 
-                if (state.sessionState.readerState.active) {
+                if (state.readerState.active) {
                     onTranslationStateUpdated(
                         PageTranslationStatus(
                             isTranslationPossible = false,
@@ -141,7 +138,7 @@ class TranslationsBinding(
                 if (isTranslationsActive && sessionTranslationsState.isOfferTranslate) {
                     browserStore.dispatch(
                         TranslationsAction.TranslateOfferAction(
-                            tabId = state.sessionState.id,
+                            tabId = state.tabId,
                             isOfferTranslate = false,
                         )
                     )
