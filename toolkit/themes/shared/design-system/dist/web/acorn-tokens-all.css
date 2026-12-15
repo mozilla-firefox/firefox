@@ -1164,8 +1164,10 @@
 
       /** toolbar **/
       --toolbar-background-color: Canvas;
+      --toolbar-field-background-color-focus: Canvas;
       --toolbar-field-border-color: ButtonText;
-      --toolbar-field-text-color: var(--text-color);
+      --toolbar-field-text-color: FieldText;
+      --toolbar-field-text-color-focus: var(--text-color);
 
       /** toolbarbutton **/
       --toolbarbutton-background-color: var(--button-background-color);

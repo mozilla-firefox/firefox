@@ -16,34 +16,6 @@
           }
         }
       }
-    },
-    "background": {
-      "color": {
-        "focus": {
-          "value": {
-            "nativeTheme": "Field",
-            "default": "{background.color.box.@base}"
-          }
-        }
-      }
-    },
-    "text": {
-      "color": {
-        "@base": {
-          "value": {
-            "nativeTheme": "inherit",
-            "light": "{color.violet-desaturated.70}",
-            "dark": "{color.violet-desaturated.10}",
-            "forcedColors": "{text.color.@base}"
-          }
-        },
-        "focus": {
-          "value": {
-            "nativeTheme": "FieldText",
-            "default": "{toolbar.field.text.color.@base}"
-          }
-        }
-      }
     }
   }
 }

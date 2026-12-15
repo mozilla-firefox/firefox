@@ -53,7 +53,15 @@
           "value": {
             "light": "{color.white.@base}",
             "dark": "rgb(66, 65, 77)",
-            "nativeTheme": "Field"
+            "nativeTheme": "Field",
+            "nova": {
+              "comment": "Canvas under forced colors, so the links in the address bar and its results pair with it",
+              "value": {
+                "nativeTheme": "Field",
+                "default": "{background.color.box.@base}",
+                "forcedColors": "Canvas"
+              }
+            }
           }
         }
       }
@@ -65,14 +73,31 @@
             "light": "{color.gray.100}",
             "dark": "{color.gray.0}",
             "nativeTheme": "inherit",
-            "prefersContrast": "FieldText"
+            "prefersContrast": "FieldText",
+            "nova": {
+              "comment": "FieldText under forced colors, on the Field background",
+              "value": {
+                "nativeTheme": "inherit",
+                "light": "{color.violet-desaturated.70}",
+                "dark": "{color.violet-desaturated.10}",
+                "forcedColors": "FieldText"
+              }
+            }
           }
         },
         "focus": {
           "value": {
             "light": "{color.black.@base}",
             "dark": "{color.gray.0}",
-            "nativeTheme": "FieldText"
+            "nativeTheme": "FieldText",
+            "nova": {
+              "comment": "CanvasText under forced colors, on the Canvas background",
+              "value": {
+                "nativeTheme": "FieldText",
+                "default": "{toolbar.field.text.color.@base}",
+                "forcedColors": "{text.color.@base}"
+              }
+            }
           }
         }
       }

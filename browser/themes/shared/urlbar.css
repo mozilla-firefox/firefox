@@ -279,7 +279,9 @@ toolbar[inactive="true"] .urlbar,
   @media not (prefers-contrast) {
     --toolbar-field-text-color: var(--input-text-color);
   }
-  --toolbar-field-text-color-focus: var(--input-text-color);
+  @media not (forced-colors) {
+    --toolbar-field-text-color-focus: var(--input-text-color);
+  }
   --toolbar-field-border-color: var(--border-color-deemphasized);
 
   /* The action text follows the toolbar field text color, which the token on

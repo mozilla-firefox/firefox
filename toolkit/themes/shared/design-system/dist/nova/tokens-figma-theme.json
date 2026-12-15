@@ -509,21 +509,6 @@
     "dark": "{Colors$color/gray/60}",
     "forcedColors": "{HCM Theme$ButtonText}"
   },
-  "toolbar/field/background/color/focus": {
-    "light": "{Theme$background/color/box}",
-    "dark": "{Theme$background/color/box}",
-    "forcedColors": "{Theme$background/color/box}"
-  },
-  "toolbar/field/text/color": {
-    "light": "{Colors$color/violet-desaturated/70}",
-    "dark": "{Colors$color/violet-desaturated/10}",
-    "forcedColors": "{Theme$text/color}"
-  },
-  "toolbar/field/text/color/focus": {
-    "light": "{Theme$toolbar/field/text/color}",
-    "dark": "{Theme$toolbar/field/text/color}",
-    "forcedColors": "{Theme$toolbar/field/text/color}"
-  },
   "toolbar/field/border/color/focus": {
     "light": "{Theme$focus/outline/color}",
     "dark": "{Theme$focus/outline/color}",
@@ -533,6 +518,21 @@
     "light": "{Colors$color/white/alpha/40}",
     "dark": "{Colors$color/black/alpha/20}",
     "forcedColors": "{HCM Theme$Field}"
+  },
+  "toolbar/field/background/color/focus": {
+    "light": "{Theme$background/color/box}",
+    "dark": "{Theme$background/color/box}",
+    "forcedColors": "{HCM Theme$Canvas}"
+  },
+  "toolbar/field/text/color": {
+    "light": "{Colors$color/violet-desaturated/70}",
+    "dark": "{Colors$color/violet-desaturated/10}",
+    "forcedColors": "{HCM Theme$FieldText}"
+  },
+  "toolbar/field/text/color/focus": {
+    "light": "{Theme$toolbar/field/text/color}",
+    "dark": "{Theme$toolbar/field/text/color}",
+    "forcedColors": "{Theme$text/color}"
   },
   "toolbar/background/color": {
     "light": "rgba(255, 255, 255, 0.4)",
