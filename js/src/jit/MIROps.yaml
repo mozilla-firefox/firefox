@@ -2754,7 +2754,18 @@
     load: ObjectFields
 
 - name: GuardProto
-  gen_boilerplate: false
+  doc: Guard the object's proto is |expected|.
+  operands:
+    object: Object
+    expected: any
+  guard: true
+  movable: true
+  result_type: Object
+  congruent_to: if_operands_equal
+  alias_set:
+    load: ObjectFields
+  might_alias: custom
+  assert_valid: custom
 
 - name: GuardNullProto
   doc: Guard the object has no proto.
@@ -3123,7 +3134,22 @@
   lir_result_type: none
 
 - name: GuardFunctionFlags
-  gen_boilerplate: false
+  doc: |
+    Guard on function flags.
+    expectedFlags: at least one of the expected flags must be set.
+    unexpectedFlags: none of the unexpected flags must be set.
+  operands:
+    function: Object
+  arguments:
+    expectedFlags: uint16_t
+    unexpectedFlags: uint16_t
+  guard: true
+  movable: true
+  result_type: Object
+  congruent_to: if_operands_and_arguments_equal
+  alias_set:
+    load: ObjectFields
+  assert_valid: custom
 
 - name: GuardFunctionIsNonBuiltinCtor
   operands:
@@ -3188,7 +3214,22 @@
   alias_set: none
 
 - name: GuardSpecificFunction
-  gen_boilerplate: false
+  doc: |
+    Guard on a specific JSFunction. Used instead of MGuardObjectIdentity,
+    so we can store some metadata related to the expected function.
+  operands:
+    function: Object
+    expected: any
+  arguments:
+    nargs: uint16_t
+    flags: FunctionFlags
+  guard: true
+  movable: true
+  result_type: Object
+  folds_to: custom
+  congruent_to: if_operands_and_arguments_equal
+  alias_set: none
+  assert_valid: custom
 
 - name: GuardSpecificAtom
   operands:
@@ -3206,7 +3247,16 @@
   lir_temps: 1
 
 - name: GuardSpecificSymbol
-  gen_boilerplate: false
+  operands:
+    symbol: Symbol
+  arguments:
+    expected: JS::Symbol*
+  guard: true
+  movable: true
+  result_type: Symbol
+  congruent_to: if_operands_and_arguments_equal
+  folds_to: custom
+  alias_set: none
 
 - name: GuardSpecificInt32
   operands:

@@ -192,6 +192,8 @@ class FunctionFlags {
 
   uint16_t toRaw() const { return flags_; }
 
+  bool operator==(const FunctionFlags& other) const = default;
+
   uint16_t stableAcrossClones() const { return flags_ & STABLE_ACROSS_CLONES; }
 
   // For flag combinations the type is int.

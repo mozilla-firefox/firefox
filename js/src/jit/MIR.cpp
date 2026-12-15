@@ -7303,6 +7303,25 @@ MDefinition::AliasType MGuardNullProto::mightAlias(
   return PrototypeLoadMightAlias(def);
 }
 
+#ifdef DEBUG
+void MGuardProto::assertValid() const {
+  MOZ_ASSERT(expected()->isConstant() || expected()->isNurseryObject());
+}
+#endif
+
+MDefinition::AliasType MGuardProto::mightAlias(const MDefinition* def) const {
+  return PrototypeLoadMightAlias(def);
+}
+
+#ifdef DEBUG
+void MGuardFunctionFlags::assertValid() const {
+  MOZ_ASSERT((expectedFlags() & unexpectedFlags()) == 0,
+             "Can't guard inconsistent flags");
+  MOZ_ASSERT((expectedFlags() | unexpectedFlags()) != 0,
+             "Can't guard zero flags");
+}
+#endif
+
 MDefinition::AliasType MObjectStaticProto::mightAlias(
     const MDefinition* def) const {
   // StoreElementHole and ArrayPush also never modify the [[Prototype]].
@@ -7338,6 +7357,12 @@ MDefinition* MGuardObjectIdentity::foldsTo(TempAllocator& alloc) {
 
   return this;
 }
+
+#ifdef DEBUG
+void MGuardSpecificFunction::assertValid() const {
+  MOZ_ASSERT(expected()->isConstant() || expected()->isNurseryObject());
+}
+#endif
 
 MDefinition* MGuardSpecificFunction::foldsTo(TempAllocator& alloc) {
   if (function()->isConstant() && expected()->isConstant()) {

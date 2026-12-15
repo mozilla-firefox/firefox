@@ -172,6 +172,7 @@ gc_pointer_types = [
     "JSScript*",
     "LexicalScope*",
     "ArgumentsObject*",
+    "JS::Symbol*",
 ]
 
 special_storage_types = {
