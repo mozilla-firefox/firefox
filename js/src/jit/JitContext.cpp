@@ -175,15 +175,3 @@ bool jit::JitSupportsWasmSimd() {
   return false;
 #endif
 }
-
-bool jit::JitSupportsAtomics() {
-#if defined(JS_CODEGEN_ARM)
-  // Bug 1146902, bug 1077318: Enable Ion inlining of Atomics
-  // operations on ARM only when the CPU has byte, halfword, and
-  // doubleword load-exclusive and store-exclusive instructions,
-  // until we can add support for systems that don't have those.
-  return js::jit::ARMFlags::HasLDSTREXBHD();
-#else
-  return true;
-#endif
-}

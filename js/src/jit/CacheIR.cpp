@@ -9777,10 +9777,6 @@ static bool AtomicsMeetsPreconditions(TypedArrayObject* typedArray,
 }
 
 AttachDecision InlinableNativeIRGenerator::tryAttachAtomicsCompareExchange() {
-  if (!JitSupportsAtomics()) {
-    return AttachDecision::NoAction;
-  }
-
   // Need four arguments.
   if (argsLength() != 4) {
     return AttachDecision::NoAction;
@@ -9842,10 +9838,6 @@ AttachDecision InlinableNativeIRGenerator::tryAttachAtomicsCompareExchange() {
 }
 
 bool InlinableNativeIRGenerator::canAttachAtomicsReadWriteModify() {
-  if (!JitSupportsAtomics()) {
-    return false;
-  }
-
   // Need three arguments.
   if (argsLength() != 3) {
     return false;
@@ -10012,10 +10004,6 @@ AttachDecision InlinableNativeIRGenerator::tryAttachAtomicsXor() {
 }
 
 AttachDecision InlinableNativeIRGenerator::tryAttachAtomicsLoad() {
-  if (!JitSupportsAtomics()) {
-    return AttachDecision::NoAction;
-  }
-
   // Need two arguments.
   if (argsLength() != 2) {
     return AttachDecision::NoAction;
@@ -10057,10 +10045,6 @@ AttachDecision InlinableNativeIRGenerator::tryAttachAtomicsLoad() {
 }
 
 AttachDecision InlinableNativeIRGenerator::tryAttachAtomicsStore() {
-  if (!JitSupportsAtomics()) {
-    return AttachDecision::NoAction;
-  }
-
   // Need three arguments.
   if (argsLength() != 3) {
     return AttachDecision::NoAction;

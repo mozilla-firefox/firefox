@@ -1507,12 +1507,6 @@ class Assembler : public AssemblerShared {
 
   // Atomic instructions: ldrexd, ldrex, ldrexh, ldrexb, strexd, strex, strexh,
   // strexb.
-  //
-  // The doubleword, halfword, and byte versions are available from ARMv6K
-  // forward.
-  //
-  // The word versions are available from ARMv6 forward and can be used to
-  // implement the halfword and byte versions on older systems.
 
   // LDREXD rt, rt2, [rn].  Constraint: rt even register, rt2=rt+1.
   BufferOffset as_ldrexd(Register rt, Register rt2, Register rn,

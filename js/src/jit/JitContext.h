@@ -173,7 +173,6 @@ static inline bool IsErrorStatus(JitExecStatus status) {
 }
 
 bool JitSupportsWasmSimd();
-bool JitSupportsAtomics();
 
 }  // namespace jit
 }  // namespace js
