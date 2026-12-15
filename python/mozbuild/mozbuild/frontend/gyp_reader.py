@@ -3,14 +3,17 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
+import subprocess
 import sys
 import time
 from collections.abc import Iterable
+from types import SimpleNamespace
 
 import gyp
+import gyp.input
 import gyp.msvs_emulation
 import mozpack.path as mozpath
-from mach.util import resource_marker
+from mach.util import record_resource_marker, resource_marker
 from mozpack.files import FileFinder
 
 from mozbuild.util import expand_variables
@@ -411,6 +414,32 @@ def process_gyp_result(  # noqa: PLR0912, PLR0915
                 context[key] = value
 
         yield context
+
+
+class _MarkedPopen(subprocess.Popen):
+    """Popen recording a marker for each of the commands gyp runs to expand
+    variables."""
+
+    def __init__(self, args, *popen_args, cwd=None, **kwargs):
+        self._marker_start = time.monotonic()
+        self._marker_text = f"run {args}"
+        if cwd:
+            self._marker_text += f" in {_gyp_relpath(cwd)}"
+        super().__init__(args, *popen_args, cwd=cwd, **kwargs)
+
+    def communicate(self, *args, **kwargs):
+        try:
+            return super().communicate(*args, **kwargs)
+        finally:
+            record_resource_marker(
+                "gyp",
+                self._marker_start,
+                time.monotonic(),
+                {"type": "Text", "text": self._marker_text},
+            )
+
+
+gyp.input.subprocess = SimpleNamespace(Popen=_MarkedPopen, PIPE=subprocess.PIPE)
 
 
 # A version of gyp.Load that doesn't return the generator (because module objects
