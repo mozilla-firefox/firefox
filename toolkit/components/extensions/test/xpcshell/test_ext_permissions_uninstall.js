@@ -211,6 +211,7 @@ add_task(async function test_simulate_slow_storage() {
 
   let cleanupDone = false;
   let removeAllDone = false;
+  const delayDone = Promise.withResolvers();
   Management.once("cleanupAfterUninstall", (_, addonId, tasks) => {
     equal(addonId, id, "Got cleanupAfterUninstall for expected extension");
     ok(!cleanupDone, "Extension cleanup has not finished yet");
@@ -225,7 +226,7 @@ add_task(async function test_simulate_slow_storage() {
     setTimeout(() => {
       ok(!removeAllDone, "ExtensionPermissions.removeAll() is still pending");
       ok(!cleanupDone, "Extension cleanup has still not finished yet");
-      deferredPut.resolve();
+      delayDone.resolve();
     }, 1000);
   });
 
@@ -250,6 +251,10 @@ add_task(async function test_simulate_slow_storage() {
   // Note: waitForUninstallCleanupDone() depends on removeAll()'s completion,
   // which should not resolve until we call deferredPut.resolve().
   ok(!removeAllDone, "ExtensionPermissions.removeAll() not done yet");
+  // Only let the slow write complete once unrelatedExt has started, as a slow
+  // startup may take longer than the delay above.
+  await delayDone.promise;
+  deferredPut.resolve();
   await uninstallTracker.waitForUninstallCleanupDone();
   cleanupDone = true;
   ok(removeAllDone, "ExtensionPermissions.removeAll() completed");
