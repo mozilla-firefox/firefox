@@ -10,6 +10,10 @@
 #include "FFmpegUtils.h"
 #include "FFmpegVideoDecoder.h"
 #include "MP4Decoder.h"
+#if defined(MOZ_WIDGET_ANDROID) && defined(FFVPX_VERSION) && \
+    defined(MOZ_USE_HWDECODE)
+#  include "MediaCodecDecodeSupport.h"
+#endif
 #include "PlatformDecoderModule.h"
 #include "VPXDecoder.h"
 #include "VideoUtils.h"
@@ -314,6 +318,61 @@ class FFmpegDecoderModule : public PlatformDecoderModule {
                 PromiseFlatCString(mimeType).get());
     return supports;
   }
+
+#if defined(MOZ_WIDGET_ANDROID) && defined(FFVPX_VERSION) && \
+    defined(MOZ_USE_HWDECODE)
+  RefPtr<QueryDecodeSupportPromise> QueryDecodeSupport(
+      const SupportDecoderParams& aParams) const override {
+    // Without a CDM, the GPU process only creates MediaCodec decoders, and the
+    // RDD process creates ffvpx's software VP8, VP9 and AV1 decoders, and
+    // MediaCodec decoders unless ShouldDecodeInGPUProcess().
+    const auto* videoInfo = aParams.mConfig.GetAsVideoInfo();
+    if (!videoInfo || (!XRE_IsGPUProcess() && !XRE_IsRDDProcess())) {
+      return PlatformDecoderModule::QueryDecodeSupport(aParams);
+    }
+    media::DecodeSupportSet support = Supports(aParams, nullptr);
+    const bool isH264OrHEVC = MP4Decoder::IsH264(aParams.MimeType()) ||
+                              MP4Decoder::IsHEVC(aParams.MimeType());
+    if (StaticPrefs::media_ffvpx_hw_minimal() && !isH264OrHEVC) {
+      // InitMediaCodecDecoder() refuses the other codecs then, leaving only
+      // ffvpx's software decoders.
+      support -= media::DecodeSupport::HardwareDecode;
+      return QueryDecodeSupportPromise::CreateAndResolve(Some(support),
+                                                         __func__);
+    }
+    if (FFmpegVideoDecoder<V>::ShouldDecodeInGPUProcess()) {
+      // MediaCodec is only used in the GPU process then, and
+      // CreateVideoDecoder() refuses what ffvpx cannot decode in software.
+      if (!IsSWDecodingSupported(
+              FFmpegVideoDecoder<V>::GetCodecId(aParams.MimeType()), aParams)) {
+        return QueryDecodeSupportPromise::CreateAndResolve(
+            Some(media::DecodeSupportSet{}), __func__);
+      }
+      support -= media::DecodeSupport::HardwareDecode;
+    }
+    // Hardware decoding only happens through MediaCodec, as does software
+    // decoding in the GPU process, and of H264 and HEVC which ffvpx cannot
+    // decode.
+    const bool softwareUsesMediaCodec = XRE_IsGPUProcess() || isH264OrHEVC;
+    if (support.contains(media::DecodeSupport::HardwareDecode) ||
+        (softwareUsesMediaCodec && !support.isEmpty())) {
+      if (Maybe<media::DecodeSupportSet> platform =
+              media::QueryMediaCodecDecodeSupport(*videoInfo,
+                                                  aParams.mRate.mValue)) {
+        if (!platform->contains(media::DecodeSupport::HardwareDecode)) {
+          support -= media::DecodeSupport::HardwareDecode;
+        }
+        if (softwareUsesMediaCodec &&
+            !platform->contains(media::DecodeSupport::SoftwareDecode)) {
+          support -= media::DecodeSupport::SoftwareDecode;
+        }
+      }
+    }
+    // Never create a MediaCodec decoder to find out, as creating one while
+    // another is decoding can hang or reboot some devices.
+    return QueryDecodeSupportPromise::CreateAndResolve(Some(support), __func__);
+  }
+#endif
 
  protected:
   bool SupportsColorDepth(
