@@ -515,7 +515,7 @@ def gen_mir_ops(yaml_path):
             assert can_consume_float32 in (None, True, False)
 
             wasm_ref_type = op.get("wasm_ref_type", None)
-            assert result is None or isinstance(result, str)
+            assert wasm_ref_type is None or isinstance(wasm_ref_type, str)
 
             code = gen_mir_class(
                 name,
