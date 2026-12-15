@@ -370,12 +370,6 @@ class Loader final {
   void Stop();
 
   /**
-   * nsresult Loader::StopLoadingSheet(nsIURI* aURL), which notifies the
-   * nsICSSLoaderObserver with NS_BINDING_ABORTED, was removed in Bug 556446.
-   * It can be found in revision 2c44a32052ad.
-   */
-
-  /**
    * Whether the loader is enabled or not.
    * When disabled, processing of new styles is disabled and an attempt
    * to do so will fail with a return code of
