@@ -131,6 +131,8 @@ static_assert(MADV_GUARD_REMOVE == 103);
 // Added in 4.14
 #ifndef MFD_HUGETLB
 #  define MFD_HUGETLB 4U
+#endif
+#ifndef MFD_HUGE_MASK
 #  define MFD_HUGE_MASK MAP_HUGE_MASK
 #  define MFD_HUGE_SHIFT MAP_HUGE_SHIFT
 #else
