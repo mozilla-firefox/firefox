@@ -7,6 +7,7 @@ package org.mozilla.fenix
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.Application
+import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -150,6 +151,7 @@ import org.mozilla.fenix.startupCrash.StartupCrashActivity
 import org.mozilla.fenix.theme.ThemeProvider
 import org.mozilla.fenix.theme.getTheme
 import org.mozilla.fenix.utils.Settings
+import org.mozilla.fenix.utils.canShowAddSearchWidgetPrompt
 import org.mozilla.fenix.utils.isLargeScreenSize
 import org.mozilla.fenix.wallpapers.Wallpaper
 import org.mozilla.fenix.widget.SearchWidgets
@@ -1162,6 +1164,10 @@ open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabS
 
     internal val isDeviceRamAboveThreshold by lazy {
         deviceRamApproxMegabytes() > RAM_THRESHOLD_MEGABYTES
+    }
+
+    internal val isPinWidgetSupported by lazy {
+        canShowAddSearchWidgetPrompt(AppWidgetManager.getInstance(applicationContext))
     }
 
     @Suppress("CyclomaticComplexMethod")

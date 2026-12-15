@@ -78,6 +78,10 @@ import:
 
               LAUNCHED_ONCE_THIS_WEEK: "'app_opened'|eventSum('Days', 7) == 1"
 
+              # Search widget feature triggers
+              IS_PIN_SEARCH_WIDGET_SUPPORTED: "is_pin_search_widget_supported == true"
+              SEARCH_WIDGET_IS_INSTALLED: "search_widget_is_installed == true"
+
             actions:
               ENABLE_PRIVATE_BROWSING: ://enable_private_browsing
               FXA_BEGIN_AUTH: ://fxa_begin_auth
