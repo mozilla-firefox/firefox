@@ -8696,14 +8696,8 @@
   value: true
   mirror: always
 
-# Same as gfx.webrender.svg-path-solid, for linear and radial gradient fills.
-- name: gfx.webrender.svg-path-gradient
-  type: RelaxedAtomicBool
-  value: false
-  mirror: always
-
-# Same as gfx.webrender.svg-path-solid, for the other cases: fills of shapes
-# under a rotation or a skew. They are drawn through a mask.
+# Same as gfx.webrender.svg-path-solid, for the other cases: gradient fills
+# and shapes under a rotation or a skew. They are drawn through a mask.
 - name: gfx.webrender.svg-path
   type: RelaxedAtomicBool
   value: false

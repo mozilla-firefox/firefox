@@ -835,16 +835,12 @@ WebRenderCommandsResult SVGGeometryFrame::CreateWebRenderCommands(
       return Err("path with shape-rendering: crispEdges");
     }
     if (hasFill) {
-      // WebRender fills a path with a solid color or a gradient directly in
-      // the destination when the path is only scaled and translated. Other
-      // fills go through a mask.
-      bool enabled = StaticPrefs::gfx_webrender_svg_path();
-      if (axisAligned && style->mFill.kind.IsColor()) {
-        enabled = enabled || StaticPrefs::gfx_webrender_svg_path_solid();
-      } else if (axisAligned && style->mFill.kind.IsPaintServer()) {
-        enabled = enabled || StaticPrefs::gfx_webrender_svg_path_gradient();
-      }
-      if (!enabled) {
+      // WebRender fills a path with a solid color directly in the destination
+      // when the path is only scaled and translated. Other fills go through a
+      // mask.
+      const bool solidFastPath = style->mFill.kind.IsColor() && axisAligned;
+      if (solidFastPath ? !StaticPrefs::gfx_webrender_svg_path_solid()
+                        : !StaticPrefs::gfx_webrender_svg_path()) {
         return Err(shapeError);
       }
     }

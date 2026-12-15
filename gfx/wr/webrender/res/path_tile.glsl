@@ -82,16 +82,12 @@ struct PathPrimInfo {
     vec4 color;
     // In pixels, relative to the origin of the render task.
     vec4 scissor;
-    ivec2 pattern_input;
-    // Maps task-local device pixels to the pattern's coordinate space.
-    vec4 pattern_transform;
 };
 
-// See PathPrimInfo in path_tiler.rs. Stored in the three texels after the PathInfo.
+// See PathPrimInfo in path_tiler.rs. Stored in the two texels after the PathInfo.
 PathPrimInfo fetch_path_prim_info(int address) {
     ivec4 data = fetch_from_gpu_buffer_1i(address + 1);
     ivec4 scissor = fetch_from_gpu_buffer_1i(address + 2);
-    ivec4 pattern = fetch_from_gpu_buffer_1i(address + 3);
 
     PathPrimInfo prim;
     prim.z_id = data.x;
@@ -102,8 +98,6 @@ PathPrimInfo fetch_path_prim_info(int address) {
         float(data.z & 0xFFFF)
     ) / 65535.0;
     prim.scissor = vec4(scissor);
-    prim.pattern_input = pattern.xy;
-    prim.pattern_transform = fetch_from_gpu_buffer_1f(pattern.z);
 
     return prim;
 }

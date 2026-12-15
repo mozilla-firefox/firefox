@@ -594,9 +594,6 @@ pub struct Shaders {
     ps_path_tile_ssaa4: ShaderHandle,
     ps_path_tile_ssaa8: ShaderHandle,
     ps_path_tile_analytical: Option<ShaderHandle>,
-    ps_path_tile_gradient_ssaa4: ShaderHandle,
-    ps_path_tile_gradient_ssaa8: ShaderHandle,
-    ps_path_tile_gradient_analytical: Option<ShaderHandle>,
     /// See IntParameter::PathAaSamples.
     pub path_aa_samples: i32,
 
@@ -993,41 +990,6 @@ impl Shaders {
                 None
             };
 
-        let path_tile_gradient_features = |aa: Option<&'static str>| {
-            let mut features = Vec::new();
-            features.extend(aa);
-            if options.enable_dithering {
-                features.push(DITHERING_FEATURE);
-            }
-            features
-        };
-
-        let ps_path_tile_gradient_ssaa4 = loader.create_shader(
-            ShaderKind::Primitive,
-            "ps_path_tile_gradient",
-            &path_tile_gradient_features(Some("PATH_SSAA4")),
-            &shader_list,
-        )?;
-
-        let ps_path_tile_gradient_ssaa8 = loader.create_shader(
-            ShaderKind::Primitive,
-            "ps_path_tile_gradient",
-            &path_tile_gradient_features(Some("PATH_SSAA8")),
-            &shader_list,
-        )?;
-
-        let ps_path_tile_gradient_analytical =
-            if shader_flags.contains(ShaderFeatureFlags::PATH_AA_ALL_MODES) {
-                Some(loader.create_shader(
-                    ShaderKind::Primitive,
-                    "ps_path_tile_gradient",
-                    &path_tile_gradient_features(None),
-                    &shader_list,
-                )?)
-            } else {
-                None
-            };
-
         let cs_border_segment = loader.create_shader(
             ShaderKind::Cache(VertexArrayKind::Border),
             "cs_border_segment",
@@ -1075,9 +1037,6 @@ impl Shaders {
             ps_path_tile_ssaa4,
             ps_path_tile_ssaa8,
             ps_path_tile_analytical,
-            ps_path_tile_gradient_ssaa4,
-            ps_path_tile_gradient_ssaa8,
-            ps_path_tile_gradient_analytical,
             path_aa_samples: DEFAULT_PATH_AA_SAMPLES,
             ps_text_run,
             ps_text_run_dual_source,
@@ -1258,22 +1217,12 @@ impl Shaders {
             BatchKind::SplitComposite => {
                 self.ps_split_composite
             }
-            BatchKind::Path(PatternKind::ColorOrTexture) => {
+            BatchKind::Path => {
                 match self.path_aa_samples {
                     0 => self.ps_path_tile_analytical.unwrap_or(self.ps_path_tile_ssaa8),
                     1..=4 => self.ps_path_tile_ssaa4,
                     _ => self.ps_path_tile_ssaa8,
                 }
-            }
-            BatchKind::Path(PatternKind::Gradient) => {
-                match self.path_aa_samples {
-                    0 => self.ps_path_tile_gradient_analytical.unwrap_or(self.ps_path_tile_gradient_ssaa8),
-                    1..=4 => self.ps_path_tile_gradient_ssaa4,
-                    _ => self.ps_path_tile_gradient_ssaa8,
-                }
-            }
-            BatchKind::Path(_) => {
-                unreachable!("bug: no path tile shader for this pattern");
             }
             BatchKind::TextRun(glyph_format) => {
                 let text_shader = match key.blend_mode {

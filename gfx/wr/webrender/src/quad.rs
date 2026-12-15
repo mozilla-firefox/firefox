@@ -255,9 +255,9 @@ pub enum QuadRenderStrategy {
     /// has the opportunity to be drawn directly in the destination target or
     /// via an intermediate target if it is affected by a mask.
     Tiled,
-    /// The pattern is a solid color or a gradient, and the only clip that needs
-    /// a mask is a path. The path is tiled during batching and its tiles are
-    /// drawn directly in the destination target with the `ps_path_tile*` shaders.
+    /// The pattern is a solid color, and the only clip that needs a mask is a
+    /// path. The path is tiled during batching and its tiles are drawn
+    /// directly in the destination target with `ps_path_tile`.
     Path {
         /// The index of the path clip in the clip stack.
         clip_index: usize,
@@ -1828,9 +1828,9 @@ fn get_direct_rounded_clip(
 }
 
 /// Selects `QuadRenderStrategy::Path` if the primitive can be drawn by filling
-/// a path clip with the pattern directly in the destination target.
+/// a path clip with a solid color directly in the destination target.
 ///
-/// This requires a solid color or gradient pattern, an axis-aligned primitive and a clip
+/// This requires a solid color pattern, an axis-aligned primitive and a clip
 /// stack made of a single path and rectangle clips. The primitive's
 /// anti-aliased edges and the rectangle clips must be pixel-aligned in device
 /// space, since they are applied with an integer scissor rect.
@@ -1846,15 +1846,11 @@ fn get_path_render_strategy(
         return None;
     }
 
-    let has_path_tile_shader = match pattern.kind {
-        PatternKind::ColorOrTexture => pattern.shader_input.0 == TEXTURED_SHADER_MODE_COLOR,
-        PatternKind::Gradient => true,
-        _ => false,
-    };
-    let supported = has_path_tile_shader
+    let is_solid_color = pattern.kind == PatternKind::ColorOrTexture
+        && pattern.shader_input.0 == TEXTURED_SHADER_MODE_COLOR
         && pattern.texture_input.task_ids.iter().all(|id| *id == RenderTaskId::INVALID)
         && pattern.blend_mode == BlendMode::PremultipliedAlpha;
-    if !supported {
+    if !is_solid_color {
         return None;
     }
 
@@ -1957,20 +1953,13 @@ fn prepare_path(
         return;
     };
 
-    // get_path_render_strategy only selects paths for 2d scale-offset transforms.
-    let device_to_pattern = transform.as_2d_scale_offset().unwrap().inverse();
-
     let path_index = scratch.frame.path_prims.len() as u32;
     scratch.frame.path_prims.push(PathPrimitive {
         path: path.clone(),
         fill_rule,
         transform: path_transform,
         scissor,
-        pattern_kind: pattern.kind,
-        pattern_input: pattern.shader_input,
-        device_to_pattern,
         color: pattern.base_color.premultiplied(),
-        is_opaque: pattern.is_opaque,
         blend_mode: pattern.blend_mode,
     });
 
