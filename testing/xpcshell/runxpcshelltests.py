@@ -99,7 +99,7 @@ from manifestparser.expression import parse
 from manifestparser.filters import failures, pathprefix, tags
 from manifestparser.util import normsep, split_manifest_list
 from mozleak.asan import ASanErrorParser
-from mozlog import commandline
+from mozlog import commandline, set_default_logger
 from mozprofile import Profile
 from mozprofile.cli import parse_key_value, parse_preferences
 from mozrunner.utils import get_stack_fixer_function
@@ -2101,6 +2101,9 @@ class XPCShellTests:
             # The self tests modify mozinfo, so we need to reset it.
             mozinfo.info.clear()
             mozinfo.update(old_info)
+            # Each self test's setup_logging() call made its buffered logger
+            # mozlog's default logger, which mozgeckoprofiler and mozcrash use.
+            set_default_logger(self.log)
 
             self.log.group_end(name="selftests")
             self.log.suite_end()
