@@ -7,6 +7,7 @@
 #  include <objbase.h>
 #endif
 
+#include "AllocationPolicy.h"
 #include "ImageContainer.h"
 #include "PDMFactory.h"
 #include "RemoteAudioDecoder.h"
@@ -14,9 +15,11 @@
 #include "RemoteMediaDataEncoderParent.h"
 #include "RemoteVideoDecoder.h"
 #include "VideoUtils.h"  // for MediaThreadType
+#include "mozilla/Atomics.h"
 #include "mozilla/RDDParent.h"
 #include "mozilla/RemoteDecodeUtils.h"
 #include "mozilla/SyncRunnable.h"
+#include "mozilla/TaskQueue.h"
 #include "mozilla/gfx/GPUParent.h"
 #include "mozilla/ipc/Endpoint.h"
 #include "mozilla/ipc/UtilityProcessChild.h"
@@ -193,9 +196,35 @@ bool RemoteMediaManagerParent::CreateVideoBridgeToOtherProcess(
   return true;
 }
 
+class RemoteMediaManagerParent::CheckDecodeSupportPolicy final
+    : public AllocPolicy {
+ public:
+  RefPtr<Promise> Alloc() override {
+    return mPolicy->Alloc()->Then(
+        GetCurrentSerialEventTarget(), __func__,
+        [self = RefPtr{this}](RefPtr<Token> aToken) {
+          if (self->mDestroyed) {
+            return Promise::CreateAndReject(true, __func__);
+          }
+          return Promise::CreateAndResolve(std::move(aToken), __func__);
+        },
+        [](bool) { return Promise::CreateAndReject(true, __func__); });
+  }
+
+  void Destroy() { mDestroyed = true; }
+
+ private:
+  ~CheckDecodeSupportPolicy() override = default;
+
+  const RefPtr<AllocPolicy> mPolicy = MakeRefPtr<AllocPolicyImpl>(1);
+  Atomic<bool> mDestroyed{false};
+};
+
 RemoteMediaManagerParent::RemoteMediaManagerParent(
     nsISerialEventTarget* aThread, dom::ContentParentId aContentId)
-    : mThread(aThread), mContentId(aContentId) {
+    : mThread(aThread),
+      mContentId(aContentId),
+      mCheckDecodeSupportPolicy(MakeRefPtr<CheckDecodeSupportPolicy>()) {
   MOZ_COUNT_CTOR(RemoteMediaManagerParent);
   auto& registrar =
       XRE_IsGPUProcess() ? GPUParent::GetSingleton()->AsyncShutdownService()
@@ -219,6 +248,7 @@ void RemoteMediaManagerParent::ActorDestroy(
     mozilla::ipc::IProtocol::ActorDestroyReason aWhy) {
   LAYERTREE_LOG("Remote media manager for content {} destroyed, reason {}",
                 mContentId, fmt::enums::format_as(aWhy));
+  mCheckDecodeSupportPolicy->Destroy();
   mThread = nullptr;
 }
 
@@ -365,6 +395,63 @@ mozilla::ipc::IPCResult RemoteMediaManagerParent::RecvOnSetCurrent(
   }
 
   image->OnSetCurrent();
+  return IPC_OK();
+}
+
+mozilla::ipc::IPCResult RemoteMediaManagerParent::RecvCheckVideoDecodeSupport(
+    const VideoDecoderInfoIPDL& aInfo,
+    const CreateDecoderParams::OptionSet& aOptions,
+    CheckVideoDecodeSupportResolver&& aResolver) {
+  MOZ_ASSERT(OnManagerThread());
+  // Hold this until the reply, as RemoteDecoderParent does, so that the process
+  // does not shut down the manager thread before.
+  RemoteVideoDecoderParent::GetTextureFactoryIdentifier()->Then(
+      GetCurrentSerialEventTarget(), __func__,
+      [self = RefPtr{this}, info = aInfo, options = aOptions,
+       resolver = std::move(aResolver)](
+          RemoteVideoDecoderParent::TextureFactoryIdentifierPromise::
+              ResolveOrRejectValue&& aValue) {
+        RefPtr<KnowsCompositorVideo> knowsCompositor;
+        if (aValue.IsResolve() && aValue.ResolveValue()) {
+          knowsCompositor = KnowsCompositorVideo::TryCreateForIdentifier(
+              *aValue.ResolveValue());
+        }
+        // As in RemoteVideoDecoderParent::CreateDecoder(), decoders in the GPU
+        // process must share their frames with the compositor.
+        if (aValue.IsReject() || (!knowsCompositor && XRE_IsGPUProcess())) {
+          resolver(media::DecodeSupportSet{});
+          return;
+        }
+        RefPtr<PDMFactory> factory = &self->EnsurePDMFactory();
+        // Creating a decoder or querying the platform may block, so keep it off
+        // the manager thread.
+        RefPtr<TaskQueue> taskQueue = TaskQueue::Create(
+            GetMediaThreadPool(MediaThreadType::PLATFORM_DECODER),
+            "RemoteMediaManagerParent::CheckVideoDecodeSupport");
+        InvokeAsync(taskQueue, __func__,
+                    [self, factory, info, options, knowsCompositor]() {
+                      auto imageContainer = MakeRefPtr<layers::ImageContainer>(
+                          layers::ImageUsageType::RemoteVideoDecoder,
+                          layers::ImageContainer::SYNCHRONOUS);
+                      CreateDecoderParams params{
+                          info.videoInfo(),
+                          knowsCompositor.get(),
+                          imageContainer.get(),
+                          CreateDecoderParams::VideoFrameRate(info.framerate()),
+                          options,
+                          CreateDecoderParams::WrapperSet({/* No wrapper */}),
+                          TrackInfo::kVideoTrack};
+                      return factory->CheckDecodeSupport(
+                          params, self->mCheckDecodeSupportPolicy);
+                    })
+            ->Then(
+                GetCurrentSerialEventTarget(), __func__,
+                [self, resolver](PlatformDecoderModule::SupportsDecoderPromise::
+                                     ResolveOrRejectValue&& aValue) {
+                  resolver(aValue.IsResolve() ? aValue.ResolveValue()
+                                              : media::DecodeSupportSet{});
+                });
+      });
   return IPC_OK();
 }
 

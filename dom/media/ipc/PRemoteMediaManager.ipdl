@@ -24,6 +24,7 @@ using mozilla::CreateDecoderParams::OptionSet from "PlatformDecoderModule.h";
 using mozilla::DecoderDoctorDiagnostics from "DecoderDoctorDiagnostics.h";
 using mozilla::TrackingId from "PerformanceRecorder.h";
 using mozilla::EncoderConfig from "EncoderConfig.h";
+using mozilla::media::DecodeSupportSet from "MediaCodecsSupport.h";
 
 namespace mozilla {
 
@@ -76,6 +77,11 @@ parent:
   async DeallocateSurfaceDescriptorGPUVideo(SurfaceDescriptorGPUVideo sd);
 
   async OnSetCurrent(SurfaceDescriptorGPUVideo sd);
+
+  // Resolves with the support of the decoder this process would create for the
+  // given video configuration, see PDMFactory::CheckDecodeSupport.
+  async CheckVideoDecodeSupport(VideoDecoderInfoIPDL info, OptionSet options)
+      returns (DecodeSupportSet support);
 };
 
 } // namespace mozilla

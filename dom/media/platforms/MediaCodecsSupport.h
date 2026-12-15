@@ -306,6 +306,11 @@ struct MaxEnumValue<media::MediaCodecsSupport> {
   static constexpr unsigned int value =
       static_cast<unsigned int>(media::MediaCodecsSupport::SENTINEL);
 };
+template <>
+struct MaxEnumValue<media::DecodeSupport> {
+  static constexpr unsigned int value = static_cast<unsigned int>(
+      media::DecodeSupport::UnsureDueToLackOfExtension);
+};
 }  // namespace mozilla
 
 #endif /* MediaCodecsSupport_h_ */

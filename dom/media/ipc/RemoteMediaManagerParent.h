@@ -97,6 +97,10 @@ class RemoteMediaManagerParent final : public PRemoteMediaManagerParent,
       const SurfaceDescriptorGPUVideo& aSD);
   mozilla::ipc::IPCResult RecvOnSetCurrent(
       const SurfaceDescriptorGPUVideo& aSD);
+  mozilla::ipc::IPCResult RecvCheckVideoDecodeSupport(
+      const VideoDecoderInfoIPDL& aInfo,
+      const CreateDecoderParams::OptionSet& aOptions,
+      CheckVideoDecodeSupportResolver&& aResolver);
 
   void ActorDestroy(mozilla::ipc::IProtocol::ActorDestroyReason) override;
 
@@ -119,6 +123,10 @@ class RemoteMediaManagerParent final : public PRemoteMediaManagerParent,
   nsCOMPtr<nsISerialEventTarget> mThread;
   RefPtr<PDMFactory> mPDMFactory;
   dom::ContentParentId mContentId;
+  class CheckDecodeSupportPolicy;
+  // Lets this content process create one decoder at a time to check decode
+  // support, and none once the actor is destroyed.
+  const RefPtr<CheckDecodeSupportPolicy> mCheckDecodeSupportPolicy;
 };
 
 }  // namespace mozilla
