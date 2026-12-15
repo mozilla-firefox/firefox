@@ -259,10 +259,10 @@ add_task(async function test_dismissed_after_prompt_click() {
 });
 
 /**
- * Check that the AI submenu opening on hover during onboarding is not
- * mistaken for an interaction, although it records an action click.
+ * Check that hovering the AI action does not open its submenu during
+ * onboarding, and so is not mistaken for an interaction.
  */
-add_task(async function test_dismissed_after_onboarding_hover() {
+add_task(async function test_dismissed_after_hover_does_not_open_submenu() {
   Services.fog.testResetFOG();
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -276,23 +276,29 @@ add_task(async function test_dismissed_after_onboarding_hover() {
   await BrowserTestUtils.withNewTab("data:text/plain,hi", async browser => {
     const panel = await showSelectionMenu(browser);
     const popup = document.getElementById("chat-shortcuts-options-panel");
-    const popupShown = BrowserTestUtils.waitForEvent(popup, "popupshown");
     EventUtils.sendMouseEvent(
       { type: "mouseover" },
       document.getElementById("ai-action-button")
     );
-    await popupShown;
+    await TestUtils.waitForTick();
+    Assert.equal(popup.state, "closed", "Hovering does not open the submenu");
     Assert.equal(
-      Glean.selectionMenu.actionClick.testGetValue()?.length,
-      1,
-      "The hover open records an action click"
+      Services.prefs.getIntPref(
+        "browser.ml.chat.shortcut.onboardingMouseoverCount"
+      ),
+      0,
+      "Hovering does not use up an onboarding mouseover"
+    );
+    Assert.ok(
+      !Glean.selectionMenu.actionClick.testGetValue(),
+      "Hovering records no action click"
     );
 
     await hideAndWaitForDismissed(panel, 1);
     Assert.equal(
       Glean.selectionMenu.dismissed.testGetValue()[0].extra.interacted,
       "false",
-      "A hover-only open is not an interaction"
+      "A hover-only display is not an interaction"
     );
   });
 

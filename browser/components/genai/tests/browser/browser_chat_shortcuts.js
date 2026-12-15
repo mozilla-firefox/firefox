@@ -698,6 +698,7 @@ add_task(async function test_show_shortcuts() {
   Services.fog.testResetFOG();
   await SpecialPowers.pushPrefEnv({
     set: [
+      ["browser.highlightToSearch.featureGate", false],
       ["browser.ml.chat.shortcuts", true],
       ["browser.ml.chat.shortcut.onboardingMouseoverCount", 0],
       ["browser.ml.chat.provider", "http://localhost:8080"],

@@ -1391,12 +1391,16 @@ export const GenAI = {
       });
     };
 
-    // ask popup shows on mouseover only in the first two times
+    // With the Highlight to Search gate off, the ask popup shows on mouseover
+    // only in the first two times
     const hasMouseoverOnPopup = () => {
       const mouseoverCounter = lazy.shortcutMouseoverCount;
       const maxMouseoverCount = 2;
 
-      if (mouseoverCounter >= maxMouseoverCount || isCalloutOpen()) {
+      if (
+        lazy.highlightToSearchFeatureGate ||
+        mouseoverCounter >= maxMouseoverCount
+      ) {
         return;
       }
 
