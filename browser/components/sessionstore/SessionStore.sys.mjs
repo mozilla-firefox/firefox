@@ -5172,6 +5172,11 @@ class _SessionStore {
    * @param {MozTabbrowserTab} aToTab
    */
   #moveCustomTabValue(aFromTab, aToTab) {
+    // Keep values on pending tabs: Tabbrowser.swapBrowsersAndCloseOther
+    // copies the saved state from the old tab.
+    if (aFromTab.hasAttribute("pending")) {
+      return;
+    }
     let state = TAB_CUSTOM_VALUES.get(aFromTab);
     if (state) {
       TAB_CUSTOM_VALUES.set(aToTab, state);

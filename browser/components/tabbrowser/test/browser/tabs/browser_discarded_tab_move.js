@@ -162,3 +162,44 @@ add_task(async function test_discarded_with_other_attributes() {
   // Clean up
   BrowserTestUtils.removeTab(targetTab);
 });
+
+add_task(async function test_discarded_with_extData_preserved() {
+  info("Testing discarded tab preserves extData when moved to new window");
+
+  // Create a tab and set extData
+  let tabWithExtData = BrowserTestUtils.addTab(gBrowser, "https://example.com");
+  await BrowserTestUtils.browserLoaded(tabWithExtData.linkedBrowser);
+  SessionStore.setCustomTabValue(tabWithExtData, "some-data", "hello-moz");
+
+  // Assert that the extData is there before the move
+  is(
+    SessionStore.getCustomTabValue(tabWithExtData, "some-data"),
+    "hello-moz",
+    "extData exists before the move"
+  );
+
+  await gBrowser.prepareDiscardBrowser(tabWithExtData);
+  gBrowser.discardBrowser(tabWithExtData, { forceDiscard: true });
+
+  is(
+    JSON.parse(SessionStore.getTabState(tabWithExtData)).extData?.["some-data"],
+    "hello-moz",
+    "Discarded tab state has extData before the move"
+  );
+
+  let newWin = await BrowserTestUtils.openNewBrowserWindow();
+  let adopted = newWin.gBrowser.adoptTab(tabWithExtData);
+
+  is(
+    newWin.SessionStore.getCustomTabValue(adopted, "some-data"),
+    "hello-moz",
+    "Adopted tab keeps its extData"
+  );
+  is(
+    JSON.parse(newWin.SessionStore.getTabState(adopted)).extData?.["some-data"],
+    "hello-moz",
+    "Adopted tab state has extData after the move"
+  );
+
+  await BrowserTestUtils.closeWindow(newWin);
+});
