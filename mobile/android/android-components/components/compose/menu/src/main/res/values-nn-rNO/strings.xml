@@ -71,6 +71,8 @@
   <string name="mozac_menu_customize_item_collapsed">%1$s samanslått</string>
   <!-- Announcement (not visible, for screen readers etc.) when the user moves a menu item. %1$s is the name of the item, for example "Bookmarks". %2$d is its new position, and %3$d is the total number of items being shown. If gender is an issue, can also be translated as "Item %1$s moved to position %2$d of %3$d". -->
   <string name="mozac_menu_customize_item_moved">%1$s flytta til posisjon %2$d av %3$d</string>
+  <!-- Announcement (not visible, for screen readers etc.) when the user changes the position of items within a menu section. %1$s is the name of the moved item, for example "Bookmarks". %2$d is its new position, and %3$d is the total number of items in the section. %4$s is the name of the section, for example "More". If gender or inflection are an issue, can also be translated as "Item %1$s moved to position %2$d of %3$d in section %4$s". -->
+  <string name="mozac_menu_customize_sub_item_moved">%1$s flytta til posisjon %2$d av %3$d på %4$s</string>
   <!-- Customize menu items screen: Name of the action for removing a menu item from the menu (moving it to the "Hidden items" area). Offered to screen readers as an action of a menu item. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu item. -->
   <string name="mozac_menu_customize_hide_item">Skjul elementet</string>
   <!-- Customize menu items screen: Name of the action for displaying a menu item that was hidden (moving it out of the "Hidden items" area). Offered to screen readers as an action of a menu item. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu item. -->

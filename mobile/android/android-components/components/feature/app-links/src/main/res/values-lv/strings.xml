@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  ~ This Source Code Form is subject to the terms of the Mozilla Public
+  ~ License, v. 2.0. If a copy of the MPL was not distributed with this
+  ~ file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- The tile for the list of external apps to open the link in -->
+  <string name="mozac_feature_applinks_open_in">Atvērt…</string>
+  <!-- The title of the prompt that warns users their normal browsing session is trying to open another app -->
+  <string name="mozac_feature_applinks_normal_confirm_dialog_title">Atvērt citā lietotnē</string>
+  <!-- The title of the prompt that warns users their normal browsing session is trying to open another app -->
+  <string name="mozac_feature_applinks_normal_confirm_dialog_title_2">Vai atvērt šo saiti citā lietotnē?</string>
+  <!--
+    The title of the prompt with app suffix.
+    %s is a placeholder that will be replaced by an app name
+  -->
+  <string name="mozac_feature_applinks_normal_confirm_dialog_title_with_app_name_2">Vai atvērt šo saiti lietotnē %s?</string>
+  <!--
+    The message of the prompt to confirm with users that they want to open the link in another app
+    %s is a placeholder that will be replaced by the app name
+  -->
+  <string name="mozac_feature_applinks_normal_confirm_dialog_message">Vai vēlaties pamest %s, lai skatītu šo saturu?</string>
+  <!-- Opens the selected time -->
+  <string name="mozac_feature_applinks_confirm_dialog_confirm">Atvērt</string>
+  <!-- Opens the selected app link -->
+  <string name="mozac_feature_applinks_confirm_dialog_confirm_2">Atvērt ar lietotni</string>
+  <!-- Cancels the prompt -->
+  <string name="mozac_feature_applinks_confirm_dialog_deny">Atcelt</string>
+  <!-- The label of the checkbox that, depending of user's choice, can change the Open links in apps setting -->
+  <string name="mozac_feature_applinks_confirm_dialog_checkbox_label">Vienmēr atvērt saites lietotnēs</string>
+  <!-- The label for the expandable section that shows additional details -->
+  <string name="mozac_feature_applinks_view_details">Skatīt detalizētu informāciju</string>
+  <!-- The label for the expandable section when details are shown -->
+  <string name="mozac_feature_applinks_hide_details">Slēpt detaļas</string>
+</resources>

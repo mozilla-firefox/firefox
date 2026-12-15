@@ -129,6 +129,11 @@
   -->
   <string name="preference_search_summary">Đặt làm mặc định, tự đồng điền</string>
   <!--
+    Preference summary for settings related to accessibility for web content,
+    including display font size and page zoom level.
+  -->
+  <string name="preference_accessibility_summary">Cỡ chữ, mức thu phóng</string>
+  <!--
     Preference category description for settings screen for settings related to Mozilla
 
     About the app and help are links that are inside this menu
@@ -306,6 +311,8 @@
   <string name="search_add_error_duplicate_name">Một công cụ tìm kiếm đã cài đặt đã sử dụng cùng tên này.</string>
   <string name="search_add_error_empty_search">Nhập chuỗi tìm kiếm</string>
   <string name="search_add_error_format">Kiểm tra xem chuỗi tìm kiếm có đúng với định dạng như ở ví dụ không</string>
+  <!-- Preference category for Accessibility settings -->
+  <string name="preference_category_accessibility">Trợ năng</string>
   <!--
     Content description (not visible, for screen readers etc.): Clicking on the website overlay
     while in typing mode will dismiss and go back to the browser. This text will be read when the
