@@ -772,7 +772,7 @@ var FullScreen = {
       // that if it dies we can continue cleanup.
       target.waitingForChildExitFullscreen = true;
       target.sendAsyncMessage("DOMFullscreen:CleanUp", {
-        remoteFrameBC: inProcessBC,
+        isNotTheRequestSource: !!inProcessBC,
       });
       if (inProcessBC) {
         return needToWaitForChildExit;
