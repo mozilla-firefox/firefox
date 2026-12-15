@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@view-transition { navigation: auto; }
+.item { height: 200px; margin: 10px; background: rgb(255, 204, 102); }
+</style>
+</head>
+<body>
+<div id="list"></div>
+<a id="next" href="file_vt_scroll_anchoring_page2.html#target">next</a>
+<script>
+for (let i = 0; i < 15; i++) {
+  const d = document.createElement("div");
+  d.className = "item";
+  document.getElementById("list").appendChild(d);
+}
+</script>
+</body>
+</html>
