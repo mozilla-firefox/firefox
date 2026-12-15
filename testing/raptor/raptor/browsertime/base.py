@@ -1135,14 +1135,14 @@ class Browsertime(Perftest, metaclass=ABCMeta):
 
         if self.config.get("samply_profile"):
             self._init_samply_profiling(test)
-
-        samply_started = False
-        if self.config.get("samply_profile") and self.samply_profiler:
+            if not self.samply_profiler:
+                raise RuntimeError("Failed to initialize Samply profiling")
             try:
-                samply_started = self.samply_profiler.start()
-            except Exception as e:
-                LOG.warning(f"Failed to start Samply profiling: {e}")
-                self.samply_profiler = None
+                if not self.samply_profiler.start():
+                    raise RuntimeError("Failed to start Samply profiling")
+            except Exception:
+                self.samply_profiler.clean()
+                raise
 
         if self.config.get("simpleperf"):
             self._init_simpleperf_profiling(test)
@@ -1472,18 +1472,22 @@ class Browsertime(Perftest, metaclass=ABCMeta):
                 except Exception as e:
                     LOG.error(f"Failed to finalize ETW profiling: {e}")
 
-            if samply_started and self.samply_profiler:
+            if self.config.get("samply_profile"):
                 try:
-                    self.samply_profiler.stop()
+                    if not self.samply_profiler.stop():
+                        raise RuntimeError("Samply recording did not complete")
                     processed_profiles = self.samply_profiler.post_process_profiles()
                     if is_local:
                         profile_to_view = self.samply_profiler.archive(
                             processed_profiles
                         )
-                    self.samply_profiler.clean()
                     LOG.info("Samply profiling has completed successfully")
                 except Exception as e:
+                    if not browsertime_test_failed:
+                        raise
                     LOG.error(f"Failed to finalize Samply profiling: {e}")
+                finally:
+                    self.samply_profiler.clean()
 
             if perf_started and self.perf_profiler:
                 try:

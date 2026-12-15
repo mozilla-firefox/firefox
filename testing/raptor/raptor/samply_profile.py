@@ -358,7 +358,8 @@ class SamplyProfile(RaptorProfiling):
             str(binary),
         ]
         if self.macosx_sdk:
-            cmd.extend(["-isysroot", str(self.macosx_sdk)])
+            # The system linker may not recognize newer SDK targets like arm64e.x1.
+            cmd.extend(["-isysroot", str(self.macosx_sdk), "-fuse-ld=lld"])
 
         LOG.info(f"Running clang++ command: {' '.join(cmd)}")
         result = subprocess.run(cmd, capture_output=True, text=True, check=False)

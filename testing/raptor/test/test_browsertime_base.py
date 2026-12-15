@@ -1532,25 +1532,47 @@ def test_run_test_view_failure_profile_error(
     log.error.assert_called_with(f"Failed to view {archive}: no ui")
 
 
-def test_run_test_samply_start_and_stop_errors(make_bt, make_test_dict, fake_run):
-    """Check that samply start and stop errors are logged without failing the run."""
+@pytest.mark.parametrize(
+    "method, result, message",
+    [
+        ("start", False, "Failed to start Samply profiling"),
+        ("start", RuntimeError("denied"), "denied"),
+        ("stop", False, "Samply recording did not complete"),
+        ("stop", RuntimeError("crash"), "crash"),
+        (
+            "post_process_profiles",
+            RuntimeError("processing failed"),
+            "processing failed",
+        ),
+    ],
+)
+def test_run_test_samply_failure(
+    make_bt, make_test_dict, fake_run, method, result, message
+):
     bt = make_bt(samply_profile=True)
     samply = mock.Mock()
-    samply.start.side_effect = RuntimeError("denied")
+    getattr(samply, method).side_effect = [result]
     install_profiler(bt, "_init_samply_profiling", "samply_profiler", samply)
     fake_run()
-    with mock.patch.object(bt_base, "LOG") as log:
+    with pytest.raises(RuntimeError, match=message):
         bt.run_test(make_test_dict, TIMEOUT)
-    assert bt.samply_profiler is None
-    log.warning.assert_called_with("Failed to start Samply profiling: denied")
+    samply.clean.assert_called_once_with()
+    if method == "start":
+        samply.stop.assert_not_called()
+    if method != "post_process_profiles":
+        samply.post_process_profiles.assert_not_called()
 
+
+def test_run_test_samply_preserves_browsertime_error(make_bt, make_test_dict, fake_run):
     bt = make_bt(samply_profile=True)
+    bt.get_failure_screenshot = mock.Mock()
     samply = mock.Mock()
-    samply.stop.side_effect = RuntimeError("crash")
+    samply.stop.return_value = False
     install_profiler(bt, "_init_samply_profiling", "samply_profiler", samply)
-    with mock.patch.object(bt_base, "LOG") as log:
+    fake_run(lines=[line("ERROR", "page failed")], returncodes=[1])
+    with pytest.raises(Exception, match="page failed"):
         bt.run_test(make_test_dict, TIMEOUT)
-    log.error.assert_called_with("Failed to finalize Samply profiling: crash")
+    samply.clean.assert_called_once_with()
 
 
 def test_run_test_samply_ci_does_not_archive(

@@ -361,6 +361,7 @@ def test_compile_binary_success_with_sdk(profiler):
             str(profiler.temp_dir / "helper"),
             "-isysroot",
             str(profiler.macosx_sdk),
+            "-fuse-ld=lld",
         ]
     ]
 
@@ -372,6 +373,7 @@ def test_compile_binary_without_sdk(profiler):
     with mock.patch.object(samply_profile.subprocess, "run", side_effect=run):
         assert profiler._compile_binary(code="x", binary_name="helper")
     assert "-isysroot" not in calls[0]
+    assert "-fuse-ld=lld" not in calls[0]
 
 
 def test_compile_binary_failure(profiler):
