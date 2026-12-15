@@ -7610,36 +7610,6 @@ class MStoreFixedSlotFromOffset
   ALLOW_CLONE(MStoreFixedSlotFromOffset)
 };
 
-class MGetPropertyCache : public MBinaryInstruction,
-                          public MixPolicy<BoxExceptPolicy<0, MIRType::Object>,
-                                           CacheIdPolicy<1>>::Data {
-  MGetPropertyCache(MDefinition* obj, MDefinition* id)
-      : MBinaryInstruction(classOpcode, obj, id) {
-    setResultType(MIRType::Value);
-  }
-
- public:
-  INSTRUCTION_HEADER(GetPropertyCache)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, value), (1, idval))
-};
-
-class MGetPropSuperCache
-    : public MTernaryInstruction,
-      public MixPolicy<ObjectPolicy<0>, BoxExceptPolicy<1, MIRType::Object>,
-                       CacheIdPolicy<2>>::Data {
-  MGetPropSuperCache(MDefinition* obj, MDefinition* receiver, MDefinition* id)
-      : MTernaryInstruction(classOpcode, obj, receiver, id) {
-    setResultType(MIRType::Value);
-    setGuard();
-  }
-
- public:
-  INSTRUCTION_HEADER(GetPropSuperCache)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, object), (1, receiver), (2, idval))
-};
-
 // Guard on a specific Value.
 class MGuardValue : public MUnaryInstruction, public BoxInputsPolicy::Data {
   ValueOrNurseryValueIndex expected_;
@@ -8267,20 +8237,6 @@ class MRoundToDouble : public MUnaryInstruction,
   ALLOW_CLONE(MRoundToDouble)
 };
 
-// Implementation for 'in' operator using instruction cache
-class MInCache : public MBinaryInstruction,
-                 public MixPolicy<CacheIdPolicy<0>, ObjectPolicy<1>>::Data {
-  MInCache(MDefinition* key, MDefinition* obj)
-      : MBinaryInstruction(classOpcode, key, obj) {
-    setResultType(MIRType::Boolean);
-  }
-
- public:
-  INSTRUCTION_HEADER(InCache)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, key), (1, object))
-};
-
 // Test whether the index is in the array bounds or a hole.
 class MInArray : public MTernaryInstruction, public NoTypePolicy::Data {
   bool needsNegativeIntCheck_ = true;
@@ -8320,35 +8276,6 @@ class MInArray : public MTernaryInstruction, public NoTypePolicy::Data {
     }
     return congruentIfOperandsEqual(other);
   }
-};
-
-class MCheckPrivateFieldCache
-    : public MBinaryInstruction,
-      public MixPolicy<BoxExceptPolicy<0, MIRType::Object>,
-                       CacheIdPolicy<1>>::Data {
-  MCheckPrivateFieldCache(MDefinition* obj, MDefinition* id)
-      : MBinaryInstruction(classOpcode, obj, id) {
-    setResultType(MIRType::Boolean);
-  }
-
- public:
-  INSTRUCTION_HEADER(CheckPrivateFieldCache)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, value), (1, idval))
-};
-
-class MHasOwnCache : public MBinaryInstruction,
-                     public MixPolicy<BoxExceptPolicy<0, MIRType::Object>,
-                                      CacheIdPolicy<1>>::Data {
-  MHasOwnCache(MDefinition* obj, MDefinition* id)
-      : MBinaryInstruction(classOpcode, obj, id) {
-    setResultType(MIRType::Boolean);
-  }
-
- public:
-  INSTRUCTION_HEADER(HasOwnCache)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, value), (1, idval))
 };
 
 class MNewCallObject : public MUnaryInstruction,
