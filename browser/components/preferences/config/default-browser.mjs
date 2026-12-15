@@ -4,6 +4,7 @@
 
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { DefaultBrowserHelper } from "chrome://browser/content/preferences/DefaultBrowserHelper.mjs";
+import { DEFAULT_BROWSER_SETTING_ID } from "chrome://browser/content/preferences/settings/default-browser-state.mjs";
 
 const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs"
@@ -18,35 +19,28 @@ if (AppConstants.HAVE_SHELL_SERVICE) {
 Preferences.addSetting({
   id: "alwaysCheckDefault",
   pref: "browser.shell.checkDefaultBrowser",
-  setup: emitChange => {
-    if (!DefaultBrowserHelper.canCheck) {
-      return undefined;
-    }
-    return DefaultBrowserHelper.pollForDefaultChanges(emitChange);
-  },
+  deps: [DEFAULT_BROWSER_SETTING_ID],
   visible: () => DefaultBrowserHelper.canCheck,
-  disabled: (_, setting) =>
-    !DefaultBrowserHelper.canCheck ||
-    setting.locked ||
-    DefaultBrowserHelper.isBrowserDefault,
+  disabled: ({ isDefaultBrowser }, setting) =>
+    !DefaultBrowserHelper.canCheck || setting.locked || isDefaultBrowser.value,
 });
 
 Preferences.addSetting({
   id: "isDefaultPane",
-  deps: ["alwaysCheckDefault"],
-  visible: () =>
+  deps: [DEFAULT_BROWSER_SETTING_ID],
+  visible: ({ isDefaultBrowser }) =>
     DefaultBrowserHelper.canCheck &&
-    DefaultBrowserHelper.isBrowserDefault &&
+    isDefaultBrowser.value &&
     Services.policies.isAllowed("setDefaultBrowser") &&
     !Services.prefs.prefIsLocked("pref.general.disable_button.default_browser"),
 });
 
 Preferences.addSetting({
   id: "isNotDefaultPane",
-  deps: ["alwaysCheckDefault"],
-  visible: () =>
+  deps: [DEFAULT_BROWSER_SETTING_ID, "alwaysCheckDefault"],
+  visible: ({ isDefaultBrowser }) =>
     DefaultBrowserHelper.canCheck &&
-    !DefaultBrowserHelper.isBrowserDefault &&
+    !isDefaultBrowser.value &&
     Services.policies.isAllowed("setDefaultBrowser") &&
     !Services.prefs.prefIsLocked("pref.general.disable_button.default_browser"),
   onUserClick: (e, { alwaysCheckDefault }) => {

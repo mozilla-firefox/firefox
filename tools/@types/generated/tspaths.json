@@ -394,6 +394,9 @@
       "chrome://browser/content/preferences/settings/aiFeatures.mjs": [
         "../../../browser/components/preferences/settings/aiFeatures.mjs"
       ],
+      "chrome://browser/content/preferences/settings/default-browser-state.mjs": [
+        "../../../browser/components/preferences/settings/default-browser-state.mjs"
+      ],
       "chrome://browser/content/preferences/settings/passwords.mjs": [
         "../../../browser/components/preferences/settings/passwords.mjs"
       ],

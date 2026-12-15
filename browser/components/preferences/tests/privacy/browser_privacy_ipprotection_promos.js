@@ -89,7 +89,7 @@ function testSettingsGroupVisible(browser) {
 
 /**
  * Replaces the preferences window's shell service with a fake reporting
- * isDefault, and refreshes the VPN default-browser setting so it is re-read.
+ * isDefault, and refreshes the shared default-browser setting so it is re-read.
  *
  * @param {MozBrowser} browser
  * @param {object} sandbox
@@ -105,7 +105,7 @@ function stubDefaultBrowser(browser, sandbox, isDefault) {
     }),
   };
   sandbox.stub(win, "getShellService").returns(fakeShellService);
-  win.Preferences.getSetting("ipProtectionIsDefaultBrowser").onChange();
+  win.Preferences.getSetting("isDefaultBrowser").onChange();
   return fakeShellService;
 }
 
@@ -316,7 +316,7 @@ add_task(async function test_promo_seen_waits_for_promo_on_screen() {
 
       await fakeShellService.setDefaultBrowser();
       let promoSetting = win.Preferences.getSetting("ipProtectionMozVPNPromo");
-      win.Preferences.getSetting("ipProtectionIsDefaultBrowser").onChange();
+      win.Preferences.getSetting("isDefaultBrowser").onChange();
       await TestUtils.waitForCondition(
         () => promoSetting.visible,
         "Waiting for the Mozilla VPN promo setting to be visible"
@@ -402,9 +402,7 @@ add_task(async function test_vpn_promo_seen_and_clicked_telemetry() {
         "promo_seen records the Mozilla VPN promo and the settings entrypoint"
       );
 
-      let isDefaultSetting = win.Preferences.getSetting(
-        "ipProtectionIsDefaultBrowser"
-      );
+      let isDefaultSetting = win.Preferences.getSetting("isDefaultBrowser");
       isDefaultSetting.onChange();
       await settingGroup.updateComplete;
       isDefaultSetting.onChange();
@@ -698,7 +696,7 @@ add_task(async function test_promos_follow_external_default_browser_change() {
       isDefaultBrowser: () => isDefault,
     });
     let poll = interceptDefaultBrowserPoll(win, sandbox);
-    win.Preferences.getSetting("ipProtectionIsDefaultBrowser").onChange();
+    win.Preferences.getSetting("isDefaultBrowser").onChange();
 
     await TestUtils.waitForCondition(
       () => poll.armed,
