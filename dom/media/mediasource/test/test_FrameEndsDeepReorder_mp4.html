@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html><head>
+  <title>MSE: frame ends with 16 B-frames</title>
+  <script src="/tests/SimpleTest/SimpleTest.js"></script>
+  <script type="text/javascript" src="mediasource.js"></script>
+  <script type="text/javascript" src="color_frames.js"></script>
+  <script type="text/javascript" src="frame_ends.js"></script>
+  <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css" />
+</head>
+<body>
+<pre id="test"><script class="testbody" type="text/javascript">
+
+// 60 frames with 16 B-frames. The P-frame at decode index 1 is shown just
+// before the B-frame at decode index 19:
+//
+//   display index  0   1  ...  16  17  18  ...  34
+//   decode index   0   2  ...  17   1  19  ...  18
+//
+// The P-frame must end where the B-frame starts, 18 frames later in decode
+// order. The tests check that each frame shows its own color, with and without
+// MSE. If the P-frame stays too long, it covers the frames after it.
+// fragments is the number of fragments that hold the first 40 frames in decode
+// order.
+for (const [file, tag, fragments] of [
+  [kColorFiles.deepReorder, "deep", 40],
+  [kColorFiles.deepReorderTwoPerFragment, "deep 2", 20],
+]) {
+  add_task(async function testDeepReorderOneFragmentPerAppend() {
+    const { ms, video } = await appendFragments(file);
+    ms.endOfStream();
+    await checkFrames(video, 60, `${tag} MSE`);
+    const length = video.buffered.end(0) - video.buffered.start(0);
+    isfuzzy(length, (60 * kFrameTicks) / kTimescale, 1e-5, `${tag} MSE: buffered length`);
+  });
+
+  add_task(async function testDeepReorderOneAppend() {
+    const { ms, video, sb } = await openMediaSource();
+    await loadSegment(sb, await fetchWithXHR(file));
+    ms.endOfStream();
+    await checkFrames(video, 60, `${tag} MSE, one append`);
+  });
+
+  // The first 40 frames again replace all frames, because no key frame
+  // follows. They hold the display frames 0 to 38 and 51. Frame 38 stays
+  // extended to frame 51 until the frames between them come, so buffered has
+  // one range.
+  add_task(async function testDeepReorderAppendedAgain() {
+    const { ms, video, sb } = await appendFragments(file);
+    const segments = splitIntoFragments(await fetchWithXHR(file));
+    for (const segment of segments.slice(1, fragments + 1)) {
+      await loadSegment(sb, segment);
+    }
+    ms.endOfStream();
+    await checkFrames(video, 39, `${tag} MSE again`);
+    const start = video.buffered.start(0);
+    const end = start + (52 * kFrameTicks) / kTimescale;
+    isfuzzy(video.buffered.end(0), end, 1e-5, `${tag} MSE again, end`);
+    const time = start + (51 * kFrameTicks + kFrameTicks / 2) / kTimescale;
+    const color = await colorAt(video, time);
+    isColor(color, kFrameColors[51 % 3], `${tag} MSE again: frame 51`);
+  });
+
+  add_task(async function testDeepReorderWithoutMediaSource() {
+    const video = await openVideo(file);
+    await checkFrames(video, 60, `${tag} src`);
+  });
+}
+
+</script>
+</pre>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html><head>
+  <title>MSE: frame ends across rendition switches</title>
+  <script src="/tests/SimpleTest/SimpleTest.js"></script>
+  <script type="text/javascript" src="mediasource.js"></script>
+  <script type="text/javascript" src="color_frames.js"></script>
+  <script type="text/javascript" src="frame_ends.js"></script>
+  <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css" />
+</head>
+<body>
+<pre id="test"><script class="testbody" type="text/javascript">
+
+// Two renditions of the same 72 frames, each with its own init segment and the
+// same decode and presentation times. Both have key frames at display index 0
+// and 36. The deep one has P-frames 18 frames in decode order before the frame
+// shown after them:
+//
+//   display index   0  1  2  3  ...  17  18  ...  36  ...  53  54
+//   shallow decode  0  2  3  1  ...  18  16  ...  36  ...  54  52
+//   deep decode     0  2  3  4  ...   1  19  ...  36  ...  37  55
+//
+// The tests switch from one rendition to the other at a key frame. They check
+// that each frame shows its own color, and that buffered ends after the last
+// frame. The deep rendition has a white frame in the middle of each group, so
+// the tests can see which rendition plays.
+const kAbrFrames = 72;
+const kAbrKeyFrame = 36;
+const kWhite = [255, 255, 255];
+
+async function loadRendition(sb, file, firstFrame, endFrame) {
+  const [init, ...fragments] = splitIntoFragments(await fetchWithXHR(file));
+  for (const segment of [init, ...fragments.slice(firstFrame, endFrame)]) {
+    await loadSegment(sb, segment);
+  }
+}
+
+// aDeepStart and aDeepEnd are the display indexes that the deep rendition
+// covers.
+async function checkAbrFrames(video, name, aDeepStart, aDeepEnd) {
+  await checkFrames(video, kAbrFrames, name, index =>
+    index >= aDeepStart && index < aDeepEnd && index % kAbrKeyFrame == 18
+      ? kWhite
+      : kFrameColors[index % 3]
+  );
+  const end = video.buffered.start(0) + (kAbrFrames * kFrameTicks) / kTimescale;
+  isfuzzy(video.buffered.end(0), end, 1e-5, `${name}: buffered end`);
+}
+
+for (const [first, second, tag, deepStart, deepEnd] of [
+  [
+    kColorFiles.abrShallow,
+    kColorFiles.abrDeep,
+    "shallow to deep",
+    kAbrKeyFrame,
+    kAbrFrames,
+  ],
+  [kColorFiles.abrDeep, kColorFiles.abrShallow, "deep to shallow", 0, kAbrKeyFrame],
+]) {
+  add_task(async function testRenditionSwitchAtKeyFrame() {
+    const { ms, video, sb } = await openMediaSource();
+    await loadRendition(sb, first, 0, kAbrKeyFrame);
+    await loadRendition(sb, second, kAbrKeyFrame);
+    ms.endOfStream();
+    await checkAbrFrames(video, tag, deepStart, deepEnd);
+  });
+}
+
+// The deep rendition replaces one group of pictures of the shallow one. The
+// tests check the same as above.
+for (const [firstFrame, endFrame] of [
+  [0, kAbrKeyFrame],
+  [kAbrKeyFrame, kAbrFrames],
+]) {
+  add_task(async function testDeepRenditionReplacesGop() {
+    const { ms, video, sb } = await openMediaSource();
+    await loadRendition(sb, kColorFiles.abrShallow, 0);
+    await loadRendition(sb, kColorFiles.abrDeep, firstFrame, endFrame);
+    ms.endOfStream();
+    await checkAbrFrames(
+      video,
+      `deep over frames ${firstFrame}+`,
+      firstFrame,
+      endFrame
+    );
+  });
+}
+
+</script>
+</pre>
+</body>
+</html>

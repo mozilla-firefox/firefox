@@ -4,49 +4,11 @@
   <script src="/tests/SimpleTest/SimpleTest.js"></script>
   <script type="text/javascript" src="mediasource.js"></script>
   <script type="text/javascript" src="color_frames.js"></script>
+  <script type="text/javascript" src="frame_ends.js"></script>
   <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css" />
 </head>
 <body>
 <pre id="test"><script class="testbody" type="text/javascript">
-
-// 30 fps H.264 with two B-frames and timescale 15360, so a frame is 512 ticks.
-// Each frame is one solid color: red, green and blue in turn, in display order.
-// Each fragment is a separate append.
-const kType = 'video/mp4; codecs="avc1.4D401E"';
-const kTimescale = 15360;
-const kFrameTicks = 512;
-
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ...gMSETestPrefs,
-      ["media.mp4.frame-ends-across-fragments.enabled", true],
-    ],
-  });
-});
-
-async function openMediaSource() {
-  const ms = new MediaSource();
-  const video = document.createElement("video");
-  video.preload = "auto";
-  video.src = URL.createObjectURL(ms);
-  document.body.appendChild(video);
-  SimpleTest.registerCleanupFunction(() => {
-    video.remove();
-    video.removeAttribute("src");
-    video.load();
-  });
-  await once(ms, "sourceopen");
-  return { ms, video, sb: ms.addSourceBuffer(kType) };
-}
-
-async function appendFragments(file) {
-  const result = await openMediaSource();
-  for (const segment of splitIntoFragments(await fetchWithXHR(file))) {
-    await loadSegment(result.sb, segment);
-  }
-  return result;
-}
 
 // The middle of the frame at pts, in seconds.
 function middleOf(pts) {
@@ -159,24 +121,6 @@ add_task(async function testEarlierFragmentAppendedLater() {
   isColor(green, kFrameColors[1], "green frame");
 });
 
-// Seeks to the middle of each of the first aCount frames and checks its color.
-// The first frame starts at the start of buffered, which must be one range.
-async function checkFrames(video, aCount, name) {
-  const buffered = video.buffered;
-  if (buffered.length != 1) {
-    // The checks below read these ranges, so stop here.
-    const ranges = timeRangeToString(buffered);
-    ok(false, `${name}: one range expected, got ${ranges}`);
-    return;
-  }
-  const start = buffered.start(0);
-  for (let i = 0; i < aCount; i++) {
-    const time = start + (i * kFrameTicks + kFrameTicks / 2) / kTimescale;
-    const color = await colorAt(video, time);
-    isColor(color, kFrameColors[i % 3], `${name}: frame ${i}`);
-  }
-}
-
 // 12 frames with two B-frames and one frame per fragment, in decode order. A
 // frame of fragment 2 first ends the frame of fragment 1, then the B-frames of
 // the later fragments come in between, so each frame must end at the next one
@@ -213,16 +157,7 @@ add_task(async function testBFramesInLaterFragmentsAppendedAgain() {
 });
 
 add_task(async function testBFramesInLaterFragmentsWithoutMediaSource() {
-  const video = document.createElement("video");
-  video.preload = "auto";
-  video.src = `${kColorFiles.oneFramePerFragment}?src`;
-  document.body.appendChild(video);
-  SimpleTest.registerCleanupFunction(() => {
-    video.remove();
-    video.removeAttribute("src");
-    video.load();
-  });
-  await once(video, "loadeddata");
+  const video = await openVideo(kColorFiles.oneFramePerFragment);
   await checkFrames(video, 12, "src");
 });
 

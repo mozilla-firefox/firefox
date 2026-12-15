@@ -8,11 +8,18 @@ support-files = [
   "seek.webm^headers^",
   "seek_lowres.webm",
   "seek_lowres.webm^headers^",
+  "abr_deep_reorder.mp4",
+  "abr_shallow_reorder.mp4",
   "color_cycle_across_fragments.mp4",
   "color_frames.js",
+  "deep_reorder_across_fragments.mp4",
+  "deep_reorder_two_frames_per_fragment.mp4",
+  "frame_ends.js",
   "gap_between_keyframes.mp4",
   "long_frame_across_fragments.mp4",
   "one_frame_per_fragment.mp4",
+  "open_gop_leading_frames.mp4",
+  "open_gop_negative_offsets.mp4",
   "overlap_across_fragments.mp4",
   "split_gop_across_fragments.mp4",
   "vp9_one_frame_per_fragment.mp4",
@@ -305,6 +312,21 @@ support-files = [
 ["test_ExperimentalAsync.html"]
 
 ["test_FrameEndsAcrossFragments_mp4.html"]
+skip-if = [
+  "os == 'android'", # Android has black frames issue.
+]
+
+["test_FrameEndsDeepReorder_mp4.html"]
+skip-if = [
+  "os == 'android'", # Android has black frames issue.
+]
+
+["test_FrameEndsOpenGop_mp4.html"]
+skip-if = [
+  "os == 'android'", # Android has black frames issue.
+]
+
+["test_FrameEndsRenditionSwitch_mp4.html"]
 skip-if = [
   "os == 'android'", # Android has black frames issue.
 ]

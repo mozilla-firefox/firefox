@@ -23,6 +23,21 @@ const kColorFiles = {
   // 12 frames with two B-frames and one frame per fragment, so the B-frames
   // come after the P-frame that follows them in display order.
   oneFramePerFragment: "one_frame_per_fragment.mp4",
+  // 60 frames with 16 B-frames and one frame per fragment, so a P-frame comes
+  // 18 frames before the next frame in display order.
+  deepReorder: "deep_reorder_across_fragments.mp4",
+  // The same frames with two frames per fragment.
+  deepReorderTwoPerFragment: "deep_reorder_two_frames_per_fragment.mp4",
+  // 70 frames in two fragments; the key frame of the second fragment has 14
+  // leading frames.
+  openGop: "open_gop_leading_frames.mp4",
+  // The same frames with negative composition offsets.
+  openGopNegativeOffsets: "open_gop_negative_offsets.mp4",
+  // 72 frames with key frames at 0 and 36 and one frame per fragment, as two
+  // renditions with the same timeline: two B-frames, and 16 B-frames. In the
+  // second one, the frames at display index 18 and 54 are white.
+  abrShallow: "abr_shallow_reorder.mp4",
+  abrDeep: "abr_deep_reorder.mp4",
 };
 
 // Seeks the paused video to time and returns the RGBA of its center pixel.

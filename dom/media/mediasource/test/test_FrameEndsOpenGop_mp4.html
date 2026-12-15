@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html><head>
+  <title>MSE: frame ends with open GOP leading frames</title>
+  <script src="/tests/SimpleTest/SimpleTest.js"></script>
+  <script type="text/javascript" src="mediasource.js"></script>
+  <script type="text/javascript" src="color_frames.js"></script>
+  <script type="text/javascript" src="frame_ends.js"></script>
+  <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css" />
+</head>
+<body>
+<pre id="test"><script class="testbody" type="text/javascript">
+
+// 70 frames in two fragments, one per group of pictures. The key frame of
+// fragment 2 has leading frames, which come after it in decode order but are
+// shown before it, right after the last frame of fragment 1:
+//
+//   display index  ...  20  21  ...  34  35  ...
+//   fragment       ...   1   2  ...   2   2  ...
+//
+// The tests append fragment 2 first. They check that the last frame of
+// fragment 1 ends at the first leading frame, not at the key frame, so each
+// frame shows its own color. The second clip has the same frames with negative
+// composition offsets.
+for (const [file, tag] of [
+  [kColorFiles.openGop, "open GOP"],
+  [kColorFiles.openGopNegativeOffsets, "open GOP negative"],
+]) {
+  add_task(async function testLeadingFramesAppendedFirst() {
+    const { ms, video, sb } = await openMediaSource();
+    const [init, first, second] = splitIntoFragments(await fetchWithXHR(file));
+    for (const segment of [init, second, first]) {
+      await loadSegment(sb, segment);
+    }
+    ms.endOfStream();
+    await checkFrames(video, 70, tag);
+  });
+
+  add_task(async function testLeadingFramesWithoutMediaSource() {
+    const video = await openVideo(file);
+    await checkFrames(video, 70, `${tag} src`);
+  });
+}
+
+</script>
+</pre>
+</body>
+</html>
