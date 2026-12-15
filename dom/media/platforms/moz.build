@@ -119,11 +119,13 @@ if CONFIG["MOZ_WIDGET_TOOLKIT"] == "android":
         "android/AndroidDecoderModule.h",
         "android/AndroidEncoderModule.h",
         "android/JavaCallbacksSupport.h",
+        "android/MediaCodecDecodeSupport.h",
     ]
     UNIFIED_SOURCES += [
         "android/AndroidDataEncoder.cpp",
         "android/AndroidDecoderModule.cpp",
         "android/AndroidEncoderModule.cpp",
+        "android/MediaCodecDecodeSupport.cpp",
         "android/RemoteDataDecoder.cpp",
     ]
     LOCAL_INCLUDES += [

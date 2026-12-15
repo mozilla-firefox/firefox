@@ -9,6 +9,7 @@ import android.media.MediaCodecInfo;
 import android.media.MediaCodecInfo.CodecCapabilities;
 import android.media.MediaCodecInfo.VideoCapabilities;
 import android.media.MediaCodecList;
+import android.media.MediaFormat;
 import android.os.Build;
 import android.util.Log;
 import java.util.ArrayList;
@@ -21,6 +22,9 @@ import org.mozilla.gecko.annotation.WrapForJNI;
 public final class HardwareCodecCapabilityUtils {
   private static final String LOGTAG = "HardwareCodecCapability";
   private static final boolean DEBUG = false;
+
+  @WrapForJNI public static final int DECODER_HARDWARE = 1;
+  @WrapForJNI public static final int DECODER_SUPPORTS_FORMAT = 2;
 
   // List of supported HW VP8 encoders.
   private static final String[] supportedVp8HwEncCodecPrefixes = {"OMX.qcom.", "OMX.Intel."};
@@ -208,6 +212,50 @@ public final class HardwareCodecCapabilityUtils {
       }
     }
     return false;
+  }
+
+  // Return the decoders for the MIME type in the order MediaCodec prefers them,
+  // each as "<flags> <name>" where flags combines DECODER_HARDWARE and
+  // DECODER_SUPPORTS_FORMAT, or null if they cannot be determined. aProfile is
+  // a MediaCodecInfo.CodecProfileLevel profile, or 0 if unknown.
+  @WrapForJNI
+  public static String[] getDecodersForFormat(
+      final String aMimeType,
+      final int aWidth,
+      final int aHeight,
+      final int aFrameRate,
+      final int aProfile) {
+    try {
+      final MediaFormat format = MediaFormat.createVideoFormat(aMimeType, aWidth, aHeight);
+      if (aFrameRate > 0) {
+        format.setInteger(MediaFormat.KEY_FRAME_RATE, aFrameRate);
+      }
+      if (aProfile > 0) {
+        format.setInteger(MediaFormat.KEY_PROFILE, aProfile);
+      }
+      final ArrayList<String> decoders = new ArrayList<String>();
+      for (final MediaCodecInfo info : getDecoderInfos()) {
+        for (final String mimeType : info.getSupportedTypes()) {
+          if (!mimeType.equalsIgnoreCase(aMimeType)) {
+            continue;
+          }
+          int flags = 0;
+          if (isHardwareAccelerated(info, getSupportedHWCodecPrefixes(mimeType, false))) {
+            flags |= DECODER_HARDWARE;
+          }
+          final CodecCapabilities caps = info.getCapabilitiesForType(mimeType);
+          if (caps != null && caps.isFormatSupported(format)) {
+            flags |= DECODER_SUPPORTS_FORMAT;
+          }
+          decoders.add(flags + " " + info.getName());
+          break;
+        }
+      }
+      return decoders.toArray(new String[0]);
+    } catch (final RuntimeException e) {
+      Log.e(LOGTAG, "Failed to query decoders for " + aMimeType, e);
+      return null;
+    }
   }
 
   public static boolean checkSupportsAdaptivePlayback(
