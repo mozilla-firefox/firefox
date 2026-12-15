@@ -39,9 +39,20 @@ class AudioSink : private AudioStream::DataSource {
     nsString mStreamName;
   };
 
+  // The amount of audio frames that is used to fuzz rounding errors.
+  static constexpr int64_t kAudioFuzzFrames = 1;
+
   // Gaps in the input of up to this many frames are filled by repeating the
   // first frame of the next packet rather than with silence.
   static constexpr int64_t kMaxHeldGapFrames = 16;
+  static_assert(kMaxHeldGapFrames > kAudioFuzzFrames);
+
+  // Returns aFrames frames to play before aNextPacket, in its format: copies of
+  // its first frame if aHoldFirstFrame, silence otherwise. The returned buffer
+  // is empty if it can't be allocated.
+  static AlignedAudioBuffer CreateGapBuffer(const AudioData& aNextPacket,
+                                            int64_t aFrames,
+                                            bool aHoldFirstFrame);
 
   AudioSink(AbstractThread* aThread, MediaQueue<AudioData>& aAudioQueue,
             const AudioInfo& aInfo, bool aShouldResistFingerprinting);
