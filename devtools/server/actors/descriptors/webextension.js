@@ -174,10 +174,12 @@ class WebExtensionDescriptorActor extends Actor {
     // We have various checks to identify the fallback document based on its URL.
     // It also ensure that the fallback document is created before the watcher starts
     // and helps spawning the target for that document first.
+    const { webProgress } = this._browser;
     const onLocationChanged = new Promise(resolve => {
       const listener = {
         onLocationChange: () => {
-          this._browser.webProgress.removeProgressListener(listener);
+          webProgress.removeProgressListener(listener);
+          this._fallbackDocumentListener = null;
           resolve();
         },
         QueryInterface: ChromeUtils.generateQI([
@@ -186,7 +188,11 @@ class WebExtensionDescriptorActor extends Actor {
         ]),
       };
 
-      this._browser.webProgress.addProgressListener(
+      // The web progress only holds a weak reference to its listeners, so the
+      // actor holds the listener until the fallback document has loaded, as
+      // otherwise a GC happening in between would drop it.
+      this._fallbackDocumentListener = { webProgress, listener };
+      webProgress.addProgressListener(
         listener,
         Ci.nsIWebProgress.NOTIFY_LOCATION
       );
@@ -307,6 +313,11 @@ class WebExtensionDescriptorActor extends Actor {
     }
 
     if (this._browser) {
+      if (this._fallbackDocumentListener) {
+        const { webProgress, listener } = this._fallbackDocumentListener;
+        webProgress.removeProgressListener(listener);
+        this._fallbackDocumentListener = null;
+      }
       lazy.ExtensionParent.DebugUtils.releaseExtensionProcessBrowser(this);
       this._browser = null;
     }
