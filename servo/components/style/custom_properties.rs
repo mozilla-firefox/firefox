@@ -229,18 +229,24 @@ pub struct ComputedCustomProperties {
 }
 
 impl ComputedCustomProperties {
-    /// Return whether the inherited and non_inherited maps are none.
+    /// Return whether there are no computed custom properties.
     pub fn is_empty(&self) -> bool {
         self.inherited.is_empty() && self.non_inherited.is_empty()
     }
 
+    /// Return the number of properties available through `property_at`.
+    pub fn len(&self) -> usize {
+        self.inherited.len() + self.non_inherited.len()
+    }
+
     /// Return the name and value of the property at specified index, if any.
-    pub fn property_at(&self, index: usize) -> Option<(&Name, &Option<ComputedRegisteredValue>)> {
-        // Just expose the custom property items from custom_properties.inherited, followed
-        // by custom property items from custom_properties.non_inherited.
-        self.inherited
-            .get_index(index)
-            .or_else(|| self.non_inherited.get_index(index - self.inherited.len()))
+    pub fn property_at(&self, index: usize) -> Option<(&Name, &ComputedRegisteredValue)> {
+        let inherited_len = self.inherited.len();
+        if index < inherited_len {
+            self.inherited.get_index(index)
+        } else {
+            self.non_inherited.get_index(index - inherited_len)
+        }
     }
 
     /// Insert a custom property in the corresponding inherited/non_inherited
