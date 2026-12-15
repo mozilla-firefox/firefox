@@ -10,7 +10,7 @@
   color: inherit;
   fill: currentColor;
   padding: 2px;
-  width: 20px;
+  width: var(--icon-size-medium);
   height: auto;
   outline: var(--toolbarbutton-outline);
 

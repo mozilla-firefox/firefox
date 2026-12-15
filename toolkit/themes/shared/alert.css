@@ -7,7 +7,7 @@
 @namespace url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul");
 
 #alertBox {
-  border: 1px solid threedshadow;
+  border: var(--border-width) solid threedshadow;
   background-color: -moz-Dialog;
   color: -moz-DialogText;
 }
@@ -21,14 +21,17 @@
   #alertBox {
     margin: 10px;
     border-radius: var(--border-radius-xsmall);
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Mimics native Windows styling */
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.59);
   }
 
   @media (not (prefers-contrast)) and (prefers-color-scheme: light) {
     #alertBox {
+      /* stylelint-disable stylelint-plugin-mozilla/use-design-tokens -- Mimics native Windows styling */
       border-color: rgba(107, 107, 107, 0.3);
       background-color: rgba(255, 255, 255, 0.9);
       color: rgba(0, 0, 0, 0.9);
+      /* stylelint-enable stylelint-plugin-mozilla/use-design-tokens */
     }
   }
 }
@@ -104,9 +107,9 @@
   margin-inline-start: 8px;
   margin-inline-end: 0;
   margin-bottom: 0;
-  width: 16px;
-  min-height: 16px;
-  max-height: 16px;
+  width: var(--icon-size);
+  min-height: var(--icon-size);
+  max-height: var(--icon-size);
 }
 
 @media (resolution: 2dppx) {
@@ -127,10 +130,12 @@
   /* The text box width is increased to make up for the lack of image when one
      is not provided. 349px is the text box width when a picture is present,
      255px, plus the width of the image, 80px, and the margins, 7px each. */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   width: 349px;
 }
 
 #alertBox[hasImage] > box > #alertTextBox {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- No matching size design token */
   width: 255px;
 }
 
@@ -148,6 +153,7 @@
   font-weight: var(--font-weight-bold);
   padding: 6px 8px 0;
   margin: 0;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- No matching size design token */
   width: 255px;
 }
 
@@ -162,6 +168,7 @@
 
 #alertSourceLabel {
   flex: 1;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Smallest design token is 1rem */
   font-size: 83.334%;
   color: GrayText;
   margin: 0;
@@ -171,7 +178,7 @@
   appearance: none;
   background-color: transparent;
   border-width: 0;
-  border-radius: 20px;
+  border-radius: var(--border-radius-xlarge);
   min-width: 0;
   list-style-image: url("chrome://global/skin/icons/settings.svg");
   -moz-context-properties: fill;
@@ -190,16 +197,16 @@
 
 #alertSettings:hover,
 #alertSettings[open] {
-  fill: #ddd;
+  color: var(--button-text-color-ghost-hover);
 }
 
 #alertSettings:hover {
-  background-color: rgb(128, 128, 128);
+  background-color: var(--button-background-color-ghost-hover);
 }
 
 #alertSettings[open],
 #alertSettings:hover:active {
-  background-color: rgb(102, 102, 102);
+  background-color: var(--button-background-color-ghost-active);
 }
 
 #alertSettings[focusedViaMouse]:-moz-focusring {
