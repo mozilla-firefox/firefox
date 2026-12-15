@@ -196,10 +196,19 @@ MOZ_ALWAYS_INLINE bool AtomRefRuntime::inlinedRecordRefFallible(Zone* zone,
 template <typename T>
 void AtomRefRuntime::recordRef(JSContext* cx, T* thing) {
   // Trigger a read barrier on the atom, in case there is an incremental
-  // GC in progress. This is necessary if the atom is being marked
-  // because a reference to it was obtained from another zone which is
-  // not being collected by the incremental GC.
+  // GC in progress (and if it is a symbol, on any description atom too).
+  //
+  // This is necessary if the atom is being marked because a reference to it was
+  // obtained from another zone which is not being collected by the incremental
+  // GC.
   ReadBarrier(thing);
+  if constexpr (std::is_same_v<T, JS::Symbol>) {
+    if (thing->isShared()) {
+      if (JSAtom* description = thing->description()) {
+        ReadBarrier(description);
+      }
+    }
+  }
 
   inlinedRecordRefInfallible(cx->zone(), thing);
 }
