@@ -416,7 +416,7 @@ def process_gyp_result(  # noqa: PLR0912, PLR0915
 # A version of gyp.Load that doesn't return the generator (because module objects
 # aren't Pickle-able, and we don't use it anyway).
 def load_gyp(build_files, *args):
-    with resource_marker("configure", f"load {_gyp_relpath(build_files[0])}"):
+    with resource_marker("gyp", f"load {_gyp_relpath(build_files[0])}"):
         _, flat_list, targets, data = gyp.Load(build_files, *args)
     return flat_list, targets, data
 
@@ -511,7 +511,7 @@ class GypProcessor:
             # to `result`, which is the only case a gyp processor will
             # contribute significantly to total wall time.
             t0 = time.monotonic()
-            with resource_marker("configure", f"wait for {_gyp_relpath(self._path)}"):
+            with resource_marker("gyp", f"wait for {_gyp_relpath(self._path)}"):
                 flat_list, targets, data = self._gyp_loader_future.result()
             self.execution_time += time.monotonic() - t0
             results = []
