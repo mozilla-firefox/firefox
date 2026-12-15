@@ -23,6 +23,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import android.util.Size
 import android.view.Display
 import android.view.Surface
@@ -41,8 +42,10 @@ import io.mockk.verify
 import java.io.File
 import java.nio.ByteBuffer
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.RejectedExecutionException
 import kotlin.test.assertNotNull
 import mozilla.components.feature.qr.QrAnalyzer
+import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -52,8 +55,12 @@ import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowCameraCharacteristics
 import org.robolectric.shadows.ShadowLooper
+
+private const val ROBOLECTRIC_CAMERA_ID = "0"
 
 @RunWith(RobolectricTestRunner::class)
 // Lint reads the stubs and verifications on mocks below as real calls.
@@ -285,6 +292,62 @@ class LensCameraFragmentTest {
         verify { session.close() }
         verify(exactly = 0) { session.setRepeatingRequest(any(), any(), any<Handler>()) }
         assertNull(fragment.captureSession)
+    }
+
+    @Test
+    fun `GIVEN cameraDevice is null and the executor is shut down WHEN onSessionConfigured is called THEN it does not crash`() {
+        val request = openRobolectricCamera().createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).build()
+        val fragment = LensCameraFragment()
+        fragment.cameraDevice = null
+        val session = FakeCameraCaptureSession(closeError = RejectedExecutionException())
+
+        fragment.onSessionConfigured(session, request, object : CameraCaptureSession.CaptureCallback() {})
+
+        assertEquals(1, session.closeCount)
+        assertTrue(session.repeatingRequests.isEmpty())
+        assertNull(fragment.captureSession)
+    }
+
+    @Test
+    fun `GIVEN the thread is interrupted and the executor is shut down WHEN onSessionConfigured is called THEN it does not crash`() {
+        val camera = openRobolectricCamera()
+        val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).build()
+        val fragment = LensCameraFragment()
+        fragment.cameraDevice = camera
+        val session = FakeCameraCaptureSession(closeError = RejectedExecutionException())
+
+        try {
+            Thread.currentThread().interrupt()
+            fragment.onSessionConfigured(session, request, object : CameraCaptureSession.CaptureCallback() {})
+
+            assertEquals(1, session.closeCount)
+            assertTrue(session.repeatingRequests.isEmpty())
+            assertNull(fragment.captureSession)
+        } finally {
+            Thread.interrupted()
+        }
+    }
+
+    /** Opens a camera backed by Robolectric's camera2 shadows, so tests can build real [CaptureRequest]s. */
+    private fun openRobolectricCamera(): CameraDevice {
+        val manager = testContext.getSystemService(CameraManager::class.java)
+        shadowOf(manager).addCamera(ROBOLECTRIC_CAMERA_ID, ShadowCameraCharacteristics.newCameraCharacteristics())
+        var opened: CameraDevice? = null
+        manager.openCamera(
+            ROBOLECTRIC_CAMERA_ID,
+            object : CameraDevice.StateCallback() {
+                override fun onOpened(camera: CameraDevice) {
+                    opened = camera
+                }
+
+                override fun onDisconnected(camera: CameraDevice) = Unit
+
+                override fun onError(camera: CameraDevice, error: Int) = Unit
+            },
+            Handler(Looper.getMainLooper()),
+        )
+        ShadowLooper.idleMainLooper()
+        return checkNotNull(opened)
     }
 
     @Test
