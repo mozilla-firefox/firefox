@@ -176,6 +176,7 @@ if not CONFIG["JS_CODEGEN_NONE"]:
     UNIFIED_SOURCES += [
         "testJitABIcalls.cpp",
         "testJitcodeGlobalTableReuse.cpp",
+        "testJitCrash.cpp",
         "testJitDCEinGVN.cpp",
         "testJitFoldsTo.cpp",
         "testJitGVN.cpp",
