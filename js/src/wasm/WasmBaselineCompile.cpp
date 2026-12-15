@@ -794,8 +794,7 @@ bool BaseCompiler::endFunction() {
   masm.crash();
 
   // Patch the add in the prologue so that it checks against the correct
-  // frame size. Flush the constant pool in case it needs to be patched.
-  masm.flush();
+  // frame size.
 
   // Precondition for patching.
   if (masm.oom()) {
