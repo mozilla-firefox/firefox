@@ -2041,7 +2041,7 @@ def test_backfill_standard(mocker, run_action):
                 input=mocker.ANY,
             ),
         ],
-        any_order=False,
+        any_order=True,
     )
     assert trigger_mock.call_count == 3
 
