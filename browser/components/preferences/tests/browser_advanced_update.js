@@ -49,21 +49,21 @@ const mockUpdateManager = {
       statusText: "The Update was successfully installed",
       buildID: "20160728004010",
       installDate: 1469763105156,
-      detailsURL: "https://www.mozilla.org/firefox/aurora/",
+      detailsURL: "https://example.com/",
     },
     {
       name: "Firefox Developer Edition 43.0a2",
       statusText: "The Update was successfully installed",
       buildID: "20150929004011",
       installDate: 1443585886224,
-      detailsURL: "https://www.mozilla.org/firefox/aurora/",
+      detailsURL: "https://example.com/",
     },
     {
       name: "Firefox Developer Edition 42.0a2",
       statusText: "The Update was successfully installed",
       buildID: "20150920004018",
       installDate: 1442818147544,
-      detailsURL: "https://www.mozilla.org/firefox/aurora/",
+      detailsURL: "https://example.com/",
     },
   ],
 };
@@ -173,3 +173,55 @@ add_task(async function () {
   mockUpdateManager.unregister();
   gBrowser.removeCurrentTab();
 });
+
+add_task(
+  async function test_aboutsupport_details_link_opens_while_dialog_is_open() {
+    mockUpdateManager.register();
+
+    await BrowserTestUtils.withNewTab("about:support", async browser => {
+      let dialogOpened = BrowserTestUtils.waitForEvent(
+        window,
+        "dialogopen",
+        false,
+        event =>
+          event.detail.dialog._openedURL ==
+          "chrome://mozapps/content/update/history.xhtml"
+      );
+      browser.contentDocument
+        .getElementById("show-update-history-button")
+        .click();
+      let { dialog } = (await dialogOpened).detail;
+      let manager = gBrowser.getTabDialogBox(browser).getTabDialogManager();
+      ok(
+        manager._dialogs.includes(dialog),
+        "Update History dialog opened over the about:support tab"
+      );
+
+      let list =
+        dialog.frameContentWindow.document.getElementById("historyItems");
+      await BrowserTestUtils.waitForMutationCondition(
+        list,
+        { childList: true, subtree: true },
+        () => list.querySelector("richlistitem.update .text-link")
+      );
+
+      let newTabPromise = BrowserTestUtils.waitForNewTab(
+        gBrowser,
+        "https://example.com/"
+      );
+      list.querySelector("richlistitem.update .text-link").click();
+      let newTab = await newTabPromise;
+      ok(
+        manager._dialogs.includes(dialog),
+        "Update History dialog is still open after the Details tab opened"
+      );
+      BrowserTestUtils.removeTab(newTab);
+
+      let dialogClosed = BrowserTestUtils.waitForEvent(window, "dialogclose");
+      dialog.close();
+      await dialogClosed;
+    });
+
+    mockUpdateManager.unregister();
+  }
+);

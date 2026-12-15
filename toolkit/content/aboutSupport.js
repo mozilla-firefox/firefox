@@ -2187,11 +2187,12 @@ function setupEventListeners() {
     button = $("show-update-history-button");
     if (button) {
       button.addEventListener("click", function () {
-        window.browsingContext.topChromeWindow.openDialog(
-          "chrome://mozapps/content/update/history.xhtml",
-          "Update:History",
-          "centerscreen,resizable=no,titlebar,modal"
-        );
+        const { topChromeWindow, embedderElement } = window.browsingContext;
+        topChromeWindow.gBrowser
+          .getTabDialogBox(embedderElement)
+          .open("chrome://mozapps/content/update/history.xhtml", {
+            allowDuplicateDialogs: false,
+          });
       });
     }
   }
