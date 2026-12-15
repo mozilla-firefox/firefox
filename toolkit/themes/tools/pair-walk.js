@@ -31,6 +31,12 @@ const PAIRS = {
   Mark: { text: ["MarkText"], border: ["MarkText"] },
 };
 
+const FOREGROUNDS = [
+  ...new Set(
+    Object.values(PAIRS).flatMap(({ text, border }) => [...text, ...border])
+  ),
+];
+
 const SYSTEM_COLORS = new Set(
   Object.entries(PAIRS).flatMap(([bg, p]) => [bg, ...p.text, ...p.border])
 );
@@ -46,6 +52,7 @@ const SYSTEM_COLORS = new Set(
  * @property {Element|null} surfaceEl The match that stands in for the surface once the walk leaves the subject.
  * @property {Element|null} subject The subject being walked.
  * @property {Record<string, string>|null} sys The subject's system colors, by name.
+ * @property {boolean} forcedColors Whether `(forced-colors)` matches.
  * @property {boolean} forcedColorsActive Whether `(forced-colors: active)` matches.
  */
 
@@ -364,14 +371,32 @@ function foregroundsOf(ctx, el) {
  * @param {Element} el
  * @param {object} surface As surfaceOf returns it.
  * @param {Foreground} foreground
+ * @param {boolean} halfPair Whether `surface` is a fixed color under forced colors.
  */
-function judgeForeground(ctx, entry, el, surface, foreground) {
+function judgeForeground(ctx, entry, el, surface, foreground, halfPair) {
   const { prop, value, kind, authored } = foreground;
   const p = parseColor(ctx, value);
   if (!p || p.a == 0) {
     return;
   }
   entry.checked++;
+  if (halfPair) {
+    const equals = FOREGROUNDS.filter(n => ctx.sys[n] == p.rgb);
+    if (p.a == 1 && equals.length) {
+      entry.findings.push({
+        element: describe(el),
+        prop,
+        value,
+        equals,
+        problem:
+          "a system foreground on a background that is not a system color",
+        surface: nameOf(surface),
+        surfaceValue: surface.value,
+        surfaceKeywords: [],
+      });
+    }
+    return;
+  }
   const was = authored && parseColor(ctx, authored);
   if (kind == "border" && was && was.a == 0) {
     entry.findings.push({
@@ -420,7 +445,10 @@ function judgeForeground(ctx, entry, el, surface, foreground) {
  */
 function checkElement(ctx, entry, el, skipped) {
   const surface = surfaceOf(ctx, el);
-  if (surface.a < 1 || !keywordsFor(ctx, surface.rgb).length) {
+  // Under forced colors a fixed background survives only through forced-color-adjust: none, or in chrome's requested state where no rule reduced it to a system color, so a system foreground on it is half a pair.
+  const surfaceIsSystem = !!keywordsFor(ctx, surface.rgb).length;
+  const halfPair = surface.a == 1 && !surfaceIsSystem && ctx.forcedColors;
+  if (!halfPair && (surface.a < 1 || !surfaceIsSystem)) {
     if (!skipped.has(surface.el)) {
       skipped.add(surface.el);
       entry.notJudged.push({
@@ -432,7 +460,7 @@ function checkElement(ctx, entry, el, skipped) {
     return;
   }
   for (const foreground of foregroundsOf(ctx, el)) {
-    judgeForeground(ctx, entry, el, surface, foreground);
+    judgeForeground(ctx, entry, el, surface, foreground, halfPair);
   }
 }
 
@@ -541,9 +569,10 @@ async function pairWalk(win, { selectors, states, surfaceSelector }) {
     surfaceEl: null,
     subject: null,
     sys: null,
+    forcedColors: out.regime.forcedColors,
     forcedColorsActive: out.regime.forcedColorsActive,
   };
-  if (!out.regime.prefersContrast && !out.regime.forcedColorsActive) {
+  if (!out.regime.prefersContrast && !out.regime.forcedColors) {
     out.warning =
       "neither prefers-contrast nor forced colors: only a background authored as a system color can be judged";
   }
