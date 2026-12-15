@@ -29,6 +29,7 @@ mozilla::LazyLogModule gAudioSinkLog("AudioSink");
 
 // The amount of audio frames that is used to fuzz rounding errors.
 static const int64_t AUDIO_FUZZ_FRAMES = 1;
+static_assert(AudioSink::kMaxHeldGapFrames > AUDIO_FUZZ_FRAMES);
 
 using media::TimeUnit;
 
@@ -597,7 +598,7 @@ void AudioSink::NotifyAudioNeeded() {
       mConverter = std::make_unique<AudioConverter>(inConfig, outConfig);
     }
 
-    // See if there's a gap in the audio. If there is, push silence into the
+    // See if there's a gap in the audio. If there is, push frames into the
     // audio hardware, so we can play across the gap.
     // Calculate the timestamp of the next chunk of audio in numbers of
     // samples.
@@ -615,42 +616,51 @@ void AudioSink::NotifyAudioNeeded() {
 
     if (missingFrames.value() > AUDIO_FUZZ_FRAMES) {
       // The next audio packet begins some time after the end of the last packet
-      // we pushed to the audio hardware. We must push silence into the audio
+      // we pushed to the audio hardware. We must push frames into the audio
       // hardware so that the next audio packet begins playback at the correct
       // time. But don't push more than the ring buffer can receive.
       SINK_LOG("Sample time {} > frames parsed {}", sampleTime.value(),
                mFramesParsed);
 
+      // Silence would put a discontinuity in the signal on each side of a
+      // small gap, so small gaps hold the next packet's first frame instead.
+      const bool holdFirstFrame = missingFrames.value() <= kMaxHeldGapFrames;
+
       // Convert available output frames to input frames to correctly bound the
-      // silence buffer size when input and output sample rates differ.
+      // gap buffer size when input and output sample rates differ.
       int64_t inputFramesAvail = static_cast<int64_t>(SampleToFrame(
                                      mProcessedSPSCQueue->AvailableWrite())) *
                                  data->mRate / mOutputRate;
-      missingFrames =
-          std::min<int64_t>(std::min<int64_t>(INT32_MAX, missingFrames.value()),
-                            inputFramesAvail);
-      mFramesParsed += missingFrames.value();
+      const int64_t framesToFill = std::min<int64_t>(
+          {INT32_MAX, missingFrames.value(), inputFramesAvail});
+      mFramesParsed += framesToFill;
 
-      SINK_LOG("Gap in the audio input, push {} frames of silence",
-               missingFrames.value());
+      SINK_LOG("Gap in the audio input, push {} frames of {}", framesToFill,
+               holdFirstFrame ? "the next packet's first frame" : "silence");
 
-      RefPtr<AudioData> silenceData;
-      AlignedAudioBuffer silenceBuffer(missingFrames.value() * data->mChannels);
-      if (!silenceBuffer) {
+      AlignedAudioBuffer gapBuffer(framesToFill * data->mChannels);
+      if (!gapBuffer) {
         NS_WARNING("OOM in AudioSink");
         mErrored = true;
         return;
       }
-      if (mConverter->InputConfig() != mConverter->OutputConfig()) {
-        AlignedAudioBuffer convertedData =
-            mConverter->Process(AudioSampleBuffer(std::move(silenceBuffer)))
-                .Forget();
-        silenceData = CreateAudioFromBuffer(std::move(convertedData), data);
-      } else {
-        silenceData = CreateAudioFromBuffer(std::move(silenceBuffer), data);
+      if (holdFirstFrame) {
+        const Span<AudioDataValue> firstFrame =
+            data->Data().To(data->mChannels);
+        for (int64_t i = 0; i < framesToFill; i++) {
+          std::copy_n(firstFrame.Elements(), data->mChannels,
+                      gapBuffer.Data() + i * data->mChannels);
+        }
       }
-      TRACE("Pushing silence");
-      PushProcessedAudio(silenceData);
+      if (mConverter->InputConfig() != mConverter->OutputConfig()) {
+        gapBuffer = mConverter->Process(AudioSampleBuffer(std::move(gapBuffer)))
+                        .Forget();
+      }
+      const RefPtr<AudioData> gapData =
+          CreateAudioFromBuffer(std::move(gapBuffer), data);
+      TRACE_COMMENT("AudioSink::FillGap", "%" PRId64 " frames of %s",
+                    framesToFill, holdFirstFrame ? "held frame" : "silence");
+      PushProcessedAudio(gapData);
     }
 
     mLastEndTime = data->GetEndTime();
