@@ -471,16 +471,6 @@ var gSearchResultsPane = {
         }
         if (childMatched) {
           child.classList.remove("visually-hidden");
-
-          // Show the preceding search-header if one exists.
-          let groupbox =
-            child.closest("groupbox") || child.closest("[data-category]");
-          let groupHeader =
-            groupbox && groupbox.querySelector(".search-header");
-          if (groupHeader) {
-            groupHeader.hidden = false;
-          }
-
           resultsFound = true;
         } else {
           child.classList.add("visually-hidden");
@@ -548,11 +538,6 @@ var gSearchResultsPane = {
         return;
       }
       srHeader.hidden = true;
-
-      // Hide some special second level headers in normal view
-      for (let element of document.querySelectorAll(".search-header")) {
-        element.hidden = true;
-      }
     }
 
     this.searchCompleted = true;

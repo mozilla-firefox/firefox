@@ -785,11 +785,6 @@ async function gotoPref(
   let item;
   let unknownCategory = false;
   if (category != "paneSearchResults") {
-    // Hide second level headers in normal view
-    for (let element of document.querySelectorAll(".search-header")) {
-      element.hidden = true;
-    }
-
     item = /** @type {HTMLElement} */ (
       categories.querySelector(
         'moz-page-nav-button[view="' + CSS.escape(category) + '"]'
