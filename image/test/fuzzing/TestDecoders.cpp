@@ -2,12 +2,21 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#include <algorithm>
+#include <atomic>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <numeric>
+#include <vector>
+
 #include "Common.h"
 #include "FuzzingInterfaceStream.h"
 #include "ImageOps.h"
 #include "gtest/gtest.h"
 #include "imgIContainer.h"
 #include "imgITools.h"
+#include "mozilla/MemoryChecking.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/RefPtr.h"
 #include "mozilla/gfx/2D.h"
@@ -16,12 +25,61 @@
 #include "nsIInputStream.h"
 #include "nsIRunnable.h"
 #include "nsIThread.h"
+#include "nsStreamUtils.h"
 #include "nsString.h"
+#include "nsStringStream.h"
 #include "nsThreadUtils.h"
 
 using namespace mozilla;
 using namespace mozilla::gfx;
 using namespace mozilla::image;
+
+// When MOZ_FUZZ_IMAGE_UNINIT is set, every input is decoded twice with heap
+// allocations filled with a different byte pattern each time. Any difference
+// in the decoded pixels means uninitialized heap memory reached the output.
+static bool sDetectUninit = false;
+static std::atomic<int> sMallocFillByte{-1};
+
+#ifdef MOZ_ASAN
+extern "C" int MOZ_ASAN_VISIBILITY __sanitizer_install_malloc_and_free_hooks(
+    void (*aMallocHook)(const volatile void*, size_t),
+    void (*aFreeHook)(const volatile void*));
+extern "C" void* MOZ_ASAN_VISIBILITY __asan_region_is_poisoned(void* aBeg,
+                                                               size_t aSize);
+
+// Parsers may reserve huge buffers based on untrusted sizes and never touch
+// most of them, so cap the fill to avoid committing all of that memory.
+static constexpr size_t kMaxMallocFillSize = 64 * 1024 * 1024;
+
+// The hooks run on every thread, so keep them out of coverage feedback.
+__attribute__((no_sanitize("coverage"))) static void FillMallocHook(
+    const volatile void* aPtr, size_t aSize) {
+  int fill = sMallocFillByte.load(std::memory_order_relaxed);
+  if (fill < 0) {
+    return;
+  }
+  // ASan reports malloc(0) to hooks as a poisoned 1-byte block, so only fill
+  // the addressable prefix.
+  char* ptr = static_cast<char*>(const_cast<void*>(aPtr));
+  size_t len = std::min(aSize, kMaxMallocFillSize);
+  if (char* poisoned =
+          static_cast<char*>(__asan_region_is_poisoned(ptr, len))) {
+    len = poisoned - ptr;
+  }
+  memset(ptr, fill, len);
+}
+
+__attribute__((no_sanitize("coverage"))) static void NoopFreeHook(
+    const volatile void*) {}
+
+// Sanitizer hooks must be installed before other threads start.
+static void __attribute__((constructor)) InstallUninitDetectionHooks() {
+  if (getenv("MOZ_FUZZ_IMAGE_UNINIT")) {
+    sDetectUninit =
+        __sanitizer_install_malloc_and_free_hooks(FillMallocHook, NoopFreeHook);
+  }
+}
+#endif
 
 // Prevents x being optimized away if it has no side-effects.
 // If optimized away, tools like ASan wouldn't be able to detect
@@ -68,17 +126,8 @@ class DecodeToSurfaceRunnableFuzzing : public Runnable {
   nsAutoCString mMimeType;
 };
 
-static int RunDecodeToSurfaceFuzzing(nsCOMPtr<nsIInputStream> inputStream,
-                                     const char* mimeType) {
-  uint64_t len;
-  inputStream->Available(&len);
-  if (len <= 0) {
-    return 0;
-  }
-
-  // Ensure CMS state is initialized on the main thread.
-  gfxPlatform::GetCMSMode();
-
+static RefPtr<SourceSurface> DecodeOffMainThread(
+    nsCOMPtr<nsIInputStream> inputStream, const char* mimeType) {
   nsCOMPtr<nsIThread> thread;
   nsresult rv =
       NS_NewNamedThread("Decoder Test", getter_AddRefs(thread), nullptr);
@@ -93,10 +142,104 @@ static int RunDecodeToSurfaceFuzzing(nsCOMPtr<nsIInputStream> inputStream,
                                            thread, runnable.forget());
 
   thread->Shutdown();
+  return surface;
+}
 
-  // Explicitly release the SourceSurface on the main thread.
-  surface = nullptr;
+struct DecodedImage {
+  bool mValid = false;
+  IntSize mSize;
+  SurfaceFormat mFormat = SurfaceFormat::UNKNOWN;
+  std::vector<uint8_t> mPixels;
 
+  bool operator==(const DecodedImage&) const = default;
+};
+
+static DecodedImage DecodeWithMallocFill(const nsACString& aData,
+                                         const char* aMimeType, uint8_t aFill) {
+  nsCOMPtr<nsIInputStream> stream;
+  MOZ_RELEASE_ASSERT(
+      NS_SUCCEEDED(NS_NewCStringInputStream(getter_AddRefs(stream), aData)));
+
+  sMallocFillByte = aFill;
+  RefPtr<SourceSurface> surface = DecodeOffMainThread(stream, aMimeType);
+  sMallocFillByte = -1;
+
+  DecodedImage result;
+  if (!surface) {
+    return result;
+  }
+  RefPtr<DataSourceSurface> data = surface->GetDataSurface();
+  if (!data) {
+    return result;
+  }
+  DataSourceSurface::ScopedMap map(data, DataSourceSurface::READ);
+  if (!map.IsMapped()) {
+    return result;
+  }
+  result.mValid = true;
+  result.mSize = data->GetSize();
+  result.mFormat = data->GetFormat();
+  size_t rowBytes = size_t(result.mSize.width) * BytesPerPixel(result.mFormat);
+  result.mPixels.resize(rowBytes * result.mSize.height);
+  for (int32_t y = 0; y < result.mSize.height; ++y) {
+    memcpy(result.mPixels.data() + y * rowBytes,
+           map.GetData() + size_t(y) * map.GetStride(), rowBytes);
+  }
+  return result;
+}
+
+static void ReportUninit(const DecodedImage& aA, const DecodedImage& aB) {
+  fprintf(stderr,
+          "Decoded output depends on uninitialized heap memory:\n"
+          "  pass A: valid=%d size=%dx%d format=%d\n"
+          "  pass B: valid=%d size=%dx%d format=%d\n",
+          aA.mValid, aA.mSize.width, aA.mSize.height, int(aA.mFormat),
+          aB.mValid, aB.mSize.width, aB.mSize.height, int(aB.mFormat));
+  if (aA.mPixels.size() == aB.mPixels.size()) {
+    auto [diffA, diffB] =
+        std::mismatch(aA.mPixels.begin(), aA.mPixels.end(), aB.mPixels.begin());
+    if (diffA != aA.mPixels.end()) {
+      size_t i = diffA - aA.mPixels.begin();
+      size_t bpp = BytesPerPixel(aA.mFormat);
+      size_t rowBytes = size_t(aA.mSize.width) * bpp;
+      size_t diffs = std::inner_product(aA.mPixels.begin(), aA.mPixels.end(),
+                                        aB.mPixels.begin(), size_t(0),
+                                        std::plus<>(), std::not_equal_to<>());
+      fprintf(stderr,
+              "  first diff at x=%zu y=%zu byte=%zu: %02x vs %02x\n"
+              "  %zu of %zu bytes differ\n",
+              (i % rowBytes) / bpp, i / rowBytes, i % bpp, *diffA, *diffB,
+              diffs, aA.mPixels.size());
+    }
+  }
+  MOZ_CRASH("Image decoder used uninitialized heap memory");
+}
+
+static int RunDecodeToSurfaceFuzzing(nsCOMPtr<nsIInputStream> inputStream,
+                                     const char* mimeType) {
+  uint64_t len;
+  inputStream->Available(&len);
+  if (len <= 0) {
+    return 0;
+  }
+
+  // Ensure CMS state is initialized on the main thread.
+  gfxPlatform::GetCMSMode();
+
+  if (sDetectUninit) {
+    nsAutoCString data;
+    MOZ_RELEASE_ASSERT(
+        NS_SUCCEEDED(NS_ConsumeStream(inputStream, UINT32_MAX, data)));
+    DecodedImage a = DecodeWithMallocFill(data, mimeType, 0xA5);
+    DecodedImage b = DecodeWithMallocFill(data, mimeType, 0x5A);
+    if (a != b) {
+      ReportUninit(a, b);
+    }
+    return 0;
+  }
+
+  // The returned SourceSurface is released here, on the main thread.
+  DecodeOffMainThread(inputStream, mimeType);
   return 0;
 }
 
@@ -135,6 +278,11 @@ static int RunDecodeToSurfaceFuzzingJXL(nsCOMPtr<nsIInputStream> inputStream) {
 #endif
 
 int FuzzingInitImage(int* argc, char*** argv) {
+  if (getenv("MOZ_FUZZ_IMAGE_UNINIT") && !sDetectUninit) {
+    std::cerr << "MOZ_FUZZ_IMAGE_UNINIT requires an ASan build" << std::endl;
+    return 1;
+  }
+
   Preferences::SetInt("image.mem.max_legal_imgframe_size_kb", 65536);
 #ifdef MOZ_JXL
   Preferences::SetBool("image.jxl.enabled", true);
