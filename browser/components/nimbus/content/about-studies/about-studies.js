@@ -39,24 +39,18 @@ function readOptinParams() {
  * content, and wires up the Update Preferences button. Called once all
  * remote values have been received.
  */
-function initInfoBox({ translations, learnMoreHref, studiesEnabled }) {
-  document.title = translations.pageTitle;
+function initInfoBox({ learnMoreHref, studiesEnabled }) {
+  document.l10n.setAttributes(
+    document.getElementById("status-text"),
+    studiesEnabled
+      ? "about-studies-status-enabled"
+      : "about-studies-status-disabled"
+  );
 
-  document.getElementById("shield-studies-status-text").textContent =
-    studiesEnabled ? translations.enabledList : translations.disabledList;
-
-  const learnMoreLink = document.getElementById("shield-studies-learn-more");
-  learnMoreLink.href = learnMoreHref;
-  learnMoreLink.textContent = translations.learnMore;
-
-  document.getElementById(
-    "shield-studies-update-preferences-label"
-  ).textContent = navigator.platform.includes("Win")
-    ? translations.updateButtonWin
-    : translations.updateButtonUnix;
+  document.getElementById("learn-more").href = learnMoreHref;
 
   document
-    .getElementById("shield-studies-update-preferences")
+    .getElementById("update-preferences")
     .addEventListener("click", () =>
       sendPageEvent("NavigateToDataPreferences")
     );
@@ -118,7 +112,6 @@ class StudyListContainer extends React.Component {
       MessagingSystemList: "experiments",
       ShieldLearnMoreHref: "learnMoreHref",
       StudiesEnabled: "studiesEnabled",
-      ShieldTranslations: "translations",
     };
 
     this.state = {};
@@ -149,7 +142,6 @@ class StudyListContainer extends React.Component {
 
   render() {
     const {
-      translations,
       learnMoreHref,
       studiesEnabled,
       experiments,
@@ -163,13 +155,10 @@ class StudyListContainer extends React.Component {
 
     if (!this._infoBoxInitialized) {
       this._infoBoxInitialized = true;
-      initInfoBox({ translations, learnMoreHref, studiesEnabled });
+      initInfoBox({ learnMoreHref, studiesEnabled });
     }
 
-    return r(StudyList, {
-      translations,
-      experiments,
-    });
+    return r(StudyList, { experiments });
   }
 }
 
@@ -178,10 +167,13 @@ class StudyListContainer extends React.Component {
  */
 class StudyList extends React.Component {
   render() {
-    const { translations, experiments } = this.props;
+    const { experiments } = this.props;
 
     if (!experiments.length) {
-      return r("p", { className: "study-list-info" }, translations.noStudies);
+      return r("p", {
+        className: "study-list-info",
+        "data-l10n-id": "about-studies-list-no-studies",
+      });
     }
 
     const activeStudies = [];
@@ -204,7 +196,7 @@ class StudyList extends React.Component {
     return r(
       "div",
       {},
-      r("h2", {}, translations.activeStudiesList),
+      r("h2", { "data-l10n-id": "about-studies-list-active-title" }),
       r(
         "ul",
         { className: "study-list active-study-list" },
@@ -212,11 +204,10 @@ class StudyList extends React.Component {
           r(MessagingSystemListItem, {
             key: study.slug,
             study,
-            translations,
           })
         )
       ),
-      r("h2", {}, translations.completedStudiesList),
+      r("h2", { "data-l10n-id": "about-studies-list-completed-title" }),
       r(
         "ul",
         { className: "study-list inactive-study-list" },
@@ -224,16 +215,12 @@ class StudyList extends React.Component {
           r(MessagingSystemListItem, {
             key: study.slug,
             study,
-            translations,
           })
         )
       )
     );
   }
 }
-StudyList.propTypes = {
-  translations: PropTypes.object.isRequired,
-};
 
 class MessagingSystemListItem extends React.Component {
   constructor(props) {
@@ -248,7 +235,7 @@ class MessagingSystemListItem extends React.Component {
   }
 
   render() {
-    const { study, translations } = this.props;
+    const { study } = this.props;
     const userFacingName = study.userFacingName || study.slug;
     const userFacingDescription =
       study.userFacingDescription || "Nimbus experiment.";
@@ -271,13 +258,12 @@ class MessagingSystemListItem extends React.Component {
             r("span", { className: "study-branch-slug" }, study.branch.slug),
             r("span", {}, "\u2022"), // &bullet;
           ],
-          r(
-            "span",
-            { className: "study-status" },
-            study.active
-              ? translations.activeStatus
-              : translations.completeStatus
-          )
+          r("span", {
+            className: "study-status",
+            "data-l10n-id": study.active
+              ? "about-studies-study-status-active"
+              : "about-studies-study-status-complete",
+          })
         ),
         r("div", { className: "study-description" }, userFacingDescription)
       ),
@@ -288,7 +274,10 @@ class MessagingSystemListItem extends React.Component {
           r(
             "button",
             { className: "remove-button", onClick: this.handleClickRemove },
-            r("div", { className: "button-box" }, translations.removeButton)
+            r("div", {
+              className: "button-box",
+              "data-l10n-id": "about-studies-study-remove-button-label",
+            })
           )
       )
     );
