@@ -99,10 +99,14 @@ function startFromUrlBar(aWindow = window) {
 }
 
 // The Reload button is disabled for a short time even after the page finishes
-// loading. Wait for it to be enabled.
+// loading. Wait for it to be enabled. The content load event can arrive before
+// the parent handles the load's STATE_STOP, while the Stop button is shown and
+// Reload isn't disabled yet, so also wait for Stop to be hidden.
 async function waitUntilReloadEnabled() {
   let button = document.getElementById("reload-button");
-  await TestUtils.waitForCondition(() => !button.disabled);
+  await TestUtils.waitForCondition(
+    () => !button.disabled && !button.hasAttribute("displaystop")
+  );
 }
 
 // Opens a new, blank tab, executes a task and closes the tab.
