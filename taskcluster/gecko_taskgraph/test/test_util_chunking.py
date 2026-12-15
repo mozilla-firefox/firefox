@@ -276,6 +276,7 @@ def test_guess_mozinfo_from_task(params, exception, mock_task_definition):
         assert ("asan" in setting["build"]) == result["asan"]
         assert ("tsan" in setting["build"]) == result["tsan"]
         assert ("ccov" in setting["build"]) == result["ccov"]
+        assert result["sync"] == (result["os"] != "android")
 
         # Ensure runtime variants match
         assert ("fission" in setting["runtime"]) == result["fission"]
