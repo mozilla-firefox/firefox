@@ -711,6 +711,10 @@ var TelemetryReportingPolicyImpl = {
    *  major version (see Bug 1971184).
    */
   updateTOUPrefsForLegacyUsers() {
+    if (Services.prefs.getBoolPref(TOU_PREF_MIGRATION_CHECK, false)) {
+      return;
+    }
+
     if (
       this.termsOfUseAcceptedVersion >=
       TelemetryReportingPolicy.DEFAULT_TERMS_OF_USE_POLICY_VERSION

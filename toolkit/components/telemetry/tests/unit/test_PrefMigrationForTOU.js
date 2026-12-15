@@ -723,7 +723,7 @@ add_task(
 
 add_task(
   skipIfNotBrowser(),
-  async function test_tou_pref_migration_runs_on_subsequent_startup_after_initial_noop() {
+  async function test_tou_pref_migration_does_not_run_again_after_initial_check() {
     const timestamp = GENERIC_TOU_TIMESTAMP;
     // User accepted via legacy flow
     setupLegacyAndRolloutPrefs({
@@ -756,8 +756,14 @@ add_task(
     );
 
     await runMigrationFlow();
-    await checkPrefsAndTelemetryValuesAfterSuccessfulMigration(
-      updatedTimestamp
+
+    Assert.ok(
+      !Services.prefs.prefHasUserValue(TOU_ACCEPTED_DATE_PREF),
+      "Migration should not run again once the migration check pref is set"
+    );
+    Assert.ok(
+      !Services.prefs.prefHasUserValue(TOU_ACCEPTED_VERSION_PREF),
+      "Migration should not set TOU accepted version once the check pref is set"
     );
 
     await resetState();
