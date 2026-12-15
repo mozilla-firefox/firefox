@@ -3576,8 +3576,7 @@ export class AIWindow extends MozLitElement {
         newMessage.content?.body,
         newMessage.content?.args
       );
-      // A call blocked before it ran did no work, so it gets no row.
-      if (!cfg.show || newMessage.content?.blocked) {
+      if (!cfg.show) {
         return null;
       }
 
