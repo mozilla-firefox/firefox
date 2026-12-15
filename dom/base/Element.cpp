@@ -1766,6 +1766,15 @@ void Element::UnattachShadow() {
   SetShadowRoot(nullptr);
 }
 
+void Element::UnlinkShadowRoot(ShadowRoot& aRoot) {
+  MOZ_ASSERT(&aRoot == GetShadowRoot());
+  MOZ_ASSERT(aRoot.GetHost() == this);
+  nsAutoScriptBlocker scriptBlocker;
+  aRoot.Unbind();
+  aRoot.SetHost(nullptr);
+  SetShadowRoot(nullptr);
+}
+
 Element* Element::ResolveReferenceTarget() const {
   if (!StaticPrefs::dom_shadowdom_referenceTarget_enabled()) {
     return const_cast<Element*>(this);

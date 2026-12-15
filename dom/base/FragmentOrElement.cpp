@@ -649,18 +649,11 @@ NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(FragmentOrElement)
     unbind the child nodes.
   } */
 
-  if (ShadowRoot* shadowRoot = tmp->GetShadowRoot()) {
-    nsAutoScriptBlocker scriptBlocker;
-    // A shadow root without a host has already been unlinked, and its children
-    // have already been unbound or queued for unbinding.
-    if (shadowRoot->GetHost()) {
-      shadowRoot->Unbind();
-    }
-    tmp->ExtendedDOMSlots()->mShadowRoot = nullptr;
-  }
-
   if (tmp->IsElement()) {
     auto* element = tmp->AsElement();
+    if (ShadowRoot* sr = element->GetShadowRoot()) {
+      element->UnlinkShadowRoot(*sr);
+    }
     if (MOZ_UNLIKELY(element->HasFlag(ELEMENT_HAS_EDIT_CONTEXT))) {
       element->ClearEditContext();
     }

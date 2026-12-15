@@ -1800,6 +1800,7 @@ class Element : public FragmentOrElement {
                             UnattachShadowRoot = UnattachShadowRoot::Yes);
 
   void UnattachShadow();
+  void UnlinkShadowRoot(ShadowRoot& aRoot);
 
   void SetSlot(const nsAString& aName, ErrorResult& aError);
   void GetSlot(nsAString& aName);
