@@ -5,6 +5,10 @@
   border-radius: var(--dialog-border-radius);
   border: var(--border-width) solid var(--dialog-border-color);
   background-color: var(--dialog-background-color);
+  // @backward-compat { version 164 }
+  // --dialog-text-color and --popup-text-color are only defined from Firefox 164.
+  // Once 164 is on Release, use var(--dialog-text-color) directly.
+  color: var(--dialog-text-color, var(--popup-text-color, var(--text-color)));
   padding: var(--dialog-padding);
 
   form {

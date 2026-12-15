@@ -480,14 +480,19 @@
     "forcedColors": "{Theme$popup/background/color}"
   },
   "panel/text/color": {
-    "light": "{Theme$text/color}",
-    "dark": "{Theme$text/color}",
-    "forcedColors": "{Theme$text/color}"
+    "light": "{Theme$popup/text/color}",
+    "dark": "{Theme$popup/text/color}",
+    "forcedColors": "{Theme$popup/text/color}"
   },
   "popup/border/color": {
     "light": "{Theme$border/color/deemphasized}",
     "dark": "{Theme$border/color/deemphasized}",
     "forcedColors": "{Theme$border/color/deemphasized}"
+  },
+  "popup/text/color": {
+    "light": "{Theme$text/color}",
+    "dark": "{Theme$text/color}",
+    "forcedColors": "{Theme$text/color}"
   },
   "sidebar/border/color": {
     "light": "var(--chrome-content-separator-color, {Theme$card/border/color})",

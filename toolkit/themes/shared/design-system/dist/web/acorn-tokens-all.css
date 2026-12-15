@@ -431,6 +431,7 @@
     --dialog-border-radius: var(--popup-border-radius);
     --dialog-box-shadow: var(--popup-box-shadow);
     --dialog-padding: var(--space-large);
+    --dialog-text-color: var(--popup-text-color);
 
     /** focus-outline **/
     --focus-outline: var(--focus-outline-width) solid var(--focus-outline-color);
@@ -655,7 +656,7 @@
     --panel-subview-motion-duration-parent-exit: 150ms;
     --panel-subview-motion-easing: var(--motion-easing-emphasized);
     --panel-subview-motion-easing-fade: var(--motion-easing-standard);
-    --panel-text-color: var(--text-color);
+    --panel-text-color: var(--popup-text-color);
     --panel-width: initial;
 
     /** popup **/
@@ -663,6 +664,7 @@
     --popup-border-color: var(--border-color-deemphasized);
     --popup-border-radius: var(--border-radius-xlarge);
     --popup-box-shadow: var(--box-shadow-level-3);
+    --popup-text-color: var(--text-color);
 
     /** promo **/
     --promo-background-color: var(--background-color-box-info);

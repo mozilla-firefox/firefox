@@ -135,7 +135,13 @@
           "light": "{color.black.@base}",
           "dark": "rgb(251, 251, 254)",
           "nativeTheme": "FieldText",
-          "forcedColors": "MenuText"
+          "forcedColors": "MenuText",
+          "nova": {
+            "value": {
+              "nativeTheme": "FieldText",
+              "default": "{popup.text.color}"
+            }
+          }
         }
       }
     }

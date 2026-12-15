@@ -394,6 +394,7 @@ html|dialog,
   border-radius: var(--dialog-border-radius);
   box-shadow: var(--dialog-box-shadow);
   background-color: var(--dialog-background-color);
+  color: var(--dialog-text-color);
 }
 
 .dialogBox {

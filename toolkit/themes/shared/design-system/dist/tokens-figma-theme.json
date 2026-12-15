@@ -794,6 +794,11 @@
     "dark": "{Theme$popup/background/color}",
     "forcedColors": "{Theme$popup/background/color}"
   },
+  "dialog/text/color": {
+    "light": "{Theme$popup/text/color}",
+    "dark": "{Theme$popup/text/color}",
+    "forcedColors": "{Theme$popup/text/color}"
+  },
   "dialog/border/color": {
     "light": "{Theme$popup/border/color}",
     "dark": "{Theme$popup/border/color}",
@@ -938,6 +943,11 @@
     "light": "rgb(240, 240, 244)",
     "dark": "rgb(82, 82, 94)",
     "forcedColors": "transparent"
+  },
+  "popup/text/color": {
+    "light": "{Theme$text/color}",
+    "dark": "{Theme$text/color}",
+    "forcedColors": "{Theme$text/color}"
   },
   "sidebar/background/color": {
     "light": "white",

@@ -4,6 +4,7 @@
 
 dialog {
   background-color: var(--dialog-background-color);
+  color: var(--dialog-text-color);
   border: var(--border-width) solid var(--dialog-border-color);
   border-radius: var(--dialog-border-radius);
   box-shadow: var(--box-shadow-level-3);

@@ -2662,6 +2662,7 @@ export const tokensTable = {
       value: "var(--button-text-color-active)",
       name: "--card-header-text-color-active",
     },
+    { value: "var(--popup-text-color)", name: "--dialog-text-color" },
     {
       value: {
         brand: { default: "var(--text-color)" },
@@ -2740,6 +2741,7 @@ export const tokensTable = {
       },
       name: "--panel-text-color",
     },
+    { value: { default: "var(--text-color)" }, name: "--popup-text-color" },
     {
       value: {
         light: "rgb(21, 20, 26)",
@@ -4605,6 +4607,7 @@ export const variableLookupTable = {
   "checkbox-margin-inline": "var(--space-small)",
   "checkbox-size": "var(--size-item-small)",
   "dialog-background-color": "var(--popup-background-color)",
+  "dialog-text-color": "var(--popup-text-color)",
   "dialog-border-radius": "var(--popup-border-radius)",
   "dialog-border-color": "var(--popup-border-color)",
   "dialog-box-shadow": "var(--popup-box-shadow)",
@@ -4825,6 +4828,7 @@ export const variableLookupTable = {
   },
   "popup-border-radius": "var(--border-radius-medium)",
   "popup-box-shadow": "var(--box-shadow-level-3)",
+  "popup-text-color": { default: "var(--text-color)" },
   "sidebar-background-color": {
     light: "white",
     dark: "rgb(28, 27, 34)",

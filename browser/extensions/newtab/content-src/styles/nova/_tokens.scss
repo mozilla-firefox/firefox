@@ -273,11 +273,12 @@
     /** panel **/
     --panel-background-color: var(--popup-background-color);
     --panel-menuitem-border-radius: var(--border-radius-large);
-    --panel-text-color: var(--text-color);
+    --panel-text-color: var(--popup-text-color);
 
     /** popup **/
     --popup-border-color: var(--border-color-deemphasized);
     --popup-border-radius: var(--border-radius-xlarge);
+    --popup-text-color: var(--text-color);
 
     /** sidebar **/
     --sidebar-border-color: var(--chrome-content-separator-color, var(--card-border-color));

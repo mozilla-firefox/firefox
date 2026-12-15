@@ -20,5 +20,18 @@
     "shadow": {
       "value": "{box-shadow.level-3}"
     }
+  },
+  "text": {
+    "color": {
+      "value": {
+        "default": "{text.color.@base}",
+        "nova": {
+          "comment": "TODO(bug 2102887): Repeated under Nova so that New Tab's Nova sheet declares it, for a train-hopped New Tab on a Firefox without this token",
+          "value": {
+            "default": "{text.color.@base}"
+          }
+        }
+      }
+    }
   }
 }

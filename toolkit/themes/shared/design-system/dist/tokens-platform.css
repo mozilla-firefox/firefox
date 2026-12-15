@@ -260,7 +260,7 @@
 
         /** panel **/
         --panel-background-color: var(--popup-background-color);
-        --panel-text-color: var(--text-color);
+        --panel-text-color: var(--popup-text-color);
 
         /** popup **/
         --popup-border-color: var(--border-color-deemphasized);
