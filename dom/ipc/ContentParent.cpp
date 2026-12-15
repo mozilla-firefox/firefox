@@ -1875,6 +1875,23 @@ void ContentParent::ProcessingError(Result aCode, const char* aReason) {
   }
 }
 
+void ContentParent::HandleFatalError(const char* aErrorMsg) {
+#ifndef FUZZING
+  mozilla::ipc::ProtocolErrorBreakpoint(aErrorMsg);
+
+#  ifdef DEBUG
+  MOZ_CRASH_UNSAFE_PRINTF("IPC FatalError in PContent: %s", aErrorMsg);
+#  endif
+
+  // Kill the content process instead of crashing.
+  KillHard(aErrorMsg);
+#endif
+
+  if (CanSend()) {
+    GetIPCChannel()->InduceConnectionError();
+  }
+}
+
 void ContentParent::ActorDestroy(ActorDestroyReason why) {
 #ifdef FUZZING_SNAPSHOT
   MOZ_FUZZING_IPC_DROP_PEER("ContentParent::ActorDestroy");

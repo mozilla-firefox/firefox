@@ -1124,6 +1124,8 @@ class ContentParent final : public PContentParent,
 
   virtual void ProcessingError(Result aCode, const char* aMsgName) override;
 
+  void HandleFatalError(const char* aErrorMsg) override;
+
   mozilla::ipc::IPCResult RecvGraphicsError(const nsACString& aError);
 
   mozilla::ipc::IPCResult RecvBeginDriverCrashGuard(
