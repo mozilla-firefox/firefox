@@ -1541,22 +1541,22 @@ export const tokensTable = {
   "box-shadow": [
     {
       value:
-        "0 0 1px var(--box-shadow-color-darker-layer-1), 0 1px 2px var(--box-shadow-color-darker-layer-2)",
+        "var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-1-layer-1) var(--box-shadow-blur-radius-level-1-layer-1) var(--box-shadow-color-darker-layer-1), var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-1-layer-2) var(--box-shadow-blur-radius-level-1-layer-2) var(--box-shadow-color-darker-layer-2)",
       name: "--box-shadow-level-1",
     },
     {
       value:
-        "0 0.25px 0.75px var(--box-shadow-color-lighter-layer-1), 0 2px 6px var(--box-shadow-color-lighter-layer-2)",
+        "var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-2-layer-1) var(--box-shadow-blur-radius-level-2-layer-1) var(--box-shadow-color-lighter-layer-1), var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-2-layer-2) var(--box-shadow-blur-radius-level-2-layer-2) var(--box-shadow-color-lighter-layer-2)",
       name: "--box-shadow-level-2",
     },
     {
       value:
-        "0 0.375px 1.5px var(--box-shadow-color-lighter-layer-1), 0 3px 12px var(--box-shadow-color-lighter-layer-2)",
+        "var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-3-layer-1) var(--box-shadow-blur-radius-level-3-layer-1) var(--box-shadow-color-lighter-layer-1), var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-3-layer-2) var(--box-shadow-blur-radius-level-3-layer-2) var(--box-shadow-color-lighter-layer-2)",
       name: "--box-shadow-level-3",
     },
     {
       value:
-        "0 0.5px 2px var(--box-shadow-color-lighter-layer-1), 0 4px 16px var(--box-shadow-color-lighter-layer-2)",
+        "var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-4-layer-1) var(--box-shadow-blur-radius-level-4-layer-1) var(--box-shadow-color-lighter-layer-1), var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-4-layer-2) var(--box-shadow-blur-radius-level-4-layer-2) var(--box-shadow-color-lighter-layer-2)",
       name: "--box-shadow-level-4",
     },
     {
@@ -1591,6 +1591,23 @@ export const tokensTable = {
       },
       name: "--box-shadow-color-lighter-layer-2",
     },
+    { value: "0", name: "--box-shadow-offset-x" },
+    { value: "0", name: "--box-shadow-offset-y-level-1-layer-1" },
+    { value: "1px", name: "--box-shadow-offset-y-level-1-layer-2" },
+    { value: "0.25px", name: "--box-shadow-offset-y-level-2-layer-1" },
+    { value: "2px", name: "--box-shadow-offset-y-level-2-layer-2" },
+    { value: "0.375px", name: "--box-shadow-offset-y-level-3-layer-1" },
+    { value: "3px", name: "--box-shadow-offset-y-level-3-layer-2" },
+    { value: "0.5px", name: "--box-shadow-offset-y-level-4-layer-1" },
+    { value: "4px", name: "--box-shadow-offset-y-level-4-layer-2" },
+    { value: "1px", name: "--box-shadow-blur-radius-level-1-layer-1" },
+    { value: "2px", name: "--box-shadow-blur-radius-level-1-layer-2" },
+    { value: "0.75px", name: "--box-shadow-blur-radius-level-2-layer-1" },
+    { value: "6px", name: "--box-shadow-blur-radius-level-2-layer-2" },
+    { value: "1.5px", name: "--box-shadow-blur-radius-level-3-layer-1" },
+    { value: "12px", name: "--box-shadow-blur-radius-level-3-layer-2" },
+    { value: "2px", name: "--box-shadow-blur-radius-level-4-layer-1" },
+    { value: "16px", name: "--box-shadow-blur-radius-level-4-layer-2" },
     { value: "var(--box-shadow-level-2)", name: "--card-box-shadow" },
     { value: "var(--box-shadow-level-4)", name: "--card-box-shadow-hover" },
     { value: "var(--popup-box-shadow)", name: "--dialog-box-shadow" },
@@ -3783,13 +3800,13 @@ export const variableLookupTable = {
   "border-radius-large": "16px",
   "border-width": "1px",
   "box-shadow-level-1":
-    "0 0 1px var(--box-shadow-color-darker-layer-1), 0 1px 2px var(--box-shadow-color-darker-layer-2)",
+    "var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-1-layer-1) var(--box-shadow-blur-radius-level-1-layer-1) var(--box-shadow-color-darker-layer-1), var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-1-layer-2) var(--box-shadow-blur-radius-level-1-layer-2) var(--box-shadow-color-darker-layer-2)",
   "box-shadow-level-2":
-    "0 0.25px 0.75px var(--box-shadow-color-lighter-layer-1), 0 2px 6px var(--box-shadow-color-lighter-layer-2)",
+    "var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-2-layer-1) var(--box-shadow-blur-radius-level-2-layer-1) var(--box-shadow-color-lighter-layer-1), var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-2-layer-2) var(--box-shadow-blur-radius-level-2-layer-2) var(--box-shadow-color-lighter-layer-2)",
   "box-shadow-level-3":
-    "0 0.375px 1.5px var(--box-shadow-color-lighter-layer-1), 0 3px 12px var(--box-shadow-color-lighter-layer-2)",
+    "var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-3-layer-1) var(--box-shadow-blur-radius-level-3-layer-1) var(--box-shadow-color-lighter-layer-1), var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-3-layer-2) var(--box-shadow-blur-radius-level-3-layer-2) var(--box-shadow-color-lighter-layer-2)",
   "box-shadow-level-4":
-    "0 0.5px 2px var(--box-shadow-color-lighter-layer-1), 0 4px 16px var(--box-shadow-color-lighter-layer-2)",
+    "var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-4-layer-1) var(--box-shadow-blur-radius-level-4-layer-1) var(--box-shadow-color-lighter-layer-1), var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-4-layer-2) var(--box-shadow-blur-radius-level-4-layer-2) var(--box-shadow-color-lighter-layer-2)",
   "box-shadow-color-darker-layer-1": {
     light: "rgba(0, 0, 0, 0.15)",
     dark: "rgba(0, 0, 0, 0.2)",
@@ -3810,6 +3827,23 @@ export const variableLookupTable = {
     dark: "rgba(0, 0, 0, 0.2)",
     default: "light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.2))",
   },
+  "box-shadow-offset-x": "0",
+  "box-shadow-offset-y-level-1-layer-1": "0",
+  "box-shadow-offset-y-level-1-layer-2": "1px",
+  "box-shadow-offset-y-level-2-layer-1": "0.25px",
+  "box-shadow-offset-y-level-2-layer-2": "2px",
+  "box-shadow-offset-y-level-3-layer-1": "0.375px",
+  "box-shadow-offset-y-level-3-layer-2": "3px",
+  "box-shadow-offset-y-level-4-layer-1": "0.5px",
+  "box-shadow-offset-y-level-4-layer-2": "4px",
+  "box-shadow-blur-radius-level-1-layer-1": "1px",
+  "box-shadow-blur-radius-level-1-layer-2": "2px",
+  "box-shadow-blur-radius-level-2-layer-1": "0.75px",
+  "box-shadow-blur-radius-level-2-layer-2": "6px",
+  "box-shadow-blur-radius-level-3-layer-1": "1.5px",
+  "box-shadow-blur-radius-level-3-layer-2": "12px",
+  "box-shadow-blur-radius-level-4-layer-1": "2px",
+  "box-shadow-blur-radius-level-4-layer-2": "16px",
   "color-gray-0": "#fbfbfe",
   "color-gray-20": "#f0f0f4",
   "color-gray-30": "#bac2ca",

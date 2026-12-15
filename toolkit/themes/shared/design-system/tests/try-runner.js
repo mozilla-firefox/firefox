@@ -182,6 +182,113 @@ const tests = {
     logErrors("paired text colors", errors);
     return errors.length === 0;
   },
+
+  // Verify that parseBoxShadow() splits each shadow layer into its offset-x,
+  // offset-y, blur-radius, and color, whether they are literal values or token
+  // references.
+  async boxShadowTokenDeconstruction() {
+    logStart("box-shadow token deconstruction");
+
+    let { parseBoxShadow } =
+      await import("../config/helpers/figma-format/parse-box-shadow.mjs");
+
+    let testCases = [
+      {
+        input: "0 1px 2px rgba(0,0,0,.2)",
+        expectedOutput: [
+          {
+            x: "0",
+            y: "1px",
+            blur: "2px",
+            spread: "0",
+            color: "rgba(0,0,0,.2)",
+          },
+        ],
+      },
+      {
+        input: "0 1px 2px",
+        expectedOutput: [
+          {
+            x: "0",
+            y: "1px",
+            blur: "2px",
+            spread: "0",
+            color: "transparent",
+          },
+        ],
+      },
+      {
+        input: "{box-shadow.offset-x} 1px 2px",
+        expectedOutput: [
+          {
+            x: "{box-shadow.offset-x}",
+            y: "1px",
+            blur: "2px",
+            spread: "0",
+            color: "transparent",
+          },
+        ],
+      },
+      {
+        input: "0 1px 2px {box-shadow.color.darker.layer-1}",
+        expectedOutput: [
+          {
+            x: "0",
+            y: "1px",
+            blur: "2px",
+            spread: "0",
+            color: "{box-shadow.color.darker.layer-1}",
+          },
+        ],
+      },
+      {
+        input:
+          "{box-shadow.offset-x} {box-shadow.offset-y.level-1.layer-1} {box-shadow.blur-radius.level-1.layer-1} {box-shadow.color.darker.layer-1}",
+        expectedOutput: [
+          {
+            x: "{box-shadow.offset-x}",
+            y: "{box-shadow.offset-y.level-1.layer-1}",
+            blur: "{box-shadow.blur-radius.level-1.layer-1}",
+            spread: "0",
+            color: "{box-shadow.color.darker.layer-1}",
+          },
+        ],
+      },
+      {
+        input:
+          "{box-shadow.offset-x} {box-shadow.offset-y.level-2.layer-1} {box-shadow.blur-radius.level-2.layer-1} {box-shadow.color.lighter.layer-1}, {box-shadow.offset-x} {box-shadow.offset-y.level-2.layer-2} {box-shadow.blur-radius.level-2.layer-2} {box-shadow.color.lighter.layer-2}",
+        expectedOutput: [
+          {
+            x: "{box-shadow.offset-x}",
+            y: "{box-shadow.offset-y.level-2.layer-1}",
+            blur: "{box-shadow.blur-radius.level-2.layer-1}",
+            spread: "0",
+            color: "{box-shadow.color.lighter.layer-1}",
+          },
+          {
+            x: "{box-shadow.offset-x}",
+            y: "{box-shadow.offset-y.level-2.layer-2}",
+            blur: "{box-shadow.blur-radius.level-2.layer-2}",
+            spread: "0",
+            color: "{box-shadow.color.lighter.layer-2}",
+          },
+        ],
+      },
+    ];
+
+    let errors = [];
+    for (let { input, expectedOutput } of testCases) {
+      let actual = JSON.stringify(parseBoxShadow(input));
+      let expected = JSON.stringify(expectedOutput);
+
+      if (actual !== expected) {
+        errors.push(`"${input}" parsed as ${actual}, expected ${expected}`);
+      }
+    }
+
+    logErrors("box-shadow token deconstruction", errors);
+    return errors.length === 0;
+  },
 };
 
 (async function runTests() {

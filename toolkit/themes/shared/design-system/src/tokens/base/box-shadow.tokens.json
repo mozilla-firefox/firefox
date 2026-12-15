@@ -1,15 +1,15 @@
 {
   "level-1": {
-    "value": "0 0 1px {box-shadow.color.darker.layer-1}, 0 1px 2px {box-shadow.color.darker.layer-2}"
+    "value": "{box-shadow.offset-x} {box-shadow.offset-y.level-1.layer-1} {box-shadow.blur-radius.level-1.layer-1} {box-shadow.color.darker.layer-1}, {box-shadow.offset-x} {box-shadow.offset-y.level-1.layer-2} {box-shadow.blur-radius.level-1.layer-2} {box-shadow.color.darker.layer-2}"
   },
   "level-2": {
-    "value": "0 0.25px 0.75px {box-shadow.color.lighter.layer-1}, 0 2px 6px {box-shadow.color.lighter.layer-2}"
+    "value": "{box-shadow.offset-x} {box-shadow.offset-y.level-2.layer-1} {box-shadow.blur-radius.level-2.layer-1} {box-shadow.color.lighter.layer-1}, {box-shadow.offset-x} {box-shadow.offset-y.level-2.layer-2} {box-shadow.blur-radius.level-2.layer-2} {box-shadow.color.lighter.layer-2}"
   },
   "level-3": {
-    "value": "0 0.375px 1.5px {box-shadow.color.lighter.layer-1}, 0 3px 12px {box-shadow.color.lighter.layer-2}"
+    "value": "{box-shadow.offset-x} {box-shadow.offset-y.level-3.layer-1} {box-shadow.blur-radius.level-3.layer-1} {box-shadow.color.lighter.layer-1}, {box-shadow.offset-x} {box-shadow.offset-y.level-3.layer-2} {box-shadow.blur-radius.level-3.layer-2} {box-shadow.color.lighter.layer-2}"
   },
   "level-4": {
-    "value": "0 0.5px 2px {box-shadow.color.lighter.layer-1}, 0 4px 16px {box-shadow.color.lighter.layer-2}"
+    "value": "{box-shadow.offset-x} {box-shadow.offset-y.level-4.layer-1} {box-shadow.blur-radius.level-4.layer-1} {box-shadow.color.lighter.layer-1}, {box-shadow.offset-x} {box-shadow.offset-y.level-4.layer-2} {box-shadow.blur-radius.level-4.layer-2} {box-shadow.color.lighter.layer-2}"
   },
   "color": {
     "darker": {
@@ -38,6 +38,77 @@
           "light": "rgba(0, 0, 0, 0.05)",
           "dark": "rgba(0, 0, 0, 0.2)"
         }
+      }
+    }
+  },
+  "offset-x": {
+    "value": "0"
+  },
+  "offset-y": {
+    "level-1": {
+      "layer-1": {
+        "value": "0"
+      },
+      "layer-2": {
+        "value": "1px"
+      }
+    },
+    "level-2": {
+      "layer-1": {
+        "value": "0.25px"
+      },
+      "layer-2": {
+        "value": "2px"
+      }
+    },
+    "level-3": {
+      "layer-1": {
+        "value": "0.375px"
+      },
+      "layer-2": {
+        "value": "3px"
+      }
+    },
+    "level-4": {
+      "layer-1": {
+        "value": "0.5px"
+      },
+      "layer-2": {
+        "value": "4px"
+      }
+    }
+  },
+  "blur-radius": {
+    "level-1": {
+      "layer-1": {
+        "value": "1px"
+      },
+      "layer-2": {
+        "value": "2px"
+      }
+    },
+    "level-2": {
+      "layer-1": {
+        "value": "0.75px"
+      },
+      "layer-2": {
+        "value": "6px"
+      }
+    },
+    "level-3": {
+      "layer-1": {
+        "value": "1.5px"
+      },
+      "layer-2": {
+        "value": "12px"
+      }
+    },
+    "level-4": {
+      "layer-1": {
+        "value": "2px"
+      },
+      "layer-2": {
+        "value": "16px"
       }
     }
   }

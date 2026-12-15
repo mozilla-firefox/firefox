@@ -34,14 +34,45 @@
     --border-width: 1px;
 
     /** box-shadow **/
+    --box-shadow-blur-radius-level-1-layer-1: 1px;
+    --box-shadow-blur-radius-level-1-layer-2: 2px;
+    --box-shadow-blur-radius-level-2-layer-1: 0.75px;
+    --box-shadow-blur-radius-level-2-layer-2: 6px;
+    --box-shadow-blur-radius-level-3-layer-1: 1.5px;
+    --box-shadow-blur-radius-level-3-layer-2: 12px;
+    --box-shadow-blur-radius-level-4-layer-1: 2px;
+    --box-shadow-blur-radius-level-4-layer-2: 16px;
     --box-shadow-color-darker-layer-1: light-dark(rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.2));
     --box-shadow-color-darker-layer-2: light-dark(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.4));
     --box-shadow-color-lighter-layer-1: light-dark(rgba(0, 0, 0, 0.03), rgba(0, 0, 0, 0.15));
     --box-shadow-color-lighter-layer-2: light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.2));
-    --box-shadow-level-1: 0 0 1px var(--box-shadow-color-darker-layer-1), 0 1px 2px var(--box-shadow-color-darker-layer-2);
-    --box-shadow-level-2: 0 0.25px 0.75px var(--box-shadow-color-lighter-layer-1), 0 2px 6px var(--box-shadow-color-lighter-layer-2);
-    --box-shadow-level-3: 0 0.375px 1.5px var(--box-shadow-color-lighter-layer-1), 0 3px 12px var(--box-shadow-color-lighter-layer-2);
-    --box-shadow-level-4: 0 0.5px 2px var(--box-shadow-color-lighter-layer-1), 0 4px 16px var(--box-shadow-color-lighter-layer-2);
+    --box-shadow-level-1:
+      var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-1-layer-1) var(--box-shadow-blur-radius-level-1-layer-1) var(--box-shadow-color-darker-layer-1),
+      var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-1-layer-2) var(--box-shadow-blur-radius-level-1-layer-2) var(--box-shadow-color-darker-layer-2);
+    --box-shadow-level-2:
+      var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-2-layer-1) var(--box-shadow-blur-radius-level-2-layer-1)
+        var(--box-shadow-color-lighter-layer-1),
+      var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-2-layer-2) var(--box-shadow-blur-radius-level-2-layer-2)
+        var(--box-shadow-color-lighter-layer-2);
+    --box-shadow-level-3:
+      var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-3-layer-1) var(--box-shadow-blur-radius-level-3-layer-1)
+        var(--box-shadow-color-lighter-layer-1),
+      var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-3-layer-2) var(--box-shadow-blur-radius-level-3-layer-2)
+        var(--box-shadow-color-lighter-layer-2);
+    --box-shadow-level-4:
+      var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-4-layer-1) var(--box-shadow-blur-radius-level-4-layer-1)
+        var(--box-shadow-color-lighter-layer-1),
+      var(--box-shadow-offset-x) var(--box-shadow-offset-y-level-4-layer-2) var(--box-shadow-blur-radius-level-4-layer-2)
+        var(--box-shadow-color-lighter-layer-2);
+    --box-shadow-offset-x: 0;
+    --box-shadow-offset-y-level-1-layer-1: 0;
+    --box-shadow-offset-y-level-1-layer-2: 1px;
+    --box-shadow-offset-y-level-2-layer-1: 0.25px;
+    --box-shadow-offset-y-level-2-layer-2: 2px;
+    --box-shadow-offset-y-level-3-layer-1: 0.375px;
+    --box-shadow-offset-y-level-3-layer-2: 3px;
+    --box-shadow-offset-y-level-4-layer-1: 0.5px;
+    --box-shadow-offset-y-level-4-layer-2: 4px;
 
     /** button **/
     --button-attention-dot-color: var(--color-accent-attention);

@@ -12,6 +12,8 @@ const DEFAULT_SHADOW = {
 
 /**
  * Parses a CSS box-shadow string and returns an array of shadow objects.
+ * Any part of the string may be a token reference, and there is an assumption
+ * that box-shadow color is the last part of the string.
  *
  * @param {string} input - The box-shadow string to parse. Must be a valid CSS box-shadow value.
  * @returns {Array<object>} An array of objects representing the parsed box-shadow values.
@@ -27,41 +29,46 @@ export const parseBoxShadow = input => {
   const shadowPartsRegex = /(?:[^\s()]+|\([^)]*\))+/g;
   // Regex to match valid length values (e.g., px, em, rem, %)
   const lengthValueRegex = /^-?\d*\.?\d+(px|em|rem|%)?$/;
+  // Regex to match a token reference (e.g., {box-shadow.offset-x.level-1.layer-1})
+  const referenceRegex = /^\{[^{}]+\}$/;
+
+  const isLengthOrReference = part =>
+    lengthValueRegex.test(part) || referenceRegex.test(part);
 
   return input.split(shadowSplitRegex).map(shadow => {
-    shadow = shadow.trim();
-    const parts = shadow.match(shadowPartsRegex);
+    const parts = shadow
+      .trim()
+      .match(shadowPartsRegex)
+      .filter(part => part !== "inset" && part !== "outset");
+
     // eslint-disable-next-line no-shadow
     let x, y, blur, spread, color;
-    let lengthValues = [];
+    let partValues = [];
 
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i];
 
-      if (lengthValueRegex.test(part)) {
-        lengthValues.push(part);
+      if (isLengthOrReference(part)) {
+        partValues.push(part);
       } else {
         color = parts.slice(i).join(" ");
         break;
       }
     }
 
-    if (lengthValues.length < 2 || lengthValues.length > 4) {
+    if (
+      !color &&
+      partValues.length > 2 &&
+      referenceRegex.test(partValues.at(-1))
+    ) {
+      color = partValues.pop();
+    }
+
+    if (partValues.length < 2 || partValues.length > 4) {
       throw new Error("Invalid box-shadow syntax");
     }
 
-    [x, y, blur, spread] = lengthValues;
-
-    if (color) {
-      const colorParts = color.split(" ");
-      if (colorParts.includes("inset")) {
-        colorParts.splice(colorParts.indexOf("inset"), 1);
-      }
-      if (colorParts.includes("outset")) {
-        colorParts.splice(colorParts.indexOf("outset"), 1);
-      }
-      color = colorParts.length ? colorParts.join(" ") : undefined;
-    }
+    [x, y, blur, spread] = partValues;
 
     return {
       x: x || DEFAULT_SHADOW.x,
