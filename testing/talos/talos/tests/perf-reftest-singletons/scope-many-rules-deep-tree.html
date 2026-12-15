@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<style id="rules"></style>
+<script src="util.js"></script>
+<script>
+// Many rules share one @scope condition, and every div of a deep tree is a
+// candidate for all of them, so each div looks for its scope roots once per
+// rule unless they're cached.
+window.onload = function() {
+  const rules = [];
+  for (let i = 0; i < 250; i++) {
+    // Keyed on the local name so that every div is a candidate, but never
+    // matching.
+    rules.push(`div:nth-child(${1000 + i}) { color: red; }`);
+  }
+  document.getElementById("rules").textContent = `
+    @scope (.md-content) to (.no-md > *) {
+      ${rules.join("\n")}
+    }
+    .toggle div { color: inherit; }
+  `;
+
+  const root = document.createElement("div");
+  root.className = "md-content";
+  let parent = root;
+  let n = 0;
+  for (let depth = 0; depth < 40; depth++) {
+    for (let i = 0; i < 10; i++) {
+      const leaf = document.createElement("div");
+      // Unique classes defeat the style sharing cache.
+      leaf.className = "c" + n++;
+      parent.appendChild(leaf);
+    }
+    const next = document.createElement("div");
+    next.className = "c" + n++;
+    parent.appendChild(next);
+    parent = next;
+  }
+  document.body.appendChild(root);
+  flush_style(parent);
+  perf_start();
+  for (let i = 0; i < 10; i++) {
+    root.classList.toggle("toggle");
+    flush_style(parent);
+  }
+  perf_finish();
+};
+</script>
