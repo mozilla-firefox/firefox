@@ -1924,7 +1924,15 @@
   possibly_calls: true
 
 - name: GetFirstDollarIndex
-  gen_boilerplate: false
+  doc: Returns the index of the first '$' in str, or -1 if str contains no '$'.
+  operands:
+    str: String
+  result_type: Int32
+  # Codegen assumes string length > 0, so this instruction isn't movable: LICM
+  # mustn't move it before the .length > 1 check in RegExpReplace in RegExp.js.
+  movable: false
+  alias_set: none
+  folds_to: custom
 
 - name: StringReplace
   gen_boilerplate: false
@@ -3364,7 +3372,13 @@
   gen_boilerplate: false
 
 - name: MegamorphicSetElement
-  gen_boilerplate: false
+  operands:
+    object: Object
+    index: Value
+    value: Value
+  arguments:
+    strict: bool
+  possibly_calls: true
 
 - name: SetDOMProperty
   operands:
@@ -4015,7 +4029,10 @@
   lir_temps: 1
 
 - name: MaybeExtractAwaitValue
-  gen_boilerplate: false
+  operands:
+    value: Value
+    canSkip: any
+  result_type: Value
 
 - name: IncrementWarmUpCounter
   arguments:
@@ -5383,7 +5400,14 @@
   gen_boilerplate: false
 
 - name: FuzzilliHashStore
-  gen_boilerplate: false
+  operands:
+    input: Int32
+  type_policy: none
+  # This is a store and hence effectful, however no other load can alias with
+  # the store.
+  alias_set:
+    store: FuzzilliHash
+  clone: true
 #endif
 
 - name: AddDisposableResource

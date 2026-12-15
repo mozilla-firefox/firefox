@@ -6373,27 +6373,6 @@ class MLexicalCheck : public MUnaryInstruction, public BoxPolicy<0>::Data {
   }
 };
 
-class MGetFirstDollarIndex : public MUnaryInstruction,
-                             public StringPolicy<0>::Data {
-  explicit MGetFirstDollarIndex(MDefinition* str)
-      : MUnaryInstruction(classOpcode, str) {
-    setResultType(MIRType::Int32);
-
-    // Codegen assumes string length > 0. Don't allow LICM to move this
-    // before the .length > 1 check in RegExpReplace in RegExp.js.
-    MOZ_ASSERT(!isMovable());
-  }
-
- public:
-  INSTRUCTION_HEADER(GetFirstDollarIndex)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, str))
-
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-
-  MDefinition* foldsTo(TempAllocator& alloc) override;
-};
-
 class MStringReplace : public MTernaryInstruction,
                        public MixPolicy<StringPolicy<0>, StringPolicy<1>,
                                         StringPolicy<2>>::Data {
@@ -8162,25 +8141,6 @@ class MSetPropertyCache : public MTernaryInstruction,
   bool strict() const { return strict_; }
 };
 
-class MMegamorphicSetElement : public MTernaryInstruction,
-                               public MegamorphicSetElementPolicy::Data {
-  bool strict_;
-
-  MMegamorphicSetElement(MDefinition* object, MDefinition* index,
-                         MDefinition* value, bool strict)
-      : MTernaryInstruction(classOpcode, object, index, value),
-        strict_(strict) {}
-
- public:
-  INSTRUCTION_HEADER(MegamorphicSetElement)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, object), (1, index), (2, value))
-
-  bool strict() const { return strict_; }
-
-  bool possiblyCalls() const override { return true; }
-};
-
 class MGetDOMPropertyBase : public MVariadicInstruction,
                             public ObjectPolicy<0>::Data {
   const JSJitInfo* info_;
@@ -9017,19 +8977,6 @@ class MIsTypedArray : public MUnaryInstruction,
   }
 };
 
-class MMaybeExtractAwaitValue : public MBinaryInstruction,
-                                public BoxPolicy<0>::Data {
-  explicit MMaybeExtractAwaitValue(MDefinition* value, MDefinition* canSkip)
-      : MBinaryInstruction(classOpcode, value, canSkip) {
-    setResultType(MIRType::Value);
-  }
-
- public:
-  INSTRUCTION_HEADER(MaybeExtractAwaitValue)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, value), (1, canSkip))
-};
-
 class MAtomicIsLockFree : public MUnaryInstruction,
                           public ConvertToInt32Policy<0>::Data {
   explicit MAtomicIsLockFree(MDefinition* value)
@@ -9395,26 +9342,6 @@ class MFuzzilliHash : public MUnaryInstruction, public NoTypePolicy::Data {
                             AliasSet::UnboxedElement);
     }
     return AliasSet::None();
-  }
-};
-
-class MFuzzilliHashStore : public MUnaryInstruction, public NoTypePolicy::Data {
-  explicit MFuzzilliHashStore(MDefinition* obj)
-      : MUnaryInstruction(classOpcode, obj) {
-    MOZ_ASSERT(obj->type() == MIRType::Int32);
-
-    setResultType(MIRType::None);
-  }
-
- public:
-  INSTRUCTION_HEADER(FuzzilliHashStore);
-  TRIVIAL_NEW_WRAPPERS
-  ALLOW_CLONE(MFuzzilliHashStore)
-
-  // this is a store and hence effectful, however no other load can
-  // alias with the store
-  AliasSet getAliasSet() const override {
-    return AliasSet::Store(AliasSet::FuzzilliHash);
   }
 };
 #endif
