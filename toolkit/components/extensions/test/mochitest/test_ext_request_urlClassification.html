@@ -64,6 +64,10 @@ add_task(async function test_urlClassification() {
         [REDIRECT_TEST.REDIRECT_TARGET]: {third: "tracking", thirdParty: true, },
       };
       function testRequest(details) {
+        // Speculative connections have no channel, so they are never classified.
+        if (details.type === "speculative") {
+          return false;
+        }
         let expect = expected[details.url];
         if (expect) {
           if (expect.first) {
