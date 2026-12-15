@@ -1965,6 +1965,35 @@ networking:
       - minden@mozilla.com
     expires: never
 
+  http_3_max_consecutive_ptos_by_reason:
+    type: labeled_custom_distribution
+    unit: integer
+    description: >
+      The longest run of consecutive probe timeouts (PTOs) an established
+      HTTP/3 connection saw before each PTO stop reason, recorded once when
+      the connection is closed. 0 is never recorded: without a PTO there
+      is no stop reason.
+    range_min: 1
+    range_max: 16
+    bucket_count: 17
+    histogram_type: linear
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2104369
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2104369
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - necko@mozilla.com
+      - efrank@mozilla.com
+    expires: never
+    labels:
+      - Ack
+      - Discarded
+      - TooManyPtos
+      - IdleTimeout
+      - CloseOther
+
   http_3_quic_frame_count:
     type: labeled_counter
     description: >

@@ -40,8 +40,8 @@ use neqo_http3::{
 use neqo_transport::{
     stream_id::StreamType, streams::SendGroupId, CongestionControl, Connection,
     ConnectionParameters, DatagramQueueOutcome, Error as TransportError, HyStartCssBaseline,
-    Output, OutputBatch, RandomConnectionIdGenerator, SlowStart, Stats as TransportStats,
-    StreamDataLimit, StreamId, Version,
+    Output, OutputBatch, PtoStopReason, RandomConnectionIdGenerator, SlowStart,
+    Stats as TransportStats, StreamDataLimit, StreamId, Version,
 };
 use nserror::{
     nsresult, NS_BASE_STREAM_WOULD_BLOCK, NS_ERROR_CONNECTION_REFUSED,
@@ -836,16 +836,31 @@ impl NeqoHttp3Conn {
 
         // neqo's `pto_stops` buckets PTO streaks by length: the highest set bucket
         // is the longest run of consecutive PTOs the connection saw, i.e. how deep
-        // it fell into a black hole. Record that run length once per connection.
-        let max_consecutive_ptos = i64::try_from(
-            stats
+        // it fell into a black hole. Record that run length once per connection,
+        // overall (`None`) and per stop reason.
+        let max_consecutive_ptos = |reason: Option<PtoStopReason>| {
+            let count = stats
                 .pto_stops
                 .iter()
-                .rposition(|stops| stops.values().any(|&n| n > 0))
-                .map_or(0, |i| i + 1),
-        )
-        .unwrap_or(i64::MAX);
-        glean::http_3_max_consecutive_ptos.accumulate_single_sample_signed(max_consecutive_ptos);
+                .rposition(|stops| match reason {
+                    Some(reason) => stops[reason] > 0,
+                    None => stops.values().any(|&n| n > 0),
+                })
+                .map_or(0, |i| i + 1);
+            i64::try_from(count).unwrap_or(i64::MAX)
+        };
+        glean::http_3_max_consecutive_ptos
+            .accumulate_single_sample_signed(max_consecutive_ptos(None));
+
+        for (reason, _) in stats.pto_stops[0].iter() {
+            let max = max_consecutive_ptos(Some(reason));
+            // Without a PTO there is no stop reason.
+            if max > 0 {
+                glean::http_3_max_consecutive_ptos_by_reason
+                    .get(pto_stop_reason_to_glean_label(reason))
+                    .accumulate_single_sample_signed(max);
+            }
+        }
 
         if !static_prefs::pref!("network.http.http3.use_nspr_for_io")
             && static_prefs::pref!("network.http.http3.ecn_report")
@@ -1918,6 +1933,17 @@ impl From<TransportError> for CloseError {
             TransportError::UnknownTransportParameter => Self::TransportInternalErrorOther(30),
             TransportError::TooManyPtos => Self::TransportInternalErrorOther(31),
         }
+    }
+}
+
+// Keep in sync with `netwerk/metrics.yaml` `http_3_max_consecutive_ptos_by_reason` metric labels.
+const fn pto_stop_reason_to_glean_label(reason: PtoStopReason) -> &'static str {
+    match reason {
+        PtoStopReason::Ack => "Ack",
+        PtoStopReason::Discarded => "Discarded",
+        PtoStopReason::TooManyPtos => "TooManyPtos",
+        PtoStopReason::IdleTimeout => "IdleTimeout",
+        PtoStopReason::CloseOther => "CloseOther",
     }
 }
 
