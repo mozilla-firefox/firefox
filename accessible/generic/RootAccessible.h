@@ -67,7 +67,7 @@ class RootAccessible : public DocAccessibleWrap, public nsIDOMEventListener {
   /**
    * Process "popupshown" event. Used by HandleEvent().
    */
-  void HandlePopupShownEvent(LocalAccessible* aAccessible);
+  void HandlePopupShownEvent(LocalAccessible* aAccessible, nsINode* aPopup);
 
   /*
    * Process "popuphiding" event. Used by HandleEvent().
