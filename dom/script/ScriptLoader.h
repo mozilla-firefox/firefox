@@ -574,7 +574,7 @@ class ScriptLoader final : public JS::loader::ScriptLoaderInterface {
    */
   already_AddRefed<nsILoadInfo> MaybeCreateSecCheckLoadInfo(
       nsIScriptElement* aElement, const nsAString& aNonce,
-      ScriptLoadRequest* aRequest, ScriptFetchOptions* aFetchOptions);
+      ScriptLoadRequest* aRequest, ScriptFetchOptions* aFetchOptions, ScriptLoadRequestType aRequestType);
 
   /**
    * Helper function to check the content policy for a given request.
