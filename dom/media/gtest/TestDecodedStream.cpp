@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+#include "AudioSink.h"
 #include "BlankDecoderModule.h"
 #include "DecodedStream.h"
 #include "MediaData.h"
@@ -204,6 +205,40 @@ class TestDecodedStream : public Test {
   }
 
   MediaInfo CreateMediaInfo() { return mozilla::CreateMediaInfo<Type>(); }
+
+  // The frame count of an AAC packet.
+  static constexpr uint32_t kPacketFrames = 1024;
+
+  // Queues a packet of aFrames starting aStartFrame frames into the media.
+  void PushPacket(const AudioInfo& aInfo, int64_t aStartFrame,
+                  uint32_t aFrames = kPacketFrames) {
+    // DecodedStream measures gaps in whole microseconds, truncating, so round
+    // the start up to the next microsecond for the gap to measure exactly.
+    const TimeUnit start = TimeUnit(CheckedInt64(aStartFrame), aInfo.mRate)
+                               .ToBase<TimeUnit::CeilingPolicy>(USECS_PER_S);
+    AlignedAudioBuffer buffer(aFrames * aInfo.mChannels);
+    mAudioQueue.Push(new AudioData(0, start, std::move(buffer), aInfo.mChannels,
+                                   aInfo.mRate));
+  }
+
+  int64_t AudioFramesWritten() {
+    dom::MediaSinkDebugInfo info;
+    mDecodedStream->GetDebugInfo(info);
+    return info.mDecodedStream.mData.mAudioFramesWritten;
+  }
+
+  // Queues two packets with aGapFrames between them, sends them in one batch,
+  // and returns the number of frames written to fill the gap. Call once per
+  // test, as the output track is only released asynchronously on Stop().
+  int64_t FramesWrittenForGapBetweenPackets(int64_t aGapFrames) {
+    const MediaInfo info = CreateMediaInfo();
+    PushPacket(info.mAudio, 0);
+    PushPacket(info.mAudio, kPacketFrames + aGapFrames);
+    mDecodedStream->Start(TimeUnit::Zero(), info);
+    const int64_t gapFramesWritten = AudioFramesWritten() - 2 * kPacketFrames;
+    mDecodedStream->Stop();
+    return gapFramesWritten;
+  }
 };
 
 using TestDecodedStreamA = TestDecodedStream<Audio>;
@@ -215,6 +250,48 @@ TEST_F(TestDecodedStreamAV, StartStop) {
 
   mDecodedStream->Start(TimeUnit::Zero(), CreateMediaInfo());
   mDecodedStream->SetPlaying(true);
+  mDecodedStream->Stop();
+}
+
+// A gap of up to AudioSink::kAudioFuzzFrames before the first packet is a
+// rounding error, so no frames are written for it.
+TEST_F(TestDecodedStreamA, GapWithinFuzzBeforeFirstPacketIsNotFilled) {
+  ENSURE_TEST_TAIL_DISPATCH();
+
+  const MediaInfo info = CreateMediaInfo();
+  PushPacket(info.mAudio, AudioSink::kAudioFuzzFrames);
+  mDecodedStream->Start(TimeUnit::Zero(), info);
+  EXPECT_EQ(AudioFramesWritten(), kPacketFrames);
+  mDecodedStream->Stop();
+}
+
+TEST_F(TestDecodedStreamA, GapWithinFuzzBetweenPacketsIsNotFilled) {
+  ENSURE_TEST_TAIL_DISPATCH();
+
+  EXPECT_EQ(FramesWrittenForGapBetweenPackets(AudioSink::kAudioFuzzFrames), 0);
+}
+
+// Gaps are filled between packets sent together, not only before the first
+// one.
+TEST_F(TestDecodedStreamA, GapBetweenPacketsIsFilled) {
+  ENSURE_TEST_TAIL_DISPATCH();
+
+  EXPECT_EQ(FramesWrittenForGapBetweenPackets(AudioSink::kMaxHeldGapFrames),
+            AudioSink::kMaxHeldGapFrames);
+}
+
+// A packet without frames after a gap has no first frame to hold, so the gap
+// is filled before the next packet instead.
+TEST_F(TestDecodedStreamA, GapBeforeEmptyPacketIsFilledBeforeNextPacket) {
+  ENSURE_TEST_TAIL_DISPATCH();
+
+  const MediaInfo info = CreateMediaInfo();
+  const int64_t afterGap = kPacketFrames + AudioSink::kMaxHeldGapFrames;
+  PushPacket(info.mAudio, 0);
+  PushPacket(info.mAudio, afterGap, 0);
+  PushPacket(info.mAudio, afterGap);
+  mDecodedStream->Start(TimeUnit::Zero(), info);
+  EXPECT_EQ(AudioFramesWritten(), afterGap + kPacketFrames);
   mDecodedStream->Stop();
 }
 }  // namespace mozilla
