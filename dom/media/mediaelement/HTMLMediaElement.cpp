@@ -933,9 +933,8 @@ class HTMLMediaElement::MediaStreamRenderer {
     }
     mWatchManager.Unwatch(mFirstFrameVideoOutput->mFirstFrameRendered,
                           &MediaStreamRenderer::SetFirstFrameRendered);
-    mWatchManager.Unwatch(mFirstFrameVideoOutput->mAttachment,
-                          &MediaStreamRenderer::UpdateVideoTrackListeners);
-    mFirstFrameVideoOutput = nullptr;
+    // Drops mFirstFrameVideoOutput now if detached, or when it gets there.
+    UpdateVideoTrackListeners();
   }
 
   void SetProgressingCurrentTime(bool aProgress) {
@@ -1184,6 +1183,14 @@ class HTMLMediaElement::MediaStreamRenderer {
   }
 
   void UpdateVideoTrackListeners() {
+    if (mFirstFrameVideoOutput && mFirstFrameVideoOutput->mFirstFrameRendered &&
+        mFirstFrameVideoOutput->mAttachment == VideoOutput::State::Detached) {
+      // The first frame has been rendered and the first-frame VideoOutput has
+      // detached. We are done with it.
+      mWatchManager.Unwatch(mFirstFrameVideoOutput->mAttachment,
+                            &MediaStreamRenderer::UpdateVideoTrackListeners);
+      mFirstFrameVideoOutput = nullptr;
+    }
     if (mFirstFrameVideoOutput &&
         mFirstFrameVideoOutput->mAttachment == VideoOutput::State::Detached &&
         mVideoTrack.Ref()) {
@@ -1205,6 +1212,13 @@ class HTMLMediaElement::MediaStreamRenderer {
       mVideoOutput = nullptr;
     }
     if (mRendering && mVideoTrack.Ref() && !mVideoOutput) {
+      if (mFirstFrameVideoOutput && mFirstFrameVideoOutput->mAttachment ==
+                                        VideoOutput::State::Detaching) {
+        // The first-frame VideoOutput is still detaching from a previous
+        // mVideoTrack. Wait for it, so that it attaches to mVideoTrack before
+        // mVideoOutput does. We run again when its mAttachment changes.
+        return;
+      }
       // There is no attached VideoOutput but there should be one because we are
       // rendering a track. Create one and attach now.
       MOZ_ASSERT_IF(

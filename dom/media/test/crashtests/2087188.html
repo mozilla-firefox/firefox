@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html class="reftest-wait">
+<body>
+<video id="v" muted></video>
+<script>
+// The sizes differ so that the video's size tells which track it renders.
+const [first, second] = [10, 20].map(size => {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  return { size, ctx: canvas.getContext("2d"), stream: canvas.captureStream(0) };
+});
+const track = first.stream.getVideoTracks()[0];
+const stream = new MediaStream([track]);
+v.addEventListener("loadstart", async () => {
+  track.stop();
+  v.play();
+  stream.addTrack(second.stream.getVideoTracks()[0]);
+  // The second track only renders once the graph has reported the removal of
+  // the first track's outputs.
+  const interval = setInterval(() => {
+    second.ctx.fillRect(0, 0, 1, 1);
+    second.stream.requestFrame();
+  }, 10);
+  while (v.videoWidth != second.size || v.videoHeight != second.size) {
+    await new Promise(resolve => v.onresize = resolve);
+  }
+  clearInterval(interval);
+  document.documentElement.classList.remove("reftest-wait");
+}, { once: true });
+v.srcObject = stream;
+</script>
+</body>
+</html>
