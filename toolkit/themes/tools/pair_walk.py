@@ -78,8 +78,12 @@ pass the setup to it the same way.
 
 The surface is the nearest ancestor with a background. Where a positioned
 sibling paints it instead, the walk climbs past it to an outer ancestor;
---surface names the element to use once the walk leaves the subject. It takes
-`>>>` like --element.
+--surface names the elements that paint behind their siblings. Climbing from a
+child to its parent, a sibling that matches and paints is the surface, so
+`.tab-background` gives each tab its own. Failing that, a match outside the
+subject stands in once the walk leaves the subject, unless it paints nothing:
+the one beside the subject's nearest ancestor, else the first. It takes `>>>`
+like --element.
 """
 
 import argparse

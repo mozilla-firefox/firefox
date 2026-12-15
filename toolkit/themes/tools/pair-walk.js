@@ -42,7 +42,8 @@ const SYSTEM_COLORS = new Set(
  * @property {Window} win The window holding the subjects.
  * @property {CanvasRenderingContext2D} canvas Serializes the color forms parseColor does not match itself.
  * @property {Map<Element, string>} canvasRgb The Canvas color of each document root seen so far.
- * @property {Element|null} surfaceEl The element given as the surface behind the subject.
+ * @property {Set<Element>} surfaces The elements that match the surface selector.
+ * @property {Element|null} surfaceEl The match that stands in for the surface once the walk leaves the subject.
  * @property {Element|null} subject The subject being walked.
  * @property {Record<string, string>|null} sys The subject's system colors, by name.
  * @property {boolean} forcedColorsActive Whether `(forced-colors: active)` matches.
@@ -160,6 +161,25 @@ function describe(el) {
   return s;
 }
 
+function within(n, root) {
+  for (; n; n = parentOf(n)) {
+    if (n == root) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function childrenOf(n) {
+  if (n.shadowRoot) {
+    return [...n.shadowRoot.children];
+  }
+  if (n.localName == "slot" && n.assignedElements().length) {
+    return n.assignedElements();
+  }
+  return [...n.children];
+}
+
 /**
  * @param {Window} win
  * @param {string} sel A selector, with ">>>" piercing a shadow root.
@@ -177,22 +197,43 @@ function queryAll(win, sel) {
 }
 
 /**
+ * The background `el` paints, or null if it paints none.
+ *
+ * @param {WalkContext} ctx
+ * @param {Element} el
+ */
+function paintedBackground(ctx, el) {
+  const value = ctx.win.getComputedStyle(el).backgroundColor;
+  const p = parseColor(ctx, value);
+  return p && p.a > 0 ? { el, value, ...p } : null;
+}
+
+/**
  * The element painting the background behind `el`, falling back to the canvas.
  *
  * @param {WalkContext} ctx
  * @param {Element} el
  */
 function surfaceOf(ctx, el) {
-  const { win, surfaceEl, subject } = ctx;
-  for (let n = el; n && n.nodeType == 1; n = parentOf(n)) {
-    if (surfaceEl && n == parentOf(subject)) {
-      const bg = win.getComputedStyle(surfaceEl).backgroundColor;
-      return { el: surfaceEl, value: bg, ...parseColor(ctx, bg) };
+  const { surfaces, surfaceEl, subject } = ctx;
+  for (let c = null, n = el; n && n.nodeType == 1; c = n, n = parentOf(n)) {
+    for (const s of c ? childrenOf(n) : []) {
+      if (s != c && surfaces.has(s)) {
+        const bg = paintedBackground(ctx, s);
+        if (bg) {
+          return bg;
+        }
+      }
     }
-    const bg = win.getComputedStyle(n).backgroundColor;
-    const p = parseColor(ctx, bg);
-    if (p && p.a > 0) {
-      return { el: n, value: bg, ...p };
+    if (surfaceEl && n == parentOf(subject)) {
+      const bg = paintedBackground(ctx, surfaceEl);
+      if (bg) {
+        return bg;
+      }
+    }
+    const bg = paintedBackground(ctx, n);
+    if (bg) {
+      return bg;
     }
   }
   // No ancestor paints a background, so the canvas shows through.
@@ -248,9 +289,7 @@ function authoredBorders(win, el) {
 
 function* walk(el) {
   yield el;
-  for (const c of el.shadowRoot
-    ? [...el.shadowRoot.children, ...el.children]
-    : el.children) {
+  for (const c of childrenOf(el)) {
     yield* walk(c);
   }
 }
@@ -398,6 +437,24 @@ function checkElement(ctx, entry, el, skipped) {
 }
 
 /**
+ * The surface match outside `subject` that stands in once the walk leaves it: the one beside the subject's nearest ancestor, else the first.
+ *
+ * @param {Set<Element>} surfaces
+ * @param {Element} subject
+ * @returns {Element|null}
+ */
+function standInSurface(surfaces, subject) {
+  const outside = [...surfaces].filter(s => !within(s, subject));
+  for (let a = parentOf(subject); a; a = parentOf(a)) {
+    const beside = outside.find(s => parentOf(s) == a);
+    if (beside) {
+      return beside;
+    }
+  }
+  return outside[0] || null;
+}
+
+/**
  * Locks `state` on the subject and walks it.
  *
  * @param {WalkContext} ctx
@@ -462,7 +519,7 @@ async function walkState(ctx, state) {
  * @param {object} options
  * @param {string[]|null} options.selectors Subject selectors (">>>" pierces a shadow root), or null to use globalThis.pairWalkSubjects.
  * @param {string[]} options.states "default" or pseudo-class strings such as ":hover:active".
- * @param {string|null} options.surfaceSelector The surface behind the subject when a positioned sibling paints it.
+ * @param {string|null} options.surfaceSelector Elements that paint behind their siblings. Climbing from a child to its parent, a painting sibling that matches is the surface; failing that, the first match outside the subject stands in once the walk leaves the subject, preferring the match beside the subject's nearest ancestor.
  */
 async function pairWalk(win, { selectors, states, surfaceSelector }) {
   const mq = q => win.matchMedia(q).matches;
@@ -480,6 +537,7 @@ async function pairWalk(win, { selectors, states, surfaceSelector }) {
     win,
     canvas: win.document.createElementNS(XHTML_NS, "canvas").getContext("2d"),
     canvasRgb: new Map(),
+    surfaces: new Set(),
     surfaceEl: null,
     subject: null,
     sys: null,
@@ -500,8 +558,8 @@ async function pairWalk(win, { selectors, states, surfaceSelector }) {
         : "globalThis.pairWalkSubjects is empty");
   }
   if (surfaceSelector) {
-    ctx.surfaceEl = queryAll(win, surfaceSelector)[0];
-    if (!ctx.surfaceEl) {
+    ctx.surfaces = new Set(queryAll(win, surfaceSelector));
+    if (!ctx.surfaces.size) {
       out.error = "no surface: " + surfaceSelector;
     }
   }
@@ -511,6 +569,7 @@ async function pairWalk(win, { selectors, states, surfaceSelector }) {
   try {
     for (const subject of out.error ? [] : subjects) {
       ctx.subject = subject;
+      ctx.surfaceEl = standInSurface(ctx.surfaces, subject);
       ctx.sys = sysColors(ctx, subject);
       for (const state of states) {
         out.subjects.push(await walkState(ctx, state));
