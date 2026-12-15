@@ -512,3 +512,46 @@ add_task(async function test_source_text_selection() {
 
   BrowserTestUtils.removeTab(tab);
 });
+
+add_task(async function test_source_smartwindow_actions() {
+  resetTelemetry();
+
+  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
+  let pageLoadPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
+  await SearchUIUtils.loadSearch({
+    window,
+    searchText: "test",
+    triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+    sapSource: "smartwindow_actions",
+  });
+  await pageLoadPromise;
+  await waitForPageWithAdImpressions();
+
+  await assertSearchSourcesTelemetry(
+    { "other-Example.smartwindow_actions": 1 },
+    {}
+  );
+  Assert.equal(
+    Glean.browserEngagementNavigation.smartwindowActions.search.testGetValue(),
+    1,
+    "Counts the navigation as the smart actions toolbar's"
+  );
+
+  assertSERPTelemetry([
+    {
+      impression: {
+        source: "smartwindow_actions",
+      },
+      adImpressions: [
+        {
+          component: SearchSERPTelemetryUtils.COMPONENTS.REFINED_SEARCH_BUTTONS,
+          ads_loaded: "1",
+          ads_visible: "1",
+          ads_hidden: "0",
+        },
+      ],
+    },
+  ]);
+
+  BrowserTestUtils.removeTab(tab);
+});

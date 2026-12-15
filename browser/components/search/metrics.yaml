@@ -151,11 +151,13 @@ sap:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2008925
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2061005
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069142
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092650
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1938929
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2008925
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2061005
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069142
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092650
     data_sensitivity:
       - interaction
     notification_emails:
@@ -177,6 +179,7 @@ sap:
           `private_newtab_searchbar`,
           `searchbar`,
           `smartbar`,
+          `smartwindow_actions`,
           `smartwindow_assistant`,
           `system`,
           `text_selection`,
@@ -334,6 +337,7 @@ serp:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2061005
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069142
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2074916
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092650
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1813162
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1824543
@@ -341,6 +345,7 @@ serp:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2008925
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2061005
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069142
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092650
     data_sensitivity:
       - interaction
     notification_emails:
@@ -380,6 +385,7 @@ serp:
           `newtab_searchbar`,
           `private_newtab_searchbar`,
           `smartbar`,
+          `smartwindow_actions`,
           `smartwindow_assistant`,
           `newtab_search_widget`,
           `system`,
@@ -1067,6 +1073,22 @@ browser.engagement.navigation:
       - https://bugzil.la/2001519
     data_reviews:
       - https://bugzil.la/2001519
+    notification_emails:
+      - fx-search-telemetry@mozilla.com
+      - rev-data@mozilla.com
+    expires: never
+
+  smartwindow_actions:
+    type: labeled_counter
+    description: |
+      The count of URI loads triggered from a search in the smart actions
+      toolbar.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092650
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092650
+    data_sensitivity:
+      - interaction
     notification_emails:
       - fx-search-telemetry@mozilla.com
       - rev-data@mozilla.com

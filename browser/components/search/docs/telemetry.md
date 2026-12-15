@@ -101,6 +101,7 @@ SAP names can be:
 >   about:privatebrowsing search bar.
 > - `searchbar`
 > - `smartbar` Used when searching from Smart Window.
+> - `smartwindow_actions` Used when searching from the smart actions toolbar.
 > - `smartwindow_assistant` Used when searching from Smart Window assistant.
 > - `system`
 > - `urlbar` Except aliases and search mode.
@@ -131,6 +132,7 @@ Possible SAPs are:
 >   about:privatebrowsing search bar.
 > - `searchbar`
 > - `smartbar` Used when searching from Smart Window.
+> - `smartwindow_actions` Used when searching from the smart actions toolbar.
 > - `smartwindow_assistant` Used when searching from Smart Window assistant.
 > - `system` Indicates a search from the command line.
 > - `text_selection` Used when searching from the actions menu shown when
