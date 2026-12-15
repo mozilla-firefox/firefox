@@ -129,7 +129,8 @@ input[type="text"] {
   border: 1px solid rgba(240, 40, 40, 0.6);
 }
 
-#some-elements-unavailable {
+#some-elements-unavailable,
+#log-modules-required {
   background-color: var(--background-color-box-info);
   border-color: var(--aboutlogging-box-border-color);
 }

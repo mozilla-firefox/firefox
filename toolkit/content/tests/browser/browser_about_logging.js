@@ -78,6 +78,12 @@ async function getElementFromDocumentByText(document, text) {
   }, `Trying to find a visible element with the text "${text}".`);
 }
 
+function selectLoggingPreset(document, preset) {
+  const dropdown = document.querySelector("#logging-preset-dropdown");
+  dropdown.value = preset;
+  dropdown.dispatchEvent(new document.defaultView.Event("change"));
+}
+
 // Before running, save any MOZ_LOG environment variable that might be preset,
 // and restore them at the end of this test.
 add_setup(async function saveRestoreLogModules() {
@@ -100,6 +106,14 @@ add_task(async function testElementsDisabled() {
       Assert.ok(
         $("#set-log-modules-button").disabled,
         "Because a MOZ_LOG env var is set by the harness, it should be impossible to set new log modules."
+      );
+      Assert.ok(
+        $("#toggle-logging-button").disabled,
+        "Because a MOZ_LOG env var is set by the harness, it should be impossible to start logging."
+      );
+      Assert.ok(
+        $("#log-modules-required").hidden,
+        "Because a MOZ_LOG env var is set, no log modules need to be entered."
       );
     });
   });
@@ -367,7 +381,19 @@ add_task(async function testAboutLoggingPresets() {
         "Presets populated."
       );
 
-      Assert.equal(presetsDropdown.value, "networking");
+      Assert.equal(
+        presetsDropdown.value,
+        "custom",
+        "No logging preset is selected initially."
+      );
+      Assert.equal(
+        $("#log-modules").value,
+        "",
+        "No log modules are entered initially."
+      );
+
+      presetsDropdown.value = "networking";
+      presetsDropdown.dispatchEvent(new content.Event("change"));
       $("#set-log-modules-button").click();
       Assert.ok(
         $("#no-log-modules").hidden && !$("#current-log-modules").hidden,
@@ -451,6 +477,99 @@ add_task(async function testAboutLoggingPresets() {
           `${mod} was effectively set`
         );
       }
+    });
+  });
+  clearLoggingPrefs();
+});
+
+// Test that logging can't be started without log modules, and that a warning
+// tells the user how to fix it.
+add_task(async function testStartLoggingRequiresLogModules() {
+  await BrowserTestUtils.withNewTab(PAGE, async browser => {
+    await SpecialPowers.spawn(browser, [], async () => {
+      let $ = content.document.querySelector.bind(content.document);
+      const toggleButton = $("#toggle-logging-button");
+      const warning = $("#log-modules-required");
+      const logModules = $("#log-modules");
+      const presetsDropdown = $("#logging-preset-dropdown");
+      const typeLogModules = value => {
+        logModules.value = value;
+        logModules.dispatchEvent(new content.Event("input"));
+      };
+
+      Assert.ok(
+        toggleButton.disabled,
+        "The start button is disabled when no log modules are entered."
+      );
+      Assert.ok(
+        !warning.hidden,
+        "A warning is displayed when no log modules are entered."
+      );
+
+      typeLogModules("example:5");
+      Assert.ok(
+        !toggleButton.disabled,
+        "The start button is enabled once log modules are entered."
+      );
+      Assert.ok(
+        warning.hidden,
+        "The warning is hidden once log modules are entered."
+      );
+
+      typeLogModules("  ");
+      Assert.ok(
+        toggleButton.disabled,
+        "The start button is disabled when only whitespace is entered."
+      );
+      Assert.ok(
+        !warning.hidden,
+        "The warning is displayed when only whitespace is entered."
+      );
+
+      presetsDropdown.value = "networking";
+      presetsDropdown.dispatchEvent(new content.Event("change"));
+      Assert.ok(
+        !toggleButton.disabled,
+        "The start button is enabled once a logging preset is selected."
+      );
+      Assert.ok(
+        warning.hidden,
+        "The warning is hidden once a logging preset is selected."
+      );
+
+      // Selecting "custom" keeps the module list of the previous preset.
+      presetsDropdown.value = "custom";
+      presetsDropdown.dispatchEvent(new content.Event("change"));
+      Assert.ok(
+        !toggleButton.disabled,
+        "The start button stays enabled when switching to the custom preset."
+      );
+    });
+  });
+  clearLoggingPrefs();
+});
+
+// Test that opening the page while logging is running shows the log modules
+// being recorded, so that logging can be stopped and started again.
+add_task(async function testOpenedWhileLogging() {
+  Services.prefs.setBoolPref("logging.config.running", true);
+  Services.prefs.setIntPref("logging.example", 5);
+  await BrowserTestUtils.withNewTab(PAGE, async browser => {
+    await SpecialPowers.spawn(browser, [], async () => {
+      let $ = content.document.querySelector.bind(content.document);
+      Assert.equal(
+        $("#log-modules").value,
+        "example:5",
+        "The log modules being recorded are entered."
+      );
+      Assert.ok(
+        !$("#toggle-logging-button").disabled,
+        "The stop button is enabled while logging is running."
+      );
+      Assert.ok(
+        $("#log-modules-required").hidden,
+        "No warning is displayed while logging is running."
+      );
     });
   });
   clearLoggingPrefs();
@@ -760,6 +879,7 @@ add_task(async function testAndroidUI() {
       {},
       window
     );
+    selectLoggingPreset(document, "networking");
 
     info("Start logging");
     const loggingButton = await getElementFromDocumentByText(
@@ -980,6 +1100,7 @@ add_task(async function testUploadedProfilesFeatures() {
       {},
       window
     );
+    selectLoggingPreset(document, "networking");
 
     info("Start logging for first profile");
     const loggingButton = await getElementFromDocumentByText(

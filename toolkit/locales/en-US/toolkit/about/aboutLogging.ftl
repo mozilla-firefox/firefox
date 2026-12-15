@@ -21,6 +21,7 @@ about-logging-copy-as-url = Copy current settings as URL
 about-logging-url-copied = Logging settings copied to the clipboard as a preset URL
 about-logging-buttons-disabled = Logging configured via environment variables, dynamic configuration unavailable.
 about-logging-some-elements-disabled = Logging configured via URL, some configuration options are unavailable
+about-logging-log-modules-required = Select a logging preset or enter log modules to start logging.
 about-logging-info = Info:
 about-logging-log-modules-selection = Log module selection
 about-logging-new-log-modules = New log modules:
