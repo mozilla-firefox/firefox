@@ -50,6 +50,18 @@ class JsWindowActorTransport {
   _onPacketReceived(eventName, { data }) {
     const { prefix, packet } = data;
     if (prefix === this._prefix) {
+      if (!packet) {
+        throw new Error("Missing 'packet' attribute on JSActor message");
+      }
+      const actorID = packet.from || packet.to;
+      if (typeof actorID != "string") {
+        throw new Error("Missing 'from' or 'to' string attribute on packet");
+      }
+      if (!actorID.startsWith(prefix)) {
+        throw new Error(
+          "Packet's 'from' or 'to' attribute doesn't relate to the transport prefix"
+        );
+      }
       this.hooks.onPacket(packet);
     }
   }
