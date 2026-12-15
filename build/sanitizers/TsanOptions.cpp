@@ -72,6 +72,7 @@ extern "C" MOZ_EXPORT const char* __tsan_default_suppressions() {
          "called_from_lib:libgio-2\n"
          "called_from_lib:libglib-1\n"
          "called_from_lib:libglib-2\n"
+         "called_from_lib:libglycin-2\n"
          "called_from_lib:libgobject\n"
          "called_from_lib:libgtk-3\n"
          "called_from_lib:libgtk-x11\n"
