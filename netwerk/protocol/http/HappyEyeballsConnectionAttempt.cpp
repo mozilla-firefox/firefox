@@ -968,10 +968,6 @@ void HappyEyeballsConnectionAttempt::HandleConnectionResult(
   mConnectionEstablisherTable.Remove(aId);
   NetAddr addr = establisher->Addr();
 
-  // A local establisher refuses synchronously in Start() and never reaches
-  // here, so this means an establisher actually attempted a connection.
-  mAllAttemptsRefusedLocal = false;
-
   LOG((
       "HappyEyeballsConnectionAttempt::HandleConnectionResult %p addr=[%s] "
       "family=[%d] id=%" PRIu64 " isUDP=%d",
@@ -1216,8 +1212,6 @@ nsresult HappyEyeballsConnectionAttempt::EstablishTCPConnection(
     if (establisher->RefusedForLocalAddress()) {
       mLocalAddrRefused = true;
       reason = NS_ERROR_CONNECTION_REFUSED;
-    } else {
-      mAllAttemptsRefusedLocal = false;
     }
     ProcessConnectionResult(
         aTarget.is<NetAddr>() ? aTarget.as<NetAddr>() : NetAddr{}, reason, aId);
@@ -1271,8 +1265,6 @@ nsresult HappyEyeballsConnectionAttempt::EstablishUDPConnection(
     if (establisher->RefusedForLocalAddress()) {
       mLocalAddrRefused = true;
       reason = NS_ERROR_CONNECTION_REFUSED;
-    } else {
-      mAllAttemptsRefusedLocal = false;
     }
     ProcessConnectionResult(aAddr, reason, aId);
   }
@@ -1435,23 +1427,23 @@ void HappyEyeballsConnectionAttempt::RetryWithoutTRR() {
 
 bool HappyEyeballsConnectionAttempt::ShouldRetryForLocalAddress(
     happy_eyeballs::FailureReason aReason) const {
-  // A speculative attempt must not open a connection to a local (RFC1918) peer:
-  // that would let a remote origin use a preconnect/speculative connection to
-  // probe the user's local network before any real navigation (Local Network
-  // Access). So while speculative the establisher refuses local peers outright
-  // rather than "just connecting" -- there is no safe way to speculatively
-  // reach a local address. Claim() lifts that restriction (mAllow1918 becomes
-  // true) once a real transaction takes over, but an establisher may already
-  // have refused the peer before the claim raced in, leaving the attempt
-  // terminally failed. This retry recovers that case.
-  //
-  // Retry only when every attempt was a local-peer refusal and the attempt has
-  // since been claimed (mAllow1918 true, so a non-speculative attempt never
-  // qualifies) with a real transaction to reconnect. The fresh retry allows
-  // local addresses, so it can't refuse again or loop.
-  return aReason == happy_eyeballs::FailureReason::Connection &&
-         mLocalAddrRefused && mAllAttemptsRefusedLocal && mAllow1918 &&
-         RealHttpTransaction();
+  // A speculative attempt refuses local (RFC1918) peers so preconnects can't
+  // probe the local network. If it is claimed after such a refusal, retry with
+  // local addresses allowed; the retry can't refuse again, so it can't loop.
+  if (aReason != happy_eyeballs::FailureReason::Connection) {
+    return false;
+  }
+  // A local peer was refused. Other addresses may also have been tried
+  // (bug 2104185).
+  if (!mLocalAddrRefused) {
+    return false;
+  }
+  // Only true once claimed, so a non-speculative attempt never retries.
+  if (!mAllow1918) {
+    return false;
+  }
+  // Nothing to reconnect without a real transaction.
+  return !!RealHttpTransaction();
 }
 
 void HappyEyeballsConnectionAttempt::RetryForLocalAddress() {
