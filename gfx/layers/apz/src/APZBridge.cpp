@@ -271,12 +271,12 @@ APZEventResult APZBridge::ReceiveInputEvent(WidgetInputEvent& aEvent,
         // except mousedown event with ctrl key is pressed and mouseup event
         // which ends a force click (secondary if ctrl is pressed) where we
         // prevent click event from widget on Mac platform.
-        MOZ_ASSERT_IF((!mouseEvent.IsControl() ||
-                       mouseEvent.mMessage != eMouseDown ||
-                       mouseEvent.mButton != MouseButton::ePrimary) &&
-                          (mouseEvent.mMessage != eMouseUp ||
-                           mouseEvent.mButton == MouseButton::eMiddle),
-                      !mouseEvent.mClickEventPrevented);
+        MOZ_ASSERT_IF(
+            (!mouseEvent.IsControl() || mouseEvent.mMessage != eMouseDown ||
+             mouseEvent.mButton != MouseButton::ePrimary) &&
+                (mouseEvent.mMessage != eMouseUp ||
+                 mouseEvent.mButton == MouseButton::eMiddle),
+            !mouseEvent.mClickEventPrevented);
 #else
         MOZ_ASSERT(
             !mouseEvent.mClickEventPrevented,
