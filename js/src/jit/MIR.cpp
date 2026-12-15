@@ -1961,6 +1961,14 @@ MDefinition* MStringLength::foldsTo(TempAllocator& alloc) {
   return this;
 }
 
+#ifdef DEBUG
+void MConcat::assertValid() const {
+  // At least one input should be definitely string
+  MOZ_ASSERT(left()->type() == MIRType::String ||
+             right()->type() == MIRType::String);
+}
+#endif
+
 MDefinition* MConcat::foldsTo(TempAllocator& alloc) {
   if (lhs()->isConstant() && lhs()->toConstant()->toString()->empty()) {
     return rhs();

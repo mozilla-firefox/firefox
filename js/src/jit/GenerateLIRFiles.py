@@ -422,6 +422,9 @@ class {class_name} : public {parent_class}<{num_defs}, {num_operands}, {num_temp
 
 def mir_type_to_lir_type(mir_type):
     assert mir_type and mir_type != "None"
+    assert mir_type not in ("CacheId", "NoFloat", "ValueOrObject"), (
+        f"the LIR type of a {mir_type} operand depends on its input"
+    )
 
     if mir_type in ("Value", "any"):
         return "BoxedValue"

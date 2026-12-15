@@ -32,18 +32,13 @@
 #
 # operands
 # ========
-# A list of operands for the MIR op class constructor. Each operand is a
-# MIR node. The operand kind is specified from the one of the kinds from
-# the MIRType enum in IonTypes.h or `any` if the operand has no specific type.
-# The specified types for the operands will decide the type policy for the
-# instruction.
-#
-# The naming of operands is how the NAMED_OPERANDS macro will define
-# its operands.
+# Maps constructor operand names to types. Each operand is a MIR node.
+# Use `any` if the operand has no specific type. By default, operand types
+# determine the instruction's type policy and names determine its accessors.
 #
 # For example:
 #   object: Object
-#   id: Value
+#   idValue: Value
 #   value: Object
 #
 # Will result in an instruction having the type policy of:
@@ -52,7 +47,9 @@
 #   NAMED_OPERANDS((0, object), (1, idValue), (2, value))
 #
 #   - attribute not specified (default): no code generated
-#   - operand list: MIRTypes (See MIRType in jit/IonTypes.h)
+#   - operand list: MIRTypes (see jit/IonTypes.h) or policy pseudo-types
+#     CacheId, ConvertToInt32, ConvertToString, NoFloat, ValueOrObject
+#     Pseudo-types require an inferred policy.
 #
 # arguments
 # =========
@@ -80,12 +77,13 @@
 #   - operand list: argument names and their full type signature
 #
 # type_policy
-# ============
-# If this attribute is present, then the type policy for that opcode will be
-# NoTypePolicy. This is used for opcode that should have no type policy.
-#   - attribute not specified (default): no code generated, type policy
-#     is based off of operands
-#   - none: defines the type policy as opcode's NoTypePolicy
+# ===========
+# Overrides the opcode's type policy instead of deriving one from operands.
+#   - attribute not specified (default): type policy is based off of operands
+#   - none: defines the type policy as NoTypePolicy
+#   - PolicyClass: defines a custom whole-op type policy (<PolicyClass>::Data)
+# MIR types without a default policy (for example Int64) require an explicit
+# type_policy, usually none.
 #
 # result_type
 # ===========
@@ -1488,7 +1486,17 @@
   lir_temps: 1
 
 - name: Concat
-  gen_boilerplate: false
+  operands:
+    left: ConvertToString
+    right: ConvertToString
+  result_type: String
+  movable: true
+  folds_to: custom
+  congruent_to: if_operands_equal
+  alias_set: none
+  can_recover: true
+  clone: true
+  assert_valid: custom
 
 - name: LinearizeString
   operands:
@@ -2590,7 +2598,17 @@
   gen_boilerplate: false
 
 - name: ClampToUint8
-  gen_boilerplate: false
+  doc: Clamp input to range [0, 255] for Uint8ClampedArray.
+  operands:
+    input: any
+  type_policy: ClampPolicy
+  result_type: Int32
+  movable: true
+  folds_to: custom
+  congruent_to: if_operands_equal
+  alias_set: none
+  compute_range: custom
+  clone: true
 
 - name: LoadFixedSlot
   gen_boilerplate: false
@@ -4150,7 +4168,15 @@
   lir_temps: 1
 
 - name: AtomicIsLockFree
-  gen_boilerplate: false
+  operands:
+    input: ConvertToInt32
+  result_type: Boolean
+  movable: true
+  folds_to: custom
+  congruent_to: if_operands_equal
+  alias_set: none
+  can_recover: true
+  clone: true
 
 - name: AtomicPause
   guard: true

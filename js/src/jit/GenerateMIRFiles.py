@@ -59,7 +59,6 @@ def gen_doc_comment(doc):
 type_policies = {
     "Object": "ObjectPolicy",
     "Value": "BoxPolicy",
-    "ValueOrObject": "BoxExceptObjectPolicy",
     "Int32": "UnboxedInt32Policy",
     "BigInt": "BigIntPolicy",
     "IntPtr": "IntPtrPolicy",
@@ -68,27 +67,66 @@ type_policies = {
     "String": "StringPolicy",
     "Symbol": "SymbolPolicy",
     "Slots": "NoTypePolicy",
+    "Elements": "NoTypePolicy",
     "any": "NoTypePolicy",
 }
 
 
-def decide_type_policy(types, no_type_policy):
-    if no_type_policy:
-        return "public NoTypePolicy::Data"
+# These operand names select policies and have no corresponding MIRType.
+policy_only_operand_types = {
+    "ValueOrObject": "BoxExceptObjectPolicy",
+    "CacheId": "CacheIdPolicy",
+    "ConvertToInt32": "ConvertToInt32Policy",
+    "ConvertToString": "ConvertToStringPolicy",
+    "NoFloat": "NoFloatPolicy",
+}
 
-    mixed_type_policies = []
-    for type_num, mir_type in enumerate(types):
-        policy = type_policies[mir_type]
-        if policy != "NoTypePolicy":
-            mixed_type_policies.append(f"{policy}<{type_num}>")
+non_policy_mir_types = {
+    "Undefined",
+    "Null",
+    "Float32",
+    "Int64",
+    "Simd128",
+    "MagicOptimizedOut",
+    "MagicHole",
+    "MagicIsConstructing",
+    "MagicUninitializedLexical",
+    "Pointer",
+    "WasmAnyRef",
+    "WasmStructData",
+    "WasmArrayData",
+    "StackResults",
+    "Shape",
+}
 
-    if len(mixed_type_policies) == 0:
-        return "public NoTypePolicy::Data"
 
-    if len(mixed_type_policies) == 1:
-        return f"public {mixed_type_policies[0]}::Data"
+def decide_type_policy(name, types, type_policy):
+    policies = []
+    for index, mir_type in enumerate(types):
+        if mir_type in policy_only_operand_types:
+            assert type_policy is None, (
+                f"{name}: {mir_type} requires an inferred policy"
+            )
+            policy = policy_only_operand_types[mir_type]
+        elif mir_type in non_policy_mir_types:
+            assert type_policy is not None, f"{name}: {mir_type} requires type_policy"
+            continue
+        else:
+            assert mir_type in type_policies, f"{name}: unknown operand type {mir_type}"
+            policy = type_policies[mir_type]
+        if type_policy != "none" and policy != "NoTypePolicy":
+            policies.append(f"{policy}<{index}>")
 
-    return "public MixPolicy<{}>::Data".format(", ".join(mixed_type_policies))
+    if type_policy == "none":
+        return "NoTypePolicy"
+    if type_policy is not None:
+        assert not policies, f"{name}: {type_policy} ignores the operand type policies"
+        return type_policy
+    if not policies:
+        return "NoTypePolicy"
+    if len(policies) == 1:
+        return policies[0]
+    return "MixPolicy<{}>".format(", ".join(policies))
 
 
 # Alias set flags defined in MIR.h.
@@ -196,7 +234,7 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
     name,
     operands,
     arguments,
-    no_type_policy,
+    op_type_policy,
     result,
     guard,
     movable,
@@ -256,7 +294,7 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
             mir_types.append(operands[oper_name])
             # Collecting named operands for defining accessors.
             named_operands.append(f"({current_oper_num}, {oper_name})")
-        type_policy = decide_type_policy(mir_types, no_type_policy)
+        type_policy = decide_type_policy(name, mir_types, op_type_policy)
 
     class_name = "M" + name
 
@@ -265,7 +303,7 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
     assert base_class
     if base_class != "MNullaryInstruction":
         assert type_policy
-        type_policy = ", " + type_policy
+        type_policy = f", public {type_policy}::Data"
     code = f"class {class_name} : public {base_class}{type_policy} {{\n"
 
     # Arguments to class constructor that require accessors.
@@ -308,8 +346,11 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
             if mir_type == "any":
                 continue
 
-            policy = type_policies.get(mir_type, "NoTypePolicy")
-            if no_type_policy or policy == "NoTypePolicy":
+            if (
+                op_type_policy == "none"
+                or mir_type in non_policy_mir_types
+                or type_policies.get(mir_type) == "NoTypePolicy"
+            ):
                 code += f"    MOZ_ASSERT({oper_name}->type() == MIRType::{mir_type});\n"
     if guard:
         code += "    setGuard();\n"
@@ -477,8 +518,21 @@ def gen_mir_ops(yaml_path):
             arguments = op.get("arguments", None)
             assert arguments is None or isinstance(arguments, dict)
 
-            no_type_policy = op.get("type_policy", None)
-            assert no_type_policy in (None, "none")
+            type_policy = op.get("type_policy", None)
+            assert type_policy is None or (
+                isinstance(type_policy, str) and type_policy.isidentifier()
+            )
+            assert type_policy in (None, "none") or operands, (
+                f"{name}: type_policy {type_policy} requires operands"
+            )
+            if operands:
+                for oper_name, mir_type in operands.items():
+                    assert isinstance(oper_name, str) and oper_name, (
+                        f"{name}: operand name must be a non-empty string"
+                    )
+                    assert isinstance(mir_type, str), (
+                        f"{name}: invalid type for {oper_name}"
+                    )
 
             result = op.get("result_type", None)
             assert result is None or isinstance(result, str)
@@ -535,7 +589,7 @@ def gen_mir_ops(yaml_path):
                 name,
                 operands,
                 arguments,
-                no_type_policy,
+                type_policy,
                 result,
                 guard,
                 movable,
