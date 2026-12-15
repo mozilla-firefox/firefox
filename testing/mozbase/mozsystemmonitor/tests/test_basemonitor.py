@@ -673,6 +673,7 @@ def test_process_sampling_still_running():
 def test_process_sampling_start_time():
     with mock.patch.dict(os.environ, {"MOZ_PROCESS_SAMPLING": "0.1"}):
         monitor = BaseResourceMonitor(poll_interval=0.1)
+        time.sleep(0.1)
         monitor.start()
         _wait_for_measurement(monitor)
         before = time.monotonic()
