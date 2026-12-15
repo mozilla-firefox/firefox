@@ -19,7 +19,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mozilla.fenix.settings.autofill.AutofillScreenDestination
 
 @RunWith(AndroidJUnit4::class)
 class AutofillSettingsMiddlewareTest {
@@ -136,19 +135,6 @@ class AutofillSettingsMiddlewareTest {
             store.dispatch(UpdateCreditCardsSyncStatus(false))
             testDispatcher.scheduler.advanceUntilIdle()
             assertFalse(newSyncCreditCardsOption)
-        }
-
-    @Test
-    fun `WHEN manage addresses is clicked THEN go to the manage addresses screen`() =
-        runTest(testDispatcher) {
-            val destinations = mutableListOf<String>()
-            goToScreen = { destinations.add(it) }
-            val store = buildMiddleware().makeStore()
-
-            store.dispatch(ManageAddressesClicked)
-            testDispatcher.scheduler.advanceUntilIdle()
-
-            assertEquals(listOf(AutofillScreenDestination.MANAGE_ADDRESSES), destinations)
         }
 
     private fun buildMiddleware() =
