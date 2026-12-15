@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<title>WebCrypto Test Suite</title>
+<meta http-equiv="Content-Type" content="text/html;charset=utf-8" />
+<link rel="stylesheet" href="./test_WebCrypto.css"/>
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+
+<!-- Utilities for manipulating ABVs -->
+<script src="util.js"></script>
+
+<!-- Test vectors drawn from the literature -->
+<script src="./test-vectors.js"></script>
+
+<!-- General testing framework -->
+<script src="./test-array.js"></script>
+
+<script>/* <![CDATA[*/
+"use strict";
+
+TestArray.addTest(
+  "generateKey, sign and verify round trip for every ML-DSA parameter set",
+  function() {
+    var data = new TextEncoder().encode("message");
+
+    Promise.all(["ML-DSA-44", "ML-DSA-65", "ML-DSA-87"].map(function(name) {
+      return crypto.subtle.generateKey({ name }, false, ["sign", "verify"])
+      .then(function(pair) {
+        return crypto.subtle.sign({ name }, pair.privateKey, data)
+        .then(function(signature) {
+          return crypto.subtle.verify({ name }, pair.publicKey, signature,
+                                      data);
+        });
+      });
+    }))
+    .then(complete(this, function(results) {
+      return results.every(function(verified) {
+        return verified;
+      });
+    }), error(this));
+  }
+);
+
+TestArray.addTest(
+  "a string algorithm identifier signs and verifies with ML-DSA-44",
+  function() {
+    var data = new TextEncoder().encode("message");
+    var pair;
+
+    crypto.subtle.generateKey("ML-DSA-44", false, ["sign", "verify"])
+    .then(function(result) {
+      pair = result;
+      return crypto.subtle.sign("ML-DSA-44", pair.privateKey, data);
+    })
+    .then(function(signature) {
+      return crypto.subtle.verify("ML-DSA-44", pair.publicKey, signature, data);
+    })
+    .then(complete(this, function(verified) {
+      return verified;
+    }), error(this));
+  }
+);
+
+TestArray.addTest(
+  "ML-DSA-65 verify succeeds only with the context used to sign",
+  function() {
+    var data = new TextEncoder().encode("message");
+    var context = new TextEncoder().encode("context");
+    var other = new TextEncoder().encode("other");
+    var pair, signature;
+
+    crypto.subtle.generateKey({ name: "ML-DSA-65" }, false, ["sign", "verify"])
+    .then(function(result) {
+      pair = result;
+      return crypto.subtle.sign({ name: "ML-DSA-65", context },
+                                pair.privateKey, data);
+    })
+    .then(function(result) {
+      signature = result;
+      return Promise.all([
+        crypto.subtle.verify({ name: "ML-DSA-65", context }, pair.publicKey,
+                             signature, data),
+        crypto.subtle.verify({ name: "ML-DSA-65", context: other },
+                             pair.publicKey, signature, data),
+        crypto.subtle.verify({ name: "ML-DSA-65" }, pair.publicKey,
+                             signature, data),
+      ]);
+    })
+    .then(complete(this, function(results) {
+      return results[0] && !results[1] && !results[2];
+    }), error(this));
+  }
+);
+
+TestArray.addTest(
+  "an ML-DSA-44 context longer than 255 bytes is an OperationError",
+  function() {
+    function nameOf(promise) {
+      return promise.then(function() {
+        return "resolved";
+      }, function(err) {
+        return err.name;
+      });
+    }
+
+    var data = new TextEncoder().encode("message");
+    var context = new Uint8Array(256);
+
+    crypto.subtle.generateKey({ name: "ML-DSA-44" }, false, ["sign", "verify"])
+    .then(function(pair) {
+      return nameOf(crypto.subtle.sign({ name: "ML-DSA-44", context },
+                                       pair.privateKey, data));
+    })
+    .then(complete(this, function(name) {
+      return name == "OperationError";
+    }), error(this));
+  }
+);
+
+TestArray.addTest(
+  "a context that is not a BufferSource is a TypeError for ML-DSA-44",
+  function() {
+    function nameOf(promise) {
+      return promise.then(function() {
+        return "resolved";
+      }, function(err) {
+        return err.name;
+      });
+    }
+
+    var data = new TextEncoder().encode("message");
+    var alg = { name: "ML-DSA-44", context: 1 };
+
+    crypto.subtle.generateKey({ name: "ML-DSA-44" }, false, ["sign", "verify"])
+    .then(function(pair) {
+      return Promise.all([
+        nameOf(crypto.subtle.sign(alg, pair.privateKey, data)),
+        nameOf(crypto.subtle.verify(alg, pair.publicKey, new Uint8Array(2420),
+                                    data)),
+      ]);
+    })
+    .then(complete(this, function(names) {
+      return names[0] == "TypeError" && names[1] == "TypeError";
+    }), error(this));
+  }
+);
+
+TestArray.addTest(
+  "an ML-DSA-87 key re-imported from its raw-seed signs for the original public key",
+  function() {
+    var name = "ML-DSA-87";
+    var data = new TextEncoder().encode("message");
+    var publicKey;
+
+    crypto.subtle.generateKey({ name }, true, ["sign", "verify"])
+    .then(function(pair) {
+      publicKey = pair.publicKey;
+      return crypto.subtle.exportKey("raw-seed", pair.privateKey);
+    })
+    .then(function(seed) {
+      return crypto.subtle.importKey("raw-seed", seed, { name }, false,
+                                     ["sign"]);
+    })
+    .then(function(privateKey) {
+      return crypto.subtle.sign({ name }, privateKey, data);
+    })
+    .then(function(signature) {
+      return crypto.subtle.verify({ name }, publicKey, signature, data);
+    })
+    .then(complete(this, function(verified) {
+      return verified;
+    }), error(this));
+  }
+);
+
+TestArray.addTest(
+  "raw-public and spki round trips of an ML-DSA-65 public key verify",
+  function() {
+    var name = "ML-DSA-65";
+    var data = new TextEncoder().encode("message");
+    var pair, signature;
+
+    crypto.subtle.generateKey({ name }, false, ["sign", "verify"])
+    .then(function(result) {
+      pair = result;
+      return crypto.subtle.sign({ name }, pair.privateKey, data);
+    })
+    .then(function(result) {
+      signature = result;
+      return Promise.all([
+        crypto.subtle.exportKey("raw-public", pair.publicKey),
+        crypto.subtle.exportKey("spki", pair.publicKey),
+      ]);
+    })
+    .then(function(exported) {
+      return Promise.all([
+        crypto.subtle.importKey("raw-public", exported[0], { name }, false,
+                                ["verify"]),
+        crypto.subtle.importKey("spki", exported[1], { name }, false,
+                                ["verify"]),
+      ]);
+    })
+    .then(function(keys) {
+      return Promise.all(keys.map(function(key) {
+        return crypto.subtle.verify({ name }, key, signature, data);
+      }));
+    })
+    .then(complete(this, function(results) {
+      return results[0] && results[1];
+    }), error(this));
+  }
+);
+
+TestArray.addTest(
+  "a structured clone of an ML-DSA-87 private key still signs",
+  function() {
+    var name = "ML-DSA-87";
+    var data = new TextEncoder().encode("message");
+    var pair;
+
+    crypto.subtle.generateKey({ name }, false, ["sign", "verify"])
+    .then(function(result) {
+      pair = result;
+      return crypto.subtle.sign({ name }, structuredClone(pair.privateKey),
+                                data);
+    })
+    .then(function(signature) {
+      return crypto.subtle.verify({ name }, pair.publicKey, signature, data);
+    })
+    .then(complete(this, function(verified) {
+      return verified;
+    }), error(this));
+  }
+);
+
+TestArray.addTest(
+  "importKey rejects bad ML-DSA-44 input",
+  function() {
+    function nameOf(promise) {
+      return promise.then(function() {
+        return "resolved";
+      }, function(err) {
+        return err.name;
+      });
+    }
+
+    var alg = { name: "ML-DSA-44" };
+
+    Promise.all([
+      nameOf(crypto.subtle.importKey("raw-seed", new Uint8Array(32), alg,
+                                     false, ["verify"])),
+      nameOf(crypto.subtle.importKey("raw-seed", new Uint8Array(31), alg,
+                                     false, ["sign"])),
+      nameOf(crypto.subtle.importKey("raw-public", new Uint8Array(1311), alg,
+                                     false, ["verify"])),
+    ])
+    .then(complete(this, function(names) {
+      return names[0] == "SyntaxError" && names[1] == "DataError" &&
+             names[2] == "DataError";
+    }), error(this));
+  }
+);
+
+TestArray.addTest(
+  "spki and pkcs8 with algorithm parameters are rejected for ML-DSA-44",
+  function() {
+    function nameOf(promise) {
+      return promise.then(function() {
+        return "resolved";
+      }, function(err) {
+        return err.name;
+      });
+    }
+
+    // Adds an ASN.1 NULL as the AlgorithmIdentifier parameters.
+    function withNullParameters(der) {
+      var b = Array.from(new Uint8Array(der));
+      var lengthBytes = b[1] & 0x80 ? b[1] & 0x7f : 0;
+      var header = 2 + lengthBytes;
+      var algorithm = b[header] == 0x02 ? header + 3 : header;
+      var oidEnd = algorithm + 2 + b[algorithm + 1];
+      b.splice(oidEnd, 0, 0x05, 0x00);
+      b[algorithm + 1] += 2;
+      if (lengthBytes == 0) {
+        b[1] += 2;
+      } else {
+        var length = 0;
+        for (var i = 0; i < lengthBytes; i++) {
+          length = length * 256 + b[2 + i];
+        }
+        length += 2;
+        for (var j = lengthBytes - 1; j >= 0; j--) {
+          b[2 + j] = length & 0xff;
+          length >>= 8;
+        }
+      }
+      return new Uint8Array(b);
+    }
+
+    var alg = { name: "ML-DSA-44" };
+
+    crypto.subtle.generateKey(alg, true, ["sign", "verify"])
+    .then(function(pair) {
+      return Promise.all([
+        crypto.subtle.exportKey("spki", pair.publicKey),
+        crypto.subtle.exportKey("pkcs8", pair.privateKey),
+      ]);
+    })
+    .then(function(exported) {
+      return Promise.all([
+        nameOf(crypto.subtle.importKey("spki", withNullParameters(exported[0]),
+                                       alg, true, ["verify"])),
+        nameOf(crypto.subtle.importKey("pkcs8", withNullParameters(exported[1]),
+                                       alg, true, ["sign"])),
+      ]);
+    })
+    .then(complete(this, function(errors) {
+      return errors[0] == "DataError" && errors[1] == "DataError";
+    }), error(this));
+  }
+);
+
+TestArray.addTest(
+  "an ML-DSA-44 jwk use other than sig only matters with usages",
+  function() {
+    function nameOf(promise) {
+      return promise.then(function() {
+        return "resolved";
+      }, function(err) {
+        return err.name;
+      });
+    }
+
+    var alg = { name: "ML-DSA-44" };
+
+    crypto.subtle.generateKey(alg, true, ["sign", "verify"])
+    .then(function(pair) {
+      return crypto.subtle.exportKey("jwk", pair.publicKey);
+    })
+    .then(function(jwk) {
+      var enc = Object.assign({}, jwk, { use: "enc" });
+      delete enc.key_ops;
+      return Promise.all([
+        nameOf(crypto.subtle.importKey("jwk", enc, alg, true, [])),
+        nameOf(crypto.subtle.importKey("jwk", enc, alg, true, ["verify"])),
+      ]);
+    })
+    .then(complete(this, function(results) {
+      return results[0] == "resolved" && results[1] == "DataError";
+    }), error(this));
+  }
+);
+
+TestArray.addTest(
+  "a jwk export of an ML-DSA-87 key imported from its raw-seed",
+  function() {
+    var alg = { name: "ML-DSA-87" };
+
+    crypto.subtle.generateKey(alg, true, ["sign", "verify"])
+    .then(function(pair) {
+      return crypto.subtle.exportKey("raw-seed", pair.privateKey);
+    })
+    .then(function(seed) {
+      return crypto.subtle.importKey("raw-seed", seed, alg, true, ["sign"]);
+    })
+    .then(function(privateKey) {
+      return crypto.subtle.exportKey("jwk", privateKey);
+    })
+    .then(complete(this, function(jwk) {
+      return jwk.kty == "AKP" && !!jwk.pub && !!jwk.priv;
+    }), error(this));
+  }
+);
+
+TestArray.addTest(
+  "pkcs8 import of an ML-DSA-44 key without a seed is a NotSupportedError",
+  function() {
+    function nameOf(promise) {
+      return promise.then(function() {
+        return "resolved";
+      }, function(err) {
+        return err.name;
+      });
+    }
+
+    // The expandedKey example of RFC 9881, Appendix C.1.1.2.
+    var pkcs8 = Uint8Array.from(atob(
+      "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"),
+      function(c) {
+        return c.charCodeAt(0);
+      });
+
+    nameOf(crypto.subtle.importKey("pkcs8", pkcs8, { name: "ML-DSA-44" }, true,
+                                   ["sign"]))
+    .then(complete(this, function(name) {
+      return name == "NotSupportedError";
+    }), error(this));
+  }
+);
+
+TestArray.addTest(
+  "ML-DSA-44 importKey checks usages before parsing the key data",
+  function() {
+    function nameOf(promise) {
+      return promise.then(function() {
+        return "resolved";
+      }, function(err) {
+        return err.name;
+      });
+    }
+
+    var alg = { name: "ML-DSA-44" };
+
+    Promise.all([
+      nameOf(crypto.subtle.importKey("raw-seed", new Uint8Array(31), alg,
+                                     false, ["verify"])),
+      nameOf(crypto.subtle.importKey("spki", new Uint8Array(8), alg, false,
+                                     ["sign"])),
+    ])
+    .then(complete(this, function(names) {
+      return names[0] == "SyntaxError" && names[1] == "SyntaxError";
+    }), error(this));
+  }
+);
+/* ]]>*/</script>
+</head>
+
+<body>
+
+<div id="content">
+	<div id="head">
+		<b>Web</b>Crypto<br>
+	</div>
+
+    <div id="start" onclick="start();">RUN ALL</div>
+
+    <div id="resultDiv" class="content">
+    Summary:
+    <span class="pass"><span id="passN">0</span> passed, </span>
+    <span class="fail"><span id="failN">0</span> failed, </span>
+    <span class="pending"><span id="pendingN">0</span> pending.</span>
+    <br/>
+    <br/>
+
+    <table id="results">
+        <tr>
+            <th>Test</th>
+            <th>Result</th>
+            <th>Time</th>
+        </tr>
+    </table>
+
+    </div>
+
+    <div id="foot"></div>
+</div>
+
+</body>
+</html>

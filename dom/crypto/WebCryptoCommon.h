@@ -53,6 +53,9 @@ struct JSStructuredCloneWriter;
 #define WEBCRYPTO_ALG_ML_KEM_512 "ML-KEM-512"
 #define WEBCRYPTO_ALG_ML_KEM_768 "ML-KEM-768"
 #define WEBCRYPTO_ALG_ML_KEM_1024 "ML-KEM-1024"
+#define WEBCRYPTO_ALG_ML_DSA_44 "ML-DSA-44"
+#define WEBCRYPTO_ALG_ML_DSA_65 "ML-DSA-65"
+#define WEBCRYPTO_ALG_ML_DSA_87 "ML-DSA-87"
 
 // WebCrypto key formats
 #define WEBCRYPTO_KEY_FORMAT_RAW "raw"
@@ -270,6 +273,15 @@ inline bool NormalizeToken(const nsString& aName, nsString& aDest) {
   } else if (StaticPrefs::dom_webcrypto_encapsulation_enabled() &&
              NORMALIZED_EQUALS(aName, WEBCRYPTO_ALG_ML_KEM_1024)) {
     aDest.AssignLiteral(WEBCRYPTO_ALG_ML_KEM_1024);
+  } else if (StaticPrefs::dom_webcrypto_mldsa_enabled() &&
+             NORMALIZED_EQUALS(aName, WEBCRYPTO_ALG_ML_DSA_44)) {
+    aDest.AssignLiteral(WEBCRYPTO_ALG_ML_DSA_44);
+  } else if (StaticPrefs::dom_webcrypto_mldsa_enabled() &&
+             NORMALIZED_EQUALS(aName, WEBCRYPTO_ALG_ML_DSA_65)) {
+    aDest.AssignLiteral(WEBCRYPTO_ALG_ML_DSA_65);
+  } else if (StaticPrefs::dom_webcrypto_mldsa_enabled() &&
+             NORMALIZED_EQUALS(aName, WEBCRYPTO_ALG_ML_DSA_87)) {
+    aDest.AssignLiteral(WEBCRYPTO_ALG_ML_DSA_87);
     // Named curve values
   } else if (NORMALIZED_EQUALS(aName, WEBCRYPTO_NAMED_CURVE_P256)) {
     aDest.AssignLiteral(WEBCRYPTO_NAMED_CURVE_P256);
@@ -399,6 +411,34 @@ inline bool IsMLKEMAlgorithm(const nsAString& aName) {
   return aName.EqualsLiteral(WEBCRYPTO_ALG_ML_KEM_512) ||
          aName.EqualsLiteral(WEBCRYPTO_ALG_ML_KEM_768) ||
          aName.EqualsLiteral(WEBCRYPTO_ALG_ML_KEM_1024);
+}
+
+struct MLDSAParams {
+  CK_ML_DSA_PARAMETER_SET_TYPE mParameterSet;
+  SECOidTag mOid;
+  uint32_t mPublicKeyLength;
+};
+
+inline bool GetMLDSAParams(const nsAString& aName, MLDSAParams& aParams) {
+  if (aName.EqualsLiteral(WEBCRYPTO_ALG_ML_DSA_44)) {
+    aParams = {CKP_ML_DSA_44, SEC_OID_ML_DSA_44, ML_DSA_44_PUBLICKEY_LEN};
+    return true;
+  }
+  if (aName.EqualsLiteral(WEBCRYPTO_ALG_ML_DSA_65)) {
+    aParams = {CKP_ML_DSA_65, SEC_OID_ML_DSA_65, ML_DSA_65_PUBLICKEY_LEN};
+    return true;
+  }
+  if (aName.EqualsLiteral(WEBCRYPTO_ALG_ML_DSA_87)) {
+    aParams = {CKP_ML_DSA_87, SEC_OID_ML_DSA_87, ML_DSA_87_PUBLICKEY_LEN};
+    return true;
+  }
+  return false;
+}
+
+inline bool IsMLDSAAlgorithm(const nsAString& aName) {
+  return aName.EqualsLiteral(WEBCRYPTO_ALG_ML_DSA_44) ||
+         aName.EqualsLiteral(WEBCRYPTO_ALG_ML_DSA_65) ||
+         aName.EqualsLiteral(WEBCRYPTO_ALG_ML_DSA_87);
 }
 
 // Implemented in CryptoKey.cpp

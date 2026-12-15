@@ -1,6 +1,9 @@
 [DEFAULT]
 scheme = "https"
-prefs = ["dom.webcrypto.encapsulation.enabled=true"]
+prefs = [
+  "dom.webcrypto.encapsulation.enabled=true",
+  "dom.webcrypto.mldsa.enabled=true",
+]
 support-files = [
   "file_indexedDB.html",
   "test-array.js",
@@ -25,6 +28,8 @@ support-files = [
 ["test_WebCrypto_Import_Multiple_Identical_Keys.html"]
 
 ["test_WebCrypto_JWK.html"]
+
+["test_WebCrypto_MLDSA.html"]
 
 ["test_WebCrypto_MLKEM.html"]
 

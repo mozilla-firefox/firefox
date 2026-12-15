@@ -6,6 +6,7 @@
 
 #include "cryptohi.h"
 #include "jsapi.h"
+#include "mozilla/SharedThreadPool.h"
 #include "mozilla/Utf8.h"
 #include "mozilla/dom/CryptoBuffer.h"
 #include "mozilla/dom/CryptoKey.h"
@@ -16,6 +17,7 @@
 #include "mozilla/dom/WebCryptoCommon.h"
 #include "mozilla/dom/WorkerPrivate.h"
 #include "mozilla/dom/WorkerRef.h"
+#include "nsIThreadManager.h"
 #include "nsNSSComponent.h"
 #include "nsProxyRelease.h"
 #include "nsTHashSet.h"
@@ -310,7 +312,19 @@ void WebCryptoTask::DispatchWithPromise(Promise* aResultPromise) {
   }
   MAYBE_EARLY_FAIL(mEarlyRv);
 
-  mEarlyRv = NS_DispatchBackgroundTask(this);
+  if (mNeedsLargeStack) {
+    RefPtr<SharedThreadPool> pool =
+        SharedThreadPool::Get("WebCryptoLargeStack", 2);
+    const uint32_t largeStackSize = nsIThreadManager::LargeStackSize();
+    uint32_t stackSize;
+    MOZ_ALWAYS_SUCCEEDS(pool->GetThreadStackSize(&stackSize));
+    if (stackSize < largeStackSize) {
+      MOZ_ALWAYS_SUCCEEDS(pool->SetThreadStackSize(largeStackSize));
+    }
+    mEarlyRv = pool->Dispatch(this, NS_DISPATCH_NORMAL);
+  } else {
+    mEarlyRv = NS_DispatchBackgroundTask(this);
+  }
   MAYBE_EARLY_FAIL(mEarlyRv)
 }
 
@@ -1022,6 +1036,30 @@ class AsymmetricSignVerifyTask : public WebCryptoTask {
     } else if (aAlgName.EqualsLiteral(WEBCRYPTO_ALG_ED25519)) {
       mAlgorithm = Algorithm::ED25519;
       CHECK_KEY_ALGORITHM(aKey.Algorithm(), WEBCRYPTO_ALG_ED25519);
+    } else if (IsMLDSAAlgorithm(aAlgName)) {
+      mAlgorithm = Algorithm::ML_DSA;
+      mNeedsLargeStack = true;
+      if (!aKey.Algorithm().mName.Equals(aAlgName)) {
+        mEarlyRv = NS_ERROR_DOM_INVALID_ACCESS_ERR;
+        return;
+      }
+
+      if (aAlgorithm.IsObject()) {
+        RootedDictionary<ContextParams> params(aCx);
+        mEarlyRv = Coerce(aCx, params, aAlgorithm);
+        if (NS_FAILED(mEarlyRv)) {
+          return;
+        }
+
+        if (params.mContext.WasPassed()) {
+          ATTEMPT_BUFFER_INIT(mContext, params.mContext.Value());
+        }
+      }
+
+      if (mContext.Length() > 255) {
+        mEarlyRv = NS_ERROR_DOM_OPERATION_ERR;
+        return;
+      }
     } else {
       // This shouldn't happen; CreateSignVerifyTask shouldn't create
       // one of these unless it's for the above algorithms.
@@ -1054,6 +1092,7 @@ class AsymmetricSignVerifyTask : public WebCryptoTask {
   UniqueSECKEYPublicKey mPubKey;
   CryptoBuffer mSignature;
   CryptoBuffer mData;
+  CryptoBuffer mContext;
   uint32_t mSaltLength;
   bool mSign;
   bool mVerified;
@@ -1064,15 +1103,17 @@ class AsymmetricSignVerifyTask : public WebCryptoTask {
     RSA_PKCS1,
     RSA_PSS,
     ED25519,
+    ML_DSA,
     UNKNOWN
   };
   Algorithm mAlgorithm;
 
   bool AlgorithmRequiresHashing(Algorithm aAlgorithm) {
     MOZ_ASSERT(aAlgorithm != Algorithm::UNKNOWN);
-    /* Currently, only ED25519 does not require hashing.*/
+    /* Currently, only ED25519 and ML-DSA do not require hashing.*/
     switch (aAlgorithm) {
       case Algorithm::ED25519:
+      case Algorithm::ML_DSA:
         return false;
       case Algorithm::ECDSA:
       case Algorithm::RSA_PKCS1:
@@ -1110,6 +1151,21 @@ class AsymmetricSignVerifyTask : public WebCryptoTask {
       params = &rsaPssParamsItem;
 
       mech = CKM_RSA_PKCS_PSS;
+    }
+
+    CK_SIGN_ADDITIONAL_CONTEXT mlDsaParams;
+    SECItem mlDsaParamsItem = {
+        siBuffer,
+    };
+
+    if (mAlgorithm == Algorithm::ML_DSA) {
+      mlDsaParams.hedgeVariant = CKH_HEDGE_PREFERRED;
+      mlDsaParams.pContext = mContext.Elements();
+      mlDsaParams.ulContextLen = mContext.Length();
+
+      mlDsaParamsItem.data = (unsigned char*)&mlDsaParams;
+      mlDsaParamsItem.len = sizeof(mlDsaParams);
+      params = &mlDsaParamsItem;
     }
 
     if (AlgorithmRequiresHashing(mAlgorithm)) {
@@ -2365,6 +2421,269 @@ class ImportMLKEMKeyTask : public ImportKeyTask {
   }
 };
 
+class ImportMLDSAKeyTask : public ImportKeyTask {
+ public:
+  ImportMLDSAKeyTask(nsIGlobalObject* aGlobal, JSContext* aCx,
+                     const nsAString& aFormat, const ObjectOrString& aAlgorithm,
+                     bool aExtractable, const Sequence<nsString>& aKeyUsages) {
+    Init(aGlobal, aCx, aFormat, aAlgorithm, aExtractable, aKeyUsages);
+  }
+
+  ImportMLDSAKeyTask(nsIGlobalObject* aGlobal, JSContext* aCx,
+                     const nsAString& aFormat, JS::Handle<JSObject*> aKeyData,
+                     const ObjectOrString& aAlgorithm, bool aExtractable,
+                     const Sequence<nsString>& aKeyUsages) {
+    Init(aGlobal, aCx, aFormat, aAlgorithm, aExtractable, aKeyUsages);
+    if (NS_FAILED(mEarlyRv)) {
+      return;
+    }
+
+    SetKeyData(aCx, aKeyData);
+    NS_ENSURE_SUCCESS_VOID(mEarlyRv);
+    if (mDataIsJwk && !mFormat.EqualsLiteral(WEBCRYPTO_KEY_FORMAT_JWK)) {
+      mEarlyRv = NS_ERROR_DOM_SYNTAX_ERR;
+      return;
+    }
+  }
+
+  void Init(nsIGlobalObject* aGlobal, JSContext* aCx, const nsAString& aFormat,
+            const ObjectOrString& aAlgorithm, bool aExtractable,
+            const Sequence<nsString>& aKeyUsages) {
+    ImportKeyTask::Init(aGlobal, aCx, aFormat, aAlgorithm, aExtractable,
+                        aKeyUsages);
+    if (NS_FAILED(mEarlyRv)) {
+      return;
+    }
+
+    if (!GetMLDSAParams(mAlgName, mMLDSAParams)) {
+      mEarlyRv = NS_ERROR_DOM_NOT_SUPPORTED_ERR;
+      return;
+    }
+
+    mKey->Algorithm().MakeMlDsa(mAlgName);
+    mNeedsLargeStack = true;
+  }
+
+ private:
+  MLDSAParams mMLDSAParams;
+
+  virtual nsresult DoCrypto() override {
+    if (mFormat.EqualsLiteral(WEBCRYPTO_KEY_FORMAT_RAW_PUBLIC)) {
+      // If usages contains an entry which is not "verify" then throw a
+      // SyntaxError.
+      if (mKey->HasUsageOtherThan(CryptoKey::VERIFY)) {
+        return NS_ERROR_DOM_SYNTAX_ERR;
+      }
+
+      UniqueSECKEYPublicKey pubKey =
+          CryptoKey::PublicMLDSAKeyFromRaw(mKeyData, mMLDSAParams);
+      if (!pubKey) {
+        return NS_ERROR_DOM_DATA_ERR;
+      }
+
+      if (NS_FAILED(mKey->SetPublicKey(pubKey.get()))) {
+        return NS_ERROR_DOM_OPERATION_ERR;
+      }
+
+      mKey->SetType(CryptoKey::PUBLIC);
+      return NS_OK;
+    }
+
+    if (mFormat.EqualsLiteral(WEBCRYPTO_KEY_FORMAT_SPKI)) {
+      // If usages contains an entry which is not "verify" then throw a
+      // SyntaxError.
+      if (mKey->HasUsageOtherThan(CryptoKey::VERIFY)) {
+        return NS_ERROR_DOM_SYNTAX_ERR;
+      }
+
+      UniqueSECKEYPublicKey pubKey = CryptoKey::PublicKeyFromSpki(mKeyData);
+      if (!pubKey || pubKey->keyType != mldsaKey ||
+          pubKey->u.mldsa.paramSet != mMLDSAParams.mOid) {
+        return NS_ERROR_DOM_DATA_ERR;
+      }
+
+      if (NS_FAILED(mKey->SetPublicKey(pubKey.get()))) {
+        return NS_ERROR_DOM_OPERATION_ERR;
+      }
+
+      mKey->SetType(CryptoKey::PUBLIC);
+      return NS_OK;
+    }
+
+    if (mFormat.EqualsLiteral(WEBCRYPTO_KEY_FORMAT_RAW_SEED)) {
+      // If usages contains an entry which is not "sign" then throw a
+      // SyntaxError.
+      if (mKey->HasUsageOtherThan(CryptoKey::SIGN)) {
+        return NS_ERROR_DOM_SYNTAX_ERR;
+      }
+
+      UniqueSECKEYPrivateKey privKey =
+          CryptoKey::PrivateMLDSAKeyFromSeed(mKeyData, mMLDSAParams);
+      if (!privKey) {
+        return NS_ERROR_DOM_DATA_ERR;
+      }
+
+      if (NS_FAILED(mKey->SetPrivateKey(privKey.get()))) {
+        return NS_ERROR_DOM_OPERATION_ERR;
+      }
+
+      mKey->SetType(CryptoKey::PRIVATE);
+
+      // If the [[type]] internal slot of result is "secret" or "private" and
+      // usages is empty, then throw a SyntaxError.
+      if (!mKey->HasAnyUsage()) {
+        return NS_ERROR_DOM_SYNTAX_ERR;
+      }
+      return NS_OK;
+    }
+
+    if (mFormat.EqualsLiteral(WEBCRYPTO_KEY_FORMAT_PKCS8)) {
+      // If usages contains an entry which is not "sign" then throw a
+      // SyntaxError.
+      if (mKey->HasUsageOtherThan(CryptoKey::SIGN)) {
+        return NS_ERROR_DOM_SYNTAX_ERR;
+      }
+
+      UniqueSECKEYPrivateKey privKey = CryptoKey::PrivateKeyFromPkcs8(mKeyData);
+      if (!privKey || !MatchesParameterSet(privKey.get())) {
+        return NS_ERROR_DOM_DATA_ERR;
+      }
+
+      // WebCrypto does not allow the expandedKey form, which has no seed.
+      CryptoBuffer seed;
+      if (NS_FAILED(CryptoKey::PrivateMLDSAKeyToSeed(privKey.get(), seed))) {
+        return NS_ERROR_DOM_NOT_SUPPORTED_ERR;
+      }
+
+      if (NS_FAILED(mKey->SetPrivateKey(privKey.get()))) {
+        return NS_ERROR_DOM_OPERATION_ERR;
+      }
+
+      mKey->SetType(CryptoKey::PRIVATE);
+
+      // If the [[type]] internal slot of result is "secret" or "private" and
+      // usages is empty, then throw a SyntaxError.
+      if (!mKey->HasAnyUsage()) {
+        return NS_ERROR_DOM_SYNTAX_ERR;
+      }
+      return NS_OK;
+    }
+
+    if (mFormat.EqualsLiteral(WEBCRYPTO_KEY_FORMAT_JWK)) {
+      return ImportJwk();
+    }
+
+    return NS_ERROR_DOM_NOT_SUPPORTED_ERR;
+  }
+
+  // Reads CKA_PARAMETER_SET directly: deriving the public key would fail for a
+  // key in the expandedKey format, which has no seed to regenerate it from.
+  bool MatchesParameterSet(SECKEYPrivateKey* aPrivKey) {
+    ScopedAutoSECItem paramSet;
+    if (aPrivKey->keyType != mldsaKey ||
+        PK11_ReadRawAttribute(PK11_TypePrivKey, aPrivKey, CKA_PARAMETER_SET,
+                              &paramSet) != SECSuccess ||
+        paramSet.len != sizeof(CK_ML_DSA_PARAMETER_SET_TYPE)) {
+      return false;
+    }
+
+    CK_ML_DSA_PARAMETER_SET_TYPE value;
+    memcpy(&value, paramSet.data, sizeof(value));
+    return value == mMLDSAParams.mParameterSet;
+  }
+
+  nsresult ImportJwk() {
+    // If the priv field is present and usages contains an entry which is not
+    // "sign", or, if the priv field is not present and usages contains an
+    // entry which is not "verify" then throw a SyntaxError.
+    if ((mJwk.mPriv.WasPassed() && mKey->HasUsageOtherThan(CryptoKey::SIGN)) ||
+        (!mJwk.mPriv.WasPassed() &&
+         mKey->HasUsageOtherThan(CryptoKey::VERIFY))) {
+      return NS_ERROR_DOM_SYNTAX_ERR;
+    }
+
+    if (!mJwk.mKty.EqualsLiteral(JWK_TYPE_AKP) || !mJwk.mAlg.WasPassed() ||
+        !mJwk.mAlg.Value().Equals(mAlgName)) {
+      return NS_ERROR_DOM_DATA_ERR;
+    }
+
+    // If usages is non-empty and the use field of jwk is present and is not
+    // equal to "sig", then throw a DataError.
+    if (mKey->HasAnyUsage() && mJwk.mUse.WasPassed() &&
+        !mJwk.mUse.Value().EqualsLiteral(JWK_USE_SIG)) {
+      return NS_ERROR_DOM_DATA_ERR;
+    }
+
+    if (!JwkCompatible(mJwk, mKey)) {
+      return NS_ERROR_DOM_DATA_ERR;
+    }
+
+    if (mJwk.mPriv.WasPassed()) {
+      CryptoBuffer seed;
+      if (NS_FAILED(seed.FromJwkBase64(mJwk.mPriv.Value()))) {
+        return NS_ERROR_DOM_DATA_ERR;
+      }
+
+      UniqueSECKEYPrivateKey privKey =
+          CryptoKey::PrivateMLDSAKeyFromSeed(seed, mMLDSAParams);
+      if (!privKey) {
+        return NS_ERROR_DOM_DATA_ERR;
+      }
+
+      // The spec requires "pub" to match the key derived from "priv".
+      UniqueSECKEYPublicKey derived(SECKEY_ConvertToPublicKey(privKey.get()));
+      if (!derived || derived->keyType != mldsaKey) {
+        return NS_ERROR_DOM_OPERATION_ERR;
+      }
+
+      CryptoBuffer derivedPub;
+      if (NS_FAILED(
+              CryptoKey::PublicMLDSAKeyToRaw(derived.get(), derivedPub))) {
+        return NS_ERROR_DOM_OPERATION_ERR;
+      }
+
+      CryptoBuffer pub;
+      if (!mJwk.mPub.WasPassed() ||
+          NS_FAILED(pub.FromJwkBase64(mJwk.mPub.Value())) ||
+          derivedPub != pub) {
+        return NS_ERROR_DOM_DATA_ERR;
+      }
+
+      if (NS_FAILED(mKey->SetPrivateKey(privKey.get()))) {
+        return NS_ERROR_DOM_OPERATION_ERR;
+      }
+
+      mKey->SetType(CryptoKey::PRIVATE);
+
+      // If the [[type]] internal slot of result is "secret" or "private" and
+      // usages is empty, then throw a SyntaxError.
+      if (!mKey->HasAnyUsage()) {
+        return NS_ERROR_DOM_SYNTAX_ERR;
+      }
+      return NS_OK;
+    }
+
+    CryptoBuffer pub;
+    if (!mJwk.mPub.WasPassed() ||
+        NS_FAILED(pub.FromJwkBase64(mJwk.mPub.Value()))) {
+      return NS_ERROR_DOM_DATA_ERR;
+    }
+
+    UniqueSECKEYPublicKey pubKey =
+        CryptoKey::PublicMLDSAKeyFromRaw(pub, mMLDSAParams);
+    if (!pubKey) {
+      return NS_ERROR_DOM_DATA_ERR;
+    }
+
+    if (NS_FAILED(mKey->SetPublicKey(pubKey.get()))) {
+      return NS_ERROR_DOM_OPERATION_ERR;
+    }
+
+    mKey->SetType(CryptoKey::PUBLIC);
+    return NS_OK;
+  }
+};
+
 class ExportKeyTask : public WebCryptoTask {
  public:
   ExportKeyTask(const nsAString& aFormat, CryptoKey& aKey)
@@ -2375,6 +2694,7 @@ class ExportKeyTask : public WebCryptoTask {
         mExtractable(aKey.Extractable()),
         mAlg(aKey.Algorithm().JwkAlg()) {
     aKey.GetUsages(mKeyUsages);
+    mNeedsLargeStack = IsMLDSAAlgorithm(aKey.Algorithm().mName);
 
     if (!mSymKey.Assign(aKey.GetSymKey())) {
       mEarlyRv = NS_ERROR_OUT_OF_MEMORY;
@@ -2429,7 +2749,8 @@ class ExportKeyTask : public WebCryptoTask {
         case edKey:
         case ecKey:
         case ecMontKey:
-        case kyberKey: {
+        case kyberKey:
+        case mldsaKey: {
           nsresult rv =
               CryptoKey::PrivateKeyToPkcs8(mPrivateKey.get(), mResult);
           if (NS_FAILED(rv)) {
@@ -2445,21 +2766,25 @@ class ExportKeyTask : public WebCryptoTask {
         return NS_ERROR_DOM_INVALID_ACCESS_ERR;
       }
 
-      if (!mPublicKey || mPublicKey->keyType != kyberKey) {
-        return NS_ERROR_DOM_NOT_SUPPORTED_ERR;
+      if (mPublicKey && mPublicKey->keyType == kyberKey) {
+        return CryptoKey::PublicMLKEMKeyToRaw(mPublicKey.get(), mResult);
       }
-
-      return CryptoKey::PublicMLKEMKeyToRaw(mPublicKey.get(), mResult);
+      if (mPublicKey && mPublicKey->keyType == mldsaKey) {
+        return CryptoKey::PublicMLDSAKeyToRaw(mPublicKey.get(), mResult);
+      }
+      return NS_ERROR_DOM_NOT_SUPPORTED_ERR;
     } else if (mFormat.EqualsLiteral(WEBCRYPTO_KEY_FORMAT_RAW_SEED)) {
       if (mKeyType != CryptoKey::PRIVATE) {
         return NS_ERROR_DOM_INVALID_ACCESS_ERR;
       }
 
-      if (!mPrivateKey || mPrivateKey->keyType != kyberKey) {
-        return NS_ERROR_DOM_NOT_SUPPORTED_ERR;
+      if (mPrivateKey && mPrivateKey->keyType == kyberKey) {
+        return CryptoKey::PrivateMLKEMKeyToSeed(mPrivateKey.get(), mResult);
       }
-
-      return CryptoKey::PrivateMLKEMKeyToSeed(mPrivateKey.get(), mResult);
+      if (mPrivateKey && mPrivateKey->keyType == mldsaKey) {
+        return CryptoKey::PrivateMLDSAKeyToSeed(mPrivateKey.get(), mResult);
+      }
+      return NS_ERROR_DOM_NOT_SUPPORTED_ERR;
     } else if (mFormat.EqualsLiteral(WEBCRYPTO_KEY_FORMAT_SPKI)) {
       if (!mPublicKey) {
         return NS_ERROR_DOM_NOT_SUPPORTED_ERR;
@@ -2748,7 +3073,8 @@ GenerateAsymmetricKeyTask::GenerateAsymmetricKeyTask(
       mMechanism(CKM_INVALID_MECHANISM),
       mRsaParams(),
       mDhParams(),
-      mMLKEMParameterSet() {
+      mMLKEMParameterSet(),
+      mMLDSAParameterSet() {
   Init(aGlobal, aCx, aAlgName, aAlgorithm, aExtractable, aKeyUsages);
 }
 
@@ -2759,7 +3085,8 @@ GenerateAsymmetricKeyTask::GenerateAsymmetricKeyTask(
       mMechanism(CKM_INVALID_MECHANISM),
       mRsaParams(),
       mDhParams(),
-      mMLKEMParameterSet() {
+      mMLKEMParameterSet(),
+      mMLDSAParameterSet() {
   nsString algName;
   mEarlyRv = GetAlgorithmName(aCx, aAlgorithm, algName);
   if (NS_FAILED(mEarlyRv)) {
@@ -2874,6 +3201,20 @@ void GenerateAsymmetricKeyTask::Init(nsIGlobalObject* aGlobal, JSContext* aCx,
     mMLKEMParameterSet = mlKemParams.mParameterSet;
   }
 
+  else if (IsMLDSAAlgorithm(mAlgName)) {
+    MLDSAParams mlDsaParams;
+    if (!GetMLDSAParams(mAlgName, mlDsaParams)) {
+      mEarlyRv = NS_ERROR_DOM_NOT_SUPPORTED_ERR;
+      return;
+    }
+
+    mKeyPair->mPublicKey->Algorithm().MakeMlDsa(mAlgName);
+    mKeyPair->mPrivateKey->Algorithm().MakeMlDsa(mAlgName);
+    mMechanism = CKM_ML_DSA_KEY_PAIR_GEN;
+    mMLDSAParameterSet = mlDsaParams.mParameterSet;
+    mNeedsLargeStack = true;
+  }
+
   else {
     mEarlyRv = NS_ERROR_DOM_NOT_SUPPORTED_ERR;
     return;
@@ -2883,7 +3224,8 @@ void GenerateAsymmetricKeyTask::Init(nsIGlobalObject* aGlobal, JSContext* aCx,
   if (mAlgName.EqualsLiteral(WEBCRYPTO_ALG_RSASSA_PKCS1) ||
       mAlgName.EqualsLiteral(WEBCRYPTO_ALG_RSA_PSS) ||
       mAlgName.EqualsLiteral(WEBCRYPTO_ALG_ECDSA) ||
-      mAlgName.EqualsLiteral(WEBCRYPTO_ALG_ED25519)) {
+      mAlgName.EqualsLiteral(WEBCRYPTO_ALG_ED25519) ||
+      IsMLDSAAlgorithm(mAlgName)) {
     privateAllowedUsages = CryptoKey::SIGN;
     publicAllowedUsages = CryptoKey::VERIFY;
   } else if (mAlgName.EqualsLiteral(WEBCRYPTO_ALG_RSA_OAEP)) {
@@ -2954,6 +3296,9 @@ nsresult GenerateAsymmetricKeyTask::GenerateKeyPair(bool aSensitive) {
     }
     case CKM_ML_KEM_KEY_PAIR_GEN:
       param = &mMLKEMParameterSet;
+      break;
+    case CKM_ML_DSA_KEY_PAIR_GEN:
+      param = &mMLDSAParameterSet;
       break;
     default:
       return NS_ERROR_DOM_NOT_SUPPORTED_ERR;
@@ -3857,7 +4202,8 @@ already_AddRefed<WebCryptoTask> WebCryptoTask::CreateSignVerifyTask(
   } else if (algName.EqualsLiteral(WEBCRYPTO_ALG_RSASSA_PKCS1) ||
              algName.EqualsLiteral(WEBCRYPTO_ALG_RSA_PSS) ||
              algName.EqualsLiteral(WEBCRYPTO_ALG_ECDSA) ||
-             algName.EqualsLiteral(WEBCRYPTO_ALG_ED25519)) {
+             algName.EqualsLiteral(WEBCRYPTO_ALG_ED25519) ||
+             IsMLDSAAlgorithm(algName)) {
     return MakeAndAddRef<AsymmetricSignVerifyTask>(
         aCx, algName, aAlgorithm, aKey, aSignature, aData, aSign);
   }
@@ -3970,6 +4316,9 @@ already_AddRefed<WebCryptoTask> WebCryptoTask::CreateImportKeyTask(
   } else if (IsMLKEMAlgorithm(algName)) {
     return MakeAndAddRef<ImportMLKEMKeyTask>(
         aGlobal, aCx, aFormat, aKeyData, aAlgorithm, aExtractable, aKeyUsages);
+  } else if (IsMLDSAAlgorithm(algName)) {
+    return MakeAndAddRef<ImportMLDSAKeyTask>(
+        aGlobal, aCx, aFormat, aKeyData, aAlgorithm, aExtractable, aKeyUsages);
   } else {
     return MakeAndAddRef<FailureTask>(NS_ERROR_DOM_NOT_SUPPORTED_ERR);
   }
@@ -4000,7 +4349,9 @@ static bool Supports(const nsString& aAlgName, CryptoOperation aOperation) {
              aAlgName.EqualsLiteral(WEBCRYPTO_ALG_ED25519) ||
              aAlgName.EqualsLiteral(WEBCRYPTO_ALG_X25519) ||
              (StaticPrefs::dom_webcrypto_encapsulation_enabled() &&
-              IsMLKEMAlgorithm(aAlgName));
+              IsMLKEMAlgorithm(aAlgName)) ||
+             (StaticPrefs::dom_webcrypto_mldsa_enabled() &&
+              IsMLDSAAlgorithm(aAlgName));
   }
   MOZ_ASSERT_UNREACHABLE("Unknown CryptoOperation");
   return false;
@@ -4062,7 +4413,7 @@ already_AddRefed<WebCryptoTask> WebCryptoTask::CreateGenerateKeyTask(
              algName.EqualsASCII(WEBCRYPTO_ALG_ECDSA) ||
              algName.EqualsASCII(WEBCRYPTO_ALG_ED25519) ||
              algName.EqualsASCII(WEBCRYPTO_ALG_X25519) ||
-             IsMLKEMAlgorithm(algName)) {
+             IsMLKEMAlgorithm(algName) || IsMLDSAAlgorithm(algName)) {
     return MakeAndAddRef<GenerateAsymmetricKeyTask>(
         aGlobal, aCx, algName, aAlgorithm, aExtractable, aKeyUsages);
   } else {
@@ -4334,6 +4685,10 @@ already_AddRefed<WebCryptoTask> WebCryptoTask::CreateUnwrapKeyTask(
     importTask = MakeAndAddRef<ImportMLKEMKeyTask>(aGlobal, aCx, aFormat,
                                                    aUnwrappedKeyAlgorithm,
                                                    aExtractable, aKeyUsages);
+  } else if (IsMLDSAAlgorithm(keyAlgName)) {
+    importTask = MakeAndAddRef<ImportMLDSAKeyTask>(aGlobal, aCx, aFormat,
+                                                   aUnwrappedKeyAlgorithm,
+                                                   aExtractable, aKeyUsages);
   } else {
     return MakeAndAddRef<FailureTask>(NS_ERROR_DOM_NOT_SUPPORTED_ERR);
   }
@@ -4366,6 +4721,7 @@ WebCryptoTask::WebCryptoTask()
     : CancelableRunnable("WebCryptoTask"),
       mEarlyRv(NS_OK),
       mEarlyComplete(false),
+      mNeedsLargeStack(false),
       mOriginalEventTarget(nullptr),
       mRv(NS_ERROR_NOT_INITIALIZED) {}
 

@@ -155,6 +155,9 @@ void CryptoKey::GetAlgorithm(JSContext* aCx,
     case KeyAlgorithmProxy::MLKEM:
       converted = ToJSValue(aCx, mAlgorithm.mMlKem, &val);
       break;
+    case KeyAlgorithmProxy::MLDSA:
+      converted = ToJSValue(aCx, mAlgorithm.mMlDsa, &val);
+      break;
   }
   if (!converted) {
     aRv.NoteJSContextException(aCx);
@@ -404,7 +407,8 @@ uint32_t CryptoKey::GetAllowedUsagesForAlgorithm(const nsString& aAlgorithm) {
              aAlgorithm.EqualsASCII(WEBCRYPTO_ALG_RSASSA_PKCS1) ||
              aAlgorithm.EqualsASCII(WEBCRYPTO_ALG_RSA_PSS) ||
              aAlgorithm.EqualsASCII(WEBCRYPTO_ALG_ECDSA) ||
-             aAlgorithm.EqualsASCII(WEBCRYPTO_ALG_ED25519)) {
+             aAlgorithm.EqualsASCII(WEBCRYPTO_ALG_ED25519) ||
+             IsMLDSAAlgorithm(aAlgorithm)) {
     allowedUsages = SIGN | VERIFY;
   } else if (aAlgorithm.EqualsASCII(WEBCRYPTO_ALG_ECDH) ||
              aAlgorithm.EqualsASCII(WEBCRYPTO_ALG_HKDF) ||
@@ -1051,6 +1055,30 @@ nsresult CryptoKey::PrivateKeyToJwk(SECKEYPrivateKey* aPrivKey,
       }
       return NS_OK;
     }
+
+    case mldsaKey: {
+      CryptoBuffer seed;
+      nsresult rv = PrivateMLDSAKeyToSeed(aPrivKey, seed);
+      if (NS_FAILED(rv)) {
+        return rv;
+      }
+
+      UniqueSECKEYPublicKey pubKey(SECKEY_ConvertToPublicKey(aPrivKey));
+      if (!pubKey || pubKey->keyType != mldsaKey) {
+        return NS_ERROR_DOM_OPERATION_ERR;
+      }
+
+      rv = PublicKeyToJwk(pubKey.get(), aRetVal);
+      if (NS_FAILED(rv)) {
+        return rv;
+      }
+
+      aRetVal.mPriv.Construct();
+      if (NS_FAILED(seed.ToJwkBase64(aRetVal.mPriv.Value()))) {
+        return NS_ERROR_DOM_OPERATION_ERR;
+      }
+      return NS_OK;
+    }
     default:
       return NS_ERROR_DOM_NOT_SUPPORTED_ERR;
   }
@@ -1284,6 +1312,17 @@ nsresult CryptoKey::PublicKeyToJwk(SECKEYPublicKey* aPubKey,
       aRetVal.mKty = NS_LITERAL_STRING_FROM_CSTRING(JWK_TYPE_AKP);
       return NS_OK;
     }
+    case mldsaKey: {
+      CryptoBuffer pub;
+      aRetVal.mPub.Construct();
+      if (NS_FAILED(PublicMLDSAKeyToRaw(aPubKey, pub)) ||
+          NS_FAILED(pub.ToJwkBase64(aRetVal.mPub.Value()))) {
+        return NS_ERROR_DOM_OPERATION_ERR;
+      }
+
+      aRetVal.mKty = NS_LITERAL_STRING_FROM_CSTRING(JWK_TYPE_AKP);
+      return NS_OK;
+    }
     default:
       return NS_ERROR_DOM_NOT_SUPPORTED_ERR;
   }
@@ -1465,6 +1504,98 @@ nsresult CryptoKey::PrivateMLKEMKeyToSeed(SECKEYPrivateKey* aPrivKey,
   return NS_OK;
 }
 
+UniqueSECKEYPublicKey CryptoKey::PublicMLDSAKeyFromRaw(
+    CryptoBuffer& aKeyData, const MLDSAParams& aMLDSAParams) {
+  if (aKeyData.Length() != aMLDSAParams.mPublicKeyLength) {
+    return nullptr;
+  }
+
+  if (!EnsureNSSInitializedChromeOrContent()) {
+    return nullptr;
+  }
+
+  UniquePLArenaPool arena(PORT_NewArena(DER_DEFAULT_CHUNKSIZE));
+  if (!arena) {
+    return nullptr;
+  }
+
+  UniqueSECKEYPublicKey key(PORT_ArenaZNew(arena.get(), SECKEYPublicKey));
+  if (!key) {
+    return nullptr;
+  }
+
+  key->arena = arena.release();
+  key->keyType = mldsaKey;
+  key->pkcs11Slot = nullptr;
+  key->pkcs11ID = CK_INVALID_HANDLE;
+  key->u.mldsa.paramSet = aMLDSAParams.mOid;
+
+  if (!aKeyData.ToSECItem(key->arena, &key->u.mldsa.publicValue)) {
+    return nullptr;
+  }
+
+  if (!PublicKeyValid(key.get())) {
+    return nullptr;
+  }
+
+  return key;
+}
+
+nsresult CryptoKey::PublicMLDSAKeyToRaw(SECKEYPublicKey* aPubKey,
+                                        CryptoBuffer& aRetVal) {
+  if (aPubKey->keyType != mldsaKey) {
+    return NS_ERROR_DOM_OPERATION_ERR;
+  }
+
+  if (!aRetVal.Assign(&aPubKey->u.mldsa.publicValue)) {
+    return NS_ERROR_DOM_OPERATION_ERR;
+  }
+  return NS_OK;
+}
+
+UniqueSECKEYPrivateKey CryptoKey::PrivateMLDSAKeyFromSeed(
+    const CryptoBuffer& aSeed, const MLDSAParams& aMLDSAParams) {
+  if (aSeed.Length() != ML_DSA_SEED_LEN) {
+    return nullptr;
+  }
+
+  CK_OBJECT_CLASS privateKeyValue = CKO_PRIVATE_KEY;
+  CK_KEY_TYPE mlDsaValue = CKK_ML_DSA;
+  CK_BBOOL falseValue = CK_FALSE;
+  CK_ML_DSA_PARAMETER_SET_TYPE parameterSet = aMLDSAParams.mParameterSet;
+
+  CK_ATTRIBUTE keyTemplate[7] = {
+      {CKA_CLASS, &privateKeyValue, sizeof(privateKeyValue)},
+      {CKA_KEY_TYPE, &mlDsaValue, sizeof(mlDsaValue)},
+      {CKA_TOKEN, &falseValue, sizeof(falseValue)},
+      {CKA_SENSITIVE, &falseValue, sizeof(falseValue)},
+      {CKA_PRIVATE, &falseValue, sizeof(falseValue)},
+      {CKA_PARAMETER_SET, &parameterSet, sizeof(parameterSet)},
+      {CKA_SEED, (void*)aSeed.Elements(), (CK_ULONG)aSeed.Length()},
+  };
+
+  return PrivateKeyFromPrivateKeyTemplate(keyTemplate, std::size(keyTemplate));
+}
+
+nsresult CryptoKey::PrivateMLDSAKeyToSeed(SECKEYPrivateKey* aPrivKey,
+                                          CryptoBuffer& aRetVal) {
+  ScopedAutoSECItem seed;
+  if (PK11_ReadRawAttribute(PK11_TypePrivKey, aPrivKey, CKA_SEED, &seed) !=
+      SECSuccess) {
+    return NS_ERROR_DOM_OPERATION_ERR;
+  }
+
+  if (seed.len != ML_DSA_SEED_LEN) {
+    return NS_ERROR_DOM_OPERATION_ERR;
+  }
+
+  if (!aRetVal.Assign(&seed)) {
+    return NS_ERROR_DOM_OPERATION_ERR;
+  }
+
+  return NS_OK;
+}
+
 bool PublicECKeyEncoded(SECKEYPublicKey* aPubKey) {
   if (!aPubKey) {
     return false;
@@ -1532,7 +1663,7 @@ bool CryptoKey::WriteStructuredClone(JSContext* aCX,
   // Write in five pieces
   // 1. Attributes
   // 2. Symmetric key as raw (if present)
-  // 3. Private key as pkcs8, or as its seed for ML-KEM (if present)
+  // 3. Private key as pkcs8, or as its seed for ML-KEM and ML-DSA (if present)
   // 4. Public key as spki (if present)
   // 5. Algorithm in whatever form it chooses
   CryptoBuffer priv, pub;
@@ -1541,6 +1672,11 @@ bool CryptoKey::WriteStructuredClone(JSContext* aCX,
     if (mPrivateKey->keyType == kyberKey) {
       if (NS_FAILED(
               CryptoKey::PrivateMLKEMKeyToSeed(mPrivateKey.get(), priv))) {
+        return false;
+      }
+    } else if (mPrivateKey->keyType == mldsaKey) {
+      if (NS_FAILED(
+              CryptoKey::PrivateMLDSAKeyToSeed(mPrivateKey.get(), priv))) {
         return false;
       }
     } else if (NS_FAILED(
@@ -1587,8 +1723,11 @@ already_AddRefed<CryptoKey> CryptoKey::ReadStructuredClone(
   }
   if (priv.Length() > 0) {
     MLKEMParams mlKemParams;
+    MLDSAParams mlDsaParams;
     if (GetMLKEMParams(key->mAlgorithm.mName, mlKemParams)) {
       key->mPrivateKey = CryptoKey::PrivateMLKEMKeyFromSeed(priv, mlKemParams);
+    } else if (GetMLDSAParams(key->mAlgorithm.mName, mlDsaParams)) {
+      key->mPrivateKey = CryptoKey::PrivateMLDSAKeyFromSeed(priv, mlDsaParams);
     } else {
       key->mPrivateKey = CryptoKey::PrivateKeyFromPkcs8(priv);
     }

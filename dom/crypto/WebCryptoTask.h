@@ -153,6 +153,10 @@ class WebCryptoTask : public CancelableRunnable {
   RefPtr<Promise> mResultPromise;
   nsresult mEarlyRv;
   bool mEarlyComplete;
+  // Dispatch to a pool with nsIThreadManager::LargeStackSize() stacks instead
+  // of the shared background pool (nsIThreadManager::kThreadPoolStackSize).
+  // NSS's ML-DSA signing and key generation exceed the latter.
+  bool mNeedsLargeStack;
 
   WebCryptoTask();
   virtual ~WebCryptoTask();
@@ -206,6 +210,7 @@ class GenerateAsymmetricKeyTask : public WebCryptoTask {
   PK11RSAGenParams mRsaParams;
   SECKEYDHParams mDhParams;
   CK_ML_KEM_PARAMETER_SET_TYPE mMLKEMParameterSet;
+  CK_ML_DSA_PARAMETER_SET_TYPE mMLDSAParameterSet;
   nsString mNamedCurve;
 
   // Generates the key pair. `aSensitive` generates a private key that can't be

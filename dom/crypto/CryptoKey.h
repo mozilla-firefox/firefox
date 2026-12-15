@@ -189,6 +189,16 @@ class CryptoKey final : public nsISupports, public nsWrapperCache {
   static nsresult PrivateMLKEMKeyToSeed(SECKEYPrivateKey* aPrivKey,
                                         CryptoBuffer& aRetVal);
 
+  static UniqueSECKEYPublicKey PublicMLDSAKeyFromRaw(
+      CryptoBuffer& aKeyData, const MLDSAParams& aMLDSAParams);
+  static nsresult PublicMLDSAKeyToRaw(SECKEYPublicKey* aPubKey,
+                                      CryptoBuffer& aRetVal);
+
+  static UniqueSECKEYPrivateKey PrivateMLDSAKeyFromSeed(
+      const CryptoBuffer& aSeed, const MLDSAParams& aMLDSAParams);
+  static nsresult PrivateMLDSAKeyToSeed(SECKEYPrivateKey* aPrivKey,
+                                        CryptoBuffer& aRetVal);
+
   static bool PublicKeyValid(SECKEYPublicKey* aPubKey);
 
   // Structured clone methods use these to clone keys
