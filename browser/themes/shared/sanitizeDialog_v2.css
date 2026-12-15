@@ -134,7 +134,7 @@ dialog[inbrowserwindow] {
   padding: var(--space-large) var(--space-medium);
 }
 
-dialog[inbrowserwindow] groupbox,
+dialog[inbrowserwindow] .clearing-group,
 dialog[inbrowserwindow] #sanitizeEverythingWarningBox,
 dialog[inbrowserwindow] #SanitizeDurationBox {
   margin-inline: var(--space-xsmall);
@@ -148,7 +148,7 @@ dialog[inbrowserwindow] #sanitizeDurationSuffixLabel {
   margin-inline-end: 0;
 }
 
-dialog[inbrowserwindow] groupbox:last-child {
+dialog[inbrowserwindow] .clearing-group {
   margin-block: var(--space-small) var(--space-xsmall);
 }
 

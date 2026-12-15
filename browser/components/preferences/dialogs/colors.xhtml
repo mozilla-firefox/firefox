@@ -37,12 +37,13 @@
     </keyset>
 
     <hbox id="custom-colors">
-      <groupbox flex="1" class="color-container">
-        <label
-          ><html:h2
-            class="heading-medium"
-            data-l10n-id="colors-text-and-background"
-        /></label>
+      <html:fieldset class="color-container plain">
+        <html:legend
+          ><label
+            ><html:h2
+              class="heading-medium"
+              data-l10n-id="colors-text-and-background" /></label
+        ></html:legend>
         <hbox align="center" class="color-row">
           <html:moz-input-color
             value="CanvasText"
@@ -63,12 +64,15 @@
             preference="browser.display.background_color"
           ></html:moz-input-color>
         </hbox>
-      </groupbox>
+      </html:fieldset>
 
-      <groupbox flex="1" class="color-container">
-        <label
-          ><html:h2 class="heading-medium" data-l10n-id="colors-links-header"
-        /></label>
+      <html:fieldset class="color-container plain">
+        <html:legend
+          ><label
+            ><html:h2
+              class="heading-medium"
+              data-l10n-id="colors-links-header" /></label
+        ></html:legend>
         <hbox align="center" class="color-row">
           <html:moz-input-color
             value="LinkText"
@@ -89,7 +93,7 @@
             preference="browser.visited_color"
           ></html:moz-input-color>
         </hbox>
-      </groupbox>
+      </html:fieldset>
     </hbox>
 
     <!-- Load the script after the elements for layout issues (bug 1501755). -->

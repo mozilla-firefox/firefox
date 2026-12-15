@@ -59,12 +59,13 @@
       />
     </hbox>
 
-    <groupbox>
-      <label
-        ><html:h2
-          class="heading-medium"
-          data-l10n-id="connection-proxy-configure"
-      /></label>
+    <html:fieldset class="plain">
+      <html:legend
+        ><label
+          ><html:h2
+            class="heading-medium"
+            data-l10n-id="connection-proxy-configure" /></label
+      ></html:legend>
 
       <radiogroup id="networkProxyType" preference="network.proxy.type">
         <radio value="0" data-l10n-id="connection-proxy-option-no" />
@@ -227,7 +228,7 @@
           />
         </hbox>
       </radiogroup>
-    </groupbox>
+    </html:fieldset>
     <separator class="thin" />
     <label data-l10n-id="connection-proxy-noproxy" control="networkProxyNone" />
     <html:textarea

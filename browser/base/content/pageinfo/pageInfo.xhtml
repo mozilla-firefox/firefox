@@ -279,8 +279,8 @@
     <!-- Security & Privacy -->
     <vbox id="securityPanel">
       <!-- Identity Section -->
-      <groupbox>
-        <label class="header" data-l10n-id="security-view-identity"/>
+      <html:fieldset class="plain">
+        <html:legend><label class="header" data-l10n-id="security-view-identity"/></html:legend>
         <table xmlns="http://www.w3.org/1999/xhtml">
           <!-- Domain -->
           <tr>
@@ -335,11 +335,11 @@
             </td>
           </tr>
         </table>
-      </groupbox>
+      </html:fieldset>
 
       <!-- Privacy & History section -->
-      <groupbox>
-        <label class="header" data-l10n-id="security-view-privacy"/>
+      <html:fieldset class="plain">
+        <html:legend><label class="header" data-l10n-id="security-view-privacy"/></html:legend>
         <table id="securityTable" xmlns="http://www.w3.org/1999/xhtml">
           <!-- History -->
           <tr>
@@ -380,16 +380,16 @@
             </td>
           </tr>
         </table>
-      </groupbox>
+      </html:fieldset>
 
       <!-- Technical Details section -->
-      <groupbox>
-        <label class="header" data-l10n-id="security-view-technical"/>
+      <html:fieldset class="plain">
+        <html:legend><label class="header" data-l10n-id="security-view-technical"/></html:legend>
         <label id="security-technical-shortform"/>
         <description id="security-technical-longform1"/>
         <description id="security-technical-longform2"/>
         <description id="security-technical-certificate-transparency"/>
-      </groupbox>
+      </html:fieldset>
 
       <hbox pack="end">
         <button command="cmd_help" data-l10n-id="help-button" class="help-button"/>

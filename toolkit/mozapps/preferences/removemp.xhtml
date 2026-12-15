@@ -38,8 +38,11 @@
 
     <separator class="thin" />
 
-    <groupbox>
-      <label data-l10n-id="remove-primary-password-info" />
+    <vbox role="group" aria-labelledby="remove-primary-password-info">
+      <label
+        id="remove-primary-password-info"
+        data-l10n-id="remove-primary-password-info"
+      />
 
       <html:div
         id="password-container"
@@ -52,7 +55,7 @@
           aria-describedby="warnings"
         ></html:moz-input-password>
       </html:div>
-    </groupbox>
+    </vbox>
 
     <separator />
   </dialog>

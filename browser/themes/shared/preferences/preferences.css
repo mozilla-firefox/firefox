@@ -127,7 +127,6 @@
 }
 
 html|div[data-category],
-groupbox[data-category],
 setting-group[data-category] {
   margin: 0 0 var(--space-xlarge);
 }

@@ -210,6 +210,18 @@ html|select:where(:not([size], [multiple])) {
   padding: var(--space-xsmall);
 }
 
+html|fieldset.plain {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+html|fieldset.plain > html|legend {
+  padding: 0;
+}
+
 /* XUL iframe */
 
 xul|iframe {

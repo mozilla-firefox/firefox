@@ -7,6 +7,14 @@
   gap: var(--space-small);
 }
 
+#custom-colors .color-container {
+  flex: 1;
+}
+
+#custom-colors legend {
+  margin-block-end: var(--space-small);
+}
+
 #custom-colors .color-picker {
   width: 100%;
 }
