@@ -50,6 +50,7 @@ CROP_TOP, CROP_BOTTOM, CROP_LEFT, CROP_RIGHT = (
     0,
     20,
 )
+CROP_BORDER_THICKNESS = 10
 SUPPORTED_DEVICES = {"Pixel 6": "p6", "SM-S921B": "s24"}
 CRITICAL_METRICS = {("newssite_applink_startup", "SM-A55")}
 VALID_IMAGES_DIR = "testing/performance/mobile-startup/expected_startup_screenshots"
@@ -317,9 +318,32 @@ class ImageAnalzer:
         )
         cv2.imwrite(
             save_image_location,
-            self.get_image(compare_to_end_frame, cropped=False, bw=False),
+            self.draw_crop_region(
+                self.get_image(compare_to_end_frame, cropped=False, bw=False)
+            ),
         )
         return compare_to_end_frame
+
+    def draw_crop_region(self, frame):
+        width = int(self.width)
+        height = int(self.height)
+        right = width - CROP_RIGHT - 1
+        bottom = height - CROP_BOTTOM - 1
+        for offset in range(1, CROP_BORDER_THICKNESS + 1):
+            cv2.rectangle(
+                frame,
+                (
+                    max(CROP_LEFT - offset, offset - 1),
+                    max(CROP_TOP - offset, offset - 1),
+                ),
+                (
+                    min(right + offset, width - offset),
+                    min(bottom + offset, height - offset),
+                ),
+                (0, 0, 255),
+                1,
+            )
+        return frame
 
     def get_time_from_frame_num(self, frame_num):
         self.video.set(cv2.CAP_PROP_POS_FRAMES, frame_num)
