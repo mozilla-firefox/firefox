@@ -6,3 +6,5 @@ toolkit.jar:
   content/global/aboutPDF.html    (content/aboutPDF.html)
   content/global/aboutPDF.mjs     (content/aboutPDF.mjs)
   content/global/aboutPDF.css     (content/aboutPDF.css)
+  content/global/pdf-default-info-bar.css    (content/pdf-default-info-bar.css)
+  content/global/pdf-default-info-bar.mjs    (content/pdf-default-info-bar.mjs)

@@ -338,6 +338,8 @@ var allowlist = [
   {
     file: "moz-src:///browser/components/backup/resources/CookiesBackupResource.sys.mjs",
   },
+  // Bug 2094826: The PDF viewer will use this info bar.
+  { file: "chrome://global/content/pdf-default-info-bar.mjs" },
 ];
 
 if (AppConstants.NIGHTLY_BUILD) {

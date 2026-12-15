@@ -1,0 +1,32 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+:host {
+  --message-bar-container-padding-block: 0;
+  --message-bar-container-padding-inline: var(--space-medium) 0;
+
+  border-radius: 0;
+  border-inline: none;
+  border-block-start: none;
+
+  /* Keep in sync with the Nova value of moz-promo's --promo-background-color-vibrant. */
+  @media not (prefers-contrast) {
+    --message-bar-background-color: light-dark(var(--color-violet-desaturated-10), var(--color-violet-desaturated-70));
+  }
+}
+
+.kit-container {
+  align-self: flex-end;
+  flex-shrink: 0;
+}
+
+.kit {
+  display: block;
+  height: calc(var(--size-item-large) + var(--space-medium));
+
+  /* The illustration faces left; turn Kit towards the text. */
+  &:dir(ltr) {
+    scale: -1 1;
+  }
+}

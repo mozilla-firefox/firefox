@@ -65,7 +65,7 @@ export default class SidebarPinsPromo extends MozLitElement {
     },
     {
       name: "foxy",
-      src: "chrome://browser/skin/sidebar/kit-pinned-tabs-promo.svg",
+      src: "chrome://global/skin/illustrations/kit-curious.svg",
     },
     {
       name: "gmail",
