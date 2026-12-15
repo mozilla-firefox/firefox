@@ -868,17 +868,39 @@ export class PanelList extends HTMLElement {
 
     // Wait until the next paint for the alignment to be set and panel to be
     // visible.
-    requestAnimationFrame(() => {
-      if (this.wasOpenedByKeyboard) {
-        // Focus the first focusable panel-item if opened by keyboard.
-        this.focusWalker.currentNode = this;
-        this.focusWalker.nextNode();
-      }
+    await this.#whenVisible();
+    if (!this.open) {
+      return;
+    }
 
-      this.lastAnchorNode?.setAttribute("aria-expanded", "true");
+    if (this.wasOpenedByKeyboard) {
+      // Focus the first focusable panel-item if opened by keyboard.
+      this.focusWalker.currentNode = this;
+      this.focusWalker.nextNode();
+    }
 
-      checkAccessKeys(this);
-      this.sendEvent("shown");
+    this.lastAnchorNode?.setAttribute("aria-expanded", "true");
+
+    checkAccessKeys(this);
+    this.sendEvent("shown");
+  }
+
+  #whenVisible() {
+    let panel = this.parentIsXULPanel() ? this.parentElement : null;
+    if (!panel || panel.state == "open") {
+      return new Promise(requestAnimationFrame);
+    }
+    return new Promise(resolve => {
+      let listener = event => {
+        if (event.target != panel) {
+          return;
+        }
+        panel.removeEventListener("popupshown", listener);
+        panel.removeEventListener("popuphidden", listener);
+        resolve();
+      };
+      panel.addEventListener("popupshown", listener);
+      panel.addEventListener("popuphidden", listener);
     });
   }
 
