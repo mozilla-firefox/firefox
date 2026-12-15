@@ -887,7 +887,7 @@ export class AIChatContent extends MozLitElement {
     );
 
     if (assistantLastMessage) {
-      assistantLastMessage.isLastChunk = true;
+      assistantLastMessage.isFinalChunk = true;
       // Freeze the message's own snapshot from the completion event so it
       // matches the URLs it lists; later searches won't alter it.
       const records = message.historyResults;
@@ -967,7 +967,7 @@ export class AIChatContent extends MozLitElement {
       this.assistantIsLoading ||
       this.isSearching ||
       lastMessage.role !== "assistant" ||
-      !lastMessage.isLastChunk;
+      !lastMessage.isFinalChunk;
 
     this.#scrollPositions.set(lastMessage.convId, {
       scrollTop: wrapper.scrollTop,
@@ -1125,8 +1125,8 @@ export class AIChatContent extends MozLitElement {
       ? []
       : followUpSuggestions.slice(0, FOLLOW_UP_QTY);
 
-    const isLastChunk =
-      !!isPreviousMessage || !!this.conversationState[ordinal]?.isLastChunk;
+    const isFinalChunk =
+      !!isPreviousMessage || !!this.conversationState[ordinal]?.isFinalChunk;
 
     // History results travel on the message, build this message's snapshot Map
     // from the records the parent dispatched, keyed by URL.
@@ -1155,7 +1155,7 @@ export class AIChatContent extends MozLitElement {
         : null,
       appliedMemories: memoriesApplied ?? [],
       showCallout: !!showMemoriesCallout || keepCallout,
-      isLastChunk,
+      isFinalChunk,
       toolUIData,
       toolUIDraft,
       historyResultsMap,
@@ -1945,7 +1945,7 @@ export class AIChatContent extends MozLitElement {
           .messageL10n=${msg.messageL10n}
           .role=${msg.role}
           .messageId=${msg.messageId}
-          .complete=${msg.role === "assistant" && !!msg.isLastChunk}
+          .complete=${msg.role === "assistant" && !!msg.isFinalChunk}
           .conversationId=${this.conversationId}
           .seenUrls=${this.seenUrls}
           .historyResults=${msg.historyResultsMap}
@@ -1955,12 +1955,12 @@ export class AIChatContent extends MozLitElement {
               .filter(part => part.toolUIData && !isRetryComponent(part))
               .map(part => this.#renderToolUI(part))
           : nothing}
-        ${msg.role === "assistant" && msg.isLastChunk && msg.citations?.length
+        ${msg.role === "assistant" && msg.isFinalChunk && msg.citations?.length
           ? html`<chat-assistant-citations
               .citations=${msg.citations}
             ></chat-assistant-citations>`
           : nothing}
-        ${msg.role === "assistant" && msg.isLastChunk
+        ${msg.role === "assistant" && msg.isFinalChunk
           ? // TODO(Bug 2066269): remove hideRetry once resume-activity has
             // its own retry path.
             html`
