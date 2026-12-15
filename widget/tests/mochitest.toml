@@ -96,6 +96,13 @@ skip-if = [
   "os == 'android'", #  Fx on android does not currently support DND
 ]
 
+["test_force_click_on_mac.html"]
+run-if = [
+  "os == 'mac'",
+]
+skip-if = ["headless"] # HeadlessWidget can't synthesize pressure events
+support-files = ["!/gfx/layers/apz/test/mochitest/apz_test_utils.js"]
+
 ["test_ime_state_contenteditable_false.html"]
 
 ["test_keypress_event_with_alt_on_mac.html"]

@@ -1,0 +1,314 @@
+<!-- Any copyright is dedicated to the Public Domain.
+     https://creativecommons.org/publicdomain/zero/1.0/ -->
+<html>
+<head>
+  <title>Test that force click showing the dictionary doesn't cause click event on Mac</title>
+  <script src="/tests/SimpleTest/EventUtils.js"></script>
+  <script src="/tests/SimpleTest/SimpleTest.js"></script>
+  <script src="/tests/SimpleTest/SpecialPowers.js"></script>
+  <script src="/tests/SimpleTest/paint_listener.js"></script>
+  <script src="/tests/gfx/layers/apz/test/mochitest/apz_test_utils.js"></script>
+  <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css">
+  <style>
+    #textlink {
+      font-size: 40px;
+    }
+    #emptylink {
+      display: block;
+      width: 100px;
+      height: 100px;
+      background-color: lightgreen;
+    }
+    #checkbox {
+      width: 40px;
+      height: 40px;
+    }
+  </style>
+</head>
+<body>
+<p><a id="textlink" href="#text">dictionary</a></p>
+<a id="emptylink" href="#empty"></a>
+<input id="checkbox" type="checkbox">
+<script type="application/javascript">
+
+let chromeScript;
+let skippedPopups = [];
+let skippedPopupWaiter = null;
+
+function promiseSkippedPopup() {
+  if (skippedPopups.length) {
+    return Promise.resolve(skippedPopups.shift());
+  }
+  return new Promise(resolve => {
+    skippedPopupWaiter = resolve;
+  });
+}
+
+function waitAndCheckMouseEvents(aTarget, aExpectedEvents) {
+  const types = ["mousedown", "mouseup", "contextmenu", "click", "auxclick"];
+  return new Promise((aResolve, aReject) => {
+    let timer;
+    let cleanup = function() {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      for (const type of types) {
+        aTarget.removeEventListener(type, listener);
+      }
+    };
+
+    let listener = function(aEvent) {
+      if (aEvent.type != "click" || aTarget.localName == "a") {
+        aEvent.preventDefault();
+      }
+      let expectedEvent = aExpectedEvents.shift();
+      if (!expectedEvent) {
+        cleanup();
+        ok(false, `receive unexpected ${aEvent.type} event`);
+        aReject(new Error(`receive unexpected ${aEvent.type} event`));
+        return;
+      }
+
+      isDeeply(
+        [aEvent.type, aEvent.button],
+        expectedEvent,
+        `check received ${aEvent.type} event`
+      );
+      if (!aExpectedEvents.length) {
+        // Wait a bit to see if there is any unexpected event.
+        timer = setTimeout(function() {
+          cleanup();
+          aResolve();
+        }, 0);
+      }
+    };
+
+    for (const type of types) {
+      aTarget.addEventListener(type, listener);
+    }
+  });
+}
+
+function promisePressureStage(aTarget, aStage) {
+  const rect = aTarget.getBoundingClientRect();
+  const x = Math.round(
+    (rect.left + rect.width / 2 + window.mozInnerScreenX) *
+      window.devicePixelRatio
+  );
+  const y = Math.round(
+    (rect.top + rect.height / 2 + window.mozInnerScreenY) *
+      window.devicePixelRatio
+  );
+  return new Promise(resolve =>
+    SpecialPowers.getDOMWindowUtils(window).sendNativeTouchpadPressureStage(
+      x,
+      y,
+      aStage,
+      resolve
+    )
+  );
+}
+
+// Presses aTarget, changes the pressure through aStages and releases it. If
+// aExpectedLookup is given, waits for the dictionary popup to be requested for
+// it before releasing.
+async function pressAndRelease(
+  aTarget,
+  aStages,
+  { expectedLookup, ctrlKey = false } = {}
+) {
+  const modifiers = ctrlKey ? { ctrlKey } : {};
+  await promiseNativeMouseEvent({
+    type: "mousedown",
+    target: aTarget,
+    atCenter: true,
+    modifiers,
+  });
+  for (const stage of aStages) {
+    await promisePressureStage(aTarget, stage);
+    if (stage == 2 && expectedLookup) {
+      is(
+        await promiseSkippedPopup(),
+        expectedLookup,
+        "dictionary popup should be requested for the word"
+      );
+    }
+  }
+  await promiseNativeMouseEvent({
+    type: "mouseup",
+    target: aTarget,
+    atCenter: true,
+    modifiers,
+  });
+}
+
+add_setup(async function() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["widget.macos.test.skip-dictionary-popup", true]],
+  });
+  chromeScript = SpecialPowers.loadChromeScript(() => {
+    /* global sendAsyncMessage, addMessageListener */
+    const topic = "test-dictionary-popup-skipped";
+    function observer(aSubject, aTopic, aData) {
+      sendAsyncMessage("popup-skipped", aData);
+    }
+    Services.obs.addObserver(observer, topic);
+    addMessageListener("cleanup", () => {
+      Services.obs.removeObserver(observer, topic);
+    });
+  });
+  chromeScript.addMessageListener("popup-skipped", aText => {
+    if (skippedPopupWaiter) {
+      skippedPopupWaiter(aText);
+      skippedPopupWaiter = null;
+    } else {
+      skippedPopups.push(aText);
+    }
+  });
+  SimpleTest.registerCleanupFunction(() => {
+    chromeScript.sendAsyncMessage("cleanup");
+    chromeScript.destroy();
+  });
+  await SimpleTest.promiseFocus();
+  await waitUntilApzStable();
+});
+
+add_task(async function TestForceClickShowingDictionary() {
+  const target = document.getElementById("textlink");
+  const promise = waitAndCheckMouseEvents(target, [
+    ["mousedown", 0],
+    ["mouseup", 0],
+  ]);
+  await pressAndRelease(target, [1, 2, 1, 0], { expectedLookup: "dictionary" });
+  await promise;
+});
+
+add_task(async function TestClickAfterForceClick() {
+  const target = document.getElementById("textlink");
+  const promise = waitAndCheckMouseEvents(target, [
+    ["mousedown", 0],
+    ["mouseup", 0],
+    ["click", 0],
+  ]);
+  await pressAndRelease(target, []);
+  await promise;
+});
+
+add_task(async function TestClickWithoutForce() {
+  const target = document.getElementById("textlink");
+  const promise = waitAndCheckMouseEvents(target, [
+    ["mousedown", 0],
+    ["mouseup", 0],
+    ["click", 0],
+  ]);
+  await pressAndRelease(target, [1, 0]);
+  await promise;
+});
+
+add_task(async function TestStage2WithoutStage1() {
+  const target = document.getElementById("textlink");
+  const promise = waitAndCheckMouseEvents(target, [
+    ["mousedown", 0],
+    ["mouseup", 0],
+    ["click", 0],
+  ]);
+  await pressAndRelease(target, [2, 0]);
+  await promise;
+});
+
+add_task(async function TestForceClickWithoutWord() {
+  const target = document.getElementById("emptylink");
+  const promise = waitAndCheckMouseEvents(target, [
+    ["mousedown", 0],
+    ["mouseup", 0],
+    ["click", 0],
+  ]);
+  await pressAndRelease(target, [1, 2, 1, 0]);
+  await promise;
+  is(skippedPopups.length, 0, "dictionary popup shouldn't be requested");
+});
+
+add_task(async function TestForceClickOnCheckbox() {
+  const target = document.getElementById("checkbox");
+  ok(!target.checked, "checkbox should be unchecked before force click");
+  const promise = waitAndCheckMouseEvents(target, [
+    ["mousedown", 0],
+    ["mouseup", 0],
+    ["click", 0],
+  ]);
+  await pressAndRelease(target, [1, 2, 1, 0]);
+  await promise;
+  is(skippedPopups.length, 0, "dictionary popup shouldn't be requested");
+  ok(target.checked, "force click should toggle checkbox");
+});
+
+add_task(async function TestForceClickWithPrefDisabled() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["widget.macos.force-click-lookup-prevents-click", false]],
+  });
+  const target = document.getElementById("textlink");
+  const promise = waitAndCheckMouseEvents(target, [
+    ["mousedown", 0],
+    ["mouseup", 0],
+    ["click", 0],
+  ]);
+  await pressAndRelease(target, [1, 2, 1, 0], { expectedLookup: "dictionary" });
+  await promise;
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function TestCtrlForceClick() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["dom.event.treat_ctrl_click_as_right_click.disabled", true]],
+  });
+  const target = document.getElementById("textlink");
+  let promise = waitAndCheckMouseEvents(target, [
+    ["mousedown", 0],
+    ["contextmenu", 0],
+    ["mouseup", 0],
+  ]);
+  await pressAndRelease(target, [1, 2, 1, 0], {
+    expectedLookup: "dictionary",
+    ctrlKey: true,
+  });
+  await promise;
+
+  promise = waitAndCheckMouseEvents(target, [
+    ["mousedown", 0],
+    ["mouseup", 0],
+    ["click", 0],
+  ]);
+  await pressAndRelease(target, []);
+  await promise;
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function TestCtrlForceClickAsRightClick() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["dom.event.treat_ctrl_click_as_right_click.disabled", false]],
+  });
+  const target = document.getElementById("textlink");
+  let promise = waitAndCheckMouseEvents(target, [
+    ["mousedown", 2],
+    ["contextmenu", 2],
+    ["mouseup", 2],
+  ]);
+  await pressAndRelease(target, [1, 2, 1, 0], {
+    expectedLookup: "dictionary",
+    ctrlKey: true,
+  });
+  await promise;
+
+  promise = waitAndCheckMouseEvents(target, [
+    ["mousedown", 0],
+    ["mouseup", 0],
+    ["click", 0],
+  ]);
+  await pressAndRelease(target, []);
+  await promise;
+  await SpecialPowers.popPrefEnv();
+});
+</script>
+</body>
+</html>

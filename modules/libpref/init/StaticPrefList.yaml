@@ -21720,6 +21720,20 @@
   type: bool
   value: true
   mirror: always
+
+# Whether releasing a force click which shows the dictionary popup doesn't
+# cause a click, like in Safari.
+- name: widget.macos.force-click-lookup-prevents-click
+  type: bool
+  value: true
+  mirror: always
+
+# For tests: skip showing the dictionary popup, and notify
+# "test-dictionary-popup-skipped" observers with the looked up text instead.
+- name: widget.macos.test.skip-dictionary-popup
+  type: bool
+  value: false
+  mirror: always
 #endif
 
 # Whether native GTK global menubar support is enabled.
