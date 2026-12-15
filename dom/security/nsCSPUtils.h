@@ -10,6 +10,7 @@
 #include "mozilla/Attributes.h"
 #include "mozilla/ErrorResult.h"
 #include "mozilla/Maybe.h"
+#include "mozilla/intl/FluentArg.h"
 #include "nsCOMPtr.h"
 #include "nsILoadInfo.h"
 #include "nsIURI.h"
@@ -26,14 +27,16 @@ class Document;
 
 /* =============== Logging =================== */
 
-void CSP_LogLocalizedStr(const char* aName, const nsTArray<nsString>& aParams,
+void CSP_LogLocalizedStr(const nsACString& aL10nId,
+                         const nsTArray<mozilla::intl::FluentArg>& aArgs,
                          const nsACString& aSourceName,
                          const nsAString& aSourceLine, uint32_t aLineNumber,
                          uint32_t aColumnNumber, uint32_t aFlags,
                          const nsACString& aCategory, uint64_t aInnerWindowID,
                          bool aFromPrivateWindow);
 
-void CSP_GetLocalizedStr(const char* aName, const nsTArray<nsString>& aParams,
+void CSP_GetLocalizedStr(const nsACString& aL10nId,
+                         const nsTArray<mozilla::intl::FluentArg>& aArgs,
                          nsAString& outResult);
 
 void CSP_LogStrMessage(const nsAString& aMsg);

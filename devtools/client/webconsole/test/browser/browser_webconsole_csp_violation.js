@@ -7,9 +7,7 @@
 "use strict";
 
 add_task(async function () {
-  const bundle = Services.strings.createBundle(
-    "chrome://global/locale/security/csp.properties"
-  );
+  const l10n = new Localization(["dom/csp.ftl"], true);
 
   const TEST_URI =
     "data:text/html;charset=utf8,<!DOCTYPE html>Web Console CSP violation test";
@@ -19,14 +17,11 @@ add_task(async function () {
     const TEST_VIOLATION =
       "https://example.com/browser/devtools/client/webconsole/" +
       "test/browser/test-csp-violation.html";
-    const CSP_VIOLATION_MSG = bundle.formatStringFromName(
-      "CSPGenericViolation",
-      [
-        "img-src https://example.com",
-        "http://some.example.com/test.png",
-        "img-src",
-      ]
-    );
+    const CSP_VIOLATION_MSG = l10n.formatValueSync("csp-generic-violation", {
+      directive: "img-src https://example.com",
+      source: "http://some.example.com/test.png",
+      effectiveDirective: "img-src",
+    });
     const onRepeatedMessage = waitForRepeatedMessageByType(
       hud,
       CSP_VIOLATION_MSG,
@@ -43,21 +38,21 @@ add_task(async function () {
     const TEST_VIOLATION =
       "https://example.com/browser/devtools/client/webconsole/" +
       "test/browser/test-csp-violation-inline.html";
-    const CSP_VIOLATION_HTML = bundle.formatStringFromName(
-      "CSPInlineStyleViolation2",
-      [
-        "style-src 'self'",
-        "style-src-elem",
-        "2YwGc88jHsmwFRHOYQiYrTWXjjokG0k/LG89vhXpsCc=",
-      ]
+    const CSP_VIOLATION_HTML = l10n.formatValueSync(
+      "csp-inline-style-violation",
+      {
+        directive: "style-src 'self'",
+        effectiveDirective: "style-src-elem",
+        hash: "2YwGc88jHsmwFRHOYQiYrTWXjjokG0k/LG89vhXpsCc=",
+      }
     );
-    const CSP_VIOLATION_JS = bundle.formatStringFromName(
-      "CSPInlineStyleViolation2",
-      [
-        "style-src 'self'",
-        "style-src-elem",
-        "rAXgW7xeVBDlyedTG70gxFgD1Hm7EOWm6dPGHUDj6BE=",
-      ]
+    const CSP_VIOLATION_JS = l10n.formatValueSync(
+      "csp-inline-style-violation",
+      {
+        directive: "style-src 'self'",
+        effectiveDirective: "style-src-elem",
+        hash: "rAXgW7xeVBDlyedTG70gxFgD1Hm7EOWm6dPGHUDj6BE=",
+      }
     );
     const VIOLATION_LOCATION_HTML = "test-csp-violation-inline.html:18:1";
     const VIOLATION_LOCATION_JS = "test-csp-violation-inline.html:14:25";
@@ -92,11 +87,11 @@ add_task(async function () {
     const TEST_VIOLATION =
       "https://example.com/browser/devtools/client/webconsole/" +
       "test/browser/test-csp-violation-base-uri.html";
-    const CSP_VIOLATION = bundle.formatStringFromName("CSPGenericViolation", [
-      "base-uri 'self'",
-      "https://evil.com/",
-      "base-uri",
-    ]);
+    const CSP_VIOLATION = l10n.formatValueSync("csp-generic-violation", {
+      directive: "base-uri 'self'",
+      source: "https://evil.com/",
+      effectiveDirective: "base-uri",
+    });
     const VIOLATION_LOCATION = "test-csp-violation-base-uri.html:15:25";
     await navigateTo(TEST_VIOLATION);
     let msg = await waitFor(() => findErrorMessage(hud, CSP_VIOLATION));
@@ -122,11 +117,11 @@ add_task(async function () {
     const TEST_VIOLATION =
       "https://example.com/browser/devtools/client/webconsole/" +
       "test/browser/test-csp-violation-form-action.html";
-    const CSP_VIOLATION = bundle.formatStringFromName("CSPGenericViolation", [
-      "form-action 'self'",
-      "https://evil.com/evil.com",
-      "form-action",
-    ]);
+    const CSP_VIOLATION = l10n.formatValueSync("csp-generic-violation", {
+      directive: "form-action 'self'",
+      source: "https://evil.com/evil.com",
+      effectiveDirective: "form-action",
+    });
     const VIOLATION_LOCATION = "test-csp-violation-form-action.html:14:40";
 
     await navigateTo(TEST_VIOLATION);
@@ -145,11 +140,11 @@ add_task(async function () {
     const TEST_VIOLATION =
       "https://example.com/browser/devtools/client/webconsole/" +
       "test/browser/test-csp-violation-frame-ancestor-parent.html";
-    const CSP_VIOLATION = bundle.formatStringFromName("CSPGenericViolation", [
-      "frame-ancestors 'none'",
-      TEST_VIOLATION,
-      "frame-ancestors",
-    ]);
+    const CSP_VIOLATION = l10n.formatValueSync("csp-generic-violation", {
+      directive: "frame-ancestors 'none'",
+      source: TEST_VIOLATION,
+      effectiveDirective: "frame-ancestors",
+    });
     await navigateTo(TEST_VIOLATION);
     const msg = await waitFor(() => findErrorMessage(hud, CSP_VIOLATION));
     ok(msg, "Frame-Ancestors violation by html was printed");
@@ -161,11 +156,11 @@ add_task(async function () {
       "https://example.com/browser/devtools/client/webconsole/" +
       "test/browser/test-csp-violation-event-handler.html";
     const CSP_VIOLATION =
-      bundle.formatStringFromName("CSPEventHandlerScriptViolation2", [
-        "script-src 'self'",
-        "script-src-attr",
-        "iQunOC0AqvwRlqLYRHadzdj8cEGCEZ48o1eX4M5ORzg=",
-      ]) + `\nSource: document.body.textContent = 'JavaScript …`;
+      l10n.formatValueSync("csp-event-handler-violation", {
+        directive: "script-src 'self'",
+        effectiveDirective: "script-src-attr",
+        hash: "iQunOC0AqvwRlqLYRHadzdj8cEGCEZ48o1eX4M5ORzg=",
+      }) + `\nSource: document.body.textContent = 'JavaScript …`;
     // Future-Todo: Include line and column number.
     const VIOLATION_LOCATION = "test-csp-violation-event-handler.html";
     await navigateTo(TEST_VIOLATION);

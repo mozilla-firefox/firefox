@@ -293,6 +293,8 @@ enum class FluentResourceFile : uint8_t {
   DOM_FORM_VALIDATION,
   DOM_ACCESSIBLE,
   DOM_HTML_PARSER,
+  DOM_CSP,
+  DOM_SECURITY,
   TOOLKIT_KEYS,
   _COUNT
 };

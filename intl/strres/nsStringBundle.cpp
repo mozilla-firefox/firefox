@@ -72,7 +72,6 @@ static const char kContentBundles[][52] = {
     "chrome://global/locale/layout_errors.properties",
     "chrome://global/locale/mathml/mathml.properties",
     "chrome://global/locale/printing.properties",
-    "chrome://global/locale/security/csp.properties",
     "chrome://global/locale/security/security.properties",
     "chrome://global/locale/svg/svg.properties",
     "chrome://global/locale/xul.properties",

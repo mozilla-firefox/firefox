@@ -70,7 +70,8 @@ class nsCSPContext : public nsIContentSecurityPolicy {
    */
   void flushConsoleMessages();
 
-  void logToConsole(const char* aName, const nsTArray<nsString>& aParams,
+  void logToConsole(const nsACString& aL10nId,
+                    const nsTArray<mozilla::intl::FluentArg>& aArgs,
                     const nsACString& aSourceName, const nsAString& aSourceLine,
                     uint32_t aLineNumber, uint32_t aColumnNumber,
                     uint32_t aSeverityFlag);

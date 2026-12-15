@@ -1750,8 +1750,7 @@ nsresult WebSocketImpl::Init(nsIGlobalObject* aWindowGlobal, JSContext* aCx,
       !nsMixedContentBlocker::IsPotentiallyTrustworthyLoopbackURL(
           originDoc->GetDocumentURI())) {
     // let's use the old specification before the upgrade for logging
-    AutoTArray<nsString, 2> params;
-    CopyUTF8toUTF16(mURI, *params.AppendElement());
+    nsAutoCString originalURI(mURI);
 
     // upgrade the request from ws:// to wss:// and mark as secure
     mURI.ReplaceSubstring("ws://", "wss://");
@@ -1760,8 +1759,8 @@ nsresult WebSocketImpl::Init(nsIGlobalObject* aWindowGlobal, JSContext* aCx,
     }
     mSecure = true;
 
-    params.AppendElement(u"wss"_ns);
-    CSP_LogLocalizedStr("upgradeInsecureRequest", params,
+    CSP_LogLocalizedStr("csp-upgrade-insecure-request"_ns,
+                        {{"url"_ns, originalURI}, {"scheme"_ns, "wss"_ns}},
                         ""_ns,   // aSourceFile
                         u""_ns,  // aScriptSample
                         0,       // aLineNumber

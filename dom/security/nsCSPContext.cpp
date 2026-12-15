@@ -989,16 +989,12 @@ void nsCSPContext::flushConsoleMessages() {
   mConsoleMsgQueue.Clear();
 }
 
-void nsCSPContext::logToConsole(const char* aName,
-                                const nsTArray<nsString>& aParams,
+void nsCSPContext::logToConsole(const nsACString& aL10nId,
+                                const nsTArray<mozilla::intl::FluentArg>& aArgs,
                                 const nsACString& aSourceName,
                                 const nsAString& aSourceLine,
                                 uint32_t aLineNumber, uint32_t aColumnNumber,
                                 uint32_t aSeverityFlag) {
-  // we are passing aName as the category so we can link to the
-  // appropriate MDN docs depending on the specific error.
-  nsDependentCString category(aName);
-
   // Fallback
   nsAutoCString spec;
   if (aSourceName.IsEmpty() && mSelfURI) {
@@ -1010,7 +1006,7 @@ void nsCSPContext::logToConsole(const char* aName,
   // let's check if we have to queue up console messages
   if (mQueueUpMessages) {
     nsAutoString msg;
-    CSP_GetLocalizedStr(aName, aParams, msg);
+    CSP_GetLocalizedStr(aL10nId, aArgs, msg);
     ConsoleMsgQueueElem& elem = *mConsoleMsgQueue.AppendElement();
     elem.mMsg = std::move(msg);
     elem.mSourceName = sourceName;
@@ -1018,7 +1014,7 @@ void nsCSPContext::logToConsole(const char* aName,
     elem.mLineNumber = aLineNumber;
     elem.mColumnNumber = aColumnNumber;
     elem.mSeverityFlag = aSeverityFlag;
-    elem.mCategory = category;
+    elem.mCategory = aL10nId;
     return;
   }
 
@@ -1028,8 +1024,8 @@ void nsCSPContext::logToConsole(const char* aName,
         doc->NodePrincipal()->OriginAttributesRef().IsPrivateBrowsing();
   }
 
-  CSP_LogLocalizedStr(aName, aParams, sourceName, aSourceLine, aLineNumber,
-                      aColumnNumber, aSeverityFlag, category, mInnerWindowID,
+  CSP_LogLocalizedStr(aL10nId, aArgs, sourceName, aSourceLine, aLineNumber,
+                      aColumnNumber, aSeverityFlag, aL10nId, mInnerWindowID,
                       privateWindow);
 }
 
@@ -1237,7 +1233,7 @@ bool nsCSPContext::ShouldThrottleReport(
 
   // Rate limit reached
   if (!mWarnedAboutTooManyReports) {
-    logToConsole("tooManyReports", {},
+    logToConsole("csp-too-many-reports"_ns, {},
                  NS_ConvertUTF16toUTF8(aViolationEventInit.mSourceFile),
                  aViolationEventInit.mSample, aViolationEventInit.mLineNumber,
                  aViolationEventInit.mColumnNumber, nsIScriptError::errorFlag);
@@ -1370,10 +1366,9 @@ nsresult nsCSPContext::SendReportsToURIs(
     // try to create a new uri from every report-uri string
     rv = NS_NewURI(getter_AddRefs(reportURI), reportURIs[r]);
     if (NS_FAILED(rv)) {
-      AutoTArray<nsString, 1> params = {reportURIs[r]};
       CSPCONTEXTLOG(("Could not create nsIURI for report URI %s",
                      reportURICstring.get()));
-      logToConsole("triedToSendReport", params,
+      logToConsole("csp-report-invalid-uri"_ns, {{"uri"_ns, reportURIs[r]}},
                    NS_ConvertUTF16toUTF8(aViolationEventInit.mSourceFile),
                    aViolationEventInit.mSample, aViolationEventInit.mLineNumber,
                    aViolationEventInit.mColumnNumber,
@@ -1402,8 +1397,7 @@ nsresult nsCSPContext::SendReportsToURIs(
 
     // log a warning to console if scheme is not http or https
     if (!net::SchemeIsHttpOrHttps(reportURI)) {
-      AutoTArray<nsString, 1> params = {reportURIs[r]};
-      logToConsole("reportURInotHttpsOrHttp2", params,
+      logToConsole("csp-report-uri-not-http"_ns, {{"uri"_ns, reportURIs[r]}},
                    NS_ConvertUTF16toUTF8(aViolationEventInit.mSourceFile),
                    aViolationEventInit.mSample, aViolationEventInit.mLineNumber,
                    aViolationEventInit.mColumnNumber,
@@ -1474,10 +1468,9 @@ nsresult nsCSPContext::SendReportsToURIs(
     // reports don't go out, but it's good to log the error locally.
 
     if (NS_FAILED(rv)) {
-      AutoTArray<nsString, 1> params = {reportURIs[r]};
-      CSPCONTEXTLOG(("AsyncOpen failed for report URI %s",
-                     NS_ConvertUTF16toUTF8(params[0]).get()));
-      logToConsole("triedToSendReport", params,
+      CSPCONTEXTLOG(
+          ("AsyncOpen failed for report URI %s", reportURICstring.get()));
+      logToConsole("csp-report-invalid-uri"_ns, {{"uri"_ns, reportURIs[r]}},
                    NS_ConvertUTF16toUTF8(aViolationEventInit.mSourceFile),
                    aViolationEventInit.mSample, aViolationEventInit.mLineNumber,
                    aViolationEventInit.mColumnNumber,
@@ -1734,65 +1727,68 @@ class CSPReportSenderRunnable final : public Runnable {
 
     switch (blockedContentSource) {
       case CSPViolationData::BlockedContentSource::Inline: {
-        const char* errorName = nullptr;
-        if (mCSPViolationData.mEffectiveDirective ==
-                CSPDirective::STYLE_SRC_ATTR_DIRECTIVE ||
-            mCSPViolationData.mEffectiveDirective ==
-                CSPDirective::STYLE_SRC_ELEM_DIRECTIVE) {
-          errorName = mReportOnlyFlag ? "CSPROInlineStyleViolation2"
-                                      : "CSPInlineStyleViolation2";
-        } else if (mCSPViolationData.mEffectiveDirective ==
-                   CSPDirective::SCRIPT_SRC_ATTR_DIRECTIVE) {
-          errorName = mReportOnlyFlag ? "CSPROEventHandlerScriptViolation2"
-                                      : "CSPEventHandlerScriptViolation2";
-        } else {
+        const nsLiteralCString l10nId = [&] {
+          if (mCSPViolationData.mEffectiveDirective ==
+                  CSPDirective::STYLE_SRC_ATTR_DIRECTIVE ||
+              mCSPViolationData.mEffectiveDirective ==
+                  CSPDirective::STYLE_SRC_ELEM_DIRECTIVE) {
+            return mReportOnlyFlag ? "csp-report-only-inline-style-violation"_ns
+                                   : "csp-inline-style-violation"_ns;
+          }
+          if (mCSPViolationData.mEffectiveDirective ==
+              CSPDirective::SCRIPT_SRC_ATTR_DIRECTIVE) {
+            return mReportOnlyFlag
+                       ? "csp-report-only-event-handler-violation"_ns
+                       : "csp-event-handler-violation"_ns;
+          }
           MOZ_ASSERT(mCSPViolationData.mEffectiveDirective ==
                      CSPDirective::SCRIPT_SRC_ELEM_DIRECTIVE);
-          errorName = mReportOnlyFlag ? "CSPROInlineScriptViolation2"
-                                      : "CSPInlineScriptViolation2";
-        }
+          return mReportOnlyFlag ? "csp-report-only-inline-script-violation"_ns
+                                 : "csp-inline-script-violation"_ns;
+        }();
 
-        AutoTArray<nsString, 3> params = {
-            mViolatedDirectiveNameAndValue, effectiveDirective,
-            NS_ConvertUTF8toUTF16(mCSPViolationData.mHashSHA256)};
         mCSPContext->logToConsole(
-            errorName, params, mCSPViolationData.mSourceFile,
-            mCSPViolationData.mSample, mCSPViolationData.mLineNumber,
-            mCSPViolationData.mColumnNumber, nsIScriptError::errorFlag);
+            l10nId,
+            {{"directive"_ns, mViolatedDirectiveNameAndValue},
+             {"effectiveDirective"_ns, effectiveDirective},
+             {"hash"_ns, mCSPViolationData.mHashSHA256}},
+            mCSPViolationData.mSourceFile, mCSPViolationData.mSample,
+            mCSPViolationData.mLineNumber, mCSPViolationData.mColumnNumber,
+            nsIScriptError::errorFlag);
         break;
       }
 
       case CSPViolationData::BlockedContentSource::Eval: {
-        AutoTArray<nsString, 2> params = {mViolatedDirectiveNameAndValue,
-                                          effectiveDirective};
         mCSPContext->logToConsole(
-            mReportOnlyFlag ? "CSPROEvalScriptViolation"
-                            : "CSPEvalScriptViolation",
-            params, mCSPViolationData.mSourceFile, mCSPViolationData.mSample,
+            mReportOnlyFlag ? "csp-report-only-eval-violation"_ns
+                            : "csp-eval-violation"_ns,
+            {{"directive"_ns, mViolatedDirectiveNameAndValue},
+             {"effectiveDirective"_ns, effectiveDirective}},
+            mCSPViolationData.mSourceFile, mCSPViolationData.mSample,
             mCSPViolationData.mLineNumber, mCSPViolationData.mColumnNumber,
             nsIScriptError::errorFlag);
         break;
       }
 
       case CSPViolationData::BlockedContentSource::WasmEval: {
-        AutoTArray<nsString, 2> params = {mViolatedDirectiveNameAndValue,
-                                          effectiveDirective};
         mCSPContext->logToConsole(
-            mReportOnlyFlag ? "CSPROWasmEvalScriptViolation"
-                            : "CSPWasmEvalScriptViolation",
-            params, mCSPViolationData.mSourceFile, mCSPViolationData.mSample,
+            mReportOnlyFlag ? "csp-report-only-wasm-eval-violation"_ns
+                            : "csp-wasm-eval-violation"_ns,
+            {{"directive"_ns, mViolatedDirectiveNameAndValue},
+             {"effectiveDirective"_ns, effectiveDirective}},
+            mCSPViolationData.mSourceFile, mCSPViolationData.mSample,
             mCSPViolationData.mLineNumber, mCSPViolationData.mColumnNumber,
             nsIScriptError::errorFlag);
         break;
       }
 
       case CSPViolationData::BlockedContentSource::TrustedTypesPolicy: {
-        AutoTArray<nsString, 1> params = {mViolatedDirectiveNameAndValue};
-
         mCSPContext->logToConsole(
-            mReportOnlyFlag ? "CSPROTrustedTypesPolicyViolation"
-                            : "CSPTrustedTypesPolicyViolation",
-            params, mCSPViolationData.mSourceFile, mCSPViolationData.mSample,
+            mReportOnlyFlag
+                ? "csp-report-only-trusted-types-policy-violation"_ns
+                : "csp-trusted-types-policy-violation"_ns,
+            {{"directive"_ns, mViolatedDirectiveNameAndValue}},
+            mCSPViolationData.mSourceFile, mCSPViolationData.mSample,
             mCSPViolationData.mLineNumber, mCSPViolationData.mColumnNumber,
             nsIScriptError::errorFlag);
         break;
@@ -1800,8 +1796,8 @@ class CSPReportSenderRunnable final : public Runnable {
 
       case CSPViolationData::BlockedContentSource::TrustedTypesSink: {
         mCSPContext->logToConsole(
-            mReportOnlyFlag ? "CSPROTrustedTypesSinkViolation"
-                            : "CSPTrustedTypesSinkViolation",
+            mReportOnlyFlag ? "csp-report-only-trusted-types-sink-violation"_ns
+                            : "csp-trusted-types-sink-violation"_ns,
             {}, mCSPViolationData.mSourceFile, mCSPViolationData.mSample,
             mCSPViolationData.mLineNumber, mCSPViolationData.mColumnNumber,
             nsIScriptError::errorFlag);
@@ -1828,32 +1824,31 @@ class CSPReportSenderRunnable final : public Runnable {
           }
         }
 
-        const char* errorName = nullptr;
-        switch (mCSPViolationData.mEffectiveDirective) {
-          case CSPDirective::STYLE_SRC_ELEM_DIRECTIVE:
-            errorName =
-                mReportOnlyFlag ? "CSPROStyleViolation" : "CSPStyleViolation";
-            break;
-          case CSPDirective::SCRIPT_SRC_ELEM_DIRECTIVE:
-            errorName =
-                mReportOnlyFlag ? "CSPROScriptViolation" : "CSPScriptViolation";
-            break;
-          case CSPDirective::WORKER_SRC_DIRECTIVE:
-            errorName =
-                mReportOnlyFlag ? "CSPROWorkerViolation" : "CSPWorkerViolation";
-            break;
-          default:
-            errorName = mReportOnlyFlag ? "CSPROGenericViolation"
-                                        : "CSPGenericViolation";
-        }
+        const nsLiteralCString l10nId = [&] {
+          switch (mCSPViolationData.mEffectiveDirective) {
+            case CSPDirective::STYLE_SRC_ELEM_DIRECTIVE:
+              return mReportOnlyFlag ? "csp-report-only-style-violation"_ns
+                                     : "csp-style-violation"_ns;
+            case CSPDirective::SCRIPT_SRC_ELEM_DIRECTIVE:
+              return mReportOnlyFlag ? "csp-report-only-script-violation"_ns
+                                     : "csp-script-violation"_ns;
+            case CSPDirective::WORKER_SRC_DIRECTIVE:
+              return mReportOnlyFlag ? "csp-report-only-worker-violation"_ns
+                                     : "csp-worker-violation"_ns;
+            default:
+              return mReportOnlyFlag ? "csp-report-only-generic-violation"_ns
+                                     : "csp-generic-violation"_ns;
+          }
+        }();
 
-        AutoTArray<nsString, 3> params = {mViolatedDirectiveNameAndValue,
-                                          std::move(source),
-                                          effectiveDirective};
         mCSPContext->logToConsole(
-            errorName, params, mCSPViolationData.mSourceFile,
-            mCSPViolationData.mSample, mCSPViolationData.mLineNumber,
-            mCSPViolationData.mColumnNumber, nsIScriptError::errorFlag);
+            l10nId,
+            {{"directive"_ns, mViolatedDirectiveNameAndValue},
+             {"source"_ns, source},
+             {"effectiveDirective"_ns, effectiveDirective}},
+            mCSPViolationData.mSourceFile, mCSPViolationData.mSample,
+            mCSPViolationData.mLineNumber, mCSPViolationData.mColumnNumber,
+            nsIScriptError::errorFlag);
       }
     }
   }
@@ -2090,8 +2085,8 @@ nsCSPContext::GetCSPSandboxFlags(uint32_t* aOutSandboxFlags) {
            "sandbox in: %s",
            NS_ConvertUTF16toUTF8(policy).get()));
 
-      AutoTArray<nsString, 1> params = {std::move(policy)};
-      logToConsole("ignoringReportOnlyDirective", params, ""_ns, u""_ns, 0, 1,
+      logToConsole("csp-ignoring-sandbox-in-report-only"_ns,
+                   {{"policy"_ns, policy}}, ""_ns, u""_ns, 0, 1,
                    nsIScriptError::warningFlag);
     }
   }

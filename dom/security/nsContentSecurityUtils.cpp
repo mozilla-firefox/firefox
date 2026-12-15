@@ -1106,9 +1106,9 @@ void EnforceXFrameOptionsCheck(nsIChannel* aChannel,
     nsCOMPtr<nsILoadInfo> loadInfo = aChannel->LoadInfo();
     uint64_t innerWindowID = loadInfo->GetInnerWindowID();
     bool privateWindow = loadInfo->GetOriginAttributes().IsPrivateBrowsing();
-    AutoTArray<nsString, 2> params = {u"x-frame-options"_ns,
-                                      u"frame-ancestors"_ns};
-    CSP_LogLocalizedStr("IgnoringSrcBecauseOfDirective", params,
+    CSP_LogLocalizedStr("csp-ignored-because-of-directive"_ns,
+                        {{"ignored"_ns, "x-frame-options"_ns},
+                         {"directive"_ns, "frame-ancestors"_ns}},
                         ""_ns,   // no sourcefile
                         u""_ns,  // no scriptsample
                         0,       // no linenumber

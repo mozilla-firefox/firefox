@@ -3046,19 +3046,16 @@ static bool ShouldSecureUpgradeNoHSTS(nsIURI* aURI, nsILoadInfo* aLoadInfo) {
     aURI->GetScheme(scheme);
     // append the additional 's' for security to the scheme :-)
     scheme.AppendLiteral("s");
-    NS_ConvertUTF8toUTF16 reportSpec(aURI->GetSpecOrDefault());
-    NS_ConvertUTF8toUTF16 reportScheme(scheme);
-    AutoTArray<nsString, 2> params = {std::move(reportSpec),
-                                      std::move(reportScheme)};
     uint64_t innerWindowId = aLoadInfo->GetInnerWindowID();
-    CSP_LogLocalizedStr("upgradeInsecureRequest", params,
-                        ""_ns,   // aSourceFile
-                        u""_ns,  // aScriptSample
-                        0,       // aLineNumber
-                        1,       // aColumnNumber
-                        nsIScriptError::warningFlag,
-                        "upgradeInsecureRequest"_ns, innerWindowId,
-                        aLoadInfo->GetOriginAttributes().IsPrivateBrowsing());
+    CSP_LogLocalizedStr(
+        "csp-upgrade-insecure-request"_ns,
+        {{"url"_ns, aURI->GetSpecOrDefault()}, {"scheme"_ns, scheme}},
+        ""_ns,   // aSourceFile
+        u""_ns,  // aScriptSample
+        0,       // aLineNumber
+        1,       // aColumnNumber
+        nsIScriptError::warningFlag, "upgradeInsecureRequest"_ns, innerWindowId,
+        aLoadInfo->GetOriginAttributes().IsPrivateBrowsing());
     aLoadInfo->SetHttpsUpgradeTelemetry(nsILoadInfo::CSP_UIR);
     return true;
   }

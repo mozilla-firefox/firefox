@@ -87,10 +87,8 @@ void HTMLMetaElement::ReportCSPReportOnlyMeta(Document& aDoc) {
     return;
   }
 
-  AutoTArray<nsString, 1> params;
-  params.AppendElement(content);
-
-  CSP_LogLocalizedStr("CSPReportOnlyMetaIgnored", params, ""_ns, u""_ns, 0, 0,
+  CSP_LogLocalizedStr("csp-report-only-meta-ignored"_ns,
+                      {{"policy"_ns, content}}, ""_ns, u""_ns, 0, 0,
                       nsIScriptError::warningFlag, "ReportOnlyMetaIgnored"_ns,
                       aDoc.InnerWindowID(), aDoc.IsInPrivateBrowsing());
 }

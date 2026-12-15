@@ -1553,11 +1553,9 @@ nsresult HTMLFormElement::GetActionURL(nsIURI** aActionURL,
       document->GetUpgradeInsecureRequests(false);
   if (needsUpgrade) {
     // let's use the old specification before the upgrade for logging
-    AutoTArray<nsString, 2> params;
     nsAutoCString spec;
     rv = actionURL->GetSpec(spec);
     NS_ENSURE_SUCCESS(rv, rv);
-    CopyUTF8toUTF16(spec, *params.AppendElement());
 
     // upgrade the actionURL from http:// to use https://
     nsCOMPtr<nsIURI> upgradedActionURL;
@@ -1569,10 +1567,10 @@ nsresult HTMLFormElement::GetActionURL(nsIURI** aActionURL,
     nsAutoCString scheme;
     rv = actionURL->GetScheme(scheme);
     NS_ENSURE_SUCCESS(rv, rv);
-    CopyUTF8toUTF16(scheme, *params.AppendElement());
 
     CSP_LogLocalizedStr(
-        "upgradeInsecureRequest", params,
+        "csp-upgrade-insecure-request"_ns,
+        {{"url"_ns, spec}, {"scheme"_ns, scheme}},
         ""_ns,   // aSourceFile
         u""_ns,  // aScriptSample
         0,       // aLineNumber

@@ -22,19 +22,20 @@ const TEST_VIOLATION =
   "http://example.com/browser/devtools/client/webconsole/" +
   "test/browser/test-cspro.html";
 
-const bundle = Services.strings.createBundle(
-  "chrome://global/locale/security/csp.properties"
+const l10n = new Localization(["dom/csp.ftl"], true);
+const CSP_VIOLATION_MSG = l10n.formatValueSync("csp-generic-violation", {
+  directive: "img-src 'self'",
+  source: "http://some.example.com/cspro.png",
+  effectiveDirective: "img-src",
+});
+const CSP_REPORT_MSG = l10n.formatValueSync(
+  "csp-report-only-script-violation",
+  {
+    directive: "script-src 'self'",
+    source: "http://some.example.com/cspro.js",
+    effectiveDirective: "script-src-elem",
+  }
 );
-const CSP_VIOLATION_MSG = bundle.formatStringFromName("CSPGenericViolation", [
-  "img-src 'self'",
-  "http://some.example.com/cspro.png",
-  "img-src",
-]);
-const CSP_REPORT_MSG = bundle.formatStringFromName("CSPROScriptViolation", [
-  "script-src 'self'",
-  "http://some.example.com/cspro.js",
-  "script-src-elem",
-]);
 
 add_task(async function () {
   const hud = await openNewTabAndConsole(TEST_URI);

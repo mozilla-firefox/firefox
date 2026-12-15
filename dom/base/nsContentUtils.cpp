@@ -6070,6 +6070,8 @@ static const char* const gFluentResourceFilePaths[][2] = {
     {"dom/form-validation.ftl"},
     {"dom/accessible.ftl"},
     {"dom/htmlparser.ftl"},
+    {"dom/csp.ftl"},
+    {"dom/security.ftl"},
     {"toolkit/global/keys.ftl"},
 };
 static_assert(std::size(gFluentResourceFilePaths) == kFluentResourceFileCount,

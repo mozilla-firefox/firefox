@@ -222,6 +222,18 @@ TE02:
     files: []
 TE03:
     messages:
+        # dom/csp.ftl
+        # CSP keywords and sources include single quotes.
+        - csp-inline-style-violation
+        - csp-report-only-inline-style-violation
+        - csp-inline-script-violation
+        - csp-report-only-inline-script-violation
+        - csp-event-handler-violation
+        - csp-report-only-event-handler-violation
+        - csp-eval-violation
+        - csp-report-only-eval-violation
+        - csp-wasm-eval-violation
+        - csp-report-only-wasm-eval-violation
         # dom/deprecations.ftl
         - dom-deprecated-mathml-math-variant
     files: []

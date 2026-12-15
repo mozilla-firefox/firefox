@@ -14,18 +14,13 @@ const TEST_VIOLATIONS =
   "https://example.com/browser/devtools/client/webconsole/" +
   "test/browser/test-csp-many-errors.html";
 
-const bundle = Services.strings.createBundle(
-  "chrome://global/locale/security/csp.properties"
-);
-const CSP_VIOLATION_MSG = bundle.formatStringFromName(
-  "CSPInlineStyleViolation2",
-  [
-    "style-src 'none'",
-    "style-src-attr",
-    "XBKVkpJmKaKin70wlNAoKU9dT+ck0/JGPaIo1Gm0PW0=",
-  ]
-);
-const CSP_TOO_MANY_REPORTS_MSG = bundle.GetStringFromName("tooManyReports");
+const l10n = new Localization(["dom/csp.ftl"], true);
+const CSP_VIOLATION_MSG = l10n.formatValueSync("csp-inline-style-violation", {
+  directive: "style-src 'none'",
+  effectiveDirective: "style-src-attr",
+  hash: "XBKVkpJmKaKin70wlNAoKU9dT+ck0/JGPaIo1Gm0PW0=",
+});
+const CSP_TOO_MANY_REPORTS_MSG = l10n.formatValueSync("csp-too-many-reports");
 
 add_task(async function () {
   // Reduce the limit to reduce the log spam.

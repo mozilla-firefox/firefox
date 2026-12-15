@@ -18,11 +18,7 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=587377
 <pre id="test">
 
 <script class="testbody" type="text/javascript">
-// Load locale string during mochitest
-var stringBundleService = SpecialPowers.Cc["@mozilla.org/intl/stringbundle;1"]
-                          .getService(SpecialPowers.Ci.nsIStringBundleService);
-var localizer = stringBundleService.createBundle("chrome://global/locale/security/csp.properties");
-var confusionMsg = localizer.formatStringFromName("hostNameMightBeKeyword", ["SELF", "self"]);
+var confusionMsg;
 
 function cleanup() {
   SpecialPowers.postConsoleSentinel();
@@ -45,8 +41,20 @@ SpecialPowers.registerConsoleListener(function ConsoleMsgListener(aMsg) {
 
 // set up and start testing
 SimpleTest.waitForExplicitFinish();
-document.getElementById('cspframe').src = 'file_self_none_as_hostname_confusion.html';
-startTest = true;
+SpecialPowers.spawnChrome([], () => {
+  const { Localization } = Cu.getGlobalForObject(Services);
+  return new Localization(["dom/csp.ftl"], true).formatValueSync(
+    "csp-hostname-might-be-keyword",
+    { hostname: "SELF", keyword: "self" }
+  );
+}).then(msg => {
+  confusionMsg = msg;
+  document.getElementById('cspframe').src = 'file_self_none_as_hostname_confusion.html';
+  startTest = true;
+}).catch(e => {
+  ok(false, `Failed to format the expected message: ${e}`);
+  cleanup();
+});
 </script>
 </pre>
 </body>

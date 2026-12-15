@@ -65,10 +65,10 @@ class nsScriptSecurityManager final : public nsIScriptSecurityManager {
   static bool SecurityCompareURIs(nsIURI* aSourceURI, nsIURI* aTargetURI);
   static bool IsHttpOrHttpsAndCrossOrigin(nsIURI* aUriA, nsIURI* aUriB);
 
-  static nsresult ReportError(const char* aMessageTag, nsIURI* aSource,
+  static nsresult ReportError(const nsACString& aL10nId, nsIURI* aSource,
                               nsIURI* aTarget, bool aFromPrivateWindow,
                               uint64_t aInnerWindowID = 0);
-  static nsresult ReportError(const char* aMessageTag,
+  static nsresult ReportError(const nsACString& aL10nId,
                               const nsACString& sourceSpec,
                               const nsACString& targetSpec,
                               bool aFromPrivateWindow,
