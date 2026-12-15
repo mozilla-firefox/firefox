@@ -87,7 +87,7 @@ add_task(async function test_support_backgrounds_position() {
   Assert.equal(
     bgImageCS.backgroundImage,
     [1, 2, 2, 2]
-      .map(num => mainBgImage.replace(/face[\d]*/, `face${num}`))
+      .map(num => mainBgImage.replace(/face\d*\.png/, `face${num}.png`))
       .join(", "),
     "The backgroundImage should use face1.png once and face2.png three times."
   );
@@ -159,7 +159,7 @@ add_task(async function test_support_backgrounds_repeat() {
   let mainBgImage = bgImageCS.backgroundImage.split(",")[0].trim();
   Assert.equal(
     [0, 1, 2, 3]
-      .map(num => mainBgImage.replace(/face[\d]*/, `face${num}`))
+      .map(num => mainBgImage.replace(/face\d*\.png/, `face${num}.png`))
       .join(", "),
     bgImageCS.backgroundImage,
     "The backgroundImage should use face.png four times."
