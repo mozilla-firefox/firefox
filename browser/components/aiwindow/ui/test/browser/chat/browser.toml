@@ -52,6 +52,8 @@ support-files = [
 
 ["browser_chat_followup_prompts.js"]
 
+["browser_chat_reply_text_update_gap.js"]
+
 ["browser_chat_turn_limit.js"]
 
 ["browser_smartwindow_abort_on_tab_close.js"]

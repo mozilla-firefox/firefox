@@ -127,6 +127,7 @@ const lazy = XPCOMUtils.declareLazy({
 /**
  * @import { SmartbarAction } from "chrome://browser/content/aiwindow/components/input-cta.mjs"
  * @import { TabGroupColor } from "chrome://browser/content/tabbrowser/tabgroup.mjs"
+ * @import { ReplyTextUpdateInfo } from "../../modules/ChatConversation.sys.mjs"
  */
 
 /**
@@ -333,6 +334,13 @@ export class AIWindow extends MozLitElement {
    * @type {PendingResponseContext | null}
    */
   #pendingFirstActionLogContext = null;
+
+  /**
+   * The active turn attempt whose reply text updates are being timed.
+   *
+   * @type {{turnAttemptId: symbol, requestId: string, actor: AIChatContentParent, hasTaggedFirstReplyTextUpdate: boolean} | null}
+   */
+  #replyTextGapTracking = null;
 
   #starters = [];
   #starterPromptsAbortController = null;
@@ -675,7 +683,7 @@ export class AIWindow extends MozLitElement {
     }
   };
 
-  #onMessageUpdate = (_event, message) => {
+  #onMessageUpdate = (_event, message, replyTextUpdateInfo) => {
     // In fullpage, Kit must anchor to the chrome viewport (bottom of the
     // page, alongside the footer) — `position: fixed` inside the embedded
     // chat-content document would anchor to that browser's viewport, not
@@ -696,7 +704,8 @@ export class AIWindow extends MozLitElement {
         message_seq: this.#conversation?.messageCount ?? 0,
       });
     }
-    this.#dispatchMessageToChatContent(message);
+
+    this.#dispatchMessageToChatContent(message, replyTextUpdateInfo);
   };
 
   onMemoriesApplied() {
@@ -991,6 +1000,7 @@ export class AIWindow extends MozLitElement {
     this.#abortController = null;
     this.#pendingFirstCharacterContext = null;
     this.#pendingFirstActionLogContext = null;
+    this.#replyTextGapTracking = null;
 
     // Clean up visibility change handler
     if (this.#visibilityChangeHandler) {
@@ -2975,6 +2985,7 @@ export class AIWindow extends MozLitElement {
     this.#abortController?.abort();
     this.#pendingFirstCharacterContext = null;
     this.#pendingFirstActionLogContext = null;
+    this.#replyTextGapTracking = null;
     this.#abortController = new AbortController();
     const { signal } = this.#abortController;
     const stopWatchingTabClose =
@@ -2986,6 +2997,7 @@ export class AIWindow extends MozLitElement {
     const requestStart = ChromeUtils.now();
     let assistantMessage;
     let turnContext;
+    let replyTextGapTracking;
     let firstTokenTime = null;
     const onUpdate = (_e, message) => {
       if (message.role !== lazy.MESSAGE_ROLE.ASSISTANT) {
@@ -3067,6 +3079,18 @@ export class AIWindow extends MozLitElement {
         };
         this.#pendingFirstActionLogContext = this.#pendingFirstCharacterContext;
         turnContext = this.#pendingFirstCharacterContext;
+
+        const actor = this.#getAIChatContentActor();
+
+        if (actor && this.#conversation === conversation) {
+          replyTextGapTracking = {
+            turnAttemptId: Symbol(),
+            requestId: turnContext.requestId,
+            actor,
+            hasTaggedFirstReplyTextUpdate: false,
+          };
+          this.#replyTextGapTracking = replyTextGapTracking;
+        }
       }
 
       const turnResult = await lazy.Chat.fetchWithHistory({
@@ -3074,11 +3098,12 @@ export class AIWindow extends MozLitElement {
         browsingContext,
         mode: this.mode,
         signal,
+        turnAttemptId: replyTextGapTracking?.turnAttemptId,
         tokenPromise,
       });
 
       if (turnResult && turnContext && !signal.aborted) {
-        Glean.smartWindow.timeToTurnComplete.record({
+        const turnExtras = {
           location: turnContext.location,
           chat_id: turnContext.conversationId,
           message_seq: turnContext.messageSeq,
@@ -3087,12 +3112,34 @@ export class AIWindow extends MozLitElement {
           turn_index: turnContext.turnIndex,
           context_message_count: turnContext.contextMessageCount,
           context_length: turnContext.contextLength,
+        };
+
+        Glean.smartWindow.timeToTurnComplete.record({
+          ...turnExtras,
           duration: Math.round(ChromeUtils.now() - turnContext.startedAt),
           tool_call_count: turnResult.toolCallCount,
           ...(turnResult.outputTokens !== null && {
             output_tokens: turnResult.outputTokens,
           }),
         });
+
+        if (
+          replyTextGapTracking?.hasTaggedFirstReplyTextUpdate &&
+          this.#replyTextGapTracking === replyTextGapTracking &&
+          replyTextGapTracking.actor === this.#getAIChatContentActor()
+        ) {
+          replyTextGapTracking.actor
+            .takeMaxReplyTextUpdateGap(replyTextGapTracking.requestId)
+            .catch(() => null)
+            .then(maxTextUpdateGap => {
+              if (maxTextUpdateGap !== null) {
+                Glean.smartWindow.largestReplyTextUpdateGap.record({
+                  ...turnExtras,
+                  duration: Math.round(maxTextUpdateGap),
+                });
+              }
+            });
+        }
       }
 
       ChromeUtils.addProfilerMarker(
@@ -3122,6 +3169,7 @@ export class AIWindow extends MozLitElement {
         this.isGenerating = false;
         this.#generatingConversation = null;
         this.#abortController = null;
+        this.#replyTextGapTracking = null;
       }
     }
   }
@@ -3473,12 +3521,37 @@ export class AIWindow extends MozLitElement {
   /**
    * Dispatches a message to the AIChatContent actor.
    *
-   * @param {ChatMessage} message - message to dispatch to chat content actor
-   * @returns
+   * @param {AIChatContentParent | null} actor - The current chat content actor.
+   * @param {ChatMessage} message - The message to dispatch.
+   * @param {ReplyTextUpdateInfo} [replyTextUpdateInfo] - Metadata for a live reply text update.
+   * @returns {void | null} Null if the message could not be dispatched.
    */
-
-  #dispatchMessageToActor(actor, message) {
+  #dispatchMessageToActor(actor, message, replyTextUpdateInfo) {
     const newMessage = { ...message };
+    const replyTextGapTracking = this.#replyTextGapTracking;
+
+    if (
+      replyTextGapTracking &&
+      replyTextUpdateInfo?.turnAttemptId === replyTextGapTracking.turnAttemptId
+    ) {
+      if (actor === replyTextGapTracking.actor) {
+        newMessage.replyTextUpdateKind =
+          replyTextUpdateInfo.isFirstTextUpdateInStream
+            ? "first-in-stream"
+            : "subsequent-in-stream";
+        if (!replyTextGapTracking.hasTaggedFirstReplyTextUpdate) {
+          newMessage.replyTextTimingRequestId = replyTextGapTracking.requestId;
+          replyTextGapTracking.hasTaggedFirstReplyTextUpdate = true;
+        }
+      } else {
+        this.#replyTextGapTracking = null;
+      }
+    }
+
+    if (!actor) {
+      return null;
+    }
+
     this.#maybeSetMemoriesCalloutData(newMessage);
 
     if (typeof message.role !== "string") {
@@ -3539,9 +3612,12 @@ export class AIWindow extends MozLitElement {
     Services.prefs.setBoolPref(PREF_MEMORIES_HAS_SEEN_MEMORIES, true);
   }
 
-  #dispatchMessageToChatContent(message) {
-    const actor = this.#getAIChatContentActor();
-    return actor ? this.#dispatchMessageToActor(actor, message) : null;
+  #dispatchMessageToChatContent(message, replyTextUpdateInfo) {
+    return this.#dispatchMessageToActor(
+      this.#getAIChatContentActor(),
+      message,
+      replyTextUpdateInfo
+    );
   }
 
   /**
@@ -3657,6 +3733,7 @@ export class AIWindow extends MozLitElement {
    * @private
    */
   #swapConversation(conversation) {
+    this.#replyTextGapTracking = null;
     this.#removeConversationListeners();
     this.#conversation = conversation;
     this.requestUpdate();

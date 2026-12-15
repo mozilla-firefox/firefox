@@ -985,6 +985,31 @@ export const AIWindowTestUtils = {
   },
 
   /**
+   * Observes reply text gap queries until an active turn and its queries settle.
+   *
+   * @param {MozBrowser} browser - The chat content browser.
+   * @param {sinon.SinonSandbox} sandbox - The sandbox that owns the actor spy.
+   * @returns {{gapQuerySpy: sinon.SinonSpy, replyTextGapQueriesSettled: Promise<void>}} The observed
+   *   queries and a promise that resolves after generation and their replies.
+   */
+  observeReplyTextGapQueries(browser, sandbox) {
+    const actor =
+      browser.browsingContext.currentWindowGlobal.getActor("AIChatContent");
+    const gapQuerySpy = sandbox.spy(actor, "takeMaxReplyTextUpdateGap");
+    const replyTextGapQueriesSettled = BrowserTestUtils.waitForContentEvent(
+      browser,
+      "aiChatContentActor:set-generating",
+      false,
+      event => event.detail.isGenerating === false,
+      true
+    ).then(async () => {
+      await Promise.allSettled(gapQuerySpy.returnValues);
+    });
+
+    return { gapQuerySpy, replyTextGapQueriesSettled };
+  },
+
+  /**
    * Submits a smartbar value with the specified action.
    *
    * @param {MozBrowser} browser - The browser hosting the AI window.

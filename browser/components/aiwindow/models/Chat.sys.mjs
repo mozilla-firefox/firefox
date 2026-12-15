@@ -534,6 +534,7 @@ Object.assign(Chat, {
    * @param {BrowsingContext} options.browsingContext - Omitted for tests only.
    * @param {"fullpage" | "sidebar" | "urlbar"} options.mode - See the MODE in ai-window.mjs
    * @param {AbortSignal} [options.signal]
+   * @param {symbol} [options.turnAttemptId] - Identifies the turn attempt when measuring reply text gaps.
    * @param {Promise<string|null>} [options.tokenPromise] - A token
    *   fetch the caller already started, so a cold or expired token resolves
    *   alongside prompt construction rather than after it. Omit to fetch here.
@@ -545,6 +546,7 @@ Object.assign(Chat, {
     browsingContext,
     mode,
     signal,
+    turnAttemptId,
     tokenPromise,
   }) {
     if (!browsingContext && !Cu.isInAutomation) {
@@ -630,7 +632,7 @@ Object.assign(Chat, {
         this.lastUsage = null;
         const response = await conversation.receiveResponse(
           streamModelResponse(),
-          { signal }
+          { signal, turnAttemptId }
         );
         fullResponseText = response.fullResponseText;
         pendingToolCalls = response.pendingToolCalls;
