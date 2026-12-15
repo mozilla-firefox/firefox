@@ -118,6 +118,25 @@ function setAttributes(aNode, aAttrs) {
 }
 
 /**
+ * Adds the layers that toolbarbutton-icons.css animates on hover to a toolbar
+ * button with a flame icon.
+ *
+ * @param {XULElement} aNode
+ *   The toolbar button.
+ */
+export function appendToolbarButtonFlameLayers(aNode) {
+  let doc = aNode.ownerDocument;
+  let box = doc.createXULElement("box");
+  box.className = "toolbarbutton-animatable-box";
+  for (let layer of ["rest", "flare", "settled"]) {
+    let flame = doc.createXULElement("box");
+    flame.className = `toolbarbutton-flame toolbarbutton-flame-${layer}`;
+    box.appendChild(flame);
+  }
+  aNode.appendChild(box);
+}
+
+/**
  * The array of built-in CustomizableUICreateWidgetProperties that are
  * registered as widgets upon browser start.
  *
@@ -862,15 +881,7 @@ if (Services.prefs.getBoolPref("browser.fireButton.enabled", false)) {
     },
 
     onCreated(aNode) {
-      let doc = aNode.ownerDocument;
-      let box = doc.createXULElement("box");
-      box.className = "toolbarbutton-animatable-box";
-      for (let layer of ["rest", "flare", "settled"]) {
-        let flame = doc.createXULElement("box");
-        flame.className = `fire-button-flame fire-button-flame-${layer}`;
-        box.appendChild(flame);
-      }
-      aNode.appendChild(box);
+      appendToolbarButtonFlameLayers(aNode);
     },
 
     handleEvent(aEvent) {

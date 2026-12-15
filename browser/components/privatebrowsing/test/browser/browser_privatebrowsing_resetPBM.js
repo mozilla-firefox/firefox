@@ -243,6 +243,51 @@ add_task(async function test_toolbar_button_visibility() {
 });
 
 /**
+ * Tests that the toolbar button plays the fire button's flame animation on
+ * hover.
+ */
+add_task(async function test_toolbar_button_hover_flame() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.privatebrowsing.resetPBM.enabled", true],
+      ["ui.prefersReducedMotion", 0],
+    ],
+  });
+  let privateWindow = await BrowserTestUtils.openNewBrowserWindow({
+    private: true,
+  });
+  let button = privateWindow.document.querySelector(SELECTOR_TOOLBAR_BUTTON);
+  let box = button.querySelector(":scope > .toolbarbutton-animatable-box");
+  Assert.deepEqual(
+    Array.from(box.children, layer => layer.className),
+    [
+      "toolbarbutton-flame toolbarbutton-flame-rest",
+      "toolbarbutton-flame toolbarbutton-flame-flare",
+      "toolbarbutton-flame toolbarbutton-flame-settled",
+    ],
+    "The button has the flame layers."
+  );
+  Assert.ok(
+    BrowserTestUtils.isHidden(box),
+    "The flame is hidden while the button is not hovered."
+  );
+
+  InspectorUtils.addPseudoClassLock(button, ":hover");
+  Assert.ok(BrowserTestUtils.isVisible(box), "The flame shows on hover.");
+  for (let layer of box.children) {
+    Assert.stringContains(
+      privateWindow.getComputedStyle(layer).animationName,
+      "toolbarbutton-flame-shape",
+      `The ${layer.className} layer animates on hover.`
+    );
+  }
+  InspectorUtils.removePseudoClassLock(button, ":hover");
+
+  await BrowserTestUtils.closeWindow(privateWindow);
+  await SpecialPowers.popPrefEnv();
+});
+
+/**
  * Tests the panel UI, the 'always ask' checkbox and the confirm and cancel
  * actions.
  */

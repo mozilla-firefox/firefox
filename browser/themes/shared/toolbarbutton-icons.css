@@ -216,6 +216,7 @@ toolbar .toolbarbutton-1 {
   list-style-image: url("chrome://browser/skin/flame.svg");
 }
 
+#reset-pbm-toolbar-button > .toolbarbutton-animatable-box,
 #fire-button > .toolbarbutton-animatable-box {
   display: none;
 }
@@ -228,12 +229,12 @@ toolbar .toolbarbutton-1 {
    the Nova icon, so the Proton icon stays static. */
 @media not (forced-colors) {
   @media -moz-pref("browser.nova.enabled") {
-    #fire-button[cui-areatype="toolbar"]:not([overflowedItem]) {
-      --fire-button-flame-frames: 19;
-      --fire-button-flare-start-color: light-dark(var(--color-orange-40), var(--color-orange-30));
-      --fire-button-flare-end-color: light-dark(var(--color-red-40), var(--color-red-30));
-      --fire-button-settled-start-color: light-dark(var(--color-orange-50), var(--color-orange-20));
-      --fire-button-settled-end-color: light-dark(var(--color-red-50), var(--color-red-20));
+    :is(#reset-pbm-toolbar-button, #fire-button)[cui-areatype="toolbar"]:not([overflowedItem]) {
+      --toolbarbutton-flame-frames: 19;
+      --toolbarbutton-flame-flare-start-color: light-dark(var(--color-orange-40), var(--color-orange-30));
+      --toolbarbutton-flame-flare-end-color: light-dark(var(--color-red-40), var(--color-red-30));
+      --toolbarbutton-flame-settled-start-color: light-dark(var(--color-orange-50), var(--color-orange-20));
+      --toolbarbutton-flame-settled-end-color: light-dark(var(--color-red-50), var(--color-red-20));
       position: relative;
 
       > .toolbarbutton-animatable-box {
@@ -245,23 +246,31 @@ toolbar .toolbarbutton-1 {
         height: 18px;
         visibility: hidden;
 
-        > .fire-button-flame {
+        > .toolbarbutton-flame {
           position: absolute;
           inset: 0;
           mask: url("chrome://browser/skin/flame-hover-animation.svg") 0 0 / auto 18px no-repeat;
           opacity: 0;
         }
 
-        > .fire-button-flame-rest {
+        > .toolbarbutton-flame-rest {
           background-color: var(--toolbarbutton-icon-fill);
         }
 
-        > .fire-button-flame-flare {
-          background-image: linear-gradient(128.515deg, var(--fire-button-flare-start-color) 27.693%, var(--fire-button-flare-end-color) 76.239%);
+        > .toolbarbutton-flame-flare {
+          background-image: linear-gradient(
+            128.515deg,
+            var(--toolbarbutton-flame-flare-start-color) 27.693%,
+            var(--toolbarbutton-flame-flare-end-color) 76.239%
+          );
         }
 
-        > .fire-button-flame-settled {
-          background-image: linear-gradient(130.27deg, var(--fire-button-settled-start-color) 27.287%, var(--fire-button-settled-end-color) 74.4%);
+        > .toolbarbutton-flame-settled {
+          background-image: linear-gradient(
+            130.27deg,
+            var(--toolbarbutton-flame-settled-start-color) 27.287%,
+            var(--toolbarbutton-flame-settled-end-color) 74.4%
+          );
           opacity: 1;
         }
       }
@@ -278,22 +287,22 @@ toolbar .toolbarbutton-1 {
 
       @media (prefers-reduced-motion: no-preference) {
         &:not([disabled]):hover > .toolbarbutton-animatable-box {
-          > .fire-button-flame-rest {
+          > .toolbarbutton-flame-rest {
             animation:
-              fire-button-flame-shape 800ms steps(var(--fire-button-flame-frames)),
-              fire-button-flame-hide-after-grow 800ms;
+              toolbarbutton-flame-shape 800ms steps(var(--toolbarbutton-flame-frames)),
+              toolbarbutton-flame-hide-after-grow 800ms;
           }
 
-          > .fire-button-flame-flare {
+          > .toolbarbutton-flame-flare {
             animation:
-              fire-button-flame-shape 800ms steps(var(--fire-button-flame-frames)),
-              fire-button-flame-flare 800ms;
+              toolbarbutton-flame-shape 800ms steps(var(--toolbarbutton-flame-frames)),
+              toolbarbutton-flame-flare 800ms;
           }
 
-          > .fire-button-flame-settled {
+          > .toolbarbutton-flame-settled {
             animation:
-              fire-button-flame-shape 800ms steps(var(--fire-button-flame-frames)),
-              fire-button-flame-fade-in 800ms;
+              toolbarbutton-flame-shape 800ms steps(var(--toolbarbutton-flame-frames)),
+              toolbarbutton-flame-fade-in 800ms;
           }
         }
       }
@@ -306,16 +315,16 @@ toolbar .toolbarbutton-1 {
    over the one below it, which stays opaque until it is covered and then
    switches off, so the hover background never shows through the flame. The
    flare switches off when its animation ends and its base opacity applies. */
-@keyframes fire-button-flame-shape {
+@keyframes toolbarbutton-flame-shape {
   from {
     mask-position: 0 0;
   }
   to {
-    mask-position: calc(var(--fire-button-flame-frames) * -16px) 0;
+    mask-position: calc(var(--toolbarbutton-flame-frames) * -16px) 0;
   }
 }
 
-@keyframes fire-button-flame-hide-after-grow {
+@keyframes toolbarbutton-flame-hide-after-grow {
   from {
     opacity: 1;
     animation-timing-function: step-end;
@@ -326,7 +335,7 @@ toolbar .toolbarbutton-1 {
   }
 }
 
-@keyframes fire-button-flame-flare {
+@keyframes toolbarbutton-flame-flare {
   from {
     opacity: 0;
     animation-timing-function: cubic-bezier(0.25, 1, 0.42, 1);
@@ -337,7 +346,7 @@ toolbar .toolbarbutton-1 {
   }
 }
 
-@keyframes fire-button-flame-fade-in {
+@keyframes toolbarbutton-flame-fade-in {
   from,
   25% {
     opacity: 0;

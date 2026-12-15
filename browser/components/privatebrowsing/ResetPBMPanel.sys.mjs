@@ -19,6 +19,8 @@ const SHOW_CONFIRM_DIALOG_PREF =
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  appendToolbarButtonFlameLayers:
+    "moz-src:///browser/components/customizableui/CustomizableWidgets.sys.mjs",
   CustomizableUI:
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
@@ -41,6 +43,9 @@ export const ResetPBMPanel = {
       type: "view",
       viewId: "reset-pbm-panel",
       defaultArea: lazy.CustomizableUI.AREA_NAVBAR,
+      onCreated(aNode) {
+        lazy.appendToolbarButtonFlameLayers(aNode);
+      },
       onViewShowing(aEvent) {
         ResetPBMPanel.onViewShowing(aEvent);
       },
