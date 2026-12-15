@@ -7008,6 +7008,13 @@ MDefinition::AliasType MLoadElement::mightAlias(const MDefinition* def) const {
   return AliasType::MayAlias;
 }
 
+#ifdef DEBUG
+void MStoreElementHole::assertValid() const {
+  MOZ_ASSERT(index()->type() == MIRType::Int32);
+  MOZ_ASSERT(value()->type() != MIRType::MagicHole);
+}
+#endif
+
 MDefinition* MLoadElement::foldsTo(TempAllocator& alloc) {
   if (MDefinition* def = foldsToStore(alloc)) {
     return def;
