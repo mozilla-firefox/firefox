@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
@@ -63,6 +64,7 @@ fun MicrosurveyCompleted(backgroundColor: Color = MaterialTheme.colorScheme.surf
             Text(
                 text = stringResource(id = R.string.micro_survey_feedback_confirmation),
                 style = FirefoxTheme.typography.headline7,
+                textAlign = TextAlign.Center,
             )
 
             Spacer(modifier = Modifier.height(60.dp))

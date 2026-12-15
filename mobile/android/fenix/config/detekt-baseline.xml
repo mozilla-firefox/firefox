@@ -236,7 +236,6 @@
     <ID>HardcodedPaddingUsage:QRCodeDialogFragment.kt$(bottom = 32.dp, start = 48.dp, end = 48.dp)</ID>
     <ID>HardcodedPaddingUsage:QRCodeDialogFragment.kt$(bottom = 8.dp, start = 48.dp, end = 48.dp)</ID>
     <ID>HardcodedPaddingUsage:QRCodeDialogFragment.kt$(horizontal = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:QRCodeDialogFragment.kt$(top = 40.dp, start = 48.dp, end = 48.dp)</ID>
     <ID>HardcodedPaddingUsage:RecentlyVisited.kt$( horizontal = contentPadding, vertical = 8.dp, )</ID>
     <ID>HardcodedPaddingUsage:RegionTools.kt$(4.dp)</ID>
     <ID>HardcodedPaddingUsage:RegionTools.kt$(all = 16.dp)</ID>

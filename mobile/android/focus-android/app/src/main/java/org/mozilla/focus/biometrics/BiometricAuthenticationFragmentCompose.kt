@@ -22,6 +22,7 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import mozilla.components.ui.colors.PhotonColors
 import mozilla.components.ui.icons.R as iconsR
@@ -61,6 +62,7 @@ fun BiometricPromptContent(biometricErrorText: String, showBiometricPrompt: () -
             style = focusTypography.onboardingButton,
             color = Color.Red,
             text = biometricErrorText,
+            textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = focusDimensions.paddingDefault, bottom = focusDimensions.paddingDefault),
         )
         ComponentShowBiometricPromptButton { showBiometricPrompt() }

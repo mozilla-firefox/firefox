@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,7 @@ import mozilla.components.compose.base.button.TextButton
 import mozilla.components.compose.base.list.RadioButtonListItem
 import mozilla.components.compose.base.theme.PreviewThemeProvider
 import mozilla.components.compose.base.theme.Theme
+import org.mozilla.fenix.R
 import org.mozilla.fenix.theme.FirefoxTheme
 
 /**
@@ -93,6 +95,7 @@ fun WaitForProfilerDialog(@StringRes message: Int) {
                 text = stringResource(message),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.padding(8.dp),
             )
 
@@ -179,6 +182,7 @@ fun ProfilerErrorDialog(
                 text = errorMessage,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.padding(bottom = 16.dp),
             )
 
@@ -209,5 +213,40 @@ private fun ProfilerDialogueCardPreview(@PreviewParameter(PreviewThemeProvider::
                 )
             }
         }
+    }
+}
+
+@Preview
+@Composable
+private fun WaitForProfilerDialogPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    FirefoxTheme(theme) {
+        WaitForProfilerDialog(message = R.string.profiler_waiting_start)
+    }
+}
+
+@Preview
+@Composable
+private fun BaseProfilerDialogContentPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    FirefoxTheme(theme) {
+        BaseProfilerDialogContent(
+            titleText = stringResource(R.string.preferences_start_profiler),
+            negativeActionText = stringResource(R.string.profiler_start_cancel),
+            onNegativeAction = {},
+            positiveActionText = stringResource(R.string.preferences_start_profiler),
+            onPositiveAction = {},
+        ) {
+            Text(text = stringResource(R.string.profiler_settings_title))
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun ProfilerErrorDialogPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    FirefoxTheme(theme) {
+        ProfilerErrorDialog(
+            errorMessage = "Failed to start profiler: the profiler is already running in another process",
+            onDismiss = {},
+        )
     }
 }

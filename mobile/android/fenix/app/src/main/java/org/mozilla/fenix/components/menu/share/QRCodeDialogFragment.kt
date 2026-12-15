@@ -10,7 +10,6 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,12 +26,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.compose.content
+import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import mozilla.components.compose.base.button.IconButton
+import mozilla.components.compose.base.button.TextButton
+import mozilla.components.compose.base.theme.PreviewThemeProvider
+import mozilla.components.compose.base.theme.Theme
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.share.QR_CODE_URI_KEY
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -137,12 +142,14 @@ fun QRCodeDisplayScreen(
                 text = stringResource(R.string.qr_code_display_share_nearby),
                 style = FirefoxTheme.typography.headline6,
                 color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.padding(bottom = 8.dp, start = 48.dp, end = 48.dp),
             )
             Text(
                 text = stringResource(R.string.qr_code_display_instructions),
                 style = FirefoxTheme.typography.body2,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.padding(bottom = 32.dp, start = 48.dp, end = 48.dp),
             )
             AndroidView(
@@ -160,11 +167,24 @@ fun QRCodeDisplayScreen(
                             MaterialTheme.shapes.large,
                         ),
             )
-            Text(
+            TextButton(
                 text = stringResource(R.string.qr_code_display_download),
-                color = MaterialTheme.colorScheme.primary,
-                style = FirefoxTheme.typography.button,
-                modifier = Modifier.clickable { onDownloadClick() }.padding(top = 40.dp, start = 48.dp, end = 48.dp),
+                onClick = onDownloadClick,
+                modifier = Modifier.padding(top = FirefoxTheme.layout.space.static300),
+            )
+        }
+    }
+}
+
+@FlexibleWindowPreview
+@Composable
+private fun QRCodeDisplayScreenPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    FirefoxTheme(theme) {
+        Surface {
+            QRCodeDisplayScreen(
+                qrCodeUri = Uri.EMPTY,
+                onDownloadClick = {},
+                onClose = {},
             )
         }
     }

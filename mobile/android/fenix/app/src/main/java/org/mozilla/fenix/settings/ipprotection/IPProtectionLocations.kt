@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import java.text.Collator
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
@@ -184,12 +185,14 @@ private fun LocationsEmptyState() {
                     text = stringResource(R.string.ip_protection_locations_unavailable_title),
                     color = MaterialTheme.colorScheme.onSurface,
                     style = FirefoxTheme.typography.headline7,
+                    textAlign = TextAlign.Center,
                 )
 
                 Text(
                     text = stringResource(R.string.ip_protection_locations_unavailable_description),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = FirefoxTheme.typography.caption,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
