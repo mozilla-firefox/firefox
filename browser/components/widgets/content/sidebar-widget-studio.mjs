@@ -232,6 +232,7 @@ export class SidebarWidgetStudio extends SidebarPage {
 
   #changeSize(widget, size) {
     widget.size = size;
+    Glean.customWidgets.changeSize.record({ size });
   }
 
   #moveMenuItemTemplate(widget) {

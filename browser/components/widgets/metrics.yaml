@@ -144,3 +144,23 @@ custom_widgets:
         type: string
         description: >
           The menu item picked. One of share_feedback or about.
+
+  change_size:
+    type: event
+    description: |
+      Recorded when someone picks a size from the "Change Size" submenu of a
+      widget's menu in the Custom Widgets sidebar, including the size already
+      chosen.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2103761
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2103761
+    data_sensitivity:
+      - interaction
+    notification_emails: *emails
+    expires: never
+    extra_keys:
+      size:
+        type: string
+        description: >
+          The size picked. One of medium or large.

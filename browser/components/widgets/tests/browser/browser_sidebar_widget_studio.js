@@ -1188,6 +1188,9 @@ add_task(async function test_card_menu_changes_size() {
   let card = () => panel.querySelector(`moz-widget[widget-id="${id}"]`);
   await TestUtils.waitForCondition(() => card()?.frame, "Card drawn");
   is(widget.size, "large", "Generated widget starts large");
+  Services.fog.testResetFOG();
+  let sizes = () =>
+    Glean.customWidgets.changeSize.testGetValue()?.map(e => e.extra.size) ?? [];
 
   let menu = await openCardMenu(card());
   Assert.deepEqual(
@@ -1229,6 +1232,7 @@ add_task(async function test_card_menu_changes_size() {
     "Menus closed"
   );
   is(widget.size, "medium", "Size changed");
+  Assert.deepEqual(sizes(), ["medium"], "Picking a size records it");
   await TestUtils.waitForCondition(
     () => card().getAttribute("size") == "medium",
     "Card resized"
@@ -1253,6 +1257,7 @@ add_task(async function test_card_menu_changes_size() {
   );
   ok(menu.open, "Menu stays open");
   ok(submenu.open, "Submenu stays open");
+  Assert.deepEqual(sizes(), ["medium"], "A size set elsewhere records nothing");
   let hidden = BrowserTestUtils.waitForEvent(menu, "hidden");
   EventUtils.synthesizeKey("KEY_Escape", {}, window);
   await hidden;
@@ -1287,6 +1292,30 @@ add_task(async function test_card_menu_changes_size() {
     "Menus closed"
   );
   is(widget.size, "medium", "Homepage widget resized");
+  Assert.deepEqual(
+    sizes(),
+    ["medium", "medium"],
+    "Homepage pick records the size"
+  );
+
+  menu = await openCardMenu(card());
+  item = sizeMenuItem(menu);
+  submenu = await openSizeSubmenu(item);
+  EventUtils.synthesizeMouseAtCenter(
+    sizeItem(item, "medium"),
+    {},
+    item.documentGlobal
+  );
+  await TestUtils.waitForCondition(
+    () => !menu.open && !submenu.open,
+    "Menus closed"
+  );
+  is(widget.size, "medium", "Size unchanged");
+  Assert.deepEqual(
+    sizes(),
+    ["medium", "medium", "medium"],
+    "Picking the size already chosen records it"
+  );
 
   await uninstallGeneratedWidgets();
   SidebarController.hide();
@@ -1316,6 +1345,7 @@ add_task(async function test_card_menu_size_keyboard() {
     "Card resized"
   );
 
+  Services.fog.testResetFOG();
   let menu = await openCardMenu(card());
   let item = sizeMenuItem(menu);
   EventUtils.synthesizeKey("KEY_ArrowDown", {}, window);
@@ -1338,6 +1368,11 @@ add_task(async function test_card_menu_size_keyboard() {
     "Menus closed"
   );
   is(widget.size, "large", "Large picked");
+  Assert.deepEqual(
+    Glean.customWidgets.changeSize.testGetValue()?.map(e => e.extra.size),
+    ["large"],
+    "Keyboard pick records the size"
+  );
   await TestUtils.waitForCondition(
     () => card().shadowRoot.activeElement?.id == "menu-button",
     "Focus returns to the menu button"
