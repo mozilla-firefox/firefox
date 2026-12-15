@@ -1,0 +1,107 @@
+<!doctype html>
+<html>
+<title>Cached cross-origin scripts in documents with various Cross-Origin-Embedder-Policy values</title>
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="/common/get-host-info.sub.js"></script>
+<script src="/common/utils.js"></script>
+<body>
+<script>
+//
+// This document has no COEP header (unsafe-none). For each case, it first
+// loads a cacheable cross-origin script, which may populate in-memory script
+// caches. It then loads the exact same URL in a same-origin iframe served with
+// the given Cross-Origin-Embedder-Policy, and checks that the script is
+// allowed or blocked according to its Cross-Origin-Resource-Policy header, as
+// it would be when fetched from the network.
+//
+
+const ORIGINS = {
+  "same-site": get_host_info().HTTPS_REMOTE_ORIGIN,
+  "cross-site": get_host_info().HTTPS_NOTSAMESITE_ORIGIN,
+};
+const COEPS = ["unsafe-none", "require-corp", "credentialless"];
+const CORPS = [undefined, "same-origin", "same-site", "cross-origin"];
+
+// Returns the expected result of loading a no-cors classic script from a
+// cross-origin |site| into a document with embedder policy |coep|.
+function expectedResult(coep, corp, site) {
+  switch (corp) {
+    case "same-origin":
+      return "error";
+    case "same-site":
+      return site === "same-site" ? "load" : "error";
+    case "cross-origin":
+      return "load";
+    default:
+      // Credentialless documents fetch no-cors cross-origin scripts without
+      // credentials, which don't need CORP.
+      return coep === "require-corp" ? "error" : "load";
+  }
+}
+
+function scriptUrl(corp, site) {
+  const pipes = ["header(Cache-Control,max-age=3600)"];
+  if (corp) {
+    pipes.push(`header(Cross-Origin-Resource-Policy,${corp})`);
+  }
+  // The token makes sure no earlier test run has cached the script.
+  const url = new URL("/html/cross-origin-embedder-policy/resources/cacheable-script.js",
+                      ORIGINS[site]);
+  url.searchParams.set("token", token());
+  url.searchParams.set("pipe", pipes.join("|"));
+  return url.href;
+}
+
+function loadScript(doc, src) {
+  return new Promise(resolve => {
+    const script = doc.createElement("script");
+    script.src = src;
+    script.onload = () => resolve("load");
+    script.onerror = () => resolve("error");
+    doc.head.append(script);
+  });
+}
+
+function createFrame(t, coep) {
+  return new Promise(resolve => {
+    const frame = document.createElement("iframe");
+    frame.src = `/common/blank.html?pipe=header(Cross-Origin-Embedder-Policy,${coep})`;
+    frame.onload = () => resolve(frame);
+    t.add_cleanup(() => frame.remove());
+    document.body.append(frame);
+  });
+}
+
+function test_cached_script(coep, corp, site) {
+  const primerExpected = expectedResult("unsafe-none", corp, site);
+  const expected = expectedResult(coep, corp, site);
+  promise_test(async t => {
+    const src = scriptUrl(corp, site);
+
+    delete window.cacheableScriptExecuted;
+    assert_equals(await loadScript(document, src), primerExpected,
+                  "Script result in the unsafe-none top-level document");
+    assert_equals(!!window.cacheableScriptExecuted, primerExpected === "load",
+                  "Script execution in the unsafe-none top-level document");
+
+    const frame = await createFrame(t, coep);
+    assert_equals(await loadScript(frame.contentDocument, src),
+                  expected, `Script result in the ${coep} document`);
+    assert_equals(!!frame.contentWindow.cacheableScriptExecuted,
+                  expected === "load",
+                  `Script execution in the ${coep} document`);
+  }, `Cached ${site} script with CORP '${corp ?? "none"}' in a ${coep} ` +
+     `document should ${expected === "load" ? "load" : "be blocked"}`);
+}
+
+for (const coep of COEPS) {
+  for (const corp of CORPS) {
+    for (const site of Object.keys(ORIGINS)) {
+      test_cached_script(coep, corp, site);
+    }
+  }
+}
+</script>
+</body>
+</html>
