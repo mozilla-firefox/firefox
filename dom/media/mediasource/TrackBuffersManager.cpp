@@ -10,6 +10,7 @@
 #include "MediaInfo.h"
 #include "MediaSourceDemuxer.h"
 #include "MediaSourceUtils.h"
+#include "MoofParser.h"
 #include "SourceBuffer.h"
 #include "SourceBufferResource.h"
 #include "SourceBufferTask.h"
@@ -2575,82 +2576,54 @@ void TrackBuffersManager::EndFramesAtNextPresentation(TrackData& aTrackData,
     end++;
   }
 
-  // Put the frames in presentation order.
-  struct Frame {
-    MediaRawData* mSample;
-    // True for the aCount frames that this append inserted, false for the
-    // frames that were already buffered.
-    bool mIsInThisAppend;
-  };
-  AutoTArray<Frame, 64> frames;
+  AutoTArray<PresentationFrame, 64> framesToEnd;
   for (uint32_t i = begin; i < end; i++) {
-    frames.AppendElement(Frame{data[i].get(), i >= aStart && i < newEnd});
+    framesToEnd.AppendElement(PresentationFrame{
+        data[i]->mTime, data[i]->GetEndTime(), i >= aStart && i < newEnd, i});
   }
-  frames.StableSort([](const Frame& aA, const Frame& aB) {
-    const TimeUnit& a = aA.mSample->mTime;
-    const TimeUnit& b = aB.mSample->mTime;
-    return a < b ? -1 : (a > b ? 1 : 0);
-  });
 
-  // ISO BMFF gives a frame a composition time but no composition duration
-  // (ISO/IEC 14496-12 8.6.1.3 and 8.6.1.4), so a frame is displayed until the
-  // next frame in presentation order, which can come in another append. Coded
-  // frame processing sets a frame's duration only when it adds the frame
+  // Coded frame processing sets a frame's duration only when it adds the frame
   // (https://w3c.github.io/media-source/#sourcebuffer-coded-frame-processing),
-  // so this step goes beyond it: at a link between a buffered frame and a new
-  // one, end the earlier frame at the start of the later one.
+  // so this step goes beyond it.
   TimeIntervals extended;
-  for (size_t i = 1; i < frames.Length(); i++) {
-    if (frames[i - 1].mIsInThisAppend == frames[i].mIsInThisAppend) {
-      continue;
-    }
-    MediaRawData* frame = frames[i - 1].mSample;
-    const TimeUnit& nextStart = frames[i].mSample->mTime;
-    const TimeUnit oldEnd = frame->GetEndTime();
-    if (nextStart < oldEnd) {
-      // A new frame inside a buffered frame that ends at the start of the next
-      // buffered frame: that end came from the next frame, and the new frames
-      // up to that buffered frame cover the rest, so end the buffered frame at
-      // the new frame. A buffered frame that ends elsewhere keeps its duration.
-      if (frames[i - 1].mIsInThisAppend || nextStart <= frame->mTime) {
-        continue;
-      }
-      size_t next = i + 1;
-      while (next < frames.Length() && frames[next].mIsInThisAppend) {
-        next++;
-      }
-      if (next == frames.Length() || frames[next].mSample->mTime != oldEnd) {
-        continue;
-      }
-      MSE_DEBUGV("End frame [{},{}] at new frame start {}",
-                 frame->mTime.ToMicroseconds(), oldEnd.ToMicroseconds(),
-                 nextStart.ToMicroseconds());
-      frame->mDuration = nextStart - frame->mTime;
-      continue;
-    }
-    // A frame cut at the append window end keeps its end.
-    if (frame->mOriginalPresentationWindow) {
-      continue;
-    }
-    // The frame and the next frame can use different time bases, so the new
-    // end can be rounded. Use the real end, so that buffered matches the
-    // frames. The decode end moves with the duration, so it must stay valid.
-    const TimeUnit duration = nextStart - frame->mTime;
-    const TimeUnit newFrameEnd =
-        duration.IsValid() ? frame->mTime + duration : TimeUnit::Invalid();
-    const TimeUnit newDecodeEnd =
-        duration.IsValid() ? frame->mTimecode + duration : TimeUnit::Invalid();
-    if (!newFrameEnd.IsValid() || newFrameEnd.IsInfinite() ||
-        !newDecodeEnd.IsValid() || newDecodeEnd.IsInfinite() ||
-        newFrameEnd <= oldEnd) {
-      continue;
-    }
-    MSE_DEBUGV("Extend frame [{},{}] to next presentation start {}",
-               frame->mTime.ToMicroseconds(), oldEnd.ToMicroseconds(),
-               nextStart.ToMicroseconds());
-    frame->mDuration = duration;
-    extended += TimeInterval(oldEnd, newFrameEnd);
-  }
+  EndAtNextPresentationStart(
+      framesToEnd,
+      [&](size_t aIndex, const TimeUnit& aNewEnd) {
+        MediaRawData* frame = data[aIndex];
+        MSE_DEBUGV("End frame [{},{}] at new frame start {}",
+                   frame->mTime.ToMicroseconds(),
+                   frame->GetEndTime().ToMicroseconds(),
+                   aNewEnd.ToMicroseconds());
+        frame->mDuration = aNewEnd - frame->mTime;
+      },
+      [&](size_t aIndex, const TimeUnit& aNewEnd) {
+        MediaRawData* frame = data[aIndex];
+        // A frame cut at the append window end keeps its end.
+        if (frame->mOriginalPresentationWindow) {
+          return;
+        }
+        // The frame and the next frame can use different time bases, so the
+        // new end can be rounded. Use the real end, so that buffered matches
+        // the frames. The decode end moves with the duration, so it must stay
+        // valid.
+        const TimeUnit oldEnd = frame->GetEndTime();
+        const TimeUnit duration = aNewEnd - frame->mTime;
+        const TimeUnit newFrameEnd =
+            duration.IsValid() ? frame->mTime + duration : TimeUnit::Invalid();
+        const TimeUnit newDecodeEnd = duration.IsValid()
+                                          ? frame->mTimecode + duration
+                                          : TimeUnit::Invalid();
+        if (!newFrameEnd.IsValid() || newFrameEnd.IsInfinite() ||
+            !newDecodeEnd.IsValid() || newDecodeEnd.IsInfinite() ||
+            newFrameEnd <= oldEnd) {
+          return;
+        }
+        MSE_DEBUGV("Extend frame [{},{}] to next presentation start {}",
+                   frame->mTime.ToMicroseconds(), oldEnd.ToMicroseconds(),
+                   aNewEnd.ToMicroseconds());
+        frame->mDuration = duration;
+        extended += TimeInterval(oldEnd, newFrameEnd);
+      });
   // Track buffer ranges follow the frame durations:
   // https://w3c.github.io/media-source/#track-buffer-ranges
   if (extended.IsEmpty()) {

@@ -885,61 +885,68 @@ void MoofParser::EndSamplesAtNextComposition(Moof& aNewMoof) {
       entries.AppendElement(Entry{&index[i - 1], m - 1});
     }
   }
-  // Put the samples in composition order.
   for (Sample& sample : aNewMoof.mIndex) {
     entries.AppendElement(Entry{&sample, newMoofIndex});
   }
-  entries.StableSort([](const Entry& aA, const Entry& aB) {
-    const TimeUnit& a = aA.mSample->mCompositionRange.start;
-    const TimeUnit& b = aB.mSample->mCompositionRange.start;
-    return a < b ? -1 : (a > b ? 1 : 0);
-  });
+  AutoTArray<PresentationFrame, 32> samplesToEnd;
+  for (size_t i = 0; i < entries.Length(); i++) {
+    const MP4Interval<TimeUnit>& range = entries[i].mSample->mCompositionRange;
+    samplesToEnd.AppendElement(PresentationFrame{
+        range.start, range.end, entries[i].mMoofIndex == newMoofIndex, i});
+  }
+  // Moof::Moof has set the ends inside each moof.
+  EndAtNextPresentationStart(
+      samplesToEnd,
+      [&](size_t aIndex, const TimeUnit& aNewEnd) {
+        MP4Interval<TimeUnit>& range =
+            entries[aIndex].mSample->mCompositionRange;
+        LOG_DEBUG(Moof, "End sample [{}, {}] at new sample start {}.",
+                  range.start.ToMicroseconds(), range.end.ToMicroseconds(),
+                  aNewEnd.ToMicroseconds());
+        range.end = aNewEnd;
+      },
+      [&](size_t aIndex, const TimeUnit& aNewEnd) {
+        MP4Interval<TimeUnit>& range =
+            entries[aIndex].mSample->mCompositionRange;
+        if (aNewEnd == range.end) {
+          return;
+        }
+        LOG_DEBUG(Moof, "Extend sample [{}, {}] to next composition start {}.",
+                  range.start.ToMicroseconds(), range.end.ToMicroseconds(),
+                  aNewEnd.ToMicroseconds());
+        range.end = aNewEnd;
+        const size_t moofIndex = entries[aIndex].mMoofIndex;
+        Moof& moof = moofIndex == newMoofIndex ? aNewMoof : mMoofs[moofIndex];
+        moof.mTimeRange.end = std::max(moof.mTimeRange.end, range.end);
+      });
+}
 
-  // A sample has a composition time but no composition duration (ISO/IEC
-  // 14496-12 8.6.1.3 and 8.6.1.4), so it is shown until the next composition
-  // time in the track, which can be in another moof. Moof::Moof has set the
-  // ends inside each moof, so only change an end at a link between the new
-  // moof and an earlier one.
-  for (size_t i = 1; i < entries.Length(); i++) {
-    const size_t moofIndex = entries[i - 1].mMoofIndex;
-    const bool isInNewMoof = moofIndex == newMoofIndex;
-    if (isInNewMoof == (entries[i].mMoofIndex == newMoofIndex)) {
+void EndAtNextPresentationStart(nsTArray<PresentationFrame>& aFrames,
+                                SetFrameEnd aCut, SetFrameEnd aExtend) {
+  aFrames.StableSort(
+      [](const PresentationFrame& aA, const PresentationFrame& aB) {
+        return aA.mStart < aB.mStart ? -1 : (aA.mStart > aB.mStart ? 1 : 0);
+      });
+  for (size_t i = 1; i < aFrames.Length(); i++) {
+    const PresentationFrame& frame = aFrames[i - 1];
+    if (frame.mIsNew == aFrames[i].mIsNew) {
       continue;
     }
-    MP4Interval<TimeUnit>& range = entries[i - 1].mSample->mCompositionRange;
-    const TimeUnit& nextStart = entries[i].mSample->mCompositionRange.start;
-    if (nextStart < range.end) {
-      // A new sample inside an earlier sample that ends at the start of the
-      // next earlier sample: that end came from the next sample, and the new
-      // samples up to it cover the rest, so end the earlier sample at the new
-      // one. An earlier sample that ends elsewhere keeps its duration.
-      if (isInNewMoof || nextStart <= range.start) {
-        continue;
-      }
-      size_t next = i + 1;
-      while (next < entries.Length() &&
-             entries[next].mMoofIndex == newMoofIndex) {
-        next++;
-      }
-      if (next == entries.Length() ||
-          entries[next].mSample->mCompositionRange.start != range.end) {
-        continue;
-      }
-      LOG_DEBUG(Moof, "End sample [{}, {}] at new sample start {}.",
-                range.start.ToMicroseconds(), range.end.ToMicroseconds(),
-                nextStart.ToMicroseconds());
-      range.end = nextStart;
+    const TimeUnit& nextStart = aFrames[i].mStart;
+    if (nextStart >= frame.mEnd) {
+      aExtend(frame.mPosition, nextStart);
       continue;
     }
-    if (nextStart == range.end) {
+    if (frame.mIsNew || nextStart <= frame.mStart) {
       continue;
     }
-    LOG_DEBUG(Moof, "Extend sample [{}, {}] to next composition start {}.",
-              range.start.ToMicroseconds(), range.end.ToMicroseconds(),
-              nextStart.ToMicroseconds());
-    range.end = nextStart;
-    Moof& moof = isInNewMoof ? aNewMoof : mMoofs[moofIndex];
-    moof.mTimeRange.end = std::max(moof.mTimeRange.end, range.end);
+    size_t next = i + 1;
+    while (next < aFrames.Length() && aFrames[next].mIsNew) {
+      next++;
+    }
+    if (next < aFrames.Length() && aFrames[next].mStart == frame.mEnd) {
+      aCut(frame.mPosition, nextStart);
+    }
   }
 }
 

@@ -12,6 +12,7 @@
 #include "MediaResource.h"
 #include "SinfParser.h"
 #include "TimeUnits.h"
+#include "mozilla/FunctionRef.h"
 #include "mozilla/Variant.h"
 
 namespace mozilla {
@@ -401,6 +402,45 @@ class MoofParser : public DecoderDoctorLifeLogger<MoofParser> {
   // id based on the tracks being parsed.
   const TrackParseMode mTrackParseMode;
 };
+
+// The times of one frame for EndAtNextPresentationStart(). mPosition is the
+// index of the frame in the caller's list. mIsNew is true for a new frame and
+// false for an earlier frame.
+struct PresentationFrame {
+  media::TimeUnit mStart;
+  media::TimeUnit mEnd;
+  bool mIsNew;
+  size_t mPosition;
+};
+
+// ISO BMFF gives a frame a composition time but no composition duration
+// (ISO/IEC 14496-12 8.6.1.3 and 8.6.1.4). Thus, a frame is shown until the next
+// frame in presentation order, which can come in a later fragment.
+//
+// aFrames holds new frames and the earlier frames next to them. This function
+// sorts aFrames in presentation order. At each link between a new frame and an
+// earlier frame, it ends the first frame of the link at the start of the
+// second frame:
+// - If a new frame starts inside an earlier frame, it calls aCut. This occurs
+//   only when the earlier frame ends at the start of the next earlier frame.
+//   That end came from the next frame, and the new frames up to it cover the
+//   rest. An earlier frame that ends at a different time keeps its end.
+//
+//     earlier:  [A ==================)[B
+//     new:          [N1][N2] ...
+//     result:   [A )[N1][N2] ...      [B
+//
+// - If the second frame starts at or after the end of the first frame, it
+//   calls aExtend.
+//
+//     before:   [A )        [B
+//     result:   [A ========)[B
+//
+// aCut and aExtend get the mPosition of the frame and its new end.
+using SetFrameEnd = FunctionRef<void(size_t, const media::TimeUnit&)>;
+void EndAtNextPresentationStart(nsTArray<PresentationFrame>& aFrames,
+                                SetFrameEnd aCut, SetFrameEnd aExtend);
+
 }  // namespace mozilla
 
 #endif
