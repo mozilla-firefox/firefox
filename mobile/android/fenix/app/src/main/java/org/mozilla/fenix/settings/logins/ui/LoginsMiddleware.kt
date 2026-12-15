@@ -5,11 +5,8 @@
 package org.mozilla.fenix.settings.logins.ui
 
 import android.content.ClipData
-import android.content.ClipDescription
 import android.content.ClipboardManager
-import android.os.Build
 import android.os.PersistableBundle
-import androidx.annotation.RequiresApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -165,27 +162,25 @@ internal class LoginsMiddleware(
         dispatch(LoginsLoaded(loginItems))
     }
 
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun handleUsernameClicked(username: String) {
         val usernameClipData = ClipData.newPlainText(username, username)
 
         usernameClipData.apply {
             description.extras =
                 PersistableBundle().apply {
-                    putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false)
+                    putBoolean("android.content.extra.IS_SENSITIVE", false)
                 }
         }
         clipboardManager?.setPrimaryClip(usernameClipData)
     }
 
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun handlePasswordClicked(password: String) {
         val passwordClipData = ClipData.newPlainText(password, password)
 
         passwordClipData.apply {
             description.extras =
                 PersistableBundle().apply {
-                    putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                    putBoolean("android.content.extra.IS_SENSITIVE", true)
                 }
         }
         clipboardManager?.setPrimaryClip(passwordClipData)

@@ -190,25 +190,7 @@ class CopyDownloadFeatureTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             verify(copyFeature).download(shareState)
-            verify(copyFeature).copy(downloadedFile.canonicalPath, false, confirmationAction)
-        }
-
-    @Test
-    fun `startCopy() will pass the private state of the resource to copy`() =
-        runTest(testDispatcher) {
-            val confirmationAction = mock<() -> Unit>()
-            val copyFeature = spy(createFeature(confirmationAction))
-
-            val shareState =
-                ShareResourceState.InternetResource(url = "testUrl", contentType = "contentType", private = true)
-            val downloadedFile = File("filePath")
-            doReturn(downloadedFile).`when`(copyFeature).download(any())
-            copyFeature.scope = scope
-
-            copyFeature.startCopy(shareState)
-            testDispatcher.scheduler.advanceUntilIdle()
-
-            verify(copyFeature).copy(downloadedFile.canonicalPath, true, confirmationAction)
+            verify(copyFeature).copy(downloadedFile.canonicalPath, confirmationAction)
         }
 
     @Test

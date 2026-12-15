@@ -6,7 +6,6 @@ package mozilla.components.feature.downloads.temporary
 
 import android.content.Context
 import androidx.annotation.VisibleForTesting
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChangedBy
@@ -84,14 +83,14 @@ class CopyDownloadFeature(
         val coroutineExceptionHandler = coroutineExceptionHandler("Copy")
 
         scope?.launch(coroutineExceptionHandler) {
-            withTimeout(operationTimeoutMs.milliseconds) {
+            withTimeout(operationTimeoutMs) {
                 val download = download(internetResource)
-                copy(download.canonicalPath, internetResource.private, onCopyConfirmation)
+                copy(download.canonicalPath, onCopyConfirmation)
             }
         }
     }
 
     @VisibleForTesting
-    internal fun copy(filePath: String, isPrivate: Boolean, onCopyConfirmation: () -> Unit) =
-        context.copyImage(filePath, isPrivate, onCopyConfirmation)
+    internal fun copy(filePath: String, onCopyConfirmation: () -> Unit) =
+        context.copyImage(filePath, onCopyConfirmation)
 }
