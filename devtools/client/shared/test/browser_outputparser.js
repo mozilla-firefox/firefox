@@ -3467,6 +3467,63 @@ function testParseParam(doc, parser) {
         "--param-name": "--index",
       },
     },
+    {
+      text: "param(--secondary-color: hotpink)",
+      expected:
+        // prettier-ignore
+        `param(` +
+        `<span class="inspector-param-name">--secondary-color</span>: ` +
+        `<span data-color="hotpink"><span>hotpink</span></span>` +
+        `)`,
+    },
+    {
+      text: "param(color: red)",
+      // At the moment Gecko doesn't support `color` (see Bug 2104363)
+      expected: `param(color: red)`,
+    },
+    {
+      text: "param(accent-color: blue)",
+      // At the moment Gecko doesn't support `accent-color` (see Bug 2104363)
+      expected: `param(accent-color: blue)`,
+    },
+    {
+      text: "param(--foo <color>: blue)",
+      // At the moment Gecko doesn't support <css-type> (see Bug 2104366)
+      expected: `param(--foo &lt;color&gt;: blue)`,
+    },
+    {
+      text: "param(--primary-color: var(--seen))",
+      variables: { "--seen": "chartreuse" },
+      expected:
+        // prettier-ignore
+        `param(` +
+        `<span class="inspector-param-name">--primary-color</span>: ` +
+        `<span data-color="chartreuse">` +
+          `<span>var(` +
+            `<span data-variable="chartreuse">--seen${getJumpToVariableButton("--seen")}</span>)` +
+          `</span>` +
+        `</span>` +
+        `)`,
+    },
+    {
+      text: "param(--primary-color: var(--seen)), param(--secondary-color: hotpink), param(--index: 4)",
+      variables: { "--seen": "chartreuse" },
+      expected:
+        // prettier-ignore
+        `param(` +
+        `<span class="inspector-param-name">--primary-color</span>: ` +
+        `<span data-color="chartreuse">` +
+          `<span>var(` +
+            `<span data-variable="chartreuse">--seen${getJumpToVariableButton("--seen")}</span>)` +
+          `</span>` +
+        `</span>` +
+        `), ` +
+        `param(` +
+        `<span class="inspector-param-name">--secondary-color</span>: ` +
+        `<span data-color="hotpink"><span>hotpink</span></span>` +
+        `), ` +
+        `param(<span class="inspector-param-name">--index</span>: 4)`,
+    },
   ];
 
   const target = doc.querySelector("div");
