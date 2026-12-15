@@ -383,7 +383,7 @@ def get_flavors(graph_config, param):
         "required": ["release_promotion_flavor", "build_number"],
     },
 )
-def release_promotion_action(parameters, graph_config, input, task_group_id, task_id):
+def release_promotion_action(parameters, graph_config, input, task_group_id, task_id):  # noqa: PLR0912, PLR0915
     release_promotion_flavor = input["release_promotion_flavor"]
     promotion_config = graph_config["release-promotion"]["flavors"][
         release_promotion_flavor

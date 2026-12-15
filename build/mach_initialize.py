@@ -125,7 +125,7 @@ def check_for_spaces(topsrcdir):
         )
 
 
-def initialize(topsrcdir, args=()):
+def initialize(topsrcdir, args=()):  # noqa: PLR0915
     # This directory was deleted in bug 1666345, but there may be some ignored
     # files here. We can safely just delete it for the user so they don't have
     # to clean the repo themselves.
