@@ -2397,7 +2397,7 @@ class MacroAssemblerCompat : public vixl::MacroAssembler {
     Str(scratch32, mem);
   }
 
-  void breakpoint();
+  void resumableBreakpoint();
   void crash();
 
   // Emits a simulator directive to save the current sp on an internal stack.

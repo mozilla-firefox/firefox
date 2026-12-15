@@ -9185,7 +9185,7 @@ bool CacheIRCompiler::emitCallPrintString(const char* str) {
 
 bool CacheIRCompiler::emitBreakpoint() {
   JitSpew(JitSpew_Codegen, "%s", __FUNCTION__);
-  masm.breakpoint();
+  masm.resumableBreakpoint();
   return true;
 }
 

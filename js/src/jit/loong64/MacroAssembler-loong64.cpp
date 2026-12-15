@@ -6716,7 +6716,7 @@ void MacroAssemblerLOONG64Compat::popValue(ValueOperand val) {
   pop(val.valueReg());
 }
 
-void MacroAssemblerLOONG64Compat::breakpoint(uint32_t value) {
+void MacroAssemblerLOONG64Compat::resumableBreakpoint(uint32_t value) {
   as_break(value);
 }
 

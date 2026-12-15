@@ -2301,7 +2301,7 @@ void MacroAssemblerMIPS64Compat::popValue(ValueOperand val) {
   as_daddiu(StackPointer, StackPointer, sizeof(Value));
 }
 
-void MacroAssemblerMIPS64Compat::breakpoint() { as_break(0); }
+void MacroAssemblerMIPS64Compat::resumableBreakpoint() { as_break(0); }
 
 void MacroAssemblerMIPS64Compat::crash() { as_break(0); }
 

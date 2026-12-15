@@ -138,7 +138,7 @@ $ gdb --args js
 […]
 (gdb) b js::ion::CodeGenerator::visitStart
 (gdb) command
->call masm.breakpoint()
+>call masm.resumableBreakpoint()
 >continue
 >end
 (gdb) r

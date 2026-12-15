@@ -96,7 +96,7 @@ class MacroAssemblerNone : public Assembler {
   uint32_t currentOffset() { MOZ_CRASH(); }
 
   void nop() { MOZ_CRASH(); }
-  void breakpoint() { MOZ_CRASH(); }
+  void resumableBreakpoint() { MOZ_CRASH(); }
   void crash() { MOZ_CRASH(); }
   void abiret() { MOZ_CRASH(); }
   BufferOffset ret() { MOZ_CRASH(); }

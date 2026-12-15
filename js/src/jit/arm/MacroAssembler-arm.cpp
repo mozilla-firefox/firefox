@@ -3269,11 +3269,11 @@ void MacroAssemblerARM::ma_call(ImmPtr dest) {
   as_blx(CallReg);
 }
 
-void MacroAssemblerARMCompat::breakpoint() { as_bkpt(); }
+void MacroAssemblerARMCompat::resumableBreakpoint() { as_bkpt(); }
 
 void MacroAssemblerARMCompat::crash() {
 #ifdef DEBUG
-  breakpoint();
+  resumableBreakpoint();
 #endif
   as_illegal_trap();
 }
@@ -3284,10 +3284,6 @@ void MacroAssemblerARMCompat::simulatorStop(const char* msg) {
   writeInst(0xefffffff);
   writeInst((int)msg);
 #endif
-}
-
-void MacroAssemblerARMCompat::breakpoint(Condition cc) {
-  ma_ldr(DTRAddr(r12, DtrRegImmShift(r12, LSL, 0, IsDown)), r12, Offset, cc);
 }
 
 void MacroAssemblerARMCompat::checkStackAlignment() {

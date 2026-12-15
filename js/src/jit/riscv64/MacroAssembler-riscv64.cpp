@@ -2550,7 +2550,9 @@ void MacroAssemblerRiscv64Compat::popValue(ValueOperand val) {
   ma_add64(StackPointer, StackPointer, Imm32(sizeof(Value)));
 }
 
-void MacroAssemblerRiscv64Compat::breakpoint(uint32_t value) { break_(value); }
+void MacroAssemblerRiscv64Compat::resumableBreakpoint(uint32_t value) {
+  break_(value);
+}
 
 void MacroAssemblerRiscv64Compat::crash() { break_(0); }
 

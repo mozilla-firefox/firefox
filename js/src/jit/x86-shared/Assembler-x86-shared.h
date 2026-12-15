@@ -1215,11 +1215,11 @@ class AssemblerX86Shared : public AssemblerShared {
     X86Encoding::BaseAssembler::patchCallToFiveByteNop(callsite);
   }
 
-  void breakpoint() { masm.int3(); }
+  void resumableBreakpoint() { masm.int3(); }
 
   void crash() {
 #ifdef DEBUG
-    breakpoint();
+    resumableBreakpoint();
 #endif
     masm.ud2();
   }

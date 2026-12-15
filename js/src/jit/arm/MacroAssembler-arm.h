@@ -1339,10 +1339,7 @@ class MacroAssemblerARMCompat : public MacroAssemblerARM {
 
   void setStackArg(Register reg, uint32_t arg);
 
-  void breakpoint();
-  // Conditional breakpoint.
-  void breakpoint(Condition cc);
-
+  void resumableBreakpoint();
   void crash();
 
   // Trigger the simulator's interactive read-eval-print loop.

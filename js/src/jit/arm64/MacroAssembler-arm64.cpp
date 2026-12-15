@@ -554,7 +554,7 @@ void MacroAssemblerCompat::profilerExitFrame() {
   jump(asMasm().runtime()->jitRuntime()->getProfilerExitFrameTail());
 }
 
-void MacroAssemblerCompat::breakpoint() {
+void MacroAssemblerCompat::resumableBreakpoint() {
   // Note, other payloads are possible, but GDB is known to misinterpret them
   // sometimes and iloop on the breakpoint instead of stopping properly.
   Brk(0xf000);
@@ -562,7 +562,7 @@ void MacroAssemblerCompat::breakpoint() {
 
 void MacroAssemblerCompat::crash() {
 #ifdef DEBUG
-  breakpoint();
+  resumableBreakpoint();
 #endif
   Unreachable();
 }
