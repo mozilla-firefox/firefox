@@ -62,21 +62,10 @@ class EventEmitter {
     }
   }
 
-  /**
-   * @param {string} event the event name
-   * @returns {boolean} true if at least one listener is registered for this event.
-   */
   hasListeners(event) {
     return this._listeners.has(event) && !!this._listeners.get(event).length;
   }
 
-  /**
-   * Register a listener for the specified event.
-   *
-   * @param {string} event the event name (eg. `"sync"`)
-   * @param {Function} callback the (async) function called with the event payload
-   * @throws {Error} if the event name is unknown.
-   */
   on(event, callback) {
     if (!this._listeners.has(event)) {
       throw new Error(`Unknown event type ${event}`);
@@ -84,13 +73,6 @@ class EventEmitter {
     this._listeners.get(event).push(callback);
   }
 
-  /**
-   * Unregister a listener previously registered with `on()`.
-   *
-   * @param {string} event the event name (eg. `"sync"`)
-   * @param {Function} callback the function that was passed to `on()`
-   * @throws {Error} if the event name or the callback are unknown.
-   */
   off(event, callback) {
     if (!this._listeners.has(event)) {
       throw new Error(`Unknown event type ${event}`);
@@ -105,14 +87,8 @@ class EventEmitter {
   }
 }
 
-/**
- * Base class for errors related to the server API.
- */
 class APIError extends Error {}
 
-/**
- * Network request failed.
- */
 class NetworkError extends APIError {
   constructor(e) {
     super(`Network error: ${e}`, { cause: e });
@@ -120,9 +96,6 @@ class NetworkError extends APIError {
   }
 }
 
-/**
- * Network is offline.
- */
 class NetworkOfflineError extends APIError {
   constructor() {
     super("Network is offline");
@@ -130,9 +103,6 @@ class NetworkOfflineError extends APIError {
   }
 }
 
-/**
- * Server response could not be parsed.
- */
 class ServerContentParseError extends APIError {
   constructor(e) {
     super(`Cannot parse server content: ${e}`, { cause: e });
@@ -140,9 +110,6 @@ class ServerContentParseError extends APIError {
   }
 }
 
-/**
- * Server replied with an error.
- */
 class BackendError extends APIError {
   constructor(e) {
     super(`Backend error: ${e}`, { cause: e });
@@ -150,9 +117,6 @@ class BackendError extends APIError {
   }
 }
 
-/**
- * Server asked clients to back off.
- */
 class BackoffError extends APIError {
   constructor(e) {
     super(`Server backoff: ${e}`, { cause: e });
@@ -160,9 +124,6 @@ class BackoffError extends APIError {
   }
 }
 
-/**
- * Server request timed out.
- */
 class TimeoutError extends APIError {
   constructor(e) {
     super(`API timeout: ${e}`, { cause: e });
@@ -170,9 +131,6 @@ class TimeoutError extends APIError {
   }
 }
 
-/**
- * Local IndexedDB storage failed.
- */
 class StorageError extends Error {
   constructor(e) {
     super(`Storage error: ${e}`, { cause: e });
@@ -180,9 +138,6 @@ class StorageError extends Error {
   }
 }
 
-/**
- * Content signature of the data is invalid.
- */
 class InvalidSignatureError extends Error {
   constructor(cid, x5u, signerName) {
     let message = `Invalid content signature (${cid})`;
@@ -195,9 +150,6 @@ class InvalidSignatureError extends Error {
   }
 }
 
-/**
- * Collection metadata has no signature.
- */
 class MissingSignatureError extends InvalidSignatureError {
   constructor(cid) {
     super(cid);
@@ -206,9 +158,6 @@ class MissingSignatureError extends InvalidSignatureError {
   }
 }
 
-/**
- * Local data does not match its signature.
- */
 class CorruptedDataError extends InvalidSignatureError {
   constructor(cid) {
     super(cid);
@@ -217,9 +166,6 @@ class CorruptedDataError extends InvalidSignatureError {
   }
 }
 
-/**
- * Content signature certificate chain could not be fetched.
- */
 class CertFetchError extends Error {
   constructor(cid, x5u, reason) {
     super(`Cannot fetch certificate chain (${cid}) from '${x5u}': ${reason}`, {
@@ -229,9 +175,6 @@ class CertFetchError extends Error {
   }
 }
 
-/**
- * Collection is not known by the server.
- */
 class UnknownCollectionError extends Error {
   constructor(cid) {
     super(`Unknown Collection "${cid}"`);
@@ -239,10 +182,6 @@ class UnknownCollectionError extends Error {
   }
 }
 
-/**
- * Attachments downloader of a client, exposed as `client.attachments`.
- * Downloaded attachments are stored in the client's local database.
- */
 class AttachmentDownloader extends Downloader {
   constructor(client) {
     super(client.bucketName, client.collectionName);
@@ -280,11 +219,7 @@ class AttachmentDownloader extends Downloader {
   /**
    * Download attachment and report Telemetry on failure.
    *
-   * See `Downloader.download()` for details.
-   *
-   * @param {object} record A Remote Settings entry with attachment.
-   * @param {object} [options] Some download options.
-   * @returns {Promise<object>} An object with `buffer` and `record` properties.
+   * @see Downloader.download
    */
   async download(record, options) {
     await lazy.UptakeTelemetry.report(
@@ -328,12 +263,6 @@ class AttachmentDownloader extends Downloader {
   }
 }
 
-/**
- * Client of a Remote Settings collection.
- *
- * Instances are obtained with `RemoteSettings(collectionName, options)`, which
- * makes sure that only one client exists per collection.
- */
 export class RemoteSettingsClient extends EventEmitter {
   static get APIError() {
     return APIError;
@@ -381,7 +310,9 @@ export class RemoteSettingsClient extends EventEmitter {
   }
 
   /**
-   * `options.filterCreator` is an optional function returning a filter object
+   * RemoteSettingsClient constructor.
+   *
+   * options.filterCreator is an optional function returning a filter object
    * which can map and exclude the entries returned from `.get()`. You often
    * want to set this to the default filter creator `jexlFilterCreator`.
    * The function needs to have the shape
@@ -389,25 +320,6 @@ export class RemoteSettingsClient extends EventEmitter {
    * `RemoteSettingsEntryFilter` refers to an interface with a single method:
    * `async filterEntry(entry)`. This method should return either the (mapped)
    * entry or a falsy value if the entry should be filtered out.
-   *
-   * @param {string} collectionName
-   *   The collection identifier (eg. `"search-config"`).
-   * @param {object} [options]
-   *   Advanced options.
-   * @param {string} [options.bucketName]
-   *   The bucket of the collection. Defaults to the main bucket, with the
-   *   `-preview` suffix if preview mode is enabled.
-   * @param {string} [options.signerName]
-   *   The name of the content signature signer.
-   * @param {Function} [options.filterCreator]
-   *   Function returning the filter object of entries (see above).
-   * @param {string[]} [options.localFields]
-   *   Names of the record fields that are kept locally during synchronization.
-   * @param {string[]} [options.keepAttachmentsIds]
-   *   Identifiers of the attachments that should never be pruned from the cache.
-   * @param {string} [options.lastCheckTimePref]
-   *   Name of the preference that stores the time of the last check for changes.
-   * @throws {Error} on Nightly, if instantiated in a child process.
    */
   constructor(
     collectionName,
@@ -458,20 +370,10 @@ export class RemoteSettingsClient extends EventEmitter {
     attachments: () => new AttachmentDownloader(this),
   });
 
-  /**
-   * The local database of this collection.
-   *
-   * @type {Database}
-   */
   get db() {
     return this.#lazy.db;
   }
 
-  /**
-   * The attachments downloader of this collection.
-   *
-   * @type {AttachmentDownloader}
-   */
   get attachments() {
     return this.#lazy.attachments;
   }
@@ -764,7 +666,7 @@ export class RemoteSettingsClient extends EventEmitter {
   /**
    * Synchronize the local database with the remote server.
    *
-   * @param {object} [options] See `maybeSync()` options.
+   * @param {object} options See #maybeSync() options.
    */
   async sync(options) {
     if (lazy.Utils.shouldSkipRemoteActivity) {
@@ -1138,11 +1040,6 @@ export class RemoteSettingsClient extends EventEmitter {
   /**
    * Determine the Telemetry uptake status based on the specified
    * error.
-   *
-   * @param {Error} e the error
-   * @param {object} [options]
-   * @param {string|null} [options.default] status to return if none matches the error
-   * @returns {string|null}
    */
   _telemetryFromError(e, options = { default: null }) {
     let reportStatus = options.default;
@@ -1495,8 +1392,8 @@ export class RemoteSettingsClient extends EventEmitter {
   /**
    * Fetch information from changeset endpoint.
    *
-   * @param {number} expectedTimestamp cache busting value
-   * @param {number} [since] timestamp of last sync
+   * @param expectedTimestamp cache busting value
+   * @param since timestamp of last sync (optional)
    */
   async _fetchChangeset(expectedTimestamp, since) {
     const client = this.httpClient();

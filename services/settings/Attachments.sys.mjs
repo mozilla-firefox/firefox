@@ -12,9 +12,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 ChromeUtils.defineLazyGetter(lazy, "console", () => lazy.Utils.log);
 
-/**
- * Attachment could not be downloaded.
- */
 class DownloadError extends Error {
   constructor(url, resp) {
     super(`Could not download ${url}`);
@@ -23,9 +20,6 @@ class DownloadError extends Error {
   }
 }
 
-/**
- * Attachments bundle could not be downloaded.
- */
 class DownloadBundleError extends Error {
   constructor(url, resp) {
     super(`Could not download bundle ${url}`);
@@ -34,9 +28,6 @@ class DownloadBundleError extends Error {
   }
 }
 
-/**
- * Attachment content does not match its hash.
- */
 class BadContentError extends Error {
   constructor(path) {
     super(`${path} content does not match server hash`);
@@ -44,9 +35,6 @@ class BadContentError extends Error {
   }
 }
 
-/**
- * Server information could not be obtained.
- */
 class ServerInfoError extends Error {
   constructor(error) {
     super(`Server response is invalid ${error}`);
@@ -55,9 +43,6 @@ class ServerInfoError extends Error {
   }
 }
 
-/**
- * Attachment was found neither in cache nor in dump.
- */
 class NotFoundError extends Error {
   constructor(url, resp) {
     super(`Could not find ${url} in cache or dump`);
@@ -66,10 +51,8 @@ class NotFoundError extends Error {
   }
 }
 
-/**
- * Helper for the `download` method for commonly used methods, to help with
- * lazily accessing the record and attachment content.
- */
+// Helper for the `download` method for commonly used methods, to help with
+// lazily accessing the record and attachment content.
 class LazyRecordAndBuffer {
   constructor(getRecordAndLazyBuffer) {
     this.getRecordAndLazyBuffer = getRecordAndLazyBuffer;
@@ -124,11 +107,6 @@ class LazyRecordAndBuffer {
   }
 }
 
-/**
- * Downloads, verifies and caches the attachments of a collection.
- *
- * Subclasses provide the storage of the cache via `cacheImpl`.
- */
 export class Downloader {
   static get DownloadError() {
     return DownloadError;
@@ -153,11 +131,9 @@ export class Downloader {
   }
 
   /**
-   * An object with async "get", "set" and "delete" methods.
-   * The keys are strings, the values may be any object that
-   * can be stored in IndexedDB (including Blob).
-   *
-   * @type {object}
+   * @returns {object} An object with async "get", "set" and "delete" methods.
+   *                   The keys are strings, the values may be any object that
+   *                   can be stored in IndexedDB (including Blob).
    */
   get cacheImpl() {
     throw new Error("This Downloader does not support caching");
@@ -188,9 +164,10 @@ export class Downloader {
    * @throws {Downloader.BadContentError} if the downloaded content integrity is not valid.
    * @throws {Downloader.ServerInfoError} if the server response is not valid.
    * @throws {NetworkError} if fetching the server infos and fetching the attachment fails.
-   * @returns {Promise<object>} An object with the `buffer` (`ArrayBuffer`) file
-   *   content, the `record` associated with the attachment, and `_source`, which
-   *   identifies the source of the result and is used for testing.
+   * @returns {object} An object with two properties:
+   *   `buffer` `ArrayBuffer`: the file content.
+   *   `record` `Object`: record associated with the attachment.
+   *   `_source` `String`: identifies the source of the result. Used for testing.
    */
   async download(record, options) {
     return this.#fetchAttachment(record, options);
@@ -200,8 +177,8 @@ export class Downloader {
    * Downloads an attachment bundle for a given collection, if one exists. Fills in the cache
    * for all attachments provided by the bundle.
    *
-   * @param {boolean} [force] Set to true to force a sync even when local data exists
-   * @returns {Promise<boolean|null>} True if all attachments were processed successfully, false if failed, null if skipped.
+   * @param {boolean} force Set to true to force a sync even when local data exists
+   * @returns {boolean} True if all attachments were processed successfully, false if failed, null if skipped.
    */
   async cacheAll(force = false) {
     // If we're offline, don't try
@@ -363,9 +340,10 @@ export class Downloader {
    * @throws {Downloader.BadContentError} if the downloaded content integrity is not valid.
    * @throws {Downloader.ServerInfoError} if the server response is not valid.
    * @throws {NetworkError} if fetching the server infos and fetching the attachment fails.
-   * @returns {Promise<object>} An object with the `buffer` (`ArrayBuffer`) file
-   *   content, the `record` associated with the attachment, and `_source`, which
-   *   identifies the source of the result and is used for testing.
+   * @returns {object} An object with two properties:
+   *   `buffer` `ArrayBuffer`: the file content.
+   *   `record` `Object`: record associated with the attachment.
+   *   `_source` `String`: identifies the source of the result. Used for testing.
    */
   async get(
     record,
@@ -531,7 +509,7 @@ export class Downloader {
   /**
    * Is the record downloaded? This does not check if it was bundled.
    *
-   * @param {object} record A Remote Settings entry with attachment.
+   * @param record A Remote Settings entry with attachment.
    * @returns {Promise<boolean>}
    */
   isDownloaded(record) {
@@ -545,7 +523,7 @@ export class Downloader {
    * Delete the record attachment downloaded locally.
    * No-op if the attachment does not exist.
    *
-   * @param {object} record A Remote Settings entry with attachment.
+   * @param record A Remote Settings entry with attachment.
    * @param {object} [options] Some options.
    * @param {string} [options.attachmentId] The attachment identifier to use for
    *                                      accessing and deleting the attachment.
@@ -571,17 +549,16 @@ export class Downloader {
   async prune(excludeIds) {
     return this.cacheImpl.prune(excludeIds);
   }
-
   /**
    * Download the record attachment and return its content as bytes.
    *
    * @param {object} record A Remote Settings entry with attachment.
-   * @param {object} [options] Some download options.
-   * @param {number} [options.retries] Number of times download should be retried (default: `3`)
-   * @param {boolean} [options.checkHash] Check content integrity (default: `true`)
+   * @param {object} options Some download options.
+   * @param {number} options.retries Number of times download should be retried (default: `3`)
+   * @param {boolean} options.checkHash Check content integrity (default: `true`)
    * @throws {Downloader.DownloadError} if the file could not be fetched.
    * @throws {Downloader.BadContentError} if the downloaded content integrity is not valid.
-   * @returns {Promise<ArrayBuffer>} the file content.
+   * @returns {ArrayBuffer} the file content.
    */
   async downloadAsBytes(record, options = {}) {
     const {
