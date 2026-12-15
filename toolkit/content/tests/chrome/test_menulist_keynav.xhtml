@@ -51,6 +51,29 @@ let expectCommandEvent;
 var iswin = (navigator.platform.indexOf("Win") == 0);
 var ismac = (navigator.platform.indexOf("Mac") == 0);
 
+function waitForPopupEvent(popup, type) {
+  return new Promise(resolve => {
+    popup.addEventListener(type, function listener(event) {
+      if (event.target == popup) {
+        popup.removeEventListener(type, listener);
+        resolve();
+      }
+    });
+  });
+}
+
+async function openList() {
+  let shown = waitForPopupEvent(list.menupopup, "popupshown");
+  list.open = true;
+  await shown;
+}
+
+async function closeList() {
+  let hidden = waitForPopupEvent(list.menupopup, "popuphidden");
+  list.open = false;
+  await hidden;
+}
+
 function runTests()
 {
   list.focus();
@@ -109,12 +132,12 @@ function pressedAgain()
   setTimeout(differentPressed, 1200);
 }
 
-function differentPressed()
+async function differentPressed()
 {
   keyCheck(list, "O", 1, 1, "different letter pressed");
 
   if (gOpenPhase) {
-    list.open = false;
+    await closeList();
     tabAndScroll();
   }
   else {
@@ -148,7 +171,7 @@ function inputMargin(el) {
   return ismac ? 0 : Math.max(-parseFloat(cs.marginLeft), 0);
 }
 
-function tabAndScroll()
+async function tabAndScroll()
 {
   list = $("list");
 
@@ -164,7 +187,7 @@ function tabAndScroll()
   for (let i = 0; i < 65; i++) {
     list.appendItem("Item" + i, "item" + i);
   }
-  list.open = true;
+  await openList();
 
   // Allow for minor, subpixel differences from relative units
   const menuWidth = list.getBoundingClientRect().width;
@@ -174,10 +197,10 @@ function tabAndScroll()
   var minScrollbarWidth = window.matchMedia("(-moz-overlay-scrollbars)").matches ? 0 : 3;
   ok(list.getBoundingClientRect().width >= list.getItemAtIndex(0).getBoundingClientRect().width + minScrollbarWidth,
      "menuitem width accounts for scrollbar");
-  list.open = false;
+  await closeList();
 
   list.menupopup.style.maxHeight = "100px";
-  list.open = true;
+  await openList();
 
   var rowdiff = list.getItemAtIndex(1).getBoundingClientRect().top -
                 list.getItemAtIndex(0).getBoundingClientRect().top;
@@ -194,7 +217,7 @@ function tabAndScroll()
   synthesizeKey("KEY_ArrowDown");
   is(Math.round(item.getBoundingClientRect().top), Math.round(originalPosition - rowdiff), "position of item 10");
 
-  list.open = false;
+  await closeList();
 
   checkEnter();
 }
@@ -219,23 +242,23 @@ function checkModifiers(event)
   gModifiers++;
 }
 
-function checkEnter()
+async function checkEnter()
 {
+  await openList();
   list.addEventListener("popuphidden", checkEnterWithModifiers);
   list.addEventListener("command", checkModifiers);
-  list.open = true;
   synthesizeKey("KEY_Enter");
 }
 
-function checkEnterWithModifiers()
+async function checkEnterWithModifiers()
 {
   is(gModifiers, 1, "modifiers checked when not set");
 
   ok(!list.open, "list closed on enter press");
   list.removeEventListener("popuphidden", checkEnterWithModifiers);
 
+  await openList();
   list.addEventListener("popuphidden", verifyPopupOnClose);
-  list.open = true;
 
   synthesizeKey("KEY_Enter", {shiftKey: true, ctrlKey: true, altKey: true, metaKey: true});
 }

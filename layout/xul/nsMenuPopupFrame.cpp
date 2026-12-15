@@ -1791,16 +1791,16 @@ void nsMenuPopupFrame::PerformMove(const Rects& aRects) {
   }
 
   // If the popup is in the positioned state or if it is shown and the position
-  // or size changed, dispatch a popuppositioned event if the popup wants it.
+  // or size changed, dispatch a popuppositioned event.
   if (mPopupState == ePopupPositioning ||
       (mPopupState == ePopupShown &&
        !aRects.mUsedRect.IsEqualEdges(mUsedScreenRect)) ||
       (mPopupState == ePopupShown &&
        aRects.mAlignmentOffset != mAlignmentOffset)) {
     mUsedScreenRect = aRects.mUsedRect;
-    if (!HasAnyStateBits(NS_FRAME_FIRST_REFLOW) && !mPendingPositionedEvent) {
-      mPendingPositionedEvent =
-          nsXULPopupPositionedEvent::DispatchIfNeeded(mContent->AsElement());
+    if (!mPendingPositionedEvent) {
+      mPendingPositionedEvent = true;
+      nsXULPopupPositionedEvent::Dispatch(mContent->AsElement());
     }
   }
 

@@ -33,13 +33,16 @@ href="chrome://mochikit/content/tests/SimpleTest/test.css" type="text/css"?>
 
     var popupTests = [
     {
+      testname: "open",
+      condition() { return (!navigator.platform.includes("Mac")); },
+      events: [ "popupshowing context", "popupshown context" ],
+      test: () => synthesizeMouse($("popuparea"), 4, 4, {}),
+    },
+    {
       testname: "one-down-key",
       condition() { return (!navigator.platform.includes("Mac")); },
-      events: [ "popupshowing context", "popupshown context", "DOMMenuItemActive a" ],
-      test() {
-        synthesizeMouse($("popuparea"), 4, 4, {});
-        synthesizeKey("KEY_ArrowDown");
-      },
+      events: [ "DOMMenuItemActive a" ],
+      test: () => synthesizeKey("KEY_ArrowDown"),
       result(testname) {
         checkActive(gMenuPopup, "a", testname);
       }

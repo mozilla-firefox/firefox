@@ -18,9 +18,14 @@
       synthesizeMouseAtCenter(document.getElementById("thebutton"), {}, window);
     }
 
+    function popupShowing()
+    {
+      // Move the anchor in the same reflow that positions the popup.
+      document.getElementById("parent").className = "";
+    }
+
     async function popupShown(event)
     {
-      document.getElementById("parent").className = "";
       var popup = document.getElementById("thepopup");
 
       var buttonbcr = document.getElementById("thebutton").getBoundingClientRect();
@@ -67,7 +72,7 @@
       <html:div class="mbox orange">
 
           <button label="Show" type="menu" id="thebutton">
-            <menupopup id="thepopup" onpopupshown="popupShown(event)" onpopuphidden="SimpleTest.finish()" nonnative="">
+            <menupopup id="thepopup" onpopupshowing="popupShowing()" onpopupshown="popupShown(event)" onpopuphidden="SimpleTest.finish()" nonnative="">
               <menuitem label="New"/>
               <menuitem label="Open"/>
               <menuitem label="Save"/>

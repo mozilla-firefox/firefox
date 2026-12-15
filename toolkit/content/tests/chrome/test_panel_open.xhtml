@@ -22,6 +22,17 @@
   <!-- test code goes here -->
   <script type="application/javascript"><![CDATA[
 
+function waitForPopupEvent(popup, type) {
+  return new Promise(resolve => {
+    popup.addEventListener(type, function listener(event) {
+      if (event.target == popup) {
+        popup.removeEventListener(type, listener);
+        resolve();
+      }
+    });
+  });
+}
+
 add_task(async () => {
   // Open a panel and check the open state. The open state should only be assigned
   // for arrow panels and not the context menu.
@@ -33,10 +44,9 @@ add_task(async () => {
 
   // Two iterations are used, one with type="arrow" and the second without.
   for (let iter = 0; iter < 2; iter++) {
-    await new Promise(resolve => {
-      panel.addEventListener("popupshown", resolve, { once: true });
-      panel.openPopup(outerlabel, "after_start");
-    });
+    let shown = waitForPopupEvent(panel, "popupshown");
+    panel.openPopup(outerlabel, "after_start");
+    await shown;
 
     // The open state should only be set for arrow panels.
     if (panel.getAttribute("type") == "arrow") {
@@ -46,10 +56,9 @@ add_task(async () => {
     }
     ok(!innerlabel.hasAttribute("open"), "inner label open state when panel opened");
 
-    await new Promise(resolve => {
-      menupopup.addEventListener("popupshown", resolve, { once: true });
-      synthesizeMouse(innerlabel, 4, 4, { type: "contextmenu", button: 2 });
-    });
+    shown = waitForPopupEvent(menupopup, "popupshown");
+    synthesizeMouse(innerlabel, 4, 4, { type: "contextmenu", button: 2 });
+    await shown;
 
     // The open state should only be set for arrow panels.
     if (panel.getAttribute("type") == "arrow") {
@@ -59,15 +68,13 @@ add_task(async () => {
     }
     ok(!innerlabel.hasAttribute("open"), "inner label open state when context menu opened");
 
-    await new Promise(resolve => {
-      menupopup.addEventListener("popuphidden", resolve, { once: true });
-      menupopup.hidePopup();
-    });
+    let hidden = waitForPopupEvent(menupopup, "popuphidden");
+    menupopup.hidePopup();
+    await hidden;
 
-    await new Promise(resolve => {
-      panel.addEventListener("popuphidden", resolve, { once: true });
-      panel.hidePopup();
-    });
+    hidden = waitForPopupEvent(panel, "popuphidden");
+    panel.hidePopup();
+    await hidden;
 
     ok(!outerlabel.hasAttribute("open"), "outer label open state when panel closed");
     ok(!innerlabel.hasAttribute("open"), "inner label open state when panel closed");
