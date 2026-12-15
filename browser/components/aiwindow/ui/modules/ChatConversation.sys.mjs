@@ -30,6 +30,7 @@ import {
 } from "./ChatMessage.sys.mjs";
 
 import { EventEmitter } from "resource://gre/modules/EventEmitter.sys.mjs";
+import { AITask } from "moz-src:///browser/components/aiwindow/models/AITask.sys.mjs";
 import { Conversation } from "moz-src:///browser/components/aiwindow/models/Conversation.sys.mjs";
 import { consumeStreamChunk } from "moz-src:///browser/components/aiwindow/models/TokenStreamParser.sys.mjs";
 import {
@@ -224,7 +225,7 @@ export class ChatConversation extends Conversation {
    */
   constructor(params) {
     const {
-      id = crypto.randomUUID(),
+      id = AITask.generateUUID(),
       title,
       description,
       pageUrl,

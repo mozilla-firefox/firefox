@@ -8,6 +8,7 @@ import {
   renderPrompt,
   makeJSONSchemaBlob,
 } from "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs";
+import { AITask } from "moz-src:///browser/components/aiwindow/models/AITask.sys.mjs";
 import { AuthProvider } from "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs";
 import { Schedule } from "moz-src:///browser/components/aiwindow/models/agents/Schedule.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
@@ -249,7 +250,7 @@ export class Monitor {
    *   surfaced as execution_seq in telemetry.
    */
   constructor({
-    id = crypto.randomUUID(),
+    id = AITask.generateUUID(),
     title = "",
     monitorPrompt,
     watchUrls,
