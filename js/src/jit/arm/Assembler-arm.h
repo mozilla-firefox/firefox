@@ -1544,11 +1544,6 @@ class Assembler : public AssemblerShared {
   BufferOffset as_dsb(BarrierOption option = BarrierSY);
   BufferOffset as_isb();
 
-  // Memory synchronization for architectures before ARMv7.
-  BufferOffset as_dsb_trap();
-  BufferOffset as_dmb_trap();
-  BufferOffset as_isb_trap();
-
   // Speculation barrier
   BufferOffset as_csdb();
 

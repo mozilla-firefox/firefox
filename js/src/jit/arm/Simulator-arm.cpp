@@ -3426,32 +3426,8 @@ void Simulator::decodeType7(SimInstruction* instr) {
 }
 
 void Simulator::decodeType7CoprocessorIns(SimInstruction* instr) {
-  if (instr->bit(20) == 0) {
-    // MCR, MCR2
-    if (instr->coprocessorValue() == 15) {
-      int opc1 = instr->bits(23, 21);
-      int opc2 = instr->bits(7, 5);
-      int CRn = instr->bits(19, 16);
-      int CRm = instr->bits(3, 0);
-      if (opc1 == 0 && opc2 == 4 && CRn == 7 && CRm == 10) {
-        // ARMv6 DSB instruction.  We do not use DSB.
-        MOZ_CRASH("DSB not implemented");
-      } else if (opc1 == 0 && opc2 == 5 && CRn == 7 && CRm == 10) {
-        // ARMv6 DMB instruction.
-        AtomicOperations::fenceSeqCst();
-      } else if (opc1 == 0 && opc2 == 4 && CRn == 7 && CRm == 5) {
-        // ARMv6 ISB instruction.  We do not use ISB.
-        MOZ_CRASH("ISB not implemented");
-      } else {
-        MOZ_CRASH();
-      }
-    } else {
-      MOZ_CRASH();
-    }
-  } else {
-    // MRC, MRC2
-    MOZ_CRASH();
-  }
+  // MCR, MCR2, MRC, MRC2
+  MOZ_CRASH("Coprocessor instructions not supported");
 }
 
 void Simulator::decodeTypeVFP(SimInstruction* instr) {

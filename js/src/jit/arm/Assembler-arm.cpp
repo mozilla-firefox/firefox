@@ -1726,28 +1726,6 @@ BufferOffset Assembler::as_dsb(BarrierOption option) {
 BufferOffset Assembler::as_isb() {
   return writeInst(0xf57ff06fU);  // option == SY
 }
-BufferOffset Assembler::as_dsb_trap() {
-  // DSB is "mcr 15, 0, r0, c7, c10, 4".
-  // See eg https://bugs.kde.org/show_bug.cgi?id=228060.
-  // ARMv7 manual, "VMSA CP15 c7 register summary".
-  // Flagged as "legacy" starting with ARMv8, may be disabled on chip, see
-  // ARMv8 manual E2.7.3 and G3.18.16.
-  return writeInst(0xee070f9a);
-}
-BufferOffset Assembler::as_dmb_trap() {
-  // DMB is "mcr 15, 0, r0, c7, c10, 5".
-  // ARMv7 manual, "VMSA CP15 c7 register summary".
-  // Flagged as "legacy" starting with ARMv8, may be disabled on chip, see
-  // ARMv8 manual E2.7.3 and G3.18.16.
-  return writeInst(0xee070fba);
-}
-BufferOffset Assembler::as_isb_trap() {
-  // ISB is "mcr 15, 0, r0, c7, c5, 4".
-  // ARMv7 manual, "VMSA CP15 c7 register summary".
-  // Flagged as "legacy" starting with ARMv8, may be disabled on chip, see
-  // ARMv8 manual E2.7.3 and G3.18.16.
-  return writeInst(0xee070f94);
-}
 
 BufferOffset Assembler::as_csdb() {
   // NOP (see as_nop) on architectures where this instruction is not defined.

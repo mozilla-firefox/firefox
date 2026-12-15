@@ -2784,7 +2784,6 @@ FaultingCodeRange MacroAssembler::storeFloat16(FloatRegister src,
 }
 
 void MacroAssembler::memoryBarrier(MemoryBarrier barrier) {
-  // On ARMv6 the optional argument (BarrierST, etc) is ignored.
   if (barrier.isSyncStoreStore()) {
     ma_dsb(BarrierST);
   } else if (barrier.hasSync()) {

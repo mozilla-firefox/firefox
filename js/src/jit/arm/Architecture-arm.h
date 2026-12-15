@@ -702,11 +702,6 @@ class ARMFlags final {
     MOZ_ASSERT(IsInitialized());
     return capabilities.contains(ARMCapability::ARMv7);
   }
-  // DMB, DSB, and ISB
-  static bool HasDMBDSBISB() {
-    MOZ_ASSERT(IsInitialized());
-    return capabilities.contains(ARMCapability::ARMv7);
-  }
   static bool HasVFP() {
     MOZ_ASSERT(IsInitialized());
     return capabilities.contains(ARMCapability::VFP);
