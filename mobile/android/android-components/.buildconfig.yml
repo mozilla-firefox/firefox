@@ -515,6 +515,12 @@ projects:
     publish: true
     upstream_dependencies:
     - components:tooling-lint
+  components:concept-audio-cache:
+    description: An abstract definition of a cache for synthesized audio.
+    path: components/concept/audio-cache
+    publish: false
+    upstream_dependencies:
+    - components:tooling-lint
   components:concept-awesomebar:
     description: An abstract definition of an awesomebar component.
     path: components/concept/awesomebar
@@ -670,6 +676,25 @@ projects:
     - components:support-ktx
     - components:support-test
     - components:support-utils
+    - components:tooling-lint
+  components:concept-tts-media:
+    description: An abstract definition of media session integration for text-to-speech
+      playback.
+    path: components/concept/tts-media
+    publish: false
+    upstream_dependencies:
+    - components:tooling-lint
+  components:concept-tts-playback:
+    description: An abstract definition of text-to-speech playback.
+    path: components/concept/tts-playback
+    publish: false
+    upstream_dependencies:
+    - components:tooling-lint
+  components:concept-tts-voice:
+    description: An abstract definition of text-to-speech voices.
+    path: components/concept/tts-voice
+    publish: false
+    upstream_dependencies:
     - components:tooling-lint
   components:feature-accounts:
     description: Component for tying an account manager with the tabs feature to facilitate
@@ -2061,6 +2086,14 @@ projects:
     - components:support-test-fakes
     - components:support-utils
     - components:tooling-lint
+  components:lib-audio-cache-disk:
+    description: An implementation of concept-audio-cache that keeps audio in the app
+      cache directory.
+    path: components/lib/audio-cache-disk
+    publish: false
+    upstream_dependencies:
+    - components:concept-audio-cache
+    - components:tooling-lint
   components:lib-auth:
     description: A component for various kinds of authentication mechanisms.
     path: components/lib/auth
@@ -2295,6 +2328,34 @@ projects:
     - components:support-ktx
     - components:support-test
     - components:support-utils
+    - components:tooling-lint
+  components:lib-tts-engine-android:
+    description: A text-to-speech engine based on the Android TextToSpeech engine.
+    path: components/lib/tts-engine-android
+    publish: false
+    upstream_dependencies:
+    - components:tooling-lint
+  components:lib-tts-media-media3:
+    description: An implementation of concept-tts-media based on the Media3 MediaSession.
+    path: components/lib/tts-media-media3
+    publish: false
+    upstream_dependencies:
+    - components:concept-tts-media
+    - components:tooling-lint
+  components:lib-tts-playback-media3:
+    description: An implementation of concept-tts-playback based on Media3 ExoPlayer.
+    path: components/lib/tts-playback-media3
+    publish: false
+    upstream_dependencies:
+    - components:concept-tts-playback
+    - components:tooling-lint
+  components:lib-tts-voice-android:
+    description: An implementation of concept-tts-voice based on the Android
+      TextToSpeech engine.
+    path: components/lib/tts-voice-android
+    publish: false
+    upstream_dependencies:
+    - components:concept-tts-voice
     - components:tooling-lint
   components:samples-acorn-components:
     description: A simple application demonstrating the Acorn Design System components
