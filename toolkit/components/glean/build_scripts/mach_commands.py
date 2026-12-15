@@ -183,6 +183,11 @@ def update_glean(command_context, version):
         r"glean-sdk==[0-9.]+",
         f"glean-sdk=={version}",
     )
+    replace_in_file_or_die(
+        topsrcdir / "python" / "sites" / "python-test.txt",
+        r"glean-sdk==[0-9.]+",
+        f"glean-sdk=={version}",
+    )
 
     instructions = f"""
     We've edited the necessary files to require Glean SDK {version}.
