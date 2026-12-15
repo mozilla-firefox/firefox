@@ -12,6 +12,18 @@ ChromeUtils.defineESModuleGetters(lazy, {
   E10SUtils: "resource://gre/modules/E10SUtils.sys.mjs",
 });
 
+function sandboxAllowsUnsandboxedPopups(doc) {
+  let allowedFeatures = doc.sandboxFlagsAsString;
+  if (allowedFeatures === null) {
+    return true;
+  }
+  let tokens = allowedFeatures.split(" ");
+  return (
+    tokens.includes("allow-popups") &&
+    tokens.includes("allow-popups-to-escape-sandbox")
+  );
+}
+
 export class MiddleMousePasteHandlerChild extends JSWindowActorChild {
   handleEvent(clickEvent) {
     if (
@@ -125,6 +137,9 @@ export class ClickHandlerChild extends JSWindowActorChild {
         !event.isTrusted &&
         lazy.BrowserUtils.whereToOpenLink(event) != "current"
       ) {
+        if (!sandboxAllowsUnsandboxedPopups(ownerDoc)) {
+          return;
+        }
         // If we'll open the link, we want to consume the user gesture
         // activation to ensure that we don't allow multiple links to open
         // from one user gesture.
