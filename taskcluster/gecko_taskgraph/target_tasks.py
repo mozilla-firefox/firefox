@@ -1869,6 +1869,7 @@ def retrigger_perftests_autoland_commits(full_task_graph, parameters, graph_conf
             (
                 "perftest-android-hw-a55-aarch64-shippable-startup-fenix" in task.label
                 and "simple" not in task.label
+                and "storage-applink" not in task.label
             )
             or "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3"
             in task.label

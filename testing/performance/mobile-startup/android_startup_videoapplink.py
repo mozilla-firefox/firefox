@@ -2,6 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import hashlib
+import json
 import os
 import pathlib
 import re
@@ -9,6 +10,7 @@ import ssl
 import subprocess
 import sys
 import time
+import urllib.request
 
 from mozperftest.utils import ON_TRY
 
@@ -63,6 +65,27 @@ PROD_FENIX = "fenix"
 # cert_override.txt so Fenix trusts the local HTTPS server.
 SERVER_CERT = "testing/raptor/browsertime/utils/http2-cert.pem"
 
+# Settings for the storage applink test (cvne-storage.sh), which runs
+# storage-server.py. STORAGE_TEST_SERVER is that server's URL. Before the first
+# launch, the profile gets site data for STORAGE_ORIGINS origins, and before
+# every launch, a short browsing session writes to STORAGE_SESSION_ORIGINS new
+# origins and then the app is killed, as Android does. With
+# STORAGE_SIMULATE_UPDATE=1, every launch also behaves like the first launch
+# after an update, which invalidates the quota cache.
+STORAGE_TEST_SERVER = os.environ.get("STORAGE_TEST_SERVER")
+STORAGE_ORIGINS = int(os.environ.get("STORAGE_ORIGINS", "1500"))
+STORAGE_SESSION_ORIGINS = int(os.environ.get("STORAGE_SESSION_ORIGINS", "25"))
+STORAGE_SIMULATE_UPDATE = os.environ.get("STORAGE_SIMULATE_UPDATE") == "1"
+STORAGE_POPULATE_TIMEOUT = 900  # seconds
+
+
+def get_site_name(test_url):
+    if "shopify" in test_url:
+        return "shopify"
+    if "storage-test" in test_url:
+        return "storage"
+    return "newssite"
+
 
 def get_device_type(device_model):
     # The CI A55 pool has several model variants (SM-A556E, SM-A556B, ...).
@@ -82,9 +105,7 @@ class ImageAnalzer:
         if test == "homeview_startup":
             self.metric_name = PERFHERDER_NAMES[test]
         else:
-            self.metric_name = (
-                "shopify_" if "shopify" in test_url else "newssite_"
-            ) + PERFHERDER_NAMES[test]
+            self.metric_name = f"{get_site_name(test_url)}_{PERFHERDER_NAMES[test]}"
         self.video = None
         self.browser = browser
         self.test = test
@@ -97,6 +118,8 @@ class ImageAnalzer:
         self.device = ADBDevice()
         self.profiler = ProfilingMediator(profilers)
         self.cpu_data = {"total": {"time": []}}
+        self.storage_data = {}
+        self.next_storage_origin = None
         if self.browser == PROD_FENIX:
             self.package_and_activity = (
                 "org.mozilla.fenix/org.mozilla.fenix.IntentReceiverActivity"
@@ -146,6 +169,9 @@ class ImageAnalzer:
         self.device_model = self.device.shell_output("getprop ro.product.model")
 
     def app_setup(self):
+        if STORAGE_TEST_SERVER:
+            self.storage_app_setup()
+            return
         if ON_TRY:
             self.device.shell(f"pm clear {self.package_name}")
             # Bug 2019204 - Clear Security Hub package to prevent 'not responding' dialogs
@@ -167,6 +193,93 @@ class ImageAnalzer:
         if self.test_url.startswith("https"):
             self._add_cert_override()
 
+    def stop_app(self):
+        # End the session the way a user does, by going to the home screen,
+        # before Android kills the app.
+        self.device.shell("input keyevent KEYCODE_HOME")
+        time.sleep(2)
+        self.device.shell(f"am force-stop {self.package_name}")
+        time.sleep(3)
+
+    def storage_app_setup(self):
+        if self.next_storage_origin is None:
+            # Start from a known state, then fill the profile with site data.
+            self.device.shell(f"pm clear {self.package_name}")
+            time.sleep(3)
+            self.skip_onboarding()
+            self.device.enable_notifications(self.package_name)
+            self.populate_storage(0, STORAGE_ORIGINS)
+            self.stop_app()
+            self.next_storage_origin = STORAGE_ORIGINS
+        if STORAGE_SESSION_ORIGINS:
+            self.populate_storage(self.next_storage_origin, STORAGE_SESSION_ORIGINS)
+            self.next_storage_origin += STORAGE_SESSION_ORIGINS
+            self.stop_app()
+        if STORAGE_SIMULATE_UPDATE:
+            if self.browser != PROD_FENIX:
+                raise Exception("STORAGE_SIMULATE_UPDATE only works with Fenix")
+            # This flag in compatibility.ini makes the next startup invalidate
+            # its caches, as it does when the build ID changes.
+            profile_dir = self.get_profile_dir()
+            if not profile_dir:
+                raise Exception("Cannot simulate an update without a profile")
+            self.device.shell_output(
+                f"echo InvalidateCaches=1 >> {profile_dir}/compatibility.ini"
+            )
+
+    def storage_server_request(self, path):
+        with urllib.request.urlopen(f"{STORAGE_TEST_SERVER}{path}") as response:
+            return response.read().decode()
+
+    def populate_storage(self, start, count):
+        self.storage_server_request("/reset")
+        self.device.shell(
+            self.nav_start_command
+            + f"'{STORAGE_TEST_SERVER}/populate?start={start}&count={count}'"
+        )
+        deadline = time.time() + STORAGE_POPULATE_TIMEOUT
+        status = ""
+        while status != "all":
+            if time.time() > deadline:
+                raise Exception(
+                    f"Populating storage timed out after {status} of {count} origins"
+                )
+            time.sleep(1)
+            status = self.storage_server_request("/status")
+        print(f"Populated storage for origins {start} to {start + count - 1}")
+
+    def collect_storage_data(self, run):
+        result = json.loads(self.storage_server_request("/result"))
+        if not result:
+            raise Exception("The storage test page did not report its timings")
+        print(f"Storage test page timings: {result}")
+        # A retried run replaces the timings of the failed attempt.
+        for name, value in result.items():
+            self.storage_data.setdefault(name, {})[run] = value
+
+    def perfmetrics_storage_data_ingesting(self):
+        for name, values in self.storage_data.items():
+            print(
+                'perfMetrics: {"values": '
+                + str(list(values.values()))
+                + f', "name": "{name}", "shouldAlert": true, '
+                + f'"suite": "{self.metric_name}_submetrics"}}'
+            )
+
+    def get_profile_dir(self):
+        """Returns the path of the Fenix profile on the device, or None."""
+        data_dir = f"/data/data/{self.package_name}/files/mozilla"
+        try:
+            entries = self.device.shell_output(f"ls {data_dir}").strip().split()
+        except Exception:
+            print(f"Profile directory {data_dir} not found")
+            return None
+        profiles = [e for e in entries if ".default" in e]
+        if not profiles:
+            print(f"No .default profile under {data_dir}")
+            return None
+        return f"{data_dir}/{profiles[0]}"
+
     def _add_cert_override(self):
         """Write cert_override.txt to the Fenix profile.
 
@@ -177,18 +290,10 @@ class ImageAnalzer:
         if self.browser != PROD_FENIX:
             return
 
-        data_dir = f"/data/data/{self.package_name}/files/mozilla"
-        try:
-            entries = self.device.shell_output(f"ls {data_dir}").strip().split()
-        except Exception:
-            print(f"Profile directory {data_dir} not found, skipping cert override")
+        profile_dir = self.get_profile_dir()
+        if not profile_dir:
+            print("Skipping cert override")
             return
-        profiles = [e for e in entries if ".default" in e]
-        if not profiles:
-            print(f"No .default profile under {data_dir}, skipping cert override")
-            return
-
-        profile_dir = f"{data_dir}/{profiles[0]}"
         der = ssl.PEM_cert_to_DER_cert(pathlib.Path(SERVER_CERT).read_text())
         fingerprint = hashlib.sha256(der).digest().hex(":").upper()
         # cert_override.txt format: host:port, hash algorithm OID, fingerprint.
@@ -248,6 +353,8 @@ class ImageAnalzer:
         self.profiler.stop(os.environ["TESTING_DIR"], run)
 
         self.process_cpu_info(run)
+        if STORAGE_TEST_SERVER:
+            self.collect_storage_data(run)
         recording.kill()
         time.sleep(5)
         self.device.command_output([
@@ -431,10 +538,9 @@ class ImageAnalzer:
         if device:
             filename = f"{self.browser}-{self.test}"
             if self.test == "cold_view_nav_end":
-                if "shopify" in self.test_url:
-                    filename += "-shopify"
-                elif "localhost" in self.test_url:
-                    filename += "-newssite"
+                site_name = get_site_name(self.test_url)
+                if site_name != "newssite" or "localhost" in self.test_url:
+                    filename += f"-{site_name}"
             filename += f"-{device}.png"
             validated_image = cv2.imread(str(pathlib.Path(VALID_IMAGES_DIR, filename)))
             cropped_image = validated_image[
@@ -520,3 +626,4 @@ if __name__ == "__main__":
     )
 
     ImageObject.perfmetrics_cpu_data_ingesting()
+    ImageObject.perfmetrics_storage_data_ingesting()
