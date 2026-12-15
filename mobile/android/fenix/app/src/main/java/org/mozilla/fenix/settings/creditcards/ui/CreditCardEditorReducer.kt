@@ -71,6 +71,7 @@ private fun CreditCardEditorState.handleInitialization(
                 securityCode = action.state.securityCode,
                 isSecurityCodeChanged = action.state.isSecurityCodeChanged,
                 showSecurityCodeError = action.state.showSecurityCodeError,
+                storedSecurityCode = action.state.storedSecurityCode,
             )
 
         else -> this

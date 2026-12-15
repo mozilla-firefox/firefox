@@ -25,6 +25,8 @@ import mozilla.components.lib.state.State
  * @property isSecurityCodeChanged Indicates whether the user changed the security code. An unchanged security code
  *   keeps the stored one when the card is updated.
  * @property showSecurityCodeError Indicates whether to show an error on the "CVV" field.
+ * @property storedSecurityCode The security code that was stored for the card when the editor opened, or an empty
+ *   string for none.
  */
 data class CreditCardEditorState(
     val guid: String,
@@ -42,6 +44,7 @@ data class CreditCardEditorState(
     val securityCode: String = "",
     val isSecurityCodeChanged: Boolean = false,
     val showSecurityCodeError: Boolean = false,
+    val storedSecurityCode: String = "",
 ) : State {
 
     companion object {
