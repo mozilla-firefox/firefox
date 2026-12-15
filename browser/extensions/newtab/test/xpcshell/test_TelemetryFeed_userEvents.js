@@ -3,6 +3,11 @@
 
 "use strict";
 
+ChromeUtils.defineESModuleGetters(this, {
+  MozAdsReportReason:
+    "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustAdsClient.sys.mjs",
+});
+
 add_task(async function test_handleInlineSelectionUserEvent_topic_position() {
   info(
     "TelemetryFeed.handleInlineSelectionUserEvent should record the " +
@@ -518,8 +523,70 @@ add_task(
 add_task(
   async function test_handleReportAdUserEvent_reports_adsClient_ad_if_enabled() {
     info(
-      "TelemetryFeed.handleDiscoveryStreamImpressionStats should report add to adsClient " +
+      "TelemetryFeed.handleDiscoveryStreamImpressionStats should report ad to adsClient " +
         "when enabled"
+    );
+
+    let sandbox = sinon.createSandbox();
+    Services.prefs.setStringPref(PREF_ENDPOINTS, "https://test.reporting.net/");
+
+    sandbox.stub(AdsClient, "isEnabled").returns(true);
+    const ADS_CLIENT = { reportAd: sinon.fake.resolves() };
+    sandbox.stub(AdsClient, "getClient").returns(ADS_CLIENT);
+    sandbox.stub(AdsClient, "callbackOptions").returns({ ohttp: true });
+
+    let instance = new TelemetryFeed();
+
+    await instance.onAction({
+      type: actionTypes.PREFS_INITIAL_VALUES,
+    });
+    Assert.ok(AdsClient.isEnabled.calledOnce);
+    Assert.ok(AdsClient.getClient.calledOnce);
+
+    /**
+     * @backward-compat { version 164 }
+     * Bug 2104646 - MozAdsReportReason changes from simple enum to having a field
+     * This changes it from a frozen object, mapping strings to ints to constructable objects.
+     */
+    let reportReasonValue;
+    if (typeof MozAdsReportReason === "function") {
+      // New version with constructor
+      reportReasonValue = new MozAdsReportReason.NotInterested();
+    } else {
+      // Old version with lookups
+      reportReasonValue = MozAdsReportReason.NOT_INTERESTED;
+    }
+    Assert.notStrictEqual(reportReasonValue, undefined);
+
+    await instance.handleReportAdUserEvent({
+      type: actionTypes.REPORT_AD_SUBMIT,
+      data: {
+        placement_id: "place",
+        position: 42,
+        report_reason: "not_interested",
+        reporting_url: "https://test.reporting.net/",
+      },
+    });
+
+    Assert.ok(AdsClient.callbackOptions.calledOnce);
+    Assert.ok(
+      ADS_CLIENT.reportAd.calledOnceWith(
+        "https://test.reporting.net/",
+        reportReasonValue,
+        { ohttp: true }
+      )
+    );
+
+    Services.prefs.clearUserPref(PREF_ENDPOINTS);
+    sandbox.restore();
+  }
+);
+
+add_task(
+  async function test_handleReportAdUserEvent_ignores_invalid_adsClient_ad_if_enabled() {
+    info(
+      "TelemetryFeed.handleDiscoveryStreamImpressionStats should ignore invalid reason when adsClient " +
+        "enabled"
     );
 
     let sandbox = sinon.createSandbox();
@@ -543,13 +610,13 @@ add_task(
       data: {
         placement_id: "place",
         position: 42,
-        report_reason: "not_interested",
+        report_reason: "invalid",
         reporting_url: "https://test.reporting.net/",
       },
     });
 
-    Assert.ok(AdsClient.callbackOptions.calledOnce);
-    Assert.ok(ADS_CLIENT.reportAd.calledOnce);
+    Assert.ok(AdsClient.callbackOptions.notCalled);
+    Assert.ok(ADS_CLIENT.reportAd.notCalled);
 
     Services.prefs.clearUserPref(PREF_ENDPOINTS);
     sandbox.restore();

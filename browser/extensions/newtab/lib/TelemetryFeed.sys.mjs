@@ -450,6 +450,16 @@ export class TelemetryFeed {
       ?.inferredTelemetrySettingsOverrides;
   }
 
+  get allowedEndpoints() {
+    return (
+      this._prefs
+        .get(PREF_ENDPOINTS)
+        .split(",")
+        .map(item => item.trim())
+        .filter(item => item) || []
+    );
+  }
+
   /**
    * Checks if the Coarse Interest Vector (CIV) has recorded any clicks.
    * Used for the optimizeInferred feature to determine if private ping
@@ -2115,6 +2125,93 @@ export class TelemetryFeed {
 
   /**
    * This function submits callback events to MARS via MAC.
+   *
+   * @param {string} url The report url
+   * @param {"inappropriate" | "not_interested" | "seen_too_many_times" |
+   *        "scam" | "misleading" | "offensive" |
+   *        "other"} reportReason The event to send
+   * @param {string | undefined} userComment The optional user comment to include (ignored unless reportReason is "other")
+   */
+
+  async sendMacReportAdEvent(url, reportReason, userComment) {
+    let reportReasonValue;
+    /**
+     * @backward-compat { version 164 }
+     * Bug 2104646 - MozAdsReportReason changes from simple enum to having a field
+     * This changes it from a frozen object, mapping strings to ints to constructable objects.
+     */
+    if (typeof lazy.MozAdsReportReason === "function") {
+      // New version with constructor
+      switch (reportReason) {
+        case "inappropriate":
+          reportReasonValue = new lazy.MozAdsReportReason.Inappropriate();
+          break;
+        case "not_interested":
+          reportReasonValue = new lazy.MozAdsReportReason.NotInterested();
+          break;
+        case "seen_too_many_times":
+          reportReasonValue = new lazy.MozAdsReportReason.SeenTooManyTimes();
+          break;
+        case "scam":
+          reportReasonValue = new lazy.MozAdsReportReason.Scam();
+          break;
+        case "misleading":
+          reportReasonValue = new lazy.MozAdsReportReason.Misleading();
+          break;
+        case "offensive":
+          reportReasonValue = new lazy.MozAdsReportReason.Offensive();
+          break;
+        case "other":
+          reportReasonValue = new lazy.MozAdsReportReason.Other({
+            v0: userComment,
+          });
+          break;
+        default:
+          throw new Error(
+            `[Unified ads callback] Invalid argument (Invalid report reason). Cannot send telemetry event.`
+          );
+      }
+    } else {
+      // Old version with lookups
+      switch (reportReason) {
+        case "inappropriate":
+          reportReasonValue = lazy.MozAdsReportReason.INAPPROPRIATE;
+          break;
+        case "not_interested":
+          reportReasonValue = lazy.MozAdsReportReason.NOT_INTERESTED;
+          break;
+        case "seen_too_many_times":
+          reportReasonValue = lazy.MozAdsReportReason.SEEN_TOO_MANY_TIMES;
+          break;
+        case "scam":
+          reportReasonValue = lazy.MozAdsReportReason.SCAM;
+          break;
+        case "misleading":
+          reportReasonValue = lazy.MozAdsReportReason.MISLEADING;
+          break;
+        case "offensive":
+          reportReasonValue = lazy.MozAdsReportReason.OFFENSIVE;
+          break;
+        case "other":
+        default:
+          throw new Error(
+            `[Unified ads callback] Invalid argument (Invalid report reason). Cannot send telemetry event.`
+          );
+      }
+    }
+
+    await this._adsClient.reportAd(
+      url,
+      reportReasonValue,
+      lazy.AdsClient.callbackOptions()
+    );
+  }
+
+  /**
+   * This function submits callback events to MARS via MAC.
+   *
+   * @param {string} url The callback url
+   * @param {"impression" | "click"} event The event to send
    */
 
   async sendMacCallbackEvent(url, event) {
@@ -2854,19 +2951,14 @@ export class TelemetryFeed {
     }
   }
 
-  get allowedEndpoints() {
-    return (
-      this._prefs
-        .get(PREF_ENDPOINTS)
-        .split(",")
-        .map(item => item.trim())
-        .filter(item => item) || []
-    );
-  }
-
   async handleReportAdUserEvent(action) {
-    const { placement_id, position, report_reason, reporting_url } =
-      action.data || {};
+    const {
+      placement_id,
+      position,
+      report_reason,
+      reporting_url,
+      user_comment,
+    } = action.data || {};
 
     if (!reporting_url) {
       throw new Error(
@@ -2889,22 +2981,10 @@ export class TelemetryFeed {
 
     try {
       if (this._adsClient) {
-        // js-style enum string (eg. "seen_too_many_times") must be converted to
-        // rust-style enum name (eg. "SEEN_TOO_MANY_TIMES") and then converted to
-        // enum value (eg. 2) by lookup in uniffi bindings
-        const reportReasonValue =
-          lazy.MozAdsReportReason[report_reason.toUpperCase()];
-        if (reportReasonValue === undefined) {
-          throw new Error(
-            `[Unified ads callback] Invalid argument (Invalid report reason). Cannot send telemetry event.`
-          );
-        }
-
-        const options = lazy.AdsClient.callbackOptions();
-        await this._adsClient.reportAd(
+        await this.sendMacReportAdEvent(
           reporting_url,
-          reportReasonValue,
-          options
+          report_reason,
+          user_comment
         );
       } else {
         const url = new URL(reporting_url);
