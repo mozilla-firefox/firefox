@@ -35,6 +35,16 @@ class PrintMenuItemProviderTest {
     }
 
     @Test
+    fun `GIVEN the app runs on Android Automotive WHEN building the item for any target THEN return no items`() {
+        listOf(MenuTarget.BrowserTab, MenuTarget.CustomizeMenu, MenuTarget.Preview).forEach { target ->
+            assertTrue(
+                createProvider(isAndroidAutomotiveAvailable = true, target = target).itemsFlow.value.isEmpty(),
+                "Expected no items for $target",
+            )
+        }
+    }
+
+    @Test
     fun `GIVEN a non Automotive device WHEN building the menu item THEN return a properly configured menu button`() {
         assertEquals(
             StandardMenuItem(

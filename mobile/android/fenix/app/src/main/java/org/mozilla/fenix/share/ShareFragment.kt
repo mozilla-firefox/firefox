@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatDialogFragment
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.getSystemService
+import androidx.core.view.isVisible
 import androidx.fragment.app.clearFragmentResult
 import androidx.fragment.app.setFragmentResult
 import androidx.fragment.app.viewModels
@@ -27,6 +28,7 @@ import mozilla.components.browser.state.selector.findTabOrCustomTab
 import mozilla.components.concept.base.crash.Breadcrumb
 import mozilla.components.concept.engine.prompt.PromptRequest
 import mozilla.components.feature.accounts.push.SendTabUseCases
+import mozilla.components.feature.automotive.isAndroidAutomotiveAvailable
 import mozilla.components.feature.share.RecentAppsStorage
 import mozilla.components.support.utils.ext.packageManagerCompatHelper
 import org.mozilla.fenix.R
@@ -150,11 +152,15 @@ class ShareFragment : AppCompatDialogFragment() {
             }
         }
 
-        binding.print.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-        binding.print.setContent {
-            FirefoxTheme(theme = getThemeProvider().provideNonPrivateTheme()) {
-                PrintItem {
-                    shareInteractor.onPrint(tabId = args.sessionId)
+        if (requireContext().isAndroidAutomotiveAvailable()) {
+            binding.print.isVisible = false
+        } else {
+            binding.print.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            binding.print.setContent {
+                FirefoxTheme(theme = getThemeProvider().provideNonPrivateTheme()) {
+                    PrintItem {
+                        shareInteractor.onPrint(tabId = args.sessionId)
+                    }
                 }
             }
         }

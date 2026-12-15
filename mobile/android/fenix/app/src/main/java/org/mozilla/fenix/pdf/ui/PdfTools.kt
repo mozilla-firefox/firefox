@@ -38,7 +38,7 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * @param isLargeWindow Used to determine if the device should be treated as a tablet.
  * @param onSignClick Invoked when the user activates the sign PDF button.
  * @param onDownloadClick Invoked when the user activates the download PDF button.
- * @param onPrintClick Invoked when the user activates the print PDF button.
+ * @param onPrintClick Invoked when the user activates the print PDF button, or null to hide that button.
  * @param onShareClick Invoked when the user activates the share PDF button.
  * @param modifier [Modifier] to be applied to the layout.
  */
@@ -47,7 +47,7 @@ fun PdfTools(
     isLargeWindow: Boolean,
     onSignClick: () -> Unit,
     onDownloadClick: () -> Unit,
-    onPrintClick: () -> Unit,
+    onPrintClick: (() -> Unit)?,
     onShareClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -94,14 +94,14 @@ fun PdfTools(
  * The toolbar for containing the buttons. [onSignClick] may be omitted.
  *
  * @param onDownloadClick Invoked when the user activates the download PDF button.
- * @param onPrintClick Invoked when the user activates the print PDF button.
+ * @param onPrintClick Invoked when the user activates the print PDF button, or null to hide that button.
  * @param onShareClick Invoked when the user activates the share PDF button.
  * @param onSignClick Invoked when the user activates the sign PDF button.
  */
 @Composable
 private fun PdfToolbarButtons(
     onDownloadClick: () -> Unit,
-    onPrintClick: () -> Unit,
+    onPrintClick: (() -> Unit)?,
     onShareClick: () -> Unit,
     onSignClick: (() -> Unit)? = null,
 ) {
@@ -127,12 +127,14 @@ private fun PdfToolbarButtons(
                 onClick = onDownloadClick,
             )
 
-            PdfToolbarButton(
-                icon = iconsR.drawable.mozac_ic_print_24,
-                contentDescription = R.string.pdf_tools_print_content_description,
-                testTag = PdfToolsTestTag.PRINT_BUTTON,
-                onClick = onPrintClick,
-            )
+            if (onPrintClick != null) {
+                PdfToolbarButton(
+                    icon = iconsR.drawable.mozac_ic_print_24,
+                    contentDescription = R.string.pdf_tools_print_content_description,
+                    testTag = PdfToolsTestTag.PRINT_BUTTON,
+                    onClick = onPrintClick,
+                )
+            }
 
             PdfToolbarButton(
                 icon = iconsR.drawable.mozac_ic_share_android_24,

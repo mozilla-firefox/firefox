@@ -179,6 +179,7 @@ interface ShareSheetLauncher {
  * @param scope [CoroutineScope] used to dispatch QR code generation off the main thread.
  * @param ioDispatcher [CoroutineDispatcher] used for IO-bound QR code generation work.
  * @param crashReporter [CrashReporting] instance used to record caught exceptions.
+ * @param isPrintSupported Whether the print chooser action may be offered.
  */
 class DefaultShareSheetLauncher(
     private val applicationContext: Context,
@@ -189,6 +190,7 @@ class DefaultShareSheetLauncher(
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.Main),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val crashReporter: CrashReporting? = null,
+    private val isPrintSupported: Boolean = true,
 ) : ShareSheetLauncher {
 
     private val logger = Logger("DefaultShareSheetLauncher")
@@ -257,7 +259,7 @@ class DefaultShareSheetLauncher(
     ) =
         when (this) {
             ShareSheetChooserAction.SAVE_PDF -> savePDFChooserAction(applicationContext, id)
-            ShareSheetChooserAction.PRINT -> printAction(applicationContext, id)
+            ShareSheetChooserAction.PRINT -> if (isPrintSupported) printAction(applicationContext, id) else null
             ShareSheetChooserAction.SEND_TO_DEVICES ->
                 sendToDevicesAction(applicationContext, listOf(url), listOf(title.orEmpty()), isPrivate)
             ShareSheetChooserAction.QR_CODE -> qrCodeAction

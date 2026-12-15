@@ -23,14 +23,14 @@ class PdfToolsTest {
 
     private val clicked = mutableListOf<String>()
 
-    private fun setTestContent(isLargeWindow: Boolean) {
+    private fun setTestContent(isLargeWindow: Boolean, isPrintSupported: Boolean = true) {
         composeTestRule.setContent {
             FirefoxTheme(theme = Theme.Light) {
                 PdfTools(
                     isLargeWindow = isLargeWindow,
                     onSignClick = { clicked.add("sign") },
                     onDownloadClick = { clicked.add("download") },
-                    onPrintClick = { clicked.add("print") },
+                    onPrintClick = if (isPrintSupported) ({ clicked.add("print") }) else null,
                     onShareClick = { clicked.add("share") },
                 )
             }
@@ -68,5 +68,14 @@ class PdfToolsTest {
         assertEquals(listOf("sign"), clicked)
 
         composeTestRule.onNodeWithTag(PdfToolsTestTag.SIGN_FAB).assertDoesNotExist()
+    }
+
+    @Test
+    fun `GIVEN print is not supported WHEN the tools are shown THEN the print button is hidden`() {
+        setTestContent(isLargeWindow = false, isPrintSupported = false)
+
+        composeTestRule.onNodeWithTag(PdfToolsTestTag.DOWNLOAD_BUTTON).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(PdfToolsTestTag.SHARE_BUTTON).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(PdfToolsTestTag.PRINT_BUTTON).assertDoesNotExist()
     }
 }

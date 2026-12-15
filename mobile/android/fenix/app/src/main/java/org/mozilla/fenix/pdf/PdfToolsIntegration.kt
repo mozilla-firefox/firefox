@@ -34,6 +34,7 @@ import mozilla.components.browser.state.selector.findCustomTabOrSelectedTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.compose.base.theme.layout.AcornWindowSize
+import mozilla.components.feature.automotive.isAndroidAutomotiveAvailable
 import mozilla.components.support.base.feature.LifecycleAwareFeature
 import mozilla.components.support.ktx.android.view.ImeInsetsSynchronizer
 import mozilla.telemetry.glean.private.NoExtras
@@ -93,7 +94,7 @@ class PdfToolsIntegration(
         PdfToolActions(
             onSignClick = ::handleSignClick,
             onDownloadClick = ::handleDownloadClick,
-            onPrintClick = ::handlePrintClick,
+            onPrintClick = if (container.context.isAndroidAutomotiveAvailable()) null else ::handlePrintClick,
             onShareClick = ::handleShareClick,
         )
 

@@ -15,6 +15,7 @@ import mozilla.components.concept.storage.BookmarksStorage
 import mozilla.components.concept.storage.HistoryStorage
 import mozilla.components.feature.accounts.push.CloseTabsUseCases
 import mozilla.components.feature.app.links.AppLinksUseCases
+import mozilla.components.feature.automotive.isAndroidAutomotiveAvailable
 import mozilla.components.feature.contextmenu.ContextMenuUseCases
 import mozilla.components.feature.downloads.DownloadsUseCases
 import mozilla.components.feature.pictureinpicture.PictureInPictureUseCases
@@ -176,6 +177,7 @@ class UseCases(
             applicationContext = context.applicationContext,
             homeActivityClass = HomeActivity::class.java,
             crashReporter = crashReporter.value,
+            isPrintSupported = !context.isAndroidAutomotiveAvailable(),
         )
     }
 

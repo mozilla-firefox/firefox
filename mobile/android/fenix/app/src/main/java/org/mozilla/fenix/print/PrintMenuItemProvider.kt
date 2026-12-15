@@ -36,21 +36,13 @@ class PrintMenuItemProvider(
     private val printContent: SessionUseCases.PrintContentUseCase,
 ) : MenuItemProvider {
     override val itemsFlow: StateFlow<List<MenuItem>> =
-        if (target == MenuTarget.CustomizeMenu) {
-            MutableStateFlow(listOf(DEFAULT_MENU_ITEM))
-        } else if (target == MenuTarget.Preview) {
-            MutableStateFlow(listOf(DEFAULT_MENU_ITEM.copy(onClickEvent = MenuAction.PrintRequested)))
-        } else {
-            MutableStateFlow(
-                listOfNotNull(
-                    if (isAndroidAutomotiveAvailable) {
-                        null
-                    } else {
-                        DEFAULT_MENU_ITEM.copy(onClickEvent = MenuAction.PrintRequested)
-                    }
-                )
-            )
-        }
+        MutableStateFlow(
+            when {
+                isAndroidAutomotiveAvailable -> emptyList()
+                target == MenuTarget.CustomizeMenu -> listOf(DEFAULT_MENU_ITEM)
+                else -> listOf(DEFAULT_MENU_ITEM.copy(onClickEvent = MenuAction.PrintRequested))
+            }
+        )
 
     override fun handles(event: MenuEvent) = target != MenuTarget.Preview && (event == MenuAction.PrintRequested)
 

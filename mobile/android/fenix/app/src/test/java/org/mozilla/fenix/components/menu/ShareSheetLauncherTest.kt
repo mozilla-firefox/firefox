@@ -223,6 +223,33 @@ class ShareSheetLauncherTest {
 
     @Config(sdk = [34])
     @Test
+    fun `GIVEN print is not supported WHEN native share sheet triggered THEN the print chooser action is omitted`() {
+        val actionsSlot = slot<Array<ChooserAction>>()
+        every { mockShareDelegate.shareWithChooserActions(any(), any(), capture(actionsSlot)) } just runs
+        val launcher =
+            DefaultShareSheetLauncher(
+                applicationContext = mockContext,
+                qrCodeGenerator = mockQRCodeGenerator,
+                cacheHelper = mockCacheHelper,
+                scope = CoroutineScope(testDispatcher),
+                ioDispatcher = testDispatcher,
+                homeActivityClass = Activity::class.java,
+                shareDelegate = mockShareDelegate,
+                crashReporter = mockCrashReporter,
+                isPrintSupported = false,
+            )
+
+        launcher.showSystemShareSheet(
+            id = "123",
+            url = "https://www.mozilla.org",
+            title = "Mozilla",
+        )
+
+        assertEquals(3, actionsSlot.captured.size)
+    }
+
+    @Config(sdk = [34])
+    @Test
     fun `GIVEN QR code generation fails WHEN native share sheet triggered THEN remaining 3 chooser actions are still passed`() {
         every { mockQRCodeGenerator.generateQRCodeImage(any(), any(), any(), any()) } throws
             WriterException("Data too big")

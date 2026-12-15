@@ -9,12 +9,12 @@ package org.mozilla.fenix.pdf
  *
  * @property onSignClick Invoked when the user activates the sign PDF button.
  * @property onDownloadClick Invoked when the user activates the download PDF button.
- * @property onPrintClick Invoked when the user activates the print PDF button.
+ * @property onPrintClick Invoked when the user activates the print PDF button, or null to hide that button.
  * @property onShareClick Invoked when the user activates the share PDF button.
  */
 internal data class PdfToolActions(
     val onSignClick: () -> Unit,
     val onDownloadClick: () -> Unit,
-    val onPrintClick: () -> Unit,
+    val onPrintClick: (() -> Unit)?,
     val onShareClick: () -> Unit,
 )
