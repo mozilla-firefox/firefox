@@ -349,14 +349,12 @@ void BaseCompiler::checkDivideSignedOverflow(RegI64 rhs, RegI64 srcDest,
 }
 
 void BaseCompiler::jumpTable(const LabelVector& labels, Label* theTable) {
-  // Flush constant pools to ensure that the table is never interrupted by
-  // constant pool entries.
-  masm.flush();
-
 #if defined(JS_CODEGEN_ARM) || defined(JS_CODEGEN_ARM64) || \
     defined(JS_CODEGEN_RISCV64)
-  // Prevent nop sequences to appear in the jump table.
-  AutoForbidNops afn(&masm);
+  // Prevent constant pools and nop sequences from appearing in the jump table,
+  // which is empty if br_table only has a default target.
+  size_t tableInsts = labels.length() * (sizeof(void*) / sizeof(uint32_t));
+  AutoForbidPoolsAndNops afp(&masm, std::max<size_t>(tableInsts, 1));
 #endif
   masm.bind(theTable);
 
