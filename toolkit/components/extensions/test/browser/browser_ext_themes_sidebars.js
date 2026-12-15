@@ -289,6 +289,88 @@ add_task(async function test_support_sidebar_colors() {
   await SpecialPowers.popPrefEnv();
 });
 
+add_task(async function test_open_tabs_selected_row_uses_sidebar_highlight() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["sidebar.revamp", true],
+      ["sidebar.openTabsPanel.enabled", true],
+    ],
+  });
+  const highlight = "#7cfc00"; // lawngreen
+  const highlightText = "#663399"; // rebeccapurple
+
+  const backgroundTab = BrowserTestUtils.addTab(gBrowser, "about:blank");
+
+  await SidebarTestUtils.showPanel(window, "viewOpenTabsSidebar");
+  const content = SidebarController.browser.contentWindow;
+  const component = content.document.querySelector("sidebar-opentabs");
+  const tabList = await TestUtils.waitForCondition(
+    () => component.shadowRoot.querySelector("sidebar-tab-list"),
+    "Tab list is rendered"
+  );
+  const findRow = () =>
+    [...(tabList.rowEls ?? [])].find(
+      rowEl => rowEl.tabElement === backgroundTab
+    );
+  // Row guids are regenerated whenever the open tabs list re-renders, which
+  // drops any selection, so (re)select the row until it is seen as selected
+  // and read its colors in that same pass.
+  const getSelectedRowColors = () =>
+    TestUtils.waitForCondition(() => {
+      const row = findRow();
+      if (!row) {
+        return null;
+      }
+      if (!row.hasAttribute("selected")) {
+        component.treeView.selectRowInList(tabList, row.guid);
+        return null;
+      }
+      const { backgroundColor, color } = content.getComputedStyle(row);
+      return { backgroundColor, color };
+    }, "Background tab row is selected");
+
+  const defaultColors = await getSelectedRowColors();
+
+  const extension = ExtensionTestUtils.loadExtension({
+    manifest: {
+      theme: {
+        colors: {
+          sidebar_highlight: highlight,
+          sidebar_highlight_text: highlightText,
+        },
+      },
+    },
+  });
+  await extension.startup();
+  Services.ppmm.sharedData.flush();
+
+  let colors = await getSelectedRowColors();
+  is(
+    colors.backgroundColor,
+    hexToCSS(highlight),
+    "Selected row background uses the theme's sidebar_highlight."
+  );
+  is(
+    colors.color,
+    hexToCSS(highlightText),
+    "Selected row text uses the theme's sidebar_highlight_text."
+  );
+
+  await extension.unload();
+  Services.ppmm.sharedData.flush();
+
+  colors = await getSelectedRowColors();
+  Assert.deepEqual(
+    colors,
+    defaultColors,
+    "Selected row colors are restored once the theme is unloaded."
+  );
+
+  BrowserTestUtils.removeTab(backgroundTab);
+  SidebarTestUtils.closePanel(window);
+  await SpecialPowers.popPrefEnv();
+});
+
 add_task(async function test_support_sidebar_border_color() {
   await SpecialPowers.pushPrefEnv({
     set: [["sidebar.revamp", true]],
