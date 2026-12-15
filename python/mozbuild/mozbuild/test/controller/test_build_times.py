@@ -3,6 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import json
+import time
 
 import mozunit
 import pytest
@@ -15,6 +16,8 @@ def make_build_monitor(tmp_path, forward_path):
     monitor = BuildMonitor.__new__(BuildMonitor)
     monitor._topobjdir = str(tmp_path / "obj")
     monitor.resources = SystemResourceMonitor(forward_to=str(forward_path))
+    monitor.start_time = None
+    monitor.end_time = None
     return monitor
 
 
@@ -31,10 +34,14 @@ def test_write_build_times(tmp_path, forward_path, monkeypatch):
     resources = monitor.resources
     resources.start()
     assert resources.forwarding
+    resources.begin_phase("before build")
+    resources.finish_phase("before build")
+    monitor.start()
     resources.begin_phase("configure")
     resources.finish_phase("configure")
     resources.begin_phase("compile")
     resources.finish_phase("compile")
+    monitor.end_time = time.monotonic()
     resources.stop()
 
     monitor.record_usage()
@@ -50,6 +57,8 @@ def test_write_build_times_not_automation(tmp_path, forward_path, monkeypatch):
     monkeypatch.delenv("MOZ_AUTOMATION", raising=False)
     monitor = make_build_monitor(tmp_path, forward_path)
     monitor.resources.start()
+    monitor.start()
+    monitor.end_time = time.monotonic()
     monitor.resources.stop()
 
     monitor.record_usage()
@@ -57,11 +66,11 @@ def test_write_build_times_not_automation(tmp_path, forward_path, monkeypatch):
     assert not (tmp_path / "obj").exists()
 
 
-def test_write_build_times_not_started(tmp_path, monkeypatch):
+def test_write_build_times_not_finished(tmp_path, forward_path, monkeypatch):
     monkeypatch.setenv("MOZ_AUTOMATION", "1")
-    monitor = make_build_monitor(tmp_path, tmp_path / "missing" / "forward.jsonl")
-    with pytest.warns(UserWarning):
-        monitor.resources.start()
+    monitor = make_build_monitor(tmp_path, forward_path)
+    monitor.resources.start()
+    monitor.start()
     monitor.resources.stop()
 
     monitor._write_build_times()
