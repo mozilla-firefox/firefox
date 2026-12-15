@@ -2737,8 +2737,7 @@ nsresult HttpBaseChannel::ProcessCrossOriginEmbedderPolicyHeader() {
 /* static */
 nsresult HttpBaseChannel::ProcessCrossOriginResourcePolicyHeader(
     nsILoadInfo* aLoadInfo, const net::nsHttpResponseHead* aResponseHead,
-    dom::RequestMode aRequestMode,
-    bool aRequestIncludesCredentials,
+    dom::RequestMode aRequestMode, bool aRequestIncludesCredentials,
     mozilla::FunctionRef<already_AddRefed<nsIPrincipal>()> aGetChannelOrigin) {
   // Fetch 4.5.9
   // XXX this seems wrong per spec? What about navigate

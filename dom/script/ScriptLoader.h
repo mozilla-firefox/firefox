@@ -574,7 +574,8 @@ class ScriptLoader final : public JS::loader::ScriptLoaderInterface {
    */
   already_AddRefed<nsILoadInfo> MaybeCreateSecCheckLoadInfo(
       nsIScriptElement* aElement, const nsAString& aNonce,
-      ScriptLoadRequest* aRequest, ScriptFetchOptions* aFetchOptions, ScriptLoadRequestType aRequestType);
+      ScriptLoadRequest* aRequest, ScriptFetchOptions* aFetchOptions,
+      ScriptLoadRequestType aRequestType);
 
   /**
    * Helper function to check the content policy for a given request.
@@ -585,8 +586,8 @@ class ScriptLoader final : public JS::loader::ScriptLoaderInterface {
    * Helper function to check the policy for a given request.
    */
   nsresult CheckCORPPolicy(
-    nsILoadInfo* aSecCheckLoadInfo,
-    RefPtr<SubResourceNetworkMetadataHolder>& aNetworkMetadata);
+      nsILoadInfo* aSecCheckLoadInfo,
+      RefPtr<SubResourceNetworkMetadataHolder>& aNetworkMetadata);
 
   /**
    * Helper function to determine whether an about: page loads a chrome: URI.

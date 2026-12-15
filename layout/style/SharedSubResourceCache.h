@@ -77,13 +77,9 @@ class SubResourceNetworkMetadataHolder final {
     return mResponseHead.get();
   }
 
-  nsIPrincipal* GetOriginPrincipal() const {
-    return mOriginPrincipal.get();
-  }
+  nsIPrincipal* GetOriginPrincipal() const { return mOriginPrincipal.get(); }
 
-  dom::RequestMode GetRequestMode() const {
-    return mRequestMode;
-  }
+  dom::RequestMode GetRequestMode() const { return mRequestMode; }
 
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(SubResourceNetworkMetadataHolder)
 

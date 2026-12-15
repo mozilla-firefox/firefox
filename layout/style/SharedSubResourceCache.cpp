@@ -178,7 +178,7 @@ SubResourceNetworkMetadataHolder::SubResourceNetworkMetadataHolder(
     mResponseHead = httpBaseChannel->MaybeCloneResponseHeadForCachedResource();
 
     nsContentUtils::GetSecurityManager()->GetChannelResultPrincipal(
-      httpBaseChannel, getter_AddRefs(mOriginPrincipal));
+        httpBaseChannel, getter_AddRefs(mOriginPrincipal));
 
     MOZ_ALWAYS_SUCCEEDS(httpBaseChannel->GetRequestMode(&mRequestMode));
   }
