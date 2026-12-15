@@ -115,11 +115,18 @@ internal class NativeCrashTools {
         nativeSetPingCollectionEnabled(enabled)
     }
 
+    class MetricsTested {
+        var tested = false
+    }
+
     /** Test-only: get the metric values as a JSON string before the next crash ping is sent. */
-    fun testMetricValuesBeforeNextSend(callback: JsonObject.() -> Unit) {
+    fun testMetricValuesBeforeNextSend(callback: JsonObject.() -> Unit): MetricsTested {
+        val ret = MetricsTested()
         nativeTestMetricValuesBeforeNextSend { metricsJson ->
             callback(Json.parseToJsonElement(metricsJson).jsonObject)
+            ret.tested = true
         }
+        return ret
     }
 
     private external fun nativeAnalyzeMinidump(minidumpPath: String, extrasPath: String, allThreads: Boolean): String?
