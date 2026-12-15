@@ -2079,10 +2079,36 @@ bool HappyEyeballsConnectionAttempt::Claim(nsHttpTransaction* newTransaction) {
       mTransaction = newTransaction;
       ReplayTransportStatuses(mTransaction);
     }
+    ScheduleRetryForLocalAddressAfterClaim();
     return true;
   }
 
   return false;
+}
+
+void HappyEyeballsConnectionAttempt::ScheduleRetryForLocalAddressAfterClaim() {
+  // A peer refused while speculative never reached mConnectionEstablisherTable,
+  // so ResetSpeculativeFlags() above cannot revive it, and waiting for the
+  // attempt to fail means waiting out any other candidate's connect timeout
+  // first. Dispatched because Claim() runs while FindConnToClaim iterates the
+  // attempts this removes.
+  if (!mLocalAddrRefused || mLocalAddrRetryScheduled) {
+    return;
+  }
+  if (!mEntry || !RealHttpTransaction()) {
+    return;
+  }
+  mLocalAddrRetryScheduled = true;
+  DispatchToCurrent(NS_NewRunnableFunction(
+      "HappyEyeballsConnectionAttempt::RetryForLocalAddressAfterClaim",
+      [self = RefPtr{this}]() {
+        if (self->IsTerminal() || !self->mEntry ||
+            !self->RealHttpTransaction()) {
+          return;
+        }
+        self->DoRetry(/* aRetryWithoutTRR = */ false,
+                      "RetryForLocalAddressAfterClaim");
+      }));
 }
 
 NS_IMETHODIMP

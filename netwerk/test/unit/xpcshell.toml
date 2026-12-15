@@ -927,6 +927,11 @@ skip-if = [
   "os == 'android'",
 ]
 
+["test_happy_eyeballs_local_addr_retry_dual_stack.js"]
+skip-if = [
+  "os == 'android'",
+]
+
 ["test_happy_eyeballs_negative_optimistic_dns.js"]
 
 ["test_happy_eyeballs_optimistic_dns.js"]
