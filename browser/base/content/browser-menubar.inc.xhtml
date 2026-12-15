@@ -112,6 +112,24 @@
                 key="key_selectAll"
                 command="cmd_selectAll" data-l10n-id="text-action-select-all"/>
       <menuseparator/>
+#ifdef XP_MACOSX
+      <menu id="menu_findMenu" data-l10n-id="menu-edit-find-submenu">
+        <menupopup id="menu_findPopup">
+          <menuitem id="menu_find"
+                    key="key_find"
+                    command="cmd_find" data-l10n-id="menu-edit-find-in-page"/>
+          <menuitem id="menu_findAgain"
+                    key="key_findAgain"
+                    command="cmd_findAgain" data-l10n-id="menu-edit-find-next"/>
+          <menuitem id="menu_findPrevious"
+                    key="key_findPrevious"
+                    command="cmd_findPrevious" data-l10n-id="menu-edit-find-previous"/>
+          <menuitem id="menu_findSelection"
+                    key="key_findSelection"
+                    command="cmd_findSelection" data-l10n-id="menu-edit-use-selection-for-find"/>
+        </menupopup>
+      </menu>
+#else
       <menuitem id="menu_find"
                 key="key_find"
                 command="cmd_find" data-l10n-id="menu-edit-find-in-page"/>
@@ -119,10 +137,6 @@
                 class="show-only-for-keyboard"
                 key="key_findAgain"
                 command="cmd_findAgain" data-l10n-id="menu-edit-find-again"/>
-#ifdef XP_MACOSX
-      <menuitem id="menu_findSelection"
-                key="key_findSelection"
-                command="cmd_findSelection" data-l10n-id="menu-edit-find-selection"/>
 #endif
       <menuseparator hidden="true" id="textfieldDirection-separator"/>
       <menuitem id="textfieldDirection-swap"

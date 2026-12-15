@@ -28,6 +28,8 @@ var NonBrowserWindow = {
       "cmd_print",
       "cmd_find",
       "cmd_findAgain",
+      "cmd_findPrevious",
+      "cmd_findSelection",
       "viewToolbarsMenu",
       "viewSidebarMenuMenu",
       "Browser:Reload",

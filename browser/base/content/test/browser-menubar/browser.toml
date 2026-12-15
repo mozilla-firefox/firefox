@@ -9,7 +9,7 @@ support-files = ["file_shareurl.html"]
 
 ["browser_aiwindow_options.js"]
 
-["browser_edit_find_selection_macosx.js"]
+["browser_edit_find_submenu_macosx.js"]
 run-if = ["os == 'mac'"]
 
 ["browser_file_close_tabs.js"]
