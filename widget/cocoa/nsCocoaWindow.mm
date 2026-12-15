@@ -678,6 +678,29 @@ nsresult nsCocoaWindow::SynthesizeNativeTouchpadPan(
       nsIWidget::NativeModifiers::NO_MODIFIERS, 0, aCallback);
 }
 
+nsresult nsCocoaWindow::SynthesizeNativeTouchpadPressureStage(
+    LayoutDeviceIntPoint aPoint, int32_t aStage,
+    nsISynthesizedEventCallback* aCallback) {
+  NS_OBJC_BEGIN_TRY_BLOCK_RETURN;
+
+  AutoSynthesizedEventCallbackNotifier notifier(aCallback);
+
+  NSPoint pt =
+      nsCocoaUtils::DevPixelsToCocoaPoints(aPoint, BackingScaleFactor());
+  NSPoint screenPoint = NSMakePoint(pt.x, nsCocoaUtils::FlippedScreenY(pt.y));
+  NSPoint windowPoint =
+      nsCocoaUtils::ConvertPointFromScreen([mChildView window], screenPoint);
+
+  [mChildView handlePressureStage:aStage
+                    atWindowPoint:windowPoint
+                        timestamp:[[NSProcessInfo processInfo] systemUptime]
+              ignoreSystemSetting:YES];
+
+  return NS_OK;
+
+  NS_OBJC_END_TRY_BLOCK_RETURN(NS_ERROR_FAILURE);
+}
+
 bool nsCocoaWindow::IsServedByHiddenWindowMenuBar() {
   return !mMenuBar && (mServedMenuBar || nsMenuUtilsX::UsesSingleMenuBar());
 }
@@ -3746,6 +3769,12 @@ static gfx::IntPoint GetIntegerDeltaForEvent(NSEvent* aEvent) {
 }
 
 - (void)quickLookWithEvent:(NSEvent*)event {
+  [self lookUpDictionaryAtWindowPoint:[event locationInWindow]
+                            timestamp:[event timestamp]];
+}
+
+- (void)lookUpDictionaryAtWindowPoint:(NSPoint)aWindowPoint
+                            timestamp:(NSTimeInterval)aTimestamp {
   if (!mGeckoChild) {
     return;
   }
@@ -3755,8 +3784,8 @@ static gfx::IntPoint GetIntegerDeltaForEvent(NSEvent* aEvent) {
     WidgetContentCommandEvent contentCommandEvent(
         true, eContentCommandLookUpDictionary, mGeckoChild);
     contentCommandEvent.mTimeStamp =
-        nsCocoaUtils::GetEventTimeStamp([event timestamp]);
-    NSPoint point = [self convertPoint:[event locationInWindow] fromView:nil];
+        nsCocoaUtils::GetEventTimeStamp(aTimestamp);
+    NSPoint point = [self convertPoint:aWindowPoint fromView:nil];
     contentCommandEvent.mRefPoint = mGeckoChild->CocoaPointsToDevPixels(point);
     dispatcher->DispatchContentCommandEvent(contentCommandEvent);
   }
@@ -5041,18 +5070,28 @@ static NSURL* GetPasteLocation(NSPasteboard* aPasteboard, bool aUseFallback) {
 - (void)pressureChangeWithEvent:(NSEvent*)event {
   NS_OBJC_BEGIN_TRY_IGNORE_BLOCK
 
-  NSInteger stage = [event stage];
-  if (mLastPressureStage == 1 && stage == 2) {
-    NSUserDefaults* userDefaults = [NSUserDefaults standardUserDefaults];
-    if ([userDefaults integerForKey:@"com.apple.trackpad.forceClick"] == 1) {
-      // This is no public API to get configuration for current force click.
-      // This is filed as radar 29294285.
-      [self quickLookWithEvent:event];
-    }
-  }
-  mLastPressureStage = stage;
+  [self handlePressureStage:[event stage]
+              atWindowPoint:[event locationInWindow]
+                  timestamp:[event timestamp]
+        ignoreSystemSetting:NO];
 
   NS_OBJC_END_TRY_IGNORE_BLOCK
+}
+
+- (void)handlePressureStage:(NSInteger)aStage
+              atWindowPoint:(NSPoint)aWindowPoint
+                  timestamp:(NSTimeInterval)aTimestamp
+        ignoreSystemSetting:(BOOL)aIgnoreSystemSetting {
+  if (mLastPressureStage == 1 && aStage == 2) {
+    NSUserDefaults* userDefaults = [NSUserDefaults standardUserDefaults];
+    if (aIgnoreSystemSetting ||
+        [userDefaults integerForKey:@"com.apple.trackpad.forceClick"] == 1) {
+      // This is no public API to get configuration for current force click.
+      // This is filed as radar 29294285.
+      [self lookUpDictionaryAtWindowPoint:aWindowPoint timestamp:aTimestamp];
+    }
+  }
+  mLastPressureStage = aStage;
 }
 
 nsresult nsCocoaWindow::GetSelectionAsPlaintext(nsAString& aResult) {

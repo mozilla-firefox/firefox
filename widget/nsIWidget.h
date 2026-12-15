@@ -1867,6 +1867,18 @@ class nsIWidget : public nsSupportsWeakReference {
   }
 
   /*
+   * See nsIDOMWindowUtils.sendNativeTouchpadPressureStage().
+   */
+  virtual nsresult SynthesizeNativeTouchpadPressureStage(
+      LayoutDeviceIntPoint aPoint, int32_t aStage,
+      nsISynthesizedEventCallback* aCallback) {
+    MOZ_CRASH(
+        "SynthesizeNativeTouchpadPressureStage not implemented on this "
+        "platform");
+    return NS_ERROR_UNEXPECTED;
+  }
+
+  /*
    * See nsIDOMWindowUtils.sendNativeTouchpadPan().
    */
   virtual nsresult SynthesizeNativeTouchpadPan(

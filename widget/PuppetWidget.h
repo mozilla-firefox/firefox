@@ -275,6 +275,10 @@ class PuppetWidget final : public nsIWidget,
   nsresult SynthesizeNativeTouchpadDoubleTap(LayoutDeviceIntPoint aPoint,
                                              uint32_t aModifierFlags) override;
 
+  nsresult SynthesizeNativeTouchpadPressureStage(
+      LayoutDeviceIntPoint aPoint, int32_t aStage,
+      nsISynthesizedEventCallback* aCallback) override;
+
   nsresult SynthesizeNativeTouchpadPan(
       TouchpadGesturePhase aEventPhase, LayoutDeviceIntPoint aPoint,
       double aDeltaX, double aDeltaY, int32_t aModifierFlags,

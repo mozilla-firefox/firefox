@@ -674,6 +674,24 @@ interface nsIDOMWindowUtils : nsISupports {
                                    in long aModifierFlags);
 
   /**
+   * Send a native event as if the user changed the pressure stage of a press
+   * on a Force Touch trackpad.  The widget handles the event as if the system
+   * setting to look up words with force click were enabled.
+   *
+   * NOTE: The synthesized native event will be fired asynchronously, and upon
+   * completion the callback, if provided, will be notified.
+   *
+   * Widget support: macOS.
+   * @param aScreenX, aScreenY screen coords of the point of this event.
+   * @param aStage 0 for no press, 1 for a normal click, 2 for a force click.
+   */
+  void sendNativeTouchpadPressureStage(
+      in long aScreenX,
+      in long aScreenY,
+      in long aStage,
+      [optional] in nsISynthesizedEventCallback aCallback);
+
+  /**
    * Send a native event as if the user panned on the touchpad with two
    * fingers.
    *

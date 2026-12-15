@@ -536,6 +536,10 @@ class BrowserParent final : public PBrowserParent,
   mozilla::ipc::IPCResult RecvSynthesizeNativeTouchpadDoubleTap(
       const LayoutDeviceIntPoint& aPoint, const uint32_t& aModifierFlags);
 
+  mozilla::ipc::IPCResult RecvSynthesizeNativeTouchpadPressureStage(
+      const LayoutDeviceIntPoint& aPoint, const int32_t& aStage,
+      const Maybe<uint64_t>& aCallbackId);
+
   mozilla::ipc::IPCResult RecvSynthesizeNativeTouchpadPan(
       const TouchpadGesturePhase& aEventPhase,
       const LayoutDeviceIntPoint& aPoint, const double& aDeltaX,

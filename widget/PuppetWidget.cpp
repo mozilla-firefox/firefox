@@ -428,6 +428,18 @@ nsresult PuppetWidget::SynthesizeNativeTouchpadDoubleTap(
   return NS_OK;
 }
 
+nsresult PuppetWidget::SynthesizeNativeTouchpadPressureStage(
+    LayoutDeviceIntPoint aPoint, int32_t aStage,
+    nsISynthesizedEventCallback* aCallback) {
+  AutoSynthesizedEventCallbackNotifier notifier(aCallback);
+  if (!mBrowserChild) {
+    return NS_ERROR_FAILURE;
+  }
+  mBrowserChild->SendSynthesizeNativeTouchpadPressureStage(
+      aPoint, aStage, notifier.SaveCallback());
+  return NS_OK;
+}
+
 nsresult PuppetWidget::SynthesizeNativeTouchpadPan(
     TouchpadGesturePhase aEventPhase, LayoutDeviceIntPoint aPoint,
     double aDeltaX, double aDeltaY, int32_t aModifierFlags,

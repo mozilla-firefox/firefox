@@ -2084,6 +2084,20 @@ mozilla::ipc::IPCResult BrowserParent::RecvSynthesizeNativeTouchpadDoubleTap(
   return IPC_OK();
 }
 
+mozilla::ipc::IPCResult
+BrowserParent::RecvSynthesizeNativeTouchpadPressureStage(
+    const LayoutDeviceIntPoint& aPoint, const int32_t& aStage,
+    const Maybe<uint64_t>& aCallbackId) {
+  NS_ENSURE_TRUE(xpc::IsInAutomation(), IPC_FAIL(this, "Unexpected event"));
+
+  nsCOMPtr<nsISynthesizedEventCallback> callback =
+      SynthesizedEventCallback::MaybeCreate(this, aCallbackId);
+  if (nsCOMPtr<nsIWidget> widget = GetWidget()) {
+    widget->SynthesizeNativeTouchpadPressureStage(aPoint, aStage, callback);
+  }
+  return IPC_OK();
+}
+
 mozilla::ipc::IPCResult BrowserParent::RecvSynthesizeNativeTouchpadPan(
     const TouchpadGesturePhase& aEventPhase, const LayoutDeviceIntPoint& aPoint,
     const double& aDeltaX, const double& aDeltaY, const int32_t& aModifierFlags,

@@ -490,6 +490,9 @@ parent:
                                    uint64_t? aCallbackId);
     async SynthesizeNativeTouchpadDoubleTap(LayoutDeviceIntPoint aPoint,
                                             uint32_t aModifierFlags);
+    async SynthesizeNativeTouchpadPressureStage(LayoutDeviceIntPoint aPoint,
+                                                int32_t aStage,
+                                                uint64_t? aCallbackId);
     async SynthesizeNativeTouchpadPan(TouchpadGesturePhase aEventPhase,
                                       LayoutDeviceIntPoint aPoint,
                                       double aDeltaX, double aDeltaY,

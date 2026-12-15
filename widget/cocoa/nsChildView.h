@@ -247,6 +247,15 @@ class WidgetRenderingContext;
 
 - (void)scrollWheel:(NSEvent*)anEvent;
 
+// Handles a pressure stage change of a press on a Force Touch trackpad.
+// aWindowPoint is in the window's coordinates.  If aIgnoreSystemSetting is
+// YES, a force click looks up the word even if the system setting to do so is
+// disabled.
+- (void)handlePressureStage:(NSInteger)aStage
+              atWindowPoint:(NSPoint)aWindowPoint
+                  timestamp:(NSTimeInterval)aTimestamp
+        ignoreSystemSetting:(BOOL)aIgnoreSystemSetting;
+
 - (NSEvent*)lastKeyDownEvent;
 
 + (uint32_t)sUniqueKeyEventId;
