@@ -154,6 +154,9 @@ support-files = [
   "dedicatedWorker.js",
 ]
 
+["browser_partitionedDetachedDocument.js"]
+support-files = ["browser_partitionedDetachedDocument.sjs"]
+
 ["browser_partitionedIndexedDB.js"]
 
 ["browser_partitionedLocalStorage.js"]
