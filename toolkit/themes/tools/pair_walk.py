@@ -13,15 +13,21 @@ For each one it finds the surface behind it (the nearest ancestor-or-self with
 a background, else the canvas as Canvas), maps that background to the system
 colors it equals, resolved inside the subject so its color-scheme applies, and
 checks the element's text color (`-webkit-text-fill-color`, which paints the
-glyphs over `color`), an image's fill, an SVG's stroke, and its
-border and outline colors against the foregrounds that pair allows. A value
-outside the pair is a finding. A surface that is translucent or equals no system
-color is listed as not judged, since a pair check means nothing there; under
-forced colors, though, an opaque one is judged the other way round, and a
-foreground that equals a system foreground color on it is a finding, with
-`problem` saying so. Colors are matched by value, so a literal that resolves to
-a system color counts as that color: a fixed white or black foreground on such
-a background is reported where the palette has a white or black foreground.
+glyphs over `color`), an image's fill, an SVG's stroke, and its border and
+outline colors against the foregrounds that pair allows. A value outside the
+pair is a finding. When `(forced-colors)` does not match, an opaque value that
+equals no system color is not, and neither is AccentColor, which stands in for
+such a color in the native theme: the design chose it, with the color scheme.
+Text or a fill that equals its own surface is a finding even then. A surface
+that is translucent or equals no system color is listed as not judged, since a
+pair check means nothing there. When `(forced-colors)` matches, in the active
+state or chrome's requested one, an opaque one is judged the other way round,
+and a foreground that equals a system foreground color on it is a finding,
+with `problem` saying so. Colors are matched by value, so a literal that
+resolves to a system color counts as that color: a fixed white or black
+foreground on such a background is reported where the palette has a white or
+black foreground, and a surface that equals SelectedItemText or ButtonText
+also takes the inverted pair of a forced-colors button.
 
 Text means a direct text-node child (for a slot, the text nodes assigned to it;
 a shadow host paints none of its own), the value of an input or textarea, and
@@ -31,8 +37,9 @@ decorations, shadows, the caret and the pixels of a raster image or canvas are
 not checked.
 
 `-moz-context-properties` does not read back from getComputedStyle, so every
-image (an img, a background-image, a list-style-image) has its fill checked; an
-image that ignores fill, such as a favicon, can show up as a false finding.
+image (an img, a XUL image, a background-image) has its fill checked unless the
+fill is the initial black while no system color is black; an image that ignores
+fill, such as a favicon, can show up as a false finding.
 
 Launches through probelib.py, headless, on a throwaway
 profile, in the high contrast regime unless you pass other prefs:
@@ -72,11 +79,11 @@ judged nothing (`checked: 0`, with a `warning`): no foreground sat on a surface
 that equals a system color, which in Linux or macOS chrome usually means the
 chrome is not under forced colors (the setup above).
 
-A border whose authored color is transparent but which paints under forced
-colors is a finding (a spacer border reverts to the element color; the authored
-colors are read with `forced-color-adjust: none` set temporarily on each
-element). A border equal to its own surface is listed under `invisibleBorders`,
-not judged against the pair.
+In the active state, a border off its surface's pair whose authored color is
+transparent says so in `problem` (a spacer border reverts to the element color;
+the authored colors are read with `forced-color-adjust: none` set temporarily
+on each bordered element). A border equal to its own surface is listed under
+`invisibleBorders`, not judged against the pair.
 
 --print-js prints the probe as an `async () => {...}` function for the devtools
 MCP's evaluate_privileged_script (or evaluate_script in content, where a state
