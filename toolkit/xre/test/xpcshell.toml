@@ -11,8 +11,7 @@ skip-if = [
 support-files = ["show_hash.js"]
 
 ["test_launch_without_hang.js"]
-run-sequentially = ["true"] # Has to launch application binary
 skip-if = [
   "os == 'android'",
 ]
-requesttimeoutfactor = 2 # 50 cold starts, slow on Windows ccov
+requesttimeoutfactor = 6 # 50 cold starts, several times slower when run in parallel with other tests
