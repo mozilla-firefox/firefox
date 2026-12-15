@@ -521,6 +521,12 @@ add_task(async function test_lock_with_shortcut() {
     "The lock is recorded"
   );
 
+  for (let i = 0; i < 2; i++) {
+    EventUtils.synthesizeKey("KEY_Escape", {}, privateWin);
+    await TestUtils.waitForTick();
+  }
+  ok(getLockDialog(privateWin).open, "Escape does not dismiss the lock screen");
+
   await unlockWith(privateWin, ReauthResult.SUCCESS);
   ok(!WindowLock.locked, "Windows are unlocked");
 
