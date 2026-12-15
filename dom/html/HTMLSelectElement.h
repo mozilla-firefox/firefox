@@ -487,8 +487,24 @@ class HTMLSelectElement final : public nsGenericHTMLFormControlElementWithState,
 
   void SetUserInteracted(bool) final;
 
+  // Represents a keyboard shortcut that changes the focused/selected option.
+  enum class KeyboardAction {
+    None,
+    Next,
+    Previous,
+    NextPage,
+    PreviousPage,
+    First,
+    Last
+  };
+  MOZ_CAN_RUN_SCRIPT void HandleBaseSelectComboboxKeyboardAction(
+      HTMLOptionElement& aTargetOption, KeyboardAction aAction);
+
   MOZ_CAN_RUN_SCRIPT nsresult HandleKeyDown(EventChainPostVisitor&);
+  MOZ_CAN_RUN_SCRIPT nsresult HandleBaseSelectKeyDown(EventChainPostVisitor&);
   MOZ_CAN_RUN_SCRIPT nsresult HandleKeyPress(EventChainPostVisitor&);
+  HTMLOptionElement* GetOptionForPageKeyInPicker(HTMLOptionElement& aOption,
+                                                 int32_t aDirection);
   MOZ_CAN_RUN_SCRIPT nsresult HandleMouseDown(EventChainPostVisitor&);
   MOZ_CAN_RUN_SCRIPT nsresult HandleMouseUp(EventChainPostVisitor&);
   MOZ_CAN_RUN_SCRIPT nsresult HandleMouseMove(EventChainPostVisitor&);
@@ -549,8 +565,9 @@ class HTMLSelectElement final : public nsGenericHTMLFormControlElementWithState,
   void PostHandleKeyEvent(int32_t aNewIndex, uint32_t aCharCode, bool aIsShift,
                           bool aIsControlOrMeta);
 
-  HTMLOptionElement* GetNonDisabledOptionFrom(
-      int32_t aFromIndex, int32_t* aFoundIndex = nullptr) const;
+  HTMLOptionElement* GetNonDisabledOptionFrom(int32_t aFromIndex,
+                                              int32_t* aFoundIndex = nullptr,
+                                              int32_t aDirection = 1) const;
 
   MOZ_CAN_RUN_SCRIPT void FireDropDownEvent(bool aShow,
                                             bool aIsSourceTouchEvent);
