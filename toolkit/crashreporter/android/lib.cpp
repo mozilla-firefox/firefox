@@ -322,8 +322,10 @@ JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void*) {
   return JNI_VERSION_1_6;
 }
 
-// The init Java static method which configures the data path and build id.
-JNIEXPORT void Java_mozilla_components_lib_crash_NativeCrashTools_nativeInit(
+// The init Java static method which configures crashping functionality.
+// This must be called before crashping-related functions are used.
+JNIEXPORT void
+Java_mozilla_components_lib_crash_NativeCrashTools_nativeInitCrashping(
     JNIEnv* env, jclass clazz, jstring data_path, jstring app_id,
     jstring build_id, jstring display_version, jstring server_endpoint,
     jboolean ping_upload_enabled) {

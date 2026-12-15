@@ -82,7 +82,7 @@ class GleanCrashReporterServiceTest {
 
     private fun crashCountJson(key: String): String = """{"type":"count","label":"$key"}"""
 
-    private fun getNativeCrashTools() = NativeCrashTools.load(context, null, null)
+    private fun getCrashPingTools() = NativeCrashTools.load()?.crashPingTools(context, null, null)
 
     @Before
     fun needsCrashreporterEnabled() {
@@ -91,7 +91,12 @@ class GleanCrashReporterServiceTest {
 
     @Test
     fun loadsNativeCrashTools() {
-        assertNotNull(getNativeCrashTools())
+        assertNotNull(NativeCrashTools.load())
+    }
+
+    @Test
+    fun initializesNativeCrashToolsCrashPing() {
+        assertNotNull(getCrashPingTools())
     }
 
     /**
@@ -100,7 +105,7 @@ class GleanCrashReporterServiceTest {
      */
     @Test
     fun nativeCrashToolsCanDisableTelemetry() {
-        getNativeCrashTools()!!.run {
+        getCrashPingTools()!!.run {
             setPingCollectionEnabled(false)
             setPingCollectionEnabled(true)
         }
@@ -122,7 +127,7 @@ class GleanCrashReporterServiceTest {
             )
 
         val tested =
-            getNativeCrashTools()!!.testMetricValuesBeforeNextSend {
+            getCrashPingTools()!!.testMetricValuesBeforeNextSend {
                 assertEquals("1970-01-01 3:25:40.0 +00:00:00", get("crash.time")?.jsonPrimitive?.content)
                 assertEquals("main", get("crash.process_type")?.jsonPrimitive?.content)
                 assertEquals("fatal native crash", get("crash.crash_type")?.jsonPrimitive?.content)
@@ -182,7 +187,7 @@ class GleanCrashReporterServiceTest {
 
         run {
             val tested =
-                getNativeCrashTools()!!.testMetricValuesBeforeNextSend {
+                getCrashPingTools()!!.testMetricValuesBeforeNextSend {
                     assertEquals("1970-01-01 3:25:40.0 +00:00:00", get("crash.time")?.jsonPrimitive?.content)
                     assertEquals("main", get("crash.process_type")?.jsonPrimitive?.content)
                     assertEquals("fatal native crash", get("crash.crash_type")?.jsonPrimitive?.content)
@@ -346,7 +351,7 @@ class GleanCrashReporterServiceTest {
             )
 
         val tested =
-            getNativeCrashTools()!!.testMetricValuesBeforeNextSend {
+            getCrashPingTools()!!.testMetricValuesBeforeNextSend {
                 assertEquals(
                     "1970-01-01 3:25:40.0 +00:00:00",
                     get("crash.time")?.jsonPrimitive?.content,
@@ -413,7 +418,7 @@ class GleanCrashReporterServiceTest {
             )
 
         val tested =
-            getNativeCrashTools()!!.testMetricValuesBeforeNextSend {
+            getCrashPingTools()!!.testMetricValuesBeforeNextSend {
                 assertEquals(
                     "1970-01-01 3:25:40.0 +00:00:00",
                     get("crash.time")?.jsonPrimitive?.content,
@@ -483,7 +488,7 @@ class GleanCrashReporterServiceTest {
             )
 
         val tested =
-            getNativeCrashTools()!!.testMetricValuesBeforeNextSend {
+            getCrashPingTools()!!.testMetricValuesBeforeNextSend {
                 assertEquals("channel", get("crash.app_channel")?.jsonPrimitive?.content)
                 assertEquals("version", get("crash.app_display_version")?.jsonPrimitive?.content)
                 assertEquals("buildid", get("crash.app_build")?.jsonPrimitive?.content)

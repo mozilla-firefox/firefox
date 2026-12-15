@@ -234,7 +234,7 @@ class GleanCrashReporterService(
         val appVersion = crash.versionName.takeIf { it != "N/A" } ?: appVersion
         val appBuildId = crash.buildId.takeIf { it != "N/A" } ?: appBuildId
 
-        getNativeCrashTools()?.run {
+        getCrashPingTools()?.run {
             val extras = mutableMapOf<String, JsonElement>()
             setCommonPingFields(extras, crash)
             extras[Annotation.ProcessType] = JsonPrimitive("main")
@@ -249,14 +249,15 @@ class GleanCrashReporterService(
         }
     }
 
-    private fun getNativeCrashTools() =
-        NativeCrashTools.load(
-            context,
-            appBuildId,
-            appVersion,
-            serverEndpoint = serverEndpoint,
-            pingUploadEnabled = isUploadEnabled,
-        )
+    private fun getCrashPingTools() =
+        NativeCrashTools.load()
+            ?.crashPingTools(
+                context,
+                appBuildId,
+                appVersion,
+                serverEndpoint = serverEndpoint,
+                pingUploadEnabled = isUploadEnabled,
+            )
 
     private fun getExtrasJson(path: String): JsonObject? {
         val extrasFile = File(path)
@@ -313,10 +314,11 @@ class GleanCrashReporterService(
 
         val processType = crash.processType ?: "main"
 
-        getNativeCrashTools()?.run {
-            if (crash.minidumpPath != null && crash.extrasPath != null) {
-                analyzeMinidump(crash.minidumpPath, crash.extrasPath, false)
-            }
+        if (crash.minidumpPath != null && crash.extrasPath != null) {
+            NativeCrashTools.load()?.analyzeMinidump(crash.minidumpPath, crash.extrasPath, false)
+        }
+
+        getCrashPingTools()?.run {
             val extras = crash.extrasPath?.let { getExtrasJson(it) }?.toMutableMap() ?: mutableMapOf()
             setCommonPingFields(extras, crash)
             if (crash.minidumpPath != null) {
@@ -340,6 +342,6 @@ class GleanCrashReporterService(
     }
 
     override fun setTelemetryEnabled(enabled: Boolean) {
-        getNativeCrashTools()?.setPingCollectionEnabled(enabled)
+        getCrashPingTools()?.setPingCollectionEnabled(enabled)
     }
 }

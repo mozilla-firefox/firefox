@@ -15,42 +15,74 @@ import mozilla.components.support.base.log.logger.Logger
 
 /** Invoke native crash tools. */
 internal class NativeCrashTools {
-    companion object {
-        private val logger = Logger("crash/NativeCrashTools")
-        private var loaded: Boolean = false
+    class MetricsTested {
+        var tested = false
+    }
 
-        @Volatile private var instance: NativeCrashTools? = null
-
-        /** Load the native crate tools. If the native library is not found, returns null. */
-        fun load(
+    inner class CrashPingTools {
+        constructor(
             context: Context,
             buildId: String?,
             displayVersion: String?,
-            serverEndpoint: String? = null,
-            pingUploadEnabled: Boolean = true,
-        ): NativeCrashTools? {
+            serverEndpoint: String?,
+            pingUploadEnabled: Boolean,
+        ) {
+            NativeCrashTools.nativeInitCrashping(
+                java.io.File(context.filesDir, "crashtools_glean").path,
+                context.packageName,
+                buildId,
+                displayVersion,
+                serverEndpoint,
+                pingUploadEnabled,
+            )
+        }
+
+        /** Send a crash ping. If an error occurs, it is logged by the native code but nothing else is done. */
+        fun sendCrashPing(extrasJson: String) {
+            nativeSendPing(extrasJson)
+        }
+
+        /** Set whether ping upload is enabled or not. */
+        fun setPingCollectionEnabled(enabled: Boolean) {
+            nativeSetPingCollectionEnabled(enabled)
+        }
+
+        /** Test-only: get the metric values as a JSON string before the next crash ping is sent. */
+        fun testMetricValuesBeforeNextSend(callback: JsonObject.() -> Unit): MetricsTested {
+            val ret = MetricsTested()
+            nativeTestMetricValuesBeforeNextSend { metricsJson ->
+                callback(Json.parseToJsonElement(metricsJson).jsonObject)
+                ret.tested = true
+            }
+            return ret
+        }
+    }
+
+    companion object {
+        private val logger = Logger("crash/NativeCrashTools")
+
+        @Volatile private var loaded: Boolean = false
+        @Volatile private var instance: NativeCrashTools? = null
+
+        @Volatile private var crashpingToolsInitialized: Boolean = false
+        @Volatile private var crashpingToolsInstance: CrashPingTools? = null
+
+        /** Load the native crate tools. If the native library is not found, returns null. */
+        fun load(): NativeCrashTools? {
             if (loaded) {
                 return instance
             }
             synchronized(this) {
                 if (!loaded) {
-                    loaded = true
                     try {
                         System.loadLibrary("crashtools")
                         logger.debug("loaded crashtools native library")
-                        nativeInit(
-                            java.io.File(context.filesDir, "crashtools_glean").path,
-                            context.packageName,
-                            buildId,
-                            displayVersion,
-                            serverEndpoint,
-                            pingUploadEnabled,
-                        )
                         instance = NativeCrashTools()
                     } catch (e: UnsatisfiedLinkError) {
-                        logger.error("failed to load crashtools native library: $e")
-                    } catch (e: IOException) {
-                        logger.error("failed to initialize crashtools native library: $e")
+                        logger.error("failed to load crashtools native library", e)
+                    } finally {
+                        // Whether loaded successfully or not, we will not try again.
+                        loaded = true
                     }
                 }
                 return instance
@@ -85,7 +117,7 @@ internal class NativeCrashTools {
 
         @JvmStatic
         @Throws(IOException::class)
-        private external fun nativeInit(
+        private external fun nativeInitCrashping(
             dataPath: String,
             appId: String,
             buildId: String?,
@@ -105,28 +137,36 @@ internal class NativeCrashTools {
         }
     }
 
-    /** Send a crash ping. If an error occurs, it is logged by the native code but nothing else is done. */
-    fun sendCrashPing(extrasJson: String) {
-        nativeSendPing(extrasJson)
-    }
-
-    /** Set whether ping upload is enabled or not. */
-    fun setPingCollectionEnabled(enabled: Boolean) {
-        nativeSetPingCollectionEnabled(enabled)
-    }
-
-    class MetricsTested {
-        var tested = false
-    }
-
-    /** Test-only: get the metric values as a JSON string before the next crash ping is sent. */
-    fun testMetricValuesBeforeNextSend(callback: JsonObject.() -> Unit): MetricsTested {
-        val ret = MetricsTested()
-        nativeTestMetricValuesBeforeNextSend { metricsJson ->
-            callback(Json.parseToJsonElement(metricsJson).jsonObject)
-            ret.tested = true
+    /**
+     * Get the [CrashPingTools] for interacting with crash ping functionality.
+     *
+     * The [buildId] and [displayVersion] don't have default null values because valid crash pings should have this
+     * information. However, for example, in tests they can be null without hard errors.
+     */
+    fun crashPingTools(
+        context: Context,
+        buildId: String?,
+        displayVersion: String?,
+        serverEndpoint: String? = null,
+        pingUploadEnabled: Boolean = true,
+    ): CrashPingTools? {
+        if (crashpingToolsInitialized) {
+            return crashpingToolsInstance
         }
-        return ret
+        synchronized(NativeCrashTools) {
+            if (!crashpingToolsInitialized) {
+                try {
+                    crashpingToolsInstance =
+                        CrashPingTools(context, buildId, displayVersion, serverEndpoint, pingUploadEnabled)
+                } catch (e: IOException) {
+                    logger.error("failed to initialize crashtools native library", e)
+                } finally {
+                    // Whether successfully initialized or not, we will not try again.
+                    crashpingToolsInitialized = true
+                }
+            }
+            return crashpingToolsInstance
+        }
     }
 
     private external fun nativeAnalyzeMinidump(minidumpPath: String, extrasPath: String, allThreads: Boolean): String?
