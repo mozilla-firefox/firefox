@@ -10,7 +10,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -399,11 +398,11 @@ private fun NumberFormat.safeFormat(value: Int): String? {
 }
 
 @Composable
-private fun ColumnScope.GetStartedSection(
+private fun GetStartedSection(
     status: IPProtectionStatus,
     onGetStartedClick: () -> Unit,
 ) {
-    Spacer(modifier = Modifier.weight(1f))
+    Spacer(modifier = Modifier.height(20.dp))
 
     val text =
         when (status) {
