@@ -5659,6 +5659,16 @@ void LIRGenerator::visitLoadFixedSlotFromOffset(MLoadFixedSlotFromOffset* ins) {
   defineBox(lir, ins);
 }
 
+// Loading a number needs a register for the boxed Value, except where the tag
+// can be tested in memory.
+static bool LoadAndUnboxNeedsTemp(MIRType type) {
+#ifdef JS_CODEGEN_X64
+  return false;
+#else
+  return type == MIRType::Double;
+#endif
+}
+
 void LIRGenerator::visitLoadFixedSlotAndUnbox(MLoadFixedSlotAndUnbox* ins) {
   MDefinition* obj = ins->object();
   MOZ_ASSERT(obj->type() == MIRType::Object);
@@ -5672,7 +5682,7 @@ void LIRGenerator::visitLoadFixedSlotAndUnbox(MLoadFixedSlotAndUnbox* ins) {
     define(lir, ins);
     assignSafepoint(lir, ins);
   } else {
-    LInt64Definition temp0 = ins->type() == MIRType::Double
+    LInt64Definition temp0 = LoadAndUnboxNeedsTemp(ins->type())
                                  ? tempInt64()
                                  : LInt64Definition::BogusTemp();
 
@@ -5698,7 +5708,7 @@ void LIRGenerator::visitLoadDynamicSlotAndUnbox(MLoadDynamicSlotAndUnbox* ins) {
     define(lir, ins);
     assignSafepoint(lir, ins);
   } else {
-    LInt64Definition temp0 = ins->type() == MIRType::Double
+    LInt64Definition temp0 = LoadAndUnboxNeedsTemp(ins->type())
                                  ? tempInt64()
                                  : LInt64Definition::BogusTemp();
     auto* lir = new (alloc())
@@ -5716,7 +5726,7 @@ void LIRGenerator::visitLoadElementAndUnbox(MLoadElementAndUnbox* ins) {
   MOZ_ASSERT(elements->type() == MIRType::Elements);
   MOZ_ASSERT(index->type() == MIRType::Int32);
 
-  LInt64Definition temp0 = ins->type() == MIRType::Double
+  LInt64Definition temp0 = LoadAndUnboxNeedsTemp(ins->type())
                                ? tempInt64()
                                : LInt64Definition::BogusTemp();
 
