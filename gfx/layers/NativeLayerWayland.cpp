@@ -288,6 +288,7 @@ void NativeLayerRootWayland::Shutdown() {
   LOG("NativeLayerRootWayland::Shutdown()");
   AssertIsOnMainThread();
 
+  SetLayers({});
   UpdateLayersOnMainThread();
 
   {
