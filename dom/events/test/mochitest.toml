@@ -510,14 +510,6 @@ tags = "os_integration"
 
 ["test_drag_image_file.html"]
 support-files = ["green.png"]
-skip-if = [
-  "os == 'linux' && os_version == '24.04'", # Bug 1802904
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1802904
-  "os == 'win' && os_version == '11.26200' && (opt || debug)", # Bug 1802904
-  "os == 'win' && os_version == '10.2009' && arch == 'x86_64'", # Bug 1802904
-  "os == 'android' && os_version == '14' && arch == 'x86_64' && opt", # Bug 1802904
-  "os == 'android' && os_version == '14' && arch == 'x86_64' && ccov", # Bug 1802904
-]
 
 ["test_draggableprop.html"]
 

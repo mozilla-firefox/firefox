@@ -15,6 +15,9 @@
 <script>
 async function synthesizeDragAndCheck(aImgId, aImageAsFile) {
   const img = document.getElementById(aImgId);
+  // The drag data only includes the image and its file once it is decoded,
+  // which being loaded doesn't guarantee.
+  await img.decode();
   const dt = await synthesizePlainDragAndCancel({
       srcElement: img,
       finalY: 20,
@@ -96,9 +99,7 @@ add_setup(async function init() {
     const blobURL = URL.createObjectURL(blob);
     const blobImg = document.getElementById("blob-img");
     const loadPromise = new Promise(resolve => {
-      blobImg.onload = () => {
-        requestAnimationFrame(() => requestAnimationFrame(resolve));
-      };
+      blobImg.onload = resolve;
     });
     blobImg.src = blobURL;
     await loadPromise;
