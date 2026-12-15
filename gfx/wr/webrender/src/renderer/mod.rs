@@ -248,7 +248,7 @@ impl BatchKind {
     fn sampler_tag(&self) -> GpuProfileTag {
         match *self {
             BatchKind::SplitComposite => GPU_TAG_PRIM_SPLIT_COMPOSITE,
-            BatchKind::Path => GPU_TAG_PRIMITIVE,
+            BatchKind::Path(_) => GPU_TAG_PRIMITIVE,
             BatchKind::TextRun(_) => GPU_TAG_PRIM_TEXT_RUN,
             BatchKind::Quad(PatternKind::ColorOrTexture) => GPU_TAG_PRIMITIVE,
             BatchKind::Quad(PatternKind::TextureExternal) => GPU_TAG_PRIMITIVE,

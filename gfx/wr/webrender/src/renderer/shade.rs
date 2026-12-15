@@ -1217,12 +1217,15 @@ impl Shaders {
             BatchKind::SplitComposite => {
                 self.ps_split_composite
             }
-            BatchKind::Path => {
+            BatchKind::Path(PatternKind::ColorOrTexture) => {
                 match self.path_aa_samples {
                     0 => self.ps_path_tile_analytical.unwrap_or(self.ps_path_tile_ssaa8),
                     1..=4 => self.ps_path_tile_ssaa4,
                     _ => self.ps_path_tile_ssaa8,
                 }
+            }
+            BatchKind::Path(_) => {
+                unreachable!("bug: no path tile shader for this pattern");
             }
             BatchKind::TextRun(glyph_format) => {
                 let text_shader = match key.blend_mode {

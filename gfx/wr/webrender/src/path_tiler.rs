@@ -86,11 +86,12 @@ use api::units::*;
 use euclid::default::Box2D;
 use euclid::{point2, Transform2D, Transform3D};
 
-use api::PremultipliedColorF;
+use api::{PremultipliedColorF, ScaleOffset};
 use crate::bezier;
 use crate::gpu_types::PrimitiveInstanceData;
 use crate::renderer::BlendMode;
 use crate::internal_types::FrameVec;
+use crate::pattern::{PatternKind, PatternShaderInput};
 use crate::renderer::{GpuBufferAddress, GpuBufferBlockEdge, GpuBufferBuilderI, GpuBufferWriterI, PathEdgeBufferBuilder};
 
 pub const TILE_SIZE: i32 = 16;
@@ -306,8 +307,8 @@ impl PathInfo {
     }
 }
 
-/// The per-path parameters of the `ps_path_tile` shader: the `PathInfo`
-/// texel followed by two texels.
+/// The per-path parameters of the `ps_path_tile*` shaders: the `PathInfo`
+/// texel followed by three texels.
 pub struct PathPrimInfo {
     pub path: PathInfo,
     pub z_id: i32,
@@ -315,11 +316,15 @@ pub struct PathPrimInfo {
     /// In task-local device pixels. The tiler emits whole tiles, so tiles
     /// crossing the scissor rect are clamped to it in the vertex shader.
     pub scissor: DeviceIntRect,
+    pub pattern_input: PatternShaderInput,
+    /// The address in the float gpu buffer of the `ScaleOffset` that maps
+    /// task-local device pixels to the pattern's coordinate space.
+    pub pattern_transform_address: GpuBufferAddress,
 }
 
 impl PathPrimInfo {
     pub fn write_gpu_blocks(&self, gpu_buffer: &mut GpuBufferBuilderI) -> GpuBufferAddress {
-        let mut writer = gpu_buffer.write_blocks(3);
+        let mut writer = gpu_buffer.write_blocks(4);
         self.push_gpu_blocks(&mut writer);
         writer.finish()
     }
@@ -344,10 +349,16 @@ impl PathPrimInfo {
             self.scissor.max.x,
             self.scissor.max.y,
         ]);
+        writer.push_one([
+            self.pattern_input.0,
+            self.pattern_input.1,
+            self.pattern_transform_address.as_int(),
+            0,
+        ]);
     }
 }
 
-/// A path filled with a solid color directly into its destination target.
+/// A path filled with a pattern directly into its destination target.
 ///
 /// The path is tiled during batching, once per target it is drawn into.
 #[cfg_attr(feature = "capture", derive(Serialize))]
@@ -358,7 +369,13 @@ pub struct PathPrimitive {
     pub transform: Transform3D<f32, LayoutPixel, DevicePixel>,
     /// Pixel-aligned, in the raster space's device pixels.
     pub scissor: DeviceIntRect,
+    pub pattern_kind: PatternKind,
+    pub pattern_input: PatternShaderInput,
+    /// Maps the raster space's device pixels to the pattern's coordinate space.
+    pub device_to_pattern: ScaleOffset,
+    /// Premultiplied base color of the pattern.
     pub color: PremultipliedColorF,
+    pub is_opaque: bool,
     pub blend_mode: BlendMode,
 }
 

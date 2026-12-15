@@ -39,16 +39,20 @@ void main(void) {
 
     gl_Position = uTransform * vec4(task_rect.p0 + pos, float(prim.z_id), 1.0);
 
-    RectWithEndpoint bounds = RectWithEndpoint(prim.scissor.xy, prim.scissor.zw);
+    vec4 pattern_tx = prim.pattern_transform;
+    vec2 pattern_pos = pos * pattern_tx.xy + pattern_tx.zw;
+    vec2 bounds_p0 = prim.scissor.xy * pattern_tx.xy + pattern_tx.zw;
+    vec2 bounds_p1 = prim.scissor.zw * pattern_tx.xy + pattern_tx.zw;
+    RectWithEndpoint bounds = RectWithEndpoint(min(bounds_p0, bounds_p1), max(bounds_p0, bounds_p1));
     RectWithEndpoint empty_rect = RectWithEndpoint(vec2(0.0), vec2(0.0));
     pattern_vertex(PrimitiveInfo(
-        pos,
+        pattern_pos,
         bounds,
         bounds,
         QuadSegment(empty_rect, empty_rect),
         0,
         0,
-        ivec2(0)
+        prim.pattern_input
     ));
 }
 

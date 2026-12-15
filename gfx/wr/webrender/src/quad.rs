@@ -1953,13 +1953,20 @@ fn prepare_path(
         return;
     };
 
+    // get_path_render_strategy only selects paths for 2d scale-offset transforms.
+    let device_to_pattern = transform.as_2d_scale_offset().unwrap().inverse();
+
     let path_index = scratch.frame.path_prims.len() as u32;
     scratch.frame.path_prims.push(PathPrimitive {
         path: path.clone(),
         fill_rule,
         transform: path_transform,
         scissor,
+        pattern_kind: pattern.kind,
+        pattern_input: pattern.shader_input,
+        device_to_pattern,
         color: pattern.base_color.premultiplied(),
+        is_opaque: pattern.is_opaque,
         blend_mode: pattern.blend_mode,
     });
 
