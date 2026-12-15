@@ -55,7 +55,7 @@ ChromeUtils.defineLazyGetter(lazy, "console", () => lazy.Utils.log);
 
 ChromeUtils.defineLazyGetter(lazy, "gSyncHistory", () => {
   const prefSize = lazy.gPrefs.getIntPref(PREF_SETTINGS_SYNC_HISTORY_SIZE, 100);
-  const size = Math.min(Math.max(prefSize, 1000), 10);
+  const size = Math.max(Math.min(prefSize, 1000), 10);
   return new lazy.SyncHistory(TELEMETRY_SOURCE_SYNC, { size });
 });
 
