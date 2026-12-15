@@ -272,21 +272,9 @@ module.exports = {
         ignorePseudoElements: ["slider-track", "slider-fill", "slider-thumb"],
       },
     ],
-    "csstools/use-logical": [
-      "always",
-      {
-        // Bug 2003301: Do not enforce logical properties for any height/width properties
-        // or top/bottom variations of properties that don't matter for RTL
-        except: [
-          /^(min-|max-)?width/i,
-          /^(min-|max-)?height/i,
-          /^(border|margin|padding|inset|scroll-margin|scroll-padding)-(top|bottom)$/i,
-          /^(border)-(top|bottom)-(color|width|style)$/i,
-          /^(top|bottom)$/i,
-        ],
-        severity: "error",
-      },
-    ],
+    // stylelint fixes for the use-logical rule will be addressed in Bug 1996168
+    // Remove this line setting `csscontrols/use-logical` to null after implementing fixes
+    "csstools/use-logical": null,
     // Use our fork that recognises -moz-pref(...) as valid (bug 2038250).
     // Upstream's ignoreFunctions option short-circuits the entire
     // query when -moz-pref appears anywhere in it, which would mask
@@ -399,6 +387,14 @@ module.exports = {
           {
             message:
               "Avoid literal values. Use variables (e.g. var(--font-size-small)) or inherit/unset/etc.",
+          },
+        ],
+        "csstools/use-logical": [
+          "always",
+          {
+            // Bug 2003301: Do not enforce logical properties for any height/width properties
+            except: [/^(min-|max-)?width/i, /^(min-|max-)?height/i],
+            severity: "error",
           },
         ],
       },

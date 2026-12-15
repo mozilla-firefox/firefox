@@ -670,7 +670,6 @@ address-footer,
 
     position: absolute;
     bottom: 0;
-    /* stylelint-disable-next-line csstools/use-logical */
     left: 0;
   }
 
@@ -1203,7 +1202,6 @@ address-footer {
      to provide meaningful fallback in those cases.
   */
   /* physical left/right are more appropriate than the equivalent logical properties here */
-  /* stylelint-disable-next-line csstools/use-logical */
   left: max(anchor(--browser-with-dialog left), anchor(--devtools-left-host right, 0));
   right: max(anchor(--browser-with-dialog right), anchor(--devtools-right-host left, 0));
   bottom: max(anchor(--browser-with-dialog bottom), anchor(--devtools-bottom-host top, 0));

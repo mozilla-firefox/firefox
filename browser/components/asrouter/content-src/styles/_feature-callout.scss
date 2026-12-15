@@ -1034,7 +1034,6 @@
   }
 
   // end (center) arrow positioning
-  // stylelint-disable csstools/use-logical
   &[arrow-position="inline-end"] .arrow-box {
     // For inline arrow positions, these should not use logical direction
     // properties, since direction reversal is already handled at a higher
@@ -1211,7 +1210,6 @@
     // stylelint-disable-next-line property-disallowed-list
     margin-left: calc(-1 * (var(--panel-box-shadow-margin) + var(--arrow-overlap-magnitude)));
   }
-  // stylelint-enable csstools/use-logical
 
   /* Smart window feature callout custom styles */
   @at-root :root[ai-window] #{&} {

@@ -1762,8 +1762,6 @@ html {
   --entrance-duration: var(--corner-image-entrance-duration, 0.6s);
   --entrance-delay: var(--corner-image-entrance-delay, 0s);
   /* these classes are used in animations with translate, so we need non-logical inset properties */
-  /* stylelint-disable csstools/use-logical */
-  /* stylelint-enable csstools/use-logical */
 }
 @media (prefers-reduced-motion: no-preference) {
   .onboardingContainer:has([pos=center-large][fullscreen]) .corner-image-container .corner-image {
@@ -1887,8 +1885,6 @@ html {
 .onboardingContainer .section-main:has(> .corner-image-container) > .corner-image-container .corner-image {
   position: absolute;
   /* these classes are used in animations with translate, so we need non-logical inset properties */
-  /* stylelint-disable csstools/use-logical */
-  /* stylelint-enable csstools/use-logical */
 }
 .onboardingContainer .section-main:has(> .corner-image-container) > .corner-image-container .corner-image.bottom-left {
   bottom: 0;

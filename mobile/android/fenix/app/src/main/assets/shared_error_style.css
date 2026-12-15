@@ -85,7 +85,8 @@ button::after {
   display: block;
   position: absolute;
   top: 6px;
-  inset-inline: 0;
+  left: 0;
+  right: 0;
   bottom: 6px;
   z-index: -1;
 }
@@ -98,7 +99,8 @@ hr {
 }
 
 .horizontalLine {
-  margin-inline: -40px;
+  margin-left: -40px;
+  margin-right: -40px;
 }
 
 .buttonSecondary {

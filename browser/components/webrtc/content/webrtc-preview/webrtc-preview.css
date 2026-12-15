@@ -35,7 +35,6 @@ video {
   position: absolute;
   /* logical properties don't work with the transform */
   top: 50%;
-  /* stylelint-disable-next-line csstools/use-logical */
   left: 50%;
   transform: translate(-50%, -50%);
 }

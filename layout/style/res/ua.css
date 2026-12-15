@@ -31,7 +31,10 @@
   float: inherit;
   clear: inherit;
   position: inherit;
-  inset: inherit;
+  top: inherit;
+  right: inherit;
+  bottom: inherit;
+  left: inherit;
   z-index: inherit;
   page-break-before: inherit;
   page-break-after: inherit;
@@ -216,7 +219,10 @@
   /* The properties below here don't apply if our position is static,
      and we do want them to have an effect if it's not, so it's fine
      to always inherit them. */
-  inset: inherit;
+  top: inherit;
+  left: inherit;
+  bottom: inherit;
+  right: inherit;
   z-index: inherit;
 }
 
@@ -449,7 +455,6 @@ parsererror|sourcetext {
   -moz-top-layer: auto;
   position: absolute;
   top: 0;
-  /* stylelint-disable-next-line csstools/use-logical */
   left: 0;
   width: 100%;
   height: 100%;
@@ -501,7 +506,6 @@ parsererror|sourcetext {
 :root::view-transition-group(*) {
   position: absolute;
   top: 0;
-  /* stylelint-disable-next-line csstools/use-logical */
   left: 0;
 
   animation-duration: 0.25s;
