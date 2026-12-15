@@ -208,6 +208,8 @@ class StartupCache : public nsIMemoryReporter {
 
   // Writes the cache to disk.
   Result<Ok, nsresult> WriteToDisk(WriteType aWriteType);
+  Result<Ok, nsresult> WriteToDiskLocked(WriteType aWriteType)
+      MOZ_REQUIRES(mIOLock);
 
   void WaitOnPrefetch();
   void StartPrefetchMemory() MOZ_REQUIRES(mTableLock);

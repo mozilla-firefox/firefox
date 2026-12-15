@@ -533,6 +533,12 @@ struct WriteDataComparator {
 };
 
 Result<Ok, nsresult> StartupCache::WriteToDisk(WriteType aWriteType) {
+  MutexAutoLock ioLock(mIOLock);
+  return WriteToDiskLocked(aWriteType);
+}
+
+Result<Ok, nsresult> StartupCache::WriteToDiskLocked(WriteType aWriteType) {
+  mIOLock.AssertCurrentThreadOwns();
   if (!mTableDirty || mRegularWriteDone) {
     return Ok();
   }
@@ -553,7 +559,6 @@ Result<Ok, nsresult> StartupCache::WriteToDisk(WriteType aWriteType) {
   if (entries.IsEmpty()) {
     return Ok();
   }
-  MutexAutoLock ioLock(mIOLock);
   AutoFDClose raiiFd;
   if (!mFile) {
     return Err(NS_ERROR_UNEXPECTED);
@@ -717,6 +722,9 @@ void StartupCache::MaybeKickOffShutdownWrite() {
 
 void StartupCache::EnsureShutdownWriteComplete() {
   AssertIsOnMainThread();
+  // Taking mIOLock waits for any in-flight write, and makes any write queued
+  // behind us observe mRegularWriteDone, so nothing writes after we return.
+  MutexAutoLock ioLock(mIOLock);
   // If we've already written or there's nothing to write,
   // we don't need to do anything. This is the common case.
   if (mRegularWriteDone ||
@@ -733,7 +741,7 @@ void StartupCache::EnsureShutdownWriteComplete() {
   // Most of this should be redundant given MaybeWriteOffMainThread should
   // have run before now.
 
-  auto writeResult = WriteToDisk(WriteType::RegularWrite);
+  auto writeResult = WriteToDiskLocked(WriteType::RegularWrite);
   (void)NS_WARN_IF(writeResult.isErr());
 }
 
