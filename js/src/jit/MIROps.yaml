@@ -3958,13 +3958,35 @@
   generate_lir: true
 
 - name: HasClass
-  gen_boilerplate: false
+  doc: Checks whether an object has the given JSClass.
+  operands:
+    object: Object
+  arguments:
+    clasp: const JSClass*
+  movable: true
+  result_type: Boolean
+  folds_to: custom
+  congruent_to: if_operands_and_arguments_equal
+  # ProxyObject::swap can change the JSClass of certain proxy objects.
+  alias_set:
+    load: ObjectFields
+  assert_valid: custom
 
 - name: GuardToClass
   gen_boilerplate: false
 
 - name: GuardToFunction
-  gen_boilerplate: false
+  doc: Guards that an object is a JSFunction.
+  operands:
+    object: Object
+  guard: true
+  movable: true
+  result_type: Object
+  folds_to: custom
+  congruent_to: if_operands_equal
+  # Functions can't be swapped, so we don't need MGuardToClass's alias set.
+  alias_set: none
+  assert_valid: custom
 
 - name: IsArray
   doc: |
@@ -5516,10 +5538,44 @@
   gen_boilerplate: false
 
 - name: WasmRefTestConcrete
-  gen_boilerplate: false
+  doc: |
+    Tests if the wasm ref `ref` is a subtype of `superSTV` and returns the
+    boolean representing the result.
+
+    The actual super type definition must be known at compile time, so that the
+    subtyping depth of super type depth can be used.
+  operands:
+    ref: any
+    superSTV: any
+  arguments:
+    destType: wasm::RefType
+  type_policy: none
+  result_type: Int32
+  movable: true
+  congruent_to: if_operands_and_arguments_equal
+  value_hash: custom
+  folds_to: custom
+  alias_set: none
+  clone: true
+  assert_valid: custom
 
 - name: WasmRefTestAbstract
-  gen_boilerplate: false
+  doc: |
+    Tests if the wasm ref `ref` is a subtype of `destType` and returns the
+    boolean representing the result.
+  operands:
+    ref: any
+  arguments:
+    destType: wasm::RefType
+  type_policy: none
+  result_type: Int32
+  movable: true
+  congruent_to: if_operands_and_arguments_equal
+  value_hash: custom
+  folds_to: custom
+  alias_set: none
+  clone: true
+  assert_valid: custom
 
 - name: WasmRefCastConcrete
   gen_boilerplate: false

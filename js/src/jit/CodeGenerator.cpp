@@ -21143,8 +21143,7 @@ void CodeGenerator::visitHasClass(LHasClass* ins) {
   Register output = ToRegister(ins->output());
 
   masm.loadObjClassUnsafe(lhs, output);
-  masm.cmpPtrSet(Assembler::Equal, output, ImmPtr(ins->mir()->getClass()),
-                 output);
+  masm.cmpPtrSet(Assembler::Equal, output, ImmPtr(ins->mir()->clasp()), output);
 }
 
 void CodeGenerator::visitHasShape(LHasShape* ins) {

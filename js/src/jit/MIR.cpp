@@ -7642,6 +7642,12 @@ MDefinition* MGuardToClass::foldsTo(TempAllocator& alloc) {
   return object();
 }
 
+#ifdef DEBUG
+void MGuardToFunction::assertValid() const {
+  MOZ_ASSERT(object()->type() == MIRType::Object);
+}
+#endif
+
 MDefinition* MGuardToFunction::foldsTo(TempAllocator& alloc) {
   if (GetObjectKnownClass(object()) != KnownClass::Function) {
     return this;
@@ -7651,14 +7657,20 @@ MDefinition* MGuardToFunction::foldsTo(TempAllocator& alloc) {
   return object();
 }
 
+#ifdef DEBUG
+void MHasClass::assertValid() const {
+  MOZ_ASSERT(object()->type() == MIRType::Object);
+}
+#endif
+
 MDefinition* MHasClass::foldsTo(TempAllocator& alloc) {
-  const JSClass* clasp = GetObjectKnownJSClass(object());
-  if (!clasp) {
+  const JSClass* knownClasp = GetObjectKnownJSClass(object());
+  if (!knownClasp) {
     return this;
   }
 
   AssertKnownClass(alloc, this, object());
-  return MConstant::NewBoolean(alloc, getClass() == clasp);
+  return MConstant::NewBoolean(alloc, clasp() == knownClasp);
 }
 
 MDefinition* MIsCallable::foldsTo(TempAllocator& alloc) {

@@ -1330,6 +1330,18 @@ static MDefinition* FoldTrivialWasmCasts(MDefinition* ref,
   return nullptr;
 }
 
+#ifdef DEBUG
+void MWasmRefTestAbstract::assertValid() const {
+  MOZ_ASSERT(!destType().isTypeRef());
+}
+#endif
+
+HashNumber MWasmRefTestAbstract::valueHash() const {
+  HashNumber hn = MUnaryInstruction::valueHash();
+  hn = addU64ToHash(hn, destType().packed().bits());
+  return hn;
+}
+
 MDefinition* MWasmRefTestAbstract::foldsTo(TempAllocator& alloc) {
   if (ref()->wasmRefType().isNothing()) {
     return this;
@@ -1341,6 +1353,18 @@ MDefinition* MWasmRefTestAbstract::foldsTo(TempAllocator& alloc) {
     return folded;
   }
   return this;
+}
+
+#ifdef DEBUG
+void MWasmRefTestConcrete::assertValid() const {
+  MOZ_ASSERT(destType().isTypeRef());
+}
+#endif
+
+HashNumber MWasmRefTestConcrete::valueHash() const {
+  HashNumber hn = MBinaryInstruction::valueHash();
+  hn = addU64ToHash(hn, destType().packed().bits());
+  return hn;
 }
 
 MDefinition* MWasmRefTestConcrete::foldsTo(TempAllocator& alloc) {
