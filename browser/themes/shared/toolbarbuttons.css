@@ -464,22 +464,25 @@ toolbar .toolbaritem-combined-buttons {
    enough to be visible but not long enough to explain anything to users. */
 #reload-button[disabled]:not(:-moz-window-inactive) {
   opacity: 1;
+  color: inherit;
+  fill: var(--toolbarbutton-icon-fill);
 
-  @media (forced-colors) {
-    color: inherit;
-    fill: var(--toolbarbutton-icon-fill);
-
-    > .toolbarbutton-icon {
-      outline-color: var(--toolbarbutton-outline-color);
-    }
-
-    &:hover {
-      fill: var(--toolbarbutton-icon-fill-hover);
-    }
+  > .toolbarbutton-icon {
+    outline-color: var(--toolbarbutton-outline-color);
   }
 
   &:hover > .toolbarbutton-icon {
     background-color: var(--toolbarbutton-background-color-hover);
+    outline-color: var(--toolbarbutton-outline-color-hover);
+  }
+
+  /* Enabled buttons take a hover fill only under forced colors. Elsewhere
+     --toolbarbutton-icon-fill-hover, resolved on :root, would miss a
+     --toolbarbutton-icon-fill redefined lower in the tree. */
+  @media (forced-colors) {
+    &:hover {
+      fill: var(--toolbarbutton-icon-fill-hover);
+    }
   }
 }
 
