@@ -546,14 +546,11 @@ RequestMode ComputeRequestModeForContentPolicy(
               aFetchOptions->mCORSMode, corsMapping)));
 }
 
-nsresult ScriptLoader::CheckContentPolicy(nsIScriptElement* aElement,
-                                          const nsAString& aNonce,
-                                          ScriptLoadRequest* aRequest,
-                                          ScriptFetchOptions* aFetchOptions,
-                                          nsIURI* aURI) {
+already_AddRefed<nsILoadInfo> ScriptLoader::MaybeCreateSecCheckLoadInfo(
+    nsIScriptElement* aElement, const nsAString& aNonce,
+    ScriptLoadRequest* aRequest, ScriptFetchOptions* aFetchOptions) {
   MOZ_ASSERT(aRequest);
   MOZ_ASSERT(aFetchOptions);
-  MOZ_ASSERT(aURI);
 
   nsContentPolicyType contentPolicyType =
       ScriptLoadRequestToContentPolicyType(aRequest);
@@ -563,25 +560,40 @@ nsresult ScriptLoader::CheckContentPolicy(nsIScriptElement* aElement,
     MOZ_ASSERT(aRequest->IsModuleRequest());
     requestingNode = mDocument;
   }
-  nsCOMPtr<nsILoadInfo> secCheckLoadInfo = MOZ_TRY(net::LoadInfo::Create(
-      mDocument->NodePrincipal(),  // loading principal
-      mDocument->NodePrincipal(),  // triggering principal
-      requestingNode, nsILoadInfo::SEC_ONLY_FOR_EXPLICIT_CONTENTSEC_CHECK,
-      contentPolicyType));
-  secCheckLoadInfo->SetParserCreatedScript(aElement &&
-                                           aElement->GetParserCreated() !=
-                                               mozilla::dom::NOT_FROM_PARSER);
+
+  mozilla::Result<already_AddRefed<nsILoadInfo>, nsresult> maybeLoadInfo =
+      net::LoadInfo::Create(mDocument->NodePrincipal(),  // loading principal
+                            mDocument->NodePrincipal(),  // triggering principal
+                            requestingNode,
+                            nsILoadInfo::SEC_ONLY_FOR_EXPLICIT_CONTENTSEC_CHECK,
+                            contentPolicyType);
+  if (maybeLoadInfo.isErr()) {
+    return nullptr;
+  }
+  nsCOMPtr<nsILoadInfo> loadInfo = maybeLoadInfo.unwrap();
+
+  loadInfo->SetParserCreatedScript(aElement &&
+                                   aElement->GetParserCreated() !=
+                                       mozilla::dom::NOT_FROM_PARSER);
+
   Maybe<RequestMode> requestMode =
       Some(ComputeRequestModeForContentPolicy(aRequest, aFetchOptions));
-  secCheckLoadInfo->SetRequestMode(requestMode);
+  loadInfo->SetRequestMode(requestMode);
   // Use nonce of the current element, instead of the preload, because those
   // are allowed to differ.
-  secCheckLoadInfo->SetCspNonce(aNonce);
-  secCheckLoadInfo->SetIntegrityMetadata(
-      aRequest->mIntegrity.GetIntegrityString());
+  loadInfo->SetCspNonce(aNonce);
+  loadInfo->SetIntegrityMetadata(aRequest->mIntegrity.GetIntegrityString());
+
+  return loadInfo.forget();
+}
+
+nsresult ScriptLoader::CheckContentPolicy(nsILoadInfo* aSecCheckLoadInfo,
+                                          nsIURI* aURI) {
+  MOZ_ASSERT(aSecCheckLoadInfo);
+  MOZ_ASSERT(aURI);
 
   int16_t shouldLoad = nsIContentPolicy::ACCEPT;
-  nsresult rv = NS_CheckContentLoadPolicy(aURI, secCheckLoadInfo, &shouldLoad,
+  nsresult rv = NS_CheckContentLoadPolicy(aURI, aSecCheckLoadInfo, &shouldLoad,
                                           nsContentUtils::GetContentPolicy());
   if (NS_FAILED(rv) || NS_CP_REJECTED(shouldLoad)) {
     if (NS_FAILED(rv) || shouldLoad != nsIContentPolicy::REJECT_TYPE) {
@@ -1428,10 +1440,15 @@ void ScriptLoader::TryUseCache(ReferrerPolicy aReferrerPolicy,
   }
 
   if (aRequestType == ScriptLoadRequestType::External) {
+    nsCOMPtr<nsILoadInfo> secCheckLoadInfo =
+        MaybeCreateSecCheckLoadInfo(aElement, aNonce, aRequest, aFetchOptions);
+
     // NOTE: The preload case checks the same after the
     //       LookupPreloadRequest call.
-    if (NS_FAILED(CheckContentPolicy(aElement, aNonce, aRequest, aFetchOptions,
-                                     aURI))) {
+    // Without a secCheckLoadInfo, we can't check that the cache entry matches
+    // the request, so treat it as a mismatch
+    if (!secCheckLoadInfo ||
+        NS_FAILED(CheckContentPolicy(secCheckLoadInfo, aURI))) {
       aRequest->NoCacheEntryFound(aReferrerPolicy, aFetchOptions, aURI);
       LOG(
           ("ScriptLoader (%p): Created LoadedScript (%p) for "
@@ -1604,10 +1621,13 @@ bool ScriptLoader::ProcessExternalScript(nsIScriptElement* aElement,
     PROFILER_MARKER("ScriptLoader::ProcessExternalScript PreloadRequest", JS,
                     {mozilla::MarkerStack::Capture()}, FlowMarker,
                     Flow::FromPointer(request.get()));
+    nsCOMPtr<nsILoadInfo> secCheckLoadInfo = MaybeCreateSecCheckLoadInfo(
+        aElement, nonce, request, request->FetchOptions());
 
-    if (NS_FAILED(CheckContentPolicy(aElement, nonce, request,
-                                     request->FetchOptions(),
-                                     request->URI()))) {
+    // Without a secCheckLoadInfo, we can't check that the preload matches the
+    // request, so treat it as a mismatch
+    if (!secCheckLoadInfo ||
+        NS_FAILED(CheckContentPolicy(secCheckLoadInfo, request->URI()))) {
       LOG(("ScriptLoader (%p): content policy check failed for preload", this));
 
       // Probably plans have changed; even though the preload was allowed seems
@@ -1683,8 +1703,11 @@ bool ScriptLoader::ProcessExternalScript(nsIScriptElement* aElement,
     if (request->IsModuleRequest() &&
         mModuleLoader->ModuleMapContainsRequestURL(
             request->AsModuleRequest())) {
-      rv = CheckContentPolicy(aElement, nonce, request, request->FetchOptions(),
-                              request->URI());
+      nsCOMPtr<nsILoadInfo> secCheckLoadInfo = MaybeCreateSecCheckLoadInfo(
+          aElement, nonce, request, request->FetchOptions());
+      rv = secCheckLoadInfo
+               ? CheckContentPolicy(secCheckLoadInfo, request->URI())
+               : NS_ERROR_CONTENT_BLOCKED;
       if (NS_FAILED(rv)) {
         LOG(("ScriptLoader (%p): content policy check failed for module map",
              this));
