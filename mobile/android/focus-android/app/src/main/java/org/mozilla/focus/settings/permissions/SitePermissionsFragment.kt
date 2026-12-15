@@ -5,59 +5,46 @@
 package org.mozilla.focus.settings.permissions
 
 import android.os.Bundle
-import androidx.annotation.VisibleForTesting
-import androidx.preference.Preference
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import org.mozilla.focus.R
 import org.mozilla.focus.ext.requireComponents
-import org.mozilla.focus.ext.requirePreference
-import org.mozilla.focus.ext.showToolbar
-import org.mozilla.focus.settings.BaseSettingsFragment
+import org.mozilla.focus.settings.BaseComposeFragment
 import org.mozilla.focus.settings.permissions.permissionoptions.SitePermission
 import org.mozilla.focus.settings.permissions.permissionoptions.SitePermissionOptionsStorage
 import org.mozilla.focus.state.AppAction
 
 /** Settings fragment for managing site permissions. */
-class SitePermissionsFragment : BaseSettingsFragment() {
+class SitePermissionsFragment : BaseComposeFragment() {
+    override val titleRes: Int = R.string.preference_site_permissions
 
-    @VisibleForTesting internal lateinit var storage: SitePermissionOptionsStorage
+    private var uiState by mutableStateOf<SitePermissionsUiState?>(null)
 
-    @VisibleForTesting
-    internal fun getPreference(sitePermissionID: Int): Preference = requirePreference(sitePermissionID)
-
-    override fun onStart() {
-        super.onStart()
-        showToolbar(getString(R.string.preference_site_permissions))
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        uiState = readUiState()
     }
 
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        setPreferencesFromResource(R.xml.site_permissions, rootKey)
-        bindCategoryPhoneFeatures()
+    override fun onResume() {
+        super.onResume()
+        uiState = readUiState()
     }
 
-    @VisibleForTesting
-    internal fun bindCategoryPhoneFeatures() {
-        SitePermission.entries
-            // Only AUTOPLAY should appear in the list AUTOPLAY_INAUDIBLE and AUTOPLAY_AUDIBLE
-            // shouldn't be bound
-            .filter { it != SitePermission.AUTOPLAY_INAUDIBLE && it != SitePermission.AUTOPLAY_AUDIBLE }
-            .forEach(::initPhoneFeature)
+    @Composable
+    override fun Content() {
+        val state = uiState ?: return
+        SitePermissionsScreen(
+            state = state,
+            onSitePermissionClick = ::navigateToSitePermissionOptionsScreen,
+        )
     }
 
-    @VisibleForTesting
-    internal fun initPhoneFeature(sitePermission: SitePermission) {
-        storage = SitePermissionOptionsStorage(requireContext())
-        val preferencePhoneFeatures = getPreference(storage.getSitePermissionPreferenceId(sitePermission))
+    private fun readUiState(): SitePermissionsUiState =
+        SitePermissionOptionsStorage(requireContext()).toSitePermissionsUiState()
 
-        preferencePhoneFeatures.summary = storage.getSitePermissionOptionSelectedLabel(sitePermission)
-
-        preferencePhoneFeatures.onPreferenceClickListener = Preference.OnPreferenceClickListener {
-            navigateToSitePermissionOptionsScreen(sitePermission)
-            true
-        }
-    }
-
-    @VisibleForTesting
-    internal fun navigateToSitePermissionOptionsScreen(sitePermission: SitePermission) {
+    private fun navigateToSitePermissionOptionsScreen(sitePermission: SitePermission) {
         requireComponents.appStore.dispatch(AppAction.OpenSitePermissionOptionsScreen(sitePermission = sitePermission))
     }
 }
