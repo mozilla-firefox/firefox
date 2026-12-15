@@ -1571,6 +1571,7 @@ export const GenAI = {
           const fitsBelow =
             screenYBase + menuHeight <= browser.screenY + viewportHeight;
           const fitsAbove = selectionTop - menuHeight >= browser.screenY;
+          browser.constrainPopup(shortcutPanel);
           shortcutPanel.openPopupAtScreenRect(
             fitsBelow ? "after_start" : "before_start",
             screenX,
@@ -1579,7 +1580,6 @@ export const GenAI = {
             0,
             false
           );
-          keepPanelInBrowser(shortcutPanel, browser);
           break;
         }
 
@@ -2618,31 +2618,6 @@ function updateIgnoredSites() {
     .split(",")
     .map(site => site.trim().toLowerCase())
     .filter(site => site);
-}
-
-/**
- * Once the panel is showing, move it back into the page area if its width put
- * it over a sidebar or past the window edge.
- *
- * @param {XULPopupElement} panel
- * @param {MozBrowser} browser
- */
-function keepPanelInBrowser(panel, browser) {
-  const abort = new AbortController();
-  panel.addEventListener(
-    "popupshown",
-    () => {
-      const outer = panel.getOuterScreenRect();
-      const left = browser.screenX;
-      const right = left + browser.getBoundingClientRect().width;
-      const x = Math.max(left, Math.min(outer.x, right - outer.width));
-      if (x != outer.x) {
-        panel.moveTo(x, outer.y);
-      }
-    },
-    { once: true, signal: abort.signal }
-  );
-  panel.addEventListener("popuphidden", () => abort.abort(), { once: true });
 }
 
 /**

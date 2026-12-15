@@ -341,6 +341,37 @@ add_task(async function test_selection_menu_position_stays_in_page() {
 });
 
 /**
+ * Check that the menu is placed inside the page area to begin with, rather
+ * than being moved there after it is shown.
+ */
+add_task(async function test_selection_menu_opens_inside_page_area() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ...MORE_ACTIONS_PREFS,
+      ["browser.highlightToSearch.featureGate", true],
+    ],
+  });
+  await BrowserTestUtils.withNewTab(EDGE_PAGE, async browser => {
+    const panel = document.getElementById("selection-shortcut-action-panel");
+    browser.style.marginInline = "300px";
+    await TestUtils.waitForCondition(
+      () => browser.getBoundingClientRect().left >= 300,
+      "The page area is narrower than the window, as with a sidebar"
+    );
+    const browserLeft = browser.screenX;
+    const browserRight = browserLeft + browser.getBoundingClientRect().width;
+    const shown = BrowserTestUtils.waitForEvent(panel, "popupshown");
+    await selectNodeAndMouseUp(browser, { id: "right" });
+    await shown;
+    const rect = panel.getOuterScreenRect();
+    Assert.greaterOrEqual(rect.x, browserLeft, "Not past the left edge");
+    Assert.lessOrEqual(rect.right, browserRight, "Not past the right edge");
+    await hideSelectionMenu(panel);
+  });
+  await SpecialPowers.popPrefEnv();
+});
+
+/**
  * Check that a selection with no room beneath it gets the menu above it.
  */
 add_task(async function test_selection_menu_position_above_when_no_room() {
