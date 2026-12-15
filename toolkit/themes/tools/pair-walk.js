@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* exported pairWalk */
-/* global parentOf, lockState, finishTransitions, liftRemoteControl, textOf */
+/* global parentOf, lockState, finishTransitions, liftRemoteControl, isVisible, textOf */
 
 const XHTML_NS = "http://www.w3.org/1999/xhtml";
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -261,16 +261,6 @@ function nameOf(surface) {
   return surface.canvas ? "(canvas)" : describe(surface.el);
 }
 
-function visible(el) {
-  const r = el.getBoundingClientRect();
-  return (
-    r.width > 0 &&
-    r.height > 0 &&
-    (!el.checkVisibility ||
-      el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
-  );
-}
-
 /**
  * The border colors the stylesheets asked for, read with the forced color adjustment off.
  *
@@ -526,7 +516,7 @@ async function walkState(ctx, state) {
     };
     const skipped = new Set();
     for (const el of walk(subject)) {
-      if (visible(el)) {
+      if (isVisible(el)) {
         checkElement(ctx, entry, el, skipped);
       }
     }

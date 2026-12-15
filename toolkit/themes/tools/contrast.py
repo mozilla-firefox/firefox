@@ -18,8 +18,9 @@ text over the composited background. Each entry is judged against WCAG AA:
 4.5:1, or 3:1 for large text (24px, or 18.66px at weight 700 and up); --min
 overrides both, such as 7 under prefers-contrast.
 
-Text means a direct text-node child, the value of an input or textarea, and the
-`value` of a XUL label or description. Generated content, `::placeholder`,
+Text means a direct text-node child (for a slot, the text nodes assigned to it;
+a shadow host paints none of its own), the value of an input or textarea, and
+the `value` of a XUL label or description. Generated content, `::placeholder`,
 `::selection`, shadows and text decorations are not measured.
 
 A background image or `backdrop-filter` anywhere in the composited chain, or
@@ -182,10 +183,6 @@ CORE = r"""
     for (let i = layers.length - 2; i >= 0; i--) c = colorUtils.blendColors(layers[i].t, c);
     return c;
   };
-  const visible = el => {
-    const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0 && (!el.checkVisibility || el.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
-  };
   // The outline and the borders el paints, sides with the same color, width and
   // style merged. `outer` and `inner` say which side of the border edge an
   // outline covers; `reason` marks a line its computed color does not describe,
@@ -256,11 +253,11 @@ CORE = r"""
       }
       finishTransitions(subject.ownerDocument);
       await frames();
-      const subjectVisible = visible(subject);
+      const subjectVisible = isVisible(subject);
       const stateChangedNothing = unlockedLayers !== null && layersKey() == unlockedLayers;
       try {
         for (const el of nonText ? walk(subject) : []) {
-          if (!visible(el)) continue;
+          if (!isVisible(el)) continue;
           const cs = getComputedStyle(el);
           const lines = linesOf(el, cs);
           if (!lines.length) continue;
@@ -310,7 +307,7 @@ CORE = r"""
           }
         }
         for (const el of nonText ? [] : walk(subject)) {
-          if (!visible(el)) continue;
+          if (!isVisible(el)) continue;
           const cs = getComputedStyle(el);
           const text = textOf(el, cs);
           if (!text) continue;

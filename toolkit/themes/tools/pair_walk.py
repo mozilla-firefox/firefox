@@ -23,10 +23,12 @@ foreground that equals a system foreground color on it is a finding, with
 a system color counts as that color: a fixed white or black foreground on such
 a background is reported where the palette has a white or black foreground.
 
-Text means a direct text-node child, the value of an input or textarea, and the
-`value` of a XUL label or description. Other generated content (`::before`,
-`::after`, `::marker`), `::placeholder`, `::selection`, text decorations,
-shadows, the caret and the pixels of a raster image or canvas are not checked.
+Text means a direct text-node child (for a slot, the text nodes assigned to it;
+a shadow host paints none of its own), the value of an input or textarea, and
+the `value` of a XUL label or description. Other generated content
+(`::before`, `::after`, `::marker`), `::placeholder`, `::selection`, text
+decorations, shadows, the caret and the pixels of a raster image or canvas are
+not checked.
 
 `-moz-context-properties` does not read back from getComputedStyle, so every
 image (an img, a background-image, a list-style-image) has its fill checked; an

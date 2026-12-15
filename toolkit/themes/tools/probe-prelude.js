@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* exported parentOf, lockState, finishTransitions, liftRemoteControl, textOf */
+/* exported parentOf, lockState, finishTransitions, liftRemoteControl, isVisible, textOf */
 
 /**
  * The flat-tree parent of a node: its assigned slot, else its parent element,
@@ -108,8 +108,55 @@ function liftRemoteControl(roots) {
 }
 
 /**
+ * The text nodes a slot paints: those assigned to it, else its fallback text.
+ *
+ * @param {HTMLSlotElement} slot
+ * @returns {Text[]}
+ */
+function slotTextNodes(slot) {
+  return slot
+    .assignedNodes({ flatten: true })
+    .filter(n => n.nodeType == Node.TEXT_NODE && parentOf(n) == slot);
+}
+
+/**
+ * Whether el renders with a box. A slot without a box counts when the text it
+ * paints renders.
+ *
+ * @param {Element} el
+ * @returns {boolean}
+ */
+function isVisible(el) {
+  if (el.localName == "slot" && !el.getBoundingClientRect().width) {
+    // documentGlobal is chrome-only, and content probes call this too.
+    // eslint-disable-next-line mozilla/use-documentGlobal
+    const win = el.ownerDocument.defaultView;
+    if (
+      win.getComputedStyle(el).visibility != "visible" ||
+      !isVisible(parentOf(el))
+    ) {
+      return false;
+    }
+    const range = el.ownerDocument.createRange();
+    return slotTextNodes(el).some(n => {
+      range.selectNodeContents(n);
+      const r = range.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+  }
+  const r = el.getBoundingClientRect();
+  return (
+    r.width > 0 &&
+    r.height > 0 &&
+    (!el.checkVisibility ||
+      el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+  );
+}
+
+/**
  * The text el paints and its -webkit-text-fill-color (which paints the
- * glyphs over `color`), or null when it has no text the walk can see.
+ * glyphs over `color`), or null when it has no text the walk can see. A slot
+ * paints the text nodes assigned to it, so a shadow host paints none itself.
  *
  * @param {Element} el The element to read the text of.
  * @param {CSSStyleDeclaration} cs The computed style of el.
@@ -143,8 +190,14 @@ function textOf(el, cs) {
   ) {
     return el.value ? { text: el.value, color: cs.webkitTextFillColor } : null;
   }
-  const text = [...el.childNodes]
-    .filter(n => n.nodeType == 3)
+  if (el.shadowRoot) {
+    return null;
+  }
+  const text = (
+    el.localName == "slot"
+      ? slotTextNodes(el)
+      : [...el.childNodes].filter(n => n.nodeType == Node.TEXT_NODE)
+  )
     .map(n => n.textContent)
     .join("")
     .trim();
