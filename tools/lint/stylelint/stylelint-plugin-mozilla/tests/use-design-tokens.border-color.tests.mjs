@@ -153,7 +153,7 @@ testRule({
     },
     {
       code: `
-        :root { --custom-token: var(--color-green-100); }
+        :root { --custom-token: var(--color-green-90); }
         .a { border: 1px solid var(--custom-token); }
       `,
       description:
@@ -169,7 +169,7 @@ testRule({
     },
     {
       code: `
-        :root { --custom-token: light-dark(var(--color-green-20), var(--color-green-100)); }
+        :root { --custom-token: light-dark(var(--color-green-20), var(--color-green-90)); }
         .a { border: 1px solid var(--custom-token); }
       `,
       description:

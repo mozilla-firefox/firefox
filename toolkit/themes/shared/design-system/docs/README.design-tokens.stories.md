@@ -61,12 +61,6 @@ At the end, we're capable of transforming JSON notation into CSS:
     },
     "90": {
       "value": "oklch(34% 0.14 260)"
-    },
-    "100": {
-      "value": "oklch(27% 0.1 260)"
-    },
-    "110": {
-      "value": "oklch(20% 0.05 260)"
     }
   },
  }
@@ -84,8 +78,6 @@ At the end, we're capable of transforming JSON notation into CSS:
 --color-blue-70: oklch(48% 0.2 260);
 --color-blue-80: oklch(41% 0.17 260);
 --color-blue-90: oklch(34% 0.14 260);
---color-blue-100: oklch(27% 0.1 260);
---color-blue-110: oklch(20% 0.05 260);
 ```
 
 Neat!

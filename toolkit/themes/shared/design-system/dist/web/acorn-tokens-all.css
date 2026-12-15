@@ -300,8 +300,6 @@
     --color-blue-70: #23327b;
     --color-blue-80: #17214c;
     --color-blue-90: #111524;
-    --color-blue-100: oklch(27% 0.1 260);
-    --color-blue-110: oklch(20% 0.05 260);
     --color-cyan-0: #ebf4f5;
     --color-cyan-10: #c3eef8;
     --color-cyan-20: #8fddf0;
@@ -312,8 +310,6 @@
     --color-cyan-70: #034554;
     --color-cyan-80: #002d38;
     --color-cyan-90: #011c23;
-    --color-cyan-100: oklch(27% 0.1 205);
-    --color-cyan-110: oklch(20% 0.05 205);
     --color-gray-0: #fcfbff;
     --color-gray-05: #f7f6fb;
     --color-gray-10: #efedf2;
@@ -344,8 +340,6 @@
     --color-green-70: #004933;
     --color-green-80: #003020;
     --color-green-90: #001e12;
-    --color-green-100: oklch(27% 0.1 145);
-    --color-green-110: oklch(20% 0.05 145);
     --color-orange-0: #f8f0ec;
     --color-orange-10: #ffdbc5;
     --color-orange-20: #febd99;
@@ -356,8 +350,6 @@
     --color-orange-70: #701c07;
     --color-orange-80: #461209;
     --color-orange-90: #250e0b;
-    --color-orange-100: oklch(27% 0.1 50);
-    --color-orange-110: oklch(20% 0.05 50);
     --color-pink-0: #f7eff3;
     --color-pink-10: #ffd5ee;
     --color-pink-20: #ffb0e2;
@@ -368,8 +360,6 @@
     --color-pink-70: #5f1854;
     --color-pink-80: #3c1334;
     --color-pink-90: #1e111b;
-    --color-pink-100: oklch(27% 0.1 360);
-    --color-pink-110: oklch(20% 0.05 360);
     --color-purple-0: #faebff;
     --color-purple-10: #f6d7ff;
     --color-purple-20: #e8b7ff;
@@ -381,7 +371,6 @@
     --color-purple-80: #311842;
     --color-purple-90: #1a1220;
     --color-purple-100: oklch(27% 0.1 315);
-    --color-purple-110: oklch(20% 0.05 315);
     --color-red-0: #fcf2f3;
     --color-red-10: #ffd9df;
     --color-red-20: #ffb6bf;
@@ -392,8 +381,6 @@
     --color-red-70: #69172d;
     --color-red-80: #42121f;
     --color-red-90: #211014;
-    --color-red-100: oklch(27% 0.1 15);
-    --color-red-110: oklch(20% 0.05 15);
     --color-violet-0: #f5ecff;
     --color-violet-10: #eaddff;
     --color-violet-20: #d4c1ff;
@@ -437,7 +424,6 @@
     --color-yellow-80: #3e1d00;
     --color-yellow-90: #270f00;
     --color-yellow-100: oklch(27% 0.13 90);
-    --color-yellow-110: oklch(20% 0.08 90);
 
     /** dialog **/
     --dialog-background-color: var(--popup-background-color);
