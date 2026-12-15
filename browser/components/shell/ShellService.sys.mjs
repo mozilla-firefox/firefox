@@ -1339,10 +1339,7 @@ let ShellServiceInternal = {
     }
 
     // If we don't recognize the pref, use the default for the current sandbox.
-    if (lazy.gioService.isRunningUnderSnap) {
-      // bug 2019115
-      return null;
-    } else if (lazy.gioService.isRunningUnderFlatpak) {
+    if (lazy.gioService.isRunningUnderFlatpak) {
       return "dynamiclauncher";
     }
 
