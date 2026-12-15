@@ -289,10 +289,6 @@ LOCAL_INCLUDES += [
 
 JAR_MANIFESTS += ["jar.mn"]
 
-CONTENT_ACCESSIBLE_FILES.html = [
-    "folder.png",
-]
-
 MOCHITEST_MANIFESTS += ["test/mochitest.toml"]
 MOCHITEST_CHROME_MANIFESTS += ["test/chrome.toml"]
 

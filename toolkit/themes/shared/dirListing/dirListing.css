@@ -10,9 +10,103 @@
   color-scheme: light dark;
 }
 
+th {
+  text-align: start;
+  white-space: nowrap;
+}
+
+th > a {
+  color: inherit;
+}
+
+table[order] > thead > tr > th {
+  cursor: pointer;
+}
+
+table[order] > thead > tr > th::after {
+  display: none;
+  width: 0.8em;
+  margin-inline-end: -0.8em;
+  text-align: end;
+}
+
+table[order="asc"] > thead > tr > th::after {
+  content: "\2193"; /* DOWNWARDS ARROW (U+2193) */
+}
+
+table[order="desc"] > thead > tr > th::after {
+  content: "\2191"; /* UPWARDS ARROW (U+2191) */
+}
+
+table[order][order-by="0"] > thead > tr > th:first-child > a,
+table[order][order-by="1"] > thead > tr > th:first-child + th > a,
+table[order][order-by="2"] > thead > tr > th:first-child + th + th > a {
+  text-decoration: underline;
+}
+
+table[order][order-by="0"] > thead > tr > th:first-child::after,
+table[order][order-by="1"] > thead > tr > th:first-child + th::after,
+table[order][order-by="2"] > thead > tr > th:first-child + th + th::after {
+  display: inline-block;
+}
+
+table.remove-hidden > tbody > tr.hidden-object {
+  display: none;
+}
+
+td {
+  white-space: nowrap;
+}
+
+table.ellipsis {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+}
+
+table.ellipsis > tbody > tr > td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* name */
+th:first-child {
+  padding-inline-end: 2em;
+}
+
+/* size */
+th:first-child + th {
+  padding-inline-end: 1em;
+}
+
+td:first-child + td {
+  text-align: end;
+  padding-inline-end: 1em;
+}
+
+/* date */
+td:first-child + td + td {
+  padding-inline: 1em 0.5em;
+}
+
+/* time */
+td:first-child + td + td + td {
+  padding-inline-start: 0.5em;
+}
+
+.symlink {
+  font-style: italic;
+}
+
+.dir,
+.symlink,
+.file {
+  margin-inline-start: 20px;
+}
+
 body {
   border: 1px solid ThreeDShadow;
-  border-radius: var(--border-radius-medium);
+  border-radius: 8px;
   padding: 3em;
   min-width: 30em;
   max-width: 65em;
@@ -88,20 +182,22 @@ td:not(:first-child) {
   margin-inline-start: 20px;
 }
 
-.up::before {
-  content: "";
+.dir::before,
+.up::before,
+.file > img {
   display: inline-block;
   width: 16px;
   height: 16px;
   margin-inline: -20px 4px;
   vertical-align: middle;
-  background: url(chrome://global/skin/dirListing/up.png) center/16px no-repeat;
+}
+
+.up::before {
+  content: "";
+  background: url(resource://content-accessible/dirListing/up.png) center/16px no-repeat;
 }
 
 .dir::before {
   content: "";
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  background: url(chrome://global/skin/dirListing/folder.png) center/16px no-repeat;
+  background: url(resource://content-accessible/dirListing/folder.png) center/16px no-repeat;
 }
