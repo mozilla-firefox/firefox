@@ -1259,7 +1259,7 @@ export class BaseContent extends React.PureComponent {
             aria-hidden="true"
           />
           <ErrorBoundary>
-            <Search showLogo={false} {...props.Search} />
+            <Search {...props.Search} />
           </ErrorBoundary>
         </>
       );
@@ -1512,12 +1512,7 @@ export class BaseContent extends React.PureComponent {
               {prefs.showSearch && (
                 <div className="non-collapsible-section">
                   <ErrorBoundary>
-                    <Search
-                      showLogo={
-                        noSectionsEnabled || prefs["logowordmark.alwaysVisible"]
-                      }
-                      {...props.Search}
-                    />
+                    <Search {...props.Search} />
                   </ErrorBoundary>
                 </div>
               )}

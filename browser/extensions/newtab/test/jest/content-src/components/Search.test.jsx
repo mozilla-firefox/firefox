@@ -29,15 +29,8 @@ describe("<Search>", () => {
     expect(container.querySelector("form")).not.toBeInTheDocument();
   });
 
-  it("should show our logo when the prop exists.", () => {
-    const { container } = renderSearch({ showLogo: true });
-    expect(
-      container.querySelector(".logo-and-wordmark-wrapper")
-    ).toBeInTheDocument();
-  });
-
-  it("should not show our logo when the prop does not exist.", () => {
-    const { container } = renderSearch({ showLogo: false });
+  it("should not render the logo", () => {
+    const { container } = renderSearch();
     expect(
       container.querySelector(".logo-and-wordmark-wrapper")
     ).not.toBeInTheDocument();
