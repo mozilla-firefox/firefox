@@ -17,6 +17,16 @@ def test_lint_header_guards(lint, paths):
     assert len(results) == 1
     assert "missing header guard" in results[0].message
 
+    results = lint(paths("reserved_double_underscore.h"))
+    assert len(results) == 1
+    assert "'__'" in results[0].message
+    assert results[0].lineno == 5
+
+    results = lint(paths("reserved_leading_underscore.h"))
+    assert len(results) == 1
+    assert "leading underscore" in results[0].message
+    assert results[0].lineno == 4
+
 
 if __name__ == "__main__":
     mozunit.main()
