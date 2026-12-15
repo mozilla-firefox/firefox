@@ -69,6 +69,15 @@ class RemoteVideoDecoderParent final : public RemoteDecoderParent {
                            Maybe<TrackingId> aTrackingId,
                            RemoteCDMParent* aCDM);
 
+  using TextureFactoryIdentifierPromise =
+      MozPromise<Maybe<layers::TextureFactoryIdentifier>, nsresult,
+                 /* IsExclusive = */ true>;
+  // Resolves with the identifier of the compositor that decoded frames are
+  // shared with once the video bridge is ready, or Nothing if there is no video
+  // bridge. Rejects if the video bridge is shutting down. Must be called on the
+  // manager thread.
+  static RefPtr<TextureFactoryIdentifierPromise> GetTextureFactoryIdentifier();
+
  protected:
   void ActorDestroy(ActorDestroyReason aWhy) override;
 
@@ -80,7 +89,6 @@ class RemoteVideoDecoderParent final : public RemoteDecoderParent {
   MediaResult AdjustDecodeError(const MediaResult& aError) override;
 
  private:
-  void RequestTextureFactoryIdentifier(ConstructResolver&& aResolver);
   void CreateDecoder(const Maybe<layers::TextureFactoryIdentifier>& aIdentifier,
                      ConstructResolver&& aResolver);
 
@@ -92,10 +100,7 @@ class RemoteVideoDecoderParent final : public RemoteDecoderParent {
   const VideoInfo mVideoInfo;
   const float mFramerate;
   RefPtr<KnowsCompositorVideo> mKnowsCompositor;
-  MozPromiseRequestHolder<GenericNonExclusivePromise> mVideoBridgeRequest;
-  MozPromiseRequestHolder<
-      layers::VideoBridgeChild::GetTextureFactoryIdentifierPromise>
-      mIdentifierRequest;
+  MozPromiseRequestHolder<TextureFactoryIdentifierPromise> mIdentifierRequest;
 };
 
 }  // namespace mozilla
