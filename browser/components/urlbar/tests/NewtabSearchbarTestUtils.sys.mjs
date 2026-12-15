@@ -42,11 +42,11 @@ const FORWARDED = [
 ];
 
 /**
- * Drives the `<moz-urlbar>` on about:newtab and about:privatebrowsing from a
- * browser-chrome test. The element lives in a content process, so every method
- * here forwards to `NewtabSearchbarContentTestUtils` over one
- * `SpecialPowers.spawn` and takes a `browser` where the chrome utils take a
- * window.
+ * Drives the `<moz-newtab-searchbar>` on about:newtab and the `<moz-urlbar>` on
+ * about:privatebrowsing from a browser-chrome test. The element lives in a
+ * content process, so every method here forwards to
+ * `NewtabSearchbarContentTestUtils` over one `SpecialPowers.spawn` and takes a
+ * `browser` where the chrome utils take a window.
  *
  * A sequence of steps is better spent in one task than a round trip each:
  *
@@ -136,9 +136,9 @@ class NewtabTestUtils {
         this.window.SpecialPowers.spawn(
           tab.linkedBrowser,
           [],
-          () => !!content.document.querySelector("moz-urlbar")
+          () => !!content.document.querySelector("moz-newtab-searchbar")
         ).catch(() => false),
-      "waiting for <moz-urlbar> on about:newtab"
+      "waiting for <moz-newtab-searchbar> on about:newtab"
     );
     await this.scope.SimpleTest.promiseFocus(tab.linkedBrowser);
     return tab;

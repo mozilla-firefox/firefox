@@ -6,12 +6,12 @@
 
 add_setup(async function () {
   // test_render_search_handoff below drives the handoff search bar, which the
-  // newtab <moz-urlbar> supersedes when its feature gate is on.
+  // newtab <moz-newtab-searchbar> supersedes when its feature gate is on.
   await SpecialPowers.pushPrefEnv({
     set: [["browser.urlbar.newtab.featureGate", false]],
   });
-  // A preloaded about:newtab is already mounting <moz-urlbar> by the time of
-  // this push, and does not swap it for the handoff bar.
+  // A preloaded about:newtab is already mounting <moz-newtab-searchbar>
+  // by the time of this push, and does not swap it for the handoff bar.
   BrowserTestUtils.removePreloadedBrowser(gBrowser);
 });
 

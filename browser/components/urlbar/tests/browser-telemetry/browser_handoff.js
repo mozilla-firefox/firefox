@@ -38,7 +38,7 @@ add_setup(async function () {
   SearchSERPTelemetry.overrideSearchTelemetryForTests(TEST_PROVIDER_INFO);
   await waitForIdle();
 
-  // This file drives the handoff search bar, which the newtab <moz-urlbar>
+  // This file drives the handoff search bar, which the newtab <moz-newtab-searchbar>
   // supersedes when its feature gate is on.
   await SpecialPowers.pushPrefEnv({
     set: [["browser.urlbar.newtab.featureGate", false]],

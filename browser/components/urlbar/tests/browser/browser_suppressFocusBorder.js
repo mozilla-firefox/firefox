@@ -41,7 +41,7 @@ add_setup(async function () {
   await SearchTestUtils.installSearchExtension({}, { setAsDefault: true });
 
   // Several tasks below drive the handoff search bar, which the newtab
-  // <moz-urlbar> supersedes when its feature gate is on.
+  // <moz-newtab-searchbar> supersedes when its feature gate is on.
   await SpecialPowers.pushPrefEnv({
     set: [["browser.urlbar.newtab.featureGate", false]],
   });

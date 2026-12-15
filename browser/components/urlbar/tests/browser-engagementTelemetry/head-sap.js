@@ -100,7 +100,7 @@ async function doHandoffTest({
   private: isPrivate,
   input = "x",
 }) {
-  // This SAP is the handoff search bar, which the newtab <moz-urlbar>
+  // This SAP is the handoff search bar, which the newtab <moz-newtab-searchbar>
   // supersedes when its feature gate is on.
   await SpecialPowers.pushPrefEnv({
     set: [["browser.urlbar.newtab.featureGate", false]],

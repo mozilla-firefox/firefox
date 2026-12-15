@@ -1,7 +1,7 @@
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
-// Tests that the newtab <moz-urlbar> and the handoff search bar take turns
+// Tests that the newtab <moz-newtab-searchbar> and the handoff search bar take turns
 // registering as New Tab's search component, depending on the urlbar's newtab
 // feature gate.
 
@@ -41,18 +41,18 @@ add_task(async function test_featureGate() {
   let component = searchComponentOf(registry);
   Assert.equal(
     component.tagName,
-    "moz-urlbar",
-    "<moz-urlbar> supersedes the handoff search bar once the gate is enabled"
+    "moz-newtab-searchbar",
+    "<moz-newtab-searchbar> supersedes the handoff search bar once the gate is enabled"
   );
   Assert.equal(
     component.componentURL,
-    "chrome://browser/content/urlbar/UrlbarInput.mjs",
-    "<moz-urlbar> is delivered from the module that defines it"
+    "chrome://browser/content/urlbar/NewtabSearchbarInput.mjs",
+    "<moz-newtab-searchbar> is delivered from the module that defines it"
   );
   Assert.equal(
     component.attributes["sap-name"],
     "newtab_searchbar",
-    "<moz-urlbar> reports the newtab search access point"
+    "<moz-newtab-searchbar> reports the newtab search access point"
   );
 
   await setFeatureGate(registry, false);
@@ -85,8 +85,8 @@ add_task(async function test_nimbusRollout() {
 
   Assert.equal(
     searchComponentOf(registry).tagName,
-    "moz-urlbar",
-    "A Nimbus rollout enables <moz-urlbar> over the disabled pref"
+    "moz-newtab-searchbar",
+    "A Nimbus rollout enables <moz-newtab-searchbar> over the disabled pref"
   );
 
   updated = registry.once(AboutNewTabComponentRegistry.UPDATED_EVENT);

@@ -158,8 +158,9 @@ user and handling their input.
 ### {searchfox}`UrlbarInputBase.mjs <browser/components/urlbar/content/UrlbarInputBase.mjs>`
 
 Implements an input box *View*, owns an *UrlbarView*. Each input is a custom
-element extending *UrlbarInputBase*: *UrlbarInput* (`<moz-urlbar>`) and
-*SearchbarInput* (`<moz-searchbar>`). {doc}`UrlbarInputBase` documents its API.
+element extending *UrlbarInputBase*: *UrlbarInput* (`<moz-urlbar>`),
+*SearchbarInput* (`<moz-searchbar>`) and *NewtabSearchbarInput*
+(`<moz-newtab-searchbar>`). {doc}`UrlbarInputBase` documents its API.
 
 ### {searchfox}`UrlbarView.mjs <browser/components/urlbar/content/UrlbarView.mjs>`
 

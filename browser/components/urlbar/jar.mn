@@ -6,6 +6,7 @@ browser.jar:
         content/browser/urlbar/UrlbarInputBase.mjs         (content/UrlbarInputBase.mjs)
         content/browser/urlbar/L10nCache.mjs               (content/L10nCache.mjs)
         content/browser/urlbar/SearchbarInput.mjs          (content/SearchbarInput.mjs)
+        content/browser/urlbar/NewtabSearchbarInput.mjs    (content/NewtabSearchbarInput.mjs)
         content/browser/urlbar/SmartbarInput.mjs           (content/SmartbarInput.mjs)
         content/browser/urlbar/SmartbarInputController.mjs (content/SmartbarInputController.mjs)
         content/browser/urlbar/SmartbarInputUtils.mjs      (content/SmartbarInputUtils.mjs)

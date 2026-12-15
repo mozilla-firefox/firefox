@@ -303,7 +303,8 @@ main.newtab-main {
     }
   }
 
-  &:has(.search-inner-wrapper > moz-urlbar) {
+  // @backward-compat { version 164 }
+  &:has(.search-inner-wrapper > :is(moz-urlbar, moz-newtab-searchbar)) {
     @include at-outer-grid-cols(6) {
       .message-wrapper:has(> .asrouter-multistage-message-wrapper) {
         width: $search-width-ratio * 100cqi;

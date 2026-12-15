@@ -3,7 +3,7 @@
 
 // A rich suggestion's icon reaches Firefox as a data: URL from the search
 // provider. The address bar wraps it in `moz-remote-image:`, which decodes it
-// in a content process so the parent doesn't (bug 2012436). A `<moz-urlbar>`
+// in a content process so the parent doesn't (bug 2012436). A `<moz-newtab-searchbar>`
 // in a content document already decodes in a content process, so it takes the
 // icon as it is. `browser_rich_suggestions.js` covers the wrapped case.
 

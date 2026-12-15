@@ -14,9 +14,9 @@ const VARIANT_B = "newtabVariantB";
 const NOVA_PREF = "browser.nova.enabled";
 
 /**
- * A registrant that adds `<moz-urlbar>` to about:newtab / about:home while the
- * urlbar's `newtabFeatureGate` Nimbus variable is enabled. It supersedes the
- * handoff search bar, which stands down for the same gate.
+ * A registrant that adds `<moz-newtab-searchbar>` to about:newtab / about:home
+ * while the urlbar's `newtabFeatureGate` Nimbus variable is enabled. It
+ * supersedes the handoff search bar, which stands down for the same gate.
  */
 export class UrlbarNewTabComponentRegistrant extends BaseAboutNewTabComponentRegistrant {
   constructor() {
@@ -68,8 +68,9 @@ export class UrlbarNewTabComponentRegistrant extends BaseAboutNewTabComponentReg
           "toolkit/global/contextual-identity.ftl",
         ],
         stylesURLs: ["chrome://browser/skin/urlbar.css"],
-        componentURL: "chrome://browser/content/urlbar/UrlbarInput.mjs",
-        tagName: "moz-urlbar",
+        componentURL:
+          "chrome://browser/content/urlbar/NewtabSearchbarInput.mjs",
+        tagName: "moz-newtab-searchbar",
         attributes: {
           class: "urlbar",
           role: "group",

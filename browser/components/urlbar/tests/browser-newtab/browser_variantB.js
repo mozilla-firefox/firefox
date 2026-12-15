@@ -17,7 +17,7 @@
  */
 async function getLayout(browser) {
   return NewtabSearchbarTestUtils.spawn(browser, [], async () => {
-    let bar = content.document.querySelector("moz-urlbar");
+    let bar = content.document.querySelector("moz-newtab-searchbar");
     await ContentTaskUtils.waitForCondition(
       () => bar.hasAttribute("variant-b"),
       "waiting for the search bar to be in variant B"

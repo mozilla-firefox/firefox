@@ -87,7 +87,7 @@ $searchbar-width-largest: ($grid-unit * 6 + $base-gutter * 5) - 16px; // 720px
 // bar on each side; matches --urlbar-card-padding-inline in urlbar.css.
 $search-card-overhang: 48px;
 
-// Share of .search-wrapper's width the Nova address bar (moz-urlbar) fills,
+// Share of .search-wrapper's width the New Tab search bar (moz-newtab-searchbar) fills,
 // centered. The handoff search bar keeps its fixed column steps.
 $search-width-ratio: 0.8;
 

@@ -3,7 +3,7 @@
 
 // A config engine's icon is a blob URL, which only resolves in the process that
 // created it, and an add-on engine's is a moz-extension URL, which the page may
-// not load, so a `<moz-urlbar>` in a content document takes either as a data
+// not load, so a `<moz-newtab-searchbar>` in a content document takes either as a data
 // URL.
 
 "use strict";

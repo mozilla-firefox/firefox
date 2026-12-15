@@ -538,6 +538,9 @@
       "chrome://browser/content/urlbar/L10nCache.mjs": [
         "../../../browser/components/urlbar/content/L10nCache.mjs"
       ],
+      "chrome://browser/content/urlbar/NewtabSearchbarInput.mjs": [
+        "../../../browser/components/urlbar/content/NewtabSearchbarInput.mjs"
+      ],
       "chrome://browser/content/urlbar/SearchEngineStore.mjs": [
         "../../../browser/components/urlbar/content/SearchEngineStore.mjs"
       ],

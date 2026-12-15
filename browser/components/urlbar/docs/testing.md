@@ -188,9 +188,9 @@ search bar in the toolbar. Both take a window as their first argument or as a
 
 ### NewtabSearchbarTestUtils and NewtabSearchbarContentTestUtils
 
-These two modules drive the `<moz-urlbar>` on about:newtab, and a test uses
-them together. The tests in
-{searchfox}`tests/browser-newtab/ <browser/components/urlbar/tests/browser-newtab/>`
+These two modules drive the `<moz-newtab-searchbar>` on about:newtab and the
+`<moz-urlbar>` on about:privatebrowsing, and a test uses them together. The
+tests in {searchfox}`tests/browser-newtab/ <browser/components/urlbar/tests/browser-newtab/>`
 are the ones that use them. To run them:
 
 ```

@@ -29,7 +29,7 @@ async function getButtonState(browser, engineName, expectedWordmark = null) {
       await ContentTaskUtils.waitForCondition(
         () =>
           content.document
-            .querySelector("moz-urlbar")
+            .querySelector("moz-newtab-searchbar")
             .hasAttribute("variant-a"),
         "waiting for the search bar to be in variant A"
       );
