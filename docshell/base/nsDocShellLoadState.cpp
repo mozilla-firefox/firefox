@@ -22,6 +22,7 @@
 #include "mozilla/BasePrincipal.h"
 #include "mozilla/ClearOnShutdown.h"
 #include "mozilla/Components.h"
+#include "mozilla/Encoding.h"
 #include "mozilla/dom/BrowsingContext.h"
 #include "mozilla/dom/ContentChild.h"
 #include "mozilla/dom/ContentParent.h"
@@ -197,6 +198,20 @@ nsDocShellLoadState::nsDocShellLoadState(
   mSrcdocData = aLoadState.SrcdocData();
   mSpeculativeChannelId = aLoadState.SpeculativeChannelId();
   mIsMetaRefresh = aLoadState.IsMetaRefresh();
+  if (const Encoding* reloadEncoding =
+          Encoding::ForLabel(aLoadState.ReloadEncoding())) {
+    int32_t source = aLoadState.ReloadEncodingSource();
+    // Validate that we have a source enum value that can be passed to
+    // `NeedsCharsetSwitchTo` in `nsHtml5StreamParser::ParseAvailableData`.
+    if ((source >=
+             kCharsetFromFinalAutoDetectionWouldHaveBeenUTF8InitialWasASCII &&
+         source <=
+             kCharsetFromFinalAutoDetectionWouldNotHaveBeenUTF8DependedOnTLDInitialWasASCII) ||
+        source == kCharsetFromFinalUserForcedAutoDetection) {
+      mReloadEncoding = reloadEncoding;
+      mReloadEncodingSource = source;
+    }
+  }
   if (aLoadState.loadingSessionHistoryInfo().isSome()) {
     mLoadingSessionHistoryInfo = std::make_unique<LoadingSessionHistoryInfo>(
         aLoadState.loadingSessionHistoryInfo().ref());
@@ -380,6 +395,8 @@ nsDocShellLoadState::nsDocShellLoadState(const nsDocShellLoadState& aOther)
       mCancelContentJSEpoch(aOther.mCancelContentJSEpoch),
       mLoadIdentifier(aOther.mLoadIdentifier),
       mIsMetaRefresh(aOther.mIsMetaRefresh),
+      mReloadEncoding(aOther.mReloadEncoding),
+      mReloadEncodingSource(aOther.mReloadEncodingSource),
       mWasCreatedRemotely(aOther.mWasCreatedRemotely),
       mUnstrippedURI(aOther.mUnstrippedURI),
       mRemoteTypeOverride(aOther.mRemoteTypeOverride),
@@ -1657,6 +1674,10 @@ DocShellLoadStateInit nsDocShellLoadState::Serialize(
   loadState.LoadIdentifier() = mLoadIdentifier;
   loadState.SpeculativeChannelId() = mSpeculativeChannelId;
   loadState.IsMetaRefresh() = mIsMetaRefresh;
+  if (mReloadEncoding) {
+    mReloadEncoding->Name(loadState.ReloadEncoding());
+    loadState.ReloadEncodingSource() = mReloadEncodingSource;
+  }
   loadState.forceMediaDocument() = mForceMediaDocument;
   if (mLoadingSessionHistoryInfo) {
     loadState.loadingSessionHistoryInfo().emplace(*mLoadingSessionHistoryInfo);

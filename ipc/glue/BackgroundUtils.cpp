@@ -8,6 +8,7 @@
 #include "mozilla/Assertions.h"
 #include "mozilla/BasePrincipal.h"
 #include "mozilla/ContentPrincipal.h"
+#include "mozilla/Encoding.h"
 #include "mozilla/NullPrincipal.h"
 #include "mozilla/ResultExtensions.h"
 #include "mozilla/Try.h"
@@ -488,6 +489,14 @@ nsresult LoadInfoToLoadInfoArgs(nsILoadInfo* aLoadInfo,
         MOZ_TRY(PolicyContainer::Cast(policyContainerToInherit)->ToArgs()));
   }
 
+  int32_t reloadEncodingSource;
+  const Encoding* reloadEncoding =
+      aLoadInfo->GetReloadEncodingAndSource(&reloadEncodingSource);
+  nsAutoCString reloadEncodingName;
+  if (reloadEncoding) {
+    reloadEncoding->Name(reloadEncodingName);
+  }
+
   *outLoadInfoArgs = LoadInfoArgs(
       aLoadInfo->GetLoadingPrincipal(), aLoadInfo->TriggeringPrincipal(),
       aLoadInfo->PrincipalToInherit(), aLoadInfo->GetTopLevelPrincipal(),
@@ -543,7 +552,8 @@ nsresult LoadInfoToLoadInfoArgs(nsILoadInfo* aLoadInfo,
       aLoadInfo->GetIsOriginTrialCoepCredentiallessEnabledForTopLevel(),
       unstrippedURI, interceptionInfoArg, aLoadInfo->GetIsNewWindowTarget(),
       aLoadInfo->GetUserNavigationInvolvement(),
-      aLoadInfo->GetContainerPermissionsPolicyInfo(), {});
+      aLoadInfo->GetContainerPermissionsPolicyInfo(), {}, reloadEncodingName,
+      reloadEncodingSource);
 
   return NS_OK;
 }
@@ -785,6 +795,12 @@ nsresult LoadInfoArgsToLoadInfo(const LoadInfoArgs& loadInfoArgs,
       /* aIsSameDocumentNavigation */ false, overriddenFingerprintingSettings,
       loadingContext, loadInfoArgs.unstrippedURI(), interceptionInfo,
       loadInfoArgs.schemelessInput(), loadInfoArgs.userNavigationInvolvement());
+
+  if (const Encoding* reloadEncoding =
+          Encoding::ForLabel(loadInfoArgs.reloadEncoding())) {
+    loadInfo->SetReloadEncodingAndSource(reloadEncoding,
+                                         loadInfoArgs.reloadEncodingSource());
+  }
 
   loadInfo.forget(outLoadInfo);
   return NS_OK;

@@ -4040,7 +4040,8 @@ nsresult nsDocShell::ReloadNavigable(
     mozilla::Maybe<NotNull<JSContext*>> aCx, uint32_t aReloadFlags,
     nsIStructuredCloneContainer* aNavigationAPIState,
     UserNavigationInvolvement aUserInvolvement,
-    NavigationAPIMethodTracker* aNavigationAPIMethodTracker) {
+    NavigationAPIMethodTracker* aNavigationAPIMethodTracker,
+    const Encoding* aReloadEncoding, int32_t aReloadEncodingSource) {
   AUTO_PROFILER_MARKER_UNTYPED(
       "nsDocShell:ReloadNavigable", DOM,
       MarkerOptions(MarkerStack::Capture(),
@@ -4147,7 +4148,8 @@ nsresult nsDocShell::ReloadNavigable(
     ContentChild::GetSingleton()->SendNotifyOnHistoryReload(
         mBrowsingContext, aReloadFlags,
         [docShell, doc, loadType, internalLoadFlags, browsingContext,
-         currentURI, referrerInfo, loadGroup, stopDetector](
+         currentURI, referrerInfo, loadGroup, stopDetector, aReloadEncoding,
+         aReloadEncodingSource](
             std::tuple<bool, Maybe<NotNull<RefPtr<nsDocShellLoadState>>>>&&
                 aResult) MOZ_CAN_RUN_SCRIPT {
           auto scopeExit = MakeScopeExit([loadGroup, stopDetector]() {
@@ -4179,13 +4181,16 @@ nsresult nsDocShell::ReloadNavigable(
                 ("nsDocShell %p Reload - LoadHistoryEntry", docShell.get()));
             loadState.ref()->SetNotifiedBeforeUnloadListeners(true);
             loadState.ref()->SetInternalLoadFlag(internalLoadFlags);
+            loadState.ref()->SetReloadEncodingAndSource(aReloadEncoding,
+                                                        aReloadEncodingSource);
             docShell->LoadHistoryEntry(MOZ_KnownLive(loadState.ref().get()),
                                        loadType);
           } else {
             MOZ_LOG(gSHLog, LogLevel::Debug,
                     ("nsDocShell %p ReloadDocument", docShell.get()));
             ReloadDocument(docShell, doc, loadType, browsingContext, currentURI,
-                           referrerInfo, internalLoadFlags,
+                           referrerInfo, internalLoadFlags, aReloadEncoding,
+                           aReloadEncodingSource,
                            /* aNotifiedBeforeUnloadListeners */ true);
           }
         },
@@ -4203,6 +4208,8 @@ nsresult nsDocShell::ReloadNavigable(
         MOZ_LOG(gSHLog, LogLevel::Debug,
                 ("nsDocShell %p Reload - LoadHistoryEntry", this));
         loadState.ref()->SetInternalLoadFlag(internalLoadFlags);
+        loadState.ref()->SetReloadEncodingAndSource(aReloadEncoding,
+                                                    aReloadEncodingSource);
         LoadHistoryEntry(MOZ_KnownLive(loadState.ref().get()), loadType);
       } else {
         MOZ_LOG(gSHLog, LogLevel::Debug,
@@ -4212,7 +4219,8 @@ nsresult nsDocShell::ReloadNavigable(
         nsCOMPtr<nsIURI> currentURI = mCurrentURI;
         nsCOMPtr<nsIReferrerInfo> referrerInfo = mReferrerInfo;
         ReloadDocument(this, doc, loadType, bc, currentURI, referrerInfo,
-                       internalLoadFlags);
+                       internalLoadFlags, aReloadEncoding,
+                       aReloadEncodingSource);
       }
     }
   }
@@ -4231,13 +4239,12 @@ void nsDocShell::DisplayRestrictedContentError() {
 }
 
 /* static */
-nsresult nsDocShell::ReloadDocument(nsDocShell* aDocShell, Document* aDocument,
-                                    uint32_t aLoadType,
-                                    BrowsingContext* aBrowsingContext,
-                                    nsIURI* aCurrentURI,
-                                    nsIReferrerInfo* aReferrerInfo,
-                                    uint32_t aInternalLoadFlags,
-                                    bool aNotifiedBeforeUnloadListeners) {
+nsresult nsDocShell::ReloadDocument(
+    nsDocShell* aDocShell, Document* aDocument, uint32_t aLoadType,
+    BrowsingContext* aBrowsingContext, nsIURI* aCurrentURI,
+    nsIReferrerInfo* aReferrerInfo, uint32_t aInternalLoadFlags,
+    const Encoding* aReloadEncoding, int32_t aReloadEncodingSource,
+    bool aNotifiedBeforeUnloadListeners) {
   if (!aDocument) {
     return NS_OK;
   }
@@ -4322,6 +4329,7 @@ nsresult nsDocShell::ReloadDocument(nsDocShell* aDocShell, Document* aDocument,
       loadState->HasValidUserGestureActivation());
 
   loadState->SetNotifiedBeforeUnloadListeners(aNotifiedBeforeUnloadListeners);
+  loadState->SetReloadEncodingAndSource(aReloadEncoding, aReloadEncodingSource);
   return aDocShell->InternalLoad(loadState);
 }
 
@@ -7396,20 +7404,6 @@ nsresult nsDocShell::SetupNewViewer(nsIDocumentViewer* aNewViewer,
                                     WindowGlobalChild* aWindowActor) {
   MOZ_ASSERT(!mIsBeingDestroyed);
 
-  //
-  // Copy content viewer state from previous or parent content viewer.
-  //
-  // The following logic is mirrored in nsHTMLDocument::StartDocumentLoad!
-  //
-  // Do NOT to maintain a reference to the old content viewer outside
-  // of this "copying" block, or it will not be destroyed until the end of
-  // this routine and all <SCRIPT>s and event handlers fail! (bug 20315)
-  //
-  // In this block of code, if we get an error result, we return it
-  // but if we get a null pointer, that's perfectly legal for parent
-  // and parentDocumentViewer.
-  //
-
   int32_t x = 0;
   int32_t y = 0;
   int32_t cx = 0;
@@ -7418,37 +7412,6 @@ nsresult nsDocShell::SetupNewViewer(nsIDocumentViewer* aNewViewer,
   // This will get the size from the current content viewer or from the
   // Init settings
   DoGetPositionAndSize(&x, &y, &cx, &cy);
-
-  nsCOMPtr<nsIDocShellTreeItem> parentAsItem;
-  NS_ENSURE_SUCCESS(GetInProcessSameTypeParent(getter_AddRefs(parentAsItem)),
-                    NS_ERROR_FAILURE);
-  nsCOMPtr<nsIDocShell> parent(do_QueryInterface(parentAsItem));
-
-  const Encoding* reloadEncoding = nullptr;
-  int32_t reloadEncodingSource = kCharsetUninitialized;
-  // |newMUDV| also serves as a flag to set the data from the above vars
-  nsCOMPtr<nsIDocumentViewer> newViewer;
-
-  if (mDocumentViewer || parent) {
-    nsCOMPtr<nsIDocumentViewer> oldViewer;
-    if (mDocumentViewer) {
-      // Get any interesting state from old content viewer
-      // XXX: it would be far better to just reuse the document viewer ,
-      //      since we know we're just displaying the same document as before
-      oldViewer = mDocumentViewer;
-    } else {
-      // No old content viewer, so get state from parent's content viewer
-      parent->GetDocViewer(getter_AddRefs(oldViewer));
-    }
-
-    if (oldViewer) {
-      newViewer = aNewViewer;
-      if (newViewer) {
-        reloadEncoding =
-            oldViewer->GetReloadEncodingAndSource(&reloadEncodingSource);
-      }
-    }
-  }
 
   SingleCanvasBackground canvasBg = {};
   bool isUnderHiddenEmbedderElement = false;
@@ -7500,12 +7463,6 @@ nsresult nsDocShell::SetupNewViewer(nsIDocumentViewer* aNewViewer,
     SetCurrentURIInternal(nullptr);
     NS_WARNING("DocumentViewer Initialization failed");
     return rv;
-  }
-
-  // If we have old state to copy, set the old state onto the new content
-  // viewer
-  if (newViewer) {
-    newViewer->SetReloadEncodingAndSource(reloadEncoding, reloadEncodingSource);
   }
 
   NS_ENSURE_TRUE(mDocumentViewer, NS_ERROR_FAILURE);
@@ -10265,6 +10222,10 @@ nsresult nsDocShell::DoURILoad(nsDocShellLoadState* aLoadState,
   loadInfo->SetTriggeringFirstPartyClassificationFlags(flags.firstPartyFlags);
   loadInfo->SetTriggeringThirdPartyClassificationFlags(flags.thirdPartyFlags);
   loadInfo->SetIsMetaRefresh(aLoadState->IsMetaRefresh());
+  int32_t reloadEncodingSource;
+  const Encoding* reloadEncoding =
+      aLoadState->GetReloadEncodingAndSource(&reloadEncodingSource);
+  loadInfo->SetReloadEncodingAndSource(reloadEncoding, reloadEncodingSource);
 
   uint32_t cacheKey = 0;
   if (aCacheKey) {
@@ -12807,29 +12768,22 @@ bool nsDocShell::ShouldBlockLoadingForBackButton() {
 
 // This functions is only called when a new charset is detected in loading a
 // document.
-nsresult nsDocShell::CharsetChangeReloadDocument(
+MOZ_CAN_RUN_SCRIPT_BOUNDARY nsresult nsDocShell::CharsetChangeReloadDocument(
     mozilla::NotNull<const mozilla::Encoding*> aEncoding, int32_t aSource) {
-  // XXX hack. keep the aCharset and aSource wait to pick it up
-  nsCOMPtr<nsIDocumentViewer> viewer;
-  NS_ENSURE_SUCCESS(GetDocViewer(getter_AddRefs(viewer)), NS_ERROR_FAILURE);
-  if (viewer) {
-    int32_t source;
-    (void)viewer->GetReloadEncodingAndSource(&source);
-    if (aSource > source) {
-      viewer->SetReloadEncodingAndSource(aEncoding, aSource);
-      if (eCharsetReloadRequested != mCharsetReloadState) {
-        mCharsetReloadState = eCharsetReloadRequested;
-        switch (mLoadType) {
-          case LOAD_RELOAD_BYPASS_PROXY_AND_CACHE:
-            return Reload(LOAD_FLAGS_CHARSET_CHANGE | LOAD_FLAGS_BYPASS_CACHE |
-                          LOAD_FLAGS_BYPASS_PROXY);
-          case LOAD_RELOAD_BYPASS_CACHE:
-            return Reload(LOAD_FLAGS_CHARSET_CHANGE | LOAD_FLAGS_BYPASS_CACHE);
-          default:
-            return Reload(LOAD_FLAGS_CHARSET_CHANGE);
-        }
-      }
+  if (eCharsetReloadRequested != mCharsetReloadState) {
+    mCharsetReloadState = eCharsetReloadRequested;
+    uint32_t reloadFlags = LOAD_FLAGS_CHARSET_CHANGE;
+    switch (mLoadType) {
+      case LOAD_RELOAD_BYPASS_PROXY_AND_CACHE:
+        reloadFlags |= LOAD_FLAGS_BYPASS_CACHE | LOAD_FLAGS_BYPASS_PROXY;
+        break;
+      case LOAD_RELOAD_BYPASS_CACHE:
+        reloadFlags |= LOAD_FLAGS_BYPASS_CACHE;
+        break;
     }
+    return ReloadNavigable(Nothing(), reloadFlags, nullptr,
+                           UserNavigationInvolvement::BrowserUI, nullptr,
+                           aEncoding, aSource);
   }
   // return failure if this request is not accepted due to mCharsetReloadState
   return NS_ERROR_DOCSHELL_REQUEST_REJECTED;
@@ -12840,7 +12794,7 @@ nsresult nsDocShell::CharsetChangeStopDocumentLoad() {
     Stop(nsIWebNavigation::STOP_ALL);
     return NS_OK;
   }
-  // return failer if this request is not accepted due to mCharsetReloadState
+  // return failure if this request is not accepted due to mCharsetReloadState
   return NS_ERROR_DOCSHELL_REQUEST_REJECTED;
 }
 

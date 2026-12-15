@@ -225,6 +225,9 @@ struct LoadInfoArgs
   PermissionsPolicyInfo?       containerPermissionsPolicyInfo;
   // https://html.spec.whatwg.org/#dom-location-ancestororigins
   nullable nsIPrincipal[]     ancestorOrigins;
+  // Empty if this is not an encoding switch reload.
+  nsCString                   reloadEncoding;
+  int32_t                     reloadEncodingSource;
 };
 
 /**
