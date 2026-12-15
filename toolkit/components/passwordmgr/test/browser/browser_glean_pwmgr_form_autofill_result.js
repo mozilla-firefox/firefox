@@ -54,6 +54,7 @@ const TEST_CASES = [
     description: "Autofill results no_logins_fit",
     autofill_result: "no_logins_fit",
     test_url: `https://example.org${DIRECTORY_PATH}form_basic_login_fields_with_max_length.html`,
+    form_processed_count: 2,
     metric_count: 2,
   },
   {
