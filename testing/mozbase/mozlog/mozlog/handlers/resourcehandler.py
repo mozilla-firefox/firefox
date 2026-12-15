@@ -2,30 +2,53 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import json
+import os
+
 from ..reader import LogHandler
 
 
 class ResourceHandler(LogHandler):
-    """Handler class for recording a resource usage profile of the running
-    mach command until the log shuts down, with log actions as markers."""
+    """Handler class for recording a resource usage profile."""
 
     def __init__(self, command_context, **kwargs):
         super().__init__(**kwargs)
 
-        from mach.resource_usage import record_resource_usage
+        from mozbuild.util import construct_log_filename
         from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
 
+        # Get command name for log subdirectory
         handler = getattr(command_context, "handler", None)
-        self._recording = record_resource_usage(
-            command_context, handler.name if handler else "test"
+        command_name = handler.name if handler else "test"
+        log_subdir = os.path.join("logs", command_name)
+
+        # Ensure log directory exists and create timestamped profile filename
+        command_context._ensure_state_subdir_exists(log_subdir)
+        self.build_resources_profile_path = command_context._get_state_filename(
+            construct_log_filename("profile"), subdir=log_subdir
         )
-        self._recording.__enter__()
-        self.resources = SystemResourceMonitor
+        self.resources = SystemResourceMonitor(
+            poll_interval=0.1,
+        )
+        self.resources.start()
+        if not self.resources.forwarding:
+            self.resources.start_streaming(self.build_resources_profile_path)
+            print(
+                f"Streaming resource usage profile to: {self.build_resources_profile_path}"
+            )
 
     def shutdown(self, data):
-        if self._recording:
-            self._recording.__exit__(None, None, None)
-            self._recording = None
+        if not self.resources:
+            return
+
+        self.resources.stop()
+        if self.resources.forwarding:
+            return
+        with open(
+            self.build_resources_profile_path, "w", encoding="utf-8", newline="\n"
+        ) as fh:
+            to_write = json.dumps(self.resources.as_profile(), separators=(",", ":"))
+            fh.write(to_write)
 
     def suite_start(self, data):
         self.current_suite = data.get("name")

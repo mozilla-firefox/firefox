@@ -9,13 +9,14 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from collections import defaultdict
 
 import mozpack.path as mozpath
 import taskgraph
-from mach.resource_usage import record_resource_usage
 from mach.util import get_state_dir
 from mozbuild.base import MozbuildObject
+from mozbuild.util import construct_log_filename
 from mozpack.files import FileFinder
 from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
 from moztest.resolve import TestManifestLoader, TestResolver, get_suite_definition
@@ -137,6 +138,16 @@ def suggest_watchman_setup():
     else:
         command = f'watchman -j < "{mozpath.normsep(watchman_json)}"'
     print(WATCHMAN_HINT.format(command=command))
+
+
+def write_profile(monitor):
+    log_subdir = os.path.join("logs", "try")
+    build._ensure_state_subdir_exists(log_subdir)
+    profile_path = build._get_state_filename(
+        construct_log_filename("profile"), subdir=log_subdir
+    )
+    with open(profile_path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(monitor.as_profile(), f)
 
 
 def cache_key(attr, params, disable_target_task_filter, target_tasks_method):
@@ -268,12 +279,25 @@ def generate_tasks(
         SystemResourceMonitor.end_marker("Taskgraph", f"write {attr} cache")
         return add_chunk_patterns(tg)
 
-    with record_resource_usage(build, "try"):
+    monitor = None
+    if not SystemResourceMonitor.instance:
+        monitor = SystemResourceMonitor(poll_interval=0.1)
+        monitor.start()
+        fd, forward_path = tempfile.mkstemp(prefix="taskgraph-", suffix=".jsonl")
+        os.close(fd)
+        monitor.accept_forwarded(forward_path)
+
+    try:
         # Cache both full_task_set and target_task_set regardless of whether or
         # not --full was requested. Caching is cheap and can potentially save a
         # lot of time.
         tg_full = generate("full_task_set")
         tg_target = generate("target_task_set")
+    finally:
+        if monitor:
+            monitor.stop()
+            os.remove(forward_path)
+            write_profile(monitor)
 
     os.chdir(cwd)
     if full:

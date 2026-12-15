@@ -404,20 +404,17 @@ def configure(
     buildstatus_messages=False,
     line_handler=None,
 ):
-    from mach.resource_usage import record_resource_usage
-
     from mozbuild.controller.building import BuildDriver
 
     command_context.log_manager.enable_all_structured_loggers()
     driver = command_context._spawn(BuildDriver)
 
-    with record_resource_usage(command_context, "configure"):
-        return driver.configure(
-            command_context.metrics,
-            options=options,
-            buildstatus_messages=buildstatus_messages,
-            line_handler=line_handler,
-        )
+    return driver.configure(
+        command_context.metrics,
+        options=options,
+        buildstatus_messages=buildstatus_messages,
+        line_handler=line_handler,
+    )
 
 
 @Command(

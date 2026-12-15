@@ -14,10 +14,10 @@ from urllib.parse import urlparse
 
 import requests
 from mach.decorators import Command, CommandArgument, SubCommand
-from mach.resource_usage import record_resource_usage, set_profile_path
 from mozbuild.base import BuildEnvironmentNotFoundException, MozbuildObject
 from mozbuild.base import MachCommandConditions as conditions
 from mozbuild.nodeutil import find_node_executable
+from mozbuild.util import construct_log_filename
 from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
 
 UNKNOWN_TEST = """
@@ -47,10 +47,29 @@ The following test suites and aliases are supported: {}
 
 @contextmanager
 def resource_monitor_profile(command_context, output_dir=None, command_name="test"):
-    with record_resource_usage(command_context, command_name):
-        if output_dir:
-            set_profile_path(os.path.join(output_dir, "profile_resource-usage.json"))
-        yield SystemResourceMonitor
+    monitor = SystemResourceMonitor(poll_interval=0.1)
+    monitor.start()
+
+    try:
+        yield monitor
+    finally:
+        monitor.stop(upload_dir=output_dir)
+        if not monitor.forwarding:
+            if output_dir:
+                profile_path = os.path.join(output_dir, "profile_resource-usage.json")
+            else:
+                log_subdir = os.path.join("logs", command_name)
+                command_context._ensure_state_subdir_exists(log_subdir)
+                profile_path = command_context._get_state_filename(
+                    construct_log_filename("profile"), subdir=log_subdir
+                )
+
+            with open(profile_path, "w", encoding="utf-8", newline="\n") as fh:
+                to_write = json.dumps(monitor.as_profile(), separators=(",", ":"))
+                fh.write(to_write)
+            print(f"Resource usage profile saved to: {profile_path}")
+            if not output_dir:
+                print("View it with: ./mach resource-usage")
 
 
 def get_test_parser():
