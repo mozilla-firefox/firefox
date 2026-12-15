@@ -70,6 +70,7 @@ function checkEvents(expected, description) {
   is(events.map(stringifyEvent).join(),
      expected.map(stringifyEvent).join(),
      `DOM events are correct for ${description}`);
+  events = [];
 }
 
 SimpleTest.registerTaskCleanupFunction(() => {
@@ -391,6 +392,22 @@ add_task(async function test_bug1140832() {
   // Wait for selection change notification to be delivered
   await new Promise(r => SimpleTest.executeSoon(r));
   is(didResetIME, false, "Should not reset IME if the selection change is due to a delete-surrounding signal.");
+});
+
+// Test that intl.ime.hack.uim.using_key_snooper pref controls
+// whether UIM is expected to use key snooping.
+add_task(async function test_bug1444572() {
+  for (const prefValue of [false, true]) {
+    await using _pref = await SpecialPowers.prefEnv({
+      set: [["intl.ime.hack.uim.using_key_snooper", prefValue]]
+    });
+    emulator.setContextID("uim");
+    emulator.sendCommitSignal("abc");
+    checkEvents(prefValue
+        ? [{type:"keydown", key:"Process"}, {type:"input", data:"abc"}]
+        : [{type:"input", data:"abc"}],
+      `UIM committing text with using_key_snooper=${prefValue}`);
+  }
 });
 
 </script>
