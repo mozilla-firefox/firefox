@@ -27,6 +27,7 @@ import kotlin.random.Random
 import mozilla.components.Build as AcBuild
 import mozilla.components.concept.base.crash.Breadcrumb
 import mozilla.components.lib.crash.Crash
+import mozilla.components.lib.crash.NativeCrashTools
 import mozilla.components.lib.crash.RuntimeTag
 import mozilla.components.lib.crash.service.CrashReport.Annotation
 import mozilla.components.support.base.ext.getStacktraceAsJsonString
@@ -167,6 +168,9 @@ class MozillaSocorroService(
     }
 
     override fun report(crash: Crash.NativeCodeCrash): String? {
+        if (crash.minidumpPath != null && crash.extrasPath != null) {
+            NativeCrashTools.load()?.analyzeMinidump(crash.minidumpPath, crash.extrasPath, false)
+        }
         return sendReport(
             crash = crash,
             throwable = null,
