@@ -2555,8 +2555,8 @@ void TrackBuffersManager::RecordCompositionOffsets(TrackData& aTrackData,
         largest.IsInfinite()) {
       continue;
     }
-    aTrackData.mMinCompositionOffset = Some(std::min(
-        aTrackData.mMinCompositionOffset.valueOr(smallest), smallest));
+    aTrackData.mMinCompositionOffset = Some(
+        std::min(aTrackData.mMinCompositionOffset.valueOr(smallest), smallest));
     aTrackData.mMaxCompositionOffset = Some(
         std::max(aTrackData.mMaxCompositionOffset.valueOr(largest), largest));
   }
