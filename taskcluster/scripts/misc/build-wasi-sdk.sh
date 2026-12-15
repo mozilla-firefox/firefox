@@ -18,7 +18,8 @@ done
 
 cd $MOZ_FETCHES_DIR/wasi-sdk
 CLANG=$MOZ_FETCHES_DIR/clang
-export WASI_SDK_VERSION=34
+export WASI_SDK_VERSION=35
+export PATH=$MOZ_FETCHES_DIR/rustc/bin:$PATH
 
 # Use the llvm-project matching the pre-built clang, not the bundled submodule.
 rm -rf src/llvm-project
@@ -45,7 +46,6 @@ case "$mode" in
     mv build/sysroot/install/share/wasi-sysroot $dir
     # Compatibility for consumers still using the wasm32-wasi triple.
     cp -r $dir/lib/wasm32-wasip1 $dir/lib/wasm32-wasi
-    cp -r $dir/include/wasm32-wasip1 $dir/include/wasm32-wasi
     ;;
 esac
 

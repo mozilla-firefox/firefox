@@ -403,11 +403,11 @@ rust-nightly:
 
 # Keep WASI_SDK_VERSION in taskcluster/scripts/misc/build-wasi-sdk.sh in sync.
 wasi-sdk:
-    description: wasi-sdk-34 source code
+    description: wasi-sdk-35 source code
     fetch:
         type: git
         repo: https://github.com/WebAssembly/wasi-sdk
-        revision: 5a0bf653a1a06e1c18867567c5937006d3394a69
+        revision: cd0673eeb91c404ee808e4215dbc157ee9a5cca4
 
 macosx64-ninja:
     description: ninja 1.13.2

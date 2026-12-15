@@ -6,7 +6,7 @@
 diff --git a/cmake/wasi-sdk-sysroot.cmake b/cmake/wasi-sdk-sysroot.cmake
 --- a/cmake/wasi-sdk-sysroot.cmake
 +++ b/cmake/wasi-sdk-sysroot.cmake
-@@ -396,10 +396,6 @@
+@@ -412,10 +412,6 @@
      USES_TERMINAL_CONFIGURE ON
      USES_TERMINAL_BUILD ON
      USES_TERMINAL_INSTALL ON

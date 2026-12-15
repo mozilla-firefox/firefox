@@ -85,6 +85,7 @@ sysroot-wasm32-wasi-clang-20:
             - wasi-sdk
         toolchain:
             - linux64-clang-20-raw
+            - linux64-rust-base
 
 sysroot-wasm32-wasi-clang-23:
     description: "Sysroot for wasi"
@@ -109,6 +110,7 @@ sysroot-wasm32-wasi-clang-23:
             - wasi-sdk
         toolchain:
             - linux64-clang-23-stage1
+            - linux64-rust-base
 
 sysroot-wasm32-wasi-clang-trunk:
     description: "Sysroot for wasi"
@@ -135,6 +137,7 @@ sysroot-wasm32-wasi-clang-trunk:
             - wasi-sdk
         toolchain:
             - linux64-clang-trunk-stage1
+            - linux64-rust-base
 
 sysroot-aarch64-linux-gnu:
     description: "Sysroot for linux64 aarch64 builds"

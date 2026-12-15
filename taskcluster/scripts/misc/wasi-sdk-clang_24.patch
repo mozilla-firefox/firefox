@@ -1,16 +1,20 @@
 # LLVM PR 186054 is already included in clang 24.
 # LLVM PR 238740 restores the MVS guard from llvm-undo-part-of-194317.patch.
 # Restore WASI's default rune table until LLVM PR 223129 lands.
+# LLVM PRs 209282 and 222747 are already included in clang 24.
+# The webp2 patch no longer applies to clang 24, and we don't build that target.
 
 diff --git a/cmake/wasi-sdk-sysroot.cmake b/cmake/wasi-sdk-sysroot.cmake
 --- a/cmake/wasi-sdk-sysroot.cmake
 +++ b/cmake/wasi-sdk-sysroot.cmake
-@@ -336,8 +336,7 @@
+@@ -341,10 +341,7 @@
  
    set(patches
      ${CMAKE_SOURCE_DIR}/src/llvm-pr-168449.patch
 -    ${CMAKE_SOURCE_DIR}/src/llvm-pr-186054.patch
 -    ${CMAKE_SOURCE_DIR}/src/llvm-undo-part-of-194317.patch
+-    ${CMAKE_SOURCE_DIR}/src/llvm-sysroot-pr-209282-and-pr-222747.patch
+-    ${CMAKE_SOURCE_DIR}/src/llvm-sysroot-webp2.patch
 +    ${CMAKE_SOURCE_DIR}/src/llvm-wasi-rune-table.patch
    )
    list(JOIN patches " " patches)
