@@ -192,24 +192,28 @@ dialog {
   &.direction-topLeft {
     cursor: nwse-resize;
     top: var(--mover-offset);
+    /* stylelint-disable-next-line csstools/use-logical */
     left: var(--mover-offset);
   }
 
   &.direction-topRight {
     cursor: nesw-resize;
     top: var(--mover-offset);
+    /* stylelint-disable-next-line csstools/use-logical */
     right: var(--mover-offset);
   }
 
   &.direction-bottomLeft {
     cursor: nesw-resize;
     bottom: var(--mover-offset);
+    /* stylelint-disable-next-line csstools/use-logical */
     left: var(--mover-offset);
   }
 
   &.direction-bottomRight {
     cursor: nwse-resize;
     bottom: var(--mover-offset);
+    /* stylelint-disable-next-line csstools/use-logical */
     right: var(--mover-offset);
   }
 

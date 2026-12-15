@@ -1084,6 +1084,7 @@ pre {
 /* Align non-centered images with the text. Margins are unset unless the user makes a text alignment selection. */
 /* Does not use logical properties because the margins are tied to text alignment and not text direction. */
 .moz-reader-content img:not([moz-reader-center]) {
+  /* stylelint-disable-next-line csstools/use-logical */
   margin-left: var(--block-img-margin-left);
   margin-right: var(--block-img-margin-right);
 }

@@ -219,6 +219,7 @@ body:not(:fullscreen) #controls:hover .control-button:disabled {
  * as LTR also for RTL locales. To fix this, set the .control-item's ::after
  * to RTL based on the root directionality.
  * Because of that, don't set logical properties for the next set of rules. */
+/* stylelint-disable csstools/use-logical */
 :root:dir(rtl) .control-item::after {
   direction: rtl;
 }
@@ -280,6 +281,7 @@ body:not(:fullscreen) #controls:hover .control-button:disabled {
 :root:dir(rtl) #unpip[mac="true"]:hover::after {
   float: left;
 }
+/* stylelint-enable csstools/use-logical */
 
 /* Since the unpip icon is reversed for RTL locales,
  * flip its tooltip back */
@@ -471,6 +473,7 @@ body:not(:fullscreen) #fullscreen {
   bottom: 40px;
   user-select: none;
   /* .panel turns RTL in RTL locales, but the button it opens from stays on the right */
+  /* stylelint-disable-next-line csstools/use-logical */
   right: 24px;
   color: var(--settings-panel-text-color);
   font: menu;

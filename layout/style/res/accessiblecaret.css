@@ -28,21 +28,27 @@
 
   @media (-moz-platform: android) {
     /* border: 0.1px solid red; */ /* Uncomment border to see the touch target. */
+    /* stylelint-disable-next-line csstools/use-logical */
     padding-left: 59%; /* Enlarge the touch area. ((48-22)/2)px / 22px ~= 59% */
     padding-right: 59%; /* Enlarge the touch area. */
+    /* stylelint-disable-next-line csstools/use-logical */
     margin-left: -59%;
   }
 
   :host(.left) > & {
+    /* stylelint-disable-next-line csstools/use-logical */
     margin-left: -39%;
     @media (-moz-platform: android) {
+      /* stylelint-disable-next-line csstools/use-logical */
       margin-left: -109%;
     }
   }
 
   :host(.right) > & {
+    /* stylelint-disable-next-line csstools/use-logical */
     margin-left: 41%;
     @media (-moz-platform: android) {
+      /* stylelint-disable-next-line csstools/use-logical */
       margin-left: -12%;
     }
   }

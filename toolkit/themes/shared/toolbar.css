@@ -70,11 +70,3 @@ toolbarpaletteitem[place="toolbar"] {
   margin-inline: -2px;
   border-inline: 2px solid transparent;
 }
-
-toolbarpaletteitem[dragover="left"] {
-  border-left-color: currentColor;
-}
-
-toolbarpaletteitem[dragover="right"] {
-  border-right-color: currentColor;
-}

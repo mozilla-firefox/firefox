@@ -239,6 +239,8 @@ treechildren::-moz-tree-image(selected, editing) {
 html|input.tree-input {
   position: absolute;
   top: 0;
+  /* tree.js sets style.left on this input */
+  /* stylelint-disable-next-line csstools/use-logical */
   left: 0;
   appearance: none;
   flex: 1;

@@ -52,6 +52,7 @@
 #star-button-sweep {
   position: absolute;
   top: calc(-2 * var(--icon-size));
+  /* stylelint-disable-next-line csstools/use-logical */
   left: calc(-2 * var(--icon-size));
   width: calc(5 * var(--icon-size));
   height: calc(5 * var(--icon-size));

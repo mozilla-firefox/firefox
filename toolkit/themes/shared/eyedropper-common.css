@@ -14,6 +14,7 @@
   position: fixed;
   /* Tool start position. This should match the X/Y defines in JS */
   top: 100px;
+  /* stylelint-disable-next-line csstools/use-logical */
   left: 100px;
 
   /* Prevent interacting with the page when hovering and clicking */

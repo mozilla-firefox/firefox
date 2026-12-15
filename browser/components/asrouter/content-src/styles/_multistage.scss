@@ -697,6 +697,7 @@ html {
         }
 
         /* these classes are used in animations with translate, so we need non-logical inset properties */
+        /* stylelint-disable csstools/use-logical */
         &.bottom-left {
           --entrance-block: var(--entrance-distance);
           --entrance-inline: calc(-1 * var(--entrance-distance));
@@ -728,6 +729,7 @@ html {
           top: -10px;
           right: 20px;
         }
+        /* stylelint-enable csstools/use-logical */
       }
     }
 
@@ -852,6 +854,7 @@ html {
         position: absolute;
 
         /* these classes are used in animations with translate, so we need non-logical inset properties */
+        /* stylelint-disable csstools/use-logical */
         &.bottom-left {
           bottom: 0;
           left: 0;
@@ -871,6 +874,7 @@ html {
           top: 0;
           right: 0;
         }
+        /* stylelint-enable csstools/use-logical */
       }
     }
   }

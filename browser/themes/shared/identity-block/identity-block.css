@@ -623,6 +623,8 @@
       &::before {
         content: "";
         position: absolute;
+        /* Physical dimensions are necessary when used with translate() */
+        /* stylelint-disable-next-line csstools/use-logical */
         left: 50%;
         top: 50%;
         /* this size doesn't quite match any icon size tokens */
@@ -642,6 +644,8 @@
       &::after {
         content: "";
         position: absolute;
+        /* Physical dimensions are necessary when used with translate() */
+        /* stylelint-disable-next-line csstools/use-logical */
         left: 50%;
         top: 50%;
         width: var(--icon-size);

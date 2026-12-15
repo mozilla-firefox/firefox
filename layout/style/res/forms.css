@@ -667,6 +667,7 @@ progress {
 
   /* Default style in case of there is appearance: none; */
   border: 1px solid ThreeDShadow;
+  /* stylelint-disable-next-line csstools/use-logical */
   border-right-color: ThreeDHighlight;
   border-bottom-color: ThreeDHighlight;
   /* #e6e6e6 is a light gray. */

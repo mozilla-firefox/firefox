@@ -1151,6 +1151,7 @@ toolbar[inactive="true"] .urlbar,
   list-style-image: url(chrome://browser/skin/translations.svg);
   /* The translation icon's right letter is 1px too long, so account for that here.
      Don't use margin-inline-end as this is adjusting the art of the icon. */
+  /* stylelint-disable-next-line csstools/use-logical */
   margin-right: -1px;
 
   [translationsactive] > & {

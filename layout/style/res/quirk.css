@@ -80,10 +80,12 @@ th > p:-moz-last-node {
 /* Quirk: Make floated images have a margin  (b=58899) */
 /* don't use logical properties, since the alignment is based on physical directions */
 img[align="left"] {
+  /* stylelint-disable-next-line csstools/use-logical */
   margin-right: 3px;
 }
 
 img[align="right"] {
+  /* stylelint-disable-next-line csstools/use-logical */
   margin-left: 3px;
 }
 
