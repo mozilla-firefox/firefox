@@ -165,8 +165,7 @@ bool ShouldClearEntry(nsIURI* aEntryURI, nsIPrincipal* aEntryPartitionPrincipal,
 SubResourceNetworkMetadataHolder::~SubResourceNetworkMetadataHolder() = default;
 
 SubResourceNetworkMetadataHolder::SubResourceNetworkMetadataHolder(
-    nsIRequest* aRequest)
-    : mRequestMode(dom::RequestMode::No_cors) {
+    nsIRequest* aRequest) {
   nsCOMPtr<nsITimedChannel> timedChannel = do_QueryInterface(aRequest);
   if (timedChannel) {
     nsCOMPtr<nsIHttpChannel> httpChannel = do_QueryInterface(aRequest);
@@ -176,11 +175,6 @@ SubResourceNetworkMetadataHolder::SubResourceNetworkMetadataHolder(
   RefPtr<net::HttpBaseChannel> httpBaseChannel = do_QueryObject(aRequest);
   if (httpBaseChannel) {
     mResponseHead = httpBaseChannel->MaybeCloneResponseHeadForCachedResource();
-
-    nsContentUtils::GetSecurityManager()->GetChannelResultPrincipal(
-        httpBaseChannel, getter_AddRefs(mOriginPrincipal));
-
-    MOZ_ALWAYS_SUCCEEDS(httpBaseChannel->GetRequestMode(&mRequestMode));
   }
 }
 

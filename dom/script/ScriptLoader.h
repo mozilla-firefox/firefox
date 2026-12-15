@@ -568,26 +568,12 @@ class ScriptLoader final : public JS::loader::ScriptLoaderInterface {
   ReferrerPolicy GetReferrerPolicy(nsIScriptElement* aElement);
 
   /**
-   * @return An nsILoadInfo that's appropriate for the security checks done
-   * by CheckContentPolicy, or nullptr if
-   * the given parameters are incompatible with creating such an nsILoadInfo.
-   */
-  already_AddRefed<nsILoadInfo> MaybeCreateSecCheckLoadInfo(
-      nsIScriptElement* aElement, const nsAString& aNonce,
-      ScriptLoadRequest* aRequest, ScriptFetchOptions* aFetchOptions,
-      ScriptLoadRequestType aRequestType);
-
-  /**
    * Helper function to check the content policy for a given request.
    */
-  nsresult CheckContentPolicy(nsILoadInfo* aSecCheckLoadInfo, nsIURI* aURI);
-
-  /**
-   * Helper function to check the policy for a given request.
-   */
-  nsresult CheckCORPPolicy(
-      nsILoadInfo* aSecCheckLoadInfo,
-      RefPtr<SubResourceNetworkMetadataHolder>& aNetworkMetadata);
+  nsresult CheckContentPolicy(nsIScriptElement* aElement,
+                              const nsAString& aNonce,
+                              ScriptLoadRequest* aRequest,
+                              ScriptFetchOptions* aFetchOptions, nsIURI* aURI);
 
   /**
    * Helper function to determine whether an about: page loads a chrome: URI.

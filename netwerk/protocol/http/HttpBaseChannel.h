@@ -14,7 +14,6 @@
 #include "mozilla/Atomics.h"
 #include "mozilla/CompactPair.h"
 #include "mozilla/DataMutex.h"
-#include "mozilla/FunctionRef.h"
 #include "mozilla/dom/DOMTypes.h"
 #include "mozilla/net/DNS.h"
 #include "mozilla/net/NeckoChannelParams.h"
@@ -921,14 +920,6 @@ class HttpBaseChannel : public nsHashPropertyBag,
   void SetEarlyHints(
       nsTArray<mozilla::net::EarlyHintConnectArgs>&& aEarlyHints);
   nsTArray<mozilla::net::EarlyHintConnectArgs>&& TakeEarlyHints();
-
-  // Process CORP header when a channel is not available
-  // It gets the channel origin (aGetChannelOrigin) lazily to avoid
-  // resolving the Principal unless it is needed.
-  static nsresult ProcessCrossOriginResourcePolicyHeader(
-      nsILoadInfo* aLoadInfo, const net::nsHttpResponseHead* aResponseHead,
-      dom::RequestMode aRequestMode, bool aRequestIncludesCredentials,
-      mozilla::FunctionRef<already_AddRefed<nsIPrincipal>()> aGetChannelOrigin);
 
  protected:
   // Storing Http 103 Early Hint preloads. The parent process is responsible to

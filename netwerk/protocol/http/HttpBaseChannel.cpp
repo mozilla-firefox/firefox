@@ -2734,19 +2734,17 @@ nsresult HttpBaseChannel::ProcessCrossOriginEmbedderPolicyHeader() {
 }
 
 // https://mikewest.github.io/corpp/#corp-check
-/* static */
-nsresult HttpBaseChannel::ProcessCrossOriginResourcePolicyHeader(
-    nsILoadInfo* aLoadInfo, const net::nsHttpResponseHead* aResponseHead,
-    dom::RequestMode aRequestMode, bool aRequestIncludesCredentials,
-    mozilla::FunctionRef<already_AddRefed<nsIPrincipal>()> aGetChannelOrigin) {
+nsresult HttpBaseChannel::ProcessCrossOriginResourcePolicyHeader() {
   // Fetch 4.5.9
+  dom::RequestMode requestMode;
+  MOZ_ALWAYS_SUCCEEDS(GetRequestMode(&requestMode));
   // XXX this seems wrong per spec? What about navigate
-  if (aRequestMode != RequestMode::No_cors) {
+  if (requestMode != RequestMode::No_cors) {
     return NS_OK;
   }
 
   // We only apply this for resources.
-  auto extContentPolicyType = aLoadInfo->GetExternalContentPolicyType();
+  auto extContentPolicyType = mLoadInfo->GetExternalContentPolicyType();
   if (extContentPolicyType == ExtContentPolicy::TYPE_DOCUMENT ||
       extContentPolicyType == ExtContentPolicy::TYPE_WEBSOCKET ||
       extContentPolicyType == ExtContentPolicy::TYPE_SAVEAS_DOWNLOAD) {
@@ -2760,36 +2758,41 @@ nsresult HttpBaseChannel::ProcessCrossOriginResourcePolicyHeader(
     }
     // COEP 3.2.1.2 when request targets a nested browsing context then embedder
     // policy value is "unsafe-none", then return allowed.
-    if (aLoadInfo->GetLoadingEmbedderPolicy() ==
+    if (mLoadInfo->GetLoadingEmbedderPolicy() ==
         nsILoadInfo::EMBEDDER_POLICY_NULL) {
       return NS_OK;
     }
   }
 
-  MOZ_ASSERT(aLoadInfo->GetLoadingPrincipal(),
+  MOZ_ASSERT(mLoadInfo->GetLoadingPrincipal(),
              "Resources should always have a LoadingPrincipal");
-  if (!aResponseHead) {
+  if (!mResponseHead) {
     return NS_OK;
   }
 
-  if (aLoadInfo->GetLoadingPrincipal()->IsSystemPrincipal()) {
+  if (mLoadInfo->GetLoadingPrincipal()->IsSystemPrincipal()) {
     return NS_OK;
   }
 
   nsAutoCString content;
-  (void)aResponseHead->GetHeader(nsHttp::Cross_Origin_Resource_Policy, content);
+  (void)mResponseHead->GetHeader(nsHttp::Cross_Origin_Resource_Policy, content);
 
   if (StaticPrefs::browser_tabs_remote_useCrossOriginEmbedderPolicy()) {
     if (content.IsEmpty()) {
-      if (aLoadInfo->GetLoadingEmbedderPolicy() ==
+      if (mLoadInfo->GetLoadingEmbedderPolicy() ==
           nsILoadInfo::EMBEDDER_POLICY_CREDENTIALLESS) {
+        bool requestIncludesCredentials = false;
+        nsresult rv = GetCorsIncludeCredentials(&requestIncludesCredentials);
+        if (NS_FAILED(rv)) {
+          return NS_OK;
+        }
         // COEP: Set policy to `same-origin` if: response’s
         // request-includes-credentials is true, or forNavigation is true.
-        if (aRequestIncludesCredentials ||
+        if (requestIncludesCredentials ||
             extContentPolicyType == ExtContentPolicyType::TYPE_SUBDOCUMENT) {
           content = "same-origin"_ns;
         }
-      } else if (aLoadInfo->GetLoadingEmbedderPolicy() ==
+      } else if (mLoadInfo->GetLoadingEmbedderPolicy() ==
                  nsILoadInfo::EMBEDDER_POLICY_REQUIRE_CORP) {
         // COEP 3.2.1.6 If policy is null, and embedder policy is
         // "require-corp", set policy to "same-origin". Note that we treat
@@ -2804,12 +2807,14 @@ nsresult HttpBaseChannel::ProcessCrossOriginResourcePolicyHeader(
     return NS_OK;
   }
 
-  nsCOMPtr<nsIPrincipal> channelOrigin = aGetChannelOrigin();
+  nsCOMPtr<nsIPrincipal> channelOrigin;
+  nsContentUtils::GetSecurityManager()->GetChannelResultPrincipal(
+      this, getter_AddRefs(channelOrigin));
 
   // Cross-Origin-Resource-Policy = %s"same-origin" / %s"same-site" /
   // %s"cross-origin"
   if (content.EqualsLiteral("same-origin")) {
-    if (!channelOrigin->Equals(aLoadInfo->GetLoadingPrincipal())) {
+    if (!channelOrigin->Equals(mLoadInfo->GetLoadingPrincipal())) {
       return NS_ERROR_DOM_CORP_FAILED;
     }
     return NS_OK;
@@ -2817,14 +2822,14 @@ nsresult HttpBaseChannel::ProcessCrossOriginResourcePolicyHeader(
   if (content.EqualsLiteral("same-site")) {
     nsAutoCString documentBaseDomain;
     nsAutoCString resourceBaseDomain;
-    aLoadInfo->GetLoadingPrincipal()->GetBaseDomain(documentBaseDomain);
+    mLoadInfo->GetLoadingPrincipal()->GetBaseDomain(documentBaseDomain);
     channelOrigin->GetBaseDomain(resourceBaseDomain);
     if (documentBaseDomain != resourceBaseDomain) {
       return NS_ERROR_DOM_CORP_FAILED;
     }
 
     nsCOMPtr<nsIURI> resourceURI = channelOrigin->GetURI();
-    if (!aLoadInfo->GetLoadingPrincipal()->SchemeIs("https") &&
+    if (!mLoadInfo->GetLoadingPrincipal()->SchemeIs("https") &&
         resourceURI->SchemeIs("https")) {
       return NS_ERROR_DOM_CORP_FAILED;
     }
@@ -2833,26 +2838,6 @@ nsresult HttpBaseChannel::ProcessCrossOriginResourcePolicyHeader(
   }
 
   return NS_OK;
-}
-
-nsresult HttpBaseChannel::ProcessCrossOriginResourcePolicyHeader() {
-  dom::RequestMode requestMode;
-  MOZ_ALWAYS_SUCCEEDS(GetRequestMode(&requestMode));
-
-  bool requestIncludesCredentials = false;
-  nsresult rv = GetCorsIncludeCredentials(&requestIncludesCredentials);
-  if (NS_FAILED(rv)) {
-    return NS_OK;
-  }
-
-  return ProcessCrossOriginResourcePolicyHeader(
-      mLoadInfo, mResponseHead.get(), requestMode, requestIncludesCredentials,
-      [&]() {
-        nsCOMPtr<nsIPrincipal> channelOrigin;
-        nsContentUtils::GetSecurityManager()->GetChannelResultPrincipal(
-            this, getter_AddRefs(channelOrigin));
-        return channelOrigin.forget();
-      });
 }
 
 // See https://gist.github.com/annevk/6f2dd8c79c77123f39797f6bdac43f3e
