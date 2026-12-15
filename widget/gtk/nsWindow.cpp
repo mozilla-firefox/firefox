@@ -6747,6 +6747,10 @@ void nsWindow::SetCustomTitlebar(bool aState) {
   // Recompute the input region (which should generally be null, but this is
   // enough to work around bug 1844497, which is probably a gtk bug).
   SetInputRegion(mInputRegion);
+  auto toggleClass =
+      aState ? gtk_style_context_add_class : gtk_style_context_remove_class;
+  toggleClass(gtk_widget_get_style_context(GTK_WIDGET(mShell)),
+              "moz-custom-titlebar");
 }
 
 GtkWindow* nsWindow::GetCurrentTopmostWindow() const {

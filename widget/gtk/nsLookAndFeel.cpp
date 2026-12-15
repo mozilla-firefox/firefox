@@ -1714,7 +1714,7 @@ void nsLookAndFeel::UpdateRoundedBottomCornerStyles() {
   }
   mRoundedCornerProvider = dont_AddRef(gtk_css_provider_new());
   nsPrintfCString string(
-      "window.csd decoration {"
+      "window.csd.moz-custom-titlebar decoration {"
       "border-bottom-right-radius: %dpx;"
       "border-bottom-left-radius: %dpx;"
       "}\n",
