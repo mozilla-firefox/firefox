@@ -25,7 +25,7 @@
       const deckNode = getNode("hidden");
       const initialTree =
         { GROUPING: [ // role="group"
-          { GROUPING: [ // groupbox, a selected panel #2
+          { GROUPING: [ // role="group", a selected panel #2
             { PUSHBUTTON: [ { LABEL: [ { STATICTEXT: [ ] } ] } ] } // button
           ] }
         ] };
@@ -91,9 +91,9 @@
 
       <deck id="deck" selectedIndex="1">
         <description>This is the first page</description>
-        <groupbox>
+        <vbox role="group">
           <button label="This is the second page"/>
-        </groupbox>
+        </vbox>
         <hbox id="hidden" style="display: none;"><label>This is the third page</label></hbox>
       </deck>
 

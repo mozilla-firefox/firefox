@@ -57,24 +57,6 @@ uint64_t XULLabelAccessible::NativeState() const {
   return HyperTextAccessible::NativeState() | states::READONLY;
 }
 
-Relation XULLabelAccessible::RelationByType(RelationType aType) const {
-  Relation rel = HyperTextAccessible::RelationByType(aType);
-
-  // The label for xul:groupbox is generated from the first xul:label
-  if (aType == RelationType::LABEL_FOR) {
-    LocalAccessible* parent = LocalParent();
-    if (parent && parent->Role() == roles::GROUPING &&
-        parent->LocalChildAt(0) == this) {
-      nsIContent* parentContent = parent->GetContent();
-      if (parentContent && parentContent->IsXULElement(nsGkAtoms::groupbox)) {
-        rel.AppendTarget(parent);
-      }
-    }
-  }
-
-  return rel;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // XULTooltipAccessible
 ////////////////////////////////////////////////////////////////////////////////

@@ -86,22 +86,6 @@ class XULDropmarkerAccessible : public LeafAccessible {
 };
 
 /**
- * Used for XUL groupbox element.
- */
-class XULGroupboxAccessible final : public AccessibleWrap {
- public:
-  XULGroupboxAccessible(nsIContent* aContent, DocAccessible* aDoc);
-
-  // LocalAccessible
-  virtual mozilla::a11y::role NativeRole() const override;
-  virtual Relation RelationByType(RelationType aType) const override;
-
- protected:
-  // LocalAccessible
-  virtual ENameValueFlag NativeName(nsString& aName) const override;
-};
-
-/**
  * Used for XUL radio element (radio button).
  */
 class XULRadioButtonAccessible : public RadioButtonAccessible {

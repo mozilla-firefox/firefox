@@ -104,12 +104,6 @@
       testRelation("flowfrom1", RELATION_FLOWS_FROM, "flowto1");
       testRelation("flowfrom2", RELATION_FLOWS_FROM, "flowto1");
 
-      // 'labelled by'/'label for' relation for xul:groupbox and xul:label
-      var groupboxAcc = getAccessible("groupbox");
-      var labelAcc = groupboxAcc.firstChild;
-      testRelation(labelAcc, RELATION_LABEL_FOR, groupboxAcc);
-      testRelation(groupboxAcc, RELATION_LABELLED_BY, labelAcc);
-
       // 'labelled by'/'label for' relations for xul:tab and xul:tabpanel
       // (fixed in bug 366527)
       testRelation("tabpanel1", RELATION_LABELLED_BY, "tab1");
@@ -209,10 +203,6 @@
 
     <description id="flowto" aria-flowto="flowfrom">flow to</description>
     <description id="flowfrom">flow from</description>
-
-    <groupbox id="groupbox">
-      <label value="caption"/>
-    </groupbox>
 
     <tabbox>
       <tabs>

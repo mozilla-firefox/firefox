@@ -524,7 +524,6 @@ STATIC_ATOMS = [
     Atom("grid", "grid"),
     Atom("group", "group"),
     Atom("groups", "groups"),
-    Atom("groupbox", "groupbox"),
     Atom("groupingSeparator", "grouping-separator"),
     Atom("groupingSize", "grouping-size"),
     Atom("grow", "grow"),

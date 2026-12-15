@@ -147,10 +147,6 @@
       testName("li_labelledby", "Show an Alert The moment the event starts");
 
       //////////////////////////////////////////////////////////////////////////
-      // groupbox labeling from first label
-      testName("groupbox", "Some caption");
-
-      //////////////////////////////////////////////////////////////////////////
       // menuitem tests
       const menu = getNode("menu");
       info("Opening menu");
@@ -330,12 +326,6 @@
       <description>i am visible</description>
       <description style="display:none">i am hidden</description>
     </hbox>
-
-    <!-- Name from caption sub tree -->
-    <groupbox id="groupbox">
-      <label>Some caption</label>
-      <checkbox label="some checkbox label" />
-    </groupbox>
   </vbox>
 
   <!-- bug 441991; create name from other menuitem label listitem's own label -->
