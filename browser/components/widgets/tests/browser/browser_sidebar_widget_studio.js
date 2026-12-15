@@ -771,6 +771,7 @@ add_task(async function test_enabled_widget_full_card() {
     "Focus leaves the moved widget"
   );
   is(card().frame, frame, "Same frame after moving back");
+  WidgetManager.unregister(id);
   SidebarController.hide();
 });
 
@@ -1128,5 +1129,281 @@ add_task(async function test_panel_scrolls_under_pinned_composer() {
     "Placeholder removed"
   );
   generate.restore();
+  SidebarController.hide();
+});
+
+function sizeMenuItem(menu) {
+  return menu.querySelector(":scope > panel-item[submenu]");
+}
+
+function sizeItem(item, size) {
+  return item.submenuPanel.querySelector(
+    `panel-item[data-l10n-id="widget-studio-card-menu-size-${size}"]`
+  );
+}
+
+async function openSizeSubmenu(item) {
+  let shown = BrowserTestUtils.waitForEvent(item.submenuPanel, "shown");
+  EventUtils.synthesizeMouseAtCenter(item, {}, item.documentGlobal);
+  await shown;
+  return item.submenuPanel;
+}
+
+function cardMenuOrder(menu) {
+  return [...menu.children].map(child => {
+    if (child.localName == "hr") {
+      return "hr";
+    }
+    if (child.hasAttribute("submenu")) {
+      return "change-size";
+    }
+    return child.dataset.l10nId;
+  });
+}
+
+function isSizeChecked(item, size, checked) {
+  let sizeEl = sizeItem(item, size);
+  return (
+    sizeEl.checked == checked &&
+    sizeEl.button.getAttribute("aria-checked") == String(checked)
+  );
+}
+
+add_task(async function test_card_menu_changes_size() {
+  let { WidgetManager } = ChromeUtils.importESModule(
+    "moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs"
+  );
+  registerCleanupFunction(() => {
+    Services.prefs.clearUserPref(ORDER_PREF);
+    Services.prefs.clearUserPref(NEWTAB_ORDER_PREF);
+  });
+  setSignedIn(true);
+  let panel = await openWidgetsSidebar();
+  await TestUtils.waitForCondition(
+    () => panel.authentication.authenticated,
+    "Signed in"
+  );
+  let id = await installGeneratedWidget({ name: "Widget A" });
+  let widget = WidgetManager.getWidgetByID(id);
+  let card = () => panel.querySelector(`moz-widget[widget-id="${id}"]`);
+  await TestUtils.waitForCondition(() => card()?.frame, "Card drawn");
+  is(widget.size, "large", "Generated widget starts large");
+
+  let menu = await openCardMenu(card());
+  Assert.deepEqual(
+    cardMenuOrder(menu),
+    [
+      "widget-studio-card-menu-edit",
+      "widget-studio-card-menu-move-to-homepage",
+      "hr",
+      "change-size",
+      "widget-studio-card-menu-delete",
+    ],
+    "Card menu order"
+  );
+  let item = sizeMenuItem(menu);
+  await TestUtils.waitForCondition(
+    () =>
+      item.label.textContent == "Change Size" &&
+      sizeItem(item, "medium").label.textContent == "Medium" &&
+      sizeItem(item, "large").label.textContent == "Large",
+    "Size labels localized"
+  );
+  is(
+    item.button.getAttribute("aria-haspopup"),
+    "menu",
+    "Change Size announces its submenu"
+  );
+  let submenu = await openSizeSubmenu(item);
+  ok(isSizeChecked(item, "large", true), "Large checked");
+  ok(isSizeChecked(item, "medium", false), "Medium not checked");
+
+  let frame = card().frame;
+  EventUtils.synthesizeMouseAtCenter(
+    sizeItem(item, "medium"),
+    {},
+    item.documentGlobal
+  );
+  await TestUtils.waitForCondition(
+    () => !menu.open && !submenu.open,
+    "Menus closed"
+  );
+  is(widget.size, "medium", "Size changed");
+  await TestUtils.waitForCondition(
+    () => card().getAttribute("size") == "medium",
+    "Card resized"
+  );
+  is(card().frame, frame, "Same frame after resizing");
+
+  menu = await openCardMenu(card());
+  item = sizeMenuItem(menu);
+  submenu = await openSizeSubmenu(item);
+  await TestUtils.waitForCondition(
+    () =>
+      isSizeChecked(item, "medium", true) &&
+      isSizeChecked(item, "large", false),
+    "Medium checked after the change"
+  );
+  widget.size = "large";
+  await TestUtils.waitForCondition(
+    () =>
+      sizeItem(item, "large").button.getAttribute("aria-checked") == "true" &&
+      sizeItem(item, "medium").button.getAttribute("aria-checked") == "false",
+    "Check follows a size change made elsewhere"
+  );
+  ok(menu.open, "Menu stays open");
+  ok(submenu.open, "Submenu stays open");
+  let hidden = BrowserTestUtils.waitForEvent(menu, "hidden");
+  EventUtils.synthesizeKey("KEY_Escape", {}, window);
+  await hidden;
+
+  widget.enabled = true;
+  await setGroupExpanded(panel, "homepage", true);
+  await TestUtils.waitForCondition(
+    () => widgetSlotInGroup(panel, id, "homepage"),
+    "Card moved to the homepage group"
+  );
+  menu = await openCardMenu(card());
+  Assert.deepEqual(
+    cardMenuOrder(menu),
+    [
+      "widget-studio-card-menu-edit",
+      "widget-studio-card-menu-move-to-sidebar",
+      "hr",
+      "change-size",
+      "widget-studio-card-menu-delete",
+    ],
+    "Homepage card menu order"
+  );
+  item = sizeMenuItem(menu);
+  submenu = await openSizeSubmenu(item);
+  EventUtils.synthesizeMouseAtCenter(
+    sizeItem(item, "medium"),
+    {},
+    item.documentGlobal
+  );
+  await TestUtils.waitForCondition(
+    () => !menu.open && !submenu.open,
+    "Menus closed"
+  );
+  is(widget.size, "medium", "Homepage widget resized");
+
+  await uninstallGeneratedWidgets();
+  SidebarController.hide();
+});
+
+add_task(async function test_card_menu_size_keyboard() {
+  let { WidgetManager } = ChromeUtils.importESModule(
+    "moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs"
+  );
+  registerCleanupFunction(() => {
+    Services.prefs.clearUserPref(ORDER_PREF);
+    Services.prefs.clearUserPref(NEWTAB_ORDER_PREF);
+  });
+  setSignedIn(false);
+  let panel = await openWidgetsSidebar();
+  await TestUtils.waitForCondition(
+    () => !panel.authentication.authenticated,
+    "Signed out"
+  );
+  let id = await installGeneratedWidget({ name: "Widget A" });
+  let widget = WidgetManager.getWidgetByID(id);
+  let card = () => panel.querySelector(`moz-widget[widget-id="${id}"]`);
+  await TestUtils.waitForCondition(() => card()?.frame, "Card drawn");
+  widget.size = "medium";
+  await TestUtils.waitForCondition(
+    () => card().getAttribute("size") == "medium",
+    "Card resized"
+  );
+
+  let menu = await openCardMenu(card());
+  let item = sizeMenuItem(menu);
+  EventUtils.synthesizeKey("KEY_ArrowDown", {}, window);
+  await TestUtils.waitForCondition(
+    () => item.matches(":focus-within"),
+    "Change Size focused"
+  );
+  let shown = BrowserTestUtils.waitForEvent(item.submenuPanel, "shown");
+  EventUtils.synthesizeKey("KEY_ArrowRight", {}, window);
+  await shown;
+  let submenu = item.submenuPanel;
+  await TestUtils.waitForCondition(
+    () => item.shadowRoot.activeElement == sizeItem(item, "medium"),
+    "Medium focused"
+  );
+  EventUtils.synthesizeKey("KEY_ArrowDown", {}, window);
+  EventUtils.synthesizeKey("KEY_Enter", {}, window);
+  await TestUtils.waitForCondition(
+    () => !menu.open && !submenu.open,
+    "Menus closed"
+  );
+  is(widget.size, "large", "Large picked");
+  await TestUtils.waitForCondition(
+    () => card().shadowRoot.activeElement?.id == "menu-button",
+    "Focus returns to the menu button"
+  );
+
+  await uninstallGeneratedWidgets();
+  SidebarController.hide();
+});
+
+add_task(async function test_card_menu_size_needs_two_sizes() {
+  let { WidgetManager } = ChromeUtils.importESModule(
+    "moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs"
+  );
+  registerCleanupFunction(() => {
+    Services.prefs.clearUserPref(ORDER_PREF);
+    Services.prefs.clearUserPref(NEWTAB_ORDER_PREF);
+  });
+  setSignedIn(false);
+  let panel = await openWidgetsSidebar();
+  await TestUtils.waitForCondition(
+    () => !panel.authentication.authenticated,
+    "Signed out"
+  );
+  let id = await installGeneratedWidget({ name: "Widget A" });
+  let card = () => panel.querySelector(`moz-widget[widget-id="${id}"]`);
+  await TestUtils.waitForCondition(() => card()?.frame, "Card drawn");
+  let menu = await openCardMenu(card());
+  Assert.deepEqual(
+    cardMenuOrder(menu),
+    [
+      "widget-studio-card-menu-move-to-homepage",
+      "hr",
+      "change-size",
+      "widget-studio-card-menu-delete",
+    ],
+    "Signed-out card menu order"
+  );
+  let hidden = BrowserTestUtils.waitForEvent(menu, "hidden");
+  EventUtils.synthesizeKey("KEY_Escape", {}, window);
+  await hidden;
+
+  let single = WidgetManager.register({
+    id: "single-size-test@widgets",
+    name: "Widget B",
+    src: "about:blank",
+    sizes: ["medium"],
+    generated: true,
+    prefBranch: "browser.widgets.test.single-size",
+  });
+  registerCleanupFunction(() => {
+    WidgetManager.unregister(single.id);
+    WidgetManager.cleanupPrefs(single.id);
+  });
+  let singleCard = () =>
+    panel.querySelector(`moz-widget[widget-id="${single.id}"]`);
+  await TestUtils.waitForCondition(
+    () => singleCard()?.frame,
+    "Single-size card drawn"
+  );
+  menu = await openCardMenu(singleCard());
+  ok(!sizeMenuItem(menu), "No Change Size for a single-size widget");
+  hidden = BrowserTestUtils.waitForEvent(menu, "hidden");
+  EventUtils.synthesizeKey("KEY_Escape", {}, window);
+  await hidden;
+
+  WidgetManager.unregister(single.id);
+  await uninstallGeneratedWidgets();
   SidebarController.hide();
 });

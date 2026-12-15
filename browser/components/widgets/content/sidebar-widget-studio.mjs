@@ -26,6 +26,11 @@ const CUSTOM_WIDGETS_FEEDBACK_URL =
 const DELETE_DIALOG_URL =
   "chrome://browser/content/widgets/delete-widget-dialog.xhtml";
 
+const SIZE_L10N_IDS = {
+  medium: "widget-studio-card-menu-size-medium",
+  large: "widget-studio-card-menu-size-large",
+};
+
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   AuthenticationController:
@@ -225,6 +230,10 @@ export class SidebarWidgetStudio extends SidebarPage {
     this.handleSidebarFocusedEvent();
   }
 
+  #changeSize(widget, size) {
+    widget.size = size;
+  }
+
   #moveMenuItemTemplate(widget) {
     if (widget.enabled) {
       return html`<panel-item
@@ -252,10 +261,34 @@ export class SidebarWidgetStudio extends SidebarPage {
     ></panel-item>`;
   }
 
+  #sizeMenuTemplate(widget) {
+    if (widget.sizes.length < 2) {
+      return nothing;
+    }
+    // panel-item copies slotted text into its label, so leave no whitespace
+    // around the span.
+    return html`<panel-item submenu no-icon aria-haspopup="menu"
+      ><span data-l10n-id="widget-studio-card-menu-change-size"></span
+      ><panel-list slot="submenu">
+        ${widget.sizes.map(
+          size =>
+            html`<panel-item
+              type="checkbox"
+              data-l10n-id=${SIZE_L10N_IDS[size]}
+              .checked=${size == widget.size}
+              @click=${() => this.#changeSize(widget, size)}
+            ></panel-item>`
+        )}
+      </panel-list></panel-item
+    >`;
+  }
+
   #cardMenuTemplate(widget) {
     return html`<panel-list slot="menu">
       ${this.#editMenuItemTemplate(widget)}
       ${this.#moveMenuItemTemplate(widget)}
+      <hr />
+      ${this.#sizeMenuTemplate(widget)}
       <panel-item
         no-icon
         data-l10n-id="widget-studio-card-menu-delete"

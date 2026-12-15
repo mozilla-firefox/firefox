@@ -70,6 +70,9 @@ widget-studio-card-menu-button =
 widget-studio-card-menu-edit = Edit
 widget-studio-card-menu-move-to-homepage = Move to homepage
 widget-studio-card-menu-move-to-sidebar = Move to sidebar
+widget-studio-card-menu-change-size = Change Size
+widget-studio-card-menu-size-medium = Medium
+widget-studio-card-menu-size-large = Large
 # Opens a confirmation dialog to delete the widget.
 widget-studio-card-menu-delete = Delete
 
