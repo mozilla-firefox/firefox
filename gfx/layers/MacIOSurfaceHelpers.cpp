@@ -26,12 +26,70 @@ static nsresult CopyFromLockedMacIOSurface(MacIOSurface* aSurface,
   size_t bytesPerRow = aSurface->GetBytesPerRow();
   SurfaceFormat ioFormat = aSurface->GetFormat();
 
-  if ((ioFormat == SurfaceFormat::NV12 || ioFormat == SurfaceFormat::NV16 ||
-       ioFormat == SurfaceFormat::YUY2 || ioFormat == SurfaceFormat::P010 ||
-       ioFormat == SurfaceFormat::P210) &&
+  const bool ioFormatNV12 = ioFormat == SurfaceFormat::NV12;
+  const bool ioFormatNV16 = ioFormat == SurfaceFormat::NV16;
+  const bool ioFormatP010 = ioFormat == SurfaceFormat::P010;
+  const bool ioFormatP210 = ioFormat == SurfaceFormat::P210;
+  const bool ioFormatYUY2 = ioFormat == SurfaceFormat::YUY2;
+
+  if ((ioFormatNV12 || ioFormatNV16 || ioFormatYUY2 || ioFormatP010 ||
+       ioFormatP210) &&
       (aSize.width > PlanarYCbCrImage::MAX_DIMENSION ||
        aSize.height > PlanarYCbCrImage::MAX_DIMENSION)) {
     return NS_ERROR_FAILURE;
+  }
+
+  const size_t width = static_cast<size_t>(aSize.width);
+  const size_t height = static_cast<size_t>(aSize.height);
+
+  // validate IOSurface, check sizes
+  if (ioFormatNV12 || ioFormatP010 || ioFormatNV16) {
+    const size_t yBytesPerPixel = (ioFormatNV12) ? 1 : 2;
+    const size_t reqCbCrWidth = (width + 1) >> 1;
+    const size_t reqCbCrHeight = 0;
+    if (ioFormatNV16) {
+      const_cast<size_t&>(reqCbCrHeight) = height;
+    } else {
+      const_cast<size_t&>(reqCbCrHeight) = (height + 1) >> 1;
+    }
+
+    // plane count must be greater or equal to 2
+    if (NS_WARN_IF(aSurface->GetPlaneCount() < 2)) {
+      return NS_ERROR_FAILURE;
+    }
+
+    // validate that device pixel surface is wide enough
+    if (NS_WARN_IF(aSurface->GetDevicePixelWidth(1) < reqCbCrWidth)) {
+      return NS_ERROR_FAILURE;
+    }
+
+    // validate that device pixel height is tall enough
+    if (NS_WARN_IF(aSurface->GetDevicePixelHeight(1) < reqCbCrHeight)) {
+      return NS_ERROR_FAILURE;
+    }
+
+    // validate bytes per row of plane 0 in relation to width
+    if (NS_WARN_IF(aSurface->GetBytesPerRow(0) < width * yBytesPerPixel)) {
+      return NS_ERROR_FAILURE;
+    }
+
+    // validate bytes per row of plane 1 in relation to total pixels per row
+    if (NS_WARN_IF(aSurface->GetBytesPerRow(1) <
+                   aSurface->GetDevicePixelWidth(1) * 2 * yBytesPerPixel)) {
+      return NS_ERROR_FAILURE;
+    }
+  } else {
+    if (ioFormatYUY2) {
+      size_t widthRoundedUpEvenNumber =
+          (width + 1) & ~size_t(1);  // & all bits set except LSB ...'1111'1110
+      if (NS_WARN_IF(bytesPerRow < widthRoundedUpEvenNumber * 2)) {
+        return NS_ERROR_FAILURE;
+      }
+    } else {
+      if (NS_WARN_IF(bytesPerRow < width * 4)) {
+        return NS_ERROR_FAILURE;
+      }
+    }
   }
 
   if (ioFormat == SurfaceFormat::NV12 || ioFormat == SurfaceFormat::NV16) {
