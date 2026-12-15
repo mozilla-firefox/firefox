@@ -13114,8 +13114,6 @@ FuncOffsets BaseCompiler::finish() {
   MOZ_ASSERT(stk_.empty());
   MOZ_ASSERT(stackMapGenerator_.memRefsOnStk == 0);
 
-  masm.flushBuffer();
-
   return offsets_;
 }
 
