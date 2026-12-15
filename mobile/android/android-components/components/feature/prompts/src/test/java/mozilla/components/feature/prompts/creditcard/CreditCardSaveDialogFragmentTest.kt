@@ -460,6 +460,36 @@ class CreditCardSaveDialogFragmentTest {
     }
 
     @Test
+    fun `WHEN the user saves edits with a changed field THEN the save prompt edited fact is emitted with the card status`() {
+        val scenario = launchSecurityCodeFragment(TestPromptFeature(pendingValidationDelegate), true)
+        scenario.onFragment { it.onCardChecked(CreditCardValidationDelegate.Result.CanBeCreated) }
+
+        CollectionProcessor.withFactCollection { facts ->
+            scenario.onFragment { it.onCardEdited(listOf(CreditCardAutofillDialogFacts.EditedField.EXPIRY_YEAR)) }
+
+            val fact = facts.single()
+            assertEquals(CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_EDITED, fact.item)
+            assertEquals(true, fact.metadata?.get(CreditCardAutofillDialogFacts.EditedField.EXPIRY_YEAR))
+            assertEquals(
+                CreditCardAutofillDialogFacts.CardStatus.NEW_CARD,
+                fact.metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS),
+            )
+        }
+    }
+
+    @Test
+    fun `WHEN the user saves edits without a changed field THEN no save prompt edited fact is emitted`() {
+        val scenario = launchSecurityCodeFragment(TestPromptFeature(pendingValidationDelegate), true)
+        scenario.onFragment { it.onCardChecked(CreditCardValidationDelegate.Result.CanBeCreated) }
+
+        CollectionProcessor.withFactCollection { facts ->
+            scenario.onFragment { it.onCardEdited(emptyList()) }
+
+            assertTrue(facts.isEmpty())
+        }
+    }
+
+    @Test
     fun `GIVEN the card was not checked yet WHEN the prompt is dismissed THEN no save prompt dismissed fact is emitted`() {
         val scenario = launchSecurityCodeFragment(TestPromptFeature(pendingValidationDelegate), true)
 

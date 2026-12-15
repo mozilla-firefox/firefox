@@ -23,6 +23,7 @@ class CreditCardAutofillDialogFacts {
         const val AUTOFILL_CREDIT_CARD_UPDATED = "autofill_credit_card_updated"
         const val AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN = "autofill_credit_card_save_prompt_shown"
         const val AUTOFILL_CREDIT_CARD_SAVE_PROMPT_DISMISSED = "autofill_credit_card_save_prompt_dismissed"
+        const val AUTOFILL_CREDIT_CARD_SAVE_PROMPT_EDITED = "autofill_credit_card_save_prompt_edited"
     }
 
     /** Keys used in the metadata of the emitted facts. */
@@ -45,6 +46,20 @@ class CreditCardAutofillDialogFacts {
     object DismissMethod {
         const val DISMISS_BUTTON = "dismiss_button"
         const val OUTSIDE_SHEET = "outside_sheet"
+    }
+
+    /**
+     * Fields of the edit card sheet. Each one is a key in the metadata of
+     * [Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_EDITED], true when the user changed the field.
+     */
+    object EditedField {
+        const val CARD_NUMBER = "card_number"
+        const val NAME_ON_CARD = "name_on_card"
+        const val EXPIRY_MONTH = "expiry_month"
+        const val EXPIRY_YEAR = "expiry_year"
+        const val SECURITY_CODE = "security_code"
+
+        internal val all = listOf(CARD_NUMBER, NAME_ON_CARD, EXPIRY_MONTH, EXPIRY_YEAR, SECURITY_CODE)
     }
 }
 
@@ -165,5 +180,21 @@ internal fun emitCreditCardSaveDismissedFact(dismissMethod: String, cardStatus: 
                 CreditCardAutofillDialogFacts.MetadataKeys.DISMISS_METHOD to dismissMethod,
                 CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to cardStatus,
             ),
+    )
+}
+
+/**
+ * @param editedFields The [CreditCardAutofillDialogFacts.EditedField]s that the user changed.
+ * @param cardStatus One of [CreditCardAutofillDialogFacts.CardStatus].
+ */
+internal fun emitCreditCardSaveEditedFact(editedFields: Collection<String>, cardStatus: String) {
+    emitCreditCardAutofillDialogFact(
+        Action.CONFIRM,
+        CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_EDITED,
+        metadata =
+            buildMap {
+                CreditCardAutofillDialogFacts.EditedField.all.forEach { put(it, it in editedFields) }
+                put(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS, cardStatus)
+            },
     )
 }

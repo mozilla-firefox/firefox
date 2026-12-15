@@ -47,6 +47,7 @@ import mozilla.components.compose.base.textfield.rememberSyncedTextFieldState
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.concept.storage.CreditCardEntry
 import mozilla.components.feature.prompts.R
+import mozilla.components.feature.prompts.facts.CreditCardAutofillDialogFacts
 import mozilla.components.support.utils.AMEX_SECURITY_CODE_LENGTH
 import mozilla.components.support.utils.creditCardIIN
 import mozilla.components.support.utils.ext.toCreditCardNumber
@@ -63,13 +64,14 @@ private const val CARD_NUMBER_GROUP_SIZE = 4
  * only returns the edited [CreditCardEntry] to the prompt.
  *
  * @param creditCard The [CreditCardEntry] to edit.
- * @param onSave Invoked with the edited [CreditCardEntry] when the user saves the edits.
+ * @param onSave Invoked when the user saves the edits, with the edited [CreditCardEntry] and the
+ *   [CreditCardAutofillDialogFacts.EditedField]s that the user changed.
  * @param onCancel Invoked when the user discards the edits.
  */
 @Composable
 internal fun CreditCardEditContent(
     creditCard: CreditCardEntry,
-    onSave: (CreditCardEntry) -> Unit,
+    onSave: (CreditCardEntry, List<String>) -> Unit,
     onCancel: () -> Unit,
 ) {
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
@@ -137,14 +139,13 @@ internal fun CreditCardEditContent(
                     ),
                 onCancel = onCancel,
                 onSave = {
-                    onSave(
-                        creditCard.withEdits(
-                            number = number,
-                            name = name,
-                            expiryMonth = month ?: return@EditButtonsRow,
-                            expiryYear = year ?: return@EditButtonsRow,
-                            securityCode = securityCode,
-                        )
+                    creditCard.saveEdits(
+                        number = number,
+                        name = name,
+                        expiryMonth = month ?: return@EditButtonsRow,
+                        expiryYear = year ?: return@EditButtonsRow,
+                        securityCode = securityCode,
+                        onSave = onSave,
                     )
                 },
             )
@@ -348,6 +349,49 @@ internal fun CreditCardEntry.withEdits(
     )
 }
 
+/** Invokes [onSave] with the edited card and the fields that the user changed. */
+private fun CreditCardEntry.saveEdits(
+    number: String,
+    name: String,
+    expiryMonth: Int,
+    expiryYear: Int,
+    securityCode: String,
+    onSave: (CreditCardEntry, List<String>) -> Unit,
+) {
+    onSave(
+        withEdits(number, name, expiryMonth, expiryYear, securityCode),
+        editedFields(number, name, expiryMonth, expiryYear, securityCode),
+    )
+}
+
+/**
+ * Returns the [CreditCardAutofillDialogFacts.EditedField]s whose values from the edit card sheet differ from this
+ * [CreditCardEntry].
+ */
+internal fun CreditCardEntry.editedFields(
+    number: String,
+    name: String,
+    expiryMonth: Int,
+    expiryYear: Int,
+    securityCode: String,
+): List<String> = buildList {
+    if (number.filter { it.isDigit() } != this@editedFields.number.filter { it.isDigit() }) {
+        add(CreditCardAutofillDialogFacts.EditedField.CARD_NUMBER)
+    }
+    if (name.trim() != this@editedFields.name.trim()) {
+        add(CreditCardAutofillDialogFacts.EditedField.NAME_ON_CARD)
+    }
+    if (expiryMonth != this@editedFields.expiryMonth.toIntOrNull()) {
+        add(CreditCardAutofillDialogFacts.EditedField.EXPIRY_MONTH)
+    }
+    if (expiryYear != this@editedFields.expiryYear.toIntOrNull()) {
+        add(CreditCardAutofillDialogFacts.EditedField.EXPIRY_YEAR)
+    }
+    if (securityCode != cardCvv.orEmpty()) {
+        add(CreditCardAutofillDialogFacts.EditedField.SECURITY_CODE)
+    }
+}
+
 @PreviewLightDark
 @Composable
 private fun CreditCardEditContentPreview() {
@@ -367,7 +411,7 @@ private fun CreditCardEditContentPreview() {
                         cardType = "mastercard",
                         cardCvv = "123",
                     ),
-                onSave = {},
+                onSave = { _, _ -> },
                 onCancel = {},
             )
         }

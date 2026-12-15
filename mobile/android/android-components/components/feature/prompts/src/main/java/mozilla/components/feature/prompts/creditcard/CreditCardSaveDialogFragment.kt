@@ -48,6 +48,7 @@ import mozilla.components.feature.prompts.facts.creditCardStatus
 import mozilla.components.feature.prompts.facts.emitCreditCardAutofillCreatedFact
 import mozilla.components.feature.prompts.facts.emitCreditCardAutofillUpdatedFact
 import mozilla.components.feature.prompts.facts.emitCreditCardSaveDismissedFact
+import mozilla.components.feature.prompts.facts.emitCreditCardSaveEditedFact
 import mozilla.components.feature.prompts.facts.emitCreditCardSaveShownFact
 import mozilla.components.support.ktx.android.content.appName
 import mozilla.components.support.ktx.android.view.toScope
@@ -154,7 +155,8 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
                 if (isEditing) {
                     CreditCardEditContent(
                         creditCard = card,
-                        onSave = { editedCard ->
+                        onSave = { editedCard, editedFields ->
+                            onCardEdited(editedFields)
                             card = editedCard
                             isEditing = false
                         },
@@ -282,6 +284,17 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
             is Result.CanBeUpdated -> {
                 emitCreditCardAutofillUpdatedFact(saveSecurityCode)
             }
+        }
+    }
+
+    /**
+     * Called when the user saves the edit sheet. Emits the edited fact with the card status of the prompt when the user
+     * changed at least one of [editedFields].
+     */
+    @VisibleForTesting
+    internal fun onCardEdited(editedFields: List<String>) {
+        if (editedFields.isNotEmpty()) {
+            emitCreditCardSaveEditedFact(editedFields, cardStatus)
         }
     }
 

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.concept.storage.CreditCardEntry
 import mozilla.components.feature.prompts.R
+import mozilla.components.feature.prompts.facts.CreditCardAutofillDialogFacts
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -52,7 +53,7 @@ class CreditCardEditContentTest {
     fun `WHEN non-digits or more than 4 digits are typed as the security code THEN the first 4 digits are saved`() {
         var saved: CreditCardEntry? = null
         composeTestRule.setContent {
-            CreditCardEditContent(creditCard = amexCard, onSave = { saved = it }, onCancel = {})
+            CreditCardEditContent(creditCard = amexCard, onSave = { card, _ -> saved = card }, onCancel = {})
         }
 
         securityCodeField().performTextInput("1a2345")
@@ -194,7 +195,7 @@ class CreditCardEditContentTest {
     @Test
     fun `GIVEN a card that is not American Express WHEN 4 digits are typed as the security code THEN the 3 digit error is shown and the edits cannot be saved`() {
         composeTestRule.setContent {
-            CreditCardEditContent(creditCard = creditCard.copy(cardCvv = null), onSave = {}, onCancel = {})
+            CreditCardEditContent(creditCard = creditCard.copy(cardCvv = null), onSave = { _, _ -> }, onCancel = {})
         }
 
         securityCodeField().performTextInput("1234")
@@ -211,7 +212,7 @@ class CreditCardEditContentTest {
     @Test
     fun `GIVEN an American Express card WHEN 3 digits are typed as the security code THEN the American Express error is shown and the edits cannot be saved`() {
         composeTestRule.setContent {
-            CreditCardEditContent(creditCard = amexCard, onSave = {}, onCancel = {})
+            CreditCardEditContent(creditCard = amexCard, onSave = { _, _ -> }, onCancel = {})
         }
 
         securityCodeField().performTextInput("123")
@@ -231,7 +232,7 @@ class CreditCardEditContentTest {
         composeTestRule.setContent {
             CreditCardEditContent(
                 creditCard = creditCard.copy(cardCvv = "1234"),
-                onSave = { saved = it },
+                onSave = { card, _ -> saved = card },
                 onCancel = {},
             )
         }
@@ -270,5 +271,55 @@ class CreditCardEditContentTest {
         assertFalse(
             isSecurityCodeValid(securityCode = "1234", storedSecurityCode = "123", cardNumber = creditCard.number)
         )
+    }
+
+    @Test
+    fun `WHEN the values are unchanged THEN no field is edited`() {
+        val edited =
+            creditCard.editedFields(
+                number = "5555 5555 5555 4444",
+                name = " Banana Apple ",
+                expiryMonth = 5,
+                expiryYear = 2030,
+                securityCode = "123",
+            )
+
+        assertEquals(emptyList<String>(), edited)
+    }
+
+    @Test
+    fun `WHEN every value is changed THEN every field is edited`() {
+        val edited =
+            creditCard.editedFields(
+                number = "4111 1111 1111 1111",
+                name = "Firstname Lastname",
+                expiryMonth = 8,
+                expiryYear = 2031,
+                securityCode = "",
+            )
+
+        assertEquals(
+            listOf(
+                CreditCardAutofillDialogFacts.EditedField.CARD_NUMBER,
+                CreditCardAutofillDialogFacts.EditedField.NAME_ON_CARD,
+                CreditCardAutofillDialogFacts.EditedField.EXPIRY_MONTH,
+                CreditCardAutofillDialogFacts.EditedField.EXPIRY_YEAR,
+                CreditCardAutofillDialogFacts.EditedField.SECURITY_CODE,
+            ),
+            edited,
+        )
+    }
+
+    @Test
+    fun `WHEN only the security code is edited and saved THEN only the security code is returned as edited`() {
+        var savedFields: List<String>? = null
+        composeTestRule.setContent {
+            CreditCardEditContent(creditCard = amexCard, onSave = { _, fields -> savedFields = fields }, onCancel = {})
+        }
+
+        securityCodeField().performTextInput("1234")
+        composeTestRule.onNodeWithText(saveButtonText).performClick()
+
+        assertEquals(listOf(CreditCardAutofillDialogFacts.EditedField.SECURITY_CODE), savedFields)
     }
 }

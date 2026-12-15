@@ -932,6 +932,43 @@ class MetricControllerTest {
     }
 
     @Test
+    fun `WHEN processing a CreditCardAutofillDialog save prompt edited fact THEN savePromptEdited is recorded with the edited fields and card status`() {
+        val controller = createReleaseMetricController()
+        val fact =
+            Fact(
+                Component.FEATURE_PROMPTS,
+                Action.CONFIRM,
+                CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_EDITED,
+                metadata =
+                    mapOf(
+                        CreditCardAutofillDialogFacts.EditedField.CARD_NUMBER to false,
+                        CreditCardAutofillDialogFacts.EditedField.NAME_ON_CARD to false,
+                        CreditCardAutofillDialogFacts.EditedField.EXPIRY_MONTH to false,
+                        CreditCardAutofillDialogFacts.EditedField.EXPIRY_YEAR to true,
+                        CreditCardAutofillDialogFacts.EditedField.SECURITY_CODE to true,
+                        CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to
+                            CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITH_CVV,
+                    ),
+            )
+
+        controller.run {
+            fact.process()
+        }
+
+        assertEquals(
+            mapOf(
+                "card_number" to "false",
+                "name_on_card" to "false",
+                "expiry_month" to "false",
+                "expiry_year" to "true",
+                "security_code" to "true",
+                "card_status" to "existing_card_with_cvv",
+            ),
+            CreditCards.savePromptEdited.testGetValue()!!.single().extra,
+        )
+    }
+
+    @Test
     fun `WHEN processing CreditCardAutofillDialog create and update facts THEN they are recorded with the toggle state`() {
         val controller = createReleaseMetricController()
         listOf(

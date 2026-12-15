@@ -205,4 +205,34 @@ class CreditCardAutofillDialogFactsTest {
             )
         }
     }
+
+    @Test
+    fun `Emits facts for save prompt edited events with a boolean for each field and the card status`() {
+        CollectionProcessor.withFactCollection { facts ->
+            emitCreditCardSaveEditedFact(
+                listOf(
+                    CreditCardAutofillDialogFacts.EditedField.EXPIRY_YEAR,
+                    CreditCardAutofillDialogFacts.EditedField.SECURITY_CODE,
+                ),
+                CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITHOUT_CVV,
+            )
+
+            val fact = facts.single()
+            assertEquals(Component.FEATURE_PROMPTS, fact.component)
+            assertEquals(Action.CONFIRM, fact.action)
+            assertEquals(CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_EDITED, fact.item)
+            assertEquals(
+                mapOf(
+                    CreditCardAutofillDialogFacts.EditedField.CARD_NUMBER to false,
+                    CreditCardAutofillDialogFacts.EditedField.NAME_ON_CARD to false,
+                    CreditCardAutofillDialogFacts.EditedField.EXPIRY_MONTH to false,
+                    CreditCardAutofillDialogFacts.EditedField.EXPIRY_YEAR to true,
+                    CreditCardAutofillDialogFacts.EditedField.SECURITY_CODE to true,
+                    CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to
+                        CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITHOUT_CVV,
+                ),
+                fact.metadata,
+            )
+        }
+    }
 }
