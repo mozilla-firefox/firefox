@@ -629,17 +629,26 @@ add_task(async function testPresetChecksJavascriptTracing() {
   clearLoggingPrefs();
 });
 
-// Test that a preset persisted from a previous session is reflected in the
-// JavaScript tracing checkbox at load time, even though the preset dropdown
-// itself is not restored from the preference.
-add_task(async function testPersistedPresetChecksJavascriptTracing() {
+// Test that a logging preset stored by an older version doesn't carry over when
+// about:logging is opened, so that nothing is logged unless the user selects it.
+add_task(async function testStoredPresetNotRestored() {
   Services.prefs.setCharPref("logging.config.preset", "vpn");
   await BrowserTestUtils.withNewTab(PAGE, async browser => {
     await SpecialPowers.spawn(browser, [], async () => {
+      let $ = content.document.querySelector.bind(content.document);
+      Assert.equal(
+        $("#logging-preset-dropdown").value,
+        "custom",
+        "The stored preset isn't selected."
+      );
+      Assert.equal(
+        content.settings().loggingPreset,
+        "custom",
+        "The stored preset isn't used for the profiler settings."
+      );
       Assert.ok(
-        content.document.querySelector("#with-javascript-tracing-checkbox")
-          .checked,
-        "A persisted preset checks the JavaScript tracing checkbox at load time."
+        !$("#with-javascript-tracing-checkbox").checked,
+        "The stored preset doesn't check the JavaScript tracing checkbox."
       );
     });
   });

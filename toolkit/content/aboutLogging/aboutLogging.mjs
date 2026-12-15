@@ -288,7 +288,6 @@ function populatePresets() {
       $("#log-modules").value = gLoggingPresets[dropdown.value].modules;
     }
     setPresetAndDescription(dropdown.value);
-    Services.prefs.setCharPref("logging.config.preset", dropdown.value);
     updateJavascriptTracing();
     updateToggleLoggingButton();
   };
@@ -567,15 +566,6 @@ function init() {
   gDashboard.enableLogging = true;
 
   populatePresets();
-
-  // This must happen before parseURL, otherwise it would clobber the logging
-  // preset the URL parameters have selected: setting the module list from the
-  // URL switches the dropdown to "custom", which writes "custom" to this pref.
-  try {
-    let loggingPreset = Services.prefs.getCharPref("logging.config.preset");
-    gLoggingSettings.loggingPreset = loggingPreset;
-  } catch {}
-
   parseURL();
 
   $("#log-file-configuration").addEventListener("submit", e => {
