@@ -30,6 +30,11 @@ describe("First-turn outcome telemetry", () => {
       undefined,
       "Failure does not count as successful completion"
     );
+    Assert.equal(
+      Glean.smartWindow.accumulatedTimeToFirstChunk.testGetValue(),
+      undefined,
+      "A failed turn does not record accumulated timing"
+    );
 
     aiWindow.handleFooterAction({ action: "retry-after-error" });
     await page.engine.respondTo({ purpose: "chat", response: "Recovered." });
@@ -47,6 +52,11 @@ describe("First-turn outcome telemetry", () => {
       Glean.smartWindow.timeToTurnComplete.testGetValue(),
       undefined,
       "A successful retry does not turn a failed first attempt into a sample"
+    );
+    Assert.equal(
+      Glean.smartWindow.accumulatedTimeToFirstChunk.testGetValue(),
+      undefined,
+      "A successful retry after failure does not record accumulated timing"
     );
   });
 
@@ -72,6 +82,11 @@ describe("First-turn outcome telemetry", () => {
       Glean.smartWindow.timeToTurnComplete.testGetValue(),
       undefined,
       "A cancelled turn never records successful completion"
+    );
+    Assert.equal(
+      Glean.smartWindow.accumulatedTimeToFirstChunk.testGetValue(),
+      undefined,
+      "A late reply after cancellation does not record accumulated timing"
     );
   });
 });

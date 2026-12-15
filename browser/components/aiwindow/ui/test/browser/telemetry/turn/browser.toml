@@ -1,10 +1,12 @@
-# First-turn and request/response telemetry tests.
+# Chat turn and request/response telemetry tests.
 [DEFAULT]
 support-files = [
   "head.js",
   "head_request_response_telemetry.js",
   "../../head-common.js",
 ]
+
+["browser_smartwindow_accumulated_time_to_first_chunk.js"]
 
 ["browser_smartwindow_first_action_log_telemetry.js"]
 

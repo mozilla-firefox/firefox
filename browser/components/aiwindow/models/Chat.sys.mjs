@@ -439,6 +439,9 @@ function recordToolCallEvent({ toolName, mode, conversation, error }) {
  *   model response omitted usage.
  * @property {number} toolCallCount - Model-requested tool executions attempted,
  *   including execution failures but excluding calls rejected before execution.
+ * @property {number | null} accumulatedTimeToFirstChunk - Sum of request times
+ *   to first output chunk across chat model calls, or null if any are missing.
+ * @property {number} modelRequestCount - Number of chat model requests in the turn.
  */
 
 /**
@@ -576,7 +579,12 @@ Object.assign(Chat, {
 
     let fullResponseText = "";
     /** @type {ChatTurnResult} */
-    const turnResult = { outputTokens: 0, toolCallCount: 0 };
+    const turnResult = {
+      outputTokens: 0,
+      toolCallCount: 0,
+      accumulatedTimeToFirstChunk: 0,
+      modelRequestCount: 0,
+    };
 
     // A search handoff sets `_searchExecutedTurn` (in executeToolByName). If a
     // later re-entry on the same turn (openSidebarAndContinue -> fetchWithHistory)
@@ -627,19 +635,28 @@ Object.assign(Chat, {
         {},
         "chat-server-request-start"
       );
-      const turnStart = ChromeUtils.now();
+      const requestStartTime = ChromeUtils.now();
+
       try {
         this.lastUsage = null;
         const response = await conversation.receiveResponse(
           streamModelResponse(),
-          { signal, turnAttemptId }
+          { signal, turnAttemptId, requestStartTime }
         );
+
         fullResponseText = response.fullResponseText;
         pendingToolCalls = response.pendingToolCalls;
+        turnResult.modelRequestCount++;
         turnResult.outputTokens =
           turnResult.outputTokens !== null &&
           response.usage?.completion_tokens != null
             ? turnResult.outputTokens + response.usage.completion_tokens
+            : null;
+        turnResult.accumulatedTimeToFirstChunk =
+          turnResult.accumulatedTimeToFirstChunk !== null &&
+          response.timeToFirstOutputChunk != null
+            ? turnResult.accumulatedTimeToFirstChunk +
+              response.timeToFirstOutputChunk
             : null;
 
         // Debug logging: Record the raw text and requested tool calls from the model
@@ -658,7 +675,7 @@ Object.assign(Chat, {
       } finally {
         ChromeUtils.addProfilerMarker(
           "SmartWindow",
-          { startTime: turnStart },
+          { startTime: requestStartTime },
           "ServerE2E"
         );
       }

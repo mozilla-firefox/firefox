@@ -399,23 +399,38 @@ export class Conversation {
    * @param {Message} currentMessage
    * @param {(text: string, message: Message, parserState: ReturnType<typeof createParserState>) => void} [onModelTextChunk=this.handleChunk.bind(this)]
    *   The handler for raw text from each model chunk.
-   * @returns {Promise<{pendingToolCalls, fullResponseText, usage, finishReason, currentMessage}>}
+   * @param {number} [requestStartTime] - The request's start time from `ChromeUtils.now()`.
+   * @returns {Promise<{pendingToolCalls, fullResponseText, usage, finishReason, currentMessage, timeToFirstOutputChunk: number | null}>}
    *   `finishReason` is the stream's final `finish_reason`, or null if none
    *   arrived.
+   *   `timeToFirstOutputChunk` is the wait in milliseconds for the first
+   *   generated text or tool call, or null when the wait was not measured.
    */
   async receiveResponse(
     stream,
     currentMessage,
-    onModelTextChunk = this.handleChunk.bind(this)
+    onModelTextChunk = this.handleChunk.bind(this),
+    requestStartTime
   ) {
     const parserState = createParserState();
     let pendingToolCalls = null;
     let fullResponseText = "";
     let usage = null;
     let finishReason = null;
+    let timeToFirstOutputChunk = null;
 
     for await (const chunk of stream) {
       usage = chunk?.usage;
+
+      if (
+        requestStartTime !== undefined &&
+        timeToFirstOutputChunk === null &&
+        !chunk.isPrompt &&
+        (chunk.text || chunk.toolCalls?.length)
+      ) {
+        timeToFirstOutputChunk = ChromeUtils.now() - requestStartTime;
+      }
+
       if (chunk.text) {
         fullResponseText += chunk.text;
         onModelTextChunk(chunk.text, currentMessage, parserState);
@@ -440,6 +455,7 @@ export class Conversation {
       usage,
       finishReason,
       currentMessage,
+      timeToFirstOutputChunk,
     };
   }
 

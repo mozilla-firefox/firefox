@@ -56,13 +56,22 @@ describe("Smart Window reply text gap telemetry", () => {
 
     info("Finish the stream with a token that does not change reply text");
     await setChatUpdateTime(chatBrowser, 2000);
-    token.resolve({ text: "§followup: Which tabs are open?§" });
+    token.resolve({
+      text: "§followup: Which tabs are open?§",
+      usage: { completion_tokens: 7 },
+    });
     await replyTextGapQueriesSettled;
 
+    const events = metric.testGetValue();
     Assert.deepEqual(
-      metric.testGetValue()?.map(({ extra }) => extra.duration),
+      events?.map(({ extra }) => extra.duration),
       ["80"],
       "The sample excludes internal tokens and the wait for completion"
+    );
+    Assert.equal(
+      events?.[0]?.extra.output_tokens,
+      "7",
+      "The gap sample includes the turn's reported output token total"
     );
   });
 
@@ -186,10 +195,12 @@ describe("Smart Window reply text gap telemetry", () => {
             turn_index: turn.turn_index,
             context_message_count: turn.context_message_count,
             context_length: turn.context_length,
+            model_request_count: "2",
+            tool_call_count: "1",
             duration: "50",
           },
         ],
-        "The measured gap excludes tool time and uses the completed turn's context"
+        "The gap uses completed-turn extras and omits unreported token usage"
       );
     });
 

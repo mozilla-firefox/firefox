@@ -379,15 +379,19 @@ export class ChatConversation extends Conversation {
 
   /**
    * @param {AsyncIterable} stream - Model response stream from `runWithGenerator`.
-   * @param {object} [options]
+   * @param {object} [options={}]
    * @param {AbortSignal} [options.signal] - The turn's signal. A stream the
    *   user stopped ends without a `finish_reason` and is not incomplete.
    * @param {symbol} [options.turnAttemptId] - Identifies the attempt producing live model text.
+   * @param {number} [options.requestStartTime] - The request's start time from `ChromeUtils.now()`.
    * @throws {Error} With clientReason "incompleteResponse" when the stream
    *   ended before the model finished its reply. The partial reply is kept but
    *   not marked complete; see discardUnfinishedReply.
    */
-  async receiveResponse(stream, { signal, turnAttemptId } = {}) {
+  async receiveResponse(
+    stream,
+    { signal, turnAttemptId, requestStartTime } = {}
+  ) {
     this.#unfinishedReply = null;
     const currentMessage = this.#getStreamTarget();
     const replyTextUpdateInfo = turnAttemptId
@@ -414,7 +418,8 @@ export class ChatConversation extends Conversation {
         replyTextUpdateInfo
           ? (text, message, parserState) =>
               this.handleChunk(text, message, parserState, replyTextUpdateInfo)
-          : undefined
+          : undefined,
+        requestStartTime
       );
     } catch (e) {
       // An aborted or failed stream skips the persist below, so land what
@@ -506,6 +511,7 @@ export class ChatConversation extends Conversation {
       pendingToolCalls: result.pendingToolCalls,
       fullResponseText: result.fullResponseText,
       usage: result.usage,
+      timeToFirstOutputChunk: result.timeToFirstOutputChunk,
     };
   }
 

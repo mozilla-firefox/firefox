@@ -124,6 +124,11 @@ async function testTurnCompletion(turn, { useTool }) {
     "All attempted tool executions are counted"
   );
   Assert.equal(
+    Number(extra.model_request_count),
+    useTool ? 3 : 1,
+    "The initial model request and all follow-ups are counted"
+  );
+  Assert.equal(
     Number(extra.output_tokens),
     useTool ? 21 : 11,
     "Output tokens include every model response in the first turn"
@@ -176,6 +181,11 @@ async function testTurnCompletion(turn, { useTool }) {
     1,
     "Retrying the first turn does not record again"
   );
+  Assert.equal(
+    Glean.smartWindow.accumulatedTimeToFirstChunk.testGetValue()?.length,
+    1,
+    "Retrying the completed turn keeps only the original timing sample"
+  );
 
   info("Submit a later turn in the same conversation");
   await typeInSmartbar(browser, "another question");
@@ -204,6 +214,11 @@ async function testTurnCompletion(turn, { useTool }) {
     Number(later.turn_index),
     1,
     "A retry does not advance the turn index"
+  );
+  Assert.equal(
+    Number(later.model_request_count),
+    1,
+    "A later turn counts only its own request"
   );
   Assert.equal(
     later.chat_id,

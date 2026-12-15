@@ -3112,22 +3112,31 @@ export class AIWindow extends MozLitElement {
           turn_index: turnContext.turnIndex,
           context_message_count: turnContext.contextMessageCount,
           context_length: turnContext.contextLength,
+          model_request_count: turnResult.modelRequestCount,
+          tool_call_count: turnResult.toolCallCount,
+          ...(turnResult.outputTokens !== null && {
+            output_tokens: turnResult.outputTokens,
+          }),
         };
 
         Glean.smartWindow.timeToTurnComplete.record({
           ...turnExtras,
           duration: Math.round(ChromeUtils.now() - turnContext.startedAt),
-          tool_call_count: turnResult.toolCallCount,
-          ...(turnResult.outputTokens !== null && {
-            output_tokens: turnResult.outputTokens,
-          }),
         });
+
+        if (turnResult.accumulatedTimeToFirstChunk !== null) {
+          Glean.smartWindow.accumulatedTimeToFirstChunk.record({
+            ...turnExtras,
+            duration: Math.round(turnResult.accumulatedTimeToFirstChunk),
+          });
+        }
 
         if (
           replyTextGapTracking?.hasTaggedFirstReplyTextUpdate &&
           this.#replyTextGapTracking === replyTextGapTracking &&
           replyTextGapTracking.actor === this.#getAIChatContentActor()
         ) {
+          // Clearing isGenerating drops the measurement in chat content.
           replyTextGapTracking.actor
             .takeMaxReplyTextUpdateGap(replyTextGapTracking.requestId)
             .catch(() => null)

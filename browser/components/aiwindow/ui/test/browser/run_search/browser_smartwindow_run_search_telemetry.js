@@ -136,6 +136,11 @@ describe("run_search telemetry", () => {
       () => !sidebarWindow.isGenerating,
       "The sidebar finishes the first turn"
     );
+    Assert.equal(
+      Glean.smartWindow.accumulatedTimeToFirstChunk.testGetValue(),
+      undefined,
+      "A turn handed off to the sidebar does not record accumulated timing"
+    );
     const replyTextGapEvents =
       Glean.smartWindow.largestReplyTextUpdateGap.testGetValue() ?? [];
     Assert.lessOrEqual(

@@ -10,7 +10,7 @@ const { SERVICE_TYPES, PURPOSES } = ChromeUtils.importESModule(
 const TEST_MODEL = "test-model";
 
 describe("Chat over HTTP", () => {
-  it("streams the reply and its usage end to end", async () => {
+  it("streams the reply and measures the wait for its first output", async () => {
     const requests = [];
     await MockOpenAIServer.withServer(
       {
@@ -42,7 +42,12 @@ describe("Chat over HTTP", () => {
           feature: MODEL_FEATURES.CHAT,
         });
         conversation.engine = engine;
-        await Chat.fetchWithHistory({ conversation });
+
+        const turn = await Chat.fetchWithHistory({ conversation });
+
+        if (!turn) {
+          throw new Error("Expected the HTTP chat turn to complete");
+        }
 
         Assert.equal(
           getLastAssistantResponse(conversation).content.body,
@@ -51,6 +56,16 @@ describe("Chat over HTTP", () => {
         );
 
         Assert.equal(requests.length, 1, "Single OpenAI request sent");
+        Assert.equal(
+          turn.modelRequestCount,
+          1,
+          "The single request is counted"
+        );
+        Assert.ok(
+          Number.isFinite(turn.accumulatedTimeToFirstChunk) &&
+            turn.accumulatedTimeToFirstChunk >= 0,
+          "The chat turn measures the wait for the first output from the HTTP stream"
+        );
         Assert.ok(requests[0].stream, "Request uses streaming");
         Assert.equal(requests[0].messages?.length, 1, "User message forwarded");
         Assert.equal(

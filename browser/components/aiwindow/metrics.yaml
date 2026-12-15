@@ -791,8 +791,10 @@ smart_window:
       Cancelled and failed attempts and retries are excluded.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2073261
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073265
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2073261
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073265
     data_sensitivity:
       - interaction
     notification_emails: *emails
@@ -812,18 +814,24 @@ smart_window:
         description: >
           The time from the original response request start to turn completion,
           including engine and prompt preparation.
-      output_tokens:
+      output_tokens: &output_tokens
         type: quantity
         unit: count
         description: >
           The sum of backend completion tokens across chat model responses in the
           turn, including tool follow-up responses but excluding direct tool
           answer streams. Omitted if any chat model response lacks completion-token usage.
-      tool_call_count:
+      tool_call_count: &tool_call_count
         type: quantity
         unit: count
         description: >
           The number of model-requested tool executions attempted during the chat turn.
+      model_request_count: &model_request_count
+        type: quantity
+        unit: count
+        description: >
+          The number of requests issued by the chat model loop, including
+          follow-ups after tool execution. Excludes requests made inside tools.
 
   largest_reply_text_update_gap:
     type: event
@@ -834,8 +842,10 @@ smart_window:
       one stream has two or more visible text updates.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2073262
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073265
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2073262
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073265
     data_sensitivity:
       - interaction
     notification_emails: *emails
@@ -853,6 +863,42 @@ smart_window:
         type: quantity
         unit: ms
         description: The largest gap between consecutive text updates within a model stream.
+      output_tokens: *output_tokens
+      tool_call_count: *tool_call_count
+      model_request_count: *model_request_count
+
+  accumulated_time_to_first_chunk:
+    type: event
+    description: >
+      The sum of client-side waits for the first output chunk of each chat model
+      request in a successfully completed turn.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073265
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073265
+    data_sensitivity:
+      - interaction
+    notification_emails: *emails
+    expires: never
+    extra_keys:
+      location: *location
+      chat_id: *chat_id
+      message_seq: *message_seq
+      request_id: *request_id
+      model: *model
+      turn_index: *turn_index
+      context_message_count: *context_message_count
+      context_length: *context_length
+      duration:
+        type: quantity
+        unit: ms
+        description: >
+          The sum of the waits from preparing each request's conversation
+          snapshot until Smart Window receives the first chunk containing
+          generated text or a fully assembled tool call.
+      output_tokens: *output_tokens
+      tool_call_count: *tool_call_count
+      model_request_count: *model_request_count
 
   client_error:
     type: event
