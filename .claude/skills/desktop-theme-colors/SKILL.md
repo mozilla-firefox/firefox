@@ -170,7 +170,7 @@ system color as §1 "Two names can be one pair" in
 
 Pairing applies wherever system colors paint, filtered or not: content under
 forced colors, Windows chrome under `requested`, and `prefers-contrast`. The
-pairs, as `PAIRS` in `toolkit/themes/tools/pair_walk.py` lists them:
+pairs, as `PAIRS` in `toolkit/themes/tools/pair-walk.js` lists them:
 
 | background | text | border |
 |---|---|---|
