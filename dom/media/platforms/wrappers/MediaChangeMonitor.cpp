@@ -888,27 +888,61 @@ MediaChangeMonitor::MediaChangeMonitor(
       mParams(aParams) {}
 
 /* static */
+bool MediaChangeMonitor::IsNeeded(const CreateDecoderParams& aParams) {
+  if (aParams.mUseNullDecoder.mUse ||
+      !aParams.mWrappers.contains(media::Wrapper::MediaChangeMonitor)) {
+    return false;
+  }
+  const nsCString& mimeType = aParams.mConfig.mMimeType;
+  if (aParams.IsAudio()) {
+    return MP4Decoder::IsAAC(mimeType);
+  }
+  return aParams.IsVideo() &&
+         (VPXDecoder::IsVPX(mimeType) || AOMDecoder::IsAV1(mimeType) ||
+          MP4Decoder::IsHEVC(mimeType) || MP4Decoder::IsH264(mimeType));
+}
+
+/* static */
+UniquePtr<MediaChangeMonitor::CodecChangeMonitor>
+MediaChangeMonitor::CreateChangeMonitor(const CreateDecoderParams& aParams) {
+  if (!IsNeeded(aParams)) {
+    return nullptr;
+  }
+  if (aParams.IsAudio()) {
+    return std::make_unique<AACCodecChangeMonitor>(aParams.AudioConfig());
+  }
+  const VideoInfo& config = aParams.VideoConfig();
+  if (VPXDecoder::IsVPX(config.mMimeType)) {
+    return std::make_unique<VPXChangeMonitor>(config);
+  }
+  if (AOMDecoder::IsAV1(config.mMimeType)) {
+    return std::make_unique<AV1ChangeMonitor>(config);
+  }
+  if (MP4Decoder::IsHEVC(config.mMimeType)) {
+    return std::make_unique<HEVCChangeMonitor>(config);
+  }
+  return std::make_unique<H264ChangeMonitor>(aParams);
+}
+
+/* static */
+UniquePtr<TrackInfo> MediaChangeMonitor::GetUpdatedConfig(
+    const CreateDecoderParams& aParams) {
+  UniquePtr<CodecChangeMonitor> changeMonitor = CreateChangeMonitor(aParams);
+  if (!changeMonitor) {
+    return nullptr;
+  }
+  MOZ_ASSERT_IF(aParams.mOptions.contains(
+                    CreateDecoderParams::Option::AssertCanInstantiate),
+                changeMonitor->CanBeInstantiated());
+  return changeMonitor->Config().Clone();
+}
+
+/* static */
 RefPtr<PlatformDecoderModule::CreateDecoderPromise> MediaChangeMonitor::Create(
     PDMFactory* aPDMFactory, const CreateDecoderParams& aParams) {
   LOG("MediaChangeMonitor::Create, params = {}", aParams.ToString().get());
-  UniquePtr<CodecChangeMonitor> changeMonitor;
-  if (aParams.IsVideo()) {
-    const VideoInfo& config = aParams.VideoConfig();
-    if (VPXDecoder::IsVPX(config.mMimeType)) {
-      changeMonitor = std::make_unique<VPXChangeMonitor>(config);
-    } else if (AOMDecoder::IsAV1(config.mMimeType)) {
-      changeMonitor = std::make_unique<AV1ChangeMonitor>(config);
-    } else if (MP4Decoder::IsHEVC(config.mMimeType)) {
-      changeMonitor = std::make_unique<HEVCChangeMonitor>(config);
-    } else {
-      MOZ_ASSERT(MP4Decoder::IsH264(config.mMimeType));
-      changeMonitor = std::make_unique<H264ChangeMonitor>(aParams);
-    }
-  } else {
-    MOZ_ASSERT(MP4Decoder::IsAAC(aParams.AudioConfig().mMimeType));
-    changeMonitor =
-        std::make_unique<AACCodecChangeMonitor>(aParams.AudioConfig());
-  }
+  UniquePtr<CodecChangeMonitor> changeMonitor = CreateChangeMonitor(aParams);
+  MOZ_ASSERT(changeMonitor);
 
   // The change monitor may have an updated track config. E.g. the h264 monitor
   // may update the config after parsing extra data in the VideoInfo. Create a

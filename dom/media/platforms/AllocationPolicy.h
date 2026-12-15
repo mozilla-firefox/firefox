@@ -166,16 +166,6 @@ class AllocationWrapper final : public MediaDataDecoder {
     return mDecoder->GetDecodeProperty(aName);
   }
 
-  typedef MozPromise<RefPtr<MediaDataDecoder>, MediaResult,
-                     /* IsExclusive = */ true>
-      AllocateDecoderPromise;
-  // Will create a decoder has soon as one can be created according to the
-  // AllocPolicy (or GlobalAllocPolicy if aPolicy is null)
-  // Warning: all aParams members must be valid until the promise has been
-  // resolved, as some contains raw pointers to objects.
-  static RefPtr<AllocateDecoderPromise> CreateDecoder(
-      const CreateDecoderParams& aParams, AllocPolicy* aPolicy = nullptr);
-
  private:
   ~AllocationWrapper();
 

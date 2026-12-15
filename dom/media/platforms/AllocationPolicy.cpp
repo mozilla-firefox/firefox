@@ -176,48 +176,5 @@ RefPtr<ShutdownPromise> AllocationWrapper::Shutdown() {
       GetCurrentSerialEventTarget(), __func__,
       [token]() { return ShutdownPromise::CreateAndResolve(true, __func__); });
 }
-/* static */ RefPtr<AllocationWrapper::AllocateDecoderPromise>
-AllocationWrapper::CreateDecoder(const CreateDecoderParams& aParams,
-                                 AllocPolicy* aPolicy) {
-  RefPtr<AllocateDecoderPromise> p =
-      (aPolicy ? aPolicy : GlobalAllocPolicy::Instance(aParams.mType))
-          ->Alloc()
-          ->Then(
-              GetCurrentSerialEventTarget(), __func__,
-              [params =
-                   CreateDecoderParamsForAsync(aParams)](RefPtr<Token> aToken) {
-                // result may not always be updated by
-                // PDMFactory::CreateDecoder either when the creation
-                // succeeded or failed, as such it must be initialized to a
-                // fatal error by default.
-                MediaResult result =
-                    MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR,
-                                nsPrintfCString("error creating %s decoder",
-                                                TrackTypeToStr(params.mType)));
-                RefPtr<PDMFactory> pdm = new PDMFactory();
-                RefPtr<PlatformDecoderModule::CreateDecoderPromise> p =
-                    pdm->CreateDecoder(params)->Then(
-                        GetCurrentSerialEventTarget(), __func__,
-                        [aToken](RefPtr<MediaDataDecoder>&& aDecoder) mutable {
-                          RefPtr<AllocationWrapper> wrapper =
-                              new AllocationWrapper(aDecoder.forget(),
-                                                    aToken.forget());
-                          return AllocateDecoderPromise::CreateAndResolve(
-                              wrapper, __func__);
-                        },
-                        [](const MediaResult& aError) {
-                          return AllocateDecoderPromise::CreateAndReject(
-                              aError, __func__);
-                        });
-                return p;
-              },
-              []() {
-                return AllocateDecoderPromise::CreateAndReject(
-                    MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR,
-                                "Allocation policy expired"),
-                    __func__);
-              });
-  return p;
-}
 
 }  // namespace mozilla

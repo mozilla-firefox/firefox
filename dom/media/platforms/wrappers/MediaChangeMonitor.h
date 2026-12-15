@@ -31,6 +31,14 @@ class MediaChangeMonitor final
   static RefPtr<PlatformDecoderModule::CreateDecoderPromise> Create(
       PDMFactory* aPDMFactory, const CreateDecoderParams& aParams);
 
+  // Whether the decoder for aParams is to be wrapped in a MediaChangeMonitor.
+  static bool IsNeeded(const CreateDecoderParams& aParams);
+
+  // Returns the config that a MediaChangeMonitor would create the decoder for
+  // aParams with, or null if none is needed.
+  static UniquePtr<TrackInfo> GetUpdatedConfig(
+      const CreateDecoderParams& aParams);
+
   RefPtr<InitPromise> Init() override;
   RefPtr<DecodePromise> Decode(MediaRawData* aSample) override;
   RefPtr<DecodePromise> Drain() override;
@@ -100,6 +108,10 @@ class MediaChangeMonitor final
   };
 
  private:
+  // Returns null if IsNeeded(aParams) is false.
+  static UniquePtr<CodecChangeMonitor> CreateChangeMonitor(
+      const CreateDecoderParams& aParams);
+
   MediaChangeMonitor(PDMFactory* aPDMFactory,
                      UniquePtr<CodecChangeMonitor>&& aCodecChangeMonitor,
                      MediaDataDecoder* aDecoder,

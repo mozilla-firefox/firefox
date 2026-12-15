@@ -1406,10 +1406,9 @@ MediaCapabilities::CheckVideoDecodingInfo(
             PDMFactorySupport::IsSupportedAsync(params);
 
         if (checkDecoderInstance) {
-          // Strict path: create a decoder and query it directly for hardware
-          // acceleration. MediaDataDecoder keeps a reference to the
-          // config object, so we must keep it alive until the decoder has
-          // been shutdown.
+          // Strict path: ask the decoder modules about this configuration,
+          // which create a decoder and query it directly for hardware
+          // acceleration if they cannot.
           LOG("Using strict decoder probing for codec mime type '{}'", type);
           supportsPromise = supportsPromise->Then(
               GetCurrentSerialEventTarget(),
@@ -1439,7 +1438,8 @@ MediaCapabilities::CheckVideoDecodingInfo(
                 return WithAllocPolicy(
                     u"MediaCapabilities::CheckVideoDecodingInfo"_ns,
                     [&params](AllocPolicy* aPolicy) {
-                      return PDMFactory::StrictSupportsAsync(params, aPolicy);
+                      return MakeRefPtr<PDMFactory>()->CheckDecodeSupport(
+                          params, aPolicy);
                     });
               });
         }
