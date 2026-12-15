@@ -163,26 +163,6 @@ class MWasmFloatConstant : public MNullaryInstruction {
   ALLOW_CLONE(MWasmFloatConstant)
 };
 
-class MWasmNewI31Ref : public MUnaryInstruction, public NoTypePolicy::Data {
-  explicit MWasmNewI31Ref(MDefinition* input)
-      : MUnaryInstruction(classOpcode, input) {
-    MOZ_ASSERT(input->type() == MIRType::Int32);
-    setResultType(MIRType::WasmAnyRef);
-    setMovable();
-    setWasmRefType(wasm::MaybeRefType(wasm::RefType::i31().asNonNullable()));
-  }
-
- public:
-  INSTRUCTION_HEADER(WasmNewI31Ref)
-  TRIVIAL_NEW_WRAPPERS
-
-  bool congruentTo(const MDefinition* ins) const override {
-    return congruentIfOperandsEqual(ins);
-  }
-
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-};
-
 // The same as MWasmTruncateToInt64 but with the Instance dependency.
 // It used only for arm now because on arm we need to call builtin to truncate
 // to i64.
@@ -1227,26 +1207,6 @@ class MWasmLoadGlobalCell : public MUnaryInstruction,
   ALLOW_CLONE(MWasmLoadGlobalCell)
 };
 
-class MWasmLoadTableElement : public MBinaryInstruction,
-                              public NoTypePolicy::Data {
-  MWasmLoadTableElement(MDefinition* elements, MDefinition* index,
-                        wasm::RefType refType)
-      : MBinaryInstruction(classOpcode, elements, index) {
-    setResultType(MIRType::WasmAnyRef);
-    setWasmRefType(wasm::MaybeRefType(refType));
-  }
-
- public:
-  INSTRUCTION_HEADER(WasmLoadTableElement)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, elements))
-  NAMED_OPERANDS((1, index))
-
-  AliasSet getAliasSet() const override {
-    return AliasSet::Load(AliasSet::WasmTableElement);
-  }
-};
-
 class MWasmStoreInstanceDataField : public MBinaryInstruction,
                                     public NoTypePolicy::Data {
   MWasmStoreInstanceDataField(unsigned instanceDataOffset, MDefinition* value,
@@ -1306,23 +1266,6 @@ class MWasmStoreInstanceScratch2xI32 : public MBinaryInstruction,
 #endif
 
   ALLOW_CLONE(MWasmStoreInstanceScratch2xI32)
-};
-
-class MWasmStoreGlobalCell : public MBinaryInstruction,
-                             public NoTypePolicy::Data {
-  MWasmStoreGlobalCell(MDefinition* value, MDefinition* cellPtr)
-      : MBinaryInstruction(classOpcode, value, cellPtr) {}
-
- public:
-  INSTRUCTION_HEADER(WasmStoreGlobalCell)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, value), (1, cellPtr))
-
-  AliasSet getAliasSet() const override {
-    return AliasSet::Store(AliasSet::WasmGlobalCell);
-  }
-
-  ALLOW_CLONE(MWasmStoreGlobalCell)
 };
 
 class MWasmStoreStackResult : public MBinaryInstruction,
@@ -1398,38 +1341,6 @@ class MWasmDerivedPointer : public MUnaryInstruction,
 #endif
 
   ALLOW_CLONE(MWasmDerivedPointer)
-};
-
-// As with MWasmDerivedPointer, DO NOT use this with a base value of any
-// JS-heap-resident object type.
-class MWasmDerivedIndexPointer : public MBinaryInstruction,
-                                 public NoTypePolicy::Data {
-  MWasmDerivedIndexPointer(MDefinition* base, MDefinition* index, Scale scale)
-      : MBinaryInstruction(classOpcode, base, index), scale_(scale) {
-    // Do not change this to allow `base` to be a GC-heap allocated type.
-    MOZ_ASSERT(base->type() == MIRType::Pointer);
-    setResultType(MIRType::Pointer);
-    setMovable();
-  }
-
-  Scale scale_;
-
- public:
-  INSTRUCTION_HEADER(WasmDerivedIndexPointer)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, base))
-  NAMED_OPERANDS((1, index))
-
-  Scale scale() const { return scale_; }
-
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-
-  bool congruentTo(const MDefinition* ins) const override {
-    return congruentIfOperandsEqual(ins) &&
-           ins->toWasmDerivedIndexPointer()->scale() == scale();
-  }
-
-  ALLOW_CLONE(MWasmDerivedIndexPointer)
 };
 
 // Whether to perform a pre-write barrier for a wasm store reference.
@@ -1963,33 +1874,6 @@ class MWasmReturnCall final : public MVariadicControlInstruction<0>,
                               MDefinition* tableAddressOrRef = nullptr);
 
   bool possiblyCalls() const override { return true; }
-};
-
-// A marker instruction for a block which is the landing pad for a catchable
-// wasm call. This instruction does not emit any code, only filling in
-// metadata. This instruction must be the first instruction added to the
-// landing pad block.
-class MWasmCallLandingPrePad : public MNullaryInstruction {
-  // The block of the call that may unwind to this landing pad.
-  MBasicBlock* callBlock_;
-  // The index of the try note to initialize a landing pad for.
-  size_t tryNoteIndex_;
-
-  explicit MWasmCallLandingPrePad(MBasicBlock* callBlock, size_t tryNoteIndex)
-      : MNullaryInstruction(classOpcode),
-        callBlock_(callBlock),
-        tryNoteIndex_(tryNoteIndex) {
-    setGuard();
-  }
-
- public:
-  INSTRUCTION_HEADER(WasmCallLandingPrePad)
-  TRIVIAL_NEW_WRAPPERS
-
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-
-  size_t tryNoteIndex() { return tryNoteIndex_; }
-  MBasicBlock* callBlock() { return callBlock_; }
 };
 
 #ifdef ENABLE_WASM_JSPI

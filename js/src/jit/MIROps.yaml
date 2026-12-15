@@ -1002,7 +1002,14 @@
   lir_temps: 1
 
 - name: WasmNewI31Ref
-  gen_boilerplate: false
+  operands:
+    input: Int32
+  type_policy: none
+  result_type: WasmAnyRef
+  movable: true
+  wasm_ref_type: wasm::MaybeRefType(wasm::RefType::i31().asNonNullable())
+  congruent_to: if_operands_equal
+  alias_set: none
 
 - name: WasmI31RefGet
   operands:
@@ -5080,7 +5087,15 @@
   gen_boilerplate: false
 
 - name: WasmLoadTableElement
-  gen_boilerplate: false
+  operands:
+    elements: any
+    index: any
+  arguments:
+    refType: wasm::RefType
+  result_type: WasmAnyRef
+  wasm_ref_type: wasm::MaybeRefType(refType)
+  alias_set:
+    load: WasmTableElement
 
 - name: WasmStoreInstanceDataField
   gen_boilerplate: false
@@ -5089,7 +5104,12 @@
   gen_boilerplate: false
 
 - name: WasmStoreGlobalCell
-  gen_boilerplate: false
+  operands:
+    value: any
+    cellPtr: any
+  alias_set:
+    store: WasmGlobalCell
+  clone: true
 
 - name: WasmStoreStackResult
   gen_boilerplate: false
@@ -5098,7 +5118,21 @@
   gen_boilerplate: false
 
 - name: WasmDerivedIndexPointer
-  gen_boilerplate: false
+  doc: |
+    As with MWasmDerivedPointer, DO NOT use this with a base value of any
+    JS-heap-resident object type.
+  operands:
+    # Must stay Pointer; don't allow a GC-heap allocated type here.
+    base: Pointer
+    index: any
+  arguments:
+    scale: Scale
+  type_policy: none
+  result_type: Pointer
+  movable: true
+  congruent_to: if_operands_and_arguments_equal
+  alias_set: none
+  clone: true
 
 - name: WasmStoreRef
   gen_boilerplate: false
@@ -5146,7 +5180,19 @@
   gen_boilerplate: false
 
 - name: WasmCallLandingPrePad
-  gen_boilerplate: false
+  doc: |
+    A marker instruction for a block which is the landing pad for a catchable
+    wasm call. This instruction does not emit any code, only filling in
+    metadata. This instruction must be the first instruction added to the
+    landing pad block.
+
+    callBlock contains the call that may unwind to this landing pad.
+    tryNoteIndex identifies the try note to initialize for the landing pad.
+  arguments:
+    callBlock: MBasicBlock*
+    tryNoteIndex: size_t
+  guard: true
+  alias_set: none
   generate_lir: true
 
 - name: WasmReturnCall
