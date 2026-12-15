@@ -287,7 +287,7 @@ impl ScopeRootCandidate {
     }
 }
 
-/// Collect potential scope roots for a given element and its scope target.
+/// Collect potential scope roots for a given element and its scope target into `result`.
 /// The check may not pass the ceiling, if specified.
 pub fn collect_scope_roots<E>(
     element: E,
@@ -296,11 +296,10 @@ pub fn collect_scope_roots<E>(
     target: &ScopeTarget,
     matches_shadow_host: bool,
     scope_subject_map: &ScopeSubjectMap,
-) -> Vec<ScopeRootCandidate>
-where
+    result: &mut SmallVec<[ScopeRootCandidate; 1]>,
+) where
     E: TElement,
 {
-    let mut result = vec![];
     let mut parent = Some(element);
     let mut proximity = 0usize;
     while let Some(p) = parent {
@@ -323,7 +322,6 @@ where
             parent = p.containing_shadow_host();
         }
     }
-    result
 }
 
 /// Given the scope-end selector, check if the element is outside of the scope.

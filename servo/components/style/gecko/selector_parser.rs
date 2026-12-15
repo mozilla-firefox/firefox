@@ -11,6 +11,7 @@ use crate::properties::ComputedValues;
 use crate::selector_parser::{Direction, HorizontalDirection, SelectorParser};
 use crate::str::starts_with_ignore_ascii_case;
 use crate::string_cache::{Atom, Namespace, WeakAtom, WeakNamespace};
+use crate::stylist::ScopeRootCache;
 use crate::values::{AtomIdent, AtomString, CSSInteger, CustomIdent};
 use cssparser::{BasicParseError, BasicParseErrorKind, Parser};
 use cssparser::{ToCss, Token, match_ignore_ascii_case};
@@ -326,6 +327,9 @@ pub struct ExtraMatchingData<'a> {
     /// The style of the originating element in order to evaluate @container
     /// size queries affecting pseudo-elements.
     pub originating_element_style: Option<&'a ComputedValues>,
+
+    /// The scope root candidates found for the element being matched.
+    pub scope_root_cache: ScopeRootCache,
 }
 
 impl ::selectors::SelectorImpl for SelectorImpl {
