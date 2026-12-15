@@ -1253,7 +1253,7 @@ tab-split-view-wrapper[dragtarget] {
     }
   }
 
-  #pinned-tabs-container[orient="vertical"][hascontainertab] {
+  :root[uidensity="compact"] #pinned-tabs-container[orient="vertical"][hascontainertab] {
     --tab-padding-block-start: calc(-1 * (var(--tab-margin-block) + var(--tab-context-line-outer-offset)));
     --tab-height-with-margin-padding: calc(var(--tab-padding-block-start) + var(--tab-padding-block-end) + var(--tab-min-height) + 2 * var(--tab-margin-block));
   }
@@ -2427,7 +2427,7 @@ tab-group {
       font-size-adjust: 0;
 
       &::first-letter {
-        font: menu;
+        font: message-box;
         font-weight: var(--font-weight-semibold);
         line-height: var(--tab-group-label-size);
       }
@@ -2986,31 +2986,28 @@ tab-group {
 #tabbrowser-tabs[orient="vertical"] {
   --tab-min-width: unset;
   --tab-padding-inline: calc((var(--tab-collapsed-width) - var(--icon-size)) / 2);
-  /* Extra space above and below a tab, outside of --tab-margin-block. None by
-   * default, so tabs are spaced by --tab-margin-block alone; the first
-   * unpinned tab and pinned tabs next to a container tab override it. Tab
-   * group labels read these so they keep the same spacing as the tabs.
+  /* Space between a tab and the tabs above and below it, outside of
+   * --tab-margin-block. Anything else that occupies a row in the tab strip
+   * (i.e. a tab group label) needs to reserve the same space in order to
+   * preserve spacing rhythm.
    */
-  --tab-padding-block-start: 0px;
-  --tab-padding-block-end: 0px;
+  --tab-padding-block-start: 3px;
+  --tab-padding-block-end: 2px;
   /* How far the collapsed close button, including its outline, extends above .tab-content. */
   --tab-close-button-overhang: calc(2px + var(--border-width));
   --tab-height-with-margin-padding: calc(var(--tab-padding-block-start) + var(--tab-padding-block-end) + var(--tab-min-height) + 2 * var(--tab-margin-block));
   --tab-first-padding-block-start: max(var(--space-xsmall), var(--tab-close-button-overhang));
 
-  /* Match the font of the sidebar panels, which sit right next to vertical
-   * tabs, so a size mismatch would be noticeable. On macOS this is larger than
-   * the message-box font horizontal tabs use. Horizontal tabs keep the smaller
-   * font because they're width-constrained, and a larger font would truncate
-   * titles more as the tab count grows. Vertical tabs have more room for
-   * titles, and the sidebar can be widened or expanded.
-   */
-  font: menu;
   min-height: 0;
   display: flex;
   flex-direction: column;
   align-content: flex-start;
   grid-gap: var(--space-small);
+
+  :root[uidensity="compact"] & {
+    --tab-padding-block-start: 0px;
+    --tab-padding-block-end: 0px;
+  }
 
   .tabbrowser-tab {
     flex: none;

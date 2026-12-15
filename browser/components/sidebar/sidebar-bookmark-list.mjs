@@ -67,7 +67,7 @@ export class SidebarBookmarkList extends SidebarTabList {
     // folder can't be reordered, so dragging from or dropping into the list is
     // disabled, matching the legacy bookmarks sidebar.
     this.readOnly = false;
-    this.getItemHeight = (item, h, gap) => this.#itemHeightGetter(item, h, gap);
+    this.getItemHeight = (item, h) => this.#itemHeightGetter(item, h);
   }
 
   #containingDetails = null;
@@ -163,8 +163,7 @@ export class SidebarBookmarkList extends SidebarTabList {
     if (changes.has("expandedFolderGuids")) {
       // Reassign to a new function reference so Lit detects the change and
       // propagates it to sublists, causing them to reset their cached heights.
-      this.getItemHeight = (item, h, gap) =>
-        this.#itemHeightGetter(item, h, gap);
+      this.getItemHeight = (item, h) => this.#itemHeightGetter(item, h);
     }
   }
 
@@ -173,18 +172,14 @@ export class SidebarBookmarkList extends SidebarTabList {
    *
    * @param {SidebarBookmarkItem} item
    * @param {number} defaultHeight
-   * @param {number} [rowGap]
-   *   The space between rows, which also separates a folder's label from its
-   *   first child.
    * @returns {number}
    */
-  #itemHeightGetter = (item, defaultHeight, rowGap = 0) => {
+  #itemHeightGetter = (item, defaultHeight) => {
     if (!item.children || !this.expandedFolderGuids.has(item.guid)) {
       return defaultHeight;
     }
     return item.children.reduce(
-      (sum, child) =>
-        sum + rowGap + this.#itemHeightGetter(child, defaultHeight, rowGap),
+      (sum, child) => sum + this.#itemHeightGetter(child, defaultHeight),
       defaultHeight
     );
   };
