@@ -288,6 +288,18 @@ function authoredBorders(win, el) {
   return out;
 }
 
+function isDisabled(el) {
+  for (let a = el; a; a = parentOf(a)) {
+    if (
+      a.nodeType == Node.ELEMENT_NODE &&
+      (a.hasAttribute("disabled") || a.getAttribute("aria-disabled") == "true")
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function* walk(el) {
   yield el;
   for (const c of childrenOf(el)) {
@@ -409,6 +421,15 @@ function judgeForeground(ctx, entry, el, surface, foreground, halfPair) {
   }
   const allowed = allowedKind(ctx, kind, surface);
   if (p.a == 1 && allowed.rgbs.has(p.rgb)) {
+    return;
+  }
+  // Outside forced colors a disabled element fades its paired foreground by design; under forced colors it paints GrayText.
+  if (
+    !ctx.forcedColors &&
+    p.a < 1 &&
+    allowed.rgbs.has(p.rgb) &&
+    isDisabled(el)
+  ) {
     return;
   }
   // Outside forced colors an opaque color that is no system color is the design's own, chosen with the color scheme, and AccentColor stands in for it in the native theme.
