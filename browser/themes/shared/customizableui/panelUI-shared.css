@@ -2679,15 +2679,34 @@ radiogroup:focus-visible > .subviewradio[focused="true"] {
 
 /* Reset/Restart Private Browsing Panel, and the fire button panel */
 
-#reset-pbm-panel,
-#fire-button-panel {
+#reset-pbm-panel {
   max-width: var(--menu-panel-width-wide);
 }
 
-#reset-pbm-panel-container,
-#fire-button-panel-container {
+#fire-button-panel {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  max-width: 360px;
+}
+
+#reset-pbm-panel-container {
   padding: var(--space-large) var(--space-large) 0;
   gap: var(--space-small);
+}
+
+/* 14px on every side and between rows, from the design spec. No token
+   resolves to 14px in chrome, where rem follows the system font size. */
+#fire-button-panel-container {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  padding: 14px;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  gap: 14px;
+}
+
+#fire-button-panel-header > description,
+#fire-button-panel-description,
+#fire-button-panel-choose-description,
+#fire-button-panel-footer-row {
+  margin-block: 0;
 }
 
 #reset-pbm-panel-header > description,
