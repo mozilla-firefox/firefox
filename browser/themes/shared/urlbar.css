@@ -48,7 +48,7 @@
 
   --search-add-engine-badge-fill: light-dark(var(--color-green-50), var(--color-green-20));
   --search-add-engine-badge-stroke: light-dark(white, black);
-  --search-add-engine-badge-filter-deemphasized: grayscale(1);
+  --search-add-engine-badge-fill-deemphasized: currentColor;
 
   @media not -moz-pref("browser.nova.enabled") {
     --urlbar-basic-component-size: calc(var(--urlbar-height) - 2 * (var(--urlbar-input-container-border-width) + var(--urlbar-input-container-padding)));
@@ -100,8 +100,8 @@
 
   @media (forced-colors) {
     --search-add-engine-badge-fill: CanvasText;
+    --search-add-engine-badge-fill-deemphasized: CanvasText;
     --search-add-engine-badge-stroke: Canvas;
-    --search-add-engine-badge-filter-deemphasized: none;
   }
 }
 
@@ -1323,9 +1323,8 @@ toolbar[inactive="true"] .urlbar,
   .searchbar-search-button[addengines="true"] > & {
     list-style-image: url(chrome://browser/skin/search-indicator-badge-add.svg);
     -moz-context-properties: fill, stroke;
-    fill: var(--search-add-engine-badge-fill);
+    fill: var(--search-add-engine-badge-fill-deemphasized);
     stroke: var(--search-add-engine-badge-stroke);
-    filter: var(--search-add-engine-badge-filter-deemphasized);
     margin-inline: -15px 4px;
     margin-top: -10px;
     width: 11px;
@@ -1337,7 +1336,7 @@ toolbar[inactive="true"] .urlbar,
   }
 
   .searchbar-search-button[addengines="true"]:is(:hover, [aria-expanded="true"]) > & {
-    filter: none;
+    fill: var(--search-add-engine-badge-fill);
   }
 
   .searchbar-search-button:hover:not([addengines="true"]) > & {
@@ -1512,14 +1511,13 @@ toolbar[inactive="true"] .urlbar,
     inset-inline-start: calc(var(--icon-size) - 1px);
     background: url(chrome://browser/skin/search-indicator-badge-add.svg) no-repeat center / contain;
     -moz-context-properties: fill, stroke;
-    fill: var(--search-add-engine-badge-fill);
+    fill: var(--search-add-engine-badge-fill-deemphasized);
     stroke: var(--search-add-engine-badge-stroke);
-    filter: var(--search-add-engine-badge-filter-deemphasized);
     pointer-events: none;
   }
 
   &[addengines]:is(:hover, [open])::part(button)::after {
-    filter: none;
+    fill: var(--search-add-engine-badge-fill);
   }
 }
 
