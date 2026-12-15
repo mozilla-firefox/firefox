@@ -29,6 +29,7 @@
   }
   &:where([uidensity="compact"]) {
     --toolbarbutton-padding-inner: var(--toolbarbutton-padding-inner-compact);
+    --bookmark-block-padding: 1px;
   }
   &:where([mini-window]) {
     --toolbarbutton-padding-inner: var(--toolbarbutton-padding-inner-compact);
@@ -488,16 +489,6 @@ toolbar .toolbaritem-combined-buttons {
 toolbarbutton.bookmark-item:not(.subviewbutton) {
   margin: 2px;
   padding: var(--bookmark-block-padding) 4px;
-
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Remove after Bug 2088614 lands */
-  margin-block: 0 4px;
-
-  @media not -moz-pref("sidebar.verticalTabs") {
-    :root[uidensity="compact"] & {
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- fills the 27px toolbar height. */
-      margin-block-end: 3px;
-    }
-  }
 }
 
 #PersonalToolbar {
@@ -580,7 +571,6 @@ toolbarbutton.bookmark-item:not(.subviewbutton) {
 
   /* Ensure that the description is always at least as big as a bookmarks item,
    * where its icon is 16px (which may be more than inline text height); */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Remove after Bug 2088614 lands */
   min-height: calc(16px + 2 * var(--bookmark-block-padding));
 }
 
