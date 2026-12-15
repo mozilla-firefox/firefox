@@ -59,10 +59,17 @@ MOZ_ALWAYS_INLINE bool AtomMarkingRuntime::inlinedMarkAtomInternal(
   }
 
   // Trigger a read barrier on the atom, in case there is an incremental
-  // GC in progress. This is necessary if the atom is being marked
-  // because a reference to it was obtained from another zone which is
-  // not being collected by the incremental GC.
+  // GC in progress (and if it is a symbol, on any description atom too).
+  //
+  // This is necessary if the atom is being marked because a reference to it was
+  // obtained from another zone which is not being collected by the incremental
+  // GC.
   ReadBarrier(thing);
+  if constexpr (std::is_same_v<T, JS::Symbol>) {
+    if (JSAtom* description = thing->description()) {
+      ReadBarrier(description);
+    }
+  }
 
   // Children of the thing also need to be marked in the context's zone.
   // We don't have a JSTracer for this so manually handle the cases in which

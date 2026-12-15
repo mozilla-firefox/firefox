@@ -52,8 +52,6 @@ Symbol* Symbol::for_(JSContext* cx, HandleString description) {
     return nullptr;
   }
 
-  cx->markAtom(atom);
-
   SymbolRegistry& registry = cx->symbolRegistry();
   DependentAddPtr<SymbolRegistry> p(cx, registry, atom);
   if (p) {
