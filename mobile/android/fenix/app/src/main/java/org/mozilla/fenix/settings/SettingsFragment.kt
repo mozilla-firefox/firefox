@@ -76,6 +76,7 @@ import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.application
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.getPreferenceKey
+import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.navigateToAppDetailsSettings
 import org.mozilla.fenix.ext.navigateToNotificationsSettings
 import org.mozilla.fenix.ext.openInNewTab
@@ -273,7 +274,11 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
                 iconResId = iconsR.drawable.mozac_ic_search_24,
                 onClick = {
                     SettingsSearch.opened.record()
-                    findNavController().navigate(R.id.action_settingsFragment_to_settingsSearchFragment)
+                    findNavController()
+                        .nav(
+                            R.id.settingsFragment,
+                            SettingsFragmentDirections.actionSettingsFragmentToSettingsSearchFragment(),
+                        )
                 },
             )
         } else {
