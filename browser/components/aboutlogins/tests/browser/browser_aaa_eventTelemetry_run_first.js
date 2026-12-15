@@ -46,8 +46,9 @@ add_setup(async function () {
 add_task(async function test_telemetry_events() {
   await SpecialPowers.spawn(gBrowser.selectedBrowser, [], async function () {
     let loginList = content.document.querySelector("login-list");
-    let loginListItem = loginList.shadowRoot.querySelector(
-      "login-list-item.breached"
+    let loginListItem = await ContentTaskUtils.waitForCondition(
+      () => loginList.shadowRoot.querySelector("login-list-item.breached"),
+      "waiting for the breached login list item"
     );
     loginListItem.click();
   });
