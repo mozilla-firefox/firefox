@@ -993,6 +993,7 @@ NS_IMETHODIMP AppWindow::ForceRoundedDimensions() {
 
   // Calculate the chrome UI size.
   CSSIntSize chromeSizeCSS = windowSizeCSS - contentSizeCSS;
+  chromeSizeCSS -= GetOuterToInnerSizeDifferenceInCSSPixels(mWindow, scale);
 
   CSSIntSize targetSizeCSS;
   // Here, we use the available screen dimensions as the input dimensions to
