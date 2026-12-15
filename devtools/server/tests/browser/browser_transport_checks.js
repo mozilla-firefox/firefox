@@ -87,6 +87,8 @@ add_task(async function () {
           actor: forwardingPrefix + "fakeActorID",
           threadActor: forwardingPrefix + "someActorID",
           targetType: "frame",
+          innerWindowId: content.windowGlobalChild.innerWindowId,
+          browsingContextID: content.browsingContext.id,
         },
       });
     }
