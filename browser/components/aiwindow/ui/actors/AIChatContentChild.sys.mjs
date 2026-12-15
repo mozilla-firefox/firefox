@@ -41,6 +41,9 @@ export class AIChatContentChild extends JSWindowActorChild {
     "AIChatContent:SetMode": {
       event: "aiChatContentActor:set-mode",
     },
+    "AIChatContent:ScrollToMessage": {
+      event: "aiChatContentActor:scroll-to-message",
+    },
   };
 
   static #VALID_EVENTS_FROM_CONTENT = new Set([

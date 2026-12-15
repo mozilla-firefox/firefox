@@ -73,6 +73,14 @@ export class AIChatContentParent extends JSWindowActorParent {
   }
 
   /**
+   * @param {object} payload
+   * @param {number} payload.ordinal - The user message to scroll to.
+   */
+  scrollToMessageInChatContent(payload) {
+    this.sendAsyncMessage("AIChatContent:ScrollToMessage", payload);
+  }
+
+  /**
    * Dispatch seen links for a conversation. This can be a partial set of seen links
    * for incremental updates, or the full list of links.
    *

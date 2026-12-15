@@ -787,14 +787,29 @@ export const AIWindowUI = {
   },
 
   /**
-   * Opens the sidebar on a new chat and submits a message to it.
+   * Asks in the sidebar's chat, or reveals a question it already has from
+   * the same page. With continueChat off, asks in a new chat.
    *
    * @param {Window} win
    * @param {object} message - Options for the ai-window submitChatMessage.
+   * @param {object} [options]
+   * @param {boolean} [options.continueChat] - Whether to reuse the sidebar's chat.
    */
-  async submitToNewSidebarChat(win, message) {
-    await this.openSidebar(win);
-    this._getSidebarAiWindow(win)?.submitChatMessage(message);
+  async submitToSidebarChat(win, message, { continueChat = true } = {}) {
+    if (!continueChat || !this.isSidebarOpen(win)) {
+      const conversation = continueChat
+        ? (AIWindow.getActiveConversation(win) ?? undefined)
+        : undefined;
+      await this.openSidebar(win, conversation);
+    }
+    const aiWindow = this._getSidebarAiWindow(win);
+    if (
+      aiWindow &&
+      (!continueChat ||
+        !aiWindow.revealUserMessage(message.text, message.contextPageUrl))
+    ) {
+      aiWindow.submitChatMessage(message);
+    }
   },
 
   /**

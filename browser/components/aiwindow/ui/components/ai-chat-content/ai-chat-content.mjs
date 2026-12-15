@@ -4,6 +4,7 @@
 
 import {
   html,
+  ifDefined,
   nothing,
   repeat,
 } from "chrome://global/content/vendor/lit.all.mjs";
@@ -353,6 +354,11 @@ export class AIChatContent extends MozLitElement {
     this.addEventListener(
       "aiChatContentActor:set-mode",
       this.#handleSetMode.bind(this)
+    );
+
+    this.addEventListener(
+      "aiChatContentActor:scroll-to-message",
+      this.#handleScrollToMessage.bind(this)
     );
 
     this.addEventListener(
@@ -1169,6 +1175,33 @@ export class AIChatContent extends MozLitElement {
     this.requestUpdate();
   }
 
+  /**
+   * Scrolls to a user message the chat already shows.
+   *
+   * @param {CustomEvent} event
+   * @param {number} event.detail.ordinal - The message's place in the chat.
+   */
+  #handleScrollToMessage(event) {
+    const { ordinal } = event.detail ?? {};
+    this.updateComplete.then(() => {
+      const bubble = this.shadowRoot?.querySelector(
+        `.chat-bubble-user[data-ordinal="${ordinal}"]`
+      );
+      if (!bubble) {
+        return;
+      }
+      // Below the header, as the chat's own top spacing leaves room for it.
+      bubble.style.scrollMarginBlockStart =
+        "var(--smart-window-top-spacing-chat)";
+      bubble.scrollIntoView({
+        block: "start",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+    });
+  }
+
   #scrollUserMessageIntoView() {
     let scrollReq = {};
     this.#lastScrollReq = scrollReq;
@@ -1892,7 +1925,10 @@ export class AIChatContent extends MozLitElement {
     const isRetryComponent = part =>
       part.toolUIData?.uiType === UI_TYPES.RETRY_COMPONENT;
 
-    return html`<div class=${`chat-bubble chat-bubble-${msg.role}`}>
+    return html`<div
+      class=${`chat-bubble chat-bubble-${msg.role}`}
+      data-ordinal=${ifDefined(msg.role === "user" ? msg.ordinal : undefined)}
+    >
       ${chips?.length
         ? html`<website-chip-container
             class="chat-bubble-chips"

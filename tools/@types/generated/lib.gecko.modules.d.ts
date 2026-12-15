@@ -362,6 +362,8 @@ export interface Modules {
   "moz-src:///browser/components/aiwindow/ui/modules/MonitorPanel.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/MonitorPanel.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/MonitorUIUtils.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/MonitorUIUtils.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/ResumeActivity.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/ResumeActivity.sys.mjs"),
+  "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsCatalog.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartActionsCatalog.sys.mjs"),
+  "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsSuggestions.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartActionsSuggestions.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsToolbar.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartActionsToolbar.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillAutocomplete.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillAutocomplete.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillController.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillController.sys.mjs"),

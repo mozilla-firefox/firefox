@@ -2348,6 +2348,30 @@ export class AIWindow extends MozLitElement {
   }
 
   /**
+   * Scrolls the chat to a user message it already has with this text from
+   * this page, as when the same Suggestions Bar chat is picked again.
+   *
+   * @param {string} text
+   * @param {?URL} pageUrl
+   * @returns {boolean} Whether the chat had the message.
+   */
+  revealUserMessage(text, pageUrl) {
+    const message = this.#conversation?.messages.findLast(
+      ({ role, content }) =>
+        role === lazy.MESSAGE_ROLE.USER &&
+        content?.body === text &&
+        (content.contextPageUrl ?? null) === (pageUrl?.href ?? null)
+    );
+    if (!message) {
+      return false;
+    }
+    this.#getAIChatContentActor()?.scrollToMessageInChatContent({
+      ordinal: message.ordinal,
+    });
+    return true;
+  }
+
+  /**
    * @param {object} options
    * @param {string} options.text
    * @param {ChatSubmitType} options.submitType - How the request was submitted
