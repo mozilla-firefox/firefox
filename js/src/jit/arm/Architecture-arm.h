@@ -662,7 +662,7 @@ enum class ARMCapability : uint32_t {
   // Flag the use of the hardfp ABI.
   UseHardFpABI,
 
-  // Flag the use of the ARMv7 arch, otherwise ARMv6.
+  // Flag the use of the ARMv7 arch. The JIT backend is disabled without it.
   ARMv7,
 };
 

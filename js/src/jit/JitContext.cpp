@@ -139,6 +139,11 @@ bool jit::InitializeJit() {
   if (!MacroAssembler::SupportsFloatingPoint()) {
     JitOptions.disableJitBackend = true;
   }
+#ifdef JS_CODEGEN_ARM
+  if (!ARMFlags::HasARMv7()) {
+    JitOptions.disableJitBackend = true;
+  }
+#endif
 
   bool supportsUnaligned = MacroAssembler::SupportsUnalignedAccesses();
   JitOptions.supportsUnalignedAccesses = supportsUnaligned;

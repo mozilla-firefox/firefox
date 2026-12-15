@@ -1,4 +1,4 @@
-// |jit-test| --fuzzing-safe; --baseline-eager; --arm-hwcap=vfp
+// |jit-test| --fuzzing-safe; --baseline-eager; --arm-hwcap=armv7,vfp
 function f() {};
 f();
 f();

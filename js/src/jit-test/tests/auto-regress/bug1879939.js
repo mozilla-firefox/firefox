@@ -1,4 +1,4 @@
-// |jit-test| --arm-hwcap=vfp
+// |jit-test| --arm-hwcap=armv7,vfp
 
 var x = 2;
 (1).toString(x)[0];

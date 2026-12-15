@@ -810,8 +810,6 @@ Assembler::Condition MacroAssemblerARM::ma_check_mul(Register src1,
                                                      Register dest,
                                                      AutoRegisterScope& scratch,
                                                      Condition cond) {
-  // TODO: this operation is illegal on armv6 and earlier
-  // if src2 == scratch or src2 == dest.
   if (cond == Equal || cond == NotEqual) {
     as_smull(scratch, dest, src1, src2, SetCC);
     return cond;
