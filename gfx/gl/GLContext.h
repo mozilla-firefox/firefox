@@ -176,6 +176,7 @@ enum class GLRenderer {
   Tegra,
   AndroidEmulator,
   GalliumLlvmpipe,
+  GalliumSoftpipe,
   MicrosoftBasicRenderDriver,
   SamsungXclipse,
   Other
