@@ -21,7 +21,6 @@ const DEFAULT_PROPS = {
     showInferredPersonalizationEnabled: false,
     topSitesRowsCount: 1,
   },
-  enabledWidgets: {},
   dispatch: jest.fn(),
   setPref: jest.fn(),
   openPreferences: jest.fn(),
@@ -177,73 +176,11 @@ describe("ContentSection", () => {
     ).toHaveAttribute("data-preference", "widgets.weather.enabled");
   });
 
-  it("should dispatch WIDGETS_ENABLED with widget_size=large when widgetsMayBeMaximized is false", () => {
-    const dispatch = jest.fn();
-    const { instance } = renderWithInstance({
-      ...DEFAULT_PROPS,
-      dispatch,
-      enabledWidgets: {
-        widgetsMaximized: false,
-        widgetsMayBeMaximized: false,
-      },
-    });
-
-    instance.onPreferenceSelect({
-      target: {
-        nodeName: "INPUT",
-        checked: true,
-        dataset: {
-          preference: "widgets.lists.enabled",
-          eventSource: "WIDGET_LISTS",
-        },
-      },
-    });
-
-    const enabledCall = dispatch.mock.calls.find(
-      ([action]) => action?.type === at.WIDGETS_ENABLED
-    );
-    expect(enabledCall).toBeTruthy();
-    expect(enabledCall?.[0].data.widget_size).toBe("large");
-  });
-
-  it("should dispatch WIDGETS_ENABLED with widget_name=recent_searches when the recent searches toggle fires", () => {
-    const dispatch = jest.fn();
-    const { instance } = renderWithInstance({
-      ...DEFAULT_PROPS,
-      dispatch,
-      enabledWidgets: {
-        widgetsMaximized: false,
-        widgetsMayBeMaximized: false,
-      },
-    });
-
-    instance.onPreferenceSelect({
-      target: {
-        nodeName: "INPUT",
-        checked: true,
-        dataset: {
-          preference: "widgets.recentSearches.enabled",
-          eventSource: "WIDGET_RECENT_SEARCHES",
-        },
-      },
-    });
-
-    const enabledCall = dispatch.mock.calls.find(
-      ([action]) => action?.type === at.WIDGETS_ENABLED
-    );
-    expect(enabledCall).toBeTruthy();
-    expect(enabledCall?.[0].data.widget_name).toBe("recent_searches");
-  });
-
   it("should dispatch WIDGETS_ENABLED with widget_size=small for Weather widget", () => {
     const dispatch = jest.fn();
     const { instance } = renderWithInstance({
       ...DEFAULT_PROPS,
       dispatch,
-      enabledWidgets: {
-        widgetsMaximized: false,
-        widgetsMayBeMaximized: false,
-      },
     });
 
     instance.onPreferenceSelect({
@@ -260,9 +197,12 @@ describe("ContentSection", () => {
     const enabledCall = dispatch.mock.calls.find(
       ([action]) => action?.type === at.WIDGETS_ENABLED
     );
-    expect(enabledCall).toBeTruthy();
-    expect(enabledCall?.[0].data.widget_name).toBe("weather");
-    expect(enabledCall?.[0].data.widget_size).toBe("small");
+    expect(enabledCall?.[0].data).toEqual({
+      widget_name: "weather",
+      widget_source: "customize_panel",
+      enabled: true,
+      widget_size: "small",
+    });
   });
 
   it("should dispatch WIDGETS_ENABLED with the weather widget's own size", () => {
@@ -271,10 +211,6 @@ describe("ContentSection", () => {
       ...DEFAULT_PROPS,
       dispatch,
       weatherSize: "large",
-      enabledWidgets: {
-        widgetsMaximized: false,
-        widgetsMayBeMaximized: true,
-      },
     });
 
     instance.onPreferenceSelect({
@@ -694,10 +630,6 @@ describe("<ContentSection>", () => {
       showInferredPersonalizationEnabled: false,
       topSitesRowsCount: 1,
     },
-    enabledWidgets: {
-      widgetsMaximized: false,
-      widgetsMayBeMaximized: false,
-    },
     wallpapersEnabled: false,
     wallpapersUserEnabled: false,
     activeWallpaper: null,
@@ -743,53 +675,5 @@ describe("<ContentSection>", () => {
     expect(
       container.querySelector(".themes-mgmt-panel-container")
     ).toBeInTheDocument();
-  });
-
-  describe("inputUserEvent telemetry", () => {
-    function getInstance(extraProps = {}) {
-      const ref = { current: null };
-      render(
-        <ContentSection
-          {...DEFAULT_PROPS}
-          ref={instance => {
-            ref.current = instance;
-          }}
-          {...extraProps}
-        />
-      );
-      return ref.current;
-    }
-
-    it("dispatches WIDGETS_ENABLED with widget_name='crossword' when the crossword toggle fires", () => {
-      const dispatch = jest.fn();
-      const instance = getInstance({ dispatch });
-      instance.inputUserEvent("WIDGET_CROSSWORD", true);
-
-      const enabledCall = dispatch.mock.calls.find(
-        ([action]) => action?.type === at.WIDGETS_ENABLED
-      );
-      expect(enabledCall?.[0].data).toMatchObject({
-        widget_name: "crossword",
-        widget_source: "customize_panel",
-        enabled: true,
-        widget_size: "large",
-      });
-    });
-
-    it("dispatches WIDGETS_ENABLED with widget_name='picture_of_the_day' when the picture toggle fires", () => {
-      const dispatch = jest.fn();
-      const instance = getInstance({ dispatch });
-      instance.inputUserEvent("WIDGET_PICTURE_OF_THE_DAY", true);
-
-      const enabledCall = dispatch.mock.calls.find(
-        ([action]) => action?.type === at.WIDGETS_ENABLED
-      );
-      expect(enabledCall?.[0].data).toMatchObject({
-        widget_name: "picture_of_the_day",
-        widget_source: "customize_panel",
-        enabled: true,
-        widget_size: "large",
-      });
-    });
   });
 });

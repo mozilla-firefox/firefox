@@ -62,7 +62,6 @@ describe("<CustomizeMenu>", () => {
         topSitesRowsCount: 1,
         selectedWallpaper: "",
       },
-      enabledWidgets: {},
       wallpapersEnabled: false,
       wallpapersUserEnabled: false,
       activeWallpaper: null,
@@ -174,7 +173,6 @@ describe("<CustomizeMenu>", () => {
       mayHaveWidgets: true,
       wallpapersEnabled: true,
       wallpapersUserEnabled: true,
-      enabledWidgets: { widgetsMaximized: false, widgetsMayBeMaximized: true },
     };
 
     // Enzyme matched the child by component identity (find(ContentSection));
@@ -193,10 +191,6 @@ describe("<CustomizeMenu>", () => {
     expect(child.mayHaveWidgets).toBe(true);
     expect(child.wallpapersEnabled).toBe(true);
     expect(child.wallpapersUserEnabled).toBe(true);
-    expect(child.enabledWidgets).toEqual({
-      widgetsMaximized: false,
-      widgetsMayBeMaximized: true,
-    });
 
     contentSectionRender.mockRestore();
   });
@@ -483,10 +477,6 @@ describe("<CustomizeMenu> Nova", () => {
       weatherEnabled: false,
       showInferredPersonalizationEnabled: false,
       topSitesRowsCount: 1,
-    },
-    enabledWidgets: {
-      widgetsMaximized: false,
-      widgetsMayBeMaximized: false,
     },
     wallpapersEnabled: false,
     wallpapersUserEnabled: false,

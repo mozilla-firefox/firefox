@@ -1040,12 +1040,6 @@ export class BaseContent extends React.PureComponent {
     // trainhopConfig.widgets (addable), and trainhopConfig.widgetsSettings.
     const mayHaveWidgets = isWidgetsContainerVisible(prefs);
 
-    // Read by the widget size telemetry in ContentSection.jsx.
-    const enabledWidgets = {
-      widgetsMaximized: prefs["widgets.maximized"],
-      widgetsMayBeMaximized: prefs["widgets.system.maximized"],
-    };
-
     // Mobile Download Promo Pref Checks
     const mobileDownloadPromoEnabled = prefs["mobileDownloadModal.enabled"];
     const mobileDownloadPromoVariantAEnabled =
@@ -1390,7 +1384,6 @@ export class BaseContent extends React.PureComponent {
                 openPreferences={this.openPreferences}
                 setPref={this.setPref}
                 enabledSections={enabledSections}
-                enabledWidgets={enabledWidgets}
                 wallpapersEnabled={wallpapersEnabled}
                 wallpapersUserEnabled={wallpapersUserEnabled}
                 activeWallpaper={activeWallpaper}
@@ -1536,7 +1529,6 @@ export class BaseContent extends React.PureComponent {
               openPreferences={this.openPreferences}
               setPref={this.setPref}
               enabledSections={enabledSections}
-              enabledWidgets={enabledWidgets}
               wallpapersEnabled={wallpapersEnabled}
               wallpapersUserEnabled={wallpapersUserEnabled}
               activeWallpaper={activeWallpaper}

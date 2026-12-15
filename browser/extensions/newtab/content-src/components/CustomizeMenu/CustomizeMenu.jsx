@@ -217,7 +217,6 @@ export class _CustomizeMenu extends React.PureComponent {
                 openPreferences={this.props.openPreferences}
                 setPref={this.props.setPref}
                 enabledSections={this.props.enabledSections}
-                enabledWidgets={this.props.enabledWidgets}
                 wallpapersEnabled={this.props.wallpapersEnabled}
                 wallpapersUserEnabled={this.props.wallpapersUserEnabled}
                 activeWallpaper={this.props.activeWallpaper}
