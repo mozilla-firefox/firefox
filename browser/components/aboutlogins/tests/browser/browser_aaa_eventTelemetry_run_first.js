@@ -102,7 +102,10 @@ add_task(async function test_telemetry_events() {
 
   let promiseNewTab = BrowserTestUtils.waitForNewTab(
     gBrowser,
-    TEST_LOGIN3.origin + "/"
+    TEST_LOGIN3.origin + "/",
+    true /*waitForLoad*/,
+    false /*waitForAnyTab*/,
+    true /*maybeErrorPage*/
   );
   await SpecialPowers.spawn(gBrowser.selectedBrowser, [], async function () {
     let loginItem = content.document.querySelector("login-item");
