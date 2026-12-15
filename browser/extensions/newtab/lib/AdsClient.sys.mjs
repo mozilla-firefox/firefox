@@ -281,21 +281,12 @@ export class _AdsClient {
         return null;
       }
 
-      let builder = lazy.MozAdsClientBuilder.init()
+      const builtAdsClient = lazy.MozAdsClientBuilder.init()
         .environment(this.environment)
         .cacheConfig(this.cacheConfig)
-        .telemetry(this.buildTelemetry());
-
-      /**
-       * @backward-compat { version 162 }
-       * MozAdsClientBuilder.userAgent only exists once the vendored
-       * application-services includes PR #7729.
-       */
-      if (typeof builder.userAgent === "function") {
-        builder = builder.userAgent(lazy.userAgent);
-      }
-
-      const builtAdsClient = builder.build();
+        .telemetry(this.buildTelemetry())
+        .userAgent(lazy.userAgent)
+        .build();
 
       // If we're not in the above corner case, then register a shutdown blocker to uninitialize.
       // Interrupt sooner prior to the `profile-before-change` phase to allow
