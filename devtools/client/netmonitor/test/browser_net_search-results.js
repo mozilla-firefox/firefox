@@ -383,7 +383,7 @@ add_task(async function testContentIsScrolledWhenMatchIsSelected() {
   const TEST_URI = `http://localhost:${httpServer.identity.primaryPort}/`;
 
   const { tab, monitor } = await initNetMonitor(TEST_URI, {
-    requestCount: 1,
+    requestCount: 2,
   });
   info("Starting test... ");
   const { document, store, windowRequire } = monitor.panelWin;
