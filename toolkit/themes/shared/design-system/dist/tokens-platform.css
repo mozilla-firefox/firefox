@@ -137,11 +137,11 @@
       /** toolbar **/
       --toolbar-background-color: color-mix(in srgb, -moz-dialog 85%, var(--color-white));
       --toolbar-field-background-color: light-dark(rgba(0, 0, 0, 0.05), var(--color-black-alpha-30));
-      --toolbar-field-background-color-focus: Field;
+      --toolbar-field-background-color-focus: var(--panel-background-color);
       --toolbar-field-border-color: var(--border-color-transparent);
       --toolbar-field-border-color-focus: color-mix(in srgb, var(--focus-outline-color) 50%, transparent);
       --toolbar-field-text-color: inherit;
-      --toolbar-field-text-color-focus: FieldText;
+      --toolbar-field-text-color-focus: var(--panel-text-color);
 
       /** toolbarbutton **/
       --toolbarbutton-background-color-hover: var(--button-background-color-ghost-hover);
@@ -274,7 +274,7 @@
         /** toolbar **/
         --toolbar-background-color: light-dark(rgba(255, 255, 255, 0.4), rgba(0, 0, 0, 0.2));
         --toolbar-field-background-color: light-dark(var(--color-white-alpha-40), var(--color-black-alpha-20));
-        --toolbar-field-background-color-focus: var(--background-color-box);
+        --toolbar-field-background-color-focus: var(--panel-background-color);
         --toolbar-field-border-color: light-dark(var(--color-gray-20), var(--color-gray-60));
         --toolbar-field-border-color-focus: var(--focus-outline-color);
         --toolbar-field-text-color: light-dark(var(--color-violet-desaturated-70), var(--color-violet-desaturated-10));

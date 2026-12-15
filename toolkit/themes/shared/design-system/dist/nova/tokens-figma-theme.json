@@ -525,9 +525,9 @@
     "forcedColors": "{HCM Theme$Field}"
   },
   "toolbar/field/background/color/focus": {
-    "light": "{Theme$background/color/box}",
-    "dark": "{Theme$background/color/box}",
-    "forcedColors": "{HCM Theme$Canvas}"
+    "light": "{Theme$panel/background/color}",
+    "dark": "{Theme$panel/background/color}",
+    "forcedColors": "{Theme$popup/background/color}"
   },
   "toolbar/field/text/color": {
     "light": "{Colors$color/violet-desaturated/70}",
@@ -537,7 +537,7 @@
   "toolbar/field/text/color/focus": {
     "light": "{Theme$toolbar/field/text/color}",
     "dark": "{Theme$toolbar/field/text/color}",
-    "forcedColors": "{Theme$text/color}"
+    "forcedColors": "{Theme$popup/text/color}"
   },
   "toolbar/background/color": {
     "light": "rgba(255, 255, 255, 0.4)",

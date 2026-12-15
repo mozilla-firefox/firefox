@@ -55,11 +55,12 @@
             "dark": "rgb(66, 65, 77)",
             "nativeTheme": "Field",
             "nova": {
-              "comment": "Canvas under forced colors, so the links in the address bar and its results pair with it",
+              "comment": "The panel background, since the results panel overlays the window; the popup background under forced colors, which is Canvas, so the links in the address bar and its results pair with it",
               "value": {
-                "nativeTheme": "Field",
-                "default": "{background.color.box.@base}",
-                "forcedColors": "Canvas"
+                "nativeTheme": "{panel.background.color.@base}",
+                "default": "{panel.background.color.@base}",
+                "prefersContrast": "{panel.background.color.@base}",
+                "forcedColors": "{popup.background.color}"
               }
             }
           }
@@ -91,11 +92,12 @@
             "dark": "{color.gray.0}",
             "nativeTheme": "FieldText",
             "nova": {
-              "comment": "CanvasText under forced colors, on the Canvas background",
+              "comment": "The panel text color, except in the default theme; the popup text color under forced colors, on the popup background",
               "value": {
-                "nativeTheme": "FieldText",
+                "nativeTheme": "{panel.text.color.@base}",
                 "default": "{toolbar.field.text.color.@base}",
-                "forcedColors": "{text.color.@base}"
+                "prefersContrast": "{panel.text.color.@base}",
+                "forcedColors": "{popup.text.color}"
               }
             }
           }

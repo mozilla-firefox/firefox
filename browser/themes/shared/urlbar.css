@@ -278,8 +278,6 @@ toolbar[inactive="true"] .urlbar,
   --urlbar-background-color-focus: var(--input-background-color);
   @media not (prefers-contrast) {
     --toolbar-field-text-color: var(--input-text-color);
-  }
-  @media not (forced-colors) {
     --toolbar-field-text-color-focus: var(--input-text-color);
   }
   --toolbar-field-border-color: var(--border-color-deemphasized);
