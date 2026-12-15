@@ -16,6 +16,7 @@ from gecko_taskgraph.util.backstop import (
     BACKSTOP_PUSH_INTERVAL,
     BACKSTOP_TIME_INTERVAL,
     is_backstop,
+    is_expanded,
 )
 
 LAST_BACKSTOP_PUSHID = 1
@@ -191,6 +192,20 @@ def test_is_backstop(
 
     params.update(extra_params)
     assert is_backstop(params) is expected
+
+
+@pytest.mark.parametrize(
+    "pushlog_id,backstop,expected",
+    (
+        pytest.param(BACKSTOP_PUSH_INTERVAL // 2, False, True, id="expanded"),
+        pytest.param(BACKSTOP_PUSH_INTERVAL, True, False, id="backstop"),
+        pytest.param(BACKSTOP_PUSH_INTERVAL // 2 + 1, False, False, id="regular"),
+    ),
+)
+def test_is_expanded(pushlog_id, backstop, expected):
+    """A push is either a backstop, an expanded or a regular push."""
+    params = {"pushlog_id": str(pushlog_id), "backstop": backstop}
+    assert is_expanded(params) is expected
 
 
 if __name__ == "__main__":
