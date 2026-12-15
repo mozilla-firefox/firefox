@@ -307,6 +307,17 @@ class Settings(
             default = { homescreenSections[HomeScreenSection.TOP_SITES] == true },
         )
 
+    /** Indicates whether the user last left the homepage shortcuts expanded. */
+    var topSitesExpanded by
+        booleanPreference(
+            appContext.getPreferenceKey(R.string.pref_key_top_sites_expanded),
+            default = false,
+        )
+
+    /** Indicates whether the homepage shortcuts should start expanded. */
+    val shouldExpandTopSites: Boolean
+        get() = FxNimbus.features.homepageShortcutsRememberExpanded.value().enabled && topSitesExpanded
+
     /** Indicates whether or not the top frecent sites are shown along with the pinned top sites. */
     var showTopFrecentSites by
         booleanPreference(

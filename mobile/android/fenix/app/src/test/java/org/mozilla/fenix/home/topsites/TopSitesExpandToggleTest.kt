@@ -171,6 +171,7 @@ class TopSitesExpandToggleTest {
     private fun setStatefulTopSitesContent(
         count: Int,
         width: Dp = PHONE_WIDTH,
+        initiallyExpanded: Boolean = false,
     ) {
         val state =
             TopSiteState(
@@ -186,6 +187,7 @@ class TopSitesExpandToggleTest {
                         sponsoredTextColor = Color.Black,
                         faviconCardBackgroundColor = Color.White,
                     ),
+                initiallyExpanded = initiallyExpanded,
             )
         composeTestRule.setContent {
             FirefoxTheme(theme = Theme.Light) {
@@ -213,6 +215,18 @@ class TopSitesExpandToggleTest {
         composeTestRule.onNodeWithTag(TopSitesTestTag.EXPAND_TOGGLE).performClick()
 
         composeTestRule.onAllNodesWithTag(TopSitesTestTag.TOP_SITE_ITEM_ROOT).assertCountEquals(MORE_THAN_PHONE_FITS)
+    }
+
+    @Test
+    fun `GIVEN the section starts expanded WHEN rendered THEN every shortcut and the collapse label are shown`() {
+        setStatefulTopSitesContent(count = MORE_THAN_PHONE_FITS, initiallyExpanded = true)
+
+        composeTestRule.onAllNodesWithTag(TopSitesTestTag.TOP_SITE_ITEM_ROOT).assertCountEquals(MORE_THAN_PHONE_FITS)
+        composeTestRule.onNodeWithText("Show less").assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag(TopSitesTestTag.EXPAND_TOGGLE).performClick()
+
+        composeTestRule.onAllNodesWithTag(TopSitesTestTag.TOP_SITE_ITEM_ROOT).assertCountEquals(PHONE_COLLAPSED)
     }
 
     @Test

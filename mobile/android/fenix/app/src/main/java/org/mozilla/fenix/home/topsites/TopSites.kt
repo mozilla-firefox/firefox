@@ -98,8 +98,7 @@ internal fun TopSites(
     onAddShortcutClicked: () -> Unit,
     onEditTopSiteClicked: (topSite: TopSite) -> Unit,
 ) {
-    // Deliberately not persisted: every new homepage starts collapsed.
-    var isExpanded by remember { mutableStateOf(false) }
+    var isExpanded by remember { mutableStateOf(state.initiallyExpanded) }
 
     TopSites(
         topSites = state.topSites,

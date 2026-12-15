@@ -44,6 +44,7 @@ import org.mozilla.fenix.nimbus.CustomizableMenu
 import org.mozilla.fenix.nimbus.DefaultBrowserPrompt
 import org.mozilla.fenix.nimbus.FakeNimbusEventStore
 import org.mozilla.fenix.nimbus.FxNimbus
+import org.mozilla.fenix.nimbus.HomepageShortcutsRememberExpanded
 import org.mozilla.fenix.nimbus.PowerSavingMode
 import org.mozilla.fenix.nimbus.TopSitesSuggestions
 import org.mozilla.fenix.settings.PhoneFeature
@@ -84,6 +85,7 @@ class SettingsTest {
     fun tearDown() {
         FxNimbus.features.powerSavingMode.withCachedValue(null)
         FxNimbus.features.topSitesSuggestions.withCachedValue(null)
+        FxNimbus.features.homepageShortcutsRememberExpanded.withCachedValue(null)
     }
 
     @Test
@@ -1297,6 +1299,31 @@ class SettingsTest {
         settings.shouldShowShortcutSuggestions = false
 
         assertFalse(settings.shouldShowShortcutSuggestions)
+    }
+
+    @Test
+    fun `GIVEN the shortcuts were never expanded WHEN checking shouldExpandTopSites THEN it is false`() {
+        assertFalse(settings.shouldExpandTopSites)
+    }
+
+    @Test
+    fun `GIVEN the shortcuts were left expanded and the feature is enabled WHEN checking shouldExpandTopSites THEN it is true`() {
+        FxNimbus.features.homepageShortcutsRememberExpanded.withCachedValue(
+            HomepageShortcutsRememberExpanded(enabled = true)
+        )
+        settings.topSitesExpanded = true
+
+        assertTrue(settings.shouldExpandTopSites)
+    }
+
+    @Test
+    fun `GIVEN the shortcuts were left expanded and the feature is disabled WHEN checking shouldExpandTopSites THEN it is false`() {
+        FxNimbus.features.homepageShortcutsRememberExpanded.withCachedValue(
+            HomepageShortcutsRememberExpanded(enabled = false)
+        )
+        settings.topSitesExpanded = true
+
+        assertFalse(settings.shouldExpandTopSites)
     }
 
     @Test

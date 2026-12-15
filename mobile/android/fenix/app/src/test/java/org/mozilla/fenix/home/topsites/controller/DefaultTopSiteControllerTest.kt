@@ -1622,7 +1622,7 @@ class DefaultTopSiteControllerTest {
     }
 
     @Test
-    fun `WHEN the shortcuts section is expanded THEN show_more is recorded`() = runTest {
+    fun `WHEN the shortcuts section is expanded THEN show_more is recorded and the state is saved`() = runTest {
         assertNull(TopSites.showMore.testGetValue())
 
         val controller = createController(this)
@@ -1630,10 +1630,11 @@ class DefaultTopSiteControllerTest {
 
         assertNotNull(TopSites.showMore.testGetValue())
         assertNull(TopSites.showLess.testGetValue())
+        verify { settings.topSitesExpanded = true }
     }
 
     @Test
-    fun `WHEN the shortcuts section is collapsed THEN show_less is recorded`() = runTest {
+    fun `WHEN the shortcuts section is collapsed THEN show_less is recorded and the state is saved`() = runTest {
         assertNull(TopSites.showLess.testGetValue())
 
         val controller = createController(this)
@@ -1641,6 +1642,7 @@ class DefaultTopSiteControllerTest {
 
         assertNotNull(TopSites.showLess.testGetValue())
         assertNull(TopSites.showMore.testGetValue())
+        verify { settings.topSitesExpanded = false }
     }
 
     private fun createController(

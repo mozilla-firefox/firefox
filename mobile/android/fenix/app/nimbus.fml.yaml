@@ -1417,6 +1417,19 @@ features:
         type: Boolean
         default: true
 
+  homepage-shortcuts-remember-expanded:
+    no-lint: [MISSING_CONTACTS]
+    description: >
+      Feature to keep the homepage shortcuts expanded across homepage visits and app restarts
+      after the user taps "Show all", for users on Firefox for Android.
+    variables:
+      enabled:
+        description: >
+          If true, the homepage shortcuts stay expanded or collapsed as the user last left them.
+          If false, every homepage starts with the shortcuts collapsed.
+        type: Boolean
+        default: true
+
   top-sites-suggestions:
     no-lint: [MISSING_CONTACTS]
     description: >

@@ -345,6 +345,8 @@ class DefaultTopSiteController(
     }
 
     override fun handleExpandToggleClicked(isExpanded: Boolean) {
+        settings.topSitesExpanded = isExpanded
+
         if (isExpanded) {
             TopSites.showMore.record(NoExtras())
         } else {

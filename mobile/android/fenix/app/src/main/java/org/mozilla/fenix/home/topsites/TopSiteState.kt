@@ -15,10 +15,12 @@ import org.mozilla.fenix.utils.Settings
  *
  * @property topSites List of [TopSite] to display.
  * @property colors The color set defined by [TopSiteColors] used to style a top site.
+ * @property initiallyExpanded Whether the section starts with every top site shown.
  */
 internal data class TopSiteState(
     val topSites: List<TopSite>,
     val colors: TopSiteColors,
+    val initiallyExpanded: Boolean = false,
 ) {
 
     companion object {
@@ -42,6 +44,7 @@ internal data class TopSiteState(
                     TopSiteState(
                         topSites = topSites,
                         colors = TopSiteColors.colors(wallpaperState = appState.wallpaperState),
+                        initiallyExpanded = settings.shouldExpandTopSites,
                     )
                 }
         }
