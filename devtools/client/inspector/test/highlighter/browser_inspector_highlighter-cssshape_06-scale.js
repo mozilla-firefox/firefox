@@ -61,9 +61,13 @@ async function testScale(config) {
       const [x, y] = center;
       const dx = Math.max(0, -nw[0]);
       const dy = Math.max(0, -nw[1]);
+      const onTranslateApplied = highlighters.once(
+        "shapes-highlighter-changes-applied"
+      );
       await mouse.down(x, y, selector);
       await mouse.move(x + dx, y + dy, selector);
       await mouse.up(x + dx, y + dy, selector);
+      await onTranslateApplied;
       await reflowContentPage();
       nw[0] += dx;
       nw[1] += dy;

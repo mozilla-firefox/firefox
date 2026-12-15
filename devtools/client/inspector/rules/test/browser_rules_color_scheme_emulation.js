@@ -206,12 +206,28 @@ add_task(async function () {
 
   await waitFor(() => divHasDefaultSchemeStyling());
   ok(true, "We're not emulating color-scheme anymore");
+  // The client copy only updates when a response arrives and may still hold
+  // the opposite scheme from an earlier step, so wait for this request before
+  // the next one.
+  await waitFor(
+    () =>
+      toolbox.commands.targetConfigurationCommand.configuration
+        .colorSchemeSimulation === null
+  );
 
   info(
     `Click the ${oppositeScheme} radio button again, so it can be checked whether closing DevTools resets the emulation`
   );
   radioButtonToEnable.click();
   await waitFor(() => divHasOppositeSchemeStyling());
+
+  // Closing the toolbox while the updateConfiguration request is pending
+  // rejects it.
+  await waitFor(
+    () =>
+      toolbox.commands.targetConfigurationCommand.configuration
+        .colorSchemeSimulation === oppositeScheme
+  );
 
   info("Check that closing DevTools resets the emulation");
   await toolbox.destroy();
