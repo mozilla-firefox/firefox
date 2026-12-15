@@ -62,7 +62,7 @@ nsresult LockstoreService::Init() {
   // never closed; mark it shut down so EnsureOpenLocked fails closed instead.
   // (Mirrors InitEncryptionKeystore's late-init guard.)
   if (AppShutdown::IsInOrBeyond(ShutdownPhase::XPCOMWillShutdown)) {
-    MutexAutoLock lock(mMutex);
+    RecursiveMutexAutoLock lock(mMutex);
     mShutdown = true;
     return NS_OK;
   }
@@ -98,7 +98,7 @@ nsresult LockstoreService::Init() {
 void LockstoreService::CacheProfilePathOnMainThread() {
   MOZ_ASSERT(NS_IsMainThread());
   {
-    MutexAutoLock lock(mMutex);
+    RecursiveMutexAutoLock lock(mMutex);
     if (!mProfilePath.IsEmpty()) {
       // profile-do-change fires once, but stay idempotent.
       return;
@@ -118,7 +118,7 @@ void LockstoreService::CacheProfilePathOnMainThread() {
   if (NS_FAILED(profileDir->GetPath(widePath))) {
     return;
   }
-  MutexAutoLock lock(mMutex);
+  RecursiveMutexAutoLock lock(mMutex);
   CopyUTF16toUTF8(widePath, mProfilePath);
 }
 
@@ -137,7 +137,7 @@ already_AddRefed<LockstoreService> LockstoreService::GetSingleton() {
 }
 
 nsresult LockstoreService::EnsureOpenLocked() {
-  mMutex.AssertCurrentThreadOwns();
+  mMutex.AssertCurrentThreadIn();
   if (mShutdown) {
     return NS_ERROR_NOT_AVAILABLE;
   }
@@ -174,7 +174,7 @@ LockstoreService::Observe(nsISupports* aSubject, const char* aTopic,
   // a running encrypt/decrypt holds the mutex and blocks us until it
   // finishes; a runnable that hasn't yet started will see mShutdown ==
   // true and fail via `EnsureOpenLocked`.
-  MutexAutoLock lock(mMutex);
+  RecursiveMutexAutoLock lock(mMutex);
   if (mShutdown) {
     return NS_OK;
   }
@@ -347,7 +347,7 @@ nsresult ImplXpcomMethod(LockstoreService* aLockstore, JSContext* aCx,
 
 NS_IMETHODIMP
 LockstoreService::IsKekUnlocked(const nsACString& aKekRef, bool* aOut) {
-  MutexAutoLock lock(mMutex);
+  RecursiveMutexAutoLock lock(mMutex);
   MOZ_TRY(EnsureOpenLocked());
   return keystore_is_kek_unlocked(mKeystore, &aKekRef, aOut);
 }
@@ -361,7 +361,7 @@ LockstoreService::IsKekUnlocked(const nsACString& aKekRef, bool* aOut) {
   MOZ_ASSERT(!NS_IsMainThread(),                                   \
              "Synchronous Lockstore I/O is forbidden on the main " \
              "thread; dispatch onto a background task instead.");  \
-  MutexAutoLock lock(mMutex);                                      \
+  RecursiveMutexAutoLock lock(mMutex);                             \
   MOZ_TRY(EnsureOpenLocked())
 
 Result<bool, nsresult> LockstoreService::DoKekExists(

@@ -5,7 +5,7 @@
 #ifndef mozilla_security_lockstore_LockstoreService_h
 #define mozilla_security_lockstore_LockstoreService_h
 
-#include "mozilla/Mutex.h"
+#include "mozilla/RecursiveMutex.h"
 #include "mozilla/Result.h"
 #include "mozilla/Span.h"
 #include "mozilla/security/lockstore/lockstore_ffi_generated.h"
@@ -97,6 +97,9 @@ class LockstoreService final : public nsILockstore, public nsIObserver {
                                const nsACString& aNewSecret);
   nsresult DoDeleteKek(const nsACString& aKekRef);
 
+  // Lets a caller hold the lock across several Do* calls, which take it again.
+  RecursiveMutex& GetMutex() MOZ_RETURN_CAPABILITY(mMutex) { return mMutex; }
+
  private:
   ~LockstoreService();
 
@@ -119,7 +122,7 @@ class LockstoreService final : public nsILockstore, public nsIObserver {
   // Lock ordering: acquired *before* any call into the Rust FFI, which
   // has its own `Keystore::connection_lock`. Always mMutex first, then
   // any Rust-side lock — never the reverse.
-  Mutex mMutex;
+  RecursiveMutex mMutex;
 
   // FFI handle for the per-profile keystore. Null between construction
   // and the first FFI dispatch; opened lazily by `EnsureOpenLocked`
