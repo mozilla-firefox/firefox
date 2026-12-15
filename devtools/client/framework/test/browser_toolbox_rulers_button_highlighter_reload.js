@@ -201,6 +201,12 @@ add_task(async function testRulerDisabled() {
       return true;
     }, "Ruler highlighters are both hidden");
 
+    // The checkbox makes Toolbox.updateToolboxButtonsVisibility send
+    // updateConfiguration without awaiting it. The highlighters hide once the
+    // tab's process has applied it, but the request only settles once every
+    // content process has; destroying the toolbox before that rejects it.
+    await toolbox.commands.client.waitForRequestsToSettle();
+
     await toolbox.destroy();
   }
 });
