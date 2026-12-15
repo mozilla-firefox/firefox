@@ -122,7 +122,8 @@ void SetupMacCommandLine(int& argc, char**& argv, bool forRestart) {
   if (forRestart) {
     NSRunningApplication* frontApp =
         [[NSWorkspace sharedWorkspace] frontmostApplication];
-    if ([frontApp isEqual:[NSRunningApplication currentApplication]]) {
+    if (IsMacAppActivationPending() ||
+        [frontApp isEqual:[NSRunningApplication currentApplication]]) {
       AddToCommandLine("-foreground");
     }
   }
