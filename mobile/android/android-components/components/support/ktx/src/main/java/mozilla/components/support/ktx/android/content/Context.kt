@@ -10,6 +10,7 @@ import android.app.ActivityManager
 import android.app.Application.getProcessName
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -32,6 +33,7 @@ import android.hardware.camera2.CameraManager
 import android.net.Uri
 import android.os.Build.VERSION.SDK_INT
 import android.os.Build.VERSION_CODES
+import android.os.PersistableBundle
 import android.os.Process
 import android.provider.ContactsContract
 import android.service.chooser.ChooserAction
@@ -277,15 +279,24 @@ internal fun Context.shareMedia(
  * feedback.
  *
  * @param filePath Path of the copied file.
+ * @param isPrivate Whether the image was copied from a private tab, in which case the clip is marked as sensitive.
  * @param onCopyConfirmation The confirmation action of copying an image.
  */
+@RequiresApi(VERSION_CODES.TIRAMISU)
 fun Context.copyImage(
     filePath: String,
+    isPrivate: Boolean = false,
     onCopyConfirmation: () -> Unit,
 ) {
     val contentUri = getContentUriForFile(filePath)
 
     val clipData = ClipData.newUri(contentResolver, "Copied media URI", contentUri)
+    if (isPrivate) {
+        clipData.description.extras =
+            PersistableBundle().apply {
+                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+            }
+    }
     getClipboardManager().setPrimaryClip(clipData)
 
     onCopyConfirmation.invoke()

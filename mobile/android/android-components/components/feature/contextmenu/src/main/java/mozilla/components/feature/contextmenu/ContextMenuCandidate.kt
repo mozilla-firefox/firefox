@@ -6,6 +6,7 @@ package mozilla.components.feature.contextmenu
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -736,7 +737,7 @@ data class ContextMenuCandidate(
             if (isPrivate) {
                 clip.description.extras =
                     PersistableBundle().apply {
-                        putBoolean("android.content.extra.IS_SENSITIVE", true)
+                        putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
                     }
             }
             clipboardManager.setPrimaryClip(clip)

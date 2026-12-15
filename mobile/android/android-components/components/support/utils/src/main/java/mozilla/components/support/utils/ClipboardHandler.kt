@@ -5,11 +5,13 @@
 package mozilla.components.support.utils
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
 import android.view.textclassifier.TextClassifier
+import androidx.annotation.RequiresApi
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.getSystemService
 import mozilla.components.support.base.log.logger.Logger
@@ -41,12 +43,13 @@ class ClipboardHandler(val context: Context) {
             }
             return null
         }
+        @RequiresApi(Build.VERSION_CODES.TIRAMISU)
         set(value) {
             val clipData = ClipData.newPlainText("Text", value)
             clipData.apply {
                 description.extras =
                     PersistableBundle().apply {
-                        putBoolean("android.content.extra.IS_SENSITIVE", false)
+                        putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false)
                     }
             }
             clipboard.setPrimaryClip(clipData)
@@ -62,12 +65,13 @@ class ClipboardHandler(val context: Context) {
         get() {
             return text
         }
+        @RequiresApi(Build.VERSION_CODES.TIRAMISU)
         set(value) {
             val clipData = ClipData.newPlainText("Text", value)
             clipData.apply {
                 description.extras =
                     PersistableBundle().apply {
-                        putBoolean("android.content.extra.IS_SENSITIVE", true)
+                        putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
                     }
             }
             clipboard.setPrimaryClip(clipData)
