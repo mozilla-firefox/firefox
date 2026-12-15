@@ -42,7 +42,8 @@ class FontPathSet final {
 
   /**
    * Starts a build from aCollection, which replaces the current set when it
-   * succeeds. Does nothing if Enable has not been called.
+   * succeeds. Does nothing if Enable has not been called, or if aCollection is
+   * the collection that the latest set is (or will be) built from.
    */
   static void RebuildFrom(IDWriteFontCollection* aCollection);
 

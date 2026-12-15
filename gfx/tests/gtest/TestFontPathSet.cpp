@@ -4,7 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#include <dwrite.h>
+#include <dwrite_3.h>
 #include <shlobj.h>
 #include <windows.h>
 
@@ -41,6 +41,22 @@ static void RebuildFromSystemFonts() {
   RefPtr<IDWriteFontCollection> systemFonts = Factory::GetDWriteSystemFonts();
   ASSERT_TRUE(systemFonts);
   FontPathSet::RebuildFrom(systemFonts);
+}
+
+// Unlike the cached system font collection, this is a new object each time.
+static RefPtr<IDWriteFontCollection> CreateSystemFontCollection() {
+  RefPtr<IDWriteFactory3> factory;
+  RefPtr<IDWriteFontSet> fontSet;
+  RefPtr<IDWriteFontCollection1> collection;
+  if (!Factory::EnsureDWriteFactory() ||
+      FAILED(Factory::GetDWriteFactory()->QueryInterface(
+          __uuidof(IDWriteFactory3), getter_AddRefs(factory))) ||
+      FAILED(factory->GetSystemFontSet(getter_AddRefs(fontSet))) ||
+      FAILED(factory->CreateFontCollectionFromFontSet(
+          fontSet, getter_AddRefs(collection)))) {
+    return nullptr;
+  }
+  return collection;
 }
 
 TEST(FontPathSet, ContainsSystemFont)
@@ -83,8 +99,14 @@ TEST(FontPathSet, RecordsBuildTelemetry)
       FontPathSet::Contains(GetSystemFontPath(u"notafont.ttf"_ns), MaxWait()));
   nsCString empty;
   ASSERT_EQ(NS_OK, glean::impl::fog_test_reset(&empty, &empty));
-  RebuildFromSystemFonts();
+  RefPtr<IDWriteFontCollection> collection = CreateSystemFontCollection();
+  ASSERT_TRUE(collection);
+  FontPathSet::RebuildFrom(collection);
   // Waits for the build to finish.
+  ASSERT_FALSE(
+      FontPathSet::Contains(GetSystemFontPath(u"notafont.ttf"_ns), MaxWait()));
+  // The same collection doesn't cause another build.
+  FontPathSet::RebuildFrom(collection);
   ASSERT_FALSE(
       FontPathSet::Contains(GetSystemFontPath(u"notafont.ttf"_ns), MaxWait()));
 

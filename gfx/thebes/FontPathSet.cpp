@@ -28,6 +28,9 @@ static StaticRefPtr<nsISerialEventTarget> sTaskQueue MOZ_GUARDED_BY(sMonitor);
 // and has not started.
 static StaticRefPtr<IDWriteFontCollection> sPendingCollection
     MOZ_GUARDED_BY(sMonitor);
+// The collection that the latest set is (or will be) built from.
+static StaticRefPtr<IDWriteFontCollection> sLatestCollection
+    MOZ_GUARDED_BY(sMonitor);
 // Mirrors whether sTaskQueue is set, so that IsEnabled doesn't need the lock.
 static Atomic<bool, Relaxed> sEnabled;
 
@@ -153,6 +156,7 @@ void FontPathSet::Enable() {
         sCurrent = nullptr;
         sTaskQueue = nullptr;
         sPendingCollection = nullptr;
+        sLatestCollection = nullptr;
         lock.NotifyAll();
       },
       ShutdownPhase::XPCOMWillShutdown);
@@ -177,7 +181,7 @@ void FontPathSet::RebuildFrom(IDWriteFontCollection* aCollection) {
   }
 
   StaticMonitorAutoLock lock(sMonitor);
-  if (!sTaskQueue) {
+  if (!sTaskQueue || aCollection == sLatestCollection) {
     return;
   }
 
@@ -191,6 +195,7 @@ void FontPathSet::RebuildFrom(IDWriteFontCollection* aCollection) {
     return;
   }
 
+  sLatestCollection = aCollection;
   sCurrent->mIsLatest = false;
 }
 
