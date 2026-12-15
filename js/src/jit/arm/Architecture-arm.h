@@ -653,9 +653,6 @@ enum class ARMCapability : uint32_t {
   // Flag when HWCAP_FPHP is set (floating point half-precision).
   FPHP,
 
-  // Flag when signaled alignment faults are to be fixed up.
-  FixupFault,
-
   // Flag the use of the hardfp ABI.
   UseHardFpABI,
 
@@ -717,15 +714,6 @@ class ARMFlags final {
     MOZ_ASSERT(IsInitialized());
     return capabilities.contains(ARMCapability::FPHP);
   }
-
-#ifdef JS_SIMULATOR_ARM
-  // Returns true when cpu alignment faults will be fixed up by the
-  // "operating system", which functionality we will emulate.
-  static bool FixupFault() {
-    MOZ_ASSERT(IsInitialized());
-    return capabilities.contains(ARMCapability::FixupFault);
-  }
-#endif
 
 // If the simulator is used then the ABI choice is dynamic. Otherwise the ABI is
 // static and useHardFpABI is constexpr so that unused branches can be optimized

@@ -1490,15 +1490,6 @@ uint64_t Simulator::readQ(int32_t addr, SimInstruction* instr,
     return *ptr;
   }
 
-  // See the comments below in readW.
-  if (ARMFlags::FixupFault() &&
-      wasm::InCompiledCode(reinterpret_cast<void*>(get_pc()))) {
-    char* ptr = reinterpret_cast<char*>(addr);
-    uint64_t value;
-    memcpy(&value, ptr, sizeof(value));
-    return value;
-  }
-
   printf("Unaligned read at 0x%08x, pc=%p\n", addr, instr);
   MOZ_CRASH();
 }
@@ -1512,14 +1503,6 @@ void Simulator::writeQ(int32_t addr, uint64_t value, SimInstruction* instr,
   if ((addr & 3) == 0 || f == AllowUnaligned) {
     uint64_t* ptr = reinterpret_cast<uint64_t*>(addr);
     *ptr = value;
-    return;
-  }
-
-  // See the comments below in readW.
-  if (ARMFlags::FixupFault() &&
-      wasm::InCompiledCode(reinterpret_cast<void*>(get_pc()))) {
-    char* ptr = reinterpret_cast<char*>(addr);
-    memcpy(ptr, &value, sizeof(value));
     return;
   }
 
@@ -1537,18 +1520,6 @@ int Simulator::readW(int32_t addr, SimInstruction* instr, UnalignedPolicy f) {
     return *ptr;
   }
 
-  // In WebAssembly, we want unaligned accesses to either raise a signal or
-  // do the right thing. Making this simulator properly emulate the behavior
-  // of raising a signal is complex, so as a special-case, when in wasm code,
-  // we just do the right thing.
-  if (ARMFlags::FixupFault() &&
-      wasm::InCompiledCode(reinterpret_cast<void*>(get_pc()))) {
-    char* ptr = reinterpret_cast<char*>(addr);
-    int value;
-    memcpy(&value, ptr, sizeof(value));
-    return value;
-  }
-
   printf("Unaligned read at 0x%08x, pc=%p\n", addr, instr);
   MOZ_CRASH();
 }
@@ -1562,14 +1533,6 @@ void Simulator::writeW(int32_t addr, int value, SimInstruction* instr,
   if ((addr & 3) == 0 || f == AllowUnaligned) {
     intptr_t* ptr = reinterpret_cast<intptr_t*>(addr);
     *ptr = value;
-    return;
-  }
-
-  // See the comments above in readW.
-  if (ARMFlags::FixupFault() &&
-      wasm::InCompiledCode(reinterpret_cast<void*>(get_pc()))) {
-    char* ptr = reinterpret_cast<char*>(addr);
-    memcpy(ptr, &value, sizeof(value));
     return;
   }
 

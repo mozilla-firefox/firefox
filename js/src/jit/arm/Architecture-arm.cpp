@@ -59,9 +59,6 @@ namespace jit {
 static auto ParseARMCpuFeatures(const char* features, bool override = false) {
   ARMCapabilities capabilities{};
 
-  // For ease of running tests we want it to be the default to fixup faults.
-  bool fixupAlignmentFault = true;
-
   for (;;) {
     char ch = *features;
     if (!ch) {
@@ -104,8 +101,6 @@ static auto ParseARMCpuFeatures(const char* features, bool override = false) {
     } else if (name == "armv7") {
       capabilities += ARMCapability::ARMv7;
 #if defined(JS_SIMULATOR_ARM)
-    } else if (name == "nofixup") {
-      fixupAlignmentFault = false;
     } else if (name == "hardfp") {
       capabilities += ARMCapability::UseHardFpABI;
 #endif
@@ -113,10 +108,6 @@ static auto ParseARMCpuFeatures(const char* features, bool override = false) {
       fprintf(stderr, "Warning: unexpected ARM feature at: %s\n", features);
     }
     features = end;
-  }
-
-  if (!fixupAlignmentFault) {
-    capabilities -= ARMCapability::FixupFault;
   }
 
   return capabilities;
@@ -208,7 +199,6 @@ static auto ParseARMHwCapFlags(const char* armHwCap) {
         "  fphp     \n"
         "  armv7    \n"
 #ifdef JS_SIMULATOR_ARM
-        "  nofixup  - disable emulation of unaligned accesses\n"
         "  hardfp   \n"
 #endif
         "\n");
@@ -258,13 +248,9 @@ static auto ReadARMHwCapFlags() {
   ARMCapabilities capabilities{};
 
 #ifdef JS_SIMULATOR_ARM
-  // ARMCapability::FixupFault is on by default because some memory access
-  // instructions always fault on unaligned accesses. Notably, this is true for
-  // floating point accesses.
   capabilities += {
-      ARMCapability::ARMv7,      ARMCapability::VFP,  ARMCapability::VFPv3,
-      ARMCapability::VFPv4,      ARMCapability::Neon, ARMCapability::IDivA,
-      ARMCapability::FixupFault,
+      ARMCapability::ARMv7, ARMCapability::VFP,  ARMCapability::VFPv3,
+      ARMCapability::VFPv4, ARMCapability::Neon, ARMCapability::IDivA,
   };
 #else
 
