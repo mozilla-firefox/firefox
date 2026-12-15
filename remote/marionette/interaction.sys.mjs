@@ -675,10 +675,13 @@ async function webdriverSendKeysToElement(
       );
     }
 
-    if (win.document.activeElement !== containerEl) {
-      containerEl.focus();
+    // Focus the element itself when it can take focus, else its container
+    // (e.g. the select of an option in a native drop-down).
+    const focusEl = interaction.isKeyboardInteractable(el) ? el : containerEl;
+    if (win.document.activeElement !== focusEl) {
+      focusEl.focus();
       // This validates the correct element types internally
-      interaction.moveCaretToEnd(containerEl);
+      interaction.moveCaretToEnd(focusEl);
     }
   }
 
