@@ -6,25 +6,13 @@
 
 /* Global rules */
 :root {
-  @media not -moz-pref("browser.settings-redesign.enabled") {
-    /**
-     * Pre-SRD, headings are 1 level higher than they should be. These overrides
-     * size them as if they were one level lower. With SRD on, the widgets
-     * already render the correct level, so we don't need these.
-     */
-    --font-size-heading-xlarge: var(--font-size-xlarge);
-    --font-size-heading-large: var(--font-size-large);
-    --font-size-heading-medium: var(--font-size-medium);
-  }
   --select-max-width: 20rem;
 
   --card-padding-inline: var(--space-xlarge);
   --card-padding-block: var(--card-padding-inline);
 
-  @media -moz-pref("browser.settings-redesign.enabled") {
-    @media not (prefers-contrast) {
-      --background-color-canvas: light-dark(var(--color-gray-0), var(--color-gray-90));
-    }
+  @media not (prefers-contrast) {
+    --background-color-canvas: light-dark(var(--color-gray-0), var(--color-gray-90));
   }
 
   user-select: text;
@@ -205,57 +193,28 @@ radio {
   margin: 4px 0;
 }
 
-@media not -moz-pref("browser.settings-redesign.enabled") {
-  .spotlight {
-    background-color: color-mix(in srgb, var(--color-accent-primary) 15%, transparent);
-    outline: var(--border-color-selected) 1px dotted;
-    animation: fade-out 0.5s ease-out 2s forwards;
-    /* Show the border to spotlight the components in high-contrast mode. */
-    border: 1px solid transparent;
-    border-radius: var(--border-radius-xsmall);
+.spotlight {
+  outline: 2px solid var(--border-color-selected);
+  animation: fade-out 0.5s ease-out 2s forwards;
+
+  setting-group& {
+    border-radius: var(--card-border-radius);
   }
 
-  [data-subcategory] {
-    margin-inline: -4px;
-    padding-inline: 4px;
-  }
-}
-
-@media -moz-pref("browser.settings-redesign.enabled") {
-  .spotlight {
-    outline: 2px solid var(--border-color-selected);
-    animation: fade-out 0.5s ease-out 2s forwards;
-
-    setting-group& {
-      border-radius: var(--card-border-radius);
-    }
-
-    &:not(setting-group) {
-      border-radius: var(--border-radius-medium);
-      outline-offset: var(--space-small);
-    }
+  &:not(setting-group) {
+    border-radius: var(--border-radius-medium);
+    outline-offset: var(--space-small);
   }
 }
 
 @keyframes fade-out {
   100% {
-    background-color: transparent;
     outline-color: transparent;
   }
 }
 
 .ac-site-icon {
   display: flex;
-}
-
-@media not -moz-pref("browser.settings-redesign.enabled") {
-  /* Subcategory title */
-
-  /* The first subcategory title for each category should not have margin-top. */
-  .subcategory:not([hidden]) ~ .subcategory {
-    padding-block-start: var(--space-xxlarge);
-    border-block-start: 1px solid var(--border-color);
-  }
 }
 
 /* General Pane */
@@ -724,19 +683,6 @@ richlistitem .text-link:hover {
 
 .featureGateDescription {
   white-space: pre-wrap;
-}
-
-.checkbox-row {
-  display: flex;
-  align-items: baseline;
-}
-
-.checkbox-row input[type="checkbox"] {
-  translate: 0 2px;
-}
-
-.checkbox-row a {
-  margin-inline-start: 6px;
 }
 
 #webAppearanceGroup .description-deemphasized {
