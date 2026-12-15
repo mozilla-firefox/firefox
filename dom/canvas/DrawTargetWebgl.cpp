@@ -705,14 +705,26 @@ bool DrawTargetWebgl::GenerateComplexClipMask() {
   }
   // Finally, upload the texture data and initialize texture storage if
   // necessary.
+  bool success = true;
   if (init && mClipBounds.Size() != mSize) {
-    mSharedContext->UploadSurface(nullptr, SurfaceFormat::A8, GetRect(),
-                                  IntPoint(), true, true);
+    success = mSharedContext->UploadSurface(nullptr, SurfaceFormat::A8,
+                                            GetRect(), IntPoint(), true, true);
     init = false;
   }
-  mSharedContext->UploadSurface(data, SurfaceFormat::A8,
-                                IntRect(IntPoint(), mClipBounds.Size()),
-                                mClipBounds.TopLeft(), init);
+  if (success) {
+    success = mSharedContext->UploadSurface(
+        data, SurfaceFormat::A8, IntRect(IntPoint(), mClipBounds.Size()),
+        mClipBounds.TopLeft(), init);
+  }
+  if (!success) {
+    // The clip mask could not be uploaded, so unbind and discard it.
+    webgl->BindTexture(LOCAL_GL_TEXTURE_2D, nullptr);
+    webgl->ActiveTexture(LOCAL_GL_TEXTURE0);
+    mSharedContext->mLastClipMask = nullptr;
+    webgl->DeleteTexture(mClipMask);
+    mClipMask = nullptr;
+    return false;
+  }
   webgl->ActiveTexture(LOCAL_GL_TEXTURE0);
   // We already bound the texture, so notify the shared context that the clip
   // mask changed to it.
@@ -2393,14 +2405,32 @@ bool DrawTargetWebgl::SharedContext::DrawRectAccel(
           // If this is a shared texture handle whose actual backing texture is
           // larger than it, then we need to allocate the texture page to the
           // full backing size before we can do a partial upload of the surface.
-          UploadSurface(nullptr, format, IntRect(IntPoint(), backingSize),
-                        IntPoint(), true, true);
+          if (!UploadSurface(nullptr, format, IntRect(IntPoint(), backingSize),
+                             IntPoint(), true, true)) {
+            // The texture could not be initialized, so prune the handle to
+            // ensure its contents are never used.
+            if (handle) {
+              handle->remove();
+              --mNumTextureHandles;
+              PruneTextureHandle(handle);
+            }
+            break;
+          }
         }
       }
 
       if (data) {
-        UploadSurface(data, format, IntRect(offset, texSize), bounds.TopLeft(),
-                      texSize == backingSize);
+        if (!UploadSurface(data, format, IntRect(offset, texSize),
+                           bounds.TopLeft(), texSize == backingSize)) {
+          // The surface could not be uploaded, so prune the handle to ensure
+          // its contents are never used.
+          if (handle) {
+            handle->remove();
+            --mNumTextureHandles;
+            PruneTextureHandle(handle);
+          }
+          break;
+        }
         // Signal that we had to upload new data to the texture cache.
         mCurrentTarget->mProfile.OnCacheMiss();
       } else {
@@ -4296,9 +4326,10 @@ bool DrawTargetWebgl::FlushFromSkia() {
     if (!mSkiaLayer) {
       if (PrepareContext(false) && MarkChanged()) {
         if (RefPtr<DataSourceSurface> data = skiaSnapshot->GetDataSurface()) {
-          mSharedContext->UploadSurface(data, mFormat, GetRect(), IntPoint(),
-                                        false, false, mTex);
-          return true;
+          if (mSharedContext->UploadSurface(data, mFormat, GetRect(),
+                                            IntPoint(), false, false, mTex)) {
+            return true;
+          }
         }
       }
       // Failed to upload the Skia snapshot.
