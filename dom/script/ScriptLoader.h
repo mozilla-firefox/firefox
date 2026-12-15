@@ -582,6 +582,13 @@ class ScriptLoader final : public JS::loader::ScriptLoaderInterface {
   nsresult CheckContentPolicy(nsILoadInfo* aSecCheckLoadInfo, nsIURI* aURI);
 
   /**
+   * Helper function to check the policy for a given request.
+   */
+  nsresult CheckCORPPolicy(
+    nsILoadInfo* aSecCheckLoadInfo,
+    RefPtr<SubResourceNetworkMetadataHolder>& aNetworkMetadata);
+
+  /**
    * Helper function to determine whether an about: page loads a chrome: URI.
    * Please note that this function only returns true if:
    *   * the about: page uses a ContentPrincipal with scheme about:

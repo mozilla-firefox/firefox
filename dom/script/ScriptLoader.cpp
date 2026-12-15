@@ -562,11 +562,11 @@ already_AddRefed<nsILoadInfo> ScriptLoader::MaybeCreateSecCheckLoadInfo(
   }
 
   mozilla::Result<already_AddRefed<nsILoadInfo>, nsresult> maybeLoadInfo =
-      net::LoadInfo::Create(mDocument->NodePrincipal(),  // loading principal
-                            mDocument->NodePrincipal(),  // triggering principal
-                            requestingNode,
-                            nsILoadInfo::SEC_ONLY_FOR_EXPLICIT_CONTENTSEC_CHECK,
-                            contentPolicyType);
+      net::LoadInfo::Create(
+          mDocument->NodePrincipal(),           // loading principal
+          aFetchOptions->mTriggeringPrincipal,  // triggering principal
+          requestingNode, nsILoadInfo::SEC_ONLY_FOR_EXPLICIT_CONTENTSEC_CHECK,
+          contentPolicyType);
   if (maybeLoadInfo.isErr()) {
     return nullptr;
   }
@@ -603,6 +603,30 @@ nsresult ScriptLoader::CheckContentPolicy(nsILoadInfo* aSecCheckLoadInfo,
   }
 
   return NS_OK;
+}
+
+nsresult ScriptLoader::CheckCORPPolicy(
+    nsILoadInfo* aSecCheckLoadInfo,
+    RefPtr<SubResourceNetworkMetadataHolder>& aNetworkMetadata) {
+  MOZ_ASSERT(aSecCheckLoadInfo);
+  MOZ_ASSERT(aNetworkMetadata);
+
+  const net::nsHttpResponseHead* responseHead =
+      aNetworkMetadata->GetResponseHead();
+  dom::RequestMode requestMode = aNetworkMetadata->GetRequestMode();
+  // TODO Bug 2095687 - set requestIncludesCredentials from the request
+  bool requestIncludesCredentials = false;
+  return net::HttpBaseChannel::ProcessCrossOriginResourcePolicyHeader(
+      aSecCheckLoadInfo, responseHead, requestMode, requestIncludesCredentials,
+      [&aNetworkMetadata]() {
+        nsCOMPtr<nsIPrincipal> channelOrigin =
+            aNetworkMetadata->GetOriginPrincipal();
+        // Only http(s), non-redirected requests are inserted into the
+        // cache (see CalculateCacheFlag), so originPrincipal should not
+        // be null
+        MOZ_ASSERT(channelOrigin);
+        return channelOrigin.forget();
+      });
 }
 
 /* static */
@@ -1455,6 +1479,19 @@ void ScriptLoader::TryUseCache(ReferrerPolicy aReferrerPolicy,
            "ScriptLoadRequest(%p) because content policy violation %s.",
            this, aRequest->getLoadedScript(), aRequest,
            aRequest->URI()->GetSpecOrDefault().get()));
+      return;
+    }
+
+    // NOTE: Checking the CORP policy is only needed for
+    // the cache; HttpBaseChannel does the check for non-cache situations.
+    if (NS_FAILED(CheckCORPPolicy(secCheckLoadInfo,
+                                  cacheResult.mNetworkMetadata))) {
+      aRequest->NoCacheEntryFound(aReferrerPolicy, aFetchOptions, aURI);
+      LOG((
+          "ScriptLoader (%p): Created LoadedScript (%p) for "
+          "ScriptLoadRequest(%p) because CORP policy violation %s.",
+          this, aRequest->getLoadedScript(), aRequest,
+          aRequest->URI()->GetSpecOrDefault().get()));
       return;
     }
   }
