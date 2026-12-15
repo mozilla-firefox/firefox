@@ -235,10 +235,7 @@
           "value": "{toolbarbutton.background.color.disabled}"
         },
         "selected": {
-          "value": {
-            "default": "{button.background.color.ghost.active}",
-            "nativeTheme": "{toolbarbutton.background.color.active}"
-          }
+          "value": "{button.background.color.ghost.active}"
         }
       }
     }

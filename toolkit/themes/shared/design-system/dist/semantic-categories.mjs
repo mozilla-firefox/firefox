@@ -327,16 +327,7 @@ export const tokensTable = {
       name: "--button-background-color-toolbar-disabled",
     },
     {
-      value: {
-        default: "var(--button-background-color-ghost-active)",
-        nativeTheme: "var(--toolbarbutton-background-color-active)",
-        platform: {
-          default: "var(--toolbarbutton-background-color-active)",
-          browserTheme: {
-            default: "var(--button-background-color-ghost-active)",
-          },
-        },
-      },
+      value: "var(--button-background-color-ghost-active)",
       name: "--button-background-color-toolbar-selected",
     },
     {
@@ -4353,14 +4344,8 @@ export const variableLookupTable = {
     "var(--toolbarbutton-background-color-active)",
   "button-background-color-toolbar-disabled":
     "var(--toolbarbutton-background-color-disabled)",
-  "button-background-color-toolbar-selected": {
-    default: "var(--button-background-color-ghost-active)",
-    nativeTheme: "var(--toolbarbutton-background-color-active)",
-    platform: {
-      default: "var(--toolbarbutton-background-color-active)",
-      browserTheme: { default: "var(--button-background-color-ghost-active)" },
-    },
-  },
+  "button-background-color-toolbar-selected":
+    "var(--button-background-color-ghost-active)",
   "button-badge-background-color": "var(--color-accent-attention)",
   "button-badge-size": "6px",
   "button-border": "var(--border-width) solid var(--button-border-color)",

@@ -24,8 +24,8 @@
 }
 
 :host([selected]) {
-  background-color: var(--lwt-sidebar-item-background-color-selected, var(--button-background-color-primary));
-  color: var(--lwt-sidebar-item-text-color-selected, var(--button-text-color-primary));
+  background-color: var(--button-background-color-primary);
+  color: var(--button-text-color-primary);
 }
 
 .fxview-tab-row-main {

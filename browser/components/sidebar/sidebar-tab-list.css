@@ -8,13 +8,13 @@ sidebar-tab-row {
   align-items: center;
 
   &:hover:not([selected]) {
-    background-color: var(--lwt-sidebar-item-background-color-hover, var(--button-background-color-ghost-hover));
-    color: var(--lwt-sidebar-item-text-color-hover, var(--button-text-color-ghost-hover));
+    background-color: var(--button-background-color-ghost-hover);
+    color: var(--button-text-color-ghost-hover);
   }
 
   &:active {
-    background-color: var(--lwt-sidebar-item-background-color-active, var(--button-background-color-ghost-active));
-    color: var(--lwt-sidebar-item-text-color-active, var(--button-text-color-ghost-active));
+    background-color: var(--button-background-color-ghost-active);
+    color: var(--button-text-color-ghost-active);
   }
 
   &:focus-visible {
