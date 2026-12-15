@@ -11,6 +11,11 @@ import {
 import { AITask } from "moz-src:///browser/components/aiwindow/models/AITask.sys.mjs";
 import { AuthProvider } from "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs";
 import { Schedule } from "moz-src:///browser/components/aiwindow/models/agents/Schedule.sys.mjs";
+import {
+  expandUrlTokens,
+  stripUnresolvedUrlTokens,
+  UrlTokenizer,
+} from "moz-src:///browser/components/aiwindow/ui/modules/UrlTokenizer.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
@@ -587,14 +592,19 @@ export class Monitor {
     const systemPrompt = renderPrompt(monitorAgentSystemPrompt, {
       monitorPrompt: this.monitorPrompt,
     });
+    // The extractor budgets for short URL tokens. Share the mapping so the
+    // same link is comparable across the watch list, snapshot and current pages.
+    const urlTokenizer = new UrlTokenizer();
     const userPrompt = renderPrompt(monitorAgentUserPrompt, {
-      pageUrls: this.watchUrls.join("\n - "),
+      pageUrls: this.watchUrls
+        .map(url => `[${urlTokenizer.formatToken(url)}](${url})`)
+        .join("\n - "),
       checkedAt: now.toISOString(),
-      pageContent,
+      pageContent: urlTokenizer.tokenizeText(pageContent),
       snapshotCapturedAt: initialSnapshot?.capturedAt ?? "unavailable",
-      snapshotContent:
-        initialSnapshot?.pageContent ||
-        "No initial snapshot is available for this monitor.",
+      snapshotContent: initialSnapshot?.pageContent
+        ? urlTokenizer.tokenizeText(initialSnapshot.pageContent)
+        : "No initial snapshot is available for this monitor.",
     });
 
     // add messages to the conversation
@@ -642,7 +652,11 @@ export class Monitor {
 
     // parse and return the result
     throwIfAborted(signal);
-    return this.parseMonitorResult(response);
+    const result = this.parseMonitorResult(response);
+    result.explanation = stripUnresolvedUrlTokens(
+      expandUrlTokens(result.explanation, urlTokenizer.tokenToUrl)
+    );
+    return result;
   }
 
   /**
