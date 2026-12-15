@@ -1084,7 +1084,8 @@
   white-space: break-spaces;
 }
 
-.ruleview-propertyvalue .inspector-attr-param:not(.inspector-unmatched) .inspector-attr-name {
+.ruleview-propertyvalue .inspector-attr-param:not(.inspector-unmatched) .inspector-attr-name,
+.ruleview-propertyvalue .inspector-param-name {
   color: var(--theme-highlight-blue);
 }
 
