@@ -149,6 +149,7 @@ impl<'a> TestHarness<'a> {
         self.test_backdrop_cross_slice_compositor_surfaces();
         self.test_backdrop_cross_slice_changes();
         self.test_backdrop_cross_slice_uncovered();
+        self.test_backdrop_cross_slice_nested();
         self.test_backdrop_cross_slice_move_together();
         self.test_backdrop_own_slice_compositor_surfaces();
         self.test_surface_downscale_partial_dirty();
@@ -606,6 +607,31 @@ impl<'a> TestHarness<'a> {
         assert!(
             expected.iter().zip(actual.iter()).all(|(e, a)| (*e as i32 - *a as i32).abs() <= 8),
             "Ensure the backdrop reads the slice below once uncovered at {:?}: expected {:?}, got {:?}",
+            probe, expected, actual,
+        );
+    }
+
+    fn test_backdrop_cross_slice_nested(&mut self) {
+        // A change beside a backdrop-filter redraws a backdrop-filter in a slice
+        // above, which draws the lower one's slice. The lower backdrop must
+        // still read the slice below its own, though none of its tiles changed.
+        let probe = (100, 100);
+        self.render_yaml("basic");
+        let expected = self.render_yaml_path_probe(
+            &PathBuf::from("invalidation/backdrop_cross_slice_nested_2.yaml"),
+            Some(probe),
+        ).probe_pixel.unwrap();
+        self.render_yaml("basic");
+        self.render_yaml("backdrop_cross_slice_nested_1");
+        let results = self.render_yaml_path_probe(
+            &PathBuf::from("invalidation/backdrop_cross_slice_nested_2.yaml"),
+            Some(probe),
+        );
+        let actual = results.probe_pixel.unwrap();
+        assert_eq!(results.pc_debug.slices.len(), 5, "Ensure the backdrops' slices are not merged");
+        assert!(
+            expected.iter().zip(actual.iter()).all(|(e, a)| (*e as i32 - *a as i32).abs() <= 8),
+            "Ensure the lower backdrop reads the slice below when drawn for the one above at {:?}: expected {:?}, got {:?}",
             probe, expected, actual,
         );
     }

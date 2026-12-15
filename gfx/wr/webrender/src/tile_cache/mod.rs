@@ -3769,12 +3769,18 @@ pub fn update_cross_slice_backdrops(
         pic_to_root.push(get_relative_scale_offset(tile_cache.spatial_node_index, root, spatial_tree));
     }
 
-    for index in 0 .. captures.len() {
-        let capture_index = BackdropCaptureIndex(index as u32);
+    // A capture in a slice that is drawn for a capture in a slice above is
+    // drawn with it, so the slices above go first.
+    let capture_count = captures.len();
+    let order = (0 .. slice_ids.len()).rev().flat_map(|top| {
+        (0 .. capture_count).map(move |index| (top, BackdropCaptureIndex(index as u32)))
+    });
+
+    for (top, capture_index) in order {
         let capture = &captures[capture_index];
-        let Some(top) = capture.root_slice.and_then(|id| slice_ids.iter().position(|s| *s == id)) else {
+        if capture.root_slice != Some(slice_ids[top]) {
             continue;
-        };
+        }
         // A chain that isn't drawn, such as one under an invisible picture,
         // samples nothing.
         if !required_backdrop_chains.contains(&capture.chain_pic_index) {
@@ -3850,9 +3856,13 @@ pub fn update_cross_slice_backdrops(
 
         // The backdrop is only drawn with tiles that are, which leaves out any
         // that are dirty but outside the slice's clip or valid rect, culled or
-        // occluded, or drawn as a color. The parts of the slices below drawn
-        // for it are only used by those tiles.
-        let drawn = top_cache.sub_slices.iter().any(|sub_slice| {
+        // occluded, or drawn as a color, and with the parts of the slice drawn
+        // for a capture in a slice above. The parts of the slices below drawn
+        // for it are only used by those.
+        let drawn_for_above = top_cache.backdrop_samples.iter().any(|sample| {
+            sample.source.as_ref().is_some_and(|source| source.rect.intersects(&visible_region))
+        });
+        let drawn = drawn_for_above || top_cache.sub_slices.iter().any(|sub_slice| {
             sub_slice.tiles.values().any(|tile| {
                 tile.is_visible &&
                     !tile.cached_surface.is_valid &&

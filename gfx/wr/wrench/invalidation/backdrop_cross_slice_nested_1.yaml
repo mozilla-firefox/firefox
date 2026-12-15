@@ -1,0 +1,27 @@
+# A backdrop-filter over a slice below its own, under a backdrop-filter in a
+# slice above that samples both. Only content beside the lower backdrop changes.
+root:
+  items:
+    - type: rect
+      color: white
+      bounds: [0, 0, 400, 400]
+    - type: scroll-frame
+      bounds: [0, 0, 400, 400]
+      content-size: [400, 1200]
+      items:
+        - type: rect
+          color: green
+          bounds: [50, 50, 200, 200]
+    - type: backdrop-filter
+      bounds: [50, 50, 100, 100]
+      filters: invert(1)
+    - type: scroll-frame
+      bounds: [0, 0, 400, 400]
+      content-size: [400, 1200]
+      items:
+        - type: rect
+          color: red
+          bounds: [300, 300, 50, 50]
+    - type: backdrop-filter
+      bounds: [0, 0, 400, 400]
+      filters: grayscale(1)
