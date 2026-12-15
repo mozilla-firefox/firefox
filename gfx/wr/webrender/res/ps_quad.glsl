@@ -27,8 +27,8 @@
 ///                                   | content origin     |  | color             |              | | |
 ///                                   +--------------------+  +-------------------+--------------+-+-+
 ///
-/// To use the quad infrastructure, a shader must define the following entry
-/// points in the corresponding shader stages:
+/// To use the quad infrastructure, a shader must define the entry points of
+/// pattern.glsl in the corresponding shader stages:
 /// - void pattern_vertex(PrimitiveInfo prim)
 /// - vec4 pattern_fragment(vec4 base_color)
 ///```
@@ -51,7 +51,7 @@
 #define WR_FEATURE_TEXTURE_2D
 #endif
 
-#include shared,rect,transform,render_task,gpu_buffer
+#include shared,rect,transform,render_task,gpu_buffer,pattern
 
 flat varying mediump vec4 v_color;
 // z: is_mask
@@ -99,24 +99,6 @@ flat varying highp vec4 v_rounded_clip;
 #define AA_PIXEL_RADIUS 2.0
 
 PER_INSTANCE in ivec4 aData;
-
-struct QuadSegment {
-    RectWithEndpoint rect;
-    RectWithEndpoint uv_rect;
-};
-
-struct PrimitiveInfo {
-    vec2 local_pos;
-
-    RectWithEndpoint pattern_rect;
-    RectWithEndpoint bounds;
-
-    QuadSegment segment;
-
-    int edge_flags;
-    int quad_flags;
-    ivec2 pattern_input;
-};
 
 struct QuadPrimitive {
     // The (clipped) coverage rect.
