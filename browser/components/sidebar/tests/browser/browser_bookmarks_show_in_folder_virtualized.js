@@ -180,3 +180,81 @@ add_task(async function test_show_in_folder_reveals_nested_virtualized_row() {
   await PlacesUtils.bookmarks.eraseEverything();
   SidebarTestUtils.closePanel(window);
 });
+
+add_task(async function test_placeholder_height_matches_expanded_folder() {
+  await fillFolder(PlacesUtils.bookmarks.toolbarGuid, "filler");
+  const [folder] = await PlacesUtils.bookmarks.insertTree({
+    guid: PlacesUtils.bookmarks.toolbarGuid,
+    children: [
+      {
+        type: PlacesUtils.bookmarks.TYPE_FOLDER,
+        title: "Expanded",
+        children: Array.from({ length: 10 }, (_, i) => ({
+          title: `child ${i}`,
+          url: `https://example.com/child/${i}`,
+        })),
+      },
+    ],
+  });
+  SidebarController._state.bookmarksExpandedFolders = [
+    PlacesUtils.bookmarks.toolbarGuid,
+    folder.guid,
+  ];
+
+  await SidebarTestUtils.showPanel(window, "viewBookmarksSidebar");
+  const { contentDocument, contentWindow } = SidebarController.browser;
+  const component = contentDocument.querySelector("sidebar-bookmarks");
+  await component.updateComplete;
+
+  const toolbarList = await TestUtils.waitForCondition(
+    () =>
+      [...(component.bookmarkList?.folderEls ?? [])]
+        .find(details => details.guid === PlacesUtils.bookmarks.toolbarGuid)
+        ?.querySelector("sidebar-bookmark-list"),
+    "The toolbar folder's list renders."
+  );
+  const rootVirtualList = await TestUtils.waitForCondition(
+    () =>
+      toolbarList.rootVirtualListEl?.children.length > 1 &&
+      toolbarList.rootVirtualListEl,
+    "The toolbar folder's list is split into several chunks."
+  );
+  const lastChunk = rootVirtualList.lastElementChild;
+  ok(
+    !lastChunk.isVisible && !lastChunk.isAlwaysVisible,
+    "The chunk holding the expanded folder starts out as a placeholder."
+  );
+  await TestUtils.waitForCondition(
+    () => lastChunk.rowGap > 0,
+    "The row gap between items has been measured."
+  );
+  const placeholderHeight = parseFloat(lastChunk.style.height);
+
+  lastChunk.scrollIntoView();
+  await TestUtils.waitForCondition(
+    () => lastChunk.isVisible,
+    "The chunk renders once scrolled into view."
+  );
+  await TestUtils.waitForCondition(() => {
+    const details = lastChunk.querySelector("details");
+    return (
+      details?.querySelector("sidebar-bookmark-list")?.rowEls.length === 10
+    );
+  }, "The expanded folder's children render.");
+  for (let i = 0; i < 2; i++) {
+    await new Promise(resolve => contentWindow.requestAnimationFrame(resolve));
+  }
+
+  // Folder labels are shorter than rows, which the estimate doesn't know.
+  const labelShortfall =
+    lastChunk.itemHeightEstimate -
+    lastChunk.querySelector("summary").getBoundingClientRect().height;
+  Assert.equal(
+    Math.round(lastChunk.getBoundingClientRect().height + labelShortfall),
+    Math.round(placeholderHeight),
+    "The placeholder height accounts for the gaps inside the expanded folder."
+  );
+
+  await PlacesUtils.bookmarks.eraseEverything();
+  SidebarTestUtils.closePanel(window);
+});
