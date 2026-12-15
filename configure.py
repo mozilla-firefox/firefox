@@ -26,20 +26,11 @@ from mach.site import (
     MachSiteManager,
     MozSiteMetadata,
 )
+from mach.util import resource_marker
 from mozbuild.backend.configenvironment import PartialConfigEnvironment
 from mozbuild.configure import TRACE, ConfigureSandbox
 from mozbuild.pythonutil import iter_modules_in_path
 from mozbuild.util import FileAvoidWrite
-
-if "MOZ_CONFIGURE_BUILDSTATUS" in os.environ:
-
-    def buildstatus(message):
-        print("BUILDSTATUS", message)
-
-else:
-
-    def buildstatus(message):
-        return
 
 
 def main(argv):
@@ -154,9 +145,8 @@ def main(argv):
                 file=sys.stderr,
             )
             return 1
-        buildstatus("START_configure activate virtualenv")
-        _activate_build_virtualenv()
-        buildstatus("END_configure activate virtualenv")
+        with resource_marker("configure", "activate virtualenv"):
+            _activate_build_virtualenv()
 
     clobber_file = "CLOBBER"
     if not os.path.exists(clobber_file):
@@ -167,19 +157,16 @@ def main(argv):
     if os.environ.get("MOZ_CONFIGURE_TRACE"):
         sandbox._logger.setLevel(TRACE)
 
-    buildstatus("START_configure read moz.configure")
-    sandbox.include_file(os.path.join(os.path.dirname(__file__), "moz.configure"))
-    buildstatus("END_configure read moz.configure")
-    buildstatus("START_configure run moz.configure")
-    sandbox.run()
-    buildstatus("END_configure run moz.configure")
+    with resource_marker("configure", "read moz.configure"):
+        sandbox.include_file(os.path.join(os.path.dirname(__file__), "moz.configure"))
+    with resource_marker("configure", "run moz.configure"):
+        sandbox.run()
 
     if sandbox._help:
         return 0
 
-    buildstatus("START_configure config.status")
     logging.getLogger("moz.configure").info("Creating config.status")
-    try:
+    with resource_marker("configure", "config.status"):
         js_config = config.copy()
         pwd = os.getcwd()
         try:
@@ -195,8 +182,6 @@ def main(argv):
         finally:
             os.chdir(pwd)
         return config_status(config)
-    finally:
-        buildstatus("END_configure config.status")
 
 
 def check_unicode(obj):
