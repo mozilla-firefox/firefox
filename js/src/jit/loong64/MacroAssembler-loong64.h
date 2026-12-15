@@ -1130,7 +1130,7 @@ class MacroAssemblerLOONG64Compat : public MacroAssemblerLOONG64 {
     Register scratch = temps.Acquire();
     as_andi(scratch, sp, ABIStackAlignment - 1);
     ma_b(scratch, scratch, &aligned, Zero, ShortJump);
-    breakpoint();
+    crash();
     bind(&aligned);
 #endif
   };

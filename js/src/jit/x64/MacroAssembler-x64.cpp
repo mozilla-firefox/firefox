@@ -534,7 +534,7 @@ static void AssertValidPayload(MacroAssembler& masm, JSValueType type,
   masm.movq(payload, scratch);
   masm.shrq(Imm32(PayloadSize(type)), scratch);
   masm.branchTestPtr(Assembler::Zero, scratch, scratch, &upperBitsZeroed);
-  masm.breakpoint();
+  masm.crash();
   masm.bind(&upperBitsZeroed);
 #endif
 }
@@ -651,7 +651,7 @@ void MacroAssemblerX64::boxValue(Register type, Register src, Register dest) {
                       &isPointerSized);
     asMasm().branch32(Assembler::Equal, type, Imm32(JSVAL_TYPE_OBJECT),
                       &isPointerSized);
-    breakpoint();
+    crash();
     {
       bind(&isNullOrUndefined);
       shrq(Imm32(PayloadSize(JSVAL_TYPE_NULL)), scratch);
@@ -677,7 +677,7 @@ void MacroAssemblerX64::boxValue(Register type, Register src, Register dest) {
     // All bits above the payload must be zeroed.
     Label upperBitsZeroed;
     asMasm().branchTestPtr(Assembler::Zero, scratch, scratch, &upperBitsZeroed);
-    breakpoint();
+    crash();
     bind(&upperBitsZeroed);
   }
 #endif

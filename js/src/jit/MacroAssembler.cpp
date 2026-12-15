@@ -8295,12 +8295,12 @@ void MacroAssembler::wasmBumpPointerAllocateDynamic(
   // Replaces MOZ_ASSERT(size >= gc::MinCellSize);
   Label ok1;
   branch32(Assembler::AboveOrEqual, size, Imm32(gc::MinCellSize), &ok1);
-  breakpoint();
+  crash();
   bind(&ok1);
 
   Label ok2;
   branch32(Assembler::BelowOrEqual, size, Imm32(JSObject::MAX_BYTE_SIZE), &ok2);
-  breakpoint();
+  crash();
   bind(&ok2);
 #endif
 
@@ -8757,7 +8757,7 @@ void MacroAssembler::debugAssertCanonicalInt32(Register r) {
 #    if defined(JS_CODEGEN_X64) || defined(JS_CODEGEN_ARM64)
     Label ok;
     branchPtr(Assembler::BelowOrEqual, r, ImmWord(UINT32_MAX), &ok);
-    breakpoint();
+    crash();
     bind(&ok);
 #    elif defined(JS_CODEGEN_MIPS64) || defined(JS_CODEGEN_LOONG64) || \
         defined(JS_CODEGEN_RISCV64)
@@ -8766,7 +8766,7 @@ void MacroAssembler::debugAssertCanonicalInt32(Register r) {
     Register scratch = temps.Acquire();
     move32SignExtendToPtr(r, scratch);
     branchPtr(Assembler::Equal, r, scratch, &ok);
-    breakpoint();
+    crash();
     bind(&ok);
 #    else
     MOZ_CRASH("IMPLEMENT ME");

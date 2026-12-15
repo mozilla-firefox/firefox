@@ -320,7 +320,7 @@ void wasm::EmitWasmPreBarrierCallImmediate(MacroAssembler& masm,
   Label ok;
   masm.Cmp(sp, vixl::Operand(x20));
   masm.B(&ok, Assembler::Equal);
-  masm.breakpoint();
+  masm.crash();
   masm.bind(&ok);
 #endif
 
@@ -352,7 +352,7 @@ void wasm::EmitWasmPreBarrierCallIndex(MacroAssembler& masm, Register instance,
   Label ok;
   masm.Cmp(sp, vixl::Operand(x20));
   masm.B(&ok, Assembler::Equal);
-  masm.breakpoint();
+  masm.crash();
   masm.bind(&ok);
 #endif
 

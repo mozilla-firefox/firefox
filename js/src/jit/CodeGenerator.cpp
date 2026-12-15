@@ -8964,7 +8964,7 @@ void CodeGenerator::emitWasmAnyrefResultChecks(LInstruction* lir,
   masm.branchWasmRefIsSubtype(output, wasm::MaybeRefType(), destType.value(),
                               &ok, /*onSuccess=*/true,
                               /*signalNullChecks=*/false, temp1, temp2, temp3);
-  masm.breakpoint();
+  masm.crash();
   masm.bind(&ok);
 
   if (needs.needScratch2) {
@@ -10841,7 +10841,7 @@ void CodeGenerator::visitWasmCall(LWasmCall* lir) {
 #ifdef DEBUG
   Label ok;
   masm.branchTestStackPtr(Assembler::Zero, Imm32(WasmStackAlignment - 1), &ok);
-  masm.breakpoint();
+  masm.crash();
   masm.bind(&ok);
 #endif
 

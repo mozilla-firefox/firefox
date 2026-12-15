@@ -2578,15 +2578,10 @@ void MacroAssembler::branchToComputedAddress(const BaseIndex& addr) {
       "NYI: offsets from pc should be shifted by the number of instructions.");
 
   Register base = addr.base;
+  MOZ_RELEASE_ASSERT(base != pc);
   uint32_t scale = Imm32::ShiftOf(addr.scale).value;
 
   ma_ldr(DTRAddr(base, DtrRegImmShift(addr.index, LSL, scale)), pc);
-
-  if (base == pc) {
-    // When loading from pc, the pc is shifted to the next instruction, we
-    // add one extra instruction to accomodate for this shifted offset.
-    breakpoint();
-  }
 }
 
 void MacroAssembler::cmp32Move32(Condition cond, Register lhs, Imm32 rhs,

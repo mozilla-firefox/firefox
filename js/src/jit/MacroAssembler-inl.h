@@ -1291,7 +1291,7 @@ void MacroAssembler::assertStackAlignment(uint32_t alignment,
   branchTestStackPtr(Assembler::Zero, Imm32((alignment - 1) ^ offset), &ok);
 
   bind(&bad);
-  breakpoint();
+  crash();
   bind(&ok);
 #endif
 }

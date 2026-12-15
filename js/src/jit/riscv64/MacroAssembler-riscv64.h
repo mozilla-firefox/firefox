@@ -1332,7 +1332,7 @@ class MacroAssemblerRiscv64Compat : public MacroAssemblerRiscv64 {
     Register scratch = temps.Acquire();
     andi(scratch, sp, ABIStackAlignment - 1);
     ma_b(scratch, zero, &aligned, Equal, ShortJump);
-    breakpoint();
+    crash();
     bind(&aligned);
 #endif
   };

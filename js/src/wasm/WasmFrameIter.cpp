@@ -784,7 +784,7 @@ void wasm::AssertDenormalsEnabled(MacroAssembler& masm) {
 
   Label ok;
   masm.branchTest32(Assembler::Zero, mxcsr, Imm32(MxcsrDenormalsDisabled), &ok);
-  masm.breakpoint();
+  masm.crash();
   masm.bind(&ok);
 
   masm.freeStack(sizeof(uintptr_t));
@@ -1625,7 +1625,7 @@ static void AssertNoWasmExitFPInJitExit(MacroAssembler& masm) {
   masm.branchTestPtr(Assembler::Zero,
                      Address(scratch, JitActivation::offsetOfPackedExitFP()),
                      Imm32(ExitFPTag), &ok);
-  masm.breakpoint();
+  masm.crash();
   masm.bind(&ok);
 #endif
 }

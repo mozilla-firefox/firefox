@@ -532,7 +532,7 @@ void MacroAssemblerX86::boxNonDouble(JSValueType type, Register src,
     Label upperBitsZeroed;
     cmp32(src, Imm32(1));
     j(Assembler::BelowOrEqual, &upperBitsZeroed);
-    breakpoint();
+    crash();
     bind(&upperBitsZeroed);
   }
 #endif
@@ -564,16 +564,16 @@ void MacroAssemblerX86::boxNonDouble(Register type, Register src,
                     &ok);
   asMasm().branch32(Assembler::Equal, type, Imm32(JSVAL_TYPE_BIGINT), &ok);
   asMasm().branch32(Assembler::Equal, type, Imm32(JSVAL_TYPE_OBJECT), &ok);
-  breakpoint();
+  crash();
   {
     bind(&isNullOrUndefined);
     asMasm().branchTest32(Assembler::Zero, src, src, &ok);
-    breakpoint();
+    crash();
   }
   {
     bind(&isBoolean);
     asMasm().branch32(Assembler::BelowOrEqual, src, Imm32(1), &ok);
-    breakpoint();
+    crash();
   }
   bind(&ok);
 #endif

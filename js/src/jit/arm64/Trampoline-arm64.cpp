@@ -399,11 +399,11 @@ void JitRuntime::generateEnterJIT(JSContext* cx, MacroAssembler& masm,
   Label x23OK, x24OK;
 
   masm.branchPtr(Assembler::Equal, r23, ImmWord(0xdeadd00d), &x23OK);
-  masm.breakpoint();
+  masm.crash();
   masm.bind(&x23OK);
 
   masm.branchPtr(Assembler::Equal, r24, ImmWord(0xdeadd11d), &x24OK);
-  masm.breakpoint();
+  masm.crash();
   masm.bind(&x24OK);
 #endif
 

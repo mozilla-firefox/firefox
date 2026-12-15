@@ -1983,14 +1983,14 @@ static void AssertValidPayload(MacroAssemblerMIPS64Compat& masm,
     Label signExtended;
     masm.ma_sll(scratch, payload, Imm32(0));
     masm.ma_b(payload, scratch, &signExtended, Assembler::Equal, ShortJump);
-    masm.breakpoint();
+    masm.crash();
     masm.bind(&signExtended);
   } else {
     // All bits above the payload must be zeroed.
     Label zeroed;
     masm.ma_dsrl(scratch, payload, Imm32(PayloadSize(type)));
     masm.ma_b(scratch, scratch, &zeroed, Assembler::Zero, ShortJump);
-    masm.breakpoint();
+    masm.crash();
     masm.bind(&zeroed);
   }
 #endif
@@ -2031,20 +2031,20 @@ void MacroAssemblerMIPS64Compat::boxValue(Register type, Register src,
                     &isInt32OrMagic);
   // GCThing types aren't currently supported, because ma_dins truncates
   // payloads above UINT32_MAX.
-  breakpoint();
+  crash();
   {
     bind(&isNullOrUndefined);
 
     // Ensure no payload for null and undefined.
     ma_b(src, src, &done, Assembler::Zero, ShortJump);
-    breakpoint();
+    crash();
   }
   {
     bind(&isBoolean);
 
     // Ensure boolean values are either 0 or 1.
     ma_b(src, Imm32(1), &done, Assembler::BelowOrEqual, ShortJump);
-    breakpoint();
+    crash();
   }
   {
     bind(&isInt32OrMagic);
@@ -2054,7 +2054,7 @@ void MacroAssemblerMIPS64Compat::boxValue(Register type, Register src,
     Register scratch = temps.Acquire();
     ma_sll(scratch, src, Imm32(0));
     ma_b(src, scratch, &done, Assembler::Equal, ShortJump);
-    breakpoint();
+    crash();
   }
   bind(&done);
 #endif

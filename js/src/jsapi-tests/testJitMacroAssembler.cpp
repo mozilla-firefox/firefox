@@ -104,7 +104,7 @@ BEGIN_TEST(testJitMacroAssembler_flexibleDivMod) {
           masm.printf("\tquotientOutput = %d\n", quotientOutput);
           masm.printf("\tremainderOutput = %d\n", remainderOutput);
 
-          masm.breakpoint();
+          masm.crash();
 
           masm.bind(&next);
         }
@@ -172,7 +172,7 @@ BEGIN_TEST(testJitMacroAssembler_flexibleRemainder) {
         masm.printf("\trhs = %d\n", rhs);
         masm.printf("\toutput = %d\n", output);
 
-        masm.breakpoint();
+        masm.crash();
 
         masm.bind(&next);
       }
@@ -239,7 +239,7 @@ BEGIN_TEST(testJitMacroAssembler_flexibleQuotient) {
         masm.printf("\trhs = %d\n", rhs);
         masm.printf("\toutput = %d\n", output);
 
-        masm.breakpoint();
+        masm.crash();
 
         masm.bind(&next);
       }
@@ -324,7 +324,7 @@ bool shiftTest(JSContext* cx, const char* name,
       masm.mov(ImmPtr(rhs.name()), lhsOutput);
       masm.printf("(shift/rhs) %s \n", lhsOutput);
       // Breakpoint to force test failure.
-      masm.breakpoint();
+      masm.crash();
       masm.bind(&next);
     }
   }
@@ -478,7 +478,7 @@ BEGIN_TEST(testJitMacroAssembler_truncateDoubleToInt64) {
       masm.truncateDoubleToInt64(Address(esp, 0), Address(esp, 0), temp);     \
       masm.branch64(Assembler::Equal, Address(esp, 0), Imm64(OUTPUT), &next); \
       masm.printf("truncateDoubleToInt64(" #INPUT ") failed\n");              \
-      masm.breakpoint();                                                      \
+      masm.crash();                                                           \
       masm.bind(&next);                                                       \
     }
 
@@ -529,7 +529,7 @@ BEGIN_TEST(testJitMacroAssembler_truncateDoubleToUInt64) {
                                   floatTemp);                                 \
       masm.branch64(Assembler::Equal, Address(esp, 0), Imm64(OUTPUT), &next); \
       masm.printf("truncateDoubleToUInt64(" #INPUT ") failed\n");             \
-      masm.breakpoint();                                                      \
+      masm.crash();                                                           \
       masm.bind(&next);                                                       \
     }
 
@@ -587,7 +587,7 @@ BEGIN_TEST(testJitMacroAssembler_branchDoubleNotInInt64Range) {
         masm.bind(&fail);                                               \
       }                                                                 \
       masm.printf("branchDoubleNotInInt64Range(" #INPUT ") failed\n");  \
-      masm.breakpoint();                                                \
+      masm.crash();                                                     \
       masm.bind(&next);                                                 \
     }
 
@@ -642,7 +642,7 @@ BEGIN_TEST(testJitMacroAssembler_branchDoubleNotInUInt64Range) {
         masm.bind(&fail);                                                \
       }                                                                  \
       masm.printf("branchDoubleNotInUInt64Range(" #INPUT ") failed\n");  \
-      masm.breakpoint();                                                 \
+      masm.crash();                                                      \
       masm.bind(&next);                                                  \
     }
 
@@ -702,7 +702,7 @@ BEGIN_TEST(testJitMacroAssembler_lshift64) {
       masm.lshift64(shift, input);                                          \
       masm.branch64(Assembler::Equal, input, Imm64(OUTPUT), &next);         \
       masm.printf("lshift64(" #SHIFT ", " #INPUT ") failed\n");             \
-      masm.breakpoint();                                                    \
+      masm.crash();                                                         \
       masm.bind(&next);                                                     \
     }                                                                       \
     {                                                                       \
@@ -711,7 +711,7 @@ BEGIN_TEST(testJitMacroAssembler_lshift64) {
       masm.lshift64(Imm32(SHIFT & 0x3f), input);                            \
       masm.branch64(Assembler::Equal, input, Imm64(OUTPUT), &next);         \
       masm.printf("lshift64(Imm32(" #SHIFT "&0x3f), " #INPUT ") failed\n"); \
-      masm.breakpoint();                                                    \
+      masm.crash();                                                         \
       masm.bind(&next);                                                     \
     }
 
@@ -772,7 +772,7 @@ BEGIN_TEST(testJitMacroAssembler_rshift64Arithmetic) {
       masm.rshift64Arithmetic(shift, input);                              \
       masm.branch64(Assembler::Equal, input, Imm64(OUTPUT), &next);       \
       masm.printf("rshift64Arithmetic(" #SHIFT ", " #INPUT ") failed\n"); \
-      masm.breakpoint();                                                  \
+      masm.crash();                                                       \
       masm.bind(&next);                                                   \
     }                                                                     \
     {                                                                     \
@@ -782,7 +782,7 @@ BEGIN_TEST(testJitMacroAssembler_rshift64Arithmetic) {
       masm.branch64(Assembler::Equal, input, Imm64(OUTPUT), &next);       \
       masm.printf("rshift64Arithmetic(Imm32(" #SHIFT "&0x3f), " #INPUT    \
                   ") failed\n");                                          \
-      masm.breakpoint();                                                  \
+      masm.crash();                                                       \
       masm.bind(&next);                                                   \
     }
 
@@ -842,7 +842,7 @@ BEGIN_TEST(testJitMacroAssembler_rshift64) {
       masm.rshift64(shift, input);                                          \
       masm.branch64(Assembler::Equal, input, Imm64(OUTPUT), &next);         \
       masm.printf("rshift64(" #SHIFT ", " #INPUT ") failed\n");             \
-      masm.breakpoint();                                                    \
+      masm.crash();                                                         \
       masm.bind(&next);                                                     \
     }                                                                       \
     {                                                                       \
@@ -851,7 +851,7 @@ BEGIN_TEST(testJitMacroAssembler_rshift64) {
       masm.rshift64(Imm32(SHIFT & 0x3f), input);                            \
       masm.branch64(Assembler::Equal, input, Imm64(OUTPUT), &next);         \
       masm.printf("rshift64(Imm32(" #SHIFT "&0x3f), " #INPUT ") failed\n"); \
-      masm.breakpoint();                                                    \
+      masm.crash();                                                         \
       masm.bind(&next);                                                     \
     }
 
@@ -909,7 +909,7 @@ BEGIN_TEST(testJitMacroAssembler_branchPtrAbsoluteAddressImmWord) {
   masm.branchPtr(Assembler::Equal, address, ImmWord(value), &done);
   masm.bind(&fail);
   masm.printf("Failed\n");
-  masm.breakpoint();
+  masm.crash();
   masm.bind(&done);
 
   return ExecuteJit(cx, masm);

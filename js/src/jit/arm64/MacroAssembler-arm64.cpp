@@ -89,7 +89,7 @@ static void AssertValidPayload(MacroAssembler& masm, JSValueType type,
   masm.Lsr(ARMRegister(scratch, 64), ARMRegister(payload, 64),
            PayloadSize(type));
   masm.branchTestPtr(Assembler::Zero, scratch, scratch, &upperBitsZeroed);
-  masm.breakpoint();
+  masm.crash();
   masm.bind(&upperBitsZeroed);
 #endif
 }
@@ -166,7 +166,7 @@ void MacroAssemblerCompat::boxValue(Register type, Register src,
                       &isPointerSized);
     asMasm().branch32(Assembler::Equal, type, Imm32(JSVAL_TYPE_OBJECT),
                       &isPointerSized);
-    breakpoint();
+    crash();
     {
       bind(&isNullOrUndefined);
       move32(Imm32(PayloadSize(JSVAL_TYPE_NULL)), scratch);
@@ -194,7 +194,7 @@ void MacroAssemblerCompat::boxValue(Register type, Register src,
     Lsr(ARMRegister(scratch, 64), ARMRegister(src, 64),
         ARMRegister(scratch, 64));
     asMasm().branchTestPtr(Assembler::Zero, scratch, scratch, &upperBitsZeroed);
-    breakpoint();
+    crash();
     bind(&upperBitsZeroed);
   }
 #endif
