@@ -908,7 +908,7 @@ firefox-profiler:
     fetch:
         type: git
         repo: https://github.com/firefox-devtools/profiler
-        revision: e8f3149158a30636f263c307c4f3755d38078c68
+        revision: 2ef76ec9336574c4019450fb1a1c6d78a0200424
 
 # See https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads
 # We can't catch regressions from these updates in CI. Testing should focus on
