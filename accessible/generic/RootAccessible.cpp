@@ -360,6 +360,7 @@ void RootAccessible::ProcessDOMEvent(Event* aDOMEvent, nsINode* aTarget) {
 
       auto selChangeEvent = MakeRefPtr<AccSelChangeEvent>(
           treeAcc, treeItemAcc, AccSelChangeEvent::eSelectionAdd);
+      selChangeEvent->ResolveEventType();
       nsEventShell::FireEvent(selChangeEvent);
       return;
     }
