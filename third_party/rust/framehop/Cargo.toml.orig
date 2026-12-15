@@ -1,6 +1,6 @@
 [package]
 name = "framehop"
-version = "0.17.2"
+version = "0.17.3"
 edition = "2021"
 authors = ["Markus Stange <mstange.moz@gmail.com>"]
 categories = ["development-tools::debugging"]

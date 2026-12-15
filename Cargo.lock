@@ -2635,15 +2635,26 @@ checksum = "28dd6caf6059519a65843af8fe2a3ae298b14b80179855aeb4adc2c1934ee619"
 
 [[package]]
 name = "framehop"
-version = "0.17.2"
+version = "0.17.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "70373c3e8022e5fab58b1cc062591670d1d7e7d33a36189a3f1aa2669b188b8e"
+checksum = "8900ed2d6eb9ba0288d5407360d7627c84d1e941e681905f6aa72dc8c78fd6a4"
 dependencies = [
  "arrayvec",
  "cfg-if",
  "gimli",
  "macho-unwind-info",
  "pe-unwind-info",
+]
+
+[[package]]
+name = "framehop-in-process"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ae2df8d5fb4a9ebbab9fa31e814508c9f5afc19c748b1287108ebd0d68280359"
+dependencies = [
+ "framehop",
+ "libc",
+ "object",
 ]
 
 [[package]]
@@ -6622,6 +6633,7 @@ dependencies = [
 name = "profiler_helper"
 version = "0.1.0"
 dependencies = [
+ "framehop-in-process",
  "memmap2",
  "object",
  "rustc-demangle",

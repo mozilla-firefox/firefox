@@ -7,7 +7,7 @@ use super::unwindregs::{
 use crate::add_signed::checked_add_signed;
 use crate::error::Error;
 
-use crate::unwind_rule::UnwindRule;
+use crate::unwind_rule::{pack_bytes, pack_fields, unpack_bytes, unpack_fields, UnwindRule};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FrameRuleAarch64 {
@@ -68,6 +68,113 @@ pub enum FrameRuleAarch64 {
 }
 
 impl FrameRuleAarch64 {
+    /// Pack the rule into one word: the variant in bits 0..16, then up to three
+    /// 16-bit fields.
+    fn to_word(self) -> u64 {
+        let (tag, fields) = match self {
+            FrameRuleAarch64::NoOp => (0, [0; 3]),
+            FrameRuleAarch64::NoOpIfFirstFrameOtherwiseFp => (1, [0; 3]),
+            FrameRuleAarch64::OffsetSp { sp_offset_by_16 } => (2, [sp_offset_by_16, 0, 0]),
+            FrameRuleAarch64::OffsetSpIfFirstFrameOtherwiseStackEndsHere { sp_offset_by_16 } => {
+                (3, [sp_offset_by_16, 0, 0])
+            }
+            FrameRuleAarch64::OffsetSpAndRestoreLr {
+                sp_offset_by_16,
+                lr_storage_offset_from_sp_by_8,
+            } => (
+                4,
+                [sp_offset_by_16, lr_storage_offset_from_sp_by_8 as u16, 0],
+            ),
+            FrameRuleAarch64::OffsetSpAndRestoreFpAndLr {
+                sp_offset_by_16,
+                fp_storage_offset_from_sp_by_8,
+                lr_storage_offset_from_sp_by_8,
+            } => (
+                5,
+                [
+                    sp_offset_by_16,
+                    fp_storage_offset_from_sp_by_8 as u16,
+                    lr_storage_offset_from_sp_by_8 as u16,
+                ],
+            ),
+            FrameRuleAarch64::UseFramePointer => (6, [0; 3]),
+            FrameRuleAarch64::UseFramePointerWithoutCfi => (7, [0; 3]),
+            FrameRuleAarch64::UseFramepointerWithOffsets {
+                sp_offset_from_fp_by_8,
+                fp_storage_offset_from_fp_by_8,
+                lr_storage_offset_from_fp_by_8,
+            } => (
+                8,
+                [
+                    sp_offset_from_fp_by_8,
+                    fp_storage_offset_from_fp_by_8 as u16,
+                    lr_storage_offset_from_fp_by_8 as u16,
+                ],
+            ),
+            FrameRuleAarch64::UseDerefedRegister {
+                reg,
+                reg_offset_by_8,
+                cfa_offset_by_8,
+                fp_storage_offset_from_cfa_by_8,
+                lr_storage_offset_from_cfa_by_8,
+            } => (
+                9,
+                [
+                    pack_bytes(reg, reg_offset_by_8 as u8),
+                    cfa_offset_by_8,
+                    pack_bytes(
+                        fp_storage_offset_from_cfa_by_8 as u8,
+                        lr_storage_offset_from_cfa_by_8 as u8,
+                    ),
+                ],
+            ),
+        };
+        pack_fields(tag, fields)
+    }
+
+    /// The inverse of [`to_word`](Self::to_word).
+    #[inline(always)]
+    fn from_word(word: u64) -> Option<Self> {
+        let (tag, [a, b, c]) = unpack_fields(word);
+        Some(match tag {
+            0 => FrameRuleAarch64::NoOp,
+            1 => FrameRuleAarch64::NoOpIfFirstFrameOtherwiseFp,
+            2 => FrameRuleAarch64::OffsetSp { sp_offset_by_16: a },
+            3 => {
+                FrameRuleAarch64::OffsetSpIfFirstFrameOtherwiseStackEndsHere { sp_offset_by_16: a }
+            }
+            4 => FrameRuleAarch64::OffsetSpAndRestoreLr {
+                sp_offset_by_16: a,
+                lr_storage_offset_from_sp_by_8: b as i16,
+            },
+            5 => FrameRuleAarch64::OffsetSpAndRestoreFpAndLr {
+                sp_offset_by_16: a,
+                fp_storage_offset_from_sp_by_8: b as i16,
+                lr_storage_offset_from_sp_by_8: c as i16,
+            },
+            6 => FrameRuleAarch64::UseFramePointer,
+            7 => FrameRuleAarch64::UseFramePointerWithoutCfi,
+            8 => FrameRuleAarch64::UseFramepointerWithOffsets {
+                sp_offset_from_fp_by_8: a,
+                fp_storage_offset_from_fp_by_8: b as i16,
+                lr_storage_offset_from_fp_by_8: c as i16,
+            },
+            9 => {
+                let (reg, reg_offset_by_8) = unpack_bytes(a);
+                let (fp_storage_offset_from_cfa_by_8, lr_storage_offset_from_cfa_by_8) =
+                    unpack_bytes(c);
+                FrameRuleAarch64::UseDerefedRegister {
+                    reg,
+                    reg_offset_by_8: reg_offset_by_8 as i8,
+                    cfa_offset_by_8: b,
+                    fp_storage_offset_from_cfa_by_8: fp_storage_offset_from_cfa_by_8 as i8,
+                    lr_storage_offset_from_cfa_by_8: lr_storage_offset_from_cfa_by_8 as i8,
+                }
+            }
+            _ => return None,
+        })
+    }
+
     /// Execute the rule for sp, fp and lr.
     pub fn exec<F>(
         self,
@@ -490,6 +597,19 @@ impl From<FrameRuleAarch64> for UnwindRuleAarch64 {
 impl UnwindRule for UnwindRuleAarch64 {
     type UnwindRegs = UnwindRegsAarch64;
     type RuleTable = RuleTableAarch64;
+    /// The frame rule, and the callee-saved rules with the val_expression index.
+    type Words = [u64; 2];
+
+    fn to_words(self) -> [u64; 2] {
+        [self.frame.to_word(), self.extra]
+    }
+    #[inline(always)]
+    fn from_words([frame, extra]: [u64; 2]) -> Option<Self> {
+        Some(Self {
+            frame: FrameRuleAarch64::from_word(frame)?,
+            extra,
+        })
+    }
 
     fn rule_for_stub_functions() -> Self {
         FrameRuleAarch64::NoOp.into()
@@ -537,6 +657,55 @@ impl UnwindRule for UnwindRuleAarch64 {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn test_words_round_trip() {
+        let frames = [
+            FrameRuleAarch64::NoOp,
+            FrameRuleAarch64::NoOpIfFirstFrameOtherwiseFp,
+            FrameRuleAarch64::OffsetSp {
+                sp_offset_by_16: u16::MAX,
+            },
+            FrameRuleAarch64::OffsetSpIfFirstFrameOtherwiseStackEndsHere { sp_offset_by_16: 9 },
+            FrameRuleAarch64::OffsetSpAndRestoreLr {
+                sp_offset_by_16: 1,
+                lr_storage_offset_from_sp_by_8: i16::MIN,
+            },
+            FrameRuleAarch64::OffsetSpAndRestoreFpAndLr {
+                sp_offset_by_16: 0x8001,
+                fp_storage_offset_from_sp_by_8: -2,
+                lr_storage_offset_from_sp_by_8: i16::MAX,
+            },
+            FrameRuleAarch64::UseFramePointer,
+            FrameRuleAarch64::UseFramePointerWithoutCfi,
+            FrameRuleAarch64::UseFramepointerWithOffsets {
+                sp_offset_from_fp_by_8: 2,
+                fp_storage_offset_from_fp_by_8: -1,
+                lr_storage_offset_from_fp_by_8: 1,
+            },
+            FrameRuleAarch64::UseDerefedRegister {
+                reg: 25,
+                reg_offset_by_8: -1,
+                cfa_offset_by_8: 0x14,
+                fp_storage_offset_from_cfa_by_8: i8::MIN,
+                lr_storage_offset_from_cfa_by_8: i8::MAX,
+            },
+        ];
+        let mut callee_saved = CalleeSavedRulesAarch64::ALL_UNCHANGED;
+        assert!(callee_saved.set(19, CalleeSavedRuleAarch64::SavedAtCfaOffset(-8)));
+        assert!(callee_saved.set(28, CalleeSavedRuleAarch64::Unknown));
+        for frame in frames {
+            for (callee_saved, val_expressions) in [
+                (CalleeSavedRulesAarch64::ALL_UNCHANGED, 0),
+                (CalleeSavedRulesAarch64::ALL_UNKNOWN, 15),
+                (callee_saved, 3),
+            ] {
+                let rule = UnwindRuleAarch64::new(frame, callee_saved, val_expressions);
+                assert_eq!(UnwindRuleAarch64::from_words(rule.to_words()), Some(rule));
+            }
+        }
+        assert_eq!(UnwindRuleAarch64::from_words([10, 0]), None);
+    }
 
     #[test]
     fn test_rule_size() {

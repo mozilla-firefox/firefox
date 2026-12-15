@@ -2,7 +2,7 @@ use super::register_ordering;
 use super::unwindregs::{Reg, UnwindRegsX86_64};
 use crate::add_signed::checked_add_signed;
 use crate::error::Error;
-use crate::unwind_rule::UnwindRule;
+use crate::unwind_rule::{pack_fields, unpack_fields, UnwindRule};
 use arrayvec::ArrayVec;
 
 /// For all of these: return address is *(new_sp - 8)
@@ -86,9 +86,75 @@ impl UnwindRuleX86_64 {
     }
 }
 
+impl UnwindRuleX86_64 {
+    /// Pack the rule into one word: the variant in bits 0..16, then up to three
+    /// 16-bit fields.
+    fn to_word(self) -> u64 {
+        let (tag, fields) = match self {
+            UnwindRuleX86_64::EndOfStack => (0, [0; 3]),
+            UnwindRuleX86_64::JustReturn => (1, [0; 3]),
+            UnwindRuleX86_64::JustReturnIfFirstFrameOtherwiseFp => (2, [0; 3]),
+            UnwindRuleX86_64::OffsetSp { sp_offset_by_8 } => (3, [sp_offset_by_8, 0, 0]),
+            UnwindRuleX86_64::OffsetSpAndRestoreBp {
+                sp_offset_by_8,
+                bp_storage_offset_from_sp_by_8,
+            } => (
+                4,
+                [sp_offset_by_8, bp_storage_offset_from_sp_by_8 as u16, 0],
+            ),
+            UnwindRuleX86_64::UseFramePointer => (5, [0; 3]),
+            UnwindRuleX86_64::OffsetSpAndPopRegisters {
+                sp_offset_by_8,
+                register_count,
+                encoded_registers_to_pop,
+            } => (
+                6,
+                [
+                    sp_offset_by_8,
+                    u16::from(register_count),
+                    encoded_registers_to_pop,
+                ],
+            ),
+        };
+        pack_fields(tag, fields)
+    }
+
+    /// The inverse of [`to_word`](Self::to_word).
+    #[inline(always)]
+    fn from_word(word: u64) -> Option<Self> {
+        let (tag, [a, b, c]) = unpack_fields(word);
+        Some(match tag {
+            0 => UnwindRuleX86_64::EndOfStack,
+            1 => UnwindRuleX86_64::JustReturn,
+            2 => UnwindRuleX86_64::JustReturnIfFirstFrameOtherwiseFp,
+            3 => UnwindRuleX86_64::OffsetSp { sp_offset_by_8: a },
+            4 => UnwindRuleX86_64::OffsetSpAndRestoreBp {
+                sp_offset_by_8: a,
+                bp_storage_offset_from_sp_by_8: b as i16,
+            },
+            5 => UnwindRuleX86_64::UseFramePointer,
+            6 => UnwindRuleX86_64::OffsetSpAndPopRegisters {
+                sp_offset_by_8: a,
+                register_count: u8::try_from(b).ok()?,
+                encoded_registers_to_pop: c,
+            },
+            _ => return None,
+        })
+    }
+}
+
 impl UnwindRule for UnwindRuleX86_64 {
     type UnwindRegs = UnwindRegsX86_64;
     type RuleTable = ();
+    type Words = [u64; 1];
+
+    fn to_words(self) -> [u64; 1] {
+        [self.to_word()]
+    }
+    #[inline(always)]
+    fn from_words([word]: [u64; 1]) -> Option<Self> {
+        Self::from_word(word)
+    }
 
     fn rule_for_stub_functions() -> Self {
         UnwindRuleX86_64::JustReturn
@@ -284,6 +350,36 @@ impl UnwindRuleX86_64 {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn test_words_round_trip() {
+        let rules = [
+            UnwindRuleX86_64::EndOfStack,
+            UnwindRuleX86_64::JustReturn,
+            UnwindRuleX86_64::JustReturnIfFirstFrameOtherwiseFp,
+            UnwindRuleX86_64::OffsetSp {
+                sp_offset_by_8: u16::MAX,
+            },
+            UnwindRuleX86_64::OffsetSpAndRestoreBp {
+                sp_offset_by_8: 0x1234,
+                bp_storage_offset_from_sp_by_8: i16::MIN,
+            },
+            UnwindRuleX86_64::OffsetSpAndRestoreBp {
+                sp_offset_by_8: 3,
+                bp_storage_offset_from_sp_by_8: -1,
+            },
+            UnwindRuleX86_64::UseFramePointer,
+            UnwindRuleX86_64::OffsetSpAndPopRegisters {
+                sp_offset_by_8: 0xfedc,
+                register_count: u8::MAX,
+                encoded_registers_to_pop: u16::MAX,
+            },
+        ];
+        for rule in rules {
+            assert_eq!(UnwindRuleX86_64::from_words(rule.to_words()), Some(rule));
+        }
+        assert_eq!(UnwindRuleX86_64::from_words([7]), None);
+    }
 
     #[test]
     fn test_basic() {

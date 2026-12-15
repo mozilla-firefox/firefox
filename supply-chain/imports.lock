@@ -282,8 +282,15 @@ user-login = "Manishearth"
 user-name = "Manish Goregaokar"
 
 [[publisher.framehop]]
-version = "0.17.2"
-when = "2026-12-04"
+version = "0.17.3"
+when = "2026-12-11"
+user-id = 20227
+user-login = "mstange"
+user-name = "Markus Stange"
+
+[[publisher.framehop-in-process]]
+version = "0.3.0"
+when = "2026-12-11"
 user-id = 20227
 user-login = "mstange"
 user-name = "Markus Stange"

@@ -2,7 +2,7 @@ use gimli::{LoongArch, Register};
 
 use crate::arch::Arch;
 use crate::lr64::{Lr64Arch, UnwindRegsLr64};
-use crate::{Cache, MayAllocateDuringUnwind, Unwinder};
+use crate::{Cache, MayAllocateDuringUnwind, SharedCache, Unwinder};
 
 /// The loongarch64 CPU architecture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,3 +35,7 @@ pub type UnwinderLoongArch64<D> = Unwinder<ArchLoongArch64, D>;
 ///
 ///  - `P`: The [`AllocationPolicy`](crate::AllocationPolicy).
 pub type CacheLoongArch64<P = MayAllocateDuringUnwind> = Cache<ArchLoongArch64, P>;
+
+/// The shared rule cache for the loongarch64 CPU architecture. See
+/// [`SharedCache`].
+pub type SharedCacheLoongArch64 = SharedCache<ArchLoongArch64>;

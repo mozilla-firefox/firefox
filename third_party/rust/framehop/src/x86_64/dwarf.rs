@@ -47,7 +47,7 @@ impl DwarfUnwinding for ArchX86_64 {
         section: &impl UnwindSection<R>,
         unwind_info: &UnwindTableRow<R::Offset, UCS>,
         encoding: Encoding,
-        _rule_table: &mut (),
+        _rule_table: &(),
         regs: &mut Self::UnwindRegs,
         is_first_frame: bool,
         is_signal_frame: bool,

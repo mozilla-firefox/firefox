@@ -2,7 +2,7 @@ use gimli::{Register, MIPS};
 
 use crate::arch::Arch;
 use crate::lr64::{Lr64Arch, UnwindRegsLr64};
-use crate::{Cache, MayAllocateDuringUnwind, Unwinder};
+use crate::{Cache, MayAllocateDuringUnwind, SharedCache, Unwinder};
 
 /// The mips64 CPU architecture, with the n64 ABI.
 ///
@@ -37,3 +37,7 @@ pub type UnwinderMips64<D> = Unwinder<ArchMips64, D>;
 ///
 ///  - `P`: The [`AllocationPolicy`](crate::AllocationPolicy).
 pub type CacheMips64<P = MayAllocateDuringUnwind> = Cache<ArchMips64, P>;
+
+/// The shared rule cache for the mips64 CPU architecture. See
+/// [`SharedCache`].
+pub type SharedCacheMips64 = SharedCache<ArchMips64>;

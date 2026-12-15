@@ -1,0 +1,56 @@
+[package]
+name = "framehop-in-process"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.88"
+authors = ["Markus Stange <mstange.moz@gmail.com>"]
+description = "Unwinds the stacks of the current process's threads, for sampling profilers. Uses framehop."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/mstange/framehop-in-process"
+readme = "README.md"
+keywords = ["unwind", "stackwalk", "profiling", "backtrace", "android"]
+categories = ["development-tools::profiling"]
+include = ["/src", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+
+[lints.rust]
+missing_docs = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Addresses we handle are always the current process's, so u64->usize
+# never truncates on the 64-bit targets this crate supports.
+cast_possible_truncation = "allow"
+# Names like `ModuleDataSlice` intentionally repeat the module name.
+module_name_repetitions = "allow"
+
+# framehop + object are pulled in with target-appropriate features. This
+# crate always unwinds the current process, so the format we need is
+# determined by the target OS: mach-o on macOS, ELF on Linux, Android and
+# FreeBSD.
+
+[target.'cfg(target_os = "macos")'.dependencies.framehop]
+version = "0.17.3"
+default-features = false
+features = ["std", "macho"]
+
+[target.'cfg(target_os = "macos")'.dependencies.object]
+version = "0.40"
+default-features = false
+features = ["std", "read_core", "macho", "unaligned"]
+
+[target.'cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))'.dependencies.framehop]
+version = "0.17.3"
+default-features = false
+features = ["std"]
+
+[target.'cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))'.dependencies.object]
+version = "0.40"
+default-features = false
+features = ["std", "read_core", "elf", "unaligned"]
+
+# The memory map and the auxiliary vector are read through libc on FreeBSD.
+[target.'cfg(target_os = "freebsd")'.dependencies.libc]
+version = "0.2"
+
+[dev-dependencies]
+gimli = { version = "0.33", default-features = false, features = ["write"] }

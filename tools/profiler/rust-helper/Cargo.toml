@@ -20,5 +20,10 @@ features = ["std", "read_core", "elf"]
 version = "0.2.1"
 features = ["gecko-ffi"]
 
+[dependencies.framehop-in-process]
+version = "0.3"
+optional = true
+
 [features]
 parse_elf = ["object"]
+unwind = ["framehop-in-process"]

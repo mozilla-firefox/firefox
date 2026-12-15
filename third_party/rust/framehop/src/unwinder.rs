@@ -428,7 +428,7 @@ impl<A: Arch, D: Deref<Target = [u8]>> Unwinder<A, D> {
             // The fallback rule is the same for all addresses outside of modules, and it
             // costs nothing to compute, so it isn't cached.
             let return_address = A::UnwindRule::fallback_rule().exec(
-                &cache.rule_table,
+                &cache.shared.rule_table,
                 is_first_frame,
                 regs,
                 read_stack,
@@ -438,10 +438,12 @@ impl<A: Arch, D: Deref<Target = [u8]>> Unwinder<A, D> {
         // Rules for addresses in a module only depend on that module, so they are cached
         // under the module's key and shared by all unwinders which have this module.
         let cache_key = module.cache_key | (u64::from(is_first_frame) * FIRST_FRAME_KEY_BIT);
-        let cache_handle = match cache.rule_cache.lookup(lookup_address, cache_key) {
+        let shared = &cache.shared;
+        let stats = &mut cache.local.stats;
+        let cache_handle = match shared.rule_cache.lookup(lookup_address, cache_key, stats) {
             CacheResult::Hit(unwind_rule) => {
                 let return_address =
-                    unwind_rule.exec(&cache.rule_table, is_first_frame, regs, read_stack)?;
+                    unwind_rule.exec(&shared.rule_table, is_first_frame, regs, read_stack)?;
                 return to_return_address(return_address);
             }
             CacheResult::Miss(handle) => handle,
@@ -458,7 +460,7 @@ impl<A: Arch, D: Deref<Target = [u8]>> Unwinder<A, D> {
             Ok(UnwindResult::ExecRule(rule)) => rule,
             Ok(UnwindResult::ExecRuleUncached(rule)) => {
                 let return_address =
-                    rule.exec(&cache.rule_table, is_first_frame, regs, read_stack)?;
+                    rule.exec(&cache.shared.rule_table, is_first_frame, regs, read_stack)?;
                 return to_return_address(return_address);
             }
             Ok(UnwindResult::Uncacheable(return_address)) => {
@@ -472,7 +474,7 @@ impl<A: Arch, D: Deref<Target = [u8]>> Unwinder<A, D> {
             // cached for it.
             Err(err) if err.depends_on_walk() => {
                 let return_address = A::UnwindRule::fallback_rule().exec(
-                    &cache.rule_table,
+                    &cache.shared.rule_table,
                     is_first_frame,
                     regs,
                     read_stack,
@@ -484,9 +486,9 @@ impl<A: Arch, D: Deref<Target = [u8]>> Unwinder<A, D> {
                 A::UnwindRule::fallback_rule()
             }
         };
-        cache.rule_cache.insert(cache_handle, unwind_rule);
+        cache.shared.rule_cache.insert(cache_handle, unwind_rule);
         let return_address =
-            unwind_rule.exec(&cache.rule_table, is_first_frame, regs, read_stack)?;
+            unwind_rule.exec(&cache.shared.rule_table, is_first_frame, regs, read_stack)?;
         to_return_address(return_address)
     }
 
@@ -551,8 +553,8 @@ impl<A: Arch, D: Deref<Target = [u8]>> Unwinder<A, D> {
                             EndianSlice::new(eh_frame_data, LittleEndian),
                             UnwindSectionType::EhFrame,
                             None,
-                            &mut cache.gimli_unwind_context,
-                            &mut cache.rule_table,
+                            &mut cache.local.gimli_unwind_context,
+                            &cache.shared.rule_table,
                             base_addresses.clone(),
                             module.base_svma,
                         );
@@ -576,8 +578,8 @@ impl<A: Arch, D: Deref<Target = [u8]>> Unwinder<A, D> {
                     EndianSlice::new(eh_frame, LittleEndian),
                     UnwindSectionType::EhFrame,
                     Some(eh_frame_hdr_data),
-                    &mut cache.gimli_unwind_context,
-                    &mut cache.rule_table,
+                    &mut cache.local.gimli_unwind_context,
+                    &cache.shared.rule_table,
                     base_addresses.clone(),
                     module.base_svma,
                 );
@@ -601,8 +603,8 @@ impl<A: Arch, D: Deref<Target = [u8]>> Unwinder<A, D> {
                     EndianSlice::new(eh_frame, LittleEndian),
                     UnwindSectionType::EhFrame,
                     None,
-                    &mut cache.gimli_unwind_context,
-                    &mut cache.rule_table,
+                    &mut cache.local.gimli_unwind_context,
+                    &cache.shared.rule_table,
                     base_addresses.clone(),
                     module.base_svma,
                 );
@@ -626,8 +628,8 @@ impl<A: Arch, D: Deref<Target = [u8]>> Unwinder<A, D> {
                     EndianSlice::new(debug_frame, LittleEndian),
                     UnwindSectionType::DebugFrame,
                     None,
-                    &mut cache.gimli_unwind_context,
-                    &mut cache.rule_table,
+                    &mut cache.local.gimli_unwind_context,
+                    &cache.shared.rule_table,
                     base_addresses.clone(),
                     module.base_svma,
                 );
@@ -1192,6 +1194,50 @@ mod cache_key_tests {
             after.hit_count - before.hit_count,
             after.miss_wrong_modules_count - before.miss_wrong_modules_count,
         )
+    }
+
+    #[test]
+    fn caches_with_a_shared_cache_share_cached_rules() {
+        use crate::aarch64::SharedCacheAarch64;
+        use alloc::sync::Arc;
+
+        let lib = module(0x1000);
+        let a = unwinder(&[&lib]);
+        let shared = Arc::new(SharedCacheAarch64::new());
+        let mut first = CacheAarch64::with_shared(shared.clone());
+        let mut second = CacheAarch64::with_shared(shared);
+        let mut separate = CacheAarch64::new();
+
+        assert_eq!(unwind(&a, &mut first, 0x1100), (0, 0));
+        assert_eq!(unwind(&a, &mut second, 0x1100), (1, 0));
+        assert_eq!(unwind(&a, &mut separate, 0x1100), (0, 0));
+        // The statistics are per cache.
+        assert_eq!(first.stats().total(), 1);
+        assert_eq!(second.stats().hits(), 1);
+    }
+
+    /// Caches which share rules can unwind on different threads at the same time.
+    #[test]
+    fn shared_cache_on_threads() {
+        use crate::aarch64::SharedCacheAarch64;
+        use alloc::sync::Arc;
+
+        let a = Arc::new(unwinder(&[&module(0x1000)]));
+        let shared = Arc::new(SharedCacheAarch64::new());
+        let threads: Vec<_> = (0..4)
+            .map(|_| {
+                let a = a.clone();
+                let mut cache = CacheAarch64::with_shared(shared.clone());
+                std::thread::spawn(move || {
+                    for pc in (0x1000..0x2000).step_by(4) {
+                        unwind(&a, &mut cache, pc);
+                    }
+                    cache.stats()
+                })
+            })
+            .collect();
+        let total: u64 = threads.into_iter().map(|t| t.join().unwrap().total()).sum();
+        assert_eq!(total, 4 * 0x400);
     }
 
     #[test]

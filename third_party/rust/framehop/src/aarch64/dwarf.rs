@@ -39,7 +39,7 @@ impl DwarfUnwinding for ArchAarch64 {
         section: &impl UnwindSection<R>,
         unwind_info: &UnwindTableRow<R::Offset, UCS>,
         encoding: Encoding,
-        rule_table: &mut RuleTableAarch64,
+        rule_table: &RuleTableAarch64,
         regs: &mut Self::UnwindRegs,
         is_first_frame: bool,
         _is_signal_frame: bool,
@@ -295,7 +295,7 @@ fn register_rule_to_cfa_offset<RO: ReaderOffset>(
 fn translate_into_unwind_rule<R, UCS>(
     section: &impl UnwindSection<R>,
     unwind_info: &UnwindTableRow<R::Offset, UCS>,
-    rule_table: &mut RuleTableAarch64,
+    rule_table: &RuleTableAarch64,
 ) -> Result<UnwindRuleAarch64, ConversionError>
 where
     R: Reader,

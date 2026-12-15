@@ -247,6 +247,14 @@ start = "2022-03-12"
 end = "2027-04-23"
 notes = "This crate is written and solely maintained by a mozilla employee."
 
+[[wildcard-audits.framehop-in-process]]
+who = "Markus Stange <mstange@mozilla.com>"
+criteria = "safe-to-deploy"
+user-id = 20227 # Markus Stange (mstange)
+start = "2026-12-03"
+end = "2027-12-03"
+notes = "This crate is written and solely maintained by a mozilla employee."
+
 [[wildcard-audits.freetype]]
 who = "Bobby Holley <bobbyholley@gmail.com>"
 criteria = "safe-to-deploy"

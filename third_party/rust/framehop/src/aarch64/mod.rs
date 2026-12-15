@@ -12,7 +12,7 @@ mod unwindregs;
 pub use arch::*;
 pub use unwindregs::*;
 
-use crate::{Cache, MayAllocateDuringUnwind, Unwinder};
+use crate::{Cache, MayAllocateDuringUnwind, SharedCache, Unwinder};
 
 /// The unwinder for the Aarch64 CPU architecture.
 ///
@@ -27,3 +27,7 @@ pub type UnwinderAarch64<D> = Unwinder<ArchAarch64, D>;
 ///
 ///  - `P`: The [`AllocationPolicy`](crate::AllocationPolicy).
 pub type CacheAarch64<P = MayAllocateDuringUnwind> = Cache<ArchAarch64, P>;
+
+/// The shared rule cache for the Aarch64 CPU architecture. See
+/// [`SharedCache`].
+pub type SharedCacheAarch64 = SharedCache<ArchAarch64>;

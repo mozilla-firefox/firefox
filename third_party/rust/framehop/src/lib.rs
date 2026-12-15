@@ -6,6 +6,7 @@ extern crate alloc;
 
 mod add_signed;
 mod arch;
+mod atomic_word;
 mod cache;
 mod code_address;
 mod display_utils;
@@ -34,7 +35,9 @@ pub mod riscv64;
 pub mod x86_64;
 
 pub use arch::Arch;
-pub use cache::{AllocationPolicy, Cache, MayAllocateDuringUnwind, MustNotAllocateDuringUnwind};
+pub use cache::{
+    AllocationPolicy, Cache, MayAllocateDuringUnwind, MustNotAllocateDuringUnwind, SharedCache,
+};
 pub use code_address::FrameAddress;
 pub use error::Error;
 pub use rule_cache::CacheStats;
@@ -86,6 +89,15 @@ pub type UnwindRegsNative = mips64::UnwindRegsMips64;
     all(target_arch = "mips64", target_endian = "little")
 ))]
 pub type CacheNative<P = MayAllocateDuringUnwind> = Cache<ArchNative, P>;
+/// The shared rule cache type for the native CPU architecture.
+#[cfg(any(
+    target_arch = "aarch64",
+    target_arch = "x86_64",
+    target_arch = "riscv64",
+    target_arch = "loongarch64",
+    all(target_arch = "mips64", target_endian = "little")
+))]
+pub type SharedCacheNative = SharedCache<ArchNative>;
 /// The unwinder type for the native CPU architecture.
 #[cfg(any(
     target_arch = "aarch64",

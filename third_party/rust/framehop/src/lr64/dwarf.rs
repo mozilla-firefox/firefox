@@ -25,7 +25,7 @@ impl<A: Lr64Arch> DwarfUnwinding for A {
         section: &impl UnwindSection<R>,
         unwind_info: &UnwindTableRow<R::Offset, UCS>,
         encoding: Encoding,
-        _rule_table: &mut (),
+        _rule_table: &(),
         regs: &mut UnwindRegsLr64<A>,
         is_first_frame: bool,
         _is_signal_frame: bool,

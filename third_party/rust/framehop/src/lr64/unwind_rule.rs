@@ -4,7 +4,7 @@ use super::arch::Lr64Arch;
 use super::unwindregs::UnwindRegsLr64;
 use crate::add_signed::checked_add_signed;
 use crate::error::Error;
-use crate::unwind_rule::UnwindRule;
+use crate::unwind_rule::{pack_fields, unpack_fields, UnwindRule};
 
 /// How to compute sp, fp and ra of the caller.
 ///
@@ -65,6 +65,91 @@ pub enum FrameRuleLr64 {
 }
 
 impl FrameRuleLr64 {
+    /// Pack the rule into one word: the variant in bits 0..16, then up to three
+    /// 16-bit fields.
+    fn to_word(self) -> u64 {
+        let (tag, fields) = match self {
+            FrameRuleLr64::NoOp => (0, [0; 3]),
+            FrameRuleLr64::NoOpIfFirstFrameOtherwiseChaseFramePointer => (1, [0; 3]),
+            FrameRuleLr64::OffsetSp { sp_offset_by_16 } => (2, [sp_offset_by_16, 0, 0]),
+            FrameRuleLr64::OffsetSpIfFirstFrameOtherwiseStackEndsHere { sp_offset_by_16 } => {
+                (3, [sp_offset_by_16, 0, 0])
+            }
+            FrameRuleLr64::OffsetSpAndRestoreFp {
+                sp_offset_by_16,
+                fp_storage_offset_from_sp_by_8,
+            } => (
+                4,
+                [sp_offset_by_16, fp_storage_offset_from_sp_by_8 as u16, 0],
+            ),
+            FrameRuleLr64::OffsetSpAndRestoreRa {
+                sp_offset_by_16,
+                ra_storage_offset_from_sp_by_8,
+            } => (
+                5,
+                [sp_offset_by_16, ra_storage_offset_from_sp_by_8 as u16, 0],
+            ),
+            FrameRuleLr64::OffsetSpAndRestoreFpAndRa {
+                sp_offset_by_16,
+                fp_storage_offset_from_sp_by_8,
+                ra_storage_offset_from_sp_by_8,
+            } => (
+                6,
+                [
+                    sp_offset_by_16,
+                    fp_storage_offset_from_sp_by_8 as u16,
+                    ra_storage_offset_from_sp_by_8 as u16,
+                ],
+            ),
+            FrameRuleLr64::UseFramePointer {
+                sp_offset_from_fp_by_8,
+                fp_storage_offset_from_fp_by_8,
+                ra_storage_offset_from_fp_by_8,
+            } => (
+                7,
+                [
+                    sp_offset_from_fp_by_8,
+                    fp_storage_offset_from_fp_by_8 as u16,
+                    ra_storage_offset_from_fp_by_8 as u16,
+                ],
+            ),
+            FrameRuleLr64::ChaseFramePointer => (8, [0; 3]),
+        };
+        pack_fields(tag, fields)
+    }
+
+    /// The inverse of [`to_word`](Self::to_word).
+    #[inline(always)]
+    fn from_word(word: u64) -> Option<Self> {
+        let (tag, [a, b, c]) = unpack_fields(word);
+        Some(match tag {
+            0 => FrameRuleLr64::NoOp,
+            1 => FrameRuleLr64::NoOpIfFirstFrameOtherwiseChaseFramePointer,
+            2 => FrameRuleLr64::OffsetSp { sp_offset_by_16: a },
+            3 => FrameRuleLr64::OffsetSpIfFirstFrameOtherwiseStackEndsHere { sp_offset_by_16: a },
+            4 => FrameRuleLr64::OffsetSpAndRestoreFp {
+                sp_offset_by_16: a,
+                fp_storage_offset_from_sp_by_8: b as i16,
+            },
+            5 => FrameRuleLr64::OffsetSpAndRestoreRa {
+                sp_offset_by_16: a,
+                ra_storage_offset_from_sp_by_8: b as i16,
+            },
+            6 => FrameRuleLr64::OffsetSpAndRestoreFpAndRa {
+                sp_offset_by_16: a,
+                fp_storage_offset_from_sp_by_8: b as i16,
+                ra_storage_offset_from_sp_by_8: c as i16,
+            },
+            7 => FrameRuleLr64::UseFramePointer {
+                sp_offset_from_fp_by_8: a,
+                fp_storage_offset_from_fp_by_8: b as i16,
+                ra_storage_offset_from_fp_by_8: c as i16,
+            },
+            8 => FrameRuleLr64::ChaseFramePointer,
+            _ => return None,
+        })
+    }
+
     /// Execute the rule for sp, fp and ra.
     pub fn exec<A, F>(
         self,
@@ -226,6 +311,15 @@ impl<A> From<FrameRuleLr64> for UnwindRuleLr64<A> {
 impl<A: Lr64Arch> UnwindRule for UnwindRuleLr64<A> {
     type UnwindRegs = UnwindRegsLr64<A>;
     type RuleTable = ();
+    type Words = [u64; 1];
+
+    fn to_words(self) -> [u64; 1] {
+        [self.frame.to_word()]
+    }
+    #[inline(always)]
+    fn from_words([word]: [u64; 1]) -> Option<Self> {
+        FrameRuleLr64::from_word(word).map(Self::from)
+    }
 
     fn rule_for_stub_functions() -> Self {
         FrameRuleLr64::NoOp.into()
@@ -262,6 +356,43 @@ mod test {
     use crate::riscv64::{ArchRiscv64, UnwindRegsRiscv64};
 
     type Regs = UnwindRegsRiscv64;
+
+    #[test]
+    fn test_words_round_trip() {
+        type Rule = UnwindRuleLr64<ArchRiscv64>;
+        let rules = [
+            FrameRuleLr64::NoOp,
+            FrameRuleLr64::NoOpIfFirstFrameOtherwiseChaseFramePointer,
+            FrameRuleLr64::OffsetSp {
+                sp_offset_by_16: u16::MAX,
+            },
+            FrameRuleLr64::OffsetSpIfFirstFrameOtherwiseStackEndsHere { sp_offset_by_16: 7 },
+            FrameRuleLr64::OffsetSpAndRestoreFp {
+                sp_offset_by_16: 1,
+                fp_storage_offset_from_sp_by_8: i16::MIN,
+            },
+            FrameRuleLr64::OffsetSpAndRestoreRa {
+                sp_offset_by_16: 2,
+                ra_storage_offset_from_sp_by_8: -1,
+            },
+            FrameRuleLr64::OffsetSpAndRestoreFpAndRa {
+                sp_offset_by_16: 0xabcd,
+                fp_storage_offset_from_sp_by_8: -2,
+                ra_storage_offset_from_sp_by_8: i16::MAX,
+            },
+            FrameRuleLr64::UseFramePointer {
+                sp_offset_from_fp_by_8: 2,
+                fp_storage_offset_from_fp_by_8: 0,
+                ra_storage_offset_from_fp_by_8: -1,
+            },
+            FrameRuleLr64::ChaseFramePointer,
+        ];
+        for frame in rules {
+            let rule = Rule::from(frame);
+            assert_eq!(Rule::from_words(rule.to_words()), Some(rule));
+        }
+        assert_eq!(Rule::from_words([9]), None);
+    }
 
     /// A stack whose words are at address 8 * index.
     fn reader(stack: &[u64]) -> impl FnMut(u64) -> Result<u64, ()> + '_ {
