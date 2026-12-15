@@ -26,7 +26,24 @@
     />
   </head>
   <body>
-    <div id="app"></div>
+    <div class="about-studies-container main-content">
+      <div class="info-box">
+        <div class="info-box-content">
+          <span id="shield-studies-status-text"></span>
+          <a id="shield-studies-learn-more" href=""></a>
+          <button id="shield-studies-update-preferences">
+            <div
+              class="button-box"
+              id="shield-studies-update-preferences-label"
+            ></div>
+          </button>
+        </div>
+      </div>
+
+      <!-- An opt-in message box (when applicable) and a study list, rendered by JS -->
+      <div id="app"></div>
+    </div>
+
     <script src="chrome://global/content/vendor/react.js"></script>
     <script src="chrome://global/content/vendor/react-dom.js"></script>
     <script src="chrome://global/content/vendor/prop-types.js"></script>
