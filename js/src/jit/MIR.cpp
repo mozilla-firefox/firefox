@@ -2398,6 +2398,13 @@ MGoto* MGoto::New(TempAllocator::Fallible alloc, MBasicBlock* target) {
 
 MGoto* MGoto::New(TempAllocator& alloc) { return new (alloc) MGoto(nullptr); }
 
+#ifdef DEBUG
+void MBox::assertValid() const {
+  // Cannot box a box.
+  MOZ_ASSERT(input()->type() != MIRType::Value);
+}
+#endif
+
 MDefinition* MBox::foldsTo(TempAllocator& alloc) {
   if (input()->isUnbox()) {
     return input()->toUnbox()->input();
@@ -7186,6 +7193,10 @@ bool MResizableDataViewByteLength::congruentTo(const MDefinition* ins) const {
   }
   return congruentIfOperandsEqual(ins);
 }
+
+#ifdef DEBUG
+void MAdjustDataViewLength::assertValid() const { MOZ_ASSERT(byteSize() > 1); }
+#endif
 
 MDefinition* MGuardNumberToIntPtrIndex::foldsTo(TempAllocator& alloc) {
   MDefinition* input = this->input();

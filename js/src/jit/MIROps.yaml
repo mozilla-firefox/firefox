@@ -190,6 +190,13 @@
 #   - attribute not specified (default): no code generated
 #   - true: canConsumeFloat32 returns true
 #
+# assert_valid
+# ============
+# Calls assertValid() at the end of the constructor in DEBUG builds.
+# Possible values:
+#   - attribute not specified (default): no code generated
+#   - custom: declares and calls assertValid() under #ifdef DEBUG
+#
 # generate_lir
 # ===================
 # Controls whether to generate direct 1-1 mapping LIR instruction for the MIR op
@@ -611,7 +618,16 @@
   generate_lir: true
 
 - name: Box
-  gen_boilerplate: false
+  doc: Takes a typed value and returns an untyped value.
+  operands:
+    input: any
+  result_type: Value
+  movable: true
+  folds_to: custom
+  congruent_to: if_operands_equal
+  alias_set: none
+  clone: true
+  assert_valid: custom
 
 - name: Unbox
   gen_boilerplate: false
@@ -1051,7 +1067,20 @@
   generate_lir: true
 
 - name: AdjustDataViewLength
-  gen_boilerplate: false
+  doc: |
+    Subtracts (byteSize - 1) from the input value. Bails out if the result is
+    negative. This is used to implement bounds checks for DataView accesses.
+  operands:
+    input: IntPtr
+  arguments:
+    byteSize: uint32_t
+  type_policy: none
+  result_type: IntPtr
+  movable: true
+  guard: true
+  congruent_to: if_operands_and_arguments_equal
+  alias_set: none
+  assert_valid: custom
 
 - name: Int64ToFloatingPoint
   gen_boilerplate: false

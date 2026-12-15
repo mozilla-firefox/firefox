@@ -210,6 +210,7 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
     clone,
     can_consume_float32,
     wasm_ref_type,
+    assert_valid,
 ):
     """Generates class definition for a single MIR opcode."""
 
@@ -319,7 +320,16 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
     # setResultType call for it.
     if result and result != "None":
         code += f"    setResultType(MIRType::{result});\n"
-    code += "  }\n public:\n"
+    if assert_valid:
+        code += "#ifdef DEBUG\n"
+        code += "    assertValid();\n"
+        code += "#endif\n"
+    code += "  }\n"
+    if assert_valid:
+        code += "#ifdef DEBUG\n"
+        code += "  void assertValid() const;\n"
+        code += "#endif\n"
+    code += " public:\n"
     if arguments:
         for arg_name in arguments:
             code += "  " + arguments[arg_name] + " " + arg_name + "() const { "
@@ -517,6 +527,9 @@ def gen_mir_ops(yaml_path):
             wasm_ref_type = op.get("wasm_ref_type", None)
             assert wasm_ref_type is None or isinstance(wasm_ref_type, str)
 
+            assert_valid = op.get("assert_valid", None)
+            assert assert_valid in (None, "custom")
+
             code = gen_mir_class(
                 name,
                 operands,
@@ -536,6 +549,7 @@ def gen_mir_ops(yaml_path):
                 clone,
                 can_consume_float32,
                 wasm_ref_type,
+                assert_valid,
             )
             if doc is not None:
                 code = gen_doc_comment(doc) + code
