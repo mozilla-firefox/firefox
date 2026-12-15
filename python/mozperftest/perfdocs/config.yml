@@ -144,6 +144,7 @@ suites:
             "browser_testCSSVisibilityChange.js": ""
             "browser_addClickListenersToHiddenNodes.js": ""
             "browser_deepFocusableTree.js": ""
+            "browser_ariaSelectedRowAndCells.js": ""
 
     toolkit/components/places/tests/browser/performance:
         description: "Performance tests for Toolkit: Places"
