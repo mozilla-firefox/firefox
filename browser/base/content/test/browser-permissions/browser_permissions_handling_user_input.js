@@ -63,7 +63,10 @@ add_task(async function testNotificationPermission() {
     content.document.getElementById("desktop-notification").click();
   });
 
-  await assertShown(function () {
+  await assertShown(async function () {
+    // The user activation would expire while waiting for the service worker
+    // before pushManager.subscribe() asks for permission.
+    await content.navigator.serviceWorker.ready;
     content.document.notifyUserGestureActivation();
     content.document.getElementById("push").click();
   });
