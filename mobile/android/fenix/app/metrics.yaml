@@ -13647,10 +13647,17 @@ engine_tab:
         description: |
           Whether or not the tab had unsubmitted form data when it was killed.
         type: boolean
+      in_pip:
+        description: |
+          Whether or not the tab was in picture-in-picture mode when it was
+          killed.
+        type: boolean
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1820211
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2105518
     data_reviews:
       - https://github.com/mozilla-mobile/firefox-android/pull/1343#issuecomment-1478535296
+      - https://phabricator.services.mozilla.com/D352381
     notification_emails:
       - android-probes@mozilla.com
     expires: never

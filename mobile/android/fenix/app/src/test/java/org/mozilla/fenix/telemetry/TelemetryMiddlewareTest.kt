@@ -367,6 +367,7 @@ class TelemetryMiddlewareTest {
             assertEquals("false", it["foreground_tab"])
             assertEquals("true", it["had_form_data"])
             assertEquals("true", it["app_foreground"])
+            assertEquals("false", it["in_pip"])
         }
 
         appStore.dispatch(AppAction.AppLifecycleAction.PauseAction)
@@ -380,6 +381,80 @@ class TelemetryMiddlewareTest {
             assertEquals("false", it["app_foreground"])
         }
     }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.R])
+    fun `GIVEN a tab in session picture-in-picture mode WHEN it gets killed THEN in_pip is true`() = runTest {
+        val tab = createTab(id = "tab", url = "https://mozilla.org")
+        val store =
+            BrowserStore(
+                middleware = listOf(telemetryMiddleware),
+                initialState = BrowserState(tabs = listOf(tab)),
+            )
+
+        store.dispatch(ContentAction.PictureInPictureChangedAction(tab.id, true))
+        store.dispatch(EngineAction.KillEngineSessionAction(tab.id))
+
+        assertEquals(1, EngineMetrics.tabKilled.testGetValue()?.size)
+        EngineMetrics.tabKilled.testGetValue()?.get(0)?.extra?.also {
+            assertEquals("true", it["in_pip"])
+        }
+    }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.R])
+    fun `GIVEN a tab with a picture-in-picture window WHEN it gets killed THEN in_pip is true`() = runTest {
+        val tab = createTab(id = "tab", url = "https://mozilla.org")
+        val store =
+            BrowserStore(
+                middleware = listOf(telemetryMiddleware),
+                initialState =
+                    BrowserState(
+                        tabs = listOf(tab),
+                        pictureInPictureWindow = pictureInPictureWindowFor(tab.id),
+                    ),
+            )
+
+        store.dispatch(EngineAction.KillEngineSessionAction(tab.id))
+
+        assertEquals(1, EngineMetrics.tabKilled.testGetValue()?.size)
+        EngineMetrics.tabKilled.testGetValue()?.get(0)?.extra?.also {
+            assertEquals("true", it["in_pip"])
+        }
+    }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.R])
+    fun `GIVEN another tab has a picture-in-picture window WHEN a tab gets killed THEN in_pip is false`() = runTest {
+        val tab = createTab(id = "tab", url = "https://mozilla.org")
+        val pipTab = createTab(id = "pip_tab", url = "https://example.com")
+        val store =
+            BrowserStore(
+                middleware = listOf(telemetryMiddleware),
+                initialState =
+                    BrowserState(
+                        tabs = listOf(tab, pipTab),
+                        pictureInPictureWindow = pictureInPictureWindowFor(pipTab.id),
+                    ),
+            )
+
+        store.dispatch(EngineAction.KillEngineSessionAction(tab.id))
+
+        assertEquals(1, EngineMetrics.tabKilled.testGetValue()?.size)
+        EngineMetrics.tabKilled.testGetValue()?.get(0)?.extra?.also {
+            assertEquals("false", it["in_pip"])
+        }
+    }
+
+    private fun pictureInPictureWindowFor(tabId: String) =
+        PictureInPictureWindowState(
+            session =
+                PictureInPictureSession(
+                    tabId = tabId,
+                    engineSession = mockk(),
+                    videoDetails = PictureInPictureVideoDetails(videoWidth = 1920, videoHeight = 1080),
+                )
+        )
 
     @Test
     fun `GIVEN the request to check for form data WHEN it fails THEN telemetry is sent`() = runTest {

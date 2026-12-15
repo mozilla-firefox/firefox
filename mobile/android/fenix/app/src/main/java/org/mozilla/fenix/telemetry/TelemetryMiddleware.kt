@@ -250,6 +250,7 @@ class TelemetryMiddleware(
                 foregroundTab = isSelected,
                 appForeground = context.components.appStore.state.isForeground,
                 hadFormData = tab.content.hasFormData,
+                inPip = tab.content.pictureInPictureEnabled || state.pictureInPictureWindow.session?.tabId == tab.id,
             )
         )
     }
