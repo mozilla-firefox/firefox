@@ -12,7 +12,9 @@ lint.select = [
 ]
 # More specific than the `PLR09` ignore below, so it takes precedence.
 lint.extend-select = [
+  "PLR0912",   # too-many-branches
   "PLR0913",   # too-many-arguments
+  "PLR0915",   # too-many-statements
 ]
 lint.ignore = [
   # These should be triaged and either fixed or moved to the list below.
@@ -20,7 +22,7 @@ lint.ignore = [
 
   # These are intentionally ignored.
   "E741",      # ambiguous-variable-name
-  "PLR09",     # too-many-return-statements, too-many-branches, too-many-statements
+  "PLR09",     # too-many-return-statements and the rest of PLR09 not selected above
   "PLR2004",   # magic-value-comparison
   "PLC0206",   # dict-index-missing-items
   "PLC0415",   # `import` should be at the top-level of a file
@@ -129,6 +131,8 @@ keep-runtime-typing = true
 [tool.ruff.lint.pylint]
 # Keyword-only parameters count too; `self` and `cls` do not.
 max-args = 10
+max-branches = 30
+max-statements = 100
 
 [tool.ruff.lint.per-file-ignores]
 # These paths are intentionally excluded.
