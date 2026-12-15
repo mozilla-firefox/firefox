@@ -907,6 +907,16 @@ static Maybe<uint32_t> SelectContainerForNavigation(
   return Some(targetContainer);
 }
 
+// A load switched into another container must not reveal where it came from,
+// as when a link is opened in a new container tab from the context menu.
+static already_AddRefed<nsIReferrerInfo> CloneReferrerInfoWithoutSending(
+    nsIReferrerInfo* aReferrerInfo) {
+  nsCOMPtr<nsIURI> originalReferrer = aReferrerInfo->GetOriginalReferrer();
+  nsCOMPtr<nsIReferrerInfo> referrerInfo = new ReferrerInfo(
+      originalReferrer, aReferrerInfo->ReferrerPolicy(), false);
+  return referrerInfo.forget();
+}
+
 auto DocumentLoadListener::Open(nsDocShellLoadState* aLoadState,
                                 LoadInfo* aLoadInfo, nsLoadFlags aLoadFlags,
                                 uint32_t aCacheKey,
@@ -1037,6 +1047,12 @@ auto DocumentLoadListener::Open(nsDocShellLoadState* aLoadState,
     if (targetUserContextId && *targetUserContextId != attrs.mUserContextId) {
       attrs.mUserContextId = *targetUserContextId;
       mSwitchedContainer = true;
+
+      if (nsIReferrerInfo* referrerInfo = aLoadState->GetReferrerInfo()) {
+        nsCOMPtr<nsIReferrerInfo> newReferrerInfo =
+            CloneReferrerInfoWithoutSending(referrerInfo);
+        aLoadState->SetReferrerInfo(newReferrerInfo);
+      }
     }
   }
 
@@ -3609,6 +3625,18 @@ DocumentLoadListener::AsyncOnChannelRedirect(
       }
       mSwitchedContainer =
           attrs.mUserContextId != bc->OriginAttributesRef().mUserContextId;
+    }
+  }
+
+  if (mSwitchedContainer) {
+    if (nsCOMPtr<nsIHttpChannel> newHttpChannel =
+            do_QueryInterface(aNewChannel)) {
+      if (nsCOMPtr<nsIReferrerInfo> referrerInfo =
+              newHttpChannel->GetReferrerInfo()) {
+        nsCOMPtr<nsIReferrerInfo> newReferrerInfo =
+            CloneReferrerInfoWithoutSending(referrerInfo);
+        (void)newHttpChannel->SetReferrerInfo(newReferrerInfo);
+      }
     }
   }
 

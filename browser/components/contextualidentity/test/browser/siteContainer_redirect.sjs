@@ -8,6 +8,21 @@ function handleRequest(aRequest, aResponse) {
       ? aRequest.getHeader("Cookie")
       : "";
     setSharedState("rec-" + params.get("record"), cookie);
+    setSharedState(
+      "ref-" + params.get("record"),
+      aRequest.hasHeader("Referer") ? aRequest.getHeader("Referer") : ""
+    );
+  }
+
+  if (params.has("referers")) {
+    let out = {};
+    for (let label of params.get("referers").split(",")) {
+      out[label] = getSharedState("ref-" + label);
+    }
+    aResponse.setStatusLine(aRequest.httpVersion, 200, "OK");
+    aResponse.setHeader("Content-Type", "application/json", false);
+    aResponse.write(JSON.stringify(out));
+    return;
   }
 
   // Return the recorded Cookie headers as JSON.

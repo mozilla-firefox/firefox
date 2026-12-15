@@ -75,6 +75,12 @@ support-files = [
   "siteContainer_redirect.sjs",
 ]
 
+["browser_siteContainer_referrer.js"]
+support-files = [
+  "head_siteContainer.js",
+  "siteContainer_redirect.sjs",
+]
+
 ["browser_siteContainer_retarget.js"]
 support-files = [
   "head_siteContainer.js",
