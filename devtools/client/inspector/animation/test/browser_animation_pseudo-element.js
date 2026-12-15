@@ -257,6 +257,70 @@ add_task(async function () {
   }
 });
 
+add_task(async function () {
+  await addTab(
+    `data:text/html,<!DOCTYPE html><meta charset=utf8>${encodeURIComponent(
+      `<html>
+      <head>
+        <style>
+          h1.pseudo::after {
+            content: " world";
+          }
+        </style>
+      </head>
+      <h1>Hello</h1>
+    </html>`
+    )}`
+  );
+
+  // openAnimationInspector expect to actively switch to the animation panel, which
+  // doesn't happen if the previous task ran
+  await pushPref("devtools.inspector.activeSidebar", "ruleview");
+  const { panel, inspector } = await openAnimationInspector();
+  await selectNode("h1", inspector);
+
+  info("Add a pseudo element and animate it");
+  SpecialPowers.spawn(gBrowser.selectedBrowser, [], async () => {
+    const h1 = content.document.querySelector("h1");
+    h1.classList.add("pseudo");
+    // it's important to animate the pseudo element just after creating it, so we cover
+    // a fix that was made in devtools/server/actors/animation.js `getNodeForAnimation`.
+    h1.animate(
+      { color: ["red", "blue"] },
+      {
+        id: "after-color",
+        // Make it long enough so it doesn't finish until we're done with our assertions
+        duration: 1000 * 60,
+        pseudoElement: "::after",
+      }
+    );
+  });
+
+  info("Waiting for expected animations to be displayed");
+  await waitFor(
+    () => panel.querySelectorAll(".animation-list .animation-item").length === 1
+  );
+  ok(true, `Got one animation displayed`);
+  await checkAnimationItemAtIndex(panel, 0, {
+    expectedTargetLabel: "::after",
+    expectedAnimationNameLabel: "after-color",
+    expectedKeyframsGraphPathSegments: [
+      { x: 0, y: 0 },
+      { x: 1000, y: 100 },
+    ],
+  });
+
+  info("Remove the pseudo element");
+  SpecialPowers.spawn(gBrowser.selectedBrowser, [], () => {
+    content.document.querySelector("h1").classList.remove("pseudo");
+  });
+
+  await waitFor(
+    () => panel.querySelectorAll(".animation-list .animation-item").length === 0
+  );
+  ok(true, "The animation on the pseudo element was removed");
+});
+
 async function checkAnimationItemAtIndex(panel, index, testData) {
   info(`Checking pseudo element for animation at index #${index}`);
   const animationItemEl = await findAnimationItemByIndex(panel, index);

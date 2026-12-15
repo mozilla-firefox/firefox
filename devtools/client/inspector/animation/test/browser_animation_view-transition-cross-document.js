@@ -5,8 +5,9 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 
 // Test for cross document view transition.
 const TEST_URL_START =
-  URL_ROOT + "doc_view_transition_cross_document_start.html";
-const TEST_URL_END = URL_ROOT + "doc_view_transition_cross_document_end.html";
+  URL_ROOT_SSL + "doc_view_transition_cross_document_start.html";
+const TEST_URL_END =
+  URL_ROOT_SSL + "doc_view_transition_cross_document_end.html";
 
 const TEST_DATA = [
   "::view-transition-group(my-vt): my-vt-animation",
@@ -35,7 +36,7 @@ add_task(async function () {
   await selectNode("html", inspector);
 
   info("Navigating to a page to trigger the view transition");
-  await navigateTo(TEST_URL_END, { waitForLoad: false });
+  await navigateTo(TEST_URL_END);
 
   info("Waiting for expected animations to be displayed");
   await checkAllAnimations(panel, TEST_DATA);
@@ -105,6 +106,48 @@ add_task(async function () {
     "html",
     "The html node is now selected since the ::view-transition elements were removed"
   );
+
+  info("Trigger a new cross-document view transition");
+  await navigateTo(TEST_URL_START);
+  // we don't have an animation on h1 in this document
+  const TEST_DATA_START = TEST_DATA.filter(animation =>
+    animation.startsWith("::view-transition")
+  );
+  await checkAllAnimations(panel, TEST_DATA_START);
+
+  // It's important to have the html element selected to assert the fix
+  // that was made in the AnimationsActor.
+  is(
+    inspector.selection.nodeFront.displayName,
+    "html",
+    "The html node is still selected"
+  );
+
+  info("Add animation on ::view-transition pseudo element");
+  await SpecialPowers.spawn(gBrowser.selectedBrowser, [], () => {
+    content.document.documentElement.animate(
+      {
+        translate: [`-100vw`, `0px`],
+      },
+      {
+        id: "js-vt-3",
+        // make it long enough so that the checkAllAnimations call below would time out
+        // if the animation isn't removed
+        duration: 1000 * 60,
+        pseudoElement: "::view-transition-group(my-vt)",
+      }
+    );
+  });
+  await checkAllAnimations(panel, [
+    "::view-transition-group(my-vt): js-vt-3",
+    ...TEST_DATA_START,
+  ]);
+
+  info("Stop the view transition and check that no animation is left");
+  SpecialPowers.spawn(gBrowser.selectedBrowser, [], () =>
+    content.document.activeViewTransition.skipTransition()
+  );
+  await checkAllAnimations(panel, []);
 });
 
 async function checkAllAnimations(panel, expectedData) {
@@ -128,8 +171,8 @@ async function checkAllAnimations(panel, expectedData) {
       ok(false, `Didn't find an animation at index #${i}`);
       continue;
     }
-    const animationTargetEl = animationItemEl.querySelector(
-      ".animation-list .animation-item .animation-target"
+    const animationTargetEl = await waitFor(() =>
+      animationItemEl.querySelector(".animation-target")
     );
     const animationNameEl = animationItemEl.querySelector(".animation-name");
     displayed.push(
