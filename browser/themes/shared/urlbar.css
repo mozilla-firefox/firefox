@@ -892,8 +892,8 @@ toolbar[inactive="true"] .urlbar,
 /* Page action panel */
 .pageAction-panel-button > .toolbarbutton-icon {
   list-style-image: var(--pageAction-image, inherit);
-  width: 16px;
-  height: 16px;
+  width: var(--icon-size);
+  height: var(--icon-size);
 }
 
 #split-view-button {
@@ -957,8 +957,8 @@ toolbar[inactive="true"] .urlbar,
 }
 
 .urlbar-icon {
-  width: 16px;
-  height: 16px;
+  width: var(--icon-size);
+  height: var(--icon-size);
   -moz-context-properties: fill, fill-opacity;
   fill: currentColor;
   fill-opacity: var(--urlbar-icon-fill-opacity);
@@ -1077,8 +1077,8 @@ toolbar[inactive="true"] .urlbar,
 
   #remote-control-icon {
     list-style-image: url(chrome://browser/content/static-robot.png);
-    width: 16px;
-    height: 16px;
+    width: var(--icon-size);
+    height: var(--icon-size);
   }
 
   #urlbar > .urlbar-background {
@@ -1161,8 +1161,8 @@ toolbar[inactive="true"] .urlbar,
 }
 
 #translations-button-circle-arrows {
-  height: 16px;
-  width: 16px;
+  height: var(--icon-size);
+  width: var(--icon-size);
   list-style-image: url("chrome://global/skin/icons/loading.svg");
   fill: var(--toolbarbutton-icon-fill-attention);
   fill-opacity: 1;
@@ -1174,8 +1174,8 @@ toolbar[inactive="true"] .urlbar,
   color: var(--toolbarbutton-icon-fill-attention-text);
   border-radius: var(--border-radius-small);
   font-size: 0.8em;
-  height: 20px;
-  min-width: 20px;
+  height: var(--icon-size-medium);
+  min-width: var(--icon-size-medium);
   text-align: center;
   padding-top: 3px;
   padding-inline: 1px;
@@ -1314,7 +1314,7 @@ toolbar[inactive="true"] .urlbar,
   fill-opacity: var(--urlbar-icon-fill-opacity);
   pointer-events: none;
   margin-inline: 8px 6px;
-  width: 16px;
+  width: var(--icon-size);
 }
 
 .searchbar-search-icon-overlay {
