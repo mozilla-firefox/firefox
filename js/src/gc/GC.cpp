@@ -1629,13 +1629,7 @@ size_t GCRuntime::markingWorkerCount() const {
 
 #ifdef DEBUG
 
-void GCRuntime::assertNoMarkingWork() const {
-  for (const auto& marker : markers) {
-    MOZ_ASSERT(marker->isDrained());
-  }
-  MOZ_ASSERT(!hasDelayedMarking());
-  MOZ_ASSERT(!hasAnyDeferredWeakMaps());
-}
+void GCRuntime::assertNoMarkingWork() const { MOZ_ASSERT(!hasMarkingWork()); }
 
 void GCRuntime::assertNoMarkingWorkInSweepingZones() const {
   for (const auto& marker : markers) {
@@ -3652,7 +3646,7 @@ bool GCRuntime::hasMarkingWork() const {
     }
   }
 
-  return hasDelayedMarking();
+  return hasDelayedMarking() || hasAnyDeferredWeakMaps();
 }
 
 void GCRuntime::drainMarkStack() {
@@ -4133,11 +4127,7 @@ GCRuntime::IncrementalResult GCRuntime::resetIncrementalGC(
           markTask.unpause();
         }
       }
-      for (auto& marker : markers) {
-        marker->reset();
-      }
-      resetDelayedMarking();
-      resetDeferredWeakMaps();
+      resetMarkingWork();
 
       for (GCCompartmentsIter c(rt); !c.done(); c.next()) {
         resetGrayList(c);
@@ -4222,6 +4212,15 @@ GCRuntime::IncrementalResult GCRuntime::resetIncrementalGC(
   }
 
   return IncrementalResult::Reset;
+}
+
+void GCRuntime::resetMarkingWork() {
+  for (auto& marker : markers) {
+    marker->reset();
+  }
+  resetDelayedMarking();
+  resetDeferredWeakMaps();
+  assertNoMarkingWork();
 }
 
 void GCRuntime::setGrayBitsInvalid() {

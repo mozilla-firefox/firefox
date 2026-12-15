@@ -411,9 +411,7 @@ void gc::GCRuntime::endVerifyPreBarriers() {
         "when snapshot was taken (see above)");
   }
 
-  marker().reset();
-  resetDelayedMarking();
-  resetDeferredWeakMaps();
+  resetMarkingWork();
 
   for (AllZonesIter zone(this); !zone.done(); zone.next()) {
     zone->bufferAllocator.clearMarkStateAfterBarrierVerification();
