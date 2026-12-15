@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { DateNormalizationUtils } from "resource://gre/modules/DateNormalizationUtils.sys.mjs";
-import { FormAutofillNameUtils } from "resource://gre/modules/shared/FormAutofillNameUtils.sys.mjs";
+import { FormAutofillNameUtils } from "moz-src:///toolkit/components/formautofill/shared/FormAutofillNameUtils.sys.mjs";
 
 /**
  * The PassportRecord class serves to handle and normalize internal passport

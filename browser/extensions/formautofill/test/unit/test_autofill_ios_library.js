@@ -8,11 +8,11 @@ const { FormAutofillChild } = ChromeUtils.importESModule(
 );
 
 const { AutofillTelemetry } = ChromeUtils.importESModule(
-  "resource://gre/modules/shared/AutofillTelemetry.sys.mjs"
+  "moz-src:///toolkit/components/formautofill/shared/AutofillTelemetry.sys.mjs"
 );
 
 var { FormAutofillHandler } = ChromeUtils.importESModule(
-  "resource://gre/modules/shared/FormAutofillHandler.sys.mjs"
+  "moz-src:///toolkit/components/formautofill/shared/FormAutofillHandler.sys.mjs"
 );
 
 const TEST_CASES = [

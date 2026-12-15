@@ -3,17 +3,23 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { FormAutofill } from "resource://autofill/FormAutofill.sys.mjs";
-import { HeuristicsRegExp } from "resource://gre/modules/shared/HeuristicsRegExp.sys.mjs";
+import { HeuristicsRegExp } from "moz-src:///toolkit/components/formautofill/shared/HeuristicsRegExp.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-  AutofillDataTypes: "resource://gre/modules/shared/AutofillDataTypes.sys.mjs",
+  AutofillDataTypes:
+    "moz-src:///toolkit/components/formautofill/shared/AutofillDataTypes.sys.mjs",
   CreditCard: "resource://gre/modules/CreditCard.sys.mjs",
-  CreditCardRulesets: "resource://gre/modules/shared/CreditCardRuleset.sys.mjs",
-  FieldDetail: "resource://gre/modules/shared/FieldScanner.sys.mjs",
-  FieldScanner: "resource://gre/modules/shared/FieldScanner.sys.mjs",
-  FormAutofillUtils: "resource://gre/modules/shared/FormAutofillUtils.sys.mjs",
-  LabelUtils: "resource://gre/modules/shared/LabelUtils.sys.mjs",
+  CreditCardRulesets:
+    "moz-src:///toolkit/components/formautofill/shared/CreditCardRuleset.sys.mjs",
+  FieldDetail:
+    "moz-src:///toolkit/components/formautofill/shared/FieldScanner.sys.mjs",
+  FieldScanner:
+    "moz-src:///toolkit/components/formautofill/shared/FieldScanner.sys.mjs",
+  FormAutofillUtils:
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs",
+  LabelUtils:
+    "moz-src:///toolkit/components/formautofill/shared/LabelUtils.sys.mjs",
 });
 
 /**

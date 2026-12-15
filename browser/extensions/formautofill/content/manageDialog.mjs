@@ -9,15 +9,18 @@ const { FormAutofill } = ChromeUtils.importESModule(
   "resource://autofill/FormAutofill.sys.mjs"
 );
 const { AutofillTelemetry } = ChromeUtils.importESModule(
-  "resource://gre/modules/shared/AutofillTelemetry.sys.mjs"
+  "moz-src:///toolkit/components/formautofill/shared/AutofillTelemetry.sys.mjs"
 );
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-  AutofillDataTypes: "resource://gre/modules/shared/AutofillDataTypes.sys.mjs",
+  AutofillDataTypes:
+    "moz-src:///toolkit/components/formautofill/shared/AutofillDataTypes.sys.mjs",
   CreditCard: "resource://gre/modules/CreditCard.sys.mjs",
-  CreditCardRecord: "resource://gre/modules/shared/CreditCardRecord.sys.mjs",
-  FormAutofillUtils: "resource://gre/modules/shared/FormAutofillUtils.sys.mjs",
+  CreditCardRecord:
+    "moz-src:///toolkit/components/formautofill/shared/CreditCardRecord.sys.mjs",
+  FormAutofillUtils:
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs",
   formAutofillStorage: "resource://autofill/FormAutofillStorage.sys.mjs",
   FormAutofillPreferences:
     "resource://autofill/FormAutofillPreferences.sys.mjs",

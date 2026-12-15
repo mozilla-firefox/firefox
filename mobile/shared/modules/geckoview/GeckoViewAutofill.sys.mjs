@@ -7,7 +7,8 @@ const lazy = {};
 import { GeckoViewUtils } from "resource://gre/modules/GeckoViewUtils.sys.mjs";
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  FormAutofillUtils: "resource://gre/modules/shared/FormAutofillUtils.sys.mjs",
+  FormAutofillUtils:
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs",
 });
 
 class Autofill {

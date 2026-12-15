@@ -11,8 +11,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
   EventDispatcher: "resource://gre/modules/Messaging.sys.mjs",
   GeckoViewPrompter:
     "moz-src:///mobile/shared/components/geckoview/GeckoViewPrompter.sys.mjs",
-  AddressRecord: "resource://gre/modules/shared/AddressRecord.sys.mjs",
-  CreditCardRecord: "resource://gre/modules/shared/CreditCardRecord.sys.mjs",
+  AddressRecord:
+    "moz-src:///toolkit/components/formautofill/shared/AddressRecord.sys.mjs",
+  CreditCardRecord:
+    "moz-src:///toolkit/components/formautofill/shared/CreditCardRecord.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });

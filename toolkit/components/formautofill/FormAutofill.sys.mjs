@@ -5,11 +5,12 @@
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { Region } from "resource://gre/modules/Region.sys.mjs";
-import { AddressMetaDataLoader } from "resource://gre/modules/shared/AddressMetaDataLoader.sys.mjs";
+import { AddressMetaDataLoader } from "moz-src:///toolkit/components/formautofill/shared/AddressMetaDataLoader.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-  AutofillDataTypes: "resource://gre/modules/shared/AutofillDataTypes.sys.mjs",
+  AutofillDataTypes:
+    "moz-src:///toolkit/components/formautofill/shared/AutofillDataTypes.sys.mjs",
 });
 
 const BROWSER_SEARCH_REGION_PREF = "browser.search.region";

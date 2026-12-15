@@ -7,9 +7,11 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AutofillDataTypes: "resource://gre/modules/shared/AutofillDataTypes.sys.mjs",
+  AutofillDataTypes:
+    "moz-src:///toolkit/components/formautofill/shared/AutofillDataTypes.sys.mjs",
   CreditCard: "resource://gre/modules/CreditCard.sys.mjs",
-  CreditCardRecord: "resource://gre/modules/shared/CreditCardRecord.sys.mjs",
+  CreditCardRecord:
+    "moz-src:///toolkit/components/formautofill/shared/CreditCardRecord.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(

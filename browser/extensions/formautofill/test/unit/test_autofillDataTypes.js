@@ -7,22 +7,22 @@
 "use strict";
 
 const { AutofillDataTypes } = ChromeUtils.importESModule(
-  "resource://gre/modules/shared/AutofillDataTypes.sys.mjs"
+  "moz-src:///toolkit/components/formautofill/shared/AutofillDataTypes.sys.mjs"
 );
 // FormAutofillUtils is declared as a global in head.js; assign rather than
 // redeclare it to avoid a redeclaration error.
 FormAutofillUtils = ChromeUtils.importESModule(
-  "resource://gre/modules/shared/FormAutofillUtils.sys.mjs"
+  "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs"
 ).FormAutofillUtils;
 const {
   FormAutofillSection,
   FormAutofillAddressSection,
   FormAutofillCreditCardSection,
 } = ChromeUtils.importESModule(
-  "resource://gre/modules/shared/FormAutofillSection.sys.mjs"
+  "moz-src:///toolkit/components/formautofill/shared/FormAutofillSection.sys.mjs"
 );
 const { FieldDetail } = ChromeUtils.importESModule(
-  "resource://gre/modules/shared/FieldScanner.sys.mjs"
+  "moz-src:///toolkit/components/formautofill/shared/FieldScanner.sys.mjs"
 );
 
 add_task(async function test_every_subcategory_is_owned_by_one_type() {

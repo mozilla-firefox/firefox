@@ -7,12 +7,13 @@
  */
 
 import { FormAutofill } from "resource://autofill/FormAutofill.sys.mjs";
-import { FormAutofillUtils } from "resource://gre/modules/shared/FormAutofillUtils.sys.mjs";
+import { FormAutofillUtils } from "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   CreditCard: "resource://gre/modules/CreditCard.sys.mjs",
-  CreditCardRecord: "resource://gre/modules/shared/CreditCardRecord.sys.mjs",
+  CreditCardRecord:
+    "moz-src:///toolkit/components/formautofill/shared/CreditCardRecord.sys.mjs",
   OSKeyStore: "resource://gre/modules/OSKeyStore.sys.mjs",
   formAutofillStorage: "resource://autofill/FormAutofillStorage.sys.mjs",
   ManageAddresses: "chrome://formautofill/content/manageDialog.mjs",

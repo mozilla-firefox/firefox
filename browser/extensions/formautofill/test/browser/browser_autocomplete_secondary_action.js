@@ -182,7 +182,7 @@ async function clickTrashButton(rowItem) {
 add_task(async function test_delete_confirms_without_device_sign_in() {
   await SpecialPowers.pushPrefEnv({ set: [[PREF, true]] });
   const { FormAutofillUtils } = ChromeUtils.importESModule(
-    "resource://gre/modules/shared/FormAutofillUtils.sys.mjs"
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs"
   );
   const originalVerify = FormAutofillUtils.verifyUserOSAuth;
   let verifyCalls = 0;

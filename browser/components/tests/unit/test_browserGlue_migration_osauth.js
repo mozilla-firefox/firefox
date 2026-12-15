@@ -10,7 +10,7 @@ const { LoginHelper } = ChromeUtils.importESModule(
   "resource://gre/modules/LoginHelper.sys.mjs"
 );
 const { FormAutofillUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/shared/FormAutofillUtils.sys.mjs"
+  "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs"
 );
 const { ProfileDataUpgrader } = ChromeUtils.importESModule(
   "moz-src:///browser/components/ProfileDataUpgrader.sys.mjs"

@@ -8,10 +8,10 @@
  */
 
 import { FormAutofill } from "resource://autofill/FormAutofill.sys.mjs";
-import { FormAutofillUtils } from "resource://gre/modules/shared/FormAutofillUtils.sys.mjs";
+import { FormAutofillUtils } from "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs";
 
-import { AutofillTelemetry } from "resource://gre/modules/shared/AutofillTelemetry.sys.mjs";
-import { AutofillDataTypes } from "resource://gre/modules/shared/AutofillDataTypes.sys.mjs";
+import { AutofillTelemetry } from "moz-src:///toolkit/components/formautofill/shared/AutofillTelemetry.sys.mjs";
+import { AutofillDataTypes } from "moz-src:///toolkit/components/formautofill/shared/AutofillDataTypes.sys.mjs";
 import { showConfirmation } from "resource://gre/modules/FillHelpers.sys.mjs";
 
 const lazy = {};

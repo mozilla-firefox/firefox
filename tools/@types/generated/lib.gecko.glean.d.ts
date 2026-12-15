@@ -271,10 +271,10 @@ interface GleanImpl {
     agenticActionNotificationDisplay: GleanEventWithExtras<{ action_id?: string, active_age?: string|number, age?: string|number, agent?: string, check_time?: string, check_weekday?: string|number, enabled?: string|boolean, execution_seq?: string|number, length?: string|number, monitors?: string|number, notification_type?: string, outcome?: string|boolean, prompt_version?: string, schedule_type?: string, urls?: string|number }>;
     agenticActionPause: GleanEventWithExtras<{ action_id?: string, active_age?: string|number, age?: string|number, agent?: string, chat_id?: string, check_time?: string, check_weekday?: string|number, enabled?: string|boolean, length?: string|number, message_seq?: string|number, monitors?: string|number, prompt_version?: string, reason?: string, schedule_type?: string, source?: string, urls?: string|number }>;
     agenticActionResume: GleanEventWithExtras<{ action_id?: string, active_age?: string|number, age?: string|number, agent?: string, chat_id?: string, check_time?: string, check_weekday?: string|number, enabled?: string|boolean, length?: string|number, message_seq?: string|number, monitors?: string|number, prompt_version?: string, schedule_type?: string, source?: string, urls?: string|number }>;
-    aitabCreateComplete: GleanEventWithExtras<{ components_converted?: string, components_used?: string, error?: string, is_success?: string|boolean, num_chars_out?: string|number, num_chars_read?: string|number, seconds_elapsed?: string|number }>;
+    aitabCreateComplete: GleanEventWithExtras<{ components_converted?: string, components_used?: string, error?: string, is_success?: string|boolean, num_chars_out?: string|number, num_chars_read?: string|number, retry_reason?: string, seconds_elapsed?: string|number }>;
     aitabCreateInitiate: GleanEventWithExtras<{ how_initiated?: string, num_tabs?: string|number, num_tabs_total_attempted?: string|number, raw_content_len?: string|number }>;
     aitabDelete: GleanEventNoExtras;
-    aitabEditComplete: GleanEventWithExtras<{ components_converted?: string, components_used?: string, error?: string, is_success?: string|boolean, num_chars_out?: string|number, num_chars_read?: string|number, seconds_elapsed?: string|number }>;
+    aitabEditComplete: GleanEventWithExtras<{ components_converted?: string, components_used?: string, error?: string, is_success?: string|boolean, num_chars_out?: string|number, num_chars_read?: string|number, retry_reason?: string, seconds_elapsed?: string|number }>;
     aitabEditInitiate: GleanEventWithExtras<{ how_initiated?: string, num_tabs?: string|number, raw_content_len?: string|number }>;
     aitabLinkClick: GleanEventWithExtras<{ component_type?: string, result?: string }>;
     aitabOpen: GleanEventWithExtras<{ card_state?: string, chat_id?: string, open_target?: string }>;
@@ -324,7 +324,7 @@ interface GleanImpl {
     historyClick: GleanEventWithExtras<{ chat_id?: string, location?: string, message_seq?: string|number, position?: string|number, total?: string|number }>;
     historyDisplayed: GleanEventWithExtras<{ chat_id?: string, location?: string, message_seq?: string|number, reason?: string, total?: string|number }>;
     intentChangePreview: GleanEventWithExtras<{ chat_id?: string, current_intent?: string, location?: string, message_seq?: string|number }>;
-    journeysGenerationRun: GleanEventWithExtras<{ error_stage?: string, error_type?: string, generation_batches?: string|number, generation_batches_skipped?: string|number, journey_memory_candidates?: string|number, journeys_eligible_after?: string|number, journeys_generated?: string|number, memories_eligible?: string|number, outcome?: string, save_new?: string|number }>;
+    journeysGenerationRun: GleanEventWithExtras<{ error_stage?: string, error_type?: string, generation_batches?: string|number, generation_batches_skipped?: string|number, journey_memory_candidates?: string|number, journeys_eligible_after?: string|number, journeys_generated?: string|number, journeys_with_followups?: string|number, memories_eligible?: string|number, outcome?: string, save_new?: string|number }>;
     journeysMaintenanceRun: GleanEventWithExtras<{ error_type?: string, journeys_after?: string|number, journeys_before?: string|number, journeys_eligible_after?: string|number, journeys_removed?: string|number, outcome?: string }>;
     launchCommandInvoked: GleanEventWithExtras<{ auth_provider?: string, fxa?: string|boolean, new_window?: string|boolean, trigger?: string }>;
     linkClick: GleanEventWithExtras<{ chat_id?: string, location?: string, message_seq?: string|number }>;
@@ -1282,6 +1282,7 @@ interface GleanImpl {
     privateNewtabSearchbar: Record<string, GleanCounter>;
     searchbar: Record<string, GleanCounter>;
     smartbar: Record<string, GleanCounter>;
+    smartwindowActions: Record<string, GleanCounter>;
     smartwindowAssistant: Record<string, GleanCounter>;
     textSelection: Record<string, GleanCounter>;
     urlbar: Record<string, GleanCounter>;

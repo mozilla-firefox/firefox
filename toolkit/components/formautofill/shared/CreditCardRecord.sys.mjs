@@ -4,7 +4,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { CreditCard } from "resource://gre/modules/CreditCard.sys.mjs";
-import { FormAutofillNameUtils } from "resource://gre/modules/shared/FormAutofillNameUtils.sys.mjs";
+import { FormAutofillNameUtils } from "moz-src:///toolkit/components/formautofill/shared/FormAutofillNameUtils.sys.mjs";
 import { FormAutofill } from "resource://autofill/FormAutofill.sys.mjs";
 
 /**

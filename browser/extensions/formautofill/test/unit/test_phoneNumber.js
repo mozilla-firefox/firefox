@@ -7,10 +7,10 @@
 var PhoneNumber, PhoneNumberNormalizer;
 add_setup(async () => {
   ({ PhoneNumber } = ChromeUtils.importESModule(
-    "resource://gre/modules/shared/PhoneNumber.sys.mjs"
+    "moz-src:///toolkit/components/formautofill/shared/PhoneNumber.sys.mjs"
   ));
   ({ PhoneNumberNormalizer } = ChromeUtils.importESModule(
-    "resource://gre/modules/shared/PhoneNumberNormalizer.sys.mjs"
+    "moz-src:///toolkit/components/formautofill/shared/PhoneNumberNormalizer.sys.mjs"
   ));
 });
 

@@ -7,7 +7,7 @@
  * the doorhager UI for formautofill related features.
  */
 
-import { AutofillDataTypes } from "resource://gre/modules/shared/AutofillDataTypes.sys.mjs";
+import { AutofillDataTypes } from "moz-src:///toolkit/components/formautofill/shared/AutofillDataTypes.sys.mjs";
 
 const lazy = {};
 

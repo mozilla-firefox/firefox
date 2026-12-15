@@ -3,21 +3,25 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { FormAutofill } from "resource://autofill/FormAutofill.sys.mjs";
-import { FormAutofillUtils } from "resource://gre/modules/shared/FormAutofillUtils.sys.mjs";
+import { FormAutofillUtils } from "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-  AddressParser: "resource://gre/modules/shared/AddressParser.sys.mjs",
+  AddressParser:
+    "moz-src:///toolkit/components/formautofill/shared/AddressParser.sys.mjs",
   AutofillFormFactory:
-    "resource://gre/modules/shared/AutofillFormFactory.sys.mjs",
+    "moz-src:///toolkit/components/formautofill/shared/AutofillFormFactory.sys.mjs",
   CreditCard: "resource://gre/modules/CreditCard.sys.mjs",
-  FieldDetail: "resource://gre/modules/shared/FieldScanner.sys.mjs",
+  FieldDetail:
+    "moz-src:///toolkit/components/formautofill/shared/FieldScanner.sys.mjs",
   FormAutofillHeuristics:
-    "resource://gre/modules/shared/FormAutofillHeuristics.sys.mjs",
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillHeuristics.sys.mjs",
   FormAutofillNameUtils:
-    "resource://gre/modules/shared/FormAutofillNameUtils.sys.mjs",
-  LabelUtils: "resource://gre/modules/shared/LabelUtils.sys.mjs",
-  PhoneNumber: "resource://gre/modules/shared/PhoneNumber.sys.mjs",
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillNameUtils.sys.mjs",
+  LabelUtils:
+    "moz-src:///toolkit/components/formautofill/shared/LabelUtils.sys.mjs",
+  PhoneNumber:
+    "moz-src:///toolkit/components/formautofill/shared/PhoneNumber.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });

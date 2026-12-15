@@ -4,7 +4,7 @@
 "use strict";
 
 const { FormAutofillUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/shared/FormAutofillUtils.sys.mjs"
+  "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs"
 );
 
 // Check whether os auth is disabled by default for new profiles

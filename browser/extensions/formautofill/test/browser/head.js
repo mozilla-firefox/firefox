@@ -21,7 +21,7 @@ const { AutofillDoorhanger, AddressEditDoorhanger, AddressSaveDoorhanger } =
   );
 
 const { FormAutofillNameUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/shared/FormAutofillNameUtils.sys.mjs"
+  "moz-src:///toolkit/components/formautofill/shared/FormAutofillNameUtils.sys.mjs"
 );
 
 const { VALID_ADDRESS_FIELDS, VALID_CREDIT_CARD_FIELDS } =
@@ -34,10 +34,10 @@ const { formAutofillStorage } = ChromeUtils.importESModule(
 );
 
 const { CreditCardRecord } = ChromeUtils.importESModule(
-  "resource://gre/modules/shared/CreditCardRecord.sys.mjs"
+  "moz-src:///toolkit/components/formautofill/shared/CreditCardRecord.sys.mjs"
 );
 const { FormAutofillUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/shared/FormAutofillUtils.sys.mjs"
+  "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs"
 );
 
 const { Region } = ChromeUtils.importESModule(
@@ -1794,7 +1794,7 @@ async function add_heuristic_tests(
             let FormAutofillHeuristics;
             if (year) {
               FormAutofillHeuristics = ChromeUtils.importESModule(
-                "resource://gre/modules/shared/FormAutofillHeuristics.sys.mjs"
+                "moz-src:///toolkit/components/formautofill/shared/FormAutofillHeuristics.sys.mjs"
               ).FormAutofillHeuristics;
               FormAutofillHeuristics.useTestYear = year;
             }

@@ -5,7 +5,7 @@
 "use strict";
 
 const { FormAutofillSection } = ChromeUtils.importESModule(
-  "resource://gre/modules/shared/FormAutofillSection.sys.mjs"
+  "moz-src:///toolkit/components/formautofill/shared/FormAutofillSection.sys.mjs"
 );
 
 const TESTCASES = [

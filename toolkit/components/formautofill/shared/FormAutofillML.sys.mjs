@@ -8,7 +8,7 @@ import {
 } from "chrome://global/content/ml/EngineProcess.sys.mjs";
 
 import { FormAutofill } from "resource://autofill/FormAutofill.sys.mjs";
-import { FormAutofillUtils } from "resource://gre/modules/shared/FormAutofillUtils.sys.mjs";
+import { FormAutofillUtils } from "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs";
 import { MLEngineParent } from "moz-src:///toolkit/components/ml/actors/MLEngineParent.sys.mjs";
 import { ModelHub } from "chrome://global/content/ml/ModelHub.sys.mjs";
 

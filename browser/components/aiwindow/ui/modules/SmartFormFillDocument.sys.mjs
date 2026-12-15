@@ -15,8 +15,9 @@ const lazy = XPCOMUtils.declareLazy({
   },
   FormLikeFactory: "resource://gre/modules/FormLikeFactory.sys.mjs",
   FormAutofillHeuristics:
-    "resource://gre/modules/shared/FormAutofillHeuristics.sys.mjs",
-  FormAutofillUtils: "resource://gre/modules/shared/FormAutofillUtils.sys.mjs",
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillHeuristics.sys.mjs",
+  FormAutofillUtils:
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs",
   SmartFormFillUtils:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillUtils.sys.mjs",
   MIN_FORM_FIELDS: { pref: "browser.smartwindow.smartformfill.minFormFields" },
@@ -42,7 +43,7 @@ const MUTATION_OBSERVER_OPTIONS = {
  */
 
 /**
- * @typedef {import("resource://gre/modules/shared/FieldScanner.sys.mjs").FieldDetail} FieldDetail
+ * @typedef {import("moz-src:///toolkit/components/formautofill/shared/FieldScanner.sys.mjs").FieldDetail} FieldDetail
  */
 
 /** @typedef {import("moz-src:///browser/components/aiwindow/models/SmartFormFillModel.sys.mjs").FieldData} FieldData */

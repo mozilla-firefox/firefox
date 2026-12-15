@@ -15,10 +15,12 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AutofillDataTypes: "resource://gre/modules/shared/AutofillDataTypes.sys.mjs",
+  AutofillDataTypes:
+    "moz-src:///toolkit/components/formautofill/shared/AutofillDataTypes.sys.mjs",
   NoSuchRecord:
     "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustAutofill.sys.mjs",
-  PassportRecord: "resource://gre/modules/shared/PassportRecord.sys.mjs",
+  PassportRecord:
+    "moz-src:///toolkit/components/formautofill/shared/PassportRecord.sys.mjs",
   UpdatablePassportFields:
     "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustAutofill.sys.mjs",
 });

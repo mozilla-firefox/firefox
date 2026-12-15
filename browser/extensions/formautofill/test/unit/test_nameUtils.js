@@ -7,7 +7,7 @@
 var FormAutofillNameUtils;
 add_task(async function () {
   ({ FormAutofillNameUtils } = ChromeUtils.importESModule(
-    "resource://gre/modules/shared/FormAutofillNameUtils.sys.mjs"
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillNameUtils.sys.mjs"
   ));
 });
 

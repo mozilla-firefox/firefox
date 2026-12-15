@@ -24,7 +24,8 @@ const { FormAutofill } = ChromeUtils.importESModule(
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-  FormAutofillML: "resource://gre/modules/shared/FormAutofillML.sys.mjs",
+  FormAutofillML:
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillML.sys.mjs",
 });
 
 const FEATURES_PREF = "extensions.formautofill.useml.features";

@@ -4598,18 +4598,26 @@ interface nsITextInputProcessor extends nsISupports {
 interface nsITextInputProcessorNotification extends nsISupports {
   /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_type) --> */
   readonly type: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_hasRange) --> */
-  readonly hasRange: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_offset) --> */
-  readonly offset: u32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_text) --> */
-  readonly text: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_collapsed) --> */
-  readonly collapsed: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_length) --> */
-  readonly length: u32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_reversed) --> */
-  readonly reversed: boolean;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_textChanged) --> */
+  readonly textChanged: boolean;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_selectionChanged) --> */
+  readonly selectionChanged: boolean;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_layoutChanged) --> */
+  readonly layoutChanged: boolean;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_hasSelectionRange) --> */
+  readonly hasSelectionRange: boolean;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_textChangeOffset) --> */
+  readonly textChangeOffset: u32;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_selectionOffset) --> */
+  readonly selectionOffset: u32;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_selectedText) --> */
+  readonly selectedText: string;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_selectionCollapsed) --> */
+  readonly selectionCollapsed: boolean;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_selectionLength) --> */
+  readonly selectionLength: u32;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_selectionRangeReversed) --> */
+  readonly selectionRangeReversed: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_writingMode) --> */
   readonly writingMode: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsITextInputProcessorNotification_causedByComposition) --> */
@@ -23597,8 +23605,6 @@ interface nsIGfxInfo extends nsISupports, Enums<typeof nsIGfxInfo_FontVisibility
   readonly textScaleFactor: float;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIGfxInfo_windowProtocol) --> */
   readonly windowProtocol: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIGfxInfo_testType) --> */
-  readonly testType: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIGfxInfo_ContentBackend) --> */
   readonly ContentBackend: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIGfxInfo_isHeadless) --> */

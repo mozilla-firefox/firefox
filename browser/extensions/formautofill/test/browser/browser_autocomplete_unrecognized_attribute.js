@@ -154,7 +154,7 @@ async function checkAutocompleteValues(values, expectSuppressed, expectParses) {
       [values, expectSuppressed, expectParses],
       (vals, suppressed, parses) => {
         const { FormAutofillUtils } = ChromeUtils.importESModule(
-          "resource://gre/modules/shared/FormAutofillUtils.sys.mjs"
+          "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs"
         );
 
         vals.forEach((value, index) => {

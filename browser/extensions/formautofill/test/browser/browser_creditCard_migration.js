@@ -290,7 +290,7 @@ add_task(async function test_a_declined_os_prompt_aborts_the_fill() {
   // it on and declines it, which is the path that decides whether the number
   // reaches the page at all.
   const { FormAutofillUtils: utils } = ChromeUtils.importESModule(
-    "resource://gre/modules/shared/FormAutofillUtils.sys.mjs"
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs"
   );
   const realEnabled = utils.getOSAuthEnabled;
   const realVerify = utils.verifyUserOSAuth;

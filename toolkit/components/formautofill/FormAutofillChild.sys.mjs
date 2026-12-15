@@ -7,25 +7,30 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AutofillDataTypes: "resource://gre/modules/shared/AutofillDataTypes.sys.mjs",
+  AutofillDataTypes:
+    "moz-src:///toolkit/components/formautofill/shared/AutofillDataTypes.sys.mjs",
   AutofillFormFactory:
-    "resource://gre/modules/shared/AutofillFormFactory.sys.mjs",
-  AutofillTelemetry: "resource://gre/modules/shared/AutofillTelemetry.sys.mjs",
+    "moz-src:///toolkit/components/formautofill/shared/AutofillFormFactory.sys.mjs",
+  AutofillTelemetry:
+    "moz-src:///toolkit/components/formautofill/shared/AutofillTelemetry.sys.mjs",
   adaptExternalAutocompleteItem: "resource://gre/modules/FillHelpers.sys.mjs",
   ProfileAutoCompleteResult:
     "resource://autofill/ProfileAutoCompleteResult.sys.mjs",
   InsecurePasswordUtils: "resource://gre/modules/InsecurePasswordUtils.sys.mjs",
-  FieldDetail: "resource://gre/modules/shared/FieldScanner.sys.mjs",
+  FieldDetail:
+    "moz-src:///toolkit/components/formautofill/shared/FieldScanner.sys.mjs",
   FormAutofill: "resource://autofill/FormAutofill.sys.mjs",
   FormAutofillContent: "resource://autofill/FormAutofillContent.sys.mjs",
   FormAutofillHandler:
-    "resource://gre/modules/shared/FormAutofillHandler.sys.mjs",
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillHandler.sys.mjs",
   FORM_CHANGE_REASON:
-    "resource://gre/modules/shared/FormAutofillHandler.sys.mjs",
-  FormAutofillUtils: "resource://gre/modules/shared/FormAutofillUtils.sys.mjs",
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillHandler.sys.mjs",
+  FormAutofillUtils:
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs",
   FormLikeFactory: "resource://gre/modules/FormLikeFactory.sys.mjs",
   FormScenarios: "resource://gre/modules/FormScenarios.sys.mjs",
-  FormStateManager: "resource://gre/modules/shared/FormStateManager.sys.mjs",
+  FormStateManager:
+    "moz-src:///toolkit/components/formautofill/shared/FormStateManager.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   FORM_SUBMISSION_REASON: "resource://gre/actors/FormHandlerChild.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",

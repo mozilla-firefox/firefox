@@ -30,26 +30,30 @@
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { FormAutofill } from "resource://autofill/FormAutofill.sys.mjs";
-import { FormAutofillUtils } from "resource://gre/modules/shared/FormAutofillUtils.sys.mjs";
-import { AutofillDataTypes } from "resource://gre/modules/shared/AutofillDataTypes.sys.mjs";
+import { FormAutofillUtils } from "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs";
+import { AutofillDataTypes } from "moz-src:///toolkit/components/formautofill/shared/AutofillDataTypes.sys.mjs";
 
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AddressComponent: "resource://gre/modules/shared/AddressComponent.sys.mjs",
-  CreditCardRecord: "resource://gre/modules/shared/CreditCardRecord.sys.mjs",
+  AddressComponent:
+    "moz-src:///toolkit/components/formautofill/shared/AddressComponent.sys.mjs",
+  CreditCardRecord:
+    "moz-src:///toolkit/components/formautofill/shared/CreditCardRecord.sys.mjs",
   AutocompleteRemoveRecord:
     "resource://gre/modules/AutocompleteRemoveRecord.sys.mjs",
-  FormAutofillML: "resource://gre/modules/shared/FormAutofillML.sys.mjs",
+  FormAutofillML:
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillML.sys.mjs",
   FormAutofillHeuristics:
-    "resource://gre/modules/shared/FormAutofillHeuristics.sys.mjs",
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillHeuristics.sys.mjs",
   FormAutofillSection:
-    "resource://gre/modules/shared/FormAutofillSection.sys.mjs",
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillSection.sys.mjs",
   FormAutofillPreferences:
     "resource://autofill/FormAutofillPreferences.sys.mjs",
   FormAutofillPrompter: "resource://autofill/FormAutofillPrompter.sys.mjs",
   MIGRATION_SAFE_POINT_TOPIC: "resource://autofill/FormAutofillStorage.sys.mjs",
-  PassportRecord: "resource://gre/modules/shared/PassportRecord.sys.mjs",
+  PassportRecord:
+    "moz-src:///toolkit/components/formautofill/shared/PassportRecord.sys.mjs",
   FirefoxRelay: "resource://gre/modules/FirefoxRelay.sys.mjs",
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
 });

@@ -1,7 +1,7 @@
 "use strict";
 
 const { AddressParser } = ChromeUtils.importESModule(
-  "resource://gre/modules/shared/AddressParser.sys.mjs"
+  "moz-src:///toolkit/components/formautofill/shared/AddressParser.sys.mjs"
 );
 
 // To add a new test entry to a "TESTCASES" variable,

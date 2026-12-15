@@ -7,7 +7,7 @@ let { sinon } = ChromeUtils.importESModule(
   "resource://testing-common/Sinon.sys.mjs"
 );
 const { FormAutofillML } = ChromeUtils.importESModule(
-  "resource://gre/modules/shared/FormAutofillML.sys.mjs"
+  "moz-src:///toolkit/components/formautofill/shared/FormAutofillML.sys.mjs"
 );
 
 MLPerfTestUtils.init(this);

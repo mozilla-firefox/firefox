@@ -7,7 +7,7 @@ JAR_MANIFESTS += ["jar.mn"]
 with Files("**"):
     BUG_COMPONENT = ("Toolkit", "Form Autofill")
 
-EXTRA_JS_MODULES.shared += [
+MOZ_SRC_FILES += [
     "shared/AddressComponent.sys.mjs",
     "shared/AddressMetaData.sys.mjs",
     "shared/AddressMetaDataExtension.sys.mjs",

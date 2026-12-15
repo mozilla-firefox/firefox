@@ -3,14 +3,14 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* eslint-disable no-undef,mozilla/balanced-listeners */
-import { AddressRecord } from "resource://gre/modules/shared/AddressRecord.sys.mjs";
-import { AutofillDataTypes } from "resource://gre/modules/shared/AutofillDataTypes.sys.mjs";
-import { FormAutofillHandler } from "resource://gre/modules/shared/FormAutofillHandler.sys.mjs";
-import { FormAutofillHeuristics } from "resource://gre/modules/shared/FormAutofillHeuristics.sys.mjs";
-import { FormAutofillUtils } from "resource://gre/modules/shared/FormAutofillUtils.sys.mjs";
-import { FormStateManager } from "resource://gre/modules/shared/FormStateManager.sys.mjs";
-import { CreditCardRecord } from "resource://gre/modules/shared/CreditCardRecord.sys.mjs";
-import { FormAutofillSection } from "resource://gre/modules/shared/FormAutofillSection.sys.mjs";
+import { AddressRecord } from "moz-src:///toolkit/components/formautofill/shared/AddressRecord.sys.mjs";
+import { AutofillDataTypes } from "moz-src:///toolkit/components/formautofill/shared/AutofillDataTypes.sys.mjs";
+import { FormAutofillHandler } from "moz-src:///toolkit/components/formautofill/shared/FormAutofillHandler.sys.mjs";
+import { FormAutofillHeuristics } from "moz-src:///toolkit/components/formautofill/shared/FormAutofillHeuristics.sys.mjs";
+import { FormAutofillUtils } from "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs";
+import { FormStateManager } from "moz-src:///toolkit/components/formautofill/shared/FormStateManager.sys.mjs";
+import { CreditCardRecord } from "moz-src:///toolkit/components/formautofill/shared/CreditCardRecord.sys.mjs";
+import { FormAutofillSection } from "moz-src:///toolkit/components/formautofill/shared/FormAutofillSection.sys.mjs";
 
 export class FormAutofillChild {
   /**

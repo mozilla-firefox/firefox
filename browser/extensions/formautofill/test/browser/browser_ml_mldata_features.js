@@ -34,7 +34,7 @@ async function tokenize(browser, featuresJSON) {
   return SpecialPowers.spawn(browser, [FIXTURE], async html => {
     content.document.body.innerHTML = html;
     const { FormAutofillHeuristics } = ChromeUtils.importESModule(
-      "resource://gre/modules/shared/FormAutofillHeuristics.sys.mjs"
+      "moz-src:///toolkit/components/formautofill/shared/FormAutofillHeuristics.sys.mjs"
     );
     const elements = Array.from(
       content.document.querySelectorAll("input, select")

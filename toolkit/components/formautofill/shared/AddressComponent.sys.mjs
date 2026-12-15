@@ -7,13 +7,16 @@ import { FormAutofill } from "resource://autofill/FormAutofill.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AddressParser: "resource://gre/modules/shared/AddressParser.sys.mjs",
+  AddressParser:
+    "moz-src:///toolkit/components/formautofill/shared/AddressParser.sys.mjs",
   FormAutofillNameUtils:
-    "resource://gre/modules/shared/FormAutofillNameUtils.sys.mjs",
-  FormAutofillUtils: "resource://gre/modules/shared/FormAutofillUtils.sys.mjs",
-  PhoneNumber: "resource://gre/modules/shared/PhoneNumber.sys.mjs",
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillNameUtils.sys.mjs",
+  FormAutofillUtils:
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs",
+  PhoneNumber:
+    "moz-src:///toolkit/components/formautofill/shared/PhoneNumber.sys.mjs",
   PhoneNumberNormalizer:
-    "resource://gre/modules/shared/PhoneNumberNormalizer.sys.mjs",
+    "moz-src:///toolkit/components/formautofill/shared/PhoneNumberNormalizer.sys.mjs",
 });
 
 /**

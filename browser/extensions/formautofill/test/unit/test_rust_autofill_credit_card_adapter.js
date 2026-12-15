@@ -1603,7 +1603,7 @@ add_task(async function test_a_declined_os_prompt_reports_abort() {
   // head.js declares FormAutofillUtils but only assigns it once profile
   // storage has been initialised, which this test does not do.
   const { FormAutofillUtils: utils } = ChromeUtils.importESModule(
-    "resource://gre/modules/shared/FormAutofillUtils.sys.mjs"
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs"
   );
   const realVerify = utils.verifyUserOSAuth;
   let generateKeyIfNotAvailable = true;
