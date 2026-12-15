@@ -165,7 +165,7 @@ def compiler_class(compiler, host_or_target):
                 when=when,
             )
             @checking_fn
-            def func(
+            def compile_check(
                 compiler,
                 flags,
                 extra_flags,
@@ -196,7 +196,7 @@ def compiler_class(compiler, host_or_target):
                 ):
                     return True
 
-            return func
+            return compile_check
 
     compiler.__class__ = Compiler
     return compiler

@@ -13,6 +13,7 @@ from contextlib import contextmanager
 from functools import cache, cached_property, wraps
 
 import mozpack.path as mozpath
+from mach.util import resource_marker
 
 from mozbuild.configure.help import HelpFormatter
 from mozbuild.configure.options import (
@@ -153,7 +154,8 @@ class DependsFunction:
 
         if inspect.isroutine(self._func):
             resolved_args = [self.sandbox._value_for(d) for d in self.dependencies]
-            return self._func(*resolved_args)
+            with resource_marker("configure", self.name):
+                return self._func(*resolved_args)
         return self._func
 
     def __repr__(self):

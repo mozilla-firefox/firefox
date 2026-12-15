@@ -489,6 +489,7 @@ never = dependable(False)
 # if the passed function returns True when passed all positional
 # arguments.
 @template
+@imports(_from="functools", _import="wraps")
 def depends_tmpl(eval_args_fn, *args, **kwargs):
     if kwargs:
         assert len(kwargs) == 1
@@ -498,6 +499,7 @@ def depends_tmpl(eval_args_fn, *args, **kwargs):
 
     def decorator(func):
         @depends(*args, when=when)
+        @wraps(func)
         def wrapper(*args):
             if eval_args_fn(args):
                 return func(*args)
