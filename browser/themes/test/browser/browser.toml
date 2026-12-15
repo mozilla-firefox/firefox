@@ -1,3 +1,10 @@
 [DEFAULT]
 
 ["browser_BuiltInThemes_installs.js"]
+
+["browser_system_color_pairs.js"]
+skip-if = ["headless"] # Headless has its own system colors.
+support-files = [
+  "../../../../toolkit/themes/tools/pair-walk.js",
+  "../../../../toolkit/themes/tools/probe-prelude.js",
+]
