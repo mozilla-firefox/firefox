@@ -58,7 +58,7 @@ export class MonitorsDisplay extends MozLitElement {
 
     return {
       id: monitor.id,
-      monitorName: monitor.title || "Untitled Monitor",
+      monitorName: monitor.title || "",
       url: monitor.watchUrls?.[0] || "",
       watchUrls: monitor.watchUrls || [],
       watchUrlTitles: monitor.watchUrlTitles || {},

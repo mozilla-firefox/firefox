@@ -1379,11 +1379,16 @@ export class AgentMonitorItem extends MozLitElement {
         <div class="monitor-card-head">
           <div class="monitor-card-head-left">
             ${this.#renderStatusChip()}
-            <span class="monitor-card-title"
-              ><span class="monitor-card-name" title=${agent.monitorName ?? ""}
-                >${agent.monitorName}</span
-              ></span
-            >
+            <span class="monitor-card-title">
+              <span
+                class="monitor-card-name"
+                title=${agent.monitorName || nothing}
+                data-l10n-id=${agent.monitorName
+                  ? nothing
+                  : "smartwindow-tasks-chat-default-name"}
+                .textContent=${agent.monitorName || ""}
+              ></span>
+            </span>
           </div>
           <div class="monitor-card-head-right">
             ${this.showLastResult
