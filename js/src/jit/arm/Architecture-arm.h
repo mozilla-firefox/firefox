@@ -696,10 +696,6 @@ class ARMFlags final {
     MOZ_ASSERT(IsInitialized());
     return capabilities.contains(ARMCapability::ARMv7);
   }
-  static bool HasMOVWT() {
-    MOZ_ASSERT(IsInitialized());
-    return capabilities.contains(ARMCapability::ARMv7);
-  }
   // {LD,ST}REX{B,H,D}
   static bool HasLDSTREXBHD() {
     // These are really available from ARMv6K and later, but why bother?

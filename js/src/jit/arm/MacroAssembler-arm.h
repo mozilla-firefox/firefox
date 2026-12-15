@@ -165,7 +165,7 @@ class MacroAssemblerARM : public Assembler {
   // To be used with Iter := InstructionIterator or BufferInstructionIterator.
   template <class Iter>
   static void ma_mov_patch(Imm32 imm, Register dest, Assembler::Condition c,
-                           RelocStyle rs, Iter iter);
+                           Iter iter);
 
   // ALU based ops
   // mov

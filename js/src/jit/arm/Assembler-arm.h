@@ -1297,10 +1297,6 @@ class Assembler : public AssemblerShared {
     }
   }
 
-  enum RelocBranchStyle { B_MOVWT, B_LDR_BX, B_LDR, B_MOVW_ADD };
-
-  enum RelocStyle { L_MOVWT, L_LDR };
-
  public:
   // Given the start of a Control Flow sequence, grab the value that is
   // finally branched to given the start of a function that loads an address
@@ -1310,8 +1306,7 @@ class Assembler : public AssemblerShared {
 
   static uintptr_t GetPointer(uint8_t*);
   template <class Iter>
-  static const uint32_t* GetPtr32Target(Iter iter, Register* dest = nullptr,
-                                        RelocStyle* rs = nullptr);
+  static const uint32_t* GetPtr32Target(Iter iter, Register* dest = nullptr);
 
   bool oom() const;
 
@@ -1498,9 +1493,6 @@ class Assembler : public AssemblerShared {
 
   BufferOffset as_dtm(LoadStore ls, Register rn, uint32_t mask, DTMMode mode,
                       DTMWriteBack wb, Condition c = Always);
-
-  // Overwrite a pool entry with new data.
-  static void WritePoolEntry(Instruction* addr, Condition c, uint32_t data);
 
   // Load a 32 bit immediate from a pool into a register.
   BufferOffset as_Imm32Pool(Register dest, uint32_t value,

@@ -617,24 +617,18 @@ const uint32_t* Assembler::GetCF32Target(Iter* iter) {
 
 uintptr_t Assembler::GetPointer(uint8_t* instPtr) {
   InstructionIterator iter((Instruction*)instPtr);
-  uintptr_t ret = (uintptr_t)GetPtr32Target(iter, nullptr, nullptr);
+  uintptr_t ret = (uintptr_t)GetPtr32Target(iter, nullptr);
   return ret;
 }
 
 template <class Iter>
-const uint32_t* Assembler::GetPtr32Target(Iter iter, Register* dest,
-                                          RelocStyle* style) {
+const uint32_t* Assembler::GetPtr32Target(Iter iter, Register* dest) {
   Instruction* load1 = iter.cur();
   Instruction* load2 = iter.next();
 
   if (load1->is<InstMovW>() && load2->is<InstMovT>()) {
-    if (style) {
-      *style = L_MOVWT;
-    }
-
-    // See if we have the complex case:
-    //  movw r_temp, #imm1
-    //  movt r_temp, #imm2
+    // movw r_temp, #imm1
+    // movt r_temp, #imm2
 
     Imm16 targ_bot;
     Imm16 targ_top;
@@ -661,23 +655,13 @@ const uint32_t* Assembler::GetPtr32Target(Iter iter, Register* dest,
     return value;
   }
 
-  if (load1->is<InstLDR>()) {
-    if (style) {
-      *style = L_LDR;
-    }
-    if (dest) {
-      *dest = toRD(*load1);
-    }
-    return *(uint32_t**)load1->as<InstLDR>()->dest();
-  }
-
   MOZ_CRASH("unsupported relocation");
 }
 
 template const uint32_t* Assembler::GetPtr32Target<InstructionIterator>(
-    InstructionIterator iter, Register* dest, RelocStyle* style);
+    InstructionIterator iter, Register* dest);
 template const uint32_t* Assembler::GetPtr32Target<BufferInstructionIterator>(
-    BufferInstructionIterator iter, Register* dest, RelocStyle* style);
+    BufferInstructionIterator iter, Register* dest);
 
 static JitCode* CodeFromJump(InstructionIterator* jump) {
   uint8_t* target = (uint8_t*)Assembler::GetCF32Target(jump);
@@ -698,8 +682,7 @@ static void TraceOneDataRelocation(JSTracer* trc,
                                    mozilla::Maybe<AutoWritableJitCode>& awjc,
                                    JitCode* code, InstructionIterator iter) {
   Register dest;
-  Assembler::RelocStyle rs;
-  const void* prior = Assembler::GetPtr32Target(iter, &dest, &rs);
+  const void* prior = Assembler::GetPtr32Target(iter, &dest);
   void* ptr = const_cast<void*>(prior);
 
   // No barrier needed since these are constants.
@@ -712,7 +695,7 @@ static void TraceOneDataRelocation(JSTracer* trc,
     }
 
     MacroAssemblerARM::ma_mov_patch(Imm32(int32_t(ptr)), dest,
-                                    Assembler::Always, rs, iter);
+                                    Assembler::Always, iter);
   }
 }
 
@@ -759,11 +742,7 @@ void Assembler::Bind(uint8_t* rawCode, const CodeLabel& label) {
   if (mode == CodeLabel::MoveImmediate) {
     uint32_t imm = uint32_t(rawCode + target);
     Instruction* inst = (Instruction*)(rawCode + offset);
-    if (ARMFlags::HasMOVWT()) {
-      Assembler::PatchMovwt(inst, imm);
-    } else {
-      Assembler::WritePoolEntry(inst, Always, imm);
-    }
+    Assembler::PatchMovwt(inst, imm);
   } else {
     *reinterpret_cast<const void**>(rawCode + offset) = rawCode + target;
   }
@@ -1323,12 +1302,10 @@ BufferOffset Assembler::as_uxth(Register dest, Register src, int rotate,
 }
 
 static uint32_t EncodeMovW(Register dest, Imm16 imm, Assembler::Condition c) {
-  MOZ_ASSERT(ARMFlags::HasMOVWT());
   return 0x03000000 | c | imm.encode() | RD(dest);
 }
 
 static uint32_t EncodeMovT(Register dest, Imm16 imm, Assembler::Condition c) {
-  MOZ_ASSERT(ARMFlags::HasMOVWT());
   return 0x03400000 | c | imm.encode() | RD(dest);
 }
 
@@ -1616,13 +1593,6 @@ BufferOffset Assembler::as_Imm32Pool(Register dest, uint32_t value,
   BufferOffset offs = allocLiteralLoadEntry(1, 1, php, (uint8_t*)&value,
                                             LiteralDoc(value), dest == pc);
   return offs;
-}
-
-/* static */
-void Assembler::WritePoolEntry(Instruction* addr, Condition c, uint32_t data) {
-  MOZ_ASSERT(addr->is<InstLDR>());
-  *addr->as<InstLDR>()->dest() = data;
-  MOZ_ASSERT(addr->extractCond() == c);
 }
 
 BufferOffset Assembler::as_FImm64Pool(VFPRegister dest, double d, Condition c) {
@@ -2449,11 +2419,9 @@ void Assembler::PatchDataWithValueCheck(CodeLocationLabel label,
   Instruction* ptr = reinterpret_cast<Instruction*>(label.raw());
 
   Register dest;
-  Assembler::RelocStyle rs;
-
   {
     InstructionIterator iter(ptr);
-    DebugOnly<const uint32_t*> val = GetPtr32Target(iter, &dest, &rs);
+    DebugOnly<const uint32_t*> val = GetPtr32Target(iter, &dest);
     MOZ_ASSERT(uint32_t((const uint32_t*)val) == uint32_t(expectedValue.value));
   }
 
@@ -2461,7 +2429,7 @@ void Assembler::PatchDataWithValueCheck(CodeLocationLabel label,
   {
     InstructionIterator iter(ptr);
     MacroAssembler::ma_mov_patch(Imm32(int32_t(newValue.value)), dest, Always,
-                                 rs, iter);
+                                 iter);
   }
 }
 
@@ -2664,15 +2632,9 @@ void Assembler::ToggleToCmp(CodeLocationLabel inst_) {
 
 void Assembler::ToggleCall(CodeLocationLabel inst_, bool enabled) {
   InstructionIterator iter(reinterpret_cast<Instruction*>(inst_.raw()));
-  MOZ_ASSERT(iter.cur()->is<InstMovW>() || iter.cur()->is<InstLDR>());
-
-  if (iter.cur()->is<InstMovW>()) {
-    // If it looks like the start of a movw/movt sequence, then make sure we
-    // have all of it (and advance the iterator past the full sequence).
-    iter.next();
-    MOZ_ASSERT(iter.cur()->is<InstMovT>());
-  }
-
+  MOZ_ASSERT(iter.cur()->is<InstMovW>());
+  iter.next();
+  MOZ_ASSERT(iter.cur()->is<InstMovT>());
   iter.next();
   MOZ_ASSERT(iter.cur()->is<InstNOP>() || iter.cur()->is<InstBLXReg>());
 
@@ -2692,15 +2654,9 @@ void Assembler::ToggleCall(CodeLocationLabel inst_, bool enabled) {
 
 size_t Assembler::ToggledCallSize(uint8_t* code) {
   InstructionIterator iter(reinterpret_cast<Instruction*>(code));
-  MOZ_ASSERT(iter.cur()->is<InstMovW>() || iter.cur()->is<InstLDR>());
-
-  if (iter.cur()->is<InstMovW>()) {
-    // If it looks like the start of a movw/movt sequence, then make sure we
-    // have all of it (and advance the iterator past the full sequence).
-    iter.next();
-    MOZ_ASSERT(iter.cur()->is<InstMovT>());
-  }
-
+  MOZ_ASSERT(iter.cur()->is<InstMovW>());
+  iter.next();
+  MOZ_ASSERT(iter.cur()->is<InstMovT>());
   iter.next();
   MOZ_ASSERT(iter.cur()->is<InstNOP>() || iter.cur()->is<InstBLXReg>());
   return uintptr_t(iter.cur()) + 4 - uintptr_t(code);
