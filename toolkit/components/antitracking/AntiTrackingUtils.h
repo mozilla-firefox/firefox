@@ -196,13 +196,13 @@ class AntiTrackingUtils final {
 
  private:
   // Helper function for ComputeIsThirdPartyToTopWindow to peer into the
-  // partition
-  // key in the case that we don't have any other way to determine
-  // third-partiness to the top level, e.g. third party SharedWorker script
-  // loads.
-  static nsresult IsThirdPartyToPartitionKeySite(nsIChannel* aChannel,
-                                                 const nsCOMPtr<nsIURI>& aURI,
-                                                 bool* aIsThirdParty);
+  // partition key in the case that we don't have any other way to determine
+  // third-partiness, e.g. third party SharedWorker script loads or loads from
+  // detached documents. Returns the site of the partition key and whether the
+  // partition key is foreign by an ancestor context.
+  static nsresult GetPartitionKeySite(nsIChannel* aChannel,
+                                      nsIURI** aPartitionKeySite,
+                                      bool* aForeignByAncestorContext);
 };
 
 }  // namespace mozilla

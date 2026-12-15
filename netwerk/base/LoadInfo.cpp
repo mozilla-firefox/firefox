@@ -271,13 +271,13 @@ LoadInfo::LoadInfo(
           mTopLevelPrincipal = innerWindow->GetPrincipal();
         }
       }
-
-      // Let's clone and inherit the cookie behavior and permission from the
-      // parent document.
-      mCookieJarSettings = CookieJarSettings::Cast(
-                               aLoadingContext->OwnerDoc()->CookieJarSettings())
-                               ->Clone();
     }
+
+    // Let's clone and inherit the cookie behavior and permission from the
+    // parent document.
+    mCookieJarSettings = CookieJarSettings::Cast(
+                             aLoadingContext->OwnerDoc()->CookieJarSettings())
+                             ->Clone();
     // XXX(sunil) browsing context id is not set. Check how we need to handle
     // setting of parent IP address space if not availble.
 
