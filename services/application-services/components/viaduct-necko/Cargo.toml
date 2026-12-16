@@ -8,6 +8,7 @@ rust-version.workspace = true
 async-trait = "0.1"
 error-support = "0.1"
 futures-channel = "0.3"
+nserror = { path = "../../../../xpcom/rust/nserror" }
 url = "2"
 viaduct = "0.1"
 

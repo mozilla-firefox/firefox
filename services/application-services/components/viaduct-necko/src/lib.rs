@@ -218,9 +218,16 @@ pub unsafe extern "C" fn viaduct_necko_result_complete_error(
     let msg = format!("{} (0x{:08x})", msg_str, error_code);
     match result.sender.take() {
         Some(sender) => {
+            let e = if is_network_timeout_error(error_code) {
+                ViaductError::NetworkTimeoutError
+            } else if is_network_error(error_code) {
+                ViaductError::NetworkError(msg)
+            } else {
+                ViaductError::BackendError(msg)
+            };
             // Ignore any errors when sending the result.  This happens when the receiver is
             // closed, which happens when a future is cancelled.
-            let _ = sender.send(Err(ViaductError::BackendError(msg)));
+            let _ = sender.send(Err(e));
         }
         None => warn!("viaduct-necko: result completed twice"),
     }
@@ -330,6 +337,25 @@ impl Backend for NeckoBackend {
 unsafe impl Send for FfiRequest {}
 unsafe impl Send for FfiResult {}
 unsafe impl Send for FfiHeader {}
+
+fn is_network_error(error_code: u32) -> bool {
+    // Known network-related error codes.  We should check the
+    // `[component]-viaduct-error` errors every so often and consider adding more from
+    // the list there
+    error_code == nserror::NS_ERROR_NET_RESET.0
+        || error_code == nserror::NS_ERROR_PROXY_CONNECTION_REFUSED.0
+        || error_code == nserror::NS_ERROR_NET_PARTIAL_TRANSFER.0
+        || error_code == nserror::NS_ERROR_CONNECTION_REFUSED.0
+        || error_code == nserror::NS_ERROR_UNKNOWN_HOST.0
+        || error_code == nserror::NS_ERROR_NET_INTERRUPT.0
+        || error_code == nserror::NS_ERROR_OFFLINE.0
+}
+
+fn is_network_timeout_error(error_code: u32) -> bool {
+    // Check for NS_ERROR_NET_TIMEOUT_EXTERNAL, the error code we pass to `Cancel()`
+    error_code == nserror::NS_ERROR_NET_TIMEOUT_EXTERNAL.0
+        || error_code == nserror::NS_ERROR_NET_TIMEOUT.0
+}
 
 #[cfg(test)]
 mod tests {

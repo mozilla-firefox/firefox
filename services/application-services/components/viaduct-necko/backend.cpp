@@ -163,13 +163,13 @@ class ViaductResponseListener final : public nsIHttpHeaderVisitor,
 
   // Use Create() instead of calling the constructor directly.
   // Timer creation must happen after a RefPtr holds a reference.
-  // Returns nullptr if timer creation fails (when aTimeoutSecs > 0).
+  // Returns nullptr if timer creation fails (when aTimeoutMs > 0).
   static already_AddRefed<ViaductResponseListener> Create(
-      ViaductRequestGuard&& aGuard, uint32_t aTimeoutSecs,
+      ViaductRequestGuard&& aGuard, uint32_t aTimeoutMs,
       nsresult* aOutTimerRv = nullptr) {
     RefPtr<ViaductResponseListener> listener =
         new ViaductResponseListener(std::move(aGuard));
-    nsresult rv = listener->StartTimeoutTimer(aTimeoutSecs);
+    nsresult rv = listener->StartTimeoutTimer(aTimeoutMs);
     if (aOutTimerRv) {
       *aOutTimerRv = rv;
     }
@@ -190,15 +190,14 @@ class ViaductResponseListener final : public nsIHttpHeaderVisitor,
              mGuard.IsValid() ? "true" : "false"));
   }
 
-  nsresult StartTimeoutTimer(uint32_t aTimeoutSecs) {
-    if (aTimeoutSecs == 0) {
+  nsresult StartTimeoutTimer(uint32_t aTimeoutMs) {
+    if (aTimeoutMs == 0) {
       return NS_OK;
     }
     MOZ_LOG(gViaductLogger, LogLevel::Debug,
-            ("Setting timeout timer for %u seconds", aTimeoutSecs));
-    nsresult rv =
-        NS_NewTimerWithCallback(getter_AddRefs(mTimeoutTimer), this,
-                                aTimeoutSecs * 1000, nsITimer::TYPE_ONE_SHOT);
+            ("Setting timeout timer for %u seconds", aTimeoutMs));
+    nsresult rv = NS_NewTimerWithCallback(getter_AddRefs(mTimeoutTimer), this,
+                                          aTimeoutMs, nsITimer::TYPE_ONE_SHOT);
     if (NS_FAILED(rv)) {
       MOZ_LOG(gViaductLogger, LogLevel::Error,
               ("Failed to create timeout timer: 0x%08x",
@@ -342,6 +341,13 @@ NS_IMETHODIMP
 ViaductResponseListener::OnStartRequest(nsIRequest* aRequest) {
   MOZ_LOG(gViaductLogger, LogLevel::Debug,
           ("TRACE: ========== OnStartRequest called =========="));
+
+  // `OnStartRequest` is called if the request is cancelled.  Check for that and
+  // return early so that OnStopRequest handles the error.
+  nsresult status;
+  if (NS_SUCCEEDED(aRequest->GetStatus(&status)) && NS_FAILED(status)) {
+    return NS_OK;
+  }
 
   nsCOMPtr<nsIHttpChannel> httpChannel = do_QueryInterface(aRequest);
   if (!httpChannel) {
