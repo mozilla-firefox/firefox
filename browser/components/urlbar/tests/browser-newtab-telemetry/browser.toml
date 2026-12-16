@@ -1,0 +1,25 @@
+[DEFAULT]
+tags = "urlbar"
+support-files = [
+  "../browser/head-common.js",
+  "../browser-newtab/richSuggestionEngine.sjs",
+  "head.js",
+]
+prefs = ["browser.urlbar.newtab.featureGate=true"]
+
+["browser_bounceTelemetry.js"]
+
+["browser_disableTelemetry.js"]
+
+["browser_engagementTelemetry.js"]
+
+["browser_engagementTelemetryGroups.js"]
+
+["browser_searchTelemetry.js"]
+support-files = [
+  "../../../search/test/browser/telemetry/searchTelemetry.html",
+  "../../../search/test/browser/telemetry/searchTelemetryAd.html",
+  "../../../search/test/browser/telemetry/serp.css",
+]
+
+["browser_zeroPrefixTelemetry.js"]

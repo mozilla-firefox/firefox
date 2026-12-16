@@ -335,7 +335,9 @@ add_task(async function urlInSearchModeSearchesAndOffersVisit() {
     if (visit) {
       await BrowserTestUtils.synthesizeKey("KEY_ArrowDown", {}, browser);
     }
-    await doEnter(browser);
+    let loaded = BrowserTestUtils.browserLoaded(browser);
+    await BrowserTestUtils.synthesizeKey("KEY_Enter", {}, browser);
+    await loaded;
     // Schemeless HTTPS-First may upgrade the load, so check only the host.
     Assert.equal(
       browser.currentURI.host,

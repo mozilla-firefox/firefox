@@ -24,11 +24,11 @@ ChromeUtils.defineLazyGetter(this, "SearchUITestUtils", () => {
 });
 
 const SUGGEST_URL =
-  "https://example.com/browser/browser/components/urlbar/tests/browser-newtab/richSuggestionEngine.sjs";
+  "https://example.com/browser/browser/components/urlbar/tests/browser-newtab-telemetry/richSuggestionEngine.sjs";
 
 // A page the SERP telemetry below recognizes, carrying two ad links.
 const SERP_URL =
-  "https://example.org/browser/browser/components/urlbar/tests/browser-newtab/searchTelemetryAd.html";
+  "https://example.org/browser/browser/components/urlbar/tests/browser-newtab-telemetry/searchTelemetryAd.html";
 
 const SWITCHER_ENGINE_NAME = "Switcher";
 
