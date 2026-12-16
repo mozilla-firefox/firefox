@@ -24,6 +24,7 @@ import mozilla.components.feature.prompts.concept.AutocompletePrompt
 import mozilla.components.feature.prompts.concept.ExpandablePrompt
 import mozilla.components.feature.prompts.concept.SelectablePromptView
 import mozilla.components.feature.prompts.concept.ToggleablePrompt
+import mozilla.components.feature.prompts.ext.hasSecurityCode
 import mozilla.components.feature.prompts.facts.emitCreditCardAutofillExpandedFact
 import mozilla.components.feature.prompts.facts.emitSuccessfulCreditCardAutofillSuccessFact
 import mozilla.components.support.ktx.android.view.hideKeyboard
@@ -51,7 +52,7 @@ constructor(
     private val listAdapter = CreditCardsAdapter { creditCard ->
         selectablePromptListener?.apply {
             onOptionSelect(creditCard)
-            emitSuccessfulCreditCardAutofillSuccessFact(cardHasCvv = !creditCard.cardCvv.isNullOrEmpty())
+            emitSuccessfulCreditCardAutofillSuccessFact(cardHasCvv = creditCard.hasSecurityCode)
         }
     }
 

@@ -5,6 +5,7 @@
 package mozilla.components.feature.prompts.facts
 
 import mozilla.components.concept.storage.CreditCardValidationDelegate.Result
+import mozilla.components.feature.prompts.ext.hasSecurityCode
 import mozilla.components.support.base.Component
 import mozilla.components.support.base.facts.Action
 import mozilla.components.support.base.facts.Fact
@@ -152,10 +153,10 @@ internal fun creditCardStatus(result: Result): String =
     when (result) {
         is Result.CanBeCreated -> CreditCardAutofillDialogFacts.CardStatus.NEW_CARD
         is Result.CanBeUpdated ->
-            if (result.foundCreditCard.cardCvv.isNullOrEmpty()) {
-                CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITHOUT_CVV
-            } else {
+            if (result.foundCreditCard.hasSecurityCode) {
                 CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITH_CVV
+            } else {
+                CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITHOUT_CVV
             }
     }
 

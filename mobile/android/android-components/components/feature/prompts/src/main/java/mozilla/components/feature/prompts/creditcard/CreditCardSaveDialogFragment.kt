@@ -43,6 +43,7 @@ import mozilla.components.feature.prompts.dialog.KEY_PROMPT_UID
 import mozilla.components.feature.prompts.dialog.KEY_SESSION_ID
 import mozilla.components.feature.prompts.dialog.KEY_SHOULD_DISMISS_ON_LOAD
 import mozilla.components.feature.prompts.dialog.PromptDialogFragment
+import mozilla.components.feature.prompts.ext.hasSecurityCode
 import mozilla.components.feature.prompts.facts.CreditCardAutofillDialogFacts
 import mozilla.components.feature.prompts.facts.creditCardStatus
 import mozilla.components.feature.prompts.facts.emitCreditCardAutofillCreatedFact
@@ -241,14 +242,15 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
     }
 
     /**
-     * Confirms [card], which is the credit card from Gecko or the user's edits of it. The security code is saved only
-     * when [isSecurityCodeSaveEnabled] and [saveSecurityCode] are true, and the toggle state is reported only when it
-     * was shown.
+     * Confirms [card], which is the credit card from Gecko or the user's edits of it. The toggle is shown only when
+     * [isSecurityCodeSaveEnabled] is true and [card] has a security code. The security code is saved only when the
+     * toggle was shown and [saveSecurityCode] is true, and the toggle state is reported only when it was shown.
      */
     @VisibleForTesting
     internal fun onSaveClicked(saveSecurityCode: Boolean, card: CreditCardEntry = creditCard) {
-        val saveSecurityCode = isSecurityCodeSaveEnabled && saveSecurityCode
-        if (isSecurityCodeSaveEnabled) {
+        val isToggleShown = isSecurityCodeSaveEnabled && card.hasSecurityCode
+        val saveSecurityCode = isToggleShown && saveSecurityCode
+        if (isToggleShown) {
             feature?.onSaveSecurityCodeChanged(saveSecurityCode)
         }
         feature?.onConfirm(
@@ -257,7 +259,7 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
             value = card.copy(cardCvv = card.cardCvv.takeIf { saveSecurityCode }),
         )
         dismiss()
-        emitSaveUpdateFact(saveSecurityCode.takeIf { isSecurityCodeSaveEnabled })
+        emitSaveUpdateFact(saveSecurityCode.takeIf { isToggleShown })
     }
 
     @VisibleForTesting

@@ -611,6 +611,21 @@ class CreditCardSaveDialogFragmentTest {
     }
 
     @Test
+    fun `GIVEN security code saving is enabled and the card has no security code WHEN save is clicked THEN the card is confirmed and no toggle is reported`() {
+        val feature = TestPromptFeature()
+        val scenario = launchSecurityCodeFragment(feature, isSecurityCodeSaveEnabled = true)
+
+        CollectionProcessor.withFactCollection { facts ->
+            scenario.onFragment { it.onSaveClicked(saveSecurityCode = true, card = creditCard) }
+
+            assertNull(feature.saveSecurityCode)
+            assertEquals(TestPrompt(sessionId, promptRequestUID, creditCard), feature.confirmedPrompt)
+            val fact = facts.single { it.item == CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_CREATED }
+            assertNull(fact.metadata)
+        }
+    }
+
+    @Test
     fun `GIVEN security code saving is enabled WHEN the prompt is dismissed THEN nothing is confirmed and no toggle is reported`() {
         val feature = TestPromptFeature()
         val scenario = launchSecurityCodeFragment(feature, isSecurityCodeSaveEnabled = true)
