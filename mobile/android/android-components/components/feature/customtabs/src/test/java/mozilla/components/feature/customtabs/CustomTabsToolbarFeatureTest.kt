@@ -210,7 +210,7 @@ class CustomTabsToolbarFeatureTest {
         val window: Window = mock()
         `when`(window.decorView).thenReturn(mock())
         `when`(window.context).thenReturn(testContext)
-        `when`(window.insetsController).thenReturn(mock())
+        `when`(window.decorView.windowInsetsController).thenReturn(mock())
 
         val feature =
             CustomTabsToolbarFeature(store, toolbar, sessionId = "mozilla", useCases = useCases, window = window) {}
@@ -257,7 +257,7 @@ class CustomTabsToolbarFeatureTest {
         `when`(decorView.findViewById<View>(anyInt())).thenReturn(mock())
         `when`(window.decorView).thenReturn(decorView)
         `when`(window.context).thenReturn(testContext)
-        `when`(window.insetsController).thenReturn(mock())
+        `when`(decorView.windowInsetsController).thenReturn(mock())
 
         val feature =
             CustomTabsToolbarFeature(
@@ -307,7 +307,7 @@ class CustomTabsToolbarFeatureTest {
         `when`(decorView.findViewById<View>(anyInt())).thenReturn(mock())
         `when`(window.decorView).thenReturn(decorView)
         `when`(window.context).thenReturn(testContext)
-        `when`(window.insetsController).thenReturn(mock())
+        `when`(decorView.windowInsetsController).thenReturn(mock())
         val initialDisplayToolbarColors = toolbar.display.colors
 
         run {
@@ -369,7 +369,7 @@ class CustomTabsToolbarFeatureTest {
         val window: Window = mock()
         `when`(window.decorView).thenReturn(mock())
         `when`(window.context).thenReturn(testContext)
-        `when`(window.insetsController).thenReturn(mock())
+        `when`(window.decorView.windowInsetsController).thenReturn(mock())
 
         run {
             val feature =
@@ -413,7 +413,7 @@ class CustomTabsToolbarFeatureTest {
         `when`(decorView.findViewById<View>(anyInt())).thenReturn(mock())
         `when`(window.decorView).thenReturn(decorView)
         `when`(window.context).thenReturn(testContext)
-        `when`(window.insetsController).thenReturn(mock())
+        `when`(decorView.windowInsetsController).thenReturn(mock())
 
         run {
             val feature =
@@ -458,7 +458,7 @@ class CustomTabsToolbarFeatureTest {
         `when`(decorView.findViewById<View>(anyInt())).thenReturn(mock())
         `when`(window.decorView).thenReturn(decorView)
         `when`(window.context).thenReturn(testContext)
-        `when`(window.insetsController).thenReturn(mock())
+        `when`(decorView.windowInsetsController).thenReturn(mock())
 
         run {
             val feature =
@@ -502,7 +502,7 @@ class CustomTabsToolbarFeatureTest {
         val window: Window = mock()
         `when`(window.decorView).thenReturn(mock())
         `when`(window.context).thenReturn(testContext)
-        `when`(window.insetsController).thenReturn(mock())
+        `when`(window.decorView.windowInsetsController).thenReturn(mock())
 
         run {
             val feature =
@@ -547,7 +547,7 @@ class CustomTabsToolbarFeatureTest {
         `when`(decorView.findViewById<View>(anyInt())).thenReturn(mock())
         `when`(window.decorView).thenReturn(decorView)
         `when`(window.context).thenReturn(testContext)
-        `when`(window.insetsController).thenReturn(mock())
+        `when`(decorView.windowInsetsController).thenReturn(mock())
 
         run {
             val feature =
@@ -593,7 +593,7 @@ class CustomTabsToolbarFeatureTest {
         `when`(decorView.findViewById<View>(anyInt())).thenReturn(mock())
         `when`(window.decorView).thenReturn(decorView)
         `when`(window.context).thenReturn(testContext)
-        `when`(window.insetsController).thenReturn(mock())
+        `when`(decorView.windowInsetsController).thenReturn(mock())
 
         run {
             val feature =
