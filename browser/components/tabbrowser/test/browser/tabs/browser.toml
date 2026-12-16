@@ -596,6 +596,8 @@ skip-if = [
 
 ["browser_tab_scroll_into_view_vertical.js"]
 
+["browser_tab_sharing_indicator.js"]
+
 ["browser_tab_splitview.js"]
 
 ["browser_tab_splitview_about_opentabs.js"]

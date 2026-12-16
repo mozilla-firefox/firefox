@@ -602,7 +602,8 @@ tab-split-view-wrapper[dragtarget] {
     content: url("chrome://global/skin/icons/defaultFavicon.svg");
   }
 
-  &[sharing]:not([selected]) {
+  /* A tab that is being shared also shows the indicator while selected. */
+  &:is([sharing]:not([selected]), [sharing="tab"]) {
     animation: var(--tab-sharing-icon-animation);
     animation-delay: -1.5s;
   }
@@ -643,7 +644,12 @@ tab-split-view-wrapper[dragtarget] {
     list-style-image: url("chrome://browser/skin/notification-icons/serial.svg");
   }
 
-  &[sharing]:not([selected]) {
+  /* The tab itself is being shared, as opposed to sharing something. */
+  &[sharing="tab"] {
+    list-style-image: url("chrome://browser/skin/notification-icons/screen.svg");
+  }
+
+  &:is([sharing]:not([selected]), [sharing="tab"]) {
     display: revert;
   }
 }

@@ -570,6 +570,7 @@ export var webrtcUI = {
       if (tab && tab.hasAttribute("is-being-shared") != shared) {
         tab.toggleAttribute("is-being-shared", shared);
         gBrowser._tabAttrModified(tab, ["is-being-shared"]);
+        gBrowser.updateTabSharingIndicator(tab);
       }
     };
 

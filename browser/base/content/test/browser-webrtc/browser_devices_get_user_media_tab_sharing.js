@@ -3,6 +3,10 @@
 
 "use strict";
 
+const { NimbusTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/NimbusTestUtils.sys.mjs"
+);
+
 const TEST_ROOT = getRootDirectory(gTestPath).replace(
   "chrome://mochitests/content/",
   "https://example.com/"
@@ -340,4 +344,142 @@ add_task(async function testNoSharedTabAttributeForCamera() {
 
   await closeStream(false, null, true);
   BrowserTestUtils.removeTab(tab);
+});
+
+/**
+ * Tests that while the screenSharing feature is disabled, the sharing
+ * indicator stays on the tab doing the sharing.
+ */
+add_task(async function testSharingIndicatorWithFeatureDisabled() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["media.getusermedia.browser.enabled", true]],
+  });
+  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PAGE);
+  let browser = tab.linkedBrowser;
+  let sharedTab = await addTabToShare();
+
+  await shareTab(browser, sharedTab);
+  await waitForBeingShared(sharedTab, true);
+  is(
+    tab.getAttribute("sharing"),
+    "screen",
+    "The tab doing the sharing has the sharing indicator"
+  );
+  ok(
+    !sharedTab.hasAttribute("sharing"),
+    "The shared tab has no sharing indicator"
+  );
+  is(
+    getComputedStyle(sharedTab.sharingIcon).display,
+    "none",
+    "The sharing icon of the shared tab is hidden"
+  );
+
+  await closeStream(false, null, true);
+  await waitForBeingShared(sharedTab, false);
+  ok(!tab.hasAttribute("sharing"), "The sharing indicator is gone");
+
+  BrowserTestUtils.removeTab(sharedTab);
+  BrowserTestUtils.removeTab(tab);
+});
+
+/**
+ * Tests that while the screenSharing feature is enabled, the sharing indicator
+ * is on the shared tab instead of the tab doing the sharing, and that it is
+ * removed once the stream is closed.
+ */
+add_task(async function testSharingIndicatorOnSharedTab() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["media.getusermedia.browser.enabled", true]],
+  });
+  let doExperimentCleanup = await NimbusTestUtils.enrollWithFeatureConfig({
+    featureId: "screenSharing",
+    value: { enabled: true },
+  });
+  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PAGE);
+  let browser = tab.linkedBrowser;
+  let sharedTab = await addTabToShare();
+
+  await shareTab(browser, sharedTab);
+  await waitForBeingShared(sharedTab, true);
+  is(
+    sharedTab.getAttribute("sharing"),
+    "tab",
+    "The shared tab has the sharing indicator"
+  );
+  ok(
+    !tab.hasAttribute("sharing"),
+    "The tab doing the sharing has no sharing indicator"
+  );
+  isnot(
+    getComputedStyle(sharedTab.sharingIcon).display,
+    "none",
+    "The sharing icon of the shared tab is shown"
+  );
+  is(
+    browser.sharingState.webRTC.screen,
+    "Browser",
+    "The tab doing the sharing is still known to share a tab"
+  );
+
+  await closeStream(false, null, true);
+  await waitForBeingShared(sharedTab, false);
+  ok(
+    !sharedTab.hasAttribute("sharing"),
+    "The shared tab has no sharing indicator once the stream is closed"
+  );
+  ok(
+    !tab.hasAttribute("sharing"),
+    "The tab doing the sharing still has no sharing indicator"
+  );
+
+  BrowserTestUtils.removeTab(sharedTab);
+  BrowserTestUtils.removeTab(tab);
+  await doExperimentCleanup();
+});
+
+/**
+ * Tests that the sharing indicator follows the shared tab into a new window,
+ * and is still removed from it once the stream is closed.
+ */
+add_task(async function testSharingIndicatorAfterTearOff() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["media.getusermedia.browser.enabled", true]],
+  });
+  let doExperimentCleanup = await NimbusTestUtils.enrollWithFeatureConfig({
+    featureId: "screenSharing",
+    value: { enabled: true },
+  });
+  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PAGE);
+  let browser = tab.linkedBrowser;
+  let sharedTab = await addTabToShare();
+
+  await shareTab(browser, sharedTab);
+  await waitForBeingShared(sharedTab, true);
+
+  let win = gBrowser.replaceTabWithWindow(sharedTab);
+  await whenDelayedStartupFinished(win);
+  let movedTab = win.gBrowser.selectedTab;
+  is(
+    movedTab.getAttribute("sharing"),
+    "tab",
+    "The torn off tab still has the sharing indicator"
+  );
+
+  await closeStream(
+    false,
+    null,
+    true,
+    browser.browsingContext,
+    browser.browsingContext
+  );
+  await waitForBeingShared(movedTab, false);
+  ok(
+    !movedTab.hasAttribute("sharing"),
+    "The torn off tab has no sharing indicator once the stream is closed"
+  );
+
+  await BrowserTestUtils.closeWindow(win);
+  BrowserTestUtils.removeTab(tab);
+  await doExperimentCleanup();
 });

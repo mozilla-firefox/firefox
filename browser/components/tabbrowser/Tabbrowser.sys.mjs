@@ -30,6 +30,7 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/miniwindow/MiniWindowManager.sys.mjs",
   NewTabPagePreloading:
     "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs",
+  NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   notificationEnableDelay: {
     pref: "security.notification_enable_delay",
     default: 500,
@@ -2869,9 +2870,96 @@ export class Tabbrowser {
   }
 
   /**
-   * Clears a browser's device sharing state and removes the `sharing`
-   * attribute from its tab, so neither the tab nor the site permission panel
-   * shows a sharing indicator. Called when a tab's browser is discarded and
+   * Returns the value the tab's `sharing` attribute should have, which selects
+   * the sharing indicator that alternates with the tab's favicon.
+   *
+   * While the screenSharing Nimbus feature is disabled, this is what the page
+   * in the tab is sharing: its most intrusive WebRTC device, or else a serial
+   * port.
+   *
+   * While the feature is enabled, sharing a tab is indicated on the tab being
+   * shared (which has the `is-being-shared` attribute) and no longer on the
+   * tab doing the sharing. The latter still indicates anything else it shares.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @returns {"tab"|"screen"|"camera"|"microphone"|"serial"|null}
+   *   `"tab"` if the tab itself is being shared, or else what the page in the
+   *   tab is sharing. Null if no indicator should be shown.
+   */
+  #getTabSharingIndicator(aTab) {
+    let { webRTC, serial } = aTab.linkedBrowser?.sharingState ?? {};
+    let sharing = webRTC?.sharing && !webRTC.paused ? webRTC.sharing : null;
+    let isBeingShared = aTab.hasAttribute("is-being-shared");
+    // `sharing` is "screen" for any kind of screen sharing. A tab is only
+    // reported as what's shared if no screen or window is shared as well.
+    let isSharingTab = sharing == "screen" && webRTC.screen == "Browser";
+
+    // The feature only changes the outcome in these two cases, so don't look
+    // it up for any other tab.
+    if (
+      (isBeingShared || isSharingTab) &&
+      lazy.NimbusFeatures.screenSharing.getVariable("enabled")
+    ) {
+      if (isBeingShared) {
+        return "tab";
+      }
+      // The shared tab shows the indicator for the tab share. Fall back to
+      // the next most intrusive device that's enabled, if any.
+      const { STATE_CAPTURE_ENABLED } = Ci.nsIMediaManagerService;
+      if (webRTC.camera == STATE_CAPTURE_ENABLED) {
+        sharing = "camera";
+      } else if (webRTC.microphone == STATE_CAPTURE_ENABLED) {
+        sharing = "microphone";
+      } else {
+        sharing = null;
+      }
+    }
+
+    // If both are being shared, prefer showing the webRTC
+    // sharing icon since microphone/camera/screen are
+    // more sensitive than a serial device.
+    return sharing ?? (serial ? "serial" : null);
+  }
+
+  /**
+   * Sets or removes the tab's `sharing` attribute, and with it the sharing
+   * indicator that alternates with the tab's favicon.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @returns {boolean}
+   *   Whether the attribute changed. The caller is responsible for calling
+   *   `_tabAttrModified`.
+   */
+  #updateTabSharingAttribute(aTab) {
+    let sharing = this.#getTabSharingIndicator(aTab);
+    if (sharing == aTab.getAttribute("sharing")) {
+      return false;
+    }
+    if (sharing) {
+      aTab.setAttribute("sharing", sharing);
+    } else {
+      aTab.removeAttribute("sharing");
+    }
+    return true;
+  }
+
+  /**
+   * Updates the sharing indicator of a tab that has started or stopped being
+   * shared, i.e. after its `is-being-shared` attribute has changed.
+   *
+   * @param {MozTabbrowserTab} aTab
+   */
+  updateTabSharingIndicator(aTab) {
+    if (this.#updateTabSharingAttribute(aTab)) {
+      this._tabAttrModified(aTab, ["sharing"]);
+    }
+  }
+
+  /**
+   * Clears a browser's device sharing state, so neither the tab nor the site
+   * permission panel shows an indicator for it. The tab's `sharing` attribute
+   * is removed, unless the tab itself is being shared and indicates that
+   * instead. Called when a tab's browser is discarded and
    * whenever a browser's top-level document is replaced, e.g. by navigating or
    * reloading, but not on a same-document navigation such as `pushState`. A
    * browser that has used WebRTC keeps an empty `webRTC` entry in its state.
@@ -2886,7 +2974,7 @@ export class Tabbrowser {
     }
     // If WebRTC was used, leave object to enable tracking of grace periods.
     aBrowser.sharingState = aBrowser.sharingState?.webRTC ? { webRTC: {} } : {};
-    tab.removeAttribute("sharing");
+    this.#updateTabSharingAttribute(tab);
     this._tabAttrModified(tab, ["sharing"]);
     if (aBrowser == this.selectedBrowser) {
       this.documentGlobal.gPermissionPanel.updateSharingIndicator();
@@ -2925,17 +3013,7 @@ export class Tabbrowser {
     aBrowser.sharingState = Object.assign(aBrowser.sharingState, aState);
 
     if ("webRTC" in aState || "serial" in aState) {
-      let { webRTC, serial } = aBrowser.sharingState;
-      // If both are being shared, prefer showing the webRTC
-      // sharing icon since microphone/camera/screen are
-      // more sensitive than a serial device.
-      if (webRTC?.sharing && !webRTC.paused) {
-        tab.setAttribute("sharing", webRTC.sharing);
-      } else if (serial) {
-        tab.setAttribute("sharing", "serial");
-      } else {
-        tab.removeAttribute("sharing");
-      }
+      this.#updateTabSharingAttribute(tab);
       this._tabAttrModified(tab, ["sharing"]);
     }
 
@@ -4097,6 +4175,9 @@ export class Tabbrowser {
     }
     if (removedAttributes.length) {
       this._tabAttrModified(aTab, removedAttributes);
+    }
+    if (removedAttributes.includes("is-being-shared")) {
+      this.updateTabSharingIndicator(aTab);
     }
 
     browser.destroy();
@@ -8125,15 +8206,24 @@ export class Tabbrowser {
       aOurTab.setUserContextId(aOtherTab.userContextId);
       modifiedAttrs.push("usercontextid");
     }
-    if (aOtherTab.hasAttribute("sharing")) {
-      aOurTab.setAttribute("sharing", aOtherTab.getAttribute("sharing"));
-      modifiedAttrs.push("sharing");
+    // A tab can be sharing something without having the `sharing` attribute,
+    // e.g. while it's sharing a tab that shows the indicator instead, so
+    // don't rely on the attribute to move the sharing state.
+    let isSharing = !!(
+      otherBrowser.sharingState?.webRTC?.sharing ||
+      otherBrowser.sharingState?.serial
+    );
+    if (isSharing || aOtherTab.hasAttribute("sharing")) {
       ourBrowser.sharingState = otherBrowser.sharingState;
       lazy.webrtcUI.swapBrowserForNotification(otherBrowser, ourBrowser);
     }
     if (aOtherTab.hasAttribute("is-being-shared")) {
       aOurTab.toggleAttribute("is-being-shared", true);
       modifiedAttrs.push("is-being-shared");
+    }
+    // The indicator depends on both of the above.
+    if (this.#updateTabSharingAttribute(aOurTab) || isSharing) {
+      modifiedAttrs.push("sharing");
     }
     if (aOtherTab.hasAttribute("pictureinpicture")) {
       aOurTab.toggleAttribute("pictureinpicture", true);
