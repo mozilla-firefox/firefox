@@ -666,8 +666,9 @@ ResultStatus LlamaBackend::Generate(
     };
   }
 
-  auto onToken = [aTokenCallback](nsCString piece, nsTArray<int32_t> tokens,
-                                  LlamaChatPhase phase, bool completed) {
+  auto onToken = [aTokenCallback = std::move(aTokenCallback)](
+                     nsCString piece, nsTArray<int32_t> tokens,
+                     LlamaChatPhase phase, bool completed) {
     LlamaChatResponse result;
     result.mPiece = std::move(piece);
     result.mTokens = std::move(tokens);
