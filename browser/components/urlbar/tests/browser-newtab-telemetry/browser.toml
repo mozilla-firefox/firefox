@@ -18,6 +18,8 @@ prefs = [
 
 ["browser_engagementTelemetryGroups.js"]
 
+["browser_searchFormTelemetry.js"]
+
 ["browser_searchTelemetry.js"]
 support-files = [
   "../../../search/test/browser/telemetry/searchTelemetry.html",
