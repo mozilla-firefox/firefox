@@ -214,10 +214,11 @@ open, this isn't necessarily the window the message is evaluated for, or the
 tab that fired the trigger.
 
 * `"product-detail"`: a product page on a supported retailer, which differs by
-  market: Amazon, Walmart, Best Buy and Sephora in the US, and Amazon, Argos,
-  Currys and Boots in the UK.
-* `"shopping-home"`: the home page of a US, Canadian or UK retailer.
-* `"news-home"`: the home page of a US, Canadian or UK news site.
+  market: Amazon, Walmart, Best Buy and Sephora in the US, Amazon, Argos,
+  Currys and Boots in the UK, and Cdiscount, Boulanger, Decathlon and Sephora
+  in France.
+* `"shopping-home"`: the home page of a US, Canadian, UK or French retailer.
+* `"news-home"`: the home page of a US, Canadian, UK or French news site.
 
 Matching is done on the URL only, against a list of hosts and paths. Page
 content isn't read. Every market shares one list, so use `region` if you only

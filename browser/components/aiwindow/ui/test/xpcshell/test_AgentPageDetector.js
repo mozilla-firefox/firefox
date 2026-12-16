@@ -56,6 +56,31 @@ const PRODUCT_URLS = [
     "boots",
     "10322082",
   ],
+  // Cdiscount - /<category path>/f-<category id>-<sku>.html
+  [
+    "https://www.cdiscount.com/informatique/ordinateurs-pc-portables/apple-macbook-air-13-m2/f-1070992-mly33fna.html",
+    "cdiscount",
+    "mly33fna",
+  ],
+  // Boulanger - /ref/<id>
+  ["https://www.boulanger.com/ref/1189466", "boulanger", "1189466"],
+  // Decathlon - /p/<slug>/_/R-p-<id>, marketplace items with a seller segment.
+  [
+    "https://www.decathlon.fr/p/tente-de-camping-mh100-2-places-gris/_/R-p-301612",
+    "decathlon",
+    "301612",
+  ],
+  [
+    "https://www.decathlon.fr/p/mp/seller/velo-electrique/_/R-p-7b2c1d3e-4f5a-6b7c-8d9e-0f1a2b3c4d5e",
+    "decathlon",
+    "7b2c1d3e-4f5a-6b7c-8d9e-0f1a2b3c4d5e",
+  ],
+  // Sephora FR - /p/<slug>-P<id>.html
+  [
+    "https://www.sephora.fr/p/rouge-dior---rouge-a-levres-P10020491.html",
+    "sephora",
+    "P10020491",
+  ],
 ];
 
 // URLs that must not be treated as a supported product page.
@@ -81,6 +106,12 @@ const NON_PRODUCT_URLS = [
   "https://www.boots.com/beauty/skincare",
   "https://www.boots.com/no7",
   "https://www.boots.com/no7-inspiration-and-advice/discover-no7-serum-10322082",
+  // FR retailers, but not product pages.
+  "https://www.cdiscount.com/informatique/ordinateurs-pc-portables/l-10709.html",
+  "https://www.boulanger.com/c/smartphone-telephone-portable",
+  "https://www.decathlon.fr/sports/randonnee",
+  "https://www.sephora.fr/maquillage/",
+  "https://www.decathlon.com/p/tente/_/R-p-301612",
   // Unsupported retailers.
   "https://www.target.com/p/-/A-12345678",
   "https://example.com/dp/B08PZHYWJS",
@@ -135,6 +166,17 @@ const SHOPPING_HOME_URLS = [
   ["https://www.johnlewis.com/", "johnlewis.com"],
   ["https://www.diy.com/", "diy.com"],
   ["https://www.ikea.com/gb/en/", "ikea.com"],
+  // France.
+  ["https://www.amazon.fr/", "amazon.fr"],
+  ["https://www.cdiscount.com/", "cdiscount.com"],
+  ["https://fr.shein.com/", "fr.shein.com"],
+  ["https://www.e.leclerc/", "e.leclerc"],
+  ["https://www.carrefour.fr/", "carrefour.fr"],
+  ["https://www.vinted.fr/", "vinted.fr"],
+  ["https://www.boulanger.com/", "boulanger.com"],
+  ["https://www.decathlon.fr/", "decathlon.fr"],
+  ["https://www.ikea.com/fr/fr/", "ikea.com"],
+  ["https://www.castorama.fr/", "castorama.fr"],
 ];
 
 const NEWS_HOME_URLS = [
@@ -162,6 +204,17 @@ const NEWS_HOME_URLS = [
   ["https://www.mirror.co.uk/", "mirror.co.uk"],
   ["https://www.express.co.uk/", "express.co.uk"],
   ["https://metro.co.uk/", "metro.co.uk"],
+  // France.
+  ["https://www.ouest-france.fr/", "ouest-france.fr"],
+  ["https://www.lequipe.fr/", "lequipe.fr"],
+  ["https://www.lemonde.fr/", "lemonde.fr"],
+  ["https://www.francetvinfo.fr/", "francetvinfo.fr"],
+  ["https://www.bfmtv.com/", "bfmtv.com"],
+  ["https://www.leparisien.fr/", "leparisien.fr"],
+  ["https://www.20minutes.fr/", "20minutes.fr"],
+  ["https://actu.fr/", "actu.fr"],
+  ["https://www.tf1info.fr/", "tf1info.fr"],
+  ["https://www.lexpress.fr/", "lexpress.fr"],
   // Canada.
   ["https://www.yahoo.com/", "yahoo.com"],
   ["https://www.yahoo.com/news/", "yahoo.com"],
@@ -194,6 +247,9 @@ const NON_HOME_URLS = [
   "https://www.cnn.com/2026/01/01/politics/some-article",
   "https://www.bbc.com/sport",
   "https://www.cbc.ca/news/canada/some-article-1.1234567",
+  "https://www.ikea.com/fr/fr/cat/lits-bm003/",
+  "https://www.lemonde.fr/international/article/2026/01/01/some-article.html",
+  "https://www.carrefour.fr/r/fruits-et-legumes",
   "https://www.example.com/",
 ];
 

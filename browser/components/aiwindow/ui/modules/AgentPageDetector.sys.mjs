@@ -6,10 +6,11 @@
  * Client-side, network-free classification of URLs into the page categories
  * Smart Window feature callout is gated on:
  *
- * - "product-detail": a retailer product page (Amazon, Walmart, Best Buy and
- *   Sephora in US and some UK).
- * - "shopping-home": the home page of a US, Canada, and UK retailer.
- * - "news-home": the home page of a US, Canada, and UK news site.
+ * - "product-detail": Amazon, Walmart, Best Buy and Sephora in the US;
+ *    Amazon, Argos, Currys and Boots in the UK;
+ *    Cdiscount, Boulanger, Decathlon and Sephora in France
+ * - "shopping-home": the home page of a US, Canada, UK, and France retailer.
+ * - "news-home": the home page of a US, Canada, UK, and France news site.
  *
  */
 
@@ -47,9 +48,10 @@ const ProductConfig = {
   },
   sephora: {
     // A Sephora product id ("P" followed by digits) in the path,
-    // e.g. /product/<slug>-P123456.html.
-    productIdRegex: /^\/product\/[^/]*-(?<productId>P\d{4,12})(?:\.html)?\/?$/,
-    validTLDs: ["com"],
+    // e.g. /product/<slug>-P123456.html (US) or /p/<slug>-P123456.html (FR).
+    productIdRegex:
+      /^\/(?:product|p)\/[^/]*-(?<productId>P\d{4,12})(?:\.html)?\/?$/,
+    validTLDs: ["com", "fr"],
   },
   argos: {
     // /product/<catalogue number>
@@ -65,6 +67,22 @@ const ProductConfig = {
     // /<slug>-<id>
     productIdRegex: /^\/[^/]*-(?<productId>\d{6,12})\/?$/,
     validTLDs: ["com"],
+  },
+  cdiscount: {
+    // /<category path>/f-<category id>-<sku>.html
+    productIdRegex: /\/f-\d+-(?<productId>[A-Za-z0-9]+)\.html$/,
+    validTLDs: ["com"],
+  },
+  boulanger: {
+    // /ref/<id>
+    productIdRegex: /^\/ref\/(?<productId>\d{5,10})\/?$/,
+    validTLDs: ["com"],
+  },
+  decathlon: {
+    // /p/<slug>/_/R-p-<id>, with a seller segment for marketplace items.
+    productIdRegex:
+      /^\/p\/(?:[^/]+\/)+_\/R-p-(?<productId>[A-Za-z0-9-]{4,40})\/?$/,
+    validTLDs: ["fr"],
   },
 };
 
@@ -120,6 +138,18 @@ const ShoppingHomeHostsByRegion = {
     "etsy.com",
     "ikea.com",
   ],
+  FR: [
+    "amazon.fr",
+    "cdiscount.com",
+    "fr.shein.com",
+    "e.leclerc",
+    "carrefour.fr",
+    "vinted.fr",
+    "boulanger.com",
+    "decathlon.fr",
+    "ikea.com",
+    "castorama.fr",
+  ],
 };
 
 /**
@@ -164,6 +194,18 @@ const NewsHomeHostsByRegion = {
     "express.co.uk",
     "metro.co.uk",
   ],
+  FR: [
+    "ouest-france.fr",
+    "lequipe.fr",
+    "lemonde.fr",
+    "francetvinfo.fr",
+    "bfmtv.com",
+    "leparisien.fr",
+    "20minutes.fr",
+    "actu.fr",
+    "tf1info.fr",
+    "lexpress.fr",
+  ],
 };
 
 /**
@@ -173,8 +215,8 @@ const NewsHomeHostsByRegion = {
  * @type {Map<string, string[]>}
  */
 const HomePaths = new Map([
-  // Only the CA and UK storefronts are in scope and "/" is a country picker.
-  ["ikea.com", ["/ca", "/ca/en", "/ca/fr", "/gb", "/gb/en"]],
+  // Only the CA, UK and FR storefronts are in scope and "/" is a country picker.
+  ["ikea.com", ["/ca", "/ca/en", "/ca/fr", "/gb", "/gb/en", "/fr", "/fr/fr"]],
   ["samsung.com", ["/us", "/ca", "/ca/en", "/ca/fr"]],
   ["walmart.ca", ["/", "/en", "/fr"]],
   ["canadiantire.ca", ["/", "/en", "/fr", "/en.html", "/fr.html"]],
