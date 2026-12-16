@@ -168,7 +168,6 @@ function getActiveCardSize(
   }
 
   // Return null if no values are available
-  // @nova-cleanup(remove-conditional): Remove the screenWidth check once Nova ships
   if ((!screenWidth && !columnLayout) || !classNames) {
     // Missing arguments
     return null;
@@ -178,7 +177,6 @@ function getActiveCardSize(
   const cardTypes = ["small", "medium", "large"];
 
   // Determine which column is active based on the current screen width
-  // @nova-cleanup(remove-conditional): Replace with just columnLayout once Nova ships
   const currColumnCount = columnLayout ?? getActiveColumnLayout(screenWidth);
 
   // Match the card type for that column count
