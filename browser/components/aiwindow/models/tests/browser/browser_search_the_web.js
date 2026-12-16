@@ -19,9 +19,11 @@ const {
   SEARCH_QUERY_ENDPOINT_PREF,
   SEARCH_QUERY_APIKEY_PREF,
   SEARCH_THE_WEB_FAST_PREF,
-  SEARCH_THE_WEB,
 } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+);
+const { SearchTheWebTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/SearchTheWebTool.sys.mjs"
 );
 
 const { MESSAGE_ROLE } = ChromeUtils.importESModule(
@@ -1017,7 +1019,7 @@ add_task(async function test_fast_search_through_chat() {
 
     const fetchPromise = Chat.fetchWithHistory({ conversation });
     await mockEngineManager.respondToWithToolCall({
-      toolName: SEARCH_THE_WEB,
+      toolName: SearchTheWebTool.name,
       toolParams: { query },
     });
     await mockSearchManager.respondTo({ response: { results } });
@@ -1598,7 +1600,7 @@ add_task(async function test_fast_search_failure_marks_tool_call_error() {
       mode: "fullpage",
     });
     await mockEngineManager.respondToWithToolCall({
-      toolName: SEARCH_THE_WEB,
+      toolName: SearchTheWebTool.name,
       toolParams: { query },
     });
     await mockSearchManager.respondTo({
@@ -1611,7 +1613,7 @@ add_task(async function test_fast_search_failure_marks_tool_call_error() {
     Assert.equal(toolCalls?.length, 1, "One tool_call event is recorded");
     Assert.equal(
       toolCalls[0].extra.tool_name,
-      SEARCH_THE_WEB,
+      SearchTheWebTool.name,
       "The event is attributed to search_the_web"
     );
     Assert.equal(
@@ -1674,7 +1676,7 @@ add_task(
 
       const fetchPromise = Chat.fetchWithHistory({ conversation });
       await mockEngineManager.respondToWithToolCall({
-        toolName: SEARCH_THE_WEB,
+        toolName: SearchTheWebTool.name,
         toolParams: { query },
       });
       await mockSearchManager.respondTo({

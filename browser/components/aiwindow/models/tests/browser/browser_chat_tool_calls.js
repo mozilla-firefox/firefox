@@ -31,10 +31,13 @@ const { ToolUI, UI_TYPES, UI_UPDATE_TYPES } = ChromeUtils.importESModule(
 const { MODEL_FEATURES, SERVICE_TYPES, PURPOSES } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"
 );
-const { GetPageContent, RunSearch, SEARCH_THE_WEB, SEARCH_THE_WEB_FAST_PREF } =
+const { GetPageContent, RunSearch, SEARCH_THE_WEB_FAST_PREF } =
   ChromeUtils.importESModule(
     "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
   );
+const { SearchTheWebTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/SearchTheWebTool.sys.mjs"
+);
 const { GetOpenTabsTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs"
 );
@@ -140,7 +143,7 @@ function searchResult(index) {
 function searchToolCall(index) {
   return makeToolCall(
     `call_search_${index}`,
-    SEARCH_THE_WEB,
+    SearchTheWebTool.name,
     JSON.stringify({ query: `query ${index}` })
   );
 }
@@ -559,7 +562,7 @@ add_task(async function test_two_searches_in_one_batch() {
         const toolCalls = queries.map((query, index) =>
           makeToolCall(
             `call_search_${index + 1}`,
-            SEARCH_THE_WEB,
+            SearchTheWebTool.name,
             JSON.stringify({ query })
           )
         );
@@ -652,7 +655,7 @@ add_task(async function test_invalid_search_does_not_use_the_search_budget() {
         const toolCalls = [
           makeToolCall(
             "call_search_empty",
-            SEARCH_THE_WEB,
+            SearchTheWebTool.name,
             JSON.stringify({ query: "" })
           ),
           searchToolCall(1),
@@ -764,10 +767,10 @@ add_task(async function test_search_limit_across_rounds() {
         Assert.deepEqual(
           getToolCallEvents(),
           [
-            [SEARCH_THE_WEB, ""],
-            [SEARCH_THE_WEB, ""],
-            [SEARCH_THE_WEB, ""],
-            [SEARCH_THE_WEB, "search_limit_reached"],
+            [SearchTheWebTool.name, ""],
+            [SearchTheWebTool.name, ""],
+            [SearchTheWebTool.name, ""],
+            [SearchTheWebTool.name, "search_limit_reached"],
           ].sort(),
           "Three searches run and the fourth is recorded as refused"
         );
@@ -865,10 +868,10 @@ add_task(async function test_search_limit_within_one_batch() {
         Assert.deepEqual(
           getToolCallEvents(),
           [
-            [SEARCH_THE_WEB, ""],
-            [SEARCH_THE_WEB, ""],
-            [SEARCH_THE_WEB, ""],
-            [SEARCH_THE_WEB, "search_limit_reached"],
+            [SearchTheWebTool.name, ""],
+            [SearchTheWebTool.name, ""],
+            [SearchTheWebTool.name, ""],
+            [SearchTheWebTool.name, "search_limit_reached"],
           ].sort(),
           "Three searches run and the fourth is recorded as refused"
         );
@@ -970,10 +973,10 @@ add_task(async function test_model_ignoring_tool_choice_none_ends_the_turn() {
         Assert.deepEqual(
           getToolCallEvents(),
           [
-            [SEARCH_THE_WEB, ""],
-            [SEARCH_THE_WEB, ""],
-            [SEARCH_THE_WEB, ""],
-            [SEARCH_THE_WEB, "search_limit_reached"],
+            [SearchTheWebTool.name, ""],
+            [SearchTheWebTool.name, ""],
+            [SearchTheWebTool.name, ""],
+            [SearchTheWebTool.name, "search_limit_reached"],
           ].sort(),
           "Only the searches before the refusal and the refusal are recorded"
         );
@@ -1198,7 +1201,7 @@ add_task(async function test_retry_gets_a_fresh_search_budget() {
 
         Assert.deepEqual(
           getToolCallEvents(),
-          [[SEARCH_THE_WEB, ""]],
+          [[SearchTheWebTool.name, ""]],
           "The retry's search runs rather than being refused"
         );
       }
@@ -1240,7 +1243,7 @@ add_task(async function test_search_handoff_skips_remaining_calls() {
           tabsCall(),
           makeToolCall(
             "call_handoff",
-            SEARCH_THE_WEB,
+            SearchTheWebTool.name,
             JSON.stringify({ query: "test query" })
           ),
           pageCall(),
@@ -1329,7 +1332,7 @@ add_task(async function test_search_failure_hands_off() {
         const toolCalls = [
           makeToolCall(
             "call_search",
-            SEARCH_THE_WEB,
+            SearchTheWebTool.name,
             JSON.stringify({ query: "test query" })
           ),
           pageCall(),
@@ -1368,7 +1371,7 @@ add_task(async function test_search_failure_hands_off() {
           getToolCallEvents(),
           [
             [GetPageContentTool.name, "skipped"],
-            [SEARCH_THE_WEB, "execution_failed"],
+            [SearchTheWebTool.name, "execution_failed"],
           ].sort(),
           "The search that handed off is still recorded as failed"
         );
@@ -1419,7 +1422,7 @@ add_task(async function test_search_failure_after_stop_does_not_hand_off() {
           toolCalls: [
             makeToolCall(
               "call_search",
-              SEARCH_THE_WEB,
+              SearchTheWebTool.name,
               JSON.stringify({ query: "test query" })
             ),
           ],
@@ -1514,7 +1517,7 @@ add_task(async function test_stop_before_move_to_sidebar_cancels_search() {
                 toolCalls: [
                   makeToolCall(
                     "call_search",
-                    SEARCH_THE_WEB,
+                    SearchTheWebTool.name,
                     JSON.stringify({ query: "test query" })
                   ),
                 ],
@@ -1552,7 +1555,7 @@ add_task(async function test_stop_before_move_to_sidebar_cancels_search() {
               );
               Assert.deepEqual(
                 getToolCallEvents(),
-                [[SEARCH_THE_WEB, "execution_failed"]],
+                [[SearchTheWebTool.name, "execution_failed"]],
                 "The failed search is recorded once"
               );
               Assert.notEqual(
@@ -1574,7 +1577,7 @@ add_task(async function test_stop_before_move_to_sidebar_cancels_search() {
               toolCalls: [
                 makeToolCall(
                   "call_retry",
-                  SEARCH_THE_WEB,
+                  SearchTheWebTool.name,
                   JSON.stringify({ query: "test query" })
                 ),
               ],
@@ -1597,7 +1600,7 @@ add_task(async function test_stop_before_move_to_sidebar_cancels_search() {
 
             Assert.deepEqual(
               getToolCallEvents(),
-              [[SEARCH_THE_WEB, ""]],
+              [[SearchTheWebTool.name, ""]],
               "The retried search runs rather than being blocked as a duplicate"
             );
           }
@@ -1655,7 +1658,7 @@ add_task(async function test_stop_during_move_to_sidebar_completes_handoff() {
           toolCalls: [
             makeToolCall(
               "call_search",
-              SEARCH_THE_WEB,
+              SearchTheWebTool.name,
               JSON.stringify({ query: "test query" })
             ),
           ],
@@ -1694,7 +1697,7 @@ add_task(async function test_stop_during_move_to_sidebar_completes_handoff() {
         );
         Assert.deepEqual(
           getToolCallEvents(),
-          [[SEARCH_THE_WEB, "execution_failed"]],
+          [[SearchTheWebTool.name, "execution_failed"]],
           "The failed search is recorded once"
         );
       }
@@ -1766,7 +1769,7 @@ add_task(async function test_handoff_uses_one_engine_lookup() {
           toolCalls: [
             makeToolCall(
               "call_search",
-              SEARCH_THE_WEB,
+              SearchTheWebTool.name,
               JSON.stringify({ query: "test query" })
             ),
           ],
@@ -1889,7 +1892,7 @@ add_task(async function test_handoff_needs_a_default_engine() {
             const toolCalls = [
               makeToolCall(
                 "call_search",
-                SEARCH_THE_WEB,
+                SearchTheWebTool.name,
                 JSON.stringify({ query: "test query" })
               ),
             ];
@@ -1938,7 +1941,7 @@ add_task(async function test_handoff_needs_a_default_engine() {
             );
             Assert.deepEqual(
               getToolCallEvents(),
-              [[SEARCH_THE_WEB, "execution_failed"]],
+              [[SearchTheWebTool.name, "execution_failed"]],
               "The search is recorded as failed"
             );
             Assert.notEqual(
@@ -2005,7 +2008,7 @@ add_task(async function test_stop_during_engine_lookup_leaves_tab_alone() {
             toolCalls: [
               makeToolCall(
                 "call_search",
-                SEARCH_THE_WEB,
+                SearchTheWebTool.name,
                 JSON.stringify({ query: "test query" })
               ),
             ],
@@ -2041,7 +2044,7 @@ add_task(async function test_stop_during_engine_lookup_leaves_tab_alone() {
           );
           Assert.deepEqual(
             getToolCallEvents(),
-            [[SEARCH_THE_WEB, "execution_failed"]],
+            [[SearchTheWebTool.name, "execution_failed"]],
             "The failed search is recorded once"
           );
           Assert.notEqual(

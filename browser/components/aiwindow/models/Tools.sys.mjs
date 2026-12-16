@@ -62,7 +62,6 @@ export const MAX_TABS = 30;
 export const MAX_TAB_GROUP_MEMBERS = MAX_TABS;
 
 export const RUN_SEARCH = "run_search";
-export const SEARCH_THE_WEB = "search_the_web";
 
 export const SEARCH_QUERY_ENDPOINT_PREF =
   "browser.smartwindow.searchQuery.endpointURL";
@@ -98,7 +97,7 @@ export function selectSearchTheWebPath() {
     : SEARCH_THE_WEB_PATH.GROUNDED;
 }
 
-export const TOOLS = [SEARCH_THE_WEB];
+export const TOOLS = [];
 
 export const RUN_SEARCH_VERBATIM_QUERY_DESCRIPTION =
   "Perform a web search using the browser's default search engine and return " +
@@ -141,84 +140,7 @@ export const RUN_SEARCH_TOOL_CONFIG_GENERATED_QUERY = {
   },
 };
 
-export const SEARCH_THE_WEB_DESCRIPTION =
-  "Answer a question using the web. Retrieves and reads web content in the " +
-  "background and returns a grounded answer. Use this whenever the user asks " +
-  "an informational question that needs fresh or external knowledge. Pass a " +
-  "clear, self-contained query; you may rewrite the user's phrasing (for " +
-  "example resolve 'near me' to a place) and add brief context.";
-
-export const SEARCH_THE_WEB_FAST_DESCRIPTION =
-  "Search the web. Returns a short list of results, each with a title, a URL, " +
-  "and a snippet of text from the page. Use this whenever the user asks an " +
-  "informational question that needs fresh or external knowledge. Answer from " +
-  "the snippets when they are enough, and call get_page_content on one of the " +
-  "returned URLs when you need the full page. Pass a clear, self-contained " +
-  "query; you may rewrite the user's phrasing (for example resolve 'near me' " +
-  "to a place).";
-
-const SEARCH_THE_WEB_TOOL_CONFIG = {
-  type: "function",
-  function: {
-    name: SEARCH_THE_WEB,
-    description: SEARCH_THE_WEB_DESCRIPTION,
-    parameters: {
-      type: "object",
-      properties: {
-        query: {
-          type: "string",
-          description:
-            "The self-contained question or query to answer from the web.",
-        },
-        context: {
-          type: "string",
-          description:
-            "Optional additional context that helps answer the query, such as " +
-            "a location or a clarification the user gave earlier.",
-        },
-      },
-      required: ["query"],
-    },
-  },
-};
-
-// Fast-path variant. No `context` parameter: the fast path has no sub-agent
-// prompt to feed it.
-export const SEARCH_THE_WEB_TOOL_CONFIG_FAST = {
-  type: "function",
-  function: {
-    name: SEARCH_THE_WEB,
-    description: SEARCH_THE_WEB_FAST_DESCRIPTION,
-    parameters: {
-      type: "object",
-      properties: {
-        query: {
-          type: "string",
-          description:
-            "The self-contained question or query to answer from the web.",
-        },
-      },
-      required: ["query"],
-    },
-  },
-};
-
-/**
- * The search_the_web config for the path that will run, or null for the
- * grounded path, whose config is the one already in `toolsConfig`.
- *
- * @returns {object|null}
- */
-export function searchTheWebToolConfig() {
-  switch (selectSearchTheWebPath()) {
-    case SEARCH_THE_WEB_PATH.FAST:
-      return SEARCH_THE_WEB_TOOL_CONFIG_FAST;
-    default:
-      return null;
-  }
-}
-
-export const toolsConfig = [SEARCH_THE_WEB_TOOL_CONFIG];
+export const toolsConfig = [];
 
 /**
  * Gets N amount of most recently opened tabs

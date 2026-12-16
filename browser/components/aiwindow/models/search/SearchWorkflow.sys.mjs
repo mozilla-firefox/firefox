@@ -594,9 +594,9 @@ function countSearchTheWebCall(conversation) {
 
 /**
  * Tool entrypoint for search_the_web. Dispatches to the path selected by the
- * prefs. The paths return different shapes, so Chat.sys.mjs offers the model a
- * matching tool config for whichever is on — keep the selection here and in its
- * `searchTheWebToolConfig` in step.
+ * prefs. The paths return different shapes, so SearchTheWebTool offers the
+ * model a matching definition for whichever is on: its `description` and
+ * `parameters` read the same selectSearchTheWebPath().
  *
  * @param {object} toolParams
  * @param {string} toolParams.query - Search query (may be rewritten by the assistant).

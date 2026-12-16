@@ -12,8 +12,8 @@ const {
   "moz-src:///browser/components/aiwindow/ui/modules/ToolActionLog.sys.mjs"
 );
 
-const { SEARCH_THE_WEB } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+const { SearchTheWebTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/SearchTheWebTool.sys.mjs"
 );
 const { GeneratePageTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/GeneratePageTool.sys.mjs"
@@ -120,7 +120,7 @@ add_task(function test_getActionLogConfigForTool_visible_tools() {
       SearchBrowsingHistoryTool.name,
       GetUserMemoriesTool.name,
       GetNavigationInfoTool.name,
-      SEARCH_THE_WEB,
+      SearchTheWebTool.name,
     ]) {
       const cfg = getActionLogConfigForTool(toolName, []);
 
@@ -154,7 +154,7 @@ add_task(function test_getActionLogConfigForTool_unknown_tool_suppressed() {
 });
 
 add_task(function test_getActionLogConfigForTool_search_the_web_link() {
-  const cfg = getActionLogConfigForTool(SEARCH_THE_WEB, {});
+  const cfg = getActionLogConfigForTool(SearchTheWebTool.name, {});
 
   Assert.equal(
     cfg.link?.l10nName,
@@ -179,7 +179,7 @@ add_task(function test_getActionLogConfigForTool_search_the_web_link() {
 
 add_task(
   function test_getActionLogConfigForTool_pending_body_uses_pending_label() {
-    const pending = getActionLogConfigForTool(SEARCH_THE_WEB, {
+    const pending = getActionLogConfigForTool(SearchTheWebTool.name, {
       pending: true,
     });
     Assert.equal(
@@ -188,7 +188,7 @@ add_task(
       "A pending body surfaces the in-progress label on the row"
     );
 
-    const completed = getActionLogConfigForTool(SEARCH_THE_WEB, {
+    const completed = getActionLogConfigForTool(SearchTheWebTool.name, {
       could_answer: true,
     });
     Assert.equal(
@@ -340,7 +340,7 @@ add_task(function test_buildActionLogRow_unknown_tool_no_chip() {
 add_task(function test_buildActionLogRow_carries_link() {
   const link = { l10nName: "exa-link", href: "https://example.com/exa" };
   const row = buildActionLogRow(
-    SEARCH_THE_WEB,
+    SearchTheWebTool.name,
     { l10nId: "action-log-searched-web-with-exa" },
     {},
     undefined,
@@ -351,7 +351,7 @@ add_task(function test_buildActionLogRow_carries_link() {
 
 add_task(function test_buildActionLogRow_no_link_without_href() {
   const row = buildActionLogRow(
-    SEARCH_THE_WEB,
+    SearchTheWebTool.name,
     { l10nId: "action-log-searched-web-with-exa" },
     {},
     undefined,

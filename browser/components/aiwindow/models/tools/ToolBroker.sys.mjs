@@ -11,6 +11,7 @@ import { GetSkillTool } from "moz-src:///browser/components/aiwindow/models/tool
 import { GetUserMemoriesTool } from "moz-src:///browser/components/aiwindow/models/tools/GetUserMemoriesTool.sys.mjs";
 import { ManageTabsTool } from "moz-src:///browser/components/aiwindow/models/tools/ManageTabsTool.sys.mjs";
 import { SearchBrowsingHistoryTool } from "moz-src:///browser/components/aiwindow/models/tools/SearchBrowsingHistoryTool.sys.mjs";
+import { SearchTheWebTool } from "moz-src:///browser/components/aiwindow/models/tools/SearchTheWebTool.sys.mjs";
 import { Tool } from "moz-src:///browser/components/aiwindow/models/tools/Tool.sys.mjs";
 
 /**
@@ -38,6 +39,7 @@ const BUILTIN_TOOLS = [
   [ManageTabsTool, [TOOL_CONTEXT.CHAT]],
   [GeneratePageTool, [TOOL_CONTEXT.CHAT]],
   [GetPageContentTool, [TOOL_CONTEXT.CHAT]],
+  [SearchTheWebTool, [TOOL_CONTEXT.CHAT]],
 ];
 
 /**

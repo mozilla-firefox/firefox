@@ -26,7 +26,7 @@ const lazy = XPCOMUtils.declareLazy({
  * The result of a tool call.
  *
  * @typedef {object} ToolOutcome
- * @property {any} result - The body returned to the model.
+ * @property {any} [result] - The body returned to the model.
  * @property {string} [refused] - Telemetry error code when the tool did not
  *   run, e.g. because a limit was reached. A refused call is not counted as an
  *   executed tool call.
@@ -37,8 +37,11 @@ const lazy = XPCOMUtils.declareLazy({
  *   model gets no follow-up turn.
  * @property {boolean} [mustAnswer] - Later requests of this response offer the
  *   model no tool calls.
- * @property {boolean} [handoff] - The turn ends here and continues in the
- *   sidebar.
+ * @property {() => Promise<ToolOutcome>} [handoff] - Work that moves the
+ *   chat out of its page, e.g. a search in the chat's tab. The chat runs it in
+ *   place of this outcome, does not take an abort while it runs as the user
+ *   stopping, and then continues the conversation in the sidebar, ending the
+ *   turn even when endsTurn is not set.
  */
 
 /**

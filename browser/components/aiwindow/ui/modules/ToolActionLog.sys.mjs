@@ -2,10 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import {
-  RUN_SEARCH,
-  SEARCH_THE_WEB,
-} from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
+import { RUN_SEARCH } from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
 import { ToolBroker } from "moz-src:///browser/components/aiwindow/models/tools/ToolBroker.sys.mjs";
 
 /**
@@ -36,18 +33,6 @@ const TOOL_ACTION_LOG_CONFIG = new Map([
     {
       label: { l10nId: "action-log-searched-web" },
       pendingLabel: { l10nId: "action-log-searching-web" },
-    },
-  ],
-  [
-    SEARCH_THE_WEB,
-    {
-      label: { l10nId: "action-log-searched-web-with-exa" },
-      pendingLabel: { l10nId: "action-log-searching-web-with-exa" },
-      link: {
-        l10nName: "exa-link",
-        supportPage:
-          "smart-window?as=u&utm_source=inproduct#w_the-assistant-may-search-the-web",
-      },
     },
   ],
 ]);

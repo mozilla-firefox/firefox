@@ -1101,9 +1101,9 @@ add_task(async function test_Chat_fetchWithHistory_uses_modelId_from_pref() {
 add_task(
   async function test_Chat_fetchWithHistory_search_the_web_failure_hands_off() {
     // A search_the_web call whose search provider fails hands off:
-    // runSearchTheWeb returns { requiresSearchHandoff: true }, the Chat loop
-    // reroutes to executeToolByName(RUN_SEARCH), fires the handoff, and ends
-    // the turn — while the tool-result stays labeled search_the_web.
+    // runSearchTheWeb returns { requiresSearchHandoff: true }, the tool runs
+    // the search with RunSearch, and the Chat loop ends the turn — while the
+    // tool-result stays labeled search_the_web.
     const sb = sinon.createSandbox();
     Services.fog.initializeFOG();
     Services.fog.testResetFOG();

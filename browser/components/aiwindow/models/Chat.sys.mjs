@@ -9,14 +9,8 @@ import {
   toolsConfig,
   RunSearch,
   RUN_SEARCH,
-  SEARCH_THE_WEB,
-  searchTheWebToolConfig,
 } from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
-import {
-  beginSearchTheWebRequest,
-  hasReachedSearchLimit,
-  runSearchTheWeb,
-} from "moz-src:///browser/components/aiwindow/models/search/SearchWorkflow.sys.mjs";
+import { beginSearchTheWebRequest } from "moz-src:///browser/components/aiwindow/models/search/SearchWorkflow.sys.mjs";
 
 import {
   ToolBroker,
@@ -26,19 +20,6 @@ import {
 import { expandUrlTokensInToolParams } from "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs";
 import { runLLMaJTelemetry } from "moz-src:///browser/components/aiwindow/models/TelemetryUtils.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
-
-/**
- * Why a search was handed off to the default search engine, recorded as the
- * `reason` extra of smart_window.search_handoff.
- *
- * @type {object}
- */
-export const SEARCH_HANDOFF_REASON = Object.freeze({
-  // The search provider behind search_the_web failed.
-  SEARCH_FAILED: "search_failed",
-  // The model asked for run_search directly.
-  MODEL_REQUEST: "model_request",
-});
 
 /**
  * Execute a specific tool and return the result
@@ -51,9 +32,6 @@ export const SEARCH_HANDOFF_REASON = Object.freeze({
  * @param {BrowsingContext} browsingContext - The browsing context (can be null for some tools)
  * @param {string} mode - The mode of operation (e.g., "fullpage", "sidebar", "urlbar")
  * @param {AbortSignal} [signal] - Stops a search handoff before it navigates.
- * @param {string} [handoffReason] - One of SEARCH_HANDOFF_REASON, when
- *   search_the_web is handing off. A run_search call without one was requested
- *   by the model directly.
  * @returns {Promise<object>} The result of the tool execution, or
  *   `{ toolResult, cardShown }` for manage_tabs
  * @private
@@ -65,8 +43,7 @@ export async function executeToolByName(
   conversation,
   browsingContext,
   mode,
-  signal,
-  handoffReason
+  signal
 ) {
   let result;
   switch (toolName) {
@@ -93,7 +70,7 @@ export async function executeToolByName(
         message_seq: conversation.messageCount,
         provider: engine.name ?? "unknown",
         model: conversation.engine?.model,
-        reason: handoffReason ?? SEARCH_HANDOFF_REASON.MODEL_REQUEST,
+        reason: "model_request",
       });
       break;
     }
@@ -104,50 +81,6 @@ export async function executeToolByName(
     }
   }
   return result;
-}
-
-/**
- * Handlers for tools that are feature-gated by a pref and intended to be
- * added or removed independently of the main tool dispatch. Lookups happen
- * before the main switch so each new gated tool does not grow
- * fetchWithHistory's cyclomatic complexity.
- *
- */
-const FEATURE_GATED_HANDLERS = new Map([[SEARCH_THE_WEB, runSearchTheWeb]]);
-
-/**
- * Slow tools that surface the action log's pending row before their handler
- * resolves (not the same as feature-gating). Pending rows use a placeholder
- * body, so tools with body-dependent labels must provide a pendingLabel.
- */
-const TOOLS_WITH_PENDING_ACTION_LOG = new Set([SEARCH_THE_WEB]);
-
-/**
- * Removes any feature-gated tools whose enable pref is currently off, so the
- * model is never offered tools the build is not configured to support, and
- * swaps in pref-selected variants of a tool's config.
- *
- * Treats `tools` as read-only: it only ever drops or substitutes whole entries,
- * so every operation here must be non-mutating (`filter`/`map`/`toSorted`, never
- * `splice`/`sort`/index assignment). Callers pass the shared `toolsConfig`
- * constant, and when no gate applies it is returned by identity.
- *
- * @param {object[]} tools
- * @returns {object[]}
- */
-function filterFeatureGatedTools(tools) {
-  let filtered = tools;
-  // The search_the_web paths return different shapes, so the description and
-  // parameters the model sees have to match the path that will run. Both this
-  // and runSearchTheWeb's dispatch read the same selectSearchTheWebPath, so
-  // they cannot disagree about which one that is.
-  const searchTheWebConfig = searchTheWebToolConfig();
-  if (searchTheWebConfig) {
-    filtered = filtered.map(t =>
-      t.function?.name === SEARCH_THE_WEB ? searchTheWebConfig : t
-    );
-  }
-  return filtered;
 }
 
 const lazy = XPCOMUtils.declareLazy({
@@ -318,13 +251,6 @@ Object.assign(Chat, {
 
     const currentTurn = conversation.currentTurnIndex();
 
-    /**
-     * On the first turn if `search_the_web` fallbacks to run_search, uses the
-     * user's verbatim query; later turns use a model-generated query. See
-     * comment above tool execution for further details.
-     */
-    const isVerbatimQuery = currentTurn === 0;
-
     let fullResponseText = "";
     /** @type {ChatTurnResult} */
     const turnResult = {
@@ -333,12 +259,6 @@ Object.assign(Chat, {
       accumulatedTimeToFirstChunk: 0,
       modelRequestCount: 0,
     };
-
-    // A search handoff sets `_searchExecutedTurn` (in executeToolByName). If a
-    // later re-entry on the same turn (openSidebarAndContinue -> fetchWithHistory)
-    // sees it, we block a repeat search_the_web so the handoff can't re-trigger
-    // itself in a loop; the model stays free to answer or call another tool.
-    const searchExecuted = conversation._searchExecutedTurn === currentTurn;
 
     // search_the_web may reach the search provider a limited number of times
     // per response. Once a call is refused for that, the model must answer, so
@@ -353,10 +273,7 @@ Object.assign(Chat, {
         streamOptions: { enabled: true },
         token,
         chatId: conversation.id,
-        tools: [
-          ...filterFeatureGatedTools(toolsConfig),
-          ...tools.map(tool => tool.definition),
-        ],
+        tools: [...toolsConfig, ...tools.map(tool => tool.definition)],
         args: snapshot,
         inferenceParams: { tool_choice: mustAnswer ? "none" : "auto" },
         signal,
@@ -574,38 +491,6 @@ Object.assign(Chat, {
         const toolName = functionSpec?.name || "";
         let toolParams = {};
 
-        let blockedError = "";
-        let blockedBody;
-        // A search handoff already ran this turn. Block a repeat search so
-        // openSidebarAndContinue cannot re-trigger the handoff in a loop.
-        if (toolName === SEARCH_THE_WEB && searchExecuted) {
-          blockedError = "duplicate_search";
-          blockedBody =
-            "ERROR: search_the_web tool call error: You have already searched this turn. Respond to the user with what you found and ask if they want you to search again.";
-        } else if (
-          toolName === SEARCH_THE_WEB &&
-          hasReachedSearchLimit(conversation)
-        ) {
-          blockedError = "search_limit_reached";
-          blockedBody =
-            "Search limit reached: no more searches can run for this message. Do not call search_the_web again. Answer the user now using the results you already have, and say which parts you could not look up.";
-          mustAnswer = true;
-        }
-        if (blockedError) {
-          resolveToolCall(toolCall, {
-            tool_call_id: id,
-            body: blockedBody,
-            name: toolName,
-          });
-          recordToolCallEvent({
-            toolName,
-            mode,
-            conversation,
-            error: blockedError,
-          });
-          continue;
-        }
-
         ChromeUtils.addProfilerMarker(
           "SmartWindow",
           {},
@@ -650,27 +535,13 @@ Object.assign(Chat, {
         let refused = false;
         let toolCallError = "";
         const brokerTool = tools.find(tool => tool.name === toolName);
-        const featureGatedHandler = FEATURE_GATED_HANDLERS.get(toolName);
-        const dispatchTool = (name, handoffReason) =>
-          executeToolByName(
-            name,
-            toolParams,
-            id,
-            conversation,
-            browsingContext,
-            mode,
-            signal,
-            handoffReason
-          );
 
         // Emit the tool message up front with a `pending`-marked placeholder
         // body so the action log renders its pending row while the slow work
         // runs; the real result is reconciled into the same row below.
         // Show the action log's pending row when the slow tool starts.
         const toolUIArgs = brokerTool?.getUIArgs(toolParams);
-        const showsPendingRow = brokerTool
-          ? !!brokerTool.actionLog
-          : TOOLS_WITH_PENDING_ACTION_LOG.has(toolName);
+        const showsPendingRow = !!brokerTool?.actionLog;
         activeToolCall = toolCall;
         const pendingToolMessage = toolMessages.get(id);
         if (showsPendingRow) {
@@ -684,7 +555,7 @@ Object.assign(Chat, {
 
         try {
           if (brokerTool) {
-            const outcome = await brokerTool.execute(toolParams, {
+            let outcome = await brokerTool.execute(toolParams, {
               task: conversation.task,
               conversation,
               browsingContext,
@@ -692,6 +563,10 @@ Object.assign(Chat, {
               signal,
               toolCallId: id,
             });
+            if (outcome.handoff) {
+              isSearchHandoff = true;
+              outcome = await outcome.handoff();
+            }
             if (outcome.ui) {
               conversation.addUIToolToCurrentMessage(id, outcome.ui);
             }
@@ -699,44 +574,19 @@ Object.assign(Chat, {
             refused = !!outcome.refused;
             toolCallError = outcome.refused ?? outcome.error ?? "";
             brokerEndsTurn = !!outcome.endsTurn;
-            isSearchHandoff = !!outcome.handoff;
             if (outcome.mustAnswer) {
               mustAnswer = true;
             }
-          } else if (featureGatedHandler) {
-            result = await featureGatedHandler(
-              toolParams,
-              conversation,
-              signal,
-              mode,
-              id,
-              browsingContext
-            );
-            /**
-             * search_the_web runs a SearchProvider-powered web search. If the
-             * search provider fails, search handoff (previously run_search tool)
-             * is called instead. The logic for run_search is maintained, including
-             * the instruction to use the user's original query if this is the
-             * first turn
-             */
-            if (!signal?.aborted && result.requiresSearchHandoff) {
-              isSearchHandoff = true;
-              // Only a failed search hands off, and it is still a failed tool
-              // call.
-              toolCallError = "execution_failed";
-              // Mark the turn as having handed off, so a re-entry on the same
-              // turn (via openSidebarAndContinue) blocks a repeat search.
-              conversation._searchExecutedTurn = currentTurn;
-              if (isVerbatimQuery) {
-                delete toolParams.query;
-              }
-              result = await dispatchTool(
-                RUN_SEARCH,
-                SEARCH_HANDOFF_REASON.SEARCH_FAILED
-              );
-            }
           } else {
-            result = await dispatchTool(toolName);
+            result = await executeToolByName(
+              toolName,
+              toolParams,
+              id,
+              conversation,
+              browsingContext,
+              mode,
+              signal
+            );
           }
 
           // Debug logging: Record the data returned by the tool before feeding it to the model
@@ -761,11 +611,6 @@ Object.assign(Chat, {
           };
           resolveToolCall(toolCall, content);
         } catch (error) {
-          if (isSearchHandoff) {
-            // The handoff did not complete, so it must not block a retry of
-            // this turn.
-            delete conversation._searchExecutedTurn;
-          }
           isSearchHandoff = false;
           console.error(error);
           toolCallError = "execution_failed";
@@ -787,18 +632,6 @@ Object.assign(Chat, {
 
         if (!refused) {
           turnResult.toolCallCount++;
-        }
-
-        // A failed search returns an error-bearing result rather than
-        // throwing, which would otherwise count as a success. The precise
-        // category is on the search_the_web event.
-        if (
-          !toolCallError &&
-          !isSearchHandoff &&
-          toolName === SEARCH_THE_WEB &&
-          result?.error
-        ) {
-          toolCallError = "execution_failed";
         }
 
         recordToolCallEvent({
@@ -828,18 +661,7 @@ Object.assign(Chat, {
           ?.updateConversation(conversation)
           .catch(() => {});
 
-        // These successful tools finish their turns in the UI.
-        if (brokerEndsTurn) {
-          // These tool calls need to return early so any staged
-          // security flags that have accumulated up to this point
-          // need to be committed before returning since the commit
-          // at the end of the loop will not be reached.
-          conversation.securityProperties.commit();
-
-          return signal?.aborted ? null : turnResult;
-        }
-
-        // Perform the search handoff if the RUN_SEARCH tool was run.
+        // A handoff ends the turn whether or not the tool also set endsTurn.
         if (isSearchHandoff) {
           const win = originalEmbedderElement?.documentGlobal;
           if (!win || win.closed) {
@@ -853,6 +675,17 @@ Object.assign(Chat, {
           lazy.AIWindow.openSidebarAndContinue(win, conversation);
 
           return null;
+        }
+
+        // These successful tools finish their turns in the UI.
+        if (brokerEndsTurn) {
+          // These tool calls need to return early so any staged
+          // security flags that have accumulated up to this point
+          // need to be committed before returning since the commit
+          // at the end of the loop will not be reached.
+          conversation.securityProperties.commit();
+
+          return signal?.aborted ? null : turnResult;
         }
       }
       if (signal?.aborted) {
