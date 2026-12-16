@@ -1,82 +1,34 @@
-From: Andreas Pehrson <apehrson@mozilla.com>
-Date: Tue, 27 Aug 2024 10:01:00 +0000
-Subject: Bug 1914835 - With ScreenCaptureKit embed the mouse cursor directly.
- r=webrtc-reviewers,ng
+From: Jan Grulich <jgrulich@redhat.com>
+Date: Wed, 4 Sep 2024 13:43:00 +0000
+Subject: Bug 1830275 - WebRTC backport: PipeWire camera: make member variable
+ with the PipeWire status updated r=pehrsons,webrtc-reviewers
 
-The MouseCursorMonitor on macOS is rather expensive, as for every pulled frame
-it compares all pixels of the cursors used for the current and last frames.
-Getting to the pixels may also incur a conversion.
+We keep information about the PipeWire camera status as a member of the
+PipeWire session, but it's never updated and remains in uninitialized
+state. Make sure it gets updated once PipeWire is initialized or when it
+fails. There is currently no use for this member variable, but there is
+a plan to use it so I'm rather keeping it instead of removing it.
 
-Note that this comparison happens even if the backend reports it had embedded
-the cursor already, as the embedding only affects composing the monitored cursor
-into a captured frame.
+This is a simple backport of an WebRTC upstream change.
 
-Differential Revision: https://phabricator.services.mozilla.com/D220092
-Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/8ca7b371646d8aa40b2c3faf54570fcd1331a677
+Upstream commit: 3881cb65cfcec90b6f0a56ce7223a471aa0115f2
+
+Differential Revision: https://phabricator.services.mozilla.com/D220895
+Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/78bd1d147bff20fcd00d7c61cd367848387ba163
 ---
- .../desktop_capture/mac/screen_capturer_sck.h   |  3 +++
- .../desktop_capture/mac/screen_capturer_sck.mm  | 17 ++++++++++++++---
- 2 files changed, 17 insertions(+), 3 deletions(-)
+ modules/video_capture/linux/pipewire_session.cc | 2 ++
+ 1 file changed, 2 insertions(+)
 
-diff --git a/modules/desktop_capture/mac/screen_capturer_sck.h b/modules/desktop_capture/mac/screen_capturer_sck.h
-index 2c5241d33e..105cbf0783 100644
---- a/modules/desktop_capture/mac/screen_capturer_sck.h
-+++ b/modules/desktop_capture/mac/screen_capturer_sck.h
-@@ -18,6 +18,9 @@
- 
- namespace webrtc {
- 
-+// Returns true if the ScreenCaptureKit capturer is available.
-+bool ScreenCapturerSckAvailable();
-+
- // A DesktopCapturer implementation that uses ScreenCaptureKit.
- std::unique_ptr<DesktopCapturer> CreateScreenCapturerSck(
-     const DesktopCaptureOptions& options);
-diff --git a/modules/desktop_capture/mac/screen_capturer_sck.mm b/modules/desktop_capture/mac/screen_capturer_sck.mm
-index 2dad8b356b..a16a74d451 100644
---- a/modules/desktop_capture/mac/screen_capturer_sck.mm
-+++ b/modules/desktop_capture/mac/screen_capturer_sck.mm
-@@ -24,6 +24,8 @@
- 
- using webrtc::DesktopFrameIOSurface;
- 
-+#define SCK_AVAILABLE @available(macOS 14.0, *)
-+
- namespace webrtc {
- class ScreenCapturerSck;
- }  // namespace webrtc
-@@ -48,6 +50,14 @@ API_AVAILABLE(macos(14.0))
- 
- namespace webrtc {
- 
-+bool ScreenCapturerSckAvailable() {
-+  bool sonomaOrHigher = false;
-+  if (SCK_AVAILABLE) {
-+    sonomaOrHigher = true;
-+  }
-+  return sonomaOrHigher;
-+}
-+
- class API_AVAILABLE(macos(14.0)) ScreenCapturerSck final : public DesktopCapturer {
-  public:
-   explicit ScreenCapturerSck(const DesktopCaptureOptions& options);
-@@ -353,11 +363,10 @@ void ScreenCapturerSck::StartOrReconfigureCapturer() {
+diff --git a/modules/video_capture/linux/pipewire_session.cc b/modules/video_capture/linux/pipewire_session.cc
+index fd93b31063..e17e28a65f 100644
+--- a/modules/video_capture/linux/pipewire_session.cc
++++ b/modules/video_capture/linux/pipewire_session.cc
+@@ -422,6 +422,8 @@ void PipeWireSession::OnRegistryGlobalRemove(void* data, uint32_t id) {
  }
  
- std::unique_ptr<DesktopCapturer> CreateScreenCapturerSck(const DesktopCaptureOptions& options) {
--  if (@available(macOS 14.0, *)) {
-+  if (SCK_AVAILABLE) {
-     return std::make_unique<ScreenCapturerSck>(options);
--  } else {
--    return nullptr;
-   }
-+  return nullptr;
- }
- 
- }  // namespace webrtc
-@@ -418,3 +427,5 @@ std::unique_ptr<DesktopCapturer> CreateScreenCapturerSck(const DesktopCaptureOpt
- }
- 
- @end
+ void PipeWireSession::Finish(VideoCaptureOptions::Status status) {
++  status_ = status;
 +
-+#undef SCK_AVAILABLE
+   webrtc::MutexLock lock(&callback_lock_);
+ 
+   if (callback_) {

@@ -201,4 +201,4 @@ if CONFIG["CPU_ARCH"] == "x86_64" and CONFIG["OS_TARGET"] == "Linux":
 
     DEFINES["_GNU_SOURCE"] = True
 
-Library("transient_suppressor_api_gn")
+Library("rtp_packet_sender_gn")
