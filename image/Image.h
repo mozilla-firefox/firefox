@@ -209,6 +209,11 @@ class Image : public imgIContainer {
   virtual void SetProgressTracker(ProgressTracker* aProgressTracker) {}
 
   /**
+   * True only for MultipartImage.  Wrappers don't forward this.
+   */
+  virtual bool IsMultipart() const { return false; }
+
+  /**
    * The size, in bytes, occupied by the compressed source data of the image.
    * If MallocSizeOf does not work on this platform, uses a fallback approach to
    * ensure that something reasonable is always returned.
