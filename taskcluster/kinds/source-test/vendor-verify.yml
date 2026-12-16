@@ -149,7 +149,6 @@ media:
         symbol: vendor(media)
     members:
         - dom/media/gmp/widevine-adapter/moz.yaml
-        - dom/media/webrtc/transport/third_party/nICEr/moz.yaml
         - media/libaom/moz.yaml
         - media/libcubeb/moz.yaml
         - media/libdav1d/moz.yaml
