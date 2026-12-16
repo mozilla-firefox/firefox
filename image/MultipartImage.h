@@ -28,6 +28,8 @@ class MultipartImage : public ImageWrapper, public IProgressObserver {
 
   void BeginTransitionToPart(Image* aNextPart);
 
+  bool IsMultipart() const override { return true; }
+
   // Overridden ImageWrapper methods:
   virtual already_AddRefed<imgIContainer> Unwrap() override;
   virtual already_AddRefed<ProgressTracker> GetProgressTracker() override;
