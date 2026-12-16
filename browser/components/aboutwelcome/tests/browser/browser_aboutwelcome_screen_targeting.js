@@ -252,7 +252,7 @@ add_task(
 /**
  * Test MR template easy setup content - Browser is not pinned, not set as
  * default, and on macOS, where setting default silently triggers the OS's
- * own consent prompt (SET_DEFAULT_MAC_AND_WINDOWS_OS_PROMPT) in lieu of the
+ * own consent prompt (SET_DEFAULT_MAC_OS_PROMPT) in lieu of the
  * AW_EASY_SETUP default-browser checkbox. The pin checkbox should still show.
  */
 add_task(
@@ -290,7 +290,7 @@ add_task(
  * Test MR template easy setup content - Browser is not pinned, not set as
  * default, and on Windows where one-click set default is enabled. One-click set
  * default is a silent UserChoice registry write with no consent surface of its
- * own, so SET_DEFAULT_MAC_AND_WINDOWS_OS_PROMPT deliberately does not
+ * own, so SET_DEFAULT_WIN_OS_PROMPT deliberately does not
  * auto-trigger in this case. The default-browser checkbox is the only consent
  * surface and should still show, alongside the pin checkbox.
  */
@@ -330,8 +330,8 @@ add_task(
 /**
  * Test MR template easy setup content - Browser is not pinned, not set as
  * default, and on Windows where one-click set default is NOT enabled, so
- * setting default falls back to Windows' own "Choose default apps" settings
- * UI (SET_DEFAULT_MAC_AND_WINDOWS_OS_PROMPT) in lieu of the AW_EASY_SETUP
+ * setting default opens Windows' own "Open with" picker
+ * (SET_DEFAULT_WIN_OS_PROMPT) in lieu of the AW_EASY_SETUP
  * default-browser checkbox. The pin checkbox should still show.
  */
 add_task(
@@ -370,7 +370,7 @@ add_task(
 /**
  * Test MR template easy setup content - Browser is pinned, not set as
  * default, and on macOS, where setting default is silently auto-handled
- * (SET_DEFAULT_MAC_AND_WINDOWS_OS_PROMPT). With pin not needed and the
+ * (SET_DEFAULT_MAC_OS_PROMPT). With pin not needed and the
  * default checkbox suppressed, the AW_EASY_SETUP screen has nothing left to
  * show and should not render at all.
  */

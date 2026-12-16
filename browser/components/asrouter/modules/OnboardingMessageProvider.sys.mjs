@@ -2363,13 +2363,9 @@ const BASE_MESSAGES = () => [
     priority: 5,
   },
   {
-    // Silently triggers set default for users on Mac, and on Windows when
-    // one-click set default isn't available (so this falls back to Windows'
-    // own "Choose default apps" settings UI), in lieu of the AW_EASY_SETUP
-    // default checkbox. Never fired when one-click set default IS available,
-    // since that would silently rewrite the UserChoice registry with no
-    // consent surface at all.
-    id: "SET_DEFAULT_MAC_AND_WINDOWS_OS_PROMPT",
+    // Silently triggers set default for users on Mac, in lieu of the
+    // AW_EASY_SETUP default checkbox. macOS always shows its own consent prompt.
+    id: "SET_DEFAULT_MAC_OS_PROMPT",
     template: "action_only",
     skip_in_tests: "it silently triggers a real OS-level set default request",
     content: {
@@ -2378,7 +2374,31 @@ const BASE_MESSAGES = () => [
       },
     },
     // `profileGroupProfileCount == 0` used to ensure this only shows on the first profile, to be replaced with "profileScope: 'single' when bug 2074258 is fixed
-    targeting: `source == 'newtab'  && profileGroupProfileCount == 0 && !previousSessionEnd && 'browser.shell.checkDefaultBrowser'|preferenceValue && !isDefaultBrowser && ${SET_DEFAULT_OS_PROMPT_ENABLED} && (unhandledCampaignAction != 'SET_DEFAULT_BROWSER') && (unhandledCampaignAction != 'PIN_AND_DEFAULT')`,
+    targeting: `source == 'newtab'  && profileGroupProfileCount == 0 && !previousSessionEnd && 'browser.shell.checkDefaultBrowser'|preferenceValue && !isDefaultBrowser && ${SET_DEFAULT_OS_PROMPT_ENABLED} && os.isMac && (unhandledCampaignAction != 'SET_DEFAULT_BROWSER') && (unhandledCampaignAction != 'PIN_AND_DEFAULT')`,
+    trigger: {
+      id: "defaultBrowserCheck",
+    },
+    frequency: {
+      lifetime: 1,
+    },
+    priority: 5,
+  },
+  {
+    // Silently triggers set default for users on Windows when one-click set
+    // default isn't available, in lieu of the AW_EASY_SETUP default checkbox.
+    // SET_DEFAULT_BROWSER_OPEN_WITH always opens Windows' "Open with" picker
+    // (falling back to the Default apps settings page), so the user always sees
+    // an OS-level consent prompt.
+    id: "SET_DEFAULT_WIN_OS_PROMPT",
+    template: "action_only",
+    skip_in_tests: "it silently triggers a real OS-level set default request",
+    content: {
+      action: {
+        type: "SET_DEFAULT_BROWSER_OPEN_WITH",
+      },
+    },
+    // `profileGroupProfileCount == 0` used to ensure this only shows on the first profile, to be replaced with "profileScope: 'single' when bug 2074258 is fixed
+    targeting: `source == 'newtab'  && profileGroupProfileCount == 0 && !previousSessionEnd && 'browser.shell.checkDefaultBrowser'|preferenceValue && !isDefaultBrowser && ${SET_DEFAULT_OS_PROMPT_ENABLED} && os.isWindows && (unhandledCampaignAction != 'SET_DEFAULT_BROWSER') && (unhandledCampaignAction != 'PIN_AND_DEFAULT')`,
     trigger: {
       id: "defaultBrowserCheck",
     },

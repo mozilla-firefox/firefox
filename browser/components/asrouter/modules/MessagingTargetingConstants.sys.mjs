@@ -53,8 +53,8 @@ export const WIN_OS_PIN_PROMPT_ENABLED =
 
 // True when the OS itself will present the user with a consent surface if the
 // set default action is silently triggered
-// (SET_DEFAULT_MAC_AND_WINDOWS_OS_PROMPT). macOS always shows its own consent
-// prompt, and Windows falls back to its own "Choose default apps" settings UI
+// (SET_DEFAULT_MAC_OS_PROMPT and SET_DEFAULT_WIN_OS_PROMPT). macOS always
+// shows its own consent prompt, and Windows opens its own "Open with" picker
 // when one-click set default (a silent UserChoice registry write with no
 // consent surface at all) isn't available. Linux is excluded because
 // isOneClickSetDefaultEnabled is Windows only. Whether set default is
