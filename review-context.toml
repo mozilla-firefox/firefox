@@ -29,7 +29,7 @@ when = { any_file = { include = [
   ".svg",
 ] } }
 load = [
-  { type = "file", path = ".claude/skills/desktop-frontend/SKILL.md" },
+  { type = "file", path = ".agents/skills/desktop-frontend/SKILL.md" },
 ]
 
 [[rules]]
@@ -42,8 +42,8 @@ when = { any_file = { include = [
   "toolkit/themes/shared/design-system/**",
 ] } }
 load = [
-  { type = "file", path = ".claude/skills/recomp-frontend-review/SKILL.md" },
-  { type = "file", path = ".claude/skills/recomp-frontend-review/references/runsheet.md" },
+  { type = "file", path = ".agents/skills/recomp-frontend-review/SKILL.md" },
+  { type = "file", path = ".agents/skills/recomp-frontend-review/references/runsheet.md" },
 ]
 
 # CSS guidelines for devtools stylesheets, which the desktop-theme rule
@@ -81,11 +81,11 @@ when = { any_file = { include = [
 ] } }
 load = [
   { type = "file", path = "docs/code-quality/coding-style/css_guidelines.md" },
-  { type = "file", path = ".claude/skills/desktop-theme/SKILL.md" },
-  { type = "file", path = ".claude/skills/desktop-theme-colors/SKILL.md" },
-  { type = "file", path = ".claude/skills/desktop-theme-colors/references/system-color-pairs.md" },
-  { type = "file", path = ".claude/skills/desktop-theme-layout/SKILL.md" },
-  { type = "file", path = ".claude/skills/desktop-theme-tokens/SKILL.md" },
+  { type = "file", path = ".agents/skills/desktop-theme/SKILL.md" },
+  { type = "file", path = ".agents/skills/desktop-theme-colors/SKILL.md" },
+  { type = "file", path = ".agents/skills/desktop-theme-colors/references/system-color-pairs.md" },
+  { type = "file", path = ".agents/skills/desktop-theme-layout/SKILL.md" },
+  { type = "file", path = ".agents/skills/desktop-theme-tokens/SKILL.md" },
 ]
 
 # Web-standard implementation: native code behind WebIDL interfaces. Triggered
@@ -103,7 +103,7 @@ when = { all = [
   ] } },
 ] }
 load = [
-  { type = "file", path = ".claude/skills/gecko-web-standard-implementation/SKILL.md" },
+  { type = "file", path = ".agents/skills/gecko-web-standard-implementation/SKILL.md" },
 ]
 
 # JavaScript Engine: Triggered when doing work in the JavaScript Engine.
@@ -118,7 +118,7 @@ when = { any_file = { include = [
   ".h",
 ] } }
 load = [
-  { type = "file", path = ".claude/skills/js-review/SKILL.md" },
+  { type = "file", path = ".agents/skills/js-review/SKILL.md" },
 ]
 
 # WebRender: Triggered when a patch touches WebRender source code.
@@ -152,7 +152,7 @@ when = { any_file = { include = [
   ".toml",
 ] } }
 load = [
-  { type = "file", path = ".claude/skills/necko-review/SKILL.md" },
+  { type = "file", path = ".agents/skills/necko-review/SKILL.md" },
 ]
 
 [[rules]]
@@ -224,7 +224,7 @@ when = { any_file = { include = [
   "taskcluster/gecko_taskgraph/transforms/test/raptor.py",
 ] } }
 load = [
-  { type = "file", path = ".claude/skills/perftest-review/references/checklist.md" },
+  { type = "file", path = ".agents/skills/perftest-review/references/checklist.md" },
 ]
 
 # Taskgraph: transforms, kinds and taskgraph config. Scripts, docker images and tests are excluded.
@@ -243,7 +243,7 @@ when = { any_file = { include = [
   ".yml",
 ] } }
 load = [
-  { type = "file", path = ".claude/skills/taskgraph-review/SKILL.md" },
+  { type = "file", path = ".agents/skills/taskgraph-review/SKILL.md" },
 ]
 
 # TypeScript: Triggered when a patch touches a TypeScript project file or the
@@ -263,5 +263,5 @@ when = { any_file = { include = [
   "**/tests/**",
 ] } }
 load = [
-  { type = "file", path = ".claude/skills/typescript-verify-patch/SKILL.md" },
+  { type = "file", path = ".agents/skills/typescript-verify-patch/SKILL.md" },
 ]

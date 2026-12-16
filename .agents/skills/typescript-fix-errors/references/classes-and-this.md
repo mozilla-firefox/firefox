@@ -44,7 +44,7 @@
   static block, run this from the checkout:
 
   ```
-  ./mach node .claude/skills/typescript-fix-errors/scripts/check-private-this.mjs FILE…
+  ./mach node .agents/skills/typescript-fix-errors/scripts/check-private-this.mjs FILE…
   ```
 
   It needs the top-level `node_modules`; install it with `./mach eslint

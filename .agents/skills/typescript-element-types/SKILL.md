@@ -120,7 +120,7 @@ becomes a module, alias the typedef through `import()`.
 member by member.** Run this in every project that includes the interface:
 
 ```
-./mach node .claude/skills/typescript-element-types/scripts/compare-interface-class.mjs <project-dir> MozExampleItem <path>/example-item.js
+./mach node .agents/skills/typescript-element-types/scripts/compare-interface-class.mjs <project-dir> MozExampleItem <path>/example-item.js
 ```
 
 It works on a subscript before the conversion, since it reads an in-memory copy

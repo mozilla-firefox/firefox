@@ -4,7 +4,7 @@
   sphinx-js makes of its type syntax.** Run this from the checkout:
 
   ```
-  ./mach python .claude/skills/typescript-fix-errors/scripts/docs_source.py <path>
+  ./mach python .agents/skills/typescript-fix-errors/scripts/docs_source.py <path>
   ```
 
   It names the covering `js_source_paths` entry, the pages with a directive for

@@ -26,7 +26,7 @@ That procedure owns acquisition, early triage, frozen evidence, conceptual summa
 Before substantive scoped checks, obtain the [Runsheet](references/runsheet.md).
 In injected review, reuse separately supplied runsheet content when available.
 When injected runsheet content is absent, use host-provided overview provenance to retrieve the runsheet from that same instruction source and version.
-Use the host's supported retrieval capability for `.claude/skills/recomp-frontend-review/references/runsheet.md`.
+Use the host's supported retrieval capability for `.agents/skills/recomp-frontend-review/references/runsheet.md`.
 If overview provenance or matching retrieval is unavailable, report the missing reference rather than mixing instruction versions or discovering a checkout.
 Record instruction provenance separately from implementation evidence, which must remain at the reviewed version.
 In standalone review, read the runsheet bundled with the installed skill, resolving its path against that skill directory.

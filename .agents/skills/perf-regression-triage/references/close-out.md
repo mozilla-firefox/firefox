@@ -88,6 +88,6 @@ plainly, and tell the user that feedback on the skill is welcome and where to se
 What is most useful to hear: a step that sent them the wrong way, a tool the skill assumed
 was installed, a command that did not do what the skill said it would, and how much CI the
 triage ended up costing. For a fix they can describe in a sentence, they can also patch
-`.claude/skills/perf-regression-triage/` directly and put it up with `r?#ai4dev-reviewers`.
+`.agents/skills/perf-regression-triage/` directly and put it up with `r?#ai4dev-reviewers`.
 
 Offer this once, at the end. Do not raise it mid-triage.

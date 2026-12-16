@@ -195,7 +195,7 @@ jsdoc does parse can render differently from what tsc reads: `{?T}` loses its
 nullability. Run it from the tree's root:
 
 ```
-./mach python .claude/skills/typescript-fix-errors/scripts/docs_source.py <paths>
+./mach python .agents/skills/typescript-fix-errors/scripts/docs_source.py <paths>
 ```
 
 It names the covering entry, the pages with a directive for the file, any

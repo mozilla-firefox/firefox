@@ -9,7 +9,7 @@
 // called on an instance of the class, e.g. installed on its prototype or bound
 // to an instance. Run from a mozilla-central checkout:
 //
-//   ./mach node .claude/skills/typescript-fix-errors/scripts/check-private-this.mjs FILE...
+//   ./mach node .agents/skills/typescript-fix-errors/scripts/check-private-this.mjs FILE...
 //
 // Exits 1 when it reports a hit, 2 when a file could not be checked.
 /* eslint-disable no-console */

@@ -112,7 +112,7 @@ bash <skill-dir>/scripts/git-churn.sh [--origins | --lines] [<carrier>] <base>..
 ```
 
 The script is `scripts/git-churn.sh` beside this reference,
-`.claude/skills/stack-reorganize/scripts/git-churn.sh` from the repository root
+`.agents/skills/stack-reorganize/scripts/git-churn.sh` from the repository root
 when the skill loaded from the checkout; run it from the repository root, since
 a pathspec is relative to the current directory. Run the copy the skill loaded
 from, never one inside the range under repair. `<base>` is the commit below the

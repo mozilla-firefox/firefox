@@ -191,7 +191,7 @@ with a tool timeout that covers both launches:
 half() {  # $1: after or before
   env -u WAYLAND_DISPLAY GDK_BACKEND=x11 MOZ_ENABLE_WAYLAND=0 \
     xvfb-run -a -s "-screen 0 1600x1000x24" timeout 300 \
-    ./mach python --virtualenv desktop-theme .claude/skills/desktop-probing/scripts/firefox-probe.py \
+    ./mach python --virtualenv desktop-theme .agents/skills/desktop-probing/scripts/firefox-probe.py \
     --binary "$PWD/<objdir>/dist/bin/firefox" --no-headless --realm chrome \
     --window-size 1200x800 \
     --setpref ui.systemUsesDarkTheme=0 --setpref ui.popup.disable_autohide=true \

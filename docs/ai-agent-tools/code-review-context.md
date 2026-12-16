@@ -26,7 +26,7 @@ referenced by the matching rules, and injects their contents as trusted
 
 Add a skill or documentation file, then add a rule that loads it. Conventional
 location for a dedicated review skill is
-`.claude/skills/<component-name>/SKILL.md`, but any Markdown or other file
+`.agents/skills/<component-name>/SKILL.md`, but any Markdown or other file
 already in the tree can be referenced, in particular documentation.
 
 ```toml
@@ -37,7 +37,7 @@ name = "DOM: Web Audio C++"
 description = "Web Audio implementation and realtime-safety guidance."
 when = { any_file = { include = ["dom/media/webaudio/**"], ext = [".cpp", ".h"] } }
 load = [
-  { type = "file", path = ".claude/skills/dom-audio/SKILL.md" },
+  { type = "file", path = ".agents/skills/dom-audio/SKILL.md" },
 ]
 ```
 

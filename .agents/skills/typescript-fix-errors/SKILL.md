@@ -54,7 +54,7 @@ you apply it, since the conditions and the fix are there.
 
 ## Lazy getters and runtime-defined properties
 
-Rules in `.claude/skills/typescript-fix-errors/references/lazy-getters.md`:
+Rules in `.agents/skills/typescript-fix-errors/references/lazy-getters.md`:
 
 - **Whether `lazy` is typed depends on which helper built it (convert the file
   to `declareLazy` before you count its errors).**
@@ -82,7 +82,7 @@ Rules in `.claude/skills/typescript-fix-errors/references/lazy-getters.md`:
 ## Classes, receivers and `this`
 
 Rules in
-`.claude/skills/typescript-fix-errors/references/classes-and-this.md`:
+`.agents/skills/typescript-fix-errors/references/classes-and-this.md`:
 
 - **A base class calling hooks that only its subclasses define declares them
   `@abstract`.**
@@ -100,7 +100,7 @@ Rules in
 ## Confirm the finding before you act on it
 
 Rules in
-`.claude/skills/typescript-fix-errors/references/confirm-the-finding.md`:
+`.agents/skills/typescript-fix-errors/references/confirm-the-finding.md`:
 
 - **Before acting on a "property does not exist" finding, confirm which
   implementation the call site reaches.**
@@ -120,7 +120,7 @@ Rules in
 
 ## Don't widen to make it pass
 
-Rules in `.claude/skills/typescript-fix-errors/references/dont-widen.md`:
+Rules in `.agents/skills/typescript-fix-errors/references/dont-widen.md`:
 
 - **Widening a callback's return type is widening too.**
 - **Deleting an annotation widens too.**
@@ -138,7 +138,7 @@ Rules in `.claude/skills/typescript-fix-errors/references/dont-widen.md`:
 
 ## XPCOM and XPIDL types
 
-Rules in `.claude/skills/typescript-fix-errors/references/xpcom-xpidl.md`:
+Rules in `.agents/skills/typescript-fix-errors/references/xpcom-xpidl.md`:
 
 - **An XPCOM instance used through more than one interface needs a named
   intersection.**
@@ -150,7 +150,7 @@ Rules in `.claude/skills/typescript-fix-errors/references/xpcom-xpidl.md`:
 
 ## Option bags
 
-Rules in `.claude/skills/typescript-fix-errors/references/option-bags.md`:
+Rules in `.agents/skills/typescript-fix-errors/references/option-bags.md`:
 
 - **Only a *destructured* option bag raises anything.**
 - **A bag that also accepts a window cannot keep its nested `@param` rows.**
@@ -165,7 +165,7 @@ Rules in `.claude/skills/typescript-fix-errors/references/option-bags.md`:
 ## Casts, escape hatches and narrowing
 
 Rules in
-`.claude/skills/typescript-fix-errors/references/casts-and-narrowing.md`:
+`.agents/skills/typescript-fix-errors/references/casts-and-narrowing.md`:
 
 - **Hoist a cast-of-a-cast out of a condition into a destructured local.**
 - **A `/** @type {T} */` on a `return` statement checks nothing.**
@@ -185,7 +185,7 @@ Rules in
 
 ## JSDoc has a second and third audience
 
-Rules in `.claude/skills/typescript-fix-errors/references/jsdoc-audiences.md`:
+Rules in `.agents/skills/typescript-fix-errors/references/jsdoc-audiences.md`:
 
 - **Ask whether the file is a docs source before you weigh what sphinx-js makes
   of its type syntax.**

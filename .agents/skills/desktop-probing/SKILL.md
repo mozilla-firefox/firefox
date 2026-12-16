@@ -62,13 +62,13 @@ configured one, a
 sweep outlives the command timeout, and `press_key` performs no default action.
 
 **A one-shot chrome read without the MCP: the bundled probe runner.**
-`.claude/skills/desktop-probing/scripts/firefox-probe.py --realm
+`.agents/skills/desktop-probing/scripts/firefox-probe.py --realm
 chrome` launches a build, evaluates chrome-context JS and prints the result. It
 needs the checkout's Marionette, so run it through `./mach python --virtualenv
 desktop-theme` from the checkout:
 
 ```sh
-./mach python --virtualenv desktop-theme .claude/skills/desktop-probing/scripts/firefox-probe.py \
+./mach python --virtualenv desktop-theme .agents/skills/desktop-probing/scripts/firefox-probe.py \
   --binary <objdir>/dist/bin/firefox --realm chrome \
   --setpref ui.useAccessibilityTheme=1 -e 'return { ... };'
   # chrome's regime under that pref: the host's platform file, section CONTRAST

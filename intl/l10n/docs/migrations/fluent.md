@@ -171,7 +171,7 @@ Start with the `/fluent-migration` Claude skill
 
 Most migrations fall into the common shapes catalogued below and
 an in-tree Claude skill exists that handles them:
-`.claude/skills/fluent-migration/SKILL.md`.
+`.agents/skills/fluent-migration/SKILL.md`.
 
 Agents that read the `.claude/skills/` directory pick it up automatically,
 but you can also invoke it explicitly with `/fluent-migration`.
