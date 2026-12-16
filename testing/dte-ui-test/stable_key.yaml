@@ -64,6 +64,7 @@ ai_controls:
   test_c3298824_block_all_persists:
     result: pass
     splits:
+      - diagnostic
       - tree-stable
       - smoke
     tier: 2
@@ -89,7 +90,6 @@ ai_controls:
   test_c3341331_extensions_api_disabled:
     result: pass
     splits:
-      - diagnostic
       - tree-stable
       - functional1
     tier: 2
