@@ -787,6 +787,8 @@ void MacroAssembler::rshiftPtr(Imm32 imm, Register src, Register dest) {
   MOZ_ASSERT(0 <= imm.value && imm.value < 32);
   if (imm.value) {
     ma_lsr(imm, src, dest);
+  } else {
+    ma_mov(src, dest);
   }
 }
 
@@ -825,6 +827,8 @@ void MacroAssembler::rshiftPtrArithmetic(Imm32 imm, Register src,
   MOZ_ASSERT(0 <= imm.value && imm.value < 32);
   if (imm.value) {
     ma_asr(imm, src, dest);
+  } else {
+    ma_mov(src, dest);
   }
 }
 
