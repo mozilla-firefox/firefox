@@ -15,7 +15,7 @@ add_task(async function () {
     },
     async function (browser) {
       await SpecialPowers.spawn(browser, [], async function () {
-        const { require } = ChromeUtils.importESModule(
+        const { loader, require } = ChromeUtils.importESModule(
           "resource://devtools/shared/loader/Loader.sys.mjs"
         );
         const {
@@ -24,11 +24,11 @@ add_task(async function () {
         const {
           AccessibleHighlighter,
         } = require("resource://devtools/server/actors/highlighters/accessible.js");
-        const {
-          LocalizationHelper,
-        } = require("resource://devtools/shared/l10n.js");
-        const L10N = new LocalizationHelper(
-          "devtools/shared/locales/accessibility.properties"
+        // Localization isn't available in this sandbox, use the one from the
+        // DevTools loader.
+        const HighlightersBundle = new loader.loader.globals.Localization(
+          ["devtools/shared/highlighters.ftl"],
+          true
         );
 
         const {
@@ -59,7 +59,9 @@ add_task(async function () {
           if (issue) {
             const { ISSUE_TO_INFOBAR_LABEL_MAP } =
               infobar.audit.reports[AUDIT_TYPE.TEXT_LABEL].constructor;
-            expected = L10N.getStr(ISSUE_TO_INFOBAR_LABEL_MAP[issue]);
+            expected = HighlightersBundle.formatValueSync(
+              ISSUE_TO_INFOBAR_LABEL_MAP[issue]
+            );
           }
 
           is(

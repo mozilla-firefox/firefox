@@ -13,17 +13,10 @@ const {
 } = require("resource://devtools/server/actors/highlighters/utils/markup.js");
 const { truncateString } = require("resource://devtools/shared/string.js");
 
-const STRINGS_URI = "devtools/shared/locales/accessibility.properties";
-loader.lazyRequireGetter(
-  this,
-  "LocalizationHelper",
-  "resource://devtools/shared/l10n.js",
-  true
-);
 DevToolsUtils.defineLazyGetter(
   this,
-  "L10N",
-  () => new LocalizationHelper(STRINGS_URI)
+  "HighlightersBundle",
+  () => new Localization(["devtools/shared/highlighters.ftl"], true)
 );
 
 const {
@@ -385,7 +378,9 @@ class ContrastRatio extends AuditReport {
         class: "accessible-contrast-ratio-error",
         id: "accessible-contrast-ratio-error",
       },
-      text: L10N.getStr("accessibility.contrast.ratio.error"),
+      text: HighlightersBundle.formatValueSync(
+        "accessibility-infobar-contrast-error"
+      ),
     });
 
     this.markup.createNode({
@@ -466,8 +461,10 @@ class ContrastRatio extends AuditReport {
     const { isLargeText, error } = contrastRatio;
     this.setTextContent(
       els.label,
-      L10N.getStr(
-        `accessibility.contrast.ratio.label${isLargeText ? ".large" : ""}`
+      HighlightersBundle.formatValueSync(
+        isLargeText
+          ? "accessibility-infobar-contrast-label-large-text"
+          : "accessibility-infobar-contrast-label"
       )
     );
     els.label.removeAttribute("hidden");
@@ -524,12 +521,16 @@ class Keyboard extends AuditReport {
    */
   static get ISSUE_TO_INFOBAR_LABEL_MAP() {
     return {
-      [FOCUSABLE_NO_SEMANTICS]: "accessibility.keyboard.issue.semantics",
-      [FOCUSABLE_POSITIVE_TABINDEX]: "accessibility.keyboard.issue.tabindex",
-      [INTERACTIVE_NO_ACTION]: "accessibility.keyboard.issue.action",
-      [INTERACTIVE_NOT_FOCUSABLE]: "accessibility.keyboard.issue.focusable",
-      [MOUSE_INTERACTIVE_ONLY]: "accessibility.keyboard.issue.mouse.only",
-      [NO_FOCUS_VISIBLE]: "accessibility.keyboard.issue.focus.visible",
+      [FOCUSABLE_NO_SEMANTICS]:
+        "accessibility-infobar-keyboard-issue-semantics",
+      [FOCUSABLE_POSITIVE_TABINDEX]:
+        "accessibility-infobar-keyboard-issue-tabindex",
+      [INTERACTIVE_NO_ACTION]: "accessibility-infobar-keyboard-issue-action",
+      [INTERACTIVE_NOT_FOCUSABLE]:
+        "accessibility-infobar-keyboard-issue-focusable",
+      [MOUSE_INTERACTIVE_ONLY]:
+        "accessibility-infobar-keyboard-issue-mouse-only",
+      [NO_FOCUS_VISIBLE]: "accessibility-infobar-keyboard-issue-focus-visible",
     };
   }
 
@@ -570,7 +571,9 @@ class Keyboard extends AuditReport {
     const { issue, score } = keyboardAudit;
     this.setTextContent(
       el,
-      L10N.getStr(Keyboard.ISSUE_TO_INFOBAR_LABEL_MAP[issue])
+      HighlightersBundle.formatValueSync(
+        Keyboard.ISSUE_TO_INFOBAR_LABEL_MAP[issue]
+      )
     );
     el.classList?.add(score);
     el.removeAttribute("hidden");
@@ -589,26 +592,32 @@ class TextLabel extends AuditReport {
    */
   static get ISSUE_TO_INFOBAR_LABEL_MAP() {
     return {
-      [AREA_NO_NAME_FROM_ALT]: "accessibility.text.label.issue.area",
-      [DIALOG_NO_NAME]: "accessibility.text.label.issue.dialog",
-      [DOCUMENT_NO_TITLE]: "accessibility.text.label.issue.document.title",
-      [EMBED_NO_NAME]: "accessibility.text.label.issue.embed",
-      [FIGURE_NO_NAME]: "accessibility.text.label.issue.figure",
-      [FORM_FIELDSET_NO_NAME]: "accessibility.text.label.issue.fieldset",
+      [AREA_NO_NAME_FROM_ALT]: "accessibility-infobar-text-label-issue-area",
+      [DIALOG_NO_NAME]: "accessibility-infobar-text-label-issue-dialog",
+      [DOCUMENT_NO_TITLE]:
+        "accessibility-infobar-text-label-issue-document-title",
+      [EMBED_NO_NAME]: "accessibility-infobar-text-label-issue-embed",
+      [FIGURE_NO_NAME]: "accessibility-infobar-text-label-issue-figure",
+      [FORM_FIELDSET_NO_NAME]:
+        "accessibility-infobar-text-label-issue-fieldset",
       [FORM_FIELDSET_NO_NAME_FROM_LEGEND]:
-        "accessibility.text.label.issue.fieldset.legend2",
-      [FORM_NO_NAME]: "accessibility.text.label.issue.form",
-      [FORM_NO_VISIBLE_NAME]: "accessibility.text.label.issue.form.visible",
+        "accessibility-infobar-text-label-issue-fieldset-legend",
+      [FORM_NO_NAME]: "accessibility-infobar-text-label-issue-form",
+      [FORM_NO_VISIBLE_NAME]:
+        "accessibility-infobar-text-label-issue-form-visible",
       [FORM_OPTGROUP_NO_NAME_FROM_LABEL]:
-        "accessibility.text.label.issue.optgroup.label2",
-      [FRAME_NO_NAME]: "accessibility.text.label.issue.frame",
-      [HEADING_NO_CONTENT]: "accessibility.text.label.issue.heading.content",
-      [HEADING_NO_NAME]: "accessibility.text.label.issue.heading",
-      [IFRAME_NO_NAME_FROM_TITLE]: "accessibility.text.label.issue.iframe",
-      [IMAGE_NO_NAME]: "accessibility.text.label.issue.image",
-      [INTERACTIVE_NO_NAME]: "accessibility.text.label.issue.interactive",
-      [MATHML_GLYPH_NO_NAME]: "accessibility.text.label.issue.glyph",
-      [TOOLBAR_NO_NAME]: "accessibility.text.label.issue.toolbar",
+        "accessibility-infobar-text-label-issue-optgroup-label",
+      [FRAME_NO_NAME]: "accessibility-infobar-text-label-issue-frame",
+      [HEADING_NO_CONTENT]:
+        "accessibility-infobar-text-label-issue-heading-content",
+      [HEADING_NO_NAME]: "accessibility-infobar-text-label-issue-heading",
+      [IFRAME_NO_NAME_FROM_TITLE]:
+        "accessibility-infobar-text-label-issue-iframe",
+      [IMAGE_NO_NAME]: "accessibility-infobar-text-label-issue-image",
+      [INTERACTIVE_NO_NAME]:
+        "accessibility-infobar-text-label-issue-interactive",
+      [MATHML_GLYPH_NO_NAME]: "accessibility-infobar-text-label-issue-glyph",
+      [TOOLBAR_NO_NAME]: "accessibility-infobar-text-label-issue-toolbar",
     };
   }
 
@@ -649,7 +658,9 @@ class TextLabel extends AuditReport {
     const { issue, score } = textLabelAudit;
     this.setTextContent(
       el,
-      L10N.getStr(TextLabel.ISSUE_TO_INFOBAR_LABEL_MAP[issue])
+      HighlightersBundle.formatValueSync(
+        TextLabel.ISSUE_TO_INFOBAR_LABEL_MAP[issue]
+      )
     );
     el.classList?.add(score);
     el.removeAttribute("hidden");
