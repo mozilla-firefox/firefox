@@ -1549,6 +1549,15 @@ features:
         type: Boolean
         default: false
 
+  account-sync-per-device:
+    no-lint: [MISSING_CONTACTS]
+    description: Control whether the new "per device" sync semantics are enabled.
+    variables:
+      enabled:
+        description: If true, this device uses the new semantics. Once set to true this should never be set back to false.
+        type: Boolean
+        default: false
+
   wayback-machine:
     no-lint: [MISSING_CONTACTS]
     description: >

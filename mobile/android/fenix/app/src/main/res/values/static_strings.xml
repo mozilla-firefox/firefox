@@ -215,6 +215,8 @@
 
     <string name="preferences_debug_settings_enable_sync_decoupling" translatable="false">Enable accounts - sync decoupling (requires restart)</string>
 
+    <string name="preferences_debug_settings_enable_sync_per_device" translatable="false">Enable per-device sync semantics (requires restart, cannot be undone)</string>
+
     <!-- Label for using the open links in video sharing sites preference in secret settings. -->
     <string name="preferences_debug_settings_open_links_in_video_sharing" translatable="false">Open links in video sharing sites preference</string>
 
