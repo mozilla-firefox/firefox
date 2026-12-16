@@ -66,6 +66,18 @@ class JitActivation : public Activation {
       js::HashMap<uint8_t*, RematerializedFrameVector>;
   js::UniquePtr<RematerializedFrameTable> rematerializedFrames_;
 
+  // When profiling is enabled, these fields will be updated to reflect the
+  // last pushed frame for this activation, and if that frame has been
+  // left for a call, the native code site of the call.
+  //
+  // Baseline prologues and epilogues store to these fields, so keep them
+  // within reach of an 8-bit displacement on x86.
+  mozilla::Atomic<JitFrameLayout*, mozilla::Relaxed> lastProfilingFrame_;
+  mozilla::Atomic<void*, mozilla::Relaxed> lastProfilingCallSite_;
+  static_assert(sizeof(mozilla::Atomic<void*, mozilla::Relaxed>) ==
+                    sizeof(void*),
+                "Atomic should have same memory format as underlying type.");
+
   // This vector is used to remember the outcome of the evaluation of recover
   // instructions.
   //
@@ -82,15 +94,6 @@ class JitActivation : public Activation {
   // read the innermost frame information from this bailout data instead of
   // reading it from the stack.
   BailoutFrameInfo* bailoutData_;
-
-  // When profiling is enabled, these fields will be updated to reflect the
-  // last pushed frame for this activation, and if that frame has been
-  // left for a call, the native code site of the call.
-  mozilla::Atomic<JitFrameLayout*, mozilla::Relaxed> lastProfilingFrame_;
-  mozilla::Atomic<void*, mozilla::Relaxed> lastProfilingCallSite_;
-  static_assert(sizeof(mozilla::Atomic<void*, mozilla::Relaxed>) ==
-                    sizeof(void*),
-                "Atomic should have same memory format as underlying type.");
 
   // When wasm traps, the signal handler records some data for unwinding
   // purposes. Wasm code can't trap reentrantly.
@@ -207,6 +210,7 @@ class JitActivation : public Activation {
   void setLastProfilingFrame(JitFrameLayout* ptr) { lastProfilingFrame_ = ptr; }
 
   static size_t offsetOfLastProfilingCallSite() {
+    static_assert(offsetof(JitActivation, lastProfilingCallSite_) <= INT8_MAX);
     return offsetof(JitActivation, lastProfilingCallSite_);
   }
   void* lastProfilingCallSite() {

@@ -34,10 +34,10 @@ js::jit::JitActivation::JitActivation(JSContext* cx)
       packedExitFP_(nullptr),
       encodedWasmExitReason_(0),
       prevJitActivation_(cx->jitActivation),
-      ionRecovery_(cx),
-      bailoutData_(nullptr),
       lastProfilingFrame_(nullptr),
-      lastProfilingCallSite_(nullptr) {
+      lastProfilingCallSite_(nullptr),
+      ionRecovery_(cx),
+      bailoutData_(nullptr) {
   cx->jitActivation = this;
   registerProfiling();
 }
