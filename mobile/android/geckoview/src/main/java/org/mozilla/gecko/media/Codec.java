@@ -25,7 +25,6 @@ import org.mozilla.gecko.util.HardwareCodecCapabilityUtils;
 /* package */ final class Codec extends ICodec.Stub implements IBinder.DeathRecipient {
   private static final String LOGTAG = "GeckoRemoteCodec";
   private static final boolean DEBUG = false;
-  public static final String SW_CODEC_PREFIX = "OMX.google.";
 
   public enum Error {
     DECODE,
@@ -435,8 +434,8 @@ import org.mozilla.gecko.util.HardwareCodecCapabilityUtils;
         Log.w(LOGTAG, "unable to configure " + name + ". Try next.");
         continue;
       }
-      mIsHardwareAccelerated = !name.startsWith(SW_CODEC_PREFIX);
       mCodec = codec;
+      mIsHardwareAccelerated = codec.isHardwareAccelerated();
       // Bug 1789846: Check if the Codec provides stride or height values to use.
       if (flags == MediaCodec.CONFIGURE_FLAG_ENCODE && fmt.containsKey(MediaFormat.KEY_WIDTH)) {
         final MediaFormat inputFormat = mCodec.getInputFormat();

@@ -177,6 +177,16 @@ import org.mozilla.gecko.util.HardwareCodecCapabilityUtils;
   }
 
   @Override
+  public boolean isHardwareAccelerated() {
+    try {
+      return HardwareCodecCapabilityUtils.isInstantiatedCodecHardwareAccelerated(
+          mCodec.getCodecInfo());
+    } catch (final Exception e) {
+      return false;
+    }
+  }
+
+  @Override
   public void start() {
     mCodec.start();
   }

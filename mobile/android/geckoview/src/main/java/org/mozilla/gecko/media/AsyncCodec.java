@@ -37,6 +37,8 @@ public interface AsyncCodec {
 
   boolean isTunneledPlaybackSupported(final String mimeType);
 
+  boolean isHardwareAccelerated();
+
   void start();
 
   void stop();
