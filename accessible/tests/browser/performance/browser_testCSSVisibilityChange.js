@@ -21,7 +21,7 @@ addAccessibleTask(
   </div>
   <div id="last" style="visibility: hidden;">I am a marker</div>
   `,
-  async function testManyShowEvents(browser) {
+  async function testCSSVisibilityChange(browser) {
     info(`Adding ${LARGE_NODE_COUNT} rows to table`);
     const containerShown = waitForEvent(EVENT_SHOW, "container");
     await invokeContentTask(browser, [LARGE_NODE_COUNT], count => {

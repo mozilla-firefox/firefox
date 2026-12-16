@@ -9,7 +9,7 @@ const perfMetadata = buildPerfMetadata({
   description: "Audit a11y performance when adding 10000 IDs to nodes in DOM.",
 });
 
-addAccessibleTask(``, async function testManyShowEvents(browser) {
+addAccessibleTask(``, async function testAddManyIds(browser) {
   info("Setting up many links");
   let showEvt = waitForEvent(EVENT_SHOW, "container");
   await invokeContentTask(browser, [LARGE_NODE_COUNT], count => {
