@@ -189,10 +189,7 @@ async function getFormReviewAutocomplete(win, selector, engine) {
   const browser = win.gBrowser.selectedBrowser;
   const popup = browser.autoCompletePopup;
 
-  await SimpleTest.promiseFocus(browser);
-  await SpecialPowers.spawn(browser, [selector], fieldSelector => {
-    content.document.querySelector(fieldSelector).focus();
-  });
+  await waitForSmartFormFillProvider(browser, selector, { focus: true });
 
   await BrowserTestUtils.synthesizeKey("VK_DOWN", {}, browser);
   await TestUtils.waitForCondition(

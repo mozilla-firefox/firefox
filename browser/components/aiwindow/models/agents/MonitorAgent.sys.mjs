@@ -1398,6 +1398,12 @@ export const MonitorAgent = {
   async _resetForTesting() {
     this._unloadForTesting();
     Services.prefs.clearUserPref(LAST_SERVICE_ANSWER_PREF);
-    await lazy.MonitorStore.destroyDatabase();
+    // Recreating a deleted database can stall IndexedDB for seconds, so empty
+    // the store and delete only a database the store can't open.
+    try {
+      await lazy.MonitorStore.saveMonitors([]);
+    } catch {
+      await lazy.MonitorStore.destroyDatabase();
+    }
   },
 };
