@@ -20,7 +20,7 @@ loader.lazyRequireGetter(
   true
 );
 loader.lazyGetter(this, "ColorPickerBundle", () => {
-  return new Localization(["devtools/client/inspector.ftl"], true);
+  return new Localization(["devtools/client/colorpicker.ftl"], true);
 });
 
 const L10N = new MultiLocalizationHelper(

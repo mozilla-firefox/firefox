@@ -68,3 +68,44 @@ simple-highlighters-settings-button = Open Settings
 # Text displayed in the Eyedropper, after a checkmark, when the user selects a
 # color and it is copied to the clipboard.
 eyedropper-color-copied = copied
+
+## Infobar displayed by the accessibility highlighter, when hovering an
+## accessible object in the Accessibility panel.
+
+accessibility-infobar-contrast-label = Contrast:
+# Used when the criteria used to evaluate the contrast ratio is the one for
+# large text.
+accessibility-infobar-contrast-label-large-text = Contrast (large text):
+# Displayed instead of the contrast ratio when it can’t be calculated.
+accessibility-infobar-contrast-error = Unable to calculate
+
+## Issues with the text label or accessible name of the highlighted accessible
+## object.
+
+accessibility-infobar-text-label-issue-area = Use “alt” attribute to label “area” elements that have the “href” attribute.
+accessibility-infobar-text-label-issue-dialog = Dialogs should be labeled.
+accessibility-infobar-text-label-issue-document-title = Documents must have a title.
+accessibility-infobar-text-label-issue-embed = Embedded content must be labeled.
+accessibility-infobar-text-label-issue-figure = Figures with optional captions should be labeled.
+accessibility-infobar-text-label-issue-fieldset = “fieldset” elements must be labeled.
+accessibility-infobar-text-label-issue-fieldset-legend = Use a “legend” element to label a “fieldset”.
+accessibility-infobar-text-label-issue-form = Form elements must be labeled.
+accessibility-infobar-text-label-issue-form-visible = Form elements should have a visible text label.
+accessibility-infobar-text-label-issue-frame = “frame” elements must be labeled.
+accessibility-infobar-text-label-issue-glyph = Use “alt” attribute to label “mglyph” elements.
+accessibility-infobar-text-label-issue-heading = Headings must be labeled.
+accessibility-infobar-text-label-issue-heading-content = Headings should have visible text content.
+accessibility-infobar-text-label-issue-iframe = Use “title” attribute to describe “iframe” content.
+accessibility-infobar-text-label-issue-image = Content with images must be labeled.
+accessibility-infobar-text-label-issue-interactive = Interactive elements must be labeled.
+accessibility-infobar-text-label-issue-optgroup-label = Use a “label” attribute to label an “optgroup”.
+accessibility-infobar-text-label-issue-toolbar = Toolbars must be labeled when there is more than one toolbar.
+
+## Keyboard accessibility issues of the highlighted accessible object.
+
+accessibility-infobar-keyboard-issue-semantics = Focusable elements should have interactive semantics.
+accessibility-infobar-keyboard-issue-tabindex = Avoid using “tabindex” attribute greater than zero.
+accessibility-infobar-keyboard-issue-action = Interactive elements must be able to be activated using a keyboard.
+accessibility-infobar-keyboard-issue-focusable = Interactive elements must be focusable.
+accessibility-infobar-keyboard-issue-focus-visible = Focusable element may be missing focus styling.
+accessibility-infobar-keyboard-issue-mouse-only = Clickable elements must be focusable and should have interactive semantics.

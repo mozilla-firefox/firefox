@@ -6,7 +6,7 @@
 
 const lazy = {};
 ChromeUtils.defineLazyGetter(lazy, "l10n", function () {
-  return new Localization(["devtools/client/inspector.ftl"], true);
+  return new Localization(["devtools/client/colorpicker.ftl"], true);
 });
 
 const ARROW_KEYS = ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"];
@@ -16,11 +16,13 @@ const SLIDER = {
     MIN: "0",
     MAX: "128",
     STEP: "1",
+    TITLE_ID: "colorpicker-tooltip-hue-slider-title",
   },
   alpha: {
     MIN: "0",
     MAX: "1",
     STEP: "0.01",
+    TITLE_ID: "colorpicker-tooltip-alpha-slider-title",
   },
 };
 
@@ -174,9 +176,7 @@ export class ColorPickerCommon {
     slider.min = SLIDER[sliderType].MIN;
     slider.max = SLIDER[sliderType].MAX;
     slider.step = SLIDER[sliderType].STEP;
-    slider.title = lazy.l10n.formatValueSync(
-      `colorpicker-tooltip-${sliderType}-slider-title`
-    );
+    slider.title = lazy.l10n.formatValueSync(SLIDER[sliderType].TITLE_ID);
     slider.addEventListener("input", onSliderMove);
 
     container.appendChild(slider);
