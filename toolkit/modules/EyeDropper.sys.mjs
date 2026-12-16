@@ -306,6 +306,8 @@ export class EyeDropper {
     const listener = event => this.#eventHandler(event);
     for (const type of [
       "mousemove",
+      "pointerdown",
+      "pointermove",
       "mouseup",
       "click",
       "dblclick",
@@ -373,6 +375,20 @@ export class EyeDropper {
       event.stopPropagation();
     };
     switch (event.type) {
+      // A finger moving over the page sends no mousemove events.
+      case "pointerdown":
+      case "pointermove":
+        if (event.pointerType !== "touch") {
+          break;
+        }
+        // Privileged code may not cancel pointerdown.
+        if (event.type === "pointerdown") {
+          event.stopPropagation();
+        } else {
+          blockEvent(event);
+        }
+        this.#moveTo(event.clientX, event.clientY);
+        break;
       case "mousedown":
         // Pressing a mouse button over the browser UI dismisses the eyedropper
         // and lets the UI handle it. Over the page, it is left to the host.
