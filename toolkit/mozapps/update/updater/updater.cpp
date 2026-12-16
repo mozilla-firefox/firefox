@@ -507,9 +507,13 @@ static void output_finish() {
  *
  * @param  relpath
  *         The relative path to convert to a full path.
- * @return valid filesystem full path or nullptr if memory allocation fails.
+ * @return full path or nullptr if relpath is null.
  */
 static NS_tchar* get_full_path(const NS_tchar* relpath) {
+  if (!relpath) {
+    return nullptr;
+  }
+
   NS_tchar* destpath = sStagedUpdate ? gWorkingDirPath : gInstallDirPath;
   size_t lendestpath = NS_tstrlen(destpath);
   size_t lenrelpath = NS_tstrlen(relpath);
@@ -597,6 +601,11 @@ static NS_tchar* get_valid_path(NS_tchar** line, bool isdir = false) {
     // Remove the trailing forward slash because stat on Windows will return
     // ENOENT if the path has a trailing slash.
     path[NS_tstrlen(path) - 1] = NS_T('\0');
+  }
+
+  if (NS_tstrlen(path) >= MAXPATHLEN) {
+    LOG(("get_valid_path: path is too long"));
+    return nullptr;
   }
 
   // Don't allow relative paths that resolve to a parent directory.
