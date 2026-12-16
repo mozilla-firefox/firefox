@@ -74,9 +74,7 @@ decorate_task(
         await ContentTaskUtils.waitForCondition(() =>
           doc.getElementById("update-preferences")
         );
-        content.document
-          .getElementById("update-preferences")
-          .click();
+        content.document.getElementById("update-preferences").click();
       });
     });
 
